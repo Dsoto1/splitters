@@ -24,6 +24,10 @@ History (older Landed notes, finished claims, old owner answers and the earlier 
 **Lane A ("splitters") is the lead now**: trains, QUEUE and HANDOFF, as before 2026-11-26. Lane A's week resets at 2 pm EST (19:00 UTC) 2026-11-28; until then it has almost nothing left. Lane B (splitters22) does only limited work with its remaining usage until its own reset at 3 am EST (08:00 UTC); lane B: keep claims in HANDOFF, push often, and leave branches on QUEUE's Ready to land for lane A's trains.
 Lane A's work since 2026-11-26 (all landed): the 11-26 and 11-26b fix batches, the 11-25b characters, Character Designer removal, weapon holds, bullet holes on props, bots around propped doors, St. John's step 14 and 7c, combat rules (map v56), the legs/elbows diagnosis (`wip/legs-measure-1127`, for lane B's fix).
 
+## Bots move like people, step 1: shared smoothness, `wip/bot-move-1128` (helper of lane A's splitters, 2026-11-28; BOT_AI_PLAN "Human-like movement" step 1)
+- **Claim:** spring-damper turn controller, lookahead path following with corner rounding, speed profiles, glance-and-dwell scheduler, per-bot seeded timers, two-phase aim; Hard's time-to-kill and hit rate held within ~5%. Files: shared `bots/brain.ts`, `bots/aim.ts`, `bots/profile.ts`, new `bots/turn.ts` (and tests), bot tests; docs BOTS.md, BOT_AI_PLAN.md, CHANGELOG. No map format.
+- **Status (2026-11-28): started.** Next: measure Hard TTK baseline, then the turn controller.
+
 ## Server rules: combat rules, `wip/server-combat-rules-1128` (helper of lane A's splitters, 2026-11-28)
 - **Claim:** rows in the dedicated server's rules list for the combat rules (headshots, ammo, reloads, bullets through walls, damage scale, health scale; GUNPLAY G5), so host.json RULES, the console's `rules` and the launcher set them (server = host choice > map > standard). Files: shared `sim/serverRules.ts`, `test/serverRules.test.ts`, docs GUNPLAY_SPEC (G5 "As built" line), HOSTING if it lists the rules, CHANGELOG. No map format.
 - **Status (2026-11-28): green on `check/server-combat-rules-1128` at acfb56f6, run 46182756928; on QUEUE Ready to land.** Done; next: the lead's train.
