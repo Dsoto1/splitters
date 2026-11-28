@@ -7,6 +7,10 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- **Fires crackle, gas hisses, gravity pulls.** What a grenade or gun leaves behind now sounds while it lasts: burning fire, a gas cloud's hiss, a smoke canister, the Gravity Grenade's pull, a burning flare; each weapon's and throwable's own "Active" sound can be picked in the Weapon Manager, where throwables now have pictures too.
+- **Grenades bounce audibly.** A grenade knocking on the ground or a wall is heard, by surface (hard ground, metal, wood, soft ground), with a "Grenade bounces" caption.
+- **Recorded vehicle engines.** Cars, tanks and trucks, hover craft and flyers each run a recorded engine that climbs with speed, in place of the synthesised drone.
+- **Ambience beds.** Each map plays a quiet bed of its place under the match (city traffic, woods, crickets after dark, machinery, a ship's hum, desert or arctic wind, surf, jungle, cave drips), chosen by its theme; map makers can pick another or none in MapMaker (Map properties → Ambience; map format v57).
 - **Big maps load whole on iPads and phones.** iPads, iPhones and low-memory devices now load textures at 1024 px at most and stay within a video-memory budget (stepping down calmly instead of running out), load only the match's own guns up front, and a model that fails to load is tried again instead of leaving a hole in a building.
 - **Dedicated servers set the combat rules.** A dedicated server's Match rules (host.json `RULES`, the console's `rules`, the launcher) now set headshots, ammo, reloads, bullets through walls, damage scale and health scale, over a map's own (`map`: the map's, else the standard).
 - **Straight legs stay straight.** If the part of the game that straightens standing legs failed to download once (a dropped connection, or the site updating under an open tab), characters kept the bowed stance for the rest of the session, Character Select included; it now loads again.

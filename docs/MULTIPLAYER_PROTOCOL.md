@@ -688,7 +688,7 @@ takes its own version only and refuses the rest, and a writer writes only when t
 | 28-31 | `phase` (u32: 0 waiting, 1 countdown, 2 playing, 3 intermission) |
 | then | the bot states' strings: count (u16), each a length (u8) and UTF-8 |
 | then | players: count (u16), then a record each (below) |
-| then | eight lists of number rows, in this order: `pr`, `np`, `mt`, `ms`, `zn`, `cv`, `ab`, `fs`. Each: row count (u16; `FFFF` = the field is absent), each row its length (u8) and that many f64 |
+| then | eight lists of number rows, in this order: `pr`, `np`, `mt`, `ms`, `zn`, `cv`, `ab`, `fs`. Each: row count (u16; `FFFF` = the field is absent), each row its length (u8) and that many f64 (a `zn` row has 6 or 7 numbers: the 7th, since sound pass 2, the zone's maker, `zoneMakerCode`) |
 | then | JSON fields: count (u8), each an id (u8), a length (u32) and UTF-8 JSON text. Ids in rising order: 0 `score`, 1 `ev`, 2 `pk`, 3 `pw`, 4 `dw`, 5 `me`, 6 `sc`, 7 `md`, 8 `hold`, 9 `ld`, 10 `rl`; last, 255: an object of any fields this version has no place for |
 
 A player's record (60 bytes, then its optional fields):

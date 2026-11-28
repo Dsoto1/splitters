@@ -17083,6 +17083,23 @@ async function weaponmanagerFlow(browser) {
   }, null, { timeout: T(5000) }).then(() => true, () => false);
   check(card, 'the list shows the weapon renamed, Edited and Hidden');
 
+  // Sound pass 2: throwables have pictures like the guns, and an Active slot (a loop while their zone or flare lasts).
+  const thrown = await page.evaluate(() => {
+    const all = [...document.querySelectorAll('#wm-list .wm-card[data-throwable]')];
+    return { n: all.length, without: all.filter((c) => !c.querySelector('.wm-pic img')).map((c) => c.dataset.throwable), vortex: document.querySelector('#wm-list .wm-card[data-throwable="vortex"] .wm-line')?.textContent ?? '' };
+  });
+  check(thrown.n >= 10 && !thrown.without.length && /Active: Gravity pull/.test(thrown.vortex), `every throwable shows its picture and the Gravity Grenade its active sound (${JSON.stringify(thrown)})`);
+  await page.click('#wm-list .wm-card[data-throwable="vortex"]');
+  await page.waitForSelector('#wm-throwable [data-pick="active"]', { timeout: T(5000) });
+  await page.click('#wm-throwable [data-pick="active"]');
+  await page.waitForSelector('#wm-picker [data-use="loop.pull.b"]', { timeout: T(5000) });
+  const p0 = await page.evaluate(() => window.__weaponManager.played());
+  await page.click('#wm-picker [data-play="loop.pull.b"]');
+  const loopPlayed = await page.waitForFunction((n) => window.__weaponManager.played() > n && window.__weaponManager.loaded('loop.pull.b'), p0, { timeout: T(20000) }).then(() => true, () => false);
+  await page.click('#wm-picker [data-use="loop.pull.b"]');
+  await page.click('#wm-throwable #wm-done');
+  check(loopPlayed, 'an active sound (a lazy loop) previews from the picker');
+
   await page.click('#wm-send');
   await page.waitForSelector('#wm-send-dialog #wm-copy', { timeout: T(5000) });
   await page.click('#wm-send-dialog #wm-copy');
@@ -17096,7 +17113,7 @@ async function weaponmanagerFlow(browser) {
   }
   const smg = cs?.weapons?.['core.smg'];
   check(
-    cs?.format === 'tiletrigger.weapon-edits' && cs.version === 1 && smg?.name === 'E2E Buzzsaw' && smg.hidden === true && smg.sounds?.fire === 'fire.rifle' && smg.stats?.damage === 19 && smg.stats?.['handling.move'] === 1.1 && smg.note === 'make this louder' && smg.was?.name === 'Submachine Gun' && smg.was?.stats?.damage === 15,
+    cs?.format === 'tiletrigger.weapon-edits' && cs.version === 1 && smg?.name === 'E2E Buzzsaw' && smg.hidden === true && smg.sounds?.fire === 'fire.rifle' && smg.stats?.damage === 19 && smg.stats?.['handling.move'] === 1.1 && smg.note === 'make this louder' && smg.was?.name === 'Submachine Gun' && smg.was?.stats?.damage === 15 && cs.throwables?.vortex?.sounds?.active === 'loop.pull.b',
     `Send → Copy gives the change set (${text.slice(0, 400)})`,
   );
   if (cs) {
