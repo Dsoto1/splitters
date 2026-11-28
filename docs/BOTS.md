@@ -952,6 +952,56 @@ The noise on scored choices (choices.ts; MARGIN is 0.25) has an easy bot now and
 a noise instead of its goal, keep to cover a moment longer); a carrier's run home is never noisy. These draw from a
 random stream of their own (`skillRng`), so the bot's other choices stay as they were by seed.
 
+## Moving like people (BOT_AI_PLAN.md "Human-like movement", step 1, November 2026)
+Owner, 2026-11-28: "the bots … are very 'robotic' with their movements". Step 1 is shared by every bot and every NPC
+that thinks with the brain; Hard keeps its deadliness.
+
+- **Turning** (`bots/turn.ts`, `TurnController`): a spring-damper on yaw and pitch, with each tier's peak speed and
+  acceleration (`BotDifficulty.turn`: easy 5 rad/s and 40 rad/s², normal 10 and 100, hard 15 and 190), in place of
+  the constant-rate clamp (3/6/9 rad/s). A look speeds up, eases in, and a big flick (over 0.5 rad) lands a little past
+  and comes back (`flickZeta`); pitch is slower than yaw (`pitchScale` 0.65); each bot's peak and acceleration vary by
+  ±10 % and a fast turn wavers a little (`noise`). The spring is fed the target's own turn rate, so tracking a target
+  crossing the view doesn't fall behind. Asked to look more than once in a tick, the last ask wins (each starts from
+  where the tick began: the old clamp turned twice, 18 rad/s, when the brain aimed and then faced its sprint). It
+  drives the aim, scans, glances and sprint facing.
+- **Two-phase aim** (`aim.ts`): the flick onto a new target lands off by `acquireRad`, held ~0.1 s (`flickSeconds`),
+  then a correction takes it out (`correctSeconds`, default a third of `settleSeconds`; Hard 0.1 s); the wander rides on
+  top. The aim point is spread over the hit shape (`pointSpread`: across the body and up and down the torso, or the
+  head), re-drawn with each chest-or-head pick. Hard loses a little tracking when a target reverses after a steady run
+  (`reversalLoss` 0.03 s of its crossing speed, decaying over 0.15 s). These draw from a stream of their own.
+- **Routes** (`BotBrain.roundCorner`): within 1.5 m of a level corner it heads for a point that far along the next leg,
+  0.6 m out on the outside of the turn, where the straight way there stays on the navmesh (`NavWorld.walkable`, a
+  Detour raycast; half as far, else the corner itself; checked once per corner and every 8 ticks), so the turn is a
+  curve, not a pivot on the corner's point (`BOT_SWITCHES.roundCorners`; `cornersRounded` counts them). The look goes
+  on round a corner within 3 m of it, into the opening. It eases into a stop (full pace until 1.2 m out, 45 % at the
+  spot; not after something that moves) and slows into a sharp turn (up to 30 %).
+- **Pace**: the situation's moveScale, the route's pace and the bot's own (95-100 %) are eased (0.3 s up, 0.12 s
+  down) rather than stepped, out of a fight; in a fight or under fire it moves as it means to at once. Out of a stop it
+  builds up speed over about 0.3 s. A sprint starts facing within 0.5 rad of its way and is kept through turns up to
+  0.9 rad. Backing off in a fight goes back and 0.45 rad aside, to the side with something to get behind (two rays,
+  chosen as the back-off starts).
+- **Glances** (`BotBrain.glanceAt`): the look dwells on the way it goes or watches, and every few seconds (by its own
+  draw) goes to something real for 0.4-1.2 s: a noise it heard, a remembered enemy, the more open of two ways beside it
+  (a doorway, a side street: two rays at a new glance), or a small shift of the eyes; then back. It replaces the sine
+  sweeps of the route look, keeping watch, a vantage spot and the lift wait; a chase that found nobody looks round in
+  dwells (0.35 s each) instead of a sine sweep.
+- **Its own time**: periodic things (crouching while keeping watch, a camper's side step, the lift's look back, the
+  oil slicker's igniter, the empty gun's punch, the step aside off a blocked shot) run on a per-bot seeded phase and
+  beat instead of its slot. Perception and decision staggers stay on the slot (they spread the work).
+
+Measured (`BOT_TTK=1 BOT_TTK_SEEDS=32 npx vitest run packages/shared/test/botMoveBench.test.ts`: a Hard bot starting
+60-150 degrees off a player strafing at walking pace, 256 engagements a case; time to deal 100 damage, hits by damage):
+
+| Hard | before: mean (median) TTK, hit rate | after |
+|---|---|---|
+| rifle 15 m | 2.28 s (2.05), 47.6 % | 2.16 s (1.93), 49.7 % |
+| SMG 9 m | 1.75 s (1.52), 41.3 % | 1.83 s (1.55), 41.6 % |
+| pistol 8 m | 2.56 s (2.20), 46.1 % | 2.55 s (2.15), 46.7 % |
+| rifle 22 m | 3.15 s (2.97), 35.2 % | 3.20 s (3.00), 35.1 % |
+
+To hold it, Hard's settled wander went from 0.028 to 0.027 rad and its correction is quicker (0.1 s). Normal and easy
+were left as they came out (a little slower at the longest range).
+
 ## Bot debug view (Bot AI Phase D item 4)
 `?botdebug=1` on the page's address, in a match that runs in this browser (offline, MapMaker TEST, Host game: the
 LocalTransport; not a guest's or a dedicated server's, and not while a friend plays in the hosted match: it shows
