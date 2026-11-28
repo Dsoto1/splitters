@@ -6908,12 +6908,12 @@ async function ipadFlow(browser) {
     return route.fulfill({ status: 200, contentType: 'model/gltf-binary', body: 'glTF, cut short' });
   });
   await page.goto(`${CLIENT}/?offline=st_johns&test=1&god=1&bots=1`);
-  const budget = await page.waitForFunction(() => window.__deviceBudget?.(), null, { timeout: T(60000) }).then((h) => h.jsonValue());
+  const budget = await page.waitForFunction(() => window.__deviceBudget?.(), null, { timeout: T(60000), polling: 500 }).then((h) => h.jsonValue());
   check(budget.kind === 'ipad' && budget.textureCap === 1024 && budget.gpuBudgetMB > 0, `an iPad's Safari gets the 1024 texture tier and a GPU budget (${JSON.stringify(budget)})`);
-  await page.waitForFunction(() => window.__cs?.phase?.() && window.__cs.phase() !== 'waiting' && window.__cs.phase() !== 'countdown', null, { timeout: T(240000) });
-  // (Its retry waits its turn behind the characters' files, as the first try did: content/loadOrder.ts.)
+  // (Polled once a second, not each frame: St. Jasper's at High draws a frame slowly on SwiftShader.)
+  await page.waitForFunction(() => window.__cs?.phase?.() && window.__cs.phase() !== 'waiting' && window.__cs.phase() !== 'countdown', null, { timeout: T(240000), polling: 1000 });
   const recovered = await page
-    .waitForFunction((path) => window.__cs.view.models.loadStats.recovered.some((p) => path.endsWith(p)), dropped ?? '-', { timeout: T(180000) })
+    .waitForFunction((path) => window.__cs.view.models.loadStats.recovered.some((p) => path.endsWith(p)), dropped ?? '-', { timeout: T(60000), polling: 1000 })
     .then(() => true, () => false);
   const stats = await page.evaluate(() => window.__cs.view.models.loadStats);
   check(!!dropped && recovered && !stats.failed.length, `a kit file broken on its first request (${dropped}) comes in on a retry, and no model failed for good (${JSON.stringify(stats)})`);
@@ -6926,7 +6926,7 @@ async function ipadFlow(browser) {
   check(tex.n > 0 && tex.largest <= 1024, `no model's texture on the card is over 1024 px (${tex.n} textures, the largest ${tex.largest})`);
   check(!tex.held.some((p) => /\.high\.glb$/.test(p)), `the guns in your hands are their Medium copies, not High's (${tex.held.join(', ')})`);
   // (SwiftShader draws a frame of St. Jasper's at High slowly.)
-  await page.screenshot({ path: `${ARTIFACTS}/ipad-stjohns.png`, timeout: T(90000) }).catch((e) => console.log(`ipad: no picture (${e.message.split('\n')[0]})`));
+  await page.screenshot({ path: `${ARTIFACTS}/ipad-stjohns.png`, timeout: T(30000) }).catch((e) => console.log(`ipad: no picture (${e.message.split('\n')[0]})`));
   check(!errors.length, `no page errors on the iPad (${errors.slice(0, 3).join(' | ')})`);
   await ctx.close();
 }

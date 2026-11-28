@@ -64,10 +64,11 @@ export class ModelLibrary {
       // (The map's own pieces, and what `soon` asks for: the match's own guns, before the other guns and vehicles.) One whose turn comes after the scene went (the match left
       // while it waited) loads nothing: a promise that never settles, so nothing builds into the dead scene.
       const start = () => (this.scene.isDisposed ? new Promise<AssetContainer>(() => {}) : LoadAssetContainerAsync(url, this.scene, GLB));
-      // A failed file is tried again (retryLoad.ts), each try in its turn of the download order.
+      // A failed file is tried again (retryLoad.ts): the first try in its turn of the download order, a retry at once
+      // (it has had its turn; queued again, it waited behind every character still loading).
       let tries = 0;
       const stats = this.loadStats;
-      p = retrying(() => (tries++ && stats.retried++, this.order ? this.order.other(start, own || soon ? 0 : 1) : start()), () => !this.scene.isDisposed).then(async (c) => {
+      p = retrying(() => (tries++ ? (stats.retried++, start()) : this.order ? this.order.other(start, own || soon ? 0 : 1) : start()), () => !this.scene.isDisposed).then(async (c) => {
         if (tries > 1) stats.recovered.push(path);
         // The scene went while the file loaded: free it now (sceneGone.ts) and make nothing more in that scene.
         if (this.scene.isDisposed) return freeIfSceneGone(this.scene)(c);

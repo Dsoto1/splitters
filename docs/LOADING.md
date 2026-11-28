@@ -194,7 +194,8 @@ real bytes on the card):
   included): past it, textures loaded from then on come in at 512 px. Calm: nothing already drawn changes, nothing
   goes missing; a lost context comes back at 512 too.
 - **Failed loads are tried again** (`content/retryLoad.ts`): a model or character file that fails is tried twice more
-  (after 1.5 s and 5 s, in its turn of the download order), and one that still fails is forgotten, so the next copy
+  (after 1.5 s and 5 s; the first try waits its turn of the download order, a retry goes at once), and one that still
+  fails is forgotten, so the next copy
   that needs it tries afresh. `ModelLibrary.loadStats` counts the retries.
 - The memory readout (perf overlay, recordings) counts compressed textures at about a byte a texel (it counted four:
   the owner's Mac's "2.84 GB" was partly the characters' KTX2 maps counted as uncompressed).
