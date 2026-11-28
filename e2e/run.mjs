@@ -6912,8 +6912,9 @@ async function ipadFlow(browser) {
   check(budget.kind === 'ipad' && budget.textureCap === 1024 && budget.gpuBudgetMB > 0, `an iPad's Safari gets the 1024 texture tier and a GPU budget (${JSON.stringify(budget)})`);
   // (Polled once a second, not each frame: St. Jasper's at High draws a frame slowly on SwiftShader.)
   await page.waitForFunction(() => window.__cs?.phase?.() && window.__cs.phase() !== 'waiting' && window.__cs.phase() !== 'countdown', null, { timeout: T(240000), polling: 1000 });
+  // (Its first try waited its turn behind the characters' files; on a busy runner the retry comes in minutes later.)
   const recovered = await page
-    .waitForFunction((path) => window.__cs.view.models.loadStats.recovered.some((p) => path.endsWith(p)), dropped ?? '-', { timeout: T(60000), polling: 1000 })
+    .waitForFunction((path) => window.__cs.view.models.loadStats.recovered.some((p) => path.endsWith(p)), dropped ?? '-', { timeout: T(240000), polling: 1000 })
     .then(() => true, () => false);
   const stats = await page.evaluate(() => window.__cs.view.models.loadStats);
   check(!!dropped && recovered && !stats.failed.length, `a kit file broken on its first request (${dropped}) comes in on a retry, and no model failed for good (${JSON.stringify(stats)})`);
