@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- **Rolling characters are hit where they're drawn.** The Baseball Robot and Chilly Flakesworth stay upright when crouched or prone, and now so do their hit shapes (before, shots could pass over their heads).
 - **Dedicated servers set the combat rules.** A dedicated server's Match rules (host.json `RULES`, the console's `rules`, the launcher) now set headshots, ammo, reloads, bullets through walls, damage scale and health scale, over a map's own (`map`: the map's, else the standard).
 - **New characters and fourteen new models.** Nikola Tesla, Winston Churchill and George S. Patton join the famous people in Historical, with Decimus Stonejaw the gladiator beside Valeria Sandstorm; Slugger Boltsworth (a baseball robot on two legs, beside the rolling one), Maestro Redcrest (a cardinal conductor) and Wisp Linenwick (a floating sheet ghost) join Machines, Animalia and Horrors & Creatures. Hazmat Joe, Inspector Bigotes, Iron Knight, Old Timer, Pharaoh Mummy Warrior, The Mechanic, Azure Sentinel, Flt. Lt. Ember, Kenji, Mummy Bot, Stealth Operative, Ricochet, Space Marine and Rourke have new models. Botboy hovers.
 - **Tablets start sharper.** An iPad (or any touch screen at least 600 points on its short side) now starts on Medium graphics and the Auto render scale instead of Low and 75 %, which drew it blurry with rough edges. Phones keep their lighter defaults; a setting you picked is kept.
