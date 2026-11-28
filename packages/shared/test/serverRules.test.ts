@@ -106,7 +106,7 @@ describe('server match rules (RULES): parity with the browser host', () => {
   });
 
   it('sets the combat rules: the server\'s choice over the map\'s own, else the standard', () => {
-    const own = { ...map, combatRules: { headshots: 'high' as const, reloads: false, damageScale: 2 } };
+    const own = { ...map, combatRules: { headshots: 'high', reloads: false, damageScale: 2 } } as typeof map;
     const sr = validateServerRules({ headshots: 'Off', ammo: 'scarce', walls: 'off', healthscale: 1.5, maps: { test_yard: { damagescale: '0.5' } } });
     expect(sr.error).toBeUndefined();
     const r = applyServerRules(rulesForMode(own, 'core.tdm'), sr.rules, own, 8).rules;
