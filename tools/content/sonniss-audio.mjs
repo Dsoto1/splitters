@@ -11,7 +11,7 @@
 // The bundles' own files never go in the repo (the licence forbids passing them on). Needs ffmpeg with libopus.
 // ONLY=<id,id> rebuilds just those sounds.
 // Freesound sources (sound pass 2, 2026-11-28): a pack with `processed` and `drive: "freesound"` names Freesound's
-// high-quality previews (`<id>.ogg`, CC0 only; the variant's `freesound` block says what and whose it is), kept in the same
+// high-quality previews (`<id>.ogg`, CC0 only; the variant's `freesound` is its id, content/freesound.json says what and whose it is), kept in the same
 // folder's `freesound/` beside the Sonniss ones: `node tools/content/freesound-fetch.mjs <folder>` downloads them.
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';

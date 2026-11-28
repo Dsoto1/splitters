@@ -237,12 +237,14 @@ const soundFiles = new Set();
 // Recorded sounds from the Sonniss GDC bundles (tools/content/sonniss-audio.mjs): cut, levelled and encoded from the
 // bundles' files, which stay outside the repo; its lock records each file, and this holds the shipped files to it.
 const sonnissLock = existsSync(SONNISS_LOCK) ? readLock(SONNISS_LOCK) : { files: [] };
+// Freesound credits (sound pass 2): each Freesound variant's name and author, by id (kept out of the menu's manifest).
+const freesoundCredits = existsSync(join(ROOT, 'content/freesound.json')) ? JSON.parse(readFileSync(join(ROOT, 'content/freesound.json'), 'utf8')) : { sounds: {} };
 function processedSound(out, id, variant, pack) {
   const file = `sounds/${out}`;
   // Processed packs: the Sonniss bundles, or Freesound CC0 previews (sound pass 2; each variant's `freesound` names its author).
   if (pack.license !== 'LicenseRef-Sonniss-GDC' && pack.license !== 'CC0-1.0') problems.push(`${file}: licence ${pack.license} is not an approved tier for a processed pack`);
-  const fs = variant.freesound;
-  if (pack.drive === 'freesound' && !(fs && Number.isInteger(fs.id) && fs.author && fs.name)) problems.push(`${file}: a Freesound variant needs freesound { id, name, author }`);
+  const fs = variant.freesound === undefined ? undefined : { id: variant.freesound, ...freesoundCredits.sounds?.[String(variant.freesound)] };
+  if (pack.drive === 'freesound' && !(fs && Number.isInteger(fs.id) && fs.author && fs.name)) problems.push(`${file}: a Freesound variant needs its id in \`freesound\`, and its name and author in content/freesound.json`);
   const f = sonnissLock.files.find((x) => x.file === file);
   const spec = specOf(variant, sounds.processing);
   const rebuild = `run ONLY=${id} node tools/content/sonniss-audio.mjs <the sfx folder>`;
