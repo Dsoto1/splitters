@@ -9,7 +9,7 @@ import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { CORE_WEAPONS } from '@tiletrigger/shared';
+import { CORE_WEAPONS, THROWABLES, throwableModel } from '@tiletrigger/shared';
 import { SHIPPED_WEAPON_ICONS } from '../src/frontend/weaponIconIndex.ts';
 
 const ICONS = join(dirname(fileURLToPath(import.meta.url)), '../public/weapon-icons');
@@ -29,8 +29,13 @@ describe('weapon icons', () => {
     }
   });
 
-  it('the index names no model a weapon no longer uses', () => {
-    const used = new Set(weapons.map((w) => w.view.model));
+  it('every throwable with a model has its icon too (the Weapon Manager; sound pass 2)', () => {
+    const missing = THROWABLES.map((k) => throwableModel(k)).filter((m): m is string => !!m && !SHIPPED_WEAPON_ICONS[m]);
+    expect(missing, 'capture them with tools/content/capture-weapon-icons.mjs').toEqual([]);
+  });
+
+  it('the index names no model a weapon or throwable no longer uses', () => {
+    const used = new Set([...weapons.map((w) => w.view.model), ...THROWABLES.map((k) => throwableModel(k)).filter((m): m is string => !!m)]);
     expect(Object.keys(SHIPPED_WEAPON_ICONS).filter((m) => !used.has(m))).toEqual([]);
   });
 });
