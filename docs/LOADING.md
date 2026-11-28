@@ -199,6 +199,11 @@ real bytes on the card):
 - The memory readout (perf overlay, recordings) counts compressed textures at about a byte a texel (it counted four:
   the owner's Mac's "2.84 GB" was partly the characters' KTX2 maps counted as uncompressed).
 
+Measured again the same way (St. Jasper's, 5 players, Medium, 1×, the iPad profile), textures on the card: **500 MB
+before, 309 MB after** (guns 200 → 84, vehicles and pickups 90 → 42, the sky 8 → 2, characters' maps at 1024; render
+targets, the level and textures made in code unchanged). At High and 2× the render targets add about 280 MB more,
+which the budget counts.
+
 Checked by the `ipad` e2e flow (St. Jasper's at High on the iPad profile: the cap, no model texture over 1024, the
 held gun's Medium copy, a kit file that arrives broken coming in on its retry) and `packages/client/test/deviceBudget.test.ts`.
 Still open in the QUEUE's plan: the start gate waiting for the map's structures in view of the spawn, textures by
