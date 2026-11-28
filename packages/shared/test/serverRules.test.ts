@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AKIMBO_READY, DEFAULT_RULES, POWERUP_RULES, SERVER_RULES, applyServerRules, parseRuleValue, ruleSpec, rulesForMode, rulesFromSetup, serverRuleFor, serverRulesText, setServerRule, validateServerRules, type GameMode, type MatchRules, type MatchSetup, type ServerRules } from '../src/index.ts';
+import { AKIMBO_READY, COMBAT_RULE_KEYS, STANDARD_COMBAT, combatRulesOf, ruleText, DEFAULT_RULES, POWERUP_RULES, SERVER_RULES, applyServerRules, parseRuleValue, ruleSpec, rulesForMode, rulesFromSetup, serverRuleFor, serverRulesText, setServerRule, validateServerRules, type GameMode, type MatchRules, type MatchSetup, type ServerRules } from '../src/index.ts';
 import { makeMap } from './helpers.ts';
 
 const map = (() => {
@@ -38,6 +38,13 @@ const PARITY: [string, unknown, GameMode, Partial<MatchSetup>, (keyof MatchRules
   ['fall', true, 'core.deathmatch', { fallDamage: true }, ['fallDamage']],
   ['lethality', 'tactical', 'core.deathmatch', { lethality: 'tactical' }, ['lethality']],
   ['ballistics', 'advanced', 'core.deathmatch', { ballistics: 'advanced' }, ['ballistics']],
+  // Combat rules (GUNPLAY G5).
+  ['headshots', 'off', 'core.deathmatch', { headshots: 'off' }, ['headshots']],
+  ['ammo', 'unlimited', 'core.deathmatch', { ammo: 'unlimited' }, ['ammo']],
+  ['reloads', 'off', 'core.deathmatch', { reloads: false }, ['reloads']],
+  ['walls', 'off', 'core.tdm', { wallPenetration: false }, ['wallPenetration']],
+  ['damagescale', '1.5', 'core.deathmatch', { damageScale: 1.5 }, ['damageScale']],
+  ['healthscale', '2', 'core.tdm', { healthScale: 2 }, ['healthScale']],
   ['emotes', false, 'core.deathmatch', { emotes: false }, ['emotes']],
   ['weapons', 'spears', 'core.deathmatch', { spears: true }, ['weapons']],
   ['classes', '2', 'core.tdm', { classes: true, classLimit: 2 }, ['classes', 'classLimit']],
@@ -96,6 +103,22 @@ describe('server match rules (RULES): parity with the browser host', () => {
     expect(again.classes).toBeUndefined();
     // Spears only and classes don't mix.
     expect(served('core.deathmatch', { weapons: 'spears', classes: 'on' }).classes).toBeUndefined();
+  });
+
+  it('sets the combat rules: the server\'s choice over the map\'s own, else the standard', () => {
+    const own = { ...map, combatRules: { headshots: 'high' as const, reloads: false, damageScale: 2 } };
+    const sr = validateServerRules({ headshots: 'Off', ammo: 'scarce', walls: 'off', healthscale: 1.5, maps: { test_yard: { damagescale: '0.5' } } });
+    expect(sr.error).toBeUndefined();
+    const r = applyServerRules(rulesForMode(own, 'core.tdm'), sr.rules, own, 8).rules;
+    expect(combatRulesOf(r, own)).toEqual({ headshots: 'off', ammo: 'scarce', reloads: false, wallPenetration: false, damageScale: 0.5, healthScale: 1.5 });
+    // Nothing set (or "map"): the map's own, else the standard; a dropped server rule goes back to the map's at the next match.
+    const back = applyServerRules(r, { headshots: 'map' }, own, 8).rules;
+    expect(combatRulesOf(back, own)).toEqual({ ...STANDARD_COMBAT, headshots: 'high', reloads: false, damageScale: 2 });
+    expect(COMBAT_RULE_KEYS.every((k) => back[k] === undefined)).toBe(true);
+    expect(ruleSpec('reloads')!.read(r)).toBe('map');
+    expect(ruleSpec('walls')!.read(r)).toBe('off');
+    expect(ruleText(ruleSpec('healthscale')!, ruleSpec('healthscale')!.read(r))).toBe('1.5×');
+    expect(validateServerRules({ damagescale: 3 }).error).toMatch(/damagescale is one of map, 0.5, 1, 1.5, 2/);
   });
 
   it('checks RULES from host.json and the console', () => {
