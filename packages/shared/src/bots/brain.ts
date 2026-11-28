@@ -438,6 +438,25 @@ const HULL_LOOK_TICKS = 6;
 /** A teammate coming the other way this close ahead (m) is passed on the right (separate). */
 const ONCOMING = 4;
 const PASS_RADIUS = 1.4;
+/** Corner rounding (BotBrain.roundCorner): the radii tried, largest first, and the sharpest turn rounded (rad). */
+const ROUND_RADII = [1.6, 1.0, 0.6] as const;
+const ROUND_MAX_TURN = 1.9;
+/** Sprint: started facing within this of its way, kept through turns up to this (rad). */
+const SPRINT_START_RAD = 0.5;
+const SPRINT_KEEP_RAD = 0.9;
+/** Pace easing per tick: up (out of a stop or a slow walk) and down (into one). */
+const PACE_UP_K = 1 - Math.exp(-TICK_DT / 0.3);
+const PACE_DOWN_K = 1 - Math.exp(-TICK_DT / 0.12);
+/** Easing in out of a stop, per tick. */
+const EASE_IN_K = 1 - Math.exp(-TICK_DT / 0.12);
+/** Backing off in a fight: this far off straight back (rad). */
+const BACK_ANGLE = 0.45;
+
+/** Easing into a stop: full pace until ARRIVE_EASE m out, down to 0.45 at the spot. */
+const ARRIVE_EASE = 1.2;
+function arrivePace(d: number): number {
+  return d >= ARRIVE_EASE ? 1 : 0.45 + 0.55 * (d / ARRIVE_EASE);
+}
 
 /** Tactical decisions (cover, grenades, mounts) run at about 10 Hz, staggered. */
 const DECIDE_TICKS = 6;
@@ -644,6 +663,20 @@ export class BotBrain {
   private readonly moveRng: () => number;
   /** How it turns its view (bots/turn.ts): a spring-damper with this tier's peak speed and acceleration. */
   private readonly turner: TurnController;
+  /** Corner rounding (roundCorner): the corner the radius was worked out for, and the radius that fits (0: none). */
+  private roundAt: Vec3 | null = null;
+  private roundR = 0;
+  /** This tick's pace along its route (followPathNow): easing into a stop, slowing for a sharp turn (1: full). */
+  private pathPace = 1;
+  /** Its pace, eased (a continuous moveScale), its own walking pace, and its speed envelope out of a stop (0..1). */
+  private pace = 1;
+  private readonly ownPace: number;
+  private ease = 0;
+  /** Backing off: the side it backs off to, and the last tick it did. */
+  private backDir = 1;
+  private backTick = -Infinity;
+  /** It sprinted last tick: kept through turns up to SPRINT_KEEP_RAD (it starts only within SPRINT_START_RAD). */
+  private sprintKept = false;
   /** The tick being thought (or steered): the turn controller's clock. */
   private nowTick = 0;
   private readonly aim: AimModel;
@@ -895,6 +928,7 @@ export class BotBrain {
     this.lossRng = createRng((seed * 1299709 + slot * 65537 + 211) >>> 0);
     this.moveRng = createRng((seed * 2750159 + slot * 92821 + 307) >>> 0);
     this.turner = new TurnController(turnSkillFrom(difficulty.turn, difficulty.turnRateRadPerSec), this.moveRng);
+    this.ownPace = 0.95 + this.moveRng() * 0.05;
     this.aim = new AimModel(this.rng, difficulty, profile, createRng((seed * 3367900 + slot * 48611 + 409) >>> 0));
     this.clearCheck = () => this.clearShot();
     this.choice = { me: { x: 0, y: 0, z: 0 }, goal: null, profile, hurt: false, lowAmmo: false, cover: false, retreating: false, pickup: -Infinity, post: -Infinity, lost: null, noise: null, posted: false };
@@ -942,6 +976,10 @@ export class BotBrain {
     this.yaw = yaw;
     this.pitch = 0;
     this.turner.reset(yaw, 0);
+    this.roundAt = null;
+    this.pace = 1;
+    this.ease = 0;
+    this.sprintKept = false;
     this.targetSlot = null;
     this.portalled = false;
     this.visibleSince.clear();
@@ -1876,6 +1914,7 @@ export class BotBrain {
     const me = view.self;
     const tick = view.tick;
     this.holdStill = false;
+    this.pathPace = 1;
     if (this.pressPlan && tick >= this.pressPlan.until) this.pressPlan = null;
     // The door it was going to open is open now (someone else pressed): leave the button alone. A button that
     // toggles its door would shut it again, and with a team trying to get through it flapped open and shut while
@@ -2451,21 +2490,28 @@ export class BotBrain {
 
     let forward = 0;
     let right = 0;
+    // Pace (docs/BOTS.md, "Moving like people"): the way's own (easing into a stop, slower into a sharp turn) on the
+    // situation's, eased rather than stepped, and a little of the bot's own out of a fight.
+    const paceWant = moveScale * this.pathPace * (target || dodge ? 1 : this.ownPace);
+    this.pace += (paceWant - this.pace) * (paceWant < this.pace ? PACE_DOWN_K : PACE_UP_K);
     if (moveYaw !== null) {
       if (sprint) {
-        // Sprinting means facing where you run.
+        // Sprinting means facing where you run (kept through a small turn; started only facing nearly its way).
         this.turnToward(moveYaw, 0);
         const rel = angleDelta(this.yaw, moveYaw);
         forward = Math.cos(rel);
         right = Math.sin(rel);
-        if (Math.abs(rel) > 0.5) sprint = false;
+        if (Math.abs(rel) > (this.sprintKept ? SPRINT_KEEP_RAD : SPRINT_START_RAD) || this.pathPace < 0.8) sprint = false;
       } else {
         const rel = angleDelta(this.yaw, moveYaw);
-        forward = Math.cos(rel) * moveScale;
-        right = Math.sin(rel) * moveScale;
+        forward = Math.cos(rel) * this.pace;
+        right = Math.sin(rel) * this.pace;
       }
     } else if (backOff) {
-      forward = -0.8;
+      // Backing off: back and a little aside (the side it chose at the start of it), not straight back.
+      const side = this.backSide(view, tick);
+      forward = -0.8 * Math.cos(BACK_ANGLE);
+      right = 0.8 * Math.sin(BACK_ANGLE) * side;
     }
     // On or waiting for a lift: stand still; at a button: stop, aim at it and press.
     let pressNow = false;
@@ -2617,6 +2663,7 @@ export class BotBrain {
     if (sprint && moveYaw !== null && forward > 0.3) buttons |= BUTTON_SPRINT;
     else if (stance === 2) buttons |= BUTTON_PRONE;
     else if (stance === 1) buttons |= BUTTON_CROUCH;
+    this.sprintKept = (buttons & BUTTON_SPRINT) !== 0;
     // Straight out of a sprint, a crouch would slide (sim/moves.ts): only when the bot means to (inCover's slide); any
     // other crouch waits a tick, for the sprint to end.
     if (buttons & BUTTON_CROUCH && view.self.sprinting && !(tick < this.slideUntil)) buttons &= ~BUTTON_CROUCH;
@@ -3057,6 +3104,15 @@ export class BotBrain {
     this.moveX += (wx - this.moveX) * k;
     this.moveZ += (wz - this.moveZ) * k;
     if (wx === 0 && wz === 0 && hypot(this.moveX, this.moveZ) < 0.08) this.moveX = this.moveZ = 0;
+    // Out of a stop it builds up speed over a few tenths of a second (a person's first steps), out of a fight; its
+    // way is followed as closely as before. Slowing is the pace's (easing into a stop) and the filter's.
+    const want = hypot(wx, wz);
+    const have = hypot(this.moveX, this.moveZ);
+    this.ease = want <= this.ease || fighting ? want : this.ease + (want - this.ease) * EASE_IN_K;
+    if (have > this.ease && have > 1e-6) {
+      const k = this.ease / have;
+      return [(sin * this.moveX + cos * this.moveZ) * k, (cos * this.moveX - sin * this.moveZ) * k];
+    }
     return [sin * this.moveX + cos * this.moveZ, cos * this.moveX - sin * this.moveZ];
   }
 
@@ -4612,6 +4668,7 @@ export class BotBrain {
       }
       this.pathIndex = this.path.length > 1 ? 1 : 0;
       this.lastPathTick = view.tick;
+      this.roundAt = null;
     }
     // Just came out of a portal: that leg is done. Its end (a little way out of the far portal) can still be more than
     // a corner's reach away, and the leg would send us back into the near portal's face, which is now behind the far one.
@@ -4647,6 +4704,7 @@ export class BotBrain {
         this.pathMiss = true;
         return null;
       }
+      if (!movingGoal) this.pathPace = arrivePace(horizontalDistance(me.pos, goal));
       const g = this.pastHulls(view, goal);
       return Math.atan2(g.x - me.pos.x, g.z - me.pos.z);
     }
@@ -4664,7 +4722,98 @@ export class BotBrain {
     }
     // A parked vehicle, a wreck or a turret on the way (not on the navmesh): round its nearer corner first.
     const aim = this.pastHulls(view, corner);
+    if (aim === corner) {
+      // The last corner: easing into the stop (not after something that moves).
+      if (this.pathIndex === this.path.length - 1 && !movingGoal && !this.standIn) this.pathPace = arrivePace(horizontalDistance(me.pos, corner));
+      // Round the corner (as a person does) rather than walk to its very point and turn on the spot.
+      else if (BOT_SWITCHES.roundCorners) {
+        const y = this.roundCorner(view, corner);
+        if (y !== null) return y;
+      }
+    }
     return Math.atan2(aim.x - me.pos.x, aim.z - me.pos.z);
+  }
+
+  /**
+   * Corner rounding (docs/BOTS.md, "Moving like people"): within the corner's radius it heads for a point on the next
+   * leg instead of the corner's very point, so it takes the turn as an arc, and goes on to the next corner once it is
+   * on the next leg. The radius is the largest (ROUND_RADII) whose chord stays on the navmesh (NavWorld.walkable),
+   * worked out once per corner. Only level corners of a walk (not a ladder, a drop, a hull, a portal or a zipline: those
+   * returned earlier) and turns up to ROUND_MAX_TURN. Also sets the pace: slower into a sharp turn.
+   */
+  private roundCorner(view: BotWorldView, c: Vec3): number | null {
+    const me = view.self.pos;
+    const i = this.pathIndex;
+    const n = this.path[i + 1];
+    if (!n || view.self.grounded === false || view.self.climbing) return null;
+    if (Math.abs(n.y - c.y) > 0.4 || Math.abs(c.y - me.y) > 0.6) return null;
+    const d = horizontalDistance(me, c);
+    if (d > ROUND_RADII[0]! + 1.5) return null;
+    const p = i > 0 ? this.path[i - 1]! : me;
+    let ix = c.x - p.x;
+    let iz = c.z - p.z;
+    const il = hypot(ix, iz);
+    let ox = n.x - c.x;
+    let oz = n.z - c.z;
+    const ol = hypot(ox, oz);
+    if (il < 0.3 || ol < 0.3) return null;
+    ix /= il;
+    iz /= il;
+    ox /= ol;
+    oz /= ol;
+    const turn = Math.acos(clamp(ix * ox + iz * oz, -1, 1));
+    // Slower into a sharp turn, the closer the sharper.
+    if (turn > 0.8 && d < 2.5) this.pathPace = Math.min(this.pathPace, 1 - 0.3 * clamp((turn - 0.8) / 1.4, 0, 1) * (1 - d / 2.5));
+    if (turn < 0.12 || turn > ROUND_MAX_TURN) return null;
+    if (this.roundAt !== c) {
+      this.roundAt = c;
+      this.roundR = 0;
+      for (const r of ROUND_RADII) {
+        const rin = Math.min(r, il * 0.5);
+        const rout = Math.min(r * 0.9, ol * 0.5);
+        if (rin < 0.4 || rout < 0.4) continue;
+        if (view.nav.walkable({ x: c.x - ix * rin, y: c.y + 0.3, z: c.z - iz * rin }, { x: c.x + ox * rout, y: c.y, z: c.z + oz * rout })) {
+          this.roundR = rin;
+          break;
+        }
+      }
+    }
+    const r = this.roundR;
+    if (r <= 0 || d > r) return null;
+    // On the next leg already: on to the next corner.
+    if ((me.x - c.x) * ox + (me.z - c.z) * oz > 0.15) {
+      this.pathIndex++;
+      return Math.atan2(n.x - me.x, n.z - me.z);
+    }
+    const along = Math.min(ol * 0.5, (r - d) * 0.9 + 0.2);
+    return Math.atan2(c.x + ox * along - me.x, c.z + oz * along - me.z);
+  }
+
+  /**
+   * Which side it backs off to (-1 left, +1 right), chosen at the start of a back-off: toward something to get behind
+   * within a few metres (cover) where one side has it, else away from the nearer wall; then kept while it backs off.
+   */
+  private backSide(view: BotWorldView, tick: number): number {
+    if (tick - this.backTick > 3) {
+      const me = view.self.pos;
+      const eye = { x: me.x, y: me.y + 1, z: me.z };
+      let best = this.moveRng() < 0.5 ? -1 : 1;
+      let bestScore = -Infinity;
+      for (const side of [-1, 1]) {
+        // Back and to that side (yaw + PI - side * BACK_ANGLE).
+        const a = this.yaw + Math.PI - side * (BACK_ANGLE + 0.5);
+        const hit = view.physics.raycastWorld(eye, { x: Math.sin(a), y: 0, z: Math.cos(a) }, 9);
+        // Something 2.5-9 m that way is cover to make for; nothing is room; right up against it is a wall.
+        const score = hit === null ? 1 : hit < 2 ? 0 : 2;
+        if (score > bestScore) {
+          bestScore = score;
+          best = side;
+        }
+      }
+      this.backDir = best;
+    }
+    this.backTick = tick;
+    return this.backDir;
   }
 
   /**
@@ -5248,7 +5397,7 @@ function farthest(points: readonly Vec3[], from: Vec3): Vec3 | undefined {
  * of the side's trip (sideCorridor; off: laneWaypoint, as before), walking round still hulls (pastHulls), and
  * Fireteams' CTF squad roles (squadDefend: the smallest of 4+ squads defends; off: Part 2's fit-in-the-defenders rule).
  */
-export const BOT_SWITCHES = { sideCorridors: true, hulls: true, squadDefend: true };
+export const BOT_SWITCHES = { sideCorridors: true, hulls: true, squadDefend: true, roundCorners: true };
 
 /**
  * A corridor (not the shortest) of the side's trip to `goal` whose via lies on `side` of the way from `me` (-1 left,
