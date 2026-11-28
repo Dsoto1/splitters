@@ -7,6 +7,7 @@ import { BOT_CAST_CHOICES, CAST_ID_ALIASES, THEME_BOT_TYPES, validBotCast } from
 import { DEFAULT_FIRETEAM_SIZE, fireteamMode, fireteamSize } from './fireteams.ts';
 import { WEAPON_SET_DEFS, WEAPON_SET_IDS, isWeaponSetId } from './weaponSets.ts';
 import { POWERUP_RULES } from './powerupRules.ts';
+import { AMMO_RULE_LABELS, AMMO_RULES, COMBAT_SCALES, HEADSHOT_LABELS, HEADSHOT_RULES, scaleLabel, type CombatRules } from './combatRules.ts';
 import { AKIMBO_READY, GAME_MODES, MODE_LABELS, SCORE_LIMIT_MAX, isGameMode, isTeamMode, rulesForMode, type GameMode, type MatchRules } from './rules.ts';
 
 /**
@@ -70,6 +71,23 @@ const choice = (...values: [string, string][]): RuleType => ({ kind: 'choice', v
 export const castRuleValue = (cast: readonly string[] | undefined): string => (cast === undefined ? 'map' : !cast.length ? 'all' : cast[0]!);
 /** A rule's word back as a bot-characters setting (undefined: the map's own). */
 export const castFromRuleValue = (v: string | undefined): string[] | undefined => (v === undefined || v === 'map' ? undefined : v === 'all' ? [] : [v]);
+
+const MAP_DEFAULT: [string, string] = ['map', 'Map default'];
+const scaleChoice = (): RuleType => choice(MAP_DEFAULT, ...COMBAT_SCALES.map((v): [string, string] => [String(v), scaleLabel(v)]));
+const onOffChoice = (): RuleType => choice(MAP_DEFAULT, ['on', 'On'], ['off', 'Off']);
+
+/**
+ * A combat rule (sim/combatRules.ts, GUNPLAY G5) as a server rule: "map" (absent: the map's own, else the standard,
+ * as a browser host leaves it) or the host's choice, which wins over the map's (combatRulesOf).
+ */
+function combatRule(key: string, field: keyof CombatRules, label: string, help: string, type: RuleType, toWord: (v: unknown) => string, fromWord: (w: string) => unknown): RuleSpec {
+  return {
+    key, label, help, type, apply: 'next',
+    read: (r) => (r[field] === undefined ? 'map' : toWord(r[field])),
+    write: (r, v) => (v === 'map' || v === undefined ? delete r[field] : ((r as CombatRules)[field] = fromWord(String(v)) as never)),
+  };
+}
+const boolWord = (v: unknown) => (v ? 'on' : 'off');
 
 /** What each power-up does, for its server rule's help. */
 const POWERUP_HELP: Record<string, string> = {
@@ -197,6 +215,13 @@ const ALL_RULES: readonly RuleSpec[] = [
     key: 'ballistics', label: 'Ballistics', help: 'Arcade: fast bullets that barely drop. Standard: the official default. Advanced: slower bullets that drop more.', type: choice(['arcade', 'Arcade'], ['standard', 'Standard'], ['advanced', 'Advanced']), apply: 'next',
     read: (r) => r.ballistics ?? 'standard', write: (r, v) => (v === 'standard' ? delete r.ballistics : (r.ballistics = v as 'arcade' | 'advanced')),
   },
+  // Combat rules (GUNPLAY G5; owner, 2026-11-24): the host's choice over the map's own, else the standard.
+  combatRule('headshots', 'headshots', 'Headshots', "Off: a head hit counts as the body. Normal: each weapon's own head multiple. High: the head bonus doubled (default: the map's own).", choice(MAP_DEFAULT, ...HEADSHOT_RULES.map((h): [string, string] => [h, HEADSHOT_LABELS[h]])), String, (w) => w),
+  combatRule('ammo', 'ammo', 'Ammo', "Normal, unlimited (reserves never run down) or scarce (half the spawn and pickup ammo; default: the map's own).", choice(MAP_DEFAULT, ...AMMO_RULES.map((a): [string, string] => [a, AMMO_RULE_LABELS[a]])), String, (w) => w),
+  combatRule('reloads', 'reloads', 'Reloads', "Off: the magazine feeds straight from the reserve, nothing reloads (default: the map's own).", onOffChoice(), boolWord, (w) => w === 'on'),
+  combatRule('walls', 'wallPenetration', 'Bullets through walls', "Off: cover stops every round (glass still breaks; default: the map's own).", onOffChoice(), boolWord, (w) => w === 'on'),
+  combatRule('damagescale', 'damageScale', 'Damage scale', "Everything players, bots and NPCs deal to each other: 0.5, 1, 1.5 or 2 times (falls and hazards untouched; default: the map's own).", scaleChoice(), String, Number),
+  combatRule('healthscale', 'healthScale', 'Health scale', "Players' and bots' effective health: 0.5, 1, 1.5 or 2 times (default: the map's own).", scaleChoice(), String, Number),
   {
     key: 'emotes', label: 'Emotes & messages', help: 'Quick messages and the dance emote (pings always work).', type: onOff, apply: 'next',
     read: (r) => r.emotes !== false, write: (r, v) => (v ? delete r.emotes : (r.emotes = false)),
@@ -417,7 +442,8 @@ export function applyServerRules(rules: MatchRules, sr: ServerRules, map: MapDoc
 /** The MatchRules fields each "next match" rule writes, put back to the base's. */
 const FIELDS: Record<string, (keyof MatchRules)[]> = {
   assign: ['teamAssign'], teamnames: ['teamNames'], teamcolors: ['teamColors'], leaders: ['leaders'], fireteams: ['fireteams'], squadspawn: ['squadSpawn'], streaks: ['killstreaks'], akimbo: ['akimbo'], sizes: ['bodySizes'], stats: ['characterStats'], randomchars: ['randomCharacters'], gravity: ['gravity'], fall: ['fallDamage'],
-  lethality: ['lethality'], ballistics: ['ballistics'], emotes: ['emotes'], weapons: ['weapons'], classes: ['classes', 'classLimit'], vehicles: ['vehicleDamage'], flagreturn: ['flagReturnSeconds'], hill: ['hillSeconds'],
+  lethality: ['lethality'], ballistics: ['ballistics'],
+  headshots: ['headshots'], ammo: ['ammo'], reloads: ['reloads'], walls: ['wallPenetration'], damagescale: ['damageScale'], healthscale: ['healthScale'], emotes: ['emotes'], weapons: ['weapons'], classes: ['classes', 'classLimit'], vehicles: ['vehicleDamage'], flagreturn: ['flagReturnSeconds'], hill: ['hillSeconds'],
   fortbuild: ['fortBuildSeconds'], fortcombat: ['fortCombatSeconds'], fortcycles: ['fortCycles'], fortbudget: ['fortBudget'],
 };
 
