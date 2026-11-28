@@ -162,9 +162,9 @@ export const BOT_DIFFICULTIES: Readonly<Record<BotDifficulty['id'], BotDifficult
   hard: {
     id: 'hard',
     reactionMs: 220,
-    aim: { settledRad: 0.028, acquireRad: 0.09, settleSeconds: 0.4, lagSeconds: 0.09, prediction: 0.8, headChance: 0.2, burst: [4, 6], tapSeconds: 0.2, leadSkill: 0.95, dropComp: 0.9, recoilComp: 0.85, discipline: 0.9, pointSpread: 0.5, reversalLoss: 0.06 },
+    aim: { settledRad: 0.027, acquireRad: 0.09, settleSeconds: 0.4, correctSeconds: 0.1, lagSeconds: 0.09, prediction: 0.8, headChance: 0.2, burst: [4, 6], tapSeconds: 0.2, leadSkill: 0.95, dropComp: 0.9, recoilComp: 0.85, discipline: 0.9, pointSpread: 0.5, reversalLoss: 0.04 },
     turnRateRadPerSec: 9,
-    turn: { peak: 15, accel: 190, omega: 34, zeta: 0.95, flickZeta: 0.68, noise: 0.03 },
+    turn: { peak: 15, accel: 190, omega: 40, zeta: 0.95, flickZeta: 0.75, noise: 0.03 },
     perceptionIntervalTicks: 5,
     tactics: 1,
     reactionSpread: 0.15,

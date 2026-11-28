@@ -48,6 +48,12 @@ export interface TtkResult {
   /** Share of rounds that hit. */
   hitRate: number;
   shots: number;
+  /** Share of hits on the head, and the mean distance kept. */
+  headShare: number;
+  dist: number;
+  /** Share of the time the bot crouched, and its mean speed (m/s). */
+  crouched: number;
+  speed: number;
 }
 
 export function measureTtk(difficulty: BotDifficulty, opts: { weapon?: string; range?: number; seeds?: number[]; engagements?: number } = {}): TtkResult {
@@ -57,7 +63,13 @@ export function measureTtk(difficulty: BotDifficulty, opts: { weapon?: string; r
   let shots = 0;
   let hits = 0;
   let engagements = 0;
-  for (const seed of opts.seeds ?? [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) {
+  let heads = 0;
+  let distSum = 0;
+  let distN = 0;
+  let crouched = 0;
+  let moved = 0;
+  let lastBot: { x: number; z: number } | null = null;
+  for (const seed of opts.seeds ?? Array.from({ length: Number(process.env.BOT_TTK_SEEDS ?? 10) }, (_, i) => i + 1)) {
     const match = new Match(yard(), { ...DEFAULT_DEATHMATCH_RULES, scoreLimit: 0 }, seed);
     const target = match.addHuman('target')!;
     const bot = match.addBot('shooter', { ...CORE_BOT_PROFILES[3]!, accuracy: 50, rangePreference: ((range - 4) / 22) * 100, tags: [] }, difficulty, false, { look: 'core.dale' })!;
@@ -66,15 +78,18 @@ export function measureTtk(difficulty: BotDifficulty, opts: { weapon?: string; r
     for (let e = 0; e < (opts.engagements ?? 8); e++) {
       engagements++;
       give(bot, weapon);
+      bot.throwable = null; // guns only (a grenade would muddy the numbers)
       const off = (Math.PI / 3 + rng() * Math.PI / 2) * (rng() < 0.5 ? -1 : 1);
       const yaw0 = Math.PI / 2 + off;
       bot.move = { pos: { x: 0, y: 0, z: 8 }, velY: 0, grounded: true };
       bot.yaw = yaw0;
       bot.bot!.onSpawn(yaw0);
+      lastBot = null;
       target.move = { pos: { x: range, y: 0, z: 4 + rng() * 8 }, velY: 0, grounded: true };
       target.shieldUntil = bot.shieldUntil = 0;
       const start = 5000;
       target.health = start;
+      let hpBefore = start;
       target.armor = 0;
       let dir = rng() < 0.5 ? 1 : -1;
       let flip = Math.floor(rng() * 50);
@@ -90,11 +105,22 @@ export function measureTtk(difficulty: BotDifficulty, opts: { weapon?: string; r
         bot.health = 100;
         for (const w of bot.weapons.values()) w.reserve = w.def.reserveMax;
         const events = match.step();
+        distSum += Math.hypot(bot.move.pos.x - target.move.pos.x, bot.move.pos.z - target.move.pos.z);
+        distN++;
+        if ((bot.move.stance ?? 0) > 0) crouched++;
+        const bp = bot.move.pos;
+        if (lastBot) moved += Math.hypot(bp.x - lastBot.x, bp.z - lastBot.z);
+        lastBot = { x: bp.x, z: bp.z };
         for (const ev of events as GameEvent[]) {
           if (ev.e !== 'shot' || ev.s !== bot.slot) continue;
           shots += ev.hit.length;
-          hits += ev.hit.filter((h) => h === target.slot).length;
+          ev.hit.forEach((h, i) => {
+            if (h === target.slot && ev.z?.[i] === 1) heads++;
+          });
         }
+        // Hits by the damage they did (bullets in flight land ticks later than their shot event).
+        if (target.health < hpBefore) hits++;
+        hpBefore = target.health;
         if (start - target.health >= 100) {
           killedAt = t + 1;
           break;
@@ -113,7 +139,7 @@ export function measureTtk(difficulty: BotDifficulty, opts: { weapon?: string; r
   times.sort((a, b) => a - b);
   const median = times.length ? times[Math.floor(times.length / 2)]! : Infinity;
   const mean = times.reduce((s, x) => s + x, 0) / Math.max(1, times.length);
-  return { median, mean, kills: times.length, engagements, hitRate: hits / Math.max(1, shots), shots };
+  return { median, mean, kills: times.length, engagements, hitRate: hits / Math.max(1, shots), shots, headShare: heads / Math.max(1, hits), dist: distSum / Math.max(1, distN), crouched: crouched / Math.max(1, distN), speed: (moved / Math.max(1, distN)) * 60 };
 }
 
 const CASES: { weapon: string; range: number }[] = [
@@ -126,9 +152,12 @@ const CASES: { weapon: string; range: number }[] = [
 it.runIf(process.env.BOT_TTK)('Hard time-to-kill and hit rate (BOT_TTK=1)', () => {
   const ids = (process.env.BOT_TTK_IDS ?? 'hard').split(',') as BotDifficulty['id'][];
   for (const id of ids) {
-    for (const c of CASES) {
-      const r = measureTtk(BOT_DIFFICULTIES[id], c);
-      console.log(`${id} ${c.weapon} ${c.range} m: TTK median ${r.median.toFixed(3)} s, mean ${r.mean.toFixed(3)} s, ${r.kills}/${r.engagements} kills, hit rate ${(r.hitRate * 100).toFixed(1)}% of ${r.shots}`);
+    for (const c of CASES.filter((k) => !process.env.BOT_TTK_CASES || process.env.BOT_TTK_CASES.split(',').some((w) => `${k.weapon}${k.range}`.includes(w)))) {
+      // (Tuning: BOT_TTK_AIM / BOT_TTK_TURN hold JSON overrides of the tier's aim and turn skills.)
+      const d = BOT_DIFFICULTIES[id];
+      const tuned = { ...d, aim: { ...d.aim, ...JSON.parse(process.env.BOT_TTK_AIM ?? '{}') }, turn: { ...d.turn, ...JSON.parse(process.env.BOT_TTK_TURN ?? '{}') } };
+      const r = measureTtk(tuned, c);
+      console.log(`${id} ${c.weapon} ${c.range} m: TTK median ${r.median.toFixed(3)} s, mean ${r.mean.toFixed(3)} s, ${r.kills}/${r.engagements} kills, hit rate ${(r.hitRate * 100).toFixed(1)}% of ${r.shots}, heads ${(r.headShare * 100).toFixed(0)}%, at ${r.dist.toFixed(1)} m, crouched ${(r.crouched * 100).toFixed(0)}%, moving ${r.speed.toFixed(2)} m/s`);
     }
   }
 }, 600_000);

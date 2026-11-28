@@ -24,6 +24,9 @@ export interface TurnSkill {
   noise: number;
 }
 
+/** How quickly the fed target turn rate follows a change (share per tick). */
+const FF_K = 0.6;
+
 /** A turn bigger than this (rad) at the start is a flick. */
 export const FLICK_RAD = 0.5;
 
@@ -88,6 +91,8 @@ export class TurnController {
   private outPitch = NaN;
   private flick = false;
   private flick0 = false;
+  /** This tick's motor noise draw (-1..1). */
+  private wobble = 0;
   private readonly scratch = { x: 0, v: 0 };
 
   constructor(
@@ -133,6 +138,7 @@ export class TurnController {
       this.ffy0 = this.ffYaw;
       this.ffp0 = this.ffPitch;
       this.flick0 = this.flick;
+      this.wobble = this.rng() + this.rng() - 1;
       this.tick = tick;
     }
     const dt = TICK_DT;
@@ -147,8 +153,8 @@ export class TurnController {
       const rawY = angleDelta(this.prevYaw, yaw) / dt;
       const rawP = (pitch - this.prevPitch) / dt;
       if (Math.abs(rawY) < peak * 0.6 && Math.abs(rawP) < peak * 0.6) {
-        ffY = this.ffy0 + (rawY - this.ffy0) * 0.35;
-        ffP = this.ffp0 + (rawP - this.ffp0) * 0.35;
+        ffY = this.ffy0 + (rawY - this.ffy0) * FF_K;
+        ffP = this.ffp0 + (rawP - this.ffp0) * FF_K;
       }
     }
     this.ffYaw = ffY;
@@ -162,10 +168,10 @@ export class TurnController {
     const o = this.scratch;
     springStep(o, this.y0, this.vy0, errY - ffY * dt, ffY, s.omega, zeta, peak, accel, dt);
     let vy = o.v;
-    // Motor noise: a fast turn wavers a little (none at rest or while tracking slowly).
+    // Motor noise: a fast turn wavers a little (none at rest or while tracking slowly); one draw a tick.
     if (s.noise > 0) {
       const fast = Math.max(0, Math.abs(vy) - Math.abs(ffY)) / peak;
-      if (fast > 0.05) vy += (this.rng() + this.rng() - 1) * s.noise * fast * peak;
+      if (fast > 0.05) vy += this.wobble * s.noise * fast * peak;
     }
     this.vYaw = vy;
     this.yaw = this.y0 + vy * dt;

@@ -438,9 +438,14 @@ const HULL_LOOK_TICKS = 6;
 /** A teammate coming the other way this close ahead (m) is passed on the right (separate). */
 const ONCOMING = 4;
 const PASS_RADIUS = 1.4;
-/** Corner rounding (BotBrain.roundCorner): the radii tried, largest first, and the sharpest turn rounded (rad). */
-const ROUND_RADII = [1.6, 1.0, 0.6] as const;
-const ROUND_MAX_TURN = 1.9;
+/** Corner rounding (BotBrain.roundCorner): how far ahead along the route it heads (m), the shares of that tried, how often it looks again (ticks), the turns rounded (rad). */
+const LOOKAHEAD = 1.5;
+const ROUND_SHARE = [1, 0.5] as const;
+const ROUND_RECHECK = 8;
+/** ...and kept this far out from the next leg (m), on the outside of the turn. */
+const ROUND_OUT = 0.6;
+const ROUND_MIN_TURN = 0.2;
+const ROUND_MAX_TURN = 2.4;
 /** Within this of a corner (m), its look turns on round it (lookAlongPath). */
 const LOOK_ROUND = 3;
 const SIDES = [-1, 1] as const;
@@ -669,8 +674,12 @@ export class BotBrain {
   private readonly moveRng: () => number;
   /** How it turns its view (bots/turn.ts): a spring-damper with this tier's peak speed and acceleration. */
   private readonly turner: TurnController;
-  /** Corner rounding (roundCorner): the corner the radius was worked out for, and the radius that fits (0: none). */
+  /** Corners taken with a lookahead (roundCorner; measuring), and the last one counted. */
+  cornersRounded = 0;
+  private roundCounted: Vec3 | null = null;
+  /** Corner rounding (roundCorner): the corner the lookahead was checked for, until when, and its share that fits (0: none). */
   private roundAt: Vec3 | null = null;
+  private roundUntil = 0;
   private roundR = 0;
   /** This tick's pace along its route (followPathNow): easing into a stop, slowing for a sharp turn (1: full). */
   private pathPace = 1;
@@ -4837,11 +4846,12 @@ export class BotBrain {
   }
 
   /**
-   * Corner rounding (docs/BOTS.md, "Moving like people"): within the corner's radius it heads for a point on the next
-   * leg instead of the corner's very point, so it takes the turn as an arc, and goes on to the next corner once it is
-   * on the next leg. The radius is the largest (ROUND_RADII) whose chord stays on the navmesh (NavWorld.walkable),
-   * worked out once per corner. Only level corners of a walk (not a ladder, a drop, a hull, a portal or a zipline: those
-   * returned earlier) and turns up to ROUND_MAX_TURN. Also sets the pace: slower into a sharp turn.
+   * Corner rounding (docs/BOTS.md, "Moving like people"): within LOOKAHEAD of a corner it heads for a point that far
+   * along the route (on the next leg) rather than the corner's very point, where the straight way there stays on the
+   * navmesh (NavWorld.walkable; half as far, else the corner itself), so it takes the turn as a curve and doesn't
+   * pivot on the spot. The check is made once per corner and lookahead, and again every ROUND_RECHECK ticks. Only
+   * level corners of a walk (a ladder, a drop, a hull, a portal or a zipline returned earlier), turns from
+   * ROUND_MIN_TURN to ROUND_MAX_TURN. Also sets the pace: slower into a sharp turn.
    */
   private roundCorner(view: BotWorldView, c: Vec3): number | null {
     const me = view.self.pos;
@@ -4850,45 +4860,50 @@ export class BotBrain {
     if (!n || view.self.grounded === false || view.self.climbing) return null;
     if (Math.abs(n.y - c.y) > 0.4 || Math.abs(c.y - me.y) > 0.6) return null;
     const d = horizontalDistance(me, c);
-    if (d > ROUND_RADII[0]! + 1.5) return null;
+    if (d > 2.5) return null;
     const p = i > 0 ? this.path[i - 1]! : me;
-    let ix = c.x - p.x;
-    let iz = c.z - p.z;
-    const il = hypot(ix, iz);
-    let ox = n.x - c.x;
-    let oz = n.z - c.z;
-    const ol = hypot(ox, oz);
-    if (il < 0.3 || ol < 0.3) return null;
-    ix /= il;
-    iz /= il;
-    ox /= ol;
-    oz /= ol;
-    const turn = Math.acos(clamp(ix * ox + iz * oz, -1, 1));
+    let ux = c.x - p.x;
+    let uz = c.z - p.z;
+    const ul = hypot(ux, uz);
+    let wx = n.x - c.x;
+    let wz = n.z - c.z;
+    const wl = hypot(wx, wz);
+    if (ul < 0.2 || wl < 0.2) return null;
+    ux /= ul;
+    uz /= ul;
+    wx /= wl;
+    wz /= wl;
+    const turn = Math.acos(clamp(ux * wx + uz * wz, -1, 1));
     // Slower into a sharp turn, the closer the sharper.
-    if (turn > 0.8 && d < 2.5) this.pathPace = Math.min(this.pathPace, 1 - 0.3 * clamp((turn - 0.8) / 1.4, 0, 1) * (1 - d / 2.5));
-    if (turn < 0.12 || turn > ROUND_MAX_TURN) return null;
-    if (this.roundAt !== c) {
+    if (turn > 0.8) this.pathPace = Math.min(this.pathPace, 1 - 0.3 * clamp((turn - 0.8) / 1.4, 0, 1) * (1 - d / 2.5));
+    if (turn < ROUND_MIN_TURN || turn > ROUND_MAX_TURN || d >= LOOKAHEAD) return null;
+    // The point ahead is kept a little out from the next leg, on the outside of the turn: the route hugs the corner (a
+    // wall's, a jamb's), and a straight way to a point on the leg itself would clip it.
+    const side = ux * wz - uz * wx > 0 ? 1 : -1;
+    const ox = wz * side * ROUND_OUT;
+    const oz = -wx * side * ROUND_OUT;
+    const tick = view.tick;
+    if (this.roundAt !== c || tick >= this.roundUntil) {
       this.roundAt = c;
+      this.roundUntil = tick + ROUND_RECHECK;
       this.roundR = 0;
-      for (const r of ROUND_RADII) {
-        const rin = Math.min(r, il * 0.5);
-        const rout = Math.min(r * 0.9, ol * 0.5);
-        if (rin < 0.4 || rout < 0.4) continue;
-        if (view.nav.walkable({ x: c.x - ix * rin, y: c.y + 0.3, z: c.z - iz * rin }, { x: c.x + ox * rout, y: c.y, z: c.z + oz * rout })) {
-          this.roundR = rin;
+      for (const k of ROUND_SHARE) {
+        const ahead = Math.min(wl, (LOOKAHEAD - d) * k);
+        if (ahead < 0.15) break;
+        if (view.nav.walkable({ x: me.x, y: me.y + 0.3, z: me.z }, { x: c.x + wx * ahead + ox, y: c.y, z: c.z + wz * ahead + oz })) {
+          this.roundR = k;
           break;
         }
       }
     }
-    const r = this.roundR;
-    if (r <= 0 || d > r) return null;
-    // On the next leg already: on to the next corner.
-    if ((me.x - c.x) * ox + (me.z - c.z) * oz > 0.15) {
-      this.pathIndex++;
-      return Math.atan2(n.x - me.x, n.z - me.z);
+    if (this.roundR <= 0) return null;
+    if (this.roundAt !== this.roundCounted) {
+      this.roundCounted = this.roundAt;
+      this.cornersRounded++;
     }
-    const along = Math.min(ol * 0.5, (r - d) * 0.9 + 0.2);
-    return Math.atan2(c.x + ox * along - me.x, c.z + oz * along - me.z);
+    const k = this.roundR;
+    const ahead = Math.min(wl, (LOOKAHEAD - d) * k);
+    return Math.atan2(c.x + wx * ahead + ox - me.x, c.z + wz * ahead + oz - me.z);
   }
 
   /**
