@@ -142,6 +142,16 @@
       "retrieved": "2026-11-22",
       "processed": true,
       "drive": "GDC 2019"
+    },
+    "freesound-cc0": {
+      "title": "Freesound (CC0 previews), sound pass 2",
+      "creator": "Freesound contributors",
+      "url": "https://freesound.org",
+      "license": "CC0-1.0",
+      "licenseFile": "content/licenses/freesound-cc0.txt",
+      "retrieved": "2026-11-28",
+      "processed": true,
+      "drive": "freesound"
     }
   },
   "budgets": {
@@ -1045,6 +1055,8 @@
     },
     "vehicle.engine": {
       "synth": "engine",
+      "label": "Engine: synthesised (the old stand-in)",
+      "lazy": true,
       "gain": 0.5,
       "range": "mid",
       "jitter": 0.02,
@@ -2990,6 +3002,553 @@
           "length": 1.1,
           "fade": 0.4,
           "punch": true
+        }
+      ]
+    },
+    "loop.fire": {
+      "label": "Fire burning (loop)",
+      "gain": 0.52,
+      "range": "mid",
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "freesound-cc0",
+          "file": "757203.ogg",
+          "start": 5,
+          "length": 6,
+          "loop": 0.5,
+          "level": -6.0,
+          "freesound": {
+            "id": 757203,
+            "name": "Fire burning loop",
+            "author": "HenKonen"
+          }
+        },
+        {
+          "pack": "freesound-cc0",
+          "file": "249418.ogg",
+          "start": 2,
+          "length": 6,
+          "loop": 0.5,
+          "freesound": {
+            "id": 249418,
+            "name": "Fire Burning Loop",
+            "author": "midimagician"
+          }
+        }
+      ]
+    },
+    "loop.gas": {
+      "label": "Gas hissing (loop)",
+      "gain": 0.23,
+      "range": "mid",
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "freesound-cc0",
+          "file": "327534.ogg",
+          "start": 3.5,
+          "length": 6,
+          "loop": 0.5,
+          "freesound": {
+            "id": 327534,
+            "name": "hissing_gas - zischendes gas.wav",
+            "author": "Taberius"
+          }
+        }
+      ]
+    },
+    "loop.smoke": {
+      "label": "Smoke canister hiss (loop)",
+      "gain": 0.2,
+      "range": "mid",
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "freesound-cc0",
+          "file": "164623.ogg",
+          "start": 10,
+          "length": 6,
+          "loop": 0.5,
+          "freesound": {
+            "id": 164623,
+            "name": "Air_escaping.wav",
+            "author": "deleted_user_2104797"
+          }
+        }
+      ]
+    },
+    "loop.pull": {
+      "label": "Gravity pull (loop)",
+      "gain": 0.33,
+      "range": "mid",
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "freesound-cc0",
+          "file": "568574.ogg",
+          "start": 5,
+          "length": 7,
+          "loop": 1.0,
+          "freesound": {
+            "id": 568574,
+            "name": "Void of a Black Hole (fictional)",
+            "author": "ericnorcross81"
+          }
+        }
+      ]
+    },
+    "loop.pull.b": {
+      "label": "Gravity pull: generator hum (loop)",
+      "gain": 0.2,
+      "range": "mid",
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "freesound-cc0",
+          "file": "452768.ogg",
+          "start": 2.6,
+          "length": 7.4,
+          "loop": 0.6,
+          "freesound": {
+            "id": 452768,
+            "name": "Scifi_Generator_Lp",
+            "author": "Euphrosyyn"
+          }
+        }
+      ]
+    },
+    "loop.flare": {
+      "label": "Flare burning (loop)",
+      "gain": 0.41,
+      "range": "mid",
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "freesound-cc0",
+          "file": "348766.ogg",
+          "start": 3,
+          "length": 6,
+          "loop": 0.5,
+          "freesound": {
+            "id": 348766,
+            "name": "ROAD FLARE.wav",
+            "author": "frankelmedico"
+          }
+        }
+      ]
+    },
+    "loop.flare.b": {
+      "label": "Fuse sparkling (loop)",
+      "gain": 1.3,
+      "range": "mid",
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "freesound-cc0",
+          "file": "316682.ogg",
+          "start": 1.5,
+          "length": 6,
+          "loop": 0.5,
+          "freesound": {
+            "id": 316682,
+            "name": "sparkler_fuse_nm.wav",
+            "author": "Alex_hears_things"
+          }
+        }
+      ]
+    },
+    "bounce.hard": {
+      "label": "Grenade bounce: hard ground",
+      "gain": 0.55,
+      "range": "mid",
+      "jitter": 0.1,
+      "variants": [
+        {
+          "pack": "freesound-cc0",
+          "file": "520033.ogg",
+          "start": 0,
+          "length": 0.5,
+          "fade": 0.15,
+          "freesound": {
+            "id": 520033,
+            "name": "Grenade_Bullet_Shell_Drop_03.wav",
+            "author": "xFromarge1"
+          }
+        },
+        {
+          "pack": "freesound-cc0",
+          "file": "504389.ogg",
+          "start": 0,
+          "length": 0.4,
+          "fade": 0.12,
+          "freesound": {
+            "id": 504389,
+            "name": "Rock Dropped on Stone 1_2",
+            "author": "Joao_Janz"
+          }
+        }
+      ]
+    },
+    "bounce.metal": {
+      "label": "Grenade bounce: metal",
+      "gain": 0.45,
+      "range": "mid",
+      "jitter": 0.1,
+      "variants": [
+        {
+          "pack": "freesound-cc0",
+          "file": "784155.ogg",
+          "start": 0,
+          "length": 0.45,
+          "fade": 0.15,
+          "freesound": {
+            "id": 784155,
+            "name": "Metal Plate Hit 4",
+            "author": "loganzsound"
+          }
+        },
+        {
+          "pack": "freesound-cc0",
+          "file": "140722.ogg",
+          "start": 0,
+          "length": 0.28,
+          "fade": 0.1,
+          "freesound": {
+            "id": 140722,
+            "name": "metalimpact_4.wav",
+            "author": "j1987"
+          }
+        }
+      ]
+    },
+    "bounce.wood": {
+      "label": "Grenade bounce: wood",
+      "gain": 0.55,
+      "range": "mid",
+      "jitter": 0.1,
+      "variants": [
+        {
+          "pack": "freesound-cc0",
+          "file": "504486.ogg",
+          "start": 0.04,
+          "length": 0.35,
+          "fade": 0.12,
+          "freesound": {
+            "id": 504486,
+            "name": "Rock Hitting Wood 1_11",
+            "author": "Joao_Janz"
+          }
+        }
+      ]
+    },
+    "bounce.soft": {
+      "label": "Grenade bounce: soft ground",
+      "gain": 0.55,
+      "range": "mid",
+      "jitter": 0.1,
+      "variants": [
+        {
+          "pack": "freesound-cc0",
+          "file": "504428.ogg",
+          "start": 0,
+          "length": 0.45,
+          "fade": 0.15,
+          "freesound": {
+            "id": 504428,
+            "name": "Rock Dropped on Forest Ground 1_2",
+            "author": "Joao_Janz"
+          }
+        }
+      ]
+    },
+    "vehicle.engine.car": {
+      "label": "Engine: car (loop)",
+      "gain": 0.38,
+      "range": "mid",
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "freesound-cc0",
+          "file": "186934.ogg",
+          "start": 1,
+          "length": 4,
+          "loop": 0.3,
+          "freesound": {
+            "id": 186934,
+            "name": "engine4_loop.wav",
+            "author": "ReadeOnly"
+          }
+        }
+      ]
+    },
+    "vehicle.engine.heavy": {
+      "label": "Engine: tank and trucks (loop)",
+      "gain": 0.37,
+      "range": "mid",
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "freesound-cc0",
+          "file": "187676.ogg",
+          "start": 0.5,
+          "length": 4,
+          "loop": 0.3,
+          "freesound": {
+            "id": 187676,
+            "name": "Driving Tank Engine.flac",
+            "author": "qubodup"
+          }
+        }
+      ]
+    },
+    "vehicle.engine.hover": {
+      "label": "Engine: hover craft (loop)",
+      "gain": 0.2,
+      "range": "mid",
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "freesound-cc0",
+          "file": "858707.ogg",
+          "start": 0.5,
+          "length": 5,
+          "loop": 0.3,
+          "freesound": {
+            "id": 858707,
+            "name": "Sci-Fi Engine Seamless Loop",
+            "author": "qubodup"
+          }
+        }
+      ]
+    },
+    "vehicle.engine.flyer": {
+      "label": "Engine: flyers (loop)",
+      "gain": 0.38,
+      "range": "mid",
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "freesound-cc0",
+          "file": "162414.ogg",
+          "start": 1,
+          "length": 5,
+          "loop": 0.4,
+          "freesound": {
+            "id": 162414,
+            "name": "Jet Plane Wind Noise Loop of a KC-135 Stratotanker 4.flac",
+            "author": "qubodup"
+          }
+        }
+      ]
+    },
+    "ambience.city": {
+      "label": "Ambience: City (bed)",
+      "gain": 0.13,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "freesound-cc0",
+          "file": "460114.ogg",
+          "start": 20,
+          "length": 20,
+          "stereo": true,
+          "loop": 2.0,
+          "kbps": 36,
+          "freesound": {
+            "id": 460114,
+            "name": "suburban_ambience_windy_distant_traffic_rustles_town_city_nature_reserve.wav",
+            "author": "nickmaysoundmusic"
+          }
+        }
+      ]
+    },
+    "ambience.nature": {
+      "label": "Ambience: Woods (bed)",
+      "gain": 0.23,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "freesound-cc0",
+          "file": "523372.ogg",
+          "start": 5,
+          "length": 20,
+          "stereo": true,
+          "loop": 2.0,
+          "kbps": 36,
+          "freesound": {
+            "id": 523372,
+            "name": "Woods_ambience_summer_UK_birds_light_wind_through_trees",
+            "author": "nickmaysoundmusic"
+          }
+        }
+      ]
+    },
+    "ambience.night": {
+      "label": "Ambience: Night (bed)",
+      "gain": 0.16,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "freesound-cc0",
+          "file": "425425.ogg",
+          "start": 20,
+          "length": 20,
+          "stereo": true,
+          "loop": 2.0,
+          "kbps": 36,
+          "freesound": {
+            "id": 425425,
+            "name": "AMB_Rural_Summer_Night.wav",
+            "author": "AnthonyRamirez"
+          }
+        }
+      ]
+    },
+    "ambience.industrial": {
+      "label": "Ambience: Industrial (bed)",
+      "gain": 0.14,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "freesound-cc0",
+          "file": "450117.ogg",
+          "start": 10,
+          "length": 20,
+          "stereo": true,
+          "loop": 2.0,
+          "kbps": 36,
+          "freesound": {
+            "id": 450117,
+            "name": "General Fusion industrial workshop factory ambience11 overlooking factory floor.wav",
+            "author": "kyles"
+          }
+        }
+      ]
+    },
+    "ambience.station": {
+      "label": "Ambience: Station (bed)",
+      "gain": 0.13,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "freesound-cc0",
+          "file": "256269.ogg",
+          "start": 10,
+          "length": 20,
+          "stereo": true,
+          "loop": 2.0,
+          "kbps": 36,
+          "freesound": {
+            "id": 256269,
+            "name": "Space ship atmosphere",
+            "author": "jmayoff"
+          }
+        }
+      ]
+    },
+    "ambience.desert": {
+      "label": "Ambience: Desert (bed)",
+      "gain": 0.125,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "freesound-cc0",
+          "file": "697217.ogg",
+          "start": 2,
+          "length": 20,
+          "stereo": true,
+          "loop": 2.0,
+          "kbps": 36,
+          "freesound": {
+            "id": 697217,
+            "name": "Looping Gentle Wind Ambience on an Open Desert Plain.wav",
+            "author": "dhallcomposer"
+          }
+        }
+      ]
+    },
+    "ambience.cold": {
+      "label": "Ambience: Arctic (bed)",
+      "gain": 0.15,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "freesound-cc0",
+          "file": "450143.ogg",
+          "start": 2,
+          "length": 20,
+          "stereo": true,
+          "loop": 2.0,
+          "kbps": 36,
+          "freesound": {
+            "id": 450143,
+            "name": "air tone arctic wind blowing, distant water tone Quaqtaq, Nunavik.flac",
+            "author": "kyles"
+          }
+        }
+      ]
+    },
+    "ambience.coast": {
+      "label": "Ambience: Coast (bed)",
+      "gain": 0.2,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "freesound-cc0",
+          "file": "518637.ogg",
+          "start": 8,
+          "length": 20,
+          "stereo": true,
+          "loop": 2.0,
+          "kbps": 36,
+          "freesound": {
+            "id": 518637,
+            "name": "Gentle ocean waves birdsong and gull.WAV",
+            "author": "jackmichaelking"
+          }
+        }
+      ]
+    },
+    "ambience.jungle": {
+      "label": "Ambience: Jungle (bed)",
+      "gain": 0.09,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "freesound-cc0",
+          "file": "654009.ogg",
+          "start": 3,
+          "length": 20,
+          "stereo": true,
+          "loop": 2.0,
+          "kbps": 36,
+          "freesound": {
+            "id": 654009,
+            "name": "jungle_ambience.wav",
+            "author": "zatar"
+          }
+        }
+      ]
+    },
+    "ambience.cave": {
+      "label": "Ambience: Cave (bed)",
+      "gain": 1.0,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "freesound-cc0",
+          "file": "392668.ogg",
+          "start": 0.5,
+          "length": 16,
+          "stereo": true,
+          "loop": 2.0,
+          "kbps": 36,
+          "freesound": {
+            "id": 392668,
+            "name": "Ambience INT water drip dropping cave grotto spooky (quinta da regaleira portugal).flac",
+            "author": "corkob"
+          }
         }
       ]
     }

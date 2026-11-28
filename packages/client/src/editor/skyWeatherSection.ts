@@ -13,6 +13,10 @@ import {
   type MapDocument,
   type MapWeather,
   type Precipitation,
+  AMBIENCE_IDS,
+  AMBIENCE_LABELS,
+  ambienceFor,
+  type AmbienceChoice,
 } from '@tiletrigger/shared';
 import { choice } from '../frontend/setupControls.ts';
 
@@ -127,5 +131,19 @@ export function skyWeatherSection(host: SkyWeatherHost): HTMLElement {
   note.id = 'ed-weather-note';
   note.textContent = `${weatherLabel(w)}. Fixed for the match; the host may pick another. Low graphics draw no rain or snow, only the fog.`;
   wrap.append(note);
+
+  // ---- ambience (sound pass 2, map format v57): a quiet bed of the place, by the theme unless the map names one.
+  const amb = document.createElement('select');
+  amb.id = 'ed-ambience';
+  const byTheme = ambienceFor({ ...doc, ambience: undefined });
+  const opts: [string, string][] = [['', `By the theme (${byTheme ? AMBIENCE_LABELS[byTheme] : 'none'})`], ...[...AMBIENCE_IDS, 'none' as const].map((a) => [a, AMBIENCE_LABELS[a]] as [string, string])];
+  for (const [v, label] of opts) amb.append(new Option(label, v, false, (doc.ambience ?? '') === v));
+  amb.title = 'A quiet looped sound of the place under the match (on the game sound volume). By the theme: city traffic, woods, crickets after dark, machinery, a ship hum, wind or surf.';
+  amb.addEventListener('change', () => {
+    const before = host.current().ambience ?? null;
+    const after = (amb.value || null) as AmbienceChoice | null;
+    if (after !== before) host.run(`Ambience: ${after ? AMBIENCE_LABELS[after] : 'by the theme'}`, { kind: 'setAmbience', before, after });
+  });
+  wrap.append(line('Ambience', amb));
   return wrap;
 }

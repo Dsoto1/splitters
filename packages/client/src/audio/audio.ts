@@ -132,6 +132,19 @@ export interface PlayOptions {
   caption?: string;
 }
 
+/** A looping sound (AudioSystem.loop): a fire's crackle, a gas hiss, an engine, a map's ambience bed. */
+export interface LoopHandle {
+  /** Move it (positioned loops), set its level (times the sound's gain) or its playback rate; smoothed over ~0.1 s. */
+  set(o: { at?: Vec3; gain?: number; rate?: number }): void;
+  /** Fade it out over `fade` seconds (default 0.25) and let it go: no click. */
+  stop(fade?: number): void;
+  readonly id: string;
+  readonly stopped: boolean;
+}
+
+/** Loops playing at once, at most (each zone, flare, engine and the ambience bed is one). */
+export const MAX_LOOPS = 14;
+
 /**
  * A sound started (SoundCaptions, game/soundCaptions.ts): its id (or its PlayOptions.caption), where (undefined: not positioned, your own or the
  * interface's), its distance and its range's cull distance, and who made it. Called only for sounds within their
@@ -152,6 +165,7 @@ export class AudioSystem {
   private master: GainNode | null = null;
   private buffers = new Map<string, AudioBuffer[]>();
   private voices: Voice[] = [];
+  private readonly loops = new Set<LoopHandle & { kill(): void }>();
   private loading: Promise<void> | null = null;
   /** Lazy sounds asked for (`want`), loaded with the rest; and each lazy sound's own load once started. */
   private readonly wanted = new Set<string>();
@@ -500,8 +514,122 @@ export class AudioSystem {
     if (i >= 0) this.voices.splice(i, 1);
   }
 
-  /** Silence everything (leaving a match). */
+  /** Loops playing now (tests, the stats overlay). */
+  get loopCount(): number {
+    return this.loops.size;
+  }
+
+  /**
+   * Start a looping sound (sound pass 2: active sounds, engines, ambience): one of its variants at random, looped
+   * whole (its file is cut to loop seamlessly: tools/content/sonniss-audio.mjs `loop`), faded in over `fadeIn` seconds.
+   * Positioned with `at` (as `play`, without the distance cull: the caller keeps the nearest), else round you. Null
+   * when it can't play yet (audio locked or the sound not loaded: call again later) or MAX_LOOPS already play. Loops
+   * take no voices from one-shot sounds. Captions: `onSound` is told at the start; a caller refreshes a steady line.
+   */
+  loop(id: string, opts: { at?: Vec3; gain?: number; rate?: number; fadeIn?: number } = {}): LoopHandle | null {
+    const def = SOUNDS[id];
+    const ctx = this.ctx;
+    const master = this.master;
+    const list = this.buffers.get(id);
+    if (!def || !ctx || !master || ctx.state !== 'running' || !list?.length || this.loops.size >= MAX_LOOPS) return null;
+    const range = RANGES[def.range ?? 'mid'];
+    const src = ctx.createBufferSource();
+    src.buffer = list[Math.floor(Math.random() * list.length)]!;
+    src.loop = true;
+    const baseRate = def.rate ?? 1;
+    src.playbackRate.value = baseRate * (opts.rate ?? 1);
+    const gain = ctx.createGain();
+    const level = (g: number | undefined) => (def.gain ?? 1) * (g ?? 1);
+    const t0 = ctx.currentTime;
+    gain.gain.setValueAtTime(0, t0);
+    gain.gain.linearRampToValueAtTime(level(opts.gain), t0 + Math.max(0.02, opts.fadeIn ?? 0.3));
+    src.connect(gain);
+    let lp: BiquadFilterNode | null = null;
+    let panner: PannerNode | null = null;
+    let tail: AudioNode = gain;
+    if (opts.at) {
+      lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      panner = new PannerNode(ctx, { panningModel: 'HRTF', distanceModel: 'inverse', refDistance: range.ref, rolloffFactor: range.rolloff, maxDistance: range.cull, positionX: opts.at.x, positionY: opts.at.y, positionZ: -opts.at.z });
+      gain.connect(lp);
+      lp.connect(panner);
+      tail = panner;
+    }
+    tail.connect(master);
+    // Start somewhere into it, so two fires lit together don't crackle in step.
+    src.start(t0, Math.random() * src.buffer.duration);
+    const ear = () => this.earAt;
+    const muffle = (at: Vec3) => {
+      if (!lp) return;
+      const e = ear();
+      const d = Math.hypot(at.x - e.x, at.y - e.y, at.z - e.z);
+      lp.frequency.setTargetAtTime(Math.max(1200, 20000 / (1 + d / 12)), ctx.currentTime, 0.1);
+    };
+    if (opts.at) muffle(opts.at);
+    let stopped = false;
+    let dead = false;
+    const loops = this.loops;
+    const kill = () => {
+      if (dead) return;
+      dead = stopped = true;
+      loops.delete(handle);
+      try {
+        src.stop();
+      } catch {
+        // Already stopped.
+      }
+      src.disconnect();
+      tail.disconnect();
+      gain.disconnect();
+      lp?.disconnect();
+    };
+    const handle = {
+      id,
+      get stopped() {
+        return stopped;
+      },
+      set(o: { at?: Vec3; gain?: number; rate?: number }) {
+        if (stopped) return;
+        const t = ctx.currentTime;
+        if (o.gain !== undefined) gain.gain.setTargetAtTime(level(o.gain), t, 0.08);
+        if (o.rate !== undefined) src.playbackRate.setTargetAtTime(baseRate * o.rate, t, 0.08);
+        if (o.at && panner) {
+          panner.positionX.setTargetAtTime(o.at.x, t, 0.05);
+          panner.positionY.setTargetAtTime(o.at.y, t, 0.05);
+          panner.positionZ.setTargetAtTime(-o.at.z, t, 0.05);
+          muffle(o.at);
+        }
+      },
+      stop(fade = 0.25) {
+        if (stopped) return;
+        const t = ctx.currentTime;
+        gain.gain.cancelScheduledValues(t);
+        gain.gain.setValueAtTime(gain.gain.value, t);
+        gain.gain.linearRampToValueAtTime(0, t + Math.max(0.015, fade));
+        loops.delete(handle);
+        setTimeout(kill, Math.max(15, fade * 1000) + 60);
+        // Counted as stopped at once: a caller may start another in its place.
+        stopped = true;
+        try {
+          src.stop(t + Math.max(0.015, fade) + 0.02);
+        } catch {
+          // Already stopped.
+        }
+      },
+      kill,
+    };
+    loops.add(handle);
+    if (this.onSound) {
+      const d = opts.at ? Math.hypot(opts.at.x - this.earAt.x, opts.at.y - this.earAt.y, opts.at.z - this.earAt.z) : 0;
+      if (d <= range.cull) this.onSound(id, opts.at, d, range.cull, undefined);
+    }
+    this.stats.played++;
+    return handle;
+  }
+
+  /** Silence everything (leaving a match): one-shot voices and loops. */
   stopAll(): void {
     for (const v of [...this.voices]) this.stop(v);
+    for (const l of [...this.loops]) l.stop(0.05);
   }
 }

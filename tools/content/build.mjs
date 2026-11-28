@@ -239,7 +239,10 @@ const soundFiles = new Set();
 const sonnissLock = existsSync(SONNISS_LOCK) ? readLock(SONNISS_LOCK) : { files: [] };
 function processedSound(out, id, variant, pack) {
   const file = `sounds/${out}`;
-  if (pack.license !== 'LicenseRef-Sonniss-GDC') problems.push(`${file}: licence ${pack.license} is not an approved tier for a processed pack`);
+  // Processed packs: the Sonniss bundles, or Freesound CC0 previews (sound pass 2; each variant's `freesound` names its author).
+  if (pack.license !== 'LicenseRef-Sonniss-GDC' && pack.license !== 'CC0-1.0') problems.push(`${file}: licence ${pack.license} is not an approved tier for a processed pack`);
+  const fs = variant.freesound;
+  if (pack.drive === 'freesound' && !(fs && Number.isInteger(fs.id) && fs.author && fs.name)) problems.push(`${file}: a Freesound variant needs freesound { id, name, author }`);
   const f = sonnissLock.files.find((x) => x.file === file);
   const spec = specOf(variant, sounds.processing);
   const rebuild = `run ONLY=${id} node tools/content/sonniss-audio.mjs <the sfx folder>`;
@@ -255,12 +258,12 @@ function processedSound(out, id, variant, pack) {
     sha256: f.sha256,
     bytes: data.byteLength,
     source: `${variant.pack}/${variant.file}`,
-    title: pack.title,
-    creator: studioOf(variant.file) ?? pack.creator,
-    url: pack.url,
+    title: fs ? `${fs.name} (Freesound ${fs.id})` : pack.title,
+    creator: fs ? fs.author : (studioOf(variant.file) ?? pack.creator),
+    url: fs ? `https://freesound.org/s/${fs.id}/` : pack.url,
     license: pack.license,
     licenseFile: pack.licenseFile,
-    modifications: [`cut to ${spec.length} s from ${spec.start} s`, ...(spec.channels === 1 ? ['folded to mono'] : []), `faded, peak set to ${spec.peak} dBFS`, `encoded to Ogg Opus, ${spec.kbps} kbps`],
+    modifications: [`cut to ${spec.length} s from ${spec.start} s`, ...(spec.loop ? [`made a seamless loop (${spec.loop} s crossfade)`] : []), ...(spec.channels === 1 ? ['folded to mono'] : []), `faded, peak set to ${spec.peak} dBFS`, `encoded to Ogg Opus, ${spec.kbps} kbps`],
   });
 }
 for (const [id, sound] of Object.entries(sounds.sounds)) {
