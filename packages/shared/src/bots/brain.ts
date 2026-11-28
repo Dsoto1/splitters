@@ -460,8 +460,10 @@ const PACE_UP_K = 1 - Math.exp(-TICK_DT / 0.3);
 const PACE_DOWN_K = 1 - Math.exp(-TICK_DT / 0.12);
 /** Easing in out of a stop, per tick. */
 const EASE_IN_K = 1 - Math.exp(-TICK_DT / 0.12);
-/** Backing off in a fight: this far off straight back (rad). */
+/** Backing off in a fight: this far off straight back (rad); ground looked for again this often (ticks), this near. */
 const BACK_ANGLE = 0.45;
+const BACK_CHECK_TICKS = 12;
+const GROUND_REACH = { x: 0.5, y: 1.2, z: 0.5 };
 
 /** Easing into a stop: full pace until ARRIVE_EASE m out, down to 0.45 at the spot. */
 const ARRIVE_EASE = 1.2;
@@ -687,6 +689,8 @@ export class BotBrain {
   private pace = 1;
   private readonly ownPace: number;
   private ease = 0;
+  /** Out of any fight this tick (no target, not under fire, not in cover or retreating): pace and speed are eased. */
+  private calm = true;
   /**
    * Glances (glanceAt): where it is glancing now (absolute yaw, or an offset from the way it looks when `glanceAbs` is
    * false), its pitch offset, until when, and when the next comes. Its own beat for periodic things (`phase`, ticks;
@@ -699,9 +703,10 @@ export class BotBrain {
   private glanceNext = 0;
   private readonly phase: number;
   private readonly beat: number;
-  /** Backing off: the side it backs off to, and the last tick it did. */
+  /** Backing off: the side it backs off to (-1 left, +1 right, 0 straight back, 2 no ground behind: it holds), the last tick it did, the next ground check. */
   private backDir = 1;
   private backTick = -Infinity;
+  private backCheck = 0;
   /** It sprinted last tick: kept through turns up to SPRINT_KEEP_RAD (it starts only within SPRINT_START_RAD). */
   private sprintKept = false;
   /** The tick being thought (or steered): the turn controller's clock. */
@@ -2529,7 +2534,8 @@ export class BotBrain {
     // Pace (docs/BOTS.md, "Moving like people"): the way's own (easing into a stop, slower into a sharp turn) on the
     // situation's, eased rather than stepped, and a little of the bot's own out of a fight.
     // In a fight (or under fire) it moves as it means to at once: into cover, out to peek, no easing.
-    const calm = !target && !dodge && !underFire;
+    const calm = !target && !dodge && !underFire && this.state !== 'cover' && this.state !== 'retreat';
+    this.calm = calm;
     const paceWant = calm ? moveScale * this.pathPace * this.ownPace : moveScale;
     if (calm) this.pace += (paceWant - this.pace) * (paceWant < this.pace ? PACE_DOWN_K : PACE_UP_K);
     else this.pace = paceWant;
@@ -2549,8 +2555,11 @@ export class BotBrain {
     } else if (backOff) {
       // Backing off: back and a little aside (the side it chose at the start of it), not straight back.
       const side = this.backSide(view, tick);
-      forward = -0.8 * Math.cos(BACK_ANGLE);
-      right = 0.8 * Math.sin(BACK_ANGLE) * side;
+      if (side === 2) backOff = false;
+      else {
+        forward = -0.8 * (side ? Math.cos(BACK_ANGLE) : 1);
+        right = 0.8 * Math.sin(BACK_ANGLE) * side;
+      }
     }
     // On or waiting for a lift: stand still; at a button: stop, aim at it and press.
     let pressNow = false;
@@ -3149,8 +3158,9 @@ export class BotBrain {
     // way is followed as closely as before. Slowing is the pace's (easing into a stop) and the filter's.
     const want = hypot(wx, wz);
     const have = hypot(this.moveX, this.moveZ);
-    this.ease = want <= this.ease || fighting ? want : this.ease + (want - this.ease) * EASE_IN_K;
-    if (have > this.ease && have > 1e-6) {
+    const easing = !fighting && this.calm;
+    this.ease = want <= this.ease || !easing ? want : this.ease + (want - this.ease) * EASE_IN_K;
+    if (easing && have > this.ease && have > 1e-6) {
       const k = this.ease / have;
       return [(sin * this.moveX + cos * this.moveZ) * k, (cos * this.moveX - sin * this.moveZ) * k];
     }
@@ -4911,26 +4921,41 @@ export class BotBrain {
    * within a few metres (cover) where one side has it, else away from the nearer wall; then kept while it backs off.
    */
   private backSide(view: BotWorldView, tick: number): number {
-    if (tick - this.backTick > 3) {
+    if (tick - this.backTick > 3 || tick >= this.backCheck) {
       const me = view.self.pos;
       const eye = { x: me.x, y: me.y + 1, z: me.z };
-      let best = this.moveRng() < 0.5 ? -1 : 1;
+      const fresh = tick - this.backTick > 3;
+      let best = fresh ? (this.moveRng() < 0.5 ? -1 : 1) : this.backDir;
       let bestScore = -Infinity;
-      for (const side of [-1, 1]) {
-        // Back and to that side (yaw + PI - side * BACK_ANGLE).
-        const a = this.yaw + Math.PI - side * (BACK_ANGLE + 0.5);
-        const hit = view.physics.raycastWorld(eye, { x: Math.sin(a), y: 0, z: Math.cos(a) }, 9);
-        // Something 2.5-9 m that way is cover to make for; nothing is room; right up against it is a wall.
-        const score = hit === null ? 1 : hit < 2 ? 0 : 2;
+      for (const side of SIDES) {
+        // Back and to that side (yaw + PI - side * BACK_ANGLE): ground there first (no backing off a ledge).
+        const a = this.yaw + Math.PI - side * BACK_ANGLE;
+        if (!this.groundAlong(view, a)) continue;
+        const r = this.yaw + Math.PI - side * (BACK_ANGLE + 0.5);
+        const hit = view.physics.raycastWorld(eye, { x: Math.sin(r), y: 0, z: Math.cos(r) }, 9);
+        // Something 2.5-9 m that way is cover to make for; nothing is room; right up against it is a wall. (Kept
+        // on the side it chose while that side has ground.)
+        const score = (hit === null ? 1 : hit < 2 ? 0 : 2) + (!fresh && side === this.backDir ? 3 : 0);
         if (score > bestScore) {
           bestScore = score;
           best = side;
         }
       }
-      this.backDir = best;
+      // Neither side has ground: straight back if that has, else it holds where it is.
+      this.backDir = bestScore > -Infinity ? best : this.groundAlong(view, this.yaw + Math.PI) ? 0 : 2;
+      this.backCheck = tick + BACK_CHECK_TICKS;
     }
     this.backTick = tick;
     return this.backDir;
+  }
+
+  /** Walkable ground 1.6 m from the bot along `yaw`, about level with it (backing off: no stepping off a ledge). */
+  private groundAlong(view: BotWorldView, yaw: number): boolean {
+    const me = view.self.pos;
+    const x = me.x + Math.sin(yaw) * 1.6;
+    const z = me.z + Math.cos(yaw) * 1.6;
+    const p = view.nav.closestPoint({ x, y: me.y + 0.5, z }, GROUND_REACH);
+    return !!p && Math.abs(p.y - me.y) < 0.8 && Math.hypot(p.x - x, p.z - z) < 0.5;
   }
 
   /**
