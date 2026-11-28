@@ -42,6 +42,9 @@ export const MODEL_BASE = `${import.meta.env.BASE_URL}models/`;
 export class ModelLibrary {
   private readonly containers = new Map<string, Promise<AssetContainer>>();
 
+  /** Files tried again (retryLoad.ts), those that came in on a retry, and those that failed every try (tests, reports). */
+  readonly loadStats = { retried: 0, recovered: [] as string[], failed: [] as string[] };
+
   /** A match's download order (GameView): models wait behind the characters' files while they load first (loadOrder.ts). */
   order: Pick<LoadOrder, 'other'> | null = null;
 
@@ -62,7 +65,10 @@ export class ModelLibrary {
       // while it waited) loads nothing: a promise that never settles, so nothing builds into the dead scene.
       const start = () => (this.scene.isDisposed ? new Promise<AssetContainer>(() => {}) : LoadAssetContainerAsync(url, this.scene, GLB));
       // A failed file is tried again (retryLoad.ts), each try in its turn of the download order.
-      p = retrying(() => (this.order ? this.order.other(start, own || soon ? 0 : 1) : start()), () => !this.scene.isDisposed).then(async (c) => {
+      let tries = 0;
+      const stats = this.loadStats;
+      p = retrying(() => (tries++ && stats.retried++, this.order ? this.order.other(start, own || soon ? 0 : 1) : start()), () => !this.scene.isDisposed).then(async (c) => {
+        if (tries > 1) stats.recovered.push(path);
         // The scene went while the file loaded: free it now (sceneGone.ts) and make nothing more in that scene.
         if (this.scene.isDisposed) return freeIfSceneGone(this.scene)(c);
         this.lods.set(path, takeLods(c));
@@ -81,7 +87,7 @@ export class ModelLibrary {
       if (fallback) p = p.catch(() => this.load(fallback));
       // Still failing: forgotten, so the next ask (a respawn, a pickup, a later copy) tries it afresh.
       const mine = p;
-      p.catch(() => this.containers.get(path) === mine && this.containers.delete(path));
+      p.catch(() => (stats.failed.push(path), this.containers.get(path) === mine && this.containers.delete(path)));
       this.containers.set(path, p);
     }
     return p;

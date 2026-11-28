@@ -10,6 +10,7 @@
 //   PROBE_MBIT=0        throttle the line to this many Mbit/s (0: not throttled), PROBE_RTT=60 ms
 //   PROBE_DEVICE=ipad   ipad | ipad-ua (an iPadOS user agent, not Safari's desktop one) | desktop
 //   PROBE_QUERY=        more of the page's query (`&texcap=off` to try without the device cap)
+//   PROBE_DPR=2         device pixels per CSS pixel (1: far quicker on SwiftShader; render targets a quarter)
 //   PROBE_MAX_S=900     give up after this long
 //   PROBE_JSON=<file>   every reading as JSON;  PROBE_SHOTS=<dir>  pictures during the load and in play
 //   CHROMIUM=<path>     another Chromium
@@ -62,7 +63,7 @@ for (let i = 0; i < 120 && !(await fetch(CLIENT).then((r) => r.ok, () => false))
 
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const touch = DEVICE !== 'desktop';
-const ctx = await browser.newContext({ viewport: { width: 1366, height: 905 }, screen: { width: 1366, height: 1024 }, deviceScaleFactor: 2, hasTouch: touch, isMobile: false, userAgent: UA[DEVICE] });
+const ctx = await browser.newContext({ viewport: { width: 1366, height: 905 }, screen: { width: 1366, height: 1024 }, deviceScaleFactor: Number(process.env.PROBE_DPR ?? 2), hasTouch: touch, isMobile: false, userAgent: UA[DEVICE] });
 await ctx.addInitScript(
   ([quality, touch]) => {
     try {
