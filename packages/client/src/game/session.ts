@@ -3276,7 +3276,7 @@ export class GameSession {
     // Your starting guns' sharper copies for your own hands (Medium, High: View.sharpenViewmodel) come in with the
     // loading screen, as you hold them at once; a gun picked up later fetches its own then.
     for (const id of spawnGuns) {
-      const held = heldModel(getWeapon(id), this.view.atmosphere.quality);
+      const held = heldModel(getWeapon(id), this.view.heldTier);
       if (held) jobs.push(this.view.models.load(held).catch(() => undefined));
     }
     // Throwables' models (content/throwables.json `view`, as the weapon set shows them: its `looks`): the grenade

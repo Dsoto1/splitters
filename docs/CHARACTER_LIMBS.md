@@ -121,6 +121,36 @@ Support wrist, Grandpa Chains (degrees off rest, the hand on its forearm, bend /
 
 The bend is the cup's own (the hand palm up, fingers round the handguard's far side) and is unchanged.
 
+## On Character Select (lane A, 2026-11-28; owner's photo of Elder Tomo with the AK)
+
+Measured on Character Select itself, not the grip sheet: `tools/content/select-limbs.mjs` reads the menu scene's own
+animator (`__front.scene.anim`) after the pick settles, same measures (limbs.mjs). Main at 23ebae99 (the fix has been on
+main since a1be8f35, 2026-11-28 00:39 UTC):
+
+| Character Select | leg score | knee bow L/R | shin out L/R | knee points L/R | foot yaw L/R | sole roll L/R | skin bow L/R | elbow L/R |
+|---|---|---|---|---|---|---|---|---|
+| Elder Tomo, pass off | 14.8 | 5.7 / 9.9 | 7.8 / 3.2 | 13.7 / 44.5 | 7.6 / 30.3 | −5.9 / 2 | −0.2 / 4 | 16.1 / 57.5 |
+| Elder Tomo, main | **4.5** | 3.1 / 2.2 | 2.7 / 2.7 | 5.5 / 7.2 | 7 / 7 | −4.5 / 3.2 | 0 / 4.3 | 16 / 47.4 |
+| Grandpa Chains, pass off | 18.4 | 5.7 / 9.9 | 7.8 / 3.2 | 13.7 / 44.3 | 7.6 / 30.3 | −18.4 / 5 | −6.7 / −16.4 | 15.6 / 58.6 |
+| Grandpa Chains, main | 19.1 (his slipper's sole roll −19; joints as the roster's) | 3.1 / 2.2 | 2.6 / 2.6 | 5.5 / 7.2 | 7 / 7 | −19.1 / 5.4 | −7.1 / −13.1 | 15.7 / 48.5 |
+
+- The pass runs on Character Select: the lazy chunk loads there (the first animator built starts it), the menu
+  preview's animator is the game's (`pose()` after the clips, full detail: the menu has no animation LOD), and the
+  standing gate opens (aim_idle's weight 1, so `standWeight` 1). The same on a 960×540 and 1920×1080 window and an
+  emulated iPad Pro 11 (tablets on Medium): Tomo 4.5, the grip sheet's number. Tomo's wrapped shins follow their
+  bones (skin bow 0 / 4.3, sole roll −4.5 / 3.2): the leg target is right for his rig.
+- The owner's photo (right shin bowed with its knee and foot turned, the other foot turned out, the shooting elbow wide)
+  is the pose with the pass off, side by side in the pictures. So that screen ran without it: a build from before
+  a1be8f35 (the box updates by hand: `build.json` on the site names its commit), or the pass's chunk failing to load
+  once, which kept it off for the whole session (`loadLimbPass` kept the rejected load). The latter is fixed:
+  a failed load is tried again by the next animator built or a standing pose 3 s later (`limbPassWanted`; unit test
+  `packages/client/test/limbPassLoad.test.ts`).
+- Elbow: with the fix the shooting elbow is 47° from straight down on Character Select (57.5° without: the "wide"
+  one); not changed further (owner: never tucked in, at most a little lower).
+
+Pictures (scratchpad): `elder_tomo_select_before_after.png`, `grandpa_chains_select_before_after.png` (left the pass off,
+right main) and `ipad/elder_crop.png` in `/tmp/claude-0/-home-user/99559628-4a1b-594f-bb6f-7638c8757e80/scratchpad/legs2/`.
+
 ## Table, worst first (after the fix)
 
 <!-- limb-table -->

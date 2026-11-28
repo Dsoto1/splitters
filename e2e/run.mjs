@@ -6884,6 +6884,54 @@ async function iphoneContext(browser, viewport = IPHONE_SIDEWAYS, screen = { wid
   return browser.newContext({ viewport, screen, hasTouch: true, isMobile: true, deviceScaleFactor: 2, userAgent: IPHONE_UA });
 }
 
+/**
+ * St. Jasper's on an iPad at High (QUEUE Bugs, 2026-11-28; game/deviceBudget.ts, docs/LOADING.md "Small-memory
+ * devices"): Safari's desktop-mode user agent with touch points is an iPad, so it gets the 1024 texture tier and a GPU
+ * budget; one of the map's kit files comes broken on its first request and is tried again, not left a hole in a building.
+ */
+const IPAD_SAFARI_UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15';
+async function ipadFlow(browser) {
+  const ctx = await browser.newContext({ viewport: { width: 1366, height: 905 }, screen: { width: 1366, height: 1024 }, hasTouch: true, userAgent: IPAD_SAFARI_UA });
+  await ctx.addInitScript(() => {
+    localStorage.setItem('tiletrigger.graphics', 'high');
+    Object.defineProperty(Navigator.prototype, 'maxTouchPoints', { get: () => 5 });
+  });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  // (Babylon's own requests already retry a dropped connection: a file that arrives but won't load, as a decode that
+  // failed for memory, is ours to try again.)
+  let dropped = null;
+  await page.route(/\/kit\/[^?]*\.glb/, (route) => {
+    if (dropped) return route.continue();
+    dropped = new URL(route.request().url()).pathname;
+    return route.fulfill({ status: 200, contentType: 'model/gltf-binary', body: 'glTF, cut short' });
+  });
+  await page.goto(`${CLIENT}/?offline=st_johns&test=1&god=1&bots=1`);
+  const budget = await page.waitForFunction(() => window.__deviceBudget?.(), null, { timeout: T(60000), polling: 500 }).then((h) => h.jsonValue());
+  check(budget.kind === 'ipad' && budget.textureCap === 1024 && budget.gpuBudgetMB > 0, `an iPad's Safari gets the 1024 texture tier and a GPU budget (${JSON.stringify(budget)})`);
+  // (Polled once a second, not each frame: St. Jasper's at High draws a frame slowly on SwiftShader.)
+  await page.waitForFunction(() => window.__cs?.phase?.() && window.__cs.phase() !== 'waiting' && window.__cs.phase() !== 'countdown', null, { timeout: T(240000), polling: 1000 });
+  // (Its first try waited its turn behind the characters' files; on a busy runner the retry comes in minutes later.)
+  const recovered = await page
+    .waitForFunction((path) => window.__cs.view.models.loadStats.recovered.some((p) => path.endsWith(p)), dropped ?? '-', { timeout: T(240000), polling: 1000 })
+    .then(() => true, () => false);
+  const stats = await page.evaluate(() => window.__cs.view.models.loadStats);
+  check(!!dropped && recovered && !stats.failed.length, `a kit file broken on its first request (${dropped}) comes in on a retry, and no model failed for good (${JSON.stringify(stats)})`);
+  const tex = await page.evaluate(() => {
+    const engine = window.__cs.view.scene.getEngine();
+    // Textures a model file brought (their URLs name its folder); render targets and textures made in code aside.
+    const files = engine.getLoadedTexturesCache().filter((t) => /\/(characters|models|kit|props|packs|city|env|gear)\//.test(t.url ?? ''));
+    return { n: files.length, largest: Math.max(0, ...files.map((t) => Math.max(t.width, t.height))), held: [...window.__cs.view.viewmodelPaths.values()] };
+  });
+  check(tex.n > 0 && tex.largest <= 1024, `no model's texture on the card is over 1024 px (${tex.n} textures, the largest ${tex.largest})`);
+  check(!tex.held.some((p) => /\.high\.glb$/.test(p)), `the guns in your hands are their Medium copies, not High's (${tex.held.join(', ')})`);
+  // (SwiftShader draws a frame of St. Jasper's at High slowly.)
+  await page.screenshot({ path: `${ARTIFACTS}/ipad-stjohns.png`, timeout: T(30000) }).catch((e) => console.log(`ipad: no picture (${e.message.split('\n')[0]})`));
+  check(!errors.length, `no page errors on the iPad (${errors.slice(0, 3).join(' | ')})`);
+  await ctx.close();
+}
+
 async function iphoneFlow(browser) {
   const ctx = await iphoneContext(browser);
   const page = await ctx.newPage();
@@ -18395,7 +18443,7 @@ try {
   const open = instrumentBrowser(browser);
   // E2E_ONLY=editor,characters runs a subset; E2E_SHARD=2/8 one of CI's parallel groups (balanced by e2e/timings.json;
   // CI's plan job passes each shard's flows in E2E_ONLY itself).
-  const flows = { editor: editorFlow, editorux: editoruxFlow, editorpieces: editorpiecesFlow, editortools: editortoolsFlow, editorenv: editorenvFlow, offline: offlineFlow, mobile: mobileFlow, iphone: iphoneFlow, vault: vaultFlow, outpost: outpostFlow, sandgate: sandgateFlow, citadel: citadelFlow, canyon: canyonFlow, scenery: sceneryFlow, setpieces: setpiecesFlow, physicsfx: physicsfxFlow, blastview: blastviewFlow, beams: beamsFlow, tracers: tracersFlow, tracers2: tracers2Flow, tracers3: tracers3Flow, teams: teamsFlow, colourvision: colourvisionFlow, weaponsets: weaponsetsFlow, ctf: ctfFlow, forts: fortsFlow, breakthrough: breakthroughFlow, roulette: rouletteFlow, arsenal: arsenalFlow, vehicles: vehiclesFlow, traffic: trafficFlow, zombies: zombiesFlow, classes: classesFlow, coverage: coverageFlow, ...Object.fromEntries(MAP_FLOWS.map((name, part) => [name, (b) => mapsFlow(b, part)])), firstperson: firstpersonFlow, ...Object.fromEntries(CHARACTER_FLOWS.map((name, part) => [name, (b) => charactersFlow(b, part)])), online: onlineFlow, hostgame: hostgameFlow, hostcontrols: hostcontrolsFlow, party: partyFlow, lobby: lobbyFlow, community: communityFlow, handoff: handoffFlow, dedicatedhost: dedicatedhostFlow, hostpage: hostpageFlow, webgpu: webgpuFlow, visual: visualFlow, environment: environmentFlow, ...Object.fromEntries(FLASHING_FLOWS.map((name) => [name, flashingFlow(name)])), newplayer: newplayerFlow, story: storyFlow, fireteams: fireteamsFlow, slidepeek: slidepeekFlow, dodgeroll: dodgerollFlow, weaponmanager: weaponmanagerFlow, profiles: profilesFlow, padsetup: padsetupFlow, testrange: testrangeFlow, practicerange: practicerangeFlow, armory: armoryFlow, crashreport: crashreportFlow, captions: captionsFlow, chat: chatFlow, chathost: chathostFlow };
+  const flows = { editor: editorFlow, editorux: editoruxFlow, editorpieces: editorpiecesFlow, editortools: editortoolsFlow, editorenv: editorenvFlow, offline: offlineFlow, mobile: mobileFlow, iphone: iphoneFlow, ipad: ipadFlow, vault: vaultFlow, outpost: outpostFlow, sandgate: sandgateFlow, citadel: citadelFlow, canyon: canyonFlow, scenery: sceneryFlow, setpieces: setpiecesFlow, physicsfx: physicsfxFlow, blastview: blastviewFlow, beams: beamsFlow, tracers: tracersFlow, tracers2: tracers2Flow, tracers3: tracers3Flow, teams: teamsFlow, colourvision: colourvisionFlow, weaponsets: weaponsetsFlow, ctf: ctfFlow, forts: fortsFlow, breakthrough: breakthroughFlow, roulette: rouletteFlow, arsenal: arsenalFlow, vehicles: vehiclesFlow, traffic: trafficFlow, zombies: zombiesFlow, classes: classesFlow, coverage: coverageFlow, ...Object.fromEntries(MAP_FLOWS.map((name, part) => [name, (b) => mapsFlow(b, part)])), firstperson: firstpersonFlow, ...Object.fromEntries(CHARACTER_FLOWS.map((name, part) => [name, (b) => charactersFlow(b, part)])), online: onlineFlow, hostgame: hostgameFlow, hostcontrols: hostcontrolsFlow, party: partyFlow, lobby: lobbyFlow, community: communityFlow, handoff: handoffFlow, dedicatedhost: dedicatedhostFlow, hostpage: hostpageFlow, webgpu: webgpuFlow, visual: visualFlow, environment: environmentFlow, ...Object.fromEntries(FLASHING_FLOWS.map((name) => [name, flashingFlow(name)])), newplayer: newplayerFlow, story: storyFlow, fireteams: fireteamsFlow, slidepeek: slidepeekFlow, dodgeroll: dodgerollFlow, weaponmanager: weaponmanagerFlow, profiles: profilesFlow, padsetup: padsetupFlow, testrange: testrangeFlow, practicerange: practicerangeFlow, armory: armoryFlow, crashreport: crashreportFlow, captions: captionsFlow, chat: chatFlow, chathost: chathostFlow };
   // e2e/flowMap.mjs (change-based selection, shards) must know every flow, and only those.
   const known = new Set(FLOWS);
   const drift = [...Object.keys(flows).filter((f) => !known.has(f)), ...FLOWS.filter((f) => !(f in flows))];
