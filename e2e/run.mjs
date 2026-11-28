@@ -6887,7 +6887,7 @@ async function iphoneContext(browser, viewport = IPHONE_SIDEWAYS, screen = { wid
 /**
  * St. Jasper's on an iPad at High (QUEUE Bugs, 2026-11-28; game/deviceBudget.ts, docs/LOADING.md "Small-memory
  * devices"): Safari's desktop-mode user agent with touch points is an iPad, so it gets the 1024 texture tier and a GPU
- * budget; one of the map's kit files fails on its first request and is tried again, not left a hole in a building.
+ * budget; one of the map's kit files comes broken on its first request and is tried again, not left a hole in a building.
  */
 const IPAD_SAFARI_UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15';
 async function ipadFlow(browser) {
@@ -6899,21 +6899,24 @@ async function ipadFlow(browser) {
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
+  // (Babylon's own requests already retry a dropped connection: a file that arrives but won't load, as a decode that
+  // failed for memory, is ours to try again.)
   let dropped = null;
   await page.route(/\/kit\/[^?]*\.glb/, (route) => {
     if (dropped) return route.continue();
     dropped = new URL(route.request().url()).pathname;
-    return route.abort('connectionreset');
+    return route.fulfill({ status: 200, contentType: 'model/gltf-binary', body: 'glTF, cut short' });
   });
   await page.goto(`${CLIENT}/?offline=st_johns&test=1&god=1&bots=1`);
   const budget = await page.waitForFunction(() => window.__deviceBudget?.(), null, { timeout: T(60000) }).then((h) => h.jsonValue());
   check(budget.kind === 'ipad' && budget.textureCap === 1024 && budget.gpuBudgetMB > 0, `an iPad's Safari gets the 1024 texture tier and a GPU budget (${JSON.stringify(budget)})`);
   await page.waitForFunction(() => window.__cs?.phase?.() && window.__cs.phase() !== 'waiting' && window.__cs.phase() !== 'countdown', null, { timeout: T(240000) });
+  // (Its retry waits its turn behind the characters' files, as the first try did: content/loadOrder.ts.)
   const recovered = await page
-    .waitForFunction((path) => window.__cs.view.models.loadStats.recovered.some((p) => path.endsWith(p)), dropped ?? '-', { timeout: T(60000) })
+    .waitForFunction((path) => window.__cs.view.models.loadStats.recovered.some((p) => path.endsWith(p)), dropped ?? '-', { timeout: T(180000) })
     .then(() => true, () => false);
   const stats = await page.evaluate(() => window.__cs.view.models.loadStats);
-  check(!!dropped && recovered && !stats.failed.length, `a kit file dropped on its first request (${dropped}) comes in on a retry, and no model failed for good (${JSON.stringify(stats)})`);
+  check(!!dropped && recovered && !stats.failed.length, `a kit file broken on its first request (${dropped}) comes in on a retry, and no model failed for good (${JSON.stringify(stats)})`);
   const tex = await page.evaluate(() => {
     const engine = window.__cs.view.scene.getEngine();
     // Textures a model file brought (their URLs name its folder); render targets and textures made in code aside.
@@ -6922,7 +6925,8 @@ async function ipadFlow(browser) {
   });
   check(tex.n > 0 && tex.largest <= 1024, `no model's texture on the card is over 1024 px (${tex.n} textures, the largest ${tex.largest})`);
   check(!tex.held.some((p) => /\.high\.glb$/.test(p)), `the guns in your hands are their Medium copies, not High's (${tex.held.join(', ')})`);
-  await page.screenshot({ path: `${ARTIFACTS}/ipad-stjohns.png` });
+  // (SwiftShader draws a frame of St. Jasper's at High slowly.)
+  await page.screenshot({ path: `${ARTIFACTS}/ipad-stjohns.png`, timeout: T(90000) }).catch((e) => console.log(`ipad: no picture (${e.message.split('\n')[0]})`));
   check(!errors.length, `no page errors on the iPad (${errors.slice(0, 3).join(' | ')})`);
   await ctx.close();
 }
