@@ -976,8 +976,9 @@ that thinks with the brain; Hard keeps its deadliness.
   on round a corner within 3 m of it, into the opening. It eases into a stop (full pace until 1.2 m out, 45 % at the
   spot; not after something that moves) and slows into a sharp turn (up to 30 %).
 - **Pace**: the situation's moveScale, the route's pace and the bot's own (95-100 %) are eased (0.3 s up, 0.12 s
-  down) rather than stepped, out of a fight; in a fight or under fire it moves as it means to at once. Out of a stop it
-  builds up speed over about 0.3 s. A sprint starts facing within 0.5 rad of its way and is kept through turns up to
+  down) rather than stepped, out of a fight; in a fight, under fire, in cover or retreating it moves as it means to at
+  once. Out of a stop (out of a fight) it builds up speed over about 0.3 s. Backing off never steps off a ledge
+  (navmesh ground 1.6 m that way, looked for again every 12 ticks; none either side: straight back, else it holds). A sprint starts facing within 0.5 rad of its way and is kept through turns up to
   0.9 rad. Backing off in a fight goes back and 0.45 rad aside, to the side with something to get behind (two rays,
   chosen as the back-off starts).
 - **Glances** (`BotBrain.glanceAt`): the look dwells on the way it goes or watches, and every few seconds (by its own
@@ -994,10 +995,10 @@ Measured (`BOT_TTK=1 BOT_TTK_SEEDS=32 npx vitest run packages/shared/test/botMov
 
 | Hard | before: mean (median) TTK, hit rate | after |
 |---|---|---|
-| rifle 15 m | 2.28 s (2.05), 47.6 % | 2.16 s (1.93), 49.7 % |
-| SMG 9 m | 1.75 s (1.52), 41.3 % | 1.83 s (1.55), 41.6 % |
-| pistol 8 m | 2.56 s (2.20), 46.1 % | 2.55 s (2.15), 46.7 % |
-| rifle 22 m | 3.15 s (2.97), 35.2 % | 3.20 s (3.00), 35.1 % |
+| rifle 15 m | 2.28 s (2.05), 47.6 % | 2.16 s (1.93), 50.6 % |
+| SMG 9 m | 1.75 s (1.52), 41.3 % | 1.80 s (1.62), 41.3 % |
+| pistol 8 m | 2.56 s (2.20), 46.1 % | 2.60 s (2.17), 46.0 % |
+| rifle 22 m | 3.15 s (2.97), 35.2 % | 3.08 s (2.87), 36.6 % |
 
 To hold it, Hard's settled wander went from 0.028 to 0.027 rad and its correction is quicker (0.1 s). Normal and easy
 were left as they came out (a little slower at the longest range).
