@@ -12,6 +12,7 @@ import type { GraphicsQuality } from './graphicsSettings.ts';
  *
  * - **the 1024 texture tier**: every texture a model brings is put on the card at 1024 px at most (a KTX2 map drops
  *   its sharper mip levels, a JPEG or PNG is drawn down once); the guns in your hands take their Medium copy on High;
+ * - **only the match's own guns** loaded with the map (a desktop warms every gun the game has: about 200 MB);
  * - **a GPU memory budget**: once the card's textures pass it, textures loaded from then on step down to 512 px
  *   (calmly: nothing already drawn changes, nothing goes missing), and a lost context comes back at 512.
  *
@@ -43,8 +44,8 @@ export interface DeviceBudget {
 export const DEVICE_TEXTURE_CAP = 1024;
 export const STEP_DOWN_CAP = 512;
 /** GPU texture budgets (MB, render targets included): an iPad's Safari kept to well under its tab's limit; a phone's less. */
-export const IPAD_BUDGET_MB = 700;
-export const IPHONE_BUDGET_MB = 400;
+export const IPAD_BUDGET_MB = 900;
+export const IPHONE_BUDGET_MB = 450;
 
 export function deviceKind(d: DeviceInfo): DeviceKind {
   const ua = d.userAgent;

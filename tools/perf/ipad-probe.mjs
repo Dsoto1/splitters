@@ -168,9 +168,11 @@ const deadline = Date.now() + Number(process.env.PROBE_MAX_S ?? 900) * 1000;
 let shot = 0;
 while (Date.now() < deadline) {
   await sleep(5000);
-  const phase = await page.evaluate(() => window.__cs?.phase?.() ?? null).catch(() => null);
-  const tex = await readTextures().catch(() => null);
-  const map = await readMap().catch(() => null);
+  // (A busy page answers late: a reading waits 30 s at most.)
+  const late = (p) => Promise.race([p.catch(() => null), sleep(30000).then(() => null)]);
+  const phase = await late(page.evaluate(() => window.__cs?.phase?.() ?? null));
+  const tex = await late(readTextures());
+  const map = await late(readMap());
   readings.push({ t: at(), phase, tex, map });
   if (tex) console.log(`${at()} s ${phase ?? '-'}: textures ${tex.totalMB} MB on the card (readout ${tex.readoutMB}); ${Object.entries(tex.families).map(([k, f]) => `${k} ${f.mb}`).join(', ')}`);
   if (SHOTS && phase && shot++ % 5 === 0) await page.screenshot({ path: `${SHOTS}/load-${String(Math.round(at())).padStart(3, '0')}.png` }).catch(() => {});
@@ -178,7 +180,7 @@ while (Date.now() < deadline) {
   if (started && at() - started >= SECONDS) break;
 }
 if (SHOTS) await page.screenshot({ path: `${SHOTS}/play.png` }).catch(() => {});
-const last = readings.at(-1);
+const last = readings.findLast((r) => r.tex) ?? readings.at(-1);
 console.log(`\nstarted at ${started ?? 'never'} s (${MAP}, ${QUALITY}, ${DEVICE}${MBIT ? `, ${MBIT} Mbit` : ''})`);
 console.log('budget', JSON.stringify(last?.tex?.budget ?? null));
 console.log('textures by family at the end:');

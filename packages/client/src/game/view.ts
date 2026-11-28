@@ -961,8 +961,10 @@ export class GameView {
     }
     this.scenario.build(doc.entities, doc);
     this.entrances = doc.entities.filter((e): e is Extract<MapEntity, { kind: 'encounter' }> => e.kind === 'encounter' && (e.entrance ?? 'none') !== 'none');
-    // Warm the model cache so first switches and pickups don't hitch.
-    for (const w of WEAPONS_BY_SLOT) void this.models.load(w.view.model);
+    // Warm the model cache so first switches and pickups don't hitch. Not under a device's texture cap (iPads,
+    // phones: deviceBudget.ts): every gun's maps were about 200 MB of its video memory; the match's own guns (its
+    // spawn guns and what its pickups hold) still load with it (session.prepareMatch), any other one when first seen.
+    if (currentCap() === null) for (const w of WEAPONS_BY_SLOT) void this.models.load(w.view.model);
     void this.models.load('projectiles/grenade.glb');
     // And the effects: each one's meshes and shaders were made by its first shot or blast in a fight (a stall each).
     void loadMuzzleFlashes().then(() => {
