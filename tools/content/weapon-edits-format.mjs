@@ -13,7 +13,8 @@
 //         "category": "smg",                           one of WEAPON_CATEGORIES (only for a weapon that has one)
 //         "description": "One line for the team",      its `notes.description` ("" removes it)
 //         "sounds": { "fire": "<sound id>", "alt": "<sound id>", "reload": "<sound id>",
-//                     "explosion": "<sound id>" | "none", "impact": "<sound id>" | "none" },
+//                     "explosion": "<sound id>" | "none", "impact": "<sound id>" | "none",
+//                     "active": "<sound id>" | "none" },     a loop while what it leaves lasts (only one that leaves a zone or a burning flare)
 //         "sets": { "<set id>": true | false },        in or out of a weapon set's list
 //         "stats": { "<path>": <number or list> },     STAT_FIELDS below, within their ranges
 //         "note": "free text for the team",            becomes a QUEUE line ("Weapon notes from the owner")
@@ -21,7 +22,7 @@
 //       }
 //     },
 //     "throwables": {                                optional: thrown equipment (content/throwables.json), by kind
-//       "<kind>": { "sounds": { "explosion": "<sound id>" | "none" }, "note": "free text", "was": { ... } }
+//       "<kind>": { "sounds": { "explosion": "<sound id>" | "none", "active": "<sound id>" | "none" }, "note": "free text", "was": { ... } }
 //     }
 //   }
 
@@ -34,15 +35,20 @@ export const TEXT_LIMITS = { name: 40, description: 300, note: 1000 };
  * its impact (a hit sound layered on the struck surface's own). Explosion and impact are none until picked, and
  * "none" (NO_SOUND) puts one back to none.
  */
-export const SOUND_SLOTS = ['fire', 'alt', 'reload', 'explosion', 'impact'];
-/** The slots that may be "none" (nothing of the weapon's own: the shared sounds only). */
-export const OPTIONAL_SOUND_SLOTS = ['explosion', 'impact'];
+export const SOUND_SLOTS = ['fire', 'alt', 'reload', 'explosion', 'impact', 'active'];
+/** The slots that may be "none" (nothing of the weapon's own: the shared sounds only; for `active`, silent). */
+export const OPTIONAL_SOUND_SLOTS = ['explosion', 'impact', 'active'];
+/**
+ * Slots whose "none" is written as "none" (sound pass 2): an active sound left out plays its zone kind's loop
+ * (shared sim/weapons.ts ZONE_ACTIVE_SOUNDS), so silence has to be said.
+ */
+export const KEEPS_NONE = ['active'];
 export const NO_SOUND = 'none';
 /** The sounds a throwable can pick: its explosion (only one that blows up). */
-export const THROWABLE_SOUND_SLOTS = ['explosion'];
+export const THROWABLE_SOUND_SLOTS = ['explosion', 'active'];
 export const THROWABLE_EDIT_KEYS = ['sounds', 'note', 'was'];
 /** Where a weapon or throwable keeps each optional sound: `view.<key>` of a weapon, `<key>` of a throwable. */
-export const SOUND_KEYS = { explosion: 'explosionSound', impact: 'impactSound' };
+export const SOUND_KEYS = { explosion: 'explosionSound', impact: 'impactSound', active: 'activeSound' };
 export const EDIT_KEYS = ['name', 'hidden', 'category', 'description', 'sounds', 'sets', 'stats', 'note', 'was'];
 
 /**
@@ -101,12 +107,19 @@ export function weaponInfo(def, family) {
     hasProjectile: !!def.projectile,
     hasAlt: !!def.view?.altShot,
     blowsUp: blowsUp(def.projectile) || blowsUp(def.alt?.projectile),
+    hasActive: hasActive(def.projectile, def.alt?.projectile),
     category: def.category ?? null,
   };
 }
 
 /** Whether a projectile bursts with a blast (splash damage over a radius), or its bomblets or bombs do: what an explosion sound is for. */
 export const blowsUp = (p) => !!p && ((p.splashRadius ?? 0) > 0 || blowsUp(p.cluster?.spec) || blowsUp(p.airstrike?.bomb));
+
+/**
+ * Whether something has an active sound to pick (shared sim/weapons.ts activeSoundUse): it leaves a zone (fire, gas,
+ * goo, oil, a gravity field, smoke) or burns where it lies before an airstrike.
+ */
+export const hasActive = (p, alt) => !!(p?.zone || alt?.zone || p?.airstrike);
 
 export const applicableStats = (info) => STAT_FIELDS.filter((f) => f.when(info));
 
@@ -258,6 +271,7 @@ export function validateChangeSet(cs, ctx) {
           if (!SOUND_SLOTS.includes(slot)) at(`sounds.${slot}: the slots are ${SOUND_SLOTS.join(', ')}`);
           else if (slot === 'alt' && !w.info.hasAlt) at('sounds.alt: this weapon has no second-trigger shot');
           else if (slot === 'explosion' && !w.info.blowsUp) at('sounds.explosion: nothing this weapon fires blows up');
+          else if (slot === 'active' && !w.info.hasActive) at('sounds.active: nothing this weapon fires leaves a fire, a cloud, a field or a burning flare');
           else if (sid === NO_SOUND && OPTIONAL_SOUND_SLOTS.includes(slot)) continue;
           else if (typeof sid !== 'string' || !ctx.sounds.has(sid)) at(`sounds.${slot}: ${JSON.stringify(sid)} is not a sound in the game (content/sounds.json)`);
         }
@@ -318,6 +332,7 @@ export function validateChangeSet(cs, ctx) {
             for (const [slot, sid] of Object.entries(e.sounds)) {
               if (!THROWABLE_SOUND_SLOTS.includes(slot)) at(`sounds.${slot}: a throwable's slots are ${THROWABLE_SOUND_SLOTS.join(', ')}`);
               else if (slot === 'explosion' && !t.blowsUp) at("sounds.explosion: it doesn't blow up");
+              else if (slot === 'active' && !t.hasActive) at("sounds.active: it leaves no fire, cloud, field or burning flare");
               else if (sid !== NO_SOUND && (typeof sid !== 'string' || !ctx.sounds.has(sid))) at(`sounds.${slot}: ${JSON.stringify(sid)} is not a sound in the game (content/sounds.json)`);
             }
         }

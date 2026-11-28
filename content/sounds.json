@@ -1053,15 +1053,6 @@
       "rate": 2.4,
       "variants": 1
     },
-    "vehicle.engine": {
-      "synth": "engine",
-      "label": "Engine: synthesised (the old stand-in)",
-      "lazy": true,
-      "gain": 0.5,
-      "range": "mid",
-      "jitter": 0.02,
-      "variants": 2
-    },
     "trap.warn": {
       "synth": "beep",
       "gain": 0.5,

@@ -192,6 +192,26 @@ describe('apply-weapon-edits', () => {
     expect(buildChangeSet({}, { throwables: { frag: { sounds: { explosion: 'explosion' } } } }).throwables).toEqual({ frag: { sounds: { explosion: 'explosion' } } });
   });
 
+  it('active sounds (sound pass 2): only for what leaves a zone or a burning flare; a pick and "none" are both written', () => {
+    expect(problemsOf({ 'core.singularity': { sounds: { active: 'loop.pull.b' } } })).toEqual([]);
+    expect(problemsOf({ 'core.rifle': { sounds: { active: 'loop.fire' } } }).join()).toMatch(/leaves a fire, a cloud/);
+    const r = applyChangeSet(cs({ 'core.singularity': { sounds: { active: 'loop.pull.b' } }, 'core.bubble_blaster': { sounds: { active: 'none' } } }), { root });
+    expect(r.problems).toEqual([]);
+    expect(weapon('singularity').view.activeSound).toBe('loop.pull.b');
+    // "none" is silence, not "the zone's own": it stays in the file.
+    expect(weapon('bubble_blaster').view.activeSound).toBe('none');
+    expect(generatorProblems()).toEqual([]);
+    const set = (throwables) => ({ ...cs({}), throwables });
+    const ctx = () => context(loadRepo(root));
+    expect(validateChangeSet(set({ airstrike: { sounds: { active: 'loop.flare.b' } } }), ctx()).problems).toEqual([]);
+    expect(validateChangeSet(set({ frag: { sounds: { active: 'loop.fire' } } }), ctx()).problems.join()).toMatch(/leaves no fire/);
+    applyChangeSet(set({ airstrike: { sounds: { active: 'loop.flare.b' } }, smoke: { sounds: { active: 'none' } } }), { root });
+    const doc = JSON.parse(readFileSync(join(root, 'content/throwables.json'), 'utf8')).throwables;
+    expect(doc.find((t) => t.kind === 'airstrike').activeSound).toBe('loop.flare.b');
+    expect(doc.find((t) => t.kind === 'smoke').activeSound).toBe('none');
+    expect(generatorProblems()).toEqual([]);
+  });
+
   it('edits the weapon sets\' lists, keeping the file\'s layout', () => {
     const before = readFileSync(join(root, 'content/weapon-sets.json'), 'utf8');
     const r = applyChangeSet(cs({ 'core.smg': { sets: { military: false, scifi: true } } }), { root });

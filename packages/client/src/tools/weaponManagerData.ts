@@ -10,6 +10,8 @@ import {
   THROWABLES,
   gunplayOf,
   pickupWeapons,
+  activeSoundOf,
+  activeSoundUse,
   type ThrowableDefinition,
   type ThrowableKind,
   type WeaponDefinition,
@@ -20,6 +22,7 @@ import {
   SOUND_SLOTS,
   applicableStats,
   blowsUp,
+  hasActive,
   isEmptyThrowableEdit,
   buildChangeSet,
   getPath,
@@ -30,6 +33,7 @@ import {
   type SoundSlot,
   type StatValue,
   type ThrowableEdit,
+  type ThrowableSoundSlot,
   type ValidationContext,
   type WeaponEdit,
   type WeaponInfo,
@@ -101,22 +105,32 @@ export function currentSound(def: WeaponDefinition, slot: SoundSlot): string | n
   if (slot === 'alt') return def.view.altShot?.sound ?? null;
   if (slot === 'explosion') return def.view.explosionSound ?? NO_SOUND;
   if (slot === 'impact') return def.view.impactSound ?? NO_SOUND;
+  if (slot === 'active') return activeSoundOf(def.view.activeSound, activeSoundUse(def.projectile, def.alt?.projectile)) ?? NO_SOUND;
   return def.view.reloadSound ?? 'reload.start';
+}
+
+/** What an active sound plays for, in words (the Manager's slot note): "while its fire burns", "while the flare lies burning". */
+export function activeUseText(p: ThrowableDefinition['projectile'] | undefined, alt?: ThrowableDefinition['projectile']): string {
+  const use = activeSoundUse(p, alt);
+  if (!use) return '';
+  if (use === 'lying') return 'while it lies burning, until the strike';
+  return { fire: 'while its fire burns', toxic: 'while its gas cloud lasts', goo: 'while its goo lies', oil: 'while its oil lies (burning oil is a fire)', singularity: 'while its gravity field pulls', smoke: 'while its smoke pours out' }[use.zone];
 }
 
 /** Whether anything a weapon fires blows up (an explosion sound is for it). */
 export const weaponBlowsUp = (def: WeaponDefinition): boolean => blowsUp(def.projectile) || blowsUp(def.alt?.projectile);
 
 /** The sound slots a weapon has (alt only with a second-trigger shot, explosion only when something it fires blows up). */
-export const soundSlots = (def: WeaponDefinition): SoundSlot[] => SOUND_SLOTS.filter((s) => (s !== 'alt' || !!def.view.altShot) && (s !== 'explosion' || weaponBlowsUp(def)));
+export const soundSlots = (def: WeaponDefinition): SoundSlot[] =>
+  SOUND_SLOTS.filter((s) => (s !== 'alt' || !!def.view.altShot) && (s !== 'explosion' || weaponBlowsUp(def)) && (s !== 'active' || hasActive(def.projectile, def.alt?.projectile)));
 
 /** A slot's title on the page. */
-export const SLOT_LABELS: Record<SoundSlot, string> = { fire: 'Fire', alt: 'Alt-fire', reload: 'Reload', explosion: 'Explosion', impact: 'Impact' };
+export const SLOT_LABELS: Record<SoundSlot, string> = { fire: 'Fire', alt: 'Alt-fire', reload: 'Reload', explosion: 'Explosion', impact: 'Impact', active: 'Active' };
 
 /** A sound's name on the page, "None" for NO_SOUND (with what plays instead). */
 export function slotSoundLabel(slot: SoundSlot, id: string): string {
   if (id !== NO_SOUND) return soundLabel(id);
-  return slot === 'explosion' ? 'None (the shared explosion)' : slot === 'impact' ? "None (the surface's own)" : 'None';
+  return slot === 'explosion' ? 'None (the shared explosion)' : slot === 'impact' ? "None (the surface's own)" : slot === 'active' ? 'None (silent)' : 'None';
 }
 
 const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
@@ -137,6 +151,7 @@ export function editedDef(def: WeaponDefinition, e: WeaponEdit | undefined): Wea
   if (s.reload) d.view.reloadSound = s.reload;
   if (s.explosion) d.view.explosionSound = s.explosion === NO_SOUND ? undefined : s.explosion;
   if (s.impact) d.view.impactSound = s.impact === NO_SOUND ? undefined : s.impact;
+  if (s.active) d.view.activeSound = s.active;
   for (const [path, v] of Object.entries(e!.stats ?? {})) {
     const [head, leaf] = path.split('.') as [string, string | undefined];
     if (!leaf) {
@@ -215,7 +230,8 @@ export function soundGroups(): { label: string; ids: string[] }[] {
     ['Launchers and rockets', (id) => LAUNCH.test(id) && !SOUND_DEFS[id]?.synth],
     ['Synthesised weapon sounds', (id) => id.startsWith('fire.') && !!SOUND_DEFS[id]?.synth],
     ['Reload and handling', (id) => /^(reload\.|weapon\.|dryfire$|throw$|knife\.)/.test(id)],
-    ['Impacts and explosions', (id) => /^(impact\.|explosion|break\.|glass\.|blood\.)/.test(id)],
+    ['Impacts and explosions', (id) => /^(impact\.|explosion|break\.|glass\.|blood\.|bounce\.)/.test(id)],
+    ['Loops: fires, hisses, fields, engines, ambience', (id) => /^(loop\.|vehicle\.engine|ambience\.)/.test(id)],
     ['Everything else', () => true],
   ];
   const left = new Set(SOUND_IDS);
@@ -239,7 +255,7 @@ export function validationContext(): ValidationContext {
     categories: WEAPON_CATEGORIES,
     blockers: hideBlockers,
     canJoinSet,
-    throwables: new Map(throwableList().map((t) => [t.kind, { name: t.displayName, blowsUp: blowsUp(t.projectile) }])),
+    throwables: new Map(throwableList().map((t) => [t.kind, { name: t.displayName, blowsUp: blowsUp(t.projectile), hasActive: hasActive(t.projectile) }])),
   };
 }
 
@@ -303,14 +319,19 @@ export const THROW_STORAGE_KEY = 'tt.weaponManager.throwables.v1';
 /** Every throwable, in code order. */
 export const throwableList = (): ThrowableDefinition[] => THROWABLES.map((k) => THROWABLE_DEFS[k]);
 
-/** A throwable's explosion sound now: its own or none (NO_SOUND). */
-export const throwableSound = (t: ThrowableDefinition): string => t.explosionSound ?? NO_SOUND;
+/** A throwable's explosion sound now (its own or none, NO_SOUND), or with `slot` 'active' its active sound (its own, else its zone's; NO_SOUND: silent). */
+export const throwableSound = (t: ThrowableDefinition, slot: ThrowableSoundSlot = 'explosion'): string =>
+  slot === 'active' ? (activeSoundOf(t.activeSound, activeSoundUse(t.projectile)) ?? NO_SOUND) : (t.explosionSound ?? NO_SOUND);
+
+/** The sound slots a throwable has: explosion when it blows up, active when it leaves a zone or lies burning. */
+export const throwableSlots = (t: ThrowableDefinition): ThrowableSoundSlot[] => [...(blowsUp(t.projectile) ? (['explosion'] as const) : []), ...(hasActive(t.projectile) ? (['active'] as const) : [])];
 
 /** A throwable's edit tidied (a sound back at the game's drops out); undefined when nothing is left. */
 export function tidyThrowable(t: ThrowableDefinition, e: ThrowableEdit): ThrowableEdit | undefined {
   const out: ThrowableEdit = {};
-  const sounds = Object.fromEntries(Object.entries(e.sounds ?? {}).filter(([, v]) => v !== throwableSound(t)));
-  if (Object.keys(sounds).length && blowsUp(t.projectile)) out.sounds = sounds;
+  const slots = throwableSlots(t);
+  const sounds = Object.fromEntries(Object.entries(e.sounds ?? {}).filter(([k, v]) => slots.includes(k as ThrowableSoundSlot) && v !== throwableSound(t, k as ThrowableSoundSlot)));
+  if (Object.keys(sounds).length) out.sounds = sounds;
   if (e.note?.trim()) out.note = e.note;
   return isEmptyThrowableEdit(out) ? undefined : out;
 }

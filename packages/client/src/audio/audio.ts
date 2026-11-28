@@ -514,6 +514,14 @@ export class AudioSystem {
     if (i >= 0) this.voices.splice(i, 1);
   }
 
+  /** Sound captions for a steady sound still going (a loop's caption, refreshed by game/loopAudio.ts): as `play` tells them, within range. */
+  note(id: string, at?: Vec3): void {
+    if (!this.onSound) return;
+    const range = RANGES[SOUNDS[id]?.range ?? 'mid'];
+    const d = at ? Math.hypot(at.x - this.earAt.x, at.y - this.earAt.y, at.z - this.earAt.z) : 0;
+    if (d <= range.cull) this.onSound(id, at, d, range.cull, undefined);
+  }
+
   /** Loops playing now (tests, the stats overlay). */
   get loopCount(): number {
     return this.loops.size;

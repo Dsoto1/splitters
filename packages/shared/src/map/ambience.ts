@@ -39,8 +39,8 @@ const NIGHT_TURNS: ReadonlySet<AmbienceId> = new Set(['nature', 'desert', 'jungl
 
 export interface AmbienceSource {
   ambience?: AmbienceChoice;
-  classicStructure?: { theme?: string };
-  backdrop?: { sky?: string; scenery?: string };
+  classicStructure?: { theme?: string } | null;
+  backdrop?: { sky?: string; scenery?: string } | null;
   timeOfDay?: number;
 }
 
