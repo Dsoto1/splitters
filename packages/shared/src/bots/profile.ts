@@ -1,3 +1,5 @@
+import type { TurnSkill } from './turn.ts';
+
 /**
  * Bot personality (CHARACTERS_BOTS_V2 §11, §29) and difficulty (§12) are
  * separate: difficulty changes how well a bot executes, personality changes
@@ -54,6 +56,20 @@ export interface AimSkill {
   prediction: number;
   /** Chance per burst of going for the head (centre mass otherwise), at accuracy 50. */
   headChance: number;
+  /**
+   * Two-phase aim (docs/BOTS.md, "Moving like people"): the flick onto a new target lands off by `acquireRad`, held
+   * for about `flickSeconds`, then a correction takes it out with this time constant (default: a third of
+   * `settleSeconds`). The wander (`settledRad`) rides on top throughout.
+   */
+  correctSeconds?: number;
+  flickSeconds?: number;
+  /**
+   * Seconds of the target's crossing speed it keeps following the old way when the target reverses (a sharp
+   * strafe change throws even a good player's tracking for a moment). Hard's own: the others' lag shows it already.
+   */
+  reversalLoss?: number;
+  /** How far the aim point strays over the hit shape (share of the torso's or head's size; 0: dead centre). */
+  pointSpread?: number;
   /** Rounds per controlled burst with automatic weapons at range. */
   burst: readonly [number, number];
   /** Shortest time between semi-automatic taps. */
@@ -75,7 +91,13 @@ export interface BotDifficulty {
   /** Time an enemy must be continuously visible before the bot opens fire. */
   reactionMs: number;
   aim: AimSkill;
+  /** Nominal turn rate (rad/s): the turn skill below is drawn from it where the tier gives none. */
   turnRateRadPerSec: number;
+  /**
+   * How it turns its view (bots/turn.ts: a spring-damper with a peak speed and an acceleration, a slower pitch, a small
+   * overshoot on big flicks, per-bot spread; docs/BOTS.md, "Moving like people").
+   */
+  turn?: Partial<TurnSkill>;
   /** Ticks between perception refreshes (staggered across bots). */
   perceptionIntervalTicks: number;
   /** 0..1: how well it plays tactically (cover, corner checks, grenades, reloading in cover). */
@@ -106,8 +128,9 @@ export const BOT_DIFFICULTIES: Readonly<Record<BotDifficulty['id'], BotDifficult
   easy: {
     id: 'easy',
     reactionMs: 650,
-    aim: { settledRad: 0.085, acquireRad: 0.18, settleSeconds: 0.9, lagSeconds: 0.24, prediction: 0.2, headChance: 0.02, burst: [2, 4], tapSeconds: 0.45, leadSkill: 0.3, dropComp: 0.2, recoilComp: 0.2, discipline: 0.2 },
+    aim: { settledRad: 0.085, acquireRad: 0.18, settleSeconds: 0.9, lagSeconds: 0.24, prediction: 0.2, headChance: 0.02, burst: [2, 4], tapSeconds: 0.45, leadSkill: 0.3, dropComp: 0.2, recoilComp: 0.2, discipline: 0.2, pointSpread: 0.7 },
     turnRateRadPerSec: 3,
+    turn: { peak: 5, accel: 40, omega: 17, zeta: 0.95, flickZeta: 0.62, noise: 0.07 },
     perceptionIntervalTicks: 12,
     tactics: 0.35,
     reactionSpread: 0.4,
@@ -122,8 +145,9 @@ export const BOT_DIFFICULTIES: Readonly<Record<BotDifficulty['id'], BotDifficult
   normal: {
     id: 'normal',
     reactionMs: 380,
-    aim: { settledRad: 0.044, acquireRad: 0.13, settleSeconds: 0.6, lagSeconds: 0.15, prediction: 0.5, headChance: 0.08, burst: [3, 5], tapSeconds: 0.3, leadSkill: 0.7, dropComp: 0.6, recoilComp: 0.55, discipline: 0.6 },
+    aim: { settledRad: 0.044, acquireRad: 0.13, settleSeconds: 0.6, lagSeconds: 0.15, prediction: 0.5, headChance: 0.08, burst: [3, 5], tapSeconds: 0.3, leadSkill: 0.7, dropComp: 0.6, recoilComp: 0.55, discipline: 0.6, pointSpread: 0.6 },
     turnRateRadPerSec: 6,
+    turn: { peak: 10, accel: 100, omega: 26, zeta: 0.95, flickZeta: 0.68, noise: 0.05 },
     perceptionIntervalTicks: 8,
     tactics: 0.7,
     reactionSpread: 0.25,
@@ -138,8 +162,9 @@ export const BOT_DIFFICULTIES: Readonly<Record<BotDifficulty['id'], BotDifficult
   hard: {
     id: 'hard',
     reactionMs: 220,
-    aim: { settledRad: 0.028, acquireRad: 0.09, settleSeconds: 0.4, lagSeconds: 0.09, prediction: 0.8, headChance: 0.2, burst: [4, 6], tapSeconds: 0.2, leadSkill: 0.95, dropComp: 0.9, recoilComp: 0.85, discipline: 0.9 },
+    aim: { settledRad: 0.028, acquireRad: 0.09, settleSeconds: 0.4, lagSeconds: 0.09, prediction: 0.8, headChance: 0.2, burst: [4, 6], tapSeconds: 0.2, leadSkill: 0.95, dropComp: 0.9, recoilComp: 0.85, discipline: 0.9, pointSpread: 0.5, reversalLoss: 0.06 },
     turnRateRadPerSec: 9,
+    turn: { peak: 15, accel: 190, omega: 34, zeta: 0.95, flickZeta: 0.68, noise: 0.03 },
     perceptionIntervalTicks: 5,
     tactics: 1,
     reactionSpread: 0.15,

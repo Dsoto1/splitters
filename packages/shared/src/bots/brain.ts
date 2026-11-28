@@ -58,6 +58,7 @@ import {
   type SeatView,
 } from './vehicles.ts';
 import { followGuide, type Guide } from './guides.ts';
+import { TurnController, turnSkillFrom } from './turn.ts';
 
 export type { MountView, SeatView } from './vehicles.ts';
 
@@ -636,6 +637,15 @@ export class BotBrain {
 
   private seq = 0;
   private readonly rng: () => number;
+  /**
+   * Moving like people (docs/BOTS.md): its own stream for the turn controller, glances and pacing, so the other
+   * streams' draws stay as they were.
+   */
+  private readonly moveRng: () => number;
+  /** How it turns its view (bots/turn.ts): a spring-damper with this tier's peak speed and acceleration. */
+  private readonly turner: TurnController;
+  /** The tick being thought (or steered): the turn controller's clock. */
+  private nowTick = 0;
   private readonly aim: AimModel;
   private readonly memory = new MapMemory();
   /** The fire mode chosen for each weapon with modes (by id; bots/fireModePick.ts). */
@@ -883,7 +893,9 @@ export class BotBrain {
     this.routeRng = createRng((seed * 104729 + slot * 7919 + 17) >>> 0);
     this.skillRng = createRng((seed * 15485863 + slot * 31337 + 101) >>> 0);
     this.lossRng = createRng((seed * 1299709 + slot * 65537 + 211) >>> 0);
-    this.aim = new AimModel(this.rng, difficulty, profile);
+    this.moveRng = createRng((seed * 2750159 + slot * 92821 + 307) >>> 0);
+    this.turner = new TurnController(turnSkillFrom(difficulty.turn, difficulty.turnRateRadPerSec), this.moveRng);
+    this.aim = new AimModel(this.rng, difficulty, profile, createRng((seed * 3367900 + slot * 48611 + 409) >>> 0));
     this.clearCheck = () => this.clearShot();
     this.choice = { me: { x: 0, y: 0, z: 0 }, goal: null, profile, hurt: false, lowAmmo: false, cover: false, retreating: false, pickup: -Infinity, post: -Infinity, lost: null, noise: null, posted: false };
   }
@@ -929,6 +941,7 @@ export class BotBrain {
   onSpawn(yaw: number): void {
     this.yaw = yaw;
     this.pitch = 0;
+    this.turner.reset(yaw, 0);
     this.targetSlot = null;
     this.portalled = false;
     this.visibleSince.clear();
@@ -1033,6 +1046,7 @@ export class BotBrain {
   think(view: BotWorldView): PlayerInput {
     const seq = ++this.seq;
     const me = view.self;
+    this.nowTick = view.tick;
     this.steerable = false;
     if (!me.alive) {
       this.state = 'dead';
@@ -2681,6 +2695,7 @@ export class BotBrain {
     const me = view.self;
     if (!this.steerable || !me.alive || this.targetSlot === null) return null;
     const tick = view.tick;
+    this.nowTick = tick;
     if ((tick + this.slot) % DECIDE_TICKS === 0) return null;
     // Under fire or hurt: think it over (take cover, turn to the shooter).
     if (me.health < this.lastHealth || (view.shotAt && tick - view.shotAt.tick <= 1)) return null;
@@ -4272,11 +4287,14 @@ export class BotBrain {
     return horizontalDistance(me.pos, plan.stand) < 0.8 || distance({ x: me.pos.x, y: me.pos.y + PLAYER.eyeHeight, z: me.pos.z }, plan.face) < 1.9;
   }
 
+  /**
+   * Turn the view toward `yaw`/`pitch` (bots/turn.ts: a spring-damper with this tier's peak speed and acceleration).
+   * Asked more than once in a tick, the last ask wins: each starts from where the tick began.
+   */
   private turnToward(yaw: number, pitch: number): void {
-    const maxStep = this.difficulty.turnRateRadPerSec * TICK_DT;
-    this.yaw += clamp(angleDelta(this.yaw, yaw), -maxStep, maxStep);
-    this.pitch += clamp(pitch - this.pitch, -maxStep, maxStep);
-    this.pitch = clamp(this.pitch, -1.5, 1.5);
+    this.turner.step(this.nowTick, this.yaw, this.pitch, yaw, pitch);
+    this.yaw = this.turner.yaw;
+    this.pitch = this.turner.pitch;
   }
 
   /** A teammate within 2.6 m ahead along `moveYaw` (grid query in big matches). */
