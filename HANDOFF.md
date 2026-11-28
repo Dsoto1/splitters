@@ -24,6 +24,10 @@ History (older Landed notes, finished claims, old owner answers and the earlier 
 **Lane A ("splitters") is the lead now**: trains, QUEUE and HANDOFF, as before 2026-11-26. Lane A's week resets at 2 pm EST (19:00 UTC) 2026-11-28; until then it has almost nothing left. Lane B (splitters22) does only limited work with its remaining usage until its own reset at 3 am EST (08:00 UTC); lane B: keep claims in HANDOFF, push often, and leave branches on QUEUE's Ready to land for lane A's trains.
 Lane A's work since 2026-11-26 (all landed): the 11-26 and 11-26b fix batches, the 11-25b characters, Character Designer removal, weapon holds, bullet holes on props, bots around propped doors, St. John's step 14 and 7c, combat rules (map v56), the legs/elbows diagnosis (`wip/legs-measure-1127`, for lane B's fix).
 
+## Server rules: combat rules, `wip/server-combat-rules-1128` (helper of lane A's splitters, 2026-11-28)
+- **Claim:** rows in the dedicated server's rules list for the combat rules (headshots, ammo, reloads, bullets through walls, damage scale, health scale; GUNPLAY G5), so host.json RULES, the console's `rules` and the launcher set them (server = host choice > map > standard). Files: shared `sim/serverRules.ts`, `test/serverRules.test.ts`, docs GUNPLAY_SPEC (G5 "As built" line), HOSTING if it lists the rules, CHANGELOG. No map format.
+- **Status (2026-11-28):** claimed; next: the rows and the test.
+
 ## Profile: optics in the left column, `wip/profile-optics` (helper of lane B's splitters22, 2026-11-28; owner said yes to the rec)
 - **Claim and status:** on a wide screen's two-column Profile, the Favourite loadout's Optics list moves to the left column under Emblem and title (its own section), so the columns balance; one column (phones) unchanged: it still comes right after the loadout, read as part of it (CSS `order`, no divider). Files: client `frontend/frontEnd.ts` (profile), `style.css` (profile). Pictures: the helper's scratchpad `popt/` (before/after, desktop and phone).
 
