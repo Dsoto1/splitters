@@ -441,6 +441,12 @@ const PASS_RADIUS = 1.4;
 /** Corner rounding (BotBrain.roundCorner): the radii tried, largest first, and the sharpest turn rounded (rad). */
 const ROUND_RADII = [1.6, 1.0, 0.6] as const;
 const ROUND_MAX_TURN = 1.9;
+/** Within this of a corner (m), its look turns on round it (lookAlongPath). */
+const LOOK_ROUND = 3;
+const SIDES = [-1, 1] as const;
+/** The scan where a chase found nobody: the angles it dwells on (rad off where it looked), in turn from its own start. */
+const SCAN_OFFS = [0, -1.1, 1.1, -0.5, 0.6] as const;
+const SCAN_DWELL_TICKS = Math.round(TICK_RATE * 0.35);
 /** Sprint: started facing within this of its way, kept through turns up to this (rad). */
 const SPRINT_START_RAD = 0.5;
 const SPRINT_KEEP_RAD = 0.9;
@@ -672,6 +678,18 @@ export class BotBrain {
   private pace = 1;
   private readonly ownPace: number;
   private ease = 0;
+  /**
+   * Glances (glanceAt): where it is glancing now (absolute yaw, or an offset from the way it looks when `glanceAbs` is
+   * false), its pitch offset, until when, and when the next comes. Its own beat for periodic things (`phase`, ticks;
+   * `beat`, 0..2), seeded, so no two bots keep the same time.
+   */
+  private glanceYaw = 0;
+  private glancePitch = 0;
+  private glanceAbs = false;
+  private glanceUntil = 0;
+  private glanceNext = 0;
+  private readonly phase: number;
+  private readonly beat: number;
   /** Backing off: the side it backs off to, and the last tick it did. */
   private backDir = 1;
   private backTick = -Infinity;
@@ -929,6 +947,8 @@ export class BotBrain {
     this.moveRng = createRng((seed * 2750159 + slot * 92821 + 307) >>> 0);
     this.turner = new TurnController(turnSkillFrom(difficulty.turn, difficulty.turnRateRadPerSec), this.moveRng);
     this.ownPace = 0.95 + this.moveRng() * 0.05;
+    this.phase = Math.floor(this.moveRng() * TICK_RATE * 60);
+    this.beat = Math.floor(this.moveRng() * 3);
     this.aim = new AimModel(this.rng, difficulty, profile, createRng((seed * 3367900 + slot * 48611 + 409) >>> 0));
     this.clearCheck = () => this.clearShot();
     this.choice = { me: { x: 0, y: 0, z: 0 }, goal: null, profile, hurt: false, lowAmmo: false, cover: false, retreating: false, pickup: -Infinity, post: -Infinity, lost: null, noise: null, posted: false };
@@ -980,6 +1000,8 @@ export class BotBrain {
     this.pace = 1;
     this.ease = 0;
     this.sprintKept = false;
+    this.glanceUntil = 0;
+    this.glanceNext = 0;
     this.targetSlot = null;
     this.portalled = false;
     this.visibleSince.clear();
@@ -1463,21 +1485,23 @@ export class BotBrain {
         return { moveYaw, stance: 0, moveScale: 1 };
       }
     }
-    const sweep = Math.sin((tick + this.slot * 53) / (p.kind === 'sniper' ? 90 : 55)) * (p.kind === 'sniper' ? 0.35 : 0.7);
+    const sweepWide = p.kind === 'sniper' ? 0.35 : 0.7;
     // (A shot at it from anywhere, and for a camper a remembered enemy within the spot's view: watched instead
     // (memory.ts). A sniper otherwise keeps to its lane: looking off it at old sightings cost its scoped kills.)
     const m = this.remembered(view, p.kind === 'sniper' ? 110 : 60);
     const toM = m ? Math.atan2(m.pos.x - me.x, m.pos.z - me.z) : 0;
     const watchYaw = m && (m.source === 'shot' || (p.kind === 'camp' && m.source !== 'heard' && Math.abs(angleDelta(spot.yaw, toM)) < 1.4)) ? toM : spot.yaw;
-    this.turnToward(watchYaw + sweep, spot.height > 2 ? -0.08 : 0);
+    // Dwelling on one angle of its lane, then another (a sniper's lane narrower), not a sweep on a sine.
+    const g = this.glanceAt(view, watchYaw, sweepWide, p.kind === 'sniper' ? 0.8 : 1.3, false);
+    this.turnToward(g.yaw, (spot.height > 2 ? -0.08 : 0) + g.pitch);
     const scoped = !!this.heldDef(view)?.view.zoomFov;
     const settled = view.tick - this.underFireTick > TICK_RATE * 2;
     const prone = p.kind === 'sniper' && scoped && settled;
     // Holding it looks alive (owner: "nobody stands like a statue"): a camper shifts a step to one side and back
     // every few seconds where nothing is in the way, and stands up now and then to look over its cover (a sniper
     // lying on its scope stays down and only sweeps).
-    const t = tick + this.slot * 37;
-    const cycle = TICK_RATE * 6;
+    const t = tick + this.phase;
+    const cycle = TICK_RATE * (5 + this.beat);
     let at = spot.pos;
     let stance: Stance = prone ? 2 : 1;
     if (!prone && p.kind === 'camp') {
@@ -2466,14 +2490,17 @@ export class BotBrain {
 
     if (!lookDone && !atButton) {
       if (tick < this.scanUntil) {
-        this.turnToward(this.scanYaw + Math.sin((this.scanUntil - tick) / 14) * 1.6, 0);
+        // A look round, dwelling on each angle in turn (from its own first one).
+        const k = Math.floor((this.scanUntil - tick) / SCAN_DWELL_TICKS);
+        this.turnToward(this.scanYaw + SCAN_OFFS[(k + this.beat) % SCAN_OFFS.length]!, 0);
         if (moveYaw === null) doing = 'scan';
       } else if (this.holdStill) {
         // Waiting for a lift, or riding it: look about (a sweep and a glance back now and then), not at the shaft.
         const corner = this.path[this.pathIndex];
-        const t = tick + this.slot * 41;
+        const t = tick + this.phase;
         const base = corner ? Math.atan2(corner.x - me.pos.x, corner.z - me.pos.z) : this.yaw;
-        this.turnToward(base + Math.sin(t / 45) * 1.1 + (t % (TICK_RATE * 6) < TICK_RATE ? Math.PI * 0.8 : 0), 0);
+        const g = this.glanceAt(view, base, 1.1, 1.5, true);
+        this.turnToward(g.yaw + (t % (TICK_RATE * 7) < TICK_RATE ? Math.PI * 0.8 : 0), g.pitch);
       } else if (this.state === 'chase' && this.lastKnown && horizontalDistance(me.pos, this.lastKnown.pos) < 30 && this.canSee(view, ctx.eye, this.lastKnown.pos)) {
         // Keep the gun on where they were while closing in.
         this.lookAt(view, this.lastKnown.pos, 1.2);
@@ -2492,8 +2519,11 @@ export class BotBrain {
     let right = 0;
     // Pace (docs/BOTS.md, "Moving like people"): the way's own (easing into a stop, slower into a sharp turn) on the
     // situation's, eased rather than stepped, and a little of the bot's own out of a fight.
-    const paceWant = moveScale * this.pathPace * (target || dodge ? 1 : this.ownPace);
-    this.pace += (paceWant - this.pace) * (paceWant < this.pace ? PACE_DOWN_K : PACE_UP_K);
+    // In a fight (or under fire) it moves as it means to at once: into cover, out to peek, no easing.
+    const calm = !target && !dodge && !underFire;
+    const paceWant = calm ? moveScale * this.pathPace * this.ownPace : moveScale;
+    if (calm) this.pace += (paceWant - this.pace) * (paceWant < this.pace ? PACE_DOWN_K : PACE_UP_K);
+    else this.pace = paceWant;
     if (moveYaw !== null) {
       if (sprint) {
         // Sprinting means facing where you run (kept through a small turn; started only facing nearly its way).
@@ -2501,7 +2531,7 @@ export class BotBrain {
         const rel = angleDelta(this.yaw, moveYaw);
         forward = Math.cos(rel);
         right = Math.sin(rel);
-        if (Math.abs(rel) > (this.sprintKept ? SPRINT_KEEP_RAD : SPRINT_START_RAD) || this.pathPace < 0.8) sprint = false;
+        if (Math.abs(rel) > (this.sprintKept ? SPRINT_KEEP_RAD : SPRINT_START_RAD) || (calm && this.pathPace < 0.8)) sprint = false;
       } else {
         const rel = angleDelta(this.yaw, moveYaw);
         forward = Math.cos(rel) * this.pace;
@@ -2619,13 +2649,13 @@ export class BotBrain {
     // An oil slicker: puddles round the target first, then its igniter (the second trigger) sets them alight, about
     // once every three seconds of the fight (its puddles last far longer, so there is always some to light).
     const igniter = held && held.def.projectile?.zone?.kind === 'oil' && held.def.alt?.projectile?.ignites ? held.def.alt : null;
-    if (igniter && pull && held!.mag >= igniter.cost && (tick + this.slot * 23) % (TICK_RATE * 3) >= TICK_RATE * 2.2) buttons = (buttons & ~BUTTON_FIRE) | BUTTON_ALT;
+    if (igniter && pull && held!.mag >= igniter.cost && (tick + this.phase) % (TICK_RATE * 3) >= TICK_RATE * 2.2) buttons = (buttons & ~BUTTON_FIRE) | BUTTON_ALT;
     // A freeze blast (the Freeze Ray's second trigger): at a target up close who isn't frozen yet, whenever it is ready
     // (its own cooldown, the heat bar); then the beam on the one held in the ice.
     const blast = held && held.def.alt?.ammo === 'heat' && held.def.alt.projectile?.status?.kind === 'freeze' ? held.def.alt : null;
     if (blast && pull && target && !target.frozen && held!.altReady !== false && horizontalDistance(me.pos, target.pos) < FREEZE_BLAST_REACH) buttons = (buttons & ~BUTTON_FIRE) | BUTTON_ALT;
     // Dry up close: punch or kick (quick melee) rather than click an empty gun.
-    if (target && held && held.def.kind !== 'melee' && !held.def.projectile?.disc && held.def.magazine > 0 && held.mag === 0 && held.reserve === 0 && horizontalDistance(me.pos, target.pos) < 2 && (tick + this.slot) % 12 === 0) {
+    if (target && held && held.def.kind !== 'melee' && !held.def.projectile?.disc && held.def.magazine > 0 && held.mag === 0 && held.reserve === 0 && horizontalDistance(me.pos, target.pos) < 2 && (tick + this.phase) % 12 === 0) {
       buttons |= BUTTON_MELEE;
       buttons &= ~BUTTON_FIRE;
     }
@@ -2886,11 +2916,11 @@ export class BotBrain {
       // for a clearer line over it).
       this.aim.raise(tick + TICK_RATE * 1.5);
       this.aim.correct();
-      if ((view.self.stance ?? 0) !== 0) this.shotBlocked = { until: tick + Math.round(TICK_RATE * (0.8 + (this.slot % 5) * 0.1)), side: false };
+      if ((view.self.stance ?? 0) !== 0) this.shotBlocked = { until: tick + Math.round(TICK_RATE * (0.8 + (this.phase % 5) * 0.1)), side: false };
       return false;
     }
     // Nothing of them to hit from here: up from a crouch first; already standing, step aside.
-    this.shotBlocked = { until: tick + Math.round(TICK_RATE * (0.8 + (this.slot % 5) * 0.1)), side: (view.self.stance ?? 0) === 0 };
+    this.shotBlocked = { until: tick + Math.round(TICK_RATE * (0.8 + (this.phase % 5) * 0.1)), side: (view.self.stance ?? 0) === 0 };
     return false;
   }
 
@@ -2927,19 +2957,21 @@ export class BotBrain {
       if (m && (m.source !== 'shot' || shotTurned)) look = Math.atan2(m.pos.x - me.x, m.pos.z - me.z);
       else if (this.heard && tick - this.heard.tick < keep) look = Math.atan2(this.heard.pos.x - me.x, this.heard.pos.z - me.z);
     }
-    const t = tick + this.slot * 41;
+    const t = tick + this.phase;
     let peeking = false;
+    let known = true;
     if (look === null) {
-      // The scan: one angle at a time, a small sway on it; a peek out past cover when the way it watches is blocked.
+      // The scan: one angle at a time; a peek out past cover when the way it watches is blocked.
+      known = false;
       const k = Math.floor((tick - w.since) / w.dwell);
       look = w.looks[k % w.looks.length]!;
       peeking = !!w.peek && (tick - w.since) % (w.dwell * 3) < w.dwell;
       if (peeking) look = w.looks[0]!;
-      look += Math.sin(t / 40) * 0.18;
-    } else look += Math.sin(t / 50) * 0.35;
-    // Now and then a glance over the shoulder.
-    const glance = t % (TICK_RATE * 7) < TICK_RATE * 0.8 ? Math.PI * 0.7 * (this.slot % 2 ? 1 : -1) : 0;
-    this.turnToward(look + glance, Math.sin(t / 90) * 0.05);
+    }
+    // Small shifts of the eyes on the angle it dwells on, and now and then a glance over the shoulder (its own time).
+    const gl = this.glanceAt(view, look, known ? 0.35 : 0.2, 1.4, false);
+    const behind = (t % (TICK_RATE * 9)) < TICK_RATE * 0.8 && !known ? Math.PI * 0.7 * (this.beat === 1 ? 1 : -1) : 0;
+    this.turnToward(gl.yaw + behind, gl.pitch);
     const at = peeking ? w.peek! : w.spot;
     let moveYaw = horizontalDistance(me, at) > (peeking ? 0.3 : 0.5) ? (peeking && horizontalDistance(me, w.spot) < 2 ? Math.atan2(at.x - me.x, at.z - me.z) : this.followPathTo(view, w.spot, false)) : null;
     // No way to that place after all: another next time, and no standing about waiting for a route meanwhile.
@@ -2949,7 +2981,7 @@ export class BotBrain {
       moveYaw = null;
     }
     // Crouched now and then (careful bots longer), standing up again to look over things.
-    const period = TICK_RATE * (4 + (this.slot % 3));
+    const period = TICK_RATE * (4 + this.beat);
     const down = t % period < period * (this.careful() ? 0.55 : 0.3);
     // (Never in the air: crouching under a canopy cuts it away.)
     return { moveYaw, moveScale: 0.5, stance: moveYaw === null && down && view.self.grounded !== false ? 1 : 0 };
@@ -3274,7 +3306,7 @@ export class BotBrain {
     const aimAt = { x: pos.x, y: pos.y + 1.0, z: pos.z };
     const want = lookAngles(ctx.eye, aimAt);
     // Spray around the spot rather than at a point.
-    const wob = 0.04 * Math.sin(view.tick * 0.21 + this.slot);
+    const wob = 0.04 * Math.sin(view.tick * 0.21 + this.phase);
     const sol = { yaw: want.yaw + wob, pitch: want.pitch + wob * 0.3, dist: distance(ctx.eye, aimAt), halfAngle: 0.08 };
     this.turnToward(sol.yaw, sol.pitch);
     return sol;
@@ -4323,10 +4355,80 @@ export class BotBrain {
         return;
       }
     }
-    // Glance about now and then while moving through open ground.
-    const glance = Math.sin((view.tick + this.slot * 37) / 50) * 0.45 * (this.careful() ? 1 : 0.3);
-    this.turnToward(a.yaw + glance, 0);
+    // Near a corner, the look goes on round it, into the opening it leads to.
+    let yaw = a.yaw;
+    const next = this.path[this.pathIndex + 1];
+    const d = horizontalDistance(me.pos, corner);
+    if (next && d < LOOK_ROUND && Math.abs(next.y - corner.y) < 1.5) {
+      const ny = Math.atan2(next.x - me.pos.x, next.z - me.pos.z);
+      yaw += angleDelta(yaw, ny) * (1 - d / LOOK_ROUND) * 0.8;
+    }
+    // Glances about now and then (careful bots more often): at a noise, where an enemy was, an opening beside the way.
+    const careful = this.careful();
+    const g = this.glanceAt(view, yaw, careful ? 1.2 : 0.6, careful ? 1 : 0.45, true);
+    this.turnToward(g.yaw, a.pitch * 0.3 + g.pitch);
   }
+
+  /**
+   * Glance and dwell (docs/BOTS.md, "Moving like people"): the look stays on `base` (the way it goes or watches), and
+   * now and then (every few seconds, sooner by `rate`) goes to something real for a moment: a noise it heard, where an
+   * enemy was, the more open of the ways beside it (a doorway, a side street), or, with nothing there, a small shift
+   * of the eyes. Dwells there (0.4-1.2 s), comes back. Returns where to look this tick (yaw and a pitch offset). Two
+   * sight rays at a new glance, nothing else per tick.
+   */
+  private glanceAt(view: BotWorldView, base: number, wide: number, rate: number, targets: boolean): { yaw: number; pitch: number } {
+    const tick = view.tick;
+    const out = this.glanceOut;
+    if (tick >= this.glanceNext) {
+      const r = this.moveRng;
+      this.glanceAbs = false;
+      this.glanceYaw = (r() * 2 - 1) * Math.min(0.35, wide);
+      this.glancePitch = (r() * 2 - 1) * 0.04;
+      let dwell = 0.3 + r() * 0.4;
+      if (targets) {
+        const me = view.self.pos;
+        const keep = this.memoryTicks;
+        const m = this.remembered(view, 40);
+        const heard = this.heard && tick - this.heard.tick < keep ? this.heard.pos : null;
+        const at = heard ?? (m ? m.pos : null);
+        if (at && horizontalDistance(me, at) > 2) {
+          this.glanceYaw = Math.atan2(at.x - me.x, at.z - me.z);
+          this.glanceAbs = true;
+          dwell = 0.6 + r() * 0.6;
+        } else if (r() < 0.7) {
+          // The more open side (a doorway, a crossing): the longer of two sight lines aside.
+          const eye = { x: me.x, y: me.y + PLAYER.eyeHeight, z: me.z };
+          const off = 0.9 + r() * 0.7;
+          let best = 0;
+          let bestD = 6;
+          for (const side of SIDES) {
+            const a = base + side * off;
+            const d0 = view.physics.raycastWorld(eye, { x: Math.sin(a), y: 0, z: Math.cos(a) }, 25) ?? 25;
+            if (d0 > bestD) {
+              bestD = d0;
+              best = side;
+            }
+          }
+          if (best) {
+            this.glanceYaw = best * Math.min(off, wide + 0.6);
+            dwell = 0.4 + r() * 0.8;
+          }
+        }
+      }
+      this.glanceUntil = tick + Math.round(TICK_RATE * dwell);
+      this.glanceNext = this.glanceUntil + Math.round(TICK_RATE * (1.5 + r() * 3) / Math.max(0.2, rate));
+    }
+    if (tick < this.glanceUntil) {
+      out.yaw = this.glanceAbs ? this.glanceYaw : base + this.glanceYaw;
+      out.pitch = this.glancePitch;
+    } else {
+      out.yaw = base;
+      out.pitch = 0;
+    }
+    return out;
+  }
+
+  private readonly glanceOut = { yaw: 0, pitch: 0 };
 
   private lookAt(view: BotWorldView, p: Vec3, up: number): void {
     const me = view.self;
