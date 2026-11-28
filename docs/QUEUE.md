@@ -51,7 +51,6 @@ Everything else keeps its place below these.
 ## Ready to land
 (`branch · green sha · run`; the next train takes them all in this order)
 
-- `wip/server-combat-rules-1128` · acfb56f6 · 46182756928 (dedicated server rules for the combat rules; lane A helper, 2026-11-28)
 - (none; 2026-11-28: chars-round-d landed in train 9808d9f; tablet-defaults landed in train beaa20d. Earlier today: weapons-replace-3 + profile-optics in 06f1b5f.)
 
 (train check/train-20261128-044628 landed a190007 2026-11-28: historical-names + weapons-replace-2; its editor e2e flow failed once and passed on the re-run: root-caused on wip/editor-flow-1128, Ready to land above.)
@@ -274,6 +273,7 @@ Everything else keeps its place below these.
 - ? · B · Packed inputs to cut upload bandwidth.
 
 ## Done (last week)
+- **2026-11-28** `wip/server-combat-rules-1128` (green acfb56f6, run 46182756928), landed alone by the splitters lead: dedicated servers can set the combat rules (headshots, ammo, reloads, walls, damage and health scale; default: the map's).
 - **2026-11-28** train check/train-20261128-055944 (61d2b51, run 46114561644), landed by the splitters lead: combat rules for map makers (`wip/combat-rules-1128`, map format v56): headshots, ammo, reloads, bullets through walls, damage and health scale, set in MapMaker and overridable in Match Setup. Left: the dedicated server's rules list (`serverRules.ts`) has no rows for them yet; the menu's first JS is at its 800 kB gzip budget (no headroom).
 - **2026-11-28** `wip/stjohns-7c` (green 880f238f, run 46092755070), landed alone by the splitters lead: St. John's 7c: a double door under the stair at the skyway's west end (a Stairwell open under its upper flight, a Double door choice on the Stair End Bay, a left-hand open Slim Oak Door; the door generator's hinge side is a generic option).
 - **2026-11-27** `wip/stjohns-14` (green deb0d367, run 46066243281), landed alone by the splitters lead: St. John's step 14: the new Clock Tower, forward set piece (tower half a cell out, a back hall at 4 and 8 m), the Carriageway's East side Open on the first floor, so the skyway runs through to the bathroom hall and Welles; the swinging door under the skyway removed. The 7c double door is not built yet: its kit draft is `docs/map-briefs/st_johns/7c-double-door-draft.patch` (a Stairwell open under, a Double door choice, a left-hand open Slim Oak Door).
