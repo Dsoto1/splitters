@@ -15810,6 +15810,10 @@ async function firstlaunchFlow(browser) {
   const pics = process.env.FIRSTLAUNCH_PICS;
   const errors = [];
   const menu = (page) => page.waitForFunction(() => window.__front && !document.getElementById('menu').hidden, null, { timeout: T(60000) });
+  // (The runner keeps every page on Low graphics, saved, until a page saves its own: not on a first launch here.)
+  const fresh = (context) => context.addInitScript(() => {
+    if (!localStorage.getItem('tiletrigger.setup')) localStorage.removeItem('tiletrigger.graphics');
+  });
   const note = (page) => page.evaluate(() => {
     const n = document.getElementById('setup-note');
     const r = n?.getBoundingClientRect();
@@ -15817,6 +15821,7 @@ async function firstlaunchFlow(browser) {
   });
   {
     const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+    await fresh(context);
     const page = await context.newPage();
     livePages.add(page);
     page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
@@ -15856,6 +15861,7 @@ async function firstlaunchFlow(browser) {
   }
   {
     const context = await browser.newContext({ viewport: { width: 915, height: 412 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
+    await fresh(context);
     const page = await context.newPage();
     livePages.add(page);
     page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));

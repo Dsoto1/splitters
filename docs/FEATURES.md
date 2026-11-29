@@ -223,6 +223,9 @@ Portals appear only on pantry_raid and sandfall_colosseum.
 - **Events never used on official maps:** door opened/closed, trap fired, objective completed, NPC killed.
 - **Actions never used:** next map, light toggle.
 
+### First launch
+- **Set up for the device, no questions** (owner's request, 2026-11-29; client `firstLaunch.ts`): the first time the game runs in a browser with no saved graphics or render scale, it picks them for the device and saves them: a phone Low at Performance (75 %); a tablet Medium at Auto (owner, 2026-11-28); a computer by its graphics chip (WebGL's renderer name: the big discrete cards and Apple's Pro / Max chips High, a software renderer Low at Performance, the rest Medium), at Auto. Controls follow the device as always (touch controls on a phone or tablet; keyboard and mouse, or a controller, on a computer). One steady line on the menu says what was set ("Set up for this computer: High graphics · keyboard and mouse or a controller") with **Change in Options** and ✕; it shows on that launch only. Anything saved (graphics or render scale) counts as set up already and is never changed. Browser tests skip it unless they ask (`&firstlaunch=1`).
+
 ### Playlists
 **Night Shift is unreachable.** 3 of its 4 maps are retired, so the menu and the Host Service drop it. Only a dedicated server's `PLAYLIST=` setting still loads it.
 
