@@ -198,7 +198,7 @@ import { MIRROR_X, PAIR_AWAY_DROP, PairFlashGate, casingSide, easeUp, pairPlace,
 import { aimPlacement, blendPlacement, sightPicture, type GunPlacement } from './sightPose.ts';
 import { CLIP_NAME, attachOptic, type OpticModelLoader } from './opticHousing.ts';
 import { eyepieceOf, opticFor, opticsVersion, type CarriedOptic } from './optics.ts';
-import { attachAttachments, attachmentModsFor, pickedAttachmentModels, attachmentSig, attachmentsFor, holdWith, muzzleReach } from './attachments.ts';
+import { attachAttachments, attachmentModsFor, pickedAttachmentModels, setBraced, attachmentSig, attachmentsFor, holdWith, muzzleReach } from './attachments.ts';
 import { levelMipBias } from '../levelMerge.ts';
 import { CreatureLibrary, fitPlayerSkin, type AvatarSpec } from '../content/creatures.ts';
 import { BodyHitbox, hitboxForSpec } from './hitboxOverlay.ts';
@@ -289,6 +289,8 @@ interface Avatar {
   /** The optic its gun was built with (optics.ts opticFor: null, none) and the choices' version then (opticsVersion). */
   optic?: string | null;
   opticSeen?: number;
+  /** Its gun's attachments (game/attachments.ts), for a bipod's legs. */
+  attach?: TransformNode | null;
   /** What it bleeds (its look's `blood`; null: the map's), kept by its body after death. */
   blood?: BloodKind | null;
   /** Spawn protection's glow on the body now (0..1, eased), and the tenth it was last set at. */
@@ -2148,7 +2150,7 @@ export class GameView {
       if (this.fpBody?.a.anim instanceof CharacterAnimator) this.fpBody.a.anim.gripExternal(v.node, this.heldHold(def), this.soloFor(def.id));
     };
     const kept = this.viewmodels.get(def.id);
-    if (kept && kept.optic?.id === carried?.id && (kept.att ?? '/') === att) return show(kept);
+    if (kept && kept.optic?.id === carried?.id && (kept.att ?? '///') === att) return show(kept);
     // Kept with another optic (you picked another in your loadout): built again with this one.
     if (kept) this.dropViewmodel(def.id);
     void this.models.instantiate(def.view.model, `view_${def.id}`).then((node) => {
@@ -2287,7 +2289,7 @@ export class GameView {
     this.viewOpticsSeen = opticsVersion();
     for (const [id, v] of [...this.viewmodels]) {
       const def = CORE_WEAPONS[id];
-      if (!def || (opticFor(def)?.id === v.optic?.id && (v.att ?? '/') === attachmentSig(def))) continue;
+      if (!def || (opticFor(def)?.id === v.optic?.id && (v.att ?? '///') === attachmentSig(def))) continue;
       const shown = id === this.viewWeapon;
       this.dropViewmodel(id);
       if (shown) {
@@ -2778,7 +2780,9 @@ export class GameView {
    * hand (dual wielding): the second gun's raise time (s) and how far into its own reload dip it is (0..1; `reload`
    * is then the first gun's own, each gun dipping out of view by itself).
    */
-  updateViewmodel(dt: number, o: { moving: boolean; raise: number; reload: number; hidden: boolean; ads?: number; speed?: number; pair?: { raise: number; reload: number } | null }): void {
+  updateViewmodel(dt: number, o: { moving: boolean; raise: number; reload: number; hidden: boolean; ads?: number; speed?: number; pair?: { raise: number; reload: number } | null; braced?: boolean }): void {
+    // A bipod's legs down crouched or prone (game/attachments.ts).
+    if (this.viewmodel) setBraced(this.viewmodel.getChildTransformNodes(true).find((n) => n.name.startsWith('attachments_')), !!o.braced);
     const def = this.viewWeapon ? getWeapon(this.viewWeapon) : undefined;
     this.viewRoot.setEnabled(!o.hidden && !!def);
     this.viewHidden = o.hidden || !def;
@@ -3188,7 +3192,7 @@ export class GameView {
           pitch: p.pitch,
           ...(p.aimYaw ? { aimYaw: p.aimYaw } : {}),
           celebrate: (celebrate || !!p.emote) && p.alive,
-          stance: p.stance ?? 0,
+          stance: (setBraced(a.attach, (p.stance ?? 0) > 0), p.stance ?? 0),
           sprinting: !!p.sprinting,
           ...(p.sliding ? { sliding: true } : {}),
           ...(p.dodge ? { dodge: p.dodge, dodgePhase: Math.min(1, (p.dodgeTicks ?? 0) / dodgeTicks(p.dodge, 1 / TICK_RATE)) } : {}),
@@ -3708,7 +3712,8 @@ export class GameView {
       a.optic = avatarOpticKey(def, a.slot);
       if (!this.crowd) attachOptic(this.scene, node, def, false, optic, this.opticModels);
       // Their attachments (crowds leave them off, as the optic), the muzzle at the front of a muzzle attachment.
-      if (!this.crowd && attachAttachments(node, def, false, attachmentsFor(def, a.slot), this.opticModels)) a.muzzle.local.z += muzzleReach(def, a.slot);
+      a.attach = this.crowd ? null : attachAttachments(node, def, false, attachmentsFor(def, a.slot), this.opticModels);
+      if (a.attach) a.muzzle.local.z += muzzleReach(def, a.slot);
       if (a.anim) {
         a.anim.hold(node, this.crowd ? def.view.hold : holdWith(def, def.view.hold, a.slot));
         return;

@@ -11,6 +11,7 @@ export const NO_SOUND: 'none';
 export type ThrowableSoundSlot = 'explosion' | 'active';
 export const KEEPS_NONE: readonly SoundSlot[];
 export const THROWABLE_SOUND_SLOTS: readonly ThrowableSoundSlot[];
+export const LOADOUT_MAX: number;
 export const THROWABLE_EDIT_KEYS: readonly string[];
 export const SOUND_KEYS: { explosion: 'explosionSound'; impact: 'impactSound'; active: 'activeSound' };
 export function hasActive(p: object | null | undefined, alt?: object | null): boolean;
@@ -68,6 +69,7 @@ export interface ChangeSet {
   from: string;
   weapons: Record<string, WeaponEdit>;
   throwables?: Record<string, ThrowableEdit>;
+  characters?: Record<string, { loadout: string[]; was?: readonly string[] }>;
 }
 export interface ThrowableEdit {
   sounds?: Partial<Record<ThrowableSoundSlot, string>>;
@@ -76,7 +78,7 @@ export interface ThrowableEdit {
 }
 export function isEmptyThrowableEdit(e: ThrowableEdit | undefined): boolean;
 export function isEmptyEdit(e: WeaponEdit | undefined): boolean;
-export function buildChangeSet(edits: Record<string, WeaponEdit>, meta?: { created?: string; from?: string; throwables?: Record<string, ThrowableEdit> }): ChangeSet;
+export function buildChangeSet(edits: Record<string, WeaponEdit>, meta?: { created?: string; from?: string; throwables?: Record<string, ThrowableEdit>; characters?: Record<string, { loadout: string[]; was?: readonly string[] }> }): ChangeSet;
 export function statProblems(path: string, value: unknown, info?: WeaponInfo): string[];
 
 export interface ValidationContext {
@@ -87,5 +89,7 @@ export interface ValidationContext {
   blockers: (id: string) => string[];
   canJoinSet: (id: string) => string | null;
   throwables?: Map<string, { name: string; blowsUp: boolean; hasActive?: boolean }>;
+  characters?: Set<string>;
+  handHeld?: (id: string) => boolean;
 }
 export function validateChangeSet(cs: unknown, ctx: ValidationContext): { problems: string[]; warnings: string[] };

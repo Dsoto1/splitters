@@ -7,6 +7,7 @@
   "look": "core.khan",
   "group": "historical",
   "blood": "red",
+  "loadout": ["core.scimitar", "core.crossbow"],
   "nameTheme": "barbarian",
   "bio": "Rides further in a day than most armies march in a week.",
   "body": "male",
