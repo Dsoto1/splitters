@@ -106,6 +106,8 @@ import {
   MODE_LABELS,
   NPC_ID_BASE,
   matchRankPoints,
+  RANK_POINTS,
+  type MatchProgress,
   type NpcSnapshot,
   type PlayerSnapshot,
   buildMapGeometry,
@@ -223,6 +225,7 @@ import type { MinimapBlip } from './minimap.ts';
 import { SQUAD_COLOR, SquadHud } from './squadHud.ts';
 import { RouletteHud } from './rouletteHud.ts';
 import { AwardsHud } from './awardsHud.ts';
+import { ProgressScreen } from './progressScreen.ts';
 import { CareerTally, matchResult } from './careerTally.ts';
 import { ProfileCard, type ProfileCardData } from './profileCard.ts';
 import { PlayerCardView, type PlayerCardAction, type PlayerCardSubject } from './playerCard.ts';
@@ -389,7 +392,7 @@ export interface SessionOptions {
    * Your career (careerStats.ts, docs/PLAYER_PROFILES_PLAN.md): each match you play to the end is summed into it, and
    * your profile card shows under the scoreboard. main.ts leaves it out for MapMaker TEST and the tutorial.
    */
-  career?: { record(m: MatchSummary): void; card(): ProfileCardData; /** Your career's rank points (careerStats.ts myRankPoints; Ranks & badges). */ points?(): number; /** Your favourite class (a ClassId): picked for you as you join a match with classes. */ favClass(): string | null };
+  career?: { /** Add the match to your career; its progress for the post-match screen (progressScreen.ts), if it counts. `waves`: a wave mode's waves survived. */ record(m: MatchSummary, waves?: number): MatchProgress | void; card(): ProfileCardData; /** Your career's rank points (careerStats.ts myRankPoints; Ranks & badges). */ points?(): number; /** Your favourite class (a ClassId): picked for you as you join a match with classes. */ favClass(): string | null };
 }
 
 /** How a match stood when it ended for this player: the last standings, and enough to host the same match again. */
@@ -723,6 +726,12 @@ export class GameSession {
   private modeHud: ModeHud | null = null;
   /** The end-of-match awards and the revenge and nemesis callouts (awardsHud.ts), every mode. */
   private awardsHud: AwardsHud | null = null;
+  /** The post-match screen (progressScreen.ts): after the scoreboard, your XP and level; never during play. */
+  private progressScreen: ProgressScreen | null = null;
+  /** This match's progress, and when (performance.now ms) the screen takes over from the scoreboard. */
+  private progress: { p: MatchProgress; at: number } | null = null;
+  /** A wave mode's last [wave, left, seconds to the next, best] (Zombies, Horde): for the waves survived. */
+  private lastWaves: [number, number, number, number] | null = null;
   /** Between matches: the vote on the next map (mapVoteHud.ts), and whether Esc asked for the pause menu over it. */
   private voteHud: MapVoteHud | null = null;
   private votePause = false;
@@ -2583,6 +2592,8 @@ export class GameSession {
     this.forts?.dispose();
     this.rouletteHud?.dispose();
     this.awardsHud?.dispose();
+    this.progressScreen?.dispose();
+    this.progressScreen = null;
     this.voteHud?.dispose();
     this.voteHud = null;
     this.coach?.dispose();
@@ -2743,6 +2754,10 @@ export class GameSession {
         // The end-of-match awards and the revenge and nemesis callouts (every mode: awardsHud.ts).
         this.awardsHud?.dispose();
         this.awardsHud = new AwardsHud(this.hud, () => this.slot, () => this.squadHud.current?.id ?? null);
+        this.progressScreen?.dispose();
+        this.progressScreen = this.opts.career ? new ProgressScreen(document.getElementById('hud') ?? document.body) : null;
+        this.progress = null;
+        this.lastWaves = null;
         // Your career's count of this match and your profile card (a few counters; the card is drawn only with the board).
         if (this.opts.career && !this.careerTally) {
           const career = this.opts.career;
@@ -2922,7 +2937,12 @@ export class GameSession {
         this.modeHud?.snapshot(msg.md);
         this.forts?.apply(msg.md);
         this.zombieHud(msg.md?.zb);
+        if (msg.md?.zb) this.lastWaves = msg.md.zb;
         this.awardsHud?.phase(msg.phase);
+        if (msg.phase !== 'intermission' && this.progress) {
+          this.progress = null;
+          this.progressScreen?.hide(true);
+        }
         this.shieldNote(((this.localStatus & FX_PROTECTED) !== 0) && msg.phase === 'playing');
         if (this.rouletteHud) {
           // Lunar's gravity storm: prediction falls as the match does, ragdolls too; the warning's countdown.
@@ -3196,8 +3216,14 @@ export class GameSession {
             if (summary && !this.spectator) {
               // Your rank points this match (content/ranks.ts), carried with your career.
               const mine = this.scores.find((x) => x.s === this.slot);
-              const points = mine ? matchRankPoints(mine) : 0;
-              this.opts.career?.record(points ? { ...summary, points } : summary);
+              const waves = this.wavesSurvived();
+              const points = (mine ? matchRankPoints(mine) : 0) + (waves ?? 0) * RANK_POINTS.wave;
+              const p = this.opts.career?.record(points ? { ...summary, points } : summary, waves);
+              // The post-match screen takes over from the scoreboard a few seconds into the intermission.
+              if (p && this.progressScreen) {
+                const secs = (this.rules?.intermissionTicks ?? 300) / TICK_RATE;
+                this.progress = { p, at: performance.now() + Math.min(4, Math.max(2.5, secs * 0.4)) * 1000 };
+              }
             }
             // Hosting online: vouch for the signed-in friends in the match (player profiles, Phase 4).
             this.vouchForFriends(ev);
@@ -3589,6 +3615,13 @@ export class GameSession {
   /** Everyone on one side against NPCs (co-op missions and Zombies). */
   private get allied(): boolean {
     return this.rules?.mode === 'core.coop' || this.rules?.mode === 'core.zombies';
+  }
+
+  /** A wave mode's waves survived at the end (an overrun mid-wave doesn't count that wave), or undefined in other modes. */
+  private wavesSurvived(): number | undefined {
+    const zb = this.lastWaves;
+    if (!zb) return undefined;
+    return Math.max(0, zb[2] > 0 ? zb[0] : zb[0] - 1);
   }
 
   /** Zombies: the wave and how many are left (or the countdown to the next wave) under the mode name. */
@@ -4735,7 +4768,11 @@ export class GameSession {
       this.fxWatch.update(me ? [...poses.filter((p) => p.slot !== this.slot), { slot: this.slot, x: me.state.pos.x, y: me.state.pos.y, z: me.state.pos.z, alive: me.alive, grounded: me.state.grounded, ...(me.state.zip !== undefined ? { zip: me.state.zip } : {}) }] : poses);
     }
     const tHud = perfProbe.on ? performance.now() : 0;
-    this.hud.renderScoreboard(this.input.scoreboardShown || this.phase === 'intermission' || (this.stagedAt > 0 && (this.loadingUp || performance.now() < this.boardUntil)), this.scores, this.slot, this.phase === 'intermission');
+    // After the scoreboard, the post-match screen (Tab brings the board back while held).
+    const progressUp = !!this.progress && this.phase === 'intermission' && !this.input.scoreboardShown && performance.now() >= this.progress.at;
+    if (progressUp) this.progressScreen!.show(this.progress!.p);
+    else if (this.progressScreen?.open) this.progressScreen.hide();
+    this.hud.renderScoreboard(!progressUp && (this.input.scoreboardShown || this.phase === 'intermission' || (this.stagedAt > 0 && (this.loadingUp || performance.now() < this.boardUntil))), this.scores, this.slot, this.phase === 'intermission');
     this.hud.setTeamScore(this.scores, this.slot, this.rules?.scoreLimit ?? 0, this.allied);
     if (local) {
       // Teammates on the minimap (co-op: every player is one).

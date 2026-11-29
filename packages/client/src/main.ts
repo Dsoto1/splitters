@@ -9,7 +9,7 @@ import '@fontsource/chakra-petch/700-italic.css';
 import '@fontsource/barlow/400.css';
 import '@fontsource/barlow/500.css';
 import '@fontsource/barlow/600.css';
-import { CHECKPOINT_MAX_AGE_SECONDS, HANDOFF_FOLLOW_SECONDS, HANDOFF_JOIN_SECONDS, MapRotation, gameIsGone, keepJoining, type JoinTry, isUnlistedMap, isGameMode, MODE_LABELS, mapCanRun, playableModes, playlistNext, rulesForMap, rulesForMode, setIdRandom, type BotSet, type CarryOver, type GameMode, type MapDocument, type MatchCheckpoint, type MatchRules, type MatchSummary, type Playlist, type CommunityPick } from '@tiletrigger/shared';
+import { CHECKPOINT_MAX_AGE_SECONDS, HANDOFF_FOLLOW_SECONDS, HANDOFF_JOIN_SECONDS, MapRotation, gameIsGone, keepJoining, type JoinTry, isUnlistedMap, isGameMode, MODE_LABELS, mapCanRun, matchProgress, playableModes, playlistNext, rulesForMap, rulesForMode, setIdRandom, type BotSet, type CarryOver, type GameMode, type MapDocument, type MatchCheckpoint, type MatchRules, type MatchSummary, type Playlist, type CommunityPick } from '@tiletrigger/shared';
 import { AudioSystem } from './audio/audio.ts';
 import type { MusicPlayer, MusicScene } from './audio/music.ts';
 import { createEngine, type RendererKind } from './engine.ts';
@@ -1057,7 +1057,15 @@ class App {
         ? {}
         : {
             career: {
-              record: o.range ? () => undefined : (m: MatchSummary) => (recordMatch(m), this.storyResult(m)),
+              record: o.range
+                ? () => undefined
+                : (m: MatchSummary, waves?: number) => {
+                    // Your XP and level after the match (shared net/progression.ts): worked out from the career, before and with it.
+                    const before = myCareer().career;
+                    recordMatch(m);
+                    this.storyResult(m);
+                    return matchProgress(before, m, waves);
+                  },
               favClass: myFavClass,
               points: myRankPoints,
               card: () => {

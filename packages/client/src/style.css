@@ -1776,6 +1776,7 @@ html.touch #squad-hud { left: calc(240px + env(safe-area-inset-left)); bottom: a
 #profile-card .pc-who b { font-size: 15px; letter-spacing: 0.04em; text-transform: uppercase; }
 #profile-card .pc-who span, #profile-card .pc-career, #profile-card .pc-where { color: var(--muted); }
 #profile-card .pc-match { color: var(--cyan); }
+#profile-card .pc-level { padding: 0 6px; border: 1px solid rgba(255, 201, 60, 0.6); border-radius: 3px; color: #ffc93c; font: 700 11px var(--font-display); font-style: normal; letter-spacing: 0.06em; text-transform: uppercase; }
 #profile-card .pc-where { margin-left: 6px; font-size: 11px; }
 .sb { --sb-row: 26px; --sb-font: 14px; font-family: var(--font-display); font-variant-numeric: tabular-nums; min-width: 0; }
 .sb.sb-dense { --sb-row: 20px; --sb-font: 12.5px; }
@@ -2391,6 +2392,49 @@ html.touch #menu .screen.characters, html.touch #menu .screen.profile { padding-
   #hud.vote-on #match-awards { display: none; }
 }
 #match-awards h3 { flex-basis: 100%; margin: 0 0 2px; text-align: center; font: 700 15px var(--font-display); letter-spacing: 0.12em; text-transform: uppercase; color: #ffc93c; }
+/* The post-match screen (game/progressScreen.ts; owner, 2026-11-28): after the scoreboard, your XP and level. A
+   level-up warms the panel's edge to gold once, eased in (Reduce flashing: slower and dimmer); nothing blinks. */
+#match-progress { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 6; width: min(620px, calc(100vw - 32px)); max-height: calc(100vh - 24px); overflow: auto; box-sizing: border-box; padding: 14px 18px 16px; background: rgba(12, 16, 26, 0.94); border: 1px solid var(--line); border-top: 3px solid var(--cyan); font: 500 14px var(--font-display); color: #e8eef7; box-shadow: 0 0 0 0 rgba(255, 201, 60, 0); transition: box-shadow 0.9s ease-in, border-color 0.9s ease-in; }
+#hud.progress-on #match-awards { display: none; }
+#match-progress .mp-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+#match-progress h3, #match-progress h4 { margin: 0; font: 700 15px var(--font-display); letter-spacing: 0.12em; text-transform: uppercase; color: var(--cyan); }
+#match-progress .mp-gain { font: 700 26px var(--font-display); color: #ffc93c; }
+#match-progress .mp-lines { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 4px 0 10px; color: var(--muted); }
+#match-progress .mp-lines b { color: #e8eef7; }
+#match-progress .mp-level { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; }
+#match-progress .mp-lvl { font: 700 18px var(--font-display); text-transform: uppercase; letter-spacing: 0.04em; white-space: nowrap; }
+#match-progress .mp-bar { height: 12px; border-radius: 6px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
+#match-progress .mp-fill { display: block; height: 100%; width: 0; border-radius: 6px; background: linear-gradient(90deg, #00a8d6, var(--cyan)); }
+#match-progress .mp-num { color: var(--muted); font-size: 13px; white-space: nowrap; }
+#match-progress .mp-up { min-height: 20px; margin-top: 6px; color: #ffc93c; font: 700 16px var(--font-display); letter-spacing: 0.06em; text-transform: uppercase; }
+#match-progress .mp-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); gap: 6px; margin: 8px 0 10px; }
+#match-progress .mp-stats div { display: flex; flex-direction: column; padding: 6px 8px; background: rgba(255, 255, 255, 0.04); border-radius: 3px; }
+#match-progress .mp-stats b { font-size: 18px; }
+#match-progress .mp-stats span { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; }
+#match-progress .mp-unlocks { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding-top: 8px; border-top: 1px solid var(--line); }
+#match-progress .mp-unlocks h4 { color: #ffc93c; }
+#match-progress .mp-none { color: var(--muted); font-size: 13px; }
+#match-progress .mp-unlock { padding: 3px 8px; border: 1px solid #ffc93c; border-radius: 3px; }
+#match-progress.level-up { border-color: rgba(255, 201, 60, 0.7); box-shadow: 0 0 22px 2px rgba(255, 201, 60, 0.28); }
+#match-progress.level-up .mp-fill { background: linear-gradient(90deg, #d9a21f, #ffc93c); }
+#match-progress.level-up.calm { transition-duration: 1.6s; box-shadow: 0 0 14px 1px rgba(255, 201, 60, 0.16); }
+/* A short screen (a phone on its side): tighter, the stats in one row. */
+@media (max-height: 520px) {
+  #match-progress { padding: 8px 12px 10px; font-size: 12px; }
+  #match-progress .mp-gain { font-size: 20px; }
+  #match-progress .mp-lines { margin: 2px 0 6px; }
+  #match-progress .mp-up { min-height: 16px; margin-top: 2px; font-size: 13px; }
+  #match-progress .mp-stats { grid-template-columns: repeat(auto-fit, minmax(64px, 1fr)); margin: 4px 0 6px; gap: 4px; }
+  #match-progress .mp-stats div { padding: 3px 6px; }
+  #match-progress .mp-stats b { font-size: 14px; }
+  #match-progress .mp-stats span { font-size: 9px; }
+  #match-progress .mp-unlocks { padding-top: 5px; }
+}
+/* A phone upright: the level line wraps, the number under the bar. */
+@media (max-width: 520px) {
+  #match-progress .mp-level { grid-template-columns: auto 1fr; }
+  #match-progress .mp-num { grid-column: 1 / -1; justify-self: end; }
+}
 .award { min-width: 180px; padding: 6px 10px; background: #1c2333; text-align: center; }
 .award b { display: block; font: 700 15px var(--font-display); }
 .award span { display: block; font-size: 13px; opacity: 0.85; }
