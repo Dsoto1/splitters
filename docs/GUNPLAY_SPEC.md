@@ -1104,6 +1104,37 @@ limits, the glint's cone); `tools/content/test/optics.test.mjs` (the table's che
 on their rails could be looked through in the Battle Rifle's frame (`opticView.ts`) instead. The snapshot bit above.
 
 
+### Attachments
+
+**Implementation note (2026-11-29; QUEUE Features "Weapon attachments", rounds 1 and 2; owner 2026-11-28).** A gun may
+carry attachments beside its optic, one per slot, at most three (`content/attachments.json`; `tools/content/attachments.mjs`
+writes `attachments.generated.ts`): picked in the Armory (each gun's Sights box: one choice per slot, none by default), kept
+with the optic picks and riding them (a pick's key is `<weapon id>-<slot code>`: `mz` muzzle, `ub` underbarrel; shared
+`sim/attachments.ts`), so it travels in `hello`, the `optics` message and the roster's `op` and is kept with the account,
+and an older host or client ignores it. Bots carry none. Everyone sees them on your gun (client `game/attachments.ts`: the
+owner's models at each gun's anchors: a muzzle attachment's rear end on `view.muzzleAt`, an underbarrel one's top under the
+handguard over the support hand, measured from the model; the muzzle flash moves to the front end; a foregrip takes the
+support hand). **First landing: muzzle and underbarrel**; the rail light, laser, bipod, extended magazine and offset irons
+follow.
+
+What they change is small and arcade (multiples of the gun's own, `gunplayWith`, in the match and client prediction alike):
+
+| Attachment | Slot | Changes |
+|---|---|---|
+| Suppressor, Shadowed Suppressor | muzzle | a muffled, quieter report heard over a shorter distance (bots' hearing ×0.45/0.4, the sound's reach and captions too), a small flash; slightly less range (falloff ×0.9/0.88) and a touch slower aim (×1.08/1.1) (owner, 2026-11-28) |
+| Compensator | muzzle | less climb (the kick's pitch ×0.8) |
+| Muzzle Brake | muzzle | much less kick (pitch and sideways ×0.7); a bigger flash (only with Reduce flashing off) and a louder report heard further |
+| Flash Hider | muzzle | no muzzle flash |
+| Foregrip | underbarrel | steadier sideways (yaw and wobble ×0.8) |
+| Titan Grip | underbarrel | less kick both ways (×0.88), a touch slower aim (×1.05) |
+| Angled Grip | underbarrel | faster aim (×0.85) |
+
+Muzzle: Assault Rifle, Burst Rifle, Battle Rifle, Desert Carbine, Submachine Gun, Compact Carbine, Woodland SMG, Machine
+Pistol, Marksman Rifle, Sniper Rifle, Pistol (no brake), Gilded Pistol (suppressors). Underbarrel: Assault Rifle, Burst
+Rifle, Battle Rifle, Desert Carbine, Compact Carbine, Woodland SMG, Marksman Rifle (the Submachine Gun has its own grip, the
+Shotgun its launcher, the pump guns their forends, the bolt sniper a stock: none). Damage, rate of fire and magazines are
+the gun's own. Each attachment also has an untextured copy (`_plain`) for camo tints later, not drawn yet.
+
 ### Optic choice
 
 **Implementation note (2026-11-22; owner, 2026-11-18, the sights and scopes pass, step 4: "optic choice per weapon in the

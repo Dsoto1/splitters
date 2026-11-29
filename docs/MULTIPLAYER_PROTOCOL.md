@@ -846,6 +846,10 @@ a new client on an older host leans and slides only in its own prediction until 
 
 ## 27. Optic choice (November 2026)
 
+**Attachments (2026-11-29):** the same map also carries attachment picks, `<weapon id>-<slot code>` → kind
+(`core.rifle-mz: suppressor`; sim/attachments.ts, docs/GUNPLAY_SPEC.md §15 "Attachments"): no new field or message; the host
+keeps the valid ones with the optic picks (`cleanOpticChoices`), and an older host or client drops them as unknown guns.
+
 docs/GUNPLAY_SPEC.md section 15, "Optic choice". **Optional fields and one new message; `PROTOCOL_VERSION` stays 5 and
 `SNAPSHOT_BINARY_VERSION` stays 3.** A player's choice is a small map, weapon ID → optic kind (`content/optics.json`
 kinds: `irons`, `reddot`, `holo`, `x2`, ...), naming only guns that are not on their default; an empty or absent map is
