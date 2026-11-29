@@ -54,8 +54,8 @@ function vendorChunks(): Rollup.GetManualChunk {
 
 export default defineConfig({
   // The built-in maps' summaries for the menu (src/mapIndex.ts); the maps themselves load on demand.
-  // content/sounds.json without its tool-only parts (soundManifestPlugin.ts).
-  plugins: [mapIndexPlugin(fileURLToPath(new URL('../../maps', import.meta.url))), soundManifestPlugin()],
+  // content/sounds.json without its tool-only parts, its picker names apart (soundManifestPlugin.ts).
+  plugins: [mapIndexPlugin(fileURLToPath(new URL('../../maps', import.meta.url))), soundManifestPlugin(fileURLToPath(new URL('../../content/sounds.json', import.meta.url)))],
   server: { host: true, port: 5173 },
   // Babylon loads its shaders on demand; pre-bundled, those lazy files went missing whenever the
   // dev cache was rebuilt ("file does not exist … default.vertex-….js"). Serve it as plain ES modules.

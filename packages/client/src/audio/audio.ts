@@ -15,8 +15,6 @@ export interface SoundDef {
   jitter?: number;
   rate?: number;
   synth?: string;
-  /** The name the Weapon Manager's sound picker shows. */
-  label?: string;
   /**
    * A picker-only sound (the Weapon Manager's alternates and the old synth recipes): not loaded with the game's sounds,
    * only when something wants it (a weapon that uses it, `want`; the picker's play button, `ensure`).

@@ -17,6 +17,7 @@ import {
   type WeaponDefinition,
 } from '@tiletrigger/shared';
 import soundManifest from '../../../../content/sounds.json';
+import soundLabels from 'virtual:sound-labels';
 import {
   NO_SOUND,
   SOUND_SLOTS,
@@ -212,7 +213,7 @@ export function hideBlockers(id: string): string[] {
 
 export const SOUND_IDS = Object.keys(soundManifest.sounds).sort();
 
-type SoundEntry = { label?: string; synth?: string; lazy?: boolean };
+type SoundEntry = { synth?: string; lazy?: boolean };
 const SOUND_DEFS = soundManifest.sounds as Record<string, SoundEntry>;
 
 /** The sci-fi and energy guns' sounds (their ids' second part). */
@@ -220,7 +221,7 @@ const SCIFI = /^fire\.(plasma|pulse|laser|railgun|arc|freeze|vortex|disc|bubble|
 const LAUNCH = /^fire\.(launcher|rockets|swarm|flare|flak)(\.|$)/;
 
 /** A sound's name in the picker: its manifest label ("Rifle: HK416 close"), else its id. */
-export const soundLabel = (id: string): string => SOUND_DEFS[id]?.label ?? id;
+export const soundLabel = (id: string): string => soundLabels[id] ?? id;
 
 /** The sound library as the picker groups it (each group in label order). */
 export function soundGroups(): { label: string; ids: string[] }[] {
