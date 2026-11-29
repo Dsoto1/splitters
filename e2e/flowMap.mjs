@@ -199,7 +199,7 @@ const RULES = [
   [/^packages\/client\/src\/game\/(clusteredLights|roomLights|indoorFill|feedLimit)\.ts$/, ['mobile', 'offline', ...FLASHING_FLOWS, 'setpieces'], ['client']],
   // (Every flow that opens Map settings: the coverage map's flow checks its Test map box there.)
   [/^packages\/client\/src\/editor\//, ['editor', ...EDITOR_UX_FLOWS, 'scenery', 'canyon', 'traffic', 'weaponsets', 'coverage', 'visual'], ['client']],
-  [/^packages\/client\/src\/tools\/characterViewer/, [...CHARACTER_FLOWS, 'charactermanager'], ['client']],
+  [/^packages\/client\/src\/tools\/characterViewer/, [...CHARACTER_FLOWS], ['client']],
   [/^packages\/client\/src\/tools\/characterManager(Data)?\.ts$/, ['charactermanager'], ['client']],
   // Your own body and arms in first person, and where hands are drawn on guns (the grip checks).
   [/^packages\/client\/src\/game\/(firstPersonBody|firstPersonArms|handProbe)\.ts$/, [...CHARACTER_FLOWS, 'offline', 'arsenal', 'firstperson', 'visual'], ['client']],
