@@ -1684,6 +1684,11 @@ export class GameView {
   /** Projectile landings drawn (tests, the flicker check). */
   landsDrawn = 0;
 
+  /** Whether a roof or the floor above covers `at` (straight up, within 40 m; the weather's and the indoor fill's test): a blast there rings in the room echo (sessionAudio). */
+  roofOver(at: Vec3): boolean {
+    return !!this.physics?.raycast({ x: at.x, y: at.y + 0.2, z: at.z }, { x: 0, y: 1, z: 0 }, 40);
+  }
+
   /** The surface type a round from `from` landing at `to` struck in the level (null: nothing there, or a body). */
   surfaceStruck(from: Vec3, to: Vec3): Surface | null {
     const block = this.scenario.strikeBlock(from, to);
