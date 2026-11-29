@@ -9344,7 +9344,7 @@ async function botCastFlow(browser) {
   await page.waitForSelector('#arcade-cast', { timeout: T(5000) });
   // The eleven bot types as tick-boxes, all ticked (Sandgate: all), then the options as switches (owner, 2026-11-19).
   const offered = await page.evaluate(() => ({ types: [...document.querySelectorAll('#arcade-cast input[data-type]')].map((b) => `${b.dataset.type}:${b.checked ? 1 : 0}`), ranks: document.getElementById('arcade-ranks')?.checked, names: document.getElementById('arcade-names')?.checked }));
-  check(offered.types.join() === 'army:1,agency:1,folk:1,space:1,legends:1,historical:1,animals:1,toys:1,holiday:1,machines:1,horror:1' && offered.ranks === false && offered.names === true, `the Bots & AI tab offers the eleven bot types, all ticked, and the Ranks & badges (off) and Themed names (on) switches (${JSON.stringify(offered)})`);
+  check(offered.types.join() === 'army:1,agency:1,folk:1,animals:1,toys:1,holiday:1,machines:1,historical:1,legends:1,space:1,horror:1' && offered.ranks === false && offered.names === true, `the Bots & AI tab offers the eleven bot types, all ticked, and the Ranks & badges (off) and Themed names (on) switches (${JSON.stringify(offered)})`);
   // Unticking all but one keeps one (the last can't go); None, then Soldiers: Army only.
   await page.evaluate(() => document.getElementById('arcade-cast-none').click());
   await page.evaluate(() => document.getElementById('arcade-cast-army').click());
