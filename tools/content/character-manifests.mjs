@@ -12,6 +12,7 @@
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { VOICES } from './character-edits-format.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 export const MANIFEST_DIR = join(ROOT, 'content/characters');
@@ -169,6 +170,7 @@ export function manifestProblems(m, file = `${m?.id}.json`) {
   need(m.sortAs === undefined || (typeof m.sortAs === 'string' && m.sortAs.length > 0 && m.sortAs.length <= 24), 'sortAs: the name Character Select lists it as (1–24 characters), or left out');
   need(m.nameTheme === undefined || NAME_THEMES.includes(m.nameTheme), `nameTheme: the kind of creature, for its bots' names (${NAME_THEMES.join(', ')}); left out: its group's (soldiers: soldier)`);
   need(m.body === 'male' || m.body === 'female', 'body: male or female');
+  need(m.voice === undefined || (VOICES.includes(m.voice) && m.voice !== 'auto'), `voice: the kind of voice its lines are spoken in (${VOICES.filter((v) => v !== 'auto').join(', ')}), or left out (by its body); kept for the character voices to come (the Character Manager)`);
   need(m.size === undefined || m.size === 'small' || m.size === 'large', 'size: small, large or left out');
   need(m.locomotion === undefined || LOCOMOTION.has(m.locomotion), `locomotion: ${[...LOCOMOTION].join(' or ')} (no legs to walk on: it rolls or glides on what it has, or floats), or left out (walks)`);
   need(m.hover === undefined || (m.locomotion === 'hover' && typeof m.hover === 'number' && m.hover > 0 && m.hover <= HOVER_MAX), `hover: with locomotion hover, how high it floats (m at a 1.8 m body, up to ${HOVER_MAX}; left out ${HOVER_DEFAULT})`);
@@ -326,22 +328,9 @@ export function manifestProblems(m, file = `${m?.id}.json`) {
   return out;
 }
 
-/** Every manifest, validated, in roster order (queued stubs too, unless `ready`). */
-export function readManifests({ ready = false } = {}) {
-  const files = existsSync(MANIFEST_DIR) ? readdirSync(MANIFEST_DIR).filter((f) => f.endsWith('.json')) : [];
-  const list = [];
+/** Problems across the manifests (clip sets named, unique looks, names and orders, variants and their bases); readManifests and the Character Manager's apply-character-edits.mjs both run it. */
+export function listProblems(list) {
   const problems = [];
-  for (const file of files) {
-    let m;
-    try {
-      m = JSON.parse(readFileSync(join(MANIFEST_DIR, file), 'utf8'));
-    } catch (e) {
-      problems.push(`${file}: ${e.message}`);
-      continue;
-    }
-    problems.push(...manifestProblems(m, file));
-    list.push(m);
-  }
   const built = list.filter((m) => !isQueued(m));
   const sets = new Set(readClipSets().map((c) => c.id));
   if (!sets.has(DEFAULT_CLIP_SET)) problems.push(`content/clip-sets/${DEFAULT_CLIP_SET}.json: the default clip set (DEFAULT_CLIP_SET) is not defined`);
@@ -360,8 +349,28 @@ export function readManifests({ ready = false } = {}) {
     // A variant may have a body of its own (owner, 2026-11-26: Dez's zombies, two of them women; Teddy's rag doll).
     else if (['group', 'collection', 'tier'].some((k) => base[k] !== m[k])) problems.push(`${m.id}.json: a variant keeps its base's group, collection and tier`);
   }
+  return problems;
+}
+
+/** Every manifest, validated, in roster order (queued stubs too, unless `ready`). */
+export function readManifests({ ready = false } = {}) {
+  const files = existsSync(MANIFEST_DIR) ? readdirSync(MANIFEST_DIR).filter((f) => f.endsWith('.json')) : [];
+  const list = [];
+  const problems = [];
+  for (const file of files) {
+    let m;
+    try {
+      m = JSON.parse(readFileSync(join(MANIFEST_DIR, file), 'utf8'));
+    } catch (e) {
+      problems.push(`${file}: ${e.message}`);
+      continue;
+    }
+    problems.push(...manifestProblems(m, file));
+    list.push(m);
+  }
+  problems.push(...listProblems(list));
   if (problems.length) throw new Error(`character manifests:\n  ${problems.join('\n  ')}`);
-  return (ready ? built : list).sort((a, b) => (a.order ?? Infinity) - (b.order ?? Infinity) || a.id.localeCompare(b.id));
+  return (ready ? list.filter((m) => !isQueued(m)) : list).sort((a, b) => (a.order ?? Infinity) - (b.order ?? Infinity) || a.id.localeCompare(b.id));
 }
 
 /** Problems with one shared clip set definition (content/clip-sets/<id>.json; empty when it is fine). */

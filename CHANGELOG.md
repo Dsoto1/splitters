@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- **Character Manager (the owner's).** `?mode=characters&view=manage`: every character by row, turned round in 3D holding a weapon; rename, change row, drag the order, size, blood, voice, walker / floater / glider, variants and removal, sent as a change file that `tools/content/apply-character-edits.mjs` applies.
 - **Floaters stay upright, gliders lie low.** Hovering characters (Mujina, the Veiled Vanguard, Botboy, Wisp Linenwick) can't crouch, go prone or slide; rolling ones (the Baseball Robot, Chilly Flakesworth) can't crouch but can go prone. Bots follow the same rule.
 - **St. Jasper's: a double door from DeKoven to Welles.** The 2nd-floor door under DeKoven's south stair into Welles is now the 3 m double door, as at the skyway.
 - **No more flicker on St. Jasper's bunks and fireplace.** The bunk beds' sheet, blanket fold and pillow and the dining-hall fireplace no longer shimmer where their surfaces overlapped.
