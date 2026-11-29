@@ -2460,6 +2460,7 @@
        -0.51
       ]
      },
+     "impactSound": "impact.energy",
      "muzzleAt": [
       0,
       0.09,
