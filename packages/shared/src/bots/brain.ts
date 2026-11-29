@@ -202,6 +202,12 @@ export interface BotWorldView {
   orderGoal?: OrderGoal | null;
   /** Living friendly actors (teammates, squadmates); may include the bot itself. */
   allies?: readonly CombatantView[];
+  /**
+   * Friendly fire is on for it (the match's rules; canHurt): its rounds stop in a teammate on the line and its blasts
+   * hurt teammates, so it holds fire with one in the way (clearShot) and throws no grenade where one stands. Unset:
+   * off, and nothing of that is checked.
+   */
+  friendlyFire?: boolean;
   /** Recent gunfire and explosions. */
   noises?: readonly NoiseView[];
   /** A shot passed close by (or hit): when, and from where. */
@@ -512,6 +518,13 @@ const CLEAR_UNDER = 0.012;
 const CLEAR_TTL = 3;
 /** After a blocked verdict the bot holds fire this many ticks before asking again (no ray meanwhile). */
 const BLOCKED_HOLD = 3;
+/**
+ * Friendly fire on: a teammate's body counts this far (m) round its middle on the shot line (shoulders and arms), wider
+ * by this much per metre out (the rounds' spread and recoil), and this far past a blast's edge.
+ */
+const ALLY_LINE_RADIUS = 0.7;
+const ALLY_LINE_SPREAD = 0.02;
+const ALLY_BLAST_PAD = 0.8;
 /** Suppression: fire at the spot an enemy went out of sight for this long (s), only while the rounds reach it. */
 const SUPPRESS_SECONDS = 1.5;
 /** A tracked enemy perception had no ray to spare for stays tracked this long after it was last confirmed. */
@@ -2880,6 +2893,8 @@ export class BotBrain {
 
   /** Trigger pulls held because the line was blocked (tests and the probe). */
   blockedShots = 0;
+  /** Shots and throws held for a teammate in the way with friendly fire on (tests and the probe). */
+  allyHeld = 0;
   /** No shooting from here: stand up / step aside to get a line on the target, until `until`. */
   private shotBlocked: { until: number; side: boolean } | null = null;
   private holdFireUntil = -Infinity;
@@ -2920,9 +2935,20 @@ export class BotBrain {
     const target = this.shotTarget;
     const def = ctx.weapon;
     const proj = def?.projectile;
-    if (!def || def.kind === 'melee' || (proj && proj.gravity > 0) || target?.mounted || target?.object) return true;
+    if (!def || def.kind === 'melee') return true;
     const tick = view.tick;
     if (tick < this.holdFireUntil) return false;
+    // Friendly fire on: a teammate on the line, or by where a blast goes off, and it holds fire and steps aside.
+    if (view.friendlyFire && view.allies && view.allies.length > 1 && this.allyInFire(view, ctx.eye, sol, proj)) {
+      this.blockedShots++;
+      this.allyHeld++;
+      this.holdFireUntil = tick + BLOCKED_HOLD;
+      this.clearAt.tick = -Infinity;
+      this.steerable = false;
+      this.shotBlocked = { until: tick + Math.round(TICK_RATE * (0.6 + (this.phase % 5) * 0.1)), side: true };
+      return false;
+    }
+    if ((proj && proj.gravity > 0) || target?.mounted || target?.object) return true;
     const margin = target ? Math.max(CLEAR_MARGIN, (proj?.splashRadius ?? 0) * 0.7) : SUPPRESS_MARGIN;
     const reach = sol.dist - margin;
     if (reach < 1) return true;
@@ -2974,6 +3000,74 @@ export class BotBrain {
     }
     // Nothing of them to hit from here: up from a crouch first; already standing, step aside.
     this.shotBlocked = { until: tick + Math.round(TICK_RATE * (0.8 + (this.phase % 5) * 0.1)), side: (view.self.stance ?? 0) === 0 };
+    return false;
+  }
+
+  /**
+   * Friendly fire on (clearShot): would this shot hurt a teammate? Its line (along the aim, to the aim point) through a
+   * teammate's body, or, for a weapon that blows up, a teammate within its blast of where it goes off: the first thing
+   * the line strikes short of the aim point (a wall by them), or the aim point itself (a lobbed round lands about
+   * there). One world ray, only for a blast with a teammate near the line's end; no allocation.
+   */
+  private allyInFire(view: BotWorldView, eye: Vec3, sol: AimSolution, proj: ProjectileSpec | undefined): boolean {
+    const self = view.self.slot;
+    const cp = Math.cos(this.pitch);
+    const dx = Math.sin(this.yaw) * cp;
+    const dy = Math.sin(this.pitch);
+    const dz = Math.cos(this.yaw) * cp;
+    const lobbed = !!proj && proj.gravity > 0;
+    const blast = proj?.splashRadius ?? 0;
+    const hh = dx * dx + dz * dz;
+    let nearEnd = false;
+    for (const a of view.allies!) {
+      if (a.slot === self || !a.alive) continue;
+      const size = a.size ?? 1;
+      const height = STANCES[a.stance ?? 0].height * size;
+      const px = a.pos.x - eye.x;
+      const pz = a.pos.z - eye.z;
+      if (!lobbed && hh > 1e-6) {
+        // Closest approach in plan, and the line's height there against their body's.
+        const t = (px * dx + pz * dz) / hh;
+        if (t > 0.3 && t < sol.dist) {
+          const ox = px - dx * t;
+          const oz = pz - dz * t;
+          const y = eye.y + dy * t;
+          if (ox * ox + oz * oz < (ALLY_LINE_RADIUS * size + ALLY_LINE_SPREAD * t) ** 2 && y > a.pos.y - 0.1 && y < a.pos.y + height + 0.1) return true;
+        }
+      }
+      if (blast > 0) {
+        const ex = eye.x + dx * sol.dist - a.pos.x;
+        const ez = eye.z + dz * sol.dist - a.pos.z;
+        if (ex * ex + ez * ez < (blast + ALLY_BLAST_PAD + CLEAR_MARGIN) ** 2) nearEnd = true;
+      }
+    }
+    if (!nearEnd) return false;
+    // Where it goes off: the first thing the line strikes (a wall short of the aim point), else the aim point.
+    let at = sol.dist;
+    if (!lobbed) {
+      const dir = this.shotDir;
+      dir.x = dx;
+      dir.y = dy;
+      dir.z = dz;
+      const hit = view.physics.botShotHit(eye, dir, sol.dist);
+      if (hit) at = hit.dist;
+    }
+    const bx = eye.x + dx * at;
+    const by = eye.y + dy * at;
+    const bz = eye.z + dz * at;
+    return this.allyNear(view, bx, by, bz, blast + ALLY_BLAST_PAD);
+  }
+
+  /** A living teammate (not itself) within `r` of a point (their body's middle; friendly fire's blasts). */
+  private allyNear(view: BotWorldView, x: number, y: number, z: number, r: number): boolean {
+    const self = view.self.slot;
+    for (const a of view.allies ?? []) {
+      if (a.slot === self || !a.alive) continue;
+      const ax = a.pos.x - x;
+      const ay = a.pos.y + 0.9 * (a.size ?? 1) - y;
+      const az = a.pos.z - z;
+      if (ax * ax + ay * ay + az * az < r * r) return true;
+    }
     return false;
   }
 
@@ -3503,6 +3597,12 @@ export class BotBrain {
     const spec = THROWABLE_DEFS[view.throwable].projectile;
     const sol = solveThrow(view.physics, eye, at, spec);
     if (!sol) {
+      this.nextThrow = tick + TICK_RATE;
+      return;
+    }
+    // Friendly fire on: not where a teammate stands (or is about to: a little past the blast).
+    if (view.friendlyFire && this.allyNear(view, sol.impact.x, sol.impact.y, sol.impact.z, spec.splashRadius + ALLY_BLAST_PAD)) {
+      this.allyHeld++;
       this.nextThrow = tick + TICK_RATE;
       return;
     }
