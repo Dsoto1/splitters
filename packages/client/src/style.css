@@ -2395,7 +2395,7 @@ html.touch #menu .screen.characters, html.touch #menu .screen.profile { padding-
 /* The post-match screen (game/progressScreen.ts; owner, 2026-11-28): after the scoreboard, your XP and level. A
    level-up warms the panel's edge to gold once, eased in (Reduce flashing: slower and dimmer); nothing blinks. */
 #match-progress { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 6; width: min(620px, calc(100vw - 32px)); max-height: calc(100vh - 24px); overflow: auto; box-sizing: border-box; padding: 14px 18px 16px; background: rgba(12, 16, 26, 0.94); border: 1px solid var(--line); border-top: 3px solid var(--cyan); font: 500 14px var(--font-display); color: #e8eef7; box-shadow: 0 0 0 0 rgba(255, 201, 60, 0); transition: box-shadow 0.9s ease-in, border-color 0.9s ease-in; }
-#hud.progress-on #match-awards { display: none; }
+#hud.progress-on #match-awards, #hud.progress-on #banner { visibility: hidden; }
 #match-progress .mp-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 #match-progress h3, #match-progress h4 { margin: 0; font: 700 15px var(--font-display); letter-spacing: 0.12em; text-transform: uppercase; color: var(--cyan); }
 #match-progress .mp-gain { font: 700 26px var(--font-display); color: #ffc93c; }
@@ -2407,10 +2407,10 @@ html.touch #menu .screen.characters, html.touch #menu .screen.profile { padding-
 #match-progress .mp-fill { display: block; height: 100%; width: 0; border-radius: 6px; background: linear-gradient(90deg, #00a8d6, var(--cyan)); }
 #match-progress .mp-num { color: var(--muted); font-size: 13px; white-space: nowrap; }
 #match-progress .mp-up { min-height: 20px; margin-top: 6px; color: #ffc93c; font: 700 16px var(--font-display); letter-spacing: 0.06em; text-transform: uppercase; }
-#match-progress .mp-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); gap: 6px; margin: 8px 0 10px; }
+#match-progress .mp-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(72px, 1fr)); gap: 6px; margin: 8px 0 10px; }
 #match-progress .mp-stats div { display: flex; flex-direction: column; padding: 6px 8px; background: rgba(255, 255, 255, 0.04); border-radius: 3px; }
 #match-progress .mp-stats b { font-size: 18px; }
-#match-progress .mp-stats span { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; }
+#match-progress .mp-stats span { color: var(--muted); font-size: 10px; text-transform: uppercase; letter-spacing: 0.04em; white-space: nowrap; }
 #match-progress .mp-unlocks { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding-top: 8px; border-top: 1px solid var(--line); }
 #match-progress .mp-unlocks h4 { color: #ffc93c; }
 #match-progress .mp-none { color: var(--muted); font-size: 13px; }

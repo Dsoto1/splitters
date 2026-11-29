@@ -15949,19 +15949,23 @@ async function progressionFlow(browser) {
     return { exists: !!el, hidden: !el || el.hidden };
   });
   check(inPlay.hidden, `no progress shows during play (${JSON.stringify(inPlay)})`);
-  await sim(page, (m) => m.endMatch());
+  // A long intermission, so the checks have time (the page's own copy of the rules too: its rotation moves on after it).
+  await page.evaluate(() => void (window.__cs.rules().intermissionTicks = 60 * 600));
+  await sim(page, (m) => {
+    m.rules.intermissionTicks = 60 * 600;
+    m.endMatch();
+  });
   const boardFirst = await page.waitForFunction(() => {
     const sb = document.getElementById('scoreboard');
     return sb && !sb.hidden ? { progress: !document.getElementById('match-progress')?.hidden } : null;
   }, null, { timeout: T(20000) }).then((h) => h.jsonValue(), () => null);
   check(!!boardFirst && !boardFirst.progress, `the match ends on the scoreboard first (${JSON.stringify(boardFirst)})`);
-  // (The intermission's end held off while the screen is checked: it shows for the intermission's last seconds.)
-  const hold = () => sim(page, (m) => void (m.phaseEndTick = m.tick + 60 * 4));
-  const shown = await page.waitForFunction(() => {
-    const el = document.getElementById('match-progress');
-    return el && !el.hidden && el.dataset.done === '1';
-  }, null, { timeout: T(20000) }).then(() => true, () => false);
-  await hold();
+  // The screen shows for the intermission's last seconds (PROGRESS_SECS): the match says 4 s are left for as long as
+  // the checks take (the page, drawing in software, is slow next to the match's own clock).
+  await sim(page, (m) => void (m.timeLeftSeconds = () => 4));
+  const hold = () => sim(page, (m) => void (m.phaseEndTick = m.tick + 60 * 120));
+  const up = await page.waitForFunction(() => document.getElementById('match-progress')?.hidden === false, null, { timeout: T(20000) }).then(() => true, () => false);
+  const shown = up && (await page.waitForFunction(() => document.getElementById('match-progress').dataset.done === '1', null, { timeout: T(20000) }).then(() => true, () => false));
   const screen = await page.evaluate(() => {
     const el = document.getElementById('match-progress');
     const r = el.getBoundingClientRect();
@@ -15988,8 +15992,9 @@ async function progressionFlow(browser) {
   check(screen.calm && screen.glowEase >= 0.6 && screen.animation === 'none', `the level-up is a calm glow (Reduce flashing is on by default): eased in once over ${screen.glowEase} s, nothing blinking (${screen.animation})`);
   check(['Kills', 'Deaths', 'Assists', 'Accuracy', 'Best streak', 'Time'].every((k) => screen.stats.includes(k)) && /Unlocked/.test(screen.unlocked) && /Nothing new this match/.test(screen.unlocked), `the match's stats, and the Unlocked row (empty until unlocks: ${screen.unlocked})`);
   if (pics) await page.screenshot({ path: `${pics}/progression-desktop.png` });
-  // Tab: the board again, its profile card at the new level; the career kept the match.
-  await page.keyboard.down('Tab');
+  // The Scores board (Tab, or touch's Scores): the board again, its profile card at the new level; the career kept the match.
+  // (Pinned as touch's Scores button pins it: the same board Tab shows while held.)
+  await page.evaluate(() => void (window.__cs.input.scoreboardPinned = true));
   await hold();
   const tab = await page.waitForFunction(() => {
     const sb = document.getElementById('scoreboard');
@@ -15997,8 +16002,8 @@ async function progressionFlow(browser) {
     return sb && !sb.hidden && card && document.getElementById('match-progress').hidden ? { level: card.querySelector('.pc-level')?.textContent, matches: JSON.parse(localStorage.getItem('tiletrigger.career')).matches } : null;
   }, null, { timeout: T(10000) }).then((h) => h.jsonValue(), () => null);
   if (pics) await page.screenshot({ path: `${pics}/progression-board-desktop.png` });
-  await page.keyboard.up('Tab');
-  check(tab?.level === 'Level 2' && tab.matches === 2, `Tab brings the board back over it, the profile card at level 2; the career kept the match (${JSON.stringify(tab)})`);
+  await page.evaluate(() => void (window.__cs.input.scoreboardPinned = false));
+  check(tab?.level === 'Level 2' && tab.matches === 2, `the Scores board (Tab) comes back over it, the profile card at level 2; the career kept the match (${JSON.stringify(tab)})`);
   // A phone, sideways and upright: the screen fits.
   for (const [w, h] of [[844, 390], [390, 844]]) {
     await page.setViewportSize({ width: w, height: h });
@@ -16013,7 +16018,10 @@ async function progressionFlow(browser) {
     if (pics) await page.screenshot({ path: `${pics}/progression-phone-${w}x${h}.png` });
   }
   // The intermission over: the screen goes with it.
-  await sim(page, (m) => void (m.phaseEndTick = m.tick + 30));
+  await sim(page, (m) => {
+    delete m.timeLeftSeconds;
+    m.phaseEndTick = m.tick + 30;
+  });
   const gone = await page.waitForFunction(() => window.__cs?.phase?.() !== 'intermission' && document.getElementById('match-progress')?.hidden !== false, null, { timeout: T(60000) }).then(() => true, () => false);
   check(gone, 'the screen goes when the intermission ends');
   await context.close();

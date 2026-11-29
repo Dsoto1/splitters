@@ -732,7 +732,7 @@ export class GameSession {
   /** The post-match screen (progressScreen.ts): after the scoreboard, your XP and level; never during play. */
   private progressScreen: ProgressScreen | null = null;
   /** This match's progress, and when (performance.now ms) the screen may take over from the scoreboard. */
-  private progress: { p: MatchProgress; at: number } | null = null;
+  private progress: { p: MatchProgress; at: number; /** Shown once: it stays (but for Tab) till the intermission ends. */ seen?: boolean } | null = null;
   /** A wave mode's last [wave, left, seconds to the next, best] (Zombies, Horde): for the waves survived. */
   private lastWaves: [number, number, number, number] | null = null;
   /** Between matches: the vote on the next map (mapVoteHud.ts), and whether Esc asked for the pause menu over it. */
@@ -4770,7 +4770,8 @@ export class GameSession {
     }
     const tHud = perfProbe.on ? performance.now() : 0;
     // After the scoreboard, the post-match screen (Tab brings the board back while held).
-    const progressUp = !!this.progress && this.phase === 'intermission' && !this.input.scoreboardShown && performance.now() >= this.progress.at && this.timeLeft <= PROGRESS_SECS;
+    const progressUp = !!this.progress && this.phase === 'intermission' && !this.input.scoreboardShown && performance.now() >= this.progress.at && (this.progress.seen || this.timeLeft <= PROGRESS_SECS);
+    if (progressUp) this.progress!.seen = true;
     if (progressUp) this.progressScreen!.show(this.progress!.p);
     else if (this.progressScreen?.open) this.progressScreen.hide();
     this.hud.renderScoreboard(!progressUp && (this.input.scoreboardShown || this.phase === 'intermission' || (this.stagedAt > 0 && (this.loadingUp || performance.now() < this.boardUntil))), this.scores, this.slot, this.phase === 'intermission');

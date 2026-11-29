@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- **XP and levels after the match.** After the scoreboard, a screen shows the XP the match earned, your level's bar filling (a level-up glows calmly), the match's stats and a row for unlocks to come; nothing shows during play. Your level is on your profile card.
 - **Bigger, layered explosions.** A blast is now a near crack and boom with a far rumble that arrives later the farther away it is, sized by the blast (a grenade's pop to a rocket's or airstrike's boom), with a short echo under a roof and rubble after the big ones; several recordings per layer so repeats differ. A weapon's own Explosion sound still replaces the boom.
 - **Every recorded sound in the Weapon Manager.** 479 more Sonniss recordings are in its sound picker: guns, energy shots, handling, impacts, melee, casings, explosions, thunder, loops, engines, ambience beds, doors, foley, voices, creatures, UI and sci-fi effects. Each one loads only when you preview or pick it.
 - **Characters start with their own weapons.** A gladiator starts with a gladius and shield, a Zulu warrior with a shield and spear, cowboys with a revolver and lever-action, pirates with a scimitar and flintlock, astronauts with lasers, and more (about 36 characters); your own class, Try it or Roulette pick still wins. New: the Gladiator Shield, Riot Shield (its window clear glass), Zulu Shield and Gladius. The Weapon Manager edits who starts with what.

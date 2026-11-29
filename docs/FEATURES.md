@@ -283,6 +283,11 @@ Portals appear only on pantry_raid and sandfall_colosseum.
 - Region-sorted game browser.
 - Away/reconnect.
 
+### Progression (XP and levels)
+- **After the match only** (owner, 2026-11-28; docs/PLAYER_PROFILES_PLAN.md, "Progression"): the scoreboard first, then for the intermission's last seconds the post-match screen: the match's XP line by line (Score, Win, Match played), your level's bar filling to where the match took it, a level-up (a calm gold glow on the panel's edge, eased in once; Reduce flashing slower and dimmer), the match's stats (kills, deaths, assists, accuracy, headshots, best streak, waves survived in a wave mode, time) and an **Unlocked** row (empty until unlocks). Tab or touch's Scores brings the board back. Nothing shows during play.
+- **XP**: the match's score in rank points (kill 10, assist 5, objective play 30, a wave survived 30; Fireteams' points where higher), +50 for a win, +25 for a match that counts (30 s or more). **Levels**: 400 XP to level 2, 100 more each level, at most 2500 a level; level 999 at most. The profile card (Tab board, end of match) shows your level.
+- **Kept with the career**: XP is worked out from the career's totals (a guest's in this browser, a signed-in player's on the hub), so nothing new is stored and the hub is unchanged.
+
 ### Spectating
 - **Kill cam**: as you die the view turns to your killer and follows them from behind your body (3.5 s, or until you respawn), with a banner: who, the weapon, their health left. A killer out of view: it looks where the shot came from. Any spectator key skips it.
 - **Watching while dead** (after the kill cam; the whole round in Elimination, Bomb, Hostage): follow a player over the shoulder (click / → next, right click / ← previous; a controller's RB / LB), or fly a free camera (Space or Y; WASD, E/Q up and down, Shift faster), kept inside the map's bounds. Touch: ◀ Camera ▶ buttons.
