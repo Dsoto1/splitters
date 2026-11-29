@@ -142,6 +142,16 @@
       "retrieved": "2026-11-22",
       "processed": true,
       "drive": "GDC 2019"
+    },
+    "freesound-cc0": {
+      "title": "Freesound (CC0 previews), sound pass 2",
+      "creator": "Freesound contributors",
+      "url": "https://freesound.org",
+      "license": "CC0-1.0",
+      "licenseFile": "content/licenses/freesound-cc0.txt",
+      "retrieved": "2026-11-28",
+      "processed": true,
+      "drive": "freesound"
     }
   },
   "budgets": {
@@ -1042,13 +1052,6 @@
       "jitter": 0.04,
       "rate": 2.4,
       "variants": 1
-    },
-    "vehicle.engine": {
-      "synth": "engine",
-      "gain": 0.5,
-      "range": "mid",
-      "jitter": 0.02,
-      "variants": 2
     },
     "trap.warn": {
       "synth": "beep",
@@ -2990,6 +2993,441 @@
           "length": 1.1,
           "fade": 0.4,
           "punch": true
+        }
+      ]
+    },
+    "loop.fire": {
+      "label": "Fire burning (loop)",
+      "gain": 0.52,
+      "range": "mid",
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "freesound-cc0",
+          "file": "757203.ogg",
+          "start": 5,
+          "length": 6,
+          "loop": 0.5,
+          "level": -6.0,
+          "freesound": 757203
+        },
+        {
+          "pack": "freesound-cc0",
+          "file": "249418.ogg",
+          "start": 2,
+          "length": 6,
+          "loop": 0.5,
+          "freesound": 249418
+        }
+      ]
+    },
+    "loop.gas": {
+      "label": "Gas hissing (loop)",
+      "gain": 0.23,
+      "range": "mid",
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "freesound-cc0",
+          "file": "327534.ogg",
+          "start": 3.5,
+          "length": 6,
+          "loop": 0.5,
+          "freesound": 327534
+        }
+      ]
+    },
+    "loop.smoke": {
+      "label": "Smoke canister hiss (loop)",
+      "gain": 0.2,
+      "range": "mid",
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "freesound-cc0",
+          "file": "164623.ogg",
+          "start": 10,
+          "length": 6,
+          "loop": 0.5,
+          "freesound": 164623
+        }
+      ]
+    },
+    "loop.pull": {
+      "label": "Gravity pull (loop)",
+      "gain": 0.33,
+      "range": "mid",
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "freesound-cc0",
+          "file": "568574.ogg",
+          "start": 5,
+          "length": 7,
+          "loop": 1.0,
+          "freesound": 568574
+        }
+      ]
+    },
+    "loop.pull.b": {
+      "label": "Gravity pull: generator hum (loop)",
+      "gain": 0.2,
+      "range": "mid",
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "freesound-cc0",
+          "file": "452768.ogg",
+          "start": 2.6,
+          "length": 7.4,
+          "loop": 0.6,
+          "freesound": 452768
+        }
+      ]
+    },
+    "loop.flare": {
+      "label": "Flare burning (loop)",
+      "gain": 0.41,
+      "range": "mid",
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "freesound-cc0",
+          "file": "348766.ogg",
+          "start": 3,
+          "length": 6,
+          "loop": 0.5,
+          "freesound": 348766
+        }
+      ]
+    },
+    "loop.flare.b": {
+      "label": "Fuse sparkling (loop)",
+      "gain": 1.3,
+      "range": "mid",
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "freesound-cc0",
+          "file": "316682.ogg",
+          "start": 1.5,
+          "length": 6,
+          "loop": 0.5,
+          "freesound": 316682
+        }
+      ]
+    },
+    "bounce.hard": {
+      "label": "Grenade bounce: hard ground",
+      "gain": 0.55,
+      "range": "mid",
+      "jitter": 0.1,
+      "variants": [
+        {
+          "pack": "freesound-cc0",
+          "file": "520033.ogg",
+          "start": 0,
+          "length": 0.5,
+          "fade": 0.15,
+          "freesound": 520033
+        },
+        {
+          "pack": "freesound-cc0",
+          "file": "504389.ogg",
+          "start": 0,
+          "length": 0.4,
+          "fade": 0.12,
+          "freesound": 504389
+        }
+      ]
+    },
+    "bounce.metal": {
+      "label": "Grenade bounce: metal",
+      "gain": 0.45,
+      "range": "mid",
+      "jitter": 0.1,
+      "variants": [
+        {
+          "pack": "freesound-cc0",
+          "file": "784155.ogg",
+          "start": 0,
+          "length": 0.45,
+          "fade": 0.15,
+          "freesound": 784155
+        },
+        {
+          "pack": "freesound-cc0",
+          "file": "140722.ogg",
+          "start": 0,
+          "length": 0.28,
+          "fade": 0.1,
+          "freesound": 140722
+        }
+      ]
+    },
+    "bounce.wood": {
+      "label": "Grenade bounce: wood",
+      "gain": 0.55,
+      "range": "mid",
+      "jitter": 0.1,
+      "variants": [
+        {
+          "pack": "freesound-cc0",
+          "file": "504486.ogg",
+          "start": 0.04,
+          "length": 0.35,
+          "fade": 0.12,
+          "freesound": 504486
+        }
+      ]
+    },
+    "bounce.soft": {
+      "label": "Grenade bounce: soft ground",
+      "gain": 0.55,
+      "range": "mid",
+      "jitter": 0.1,
+      "variants": [
+        {
+          "pack": "freesound-cc0",
+          "file": "504428.ogg",
+          "start": 0,
+          "length": 0.45,
+          "fade": 0.15,
+          "freesound": 504428
+        }
+      ]
+    },
+    "vehicle.engine.car": {
+      "label": "Engine: car (loop)",
+      "gain": 0.38,
+      "range": "mid",
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "freesound-cc0",
+          "file": "186934.ogg",
+          "start": 1,
+          "length": 4,
+          "loop": 0.3,
+          "freesound": 186934
+        }
+      ]
+    },
+    "vehicle.engine.heavy": {
+      "label": "Engine: tank and trucks (loop)",
+      "gain": 0.37,
+      "range": "mid",
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "freesound-cc0",
+          "file": "187676.ogg",
+          "start": 0.5,
+          "length": 4,
+          "loop": 0.3,
+          "freesound": 187676
+        }
+      ]
+    },
+    "vehicle.engine.hover": {
+      "label": "Engine: hover craft (loop)",
+      "gain": 0.2,
+      "range": "mid",
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "freesound-cc0",
+          "file": "858707.ogg",
+          "start": 0.5,
+          "length": 5,
+          "loop": 0.3,
+          "freesound": 858707
+        }
+      ]
+    },
+    "vehicle.engine.flyer": {
+      "label": "Engine: flyers (loop)",
+      "gain": 0.38,
+      "range": "mid",
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "freesound-cc0",
+          "file": "162414.ogg",
+          "start": 1,
+          "length": 5,
+          "loop": 0.4,
+          "freesound": 162414
+        }
+      ]
+    },
+    "ambience.city": {
+      "label": "Ambience: City (bed)",
+      "gain": 0.13,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "freesound-cc0",
+          "file": "460114.ogg",
+          "start": 20,
+          "length": 20,
+          "stereo": true,
+          "loop": 2.0,
+          "kbps": 36,
+          "freesound": 460114
+        }
+      ]
+    },
+    "ambience.nature": {
+      "label": "Ambience: Woods (bed)",
+      "gain": 0.23,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "freesound-cc0",
+          "file": "523372.ogg",
+          "start": 5,
+          "length": 20,
+          "stereo": true,
+          "loop": 2.0,
+          "kbps": 36,
+          "freesound": 523372
+        }
+      ]
+    },
+    "ambience.night": {
+      "label": "Ambience: Night (bed)",
+      "gain": 0.16,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "freesound-cc0",
+          "file": "425425.ogg",
+          "start": 20,
+          "length": 20,
+          "stereo": true,
+          "loop": 2.0,
+          "kbps": 36,
+          "freesound": 425425
+        }
+      ]
+    },
+    "ambience.industrial": {
+      "label": "Ambience: Industrial (bed)",
+      "gain": 0.14,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "freesound-cc0",
+          "file": "450117.ogg",
+          "start": 10,
+          "length": 20,
+          "stereo": true,
+          "loop": 2.0,
+          "kbps": 36,
+          "freesound": 450117
+        }
+      ]
+    },
+    "ambience.station": {
+      "label": "Ambience: Station (bed)",
+      "gain": 0.13,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "freesound-cc0",
+          "file": "256269.ogg",
+          "start": 10,
+          "length": 20,
+          "stereo": true,
+          "loop": 2.0,
+          "kbps": 36,
+          "freesound": 256269
+        }
+      ]
+    },
+    "ambience.desert": {
+      "label": "Ambience: Desert (bed)",
+      "gain": 0.125,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "freesound-cc0",
+          "file": "697217.ogg",
+          "start": 2,
+          "length": 20,
+          "stereo": true,
+          "loop": 2.0,
+          "kbps": 36,
+          "freesound": 697217
+        }
+      ]
+    },
+    "ambience.cold": {
+      "label": "Ambience: Arctic (bed)",
+      "gain": 0.15,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "freesound-cc0",
+          "file": "450143.ogg",
+          "start": 2,
+          "length": 20,
+          "stereo": true,
+          "loop": 2.0,
+          "kbps": 36,
+          "freesound": 450143
+        }
+      ]
+    },
+    "ambience.coast": {
+      "label": "Ambience: Coast (bed)",
+      "gain": 0.2,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "freesound-cc0",
+          "file": "518637.ogg",
+          "start": 8,
+          "length": 20,
+          "stereo": true,
+          "loop": 2.0,
+          "kbps": 36,
+          "freesound": 518637
+        }
+      ]
+    },
+    "ambience.jungle": {
+      "label": "Ambience: Jungle (bed)",
+      "gain": 0.09,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "freesound-cc0",
+          "file": "654009.ogg",
+          "start": 3,
+          "length": 20,
+          "stereo": true,
+          "loop": 2.0,
+          "kbps": 36,
+          "freesound": 654009
+        }
+      ]
+    },
+    "ambience.cave": {
+      "label": "Ambience: Cave (bed)",
+      "gain": 1.0,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "freesound-cc0",
+          "file": "392668.ogg",
+          "start": 0.5,
+          "length": 16,
+          "stereo": true,
+          "loop": 2.0,
+          "kbps": 36,
+          "freesound": 392668
         }
       ]
     }

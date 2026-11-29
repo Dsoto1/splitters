@@ -129,7 +129,7 @@ import {
 } from './gunplay.ts';
 import { clampFireMode, firingOf, type Firing } from './fireModes.ts';
 import { GLASS, glassAt } from './glass.ts';
-import { OIL_TRACTION, inHand, PROJECTILE_VISUALS, STREAM_VISUALS, SMOKE, THROWABLES, THROWABLE_DEFS, ZONE_KINDS, getWeapon, smokeBlocks, smokeRadius, zoneContains, rayCapsule, rayTarget, PROJECTILE_THICKNESS, weaponByCode, weaponCode, resolveHitscan, throwableWeaponId, type HitZone, UNARMED, unarmedStrike, type AltFire, type ProjectileSpec, type SmokeCloud, type StatusHit, type ThrowableKind, type WeaponDefinition, type ZoneKind, type ZoneSpec } from './weapons.ts';
+import { OIL_TRACTION, inHand, PROJECTILE_VISUALS, STREAM_VISUALS, SMOKE, THROWABLES, THROWABLE_DEFS, ZONE_KINDS, getWeapon, smokeBlocks, smokeRadius, zoneContains, rayCapsule, rayTarget, PROJECTILE_THICKNESS, weaponByCode, weaponCode, resolveHitscan, throwableWeaponId, zoneMakerCode, type HitZone, UNARMED, unarmedStrike, type AltFire, type ProjectileSpec, type SmokeCloud, type StatusHit, type ThrowableKind, type WeaponDefinition, type ZoneKind, type ZoneSpec } from './weapons.ts';
 import { IMPACT, blastKnockback, blastThrow, hitImpact, impactSpeed, newImpact, stepImpact, stoppingPower, type ImpactState } from './impact.ts';
 
 /** At most this many queued inputs are applied per player per tick, which caps speed hacks. */
@@ -4567,6 +4567,9 @@ export class Match {
           const n = wall.normal;
           const vn = p.vel.x * n.x + p.vel.y * n.y + p.vel.z * n.z;
           this.landEvent(p, at, null, true);
+          // A grenade (anything bouncing but a disc, which rings on its own) knocking on the surface: heard by everyone
+          // (sound pass 2), only for a real knock, not a roll.
+          if (!spec.disc && -vn >= BOUNCE_SOUND_SPEED) this.pendingEvents.push({ e: 'bounce', s: p.owner, w: p.weapon, p: tuple(at), n: Math.round(-vn * 10) / 10 });
           p.vel = scale({ x: p.vel.x - 2 * vn * n.x, y: p.vel.y - 2 * vn * n.y, z: p.vel.z - 2 * vn * n.z }, spec.bounce);
           p.pos = add(at, scale(n, 0.05));
           p.bounces = (p.bounces ?? 0) + 1;
@@ -8418,7 +8421,7 @@ export class Match {
       ...(this.mounts.some((m) => m.susp && m.alive) ? { ms: this.suspensionSnapshots() } : {}),
       ...(this.ices.length ? { ic: this.ices.map((b): IceSnapshot => [b.id, b.slot, r3(b.pos.x), r3(b.pos.y), r3(b.pos.z), r3(b.half.x), r3(b.half.y)]) } : {}),
       ...(this.covers.length ? { cv: this.covers.map((c): CoverSnapshot => [c.id, r3(c.pos.x), r3(c.pos.y), r3(c.pos.z), r3(c.yaw), Math.ceil((Math.max(0, c.health) / c.max) * 100)]) } : {}),
-      ...(this.zones.length ? { zn: this.zones.map((z): ZoneSnapshot => [ZONE_KINDS.indexOf(z.kind), r3(z.pos.x), r3(z.pos.y), r3(z.pos.z), r3(z.kind === 'smoke' ? this.smokeNow(z) : z.radius), Math.round((z.endTick - this.tick) / 6) / 10]) } : {}),
+      ...(this.zones.length ? { zn: this.zones.map((z): ZoneSnapshot => [ZONE_KINDS.indexOf(z.kind), r3(z.pos.x), r3(z.pos.y), r3(z.pos.z), r3(z.kind === 'smoke' ? this.smokeNow(z) : z.radius), Math.round((z.endTick - this.tick) / 6) / 10, zoneMakerCode(z.weapon)]) } : {}),
       sc: this.scenario.delta(),
       np: this.npcSnapshots(),
       ...(this.rules.leaders && this.teams ? { ld: this.teams.map((t) => this.leaderOf.get(t.id) ?? -1) } : {}),
@@ -9172,6 +9175,8 @@ function statusSpeed(c: Combatant): number {
   return (c.slowTicks > 0 ? 0.55 : 1) * impactSpeed(c.impact) * (1 - 0.6 * c.chill) * (c.modeSpeed ?? 1) * (c.classSpeed ?? 1);
 }
 
+/** The least speed into a surface (m/s) a bouncing projectile's knock is heard at (protocol `bounce`). */
+export const BOUNCE_SOUND_SPEED = 1.2;
 const inZone = (z: Zone, feet: Vec3): boolean => zoneContains(z.kind, z.pos, z.radius, feet);
 
 /** Status bits for snapshots (STATUS_*). */

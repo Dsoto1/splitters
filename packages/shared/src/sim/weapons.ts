@@ -305,6 +305,11 @@ export interface WeaponPresentation {
   /** Its own hit sound, layered on the struck surface's own; absent: the surface's only (the Weapon Manager picks it). */
   impactSound?: string;
   /**
+   * Its active sound (sound pass 2): a loop played while what it leaves lasts (activeSoundUse: its zone, or a flare
+   * lying burning); absent: the zone kind's (ZONE_ACTIVE_SOUNDS), "none": silent (the Weapon Manager picks it).
+   */
+  activeSound?: string;
+  /**
    * A pump or bolt worked after each shot (the pump shotgun's recorded pump): its sound and when it starts, in seconds
    * after the shot, inside the gun's own fire interval. Heard by everyone, from the gun.
    */
@@ -581,6 +586,8 @@ export interface ThrowableDefinition {
   projectile: ProjectileSpec;
   /** Its own blast sound, in place of the shared `explosion`; absent: the shared one (the Weapon Manager picks it). */
   explosionSound?: string;
+  /** Its active sound (as a weapon's `view.activeSound`): a loop while its zone lasts, or while it lies burning. */
+  activeSound?: string;
   /** Its model: in your hand while you line up a throw, in flight, and lying as a pickup (absent: drawn in code). */
   view?: ThrowableView;
 }
@@ -607,6 +614,55 @@ export function throwableModel(kind: ThrowableKind, set?: string): string | null
 }
 /** Weapon IDs used for kill credit of thrown equipment. */
 export const throwableWeaponId = (k: ThrowableKind): string => `core.${k}`;
+
+// ---------------------------------------------------------------- active sounds (sound pass 2, docs/AUDIO.md "Active sounds")
+/** "none": an active sound picked silent (the Weapon Manager). */
+export const NO_ACTIVE_SOUND = 'none';
+/** Each zone kind's loop while it lasts, when what made it picks none of its own (null: silent: puddles). */
+export const ZONE_ACTIVE_SOUNDS: Readonly<Record<ZoneKind, string | null>> = { fire: 'loop.fire', toxic: 'loop.gas', goo: null, oil: null, singularity: 'loop.pull', smoke: 'loop.smoke' };
+/** The loop of a projectile that lies burning and makes no zone (the Airstrike Flare until its strike). */
+export const LYING_ACTIVE_SOUND = 'loop.flare';
+/**
+ * What a weapon's or throwable's active sound is for: the kind of zone it leaves (its shot's, else its second trigger's),
+ * or `lying` for a projectile that burns where it lies and leaves no zone (an airstrike's marker flare); null: nothing.
+ */
+export function activeSoundUse(p: ProjectileSpec | undefined, alt?: ProjectileSpec): { zone: ZoneKind } | 'lying' | null {
+  const z = p?.zone?.kind ?? alt?.zone?.kind;
+  if (z) return { zone: z };
+  return p?.airstrike ? 'lying' : null;
+}
+/** The active sound a weapon or throwable plays now: its own pick ("none": silent), else its use's default; null: none. */
+export function activeSoundOf(own: string | undefined, use: ReturnType<typeof activeSoundUse>): string | null {
+  if (!use) return null;
+  if (own) return own === NO_ACTIVE_SOUND ? null : own;
+  return use === 'lying' ? LYING_ACTIVE_SOUND : ZONE_ACTIVE_SOUNDS[use.zone];
+}
+/**
+ * A zone's maker as one number for snapshots (ZoneSnapshot's 7th field): a weapon's code (1 up), a throwable's
+ * -(code + 1), 0 for anything else (a map's own fire). zoneMaker reads it back.
+ */
+export function zoneMakerCode(weapon: string): number {
+  const w = WEAPON_CODES[weapon];
+  if (w) return w;
+  const k = weapon.replace(/^core\./, '') as ThrowableKind;
+  const i = (THROWABLES as readonly string[]).indexOf(k);
+  return i >= 0 && weapon === `core.${k}` ? -(i + 1) : 0;
+}
+/** The active sound of a zone of `kind` made by `code` (zoneMakerCode): the maker's pick for the kind it leaves, else the kind's. */
+export function zoneActiveSound(kind: ZoneKind, code: number | undefined): string | null {
+  const fallback = ZONE_ACTIVE_SOUNDS[kind];
+  if (!code) return fallback;
+  if (code > 0) {
+    const w = weaponByCode(code);
+    if (!w) return fallback;
+    const use = activeSoundUse(w.projectile, w.alt?.projectile);
+    return use && use !== 'lying' && use.zone === kind ? activeSoundOf(w.view.activeSound, use) : fallback;
+  }
+  const t = THROWABLE_DEFS[THROWABLES[-code - 1] as ThrowableKind];
+  if (!t) return fallback;
+  const use = activeSoundUse(t.projectile);
+  return use && use !== 'lying' && use.zone === kind ? activeSoundOf(t.activeSound, use) : fallback;
+}
 
 export function getWeapon(id: string): WeaponDefinition {
   const w = CORE_WEAPONS[id];

@@ -576,6 +576,7 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
       hold: { style: 'pistol', grip: [0, -0.03, -0.1], support: [-0.02, -0.04, -0.09], rake: 24 },
       muzzleAt: [0, 0.055, 0.15],
       sound: 'fire.flare',
+      activeSound: 'loop.flare',
     },
   },
   // description: A sidearm that sprays: a fast burst for when the main gun runs dry up close.
