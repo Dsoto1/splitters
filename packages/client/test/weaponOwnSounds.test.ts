@@ -19,8 +19,8 @@ afterEach(() => {
 });
 
 describe("weapons' own explosion and impact sounds", () => {
-  it("the Blaster X-42's energy crackle is the only one yet (2026-11-25): else the shared explosion, and no extra hit sound", () => {
-    expect(Object.values(CORE_WEAPONS).filter((w) => w.view.explosionSound || w.view.impactSound).map((w) => [w.id, w.view.explosionSound, w.view.impactSound])).toEqual([['core.blaster_x42', undefined, 'impact.energy']]);
+  it("the Blaster X-42's and the Railgun's energy crackle are the only ones yet (2026-11-25; the Railgun the owner's, 2026-11-29): else the shared explosion, and no extra hit sound", () => {
+    expect(Object.values(CORE_WEAPONS).filter((w) => w.view.explosionSound || w.view.impactSound).map((w) => [w.id, w.view.explosionSound, w.view.impactSound]).sort()).toEqual([['core.blaster_x42', undefined, 'impact.energy'], ['core.railgun', undefined, 'impact.energy']]);
     expect(impactSoundOf('core.blaster_x42')).toBe('impact.energy');
     expect(explosionSoundOf('core.launcher')).toBe('explosion');
     expect(explosionSoundOf('core.frag')).toBe('explosion');

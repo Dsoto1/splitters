@@ -465,11 +465,13 @@ const MICRO_RAD = 0.16;
 /**
  * On stairs and steep slopes (lookAlongPath): the look stays within this of the way it goes (rad), glances and
  * pre-aims included, since the body turns with the look; climbing or going down is judged from its own height
- * change (this much per tick, grounded) or the next corner's slope, and kept this many ticks after.
+ * change (this much per tick, grounded, at least this steep) or the next corner's slope (within STAIR_AHEAD m), and
+ * kept this many ticks after.
  */
 const STAIR_LOOK_RAD = 0.5;
 const STAIR_DY_TICK = 0.012;
-const STAIR_SLOPE = 0.25;
+const STAIR_SLOPE = 0.4;
+const STAIR_AHEAD = 5;
 const STAIR_HOLD_TICKS = Math.round(TICK_RATE * 0.6);
 /** The longest gap between two looks along the path (ticks) its height change is judged over. */
 const MAX_THINK_GAP = 8;
@@ -4507,17 +4509,22 @@ export class BotBrain {
     if (tick === this.stairTick) return tick < this.stairUntil;
     const dt = tick - this.stairTick;
     if (dt > 0 && dt <= MAX_THINK_GAP) {
-      if (me.grounded !== false && Math.abs(me.pos.y - this.stairY) > STAIR_DY_TICK * dt) this.stairUntil = tick + STAIR_HOLD_TICKS;
       const dx = me.pos.x - this.stairX;
       const dz = me.pos.z - this.stairZ;
-      this.stairWay = dx * dx + dz * dz > (0.01 * dt) ** 2 ? Math.atan2(dx, dz) : NaN;
+      const h = Math.hypot(dx, dz);
+      const rise = Math.abs(me.pos.y - this.stairY);
+      // Walking up or down a flight: on the ground, its height changing as steeply as a stair's (not a hillside's).
+      if (me.grounded !== false && !me.climbing && rise > STAIR_DY_TICK * dt && h > 0.005 * dt && rise > STAIR_SLOPE * h) this.stairUntil = tick + STAIR_HOLD_TICKS;
+      this.stairWay = h > 0.01 * dt ? Math.atan2(dx, dz) : NaN;
     } else this.stairWay = NaN;
     this.stairY = me.pos.y;
     this.stairX = me.pos.x;
     this.stairZ = me.pos.z;
     this.stairTick = tick;
+    // (Or about to: the next corner close by and a stair's slope above or below, the foot or head of a flight.)
     const dy = Math.abs(corner.y - me.pos.y);
-    if (dy > 0.3 && dy > STAIR_SLOPE * Math.max(0.5, horizontalDistance(me.pos, corner))) this.stairUntil = Math.max(this.stairUntil, tick + 1);
+    const hc = horizontalDistance(me.pos, corner);
+    if (dy > 0.5 && hc < STAIR_AHEAD && dy > STAIR_SLOPE * Math.max(0.5, hc)) this.stairUntil = Math.max(this.stairUntil, tick + 1);
     return tick < this.stairUntil;
   }
 
