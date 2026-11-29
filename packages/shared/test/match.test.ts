@@ -147,7 +147,10 @@ describe('Player Bots', () => {
     for (const seed of [7, 8, 12]) {
       const match = new Match(loadArena(), { ...DEFAULT_DEATHMATCH_RULES, respawnDelayTicks: 60 }, seed);
       const human = match.addHuman('target')!;
-      const bot = match.addBot('hunter', CORE_BOT_PROFILES[0]!, BOT_DIFFICULTIES.hard)!;
+      // The look each seed dealt before Character Select's rows were reordered (2026-11-29): the counts above are for
+      // these bodies, not for whichever one the roster's order deals today.
+      const look = ({ 7: 'core.baristaotter', 8: 'core.axolotl', 12: 'core.koala' } as Record<number, string>)[seed];
+      const bot = match.addBot('hunter', CORE_BOT_PROFILES[0]!, BOT_DIFFICULTIES.hard, false, { look })!;
       let seq = 0;
       const events = runTicks(match, 60 * 60, () => match.queueInputs(human.slot, [{ seq: ++seq, forward: 0, right: 0, yaw: 0, pitch: 0, buttons: 0 }]));
       const kills = events.filter((e) => e.e === 'kill' && e.killer === bot.slot);
