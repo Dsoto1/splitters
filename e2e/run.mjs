@@ -15800,6 +15800,75 @@ async function armoryFlow(browser) {
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
 }
 
+/**
+ * First-launch auto-setup (owner's request, 2026-11-29; src/firstLaunch.ts): a first launch (nothing saved) picks the
+ * graphics and render scale for the device and keeps them, and says so in one steady line on the menu with Options and
+ * ✕; the next launch shows nothing; saved settings are never changed. Browser tests skip it unless they ask
+ * (&firstlaunch=1). Then a phone held sideways: Low, touch controls. FIRSTLAUNCH_PICS=<dir>: pictures.
+ */
+async function firstlaunchFlow(browser) {
+  const pics = process.env.FIRSTLAUNCH_PICS;
+  const errors = [];
+  const menu = (page) => page.waitForFunction(() => window.__front && !document.getElementById('menu').hidden, null, { timeout: T(60000) });
+  const note = (page) => page.evaluate(() => {
+    const n = document.getElementById('setup-note');
+    const r = n?.getBoundingClientRect();
+    return { text: n?.textContent ?? null, inside: !!r && r.left >= 0 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1, graphics: localStorage.getItem('tiletrigger.graphics'), scale: localStorage.getItem('tiletrigger.renderScale') };
+  });
+  {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+    const page = await context.newPage();
+    livePages.add(page);
+    page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
+    // A test page that doesn't ask: nothing set up, nothing shown.
+    await page.goto(`${CLIENT}/?test=1&name=Tester`);
+    await menu(page);
+    const quiet = await note(page);
+    check(quiet.text === null && quiet.graphics === null, `a browser test sees no first-launch setup unless it asks (${JSON.stringify(quiet)})`);
+    await page.goto(`${CLIENT}/?test=1&name=Tester&firstlaunch=1`);
+    await menu(page);
+    const first = await note(page);
+    // (This runner draws in software: its chip reads low.)
+    check(/Set up for this computer: Low graphics/.test(first.text ?? '') && first.inside && first.graphics === 'low' && first.scale === 'performance', `a first launch sets up for the device and says so on the menu (${JSON.stringify(first)})`);
+    if (pics) await page.screenshot({ path: `${pics}/firstlaunch-desktop.png` });
+    await page.click('#setup-note-close');
+    const closed = await page.evaluate(() => !document.getElementById('setup-note'));
+    await page.goto(`${CLIENT}/?test=1&name=Tester&firstlaunch=1`);
+    await menu(page);
+    const again = await note(page);
+    check(closed && again.text === null && again.graphics === 'low', `✕ closes the line, and the next launch shows none (${closed}, ${JSON.stringify(again)})`);
+    await context.close();
+  }
+  {
+    // Saved settings stay as they are.
+    const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+    await context.addInitScript(() => {
+      if (!localStorage.getItem('tiletrigger.setup')) localStorage.setItem('tiletrigger.graphics', 'high');
+    });
+    const page = await context.newPage();
+    livePages.add(page);
+    page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
+    await page.goto(`${CLIENT}/?test=1&name=Tester&firstlaunch=1`);
+    await menu(page);
+    const kept = await note(page);
+    check(kept.text === null && kept.graphics === 'high' && kept.scale === null, `a player's saved graphics are kept, nothing set up over them (${JSON.stringify(kept)})`);
+    await context.close();
+  }
+  {
+    const context = await browser.newContext({ viewport: { width: 915, height: 412 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
+    const page = await context.newPage();
+    livePages.add(page);
+    page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
+    await page.goto(`${CLIENT}/?test=1&name=Tester&firstlaunch=1`);
+    await menu(page);
+    const phone = await note(page);
+    check(/Set up for this phone: Low graphics · touch controls/.test(phone.text ?? '') && phone.inside && phone.scale === 'performance', `phone sideways: a first launch sets up a phone, the line on screen (${JSON.stringify(phone)})`);
+    if (pics) await page.screenshot({ path: `${pics}/firstlaunch-phone.png` });
+    await context.close();
+  }
+  check(errors.length === 0, `no page errors (${errors.join('; ')})`);
+}
+
 async function testrangeFlow(browser) {
   const pics = process.env.TESTRANGE_PICS;
   const run = async (label, ctxOpts, tap) => {
@@ -18530,7 +18599,7 @@ try {
   const open = instrumentBrowser(browser);
   // E2E_ONLY=editor,characters runs a subset; E2E_SHARD=2/8 one of CI's parallel groups (balanced by e2e/timings.json;
   // CI's plan job passes each shard's flows in E2E_ONLY itself).
-  const flows = { editor: editorFlow, editorux: editoruxFlow, editorpieces: editorpiecesFlow, editortools: editortoolsFlow, editorenv: editorenvFlow, offline: offlineFlow, mobile: mobileFlow, iphone: iphoneFlow, ipad: ipadFlow, vault: vaultFlow, outpost: outpostFlow, sandgate: sandgateFlow, citadel: citadelFlow, canyon: canyonFlow, scenery: sceneryFlow, setpieces: setpiecesFlow, physicsfx: physicsfxFlow, blastview: blastviewFlow, beams: beamsFlow, tracers: tracersFlow, tracers2: tracers2Flow, tracers3: tracers3Flow, teams: teamsFlow, colourvision: colourvisionFlow, weaponsets: weaponsetsFlow, ctf: ctfFlow, forts: fortsFlow, breakthrough: breakthroughFlow, roulette: rouletteFlow, arsenal: arsenalFlow, vehicles: vehiclesFlow, traffic: trafficFlow, zombies: zombiesFlow, classes: classesFlow, coverage: coverageFlow, ...Object.fromEntries(MAP_FLOWS.map((name, part) => [name, (b) => mapsFlow(b, part)])), firstperson: firstpersonFlow, ...Object.fromEntries(CHARACTER_FLOWS.map((name, part) => [name, (b) => charactersFlow(b, part)])), online: onlineFlow, hostgame: hostgameFlow, hostcontrols: hostcontrolsFlow, party: partyFlow, lobby: lobbyFlow, community: communityFlow, handoff: handoffFlow, dedicatedhost: dedicatedhostFlow, hostpage: hostpageFlow, webgpu: webgpuFlow, visual: visualFlow, environment: environmentFlow, ...Object.fromEntries(FLASHING_FLOWS.map((name) => [name, flashingFlow(name)])), newplayer: newplayerFlow, story: storyFlow, fireteams: fireteamsFlow, slidepeek: slidepeekFlow, dodgeroll: dodgerollFlow, weaponmanager: weaponmanagerFlow, profiles: profilesFlow, padsetup: padsetupFlow, testrange: testrangeFlow, practicerange: practicerangeFlow, armory: armoryFlow, crashreport: crashreportFlow, captions: captionsFlow, chat: chatFlow, chathost: chathostFlow };
+  const flows = { editor: editorFlow, editorux: editoruxFlow, editorpieces: editorpiecesFlow, editortools: editortoolsFlow, editorenv: editorenvFlow, offline: offlineFlow, mobile: mobileFlow, iphone: iphoneFlow, ipad: ipadFlow, vault: vaultFlow, outpost: outpostFlow, sandgate: sandgateFlow, citadel: citadelFlow, canyon: canyonFlow, scenery: sceneryFlow, setpieces: setpiecesFlow, physicsfx: physicsfxFlow, blastview: blastviewFlow, beams: beamsFlow, tracers: tracersFlow, tracers2: tracers2Flow, tracers3: tracers3Flow, teams: teamsFlow, colourvision: colourvisionFlow, weaponsets: weaponsetsFlow, ctf: ctfFlow, forts: fortsFlow, breakthrough: breakthroughFlow, roulette: rouletteFlow, arsenal: arsenalFlow, vehicles: vehiclesFlow, traffic: trafficFlow, zombies: zombiesFlow, classes: classesFlow, coverage: coverageFlow, ...Object.fromEntries(MAP_FLOWS.map((name, part) => [name, (b) => mapsFlow(b, part)])), firstperson: firstpersonFlow, ...Object.fromEntries(CHARACTER_FLOWS.map((name, part) => [name, (b) => charactersFlow(b, part)])), online: onlineFlow, hostgame: hostgameFlow, hostcontrols: hostcontrolsFlow, party: partyFlow, lobby: lobbyFlow, community: communityFlow, handoff: handoffFlow, dedicatedhost: dedicatedhostFlow, hostpage: hostpageFlow, webgpu: webgpuFlow, visual: visualFlow, environment: environmentFlow, ...Object.fromEntries(FLASHING_FLOWS.map((name) => [name, flashingFlow(name)])), newplayer: newplayerFlow, story: storyFlow, fireteams: fireteamsFlow, slidepeek: slidepeekFlow, dodgeroll: dodgerollFlow, weaponmanager: weaponmanagerFlow, profiles: profilesFlow, padsetup: padsetupFlow, testrange: testrangeFlow, firstlaunch: firstlaunchFlow, practicerange: practicerangeFlow, armory: armoryFlow, crashreport: crashreportFlow, captions: captionsFlow, chat: chatFlow, chathost: chathostFlow };
   // e2e/flowMap.mjs (change-based selection, shards) must know every flow, and only those.
   const known = new Set(FLOWS);
   const drift = [...Object.keys(flows).filter((f) => !known.has(f)), ...FLOWS.filter((f) => !(f in flows))];
