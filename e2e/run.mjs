@@ -11532,8 +11532,13 @@ async function passengerChecks(browser) {
     const loop = audio.loop.bind(audio);
     audio.loop = (id, o = {}) => {
       window.__played.push({ id, at: o.at ? { x: o.at.x, y: o.at.y, z: o.at.z } : null });
-      return loop(id, o);
+      const h = loop(id, o);
+      // A loop is asked for only until it starts: once audio is unlocked and the engine's file loaded (lazy, so
+      // sometimes before the ride's window opens), the playing loop is what's checked (__looping below).
+      if (h) h.unplaced = !o.at;
+      return h;
     };
+    window.__looping = (prefix) => [...audio.loops].filter((h) => h.id.startsWith(prefix) && h.unplaced && !h.stopped).length;
   });
   // You at the wheel of the south buggy at its spawn, facing up the canyon (open ground for 70 m); a bot (drawn as a
   // character) beside you.
@@ -11629,9 +11634,10 @@ async function passengerChecks(browser) {
     }
     const heard = await page.evaluate((r) => {
       const m = window.__cs.mounts.mounts.get(r.index);
-      // Footsteps from you (unpositioned) or from anyone at the buggy; the engine, yours unpositioned.
+      // Footsteps from you (unpositioned) or from anyone at the buggy; the engine, yours unpositioned: asked for in
+      // the window (audio not yet able to play it) or playing now (started before it).
       const near = (at) => !at || (m && Math.hypot(at.x - m.shown.pos.x, at.z - m.shown.pos.z) < 6);
-      return { steps: window.__played.filter((s) => s.id === 'footstep' && near(s.at)).length, engine: window.__played.filter((s) => s.id.startsWith('vehicle.engine') && !s.at).length };
+      return { steps: window.__played.filter((s) => s.id === 'footstep' && near(s.at)).length, engine: window.__played.filter((s) => s.id.startsWith('vehicle.engine') && !s.at).length + window.__looping('vehicle.engine') };
     }, ride);
     await page.evaluate(() => (window.__autoInput = { buttons: 0 }));
     const me = sample.me;
