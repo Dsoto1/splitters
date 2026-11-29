@@ -25,3 +25,5 @@ export function withThematic(kit: readonly string[], look: string | null | undef
   const slots = new Set(own.map((id) => getWeapon(id).slot));
   return [...kit.filter((id) => !slots.has(getWeapon(id).slot) && !own.includes(id)), ...own];
 }
+
+export { CHARACTER_LOADOUTS };
