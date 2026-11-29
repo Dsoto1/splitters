@@ -12,10 +12,13 @@ import {
   pickupWeapons,
   activeSoundOf,
   activeSoundUse,
+  CORE_LOOKS,
+  pickableLooks,
   type ThrowableDefinition,
   type ThrowableKind,
   type WeaponDefinition,
 } from '@tiletrigger/shared';
+import { CHARACTER_LOADOUTS } from '@tiletrigger/shared/characterLoadouts';
 import soundManifest from '../../../../content/sounds.json';
 import soundLabels from 'virtual:sound-labels';
 import {
@@ -261,7 +264,45 @@ export function validationContext(): ValidationContext {
     blockers: hideBlockers,
     canJoinSet,
     throwables: new Map(throwableList().map((t) => [t.kind, { name: t.displayName, blowsUp: blowsUp(t.projectile), hasActive: hasActive(t.projectile) }])),
+    characters: new Set(loadoutCharacters().map((c) => c.id)),
+    handHeld: (id: string) => (CORE_WEAPONS[id]?.slot ?? 0) >= 1,
   };
+}
+
+// ---------------------------------------------------------------- characters' thematic loadouts
+
+/** A character's thematic default loadout edit: look id -> weapon ids (the last held; [] removes it). */
+export type LoadoutEdits = Record<string, string[]>;
+const LOADOUT_STORAGE_KEY = 'tiletrigger.weaponManager.loadouts';
+
+/** The characters a thematic loadout can be set for (Character Select's own, by name), with the default each has now. */
+export function loadoutCharacters(): { id: string; name: string; group: string; loadout: readonly string[] }[] {
+  return pickableLooks(CORE_LOOKS)
+    .filter((l) => l.parts.length === 1)
+    .map((l) => ({ id: l.id, name: l.name, group: l.group ?? '', loadout: CHARACTER_LOADOUTS[l.id] ?? [] }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/** The hand-held weapons a loadout may name, by name. */
+export const loadoutWeapons = (): WeaponDefinition[] => Object.values(CORE_WEAPONS).filter((d) => d.slot >= 1).sort((a, b) => a.displayName.localeCompare(b.displayName));
+
+export function loadLoadoutEdits(storage: Pick<Storage, 'getItem'> | null = safeStorage()): LoadoutEdits {
+  try {
+    const v = JSON.parse(storage?.getItem(LOADOUT_STORAGE_KEY) ?? 'null') as unknown;
+    if (!v || typeof v !== 'object' || Array.isArray(v)) return {};
+    return Object.fromEntries(Object.entries(v as LoadoutEdits).filter(([, l]) => Array.isArray(l) && l.every((id) => CORE_WEAPONS[id])));
+  } catch {
+    return {};
+  }
+}
+
+export function saveLoadoutEdits(edits: LoadoutEdits, storage: Pick<Storage, 'setItem' | 'removeItem'> | null = safeStorage()): void {
+  try {
+    if (Object.keys(edits).length) storage?.setItem(LOADOUT_STORAGE_KEY, JSON.stringify(edits));
+    else storage?.removeItem(LOADOUT_STORAGE_KEY);
+  } catch {
+    // As saveEdits.
+  }
 }
 
 /** An edit with what the page saw before it (`was`), for whoever reviews the change set. */
@@ -279,7 +320,7 @@ export function withWas(def: WeaponDefinition, e: WeaponEdit): WeaponEdit {
 }
 
 /** The change set the page sends, and its problems (the repo tool would refuse it with any). */
-export function changeSet(edits: Edits, created = new Date().toISOString(), thrown: ThrowEdits = {}): { set: ChangeSet; problems: string[] } {
+export function changeSet(edits: Edits, created = new Date().toISOString(), thrown: ThrowEdits = {}, loadouts: LoadoutEdits = {}): { set: ChangeSet; problems: string[] } {
   const withPrev: Edits = {};
   for (const [id, e] of Object.entries(edits)) if (CORE_WEAPONS[id] && !isEmptyEdit(e)) withPrev[id] = withWas(CORE_WEAPONS[id]!, e);
   const throwables: ThrowEdits = {};
@@ -289,7 +330,8 @@ export function changeSet(edits: Edits, created = new Date().toISOString(), thro
     const { was: _w, ...rest } = e;
     throwables[kind] = e.sounds && Object.keys(e.sounds).length ? { ...rest, was: { sounds: Object.fromEntries(Object.keys(e.sounds).map((k) => [k, throwableSound(t)])) } } : rest;
   }
-  const set = buildChangeSet(withPrev, { created, from: 'Weapon Manager (?mode=weapons, Manage)', throwables });
+  const characters = Object.fromEntries(Object.entries(loadouts).map(([look, loadout]) => [look, { loadout, was: [...(CHARACTER_LOADOUTS[look] ?? [])] }]));
+  const set = buildChangeSet(withPrev, { created, from: 'Weapon Manager (?mode=weapons, Manage)', throwables, characters });
   return { set, problems: validateChangeSet(set, validationContext()).problems };
 }
 

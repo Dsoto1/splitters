@@ -1115,7 +1115,7 @@ and an older host or client ignores it. Bots carry none. Everyone sees them on y
 owner's models at each gun's anchors: a muzzle attachment's rear end on `view.muzzleAt`, an underbarrel one's top under the
 handguard over the support hand, measured from the model; the muzzle flash moves to the front end; a foregrip takes the
 support hand). **First landing: muzzle and underbarrel**; the rail light, laser, bipod, extended magazine and offset irons
-follow.
+follow. **Second landing (`wip/attachments-2`):** side rail (laser, rail light; the left of the handguard, measured), bipod, extended magazine; Pause → Settings picks the gun in hand's attachments too; at most three on a gun (a fourth is refused until one comes off: `attachmentRoom`). Offset irons and camo tints wait (below).
 
 What they change is small and arcade (multiples of the gun's own, `gunplayWith`, in the match and client prediction alike):
 
@@ -1128,12 +1128,16 @@ What they change is small and arcade (multiples of the gun's own, `gunplayWith`,
 | Foregrip | underbarrel | steadier sideways (yaw and wobble ×0.8) |
 | Titan Grip | underbarrel | less kick both ways (×0.88), a touch slower aim (×1.05) |
 | Angled Grip | underbarrel | faster aim (×0.85) |
+| Bipod | underbarrel | folded under the handguard; crouched or prone its legs come down and the kick both ways is ×0.6; a touch slower aim (×1.1). Battle Rifle, Marksman Rifle, Sniper Rifle |
+| Laser Sight | side rail | tighter hip-fire (the hip and moving spread ×0.8); a steady thin red beam everyone sees (dimmer with Reduce flashing; never blinks) |
+| Rail Light | side rail | a look: a steady soft beam (fainter with Reduce flashing; no real light, so nothing flickers or hitches) |
+| Extended Magazine | magazine | ×1.5 rounds, reload ×1.2 (the match fits the gun in hand each tick: `fittedWeapon`; rounds over a smaller magazine go back to the reserve). Assault Rifle, Burst Rifle, Desert Carbine, Battle Rifle (hand-set anchors at their magazine wells) |
 
 Muzzle: Assault Rifle, Burst Rifle, Battle Rifle, Desert Carbine, Submachine Gun, Compact Carbine, Woodland SMG, Machine
 Pistol, Marksman Rifle, Sniper Rifle, Pistol (no brake), Gilded Pistol (suppressors). Underbarrel: Assault Rifle, Burst
 Rifle, Battle Rifle, Desert Carbine, Compact Carbine, Woodland SMG, Marksman Rifle (the Submachine Gun has its own grip, the
 Shotgun its launcher, the pump guns their forends, the bolt sniper a stock: none). Damage, rate of fire and magazines are
-the gun's own. Each attachment also has an untextured copy (`_plain`) for camo tints later, not drawn yet.
+the gun's own. Each attachment also has an untextured copy (`_plain`) for camo tints later, not drawn yet. **Not built yet:** offset iron sights on scoped guns (the owner's models are built-ready on the Drive; they need a second aim, a canted sight line beside the scope, a gunplay change of its own) and camo tints (they want a camo choice in the loadout and unlocks).
 
 ### Optic choice
 
@@ -1758,6 +1762,30 @@ Recoil feedback can include:
 - Controller vibration.
 
 Do not make camera shake so strong that the player cannot visually track their own target.
+
+### Mantle and vault (owner's request, 2026-11-29; built 2026-11-29)
+
+One more movement move in the shared movement (`sim/moves.ts` MANTLE and `mantleLedge`, stepped in `stepMovement`), so
+the host, client prediction and bots step it alike and it needs no new message. Read against docs/GUNPLAY_DIRECTION.md:
+no lockout, no animation you wait for: you keep your gun and your aim the whole way.
+
+**Mantle.** Jump (held) moving forward into a wall whose top is within reach and has room to stand: from the ground up
+to **2.1 m** above your feet (a plain jump clears 1.2 m), in the air up to **1.3 m** above them (jump held near the top
+of a jump or falling: hands over your head, so a jump and a grab reach about 2.5 m). The lift is exactly what clears
+the lip by 0.3 m (never less than a plain jump from the ground), and a push of 2.6 m/s carries you onto the top. While
+you rise against the wall nothing goes into it (the character controller would read that as sliding up a too-steep
+slope and stop the climb); the push goes on once your feet clear the lip.
+
+**Vault.** Low cover (1.15 m or lower) with the ground falling away or open a body's width past it, at a run or a
+sprint: the same lift over it with a push of 4.2 m/s, so you sail over and land running. Without the run it's a
+mantle onto it, where it is deep enough to stand on.
+
+**Not**: prone, mid-roll, with a jetpack firing, on a ladder, swimming or under a canopy; a ledge under a low ceiling
+(no room to come up); anything lower than 0.55 m (a step or a plain jump does).
+
+**Bots** (docs/BOTS.md, "Parkour"): `up` links now reach the mantle's height (2.1 m), each one played through the
+same movement with a bot's inputs, so a bot climbs what a player climbs. The navmesh key (NAV_KEY_VERSION) went up so
+kept navmeshes are built again with them.
 
 ### Split Recoil
 

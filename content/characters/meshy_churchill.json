@@ -7,6 +7,7 @@
   "look": "core.churchill",
   "group": "historical",
   "blood": "red",
+  "loadout": ["core.smg"],
   "nameTheme": "townsfolk",
   "bio": "Will fight on the beaches, in the fields and in the streets. Will not put out the cigar.",
   "body": "male",

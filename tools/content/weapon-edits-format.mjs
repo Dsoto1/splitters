@@ -23,6 +23,9 @@
 //     },
 //     "throwables": {                                optional: thrown equipment (content/throwables.json), by kind
 //       "<kind>": { "sounds": { "explosion": "<sound id>" | "none", "active": "<sound id>" | "none" }, "note": "free text", "was": { ... } }
+//     },
+//     "characters": {                                optional: a character's thematic default loadout (its manifest's `loadout`)
+//       "<look id>": { "loadout": ["<weapon id>", ...], "was": [...] }   1-4 hand-held weapons, the last held; [] removes it
 //     }
 //   }
 
@@ -47,6 +50,8 @@ export const NO_SOUND = 'none';
 /** The sounds a throwable can pick: its explosion (only one that blows up). */
 export const THROWABLE_SOUND_SLOTS = ['explosion', 'active'];
 export const THROWABLE_EDIT_KEYS = ['sounds', 'note', 'was'];
+/** The most weapons a character's thematic loadout names (tools/content/character-manifests.mjs checks the same). */
+export const LOADOUT_MAX = 4;
 /** Where a weapon or throwable keeps each optional sound: `view.<key>` of a weapon, `<key>` of a throwable. */
 export const SOUND_KEYS = { explosion: 'explosionSound', impact: 'impactSound', active: 'activeSound' };
 export const EDIT_KEYS = ['name', 'hidden', 'category', 'description', 'sounds', 'sets', 'stats', 'note', 'was'];
@@ -142,7 +147,7 @@ export const isEmptyThrowableEdit = (e) => !e || (!Object.keys(e.sounds ?? {}).l
  * One change set from the page's edits (weapon id -> edit; `throwables`: kind -> edit), empty edits left out, in id
  * order. The `throwables` block is there only when one is edited.
  */
-export function buildChangeSet(edits, { created = new Date().toISOString(), from = 'Weapon Manager', throwables = {} } = {}) {
+export function buildChangeSet(edits, { created = new Date().toISOString(), from = 'Weapon Manager', throwables = {}, characters = {} } = {}) {
   const weapons = {};
   for (const id of Object.keys(edits).sort()) {
     const e = edits[id];
@@ -163,7 +168,9 @@ export function buildChangeSet(edits, { created = new Date().toISOString(), from
     if (isEmptyThrowableEdit(e)) continue;
     thrown[kind] = Object.fromEntries(THROWABLE_EDIT_KEYS.filter((k) => e[k] !== undefined && !(k === 'note' && !String(e[k]).trim()) && !(typeof e[k] === 'object' && !Object.keys(e[k]).length)).map((k) => [k, e[k]]));
   }
-  return { format: CHANGE_SET_FORMAT, version: CHANGE_SET_VERSION, created, from, weapons, ...(Object.keys(thrown).length ? { throwables: thrown } : {}) };
+  const chars = {};
+  for (const look of Object.keys(characters).sort()) if (Array.isArray(characters[look]?.loadout)) chars[look] = { loadout: characters[look].loadout, ...(characters[look].was ? { was: characters[look].was } : {}) };
+  return { format: CHANGE_SET_FORMAT, version: CHANGE_SET_VERSION, created, from, weapons, ...(Object.keys(thrown).length ? { throwables: thrown } : {}), ...(Object.keys(chars).length ? { characters: chars } : {}) };
 }
 
 const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -200,6 +207,8 @@ export function statProblems(path, value, info) {
  *   blockers    (id) -> reasons it can't be hidden (tools/content/weapons.mjs hideBlockers)
  *   canJoinSet  (id) -> null, or why it can't be in a set's list
  *   throwables  Map of throwable kind -> { name, blowsUp } (absent: a change set with throwables is refused)
+ *   characters  Set of look ids with a manifest (absent: a change set with characters is refused); weapons above
+ *               with `slot` in their info for the loadout check
  * Returns { problems, warnings }: problems refuse the whole set; warnings (a value changed in the repo since the
  * page saw it) are printed.
  */
@@ -336,6 +345,25 @@ export function validateChangeSet(cs, ctx) {
               else if (sid !== NO_SOUND && (typeof sid !== 'string' || !ctx.sounds.has(sid))) at(`sounds.${slot}: ${JSON.stringify(sid)} is not a sound in the game (content/sounds.json)`);
             }
         }
+      }
+  }
+  if (cs.characters !== undefined) {
+    if (!isObj(cs.characters)) problems.push('"characters" must be an object of look id -> { loadout }');
+    else
+      for (const [look, e] of Object.entries(cs.characters)) {
+        const at = (m) => problems.push(`character ${look}: ${m}`);
+        if (!ctx.characters?.has(look)) {
+          at('no character has this look');
+          continue;
+        }
+        if (!isObj(e) || !Array.isArray(e.loadout)) {
+          at('the edit must be { "loadout": [weapon ids] }');
+          continue;
+        }
+        for (const k of Object.keys(e)) if (k !== 'loadout' && k !== 'was') at(`unknown field "${k}" (loadout, was)`);
+        if (e.loadout.length > LOADOUT_MAX) at(`a loadout names at most ${LOADOUT_MAX} weapons`);
+        if (new Set(e.loadout).size !== e.loadout.length) at('a loadout names each weapon once');
+        for (const id of e.loadout) if (typeof id !== 'string' || !ctx.weapons.has(id) || !ctx.handHeld?.(id)) at(`${JSON.stringify(id)} is not a hand-held weapon`);
       }
   }
   return { problems, warnings };
