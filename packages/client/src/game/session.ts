@@ -1325,6 +1325,7 @@ export class GameSession {
       return impactSoundId(struck ? impactStyle(struck).sound : 'hard');
     };
     // Footsteps sound like what's underfoot (the surface's recorded steps: concrete, metal, wood, grass, dirt, gravel, snow).
+    this.sfx.roofOver = (at) => this.view.roofOver(at);
     this.sfx.stepSound = (at) => {
       const under = this.view.surfaceUnder(at);
       return under ? footstepSoundId(under) : 'footstep';
