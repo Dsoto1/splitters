@@ -126,6 +126,7 @@ export * from './net/handoff.ts';
 export * from './net/party.ts';
 export * from './net/profile.ts';
 export * from './net/career.ts';
+export * from './net/progression.ts';
 export * from './net/vouch.ts';
 export * from './net/interest.ts';
 export * from './net/snapshotBinary.ts';
