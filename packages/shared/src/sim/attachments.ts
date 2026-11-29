@@ -83,3 +83,5 @@ export function attachmentChoices(weapon: string): { slot: AttachmentSlot; kinds
   const g = Object.prototype.hasOwnProperty.call(WEAPON_ATTACHMENTS, weapon) ? WEAPON_ATTACHMENTS[weapon]! : {};
   return SLOTS.filter((s) => g[s]).map((slot) => ({ slot, kinds: g[slot]!.allowed.map((id) => ({ id, name: ATTACHMENT_KINDS[id]!.name })) }));
 }
+
+export { ATTACHMENT_KINDS, ATTACHMENT_SLOT_CODES, ATTACHMENTS_PER_GUN, WEAPON_ATTACHMENTS, type AttachmentKind, type AttachmentMods, type AttachmentSlot, type GunAttachmentSlot } from '../content/attachments.generated.ts';

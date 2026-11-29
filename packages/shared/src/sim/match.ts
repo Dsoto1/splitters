@@ -62,6 +62,11 @@ import {
 import { MAX_PLAYER_SLOTS, PLAYER, TICK_DT, TICK_RATE, type Stance } from './constants.ts';
 import { CORE_WEAPONS } from '../content/weapons.generated.ts';
 import { chosenOptic, cleanOpticChoices, magnifiedOptic, sameOpticChoices, type OpticChoices } from './opticChoice.ts';
+import { attachmentMods } from './attachments.ts';
+import type { AttachmentMods } from '../content/attachments.generated.ts';
+
+/** No attachments: nothing changes. */
+const NO_MODS: AttachmentMods = Object.freeze({});
 import { lastHit, type LookHitbox } from './hitbox.ts';
 import { lookHitbox, npcHitbox } from './lookHitbox.ts';
 import { classStats, matchStats, type CharacterStats } from './characterStats.ts';
@@ -124,7 +129,7 @@ import { castLooks, castVariants, validBotCast } from '../content/botThemes.ts';
 import { NPC_DAMAGE_TO_PLAYERS, NPC_ID_BASE, NPC_ROLE_PROFILES, NPC_ROLE_SPECS, mapFactions, mapTeams, matchTeams, relation, validLookId } from './npc.ts';
 import {
   BULLET_LIFETIME, BULLET_SUBSTEPS, MATERIAL_BALLISTICS, MAX_PENETRATIONS, PENETRATION_MIN_ENERGY, penetrationLoss, MAX_RICOCHETS, NEAR_INSTANT_M,
-  RELOAD_KINDS, RICOCHET_MAX_ANGLE, akimboCone, akimboKick, akimboLoader, akimboMove, akimboOf, akimboRaise, autoReloadDue, beginReload, bulletPhysics, counterRecoil, entityMaterial, falloffAt, flyBullet, gunplayOf, impactFalloff, lethalityScale, newGunState, penetrate, recoilIdle, recoilShot, ricochets, roundsReady, offBox, pairReloadTurn, shotCone, spreadOf, stepAds, stepReload, storeOff, surfaceMaterial,
+  RELOAD_KINDS, RICOCHET_MAX_ANGLE, akimboCone, akimboKick, akimboLoader, akimboMove, akimboOf, akimboRaise, autoReloadDue, beginReload, bulletPhysics, counterRecoil, entityMaterial, falloffAt, flyBullet, gunplayOf, gunplayWith, impactFalloff, lethalityScale, newGunState, penetrate, recoilIdle, recoilShot, ricochets, roundsReady, offBox, pairReloadTurn, shotCone, spreadOf, stepAds, stepReload, storeOff, surfaceMaterial,
   type AkimboSpec, type BallisticMaterial, type FalloffSpec, type GunState, type Gunplay, type KickSpec, type ReloadRun,
 } from './gunplay.ts';
 import { clampFireMode, firingOf, type Firing } from './fireModes.ts';
@@ -3015,7 +3020,9 @@ export class Match {
       }
       if (ev.e !== 'shot' || ev.s < 0) continue;
       const from = { x: ev.from[0], y: ev.from[1], z: ev.from[2] };
-      this.noises.push({ pos: from, tick: this.tick, by: ev.s, range: 45 });
+      // A suppressed shot is heard over a shorter distance, a muzzle brake's further (content/attachments.json `heard`).
+      const heardBy = this.actor(ev.s);
+      this.noises.push({ pos: from, tick: this.tick, by: ev.s, range: 45 * (heardBy ? (this.modsFor(heardBy, ev.w).heard ?? 1) : 1) });
       this.lastShot.set(ev.s, this.tick);
       const shooter = this.actor(ev.s);
       const end = ev.to[0];
@@ -3623,7 +3630,7 @@ export class Match {
         if (paired) this.startReloadOff(c);
       }
       const frozen = c.frozenTicks > 0;
-      const gp = gunplayOf(def);
+      const gp = this.gunplayFor(c, def);
       stepAds(c.gun, gp.accuracy, !!(input.buttons & BUTTON_ZOOM) && !gun && !paired && !(c.move.roll && !c.mount));
       // Firing interrupts a reload whenever a round is ready: a loaded shell, a tactical reload's chambered round.
       // A melee weapon loading its barrel always swings (the loads already in stay); its barrel fires once one is in.
@@ -3962,10 +3969,20 @@ export class Match {
     }
   }
 
+  /** A person's attachments on `weapon` (sim/attachments.ts; their loadout's picks): bots carry none. */
+  private modsFor(c: Combatant, weapon: string): AttachmentMods {
+    return c.kind === 'human' && c.optics ? attachmentMods(weapon, c.optics) : NO_MODS;
+  }
+
+  /** `def`'s gunplay in `c`'s hands: with the attachments they carry on it (gunplayWith). */
+  private gunplayFor(c: Combatant | null | undefined, def: WeaponDefinition): Gunplay {
+    return c ? gunplayWith(def, this.modsFor(c, def.id)) : gunplayOf(def);
+  }
+
   private fireNow(shooter: Combatant, def: Trigger, viewTick: number): void {
     const eye = this.eyeOf(shooter);
     const aim = this.aimOf(shooter, shooter.thirdPerson ? this.targetsFor(shooter, viewTick, true) : undefined);
-    const gp = gunplayOf(getWeapon(def.id));
+    const gp = this.gunplayFor(shooter, getWeapon(def.id));
     let spread: number;
     if (gp.accuracy && !def.alt) {
       // Gunplay spread (spec §14): base, movement, air and sustained fire, tightened by stance and the sights,
@@ -4831,7 +4848,7 @@ export class Match {
     }
     if (victim) {
       const at = add(a, scale(u, best));
-      const gp = gunplayOf(getWeapon(b.trig.id));
+      const gp = this.gunplayFor(this.actor(b.owner), getWeapon(b.trig.id));
       const damage = b.trig.damage * this.zoneScale(gp, zone) * this.bulletFalloff(b, gp, best, len) * b.scale;
       return { at, victim: this.actor(victim.slot) ?? null, zone, damage, dir: u };
     }
@@ -4843,7 +4860,7 @@ export class Match {
       // glass by their material (glass shatters, concrete barely chips).
       const owner = this.actor(b.owner) ?? null;
       const raw = owner ? this.boosted(owner, b.trig.damage * b.scale) : b.trig.damage * b.scale;
-      const wgp = gunplayOf(getWeapon(b.trig.id));
+      const wgp = this.gunplayFor(owner, getWeapon(b.trig.id));
       this.noteTargetHit(owner, wall.handle, raw * this.bulletFalloff(b, wgp, wall.dist, len), at, wgp);
       if (!this.damageMountBody(wall.handle, raw, owner, 'bullet', b.trig.id) && spec.destruction > 0) this.scenario.damageBody(wall.handle, raw * spec.destruction, b.owner);
       // Ricochet: only grazing hits on hard surfaces, at most once, and the round comes off weakened.

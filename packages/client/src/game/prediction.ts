@@ -1,3 +1,5 @@
+import { attachmentMods } from '@tiletrigger/shared/attachments';
+import { myOpticsNow } from '../opticPrefs.ts';
 import {
   inHand,
   CLASS_DEFS,
@@ -27,6 +29,7 @@ import {
   counterFrom,
   counterRecoil,
   gunplayOf,
+  gunplayWith,
   clampFireMode,
   fireModeCount,
   firingOf,
@@ -629,7 +632,7 @@ export class LocalPlayer {
       this.startReload();
       if (paired) this.startReloadOff();
     }
-    const gp = gunplayOf(def);
+    const gp = gunplayWith(def, attachmentMods(def.id, myOpticsNow()));
     // As the host: the input's fire mode for the gun in hand (absent: the one it has).
     if (!this.seatGun && input.fireMode !== undefined && def.fireModes) this.appliedModes.set(this.held, clampFireMode(def, input.fireMode));
     const firing = firingOf(def, this.seatGun ? 0 : this.appliedModes.get(this.held));
@@ -791,7 +794,8 @@ export class LocalPlayer {
 
   /** A primary round: spread from the gunplay model, then the recoil kick (as the server does in Match.fire). */
   private primaryShot(def: WeaponDefinition, input: PlayerInput, ammo: [number, number, number, number], firing?: Firing, paired: AkimboSpec | null = null): PredictedShot {
-    const gp = gunplayOf(def);
+    // With your attachments on it, as the host has them (your loadout's picks: sim/attachments.ts).
+    const gp = gunplayWith(def, attachmentMods(def.id, myOpticsNow()));
     const aim = this.shotAim(input);
     const run = this.prevPos ? Math.hypot(this.state.pos.x - this.prevPos.x, this.state.pos.z - this.prevPos.z) / TICK_DT / PLAYER.runSpeed : 0;
     const ctx = { run, airborne: !this.state.grounded, stance: STANCE_SPREAD[this.state.stance ?? 0] ?? 1 };
