@@ -224,6 +224,41 @@ export function gunplayOf(def: WeaponDefinition): Gunplay {
   return g;
 }
 
+/** What attachments change in a gun's gunplay (sim/attachments.ts AttachmentMods: multiples, 1 when absent). */
+export interface GunplayMods {
+  climb?: number;
+  sway?: number;
+  ads?: number;
+  range?: number;
+}
+
+const modded = new WeakMap<WeaponDefinition, Map<string, Gunplay>>();
+
+/**
+ * A weapon's gunplay with its attachments' mods (sim/attachments.ts; content/attachments.json): the kick's upward
+ * pitch times `climb` and its sideways yaw and wobble times `sway`, the ticks to aim times `ads`, the falloff distances
+ * times `range`. The gun's own (gunplayOf) when nothing changes. Cached per weapon and set of mods.
+ */
+export function gunplayWith(def: WeaponDefinition, m?: GunplayMods): Gunplay {
+  const g = gunplayOf(def);
+  if (!m || ((m.climb ?? 1) === 1 && (m.sway ?? 1) === 1 && (m.ads ?? 1) === 1 && (m.range ?? 1) === 1)) return g;
+  const key = `${m.climb ?? 1}/${m.sway ?? 1}/${m.ads ?? 1}/${m.range ?? 1}`;
+  let byKey = modded.get(def);
+  if (!byKey) modded.set(def, (byKey = new Map()));
+  let out = byKey.get(key);
+  if (out) return out;
+  const climb = m.climb ?? 1;
+  const sway = m.sway ?? 1;
+  out = {
+    ...g,
+    kick: g.kick ? { ...g.kick, pitch: g.kick.pitch.map((v) => v * climb), yaw: g.kick.yaw.map((v) => v * sway), variance: g.kick.variance * sway } : null,
+    accuracy: g.accuracy ? { ...g.accuracy, adsTicks: Math.max(1, Math.round((g.accuracy.adsTicks ?? 12) * (m.ads ?? 1))) } : null,
+    falloff: g.falloff ? { ...g.falloff, start: g.falloff.start * (m.range ?? 1), end: g.falloff.end * (m.range ?? 1) } : null,
+  };
+  byKey.set(key, out);
+  return out;
+}
+
 const akimboCache = new WeakMap<WeaponDefinition, AkimboSpec | null>();
 
 /**

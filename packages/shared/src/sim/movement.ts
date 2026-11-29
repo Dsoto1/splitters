@@ -1,6 +1,6 @@
 import type RAPIER from '@dimforge/rapier3d-compat';
 import type { Vec3 } from '../math.ts';
-import { PLAYER, SPRINT, STANCES, TICK_DT, quantize, type Stance } from './constants.ts';
+import { PLAYER, SPRINT, STANCES, TICK_DT, quantize, stanceFor, type Locomotion, type Stance } from './constants.ts';
 import type { GroundHeight, PhysicsWorld } from './physics.ts';
 import { JET, LIQUID_SPECS, SWIM_DEPTH, liquidAt, type LiquidBox } from './liquids.ts';
 import { mapPortals, portalLinks } from './portals.ts';
@@ -111,6 +111,8 @@ export interface MoveEnv {
    */
   weaponMove?: number;
   stamina?: number;
+  /** How the body gets about (its look's `locomotion`): floaters stay upright, gliders can't crouch (stanceFor). Absent: walks. */
+  locomotion?: Locomotion | undefined;
 }
 
 /** A zone that changes gravity inside it (an axis-aligned box from `min` to `max`), as movement sees it. */
@@ -240,12 +242,13 @@ export function stepMovement(physics: PhysicsWorld, collider: RAPIER.Collider, s
   const g = (env.gravity ?? 1) * gravityAt(env.gravityZones, state.pos);
   const radius = PLAYER.radius * k;
   const was = stanceOf(state);
-  let want: Stance = input.buttons & BUTTON_PRONE ? 2 : input.buttons & BUTTON_CROUCH ? 1 : 0;
+  const loco = env.locomotion;
+  let want: Stance = stanceFor(loco, input.buttons & BUTTON_PRONE ? 2 : input.buttons & BUTTON_CROUCH ? 1 : 0);
   if (jumpPressed && was > 0) {
     want = 0;
     jumpPressed = false;
   }
-  if (want === 2 && !state.grounded) want = was === 2 ? 2 : 1;
+  if (want === 2 && !state.grounded) want = was === 2 ? 2 : stanceFor(loco, 1);
   let stance: Stance = was;
   if (want > was) {
     stance = want;
@@ -258,6 +261,7 @@ export function stepMovement(physics: PhysicsWorld, collider: RAPIER.Collider, s
   } else if (want < was) {
     // Rise as far as the headroom allows; in the air, standing up drops your legs back down.
     for (let s = want; s < was; s++) {
+      if (stanceFor(loco, s as Stance) !== s) continue;
       const drop = !state.grounded && was === 1 && s === 0 ? (STANCES[0].height - STANCES[1].height) * k : 0;
       const feet = drop ? { ...state.pos, y: state.pos.y - drop } : state.pos;
       if (physics.headroom(feet, STANCES[s].height * k, radius)) {
@@ -291,7 +295,8 @@ export function stepMovement(physics: PhysicsWorld, collider: RAPIER.Collider, s
   let roll = !!state.roll;
   let dodgeStart: 0 | 1 | 2 = 0;
   if (!dodge && !slide && (input.buttons & BUTTON_DODGE) !== 0 && footing && was < 2) {
-    const kind = was === 1 || state.sprint ? 2 : 1;
+    // A body that can't crouch (stanceFor) dodge-steps instead of rolling (the roll takes the crouch's height).
+    const kind = (was === 1 || state.sprint) && stanceFor(loco, 1) === 1 ? 2 : 1;
     if (canStartMove(dodgeMove(kind), stamina, winded, moveCd, env.stamina ?? 1)) dodgeStart = kind;
   }
   if (dodgeStart) {

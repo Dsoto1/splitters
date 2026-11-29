@@ -8393,6 +8393,12 @@ async function blastviewFlow(browser) {
   }, null, { timeout: T(60000) }).then(() => true, () => false);
   check(ready, 'you stand in the room, the explosion effects loaded');
   await frames(page, 20);
+  // Every one-shot effect played before the blast over (the spawns' and any shots' before the bots were held) before
+  // the clock is frozen: frozen, they never end, and past the cap (6 on low graphics: GodotVfx.play) the blast fell
+  // back to the plain fireball, so "the launcher's explosion effect plays (Reduce flashing on)" failed and the
+  // picture was not the effect's (train run 46253768007, check/range-picker 46172378962; the off half passed after
+  // the 3 s between the two).
+  await page.waitForFunction(() => window.__cs.view.vfx.count - window.__cs.view.vfx.loopCount === 0, null, { polling: 100, timeout: T(20000) }).catch(() => {});
   const grab = (n) =>
     page.evaluate(([n, W, H]) => {
       const thrown = [];
@@ -8425,10 +8431,11 @@ async function blastviewFlow(browser) {
       const v = window.__cs.view;
       const e = v.cameraPosition();
       const before = v.vfx.count;
+      const oneShots = before - v.vfx.loopCount;
       v.explosion({ x: e.x, y: e.y - 1.3, z: e.z - 0.5 }, 4.5, 'core.launcher');
-      return v.vfx.count > before;
+      return { ok: v.vfx.count > before, oneShots };
     });
-    check(played, `the launcher's explosion effect plays (Reduce flashing ${on ? 'on' : 'off'})`);
+    check(played.ok, `the launcher's explosion effect plays (Reduce flashing ${on ? 'on' : 'off'}; one-shot effects already playing: ${played.oneShots})`);
     const rows = [];
     for (const f of [1, 2, 3, 4, 6, 8, 10, 13, 16, 20, 25, 30, 40, 50]) {
       const at = rows.length ? f - rows.at(-1).f : f;
@@ -9052,6 +9059,35 @@ async function teamsFlow(browser) {
     const team = (n) => m.teams.findIndex((t) => t.id === m.combatants().find((c) => c.name === n)?.faction);
     return { clank: team('Sir Clank'), orion: team('Capt. Orion'), look: m.combatants().find((c) => c.name === 'Sir Clank')?.look };
   });
+  // Assists in every mode (docs/GAME_MODES.md, "Assists"): you hurt an enemy, a bot downs it: your assist (the
+  // board's A, the feed's small "+ you", a quiet Assist note), the bot's kill; the team score stays kills.
+  const assist = await sim(page, (m, me) => {
+    const foe = m.combatants().find((c) => c.alive && m.hostile(me, c) && !c.npc);
+    const other = m.combatants().find((c) => c.alive && c !== me && c !== foe && !c.npc && m.hostile(c, foe));
+    if (!foe || !other) return null;
+    const team = () => m.teamScores().get(me.faction) ?? 0;
+    const before = { mine: team(), a: me.assists };
+    m.damage(foe, 5, me, 'core.rifle');
+    m.kill(foe, other, 'core.rifle');
+    return { before, after: { mine: team(), a: me.assists }, sameSide: other.faction === me.faction };
+  });
+  const assistShown = await page.waitForFunction(() => document.querySelector('#assist-note.on') && document.querySelector('#feed .feed-as'), null, { timeout: T(5000) }).then(() => true, () => false);
+  // (A tap of Tab shows the board; under load a tap can be missed, so tap again while it stays hidden.)
+  for (let i = 0; i < 3; i++) {
+    await page.keyboard.press('Tab');
+    if (await page.waitForFunction(() => !document.getElementById('scoreboard').hidden, null, { timeout: T(2500) }).then(() => true, () => false)) break;
+  }
+  const myA = await page.waitForFunction(() => {
+    const row = document.querySelector('#scoreboard .sb-row.me');
+    const cells = row ? [...row.children].map((c) => c.textContent) : [];
+    const hd = [...(document.querySelector('#scoreboard .sb-row.sb-hd')?.children ?? [])].map((c) => c.textContent);
+    const i = hd.indexOf('A');
+    return !document.getElementById('scoreboard').hidden && i > 0 && hd[i - 1] === 'K' && hd[i + 1] === 'D' && cells[i] === '1' ? cells[i] : false;
+  }, null, { timeout: T(5000) }).then((h) => h.jsonValue(), () => null);
+  if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/assists-scoreboard.png` }).catch(() => {});
+  if (await page.evaluate(() => !document.getElementById('scoreboard').hidden)) await page.keyboard.press('Tab');
+  check(!!assist && assist.after.a === assist.before.a + 1 && assist.after.mine === assist.before.mine + (assist.sameSide ? 1 : 0), `your hit on an enemy a bot downs is your assist, and the team score counts only the kill (${JSON.stringify(assist)})`);
+  check(assistShown && myA === '1', `the assist shows: the feed's assister, a quiet Assist note, the scoreboard's K / A / D (${assistShown}, A ${myA})`);
   check(sides.clank === 0 && sides.orion === 1 && sides.look === 'core.knight', `the set's bots play on their teams in their looks (${JSON.stringify(sides)})`);
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
   await page.context().close();
@@ -11532,8 +11568,13 @@ async function passengerChecks(browser) {
     const loop = audio.loop.bind(audio);
     audio.loop = (id, o = {}) => {
       window.__played.push({ id, at: o.at ? { x: o.at.x, y: o.at.y, z: o.at.z } : null });
-      return loop(id, o);
+      const h = loop(id, o);
+      // A loop is asked for only until it starts: once audio is unlocked and the engine's file loaded (lazy, so
+      // sometimes before the ride's window opens), the playing loop is what's checked (__looping below).
+      if (h) h.unplaced = !o.at;
+      return h;
     };
+    window.__looping = (prefix) => [...audio.loops].filter((h) => h.id.startsWith(prefix) && h.unplaced && !h.stopped).length;
   });
   // You at the wheel of the south buggy at its spawn, facing up the canyon (open ground for 70 m); a bot (drawn as a
   // character) beside you.
@@ -11629,9 +11670,10 @@ async function passengerChecks(browser) {
     }
     const heard = await page.evaluate((r) => {
       const m = window.__cs.mounts.mounts.get(r.index);
-      // Footsteps from you (unpositioned) or from anyone at the buggy; the engine, yours unpositioned.
+      // Footsteps from you (unpositioned) or from anyone at the buggy; the engine, yours unpositioned: asked for in
+      // the window (audio not yet able to play it) or playing now (started before it).
       const near = (at) => !at || (m && Math.hypot(at.x - m.shown.pos.x, at.z - m.shown.pos.z) < 6);
-      return { steps: window.__played.filter((s) => s.id === 'footstep' && near(s.at)).length, engine: window.__played.filter((s) => s.id.startsWith('vehicle.engine') && !s.at).length };
+      return { steps: window.__played.filter((s) => s.id === 'footstep' && near(s.at)).length, engine: window.__played.filter((s) => s.id.startsWith('vehicle.engine') && !s.at).length + window.__looping('vehicle.engine') };
     }, ride);
     await page.evaluate(() => (window.__autoInput = { buttons: 0 }));
     const me = sample.me;
@@ -14996,6 +15038,14 @@ async function gripsInPlay(browser) {
   await page.goto(`${CLIENT}/?offline=canyon&gamemode=core.deathmatch&bots=12&look=core.dapper&test=1&god=1`);
   await page.waitForFunction(() => window.__cs?.local?.alive && window.__cs.phase() === 'playing' && window.__cs.view.gripReport().local, null, { timeout: T(120000) });
   await fight(page).catch(() => {});
+  // No end to the round: with a dozen bots a Deathmatch round reaches its score limit in about two minutes (headless,
+  // seeded), and the next round spawns everyone afresh with the spawn loadout, the rifle in hand: a gun the flow had
+  // just handed over was gone with no key pressed (the scope check's marksman, run 42679874806; the Laser Rifle's
+  // optic, train run 46141903583). farBodies stops the round the same way.
+  await sim(page, (m) => {
+    m.phaseEndTick = Infinity;
+    m.rules.scoreLimit = 0;
+  });
   const misses = [];
   const step = async (label, act) => {
     await act();
@@ -15047,7 +15097,8 @@ async function gripsInPlay(browser) {
   });
   // On CI the rifle sometimes came back in your hands a few seconds after the give (twice in one run, 2026-11-09:
   // marksman at 0.1 s, rifle at 0.7 s with no key pressed), and pressing 3 then only asked for the rifle again
-  // ("asked 3", run 42679874806). So the give is repeated until the marksman is held, drawn and raised.
+  // ("asked 3", run 42679874806): the round had ended and the next one spawned you with its loadout (the round is
+  // no longer ended above). The give is still repeated until the marksman is held, drawn and raised.
   const marksmanUp = () => window.__cs.local.weapon?.id === 'core.marksman' && window.__cs.view.viewWeapon === 'core.marksman' && !!window.__cs.view.viewmodel && window.__cs.local.raiseTicks === 0;
   for (let i = 0; i < 6 && !(await page.evaluate(marksmanUp)); i++) {
     if ((await page.evaluate(() => window.__cs.local.weapon?.id)) !== 'core.marksman') await page.evaluate(() => window.__give('core.marksman'));
@@ -15757,6 +15808,12 @@ async function armoryFlow(browser) {
     const sniper = await shownIs(page, 'core.sniper');
     const panel = await page.evaluate(() => ({ name: document.querySelector('#armory-info h3')?.textContent, bars: document.querySelectorAll('#armory-stats .stat-row').length, sights: !!document.querySelector('.armory-sights') }));
     check(sniper && /sniper/i.test(panel.name ?? '') && panel.bars >= 5 && panel.sights, `a tile shows its weapon, with its name, stat bars and sights (${JSON.stringify(panel)})`);
+    // Attachments (content/attachments.json): a suppressor picked on its muzzle goes on the gun shown and is kept with the optic picks.
+    await page.selectOption('#armory-attach-muzzle', 'suppressor').catch(() => {});
+    const fitted = await page.waitForFunction(() => window.__front.scene.scene.transformNodes.some((n) => n.name === 'attachment_muzzle' && n.getChildMeshes().length > 0), null, { timeout: T(30000) }).then(() => true, () => false);
+    const kept = await page.evaluate(() => JSON.parse(localStorage.getItem('tiletrigger.optics') ?? '{}')['core.sniper-mz'] ?? null);
+    check(fitted && kept === 'suppressor', `the Sniper Rifle takes a suppressor on its muzzle in the Armory: drawn on the gun (${fitted}), kept with the picks (${kept})`);
+    await page.selectOption('#armory-attach-muzzle', '').catch(() => {});
     // Drag to turn.
     const y0 = await yaw(page);
     const box = await page.locator('.armory-spin').boundingBox();

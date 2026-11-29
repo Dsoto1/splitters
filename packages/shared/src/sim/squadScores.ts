@@ -49,20 +49,63 @@ export const tallyOf = (r: readonly number[]): SquadTally => ({ points: r[0] ?? 
 /** A tally with anything to carry. */
 export const tallied = (t: SquadTally): boolean => t.points > 0 || t.kills > 0 || t.assists > 0 || t.objectives > 0 || t.hill > 0;
 
+/**
+ * Assists in every mode (owner, 2026-11-28; docs/GAME_MODES.md, "Assists"): who hurt whom lately, so a kill can name
+ * everyone else who hurt the victim in the last ASSIST_SECONDS. Fireteams' squad scores read the same list. Sim state,
+ * deterministic, cleared with the round.
+ */
+export class AssistTracker {
+  /** Who hurt whom lately: victim -> attacker -> the tick of their last hit. */
+  private readonly hurts = new Map<number, Map<number, number>>();
+
+  reset(): void {
+    this.hurts.clear();
+  }
+
+  /** `attacker` hurt `victim`, an enemy of theirs (not a teammate, not themselves). */
+  hurt(attacker: number, victim: number, tick: number): void {
+    let m = this.hurts.get(victim);
+    if (!m) this.hurts.set(victim, (m = new Map()));
+    m.set(attacker, tick);
+  }
+
+  /**
+   * `victim` went down: everyone but `killer` who hurt them in the last ASSIST_SECONDS (`tickRate` ticks a second),
+   * the latest hit first (ties to the lower slot). None for a kill nobody scores (`killer` null: a fall, a team
+   * kill, an NPC). The victim's hits are forgotten either way.
+   */
+  take(killer: number | null, victim: number, tick: number, tickRate: number): number[] {
+    const hurt = this.hurts.get(victim);
+    this.hurts.delete(victim);
+    if (killer === null || killer === victim || !hurt) return [];
+    const since = tick - ASSIST_SECONDS * tickRate;
+    return [...hurt]
+      .filter(([a, at]) => a !== killer && a !== victim && at >= since)
+      .sort((x, y) => y[1] - x[1] || x[0] - y[0])
+      .map(([a]) => a);
+  }
+
+  /** A player left the match or changed sides (or an NPC is gone): their recent hits earn nothing, nor do hits on them. */
+  leave(slot: number): void {
+    for (const m of this.hurts.values()) m.delete(slot);
+    this.hurts.delete(slot);
+  }
+}
+
 const blank = (): SquadTally => ({ points: 0, kills: 0, assists: 0, objectives: 0, hill: 0 });
 
 export class SquadScores {
   private readonly squads = new Map<number, SquadTally>();
   private readonly players = new Map<number, SquadTally>();
-  /** Who hurt whom lately: victim -> attacker -> the tick of their last hit. */
-  private readonly hurts = new Map<number, Map<number, number>>();
+  /** Who hurt whom lately (the match keeps its own for every mode and hands its list to `credit`). */
+  private readonly hurts = new AssistTracker();
   /** Each player's objective plays as last seen (the match's `objective` counter; credited as it grows). */
   private readonly seen = new Map<number, number>();
 
   reset(): void {
     this.squads.clear();
     this.players.clear();
-    this.hurts.clear();
+    this.hurts.reset();
     this.seen.clear();
   }
 
@@ -78,9 +121,7 @@ export class SquadScores {
 
   /** `attacker` hurt `victim`, an enemy of theirs (not a teammate, not themselves). */
   hurt(attacker: number, victim: number, tick: number): void {
-    let m = this.hurts.get(victim);
-    if (!m) this.hurts.set(victim, (m = new Map()));
-    m.set(attacker, tick);
+    this.hurts.hurt(attacker, victim, tick);
   }
 
   /**
@@ -88,17 +129,18 @@ export class SquadScores {
    * who hurt them in the last ASSIST_SECONDS (`tickRate` ticks a second). `squadOf`: a slot's squad id now.
    */
   kill(killer: number | null, victim: number, tick: number, tickRate: number, squadOf: (slot: number) => number | undefined): void {
-    const hurt = this.hurts.get(victim);
-    this.hurts.delete(victim);
+    this.credit(killer, victim, this.hurts.take(killer, victim, tick, tickRate), squadOf);
+  }
+
+  /** A scoring kill by `killer` (null: none) and its assisters (AssistTracker.take), to each player and their squad now. */
+  credit(killer: number | null, victim: number, assisters: readonly number[], squadOf: (slot: number) => number | undefined): void {
     if (killer === null || killer === victim) return;
     this.add(killer, squadOf(killer), (t) => {
       t.kills++;
       t.points += SQUAD_POINTS.kill;
     });
-    if (!hurt) return;
-    const since = tick - ASSIST_SECONDS * tickRate;
-    for (const [a, at] of [...hurt].sort((x, y) => x[0] - y[0])) {
-      if (a === killer || a === victim || at < since) continue;
+    for (const a of [...assisters].sort((x, y) => x - y)) {
+      if (a === killer || a === victim) continue;
       this.add(a, squadOf(a), (t) => {
         t.assists++;
         t.points += SQUAD_POINTS.assist;
@@ -130,8 +172,7 @@ export class SquadScores {
   /** A player left the match: their recent hits no longer earn assists. */
   leave(slot: number): void {
     this.seen.delete(slot);
-    for (const m of this.hurts.values()) m.delete(slot);
-    this.hurts.delete(slot);
+    this.hurts.leave(slot);
   }
 
   /**

@@ -14,6 +14,7 @@
  * sticky, so it stays in view (pinned to the list's bottom or top edge).
  * Fireteams (docs/FIRETEAMS_PLAN.md, Part 3): each team's rows grouped by
  * squad under a line with the squad's name and points (its MVP at the end).
+ * Every mode shows K / A / D: kills, assists (docs/GAME_MODES.md, "Assists"), deaths.
  */
 import type { InsigniaId } from '@tiletrigger/shared';
 import { keyFor } from './keyBindings.ts';
@@ -43,6 +44,8 @@ export interface BoardRow {
   /** Class name (Classes), else ''. */
   cls: string;
   k: number;
+  /** Assists: enemies they hurt that someone else downed lately (their own score, not the team's). */
+  a: number;
   d: number;
   /** The mode's objective stat for this player ('' when the mode has none). */
   obj: string;
@@ -97,7 +100,7 @@ export interface BoardData {
   kind: 'ffa' | 'teams' | 'coop';
   /** Teams (kind 'teams'), or a single group with every player, in display order. */
   groups: BoardGroup[];
-  /** Columns shown besides name, K and D. */
+  /** Columns shown besides name, K, A and D. */
   cls: boolean;
   obj: string | null;
   ping: boolean;
@@ -181,6 +184,7 @@ interface RowEls {
   em: HTMLElement;
   cls: HTMLElement;
   k: HTMLElement;
+  a: HTMLElement;
   d: HTMLElement;
   obj: HTMLElement;
   ping: HTMLElement;
@@ -349,8 +353,8 @@ export class ScoreBoard {
     this.root.classList.add('sb', `sb-${layout.name}`);
     this.root.classList.toggle('sb-dense', layout.dense);
     this.root.style.setProperty('--sb-cols', String(layout.cols));
-    // Cell widths: rank, mark + name, class, K, D, objective, ping.
-    const tpl = [data.kind === 'ffa' ? '2.1em' : '', 'minmax(0, 1fr)', data.cls ? 'minmax(0, 5.6em)' : '', '2.3em', '2.3em', data.obj ? '3.1em' : '', data.pts ? '2.9em' : '', data.ping ? '2.9em' : ''].filter(Boolean).join(' ');
+    // Cell widths: rank, mark + name, class, K, A, D, objective, ping.
+    const tpl = [data.kind === 'ffa' ? '2.1em' : '', 'minmax(0, 1fr)', data.cls ? 'minmax(0, 5.6em)' : '', '2.3em', '2.1em', '2.3em', data.obj ? '3.1em' : '', data.pts ? '2.9em' : '', data.ping ? '2.9em' : ''].filter(Boolean).join(' ');
     this.root.style.setProperty('--sb-tpl', tpl);
     if (this.opts.sizeSelf) this.root.style.width = `min(${Math.round(layout.cols * (layout.name === 'tn' ? 270 : 330) + 32)}px, 96vw)`;
     this.head = make('div', 'sb-head');
@@ -393,6 +397,7 @@ export class ScoreBoard {
       th('sb-name', data.kind === 'teams' ? 'Player' : data.kind === 'coop' ? 'Squad' : 'Player');
       if (data.cls) th('sb-cls', 'Class');
       th('sb-n', 'K', 'Kills');
+      th('sb-n sb-a', 'A', 'Assists: enemies you hurt that someone else downed (your own score, not the team\'s)');
       th('sb-n', 'D', 'Deaths');
       if (data.obj) th('sb-n', data.obj);
       if (data.pts) th('sb-n', 'Pts', 'Squad points: a kill 10, an assist 5, an objective 30, a second on the hill 1');
@@ -433,19 +438,19 @@ export class ScoreBoard {
         el.classList.add('sb-click');
         el.addEventListener('click', () => this.onRow?.(r.slot, el));
       }
-      e = { el, rank: rk, mark, ins, name, em, cls: make('span', 'sb-cls'), k: make('span', 'sb-n'), d: make('span', 'sb-n'), obj: make('span', 'sb-n'), ping: make('span', 'sb-n sb-ping'), pts: make('span', 'sb-n sb-pts'), key: '' };
+      e = { el, rank: rk, mark, ins, name, em, cls: make('span', 'sb-cls'), k: make('span', 'sb-n'), a: make('span', 'sb-n sb-a'), d: make('span', 'sb-n'), obj: make('span', 'sb-n'), ping: make('span', 'sb-n sb-ping'), pts: make('span', 'sb-n sb-pts'), key: '' };
       // Same cells as the header row.
       const f = this.cells;
       if (f.rank) el.append(rk);
       el.append(nameCell);
       if (f.cls) el.append(e.cls);
-      el.append(e.k, e.d);
+      el.append(e.k, e.a, e.d);
       if (f.obj) el.append(e.obj);
       if (f.pts) el.append(e.pts);
       if (f.ping) el.append(e.ping);
       this.rows.set(r.slot, e);
     }
-    const key = `${rank}|${r.ins ?? ''}|${r.em ?? ''}|${r.name}|${r.bot}|${r.who ?? ''}|${r.color}|${r.sym ?? -1}|${r.cls}|${r.k}|${r.d}|${r.obj}|${r.ping}|${r.pts ?? ''}|${r.squadLead ? 1 : 0}|${r.leader}|${r.dead}|${r.me}|${r.party ? 1 : 0}|${r.muted ? 1 : 0}`;
+    const key = `${rank}|${r.ins ?? ''}|${r.em ?? ''}|${r.name}|${r.bot}|${r.who ?? ''}|${r.color}|${r.sym ?? -1}|${r.cls}|${r.k}|${r.a}|${r.d}|${r.obj}|${r.ping}|${r.pts ?? ''}|${r.squadLead ? 1 : 0}|${r.leader}|${r.dead}|${r.me}|${r.party ? 1 : 0}|${r.muted ? 1 : 0}`;
     if (key === e.key) return e;
     e.key = key;
     const set = (el: HTMLElement, text: string) => {
@@ -488,6 +493,7 @@ export class ScoreBoard {
     set(e.pts, r.pts ?? '');
     set(e.cls, r.cls);
     set(e.k, String(r.k));
+    set(e.a, String(r.a));
     set(e.d, String(r.d));
     set(e.obj, r.obj);
     set(e.ping, r.ping);

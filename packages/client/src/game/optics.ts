@@ -1,6 +1,6 @@
 import type { OpticSpec, WeaponDefinition } from '@tiletrigger/shared';
 import { OPTIC_KINDS, OPTIC_NONE, WEAPON_OPTICS, type OpticKind, type OpticKindId } from '@tiletrigger/shared/optics';
-import { myOpticFor } from '../opticPrefs.ts';
+import { myOpticFor, myOpticsNow } from '../opticPrefs.ts';
 import { DEFAULT_RELIEF } from './opticView.ts';
 
 /**
@@ -96,6 +96,15 @@ export function ownOpticsChanged(): void {
 export function opticFor(def: Pick<WeaponDefinition, 'id'>, slot?: number): CarriedOptic | null {
   if (slot === undefined || slot === ownSlot) return opticOf(def, myOpticFor(def.id));
   return opticOf(def, rosterOptics.get(slot)?.[def.id]);
+}
+
+/**
+ * The whole picks list of the player in `slot` (optic and attachment picks: sim/attachments.ts): yours from your
+ * loadout, anyone else's from the roster (bots and older hosts: none). No slot: yours.
+ */
+export function picksFor(slot?: number): Readonly<Record<string, string>> {
+  if (slot === undefined || slot === ownSlot) return myOpticsNow();
+  return rosterOptics.get(slot) ?? {};
 }
 
 /** A housing built in code on the gun's top: the red dot's tube, the holographic frame or the 2x optic's tube. */

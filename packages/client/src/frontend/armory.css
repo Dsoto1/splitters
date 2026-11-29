@@ -12,6 +12,10 @@
 .armory .armory-sights { display: grid; gap: 6px; max-width: 190px; }
 .armory .armory-sights select { max-width: 190px; }
 .armory .armory-sights small { color: var(--muted); font-size: 11px; }
+.armory .armory-attach { display: grid; gap: 4px; margin-top: 4px; }
+.armory .armory-attach h4 { margin: 4px 0 0; }
+.armory .armory-attach-row { display: grid; gap: 2px; font-size: 12px; }
+.armory .armory-attach-row select { max-width: 190px; }
 .armory .armory-spin { left: calc(min(900px, 64vw) + 24px); }
 @media (max-width: 1100px), (max-height: 600px) {
   .armory .char-sec-tiles { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); }
