@@ -17268,6 +17268,103 @@ async function weaponmanagerFlow(browser) {
   await context.close();
 }
 
+async function charactermanagerFlow(browser) {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  await context.addInitScript(() => {
+    try {
+      Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (t) => void (window.__copied = t) } });
+    } catch {
+      // A browser that won't let the page replace it: the textarea is checked instead.
+    }
+  });
+  const page = await context.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
+  page.on('dialog', (d) => void d.accept());
+  await page.goto(`${CLIENT}/?mode=characters&view=manage&test=1`, { waitUntil: 'domcontentloaded' });
+  const listed = await page.waitForFunction(() => document.querySelectorAll('#cm-list .cm-card[data-look]').length > 150 && !!window.__characterManager?.shown(), null, { timeout: T(90000) }).then(() => true, () => false);
+  const view = await page.evaluate(() => {
+    const cards = [...document.querySelectorAll('#cm-list .cm-card[data-look]')];
+    return { n: cards.length, pics: cards.filter((c) => c.querySelector('img')).length, rows: [...document.querySelectorAll('#cm-list section h2')].map((h) => h.firstChild.textContent), shown: window.__characterManager.shown(), title: document.title };
+  });
+  check(listed && view.pics > view.n * 0.9 && ['Soldiers & Spies', 'Historical', 'Animalia', 'Horrors & Creatures'].every((r) => view.rows.includes(r)) && /Character Manager/.test(view.title), `Manage lists every character by row with its picture and draws the first in 3D (${JSON.stringify(view)})`);
+
+  await page.click('#cm-list .cm-card[data-look="core.abe"]');
+  const abe = await page.waitForFunction(() => window.__characterManager.shown() === 'core.abe' && window.__characterManager.holding(), null, { timeout: T(30000) }).then(() => true, () => false);
+  check(abe, 'picking a character draws it, holding the rifle');
+  await page.selectOption('#cm-hold', 'core.pistol');
+  await page.fill('#cm-name', 'E2E Lincoln');
+  await page.press('#cm-name', 'Tab');
+  await page.selectOption('#cm-size', 'small');
+  await page.selectOption('#cm-blood', 'stone');
+  await page.selectOption('#cm-voice', 'deep');
+  await page.selectOption('#cm-movement', 'floater');
+  await page.fill('#cm-note', 'taller hat');
+  await page.press('#cm-note', 'Tab');
+  const edited = await page.waitForFunction(() => {
+    const e = window.__characterManager.edits()['core.abe'];
+    return e?.name === 'E2E Lincoln' && e.size === 'small' && e.blood === 'stone' && e.voice === 'deep' && e.movement === 'floater' && e.note === 'taller hat' && /In the game: large/.test(document.getElementById('cm-editor').textContent) && !!document.querySelector('#cm-list .cm-card[data-look="core.abe"] .cm-badge.edited') && window.__characterManager.shown() === 'core.abe';
+  }, null, { timeout: T(30000) }).then(() => true, () => false);
+  check(edited, `name, size, blood, voice, movement and a note are kept as edits, the game's value shown (${JSON.stringify(await page.evaluate(() => window.__characterManager.edits()))})`);
+  // Drag within a row: Legends' second card before its first.
+  const legends = await page.evaluate(() => [...document.querySelectorAll('#cm-list .cm-row[data-row="legends"] .cm-card[draggable=true]')].map((c) => c.dataset.look));
+  await page.dragAndDrop(`#cm-list .cm-card[data-look="${legends[1]}"]`, `#cm-list .cm-card[data-look="${legends[0]}"]`);
+  let dragged = await page.waitForFunction((l) => window.__characterManager.rows().legends?.[0] === l, legends[1], { timeout: T(5000) }).then(() => true, () => false);
+  if (!dragged) {
+    // A browser whose synthetic drag doesn't reach the page: Earlier on the second does the same.
+    await page.click(`#cm-list .cm-card[data-look="${legends[1]}"]`);
+    await page.click('#cm-earlier');
+    dragged = await page.waitForFunction((l) => window.__characterManager.rows().legends?.[0] === l, legends[1], { timeout: T(5000) }).then(() => true, () => false);
+  }
+  const order = await page.evaluate(() => [...document.querySelectorAll('#cm-list .cm-row[data-row="legends"] .cm-card[draggable=true]')].map((c) => c.dataset.look));
+  check(dragged && order[0] === legends[1] && order[1] === legends[0], `a card moves within its row (Legends ${legends.slice(0, 2).join(', ')} → ${order.slice(0, 2).join(', ')})`);
+
+  // Mark one for removal, naming who plays instead.
+  await page.click('#cm-list .cm-card[data-look="core.khan"]');
+  await page.waitForSelector('#cm-replacement', { timeout: T(5000) });
+  await page.selectOption('#cm-replacement', 'core.caesar');
+  await page.click('#cm-remove');
+  const removed = await page.waitForFunction(() => window.__characterManager.edits()['core.khan']?.remove?.replacement === 'core.caesar' && !!document.querySelector('#cm-list section[data-row="removed"] .cm-card[data-look="core.khan"] .cm-badge.removed'), null, { timeout: T(5000) }).then(() => true, () => false);
+  check(removed, 'Mark for removal moves it to "Marked for removal", naming who plays instead');
+
+  await page.click('#cm-send');
+  await page.waitForSelector('#cm-send-dialog #cm-copy', { timeout: T(5000) });
+  await page.click('#cm-send-dialog #cm-copy');
+  await page.waitForFunction(() => /Copied|Select/.test(document.getElementById('cm-copied')?.textContent ?? ''), null, { timeout: T(5000) }).catch(() => {});
+  const text = await page.evaluate(() => window.__copied ?? document.getElementById('cm-json')?.value ?? '');
+  let cs = null;
+  try {
+    cs = JSON.parse(text);
+  } catch {
+    cs = null;
+  }
+  const e = cs?.characters?.['core.abe'];
+  check(cs?.format === 'tiletrigger.character-edits' && cs.version === 1 && e?.name === 'E2E Lincoln' && e.size === 'small' && e.movement === 'floater' && e.was?.name === 'Abraham Lincoln' && e.was?.size === 'large' && cs.characters['core.khan']?.remove?.replacement === 'core.caesar' && cs.rows?.legends?.[0] === legends[1], `Send → Copy gives the change set (${text.slice(0, 400)})`);
+  if (cs) {
+    const { applyChangeSet } = await import('../tools/content/apply-character-edits.mjs');
+    const r = applyChangeSet(cs, { write: false });
+    check(r.problems.length === 0 && r.summary.some((l) => /E2E Lincoln.*size large → small.*blood red → stone.*voice by its body → deep.*movement walker → floater/.test(l)) && r.summary.some((l) => /core\.khan.*removed; plays core\.caesar/.test(l)) && r.summary.some((l) => /Legends row/.test(l)), `the repo tool takes it (checked, nothing written): ${JSON.stringify(r.problems.length ? r.problems : r.summary)}`);
+  }
+  await page.click('#cm-send-dialog #cm-send-close');
+
+  // Kept in this browser until sent: a reload brings them back.
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  const kept = await page.waitForFunction(() => window.__characterManager?.edits()['core.abe']?.name === 'E2E Lincoln' && window.__characterManager.rows().legends && !!document.querySelector('#cm-list .cm-card[data-look="core.abe"] .cm-badge.edited'), null, { timeout: T(60000) }).then(() => true, () => false);
+  check(kept, 'the edits and the row order are still there after a reload');
+
+  // A phone: the list and the view stack, nothing wider than the screen.
+  await page.setViewportSize({ width: 390, height: 844 });
+  const phone = await page.waitForFunction(() => document.documentElement.scrollWidth <= 390 && document.getElementById('cm-list').getBoundingClientRect().width <= 390, null, { timeout: T(5000) }).then(() => true, () => false);
+  check(phone, `on a phone nothing is wider than the screen (${await page.evaluate(() => document.documentElement.scrollWidth)}px)`);
+  await page.setViewportSize({ width: 1280, height: 900 });
+
+  await page.click('#cm-reset-all');
+  const reset = await page.waitForFunction(() => Object.keys(window.__characterManager.edits()).length === 0 && !Object.keys(window.__characterManager.rows()).length && document.getElementById('cm-send').disabled, null, { timeout: T(5000) }).then(() => true, () => false);
+  check(reset, 'Reset all puts every character back as it is in the game');
+  check(errors.length === 0, `no page errors on the Character Manager${errors.length ? `: ${errors.slice(0, 3).join(' | ')}` : ''}`);
+  await context.close();
+}
+
 async function hostpageFlow(browser) {
   const HUB_PORT = await pickPort('E2E_HOSTPAGE_HUB_PORT', 9080);
   const CONTROL_PORT = await pickPort('E2E_HOSTPAGE_CONTROL_PORT', 7802);
@@ -18587,7 +18684,7 @@ try {
   const open = instrumentBrowser(browser);
   // E2E_ONLY=editor,characters runs a subset; E2E_SHARD=2/8 one of CI's parallel groups (balanced by e2e/timings.json;
   // CI's plan job passes each shard's flows in E2E_ONLY itself).
-  const flows = { editor: editorFlow, editorux: editoruxFlow, editorpieces: editorpiecesFlow, editortools: editortoolsFlow, editorenv: editorenvFlow, offline: offlineFlow, mobile: mobileFlow, iphone: iphoneFlow, ipad: ipadFlow, vault: vaultFlow, outpost: outpostFlow, sandgate: sandgateFlow, citadel: citadelFlow, canyon: canyonFlow, scenery: sceneryFlow, setpieces: setpiecesFlow, physicsfx: physicsfxFlow, blastview: blastviewFlow, beams: beamsFlow, tracers: tracersFlow, tracers2: tracers2Flow, tracers3: tracers3Flow, teams: teamsFlow, colourvision: colourvisionFlow, weaponsets: weaponsetsFlow, ctf: ctfFlow, forts: fortsFlow, breakthrough: breakthroughFlow, roulette: rouletteFlow, arsenal: arsenalFlow, vehicles: vehiclesFlow, traffic: trafficFlow, zombies: zombiesFlow, classes: classesFlow, coverage: coverageFlow, ...Object.fromEntries(MAP_FLOWS.map((name, part) => [name, (b) => mapsFlow(b, part)])), firstperson: firstpersonFlow, ...Object.fromEntries(CHARACTER_FLOWS.map((name, part) => [name, (b) => charactersFlow(b, part)])), online: onlineFlow, hostgame: hostgameFlow, hostcontrols: hostcontrolsFlow, party: partyFlow, lobby: lobbyFlow, community: communityFlow, handoff: handoffFlow, dedicatedhost: dedicatedhostFlow, hostpage: hostpageFlow, webgpu: webgpuFlow, visual: visualFlow, environment: environmentFlow, ...Object.fromEntries(FLASHING_FLOWS.map((name) => [name, flashingFlow(name)])), newplayer: newplayerFlow, story: storyFlow, fireteams: fireteamsFlow, slidepeek: slidepeekFlow, dodgeroll: dodgerollFlow, weaponmanager: weaponmanagerFlow, profiles: profilesFlow, padsetup: padsetupFlow, testrange: testrangeFlow, practicerange: practicerangeFlow, armory: armoryFlow, crashreport: crashreportFlow, captions: captionsFlow, chat: chatFlow, chathost: chathostFlow };
+  const flows = { editor: editorFlow, editorux: editoruxFlow, editorpieces: editorpiecesFlow, editortools: editortoolsFlow, editorenv: editorenvFlow, offline: offlineFlow, mobile: mobileFlow, iphone: iphoneFlow, ipad: ipadFlow, vault: vaultFlow, outpost: outpostFlow, sandgate: sandgateFlow, citadel: citadelFlow, canyon: canyonFlow, scenery: sceneryFlow, setpieces: setpiecesFlow, physicsfx: physicsfxFlow, blastview: blastviewFlow, beams: beamsFlow, tracers: tracersFlow, tracers2: tracers2Flow, tracers3: tracers3Flow, teams: teamsFlow, colourvision: colourvisionFlow, weaponsets: weaponsetsFlow, ctf: ctfFlow, forts: fortsFlow, breakthrough: breakthroughFlow, roulette: rouletteFlow, arsenal: arsenalFlow, vehicles: vehiclesFlow, traffic: trafficFlow, zombies: zombiesFlow, classes: classesFlow, coverage: coverageFlow, ...Object.fromEntries(MAP_FLOWS.map((name, part) => [name, (b) => mapsFlow(b, part)])), firstperson: firstpersonFlow, ...Object.fromEntries(CHARACTER_FLOWS.map((name, part) => [name, (b) => charactersFlow(b, part)])), online: onlineFlow, hostgame: hostgameFlow, hostcontrols: hostcontrolsFlow, party: partyFlow, lobby: lobbyFlow, community: communityFlow, handoff: handoffFlow, dedicatedhost: dedicatedhostFlow, hostpage: hostpageFlow, webgpu: webgpuFlow, visual: visualFlow, environment: environmentFlow, ...Object.fromEntries(FLASHING_FLOWS.map((name) => [name, flashingFlow(name)])), newplayer: newplayerFlow, story: storyFlow, fireteams: fireteamsFlow, slidepeek: slidepeekFlow, dodgeroll: dodgerollFlow, weaponmanager: weaponmanagerFlow, charactermanager: charactermanagerFlow, profiles: profilesFlow, padsetup: padsetupFlow, testrange: testrangeFlow, practicerange: practicerangeFlow, armory: armoryFlow, crashreport: crashreportFlow, captions: captionsFlow, chat: chatFlow, chathost: chathostFlow };
   // e2e/flowMap.mjs (change-based selection, shards) must know every flow, and only those.
   const known = new Set(FLOWS);
   const drift = [...Object.keys(flows).filter((f) => !known.has(f)), ...FLOWS.filter((f) => !(f in flows))];

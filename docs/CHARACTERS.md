@@ -443,6 +443,16 @@ manifests. No character is special-cased in code.
 | George Washington (`core.washington`) | Flintlock Pistol |
 | Themba Ironspear (`core.zuluwarrior`) | Zulu Shield, Spear |
 
+## Voice and the Character Manager
+
+`voice` in a manifest (optional; tools/content/character-edits-format.mjs `VOICES`: man, woman, deep, high, child, elder,
+robot, creature, spirit, silent; left out: by its body) is the kind of voice the character's lines will be spoken in.
+No character speaks yet: the owner picks it in the **Character Manager** (`?mode=characters&view=manage`;
+docs/FEATURES.md, "Character Manager"), which also edits name, row, order in the row, size, blood, movement (walker,
+floater = `locomotion: hover`, glider = `locomotion: roll`), variants and removal, applied by
+`node tools/content/apply-character-edits.mjs <file>`. A removal there is the full removal of 2026-11-26 ("Retired:
+removed"): `RETIRED_LOOKS` maps the id to the owner's pick, and the manifest, built files, portrait and grip fit go.
+
 ## Character Designer (removed 2026-11-25)
 
 The Character Designer (Character Select's **Design new** and **Customise**, `?mode=designer`) is gone, owner,
