@@ -118,6 +118,7 @@ import { IMPROMPTU_MIN_PLAYERS, SPAWN_DEATHS_KEPT, SpawnSides, leaderSpotSafe, s
 import { applyPortals, portalCarry, portalSegment } from './portals.ts';
 import { Encounters } from './encounters.ts';
 import { ZombieSurvival } from './zombies.ts';
+import { HORDE_TUNING, hordeRole } from './horde.ts';
 import { roadHandling } from './road.ts';
 import { TrackDriver, type DrivenVehicle } from './trackDriver.ts';
 import { vehicleGuides, type Guide } from '../bots/guides.ts';
@@ -1202,7 +1203,7 @@ export class Match {
           rebuildNav: (extra) => this.rebuildNav(extra),
         })
       : null;
-    this.zombies = rules.mode === 'core.zombies' ? this.zombieDirector() : null;
+    this.zombies = rules.mode === 'core.zombies' ? this.zombieDirector() : rules.mode === 'core.horde' ? this.hordeDirector() : null;
     this.classes = classesInPlay(rules) ? this.classDirector() : null;
     this.roulette = rouletteOn(rules) ? this.rouletteDirector() : null;
   }
@@ -1413,6 +1414,65 @@ export class Match {
     });
   }
 
+  /**
+   * Horde (sim/horde.ts): Zombies' wave director with Horde's numbers, raising armed soldiers (the NPC roles' soldiers
+   * and their bot brains, the mix by wave: hordeRole) instead of zombies; a cleared wave resupplies everyone standing.
+   */
+  private hordeDirector(): ZombieSurvival {
+    const horde = EncounterSchema.parse({ id: 'horde_wave', kind: 'encounter', position: [0, 0, 0], yaw: 0, faction: mapFactions(this.map)[0]?.id ?? 'syndicate' });
+    let spots: Vec3[] | null = null;
+    const match = this;
+    return new ZombieSurvival(
+      {
+        get tick() {
+          return match.tick;
+        },
+        players: () => this.combatants().map((c) => ({ slot: c.slot, alive: c.alive, pos: c.move.pos, eye: { x: c.move.pos.x, y: c.move.pos.y + PLAYER.eyeHeight, z: c.move.pos.z }, bot: c.kind === 'bot' })),
+        spawnSpots: () =>
+          (spots ??= [
+            // The map's spawn points first (soldiers come in where a team would), then open floor all over.
+            ...this.map.entities.filter((e) => e.kind === 'spawn' || e.kind === 'encounter').map((e) => ({ x: e.position[0], y: e.position[1], z: e.position[2] })),
+            ...this.nav.places(),
+          ]),
+        sees: (a, b) => this.physics.lineOfSight(a, b),
+        spawnZombie: (pos, health, speed, wave) => {
+          const id = this.spawnNpc(horde, hordeRole(wave, this.rng()), pos, this.rng() * Math.PI * 2);
+          const c = id === null ? undefined : this.npcs.get(id);
+          if (!c) return null;
+          c.health = c.maxHealth = Math.round(c.maxHealth * health);
+          c.speedMul *= speed;
+          return id;
+        },
+        zombieAlive: (id) => !!this.npcs.get(id)?.alive,
+        revive: (slot) => {
+          const c = this.slots[slot];
+          if (c && !c.alive) this.spawn(c);
+        },
+        cleared: () => {
+          // The breather: everyone standing back to full health and ammo, grenades topped up to the start's.
+          for (const c of this.combatants()) {
+            if (!c.alive) continue;
+            c.health = c.maxHealth;
+            for (const w of c.weapons.values()) {
+              w.mag = w.def.magazine;
+              w.reserve = Math.max(w.reserve, w.def.reserveMax);
+            }
+            const kind = c.throwable?.kind ?? 'frag';
+            if (this.rules.startingGrenades > 0) c.throwable = { kind, count: Math.max(c.throwable?.count ?? 0, this.rules.startingGrenades) };
+          }
+          this.pendingEvents.push({ e: 'msg', text: 'Resupplied: health, ammo and grenades', secs: 3 });
+        },
+        emit: (ev) => this.pendingEvents.push(ev),
+        defeat: () => this.endRound(null, 'defeat'),
+        random: () => this.rng(),
+      },
+      {
+        ...HORDE_TUNING,
+        overLine: (w) => `Overrun on wave ${w} · ${this.combatants().reduce((n, c) => n + c.kills, 0)} kills`,
+      },
+    );
+  }
+
   private factionList?: readonly Faction[];
 
   /** The map's NPC factions (or the default enemy faction), after the teams in Team Deathmatch. */
@@ -1479,7 +1539,7 @@ export class Match {
       }
       return best;
     }
-    return this.rules.mode === 'core.coop' || this.rules.mode === 'core.zombies' ? PLAYERS_FACTION : null;
+    return this.rules.mode === 'core.coop' || this.rules.mode === 'core.zombies' || this.rules.mode === 'core.horde' ? PLAYERS_FACTION : null;
   }
 
   /** Kills per team in Team Deathmatch; objective modes keep their own score. */
@@ -2539,7 +2599,8 @@ export class Match {
       if (away.length) teamRoam.set(t.id, away);
     }
     const coop = this.rules.mode === 'core.coop';
-    const zombies = this.rules.mode === 'core.zombies';
+    // (Horde holds out the same way: the squad together against the waves.)
+    const zombies = this.rules.mode === 'core.zombies' || this.rules.mode === 'core.horde';
     const mounts = this.mounts.length ? this.mountViews(actors) : undefined;
     const noises = this.noises.length ? this.noises : undefined;
     // Living members of each side (a bot finds itself in its own list and skips it).
@@ -2819,7 +2880,7 @@ export class Match {
     const teams = this.teams;
     if (!d || !teams) return;
     const ft = this.fireteams;
-    const squads = (actors.length >= CLUSTER_MIN_PLAYERS || !!ft) && !this.mode && this.rules.mode !== 'core.coop' && this.rules.mode !== 'core.zombies';
+    const squads = (actors.length >= CLUSTER_MIN_PLAYERS || !!ft) && !this.mode && this.rules.mode !== 'core.coop' && this.rules.mode !== 'core.zombies' && this.rules.mode !== 'core.horde';
     const trips = this.botTrips();
     const all = trips.map((x) => x.trip);
     teams.forEach((t, i) => {
@@ -8186,7 +8247,7 @@ export class Match {
     for (const b of this.combatants()) {
       if (b.kind !== 'bot' || !b.alive || b === c || this.hostile(c, b)) continue;
       // Free-for-all has no side to order.
-      if (!this.teams && this.rules.mode !== 'core.coop' && this.rules.mode !== 'core.zombies') continue;
+      if (!this.teams && this.rules.mode !== 'core.coop' && this.rules.mode !== 'core.zombies' && this.rules.mode !== 'core.horde') continue;
       // A team leader's order reaches the whole team; anyone else's, the bots within earshot.
       if (!lead && horizontalDistance(b.move.pos, c.move.pos) > 30) continue;
       b.order = { kind, leader: c.slot, pos: { ...c.move.pos }, until: this.tick + TICK_RATE * 40 };

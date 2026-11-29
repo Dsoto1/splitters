@@ -399,6 +399,7 @@ const MODE_LINES: Record<GameMode, string> = {
   'core.breakthrough': 'Attack through the sectors, or hold each line.',
   'core.coop': "Your squad against the map's mission.",
   'core.zombies': 'Hold out against endless zombie waves.',
+  'core.horde': 'Hold out against waves of armed soldiers.',
   'core.discs': 'Knock rivals into the void with discs.',
 };
 /** One line on each mode, for its (i). */
@@ -415,6 +416,7 @@ const MODE_TIPS: Partial<Record<GameMode, string>> = {
   'core.breakthrough': "Asymmetric: the attackers push through the map's sectors in order (capture its zones, plant charges on its targets), with a limited pool of reinforcements and a clock that grows with every sector taken; the defenders respawn without end and hold each line in turn, falling back as it breaks.",
   'core.coop': 'Work through the mission with bot squadmates against the map\'s enemies.',
   'core.zombies': 'Hold out with your bot squad against endless waves of zombies. Each wave is bigger; the fallen come back when it is beaten.',
+  'core.horde': 'You and your bot squad against waves of armed soldiers: troopers first, then gunners, snipers and heavies. Each wave is bigger and tougher; between waves everyone is back on their feet, healed and resupplied. It ends when nobody is left standing: the wave you reached and your kills.',
   'core.discs': 'Ricochet-style: everyone starts with three bouncing discs and picks them up again where they land, like ammo (any disc will do). A hit knocks you about without hurting; knock someone into the void to score. Power discs (fast, triple, splitting, freeze) lie about the arena.',
 };
 
@@ -1226,10 +1228,10 @@ export class FrontEnd {
   /** Quick Play's choice: Team Deathmatch or Deathmatch (the last one picked marked and focused), the tutorial, or Match setup. */
   private quickPanel(): HTMLElement {
     const prefs = loadQuickPrefs();
-    const lines: Record<QuickMode, string> = { 'core.tdm': 'Two teams, a point a kill', 'core.deathmatch': 'Everyone for themselves' };
+    const lines: Record<QuickMode, string> = { 'core.tdm': 'Two teams, a point a kill', 'core.deathmatch': 'Everyone for themselves', 'core.horde': 'Your squad against the waves' };
     const modes = el('div', { class: 'qp-modes' });
     for (const mode of QUICK_MODES) {
-      const b = el('button', { type: 'button', class: 'qp-mode', id: mode === 'core.tdm' ? 'qp-tdm' : 'qp-dm' }, modeIcon(mode), el('b', { textContent: MODE_LABEL[mode] }), el('small', { textContent: lines[mode] }));
+      const b = el('button', { type: 'button', class: 'qp-mode', id: mode === 'core.tdm' ? 'qp-tdm' : mode === 'core.horde' ? 'qp-horde' : 'qp-dm' }, modeIcon(mode), el('b', { textContent: MODE_LABEL[mode] }), el('small', { textContent: lines[mode] }));
       b.dataset.mode = mode;
       if (mode === prefs.mode) b.append(el('i', { class: 'qp-last', textContent: 'Last played' }));
       b.addEventListener('click', () => void this.quickPlay(mode));
@@ -1917,7 +1919,7 @@ export class FrontEnd {
     const about = [map.metadata.description, map.metadata.author && !['Tile Trigger', 'ChronoSplit'].includes(map.metadata.author) ? `Map by ${map.metadata.author}` : '', `Made for ${rec.min}–${rec.max} players; ${spawnCount} spawn points.`].filter(Boolean).join('\n\n');
     // Breakthrough: up to each sector's time, for each round.
     const btLength = breakthrough ? Math.max(1, breakthroughSectors(map).length) * lim.minutes * (s.btSwap ? 2 : 1) : 0;
-    const length = coop ? (s.mode === 'core.zombies' ? 'Until the last wave' : 'Mission') : forts ? `~${Math.round((s.fortCycles ?? 1) * ((s.fortBuild ?? 2.5) + (s.fortCombat ?? 5)))} min` : breakthrough ? `up to ${btLength} min` : lim.minutes ? `~${lim.minutes} min` : 'No time limit';
+    const length = coop ? (s.mode === 'core.zombies' || s.mode === 'core.horde' ? 'Until the last wave' : 'Mission') : forts ? `~${Math.round((s.fortCycles ?? 1) * ((s.fortBuild ?? 2.5) + (s.fortCombat ?? 5)))} min` : breakthrough ? `up to ${btLength} min` : lim.minutes ? `~${lim.minutes} min` : 'No time limit';
     const toggleFit = () => {
       this.fitOpen = !this.fitOpen;
       this.refreshSetup();
