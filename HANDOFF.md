@@ -5,6 +5,9 @@ A briefing for the next Claude session or agent picking up this repo. Read
 
 History (older Landed notes, finished claims, old owner answers and the earlier sessions' "Start here" sections) lives in `docs/history/handoff-2026-11.md`; nothing was dropped. Keep this file to the current state, live claims, "Checking" lines and the last ~2 days of notes (docs/PROCESS.md, "HANDOFF stays short").
 
+## Horde mode, `wip/horde` (lane B's B2 agent, 2026-11-29)
+- **Claim:** a new mode, Horde (`core.horde`): you and your bot teammates (co-op, one side) against waves of armed NPC soldiers that think as bots (the NPC roles' bot brains: troopers first, then gunners, snipers and heavies), each wave bigger and tougher, a short breather between waves with everyone back and resupplied (health, armour, ammo, grenades), and at the end the wave reached and the team's kills. Built on Zombies' wave director (`sim/zombies.ts`, generalised with a tuning: Zombies unchanged) and the co-op side; selectable in Quick Play and Local (Match setup). Which maps play it is data (`HORDE_MAPS` in `sim/horde.ts`: well-tested TDM/DM maps), no map edits, no per-map code. Files: shared `sim/rules.ts`, `sim/zombies.ts`, new `sim/horde.ts`, `sim/match.ts`, `sim/matchSetup.ts`, `sim/hostControl.ts`, `bots/playbooks.ts`, `map/setupKinds.ts`, tests; client `frontend/quickPlay.ts`, `frontend/frontEnd.ts`, `frontend/modeIcons.ts`, `game/session.ts`, `game/hud.ts`, `game/hostPanel.ts`, `game/matchGoal.ts`; e2e (a `horde` flow); docs GAME_MODES, FEATURES, CHANGELOG. Post-match progression comes after, as its own item.
+
 ## For lane B (lead, 2026-11-29, later)
 - `wip/one-tap-play` conflicts with `wip/mantle` (now in train check/train-20261129-172448) in docs/FEATURES.md, e2e/flowMap.mjs and e2e/run.mjs. After that train lands: merge origin/main into wip/one-tap-play, keep both, re-check, Ready to land.
 - `wip/ping-recap` still needs origin/main (with assists) merged in (see the note above).
