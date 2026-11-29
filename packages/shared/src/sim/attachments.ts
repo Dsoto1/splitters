@@ -1,4 +1,5 @@
 import { ATTACHMENT_KINDS, ATTACHMENT_SLOT_CODES, ATTACHMENTS_PER_GUN, WEAPON_ATTACHMENTS, type AttachmentKind, type AttachmentMods, type AttachmentSlot } from '../content/attachments.generated.ts';
+import type { WeaponDefinition } from './weapons.ts';
 
 /**
  * Weapon attachments (QUEUE Features "Weapon attachments"; content/attachments.json; docs/GUNPLAY_SPEC.md §15,
@@ -73,6 +74,55 @@ export function attachmentMods(weapon: string, picks?: Readonly<Record<string, s
     }
   }
   return out;
+}
+
+/**
+ * A bipod's bracing (`braced`): crouched or prone (`stance` > 0), the kick both ways times it; standing, nothing. The
+ * other mods as they are.
+ */
+export function bracedMods(m: AttachmentMods, stance: number): AttachmentMods {
+  if (!m.braced || stance <= 0) return m;
+  return { ...m, climb: (m.climb ?? 1) * m.braced, sway: (m.sway ?? 1) * m.braced };
+}
+
+const fitted = new WeakMap<WeaponDefinition, Map<string, WeaponDefinition>>();
+
+/**
+ * `def` as an extended magazine fits it (`mag`: its rounds times it; `reload`: its reload times it): the same weapon
+ * (ID, code, model) with a bigger magazine and a slower reload, cached; `def` itself when nothing changes. The match
+ * gives a person's held gun this (Match.fitHeld), client prediction its own the same.
+ */
+export function fittedWeapon(def: WeaponDefinition, m: AttachmentMods): WeaponDefinition {
+  const mag = m.mag ?? 1;
+  const reload = m.reload ?? 1;
+  if ((mag === 1 && reload === 1) || def.magazine <= 0) return def;
+  const key = `${mag}/${reload}`;
+  let byKey = fitted.get(def);
+  if (!byKey) fitted.set(def, (byKey = new Map()));
+  let out = byKey.get(key);
+  if (out) return out;
+  const r = def.reload;
+  out = {
+    ...def,
+    magazine: Math.max(1, Math.round(def.magazine * mag)),
+    reloadTicks: Math.round(def.reloadTicks * reload),
+    ...(r ? { reload: r.type === 'magazine' ? { ...r, tactical: Math.round(r.tactical * reload), empty: Math.round(r.empty * reload) } : r } : {}),
+  };
+  byKey.set(key, out);
+  return out;
+}
+
+/** Each slot's name in the loadout and the pause menu. */
+export const ATTACHMENT_SLOT_NAMES: Readonly<Record<AttachmentSlot, string>> = { muzzle: 'Muzzle', underbarrel: 'Underbarrel', side: 'Side rail', magazine: 'Magazine' };
+
+/**
+ * Whether `kind` may go in `weapon`'s `slot` under `picks` without passing ATTACHMENTS_PER_GUN (the slot's own pick is
+ * replaced, so changing one never counts against it). Clearing a slot (`kind` empty) always may.
+ */
+export function attachmentRoom(weapon: string, slot: AttachmentSlot, kind: string, picks: Readonly<Record<string, string>>): boolean {
+  if (!kind) return true;
+  const others = SLOTS.filter((s) => s !== slot && picks[attachmentKey(weapon, s)]).length;
+  return others < ATTACHMENTS_PER_GUN;
 }
 
 /** A key naming a set of mods (gunplayWith's cache). */

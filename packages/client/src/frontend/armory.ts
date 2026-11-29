@@ -9,7 +9,7 @@ import { SOUNDS } from '../audio/audio.ts';
 import { MODEL_BASE, ModelLibrary } from '../content/models.ts';
 import { isMenuKey } from '../game/keyBindings.ts';
 import { opticChoices, opticOf } from '../game/optics.ts';
-import { ATTACHMENT_KINDS, attachmentChoices, attachmentKey, attachmentsOn } from '@tiletrigger/shared/attachments';
+import { ATTACHMENT_KINDS, ATTACHMENT_SLOT_NAMES, ATTACHMENTS_PER_GUN, attachmentChoices, attachmentKey, attachmentRoom, attachmentsOn } from '@tiletrigger/shared/attachments';
 import { PAD, glyphs } from '../inputMode.ts';
 import { myOpticFor, myOptics, setMyOptic } from '../opticPrefs.ts';
 import { armoryModel, armoryRole, armorySections, armoryStats, armoryTags, armoryText, loadArmoryFavs, toggleArmoryFav } from './armoryData.ts';
@@ -331,11 +331,17 @@ export function mountArmory(root: HTMLElement, host: ArmoryHost): ArmoryPage {
         const key = attachmentKey(d.id, slot);
         const pick = el('select', { id: `armory-attach-${slot}`, title: `The ${slot} attachment on the ${d.displayName}: kept for your loadout` }, el('option', { value: '', textContent: `No ${slot} attachment` }), ...kinds.map((k) => el('option', { value: k.id, textContent: k.name, selected: k.id === myOpticFor(key) })));
         pick.addEventListener('change', () => {
+          // At most a few on a gun (content/attachments.json perGun): a fourth is refused until one comes off.
+          if (!attachmentRoom(d.id, slot, pick.value, myOptics())) {
+            pick.value = myOpticFor(key) ?? '';
+            hint.textContent = `At most ${ATTACHMENTS_PER_GUN} attachments on a gun: take one off first.`;
+            return;
+          }
           setMyOptic(key, pick.value || null);
           hint.textContent = attachmentHint(d.id);
           if (onShow?.id === d.id) dressOptic(onShow, d);
         });
-        box.append(el('label', { class: 'armory-attach-row' }, el('span', { textContent: slot === 'muzzle' ? 'Muzzle' : 'Underbarrel' }), pick));
+        box.append(el('label', { class: 'armory-attach-row' }, el('span', { textContent: ATTACHMENT_SLOT_NAMES[slot] }), pick));
       }
       box.append(hint);
       sights.append(box);
@@ -594,5 +600,8 @@ export function attachmentEffect(m: (typeof ATTACHMENT_KINDS)[string]['mods']): 
   if ((m.ads ?? 1) < 1) out.push('faster aim');
   if ((m.ads ?? 1) > 1) out.push('a touch slower aim');
   if ((m.range ?? 1) < 1) out.push('slightly less range');
-  return out.join(', ');
+  if ((m.hip ?? 1) < 1) out.push('tighter hip-fire, a visible beam');
+  if (m.braced !== undefined) out.push('steady crouched or prone');
+  if ((m.mag ?? 1) > 1) out.push('more rounds, slower reload');
+  return out.join(', ') || 'a steady light beam';
 }

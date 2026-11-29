@@ -62,7 +62,7 @@ import {
 import { MAX_PLAYER_SLOTS, PLAYER, TICK_DT, TICK_RATE, type Stance } from './constants.ts';
 import { CORE_WEAPONS } from '../content/weapons.generated.ts';
 import { chosenOptic, cleanOpticChoices, magnifiedOptic, sameOpticChoices, type OpticChoices } from './opticChoice.ts';
-import { attachmentMods } from './attachments.ts';
+import { attachmentMods, bracedMods, fittedWeapon } from './attachments.ts';
 import type { AttachmentMods } from '../content/attachments.generated.ts';
 
 /** No attachments: nothing changes. */
@@ -3670,6 +3670,7 @@ export class Match {
       const seatNow = c.mount ? this.seatOf(c) : null;
       const gunSeat = this.gunSeatOf(c);
       const gun = gunSeat !== null ? this.mounts[c.mount!.index]!.guns[gunSeat]! : null;
+      if (c.kind === 'human') this.fitWeapons(c);
       // Nobody shoots from the plane's benches (everyone shares the hold before the drop).
       const held = gun ?? heldWeapon(c);
       // On a zipline one hand holds the trolley: sidearms and blades only.
@@ -4040,7 +4041,26 @@ export class Match {
 
   /** `def`'s gunplay in `c`'s hands: with the attachments they carry on it (gunplayWith). */
   private gunplayFor(c: Combatant | null | undefined, def: WeaponDefinition): Gunplay {
-    return c ? gunplayWith(def, this.modsFor(c, def.id)) : gunplayOf(def);
+    // (A bipod braces the gun crouched or prone.)
+    return c ? gunplayWith(def, bracedMods(this.modsFor(c, def.id), stanceOf(c.move))) : gunplayOf(def);
+  }
+
+  /**
+   * A person's guns as their attachments fit them (sim/attachments.ts fittedWeapon: an extended magazine's rounds and
+   * reload), each tick before their input: a pick changed mid-match changes the gun in hand; rounds over a smaller
+   * magazine are kept in the reserve.
+   */
+  private fitWeapons(c: Combatant): void {
+    for (const w of c.weapons.values()) {
+      const base = getWeapon(w.def.id);
+      const want = c.optics ? fittedWeapon(base, this.modsFor(c, base.id)) : base;
+      if (w.def === want) continue;
+      if (w.mag > want.magazine) {
+        w.reserve += w.mag - want.magazine;
+        w.mag = want.magazine;
+      }
+      w.def = want;
+    }
   }
 
   private fireNow(shooter: Combatant, def: Trigger, viewTick: number): void {
