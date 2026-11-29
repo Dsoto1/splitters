@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- **Colour-coded ammo and a new resupply crate.** Every typed ammo pickup is an ammo box in its ammo's colour (light yellow, rifle orange, shells red, sniper blue, explosives olive, cells mint, fuel orange-red, chem purple); a map's Ammo Box is now the Weapons Cache, also a prop in MapMaker.
 - **The owner's sound picks, round 3.** 45 weapons and 6 throwables play the sounds the owner chose in the Weapon Manager (fire, reload, impact, explosion, active); the fastest guns fire a short cut of their pick so shots don't cut each other off, and the Bubble Blaster's sizzle and the Vortex Grenade's vacuum loop smoothly while they last. The Swarm leaves the Sci-fi set (docs/AUDIO.md).
 - **Bigger, layered explosions.** A blast is now a near crack and boom with a far rumble that arrives later the farther away it is, sized by the blast (a grenade's pop to a rocket's or airstrike's boom), with a short echo under a roof and rubble after the big ones; several recordings per layer so repeats differ. A weapon's own Explosion sound still replaces the boom.
 - **Every recorded sound in the Weapon Manager.** 479 more Sonniss recordings are in its sound picker: guns, energy shots, handling, impacts, melee, casings, explosions, thunder, loops, engines, ambience beds, doors, foley, voices, creatures, UI and sci-fi effects. Each one loads only when you preview or pick it.
