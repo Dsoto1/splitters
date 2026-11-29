@@ -77,8 +77,8 @@ describe('parkour links', () => {
     expect(end.pos.x).toBeGreaterThan(9);
     expect(end.pos.y).toBeGreaterThan(1.9);
     expect(a.nav.findPath({ x: 0, y: 2, z: 8 }, { x: 15, y: 2, z: 8 })).not.toBeNull();
-    // (Never down into the gap's floor: nothing gets back up out of it.)
-    expect(a.nav.parkour.some((l) => l.kind === 'drop' && l.end.y < 0.5)).toBe(false);
+    // (Down into the gap's floor only with a way back up out of it: a mantle onto a platform, sim/moves.ts MANTLE.)
+    if (a.nav.parkour.some((l) => l.kind === 'drop' && l.end.y < 0.5)) expect(a.nav.parkour.some((l) => l.kind === 'up' && l.start.y < 0.5)).toBe(true);
     const b = mapNavigation(map);
     expect(b.nav.parkour).toEqual(a.nav.parkour);
     for (const x of [a, b]) {

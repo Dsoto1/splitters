@@ -7,6 +7,7 @@
   "look": "core.outlawranger",
   "group": "historical",
   "blood": "red",
+  "loadout": ["core.revolver", "core.sawed_off"],
   "nameTheme": "cowboy",
   "bio": "Rode in on a wanted poster. Rode out with the reward, and the horse.",
   "body": "female",

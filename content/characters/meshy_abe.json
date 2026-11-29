@@ -7,6 +7,7 @@
   "look": "core.abe",
   "group": "historical",
   "blood": "red",
+  "loadout": ["core.revolver", "core.lever_action"],
   "nameTheme": "myth",
   "bio": "Four score and seven rounds ago. Has never told a lie about a headshot.",
   "body": "male",

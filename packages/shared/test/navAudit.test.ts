@@ -61,11 +61,12 @@ describe('navigation audit', () => {
   });
 
   it('gives a ledge with no way down a drop link: a spawn point on it gets out (one way), and nothing is cut off', () => {
+    // (2.6 m: past a mantle's reach, sim/moves.ts MANTLE.)
     const map = yard([
       [0, 0, 0],
-      [10, 2, 10],
+      [10, 2.6, 10],
     ]);
-    map.entities.push(block('slab', [10, 10], [7, 2, 7]));
+    map.entities.push(block('slab', [10, 10], [7, 2.6, 7]));
     // Without drop links: the spawn point on the slab is cut off.
     const geometry = buildMapGeometry(map);
     const built = mapNavigation(map);
@@ -76,11 +77,11 @@ describe('navigation audit', () => {
     // With them (as the match builds it): a way down, not up.
     // (A parkour drop off it, nav/parkour.ts, or a trap exit when that's left out.)
     expect(built.nav.drops + built.nav.parkour.filter((l) => l.kind === 'drop').length).toBeGreaterThan(0);
-    expect(built.nav.findPath({ x: 10, y: 2, z: 10 }, { x: 0, y: 0, z: 0 })).not.toBeNull();
-    expect(built.nav.findPath({ x: 0, y: 0, z: 0 }, { x: 10, y: 2, z: 10 })).toBeNull();
+    expect(built.nav.findPath({ x: 10, y: 2.6, z: 10 }, { x: 0, y: 0, z: 0 })).not.toBeNull();
+    expect(built.nav.findPath({ x: 0, y: 0, z: 0 }, { x: 10, y: 2.6, z: 10 })).toBeNull();
     expect(auditNavigation(map, built.nav, built.physics, opts).issues).toEqual([]);
     // A goal on the slab, from the ground: as near as a route gets (beside it), remembered.
-    const si = built.nav.standIn({ x: 0, y: 0, z: 0 }, { x: 10, y: 2, z: 10 });
+    const si = built.nav.standIn({ x: 0, y: 0, z: 0 }, { x: 10, y: 2.6, z: 10 });
     expect(si?.exact).toBe(false);
     expect(si!.pos.y).toBeLessThan(0.5);
     expect(Math.hypot(si!.pos.x - 10, si!.pos.z - 10)).toBeLessThan(6);

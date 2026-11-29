@@ -7,6 +7,7 @@
   "look": "core.dustycolt",
   "group": "historical",
   "blood": "red",
+  "loadout": ["core.revolver", "core.lever_action"],
   "nameTheme": "cowboy",
   "bio": "Rode into the arena on a horse that has since left without him.",
   "body": "male",

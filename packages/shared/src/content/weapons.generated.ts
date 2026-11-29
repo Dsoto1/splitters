@@ -2782,10 +2782,147 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
       sound: 'fire.goo',
     },
   },
+  // description: A round bronze arena shield: hold it up to turn blows from the front, bash to shove.
+  // design: As the Space Shield: hits from attackers within 60 degrees of where you face lose 60 %; a bash for 30 that shoves (8 m/s); you move a little slower (0.93). Pairs with the Gladius.
+  // model: The Meshy community Ornate Gladiator Shield (CC0; owner's Drive, 2026-11-28), 0.62 m across; the knife is the fallback.
+  'core.gladiator_shield': {
+    id: 'core.gladiator_shield',
+    displayName: 'Gladiator Shield',
+    category: 'melee',
+    kind: 'melee',
+    slot: 1,
+    fireMode: 'semi',
+    damage: 30,
+    fireIntervalTicks: 36,
+    range: 2.1,
+    magazine: 0,
+    reserveMax: 0,
+    pickupAmmo: 0,
+    reloadTicks: 0,
+    raiseTicks: 16,
+    knockback: 8,
+    guard: { block: 0.6, arc: 120 },
+    handling: { move: 0.93 },
+    botDesirability: 0.3,
+    botRange: [0, 2],
+    pellets: 1,
+    spread: 0,
+    view: {
+      model: 'guns/gladiator_shield.glb',
+      held: { medium: 'guns/gladiator_shield.medium.glb', high: 'guns/gladiator_shield.high.glb' },
+      fallback: 'weapons/knife.glb',
+      viewOffset: [0.34, -0.44, 0.66],
+      tracer: '#d9b25a',
+      sound: 'fire.knife',
+      hold: { style: 'melee', grip: [0, 0, -0.05] },
+    },
+  },
+  // description: A tall tactical shield with a glass peek window: blocks more from the front, slows you more.
+  // design: Hits from attackers within 55 degrees of where you face lose 70 %; a bash for 25 that shoves hard (10 m/s); you move slower (0.88). Its peek window is clear glass (content/guns.json `glass`).
+  // model: The Meshy community Tactical Riot Shield, held (CC0; owner's Drive, 2026-11-28), 0.95 m tall, its window cut out and glazed, its cyan lines lit; the knife is the fallback. Its deployed version (guns/riot_shield_deployed.glb) is built for a deployable cover later.
+  'core.riot_shield': {
+    id: 'core.riot_shield',
+    displayName: 'Riot Shield',
+    category: 'melee',
+    kind: 'melee',
+    slot: 1,
+    fireMode: 'semi',
+    damage: 25,
+    fireIntervalTicks: 36,
+    range: 2.1,
+    magazine: 0,
+    reserveMax: 0,
+    pickupAmmo: 0,
+    reloadTicks: 0,
+    raiseTicks: 16,
+    knockback: 10,
+    guard: { block: 0.7, arc: 110 },
+    handling: { move: 0.88 },
+    botDesirability: 0.3,
+    botRange: [0, 2],
+    pellets: 1,
+    spread: 0,
+    view: {
+      model: 'guns/riot_shield.glb',
+      held: { medium: 'guns/riot_shield.medium.glb', high: 'guns/riot_shield.high.glb' },
+      fallback: 'weapons/knife.glb',
+      viewOffset: [0.4, -0.56, 0.85],
+      tracer: '#36d8ff',
+      sound: 'fire.knife',
+      hold: { style: 'melee', grip: [0, 0, -0.05] },
+    },
+  },
+  // description: A tall cowhide war shield: light, it turns blows from the front and lets you keep moving.
+  // design: Hits from attackers within 60 degrees of where you face lose 55 %; a bash for 25 that shoves (7 m/s); you move nearly at full speed (0.95). Pairs with the Spear.
+  // model: The Meshy community Zulu Ishlangu Shield (CC0; owner's Drive, 2026-11-28), 1.05 m tall; the knife is the fallback.
+  'core.zulu_shield': {
+    id: 'core.zulu_shield',
+    displayName: 'Zulu Shield',
+    category: 'melee',
+    kind: 'melee',
+    slot: 1,
+    fireMode: 'semi',
+    damage: 25,
+    fireIntervalTicks: 36,
+    range: 2.1,
+    magazine: 0,
+    reserveMax: 0,
+    pickupAmmo: 0,
+    reloadTicks: 0,
+    raiseTicks: 16,
+    knockback: 7,
+    guard: { block: 0.55, arc: 120 },
+    handling: { move: 0.95 },
+    botDesirability: 0.3,
+    botRange: [0, 2],
+    pellets: 1,
+    spread: 0,
+    view: {
+      model: 'guns/zulu_shield.glb',
+      held: { medium: 'guns/zulu_shield.medium.glb', high: 'guns/zulu_shield.high.glb' },
+      fallback: 'weapons/knife.glb',
+      viewOffset: [0.34, -0.5, 0.7],
+      tracer: '#e8e0d0',
+      sound: 'fire.knife',
+      hold: { style: 'melee', grip: [0, 0, -0.05] },
+    },
+  },
+  // description: The Roman short sword: quick thrusts, two to a body.
+  // design: Between the knife and the Katana: 55 a cut, two to a body, at 2.3 m, a cut every 0.4 s.
+  // model: The Meshy community Ornate Roman Gladius (CC0; owner's Drive, 2026-11-28), 0.66 m long, held by its grip; the knife is the fallback.
+  'core.gladius': {
+    id: 'core.gladius',
+    displayName: 'Gladius',
+    category: 'melee',
+    kind: 'melee',
+    slot: 1,
+    fireMode: 'semi',
+    damage: 55,
+    fireIntervalTicks: 24,
+    range: 2.3,
+    magazine: 0,
+    reserveMax: 0,
+    pickupAmmo: 0,
+    reloadTicks: 0,
+    raiseTicks: 12,
+    botDesirability: 0.4,
+    botRange: [0, 2.2],
+    pellets: 1,
+    spread: 0,
+    view: {
+      model: 'guns/gladius.glb',
+      held: { medium: 'guns/gladius.medium.glb', high: 'guns/gladius.high.glb' },
+      fallback: 'weapons/knife.glb',
+      viewOffset: [0.22, -0.24, 0.42],
+      tracer: '#ffffff',
+      sound: 'fire.knife',
+      hold: { style: 'melee', grip: [0, 0, -0.24] },
+    },
+  },
 };
 
 /** Network codes (wire and inventory key): never changed, never reused (content/codes.lock.json). */
-export const WEAPON_CODES: Readonly<Record<string, number>> = { 'core.knife': 1, 'core.pistol': 2, 'core.rifle': 3, 'core.shotgun': 4, 'core.sniper': 5, 'core.launcher': 6, 'core.smg': 7, 'core.rockets': 8, 'core.plasma': 9, 'core.pulse_pistol': 10, 'core.hand_cannon': 11, 'core.gilded_pistol': 12, 'core.flare_gun': 13, 'core.machine_pistol': 14, 'core.burst_rifle': 15, 'core.laser_rifle': 16, 'core.marksman': 17, 'core.sawed_off': 18, 'core.auto_shotgun': 19, 'core.flak': 20, 'core.railgun': 21, 'core.disc_launcher': 22, 'core.bubble_blaster': 23, 'core.goo_gun': 24, 'core.oil_slicker': 25, 'core.lmg': 26, 'core.nailgun': 27, 'core.swarm': 28, 'core.guided': 29, 'core.singularity': 30, 'core.arc_caster': 31, 'core.flamethrower': 32, 'core.freeze_ray': 33, 'core.mount_mg': 34, 'core.mount_rockets': 35, 'core.tank_cannon': 36, 'core.speeder_guns': 37, 'core.sentry_gun': 38, 'core.sentry_arc': 39, 'core.medkit': 40, 'core.grapple': 41, 'core.spear': 42, 'core.builder': 43, 'core.arena_disc': 44, 'core.blast_rockets': 45, 'core.medi_beam': 46, 'core.revolver': 47, 'core.battle_axe': 48, 'core.battle_rifle': 49, 'core.desert_carbine': 50, 'core.twin_rifle': 51, 'core.compact_carbine': 52, 'core.woodland_smg': 53, 'core.amarillo': 54, 'core.nova6': 55, 'core.lever_action': 56, 'core.runebreaker': 57, 'core.flintlock_pistol': 58, 'core.crossbow': 59, 'core.blaster_x42': 60, 'core.laser_blaster': 61, 'core.hornet': 62, 'core.katana': 63, 'core.scimitar': 64, 'core.baseball_bat': 65, 'core.space_shield': 66, 'core.heart_taser': 67 };
+export const WEAPON_CODES: Readonly<Record<string, number>> = { 'core.knife': 1, 'core.pistol': 2, 'core.rifle': 3, 'core.shotgun': 4, 'core.sniper': 5, 'core.launcher': 6, 'core.smg': 7, 'core.rockets': 8, 'core.plasma': 9, 'core.pulse_pistol': 10, 'core.hand_cannon': 11, 'core.gilded_pistol': 12, 'core.flare_gun': 13, 'core.machine_pistol': 14, 'core.burst_rifle': 15, 'core.laser_rifle': 16, 'core.marksman': 17, 'core.sawed_off': 18, 'core.auto_shotgun': 19, 'core.flak': 20, 'core.railgun': 21, 'core.disc_launcher': 22, 'core.bubble_blaster': 23, 'core.goo_gun': 24, 'core.oil_slicker': 25, 'core.lmg': 26, 'core.nailgun': 27, 'core.swarm': 28, 'core.guided': 29, 'core.singularity': 30, 'core.arc_caster': 31, 'core.flamethrower': 32, 'core.freeze_ray': 33, 'core.mount_mg': 34, 'core.mount_rockets': 35, 'core.tank_cannon': 36, 'core.speeder_guns': 37, 'core.sentry_gun': 38, 'core.sentry_arc': 39, 'core.medkit': 40, 'core.grapple': 41, 'core.spear': 42, 'core.builder': 43, 'core.arena_disc': 44, 'core.blast_rockets': 45, 'core.medi_beam': 46, 'core.revolver': 47, 'core.battle_axe': 48, 'core.battle_rifle': 49, 'core.desert_carbine': 50, 'core.twin_rifle': 51, 'core.compact_carbine': 52, 'core.woodland_smg': 53, 'core.amarillo': 54, 'core.nova6': 55, 'core.lever_action': 56, 'core.runebreaker': 57, 'core.flintlock_pistol': 58, 'core.crossbow': 59, 'core.blaster_x42': 60, 'core.laser_blaster': 61, 'core.hornet': 62, 'core.katana': 63, 'core.scimitar': 64, 'core.baseball_bat': 65, 'core.space_shield': 66, 'core.heart_taser': 67, 'core.gladiator_shield': 68, 'core.riot_shield': 69, 'core.zulu_shield': 70, 'core.gladius': 71 };
 
 /** Thrown equipment (G), in code order: a snapshot sends the code (its index here). */
 export const THROWABLES = ['frag', 'mine', 'sticky', 'incendiary', 'toxic', 'vortex', 'holy', 'cluster', 'sheep', 'airstrike', 'sandbag', 'dynamite', 'smoke', 'ammo_box'] as const;

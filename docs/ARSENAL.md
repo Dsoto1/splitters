@@ -218,6 +218,25 @@ The owner-approved candidates 1-6 of docs/GUNPLAY_AUDIT.md (its "Pass 2" section
 - **Lever action: not made.** The Frontier Rifle is a scoped modern rifle, not a lever gun, and no lever-action model
   is in the repo or the Drive.
 
+## Shields and the gladius (2026-11-28, thematic loadouts)
+
+Four melee weapons from the owner's Drive models (Meshy community CC0: pack `meshy-community-drive-1128` in
+content/guns.json; built by `tools/content/prepare-guns.mjs`), given first to the characters they suit
+(docs/CHARACTERS.md, "Thematic loadouts") and in the Armory like any weapon. The shields guard like the Space Shield
+(`guard`: share of damage blocked from the front, within its arc) and slow you a little (`handling.move`).
+
+| Weapon | Model | Guard | Notes |
+|---|---|---|---|
+| Gladiator Shield | a round Roman parma, 0.62 m | blocks 60 % within 120° | move 0.93 |
+| Riot Shield | the owner's SWAT shield, 0.95 m, its peek window cut out and glazed | blocks 70 % within 110° | move 0.88, a strong shove (knockback 10); see below |
+| Zulu Shield | an Ishlangu hide shield, 1.05 m | blocks 55 % within 120° | move 0.95 |
+| Gladius | a Roman short sword, 0.66 m | — | 55 damage, quick (24 ticks), 2.3 m reach |
+
+**Glass.** A model entry's `glass` (rules of `light` and `chroma`, like `glow`) moves the triangles whose texture
+there is window-coloured into their own clear, two-sided, see-through material (`glaze` in prepare-guns.mjs): the
+Riot Shield's window shows what is behind it from both sides. The deployed SWAT shield (`guns/riot_shield_deployed.glb`)
+is built with the same glass but not yet used: placing it as cover needs a cover kind beside the sandbags.
+
 ## Weapon replacements of 2026-11-28 (batch 3)
 
 Ten more of the owner's own Meshy models (Meshy, owned; docs/WEAPONS_INTAKE_1127.md, the "Replace" rows) and two of
