@@ -138,7 +138,7 @@ export async function openCharacterManager(engine: AbstractEngine, canvas: HTMLC
   // ---------------------------------------------------------------- the 3D view (the engine's canvas over the stage)
   const scene = new Scene(engine);
   scene.clearColor = new Color4(0.12, 0.14, 0.16, 1);
-  const camera = new ArcRotateCamera('cm-cam', Math.PI / 2, 1.3, 4.2, new Vector3(0, 0.95, 0), scene);
+  const camera = new ArcRotateCamera('cm-cam', Math.PI / 2, 1.42, 3.8, new Vector3(0, 1.0, 0), scene);
   camera.minZ = 0.05;
   camera.lowerRadiusLimit = 1.5;
   camera.upperRadiusLimit = 9;
@@ -146,7 +146,7 @@ export async function openCharacterManager(engine: AbstractEngine, canvas: HTMLC
   camera.attachControl(canvas, true);
   new HemisphericLight('cm-hemi', new Vector3(0.3, 1, 0.4), scene).intensity = 0.95;
   new DirectionalLight('cm-sun', new Vector3(-0.4, -1, 0.6), scene).intensity = 0.7;
-  const ground = CreateGround('cm-ground', { width: 8, height: 8 }, scene);
+  const ground = CreateGround('cm-ground', { width: 40, height: 40 }, scene);
   const gm = new StandardMaterial('cm-groundMat', scene);
   gm.diffuseColor = new Color3(0.26, 0.28, 0.31);
   ground.material = gm;
@@ -509,4 +509,5 @@ export async function openCharacterManager(engine: AbstractEngine, canvas: HTMLC
   };
   renderList();
   select(selected ?? rowsView(edits, rows)[0]!.looks[0]!);
+  list.querySelector(`.cm-card[data-look="${selected}"]`)?.scrollIntoView({ block: 'center' });
 }
