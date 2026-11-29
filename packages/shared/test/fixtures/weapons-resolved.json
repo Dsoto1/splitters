@@ -7536,6 +7536,314 @@
     "legs": 0.75,
     "arms": 0.9
    }
+  },
+  {
+   "code": 68,
+   "id": "core.gladiator_shield",
+   "def": {
+    "id": "core.gladiator_shield",
+    "displayName": "Gladiator Shield",
+    "category": "melee",
+    "kind": "melee",
+    "slot": 1,
+    "fireMode": "semi",
+    "damage": 30,
+    "fireIntervalTicks": 36,
+    "range": 2.1,
+    "magazine": 0,
+    "reserveMax": 0,
+    "pickupAmmo": 0,
+    "reloadTicks": 0,
+    "raiseTicks": 16,
+    "knockback": 8,
+    "guard": {
+     "block": 0.6,
+     "arc": 120
+    },
+    "handling": {
+     "move": 0.93
+    },
+    "botDesirability": 0.3,
+    "botRange": [
+     0,
+     2
+    ],
+    "pellets": 1,
+    "spread": 0,
+    "view": {
+     "model": "guns/gladiator_shield.glb",
+     "held": {
+      "medium": "guns/gladiator_shield.medium.glb",
+      "high": "guns/gladiator_shield.high.glb"
+     },
+     "fallback": "weapons/knife.glb",
+     "viewOffset": [
+      0.34,
+      -0.44,
+      0.66
+     ],
+     "tracer": "#d9b25a",
+     "sound": "fire.knife",
+     "hold": {
+      "style": "melee",
+      "grip": [
+       0,
+       0,
+       -0.05
+      ]
+     }
+    }
+   },
+   "gunplay": {
+    "family": null,
+    "ballistic": null,
+    "accuracy": null,
+    "kick": null,
+    "reload": {
+     "type": "magazine",
+     "tactical": 0,
+     "empty": 0,
+     "out": 0.35,
+     "in": 1
+    },
+    "falloff": null,
+    "handling": {
+     "move": 0.93,
+     "sprintExit": 0
+    },
+    "head": 2,
+    "legs": 0.75,
+    "arms": 0.9
+   }
+  },
+  {
+   "code": 69,
+   "id": "core.riot_shield",
+   "def": {
+    "id": "core.riot_shield",
+    "displayName": "Riot Shield",
+    "category": "melee",
+    "kind": "melee",
+    "slot": 1,
+    "fireMode": "semi",
+    "damage": 25,
+    "fireIntervalTicks": 36,
+    "range": 2.1,
+    "magazine": 0,
+    "reserveMax": 0,
+    "pickupAmmo": 0,
+    "reloadTicks": 0,
+    "raiseTicks": 16,
+    "knockback": 10,
+    "guard": {
+     "block": 0.7,
+     "arc": 110
+    },
+    "handling": {
+     "move": 0.88
+    },
+    "botDesirability": 0.3,
+    "botRange": [
+     0,
+     2
+    ],
+    "pellets": 1,
+    "spread": 0,
+    "view": {
+     "model": "guns/riot_shield.glb",
+     "held": {
+      "medium": "guns/riot_shield.medium.glb",
+      "high": "guns/riot_shield.high.glb"
+     },
+     "fallback": "weapons/knife.glb",
+     "viewOffset": [
+      0.34,
+      -0.5,
+      0.7
+     ],
+     "tracer": "#36d8ff",
+     "sound": "fire.knife",
+     "hold": {
+      "style": "melee",
+      "grip": [
+       0,
+       0,
+       -0.05
+      ]
+     }
+    }
+   },
+   "gunplay": {
+    "family": null,
+    "ballistic": null,
+    "accuracy": null,
+    "kick": null,
+    "reload": {
+     "type": "magazine",
+     "tactical": 0,
+     "empty": 0,
+     "out": 0.35,
+     "in": 1
+    },
+    "falloff": null,
+    "handling": {
+     "move": 0.88,
+     "sprintExit": 0
+    },
+    "head": 2,
+    "legs": 0.75,
+    "arms": 0.9
+   }
+  },
+  {
+   "code": 70,
+   "id": "core.zulu_shield",
+   "def": {
+    "id": "core.zulu_shield",
+    "displayName": "Zulu Shield",
+    "category": "melee",
+    "kind": "melee",
+    "slot": 1,
+    "fireMode": "semi",
+    "damage": 25,
+    "fireIntervalTicks": 36,
+    "range": 2.1,
+    "magazine": 0,
+    "reserveMax": 0,
+    "pickupAmmo": 0,
+    "reloadTicks": 0,
+    "raiseTicks": 16,
+    "knockback": 7,
+    "guard": {
+     "block": 0.55,
+     "arc": 120
+    },
+    "handling": {
+     "move": 0.95
+    },
+    "botDesirability": 0.3,
+    "botRange": [
+     0,
+     2
+    ],
+    "pellets": 1,
+    "spread": 0,
+    "view": {
+     "model": "guns/zulu_shield.glb",
+     "held": {
+      "medium": "guns/zulu_shield.medium.glb",
+      "high": "guns/zulu_shield.high.glb"
+     },
+     "fallback": "weapons/knife.glb",
+     "viewOffset": [
+      0.34,
+      -0.5,
+      0.7
+     ],
+     "tracer": "#e8e0d0",
+     "sound": "fire.knife",
+     "hold": {
+      "style": "melee",
+      "grip": [
+       0,
+       0,
+       -0.05
+      ]
+     }
+    }
+   },
+   "gunplay": {
+    "family": null,
+    "ballistic": null,
+    "accuracy": null,
+    "kick": null,
+    "reload": {
+     "type": "magazine",
+     "tactical": 0,
+     "empty": 0,
+     "out": 0.35,
+     "in": 1
+    },
+    "falloff": null,
+    "handling": {
+     "move": 0.95,
+     "sprintExit": 0
+    },
+    "head": 2,
+    "legs": 0.75,
+    "arms": 0.9
+   }
+  },
+  {
+   "code": 71,
+   "id": "core.gladius",
+   "def": {
+    "id": "core.gladius",
+    "displayName": "Gladius",
+    "category": "melee",
+    "kind": "melee",
+    "slot": 1,
+    "fireMode": "semi",
+    "damage": 55,
+    "fireIntervalTicks": 24,
+    "range": 2.3,
+    "magazine": 0,
+    "reserveMax": 0,
+    "pickupAmmo": 0,
+    "reloadTicks": 0,
+    "raiseTicks": 12,
+    "botDesirability": 0.4,
+    "botRange": [
+     0,
+     2.2
+    ],
+    "pellets": 1,
+    "spread": 0,
+    "view": {
+     "model": "guns/gladius.glb",
+     "held": {
+      "medium": "guns/gladius.medium.glb",
+      "high": "guns/gladius.high.glb"
+     },
+     "fallback": "weapons/knife.glb",
+     "viewOffset": [
+      0.22,
+      -0.24,
+      0.42
+     ],
+     "tracer": "#ffffff",
+     "sound": "fire.knife",
+     "hold": {
+      "style": "melee",
+      "grip": [
+       0,
+       0,
+       -0.24
+      ]
+     }
+    }
+   },
+   "gunplay": {
+    "family": null,
+    "ballistic": null,
+    "accuracy": null,
+    "kick": null,
+    "reload": {
+     "type": "magazine",
+     "tactical": 0,
+     "empty": 0,
+     "out": 0.35,
+     "in": 1
+    },
+    "falloff": null,
+    "handling": {
+     "move": 1,
+     "sprintExit": 0
+    },
+    "head": 2,
+    "legs": 0.75,
+    "arms": 0.9
+   }
   }
  ],
  "bySlot": [
@@ -7550,6 +7858,10 @@
   "core.scimitar",
   "core.baseball_bat",
   "core.space_shield",
+  "core.gladiator_shield",
+  "core.riot_shield",
+  "core.zulu_shield",
+  "core.gladius",
   "core.pistol",
   "core.pulse_pistol",
   "core.hand_cannon",

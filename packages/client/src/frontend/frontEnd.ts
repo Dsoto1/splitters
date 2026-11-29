@@ -1,4 +1,5 @@
 import { roomLightsOn, saveRoomLights } from '../game/roomLights.ts';
+import { thematicLoadout, withThematic } from '@tiletrigger/shared/characterLoadouts';
 import { unlistedMapNotice } from './mapNotice.ts';
 import {
   COMBAT_RULE_KEYS,
@@ -3125,9 +3126,13 @@ export class FrontEnd {
       'div',
       { class: 'loadout' },
       el('h4', { textContent: kitSet.id === 'standard' ? 'Loadout' : `Loadout · ${kitSet.name}` }),
-      ...(kitSet.spawn ?? DEFAULT_RULES[this.setup.mode]?.startingWeapons ?? DEFAULT_RULES['core.deathmatch'].startingWeapons).map((w) => {
+      // The character's thematic loadout in place of the kit's weapons in its slots (shared sim/characterLoadouts.ts).
+      ...withThematic(kitSet.spawn ?? DEFAULT_RULES[this.setup.mode]?.startingWeapons ?? DEFAULT_RULES['core.deathmatch'].startingWeapons, id).map((w) => {
         const icon = weaponIcon(w, 'wicon large');
-        return el('span', { title: getWeapon(w).displayName }, ...(icon ? [icon] : []), getWeapon(w).displayName);
+        const own = thematicLoadout(id)?.includes(w);
+        const span = el('span', { title: own ? `${getWeapon(w).displayName}: ${name}'s own (your class or Try it pick still wins)` : getWeapon(w).displayName }, ...(icon ? [icon] : []), getWeapon(w).displayName);
+        if (own) span.dataset.thematic = w;
+        return span;
       }),
       ...(kitSet.randomGun ? [el('span', { title: `A random main gun of the ${kitSet.name} set, a new one each life` }, '＋ A random gun each life')] : []),
       el('span', { title: `${grenade} (${keyFor('throw')})` }, `● ${grenades.length > 3 ? 'A grenade of the set each life' : grenade}`),
