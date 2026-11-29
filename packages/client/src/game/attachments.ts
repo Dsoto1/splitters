@@ -130,8 +130,10 @@ const LIGHT_LENGTH = 6;
  * and drawn without depth writes, so it neither lights the world nor flickers.
  */
 function beamOn(holder: TransformNode, k: AttachmentKind, own: boolean, scene: Scene): void {
-  const calm = reduceFlashing();
   const laser = k.beam === 'laser';
+  // A light's cone seen from behind your own gun is only a pale haze over the middle of the view: others see it.
+  if (!laser && own) return;
+  const calm = reduceFlashing();
   const length = laser ? LASER_LENGTH : LIGHT_LENGTH;
   const mesh: Mesh = CreateCylinder(`beam_${k.beam}`, laser ? { height: length, diameter: 0.004, tessellation: 6 } : { height: length, diameterTop: 1.6, diameterBottom: 0.04, tessellation: 16, cap: 0 }, scene);
   const m = new StandardMaterial(`beamMat_${k.beam}`, scene);
@@ -149,5 +151,4 @@ function beamOn(holder: TransformNode, k: AttachmentKind, own: boolean, scene: S
   mesh.position.z = k.half[2] + length / 2 / (holder.scaling.z || 1);
   mesh.scaling.setAll(1 / (holder.scaling.x || 1));
   // (In the world's rendering group even on your own gun: walls hide it, as they would a real beam.)
-  void own;
 }
