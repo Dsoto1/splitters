@@ -1333,7 +1333,7 @@
   {
    "item": {
     "id": "core.weapon_heart_taser",
-    "displayName": "Heart Taser",
+    "displayName": "Heart Seeker",
     "effect": {
      "kind": "weapon",
      "weapon": "core.heart_taser"

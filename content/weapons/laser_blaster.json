@@ -28,20 +28,20 @@
   "botDesirability": 0.5,
   "botRange": [2, 28],
   "view": {
-    "model": "guns/laser_blaster.glb",
-    "held": { "medium": "guns/laser_blaster.medium.glb", "high": "guns/laser_blaster.high.glb" },
+    "model": "guns/laser_blaster_pistol.glb",
+    "held": { "medium": "guns/laser_blaster_pistol.medium.glb", "high": "guns/laser_blaster_pistol.high.glb" },
     "fallback": "weapons/pulse_pistol.glb",
     "viewOffset": [0.2, -0.18, 0.42],
     "tracer": "#46c8ff",
-    "hold": { "style": "pistol", "grip": [0, -0.03, -0.08], "support": [-0.02, -0.04, -0.07], "rake": 25 },
+    "hold": { "style": "pistol", "grip": [0, -0.035, -0.09], "support": [-0.02, -0.045, -0.08], "rake": 22 },
     "reloadSound": "reload.bolt",
-    "muzzleAt": [0, 0.0, 0.125],
+    "muzzleAt": [0, 0.055, 0.135],
     "beam": true,
     "sound": "fire.laser.b"
   },
   "notes": {
     "description": "A sidearm that never reloads: instant laser shots until it overheats.",
     "design": "A sidearm that never reloads: blue laser shots (20, five to a body, 0.53 s), instant, but every shot heats it; nine quick shots overheat it and it locks until it cools. Pace your trigger and it never runs dry.",
-    "model": "The Meshy community Laser Blaster Gun (CC0); the kit pulse pistol is the fallback."
+    "model": "The owner's Laser Blaster Pistol (Meshy, owned; content/guns.json, 2026-11-29): 0.27 m, held copies a 40,000-triangle cut, its copper coils lit (glow). The kit pulse pistol is the fallback."
   }
 }

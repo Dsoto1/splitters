@@ -516,24 +516,6 @@
       "normalSize": 256
     },
     {
-      "out": "guns/plasma_defender.glb",
-      "pack": "meshy-community-drive-1106c",
-      "glb": "Meshy_AI_Plasma_Defender_1106214346_texture.glb",
-      "label": "Plasma Defender (Meshy Community download, 2026-11-06): the Pulse Pistol",
-      "forward": "-x",
-      "length": 0.28,
-      "triangles": 8000,
-      "maxError": 0.03,
-      "surface": "rebake",
-      "pbr": true,
-      "held": true,
-      "budget": "hero",
-      "lod": [
-        0.2,
-        12
-      ]
-    },
-    {
       "out": "guns/scrapfire.glb",
       "pack": "meshy-community-drive-1106c",
       "glb": "Meshy_AI_Scrapfire_Assault_Bla_1106214428_texture.glb",
@@ -1054,60 +1036,6 @@
       ]
     },
     {
-      "out": "guns/laser_blaster.glb",
-      "pack": "meshy-community-drive-1118",
-      "glb": "Meshy_AI_Laser_Blaster_Gun_1118140001_texture.glb",
-      "label": "Laser Blaster Gun (Meshy Community download, owner's Drive, 2026-11-18): the Laser Blaster",
-      "forward": "-x",
-      "length": 0.25,
-      "triangles": 8000,
-      "maxError": 0.03,
-      "surface": "rebake",
-      "pbr": true,
-      "held": true,
-      "budget": "hero",
-      "lod": [
-        0.2,
-        12
-      ]
-    },
-    {
-      "out": "guns/hornet.glb",
-      "pack": "meshy-community-drive-1118",
-      "glb": "Meshy_AI_Hornet_Carbine_1118134423_texture.glb",
-      "label": "Hornet Carbine (Meshy Community download, owner's Drive, 2026-11-18): the Hornet",
-      "forward": "-x",
-      "length": 0.32,
-      "triangles": 10000,
-      "maxError": 0.03,
-      "surface": "rebake",
-      "pbr": true,
-      "held": true,
-      "budget": "hero",
-      "lod": [
-        0.2,
-        12
-      ]
-    },
-    {
-      "out": "guns/rustworn.glb",
-      "pack": "meshy-community-drive-1118",
-      "glb": "Meshy_AI_Rustworn_Pulse_Carbin_1118134220_texture.glb",
-      "label": "Rustworn Pulse Carbine (Meshy Community download, owner's Drive, 2026-11-18): the Flak Cannon",
-      "forward": "-x",
-      "length": 0.44,
-      "triangles": 10000,
-      "maxError": 0.03,
-      "surface": "rebake",
-      "pbr": true,
-      "held": true,
-      "budget": "hero",
-      "lod": [
-        0.2,
-        12
-      ]
-    },
-    {
       "out": "guns/arcstorm.glb",
       "pack": "meshy-community-drive-1118",
       "glb": "Meshy_AI_Arcstorm_Carbine_1118134234_texture.glb",
@@ -1124,24 +1052,6 @@
         0.2,
         12
       ]
-    },
-    {
-      "out": "guns/heart_taser.glb",
-      "pack": "meshy-community-drive-1118",
-      "glb": "Meshy_AI_Heart_Taser_1118135943_texture.glb",
-      "label": "Heart Taser (Meshy Community download, owner's Drive, 2026-11-18): the Heart Taser",
-      "forward": "-x",
-      "length": 0.23,
-      "triangles": 8000,
-      "held": true,
-      "budget": "hero",
-      "lod": [
-        0.2,
-        12
-      ],
-      "maxError": 0.03,
-      "surface": "rebake",
-      "pbr": true
     },
     {
       "out": "guns/slime.glb",
@@ -2244,6 +2154,173 @@
         0.2,
         12
       ]
+    },
+    {
+      "out": "guns/hornet_needler.glb",
+      "pack": "meshy-owned-drive-1127",
+      "glb": "Meshy_AI_Hornet_Needler_Weapon_3D_20261128_image-to-3d-texture.glb",
+      "label": "Hornet Needler: the Hornet (the owner's own Meshy model, owner's Drive, 2026-11-28), its amber panels gently lit",
+      "forward": "-x",
+      "length": 0.32,
+      "triangles": 9000,
+      "maxError": 0.02,
+      "surface": "rebake",
+      "pbr": true,
+      "held": true,
+      "heldTriangles": 40000,
+      "heldMaxError": 0.004,
+      "heldBudget": "heldHero",
+      "budget": "hero",
+      "lod": [
+        0.2,
+        12
+      ],
+      "glow": {
+        "color": "#ffb020",
+        "strength": 0.5
+      }
+    },
+    {
+      "out": "guns/heavy_flak.glb",
+      "pack": "meshy-owned-drive-1127",
+      "glb": "Meshy_AI_Heavy_Flak_Cannon_3D_20261128_image-to-3d-texture.glb",
+      "label": "Heavy Flak Cannon: the Flak Cannon (the owner's own Meshy model, owner's Drive, 2026-11-28)",
+      "forward": "-x",
+      "length": 0.8,
+      "triangles": 12000,
+      "maxError": 0.02,
+      "surface": "rebake",
+      "pbr": true,
+      "held": true,
+      "heldTriangles": 50000,
+      "heldMaxError": 0.004,
+      "heldBudget": "heldHero",
+      "budget": "hero",
+      "lod": [
+        0.2,
+        12
+      ]
+    },
+    {
+      "out": "guns/laser_blaster_pistol.glb",
+      "pack": "meshy-owned-drive-1127",
+      "glb": "Meshy_AI_Laser_Blaster_Pistol_3D_20261128_image-to-3d-texture.glb",
+      "label": "Laser Blaster Pistol: the Laser Blaster (the owner's own Meshy model, owner's Drive, 2026-11-28), its copper coils lit",
+      "forward": "-x",
+      "length": 0.27,
+      "triangles": 9000,
+      "maxError": 0.02,
+      "surface": "rebake",
+      "pbr": true,
+      "held": true,
+      "heldTriangles": 40000,
+      "heldMaxError": 0.004,
+      "heldBudget": "heldHero",
+      "budget": "hero",
+      "lod": [
+        0.2,
+        12
+      ],
+      "glow": {
+        "color": "#ff8a3a",
+        "strength": 0.6
+      }
+    },
+    {
+      "out": "guns/pulse_pistol_cyan.glb",
+      "pack": "meshy-owned-drive-1127",
+      "glb": "Meshy_AI_Pulse_Pistol_3D_20261128_image-to-3d-texture.glb",
+      "label": "Pulse Pistol: the Pulse Pistol (the owner's own Meshy model, owner's Drive, 2026-11-28), its cyan cells lit",
+      "forward": "-x",
+      "length": 0.26,
+      "triangles": 9000,
+      "maxError": 0.02,
+      "surface": "rebake",
+      "pbr": true,
+      "held": true,
+      "heldTriangles": 40000,
+      "heldMaxError": 0.004,
+      "heldBudget": "heldHero",
+      "budget": "hero",
+      "lod": [
+        0.2,
+        12
+      ],
+      "glow": {
+        "color": "#36d8ff",
+        "strength": 0.8
+      }
+    },
+    {
+      "out": "guns/heart_seeker.glb",
+      "pack": "meshy-owned-drive-1127",
+      "glb": "Meshy_AI_Heart_Seeker_Health_Gun_3D_20261128_image-to-3d-texture.glb",
+      "label": "Heart Seeker Health Gun: the Heart Seeker (the owner's own Meshy model, owner's Drive, 2026-11-28), its emerald nanite chamber lit, its red crosses recoloured green (as the medkit's)",
+      "forward": "-x",
+      "length": 0.28,
+      "triangles": 9000,
+      "maxError": 0.02,
+      "surface": "rebake",
+      "pbr": true,
+      "held": true,
+      "heldTriangles": 40000,
+      "heldMaxError": 0.004,
+      "heldBudget": "heldHero",
+      "budget": "hero",
+      "lod": [
+        0.2,
+        12
+      ],
+      "glow": {
+        "color": "#3cff7a",
+        "strength": 0.7
+      },
+      "tint": {
+        "color": "#2f9a46",
+        "warm": [
+          110,
+          60,
+          60
+        ]
+      }
+    },
+    {
+      "out": "guns/fort_builder.glb",
+      "pack": "meshy-owned-drive-1127",
+      "glb": "Meshy_AI_Fort_Wars_Building_Tool_3D_20261128_image-to-3d-texture.glb",
+      "label": "Fort Wars Building Tool: the Builder (the owner's own Meshy model, owner's Drive, 2026-11-28), its blueprint screen lit",
+      "forward": "-x",
+      "length": 0.42,
+      "triangles": 9000,
+      "maxError": 0.02,
+      "surface": "rebake",
+      "pbr": true,
+      "held": true,
+      "heldTriangles": 40000,
+      "heldMaxError": 0.004,
+      "heldBudget": "heldHero",
+      "budget": "hero",
+      "lod": [
+        0.2,
+        12
+      ],
+      "glow": {
+        "color": "#3a9cff",
+        "strength": 0.6
+      }
+    },
+    {
+      "out": "guns/fort_builder_plain.glb",
+      "pack": "meshy-owned-drive-1127",
+      "glb": "Meshy_AI_Fort_Wars_Building_Tool_3D_20261128_image-to-3d-texture.glb",
+      "label": "Fort Wars Building Tool, untextured (the owner's own Meshy model, owner's Drive, 2026-11-28) and its untextured copy: one plain colour for the game to tint",
+      "flat": "#e6e6e6",
+      "forward": "-x",
+      "length": 0.42,
+      "triangles": 7500,
+      "maxError": 0.02,
+      "surface": "rebake",
+      "normalSize": 256
     }
   ]
 }

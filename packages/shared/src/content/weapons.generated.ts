@@ -406,7 +406,7 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
   // range: Best within 15 m: full damage, 5 body shots. Down to 30 % (14 shots) by 45 m; reaches 90 m. Hitscan: by distance.
   // recoil: `kick` is the legacy camera kick folded into family-style kick (identical to what gunplayOf derived from `recoil.kick`). `recoil` is the legacy spread bloom, kept as it was: the family spread model can't reproduce it exactly (docs/CONTENT_SCALABILITY.md, step 4).
   // group: The extended arsenal: every one fires differently. 2: sidearms.
-  // model: The Meshy community Plasma Defender (CC0 per the owner; content/guns.json), replacing the Meshy community ornate handgun (still built), the kit sci-fi pistol as the fallback.
+  // model: The owner's Pulse Pistol (Meshy, owned; content/guns.json, 2026-11-29): 0.26 m, held copies a 40,000-triangle cut, its cyan cells lit (glow). The kit pulse pistol is the fallback.
   'core.pulse_pistol': {
     id: 'core.pulse_pistol',
     displayName: 'Pulse Pistol',
@@ -440,13 +440,13 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     akimbo: { as: 'pistol' },
     pellets: 1,
     view: {
-      model: 'guns/plasma_defender.glb',
-      held: { medium: 'guns/plasma_defender.medium.glb', high: 'guns/plasma_defender.high.glb' },
+      model: 'guns/pulse_pistol_cyan.glb',
+      held: { medium: 'guns/pulse_pistol_cyan.medium.glb', high: 'guns/pulse_pistol_cyan.high.glb' },
       viewOffset: [0.2, -0.18, 0.42],
       tracer: '#c69bff',
-      hold: { style: 'pistol', grip: [0, -0.04, -0.1], support: [-0.02, -0.05, -0.09], rake: 34 },
+      hold: { style: 'pistol', grip: [0, -0.03, -0.09], support: [-0.02, -0.04, -0.08], rake: 25 },
       reloadSound: 'reload.start.c',
-      muzzleAt: [0, 0.03, 0.135],
+      muzzleAt: [0, 0.05, 0.13],
       fallback: 'weapons/pulse_pistol.glb',
       sound: 'fire.pulse.c',
       beam: true,
@@ -814,7 +814,7 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
   },
   // description: Bursting shards that bounce off walls: wide, messy and hard to dodge up close.
   // group: The extended arsenal: every one fires differently. 4: shotguns.
-  // model: The Meshy community Rustworn Pulse Carbine (CC0; weapons intake of 2026-11-18), a heavy scrap receiver held at the hip and shoulder; the kit flak cannon is the fallback.
+  // model: The owner's Heavy Flak Cannon (Meshy, owned; content/guns.json, 2026-11-29): 0.8 m, two barrels over a shrapnel drum (drawn further out and lower so it covers under 11 % of the screen), held copies a 50,000-triangle cut; the hands on its two pistol grips. The kit flak cannon is the fallback.
   'core.flak': {
     id: 'core.flak',
     displayName: 'Flak Cannon',
@@ -848,14 +848,14 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     damage: 0,
     range: 120,
     view: {
-      model: 'guns/rustworn.glb',
-      held: { medium: 'guns/rustworn.medium.glb', high: 'guns/rustworn.high.glb' },
+      model: 'guns/heavy_flak.glb',
+      held: { medium: 'guns/heavy_flak.medium.glb', high: 'guns/heavy_flak.high.glb' },
       fallback: 'weapons/flak.glb',
-      viewOffset: [0.21, -0.22, 0.5],
+      viewOffset: [0.23, -0.25, 0.6],
       tracer: '#ffcf6a',
-      hold: { style: 'long', grip: [0, -0.053, -0.088], support: [0, -0.025, 0.132], shoulder: [0, 0.07, -0.22] },
+      hold: { style: 'long', grip: [0, -0.05, -0.29], support: [0, -0.08, 0.06], shoulder: [0, 0.05, -0.38] },
       reloadSound: 'reload.end.c',
-      muzzleAt: [0, 0.106, 0.22],
+      muzzleAt: [0, 0.09, 0.4],
       sound: 'fire.flak',
     },
   },
@@ -1798,6 +1798,7 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
       hold: { style: 'pistol', grip: [0, 0, -0.35] },
     },
   },
+  // model: The owner's Fort Wars Building Tool (Meshy, owned; content/guns.json, 2026-11-29): 0.42 m, held by its D-handle like a pistol, held copies a 40,000-triangle cut, its blueprint screen lit (glow); an untextured copy (guns/fort_builder_plain.glb) is built for tinting, not drawn yet. The hammer built in code is the fallback.
   // description: Fort Wars' tool: places and picks up the pieces of your fort while the build phase lasts.
   // design: Fort Wars: held through the build phase; the mode turns its clicks into placing and picking up pieces.
   'core.builder': {
@@ -1819,11 +1820,13 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     pellets: 1,
     spread: 0,
     view: {
-      model: 'procedural/builder',
+      model: 'guns/fort_builder.glb',
+      fallback: 'procedural/builder',
+      held: { medium: 'guns/fort_builder.medium.glb', high: 'guns/fort_builder.high.glb' },
       viewOffset: [0.22, -0.2, 0.4],
       tracer: '#ffffff',
       sound: 'land',
-      hold: { style: 'melee', grip: [0, 0, -0.1] },
+      hold: { style: 'pistol', grip: [0, -0.03, -0.175], support: [-0.02, -0.04, -0.165], rake: 25 },
     },
   },
   // model: The owner's Horizontal Disc Crossbow (Meshy, owned; content/guns.json, 2026-11-28): 0.9 m, its bow 0.87 m across (drawn further out and lower so it covers under 11 % of the screen), held copies a 50,000-triangle cut, its cyan lines lit (glow). The kit disc launcher is the fallback.
@@ -2547,7 +2550,7 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
   },
   // description: A sidearm that never reloads: instant laser shots until it overheats.
   // design: A sidearm that never reloads: blue laser shots (20, five to a body, 0.53 s), instant, but every shot heats it; nine quick shots overheat it and it locks until it cools. Pace your trigger and it never runs dry.
-  // model: The Meshy community Laser Blaster Gun (CC0); the kit pulse pistol is the fallback.
+  // model: The owner's Laser Blaster Pistol (Meshy, owned; content/guns.json, 2026-11-29): 0.27 m, held copies a 40,000-triangle cut, its copper coils lit (glow). The kit pulse pistol is the fallback.
   'core.laser_blaster': {
     id: 'core.laser_blaster',
     displayName: 'Laser Blaster',
@@ -2571,21 +2574,21 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     pellets: 1,
     raiseTicks: 20,
     view: {
-      model: 'guns/laser_blaster.glb',
-      held: { medium: 'guns/laser_blaster.medium.glb', high: 'guns/laser_blaster.high.glb' },
+      model: 'guns/laser_blaster_pistol.glb',
+      held: { medium: 'guns/laser_blaster_pistol.medium.glb', high: 'guns/laser_blaster_pistol.high.glb' },
       fallback: 'weapons/pulse_pistol.glb',
       viewOffset: [0.2, -0.18, 0.42],
       tracer: '#46c8ff',
-      hold: { style: 'pistol', grip: [0, -0.03, -0.08], support: [-0.02, -0.04, -0.07], rake: 25 },
+      hold: { style: 'pistol', grip: [0, -0.035, -0.09], support: [-0.02, -0.045, -0.08], rake: 22 },
       reloadSound: 'reload.bolt',
-      muzzleAt: [0, 0, 0.125],
+      muzzleAt: [0, 0.055, 0.135],
       beam: true,
       sound: 'fire.laser.b',
     },
   },
   // description: Slow stingers that turn toward the nearest enemy and poison them. Easy to land, slow to kill.
   // design: Stingers that find their mark: slow (32 m/s) darts that turn toward the nearest enemy ahead within 22 m, 16 a hit and a short poison. Easy to land, slow to kill (six hits); strafing players outrun them up close. A Chaos-set oddball.
-  // model: The Meshy community Hornet Carbine (CC0), a chunky sci-fi handgun with mandibles at the muzzle; the kit pulse pistol is the fallback. Its stingers in flight are drawn in code (`stinger`).
+  // model: The owner's Hornet Needler (Meshy, owned; content/guns.json, 2026-11-29): 0.32 m, held copies a 40,000-triangle cut, its amber panels gently lit (glow). The kit pulse pistol is the fallback.
   'core.hornet': {
     id: 'core.hornet',
     displayName: 'Hornet',
@@ -2622,13 +2625,13 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     pellets: 1,
     raiseTicks: 20,
     view: {
-      model: 'guns/hornet.glb',
-      held: { medium: 'guns/hornet.medium.glb', high: 'guns/hornet.high.glb' },
+      model: 'guns/hornet_needler.glb',
+      held: { medium: 'guns/hornet_needler.medium.glb', high: 'guns/hornet_needler.high.glb' },
       fallback: 'weapons/pulse_pistol.glb',
       viewOffset: [0.2, -0.18, 0.44],
       tracer: '#ffd23a',
-      hold: { style: 'pistol', grip: [0, -0.056, -0.077], support: [-0.02, -0.063, -0.07], rake: 35 },
-      muzzleAt: [0, 0.014, 0.14],
+      hold: { style: 'pistol', grip: [0, -0.03, -0.1], support: [-0.02, -0.04, -0.09], rake: 30 },
+      muzzleAt: [0, 0.04, 0.16],
       sound: 'fire.swarm.b',
     },
   },
@@ -2765,12 +2768,12 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
       hold: { style: 'melee', grip: [0, 0, -0.07] },
     },
   },
-  // description: A support sidearm: its little slime seeks out a hurt teammate ahead and heals them.
+  // description: The Heart Seeker: a support sidearm whose little slime seeks out a hurt teammate ahead and heals them.
   // design: A support sidearm: it fires a small slime that turns toward the nearest hurt teammate ahead (25 m) and heals them 25; it passes harmlessly through enemies and never hurts anyone. Four slimes, then a reload. Bots don't carry it (they would fire it at enemies).
-  // model: The Meshy community Heart Taser (CC0; weapons intake of 2026-11-18); the slime in flight is the Meshy community slime (guns/slime.glb). The kit pulse pistol is the fallback.
+  // model: The owner's Heart Seeker Health Gun (Meshy, owned; content/guns.json, 2026-11-29): 0.28 m, held copies a 40,000-triangle cut, its emerald nanite chamber lit (glow), its red crosses green as the medkit's; the slime in flight is the Meshy community slime (guns/slime.glb). The kit pulse pistol is the fallback.
   'core.heart_taser': {
     id: 'core.heart_taser',
-    displayName: 'Heart Taser',
+    displayName: 'Heart Seeker',
     category: 'special',
     kind: 'projectile',
     slot: 2,
@@ -2803,13 +2806,13 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     pellets: 1,
     raiseTicks: 20,
     view: {
-      model: 'guns/heart_taser.glb',
-      held: { medium: 'guns/heart_taser.medium.glb', high: 'guns/heart_taser.high.glb' },
+      model: 'guns/heart_seeker.glb',
+      held: { medium: 'guns/heart_seeker.medium.glb', high: 'guns/heart_seeker.high.glb' },
       fallback: 'weapons/pulse_pistol.glb',
       viewOffset: [0.2, -0.18, 0.42],
       tracer: '#ff8fc8',
-      hold: { style: 'pistol', grip: [0, -0.04, -0.085], support: [-0.02, -0.05, -0.075], rake: 25 },
-      muzzleAt: [0, 0.04, 0.115],
+      hold: { style: 'pistol', grip: [0, -0.03, -0.075], support: [-0.02, -0.04, -0.065], rake: 20 },
+      muzzleAt: [0, 0.04, 0.14],
       muzzle: { effect: 'none' },
       sound: 'fire.goo',
     },
