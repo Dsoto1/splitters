@@ -106,3 +106,4 @@ The owner's direction, condensed: "we have a considerable amount of maps and i w
 - **Character Select order (owner, 2026-11-26):** like histories side by side within a row (Western, Mesoamerica, Medieval…), and the well-known real people (Lincoln, Washington, Franklin, Einstein, Teddy Roosevelt) in Legends, by period; Shaka stays with his period.
 - **Frozen sector boss (owner, 2026-11-26):** Frostmane (Frost Viking is removed).
 - **Ravenscroft Hall and Hollowmere Manor merge into one manor when the Gothic sector's maps are redone (owner, 2026-11-29):** both gimmicks kept (secret passages and falling floors, the trap levers); the freed slot goes to a new gothic map when the sector is built.
+- **Maple Court and Atomic Court merge into one when the Suburbia sector's maps are redone (owner, 2026-11-29);** the freed slot goes to a new suburbia map when the sector is built.

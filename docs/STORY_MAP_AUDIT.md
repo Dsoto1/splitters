@@ -121,7 +121,7 @@ Each cluster plays 1 → 2 → 3; the 3rd is the boss or challenge map. A boss i
 | 4 | Wild West | Rail Stockyard | Rockfall Canyon | Dustwater | Cutter McCrae, the outlaw on the poster |
 | 5 | Victorian Gothic | (new gothic map) | Underdrain | Hollowmere Manor (merged with Ravenscroft Hall, owner 2026-11-29) | Count Bonesworth, master of the house |
 | 6 | WW2 | Shingle Point | Iron Coast | Concrete Annex | Dog Tag Doyle (keeps marching back) |
-| 7 | Suburbia, 1950s-80s | Atomic Court | Maple Court | Neon Galleria | Teddy (won at a fairground in 1987) |
+| 7 | Suburbia, 1950s-80s | Atomic Court + Maple Court (merged, owner 2026-11-29) | (new suburbia map) | Neon Galleria | Teddy (won at a fairground in 1987) |
 | 8 ★ | Lockdown (today) | Runway Nine | Midnight Keel | Cormorant Isle | Customs Agent Zhao as the warden ("nobody gets through") |
 | 9 | The Machines | Undergate Transit | Cinder Foundry | Iron Maw | Fuse Hollister, the crew's demolitions expert gone over to the Machines |
 | 10 | Frozen | Whiteout Station (Frostbite) | Coldwater Gulch | Frost Basin | Frostmane (owner, 2026-11-26; Frost Viking removed) |
