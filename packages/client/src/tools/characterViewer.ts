@@ -117,6 +117,7 @@ export async function openCharacterViewer(engine: AbstractEngine, canvas: HTMLCa
   // The game's own speeds, so foot sliding shows here as it would in a match.
   const move = (speed: number, angle = 0, sprinting = false) => () => Object.assign(state, { speed, moveAngle: angle, sprinting, airborne: false, alive: true, celebrate: false });
   const run = PLAYER.runSpeed;
+  btn('Manage ▸', () => (location.search = '?mode=characters&view=manage'));
   btn('Idle', move(0));
   btn('Walk', move(1.6));
   btn('Jog', move(3.2));
