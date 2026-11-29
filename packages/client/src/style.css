@@ -2627,6 +2627,8 @@ html.touch .bumper-btn .bumper-arrow { display: inline-flex; align-items: center
 .char-tile.locked img, .char-tile.locked svg:not(.padlock), .char-tile.locked .wicon { filter: brightness(0) opacity(0.55); }
 .char-tile.locked > span:not(.lock-badge):not(.char-fav) { opacity: 0.6; }
 .char-tile { position: relative; }
+/* On a tile the padlock sits at the top (the name stays readable at the bottom), clear of the favourite star. */
+.char-tile .lock-badge { top: 4px; bottom: auto; left: 28px; }
 .map-card .lock-badge { bottom: auto; top: 6px; left: 6px; right: auto; max-width: calc(100% - 12px); }
 .mode-chip.locked { position: relative; opacity: 0.75; padding-bottom: 26px; }
 .mode-chip.locked > svg:not(.padlock) { filter: grayscale(1) brightness(0.6); }
