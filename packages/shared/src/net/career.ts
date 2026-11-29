@@ -15,6 +15,8 @@ export interface MatchSummary {
   result: 'win' | 'loss' | 'draw' | 'none';
   kills: number;
   deaths: number;
+  /** Assists (every mode: enemies you hurt that someone else downed). Optional: an older browser sends none, an older hub drops it. */
+  assists?: number;
   /** Rounds fired from guns (hitscan, not melee or projectiles), as the end-of-match Most Accurate award counts them. */
   shots: number;
   /** Of those, the ones that hit an enemy. */
@@ -26,7 +28,7 @@ export interface MatchSummary {
   seconds: number;
   /** Kills by weapon id (core.rifle …), at most MATCH_WEAPONS of them. */
   weaponKills: Record<string, number>;
-  /** Rank points earned (content/ranks.ts: kills and objective plays). Optional: an older hub drops it, an older browser sends none. */
+  /** Rank points earned (content/ranks.ts: kills, assists and objective plays). Optional: an older hub drops it, an older browser sends none. */
   points?: number;
   /** Phase 3: the map's name as the match showed it (cleaned to MAP_NAME_MAX of plain characters). */
   map?: string;
@@ -71,6 +73,8 @@ export interface Career {
   seconds: number;
   /** Kills by weapon id, the CAREER_WEAPONS most used kept. */
   weaponKills: Record<string, number>;
+  /** Assists, summed from matches that sent them (absent: none yet). */
+  assists?: number;
   /** Rank points (content/ranks.ts), summed from matches that sent them; 0 in a career from before them (its kills stand in). */
   points: number;
   /** Phase 3: the career by mode (a GameMode id → its line), at most CAREER_MODES. Empty in a career from before. */
@@ -117,6 +121,7 @@ export function matchProblem(m: unknown): string | null {
   if (!count(s.bestStreak, MATCH_LIMITS.kills) || s.bestStreak > s.kills) return 'streak out of range';
   if (!count(s.seconds, MATCH_LIMITS.seconds) || s.seconds < MATCH_MIN_SECONDS) return 'too short to count';
   if (s.points !== undefined && !count(s.points, MATCH_LIMITS.points)) return 'points out of range';
+  if (s.assists !== undefined && !count(s.assists, MATCH_LIMITS.kills)) return 'assists out of range';
   if (typeof s.weaponKills !== 'object' || s.weaponKills === null || Array.isArray(s.weaponKills)) return 'weapon kills must be an object';
   const w = Object.entries(s.weaponKills as Record<string, unknown>);
   if (w.length > MATCH_WEAPONS) return 'too many weapons';
@@ -157,6 +162,7 @@ export function cleanSummary(m: MatchSummary): MatchSummary {
     bestStreak: m.bestStreak,
     seconds: m.seconds,
     weaponKills: Object.fromEntries(Object.entries(m.weaponKills).filter(([, n]) => n > 0)),
+    ...(m.assists ? { assists: m.assists } : {}),
     ...(m.points ? { points: m.points } : {}),
     ...(m.map !== undefined && cleanMapName(m.map) ? { map: cleanMapName(m.map) } : {}),
     ...(m.weaponRounds ? { weaponRounds: Object.fromEntries(Object.entries(m.weaponRounds).filter(([, v]) => v[0] > 0).map(([id, v]) => [id, [v[0], v[1]] as [number, number]])) } : {}),
@@ -219,6 +225,7 @@ export function addMatch(c: Career, m: MatchSummary, at: number = m.at ?? Math.f
     bestStreak: Math.max(c.bestStreak, m.bestStreak),
     seconds: c.seconds + m.seconds,
     weaponKills: topWeapons(weaponKills, CAREER_WEAPONS),
+    ...((c.assists ?? 0) + (m.assists ?? 0) ? { assists: (c.assists ?? 0) + (m.assists ?? 0) } : {}),
     points: c.points + (m.points ?? 0),
     modes: topModes(modes),
     weaponRounds: topRounds(weaponRounds, CAREER_WEAPONS),
@@ -266,6 +273,7 @@ export function readCareer(v: unknown): Career | null {
     }
   }
   const c: Career = { matches: num('matches'), wins: num('wins'), kills: num('kills'), deaths: num('deaths'), shots: num('shots'), hits: num('hits'), headshots: num('headshots'), bestStreak: num('bestStreak'), seconds: num('seconds'), weaponKills: topWeapons(w, CAREER_WEAPONS), points: num('points'), modes: topModes(modes), weaponRounds: topRounds(rounds, CAREER_WEAPONS), history };
+  if (num('assists')) c.assists = num('assists');
   c.wins = Math.min(c.wins, c.matches);
   c.hits = Math.min(c.hits, c.shots);
   return c;
@@ -281,7 +289,7 @@ export function careerProblem(v: unknown): string | null {
   if (c.matches < 1) return 'no matches';
   if (c.matches > 100_000) return 'too many matches';
   const per = (n: number, max: number) => n <= c.matches * max;
-  if (!per(c.points, MATCH_LIMITS.points)) return 'totals out of range';
+  if (!per(c.points, MATCH_LIMITS.points) || !per(c.assists ?? 0, MATCH_LIMITS.kills)) return 'totals out of range';
   if (!per(c.kills, MATCH_LIMITS.kills) || !per(c.deaths, MATCH_LIMITS.deaths) || !per(c.shots, MATCH_LIMITS.shots) || !per(c.seconds, MATCH_LIMITS.seconds)) return 'totals out of range';
   if (c.seconds < c.matches * MATCH_MIN_SECONDS) return 'totals out of range';
   if (c.headshots > c.kills || c.bestStreak > c.kills || c.bestStreak > MATCH_LIMITS.kills) return 'totals out of range';
