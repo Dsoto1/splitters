@@ -938,7 +938,7 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
       sound: 'fire.disc',
     },
   },
-  // description: Traps people in bubbles that float them away. Silly, until it wins you the point.
+  // description: Lobs bouncing bubbles that burst into toxic gas. Bounce them round corners and let the cloud do the rest.
   // group: The extended arsenal: every one fires differently. 6: lobbers.
   'core.bubble_blaster': {
     id: 'core.bubble_blaster',
