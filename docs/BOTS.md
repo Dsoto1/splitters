@@ -963,7 +963,8 @@ that thinks with the brain; Hard keeps its deadliness.
   ±10 % and a fast turn wavers a little (`noise`). The spring is fed the target's own turn rate, so tracking a target
   crossing the view doesn't fall behind. Asked to look more than once in a tick, the last ask wins (each starts from
   where the tick began: the old clamp turned twice, 18 rad/s, when the brain aimed and then faced its sprint). It
-  drives the aim, scans, glances and sprint facing.
+  drives the aim, scans, glances and sprint facing. A bot thinking every few ticks (big matches coast the ones out of
+  a fight) turns for the ticks since its last think (up to 4).
 - **Two-phase aim** (`aim.ts`): the flick onto a new target lands off by `acquireRad`, held ~0.1 s (`flickSeconds`),
   then a correction takes it out (`correctSeconds`, default a third of `settleSeconds`; Hard 0.1 s); the wander rides on
   top. The aim point is spread over the hit shape (`pointSpread`: across the body and up and down the torso, or the
@@ -973,8 +974,9 @@ that thinks with the brain; Hard keeps its deadliness.
   0.6 m out on the outside of the turn, where the straight way there stays on the navmesh (`NavWorld.walkable`, a
   Detour raycast; half as far, else the corner itself; checked once per corner and every 8 ticks), so the turn is a
   curve, not a pivot on the corner's point (`BOT_SWITCHES.roundCorners`; `cornersRounded` counts them). The look goes
-  on round a corner within 3 m of it, into the opening. It eases into a stop (full pace until 1.2 m out, 45 % at the
-  spot; not after something that moves) and slows into a sharp turn (up to 30 %).
+  on round a corner within 3 m of it, into the opening. It eases into a stop (full pace until 1 m out, 60 % at the
+  spot; not after something that moves, nor on a walk already slow: keeping watch, edging round a corner) and slows
+  into a sharp turn (up to 30 %).
 - **Pace**: the situation's moveScale, the route's pace and the bot's own (95-100 %) are eased (0.3 s up, 0.12 s
   down) rather than stepped, out of a fight; in a fight, under fire, in cover or retreating it moves as it means to at
   once. Out of a stop (out of a fight) it builds up speed over about 0.3 s. Backing off never steps off a ledge
@@ -983,7 +985,8 @@ that thinks with the brain; Hard keeps its deadliness.
   chosen as the back-off starts).
 - **Glances** (`BotBrain.glanceAt`): the look dwells on the way it goes or watches, and every few seconds (by its own
   draw) goes to something real for 0.4-1.2 s: a noise it heard, a remembered enemy, the more open of two ways beside it
-  (a doorway, a side street: two rays at a new glance), or a small shift of the eyes; then back. It replaces the sine
+  (a doorway, a side street: two rays at a new glance), or a small shift of the eyes; then back. Between glances the eyes still shift a little (up to 0.16 rad every
+  half second or so; without it the dwells alone took the scorecard's frozen time from 0.4 to 2.3 %, limit 2 %). It replaces the sine
   sweeps of the route look, keeping watch, a vantage spot and the lift wait; a chase that found nobody looks round in
   dwells (0.35 s each) instead of a sine sweep.
 - **Its own time**: periodic things (crouching while keeping watch, a camper's side step, the lift's look back, the
