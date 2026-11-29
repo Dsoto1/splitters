@@ -103,6 +103,8 @@ const CSS = `
 #weapon-tuning .wm-play:hover { border-color: #3987e5; }
 #weapon-tuning .wm-play-none { width: 30px; height: 30px; }
 #wm-root .wm-group { grid-column: 1 / -1; margin: 14px 0 0; font: italic 700 16px 'Chakra Petch', sans-serif; text-transform: none; }
+#wm-root .wm-wide { grid-column: 1 / -1; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+#wm-root .wm-wide .note { flex: 1 1 320px; margin: 0; }
 #weapon-tuning .wm-warn { color: #e8c872; font-size: 12.5px; }
 #weapon-tuning .wm-bad { color: #f08a8a; font-size: 12.5px; }
 #weapon-tuning .wm-ok { color: #7fd1a8; font-size: 12.5px; }
@@ -310,7 +312,10 @@ export function openWeaponManager(host: HTMLElement, opts: ManagerOptions): void
     add.id = 'wm-loadout-add';
     add.append(Object.assign(document.createElement('option'), { value: '', textContent: 'Add a character…' }), ...loadoutCharacters().filter((c) => !c.loadout.length && !loadouts[c.id]).map((c) => Object.assign(document.createElement('option'), { value: c.id, textContent: c.name })));
     add.addEventListener('change', () => add.value && openLoadout(add.value));
-    list.append(head, note, add);
+    const row = document.createElement('div');
+    row.className = 'wm-wide';
+    row.append(note, add);
+    list.append(head, row);
     for (const c of chars) {
       const now = loadouts[c.id] ?? c.loadout;
       const card = document.createElement('button');
