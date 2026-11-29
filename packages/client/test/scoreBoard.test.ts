@@ -7,7 +7,7 @@ const group = (id: string, n: number): BoardGroup => ({
   color: '#ffffff',
   score: 0,
   lead: false,
-  rows: Array.from({ length: n }, (_, i) => ({ slot: i, name: `p${i}`, bot: true, color: '#fff', cls: '', k: 0, d: 0, obj: '', ping: '', leader: false, dead: false, me: false })),
+  rows: Array.from({ length: n }, (_, i) => ({ slot: i, name: `p${i}`, bot: true, color: '#fff', cls: '', k: 0, a: 0, d: 0, obj: '', ping: '', leader: false, dead: false, me: false })),
 });
 const teams = (...sizes: number[]) => ({ kind: 'teams' as const, groups: sizes.map((n, i) => group(`t${i}`, n)) });
 

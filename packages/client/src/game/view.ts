@@ -198,6 +198,7 @@ import { MIRROR_X, PAIR_AWAY_DROP, PairFlashGate, casingSide, easeUp, pairPlace,
 import { aimPlacement, blendPlacement, sightPicture, type GunPlacement } from './sightPose.ts';
 import { CLIP_NAME, attachOptic, type OpticModelLoader } from './opticHousing.ts';
 import { eyepieceOf, opticFor, opticsVersion, type CarriedOptic } from './optics.ts';
+import { attachAttachments, attachmentModsFor, pickedAttachmentModels, attachmentSig, attachmentsFor, holdWith, muzzleReach } from './attachments.ts';
 import { levelMipBias } from '../levelMerge.ts';
 import { CreatureLibrary, fitPlayerSkin, type AvatarSpec } from '../content/creatures.ts';
 import { BodyHitbox, hitboxForSpec } from './hitboxOverlay.ts';
@@ -662,7 +663,7 @@ export class GameView {
   private readonly steadyEye = { pos: new Vector3(), yaw: 0, pitch: 0 };
   private viewLoad = 0;
   /** First-person guns built so far, by weapon ID, with their measurements (see setViewmodel). */
-  private readonly viewmodels = new Map<string, { node: TransformNode; muzzleX: number; muzzleZ: number; muzzleY: number; sightTop: number; stockZ: number; tipZ: number; rearZ: number; optic: CarriedOptic | null }>();
+  private readonly viewmodels = new Map<string, { node: TransformNode; muzzleX: number; muzzleZ: number; muzzleY: number; sightTop: number; stockZ: number; tipZ: number; rearZ: number; optic: CarriedOptic | null; att?: string }>();
   /** The optic the shown first-person gun carries (your loadout's pick: optics.ts opticFor). */
   private viewOptic: CarriedOptic | null = null;
   /** The optic choices' version the kept first-person guns were checked at (refreshOptics). */
@@ -972,6 +973,8 @@ export class GameView {
     // spawn guns and what its pickups hold) still load with it (session.prepareMatch), any other one when first seen.
     if (currentCap() === null) for (const w of WEAPONS_BY_SLOT) void this.models.load(w.view.model);
     void this.models.load('projectiles/grenade.glb');
+    // The attachments you picked (game/attachments.ts), so they are on your guns as you draw them.
+    for (const m of pickedAttachmentModels()) void this.models.load(m);
     // And the effects: each one's meshes and shaders were made by its first shot or blast in a fight (a stall each).
     void loadMuzzleFlashes().then(() => {
       if (this.scene.isDisposed) return;
@@ -1800,6 +1803,11 @@ export class GameView {
     if (pair) this.remotePairFlashes[off ? 'left' : 'right']++;
     const set: GunFx = off && pair ? pair : a;
     const barrel = alt ? def?.view.altShot : undefined;
+    // A muzzle attachment's flash (game/attachments.ts): a flash hider's none, a suppressor's small; a brake's bigger
+    // only with Reduce flashing off.
+    const fm = def && !alt ? (attachmentModsFor(def, slot).flash ?? 1) : 1;
+    if (fm <= 0) return;
+    const mult = reduceFlashing() ? Math.min(1, fm) : fm;
     const fx = barrel ? { id: barrel.flash.effect, scale: barrel.flash.scale ?? 0.2 } : def ? muzzleEffectFor(def) : null;
     if (barrel?.smoke && set.muzzle) {
       // The cloud hangs where they fired, rolling out along the barrel.
@@ -1820,14 +1828,14 @@ export class GameView {
       }
       // A little bigger than your own: it's seen from further off. Reduce flashing: smaller and dimmer.
       const calm = reduceFlashing();
-      if (set.flashRig.fire(fx.id, fx.scale * 1.25 * (calm ? SAFE_MUZZLE.scale : 1), calm ? SAFE_MUZZLE.opacity : 1)) {
+      if (set.flashRig.fire(fx.id, fx.scale * 1.25 * mult * (calm ? SAFE_MUZZLE.scale : 1), calm ? SAFE_MUZZLE.opacity : 1)) {
         this.placeRemoteFlash(set);
         return;
       }
     }
     set.flash ??= this.createFlash(`${a.root.name}${set === a ? '' : '_2'}`);
     set.flashUntil = performance.now() + 55;
-    kickFlash(set.flash, reduceFlashing() ? SAFE_MUZZLE.scale : 1, reduceFlashing() ? SAFE_MUZZLE.opacity : 1);
+    kickFlash(set.flash, mult * (reduceFlashing() ? SAFE_MUZZLE.scale : 1), reduceFlashing() ? SAFE_MUZZLE.opacity : 1);
   }
 
   /** Other players' pairs' flashes (tests, the flicker check): drawn per gun, and left out by the shared flash's gate. */
@@ -2108,7 +2116,8 @@ export class GameView {
 
   /** The hold the first-person hands take on `def`'s viewmodel: a long melee weapon's two-handed one (meleeView.ts), else its own. */
   private heldHold(def: WeaponDefinition): WeaponHold {
-    if (!isLongMelee(def)) return def.view.hold;
+    // (A foregrip takes the support hand: game/attachments.ts holdWith.)
+    if (!isLongMelee(def)) return holdWith(def, def.view.hold);
     const v = this.viewmodels.get(def.id);
     const key = `${def.id} ${v?.tipZ ?? ''} ${v?.rearZ ?? ''}`;
     let hold = this.fpHolds.get(key);
@@ -2127,6 +2136,8 @@ export class GameView {
     this.viewmodel = undefined;
     if (!def) return;
     const carried = opticFor(def);
+    // Its attachments (game/attachments.ts: your loadout's picks): a gun kept with others is built again.
+    const att = attachmentSig(def);
     const show = (v: { node: TransformNode; muzzleX: number; muzzleZ: number; muzzleY: number; sightTop: number; stockZ: number; tipZ: number; rearZ: number; optic: CarriedOptic | null }) => {
       ({ muzzleX: this.muzzleX, muzzleZ: this.muzzleZ, muzzleY: this.muzzleY, sightTop: this.sightTop, stockZ: this.stockZ } = v);
       this.viewOptic = v.optic;
@@ -2137,7 +2148,7 @@ export class GameView {
       if (this.fpBody?.a.anim instanceof CharacterAnimator) this.fpBody.a.anim.gripExternal(v.node, this.heldHold(def), this.soloFor(def.id));
     };
     const kept = this.viewmodels.get(def.id);
-    if (kept && kept.optic?.id === carried?.id) return show(kept);
+    if (kept && kept.optic?.id === carried?.id && (kept.att ?? '/') === att) return show(kept);
     // Kept with another optic (you picked another in your loadout): built again with this one.
     if (kept) this.dropViewmodel(def.id);
     void this.models.instantiate(def.view.model, `view_${def.id}`).then((node) => {
@@ -2150,7 +2161,9 @@ export class GameView {
       const at = muzzlePoint(node, def.view.muzzleAt, def.view.model);
       // The optic it carries, when that is built in code (opticHousing.ts): the housing and the glass with its mark.
       attachOptic(this.scene, node, def, true, carried, this.opticModels, this.atmosphere.quality);
-      const v = { node, muzzleX: at.x, muzzleZ: at.z, muzzleY: at.y, sightTop: bounds.max.y, stockZ: bounds.min.z, tipZ: bounds.max.z, rearZ: bounds.min.z, optic: carried };
+      // Its attachments on it; a muzzle attachment moves the muzzle (the flash) to its front end.
+      attachAttachments(node, def, true, attachmentsFor(def), this.opticModels);
+      const v = { node, muzzleX: at.x, muzzleZ: at.z + muzzleReach(def), muzzleY: at.y, sightTop: bounds.max.y, stockZ: bounds.min.z, tipZ: bounds.max.z, rearZ: bounds.min.z, optic: carried, att };
       // (A gun built for an optic you have since changed is not kept: the next setViewmodel builds it again.)
       if (this.viewmodels.has(def.id)) this.dropViewmodel(def.id);
       this.viewmodels.set(def.id, v);
@@ -2274,7 +2287,7 @@ export class GameView {
     this.viewOpticsSeen = opticsVersion();
     for (const [id, v] of [...this.viewmodels]) {
       const def = CORE_WEAPONS[id];
-      if (!def || opticFor(def)?.id === v.optic?.id) continue;
+      if (!def || (opticFor(def)?.id === v.optic?.id && (v.att ?? '/') === attachmentSig(def))) continue;
       const shown = id === this.viewWeapon;
       this.dropViewmodel(id);
       if (shown) {
@@ -2369,6 +2382,7 @@ export class GameView {
         if (this.viewmodels.get(def.id) !== v || this.scene.isDisposed) return node.dispose();
         for (const m of node.getChildMeshes()) m.renderingGroupId = 1;
         attachOptic(this.scene, node, def, true, (v as { optic?: CarriedOptic | null }).optic ?? null, this.opticModels, this.atmosphere.quality);
+        attachAttachments(node, def, true, attachmentsFor(def), this.opticModels);
         const old = v.node;
         // On or off by the old copy's own switch (not its parents': scoped or in third person the view's root is off).
         takeOverViewmodel(old, node);
@@ -2510,7 +2524,10 @@ export class GameView {
       if (a?.muzzle && !a.hiddenSelf && (barrel || def.kind === 'melee' || flashes())) this.remoteFlash(slot, def, alt, !!gun?.off, true);
     }
     this.kickShot = !!barrel;
-    const size = calm ? SAFE_MUZZLE.scale : 1;
+    // A muzzle attachment's flash (game/attachments.ts): a suppressor's small, a brake's bigger, a flash hider's none.
+    // (A brake's bigger flash only with Reduce flashing off.)
+    const fm = alt ? 1 : (attachmentModsFor(def).flash ?? 1);
+    const size = calm ? SAFE_MUZZLE.scale * Math.min(1, fm) : fm;
     const opacity = calm ? SAFE_MUZZLE.opacity : 1;
     if (barrel) {
       // A melee weapon's own barrel (the Battle Axe's blunderbuss): a gun's kick, a big flash and a cloud of smoke.
@@ -2543,7 +2560,7 @@ export class GameView {
       return;
     }
     if (def.kind === 'melee' || def.view.beam) return;
-    if (!flashes()) this.ownFlashes.skipped++;
+    if (!flashes() || size <= 0) this.ownFlashes.skipped++;
     else {
       this.ownFlashes[left ? 'left' : 'right']++;
       const fx = muzzleEffectFor(def);
@@ -3185,7 +3202,7 @@ export class GameView {
       else if (a.opticSeen !== opticsVersion() && !this.crowd) {
         a.opticSeen = opticsVersion();
         const def = p.weapon > 0 ? weaponByCode(p.weapon) : undefined;
-        if (def && a.muzzle && (opticFor(def, a.slot)?.id ?? null) !== (a.optic ?? null)) this.setAvatarWeapon(a, p.weapon);
+        if (def && a.muzzle && avatarOpticKey(def, a.slot) !== (a.optic ?? null)) this.setAvatarWeapon(a, p.weapon);
       }
       this.setAvatarPair(a, p, now);
       // A status: the pack's aura for the nearest few (statusFx.ts), the plain shell for the rest.
@@ -3688,10 +3705,12 @@ export class GameView {
       a.muzzle = { node, local: muzzlePoint(node, def.view.muzzleAt, def.view.model) };
       // The optic it carries, the one its player picked, as everyone sees it: the housing alone (crowds leave it off: a draw a gun).
       const optic = opticFor(def, a.slot);
-      a.optic = optic?.id ?? null;
+      a.optic = avatarOpticKey(def, a.slot);
       if (!this.crowd) attachOptic(this.scene, node, def, false, optic, this.opticModels);
+      // Their attachments (crowds leave them off, as the optic), the muzzle at the front of a muzzle attachment.
+      if (!this.crowd && attachAttachments(node, def, false, attachmentsFor(def, a.slot), this.opticModels)) a.muzzle.local.z += muzzleReach(def, a.slot);
       if (a.anim) {
-        a.anim.hold(node, def.view.hold);
+        a.anim.hold(node, this.crowd ? def.view.hold : holdWith(def, def.view.hold, a.slot));
         return;
       }
       node.parent = a.placeholder;
@@ -4500,24 +4519,42 @@ export class GameView {
   explosion(at: Vec3, radius: number, weapon?: string): void {
     // Binbun's explosion for this blast (godotVfx.ts), sized to it; the plain fireball until its pack is in.
     if (this.blastFx(at, radius, weapon, null, 0.5)) return;
-    const ball = CreateSphere('boom', { diameter: 1, segments: 12 }, this.scene);
-    const mat = glow(this.scene, 'boomMat', '#ffb347', 1);
-    ball.material = mat;
+    // The plain fireball: also what a big fight gets once the one-shot effects are at their cap (GodotVfx.play), so it
+    // is cheap: a copy of one sphere in one shared material, faded by its own visibility. Built afresh for each blast
+    // (a sphere's vertices and a material, which marks every mesh in the scene for a check as it is set up), it took
+    // 35-60 ms a blast on CI's software page and fed a garbage collection (perf budget "starting explosion", frost_basin,
+    // runs 46102299426 and 46141903583).
+    const ball = this.plainBlast().clone('boom');
+    ball.setEnabled(true);
     ball.position.set(at.x, at.y, at.z);
-    ball.isPickable = false;
     const strength = this.blastStrength(at, radius);
     const size = this.blastSize(at, radius);
     // Reduce flashing: it fades in over the first third of its life instead of starting at full.
     const rise = strength < 1 || reduceFlashing() ? 0.3 : 0;
+    const shown = (f: number) => 0.85 * strength * (1 - f) * (rise ? Math.min(1, f / rise) : 1);
+    ball.visibility = shown(0);
     this.effects.push({
       mesh: ball,
       born: performance.now(),
       ttl: 380,
+      shared: true,
       update: (f) => {
         ball.scaling.setAll(radius * 2 * size * (0.3 + 0.7 * Math.sqrt(f)));
-        mat.alpha = 0.85 * strength * (1 - f) * (rise ? Math.min(1, f / rise) : 1);
+        ball.visibility = shown(f);
       },
     });
+  }
+
+  /** The plain fireball every fallback blast copies (out of the scene's drawing itself), made on first use. */
+  private plainBall: Mesh | null = null;
+
+  private plainBlast(): Mesh {
+    if (this.plainBall && !this.plainBall.isDisposed()) return this.plainBall;
+    const ball = CreateSphere('boomBase', { diameter: 1, segments: 12 }, this.scene);
+    ball.material = glow(this.scene, 'boomMat', '#ffb347', 1);
+    ball.isPickable = false;
+    ball.setEnabled(false);
+    return (this.plainBall = ball);
   }
 
   /**
@@ -5708,4 +5745,9 @@ function seeThrough(m: { material: Material | null }, on: boolean): void {
     const own = ghostOf.get(mat);
     if (own) m.material = own;
   }
+}
+
+/** What a player's gun is built with: its optic and its attachments (the gun in their hands is built again when it changes). */
+function avatarOpticKey(def: WeaponDefinition, slot: number): string {
+  return `${opticFor(def, slot)?.id ?? ''}|${attachmentSig(def, slot)}`;
 }

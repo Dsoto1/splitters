@@ -62,6 +62,11 @@ import {
 import { MAX_PLAYER_SLOTS, PLAYER, TICK_DT, TICK_RATE, type Stance } from './constants.ts';
 import { CORE_WEAPONS } from '../content/weapons.generated.ts';
 import { chosenOptic, cleanOpticChoices, magnifiedOptic, sameOpticChoices, type OpticChoices } from './opticChoice.ts';
+import { attachmentMods } from './attachments.ts';
+import type { AttachmentMods } from '../content/attachments.generated.ts';
+
+/** No attachments: nothing changes. */
+const NO_MODS: AttachmentMods = Object.freeze({});
 import { lastHit, type LookHitbox } from './hitbox.ts';
 import { lookHitbox, npcHitbox } from './lookHitbox.ts';
 import { classStats, matchStats, type CharacterStats } from './characterStats.ts';
@@ -99,7 +104,7 @@ import { combatRulesOf, feedMagazine, headMultiple, headshotsCount, ammoGiven, t
 import { DEFAULT_DEATHMATCH_RULES, akimboAllowed, akimboReady, dropsInPlay, isTeamMode, matchPhysics, powerupOff, restrictedWeapons, rouletteOn, type MatchRules } from './rules.ts';
 import type { CarryOver } from './playlist.ts';
 import type { CheckpointPlayer, CheckpointSquad, MatchCheckpoint } from '../net/handoff.ts';
-import { tallied, tallyOf, tallyRow } from './squadScores.ts';
+import { AssistTracker, tallied, tallyOf, tallyRow } from './squadScores.ts';
 import { CLASS_DEFS, ClassPlay, classFromSay, classIndex, classesInPlay, type ClassState } from './classes.ts';
 import { ARENA_DISC, DISC_KNOCK_CREDIT_SECONDS, DISC_SPAWN_GUARD_SECONDS, DISC_POWERS, DISC_POWER_SHOTS, discThrows, dodgeDisc, keepOnDeck, splitVelocities, type DiscPower } from './discs.ts';
 import { createMode, type ModeLogic } from './modes/index.ts';
@@ -119,13 +124,13 @@ import { TrackDriver, type DrivenVehicle } from './trackDriver.ts';
 import { vehicleGuides, type Guide } from '../bots/guides.ts';
 import { ambientCarEntities, trackGeometry, type TrackGeometry } from '../map/track.ts';
 import { chargeIntoMelee } from './creatures.ts';
-import { DEFAULT_LOOK, botLookOrder, botVariantPick, getLook, lookBase } from '../content/looks.ts';
+import { DEFAULT_LOOK, botLookOrder, botVariantPick, getLook, locomotionOf, lookBase } from '../content/looks.ts';
 import { BOT_NAMES, botNameFor } from '../content/botNames.ts';
 import { castLooks, castVariants, validBotCast } from '../content/botThemes.ts';
 import { NPC_DAMAGE_TO_PLAYERS, NPC_ID_BASE, NPC_ROLE_PROFILES, NPC_ROLE_SPECS, mapFactions, mapTeams, matchTeams, relation, validLookId } from './npc.ts';
 import {
   BULLET_LIFETIME, BULLET_SUBSTEPS, MATERIAL_BALLISTICS, MAX_PENETRATIONS, PENETRATION_MIN_ENERGY, penetrationLoss, MAX_RICOCHETS, NEAR_INSTANT_M,
-  RELOAD_KINDS, RICOCHET_MAX_ANGLE, akimboCone, akimboKick, akimboLoader, akimboMove, akimboOf, akimboRaise, autoReloadDue, beginReload, bulletPhysics, counterRecoil, entityMaterial, falloffAt, flyBullet, gunplayOf, impactFalloff, lethalityScale, newGunState, penetrate, recoilIdle, recoilShot, ricochets, roundsReady, offBox, pairReloadTurn, shotCone, spreadOf, stepAds, stepReload, storeOff, surfaceMaterial,
+  RELOAD_KINDS, RICOCHET_MAX_ANGLE, akimboCone, akimboKick, akimboLoader, akimboMove, akimboOf, akimboRaise, autoReloadDue, beginReload, bulletPhysics, counterRecoil, entityMaterial, falloffAt, flyBullet, gunplayOf, gunplayWith, impactFalloff, lethalityScale, newGunState, penetrate, recoilIdle, recoilShot, ricochets, roundsReady, offBox, pairReloadTurn, shotCone, spreadOf, stepAds, stepReload, storeOff, surfaceMaterial,
   type AkimboSpec, type BallisticMaterial, type FalloffSpec, type GunState, type Gunplay, type KickSpec, type ReloadRun,
 } from './gunplay.ts';
 import { clampFireMode, firingOf, type Firing } from './fireModes.ts';
@@ -370,6 +375,8 @@ export interface Spectator {
   deaths: number;
   selfKills: number;
   objective: number;
+  /** Assists (Combatant.assists). */
+  assists: number;
   /** Tick they started watching. */
   since: number;
 }
@@ -473,6 +480,11 @@ export interface Combatant {
   respawnTick: number;
   kills: number;
   deaths: number;
+  /**
+   * Assists this round (every mode, docs/GAME_MODES.md "Assists"): enemies they hurt that someone else downed within
+   * ASSIST_SECONDS. The player's own score only (the scoreboard's A, rank points, career); never the team score.
+   */
+  assists: number;
   /** Suicides: each costs the player a point (in `kills`) but not their team. */
   selfKills: number;
   /** Objective plays this round (flag captures, bomb plants and defuses, hostage rescues), for the scoreboard. */
@@ -923,7 +935,7 @@ export class Match {
    */
   readonly watchers = new Set<number>();
   /** The movement environment handed to stepMovement, refilled per actor (applyInputs). */
-  private readonly moveEnv: MoveEnv = { liquids: undefined, jet: false, ladders: undefined, scale: 1, gravity: 1, gravityZones: undefined, airJumps: undefined, jetpack: undefined, glider: undefined, autoChute: undefined, ground: undefined, jump: 1, stamina: 1, weaponMove: 1 };
+  private readonly moveEnv: MoveEnv = { liquids: undefined, jet: false, ladders: undefined, scale: 1, gravity: 1, gravityZones: undefined, airJumps: undefined, jetpack: undefined, glider: undefined, autoChute: undefined, ground: undefined, jump: 1, stamina: 1, weaponMove: 1, locomotion: undefined };
   /** Where the people (and watchers) are this tick, in big matches only (relaxedMove). */
   private watched: Vec3[] | null = null;
   /** The cuts buried tunnels make in the ground (groundBore.ts): bots in or over one never move coarsely (relaxedMove). */
@@ -1204,6 +1216,8 @@ export class Match {
 
   /** End-of-match awards and the revenge and nemesis callouts (sim/awards.ts), every mode. */
   readonly awards = new MatchAwards();
+  /** Assists in every mode (sim/squadScores.ts AssistTracker): who hurt whom lately. */
+  private readonly assistHits = new AssistTracker();
 
   private rouletteDirector(): RouletteDirector {
     const match = this;
@@ -1589,6 +1603,7 @@ export class Match {
       selfKills: 0,
       objective: 0,
       deaths: 0,
+      assists: 0,
       weapons: new Map(),
       current: 0,
       throwable: null,
@@ -1635,6 +1650,7 @@ export class Match {
     if (!c) return;
     this.physics.removeCollider(c.collider);
     this.npcs.delete(id);
+    this.assistHits.leave(id);
   }
 
   private roundEndTick(): number {
@@ -2017,6 +2033,7 @@ export class Match {
     this.activity.delete(slot);
     if (this.phase === 'playing') this.mode?.onLeave(c);
     this.fireteams?.scores.leave(c.slot);
+    this.assistHits.leave(c.slot);
     this.classes?.onLeave(c);
     this.roulette?.forget(slot);
     this.readySlots.delete(slot);
@@ -2149,6 +2166,7 @@ export class Match {
     this.leadGoals.delete(c.slot);
     this.squadLeads = null;
     this.fireteams?.scores.leave(c.slot);
+    this.assistHits.leave(c.slot);
     if (c.kind === 'human') this.pendingEvents.push({ e: 'msg', text: `You're on ${this.teams.find((t) => t.id === to)!.name} now`, secs: 3, s: c.slot });
   }
 
@@ -2163,7 +2181,7 @@ export class Match {
   spectate(slot: number): boolean {
     const c = this.slots[slot];
     if (!c || c.kind !== 'human') return false;
-    const s: Spectator = { name: c.name, look: c.look, kills: c.kills, deaths: c.deaths, selfKills: c.selfKills, objective: c.objective, since: this.tick, ...(c.account ? { account: true } : {}), ...(c.party ? { party: c.party } : {}), ...(c.rankPoints !== undefined ? { rankPoints: c.rankPoints } : {}), ...(c.optics ? { optics: c.optics } : {}), ...(c.emblem ? { emblem: c.emblem } : {}), ...(c.title ? { title: c.title } : {}) };
+    const s: Spectator = { name: c.name, look: c.look, kills: c.kills, deaths: c.deaths, selfKills: c.selfKills, objective: c.objective, assists: c.assists, since: this.tick, ...(c.account ? { account: true } : {}), ...(c.party ? { party: c.party } : {}), ...(c.rankPoints !== undefined ? { rankPoints: c.rankPoints } : {}), ...(c.optics ? { optics: c.optics } : {}), ...(c.emblem ? { emblem: c.emblem } : {}), ...(c.title ? { title: c.title } : {}) };
     // Their client stays loaded: a spectator counts for the start gate as a player does.
     const loaded = this.readySlots.has(slot);
     this.remove(slot);
@@ -2186,6 +2204,7 @@ export class Match {
     c.deaths = s.deaths;
     c.selfKills = s.selfKills;
     c.objective = s.objective;
+    c.assists = s.assists;
     if (s.account) c.account = true;
     if (s.party) c.party = s.party;
     if (s.rankPoints !== undefined) c.rankPoints = s.rankPoints;
@@ -3063,7 +3082,9 @@ export class Match {
       }
       if (ev.e !== 'shot' || ev.s < 0) continue;
       const from = { x: ev.from[0], y: ev.from[1], z: ev.from[2] };
-      this.noises.push({ pos: from, tick: this.tick, by: ev.s, range: 45 });
+      // A suppressed shot is heard over a shorter distance, a muzzle brake's further (content/attachments.json `heard`).
+      const heardBy = this.actor(ev.s);
+      this.noises.push({ pos: from, tick: this.tick, by: ev.s, range: 45 * (heardBy ? (this.modsFor(heardBy, ev.w).heard ?? 1) : 1) });
       this.lastShot.set(ev.s, this.tick);
       const shooter = this.actor(ev.s);
       const end = ev.to[0];
@@ -3583,6 +3604,8 @@ export class Match {
           env.team = this.ziplines.length ? c.faction : undefined;
           // The held weapon's running speed (spec §27; client prediction passes the same).
           env.weaponMove = handlingOf(c).move;
+          // Floaters stay upright, gliders can't crouch (sim/constants.ts stanceFor; client prediction passes the same).
+          env.locomotion = locomotionOf(c.look);
           // Bots ride a zipline to its end: a stray E (a door, a vehicle) or a stuck-hop must not drop them off it.
           if (c.bot && c.move.zip !== undefined) input.buttons &= ~(BUTTON_USE | BUTTON_JUMP);
           const sprinted = !!c.move.sprint;
@@ -3671,7 +3694,7 @@ export class Match {
         if (paired) this.startReloadOff(c);
       }
       const frozen = c.frozenTicks > 0;
-      const gp = gunplayOf(def);
+      const gp = this.gunplayFor(c, def);
       stepAds(c.gun, gp.accuracy, !!(input.buttons & BUTTON_ZOOM) && !gun && !paired && !(c.move.roll && !c.mount));
       // Firing interrupts a reload whenever a round is ready: a loaded shell, a tactical reload's chambered round.
       // A melee weapon loading its barrel always swings (the loads already in stay); its barrel fires once one is in.
@@ -4010,10 +4033,20 @@ export class Match {
     }
   }
 
+  /** A person's attachments on `weapon` (sim/attachments.ts; their loadout's picks): bots carry none. */
+  private modsFor(c: Combatant, weapon: string): AttachmentMods {
+    return c.kind === 'human' && c.optics ? attachmentMods(weapon, c.optics) : NO_MODS;
+  }
+
+  /** `def`'s gunplay in `c`'s hands: with the attachments they carry on it (gunplayWith). */
+  private gunplayFor(c: Combatant | null | undefined, def: WeaponDefinition): Gunplay {
+    return c ? gunplayWith(def, this.modsFor(c, def.id)) : gunplayOf(def);
+  }
+
   private fireNow(shooter: Combatant, def: Trigger, viewTick: number): void {
     const eye = this.eyeOf(shooter);
     const aim = this.aimOf(shooter, shooter.thirdPerson ? this.targetsFor(shooter, viewTick, true) : undefined);
-    const gp = gunplayOf(getWeapon(def.id));
+    const gp = this.gunplayFor(shooter, getWeapon(def.id));
     let spread: number;
     if (gp.accuracy && !def.alt) {
       // Gunplay spread (spec §14): base, movement, air and sustained fire, tightened by stance and the sights,
@@ -4879,7 +4912,7 @@ export class Match {
     }
     if (victim) {
       const at = add(a, scale(u, best));
-      const gp = gunplayOf(getWeapon(b.trig.id));
+      const gp = this.gunplayFor(this.actor(b.owner), getWeapon(b.trig.id));
       const damage = b.trig.damage * this.zoneScale(gp, zone) * this.bulletFalloff(b, gp, best, len) * b.scale;
       return { at, victim: this.actor(victim.slot) ?? null, zone, damage, dir: u };
     }
@@ -4891,7 +4924,7 @@ export class Match {
       // glass by their material (glass shatters, concrete barely chips).
       const owner = this.actor(b.owner) ?? null;
       const raw = owner ? this.boosted(owner, b.trig.damage * b.scale) : b.trig.damage * b.scale;
-      const wgp = gunplayOf(getWeapon(b.trig.id));
+      const wgp = this.gunplayFor(owner, getWeapon(b.trig.id));
       this.noteTargetHit(owner, wall.handle, raw * this.bulletFalloff(b, wgp, wall.dist, len), at, wgp);
       if (!this.damageMountBody(wall.handle, raw, owner, 'bullet', b.trig.id) && spec.destruction > 0) this.scenario.damageBody(wall.handle, raw * spec.destruction, b.owner);
       // Ricochet: only grazing hits on hard surfaces, at most once, and the round comes off weakened.
@@ -6978,8 +7011,8 @@ export class Match {
     victim.health -= dmg;
     victim.hurtAt = this.tick;
     if (attacker && attacker !== victim) {
-      // Fireteams' assists (sim/squadScores.ts): an enemy's hit on a player or bot.
-      if (this.fireteams && !attacker.npc && !victim.npc && this.hostile(attacker, victim)) this.fireteams.scores.hurt(attacker.slot, victim.slot, this.tick);
+      // Assists (every mode; sim/squadScores.ts): a player's or bot's hit on an enemy (a player, a bot or an NPC).
+      if (!attacker.npc && this.hostile(attacker, victim)) this.assistHits.hurt(attacker.slot, victim.slot, this.tick);
       const k = victim.size;
       const at = { x: victim.move.pos.x, y: victim.move.pos.y + (head ? 1.75 : 1.2) * k, z: victim.move.pos.z };
       this.noteDealt(attacker, hit, (head ? 1 : 0) | (armoured ? 2 : 0) | (victim.health <= 0 ? 4 : 0), at, victim.slot);
@@ -7033,7 +7066,12 @@ export class Match {
     // streak (it ends the killer's), no streak reward, no kill confirmation, no callout or award credit, no Roulette
     // or mode credit. Kills never go down.
     const teamKill = !!killer && killer !== victim && !this.hostile(killer, victim);
-    this.pendingEvents.push({ e: 'kill', killer: killer?.slot ?? null, victim: victim.slot, weapon, ...(head && !teamKill ? { hs: 1 as const } : {}), ...(teamKill ? { tk: 1 as const } : {}) });
+    // Assists (every mode): everyone else who hurt them lately, on a kill a player or bot scores (not a team kill,
+    // a fall, or an NPC's). Each assister's own count (the scoreboard's A); never the team score.
+    const assistFor = killer && killer !== victim && !killer.npc && !teamKill ? killer.slot : null;
+    const assisters = this.assistHits.take(assistFor, victim.slot, this.tick, TICK_RATE).filter((a) => !!this.slots[a]);
+    for (const a of assisters) this.slots[a]!.assists++;
+    this.pendingEvents.push({ e: 'kill', killer: killer?.slot ?? null, victim: victim.slot, weapon, ...(head && !teamKill ? { hs: 1 as const } : {}), ...(teamKill ? { tk: 1 as const } : {}), ...(assisters.length ? { as: assisters } : {}) });
     // Only players score; NPC kills of players count as the player's death.
     if (killer && !killer.npc && !teamKill) killer.kills++;
     if (killer && killer !== victim && !teamKill) killer.bot?.onKill(this.tick);
@@ -7053,7 +7091,7 @@ export class Match {
       const scored = !!credited && credited !== victim && !credited.npc;
       for (const call of this.awards.kill(scored ? credited!.slot : null, victim.slot)) this.pendingEvents.push({ e: 'callout', ...call });
       // Fireteams' squad scores (Part 3): the kill and its assists, to each player and the squad they're in.
-      if (this.fireteams) this.fireteams.scores.kill(scored ? credited!.slot : null, victim.slot, this.tick, TICK_RATE, this.squadIdOf);
+      if (this.fireteams) this.fireteams.scores.credit(scored ? credited!.slot : null, victim.slot, assisters, this.squadIdOf);
     }
     if (victim.npc) {
       victim.npc.removeAt = this.tick + TICK_RATE * 2;
@@ -7774,6 +7812,7 @@ export class Match {
   applyCarry(c: Combatant, carry: CarryOver): void {
     if (carry.kills !== undefined) c.kills = carry.kills;
     if (carry.deaths !== undefined) c.deaths = carry.deaths;
+    if (carry.assists !== undefined) c.assists = carry.assists;
     for (const [id, mag, reserve] of carry.weapons ?? []) {
       let def: WeaponDefinition;
       try {
@@ -7808,6 +7847,7 @@ export class Match {
         d: c.deaths,
         ...(c.selfKills ? { x: c.selfKills } : {}),
         ...(c.objective ? { o: c.objective } : {}),
+        ...(c.assists ? { a: c.assists } : {}),
         alive: c.alive,
         ...(c.alive ? { p: [r(c.move.pos.x), r(c.move.pos.y), r(c.move.pos.z)] as [number, number, number], yaw: r(c.yaw), hp: Math.round(c.health), ar: Math.round(c.armor) } : {}),
         w: [...c.weapons.values()].map((w): [string, number, number] => [w.def.id, w.mag, w.reserve]),
@@ -7882,6 +7922,7 @@ export class Match {
     c.deaths = p.d;
     c.selfKills = p.x ?? 0;
     c.objective = p.o ?? 0;
+    c.assists = p.a ?? 0;
     c.account = p.acct === 1;
     // Their party stays together with the new host (team modes: one side; free-for-all: friendly names, spawns).
     if (p.py && p.kind === 'human') c.party = p.py;
@@ -7938,7 +7979,7 @@ export class Match {
 
   /** What `c` would carry into the next map of a chain. */
   carryOf(c: Combatant): CarryOver {
-    return { kills: c.kills, deaths: c.deaths, weapons: [...c.weapons.values()].map((w): [string, number, number] => [w.def.id, w.mag, w.reserve]) };
+    return { kills: c.kills, deaths: c.deaths, ...(c.assists ? { assists: c.assists } : {}), weapons: [...c.weapons.values()].map((w): [string, number, number] => [w.def.id, w.mag, w.reserve]) };
   }
 
   /** People (players and spectators) whose client has loaded everything (start gate). */
@@ -8001,6 +8042,7 @@ export class Match {
       c.selfKills = 0;
       c.objective = 0;
       c.deaths = 0;
+      c.assists = 0;
       c.alive = false;
       this.leaveMount(c, false);
     }
@@ -8011,6 +8053,7 @@ export class Match {
     this.roulette?.reset();
     this.awards.reset();
     this.fireteams?.scores.reset();
+    this.assistHits.reset();
     for (const c of this.combatants()) this.spawnOrQueue(c);
     if (this.opts.startGate) {
       // Every round opens with the countdown (round_start comes when it ends).
@@ -8452,7 +8495,7 @@ export class Match {
     const ft = this.fireteams;
     return this.combatants().map((c) => {
       const pts = ft ? ft.scores.points(c.slot) : 0;
-      return { s: c.slot, k: c.kills, d: c.deaths, ...(c.selfKills ? { x: c.selfKills } : {}), ...(c.objective ? { o: c.objective } : {}), ...(pts ? { p: pts } : {}) };
+      return { s: c.slot, k: c.kills, ...(c.assists ? { a: c.assists } : {}), d: c.deaths, ...(c.selfKills ? { x: c.selfKills } : {}), ...(c.objective ? { o: c.objective } : {}), ...(pts ? { p: pts } : {}) };
     });
   }
 
@@ -8514,7 +8557,7 @@ export class Match {
  * reads polymorphic.
  */
 function toView(c: Combatant, concealed = false, sheltered = false): CombatantView {
-  return { slot: c.slot, pos: c.move.pos, yaw: c.yaw, pitch: c.pitch, health: c.health, armor: c.armor, alive: c.alive, stance: stanceOf(c.move), human: c.kind === 'human', mounted: !!c.mount, sheltered, grounded: c.move.grounded, object: false, concealed, riding: c.move.zip !== undefined, climbing: !!c.move.climb, chute: !!c.move.chute, size: c.size, box: hitboxOf(c), hitScale: c.hitScale, winded: !!c.move.winded, lean: c.alive && !c.mount ? (c.move.lean ?? 0) : 0, stamina: c.move.stamina ?? 1, sprinting: !!c.move.sprint, overdrive: c.alive && c.power.overdrive > 0, frozen: c.ice !== undefined, ...(c.hold ? { holding: c.hold.kind } : {}), ...(c.shieldUntil ? { shielded: true, shieldUntil: c.shieldUntil } : {}) };
+  return { slot: c.slot, pos: c.move.pos, yaw: c.yaw, pitch: c.pitch, health: c.health, armor: c.armor, alive: c.alive, stance: stanceOf(c.move), locomotion: locomotionOf(c.look), human: c.kind === 'human', mounted: !!c.mount, sheltered, grounded: c.move.grounded, object: false, concealed, riding: c.move.zip !== undefined, climbing: !!c.move.climb, chute: !!c.move.chute, size: c.size, box: hitboxOf(c), hitScale: c.hitScale, winded: !!c.move.winded, lean: c.alive && !c.mount ? (c.move.lean ?? 0) : 0, stamina: c.move.stamina ?? 1, sprinting: !!c.move.sprint, overdrive: c.alive && c.power.overdrive > 0, frozen: c.ice !== undefined, ...(c.hold ? { holding: c.hold.kind } : {}), ...(c.shieldUntil ? { shielded: true, shieldUntil: c.shieldUntil } : {}) };
 }
 
 /** Refill a view made by toView for this tick. */
