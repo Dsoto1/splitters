@@ -15636,6 +15636,21 @@ async function practicerangeFlow(browser) {
   const text = await read();
   check(/^(Body|Head|Legs) · 1[5-9] m · \d+ · \d+ hits? to down$/.test(text ?? ''), `a round into the 10 m target (about 17 m from the spawn behind the line) reads out the hit (${text})`);
   if (pics) await page.screenshot({ path: `${pics}/practice-hit.png` });
+  // Mantle and vault (sim/moves.ts MANTLE): the slide lane's low cover (1 m, x -58.3..-57.7, z -31.5..-28.5) at a run,
+  // jump held: over it, on the host and in this page's own prediction alike. Then the peek wall (3 m): out of reach.
+  await sim(page, (m, me) => void (me.move = { pos: { x: -63, y: 0.05, z: -30 }, velY: 0, grounded: false }));
+  await page.waitForFunction(() => Math.abs(window.__cs.local.state.pos.x + 63) < 0.5, null, { timeout: T(10000) }).catch(() => {});
+  await page.evaluate(() => {
+    window.__cs.input.yaw = Math.PI / 2;
+    window.__cs.input.pitch = 0;
+    window.__autoInput = { forward: 1, buttons: 128 | 1 };
+  });
+  const vaulted = await until(() => sim(page, (m, me) => me.move.pos.x > -56.5 && me.move.grounded), T(15000));
+  await page.evaluate(() => (window.__autoInput = { buttons: 0 }));
+  await frames(page, 20);
+  const agree = await page.evaluate(() => window.__cs.local.state.pos.x);
+  const host = await sim(page, (m, me) => me.move.pos.x);
+  check(vaulted && Math.abs(agree - host) < 0.5, `jump held at a run vaults the slide lane's low cover, the host and this page agreeing (${vaulted}; host x ${host?.toFixed?.(2)}, page x ${agree?.toFixed?.(2)})`);
   // Leaving: the pause menu's "Leave the range" (played without the mouse, nothing holds Esc here) goes back to the menu.
   const exitLabel = await page.textContent('#exitmatch').catch(() => '');
   await page.evaluate(() => document.getElementById('exitmatch').click());

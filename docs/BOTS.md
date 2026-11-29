@@ -791,8 +791,8 @@ walkable ground, so routes take them:
 - **drop**: walking off a ledge onto ground below, no more than a fall that doesn't hurt (5 m at normal gravity);
 - **gap**: a running jump across a gap (a metre or more of it, over ground at least a metre lower) onto ground about as
   high or up to 3 m lower, up to 5.5 m across;
-- **up**: a jump up onto a ledge 0.45-1.8 m higher within a body's reach, the legs tucked up in the air (crouch while
-  airborne, as players do) for the higher ones.
+- **up**: a jump up onto a ledge 0.45-2.1 m higher within a body's reach, the legs tucked up in the air (crouch while
+  airborne, as players do) for the higher ones; past a plain jump's 1.2 m the jump at the wall is a mantle (docs/GUNPLAY_SPEC.md, "Mantle and vault"; 1.8 m before 2026-11-29).
 
 Candidates come from every open edge of the navmesh (every 1.5 m), and only where the move saves a real walk: the walk
 round is 2.5 times the move or more and at least 9 m, or there is none within 60 m. Best savings first, each candidate
