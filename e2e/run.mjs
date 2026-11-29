@@ -17386,7 +17386,7 @@ async function weaponmanagerFlow(browser) {
     const all = [...document.querySelectorAll('#wm-list .wm-card[data-throwable]')];
     return { n: all.length, without: all.filter((c) => !c.querySelector('.wm-pic img')).map((c) => c.dataset.throwable), vortex: document.querySelector('#wm-list .wm-card[data-throwable="vortex"] .wm-line')?.textContent ?? '' };
   });
-  check(thrown.n >= 10 && !thrown.without.length && /Active: Gravity pull/.test(thrown.vortex), `every throwable shows its picture and the Gravity Grenade its active sound (${JSON.stringify(thrown)})`);
+  check(thrown.n >= 10 && !thrown.without.length && /Active: Vortex: vacuum suck \(loop\)/.test(thrown.vortex), `every throwable shows its picture and the Gravity Grenade its active sound (${JSON.stringify(thrown)})`);
   await page.click('#wm-list .wm-card[data-throwable="vortex"]');
   await page.waitForSelector('#wm-throwable [data-pick="active"]', { timeout: T(5000) });
   await page.click('#wm-throwable [data-pick="active"]');

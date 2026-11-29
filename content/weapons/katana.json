@@ -22,8 +22,9 @@
     "fallback": "weapons/knife.glb",
     "viewOffset": [0.26, -0.28, 0.42],
     "tracer": "#ffffff",
-    "sound": "fire.knife",
-    "hold": { "style": "melee", "grip": [0, 0, -0.38] }
+    "sound": "weapon.swing.6",
+    "hold": { "style": "melee", "grip": [0, 0, -0.38] },
+    "impactSound": "impact.melee.16"
   },
   "notes": {
     "description": "The long blade: two cuts down a body, with more reach than a knife.",

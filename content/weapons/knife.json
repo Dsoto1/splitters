@@ -19,7 +19,8 @@
     "model": "weapons/knife.glb",
     "viewOffset": [0.2, -0.2, 0.42],
     "tracer": "#ffffff",
-    "hold": { "style": "melee", "grip": [0, 0, -0.1] }
+    "hold": { "style": "melee", "grip": [0, 0, -0.1] },
+    "impactSound": "impact.flesh.8"
   },
   "notes": {
     "description": "Always with you, never runs dry: quick stabs for when it gets personal."
