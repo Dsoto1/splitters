@@ -9,8 +9,9 @@ import { SOUNDS } from '../audio/audio.ts';
 import { MODEL_BASE, ModelLibrary } from '../content/models.ts';
 import { isMenuKey } from '../game/keyBindings.ts';
 import { opticChoices, opticOf } from '../game/optics.ts';
+import { ATTACHMENT_KINDS, attachmentChoices, attachmentKey, attachmentsOn } from '@tiletrigger/shared/attachments';
 import { PAD, glyphs } from '../inputMode.ts';
-import { myOpticFor, setMyOptic } from '../opticPrefs.ts';
+import { myOpticFor, myOptics, setMyOptic } from '../opticPrefs.ts';
 import { armoryModel, armoryRole, armorySections, armoryStats, armoryTags, armoryText, loadArmoryFavs, toggleArmoryFav } from './armoryData.ts';
 import type { MenuScene } from './menuScene.ts';
 import { weaponIcon } from './weaponIcons.ts';
@@ -79,6 +80,8 @@ interface OnShow {
   model: TransformNode;
   container: AssetContainer | null;
   optic: TransformNode | null;
+  /** Its attachments as picked (game/attachments.ts). */
+  att?: TransformNode | null;
 }
 
 export function mountArmory(root: HTMLElement, host: ArmoryHost): ArmoryPage {
@@ -316,6 +319,24 @@ export function mountArmory(root: HTMLElement, host: ArmoryHost): ArmoryPage {
       });
       sights.append(pick, el('small', { class: 'hint', textContent: `${choices.length} to choose from, kept for your loadout` }));
     } else sights.append(el('span', { textContent: carried ? carried.kind.name : d.kind === 'melee' ? 'None' : 'Iron sights' }));
+    // Its attachments (content/attachments.json): one pick per slot it has, none by default, kept for your loadout.
+    const att = attachmentChoices(d.id);
+    if (att.length) {
+      const box = el('div', { class: 'armory-attach', id: 'armory-attachments' }, el('h4', { textContent: 'Attachments' }));
+      const hint = el('small', { class: 'hint', id: 'armory-attach-hint', textContent: attachmentHint(d.id) });
+      for (const { slot, kinds } of att) {
+        const key = attachmentKey(d.id, slot);
+        const pick = el('select', { id: `armory-attach-${slot}`, title: `The ${slot} attachment on the ${d.displayName}: kept for your loadout` }, el('option', { value: '', textContent: `No ${slot} attachment` }), ...kinds.map((k) => el('option', { value: k.id, textContent: k.name, selected: k.id === myOpticFor(key) })));
+        pick.addEventListener('change', () => {
+          setMyOptic(key, pick.value || null);
+          hint.textContent = attachmentHint(d.id);
+          if (onShow?.id === d.id) dressOptic(onShow, d);
+        });
+        box.append(el('label', { class: 'armory-attach-row' }, el('span', { textContent: slot === 'muzzle' ? 'Muzzle' : 'Underbarrel' }), pick));
+      }
+      box.append(hint);
+      sights.append(box);
+    }
     const tryBtn = el('button', { type: 'button', id: 'armory-try', class: 'primary', textContent: 'Try it in the range', title: `The Practice range with the ${d.displayName} in hand (Enter, controller A on the one shown)` });
     tryBtn.addEventListener('click', () => tryIt());
     const fire = d.view.sound ?? `fire.${d.id.replace(/^core\./, '')}`;
@@ -358,7 +379,9 @@ export function mountArmory(root: HTMLElement, host: ArmoryHost): ArmoryPage {
   const dressOptic = (s: OnShow, d: WeaponDefinition) => {
     s.optic?.dispose();
     s.optic = null;
-    void import('../game/opticHousing.ts').then(({ attachOptic }) => {
+    s.att?.dispose();
+    s.att = null;
+    void Promise.all([import('../game/opticHousing.ts'), import('../game/attachments.ts')]).then(([{ attachOptic }, { attachAttachments, attachmentsFor }]) => {
       if (onShow !== s || gone) return;
       // A scope model of our own (content/optics.json `scopeModel`) comes in as the weapon did, its sharper copy.
       const scopeModel = (path: string) =>
@@ -370,6 +393,8 @@ export function mountArmory(root: HTMLElement, host: ArmoryHost): ArmoryPage {
           return node;
         });
       s.optic = attachOptic(scene, s.model, d, false, opticOf(d, myOpticFor(d.id)), scopeModel, 'high');
+      // Its attachments, as your loadout has them.
+      s.att = attachAttachments(s.model, d, false, attachmentsFor(d), scopeModel);
     });
   };
   const free = (s: OnShow | null) => {
@@ -544,4 +569,27 @@ export function mountArmory(root: HTMLElement, host: ArmoryHost): ArmoryPage {
     tryIt,
   };
   return page;
+}
+
+/** What the gun's attachments change, in a line (the Armory's hint): each picked one's trade-offs, or the choice. */
+function attachmentHint(weapon: string): string {
+  const on = Object.values(attachmentsOn(weapon, myOptics()));
+  if (!on.length) return 'Pick one per slot: kept for your loadout, seen by everyone on your gun.';
+  return on.map((k) => `${k!.name}: ${attachmentEffect(k!.mods)}`).join(' · ');
+}
+
+/** An attachment's trade-offs in words (small, arcade: docs/GUNPLAY_DIRECTION.md). */
+export function attachmentEffect(m: (typeof ATTACHMENT_KINDS)[string]['mods']): string {
+  const out: string[] = [];
+  if (m.muffled) out.push('quiet, heard closer');
+  else if ((m.heard ?? 1) > 1) out.push('louder');
+  if ((m.flash ?? 1) === 0) out.push('no flash');
+  else if ((m.flash ?? 1) < 1) out.push('small flash');
+  else if ((m.flash ?? 1) > 1) out.push('bigger flash');
+  if ((m.climb ?? 1) < 1) out.push('less climb');
+  if ((m.sway ?? 1) < 1) out.push('steadier');
+  if ((m.ads ?? 1) < 1) out.push('faster aim');
+  if ((m.ads ?? 1) > 1) out.push('a touch slower aim');
+  if ((m.range ?? 1) < 1) out.push('slightly less range');
+  return out.join(', ');
 }
