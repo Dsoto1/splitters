@@ -10,7 +10,7 @@ describe('Fireteams scoreboard squads (Part 3)', () => {
   ft.sync([...[0, 1, 2, 3, 4, 5, 6, 7].map((s) => at(s)), ...[10, 11, 12, 13].map((s) => at(s, 'b'))], 0);
   const mine = ft.squadOf(0)!;
   const other = ft.squads.find((s) => s.team === 'a' && s !== mine)!;
-  const row = (slot: number, k: number, pts: number): BoardRow => ({ slot, name: `P${slot}`, bot: slot !== 0, color: '#fff', cls: '', k, d: 0, obj: '', ping: '', pts: String(pts), leader: false, dead: false, me: slot === 0 });
+  const row = (slot: number, k: number, pts: number): BoardRow => ({ slot, name: `P${slot}`, bot: slot !== 0, color: '#fff', cls: '', k, a: 0, d: 0, obj: '', ping: '', pts: String(pts), leader: false, dead: false, me: slot === 0 });
   const names = (slot: number) => `P${slot}`;
 
   it('a team grouped by squad, yours first, then the best; each squad by points; the leader marked; your squad marked', () => {
