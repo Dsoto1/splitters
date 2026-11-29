@@ -306,6 +306,7 @@ Everything else keeps its place below these.
 - ? · B · Packed inputs to cut upload bandwidth.
 
 ## Done (last week)
+- **2026-11-29** `wip/layered-explosions` (green 21ae49b8, run 46296236202), landed alone by the splitters lead: layered explosions (crack, body, delayed far rumble, debris on big blasts; size by blast radius; a room echo under a roof; no repeats; the Weapon Manager's Explosion pick is the body). Owner to listen: `explosion.alt.4` (a gore splat) landed in the crack layer by measurement and may not fit (content/explosion-layers.json).
 - **2026-11-29** train check/train-20261129-172448 (a9efe7f, run 46289472054), landed by the splitters lead: mantle and vault (`wip/mantle`), thematic default loadouts (`wip/thematic-loadouts`), weapon attachments round 2 (`wip/attachments-2`), all lane B.
 - **2026-11-29** train check/train-20261129-160602 (77a2b45, run 46282102955; teams' assist check passed on its one re-run), landed by the splitters lead: Sonniss pass 4 (`wip/sonniss-4`): 479 more of the owner's Sonniss recordings as Weapon Manager picker alternates (all lazy; 19 skipped), the menu's sound manifest slimmed (799.3 kB). Watch: teams' new assist check failed both tries before the re-run.
 - **2026-11-29** train check/train-20261129-153039 (0d8b06b, run 46278823597), landed by the splitters lead: the Character Manager (`?mode=characters&view=manage`; `tools/content/apply-character-edits.mjs` applies the owner's change file).
