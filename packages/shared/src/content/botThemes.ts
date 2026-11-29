@@ -164,13 +164,13 @@ export const BOT_TYPES = [
   { id: 'army', label: 'Soldiers' },
   { id: 'agency', label: 'Spies' },
   { id: 'folk', label: 'Everyday Folk' },
-  { id: 'space', label: 'Outer Space' },
-  { id: 'legends', label: 'Legends' },
-  { id: 'historical', label: 'Historical' },
   { id: 'animals', label: 'Animalia' },
   { id: 'toys', label: 'Toys' },
   { id: 'holiday', label: 'Holiday' },
   { id: 'machines', label: 'Machines' },
+  { id: 'historical', label: 'Historical' },
+  { id: 'legends', label: 'Legends' },
+  { id: 'space', label: 'Otherworldly' },
   { id: 'horror', label: 'Horrors' },
 ] as const;
 export type BotTypeId = (typeof BOT_TYPES)[number]['id'];

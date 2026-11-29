@@ -155,20 +155,24 @@ export interface GripTune {
  * Agency). The old ids still read as their new group (CHARACTER_GROUP_ALIASES).
  */
 export const CHARACTER_GROUPS = [
+  // Owner, 2026-11-29 (prenotes with the Character Manager save): the Chrono Crew first (CHARACTER_COLLECTIONS), and the
+  // end of Character Select is Historical, Legends, Otherworldly, Horrors (Historical kept next to Legends, 2026-11-27).
   { id: 'soldiers', label: 'Soldiers & Spies' },
   { id: 'folk', label: 'Everyday Folk' },
-  { id: 'space', label: 'Outer Space' },
-  { id: 'legends', label: 'Legends' },
-  // Owner, 2026-11-27: a Historical row next to Legends (the famous real people and the period characters, periods
-  // side by side oldest first: CHARACTER_NEIGHBOURS); Legends keeps its seven. Owner, 2026-11-28: the pirates are in
-  // it too (their own row of 2026-11-26 retired: `pirates` reads as `historical`, CHARACTER_GROUP_ALIASES).
-  { id: 'historical', label: 'Historical' },
   { id: 'animals', label: 'Animalia' },
   // Owner, 2026-11-26: the toys get a row of their own (the Playhouse sector's local allies come from it).
   { id: 'toys', label: 'Toys' },
   // Owner, 2026-11-26 (evening): a Holiday row (Santa, the witch, the elf, the snowman, Uncle Sam, the scarecrow, the turkey pilgrim, the Easter bunny).
   { id: 'holiday', label: 'Holiday' },
   { id: 'machines', label: 'Machines' },
+  // Owner, 2026-11-27: a Historical row next to Legends (the famous real people and the period characters, periods
+  // side by side oldest first: CHARACTER_NEIGHBOURS); Legends keeps its seven. Owner, 2026-11-28: the pirates are in
+  // it too (their own row of 2026-11-26 retired: `pirates` reads as `historical`, CHARACTER_GROUP_ALIASES).
+  { id: 'historical', label: 'Historical' },
+  { id: 'legends', label: 'Legends' },
+  // Owner, 2026-11-29: Outer Space is shown as Otherworldly (the id stays `space`: saved settings, bot casts, rank
+  // titles and the row's star mark read it as before).
+  { id: 'space', label: 'Otherworldly' },
   { id: 'horror', label: 'Horrors & Creatures' },
 ] as const;
 export type CharacterGroup = (typeof CHARACTER_GROUPS)[number]['id'];
@@ -191,12 +195,12 @@ export const isCharacterGroup = (x: unknown): x is CharacterGroup => CHARACTER_G
 
 /**
  * Character Select's collections: a set of characters with a section of its own, placed after the group named by
- * `after` (owner, 2026-11-22: "Chrono Crew", the time crew). A collection is only Character Select's: its characters
+ * `after`, or first with `after: null` (owner, 2026-11-22: "Chrono Crew", the time crew; first since 2026-11-29). A collection is only Character Select's: its characters
  * keep their `group` for everything else (bot types, rank marks, Roulette, NPC casts), and they are listed in it
  * whatever their tier (an experimental one stays out of automatic picks, but not out of its collection's section).
  * `collection` in a manifest; the checker's list (COLLECTIONS in character-manifests.mjs) matches this one.
  */
-export const CHARACTER_COLLECTIONS = [{ id: 'chrono', label: 'Chrono Crew', after: 'space' }] as const satisfies readonly { id: string; label: string; after: CharacterGroup }[];
+export const CHARACTER_COLLECTIONS = [{ id: 'chrono', label: 'Chrono Crew', after: null }] as const satisfies readonly { id: string; label: string; after: CharacterGroup | null }[];
 /**
  * Places in a collection kept for a character the story unlocks (owner, 2026-11-25): until the look is unlocked
  * (campaign progress `characters`), Character Select shows an "Unknown" tile in its place. The Chrono Crew's 14th is
@@ -230,7 +234,7 @@ export const CHARACTER_NEIGHBOURS: readonly (readonly string[])[] = [
     'core.washington', 'core.franklin', 'core.abe', 'core.tesla', 'core.roosevelt', 'core.churchill',
     'core.patton', 'core.einstein',
   ],
-  // Owner, 2026-11-29 (Character Manager): the Outer Space row in the owner's order.
+  // Owner, 2026-11-29 (Character Manager): the Outer Space (Otherworldly) row in the owner's order.
   [
     'core.merc', 'core.spaceminer', 'core.spacemarine', 'core.astronaut', 'core.darkastronaut', 'core.vanguard',
     'core.visitor', 'core.crewalien', 'core.abnormalalien', 'core.ricochet', 'core.trex', 'core.knight',
@@ -275,6 +279,18 @@ export const CHARACTER_NEIGHBOURS: readonly (readonly string[])[] = [
     'core.easterbunny', 'core.unclesam', 'core.witch', 'core.punkin', 'core.turkeypilgrim', 'core.snowman',
     'core.elf', 'core.santa',
   ],
+  // Owner, 2026-11-29 (Character Manager): the Animalia row in the owner's order.
+  [
+    'core.eagleace', 'core.ravennoir', 'core.coachtortoise', 'core.gymfrog', 'core.axolotl', 'core.barnaby',
+    'core.badgeragent', 'core.boglurker', 'core.warthog', 'core.wackyshark', 'core.croakley', 'core.cyberlion',
+    'core.lionsuit', 'core.detectiveduck', 'core.blobfish', 'core.synthwaveeel', 'core.chameleon', 'core.cheetah',
+    'core.whitetiger', 'core.elephantwarrior', 'core.fennec', 'core.fishyfred', 'core.gorillag', 'core.greyfang',
+    'core.penguinking', 'core.cardinal', 'core.zencapybara', 'core.gladiatorrooster', 'core.koala', 'core.harecourier',
+    'core.boxerbunny', 'core.octobuddy', 'core.owlsniper', 'core.baristaotter', 'core.pinkalien', 'core.warlord',
+    'core.boxduck', 'core.bandit', 'core.flamingo', 'core.acesquirrel', 'core.hyena', 'core.tasmaniandevil',
+    'core.baboon', 'core.mantisshrimp', 'core.seetah', 'core.shiba', 'core.tuxedocat', 'core.graffitiraccoon',
+    'core.chimp',
+  ],
 ];
 
 function withNeighbours<T extends { id?: string }>(sorted: T[]): T[] {
@@ -297,8 +313,8 @@ function withNeighbours<T extends { id?: string }>(sorted: T[]): T[] {
  */
 export function characterSections<T extends { id?: string; name: string; group: string; sortAs?: string }>(roster: readonly T[]): { id: string; label: string; looks: T[] }[] {
   const byName = (id: string) => withNeighbours(roster.filter((c) => c.group === id).sort((a, b) => (a.sortAs ?? a.name).localeCompare(b.sortAs ?? b.name)));
-  const after = (g: string) => CHARACTER_COLLECTIONS.filter((c) => c.after === g).map((c) => ({ id: c.id as string, label: c.label as string, looks: byName(c.id) }));
-  const groups = [...CHARACTER_GROUPS.flatMap((g) => [{ id: g.id as string, label: g.label as string, looks: byName(g.id) }, ...after(g.id)]), { id: EXPERIMENTAL_SECTION, label: CHARACTER_TIER_LABELS.experimental, looks: byName(EXPERIMENTAL_SECTION) }].filter((s) => s.looks.length);
+  const after = (g: string | null) => CHARACTER_COLLECTIONS.filter((c) => c.after === g).map((c) => ({ id: c.id as string, label: c.label as string, looks: byName(c.id) }));
+  const groups = [...after(null), ...CHARACTER_GROUPS.flatMap((g) => [{ id: g.id as string, label: g.label as string, looks: byName(g.id) }, ...after(g.id)]), { id: EXPERIMENTAL_SECTION, label: CHARACTER_TIER_LABELS.experimental, looks: byName(EXPERIMENTAL_SECTION) }].filter((s) => s.looks.length);
   const other = roster.filter((c) => c.group === MINE_SECTION);
   return other.length ? [...groups, { id: MINE_SECTION, label: 'Other', looks: other }] : groups;
 }
