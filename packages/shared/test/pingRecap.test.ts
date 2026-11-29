@@ -82,6 +82,8 @@ describe('death recap (sim/match.ts recap)', () => {
     expect(r.d[0]).toBe(rifle);
     expect(r.d.some((d) => d[0] === bot.slot && d[1] === 'core.smg' && d[2] > 0)).toBe(true);
     expect(r.d.some((d) => d[0] === -1)).toBe(true);
+    // No more than they had: the killing blow counts what it took.
+    expect(r.d.reduce((n, d) => n + d[2], 0)).toBeLessThanOrEqual(me.maxHealth + 1);
     // Bots get none.
     hurt(match, bot, me, 500, 'core.rifle');
     expect(match.step().some((e) => e.e === 'recap')).toBe(false);

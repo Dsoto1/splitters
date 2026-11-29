@@ -15754,7 +15754,8 @@ async function armoryFlow(browser) {
 async function pingrecapFlow(browser) {
   const pics = process.env.PINGRECAP_PICS;
   const run = async (label, ctxOpts, tap) => {
-    const context = await browser.newContext({ ...ctxOpts, deviceScaleFactor: pics ? 2 : ctxOpts.deviceScaleFactor ?? 1 });
+    // (Pictures at the page's own pixels: a CPU-drawn frame at twice them outlasts a ping's few seconds.)
+    const context = await browser.newContext({ ...ctxOpts });
     await context.addInitScript(() => localStorage.setItem('cs.arcade', JSON.stringify({ map: 'sandgate', mode: 'core.tdm', bots: 3, skill: 'easy', scoreLimit: 200, minutes: 10, teams: [2, 2] })));
     const page = await context.newPage();
     livePages.add(page);
@@ -15808,6 +15809,8 @@ async function pingrecapFlow(browser) {
       m.damage(me, 25, f, 'core.smg');
       m.damage(me, 20, null, 'core.fall');
       m.damage(me, 500, f, 'core.rifle', true);
+      // Held down while we look (back in play below).
+      me.respawnTick = m.tick + 60 * 60;
       return f?.name ?? '';
     });
     const recap = await page.waitForFunction(() => {
@@ -15817,6 +15820,7 @@ async function pingrecapFlow(browser) {
     const fits = !!recap && recap.box.left >= 0 && recap.box.right <= ctxOpts.viewport.width + 1 && recap.box.bottom <= ctxOpts.viewport.height + 1;
     check(!!recap && recap.text.includes(foe) && /Rifle/i.test(recap.text) && /Fell|fall/i.test(recap.text) && fits, `${label}: downed, the recap names ${foe} and the weapon, the damage by source, on screen (${JSON.stringify(recap)})`);
     await shot('death-recap');
+    await sim(page, (m, me) => void (me.respawnTick = m.tick + 1));
     const gone = await page.waitForFunction(() => window.__cs.local.alive && document.getElementById('death-recap')?.hidden, null, { timeout: T(30000) }).then(() => true, () => false);
     check(gone, `${label}: back in play, the recap goes`);
     check(errors.length === 0, `${label}: no page errors (${errors.join('; ')})`);

@@ -6939,14 +6939,14 @@ export class Match {
       const took = Math.min(hit, Math.max(0, victim.health) + (hit - dmg));
       attacker.health = Math.min(attacker.maxHealth, attacker.health + took * VAMPIRE_SHARE);
     }
-    victim.health -= dmg;
-    victim.hurtAt = this.tick;
-    // The death recap (people only): what hit them lately.
+    // The death recap (people only): what hit them lately, no more than they had left (armour included).
     if (victim.kind === 'human' && hit > 0) {
       const list = (victim.taken ??= []);
       while (list.length && (list[0]![0] < this.tick - RECAP_SECONDS * TICK_RATE || list.length >= 64)) list.shift();
-      list.push([this.tick, attacker && attacker !== victim ? attacker.slot : -1, weapon, hit, head ? 1 : 0]);
+      list.push([this.tick, attacker && attacker !== victim ? attacker.slot : -1, weapon, Math.min(hit, Math.max(0, victim.health) + (hit - dmg)), head ? 1 : 0]);
     }
+    victim.health -= dmg;
+    victim.hurtAt = this.tick;
     if (attacker && attacker !== victim) {
       // Fireteams' assists (sim/squadScores.ts): an enemy's hit on a player or bot.
       if (this.fireteams && !attacker.npc && !victim.npc && this.hostile(attacker, victim)) this.fireteams.scores.hurt(attacker.slot, victim.slot, this.tick);

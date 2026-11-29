@@ -1970,27 +1970,27 @@ html.touch #squad-hud { left: calc(240px + env(safe-area-inset-left)); bottom: a
 }
 
 /* The weapon wheel (game/weaponWheel.ts): hold Q (or a controller's Y, or tap Weapons on a phone). */
-:is(#weapon-wheel, #order-wheel, #chat-wheel) { position: fixed; inset: 0; z-index: 3; display: flex; align-items: center; justify-content: center; pointer-events: auto; touch-action: none; background: radial-gradient(circle at 50% 50%, rgba(11, 15, 26, 0.35), rgba(11, 15, 26, 0.7)); }
-:is(#weapon-wheel, #order-wheel, #chat-wheel)[hidden] { display: none; }
-:is(#weapon-wheel, #order-wheel, #chat-wheel) .ww-ring { position: relative; width: min(84vmin, 480px); aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, rgba(18, 24, 39, 0.35) 0 22%, rgba(18, 24, 39, 0.85) 23% 68%, rgba(18, 24, 39, 0.35) 69%); box-shadow: 0 0 0 1px rgba(0, 209, 255, 0.25); }
-:is(#weapon-wheel, #order-wheel, #chat-wheel) .ww-item { position: absolute; transform: translate(-50%, -50%); width: var(--ww-item, 25%); display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 4px 2px; border: 1px solid transparent; border-radius: 6px; font-family: var(--font-display); text-align: center; color: var(--text); transition: transform 0.08s, background 0.08s; }
-:is(#weapon-wheel, #order-wheel, #chat-wheel) .ww-item .ww-icon { width: 100%; height: clamp(26px, 8vmin, 52px); object-fit: contain; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.6)); }
-:is(#weapon-wheel, #order-wheel, #chat-wheel) .ww-item b { font: 600 clamp(10px, 2.4vmin, 14px)/1.1 var(--font-display); text-transform: uppercase; letter-spacing: 0.04em; }
-:is(#weapon-wheel, #order-wheel, #chat-wheel) .ww-item small { font: 600 clamp(10px, 2.2vmin, 13px) var(--font-display); color: var(--muted); font-variant-numeric: tabular-nums; }
-:is(#weapon-wheel, #order-wheel, #chat-wheel) .ww-item.held { border-color: rgba(0, 209, 255, 0.45); }
+:is(#weapon-wheel, #order-wheel, #chat-wheel, #ping-wheel) { position: fixed; inset: 0; z-index: 3; display: flex; align-items: center; justify-content: center; pointer-events: auto; touch-action: none; background: radial-gradient(circle at 50% 50%, rgba(11, 15, 26, 0.35), rgba(11, 15, 26, 0.7)); }
+:is(#weapon-wheel, #order-wheel, #chat-wheel, #ping-wheel)[hidden] { display: none; }
+:is(#weapon-wheel, #order-wheel, #chat-wheel, #ping-wheel) .ww-ring { position: relative; width: min(84vmin, 480px); aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, rgba(18, 24, 39, 0.35) 0 22%, rgba(18, 24, 39, 0.85) 23% 68%, rgba(18, 24, 39, 0.35) 69%); box-shadow: 0 0 0 1px rgba(0, 209, 255, 0.25); }
+:is(#weapon-wheel, #order-wheel, #chat-wheel, #ping-wheel) .ww-item { position: absolute; transform: translate(-50%, -50%); width: var(--ww-item, 25%); display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 4px 2px; border: 1px solid transparent; border-radius: 6px; font-family: var(--font-display); text-align: center; color: var(--text); transition: transform 0.08s, background 0.08s; }
+:is(#weapon-wheel, #order-wheel, #chat-wheel, #ping-wheel) .ww-item .ww-icon { width: 100%; height: clamp(26px, 8vmin, 52px); object-fit: contain; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.6)); }
+:is(#weapon-wheel, #order-wheel, #chat-wheel, #ping-wheel) .ww-item b { font: 600 clamp(10px, 2.4vmin, 14px)/1.1 var(--font-display); text-transform: uppercase; letter-spacing: 0.04em; }
+:is(#weapon-wheel, #order-wheel, #chat-wheel, #ping-wheel) .ww-item small { font: 600 clamp(10px, 2.2vmin, 13px) var(--font-display); color: var(--muted); font-variant-numeric: tabular-nums; }
+:is(#weapon-wheel, #order-wheel, #chat-wheel, #ping-wheel) .ww-item.held { border-color: rgba(0, 209, 255, 0.45); }
 /* Many weapons: icons shrink with the item; names (then ammo) move to the middle, which names the one pointed at. */
-:is(#weapon-wheel, #order-wheel, #chat-wheel) .ww-ring.compact .ww-item b { display: none; }
-:is(#weapon-wheel, #order-wheel, #chat-wheel) .ww-ring.compact .ww-item .ww-icon { height: clamp(18px, 6vmin, 40px); }
-:is(#weapon-wheel, #order-wheel, #chat-wheel) .ww-ring.dense .ww-item small { display: none; }
-:is(#weapon-wheel, #order-wheel, #chat-wheel) .ww-ring.dense .ww-item .ww-icon { height: clamp(14px, 4.5vmin, 30px); }
-:is(#weapon-wheel, #order-wheel, #chat-wheel) .ww-ring.dense .ww-item { padding: 2px 1px; }
-:is(#weapon-wheel, #order-wheel, #chat-wheel) .ww-item.empty { opacity: 0.4; }
-:is(#weapon-wheel, #order-wheel, #chat-wheel) .ww-item.empty small { color: var(--error); }
-:is(#weapon-wheel, #order-wheel, #chat-wheel) .ww-item.on { transform: translate(-50%, -50%) scale(1.12); background: rgba(0, 209, 255, 0.18); border-color: var(--cyan); }
-:is(#weapon-wheel, #order-wheel, #chat-wheel) .ww-centre { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 40%; display: flex; flex-direction: column; align-items: center; text-align: center; font-family: var(--font-display); pointer-events: none; }
-:is(#weapon-wheel, #order-wheel, #chat-wheel) .ww-centre b { font: italic 700 clamp(13px, 3.4vmin, 20px)/1.1 var(--font-display); text-transform: uppercase; color: var(--cyan); }
-:is(#weapon-wheel, #order-wheel, #chat-wheel) .ww-centre small { color: var(--muted); font: 600 clamp(11px, 2.6vmin, 15px) var(--font-display); }
-:is(#weapon-wheel, #order-wheel, #chat-wheel) .ww-dot { position: absolute; left: 50%; top: 50%; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: var(--cyan); box-shadow: 0 0 8px var(--cyan); pointer-events: none; }
+:is(#weapon-wheel, #order-wheel, #chat-wheel, #ping-wheel) .ww-ring.compact .ww-item b { display: none; }
+:is(#weapon-wheel, #order-wheel, #chat-wheel, #ping-wheel) .ww-ring.compact .ww-item .ww-icon { height: clamp(18px, 6vmin, 40px); }
+:is(#weapon-wheel, #order-wheel, #chat-wheel, #ping-wheel) .ww-ring.dense .ww-item small { display: none; }
+:is(#weapon-wheel, #order-wheel, #chat-wheel, #ping-wheel) .ww-ring.dense .ww-item .ww-icon { height: clamp(14px, 4.5vmin, 30px); }
+:is(#weapon-wheel, #order-wheel, #chat-wheel, #ping-wheel) .ww-ring.dense .ww-item { padding: 2px 1px; }
+:is(#weapon-wheel, #order-wheel, #chat-wheel, #ping-wheel) .ww-item.empty { opacity: 0.4; }
+:is(#weapon-wheel, #order-wheel, #chat-wheel, #ping-wheel) .ww-item.empty small { color: var(--error); }
+:is(#weapon-wheel, #order-wheel, #chat-wheel, #ping-wheel) .ww-item.on { transform: translate(-50%, -50%) scale(1.12); background: rgba(0, 209, 255, 0.18); border-color: var(--cyan); }
+:is(#weapon-wheel, #order-wheel, #chat-wheel, #ping-wheel) .ww-centre { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 40%; display: flex; flex-direction: column; align-items: center; text-align: center; font-family: var(--font-display); pointer-events: none; }
+:is(#weapon-wheel, #order-wheel, #chat-wheel, #ping-wheel) .ww-centre b { font: italic 700 clamp(13px, 3.4vmin, 20px)/1.1 var(--font-display); text-transform: uppercase; color: var(--cyan); }
+:is(#weapon-wheel, #order-wheel, #chat-wheel, #ping-wheel) .ww-centre small { color: var(--muted); font: 600 clamp(11px, 2.6vmin, 15px) var(--font-display); }
+:is(#weapon-wheel, #order-wheel, #chat-wheel, #ping-wheel) .ww-dot { position: absolute; left: 50%; top: 50%; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: var(--cyan); box-shadow: 0 0 8px var(--cyan); pointer-events: none; }
 /* The weapon wheel by category (weaponWheel.ts CategoryWheel): eight slices, the open one's weapons on an outer arc. */
 #weapon-wheel .ww-ring.ww-cats { width: min(96vmin, 680px); background: radial-gradient(circle, rgba(18, 24, 39, 0.3) 0 19%, rgba(18, 24, 39, 0.55) 20% 57%, rgba(18, 24, 39, 0.35) 58% 70%, rgba(18, 24, 39, 0) 71%); box-shadow: none; }
 #weapon-wheel .ww-slices { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
@@ -2033,6 +2033,14 @@ html.touch #weapon-wheel .ww-slice-tag kbd { display: none; }
 #chat-wheel .ww-item.on { background: rgba(92, 199, 122, 0.2); border-color: var(--success); }
 #chat-wheel .ww-centre b { color: var(--success); }
 #chat-wheel .ww-dot { background: var(--success); box-shadow: 0 0 6px var(--success); }
+/* The ping wheel (Mark and the callouts): amber, its names shown, the hint in the middle. */
+#ping-wheel .ww-ring { box-shadow: 0 0 0 1px rgba(255, 210, 74, 0.4); }
+#ping-wheel .ww-item b, #ping-wheel .ww-ring.compact .ww-item b { display: block; font-size: clamp(11px, 2.6vmin, 15px); }
+#ping-wheel .ww-ring .ww-item small { display: none; }
+#ping-wheel .ww-centre small { display: block; }
+#ping-wheel .ww-item.on { background: rgba(255, 210, 74, 0.18); border-color: #ffd24a; }
+#ping-wheel .ww-centre b { color: #ffd24a; }
+#ping-wheel .ww-dot { background: #ffd24a; box-shadow: 0 0 6px #ffd24a; }
 /* Chat (chatBox.ts): the log bottom left above the health, newest at the bottom; lines fade once (no blinking). */
 #chat { position: absolute; left: 18px; bottom: 112px; width: min(440px, calc(100vw - 36px)); display: flex; flex-direction: column; gap: 6px; z-index: 4; font: 500 14px/1.3 var(--font-display); pointer-events: none; }
 #chat-log { display: flex; flex-direction: column; gap: 2px; max-height: 40vh; overflow: hidden; }
