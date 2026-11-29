@@ -5,6 +5,10 @@ A briefing for the next Claude session or agent picking up this repo. Read
 
 History (older Landed notes, finished claims, old owner answers and the earlier sessions' "Start here" sections) lives in `docs/history/handoff-2026-11.md`; nothing was dropped. Keep this file to the current state, live claims, "Checking" lines and the last ~2 days of notes (docs/PROCESS.md, "HANDOFF stays short").
 
+## First-launch auto-setup, `wip/first-launch` (lane B's B2 agent, 2026-11-29); then mantle and vault, `wip/mantle`
+- **Claim (first launch):** on a first launch with no saved settings, graphics quality, render scale and control scheme picked from the device (`isTablet()`, `isTouchDevice()`, a cheap GPU tier hint from the renderer string), no questions; one small dismissable line on the menu ("Set up for this device · change in Options"), steady (no flash); saved settings never overridden. Files: client `game/graphicsSettings.ts`, new `firstLaunch.ts`, `frontend/frontEnd.ts` (the line), `style.css`, tests; e2e (a check in `newplayer` or a new flow); docs FEATURES, CHANGELOG.
+- **Claim (next, mantle and vault):** on `wip/mantle` after this one: shared movement (`sim/movement.ts`), prediction, bots' navigation; its own claim line when it starts.
+
 ## For lane B (lead, 2026-11-29)
 - `wip/ping-recap` conflicts with lane A's `wip/assists-1129` (in train check/train-20261129-132054) in `packages/shared/src/sim/match.ts` (the kill event: assists add `as`, the assister list) and `e2e/flowMap.mjs`. Once that train lands, merge origin/main into wip/ping-recap, keep both (the recap can show assisters), re-check, Ready to land.
 - `wip/weapons-replace-4` (and -5 on top) slows matches a lot (hostcontrols 1419 s, chat 841 s on its own check against ~350 / ~200 s elsewhere): likely every match view preloading every gun's base model per scene (view.ts ~971). Fix before it trains again.
