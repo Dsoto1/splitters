@@ -140,8 +140,7 @@ export function castLooksFrom(roster: readonly CharacterLook[], cast: BotCast | 
 
 /**
  * The looks a random bot dealt `base` may wear under a bot-characters setting (owner, 2026-11-27: "random variants
- * for bots"): the character's looks, the base first (lookVariants), core tier, no MapMaker-only ones; a look a player
- * unlocks (Patchwork Polly) too. A variant the setting leaves out (a Soldier-named zombie under Zombies & Skeletons)
+ * for bots"): the character's looks, the base first (lookVariants), core tier, no MapMaker-only ones. A variant the setting leaves out (a Soldier-named zombie under Zombies & Skeletons)
  * stays out, unless the setting fits none of the roster (castLooks' fallback: every look). Just the base for a
  * character without variants.
  */

@@ -281,14 +281,14 @@ export const CHARACTER_NEIGHBOURS: readonly (readonly string[])[] = [
   ],
   // Owner, 2026-11-29 (Character Manager): the Animalia row in the owner's order.
   [
-    'core.eagleace', 'core.ravennoir', 'core.coachtortoise', 'core.gymfrog', 'core.axolotl', 'core.barnaby',
-    'core.badgeragent', 'core.boglurker', 'core.warthog', 'core.wackyshark', 'core.croakley', 'core.cyberlion',
-    'core.lionsuit', 'core.detectiveduck', 'core.blobfish', 'core.synthwaveeel', 'core.chameleon', 'core.cheetah',
-    'core.whitetiger', 'core.elephantwarrior', 'core.fennec', 'core.fishyfred', 'core.gorillag', 'core.greyfang',
-    'core.penguinking', 'core.cardinal', 'core.zencapybara', 'core.gladiatorrooster', 'core.koala', 'core.harecourier',
-    'core.boxerbunny', 'core.octobuddy', 'core.owlsniper', 'core.baristaotter', 'core.pinkalien', 'core.warlord',
-    'core.boxduck', 'core.bandit', 'core.flamingo', 'core.acesquirrel', 'core.hyena', 'core.tasmaniandevil',
-    'core.baboon', 'core.mantisshrimp', 'core.seetah', 'core.shiba', 'core.tuxedocat', 'core.graffitiraccoon',
+    'core.acesquirrel', 'core.tasmaniandevil', 'core.baboon', 'core.owlsniper', 'core.badgeragent', 'core.bandit',
+    'core.warlord', 'core.harecourier', 'core.boxerbunny', 'core.eagleace', 'core.ravennoir', 'core.coachtortoise',
+    'core.gymfrog', 'core.axolotl', 'core.barnaby', 'core.boglurker', 'core.warthog', 'core.wackyshark',
+    'core.croakley', 'core.cyberlion', 'core.lionsuit', 'core.detectiveduck', 'core.blobfish', 'core.synthwaveeel',
+    'core.chameleon', 'core.cheetah', 'core.whitetiger', 'core.elephantwarrior', 'core.fennec', 'core.fishyfred',
+    'core.gorillag', 'core.greyfang', 'core.penguinking', 'core.cardinal', 'core.zencapybara', 'core.gladiatorrooster',
+    'core.koala', 'core.octobuddy', 'core.baristaotter', 'core.pinkalien', 'core.boxduck', 'core.flamingo',
+    'core.hyena', 'core.mantisshrimp', 'core.seetah', 'core.shiba', 'core.tuxedocat', 'core.graffitiraccoon',
     'core.chimp',
   ],
 ];
