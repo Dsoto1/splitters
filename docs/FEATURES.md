@@ -223,6 +223,11 @@ Portals appear only on pantry_raid and sandfall_colosseum.
 - **Events never used on official maps:** door opened/closed, trap fired, objective completed, NPC killed.
 - **Actions never used:** next map, light toggle.
 
+### Play (one tap) and Quick Play
+- **Play** (the main menu's first entry, highlighted from the start; owner's request, 2026-11-29; frontEnd.ts `playNow`): one click, tap, Enter or controller A goes straight into a match against bots: your last Quick Play mode (else Team Deathmatch) on the map Quick Play picks for it (official, fits this device, not last time's), named under the button ("Team Deathmatch · Sandgate"). No panel in between; the next Play picks again.
+- **Preloaded while the menu sits idle** (main.ts `prefetchPlay`; docs/LOADING.md, "One-tap Play"): that map's file, the match code, a match worker started with the map's navmesh built for those rules, and the weapon files the match starts with and its pickups hold. Quick Play's panel starts the same preloaded match when you pick the same mode. `?perfoff=playpreload` turns the preload off.
+- **Quick Play** (the second entry) still offers the choice: Team Deathmatch or Deathmatch, Pick a map, the tutorial, the Practice range, Match setup.
+
 ### Playlists
 **Night Shift is unreachable.** 3 of its 4 maps are retired, so the menu and the Host Service drop it. Only a dedicated server's `PLAYLIST=` setting still loads it.
 
