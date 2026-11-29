@@ -816,6 +816,18 @@ export function botLookFrom(roster: readonly Pick<CharacterLook, 'id' | 'tier'>[
 /** A stable look for a Player Bot, spread across the core roster, in roster order (a match deals its own: botLookOrder). */
 export const lookForBot = (index: number): string => botLookFrom(PICKABLE_LOOKS, index);
 
+/**
+ * How a look's body gets about (its `locomotion`; a variant without its own takes its base's; a retired id its
+ * replacement's): what stanceFor reads, on the host and in client prediction alike. Absent: it walks.
+ */
+let locomotions: Map<string, 'roll' | 'hover'> | undefined; // built on first use
+export function locomotionOf(id: string | undefined): 'roll' | 'hover' | undefined {
+  if (!id) return undefined;
+  locomotions ??= new Map(ALL_LOOKS.filter((l) => l.locomotion).map((l) => [l.id, l.locomotion!]));
+  const key = RETIRED_LOOKS[id] ?? id;
+  return locomotions.get(key) ?? locomotions.get(lookBase(key));
+}
+
 /** A look's base character: the base a variant names in `variantOf`, else the look itself (a base, a look without variants, an unknown id). */
 let variantBases: Map<string, string> | undefined; // built on first use
 export const lookBase = (id: string): string => (variantBases ??= new Map(ALL_LOOKS.filter((l) => l.variantOf).map((l) => [l.id, l.variantOf!]))).get(id) ?? id;
