@@ -218,6 +218,30 @@ The owner-approved candidates 1-6 of docs/GUNPLAY_AUDIT.md (its "Pass 2" section
 - **Lever action: not made.** The Frontier Rifle is a scoped modern rifle, not a lever gun, and no lever-action model
   is in the repo or the Drive.
 
+## The shield arm (2026-11-29)
+
+Owner's lead, 2026-11-29: the shields covered too much of the first-person view. A shield (`offhand` in its weapon
+file: the Gladiator, Riot, Zulu and Space Shields) is now worn on the **left arm**, out to the side:
+
+- **First person:** drawn as a pair's second gun is (game/view.ts `stepShield`, game/pairView.ts `shieldPlace`): under
+  its own mirror of the camera's space, your look's arms made a left arm holding it, at the shield's `viewOffset` there,
+  turned edge-on (`SHIELD_ARM_TURN` in shared sim/offhand.ts) so its rim and a strip of its inside show at the lower
+  left and the middle of the screen stays clear. The cover test (`viewmodelCover.test.ts`) measures each shield turned:
+  under the 11 % budget, its inner edge at least a third of the way out from the centre, its top below the aim. While a
+  shield is worn, full-body first person draws the arms.
+- **In hand by itself** the right hand is free (no right-hand copy); a bash (its melee) drives the shield forward.
+- **With a one-handed blade** (`withShield`: the Gladius, Spear, Scimitar and Knife) in hand, a shield you carry is on
+  the left arm at the same time and **guards as if it were in hand** (sim/offhand.ts `shieldGuard`, used by the match's
+  damage); the blade is held in the right hand alone. Others see it by the snapshot's `oh` (the shield's code; binary
+  snapshot version 5, docs/MULTIPLAYER_PROTOCOL.md section 30). With two shields carried, the first in your inventory.
+- **Third person:** on the left forearm (CharacterAnimator `holdShield`/`placeShield`): out from the left shoulder,
+  forward and down (`SHIELD_HOLD_3P`), turned a little outward, the left hand solved onto its grip.
+- **Character Select** shows a character holding its thematic loadout's last weapon (the rifle without one) and its
+  shield on the left arm where the loadout has one beside a blade (frontend/menuScene.ts).
+
+A pistol beside a shield (Sgt. Mackie's riot shield and pistol) stays one or the other: the pistol is not a
+`withShield` weapon. Making guns work beside a shield would be its own balance question (a guard while shooting).
+
 ## Shields and the gladius (2026-11-28, thematic loadouts)
 
 Four melee weapons from the owner's Drive models (Meshy community CC0: pack `meshy-community-drive-1128` in

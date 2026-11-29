@@ -3176,7 +3176,7 @@ let viewMirrored = false;
  * The shield arm in third person (CharacterAnimator.placeShield): where the shield's grip goes from the left shoulder,
  * in the arm's reaches (ahead, down, out to the left), and how far it is turned outward (rad).
  */
-export const SHIELD_HOLD_3P = { ahead: 0.62, down: 0.32, out: 0.12, turn: 0.3 } as const;
+export const SHIELD_HOLD_3P = { ahead: 0.55, down: 0.45, out: 0.18, turn: 0.3 } as const;
 
 /** A gun's axes in the world (left-handed): up, ahead along the barrel, and its right, whether or not its node is mirrored. */
 function gunAxes(weapon: Matrix): { up: Vector3; ahead: Vector3; right: Vector3 } {

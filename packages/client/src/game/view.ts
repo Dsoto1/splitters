@@ -2668,7 +2668,7 @@ export class GameView {
 
   /** Whether the first gun `id` is held in one hand now (its pair's second gun is up). */
   private soloFor(id: string | undefined): boolean {
-    return this.pairSolo && !!id && id === this.pairWeapon;
+    return (this.pairSolo && !!id && id === this.pairWeapon) || (this.shieldWorn && !!id && !!getWeapon(id).withShield);
   }
 
   /** The second copy of a first-person gun goes (no longer carried, or its first copy changed). */
@@ -2886,7 +2886,15 @@ export class GameView {
     // The shield arm: the shield in hand, or the one worn beside the blade in hand (sim/offhand.ts).
     const shieldDef = this.throwHold?.node ? undefined : free ? def : o.shield ? getWeapon(o.shield) : undefined;
     this.stepShield(dt, shieldDef, o.hidden);
-    this.shieldWorn = !!shieldDef && !o.hidden;
+    const worn = !!shieldDef && !o.hidden;
+    if (worn !== this.shieldWorn) {
+      // The blade in one hand while the shield is on the other arm; both hands back on it after.
+      this.shieldWorn = worn;
+      if (def && this.viewmodel && !this.throwHold?.node && !free) {
+        this.fpArms?.anim?.gripExternal(this.viewmodel, this.heldHold(def), this.soloFor(def.id));
+        if (this.fpBody?.a.anim instanceof CharacterAnimator) this.fpBody.a.anim.gripExternal(this.viewmodel, this.heldHold(def), this.soloFor(def.id));
+      }
+    }
     // Full body: your own character's hands hold the gun instead of the arms.
     const arms = !o.hidden && !!def && !free && !this.fpBody && this.opticBlend === 0;
     this.fpArms?.root.setEnabled(arms);

@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- **Shields on the left arm.** Shields are worn on your left arm, out at the edge of the view, so the middle of the screen stays clear; with a gladius, spear, scimitar or knife in hand, a shield you carry stays on your arm and still blocks. Character Select shows each character holding its own weapon and shield.
 - **Characters start with their own weapons.** A gladiator starts with a gladius and shield, a Zulu warrior with a shield and spear, cowboys with a revolver and lever-action, pirates with a scimitar and flintlock, astronauts with lasers, and more (about 36 characters); your own class, Try it or Roulette pick still wins. New: the Gladiator Shield, Riot Shield (its window clear glass), Zulu Shield and Gladius. The Weapon Manager edits who starts with what.
 - **Character Manager (the owner's).** `?mode=characters&view=manage`: every character by row, turned round in 3D holding a weapon; rename, change row, drag the order, size, blood, voice, walker / floater / glider, variants and removal, sent as a change file that `tools/content/apply-character-edits.mjs` applies.
 - **Floaters stay upright, gliders lie low.** Hovering characters (Mujina, the Veiled Vanguard, Botboy, Wisp Linenwick) can't crouch, go prone or slide; rolling ones (the Baseball Robot, Chilly Flakesworth) can't crouch but can go prone. Bots follow the same rule.
