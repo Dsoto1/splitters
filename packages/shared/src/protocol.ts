@@ -418,7 +418,7 @@ export type GameEvent =
   | { e: 'hold'; s: number; k: number; x: 'released' | 'moved' | 'fired' | 'swapped' | 'hurt' | 'gone' }
   /** An ammo box was destroyed at `p` and cooks off (its blasts follow as `explode` events); `n` the share of stock it held. */
   | { e: 'boxcook'; p: Tuple3; n: number }
-  | { e: 'kill'; killer: number | null; victim: number; weapon: string; /** The killing blow was a head hit (never on a team kill). */ hs?: 1; /** A team kill: the killer downed a teammate (friendly fire); the feed marks it and nothing rewards it. */ tk?: 1 }
+  | { e: 'kill'; killer: number | null; victim: number; weapon: string; /** The killing blow was a head hit (never on a team kill). */ hs?: 1; /** A team kill: the killer downed a teammate (friendly fire); the feed marks it and nothing rewards it. */ tk?: 1; /** Assists: the players and bots who hurt the victim lately (sim/squadScores.ts AssistTracker), the latest hit first; only when any. */ as?: number[] }
   | { e: 'spawn'; s: number; /** Random characters: the look this life plays (sim/randomLooks.ts). */ l?: string;
       /** Roulette: this life's roll (1 jackpot, 2 tiny), and the cards the player is dealt next (the client preloads them). */ j?: 1 | 2; nx?: string[] }
   /**
@@ -532,6 +532,8 @@ export const TRAP_SPENT = 8;
 export interface ScoreEntry {
   s: number;
   k: number;
+  /** Assists (every mode: enemies they hurt that someone else downed within ASSIST_SECONDS; only when > 0). The player's own score, never the team's. */
+  a?: number;
   d: number;
   /** Suicides (already taken off `k`); they don't count against the team. */
   x?: number;

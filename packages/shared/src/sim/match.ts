@@ -98,7 +98,7 @@ import { combatRulesOf, feedMagazine, headMultiple, headshotsCount, ammoGiven, t
 import { DEFAULT_DEATHMATCH_RULES, akimboAllowed, akimboReady, dropsInPlay, isTeamMode, matchPhysics, powerupOff, restrictedWeapons, rouletteOn, type MatchRules } from './rules.ts';
 import type { CarryOver } from './playlist.ts';
 import type { CheckpointPlayer, CheckpointSquad, MatchCheckpoint } from '../net/handoff.ts';
-import { tallied, tallyOf, tallyRow } from './squadScores.ts';
+import { AssistTracker, tallied, tallyOf, tallyRow } from './squadScores.ts';
 import { CLASS_DEFS, ClassPlay, classFromSay, classIndex, classesInPlay, type ClassState } from './classes.ts';
 import { ARENA_DISC, DISC_KNOCK_CREDIT_SECONDS, DISC_SPAWN_GUARD_SECONDS, DISC_POWERS, DISC_POWER_SHOTS, discThrows, dodgeDisc, keepOnDeck, splitVelocities, type DiscPower } from './discs.ts';
 import { createMode, type ModeLogic } from './modes/index.ts';
@@ -369,6 +369,8 @@ export interface Spectator {
   deaths: number;
   selfKills: number;
   objective: number;
+  /** Assists (Combatant.assists). */
+  assists: number;
   /** Tick they started watching. */
   since: number;
 }
@@ -472,6 +474,11 @@ export interface Combatant {
   respawnTick: number;
   kills: number;
   deaths: number;
+  /**
+   * Assists this round (every mode, docs/GAME_MODES.md "Assists"): enemies they hurt that someone else downed within
+   * ASSIST_SECONDS. The player's own score only (the scoreboard's A, rank points, career); never the team score.
+   */
+  assists: number;
   /** Suicides: each costs the player a point (in `kills`) but not their team. */
   selfKills: number;
   /** Objective plays this round (flag captures, bomb plants and defuses, hostage rescues), for the scoreboard. */
@@ -1203,6 +1210,8 @@ export class Match {
 
   /** End-of-match awards and the revenge and nemesis callouts (sim/awards.ts), every mode. */
   readonly awards = new MatchAwards();
+  /** Assists in every mode (sim/squadScores.ts AssistTracker): who hurt whom lately. */
+  private readonly assistHits = new AssistTracker();
 
   private rouletteDirector(): RouletteDirector {
     const match = this;
@@ -1588,6 +1597,7 @@ export class Match {
       selfKills: 0,
       objective: 0,
       deaths: 0,
+      assists: 0,
       weapons: new Map(),
       current: 0,
       throwable: null,
@@ -1634,6 +1644,7 @@ export class Match {
     if (!c) return;
     this.physics.removeCollider(c.collider);
     this.npcs.delete(id);
+    this.assistHits.leave(id);
   }
 
   private roundEndTick(): number {
@@ -2016,6 +2027,7 @@ export class Match {
     this.activity.delete(slot);
     if (this.phase === 'playing') this.mode?.onLeave(c);
     this.fireteams?.scores.leave(c.slot);
+    this.assistHits.leave(c.slot);
     this.classes?.onLeave(c);
     this.roulette?.forget(slot);
     this.readySlots.delete(slot);
@@ -2148,6 +2160,7 @@ export class Match {
     this.leadGoals.delete(c.slot);
     this.squadLeads = null;
     this.fireteams?.scores.leave(c.slot);
+    this.assistHits.leave(c.slot);
     if (c.kind === 'human') this.pendingEvents.push({ e: 'msg', text: `You're on ${this.teams.find((t) => t.id === to)!.name} now`, secs: 3, s: c.slot });
   }
 
@@ -2162,7 +2175,7 @@ export class Match {
   spectate(slot: number): boolean {
     const c = this.slots[slot];
     if (!c || c.kind !== 'human') return false;
-    const s: Spectator = { name: c.name, look: c.look, kills: c.kills, deaths: c.deaths, selfKills: c.selfKills, objective: c.objective, since: this.tick, ...(c.account ? { account: true } : {}), ...(c.party ? { party: c.party } : {}), ...(c.rankPoints !== undefined ? { rankPoints: c.rankPoints } : {}), ...(c.optics ? { optics: c.optics } : {}), ...(c.emblem ? { emblem: c.emblem } : {}), ...(c.title ? { title: c.title } : {}) };
+    const s: Spectator = { name: c.name, look: c.look, kills: c.kills, deaths: c.deaths, selfKills: c.selfKills, objective: c.objective, assists: c.assists, since: this.tick, ...(c.account ? { account: true } : {}), ...(c.party ? { party: c.party } : {}), ...(c.rankPoints !== undefined ? { rankPoints: c.rankPoints } : {}), ...(c.optics ? { optics: c.optics } : {}), ...(c.emblem ? { emblem: c.emblem } : {}), ...(c.title ? { title: c.title } : {}) };
     // Their client stays loaded: a spectator counts for the start gate as a player does.
     const loaded = this.readySlots.has(slot);
     this.remove(slot);
@@ -2185,6 +2198,7 @@ export class Match {
     c.deaths = s.deaths;
     c.selfKills = s.selfKills;
     c.objective = s.objective;
+    c.assists = s.assists;
     if (s.account) c.account = true;
     if (s.party) c.party = s.party;
     if (s.rankPoints !== undefined) c.rankPoints = s.rankPoints;
@@ -6979,8 +6993,8 @@ export class Match {
     victim.health -= dmg;
     victim.hurtAt = this.tick;
     if (attacker && attacker !== victim) {
-      // Fireteams' assists (sim/squadScores.ts): an enemy's hit on a player or bot.
-      if (this.fireteams && !attacker.npc && !victim.npc && this.hostile(attacker, victim)) this.fireteams.scores.hurt(attacker.slot, victim.slot, this.tick);
+      // Assists (every mode; sim/squadScores.ts): a player's or bot's hit on an enemy (a player, a bot or an NPC).
+      if (!attacker.npc && this.hostile(attacker, victim)) this.assistHits.hurt(attacker.slot, victim.slot, this.tick);
       const k = victim.size;
       const at = { x: victim.move.pos.x, y: victim.move.pos.y + (head ? 1.75 : 1.2) * k, z: victim.move.pos.z };
       this.noteDealt(attacker, hit, (head ? 1 : 0) | (armoured ? 2 : 0) | (victim.health <= 0 ? 4 : 0), at, victim.slot);
@@ -7034,7 +7048,12 @@ export class Match {
     // streak (it ends the killer's), no streak reward, no kill confirmation, no callout or award credit, no Roulette
     // or mode credit. Kills never go down.
     const teamKill = !!killer && killer !== victim && !this.hostile(killer, victim);
-    this.pendingEvents.push({ e: 'kill', killer: killer?.slot ?? null, victim: victim.slot, weapon, ...(head && !teamKill ? { hs: 1 as const } : {}), ...(teamKill ? { tk: 1 as const } : {}) });
+    // Assists (every mode): everyone else who hurt them lately, on a kill a player or bot scores (not a team kill,
+    // a fall, or an NPC's). Each assister's own count (the scoreboard's A); never the team score.
+    const assistFor = killer && killer !== victim && !killer.npc && !teamKill ? killer.slot : null;
+    const assisters = this.assistHits.take(assistFor, victim.slot, this.tick, TICK_RATE).filter((a) => !!this.slots[a]);
+    for (const a of assisters) this.slots[a]!.assists++;
+    this.pendingEvents.push({ e: 'kill', killer: killer?.slot ?? null, victim: victim.slot, weapon, ...(head && !teamKill ? { hs: 1 as const } : {}), ...(teamKill ? { tk: 1 as const } : {}), ...(assisters.length ? { as: assisters } : {}) });
     // Only players score; NPC kills of players count as the player's death.
     if (killer && !killer.npc && !teamKill) killer.kills++;
     if (killer && killer !== victim && !teamKill) killer.bot?.onKill(this.tick);
@@ -7054,7 +7073,7 @@ export class Match {
       const scored = !!credited && credited !== victim && !credited.npc;
       for (const call of this.awards.kill(scored ? credited!.slot : null, victim.slot)) this.pendingEvents.push({ e: 'callout', ...call });
       // Fireteams' squad scores (Part 3): the kill and its assists, to each player and the squad they're in.
-      if (this.fireteams) this.fireteams.scores.kill(scored ? credited!.slot : null, victim.slot, this.tick, TICK_RATE, this.squadIdOf);
+      if (this.fireteams) this.fireteams.scores.credit(scored ? credited!.slot : null, victim.slot, assisters, this.squadIdOf);
     }
     if (victim.npc) {
       victim.npc.removeAt = this.tick + TICK_RATE * 2;
@@ -7773,6 +7792,7 @@ export class Match {
   applyCarry(c: Combatant, carry: CarryOver): void {
     if (carry.kills !== undefined) c.kills = carry.kills;
     if (carry.deaths !== undefined) c.deaths = carry.deaths;
+    if (carry.assists !== undefined) c.assists = carry.assists;
     for (const [id, mag, reserve] of carry.weapons ?? []) {
       let def: WeaponDefinition;
       try {
@@ -7807,6 +7827,7 @@ export class Match {
         d: c.deaths,
         ...(c.selfKills ? { x: c.selfKills } : {}),
         ...(c.objective ? { o: c.objective } : {}),
+        ...(c.assists ? { a: c.assists } : {}),
         alive: c.alive,
         ...(c.alive ? { p: [r(c.move.pos.x), r(c.move.pos.y), r(c.move.pos.z)] as [number, number, number], yaw: r(c.yaw), hp: Math.round(c.health), ar: Math.round(c.armor) } : {}),
         w: [...c.weapons.values()].map((w): [string, number, number] => [w.def.id, w.mag, w.reserve]),
@@ -7881,6 +7902,7 @@ export class Match {
     c.deaths = p.d;
     c.selfKills = p.x ?? 0;
     c.objective = p.o ?? 0;
+    c.assists = p.a ?? 0;
     c.account = p.acct === 1;
     // Their party stays together with the new host (team modes: one side; free-for-all: friendly names, spawns).
     if (p.py && p.kind === 'human') c.party = p.py;
@@ -7937,7 +7959,7 @@ export class Match {
 
   /** What `c` would carry into the next map of a chain. */
   carryOf(c: Combatant): CarryOver {
-    return { kills: c.kills, deaths: c.deaths, weapons: [...c.weapons.values()].map((w): [string, number, number] => [w.def.id, w.mag, w.reserve]) };
+    return { kills: c.kills, deaths: c.deaths, ...(c.assists ? { assists: c.assists } : {}), weapons: [...c.weapons.values()].map((w): [string, number, number] => [w.def.id, w.mag, w.reserve]) };
   }
 
   /** People (players and spectators) whose client has loaded everything (start gate). */
@@ -8000,6 +8022,7 @@ export class Match {
       c.selfKills = 0;
       c.objective = 0;
       c.deaths = 0;
+      c.assists = 0;
       c.alive = false;
       this.leaveMount(c, false);
     }
@@ -8010,6 +8033,7 @@ export class Match {
     this.roulette?.reset();
     this.awards.reset();
     this.fireteams?.scores.reset();
+    this.assistHits.reset();
     for (const c of this.combatants()) this.spawnOrQueue(c);
     if (this.opts.startGate) {
       // Every round opens with the countdown (round_start comes when it ends).
@@ -8451,7 +8475,7 @@ export class Match {
     const ft = this.fireteams;
     return this.combatants().map((c) => {
       const pts = ft ? ft.scores.points(c.slot) : 0;
-      return { s: c.slot, k: c.kills, d: c.deaths, ...(c.selfKills ? { x: c.selfKills } : {}), ...(c.objective ? { o: c.objective } : {}), ...(pts ? { p: pts } : {}) };
+      return { s: c.slot, k: c.kills, ...(c.assists ? { a: c.assists } : {}), d: c.deaths, ...(c.selfKills ? { x: c.selfKills } : {}), ...(c.objective ? { o: c.objective } : {}), ...(pts ? { p: pts } : {}) };
     });
   }
 

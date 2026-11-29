@@ -408,7 +408,7 @@ A browser-hosted match with friends in no longer has to end with its host
   `{ t: "checkpoint", cp }` (`MatchCheckpoint`): map ID, live rules, phase and
   seconds left, fill, bot skill, objective team scores, and every player
   (people and bots): name, team, kills / deaths / self-kills / objective
-  plays, alive, position, facing, health, armour, weapons with ammo and the
+  plays / assists (`a`, 2026-11-29; an older successor ignores it and starts them at 0), alive, position, facing, health, armour, weapons with ammo and the
   one in hand, and a person's party tag (`py`, net/party.ts). People carry only a hashed key (`handoffKey`: `h:` + 32 hex of
   SHA-256 of `pk:…` or `sub:…`), never the key; bans likewise; plus the game
   browser listing's name (never its id or secret). Between matches, the open
