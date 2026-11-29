@@ -236,7 +236,7 @@ describe('kit-prop generator', () => {
   // differently coloured faces in one plane, facing the same way and overlapping. The families below had such layers
   // when the check came in (docs/QUEUE.md, "Coplanar kit layers"); fixing one takes it off the list, and no family
   // may join it.
-  const COPLANAR_KNOWN = new Set(['kit.bed.bunk', 'kit.bed.bunk_chest', 'kit.board.chalk', 'kit.board.notice', 'kit.board.pennants', 'kit.cabinet.trophy', 'kit.console.panel', 'kit.container.shipping', 'kit.crate.framed', 'kit.door.oak', 'kit.door.oak_ajar', 'kit.door.oak_open', 'kit.door.oak_slim', 'kit.door.oak_slim_ajar', 'kit.door.oak_slim_open', 'kit.door.oak_slim_open_pair', 'kit.door.oak_slim_open_pair_left', 'kit.fence.chainlink', 'kit.fence.chainlink_gate', 'kit.fence.iron', 'kit.fence.iron_broken', 'kit.fence.rail', 'kit.fence.site_panel', 'kit.machine.window', 'kit.monument.island_bed', 'kit.pipe.coolant', 'kit.pipe.junction', 'kit.pipe.valve', 'kit.shelf.gondola', 'kit.shelf.gondola_snack', 'kit.shop.bakery_stand', 'kit.shop.cart', 'kit.shop.checkout', 'kit.shop.produce_stand', 'kit.sign.warning', 'kit.sofa.armchair', 'kit.sofa.two_seat', 'kit.sport.volleyball_net', 'kit.stall.market', 'kit.street.bike_rack', 'kit.street.bus_stop', 'kit.wall.fireplace', 'kit.wall.panel_window', 'kit.wall.stone_broken']);
+  const COPLANAR_KNOWN = new Set(['kit.board.chalk', 'kit.board.notice', 'kit.board.pennants', 'kit.cabinet.trophy', 'kit.console.panel', 'kit.container.shipping', 'kit.crate.framed', 'kit.door.oak', 'kit.door.oak_ajar', 'kit.door.oak_open', 'kit.door.oak_slim', 'kit.door.oak_slim_ajar', 'kit.door.oak_slim_open', 'kit.door.oak_slim_open_pair', 'kit.door.oak_slim_open_pair_left', 'kit.fence.chainlink', 'kit.fence.chainlink_gate', 'kit.fence.iron', 'kit.fence.iron_broken', 'kit.fence.rail', 'kit.fence.site_panel', 'kit.machine.window', 'kit.monument.island_bed', 'kit.pipe.coolant', 'kit.pipe.junction', 'kit.pipe.valve', 'kit.shelf.gondola', 'kit.shelf.gondola_snack', 'kit.shop.bakery_stand', 'kit.shop.cart', 'kit.shop.checkout', 'kit.shop.produce_stand', 'kit.sign.warning', 'kit.sofa.armchair', 'kit.sofa.two_seat', 'kit.sport.volleyball_net', 'kit.stall.market', 'kit.street.bike_rack', 'kit.street.bus_stop', 'kit.wall.panel_window', 'kit.wall.stone_broken']);
   it('no family draws coplanar layers of different colours (z-fighting), beyond the known list', () => {
     const now = new Set();
     for (const f of families) {
@@ -252,6 +252,19 @@ describe('kit-prop generator', () => {
     expect([...now].filter((id) => !COPLANAR_KNOWN.has(id)), 'new coplanar layers').toEqual([]);
     expect([...COPLANAR_KNOWN].filter((id) => !now.has(id)), 'fixed: take these off COPLANAR_KNOWN').toEqual([]);
   }, 60000);
+
+  it("St. John's bunk beds and Welles's fireplace draw no coplanar layers at any level (owner, 2026-11-28: the sheet and blanket at the fold, the pillow, the fireplace flickered)", () => {
+    for (const id of ['kit.bed.bunk', 'kit.bed.bunk_chest', 'kit.wall.fireplace']) {
+      const f = families.find((x) => x.id === id);
+      for (const v of f.variants) {
+        const g = { ...f.generator, ...(v.set ?? {}) };
+        f.lods.forEach((_, level) => {
+          // 1.5 mm apart in the model: the fixes stand 2 to 3 mm off.
+          expect(coplanarLayers(KINDS[g.kind](v.seed, f.size, g, v.look, level), { eps: 0.0015, limit: 1 }), `${id} ${v.name} level ${level}`).toEqual([]);
+        });
+      }
+    }
+  });
 
   it('the wall crest\'s layers stand off the board and each other at its smallest placed size (half: the academy porch)', () => {
     const f = families.find((x) => x.id === 'kit.sign.crest_wall');
