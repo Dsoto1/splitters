@@ -221,28 +221,60 @@ export const CHARACTER_NEIGHBOURS: readonly (readonly string[])[] = [
   ['core.anubis', 'core.pharaoh', 'core.ankhmummy'], // Egypt: Anoobys, Pharaoh Mummy Warrior, Nebka the Unwrapped
   // Owner, 2026-11-27: Legends keeps seven, in the owner's order.
   ['core.basaltguardian', 'core.abyssalhunter', 'core.celestialknight', 'core.magmajuggernaut', 'core.mystic', 'core.frostvalkyrie', 'core.sunpriest'],
+  // Owner, 2026-11-29 (Character Manager): the Historical row in the owner's order.
+  [
+    'core.vikingf', 'core.vikingm', 'core.templar', 'core.lionheart', 'core.gothickaiser', 'core.emir',
+    'core.aztecjaguar', 'core.eagleclan', 'core.piratecaptain', 'core.firstmate', 'core.femalepirate', 'core.mei',
+    'core.imperialguard', 'core.gladiatrix', 'core.gladiator', 'core.shaka', 'core.zuluwarrior', 'core.kato',
+    'core.dustycolt', 'core.outlawranger', 'core.snakeshaman', 'core.thornweaver', 'core.khan', 'core.caesar',
+    'core.washington', 'core.franklin', 'core.abe', 'core.tesla', 'core.roosevelt', 'core.churchill',
+    'core.patton', 'core.einstein',
+  ],
+  // Owner, 2026-11-29 (Character Manager): the Outer Space row in the owner's order.
+  [
+    'core.merc', 'core.spaceminer', 'core.spacemarine', 'core.astronaut', 'core.darkastronaut', 'core.vanguard',
+    'core.visitor', 'core.crewalien', 'core.abnormalalien', 'core.ricochet', 'core.trex', 'core.knight',
+    'core.paladin', 'core.ts2wizard',
+  ],
   // Owner, 2026-11-27: the Historical row, periods side by side, oldest first (one list: the whole row in this order).
   [
-    'core.gladiatrix', 'core.gladiator', // Rome's arena: Valeria Sandstorm, Decimus Stonejaw (owner, 2026-11-28)
-    'core.vikingf', 'core.vikingm', // vikings: Astrid Stormbrand, Ulf Ravenshield
-    'core.templar', 'core.lionheart', 'core.emir', 'core.gothickaiser', 'core.paladin', 'core.galloway', 'core.brannock', 'core.ts2wizard', // medieval and the Crusades (Sir Galloway and Ser Brannock are MapMaker's only)
-    'core.imperialguard', 'core.mei', // the Asian dynasties
-    'core.aztecjaguar', 'core.eagleclan', // Mesoamerica: Balam Nightclaw, Talon Skycrest
-    'core.piratecaptain', 'core.firstmate', 'core.femalepirate', // the age of sail (owner, 2026-11-28): Cap'n Ezra Blackwake, Mr. Gideon Tarr, Scarlet Brinewell
+    // Rome's arena: Valeria Sandstorm, Decimus Stonejaw (owner, 2026-11-28)
+    // vikings: Astrid Stormbrand, Ulf Ravenshield
+    'core.galloway', 'core.brannock', // medieval and the Crusades (Sir Galloway and Ser Brannock are MapMaker's only)
+    // the Asian dynasties
+    // Mesoamerica: Balam Nightclaw, Talon Skycrest
+    // the age of sail (owner, 2026-11-28): Cap'n Ezra Blackwake, Mr. Gideon Tarr, Scarlet Brinewell
     // The famous real people by their real names (owner, 2026-11-28), together and by period: Julius Caesar and Genghis
     // Khan with them (owner, 2026-11-28). Real people still to come go in here by birth; Tesla after Lincoln, Churchill
     // and Patton after Roosevelt (character round (d), 2026-11-28). Shaka stays with Southern Africa (owner, 2026-11-26:
     // "Shaka stays with his period").
-    'core.caesar', 'core.khan', 'core.washington', 'core.franklin', 'core.abe', 'core.tesla', 'core.roosevelt', 'core.churchill', 'core.patton', 'core.einstein',
-    'core.shaka', 'core.zuluwarrior', 'core.kato', // Southern Africa: Shaka Mpande, Themba Ironspear, Kato Emberline
-    'core.dustycolt', 'core.outlawranger', 'core.snakeshaman', 'core.thornweaver', // the Wild West and the plains
+    // Southern Africa: Shaka Mpande, Themba Ironspear, Kato Emberline
+    // the Wild West and the plains
   ],
-  ['core.unionofficer', 'core.rebelcommander'], // the Civil War
-  ['core.paratrooper', 'core.germanpara'], // WW2
-  ['core.vietnamsoldier', 'core.vcscout'], // Vietnam
-  ['core.usgrunt', 'core.repguard'], // Desert Storm: Pvt. Hank Dowling, Sgt. Samir Haddad
+  // Owner, 2026-11-29 (Character Manager): the Soldiers & Spies row in the owner's order.
+  [
+    'core.unionofficer', 'core.rebelcommander', 'core.paratrooper', 'core.germanpara', 'core.vietnamsoldier', 'core.vcscout',
+    'core.usgrunt', 'core.repguard', 'core.ember', 'core.resolvesoldier', 'core.azuresentinel', 'core.stealthop',
+  ],
   ['core.toysoldier', 'core.greenarmy'], // toy soldiers
   ['core.rollerbot', 'core.baseballbot'], // the Baseball Robot (rolls) and Slugger Boltsworth (the biped one, 2026-11-27)
+  // Owner, 2026-11-29 (Character Manager): the Chrono Crew row in the owner's order.
+  [
+    'core.veterancrew', 'core.timetraveler', 'core.crewmedic', 'core.crewphase', 'core.crewrecon', 'core.crewmechanic',
+    'core.crewpilot', 'core.crewcyborg', 'core.crewgunslinger', 'core.crewalchemist', 'core.crewchronomage', 'core.crewquartermaster',
+    'core.crewk9',
+  ],
+  // Owner, 2026-11-29 (Character Manager): the Everyday Folk row in the owner's order.
+  [
+    'core.bikergirl', 'core.bronzer', 'core.ansel', 'core.dale', 'core.radishman', 'core.butcher',
+    'core.pruitt', 'core.mechanic', 'core.basile', 'core.afropi', 'core.elder', 'core.hazmat',
+    'core.orangeengineer', 'core.grandpachains', 'core.oldtimer', 'core.hoboclown', 'core.rourke', 'core.dapper',
+  ],
+  // Owner, 2026-11-29 (Character Manager): the Holiday row in the owner's order.
+  [
+    'core.easterbunny', 'core.unclesam', 'core.witch', 'core.punkin', 'core.turkeypilgrim', 'core.snowman',
+    'core.elf', 'core.santa',
+  ],
 ];
 
 function withNeighbours<T extends { id?: string }>(sorted: T[]): T[] {
