@@ -1,0 +1,111 @@
+import { getWeapon, type WeaponDefinition } from '@tiletrigger/shared';
+import { ATTACHMENT_KINDS, ATTACHMENT_SLOT_NAMES, attachmentChoices, attachmentKey, attachmentMods, type AttachmentSlot } from '@tiletrigger/shared/attachments';
+import { opticChoices, opticOf } from '../game/optics.ts';
+import { armoryStats, type ArmoryStat } from './armoryData.ts';
+
+/**
+ * The Gunsmith (owner, 2026-11-29; docs/ARSENAL.md, "Gunsmith"): one screen per gun for what goes on it, the gun turning
+ * on the plinth as it changes. Its slots are the gun's sights (its optic choices) and each attachment slot it has
+ * (content/attachments.json), then camo, to come. What is picked is your loadout's (opticPrefs.ts: the same picks as
+ * the Armory's selects and the Profile's loadout), so nothing new is stored. The page is frontend/armory.ts's Gunsmith
+ * mode; this is its data, kept free of the page so it can be tested.
+ */
+
+/** A slot on the Gunsmith's page. */
+export type GunsmithSlotId = 'sights' | AttachmentSlot | 'camo';
+
+export interface GunsmithChoice {
+  /** The pick's id ('' for none). */
+  id: string;
+  name: string;
+  /** What it changes, in a few words. */
+  effect: string;
+}
+
+export interface GunsmithSlot {
+  id: GunsmithSlotId;
+  name: string;
+  /** The key its pick is kept under in your loadout's picks (opticPrefs.ts), null for one to come. */
+  key: string | null;
+  choices: GunsmithChoice[];
+  /** Not there yet (camo): shown, not picked. */
+  later?: true;
+}
+
+/** The slots `def` has on the Gunsmith: its sights where it has a choice, each attachment slot, then camo (to come). */
+export function gunsmithSlots(def: WeaponDefinition): GunsmithSlot[] {
+  const out: GunsmithSlot[] = [];
+  const sights = opticChoices(def);
+  if (sights.length) out.push({ id: 'sights', name: 'Sights', key: def.id, choices: sights.map((c, i) => ({ id: c.id, name: i === 0 ? `${c.name} (its own)` : c.name, effect: opticEffect(c.id) })) });
+  for (const { slot, kinds } of attachmentChoices(def.id))
+    out.push({ id: slot, name: ATTACHMENT_SLOT_NAMES[slot], key: attachmentKey(def.id, slot), choices: [{ id: '', name: `No ${ATTACHMENT_SLOT_NAMES[slot].toLowerCase()} attachment`, effect: 'as the gun comes' }, ...kinds.map((k) => ({ id: k.id, name: k.name, effect: attachmentEffect(ATTACHMENT_KINDS[k.id]!.mods) }))] });
+  if (def.kind !== 'melee' && def.slot > 0) out.push({ id: 'camo', name: 'Camo', key: null, choices: [], later: true });
+  return out;
+}
+
+/** Whether `def` has anything to change on the Gunsmith (a sight choice or an attachment slot). */
+export const hasGunsmith = (def: WeaponDefinition): boolean => gunsmithSlots(def).some((s) => !s.later);
+
+/** The pick in a slot under `picks` (the sights: the carried optic, its own when none is picked; '' for none). */
+export function gunsmithPick(def: WeaponDefinition, slot: GunsmithSlot, picks: Readonly<Record<string, string>>): string {
+  if (slot.later || !slot.key) return '';
+  if (slot.id === 'sights') return opticOf(def, picks[def.id])?.id ?? slot.choices[0]?.id ?? '';
+  const id = picks[slot.key] ?? '';
+  return slot.choices.some((c) => c.id === id) ? id : '';
+}
+
+/** A stat on the Gunsmith: the gun as it comes and with your picks, and which way it moved (longer bars are better). */
+export interface GunsmithStat extends ArmoryStat {
+  base: ArmoryStat;
+  /** 1 better, -1 worse, 0 the same. */
+  change: 1 | -1 | 0;
+}
+
+/** The gun's stat bars with your attachments on (armoryStats with their mods) beside its own. */
+export function gunsmithStats(def: WeaponDefinition, picks: Readonly<Record<string, string>>): GunsmithStat[] {
+  const base = armoryStats(def);
+  const now = armoryStats(def, attachmentMods(def.id, picks));
+  return now.map((s) => {
+    const b = base.find((x) => x.key === s.key) ?? s;
+    const d = s.share - b.share;
+    return { ...s, base: b, change: Math.abs(d) < 0.005 ? 0 : d > 0 ? 1 : -1 };
+  });
+}
+
+/** A sight's trade-off in words. */
+function opticEffect(id: string): string {
+  if (id === 'irons') return 'no glass, the widest view';
+  if (id === 'reddot') return 'a dot, quick to find';
+  if (id === 'holo') return 'a ring and dot, quick up close';
+  return 'magnified, for range';
+}
+
+/** An attachment's trade-offs in words (small, arcade: docs/GUNPLAY_DIRECTION.md). */
+export function attachmentEffect(m: (typeof ATTACHMENT_KINDS)[string]['mods']): string {
+  const out: string[] = [];
+  if (m.muffled) out.push('quiet, heard closer');
+  else if ((m.heard ?? 1) > 1) out.push('louder');
+  if ((m.flash ?? 1) === 0) out.push('no flash');
+  else if ((m.flash ?? 1) < 1) out.push('small flash');
+  else if ((m.flash ?? 1) > 1) out.push('bigger flash');
+  if ((m.climb ?? 1) < 1) out.push('less climb');
+  if ((m.sway ?? 1) < 1) out.push('steadier');
+  if ((m.ads ?? 1) < 1) out.push('faster aim');
+  if ((m.ads ?? 1) > 1) out.push('a touch slower aim');
+  if ((m.range ?? 1) < 1) out.push('slightly less range');
+  if ((m.hip ?? 1) < 1) out.push('tighter hip-fire, a visible beam');
+  if (m.braced !== undefined) out.push('steady crouched or prone');
+  if ((m.mag ?? 1) > 1) out.push('more rounds, slower reload');
+  return out.join(', ') || 'a steady light beam';
+}
+
+/** The weapon a Gunsmith link names, when it has one (`?w=`), else null. */
+export function gunsmithWeapon(id: string | null): WeaponDefinition | null {
+  if (!id) return null;
+  try {
+    const d = getWeapon(id);
+    return hasGunsmith(d) ? d : null;
+  } catch {
+    return null;
+  }
+}
