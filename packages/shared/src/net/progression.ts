@@ -8,10 +8,11 @@
  * (`matchProblem`) before adding it. A match's XP comes from its score (kills, assists, objective plays and, in a wave
  * mode, each wave survived, as rank points: content/ranks.ts), a win, and taking part.
  *
- * Unlocks (LittleBigPlanet-style: characters, weapons, maps, modes and tilesets, earned by play, challenges and prize
- * collectibles) are the next item: `UNLOCKS` is where they go, and the post-match screen already has their row.
+ * Unlocks (LittleBigPlanet-style: characters, weapons, maps, modes and tilesets, earned by a level, a challenge or a
+ * prize bubble) are net/unlocks.ts; the post-match screen shows a match's on its Unlocked row.
  */
 import { careerRankPoints, type Career, type MatchSummary } from './career.ts';
+import type { Unlock } from './unlocks.ts';
 
 /** XP for taking part in a match that counts (MATCH_MIN_SECONDS or more), and for winning it. */
 export const XP_FOR = { match: 25, win: 50 } as const;
@@ -61,23 +62,6 @@ export function matchXpLines(m: Pick<MatchSummary, 'kills' | 'points' | 'result'
   ];
 }
 
-/** A reward a level (and later a challenge or a prize collectible) unlocks. */
-export interface Unlock {
-  kind: 'character' | 'weapon' | 'map' | 'mode' | 'tileset';
-  /** The thing's id (a look, a weapon id, a map id, a GameMode id, a tileset id). */
-  id: string;
-  /** Its name as shown. */
-  name: string;
-  /** How it's earned. */
-  how: { level: number } | { challenge: string } | { collectible: string };
-}
-
-/** Every unlock (the next item fills it). */
-export const UNLOCKS: readonly Unlock[] = [];
-
-/** What reaching levels `from` + 1 to `to` unlocks. */
-export const unlocksBetween = (from: number, to: number): Unlock[] => UNLOCKS.filter((u) => 'level' in u.how && u.how.level > from && u.how.level <= to);
-
 /** A match's progress, for the post-match screen. */
 export interface MatchProgress {
   before: LevelInfo;
@@ -85,14 +69,14 @@ export interface MatchProgress {
   /** The match's XP, and its lines. */
   xp: number;
   lines: XpLine[];
-  /** Rewards this match unlocked (none yet). */
+  /** Rewards this match unlocked (net/unlocks.ts newUnlocks). */
   unlocked: Unlock[];
   /** The match's own numbers, for the screen's stats. */
   stats: { kills: number; deaths: number; assists: number; accuracy: number | null; headshots: number; bestStreak: number; seconds: number; waves?: number };
 }
 
 /** The progress a match makes on a career (`before`: the career without it). `waves`: wave modes' waves survived. */
-export function matchProgress(before: Career, m: MatchSummary, waves?: number): MatchProgress {
+export function matchProgress(before: Career, m: MatchSummary, waves?: number, unlocked: Unlock[] = []): MatchProgress {
   const from = careerXp(before);
   const lines = matchXpLines(m);
   const xp = lines.reduce((a, l) => a + l.xp, 0);
@@ -103,7 +87,7 @@ export function matchProgress(before: Career, m: MatchSummary, waves?: number): 
     after: b,
     xp,
     lines,
-    unlocked: unlocksBetween(a.level, b.level),
+    unlocked,
     stats: { kills: m.kills, deaths: m.deaths, assists: m.assists ?? 0, accuracy: m.shots > 0 ? Math.round((m.hits / m.shots) * 100) : null, headshots: m.headshots, bestStreak: m.bestStreak, seconds: m.seconds, ...(waves !== undefined ? { waves } : {}) },
   };
 }

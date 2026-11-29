@@ -88,6 +88,10 @@ import {
   type TargetStyle,
   FIGURE_POSE_LABELS,
   type FigurePose,
+  UNLOCK_KINDS,
+  UNLOCKS,
+  unlockByKey,
+  unlockKey,
 } from '@tiletrigger/shared';
 import { envRendererOn } from '../environment/envFlag.ts';
 import { LIQUID_LOOKS } from '../game/scenarioVisuals.ts';
@@ -499,6 +503,23 @@ export class EntityInspector {
         el.append(row('Character', sel));
         choose('Pose', FIGURE_POSES.map((p) => [p, FIGURE_POSE_LABELS[p]] as const), e.pose, (v) => ({ pose: v as FigurePose }));
         el.append(small('A character standing here in a pose, for scenarios and set dressing: anyone on the roster. Looks only: players walk through it; stand it on a block or a prop to make it solid.'));
+        break;
+      }
+      case 'prize': {
+        // The reward inside: every unlock (shared net/unlocks.ts), by kind; one a prize gives is marked.
+        const sel = document.createElement('select');
+        sel.id = 'ed-insp-prize-unlock';
+        sel.append(new Option('(empty: no reward)', '', false, !e.unlock));
+        for (const kind of UNLOCK_KINDS) {
+          const g = document.createElement('optgroup');
+          g.label = `${kind[0]!.toUpperCase()}${kind.slice(1)}s`;
+          for (const u of UNLOCKS.filter((x) => x.kind === kind)) g.append(new Option(`${u.name}${'prize' in u.how ? ' ★ prize' : ''}`, unlockKey(u), false, unlockKey(u) === e.unlock));
+          if (g.children.length) sel.append(g);
+        }
+        if (e.unlock && !unlockByKey(e.unlock)) sel.prepend(new Option(`${e.unlock} (unknown: grants nothing)`, e.unlock, true, true));
+        sel.addEventListener('change', () => update('Set prize', { unlock: sel.value }));
+        el.append(row('Reward', sel));
+        el.append(small('A prize bubble: a player who walks into it finds its reward, theirs from the end of the match (the post-match screen shows it). Each player finds it once; nothing shows during play but the bubble going. ★ marks the rewards a prize bubble is meant to give (their locked card says where to look).'));
         break;
       }
       case 'target': {

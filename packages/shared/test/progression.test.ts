@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { addMatch, emptyCareer, type MatchSummary } from '../src/net/career.ts';
-import { LEVEL_MAX, RANK_POINTS, UNLOCKS, XP_FOR, careerXp, levelOf, levelStep, matchProgress, matchXpLines, unlocksBetween } from '../src/index.ts';
+import { LEVEL_MAX, RANK_POINTS, XP_FOR, careerXp, levelOf, levelStep, matchProgress, matchXpLines } from '../src/index.ts';
 
 const match = (o: Partial<MatchSummary> = {}): MatchSummary => ({ mode: 'core.deathmatch', result: 'loss', kills: 6, deaths: 4, shots: 100, hits: 25, headshots: 1, bestStreak: 3, seconds: 300, weaponKills: {}, points: 70, ...o });
 
@@ -38,7 +38,7 @@ describe('progression (owner, 2026-11-28): XP and levels from the career', () =>
     expect(careerXp(c)).toBe(70 + 240 + 3 * XP_FOR.match + XP_FOR.win);
   });
 
-  it('the post-match progress: level before and after, stats, waves and an empty unlocks row', () => {
+  it('the post-match progress: level before and after, stats, waves and the unlocks given', () => {
     const c = addMatch(emptyCareer(), match({ points: 350 }));
     const p = matchProgress(c, match({ result: 'win', points: 200, mode: 'core.zombies' }), 4);
     expect(p.before.level).toBe(1);
@@ -46,8 +46,6 @@ describe('progression (owner, 2026-11-28): XP and levels from the career', () =>
     expect(p.xp).toBe(200 + XP_FOR.win + XP_FOR.match);
     expect(p.stats).toMatchObject({ kills: 6, deaths: 4, accuracy: 25, waves: 4, seconds: 300 });
     expect(p.unlocked).toEqual([]);
-    expect(UNLOCKS).toEqual([]);
-    expect(unlocksBetween(1, 50)).toEqual([]);
     expect(matchProgress(c, match()).stats.waves).toBeUndefined();
   });
 });
