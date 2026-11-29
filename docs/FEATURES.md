@@ -87,6 +87,8 @@ An owner and team tool on the weapon tuning page (`?mode=weapons&view=manage`; c
 6. **Add a note** or suggestion ("make this louder", "needs a scope") for the team.
 7. **Reset** a weapon, or everything, to how it is in the game.
 
+**Character loadouts** (owner, 2026-11-28; after the throwables): every character with a thematic loadout (docs/CHARACTERS.md, "Thematic loadouts"), a card each; a card opens up to four picks of hand-held weapons, the last in hand, and **Add a character** gives one to another. They go out in the change file's `characters` block, which `apply-weapon-edits.mjs` writes into the character manifests.
+
 **How a change reaches the game, in plain steps:**
 1. The edits stay in the owner's browser (this device only) until sent.
 2. **Send changes** shows what changed and the change file (JSON, versioned): **Download** it (put it in Google Drive) or **Copy** it (paste it to a session in chat).

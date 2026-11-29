@@ -7,6 +7,7 @@
   "look": "core.aztecjaguar",
   "group": "historical",
   "blood": "red",
+  "loadout": ["core.spear"],
   "nameTheme": "myth",
   "bio": "Hunts by night in the old temples, and the night is long.",
   "body": "male",

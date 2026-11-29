@@ -7,6 +7,7 @@
   "look": "core.emir",
   "group": "historical",
   "blood": "red",
+  "loadout": ["core.scimitar"],
   "nameTheme": "knight",
   "bio": "Holds the walls, the wells and the high ground.",
   "body": "male",

@@ -7,6 +7,7 @@
   "look": "core.imperialguard",
   "group": "historical",
   "blood": "red",
+  "loadout": ["core.spear"],
   "nameTheme": "knight",
   "bio": "Stood guard for a dynasty. Standing guard for you now.",
   "body": "male",
