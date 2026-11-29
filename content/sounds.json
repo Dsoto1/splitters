@@ -3431,6 +3431,21 @@
         }
       ]
     },
+    "vehicle.engine.ship.1": {
+      "label": "Engine: ship: amb SpaceShip rumble low pulse (enginesounds)",
+      "gain": 0.33,
+      "range": "mid",
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2015",
+          "file": "enginesounds/amb_SpaceShip_rumble_low_pulse.wav",
+          "start": 46,
+          "length": 4,
+          "loop": 0.3
+        }
+      ]
+    },
     "break.alt.1": {
       "label": "Break: Glass Break WineBottle 702T Fienup 004 (glass)",
       "gain": 1.3,
@@ -3477,6 +3492,38 @@
         }
       ]
     },
+    "loop.alarm.1": {
+      "label": "Loop: alarm: alarm loops 08 (machines)",
+      "gain": 0.19,
+      "range": "mid",
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2015",
+          "file": "machines/alarm_loops_08.wav",
+          "start": 0.289,
+          "length": 3.3,
+          "loop": 0.5,
+          "kbps": 40
+        }
+      ]
+    },
+    "loop.machine.1": {
+      "label": "Loop: machine: hologram screens 01 (machines)",
+      "gain": 0.28,
+      "range": "mid",
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2015",
+          "file": "machines/hologram_screens_01.wav",
+          "start": 0.2,
+          "length": 6,
+          "loop": 0.5,
+          "kbps": 40
+        }
+      ]
+    },
     "fire.pulse.1": {
       "label": "Pulse: Blaster Machine Gun-01-Burst-03 (sci-fi weapons)",
       "gain": 0.74,
@@ -3490,6 +3537,52 @@
           "start": 0,
           "length": 1.2,
           "fade": 0.35
+        }
+      ]
+    },
+    "ambience.jungle.1": {
+      "label": "Ambience: jungle: 0457 - amazon jungle night (Ambiance)",
+      "gain": 0.17,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2016",
+          "file": "Ambiance/0457 - amazon jungle night.wav",
+          "start": 136.2,
+          "length": 12,
+          "loop": 2,
+          "stereo": true,
+          "kbps": 32
+        }
+      ]
+    },
+    "vehicle.engine.chainsaw.1": {
+      "label": "Engine: chainsaw: chainsaw gas big engine idle mono (chainsaw)",
+      "gain": 0.75,
+      "range": "mid",
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2016",
+          "file": "chainsaw/chainsaw gas big engine idle mono.wav",
+          "start": 22.573,
+          "length": 4,
+          "loop": 0.3
+        }
+      ]
+    },
+    "vehicle.engine.chainsaw.2": {
+      "label": "Engine: chainsaw: chainsaw gas big engine turn on and off mono (chainsaw)",
+      "gain": 0.57,
+      "range": "mid",
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2016",
+          "file": "chainsaw/chainsaw gas big engine turn on and off mono.wav",
+          "start": 0.2,
+          "length": 3.4,
+          "loop": 0.3
         }
       ]
     },
@@ -3895,6 +3988,434 @@
         }
       ]
     },
+    "loop.alarm.2": {
+      "label": "Loop: alarm: Bluezone-BC0226-alarm-effect-009 (radio)",
+      "gain": 0.18,
+      "range": "mid",
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2017",
+          "file": "alarms/radio/Bluezone-BC0226-alarm-effect-009.wav",
+          "start": 2,
+          "length": 6,
+          "loop": 0.5,
+          "kbps": 40
+        }
+      ]
+    },
+    "ambience.scifi.1": {
+      "label": "Ambience: scifi: Interior Tones 05 (Digital Rain Lab)",
+      "gain": 0.1,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2017",
+          "file": "Digital Rain Lab - Abstract Interior Tones/Interior_Tones_05.wav",
+          "start": 31.4,
+          "length": 12,
+          "loop": 2,
+          "stereo": true,
+          "kbps": 32
+        }
+      ]
+    },
+    "ambience.scifi.2": {
+      "label": "Ambience: scifi: Interior Tones 12 (Digital Rain Lab)",
+      "gain": 0.08,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2017",
+          "file": "Digital Rain Lab - Abstract Interior Tones/Interior_Tones_12.wav",
+          "start": 2,
+          "length": 12,
+          "loop": 2,
+          "stereo": true,
+          "kbps": 32
+        }
+      ]
+    },
+    "ambience.scifi.3": {
+      "label": "Ambience: scifi: Interior Tones 31 (Digital Rain Lab)",
+      "gain": 0.07,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2017",
+          "file": "Digital Rain Lab - Abstract Interior Tones/Interior_Tones_31.wav",
+          "start": 0.4,
+          "length": 12,
+          "loop": 2,
+          "stereo": true,
+          "kbps": 32
+        }
+      ]
+    },
+    "ambience.scifi.4": {
+      "label": "Ambience: scifi: Interior Tones 66 (Digital Rain Lab)",
+      "gain": 0.1,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2017",
+          "file": "Digital Rain Lab - Abstract Interior Tones/Interior_Tones_66.wav",
+          "start": 1.8,
+          "length": 12,
+          "loop": 2,
+          "stereo": true,
+          "kbps": 32
+        }
+      ]
+    },
+    "vehicle.engine.car.1": {
+      "label": "Engine: car: Essential 13 high rpm (Digital Rain Lab)",
+      "gain": 0.4,
+      "range": "mid",
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2017",
+          "file": "Digital Rain Lab - Driving Forces/Essential 13 high rpm.wav",
+          "start": 10.4,
+          "length": 4,
+          "loop": 0.3
+        }
+      ]
+    },
+    "loop.fire.1": {
+      "label": "Loop: fire: Gas Burner Stereo 4 (Digital Rain Lab)",
+      "gain": 0.34,
+      "range": "mid",
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2017",
+          "file": "Digital Rain Lab - Driving Forces/Gas Burner Stereo 4.wav",
+          "start": 12.2,
+          "length": 6,
+          "loop": 0.5,
+          "kbps": 40
+        }
+      ]
+    },
+    "vehicle.engine.ship.2": {
+      "label": "Engine: ship: Mothership 5 (Digital Rain Lab)",
+      "gain": 0.34,
+      "range": "mid",
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2017",
+          "file": "Digital Rain Lab - Driving Forces/Mothership 5.wav",
+          "start": 13,
+          "length": 4,
+          "loop": 0.3
+        }
+      ]
+    },
+    "loop.energy.1": {
+      "label": "Loop: energy: Power Core 3 (Digital Rain Lab)",
+      "gain": 0.23,
+      "range": "mid",
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2017",
+          "file": "Digital Rain Lab - Driving Forces/Power Core 3.wav",
+          "start": 0,
+          "length": 4.1,
+          "loop": 0.5,
+          "kbps": 40
+        }
+      ]
+    },
+    "ambience.water.1": {
+      "label": "Ambience: water: FLWA 07 - Creek, water, flowing, splashing (Double Trouble Audio)",
+      "gain": 0.46,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2017",
+          "file": "Double Trouble Audio - Flowing Water/FLWA 07 - Creek, water, flowing, splashing.wav",
+          "start": 2.4,
+          "length": 12,
+          "loop": 2,
+          "stereo": true,
+          "kbps": 32
+        }
+      ]
+    },
+    "ambience.water.2": {
+      "label": "Ambience: water: FLWA 110 - Dam, water, flowing, close, small, steady flow (Double Trouble Audio)",
+      "gain": 0.21,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2017",
+          "file": "Double Trouble Audio - Flowing Water/FLWA 110 - Dam, water, flowing, close, small, steady flow.wav",
+          "start": 5.8,
+          "length": 12,
+          "loop": 2,
+          "stereo": true,
+          "kbps": 32
+        }
+      ]
+    },
+    "ambience.water.3": {
+      "label": "Ambience: water: FLWA 74 - Dam, water, flowing, splashing, waves, clucking… (Double Trouble Audio)",
+      "gain": 0.22,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2017",
+          "file": "Double Trouble Audio - Flowing Water/FLWA 74 - Dam, water, flowing, splashing, waves, clucking, movement.wav",
+          "start": 6.6,
+          "length": 12,
+          "loop": 2,
+          "stereo": true,
+          "kbps": 32
+        }
+      ]
+    },
+    "ambience.water.4": {
+      "label": "Ambience: water: FLWA 92 - Dam, water, flowing, steady flow, close, rumble (Double Trouble Audio)",
+      "gain": 0.16,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2017",
+          "file": "Double Trouble Audio - Flowing Water/FLWA 92 - Dam, water, flowing, steady flow, close, rumble.wav",
+          "start": 1.8,
+          "length": 12,
+          "loop": 2,
+          "stereo": true,
+          "kbps": 32
+        }
+      ]
+    },
+    "loop.machine.2": {
+      "label": "Loop: machine: Close Up - Machine, Air Compressor, Crackling, Servo 01 (Double Trouble Audio)",
+      "gain": 0.49,
+      "range": "mid",
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2017",
+          "file": "Double Trouble Audio - Machine Hall/Close Up - Machine, Air Compressor, Crackling, Servo 01.wav",
+          "start": 0.2,
+          "length": 6,
+          "loop": 0.5,
+          "kbps": 40
+        }
+      ]
+    },
+    "loop.machine.3": {
+      "label": "Loop: machine: Distant - Machine Hall, Ambiance, Big Motors 01 (Double Trouble Audio)",
+      "gain": 0.3,
+      "range": "mid",
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2017",
+          "file": "Double Trouble Audio - Machine Hall/Distant - Machine Hall, Ambiance, Big Motors 01.wav",
+          "start": 0.6,
+          "length": 6,
+          "loop": 0.5,
+          "kbps": 40
+        }
+      ]
+    },
+    "loop.machine.4": {
+      "label": "Loop: machine: Medium Distance - Machine Hall, Ambiance, Air Compressor… (Double Trouble Audio)",
+      "gain": 0.42,
+      "range": "mid",
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2017",
+          "file": "Double Trouble Audio - Machine Hall/Medium Distance - Machine Hall, Ambiance, Air Compressor, Hydraulics 01.wav",
+          "start": 23.2,
+          "length": 6,
+          "loop": 0.5,
+          "kbps": 40
+        }
+      ]
+    },
+    "loop.machine.5": {
+      "label": "Loop: machine: Medium Distance - Machine, Clicking, Air Compressor 01 (Double Trouble Audio)",
+      "gain": 0.47,
+      "range": "mid",
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2017",
+          "file": "Double Trouble Audio - Machine Hall/Medium Distance - Machine, Clicking, Air Compressor 01.wav",
+          "start": 0,
+          "length": 6,
+          "loop": 0.5,
+          "kbps": 40
+        }
+      ]
+    },
+    "ambience.rain.1": {
+      "label": "Ambience: rain: RATH - Rain and Distant Thunder Loop 01 (Double Trouble Audio)",
+      "gain": 0.4,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2017",
+          "file": "Double Trouble Audio - Rain and Thunder/RATH - Rain and Distant Thunder Loop 01.wav",
+          "start": 11.4,
+          "length": 12,
+          "loop": 2,
+          "stereo": true,
+          "kbps": 32
+        }
+      ]
+    },
+    "ambience.rain.2": {
+      "label": "Ambience: rain: RATH - Rain Hard Loop 08 (Double Trouble Audio)",
+      "gain": 0.18,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2017",
+          "file": "Double Trouble Audio - Rain and Thunder/RATH - Rain Hard Loop 08.wav",
+          "start": 2.6,
+          "length": 12,
+          "loop": 2,
+          "stereo": true,
+          "kbps": 32
+        }
+      ]
+    },
+    "ambience.rain.3": {
+      "label": "Ambience: rain: RATH - Rain on Plastic Outside Loop (Double Trouble Audio)",
+      "gain": 0.39,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2017",
+          "file": "Double Trouble Audio - Rain and Thunder/RATH - Rain on Plastic Outside Loop.wav",
+          "start": 1.6,
+          "length": 12,
+          "loop": 2,
+          "stereo": true,
+          "kbps": 32
+        }
+      ]
+    },
+    "ambience.rain.4": {
+      "label": "Ambience: rain: RATH - Rain, Distant Thunder and Bird Loop (Double Trouble Audio)",
+      "gain": 0.12,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2017",
+          "file": "Double Trouble Audio - Rain and Thunder/RATH - Rain, Distant Thunder and Bird Loop.wav",
+          "start": 25.6,
+          "length": 12,
+          "loop": 2,
+          "stereo": true,
+          "kbps": 32
+        }
+      ]
+    },
+    "ambience.wind.1": {
+      "label": "Ambience: wind: SPDR - Jupiter - Massive, Heavy Wind, Big (Double Trouble Audio)",
+      "gain": 0.1,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2017",
+          "file": "Double Trouble Audio - Space Drones/SPDR - Jupiter - Massive, Heavy Wind, Big.wav",
+          "start": 146.4,
+          "length": 12,
+          "loop": 2,
+          "stereo": true,
+          "kbps": 32
+        }
+      ]
+    },
+    "ambience.wind.2": {
+      "label": "Ambience: wind: SPDR - Mercury - Solar Wind, Eruption, Pulsating (Double Trouble Audio)",
+      "gain": 0.17,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2017",
+          "file": "Double Trouble Audio - Space Drones/SPDR - Mercury - Solar Wind, Eruption, Pulsating.wav",
+          "start": 91.8,
+          "length": 12,
+          "loop": 2,
+          "stereo": true,
+          "kbps": 32
+        }
+      ]
+    },
+    "ambience.scifi.5": {
+      "label": "Ambience: scifi: SPDR - Space Chatter 4 - Radio, Mission Control (Double Trouble Audio)",
+      "gain": 0.09,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2017",
+          "file": "Double Trouble Audio - Space Drones/SPDR - Space Chatter 4 - Radio, Mission Control.wav",
+          "start": 19.6,
+          "length": 12,
+          "loop": 2,
+          "stereo": true,
+          "kbps": 32
+        }
+      ]
+    },
+    "ambience.wind.3": {
+      "label": "Ambience: wind: SPDR - Venus - Evil, Harsh Winds, Extreme Weather (Double Trouble Audio)",
+      "gain": 0.12,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2017",
+          "file": "Double Trouble Audio - Space Drones/SPDR - Venus - Evil, Harsh Winds, Extreme Weather.wav",
+          "start": 50.2,
+          "length": 12,
+          "loop": 2,
+          "stereo": true,
+          "kbps": 32
+        }
+      ]
+    },
+    "vehicle.engine.jet.1": {
+      "label": "Engine: jet: TAJ - Jas Gripen Repeated Flyover [XY Stereo]-005 (Double Trouble Audio)",
+      "gain": 0.65,
+      "range": "mid",
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2017",
+          "file": "explosions&impacts/Double Trouble Audio - Tanks and Jet/TAJ - Jas Gripen Repeated Flyover [XY Stereo]-005.wav",
+          "start": 13.2,
+          "length": 4,
+          "loop": 0.3
+        }
+      ]
+    },
+    "vehicle.engine.tank.1": {
+      "label": "Engine: tank: TAJ - Tank Driving and Stopping, Revving, Close To Far [MS… (Double Trouble Audio)",
+      "gain": 0.28,
+      "range": "mid",
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2017",
+          "file": "explosions&impacts/Double Trouble Audio - Tanks and Jet/TAJ - Tank Driving and Stopping, Revving, Close To Far [MS Stereo].wav",
+          "start": 35.8,
+          "length": 4,
+          "loop": 0.3
+        }
+      ]
+    },
     "impact.wood.1": {
       "label": "Impact (wood): Drop Soft - Single Plank, Drop 02 (Double Trouble Audio)",
       "gain": 0.74,
@@ -3957,6 +4478,310 @@
         }
       ]
     },
+    "ambience.eerie.1": {
+      "label": "Ambience: eerie: GHOSTS Atmosphere Pishacha Turmoil.LR (ghosts)",
+      "gain": 0.23,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2017",
+          "file": "ghosts/GHOSTS Atmosphere Pishacha Turmoil.LR.wav",
+          "start": 29.2,
+          "length": 12,
+          "loop": 2,
+          "stereo": true,
+          "kbps": 32
+        }
+      ]
+    },
+    "ambience.eerie.2": {
+      "label": "Ambience: eerie: GHOSTS Tremor Disturbed Aura.LR (ghosts)",
+      "gain": 0.45,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2017",
+          "file": "ghosts/GHOSTS Tremor Disturbed Aura.LR.wav",
+          "start": 0,
+          "length": 7.5,
+          "loop": 2,
+          "stereo": true,
+          "kbps": 32
+        }
+      ]
+    },
+    "ambience.wind.4": {
+      "label": "Ambience: wind: Wind,Ext,Alley,Whoosh,Fluctuating slightly,Wire flapping (Hzandbits)",
+      "gain": 0.14,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2017",
+          "file": "Hzandbits - Urban Winds II/Wind,Ext,Alley,Whoosh,Fluctuating slightly,Wire flapping.wav",
+          "start": 17,
+          "length": 12,
+          "loop": 2,
+          "stereo": true,
+          "kbps": 32
+        }
+      ]
+    },
+    "ambience.wind.5": {
+      "label": "Ambience: wind: Wind,Ext,Marina,Masts,Wires,Whistle,Clank (Hzandbits)",
+      "gain": 0.13,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2017",
+          "file": "Hzandbits - Urban Winds II/Wind,Ext,Marina,Masts,Wires,Whistle,Clank.wav",
+          "start": 63,
+          "length": 12,
+          "loop": 2,
+          "stereo": true,
+          "kbps": 32
+        }
+      ]
+    },
+    "ambience.wind.6": {
+      "label": "Ambience: wind: Wind,Ext,Whoosh,Whistle,Howl,Ringing (Hzandbits)",
+      "gain": 0.37,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2017",
+          "file": "Hzandbits - Urban Winds II/Wind,Ext,Whoosh,Whistle,Howl,Ringing.wav",
+          "start": 136.4,
+          "length": 12,
+          "loop": 2,
+          "stereo": true,
+          "kbps": 32
+        }
+      ]
+    },
+    "ambience.wind.7": {
+      "label": "Ambience: wind: Wind,Ext,Breeze,Grass,Tall,Rustle,Buffeting (Hzandbits)",
+      "gain": 0.32,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2017",
+          "file": "Hzandbits - Wind In Trees/Wind,Ext,Breeze,Grass,Tall,Rustle,Buffeting.wav",
+          "start": 83.2,
+          "length": 12,
+          "loop": 2,
+          "stereo": true,
+          "kbps": 32
+        }
+      ]
+    },
+    "ambience.wind.8": {
+      "label": "Ambience: wind: Wind,Ext,Breeze,Reeds,Rustle,Howl,Whip,Whistle (Hzandbits)",
+      "gain": 0.2,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2017",
+          "file": "Hzandbits - Wind In Trees/Wind,Ext,Breeze,Reeds,Rustle,Howl,Whip,Whistle.wav",
+          "start": 53.2,
+          "length": 12,
+          "loop": 2,
+          "stereo": true,
+          "kbps": 32
+        }
+      ]
+    },
+    "ambience.wind.9": {
+      "label": "Ambience: wind: Wind,Ext,Gust,Grasslands,Rustle,Buffeting (Hzandbits)",
+      "gain": 0.27,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2017",
+          "file": "Hzandbits - Wind In Trees/Wind,Ext,Gust,Grasslands,Rustle,Buffeting.wav",
+          "start": 49.2,
+          "length": 12,
+          "loop": 2,
+          "stereo": true,
+          "kbps": 32
+        }
+      ]
+    },
+    "ambience.scifi.6": {
+      "label": "Ambience: scifi: Textures and Drones - High - Mecha Insects Swarm 01 (Sergey Eybog)",
+      "gain": 0.57,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2017",
+          "file": "Sergey Eybog - Artificial Life/Textures and Drones - High - Mecha Insects Swarm 01.wav",
+          "start": 1.2,
+          "length": 12,
+          "loop": 2,
+          "stereo": true,
+          "kbps": 32
+        }
+      ]
+    },
+    "loop.machine.6": {
+      "label": "Loop: machine: SW016 Big Machines Coal-Dispatcher Start Speed Up Stop Side… (Shapingwaves)",
+      "gain": 0.34,
+      "range": "mid",
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2017",
+          "file": "Shapingwaves - BIG MACHINES/SW016_Big_Machines_Coal-Dispatcher_Start_Speed_Up_Stop_Side_MKH8040.wav",
+          "start": 128.2,
+          "length": 6,
+          "loop": 0.5,
+          "kbps": 40
+        }
+      ]
+    },
+    "loop.machine.7": {
+      "label": "Loop: machine: SW016 Big Machines Exciter Machine Siemens 1945… (Shapingwaves)",
+      "gain": 0.16,
+      "range": "mid",
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2017",
+          "file": "Shapingwaves - BIG MACHINES/SW016_Big_Machines_Exciter_Machine_Siemens_1945_Start-Run-Stop_MKH8040_Take1.wav",
+          "start": 43.4,
+          "length": 6,
+          "loop": 0.5,
+          "kbps": 40
+        }
+      ]
+    },
+    "ambience.scifi.7": {
+      "label": "Ambience: scifi: AbstractAmbiences-MIX ST 13 (SoundBits)",
+      "gain": 0.07,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2017",
+          "file": "SoundBits - Abstract Ambiences/AbstractAmbiences-MIX_ST_13.wav",
+          "start": 123.2,
+          "length": 12,
+          "loop": 2,
+          "stereo": true,
+          "kbps": 32
+        }
+      ]
+    },
+    "ambience.scifi.8": {
+      "label": "Ambience: scifi: AbstractAmbiences-MIX ST 15 (SoundBits)",
+      "gain": 0.1,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2017",
+          "file": "SoundBits - Abstract Ambiences/AbstractAmbiences-MIX_ST_15.wav",
+          "start": 119,
+          "length": 12,
+          "loop": 2,
+          "stereo": true,
+          "kbps": 32
+        }
+      ]
+    },
+    "ambience.scifi.9": {
+      "label": "Ambience: scifi: AbstractAmbiences-MIX ST 26 (SoundBits)",
+      "gain": 0.11,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2017",
+          "file": "SoundBits - Abstract Ambiences/AbstractAmbiences-MIX_ST_26.wav",
+          "start": 95.6,
+          "length": 12,
+          "loop": 2,
+          "stereo": true,
+          "kbps": 32
+        }
+      ]
+    },
+    "ambience.scifi.10": {
+      "label": "Ambience: scifi: AbstractAmbiences-Mix ST 37 (SoundBits)",
+      "gain": 0.1,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2017",
+          "file": "SoundBits - Abstract Ambiences/AbstractAmbiences-Mix_ST_37.wav",
+          "start": 52.8,
+          "length": 12,
+          "loop": 2,
+          "stereo": true,
+          "kbps": 32
+        }
+      ]
+    },
+    "ambience.city.1": {
+      "label": "Ambience: city: CA1 Ambience BerlinCity AlexanderPlatz Loop (SoundBits)",
+      "gain": 0.09,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2017",
+          "file": "SoundBits - Collected Ambiences/CA1_Ambience_BerlinCity_AlexanderPlatz_Loop.wav",
+          "start": 228.4,
+          "length": 12,
+          "loop": 2,
+          "stereo": true,
+          "kbps": 32
+        }
+      ]
+    },
+    "ambience.city.2": {
+      "label": "Ambience: city: CA4 Ambience FunFair Day PeopleScreaming On FunRide (SoundBits)",
+      "gain": 0.17,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2017",
+          "file": "SoundBits - Collected Ambiences/CA4_Ambience_FunFair_Day_PeopleScreaming_On_FunRide.wav",
+          "start": 14.8,
+          "length": 12,
+          "loop": 2,
+          "stereo": true,
+          "kbps": 32
+        }
+      ]
+    },
+    "ambience.city.3": {
+      "label": "Ambience: city: CA4 Ambience SmallTrainstation PeopleTalking… (SoundBits)",
+      "gain": 0.16,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2017",
+          "file": "SoundBits - Collected Ambiences/CA4_Ambience_SmallTrainstation_PeopleTalking_TrainArriveDepart_Announcement.wav",
+          "start": 48,
+          "length": 12,
+          "loop": 2,
+          "stereo": true,
+          "kbps": 32
+        }
+      ]
+    },
+    "ambience.city.4": {
+      "label": "Ambience: city: CA8 Ambience Indoor Swimming Pool 01 (SoundBits)",
+      "gain": 0.21,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2017",
+          "file": "SoundBits - Collected Ambiences/CA8_Ambience_Indoor_Swimming_Pool_01.wav",
+          "start": 278.2,
+          "length": 12,
+          "loop": 2,
+          "stereo": true,
+          "kbps": 32
+        }
+      ]
+    },
     "impact.metal.1": {
       "label": "Impact (metal): Metal Hit Crash 199 (SoundBits)",
       "gain": 0.09,
@@ -4001,6 +4826,54 @@
           "file": "SoundBits - Just Impacts - Extension II/Misc_Hits_118.wav",
           "start": 0,
           "length": 0.8
+        }
+      ]
+    },
+    "loop.energy.2": {
+      "label": "Loop: energy: Energy - defense barrier activation idle&stop (SoundMorph)",
+      "gain": 0.24,
+      "range": "mid",
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2017",
+          "file": "SoundMorph - ENERGY/Energy - defense barrier activation idle&stop.wav",
+          "start": 5.8,
+          "length": 6,
+          "loop": 0.5,
+          "kbps": 40
+        }
+      ]
+    },
+    "loop.energy.3": {
+      "label": "Loop: energy: Energy - force field 5 loop (SoundMorph)",
+      "gain": 0.22,
+      "range": "mid",
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2017",
+          "file": "SoundMorph - ENERGY/Energy - force_field_5_loop.wav",
+          "start": 28.8,
+          "length": 6,
+          "loop": 0.5,
+          "kbps": 40
+        }
+      ]
+    },
+    "loop.energy.4": {
+      "label": "Loop: energy: Energy - handheld generators 6 (SoundMorph)",
+      "gain": 1.3,
+      "range": "mid",
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2017",
+          "file": "SoundMorph - ENERGY/Energy - handheld generators 6.wav",
+          "start": 0,
+          "length": 3.6,
+          "loop": 0.5,
+          "kbps": 40
         }
       ]
     },
@@ -4113,6 +4986,36 @@
         }
       ]
     },
+    "vehicle.engine.tank.2": {
+      "label": "Engine: tank: M18 t1 onboard startup slow driving turning stopping rear… (Pole Position)",
+      "gain": 0.28,
+      "range": "mid",
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2018",
+          "file": "Articulated Sounds - Fun Monsters/Pole Position - M18 Hellcat Tank Destroyer/M18_t1_onboard_startup_slow_driving_turning_stopping_rear_Zoom_H4n.wav",
+          "start": 76.2,
+          "length": 4,
+          "loop": 0.3
+        }
+      ]
+    },
+    "vehicle.engine.tank.3": {
+      "label": "Engine: tank: M18 t3 onboard medium driving reversing stopping tracks right… (Pole Position)",
+      "gain": 0.78,
+      "range": "mid",
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2018",
+          "file": "Articulated Sounds - Fun Monsters/Pole Position - M18 Hellcat Tank Destroyer/M18_t3_onboard_medium_driving_reversing_stopping_tracks_right_RE50.wav",
+          "start": 88,
+          "length": 4,
+          "loop": 0.3
+        }
+      ]
+    },
     "reload.handling.3": {
       "label": "Handling: M18 t9 foley cannon elevating manually slow from inside CMC6 (Pole Position)",
       "gain": 0.16,
@@ -4126,6 +5029,83 @@
           "start": 0.11,
           "length": 1.5,
           "fade": 0.35
+        }
+      ]
+    },
+    "vehicle.engine.tank.4": {
+      "label": "Engine: tank: sherman m4a3 t3 onbrd start attempt medium drive decelerate… (Pole Position)",
+      "gain": 0.31,
+      "range": "mid",
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2018",
+          "file": "Articulated Sounds - Fun Monsters/Pole Position - Sherman M4A3 Medium Tank/sherman_m4a3_t3_onbrd_start_attempt_medium_drive_decelerate_slow_stop_off_engine_DPA4061.wav",
+          "start": 41.4,
+          "length": 4,
+          "loop": 0.3
+        }
+      ]
+    },
+    "vehicle.engine.tank.5": {
+      "label": "Engine: tank: sherman m4a3 t4 onbrd medium drive steady slow short tracks… (Pole Position)",
+      "gain": 0.48,
+      "range": "mid",
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2018",
+          "file": "Articulated Sounds - Fun Monsters/Pole Position - Sherman M4A3 Medium Tank/sherman_m4a3_t4_onbrd_medium_drive_steady_slow_short_tracks_right_RE50.wav",
+          "start": 69.4,
+          "length": 4,
+          "loop": 0.3
+        }
+      ]
+    },
+    "vehicle.engine.tank.6": {
+      "label": "Engine: tank: sherman m4a3 t9 onbrd fast drive stop off interior DPA4021 (Pole Position)",
+      "gain": 0.21,
+      "range": "mid",
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2018",
+          "file": "Articulated Sounds - Fun Monsters/Pole Position - Sherman M4A3 Medium Tank/sherman_m4a3_t9_onbrd_fast_drive_stop_off_interior_DPA4021.wav",
+          "start": 31.2,
+          "length": 4,
+          "loop": 0.3
+        }
+      ]
+    },
+    "loop.fire.2": {
+      "label": "Loop: fire: Burning House t2 Fire high intensity with sizzling and some… (Pole Position)",
+      "gain": 0.64,
+      "range": "mid",
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2018",
+          "file": "Articulated Sounds - Fun Monsters/Pole Position - The Burning House Library/Burning_House_t2_Fire_high_intensity_with_sizzling_and_some_debris_RE50_1.wav",
+          "start": 4.6,
+          "length": 6,
+          "loop": 0.5,
+          "kbps": 40
+        }
+      ]
+    },
+    "loop.fire.3": {
+      "label": "Loop: fire: Burning House t4 Fire low intensity with crackling MKH8060 (Pole Position)",
+      "gain": 1.3,
+      "range": "mid",
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2018",
+          "file": "Articulated Sounds - Fun Monsters/Pole Position - The Burning House Library/Burning_House_t4_Fire_low_intensity_with_crackling_MKH8060.wav",
+          "start": 0,
+          "length": 6,
+          "loop": 0.5,
+          "kbps": 40
         }
       ]
     },
@@ -4411,6 +5391,198 @@
         }
       ]
     },
+    "ambience.scifi.11": {
+      "label": "Ambience: scifi: 1071 - Dimension Glitches Ambience 02 - Loop (The Sound Pack Tree)",
+      "gain": 0.13,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2018",
+          "file": "Articulated Sounds - Fun Monsters/The Sound Pack Tree - Unreal Ambiences/1071 - Dimension Glitches Ambience 02 - Loop.wav",
+          "start": 81.2,
+          "length": 12,
+          "loop": 2,
+          "stereo": true,
+          "kbps": 32
+        }
+      ]
+    },
+    "ambience.scifi.12": {
+      "label": "Ambience: scifi: 1115 - Chaotic Sci-Fi Noise - Loop (The Sound Pack Tree)",
+      "gain": 0.22,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2018",
+          "file": "Articulated Sounds - Fun Monsters/The Sound Pack Tree - Unreal Ambiences/1115 - Chaotic Sci-Fi Noise - Loop.wav",
+          "start": 41.6,
+          "length": 12,
+          "loop": 2,
+          "stereo": true,
+          "kbps": 32
+        }
+      ]
+    },
+    "ambience.scifi.13": {
+      "label": "Ambience: scifi: 1117 - Dark Pulse Ambience - Loop (The Sound Pack Tree)",
+      "gain": 0.11,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2018",
+          "file": "Articulated Sounds - Fun Monsters/The Sound Pack Tree - Unreal Ambiences/1117 - Dark Pulse Ambience - Loop.wav",
+          "start": 7.4,
+          "length": 12,
+          "loop": 2,
+          "stereo": true,
+          "kbps": 32
+        }
+      ]
+    },
+    "ambience.scifi.14": {
+      "label": "Ambience: scifi: 1146 - Washy Whistle Ambience - Loop (The Sound Pack Tree)",
+      "gain": 0.14,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2018",
+          "file": "Articulated Sounds - Fun Monsters/The Sound Pack Tree - Unreal Ambiences/1146 - Washy Whistle Ambience - Loop.wav",
+          "start": 24.2,
+          "length": 12,
+          "loop": 2,
+          "stereo": true,
+          "kbps": 32
+        }
+      ]
+    },
+    "ambience.scifi.15": {
+      "label": "Ambience: scifi: Ambience-Scifi-Alien-02 (Wakerone)",
+      "gain": 0.14,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2018",
+          "file": "Articulated Sounds - Fun Monsters/Wakerone - Ambience Sci-Fi/Ambience-Scifi-Alien-02.wav",
+          "start": 0,
+          "length": 12,
+          "loop": 2,
+          "stereo": true,
+          "kbps": 32
+        }
+      ]
+    },
+    "ambience.scifi.16": {
+      "label": "Ambience: scifi: Ambience-Scifi-Circuits (Wakerone)",
+      "gain": 0.08,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2018",
+          "file": "Articulated Sounds - Fun Monsters/Wakerone - Ambience Sci-Fi/Ambience-Scifi-Circuits.wav",
+          "start": 0.4,
+          "length": 12,
+          "loop": 2,
+          "stereo": true,
+          "kbps": 32
+        }
+      ]
+    },
+    "loop.machine.8": {
+      "label": "Loop: machine: Ambience-Scifi-Machine-03 (Wakerone)",
+      "gain": 0.3,
+      "range": "mid",
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2018",
+          "file": "Articulated Sounds - Fun Monsters/Wakerone - Ambience Sci-Fi/Ambience-Scifi-Machine-03.wav",
+          "start": 11.6,
+          "length": 6,
+          "loop": 0.5,
+          "kbps": 40
+        }
+      ]
+    },
+    "ambience.wind.10": {
+      "label": "Ambience: wind: Ambience-Scifi-Wind-03 (Wakerone)",
+      "gain": 0.14,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2018",
+          "file": "Articulated Sounds - Fun Monsters/Wakerone - Ambience Sci-Fi/Ambience-Scifi-Wind-03.wav",
+          "start": 17,
+          "length": 12,
+          "loop": 2,
+          "stereo": true,
+          "kbps": 32
+        }
+      ]
+    },
+    "loop.energy.5": {
+      "label": "Loop: energy: 15-Electric Arc-Transformer-Static (Wakerone)",
+      "gain": 1.09,
+      "range": "mid",
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2018",
+          "file": "Articulated Sounds - Fun Monsters/Wakerone - Electric Deluxe/15-Electric Arc-Transformer-Static.wav",
+          "start": 0.2,
+          "length": 6,
+          "loop": 0.5,
+          "kbps": 40
+        }
+      ]
+    },
+    "loop.energy.6": {
+      "label": "Loop: energy: 30-Electric-Ground-Woosh-Flow (Wakerone)",
+      "gain": 1.3,
+      "range": "mid",
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2018",
+          "file": "Articulated Sounds - Fun Monsters/Wakerone - Electric Deluxe/30-Electric-Ground-Woosh-Flow.wav",
+          "start": 0,
+          "length": 4.7,
+          "loop": 0.5,
+          "kbps": 40
+        }
+      ]
+    },
+    "loop.energy.7": {
+      "label": "Loop: energy: 53-Ground-Electric-Arc-Machine2 (Wakerone)",
+      "gain": 0.69,
+      "range": "mid",
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2018",
+          "file": "Articulated Sounds - Fun Monsters/Wakerone - Electric Deluxe/53-Ground-Electric-Arc-Machine2.wav",
+          "start": 15.2,
+          "length": 6,
+          "loop": 0.5,
+          "kbps": 40
+        }
+      ]
+    },
+    "loop.energy.8": {
+      "label": "Loop: energy: 70-Welding-Electric-Micro1 (Wakerone)",
+      "gain": 1.3,
+      "range": "mid",
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2018",
+          "file": "Articulated Sounds - Fun Monsters/Wakerone - Electric Deluxe/70-Welding-Electric-Micro1.wav",
+          "start": 3.6,
+          "length": 6,
+          "loop": 0.5,
+          "kbps": 40
+        }
+      ]
+    },
     "fire.rifle.6": {
       "label": "Rifle: BR AK47 Burst With Tail (Watson Wu)",
       "gain": 0.77,
@@ -4508,6 +5680,133 @@
         }
       ]
     },
+    "ambience.cold.1": {
+      "label": "Ambience: cold: WINTER Forest day raven calls reverberating and other birds… (Articulated Sounds)",
+      "gain": 0.55,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2018",
+          "file": "Articulated Sounds - Winter Forest Ambience/WINTER Forest day raven calls reverberating and other birds chirps with some wind, North Laurentian Woods, Canada_LOOP.LR.wav",
+          "start": 0,
+          "length": 12,
+          "loop": 2,
+          "stereo": true,
+          "kbps": 32
+        }
+      ]
+    },
+    "ambience.cold.2": {
+      "label": "Ambience: cold: WINTER Forest morning crow calls echoing and various birds… (Articulated Sounds)",
+      "gain": 0.34,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2018",
+          "file": "Articulated Sounds - Winter Forest Ambience/WINTER Forest morning crow calls echoing and various birds chirps, North Laurentian Woods, Canada_LOOP.LR.wav",
+          "start": 0,
+          "length": 12,
+          "loop": 2,
+          "stereo": true,
+          "kbps": 32
+        }
+      ]
+    },
+    "ambience.cold.3": {
+      "label": "Ambience: cold: WINTER Forest night dark moon with distant wolves howls… (Articulated Sounds)",
+      "gain": 0.2,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2018",
+          "file": "Articulated Sounds - Winter Forest Ambience/WINTER Forest night dark moon with distant wolves howls, North Laurentian Woods, Canada_LOOP.LR.wav",
+          "start": 63.4,
+          "length": 12,
+          "loop": 2,
+          "stereo": true,
+          "kbps": 32
+        }
+      ]
+    },
+    "ambience.cold.4": {
+      "label": "Ambience: cold: WINTER Forest windy whistling blizzard snow with raven bird… (Articulated Sounds)",
+      "gain": 0.26,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2018",
+          "file": "Articulated Sounds - Winter Forest Ambience/WINTER Forest windy whistling blizzard snow with raven bird croaking, North Laurentian Woods, Canada_LOOP.LR.wav",
+          "start": 105.2,
+          "length": 12,
+          "loop": 2,
+          "stereo": true,
+          "kbps": 32
+        }
+      ]
+    },
+    "ambience.scifi.17": {
+      "label": "Ambience: scifi: Bluezone BC0233 ambience energy drone 020 (Bluezone Corporation)",
+      "gain": 0.03,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2018",
+          "file": "Bluezone Corporation -  Subspace Distortion - Sci Fi Cinematic Samples/Bluezone_BC0233_ambience_energy_drone_020.wav",
+          "start": 1.4,
+          "length": 12,
+          "loop": 2,
+          "stereo": true,
+          "kbps": 32
+        }
+      ]
+    },
+    "ambience.scifi.18": {
+      "label": "Ambience: scifi: Bluezone BC0240 background command center ambience 002 (Bluezone Corporation)",
+      "gain": 0.07,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2018",
+          "file": "Bluezone Corporation - BATTLECRUISER - SPACESHIP/Bluezone_BC0240_background_command_center_ambience_002.wav",
+          "start": 5.8,
+          "length": 12,
+          "loop": 2,
+          "stereo": true,
+          "kbps": 32
+        }
+      ]
+    },
+    "ambience.scifi.19": {
+      "label": "Ambience: scifi: Bluezone BC0240 background exterior ambience 003 (Bluezone Corporation)",
+      "gain": 0.09,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2018",
+          "file": "Bluezone Corporation - BATTLECRUISER - SPACESHIP/Bluezone_BC0240_background_exterior_ambience_003.wav",
+          "start": 5,
+          "length": 12,
+          "loop": 2,
+          "stereo": true,
+          "kbps": 32
+        }
+      ]
+    },
+    "vehicle.engine.ship.3": {
+      "label": "Engine: ship: Bluezone BC0240 spaceship passby 017 (Bluezone Corporation)",
+      "gain": 0.47,
+      "range": "mid",
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2018",
+          "file": "Bluezone Corporation - BATTLECRUISER - SPACESHIP/Bluezone_BC0240_spaceship_passby_017.wav",
+          "start": 0.2,
+          "length": 4,
+          "loop": 0.3
+        }
+      ]
+    },
     "impact.metal.3": {
       "label": "Impact (metal): Bluezone BC0236 metal debris 055 (Bluezone Corporation)",
       "gain": 0.21,
@@ -4572,6 +5871,22 @@
         }
       ]
     },
+    "ambience.scifi.20": {
+      "label": "Ambience: scifi: Bluezone BC0237 ambience 014 (Bluezone Corporation)",
+      "gain": 0.08,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2018",
+          "file": "Bluezone Corporation - MOVIE TRAILER/Bluezone_BC0237_ambience_014.wav",
+          "start": 5.2,
+          "length": 12,
+          "loop": 2,
+          "stereo": true,
+          "kbps": 32
+        }
+      ]
+    },
     "explosion.alt.5": {
       "label": "Explosion: Bluezone BC0237 impact 017 (Bluezone Corporation)",
       "gain": 1.3,
@@ -4599,6 +5914,54 @@
           "file": "Bluezone Corporation - MOVIE TRAILER/Bluezone_BC0237_transition_whoosh_hit_006.wav",
           "start": 0.91,
           "length": 3.14
+        }
+      ]
+    },
+    "ambience.rain.5": {
+      "label": "Ambience: rain: Rain INT Car C4, Front seat, Moderate rain (Borg Sound)",
+      "gain": 0.6,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2018",
+          "file": "Borg Sound – Rain Indoor Ambiences/Rain INT_Car C4, Front seat, Moderate rain.wav",
+          "start": 181,
+          "length": 12,
+          "loop": 2,
+          "stereo": true,
+          "kbps": 32
+        }
+      ]
+    },
+    "ambience.rain.6": {
+      "label": "Ambience: rain: Rain INT Glass greenhouse 10m2 (Borg Sound)",
+      "gain": 0.14,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2018",
+          "file": "Borg Sound – Rain Indoor Ambiences/Rain INT_Glass greenhouse 10m2.wav",
+          "start": 23.4,
+          "length": 12,
+          "loop": 2,
+          "stereo": true,
+          "kbps": 32
+        }
+      ]
+    },
+    "ambience.rain.7": {
+      "label": "Ambience: rain: Rain INT Shed, Metal roof, Heavy rain increase (Borg Sound)",
+      "gain": 0.2,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2018",
+          "file": "Borg Sound – Rain Indoor Ambiences/Rain INT_Shed, Metal roof, Heavy rain increase.wav",
+          "start": 180.8,
+          "length": 12,
+          "loop": 2,
+          "stereo": true,
+          "kbps": 32
         }
       ]
     },
@@ -4647,6 +6010,22 @@
         }
       ]
     },
+    "loop.machine.9": {
+      "label": "Loop: machine: machine 004 (3maze)",
+      "gain": 0.74,
+      "range": "mid",
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2019",
+          "file": "3maze - Sci-Fi FX/machine_004.wav",
+          "start": 0.2,
+          "length": 3.8,
+          "loop": 0.5,
+          "kbps": 40
+        }
+      ]
+    },
     "impact.stone.4": {
       "label": "Impact (stone): Brick bricks shuffle impact several many moving laying cement… (Matt Script)",
       "gain": 0.73,
@@ -4676,6 +6055,22 @@
           "start": 0.01,
           "length": 1,
           "fade": 0.3
+        }
+      ]
+    },
+    "ambience.wind.11": {
+      "label": "Ambience: wind: Desert Soundscape - Wind - Loop (Olivier Girardot)",
+      "gain": 0.12,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2019",
+          "file": "Olivier Girardot - Natural Disasters/Desert Soundscape - Wind - Loop.wav",
+          "start": 75.4,
+          "length": 12,
+          "loop": 2,
+          "stereo": true,
+          "kbps": 32
         }
       ]
     },
@@ -4770,6 +6165,113 @@
           "start": 1.26,
           "length": 1,
           "fade": 0.3
+        }
+      ]
+    },
+    "ambience.rain.8": {
+      "label": "Ambience: rain: PM ECR 1 Rain, City, Light, Thunder, Peel (PMSFX)",
+      "gain": 0.16,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2019",
+          "file": "PMSFX - EMPTY CITY RAIN/PM_ECR_1 Rain, City, Light, Thunder, Peel.wav",
+          "start": 0.4,
+          "length": 12,
+          "loop": 2,
+          "stereo": true,
+          "kbps": 32
+        }
+      ]
+    },
+    "ambience.rain.9": {
+      "label": "Ambience: rain: PM ECR 6 Rain, City, Medium, Drippy, Distant Rumble, AC Hum (PMSFX)",
+      "gain": 0.32,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2019",
+          "file": "PMSFX - EMPTY CITY RAIN/PM_ECR_6 Rain, City, Medium, Drippy, Distant Rumble, AC Hum.wav",
+          "start": 14.4,
+          "length": 12,
+          "loop": 2,
+          "stereo": true,
+          "kbps": 32
+        }
+      ]
+    },
+    "vehicle.engine.car.2": {
+      "label": "Engine: car: Dodge A100 t6 Onbrd Medium Drive Decelerate Stop Off Exhaust Mix (Pole Position)",
+      "gain": 0.3,
+      "range": "mid",
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2019",
+          "file": "Pole Position - Dodge A100 1965/Dodge_A100_t6_Onbrd_Medium_Drive_Decelerate_Stop_Off_Exhaust_Mix.wav",
+          "start": 9.8,
+          "length": 4,
+          "loop": 0.3
+        }
+      ]
+    },
+    "vehicle.engine.car.3": {
+      "label": "Engine: car: Dodge A100 t7 Ext Fast Up Reverse Stop Away By x2 ORTF MKH8040 (Pole Position)",
+      "gain": 0.43,
+      "range": "mid",
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2019",
+          "file": "Pole Position - Dodge A100 1965/Dodge_A100_t7_Ext_Fast_Up_Reverse_Stop_Away_By_x2_ORTF_MKH8040.wav",
+          "start": 29.2,
+          "length": 4,
+          "loop": 0.3
+        }
+      ]
+    },
+    "vehicle.engine.car.4": {
+      "label": "Engine: car: Jeep SRT8 t10 Ext Fast By Distant LS5 (Pole Position)",
+      "gain": 0.29,
+      "range": "mid",
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2019",
+          "file": "Pole Position - Jeep SRT8 2014/Jeep_SRT8_t10_Ext_Fast_By_Distant_LS5.wav",
+          "start": 11.4,
+          "length": 4,
+          "loop": 0.3
+        }
+      ]
+    },
+    "vehicle.engine.car.5": {
+      "label": "Engine: car: Jeep SRT8 t11 Onbrd Start Drive Gearshifts Exhaust Center… (Pole Position)",
+      "gain": 0.64,
+      "range": "mid",
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2019",
+          "file": "Pole Position - Jeep SRT8 2014/Jeep_SRT8_t11_Onbrd_Start_Drive_Gearshifts_Exhaust_Center_DPA4062.wav",
+          "start": 110.2,
+          "length": 4,
+          "loop": 0.3
+        }
+      ]
+    },
+    "vehicle.engine.car.6": {
+      "label": "Engine: car: Jeep SRT8 t9 Onbrd Fast Drive Short Stop Engine Right DPA4061 (Pole Position)",
+      "gain": 0.59,
+      "range": "mid",
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2019",
+          "file": "Pole Position - Jeep SRT8 2014/Jeep_SRT8_t9_Onbrd_Fast_Drive_Short_Stop_Engine_Right_DPA4061.wav",
+          "start": 5.6,
+          "length": 4,
+          "loop": 0.3
         }
       ]
     },
@@ -4882,6 +6384,22 @@
         }
       ]
     },
+    "ambience.crowd.1": {
+      "label": "Ambience: crowd: HERO - CK - CROWD Fight 02 (Rock The Speakerbox)",
+      "gain": 0.16,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2019",
+          "file": "Rock The Speakerbox - Hero/HERO - CK - CROWD Fight 02.wav",
+          "start": 35,
+          "length": 12,
+          "loop": 2,
+          "stereo": true,
+          "kbps": 32
+        }
+      ]
+    },
     "reload.handling.4": {
       "label": "Handling: HERO - DESIGNED - SWORD Unsheathe (Rock The Speakerbox)",
       "gain": 0.19,
@@ -4974,6 +6492,38 @@
         }
       ]
     },
+    "loop.fire.4": {
+      "label": "Loop: fire: SORCERY - CK - SIZZLE Water On Pan Medium 02 (Rock The Speakerbox)",
+      "gain": 1.2,
+      "range": "mid",
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2019",
+          "file": "Rock The Speakerbox - Sorcery/SORCERY - CK - SIZZLE Water On Pan Medium 02.wav",
+          "start": 0.2,
+          "length": 6,
+          "loop": 0.5,
+          "kbps": 40
+        }
+      ]
+    },
+    "loop.alarm.3": {
+      "label": "Loop: alarm: Notification alarm subtle signal periodic loop 01 (Sound Ex Machina)",
+      "gain": 0.41,
+      "range": "mid",
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2019",
+          "file": "Sound Ex Machina - UI SOUNDS - FUTURISTIC/Notification_alarm_subtle_signal_periodic_loop_01.wav",
+          "start": 0,
+          "length": 5.3,
+          "loop": 0.5,
+          "kbps": 40
+        }
+      ]
+    },
     "impact.flesh.12": {
       "label": "Impact (flesh): Attack Gore Flesh Rip 01",
       "gain": 1.3,
@@ -5018,6 +6568,22 @@
           "start": 0.45,
           "length": 1,
           "fade": 0.3
+        }
+      ]
+    },
+    "ambience.crowd.2": {
+      "label": "Ambience: crowd: Battle Cry, Charge, Screams, Army Attacking, Running 1 (344 Audio)",
+      "gain": 0.14,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "344 Audio - Medieval Battle/Battle Cry, Charge, Screams, Army Attacking, Running 1.wav",
+          "start": 0,
+          "length": 2.6,
+          "loop": 2,
+          "stereo": true,
+          "kbps": 32
         }
       ]
     },
@@ -5067,6 +6633,21 @@
         }
       ]
     },
+    "vehicle.engine.jet.2": {
+      "label": "Engine: jet: Planes - 10 - Takeoff - AB (aXLsound)",
+      "gain": 0.43,
+      "range": "mid",
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "aXLsound - Planes - Takeoffs and Landings/Planes - 10 - Takeoff - AB.wav",
+          "start": 24.8,
+          "length": 4,
+          "loop": 0.3
+        }
+      ]
+    },
     "explosion.alt.9": {
       "label": "Explosion: Planes - 10 - Takeoff - BOOM (aXLsound)",
       "gain": 1.3,
@@ -5080,6 +6661,115 @@
           "start": 16.04,
           "length": 3.5,
           "fade": 0.35
+        }
+      ]
+    },
+    "vehicle.engine.jet.3": {
+      "label": "Engine: jet: Planes - 10 - Takeoff - C (aXLsound)",
+      "gain": 0.48,
+      "range": "mid",
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "aXLsound - Planes - Takeoffs and Landings/Planes - 10 - Takeoff - C.wav",
+          "start": 24.8,
+          "length": 4,
+          "loop": 0.3
+        }
+      ]
+    },
+    "vehicle.engine.jet.4": {
+      "label": "Engine: jet: Planes - 10 - Takeoff - LR (aXLsound)",
+      "gain": 0.44,
+      "range": "mid",
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "aXLsound - Planes - Takeoffs and Landings/Planes - 10 - Takeoff - LR.wav",
+          "start": 25.4,
+          "length": 4,
+          "loop": 0.3
+        }
+      ]
+    },
+    "ambience.wind.12": {
+      "label": "Ambience: wind: Scotch - air tone quiet nature airy wind presence deserted… (aXLsound)",
+      "gain": 0.74,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "aXLsound - Scottish Highlands/Scotch - air tone quiet nature airy wind presence deserted road loch lochy - LR.wav",
+          "start": 439,
+          "length": 12,
+          "loop": 2,
+          "stereo": true,
+          "kbps": 32
+        }
+      ]
+    },
+    "ambience.water.5": {
+      "label": "Ambience: water: Scotch - loch lochy small quiet waves wavelets ripple lake… (aXLsound)",
+      "gain": 0.94,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "aXLsound - Scottish Highlands/Scotch - loch lochy small quiet waves wavelets ripple lake water movement - C.wav",
+          "start": 56.6,
+          "length": 12,
+          "loop": 2,
+          "kbps": 32
+        }
+      ]
+    },
+    "ambience.water.6": {
+      "label": "Ambience: water: Scotch - loch lochy small quiet waves wavelets ripple lake… (aXLsound)",
+      "gain": 1.03,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "aXLsound - Scottish Highlands/Scotch - loch lochy small quiet waves wavelets ripple lake water movement - LR.wav",
+          "start": 56.6,
+          "length": 12,
+          "loop": 2,
+          "stereo": true,
+          "kbps": 32
+        }
+      ]
+    },
+    "ambience.water.7": {
+      "label": "Ambience: water: Scotch - loch lochy small quiet waves wavelets ripple lake… (aXLsound)",
+      "gain": 0.53,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "aXLsound - Scottish Highlands/Scotch - loch lochy small quiet waves wavelets ripple lake water movement - usiAB.wav",
+          "start": 84.2,
+          "length": 12,
+          "loop": 2,
+          "stereo": true,
+          "kbps": 32
+        }
+      ]
+    },
+    "ambience.scifi.21": {
+      "label": "Ambience: scifi: Bluezone BC0257 ambience 011 (Bluezone)",
+      "gain": 0.07,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "Bluezone - Lunar - Cinematic Ambient Samples/Bluezone_BC0257_ambience_011.wav",
+          "start": 2.6,
+          "length": 12,
+          "loop": 2,
+          "stereo": true,
+          "kbps": 32
         }
       ]
     },
@@ -5130,6 +6820,130 @@
         }
       ]
     },
+    "ambience.water.8": {
+      "label": "Ambience: water: Bluezone BC0259 wilderness flowing water river 002 (Bluezone)",
+      "gain": 0.14,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "Bluezone - Wilderness - Flowing Water/Bluezone_BC0259_wilderness_flowing_water_river_002.wav",
+          "start": 2.4,
+          "length": 12,
+          "loop": 2,
+          "stereo": true,
+          "kbps": 32
+        }
+      ]
+    },
+    "ambience.water.9": {
+      "label": "Ambience: water: Bluezone BC0259 wilderness flowing water stream 001 01 (Bluezone)",
+      "gain": 0.65,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "Bluezone - Wilderness - Flowing Water/Bluezone_BC0259_wilderness_flowing_water_stream_001_01.wav",
+          "start": 10,
+          "length": 12,
+          "loop": 2,
+          "stereo": true,
+          "kbps": 32
+        }
+      ]
+    },
+    "ambience.water.10": {
+      "label": "Ambience: water: Bluezone BC0259 wilderness flowing water waterfall small 002 (Bluezone)",
+      "gain": 0.5,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "Bluezone - Wilderness - Flowing Water/Bluezone_BC0259_wilderness_flowing_water_waterfall_small_002.wav",
+          "start": 19,
+          "length": 12,
+          "loop": 2,
+          "stereo": true,
+          "kbps": 32
+        }
+      ]
+    },
+    "vehicle.engine.bike.1": {
+      "label": "Engine: bike: 04 Royal Enfield,Bullet,Kick,Single (Bombay Sonic)",
+      "gain": 0.98,
+      "range": "mid",
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "Bombay Sonic - Royal Enfield Classic 350/04_Royal Enfield,Bullet,Kick,Single.wav",
+          "start": 0,
+          "length": 1.9,
+          "loop": 0.3
+        }
+      ]
+    },
+    "vehicle.engine.bike.2": {
+      "label": "Engine: bike: 19 Royal Enfield,Bullet,Kick,Start,Rev,Idle,Stop (Bombay Sonic)",
+      "gain": 0.49,
+      "range": "mid",
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "Bombay Sonic - Royal Enfield Classic 350/19_Royal Enfield,Bullet,Kick,Start,Rev,Idle,Stop.wav",
+          "start": 1.2,
+          "length": 4,
+          "loop": 0.3
+        }
+      ]
+    },
+    "vehicle.engine.bike.3": {
+      "label": "Engine: bike: 38 Royal Enfield,Bullet,Pass By,Slow (Bombay Sonic)",
+      "gain": 0.64,
+      "range": "mid",
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "Bombay Sonic - Royal Enfield Classic 350/38_Royal Enfield,Bullet,Pass By,Slow.wav",
+          "start": 5.4,
+          "length": 4,
+          "loop": 0.3
+        }
+      ]
+    },
+    "vehicle.engine.bike.4": {
+      "label": "Engine: bike: 56 Royal Enfield,Bullet,Very Slow,Approach,Squeak,Idle,Stop (Bombay Sonic)",
+      "gain": 0.35,
+      "range": "mid",
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "Bombay Sonic - Royal Enfield Classic 350/56_Royal Enfield,Bullet,Very Slow,Approach,Squeak,Idle,Stop.wav",
+          "start": 8.2,
+          "length": 4,
+          "loop": 0.3
+        }
+      ]
+    },
+    "loop.energy.9": {
+      "label": "Loop: energy: Magic Ambience Electricity01 (David Dumais Audio)",
+      "gain": 0.35,
+      "range": "mid",
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "David Dumais Audio - Electricity Magic 1/Magic_Ambience_Electricity01.wav",
+          "start": 4.4,
+          "length": 6,
+          "loop": 0.5,
+          "kbps": 40
+        }
+      ]
+    },
     "fire.arc.1": {
       "label": "Arc: Magic Spells CastLong Electricity11 (David Dumais Audio)",
       "gain": 1.3,
@@ -5143,6 +6957,70 @@
           "start": 0,
           "length": 1.2,
           "fade": 0.35
+        }
+      ]
+    },
+    "loop.magic.1": {
+      "label": "Loop: magic: Magic Ambience Ice05 (David Dumais Audio)",
+      "gain": 0.31,
+      "range": "mid",
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "David Dumais Audio - Ice & Frost Magic 1/Magic_Ambience_Ice05.wav",
+          "start": 1,
+          "length": 6,
+          "loop": 0.5,
+          "kbps": 40
+        }
+      ]
+    },
+    "loop.magic.2": {
+      "label": "Loop: magic: Magic Ambience Ice09 (David Dumais Audio)",
+      "gain": 0.34,
+      "range": "mid",
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "David Dumais Audio - Magic Sound FX Pack 1/Magic_Ambience_Ice09.wav",
+          "start": 0.4,
+          "length": 6,
+          "loop": 0.5,
+          "kbps": 40
+        }
+      ]
+    },
+    "loop.energy.10": {
+      "label": "Loop: energy: Magic Bonus ElectricityLoop33 (David Dumais Audio)",
+      "gain": 0.59,
+      "range": "mid",
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "David Dumais Audio - Magic Sound FX Pack 1/Magic_Bonus_ElectricityLoop33.wav",
+          "start": 2.2,
+          "length": 6,
+          "loop": 0.5,
+          "kbps": 40
+        }
+      ]
+    },
+    "loop.magic.3": {
+      "label": "Loop: magic: Magic Ambience Spells Menacing05 (David Dumais Audio)",
+      "gain": 0.32,
+      "range": "mid",
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "David Dumais Audio - Spells Magic 1/Magic_Ambience_Spells_Menacing05.wav",
+          "start": 1.2,
+          "length": 6,
+          "loop": 0.5,
+          "kbps": 40
         }
       ]
     },
@@ -5177,6 +7055,175 @@
           "length": 0.9,
           "fade": 0.27,
           "punch": "gun"
+        }
+      ]
+    },
+    "vehicle.engine.tank.7": {
+      "label": "Engine: tank: TFF0202 TANK T-44 Exhaust Pipe Start Idle Stop (FLYSOUND)",
+      "gain": 0.8,
+      "range": "mid",
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "FLYSOUND - TANK T-44/TFF0202 TANK T-44 Exhaust Pipe Start Idle Stop.wav",
+          "start": 4.6,
+          "length": 4,
+          "loop": 0.3
+        }
+      ]
+    },
+    "vehicle.engine.tank.8": {
+      "label": "Engine: tank: TFF0503 TANK T-44 SPOT A LR Start Medium Drive and Approach Stop (FLYSOUND)",
+      "gain": 0.37,
+      "range": "mid",
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "FLYSOUND - TANK T-44/TFF0503 TANK T-44 SPOT A LR Start Medium Drive and Approach Stop.wav",
+          "start": 57,
+          "length": 4,
+          "loop": 0.3
+        }
+      ]
+    },
+    "vehicle.engine.tank.9": {
+      "label": "Engine: tank: TFF0905 TANK T-44 Track Medium Revs Accelerated Fast Drive… (FLYSOUND)",
+      "gain": 0.49,
+      "range": "mid",
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "FLYSOUND - TANK T-44/TFF0905 TANK T-44 Track Medium Revs Accelerated Fast Drive Away Drive By with Stopping Approach Stop.wav",
+          "start": 6.8,
+          "length": 4,
+          "loop": 0.3
+        }
+      ]
+    },
+    "vehicle.engine.truck.1": {
+      "label": "Engine: truck: URL0104 Truck Ural Spot A Start Idle Stop Front Perspective (FLYSOUND)",
+      "gain": 0.36,
+      "range": "mid",
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "FLYSOUND - URAL 4320 Diesel/URL0104 Truck Ural Spot A Start Idle Stop Front Perspective.wav",
+          "start": 32.6,
+          "length": 4,
+          "loop": 0.3
+        }
+      ]
+    },
+    "vehicle.engine.truck.2": {
+      "label": "Engine: truck: URL1205 Truck Ural Start Idle Fast Drive Away Approach Stop… (FLYSOUND)",
+      "gain": 0.42,
+      "range": "mid",
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "FLYSOUND - URAL 4320 Diesel/URL1205 Truck Ural Start Idle Fast Drive Away Approach Stop Horn Exhaust Pipe.wav",
+          "start": 15.6,
+          "length": 4,
+          "loop": 0.3
+        }
+      ]
+    },
+    "vehicle.engine.truck.3": {
+      "label": "Engine: truck: URL1409A Truck Ural Spot A Driveby Close Perspective (FLYSOUND)",
+      "gain": 0.58,
+      "range": "mid",
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "FLYSOUND - URAL 4320 Diesel/URL1409A Truck Ural Spot A Driveby Close Perspective.wav",
+          "start": 15.8,
+          "length": 4,
+          "loop": 0.3
+        }
+      ]
+    },
+    "vehicle.engine.truck.4": {
+      "label": "Engine: truck: URL1711A Truck Ural Spot A Details Air Exterior (FLYSOUND)",
+      "gain": 1.27,
+      "range": "mid",
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "FLYSOUND - URAL 4320 Diesel/URL1711A Truck Ural Spot A Details Air Exterior.wav",
+          "start": 0,
+          "length": 4,
+          "loop": 0.3
+        }
+      ]
+    },
+    "ambience.rain.10": {
+      "label": "Ambience: rain: 01 Rain urban gentle 1 MS STEREO (Ivo Vicic)",
+      "gain": 0.27,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "Ivo Vicic - Rain in urban and natural environment/01 Rain urban_gentle 1_MS STEREO.WAV",
+          "start": 6.6,
+          "length": 12,
+          "loop": 2,
+          "stereo": true,
+          "kbps": 32
+        }
+      ]
+    },
+    "ambience.rain.11": {
+      "label": "Ambience: rain: 102 Rain cave entrance waterdrops MS STEREO (Ivo Vicic)",
+      "gain": 0.49,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "Ivo Vicic - Rain in urban and natural environment/102 Rain_cave entrance_waterdrops MS STEREO.WAV",
+          "start": 1,
+          "length": 12,
+          "loop": 2,
+          "stereo": true,
+          "kbps": 32
+        }
+      ]
+    },
+    "ambience.rain.12": {
+      "label": "Ambience: rain: 22 Rain drainage pit MS STEREO (Ivo Vicic)",
+      "gain": 0.35,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "Ivo Vicic - Rain in urban and natural environment/22 Rain_drainage pit MS STEREO.WAV",
+          "start": 30,
+          "length": 12,
+          "loop": 2,
+          "stereo": true,
+          "kbps": 32
+        }
+      ]
+    },
+    "ambience.rain.13": {
+      "label": "Ambience: rain: 92 Rain mountain cabin porch MS STEREO (Ivo Vicic)",
+      "gain": 0.61,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "Ivo Vicic - Rain in urban and natural environment/92 Rain_mountain_cabin_porch MS STEREO.WAV",
+          "start": 0,
+          "length": 12,
+          "loop": 2,
+          "stereo": true,
+          "kbps": 32
         }
       ]
     },
@@ -5286,6 +7333,36 @@
         }
       ]
     },
+    "vehicle.engine.bike.5": {
+      "label": "Engine: bike: Arctic Cat, SVX450, t3, Onbrd, Start, Fast, Drive, Stop, Off… (Pole Position)",
+      "gain": 0.29,
+      "range": "mid",
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "Pole Position - Arctic Cat Snow Bike SVX 450 2017/Arctic Cat, SVX450, t3, Onbrd, Start, Fast, Drive, Stop, Off, Engine, Right, PZM.wav",
+          "start": 21,
+          "length": 4,
+          "loop": 0.3
+        }
+      ]
+    },
+    "vehicle.engine.bike.6": {
+      "label": "Engine: bike: Arctic Cat, SVX450, t7, Ext, Medium, Various, MS Decoded, RSM191 (Pole Position)",
+      "gain": 0.46,
+      "range": "mid",
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "Pole Position - Arctic Cat Snow Bike SVX 450 2017/Arctic Cat, SVX450, t7, Ext, Medium, Various, MS Decoded, RSM191.wav",
+          "start": 160.4,
+          "length": 4,
+          "loop": 0.3
+        }
+      ]
+    },
     "fire.pistol.4": {
       "label": "Pistol: M1911A1, Firing, t2, 200m, Front, Target, M10 (Pole Position)",
       "gain": 1.3,
@@ -5299,6 +7376,51 @@
           "start": 63.57,
           "length": 0.23,
           "punch": "gun"
+        }
+      ]
+    },
+    "vehicle.engine.tank.10": {
+      "label": "Engine: tank: M10, Tank, t1, Ext, Slow, By, x2, DPA4021 (Pole Position)",
+      "gain": 0.23,
+      "range": "mid",
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "Pole Position - M10 Tank Destroyer 1942/M10, Tank, t1, Ext, Slow, By, x2, DPA4021.wav",
+          "start": 31.8,
+          "length": 4,
+          "loop": 0.3
+        }
+      ]
+    },
+    "vehicle.engine.tank.11": {
+      "label": "Engine: tank: M10, Tank, t12, Onbrd, Idle, Various, Tracks, 1, Left, E935 (Pole Position)",
+      "gain": 0.42,
+      "range": "mid",
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "Pole Position - M10 Tank Destroyer 1942/M10, Tank, t12, Onbrd, Idle, Various, Tracks, 1, Left, E935.wav",
+          "start": 53,
+          "length": 4,
+          "loop": 0.3
+        }
+      ]
+    },
+    "vehicle.engine.tank.12": {
+      "label": "Engine: tank: M10, Tank, t5, Onbrd, Start, Fast, Drive, Stop, Off, Tracks… (Pole Position)",
+      "gain": 0.56,
+      "range": "mid",
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "Pole Position - M10 Tank Destroyer 1942/M10, Tank, t5, Onbrd, Start, Fast, Drive, Stop, Off, Tracks, 1, Right, E935.wav",
+          "start": 61.2,
+          "length": 4,
+          "loop": 0.3
         }
       ]
     },
@@ -5516,6 +7638,51 @@
         }
       ]
     },
+    "vehicle.engine.car.7": {
+      "label": "Engine: car: Toyota Land Cruiser t14 Var SFX Hood Various Engine Center… (Pole Position)",
+      "gain": 1.3,
+      "range": "mid",
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2026",
+          "file": "Pole Position - Toyota Land Cruiser LX Turbo 1985/Toyota_Land_Cruiser_t14_Var_SFX_Hood_Various_Engine_Center_MKH8020.wav",
+          "start": 0,
+          "length": 4,
+          "loop": 0.3
+        }
+      ]
+    },
+    "vehicle.engine.car.8": {
+      "label": "Engine: car: Toyota Land Cruiser t1 Ext Start Slow Away Up Reverse Stop… (Pole Position)",
+      "gain": 0.34,
+      "range": "mid",
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2026",
+          "file": "Pole Position - Toyota Land Cruiser LX Turbo 1985/Toyota_Land_Cruiser_t1_Ext_Start_Slow_Away_Up_Reverse_Stop_Away_By_Up_Stop_Off_Telinga.wav",
+          "start": 82.8,
+          "length": 4,
+          "loop": 0.3
+        }
+      ]
+    },
+    "vehicle.engine.car.9": {
+      "label": "Engine: car: Toyota Land Cruiser t3 Onbrd Start Fast Drive Stop Reverse… (Pole Position)",
+      "gain": 0.31,
+      "range": "mid",
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2026",
+          "file": "Pole Position - Toyota Land Cruiser LX Turbo 1985/Toyota_Land_Cruiser_t3_Onbrd_Start_Fast_Drive_Stop_Reverse_Stop_Drive_Horn_x2_Stop_Off_Engine_Mix.wav",
+          "start": 180.4,
+          "length": 4,
+          "loop": 0.3
+        }
+      ]
+    },
     "bounce.casing.6": {
       "label": "Bounce: casing: 6 35 GFL - Casings Shell & Cartridges - Drop bounce and roll… (SculpTunes)",
       "gain": 1.3,
@@ -5620,6 +7787,37 @@
           "file": "Shapeforms - Hit & Punch/PUNCH_PERCUSSIVE_HEAVY_06.wav",
           "start": 0,
           "length": 0.184
+        }
+      ]
+    },
+    "loop.machine.10": {
+      "label": "Loop: machine: AMBIENCE Engine Room 03 (SmartSoundFX)",
+      "gain": 0.25,
+      "range": "mid",
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2026",
+          "file": "SmartSoundFX - Futuristic/AMBIENCE Engine Room 03.wav",
+          "start": 0,
+          "length": 2.8,
+          "loop": 0.5,
+          "kbps": 40
+        }
+      ]
+    },
+    "vehicle.engine.ship.4": {
+      "label": "Engine: ship: SPACESHIP Fly By Big Long Rumble 01 (SmartSoundFX)",
+      "gain": 0.29,
+      "range": "mid",
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2026",
+          "file": "SmartSoundFX - Futuristic/SPACESHIP Fly By Big Long Rumble 01.wav",
+          "start": 2.4,
+          "length": 4,
+          "loop": 0.3
         }
       ]
     },
