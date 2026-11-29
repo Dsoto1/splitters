@@ -3431,6 +3431,52 @@
         }
       ]
     },
+    "break.alt.1": {
+      "label": "Break: Glass Break WineBottle 702T Fienup 004 (glass)",
+      "gain": 1.3,
+      "range": "far",
+      "jitter": 0.05,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2015",
+          "file": "glass/Glass_Break_WineBottle_702T_Fienup_004.wav",
+          "start": 0.18,
+          "length": 1.54
+        }
+      ]
+    },
+    "impact.flesh.1": {
+      "label": "Impact (flesh): gore - large metal blade wet stab slash and remove from flesh… (knife)",
+      "gain": 1.3,
+      "range": "mid",
+      "jitter": 0.08,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2015",
+          "file": "knife/gore - large metal blade wet stab slash and remove from flesh - hard - 1.wav",
+          "start": 0.06,
+          "length": 1,
+          "fade": 0.3
+        }
+      ]
+    },
+    "impact.flesh.2": {
+      "label": "Impact (flesh): gore - large metal blade wet stab slash and remove from flesh… (knife)",
+      "gain": 1.3,
+      "range": "mid",
+      "jitter": 0.08,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2015",
+          "file": "knife/gore - large metal blade wet stab slash and remove from flesh - hard - 4.wav",
+          "start": 0.1,
+          "length": 0.63
+        }
+      ]
+    },
     "fire.pulse.1": {
       "label": "Pulse: Blaster Machine Gun-01-Burst-03 (sci-fi weapons)",
       "gain": 0.74,
@@ -3789,6 +3835,284 @@
         }
       ]
     },
+    "bounce.casing.1": {
+      "label": "Bounce: casing: Bullet Drop Leaves 03 (Stuart Duffield)",
+      "gain": 1.3,
+      "range": "mid",
+      "jitter": 0.1,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2016",
+          "file": "Gunshots and bullets/Stuart Duffield - Bullet SFX/Bullet_Drop_Leaves_03.wav",
+          "start": 0.02,
+          "length": 0.628
+        }
+      ]
+    },
+    "bounce.casing.2": {
+      "label": "Bounce: casing: Bullet Drop Wood 04 (Stuart Duffield)",
+      "gain": 1.3,
+      "range": "mid",
+      "jitter": 0.1,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2016",
+          "file": "Gunshots and bullets/Stuart Duffield - Bullet SFX/Bullet_Drop_Wood_04.wav",
+          "start": 0,
+          "length": 0.72
+        }
+      ]
+    },
+    "bounce.casing.3": {
+      "label": "Bounce: casing: ShotgunShell Land Concrete 02 (Stuart Duffield)",
+      "gain": 1.3,
+      "range": "mid",
+      "jitter": 0.1,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2016",
+          "file": "Gunshots and bullets/Stuart Duffield - Bullet SFX/ShotgunShell_Land_Concrete_02.wav",
+          "start": 0,
+          "length": 0.876
+        }
+      ]
+    },
+    "bounce.casing.4": {
+      "label": "Bounce: casing: ShotgunShell Land Lino 03 (Stuart Duffield)",
+      "gain": 1.3,
+      "range": "mid",
+      "jitter": 0.1,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2016",
+          "file": "Gunshots and bullets/Stuart Duffield - Bullet SFX/ShotgunShell_Land_Lino_03.wav",
+          "start": 0,
+          "length": 0.853
+        }
+      ]
+    },
+    "impact.wood.1": {
+      "label": "Impact (wood): Drop Soft - Single Plank, Drop 02 (Double Trouble Audio)",
+      "gain": 0.74,
+      "range": "mid",
+      "jitter": 0.12,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2017",
+          "file": "explosions&impacts/Double Trouble Audio - Wood Impacts and Debris/Drop Soft - Single Plank, Drop 02.wav",
+          "start": 0,
+          "length": 0.548
+        }
+      ]
+    },
+    "impact.wood.2": {
+      "label": "Impact (wood): Rustles - Pile, Debris 22 (Double Trouble Audio)",
+      "gain": 1.03,
+      "range": "mid",
+      "jitter": 0.12,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2017",
+          "file": "explosions&impacts/Double Trouble Audio - Wood Impacts and Debris/Rustles - Pile, Debris 22.wav",
+          "start": 0,
+          "length": 0.659
+        }
+      ]
+    },
+    "explosion.alt.1": {
+      "label": "Explosion: Bluezone-BC0214-beep-mine-explosion-002 (explosions&impacts)",
+      "gain": 1.29,
+      "range": "far",
+      "jitter": 0.06,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2017",
+          "file": "explosions&impacts/Bluezone-BC0214-beep-mine-explosion-002.wav",
+          "start": 0.63,
+          "length": 3.5,
+          "fade": 0.35
+        }
+      ]
+    },
+    "explosion.alt.2": {
+      "label": "Explosion: Bluezone-BC0214-beep-mine-explosion-007 (explosions&impacts)",
+      "gain": 1.3,
+      "range": "far",
+      "jitter": 0.06,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2017",
+          "file": "explosions&impacts/Bluezone-BC0214-beep-mine-explosion-007.wav",
+          "start": 1.29,
+          "length": 3.5,
+          "fade": 0.35
+        }
+      ]
+    },
+    "impact.metal.1": {
+      "label": "Impact (metal): Metal Hit Crash 199 (SoundBits)",
+      "gain": 0.09,
+      "range": "mid",
+      "jitter": 0.12,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2017",
+          "file": "SoundBits - Just Impacts - Extension II/Metal_Hit_Crash_199.wav",
+          "start": 0,
+          "length": 1,
+          "fade": 0.3
+        }
+      ]
+    },
+    "impact.metal.2": {
+      "label": "Impact (metal): Metal Jolt Rattle Scrape 52 (SoundBits)",
+      "gain": 0.19,
+      "range": "mid",
+      "jitter": 0.12,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2017",
+          "file": "SoundBits - Just Impacts - Extension II/Metal_Jolt_Rattle_Scrape_52.wav",
+          "start": 0.13,
+          "length": 1,
+          "fade": 0.3
+        }
+      ]
+    },
+    "impact.melee.1": {
+      "label": "Impact (melee): Misc Hits 118 (SoundBits)",
+      "gain": 0.41,
+      "range": "mid",
+      "jitter": 0.08,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2017",
+          "file": "SoundBits - Just Impacts - Extension II/Misc_Hits_118.wav",
+          "start": 0,
+          "length": 0.8
+        }
+      ]
+    },
+    "impact.stone.1": {
+      "label": "Impact (stone): Rock Impact Slide Various Garbage MONO 09 (Antisample)",
+      "gain": 0.46,
+      "range": "mid",
+      "jitter": 0.12,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2018",
+          "file": "Antisample - Rocks and Stones/Rock_Impact_Slide_Various_Garbage_MONO_09.wav",
+          "start": 0.03,
+          "length": 0.93
+        }
+      ]
+    },
+    "impact.stone.2": {
+      "label": "Impact (stone): Rock Impact Slide Wood Cave MONO 04 (Antisample)",
+      "gain": 0.57,
+      "range": "mid",
+      "jitter": 0.12,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2018",
+          "file": "Antisample - Rocks and Stones/Rock_Impact_Slide_Wood_Cave_MONO_04.wav",
+          "start": 0.03,
+          "length": 1,
+          "fade": 0.3
+        }
+      ]
+    },
+    "impact.stone.3": {
+      "label": "Impact (stone): Rock Impact Snowy Ground Roll Foliage Debris MONO 72 (Antisample)",
+      "gain": 0.82,
+      "range": "mid",
+      "jitter": 0.12,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2018",
+          "file": "Antisample - Rocks and Stones/Rock_Impact_Snowy_Ground_Roll_Foliage_Debris_MONO_72.wav",
+          "start": 0.09,
+          "length": 1,
+          "fade": 0.3
+        }
+      ]
+    },
+    "impact.flesh.3": {
+      "label": "Impact (flesh): GORE Crack bones crush and break with tension (Articulated Sounds)",
+      "gain": 1.3,
+      "range": "mid",
+      "jitter": 0.08,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2018",
+          "file": "Articulated Sounds - Bones & Blood - Gore Elements/GORE Crack bones crush and break with tension.wav",
+          "start": 0.04,
+          "length": 0.97
+        }
+      ]
+    },
+    "impact.flesh.4": {
+      "label": "Impact (flesh): GORE Impact stab dagger in bodyparts flesh (Articulated Sounds)",
+      "gain": 1.3,
+      "range": "mid",
+      "jitter": 0.08,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2018",
+          "file": "Articulated Sounds - Bones & Blood - Gore Elements/GORE Impact stab dagger in bodyparts flesh.wav",
+          "start": 0,
+          "length": 0.1
+        }
+      ]
+    },
+    "impact.flesh.5": {
+      "label": "Impact (flesh): GORE Squeeze flesh with squealing air pressure (Articulated Sounds)",
+      "gain": 1.3,
+      "range": "mid",
+      "jitter": 0.08,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2018",
+          "file": "Articulated Sounds - Bones & Blood - Gore Elements/GORE Squeeze flesh with squealing air pressure.wav",
+          "start": 0.12,
+          "length": 1,
+          "fade": 0.3
+        }
+      ]
+    },
+    "impact.flesh.6": {
+      "label": "Impact (flesh): GORE Wriggle tortured squishy slime (Articulated Sounds)",
+      "gain": 1.3,
+      "range": "mid",
+      "jitter": 0.08,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2018",
+          "file": "Articulated Sounds - Bones & Blood - Gore Elements/GORE Wriggle tortured squishy slime.wav",
+          "start": 0.28,
+          "length": 1,
+          "fade": 0.3
+        }
+      ]
+    },
     "reload.handling.3": {
       "label": "Handling: M18 t9 foley cannon elevating manually slow from inside CMC6 (Pole Position)",
       "gain": 0.16,
@@ -3903,6 +4227,190 @@
         }
       ]
     },
+    "impact.hard.1": {
+      "label": "Impact (hard): Future Weapons 3 - Crossbow -Arrow Hit 2 (SoundMorph)",
+      "gain": 0.23,
+      "range": "mid",
+      "jitter": 0.12,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2018",
+          "file": "Articulated Sounds - Fun Monsters/SoundMorph - FUTURE WEAPONS 3/Future Weapons 3 - Crossbow -Arrow Hit 2.wav",
+          "start": 0.19,
+          "length": 0.74
+        }
+      ]
+    },
+    "explosion.alt.3": {
+      "label": "Explosion: Future Weapons 3 - Grenade Launcher 2 - Hit 2 (SoundMorph)",
+      "gain": 1,
+      "range": "far",
+      "jitter": 0.06,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2018",
+          "file": "Articulated Sounds - Fun Monsters/SoundMorph - FUTURE WEAPONS 3/Future Weapons 3 - Grenade Launcher 2 - Hit 2.wav",
+          "start": 0,
+          "length": 1.38
+        }
+      ]
+    },
+    "explosion.thunder.1": {
+      "label": "Thunder: thunder clap 04 (Soundrangers)",
+      "gain": 1.3,
+      "range": "far",
+      "jitter": 0.06,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2018",
+          "file": "Articulated Sounds - Fun Monsters/Soundrangers – Thunder/thunder_clap_04.wav",
+          "start": 0.5,
+          "length": 3.5,
+          "fade": 0.35
+        }
+      ]
+    },
+    "explosion.thunder.2": {
+      "label": "Thunder: thunder mountainous big crack 02 (Soundrangers)",
+      "gain": 0.75,
+      "range": "far",
+      "jitter": 0.06,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2018",
+          "file": "Articulated Sounds - Fun Monsters/Soundrangers – Thunder/thunder_mountainous_big_crack_02.wav",
+          "start": 0.03,
+          "length": 3.5,
+          "fade": 0.35
+        }
+      ]
+    },
+    "explosion.thunder.3": {
+      "label": "Thunder: thunder mountainous distant 03 (Soundrangers)",
+      "gain": 1.3,
+      "range": "far",
+      "jitter": 0.06,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2018",
+          "file": "Articulated Sounds - Fun Monsters/Soundrangers – Thunder/thunder_mountainous_distant_03.wav",
+          "start": 2.02,
+          "length": 3.5,
+          "fade": 0.35
+        }
+      ]
+    },
+    "explosion.thunder.4": {
+      "label": "Thunder: thunder strike 03 (Soundrangers)",
+      "gain": 1.11,
+      "range": "far",
+      "jitter": 0.06,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2018",
+          "file": "Articulated Sounds - Fun Monsters/Soundrangers – Thunder/thunder_strike_03.wav",
+          "start": 0.68,
+          "length": 3.5,
+          "fade": 0.35
+        }
+      ]
+    },
+    "impact.melee.2": {
+      "label": "Impact (melee): Hand-to-Hand Combat - Body Hits - Body Slam Floor 08 (The Chris Alan)",
+      "gain": 0.5,
+      "range": "mid",
+      "jitter": 0.08,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2018",
+          "file": "Articulated Sounds - Fun Monsters/The Chris Alan - Hand-to-Hand Combat - Body Hits & Vocal Excursions/Hand-to-Hand Combat - Body Hits - Body Slam Floor 08.wav",
+          "start": 0.01,
+          "length": 0.436
+        }
+      ]
+    },
+    "impact.melee.3": {
+      "label": "Impact (melee): Hand-to-Hand Combat - Body Hits - Deep Punch 02 (The Chris Alan)",
+      "gain": 0.6,
+      "range": "mid",
+      "jitter": 0.08,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2018",
+          "file": "Articulated Sounds - Fun Monsters/The Chris Alan - Hand-to-Hand Combat - Body Hits & Vocal Excursions/Hand-to-Hand Combat - Body Hits - Deep Punch 02.wav",
+          "start": 0,
+          "length": 0.208
+        }
+      ]
+    },
+    "impact.melee.4": {
+      "label": "Impact (melee): Hand-to-Hand Combat - Body Hits - Face Slap Hard 04 (The Chris Alan)",
+      "gain": 1.3,
+      "range": "mid",
+      "jitter": 0.08,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2018",
+          "file": "Articulated Sounds - Fun Monsters/The Chris Alan - Hand-to-Hand Combat - Body Hits & Vocal Excursions/Hand-to-Hand Combat - Body Hits - Face Slap Hard 04.wav",
+          "start": 0.01,
+          "length": 0.138
+        }
+      ]
+    },
+    "impact.body.1": {
+      "label": "Impact (body): Little Fighter Guy - Vocalizations - Crash Bump Fall 01 (The Chris Alan)",
+      "gain": 0.55,
+      "range": "mid",
+      "jitter": 0.06,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2018",
+          "file": "Articulated Sounds - Fun Monsters/The Chris Alan - Little Fighter Guy - Vocalizations/Little Fighter Guy - Vocalizations - Crash Bump Fall_01.wav",
+          "start": 0.01,
+          "length": 0.431
+        }
+      ]
+    },
+    "impact.body.2": {
+      "label": "Impact (body): Little Fighter Guy - Vocalizations - Crash Bump Fall 10 (The Chris Alan)",
+      "gain": 0.67,
+      "range": "mid",
+      "jitter": 0.06,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2018",
+          "file": "Articulated Sounds - Fun Monsters/The Chris Alan - Little Fighter Guy - Vocalizations/Little Fighter Guy - Vocalizations - Crash Bump Fall_10.wav",
+          "start": 0,
+          "length": 0.409
+        }
+      ]
+    },
+    "impact.melee.5": {
+      "label": "Impact (melee): Little Fighter Guy - Vocalizations - Punch Kick Chop 19 (The Chris Alan)",
+      "gain": 0.66,
+      "range": "mid",
+      "jitter": 0.08,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2018",
+          "file": "Articulated Sounds - Fun Monsters/The Chris Alan - Little Fighter Guy - Vocalizations/Little Fighter Guy - Vocalizations - Punch Kick Chop_19.wav",
+          "start": 0,
+          "length": 0.257
+        }
+      ]
+    },
     "fire.rifle.6": {
       "label": "Rifle: BR AK47 Burst With Tail (Watson Wu)",
       "gain": 0.77,
@@ -3937,6 +4445,21 @@
         }
       ]
     },
+    "bounce.casing.5": {
+      "label": "Bounce: casing: Casing 50BMG Dirt (Watson Wu)",
+      "gain": 1.3,
+      "range": "mid",
+      "jitter": 0.1,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2018",
+          "file": "Articulated Sounds - Fun Monsters/Watson Wu - Battle Rifles & Pistols/Casing 50BMG Dirt.wav",
+          "start": 0.98,
+          "length": 0.41
+        }
+      ]
+    },
     "fire.smg.8": {
       "label": "SMG: SMG MP7A1 Auto Tail Extra (Watson Wu)",
       "gain": 1.04,
@@ -3954,6 +4477,411 @@
         }
       ]
     },
+    "explosion.alt.4": {
+      "label": "Explosion: GORE - Head Explode 6 (Articulated Sounds)",
+      "gain": 1.01,
+      "range": "far",
+      "jitter": 0.06,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2018",
+          "file": "Articulated Sounds - Fun Monsters/GORE - Head_Explode_6.wav",
+          "start": 0.03,
+          "length": 1.63
+        }
+      ]
+    },
+    "impact.flesh.7": {
+      "label": "Impact (flesh): GORE - WEAP - Shovel Whoosh Impact Gore 1 (Articulated Sounds)",
+      "gain": 0.43,
+      "range": "mid",
+      "jitter": 0.08,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2018",
+          "file": "Articulated Sounds - Fun Monsters/GORE - WEAP - Shovel_Whoosh_Impact_Gore_1.wav",
+          "start": 0.19,
+          "length": 1,
+          "fade": 0.3
+        }
+      ]
+    },
+    "impact.metal.3": {
+      "label": "Impact (metal): Bluezone BC0236 metal debris 055 (Bluezone Corporation)",
+      "gain": 0.21,
+      "range": "mid",
+      "jitter": 0.12,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2018",
+          "file": "Bluezone Corporation - Metal Debris/Bluezone_BC0236_metal_debris_055.wav",
+          "start": 0,
+          "length": 1,
+          "fade": 0.3
+        }
+      ]
+    },
+    "impact.metal.4": {
+      "label": "Impact (metal): Bluezone BC0236 metal debris 097 (Bluezone Corporation)",
+      "gain": 0.21,
+      "range": "mid",
+      "jitter": 0.12,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2018",
+          "file": "Bluezone Corporation - Metal Debris/Bluezone_BC0236_metal_debris_097.wav",
+          "start": 0,
+          "length": 1,
+          "fade": 0.3
+        }
+      ]
+    },
+    "weapon.swing.1": {
+      "label": "Swing: Bluezone BC0236 metal whoosh 021 (Bluezone Corporation)",
+      "gain": 0.63,
+      "range": "mid",
+      "jitter": 0.1,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2018",
+          "file": "Bluezone Corporation - Metal Debris/Bluezone_BC0236_metal_whoosh_021.wav",
+          "start": 0.3,
+          "length": 1,
+          "fade": 0.3
+        }
+      ]
+    },
+    "weapon.swing.2": {
+      "label": "Swing: Bluezone BC0236 metal whoosh 037 (Bluezone Corporation)",
+      "gain": 0.59,
+      "range": "mid",
+      "jitter": 0.1,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2018",
+          "file": "Bluezone Corporation - Metal Debris/Bluezone_BC0236_metal_whoosh_037.wav",
+          "start": 0.27,
+          "length": 1,
+          "fade": 0.3
+        }
+      ]
+    },
+    "explosion.alt.5": {
+      "label": "Explosion: Bluezone BC0237 impact 017 (Bluezone Corporation)",
+      "gain": 1.3,
+      "range": "far",
+      "jitter": 0.06,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2018",
+          "file": "Bluezone Corporation - MOVIE TRAILER/Bluezone_BC0237_impact_017.wav",
+          "start": 0,
+          "length": 1.039
+        }
+      ]
+    },
+    "explosion.alt.6": {
+      "label": "Explosion: Bluezone BC0237 transition whoosh hit 006 (Bluezone Corporation)",
+      "gain": 1.3,
+      "range": "far",
+      "jitter": 0.06,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2018",
+          "file": "Bluezone Corporation - MOVIE TRAILER/Bluezone_BC0237_transition_whoosh_hit_006.wav",
+          "start": 0.91,
+          "length": 3.14
+        }
+      ]
+    },
+    "break.alt.2": {
+      "label": "Break: glass bottle smash 005 (3maze)",
+      "gain": 0.77,
+      "range": "far",
+      "jitter": 0.05,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2019",
+          "file": "3maze - FINAL IMPACT/glass_bottle_smash_005.wav",
+          "start": 0,
+          "length": 1.41
+        }
+      ]
+    },
+    "impact.hard.2": {
+      "label": "Impact (hard): layered material hit 035 (3maze)",
+      "gain": 0.27,
+      "range": "mid",
+      "jitter": 0.12,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2019",
+          "file": "3maze - FINAL IMPACT/layered_material_hit_035.wav",
+          "start": 0,
+          "length": 0.6
+        }
+      ]
+    },
+    "impact.melee.6": {
+      "label": "Impact (melee): toon hit 022 (3maze)",
+      "gain": 1.06,
+      "range": "mid",
+      "jitter": 0.08,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2019",
+          "file": "3maze - FINAL IMPACT/toon_hit_022.wav",
+          "start": 0.02,
+          "length": 0.71
+        }
+      ]
+    },
+    "impact.stone.4": {
+      "label": "Impact (stone): Brick bricks shuffle impact several many moving laying cement… (Matt Script)",
+      "gain": 0.73,
+      "range": "mid",
+      "jitter": 0.12,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2019",
+          "file": "Matt Script - You Me & Debris/Brick_bricks_shuffle_impact_several_many_moving_laying_cement_hit_fall_10.wav",
+          "start": 0.33,
+          "length": 1,
+          "fade": 0.3
+        }
+      ]
+    },
+    "impact.wood.3": {
+      "label": "Impact (wood): impact wood debris fall hit 02 (Matt Script)",
+      "gain": 0.48,
+      "range": "mid",
+      "jitter": 0.12,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2019",
+          "file": "Matt Script - You Me & Debris/impact_wood_debris_fall_hit_02.wav",
+          "start": 0.01,
+          "length": 1,
+          "fade": 0.3
+        }
+      ]
+    },
+    "impact.hard.3": {
+      "label": "Impact (hard): Guns & Explosions Album - Bullet Impacts - Multiple 1 (Olivier Girardot)",
+      "gain": 0.19,
+      "range": "mid",
+      "jitter": 0.12,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2019",
+          "file": "Olivier Girardot - Natural Disasters/Guns & Explosions Album - Bullet Impacts - Multiple 1.wav",
+          "start": 0.01,
+          "length": 1,
+          "fade": 0.3
+        }
+      ]
+    },
+    "impact.stone.5": {
+      "label": "Impact (stone): Rocks Falling from the Sky (Olivier Girardot)",
+      "gain": 0.17,
+      "range": "mid",
+      "jitter": 0.12,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2019",
+          "file": "Olivier Girardot - Natural Disasters/Rocks Falling from the Sky.wav",
+          "start": 0.19,
+          "length": 1,
+          "fade": 0.3
+        }
+      ]
+    },
+    "impact.flesh.8": {
+      "label": "Impact (flesh): PM BB CLEAN STABS 20 (PMSFX)",
+      "gain": 1.08,
+      "range": "mid",
+      "jitter": 0.08,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2019",
+          "file": "PMSFX - BLOODBATH/PM_BB_CLEAN_STABS_20.wav",
+          "start": 0.08,
+          "length": 1,
+          "fade": 0.3
+        }
+      ]
+    },
+    "impact.flesh.9": {
+      "label": "Impact (flesh): PM BB DESIGNED CINEMATIC CHOPS 19 (PMSFX)",
+      "gain": 0.56,
+      "range": "mid",
+      "jitter": 0.08,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2019",
+          "file": "PMSFX - BLOODBATH/PM_BB_DESIGNED_CINEMATIC_CHOPS_19.wav",
+          "start": 0,
+          "length": 0.94
+        }
+      ]
+    },
+    "impact.flesh.10": {
+      "label": "Impact (flesh): PM BB DESIGNED CINEMATIC CHOPS 25 (PMSFX)",
+      "gain": 0.5,
+      "range": "mid",
+      "jitter": 0.08,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2019",
+          "file": "PMSFX - BLOODBATH/PM_BB_DESIGNED_CINEMATIC_CHOPS_25.wav",
+          "start": 0,
+          "length": 0.93
+        }
+      ]
+    },
+    "impact.flesh.11": {
+      "label": "Impact (flesh): PM BB DESIGNED CINEMATIC TEXTURE FLESH GUSH 1 (PMSFX)",
+      "gain": 1.3,
+      "range": "mid",
+      "jitter": 0.08,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2019",
+          "file": "PMSFX - BLOODBATH/PM_BB_DESIGNED_CINEMATIC_TEXTURE_FLESH_GUSH_1.wav",
+          "start": 1.26,
+          "length": 1,
+          "fade": 0.3
+        }
+      ]
+    },
+    "impact.body.3": {
+      "label": "Impact (body): RL bodyfall Dirt M4 Close Stereo Hard Impact 10 (Red Libraries)",
+      "gain": 0.79,
+      "range": "mid",
+      "jitter": 0.06,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2019",
+          "file": "Red Libraries - Bodyfall/RL_bodyfall_Dirt_M4_Close_Stereo_Hard_Impact_10.wav",
+          "start": 0.04,
+          "length": 0.58
+        }
+      ]
+    },
+    "impact.body.4": {
+      "label": "Impact (body): RL bodyfall Metal Grid M3 Close Stereo Hard Impact 07 (Red Libraries)",
+      "gain": 0.85,
+      "range": "mid",
+      "jitter": 0.06,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2019",
+          "file": "Red Libraries - Bodyfall/RL_bodyfall_Metal_Grid_M3_Close_Stereo_Hard_Impact_07.wav",
+          "start": 0,
+          "length": 0.71
+        }
+      ]
+    },
+    "impact.body.5": {
+      "label": "Impact (body): RL bodyfall Wood Rustic M2 Distant Mono Soft Impact 07 (Red Libraries)",
+      "gain": 0.71,
+      "range": "mid",
+      "jitter": 0.06,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2019",
+          "file": "Red Libraries - Bodyfall/RL_bodyfall_Wood_Rustic_M2_Distant_Mono_Soft_Impact_07.wav",
+          "start": 0,
+          "length": 0.71
+        }
+      ]
+    },
+    "impact.stone.6": {
+      "label": "Impact (stone): BROKEN - CK - BEAM Wood Ceiling Drop On Concrete (Rock The Speakerbox)",
+      "gain": 0.14,
+      "range": "mid",
+      "jitter": 0.12,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2019",
+          "file": "Rock The Speakerbox - Broken/BROKEN - CK - BEAM Wood Ceiling Drop On Concrete.wav",
+          "start": 0,
+          "length": 1,
+          "fade": 0.3
+        }
+      ]
+    },
+    "explosion.alt.7": {
+      "label": "Explosion: BROKEN - CK - EXPLOSION Boomy Crack (Rock The Speakerbox)",
+      "gain": 0.97,
+      "range": "far",
+      "jitter": 0.06,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2019",
+          "file": "Rock The Speakerbox - Broken/BROKEN - CK - EXPLOSION Boomy Crack.wav",
+          "start": 0.04,
+          "length": 3.5,
+          "fade": 0.35
+        }
+      ]
+    },
+    "break.alt.3": {
+      "label": "Break: BROKEN - DESIGNED - MINE SHAFT Wood Metal Stress Very Long 06 (Rock The Speakerbox)",
+      "gain": 1.3,
+      "range": "far",
+      "jitter": 0.05,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2019",
+          "file": "Rock The Speakerbox - Broken/BROKEN - DESIGNED - MINE SHAFT Wood Metal Stress Very Long 06.wav",
+          "start": 1.14,
+          "length": 2.5,
+          "fade": 0.35
+        }
+      ]
+    },
+    "impact.wood.4": {
+      "label": "Impact (wood): BROKEN - DESIGNED - WOOD Break Small (Rock The Speakerbox)",
+      "gain": 0.37,
+      "range": "mid",
+      "jitter": 0.12,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2019",
+          "file": "Rock The Speakerbox - Broken/BROKEN - DESIGNED - WOOD Break Small.wav",
+          "start": 1.03,
+          "length": 1,
+          "fade": 0.3
+        }
+      ]
+    },
     "reload.handling.4": {
       "label": "Handling: HERO - DESIGNED - SWORD Unsheathe (Rock The Speakerbox)",
       "gain": 0.19,
@@ -3966,6 +4894,238 @@
           "file": "Rock The Speakerbox - Hero/HERO - DESIGNED - SWORD Unsheathe.wav",
           "start": 0.43,
           "length": 1.5,
+          "fade": 0.35
+        }
+      ]
+    },
+    "impact.melee.7": {
+      "label": "Impact (melee): MELEE - CK - FLOG Leather Hit Smack 01 (Rock The Speakerbox)",
+      "gain": 0.32,
+      "range": "mid",
+      "jitter": 0.08,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2019",
+          "file": "Rock The Speakerbox - Melee/MELEE - CK - FLOG Leather Hit Smack 01.wav",
+          "start": 0.01,
+          "length": 0.28
+        }
+      ]
+    },
+    "weapon.swing.3": {
+      "label": "Swing: MELEE - CK - ROPE WHOOSH Fast Light 01 (Rock The Speakerbox)",
+      "gain": 1,
+      "range": "mid",
+      "jitter": 0.1,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2019",
+          "file": "Rock The Speakerbox - Melee/MELEE - CK - ROPE WHOOSH Fast Light 01.wav",
+          "start": 0.13,
+          "length": 0.28
+        }
+      ]
+    },
+    "impact.melee.8": {
+      "label": "Impact (melee): MELEE - DESIGNED - BASEBALL BAT Aluminum Hit Head (Rock The Speakerbox)",
+      "gain": 0.38,
+      "range": "mid",
+      "jitter": 0.08,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2019",
+          "file": "Rock The Speakerbox - Melee/MELEE - DESIGNED - BASEBALL BAT Aluminum Hit Head.wav",
+          "start": 0.08,
+          "length": 0.43
+        }
+      ]
+    },
+    "impact.melee.9": {
+      "label": "Impact (melee): MELEE - DESIGNED - HEADBUTT Crack (Rock The Speakerbox)",
+      "gain": 0.57,
+      "range": "mid",
+      "jitter": 0.08,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2019",
+          "file": "Rock The Speakerbox - Melee/MELEE - DESIGNED - HEADBUTT Crack.wav",
+          "start": 0.1,
+          "length": 0.44
+        }
+      ]
+    },
+    "explosion.alt.8": {
+      "label": "Explosion: SORCERY - CK - EFFECT Reverse Explosion 02 (Rock The Speakerbox)",
+      "gain": 1.09,
+      "range": "far",
+      "jitter": 0.06,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2019",
+          "file": "Rock The Speakerbox - Sorcery/SORCERY - CK - EFFECT Reverse Explosion 02.wav",
+          "start": 1.35,
+          "length": 3.5,
+          "fade": 0.35
+        }
+      ]
+    },
+    "impact.flesh.12": {
+      "label": "Impact (flesh): Attack Gore Flesh Rip 01",
+      "gain": 1.3,
+      "range": "mid",
+      "jitter": 0.08,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2019",
+          "file": "Attack_Gore_Flesh_Rip_01.wav",
+          "start": 0.06,
+          "length": 1,
+          "fade": 0.3
+        }
+      ]
+    },
+    "impact.flesh.13": {
+      "label": "Impact (flesh): Melee Deep Wound 05",
+      "gain": 0.65,
+      "range": "mid",
+      "jitter": 0.08,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2019",
+          "file": "Melee_Deep_Wound_05.wav",
+          "start": 0,
+          "length": 0.33
+        }
+      ]
+    },
+    "impact.hard.4": {
+      "label": "Impact (hard): The Captain's Shield Metal Hit 5 (2496SoundEffects)",
+      "gain": 0.34,
+      "range": "mid",
+      "jitter": 0.12,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "2496SoundEffects - Super Heroes Sound Design/The Captain's Shield Metal Hit 5.wav",
+          "start": 0.45,
+          "length": 1,
+          "fade": 0.3
+        }
+      ]
+    },
+    "weapon.swing.4": {
+      "label": "Swing: Sword Scrapes Multiple, Battle, Metal, Slash, Draw (344 Audio)",
+      "gain": 1.01,
+      "range": "mid",
+      "jitter": 0.1,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "344 Audio - Medieval Battle/Sword Scrapes Multiple, Battle, Metal, Slash, Draw.wav",
+          "start": 0.09,
+          "length": 0.42
+        }
+      ]
+    },
+    "water.splash.alt.1": {
+      "label": "Splash: LIQUID HIT Lake, Branch, Splash, Lake, Seaweed in Water… (Articulated Sounds)",
+      "gain": 1.3,
+      "range": "mid",
+      "jitter": 0.1,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "Articulated Sounds - Magic Elements vol.2/LIQUID HIT Lake, Branch, Splash, Lake, Seaweed in Water, Small, CU 04.wav",
+          "start": 0.01,
+          "length": 0.84
+        }
+      ]
+    },
+    "impact.hard.5": {
+      "label": "Impact (hard): FMW Weapon Hit10C (Audio Summoners)",
+      "gain": 0.21,
+      "range": "mid",
+      "jitter": 0.12,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "Audio Summoners - Future Melee Weapons/FMW_Weapon_Hit10C.wav",
+          "start": 0.11,
+          "length": 1,
+          "fade": 0.3
+        }
+      ]
+    },
+    "explosion.alt.9": {
+      "label": "Explosion: Planes - 10 - Takeoff - BOOM (aXLsound)",
+      "gain": 1.3,
+      "range": "far",
+      "jitter": 0.06,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "aXLsound - Planes - Takeoffs and Landings/Planes - 10 - Takeoff - BOOM.wav",
+          "start": 16.04,
+          "length": 3.5,
+          "fade": 0.35
+        }
+      ]
+    },
+    "impact.melee.10": {
+      "label": "Impact (melee): Bluezone BC0261 mountain dweller tool axe whoosh impact 003 (Bluezone)",
+      "gain": 0.48,
+      "range": "mid",
+      "jitter": 0.08,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "Bluezone - Mountain Dweller - Orc Sound Effects/Bluezone_BC0261_mountain_dweller_tool_axe_whoosh_impact_003.wav",
+          "start": 0.01,
+          "length": 0.48
+        }
+      ]
+    },
+    "water.splash.alt.2": {
+      "label": "Splash: Bluezone BC0256 water splash 008 (Bluezone)",
+      "gain": 0.5,
+      "range": "mid",
+      "jitter": 0.1,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "Bluezone - Splash/Bluezone_BC0256_water_splash_008.wav",
+          "start": 0,
+          "length": 2,
+          "fade": 0.35
+        }
+      ]
+    },
+    "water.splash.alt.3": {
+      "label": "Splash: Bluezone BC0256 water splash distant 007 (Bluezone)",
+      "gain": 0.56,
+      "range": "mid",
+      "jitter": 0.1,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "Bluezone - Splash/Bluezone_BC0256_water_splash_distant_007.wav",
+          "start": 0,
+          "length": 2,
           "fade": 0.35
         }
       ]
@@ -4020,6 +5180,112 @@
         }
       ]
     },
+    "weapon.swing.5": {
+      "label": "Swing: Whip sound 21 (Olivier Girardot)",
+      "gain": 0.89,
+      "range": "mid",
+      "jitter": 0.1,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "Olivier Girardot - Hand Guns Sound Effects Pack/Whip sound 21.wav",
+          "start": 0.06,
+          "length": 0.24
+        }
+      ]
+    },
+    "impact.flesh.14": {
+      "label": "Impact (flesh): PM BBI Bullet Impact Hit Body Flesh 25 (PMSFX)",
+      "gain": 0.51,
+      "range": "mid",
+      "jitter": 0.08,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "PMSFX - Bullet Bys &Impacts/PM_BBI_Bullet_Impact_Hit_Body_Flesh_25.wav",
+          "start": 0.2,
+          "length": 0.3
+        }
+      ]
+    },
+    "impact.melee.11": {
+      "label": "Impact (melee): PM LB DESIGNED GRAB BLOCK THROW 7 (PMSFX)",
+      "gain": 0.96,
+      "range": "mid",
+      "jitter": 0.08,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "PMSFX - Lethal Blow/PM_LB_DESIGNED_GRAB_BLOCK_THROW_7.wav",
+          "start": 0.13,
+          "length": 0.44
+        }
+      ]
+    },
+    "impact.melee.12": {
+      "label": "Impact (melee): PM LB DESIGNED PUNCH SIMPLE CLEAN DEEP 48 (PMSFX)",
+      "gain": 0.8,
+      "range": "mid",
+      "jitter": 0.08,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "PMSFX - Lethal Blow/PM_LB_DESIGNED_PUNCH_SIMPLE_CLEAN_DEEP_48.wav",
+          "start": 0.1,
+          "length": 0.48
+        }
+      ]
+    },
+    "impact.flesh.15": {
+      "label": "Impact (flesh): PM LB SOURCE FLESH DROPS ORANGES MKH8060 6 (PMSFX)",
+      "gain": 1.3,
+      "range": "mid",
+      "jitter": 0.08,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "PMSFX - Lethal Blow/PM_LB_SOURCE_FLESH_DROPS_ORANGES_MKH8060_6.wav",
+          "start": 0,
+          "length": 0.58
+        }
+      ]
+    },
+    "impact.flesh.16": {
+      "label": "Impact (flesh): PM LB SOURCE PUNCH SMACK LETTUCE WITHCONTACTMIC ENHANCED… (PMSFX)",
+      "gain": 0.5,
+      "range": "mid",
+      "jitter": 0.08,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "PMSFX - Lethal Blow/PM_LB_SOURCE_PUNCH_SMACK_LETTUCE_WITHCONTACTMIC_ENHANCED_MKH8040_16.wav",
+          "start": 0.04,
+          "length": 0.26
+        }
+      ]
+    },
+    "impact.stone.7": {
+      "label": "Impact (stone): PM SB DESIGNED IMPACT 116 Impact brick rock dirt gravel… (PMSFX)",
+      "gain": 0.16,
+      "range": "mid",
+      "jitter": 0.12,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "PMSFX - Shattering Bricks/PM_SB_DESIGNED_IMPACT_116 Impact brick rock dirt gravel designed multi LFE.wav",
+          "start": 0,
+          "length": 1,
+          "fade": 0.3
+        }
+      ]
+    },
     "fire.pistol.4": {
       "label": "Pistol: M1911A1, Firing, t2, 200m, Front, Target, M10 (Pole Position)",
       "gain": 1.3,
@@ -4067,6 +5333,174 @@
         }
       ]
     },
+    "impact.melee.13": {
+      "label": "Impact (melee): FGHTGrab Choking, Tension 03 (344 Audio)",
+      "gain": 1.26,
+      "range": "mid",
+      "jitter": 0.08,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2026",
+          "file": "344 Audio - Cinematic Fight Vol. 1/FGHTGrab_Choking, Tension 03_344 Audio_Cinematic Fight Vol 1.wav",
+          "start": 0.08,
+          "length": 1,
+          "fade": 0.3
+        }
+      ]
+    },
+    "impact.melee.14": {
+      "label": "Impact (melee): FGHTImpt 4 x Punch, Body 02 (344 Audio)",
+      "gain": 0.58,
+      "range": "mid",
+      "jitter": 0.08,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2026",
+          "file": "344 Audio - Cinematic Fight Vol. 1/FGHTImpt_4 x Punch, Body 02_344 Audio_Cinematic Fight Vol 1.wav",
+          "start": 0.17,
+          "length": 0.31
+        }
+      ]
+    },
+    "impact.metal.5": {
+      "label": "Impact (metal): WEAPArmr Metal Shield Spin On Floor, Buckler MKH (344 Audio)",
+      "gain": 0.27,
+      "range": "mid",
+      "jitter": 0.12,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2026",
+          "file": "344 Audio - Historical Weapons Vol. 2/WEAPArmr_Metal Shield Spin On Floor, Buckler MKH_344 Audio_Medieval Weapons Vol 2.wav",
+          "start": 0.52,
+          "length": 1,
+          "fade": 0.3
+        }
+      ]
+    },
+    "impact.melee.15": {
+      "label": "Impact (melee): WEAPBlnt Spear And Stick Impact, Wooden MKH 2 (344 Audio)",
+      "gain": 1.3,
+      "range": "mid",
+      "jitter": 0.08,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2026",
+          "file": "344 Audio - Historical Weapons Vol. 2/WEAPBlnt_Spear And Stick Impact, Wooden MKH 2_344 Audio_Medieval Weapons Vol 2.wav",
+          "start": 0.03,
+          "length": 0.24
+        }
+      ]
+    },
+    "impact.melee.16": {
+      "label": "Impact (melee): WEAPSwrd Sword Slide Cuts, Metallic, Impact CM4 2 (344 Audio)",
+      "gain": 1.3,
+      "range": "mid",
+      "jitter": 0.08,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2026",
+          "file": "344 Audio - Historical Weapons Vol. 2/WEAPSwrd_Sword Slide Cuts, Metallic, Impact CM4 2_344 Audio_Medieval Weapons Vol 2.wav",
+          "start": 0.13,
+          "length": 0.53
+        }
+      ]
+    },
+    "explosion.alt.10": {
+      "label": "Explosion: Woosh Debris (Cinematic Sound Design)",
+      "gain": 1.3,
+      "range": "far",
+      "jitter": 0.06,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2026",
+          "file": "Cinematic Sound Design - Colossal Impacts/Woosh Debris.wav",
+          "start": 0.29,
+          "length": 1.47
+        }
+      ]
+    },
+    "weapon.swing.6": {
+      "label": "Swing: METLFric SWING SCRAPE Swift Melee Weapon Swing With A Long… (David Dumais Audio)",
+      "gain": 0.54,
+      "range": "mid",
+      "jitter": 0.1,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2026",
+          "file": "David Dumais Audio - Melee Weapons Sound Effects Pack 2/METLFric_SWING SCRAPE Swift Melee Weapon Swing With A Long Blade 14_DDUMAIS_MWP2.wav",
+          "start": 0,
+          "length": 0.93
+        }
+      ]
+    },
+    "impact.melee.17": {
+      "label": "Impact (melee): METLImpt METAL SWING HIT Weapon Swing To Metallic Body Impact… (David Dumais Audio)",
+      "gain": 1.03,
+      "range": "mid",
+      "jitter": 0.08,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2026",
+          "file": "David Dumais Audio - Melee Weapons Sound Effects Pack 2/METLImpt_METAL SWING HIT Weapon Swing To Metallic Body Impact And Resonant Tail 01_DDUMAIS_MWP2.wav",
+          "start": 0.06,
+          "length": 1,
+          "fade": 0.3
+        }
+      ]
+    },
+    "impact.melee.18": {
+      "label": "Impact (melee): SWSH SWING IMPACTS Quick Heavy Weapon Swing To Thud Impact… (David Dumais Audio)",
+      "gain": 0.57,
+      "range": "mid",
+      "jitter": 0.08,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2026",
+          "file": "David Dumais Audio - Melee Weapons Sound Effects Pack 2/SWSH_SWING IMPACTS Quick Heavy Weapon Swing To Thud Impact Var 01_DDUMAIS_MWP2.wav",
+          "start": 0.05,
+          "length": 0.9
+        }
+      ]
+    },
+    "weapon.swing.7": {
+      "label": "Swing: WEAPWhip WHIP Snap Crack 05 (David Dumais Audio)",
+      "gain": 0.61,
+      "range": "mid",
+      "jitter": 0.1,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2026",
+          "file": "David Dumais Audio - Melee Weapons Sound Effects Pack 2/WEAPWhip_WHIP Snap Crack 05_DDUMAIS_MWP2.wav",
+          "start": 0.14,
+          "length": 0.98
+        }
+      ]
+    },
+    "break.alt.4": {
+      "label": "Break: GLASMvmt Whoosh Glass Crystal Fragments Sharp Shards Dry 05… (Epic Stock Media)",
+      "gain": 1.3,
+      "range": "far",
+      "jitter": 0.05,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2026",
+          "file": "Epic Stock Media - Elemental Mutation Whooshes and Impacts/GLASMvmt_Whoosh Glass Crystal Fragments Sharp Shards Dry 05_ESM_EMWI.wav",
+          "start": 0.26,
+          "length": 2.373
+        }
+      ]
+    },
     "reload.handling.6": {
       "label": "Handling: PPSh41, Handling, Pulling Back Bolt, MKH416 (Pole Position)",
       "gain": 0.91,
@@ -4079,6 +5513,144 @@
           "file": "Pole Position - Tokarev PPSh-41 submachine gun/PPSh41, Handling, Pulling Back Bolt, MKH416.wav",
           "start": 0.34,
           "length": 0.34
+        }
+      ]
+    },
+    "bounce.casing.6": {
+      "label": "Bounce: casing: 6 35 GFL - Casings Shell & Cartridges - Drop bounce and roll… (SculpTunes)",
+      "gain": 1.3,
+      "range": "mid",
+      "jitter": 0.1,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2026",
+          "file": "SculpTunes – Cartridges & Casings Shell/6 35 GFL - Casings Shell & Cartridges - Drop bounce and roll on Wooden Floor - Outdoor.wav",
+          "start": 0.01,
+          "length": 0.64
+        }
+      ]
+    },
+    "bounce.casing.7": {
+      "label": "Bounce: casing: 7 62 x 39 PPU - Casings Shell & Cartdridges - Impact and Roll… (SculpTunes)",
+      "gain": 1.3,
+      "range": "mid",
+      "jitter": 0.1,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2026",
+          "file": "SculpTunes – Cartridges & Casings Shell/7 62 x 39 PPU  - Casings Shell & Cartdridges  - Impact and Roll on Tile Floor - Inside.wav",
+          "start": 0,
+          "length": 1.2,
+          "fade": 0.35
+        }
+      ]
+    },
+    "bounce.casing.8": {
+      "label": "Bounce: casing: 9 mm x 21 - Casings Shell & Cartdridges - Roll on Concrete… (SculpTunes)",
+      "gain": 1.3,
+      "range": "mid",
+      "jitter": 0.1,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2026",
+          "file": "SculpTunes – Cartridges & Casings Shell/9 mm x 21  - Casings Shell & Cartdridges - Roll on Concrete Floor - Outdoor.wav",
+          "start": 0.17,
+          "length": 1.2,
+          "fade": 0.35
+        }
+      ]
+    },
+    "bounce.casing.9": {
+      "label": "Bounce: casing: Cartridges and Casings Shell - drop on Carpeted Floor… (SculpTunes)",
+      "gain": 1.3,
+      "range": "mid",
+      "jitter": 0.1,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2026",
+          "file": "SculpTunes – Cartridges & Casings Shell/Cartridges and Casings Shell - drop on Carpeted Floor - Internal -.wav",
+          "start": 0.08,
+          "length": 0.46
+        }
+      ]
+    },
+    "impact.melee.19": {
+      "label": "Impact (melee): IMPACT LOW THUD 10 (Shapeforms)",
+      "gain": 0.33,
+      "range": "mid",
+      "jitter": 0.08,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2026",
+          "file": "Shapeforms - Hit & Punch/IMPACT_LOW_THUD_10.wav",
+          "start": 0,
+          "length": 0.205
+        }
+      ]
+    },
+    "impact.melee.20": {
+      "label": "Impact (melee): PUNCH DESIGNED LIGHT 78 (Shapeforms)",
+      "gain": 0.42,
+      "range": "mid",
+      "jitter": 0.08,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2026",
+          "file": "Shapeforms - Hit & Punch/PUNCH_DESIGNED_LIGHT_78.wav",
+          "start": 0.04,
+          "length": 0.145
+        }
+      ]
+    },
+    "impact.melee.21": {
+      "label": "Impact (melee): PUNCH PERCUSSIVE HEAVY 06 (Shapeforms)",
+      "gain": 0.44,
+      "range": "mid",
+      "jitter": 0.08,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2026",
+          "file": "Shapeforms - Hit & Punch/PUNCH_PERCUSSIVE_HEAVY_06.wav",
+          "start": 0,
+          "length": 0.184
+        }
+      ]
+    },
+    "impact.melee.22": {
+      "label": "Impact (melee): IMPACT DARK Epic Punch 01 (SmartSoundFX)",
+      "gain": 0.37,
+      "range": "mid",
+      "jitter": 0.08,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2026",
+          "file": "SmartSoundFX - Impacts, Hits & Whooshes/IMPACT DARK Epic Punch_01.wav",
+          "start": 0.3,
+          "length": 1,
+          "fade": 0.3
+        }
+      ]
+    },
+    "weapon.swing.8": {
+      "label": "Swing: WHOOSH AIR Steady Smooth 02 (SmartSoundFX)",
+      "gain": 0.59,
+      "range": "mid",
+      "jitter": 0.1,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2026",
+          "file": "SmartSoundFX - Impacts, Hits & Whooshes/WHOOSH AIR Steady Smooth_02.wav",
+          "start": 0.39,
+          "length": 0.62
         }
       ]
     }

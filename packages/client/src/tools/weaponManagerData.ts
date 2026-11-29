@@ -232,6 +232,10 @@ export function soundGroups(): { label: string; ids: string[] }[] {
     ['Reload and handling', (id) => /^(reload\.|weapon\.|dryfire$|throw$|knife\.)/.test(id)],
     ['Impacts and explosions', (id) => /^(impact\.|explosion|break\.|glass\.|blood\.|bounce\.)/.test(id)],
     ['Loops: fires, hisses, fields, engines, ambience', (id) => /^(loop\.|vehicle\.engine|ambience\.)/.test(id)],
+    // Sonniss pass 4 (2026-11-29): the rest of the owner's bundle files, all picker-only (docs/AUDIO.md).
+    ['Doors, foley and water', (id) => /^(door\.|foley\b|footstep|water\.)/.test(id)],
+    ['Voices and creatures', (id) => /^(voice|creature)\./.test(id)],
+    ['Sci-fi, magic and UI', (id) => /^(fx|ui)\./.test(id)],
     ['Everything else', () => true],
   ];
   const left = new Set(SOUND_IDS);
