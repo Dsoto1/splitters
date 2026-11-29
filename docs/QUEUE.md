@@ -51,7 +51,6 @@ Everything else keeps its place below these.
 ## Ready to land
 (`branch · green sha · run`; the next train takes them all in this order)
 
-- `wip/sound-pass-2` · c1568fe1 · run 46208642486 (attempt 2: the first stopped on the perf budget's known flake, docs/FLAKES.md) · map format v57
 - (earlier, none; 2026-11-28: chars-round-d landed in train 9808d9f; tablet-defaults landed in train beaa20d. Earlier today: weapons-replace-3 + profile-optics in 06f1b5f.)
 
 (train check/train-20261128-044628 landed a190007 2026-11-28: historical-names + weapons-replace-2; its editor e2e flow failed once and passed on the re-run: root-caused on wip/editor-flow-1128, Ready to land above.)
@@ -279,6 +278,7 @@ Everything else keeps its place below these.
 - ? · B · Packed inputs to cut upload bandwidth.
 
 ## Done (last week)
+- **2026-11-29** `wip/sound-pass-2` (green c1568fe1, run 46208642486; perf flake passed on its one re-run), landed alone by the splitters lead: sound pass 2 (map format v57): the Weapon Manager's Active slot (fire, gas, smoke, gravity pull, flare loops) and throwable pictures; grenade bounces by surface; recorded engine loops; ambience beds by theme (MapMaker Ambience); captions. All 28 sounds Freesound CC0. Owner to listen: bed and loop levels; the Grenade Launcher back to its recorded report?
 - **2026-11-28** train check/train-20261128-221214 (6a42ec6, run 46195474419), landed by the splitters lead: rollers' hit shapes stand in every stance, as drawn (Baseball Robot, Chilly Flakesworth; `wip/rollers-hitshapes`, lane B).
 - **2026-11-28** `wip/ipad-memory-1128` (green bf6e9ffc, run 46192910447), landed alone by the splitters lead: small-memory devices (iPads, iPhones, ≤4 GB browsers): a 1024 px texture tier and a GPU budget (iPad 900 MB, phones 450 MB; new textures at 512 past it), only the match's guns loaded with the map, failed model loads retried (1.5 s, 5 s) instead of leaving holes all match; St. Jasper's on the iPad profile 500 → 309 MB of textures. Still open: the start gate for structures near the spawn; textures by distance (perf round 5).
 - **2026-11-28** train check/train-20261128-203910 (bb8ae97, run 46187534007), landed by the splitters lead: the legs pass retries if its lazy chunk fails to load (it used to stay off for the session; `wip/legs-select-1128`); Character Select measured: Elder Tomo 4.5 with the pass, 14.8 without. The owner's photo matches the pass off: if the site still shows it after `sudo tiletrigger-update`, report again. Botboy's part of that line still open.
