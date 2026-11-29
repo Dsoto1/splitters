@@ -6,6 +6,13 @@ import type { WeaponDefinition } from './weapons.ts';
  * Gladius, the Spear …), a shield you carry is on the left arm at the same time and guards as if it were in hand.
  */
 
+/**
+ * How a shield on the left arm is turned in first person (rad, worked out as a right-hand item under the view's
+ * mirror: client game/pairView.ts shieldPlace): about its upright so its rim and a strip of its inside show at the
+ * edge of the view, tipped back a little and rolled outward.
+ */
+export const SHIELD_ARM_TURN = { yaw: -0.45, pitch: -0.08, roll: 0.12 } as const;
+
 /** The shield on the left arm while `current` is in hand, of the weapons `carried` (in their order), or null. */
 export function offhandShield(current: WeaponDefinition | undefined, carried: Iterable<WeaponDefinition>): WeaponDefinition | null {
   if (!current) return null;

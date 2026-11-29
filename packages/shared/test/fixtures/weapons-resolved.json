@@ -7370,9 +7370,9 @@
      },
      "fallback": "weapons/knife.glb",
      "viewOffset": [
-      0.34,
-      -0.46,
-      0.7
+      0.6,
+      -0.47,
+      0.74
      ],
      "tracer": "#ffd36b",
      "sound": "fire.knife",
@@ -7583,9 +7583,9 @@
      },
      "fallback": "weapons/knife.glb",
      "viewOffset": [
-      0.34,
-      -0.44,
-      0.66
+      0.6,
+      -0.45,
+      0.72
      ],
      "tracer": "#d9b25a",
      "sound": "fire.knife",
@@ -7663,9 +7663,9 @@
      },
      "fallback": "weapons/knife.glb",
      "viewOffset": [
-      0.4,
-      -0.56,
-      0.85
+      0.62,
+      -0.5,
+      0.78
      ],
      "tracer": "#36d8ff",
      "sound": "fire.knife",
@@ -7743,9 +7743,9 @@
      },
      "fallback": "weapons/knife.glb",
      "viewOffset": [
-      0.34,
-      -0.5,
-      0.7
+      0.56,
+      -0.56,
+      0.72
      ],
      "tracer": "#e8e0d0",
      "sound": "fire.knife",

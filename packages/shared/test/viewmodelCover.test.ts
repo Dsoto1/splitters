@@ -3,7 +3,7 @@ import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { MeshoptDecoder } from 'meshoptimizer';
 import { describe, expect, it } from 'vitest';
-import { CORE_WEAPONS } from '../src/index.ts';
+import { CORE_WEAPONS, SHIELD_ARM_TURN } from '../src/index.ts';
 
 /**
  * How much of the screen the gun in your hands covers at rest (docs/MOBILE_AUDIT.md, "Fixed in this job"). The Quaternius
@@ -93,16 +93,23 @@ describe('first-person guns', () => {
     for (const w of held) {
       let tris = cache.get(w.view.model);
       if (!tris) cache.set(w.view.model, (tris = await triangles(io, w.view.model)));
+      // (A shield on the left arm is measured below, turned as drawn.)
+      if (w.offhand) continue;
       const c = screenCover(tris, w.view.viewOffset);
       covers[w.id] = c;
       if (c > VIEWMODEL_BUDGET) over.push(`${w.id} ${c.toFixed(1)} %`);
     }
     expect(over).toEqual([]);
     // The shield arm (docs/ARSENAL.md): a shield is drawn on the left arm at its `viewOffset` (mirrored), its inner edge
-    // well out of the middle of the screen (at least a third of the way out from the centre) and its top below the aim.
+    // well out of the middle of the screen (at least a third of the way out from the centre) and its top below the aim,
+    // as turned (SHIELD_ARM_TURN).
     const t = Math.tan(FOV / 2);
     for (const w of held.filter((d) => d.offhand)) {
-      const tris = cache.get(w.view.model)!;
+      // Turned as drawn (SHIELD_ARM_TURN's yaw about its upright; the view's left-handed turn: +z toward +x).
+      const c = Math.cos(SHIELD_ARM_TURN.yaw);
+      const sn = Math.sin(SHIELD_ARM_TURN.yaw);
+      const tris = cache.get(w.view.model)!.map((tri) => tri.map(([x, y, z]) => [x * c + z * sn, y, -x * sn + z * c] as [number, number, number]));
+      covers[w.id] = screenCover(tris, w.view.viewOffset);
       const [vx, vy, vz] = w.view.viewOffset;
       let inner = Infinity;
       let top = -Infinity;
@@ -114,7 +121,7 @@ describe('first-person guns', () => {
         }
       expect(inner, `${w.id}: its inner edge`).toBeGreaterThan(0.33);
       expect(top, `${w.id}: its top`).toBeLessThan(0);
-      expect(covers[w.id], w.id).toBeLessThan(9);
+      expect(covers[w.id], w.id).toBeLessThan(VIEWMODEL_BUDGET);
     }
     // The reference points: the rifle stays slim, the Flak Cannon now under the budget.
     expect(covers['core.rifle']).toBeLessThan(7);

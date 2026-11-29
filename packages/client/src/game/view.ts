@@ -615,6 +615,8 @@ export class GameView {
   private shieldView?: TransformNode;
   private shieldModel?: { id: string; node: TransformNode | null };
   private shieldUp = 0;
+  /** Pictures of the shield arm (the sight sheet's way of trying a place): a place and turn over the shield's own. */
+  shieldTune?: { offset?: [number, number, number]; turn?: { yaw?: number; pitch?: number; roll?: number } };
   /** A shield is worn now: full-body first person keeps the arms meanwhile (updateAvatars). */
   private shieldWorn = false;
   private fpArms3?: { look: string; anim: CharacterAnimator | null; root: TransformNode };
@@ -2996,7 +2998,7 @@ export class GameView {
       // The shield on the left arm, worked out as a right-hand item and drawn in the mirror: the walk's sway the same
       // way on screen as the right hand's (so flipped here), its lift half a step later; it comes up over its raise.
       // In hand by itself a bash (its melee kick) drives it forward, as the right hand's weapon would be.
-      const s = shieldPlace(shieldDef.view.viewOffset, easeUp(this.shieldUp));
+      const s = { ...shieldPlace(this.shieldTune?.offset ?? shieldDef.view.viewOffset, easeUp(this.shieldUp)), ...this.shieldTune?.turn };
       const bash = free ? kick : 0;
       this.shieldView.position.set(
         s.x - Math.sin(this.bobPhase) * 0.012 * bob,

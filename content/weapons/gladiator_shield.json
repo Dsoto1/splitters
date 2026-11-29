@@ -24,7 +24,7 @@
     "model": "guns/gladiator_shield.glb",
     "held": { "medium": "guns/gladiator_shield.medium.glb", "high": "guns/gladiator_shield.high.glb" },
     "fallback": "weapons/knife.glb",
-    "viewOffset": [0.78, -0.6, 0.8],
+    "viewOffset": [0.6, -0.45, 0.72],
     "tracer": "#d9b25a",
     "sound": "fire.knife",
     "hold": { "style": "melee", "grip": [0, 0, -0.05] }
