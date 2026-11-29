@@ -8,7 +8,7 @@ import { passageLinks } from './passages.ts';
 import { CHUTE_GLIDER, CHUTE_PARACHUTE, chuteVelY, chuteWish, wantsChute, type ChuteKind } from './parachute.ts';
 import { grabZipline, rideZipline, startRide, ziplineLinks, mapZiplines, type Zipline } from './zipline.ts';
 import { hypot } from '../math.ts';
-import { SLIDE, canStartMove, stepLean, dodgeDirection, dodgeMove, dodgeTicks } from './moves.ts';
+import { MANTLE, SLIDE, canStartMove, stepLean, dodgeDirection, dodgeMove, dodgeTicks, mantleLedge } from './moves.ts';
 
 // The buttons, the input and the quick messages live in inputs.ts (the menu reads them without the movement code).
 import { BUTTON_JUMP, BUTTON_FIRE, BUTTON_RELOAD, BUTTON_ZOOM, BUTTON_USE, BUTTON_ALT, BUTTON_THROW, BUTTON_SPRINT, BUTTON_CROUCH, BUTTON_PRONE, ADS_SPEED, BUTTON_RESPAWN, BUTTON_MELEE, BUTTON_STEER_LOOK, BUTTON_THIRD_PERSON, BUTTON_AUTO_RELOAD, BUTTON_USE_HOLD, BUTTON_LEAN_LEFT, BUTTON_LEAN_RIGHT, BUTTON_DODGE, QUICK_MESSAGES, QUICK_MESSAGE_KEYS, SAY_FOLLOW, SAY_HOLD, PING, EMOTE_DANCE, ALL_BUTTONS, type PlayerInput } from './inputs.ts';
@@ -423,7 +423,19 @@ export function stepMovement(physics: PhysicsWorld, collider: RAPIER.Collider, s
     wx = glide.x;
     wz = glide.z;
   } else {
-    if (state.grounded && jump) velY = PLAYER.jumpSpeed * (env.jump ?? 1);
+    // Mantle and vault (sim/moves.ts MANTLE): jump moving into a wall with a top in reach. The lift clears its lip
+    // (never less than a plain jump from the ground) and a push carries you onto it, or over low cover at a run.
+    const mantle = jump && input.forward > MANTLE.forward && stance < 2 && !state.dodge && (state.grounded || (velY < MANTLE.airVelY && !env.jet)) ? mantleLedge(physics, state.pos, input.yaw, state.grounded, radius, STANCES[stance].height * k, k) : null;
+    if (mantle) {
+      const lift = Math.sqrt(2 * PLAYER.gravity * g * (mantle.rise + MANTLE.clear * k));
+      velY = state.grounded ? Math.max(lift, PLAYER.jumpSpeed * (env.jump ?? 1)) : Math.max(velY, lift);
+      const push = (mantle.vault && (state.sprint || hypot(wx, wz) > PLAYER.runSpeed * 0.8) ? MANTLE.vaultPush : MANTLE.push) * Math.min(1, speedScale + 0.25);
+      const along = vx * sin + vz * cos;
+      if (along < push) {
+        vx = quantize(vx + sin * (push - along));
+        vz = quantize(vz + cos * (push - along));
+      }
+    } else if (state.grounded && jump) velY = PLAYER.jumpSpeed * (env.jump ?? 1);
     else if (jump && env.airJumps && !state.grounded && !state.jumpHeld && (state.airJumps ?? 0) < env.airJumps) {
       // Double jump: a fresh press in the air kicks you up again.
       velY = PLAYER.jumpSpeed * 0.9 * (env.jump ?? 1);
@@ -437,7 +449,19 @@ export function stepMovement(physics: PhysicsWorld, collider: RAPIER.Collider, s
   }
 
   const desiredY = velY * dt;
-  const moved = physics.moveCharacter(collider, state.pos, { x: (wx + vx) * dt, y: desiredY, z: (wz + vz) * dt }, STANCES[stance].height * k, radius, env.ground);
+  // On the way up a mantle (rising, a ledge in reach ahead): nothing into the wall until the feet clear its lip (the
+  // character controller would turn that into sliding on a too-steep slope and stop the climb). The push is kept for
+  // the tick they do.
+  let mx = wx + vx;
+  let mz = wz + vz;
+  if (!state.grounded && velY > 0 && input.forward > MANTLE.forward && !ladder && !chest && !chute) {
+    const into = mx * sin + mz * cos;
+    if (into > 0 && mantleLedge(physics, state.pos, input.yaw, true, radius, STANCES[stance].height * k, k)) {
+      mx -= sin * into;
+      mz -= cos * into;
+    }
+  }
+  const moved = physics.moveCharacter(collider, state.pos, { x: mx * dt, y: desiredY, z: mz * dt }, STANCES[stance].height * k, radius, env.ground);
   let grounded = moved.grounded;
   if (grounded && velY < 0) velY = 0;
   // Bumped a ceiling while rising.
