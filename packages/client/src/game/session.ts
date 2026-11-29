@@ -294,6 +294,8 @@ const MULTI_KILL_MS = 4000;
 /** The post-match screen (progressScreen.ts): the scoreboard up at least this long first (ms), then the screen for the intermission's last PROGRESS_SECS seconds. */
 const PROGRESS_BOARD_MS = 2000;
 const PROGRESS_SECS = 5;
+/** How near (m) your middle comes to a prize bubble's to find it. */
+const PRIZE_REACH = 1.1;
 /** The view's roll at a full lean (rad, about 4°; Camera shake scales it: lean view in session.ts leanView). */
 const LEAN_VIEW_ROLL = 0.07;
 /**
@@ -395,7 +397,7 @@ export interface SessionOptions {
    * Your career (careerStats.ts, docs/PLAYER_PROFILES_PLAN.md): each match you play to the end is summed into it, and
    * your profile card shows under the scoreboard. main.ts leaves it out for MapMaker TEST and the tutorial.
    */
-  career?: { /** Add the match to your career; its progress for the post-match screen (progressScreen.ts), if it counts. `waves`: a wave mode's waves survived. */ record(m: MatchSummary, waves?: number): MatchProgress | void; card(): ProfileCardData; /** Your career's rank points (careerStats.ts myRankPoints; Ranks & badges). */ points?(): number; /** Your favourite class (a ClassId): picked for you as you join a match with classes. */ favClass(): string | null };
+  career?: { /** Add the match to your career; its progress for the post-match screen (progressScreen.ts), if it counts. `waves`: a wave mode's waves survived. */ record(m: MatchSummary, waves?: number, /** Prize bubbles found this match (unlock keys). */ found?: string[]): MatchProgress | void; /** Your prize finds (net/unlocks.ts): those bubbles aren't drawn for you. */ finds?(): string[]; /** You walked into a prize bubble: keep its find (true when it's new). */ find?(key: string): boolean; card(): ProfileCardData; /** Your career's rank points (careerStats.ts myRankPoints; Ranks & badges). */ points?(): number; /** Your favourite class (a ClassId): picked for you as you join a match with classes. */ favClass(): string | null };
 }
 
 /** How a match stood when it ended for this player: the last standings, and enough to host the same match again. */
@@ -733,6 +735,10 @@ export class GameSession {
   private progressScreen: ProgressScreen | null = null;
   /** This match's progress, and when (performance.now ms) the screen may take over from the scoreboard. */
   private progress: { p: MatchProgress; at: number; /** Shown once: it stays (but for Tab) till the intermission ends. */ seen?: boolean } | null = null;
+  /** The map's prize bubbles you haven't found (net/unlocks.ts; map v58): where, and the unlock each holds. */
+  private prizes: { at: [number, number, number]; key: string }[] = [];
+  /** Prize bubbles found this match (unlock keys): the post-match screen's Unlocked row shows what they gave. */
+  private matchFinds: string[] = [];
   /** A wave mode's last [wave, left, seconds to the next, best] (Zombies, Horde): for the waves survived. */
   private lastWaves: [number, number, number, number] | null = null;
   /** Between matches: the vote on the next map (mapVoteHud.ts), and whether Esc asked for the pause menu over it. */
@@ -2753,6 +2759,13 @@ export class GameSession {
         // A lean range warms the effects a weapon, an impact or a pickup plays, not a match's moments (fxMap.ts rangeEffects).
         if (this.opts.range && perfOn('rangelean')) this.view.effectsWanted = rangeEffects(loaded.map);
         this.view.buildMap(loaded.map, geometry);
+        // Prize bubbles: the ones you found already aren't drawn for you (career finds, careerStats.ts).
+        {
+          const found = new Set(this.opts.career?.finds?.() ?? []);
+          for (const k of found) this.view.scenario.prizeFound(k);
+          this.prizes = this.opts.career?.find ? loaded.map.entities.flatMap((e) => (e.kind === 'prize' && e.unlock && !found.has(e.unlock) ? [{ at: e.position, key: e.unlock }] : [])) : [];
+          this.matchFinds = [];
+        }
         if (teams && (msg.rules.mode === 'core.ctf' || msg.rules.mode === 'core.forts' || msg.rules.mode === 'core.koth' || msg.rules.mode === 'core.elim' || msg.rules.mode === 'core.bomb' || msg.rules.mode === 'core.hostage' || msg.rules.mode === 'core.breakthrough')) this.modeHud = new ModeHud(this.hud, this.view, loaded.map, teams, msg.rules.mode, () => this.slot);
         // The end-of-match awards and the revenge and nemesis callouts (every mode: awardsHud.ts).
         this.awardsHud?.dispose();
@@ -3221,7 +3234,7 @@ export class GameSession {
               const mine = this.scores.find((x) => x.s === this.slot);
               const waves = this.wavesSurvived();
               const points = (mine ? matchRankPoints(mine) : 0) + (waves ?? 0) * RANK_POINTS.wave;
-              const p = this.opts.career?.record(points ? { ...summary, points } : summary, waves);
+              const p = this.opts.career?.record(points ? { ...summary, points } : summary, waves, this.matchFinds);
               // The post-match screen takes over from the scoreboard for the intermission's last seconds (PROGRESS_SECS),
               // the board up for at least PROGRESS_BOARD_MS first.
               if (p && this.progressScreen) this.progress = { p, at: performance.now() + PROGRESS_BOARD_MS };
@@ -3616,6 +3629,25 @@ export class GameSession {
   /** Everyone on one side against NPCs (co-op missions and Zombies). */
   private get allied(): boolean {
     return this.rules?.mode === 'core.coop' || this.rules?.mode === 'core.zombies';
+  }
+
+  /**
+   * Walking into a prize bubble (within PRIZE_REACH of its middle, alive, not spectating) finds it: kept with your career
+   * at once, the bubble gone from your view, and its reward shown after the match (the post-match screen). Nothing else
+   * shows during play.
+   */
+  private touchPrizes(): void {
+    const me = this.local;
+    if (!me?.alive || this.spectator || this.phase !== 'playing') return;
+    const { x, y, z } = me.state.pos;
+    for (const p of this.prizes) {
+      // (Your middle: the bubble floats at chest height.)
+      if (Math.hypot(p.at[0] - x, p.at[1] - (y + 1), p.at[2] - z) > PRIZE_REACH) continue;
+      this.prizes = this.prizes.filter((q) => q.key !== p.key);
+      this.view.scenario.prizeFound(p.key);
+      if (this.opts.career?.find?.(p.key)) this.matchFinds.push(p.key);
+      return;
+    }
   }
 
   /** A wave mode's waves survived at the end (an overrun mid-wave doesn't count that wave), or undefined in other modes. */
@@ -4761,6 +4793,7 @@ export class GameSession {
     );
     if (tAvatars) perfProbe.add(SYS.avatars, tAvatars);
     this.updateGlints(dt, poses);
+    if (this.prizes.length) this.touchPrizes();
     this.sfx.remoteSteps(poses, this.riderPlacement.placed);
     this.sfx.tick(performance.now());
     this.captions.update(performance.now());

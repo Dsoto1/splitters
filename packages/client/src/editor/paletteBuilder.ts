@@ -66,6 +66,9 @@ import { type PathKind } from './pathTool.ts';
 import { isRetiredTile } from './retiredTiles.ts';
 import { changeStructureTheme } from './themeChangeDialog.ts';
 import { tileIcon } from './tileIcon.ts';
+import { lockBadge } from '../frontend/lockBadge.ts';
+import { myLock, myUnlockProgress } from '../careerStats.ts';
+import { unlockHint } from '@tiletrigger/shared';
 
 /** The palette's contents: every tab's cards (tiles, walls, gameplay, pickups, props, vehicles, paint, NPCs, paths, real places), the Style Pack picker and the palette's pictures (split out of editorApp.ts, MapMaker overhaul Phase 2 item 5). */
 export class PaletteBuilder {
@@ -261,6 +264,7 @@ export class PaletteBuilder {
       if (ws) this.app.topBar.setWorkspace(ws);
     });
     this.buildPackPicker();
+    this.markLockedTiles();
     fillTestPane(this.app, $('ed-test-pane'));
     this.app.palette.refresh();
     this.app.setTool({ kind: 'select' });
@@ -288,7 +292,13 @@ export class PaletteBuilder {
    */
   buildPackPicker(): void {
     const sel = $<HTMLSelectElement>('ed-pack');
-    for (const p of STYLE_PACKS) sel.append(new Option(`${p.number} ${p.displayName} (${p.style})`, p.id));
+    // A Style Pack still to unlock (net/unlocks.ts): listed with how to earn it, not pickable.
+    for (const p of STYLE_PACKS) {
+      const lock = packLockHint(p.id);
+      const o = new Option(lock ? `${p.number} ${p.displayName}: locked (${lock})` : `${p.number} ${p.displayName} (${p.style})`, p.id);
+      o.disabled = !!lock;
+      sel.append(o);
+    }
     sel.value = this.view;
     const themeBtn = $<HTMLButtonElement>('ed-pack-theme');
     sel.addEventListener('change', () => {
@@ -315,6 +325,22 @@ export class PaletteBuilder {
       // Through the same warning as Map settings (painting Phase 2): counts, then Change, Keep current look or Cancel.
       changeStructureTheme(this.app, theme);
     });
+  }
+
+  /**
+   * Tiles only a locked Style Pack has (net/unlocks.ts): their cards show a padlock and how to earn the pack, and
+   * picking one says so (editorApp.ts setTool). A tile another pack shares stays open; tiles already on a map stay
+   * as they are.
+   */
+  markLockedTiles(): void {
+    const locked = lockedTiles();
+    for (const [tile, hint] of locked) {
+      const b = document.querySelector<HTMLElement>(`#ed-palette [data-tool="tile:${CSS.escape(tile)}"]`);
+      if (!b) continue;
+      b.classList.add('locked');
+      b.append(lockBadge(hint));
+      this.app.palette.setTip(b, `Locked: ${hint}`);
+    }
   }
 
   /** The note under the picker: the pack's look, or which packs This map's themes puts first. */
@@ -786,4 +812,22 @@ export class PaletteBuilder {
     });
     return { doc, models };
   }
+}
+
+/** How to unlock a Style Pack (net/unlocks.ts), or null when it's open. */
+export function packLockHint(id: string): string | null {
+  const u = myLock('tileset', id);
+  return u ? `${unlockHint(u, (k) => k, myUnlockProgress())} for ${u.name}` : null;
+}
+
+/** Tiles only locked Style Packs have, with how to unlock one of those packs. */
+export function lockedTiles(): Map<string, string> {
+  const out = new Map<string, string>();
+  const open = new Set(STYLE_PACKS.filter((p) => !packLockHint(p.id)).flatMap((p) => p.tiles));
+  for (const p of STYLE_PACKS) {
+    const hint = packLockHint(p.id);
+    if (!hint) continue;
+    for (const t of p.tiles) if (!open.has(t) && !out.has(t)) out.set(t, hint);
+  }
+  return out;
 }

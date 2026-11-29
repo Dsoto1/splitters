@@ -5,6 +5,9 @@ const escapeHtml = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt
 const pctOf = (l: LevelInfo) => (l.need ? Math.min(100, (l.into / l.need) * 100) : 100);
 const time = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 
+/** What a new unlock is called on its card ("New character"). */
+const UNLOCK_NOUN: Record<string, string> = { character: 'character', weapon: 'weapon', map: 'map', mode: 'mode', tileset: 'tileset' };
+
 /** How long the bar takes to fill (ms), and the pause at a level-up before it fills on. */
 export const FILL_MS = 1200;
 const LEVEL_PAUSE_MS = 500;
@@ -12,7 +15,7 @@ const LEVEL_PAUSE_MS = 500;
 /**
  * The post-match screen (owner, 2026-11-28; shared net/progression.ts): after the scoreboard, in the intermission, the
  * match's XP line by line, your level's bar filling to where the match took it, a level-up, the match's numbers and
- * an "Unlocked" row (empty until unlocks come). Nothing of it shows during play.
+ * the "Unlocked" row (a card for each reward the match unlocked: net/unlocks.ts). Nothing of it shows during play.
  *
  * A level-up is a calm glow: the panel's edge warms to gold over most of a second, once (with Reduce flashing on, over
  * longer and dimmer); nothing blinks, nothing covers the screen.
@@ -59,7 +62,7 @@ export class ProgressScreen {
       ...(s.waves !== undefined ? [stat('Waves survived', String(s.waves))] : []),
       stat('Time', time(s.seconds)),
     ].join('')}</div>
-<div class="mp-unlocks"><h4>Unlocked</h4>${p.unlocked.length ? p.unlocked.map((u) => `<span class="mp-unlock ${u.kind}">${escapeHtml(u.name)}</span>`).join('') : '<span class="mp-none">Nothing new this match</span>'}</div>`;
+<div class="mp-unlocks"><h4>Unlocked</h4>${p.unlocked.length ? p.unlocked.map((u) => `<div class="mp-unlock ${u.kind}" data-key="${escapeHtml(`${u.kind}:${u.id}`)}"><small>New ${UNLOCK_NOUN[u.kind]}</small><b>${escapeHtml(u.name)}</b></div>`).join('') : '<span class="mp-none">Nothing new this match</span>'}</div>`;
     const fill = this.el.querySelector<HTMLElement>('.mp-fill')!;
     const num = this.el.querySelector<HTMLElement>('.mp-num')!;
     const lvl = this.el.querySelector<HTMLElement>('.mp-lvl')!;
@@ -72,7 +75,15 @@ export class ProgressScreen {
     const label = (l: LevelInfo) => (num.textContent = l.need ? `${l.into} / ${l.need} XP` : `${l.xp} XP`);
     setBar(pctOf(p.before), 0);
     label(p.before);
-    const done = () => (this.el.dataset.done = '1');
+    // Once the bar is done: the unlocks come in one by one, each easing in (Reduce flashing: slower), then it's done.
+    const done = () => {
+      const cards = [...this.el.querySelectorAll<HTMLElement>('.mp-unlock')];
+      const calm = reduceFlashing();
+      if (calm) this.el.classList.add('calm-cards');
+      const gap = calm ? 600 : 350;
+      cards.forEach((c, i) => later(i * gap, () => c.classList.add('shown')));
+      later(cards.length ? (cards.length - 1) * gap + (calm ? 1200 : 600) : 0, () => (this.el.dataset.done = '1'));
+    };
     const later = (ms: number, f: () => void) => this.timers.push(window.setTimeout(f, ms));
     // Next frame, so the starting width is drawn before it fills.
     later(50, () => {

@@ -2414,7 +2414,12 @@ html.touch #menu .screen.characters, html.touch #menu .screen.profile { padding-
 #match-progress .mp-unlocks { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding-top: 8px; border-top: 1px solid var(--line); }
 #match-progress .mp-unlocks h4 { color: #ffc93c; }
 #match-progress .mp-none { color: var(--muted); font-size: 13px; }
-#match-progress .mp-unlock { padding: 3px 8px; border: 1px solid #ffc93c; border-radius: 3px; }
+/* An unlock's card eases in once (opacity and a short rise), its gold edge steady; Reduce flashing: slower. */
+#match-progress .mp-unlock { display: flex; flex-direction: column; min-width: 120px; padding: 5px 10px; border: 1px solid rgba(255, 201, 60, 0.75); border-radius: 3px; background: rgba(255, 201, 60, 0.08); opacity: 0; transform: translateY(6px); transition: opacity 0.6s ease-out, transform 0.6s ease-out; }
+#match-progress .mp-unlock.shown { opacity: 1; transform: none; }
+#match-progress.calm-cards .mp-unlock { transition-duration: 1.2s; }
+#match-progress .mp-unlock small { color: #ffc93c; font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; }
+#match-progress .mp-unlock b { font-size: 15px; }
 #match-progress.level-up { border-color: rgba(255, 201, 60, 0.7); box-shadow: 0 0 22px 2px rgba(255, 201, 60, 0.28); }
 #match-progress.level-up .mp-fill { background: linear-gradient(90deg, #d9a21f, #ffc93c); }
 #match-progress.level-up.calm { transition-duration: 1.6s; box-shadow: 0 0 14px 1px rgba(255, 201, 60, 0.16); }
@@ -2613,3 +2618,20 @@ html.touch .bumper-btn .bumper-arrow { display: inline-flex; align-items: center
   .story-tile { flex-direction: row; gap: 8px; padding: 6px 10px; }
   .story-tile b { font-size: 18px; }
 }
+
+/* Unlocks (net/unlocks.ts; owner, 2026-11-29): a locked thing shows in its picker as a silhouette or a dimmed card with
+   a padlock and how to earn it. Nothing hidden, nothing blinking. */
+.lock-badge { position: absolute; left: 4px; right: 4px; bottom: 4px; z-index: 2; display: flex; align-items: center; gap: 5px; padding: 3px 6px; border-radius: 3px; background: rgba(10, 13, 22, 0.88); color: #ffc93c; font: 600 11px/1.2 var(--font-display); text-align: left; text-transform: none; letter-spacing: 0.02em; pointer-events: none; }
+.lock-badge .padlock { flex: none; width: 12px; height: 12px; }
+.lock-badge .lock-hint { overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.char-tile.locked img, .char-tile.locked svg:not(.padlock), .char-tile.locked .wicon { filter: brightness(0) opacity(0.55); }
+.char-tile.locked > span:not(.lock-badge):not(.char-fav) { opacity: 0.6; }
+.char-tile { position: relative; }
+.map-card .lock-badge { bottom: auto; top: 6px; left: 6px; right: auto; max-width: calc(100% - 12px); }
+.mode-chip.locked { position: relative; opacity: 0.75; padding-bottom: 26px; }
+.mode-chip.locked > svg:not(.padlock) { filter: grayscale(1) brightness(0.6); }
+.mode-chip.locked .lock-badge { font-size: 10px; }
+#char-choose.locked, #armory-try.locked { background: rgba(10, 13, 22, 0.88); color: #ffc93c; border-color: rgba(255, 201, 60, 0.6); opacity: 1; }
+#ed-palette .locked { position: relative; }
+#ed-palette .locked > :not(.lock-badge) { opacity: 0.45; filter: grayscale(1); }
+#ed-palette .locked .lock-badge { left: 2px; right: 2px; bottom: 2px; padding: 1px 3px; font-size: 9px; }

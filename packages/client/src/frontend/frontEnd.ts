@@ -132,7 +132,8 @@ import {
   type SetupKind,
 } from '@tiletrigger/shared';
 import { drawCategoryTabs, drawKindTabs } from './mapCategoriesUi.ts';
-import { myCareer, myCareerDetail, myEmblem, myFavClass, myTitle, setEmblem, setFavClass, setTitle, syncCareer } from '../careerStats.ts';
+import { myCareer, myCareerDetail, myEmblem, myFavClass, myLock, myTitle, myUnlockProgress, setEmblem, setFavClass, setTitle, syncCareer } from '../careerStats.ts';
+import { lockBadge } from './lockBadge.ts';
 import { emblemSvg } from '../game/emblemSvg.ts';
 import { setMyOptic } from '../opticPrefs.ts';
 import { weaponName } from '../game/profileCard.ts';
@@ -174,7 +175,7 @@ import { joinParty, lastJoin, parseInvite } from '../game/party.ts';
 import { MODE_SHORT, modeIcon } from './modeIcons.ts';
 import { QUICK_MODES, loadQuickPrefs, pickQuickMap, quickSetup, saveQuickPrefs, type QuickMode } from './quickPlay.ts';
 import { storyScreen } from './storyScreen.ts';
-import { characterUnlocked, startingCharacters, unlockState, vacantCollectionPlaces } from '@tiletrigger/shared';
+import { characterUnlocked, startingCharacters, unlockHint, unlockState, vacantCollectionPlaces, type UnlockKind } from '@tiletrigger/shared';
 import { storyStageSetup } from '../campaign/storyMatch.ts';
 import { CAMPAIGN, hostLockReason, myStoryProgress, syncStoryProgress } from '../campaign/storyProgress.ts';
 import { setTutorialState, tutorialState } from '../game/tutorial.ts';
@@ -1047,7 +1048,7 @@ export class FrontEnd {
         const test = el('button', { type: 'button', id: 'armory-test-loadout', title: 'Your class and optics on the Training Range: no score, no clock, every gun on the racks; Esc twice (controller B) comes back here', textContent: 'Test my loadout' });
         test.addEventListener('click', () => (this.armory?.leave(), this.hooks.playRange()));
         const page = el('div', { class: 'screen characters armory' }, this.head('Weapon <em>Armory</em>', test));
-        void import('./armory.ts').then((m) => page.isConnected && (this.armory = m.mountArmory(page, { scene: this.scene, audio: this.audio, play: (w) => this.hooks.playPractice(w), show: this.takeArmoryShow() })));
+        void import('./armory.ts').then((m) => page.isConnected && (this.armory = m.mountArmory(page, { scene: this.scene, audio: this.audio, play: (w) => this.hooks.playPractice(w), lock: (w) => this.lockHint('weapon', w), show: this.takeArmoryShow() })));
         return page;
       }
     }
@@ -1116,7 +1117,22 @@ export class FrontEnd {
 
   /** Why this map can't be hosted yet (a Story map not won), or null; a player's own and community maps never are. */
   private hostLock(m: ArcadeMap): string | null {
-    return m.group ? null : hostLockReason(m.key, (k) => this.maps.find((x) => x.key === k)?.metadata.name ?? k);
+    return m.group ? null : (hostLockReason(m.key, this.mapName) ?? this.unlockLock('map', m.key));
+  }
+
+  /** A map's name by its key (a prize bubble's hint names its map). */
+  private readonly mapName = (k: string): string => this.maps.find((x) => x.key === k)?.metadata.name ?? k;
+
+  /** What still locks this for you (net/unlocks.ts: only what you pick), as a line, or null. */
+  private unlockLock(kind: UnlockKind, id: string): string | null {
+    const u = myLock(kind, id);
+    return u ? `${unlockHint(u, this.mapName, myUnlockProgress())} to unlock ${u.name}.` : null;
+  }
+
+  /** A locked thing's short hint for its card ("Reach level 5"), or null when it's open. */
+  private lockHint(kind: UnlockKind, id: string): string | null {
+    const u = myLock(kind, id);
+    return u ? unlockHint(u, this.mapName, myUnlockProgress()) : null;
   }
 
   private openStory(): void {
@@ -1741,6 +1757,9 @@ export class FrontEnd {
           card.classList.add('locked');
           card.dataset.lock = lock;
           card.title = `${lock} You can still join a match on it.`;
+          // An unlock (net/unlocks.ts): a padlock and how to earn it on the card itself.
+          const hint = m.group ? null : this.lockHint('map', m.key);
+          if (hint) card.append(lockBadge(hint));
         }
         // (Watched once it is in the list: the caller appends it.)
         queueMicrotask(() => lazy(card, draw));
@@ -1825,7 +1844,7 @@ export class FrontEnd {
         }
         const featured = !m.group && FEATURED_MAPS.includes(m.key);
         // Community maps say so on the card (docs/COMMUNITY_MAPS.md; owner: a clear "Community map" label).
-        cards.append(cardFor(m, this.hostLock(m) ? 'Locked: Story' : m.group === PICK_GROUP ? 'Community map' : featured ? 'Featured' : undefined));
+        cards.append(cardFor(m, this.hostLock(m) ? (m.group || !this.lockHint('map', m.key) ? 'Locked: Story' : 'Locked') : m.group === PICK_GROUP ? 'Community map' : featured ? 'Featured' : undefined));
       }
       const none = q
         ? `No maps match "${this.mapQuery.trim()}".`
@@ -1989,7 +2008,14 @@ export class FrontEnd {
         b.dataset.mode = m;
         b.dataset.tip = MODE_TIPS[m] ?? MODE_LINES[m];
         b.setAttribute('aria-pressed', String(m === s.mode));
-        b.addEventListener('click', () => m !== this.setup.mode && this.setMode(m));
+        // A mode still to unlock (net/unlocks.ts): shown with its padlock and how to earn it; picking it says so.
+        const lock = this.lockHint('mode', m);
+        if (lock) {
+          b.classList.add('locked');
+          b.dataset.tip = `${this.unlockLock('mode', m)} (Joining a match playing it works.)`;
+          b.append(lockBadge(lock));
+        }
+        b.addEventListener('click', () => (lock ? this.setStatus(this.unlockLock('mode', m)!) : m !== this.setup.mode && this.setMode(m)));
         return b;
       }),
     );
@@ -2648,7 +2674,7 @@ export class FrontEnd {
   private start(o: { spectate?: boolean } = {}): void {
     const m = this.currentMap();
     // A Story map not won yet can't be hosted (joining one someone else hosts is fine): campaign/storyProgress.ts.
-    const lock = this.hostLock(m);
+    const lock = this.hostLock(m) ?? this.unlockLock('mode', this.setup.mode);
     if (lock) return this.setStatus(lock);
     if (!m.map) return void m.load().then(() => this.currentMap() === m && this.start(o), () => this.setStatus(`${m.metadata.name} failed to load`));
     this.saveSetup();
@@ -2828,6 +2854,13 @@ export class FrontEnd {
       const tile = el('button', { class: `char-tile${c.id === mine ? ' on' : ''}${c.id === tileOf(selected) ? ' previewing' : ''}`, title: c.name }, img, el('span', { textContent: c.name }));
       // Your current character wears a badge; the one shown (previewed) is outlined.
       if (c.id === mine) tile.append(el('em', { class: 'chosen-badge', textContent: 'Chosen' }));
+      // A character still to unlock (net/unlocks.ts): a silhouette with a padlock and how to earn them.
+      const lockedHint = c.id === mine ? null : this.lockHint('character', c.id);
+      if (lockedHint) {
+        tile.classList.add('locked');
+        tile.title = `${c.name}: ${lockedHint}`;
+        tile.append(lockBadge(lockedHint));
+      }
       // A favourite's star (a span: buttons can't hold buttons), shown on hover, focus, a touch screen, or when kept.
       const fav = favs.has(c.id);
       const star = el('span', { class: `char-fav${fav ? ' on' : ''}`, role: 'button', tabIndex: -1, title: fav ? 'Favourite: tap to drop' : 'Keep as a favourite', textContent: fav ? '★' : '☆' });
@@ -3140,7 +3173,9 @@ export class FrontEnd {
     // Character stats (shown while the match setup plays with them): each against everyone's range.
     const stats = this.setup.stats === false ? null : statBars(id, this.setup.sizes !== false);
     const chosen = id === this.look;
-    const choose = el('button', { id: 'char-choose', class: 'primary', disabled: chosen, textContent: chosen ? 'Chosen' : `Choose ${name}`, title: chosen ? 'Your character now' : `Play as ${name} (Enter, controller A)` });
+    // A character still to unlock (net/unlocks.ts): shown, but the button says how to earn them.
+    const locked = chosen ? null : this.lockHint('character', id);
+    const choose = el('button', { id: 'char-choose', class: `primary${locked ? ' locked' : ''}`, disabled: chosen || !!locked, textContent: chosen ? 'Chosen' : locked ? `Locked: ${locked}` : `Choose ${name}`, title: chosen ? 'Your character now' : locked ? `${this.unlockLock('character', id)}` : `Play as ${name} (Enter, controller A)` });
     choose.addEventListener('click', () => this.select(id));
     const role = npcLookRole(id);
     if (role) {
@@ -3218,6 +3253,7 @@ export class FrontEnd {
   private select(id: string): void {
     // Character locks (shared campaign/unlocks.ts): off for now behind CHARACTER_LOCKS_ON, so this never refuses yet.
     if (!characterUnlocked(id, unlockState(startingCharacters(CORE_LOOKS), myStoryProgress()))) return this.setStatus(`${this.lookName(id)} is locked: unlock them in Story or by playing.`);
+    if (id !== this.look && this.unlockLock('character', id)) return this.setStatus(this.unlockLock('character', id)!);
     this.useLook(id);
     this.go(this.charFrom === 'characters' ? 'home' : this.charFrom);
   }

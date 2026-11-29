@@ -15,6 +15,7 @@ import { myOpticFor, myOptics, setMyOptic } from '../opticPrefs.ts';
 import { armoryModel, armoryRole, armorySections, armoryStats, armoryTags, armoryText, loadArmoryFavs, toggleArmoryFav } from './armoryData.ts';
 import type { MenuScene } from './menuScene.ts';
 import { weaponIcon } from './weaponIcons.ts';
+import { lockBadge } from './lockBadge.ts';
 import './armory.css';
 
 /**
@@ -34,6 +35,8 @@ export interface ArmoryHost {
   play(weapon: string): void;
   /** Open on this weapon (back from a range: the one held last there), when the Armory lists it. */
   show?: string;
+  /** How to unlock a weapon still to unlock (net/unlocks.ts: "Reach level 6"), or null when it's yours. */
+  lock?(weapon: string): string | null;
 }
 
 export interface ArmoryPage {
@@ -135,6 +138,13 @@ export function mountArmory(root: HTMLElement, host: ArmoryHost): ArmoryPage {
     const icon = weaponIcon(d.id, 'armory-icon');
     const tile = el('button', { class: `char-tile armory-tile${d.id === shown ? ' previewing' : ''}`, title: d.displayName }, ...(icon ? [icon] : []), el('span', { textContent: d.displayName }));
     tile.dataset.weapon = d.id;
+    // A weapon still to unlock: a silhouette with a padlock and how to earn it (shown, never hidden).
+    const lockHint = host.lock?.(d.id) ?? null;
+    if (lockHint) {
+      tile.classList.add('locked');
+      tile.title = `${d.displayName}: ${lockHint}`;
+      tile.append(lockBadge(lockHint));
+    }
     const fav = favs.has(d.id);
     const star = el('span', { class: `char-fav${fav ? ' on' : ''}`, role: 'button', tabIndex: -1, title: fav ? 'Favourite: tap to drop' : 'Keep as a favourite', textContent: fav ? '★' : '☆' });
     star.setAttribute('aria-pressed', String(fav));
@@ -346,7 +356,8 @@ export function mountArmory(root: HTMLElement, host: ArmoryHost): ArmoryPage {
       box.append(hint);
       sights.append(box);
     }
-    const tryBtn = el('button', { type: 'button', id: 'armory-try', class: 'primary', textContent: 'Try it in the range', title: `The Practice range with the ${d.displayName} in hand (Enter, controller A on the one shown)` });
+    const locked = host.lock?.(d.id) ?? null;
+    const tryBtn = el('button', { type: 'button', id: 'armory-try', class: `primary${locked ? ' locked' : ''}`, disabled: !!locked, textContent: locked ? `Locked: ${locked}` : 'Try it in the range', title: `The Practice range with the ${d.displayName} in hand (Enter, controller A on the one shown)` });
     tryBtn.addEventListener('click', () => tryIt());
     const fire = d.view.sound ?? `fire.${d.id.replace(/^core\./, '')}`;
     const acts = el('div', { class: 'char-actions' }, tryBtn);
@@ -543,6 +554,7 @@ export function mountArmory(root: HTMLElement, host: ArmoryHost): ArmoryPage {
 
   const tryIt = () => {
     const id = shown;
+    if (host.lock?.(id)) return;
     page.leave();
     host.play(id);
   };
