@@ -75,9 +75,20 @@ const HISTORY = 32;
 const REACQUIRE_TICKS = Math.round(TICK_RATE * 0.8);
 
 export class AimModel {
-  /** Current aim error (radians). */
+  /** Current aim wander (radians). */
   errYaw = 0;
   errPitch = 0;
+  /** What is left of the flick's miss (two-phase aim), held until `flickUntil`, then corrected away. */
+  flickYaw = 0;
+  flickPitch = 0;
+  private flickUntil = 0;
+  /** Tracking lost to the target's last reversal (yaw, radians), and the crossing speed and side it last had. */
+  private revYaw = 0;
+  private lastOmega = 0;
+  private sameSince = 0;
+  /** Where on the hit shape it aims (each -1..1: across, up), drawn with each aim point pick. */
+  private pointU = 0;
+  private pointV = 0;
   private trackSlot: number | null = null;
   /** Tick the current target was acquired (aim starts unsettled). */
   acquiredTick = 0;
@@ -96,11 +107,25 @@ export class AimModel {
   /** Aim at the upper body until this tick (the chest is behind something low). */
   private highUntil = -Infinity;
 
+  /** Draws for the two-phase aim and the aim point (its own stream: the main one's draws stay as they were). */
+  private readonly rng2: () => number;
+
   constructor(
     private readonly rng: () => number,
     private readonly difficulty: BotDifficulty,
     private readonly profile: BotProfile,
-  ) {}
+    rng2?: () => number,
+  ) {
+    this.rng2 = rng2 ?? rng;
+  }
+
+  /** The whole aim error now (wander, the flick's miss and a reversal's), yaw and pitch. */
+  get totalYaw(): number {
+    return this.errYaw + this.flickYaw + this.revYaw;
+  }
+  get totalPitch(): number {
+    return this.errPitch + this.flickPitch;
+  }
 
   /** Accuracy multiplier from the profile: 50 → 1, 80 → 0.64, 30 → 1.24. */
   private get accuracyScale(): number {
@@ -125,6 +150,8 @@ export class AimModel {
     this.trackSlot = null;
     this.histCount = 0;
     this.errYaw = this.errPitch = 0;
+    this.flickYaw = this.flickPitch = this.revYaw = 0;
+    this.lastOmega = 0;
     this.burstLeft = 0;
     this.held = false;
     this.highUntil = -Infinity;
@@ -138,6 +165,8 @@ export class AimModel {
   correct(): void {
     this.errYaw *= 0.5;
     this.errPitch *= 0.5;
+    this.flickYaw *= 0.5;
+    this.flickPitch *= 0.5;
   }
 
   /** Only their upper body shows over cover: aim there (not at the chest) until `until`. */
@@ -155,7 +184,7 @@ export class AimModel {
 
   /** The aim's wander is within about the target's width: a shot a careful person would take. */
   settledOn(sol: AimSolution): boolean {
-    return hypot(this.errYaw, this.errPitch) < sol.halfAngle * 1.2;
+    return hypot(this.totalYaw, this.totalPitch) < sol.halfAngle * 1.2;
   }
 
   /** Ticks since the current target was acquired. */
@@ -178,10 +207,20 @@ export class AimModel {
       this.trackSlot = target.slot;
       this.acquiredTick = ctx.tick;
       this.histCount = 0;
+      // Two-phase aim: the flick lands off by its skill (held a moment), then a correction takes that out; the
+      // wander starts where a settled aim's would be.
       const e = skill.acquireRad * this.accuracyScale * (0.7 + 0.6 * this.rng());
       const a = this.rng() * Math.PI * 2;
-      this.errYaw = Math.cos(a) * e;
-      this.errPitch = Math.sin(a) * e * 0.5;
+      this.flickYaw = Math.cos(a) * e;
+      this.flickPitch = Math.sin(a) * e * 0.5;
+      const flick = skill.flickSeconds ?? 0.1;
+      this.flickUntil = ctx.tick + Math.round(TICK_RATE * flick * (0.6 + 0.8 * this.rng2()));
+      const s0 = this.sigma(ctx, target);
+      this.errYaw = (this.rng2() * 2 - 1) * s0;
+      this.errPitch = (this.rng2() * 2 - 1) * s0 * 0.55;
+      this.revYaw = 0;
+      this.lastOmega = 0;
+      this.sameSince = ctx.tick;
       this.burstLeft = 0;
       this.pauseUntil = ctx.tick + Math.round(TICK_RATE * 0.05);
       this.head = false;
@@ -202,6 +241,28 @@ export class AimModel {
     const n = Math.sqrt(1 - k * k) * sigma;
     this.errYaw = this.errYaw * k + n * this.gauss();
     this.errPitch = this.errPitch * k + n * 0.55 * this.gauss();
+    // The flick's miss: held until the flick has landed, then corrected out.
+    if (ctx.tick >= this.flickUntil) {
+      const kc = Math.exp(-TICK_DT / Math.max(0.03, skill.correctSeconds ?? skill.settleSeconds / 3));
+      this.flickYaw *= kc;
+      this.flickPitch *= kc;
+    }
+    // A reversal: the target's crossing speed changes side after a steady run; tracking carries on the old way a moment.
+    const loss = skill.reversalLoss ?? 0;
+    if (loss > 0) {
+      const dx = target.pos.x - ctx.eye.x;
+      const dz = target.pos.z - ctx.eye.z;
+      const d2 = Math.max(1, dx * dx + dz * dz);
+      const v = this.velocity(0);
+      // Angular speed across the view (rad/s).
+      const omega = (v.x * dz - v.z * dx) / d2;
+      if (Math.abs(omega) > 0.05 && Math.abs(this.lastOmega) > 0.05 && Math.sign(omega) !== Math.sign(this.lastOmega)) {
+        if (ctx.tick - this.sameSince > TICK_RATE * 0.25) this.revYaw += this.lastOmega * loss * (0.6 + 0.8 * this.rng2());
+        this.sameSince = ctx.tick;
+      }
+      if (Math.abs(omega) > 0.05) this.lastOmega = omega;
+      this.revYaw *= Math.exp(-TICK_DT / 0.15);
+    }
   }
 
   /** Target position `ago` ticks back (clamped to the history we have). */
@@ -258,6 +319,9 @@ export class AimModel {
       const settled = this.trackedTicks(ctx.tick) > skill.settleSeconds * TICK_RATE;
       this.head = settled && dist0 < 40 && this.rng() < skill.headChance * (this.profile.accuracy / 50);
       this.nextPointPick = ctx.tick + Math.round(TICK_RATE * (0.6 + this.rng() * 0.8));
+      // Somewhere on the shape, not its dead centre (more often near the middle).
+      this.pointU = this.rng2() + this.rng2() - 1;
+      this.pointV = this.rng2() + this.rng2() - 1;
     }
     let up = this.head ? height - 0.15 * size : ctx.tick < this.highUntil ? height - 0.3 * size : height * 0.6;
     let ox = 0;
@@ -280,6 +344,18 @@ export class AimModel {
       up = p.y;
       oz = p.z;
     }
+    // The aim point's stray over the shape: across the line of sight by part of the body's half-width, up and down by
+    // part of the torso's (the head's, aiming at it).
+    const spread = skill.pointSpread ?? 0;
+    if (spread > 0) {
+      const sdx = target.pos.x - ctx.eye.x;
+      const sdz = target.pos.z - ctx.eye.z;
+      const sd = Math.max(0.5, hypot(sdx, sdz));
+      const across = this.pointU * spread * PLAYER.radius * size * (this.head ? 0.5 : 0.8);
+      ox += (sdz / sd) * across;
+      oz += (-sdx / sd) * across;
+      up += this.pointV * spread * size * (this.head ? 0.06 : 0.16);
+    }
     let lead = skill.lagSeconds * skill.prediction;
     // A spear's throw (its second trigger: inHand) flies like any projectile; its poke is at arm's length.
     const proj = ctx.weapon ? (inHand(ctx.weapon) ? ctx.weapon.alt?.projectile : ctx.weapon.projectile) : undefined;
@@ -298,7 +374,7 @@ export class AimModel {
       want.pitch += Math.atan2(0.5 * proj.gravity * t * t, dist);
     }
     if (bal) want.pitch += Math.atan2(0.5 * BULLET_GRAVITY * bal.gravityScale * flight * flight, dist) * (skill.dropComp ?? 0.5);
-    return { yaw: want.yaw + this.errYaw, pitch: want.pitch + this.errPitch, dist, halfAngle: Math.atan2(PLAYER.radius, Math.max(1, dist)) };
+    return { yaw: want.yaw + this.totalYaw, pitch: want.pitch + this.totalPitch, dist, halfAngle: Math.atan2(PLAYER.radius, Math.max(1, dist)) };
   }
 
   /**
@@ -324,7 +400,7 @@ export class AimModel {
       else {
         // Taps: semi-autos, burst rifles and slow single shots.
         const slow = def.fireIntervalTicks >= 30 || def.damage >= 50;
-        const settledEnough = !slow || hypot(this.errYaw, this.errPitch) < sol.halfAngle * 1.3 || this.trackedTicks(ctx.tick) > skill.settleSeconds * TICK_RATE * 2.5;
+        const settledEnough = !slow || hypot(this.totalYaw, this.totalPitch) < sol.halfAngle * 1.3 || this.trackedTicks(ctx.tick) > skill.settleSeconds * TICK_RATE * 2.5;
         if (!this.held && ctx.tick >= this.nextTap && settledEnough && (!clear || clear())) {
           pull = true;
           const gap = Math.max(def.fireIntervalTicks + 1, Math.round(skill.tapSeconds * TICK_RATE * (0.8 + this.rng() * 0.5)));

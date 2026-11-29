@@ -590,6 +590,17 @@ export class NavWorld {
     return n;
   }
 
+  /**
+   * Whether a straight walk from `a` toward `b` stays on the navmesh (Detour's raycast along its polygons, level by
+   * level from `a`'s polygon; meant for short level checks: the bots' corner rounding, BotBrain.roundCorner).
+   */
+  walkable(a: Vec3, b: Vec3): boolean {
+    const s = this.query.findNearestPoly(a, { halfExtents: { x: 0.6, y: 1, z: 0.6 } });
+    if (!s.success || !s.nearestRef) return false;
+    const r = this.query.raycast(s.nearestRef, s.nearestPoint, b);
+    return r.success && r.t >= 1;
+  }
+
   /** Nearest point on the navmesh, or null if nothing walkable is close. */
   closestPoint(p: Vec3, halfExtents: Vec3 = { x: 2, y: 3, z: 2 }): Vec3 | null {
     const r = this.query.findClosestPoint(p, { halfExtents });
