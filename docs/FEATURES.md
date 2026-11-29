@@ -87,6 +87,8 @@ An owner and team tool on the weapon tuning page (`?mode=weapons&view=manage`; c
 6. **Add a note** or suggestion ("make this louder", "needs a scope") for the team.
 7. **Reset** a weapon, or everything, to how it is in the game.
 
+**Character loadouts** (owner, 2026-11-28; after the throwables): every character with a thematic loadout (docs/CHARACTERS.md, "Thematic loadouts"), a card each; a card opens up to four picks of hand-held weapons, the last in hand, and **Add a character** gives one to another. They go out in the change file's `characters` block, which `apply-weapon-edits.mjs` writes into the character manifests.
+
 **How a change reaches the game, in plain steps:**
 1. The edits stay in the owner's browser (this device only) until sent.
 2. **Send changes** shows what changed and the change file (JSON, versioned): **Download** it (put it in Google Drive) or **Copy** it (paste it to a session in chat).
@@ -245,6 +247,9 @@ Portals appear only on pantry_raid and sandfall_colosseum.
 
 ### Horde
 - **Horde** (owner's request, 2026-11-29; docs/GAME_MODES.md, "Horde"): you and your bot squad against waves of armed soldiers (troopers, then gunners, snipers and heavies), each wave bigger and tougher; between waves a breather in which everyone is healed and resupplied and the fallen come back; it ends when nobody is standing, with the wave reached and the squad's kills. **Quick Play → Horde** (you and three bots), or **Local → Match setup** on a map that plays it (Horde's own list of maps: data, no map edits).
+
+### Movement: mantle and vault
+- **Mantle** (owner's request, 2026-11-29; docs/GUNPLAY_SPEC.md, "Mantle and vault"): jump (held) moving into a wall whose top is in reach (about 2.1 m from the ground, about 1.3 m above your feet in the air) and you climb onto it; **vault**: jump at low cover (1.15 m or lower) on the run and you sail over it, landing running. You keep your gun and aim throughout. The host, your own prediction and bots step it alike; bots' routes climb ledges up to the mantle's reach. Try it on the Practice range's slide lane (its low cover at the end).
 
 ### Playlists
 **Night Shift is unreachable.** 3 of its 4 maps are retired, so the menu and the Host Service drop it. Only a dedicated server's `PLAYLIST=` setting still loads it.

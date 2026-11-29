@@ -7,6 +7,7 @@
   "look": "core.tesla",
   "group": "historical",
   "blood": "red",
+  "loadout": ["core.arc_caster"],
   "nameTheme": "townsfolk",
   "bio": "Lit up the world on alternating current. Lights you up on the same.",
   "body": "male",

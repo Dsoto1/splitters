@@ -7,6 +7,7 @@
   "look": "core.piratecaptain",
   "group": "historical",
   "blood": "red",
+  "loadout": ["core.scimitar", "core.flintlock_pistol"],
   "nameTheme": "pirate",
   "bio": "Lost his ship, kept the hat. Wants the ship back.",
   "body": "male",
