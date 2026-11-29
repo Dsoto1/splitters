@@ -9051,6 +9051,35 @@ async function teamsFlow(browser) {
     const team = (n) => m.teams.findIndex((t) => t.id === m.combatants().find((c) => c.name === n)?.faction);
     return { clank: team('Sir Clank'), orion: team('Capt. Orion'), look: m.combatants().find((c) => c.name === 'Sir Clank')?.look };
   });
+  // Assists in every mode (docs/GAME_MODES.md, "Assists"): you hurt an enemy, a bot downs it: your assist (the
+  // board's A, the feed's small "+ you", a quiet Assist note), the bot's kill; the team score stays kills.
+  const assist = await sim(page, (m, me) => {
+    const foe = m.combatants().find((c) => c.alive && m.hostile(me, c) && !c.npc);
+    const other = m.combatants().find((c) => c.alive && c !== me && c !== foe && !c.npc && m.hostile(c, foe));
+    if (!foe || !other) return null;
+    const team = () => m.teamScores().get(me.faction) ?? 0;
+    const before = { mine: team(), a: me.assists };
+    m.damage(foe, 5, me, 'core.rifle');
+    m.kill(foe, other, 'core.rifle');
+    return { before, after: { mine: team(), a: me.assists }, sameSide: other.faction === me.faction };
+  });
+  const assistShown = await page.waitForFunction(() => document.querySelector('#assist-note.on') && document.querySelector('#feed .feed-as'), null, { timeout: T(5000) }).then(() => true, () => false);
+  // (A tap of Tab shows the board; under load a tap can be missed, so tap again while it stays hidden.)
+  for (let i = 0; i < 3; i++) {
+    await page.keyboard.press('Tab');
+    if (await page.waitForFunction(() => !document.getElementById('scoreboard').hidden, null, { timeout: T(2500) }).then(() => true, () => false)) break;
+  }
+  const myA = await page.waitForFunction(() => {
+    const row = document.querySelector('#scoreboard .sb-row.me');
+    const cells = row ? [...row.children].map((c) => c.textContent) : [];
+    const hd = [...(document.querySelector('#scoreboard .sb-row.sb-hd')?.children ?? [])].map((c) => c.textContent);
+    const i = hd.indexOf('A');
+    return !document.getElementById('scoreboard').hidden && i > 0 && hd[i - 1] === 'K' && hd[i + 1] === 'D' && cells[i] === '1' ? cells[i] : false;
+  }, null, { timeout: T(5000) }).then((h) => h.jsonValue(), () => null);
+  if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/assists-scoreboard.png` }).catch(() => {});
+  if (await page.evaluate(() => !document.getElementById('scoreboard').hidden)) await page.keyboard.press('Tab');
+  check(!!assist && assist.after.a === assist.before.a + 1 && assist.after.mine === assist.before.mine + (assist.sameSide ? 1 : 0), `your hit on an enemy a bot downs is your assist, and the team score counts only the kill (${JSON.stringify(assist)})`);
+  check(assistShown && myA === '1', `the assist shows: the feed's assister, a quiet Assist note, the scoreboard's K / A / D (${assistShown}, A ${myA})`);
   check(sides.clank === 0 && sides.orion === 1 && sides.look === 'core.knight', `the set's bots play on their teams in their looks (${JSON.stringify(sides)})`);
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
   await page.context().close();
