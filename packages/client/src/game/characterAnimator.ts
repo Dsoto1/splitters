@@ -123,10 +123,38 @@ import type { Leg } from './standLegs.ts';
  * with the menu (the first visit's JS budget, docs/LOADING.md): until it is in, the clips' pose is drawn as it is.
  */
 let limbPass: typeof import('./standLegs.ts') | null = null;
-let limbPassLoading: Promise<void> | null = null;
-/** The limb pass loaded (tests and tools await it; animators start it themselves). */
-export function loadLimbPass(): Promise<void> {
-  return (limbPassLoading ??= import('./standLegs.ts').then((m) => void (limbPass = m)));
+let limbPassLoading: Promise<boolean> | null = null;
+/** When the last load of the limb pass failed (performance.now() ms), or null. */
+let limbPassFailedAt: number | null = null;
+/** A failed load is tried again after this long (ms), by the next pose that would have used it. */
+export const LIMB_PASS_RETRY_MS = 3000;
+/**
+ * The limb pass loaded (resolves true; false if its chunk didn't load). Animators start it themselves. A failed load
+ * isn't kept: a dropped connection or a site update under an open tab (the chunk's fetch failing once) left the
+ * session on the clips' bowed legs for good, on Character Select too (owner's photo, 2026-11-28); the next animator
+ * built, or a standing pose LIMB_PASS_RETRY_MS later (limbPassWanted), loads it again.
+ */
+export function loadLimbPass(load: () => Promise<typeof import('./standLegs.ts')> = () => import('./standLegs.ts')): Promise<boolean> {
+  return (limbPassLoading ??= load().then(
+    (m) => ((limbPass = m), (limbPassFailedAt = null), true),
+    () => ((limbPassLoading = null), (limbPassFailedAt = performance.now()), false),
+  ));
+}
+/** A standing pose wants the limb pass and it isn't in: load it (again, once a failed load is LIMB_PASS_RETRY_MS old). */
+export function limbPassWanted(now = performance.now()): void {
+  if (limbPass || limbPassLoading) return;
+  if (limbPassFailedAt !== null && now - limbPassFailedAt < LIMB_PASS_RETRY_MS) return;
+  void loadLimbPass();
+}
+/** Whether the limb pass is in (tests). */
+export function limbPassLoaded(): boolean {
+  return !!limbPass;
+}
+/** Tests: forget the limb pass, as before its first load. */
+export function resetLimbPassForTest(): void {
+  limbPass = null;
+  limbPassLoading = null;
+  limbPassFailedAt = null;
 }
 /** Moving more than this share of a half turn away from facing plays the gait backwards (and stops below the second). */
 const BACK_START = 0.6;
@@ -1999,6 +2027,7 @@ export class CharacterAnimator {
     }
     // Standing still: the clips' bowed knees and splayed feet squared (standLegs.ts; far off, coarse detail, left be).
     const stand = this.detail === 'coarse' || !this.skelRoot ? 0 : this.standWeight() * standShare;
+    if (stand > 0.001 && this.standing && !limbPass) limbPassWanted();
     if (stand > 0.001 && this.standing && limbPass) limbPass.standLegs(new SkeletonSpace(this.skelRoot!), this.standing, up, forward, stand);
     // An authored clip holding the upper body (a clip set's shooting walks) has its own torso turn, which isn't the aim
     // pose's: the shoulders are brought back to the aim pose's line (measured from it) by as much as the clip holds.

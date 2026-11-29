@@ -2788,7 +2788,7 @@ change each (MatchRules, the same keys; kept on map travel); unset plays the map
 (`combatRulesOf`). The host's sim reads them once per match (`Match.combat`); the client resolves the same for
 prediction (feeding, no reload) and the Practice Target's gun report (its damage comes from the host with the rules in
 it; hits to down at the health scale). Bots need nothing of their own: a fed magazine and a full reserve never send
-them to reload or to an ammo box. Not yet: rows in the dedicated server's rules list (serverRules.ts).
+them to reload or to an ammo box. A dedicated server sets them as Match rules (`serverRules.ts`: `headshots`, `ammo`, `reloads`, `walls`, `damagescale`, `healthscale`; `map`, the default, leaves the map's own; 2026-11-28), the same precedence: the server's choice, else the map's, else the standard.
 
 ## Phase G6 — Exotic Arsenal
 

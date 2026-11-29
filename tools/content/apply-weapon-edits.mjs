@@ -9,7 +9,7 @@
 // Checks the whole set first (known weapon and sound ids, stats in range, the version; tools/content/weapons.mjs's
 // rules for hiding) and writes nothing if anything is wrong. Then it writes:
 //   content/weapons/<name>.json   name, hidden, category, description (notes.description), sounds, stats
-//   content/throwables.json       a throwable's explosion sound
+//   content/throwables.json       a throwable's explosion and active sounds
 //   content/weapon-sets.json      the sets' lists
 //   docs/QUEUE.md                 each note as a line under "Weapon notes from the owner"
 // keeping every untouched line of those files as it was, runs the weapon, pickup, weapon-set and Roulette generators
@@ -21,7 +21,7 @@ import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { keepFormat } from './json-keep-format.mjs';
-import { CHANGE_SET_FORMAT, NO_SOUND, SOUND_KEYS, blowsUp, getPath, statField, validateChangeSet, weaponInfo } from './weapon-edits-format.mjs';
+import { CHANGE_SET_FORMAT, KEEPS_NONE, NO_SOUND, SOUND_KEYS, blowsUp, hasActive, getPath, statField, validateChangeSet, weaponInfo } from './weapon-edits-format.mjs';
 import { ROOT, hideBlockers } from './weapons.mjs';
 
 const readJson = (root, rel) => JSON.parse(readFileSync(join(root, rel), 'utf8'));
@@ -94,7 +94,7 @@ export function context(repo) {
     sets: repo.sets.sets,
     categories: repo.categories,
     blockers: (id) => hideBlockers(id, repo.root),
-    throwables: new Map(repo.throwables.throwables.map((t) => [t.kind, { name: t.displayName, blowsUp: blowsUp(t.projectile) }])),
+    throwables: new Map(repo.throwables.throwables.map((t) => [t.kind, { name: t.displayName, blowsUp: blowsUp(t.projectile), hasActive: hasActive(t.projectile) }])),
     canJoinSet: (id) => {
       const f = repo.weapons.get(id)?.file;
       if (!f?.category) return 'it has no category (tools, mode-only weapons and mounted guns are never in a set)';
@@ -166,10 +166,10 @@ export function applyToWeapon(repo, file, e) {
         f.view.altShot = { ...f.view.altShot, sound: sid };
       }
     } else if (slot in SOUND_KEYS) {
-      // Explosion and impact: none until picked ("none" takes the weapon's own away again).
+      // Explosion and impact: none until picked ("none" takes the weapon's own away again). Active: "none" is kept (silent).
       const key = SOUND_KEYS[slot];
       const was = f.view[key];
-      const to = sid === NO_SOUND ? undefined : sid;
+      const to = sid === NO_SOUND && !KEEPS_NONE.includes(slot) ? undefined : sid;
       if (to !== was) {
         f.view = to === undefined ? (({ [key]: _s, ...v }) => v)(f.view) : withKey(f.view, key, to, ['beam', 'muzzle', 'muzzleAt', 'altShot', 'optic']);
         lines.push(`${slot} sound ${was ?? 'none'} → ${to ?? 'none'}`);
@@ -216,7 +216,7 @@ export function applyToThrowables(doc, cs) {
       const key = SOUND_KEYS[slot];
       const t = out.throwables[i];
       const was = t[key];
-      const to = sid === NO_SOUND ? undefined : sid;
+      const to = sid === NO_SOUND && !KEEPS_NONE.includes(slot) ? undefined : sid;
       if (to === was) continue;
       out.throwables[i] = to === undefined ? (({ [key]: _s, ...rest }) => rest)(t) : withKey(t, key, to, ['view', 'notes']);
       lines.push(`${kind}: ${slot} sound ${was ?? 'none'} → ${to ?? 'none'}`);

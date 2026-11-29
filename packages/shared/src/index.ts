@@ -1,5 +1,6 @@
 export * from './math.ts';
 export * from './map/schema.ts';
+export * from './map/ambience.ts';
 export * from './map/logic.ts';
 export * from './map/catalog.ts';
 export * from './map/materials.ts';

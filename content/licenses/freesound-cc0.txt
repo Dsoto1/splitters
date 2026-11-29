@@ -1,0 +1,39 @@
+Sounds from Freesound (https://freesound.org), each released by its author under
+Creative Commons 0 (public domain): https://creativecommons.org/publicdomain/zero/1.0/
+CC0 needs no credit; the authors are named here and in content/provenance.json anyway.
+
+Modifications for Tile Trigger (tools/content/sonniss-audio.mjs, sound pass 2, 2026-11-28):
+from Freesound's high-quality previews, a part cut out, folded to mono (the ambience beds
+stay stereo), made a seamless loop where marked (its end crossfaded into its start),
+faded, peak set to -1 dBFS, encoded as Ogg Opus. The previews themselves are not in the repo.
+
+loop.fire_0.ogg             "Fire burning loop" by HenKonen  https://freesound.org/s/757203/
+loop.fire_1.ogg             "Fire Burning Loop" by midimagician  https://freesound.org/s/249418/
+loop.gas_0.ogg              "hissing_gas - zischendes gas.wav" by Taberius  https://freesound.org/s/327534/
+loop.smoke_0.ogg            "Air_escaping.wav" by deleted_user_2104797  https://freesound.org/s/164623/
+loop.pull_0.ogg             "Void of a Black Hole (fictional)" by ericnorcross81  https://freesound.org/s/568574/
+loop.pull.b_0.ogg           "Scifi_Generator_Lp" by Euphrosyyn  https://freesound.org/s/452768/
+loop.flare_0.ogg            "ROAD FLARE.wav" by frankelmedico  https://freesound.org/s/348766/
+loop.flare.b_0.ogg          "sparkler_fuse_nm.wav" by Alex_hears_things  https://freesound.org/s/316682/
+bounce.hard_0.ogg           "Grenade_Bullet_Shell_Drop_03.wav" by xFromarge1  https://freesound.org/s/520033/
+bounce.hard_1.ogg           "Rock Dropped on Stone 1_2" by Joao_Janz  https://freesound.org/s/504389/
+bounce.metal_0.ogg          "Metal Plate Hit 4" by loganzsound  https://freesound.org/s/784155/
+bounce.metal_1.ogg          "metalimpact_4.wav" by j1987  https://freesound.org/s/140722/
+bounce.wood_0.ogg           "Rock Hitting Wood 1_11" by Joao_Janz  https://freesound.org/s/504486/
+bounce.soft_0.ogg           "Rock Dropped on Forest Ground 1_2" by Joao_Janz  https://freesound.org/s/504428/
+vehicle.engine.car_0.ogg    "engine4_loop.wav" by ReadeOnly  https://freesound.org/s/186934/
+vehicle.engine.heavy_0.ogg  "Driving Tank Engine.flac" by qubodup  https://freesound.org/s/187676/
+vehicle.engine.hover_0.ogg  "Sci-Fi Engine Seamless Loop" by qubodup  https://freesound.org/s/858707/
+vehicle.engine.flyer_0.ogg  "Jet Plane Wind Noise Loop of a KC-135 Stratotanker 4.flac" by qubodup  https://freesound.org/s/162414/
+ambience.city_0.ogg         "suburban_ambience_windy_distant_traffic_rustles_town_city_nature_reserve.wav" by nickmaysoundmusic  https://freesound.org/s/460114/
+ambience.nature_0.ogg       "Woods_ambience_summer_UK_birds_light_wind_through_trees" by nickmaysoundmusic  https://freesound.org/s/523372/
+ambience.night_0.ogg        "AMB_Rural_Summer_Night.wav" by AnthonyRamirez  https://freesound.org/s/425425/
+ambience.industrial_0.ogg   "General Fusion industrial workshop factory ambience11 overlooking factory floor.wav" by kyles  https://freesound.org/s/450117/
+ambience.station_0.ogg      "Space ship atmosphere" by jmayoff  https://freesound.org/s/256269/
+ambience.desert_0.ogg       "Looping Gentle Wind Ambience on an Open Desert Plain.wav" by dhallcomposer  https://freesound.org/s/697217/
+ambience.cold_0.ogg         "air tone arctic wind blowing, distant water tone Quaqtaq, Nunavik.flac" by kyles  https://freesound.org/s/450143/
+ambience.coast_0.ogg        "Gentle ocean waves birdsong and gull.WAV" by jackmichaelking  https://freesound.org/s/518637/
+ambience.jungle_0.ogg       "jungle_ambience.wav" by zatar  https://freesound.org/s/654009/
+ambience.cave_0.ogg         "Ambience INT water drip dropping cave grotto spooky (quinta da regaleira portugal).flac" by corkob  https://freesound.org/s/392668/
+
+Thank you to the authors.

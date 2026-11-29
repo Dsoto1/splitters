@@ -3,15 +3,17 @@
 export const CHANGE_SET_FORMAT: 'tiletrigger.weapon-edits';
 export const CHANGE_SET_VERSION: 1;
 export const TEXT_LIMITS: { name: number; description: number; note: number };
-export type SoundSlot = 'fire' | 'alt' | 'reload' | 'explosion' | 'impact';
+export type SoundSlot = 'fire' | 'alt' | 'reload' | 'explosion' | 'impact' | 'active';
 export const SOUND_SLOTS: readonly SoundSlot[];
 export const EDIT_KEYS: readonly string[];
 export const OPTIONAL_SOUND_SLOTS: readonly SoundSlot[];
 export const NO_SOUND: 'none';
-export type ThrowableSoundSlot = 'explosion';
+export type ThrowableSoundSlot = 'explosion' | 'active';
+export const KEEPS_NONE: readonly SoundSlot[];
 export const THROWABLE_SOUND_SLOTS: readonly ThrowableSoundSlot[];
 export const THROWABLE_EDIT_KEYS: readonly string[];
-export const SOUND_KEYS: { explosion: 'explosionSound'; impact: 'impactSound' };
+export const SOUND_KEYS: { explosion: 'explosionSound'; impact: 'impactSound'; active: 'activeSound' };
+export function hasActive(p: object | null | undefined, alt?: object | null): boolean;
 export function blowsUp(p: { splashRadius?: number } | null | undefined): boolean;
 
 export interface WeaponInfo {
@@ -26,6 +28,7 @@ export interface WeaponInfo {
   hasProjectile: boolean;
   hasAlt: boolean;
   blowsUp: boolean;
+  hasActive: boolean;
   category: string | null;
 }
 
@@ -83,6 +86,6 @@ export interface ValidationContext {
   categories: readonly string[];
   blockers: (id: string) => string[];
   canJoinSet: (id: string) => string | null;
-  throwables?: Map<string, { name: string; blowsUp: boolean }>;
+  throwables?: Map<string, { name: string; blowsUp: boolean; hasActive?: boolean }>;
 }
 export function validateChangeSet(cs: unknown, ctx: ValidationContext): { problems: string[]; warnings: string[] };
