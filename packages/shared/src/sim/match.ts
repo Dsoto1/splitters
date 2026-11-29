@@ -2644,6 +2644,8 @@ export class Match {
         hazards,
         orderGoal: orderGoal ?? null,
         allies,
+        // Its rounds and blasts hurt teammates (canHurt): it minds them in its line of fire and blasts.
+        ...((this.rules.friendlyFire ?? 'off') !== 'off' && !c.npc ? { friendlyFire: true } : {}),
         // Focused bots (flag carriers) also ignore distant gunfire and near misses: they keep running.
         noises: aware < Infinity ? undefined : noises,
         shotAt: aware < Infinity ? null : (c.shotAt ?? null),

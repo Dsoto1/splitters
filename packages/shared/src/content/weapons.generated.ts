@@ -253,7 +253,6 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
       viewOffset: [0.22, -0.23, 0.55],
       tracer: '#c2c9a8',
       hold: { style: 'long', grip: [0, -0.035, -0.18], support: [0, 0.03, 0.25], shoulder: [0, 0.02, -0.4] },
-      sound: 'fire.launcher.synth',
     },
   },
   // description: A fast rate of light rounds, tight for the first few, then wild. Short bursts win.
@@ -891,6 +890,7 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
       viewOffset: [0.21, -0.21, 0.55],
       tracer: '#5fe0ff',
       hold: { style: 'long', grip: [0, -0.03, -0.195], support: [0, 0.04, 0.2], shoulder: [0, 0.03, -0.51] },
+      impactSound: 'impact.energy',
       muzzleAt: [0, 0.09, 0.525],
       zoomFov: 0.5,
       sound: 'fire.railgun',
