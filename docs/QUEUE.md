@@ -61,7 +61,7 @@ Everything else keeps its place below these.
 ## Ready to land
 (`branch · green sha · run`; the next train takes them all in this order)
 
-- `wip/fixes-20261130` · (re-check pending: the train at be6c8a29 was red on Fort Wars' seed; fixed, see HANDOFF) (fix batch: bots face the way they walk on stairs; bots mind teammates with friendly fire on; the two baseball robots rebuilt; Grenade Launcher's recorded report and the Railgun's impact.energy; lane A helper)
+- `wip/fixes-20261130` · 537a5012 · run 46311852103 (re-checked after train be6c8a29 went red on Fort Wars' seed: fixed, HANDOFF; characters3 passed on the one re-run of its shard: attempt 1 flaked on the pistol hands check and its retry ran the shard past its time limit, 576 s on the re-run) (fix batch: bots face the way they walk on stairs; bots mind teammates with friendly fire on; the two baseball robots rebuilt; Grenade Launcher's recorded report and the Railgun's impact.energy; lane A helper)
 - `wip/first-launch` · 862e3f04 · run 46285551285 (first-launch auto-setup: graphics and render scale for the device; lane B; only HANDOFF since the green commit)
 - `wip/shield-pose` · 5cdd1f77 · run 46300650637 (shields worn on the off arm, a blade beside them; lane B; green at its tip, found by the queue cleanup 2026-11-29: the lead looks at its pictures before the train)
 - `wip/ci-recurring-1128` · da3a3b96 · run 46157680181 (recurring CI failures fixed: dead fresh bodies posed, characters3 holds the round, lighter plain-fireball fallback; lane B)
