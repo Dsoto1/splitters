@@ -3325,7 +3325,8 @@
           "stereo": true,
           "loop": 2.0,
           "kbps": 36,
-          "freesound": 425425
+          "freesound": 425425,
+          "denoise": 12
         }
       ]
     },
