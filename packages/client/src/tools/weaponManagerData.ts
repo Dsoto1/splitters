@@ -20,6 +20,7 @@ import {
 } from '@tiletrigger/shared';
 import { CHARACTER_LOADOUTS } from '@tiletrigger/shared/characterLoadouts';
 import soundManifest from '../../../../content/sounds.json';
+import soundLabels from 'virtual:sound-labels';
 import {
   NO_SOUND,
   SOUND_SLOTS,
@@ -215,7 +216,7 @@ export function hideBlockers(id: string): string[] {
 
 export const SOUND_IDS = Object.keys(soundManifest.sounds).sort();
 
-type SoundEntry = { label?: string; synth?: string; lazy?: boolean };
+type SoundEntry = { synth?: string; lazy?: boolean };
 const SOUND_DEFS = soundManifest.sounds as Record<string, SoundEntry>;
 
 /** The sci-fi and energy guns' sounds (their ids' second part). */
@@ -223,7 +224,7 @@ const SCIFI = /^fire\.(plasma|pulse|laser|railgun|arc|freeze|vortex|disc|bubble|
 const LAUNCH = /^fire\.(launcher|rockets|swarm|flare|flak)(\.|$)/;
 
 /** A sound's name in the picker: its manifest label ("Rifle: HK416 close"), else its id. */
-export const soundLabel = (id: string): string => SOUND_DEFS[id]?.label ?? id;
+export const soundLabel = (id: string): string => soundLabels[id] ?? id;
 
 /** The sound library as the picker groups it (each group in label order). */
 export function soundGroups(): { label: string; ids: string[] }[] {
@@ -235,6 +236,10 @@ export function soundGroups(): { label: string; ids: string[] }[] {
     ['Reload and handling', (id) => /^(reload\.|weapon\.|dryfire$|throw$|knife\.)/.test(id)],
     ['Impacts and explosions', (id) => /^(impact\.|explosion|break\.|glass\.|blood\.|bounce\.)/.test(id)],
     ['Loops: fires, hisses, fields, engines, ambience', (id) => /^(loop\.|vehicle\.engine|ambience\.)/.test(id)],
+    // Sonniss pass 4 (2026-11-29): the rest of the owner's bundle files, all picker-only (docs/AUDIO.md).
+    ['Doors, foley and water', (id) => /^(door\.|foley\b|footstep|water\.)/.test(id)],
+    ['Voices and creatures', (id) => /^(voice|creature)\./.test(id)],
+    ['Sci-fi, magic and UI', (id) => /^(fx|ui)\./.test(id)],
     ['Everything else', () => true],
   ];
   const left = new Set(SOUND_IDS);
