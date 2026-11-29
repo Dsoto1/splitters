@@ -1115,7 +1115,7 @@ and an older host or client ignores it. Bots carry none. Everyone sees them on y
 owner's models at each gun's anchors: a muzzle attachment's rear end on `view.muzzleAt`, an underbarrel one's top under the
 handguard over the support hand, measured from the model; the muzzle flash moves to the front end; a foregrip takes the
 support hand). **First landing: muzzle and underbarrel**; the rail light, laser, bipod, extended magazine and offset irons
-follow.
+follow. **Second landing (`wip/attachments-2`):** side rail (laser, rail light; the left of the handguard, measured), bipod, extended magazine; Pause → Settings picks the gun in hand's attachments too; at most three on a gun (a fourth is refused until one comes off: `attachmentRoom`). Offset irons and camo tints wait (below).
 
 What they change is small and arcade (multiples of the gun's own, `gunplayWith`, in the match and client prediction alike):
 
@@ -1128,12 +1128,16 @@ What they change is small and arcade (multiples of the gun's own, `gunplayWith`,
 | Foregrip | underbarrel | steadier sideways (yaw and wobble ×0.8) |
 | Titan Grip | underbarrel | less kick both ways (×0.88), a touch slower aim (×1.05) |
 | Angled Grip | underbarrel | faster aim (×0.85) |
+| Bipod | underbarrel | folded under the handguard; crouched or prone its legs come down and the kick both ways is ×0.6; a touch slower aim (×1.1). Battle Rifle, Marksman Rifle, Sniper Rifle |
+| Laser Sight | side rail | tighter hip-fire (the hip and moving spread ×0.8); a steady thin red beam everyone sees (dimmer with Reduce flashing; never blinks) |
+| Rail Light | side rail | a look: a steady soft beam (fainter with Reduce flashing; no real light, so nothing flickers or hitches) |
+| Extended Magazine | magazine | ×1.5 rounds, reload ×1.2 (the match fits the gun in hand each tick: `fittedWeapon`; rounds over a smaller magazine go back to the reserve). Assault Rifle, Burst Rifle, Desert Carbine, Battle Rifle (hand-set anchors at their magazine wells) |
 
 Muzzle: Assault Rifle, Burst Rifle, Battle Rifle, Desert Carbine, Submachine Gun, Compact Carbine, Woodland SMG, Machine
 Pistol, Marksman Rifle, Sniper Rifle, Pistol (no brake), Gilded Pistol (suppressors). Underbarrel: Assault Rifle, Burst
 Rifle, Battle Rifle, Desert Carbine, Compact Carbine, Woodland SMG, Marksman Rifle (the Submachine Gun has its own grip, the
 Shotgun its launcher, the pump guns their forends, the bolt sniper a stock: none). Damage, rate of fire and magazines are
-the gun's own. Each attachment also has an untextured copy (`_plain`) for camo tints later, not drawn yet.
+the gun's own. Each attachment also has an untextured copy (`_plain`) for camo tints later, not drawn yet. **Not built yet:** offset iron sights on scoped guns (the owner's models are built-ready on the Drive; they need a second aim, a canted sight line beside the scope, a gunplay change of its own) and camo tints (they want a camo choice in the loadout and unlocks).
 
 ### Optic choice
 
