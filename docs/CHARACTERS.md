@@ -125,7 +125,7 @@ draw Rotter (`ZOMBIE_LOOKS`).
 
 **Collections: the Chrono Crew (owner, 2026-11-22).** A collection (`CHARACTER_COLLECTIONS` in looks.ts; `collection`
 in a manifest, the checker's `COLLECTIONS` the same list) is a set of characters with a Character Select section of its
-own, placed after the group it names (`after`). It is only Character Select's: its characters keep their `group` for
+own, placed after the group it names (`after`), or first (`after: null`; the Chrono Crew since 2026-11-29). It is only Character Select's: its characters keep their `group` for
 everything else (bot types, rank marks, Roulette, NPC casts), and the section lists them whatever their tier (an
 experimental one is still never a bot's, a random or a Roulette pick). One today: **Chrono Crew** (`chrono`, after
 Outer Space), the time crew of the owner's 2026-11-21/22 Drive batch, each with their own name (the lead's list,
@@ -147,8 +147,8 @@ Santa was Agency (owner, 2026-11-17), then Legends (2026-11-22), until he was re
 are Agency too. Shingle Point's Bot characters are Soldiers only (set in MapMaker).
 
 **Bot types (owner, 2026-11-19).** Match Setup's Bots & AI tab, the pause menu's Host tab and MapMaker's map
-settings pick random bots' characters with one tick-box per bot type (`BOT_TYPES`: Soldiers, Spies, Everyday Folk,
-Outer Space, Legends, Historical, Animalia, Toys, Holiday, Machines, Horrors; every one ticked: all; All and None to start over). The old
+settings pick random bots' characters with one tick-box per bot type (`BOT_TYPES`, in Character Select's order since
+2026-11-29: Soldiers, Spies, Everyday Folk, Animalia, Toys, Holiday, Machines, Historical, Legends, Otherworldly (`space`), Horrors; every one ticked: all; All and None to start over). The old
 "Named as" sets fold into a type (`THEME_BOT_TYPES`: wizard, myth → Legends; knight, ninja, barbarian, cowboy →
 Historical (2026-11-27), pirate → Historical (2026-11-28; the Pirates type of 2026-11-26 folded in, a saved `pirates` reads as `historical`); the animals → Animalia; undead, spooky, goblin → Horrors; robot → Machines; alien → Outer
 Space; gangster, townsfolk → Everyday Folk; soldier → Soldiers), so saved setups, links, server rules and maps that named one load
@@ -168,7 +168,7 @@ enemies where enemy markers are shown; hidden as the arrow is, under smoke or a 
 | Soldiers & Spies: Army (`army`) | chevrons, bars, stars | Pvt. | Pfc. | Cpl. | Sgt. | SSgt. | Lt. | Capt. | Maj. | Col. |
 | Soldiers & Spies: Agency (`agency`) | Agency ring | Asset | Courier | Contact | Handler | Operative | Agent | Senior Agent | Station Chief | Spymaster |
 | Horrors & Creatures (`horror`) | skull | Ghoul | Shade | Wraith | Ghast | Fiend | Revenant | Horror | Dread Lord | Overlord |
-| Outer Space (`space`) | star | Cadet | Ensign | Pilot | Navigator | Flight Officer | Commander | Captain | Commodore | Admiral |
+| Otherworldly (`space`; Outer Space until 2026-11-29) | star | Cadet | Ensign | Pilot | Navigator | Flight Officer | Commander | Captain | Commodore | Admiral |
 | Machines (`machines`) | gear | Unit | Drone | Servo | Automaton | Android | Titan | Overseer | Mainframe | Prime, Fuse Hollister (from the Chrono Crew, 2026-11-25) |
 | Legends (`legends`) | crown | Squire | Knight | Champion | Baron | Earl | Duke | Prince | King | Emperor |
 | Animalia (`animals`) | paw | Pup | Cub | Scout | Tracker | Hunter | Stalker | Prowler | Alpha | Apex, and from 2026-11-25 Fenn Dustwhirl, Kiko Banyan, Deuce Droopwell, Ottis Crema, Boogie Tuskworth, Det. Drake Montego, Napsworth (Pip Quickfoot's new model too) |
@@ -211,21 +211,21 @@ out: a soft glow, no flash. The flicker check's `rankup` moment records it.
 **Order in a section.** By name, unless a manifest sets `sortAs` (the name it is listed as): the owner swapped Spud
 Marshal and Astronaut Explorer (2026-11-17) so the astronauts sit together.
 
-The sections as Character Select lists them (2026-11-28, the pirates in Historical and the real people by their real names; character round (d)'s new characters; variant looks sit under their base, MapMaker-only looks are not on Character Select):
+The sections as Character Select lists them (2026-11-29: the owner's Character Manager save and prenotes; the Chrono Crew first, then …, Historical, Legends, Otherworldly, Horrors; Outer Space shown as **Otherworldly**, its id still `space`; variant looks sit under their base, MapMaker-only looks are not on Character Select):
 
 | Section (`id`) | Who, in order |
 |---|---|
-| Soldiers & Spies (`soldiers`) | Azure Sentinel, Capt. Elias Harrowgate, Col. Josiah Beaumont, Flt. Lt. Ember, Sgt. Mickey Callahan, Gefr. Otto Brandt, Kenji, Pfc. Danny Okerlund, Lien Vo, Pvt. Hank Dowling, Sgt. Samir Haddad, Stealth Operative |
-| Everyday Folk (`folk`) | Biker Gang Girl, Bronzer, Brother Silencio, Cal, Chef Basile, Cleo Groovestone, Cool Hands Rex, Elder Tomo, Grandpa Chains, Hazmat Joe, Old Timer, Orange Suit Engineer, Patches, Rad Rootley, Rourke, Sgt. Mackie, The Butcher, The Dapper, The Mechanic |
-| Outer Space (`space`) | Blix Orrin, Dusty Orebeck, Iron Knight, Ricochet, Ryker Voss, Space Marine, Spacewalker, Starfarer, The Veiled Vanguard, The Visitor, Zorp Gleebix |
-| Chrono Crew (`chrono`) | Clio Everwhen, Sarge Tobias Crane, Dex Calloway, Doc Seraphine Vale, Flicker, Gears Okafor, Juno Hartwell, Lyra Vantis, Mags Petrov, Nova Kade, Rocco Tickwell, Vesper Quill, Wren Halloway |
-| Legends (`legends`) | Tetl Stonewarden, Dredge Marrow, Ser Castor Brightmoor, Ignatius Slagg, Madame Zephyrine, Sigrun Frostmane, Aurelio Dawnmantle |
-| Historical (`historical`) | Valeria Sandstorm, Decimus Stonejaw, Astrid Stormbrand, Ulf Ravenshield, Ser Godric Vale, Ser Aldous Lionmane, Emir Tariq Falconsword, Kaiser Ironhelm, Ser Aurelian Dawnshield, Sir Galloway (MapMaker only), Ser Brannock (MapMaker only), Astor Moonvale, Imperial Guard, Lancer Mei, Balam Nightclaw, Talon Skycrest, Cap'n Ezra Blackwake, Mr. Gideon Tarr, Scarlet Brinewell, Julius Caesar, Genghis Khan, George Washington, Benjamin Franklin, Abraham Lincoln, Nikola Tesla, Theodore Roosevelt, Winston Churchill, George S. Patton, Albert Einstein, Shaka Mpande, Themba Ironspear, Kato Emberline, Dusty Ranger, Cutter McCrae, Silas Coilwhisper, Thornweaver |
-| Animalia (`animals`) | Pip Quickfoot, Rocket Nutley, Rowdy Gnashwell, Rufus Boomtown, Ollie Hootman, Barnaby Burrows, Rascal McGraw, Newt Calloway, Ace Featherstone, Axel Gainz, Barnaby Bruin, Boglurker, Boogie Tuskworth, Buster Haymaker, Chad Croakley, Chompers McFinn, Coach Hank Shelton, Corvin Blackquill, Croakley, Cyber Lion, Det. Drake Montego, Deuce Droopwell, DJ Volta Coilwave, Dr. Hugo Hue, Duke Dashwood, El Zarpazo, Ellis Velvetrope, Fenn Dustwhirl, Fishy Fred, Gorilla G, Greyfang, Kesi Tallgrass, King Waddleston, Maestro Redcrest, Master Bodhi, Maximus Cluckworth, Napsworth, Octo Buddy, Ottis Crema, Pink Mantis, Puddles Backspin, Rio Neonwing, Rollo Splitworth, Ryo Snapclaw, Seetah J. Chloth, Shiba, Sterling Purrcival, Tag Malone, Ziggy Bananas |
-| Toys (`toys`) | Bricksby, Clangers, Cpl. Tinwhistle, Pvt. Pete Plastic, Jolly Springjack, Teddy, Tik Winderly |
-| Holiday (`holiday`) | Chilly Flakesworth, Gobbles Plymouth, Hazel Hexley, Hopsworth Eggleton, Jingle Tinsel, Kris Kringleton, Punkin, Uncle Spangle |
+| Chrono Crew (`chrono`) | Sarge Tobias Crane, Clio Everwhen, Doc Seraphine Vale, Flicker, Wren Halloway, Gears Okafor, Juno Hartwell, Nova Kade, Dex Calloway, Vesper Quill, Lyra Vantis, Mags Petrov, Rocco Tickwell |
+| Soldiers & Spies (`soldiers`) | Capt. Elias Harrowgate, Col. Josiah Beaumont, Sgt. Mickey Callahan, Gefr. Otto Brandt, Pfc. Danny Okerlund, Lien Vo, Pvt. Hank Dowling, Sgt. Samir Haddad, Flt. Lt. Ember, Kenji, Azure Sentinel, Stealth Operative |
+| Everyday Folk (`folk`) | Biker Gang Girl, Bronzer, Brother Silencio, Cal, Rad Rootley, The Butcher, Sgt. Mackie, The Mechanic, Chef Basile, Cleo Groovestone, Elder Tomo, Hazmat Joe, Orange Suit Engineer, Grandpa Chains, Old Timer, Patches, Rourke, The Dapper |
+| Animalia (`animals`) | Rocket Nutley, Rowdy Gnashwell, Rufus Boomtown, Ollie Hootman, Barnaby Burrows, Rascal McGraw, Newt Calloway, Pip Quickfoot, Buster Haymaker, Ace Featherstone, Corvin Blackquill, Coach Hank Shelton, Chad Ribbington, Axel Gainz, Barnaby Bruin, Boglurker, Boogie Tuskworth, Chompers McFinn, Croakley, Cyber Lion, Kesi Tallgrass, Det. Drake Montego, Deuce Droopwell, DJ Volta Coilwave, Dr. Huego Boss, Duke Dashwood, El Zarpazo, Ellis Velvetrope, Fenn Dustwhirl, Fishy Fred, Gorilla G, Greyfang, King Waddleston, Maestro Redcrest, Master Bodhi, Maximus Cluckworth, Napsworth, Octo Buddy, Ottis Crema, Pink Mantis, Puddles Backspin, Rio Neonwing, Rollo Splitworth, Ryo Snapclaw, Seetah J. Chloth, Shiba, Sterling Purrcival, Tag Malone, Ziggy Bananas |
+| Toys (`toys`) | Bricksby, Clangers, Cpl. Tinwhistle, Pvt. Plastic, Jolly Springjack, Patchwork Polly, Teddy, Tik Winderly |
+| Holiday (`holiday`) | Hopsworth Eggleton, Cousin Spangle, Hazel Hexley, Punkin, Gobbles Plymouth, Chilly Flakesworth, Jingle Tinsel, Kris Kringleton |
 | Machines (`machines`) | Baseball Robot, Slugger Boltsworth, Botboy, CRT Robot, Emerald Robot, Field Medic Automaton, Fuse Hollister, Inspector Bigotes, Mummy Bot, T-TreeFitty |
-| Horrors & Creatures (`horror`) | Anoobys, Pharaoh Mummy Warrior, Nebka the Unwrapped, Count Bonesworth, Dez Kickley, Dog Tag Doyle, Fearsome Undead (MapMaker only), Freaky Frida, Goblina, Gorgle, Grimspire, Groaner (MapMaker only), Mujina, Shambler (MapMaker only), The Pale Stranger, Wisp Linenwick |
+| Historical (`historical`) | Astrid Stormbrand, Ulf Ravenshield, Ser Godric Vale, Ser Aldous Lionmane, Kaiser Ironhelm, Emir Tariq Falconsword, Balam Nightclaw, Talon Skycrest, Cap'n Ezra Blackwake, Mr. Gideon Tarr, Scarlet Brinewell, Lancer Mei, Imperial Guard, Valeria Sandstorm, Decimus Stonejaw, Shaka Mpande, Themba Ironspear, Kato Emberline, Dusty Ranger, Cutter McCrae, Silas Coilwhisper, Thornweaver, Genghis Khan, Julius Caesar, George Washington, Benjamin Franklin, Abraham Lincoln, Nikola Tesla, Theodore Roosevelt, Winston Churchill, George S. Patton, Albert Einstein, Sir Galloway (MapMaker only), Ser Brannock (MapMaker only) |
+| Legends (`legends`) | Tetl Stonewarden, Dredge Marrow, Ser Castor Brightmoor, Ignatius Slagg, Madame Zephyrine, Sigrun Frostmane, Aurelio Dawnmantle |
+| Otherworldly (`space`) | Ryker Voss, Dusty Orebeck, Space Marine, Spacewalker, Starfarer, The Veiled Vanguard, The Visitor, Blix Orrin, Zorp Gleebix, Ricochet, Cool Hands Rex, Iron Knight, Ser Aurelian Dawnshield, Astor Moonvale |
+| Horrors & Creatures (`horror`) | Anoobys, Pharaoh Mummy Warrior, Nebka the Unwrapped, Count Bonesworth, Dez Kickley, Dog Tag Doyle, Fearsome Undead (MapMaker only), Freaky Frida, Goblina, Gorgle, Grimspire, Groaner (MapMaker only), Mujina, Scary Larry, Shambler (MapMaker only), The Pale Stranger, Wisp Linenwick |
 
 Where a group comes from: a part-built preset has `group` on its entry in
 `CORE_LOOKS`; a whole-body character has `group` in its manifest (below,
@@ -397,6 +397,18 @@ docs/FEATURES.md, "Character Manager"), which also edits name, row, order in the
 floater = `locomotion: hover`, glider = `locomotion: roll`), variants and removal, applied by
 `node tools/content/apply-character-edits.mjs <file>`. A removal there is the full removal of 2026-11-26 ("Retired:
 removed"): `RETIRED_LOOKS` maps the id to the owner's pick, and the manifest, built files, portrait and grip fit go.
+
+**The owner's first save (2026-11-29)** went in with the tool as it came (41 characters: sizes and blood, Uncle
+Spangle → Cousin Spangle, Azure Sentinel to the Agency, Cool Hands Rex, Ser Aurelian Dawnshield and Astor Moonvale to
+Outer Space, six rows in the owner's order), and the owner's prenotes that day as a second change set through the same
+tool (Chad Croakley → **Chad Ribbington**, the lead's pick, so he no longer shares a name with Croakley; Dr. Hugo Hue →
+**Dr. Huego Boss**; Pvt. Pete Plastic → **Pvt. Plastic**; Patchwork Polly and Scary Larry characters of their own, no
+longer Teddy's and Frida's variants; Animalia's order: Pip Quickfoot in Newt Calloway's place with Buster Haymaker on
+her right, Ace Featherstone and Corvin Blackquill, Coach Hank Shelton, Chad and Axel Gainz, Cyber Lion and Kesi
+Tallgrass side by side). By hand, as no Character Manager edit covers it: Outer Space is shown as **Otherworldly** (id
+`space` kept, so saved settings, bot casts, rank titles and the star mark read as before) and the rows run Chrono Crew
+first, then Soldiers & Spies, Everyday Folk, Animalia, Toys, Holiday, Machines, Historical, Legends, Otherworldly,
+Horrors (`CHARACTER_GROUPS`, `BOT_TYPES` and the checker's `GROUPS` in that order).
 
 ## Character Designer (removed 2026-11-25)
 

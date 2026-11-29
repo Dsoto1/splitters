@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- **Character Select's rows, the owner's way.** The Chrono Crew comes first; Outer Space is now **Otherworldly** (Cool Hands Rex, Ser Aurelian and Astor Moonvale joined it) and the list ends Historical, Legends, Otherworldly, Horrors. Animalia is reordered, Patchwork Polly and Scary Larry have their own tiles, and some names changed: Chad Ribbington, Dr. Huego Boss, Pvt. Plastic, Cousin Spangle. Many characters changed size or blood.
 - **Every recorded sound in the Weapon Manager.** 479 more Sonniss recordings are in its sound picker: guns, energy shots, handling, impacts, melee, casings, explosions, thunder, loops, engines, ambience beds, doors, foley, voices, creatures, UI and sci-fi effects. Each one loads only when you preview or pick it.
 - **Character Manager (the owner's).** `?mode=characters&view=manage`: every character by row, turned round in 3D holding a weapon; rename, change row, drag the order, size, blood, voice, walker / floater / glider, variants and removal, sent as a change file that `tools/content/apply-character-edits.mjs` applies.
 - **Floaters stay upright, gliders lie low.** Hovering characters (Mujina, the Veiled Vanguard, Botboy, Wisp Linenwick) can't crouch, go prone or slide; rolling ones (the Baseball Robot, Chilly Flakesworth) can't crouch but can go prone. Bots follow the same rule.
