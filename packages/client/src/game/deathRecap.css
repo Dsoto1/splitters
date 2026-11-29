@@ -1,0 +1,28 @@
+/* The death recap (game/deathRecap.ts): under the kill cam's banner, calm (a single fade in, no flash or blinking). */
+#death-recap { position: absolute; left: 50%; bottom: 120px; transform: translateX(-50%); width: min(460px, calc(100vw - 32px)); padding: 10px 14px; box-sizing: border-box; background: rgba(12, 16, 26, 0.86); border-top: 3px solid rgba(255, 255, 255, 0.25); font: 500 13px var(--font-display); color: var(--text); pointer-events: none; z-index: 6; }
+#death-recap[hidden] { display: none; }
+#death-recap.dr-in { animation: dr-in 0.35s ease-out; }
+@keyframes dr-in { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { #death-recap.dr-in { animation: none; } }
+#death-recap .dr-head { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; font-size: 15px; }
+#death-recap .dr-head small { text-transform: uppercase; letter-spacing: 0.08em; font-size: 11px; color: var(--muted, #9aa7bd); }
+#death-recap .dr-with { color: var(--muted, #9aa7bd); }
+#death-recap .dr-icon { height: 20px; max-width: 64px; object-fit: contain; }
+#death-recap .dr-hp { margin-left: auto; font-weight: 700; }
+#death-recap .dr-rows { display: grid; gap: 4px; }
+#death-recap .dr-row { display: grid; grid-template-columns: minmax(60px, 1.1fr) minmax(60px, 1fr) 1fr 36px auto; align-items: center; gap: 8px; }
+#death-recap .dr-row.dr-killer .dr-name { font-weight: 700; }
+#death-recap .dr-name, #death-recap .dr-weapon { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#death-recap .dr-weapon { color: var(--muted, #9aa7bd); }
+#death-recap .dr-bar { height: 6px; background: rgba(255, 255, 255, 0.1); border-radius: 3px; overflow: hidden; }
+#death-recap .dr-bar i { display: block; height: 100%; opacity: 0.85; }
+#death-recap .dr-dmg { text-align: right; }
+#death-recap .dr-hits { color: var(--muted, #9aa7bd); font-size: 11px; white-space: nowrap; }
+#death-recap .dr-foot { display: block; margin-top: 6px; color: var(--muted, #9aa7bd); font-size: 11px; }
+/* A phone: smaller and higher, clear of the touch controls. */
+@media (max-height: 520px), (pointer: coarse) {
+  #death-recap { bottom: auto; top: 58px; width: min(400px, calc(100vw - 260px)); padding: 6px 10px; font-size: 11px; }
+  #death-recap .dr-head { font-size: 13px; margin-bottom: 4px; }
+  #death-recap .dr-row { grid-template-columns: minmax(50px, 1fr) minmax(50px, 1fr) 0.8fr 30px; }
+  #death-recap .dr-hits { display: none; }
+}

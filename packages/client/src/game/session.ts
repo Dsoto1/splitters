@@ -10,6 +10,11 @@ import {
   DISC_POWER_LABELS,
   classesInPlay,
   QUICK_MESSAGES,
+  RECAP_SECONDS,
+  PING,
+  PING_KINDS,
+  PING_KIND_BASE,
+  type PingKind,
   SAY_FOLLOW,
   SAY_HOLD,
   ORDER_ACKS,
@@ -192,7 +197,7 @@ import { BULLET_SPEED } from './impactVisuals.ts';
 import { bindFullscreenButton, browserTookEscape, isFullscreen, pageHoldsEscape, releasePointer, requestMouse, toggleFullscreen } from '../fullscreen.ts';
 import { testMode } from '../testMode.ts';
 import type { RendererKind } from '../engine.ts';
-import { Hud } from './hud.ts';
+import { Hud, deathCause, weaponLabel } from './hud.ts';
 import { DamageNumbers, SprayReadout, autoReloadOn } from './combatReadouts.ts';
 import { MountState, type ClientMount } from './mountState.ts';
 import { RiderPlacement } from './riderPlacement.ts';
@@ -274,6 +279,29 @@ import { VehicleCamera, rayBoxExit } from './vehicleCamera.ts';
 import { matchGoal } from './matchGoal.ts';
 import { TAB_SLOWING_TEXT, TabToll } from './tabToll.ts';
 import { KILL_CAM_SECONDS, SpectatorCam, followable, freeCamBounds, spectateRule, type CameraPose, type FreeBounds, type SpectateRule } from './spectatorCam.ts';
+
+/**
+ * How each ping looks (steady markers: no blinking or flashing, under Reduce flashing as without): its colour, icon,
+ * word on the marker, the ping wheel's name and hint, how long it lasts (ms) and what teammates read in the feed.
+ */
+const PING_STYLES: Record<PingKind | 'mark', { color: string; icon: string; word: string; name: string; hint: string; ms: number; callout: string }> = {
+  mark: { color: '#ffd24a', icon: '●', word: '', name: 'Mark', hint: 'What you aim at', ms: 6000, callout: 'Look here!' },
+  enemy: { color: '#ff3b3b', icon: '◆', word: 'Enemy', name: 'Enemy', hint: 'The one in your sights', ms: 4000, callout: 'Enemy here!' },
+  go: { color: '#4ad6ff', icon: '▲', word: 'Go', name: 'Go here', hint: 'Head for this spot', ms: 8000, callout: 'Go here!' },
+  danger: { color: '#ff9f1a', icon: '!', word: 'Danger', name: 'Danger', hint: 'Watch this spot', ms: 8000, callout: 'Danger here!' },
+  item: { color: '#7dff7a', icon: '+', word: 'Item', name: 'Item', hint: 'The pickup nearest the spot', ms: 8000, callout: 'Item here!' },
+  defend: { color: '#c39bff', icon: '■', word: 'Defend', name: 'Defend', hint: 'Hold this spot', ms: 10000, callout: 'Defend here!' },
+};
+const pingStyle = (kind: PingKind | undefined) => PING_STYLES[kind ?? 'mark'];
+const itemName = (id: string): string => {
+  try {
+    return getItem(id)?.displayName ?? 'Item';
+  } catch {
+    return 'Item';
+  }
+};
+/** What a teammate's ping says in the feed. */
+const pingCallout = (kind: PingKind | undefined, item?: string): string => (kind === 'item' && item ? `${itemName(item)} here!` : pingStyle(kind).callout);
 
 /** The quick-chat wheel's last slice on touch: open the chat box to type a line. */
 const CHAT_WHEEL_TYPE = 99;
@@ -432,6 +460,8 @@ export class GameSession {
   private readonly orderWheel = new WeaponWheel(document.getElementById('hud')!, 'order-wheel');
   /** The quick-chat wheel (the controller's d-pad up held; touch's Chat button): the quick messages on a ring. */
   private readonly chatWheel = new WeaponWheel(document.getElementById('hud')!, 'chat-wheel');
+  /** The ping wheel (the ping key held, the controller's d-pad up held, touch's Ping): Mark and the callouts. */
+  private readonly pingWheel = new WeaponWheel(document.getElementById('hud')!, 'ping-wheel');
   /** Text chat and quick messages, bottom left (chatBox.ts); the box opens with Enter or the team chat key. */
   private readonly chatBox = new ChatBox(document.getElementById('hud')!);
   /** Players muted on this device (chatMute.ts): their chat and quick messages are not shown. */
@@ -660,7 +690,7 @@ export class GameSession {
   /** Disc Arena: your power disc and throws left (PrivateState.dp). */
   private myDisc: readonly number[] | null = null;
   /** Team pings on screen: where, who (an enemy when `target` is set), until when. */
-  private pings: { id: number; at: Vec3; target?: number; until: number; from: number }[] = [];
+  private pings: { id: number; at: Vec3; target?: number; until: number; from: number; kind?: PingKind; item?: string }[] = [];
   private nextPingId = 1;
   private seat: [number, number, number] | [number, number, number, number] | null = null;
   private localStatus = 0;
@@ -1018,6 +1048,9 @@ export class GameSession {
     this.orderWheel.onPoint = (x, y) => this.input.aimWheel(x, y);
     this.orderWheel.onTouchPick = () => this.input.closeWheel(true);
     this.orderWheel.onTouchCancel = () => this.input.closeWheel(false);
+    this.pingWheel.onPoint = (x, y) => this.input.aimWheel(x, y);
+    this.pingWheel.onTouchPick = () => this.input.closeWheel(true);
+    this.pingWheel.onTouchCancel = () => this.input.closeWheel(false);
     this.chatWheel.onPoint = (x, y) => this.input.aimWheel(x, y);
     this.chatWheel.onTouchPick = () => this.input.closeWheel(true);
     this.chatWheel.onTouchCancel = () => this.input.closeWheel(false);
@@ -2416,6 +2449,8 @@ export class GameSession {
     this.wheel.dispose();
     this.orderWheel.dispose();
     this.chatWheel.dispose();
+    this.pingWheel.dispose();
+    this.hideRecap();
     this.chatBox.dispose();
     this.touch?.dispose();
     this.mapPicker?.remove();
@@ -3067,9 +3102,12 @@ export class GameSession {
             if (ev.team ? ev.team === mine : ev.s === this.slot) {
               // One ping per player at a time.
               this.pings = this.pings.filter((p) => p.from !== ev.s);
-              this.pings.push({ id: this.nextPingId++, at: { x: ev.p[0], y: ev.p[1], z: ev.p[2] }, ...(ev.t !== undefined ? { target: ev.t } : {}), until: performance.now() + (ev.t !== undefined ? 4000 : 6000), from: ev.s });
-              if (ev.s !== this.slot) this.hud.say(ev.s, ev.t !== undefined ? 'Enemy here!' : 'Look here!');
+              const kind = ev.k ?? (ev.t !== undefined ? 'enemy' : undefined);
+              this.pings.push({ id: this.nextPingId++, at: { x: ev.p[0], y: ev.p[1], z: ev.p[2] }, ...(ev.t !== undefined ? { target: ev.t } : {}), until: performance.now() + pingStyle(kind).ms, from: ev.s, ...(kind ? { kind } : {}), ...(ev.i ? { item: ev.i } : {}) });
+              if (ev.s !== this.slot) this.hud.say(ev.s, pingCallout(kind, ev.i));
             }
+          } else if (ev.e === 'recap') {
+            if (ev.s === this.slot) this.showRecap(ev);
           } else if (ev.e === 'streak') {
             const reward = STREAK_REWARDS[ev.r];
             if (reward) {
@@ -3714,15 +3752,16 @@ export class GameSession {
     for (const p of this.pings) {
       const pose = p.target !== undefined ? poses.find((q) => q.slot === p.target && q.alive) : undefined;
       const at = pose ? { x: pose.x, y: pose.y + 2.2, z: pose.z } : { x: p.at.x, y: p.at.y + 0.6, z: p.at.z };
-      const enemy = p.target !== undefined;
-      const color = enemy ? '#ff3b3b' : '#ffd24a';
-      const label = `${p.from === this.slot ? '' : `${this.hud.name(p.from)} · `}${Math.round(Math.hypot(at.x - eye.x, at.y - eye.y, at.z - eye.z))} m`;
+      const style = pingStyle(p.kind ?? (p.target !== undefined ? 'enemy' : undefined));
+      const color = style.color;
+      const what = p.kind === 'item' && p.item ? itemName(p.item) : style.word;
+      const label = `${what ? `${what} · ` : ''}${p.from === this.slot ? '' : `${this.hud.name(p.from)} · `}${Math.round(Math.hypot(at.x - eye.x, at.y - eye.y, at.z - eye.z))} m`;
       const screen = this.view.project(at);
-      if (screen && screen.x > 30 && screen.x < w - 30 && screen.y > 60 && screen.y < h - 30) list.push({ id: `ping${p.id}`, x: screen.x, y: screen.y, color, icon: enemy ? '◆' : '●', label });
+      if (screen && screen.x > 30 && screen.x < w - 30 && screen.y > 60 && screen.y < h - 30) list.push({ id: `ping${p.id}`, x: screen.x, y: screen.y, color, icon: style.icon, label });
       else {
         const bearing = Math.atan2(at.x - eye.x, at.z - eye.z) - this.input.yaw;
         const a = Math.atan2(Math.sin(bearing), Math.cos(bearing));
-        list.push({ id: `ping${p.id}`, x: w / 2 + Math.sin(a) * (w / 2 - 70), y: h / 2 - Math.cos(a) * (h / 2 - 70), color, icon: enemy ? '◆' : '●', label, edge: a });
+        list.push({ id: `ping${p.id}`, x: w / 2 + Math.sin(a) * (w / 2 - 70), y: h / 2 - Math.cos(a) * (h / 2 - 70), color, icon: style.icon, label, edge: a });
       }
     }
     this.hud.setPingMarkers(list);
@@ -3809,6 +3848,62 @@ export class GameSession {
     if (!closed || !pick) return;
     if (pick === CHAT_WHEEL_TYPE) this.openChat();
     else input.queueSay(pick);
+  }
+
+  /**
+   * The ping wheel, once a frame (the ping key or the controller's d-pad up held, touch's Ping button): Mark (what you
+   * aim at, as a tap does) and the callouts (shared PING_KINDS); with a controller, a last slice opens the quick-chat
+   * wheel (d-pad up held opened that before). Let go on one and it goes with the next input, rate-limited by the host.
+   */
+  private updatePingWheel(local: LocalPlayer): void {
+    const input = this.input;
+    input.pingOn = !!local && local.alive && !this.seat && !this.spectator && this.rules?.emotes !== false;
+    if (this.touch) this.touch.pingShown = !!this.hud.team(this.slot) || this.allied;
+    if (input.wheelOpen && input.wheelKind === 'ping' && !input.pingOn) input.closeWheel(false);
+    const byPad = input.wheelOpener === 'pad';
+    if (input.wheelOpen && input.wheelKind === 'ping') {
+      const entries = [{ code: PING, name: 'Mark', ammo: 'What you aim at', empty: false, held: false, weaponId: '' }, ...PING_KINDS.map((k, i) => ({ code: PING_KIND_BASE + i, name: pingStyle(k).name, ammo: pingStyle(k).hint, empty: false, held: false, weaponId: '' }))];
+      if (byPad && input.chatOn) entries.push({ code: CHAT_WHEEL_TYPE, name: 'Quick chat…', ammo: 'The quick messages', empty: false, held: false, weaponId: '' });
+      this.pingWheel.show(entries);
+      this.pingWheel.aim(input.wheelAim.x, input.wheelAim.y);
+      this.pingWheelBy = input.wheelOpener;
+    }
+    const closed = input.takePingClose();
+    if (closed === null && ((input.wheelOpen && input.wheelKind === 'ping') || !this.pingWheel.shown)) return;
+    const pick = this.pingWheel.hide();
+    if (!closed || !pick) return;
+    if (pick === CHAT_WHEEL_TYPE) input.openWheelFrom(this.pingWheelBy, 'chat');
+    else input.queueSay(pick);
+  }
+  private pingWheelBy: 'key' | 'pad' | 'touch' | null = null;
+
+  /** The death recap shown (deathRecap.ts, its own chunk), and a count so a late load doesn't show an old one. */
+  private recapShown = 0;
+  private recapModule: typeof import('./deathRecap.ts') | null = null;
+
+  /** Your death recap (the `recap` event): who downed you, with what, and the damage you took by source. */
+  private showRecap(ev: Extract<GameEvent, { e: 'recap' }>): void {
+    const n = ++this.recapShown;
+    const color = (slot: number) => (slot >= NPC_ID_BASE ? '#e74c3c' : (this.hud.team(slot)?.color ?? slotColor(slot)));
+    const killer = ev.k >= 0 ? { name: this.hud.name(ev.k), color: color(ev.k), weapon: ev.w, weaponName: weaponLabel(ev.w), hp: ev.hp ?? null } : null;
+    const view = {
+      killer,
+      cause: deathCause(ev.w),
+      seconds: RECAP_SECONDS,
+      sources: ev.d.map(([slot, w, damage, hits, heads]) => ({ name: slot < 0 ? deathCause(w) : slot === this.slot ? 'You' : this.hud.name(slot), color: slot < 0 || slot === this.slot ? '#c8d0dc' : color(slot), weapon: w, weaponName: slot < 0 ? '' : weaponLabel(w), damage, hits, heads, killer: slot === ev.k && w === ev.w })),
+    };
+    (window as unknown as { __recap?: unknown }).__recap = view;
+    const draw = (m: typeof import('./deathRecap.ts')) => {
+      this.recapModule = m;
+      if (n === this.recapShown && !this.closed) m.showDeathRecap($('hud'), view);
+    };
+    if (this.recapModule) draw(this.recapModule);
+    else void import('./deathRecap.ts').then(draw, () => undefined);
+  }
+
+  private hideRecap(): void {
+    this.recapShown++;
+    this.recapModule?.showDeathRecap($('hud'), null);
   }
 
   /** Open the chat box (`team`: on your team's channel), when the host relays chat and someone else is here. */
@@ -4105,6 +4200,7 @@ export class GameSession {
       this.updateWheel(local, building);
       this.updateOrderWheel(local);
       this.updateChatWheel(local);
+      this.updatePingWheel(local);
       this.touch?.update(this.touch ? this.touchContext(local) : undefined);
       const wheel = this.input.takeWheel();
       // Through a scope the wheel steps between its zoom levels instead of switching weapons.
@@ -4122,6 +4218,7 @@ export class GameSession {
       if (!out && this.outOfPlay) {
         this.specCam.reset();
         this.hud.setKillCam(null);
+        this.hideRecap();
         this.hud.setSpectating(null);
       }
       this.outOfPlay = out;
@@ -4582,7 +4679,7 @@ export class GameSession {
       // The mode's objectives (Breakthrough's in play), pinned to the rim when out of range.
       blips.push(...(this.modeHud?.minimapBlips() ?? []));
       // Pings show on the minimap too.
-      for (const p of this.pings) blips.push({ x: p.at.x, z: p.at.z, color: p.target !== undefined ? '#ff3b3b' : '#ffd24a' });
+      for (const p of this.pings) blips.push({ x: p.at.x, z: p.at.z, color: pingStyle(p.kind ?? (p.target !== undefined ? 'enemy' : undefined)).color });
       // A UAV sweep puts every enemy (and hostile NPC) on the map too.
       if (this.uav > 0) {
         for (const p of poses) {

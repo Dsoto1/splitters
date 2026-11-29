@@ -14,6 +14,9 @@ import type { VoteState } from './sim/mapVote.ts';
  * without changing gameplay code.
  */
 /** 5 (performance round 4): NPC actor IDs from 1000 (they were from 100), so a dedicated host's 128 player slots don't run into them. */
+/** The death recap (the `recap` event) covers the damage taken this long before going down (s). */
+export const RECAP_SECONDS = 10;
+
 export const PROTOCOL_VERSION = 5;
 
 export type Tuple3 = [number, number, number];

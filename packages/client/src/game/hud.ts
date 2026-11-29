@@ -51,7 +51,12 @@ const HAZARD_DEATHS: Record<string, string> = {
 };
 /** Kill-feed labels for things that aren't weapons (no model to draw an icon from). */
 const OTHER_LABELS: Record<string, string> = { 'core.overdrive': 'Overdrive', 'core.barrel': 'Barrel', 'core.wreck': '✹ Wreck', 'core.roadkill': 'Roadkill', 'core.punch': 'Punch', 'core.kick': 'Kick' };
-const weaponLabel = (id: string) => CORE_WEAPONS[id]?.displayName ?? OTHER_LABELS[id] ?? '✕';
+export const weaponLabel = (id: string) => CORE_WEAPONS[id]?.displayName ?? OTHER_LABELS[id] ?? '✕';
+/** How someone went down with nobody to blame (the death recap): "Fell", "Drowned", else the weapon's name (your own blast). */
+export const deathCause = (id: string): string => {
+  const h = HAZARD_DEATHS[id];
+  return h ? `${h[0]!.toUpperCase()}${h.slice(1)}` : weaponLabel(id);
+};
 
 export class Hud {
   private readonly root = $('hud');

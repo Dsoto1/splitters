@@ -58,6 +58,7 @@ import {
   type MountSnapshot,
   type CoverSnapshot,
   type IceSnapshot,
+  RECAP_SECONDS,
 } from '../protocol.ts';
 import { MAX_PLAYER_SLOTS, PLAYER, TICK_DT, TICK_RATE, type Stance } from './constants.ts';
 import { CORE_WEAPONS } from '../content/weapons.generated.ts';
@@ -174,8 +175,6 @@ const PING_ITEM_SNAP = 2;
 const PING_ITEM_REACH = 6;
 /** How far bots hear an enemy ping (m: a loud noise where the enemy stands). */
 const PING_HEARD = 90;
-/** The death recap covers the damage taken this long before going down (s). */
-export const RECAP_SECONDS = 10;
 
 export const COUNTDOWN_SECONDS = 3;
 /** Switch team (pause menu, Tab board, O): the shortest time between two asks by one player. */
