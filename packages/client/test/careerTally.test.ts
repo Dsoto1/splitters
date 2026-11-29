@@ -37,6 +37,19 @@ describe('career tally', () => {
     expect(t.kills).toBe(0);
   });
 
+  it('counts your assists from the kill events (not your own kills, not a team kill)', () => {
+    const t = tally();
+    t.event({ e: 'kill', killer: 2, victim: 5, weapon: 'core.rifle', as: [ME, 1] });
+    t.event({ e: 'kill', killer: 1, victim: 6, weapon: 'core.rifle', as: [2] });
+    t.event({ e: 'kill', killer: ME, victim: 7, weapon: 'core.rifle', as: [1] });
+    expect(t.assists).toBe(1);
+    const s = t.finish({ e: 'round_end', winner: null, team: 'a' }, 'core.tdm', 'a', 120_000);
+    expect(s?.assists).toBe(1);
+    expect(matchProblem(s)).toBeNull();
+    t.reset(200_000);
+    expect(t.assists).toBe(0);
+  });
+
   it('reads the result for teams, free-for-all and co-op, and skips a match you were hardly in', () => {
     const at = (ev: Extract<GameEvent, { e: 'round_end' }>, myTeam: string | null = null) => tally().finish(ev, 'core.deathmatch', myTeam, 60_000)?.result;
     expect(at({ e: 'round_end', winner: null, team: 'b' }, 'a')).toBe('loss');
