@@ -7,6 +7,9 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- **Floaters stay upright, gliders lie low.** Hovering characters (Mujina, the Veiled Vanguard, Botboy, Wisp Linenwick) can't crouch, go prone or slide; rolling ones (the Baseball Robot, Chilly Flakesworth) can't crouch but can go prone. Bots follow the same rule.
+- **St. Jasper's: a double door from DeKoven to Welles.** The 2nd-floor door under DeKoven's south stair into Welles is now the 3 m double door, as at the skyway.
+- **No more flicker on St. Jasper's bunks and fireplace.** The bunk beds' sheet, blanket fold and pillow and the dining-hall fireplace no longer shimmer where their surfaces overlapped.
 - **Fires crackle, gas hisses, gravity pulls.** What a grenade or gun leaves behind now sounds while it lasts: burning fire, a gas cloud's hiss, a smoke canister, the Gravity Grenade's pull, a burning flare; each weapon's and throwable's own "Active" sound can be picked in the Weapon Manager, where throwables now have pictures too.
 - **Grenades bounce audibly.** A grenade knocking on the ground or a wall is heard, by surface (hard ground, metal, wood, soft ground), with a "Grenade bounces" caption.
 - **Recorded vehicle engines.** Cars, tanks and trucks, hover craft and flyers each run a recorded engine that climbs with speed, in place of the synthesised drone.
