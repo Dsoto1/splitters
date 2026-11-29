@@ -8,7 +8,7 @@
 |---|---|---|
 | Weapon fire | **Sonniss recordings** (everyday guns) and the **in-house synthesiser** (`packages/client/src/audio/synth.ts`) | recorded: pistol, rifle, SMG, shotgun, sniper, heavy, revolver, the melee swing, dry fire, reloads and the weapon switch, and (pass 3) plasma, pulse, railgun, arc, vortex, disc, goo, nail, the grenade launcher and rockets; synthesised still: laser, freeze, flame, bubble, flare, swarm and flak ([pass 3](#pass-3-the-picker-filled-and-the-sci-fi-guns-recorded-2026-11-23)) |
 | Recorded (Sonniss) | Sonniss GDC bundles 2015-2020, 2026 | explosions and their debris, vehicle crashes, bullet impacts on stone, wood, metal, soft ground and glass, glass, wall and crate breaks, deaths (body falls), landing, footsteps, doors, rain and wind, splashes, the low-health heartbeat, the alarm cue, and two new ones: `bullet.flyby` (a round passing within 1.6 m of your head) and `pad.launch` (a jump pad throwing someone) |
-| Explosions | Kenney Sci-Fi Sounds (CC0) | low-frequency boom plus a debris crunch layer; a vehicle blowing up adds `explosion.vehicle` (the same booms pitched down) and a metal crash |
+| Explosions | Kenney Sci-Fi Sounds (CC0) and the Sonniss recordings | layered since 2026-11-29: a near crack and body, a far rumble delayed by distance, a room echo indoors and debris after big blasts ([below](#layered-explosions-2026-11-29)); a vehicle blowing up adds `explosion.vehicle` (the same booms pitched down) and a metal crash |
 | Vehicle crashes | Kenney Impact Sounds (CC0) | `vehicle.crash`: heavy metal and plate impacts for rams and run-overs, louder the harder the hit |
 | Weather | synthesised (`rain` and `wind` recipes) | `weather.rain` (a hiss of high noise with a patter of drop ticks) and `weather.wind` (low noise swelling in gusts, a faint whistle): 2.4 s copies faded at both ends, one every 1.2 s while it rains or blows, unpositioned, louder with the weather (`game/weatherAudio.ts`); under a roof the rain is quieter. Our own code (no recordings), so no licence to record |
 | Vehicle engines | **Freesound CC0 recordings, looped** (sound pass 2, [below](#sound-pass-2-loops-bounces-engines-ambience-2026-11-28)) | `vehicle.engine.car`, `.heavy`, `.hover`, `.flyer`: one seamless loop per vehicle while anyone rides, pitched and levelled by speed; yours round you, the nearest two others from where they are (the synthesised `engine` recipe is no longer used) |
@@ -243,6 +243,40 @@ QUEUE "The rest of the owner's Sonniss files as picker alternates" (owner, 2026-
 - **The menu's manifest:** the client imports content/sounds.json through `packages/client/soundManifestPlugin.ts`, which drops the packs, the processing settings, each variant's source file and cut (the client only counts variants: `<id>_<n>.ogg`) and the picker names, which come from `virtual:sound-labels`, imported by the Weapon Manager only. The menu's first JavaScript was 802.8 kB gzipped of 810 before this pass and 812 with the new sounds listed in full; it is 799.3 kB now.
 - **Reviewing:** the Weapon Manager (`?mode=weapons&view=manage`): a weapon's Fire, Reload, Explosion or Active slot → Change… lists every group; ▶ previews (it loads that one file), Use picks it. Engines and ambience beds can be heard there too; making one a vehicle's engine or a theme's bed is a content change (`ENGINE_SOUNDS`, map/ambience.ts), not a picker pick.
 
+## Layered explosions (2026-11-29)
+
+QUEUE "Layered explosions" (owner, 2026-11-29: "we need better explosions sounds"). Before, every blast played the one `explosion` boom and the `explosion.debris` crunch. Now a blast is up to four recordings at once (`packages/client/src/audio/explosionLayers.ts`, played by `game/sessionAudio.ts`):
+
+| Layer | What it is | How it plays |
+|---|---|---|
+| **crack** | the near snap | at once; whole to 10 m, gone by 50 m; louder against the body the smaller the blast; pitch 1.12 (pop) to 0.92 |
+| **body** | the boom | at once; level 0.6 (pop) to 1.0 (big), pitch 1.12 to 0.85; a little quieter far off. **A weapon's Explosion pick in the Weapon Manager is the body** (at its own pitch); the other layers still play under it |
+| **rumble** | the far layer | delayed by the distance at 343 m/s, low-passed (3 kHz near, 220 Hz floor: 3000 / (1 + d / 40)), louder far off (0.35 near to 1 at 100 m) and for big blasts; pitch 1 to 0.85 |
+| **debris** | rubble falling | only after a big blast (size 0.55 or more) or a vehicle, 0.2-0.45 s after the hit plus the sound's travel |
+
+- **Size** comes from the blast's radius (the explode event's `r`; damage follows radius in the weapon tables): 0 at 1.5 m (the ammo box cook-off, the small splash guns), about 0.2 for a 2.5 m grenade pop, 0.55 for a 4.5 m rocket or airstrike bomb, 1 at 7 m and over, and a vehicle going up is always 1 (it keeps its `explosion.vehicle` layer and metal crash too).
+- **Indoors**: when a roof or the floor above covers the blast (the view's `roofOver`, the straight-up raycast the weather and the indoor fill use), the crack and body (and half as much of the debris) also go to a shared **room echo**: one convolver for the whole app (`AudioSystem`, `echoImpulse`: four early reflections and a 0.6 s tail, made once), send 0.3 (pop) to 0.6 (big); the rumble is halved there.
+- **Several recordings per layer**: each layer picks at random from its list, never the same take twice running (`NoRepeat`). Each take has a `trim` (dB) that levels it to its layer, and crack and body takes a `skip` (s) so the hit lands with the blast (30 ms before the take's peak; `explosion` plays as it always did).
+- **Voices**: each layer is an ordinary world voice (the usual caps: 6 per sound, 40 in all, the farthest given up first); a burst of blasts (more than 3 within 150 ms of each other, an airstrike) plays only the body past the third. The plan reuses its objects and the play options are one reused object, so a blast allocates nothing but its Web Audio nodes. The sfx volume (the master) covers every layer and the echo.
+- **Captions unchanged**: only the body captions ("Explosion", as before); the other layers play with the caption key `explosion.debris`, which captions nothing. Nothing is drawn, so Reduce flashing is unaffected.
+- **Loading**: the layers' recordings are `lazy` picker sounds; SessionAudio asks for them with the weapons' own (about 300 KB of Opus with a match's sounds).
+
+### Which recording is in which layer
+
+Sorted without listening by `node tools/content/explosion-layers.mjs` (`--write` updates the table): it decodes each shipped file and measures `length` (to 40 dB under its peak), `loud` (the loudest 50 ms, at its gain), `attack` (onset to peak), `head` (the spectral centroid of the first 120 ms), `centroid` (of the whole) and `low` (energy share under 150 Hz). The rule (`layerOf`): labelled debris → debris; peak more than 340 ms in (a swell) → unused; 2.5 s or longer and soft-fronted (peak 60 ms or more in) or thin in the lows (under 30 %) → rumble; under 2 s with a bright front (head 800 Hz or more) → crack; the rest → body (`explosion` is always a body). The result, in `content/explosion-layers.json`:
+
+| Layer | Recordings (measures: length s, attack ms, head Hz, centroid Hz, low share) |
+|---|---|
+| crack | `explosion.alt.4` GORE Head Explode 6 (1.57, 100, 872, 2245, 0.38); `explosion.alt.5` Bluezone BC0237 impact 017 (0.95, 230, 1231, 433, 0.72) |
+| body | `explosion` Bluezone explosion outdoors large 005 (2.0, 310, 628, 307, 0.51); `explosion.alt.3` Future Weapons 3 Grenade Launcher 2 Hit 2 (1.21, 80, 345, 397, 0.63); `explosion.alt.7` BROKEN EXPLOSION Boomy Crack (3.29, 0, 338, 214, 0.63) |
+| rumble | `explosion.alt.1`, `explosion.alt.2` the beep-mine explosions (3.5, 180, very low: 0.93 and 0.96); `explosion.thunder.1` to `.4` (3.4-3.5, 20-170 ms, 205-394 Hz) |
+| debris | `explosion.debris` Bluezone debris falling rock dust 002; `explosion.alt.10` Woosh Debris |
+| unused | `explosion.alt.6` transition whoosh hit (peak 360 ms in), `explosion.alt.8` Reverse Explosion (2060 ms), `explosion.alt.9` Planes Takeoff BOOM (3010 ms): swells that would put the hit late; still in the picker |
+
+**Changing it**: move an id between the lists in `content/explosion-layers.json` (any sound id works, a Weapon Manager alternate too), and add it to `"pinned"` so a later `--write` keeps it there; `trim` and `skip` are per id. The unit tests (`packages/client/test/explosionLayers.test.ts`, `tools/content/test/explosion-layers.test.mjs`) hold the table to the rule for ids not pinned.
+
+**Hearing it**: in any match, throw a grenade (a small pop: crack and body) and fire the Rocket Launcher or call an airstrike (the big boom, its rumble and debris); stand 60-150 m from a fight to hear the rumble arrive after the flash, and set one off inside a building for the room echo. The e2e flow `offline` sets off a 6 m blast 30 m away and checks its layers.
+
 ## Sound captions (2026-11-24)
 
 The owner's ask (2026-11-19, "A"): important sounds shown on screen for hard-of-hearing players and phone play with the sound off. **Options → Accessibility → Sound captions**: **Off** (the default), **On** ("Gunfire ×3"), or **On, with direction** ("Gunfire, left ×3", "Grenade! behind", "Footsteps, far right"). Kept in the browser (`tiletrigger.captions`) and, signed in, on the account (the profile's new `prefs` map): Options shows and saves the account's value, and a match brings the browser in step with the account as it starts (`game/prefSync.ts`, in-match code; the menu's first load stays at its budget). An older hub keeps it in the browser only; the hub needs a redeploy for it.
@@ -297,4 +331,4 @@ The owner's ask (2026-11-19, "A"): important sounds shown on screen for hard-of-
 
 - **Laser, freeze, flame, bubble, flare, swarm and flak are synthesised** (the everyday guns are recorded since the Sonniss pass, ten sci-fi and launcher sounds since pass 3).
 - **Ogg Vorbis** files may not decode on older Safari versions. Those sounds are skipped and the game keeps running. Add an AAC/MP3 copy in the build if Safari matters before then.
-- No occlusion (sounds pass through walls) or reverb zones yet. Grenade bounces on a wall take the sound of the floor under them (the surface is looked up straight down). Footsteps on roads (paths) follow the terrain cell under them, not the road's look. Remote reloads aren't audible because snapshots don't carry them.
+- No occlusion (sounds pass through walls) or reverb zones yet (blasts under a roof get a room echo: [Layered explosions](#layered-explosions-2026-11-29)). Grenade bounces on a wall take the sound of the floor under them (the surface is looked up straight down). Footsteps on roads (paths) follow the terrain cell under them, not the road's look. Remote reloads aren't audible because snapshots don't carry them.
