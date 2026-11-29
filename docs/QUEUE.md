@@ -51,10 +51,7 @@ Everything else keeps its place below these.
 ## Ready to land
 (`branch · green sha · run`; the next train takes them all in this order)
 
-- `wip/ci-recurring-1128` · da3a3b96 · run 46157680181 (recurring CI failures fixed: dead fresh bodies posed, characters3 holds the round, lighter plain-fireball fallback; lane B)
 - `wip/weapons-replace-4` · 82b5b5e2 · run 46237956514 (weapon replacements batch 4: the last Replace rows, grenades and projectiles, the Rocket Launcher aimed beside its tube, plain scopes on the Lever-Action and Crossbow; lane B) **Dropped from train 20261129-104354 (lead): with it, matches run much slower: hostcontrols 1419 s and chat 841 s on its own check (FLAKY) against 335-562 s / 125-261 s on other branches; likely every new match view preloading every gun's base model per scene (view.ts ~971, ModelLibrary per view) plus ~4 MB more models. Back to lane B to fix the slowdown; weapons-replace-5 builds on it.**
-- `wip/fixes-20261129` · 6c205ae8 · 46218442244 (fix batch 2026-11-29: stances for floaters and gliders; St. Jasper's DeKoven→Welles double door; bunk bed and fireplace z-fighting)
-- `wip/assists-1129` · d5719b09 · run 46261738663 (assists in every mode: K / A / D, the assister in the kill feed, a quiet Assist note, the player's own rank points and career, never the team score; lane A helper)
 - (earlier, none; 2026-11-28: chars-round-d landed in train 9808d9f; tablet-defaults landed in train beaa20d. Earlier today: weapons-replace-3 + profile-optics in 06f1b5f.)
 - wip/bot-move-1128 · d80339c0 · 46211885469 (bots move like people, step 1; perf (mass) failed once on a 1400 ms ragdoll stall, a known flake: 5.5 ms locally, green on its re-run)
 
@@ -299,6 +296,7 @@ Everything else keeps its place below these.
 - ? · B · Packed inputs to cut upload bandwidth.
 
 ## Done (last week)
+- **2026-11-29** train check/train-20261129-141235 (11a7a6c, run 46271575309), landed by the splitters lead: bots move like people, step 1 (`wip/bot-move-1128`); fix batch 11-29 (`wip/fixes-20261129`: floater/glider stances, the DeKoven–Welles double doors, the bunk and fireplace flicker, blastview's warm-up wait); assists in every mode (`wip/assists-1129`, player score only); recurring CI failures fixed (`wip/ci-recurring-1128`, lane B); weapon attachments (`wip/attachments`, lane B); the vehicles engine check counts loops already playing (`wip/engine-check-fix`).
 - **2026-11-29** train check/train-20261129-113141 (4ffd2e0, run 46257691805), landed by the splitters lead: a weapon picker in the practice range, and a lean range (`wip/range-picker`, lane B).
 - **2026-11-29** `wip/sound-pass-2` (green c1568fe1, run 46208642486; perf flake passed on its one re-run), landed alone by the splitters lead: sound pass 2 (map format v57): the Weapon Manager's Active slot (fire, gas, smoke, gravity pull, flare loops) and throwable pictures; grenade bounces by surface; recorded engine loops; ambience beds by theme (MapMaker Ambience); captions. All 28 sounds Freesound CC0. Owner to listen: bed and loop levels; the Grenade Launcher back to its recorded report?
 - **2026-11-28** train check/train-20261128-221214 (6a42ec6, run 46195474419), landed by the splitters lead: rollers' hit shapes stand in every stance, as drawn (Baseball Robot, Chilly Flakesworth; `wip/rollers-hitshapes`, lane B).
