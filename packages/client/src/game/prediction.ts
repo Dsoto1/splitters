@@ -1,4 +1,4 @@
-import { attachmentMods } from '@tiletrigger/shared/attachments';
+import { attachmentMods, bracedMods, fittedWeapon } from '@tiletrigger/shared/attachments';
 import { myOpticsNow } from '../opticPrefs.ts';
 import {
   inHand,
@@ -342,7 +342,9 @@ export class LocalPlayer {
   }
 
   get weapon(): WeaponDefinition | undefined {
-    return weaponByCode(this.held);
+    // As the host fits it: an extended magazine's rounds and reload (sim/attachments.ts fittedWeapon).
+    const def = weaponByCode(this.held);
+    return def && fittedWeapon(def, attachmentMods(def.id, myOpticsNow()));
   }
 
   /** Owned weapon codes in slot order (for wheel cycling and number keys). */
@@ -632,7 +634,7 @@ export class LocalPlayer {
       this.startReload();
       if (paired) this.startReloadOff();
     }
-    const gp = gunplayWith(def, attachmentMods(def.id, myOpticsNow()));
+    const gp = gunplayWith(def, bracedMods(attachmentMods(def.id, myOpticsNow()), this.state.stance ?? 0));
     // As the host: the input's fire mode for the gun in hand (absent: the one it has).
     if (!this.seatGun && input.fireMode !== undefined && def.fireModes) this.appliedModes.set(this.held, clampFireMode(def, input.fireMode));
     const firing = firingOf(def, this.seatGun ? 0 : this.appliedModes.get(this.held));
@@ -795,7 +797,7 @@ export class LocalPlayer {
   /** A primary round: spread from the gunplay model, then the recoil kick (as the server does in Match.fire). */
   private primaryShot(def: WeaponDefinition, input: PlayerInput, ammo: [number, number, number, number], firing?: Firing, paired: AkimboSpec | null = null): PredictedShot {
     // With your attachments on it, as the host has them (your loadout's picks: sim/attachments.ts).
-    const gp = gunplayWith(def, attachmentMods(def.id, myOpticsNow()));
+    const gp = gunplayWith(def, bracedMods(attachmentMods(def.id, myOpticsNow()), this.state.stance ?? 0));
     const aim = this.shotAim(input);
     const run = this.prevPos ? Math.hypot(this.state.pos.x - this.prevPos.x, this.state.pos.z - this.prevPos.z) / TICK_DT / PLAYER.runSpeed : 0;
     const ctx = { run, airborne: !this.state.grounded, stance: STANCE_SPREAD[this.state.stance ?? 0] ?? 1 };
