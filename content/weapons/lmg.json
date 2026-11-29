@@ -29,7 +29,7 @@
     "impactSound": "impact.hard.3",
     "muzzleAt": [0, 0.075, 0.5],
     "fallback": "weapons/lmg.glb",
-    "sound": "fire.heavy.5",
+    "sound": "fire.heavy.5.fast",
     "reloadSound": "reload.scifi"
   },
   "notes": {

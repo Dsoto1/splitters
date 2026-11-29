@@ -123,7 +123,7 @@
         "bounce": 0.3,
         "zone": { "kind": "singularity", "radius": 7, "seconds": 2 }
       },
-      "activeSound": "fire.vortex.d",
+      "activeSound": "fire.vortex.d.loop",
       "view": { "model": "guns/vortex_grenade.glb" }
     },
     {

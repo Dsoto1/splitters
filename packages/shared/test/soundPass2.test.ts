@@ -60,9 +60,9 @@ describe('active sounds', () => {
     expect(zoneActiveSound('toxic', 0)).toBe('loop.gas');
     expect(zoneActiveSound('singularity', zoneMakerCode('core.vortex'))).toBe('loop.pull');
     expect(zoneActiveSound('oil', zoneMakerCode('core.oil_slicker'))).toBeNull();
-    // The Flare Gun's fire burns as a flare (its own pick, content/weapons/flare_gun.json).
-    expect(CORE_WEAPONS['core.flare_gun']!.view.activeSound).toBe('loop.flare');
-    expect(zoneActiveSound('fire', zoneMakerCode('core.flare_gun'))).toBe('loop.flare');
+    // The Flare Gun's fire burns as a flare: its own pick, the fuse (the owner's, 2026-11-29; content/weapons/flare_gun.json).
+    expect(CORE_WEAPONS['core.flare_gun']!.view.activeSound).toBe('loop.flare.b');
+    expect(zoneActiveSound('fire', zoneMakerCode('core.flare_gun'))).toBe('loop.flare.b');
     // Oil the Oil Slicker laid, set alight, is a fire: the fire's own loop, not the oil's pick.
     expect(zoneActiveSound('fire', zoneMakerCode('core.oil_slicker'))).toBe('loop.fire');
     expect(activeSoundOf('none', { zone: 'fire' })).toBeNull();

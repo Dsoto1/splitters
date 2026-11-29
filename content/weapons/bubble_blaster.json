@@ -38,7 +38,7 @@
     },
     "sound": "fire.pulse.3",
     "reloadSound": "reload.scifi",
-    "activeSound": "fire.goo.c",
+    "activeSound": "fire.goo.c.loop",
     "impactSound": "impact.flesh.15",
     "explosionSound": "impact.hard.3"
   },
