@@ -1,0 +1,154 @@
+import { Color3 } from '@babylonjs/core/Maths/math.color';
+import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
+import { CreateCylinder } from '@babylonjs/core/Meshes/Builders/cylinderBuilder';
+import type { Mesh } from '@babylonjs/core/Meshes/mesh';
+import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
+import type { Scene } from '@babylonjs/core/scene';
+import { reduceFlashing } from './reduceFlashing.ts';
+import type { WeaponDefinition, WeaponHold } from '@tiletrigger/shared';
+import { ATTACHMENT_KINDS, WEAPON_ATTACHMENTS, attachmentKeyOf, attachmentMods, attachmentsOn, type AttachmentKind, type AttachmentMods } from '@tiletrigger/shared/attachments';
+import { picksFor } from './optics.ts';
+
+/**
+ * Weapon attachments on the gun as drawn (QUEUE Features "Weapon attachments"; content/attachments.json; shared
+ * sim/attachments.ts): the suppressor, compensator, muzzle brake or flash hider at the muzzle, the foregrip under the
+ * handguard, each its own model placed on the gun's anchor (measured by tools/content/attachments.mjs) at the gun's
+ * scale, for everyone (your own copy in the gun's rendering group). A muzzle attachment moves the muzzle (the flash, the
+ * tracers) to its front end; a foregrip takes the support hand. Which a player carries: their picks (yours from your
+ * loadout, others' from the roster: optics.ts picksFor).
+ */
+
+export type AttachmentModelLoader = (path: string) => Promise<TransformNode>;
+type Carried = AttachmentKind & { id: string };
+
+/** The attachments `def` carries in the hands of the player in `slot` (no slot: yours), slot → kind. */
+export const attachmentsFor = (def: Pick<WeaponDefinition, 'id'>, slot?: number): Partial<Record<'muzzle' | 'underbarrel' | 'side' | 'magazine', Carried>> => attachmentsOn(def.id, picksFor(slot));
+
+/** Their mods (the flash's size, the shot's loudness and muffling, how far it is heard). */
+export const attachmentModsFor = (def: Pick<WeaponDefinition, 'id'>, slot?: number): AttachmentMods => attachmentMods(def.id, picksFor(slot));
+
+/** The models of the attachments you picked (warmed with the match's view, so they are on your guns at once). */
+export function pickedAttachmentModels(): string[] {
+  const out = new Set<string>();
+  for (const [key, kind] of Object.entries(picksFor())) if (attachmentKeyOf(key) && ATTACHMENT_KINDS[kind]) out.add(ATTACHMENT_KINDS[kind]!.model);
+  return [...out];
+}
+
+/** A key naming what `def` carries (the view rebuilds a gun when it changes). */
+export function attachmentSig(def: Pick<WeaponDefinition, 'id'>, slot?: number): string {
+  const a = attachmentsFor(def, slot);
+  return `${a.muzzle?.id ?? ''}/${a.underbarrel?.id ?? ''}/${a.side?.id ?? ''}/${a.magazine?.id ?? ''}`;
+}
+
+/** How far (model m) a muzzle attachment moves the muzzle forward: its length at the gun's scale. */
+export function muzzleReach(def: Pick<WeaponDefinition, 'id'>, slot?: number): number {
+  const m = attachmentsFor(def, slot).muzzle;
+  const g = WEAPON_ATTACHMENTS[def.id]?.muzzle;
+  return m && g ? m.half[2] * 2 * g.scale : 0;
+}
+
+/**
+ * The hold on `def` with its attachments: a foregrip takes the support hand (its `hand` point under the handguard's
+ * anchor, at the gun's scale); anything else, its own.
+ */
+export function holdWith(def: WeaponDefinition, hold: WeaponHold, slot?: number): WeaponHold {
+  const u = attachmentsFor(def, slot).underbarrel;
+  const g = WEAPON_ATTACHMENTS[def.id]?.underbarrel;
+  // (A bipod folds under the handguard: the hand stays where it was.)
+  if (!u || !g || hold.style !== 'long' || u.deployed) return hold;
+  const h = u.hand ?? [0, -u.half[1], 0];
+  return { ...hold, support: [g.at[0] + h[0] * g.scale, g.at[1] + h[1] * g.scale, g.at[2] + h[2] * g.scale] };
+}
+
+/**
+ * Put `def`'s attachments on its model `gun` (a node in the model's own space): each kind's model, its rear end at the
+ * muzzle point or its top at the underbarrel anchor, at the gun's scale. `own`: your first-person gun (drawn in the
+ * gun's rendering group). Returns their root (disposed with the gun), or null when it carries none.
+ */
+export function attachAttachments(gun: TransformNode, def: WeaponDefinition, own: boolean, carried: ReturnType<typeof attachmentsFor>, load: AttachmentModelLoader): TransformNode | null {
+  const slots = WEAPON_ATTACHMENTS[def.id];
+  if (!slots || !Object.values(carried).some(Boolean)) return null;
+  const scene = gun.getScene();
+  const root = new TransformNode(`attachments_${def.id}`, scene);
+  root.parent = gun;
+  const put = (holder: TransformNode, path: string) =>
+    void load(path).then(
+      (node) => {
+        if (holder.isDisposed()) return node.dispose();
+        node.parent = holder;
+        for (const m of node.getChildMeshes()) {
+          m.isPickable = false;
+          if (own) m.renderingGroupId = 1;
+        }
+      },
+      () => undefined,
+    );
+  for (const slot of ['muzzle', 'underbarrel', 'side', 'magazine'] as const) {
+    const k = carried[slot];
+    const g = slots[slot];
+    if (!k || !g) continue;
+    const holder = new TransformNode(`attachment_${slot}`, scene);
+    holder.parent = root;
+    // Its rear end at the muzzle point, its top at the underbarrel or magazine anchor, its right side on the handguard's
+    // left (models are built centred on their bounds).
+    const s = g.scale;
+    holder.position.set(g.at[0] - (slot === 'side' ? k.half[0] * s : 0), g.at[1] - (slot === 'underbarrel' || slot === 'magazine' ? k.half[1] * s : 0), g.at[2] + (slot === 'muzzle' ? k.half[2] * s : 0));
+    holder.scaling.setAll(s);
+    if (k.turn) holder.rotation.y = (k.turn * Math.PI) / 180;
+    put(holder, k.model);
+    // A bipod: folded under the handguard, its deployed legs instead crouched or prone (setBraced).
+    if (k.deployed && k.deployedHalf) {
+      const legs = new TransformNode('attachment_deployed', scene);
+      legs.parent = root;
+      legs.position.set(g.at[0], g.at[1] - k.deployedHalf[1] * s, g.at[2] + k.half[2] * s * 0.6);
+      legs.scaling.setAll(s);
+      legs.setEnabled(false);
+      put(legs, k.deployed);
+    }
+    if (k.beam) beamOn(holder, k, own, scene);
+  }
+  return root;
+}
+
+/** A bipod's legs down (crouched or prone) or folded under the handguard, on a gun built by attachAttachments. */
+export function setBraced(root: TransformNode | null | undefined, braced: boolean): void {
+  if (!root) return;
+  const legs = root.getChildTransformNodes(true).find((n) => n.name === 'attachment_deployed');
+  if (!legs || legs.isEnabled(false) === braced) return;
+  legs.setEnabled(braced);
+  const folded = root.getChildTransformNodes(true).find((n) => n.name === 'attachment_underbarrel');
+  folded?.setEnabled(!braced);
+}
+
+/** How far a beam is drawn (m): a laser's line, a rail light's soft cone. */
+const LASER_LENGTH = 40;
+const LIGHT_LENGTH = 6;
+
+/**
+ * A side-rail laser's or light's beam from its front (Reduce flashing: always steady, never blinking; with the setting
+ * on, dimmer: the laser's line fainter, the light's cone fainter still): a thin red line or a soft pale cone, unlit
+ * and drawn without depth writes, so it neither lights the world nor flickers.
+ */
+function beamOn(holder: TransformNode, k: AttachmentKind, own: boolean, scene: Scene): void {
+  const laser = k.beam === 'laser';
+  // A light's cone seen from behind your own gun is only a pale haze over the middle of the view: others see it.
+  if (!laser && own) return;
+  const calm = reduceFlashing();
+  const length = laser ? LASER_LENGTH : LIGHT_LENGTH;
+  const mesh: Mesh = CreateCylinder(`beam_${k.beam}`, laser ? { height: length, diameter: 0.004, tessellation: 6 } : { height: length, diameterTop: 1.6, diameterBottom: 0.04, tessellation: 16, cap: 0 }, scene);
+  const m = new StandardMaterial(`beamMat_${k.beam}`, scene);
+  m.disableLighting = true;
+  m.emissiveColor = laser ? new Color3(1, 0.12, 0.08) : new Color3(1, 0.96, 0.85);
+  m.alpha = laser ? (calm ? 0.35 : 0.6) : calm ? 0.05 : 0.09;
+  m.disableDepthWrite = true;
+  m.backFaceCulling = false;
+  mesh.material = m;
+  mesh.isPickable = false;
+  mesh.metadata = { effect: true };
+  mesh.parent = holder;
+  // Along +z from the front of the attachment (the holder's scale undone: a beam is world-sized).
+  mesh.rotation.x = Math.PI / 2;
+  mesh.position.z = k.half[2] + length / 2 / (holder.scaling.z || 1);
+  mesh.scaling.setAll(1 / (holder.scaling.x || 1));
+  // (In the world's rendering group even on your own gun: walls hide it, as they would a real beam.)
+}

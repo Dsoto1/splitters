@@ -53,11 +53,12 @@ export interface CheckpointPlayer {
   py?: string;
   look: string;
   team: string | null;
-  /** Kills, deaths, self-kills and objective plays. */
+  /** Kills, deaths, self-kills, objective plays and assists. */
   k: number;
   d: number;
   x?: number;
   o?: number;
+  a?: number;
   alive: boolean;
   /** Alive: where they stand, which way they face, health and armour. */
   p?: [number, number, number];
@@ -198,6 +199,8 @@ function parsePlayer(v: unknown): CheckpointPlayer | null {
   const ob = int(o.o, 0, 100_000);
   if (x) p.x = x;
   if (ob) p.o = ob;
+  const as = int(o.a, 0, 100_000);
+  if (as) p.a = as;
   if (p.alive && Array.isArray(o.p) && o.p.length === 3) {
     const xyz = o.p.map((c) => num(c, -POS_LIMIT, POS_LIMIT));
     if (xyz.every((c) => c !== null)) p.p = xyz as [number, number, number];

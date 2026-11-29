@@ -7,6 +7,7 @@
   "look": "core.roosevelt",
   "group": "historical",
   "blood": "red",
+  "loadout": ["core.revolver", "core.lever_action"],
   "nameTheme": "cowboy",
   "bio": "Speaks softly. The stick is a rifle.",
   "body": "male",

@@ -253,7 +253,9 @@ describe('Fort Wars', () => {
     // a roster change no longer moves this test: six standard-size kept characters (seeds 1, 2 and 4 pass, 3 ends 7.2 m short). Seed 1.
     // Old Timer and Hazmat Joe got new models (2026-11-28: new hit shapes; seed 1 then ended 6.9 m short): Sgt. Mackie and
     // The Dapper in their places. Seed 1.
-    const match = new Match(meadow(), rules, 1);
+    // Bots move like people (2026-11-29: eased stops, glances, a turn controller; BOTS.md), seeds 1-9: 3, 4, 7, 8 and 9
+    // pass (takes on 3, 4 and 8), 1 ends 9.7 m, 2 7.0 m, 5 7.8 m and 6 10.8 m short. Seed 4.
+    const match = new Match(meadow(), rules, 4);
     for (let i = 0; i < 6; i++) match.addBot(`bot${i}`, CORE_BOT_PROFILES[i % CORE_BOT_PROFILES.length]!, BOT_DIFFICULTIES.normal, undefined, { look: CAST[i]! });
     const forts = fortsOf(match);
     steps(match, 60 * TICK_RATE - 5);

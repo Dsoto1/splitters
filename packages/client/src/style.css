@@ -1229,6 +1229,10 @@ html.touch .char-spin .spin-label kbd { display: none; }
 #headshot.on { animation: headshot-pop 0.9s ease-out; }
 @keyframes headshot-pop { 0% { opacity: 0; transform: translateX(-50%) scale(1.6); } 12% { opacity: 1; transform: translateX(-50%) scale(1); } 70% { opacity: 1; } 100% { opacity: 0; transform: translateX(-50%) translateY(-10px); } }
 #feed .hs { color: #ff4b4b; margin-left: 4px; }
+/* Assists: the assister small after the killer; your own assist a quiet note under the crosshair (no flash, eased). */
+#feed .feed-as { font-size: 0.78em; font-weight: 500; opacity: 0.85; margin: 0 2px 0 4px; }
+#assist-note { position: absolute; left: 50%; top: calc(50% + 30px); transform: translateX(-50%); font: 600 12px var(--font-display); letter-spacing: 0.08em; text-transform: uppercase; color: rgba(214, 226, 240, 0.85); text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6); opacity: 0; transition: opacity 0.5s ease-out; pointer-events: none; }
+#assist-note.on { opacity: 0.85; transition: opacity 0.25s ease-in; }
 /* A soldier's rank badge before their name (game/insigniaSvg.ts), in the name's colour. */
 #feed svg.ins { width: 1.15em; height: 1.15em; margin-right: 4px; vertical-align: -0.22em; }
 /* Team symbols beside team colours (Colour vision; game/teamSymbols.ts): small, in the name's colour. */

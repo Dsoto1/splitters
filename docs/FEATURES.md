@@ -87,11 +87,33 @@ An owner and team tool on the weapon tuning page (`?mode=weapons&view=manage`; c
 6. **Add a note** or suggestion ("make this louder", "needs a scope") for the team.
 7. **Reset** a weapon, or everything, to how it is in the game.
 
+**Character loadouts** (owner, 2026-11-28; after the throwables): every character with a thematic loadout (docs/CHARACTERS.md, "Thematic loadouts"), a card each; a card opens up to four picks of hand-held weapons, the last in hand, and **Add a character** gives one to another. They go out in the change file's `characters` block, which `apply-weapon-edits.mjs` writes into the character manifests.
+
 **How a change reaches the game, in plain steps:**
 1. The edits stay in the owner's browser (this device only) until sent.
 2. **Send changes** shows what changed and the change file (JSON, versioned): **Download** it (put it in Google Drive) or **Copy** it (paste it to a session in chat).
 3. The session saves it and runs `node tools/content/apply-weapon-edits.mjs <file>` (`--check` to only check). It refuses the whole file if anything is wrong (unknown weapon or sound, a stat out of range, a newer version, hiding the base kit), warns where the repo changed since the page saw it, writes the edits into `content/weapons/<name>.json` and `content/weapon-sets.json` (untouched lines stay as they were), adds each note to docs/QUEUE.md under "Weapon notes from the owner", rebuilds the weapon, pickup, set and Roulette tables and prints a summary.
 4. The session runs `pnpm content:rebuild` (and rewrites the resolved-weapons fixture the tool names), checks and lands it like any change (a check run, then a train). Until it lands, the game is unchanged.
+
+### Character Manager (the owner's, `?mode=characters&view=manage`)
+An owner and team tool beside the character viewer (`?mode=characters&view=manage`, or the viewer's **Manage ▸**; client `tools/characterManager.ts` and `tools/characterManagerData.ts`, loaded only when opened, never in the menu's bundle). Like the Weapon Manager, it changes nothing in the game by itself: it makes a change file, and a session applies it in the repo.
+
+**What it shows:** every character by its Character Select row (each row in Character Select's order, a character's variants after it, dashed), then MapMaker only, NPC only and Marked for removal; its picture; Edited and Removed badges. Filters: All, Edited; a search box. The picked character stands on the right in 3D at its (edited) size, turning (◀ ▶ step it, Turning / Still), holding a weapon picked from a list (empty-handed, pistol, rifle, shotgun, sniper, Spin Gun, launcher, knife). A phone stacks the view over the list.
+
+**What the owner can do** (pick a character):
+1. **Rename** it (1-24 characters; refused if another character, a bot (botNames.ts) or an NPC role (content/npcs.json) has the name).
+2. **Row**: its group (Character Select's rows; Soldiers & Spies asks for Army or Agency). Its variants move with it.
+3. **Order**: drag its card within its row (or Earlier / Later). The row's order becomes one list in `CHARACTER_NEIGHBOURS` (looks.ts).
+4. **Size** (small, standard, large), **blood**, **voice** (by its body, man, woman, deep, high, child, elder, robot, creature, spirit, silent: kept as `voice` in its manifest for the character voices to come; nothing speaks yet) and **movement**: walker (walks), floater (hovers clear of the ground, `locomotion: hover`), glider (rolls or glides on what it has, `locomotion: roll`).
+5. **Variants**: make it a variant of a character in the same row (its label on the variant picker; the base gets "Classic" until named), or a character of its own again.
+6. **Mark for removal**, naming who plays instead (a saved pick, setup or map naming it plays that one); undo with Keep it.
+7. **Note** for the team; **Reset** one, or **Reset all**.
+
+**How a change reaches the game:**
+1. The edits and dragged rows stay in the owner's browser (this device only) until sent.
+2. **Send changes** shows what changed and the change file (JSON, `tiletrigger.character-edits` v1; the format is `tools/content/character-edits-format.mjs`): **Download** it or **Copy** it (paste it to a session).
+3. The session runs `node tools/content/apply-character-edits.mjs <file>` (`--check` to only check, `--no-build` to skip the generator). It refuses the whole file if anything is wrong (unknown looks, values off the lists, a taken name, a variant without a base of its row, a removal without a current replacement, then every manifest check on the manifests as they would be), and otherwise writes `content/characters/<id>.json` (untouched lines kept), `CHARACTER_NEIGHBOURS` and, for a removal, `RETIRED_LOOKS` (older entries that led to the removed look lead to its replacement, one step) and `NPC_ONLY_PLAYS`, and deletes the removed character's manifest, built files (by `content/meshy.lock.json`), portrait (and its `portraitIndex.ts` line) and grip fit; notes go to docs/QUEUE.md under "Character notes from the owner". It rebuilds the character tables and lists files that still name a removed look (tests, NPC roles, Roulette: point them at a current look).
+4. The session runs `pnpm content:rebuild`, checks and lands it like any change.
 
 ### Throwables
 
@@ -228,6 +250,9 @@ Portals appear only on pantry_raid and sandfall_colosseum.
 - **Preloaded while the menu sits idle** (main.ts `prefetchPlay`; docs/LOADING.md, "One-tap Play"): that map's file, the match code, a match worker started with the map's navmesh built for those rules, and the weapon files the match starts with and its pickups hold. Quick Play's panel starts the same preloaded match when you pick the same mode. `?perfoff=playpreload` turns the preload off.
 - **Quick Play** (the second entry) still offers the choice: Team Deathmatch or Deathmatch, Pick a map, the tutorial, the Practice range, Match setup.
 
+### Movement: mantle and vault
+- **Mantle** (owner's request, 2026-11-29; docs/GUNPLAY_SPEC.md, "Mantle and vault"): jump (held) moving into a wall whose top is in reach (about 2.1 m from the ground, about 1.3 m above your feet in the air) and you climb onto it; **vault**: jump at low cover (1.15 m or lower) on the run and you sail over it, landing running. You keep your gun and aim throughout. The host, your own prediction and bots step it alike; bots' routes climb ledges up to the mantle's reach. Try it on the Practice range's slide lane (its low cover at the end).
+
 ### Playlists
 **Night Shift is unreachable.** 3 of its 4 maps are retired, so the menu and the Host Service drop it. Only a dedicated server's `PLAYLIST=` setting still loads it.
 
@@ -276,7 +301,7 @@ Portals appear only on pantry_raid and sandfall_colosseum.
 | `?offline=<map>` | the only way into retired maps |
 | `?range` | Test my loadout straight from the URL (the Training Range with your loadout); `?range=practice` the Practice range |
 | `?mode=editor` | open MapMaker directly |
-| `?mode=assets`, `?mode=characters` | asset and character viewers |
+| `?mode=assets`, `?mode=characters` | asset and character viewers; `?mode=characters&view=manage` is the owner's Character Manager (above) |
 | `?mode=weapons` | weapon tuning: up to three weapons side by side (stat bars, recoil path, spread cones, damage and time to kill over distance, drop and holdover); `&w=core.smg,core.revolver&ballistics=advanced&hp=100`. Its Manage tab (`&view=manage`) is the owner's Weapon Manager (above) |
 | `?test=1`, `?god=1` | localhost only |
 | `?stats` | stats overlay |

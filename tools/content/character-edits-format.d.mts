@@ -1,0 +1,74 @@
+// Types for character-edits-format.mjs (the Character Manager's change set), for the client page (tools/characterManager.ts).
+
+export const CHANGE_SET_FORMAT: 'tiletrigger.character-edits';
+export const CHANGE_SET_VERSION: 1;
+export const TEXT_LIMITS: { name: number; variant: number; note: number };
+export const EDIT_KEYS: readonly string[];
+export type Size = 'small' | 'standard' | 'large';
+export type Movement = 'walker' | 'floater' | 'glider';
+export const SIZES: readonly Size[];
+export const MOVEMENTS: readonly Movement[];
+export const MOVEMENT_LOCOMOTION: Record<Movement, 'hover' | 'roll' | undefined>;
+export const MOVEMENT_LABELS: Record<Movement, string>;
+export function movementOf(locomotion: string | undefined): Movement;
+export const VOICES: readonly string[];
+export const VOICE_LABELS: Record<string, string>;
+
+export interface CharacterEdit {
+  name?: string;
+  group?: string;
+  branch?: string | null;
+  size?: Size;
+  blood?: string;
+  voice?: string;
+  movement?: Movement;
+  variant?: string | null;
+  variantOf?: string | null;
+  remove?: { replacement: string };
+  note?: string;
+  was?: Record<string, unknown>;
+}
+
+export interface CharacterInfo {
+  id: string;
+  name: string;
+  group: string | null;
+  branch: string | null;
+  collection: string | null;
+  tier: string;
+  size: Size;
+  blood: string;
+  voice: string | null;
+  movement: Movement;
+  variant: string | null;
+  variantOf: string | null;
+  npcOnly: boolean;
+  playable: boolean;
+}
+
+export type EditedInfo = CharacterInfo & { removed: string | null };
+
+export interface ChangeSet {
+  format: 'tiletrigger.character-edits';
+  version: 1;
+  created: string;
+  from: string;
+  characters: Record<string, CharacterEdit>;
+  rows?: Record<string, string[]>;
+}
+
+export interface ValidationContext {
+  characters: Map<string, CharacterInfo>;
+  groups: readonly string[];
+  branches: Readonly<Record<string, string>>;
+  bloods: readonly string[];
+  reserved: Map<string, string>;
+  rows: readonly string[];
+}
+
+export function isEmptyEdit(e: CharacterEdit | undefined): boolean;
+export function buildChangeSet(edits: Record<string, CharacterEdit>, opts?: { created?: string; from?: string; rows?: Record<string, string[]> }): ChangeSet;
+export function editedInfo(info: CharacterInfo, e: CharacterEdit | undefined): EditedInfo;
+export function rowOf(c: EditedInfo): string | null;
+export function validateChangeSet(cs: unknown, ctx: ValidationContext): { problems: string[]; warnings: string[] };
+export function botNames(text: string): Set<string>;

@@ -7,6 +7,7 @@
   "look": "core.firstmate",
   "group": "historical",
   "blood": "red",
+  "loadout": ["core.scimitar", "core.flintlock_pistol"],
   "nameTheme": "pirate",
   "bio": "Does what the captain says, and remembers everything he forgot to say.",
   "body": "male",

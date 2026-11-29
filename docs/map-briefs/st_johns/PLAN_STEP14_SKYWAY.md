@@ -134,3 +134,9 @@ door wall widened to 3 m. It is set on (0, -9) first.
   (`steps-7c-door.json`: the bay `setpiece_a3c0dpzi2u`, First-floor door Double door); coverage map: the tile at
   (19, -5). validate-map 0 issues; nav-audit 0 traps, 46 islands; on the map bots path straight through under both
   leaves both ways (about 5 m for 5 m), the back hall to the top floor and the lobby to the back hall.
+- **DeKoven to Welles, 2nd floor (fix batch 2026-11-29, `wip/fixes-20261129`; owner, 2026-11-28).** DeKoven's south
+  Stair End Bay (`setpiece_ag9260atkh`, (6, -9)), the last one on the map with the single First-floor door, set to
+  Double door through MapMaker (`steps-door-dekoven-welles.json`): question 5's option b. Walks on the map as played
+  (`stairDoubleDoor.test.ts`): bots under each leaf both ways, Welles's 2nd floor down the stair to the lobby and back,
+  a straight path through; a body through under each leaf both ways. validate-map 0 issues; nav-audit 0 traps, 46
+  islands.

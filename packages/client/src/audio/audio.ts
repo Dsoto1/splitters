@@ -15,8 +15,6 @@ export interface SoundDef {
   jitter?: number;
   rate?: number;
   synth?: string;
-  /** The name the Weapon Manager's sound picker shows. */
-  label?: string;
   /**
    * A picker-only sound (the Weapon Manager's alternates and the old synth recipes): not loaded with the game's sounds,
    * only when something wants it (a weapon that uses it, `want`; the picker's play button, `ensure`).
@@ -125,6 +123,10 @@ export interface PlayOptions {
   pan?: number;
   /** Who made it (a player slot): Sound captions tell friend from foe by it (game/soundCaptions.ts). */
   by?: number;
+  /** A suppressed gun's report (game/attachments.ts): its top end cut, a dull thud instead of a crack. */
+  muffle?: boolean;
+  /** How far it carries, as a multiple of its range (a suppressed shot is heard closer, a muzzle brake's further): past it, neither heard nor captioned. */
+  reach?: number;
   /**
    * The caption table's key for this sound when its id doesn't say what it is (game/soundCaptions.ts): a gun's report
    * is 'fire.shot' whatever sound it borrows (the Nailgun's is a door's), its pump or bolt 'fire.cycle' (none).
@@ -414,7 +416,8 @@ export class AudioSystem {
   play(id: SoundId, opts: PlayOptions = {}): void {
     const def = SOUNDS[id];
     if (!def) return;
-    const range = RANGES[def.range ?? 'mid'];
+    const base = RANGES[def.range ?? 'mid'];
+    const range = opts.reach !== undefined && opts.reach !== 1 ? { ...base, cull: base.cull * opts.reach } : base;
     const at = opts.at;
     const dist = at ? Math.hypot(at.x - this.earAt.x, at.y - this.earAt.y, at.z - this.earAt.z) : 0;
     // Captions hear what you would: within range, before the mixer's checks (a muted or locked context still captions).
@@ -436,6 +439,14 @@ export class AudioSystem {
     gain.gain.value = (def.gain ?? 1) * (opts.gain ?? 1);
     let tail: AudioNode = gain;
     src.connect(gain);
+    if (opts.muffle) {
+      // A suppressor: the crack's top end gone (a thud), whether yours or heard from afar.
+      const mf = ctx.createBiquadFilter();
+      mf.type = 'lowpass';
+      mf.frequency.value = 1400;
+      tail.connect(mf);
+      tail = mf;
+    }
     if (at) {
       // Air absorption: far sounds lose their top end.
       const lp = ctx.createBiquadFilter();

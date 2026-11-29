@@ -1,4 +1,6 @@
 import { wallSectionAt, CORE_WEAPONS, THROWABLE_DEFS, type ThrowableKind, ELECTRIC_FENCE, PLAYER, UNARMED, lookGroup, borderShockLines, borderStyles, fenceRun, getItem, shockLineNearest, type ShockLine, type MapDocument, type GameEvent, type Tuple3, type Vec3, type WeaponDefinition, getWeapon, getProp, glassAt, propBreakLook, weaponByCode } from '@tiletrigger/shared';
+import { attachmentModsFor } from './attachments.ts';
+import type { AttachmentMods } from '@tiletrigger/shared/attachments';
 import { gunPan } from './pairView.ts';
 import type { AudioSystem, SoundId } from '../audio/audio.ts';
 import { Announcer, loadVoiceLines } from '../audio/announcer.ts';
@@ -248,7 +250,7 @@ export class SessionAudio {
     const own = alt ? def.view.altShot : undefined;
     if (own) this.audio.play(own.sound as SoundId, { rate: own.rate ?? 1, gain: 1.15, delay });
     // (`pan`: a pair's guns sound a little to their own side, pairView.ts gunPan; one gun's stays in the middle.)
-    else this.audio.play(alt && def.alt?.kind === 'projectile' && def.alt.ammo === 'own' ? 'fire.launcher' : fireSound(def.id), pan ? { delay, pan } : { delay });
+    else this.audio.play(alt && def.alt?.kind === 'projectile' && def.alt.ammo === 'own' ? 'fire.launcher' : fireSound(def.id), { ...(pan ? { delay, pan } : { delay }), ...(alt ? {} : shotVoice(attachmentModsFor(def))) });
     // A pump gun's pump, worked after the shot (its `view.cycle`).
     const cycle = def.view.cycle;
     if (cycle) this.audio.play(cycle.sound as SoundId, pan ? { delay: delay + cycle.at, pan } : { delay: delay + cycle.at });
@@ -425,7 +427,7 @@ export class SessionAudio {
         // A melee weapon's own barrel (the Battle Axe's blunderbuss) has its own report.
         const own = ev.alt ? getWeapon(ev.w).view.altShot : undefined;
         if (!mine && own) this.audio.play(own.sound as SoundId, { at: tuple(ev.from), rate: own.rate ?? 1, gain: 1.15, by: ev.s, caption: 'fire.shot' });
-        else if (!mine) this.audio.play(altLaunch ? 'fire.launcher' : fireSound(ev.w), { at: tuple(ev.from), by: ev.s, caption: 'fire.shot' });
+        else if (!mine) this.audio.play(altLaunch ? 'fire.launcher' : fireSound(ev.w), { at: tuple(ev.from), by: ev.s, caption: 'fire.shot', ...(ev.alt ? {} : shotVoice(attachmentModsFor(getWeapon(ev.w), ev.s))) });
         const cycle = getWeapon(ev.w).view.cycle;
         if (!mine && cycle) this.audio.play(cycle.sound as SoundId, { at: tuple(ev.from), delay: cycle.at, by: ev.s, caption: 'fire.cycle' });
         // A round that passes close by your head (not yours, not one that hit you) whizzes past: one per shot.
@@ -775,4 +777,9 @@ export class SessionAudio {
     const e = this.entities[i];
     return e && { x: e.position[0], y: e.position[1] + lift, z: e.position[2] };
   }
+}
+
+/** A gun's report with its attachments (game/attachments.ts): a suppressor's quieter, muffled and shorter-carrying, a muzzle brake's louder. */
+function shotVoice(m: AttachmentMods): { gain?: number; muffle?: boolean; reach?: number } {
+  return { ...(m.loud !== undefined ? { gain: m.loud } : {}), ...(m.muffled ? { muffle: true } : {}), ...(m.heard !== undefined ? { reach: m.heard } : {}) };
 }
