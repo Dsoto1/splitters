@@ -15744,6 +15744,88 @@ async function armoryFlow(browser) {
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
 }
 
+/**
+ * The ping wheel and the death recap (owner's request, 2026-11-29; game/session.ts updatePingWheel, game/deathRecap.ts):
+ * a Team Deathmatch with bots; held, the ping key opens the ping wheel (Mark and the callouts), letting go on Danger
+ * marks the spot for the team (a "Danger" marker on screen, the kind in the match's event); a tap still pings at once.
+ * Downed by a bot after some hits: the recap names it and the weapon, with the damage by source, and goes when you are
+ * back. Then on a phone held sideways: the Ping button opens the wheel, and the recap fits. PINGRECAP_PICS=<dir>.
+ */
+async function pingrecapFlow(browser) {
+  const pics = process.env.PINGRECAP_PICS;
+  const run = async (label, ctxOpts, tap) => {
+    const context = await browser.newContext({ ...ctxOpts, deviceScaleFactor: pics ? 2 : ctxOpts.deviceScaleFactor ?? 1 });
+    await context.addInitScript(() => localStorage.setItem('cs.arcade', JSON.stringify({ map: 'sandgate', mode: 'core.tdm', bots: 3, skill: 'easy', scoreLimit: 200, minutes: 10, teams: [2, 2] })));
+    const page = await context.newPage();
+    livePages.add(page);
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
+    const shot = (name) => (pics ? page.screenshot({ path: `${pics}/${name}-${label}.png`, timeout: T(90000) }).catch(() => {}) : null);
+    await page.goto(`${CLIENT}/?test=1&name=Tester`);
+    await page.waitForFunction(() => window.__front && !document.getElementById('menu').hidden, null, { timeout: T(60000) });
+    await (tap ? page.tap('#nav-play') : page.click('#nav-play'));
+    await page.waitForSelector('#arcade-start', { timeout: T(30000) });
+    await page.evaluate(() => document.getElementById('arcade-start').click());
+    await page.waitForFunction(() => window.__cs?.local?.alive && window.__cs.phase() === 'playing', null, { timeout: T(120000) });
+    await playWithoutMouse(page);
+    // Nobody shoots back while we look (the bots stand still: their brains off for the test).
+    await sim(page, (m) => {
+      for (const c of m.combatants()) if (c.kind === 'bot') c.bot = undefined;
+    });
+    await frames(page, 6);
+    // The ping wheel: the key held (a phone: the Ping button), pointed at Danger (the fourth of six, straight down).
+    if (tap) {
+      const at = await page.evaluate(() => {
+        const r = document.querySelector('#touch-ui .tc-ping')?.getBoundingClientRect();
+        return r && r.width ? { x: r.x + r.width / 2, y: r.y + r.height / 2 } : null;
+      });
+      check(!!at, `${label}: the Ping button shows in a team match`);
+      if (at) await page.touchscreen.tap(at.x, at.y);
+    } else await page.keyboard.down('KeyT');
+    const open = await page.waitForFunction(() => !!document.querySelector('#ping-wheel') && getComputedStyle(document.getElementById('ping-wheel')).display !== 'none' && window.__cs.input.wheelOpen && window.__cs.input.wheelKind === 'ping', null, { timeout: T(10000) }).then(() => true, () => false);
+    await page.evaluate(() => window.__cs.input.aimWheel(0, 1));
+    await frames(page, 4);
+    const names = await page.evaluate(() => document.getElementById('ping-wheel')?.textContent ?? '');
+    check(open && /Mark/.test(names) && /Danger/.test(names) && /Go here/.test(names), `${label}: held, the ping key opens the ping wheel with Mark and the callouts (${open}, "${names.slice(0, 80)}")`);
+    await shot('ping-wheel');
+    if (tap) await page.evaluate(() => window.__cs.input.closeWheel(true));
+    else await page.keyboard.up('KeyT');
+    const marked = await page.waitForFunction(() => window.__cs.pings().some((p) => p.kind === 'danger') && [...document.querySelectorAll('#ping-markers .mode-marker')].some((m) => /Danger/.test(m.textContent)), null, { timeout: T(10000) }).then(() => true, () => false);
+    check(marked, `${label}: letting go on Danger marks the spot for the team, a Danger marker on screen`);
+    await shot('ping-marker');
+    if (!tap) {
+      // A tap: the plain mark at once, no wheel (after the host's 0.75 s between pings).
+      await page.waitForTimeout(900);
+      const before = await page.evaluate(() => window.__cs.pings().length);
+      await page.keyboard.press('KeyT');
+      const plain = await page.waitForFunction((n) => window.__cs.pings().some((p) => p.kind === undefined || p.kind === 'item' || p.kind === 'enemy') || window.__cs.pings().length !== n, before, { timeout: T(10000) }).then(() => true, () => false);
+      check(plain && !(await page.evaluate(() => window.__cs.input.wheelOpen)), `${label}: a tap of the ping key pings at once, no wheel`);
+    }
+    // Downed by an enemy bot after a few hits: the recap.
+    const foe = await sim(page, (m, me) => {
+      const f = m.combatants().find((c) => c.kind === 'bot' && c.faction !== me.faction);
+      me.armor = 0;
+      m.damage(me, 25, f, 'core.smg');
+      m.damage(me, 20, null, 'core.fall');
+      m.damage(me, 500, f, 'core.rifle', true);
+      return f?.name ?? '';
+    });
+    const recap = await page.waitForFunction(() => {
+      const r = document.getElementById('death-recap');
+      return r && !r.hidden && r.querySelectorAll('.dr-row').length >= 2 ? { text: r.textContent, rows: r.querySelectorAll('.dr-row').length, box: r.getBoundingClientRect().toJSON() } : null;
+    }, null, { timeout: T(20000) }).then((h) => h.jsonValue(), () => null);
+    const fits = !!recap && recap.box.left >= 0 && recap.box.right <= ctxOpts.viewport.width + 1 && recap.box.bottom <= ctxOpts.viewport.height + 1;
+    check(!!recap && recap.text.includes(foe) && /Rifle/i.test(recap.text) && /Fell|fall/i.test(recap.text) && fits, `${label}: downed, the recap names ${foe} and the weapon, the damage by source, on screen (${JSON.stringify(recap)})`);
+    await shot('death-recap');
+    const gone = await page.waitForFunction(() => window.__cs.local.alive && document.getElementById('death-recap')?.hidden, null, { timeout: T(30000) }).then(() => true, () => false);
+    check(gone, `${label}: back in play, the recap goes`);
+    check(errors.length === 0, `${label}: no page errors (${errors.join('; ')})`);
+    await context.close();
+  };
+  await run('desktop', { viewport: { width: 1280, height: 720 } }, false);
+  await run('phone', { viewport: { width: 915, height: 412 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 }, true);
+}
+
 async function testrangeFlow(browser) {
   const pics = process.env.TESTRANGE_PICS;
   const run = async (label, ctxOpts, tap) => {
@@ -18466,7 +18548,7 @@ try {
   const open = instrumentBrowser(browser);
   // E2E_ONLY=editor,characters runs a subset; E2E_SHARD=2/8 one of CI's parallel groups (balanced by e2e/timings.json;
   // CI's plan job passes each shard's flows in E2E_ONLY itself).
-  const flows = { editor: editorFlow, editorux: editoruxFlow, editorpieces: editorpiecesFlow, editortools: editortoolsFlow, editorenv: editorenvFlow, offline: offlineFlow, mobile: mobileFlow, iphone: iphoneFlow, ipad: ipadFlow, vault: vaultFlow, outpost: outpostFlow, sandgate: sandgateFlow, citadel: citadelFlow, canyon: canyonFlow, scenery: sceneryFlow, setpieces: setpiecesFlow, physicsfx: physicsfxFlow, blastview: blastviewFlow, beams: beamsFlow, tracers: tracersFlow, tracers2: tracers2Flow, tracers3: tracers3Flow, teams: teamsFlow, colourvision: colourvisionFlow, weaponsets: weaponsetsFlow, ctf: ctfFlow, forts: fortsFlow, breakthrough: breakthroughFlow, roulette: rouletteFlow, arsenal: arsenalFlow, vehicles: vehiclesFlow, traffic: trafficFlow, zombies: zombiesFlow, classes: classesFlow, coverage: coverageFlow, ...Object.fromEntries(MAP_FLOWS.map((name, part) => [name, (b) => mapsFlow(b, part)])), firstperson: firstpersonFlow, ...Object.fromEntries(CHARACTER_FLOWS.map((name, part) => [name, (b) => charactersFlow(b, part)])), online: onlineFlow, hostgame: hostgameFlow, hostcontrols: hostcontrolsFlow, party: partyFlow, lobby: lobbyFlow, community: communityFlow, handoff: handoffFlow, dedicatedhost: dedicatedhostFlow, hostpage: hostpageFlow, webgpu: webgpuFlow, visual: visualFlow, environment: environmentFlow, ...Object.fromEntries(FLASHING_FLOWS.map((name) => [name, flashingFlow(name)])), newplayer: newplayerFlow, story: storyFlow, fireteams: fireteamsFlow, slidepeek: slidepeekFlow, dodgeroll: dodgerollFlow, weaponmanager: weaponmanagerFlow, profiles: profilesFlow, padsetup: padsetupFlow, testrange: testrangeFlow, practicerange: practicerangeFlow, armory: armoryFlow, crashreport: crashreportFlow, captions: captionsFlow, chat: chatFlow, chathost: chathostFlow };
+  const flows = { editor: editorFlow, editorux: editoruxFlow, editorpieces: editorpiecesFlow, editortools: editortoolsFlow, editorenv: editorenvFlow, offline: offlineFlow, mobile: mobileFlow, iphone: iphoneFlow, ipad: ipadFlow, vault: vaultFlow, outpost: outpostFlow, sandgate: sandgateFlow, citadel: citadelFlow, canyon: canyonFlow, scenery: sceneryFlow, setpieces: setpiecesFlow, physicsfx: physicsfxFlow, blastview: blastviewFlow, beams: beamsFlow, tracers: tracersFlow, tracers2: tracers2Flow, tracers3: tracers3Flow, teams: teamsFlow, colourvision: colourvisionFlow, weaponsets: weaponsetsFlow, ctf: ctfFlow, forts: fortsFlow, breakthrough: breakthroughFlow, roulette: rouletteFlow, arsenal: arsenalFlow, vehicles: vehiclesFlow, traffic: trafficFlow, zombies: zombiesFlow, classes: classesFlow, coverage: coverageFlow, ...Object.fromEntries(MAP_FLOWS.map((name, part) => [name, (b) => mapsFlow(b, part)])), firstperson: firstpersonFlow, ...Object.fromEntries(CHARACTER_FLOWS.map((name, part) => [name, (b) => charactersFlow(b, part)])), online: onlineFlow, hostgame: hostgameFlow, hostcontrols: hostcontrolsFlow, party: partyFlow, lobby: lobbyFlow, community: communityFlow, handoff: handoffFlow, dedicatedhost: dedicatedhostFlow, hostpage: hostpageFlow, webgpu: webgpuFlow, visual: visualFlow, environment: environmentFlow, ...Object.fromEntries(FLASHING_FLOWS.map((name) => [name, flashingFlow(name)])), newplayer: newplayerFlow, story: storyFlow, fireteams: fireteamsFlow, slidepeek: slidepeekFlow, dodgeroll: dodgerollFlow, weaponmanager: weaponmanagerFlow, profiles: profilesFlow, padsetup: padsetupFlow, testrange: testrangeFlow, pingrecap: pingrecapFlow, practicerange: practicerangeFlow, armory: armoryFlow, crashreport: crashreportFlow, captions: captionsFlow, chat: chatFlow, chathost: chathostFlow };
   // e2e/flowMap.mjs (change-based selection, shards) must know every flow, and only those.
   const known = new Set(FLOWS);
   const drift = [...Object.keys(flows).filter((f) => !known.has(f)), ...FLOWS.filter((f) => !(f in flows))];
