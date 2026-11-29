@@ -1,6 +1,6 @@
 {
   "format": "tiletrigger.map",
-  "formatVersion": 56,
+  "formatVersion": 58,
   "metadata": {
     "id": "st_johns",
     "name": "St. Jasper's Military Academy",
@@ -22,11 +22,11 @@
     ],
     "release": {
       "mapId": "m_i6w6tykeiy3hiuzv",
-      "versionId": "v_aadwjyun6fgyacdm",
-      "revision": 77,
-      "contentHash": "sha256:bd1e7bea809c572c0853d8875295842c8649d52d10d74798079cd5dfb99a2975",
-      "schemaVersion": 56,
-      "releasedAt": "2026-11-29T01:18:42.805Z"
+      "versionId": "v_w3bnc2bf3wkimrs6",
+      "revision": 78,
+      "contentHash": "sha256:a002b3e53a3166f2523c5ac482ab6f5b8dbd430525eab1db942747a84cd680d5",
+      "schemaVersion": 58,
+      "releasedAt": "2026-11-29T23:31:16.864Z"
     },
     "category": "modern"
   },
@@ -27223,6 +27223,16 @@
       "scale": 1,
       "solid": true,
       "tint": null
+    },
+    {
+      "id": "prize_rjf1ygdbb9",
+      "kind": "prize",
+      "position": [
+        -4,
+        1.2,
+        55
+      ],
+      "unlock": "character:core.trex"
     }
   ],
   "factions": [],
