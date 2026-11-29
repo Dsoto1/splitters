@@ -1158,10 +1158,11 @@ else if (params.get('mode') === 'assets') {
   void (async () => {
     $('menu').hidden = true;
     const { createEngine } = await import('./engine.ts');
-    const { openCharacterViewer } = await import('./tools/characterViewer.ts');
     const { engine, canvas } = await createEngine($<HTMLCanvasElement>('view'));
     window.addEventListener('resize', () => engine.resize());
-    await openCharacterViewer(engine, canvas);
+    // `&view=manage`: the owner's Character Manager (loaded only here, never in the menu's bundle).
+    if (params.get('view') === 'manage') await (await import('./tools/characterManager.ts')).openCharacterManager(engine, canvas);
+    else await (await import('./tools/characterViewer.ts')).openCharacterViewer(engine, canvas);
   })();
 } else if (params.get('mode') === 'lineup') {
   // Team tool: props beside a small, a standard and a large character and a ruler, for tools/content/prop-lineup.mjs.

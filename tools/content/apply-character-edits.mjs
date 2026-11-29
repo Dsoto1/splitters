@@ -28,7 +28,9 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { keepFormat } from './json-keep-format.mjs';
 import { BLOOD, BRANCHES, COLLECTIONS, GROUPS, isPlayable, isQueued, listProblems, manifestProblems } from './character-manifests.mjs';
-import { CHANGE_SET_FORMAT, MOVEMENT_LOCOMOTION, editedInfo, movementOf, rowOf, validateChangeSet } from './character-edits-format.mjs';
+import { CHANGE_SET_FORMAT, MOVEMENT_LOCOMOTION, botNames, editedInfo, movementOf, rowOf, validateChangeSet } from './character-edits-format.mjs';
+
+export { botNames };
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const LOOKS_TS = 'packages/shared/src/content/looks.ts';
@@ -53,15 +55,6 @@ function constSpan(text, name, open) {
   const start = text.indexOf(`= ${open}\n`, at) + 3;
   const end = text.indexOf(`\n${open === '[' ? ']' : '}'};`, start);
   return { start, end };
-}
-
-/** The bots' names (every theme's list and the general list) from botNames.ts, read as text. */
-export function botNames(text) {
-  const out = new Set();
-  const general = text.match(/export const BOT_NAMES[^=]*=\s*\[([\s\S]*?)\];/)?.[1] ?? '';
-  for (const m of general.matchAll(/'((?:[^'\\]|\\.)*)'/g)) out.add(m[1].replace(/\\'/g, "'"));
-  for (const m of text.matchAll(/names:\s*list\(`([^`]*)`\)/g)) for (const n of m[1].split(',').map((x) => x.trim()).filter(Boolean)) out.add(n);
-  return out;
 }
 
 /** Everything the check and the writer read from the repo. */

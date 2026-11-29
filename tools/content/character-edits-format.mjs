@@ -47,6 +47,15 @@ const LOOK = /^core\.[a-z0-9_]+$/;
 // eslint-disable-next-line no-control-regex
 const CONTROL = /[\u0000-\u001f\u007f]/;
 
+/** The bots' names (every theme's list and the general list) from botNames.ts's text (the page reads it raw, the repo tool from the file). */
+export function botNames(text) {
+  const out = new Set();
+  const general = text.match(/export const BOT_NAMES[^=]*=\s*\[([\s\S]*?)\];/)?.[1] ?? '';
+  for (const m of general.matchAll(/'((?:[^'\\]|\\.)*)'/g)) out.add(m[1].replace(/\\'/g, "'"));
+  for (const m of text.matchAll(/names:\s*list\(`([^`]*)`\)/g)) for (const n of m[1].split(',').map((x) => x.trim()).filter(Boolean)) out.add(n);
+  return out;
+}
+
 /** Whether an edit changes nothing (a `was` alone, an empty note). */
 export function isEmptyEdit(e) {
   if (!isObj(e)) return true;
