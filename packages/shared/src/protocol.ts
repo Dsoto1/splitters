@@ -360,7 +360,8 @@ export type CoverSnapshot = [number, number, number, number, number, number];
 export type IceSnapshot = [number, number, number, number, number, number, number];
 
 /** A ground hazard or field: [index into ZONE_KINDS, x, y, z, radius, seconds left]. */
-export type ZoneSnapshot = [number, number, number, number, number, number];
+/** [kind (ZONE_KINDS), x, y, z, radius, seconds left, its maker (zoneMakerCode: a weapon's code, a throwable's -(code + 1), 0 none; sound pass 2)]. */
+export type ZoneSnapshot = [number, number, number, number, number, number, number?];
 
 export const POWERUP_SPEED_BIT = 1;
 export const POWERUP_DAMAGE_BIT = 2;
@@ -389,6 +390,8 @@ export type GameEvent =
    * weapon's Impact sound.
    */
   | { e: 'land'; s: number; w: string; v: number; from: Tuple3; to: Tuple3; hit: number | null; b?: 1 }
+  /** A thrown or launched projectile knocked on a surface at `p` and bounced on (not a disc), `n` m/s into it (sound pass 2: its bounce sound by surface). */
+  | { e: 'bounce'; s: number; w: string; p: Tuple3; n: number }
   /** Chain lightning: the points it jumped through, from the muzzle on. */
   /** Lightning through `pts` (from the first): a gun's chain, an electric fence (`s` -1), or an arc sentry's arc (`m`: its mount index). */
   | { e: 'arc'; s: number; pts: Tuple3[]; m?: number }

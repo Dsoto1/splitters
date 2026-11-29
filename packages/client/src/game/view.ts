@@ -1,5 +1,6 @@
 // Ray's side effect (scene picking, camera.getForwardRay): Babylon's pointer handling can pick on any scene, and
 // only the MapMaker imported it before it loaded on demand.
+import { currentCap, heldQuality, installDeviceBudget } from './deviceBudget.ts';
 import { BreakWallVisuals } from './breakWallVisuals.ts';
 import { IndoorFill } from './indoorFill.ts';
 import '@babylonjs/core/Culling/ray';
@@ -704,6 +705,8 @@ export class GameView {
     // Cheaper clip stops and node disposals with thousands of animations running (animPatches.ts).
     installAnimationPatches();
     this.scene = new Scene(engine);
+    // iPads, iPhones and small-memory browsers: the 1024 texture tier and a GPU memory budget (deviceBudget.ts).
+    installDeviceBudget(engine);
     trackAnimatedTargets(this.scene);
     // The meshes switched on, once a frame, for Babylon's two walks over every mesh (meshSelection.ts).
     if (perfOn('meshsel')) {
@@ -962,8 +965,10 @@ export class GameView {
     }
     this.scenario.build(doc.entities, doc);
     this.entrances = doc.entities.filter((e): e is Extract<MapEntity, { kind: 'encounter' }> => e.kind === 'encounter' && (e.entrance ?? 'none') !== 'none');
-    // Warm the model cache so first switches and pickups don't hitch.
-    for (const w of WEAPONS_BY_SLOT) void this.models.load(w.view.model);
+    // Warm the model cache so first switches and pickups don't hitch. Not under a device's texture cap (iPads,
+    // phones: deviceBudget.ts): every gun's maps were about 200 MB of its video memory; the match's own guns (its
+    // spawn guns and what its pickups hold) still load with it (session.prepareMatch), any other one when first seen.
+    if (currentCap() === null) for (const w of WEAPONS_BY_SLOT) void this.models.load(w.view.model);
     for (const m of [ROUND_40MM_MODEL, MICRO_ROCKET_MODEL, PG7_ROCKET_MODEL]) void this.models.load(m);
     // And the effects: each one's meshes and shaders were made by its first shot or blast in a fight (a stall each).
     void loadMuzzleFlashes().then(() => {
@@ -2121,9 +2126,14 @@ export class GameView {
       if (load === this.viewLoad) show(v);
       void this.spentFor(def, node);
       // Medium and High: the sharper copy of the same model for your own hands, swapped in once it has loaded.
-      const held = heldModel(def, this.atmosphere.quality);
+      const held = heldModel(def, this.heldTier);
       if (held) this.sharpenViewmodel(def, v, held);
     });
+  }
+
+  /** The copy of a gun for your own hands (docs/ARSENAL.md, "Texture tiers"): High's is Medium's under a device's texture cap (deviceBudget.ts). */
+  get heldTier(): GraphicsQuality {
+    return heldQuality(this.atmosphere.quality, currentCap());
   }
 
   /** Which copy of each kept first-person gun is drawn (tests): the model path. */
@@ -2171,7 +2181,7 @@ export class GameView {
     let made = this.spentViews.get(host);
     if (made) return made;
     if (def.view.hookModel) void this.models.load(def.view.hookModel).catch(() => undefined);
-    const quality = this.atmosphere.quality;
+    const quality = this.heldTier;
     const path = (quality !== 'low' && spent.held?.[quality]) || spent.model;
     made = this.models.instantiate(path, `view_${def.id}_spent`).then((node) => {
       if (host.isDisposed()) {

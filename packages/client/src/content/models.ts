@@ -14,6 +14,7 @@ import '@babylonjs/core/Meshes/instancedMesh';
 import { LoadAssetContainerAsync } from '@babylonjs/core/Loading/sceneLoader';
 import type { LoadOrder } from './loadOrder.ts';
 import { freeIfSceneGone } from './sceneGone.ts';
+import { retrying } from './retryLoad.ts';
 // Side-effect import: registers the glTF 2.0 loader plugin.
 import './gltf.ts';
 import { MODEL_FALLBACKS, MOUNT_DEFS, THROWABLE_DEFS } from '@tiletrigger/shared';
@@ -41,6 +42,9 @@ export const MODEL_BASE = `${import.meta.env.BASE_URL}models/`;
 export class ModelLibrary {
   private readonly containers = new Map<string, Promise<AssetContainer>>();
 
+  /** Files tried again (retryLoad.ts), those that came in on a retry, and those that failed every try (tests, reports). */
+  readonly loadStats = { retried: 0, recovered: [] as string[], failed: [] as string[] };
+
   /** A match's download order (GameView): models wait behind the characters' files while they load first (loadOrder.ts). */
   order: Pick<LoadOrder, 'other'> | null = null;
 
@@ -60,7 +64,12 @@ export class ModelLibrary {
       // (The map's own pieces, and what `soon` asks for: the match's own guns, before the other guns and vehicles.) One whose turn comes after the scene went (the match left
       // while it waited) loads nothing: a promise that never settles, so nothing builds into the dead scene.
       const start = () => (this.scene.isDisposed ? new Promise<AssetContainer>(() => {}) : LoadAssetContainerAsync(url, this.scene, GLB));
-      p = (this.order ? this.order.other(start, own || soon ? 0 : 1) : start()).then(async (c) => {
+      // A failed file is tried again (retryLoad.ts): the first try in its turn of the download order, a retry at once
+      // (it has had its turn; queued again, it waited behind every character still loading).
+      let tries = 0;
+      const stats = this.loadStats;
+      p = retrying(() => (tries++ ? (stats.retried++, start()) : this.order ? this.order.other(start, own || soon ? 0 : 1) : start()), () => !this.scene.isDisposed).then(async (c) => {
+        if (tries > 1) stats.recovered.push(path);
         // The scene went while the file loaded: free it now (sceneGone.ts) and make nothing more in that scene.
         if (this.scene.isDisposed) return freeIfSceneGone(this.scene)(c);
         this.lods.set(path, takeLods(c));
@@ -77,6 +86,9 @@ export class ModelLibrary {
       // Models from pack downloads (content/guns.json) fall back to the ones they replaced.
       const fallback = MODEL_FALLBACKS[path] ?? MOUNT_MODEL_FALLBACKS[path];
       if (fallback) p = p.catch(() => this.load(fallback));
+      // Still failing: forgotten, so the next ask (a respawn, a pickup, a later copy) tries it afresh.
+      const mine = p;
+      p.catch(() => (stats.failed.push(path), this.containers.get(path) === mine && this.containers.delete(path)));
       this.containers.set(path, p);
     }
     return p;

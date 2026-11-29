@@ -1,0 +1,117 @@
+{
+  "$comment": "Freesound sounds in content/sounds.json (a variant's `freesound`: its id): each one's name and author, for content/provenance.json and content/licenses/freesound-cc0.txt. Kept out of sounds.json so the menu, which loads that manifest, stays small. CC0 only.",
+  "sounds": {
+    "140722": {
+      "name": "metalimpact_4.wav",
+      "author": "j1987"
+    },
+    "162414": {
+      "name": "Jet Plane Wind Noise Loop of a KC-135 Stratotanker 4.flac",
+      "author": "qubodup"
+    },
+    "164623": {
+      "name": "Air_escaping.wav",
+      "author": "deleted_user_2104797"
+    },
+    "186934": {
+      "name": "engine4_loop.wav",
+      "author": "ReadeOnly"
+    },
+    "187676": {
+      "name": "Driving Tank Engine.flac",
+      "author": "qubodup"
+    },
+    "249418": {
+      "name": "Fire Burning Loop",
+      "author": "midimagician"
+    },
+    "256269": {
+      "name": "Space ship atmosphere",
+      "author": "jmayoff"
+    },
+    "316682": {
+      "name": "sparkler_fuse_nm.wav",
+      "author": "Alex_hears_things"
+    },
+    "327534": {
+      "name": "hissing_gas - zischendes gas.wav",
+      "author": "Taberius"
+    },
+    "348766": {
+      "name": "ROAD FLARE.wav",
+      "author": "frankelmedico"
+    },
+    "392668": {
+      "name": "Ambience INT water drip dropping cave grotto spooky (quinta da regaleira portugal).flac",
+      "author": "corkob"
+    },
+    "425425": {
+      "name": "AMB_Rural_Summer_Night.wav",
+      "author": "AnthonyRamirez"
+    },
+    "450117": {
+      "name": "General Fusion industrial workshop factory ambience11 overlooking factory floor.wav",
+      "author": "kyles"
+    },
+    "450143": {
+      "name": "air tone arctic wind blowing, distant water tone Quaqtaq, Nunavik.flac",
+      "author": "kyles"
+    },
+    "452768": {
+      "name": "Scifi_Generator_Lp",
+      "author": "Euphrosyyn"
+    },
+    "460114": {
+      "name": "suburban_ambience_windy_distant_traffic_rustles_town_city_nature_reserve.wav",
+      "author": "nickmaysoundmusic"
+    },
+    "504389": {
+      "name": "Rock Dropped on Stone 1_2",
+      "author": "Joao_Janz"
+    },
+    "504428": {
+      "name": "Rock Dropped on Forest Ground 1_2",
+      "author": "Joao_Janz"
+    },
+    "504486": {
+      "name": "Rock Hitting Wood 1_11",
+      "author": "Joao_Janz"
+    },
+    "518637": {
+      "name": "Gentle ocean waves birdsong and gull.WAV",
+      "author": "jackmichaelking"
+    },
+    "520033": {
+      "name": "Grenade_Bullet_Shell_Drop_03.wav",
+      "author": "xFromarge1"
+    },
+    "523372": {
+      "name": "Woods_ambience_summer_UK_birds_light_wind_through_trees",
+      "author": "nickmaysoundmusic"
+    },
+    "568574": {
+      "name": "Void of a Black Hole (fictional)",
+      "author": "ericnorcross81"
+    },
+    "654009": {
+      "name": "jungle_ambience.wav",
+      "author": "zatar"
+    },
+    "697217": {
+      "name": "Looping Gentle Wind Ambience on an Open Desert Plain.wav",
+      "author": "dhallcomposer"
+    },
+    "757203": {
+      "name": "Fire burning loop",
+      "author": "HenKonen"
+    },
+    "784155": {
+      "name": "Metal Plate Hit 4",
+      "author": "loganzsound"
+    },
+    "858707": {
+      "name": "Sci-Fi Engine Seamless Loop",
+      "author": "qubodup"
+    }
+  }
+}

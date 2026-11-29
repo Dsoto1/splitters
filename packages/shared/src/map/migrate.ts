@@ -171,6 +171,9 @@ export const MIGRATIONS: ReadonlyMap<number, Migration> = new Map<number, Migrat
   // v55 -> v56: the map's combat rules (sim/combatRules.ts, GUNPLAY G5): an optional `combatRules`. v55 data is valid as
   // is; the bump is so an older build refuses a map with combat rules instead of quietly playing it without them.
   [55, (doc) => ({ ...doc })],
+  // v56 -> v57: the map's ambience bed (map/ambience.ts, sound pass 2): an optional `ambience`. v56 data is valid as is
+  // (absent: the bed follows the theme); the bump is so an older build refuses a map naming a bed it doesn't know.
+  [56, (doc) => ({ ...doc })],
 ]);
 
 /** v50 -> v51: the `categories` pairs become one `category` (none when there were none). */

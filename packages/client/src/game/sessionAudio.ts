@@ -4,6 +4,7 @@ import type { AudioSystem, SoundId } from '../audio/audio.ts';
 import { Announcer, loadVoiceLines } from '../audio/announcer.ts';
 import type { LocalPlayer } from './prediction.ts';
 import type { RemotePose } from './interpolation.ts';
+import { activeSoundIds } from './loopAudio.ts';
 
 /** Metres walked per footstep. */
 const STRIDE = 2.3;
@@ -26,7 +27,26 @@ export function weaponSoundIds(): Set<string> {
     if (def.view.impactSound) out.add(def.view.impactSound);
   }
   for (const t of Object.values(THROWABLE_DEFS)) if (t.explosionSound) out.add(t.explosionSound);
+  // Their active sounds (sound pass 2: fires, hisses, the gravity pull, a burning flare), looped while they last.
+  for (const id of activeSoundIds()) out.add(id);
   return out;
+}
+
+/** A grenade's bounce by what it knocked on (the struck surface's impact family): metal rings, wood knocks, soft ground thuds. */
+export function bounceSoundOf(impact: SoundId | null): SoundId {
+  switch (impact) {
+    case 'impact.metal':
+    case 'impact.sheet':
+      return 'bounce.metal';
+    case 'impact.wood':
+      return 'bounce.wood';
+    case 'impact.soft':
+      return 'bounce.soft';
+    case 'water.splash':
+      return 'water.splash';
+    default:
+      return 'bounce.hard';
+  }
 }
 
 /**
@@ -42,20 +62,7 @@ export function explosionSoundOf(weapon: string | undefined): SoundId {
 /** A weapon's own hit sound (the Weapon Manager's Impact pick), layered on the struck surface's; none by default. */
 export const impactSoundOf = (weapon: string): SoundId | null => (CORE_WEAPONS[weapon]?.view.impactSound as SoundId | undefined) ?? null;
 const fireSound = (weaponId: string) => (CORE_WEAPONS[weaponId]?.view.sound ?? `fire.${weaponId.replace(/^core\./, '')}`) as SoundId;
-/** Engines: how often a copy starts (ms; each is 1.2 s, so two overlap), how many others are heard, and how far (m). */
-const ENGINE_REPEAT_MS = 600;
-const ENGINE_OTHERS = 2;
-const ENGINE_REACH = 60;
-
-/** What the engine sound reads of a mount (game/mountState.ts ClientMount). */
-export interface EngineMount {
-  index: number;
-  alive: boolean;
-  seats: readonly number[];
-  vel: Vec3;
-  shown: { pos: Vec3 };
-  def: { kind: string; turret?: unknown; vehicle?: { fly?: unknown; hover?: boolean; maxSpeed?: number } };
-}
+export type { EngineMount } from './loopAudio.ts';
 
 const tuple = (p: readonly number[]): Vec3 => ({ x: p[0]!, y: p[1]!, z: p[2]! });
 
@@ -363,40 +370,6 @@ export class SessionAudio {
     this.audio.play('zip.whirr', { ...(at ? { at } : {}), rate: 0.75 + Math.min(1, speed / 20) * 0.6, gain: 0.5 + Math.min(1, speed / 15) * 0.6 });
   }
 
-  /** When each vehicle's (mount index) engine copy last started. */
-  private readonly engineAt = new Map<number, number>();
-
-  /**
-   * Vehicle engines, every frame: each living vehicle anyone rides runs its engine (`vehicle.engine`, a 1.2 s copy
-   * every 0.6 s, overlapping into a drone), pitched by its speed. `mine` (the vehicle you ride, or null) is heard
-   * unpositioned; the nearest ENGINE_OTHERS others from where they are (`ear`: the camera).
-   */
-  engines(mounts: Iterable<EngineMount>, mine: number | null, ear: Vec3): void {
-    const now = performance.now();
-    const running: { m: EngineMount; d: number }[] = [];
-    for (const m of mounts) {
-      if (!m.alive || m.def.kind !== 'vehicle' || !m.seats.some((s) => s >= 0)) continue;
-      const d = m.index === mine ? -1 : Math.hypot(m.shown.pos.x - ear.x, m.shown.pos.y - ear.y, m.shown.pos.z - ear.z);
-      if (d <= ENGINE_REACH) running.push({ m, d });
-    }
-    running.sort((a, b) => a.d - b.d);
-    const heard = new Set<number>();
-    for (const { m, d } of running.slice(0, mine === null ? ENGINE_OTHERS : ENGINE_OTHERS + 1)) {
-      heard.add(m.index);
-      const last = this.engineAt.get(m.index);
-      if (last !== undefined && now - last < ENGINE_REPEAT_MS) continue;
-      this.engineAt.set(m.index, now);
-      const speed = Math.hypot(m.vel.x, m.vel.z);
-      const v = m.def.vehicle;
-      const base = v?.fly ? 1.3 : v?.hover ? 1.15 : m.def.turret ? 0.7 : 1;
-      const pace = Math.min(1, speed / (v?.maxSpeed || 25));
-      const rate = base * (0.8 + pace * 0.6);
-      const gain = 0.6 + pace * 0.5;
-      if (d < 0) this.audio.play('vehicle.engine', { rate, gain: gain * 0.8 });
-      else this.audio.play('vehicle.engine', { at: { x: m.shown.pos.x, y: m.shown.pos.y + 0.6, z: m.shown.pos.z }, rate, gain });
-    }
-    for (const i of this.engineAt.keys()) if (!heard.has(i)) this.engineAt.delete(i);
-  }
 
   /** Per-frame remote movement: footsteps from interpolated poses (none for `riding`: slots in a seat). */
   remoteSteps(poses: readonly RemotePose[], riding: ReadonlySet<number> = new Set()): void {
@@ -513,6 +486,13 @@ export class SessionAudio {
           if (ownHit) this.audio.play(ownHit, { at: tuple(ev.to) });
         }
         if (ev.s === me) this.hitSound([ev.hit], ev.z !== undefined ? [ev.z] : undefined, !!ev.ar);
+        break;
+      }
+      case 'bounce': {
+        // A grenade knocking on the ground or a wall (sound pass 2), louder the harder it hit; by the surface under it.
+        const at = tuple(ev.p);
+        const sound = bounceSoundOf(this.worldImpact({ x: at.x, y: at.y + 0.4, z: at.z }, { x: at.x, y: at.y - 0.3, z: at.z }));
+        this.audio.play(sound, { at, gain: Math.min(1.2, 0.35 + ev.n / 10), by: ev.s });
         break;
       }
       case 'land': {

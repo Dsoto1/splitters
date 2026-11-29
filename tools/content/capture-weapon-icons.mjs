@@ -1,4 +1,4 @@
-// Renders every weapon model's side-on icon for the kill feed and the loadout, so the site ships them as
+// Renders every weapon model's side-on icon (and every throwable's, for the Weapon Manager) for the kill feed and the loadout, so the site ships them as
 // small pictures instead of building a weapon model (and compiling its shaders) in the middle of a fight
 // the first time someone is killed with it:
 //   packages/client/public/weapon-icons/<model>.webp      128×56 WebP, transparent background

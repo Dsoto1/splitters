@@ -1,4 +1,4 @@
-import { CORE_WEAPONS, getWeapon } from '@tiletrigger/shared';
+import { CORE_WEAPONS, THROWABLES, getWeapon, throwableModel, type ThrowableKind } from '@tiletrigger/shared';
 import type { ModelThumbnails } from './modelThumbs.ts';
 import { SHIPPED_WEAPON_ICONS } from './weaponIconIndex.ts';
 
@@ -16,7 +16,8 @@ export function setWeaponIconSource(thumbs: ModelThumbnails): void {
   source = thumbs;
   // For the capture tool: every weapon model, and a live render of one.
   (globalThis as unknown as { __weaponIcons: unknown }).__weaponIcons = {
-    models: () => [...new Set(Object.values(CORE_WEAPONS).map((w) => w.view.model))],
+    // The throwables' models too (the Weapon Manager's pictures of them; sound pass 2).
+    models: () => [...new Set([...Object.values(CORE_WEAPONS).map((w) => w.view.model), ...THROWABLES.map((k) => throwableModel(k)).filter((m): m is string => !!m)])],
     render: (model: string) => thumbs.get(model, 'side'),
   };
 }
@@ -29,6 +30,17 @@ export function weaponIcon(weaponId: string, className = 'wicon'): HTMLImageElem
   } catch {
     return null;
   }
+  return modelIcon(model, className);
+}
+
+/** An <img> of a throwable's model (the Weapon Manager's pictures), or null when it is drawn in code. */
+export function throwableIcon(kind: ThrowableKind, className = 'wicon'): HTMLImageElement | null {
+  const model = throwableModel(kind);
+  return model ? modelIcon(model, className) : null;
+}
+
+/** A model's side-on picture: the shipped one, else rendered live (null when neither can be had). */
+function modelIcon(model: string, className: string): HTMLImageElement | null {
   const shipped = SHIPPED_WEAPON_ICONS[model];
   if (!shipped && !source) return null;
   const img = document.createElement('img');
