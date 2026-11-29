@@ -2846,7 +2846,7 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
       model: 'guns/riot_shield.glb',
       held: { medium: 'guns/riot_shield.medium.glb', high: 'guns/riot_shield.high.glb' },
       fallback: 'weapons/knife.glb',
-      viewOffset: [0.34, -0.5, 0.7],
+      viewOffset: [0.4, -0.56, 0.85],
       tracer: '#36d8ff',
       sound: 'fire.knife',
       hold: { style: 'melee', grip: [0, 0, -0.05] },

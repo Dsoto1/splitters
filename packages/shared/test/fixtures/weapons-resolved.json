@@ -7657,9 +7657,9 @@
      },
      "fallback": "weapons/knife.glb",
      "viewOffset": [
-      0.34,
-      -0.5,
-      0.7
+      0.4,
+      -0.56,
+      0.85
      ],
      "tracer": "#36d8ff",
      "sound": "fire.knife",
