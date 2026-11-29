@@ -31,6 +31,9 @@ function load(): Record<string, string> {
 /** Your choices now (a copy): weapon ID → optic kind. */
 export const myOptics = (): Record<string, string> => ({ ...load() });
 
+/** Your choices now, read-only and not copied (read every tick: client prediction's attachments). */
+export const myOpticsNow = (): Readonly<Record<string, string>> => load();
+
 /** Your choice for one gun (undefined: its default). */
 export const myOpticFor = (weapon: string): string | undefined => load()[weapon];
 
