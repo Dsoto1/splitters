@@ -205,3 +205,70 @@ export function stepLean(physics: PhysicsWorld, feet: Vec3, yaw: number, stance:
   if (Math.sign(lean) === side && Math.abs(lean) > reach) return side * reach;
   return lean + Math.sign(target - lean);
 }
+
+/**
+ * Mantle and vault (owner's request, 2026-11-29; docs/GUNPLAY_SPEC.md section 27, "Mantle and vault"): jump moving into
+ * a wall whose top is within reach and has room to stand, and the move gives you the lift to clear its lip and a push
+ * onto it; low cover at a run sails you over it. Nothing is locked: you keep your gun and your aim (GUNPLAY_DIRECTION:
+ * responsiveness first). Plain rays into the level, so the host, client prediction and bots step it alike.
+ */
+export const MANTLE = {
+  /** Highest ledge top (m above your feet) a jump from the ground reaches... */
+  reachGround: 2.1,
+  /** ...and in the air (jump held near the top of a jump or falling: hands over your head). */
+  reachAir: 1.3,
+  /** Lowest: anything lower than this is a step or a plain jump. */
+  min: 0.55,
+  /** Rising faster than this (m/s), the air mantle waits (it is the top of a jump or a fall that grabs). */
+  airVelY: 2,
+  /** How far ahead of your body (m) a wall counts. */
+  ahead: 0.45,
+  /** How far onto the top (m past the wall's face) there must be room to stand. */
+  onto: 0.45,
+  /** Height over the lip the lift carries your feet (m). */
+  clear: 0.3,
+  /** Push onto the top (m/s), and over low cover at a run. */
+  push: 2.6,
+  vaultPush: 4.2,
+  /** Cover this low (m) or lower, at a run, is vaulted rather than climbed onto. */
+  vaultMax: 1.15,
+  /** Input: moving forward at least this much. */
+  forward: 0.3,
+} as const;
+
+/**
+ * A ledge to mantle or cover to vault, straight ahead (`yaw`) of a body standing (or in the air) at `feet`, or null:
+ * the top's height over the feet and whether it's a vault (low, nothing to stand on just past it at its height).
+ */
+export function mantleLedge(physics: PhysicsWorld, feet: Vec3, yaw: number, grounded: boolean, radius: number, height: number, k = 1): { rise: number; vault: boolean } | null {
+  const fx = Math.sin(yaw);
+  const fz = Math.cos(yaw);
+  const reach = (grounded ? MANTLE.reachGround : MANTLE.reachAir) * k;
+  // A wall ahead at knee height (low cover) or chest height (a ledge).
+  let face: number | null = null;
+  for (const y of [MANTLE.min * k, 1.0 * k]) {
+    const hit = physics.raycastWorld({ x: feet.x, y: feet.y + y, z: feet.z }, { x: fx, y: 0, z: fz }, radius + MANTLE.ahead * k);
+    if (hit !== null && (face === null || hit < face)) face = hit;
+  }
+  if (face === null) return null;
+  // Its top: straight down onto it from over your reach, just past the face.
+  const over = { x: feet.x + fx * (face + MANTLE.onto * k * 0.5), y: feet.y + reach + 0.05, z: feet.z + fz * (face + MANTLE.onto * k * 0.5) };
+  const down = physics.raycastWorld(over, { x: 0, y: -1, z: 0 }, reach + 0.05 - MANTLE.min * k * 0.5);
+  if (down === null || down < 0.02) return null;
+  const rise = reach + 0.05 - down;
+  if (rise < MANTLE.min * k || rise > reach) return null;
+  // Room on top (or, for low cover, room to pass over it): a body standing just past the lip.
+  const top = { x: feet.x + fx * (face + radius + 0.05), y: feet.y + rise + 0.02, z: feet.z + fz * (face + radius + 0.05) };
+  const room = physics.headroom(top, height, radius);
+  // A vault: low cover with the ground falling away (or open) a body's width beyond it.
+  let vault = false;
+  if (rise <= MANTLE.vaultMax * k) {
+    const past = { x: feet.x + fx * (face + radius * 2 + 0.5 * k), y: feet.y + rise + 0.05, z: feet.z + fz * (face + radius * 2 + 0.5 * k) };
+    const beyond = physics.raycastWorld(past, { x: 0, y: -1, z: 0 }, rise + 0.05);
+    vault = beyond === null || beyond > 0.25 * k;
+  }
+  if (!room && !vault) return null;
+  // Room overhead on the way up (a low ceiling over the wall: no climbing into it).
+  if (!physics.headroom({ x: feet.x, y: feet.y + rise + MANTLE.clear * k, z: feet.z }, height * 0.5, radius)) return null;
+  return { rise, vault };
+}

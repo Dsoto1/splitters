@@ -1759,6 +1759,30 @@ Recoil feedback can include:
 
 Do not make camera shake so strong that the player cannot visually track their own target.
 
+### Mantle and vault (owner's request, 2026-11-29; built 2026-11-29)
+
+One more movement move in the shared movement (`sim/moves.ts` MANTLE and `mantleLedge`, stepped in `stepMovement`), so
+the host, client prediction and bots step it alike and it needs no new message. Read against docs/GUNPLAY_DIRECTION.md:
+no lockout, no animation you wait for: you keep your gun and your aim the whole way.
+
+**Mantle.** Jump (held) moving forward into a wall whose top is within reach and has room to stand: from the ground up
+to **2.1 m** above your feet (a plain jump clears 1.2 m), in the air up to **1.3 m** above them (jump held near the top
+of a jump or falling: hands over your head, so a jump and a grab reach about 2.5 m). The lift is exactly what clears
+the lip by 0.3 m (never less than a plain jump from the ground), and a push of 2.6 m/s carries you onto the top. While
+you rise against the wall nothing goes into it (the character controller would read that as sliding up a too-steep
+slope and stop the climb); the push goes on once your feet clear the lip.
+
+**Vault.** Low cover (1.15 m or lower) with the ground falling away or open a body's width past it, at a run or a
+sprint: the same lift over it with a push of 4.2 m/s, so you sail over and land running. Without the run it's a
+mantle onto it, where it is deep enough to stand on.
+
+**Not**: prone, mid-roll, with a jetpack firing, on a ladder, swimming or under a canopy; a ledge under a low ceiling
+(no room to come up); anything lower than 0.55 m (a step or a plain jump does).
+
+**Bots** (docs/BOTS.md, "Parkour"): `up` links now reach the mantle's height (2.1 m), each one played through the
+same movement with a bot's inputs, so a bot climbs what a player climbs. The navmesh key (NAV_KEY_VERSION) went up so
+kept navmeshes are built again with them.
+
 ### Split Recoil
 
 Prefer separating:

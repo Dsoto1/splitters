@@ -9,6 +9,7 @@ made only on a commit that passed CI on a check branch.
 ## Unreleased
 - **Every recorded sound in the Weapon Manager.** 479 more Sonniss recordings are in its sound picker: guns, energy shots, handling, impacts, melee, casings, explosions, thunder, loops, engines, ambience beds, doors, foley, voices, creatures, UI and sci-fi effects. Each one loads only when you preview or pick it.
 - **Character Manager (the owner's).** `?mode=characters&view=manage`: every character by row, turned round in 3D holding a weapon; rename, change row, drag the order, size, blood, voice, walker / floater / glider, variants and removal, sent as a change file that `tools/content/apply-character-edits.mjs` applies.
+- **Mantle and vault.** Jump into a wall with a top in reach (about 2 m) and you climb onto it; jump at low cover on the run and you vault over it. You keep your gun the whole way, and bots climb what you climb.
 - **Floaters stay upright, gliders lie low.** Hovering characters (Mujina, the Veiled Vanguard, Botboy, Wisp Linenwick) can't crouch, go prone or slide; rolling ones (the Baseball Robot, Chilly Flakesworth) can't crouch but can go prone. Bots follow the same rule.
 - **St. Jasper's: a double door from DeKoven to Welles.** The 2nd-floor door under DeKoven's south stair into Welles is now the 3 m double door, as at the skyway.
 - **No more flicker on St. Jasper's bunks and fireplace.** The bunk beds' sheet, blanket fold and pillow and the dining-hall fireplace no longer shimmer where their surfaces overlapped.
