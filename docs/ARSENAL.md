@@ -218,6 +218,23 @@ The owner-approved candidates 1-6 of docs/GUNPLAY_AUDIT.md (its "Pass 2" section
 - **Lever action: not made.** The Frontier Rifle is a scoped modern rifle, not a lever gun, and no lever-action model
   is in the repo or the Drive.
 
+## Weapon replacements of 2026-11-29 (batch 5)
+
+The owner's uploads of 2026-11-28 (Meshy, owned; QUEUE Features "Weapon replacements batch 5"), built by
+`tools/content/prepare-guns.mjs` in pack `meshy-owned-drive-1127` as batches 1-4 were. Every weapon keeps its rules,
+numbers, sounds and sets; its model, held copies, hold and muzzle changed (the Heart Taser also its name). Lit parts glow
+steadily (Reduce flashing has nothing to calm). The models they replaced are no longer built (the kit models stay the
+fallbacks).
+
+| Download | Now the model of | Build (everyone / held) | Sight |
+|---|---|---|---|
+| Hornet Needler | Hornet | 9k / 40k, 0.32 m, grip raked 30°, its amber panels gently lit | none: its spiked crest covers its top (no optic, as before) |
+| Heavy Flak Cannon | Flak Cannon | 12k / 50k, 0.8 m, both hands on its two pistol grips; drawn further out and lower (under 11 % of the screen) | a holographic sight on its flat top as before, a red dot offered |
+| Laser Blaster Pistol | Laser Blaster | 9k / 40k, 0.27 m, its copper coils lit | its post sights, fitted (red dot offered on its mini-rail) |
+| Pulse Pistol | Pulse Pistol | 9k / 40k, 0.26 m, its cyan cells lit | its notch sights, fitted |
+| Heart Seeker Health Gun | Heart Seeker (was the Heart Taser; id `heart_taser` kept, owner 2026-11-28) | 9k / 40k, 0.28 m, its emerald chamber lit, its red crosses green (as the medkit's) | its sights, fitted now (was aimed with the gun's top) |
+| Fort Wars Building Tool | Builder | 9k / 40k, 0.42 m, held by its D-handle like a pistol, its blueprint screen lit; an untextured copy `guns/fort_builder_plain.glb` (`flat`, 7.5k) for tinting, not drawn yet | — (a tool) |
+
 ## Weapon replacements of 2026-11-28 (batch 4, the last)
 
 The intake's last "Replace" rows (docs/WEAPONS_INTAKE_1127.md), the owner's own Meshy models (Meshy, owned), built by
