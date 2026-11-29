@@ -107,3 +107,9 @@ The owner's direction, condensed: "we have a considerable amount of maps and i w
 - **Frozen sector boss (owner, 2026-11-26):** Frostmane (Frost Viking is removed).
 - **Ravenscroft Hall and Hollowmere Manor merge into one manor when the Gothic sector's maps are redone (owner, 2026-11-29):** both gimmicks kept (secret passages and falling floors, the trap levers); the freed slot goes to a new gothic map when the sector is built.
 - **Maple Court and Atomic Court merge into one when the Suburbia sector's maps are redone (owner, 2026-11-29);** the freed slot goes to a new suburbia map when the sector is built.
+- **More merges when their sectors' maps are redone (owner, 2026-11-29):**
+  - **Concrete Annex + Pump Tower** → one concrete bunker map (the WW2 map or the Wars sector's boss bunker; Pump Tower's tuned layout is reworked anyway, per the homage decision).
+  - **Neon Spire + Serene City** → one future city (Serene City returns from Community, reimagined; the Future City sector's map with Vesk's cryo vault). **Undergate Transit stays separate** (Machines).
+  - **Grid Rings + Void Yard** → one map of neon decks adrift in the void (keeps Grid Rings' Discs mode as well as deathmatch).
+  - **Glasswork Office + Dockside Depot** → the office map wins; the dockside idea is dropped (an Arena, reworked).
+  Each merge frees a slot; sectors left a map short get a new map when they're built.
