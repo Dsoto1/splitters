@@ -2494,8 +2494,11 @@ html.touch .bumper-btn .bumper-arrow { display: inline-flex; align-items: center
 .nav button.minor-first { margin-top: 10px; }
 /* Short screens (a phone held sideways): the lower group in one row of three, so all seven fit above the bottom bar. */
 @media (max-height: 520px) {
-  .nav { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  /* Six columns: the ways to play a row each (Play and Story share the first), the rest three to a row. */
+  .nav { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
   .nav button:not(.minor) { grid-column: 1 / -1; }
+  .nav button.minor { grid-column: span 2; }
+  .nav #nav-go, .nav #nav-story { grid-column: span 3; }
   .nav button.minor, html.touch .nav button.minor { justify-content: center; font-size: 12px; letter-spacing: 0.02em; padding: 4px 4px; min-height: 30px; clip-path: none; }
   .nav button.minor::before { display: none; }
   .nav button.minor-first { margin-top: 0; }
@@ -2572,6 +2575,7 @@ html.touch .bumper-btn .bumper-arrow { display: inline-flex; align-items: center
 }
 /* A short screen (a phone sideways): Play the size of the others, its match beside its name. */
 @media (max-height: 520px) {
-  .nav #nav-go { font-size: inherit; padding-top: 4px; padding-bottom: 4px; flex-wrap: nowrap; }
-  .nav #nav-go .nav-go-next { flex-basis: auto; padding-left: 4px; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* (Half a row beside Story: the match it starts is in its title.) */
+  .nav #nav-go { font-size: inherit; padding-top: 4px; padding-bottom: 4px; }
+  .nav #nav-go .nav-go-next { display: none; }
 }
