@@ -86,7 +86,7 @@ import { getEnvSpecies } from '../content/environment.ts';
 import { environmentShapes, type EnvWorldShape } from '../map/environment.ts';
 import { SURFACE_TYPES } from './surfaceTypes.ts';
 import { ZIP, leaveZipline, mapZiplines, oneHanded, ziplineLinks, type Zipline } from './zipline.ts';
-import { BUTTON_AUTO_RELOAD, BUTTON_THIRD_PERSON, BUTTON_STEER_LOOK, BUTTON_ALT, BUTTON_MELEE, BUTTON_JUMP, BUTTON_CROUCH, BUTTON_PRONE, BUTTON_SPRINT, EMOTE_DANCE, PING, QUICK_MESSAGES, SAY_FOLLOW, SAY_HOLD, BUTTON_RESPAWN, BUTTON_FIRE, BUTTON_RELOAD, BUTTON_ZOOM, BUTTON_THROW, BUTTON_USE, BUTTON_DODGE, applyPads, mapLadders, mapPads, LUNAR_PAD_BOOST,
+import { BUTTON_AUTO_RELOAD, BUTTON_THIRD_PERSON, BUTTON_STEER_LOOK, BUTTON_ALT, BUTTON_MELEE, BUTTON_JUMP, BUTTON_CROUCH, BUTTON_PRONE, BUTTON_SPRINT, EMOTE_DANCE, PING, QUICK_MESSAGES, SAY_FOLLOW, SAY_HOLD, pingKindOf, type PingKind, BUTTON_RESPAWN, BUTTON_FIRE, BUTTON_RELOAD, BUTTON_ZOOM, BUTTON_THROW, BUTTON_USE, BUTTON_DODGE, applyPads, mapLadders, mapPads, LUNAR_PAD_BOOST,
   padLandings, sanitizeInput, stepMovement, gravityAt, mapGravityZones, type GravityZone, type JumpPad, type Ladder, type MoveEnv, type MoveState, type PlayerInput } from './movement.ts';
 import { PhysicsWorld, type ChassisBody, type GroundHeight } from './physics.ts';
 import { newSuspension, stepSuspension, suspensionOf, suspensionSnapshot, type SuspensionSetup, type SuspensionState } from './suspension.ts';
@@ -169,6 +169,14 @@ function lyingItem(p: Projectile): ItemDefinition | undefined {
 }
 /** Start gate: the longest a match waits for its players to load, and the countdown after. */
 export const START_WAIT_SECONDS = 30;
+/** A plain ping lands on an item this close to the spot aimed at (m); the ping wheel's item ping reaches further. */
+const PING_ITEM_SNAP = 2;
+const PING_ITEM_REACH = 6;
+/** How far bots hear an enemy ping (m: a loud noise where the enemy stands). */
+const PING_HEARD = 90;
+/** The death recap covers the damage taken this long before going down (s). */
+export const RECAP_SECONDS = 10;
+
 export const COUNTDOWN_SECONDS = 3;
 /** Switch team (pause menu, Tab board, O): the shortest time between two asks by one player. */
 export const TEAM_SWITCH_COOLDOWN_SECONDS = 10;
@@ -422,7 +430,9 @@ export interface Combatant {
   /** A teammate's order to a bot: follow them, or hold a spot, until `until`. */
   order?: { kind: 'follow' | 'hold'; leader: number; pos: Vec3; until: number };
   /** Their last ping (Fireteams: Go there and Attack that read it): where, the enemy it marked, when. */
-  lastPing?: { pos: Vec3; target: number | null; tick: number };
+  lastPing?: { pos: Vec3; target: number | null; tick: number; kind?: PingKind };
+  /** Damage taken lately (humans: the death recap): [tick, attacker slot (-1: none), weapon, damage, head]. */
+  taken?: [number, number, string, number, 0 | 1][];
   /** The next tick a Fireteams order may be given. */
   orderAt?: number;
   /**
@@ -3412,9 +3422,12 @@ export class Match {
         }
         input.say = undefined;
       }
-      if (input.say === PING && !c.npc && this.tick >= (c.pingAt ?? 0)) {
+      const pingKind = pingKindOf(input.say);
+      if (pingKind !== undefined && !c.npc && this.tick >= (c.pingAt ?? 0)) {
         c.pingAt = this.tick + Math.round(TICK_RATE * 0.75);
-        this.ping(c);
+        this.ping(c, pingKind);
+      } else if (pingKind !== undefined) {
+        // (A ping too soon after the last: dropped, not read as a quick message.)
       } else if (input.say && !c.npc && this.tick >= (c.sayAt ?? 0)) {
         c.sayAt = this.tick + TICK_RATE;
         // Follow / hold orders reach your team's bots even with the pop-ups turned off.
@@ -6929,6 +6942,12 @@ export class Match {
     }
     victim.health -= dmg;
     victim.hurtAt = this.tick;
+    // The death recap (people only): what hit them lately.
+    if (victim.kind === 'human' && hit > 0) {
+      const list = (victim.taken ??= []);
+      while (list.length && (list[0]![0] < this.tick - RECAP_SECONDS * TICK_RATE || list.length >= 64)) list.shift();
+      list.push([this.tick, attacker && attacker !== victim ? attacker.slot : -1, weapon, hit, head ? 1 : 0]);
+    }
     if (attacker && attacker !== victim) {
       // Fireteams' assists (sim/squadScores.ts): an enemy's hit on a player or bot.
       if (this.fireteams && !attacker.npc && !victim.npc && this.hostile(attacker, victim)) this.fireteams.scores.hurt(attacker.slot, victim.slot, this.tick);
@@ -6986,6 +7005,7 @@ export class Match {
     // or mode credit. Kills never go down.
     const teamKill = !!killer && killer !== victim && !this.hostile(killer, victim);
     this.pendingEvents.push({ e: 'kill', killer: killer?.slot ?? null, victim: victim.slot, weapon, ...(head && !teamKill ? { hs: 1 as const } : {}), ...(teamKill ? { tk: 1 as const } : {}) });
+    if (victim.kind === 'human') this.recap(victim, killer, weapon);
     // Only players score; NPC kills of players count as the player's death.
     if (killer && !killer.npc && !teamKill) killer.kills++;
     if (killer && killer !== victim && !teamKill) killer.bot?.onKill(this.tick);
@@ -8047,13 +8067,54 @@ export class Match {
     return until > this.tick ? until : 0;
   }
 
-  /** Mark what you're aiming at for your side: an enemy in your sights, or the spot. */
-  private ping(c: Combatant): void {
+  /**
+   * Mark what you're aiming at for your side. A plain mark (`kind` null: PING): an enemy in your sights, else an item
+   * lying at the spot, else the spot. A callout from the ping wheel (PING_KINDS): an enemy ping marks the enemy in
+   * your sights (else the spot), an item ping the item nearest the spot (else the spot), go / danger / defend the spot.
+   * An enemy pinged is heard by every bot it is an enemy of (a loud noise where it stands): the pinger's side's bots
+   * go and look.
+   */
+  private ping(c: Combatant, kind: PingKind | null = null): void {
     const aim = this.aimAt(c);
     if (!aim) return;
-    const { at, target } = aim;
-    c.lastPing = { pos: { ...at }, target: target?.slot ?? null, tick: this.tick };
-    this.pendingEvents.push({ e: 'ping', s: c.slot, p: tuple(at), ...(target ? { t: target.slot } : {}), ...(this.teams && c.faction ? { team: c.faction } : {}) });
+    let { at } = aim;
+    const target = kind === null || kind === 'enemy' ? aim.target : null;
+    let item: PickupState | null = null;
+    if (!target && (kind === null || kind === 'item')) {
+      let best = kind === 'item' ? PING_ITEM_REACH : PING_ITEM_SNAP;
+      for (const p of this.pickups) {
+        if (p.ruledOut || !p.enabled || this.tick < p.availableAt) continue;
+        const d = hypot(p.pos.x - at.x, p.pos.y - at.y, p.pos.z - at.z);
+        if (d < best) {
+          best = d;
+          item = p;
+        }
+      }
+      if (item) at = { ...item.pos };
+    }
+    const k: PingKind | null = target ? 'enemy' : item ? 'item' : kind;
+    c.lastPing = { pos: { ...at }, target: target?.slot ?? null, tick: this.tick, ...(k ? { kind: k } : {}) };
+    this.pendingEvents.push({ e: 'ping', s: c.slot, p: tuple(at), ...(target ? { t: target.slot } : {}), ...(k ? { k } : {}), ...(item ? { i: item.item.id } : {}), ...(this.teams && c.faction ? { team: c.faction } : {}) });
+    if (target) this.noises.push({ pos: { ...target.move.pos }, tick: this.tick, by: target.slot, range: PING_HEARD });
+  }
+
+  /** The death recap for a person who went down (the `recap` event): the killer, and what hit them in their last seconds. */
+  private recap(victim: Combatant, killer: Combatant | null, weapon: string): void {
+    const since = this.tick - RECAP_SECONDS * TICK_RATE;
+    const by = new Map<string, [number, string, number, number, number]>();
+    for (const [tick, slot, w, n, head] of victim.taken ?? []) {
+      if (tick < since) continue;
+      const key = `${slot}|${w}`;
+      const row = by.get(key) ?? [slot, w, 0, 0, 0];
+      row[2] += n;
+      row[3]++;
+      row[4] += head;
+      by.set(key, row);
+    }
+    victim.taken = [];
+    const d = [...by.values()].map((r): [number, string, number, number, number] => [r[0], r[1], Math.round(r[2]), r[3], r[4]]).sort((a, b) => b[2] - a[2]).slice(0, 6);
+    const k = killer && killer !== victim ? killer : null;
+    this.pendingEvents.push({ e: 'recap', s: victim.slot, k: k?.slot ?? -1, w: weapon, ...(k?.alive ? { hp: Math.max(1, Math.round(k.health)) } : {}), d });
   }
 
   /** What `c` aims at: an enemy in their sights (its middle), else the world along their view within 150 m; null: nothing. */

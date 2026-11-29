@@ -1,5 +1,5 @@
 import type { MapDocument } from './map/schema.ts';
-import type { PlayerInput } from './sim/movement.ts';
+import type { PingKind, PlayerInput } from './sim/movement.ts';
 import type { BotSet } from './sim/botSet.ts';
 import type { RotationEntry, RotationState } from './sim/rotation.ts';
 import type { GameMode, MatchRules } from './sim/rules.ts';
@@ -474,8 +474,18 @@ export type GameEvent =
    * REFUSALS index). Team modes send it to the squad's team only (`team`).
    */
   | { e: 'squad'; a: 'lead' | 'order' | 'ack' | 'deny'; s: number; sq?: number; k?: number; n?: number; h?: 1; from?: number; auto?: 1; team?: string }
-  /** A ping from `s` at `p` (an enemy when `t` is set); team modes send it to their team only (`team`). */
-  | { e: 'ping'; s: number; p: Tuple3; t?: number; team?: string }
+  /**
+   * A ping from `s` at `p` (an enemy when `t` is set); team modes send it to their team only (`team`). `k`: the
+   * callout from the ping wheel (PING_KINDS: enemy, go, danger, item, defend; absent: a plain mark, or an older host),
+   * `i`: the item pinged (an item ID: its pickup's place is `p`). Older clients draw any of them as a plain mark.
+   */
+  | { e: 'ping'; s: number; p: Tuple3; t?: number; team?: string; k?: PingKind; i?: string }
+  /**
+   * The death recap, for the player who went down (`s`): who downed them (`k`, -1 for nobody: a fall, a hazard) with
+   * what (`w`), that player's health left (`hp`, when alive), and the damage they took in their last RECAP_SECONDS by
+   * source: [attacker slot (-1: none), weapon ID, damage, hits, head hits], most first. Older clients ignore it.
+   */
+  | { e: 'recap'; s: number; k: number; w: string; hp?: number; d: [number, string, number, number, number][] }
   /** A kill-streak reward: `s` earned `r` (index into STREAK_REWARDS). */
   | { e: 'streak'; s: number; r: number }
   /** Sound cue from a logic rule (alarm, chime, buzzer, boom); positionless. */
