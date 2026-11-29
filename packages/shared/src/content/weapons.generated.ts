@@ -2957,7 +2957,7 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
   },
   // description: One rocket that finds heat: it turns toward the nearest enemy ahead of it. Slower than a Rocket Launcher's, it can't dodge round a corner.
   // model: The owner's own Modular Classic RPG (Meshy, owned, 2026-11-27; content/guns.json), as Blast Rockets and the Guided Rocket carry it; sharper copies in your own hands at Medium and High.
-  // design: Owner, 2026-11-28: a heat-seeking RPG as a new launcher, the Swarm Launcher's homing (sim/match.ts steer: the nearest enemy ahead within range) on one heavier rocket; it turns more slowly than the swarm's (1.5 rad/s against 2.6), so a sidestep late still beats it.
+  // design: Owner, 2026-11-28: a heat-seeking RPG as a new launcher, the Swarm Launcher's homing (sim/match.ts steer: the nearest enemy ahead within range) on one heavier rocket; it turns more slowly than the swarm's (2.2 rad/s against 2.6), so a sidestep late still beats it.
   // vehicleDamage: Rockets hurt vehicles (owner, 2026-11-08): twice what they do to anyone else, impact and blast, before a vehicle's armour.
   'core.heat_rpg': {
     id: 'core.heat_rpg',
@@ -2987,7 +2987,7 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
       selfDamageScale: 0.6,
       visual: 'rocket',
       impactDamage: 30,
-      homing: { turnRate: 1.5, range: 55 },
+      homing: { turnRate: 2.2, range: 55 },
     },
     damage: 0,
     pellets: 1,

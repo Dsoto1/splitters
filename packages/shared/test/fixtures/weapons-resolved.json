@@ -7919,7 +7919,7 @@
      "visual": "rocket",
      "impactDamage": 30,
      "homing": {
-      "turnRate": 1.5,
+      "turnRate": 2.2,
       "range": 55
      }
     },
