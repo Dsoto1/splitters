@@ -5,6 +5,7 @@
   "category": "melee",
   "kind": "melee",
   "slot": 1,
+  "withShield": true,
   "damage": 55,
   "fireIntervalTicks": 30,
   "range": 2.2,

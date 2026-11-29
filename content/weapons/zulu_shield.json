@@ -16,6 +16,7 @@
   "raiseTicks": 16,
   "knockback": 7,
   "guard": { "block": 0.55, "arc": 120 },
+  "offhand": true,
   "handling": { "move": 0.95 },
   "botDesirability": 0.3,
   "botRange": [0, 2],
