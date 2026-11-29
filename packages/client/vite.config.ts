@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { defineConfig, type Rollup } from 'vite';
 import { mapIndexPlugin } from './mapIndexPlugin.ts';
+import { soundManifestPlugin } from './soundManifestPlugin.ts';
 
 const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as { version?: string };
 
@@ -53,7 +54,8 @@ function vendorChunks(): Rollup.GetManualChunk {
 
 export default defineConfig({
   // The built-in maps' summaries for the menu (src/mapIndex.ts); the maps themselves load on demand.
-  plugins: [mapIndexPlugin(fileURLToPath(new URL('../../maps', import.meta.url)))],
+  // content/sounds.json without its tool-only parts (soundManifestPlugin.ts).
+  plugins: [mapIndexPlugin(fileURLToPath(new URL('../../maps', import.meta.url))), soundManifestPlugin()],
   server: { host: true, port: 5173 },
   // Babylon loads its shaders on demand; pre-bundled, those lazy files went missing whenever the
   // dev cache was rebuilt ("file does not exist … default.vertex-….js"). Serve it as plain ES modules.

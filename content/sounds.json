@@ -3430,6 +3430,657 @@
           "freesound": 392668
         }
       ]
+    },
+    "fire.pulse.1": {
+      "label": "Pulse: Blaster Machine Gun-01-Burst-03 (sci-fi weapons)",
+      "gain": 0.74,
+      "range": "far",
+      "jitter": 0.07,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2015",
+          "file": "sci-fi weapons/Blaster Machine_Gun-01-Burst-03.wav",
+          "start": 0,
+          "length": 1.2,
+          "fade": 0.35
+        }
+      ]
+    },
+    "fire.smg.1": {
+      "label": "SMG: HK MP5 9mm 75m behind Schoeps A clean Double shots x 1 (Pole Position Production)",
+      "gain": 0.99,
+      "range": "far",
+      "jitter": 0.06,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2016",
+          "file": "Gunshots and bullets/Pole Position Production -  Heckler & Koch MP5 9mm/HK_MP5_9mm_75m_behind_Schoeps_A_clean_Double_shots_x_1.wav",
+          "start": 0.46,
+          "length": 0.69,
+          "punch": "gun"
+        }
+      ]
+    },
+    "fire.smg.2": {
+      "label": "SMG: HK MP7 4.6mm on gun DPA4062 clean Four shots x 1 (Pole Position Production)",
+      "gain": 1.3,
+      "range": "far",
+      "jitter": 0.06,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2016",
+          "file": "Gunshots and bullets/Pole Position Production -  Heckler & Koch MP7 4.6mm/HK_MP7_4.6mm_on_gun_DPA4062_clean_Four_shots_x_1.wav",
+          "start": 0.59,
+          "length": 0.51,
+          "punch": "gun"
+        }
+      ]
+    },
+    "fire.pistol.1": {
+      "label": "Pistol: HK VP70 9mm on gun DPA4062 clean Double shots x 1 (Pole Position Production)",
+      "gain": 1.3,
+      "range": "far",
+      "jitter": 0.05,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2016",
+          "file": "Gunshots and bullets/Pole Position Production -  Heckler & Koch VP70 9mm/HK_VP70_9mm_on_gun_DPA4062_clean_Double_shots_x_1.wav",
+          "start": 0.92,
+          "length": 0.57,
+          "punch": "gun"
+        }
+      ]
+    },
+    "fire.rifle.1": {
+      "label": "Rifle: AKM 7.62x39mm 55m in front off axis clean Triple shots x 1 (Pole Position Production)",
+      "gain": 1.12,
+      "range": "far",
+      "jitter": 0.04,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2016",
+          "file": "Gunshots and bullets/Pole Position Production - AKM 7.62x39mm/AKM_7.62x39mm_55m_in_front_off_axis_clean_Triple_shots_x_1.wav",
+          "start": 0.47,
+          "length": 0.85,
+          "punch": "gun"
+        }
+      ]
+    },
+    "fire.rifle.2": {
+      "label": "Rifle: De Lisle Carbine .45ACP suppressed 55m in front off axis… (Pole Position Production)",
+      "gain": 1.3,
+      "range": "far",
+      "jitter": 0.04,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2016",
+          "file": "Gunshots and bullets/Pole Position Production - De Lisle Carbine .45ACP suppressed/De_Lisle_Carbine_.45ACP_suppressed_55m_in_front_off_axis_clean_Single_shots_x_14.L.wav",
+          "start": 56.02,
+          "length": 0.65,
+          "punch": "gun"
+        }
+      ]
+    },
+    "fire.rifle.3": {
+      "label": "Rifle: Enfield L85 rifle 5.56mm on gun DPA4062 clean Five shots x 1 (Pole Position Production)",
+      "gain": 1.3,
+      "range": "far",
+      "jitter": 0.04,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2016",
+          "file": "Gunshots and bullets/Pole Position Production - Enfield L85 Rifle 5.56mm/Enfield_L85_rifle_5.56mm_on_gun_DPA4062_clean_Five_shots_x_1.wav",
+          "start": 1,
+          "length": 0.9,
+          "fade": 0.27,
+          "punch": "gun"
+        }
+      ]
+    },
+    "fire.heavy.1": {
+      "label": "Heavy: Enfield L86 LSW 5.56mm on gun DPA4062 clean Triple shots x 1 (Pole Position Production)",
+      "gain": 1.3,
+      "range": "far",
+      "jitter": 0.05,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2016",
+          "file": "Gunshots and bullets/Pole Position Production - Enfield L86 LSW 5.56mm/Enfield_L86_LSW_5.56mm_on_gun_DPA4062_clean_Triple_shots_x_1.wav",
+          "start": 0.63,
+          "length": 1.2,
+          "fade": 0.35,
+          "punch": "gun"
+        }
+      ]
+    },
+    "fire.pistol.2": {
+      "label": "Pistol: FN Five-seveN 5.7x28mm 35m behind 788 DPA4021 L clean Four… (Pole Position Production)",
+      "gain": 1.05,
+      "range": "far",
+      "jitter": 0.05,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2016",
+          "file": "Gunshots and bullets/Pole Position Production - FN Five-seveN 5.7x28mm/FN_Five-seveN_5.7x28mm_35m_behind_788_DPA4021_L_clean_Four_shots_x_1.wav",
+          "start": 1.41,
+          "length": 0.65,
+          "punch": "gun"
+        }
+      ]
+    },
+    "fire.smg.3": {
+      "label": "SMG: Ingram M10 9mm 50m behind RSM191 R clean Double shots x 1 (Pole Position Production)",
+      "gain": 0.85,
+      "range": "far",
+      "jitter": 0.06,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2016",
+          "file": "Gunshots and bullets/Pole Position Production - Ingram M10 9mm/Ingram_M10_9mm_50m_behind_RSM191_R_clean_Double_shots_x_1.wav",
+          "start": 0.38,
+          "length": 0.7,
+          "fade": 0.21,
+          "punch": "gun"
+        }
+      ]
+    },
+    "fire.heavy.2": {
+      "label": "Heavy: M1918 Browning Automatic Rifle .30cal 300m in front Double… (Pole Position Production)",
+      "gain": 1.3,
+      "range": "far",
+      "jitter": 0.05,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2016",
+          "file": "Gunshots and bullets/Pole Position Production - M1918 Browning Automatic Rifle .30cal/M1918_Browning_Automatic_Rifle_.30cal_300m_in_front_Double_shots_x_1.wav",
+          "start": 0.56,
+          "length": 1.2,
+          "fade": 0.35,
+          "punch": "gun"
+        }
+      ]
+    },
+    "fire.heavy.3": {
+      "label": "Heavy: M1919A4 Browning Machine Gun .30cal 200m left behind blanks… (Pole Position Production)",
+      "gain": 1.3,
+      "range": "far",
+      "jitter": 0.05,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2016",
+          "file": "Gunshots and bullets/Pole Position Production - M1919A4 Browning Machine Gun .30cal/M1919A4_Browning_Machine_Gun_.30cal_200m_left_behind_blanks_Triple_shots_x_1.wav",
+          "start": 0.23,
+          "length": 1.2,
+          "fade": 0.35,
+          "punch": "gun"
+        }
+      ]
+    },
+    "fire.heavy.4": {
+      "label": "Heavy: M1919A4 Browning Machine Gun .30cal 5m behind ORTF blanks… (Pole Position Production)",
+      "gain": 1.3,
+      "range": "far",
+      "jitter": 0.05,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2016",
+          "file": "Gunshots and bullets/Pole Position Production - M1919A4 Browning Machine Gun .30cal/M1919A4_Browning_Machine_Gun_.30cal_5m_behind_ORTF_blanks_Triple_shots_x_1.wav",
+          "start": 0.24,
+          "length": 0.63,
+          "punch": "gun"
+        }
+      ]
+    },
+    "fire.heavy.5": {
+      "label": "Heavy: M1919A4 Browning Machine Gun .30cal on turret 300m in front… (Pole Position Production)",
+      "gain": 1.3,
+      "range": "far",
+      "jitter": 0.05,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2016",
+          "file": "Gunshots and bullets/Pole Position Production - M1919A4 Browning Machine Gun .30cal on turret/M1919A4_Browning_Machine_Gun_.30cal_on_turret_300m_in_front_blanks_Triple_shots_x_2.wav",
+          "start": 4.58,
+          "length": 1.2,
+          "fade": 0.35,
+          "punch": "gun"
+        }
+      ]
+    },
+    "fire.smg.4": {
+      "label": "SMG: M1928A1 Thompson Submachine Gun .45cal 0.3m to side ORTF… (Pole Position Production)",
+      "gain": 1.3,
+      "range": "far",
+      "jitter": 0.06,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2016",
+          "file": "Gunshots and bullets/Pole Position Production - M1928A1 Thompson Submachine Gun .45cal/M1928A1_Thompson_Submachine_Gun_.45cal_0.3m_to_side_ORTF_Burst_of_four_x_1.wav",
+          "start": 0.32,
+          "length": 0.7,
+          "fade": 0.21,
+          "punch": "gun"
+        }
+      ]
+    },
+    "fire.smg.5": {
+      "label": "SMG: M1928A1 Thompson Submachine Gun .45cal 300m in front Burst of… (Pole Position Production)",
+      "gain": 1.3,
+      "range": "far",
+      "jitter": 0.06,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2016",
+          "file": "Gunshots and bullets/Pole Position Production - M1928A1 Thompson Submachine Gun .45cal/M1928A1_Thompson_Submachine_Gun_.45cal_300m_in_front_Burst_of_four_x_1.wav",
+          "start": 0.34,
+          "length": 0.7,
+          "fade": 0.21,
+          "punch": "gun"
+        }
+      ]
+    },
+    "fire.smg.6": {
+      "label": "SMG: M3 Submachine Grease Gun .45cal 0.3m to side Triple shots x 1 (Pole Position Production)",
+      "gain": 1.3,
+      "range": "far",
+      "jitter": 0.06,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2016",
+          "file": "Gunshots and bullets/Pole Position Production - M3 Submachine Grease Gun .45cal/M3_Submachine_Grease_Gun_.45cal_0.3m_to_side_Triple_shots_x_1.wav",
+          "start": 0.39,
+          "length": 0.18,
+          "punch": "gun"
+        }
+      ]
+    },
+    "fire.smg.7": {
+      "label": "SMG: M3 Submachine Grease Gun .45cal 300m in front Burst of… (Pole Position Production)",
+      "gain": 1.3,
+      "range": "far",
+      "jitter": 0.06,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2016",
+          "file": "Gunshots and bullets/Pole Position Production - M3 Submachine Grease Gun .45cal/M3_Submachine_Grease_Gun_.45cal_300m_in_front_Burst_of_thirteen_x_1.wav",
+          "start": 1.78,
+          "length": 0.7,
+          "fade": 0.21,
+          "punch": "gun"
+        }
+      ]
+    },
+    "reload.handling.1": {
+      "label": "Handling: Steyr TMP 9mm foley distant MKH418S S cocking & dry fire (Pole Position Production)",
+      "gain": 0.5,
+      "range": "near",
+      "jitter": 0.04,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2016",
+          "file": "Gunshots and bullets/Pole Position Production - Various Gun Foley & Handling/Steyr_TMP_9mm_foley_distant_MKH418S_S_cocking_&_dry_fire.wav",
+          "start": 0.12,
+          "length": 0.51
+        }
+      ]
+    },
+    "fire.pulse.2": {
+      "label": "Pulse: Future Weapons 2 - Energy Gun - shot single 2 (SoundMorph)",
+      "gain": 0.63,
+      "range": "far",
+      "jitter": 0.07,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2016",
+          "file": "Gunshots and bullets/SoundMorph - Future Weapons 2/Future Weapons 2 - Energy Gun - shot_single_2.wav",
+          "start": 0,
+          "length": 1.14
+        }
+      ]
+    },
+    "reload.handling.2": {
+      "label": "Handling: Future Weapons 2 - Source - ammunition elements 13 (SoundMorph)",
+      "gain": 0.2,
+      "range": "near",
+      "jitter": 0.04,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2016",
+          "file": "Gunshots and bullets/SoundMorph - Future Weapons 2/Future Weapons 2 - Source - ammunition_elements_13.wav",
+          "start": 0.05,
+          "length": 1.1
+        }
+      ]
+    },
+    "fire.laser.1": {
+      "label": "Laser: Future Weapons 2 - Source - Laser Source 3 (SoundMorph)",
+      "gain": 0.76,
+      "range": "far",
+      "jitter": 0.07,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2016",
+          "file": "Gunshots and bullets/SoundMorph - Future Weapons 2/Future Weapons 2 - Source - Laser Source_3.wav",
+          "start": 0.23,
+          "length": 1.2,
+          "fade": 0.35
+        }
+      ]
+    },
+    "reload.handling.3": {
+      "label": "Handling: M18 t9 foley cannon elevating manually slow from inside CMC6 (Pole Position)",
+      "gain": 0.16,
+      "range": "near",
+      "jitter": 0.04,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2018",
+          "file": "Articulated Sounds - Fun Monsters/Pole Position - M18 Hellcat Tank Destroyer/M18_t9_foley_cannon_elevating_manually_slow_from_inside_CMC6.wav",
+          "start": 0.11,
+          "length": 1.5,
+          "fade": 0.35
+        }
+      ]
+    },
+    "fire.rifle.4": {
+      "label": "Rifle: AK47 catacombs burst blanks in front of gun MKH8020 wide stereo (Pole Position)",
+      "gain": 0.82,
+      "range": "far",
+      "jitter": 0.04,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2018",
+          "file": "Articulated Sounds - Fun Monsters/Pole Position - The Indoor Gun Acoustics Library/AK47_catacombs_burst_blanks_in_front_of_gun_MKH8020_wide_stereo.wav",
+          "start": 0.43,
+          "length": 0.9,
+          "fade": 0.27,
+          "punch": "gun"
+        }
+      ]
+    },
+    "fire.rifle.5": {
+      "label": "Rifle: AK4 long corridor single shots blanks behind gun in corner M10 (Pole Position)",
+      "gain": 0.81,
+      "range": "far",
+      "jitter": 0.04,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2018",
+          "file": "Articulated Sounds - Fun Monsters/Pole Position - The Indoor Gun Acoustics Library/AK4_long_corridor_single_shots_blanks_behind_gun_in_corner_M10.wav",
+          "start": 72.19,
+          "length": 0.9,
+          "fade": 0.27,
+          "punch": "gun"
+        }
+      ]
+    },
+    "fire.pistol.3": {
+      "label": "Pistol: PPK cafeteria suppressor double shots blanks small stoneroom… (Pole Position)",
+      "gain": 0.88,
+      "range": "far",
+      "jitter": 0.05,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2018",
+          "file": "Articulated Sounds - Fun Monsters/Pole Position - The Indoor Gun Acoustics Library/PPK_cafeteria_suppressor_double_shots_blanks_small_stoneroom_nextdoor_D100.wav",
+          "start": 12.38,
+          "length": 0.8,
+          "fade": 0.24,
+          "punch": "gun"
+        }
+      ]
+    },
+    "fire.plasma.1": {
+      "label": "Plasma: Blasts Synth Delayed Oneshot 11 (Sound Spark LLC)",
+      "gain": 1.01,
+      "range": "far",
+      "jitter": 0.07,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2018",
+          "file": "Articulated Sounds - Fun Monsters/Sound Spark LLC – Analog Synth Volume 1 Bleeps, Sweeps and Creeps/Blasts_Synth_Delayed_Oneshot_11.wav",
+          "start": 0,
+          "length": 1.2,
+          "fade": 0.35
+        }
+      ]
+    },
+    "fire.laser.2": {
+      "label": "Laser: Laser-Like Synth Basic Laser4 08 (Sound Spark LLC)",
+      "gain": 0.63,
+      "range": "far",
+      "jitter": 0.07,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2018",
+          "file": "Articulated Sounds - Fun Monsters/Sound Spark LLC – Analog Synth Volume 1 Bleeps, Sweeps and Creeps/Laser-Like_Synth_Basic_Laser4_08.wav",
+          "start": 0,
+          "length": 1.03
+        }
+      ]
+    },
+    "fire.pulse.3": {
+      "label": "Pulse: Future Weapons 3 - Assault Rifle - Shot Single 4 (SoundMorph)",
+      "gain": 0.64,
+      "range": "far",
+      "jitter": 0.07,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2018",
+          "file": "Articulated Sounds - Fun Monsters/SoundMorph - FUTURE WEAPONS 3/Future Weapons 3 - Assault Rifle - Shot Single 4.wav",
+          "start": 0.04,
+          "length": 1.2,
+          "fade": 0.35
+        }
+      ]
+    },
+    "fire.rifle.6": {
+      "label": "Rifle: BR AK47 Burst With Tail (Watson Wu)",
+      "gain": 0.77,
+      "range": "far",
+      "jitter": 0.04,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2018",
+          "file": "Articulated Sounds - Fun Monsters/Watson Wu - Battle Rifles & Pistols/BR AK47 Burst With Tail.wav",
+          "start": 31.23,
+          "length": 0.9,
+          "fade": 0.27,
+          "punch": "gun"
+        }
+      ]
+    },
+    "fire.rifle.7": {
+      "label": "Rifle: BR XM8 Auto Distant Exterior (Watson Wu)",
+      "gain": 1.3,
+      "range": "far",
+      "jitter": 0.04,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2018",
+          "file": "Articulated Sounds - Fun Monsters/Watson Wu - Battle Rifles & Pistols/BR XM8 Auto Distant Exterior.wav",
+          "start": 32.06,
+          "length": 0.9,
+          "fade": 0.27,
+          "punch": "gun"
+        }
+      ]
+    },
+    "fire.smg.8": {
+      "label": "SMG: SMG MP7A1 Auto Tail Extra (Watson Wu)",
+      "gain": 1.04,
+      "range": "far",
+      "jitter": 0.06,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2018",
+          "file": "Articulated Sounds - Fun Monsters/Watson Wu - Battle Rifles & Pistols/SMG MP7A1 Auto Tail Extra.wav",
+          "start": 22.35,
+          "length": 0.7,
+          "fade": 0.21,
+          "punch": "gun"
+        }
+      ]
+    },
+    "reload.handling.4": {
+      "label": "Handling: HERO - DESIGNED - SWORD Unsheathe (Rock The Speakerbox)",
+      "gain": 0.19,
+      "range": "near",
+      "jitter": 0.04,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2019",
+          "file": "Rock The Speakerbox - Hero/HERO - DESIGNED - SWORD Unsheathe.wav",
+          "start": 0.43,
+          "length": 1.5,
+          "fade": 0.35
+        }
+      ]
+    },
+    "fire.arc.1": {
+      "label": "Arc: Magic Spells CastLong Electricity11 (David Dumais Audio)",
+      "gain": 1.3,
+      "range": "far",
+      "jitter": 0.07,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "David Dumais Audio - Electricity Magic 1/Magic_Spells_CastLong_Electricity11.wav",
+          "start": 0,
+          "length": 1.2,
+          "fade": 0.35
+        }
+      ]
+    },
+    "fire.rifle.8": {
+      "label": "Rifle: AK0405 AK-74 rear long distance burst 05 rounds (FLYSOUND)",
+      "gain": 1.3,
+      "range": "far",
+      "jitter": 0.04,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "FLYSOUND - AK-74/AK0405 AK-74 rear long distance burst 05 rounds.wav",
+          "start": 6.16,
+          "length": 0.9,
+          "fade": 0.27,
+          "punch": "gun"
+        }
+      ]
+    },
+    "fire.rifle.9": {
+      "label": "Rifle: AKSD0854 AK-74 spot D far burst 03 rounds (FLYSOUND)",
+      "gain": 1.3,
+      "range": "far",
+      "jitter": 0.04,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "FLYSOUND - AK-74/AKSD0854 AK-74 spot D far burst 03 rounds.wav",
+          "start": 0.16,
+          "length": 0.9,
+          "fade": 0.27,
+          "punch": "gun"
+        }
+      ]
+    },
+    "fire.pistol.4": {
+      "label": "Pistol: M1911A1, Firing, t2, 200m, Front, Target, M10 (Pole Position)",
+      "gain": 1.3,
+      "range": "far",
+      "jitter": 0.05,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "Pole Position - Colt M1911A1 semi-automatic pistol/M1911A1, Firing, t2, 200m, Front, Target, M10.wav",
+          "start": 63.57,
+          "length": 0.23,
+          "punch": "gun"
+        }
+      ]
+    },
+    "reload.handling.5": {
+      "label": "Handling: MG 42, Handling, Top Cover Up, 1m, Right, MKH8060 (Pole Position)",
+      "gain": 0.45,
+      "range": "near",
+      "jitter": 0.04,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "Pole Position - MG 42 machine gun/MG 42, Handling, Top Cover Up, 1m, Right, MKH8060.wav",
+          "start": 0.39,
+          "length": 0.29
+        }
+      ]
+    },
+    "fire.smg.9": {
+      "label": "SMG: MP 40, Firing, t1, 250m, Holophone (Pole Position)",
+      "gain": 1.3,
+      "range": "far",
+      "jitter": 0.06,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "Pole Position - MP 40 submachine gun/MP 40, Firing, t1, 250m, Holophone.wav",
+          "start": 50.14,
+          "length": 0.11,
+          "punch": "gun"
+        }
+      ]
+    },
+    "reload.handling.6": {
+      "label": "Handling: PPSh41, Handling, Pulling Back Bolt, MKH416 (Pole Position)",
+      "gain": 0.91,
+      "range": "near",
+      "jitter": 0.04,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2026",
+          "file": "Pole Position - Tokarev PPSh-41 submachine gun/PPSh41, Handling, Pulling Back Bolt, MKH416.wav",
+          "start": 0.34,
+          "length": 0.34
+        }
+      ]
     }
   }
 }
