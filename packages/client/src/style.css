@@ -233,6 +233,11 @@ button.cta:hover { background: #ffc46e; }
 /* Main menu: Quick Play (a choice of two modes over the menu) and the first visit's tutorial offer (frontEnd.ts). */
 .nav #nav-quick:not(.on) { border-color: rgba(0, 209, 255, 0.55); color: var(--cyan); }
 .nav #nav-quick:not(.on)::before { background: var(--cyan); }
+/* Play (one tap into a match): the menu's first entry, a little larger, with the match it starts under its name. */
+.nav #nav-go { grid-column: 1 / -1; flex-wrap: wrap; row-gap: 0; font-size: 24px; font-weight: 700; padding-top: 12px; padding-bottom: 12px; }
+.nav #nav-go .nav-go-next { flex-basis: 100%; padding-left: 19px; font-size: 12px; font-weight: 500; letter-spacing: 0.04em; text-transform: none; opacity: 0.8; }
+.nav #nav-go:not(.on) { border-color: rgba(0, 209, 255, 0.55); color: var(--cyan); }
+.nav #nav-go:not(.on)::before { background: var(--cyan); }
 .quick-play { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 3; width: min(560px, calc(100vw - 32px)); padding: 16px 18px 14px; border-top: 3px solid var(--cyan); }
 .quick-play .qp-head { display: flex; align-items: center; }
 .quick-play h3 { margin: 0; font: italic 700 26px/1 var(--font-display); text-transform: uppercase; letter-spacing: 0.04em; }
@@ -2564,4 +2569,9 @@ html.touch .bumper-btn .bumper-arrow { display: inline-flex; align-items: center
   .story-tiles { flex-direction: row; }
   .story-tile { flex-direction: row; gap: 8px; padding: 6px 10px; }
   .story-tile b { font-size: 18px; }
+}
+/* A short screen (a phone sideways): Play the size of the others, its match beside its name. */
+@media (max-height: 520px) {
+  .nav #nav-go { font-size: inherit; padding-top: 4px; padding-bottom: 4px; flex-wrap: nowrap; }
+  .nav #nav-go .nav-go-next { flex-basis: auto; padding-left: 4px; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 }

@@ -61,7 +61,9 @@ function newSimWorker(): Worker {
  * navigation) ahead of time, so the next local match (MapMaker TEST) doesn't
  * wait for it. Harmless when unused; does nothing without workers.
  */
-export function prewarmSimWorker(): void {
+export function prewarmSimWorker(next?: { map: MapDocument; rules: MatchRules }): void {
+  // (One-tap Play's next match: its navmesh built in the spare worker meanwhile; see matchHost.ts warmNav.)
+  if (spare && next) return void spare.postMessage({ k: 'warmnav', map: next.map, rules: next.rules } satisfies ToSimHost);
   if (spare || simThreadWanted() !== 'worker') return;
   try {
     const w = newSimWorker();
@@ -70,6 +72,7 @@ export function prewarmSimWorker(): void {
       if (spare === w) spare = null;
     };
     w.postMessage({ k: 'warm' } satisfies ToSimHost);
+    if (next) w.postMessage({ k: 'warmnav', map: next.map, rules: next.rules } satisfies ToSimHost);
     spare = w;
   } catch {
     spare = null;
