@@ -928,3 +928,16 @@ is the existing `{ c: 'kick', slot }` host command (section 12), also on a playe
 **Older peers.** A new client on an older host gets no `ch` and offers no chat box. An older client on a new host
 ignores `chat` messages and never sends one. Host handoff's checkpoint carries no chat: the next host's gate starts
 empty.
+
+## 30. Ping callouts and the death recap (November 2026)
+
+- **Ping callouts.** `PlayerInput.say` gains `PING_KIND_BASE + i` (102-106) for the ping wheel's `PING_KINDS`
+  (`enemy`, `go`, `danger`, `item`, `defend`); `PING` (101) is still the plain mark. The host rate-limits them with
+  the plain ping (0.75 s) and sends the `ping` event with `k` (the kind) and, for an item, `i` (its item ID; `p` is the
+  pickup's place). Older hosts ignore the new values (not a quick message); older clients draw any ping as a plain
+  mark (`t` still names a pinged enemy).
+- **Death recap.** When a person goes down the match sends `{ e: 'recap', s, k, w, hp?, d }`: `s` who went down, `k`
+  who downed them (-1: nobody), `w` the weapon, `hp` the killer's health left, `d` the damage they took in their last
+  `RECAP_SECONDS` (10) by source, `[attacker slot (-1: none), weapon, damage, hits, head hits]`, most first, at most six
+  rows; each hit counts no more than they had left. Every client gets it (it rides the snapshot's events); only `s`'s
+  shows it. Older clients ignore it.

@@ -21,8 +21,11 @@
 #death-recap .dr-foot { display: block; margin-top: 6px; color: var(--muted, #9aa7bd); font-size: 11px; }
 /* A phone: smaller and higher, clear of the touch controls. */
 @media (max-height: 520px), (pointer: coarse) {
-  #death-recap { bottom: auto; top: 58px; width: min(400px, calc(100vw - 260px)); padding: 6px 10px; font-size: 11px; }
-  #death-recap .dr-head { font-size: 13px; margin-bottom: 4px; }
+  /* Under the kill cam's banner and the Respawning line, above the watch buttons; the banner already names who. */
+  #death-recap { bottom: auto; top: 172px; width: min(360px, calc(100vw - 300px)); padding: 4px 8px; font-size: 10px; }
+  #death-recap .dr-head { display: none; }
+  #death-recap .dr-rows { gap: 1px; }
+  #death-recap .dr-foot { margin-top: 2px; font-size: 10px; }
   #death-recap .dr-row { grid-template-columns: minmax(50px, 1fr) minmax(50px, 1fr) 0.8fr 30px; }
   #death-recap .dr-hits { display: none; }
 }

@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- **A ping wheel and a death recap.** Hold T (controller: d-pad up; phone: Ping) to call out an enemy, a place to go, danger, an item or a spot to defend for your team, shown on screen and on the minimap; your bots go and look at a pinged enemy. While you're down, a recap shows who got you, with what, and the damage you took from each source.
 - **Fires crackle, gas hisses, gravity pulls.** What a grenade or gun leaves behind now sounds while it lasts: burning fire, a gas cloud's hiss, a smoke canister, the Gravity Grenade's pull, a burning flare; each weapon's and throwable's own "Active" sound can be picked in the Weapon Manager, where throwables now have pictures too.
 - **Grenades bounce audibly.** A grenade knocking on the ground or a wall is heard, by surface (hard ground, metal, wood, soft ground), with a "Grenade bounces" caption.
 - **Recorded vehicle engines.** Cars, tanks and trucks, hover craft and flyers each run a recorded engine that climbs with speed, in place of the synthesised drone.
