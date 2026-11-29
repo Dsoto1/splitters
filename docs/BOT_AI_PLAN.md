@@ -888,3 +888,18 @@ spends nothing on them (docs/PERF_96.md). Rendering, not bots, is what limits fr
 
 **The guard.** Every phase lands with `pnpm bench:96:clump` before and after, and the perf CI budget. Bot thinking at
 96 bots stays within 2.5 ms a tick (today 1.0–1.8 ms).
+
+## Human-like movement (owner, 2026-11-28: "the bots … are very 'robotic' with their movements")
+Survey (lead, 2026-11-28, from source; brain.ts line numbers as of origin/main that day). What reads as robotic:
+- `turnToward` (brain.ts ~4275) is a constant-rate clamp (hard 9 rad/s ≈ 516°/s), no acceleration, deceleration or overshoot; it drives aim, scans, glances and sprint facing. The biggest single cause.
+- Paths: the bot steers at the exact current corner of the string-pulled path (`followPathNow` ~4605-4652, CORNER_RADIUS 0.45, PASS_RADIUS 1.4), no lookahead or rounding, stops dead at < 0.5 m; `smoothMove` tau 0.035 s out of a fight (nothing).
+- Speed in fixed `moveScale` steps (1 / 0.85 / 0.75 / 0.5 / 0.35); sprint toggles at 0.5 rad turns; backing off is `forward = -0.8` straight back.
+- Looks on fixed sine waves and fixed periods (roam 144° turn every 6 s, keepWatch glance every 7 s, crouch every 4 + slot%3 s), offset only by slot.
+- Strafing a fixed `right ± 0.7` ADAD on every bot; arena hops every 0.5-1.1 s.
+- Aim on the exact chest/head centre; hard tracking near-perfect (lag 0.09 s, prediction 0.8).
+- Arena vs tactical (`BotStyle`, profile.ts ~239) changes decisions only; every movement and aim constant is shared.
+
+**Owner's go (2026-11-28): step 1, then step 2. Hard keeps its deadliness (tune so Hard's time-to-kill stays where it is).**
+1. **Shared smoothness (M):** a spring-damper turn controller (per-difficulty peak speed and acceleration, slower pitch, small overshoot on big flicks, per-bot jitter; feeds `steer()`); lookahead path following with corner rounding and look toward the opening; speed profiles (ease in/out, slow for sharp turns, continuous moveScale with per-bot variation, curved retreats toward cover); a glance-and-dwell scheduler on real targets (doorways, sounds, last-seen) instead of sine waves; every periodic timer seeded per bot; sprint held through small turns; a two-phase aim (flick that lands off by skill, then correction; aim point spread over the hit shapes; hard loses a little tracking after a direction change, made up so its time-to-kill holds). Before/after videos.
+2. **Movement styles per BotStyle and tag (M):** `bots/movementStyle.ts`: Arena (context-timed hops, strafe-jumps, circling), Tactical (crouch-walk, slicing the pie, walking while aiming, pre-aim); per-personality strafe signatures.
+3. Later, already planned: crowd avoidance (Phase C part 3), route spread, tiled navmesh, time-budgeted path search, the missing personalities (CHARACTERS_BOTS_V2 §11-12).

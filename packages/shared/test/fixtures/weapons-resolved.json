@@ -1519,7 +1519,8 @@
       0.055,
       0.15
      ],
-     "sound": "fire.flare"
+     "sound": "fire.flare",
+     "activeSound": "loop.flare"
     }
    },
    "gunplay": {

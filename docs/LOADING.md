@@ -158,6 +158,58 @@ Measure a change: `pnpm build && node tools/ci/bundle-budget.mjs`, and
 `node tools/perf/first-load.mjs [dist …]` for times (it serves each build the
 way the hub does and alternates runs between them).
 
+## Small-memory devices (iPads, iPhones; 2026-11-28)
+
+The owner's iPad (Safari 26) on St. Jasper's at High: on a first visit many of the map's structures and props never
+came in, or came in half; a reload showed the map whole (QUEUE Bugs, "St. Jasper's on an iPad, High").
+
+**What was wrong.** Measured with `tools/perf/ipad-probe.mjs` (an iPad's Safari in headless Chromium: its desktop-mode
+user agent with touch points, 1366 × 905, a fresh profile, High; textures read from the engine by asset family at their
+real bytes on the card):
+
+- **Too much video memory for an iPad.** St. Jasper's with 5 players held about 500 MB of textures (Medium, 1×):
+  every gun in the game, warmed with the map (`GameView.buildMap`), 200 MB (169 maps, uncompressed: a desktop
+  hitch-saver), vehicles and pickups 90 MB (three 2048 px maps), textures made in code 68, render targets 50 (at 2×
+  and High: 270-330 MB, cascaded shadows and post-processes at Retina size), the level 24, characters 4 MB each (KTX2,
+  compressed), props and plants 35. With 17 players, High's held guns (2048 px copies, about 28 MB each) and Retina
+  render targets that is well past a gigabyte, far over what Safari lets an iPad's tab keep for long.
+- **A file that failed stayed missing.** `ModelLibrary.load` and the character library kept a failed load's rejected
+  promise for good: every copy of that model on the map (a kit wall, a doorway, a row of desks) stayed a hole for the
+  whole match, and a reload (the files now cached, nothing else loading beside them) showed it whole. Babylon's own
+  requests already retry a dropped connection (`FileToolsOptions.DefaultRetryStrategy`); what failed for good were
+  files that arrived and wouldn't load: an image decode refused for memory, a KTX2 transcode, a body cut short.
+- Not seen in Chromium: context loss, failed requests (none, even with the iPad's budget), a stalled stream. Safari's
+  own memory limits can't be reproduced here; the probe's numbers are what such a device is asked to hold.
+
+**What changed** (`game/deviceBudget.ts`, match code: the menu's first load carries none of it):
+
+- **The device cap.** An iPad (an iPadOS user agent, or Safari's Mac one with touch points), an iPhone, or a browser
+  saying 4 GB or less (`navigator.deviceMemory`) gets the **1024 texture tier**: every texture a model brings goes on
+  the card at 1024 px at most (a KTX2 map drops its sharper mip levels, a JPEG or PNG is drawn down once, its shape
+  kept), and the guns in your hands take their Medium copy on High. Desktops are untouched. `?texcap=1024|512|off`
+  forces it either way.
+- **Only the match's own guns** load with the map under the cap (its spawn guns and what its pickups hold:
+  `prepareMatch`); any other gun loads when first seen.
+- **A GPU memory budget** (iPad 900 MB, iPhone and 2 GB browsers 450 MB, at the textures' real size, render targets
+  included): past it, textures loaded from then on come in at 512 px. Calm: nothing already drawn changes, nothing
+  goes missing; a lost context comes back at 512 too.
+- **Failed loads are tried again** (`content/retryLoad.ts`): a model or character file that fails is tried twice more
+  (after 1.5 s and 5 s; the first try waits its turn of the download order, a retry goes at once), and one that still
+  fails is forgotten, so the next copy
+  that needs it tries afresh. `ModelLibrary.loadStats` counts the retries.
+- The memory readout (perf overlay, recordings) counts compressed textures at about a byte a texel (it counted four:
+  the owner's Mac's "2.84 GB" was partly the characters' KTX2 maps counted as uncompressed).
+
+Measured again the same way (St. Jasper's, 5 players, Medium, 1×, the iPad profile), textures on the card: **500 MB
+before, 309 MB after** (guns 200 → 84, vehicles and pickups 90 → 42, the sky 8 → 2, characters' maps at 1024; render
+targets, the level and textures made in code unchanged). At High and 2× the render targets add about 280 MB more,
+which the budget counts.
+
+Checked by the `ipad` e2e flow (St. Jasper's at High on the iPad profile: the cap, no model texture over 1024, the
+held gun's Medium copy, a kit file that arrives broken coming in on its retry) and `packages/client/test/deviceBudget.test.ts`.
+Still open in the QUEUE's plan: the start gate waiting for the map's structures in view of the spawn, textures by
+distance (Performance round 5).
+
 ## The start-up loading screen
 
 `#boot` (inline in `index.html`, so it paints before any script) covers the

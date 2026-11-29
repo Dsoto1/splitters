@@ -10,6 +10,9 @@
 // reads it for content/provenance.json and `pnpm content:check` holds the shipped files to it and to the manifest.
 // The bundles' own files never go in the repo (the licence forbids passing them on). Needs ffmpeg with libopus.
 // ONLY=<id,id> rebuilds just those sounds.
+// Freesound sources (sound pass 2, 2026-11-28): a pack with `processed` and `drive: "freesound"` names Freesound's
+// high-quality previews (`<id>.ogg`, CC0 only; the variant's `freesound` is its id, content/freesound.json says what and whose it is), kept in the same
+// folder's `freesound/` beside the Sonniss ones: `node tools/content/freesound-fetch.mjs <folder>` downloads them.
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
@@ -47,7 +50,8 @@ export function specOf(v, processing) {
     peak: processing.peakDb + (v.level ?? 0),
     channels: v.stereo ? 2 : 1,
     ...(v.punch === 'gun' ? { punch: 'gun', ceiling: processing.gunCeilingDb } : v.punch ? { punch: true } : {}),
-    kbps: v.stereo ? processing.stereoKbps : processing.monoKbps,
+    kbps: v.kbps ?? (v.stereo ? processing.stereoKbps : processing.monoKbps),
+    ...(v.loop ? { loop: v.loop } : {}),
   };
 }
 
@@ -87,11 +91,39 @@ function peakOf(src, chain) {
   return Number(/max_volume:\s*(-?[\d.]+) dB/.exec(stats)?.[1] ?? 0);
 }
 
+/**
+ * `loop` (seconds): a seamless loop (sound pass 2: fires, hisses, engines, ambience beds). The part kept is
+ * [start, start + length + loop): its last `loop` seconds are crossfaded (equal power) into its first, so the file's end
+ * runs on into its start with no click or gap; the game plays it with the buffer looping. Written to a WAV first, then
+ * levelled and encoded as any cut (no fades: a loop has no ends).
+ */
+function loopCut(src, spec, tmp) {
+  const { start: s, length: L, loop: X } = spec;
+  const part = (from, d) => `[0:a]atrim=start=${from}:duration=${d},asetpts=N/SR/TB`;
+  const graph = [
+    `${part(s + X, L - X)}[b]`,
+    `${part(s + L, X)},afade=t=out:d=${X}:curve=qsin[c]`,
+    `${part(s, X)},afade=t=in:d=${X}:curve=qsin[a]`,
+    '[c][a]amix=inputs=2:normalize=0[x]',
+    '[b][x]concat=n=2:v=0:a=1[out]',
+  ].join(';');
+  ffmpeg(['-y', '-i', src, '-filter_complex', graph, '-map', '[out]', '-c:a', 'pcm_s24le', tmp]);
+}
+
 function encode(src, out, spec) {
+  if (spec.loop) {
+    const tmp = `${out}.loop.wav`;
+    loopCut(src, spec, tmp);
+    try {
+      return encode(tmp, out, { ...spec, start: 0, loop: undefined, noFade: true });
+    } finally {
+      rmSync(tmp, { force: true });
+    }
+  }
   const cut = `atrim=start=${spec.start}:duration=${spec.length},asetpts=N/SR/TB`;
   const mix = spec.channels === 1 ? ',pan=mono|c0=0.5*c0+0.5*c1' : '';
   // `window`: a sine-squared fade over each half (a bed's copies, laid every half length, add up to a steady level).
-  const fades = spec.window ? `,afade=t=in:d=${spec.fade}:curve=hsin,areverse,afade=t=in:d=${spec.fade}:curve=hsin,areverse` : `,afade=t=in:d=0.003,areverse,afade=t=in:d=${spec.fade},areverse`;
+  const fades = spec.noFade ? '' : spec.window ? `,afade=t=in:d=${spec.fade}:curve=hsin,areverse,afade=t=in:d=${spec.fade}:curve=hsin,areverse` : `,afade=t=in:d=0.003,areverse,afade=t=in:d=${spec.fade},areverse`;
   // Mono sources have no c1: fold only what has two channels.
   const probe = spawnSync('ffprobe', ['-v', 'error', '-select_streams', 'a:0', '-show_entries', 'stream=channels', '-of', 'csv=p=0', src], { encoding: 'utf8' });
   const srcChannels = Number(probe.stdout.trim()) || 1;

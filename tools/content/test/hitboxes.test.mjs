@@ -105,11 +105,16 @@ describe('zones come from the shape a ray meets', () => {
     }
   });
 
-  it('every stance has shapes for every look on the roster', () => {
+  it('every stance has shapes for every look on the roster', async () => {
+    const UPRIGHT = new Set((await subjects()).filter((x) => x.upright).map((x) => x.key));
+    expect(UPRIGHT.has('core.rollerbot') && UPRIGHT.has('core.snowman')).toBe(true);
     for (const [key, box] of Object.entries(MEASURED_HITBOXES)) {
       expect(box.stand.head ?? box.stand.torso, key).toBeTruthy();
-      // A hovering look is drawn upright in every stance: its standing shapes stand in (crouch and prone null).
-      if (!box.creature && !box.hover) {
+      // A hovering or rolling look is drawn upright in every stance: its standing shapes stand in (crouch and prone null).
+      if (UPRIGHT.has(key) || box.hover) {
+        expect(box.crouch, key).toBeNull();
+        expect(box.prone, key).toBeNull();
+      } else if (!box.creature) {
         expect(box.crouch, key).not.toBeNull();
         expect(box.prone, key).not.toBeNull();
       }

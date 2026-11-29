@@ -260,6 +260,7 @@ import { SessionAudio } from './sessionAudio.ts';
 import { topScorer } from '../audio/announcer.ts';
 import { LowHealthWarning } from './lowHealth.ts';
 import { WeatherAudio } from './weatherAudio.ts';
+import { ActiveSounds, AmbienceBed, ENGINE_SOUNDS, EngineSounds } from './loopAudio.ts';
 import { footstepSoundId, impactSoundId, impactStyle, rangeEffects } from './fxMap.ts';
 import { ScenarioState } from './scenarioState.ts';
 import { VISUAL_EVENTS } from './snapshotMerge.ts';
@@ -459,6 +460,10 @@ export class GameSession {
   private readonly captions: SoundCaptions;
   /** The weather's rain and wind (weatherAudio.ts), and the weather last shown. */
   private readonly weatherSound: WeatherAudio;
+  /** Looped sounds (sound pass 2, loopAudio.ts): zones and burning flares, vehicle engines, the map's ambience bed. */
+  private readonly activeSound: ActiveSounds;
+  private readonly engineSound: EngineSounds;
+  private ambience: AmbienceBed | null = null;
   private weatherKey = '';
   private readonly abort = new AbortController();
   private slot = -1;
@@ -966,6 +971,8 @@ export class GameSession {
     // Signed in: this browser's Sound captions in step with the account's before the match (prefSync.ts).
     syncPrefs();
     this.weatherSound = new WeatherAudio(opts.audio);
+    this.activeSound = new ActiveSounds(opts.audio);
+    this.engineSound = new EngineSounds(opts.audio);
     // The performance overlay: ?stats, F3 or Options; remembered.
     this.showStats = opts.showStats || loadPerfOverlay();
     this.input.onToggle.set('F3', () => this.setShowStats(!this.showStats));
@@ -2532,6 +2539,9 @@ export class GameSession {
     this.opts.transport.close();
     this.abort.abort();
     this.input.dispose();
+    this.activeSound.stop();
+    this.engineSound.stop();
+    this.ambience?.stop();
     this.opts.audio.stopAll();
     this.modeHud?.dispose();
     this.forts?.dispose();
@@ -2667,6 +2677,13 @@ export class GameSession {
         cachedWallSections(loaded.map, geometry);
         this.map = loaded.map;
         this.hostPanel.setMap(loaded.map);
+        // The map's ambience bed and, with vehicles on it, their engines: loaded for this match only (content/sounds.json `lazy`).
+        this.ambience?.stop();
+        this.ambience = new AmbienceBed(this.opts.audio, loaded.map);
+        if (typeof this.opts.audio.want === 'function') {
+          if (this.ambience.id) this.opts.audio.want([this.ambience.id]);
+          if (loaded.map.entities.some((e) => e.kind === 'mount')) this.opts.audio.want(ENGINE_SOUNDS);
+        }
         // The characters' files first, from here (the map asks for its props and every gun as it builds): prepareMatch.
         // The match's own guns (what everyone starts with, the set's, the pickups') go with the map's props, ahead of
         // the rest (buildMap warms every gun in the game after them): a bot whose gun was still waiting stood unarmed.
@@ -3391,7 +3408,7 @@ export class GameSession {
     // Your starting guns' sharper copies for your own hands (Medium, High: View.sharpenViewmodel) come in with the
     // loading screen, as you hold them at once; a gun picked up later fetches its own then.
     for (const id of spawnGuns) {
-      const held = heldModel(getWeapon(id), this.view.atmosphere.quality);
+      const held = heldModel(getWeapon(id), this.view.heldTier);
       if (held) jobs.push(this.view.models.load(held).catch(() => undefined));
     }
     // Throwables' models (content/throwables.json `view`, as the weapon set shows them: its `looks`): the grenade
@@ -4577,6 +4594,10 @@ export class GameSession {
     const shells = this.interp.sampleProjectiles(now);
     this.view.updateProjectiles(shells, this.slot);
     this.view.updateZones(this.zones, now);
+    // Fires crackle, gas hisses, a gravity field pulls and a flare burns while they last (their makers' active sounds).
+    if (!document.hidden) this.activeSound.update(this.zones, shells, this.view.cameraPosition(), performance.now());
+    else this.activeSound.stop();
+    if (!document.hidden) this.ambience?.update(this.view.weather.current, this.view.weather.stats.shelter, performance.now());
     if (this.mounts) {
       const manned = this.seat ? this.mounts.mounts.get(this.seat[0]) : undefined;
       this.hud.setVehicle(manned?.alive ? { name: manned.def.displayName, pct: manned.health, burning: manned.def.kind === 'vehicle' && mountDamageState(manned.health / 100, manned.burning) === 'burning' } : null);
@@ -4592,7 +4613,8 @@ export class GameSession {
       }
       this.hud.setVehicleBars(bars);
       // Engines run while anyone rides: yours unpositioned, the nearest others' from where they are.
-      if (!document.hidden) this.sfx.engines(this.mounts.mounts.values(), manned?.alive ? manned.index : null, cam);
+      if (!document.hidden) this.engineSound.update(this.mounts.mounts.values(), manned?.alive ? manned.index : null, cam, performance.now());
+      else this.engineSound.stop();
       if (!document.hidden) this.weatherSound.update(this.view.weather.current, this.view.weather.stats.shelter, performance.now());
       if (!local) this.view.updateMounts(this.mounts.mounts.values(), this.mannedTurret());
     }
