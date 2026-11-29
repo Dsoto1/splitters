@@ -65,6 +65,7 @@ Everything else keeps its place below these.
 - `wip/one-tap-play` · d9c03a26 · run 46297040508 (lane B: one-tap Play with preload)
 - `wip/progression` · 39c5a07a · run 46316936902 (lane B)
 - `wip/shield-pose` · 5cdd1f77 · run 46300650637 (lane B: shields on the off arm; the lead looks at its pictures first)
+- `wip/fixes-20261130` · 537a5012 · run 46311852103 (re-checked after train be6c8a29 went red on Fort Wars' seed: fixed, HANDOFF; characters3 passed on the one re-run of its shard: attempt 1 flaked on the pistol hands check and its retry ran the shard past its time limit, 576 s on the re-run) (fix batch: bots face the way they walk on stairs; bots mind teammates with friendly fire on; the two baseball robots rebuilt; Grenade Launcher's recorded report and the Railgun's impact.energy; lane A helper)
 
 (Landed today and earlier: see "Done (last week)".)
 
