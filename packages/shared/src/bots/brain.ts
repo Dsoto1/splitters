@@ -452,6 +452,8 @@ const SIDES = [-1, 1] as const;
 /** The scan where a chase found nobody: the angles it dwells on (rad off where it looked), in turn from its own start. */
 const SCAN_OFFS = [0, -1.1, 1.1, -0.5, 0.6] as const;
 const SCAN_DWELL_TICKS = Math.round(TICK_RATE * 0.35);
+/** Between glances: the eyes' small shifts, up to this far either way (rad). */
+const MICRO_RAD = 0.16;
 /** Sprint: started facing within this of its way, kept through turns up to this (rad). */
 const SPRINT_START_RAD = 0.5;
 const SPRINT_KEEP_RAD = 0.9;
@@ -465,10 +467,10 @@ const BACK_ANGLE = 0.45;
 const BACK_CHECK_TICKS = 12;
 const GROUND_REACH = { x: 0.5, y: 1.2, z: 0.5 };
 
-/** Easing into a stop: full pace until ARRIVE_EASE m out, down to 0.45 at the spot. */
-const ARRIVE_EASE = 1.2;
+/** Easing into a stop: full pace until ARRIVE_EASE m out, down to 0.6 at the spot. */
+const ARRIVE_EASE = 1;
 function arrivePace(d: number): number {
-  return d >= ARRIVE_EASE ? 1 : 0.45 + 0.55 * (d / ARRIVE_EASE);
+  return d >= ARRIVE_EASE ? 1 : 0.6 + 0.4 * (d / ARRIVE_EASE);
 }
 
 /** Tactical decisions (cover, grenades, mounts) run at about 10 Hz, staggered. */
@@ -701,6 +703,9 @@ export class BotBrain {
   private glanceAbs = false;
   private glanceUntil = 0;
   private glanceNext = 0;
+  /** The small shift of the eyes between glances (rad off the way it looks), and when the next comes. */
+  private microYaw = 0;
+  private microNext = 0;
   private readonly phase: number;
   private readonly beat: number;
   /** Backing off: the side it backs off to (-1 left, +1 right, 0 straight back, 2 no ground behind: it holds), the last tick it did, the next ground check. */
@@ -2536,7 +2541,8 @@ export class BotBrain {
     // In a fight (or under fire) it moves as it means to at once: into cover, out to peek, no easing.
     const calm = !target && !dodge && !underFire && this.state !== 'cover' && this.state !== 'retreat';
     this.calm = calm;
-    const paceWant = calm ? moveScale * this.pathPace * this.ownPace : moveScale;
+    // (A slow walk already, keeping watch or edging round a corner, isn't slowed further by the way's pace.)
+    const paceWant = calm ? moveScale * (moveScale < 0.8 ? 1 : this.pathPace) * this.ownPace : moveScale;
     if (calm) this.pace += (paceWant - this.pace) * (paceWant < this.pace ? PACE_DOWN_K : PACE_UP_K);
     else this.pace = paceWant;
     if (moveYaw !== null) {
@@ -4441,7 +4447,13 @@ export class BotBrain {
       out.yaw = this.glanceAbs ? this.glanceYaw : base + this.glanceYaw;
       out.pitch = this.glancePitch;
     } else {
-      out.yaw = base;
+      // Between glances the eyes still move a little (a small shift every half second or so): nobody stares like a
+      // statue (the scorecard's "frozen").
+      if (tick >= this.microNext) {
+        this.microYaw = (this.moveRng() * 2 - 1) * MICRO_RAD;
+        this.microNext = tick + Math.round(TICK_RATE * (0.45 + this.moveRng() * 0.6));
+      }
+      out.yaw = base + this.microYaw;
       out.pitch = 0;
     }
     return out;

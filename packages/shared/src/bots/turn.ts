@@ -27,6 +27,9 @@ export interface TurnSkill {
 /** How quickly the fed target turn rate follows a change (share per tick). */
 const FF_K = 0.6;
 
+/** The most ticks one turn covers (a bot thinking every few ticks), and so the longest gap it keeps its speed over is twice that. */
+const MAX_STEPS = 4;
+
 /** A turn bigger than this (rad) at the start is a flick. */
 export const FLICK_RAD = 0.5;
 
@@ -91,6 +94,8 @@ export class TurnController {
   private outPitch = NaN;
   private flick = false;
   private flick0 = false;
+  /** Ticks this tick's turn covers (1, or up to MAX_STEPS for a bot thinking every few ticks). */
+  private steps = 1;
   /** This tick's motor noise draw (-1..1). */
   private wobble = 0;
   private readonly scratch = { x: 0, v: 0 };
@@ -124,8 +129,8 @@ export class TurnController {
         this.vYaw = this.vPitch = 0;
         this.ffYaw = this.ffPitch = 0;
         this.lastYaw = this.lastPitch = NaN;
-      } else if (this.tick >= 0 && tick - this.tick > 4) {
-        // Not turned for a while (a bot coasting between thinks): it came to rest.
+      } else if (this.tick >= 0 && tick - this.tick > MAX_STEPS * 2) {
+        // Not turned for a while: it came to rest.
         this.vYaw = this.vPitch = 0;
         this.ffYaw = this.ffPitch = 0;
       }
@@ -139,19 +144,21 @@ export class TurnController {
       this.ffp0 = this.ffPitch;
       this.flick0 = this.flick;
       this.wobble = this.rng() + this.rng() - 1;
+      // A bot that thinks every few ticks (big matches coast the ones out of a fight) turns for the ticks since.
+      this.steps = this.tick >= 0 ? clamp(tick - this.tick, 1, MAX_STEPS) : 1;
       this.tick = tick;
     }
+    const n = this.steps;
     const dt = TICK_DT;
     const peak = s.peak * this.own;
     const accel = s.accel * this.own;
     const errY = angleDelta(this.y0, yaw);
-    const errP = pitch - this.p0;
     // The target's own turn rate (the spring's error leaves out this tick's share of it, which the speed covers: a tracked enemy crossing the view), smoothed; a jump (a new target) feeds nothing.
     let ffY = 0;
     let ffP = 0;
     if (this.prevYaw === this.prevYaw) {
-      const rawY = angleDelta(this.prevYaw, yaw) / dt;
-      const rawP = (pitch - this.prevPitch) / dt;
+      const rawY = angleDelta(this.prevYaw, yaw) / (dt * n);
+      const rawP = (pitch - this.prevPitch) / (dt * n);
       if (Math.abs(rawY) < peak * 0.6 && Math.abs(rawP) < peak * 0.6) {
         ffY = this.ffy0 + (rawY - this.ffy0) * FF_K;
         ffP = this.ffp0 + (rawP - this.ffp0) * FF_K;
@@ -166,19 +173,31 @@ export class TurnController {
     this.flick = flick;
     const zeta = flick ? s.flickZeta : s.zeta;
     const o = this.scratch;
-    springStep(o, this.y0, this.vy0, errY - ffY * dt, ffY, s.omega, zeta, peak, accel, dt);
-    let vy = o.v;
+    // (The target moved over the n ticks; the speed fed covers that, so the spring works on the rest.)
+    let x = this.y0;
+    let vy = this.vy0;
+    for (let i = 0; i < n; i++) {
+      springStep(o, x, vy, angleDelta(x, yaw) - ffY * dt * (n - i), ffY, s.omega, zeta, peak, accel, dt);
+      x = o.x;
+      vy = o.v;
+    }
     // Motor noise: a fast turn wavers a little (none at rest or while tracking slowly); one draw a tick.
     if (s.noise > 0) {
       const fast = Math.max(0, Math.abs(vy) - Math.abs(ffY)) / peak;
       if (fast > 0.05) vy += this.wobble * s.noise * fast * peak;
     }
     this.vYaw = vy;
-    this.yaw = this.y0 + vy * dt;
+    this.yaw = x - o.v * dt + vy * dt;
     const ps = s.pitchScale;
-    springStep(o, this.p0, this.vp0, errP - ffP * dt, ffP, s.omega * (0.5 + ps * 0.5), s.zeta, peak * ps, accel * ps, dt);
-    this.vPitch = o.v;
-    this.pitch = clamp(o.x, -1.5, 1.5);
+    let px = this.p0;
+    let vp = this.vp0;
+    for (let i = 0; i < n; i++) {
+      springStep(o, px, vp, pitch - px - ffP * dt * (n - i), ffP, s.omega * (0.5 + ps * 0.5), s.zeta, peak * ps, accel * ps, dt);
+      px = o.x;
+      vp = o.v;
+    }
+    this.vPitch = vp;
+    this.pitch = clamp(px, -1.5, 1.5);
     this.outYaw = this.yaw;
     this.outPitch = this.pitch;
     this.lastYaw = yaw;
