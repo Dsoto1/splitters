@@ -1,6 +1,6 @@
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import type { WeaponDefinition, WeaponHold } from '@tiletrigger/shared';
-import { WEAPON_ATTACHMENTS, attachmentMods, attachmentsOn, type AttachmentKind, type AttachmentMods } from '@tiletrigger/shared/attachments';
+import { ATTACHMENT_KINDS, WEAPON_ATTACHMENTS, attachmentKeyOf, attachmentMods, attachmentsOn, type AttachmentKind, type AttachmentMods } from '@tiletrigger/shared/attachments';
 import { picksFor } from './optics.ts';
 
 /**
@@ -20,6 +20,13 @@ export const attachmentsFor = (def: Pick<WeaponDefinition, 'id'>, slot?: number)
 
 /** Their mods (the flash's size, the shot's loudness and muffling, how far it is heard). */
 export const attachmentModsFor = (def: Pick<WeaponDefinition, 'id'>, slot?: number): AttachmentMods => attachmentMods(def.id, picksFor(slot));
+
+/** The models of the attachments you picked (warmed with the match's view, so they are on your guns at once). */
+export function pickedAttachmentModels(): string[] {
+  const out = new Set<string>();
+  for (const [key, kind] of Object.entries(picksFor())) if (attachmentKeyOf(key) && ATTACHMENT_KINDS[kind]) out.add(ATTACHMENT_KINDS[kind]!.model);
+  return [...out];
+}
 
 /** A key naming what `def` carries (the view rebuilds a gun when it changes). */
 export function attachmentSig(def: Pick<WeaponDefinition, 'id'>, slot?: number): string {

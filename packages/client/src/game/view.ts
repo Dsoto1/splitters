@@ -198,7 +198,7 @@ import { MIRROR_X, PAIR_AWAY_DROP, PairFlashGate, casingSide, easeUp, pairPlace,
 import { aimPlacement, blendPlacement, sightPicture, type GunPlacement } from './sightPose.ts';
 import { CLIP_NAME, attachOptic, type OpticModelLoader } from './opticHousing.ts';
 import { eyepieceOf, opticFor, opticsVersion, type CarriedOptic } from './optics.ts';
-import { attachAttachments, attachmentModsFor, attachmentSig, attachmentsFor, holdWith, muzzleReach } from './attachments.ts';
+import { attachAttachments, attachmentModsFor, pickedAttachmentModels, attachmentSig, attachmentsFor, holdWith, muzzleReach } from './attachments.ts';
 import { levelMipBias } from '../levelMerge.ts';
 import { CreatureLibrary, fitPlayerSkin, type AvatarSpec } from '../content/creatures.ts';
 import { BodyHitbox, hitboxForSpec } from './hitboxOverlay.ts';
@@ -967,6 +967,8 @@ export class GameView {
     // spawn guns and what its pickups hold) still load with it (session.prepareMatch), any other one when first seen.
     if (currentCap() === null) for (const w of WEAPONS_BY_SLOT) void this.models.load(w.view.model);
     void this.models.load('projectiles/grenade.glb');
+    // The attachments you picked (game/attachments.ts), so they are on your guns as you draw them.
+    for (const m of pickedAttachmentModels()) void this.models.load(m);
     // And the effects: each one's meshes and shaders were made by its first shot or blast in a fight (a stall each).
     void loadMuzzleFlashes().then(() => {
       if (this.scene.isDisposed) return;
