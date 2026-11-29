@@ -1468,7 +1468,10 @@ export class Match {
       },
       {
         ...HORDE_TUNING,
-        overLine: (w) => `Overrun on wave ${w} · ${this.combatants().reduce((n, c) => n + c.kills, 0)} kills`,
+        overLine: (w) => {
+          const k = this.combatants().reduce((n, c) => n + c.kills, 0);
+          return `Overrun on wave ${w} · ${k} kill${k === 1 ? '' : 's'}`;
+        },
       },
     );
   }

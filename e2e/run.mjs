@@ -15905,7 +15905,7 @@ async function hordeFlow(browser) {
     await sim(page, (m) => {
       for (const c of m.combatants()) if (c.alive) m.kill(c, null, 'core.rifle');
     });
-    const over = await page.waitForFunction(() => /Overrun on wave 1 · \d+ kills/.test(document.body.textContent), null, { timeout: T(30000) }).then(() => true, () => false);
+    const over = await page.waitForFunction(() => /Overrun on wave 1 · \d+ kills?/.test(document.body.textContent), null, { timeout: T(30000) }).then(() => true, () => false);
     check(over, `${label}: everyone down ends it: overrun on the wave reached, with the side's kills`);
     if (pics) await page.screenshot({ path: `${pics}/horde-over-${label}.png` });
     await context.close();

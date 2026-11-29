@@ -68,7 +68,7 @@ describe('horde', () => {
     kill(match, bot, null);
     for (let t = 0; t < 10; t++) events.push(...match.step());
     expect(events.find((e) => e.e === 'round_end')).toMatchObject({ outcome: 'defeat' });
-    expect(events.some((e) => e.e === 'msg' && /Overrun on wave 2 · \d+ kills/.test(e.text))).toBe(true);
+    expect(events.some((e) => e.e === 'msg' && /Overrun on wave 2 · \d+ kills?/.test(e.text))).toBe(true);
     expect(events.filter((e) => e.e === 'kill' && e.victim >= NPC_ID_BASE).length).toBeGreaterThan(0);
   });
 });
