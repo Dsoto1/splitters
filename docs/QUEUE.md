@@ -51,7 +51,6 @@ Everything else keeps its place below these.
 ## Ready to land
 (`branch · green sha · run`; the next train takes them all in this order)
 
-- `wip/sonniss-4` · 187a8733 · run 46274445106 (Sonniss pass 4: 479 more of the owner's Sonniss files as lazy Weapon Manager picker alternates, 19 skipped; the client's sound manifest slimmed, labels apart; lane A helper)
 - `wip/ci-recurring-1128` · da3a3b96 · run 46157680181 (recurring CI failures fixed: dead fresh bodies posed, characters3 holds the round, lighter plain-fireball fallback; lane B)
 - `wip/weapons-replace-4` · 82b5b5e2 · run 46237956514 (weapon replacements batch 4: the last Replace rows, grenades and projectiles, the Rocket Launcher aimed beside its tube, plain scopes on the Lever-Action and Crossbow; lane B) **Dropped from train 20261129-104354 (lead): with it, matches run much slower: hostcontrols 1419 s and chat 841 s on its own check (FLAKY) against 335-562 s / 125-261 s on other branches; likely every new match view preloading every gun's base model per scene (view.ts ~971, ModelLibrary per view) plus ~4 MB more models. Back to lane B to fix the slowdown; weapons-replace-5 builds on it.**
 - (earlier, none; 2026-11-28: chars-round-d landed in train 9808d9f; tablet-defaults landed in train beaa20d. Earlier today: weapons-replace-3 + profile-optics in 06f1b5f.)
@@ -305,6 +304,7 @@ Everything else keeps its place below these.
 - ? · B · Packed inputs to cut upload bandwidth.
 
 ## Done (last week)
+- **2026-11-29** train check/train-20261129-160602 (77a2b45, run 46282102955; teams' assist check passed on its one re-run), landed by the splitters lead: Sonniss pass 4 (`wip/sonniss-4`): 479 more of the owner's Sonniss recordings as Weapon Manager picker alternates (all lazy; 19 skipped), the menu's sound manifest slimmed (799.3 kB). Watch: teams' new assist check failed both tries before the re-run.
 - **2026-11-29** train check/train-20261129-153039 (0d8b06b, run 46278823597), landed by the splitters lead: the Character Manager (`?mode=characters&view=manage`; `tools/content/apply-character-edits.mjs` applies the owner's change file).
 - **2026-11-29** train check/train-20261129-141235 (11a7a6c, run 46271575309), landed by the splitters lead: bots move like people, step 1 (`wip/bot-move-1128`); fix batch 11-29 (`wip/fixes-20261129`: floater/glider stances, the DeKoven–Welles double doors, the bunk and fireplace flicker, blastview's warm-up wait); assists in every mode (`wip/assists-1129`, player score only); recurring CI failures fixed (`wip/ci-recurring-1128`, lane B); weapon attachments (`wip/attachments`, lane B); the vehicles engine check counts loops already playing (`wip/engine-check-fix`).
 - **2026-11-29** train check/train-20261129-113141 (4ffd2e0, run 46257691805), landed by the splitters lead: a weapon picker in the practice range, and a lean range (`wip/range-picker`, lane B).
