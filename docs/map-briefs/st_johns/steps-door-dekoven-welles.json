@@ -1,0 +1,12 @@
+{
+  "$comment": "St. John's fix batch 2026-11-29: the double door under the stair from DeKoven to Welles, 2nd floor (owner, 2026-11-28, a free-camera screenshot: the single slim door in the stair lobby's stone wall, propped open toward the hall; QUEUE Bugs). The ordered MapMaker steps, as the MapMaker driver replays them (Import; the Outliner's search and a click on the row; the set piece inspector's Options; Export), as steps-7c-door.json. DeKoven's south stair bay (6, -9) is the only Stair End Bay left on the map with the single First-floor door (the skyway's west end at (0, -9) has the Double door since 7c), so the one step covers PLAN_STEP14_SKYWAY.md's question 5 option b. Ids are the map's as it stood on main when the step was built.",
+  "steps": [
+    {
+      "op": "option",
+      "id": "setpiece_ag9260atkh",
+      "name": "upperDoor",
+      "value": "double",
+      "what": "DeKoven's south Stair End Bay (3 floors) at (6, -9): First-floor door, Double door: the 2nd floor's door south into Welles 3 m wide, two Slim Oak Doors standing open, the second stair's upper flight open underneath"
+    }
+  ]
+}

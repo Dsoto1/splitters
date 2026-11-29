@@ -1864,6 +1864,14 @@ player's as before. The Veiled Vanguard and Mujina hover at 0.3 m; the Baseball 
 others keep `roll` on the ground. A model built with `hover` has its legs riding the pelvis, as a roller's do
 (prepare-meshy-characters.mjs); neither model was rebuilt.
 
+**Stances by locomotion** (owner, 2026-11-28): a floater (`hover`) stays upright: crouch, prone and the slide do
+nothing, and a dodge out of a sprint is a dodge-step, never the crouched roll. A glider (`roll`) can't crouch (the
+crouch key does nothing, no slide or roll either) but goes prone, and stands straight up from it. Movement clamps the
+asked stance (`stanceFor` in sim/constants.ts, from `locomotionOf(look)`; the host and client prediction pass the
+look's locomotion in `MoveEnv.locomotion`), so the camera height, the collider, the hit shapes, the HUD's stance label
+and what others see follow it; bots pick only the stances their body can take (`CombatantView.locomotion`).
+Test: packages/shared/test/locomotionStances.test.ts.
+
 ### The pirates in Historical, the real people by their real names (owner, 2026-11-28)
 
 Owner, 2026-11-28: "pirates should be in historical. as for the real people, lets keep their real life names since they

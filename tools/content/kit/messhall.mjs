@@ -29,11 +29,12 @@ const toned = (base, k, seed, spread = 0.12) => scale3(base, 1 - spread / 2 + sp
 
 /**
  * A box of coursed stone: its four upright faces drawn course by course (`course` m high), each course broken into
- * stones of uneven length with a tone of their own; a plain top. At `plain` it is one box.
+ * stones of uneven length with a tone of their own; a plain top. At `plain` it is one box. `open`: upright faces left
+ * out ('nx', 'px'), where something else is drawn in their plane (the firebox's soot sides on the jambs).
  */
-function stoneBox(m, lo, hi, base, seed, { course = 0.33, plain = false, top = true, bottom = false } = {}) {
+function stoneBox(m, lo, hi, base, seed, { course = 0.33, plain = false, top = true, bottom = false, open = [] } = {}) {
   if (plain) {
-    box(m, lo, hi, base, [...(top ? [] : ['py']), ...(bottom ? [] : ['ny'])]);
+    box(m, lo, hi, base, [...(top ? [] : ['py']), ...(bottom ? [] : ['ny']), ...open]);
     return;
   }
   const n = Math.max(1, Math.round((hi[1] - lo[1]) / course));
@@ -53,8 +54,8 @@ function stoneBox(m, lo, hi, base, seed, { course = 0.33, plain = false, top = t
           quadN(m, [u, y0, hi[2]], [v, y0, hi[2]], [v, y1, hi[2]], [u, y1, hi[2]], [0, 0, 1], col);
           quadN(m, [u, y0, lo[2]], [v, y0, lo[2]], [v, y1, lo[2]], [u, y1, lo[2]], [0, 0, -1], scale3(col, 0.97));
         } else {
-          quadN(m, [hi[0], y0, u], [hi[0], y0, v], [hi[0], y1, v], [hi[0], y1, u], [1, 0, 0], col);
-          quadN(m, [lo[0], y0, u], [lo[0], y0, v], [lo[0], y1, v], [lo[0], y1, u], [-1, 0, 0], scale3(col, 0.97));
+          if (!open.includes('px')) quadN(m, [hi[0], y0, u], [hi[0], y0, v], [hi[0], y1, v], [hi[0], y1, u], [1, 0, 0], col);
+          if (!open.includes('nx')) quadN(m, [lo[0], y0, u], [lo[0], y0, v], [lo[0], y1, v], [lo[0], y1, u], [-1, 0, 0], scale3(col, 0.97));
         }
         u = v;
         k++;
@@ -593,8 +594,9 @@ export function fireplaceMesh(seed, size, g, look, level) {
   const fw = g.firebox?.[0] ?? 1.5;
   const fh = g.firebox?.[1] ?? 1.05;
   const plain = level >= 1;
-  stoneBox(m, [-X + 0.12, 0.14, back], [-fw / 2, mantel - 0.12, bodyZ], stone, seed, { plain, top: false });
-  stoneBox(m, [fw / 2, 0.14, back], [X - 0.12, mantel - 0.12, bodyZ], stone, seed + 1, { plain, top: false });
+  // (The jambs' inner faces are left out: the firebox's soot sides are drawn in their planes, no z-fighting.)
+  stoneBox(m, [-X + 0.12, 0.14, back], [-fw / 2, mantel - 0.12, bodyZ], stone, seed, { plain, top: false, open: ['px'] });
+  stoneBox(m, [fw / 2, 0.14, back], [X - 0.12, mantel - 0.12, bodyZ], stone, seed + 1, { plain, top: false, open: ['nx'] });
   stoneBox(m, [-fw / 2, 0.14 + fh, back], [fw / 2, mantel - 0.12, bodyZ], dressed, seed + 2, { plain: true, top: false, bottom: true });
   box(m, [-X + 0.04, mantel - 0.12, back], [X - 0.04, mantel + 0.1, bodyZ + 0.16], dressed, ['nz']);
   // The firebox: dark sides and back, a grate with logs.
@@ -603,11 +605,13 @@ export function fireplaceMesh(seed, size, g, look, level) {
   if (level === 0) {
     const iron = hex('#232427');
     for (const s of [-1, 1]) box(m, [s * 0.4 - 0.02, 0.14, back + 0.12], [s * 0.4 + 0.02, 0.36, bodyZ - 0.06], iron, ['ny']);
-    for (const [i, z] of [back + 0.18, back + 0.3, back + 0.24].entries()) cyl(m, 0, 0.3 + (i === 2 ? 0.1 : 0), z, -0.5 + i * 0.05, 0.5 - i * 0.08, 0.055, 6, scale3(hex('#4a3526'), 0.9 + 0.1 * i), { caps: '01' });
+    // (The middle log runs on to 0.45, past the grate's bar: its end 0.42 lay in the bar's outer face.)
+    for (const [i, z] of [back + 0.18, back + 0.3, back + 0.24].entries()) cyl(m, 0, 0.3 + (i === 2 ? 0.1 : 0), z, -0.5 + i * 0.05, i === 1 ? 0.45 : 0.5 - i * 0.08, 0.055, 6, scale3(hex('#4a3526'), 0.9 + 0.1 * i), { caps: '01' });
   }
   // The overmantel: a wooden panel with a frame and a picture.
   const oy0 = mantel + 0.1;
-  box(m, [-ow / 2, oy0, back], [ow / 2, h, back + 0.1], wood, ['ny', 'nz']);
+  // (No top on the panel: the cornice's top is drawn in that plane over it.)
+  box(m, [-ow / 2, oy0, back], [ow / 2, h, back + 0.1], wood, ['ny', 'nz', 'py']);
   box(m, [-ow / 2 - 0.05, h - 0.14, back], [ow / 2 + 0.05, h, back + 0.15], scale3(wood, 0.8), ['nz']);
   const land = g.picture === 'landscape';
   const [pw, ph] = land ? [1.5, 1.0] : [1.0, 1.3];
