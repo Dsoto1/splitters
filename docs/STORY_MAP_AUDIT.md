@@ -119,7 +119,7 @@ Each cluster plays 1 → 2 → 3; the 3rd is the boss or challenge map. A boss i
 | 2 ★ | Desert Kingdoms | Qasr Medina | Sunken Kingdom | Sunstone Crag | Pharaoh Mummy Warrior at the summit, Anoobys at his side |
 | 3 ★ | Medieval | Market Town | Eagle Spires | Gallows Yard | Iron Knight ("took a very wrong turn in 1342") |
 | 4 | Wild West | Rail Stockyard | Rockfall Canyon | Dustwater | Cutter McCrae, the outlaw on the poster |
-| 5 | Victorian Gothic | Ravenscroft Hall | Underdrain | Hollowmere Manor | Count Bonesworth, master of the house |
+| 5 | Victorian Gothic | (new gothic map) | Underdrain | Hollowmere Manor (merged with Ravenscroft Hall, owner 2026-11-29) | Count Bonesworth, master of the house |
 | 6 | WW2 | Shingle Point | Iron Coast | Concrete Annex | Dog Tag Doyle (keeps marching back) |
 | 7 | Suburbia, 1950s-80s | Atomic Court | Maple Court | Neon Galleria | Teddy (won at a fairground in 1987) |
 | 8 ★ | Lockdown (today) | Runway Nine | Midnight Keel | Cormorant Isle | Customs Agent Zhao as the warden ("nobody gets through") |
