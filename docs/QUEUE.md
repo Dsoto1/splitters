@@ -53,8 +53,8 @@ Everything else keeps its place below these.
 
 - `wip/ci-recurring-1128` · da3a3b96 · run 46157680181 (recurring CI failures fixed: dead fresh bodies posed, characters3 holds the round, lighter plain-fireball fallback; lane B)
 - `wip/weapons-replace-4` · 82b5b5e2 · run 46237956514 (weapon replacements batch 4: the last Replace rows, grenades and projectiles, the Rocket Launcher aimed beside its tube, plain scopes on the Lever-Action and Crossbow; lane B)
-- (earlier, none; 2026-11-28: chars-round-d landed in train 9808d9f; tablet-defaults landed in train beaa20d. Earlier today: weapons-replace-3 + profile-optics in 06f1b5f.)
 - `wip/assists-1129` · d5719b09 · run 46261738663 (assists in every mode: K / A / D, the assister in the kill feed, a quiet Assist note, the player's own rank points and career, never the team score; lane A helper)
+- (earlier, none; 2026-11-28: chars-round-d landed in train 9808d9f; tablet-defaults landed in train beaa20d. Earlier today: weapons-replace-3 + profile-optics in 06f1b5f.)
 
 (train check/train-20261128-044628 landed a190007 2026-11-28: historical-names + weapons-replace-2; its editor e2e flow failed once and passed on the re-run: root-caused on wip/editor-flow-1128, Ready to land above.)
 
