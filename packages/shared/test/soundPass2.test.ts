@@ -142,7 +142,7 @@ describe('ambience beds', () => {
     for (const id of AMBIENCE_IDS) {
       const s = soundManifest.sounds[`ambience.${id}`];
       expect(s, id).toBeDefined();
-      for (const v of s.variants) {
+      for (const v of s?.variants ?? []) {
         expect(v.loop, id).toBeGreaterThan(0);
         expect(v.stereo, id).toBe(true);
         expect(v.length, id).toBeGreaterThanOrEqual(12);
