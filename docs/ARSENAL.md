@@ -27,7 +27,7 @@ Owner, 2026-11-28: a heat-seeking RPG as a new launcher, the Swarm Launcher's ho
 the Guided Rocket carry it) firing one rocket at a time that turns toward the nearest enemy ahead of it within 55 m
 that it can see (`projectile.homing`, sim/match.ts `steer`, the swarm's rule) at 2.2 rad/s (the swarm's 2.6): a target
 2.5 m off the line at 22 m is caught, a late sidestep still beats it. 22 m/s (the Rocket Launcher's 30), splash 95 over
-4 m, impact 30, vehicles twice; one in the tube, 6 carried. In the Military and Chaos sets, and a pickup (40 s). Aimed
+4 m, impact 30, vehicles twice; one in the tube, 6 carried. A pickup (40 s) and in the Armory; not in a weapon set yet (a set's list moves every set's rolls and spawn guns: the owner's call where it goes). Aimed
 over the tube, no sight (content/optics.json `none`).
 
 ## Gunplay (GUNPLAY_SPEC.md; status in GUNPLAY_GAPS.md)
