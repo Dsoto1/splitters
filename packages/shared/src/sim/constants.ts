@@ -77,6 +77,20 @@ export const STANCES = [
 ] as const;
 export type Stance = 0 | 1 | 2;
 
+/** How a body gets about (CharacterLook.locomotion): absent, it walks; `roll`, a glider (a robot on a ball); `hover`, a floater. */
+export type Locomotion = 'roll' | 'hover';
+
+/**
+ * The stance a body can take of the one asked for (owner, 2026-11-28): floaters (`hover`) stay upright, so crouch and
+ * prone do nothing (nor the slide or the crouched roll); gliders (`roll`) can't crouch (the crouch key does nothing)
+ * but go prone. Walkers take any. Movement, the bots' choices and so the camera, hit shapes and HUD follow it.
+ */
+export function stanceFor(locomotion: Locomotion | undefined, want: Stance): Stance {
+  if (!locomotion || want === 0) return want;
+  if (locomotion === 'hover') return 0;
+  return want === 1 ? 0 : want;
+}
+
 /** Sprinting: faster forward running that drains stamina (1 = full), which comes back after a short rest. */
 export const SPRINT = {
   speed: 1.5,

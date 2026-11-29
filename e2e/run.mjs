@@ -8393,6 +8393,12 @@ async function blastviewFlow(browser) {
   }, null, { timeout: T(60000) }).then(() => true, () => false);
   check(ready, 'you stand in the room, the explosion effects loaded');
   await frames(page, 20);
+  // Every one-shot effect played before the blast over (the spawns' and any shots' before the bots were held) before
+  // the clock is frozen: frozen, they never end, and past the cap (6 on low graphics: GodotVfx.play) the blast fell
+  // back to the plain fireball, so "the launcher's explosion effect plays (Reduce flashing on)" failed and the
+  // picture was not the effect's (train run 46253768007, check/range-picker 46172378962; the off half passed after
+  // the 3 s between the two).
+  await page.waitForFunction(() => window.__cs.view.vfx.count - window.__cs.view.vfx.loopCount === 0, null, { polling: 100, timeout: T(20000) }).catch(() => {});
   const grab = (n) =>
     page.evaluate(([n, W, H]) => {
       const thrown = [];
@@ -8425,10 +8431,11 @@ async function blastviewFlow(browser) {
       const v = window.__cs.view;
       const e = v.cameraPosition();
       const before = v.vfx.count;
+      const oneShots = before - v.vfx.loopCount;
       v.explosion({ x: e.x, y: e.y - 1.3, z: e.z - 0.5 }, 4.5, 'core.launcher');
-      return v.vfx.count > before;
+      return { ok: v.vfx.count > before, oneShots };
     });
-    check(played, `the launcher's explosion effect plays (Reduce flashing ${on ? 'on' : 'off'})`);
+    check(played.ok, `the launcher's explosion effect plays (Reduce flashing ${on ? 'on' : 'off'}; one-shot effects already playing: ${played.oneShots})`);
     const rows = [];
     for (const f of [1, 2, 3, 4, 6, 8, 10, 13, 16, 20, 25, 30, 40, 50]) {
       const at = rows.length ? f - rows.at(-1).f : f;
