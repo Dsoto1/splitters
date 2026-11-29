@@ -93,6 +93,26 @@ An owner and team tool on the weapon tuning page (`?mode=weapons&view=manage`; c
 3. The session saves it and runs `node tools/content/apply-weapon-edits.mjs <file>` (`--check` to only check). It refuses the whole file if anything is wrong (unknown weapon or sound, a stat out of range, a newer version, hiding the base kit), warns where the repo changed since the page saw it, writes the edits into `content/weapons/<name>.json` and `content/weapon-sets.json` (untouched lines stay as they were), adds each note to docs/QUEUE.md under "Weapon notes from the owner", rebuilds the weapon, pickup, set and Roulette tables and prints a summary.
 4. The session runs `pnpm content:rebuild` (and rewrites the resolved-weapons fixture the tool names), checks and lands it like any change (a check run, then a train). Until it lands, the game is unchanged.
 
+### Character Manager (the owner's, `?mode=characters&view=manage`)
+An owner and team tool beside the character viewer (`?mode=characters&view=manage`, or the viewer's **Manage ▸**; client `tools/characterManager.ts` and `tools/characterManagerData.ts`, loaded only when opened, never in the menu's bundle). Like the Weapon Manager, it changes nothing in the game by itself: it makes a change file, and a session applies it in the repo.
+
+**What it shows:** every character by its Character Select row (each row in Character Select's order, a character's variants after it, dashed), then MapMaker only, NPC only and Marked for removal; its picture; Edited and Removed badges. Filters: All, Edited; a search box. The picked character stands on the right in 3D at its (edited) size, turning (◀ ▶ step it, Turning / Still), holding a weapon picked from a list (empty-handed, pistol, rifle, shotgun, sniper, Spin Gun, launcher, knife). A phone stacks the view over the list.
+
+**What the owner can do** (pick a character):
+1. **Rename** it (1-24 characters; refused if another character, a bot (botNames.ts) or an NPC role (content/npcs.json) has the name).
+2. **Row**: its group (Character Select's rows; Soldiers & Spies asks for Army or Agency). Its variants move with it.
+3. **Order**: drag its card within its row (or Earlier / Later). The row's order becomes one list in `CHARACTER_NEIGHBOURS` (looks.ts).
+4. **Size** (small, standard, large), **blood**, **voice** (by its body, man, woman, deep, high, child, elder, robot, creature, spirit, silent: kept as `voice` in its manifest for the character voices to come; nothing speaks yet) and **movement**: walker (walks), floater (hovers clear of the ground, `locomotion: hover`), glider (rolls or glides on what it has, `locomotion: roll`).
+5. **Variants**: make it a variant of a character in the same row (its label on the variant picker; the base gets "Classic" until named), or a character of its own again.
+6. **Mark for removal**, naming who plays instead (a saved pick, setup or map naming it plays that one); undo with Keep it.
+7. **Note** for the team; **Reset** one, or **Reset all**.
+
+**How a change reaches the game:**
+1. The edits and dragged rows stay in the owner's browser (this device only) until sent.
+2. **Send changes** shows what changed and the change file (JSON, `tiletrigger.character-edits` v1; the format is `tools/content/character-edits-format.mjs`): **Download** it or **Copy** it (paste it to a session).
+3. The session runs `node tools/content/apply-character-edits.mjs <file>` (`--check` to only check, `--no-build` to skip the generator). It refuses the whole file if anything is wrong (unknown looks, values off the lists, a taken name, a variant without a base of its row, a removal without a current replacement, then every manifest check on the manifests as they would be), and otherwise writes `content/characters/<id>.json` (untouched lines kept), `CHARACTER_NEIGHBOURS` and, for a removal, `RETIRED_LOOKS` (older entries that led to the removed look lead to its replacement, one step) and `NPC_ONLY_PLAYS`, and deletes the removed character's manifest, built files (by `content/meshy.lock.json`), portrait (and its `portraitIndex.ts` line) and grip fit; notes go to docs/QUEUE.md under "Character notes from the owner". It rebuilds the character tables and lists files that still name a removed look (tests, NPC roles, Roulette: point them at a current look).
+4. The session runs `pnpm content:rebuild`, checks and lands it like any change.
+
 ### Throwables
 
 | Throwable | Players get it from |
@@ -274,7 +294,7 @@ Portals appear only on pantry_raid and sandfall_colosseum.
 | `?offline=<map>` | the only way into retired maps |
 | `?range` | Test my loadout straight from the URL (the Training Range with your loadout); `?range=practice` the Practice range |
 | `?mode=editor` | open MapMaker directly |
-| `?mode=assets`, `?mode=characters` | asset and character viewers |
+| `?mode=assets`, `?mode=characters` | asset and character viewers; `?mode=characters&view=manage` is the owner's Character Manager (above) |
 | `?mode=weapons` | weapon tuning: up to three weapons side by side (stat bars, recoil path, spread cones, damage and time to kill over distance, drop and holdover); `&w=core.smg,core.revolver&ballistics=advanced&hp=100`. Its Manage tab (`&view=manage`) is the owner's Weapon Manager (above) |
 | `?test=1`, `?god=1` | localhost only |
 | `?stats` | stats overlay |

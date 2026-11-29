@@ -388,6 +388,16 @@ Retired looks (`RETIRED_LOOKS`) bleed as the look they play; those still on disk
 **Stone dust** (`stone`) is bone dust's chips and cloud in grey (`#a6a39b`), for a statue. The **wisp** is white-grey:
 its own mist `#c4c6ca`, the pack's burst tinted `#a9adb3` at 0.22 of its size and 0.45 of its strength, eased in (softer than a white burst; owner, 2026-11-18).
 
+## Voice and the Character Manager
+
+`voice` in a manifest (optional; tools/content/character-edits-format.mjs `VOICES`: man, woman, deep, high, child, elder,
+robot, creature, spirit, silent; left out: by its body) is the kind of voice the character's lines will be spoken in.
+No character speaks yet: the owner picks it in the **Character Manager** (`?mode=characters&view=manage`;
+docs/FEATURES.md, "Character Manager"), which also edits name, row, order in the row, size, blood, movement (walker,
+floater = `locomotion: hover`, glider = `locomotion: roll`), variants and removal, applied by
+`node tools/content/apply-character-edits.mjs <file>`. A removal there is the full removal of 2026-11-26 ("Retired:
+removed"): `RETIRED_LOOKS` maps the id to the owner's pick, and the manifest, built files, portrait and grip fit go.
+
 ## Character Designer (removed 2026-11-25)
 
 The Character Designer (Character Select's **Design new** and **Customise**, `?mode=designer`) is gone, owner,
@@ -1863,6 +1873,14 @@ drawn upright crouched or prone (it hunches): shots land on what is seen. Its mo
 player's as before. The Veiled Vanguard and Mujina hover at 0.3 m; the Baseball Robot, Chilly Flakesworth and the
 others keep `roll` on the ground. A model built with `hover` has its legs riding the pelvis, as a roller's do
 (prepare-meshy-characters.mjs); neither model was rebuilt.
+
+**Stances by locomotion** (owner, 2026-11-28): a floater (`hover`) stays upright: crouch, prone and the slide do
+nothing, and a dodge out of a sprint is a dodge-step, never the crouched roll. A glider (`roll`) can't crouch (the
+crouch key does nothing, no slide or roll either) but goes prone, and stands straight up from it. Movement clamps the
+asked stance (`stanceFor` in sim/constants.ts, from `locomotionOf(look)`; the host and client prediction pass the
+look's locomotion in `MoveEnv.locomotion`), so the camera height, the collider, the hit shapes, the HUD's stance label
+and what others see follow it; bots pick only the stances their body can take (`CombatantView.locomotion`).
+Test: packages/shared/test/locomotionStances.test.ts.
 
 ### The pirates in Historical, the real people by their real names (owner, 2026-11-28)
 
