@@ -5025,6 +5025,20 @@
       "tint": null
     },
     {
+      "id": "prop_wcache1128",
+      "position": [
+        -130,
+        0,
+        129
+      ],
+      "kind": "prop",
+      "model": "prop.weapons_cache",
+      "yaw": 0,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
       "id": "prop_j48tauwjrm",
       "position": [
         -120,

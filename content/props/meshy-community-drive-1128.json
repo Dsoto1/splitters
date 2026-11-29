@@ -19,7 +19,9 @@
       "name": "Weapons Cache",
       "category": "Crates & Barrels",
       "height": 0.95,
-      "collide": "voxel",
+      "collide": "box",
+      "fills": "A resupply crate: one solid box, as the Ammo Box in play collides (sim/resupply.ts AMMO_BOX_HALF); the rockets standing on its corner are part of its load, walked round, not into.",
+      "surface": "metal",
       "triangles": 5000,
       "maxError": 0.05,
       "breakable": {
