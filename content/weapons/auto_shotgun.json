@@ -26,9 +26,9 @@
     "viewOffset": [0.21, -0.21, 0.56],
     "tracer": "#ffb38a",
     "hold": { "style": "long", "grip": [0, -0.005, -0.215], "support": [0, 0.022, 0.19], "shoulder": [0, -0.035, -0.48] },
-    "reloadSound": "reload.end.b",
+    "reloadSound": "reload.saiga",
     "muzzleAt": [0, 0.072, 0.49],
-    "sound": "fire.shotgun.b"
+    "sound": "fire.shotgun"
   },
   "notes": {
     "description": "A shotgun that keeps on firing: a little less punch per blast, a lot more blasts.",

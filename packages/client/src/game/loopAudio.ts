@@ -40,6 +40,9 @@ export function activeSoundIds(): Set<string> {
     const s = zoneActiveSound(k, 0);
     if (s) out.add(s);
   }
+  // The default for what lies burning (a throwable or weapon with no pick of its own), as the zone kinds' defaults.
+  const lyingDefault = activeSoundOf(undefined, 'lying');
+  if (lyingDefault) out.add(lyingDefault);
   for (const w of Object.values(CORE_WEAPONS)) {
     const s = activeSoundOf(w.view.activeSound, activeSoundUse(w.projectile, w.alt?.projectile));
     if (s) out.add(s);
