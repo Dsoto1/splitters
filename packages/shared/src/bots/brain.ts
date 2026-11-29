@@ -4,7 +4,7 @@ import { angleDelta, clamp, createRng, distance, horizontalDistance, lookAngles,
 import { TALL_SIZE, type NavWorld } from '../nav/index.ts';
 import type { Corridor } from '../nav/corridors.ts';
 import { parkourAlong, parkourInput, type ParkourKind, type ParkourLink } from '../nav/parkour.ts';
-import { LIFT_FLAG, PLAYER, STANCES, TICK_DT, TICK_RATE, type Stance } from '../sim/constants.ts';
+import { LIFT_FLAG, PLAYER, STANCES, TICK_DT, TICK_RATE, stanceFor, type Locomotion, type Stance } from '../sim/constants.ts';
 import { PICKUP_RADIUS, type ItemDefinition, type ItemEffect } from '../sim/items.ts';
 import { MATCH_PLAY } from '../content/matchPlay.generated.ts';
 import { BUTTON_ALT, BUTTON_CROUCH, BUTTON_FIRE, BUTTON_MELEE, BUTTON_JUMP, BUTTON_PRONE, BUTTON_RELOAD, BUTTON_SPRINT, BUTTON_THROW, BUTTON_USE, BUTTON_USE_HOLD, BUTTON_ZOOM, BUTTON_LEAN_LEFT, BUTTON_LEAN_RIGHT, type PlayerInput } from '../sim/movement.ts';
@@ -71,6 +71,8 @@ export interface CombatantView {
   alive: boolean;
   /** Crouching (1) or prone (2); absent when standing. */
   stance?: Stance;
+  /** How its body gets about (its look's `locomotion`): floaters never crouch or go prone, gliders never crouch (stanceFor). */
+  locomotion?: Locomotion | undefined;
   /** A human player (bots leave vehicles to them). */
   human?: boolean;
   /** Sitting in a turret or vehicle. */
@@ -2600,6 +2602,8 @@ export class BotBrain {
       sprint = false;
       this.duckTicks++;
     }
+    // Only the stances its body can take: a floater stays up, a glider goes prone or stands (sim/constants.ts stanceFor).
+    stance = stanceFor(view.self.locomotion, stance);
     if (sprint && moveYaw !== null && forward > 0.3) buttons |= BUTTON_SPRINT;
     else if (stance === 2) buttons |= BUTTON_PRONE;
     else if (stance === 1) buttons |= BUTTON_CROUCH;

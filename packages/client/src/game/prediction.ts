@@ -96,6 +96,7 @@ import {
   STANDARD_COMBAT,
   feedMagazine,
   type CombatPlay,
+  locomotionOf,
 } from '@tiletrigger/shared';
 import type { VehiclePrediction } from './vehiclePrediction.ts';
 
@@ -145,6 +146,8 @@ export class LocalPlayer {
   /** The map's ziplines (E grabs one; riding is predicted like the server's), and your team for team-only lines. */
   ziplines: Zipline[] = [];
   team: () => string | null = () => null;
+  /** The look you play now (its `locomotion`: floaters stay upright, gliders can't crouch; stanceFor), as the server has it. */
+  look: () => string | undefined = () => undefined;
   /** Your body size (BODY_SIZES scale), the same the server uses. */
   scale = 1;
   /** Jetpack fuel units (see JET), or null without a jetpack. */
@@ -588,7 +591,7 @@ export class LocalPlayer {
     const before = state;
     // Overdrive's speed, Moon Boots' gravity and jump (as the server's movement environment).
     const pm = powerMove(this.power);
-    let next = applyPads(this.pads, stepMovement(this.physics, this.collider, state, input, (this.speedTicks > 0 ? SPEED_BOOST : 1) * pm.speed * this.bodySpeed * this.statusSpeed, TICK_DT, this.traction(state.pos), { liquids: this.liquids, jet, ladders: this.ladders, scale: this.scale, jump: this.jump * pm.jump, stamina: this.stamina, gravity: this.gravity * pm.gravity, weaponMove: this.handling(held, pair).move, ...(this.gravityZones.length ? { gravityZones: this.gravityZones } : {}), ...(this.airJumps ? { airJumps: this.airJumps } : {}), ...(this.jetFuel !== null ? { jetpack: true } : {}), ...(this.glider ? { glider: true } : {}), ...(this.ziplines.length ? { ziplines: this.ziplines, team: this.team() } : {}) }));
+    let next = applyPads(this.pads, stepMovement(this.physics, this.collider, state, input, (this.speedTicks > 0 ? SPEED_BOOST : 1) * pm.speed * this.bodySpeed * this.statusSpeed, TICK_DT, this.traction(state.pos), { liquids: this.liquids, jet, ladders: this.ladders, scale: this.scale, jump: this.jump * pm.jump, stamina: this.stamina, gravity: this.gravity * pm.gravity, weaponMove: this.handling(held, pair).move, locomotion: locomotionOf(this.look()), ...(this.gravityZones.length ? { gravityZones: this.gravityZones } : {}), ...(this.airJumps ? { airJumps: this.airJumps } : {}), ...(this.jetFuel !== null ? { jetpack: true } : {}), ...(this.glider ? { glider: true } : {}), ...(this.ziplines.length ? { ziplines: this.ziplines, team: this.team() } : {}) }));
     // Portals, exactly as the server takes them (Match.step).
     const through = this.portals.length && next.zip === undefined ? applyPortals(this.portals, before, next, this.portalOn, this.scale, bodyHeightOf(next, this.scale)) : null;
     if (through) {
