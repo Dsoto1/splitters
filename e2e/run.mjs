@@ -4113,6 +4113,10 @@ async function editorSkyWeatherChecks(browser) {
   const undone = await page.evaluate(() => window.__editor.doc.weather?.fog ?? null);
   check(undone === 0, `Undo takes back one weather step (fog ${undone})`);
   await page.keyboard.press('Control+y');
+  // Ambience (map format v57): the map names its own bed, one undo step (campus: fix batch 2026-11-30b).
+  await page.selectOption('#ed-ambience', 'campus');
+  const amb = await page.evaluate(() => ({ doc: window.__editor.doc.ambience ?? null, undo: window.__editor.history.undoLabel ?? null }));
+  check(amb.doc === 'campus' && /Campus/.test(amb.undo ?? ''), `Ambience: Campus sets the map's bed (${JSON.stringify(amb)})`);
   // TEST: the match starts with the map's weather (and its time).
   await page.keyboard.press('F5');
   const playing = await page.waitForFunction(() => window.__cs?.local && window.__testStartMs, null, { timeout: T(90000) }).then(() => true, () => false);
