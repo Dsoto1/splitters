@@ -7,6 +7,7 @@
   "look": "core.gladiatrix",
   "group": "historical",
   "blood": "red",
+  "loadout": ["core.gladiator_shield", "core.spear"],
   "nameTheme": "knight",
   "bio": "The crowd chants her name. She asks them to keep it down.",
   "body": "female",

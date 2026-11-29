@@ -7,6 +7,7 @@
   "look": "core.shaka",
   "group": "historical",
   "blood": "red",
+  "loadout": ["core.zulu_shield", "core.spear"],
   "nameTheme": "barbarian",
   "bio": "Red beret, leopard sash, and the last word in every argument.",
   "body": "male",

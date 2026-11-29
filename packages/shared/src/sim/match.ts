@@ -75,6 +75,7 @@ import {
 } from './powerups.ts';
 import { dealPickup, rollPickup } from './pickupRoll.ts';
 import { AMMO_BOX_HALF, AMMO_BOX_ITEM, AMMO_BOX_REACH, AMMO_BOX_WAIT, BOT_RESUPPLY_REACH, COOK_OFF, DEPLOYED_BOX, PLACED_BOX, cookOff, isAmmoBoxPickup, resupplyLoadout, resupplyPoint, resupplyReach } from './resupply.ts';
+import { thematicLoadout, withThematic } from './characterLoadouts.ts';
 import { setAllowsDrop, setLoadout, setPickupPool, setSpawnWeapons, weaponSetInPlay, type WeaponSetDef } from './weaponSets.ts';
 import { DROP_BESIDE, DROP_CLIMB, DROP_FALL_TICKS, DROP_LIE_SECONDS, DROP_REACH, DROP_SETTLE_TICKS, DROP_SHORE, MAX_DROPS, chooseDrop, dropItem, dropSpent, takeDropAmmo, type WeaponDrop } from './drops.ts';
 import { bodyHeightOf, eyeHeightOf, stanceOf, BUTTON_USE_HOLD } from './movement.ts';
@@ -7120,7 +7121,7 @@ export class Match {
     if (!dropsInPlay(this.rules)) return;
     // Never what everyone spawns with (the set's, else the mode's) or the class's own; only the weapon set's weapons.
     const set = this.weaponSet;
-    const defaults = new Set([...(set ? setSpawnWeapons(set, this.rules) : this.rules.startingWeapons), ...(c.cls ? CLASS_DEFS[c.cls.id].weapons : [])]);
+    const defaults = new Set([...(set ? setSpawnWeapons(set, this.rules) : this.rules.startingWeapons), ...(c.cls ? CLASS_DEFS[c.cls.id].weapons : []), ...(thematicLoadout(c.look) ?? [])]);
     const w = chooseDrop(c.weapons.values(), c.weapons.get(c.current), defaults, (def) => setAllowsDrop(set, def.id));
     const item = w && dropItem(w.def);
     if (!w || !item) return;
@@ -7550,7 +7551,9 @@ export class Match {
     const kit = set
       ? setLoadout(set, this.rules, { seed: this.seed, slot: c.slot, life, sniper: c.kind === 'bot' && this.director?.roleOf(c.slot) === 'sniper' })
       : { weapons: [this.rules.weapons === 'spears' ? 'core.spear' : ARENA_DISC], throwable: null };
-    for (const id of kit.weapons) {
+    // The character's thematic loadout in place of the kit's weapons in its slots (sim/characterLoadouts.ts; a
+    // class, the Armory's Try it or a Roulette signature, given after, still win).
+    for (const id of set ? withThematic(kit.weapons, c.look) : kit.weapons) {
       const def = getWeapon(id);
       c.weapons.set(weaponCode(def), { def, mag: def.magazine, reserve: Math.min(def.reserveMax, ammoGiven(def.pickupAmmo, this.combat.ammo)), alt: def.alt?.ammo === 'own' ? (def.alt.pickup ?? 0) : 0 });
       c.current = weaponCode(def);

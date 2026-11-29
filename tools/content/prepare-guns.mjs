@@ -281,6 +281,51 @@ function countTriangles(doc) {
 }
 
 
+/**
+ * `glass: [rules]` (the `paintOut` colour rules): a shield's peek windows, painted on by the generator, cut out of the
+ * textured surface and filled with clear glass: every triangle whose corners and middle sample a window colour
+ * from the colour map (three of the four) moves to its own primitive with a clear, tinted, see-through material (blended, both sides
+ * drawn, no maps), so you see through it as through a riot shield's window.
+ */
+async function glaze(doc, rules) {
+  const pick = markings(rules);
+  const glass = doc.createMaterial('glass').setBaseColorFactor([0.72, 0.84, 0.9, 0.22]).setAlphaMode('BLEND').setDoubleSided(true).setMetallicFactor(0).setRoughnessFactor(0.06);
+  let moved = 0;
+  for (const mesh of doc.getRoot().listMeshes()) {
+    for (const prim of [...mesh.listPrimitives()]) {
+      const tex = prim.getMaterial()?.getBaseColorTexture();
+      const uv = prim.getAttribute('TEXCOORD_0');
+      const idx = prim.getIndices();
+      if (!tex || !uv || !idx) continue;
+      const { data, info } = await sharp(Buffer.from(tex.getImage())).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+      const at = (u, v) => {
+        const x = Math.min(info.width - 1, Math.max(0, Math.floor((((u % 1) + 1) % 1) * info.width)));
+        const y = Math.min(info.height - 1, Math.max(0, Math.floor((((v % 1) + 1) % 1) * info.height)));
+        const o = (y * info.width + x) * 3;
+        return pick(data[o], data[o + 1], data[o + 2]);
+      };
+      const a = idx.getArray();
+      const keep = [];
+      const out = [];
+      for (let i = 0; i < a.length; i += 3) {
+        const c = [0, 1, 2].map((k) => uv.getElement(a[i + k], [0, 0]).slice());
+        const mid = [(c[0][0] + c[1][0] + c[2][0]) / 3, (c[0][1] + c[1][1] + c[2][1]) / 3];
+        // (Three of the four samples: the window's paint is speckled.)
+        const win = [mid, ...c].filter((p) => at(p[0], p[1])).length >= 3;
+        (win ? out : keep).push(a[i], a[i + 1], a[i + 2]);
+      }
+      if (!out.length) continue;
+      const Arr = a.constructor;
+      idx.setArray(new Arr(keep));
+      const g = doc.createPrimitive().setMaterial(glass).setIndices(doc.createAccessor().setType('SCALAR').setArray(new Arr(out)).setBuffer(idx.getBuffer()));
+      for (const sem of prim.listSemantics()) if (sem === 'POSITION' || sem === 'NORMAL') g.setAttribute(sem, prim.getAttribute(sem));
+      mesh.addPrimitive(g);
+      moved += out.length / 3;
+    }
+  }
+  console.log(`  glazed ${moved} triangles of window`);
+}
+
 /** `glow` (see the header): turn the glowing pixels the `warm` test picks to the glow colour, light and dark kept. */
 function recolourGlow(glow) {
   const [R0, G0, B0] = [1, 3, 5].map((i) => parseInt(glow.color.slice(i, i + 2), 16));
@@ -527,6 +572,7 @@ async function build(src, entry, pack, place = null) {
   // An interior says which part of the body it stands in for (`box`, in its glTF extras).
   if (place && entry.box) holder.setExtras({ cockpit: { box: entry.box } });
   if (entry.parts) splitParts(doc, holder, entry.parts);
+  if (entry.glass) await glaze(doc, entry.glass);
   for (const mat of doc.getRoot().listMaterials()) {
     // `pbr`: the source's own metal and roughness (packMaps, or meshyDocument's keepMetalRough), else a matte finish.
     if (entry.pbr) mat.setOcclusionTexture(null).setEmissiveTexture(null);

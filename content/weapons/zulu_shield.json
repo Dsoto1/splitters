@@ -1,0 +1,36 @@
+{
+  "id": "core.zulu_shield",
+  "code": 70,
+  "displayName": "Zulu Shield",
+  "category": "melee",
+  "kind": "melee",
+  "slot": 1,
+  "fireMode": "semi",
+  "damage": 25,
+  "fireIntervalTicks": 36,
+  "range": 2.1,
+  "magazine": 0,
+  "reserveMax": 0,
+  "pickupAmmo": 0,
+  "reloadTicks": 0,
+  "raiseTicks": 16,
+  "knockback": 7,
+  "guard": { "block": 0.55, "arc": 120 },
+  "handling": { "move": 0.95 },
+  "botDesirability": 0.3,
+  "botRange": [0, 2],
+  "view": {
+    "model": "guns/zulu_shield.glb",
+    "held": { "medium": "guns/zulu_shield.medium.glb", "high": "guns/zulu_shield.high.glb" },
+    "fallback": "weapons/knife.glb",
+    "viewOffset": [0.34, -0.5, 0.7],
+    "tracer": "#e8e0d0",
+    "sound": "fire.knife",
+    "hold": { "style": "melee", "grip": [0, 0, -0.05] }
+  },
+  "notes": {
+    "description": "A tall cowhide war shield: light, it turns blows from the front and lets you keep moving.",
+    "design": "Hits from attackers within 60 degrees of where you face lose 55 %; a bash for 25 that shoves (7 m/s); you move nearly at full speed (0.95). Pairs with the Spear.",
+    "model": "The Meshy community Zulu Ishlangu Shield (CC0; owner's Drive, 2026-11-28), 1.05 m tall; the knife is the fallback."
+  }
+}
