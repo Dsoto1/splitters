@@ -3431,6 +3431,22 @@
         }
       ]
     },
+    "door.alt.1": {
+      "label": "Door: door SpaceShip hatchway 04 (doors)",
+      "gain": 0.35,
+      "range": "mid",
+      "jitter": 0.05,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2015",
+          "file": "doors/door_SpaceShip_hatchway_04.wav",
+          "start": 0.01,
+          "length": 3,
+          "fade": 0.35
+        }
+      ]
+    },
     "vehicle.engine.ship.1": {
       "label": "Engine: ship: amb SpaceShip rumble low pulse (enginesounds)",
       "gain": 0.33,
@@ -3508,6 +3524,46 @@
         }
       ]
     },
+    "ui.alt.1": {
+      "label": "UI: calculations n text spaced 02 (machines)",
+      "gain": 1.3,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2015",
+          "file": "machines/calculations_n_text_spaced_02.wav",
+          "start": 0.08,
+          "length": 1.5,
+          "fade": 0.35
+        }
+      ]
+    },
+    "ui.alt.2": {
+      "label": "UI: confirm beepy 02 (machines)",
+      "gain": 1.3,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2015",
+          "file": "machines/confirm_beepy_02.wav",
+          "start": 0.01,
+          "length": 0.95
+        }
+      ]
+    },
+    "ui.alt.3": {
+      "label": "UI: glitch interface crunchanator 12 (machines)",
+      "gain": 1.02,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2015",
+          "file": "machines/glitch_interface_crunchanator_12.wav",
+          "start": 0.06,
+          "length": 1.439
+        }
+      ]
+    },
     "loop.machine.1": {
       "label": "Loop: machine: hologram screens 01 (machines)",
       "gain": 0.28,
@@ -3524,6 +3580,112 @@
         }
       ]
     },
+    "fx.1": {
+      "label": "Sci-fi and magic: servo ice lense 04 (machines)",
+      "gain": 1.3,
+      "range": "mid",
+      "jitter": 0.05,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2015",
+          "file": "machines/servo_ice_lense_04.wav",
+          "start": 0.06,
+          "length": 2.617
+        }
+      ]
+    },
+    "ui.alt.4": {
+      "label": "UI: StartSelect,UI,set3,pure,warm,simple,quick,tonal,deaction (Menus)",
+      "gain": 0.79,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2015",
+          "file": "Menus/StartSelect,UI,set3,pure,warm,simple,quick,tonal,deaction.wav",
+          "start": 0.01,
+          "length": 0.56
+        }
+      ]
+    },
+    "ui.alt.5": {
+      "label": "UI: StartSelect… (Menus)",
+      "gain": 1.3,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2015",
+          "file": "Menus/StartSelect,UI,set34,mechanical,subtle,percussive,thick,bright,holdrelease.wav",
+          "start": 0,
+          "length": 0.469
+        }
+      ]
+    },
+    "ui.alt.6": {
+      "label": "UI: StartSelect,UI,set57,camera mechanics,servo,clicks… (Menus)",
+      "gain": 1.3,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2015",
+          "file": "Menus/StartSelect,UI,set57,camera mechanics,servo,clicks clacks,meaty,operative,forward.wav",
+          "start": 0.05,
+          "length": 0.16
+        }
+      ]
+    },
+    "ui.alt.7": {
+      "label": "UI: TheLibrarybyMTC UI GlassTicks 25 (Menus)",
+      "gain": 1.3,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2015",
+          "file": "Menus/TheLibrarybyMTC_UI_GlassTicks_25.wav",
+          "start": 0,
+          "length": 0.16
+        }
+      ]
+    },
+    "ui.alt.8": {
+      "label": "UI: ui SoundPack04 - Back Version4 (Menus)",
+      "gain": 0.91,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2015",
+          "file": "Menus/ui_SoundPack04 - Back Version4.wav",
+          "start": 0.49,
+          "length": 0.8
+        }
+      ]
+    },
+    "ui.alt.9": {
+      "label": "UI: UI SoundPack8 Back v3 (Menus)",
+      "gain": 1.3,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2015",
+          "file": "Menus/UI_SoundPack8_Back_v3.wav",
+          "start": 0.48,
+          "length": 0.25
+        }
+      ]
+    },
+    "ui.alt.10": {
+      "label": "UI: UI SoundPack8 Error v1 (Menus)",
+      "gain": 1.02,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2015",
+          "file": "Menus/UI_SoundPack8_Error_v1.wav",
+          "start": 0.48,
+          "length": 0.37
+        }
+      ]
+    },
     "fire.pulse.1": {
       "label": "Pulse: Blaster Machine Gun-01-Burst-03 (sci-fi weapons)",
       "gain": 0.74,
@@ -3536,6 +3698,36 @@
           "file": "sci-fi weapons/Blaster Machine_Gun-01-Burst-03.wav",
           "start": 0,
           "length": 1.2,
+          "fade": 0.35
+        }
+      ]
+    },
+    "fx.2": {
+      "label": "Sci-fi and magic: Utilities-Mine or System activation-13 (sci-fi weapons)",
+      "gain": 1.3,
+      "range": "mid",
+      "jitter": 0.05,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2015",
+          "file": "sci-fi weapons/Utilities-Mine or System activation-13.wav",
+          "start": 0,
+          "length": 3,
+          "fade": 0.35
+        }
+      ]
+    },
+    "ui.alt.11": {
+      "label": "UI: Utilities-Sensor-02 (sci-fi weapons)",
+      "gain": 1.15,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2015",
+          "file": "sci-fi weapons/Utilities-Sensor-02.wav",
+          "start": 0,
+          "length": 1.5,
           "fade": 0.35
         }
       ]
@@ -3583,6 +3775,96 @@
           "start": 0.2,
           "length": 3.4,
           "loop": 0.3
+        }
+      ]
+    },
+    "door.alt.2": {
+      "label": "Door: door close 003 (Doors)",
+      "gain": 1.19,
+      "range": "mid",
+      "jitter": 0.05,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2016",
+          "file": "Doors/door_close_003.wav",
+          "start": 0,
+          "length": 0.667
+        }
+      ]
+    },
+    "door.alt.3": {
+      "label": "Door: door open 004 (Doors)",
+      "gain": 1.26,
+      "range": "mid",
+      "jitter": 0.05,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2016",
+          "file": "Doors/door_open_004.wav",
+          "start": 0,
+          "length": 0.75
+        }
+      ]
+    },
+    "foley.1": {
+      "label": "Foley: FS Concrete Soldier Crouch N02 (Levan Nadashvili)",
+      "gain": 0.31,
+      "range": "near",
+      "jitter": 0.1,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2016",
+          "file": "footsteps/Levan Nadashvili - Soldier Footsteps/FS Concrete Soldier Crouch N02.wav",
+          "start": 0,
+          "length": 0.8
+        }
+      ]
+    },
+    "foley.2": {
+      "label": "Foley: FS Concrete Soldier Crouch N05 (Levan Nadashvili)",
+      "gain": 0.2,
+      "range": "near",
+      "jitter": 0.1,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2016",
+          "file": "footsteps/Levan Nadashvili - Soldier Footsteps/FS Concrete Soldier Crouch N05.wav",
+          "start": 0,
+          "length": 0.8
+        }
+      ]
+    },
+    "foley.3": {
+      "label": "Foley: FS Metal Soldier Walk N01 (Levan Nadashvili)",
+      "gain": 0.22,
+      "range": "near",
+      "jitter": 0.1,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2016",
+          "file": "footsteps/Levan Nadashvili - Soldier Footsteps/FS Metal Soldier Walk N01.wav",
+          "start": 0,
+          "length": 0.7
+        }
+      ]
+    },
+    "foley.4": {
+      "label": "Foley: FS Metal Soldier Walk N05 (Levan Nadashvili)",
+      "gain": 0.22,
+      "range": "near",
+      "jitter": 0.1,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2016",
+          "file": "footsteps/Levan Nadashvili - Soldier Footsteps/FS Metal Soldier Walk N05.wav",
+          "start": 0,
+          "length": 0.7
         }
       ]
     },
@@ -3985,6 +4267,99 @@
           "file": "Gunshots and bullets/Stuart Duffield - Bullet SFX/ShotgunShell_Land_Lino_03.wav",
           "start": 0,
           "length": 0.853
+        }
+      ]
+    },
+    "foley.5": {
+      "label": "Foley: SW002 Stethoscope Chest Lungs Breathing Slow Low (heartbeat and breathing)",
+      "gain": 0.17,
+      "range": "near",
+      "jitter": 0.1,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2016",
+          "file": "heartbeat and breathing/SW002_Stethoscope_Chest_Lungs_Breathing_Slow_Low.wav",
+          "start": 0,
+          "length": 2,
+          "fade": 0.35
+        }
+      ]
+    },
+    "voice.1": {
+      "label": "Voice: Male Shout-of-Pain 132 (pain)",
+      "gain": 0.6,
+      "range": "mid",
+      "jitter": 0.06,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2016",
+          "file": "pain/Male_Shout-of-Pain_132.wav",
+          "start": 0,
+          "length": 0.95
+        }
+      ]
+    },
+    "fx.3": {
+      "label": "Sci-fi and magic: Bluezone-BC0223-modulation-long-signal-tuning-016 (radio)",
+      "gain": 0.57,
+      "range": "mid",
+      "jitter": 0.05,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2017",
+          "file": "alarms/radio/Bluezone-BC0223-modulation-long-signal-tuning-016.wav",
+          "start": 0.03,
+          "length": 3,
+          "fade": 0.35
+        }
+      ]
+    },
+    "fx.4": {
+      "label": "Sci-fi and magic: Bluezone-BC0223-noise-cracke-014 (radio)",
+      "gain": 1.3,
+      "range": "mid",
+      "jitter": 0.05,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2017",
+          "file": "alarms/radio/Bluezone-BC0223-noise-cracke-014.wav",
+          "start": 0.67,
+          "length": 2.593
+        }
+      ]
+    },
+    "fx.5": {
+      "label": "Sci-fi and magic: Bluezone-BC0223-noise-radio-signal-025 (radio)",
+      "gain": 0.71,
+      "range": "mid",
+      "jitter": 0.05,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2017",
+          "file": "alarms/radio/Bluezone-BC0223-noise-radio-signal-025.wav",
+          "start": 0,
+          "length": 3,
+          "fade": 0.35
+        }
+      ]
+    },
+    "fx.6": {
+      "label": "Sci-fi and magic: Bluezone-BC0223-noise-radio-signal-029 (radio)",
+      "gain": 1.21,
+      "range": "mid",
+      "jitter": 0.05,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2017",
+          "file": "alarms/radio/Bluezone-BC0223-noise-radio-signal-029.wav",
+          "start": 0.09,
+          "length": 0.62
         }
       ]
     },
@@ -4478,6 +4853,67 @@
         }
       ]
     },
+    "voice.2": {
+      "label": "Voice: voice female a attack 02 (Gamemaster Audio)",
+      "gain": 0.7,
+      "range": "mid",
+      "jitter": 0.06,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2017",
+          "file": "Gamemaster Audio -  Human Vocalizations/voice_female_a_attack_02.wav",
+          "start": 0.06,
+          "length": 0.56
+        }
+      ]
+    },
+    "voice.3": {
+      "label": "Voice: voice female a cough 03 (Gamemaster Audio)",
+      "gain": 1.09,
+      "range": "mid",
+      "jitter": 0.06,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2017",
+          "file": "Gamemaster Audio -  Human Vocalizations/voice_female_a_cough_03.wav",
+          "start": 0,
+          "length": 1.383
+        }
+      ]
+    },
+    "voice.4": {
+      "label": "Voice: voice male b battle shout short 09 (Gamemaster Audio)",
+      "gain": 0.67,
+      "range": "mid",
+      "jitter": 0.06,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2017",
+          "file": "Gamemaster Audio -  Human Vocalizations/voice_male_b_battle_shout_short_09.wav",
+          "start": 0,
+          "length": 0.9
+        }
+      ]
+    },
+    "voice.5": {
+      "label": "Voice: voice male b death low 09 (Gamemaster Audio)",
+      "gain": 0.49,
+      "range": "mid",
+      "jitter": 0.06,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2017",
+          "file": "Gamemaster Audio -  Human Vocalizations/voice_male_b_death_low_09.wav",
+          "start": 0,
+          "length": 3,
+          "fade": 0.35
+        }
+      ]
+    },
     "ambience.eerie.1": {
       "label": "Ambience: eerie: GHOSTS Atmosphere Pishacha Turmoil.LR (ghosts)",
       "gain": 0.23,
@@ -4491,6 +4927,38 @@
           "loop": 2,
           "stereo": true,
           "kbps": 32
+        }
+      ]
+    },
+    "voice.6": {
+      "label": "Voice: GHOSTS Pass-By Witchery Shiver.LR (ghosts)",
+      "gain": 0.62,
+      "range": "mid",
+      "jitter": 0.06,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2017",
+          "file": "ghosts/GHOSTS Pass-By Witchery Shiver.LR.wav",
+          "start": 1.1,
+          "length": 3,
+          "fade": 0.35
+        }
+      ]
+    },
+    "voice.7": {
+      "label": "Voice: GHOSTS Spell Hocus Pocus 2.LR (ghosts)",
+      "gain": 0.69,
+      "range": "mid",
+      "jitter": 0.06,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2017",
+          "file": "ghosts/GHOSTS Spell Hocus Pocus 2.LR.wav",
+          "start": 0.34,
+          "length": 3,
+          "fade": 0.35
         }
       ]
     },
@@ -4603,6 +5071,50 @@
           "loop": 2,
           "stereo": true,
           "kbps": 32
+        }
+      ]
+    },
+    "fx.7": {
+      "label": "Sci-fi and magic: Articulations - Reverses - Energy 01 (Sergey Eybog)",
+      "gain": 0.66,
+      "range": "mid",
+      "jitter": 0.05,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2017",
+          "file": "Sergey Eybog - Artificial Life/Articulations - Reverses - Energy 01.wav",
+          "start": 0.45,
+          "length": 3,
+          "fade": 0.35
+        }
+      ]
+    },
+    "fx.8": {
+      "label": "Sci-fi and magic: Impacts and Hits - Sub Zero 02 (Sergey Eybog)",
+      "gain": 1.19,
+      "range": "mid",
+      "jitter": 0.05,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2017",
+          "file": "Sergey Eybog - Artificial Life/Impacts and Hits - Sub Zero 02.wav",
+          "start": 0.03,
+          "length": 1.73
+        }
+      ]
+    },
+    "ui.alt.12": {
+      "label": "UI: Interface - Beeps - Deny (Sergey Eybog)",
+      "gain": 1.3,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2017",
+          "file": "Sergey Eybog - Artificial Life/Interface - Beeps - Deny.wav",
+          "start": 0,
+          "length": 1.038
         }
       ]
     },
@@ -4874,6 +5386,258 @@
           "length": 3.6,
           "loop": 0.5,
           "kbps": 40
+        }
+      ]
+    },
+    "foley.6": {
+      "label": "Foley: Mechanism - Designed Mega Steam Lever-001 (SoundMorph)",
+      "gain": 0.13,
+      "range": "near",
+      "jitter": 0.1,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2017",
+          "file": "SoundMorph - MECHANISM/Mechanism -  Designed Mega Steam Lever-001.wav",
+          "start": 0,
+          "length": 2,
+          "fade": 0.35
+        }
+      ]
+    },
+    "foley.7": {
+      "label": "Foley: Mechanism - WindUp 003 (SoundMorph)",
+      "gain": 0.49,
+      "range": "near",
+      "jitter": 0.1,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2017",
+          "file": "SoundMorph - MECHANISM/Mechanism - WindUp_003.wav",
+          "start": 0.05,
+          "length": 2,
+          "fade": 0.35
+        }
+      ]
+    },
+    "door.alt.4": {
+      "label": "Door: Door - Medieval Open 16 (SoundMorph)",
+      "gain": 0.86,
+      "range": "mid",
+      "jitter": 0.05,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2017",
+          "file": "SoundMorph - Portals/Door - Medieval Open 16.wav",
+          "start": 0.12,
+          "length": 3,
+          "fade": 0.35
+        }
+      ]
+    },
+    "door.alt.5": {
+      "label": "Door: Door - SpaceShip hatchway 06 (SoundMorph)",
+      "gain": 0.26,
+      "range": "mid",
+      "jitter": 0.05,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2017",
+          "file": "SoundMorph - Portals/Door - SpaceShip_hatchway_06.wav",
+          "start": 0.01,
+          "length": 3,
+          "fade": 0.35
+        }
+      ]
+    },
+    "door.alt.6": {
+      "label": "Door: Door - Stone Long 02 (SoundMorph)",
+      "gain": 0.46,
+      "range": "mid",
+      "jitter": 0.05,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2017",
+          "file": "SoundMorph - Portals/Door - Stone Long 02.wav",
+          "start": 0.27,
+          "length": 3,
+          "fade": 0.35
+        }
+      ]
+    },
+    "door.alt.7": {
+      "label": "Door: door-household creaks squeaks 06 (The Sound Keeper)",
+      "gain": 0.69,
+      "range": "mid",
+      "jitter": 0.05,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2017",
+          "file": "The Sound Keeper - Normal Doors/door-household creaks squeaks 06.wav",
+          "start": 0.67,
+          "length": 1.15
+        }
+      ]
+    },
+    "door.alt.8": {
+      "label": "Door: door-household open close sliding 02 (The Sound Keeper)",
+      "gain": 0.83,
+      "range": "mid",
+      "jitter": 0.05,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2017",
+          "file": "The Sound Keeper - Normal Doors/door-household open close sliding 02.wav",
+          "start": 0.84,
+          "length": 1.72
+        }
+      ]
+    },
+    "door.alt.9": {
+      "label": "Door: door-industrial open close large 03 (The Sound Keeper)",
+      "gain": 1.21,
+      "range": "mid",
+      "jitter": 0.05,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2017",
+          "file": "The Sound Keeper - Normal Doors/door-industrial open close large 03.wav",
+          "start": 0.57,
+          "length": 0.87
+        }
+      ]
+    },
+    "door.alt.10": {
+      "label": "Door: door-industrial open close office 03 (The Sound Keeper)",
+      "gain": 1.07,
+      "range": "mid",
+      "jitter": 0.05,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2017",
+          "file": "The Sound Keeper - Normal Doors/door-industrial open close office 03.wav",
+          "start": 0.62,
+          "length": 0.69
+        }
+      ]
+    },
+    "door.alt.11": {
+      "label": "Door: 5302 - Electric Starship Door 02 (The Sound Pack Tree)",
+      "gain": 0.53,
+      "range": "mid",
+      "jitter": 0.05,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2017",
+          "file": "The Sound Pack Tree - The Sound Pack Tree/5302 - Electric Starship Door 02.wav",
+          "start": 0.25,
+          "length": 1.84
+        }
+      ]
+    },
+    "door.alt.12": {
+      "label": "Door: 5343 - Rusty Starship Door 05 (The Sound Pack Tree)",
+      "gain": 0.53,
+      "range": "mid",
+      "jitter": 0.05,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2017",
+          "file": "The Sound Pack Tree - The Sound Pack Tree/5343 - Rusty Starship Door 05.wav",
+          "start": 0.1,
+          "length": 1.36
+        }
+      ]
+    },
+    "door.alt.13": {
+      "label": "Door: 5366 - Space Lift Door 02 (The Sound Pack Tree)",
+      "gain": 0.6,
+      "range": "mid",
+      "jitter": 0.05,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2017",
+          "file": "The Sound Pack Tree - The Sound Pack Tree/5366 - Space Lift Door 02.wav",
+          "start": 0.01,
+          "length": 1.85
+        }
+      ]
+    },
+    "door.alt.14": {
+      "label": "Door: 5382 - Starship Door Access 04 (The Sound Pack Tree)",
+      "gain": 0.44,
+      "range": "mid",
+      "jitter": 0.05,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2017",
+          "file": "The Sound Pack Tree - The Sound Pack Tree/5382 - Starship Door Access 04.wav",
+          "start": 0.05,
+          "length": 1.29
+        }
+      ]
+    },
+    "ui.alt.13": {
+      "label": "UI: Accent,Interface,UI,Alert,Clean,Metallic,Double,Fast (Airborne Sound)",
+      "gain": 1.09,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2018",
+          "file": "Airborne Sound - Interface Accents/Accent,Interface,UI,Alert,Clean,Metallic,Double,Fast.wav",
+          "start": 0,
+          "length": 0.53
+        }
+      ]
+    },
+    "ui.alt.14": {
+      "label": "UI: Accent,Interface,UI,Alert,Resonant,Waver (Airborne Sound)",
+      "gain": 1.06,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2018",
+          "file": "Airborne Sound - Interface Accents/Accent,Interface,UI,Alert,Resonant,Waver.wav",
+          "start": 0,
+          "length": 0.3
+        }
+      ]
+    },
+    "ui.alt.15": {
+      "label": "UI: Accent,Interface,UI,Data,Chatter,Clean,Crystal,Low (Airborne Sound)",
+      "gain": 1.3,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2018",
+          "file": "Airborne Sound - Interface Accents/Accent,Interface,UI,Data,Chatter,Clean,Crystal,Low.wav",
+          "start": 0,
+          "length": 0.6
+        }
+      ]
+    },
+    "ui.alt.16": {
+      "label": "UI: Accent… (Airborne Sound)",
+      "gain": 1.07,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2018",
+          "file": "Airborne Sound - Interface Accents/Accent,Interface,UI,Data,Chatter,Warble,Resonant,Clean,Pumping,Medium Slow.wav",
+          "start": 0,
+          "length": 0.88
         }
       ]
     },
@@ -5160,6 +5924,69 @@
         }
       ]
     },
+    "voice.8": {
+      "label": "Voice: Stinger-Breath2 (Sir Bedlam Productions)",
+      "gain": 0.81,
+      "range": "mid",
+      "jitter": 0.06,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2018",
+          "file": "Articulated Sounds - Fun Monsters/Sir Bedlam Productions – Bedlam Stingers - Cinematic Horror Sound FX/Stinger-Breath2.wav",
+          "start": 0.07,
+          "length": 3,
+          "fade": 0.35
+        }
+      ]
+    },
+    "voice.9": {
+      "label": "Voice: Stinger-High10 (Sir Bedlam Productions)",
+      "gain": 0.39,
+      "range": "mid",
+      "jitter": 0.06,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2018",
+          "file": "Articulated Sounds - Fun Monsters/Sir Bedlam Productions – Bedlam Stingers - Cinematic Horror Sound FX/Stinger-High10.wav",
+          "start": 0,
+          "length": 3,
+          "fade": 0.35
+        }
+      ]
+    },
+    "voice.10": {
+      "label": "Voice: Stinger-Low13 (Sir Bedlam Productions)",
+      "gain": 0.33,
+      "range": "mid",
+      "jitter": 0.06,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2018",
+          "file": "Articulated Sounds - Fun Monsters/Sir Bedlam Productions – Bedlam Stingers - Cinematic Horror Sound FX/Stinger-Low13.wav",
+          "start": 0.24,
+          "length": 3,
+          "fade": 0.35
+        }
+      ]
+    },
+    "voice.11": {
+      "label": "Voice: Stinger-String5 (Sir Bedlam Productions)",
+      "gain": 0.76,
+      "range": "mid",
+      "jitter": 0.06,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2018",
+          "file": "Articulated Sounds - Fun Monsters/Sir Bedlam Productions – Bedlam Stingers - Cinematic Horror Sound FX/Stinger-String5.wav",
+          "start": 0,
+          "length": 0.78
+        }
+      ]
+    },
     "fire.plasma.1": {
       "label": "Plasma: Blasts Synth Delayed Oneshot 11 (Sound Spark LLC)",
       "gain": 1.01,
@@ -5176,6 +6003,36 @@
         }
       ]
     },
+    "fx.9": {
+      "label": "Sci-fi and magic: BlipsandClicks Synth Click 26 (Sound Spark LLC)",
+      "gain": 0.6,
+      "range": "mid",
+      "jitter": 0.05,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2018",
+          "file": "Articulated Sounds - Fun Monsters/Sound Spark LLC – Analog Synth Volume 1 Bleeps, Sweeps and Creeps/BlipsandClicks_Synth_Click_26.wav",
+          "start": 0,
+          "length": 0.29
+        }
+      ]
+    },
+    "fx.10": {
+      "label": "Sci-fi and magic: Feedback Synth Delayed Evolving Tones 19 (Sound Spark LLC)",
+      "gain": 0.75,
+      "range": "mid",
+      "jitter": 0.05,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2018",
+          "file": "Articulated Sounds - Fun Monsters/Sound Spark LLC – Analog Synth Volume 1 Bleeps, Sweeps and Creeps/Feedback_Synth_Delayed_Evolving_Tones_19.wav",
+          "start": 0,
+          "length": 1.86
+        }
+      ]
+    },
     "fire.laser.2": {
       "label": "Laser: Laser-Like Synth Basic Laser4 08 (Sound Spark LLC)",
       "gain": 0.63,
@@ -5188,6 +6045,67 @@
           "file": "Articulated Sounds - Fun Monsters/Sound Spark LLC – Analog Synth Volume 1 Bleeps, Sweeps and Creeps/Laser-Like_Synth_Basic_Laser4_08.wav",
           "start": 0,
           "length": 1.03
+        }
+      ]
+    },
+    "foley.8": {
+      "label": "Foley: Bag-Handbag-Clasp 01 01 (SoundBits)",
+      "gain": 0.46,
+      "range": "near",
+      "jitter": 0.1,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2018",
+          "file": "Articulated Sounds - Fun Monsters/SoundBits - Open & Close 2/Bag-Handbag-Clasp_01_01.wav",
+          "start": 0.03,
+          "length": 2,
+          "fade": 0.35
+        }
+      ]
+    },
+    "foley.9": {
+      "label": "Foley: Blanket-Lift 06 (SoundBits)",
+      "gain": 0.23,
+      "range": "near",
+      "jitter": 0.1,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2018",
+          "file": "Articulated Sounds - Fun Monsters/SoundBits - Open & Close 2/Blanket-Lift_06.wav",
+          "start": 0.2,
+          "length": 0.72
+        }
+      ]
+    },
+    "door.alt.15": {
+      "label": "Door: Cupboard-Door-Liquor 02 04 (SoundBits)",
+      "gain": 0.53,
+      "range": "mid",
+      "jitter": 0.05,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2018",
+          "file": "Articulated Sounds - Fun Monsters/SoundBits - Open & Close 2/Cupboard-Door-Liquor_02_04.wav",
+          "start": 0.27,
+          "length": 1.94
+        }
+      ]
+    },
+    "foley.10": {
+      "label": "Foley: Plastic-Bottle 03 (SoundBits)",
+      "gain": 0.96,
+      "range": "near",
+      "jitter": 0.1,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2018",
+          "file": "Articulated Sounds - Fun Monsters/SoundBits - Open & Close 2/Plastic-Bottle_03.wav",
+          "start": 0.3,
+          "length": 0.09
         }
       ]
     },
@@ -5234,6 +6152,22 @@
           "file": "Articulated Sounds - Fun Monsters/SoundMorph - FUTURE WEAPONS 3/Future Weapons 3 - Grenade Launcher 2 - Hit 2.wav",
           "start": 0,
           "length": 1.38
+        }
+      ]
+    },
+    "fx.11": {
+      "label": "Sci-fi and magic: Future Weapons 3 - Shield 03 (SoundMorph)",
+      "gain": 0.35,
+      "range": "mid",
+      "jitter": 0.05,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2018",
+          "file": "Articulated Sounds - Fun Monsters/SoundMorph - FUTURE WEAPONS 3/Future Weapons 3 - Shield_03.wav",
+          "start": 0.15,
+          "length": 3,
+          "fade": 0.35
         }
       ]
     },
@@ -5301,6 +6235,69 @@
         }
       ]
     },
+    "foley.11": {
+      "label": "Foley: FX3280 Walking Faster Leaves Foley Foosteps (Sounds Visual)",
+      "gain": 0.65,
+      "range": "near",
+      "jitter": 0.1,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2018",
+          "file": "Articulated Sounds - Fun Monsters/Sounds Visual - Footsteps on Leaves/FX3280 Walking Faster Leaves Foley Foosteps.wav",
+          "start": 0.23,
+          "length": 2,
+          "fade": 0.35
+        }
+      ]
+    },
+    "foley.12": {
+      "label": "Foley: FX3282 Running Leaves Foley Foosteps (Sounds Visual)",
+      "gain": 0.85,
+      "range": "near",
+      "jitter": 0.1,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2018",
+          "file": "Articulated Sounds - Fun Monsters/Sounds Visual - Footsteps on Leaves/FX3282 Running Leaves Foley Foosteps.wav",
+          "start": 0.26,
+          "length": 2,
+          "fade": 0.35
+        }
+      ]
+    },
+    "foley.13": {
+      "label": "Foley: FX3300 Slow Shuffling 2 Leaves Foley Footsteps (Sounds Visual)",
+      "gain": 0.37,
+      "range": "near",
+      "jitter": 0.1,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2018",
+          "file": "Articulated Sounds - Fun Monsters/Sounds Visual - Footsteps on Leaves/FX3300 Slow Shuffling 2 Leaves Foley Footsteps.wav",
+          "start": 0,
+          "length": 2,
+          "fade": 0.35
+        }
+      ]
+    },
+    "foley.14": {
+      "label": "Foley: FX3309 Falling Leaf onto ground 1 (Sounds Visual)",
+      "gain": 1.15,
+      "range": "near",
+      "jitter": 0.1,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2018",
+          "file": "Articulated Sounds - Fun Monsters/Sounds Visual - Footsteps on Leaves/FX3309 Falling Leaf onto ground 1.wav",
+          "start": 0.15,
+          "length": 0.51
+        }
+      ]
+    },
     "impact.melee.2": {
       "label": "Impact (melee): Hand-to-Hand Combat - Body Hits - Body Slam Floor 08 (The Chris Alan)",
       "gain": 0.5,
@@ -5346,6 +6343,21 @@
         }
       ]
     },
+    "voice.12": {
+      "label": "Voice: Hand-to-Hand Combat - Vocal Excursion - Male - Powering Up 14 (The Chris Alan)",
+      "gain": 0.76,
+      "range": "mid",
+      "jitter": 0.06,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2018",
+          "file": "Articulated Sounds - Fun Monsters/The Chris Alan - Hand-to-Hand Combat - Body Hits & Vocal Excursions/Hand-to-Hand Combat - Vocal Excursion - Male - Powering Up 14.wav",
+          "start": 0.01,
+          "length": 2.115
+        }
+      ]
+    },
     "impact.body.1": {
       "label": "Impact (body): Little Fighter Guy - Vocalizations - Crash Bump Fall 01 (The Chris Alan)",
       "gain": 0.55,
@@ -5373,6 +6385,21 @@
           "file": "Articulated Sounds - Fun Monsters/The Chris Alan - Little Fighter Guy - Vocalizations/Little Fighter Guy - Vocalizations - Crash Bump Fall_10.wav",
           "start": 0,
           "length": 0.409
+        }
+      ]
+    },
+    "voice.13": {
+      "label": "Voice: Little Fighter Guy - Vocalizations - Jump Lift Push 09 (The Chris Alan)",
+      "gain": 0.7,
+      "range": "mid",
+      "jitter": 0.06,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2018",
+          "file": "Articulated Sounds - Fun Monsters/The Chris Alan - Little Fighter Guy - Vocalizations/Little Fighter Guy - Vocalizations - Jump Lift Push_09.wav",
+          "start": 0.01,
+          "length": 0.354
         }
       ]
     },
@@ -5452,6 +6479,36 @@
           "loop": 2,
           "stereo": true,
           "kbps": 32
+        }
+      ]
+    },
+    "door.alt.16": {
+      "label": "Door: TM MTDOORS Door, plastic, close perspective, slow (Tone Manufacture)",
+      "gain": 1.3,
+      "range": "mid",
+      "jitter": 0.05,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2018",
+          "file": "Articulated Sounds - Fun Monsters/Tone Manufacture - MicroTone Doors/TM_MTDOORS_Door, plastic, close perspective, slow.wav",
+          "start": 1.15,
+          "length": 0.09
+        }
+      ]
+    },
+    "door.alt.17": {
+      "label": "Door: TM MTDOORS Door, wood, close perspective, side angle, medium (Tone Manufacture)",
+      "gain": 0.56,
+      "range": "mid",
+      "jitter": 0.05,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2018",
+          "file": "Articulated Sounds - Fun Monsters/Tone Manufacture - MicroTone Doors/TM_MTDOORS_Door, wood, close perspective, side angle, medium.wav",
+          "start": 0.79,
+          "length": 0.77
         }
       ]
     },
@@ -5649,6 +6706,69 @@
         }
       ]
     },
+    "creature.1": {
+      "label": "Creature: FUN MONSTER Cheeky sneaky find object 04 (Articulated Sounds)",
+      "gain": 0.54,
+      "range": "mid",
+      "jitter": 0.06,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2018",
+          "file": "Articulated Sounds - Fun Monsters/FUN MONSTER Cheeky sneaky find object 04.wav",
+          "start": 0,
+          "length": 0.643
+        }
+      ]
+    },
+    "creature.2": {
+      "label": "Creature: FUN MONSTER Jaja silly talk gibberish 10 (Articulated Sounds)",
+      "gain": 0.74,
+      "range": "mid",
+      "jitter": 0.06,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2018",
+          "file": "Articulated Sounds - Fun Monsters/FUN MONSTER Jaja silly talk gibberish 10.wav",
+          "start": 0.02,
+          "length": 3,
+          "fade": 0.35
+        }
+      ]
+    },
+    "creature.3": {
+      "label": "Creature: FUN MONSTER Piggy bestial sad groan 02 (Articulated Sounds)",
+      "gain": 0.89,
+      "range": "mid",
+      "jitter": 0.06,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2018",
+          "file": "Articulated Sounds - Fun Monsters/FUN MONSTER Piggy bestial sad groan 02.wav",
+          "start": 0,
+          "length": 3,
+          "fade": 0.35
+        }
+      ]
+    },
+    "creature.4": {
+      "label": "Creature: FUN MONSTER Wooly cartoony laugh talk gibberish (Articulated Sounds)",
+      "gain": 0.68,
+      "range": "mid",
+      "jitter": 0.06,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2018",
+          "file": "Articulated Sounds - Fun Monsters/FUN MONSTER Wooly cartoony laugh talk gibberish.wav",
+          "start": 0,
+          "length": 3,
+          "fade": 0.35
+        }
+      ]
+    },
     "explosion.alt.4": {
       "label": "Explosion: GORE - Head Explode 6 (Articulated Sounds)",
       "gain": 1.01,
@@ -5677,6 +6797,66 @@
           "start": 0.19,
           "length": 1,
           "fade": 0.3
+        }
+      ]
+    },
+    "voice.14": {
+      "label": "Voice: EMOTE Ashley, Woman, Anger Fight Grunt Big 02, Mic B (Articulated Sounds)",
+      "gain": 0.49,
+      "range": "mid",
+      "jitter": 0.06,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2018",
+          "file": "Articulated Sounds - Universal Emotes/EMOTE Ashley, Woman, Anger Fight Grunt Big 02, Mic B.wav",
+          "start": 0.02,
+          "length": 0.708
+        }
+      ]
+    },
+    "voice.15": {
+      "label": "Voice: EMOTE Liam, Child, Anger Fight Grunt Big 04, Mic A (Articulated Sounds)",
+      "gain": 0.54,
+      "range": "mid",
+      "jitter": 0.06,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2018",
+          "file": "Articulated Sounds - Universal Emotes/EMOTE Liam, Child, Anger Fight Grunt Big 04, Mic A.wav",
+          "start": 0.03,
+          "length": 0.829
+        }
+      ]
+    },
+    "voice.16": {
+      "label": "Voice: EMOTE Lily, Child, Trust Admiration 02, Mic B (Articulated Sounds)",
+      "gain": 0.74,
+      "range": "mid",
+      "jitter": 0.06,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2018",
+          "file": "Articulated Sounds - Universal Emotes/EMOTE Lily, Child, Trust Admiration 02, Mic B.wav",
+          "start": 0.02,
+          "length": 1.793
+        }
+      ]
+    },
+    "voice.17": {
+      "label": "Voice: EMOTE Robert, Man, Curiosity 09, Mic A (Articulated Sounds)",
+      "gain": 0.44,
+      "range": "mid",
+      "jitter": 0.06,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2018",
+          "file": "Articulated Sounds - Universal Emotes/EMOTE Robert, Man, Curiosity 09, Mic A.wav",
+          "start": 0.01,
+          "length": 1.513
         }
       ]
     },
@@ -5760,6 +6940,37 @@
         }
       ]
     },
+    "fx.12": {
+      "label": "Sci-fi and magic: Bluezone BC0233 sound effect 014 (Bluezone Corporation)",
+      "gain": 0.45,
+      "range": "mid",
+      "jitter": 0.05,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2018",
+          "file": "Bluezone Corporation -  Subspace Distortion - Sci Fi Cinematic Samples/Bluezone_BC0233_sound_effect_014.wav",
+          "start": 0.01,
+          "length": 0.98
+        }
+      ]
+    },
+    "fx.13": {
+      "label": "Sci-fi and magic: Bluezone BC0233 synth texture 001 (Bluezone Corporation)",
+      "gain": 0.52,
+      "range": "mid",
+      "jitter": 0.05,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2018",
+          "file": "Bluezone Corporation -  Subspace Distortion - Sci Fi Cinematic Samples/Bluezone_BC0233_synth_texture_001.wav",
+          "start": 1.12,
+          "length": 3,
+          "fade": 0.35
+        }
+      ]
+    },
     "ambience.scifi.18": {
       "label": "Ambience: scifi: Bluezone BC0240 background command center ambience 002 (Bluezone Corporation)",
       "gain": 0.07,
@@ -5789,6 +7000,19 @@
           "loop": 2,
           "stereo": true,
           "kbps": 32
+        }
+      ]
+    },
+    "ui.alt.17": {
+      "label": "UI: Bluezone BC0240 interface 048 (Bluezone Corporation)",
+      "gain": 1.3,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2018",
+          "file": "Bluezone Corporation - BATTLECRUISER - SPACESHIP/Bluezone_BC0240_interface_048.wav",
+          "start": 0,
+          "length": 0.46
         }
       ]
     },
@@ -5902,6 +7126,22 @@
         }
       ]
     },
+    "fx.14": {
+      "label": "Sci-fi and magic: Bluezone BC0237 sound effect 001 (Bluezone Corporation)",
+      "gain": 1.16,
+      "range": "mid",
+      "jitter": 0.05,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2018",
+          "file": "Bluezone Corporation - MOVIE TRAILER/Bluezone_BC0237_sound_effect_001.wav",
+          "start": 0,
+          "length": 3,
+          "fade": 0.35
+        }
+      ]
+    },
     "explosion.alt.6": {
       "label": "Explosion: Bluezone BC0237 transition whoosh hit 006 (Bluezone Corporation)",
       "gain": 1.3,
@@ -5965,6 +7205,51 @@
         }
       ]
     },
+    "door.alt.18": {
+      "label": "Door: door lock 007 (3maze)",
+      "gain": 1.3,
+      "range": "mid",
+      "jitter": 0.05,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2019",
+          "file": "3maze - Doors/door_lock_007.wav",
+          "start": 0,
+          "length": 0.625
+        }
+      ]
+    },
+    "door.alt.19": {
+      "label": "Door: microwave door open 001 (3maze)",
+      "gain": 0.62,
+      "range": "mid",
+      "jitter": 0.05,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2019",
+          "file": "3maze - Doors/microwave_door_open_001.wav",
+          "start": 0,
+          "length": 0.601
+        }
+      ]
+    },
+    "door.alt.20": {
+      "label": "Door: small fridge open 001 (3maze)",
+      "gain": 0.56,
+      "range": "mid",
+      "jitter": 0.05,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2019",
+          "file": "3maze - Doors/small_fridge_open_001.wav",
+          "start": 0.05,
+          "length": 1.628
+        }
+      ]
+    },
     "break.alt.2": {
       "label": "Break: glass bottle smash 005 (3maze)",
       "gain": 0.77,
@@ -6023,6 +7308,175 @@
           "length": 3.8,
           "loop": 0.5,
           "kbps": 40
+        }
+      ]
+    },
+    "fx.15": {
+      "label": "Sci-fi and magic: scifi glit fx 007 (3maze)",
+      "gain": 0.66,
+      "range": "mid",
+      "jitter": 0.05,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2019",
+          "file": "3maze - Sci-Fi FX/scifi_glit_fx_007.wav",
+          "start": 0.06,
+          "length": 2.83
+        }
+      ]
+    },
+    "fx.16": {
+      "label": "Sci-fi and magic: spacecraft pad 006 (3maze)",
+      "gain": 0.5,
+      "range": "mid",
+      "jitter": 0.05,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2019",
+          "file": "3maze - Sci-Fi FX/spacecraft_pad_006.wav",
+          "start": 2.49,
+          "length": 3,
+          "fade": 0.35
+        }
+      ]
+    },
+    "fx.17": {
+      "label": "Sci-fi and magic: tape fx 001 (3maze)",
+      "gain": 0.63,
+      "range": "mid",
+      "jitter": 0.05,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2019",
+          "file": "3maze - Sci-Fi FX/tape_fx_001.wav",
+          "start": 0,
+          "length": 1.31
+        }
+      ]
+    },
+    "creature.5": {
+      "label": "Creature: Alien Beast Deep - Medium 5 (Gage Freeman)",
+      "gain": 0.54,
+      "range": "mid",
+      "jitter": 0.06,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2019",
+          "file": "Gage Freeman - Alien Voices/Alien Beast Deep - Medium 5.wav",
+          "start": 0.29,
+          "length": 3,
+          "fade": 0.35
+        }
+      ]
+    },
+    "creature.6": {
+      "label": "Creature: Alien Beast Small - Short 7 (Gage Freeman)",
+      "gain": 1,
+      "range": "mid",
+      "jitter": 0.06,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2019",
+          "file": "Gage Freeman - Alien Voices/Alien Beast Small - Short 7.wav",
+          "start": 0.28,
+          "length": 2.911
+        }
+      ]
+    },
+    "voice.18": {
+      "label": "Voice: Deep Alien Robot - Long 2 (Gage Freeman)",
+      "gain": 0.89,
+      "range": "mid",
+      "jitter": 0.06,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2019",
+          "file": "Gage Freeman - Alien Voices/Deep Alien Robot - Long 2.wav",
+          "start": 0.16,
+          "length": 3,
+          "fade": 0.35
+        }
+      ]
+    },
+    "voice.19": {
+      "label": "Voice: Female Alien Robot - Long 3 (Gage Freeman)",
+      "gain": 1.14,
+      "range": "mid",
+      "jitter": 0.06,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2019",
+          "file": "Gage Freeman - Alien Voices/Female Alien Robot - Long 3.wav",
+          "start": 0.42,
+          "length": 3,
+          "fade": 0.35
+        }
+      ]
+    },
+    "creature.7": {
+      "label": "Creature: Zombie Groan Pitched Down (6) (Glitchedtones)",
+      "gain": 0.65,
+      "range": "mid",
+      "jitter": 0.06,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2019",
+          "file": "Glitchedtones - Zombie/Zombie Groan Pitched Down (6).wav",
+          "start": 0,
+          "length": 1.321
+        }
+      ]
+    },
+    "creature.8": {
+      "label": "Creature: Zombie Subject B Groan (8) (Glitchedtones)",
+      "gain": 0.94,
+      "range": "mid",
+      "jitter": 0.06,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2019",
+          "file": "Glitchedtones - Zombie/Zombie Subject B Groan (8).wav",
+          "start": 0,
+          "length": 1.712
+        }
+      ]
+    },
+    "creature.9": {
+      "label": "Creature: Zombie Subject B Hiss (1) (Glitchedtones)",
+      "gain": 0.77,
+      "range": "mid",
+      "jitter": 0.06,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2019",
+          "file": "Glitchedtones - Zombie/Zombie Subject B Hiss (1).wav",
+          "start": 0,
+          "length": 1.622
+        }
+      ]
+    },
+    "creature.10": {
+      "label": "Creature: Zombie Subject C Zombie Brat Groan (9) (Glitchedtones)",
+      "gain": 1.13,
+      "range": "mid",
+      "jitter": 0.06,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2019",
+          "file": "Glitchedtones - Zombie/Zombie Subject C Zombie Brat Groan (9).wav",
+          "start": 0,
+          "length": 1.702
         }
       ]
     },
@@ -6197,6 +7651,82 @@
           "loop": 2,
           "stereo": true,
           "kbps": 32
+        }
+      ]
+    },
+    "door.alt.21": {
+      "label": "Door: PM HD Designed 01 Doors, Old, Wooden, Scary, Horror, Open… (PMSFX)",
+      "gain": 0.46,
+      "range": "mid",
+      "jitter": 0.05,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2019",
+          "file": "PMSFX - HAUNTED DOORS/PM_HD_Designed_01 Doors, Old, Wooden, Scary, Horror, Open, Creeking.wav",
+          "start": 0,
+          "length": 2.25
+        }
+      ]
+    },
+    "door.alt.22": {
+      "label": "Door: PM HD Designed 45 Doors, Old, Wooden, Scary, Horror, Close… (PMSFX)",
+      "gain": 0.28,
+      "range": "mid",
+      "jitter": 0.05,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2019",
+          "file": "PMSFX - HAUNTED DOORS/PM_HD_Designed_45 Doors, Old, Wooden, Scary, Horror, Close, Impact, Trailer,.wav",
+          "start": 0.65,
+          "length": 3,
+          "fade": 0.35
+        }
+      ]
+    },
+    "door.alt.23": {
+      "label": "Door: PM HD Source 39 Door, Close, Long Creak, Creaking (PMSFX)",
+      "gain": 0.59,
+      "range": "mid",
+      "jitter": 0.05,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2019",
+          "file": "PMSFX - HAUNTED DOORS/PM_HD_Source_39 Door, Close, Long Creak, Creaking.wav",
+          "start": 0.03,
+          "length": 1.61
+        }
+      ]
+    },
+    "door.alt.24": {
+      "label": "Door: PM HD Source 99 Door, Knob, Twist, Turn (PMSFX)",
+      "gain": 1.3,
+      "range": "mid",
+      "jitter": 0.05,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2019",
+          "file": "PMSFX - HAUNTED DOORS/PM_HD_Source_99 Door, Knob, Twist, Turn.wav",
+          "start": 0.03,
+          "length": 1.597
+        }
+      ]
+    },
+    "foley.vehicle.1": {
+      "label": "Vehicle foley: Dodge A100 t14 Var SFX Door Open Classic Interior Mix (Pole Position)",
+      "gain": 0.46,
+      "range": "mid",
+      "jitter": 0.05,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2019",
+          "file": "Pole Position - Dodge A100 1965/Dodge_A100_t14_Var_SFX_Door_Open_Classic_Interior_Mix.wav",
+          "start": 0.24,
+          "length": 1.113
         }
       ]
     },
@@ -6384,6 +7914,22 @@
         }
       ]
     },
+    "foley.15": {
+      "label": "Foley: HERO - CK - ARMOR Leather Walk (Rock The Speakerbox)",
+      "gain": 0.37,
+      "range": "near",
+      "jitter": 0.1,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2019",
+          "file": "Rock The Speakerbox - Hero/HERO - CK - ARMOR Leather Walk.wav",
+          "start": 0.07,
+          "length": 2,
+          "fade": 0.35
+        }
+      ]
+    },
     "ambience.crowd.1": {
       "label": "Ambience: crowd: HERO - CK - CROWD Fight 02 (Rock The Speakerbox)",
       "gain": 0.16,
@@ -6412,6 +7958,22 @@
           "file": "Rock The Speakerbox - Hero/HERO - DESIGNED - SWORD Unsheathe.wav",
           "start": 0.43,
           "length": 1.5,
+          "fade": 0.35
+        }
+      ]
+    },
+    "door.alt.25": {
+      "label": "Door: HERO - DESIGNED - TOMB Slide Open (Rock The Speakerbox)",
+      "gain": 0.33,
+      "range": "mid",
+      "jitter": 0.05,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2019",
+          "file": "Rock The Speakerbox - Hero/HERO - DESIGNED - TOMB Slide Open.wav",
+          "start": 0,
+          "length": 3,
           "fade": 0.35
         }
       ]
@@ -6508,6 +8070,36 @@
         }
       ]
     },
+    "fx.18": {
+      "label": "Sci-fi and magic: SORCERY - DESIGNED - MAGIC BLACK Summon Necromancer (Rock The Speakerbox)",
+      "gain": 0.47,
+      "range": "mid",
+      "jitter": 0.05,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2019",
+          "file": "Rock The Speakerbox - Sorcery/SORCERY - DESIGNED - MAGIC BLACK Summon Necromancer.wav",
+          "start": 0,
+          "length": 3,
+          "fade": 0.35
+        }
+      ]
+    },
+    "ui.alt.18": {
+      "label": "UI: Calculation digital processing 06 (Sound Ex Machina)",
+      "gain": 1.3,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2019",
+          "file": "Sound Ex Machina - UI SOUNDS - FUTURISTIC/Calculation_digital_processing_06.wav",
+          "start": 0,
+          "length": 1.5,
+          "fade": 0.35
+        }
+      ]
+    },
     "loop.alarm.3": {
       "label": "Loop: alarm: Notification alarm subtle signal periodic loop 01 (Sound Ex Machina)",
       "gain": 0.41,
@@ -6521,6 +8113,32 @@
           "length": 5.3,
           "loop": 0.5,
           "kbps": 40
+        }
+      ]
+    },
+    "ui.alt.19": {
+      "label": "UI: Notification futuristic beep 05 (Sound Ex Machina)",
+      "gain": 0.69,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2019",
+          "file": "Sound Ex Machina - UI SOUNDS - FUTURISTIC/Notification_futuristic_beep_05.wav",
+          "start": 0,
+          "length": 0.66
+        }
+      ]
+    },
+    "ui.alt.20": {
+      "label": "UI: Select heavy complex hi-tech tone 01 (Sound Ex Machina)",
+      "gain": 0.99,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2019",
+          "file": "Sound Ex Machina - UI SOUNDS - FUTURISTIC/Select_heavy_complex_hi-tech_tone_01.wav",
+          "start": 0.14,
+          "length": 1.37
         }
       ]
     },
@@ -6555,6 +8173,36 @@
         }
       ]
     },
+    "voice.20": {
+      "label": "Voice: VO 001 Female Laugh 03",
+      "gain": 0.61,
+      "range": "mid",
+      "jitter": 0.06,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2019",
+          "file": "VO_001_Female_Laugh_03.wav",
+          "start": 0.07,
+          "length": 1.794
+        }
+      ]
+    },
+    "voice.21": {
+      "label": "Voice: VO 001 Female Pain 20",
+      "gain": 0.54,
+      "range": "mid",
+      "jitter": 0.06,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2019",
+          "file": "VO_001_Female_Pain_20.wav",
+          "start": 0.01,
+          "length": 0.747
+        }
+      ]
+    },
     "impact.hard.4": {
       "label": "Impact (hard): The Captain's Shield Metal Hit 5 (2496SoundEffects)",
       "gain": 0.34,
@@ -6568,6 +8216,66 @@
           "start": 0.45,
           "length": 1,
           "fade": 0.3
+        }
+      ]
+    },
+    "voice.22": {
+      "label": "Voice: Cover Me I'm Reloading (344 Audio)",
+      "gain": 0.64,
+      "range": "mid",
+      "jitter": 0.06,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "344 Audio - British Soldier Voices/Cover Me I'm Reloading.wav",
+          "start": 0,
+          "length": 1.458
+        }
+      ]
+    },
+    "voice.23": {
+      "label": "Voice: Don't Give Up (344 Audio)",
+      "gain": 0.74,
+      "range": "mid",
+      "jitter": 0.06,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "344 Audio - British Soldier Voices/Don't Give Up.wav",
+          "start": 0,
+          "length": 0.727
+        }
+      ]
+    },
+    "voice.24": {
+      "label": "Voice: Grunts 16 (344 Audio)",
+      "gain": 0.69,
+      "range": "mid",
+      "jitter": 0.06,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "344 Audio - British Soldier Voices/Grunts 16.wav",
+          "start": 0,
+          "length": 0.387
+        }
+      ]
+    },
+    "voice.25": {
+      "label": "Voice: Tango Spotted (344 Audio)",
+      "gain": 0.97,
+      "range": "mid",
+      "jitter": 0.06,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "344 Audio - British Soldier Voices/Tango Spotted.wav",
+          "start": 0,
+          "length": 1.083
         }
       ]
     },
@@ -6587,6 +8295,36 @@
         }
       ]
     },
+    "voice.26": {
+      "label": "Voice: Female Warrior 3 Scream, Battle, War, Cry, Fight, Shout 3 (344 Audio)",
+      "gain": 0.7,
+      "range": "mid",
+      "jitter": 0.06,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "344 Audio - Medieval Battle/Female Warrior 3 Scream, Battle, War, Cry, Fight, Shout 3.wav",
+          "start": 0.01,
+          "length": 0.482
+        }
+      ]
+    },
+    "voice.27": {
+      "label": "Voice: Male Warrior 2 Scream, Battle, War, Cry, Fight, Shout 3 (344 Audio)",
+      "gain": 0.58,
+      "range": "mid",
+      "jitter": 0.06,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "344 Audio - Medieval Battle/Male Warrior 2 Scream, Battle, War, Cry, Fight, Shout 3.wav",
+          "start": 0.04,
+          "length": 1.162
+        }
+      ]
+    },
     "weapon.swing.4": {
       "label": "Swing: Sword Scrapes Multiple, Battle, Metal, Slash, Draw (344 Audio)",
       "gain": 1.01,
@@ -6599,6 +8337,189 @@
           "file": "344 Audio - Medieval Battle/Sword Scrapes Multiple, Battle, Metal, Slash, Draw.wav",
           "start": 0.09,
           "length": 0.42
+        }
+      ]
+    },
+    "door.alt.26": {
+      "label": "Door: Dungeon Door Open, Close, Locked (344 Audio)",
+      "gain": 0.53,
+      "range": "mid",
+      "jitter": 0.05,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "344 Audio - Practical Doors/Dungeon Door Open, Close, Locked.wav",
+          "start": 0,
+          "length": 1.2
+        }
+      ]
+    },
+    "door.alt.27": {
+      "label": "Door: Exterior Metal Door Gate Bolt Latch 7 (344 Audio)",
+      "gain": 0.78,
+      "range": "mid",
+      "jitter": 0.05,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "344 Audio - Practical Doors/Exterior Metal Door Gate Bolt Latch 7.wav",
+          "start": 0.02,
+          "length": 0.92
+        }
+      ]
+    },
+    "door.alt.28": {
+      "label": "Door: Exterior Metal Door Gate Close, Rattle 2 (344 Audio)",
+      "gain": 0.52,
+      "range": "mid",
+      "jitter": 0.05,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "344 Audio - Practical Doors/Exterior Metal Door Gate Close, Rattle 2.wav",
+          "start": 0.01,
+          "length": 1.36
+        }
+      ]
+    },
+    "door.alt.29": {
+      "label": "Door: Knocking On Heavy Door 1 (344 Audio)",
+      "gain": 0.56,
+      "range": "mid",
+      "jitter": 0.05,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "344 Audio - Practical Doors/Knocking On Heavy Door 1.wav",
+          "start": 0,
+          "length": 1.44
+        }
+      ]
+    },
+    "voice.28": {
+      "label": "Voice: Activate Laser (344 Audio)",
+      "gain": 1.09,
+      "range": "mid",
+      "jitter": 0.06,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "344 Audio - Sci-Fi Voices/Activate Laser.wav",
+          "start": 0,
+          "length": 1.833
+        }
+      ]
+    },
+    "voice.29": {
+      "label": "Voice: Code Authorised (344 Audio)",
+      "gain": 0.6,
+      "range": "mid",
+      "jitter": 0.06,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "344 Audio - Sci-Fi Voices/Code Authorised.wav",
+          "start": 0,
+          "length": 2.209
+        }
+      ]
+    },
+    "voice.30": {
+      "label": "Voice: Humans Are All The Same (344 Audio)",
+      "gain": 0.68,
+      "range": "mid",
+      "jitter": 0.06,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "344 Audio - Sci-Fi Voices/Humans Are All The Same.wav",
+          "start": 0.21,
+          "length": 2.405
+        }
+      ]
+    },
+    "voice.31": {
+      "label": "Voice: Incoming Fire (344 Audio)",
+      "gain": 0.74,
+      "range": "mid",
+      "jitter": 0.06,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "344 Audio - Sci-Fi Voices/Incoming Fire.wav",
+          "start": 0.01,
+          "length": 1.04
+        }
+      ]
+    },
+    "voice.32": {
+      "label": "Voice: Female Ghostly Breath, Reverse, Exhale, Air, Spirit… (344 Audio)",
+      "gain": 0.85,
+      "range": "mid",
+      "jitter": 0.06,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "344 Audio - Supernatural Ghosts/Female Ghostly Breath, Reverse, Exhale, Air, Spirit, Ethereal, Wet 4.wav",
+          "start": 2.16,
+          "length": 3,
+          "fade": 0.35
+        }
+      ]
+    },
+    "voice.33": {
+      "label": "Voice: Ghostly Presence, Angelic, Vocal, Layer, Creepy, Horror 4 (344 Audio)",
+      "gain": 0.56,
+      "range": "mid",
+      "jitter": 0.06,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "344 Audio - Supernatural Ghosts/Ghostly Presence, Angelic, Vocal, Layer, Creepy, Horror 4.wav",
+          "start": 2.22,
+          "length": 3,
+          "fade": 0.35
+        }
+      ]
+    },
+    "voice.34": {
+      "label": "Voice: Male Ghostly Voice, Hide, Creepy, Air, Spirit, Ethereal, Wet (344 Audio)",
+      "gain": 0.75,
+      "range": "mid",
+      "jitter": 0.06,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "344 Audio - Supernatural Ghosts/Male Ghostly Voice, Hide, Creepy, Air, Spirit, Ethereal, Wet.wav",
+          "start": 1.44,
+          "length": 3,
+          "fade": 0.35
+        }
+      ]
+    },
+    "voice.35": {
+      "label": "Voice: Piercing Riser, Harsh, Metallic, Layer, Creepy, Horror 7 (344 Audio)",
+      "gain": 0.74,
+      "range": "mid",
+      "jitter": 0.06,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "344 Audio - Supernatural Ghosts/Piercing Riser, Harsh, Metallic, Layer, Creepy, Horror 7.wav",
+          "start": 2.7,
+          "length": 1.78
         }
       ]
     },
@@ -6617,6 +8538,53 @@
         }
       ]
     },
+    "fx.19": {
+      "label": "Sci-fi and magic: MAGIC ENERGY Texture, Complex, Particles, Zap, Sparks… (Articulated Sounds)",
+      "gain": 1.2,
+      "range": "mid",
+      "jitter": 0.05,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "Articulated Sounds - Magic Elements vol.2/MAGIC ENERGY Texture, Complex, Particles, Zap, Sparks, Short-Circuit, High, Sweetener 03.wav",
+          "start": 0,
+          "length": 3,
+          "fade": 0.35
+        }
+      ]
+    },
+    "fx.20": {
+      "label": "Sci-fi and magic: MAGIC GENERIC Texture, Shimmer, Processed Glass, Reversed… (Articulated Sounds)",
+      "gain": 0.96,
+      "range": "mid",
+      "jitter": 0.05,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "Articulated Sounds - Magic Elements vol.2/MAGIC GENERIC Texture, Shimmer, Processed Glass, Reversed Layer, Disturbing, High.wav",
+          "start": 0.35,
+          "length": 3,
+          "fade": 0.35
+        }
+      ]
+    },
+    "fx.21": {
+      "label": "Sci-fi and magic: FMW Weapon Foley SciFi Texture 05 (Audio Summoners)",
+      "gain": 0.97,
+      "range": "mid",
+      "jitter": 0.05,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "Audio Summoners - Future Melee Weapons/FMW_Weapon_Foley_SciFi_Texture_05.wav",
+          "start": 0.07,
+          "length": 2.22
+        }
+      ]
+    },
     "impact.hard.5": {
       "label": "Impact (hard): FMW Weapon Hit10C (Audio Summoners)",
       "gain": 0.21,
@@ -6630,6 +8598,81 @@
           "start": 0.11,
           "length": 1,
           "fade": 0.3
+        }
+      ]
+    },
+    "ui.alt.21": {
+      "label": "UI: FMW Weapon Layer Interface 40 (Audio Summoners)",
+      "gain": 1.3,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "Audio Summoners - Future Melee Weapons/FMW_Weapon_Layer_Interface_40.wav",
+          "start": 0.07,
+          "length": 1.5,
+          "fade": 0.35
+        }
+      ]
+    },
+    "creature.11": {
+      "label": "Creature: Corroded Thorat Mono (Audiomeals)",
+      "gain": 0.59,
+      "range": "mid",
+      "jitter": 0.06,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "Audiomeals - Dark Creature Sounds/Corroded Thorat_Mono.wav",
+          "start": 0.12,
+          "length": 2.87
+        }
+      ]
+    },
+    "creature.12": {
+      "label": "Creature: Creature Snarl 2 Mono (Audiomeals)",
+      "gain": 1.03,
+      "range": "mid",
+      "jitter": 0.06,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "Audiomeals - Dark Creature Sounds/Creature Snarl 2_Mono.wav",
+          "start": 0.14,
+          "length": 2.136
+        }
+      ]
+    },
+    "creature.13": {
+      "label": "Creature: Dinosaur Growl 3 Mono (Audiomeals)",
+      "gain": 0.71,
+      "range": "mid",
+      "jitter": 0.06,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "Audiomeals - Dark Creature Sounds/Dinosaur Growl 3_Mono.wav",
+          "start": 0.09,
+          "length": 3,
+          "fade": 0.35
+        }
+      ]
+    },
+    "creature.14": {
+      "label": "Creature: Talking Mutant 1 Mono (Audiomeals)",
+      "gain": 0.68,
+      "range": "mid",
+      "jitter": 0.06,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "Audiomeals - Dark Creature Sounds/Talking Mutant 1_Mono.wav",
+          "start": 0.01,
+          "length": 1.73
         }
       ]
     },
@@ -6757,6 +8800,58 @@
         }
       ]
     },
+    "ui.alt.22": {
+      "label": "UI: Button Press-007 (Bart Kamski)",
+      "gain": 1.3,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "Bart Kamski - Clicks & Switches/Button_Press-007.wav",
+          "start": 0,
+          "length": 0.433
+        }
+      ]
+    },
+    "ui.alt.23": {
+      "label": "UI: Camera Flash Open-001 (Bart Kamski)",
+      "gain": 1.3,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "Bart Kamski - Clicks & Switches/Camera_Flash_Open-001.wav",
+          "start": 0.02,
+          "length": 0.27
+        }
+      ]
+    },
+    "ui.alt.24": {
+      "label": "UI: Electronic Knob Multi Turns Slow-016 (Bart Kamski)",
+      "gain": 1.3,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "Bart Kamski - Clicks & Switches/Electronic_Knob_Multi_Turns_Slow-016.wav",
+          "start": 0,
+          "length": 0.508
+        }
+      ]
+    },
+    "ui.alt.25": {
+      "label": "UI: Wall Light Double Switch Off-004 (Bart Kamski)",
+      "gain": 1.3,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "Bart Kamski - Clicks & Switches/Wall_Light_Double_Switch_Off-004.wav",
+          "start": 0,
+          "length": 0.362
+        }
+      ]
+    },
     "ambience.scifi.21": {
       "label": "Ambience: scifi: Bluezone BC0257 ambience 011 (Bluezone)",
       "gain": 0.07,
@@ -6770,6 +8865,68 @@
           "loop": 2,
           "stereo": true,
           "kbps": 32
+        }
+      ]
+    },
+    "fx.22": {
+      "label": "Sci-fi and magic: Bluezone BC0257 texture 013 (Bluezone)",
+      "gain": 0.66,
+      "range": "mid",
+      "jitter": 0.05,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "Bluezone - Lunar - Cinematic Ambient Samples/Bluezone_BC0257_texture_013.wav",
+          "start": 0.04,
+          "length": 3,
+          "fade": 0.35
+        }
+      ]
+    },
+    "fx.23": {
+      "label": "Sci-fi and magic: Bluezone BC0257 texture sonar (Bluezone)",
+      "gain": 0.48,
+      "range": "mid",
+      "jitter": 0.05,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "Bluezone - Lunar - Cinematic Ambient Samples/Bluezone_BC0257_texture_sonar.wav",
+          "start": 0,
+          "length": 3,
+          "fade": 0.35
+        }
+      ]
+    },
+    "foley.16": {
+      "label": "Foley: Bluezone BC0261 mountain dweller creature orc footstep mud… (Bluezone)",
+      "gain": 0.21,
+      "range": "near",
+      "jitter": 0.1,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "Bluezone - Mountain Dweller - Orc Sound Effects/Bluezone_BC0261_mountain_dweller_creature_orc_footstep_mud_texture_003.wav",
+          "start": 0,
+          "length": 1.75
+        }
+      ]
+    },
+    "creature.15": {
+      "label": "Creature: Bluezone BC0261 mountain dweller creature orc grunt 003 (Bluezone)",
+      "gain": 0.92,
+      "range": "mid",
+      "jitter": 0.06,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "Bluezone - Mountain Dweller - Orc Sound Effects/Bluezone_BC0261_mountain_dweller_creature_orc_grunt_003.wav",
+          "start": 0.1,
+          "length": 1.65
         }
       ]
     },
@@ -7008,6 +9165,143 @@
         }
       ]
     },
+    "fx.24": {
+      "label": "Sci-fi and magic: Magic Transformation03 (David Dumais Audio)",
+      "gain": 0.79,
+      "range": "mid",
+      "jitter": 0.05,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "David Dumais Audio - Magic Sound FX Pack 1/Magic_Transformation03.wav",
+          "start": 0.13,
+          "length": 3,
+          "fade": 0.35
+        }
+      ]
+    },
+    "creature.16": {
+      "label": "Creature: Monster11 Mouth2 (David Dumais Audio)",
+      "gain": 0.74,
+      "range": "mid",
+      "jitter": 0.06,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "David Dumais Audio - Monster Sound FX Pack 1/Monster11_Mouth2.wav",
+          "start": 0,
+          "length": 1.018
+        }
+      ]
+    },
+    "creature.17": {
+      "label": "Creature: Monster1 Breathing3 (David Dumais Audio)",
+      "gain": 0.67,
+      "range": "mid",
+      "jitter": 0.06,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "David Dumais Audio - Monster Sound FX Pack 1/Monster1_Breathing3.wav",
+          "start": 0.06,
+          "length": 1.225
+        }
+      ]
+    },
+    "creature.18": {
+      "label": "Creature: Monster4 Call2 (David Dumais Audio)",
+      "gain": 0.92,
+      "range": "mid",
+      "jitter": 0.06,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "David Dumais Audio - Monster Sound FX Pack 1/Monster4_Call2.wav",
+          "start": 0.06,
+          "length": 1.285
+        }
+      ]
+    },
+    "creature.19": {
+      "label": "Creature: Monster9 Death10 (David Dumais Audio)",
+      "gain": 0.63,
+      "range": "mid",
+      "jitter": 0.06,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "David Dumais Audio - Monster Sound FX Pack 1/Monster9_Death10.wav",
+          "start": 0.03,
+          "length": 1.258
+        }
+      ]
+    },
+    "fx.25": {
+      "label": "Sci-fi and magic: Computers DDM4 (David Dumais Audio)",
+      "gain": 0.69,
+      "range": "mid",
+      "jitter": 0.05,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "David Dumais Audio - Sci-Fi Systems/Computers_DDM4.wav",
+          "start": 0,
+          "length": 3,
+          "fade": 0.35
+        }
+      ]
+    },
+    "fx.26": {
+      "label": "Sci-fi and magic: Data Processing DDM6 (David Dumais Audio)",
+      "gain": 1.1,
+      "range": "mid",
+      "jitter": 0.05,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "David Dumais Audio - Sci-Fi Systems/Data_Processing_DDM6.wav",
+          "start": 0,
+          "length": 1.5
+        }
+      ]
+    },
+    "fx.27": {
+      "label": "Sci-fi and magic: PowerDown DDM19 (David Dumais Audio)",
+      "gain": 1.16,
+      "range": "mid",
+      "jitter": 0.05,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "David Dumais Audio - Sci-Fi Systems/PowerDown_DDM19.wav",
+          "start": 0,
+          "length": 0.779
+        }
+      ]
+    },
+    "fx.28": {
+      "label": "Sci-fi and magic: Scanning DDM3 (David Dumais Audio)",
+      "gain": 1.17,
+      "range": "mid",
+      "jitter": 0.05,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "David Dumais Audio - Sci-Fi Systems/Scanning_DDM3.wav",
+          "start": 0,
+          "length": 1.254
+        }
+      ]
+    },
     "loop.magic.3": {
       "label": "Loop: magic: Magic Ambience Spells Menacing05 (David Dumais Audio)",
       "gain": 0.32,
@@ -7021,6 +9315,146 @@
           "length": 6,
           "loop": 0.5,
           "kbps": 40
+        }
+      ]
+    },
+    "fx.29": {
+      "label": "Sci-fi and magic: Magic Spells CastLong Combo Dark02 (David Dumais Audio)",
+      "gain": 0.79,
+      "range": "mid",
+      "jitter": 0.05,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "David Dumais Audio - Spells Magic 1/Magic_Spells_CastLong_Combo_Dark02.wav",
+          "start": 0.04,
+          "length": 3,
+          "fade": 0.35
+        }
+      ]
+    },
+    "fx.30": {
+      "label": "Sci-fi and magic: Magic Spells Impact Creation20 (David Dumais Audio)",
+      "gain": 0.55,
+      "range": "mid",
+      "jitter": 0.05,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "David Dumais Audio - Spells Magic 1/Magic_Spells_Impact_Creation20.wav",
+          "start": 0.03,
+          "length": 1.201
+        }
+      ]
+    },
+    "ui.alt.26": {
+      "label": "UI: Access Denied High DDM16 (David Dumais Audio)",
+      "gain": 1.3,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "David Dumais Audio - UI Menu/Access_Denied_High_DDM16.wav",
+          "start": 0,
+          "length": 0.17
+        }
+      ]
+    },
+    "ui.alt.27": {
+      "label": "UI: Bleeps Blops Clicks DDM29 (David Dumais Audio)",
+      "gain": 0.96,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "David Dumais Audio - UI Menu/Bleeps_Blops_Clicks_DDM29.wav",
+          "start": 0,
+          "length": 0.28
+        }
+      ]
+    },
+    "ui.alt.28": {
+      "label": "UI: Transitions Low DDM16 (David Dumais Audio)",
+      "gain": 1.25,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "David Dumais Audio - UI Menu/Transitions_Low_DDM16.wav",
+          "start": 0,
+          "length": 0.665
+        }
+      ]
+    },
+    "ui.alt.29": {
+      "label": "UI: Various UI DDM13 (David Dumais Audio)",
+      "gain": 1.3,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "David Dumais Audio - UI Menu/Various_UI_DDM13.wav",
+          "start": 0,
+          "length": 1.15
+        }
+      ]
+    },
+    "fx.31": {
+      "label": "Sci-fi and magic: Computer Device Power Up Activation Conformation Lo-Fi 06 (Effectsworks)",
+      "gain": 0.68,
+      "range": "mid",
+      "jitter": 0.05,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "Effectsworks - Tech Future/Computer Device Power Up Activation Conformation Lo-Fi 06.wav",
+          "start": 0,
+          "length": 1.983
+        }
+      ]
+    },
+    "fx.32": {
+      "label": "Sci-fi and magic: Computer Processing Electronic Long 06 (Effectsworks)",
+      "gain": 0.96,
+      "range": "mid",
+      "jitter": 0.05,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "Effectsworks - Tech Future/Computer Processing Electronic Long 06.wav",
+          "start": 0.03,
+          "length": 3,
+          "fade": 0.35
+        }
+      ]
+    },
+    "ui.alt.30": {
+      "label": "UI: Deny Access Signal Lo-fi 12 (Effectsworks)",
+      "gain": 1.3,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "Effectsworks - Tech Future/Deny Access Signal Lo-fi 12.wav",
+          "start": 0,
+          "length": 0.577
+        }
+      ]
+    },
+    "ui.alt.31": {
+      "label": "UI: Micro UI Readout Sound Mechanical 10 (Effectsworks)",
+      "gain": 1.3,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "Effectsworks - Tech Future/Micro UI Readout Sound Mechanical 10.wav",
+          "start": 0.01,
+          "length": 0.63
         }
       ]
     },
@@ -7163,6 +9597,69 @@
         }
       ]
     },
+    "fx.33": {
+      "label": "Sci-fi and magic: 07 Driving downhill first gear distance 10m 5m driving behind… (Ivo Vicic)",
+      "gain": 0.6,
+      "range": "mid",
+      "jitter": 0.05,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "Ivo Vicic - Land Rover Defender TDI 300/07 Driving downhill_first gear_distance 10m_5m_driving behind hill_Pan LR.wav",
+          "start": 0,
+          "length": 3,
+          "fade": 0.35
+        }
+      ]
+    },
+    "foley.vehicle.2": {
+      "label": "Vehicle foley: 108 Interior traffic light stop urban rain (Ivo Vicic)",
+      "gain": 0.35,
+      "range": "mid",
+      "jitter": 0.05,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "Ivo Vicic - Land Rover Defender TDI 300/108 Interior_traffic light stop_urban rain.wav",
+          "start": 0,
+          "length": 2,
+          "fade": 0.35
+        }
+      ]
+    },
+    "foley.vehicle.3": {
+      "label": "Vehicle foley: 119 Exterior vipers on fast LOOP (Ivo Vicic)",
+      "gain": 0.35,
+      "range": "mid",
+      "jitter": 0.05,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "Ivo Vicic - Land Rover Defender TDI 300/119 Exterior_vipers on_fast_LOOP.wav",
+          "start": 0,
+          "length": 2,
+          "fade": 0.35
+        }
+      ]
+    },
+    "foley.vehicle.4": {
+      "label": "Vehicle foley: 56 Interior Front door lock button lock unlock mono position 02 (Ivo Vicic)",
+      "gain": 1.17,
+      "range": "mid",
+      "jitter": 0.05,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "Ivo Vicic - Land Rover Defender TDI 300/56 Interior_Front_door lock button_lock unlock_mono _position 02.wav",
+          "start": 0.28,
+          "length": 0.41
+        }
+      ]
+    },
     "ambience.rain.10": {
       "label": "Ambience: rain: 01 Rain urban gentle 1 MS STEREO (Ivo Vicic)",
       "gain": 0.27,
@@ -7227,6 +9724,68 @@
         }
       ]
     },
+    "foley.17": {
+      "label": "Foley: Hoof 2 Rocks Gallop-4-Step (Joshua Reinhardt)",
+      "gain": 0.38,
+      "range": "near",
+      "jitter": 0.1,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "Joshua Reinhardt - Ultimate Creature Footstep and Movement Library/Hoof 2_Rocks_Gallop-4-Step.wav",
+          "start": 0.15,
+          "length": 0.12
+        }
+      ]
+    },
+    "foley.18": {
+      "label": "Foley: Paw 1 Wood Trot-Walk (Joshua Reinhardt)",
+      "gain": 0.23,
+      "range": "near",
+      "jitter": 0.1,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "Joshua Reinhardt - Ultimate Creature Footstep and Movement Library/Paw 1_Wood_Trot-Walk.wav",
+          "start": 0,
+          "length": 0.53
+        }
+      ]
+    },
+    "foley.19": {
+      "label": "Foley: TackleHeavy 3 Movement Scrape-Long (Joshua Reinhardt)",
+      "gain": 0.49,
+      "range": "near",
+      "jitter": 0.1,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "Joshua Reinhardt - Ultimate Creature Footstep and Movement Library/TackleHeavy 3_Movement_Scrape-Long.wav",
+          "start": 0.3,
+          "length": 2,
+          "fade": 0.35
+        }
+      ]
+    },
+    "foley.20": {
+      "label": "Foley: Tallons Concrete Gallop-3-Step (Joshua Reinhardt)",
+      "gain": 1.06,
+      "range": "near",
+      "jitter": 0.1,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "Joshua Reinhardt - Ultimate Creature Footstep and Movement Library/Tallons_Concrete_Gallop-3-Step.wav",
+          "start": 0.13,
+          "length": 2,
+          "fade": 0.35
+        }
+      ]
+    },
     "weapon.swing.5": {
       "label": "Swing: Whip sound 21 (Olivier Girardot)",
       "gain": 0.89,
@@ -7239,6 +9798,66 @@
           "file": "Olivier Girardot - Hand Guns Sound Effects Pack/Whip sound 21.wav",
           "start": 0.06,
           "length": 0.24
+        }
+      ]
+    },
+    "creature.20": {
+      "label": "Creature: MR - Banshee Damage VO 07 (Phase 4 Libraries)",
+      "gain": 0.72,
+      "range": "mid",
+      "jitter": 0.06,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "Phase 4 Libraries - Monster Roars/MR - Banshee Damage VO 07.wav",
+          "start": 0,
+          "length": 0.858
+        }
+      ]
+    },
+    "creature.21": {
+      "label": "Creature: MR - Insect Creature Attack VO 02 (Phase 4 Libraries)",
+      "gain": 1.15,
+      "range": "mid",
+      "jitter": 0.06,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "Phase 4 Libraries - Monster Roars/MR - Insect Creature Attack VO 02.wav",
+          "start": 0,
+          "length": 0.884
+        }
+      ]
+    },
+    "creature.22": {
+      "label": "Creature: MR - Orc Attack VO 04 (Phase 4 Libraries)",
+      "gain": 0.48,
+      "range": "mid",
+      "jitter": 0.06,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "Phase 4 Libraries - Monster Roars/MR - Orc Attack VO 04.wav",
+          "start": 0.02,
+          "length": 0.511
+        }
+      ]
+    },
+    "creature.23": {
+      "label": "Creature: MR - Swamp Fish Creature Damage VO 08 (Phase 4 Libraries)",
+      "gain": 0.65,
+      "range": "mid",
+      "jitter": 0.06,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "Phase 4 Libraries - Monster Roars/MR - Swamp Fish Creature Damage VO 08.wav",
+          "start": 0.04,
+          "length": 0.808
         }
       ]
     },
@@ -7317,6 +9936,51 @@
         }
       ]
     },
+    "fx.34": {
+      "label": "Sci-fi and magic: PM NANOTECH COMPLEX 5 Robotic, Robot, Cyber, Tech, Nano… (PMSFX)",
+      "gain": 1.3,
+      "range": "mid",
+      "jitter": 0.05,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "PMSFX - NANOTECH/PM_NANOTECH_COMPLEX_5 Robotic, Robot, Cyber, Tech, Nano, Micro, Complex Movement, Mechanical, Se.wav",
+          "start": 0,
+          "length": 2.443
+        }
+      ]
+    },
+    "fx.35": {
+      "label": "Sci-fi and magic: PM NANOTECH COMPLEX SHORT REVERSED 23 Robotic, Robot, Cyber… (PMSFX)",
+      "gain": 1.3,
+      "range": "mid",
+      "jitter": 0.05,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "PMSFX - NANOTECH/PM_NANOTECH_COMPLEX_SHORT_REVERSED_23 Robotic, Robot, Cyber, Tech, Nano, Micro, Reversed Movemen.wav",
+          "start": 0.03,
+          "length": 1.236
+        }
+      ]
+    },
+    "fx.36": {
+      "label": "Sci-fi and magic: PM NANOTECH ONESHOT 56 Robotic, Robot, Cyber, Tech, Nano… (PMSFX)",
+      "gain": 1.3,
+      "range": "mid",
+      "jitter": 0.05,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "PMSFX - NANOTECH/PM_NANOTECH_ONESHOT_56 Robotic, Robot, Cyber, Tech, Nano, Micro, Movement, Mechanical, Servo, On.wav",
+          "start": 0,
+          "length": 1.334
+        }
+      ]
+    },
     "impact.stone.7": {
       "label": "Impact (stone): PM SB DESIGNED IMPACT 116 Impact brick rock dirt gravel… (PMSFX)",
       "gain": 0.16,
@@ -7330,6 +9994,66 @@
           "start": 0,
           "length": 1,
           "fade": 0.3
+        }
+      ]
+    },
+    "foley.21": {
+      "label": "Foley: PM SDGS 113 Footstep Step Dry Grass Shrubs Pine Needles Meadow (PMSFX)",
+      "gain": 0.5,
+      "range": "near",
+      "jitter": 0.1,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "PMSFX - STEPS Dry Grass & Shrubs/PM_SDGS_113 Footstep Step Dry Grass Shrubs Pine Needles Meadow .wav",
+          "start": 0.16,
+          "length": 0.63
+        }
+      ]
+    },
+    "foley.22": {
+      "label": "Foley: PM SDGS 14 Footstep Step Dry Grass Shrubs Pine Needles Meadow (PMSFX)",
+      "gain": 0.41,
+      "range": "near",
+      "jitter": 0.1,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "PMSFX - STEPS Dry Grass & Shrubs/PM_SDGS_14 Footstep Step Dry Grass Shrubs Pine Needles Meadow .wav",
+          "start": 0.01,
+          "length": 1.418
+        }
+      ]
+    },
+    "foley.23": {
+      "label": "Foley: PM SDGS 186 Footstep Step Dry Grass Shrubs Pine Needles Meadow (PMSFX)",
+      "gain": 0.88,
+      "range": "near",
+      "jitter": 0.1,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "PMSFX - STEPS Dry Grass & Shrubs/PM_SDGS_186 Footstep Step Dry Grass Shrubs Pine Needles Meadow .wav",
+          "start": 0,
+          "length": 0.447
+        }
+      ]
+    },
+    "foley.24": {
+      "label": "Foley: PM SDGS 213 Footstep Step Dry Grass Skid Drag (PMSFX)",
+      "gain": 1.03,
+      "range": "near",
+      "jitter": 0.1,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2020",
+          "file": "PMSFX - STEPS Dry Grass & Shrubs/PM_SDGS_213 Footstep Step Dry Grass Skid Drag.wav",
+          "start": 0.18,
+          "length": 1.295
         }
       ]
     },
@@ -7455,6 +10179,97 @@
         }
       ]
     },
+    "voice.36": {
+      "label": "Voice: VOXMale Boxer Level Up 1 (344 Audio)",
+      "gain": 0.49,
+      "range": "mid",
+      "jitter": 0.06,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2026",
+          "file": "344 Audio - Anime Fight Voices Vol. 1/VOXMale_Boxer Level Up 1_344 Audio_Anime Fight Voices.wav",
+          "start": 0.07,
+          "length": 3,
+          "fade": 0.35
+        }
+      ]
+    },
+    "voice.37": {
+      "label": "Voice: VOXMale Male Adventurer, Active Yell 19 (344 Audio)",
+      "gain": 0.51,
+      "range": "mid",
+      "jitter": 0.06,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2026",
+          "file": "344 Audio - Anime Fight Voices Vol. 1/VOXMale_Male Adventurer, Active Yell 19_344 Audio_Anime Fight Voices.wav",
+          "start": 0.05,
+          "length": 0.394
+        }
+      ]
+    },
+    "voice.38": {
+      "label": "Voice: VOXMale Warrior Opponent Attack, 'Ai yah' 2 (344 Audio)",
+      "gain": 0.67,
+      "range": "mid",
+      "jitter": 0.06,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2026",
+          "file": "344 Audio - Anime Fight Voices Vol. 1/VOXMale_Warrior Opponent Attack, 'Ai yah' 2_344 Audio_Anime Fight Voices.wav",
+          "start": 0.01,
+          "length": 0.909
+        }
+      ]
+    },
+    "voice.39": {
+      "label": "Voice: VOXFem Anime, Adult Warrior Breaths 40 (344 Audio)",
+      "gain": 0.86,
+      "range": "mid",
+      "jitter": 0.06,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2026",
+          "file": "344 Audio - Anime Fight Voices Vol. 2/VOXFem_Anime, Adult Warrior Breaths 40_344 Audio_Anime Fight Voices Vol 2.wav",
+          "start": 0,
+          "length": 0.913
+        }
+      ]
+    },
+    "voice.40": {
+      "label": "Voice: VOXFem Anime, Schoolgirl Fight Exhale 15 (344 Audio)",
+      "gain": 0.63,
+      "range": "mid",
+      "jitter": 0.06,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2026",
+          "file": "344 Audio - Anime Fight Voices Vol. 2/VOXFem_Anime, Schoolgirl Fight Exhale 15_344 Audio_Anime Fight Voices Vol 2.wav",
+          "start": 0.06,
+          "length": 0.605
+        }
+      ]
+    },
+    "voice.41": {
+      "label": "Voice: VOXFem Anime, Warrior Elf Princess Aggressive Yell (344 Audio)",
+      "gain": 0.68,
+      "range": "mid",
+      "jitter": 0.06,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2026",
+          "file": "344 Audio - Anime Fight Voices Vol. 2/VOXFem_Anime, Warrior Elf Princess Aggressive Yell_344 Audio_Anime Fight Voices Vol 2_14.wav",
+          "start": 0.04,
+          "length": 1.16
+        }
+      ]
+    },
     "impact.melee.13": {
       "label": "Impact (melee): FGHTGrab Choking, Tension 03 (344 Audio)",
       "gain": 1.26,
@@ -7483,6 +10298,130 @@
           "file": "344 Audio - Cinematic Fight Vol. 1/FGHTImpt_4 x Punch, Body 02_344 Audio_Cinematic Fight Vol 1.wav",
           "start": 0.17,
           "length": 0.31
+        }
+      ]
+    },
+    "creature.24": {
+      "label": "Creature: ANMLRept Hatchling Calling Out (344 Audio)",
+      "gain": 0.94,
+      "range": "mid",
+      "jitter": 0.06,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2026",
+          "file": "344 Audio - Dinosaurs Vol. 1/ANMLRept_Hatchling Calling Out_344 Audio_Dinosaurs.wav",
+          "start": 0.03,
+          "length": 1.73
+        }
+      ]
+    },
+    "creature.25": {
+      "label": "Creature: ANMLRept Raptor Flair (344 Audio)",
+      "gain": 0.72,
+      "range": "mid",
+      "jitter": 0.06,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2026",
+          "file": "344 Audio - Dinosaurs Vol. 1/ANMLRept_Raptor Flair_344 Audio_Dinosaurs.wav",
+          "start": 0,
+          "length": 1.776
+        }
+      ]
+    },
+    "creature.26": {
+      "label": "Creature: ANMLRept T Rex (344 Audio)",
+      "gain": 0.59,
+      "range": "mid",
+      "jitter": 0.06,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2026",
+          "file": "344 Audio - Dinosaurs Vol. 1/ANMLRept_T Rex_344 Audio_Dinosaurs.wav",
+          "start": 0.13,
+          "length": 3,
+          "fade": 0.35
+        }
+      ]
+    },
+    "creature.27": {
+      "label": "Creature: ANMLRept Dinosaur Eating Meat 01 (344 Audio)",
+      "gain": 0.85,
+      "range": "mid",
+      "jitter": 0.06,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2026",
+          "file": "344 Audio - Dinosaurs Vol. 2/ANMLRept_Dinosaur Eating Meat 01_344 Audio_Dinosaurs Vol 2.wav",
+          "start": 0.79,
+          "length": 3,
+          "fade": 0.35
+        }
+      ]
+    },
+    "creature.28": {
+      "label": "Creature: ANMLRept Dinosaur Egg Hatching 02 (344 Audio)",
+      "gain": 1.12,
+      "range": "mid",
+      "jitter": 0.06,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2026",
+          "file": "344 Audio - Dinosaurs Vol. 2/ANMLRept_Dinosaur Egg Hatching 02_344 Audio_Dinosaurs Vol 2.wav",
+          "start": 0.17,
+          "length": 1.502
+        }
+      ]
+    },
+    "creature.29": {
+      "label": "Creature: ANMLRept Large Herbivore Roar 01 (344 Audio)",
+      "gain": 0.69,
+      "range": "mid",
+      "jitter": 0.06,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2026",
+          "file": "344 Audio - Dinosaurs Vol. 2/ANMLRept_Large Herbivore Roar 01_344 Audio_Dinosaurs Vol 2.wav",
+          "start": 0.19,
+          "length": 3,
+          "fade": 0.35
+        }
+      ]
+    },
+    "creature.30": {
+      "label": "Creature: ANMLDog Dog Barks, Multiple, Indoors, Perspective, (344 Audio)",
+      "gain": 0.77,
+      "range": "mid",
+      "jitter": 0.06,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2026",
+          "file": "344 Audio - Dog Vocalisations Vol. 1/ANMLDog_Dog Barks, Multiple, Indoors, Perspective,_344 Audio_Dog Vocalisations_02.wav",
+          "start": 0.24,
+          "length": 0.61
+        }
+      ]
+    },
+    "creature.31": {
+      "label": "Creature: ANMLDog Dog Shuffle, Grunt, Movement, Lying Down (344 Audio)",
+      "gain": 0.63,
+      "range": "mid",
+      "jitter": 0.06,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2026",
+          "file": "344 Audio - Dog Vocalisations Vol. 1/ANMLDog_Dog Shuffle, Grunt, Movement, Lying Down_344 Audio_Dog Vocalisations.wav",
+          "start": 0.06,
+          "length": 3,
+          "fade": 0.35
         }
       ]
     },
@@ -7742,6 +10681,21 @@
           "file": "SculpTunes – Cartridges & Casings Shell/Cartridges and Casings Shell - drop on Carpeted Floor - Internal -.wav",
           "start": 0.08,
           "length": 0.46
+        }
+      ]
+    },
+    "foley.25": {
+      "label": "Foley: CLOTHING MATERIAL MOVEMENT 08 (Shapeforms)",
+      "gain": 0.34,
+      "range": "near",
+      "jitter": 0.1,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2026",
+          "file": "Shapeforms - Hit & Punch/CLOTHING_MATERIAL_MOVEMENT_08.wav",
+          "start": 0.03,
+          "length": 0.305
         }
       ]
     },

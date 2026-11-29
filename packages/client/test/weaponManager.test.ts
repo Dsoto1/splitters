@@ -99,6 +99,14 @@ describe('weapon manager data', () => {
     expect(by['Reload and handling']).toContain('reload.revolver');
     expect(g.flatMap((x) => x.ids)).toContain('reload.start');
     expect(soundLabel('fire.rifle')).toBe('Rifle: HK416 close');
+    // Sonniss pass 4: the rest of the owner's bundle files, each in its slot's group and by name.
+    expect(by['Guns']).toContain('fire.rifle.1');
+    expect(by['Impacts and explosions']).toEqual(expect.arrayContaining(['impact.melee.1', 'explosion.alt.1', 'bounce.casing.1']));
+    expect(by['Loops: fires, hisses, fields, engines, ambience']).toEqual(expect.arrayContaining(['loop.fire.1', 'vehicle.engine.tank.1', 'ambience.rain.1']));
+    expect(by['Doors, foley and water']).toEqual(expect.arrayContaining(['door.open', 'door.alt.1', 'foley.1']));
+    expect(by['Voices and creatures']).toEqual(expect.arrayContaining(['voice.1', 'creature.1']));
+    expect(by['Sci-fi, magic and UI']).toEqual(expect.arrayContaining(['fx.1', 'ui.alt.1']));
+    for (const id of g.flatMap((x) => x.ids)) if (/\.\d+$/.test(id)) expect(soundLabel(id), id).not.toBe(id);
     // Every weapon sound (fire, reload, handling) has a name in the picker, not a raw id.
     for (const id of [...by['Guns']!, ...by['Sci-fi and energy']!, ...by['Launchers and rockets']!, ...by['Synthesised weapon sounds']!, ...by['Reload and handling']!.filter((x) => x.startsWith('reload.'))])
       expect(soundLabel(id), id).not.toBe(id);
