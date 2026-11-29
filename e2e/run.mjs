@@ -11527,6 +11527,12 @@ async function passengerChecks(browser) {
       window.__played.push({ id, at: o.at ? { x: o.at.x, y: o.at.y, z: o.at.z } : null });
       play(id, o);
     };
+    // Loops too (engines are recorded loops since sound pass 2; asked for every frame until audio can play them).
+    const loop = audio.loop.bind(audio);
+    audio.loop = (id, o = {}) => {
+      window.__played.push({ id, at: o.at ? { x: o.at.x, y: o.at.y, z: o.at.z } : null });
+      return loop(id, o);
+    };
   });
   // You at the wheel of the south buggy at its spawn, facing up the canyon (open ground for 70 m); a bot (drawn as a
   // character) beside you.
@@ -11624,7 +11630,7 @@ async function passengerChecks(browser) {
       const m = window.__cs.mounts.mounts.get(r.index);
       // Footsteps from you (unpositioned) or from anyone at the buggy; the engine, yours unpositioned.
       const near = (at) => !at || (m && Math.hypot(at.x - m.shown.pos.x, at.z - m.shown.pos.z) < 6);
-      return { steps: window.__played.filter((s) => s.id === 'footstep' && near(s.at)).length, engine: window.__played.filter((s) => s.id === 'vehicle.engine' && !s.at).length };
+      return { steps: window.__played.filter((s) => s.id === 'footstep' && near(s.at)).length, engine: window.__played.filter((s) => s.id.startsWith('vehicle.engine') && !s.at).length };
     }, ride);
     await page.evaluate(() => (window.__autoInput = { buttons: 0 }));
     const me = sample.me;
