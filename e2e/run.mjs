@@ -15796,7 +15796,7 @@ async function pingrecapFlow(browser) {
     await shot('ping-marker');
     if (!tap) {
       // A tap: the plain mark at once, no wheel (after the host's 0.75 s between pings).
-      await page.waitForTimeout(900);
+      await until(async () => sim(page, (m, me) => m.tick >= (me.pingAt ?? 0)), T(10000));
       const before = await page.evaluate(() => window.__cs.pings().length);
       await page.keyboard.press('KeyT');
       const plain = await page.waitForFunction((n) => window.__cs.pings().some((p) => p.kind === undefined || p.kind === 'item' || p.kind === 'enemy') || window.__cs.pings().length !== n, before, { timeout: T(10000) }).then(() => true, () => false);
