@@ -8,6 +8,7 @@
 export const SHIPPED_WEAPON_ICONS: Readonly<Record<string, string>> = {
   'guns/ak47_modular.glb': 'guns_ak47_modular.webp?v=8c08ad4692',
   'guns/amarillo.glb': 'guns_amarillo.webp?v=703cf340cd',
+  'guns/an_m8_smoke.glb': 'guns_an_m8_smoke.webp?v=d50a34c681',
   'guns/arc_cannon_turret.glb': 'guns_arc_cannon_turret.webp?v=c36857f100',
   'guns/arcstorm.glb': 'guns_arcstorm.webp?v=c0aeb9a62d',
   'guns/at_mine.glb': 'guns_at_mine.webp?v=536d2eeec2',
@@ -40,6 +41,7 @@ export const SHIPPED_WEAPON_ICONS: Readonly<Record<string, string>> = {
   'guns/lever_repeater.glb': 'guns_lever_repeater.webp?v=415fdefba0',
   'guns/machine_pistol_mod.glb': 'guns_machine_pistol_mod.webp?v=5a54e99a9c',
   'guns/medkit.glb': 'guns_medkit.webp?v=dc9f9662a5',
+  'guns/mk2_frag.glb': 'guns_mk2_frag.webp?v=31f439d0cc',
   'guns/molotov.glb': 'guns_molotov.webp?v=3d193fb32f',
   'guns/mp5k_pdw.glb': 'guns_mp5k_pdw.webp?v=d2d2be7da6',
   'guns/neon_pulse.glb': 'guns_neon_pulse.webp?v=a13091f4f4',
