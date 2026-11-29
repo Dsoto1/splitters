@@ -8385,11 +8385,12 @@ async function blastviewFlow(browser) {
     self.__bvPin = setInterval(pin, 1000 / 60);
   });
   await page.evaluate(() => Object.assign(window.__cs.input, { yaw: Math.PI, pitch: -0.12 }));
-  // The explosion pack in, and the view settled on the room.
+  // The explosion pack in, the view settled on the room, and the start's effects warm-up over (a slow runner finishes it
+  // after the start: its out-of-sight plays count against the one-shot cap, and the blast was refused).
   const ready = await page.waitForFunction(() => {
     const e = window.__cs.view.cameraPosition();
-    return Math.abs(e.z + 18) < 0.2 && window.__cs.view.vfxReady?.('explosion_fx') !== false;
-  }, null, { timeout: T(30000) }).then(() => true, () => false);
+    return Math.abs(e.z + 18) < 0.2 && window.__cs.view.vfxReady?.('explosion_fx') !== false && !!window.__cs.view.prewarmed;
+  }, null, { timeout: T(60000) }).then(() => true, () => false);
   check(ready, 'you stand in the room, the explosion effects loaded');
   await frames(page, 20);
   const grab = (n) =>
