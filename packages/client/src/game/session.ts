@@ -291,6 +291,9 @@ const moveKeys = (): string => {
 
 /** Kills this close together escalate the kill marker (and its sound). */
 const MULTI_KILL_MS = 4000;
+/** The post-match screen (progressScreen.ts): the scoreboard up at least this long first (ms), then the screen for the intermission's last PROGRESS_SECS seconds. */
+const PROGRESS_BOARD_MS = 2000;
+const PROGRESS_SECS = 5;
 /** The view's roll at a full lean (rad, about 4°; Camera shake scales it: lean view in session.ts leanView). */
 const LEAN_VIEW_ROLL = 0.07;
 /**
@@ -728,7 +731,7 @@ export class GameSession {
   private awardsHud: AwardsHud | null = null;
   /** The post-match screen (progressScreen.ts): after the scoreboard, your XP and level; never during play. */
   private progressScreen: ProgressScreen | null = null;
-  /** This match's progress, and when (performance.now ms) the screen takes over from the scoreboard. */
+  /** This match's progress, and when (performance.now ms) the screen may take over from the scoreboard. */
   private progress: { p: MatchProgress; at: number } | null = null;
   /** A wave mode's last [wave, left, seconds to the next, best] (Zombies, Horde): for the waves survived. */
   private lastWaves: [number, number, number, number] | null = null;
@@ -3219,11 +3222,9 @@ export class GameSession {
               const waves = this.wavesSurvived();
               const points = (mine ? matchRankPoints(mine) : 0) + (waves ?? 0) * RANK_POINTS.wave;
               const p = this.opts.career?.record(points ? { ...summary, points } : summary, waves);
-              // The post-match screen takes over from the scoreboard a few seconds into the intermission.
-              if (p && this.progressScreen) {
-                const secs = (this.rules?.intermissionTicks ?? 300) / TICK_RATE;
-                this.progress = { p, at: performance.now() + Math.min(4, Math.max(2.5, secs * 0.4)) * 1000 };
-              }
+              // The post-match screen takes over from the scoreboard for the intermission's last seconds (PROGRESS_SECS),
+              // the board up for at least PROGRESS_BOARD_MS first.
+              if (p && this.progressScreen) this.progress = { p, at: performance.now() + PROGRESS_BOARD_MS };
             }
             // Hosting online: vouch for the signed-in friends in the match (player profiles, Phase 4).
             this.vouchForFriends(ev);
@@ -4769,7 +4770,7 @@ export class GameSession {
     }
     const tHud = perfProbe.on ? performance.now() : 0;
     // After the scoreboard, the post-match screen (Tab brings the board back while held).
-    const progressUp = !!this.progress && this.phase === 'intermission' && !this.input.scoreboardShown && performance.now() >= this.progress.at;
+    const progressUp = !!this.progress && this.phase === 'intermission' && !this.input.scoreboardShown && performance.now() >= this.progress.at && this.timeLeft <= PROGRESS_SECS;
     if (progressUp) this.progressScreen!.show(this.progress!.p);
     else if (this.progressScreen?.open) this.progressScreen.hide();
     this.hud.renderScoreboard(!progressUp && (this.input.scoreboardShown || this.phase === 'intermission' || (this.stagedAt > 0 && (this.loadingUp || performance.now() < this.boardUntil))), this.scores, this.slot, this.phase === 'intermission');

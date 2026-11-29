@@ -15906,6 +15906,120 @@ async function armoryFlow(browser) {
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
 }
 
+/**
+ * Post-match progression (owner, 2026-11-28; shared net/progression.ts, client game/progressScreen.ts): XP and level
+ * shown only after the match. A guest whose career is 25 XP short of level 2 plays Quick Play → Team Deathmatch: no
+ * progress shows in play; the match ends on the scoreboard, then the post-match screen takes over (the XP line by
+ * line, the bar filling, a level-up as a calm glow, the match's stats, an empty Unlocked row); Tab brings the board
+ * back with the profile card's new level; the career keeps the match. Then the screen on a phone, both ways.
+ * PROGRESSION_PICS=<dir>: pictures.
+ */
+async function progressionFlow(browser) {
+  const pics = process.env.PROGRESSION_PICS;
+  const errors = [];
+  const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+  // A career one match old, 375 XP: the next match (25 XP for taking part, at least) reaches level 2.
+  await context.addInitScript(() => {
+    if (!localStorage.getItem('tiletrigger.career')) localStorage.setItem('tiletrigger.career', JSON.stringify({ matches: 1, wins: 0, kills: 35, deaths: 20, shots: 300, hits: 90, headshots: 4, bestStreak: 5, seconds: 600, weaponKills: { 'core.rifle': 35 }, points: 350, modes: {}, weaponRounds: {}, history: [] }));
+  });
+  const page = await context.newPage();
+  livePages.add(page);
+  page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
+  await page.goto(`${CLIENT}/?test=1&name=Tester`);
+  await page.waitForFunction(() => window.__front && !document.getElementById('menu').hidden, null, { timeout: T(60000) });
+  await page.click('#nav-quick');
+  await page.waitForSelector('#qp-tdm', { timeout: T(20000) });
+  await page.click('#qp-tdm');
+  const playing = await page.waitForFunction(() => window.__cs?.phase?.() === 'playing' && window.__cs.local?.alive, null, { timeout: T(120000) }).then(() => true, () => false);
+  check(playing, 'Quick Play → Team Deathmatch starts');
+  if (!playing) {
+    await context.close();
+    return;
+  }
+  await playWithoutMouse(page);
+  // A kill of yours, and the count's start moved back so this short match counts (30 s or more).
+  await sim(page, (m, me) => {
+    const foe = m.combatants().find((c) => c.alive && c.faction !== me.faction);
+    foe.shieldUntil = 0;
+    m.kill(foe, me, 'core.rifle');
+  });
+  const inPlay = await page.evaluate(() => {
+    window.__cs.career().startedAt -= 60_000;
+    const el = document.getElementById('match-progress');
+    return { exists: !!el, hidden: !el || el.hidden };
+  });
+  check(inPlay.hidden, `no progress shows during play (${JSON.stringify(inPlay)})`);
+  await sim(page, (m) => m.endMatch());
+  const boardFirst = await page.waitForFunction(() => {
+    const sb = document.getElementById('scoreboard');
+    return sb && !sb.hidden ? { progress: !document.getElementById('match-progress')?.hidden } : null;
+  }, null, { timeout: T(20000) }).then((h) => h.jsonValue(), () => null);
+  check(!!boardFirst && !boardFirst.progress, `the match ends on the scoreboard first (${JSON.stringify(boardFirst)})`);
+  // (The intermission's end held off while the screen is checked: it shows for the intermission's last seconds.)
+  const hold = () => sim(page, (m) => void (m.phaseEndTick = m.tick + 60 * 4));
+  const shown = await page.waitForFunction(() => {
+    const el = document.getElementById('match-progress');
+    return el && !el.hidden && el.dataset.done === '1';
+  }, null, { timeout: T(20000) }).then(() => true, () => false);
+  await hold();
+  const screen = await page.evaluate(() => {
+    const el = document.getElementById('match-progress');
+    const r = el.getBoundingClientRect();
+    const cs = getComputedStyle(el);
+    return {
+      board: !document.getElementById('scoreboard').hidden,
+      gain: el.querySelector('.mp-gain')?.textContent,
+      lines: [...el.querySelectorAll('.mp-line')].map((l) => l.textContent),
+      level: el.querySelector('.mp-lvl')?.textContent,
+      up: el.querySelector('.mp-up')?.textContent,
+      fill: parseFloat(el.querySelector('.mp-fill').style.width),
+      num: el.querySelector('.mp-num')?.textContent,
+      stats: [...el.querySelectorAll('.mp-stats span')].map((x) => x.textContent),
+      unlocked: el.querySelector('.mp-unlocks')?.textContent,
+      levelUp: el.classList.contains('level-up'),
+      calm: el.classList.contains('calm'),
+      glowEase: parseFloat(cs.transitionDuration),
+      animation: cs.animationName,
+      inside: r.left >= 0 && r.top >= 0 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1,
+    };
+  });
+  check(shown && !screen.board && /^\+\d+ XP$/.test(screen.gain) && screen.lines.some((l) => /Match played \+25/.test(l)) && screen.lines.some((l) => /Score \+\d+/.test(l)) && screen.inside, `after the scoreboard, the post-match screen: the match's XP line by line (${JSON.stringify(screen)})`);
+  check(screen.level === 'Level 2' && screen.levelUp && /Level up: level 2/.test(screen.up) && screen.fill > 0 && /\d+ \/ 500 XP/.test(screen.num), `the bar fills past the level: level 2, the new level's bar part filled (${screen.level}, ${screen.up}, ${screen.fill}%, ${screen.num})`);
+  check(screen.calm && screen.glowEase >= 0.6 && screen.animation === 'none', `the level-up is a calm glow (Reduce flashing is on by default): eased in once over ${screen.glowEase} s, nothing blinking (${screen.animation})`);
+  check(['Kills', 'Deaths', 'Assists', 'Accuracy', 'Best streak', 'Time'].every((k) => screen.stats.includes(k)) && /Unlocked/.test(screen.unlocked) && /Nothing new this match/.test(screen.unlocked), `the match's stats, and the Unlocked row (empty until unlocks: ${screen.unlocked})`);
+  if (pics) await page.screenshot({ path: `${pics}/progression-desktop.png` });
+  // Tab: the board again, its profile card at the new level; the career kept the match.
+  await page.keyboard.down('Tab');
+  await hold();
+  const tab = await page.waitForFunction(() => {
+    const sb = document.getElementById('scoreboard');
+    const card = sb?.querySelector('#profile-card');
+    return sb && !sb.hidden && card && document.getElementById('match-progress').hidden ? { level: card.querySelector('.pc-level')?.textContent, matches: JSON.parse(localStorage.getItem('tiletrigger.career')).matches } : null;
+  }, null, { timeout: T(10000) }).then((h) => h.jsonValue(), () => null);
+  if (pics) await page.screenshot({ path: `${pics}/progression-board-desktop.png` });
+  await page.keyboard.up('Tab');
+  check(tab?.level === 'Level 2' && tab.matches === 2, `Tab brings the board back over it, the profile card at level 2; the career kept the match (${JSON.stringify(tab)})`);
+  // A phone, sideways and upright: the screen fits.
+  for (const [w, h] of [[844, 390], [390, 844]]) {
+    await page.setViewportSize({ width: w, height: h });
+    await hold();
+    const fit = await page.waitForFunction(() => {
+      const el = document.getElementById('match-progress');
+      if (!el || el.hidden) return null;
+      const r = el.getBoundingClientRect();
+      return { inside: r.left >= 0 && r.top >= 0 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1, scroll: el.scrollHeight > el.clientHeight + 1 };
+    }, null, { timeout: T(10000) }).then((x) => x.jsonValue(), () => null);
+    check(!!fit && fit.inside && !fit.scroll, `phone ${w}×${h}: the post-match screen fits, nothing scrolled off (${JSON.stringify(fit)})`);
+    if (pics) await page.screenshot({ path: `${pics}/progression-phone-${w}x${h}.png` });
+  }
+  // The intermission over: the screen goes with it.
+  await sim(page, (m) => void (m.phaseEndTick = m.tick + 30));
+  const gone = await page.waitForFunction(() => window.__cs?.phase?.() !== 'intermission' && document.getElementById('match-progress')?.hidden !== false, null, { timeout: T(60000) }).then(() => true, () => false);
+  check(gone, 'the screen goes when the intermission ends');
+  await context.close();
+  check(errors.length === 0, `no page errors (${errors.join('; ')})`);
+}
+
 async function testrangeFlow(browser) {
   const pics = process.env.TESTRANGE_PICS;
   const run = async (label, ctxOpts, tap) => {
@@ -18733,7 +18847,7 @@ try {
   const open = instrumentBrowser(browser);
   // E2E_ONLY=editor,characters runs a subset; E2E_SHARD=2/8 one of CI's parallel groups (balanced by e2e/timings.json;
   // CI's plan job passes each shard's flows in E2E_ONLY itself).
-  const flows = { editor: editorFlow, editorux: editoruxFlow, editorpieces: editorpiecesFlow, editortools: editortoolsFlow, editorenv: editorenvFlow, offline: offlineFlow, mobile: mobileFlow, iphone: iphoneFlow, ipad: ipadFlow, vault: vaultFlow, outpost: outpostFlow, sandgate: sandgateFlow, citadel: citadelFlow, canyon: canyonFlow, scenery: sceneryFlow, setpieces: setpiecesFlow, physicsfx: physicsfxFlow, blastview: blastviewFlow, beams: beamsFlow, tracers: tracersFlow, tracers2: tracers2Flow, tracers3: tracers3Flow, teams: teamsFlow, colourvision: colourvisionFlow, weaponsets: weaponsetsFlow, ctf: ctfFlow, forts: fortsFlow, breakthrough: breakthroughFlow, roulette: rouletteFlow, arsenal: arsenalFlow, vehicles: vehiclesFlow, traffic: trafficFlow, zombies: zombiesFlow, classes: classesFlow, coverage: coverageFlow, ...Object.fromEntries(MAP_FLOWS.map((name, part) => [name, (b) => mapsFlow(b, part)])), firstperson: firstpersonFlow, ...Object.fromEntries(CHARACTER_FLOWS.map((name, part) => [name, (b) => charactersFlow(b, part)])), online: onlineFlow, hostgame: hostgameFlow, hostcontrols: hostcontrolsFlow, party: partyFlow, lobby: lobbyFlow, community: communityFlow, handoff: handoffFlow, dedicatedhost: dedicatedhostFlow, hostpage: hostpageFlow, webgpu: webgpuFlow, visual: visualFlow, environment: environmentFlow, ...Object.fromEntries(FLASHING_FLOWS.map((name) => [name, flashingFlow(name)])), newplayer: newplayerFlow, story: storyFlow, fireteams: fireteamsFlow, slidepeek: slidepeekFlow, dodgeroll: dodgerollFlow, weaponmanager: weaponmanagerFlow, charactermanager: charactermanagerFlow, profiles: profilesFlow, padsetup: padsetupFlow, testrange: testrangeFlow, practicerange: practicerangeFlow, armory: armoryFlow, crashreport: crashreportFlow, captions: captionsFlow, chat: chatFlow, chathost: chathostFlow };
+  const flows = { editor: editorFlow, editorux: editoruxFlow, editorpieces: editorpiecesFlow, editortools: editortoolsFlow, editorenv: editorenvFlow, offline: offlineFlow, mobile: mobileFlow, iphone: iphoneFlow, ipad: ipadFlow, vault: vaultFlow, outpost: outpostFlow, sandgate: sandgateFlow, citadel: citadelFlow, canyon: canyonFlow, scenery: sceneryFlow, setpieces: setpiecesFlow, physicsfx: physicsfxFlow, blastview: blastviewFlow, beams: beamsFlow, tracers: tracersFlow, tracers2: tracers2Flow, tracers3: tracers3Flow, teams: teamsFlow, colourvision: colourvisionFlow, weaponsets: weaponsetsFlow, ctf: ctfFlow, forts: fortsFlow, breakthrough: breakthroughFlow, roulette: rouletteFlow, arsenal: arsenalFlow, vehicles: vehiclesFlow, traffic: trafficFlow, zombies: zombiesFlow, classes: classesFlow, coverage: coverageFlow, ...Object.fromEntries(MAP_FLOWS.map((name, part) => [name, (b) => mapsFlow(b, part)])), firstperson: firstpersonFlow, ...Object.fromEntries(CHARACTER_FLOWS.map((name, part) => [name, (b) => charactersFlow(b, part)])), online: onlineFlow, hostgame: hostgameFlow, hostcontrols: hostcontrolsFlow, party: partyFlow, lobby: lobbyFlow, community: communityFlow, handoff: handoffFlow, dedicatedhost: dedicatedhostFlow, hostpage: hostpageFlow, webgpu: webgpuFlow, visual: visualFlow, environment: environmentFlow, ...Object.fromEntries(FLASHING_FLOWS.map((name) => [name, flashingFlow(name)])), newplayer: newplayerFlow, story: storyFlow, fireteams: fireteamsFlow, slidepeek: slidepeekFlow, dodgeroll: dodgerollFlow, weaponmanager: weaponmanagerFlow, charactermanager: charactermanagerFlow, profiles: profilesFlow, padsetup: padsetupFlow, testrange: testrangeFlow, progression: progressionFlow, practicerange: practicerangeFlow, armory: armoryFlow, crashreport: crashreportFlow, captions: captionsFlow, chat: chatFlow, chathost: chathostFlow };
   // e2e/flowMap.mjs (change-based selection, shards) must know every flow, and only those.
   const known = new Set(FLOWS);
   const drift = [...Object.keys(flows).filter((f) => !known.has(f)), ...FLOWS.filter((f) => !(f in flows))];
