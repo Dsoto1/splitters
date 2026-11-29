@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- **Characters start with their own weapons.** A gladiator starts with a gladius and shield, a Zulu warrior with a shield and spear, cowboys with a revolver and lever-action, pirates with a scimitar and flintlock, astronauts with lasers, and more (about 36 characters); your own class, Try it or Roulette pick still wins. New: the Gladiator Shield, Riot Shield (its window clear glass), Zulu Shield and Gladius. The Weapon Manager edits who starts with what.
 - **A weapon picker in the ranges, and quicker ranges.** On the Practice range and Test my loadout, P (controller View, a phone's Guns button) lists every weapon by category; a pick is in your hands at once, no reload ([ and ] step through them); Back to the Armory lands on the weapon you held last. Alone, the ranges start sooner and skip what a solo test doesn't use (bots' map, countdown).
 - **Fires crackle, gas hisses, gravity pulls.** What a grenade or gun leaves behind now sounds while it lasts: burning fire, a gas cloud's hiss, a smoke canister, the Gravity Grenade's pull, a burning flare; each weapon's and throwable's own "Active" sound can be picked in the Weapon Manager, where throwables now have pictures too.
 - **Grenades bounce audibly.** A grenade knocking on the ground or a wall is heard, by surface (hard ground, metal, wood, soft ground), with a "Grenade bounces" caption.

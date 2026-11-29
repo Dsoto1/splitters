@@ -388,6 +388,61 @@ Retired looks (`RETIRED_LOOKS`) bleed as the look they play; those still on disk
 **Stone dust** (`stone`) is bone dust's chips and cloud in grey (`#a6a39b`), for a statue. The **wisp** is white-grey:
 its own mist `#c4c6ca`, the pack's burst tinted `#a9adb3` at 0.22 of its size and 0.45 of its strength, eased in (softer than a white burst; owner, 2026-11-18).
 
+## Thematic loadouts (owner, 2026-11-28)
+
+A character may start with weapons that suit it: `loadout` in its manifest (after `blood`), 1 to 4 hand-held weapon ids,
+the last one in hand (`tools/content/character-manifests.mjs` checks them and writes
+`packages/shared/src/content/characterLoadouts.generated.ts`). At each spawn in a match with a weapon set, the loadout's
+weapons take the place of the spawn kit's weapons in the same slots and the rest of the kit stays
+(`withThematic` in `packages/shared/src/sim/characterLoadouts.ts`, used by `Match.loadout`); a thematic weapon is never
+dropped at death, like the kit's. **A player's own choice always wins:** a class's loadout, the Armory's Try it and a
+Roulette signature are given after it. Bots use their character's too. Matches with fixed weapons (Disc Arena, spears
+only) keep theirs.
+
+**Editing.** The Weapon Manager's **Character loadouts** section lists every character with one; a card opens its four
+picks, and **Add a character** gives one to another. The change set's `characters` block carries them
+(`tools/content/weapon-edits-format.mjs`), and `node tools/content/apply-weapon-edits.mjs` writes them into the
+manifests. No character is special-cased in code.
+
+| Character | Loadout (the last in hand) |
+|---|---|
+| Abraham Lincoln (`core.abe`) | Heavy Revolver, Lever-Action |
+| Zorp Gleebix (`core.abnormalalien`) | Laser Blaster |
+| The Visitor (`core.visitor`) | Laser Blaster |
+| Spacewalker (`core.astronaut`) | Laser Rifle |
+| Balam Nightclaw (`core.aztecjaguar`) | Spear |
+| Julius Caesar (`core.caesar`) | Gladiator Shield, Gladius |
+| Winston Churchill (`core.churchill`) | Submachine Gun |
+| Dusty Ranger (`core.dustycolt`) | Heavy Revolver, Lever-Action |
+| Dex Calloway (`core.crewgunslinger`) | Heavy Revolver |
+| Starfarer (`core.darkastronaut`) | Laser Rifle |
+| Talon Skycrest (`core.eagleclan`) | Spear |
+| Elder Tomo (`core.elder`) | Katana |
+| Emir Tariq Falconsword (`core.emir`) | Scimitar |
+| Scarlet Brinewell (`core.femalepirate`) | Scimitar, Flintlock Pistol |
+| Mr. Gideon Tarr (`core.firstmate`) | Scimitar, Flintlock Pistol |
+| Benjamin Franklin (`core.franklin`) | Flintlock Pistol |
+| Decimus Stonejaw (`core.gladiator`) | Gladiator Shield, Gladius |
+| Valeria Sandstorm (`core.gladiatrix`) | Gladiator Shield, Spear |
+| Imperial Guard (`core.imperialguard`) | Spear |
+| Kato Emberline (`core.kato`) | Battle Axe |
+| Genghis Khan (`core.khan`) | Scimitar, Crossbow |
+| Lancer Mei (`core.mei`) | Spear |
+| Cutter McCrae (`core.outlawranger`) | Heavy Revolver, Sawed-Off |
+| George S. Patton (`core.patton`) | Heavy Revolver |
+| Cap'n Ezra Blackwake (`core.piratecaptain`) | Scimitar, Flintlock Pistol |
+| Sgt. Mackie (`core.pruitt`) | Riot Shield, Pistol |
+| Col. Josiah Beaumont (`core.rebelcommander`) | Heavy Revolver, Lever-Action |
+| Theodore Roosevelt (`core.roosevelt`) | Heavy Revolver, Lever-Action |
+| Shaka Mpande (`core.shaka`) | Zulu Shield, Spear |
+| Space Marine (`core.spacemarine`) | Plasma Rifle |
+| Nikola Tesla (`core.tesla`) | Arc Caster |
+| Capt. Elias Harrowgate (`core.unionofficer`) | Heavy Revolver, Lever-Action |
+| Astrid Stormbrand (`core.vikingf`) | Battle Axe |
+| Ulf Ravenshield (`core.vikingm`) | Battle Axe |
+| George Washington (`core.washington`) | Flintlock Pistol |
+| Themba Ironspear (`core.zuluwarrior`) | Zulu Shield, Spear |
+
 ## Character Designer (removed 2026-11-25)
 
 The Character Designer (Character Select's **Design new** and **Customise**, `?mode=designer`) is gone, owner,
