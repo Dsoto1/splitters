@@ -742,6 +742,8 @@ export class BotBrain {
   private stairUntil = -1;
   /** The way it has been going on stairs (yaw, from its own steps), or NaN while it has hardly moved. */
   private stairWay = NaN;
+  /** Going down (its last flight, or the corner it heads for, below it): only then do corner checks stand down. */
+  private stairDown = false;
   private readonly phase: number;
   private readonly beat: number;
   /** Backing off: the side it backs off to (-1 left, +1 right, 0 straight back, 2 no ground behind: it holds), the last tick it did, the next ground check. */
@@ -2490,10 +2492,12 @@ export class BotBrain {
 
     // Corner checks and room clearing while moving through the map (not in a fight).
     const travelling = this.state === 'advance' || this.state === 'chase' || this.state === 'investigate' || this.state === 'hold';
-    // (Not on stairs: a switchback's landing is a sharp turn of the route, and pieing it, or clearing the flight below
-    // as a room, turned the look, and the body with it, back up the stairs while it walked down: onStairs.)
+    // (Not going down stairs: a switchback's landing is a sharp turn of the route, and pieing it, or clearing the
+    // flight below as a room, turned the look, and the body with it, back up the stairs while it walked down:
+    // onStairs. Going up, the next flight is ahead of it, and the checks stay: a fort's stairs are where attackers
+    // come over the wall.)
     const corner = this.path[this.pathIndex];
-    if (travelling && !target && moveYaw !== null && !sprint && corner && this.onStairs(view, corner)) {
+    if (travelling && !target && moveYaw !== null && !sprint && corner && this.onStairs(view, corner) && this.stairDown) {
       this.pie = null;
       this.clearing = null;
     } else if (travelling && !target && moveYaw !== null && !sprint) {
@@ -4514,7 +4518,10 @@ export class BotBrain {
       const h = Math.hypot(dx, dz);
       const rise = Math.abs(me.pos.y - this.stairY);
       // Walking up or down a flight: on the ground, its height changing as steeply as a stair's (not a hillside's).
-      if (me.grounded !== false && !me.climbing && rise > STAIR_DY_TICK * dt && h > 0.005 * dt && rise > STAIR_SLOPE * h) this.stairUntil = tick + STAIR_HOLD_TICKS;
+      if (me.grounded !== false && !me.climbing && rise > STAIR_DY_TICK * dt && h > 0.005 * dt && rise > STAIR_SLOPE * h) {
+        this.stairUntil = tick + STAIR_HOLD_TICKS;
+        this.stairDown = me.pos.y < this.stairY;
+      }
       this.stairWay = h > 0.01 * dt ? Math.atan2(dx, dz) : NaN;
     } else this.stairWay = NaN;
     this.stairY = me.pos.y;
@@ -4524,7 +4531,10 @@ export class BotBrain {
     // (Or about to: the next corner close by and a stair's slope above or below, the foot or head of a flight.)
     const dy = Math.abs(corner.y - me.pos.y);
     const hc = horizontalDistance(me.pos, corner);
-    if (dy > 0.5 && hc < STAIR_AHEAD && dy > STAIR_SLOPE * Math.max(0.5, hc)) this.stairUntil = Math.max(this.stairUntil, tick + 1);
+    if (dy > 0.5 && hc < STAIR_AHEAD && dy > STAIR_SLOPE * Math.max(0.5, hc)) {
+      if (tick >= this.stairUntil) this.stairDown = corner.y < me.pos.y;
+      this.stairUntil = Math.max(this.stairUntil, tick + 1);
+    }
     return tick < this.stairUntil;
   }
 
