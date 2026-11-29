@@ -120,6 +120,7 @@ export const OPTIC_NONE: Readonly<Record<string, string>> = {
   'core.grapple': 'melee or a tool: no aiming down sights',
   'core.guided': 'a tube launcher: the rocket is steered after the shot, not aimed through a sight (the RPG\'s own leaf sights stand over the tube, too low and short to aim the slow rocket through)',
   'core.heart_taser': 'fires a slime that finds a hurt teammate by itself: no sight to line up',
+  'core.heat_rpg': 'a tube launcher whose rocket homes on heat: aimed over the tube (the RPG\'s own leaf sights stand on it: nothing is added on top)',
   'core.hornet': 'an organic sci-fi shell whose mandibles block the top: fired from the hand, its stingers home',
   'core.katana': 'melee or a tool: no aiming down sights',
   'core.knife': 'melee or a tool: no aiming down sights',

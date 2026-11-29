@@ -1,0 +1,48 @@
+{
+  "id": "core.heat_rpg",
+  "code": 72,
+  "displayName": "Heat-Seeker",
+  "category": "explosive",
+  "kind": "projectile",
+  "slot": 8,
+  "fireIntervalTicks": 48,
+  "range": 0,
+  "magazine": 1,
+  "reserveMax": 6,
+  "pickupAmmo": 3,
+  "reloadTicks": 70,
+  "raiseTicks": 34,
+  "handling": { "move": 0.9, "sprintExit": 12 },
+  "botDesirability": 0.8,
+  "botRange": [10, 50],
+  "vehicleDamage": 2,
+  "ammo": "explosive",
+  "projectile": {
+    "speed": 22,
+    "gravity": 0,
+    "fuseSeconds": 5,
+    "splashRadius": 4,
+    "splashDamage": 95,
+    "splashEdgeDamage": 15,
+    "selfDamageScale": 0.6,
+    "visual": "rocket",
+    "impactDamage": 30,
+    "homing": { "turnRate": 1.5, "range": 55 }
+  },
+  "view": {
+    "model": "guns/rpg7.glb",
+    "held": { "medium": "guns/rpg7.medium.glb", "high": "guns/rpg7.high.glb" },
+    "fallback": "weapons/rockets.glb",
+    "muzzleAt": [0, 0.04, 0.47],
+    "viewOffset": [0.24, -0.305, 0.415],
+    "tracer": "#ff6a3d",
+    "sound": "fire.rockets",
+    "hold": { "style": "long", "grip": [0, -0.055, 0.085], "support": [0, -0.005, 0.2], "shoulder": [0, 0.04, -0.3] }
+  },
+  "notes": {
+    "description": "One rocket that finds heat: it turns toward the nearest enemy ahead of it. Slower than a Rocket Launcher's, it can't dodge round a corner.",
+    "model": "The owner's own Modular Classic RPG (Meshy, owned, 2026-11-27; content/guns.json), as Blast Rockets and the Guided Rocket carry it; sharper copies in your own hands at Medium and High.",
+    "design": "Owner, 2026-11-28: a heat-seeking RPG as a new launcher, the Swarm Launcher's homing (sim/match.ts steer: the nearest enemy ahead within range) on one heavier rocket; it turns more slowly than the swarm's (1.5 rad/s against 2.6), so a sidestep late still beats it.",
+    "vehicleDamage": "Rockets hurt vehicles (owner, 2026-11-08): twice what they do to anyone else, impact and blast, before a vehicle's armour."
+  }
+}
