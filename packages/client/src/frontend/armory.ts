@@ -67,6 +67,8 @@ const SHOW_HEIGHT = 1.15;
 const SHOW_YAW = -Math.PI / 2 + 0.3;
 /** How fast the Gunsmith turns the gun by itself (rad/s). */
 const GUNSMITH_TURN = 0.35;
+/** How much larger than the Armory's the Gunsmith may draw the gun. */
+const GUNSMITH_ZOOM = 2.6;
 
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, props: Partial<HTMLElementTagNameMap[K]> & { class?: string } = {}, ...children: (Node | string)[]): HTMLElementTagNameMap[K] => {
   const e = document.createElement(tag);
@@ -89,6 +91,8 @@ interface OnShow {
   optic: TransformNode | null;
   /** Its attachments as picked (game/attachments.ts). */
   att?: TransformNode | null;
+  /** How tall it stands as fitted (m; its longest side is SHOW_SIZE). */
+  tall?: number;
 }
 
 export function mountArmory(root: HTMLElement, host: ArmoryHost): ArmoryPage {
@@ -453,7 +457,7 @@ export function mountArmory(root: HTMLElement, host: ArmoryHost): ArmoryPage {
     model.position.set(-((min.x + max.x) / 2) * k, -((min.y + max.y) / 2) * k, -((min.z + max.z) / 2) * k);
     node.position.set(0, SHOW_HEIGHT, 0);
     node.rotation.y = SHOW_YAW + yaw;
-    const s: OnShow = { id: d.id, node, model, container, optic: null };
+    const s: OnShow = { id: d.id, node, model, container, optic: null, tall: (max.y - min.y) * k };
     free(onShow);
     onShow = s;
     root.dataset.shown = d.id;
@@ -494,7 +498,9 @@ export function mountArmory(root: HTMLElement, host: ArmoryHost): ArmoryPage {
     const room = zone.height - 64;
     node.position.x = (zone.left - rect.left + zone.width / 2 - o.x) / perX;
     node.position.y = SHOW_HEIGHT + (zone.top - rect.top + room / 2 - o.y) / perY;
-    node.scaling.setAll(Math.min(1, (zone.width * 0.7) / Math.abs(perX) / SHOW_SIZE, (room * 0.6) / Math.abs(perY) / SHOW_SIZE));
+    // (The Gunsmith draws it as large as its zone takes, by its own height, not its longest side: the attachments are small.)
+    const tall = smithing ? Math.max(0.25, onShow?.tall ?? SHOW_SIZE) : SHOW_SIZE;
+    node.scaling.setAll(Math.min(smithing ? GUNSMITH_ZOOM : 1, (zone.width * (smithing ? 0.8 : 0.7)) / Math.abs(perX) / SHOW_SIZE, (room * 0.6) / Math.abs(perY) / tall));
   };
 
   const show = (id: string) => {
@@ -568,7 +574,7 @@ export function mountArmory(root: HTMLElement, host: ArmoryHost): ArmoryPage {
     for (const slot of slots) {
       const pick = gunsmithPick(d, slot, picks);
       const now = slot.choices.find((c) => c.id === pick);
-      const card = el('button', { type: 'button', class: `gunsmith-slot${slot.id === smithSlot ? ' on' : ''}${slot.later ? ' later' : ''}`, disabled: !!slot.later, title: slot.later ? `${slot.name}: coming later` : `${slot.name}: ${now?.name ?? 'none'}` }, el('span', { class: 'gunsmith-slot-name', textContent: slot.name }), el('b', { textContent: slot.later ? 'Coming later' : (now?.name ?? 'None') }));
+      const card = el('button', { type: 'button', class: `gunsmith-slot${slot.id === smithSlot ? ' on' : ''}${slot.later ? ' later' : ''}`, disabled: !!slot.later, title: slot.later ? `${slot.name}: coming later` : `${slot.name}: ${now?.name ?? 'none'}` }, el('span', { class: 'gunsmith-slot-name', textContent: slot.name }), el('b', { textContent: slot.later ? 'Coming later' : now?.id ? now.name : 'None' }));
       card.dataset.slot = slot.id;
       card.setAttribute('role', 'tab');
       card.setAttribute('aria-selected', String(slot.id === smithSlot));
@@ -609,7 +615,9 @@ export function mountArmory(root: HTMLElement, host: ArmoryHost): ArmoryPage {
         list.append(b);
       }
     }
-    smith.replaceChildren(el('div', { class: 'gunsmith-head' }, back, el('h2', { textContent: 'Gunsmith' }), el('span', { class: 'gunsmith-gun', textContent: d.displayName })), cards, list, note);
+    const tryHere = el('button', { type: 'button', class: 'gunsmith-try', id: 'gunsmith-try', textContent: 'Try it', title: `The Practice range with the ${d.displayName} as you have built it` });
+    tryHere.addEventListener('click', () => tryIt());
+    smith.replaceChildren(el('div', { class: 'gunsmith-head' }, back, el('h2', { textContent: 'Gunsmith' }), el('span', { class: 'gunsmith-gun', textContent: d.displayName }), tryHere), cards, list, note);
   };
   /** The details panel in the Gunsmith: the gun's stats with your picks against its own (the mark), and what they change. */
   const fillSmithStats = (d: WeaponDefinition) => {
@@ -622,7 +630,7 @@ export function mountArmory(root: HTMLElement, host: ArmoryHost): ArmoryPage {
         const bar = el('span', { class: 'stat-bar' }, el('i', { class: `stat-fill ${s.change > 0 ? 'up' : s.change < 0 ? 'down' : 'same'}` }), el('b', { class: 'stat-mark' }));
         (bar.firstChild as HTMLElement).style.width = `${Math.round(Math.max(0.02, s.share) * 100)}%`;
         (bar.lastChild as HTMLElement).style.left = `${Math.round(Math.max(0.02, s.base.share) * 100)}%`;
-        const row = el('div', { class: 'stat-row', title: `${s.help} (the mark: as it comes)` }, el('span', { class: 'stat-label', textContent: s.label }), bar, el('span', { class: 'stat-val', textContent: s.change ? `${s.base.text} → ${s.text}` : s.text }));
+        const row = el('div', { class: 'stat-row', title: `${s.help} (the mark: as it comes)` }, el('span', { class: 'stat-label', textContent: s.label }), bar, el('span', { class: `stat-val${s.change ? (s.change > 0 ? ' up' : ' down') : ''}`, textContent: s.change ? `${s.text} ${s.change > 0 ? '▲' : '▼'}` : s.text, title: s.change ? `As it comes: ${s.base.text}` : '' }));
         row.dataset.stat = s.key;
         row.dataset.change = String(s.change);
         return row;
