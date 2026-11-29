@@ -7,6 +7,7 @@
   "look": "core.darkastronaut",
   "group": "space",
   "blood": "red",
+  "loadout": ["core.laser_rifle"],
   "nameTheme": "soldier",
   "bio": "Came back from the far side of the Moon with a new suit, a purple glow and no explanation.",
   "body": "male",

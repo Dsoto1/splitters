@@ -230,6 +230,8 @@ export interface GunplayMods {
   sway?: number;
   ads?: number;
   range?: number;
+  /** The spread from the hip (and on the move) times it: a laser's tighter hip-fire. */
+  hip?: number;
 }
 
 const modded = new WeakMap<WeaponDefinition, Map<string, Gunplay>>();
@@ -241,8 +243,8 @@ const modded = new WeakMap<WeaponDefinition, Map<string, Gunplay>>();
  */
 export function gunplayWith(def: WeaponDefinition, m?: GunplayMods): Gunplay {
   const g = gunplayOf(def);
-  if (!m || ((m.climb ?? 1) === 1 && (m.sway ?? 1) === 1 && (m.ads ?? 1) === 1 && (m.range ?? 1) === 1)) return g;
-  const key = `${m.climb ?? 1}/${m.sway ?? 1}/${m.ads ?? 1}/${m.range ?? 1}`;
+  if (!m || ((m.climb ?? 1) === 1 && (m.sway ?? 1) === 1 && (m.ads ?? 1) === 1 && (m.range ?? 1) === 1 && (m.hip ?? 1) === 1)) return g;
+  const key = `${m.climb ?? 1}/${m.sway ?? 1}/${m.ads ?? 1}/${m.range ?? 1}/${m.hip ?? 1}`;
   let byKey = modded.get(def);
   if (!byKey) modded.set(def, (byKey = new Map()));
   let out = byKey.get(key);
@@ -252,7 +254,7 @@ export function gunplayWith(def: WeaponDefinition, m?: GunplayMods): Gunplay {
   out = {
     ...g,
     kick: g.kick ? { ...g.kick, pitch: g.kick.pitch.map((v) => v * climb), yaw: g.kick.yaw.map((v) => v * sway), variance: g.kick.variance * sway } : null,
-    accuracy: g.accuracy ? { ...g.accuracy, adsTicks: Math.max(1, Math.round((g.accuracy.adsTicks ?? 12) * (m.ads ?? 1))) } : null,
+    accuracy: g.accuracy ? { ...g.accuracy, base: g.accuracy.base * (m.hip ?? 1), move: g.accuracy.move * (m.hip ?? 1), adsTicks: Math.max(1, Math.round((g.accuracy.adsTicks ?? 12) * (m.ads ?? 1))) } : null,
     falloff: g.falloff ? { ...g.falloff, start: g.falloff.start * (m.range ?? 1), end: g.falloff.end * (m.range ?? 1) } : null,
   };
   byKey.set(key, out);

@@ -49,8 +49,9 @@ describe('clumped 96-bot match', () => {
       // It is a fight: plenty of kills, fighting bots steer between thoughts. (Riot Junction plays Military: since each
       // life's grenade is dealt from the set's deck, frags, mines and smoke, fewer go off as frags: 15 kills, was 28.)
       // (Slide and peek, 2026-11-21: bots lean out of cover and slide into it, and this seed's four seconds give 8 kills,
-      // was 13; over seeds 41-47 the clump gives 10-20, was 10-27.)
-      expect(clumped.kills).toBeGreaterThan(6);
+      // was 13; over seeds 41-47 the clump gives 10-20, was 10-27.) (Thematic loadouts, 2026-11-29: bots whose character
+      // starts with a blade or a shield in hand close in before they kill: this seed gives 6, seeds 41-47 9-17.)
+      expect(clumped.kills).toBeGreaterThan(4);
       expect(clumped.steering).toBeGreaterThan(ticks * 5);
       // Perception casts a few rays per look however many enemies are in view (was ~200 a tick).
       expect(clumped.rays).toBeLessThan(90);

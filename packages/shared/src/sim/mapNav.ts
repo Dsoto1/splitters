@@ -143,7 +143,7 @@ export function navInputKey(map: MapDocument, geometry: readonly WorldBox[], env
 }
 
 /** Bump when buildMapNav's inputs change (so an old key can't match a new build). */
-const NAV_KEY_VERSION = 1;
+const NAV_KEY_VERSION = 2;
 
 /** A match's navmesh key (navInputKey) for `map` under `rules`, worked out as the match works it out (a store's lookup before the match). */
 export function mapNavKey(map: MapDocument, rules: MatchRules): string {

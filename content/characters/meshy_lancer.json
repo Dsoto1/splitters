@@ -7,6 +7,7 @@
   "look": "core.mei",
   "group": "historical",
   "blood": "red",
+  "loadout": ["core.spear"],
   "nameTheme": "ninja",
   "bio": "Trained with the lance for twenty years. Took about twenty seconds to learn the rifle.",
   "body": "female",

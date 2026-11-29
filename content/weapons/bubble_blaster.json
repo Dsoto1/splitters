@@ -36,7 +36,11 @@
       "support": [0, -0.006, 0.129],
       "shoulder": [0, 0.043, -0.29]
     },
-    "sound": "fire.bubble"
+    "sound": "fire.pulse.3",
+    "reloadSound": "reload.scifi",
+    "activeSound": "fire.goo.c.loop",
+    "impactSound": "impact.flesh.15",
+    "explosionSound": "impact.hard.3"
   },
   "notes": { "description": "Traps people in bubbles that float them away. Silly, until it wins you the point.", "group": "The extended arsenal: every one fires differently. 6: lobbers." }
 }

@@ -19,8 +19,8 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const MODELS = join(ROOT, 'packages/client/public/models');
 export const ATTACHMENTS_FILE = join(ROOT, 'content/attachments.json');
 export const ATTACHMENTS_TS = join(ROOT, 'packages/shared/src/content/attachments.generated.ts');
-const MODS = ['climb', 'sway', 'ads', 'range', 'heard', 'flash', 'loud'];
-const SLOTS = ['muzzle', 'underbarrel'];
+const MODS = ['climb', 'sway', 'ads', 'range', 'heard', 'flash', 'loud', 'hip', 'braced', 'mag', 'reload'];
+const SLOTS = ['muzzle', 'underbarrel', 'side', 'magazine'];
 
 const r4 = (v) => Math.round(v * 10000) / 10000;
 const tuple = (a) => `[${a.map(r4).join(', ')}]`;
@@ -39,6 +39,18 @@ function underAt(tris, support) {
   return Number.isFinite(low) ? [0, low, sz] : null;
 }
 
+/**
+ * The left side of a long gun's handguard (model space): a little ahead of the support hand, at the barrel's height,
+ * on the outside of whatever stands there (the attachment's right side goes there).
+ */
+function sideAt(tris, support, muzzle) {
+  const z = Math.min(support[2] + 0.06, muzzle[2] - 0.06);
+  const y = muzzle[1] - 0.015;
+  let lo = 0;
+  for (const t of tris) for (const p of t) if (Math.abs(p[2] - z) < 0.025 && Math.abs(p[1] - y) < 0.025) lo = Math.min(lo, p[0]);
+  return [lo, y, z];
+}
+
 async function build() {
   const data = JSON.parse(readFileSync(ATTACHMENTS_FILE, 'utf8'));
   const problems = [];
@@ -50,11 +62,17 @@ async function build() {
     for (const [m, v] of Object.entries(k.mods ?? {})) {
       if (m === 'muffled' ? typeof v !== 'boolean' : !MODS.includes(m) || typeof v !== 'number' || v < 0 || v > 2) problems.push(`${id}: mod ${m} ${v}`);
     }
-    for (const f of [k.model, k.plain]) if (!f || !existsSync(join(MODELS, f))) problems.push(`${id}: model ${f} is not built (content/guns.json, prepare-guns.mjs)`);
+    if (k.beam && !['light', 'laser'].includes(k.beam)) problems.push(`${id}: beam ${k.beam} is not light or laser`);
+    for (const f of [k.model, k.plain, ...(k.deployed ? [k.deployed] : [])]) if (!f || !existsSync(join(MODELS, f))) problems.push(`${id}: model ${f} is not built (content/guns.json, prepare-guns.mjs)`);
     if (problems.length) continue;
     const [min, max] = boundsOf(await modelTriangles(join(MODELS, k.model)));
     const half = [0, 1, 2].map((i) => (max[i] - min[i]) / 2);
-    kinds[id] = { slot: k.slot, name: k.name, model: k.model, plain: k.plain, half, ...(k.hand ? { hand: k.hand } : {}), mods: k.mods ?? {} };
+    let deployedHalf;
+    if (k.deployed) {
+      const [dmin, dmax] = boundsOf(await modelTriangles(join(MODELS, k.deployed)));
+      deployedHalf = [0, 1, 2].map((i) => (dmax[i] - dmin[i]) / 2);
+    }
+    kinds[id] = { slot: k.slot, name: k.name, model: k.model, plain: k.plain, half, ...(k.hand ? { hand: k.hand } : {}), ...(k.deployed ? { deployed: k.deployed, deployedHalf } : {}), ...(k.beam ? { beam: k.beam } : {}), ...(k.turn ? { turn: k.turn } : {}), mods: k.mods ?? {} };
   }
   const guns = {};
   for (const slot of SLOTS) {
@@ -70,6 +88,13 @@ async function build() {
       if (slot === 'muzzle') {
         at = w.view.muzzleAt;
         if (!at) problems.push(`${slot} ${wid}: no view.muzzleAt to fit it to`);
+      } else if (slot === 'magazine') {
+        at = g.at;
+        if (!at) problems.push(`${slot} ${wid}: a magazine needs its hand-set \`at\` (the top of the gun's magazine well)`);
+      } else if (slot === 'side') {
+        const support = w.view.hold?.style === 'long' ? w.view.hold.support : null;
+        if (!support || !w.view.muzzleAt) problems.push(`${slot} ${wid}: not a long gun with a support hand and a muzzle`);
+        else at = sideAt(await modelTriangles(join(MODELS, w.view.model)), support, w.view.muzzleAt);
       } else {
         const support = w.view.hold?.style === 'long' ? w.view.hold.support : null;
         if (!support) problems.push(`${slot} ${wid}: not a long gun with a support hand`);
@@ -96,15 +121,15 @@ function render({ data, kinds, guns }) {
   L.push(`/** The most attachments a gun carries beside its optic. */\nexport const ATTACHMENTS_PER_GUN = ${data.perGun};`);
   L.push('');
   L.push('/** What an attachment changes: multiples of the gun\'s own (1 when absent), and a muffled shot. */');
-  L.push('export interface AttachmentMods {\n  climb?: number;\n  sway?: number;\n  ads?: number;\n  range?: number;\n  heard?: number;\n  flash?: number;\n  loud?: number;\n  muffled?: boolean;\n}');
-  L.push('export interface AttachmentKind {\n  slot: AttachmentSlot;\n  name: string;\n  /** Its model and its untextured copy (camo tints later; not drawn yet). */\n  model: string;\n  plain: string;\n  /** Half its size at scale 1 (m: x, y, z), read from the built model: it is placed by its rear end (muzzle) or its top (underbarrel). */\n  half: readonly [number, number, number];\n  /** An underbarrel attachment: where the support hand goes, from the middle of its top (m, scale 1). */\n  hand?: readonly [number, number, number];\n  mods: AttachmentMods;\n}');
+  L.push('export interface AttachmentMods {\n  climb?: number;\n  sway?: number;\n  ads?: number;\n  range?: number;\n  heard?: number;\n  flash?: number;\n  loud?: number;\n  muffled?: boolean;\n  /** The spread from the hip times it (a laser). */\n  hip?: number;\n  /** Crouched or prone, the kick times it (a bipod). */\n  braced?: number;\n  /** The magazine\'s rounds and the reload\'s time times these (an extended magazine). */\n  mag?: number;\n  reload?: number;\n}');
+  L.push('export interface AttachmentKind {\n  slot: AttachmentSlot;\n  name: string;\n  /** Its model and its untextured copy (camo tints later; not drawn yet). */\n  model: string;\n  plain: string;\n  /** Half its size at scale 1 (m: x, y, z), read from the built model: it is placed by its rear end (muzzle), its top (underbarrel, magazine) or its right side (side rail). */\n  half: readonly [number, number, number];\n  /** A bipod: the model shown crouched or prone, and its half size. */\n  deployed?: string;\n  deployedHalf?: readonly [number, number, number];\n  /** A side-rail light or laser: its steady beam (game/attachments.ts). */\n  beam?: \'light\' | \'laser\';\n  /** Turned about the vertical (degrees) on the gun. */\n  turn?: number;\n  /** An underbarrel attachment: where the support hand goes, from the middle of its top (m, scale 1). */\n  hand?: readonly [number, number, number];\n  mods: AttachmentMods;\n}');
   L.push('/** A slot on a gun: the kinds it takes, where (model space: the muzzle point, or the bottom of the handguard over the support hand) and how big. */');
   L.push('export interface GunAttachmentSlot {\n  allowed: readonly string[];\n  at: readonly [number, number, number];\n  scale: number;\n}');
   L.push('');
   L.push('export const ATTACHMENT_KINDS: Readonly<Record<string, AttachmentKind>> = {');
   for (const [id, k] of Object.entries(kinds)) {
     const mods = Object.entries(k.mods).map(([m, v]) => `${m}: ${v}`).join(', ');
-    L.push(`  ${id}: { slot: '${k.slot}', name: ${JSON.stringify(k.name)}, model: '${k.model}', plain: '${k.plain}', half: ${tuple(k.half)},${k.hand ? ` hand: ${tuple(k.hand)},` : ''} mods: { ${mods} } },`);
+    L.push(`  ${id}: { slot: '${k.slot}', name: ${JSON.stringify(k.name)}, model: '${k.model}', plain: '${k.plain}', half: ${tuple(k.half)},${k.hand ? ` hand: ${tuple(k.hand)},` : ''}${k.deployed ? ` deployed: '${k.deployed}', deployedHalf: ${tuple(k.deployedHalf)},` : ''}${k.beam ? ` beam: '${k.beam}',` : ''}${k.turn ? ` turn: ${k.turn},` : ''} mods: { ${mods} } },`);
   }
   L.push('};');
   L.push('');

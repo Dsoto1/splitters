@@ -1,0 +1,36 @@
+{
+  "id": "core.gladiator_shield",
+  "code": 68,
+  "displayName": "Gladiator Shield",
+  "category": "melee",
+  "kind": "melee",
+  "slot": 1,
+  "fireMode": "semi",
+  "damage": 30,
+  "fireIntervalTicks": 36,
+  "range": 2.1,
+  "magazine": 0,
+  "reserveMax": 0,
+  "pickupAmmo": 0,
+  "reloadTicks": 0,
+  "raiseTicks": 16,
+  "knockback": 8,
+  "guard": { "block": 0.6, "arc": 120 },
+  "handling": { "move": 0.93 },
+  "botDesirability": 0.3,
+  "botRange": [0, 2],
+  "view": {
+    "model": "guns/gladiator_shield.glb",
+    "held": { "medium": "guns/gladiator_shield.medium.glb", "high": "guns/gladiator_shield.high.glb" },
+    "fallback": "weapons/knife.glb",
+    "viewOffset": [0.34, -0.44, 0.66],
+    "tracer": "#d9b25a",
+    "sound": "fire.knife",
+    "hold": { "style": "melee", "grip": [0, 0, -0.05] }
+  },
+  "notes": {
+    "description": "A round bronze arena shield: hold it up to turn blows from the front, bash to shove.",
+    "design": "As the Space Shield: hits from attackers within 60 degrees of where you face lose 60 %; a bash for 30 that shoves (8 m/s); you move a little slower (0.93). Pairs with the Gladius.",
+    "model": "The Meshy community Ornate Gladiator Shield (CC0; owner's Drive, 2026-11-28), 0.62 m across; the knife is the fallback."
+  }
+}

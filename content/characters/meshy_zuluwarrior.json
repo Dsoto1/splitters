@@ -7,6 +7,7 @@
   "look": "core.zuluwarrior",
   "group": "historical",
   "blood": "red",
+  "loadout": ["core.zulu_shield", "core.spear"],
   "nameTheme": "barbarian",
   "bio": "Runs all day, fights all night, and still beats you back to camp.",
   "body": "male",

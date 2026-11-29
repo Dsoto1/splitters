@@ -6361,6 +6361,28 @@ async function offlineFlow(browser) {
   await page.waitForFunction(() => window.__audio.stats.played > 0, null, { timeout: T(20000) }).catch(() => {});
   const played = await page.evaluate(() => window.__audio.stats.played);
   check(played > 0, `match events play sounds (${played} played)`);
+  // Layered explosions (audio/explosionLayers.ts): a rocket-sized blast 30 m off plays its body, a fading crack, the
+  // far rumble a sound-travel later (30 m / 343 m/s) under a low-pass, and debris; only the body captions.
+  const boom = await page.evaluate(() => {
+    const a = window.__audio;
+    const heard = [];
+    const play = a.play;
+    a.play = function (id, o = {}) {
+      heard.push({ id, delay: o.delay ?? 0, lowpass: o.lowpass ?? 20000, caption: o.caption ?? null });
+      return play.call(this, id, o);
+    };
+    const before = a.stats.played + a.stats.dropped;
+    const e = a.earAt;
+    try {
+      window.__cs.sfx.event({ e: 'explode', s: -1, p: [e.x + 30, e.y, e.z], r: 6 }, () => [], performance.now());
+    } finally {
+      a.play = play;
+    }
+    return { heard, mixed: a.stats.played + a.stats.dropped - before };
+  });
+  const rumble = boom.heard.find((h) => h.delay > 0.05 && h.lowpass < 20000);
+  const bodies = boom.heard.filter((h) => h.caption === null);
+  check(boom.heard.length >= 4 && boom.mixed >= 4 && bodies.length === 1 && boom.heard.filter((h) => h.caption === 'explosion.debris').length === boom.heard.length - 1 && !!rumble && Math.abs(rumble.delay - 30 / 343) < 0.01, `a big blast plays its layers: body, crack, delayed low-passed rumble, debris (${JSON.stringify(boom)})`);
   // The owner's announcer lines load after the game's sounds, and decode (Ogg Opus).
   await page.waitForFunction(() => window.__audio.stats.voice + window.__audio.stats.voiceFailed >= 38, null, { timeout: T(30000) }).catch(() => {});
   const voice = await page.evaluate(() => ({ voice: window.__audio.stats.voice, failed: window.__audio.stats.voiceFailed }));
@@ -15687,6 +15709,33 @@ async function practicerangeFlow(browser) {
   const text = await read();
   check(/^(Body|Head|Legs) · 1[5-9] m · \d+ · \d+ hits? to down$/.test(text ?? ''), `a round into the 10 m target (about 17 m from the spawn behind the line) reads out the hit (${text})`);
   if (pics) await page.screenshot({ path: `${pics}/practice-hit.png` });
+  // Mantle and vault (sim/moves.ts MANTLE): the slide lane's low cover (1 m, x -58.3..-57.7, z -31.5..-28.5) at a run,
+  // jump held: over it, on the host and in this page's own prediction alike. Then the peek wall (3 m): out of reach.
+  await sim(page, (m, me) => void (me.move = { pos: { x: -63, y: 0.05, z: -30 }, velY: 0, grounded: false }));
+  await page.waitForFunction(() => Math.abs(window.__cs.local.state.pos.x + 63) < 0.5, null, { timeout: T(10000) }).catch(() => {});
+  await page.evaluate(() => {
+    window.__cs.input.yaw = Math.PI / 2;
+    window.__cs.input.pitch = 0;
+    window.__autoInput = { forward: 1, buttons: 128 | 1 };
+  });
+  // Over the top (feet above the cover's 1 m while crossing it), then past it.
+  let over = 0;
+  let past = false;
+  const t0v = Date.now();
+  while (Date.now() - t0v < T(15000) && !past) {
+    const p = await sim(page, (m, me) => [me.move.pos.x, me.move.pos.y]).catch(() => null);
+    if (p && p[0] > -59 && p[0] < -57) {
+      if (pics && p[1] > 0.9 && over <= 0.9) await page.screenshot({ path: `${pics}/practice-vault.png` });
+      over = Math.max(over, p[1]);
+    }
+    if (p && p[0] > -56) past = true;
+  }
+  const vaulted = past && over > 0.9;
+  await page.evaluate(() => (window.__autoInput = { buttons: 0 }));
+  await frames(page, 20);
+  const agree = await page.evaluate(() => window.__cs.local.state.pos.x);
+  const host = await sim(page, (m, me) => me.move.pos.x);
+  check(vaulted && Math.abs(agree - host) < 0.5, `jump held at a run vaults the slide lane's low cover, the host and this page agreeing (over at ${over.toFixed(2)} m, past ${past}; host x ${host?.toFixed?.(2)}, page x ${agree?.toFixed?.(2)})`);
   // Leaving: the pause menu's "Leave the range" (played without the mouse, nothing holds Esc here) goes back to the menu.
   const exitLabel = await page.textContent('#exitmatch').catch(() => '');
   await page.evaluate(() => document.getElementById('exitmatch').click());
@@ -17290,7 +17339,7 @@ async function weaponmanagerFlow(browser) {
     const all = [...document.querySelectorAll('#wm-list .wm-card[data-throwable]')];
     return { n: all.length, without: all.filter((c) => !c.querySelector('.wm-pic img')).map((c) => c.dataset.throwable), vortex: document.querySelector('#wm-list .wm-card[data-throwable="vortex"] .wm-line')?.textContent ?? '' };
   });
-  check(thrown.n >= 10 && !thrown.without.length && /Active: Gravity pull/.test(thrown.vortex), `every throwable shows its picture and the Gravity Grenade its active sound (${JSON.stringify(thrown)})`);
+  check(thrown.n >= 10 && !thrown.without.length && /Active: Vortex: vacuum suck \(loop\)/.test(thrown.vortex), `every throwable shows its picture and the Gravity Grenade its active sound (${JSON.stringify(thrown)})`);
   await page.click('#wm-list .wm-card[data-throwable="vortex"]');
   await page.waitForSelector('#wm-throwable [data-pick="active"]', { timeout: T(5000) });
   await page.click('#wm-throwable [data-pick="active"]');

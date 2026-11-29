@@ -63,6 +63,14 @@ export function loadRepo(root = ROOT) {
     sounds: new Set(Object.keys(readJson(root, 'content/sounds.json').sounds)),
     pickupWeapons: new Set(pickups.filter((p) => p.effect?.kind === 'weapon').map((p) => p.effect.weapon)),
     categories,
+    characters: readdirSync(join(root, 'content/characters'))
+      .filter((f) => f.endsWith('.json'))
+      .sort()
+      .map((f) => {
+        const rel = `content/characters/${f}`;
+        const text = readFileSync(join(root, rel), 'utf8');
+        return { rel, text, manifest: JSON.parse(text) };
+      }),
   };
 }
 
@@ -95,6 +103,8 @@ export function context(repo) {
     categories: repo.categories,
     blockers: (id) => hideBlockers(id, repo.root),
     throwables: new Map(repo.throwables.throwables.map((t) => [t.kind, { name: t.displayName, blowsUp: blowsUp(t.projectile), hasActive: hasActive(t.projectile) }])),
+    characters: new Set(repo.characters.map((c) => c.manifest.look)),
+    handHeld: (id) => (repo.weapons.get(id)?.file.slot ?? 0) >= 1,
     canJoinSet: (id) => {
       const f = repo.weapons.get(id)?.file;
       if (!f?.category) return 'it has no category (tools, mode-only weapons and mounted guns are never in a set)';
@@ -307,6 +317,18 @@ export function applyChangeSet(cs, { root = ROOT, write = true, day = new Date()
     summary.push(`throwables: ${throwLines.join('; ')}`);
   }
   for (const [kind, t] of repo.throwables.throwables.map((x) => [x.kind, x])) names.set(`throw:${kind}`, t.displayName);
+  // A character's thematic loadout: its manifest's `loadout` (after `blood`), or none for an empty list.
+  for (const [look, e] of Object.entries(cs.characters ?? {})) {
+    const c = repo.characters.find((x) => x.manifest.look === look);
+    if (!c) continue;
+    const was = JSON.stringify(c.manifest.loadout ?? []);
+    if (was === JSON.stringify(e.loadout)) continue;
+    let text = c.text.replace(/\n  "loadout": \[[^\]]*\],?/, '');
+    if (e.loadout.length) text = text.replace(/(\n  "blood": "[^"]*",)/, `$1\n  "loadout": [${e.loadout.map((id) => JSON.stringify(id)).join(', ')}],`);
+    JSON.parse(text);
+    files.push([c.rel, text]);
+    summary.push(`${look} (${c.manifest.name}): loadout ${e.loadout.length ? e.loadout.join(', ') : 'none'}`);
+  }
   const queuePath = 'docs/QUEUE.md';
   if (existsSync(join(root, queuePath))) {
     const { queue, added } = addNotesToQueue(readFileSync(join(root, queuePath), 'utf8'), cs, names, day);
@@ -350,7 +372,7 @@ function main() {
     console.log('next: pnpm content:rebuild (the weapon tables), the resolved-weapons fixture (UPDATE_WEAPON_FIXTURE=1 pnpm vitest run packages/shared/test/weaponsData.test.ts), then check and land it like any change');
     return;
   }
-  for (const gen of ['weapons', 'pickups', 'weapon-sets', 'roulette']) execFileSync(process.execPath, [join(ROOT, 'tools/content', `${gen}.mjs`)], { cwd: ROOT, stdio: 'inherit' });
+  for (const gen of ['weapons', 'pickups', 'weapon-sets', 'roulette', 'character-manifests']) execFileSync(process.execPath, [join(ROOT, 'tools/content', `${gen}.mjs`)], { cwd: ROOT, stdio: 'inherit' });
   console.log('next: pnpm content:rebuild (checks everything); a stat or name change also moves the resolved-weapons fixture:');
   console.log('  UPDATE_WEAPON_FIXTURE=1 pnpm vitest run packages/shared/test/weaponsData.test.ts (read its diff: only these weapons move)');
   console.log('then `pnpm prepush` and a check run, like any change; a session lands it');

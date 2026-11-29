@@ -24,8 +24,9 @@
     "viewOffset": [0.22, -0.23, 0.56],
     "tracer": "#9fd8ff",
     "hold": { "style": "long", "grip": [0, -0.07, -0.1], "support": [0, -0.01, 0.16], "shoulder": [0, 0.07, -0.3] },
+    "impactSound": "fire.arc.c",
     "muzzleAt": [0, 0.07, 0.31],
-    "sound": "fire.arc",
+    "sound": "fire.arc.1.fast",
     "beam": true
   },
   "notes": {

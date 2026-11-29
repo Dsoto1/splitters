@@ -1,7 +1,7 @@
 // Weapon attachments (content/attachments.json; sim/attachments.ts): picks ride the optic picks, are made valid with
 // them, and change a gun's gunplay a little (gunplayWith).
 import { describe, expect, it } from 'vitest';
-import { ATTACHMENT_KINDS, ATTACHMENTS_PER_GUN, WEAPON_ATTACHMENTS, attachmentChoices, attachmentKey, attachmentKeyOf, attachmentMods, attachmentsOn, cleanAttachmentPicks } from '../src/sim/attachments.ts';
+import { ATTACHMENT_KINDS, ATTACHMENTS_PER_GUN, WEAPON_ATTACHMENTS, attachmentRoom, bracedMods, fittedWeapon, attachmentChoices, attachmentKey, attachmentKeyOf, attachmentMods, attachmentsOn, cleanAttachmentPicks } from '../src/sim/attachments.ts';
 import { chosenOptic, cleanOpticChoices } from '../src/sim/opticChoice.ts';
 import { gunplayOf, gunplayWith } from '../src/sim/gunplay.ts';
 import { getWeapon } from '../src/sim/weapons.ts';
@@ -29,7 +29,7 @@ describe('weapon attachments', () => {
   it('rifles, SMGs, pistols and snipers take a muzzle attachment; long guns with a handguard a foregrip; launchers and melee none', () => {
     for (const id of ['core.rifle', 'core.smg', 'core.pistol', 'core.sniper', 'core.marksman']) expect(WEAPON_ATTACHMENTS[id]?.muzzle, id).toBeDefined();
     for (const id of ['core.rifle', 'core.battle_rifle', 'core.marksman']) expect(WEAPON_ATTACHMENTS[id]?.underbarrel, id).toBeDefined();
-    for (const id of ['core.rockets', 'core.knife', 'core.flamethrower', 'core.revolver', 'core.lmg']) expect(WEAPON_ATTACHMENTS[id], id).toBeUndefined();
+    for (const id of ['core.rockets', 'core.knife', 'core.flamethrower', 'core.revolver']) expect(WEAPON_ATTACHMENTS[id], id).toBeUndefined();
     // Every anchor is on the gun: the muzzle its own point, the underbarrel under the barrel line and behind the muzzle.
     for (const [id, g] of Object.entries(WEAPON_ATTACHMENTS)) {
       const def = getWeapon(id);
@@ -39,7 +39,7 @@ describe('weapon attachments', () => {
         expect(g.underbarrel.at[2], id).toBeLessThan(def.view.muzzleAt![2]);
       }
     }
-    expect(attachmentChoices('core.rifle').map((c) => c.slot)).toEqual(['muzzle', 'underbarrel']);
+    expect(attachmentChoices('core.rifle').map((c) => c.slot)).toEqual(['muzzle', 'underbarrel', 'side', 'magazine']);
     expect(attachmentChoices('core.knife')).toEqual([]);
   });
 
@@ -77,5 +77,31 @@ describe('weapon attachments', () => {
     expect(attachmentsOn('core.rifle', { 'core.rifle-mz': 'brake', 'core.rifle-ub': 'titangrip' }).underbarrel?.id).toBe('titangrip');
     expect(attachmentMods('core.rifle', { 'core.rifle-mz': 'brake', 'core.rifle-ub': 'titangrip' }).climb).toBeCloseTo(0.7 * 0.88, 9);
     expect(attachmentMods('core.pistol', { 'core.pistol-mz': 'brake' })).toEqual({});
+  });
+
+  it('round 2: a laser tightens hip-fire, a bipod steadies the gun crouched or prone, an extended magazine holds more and reloads slower', () => {
+    const rifle = getWeapon('core.rifle');
+    const base = gunplayOf(rifle);
+    const laser = gunplayWith(rifle, attachmentMods('core.rifle', { 'core.rifle-sr': 'laser' }));
+    expect(laser.accuracy!.base).toBeLessThanOrEqual(base.accuracy!.base);
+    expect(laser.accuracy!.move).toBeLessThan(base.accuracy!.move);
+    // The rail light is a look only.
+    expect(attachmentMods('core.rifle', { 'core.rifle-sr': 'raillight' })).toEqual({});
+    const bipod = attachmentMods('core.marksman', { 'core.marksman-ub': 'bipod' });
+    expect(bracedMods(bipod, 0)).toBe(bipod);
+    expect(bracedMods(bipod, 1).climb).toBeCloseTo(0.6, 9);
+    expect(bracedMods(bipod, 2).sway).toBeCloseTo(0.6, 9);
+    const ext = fittedWeapon(rifle, attachmentMods('core.rifle', { 'core.rifle-mg': 'extmag' }));
+    expect(ext.id).toBe(rifle.id);
+    expect(ext.magazine).toBe(Math.round(rifle.magazine * 1.5));
+    expect(ext.reloadTicks).toBeGreaterThan(rifle.reloadTicks);
+    expect(fittedWeapon(rifle, attachmentMods('core.rifle', { 'core.rifle-mg': 'extmag' }))).toBe(ext);
+    expect(fittedWeapon(rifle, {})).toBe(rifle);
+    // At most three on a gun: a fourth slot is refused, a change in a slot already used never is.
+    const three = { 'core.rifle-mz': 'suppressor', 'core.rifle-ub': 'foregrip', 'core.rifle-sr': 'laser' };
+    expect(attachmentRoom('core.rifle', 'magazine', 'extmag', three)).toBe(false);
+    expect(attachmentRoom('core.rifle', 'muzzle', 'brake', three)).toBe(true);
+    expect(attachmentRoom('core.rifle', 'magazine', '', three)).toBe(true);
+    expect(Object.keys(cleanAttachmentPicks({ ...three, 'core.rifle-mg': 'extmag' }))).toHaveLength(3);
   });
 });
