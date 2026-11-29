@@ -1,5 +1,7 @@
+import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
 import {
+  AMBIENCE_IDS,
   CORE_WEAPONS,
   MAP_FORMAT_VERSION,
   THROWABLE_DEFS,
@@ -123,6 +125,29 @@ describe('ambience beds', () => {
     expect(ambienceFor(doc('core.prototype', { backdrop: { sky: 'space', scenery: 'none' } } as never))).toBe('station');
     expect(ambienceFor(doc('core.city', { ambience: 'cave' }))).toBe('cave');
     expect(ambienceFor(doc('core.city', { ambience: 'none' }))).toBeNull();
+  });
+
+  it("a map's own outdoor choice (the campus quad, the woods) turns to crickets after dark too; indoor ones stay", () => {
+    expect(ambienceFor(doc('core.castle', { ambience: 'campus' }))).toBe('campus');
+    expect(ambienceFor(doc('core.castle', { ambience: 'campus', timeOfDay: 22 }))).toBe('night');
+    expect(ambienceFor(doc('core.castle', { ambience: 'nature', backdrop: { sky: 'night', scenery: 'forest' } } as never))).toBe('night');
+    expect(ambienceFor(doc('core.castle', { ambience: 'cave', timeOfDay: 22 }))).toBe('cave');
+    expect(ambienceFor(doc('core.castle', { ambience: 'city', timeOfDay: 22 }))).toBe('city');
+  });
+
+  const soundManifest = JSON.parse(readFileSync(new URL('../../../content/sounds.json', import.meta.url), 'utf8')) as {
+    sounds: Record<string, { variants: { length: number; loop?: number; stereo?: boolean }[] }>;
+  };
+  it('every bed has its sound: a seamless stereo loop of 12 s or more', () => {
+    for (const id of AMBIENCE_IDS) {
+      const s = soundManifest.sounds[`ambience.${id}`];
+      expect(s, id).toBeDefined();
+      for (const v of s.variants) {
+        expect(v.loop, id).toBeGreaterThan(0);
+        expect(v.stereo, id).toBe(true);
+        expect(v.length, id).toBeGreaterThanOrEqual(12);
+      }
+    }
   });
 
   it('format v57: older maps migrate as they are; the MapMaker command sets, clears and undoes it', () => {
