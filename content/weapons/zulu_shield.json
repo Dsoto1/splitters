@@ -24,7 +24,7 @@
     "model": "guns/zulu_shield.glb",
     "held": { "medium": "guns/zulu_shield.medium.glb", "high": "guns/zulu_shield.high.glb" },
     "fallback": "weapons/knife.glb",
-    "viewOffset": [0.34, -0.5, 0.7],
+    "viewOffset": [0.66, -0.55, 0.75],
     "tracer": "#e8e0d0",
     "sound": "fire.knife",
     "hold": { "style": "melee", "grip": [0, 0, -0.05] }

@@ -2,7 +2,7 @@
 // as if it were in hand, and others are told which shield to draw there (the snapshot's `oh`).
 import { beforeAll, describe, expect, it } from 'vitest';
 import { CORE_WEAPONS, DEFAULT_TDM_RULES, getWeapon, initPhysics, weaponCode } from '../src/index.ts';
-import { guardOf, offhandShield, sideShield } from '../src/sim/offhand.ts';
+import { shieldGuard, offhandShield, sideShield } from '../src/sim/offhand.ts';
 import { Match, initNavigation, type Combatant } from '../src/match.ts';
 import { makeMap } from './helpers.ts';
 
@@ -39,8 +39,8 @@ describe('the shield arm (sim/offhand.ts)', () => {
     expect(sideShield(gladius, [rifle, shield, gladius])).toBe(shield);
     expect(offhandShield(gladius, [rifle, gladius])).toBeNull();
     expect(offhandShield(rifle, [rifle, shield])).toBeNull();
-    expect(guardOf(gladius, [shield, gladius])).toEqual(shield.guard);
-    expect(guardOf(rifle, [shield, rifle])).toBeUndefined();
+    expect(shieldGuard(gladius, [shield, gladius])).toEqual(shield.guard);
+    expect(shieldGuard(rifle, [shield, rifle])).toBeUndefined();
   });
 
   it('a gladius with a shield carried guards from in front and shows the shield to others; a rifle does not', () => {

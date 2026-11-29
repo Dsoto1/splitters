@@ -54,6 +54,7 @@ import {
   POWERUP_SPEED_BIT,
   WEAPONS_BY_SLOT,
   weaponByCode,
+  weaponCode,
   getWeapon,
   heldModel,
   CORE_WEAPONS,
@@ -194,7 +195,7 @@ import { firstPersonHold, isLongMelee, meleePlacement, swingSeconds } from './me
 import { FirstPersonBodyRig } from './firstPersonBody.ts';
 import { WORLD_GRADE, loadFirstPersonMode, loadGraphicsQuality, loadRenderScale, renderRatio, type FirstPersonMode, type GraphicsQuality } from './graphicsSettings.ts';
 import { takeOverViewmodel } from './viewmodelSwap.ts';
-import { MIRROR_X, PAIR_AWAY_DROP, PairFlashGate, casingSide, easeUp, pairPlace, pairReloadDip, stepPairUp } from './pairView.ts';
+import { MIRROR_X, PAIR_AWAY_DROP, PairFlashGate, casingSide, easeUp, pairPlace, pairReloadDip, shieldPlace, stepPairUp } from './pairView.ts';
 import { aimPlacement, blendPlacement, sightPicture, type GunPlacement } from './sightPose.ts';
 import { CLIP_NAME, attachOptic, type OpticModelLoader } from './opticHousing.ts';
 import { eyepieceOf, opticFor, opticsVersion, type CarriedOptic } from './optics.ts';
@@ -347,6 +348,8 @@ interface Avatar {
    * third person), with its own muzzle and flash; setAvatarPair.
    */
   pair?: AvatarPair;
+  /** The shield on their left arm (the shield arm: the shield in hand, or worn beside a blade): its weapon code (setAvatarShield). */
+  shieldCode?: number;
   /** Climbing out of a hatch or burrow: rises from below the floor from this time. */
   emergeAt?: number;
   /** Team leader's crown (rules.leaders), made on first need. */
@@ -602,6 +605,19 @@ export class GameView {
   /** The first gun is held in one hand now (the other has the second gun). */
   private pairSolo = false;
   private fpArms2?: { look: string; anim: CharacterAnimator | null; root: TransformNode };
+  /**
+   * The shield arm (docs/ARSENAL.md, "The shield arm"): a shield worn on your left arm, by itself (the shield in hand:
+   * the right hand is free) or beside a one-handed blade. Drawn as the pair's second gun is, under its own mirror of
+   * the camera's space with your look's arms made a left arm, at the shield's `viewOffset` there (out to the left, its
+   * rim in view, the middle of the screen clear). Made on the first shield, never before.
+   */
+  private shieldRoot?: TransformNode;
+  private shieldView?: TransformNode;
+  private shieldModel?: { id: string; node: TransformNode | null };
+  private shieldUp = 0;
+  /** A shield is worn now: full-body first person keeps the arms meanwhile (updateAvatars). */
+  private shieldWorn = false;
+  private fpArms3?: { look: string; anim: CharacterAnimator | null; root: TransformNode };
   private flashRig2?: MuzzleFlashRig;
   private flash2?: Mesh;
   private kickAmount2 = 0;
@@ -2770,6 +2786,84 @@ export class GameView {
     });
   }
 
+  /**
+   * The shield arm each frame: its mirror and arm made on the first shield, its model (the sharper held copy where
+   * there is one) swapped when the shield changes, up over its raise and down quickly when it goes. Returns how far
+   * up it is (0: none drawn).
+   */
+  private stepShield(dt: number, sdef: WeaponDefinition | undefined, hidden: boolean): number {
+    if (!sdef && !this.shieldRoot) return 0;
+    if (sdef && !this.shieldRoot) {
+      this.shieldRoot = new TransformNode('shieldRoot', this.scene);
+      this.shieldRoot.parent = this.camera;
+      this.shieldRoot.scaling.x = MIRROR_X;
+      this.shieldView = new TransformNode('shieldView', this.scene);
+      this.shieldView.parent = this.shieldRoot;
+    }
+    if (sdef && this.shieldModel?.id !== sdef.id) {
+      this.shieldModel?.node?.dispose();
+      const made = { id: sdef.id, node: null as TransformNode | null };
+      this.shieldModel = made;
+      this.shieldUp = 0;
+      const view = this.shieldView!;
+      void this.models.instantiate(heldModel(sdef, this.heldTier) ?? sdef.view.model, `shield_${sdef.id}`).then(
+        (node) => {
+          if (this.shieldModel !== made || this.scene.isDisposed) return node.dispose();
+          node.parent = view;
+          for (const m of node.getChildMeshes()) m.renderingGroupId = 1;
+          made.node = node;
+          this.fpArms3?.anim?.gripExternal(node, sdef.view.hold, true);
+        },
+        () => {
+          if (this.shieldModel === made) this.shieldModel = undefined;
+        },
+      );
+    }
+    if (sdef) this.buildFpArms3();
+    const node = this.shieldModel?.node ?? null;
+    const on = !!sdef && !!node && this.shieldModel?.id === sdef.id;
+    this.shieldUp = stepPairUp(this.shieldUp, on, dt, sdef ? Math.max(0.05, sdef.raiseTicks / TICK_RATE) : 0);
+    const shown = this.shieldUp > 0 && !hidden && !!node;
+    this.shieldView?.setEnabled(shown);
+    const armsOn = shown && this.opticBlend === 0;
+    this.fpArms3?.root.setEnabled(armsOn);
+    if (armsOn && this.fpArms3?.anim) this.fpArms3.anim.update(dt, { speed: 0, moveAngle: 0, airborne: false, alive: true, pitch: 0, celebrate: false });
+    if (!sdef && this.shieldUp === 0 && this.shieldModel) {
+      this.shieldModel.node?.dispose();
+      this.shieldModel = undefined;
+      this.fpArms3?.anim?.gripExternal(null, null);
+    }
+    return shown ? easeUp(this.shieldUp) : 0;
+  }
+
+  /** The shield arm: your look's first-person arms again, under the shield's mirror, its right arm on the shield. */
+  private buildFpArms3(): void {
+    const look = this.localLook;
+    if (!look || !this.shieldRoot || this.fpArms3?.look === look) return;
+    this.fpArms3?.anim?.dispose();
+    this.fpArms3?.root.dispose();
+    const root = new TransformNode('fpArms3', this.scene);
+    root.parent = this.shieldRoot;
+    const arms = { look, anim: null as CharacterAnimator | null, root };
+    this.fpArms3 = arms;
+    void this.characters.create({ look: armsLookFor(look), armsOnly: true }, 'fpArms3Char').then((ch) => {
+      if (this.fpArms3 !== arms) return ch.dispose();
+      fitFirstPersonArms(ch, root);
+      for (const m of ch.meshes) {
+        m.renderingGroupId = 1;
+        m.receiveShadows = false;
+      }
+      arms.anim = new CharacterAnimator(this.scene, ch);
+      const node = this.shieldModel?.node;
+      if (node && this.shieldModel) arms.anim.gripExternal(node, getWeapon(this.shieldModel.id).view.hold, true);
+    });
+  }
+
+  /** Whether a shield is drawn on your left arm now (tests), and which. */
+  shieldShown(): string | null {
+    return this.shieldView && this.shieldUp > 0 && this.shieldView.isEnabled(false) && this.shieldModel?.node ? this.shieldModel.id : null;
+  }
+
   /** Spent cases thrown from your own guns so far, by the side they went (tests). */
   readonly ownCasings = { right: 0, left: 0, right3p: 0, left3p: 0 };
 
@@ -2778,15 +2872,21 @@ export class GameView {
    * hand (dual wielding): the second gun's raise time (s) and how far into its own reload dip it is (0..1; `reload`
    * is then the first gun's own, each gun dipping out of view by itself).
    */
-  updateViewmodel(dt: number, o: { moving: boolean; raise: number; reload: number; hidden: boolean; ads?: number; speed?: number; pair?: { raise: number; reload: number } | null }): void {
+  updateViewmodel(dt: number, o: { moving: boolean; raise: number; reload: number; hidden: boolean; ads?: number; speed?: number; pair?: { raise: number; reload: number } | null; shield?: string | null }): void {
     const def = this.viewWeapon ? getWeapon(this.viewWeapon) : undefined;
-    this.viewRoot.setEnabled(!o.hidden && !!def);
+    // A shield in hand is on your left arm (the shield arm, below): the right hand's slot is empty.
+    const free = !!def?.offhand;
+    this.viewRoot.setEnabled(!o.hidden && !!def && !free);
     this.viewHidden = o.hidden || !def;
     // The second gun of a pair: up while the pair is in hand (not while a throwable is), away otherwise.
     const pair = def && o.pair && !this.throwHold?.node ? o.pair : null;
     const up = this.stepPair(dt, def, pair, o.hidden);
+    // The shield arm: the shield in hand, or the one worn beside the blade in hand (sim/offhand.ts).
+    const shieldDef = this.throwHold?.node ? undefined : free ? def : o.shield ? getWeapon(o.shield) : undefined;
+    this.stepShield(dt, shieldDef, o.hidden);
+    this.shieldWorn = !!shieldDef && !o.hidden;
     // Full body: your own character's hands hold the gun instead of the arms.
-    const arms = !o.hidden && !!def && !this.fpBody && this.opticBlend === 0;
+    const arms = !o.hidden && !!def && !free && !this.fpBody && this.opticBlend === 0;
     this.fpArms?.root.setEnabled(arms);
     if (arms && this.fpArms?.anim) this.fpArms.anim.update(dt, { speed: 0, moveAngle: 0, airborne: false, alive: true, pitch: 0, celebrate: false });
     if (!def) return;
@@ -2892,6 +2992,23 @@ export class GameView {
       this.flashRig2!.update();
       if (flashing2) this.flash2!.position.set(this.muzzleX, this.muzzleY, this.muzzleZ + 0.08);
     }
+    if (this.shieldView && this.shieldUp > 0 && shieldDef) {
+      // The shield on the left arm, worked out as a right-hand item and drawn in the mirror: the walk's sway the same
+      // way on screen as the right hand's (so flipped here), its lift half a step later; it comes up over its raise.
+      // In hand by itself a bash (its melee kick) drives it forward, as the right hand's weapon would be.
+      const s = shieldPlace(shieldDef.view.viewOffset, easeUp(this.shieldUp));
+      const bash = free ? kick : 0;
+      this.shieldView.position.set(
+        s.x - Math.sin(this.bobPhase) * 0.012 * bob,
+        s.y + Math.abs(Math.sin(this.bobPhase)) * 0.01 * bob - (free ? o.raise * 0.25 : 0) - drop * (free ? 1 : 0),
+        s.z + bash * 0.3,
+      );
+      this.shieldView.rotation.set(s.pitch - bash * 0.2, s.yaw - bash * 0.3, s.roll);
+      if (strike > 0) {
+        this.shieldView.position.y -= strike * (kicking ? 0.1 : 0.14);
+        this.shieldView.rotation.z += strike * (kicking ? 0.1 : 0.45);
+      }
+    }
     const flashing = performance.now() < this.flashUntil;
     this.flash.setEnabled(flashing && this.starFlash);
     this.flashRig.root.position.set(this.muzzleX, this.muzzleY, this.muzzleZ + OWN_FLASH_AHEAD);
@@ -2967,7 +3084,8 @@ export class GameView {
         // Full-body first person (from your own eyes; in a vehicle its view keeps the arms): your own character,
         // seen from its eyes, holding the gun.
         // (A character whose hat or cape would fill the view from its own eyes keeps the arms: its look's whole.body.)
-        const bodyOk = !want.look || getLook(want.look).whole?.body !== false;
+        // (And while a shield is worn on the left arm: the shield arm is drawn with the arms.)
+        const bodyOk = (!want.look || getLook(want.look).whole?.body !== false) && !this.shieldWorn;
         if (this.fpMode === 'body' && bodyOk && this.firstPersonEye && !seated.has(p.slot) && a.anim instanceof CharacterAnimator) {
           this.showFpBody(a, p, now);
           continue;
@@ -3205,6 +3323,7 @@ export class GameView {
         if (def && a.muzzle && avatarOpticKey(def, a.slot) !== (a.optic ?? null)) this.setAvatarWeapon(a, p.weapon);
       }
       this.setAvatarPair(a, p, now);
+      this.setAvatarShield(a, p);
       // A status: the pack's aura for the nearest few (statusFx.ts), the plain shell for the rest.
       // (Not a cloaked one: its shell fades with it, an aura would give it away.)
       if (p.status && p.alive && !a.culled && eye && !(p.status & (FX_CLOAK | FX_PHANTOM))) this.statusFx.ask(p.slot, p.status, p, a.root.scaling.y || 1, eye);
@@ -3667,6 +3786,27 @@ export class GameView {
     anim?.pairPose(easeUp(pair.up), p.pairDip?.[0] ?? 0, p.pairDip?.[1] ?? 0);
   }
 
+  /**
+   * The shield arm in third person (docs/ARSENAL.md, "The shield arm"): a character's shield on its left arm
+   * (CharacterAnimator.holdShield), the shield in hand or the one worn beside the blade in hand (RemotePose.shield: the
+   * snapshot's `oh`, or your own from prediction). Only on a character, alive.
+   */
+  private setAvatarShield(a: Avatar, p: RemotePose): void {
+    const anim = a.anim instanceof CharacterAnimator ? a.anim : null;
+    const inHand = p.weapon > 0 ? weaponByCode(p.weapon) : undefined;
+    const want = anim && p.alive && !a.unarmed ? (inHand?.offhand ? p.weapon : p.shield ? weaponCode(p.shield) : 0) : 0;
+    if ((a.shieldCode ?? 0) === want) return;
+    a.shieldCode = want;
+    anim?.holdShield(null, null);
+    const def = want ? weaponByCode(want) : undefined;
+    if (!def || !anim) return;
+    void (this.crowd ? this.models.instantiateWhole(def.view.model, `shield_${want}`) : this.models.instantiate(def.view.model, `shield_${want}`)).then((node) => {
+      if (a.shieldCode !== want || a.root.isDisposed() || a.anim !== anim) return node.dispose();
+      castSmall(node);
+      anim.holdShield(node, def.view.hold);
+    });
+  }
+
   /** A character's pair ends: the second gun, its muzzle and its flash go. */
   private dropAvatarPair(a: Avatar): void {
     const pair = a.pair;
@@ -3694,6 +3834,8 @@ export class GameView {
     // Unarmed (hostages, zombies): nothing in hand.
     const def = slot > 0 && !a.unarmed ? weaponByCode(slot) : undefined;
     if (!def) return;
+    // A shield in hand is worn on the left arm (setAvatarShield): a character's right hand is free.
+    if (def.offhand && a.anim instanceof CharacterAnimator) return;
     // Crowds: everyone's copy of a gun is a GPU instance of the model merged into one mesh (one draw per gun model and
     // material, not per player, and one mesh per gun for the scene to look at, not one per part: round 3 of
     // docs/PERF_96.md).

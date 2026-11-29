@@ -25,7 +25,7 @@
     "model": "guns/space_shield.glb",
     "held": { "medium": "guns/space_shield.medium.glb", "high": "guns/space_shield.high.glb" },
     "fallback": "weapons/knife.glb",
-    "viewOffset": [0.34, -0.46, 0.7],
+    "viewOffset": [0.78, -0.6, 0.8],
     "tracer": "#ffd36b",
     "sound": "fire.knife",
     "hold": { "style": "melee", "grip": [0, 0, -0.07] }

@@ -161,3 +161,15 @@ export function bothGunsFired(events: readonly { e: string }[]): Set<number> {
   for (const s of second) if (first.has(s)) both.add(s);
   return both;
 }
+
+/**
+ * The shield arm (docs/ARSENAL.md, "The shield arm"): where a shield worn on the left arm sits, worked out as a
+ * right-hand item under the mirror (x out to the side): at the shield's `viewOffset`, turned a little outward about its
+ * upright and tipped back, so its rim and inside face show at the edge of the view and the middle stays clear; `up`
+ * (0..1) brings it from below.
+ */
+export const SHIELD_TURN = { yaw: 0.32, pitch: -0.08, roll: 0.06 } as const;
+export function shieldPlace(offset: readonly [number, number, number], up: number): { x: number; y: number; z: number; yaw: number; pitch: number; roll: number } {
+  return { x: offset[0], y: offset[1] - (1 - up) * PAIR_AWAY_DROP, z: offset[2], yaw: SHIELD_TURN.yaw, pitch: SHIELD_TURN.pitch + (1 - up) * 0.5, roll: SHIELD_TURN.roll };
+}
+

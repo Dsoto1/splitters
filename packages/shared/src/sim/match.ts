@@ -81,7 +81,7 @@ import {
 import { dealPickup, rollPickup } from './pickupRoll.ts';
 import { AMMO_BOX_HALF, AMMO_BOX_ITEM, AMMO_BOX_REACH, AMMO_BOX_WAIT, BOT_RESUPPLY_REACH, COOK_OFF, DEPLOYED_BOX, PLACED_BOX, cookOff, isAmmoBoxPickup, resupplyLoadout, resupplyPoint, resupplyReach } from './resupply.ts';
 import { thematicLoadout, withThematic } from './characterLoadouts.ts';
-import { guardOf, sideShield } from './offhand.ts';
+import { shieldGuard, sideShield } from './offhand.ts';
 import { setAllowsDrop, setLoadout, setPickupPool, setSpawnWeapons, weaponSetInPlay, type WeaponSetDef } from './weaponSets.ts';
 import { DROP_BESIDE, DROP_CLIMB, DROP_FALL_TICKS, DROP_LIE_SECONDS, DROP_REACH, DROP_SETTLE_TICKS, DROP_SHORE, MAX_DROPS, chooseDrop, dropItem, dropSpent, takeDropAmmo, type WeaponDrop } from './drops.ts';
 import { bodyHeightOf, eyeHeightOf, stanceOf, BUTTON_USE_HOLD } from './movement.ts';
@@ -6993,7 +6993,7 @@ export class Match {
     if (victim.stats.armor > 0) amount *= 1 - victim.stats.armor;
     // A shield in hand (`guard`, the Space Shield), or on the left arm beside a blade (sim/offhand.ts), takes part of a
     // hit from in front.
-    const guard = guardOf(victim.weapons.get(victim.current)?.def, carriedDefs(victim));
+    const guard = shieldGuard(victim.weapons.get(victim.current)?.def, carriedDefs(victim));
     if (guard && attacker && attacker !== victim && facingWithin(victim, attacker.move.pos, guard.arc)) amount *= 1 - guard.block;
     let dmg = attacker && attacker !== victim && attacker.damageTicks > 0 ? amount * DAMAGE_BOOST : amount;
     const hit = dmg;

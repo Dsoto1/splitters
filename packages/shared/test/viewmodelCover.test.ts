@@ -98,6 +98,24 @@ describe('first-person guns', () => {
       if (c > VIEWMODEL_BUDGET) over.push(`${w.id} ${c.toFixed(1)} %`);
     }
     expect(over).toEqual([]);
+    // The shield arm (docs/ARSENAL.md): a shield is drawn on the left arm at its `viewOffset` (mirrored), its inner edge
+    // well out of the middle of the screen (at least a third of the way out from the centre) and its top below the aim.
+    const t = Math.tan(FOV / 2);
+    for (const w of held.filter((d) => d.offhand)) {
+      const tris = cache.get(w.view.model)!;
+      const [vx, vy, vz] = w.view.viewOffset;
+      let inner = Infinity;
+      let top = -Infinity;
+      for (const tri of tris)
+        for (const p of tri) {
+          const z = Math.max(0.1, p[2] + vz);
+          inner = Math.min(inner, (p[0] + vx) / (z * t * (W / H)));
+          top = Math.max(top, (p[1] + vy) / (z * t));
+        }
+      expect(inner, `${w.id}: its inner edge`).toBeGreaterThan(0.33);
+      expect(top, `${w.id}: its top`).toBeLessThan(0);
+      expect(covers[w.id], w.id).toBeLessThan(9);
+    }
     // The reference points: the rifle stays slim, the Flak Cannon now under the budget.
     expect(covers['core.rifle']).toBeLessThan(7);
     expect(covers['core.flak']).toBeLessThan(VIEWMODEL_BUDGET);

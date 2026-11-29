@@ -22,6 +22,6 @@ export function sideShield(current: WeaponDefinition | undefined, carried: Itera
 }
 
 /** What guards a hit from in front: the weapon in hand's own `guard`, else the shield on the left arm's. */
-export function guardOf(current: WeaponDefinition | undefined, carried: Iterable<WeaponDefinition>): WeaponDefinition['guard'] {
+export function shieldGuard(current: WeaponDefinition | undefined, carried: Iterable<WeaponDefinition>): WeaponDefinition['guard'] {
   return current?.guard ?? offhandShield(current, carried)?.guard;
 }
