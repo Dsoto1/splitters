@@ -52,7 +52,7 @@ Everything else keeps its place below these.
 (`branch · green sha · run`; the next train takes them all in this order)
 
 - `wip/ci-recurring-1128` · da3a3b96 · run 46157680181 (recurring CI failures fixed: dead fresh bodies posed, characters3 holds the round, lighter plain-fireball fallback; lane B)
-- `wip/weapons-replace-4` · 82b5b5e2 · run 46237956514 (weapon replacements batch 4: the last Replace rows, grenades and projectiles, the Rocket Launcher aimed beside its tube, plain scopes on the Lever-Action and Crossbow; lane B)
+- `wip/weapons-replace-4` · 82b5b5e2 · run 46237956514 (weapon replacements batch 4: the last Replace rows, grenades and projectiles, the Rocket Launcher aimed beside its tube, plain scopes on the Lever-Action and Crossbow; lane B) **Dropped from train 20261129-104354 (lead): with it, matches run much slower: hostcontrols 1419 s and chat 841 s on its own check (FLAKY) against 335-562 s / 125-261 s on other branches; likely every new match view preloading every gun's base model per scene (view.ts ~971, ModelLibrary per view) plus ~4 MB more models. Back to lane B to fix the slowdown; weapons-replace-5 builds on it.**
 - (earlier, none; 2026-11-28: chars-round-d landed in train 9808d9f; tablet-defaults landed in train beaa20d. Earlier today: weapons-replace-3 + profile-optics in 06f1b5f.)
 
 (train check/train-20261128-044628 landed a190007 2026-11-28: historical-names + weapons-replace-2; its editor e2e flow failed once and passed on the re-run: root-caused on wip/editor-flow-1128, Ready to land above.)
