@@ -6361,6 +6361,28 @@ async function offlineFlow(browser) {
   await page.waitForFunction(() => window.__audio.stats.played > 0, null, { timeout: T(20000) }).catch(() => {});
   const played = await page.evaluate(() => window.__audio.stats.played);
   check(played > 0, `match events play sounds (${played} played)`);
+  // Layered explosions (audio/explosionLayers.ts): a rocket-sized blast 30 m off plays its body, a fading crack, the
+  // far rumble a sound-travel later (30 m / 343 m/s) under a low-pass, and debris; only the body captions.
+  const boom = await page.evaluate(() => {
+    const a = window.__audio;
+    const heard = [];
+    const play = a.play;
+    a.play = function (id, o = {}) {
+      heard.push({ id, delay: o.delay ?? 0, lowpass: o.lowpass ?? 20000, caption: o.caption ?? null });
+      return play.call(this, id, o);
+    };
+    const before = a.stats.played + a.stats.dropped;
+    const e = a.earAt;
+    try {
+      window.__cs.sfx.event({ e: 'explode', s: -1, p: [e.x + 30, e.y, e.z], r: 6 }, () => [], performance.now());
+    } finally {
+      a.play = play;
+    }
+    return { heard, mixed: a.stats.played + a.stats.dropped - before };
+  });
+  const rumble = boom.heard.find((h) => h.delay > 0.05 && h.lowpass < 20000);
+  const bodies = boom.heard.filter((h) => h.caption === null);
+  check(boom.heard.length >= 4 && boom.mixed >= 4 && bodies.length === 1 && boom.heard.filter((h) => h.caption === 'explosion.debris').length === boom.heard.length - 1 && !!rumble && Math.abs(rumble.delay - 30 / 343) < 0.01, `a big blast plays its layers: body, crack, delayed low-passed rumble, debris (${JSON.stringify(boom)})`);
   // The owner's announcer lines load after the game's sounds, and decode (Ogg Opus).
   await page.waitForFunction(() => window.__audio.stats.voice + window.__audio.stats.voiceFailed >= 38, null, { timeout: T(30000) }).catch(() => {});
   const voice = await page.evaluate(() => ({ voice: window.__audio.stats.voice, failed: window.__audio.stats.voiceFailed }));

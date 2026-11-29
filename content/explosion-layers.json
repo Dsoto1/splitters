@@ -1,0 +1,185 @@
+{
+  "$comment": "Layered explosions (docs/AUDIO.md \"Layered explosions\"): which recordings each layer picks from (unused: none). Move an id between lists to change it, and add it to \"pinned\" so tools/content/explosion-layers.mjs --write keeps it there. \"trim\" (dB) levels each to its layer, \"skip\" (s) starts a take that far in; \"measures\" are the tool's, for reference.",
+  "layers": {
+    "crack": [
+      "explosion.alt.4",
+      "explosion.alt.5"
+    ],
+    "body": [
+      "explosion",
+      "explosion.alt.3",
+      "explosion.alt.7"
+    ],
+    "rumble": [
+      "explosion.alt.1",
+      "explosion.alt.2",
+      "explosion.thunder.1",
+      "explosion.thunder.2",
+      "explosion.thunder.3",
+      "explosion.thunder.4"
+    ],
+    "debris": [
+      "explosion.debris",
+      "explosion.alt.10"
+    ],
+    "unused": [
+      "explosion.alt.6",
+      "explosion.alt.8",
+      "explosion.alt.9"
+    ]
+  },
+  "trim": {
+    "explosion": 0.1,
+    "explosion.debris": 3.4,
+    "explosion.alt.1": -2.8,
+    "explosion.alt.2": -2.8,
+    "explosion.alt.3": 0.1,
+    "explosion.thunder.1": 3.1,
+    "explosion.thunder.2": 0.2,
+    "explosion.thunder.3": 5.9,
+    "explosion.thunder.4": 0.2,
+    "explosion.alt.4": -1.9,
+    "explosion.alt.5": 0.1,
+    "explosion.alt.6": 0,
+    "explosion.alt.7": 0.1,
+    "explosion.alt.8": 0,
+    "explosion.alt.9": 0,
+    "explosion.alt.10": -2.8
+  },
+  "skip": {
+    "explosion.alt.3": 0.05,
+    "explosion.alt.4": 0.07,
+    "explosion.alt.5": 0.2
+  },
+  "pinned": [],
+  "measures": {
+    "explosion": {
+      "length": 2,
+      "loud": -5.1,
+      "attack": 310,
+      "head": 628,
+      "centroid": 307,
+      "low": 0.51
+    },
+    "explosion.debris": {
+      "length": 1.2,
+      "loud": -13.4,
+      "attack": 100,
+      "head": 627,
+      "centroid": 2122,
+      "low": 0.18
+    },
+    "explosion.alt.1": {
+      "length": 3.48,
+      "loud": -5.2,
+      "attack": 180,
+      "head": 1015,
+      "centroid": 180,
+      "low": 0.93
+    },
+    "explosion.alt.2": {
+      "length": 3.49,
+      "loud": -5.2,
+      "attack": 180,
+      "head": 637,
+      "centroid": 86,
+      "low": 0.96
+    },
+    "explosion.alt.3": {
+      "length": 1.21,
+      "loud": -5.1,
+      "attack": 80,
+      "head": 345,
+      "centroid": 397,
+      "low": 0.63
+    },
+    "explosion.thunder.1": {
+      "length": 3.47,
+      "loud": -11.1,
+      "attack": 80,
+      "head": 216,
+      "centroid": 205,
+      "low": 0.45
+    },
+    "explosion.thunder.2": {
+      "length": 3.43,
+      "loud": -8.2,
+      "attack": 170,
+      "head": 299,
+      "centroid": 394,
+      "low": 0.19
+    },
+    "explosion.thunder.3": {
+      "length": 3.48,
+      "loud": -13.9,
+      "attack": 20,
+      "head": 320,
+      "centroid": 331,
+      "low": 0.18
+    },
+    "explosion.thunder.4": {
+      "length": 3.48,
+      "loud": -8.2,
+      "attack": 100,
+      "head": 465,
+      "centroid": 387,
+      "low": 0.19
+    },
+    "explosion.alt.4": {
+      "length": 1.57,
+      "loud": -5.1,
+      "attack": 100,
+      "head": 872,
+      "centroid": 2245,
+      "low": 0.38
+    },
+    "explosion.alt.5": {
+      "length": 0.95,
+      "loud": -7.1,
+      "attack": 230,
+      "head": 1231,
+      "centroid": 433,
+      "low": 0.72
+    },
+    "explosion.alt.6": {
+      "length": 3.1,
+      "loud": -8.2,
+      "attack": 360,
+      "head": 551,
+      "centroid": 694,
+      "low": 0.55
+    },
+    "explosion.alt.7": {
+      "length": 3.29,
+      "loud": -5.1,
+      "attack": 0,
+      "head": 338,
+      "centroid": 214,
+      "low": 0.63
+    },
+    "explosion.alt.8": {
+      "length": 3.45,
+      "loud": -5,
+      "attack": 2060,
+      "head": 42,
+      "centroid": 124,
+      "low": 0.86
+    },
+    "explosion.alt.9": {
+      "length": 3.49,
+      "loud": -7.8,
+      "attack": 3010,
+      "head": 305,
+      "centroid": 470,
+      "low": 0.3
+    },
+    "explosion.alt.10": {
+      "length": 1.15,
+      "loud": -7.2,
+      "attack": 120,
+      "head": 369,
+      "centroid": 77,
+      "low": 0.97
+    }
+  }
+}
