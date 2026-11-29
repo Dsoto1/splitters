@@ -1,0 +1,35 @@
+{
+  "pack": {
+    "title": "Meshy community models (props, textured GLB downloads from the owner's Drive weapons folder, 2026-11-28)",
+    "creator": "Meshy community, CC0 (per owner)",
+    "url": "https://www.meshy.ai (community page URL pending from the owner)",
+    "license": "CC0-1.0",
+    "licenseFile": "assets-src/meshy-community/License.txt",
+    "retrieved": "2026-11-28",
+    "download": "drive-1128-cache",
+    "meshy": true,
+    "convert": true,
+    "textureSize": 1024
+  },
+  "order": 870,
+  "props": [
+    {
+      "id": "weapons_cache",
+      "src": "Meshy_AI_Weapons_Cache_Resupply_Diorama_3D_20261128_image-to-3d-texture.glb",
+      "name": "Weapons Cache",
+      "category": "Crates & Barrels",
+      "height": 0.95,
+      "collide": "box",
+      "triangles": 7000,
+      "maxError": 0.03,
+      "breakable": {
+        "health": 60,
+        "debris": "#4a5034"
+      },
+      "source": {
+        "model": "Weapons Cache Resupply Diorama (Meshy community, owner's Drive; the resupply crate in play too)",
+        "date": "2026-11-28"
+      }
+    }
+  ]
+}

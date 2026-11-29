@@ -1177,6 +1177,7 @@
     {"file":"props/water_trough.glb","source":"tiletrigger-kit","src":"water_trough.glb","triangles":96,"bytes":9416,"sha256":"25f66430038b5b73"},
     {"file":"props/water_wheel.glb","source":"kenney-fantasy-town-kit","src":"wheel.glb","triangles":192,"surfaces":["metal","wood"],"bytes":24724,"sha256":"b615c89edd467690"},
     {"file":"props/watermill.glb","source":"kenney-fantasy-town-kit","src":"watermill.glb","triangles":600,"surfaces":["wood"],"bytes":47740,"sha256":"1fe11b2e279fe7b1"},
+    {"file":"props/weapons_cache.glb","source":"meshy-community-drive-1128","title":"Weapons Cache Resupply Diorama (Meshy community, owner's Drive; the resupply crate in play too) (download dated 2026-11-28)","src":"Meshy_AI_Weapons_Cache_Resupply_Diorama_3D_20261128_image-to-3d-texture.glb","triangles":8850,"normalMap":true,"bytes":623180,"sha256":"d506bc1227817bfd","size":[1.228,0.95,0.999]},
     {"file":"props/wheat.glb","source":"kenney-nature-kit","src":"crops_wheatStageB.glb","triangles":360,"bytes":25120,"sha256":"7b2708121fd54b26"},
     {"file":"props/wind_pump.glb","source":"tiletrigger-kit","src":"wind_pump.glb","triangles":524,"bytes":35324,"sha256":"c7df281ef4aac71c"},
     {"file":"props/windmill.glb","source":"kenney-fantasy-town-kit","src":"windmill.glb","triangles":732,"surfaces":["painted_wood","wood"],"bytes":62488,"sha256":"8113f7c33658a09b"},
