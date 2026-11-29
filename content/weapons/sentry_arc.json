@@ -21,7 +21,8 @@
     "viewOffset": [0, 0, 0],
     "tracer": "#8f7bff",
     "hold": { "style": "long", "grip": [0, 0, 0] },
-    "sound": "fire.arc.c",
+    "sound": "fire.pulse.2",
+    "impactSound": "fire.pulse.b",
     "beam": true
   },
   "notes": {

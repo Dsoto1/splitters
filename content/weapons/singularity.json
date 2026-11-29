@@ -34,6 +34,9 @@
     "tracer": "#b07aff",
     "hold": { "style": "long", "grip": [0, -0.1, -0.24], "support": [0, -0.085, 0.14], "shoulder": [0, 0.04, -0.43] },
     "fallback": "weapons/singularity.glb",
+    "explosionSound": "fire.vortex.d",
+    "impactSound": "fire.vortex.c",
+    "activeSound": "explosion.alt.8",
     "muzzleAt": [0, 0.045, 0.425],
     "sound": "fire.vortex"
   },

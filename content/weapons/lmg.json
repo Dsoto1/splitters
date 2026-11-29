@@ -26,9 +26,10 @@
     "viewOffset": [0.27, -0.36, 0.84],
     "tracer": "#ffd36b",
     "hold": { "style": "long", "grip": [0, -0.025, -0.315], "support": [0, 0.0, 0.14], "shoulder": [0, 0.12, -0.47] },
+    "impactSound": "impact.hard.3",
     "muzzleAt": [0, 0.075, 0.5],
     "fallback": "weapons/lmg.glb",
-    "sound": "fire.smg.ppsh",
+    "sound": "fire.heavy.5",
     "reloadSound": "reload.scifi"
   },
   "notes": {
