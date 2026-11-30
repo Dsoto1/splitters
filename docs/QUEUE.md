@@ -59,8 +59,6 @@ Everything else keeps its place below these.
 
 - `wip/new-guns-1` · 0e79362c · run 46390360337 (lane B: new guns #28–#36, codes 73–81, their weapon icons)
 - `wip/unlocks` · d7629bf8 · run 46428390701 (lane B: post-match progression and LBP-style unlocks; **contains and supersedes `wip/progression`: don't merge or land progression separately**; the coverage map is main's with its Prize Bubble placed again through MapMaker)
-- `wip/weapons-replace-5` · 6d29898b · run 46459471935 (lane B: weapon replacements batches 4 and 5 together, land 5 alone; the "4x slowdown" was failed-and-retried flows; the real cost (every desktop match preloading every gun, +5 MB) fixed: a match loads only the guns it can hand out, 70 → 35 GLBs, 39 → 18 MB; CI flows 0.90x main's)
-- `wip/stjohns-4-dekoven` · 6b340ca5 · run 46468444603 (lane B: St. Jasper's DeKoven offices as photo 8, a new Admin Bay option, data only; re-renders the set-pieces atlas and rewrites the st_johns/test_coverage paint looks: not in a train with another branch that does; pictures: docs/map-briefs/st_johns/pictures/step4-dekoven-office-fronts.png)
 - ~~`wip/stjohns-7c-rest` · 52c48eb2~~ **withdrawn (owner, 2026-11-30): doesn't match the photos (the notice board is in the wrong place, the entrance juts out, Welles's new 'door' may be windows); lane B is redoing it against the real photos. Don't land.**
 
 (Landed today and earlier: see "Done (last week)".)
