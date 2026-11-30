@@ -223,7 +223,7 @@ export const CHARACTER_NEIGHBOURS: readonly (readonly string[])[] = [
   ['core.basaltguardian', 'core.abyssalhunter', 'core.celestialknight', 'core.magmajuggernaut', 'core.mystic', 'core.frostvalkyrie', 'core.sunpriest'],
   // Owner, 2026-11-27: the Historical row, periods side by side, oldest first (one list: the whole row in this order).
   [
-    'core.gladiatrix', 'core.gladiator', // Rome's arena: Valeria Sandstorm, Decimus Stonejaw (owner, 2026-11-28)
+    'core.gladiatrix', 'core.gladiator', 'core.romanforum', // Rome: the arena's Valeria Sandstorm and Decimus Stonejaw (owner, 2026-11-28), the Forum's Lucius Gravitas (character round (e))
     'core.vikingf', 'core.vikingm', // vikings: Astrid Stormbrand, Ulf Ravenshield
     'core.templar', 'core.lionheart', 'core.emir', 'core.gothickaiser', 'core.paladin', 'core.galloway', 'core.brannock', 'core.ts2wizard', // medieval and the Crusades (Sir Galloway and Ser Brannock are MapMaker's only)
     'core.imperialguard', 'core.mei', // the Asian dynasties
@@ -234,7 +234,7 @@ export const CHARACTER_NEIGHBOURS: readonly (readonly string[])[] = [
     // and Patton after Roosevelt (character round (d), 2026-11-28). Shaka stays with Southern Africa (owner, 2026-11-26:
     // "Shaka stays with his period").
     'core.caesar', 'core.khan', 'core.washington', 'core.franklin', 'core.abe', 'core.tesla', 'core.roosevelt', 'core.churchill', 'core.patton', 'core.einstein',
-    'core.shaka', 'core.zuluwarrior', 'core.kato', // Southern Africa: Shaka Mpande, Themba Ironspear, Kato Emberline
+    'core.shaka', 'core.zuluwarrior', 'core.royalengineer', 'core.kato', // Southern Africa: Shaka Mpande, Themba Ironspear, Lt. Percival Thornbury (Rorke's Drift, character round (e)), Kato Emberline
     'core.dustycolt', 'core.outlawranger', 'core.snakeshaman', 'core.thornweaver', // the Wild West and the plains
   ],
   ['core.unionofficer', 'core.rebelcommander'], // the Civil War
