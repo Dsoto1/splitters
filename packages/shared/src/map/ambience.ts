@@ -2,9 +2,11 @@
  * A map's ambience bed (sound pass 2, docs/AUDIO.md "Ambience beds"): a quiet looped bed of the place under the match
  * (distant traffic, birds, crickets, machinery, a station's hum, wind, surf). A map may name one (`ambience`, map
  * format v57; MapMaker's Map settings), or "none"; absent, it follows the map's theme, sky and scenery (ambienceFor).
+ * `campus` (a quiet quad by day; fix batch 2026-11-30) is offered to choose, never picked by theme. New ids go last: a
+ * map names its bed by id.
  * The client plays it as `ambience.<id>` (content/sounds.json).
  */
-export const AMBIENCE_IDS = ['city', 'nature', 'night', 'industrial', 'station', 'desert', 'cold', 'coast', 'jungle', 'cave'] as const;
+export const AMBIENCE_IDS = ['city', 'nature', 'night', 'industrial', 'station', 'desert', 'cold', 'coast', 'jungle', 'cave', 'campus'] as const;
 export type AmbienceId = (typeof AMBIENCE_IDS)[number];
 /** A map's own choice: a bed, or none at all. */
 export type AmbienceChoice = AmbienceId | 'none';
@@ -19,6 +21,7 @@ export const AMBIENCE_LABELS: Readonly<Record<AmbienceChoice, string>> = {
   coast: 'Coast (surf, gulls)',
   jungle: 'Jungle',
   cave: 'Cave (drips)',
+  campus: 'Campus (quiet quad, birds)',
   none: 'None',
 };
 
@@ -34,8 +37,8 @@ const THEME_AMBIENCE: Readonly<Record<string, AmbienceId>> = {
   jungle_temple: 'jungle',
   tomb: 'cave',
 };
-/** Outdoor beds that turn to crickets after dark. */
-const NIGHT_TURNS: ReadonlySet<AmbienceId> = new Set(['nature', 'desert', 'jungle']);
+/** Outdoor beds that turn to crickets after dark (a map's own choice of one too). */
+const NIGHT_TURNS: ReadonlySet<AmbienceId> = new Set(['nature', 'desert', 'jungle', 'campus']);
 
 export interface AmbienceSource {
   ambience?: AmbienceChoice;
@@ -46,13 +49,16 @@ export interface AmbienceSource {
 
 /** The bed a map plays (null: none): its own choice, else by theme, after dark the woods' crickets, by the sea its surf, in space a station's hum. */
 export function ambienceFor(map: AmbienceSource): AmbienceId | null {
-  if (map.ambience) return map.ambience === 'none' ? null : map.ambience;
   const sky = map.backdrop?.sky;
+  const dark = sky === 'night' || (map.timeOfDay !== undefined && (map.timeOfDay < 5.5 || map.timeOfDay > 20.5));
+  if (map.ambience) {
+    if (map.ambience === 'none') return null;
+    return dark && NIGHT_TURNS.has(map.ambience) ? 'night' : map.ambience;
+  }
   if (sky === 'space') return 'station';
   const theme = (map.classicStructure?.theme ?? '').replace(/^core\./, '');
   let bed: AmbienceId | null = THEME_AMBIENCE[theme] ?? null;
   if (!bed) return null;
-  const dark = sky === 'night' || (map.timeOfDay !== undefined && (map.timeOfDay < 5.5 || map.timeOfDay > 20.5));
   if (bed !== 'cave' && bed !== 'station' && bed !== 'industrial' && map.backdrop?.scenery === 'ocean') bed = 'coast';
   if (dark && NIGHT_TURNS.has(bed)) bed = 'night';
   return bed;

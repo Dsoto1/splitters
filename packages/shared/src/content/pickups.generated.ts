@@ -134,4 +134,9 @@ export const CORE_ITEMS: readonly ItemDefinition[] = [
   { id: 'core.powerup_moon', displayName: 'Moon Boots', effect: { kind: 'powerup', powerup: 'moon', seconds: 15 }, respawnSeconds: 45, botValue: 0.4 },
   { id: 'core.powerup_vampire', displayName: 'Vampire', effect: { kind: 'powerup', powerup: 'vampire', seconds: 15 }, respawnSeconds: 60, botValue: 0.65 },
   { id: 'core.powerup_bottomless', displayName: 'Bottomless Mag', effect: { kind: 'powerup', powerup: 'bottomless', seconds: 12 }, respawnSeconds: 60, botValue: 0.7 },
+  weapon('core.gladiator_shield', 25, 0.7583333333333334),
+  weapon('core.riot_shield', 25, 0.7583333333333334),
+  weapon('core.zulu_shield', 25, 0.7583333333333334),
+  weapon('core.gladius', 20, 0.5),
+  weapon('core.heat_rpg', 40, 0.8833333333333333),
 ];

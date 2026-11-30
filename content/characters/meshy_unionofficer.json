@@ -8,6 +8,7 @@
   "group": "soldiers",
   "branch": "army",
   "blood": "red",
+  "loadout": ["core.revolver", "core.lever_action"],
   "nameTheme": "soldier",
   "bio": "Writes home every night. Every letter says the line held.",
   "body": "male",

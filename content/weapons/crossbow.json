@@ -38,10 +38,12 @@
     "viewOffset": [0.2, -0.2, 0.55],
     "tracer": "#e8e2d0",
     "hold": { "style": "long", "grip": [0, -0.01, -0.185], "support": [0, 0.0, 0.2], "shoulder": [0, -0.03, -0.465] },
+    "reloadSound": "reload.end.c",
+    "impactSound": "impact.hard.1",
     "muzzleAt": [0, 0.06, 0.42],
     "zoomFov": 0.7,
     "muzzle": { "effect": "none" },
-    "sound": "fire.nail"
+    "sound": "fire.disc"
   },
   "notes": {
     "description": "A silent bolt that downs an unarmoured player in one hit, if you lead and lift for its flight.",

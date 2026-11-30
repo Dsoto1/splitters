@@ -132,6 +132,26 @@ export class InputState {
   private orderClosed: boolean | null = null;
   /** How the quick-chat wheel last closed, until the session reads it (as orderClosed). */
   private chatClosed: boolean | null = null;
+  /** The ping wheel (its key held, the controller's d-pad up held, touch's Ping button): closed with a pick (true), without (false), or still open / never (null). */
+  private pingClosed: boolean | null = null;
+  /** The ping key went down at (performance.now(), 0: not held): a tap pings, a hold opens the ping wheel. */
+  private pingKeyAt = 0;
+  /** The ping wheel may open (alive, on foot: the session sets it each frame). */
+  pingOn = false;
+  /** A controller wheel opened from another wheel (no button held for it): A picks, d-pad up lets go. */
+  private padLatched = false;
+
+  /** Open a wheel from another one's slice (the ping wheel's Quick chat…): by the controller, it stays until A or d-pad up. */
+  openWheelFrom(by: 'key' | 'pad' | 'touch' | null, kind: 'chat'): boolean {
+    const how = by === 'pad' ? 'pad' : by === 'key' ? 'key' : 'touch';
+    if (!this.openWheel(how, kind)) return false;
+    if (how === 'pad') this.padLatched = true;
+    return true;
+  }
+  /** Who opened the wheel that is open (key, controller, touch), or null. */
+  get wheelOpener(): 'key' | 'pad' | 'touch' | null {
+    return this.wheelBy;
+  }
   /**
    * Typing in the chat box (chatBox.ts): the keyboard is the box's, not the game's (keys held went up when it
    * opened). The mouse and a controller still play.
@@ -194,7 +214,7 @@ export class InputState {
   /** Weapon wheel: whether it's open, and where it points (x right, y down; length up to 1). */
   wheelOpen = false;
   /** Which wheel is open: the weapon wheel or (Fireteams) the order wheel. Only one at a time. */
-  wheelKind: 'weapon' | 'order' | 'chat' = 'weapon';
+  wheelKind: 'weapon' | 'order' | 'chat' | 'ping' = 'weapon';
   readonly wheelAim = { x: 0, y: 0 };
   /** Set by the session each frame: whether the wheel may open now (alive, on foot). */
   canOpenWheel = true;
@@ -210,6 +230,10 @@ export class InputState {
   private fireLatch = false;
   /** Phones and tablets (touchControls.ts): play is on without pointer lock, and the on-screen controls feed this class. */
   touchEngaged = false;
+  /** An overlay that takes the keys and the mouse (the ranges' weapon picker): out of play while it's up. */
+  blocked = false;
+  /** On a range: the controller's View button opens the weapon picker (onAction 'rangePicker') instead of holding up the scoreboard. */
+  rangePicker = false;
   /** Called when touch play starts or stops (the session shows or hides the pause menu). */
   onEngage?: () => void;
   private readonly touchMove = { x: 0, y: 0 };
@@ -440,8 +464,9 @@ export class InputState {
       case 'dance':
         if (once) this.sayQueued = EMOTE_DANCE;
         return;
+      // A tap pings what you aim at; held, the ping wheel opens (frame(); the callouts: session.ts updatePingWheel).
       case 'ping':
-        if (once) this.sayQueued = PING;
+        if (once) this.pingKeyAt = performance.now();
         return;
       case 'classMenu':
         if (once && this.classCount) {
@@ -478,7 +503,11 @@ export class InputState {
 
   /** An action's key (`code`) let go. */
   private release(a: string, code: string): void {
-    if (a === 'quickMessage' && this.msgKeyAt && !this.active(a)) {
+    if (a === 'ping' && this.pingKeyAt && !this.active(a)) {
+      this.pingKeyAt = 0;
+      if (this.wheelOpen && this.wheelKind === 'ping' && this.wheelBy === 'key') this.closeWheel(true);
+      else if (!this.wheelOpen) this.sayQueued = PING;
+    } else if (a === 'quickMessage' && this.msgKeyAt && !this.active(a)) {
       const wheeled = this.msgWheeled;
       this.msgKeyAt = 0;
       this.msgWheeled = false;
@@ -572,14 +601,15 @@ export class InputState {
   }
 
   /** Open the weapon wheel, or (`kind` 'order') the order wheel, when the session allows it now. True if it opened. */
-  openWheel(by: 'key' | 'pad' | 'touch', kind: 'weapon' | 'order' | 'chat' = 'weapon'): boolean {
-    if (this.wheelOpen || !(kind === 'order' ? this.ordersOn : kind === 'chat' ? this.chatOn : this.canOpenWheel)) return false;
+  openWheel(by: 'key' | 'pad' | 'touch', kind: 'weapon' | 'order' | 'chat' | 'ping' = 'weapon'): boolean {
+    if (this.wheelOpen || !(kind === 'order' ? this.ordersOn : kind === 'chat' ? this.chatOn : kind === 'ping' ? this.pingOn : this.canOpenWheel)) return false;
     this.wheelOpen = true;
     this.wheelKind = kind;
     this.wheelBy = by;
     this.wheelAim.x = this.wheelAim.y = 0;
-    if (kind === 'order' || kind === 'chat') {
+    if (kind === 'order' || kind === 'chat' || kind === 'ping') {
       if (kind === 'order') this.orderClosed = null;
+      else if (kind === 'ping') this.pingClosed = null;
       else this.chatClosed = null;
       this.msgMenu = false;
     } else this.wheelClosed = null;
@@ -593,6 +623,7 @@ export class InputState {
     this.wheelBy = null;
     if (this.wheelKind === 'order') this.orderClosed = pick;
     else if (this.wheelKind === 'chat') this.chatClosed = pick;
+    else if (this.wheelKind === 'ping') this.pingClosed = pick;
     else this.wheelClosed = pick;
     this.wheelKind = 'weapon';
   }
@@ -605,6 +636,13 @@ export class InputState {
   }
 
   /** How the quick-chat wheel closed since last asked: true (send the line it points at), false (cancelled) or null. */
+  /** The ping wheel's close since the last call (true: with a pick), or null. */
+  takePingClose(): boolean | null {
+    const c = this.pingClosed;
+    this.pingClosed = null;
+    return c;
+  }
+
   takeChatClose(): boolean | null {
     const c = this.chatClosed;
     this.chatClosed = null;
@@ -650,7 +688,7 @@ export class InputState {
 
   /** In play: the mouse is captured, or (phones and tablets) touch play is on. */
   get locked(): boolean {
-    return document.pointerLockElement === this.canvas || this.touchEngaged;
+    return !this.blocked && (document.pointerLockElement === this.canvas || this.touchEngaged);
   }
 
   get zooming(): boolean {
@@ -710,6 +748,7 @@ export class InputState {
     // The wheel key held past a tap opens the wheel; so does B (Fireteams), the order wheel.
     if (this.wheelKeyAt && !this.wheelOpen && performance.now() - this.wheelKeyAt >= WHEEL_HOLD_MS) this.openWheel('key');
     if (this.msgKeyAt && !this.msgWheeled && !this.wheelOpen && performance.now() - this.msgKeyAt >= WHEEL_HOLD_MS && this.openWheel('key', 'order')) this.msgWheeled = true;
+    if (this.pingKeyAt && !this.wheelOpen && performance.now() - this.pingKeyAt >= WHEEL_HOLD_MS && !this.openWheel('key', 'ping')) this.pingKeyAt = 0;
     if (!this.active('fire') && !this.pad.fire) this.fireLatch = false;
     const scale = this.sensitivityScale * this.mouse.sensitivity;
     const invert = this.mouse.invertY ? -1 : 1;
@@ -776,7 +815,8 @@ export class InputState {
     p.fire = !!down[PAD.rt];
     p.zoom = !!down[PAD.lt];
     // View / Back shows the scoreboard while held; Menu opens the pause menu (the page lets the mouse go).
-    p.back = !!down[PAD.back];
+    p.back = !this.rangePicker && !!down[PAD.back];
+    if (this.rangePicker && pressed(PAD.back)) this.onAction.get('rangePicker')?.();
     if (pressed(PAD.start)) document.exitPointerLock?.();
     if (pressed(PAD.lt) && !this.spectating) this.aimLatch.press();
     p.jump = !!down[PAD.a];
@@ -865,17 +905,25 @@ export class InputState {
     p.leanL = l.lean;
     if (r.switched) this.wheelSteps += 1;
     if (l.switched) this.wheelSteps -= 1;
-    // D-pad up: a tap pings; held, the quick-chat wheel, or (Fireteams, leading a squad) the order wheel (the right
-    // stick points, let go to send or give it).
-    const upWheel = this.ordersOn ? 'order' : 'chat';
+    // A wheel opened from another (the ping wheel's Quick chat…): A takes what it points at, d-pad up again lets it go.
+    if (this.padLatched && this.wheelOpen && this.wheelBy === 'pad') {
+      if (pressed(PAD.a)) this.closeWheel(true);
+      else if (pressed(PAD.up)) this.closeWheel(false);
+      p.prev = down;
+      return;
+    }
+    if (!this.wheelOpen) this.padLatched = false;
+    // D-pad up: a tap pings; held, the ping wheel (its last slice: the quick-chat wheel), or (Fireteams, leading a
+    // squad) the order wheel (the right stick points, let go to send or give it).
+    const upWheel = this.ordersOn ? 'order' : this.pingOn ? 'ping' : 'chat';
     if (pressed(PAD.up)) {
       // (With no wheel to hold for, the ping goes at once.)
-      if (this.ordersOn || this.chatOn) this.padOrderAt = performance.now();
+      if (this.ordersOn || this.chatOn || this.pingOn) this.padOrderAt = performance.now();
       else this.sayQueued = PING;
     }
     if (down[PAD.up] && this.padOrderAt && !this.wheelOpen && performance.now() - this.padOrderAt >= WHEEL_HOLD_MS && !this.openWheel('pad', upWheel)) this.padOrderAt = 0;
     if (!down[PAD.up] && p.prev[PAD.up]) {
-      if (this.wheelOpen && this.wheelBy === 'pad' && (this.wheelKind === 'order' || this.wheelKind === 'chat')) this.closeWheel(true);
+      if (this.wheelOpen && this.wheelBy === 'pad' && (this.wheelKind === 'order' || this.wheelKind === 'chat' || this.wheelKind === 'ping')) this.closeWheel(true);
       else if (this.padOrderAt && performance.now() - this.padOrderAt < WHEEL_HOLD_MS) this.sayQueued = PING;
       this.padOrderAt = 0;
     }

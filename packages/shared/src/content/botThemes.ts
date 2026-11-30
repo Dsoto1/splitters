@@ -140,8 +140,7 @@ export function castLooksFrom(roster: readonly CharacterLook[], cast: BotCast | 
 
 /**
  * The looks a random bot dealt `base` may wear under a bot-characters setting (owner, 2026-11-27: "random variants
- * for bots"): the character's looks, the base first (lookVariants), core tier, no MapMaker-only ones; a look a player
- * unlocks (Patchwork Polly) too. A variant the setting leaves out (a Soldier-named zombie under Zombies & Skeletons)
+ * for bots"): the character's looks, the base first (lookVariants), core tier, no MapMaker-only ones. A variant the setting leaves out (a Soldier-named zombie under Zombies & Skeletons)
  * stays out, unless the setting fits none of the roster (castLooks' fallback: every look). Just the base for a
  * character without variants.
  */
@@ -164,13 +163,13 @@ export const BOT_TYPES = [
   { id: 'army', label: 'Soldiers' },
   { id: 'agency', label: 'Spies' },
   { id: 'folk', label: 'Everyday Folk' },
-  { id: 'space', label: 'Outer Space' },
-  { id: 'legends', label: 'Legends' },
-  { id: 'historical', label: 'Historical' },
   { id: 'animals', label: 'Animalia' },
   { id: 'toys', label: 'Toys' },
   { id: 'holiday', label: 'Holiday' },
   { id: 'machines', label: 'Machines' },
+  { id: 'historical', label: 'Historical' },
+  { id: 'legends', label: 'Legends' },
+  { id: 'space', label: 'Otherworldly' },
   { id: 'horror', label: 'Horrors' },
 ] as const;
 export type BotTypeId = (typeof BOT_TYPES)[number]['id'];

@@ -20,6 +20,16 @@ All gameplay numbers live in `content/weapons/*.json`, `content/throwables.json`
 Right mouse fires a second trigger when the held weapon has one, otherwise it
 zooms.
 
+## Heat-Seeker (2026-11-29)
+
+Owner, 2026-11-28: a heat-seeking RPG as a new launcher, the Swarm Launcher's homing on the RPG. **Heat-Seeker**
+(`core.heat_rpg`, code 72; content/weapons/heat_rpg.json): the owner's Modular Classic RPG (rpg7, as Blast Rockets and
+the Guided Rocket carry it) firing one rocket at a time that turns toward the nearest enemy ahead of it within 55 m
+that it can see (`projectile.homing`, sim/match.ts `steer`, the swarm's rule) at 2.2 rad/s (the swarm's 2.6): a target
+2.5 m off the line at 22 m is caught, a late sidestep still beats it. 22 m/s (the Rocket Launcher's 30), splash 95 over
+4 m, impact 30, vehicles twice; one in the tube, 6 carried. A pickup (40 s) and in the Armory; not in a weapon set yet (a set's list moves every set's rolls and spawn guns: the owner's call where it goes). Aimed
+over the tube, no sight (content/optics.json `none`).
+
 ## Gunplay (GUNPLAY_SPEC.md; status in GUNPLAY_GAPS.md)
 
 The gunplay model lives in `sim/gunplay.ts`, driven by each
@@ -93,7 +103,9 @@ lines the top of the front and rear sights up under the eye.
 of GUNPLAY_DIRECTION.md, described in [GUNPLAY_AUDIT.md](GUNPLAY_AUDIT.md#gunplay-test-arena).
 
 **Ammo boxes** (2026-11-13; `sim/resupply.ts`). A map's Ammo Box (`core.ammo`,
-placed as a pickup in MapMaker) is a solid crate in play, the WWII Ammo Crate:
+placed as a pickup in MapMaker) is a solid crate in play, the Weapons Cache (the owner's diorama of 2026-11-28: an
+"Ammo Resupply" crate on a pallet with rockets standing by it, 1.23 × 0.95 × 1.0 m; also a MapMaker prop, Crates &
+Barrels; it was the WWII Ammo Crate):
 press Use beside it (within 1.5 m) to resupply, which fills every carried gun's
 reserve and underbarrel rounds and tops your grenades up to their kind's most
 (none carried: the weapon set's first kind; never sandbags, the airstrike flare or
@@ -109,7 +121,10 @@ whoever destroyed it. Tanks refill their cannon pulled up beside a placed crate
 (a use). Bots short of ammo walk to a box and press Use; a box being shot (under
 60 % health) is off their list, and a cook-off is a hazard they wait out.
 **Ammo pickups.** Typed boxes (Light, Rifle, Shells, Sniper, Explosives,
-Energy Cells; told apart by their stripe colour) fill every weapon of that type
+Energy Cells, Fuel, Chem; colour-coded, owner 2026-11-28: the Universal Tactical Ammo Box for rifle, explosives,
+cells, fuel and chem, the Universal Cardstock Ammo Box for light rounds, shells and sniper rounds, each built in its
+ammo's colour over its own shading (prepare-guns.mjs `shade`: the printing, band and wear kept), one model a type, `pickups/ammo_<type>_box.glb`; the code-built striped box only while
+one loads) fill every weapon of that type
 with a full pickup; Explosives also refill underbarrel grenades. (A random
 pickup that rolls the general Ammo Box stays a walk-over pickup: half a pickup
 to every weapon and one underbarrel grenade.)
@@ -252,6 +267,49 @@ zoom unchanged; the Brass Sentinel kind stays built but no gun carries it (its o
 **Pictures** (lane B's scratchpad `weapons4/`): the raw downloads (`raw/`), gridded side and top views (`grid/`),
 before/after inspect views, first person hip and aimed (melee: swing frames), third person (`before/`, `after/`), the
 after side views on one sheet (`sheet.png`), grip sheets (`grips-before/`, `grips-after/`) and the scopes (`scopes/`).
+
+## The shield arm (2026-11-29)
+
+Owner's lead, 2026-11-29: the shields covered too much of the first-person view. A shield (`offhand` in its weapon
+file: the Gladiator, Riot, Zulu and Space Shields) is now worn on the **left arm**, out to the side:
+
+- **First person:** drawn as a pair's second gun is (game/view.ts `stepShield`, game/pairView.ts `shieldPlace`): under
+  its own mirror of the camera's space, your look's arms made a left arm holding it, at the shield's `viewOffset` there,
+  turned edge-on (`SHIELD_ARM_TURN` in shared sim/offhand.ts) so its rim and a strip of its inside show at the lower
+  left and the middle of the screen stays clear. The cover test (`viewmodelCover.test.ts`) measures each shield turned:
+  under the 11 % budget, its inner edge at least a third of the way out from the centre, its top below the aim. While a
+  shield is worn, full-body first person draws the arms.
+- **In hand by itself** the right hand is free (no right-hand copy); a bash (its melee) drives the shield forward.
+- **With a one-handed blade** (`withShield`: the Gladius, Spear, Scimitar and Knife) in hand, a shield you carry is on
+  the left arm at the same time and **guards as if it were in hand** (sim/offhand.ts `shieldGuard`, used by the match's
+  damage); the blade is held in the right hand alone. Others see it by the snapshot's `oh` (the shield's code; binary
+  snapshot version 5, docs/MULTIPLAYER_PROTOCOL.md section 30). With two shields carried, the first in your inventory.
+- **Third person:** on the left forearm (CharacterAnimator `holdShield`/`placeShield`): out from the left shoulder,
+  forward and down (`SHIELD_HOLD_3P`), turned a little outward, the left hand solved onto its grip.
+- **Character Select** shows a character holding its thematic loadout's last weapon (the rifle without one) and its
+  shield on the left arm where the loadout has one beside a blade (frontend/menuScene.ts).
+
+A pistol beside a shield (Sgt. Mackie's riot shield and pistol) stays one or the other: the pistol is not a
+`withShield` weapon. Making guns work beside a shield would be its own balance question (a guard while shooting).
+
+## Shields and the gladius (2026-11-28, thematic loadouts)
+
+Four melee weapons from the owner's Drive models (Meshy community CC0: pack `meshy-community-drive-1128` in
+content/guns.json; built by `tools/content/prepare-guns.mjs`), given first to the characters they suit
+(docs/CHARACTERS.md, "Thematic loadouts") and in the Armory like any weapon. The shields guard like the Space Shield
+(`guard`: share of damage blocked from the front, within its arc) and slow you a little (`handling.move`).
+
+| Weapon | Model | Guard | Notes |
+|---|---|---|---|
+| Gladiator Shield | a round Roman parma, 0.62 m | blocks 60 % within 120° | move 0.93 |
+| Riot Shield | the owner's SWAT shield, 0.95 m, its peek window cut out and glazed | blocks 70 % within 110° | move 0.88, a strong shove (knockback 10); see below |
+| Zulu Shield | an Ishlangu hide shield, 1.05 m | blocks 55 % within 120° | move 0.95 |
+| Gladius | a Roman short sword, 0.66 m | — | 55 damage, quick (24 ticks), 2.3 m reach |
+
+**Glass.** A model entry's `glass` (rules of `light` and `chroma`, like `glow`) moves the triangles whose texture
+there is window-coloured into their own clear, two-sided, see-through material (`glaze` in prepare-guns.mjs): the
+Riot Shield's window shows what is behind it from both sides. The deployed SWAT shield (`guns/riot_shield_deployed.glb`)
+is built with the same glass but not yet used: placing it as cover needs a cover kind beside the sandbags.
 
 ## Weapon replacements of 2026-11-28 (batch 3)
 
@@ -609,6 +667,7 @@ recipes.
 | 7 | Spin Gun | Spins up before firing, 120-round belt |
 | 7 | Nailgun | Fast ricocheting nails |
 | 8 | Swarm Launcher | Four homing mini-missiles per shot |
+| 8 | Heat-Seeker | One RPG rocket that turns onto the nearest enemy ahead (the swarm's homing, a little slower to turn) |
 | 8 | Singularity Cannon | A field that drags players in for 2.4 s, then collapses with a blast |
 | 9 | Arc Caster | Lightning that jumps to three more enemies; heat instead of ammo |
 | 9 | Flamethrower | Short-range flame stream: sets players burning, lights oil |
@@ -646,6 +705,27 @@ It answers "why pick this up?" with a two-hit kill up close that throws people
 off ledges, and a blast for the step just out of reach (blast and swing kill
 together).
 
+## Gunsmith (2026-11-29)
+
+Owner's lead, 2026-11-29: "attachments, sights and (later) camo on one screen per gun, with the gun turning live." The
+Armory's **⚙ Gunsmith** button (G; on a gun with a sight choice or an attachment slot) turns the Armory into the
+Gunsmith for the gun shown (frontend/armory.ts's Gunsmith mode, its data in frontend/gunsmithData.ts):
+
+- **Slots** across the top: Sights (its optic choices), then each attachment slot the gun has (content/attachments.json:
+  Muzzle, Underbarrel, Side rail, Magazine), then **Camo, coming later**. A slot shows its pick; picking it lists its
+  choices with what each changes ("less climb", "more rounds, slower reload"). A pick goes on the gun on the plinth at
+  once. At most `perGun` attachments (3), as in the Armory.
+- **The gun** turns slowly by itself (drag or , . still turn it) and is drawn larger than in the Armory, by its own
+  height, so the attachments read.
+- **Stats** with your picks against the gun as it comes (armoryData.ts `armoryStats(def, mods)`: the magazine and reload
+  as fitted, the aim time and falloff as modded; a new **Stability** bar, each shot's climb): green ▲ better, amber ▼
+  worse, the white mark the gun's own; **On it** lists the sight and attachments.
+- What you pick is your loadout's (opticPrefs.ts, the same picks as the Armory's selects and the Profile), so everyone
+  sees it on your gun; nothing new is stored or sent.
+- Esc (controller B) or ◀ Armory goes back to the grid; arrows or the d-pad move over the slots (left, right; LB, RB)
+  and their choices (up, down). On a phone the page takes the left and the gun stays in view on the right; the stats
+  are the desktop's.
+
 ## Armory (2026-11-27)
 
 The main menu's **Armory** (owner, 2026-11-27: "a weapons page like Character Select") lists every weapon a player can
@@ -677,7 +757,18 @@ carries only the entry hook in `frontEnd.ts` (the screen id, the nav entry, hand
   setting as Profile → Favourite loadout → Optics). **▶ Fire sound** plays its fire sound (controller X).
 - **Try it in the range** (the button, Enter or controller A on the one shown): the Practice range alone, as Quick
   Play's link opens it, with the weapon in hand now and at every spawn (`playRange('practice_range', weapon)`, host
-  option `hand`, shared `Match.holdOnSpawn`). Leaving the range comes back to the Armory, that weapon shown.
+  option `hand`, shared `Match.holdOnSpawn`). Its pause menu's "Back to the Armory" comes back here, on the weapon you
+  held last in the range.
+- **In the range: the weapon picker** (owner, 2026-11-28: "I really dislike having to load into the level just to test
+  it"; client `game/rangePicker.ts` + `.css`, its own chunk loaded at the first opening). On the Practice range and Test my
+  loadout, **P** (controller **View**, a phone's **Guns** button under II) opens every weapon this page lists, by the same
+  categories, your Armory favourites first, a search; each tile has the weapon's picture, name, damage a pull and fire
+  rate (else range); the one in focus shows its role and every bar. A click, tap, Enter or A puts it in your hands at once
+  (the page's `hand` message → `MatchHost.hand` → `Match.holdOnSpawn(me, id, swap)`: in hand now and each life, and the
+  last pick's weapon goes so the slots don't fill up), and the picker closes; the map never reloads. **Q / E** (LB / RB)
+  in it, and **[ / ]** in play, put the previous or next weapon in hand straight away. **Esc** (B, ✕) closes it: back to
+  "Click to fight" (the browser won't hand the mouse back on Esc), not the pause menu. Q and E stay lean in play (the
+  range's peek wall). Ranges only: the host ignores `hand` in any other match.
 - **Test my loadout** (the header, owner 2026-11-28; it was Profile → Favourite loadout → Test weapons): the Training
   Range with your favourite class's loadout and optic picks (main.ts `playRange()`); its pause menu's Back ("◀ Armory")
   and "Back to the Armory" come back here, the button focused. Profile's Favourite loadout has a **Weapons** button here.

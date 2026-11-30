@@ -34,7 +34,11 @@
     "viewOffset": [0.21, -0.21, 0.52],
     "tracer": "#7dff6a",
     "hold": { "style": "long", "grip": [0, -0.04, -0.05], "support": [0, 0.03, 0.2], "shoulder": [0, 0.03, -0.38] },
-    "sound": "fire.bubble"
+    "sound": "fire.pulse.3",
+    "reloadSound": "reload.scifi",
+    "activeSound": "fire.goo.c.loop",
+    "impactSound": "impact.flesh.15",
+    "explosionSound": "impact.hard.3"
   },
-  "notes": { "model": "The owner's Pink Bubble Blaster (Meshy, owned; content/guns.json, 2026-11-28): 0.8 m, held copies a 50,000-triangle cut, its bubble globe lit (glow, gently). The kit bubble blaster is the fallback.", "description": "Traps people in bubbles that float them away. Silly, until it wins you the point.", "group": "The extended arsenal: every one fires differently. 6: lobbers." }
+  "notes": { "model": "The owner's Pink Bubble Blaster (Meshy, owned; content/guns.json, 2026-11-28): 0.8 m, held copies a 50,000-triangle cut, its bubble globe lit (glow, gently). The kit bubble blaster is the fallback.", "description": "Lobs bouncing bubbles that burst into toxic gas. Bounce them round corners and let the cloud do the rest.", "group": "The extended arsenal: every one fires differently. 6: lobbers." }
 }

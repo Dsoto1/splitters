@@ -7,6 +7,7 @@
   "look": "core.gladiator",
   "group": "historical",
   "blood": "red",
+  "loadout": ["core.gladiator_shield", "core.gladius"],
   "nameTheme": "knight",
   "bio": "Fought lions for a living. You are a step down, and he is too polite to say so.",
   "body": "male",

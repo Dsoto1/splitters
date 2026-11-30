@@ -492,6 +492,8 @@ export class CharacterAnimator {
    * by the same `grip` one-handed; hidden until first placed.
    */
   private weapon2: TransformNode | null = null;
+  /** The shield arm (docs/ARSENAL.md, "The shield arm"): a shield on the left arm and how it is held (holdShield). */
+  private shield: { node: TransformNode; hold: WeaponHold } | null = null;
   private unplaced2 = false;
   /** The pair's second gun's rise (0 down .. 1 up) and each gun's reload dip (0..1), from the view (pairPose). */
   private readonly pair = { up: 1, dipR: 0, dipL: 0 };
@@ -791,6 +793,26 @@ export class CharacterAnimator {
     weapon.rotationQuaternion ??= Quaternion.Identity();
     this.unplaced2 = true;
     weapon.setEnabled(false);
+  }
+
+  /**
+   * The shield arm in third person (docs/ARSENAL.md, "The shield arm"): a shield on the left forearm, out to the side
+   * and a little forward, its face to the front (placeShield), whatever the right hand holds; null takes it off. The
+   * animator owns the node.
+   */
+  holdShield(node: TransformNode | null, hold: WeaponHold | null): void {
+    if (node === (this.shield?.node ?? null)) return;
+    this.shield?.node.dispose();
+    this.shield = node && hold ? { node, hold } : null;
+    if (!node) return;
+    node.parent = this.ch.root;
+    node.rotationQuaternion ??= Quaternion.Identity();
+    node.setEnabled(false);
+  }
+
+  /** The shield on the left arm as held now (tests). */
+  get shieldNode(): TransformNode | null {
+    return this.shield?.node ?? null;
   }
 
   /** The pair's second gun as held now (tests, the view's muzzle and flash). */
@@ -1530,6 +1552,7 @@ export class CharacterAnimator {
     this.handsOff = false;
     this.weapon?.setEnabled(false);
     this.weapon2?.setEnabled(false);
+    this.shield?.node.setEnabled(false);
     // A cheap ragdoll moves only the pelvis, chest and head: the limbs take the death's final, limp pose.
     if (limbs === 'limp') this.holdDeathPose([...this.ch.joints.keys()].filter((n) => LIMB.test(n)));
   }
@@ -1553,6 +1576,7 @@ export class CharacterAnimator {
     this.handsOff = false;
     this.weapon?.setEnabled(false);
     this.weapon2?.setEnabled(false);
+    this.shield?.node.setEnabled(false);
     this.holdDeathPose(null);
   }
 
@@ -1564,6 +1588,27 @@ export class CharacterAnimator {
     d.weight = 1;
     // One frame before the end, played out: the last frame stays.
     d.start(false, 1, Math.max(d.from, d.to - 1), d.to);
+    this.deathHold = d;
+  }
+
+  /** The death clip holding its last frame (holdDeathPose) since the body went down; null while alive. */
+  private deathHold: AnimationGroup | null = null;
+
+  /**
+   * The held death pose written to its joints now, not on the scene's next animation step. A body frozen before that
+   * step (a cheap ragdoll a crowd's budget drops in the frame it started: GameView.dropTier) kept the joints as they
+   * were: a far body that died in the frame after it was built (never evaluated, so in its bind pose) lay frozen in a
+   * T for good (characters3's pose check, CI runs 46104515126 and 46141903583), and one evaluated before lay with
+   * its limbs in their last living pose.
+   */
+  private applyDeathHold(): void {
+    const d = this.deathHold;
+    if (!d?.isStarted) return;
+    for (const a of d.animatables) {
+      const target = a.target as { name?: string } | null;
+      if (d.mask && !d.mask.disabled && !d.mask.retainsTarget(target?.name ?? '')) continue;
+      a.goToFrame(d.to);
+    }
   }
 
   /** The pose is final (a frozen ragdoll, a body laid down): skip the skeleton and joint updates until thawed. */
@@ -1573,6 +1618,7 @@ export class CharacterAnimator {
     if (this.frozenPose) return;
     this.frozenPose = true;
     this.endSmoothing();
+    this.applyDeathHold();
     for (const j of this.ch.joints.values()) j.freezeWorldMatrix();
     // Every skin takes the final pose now: a skin is only updated while its mesh is drawn, so the near-detail
     // mesh of a body that died far away (its low-detail mesh drawn) kept the last pose it was drawn in, or the
@@ -1815,10 +1861,12 @@ export class CharacterAnimator {
     }
     this.weapon?.setEnabled(false);
     this.weapon2?.setEnabled(false);
+    this.shield?.node.setEnabled(false);
   }
 
   private revive(): void {
     this.dead = false;
+    this.deathHold = null;
     this.endSmoothing();
     this.thawPose();
     const d = this.ch.clips.get('death');
@@ -2059,6 +2107,42 @@ export class CharacterAnimator {
         viewMirrored = false;
       }
     }
+    if (this.shield && this.arms && this.skelRoot && !this.shield.node.isDisposed()) this.placeShield(root, rootRot, this.shield, this.arms.l, new SkeletonSpace(this.skelRoot));
+  }
+
+  /**
+   * The shield on the left arm (holdShield): held out from the left shoulder, forward and down (SHIELD_HOLD_3P, of the
+   * arm's reach), turned a little outward, the face to the aim's front; the left hand solved onto its grip as one gun
+   * of a pair is (gripOne, mirrored), the elbow out to the side.
+   */
+  private placeShield(root: TransformNode, rootRot: Quaternion, shield: { node: TransformNode; hold: WeaponHold }, arm: Arm, space: SkeletonSpace): void {
+    this.settleHand(arm);
+    const scale = root.absoluteScaling.x;
+    // The body's facing with only a little of the aim's pitch: a shield is carried, not aimed.
+    const aim = rootRot.multiply(Quaternion.RotationAxis(Vector3.Up(), this.aimYaw)).multiply(Quaternion.RotationAxis(Vector3.Right(), -this.pitch * 0.3));
+    freshWorld(arm.upper);
+    const shoulder = arm.upper.getAbsolutePosition().clone();
+    const reach = armReach(arm.upper, arm.lower, arm.hand, arm.palm);
+    const ahead = new Vector3(0, 0, 1).applyRotationQuaternion(aim);
+    const up = new Vector3(0, 1, 0).applyRotationQuaternion(aim);
+    const right = new Vector3(1, 0, 0).applyRotationQuaternion(aim);
+    const h = SHIELD_HOLD_3P;
+    const at = shoulder.add(ahead.scale(h.ahead * reach)).add(up.scale(-h.down * reach)).add(right.scale(-h.out * reach));
+    const rot = aim.multiply(Quaternion.RotationAxis(Vector3.Up(), -h.turn));
+    const g = shield.hold.grip;
+    const pos = at.subtract(new Vector3(g[0], g[1], g[2]).scale(scale).applyRotationQuaternion(rot));
+    const node = shield.node;
+    node.position.copyFrom(Vector3.TransformCoordinates(pos, root.getWorldMatrix().clone().invert()));
+    node.rotationQuaternion = Quaternion.Inverse(rootRot).multiply(rot);
+    freshWorld(node);
+    const pole = shoulder.add(right.scale(-0.4 * scale)).add(new Vector3(0, -0.3 * scale, 0));
+    viewMirrored = true;
+    try {
+      this.gripOne(space, arm, node, shield.hold, scale, 1, pole);
+    } finally {
+      viewMirrored = false;
+    }
+    node.setEnabled(true);
   }
 
   /**
@@ -2758,6 +2842,7 @@ export class CharacterAnimator {
     this.clipGait?.runUpper?.dispose();
     this.weapon?.dispose();
     this.weapon2?.dispose();
+    this.shield?.node.dispose();
     this.ch.dispose();
   }
 }
@@ -3086,6 +3171,12 @@ function handAxes(arm: Arm): { along: Vector3; palm: Vector3 } {
  * right side, worked out as a cross product, is then the other way in the world.
  */
 let viewMirrored = false;
+
+/**
+ * The shield arm in third person (CharacterAnimator.placeShield): where the shield's grip goes from the left shoulder,
+ * in the arm's reaches (ahead, down, out to the left), and how far it is turned outward (rad).
+ */
+export const SHIELD_HOLD_3P = { ahead: 0.55, down: 0.45, out: 0.18, turn: 0.3 } as const;
 
 /** A gun's axes in the world (left-handed): up, ahead along the barrel, and its right, whether or not its node is mirrored. */
 function gunAxes(weapon: Matrix): { up: Vector3; ahead: Vector3; right: Vector3 } {

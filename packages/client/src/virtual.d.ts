@@ -9,3 +9,9 @@ declare module 'virtual:map-releases' {
   const records: Record<string, unknown>;
   export default records;
 }
+
+/** Built by soundManifestPlugin.ts: each sound's picker name (content/sounds.json `label`), for the Weapon Manager only. */
+declare module 'virtual:sound-labels' {
+  const labels: Record<string, string>;
+  export default labels;
+}

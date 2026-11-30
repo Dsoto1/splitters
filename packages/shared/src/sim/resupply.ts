@@ -99,9 +99,12 @@ export function resupplyLoadout(guns: Iterable<ResupplyGun>, throwable: { kind: 
  * Shots and blasts damage it; destroyed with stock left it cooks off (cookOff).
  */
 export const AMMO_BOX_ITEM = 'core.ammo';
-/** The crate drawn and collided (the WWII Ammo Crate prop, props/ww2_ammo_crate.glb: 1.04 × 0.9 × 0.63 m). */
-export const AMMO_BOX_MODEL = 'props/ww2_ammo_crate.glb';
-export const AMMO_BOX_HALF: [number, number, number] = [0.52, 0.45, 0.31];
+/**
+ * The crate drawn and collided: the Weapons Cache prop (owner, 2026-11-28: "the cache as the resupply crate";
+ * props/weapons_cache.glb, 1.23 × 0.95 × 1.0 m; was the WWII Ammo Crate).
+ */
+export const AMMO_BOX_MODEL = 'props/weapons_cache.glb';
+export const AMMO_BOX_HALF: [number, number, number] = [0.614, 0.475, 0.5];
 /** How near its middle your feet must be to resupply (m, across): beside the crate. */
 export const AMMO_BOX_REACH = 1.5;
 export const PLACED_BOX = { uses: 10, health: 80 } as const;
@@ -140,7 +143,7 @@ export function cookOff(share: number, seed: number, tickRate: number): { tick: 
 export const isAmmoBoxPickup = (e: { item: string; random?: unknown }): boolean => e.item === AMMO_BOX_ITEM && !e.random;
 
 /** How much smaller than its model the Ammo Box Kit is drawn as a pickup and in the hand (the crate model is 1 m long). */
-export const AMMO_BOX_KIT_SCALE = 0.42;
+export const AMMO_BOX_KIT_SCALE = 0.36;
 /** In your hands (first person, G held): smaller again, held where a grenade is (at 0.42 it filled half the screen). */
 export const AMMO_BOX_KIT_HAND_SCALE = 0.2;
 

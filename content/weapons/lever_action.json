@@ -31,7 +31,7 @@
     "hold": { "style": "long", "grip": [0, 0.02, -0.235], "support": [0, 0.04, 0.12], "shoulder": [0, -0.05, -0.49] },
     "muzzleAt": [0, 0.08, 0.5],
     "zoomFov": 0.6,
-    "sound": "fire.heavy.c"
+    "sound": "fire.sniper"
   },
   "notes": {
     "description": "Two rounds to a body, one to the head, a lever pull between shots. Old, steady, deadly.",

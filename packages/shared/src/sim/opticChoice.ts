@@ -1,4 +1,5 @@
 import { OPTIC_KINDS, WEAPON_OPTICS, type OpticKindId } from '../content/optics.generated.ts';
+import { cleanAttachmentPicks } from './attachments.ts';
 
 /**
  * A player's optic choice per weapon (docs/GUNPLAY_SPEC.md §15, "Optic choice"; the sights and scopes pass, step 4):
@@ -10,7 +11,11 @@ import { OPTIC_KINDS, WEAPON_OPTICS, type OpticKindId } from '../content/optics.
  * for `PlayerSnapshot.zm` (a magnified optic's picture is up). Nothing about a shot depends on it: damage, spread,
  * recoil and timing are the gun's own whatever it carries. Bots carry each gun's default (they have no loadout).
  */
-export type OpticChoices = Readonly<Record<string, OpticKindId>>;
+export type OpticChoices = Readonly<Record<string, string>>;
+
+/*
+ * The same list also carries the player's attachment picks (sim/attachments.ts): `<weapon id>-<slot code>` → kind.
+ */
 
 /** Most entries a choice list may hold (more than there are guns with a choice). */
 export const OPTIC_CHOICES_MAX = 64;
@@ -21,13 +26,13 @@ export const OPTIC_CHOICES_MAX = 64;
  */
 export function cleanOpticChoices(raw: unknown): OpticChoices | undefined {
   if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return undefined;
-  const out: Record<string, OpticKindId> = {};
+  const out: Record<string, string> = { ...cleanAttachmentPicks(raw as Record<string, unknown>) };
   let n = 0;
   for (const [id, kind] of Object.entries(raw as Record<string, unknown>)) {
     if (++n > OPTIC_CHOICES_MAX) break;
     const w = Object.prototype.hasOwnProperty.call(WEAPON_OPTICS, id) ? WEAPON_OPTICS[id] : undefined;
     if (!w || typeof kind !== 'string' || kind === w.default || !(w.allowed as readonly string[]).includes(kind)) continue;
-    out[id] = kind as OpticKindId;
+    out[id] = kind;
   }
   return Object.keys(out).length ? out : undefined;
 }
@@ -37,7 +42,7 @@ export function chosenOptic(weapon: string, choices?: OpticChoices): OpticKindId
   const w = Object.prototype.hasOwnProperty.call(WEAPON_OPTICS, weapon) ? WEAPON_OPTICS[weapon] : undefined;
   if (!w) return null;
   const c = choices?.[weapon];
-  return c && w.allowed.includes(c) ? c : w.default;
+  return c && (w.allowed as readonly string[]).includes(c) ? (c as OpticKindId) : w.default;
 }
 
 /** A magnified optic: the 2-3x optics, the sniper scopes and the 2x optic built in code. */

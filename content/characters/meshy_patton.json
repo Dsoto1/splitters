@@ -7,6 +7,7 @@
   "look": "core.patton",
   "group": "historical",
   "blood": "red",
+  "loadout": ["core.revolver"],
   "nameTheme": "soldier",
   "bio": "Ivory grips, a polished helmet and no interest in holding ground he could be taking.",
   "body": "male",

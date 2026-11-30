@@ -1,0 +1,37 @@
+{
+  "id": "core.riot_shield",
+  "code": 69,
+  "displayName": "Riot Shield",
+  "category": "melee",
+  "kind": "melee",
+  "slot": 1,
+  "fireMode": "semi",
+  "damage": 25,
+  "fireIntervalTicks": 36,
+  "range": 2.1,
+  "magazine": 0,
+  "reserveMax": 0,
+  "pickupAmmo": 0,
+  "reloadTicks": 0,
+  "raiseTicks": 16,
+  "knockback": 10,
+  "guard": { "block": 0.7, "arc": 110 },
+  "offhand": true,
+  "handling": { "move": 0.88 },
+  "botDesirability": 0.3,
+  "botRange": [0, 2],
+  "view": {
+    "model": "guns/riot_shield.glb",
+    "held": { "medium": "guns/riot_shield.medium.glb", "high": "guns/riot_shield.high.glb" },
+    "fallback": "weapons/knife.glb",
+    "viewOffset": [0.62, -0.5, 0.78],
+    "tracer": "#36d8ff",
+    "sound": "fire.knife",
+    "hold": { "style": "melee", "grip": [0, 0, -0.05] }
+  },
+  "notes": {
+    "description": "A tall tactical shield with a glass peek window: blocks more from the front, slows you more.",
+    "design": "Hits from attackers within 55 degrees of where you face lose 70 %; a bash for 25 that shoves hard (10 m/s); you move slower (0.88). Its peek window is clear glass (content/guns.json `glass`).",
+    "model": "The Meshy community Tactical Riot Shield, held (CC0; owner's Drive, 2026-11-28), 0.95 m tall, its window cut out and glazed, its cyan lines lit; the knife is the fallback. Its deployed version (guns/riot_shield_deployed.glb) is built for a deployable cover later."
+  }
+}

@@ -15,8 +15,6 @@ export interface SoundDef {
   jitter?: number;
   rate?: number;
   synth?: string;
-  /** The name the Weapon Manager's sound picker shows. */
-  label?: string;
   /**
    * A picker-only sound (the Weapon Manager's alternates and the old synth recipes): not loaded with the game's sounds,
    * only when something wants it (a weapon that uses it, `want`; the picker's play button, `ensure`).
@@ -125,11 +123,47 @@ export interface PlayOptions {
   pan?: number;
   /** Who made it (a player slot): Sound captions tell friend from foe by it (game/soundCaptions.ts). */
   by?: number;
+  /** A suppressed gun's report (game/attachments.ts): its top end cut, a dull thud instead of a crack. */
+  muffle?: boolean;
+  /** How far it carries, as a multiple of its range (a suppressed shot is heard closer, a muzzle brake's further): past it, neither heard nor captioned. */
+  reach?: number;
   /**
    * The caption table's key for this sound when its id doesn't say what it is (game/soundCaptions.ts): a gun's report
    * is 'fire.shot' whatever sound it borrows (the Nailgun's is a door's), its pump or bolt 'fire.cycle' (none).
    */
   caption?: string;
+  /** A low-pass (Hz) on top of the distance's own: a far blast's rumble (audio/explosionLayers.ts). */
+  lowpass?: number;
+  /** How much of it goes to the shared room echo (0-1): a blast under a roof (audio/explosionLayers.ts). */
+  echo?: number;
+  /** Seconds into the recording to start from (a take whose hit comes a little in). */
+  offset?: number;
+}
+
+/**
+ * The shared room echo's impulse (one buffer for the app, made once): a few early reflections and a 0.6 s
+ * diffuse tail, stereo-decorrelated, falling 60 dB. Deterministic (a fixed seed).
+ */
+export function echoImpulse(rate: number, seconds = 0.6): [Float32Array<ArrayBuffer>, Float32Array<ArrayBuffer>] {
+  const n = Math.round(rate * seconds);
+  const out: [Float32Array<ArrayBuffer>, Float32Array<ArrayBuffer>] = [new Float32Array(n), new Float32Array(n)];
+  let seed = 0x2545f491;
+  const rnd = () => {
+    seed ^= seed << 13;
+    seed ^= seed >>> 17;
+    seed ^= seed << 5;
+    return ((seed >>> 0) / 4294967296) * 2 - 1;
+  };
+  for (let c = 0; c < 2; c++) {
+    const ch = out[c]!;
+    for (let i = 0; i < n; i++) ch[i] = rnd() * Math.exp((-6.9 * i) / n) * 0.35 * Math.min(1, i / (rate * 0.012));
+    // Early reflections off near walls, a little apart in each ear.
+    for (const [ms, g] of [[11, 0.7], [23, 0.5], [37, 0.42], [53, 0.3]] as const) {
+      const at = Math.round(((ms + c * 3) / 1000) * rate);
+      if (at < n) ch[at] = ch[at]! + g * (c ? -1 : 1);
+    }
+  }
+  return out;
 }
 
 /** A looping sound (AudioSystem.loop): a fire's crackle, a gas hiss, an engine, a map's ambience bed. */
@@ -180,6 +214,8 @@ export class AudioSystem {
   private musicVolume = 0.5;
   private announcerVolume = 1;
   private musicBus: GainNode | null = null;
+  /** The shared room echo (a convolver into the master), for blasts under a roof: one for the app. */
+  private echoBus: AudioNode | null = null;
   private announcerBus: GainNode | null = null;
   /** The owner's announcer lines, decoded (audio/announcer.ts loads them, with a match: not in the menu's first JS). */
   readonly voice = new Map<VoiceLine, AudioBuffer>();
@@ -211,6 +247,17 @@ export class AudioSystem {
       this.announcerBus = this.ctx.createGain();
       this.announcerBus.gain.value = this.announcerVolume;
       this.announcerBus.connect(this.master);
+      if (typeof this.ctx.createConvolver === 'function') {
+        const conv = this.ctx.createConvolver();
+        const [l, r] = echoImpulse(this.ctx.sampleRate);
+        const ir = this.ctx.createBuffer(2, l.length, this.ctx.sampleRate);
+        ir.copyToChannel(l, 0);
+        ir.copyToChannel(r, 1);
+        conv.normalize = false;
+        conv.buffer = ir;
+        conv.connect(this.master);
+        this.echoBus = conv;
+      }
       void this.load();
       for (const f of this.unlockListeners.splice(0)) f();
     }
@@ -414,7 +461,8 @@ export class AudioSystem {
   play(id: SoundId, opts: PlayOptions = {}): void {
     const def = SOUNDS[id];
     if (!def) return;
-    const range = RANGES[def.range ?? 'mid'];
+    const base = RANGES[def.range ?? 'mid'];
+    const range = opts.reach !== undefined && opts.reach !== 1 ? { ...base, cull: base.cull * opts.reach } : base;
     const at = opts.at;
     const dist = at ? Math.hypot(at.x - this.earAt.x, at.y - this.earAt.y, at.z - this.earAt.z) : 0;
     // Captions hear what you would: within range, before the mixer's checks (a muted or locked context still captions).
@@ -436,11 +484,19 @@ export class AudioSystem {
     gain.gain.value = (def.gain ?? 1) * (opts.gain ?? 1);
     let tail: AudioNode = gain;
     src.connect(gain);
+    if (opts.muffle) {
+      // A suppressor: the crack's top end gone (a thud), whether yours or heard from afar.
+      const mf = ctx.createBiquadFilter();
+      mf.type = 'lowpass';
+      mf.frequency.value = 1400;
+      tail.connect(mf);
+      tail = mf;
+    }
     if (at) {
       // Air absorption: far sounds lose their top end.
       const lp = ctx.createBiquadFilter();
       lp.type = 'lowpass';
-      lp.frequency.value = Math.max(1200, 20000 / (1 + dist / 12));
+      lp.frequency.value = Math.min(opts.lowpass ?? 20000, Math.max(1200, 20000 / (1 + dist / 12)));
       const panner = new PannerNode(ctx, {
         panningModel: 'HRTF',
         distanceModel: 'inverse',
@@ -462,12 +518,20 @@ export class AudioSystem {
       tail = pan;
     }
     tail.connect(opts.announcer && this.announcerBus ? this.announcerBus : master);
+    let send: GainNode | null = null;
+    if (opts.echo && this.echoBus) {
+      send = ctx.createGain();
+      send.gain.value = Math.min(1, opts.echo);
+      tail.connect(send);
+      send.connect(this.echoBus);
+    }
 
     const own = !at;
     const steal = voiceToSteal(this.voices, id, own, dist);
     if (steal.drop) {
       src.disconnect();
       tail.disconnect();
+      send?.disconnect();
       this.stats.dropped++;
       return;
     }
@@ -480,8 +544,9 @@ export class AudioSystem {
       if (i >= 0) this.voices.splice(i, 1);
       src.disconnect();
       tail.disconnect();
+      send?.disconnect();
     };
-    src.start(when);
+    src.start(when, Math.max(0, Math.min(buffer.duration * 0.5, opts.offset ?? 0)));
     // A far world copy of a long gun report rings shorter (worldTail): faded over its last quarter, then stopped,
     // which frees its voice.
     if (at && id.startsWith('fire.')) {

@@ -5,6 +5,7 @@
   "category": "melee",
   "kind": "melee",
   "slot": 1,
+  "withShield": true,
   "damage": 55,
   "fireIntervalTicks": 30,
   "range": 2.2,
@@ -21,7 +22,8 @@
     "held": { "medium": "guns/combat_knife.medium.glb", "high": "guns/combat_knife.high.glb" },
     "viewOffset": [0.2, -0.2, 0.42],
     "tracer": "#ffffff",
-    "hold": { "style": "melee", "grip": [0, 0, -0.08] }
+    "hold": { "style": "melee", "grip": [0, 0, -0.08] },
+    "impactSound": "impact.flesh.8"
   },
   "notes": {
     "model": "The owner's Tactical Combat Knife (Meshy, owned; content/guns.json, 2026-11-28): 0.3 m, held copies a 24,000-triangle cut, held by its handle (its edge down, as the swing cuts); an untextured copy (guns/combat_knife_plain.glb) is built for tinted colour variants, not drawn yet. The kit knife is the fallback.",

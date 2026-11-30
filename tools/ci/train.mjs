@@ -24,18 +24,21 @@
 //   node tools/ci/train.mjs --force-unlock --holder X   free anyone's lock held for 3 h or more (a warning is printed)
 //
 // A merge that conflicts only in HANDOFF.md and docs/QUEUE.md is resolved by itself (tools/ci/docMerge.mjs: the
-// candidate's notes plus the lines the branch added, where that is a simple union); anything else stops the train
-// and names the branch and files.
+// candidate's notes plus the lines the branch added, where that is a simple union). So is one in e2e/timings.json
+// (the candidate's table) and in e2e/flowMap.mjs and e2e/run.mjs where both sides only added (tools/ci/e2eMerge.mjs:
+// the union, then checked: both parse, flowMap loads, no flow twice). Anything else stops the train and names the
+// branch and files; the output names every file the train resolved.
 //
 // It never force-pushes, never changes your checkout (the merges happen in a temporary worktree) and pushes
 // only to check/train-* (new branches), main (a fast-forward) and landing-lock (a child commit). Tested in
-// tools/ci/test/train.test.mjs and tools/ci/test/landingLock.test.mjs.
+// tools/ci/test/train.test.mjs, tools/ci/test/e2eMerge.test.mjs and tools/ci/test/landingLock.test.mjs.
 import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DOC_FILES, resolveDocConflict } from './docMerge.mjs';
+import { E2E_CODE_FILES, E2E_FILES, checkE2e, resolveE2eConflict } from './e2eMerge.mjs';
 import { LockError, describeLock, freeLock, readLock, takeLock } from './landingLock.mjs';
 
 // TRAIN_ROOT: another clone (the tests' scratch repositories).
@@ -164,15 +167,21 @@ function candidate(names, { push, branch }) {
       const r = spawnSync('git', ['merge', '--no-ff', '--no-edit', '-m', `Train: merge ${b}`, `origin/${b}`], { cwd: dir, encoding: 'utf8' });
       if (r.status !== 0) {
         const files = git(['diff', '--name-only', '--diff-filter=U'], dir).split('\n').filter(Boolean);
-        // Only the shared notes: resolve them (the candidate's side plus the branch's added lines) and go on.
-        const notesOnly = files.length > 0 && files.every((f) => DOC_FILES.includes(f));
-        if (notesOnly && files.every((f) => resolveDocConflict(dir, f)) && gitOk(['commit', '--quiet', '--no-edit'], dir)) {
-          console.log(`  merged ${b} (resolved ${files.join(', ')}: the candidate's notes plus ${b}'s added lines)`);
+        // Only the shared notes and the e2e lists: resolve them (the candidate's side plus the branch's additions),
+        // check the e2e files still load, and go on.
+        const autoOnly = files.length > 0 && files.every((f) => DOC_FILES.includes(f) || E2E_FILES.includes(f));
+        const unresolved = autoOnly ? files.filter((f) => !(DOC_FILES.includes(f) ? resolveDocConflict(dir, f) : resolveE2eConflict(dir, f))) : files;
+        const problems = autoOnly && !unresolved.length && files.some((f) => E2E_CODE_FILES.includes(f)) ? checkE2e(dir) : [];
+        if (autoOnly && !unresolved.length && !problems.length && gitOk(['commit', '--quiet', '--no-edit'], dir)) {
+          console.log(`  merged ${b} (resolved ${files.join(', ')}: the candidate's side plus ${b}'s added lines${files.includes('e2e/timings.json') ? '; e2e/timings.json: the candidate\'s, plus times for its new flows' : ''})`);
           continue;
         }
         gitOk(['merge', '--abort'], dir);
+        const why = !autoOnly ? '' : problems.length
+          ? `(resolved as additions, but the result fails its check: ${problems.join('; ')})\n`
+          : `(only notes and e2e lists, but not as a simple union of added lines in ${unresolved.join(', ')}: merge them by hand)\n`;
         die(files.length
-          ? `${b} conflicts with the candidate (origin/main + ${names.slice(0, names.indexOf(b)).join(', ') || 'nothing yet'}) in:\n  ${files.join('\n  ')}\n${notesOnly ? '(only the notes, but not as a simple union of added lines: merge them by hand)\n' : ''}Merge origin/main (and the branches before it) into ${b}, re-check it, then run the train again.`
+          ? `${b} conflicts with the candidate (origin/main + ${names.slice(0, names.indexOf(b)).join(', ') || 'nothing yet'}) in:\n  ${files.join('\n  ')}\n${why}Merge origin/main (and the branches before it) into ${b}, re-check it, then run the train again.`
           : `merging ${b} failed:\n${r.stderr || r.stdout}`);
       }
       console.log(`  merged ${b}`);

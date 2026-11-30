@@ -123,6 +123,11 @@
     { "id": "core.powerup_phantom", "displayName": "Phantom", "effect": { "kind": "powerup", "powerup": "phantom", "seconds": 12 }, "respawnSeconds": 60, "botValue": 0.6 },
     { "id": "core.powerup_moon", "displayName": "Moon Boots", "effect": { "kind": "powerup", "powerup": "moon", "seconds": 15 }, "respawnSeconds": 45, "botValue": 0.4 },
     { "id": "core.powerup_vampire", "displayName": "Vampire", "effect": { "kind": "powerup", "powerup": "vampire", "seconds": 15 }, "respawnSeconds": 60, "botValue": 0.65 },
-    { "id": "core.powerup_bottomless", "displayName": "Bottomless Mag", "effect": { "kind": "powerup", "powerup": "bottomless", "seconds": 12 }, "respawnSeconds": 60, "botValue": 0.7 }
+    { "id": "core.powerup_bottomless", "displayName": "Bottomless Mag", "effect": { "kind": "powerup", "powerup": "bottomless", "seconds": 12 }, "respawnSeconds": 60, "botValue": 0.7 },
+    { "id": "core.weapon_gladiator_shield", "effect": { "kind": "weapon", "weapon": "core.gladiator_shield" }, "respawnSeconds": 25 },
+    { "id": "core.weapon_riot_shield", "effect": { "kind": "weapon", "weapon": "core.riot_shield" }, "respawnSeconds": 25 },
+    { "id": "core.weapon_zulu_shield", "effect": { "kind": "weapon", "weapon": "core.zulu_shield" }, "respawnSeconds": 25 },
+    { "id": "core.weapon_gladius", "effect": { "kind": "weapon", "weapon": "core.gladius" }, "respawnSeconds": 20, "botValue": 0.5 },
+    { "id": "core.weapon_heat_rpg", "effect": { "kind": "weapon", "weapon": "core.heat_rpg" }, "respawnSeconds": 40 }
   ]
 }

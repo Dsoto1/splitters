@@ -1,3 +1,5 @@
+import { attachmentMods, bracedMods, fittedWeapon } from '@tiletrigger/shared/attachments';
+import { myOpticsNow } from '../opticPrefs.ts';
 import {
   inHand,
   CLASS_DEFS,
@@ -27,6 +29,7 @@ import {
   counterFrom,
   counterRecoil,
   gunplayOf,
+  gunplayWith,
   clampFireMode,
   fireModeCount,
   firingOf,
@@ -96,6 +99,7 @@ import {
   STANDARD_COMBAT,
   feedMagazine,
   type CombatPlay,
+  locomotionOf,
 } from '@tiletrigger/shared';
 import type { VehiclePrediction } from './vehiclePrediction.ts';
 
@@ -145,6 +149,8 @@ export class LocalPlayer {
   /** The map's ziplines (E grabs one; riding is predicted like the server's), and your team for team-only lines. */
   ziplines: Zipline[] = [];
   team: () => string | null = () => null;
+  /** The look you play now (its `locomotion`: floaters stay upright, gliders can't crouch; stanceFor), as the server has it. */
+  look: () => string | undefined = () => undefined;
   /** Your body size (BODY_SIZES scale), the same the server uses. */
   scale = 1;
   /** Jetpack fuel units (see JET), or null without a jetpack. */
@@ -339,7 +345,9 @@ export class LocalPlayer {
   }
 
   get weapon(): WeaponDefinition | undefined {
-    return weaponByCode(this.held);
+    // As the host fits it: an extended magazine's rounds and reload (sim/attachments.ts fittedWeapon).
+    const def = weaponByCode(this.held);
+    return def && fittedWeapon(def, attachmentMods(def.id, myOpticsNow()));
   }
 
   /** Owned weapon codes in slot order (for wheel cycling and number keys). */
@@ -588,7 +596,7 @@ export class LocalPlayer {
     const before = state;
     // Overdrive's speed, Moon Boots' gravity and jump (as the server's movement environment).
     const pm = powerMove(this.power);
-    let next = applyPads(this.pads, stepMovement(this.physics, this.collider, state, input, (this.speedTicks > 0 ? SPEED_BOOST : 1) * pm.speed * this.bodySpeed * this.statusSpeed, TICK_DT, this.traction(state.pos), { liquids: this.liquids, jet, ladders: this.ladders, scale: this.scale, jump: this.jump * pm.jump, stamina: this.stamina, gravity: this.gravity * pm.gravity, weaponMove: this.handling(held, pair).move, ...(this.gravityZones.length ? { gravityZones: this.gravityZones } : {}), ...(this.airJumps ? { airJumps: this.airJumps } : {}), ...(this.jetFuel !== null ? { jetpack: true } : {}), ...(this.glider ? { glider: true } : {}), ...(this.ziplines.length ? { ziplines: this.ziplines, team: this.team() } : {}) }));
+    let next = applyPads(this.pads, stepMovement(this.physics, this.collider, state, input, (this.speedTicks > 0 ? SPEED_BOOST : 1) * pm.speed * this.bodySpeed * this.statusSpeed, TICK_DT, this.traction(state.pos), { liquids: this.liquids, jet, ladders: this.ladders, scale: this.scale, jump: this.jump * pm.jump, stamina: this.stamina, gravity: this.gravity * pm.gravity, weaponMove: this.handling(held, pair).move, locomotion: locomotionOf(this.look()), ...(this.gravityZones.length ? { gravityZones: this.gravityZones } : {}), ...(this.airJumps ? { airJumps: this.airJumps } : {}), ...(this.jetFuel !== null ? { jetpack: true } : {}), ...(this.glider ? { glider: true } : {}), ...(this.ziplines.length ? { ziplines: this.ziplines, team: this.team() } : {}) }));
     // Portals, exactly as the server takes them (Match.step).
     const through = this.portals.length && next.zip === undefined ? applyPortals(this.portals, before, next, this.portalOn, this.scale, bodyHeightOf(next, this.scale)) : null;
     if (through) {
@@ -629,7 +637,7 @@ export class LocalPlayer {
       this.startReload();
       if (paired) this.startReloadOff();
     }
-    const gp = gunplayOf(def);
+    const gp = gunplayWith(def, bracedMods(attachmentMods(def.id, myOpticsNow()), this.state.stance ?? 0));
     // As the host: the input's fire mode for the gun in hand (absent: the one it has).
     if (!this.seatGun && input.fireMode !== undefined && def.fireModes) this.appliedModes.set(this.held, clampFireMode(def, input.fireMode));
     const firing = firingOf(def, this.seatGun ? 0 : this.appliedModes.get(this.held));
@@ -791,7 +799,8 @@ export class LocalPlayer {
 
   /** A primary round: spread from the gunplay model, then the recoil kick (as the server does in Match.fire). */
   private primaryShot(def: WeaponDefinition, input: PlayerInput, ammo: [number, number, number, number], firing?: Firing, paired: AkimboSpec | null = null): PredictedShot {
-    const gp = gunplayOf(def);
+    // With your attachments on it, as the host has them (your loadout's picks: sim/attachments.ts).
+    const gp = gunplayWith(def, bracedMods(attachmentMods(def.id, myOpticsNow()), this.state.stance ?? 0));
     const aim = this.shotAim(input);
     const run = this.prevPos ? Math.hypot(this.state.pos.x - this.prevPos.x, this.state.pos.z - this.prevPos.z) / TICK_DT / PLAYER.runSpeed : 0;
     const ctx = { run, airborne: !this.state.grounded, stance: STANCE_SPREAD[this.state.stance ?? 0] ?? 1 };

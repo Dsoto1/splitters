@@ -16,6 +16,7 @@
     "core.desert_carbine": "its sights are its own holographic sight and a front post with no rear sight: aims through the holographic sight, its window in content/optics.json",
     "core.flak": "no sights on the model: a flat-topped kit gun",
     "core.guided": "a tube launcher, steered after the shot: the RPG's leaf sights are not fitted (content/optics.json none)",
+    "core.heat_rpg": "a tube launcher whose rocket homes: the RPG's leaf sights are not fitted (content/optics.json none)",
     "core.heart_taser": "its slime finds a hurt teammate by itself: aims with the top of the gun (weapons intake 11-18)",
     "core.hornet": "an organic sci-fi shell: the mandibles at the muzzle block a line along the top (weapons intake 11-18)",
     "core.laser_rifle": "no sights on the model: a flat-topped kit gun",

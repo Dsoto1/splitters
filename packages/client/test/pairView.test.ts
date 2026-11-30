@@ -5,11 +5,11 @@
  * pair in first person"); the pair's rules are in akimbo.test.ts here and in shared.
  */
 import { describe, expect, it } from 'vitest';
-import { getWeapon, type WeaponDefinition } from '@tiletrigger/shared';
+import { SHIELD_ARM_TURN, getWeapon, type WeaponDefinition } from '@tiletrigger/shared';
 import type { AudioSystem, PlayOptions } from '../src/audio/audio.ts';
 import { SessionAudio } from '../src/game/sessionAudio.ts';
 import type { LocalPlayer } from '../src/game/prediction.ts';
-import { MIRROR_X, PAIR_AWAY_DROP, PAIR_HOLD_3P, bothGunsFired, PAIR_LOWER_SECONDS, PAIR_PAN, PAIR_POSE, PairFlashGate, casingSide, easeUp, gunPan, mirrored, pairHold3p, pairPlace, pairReloadDip, reloadDipAmount, shotGun, stepPairUp } from '../src/game/pairView.ts';
+import { MIRROR_X, PAIR_AWAY_DROP, PAIR_HOLD_3P, bothGunsFired, PAIR_LOWER_SECONDS, PAIR_PAN, PAIR_POSE, PairFlashGate, casingSide, easeUp, gunPan, mirrored, pairHold3p, pairPlace, pairReloadDip, reloadDipAmount, shotGun, stepPairUp, shieldPlace } from '../src/game/pairView.ts';
 
 const MP = getWeapon('core.machine_pistol');
 
@@ -303,5 +303,17 @@ describe("other players' pair flashes (step 4)", () => {
     expect(drawn.filter((d) => d.gun === 'left').length).toBeGreaterThan(drawn.length / 3);
     expect(drawn.filter((d) => d.gun === 'right').length).toBeGreaterThan(drawn.length / 3);
     for (let i = 1; i < drawn.length; i++) expect(drawn[i]!.tick - drawn[i - 1]!.tick).toBeGreaterThanOrEqual(3);
+  });
+});
+
+describe('the shield arm (docs/ARSENAL.md, "The shield arm")', () => {
+  it('a shield sits at its own place, turned edge-on, and comes up from below', () => {
+    const at = [0.6, -0.45, 0.72] as const;
+    const up = shieldPlace(at, 1);
+    expect([up.x, up.y, up.z]).toEqual([...at]);
+    expect([up.yaw, up.pitch, up.roll]).toEqual([SHIELD_ARM_TURN.yaw, SHIELD_ARM_TURN.pitch, SHIELD_ARM_TURN.roll]);
+    const away = shieldPlace(at, 0);
+    expect(away.y).toBeCloseTo(at[1] - PAIR_AWAY_DROP, 6);
+    expect(away.pitch).toBeGreaterThan(up.pitch);
   });
 });

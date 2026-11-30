@@ -34,9 +34,10 @@
     "held": { "medium": "guns/disc_crossbow.medium.glb", "high": "guns/disc_crossbow.high.glb" },
     "viewOffset": [0.23, -0.25, 0.64],
     "tracer": "#7ad6ff",
-    "sound": "fire.disc.b",
+    "sound": "fire.disc.c",
     "hold": { "style": "long", "grip": [0, -0.04, -0.37], "support": [0, 0.02, 0.15], "shoulder": [0, 0.07, -0.45] },
-    "reloadSound": "reload.scifi"
+    "reloadSound": "reload.scifi",
+    "impactSound": "impact.body.3"
   },
   "notes": {
     "model": "The owner's Horizontal Disc Crossbow (Meshy, owned; content/guns.json, 2026-11-28): 0.9 m, its bow 0.87 m across (drawn further out and lower so it covers under 11 % of the screen), held copies a 50,000-triangle cut, its cyan lines lit (glow). The kit disc launcher is the fallback.",

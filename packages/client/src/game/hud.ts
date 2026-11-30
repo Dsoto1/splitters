@@ -51,7 +51,12 @@ const HAZARD_DEATHS: Record<string, string> = {
 };
 /** Kill-feed labels for things that aren't weapons (no model to draw an icon from). */
 const OTHER_LABELS: Record<string, string> = { 'core.overdrive': 'Overdrive', 'core.barrel': 'Barrel', 'core.wreck': '✹ Wreck', 'core.roadkill': 'Roadkill', 'core.punch': 'Punch', 'core.kick': 'Kick' };
-const weaponLabel = (id: string) => CORE_WEAPONS[id]?.displayName ?? OTHER_LABELS[id] ?? '✕';
+export const weaponLabel = (id: string) => CORE_WEAPONS[id]?.displayName ?? OTHER_LABELS[id] ?? '✕';
+/** How someone went down with nobody to blame (the death recap): "Fell", "Drowned", else the weapon's name (your own blast). */
+export const deathCause = (id: string): string => {
+  const h = HAZARD_DEATHS[id];
+  return h ? `${h[0]!.toUpperCase()}${h.slice(1)}` : weaponLabel(id);
+};
 
 export class Hud {
   private readonly root = $('hud');
@@ -203,7 +208,7 @@ export class Hud {
   /** The match's mode, for the scoreboard: its objective column, and co-op as one list. */
   setBoardMode(mode: string): void {
     this.objLabel = mode === 'core.ctf' || mode === 'core.forts' ? 'Caps' : mode === 'core.bomb' ? 'Bomb' : mode === 'core.hostage' ? 'Saves' : mode === 'core.breakthrough' ? 'Obj' : null;
-    this.coop = mode === 'core.coop' || mode === 'core.zombies';
+    this.coop = mode === 'core.coop' || mode === 'core.zombies' || mode === 'core.horde';
   }
 
   /** Who is alive (from a snapshot; players a big match leaves out keep their last state). */
@@ -1070,7 +1075,7 @@ export class Hud {
   /** Shown while you are dead ("Respawning…", or "Next round" in Elimination). */
   waitLabel = 'Respawning…';
 
-  kill(killer: number | null, victim: number, weapon: string, localSlot: number, headshot = false, teamKill = false): void {
+  kill(killer: number | null, victim: number, weapon: string, localSlot: number, headshot = false, teamKill = false, assisters: readonly number[] = []): void {
     const line = document.createElement('div');
     const color = (slot: number | null) => (slot === null ? '#ccc' : this.nameColor(slot, localSlot));
     // With Ranks & badges on, the rank badge and title before the name (feedName; a rank-up redraws it: feedRankUp).
@@ -1083,7 +1088,17 @@ export class Hud {
       icon.title = weaponLabel(weapon);
       label.replaceWith(icon);
     }
-    if (killer === localSlot || victim === localSlot) line.style.outline = '1px solid rgba(255,255,255,0.5)';
+    // Assists (every mode): the latest assister small after the killer ("+ Name", "+2" more), before the weapon.
+    const assist = killer !== null && !teamKill ? assisters[0] : undefined;
+    if (assist !== undefined) {
+      const more = assisters.length > 1 ? ` +${assisters.length - 1}` : '';
+      const tag = document.createElement('span');
+      tag.className = 'feed-as';
+      tag.title = `Assist${assisters.length > 1 ? 's' : ''}: ${assisters.map((s) => this.name(s)).join(', ')}`;
+      tag.innerHTML = `+ ${name(assist)}${more}`;
+      line.firstElementChild?.after(tag);
+    }
+    if (killer === localSlot || victim === localSlot || (assist !== undefined && assisters.includes(localSlot))) line.style.outline = '1px solid rgba(255,255,255,0.5)';
     if (headshot && killer !== null && !teamKill) line.insertAdjacentHTML('beforeend', ' <b class="hs" title="Headshot">✛</b>');
     // A team kill (friendly fire): a TK tag and the warning style, for everyone who sees the feed.
     if (teamKill && killer !== null) {
@@ -1210,6 +1225,25 @@ export class Hud {
     clearTimeout(this.hitTimer);
     this.hitTimer = window.setTimeout(() => this.hitmarker.classList.remove('on', 'head', 'armor', 'shield'), k === 'head' ? 220 : 140);
   }
+
+  /**
+   * Your assist (every mode): a quiet "Assist" under the crosshair that eases in and out (no flash, no pop; the
+   * same with Reduce flashing on). Progression never interrupts play: what it's worth shows after the match.
+   */
+  assistNote(): void {
+    let el = this.assistEl;
+    if (!el) {
+      el = this.assistEl = document.createElement('div');
+      el.id = 'assist-note';
+      el.textContent = 'Assist';
+      this.root.append(el);
+    }
+    el.classList.add('on');
+    clearTimeout(this.assistTimer);
+    this.assistTimer = window.setTimeout(() => el.classList.remove('on'), 1100);
+  }
+  private assistEl: HTMLElement | null = null;
+  private assistTimer = 0;
 
   /** Kill confirmation: a sharp X that punches in, bigger and brighter with each kill in a row (`multi`, from 1). */
   killConfirm(multi: number): void {
@@ -1439,6 +1473,7 @@ export class Hud {
         sym: this.teamIndex(s.s),
         cls: cls === undefined ? '' : (CLASS_DEFS[CLASS_IDS[cls] ?? 'rocketeer']?.name ?? ''),
         k: s.k,
+        a: s.a ?? 0,
         d: s.d,
         obj: this.objLabel ? String(s.o ?? 0) : '',
         ping: p?.bot ? '–' : ping === undefined ? '' : String(ping),
@@ -1448,7 +1483,7 @@ export class Hud {
         me: s.s === localSlot,
       };
     };
-    const sorted = [...scores].sort((a, b) => b.k - a.k || (b.o ?? 0) - (a.o ?? 0) || a.d - b.d || a.s - b.s);
+    const sorted = [...scores].sort((a, b) => b.k - a.k || (b.o ?? 0) - (a.o ?? 0) || (b.a ?? 0) - (a.a ?? 0) || a.d - b.d || a.s - b.s);
     const clock = this.timer.textContent ? ` · ${this.timer.textContent} left` : '';
     const watching = [...this.roster.values()].filter((p) => p.sp).map((p) => p.name);
     const spectators = watching.length ? `Spectating: ${watching.join(', ')}` : '';

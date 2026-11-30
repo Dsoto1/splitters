@@ -52,7 +52,8 @@
     "viewOffset": [0.2, -0.2, 0.42],
     "tracer": "#8a7a5a",
     "hold": { "style": "long", "grip": [0, -0.045, -0.135], "support": [0, -0.03, 0.16], "shoulder": [0, 0.03, -0.4] },
-    "sound": "fire.pulse.c"
+    "sound": "fire.goo.b",
+    "impactSound": "water.splash.alt.1"
   },
   "notes": {
     "model": "The owner's Cryo-Gel Slick Sprayer (Meshy, owned; content/guns.json, 2026-11-28): 0.85 m, held copies a 50,000-triangle cut, its cyan gel lines lit (glow). The kit oil slicker is the fallback.",
