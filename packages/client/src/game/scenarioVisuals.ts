@@ -94,7 +94,7 @@ export const LIQUID_LOOKS: Record<Liquid, { color: string; glow: number; alpha: 
  */
 
 type Kind = Exclude<MapEntity['kind'], 'spawn' | 'pickup' | 'prop' | 'mount'>;
-export const SCENARIO_KINDS: readonly Kind[] = ['door', 'button', 'destructible', 'zone', 'trap', 'pad', 'block', 'water', 'flag', 'hill', 'ladder', 'bombsite', 'hostage', 'rescue', 'light', 'mover', 'portal', 'zipline', 'sector', 'objective', 'figure', 'target'];
+export const SCENARIO_KINDS: readonly Kind[] = ['door', 'button', 'destructible', 'zone', 'trap', 'pad', 'block', 'water', 'flag', 'hill', 'ladder', 'bombsite', 'hostage', 'rescue', 'light', 'mover', 'portal', 'zipline', 'sector', 'objective', 'figure', 'target', 'prize'];
 
 /**
  * Place an entity's visual root: at its position, turned to its facing.
@@ -598,7 +598,46 @@ export class ScenarioVisuals {
         return this.figure(name, e);
       case 'target':
         return this.target(name, e);
+      case 'prize':
+        return this.prize(name, e);
     }
+  }
+
+  /** Prize bubbles by the unlock they hold (to hide the ones you found). */
+  private prizeRoots = new Map<string, TransformNode[]>();
+
+  /** You found this unlock's prize (or had already): its bubbles go from your view. */
+  prizeFound(unlock: string): void {
+    for (const r of this.prizeRoots.get(unlock) ?? []) r.setEnabled(false);
+  }
+
+  /**
+   * A prize bubble (PrizeEntity, map v58; net/unlocks.ts): a clear soap-bubble sphere around a small gold gift, floating
+   * where it was placed. Steady: no glow pulse, no sparkle (nothing for Reduce flashing to calm). MapMaker draws it the
+   * same, with a ring on the ground under it.
+   */
+  private prize(name: string, e: Extract<MapEntity, { kind: 'prize' }>): Visual {
+    const root = new TransformNode(name, this.scene);
+    const shell = CreateSphere(`${name}_bubble`, { diameter: 0.9, segments: 16 }, this.scene);
+    shell.parent = root;
+    shell.material = this.mat('prizeBubble', '#9fe8ff', { alpha: 0.28, emissive: 0.25, spec: 0.9 });
+    const gift = this.box(`${name}_gift`, root, [0.3, 0.3, 0.3], [0, 0, 0], this.mat('prizeGift', '#f2b632', { emissive: 0.3, spec: 0.4 }));
+    gift.rotation.set(0.35, 0.6, 0.2);
+    const ribbon = this.box(`${name}_ribbon`, root, [0.32, 0.06, 0.32], [0, 0.0, 0], this.mat('prizeRibbon', '#d2404a', { emissive: 0.2 }));
+    ribbon.rotation.copyFrom(gift.rotation);
+    if (this.opts.editor) {
+      const ring = CreateCylinder(`${name}_base`, { diameter: 0.9, height: 0.03, tessellation: 24 }, this.scene);
+      ring.parent = root;
+      ring.position.y = -1.18;
+      ring.material = this.mat('prizeBase', '#9fe8ff', { spec: 0.05 });
+    }
+    if (e.unlock) {
+      const list = this.prizeRoots.get(e.unlock) ?? [];
+      list.push(root);
+      this.prizeRoots.set(e.unlock, list);
+      root.onDisposeObservable.addOnce(() => this.prizeRoots.set(e.unlock, (this.prizeRoots.get(e.unlock) ?? []).filter((r) => r !== root)));
+    }
+    return { root };
   }
 
   /** A Practice Target took a round (the `thit` event): it rocks back on its hinge (a standing one only rocks). */

@@ -1,4 +1,5 @@
-import { addMatch, careerRankPoints, cleanEmblemCode, emptyCareer, hasTitle, readCareer, type Career, type MatchSummary } from '@tiletrigger/shared';
+import { addMatch, careerRankPoints, cleanEmblemCode, cleanFinds, emptyCareer, hasTitle, lockOf, readCareer, unlockByKey, type Career, type MatchSummary, type Unlock, type UnlockKind, type UnlockProgress } from '@tiletrigger/shared';
+import { testMode } from './testMode.ts';
 import { currentAccount } from './account.ts';
 import { myOptics, onOpticsChange, replaceMyOptics } from './opticPrefs.ts';
 import { myKeys, onBindingsChange, replaceMyKeys } from './game/keyBindings.ts';
@@ -127,6 +128,12 @@ export async function syncCareer(): Promise<void> {
     try {
       setCachedCareer(await post('profile/career', guest));
       write(CAREER_KEY, null);
+      // The guest's prize finds go with their career (kept in this browser for the account: the hub keeps none).
+      const finds = cleanFinds(read(FINDS_KEY));
+      if (finds.length) {
+        write(ACCOUNT_FINDS_KEY, { sub: who.sub, finds: cleanFinds([...accountFinds(who.sub), ...finds]) });
+        write(FINDS_KEY, null);
+      }
     } catch {
       // Not now (an older hub, offline): the guest career stays here and tries again next time.
     }
@@ -222,4 +229,53 @@ export function emblemAndTitle(): { em?: string; tt?: string } {
   const em = myEmblem();
   const tt = myTitle();
   return { ...(em ? { em } : {}), ...(tt ? { tt } : {}) };
+}
+
+// ---------------------------------------------------------------- unlocks (shared net/unlocks.ts)
+
+/**
+ * Prize bubbles found (unlock keys), kept with the career: a guest's in this browser (`tiletrigger.finds`); signed in,
+ * in this browser for that account (`tiletrigger.finds.account`, by account: the hub keeps no finds yet, so another
+ * device doesn't know them). The guest's move onto the account at the first sign-in, with the career.
+ */
+const FINDS_KEY = 'tiletrigger.finds';
+const ACCOUNT_FINDS_KEY = 'tiletrigger.finds.account';
+function accountFinds(sub: string): string[] {
+  const v = read(ACCOUNT_FINDS_KEY) as { sub?: unknown; finds?: unknown } | null;
+  return v?.sub === sub ? cleanFinds(v.finds) : [];
+}
+
+/** Your prize finds. */
+export function myFinds(): string[] {
+  const who = currentAccount();
+  return who ? accountFinds(who.sub) : cleanFinds(read(FINDS_KEY));
+}
+
+/** You found a prize bubble holding `key`: kept now (true), or false when it's no unlock or already yours. */
+export function addFind(key: string): boolean {
+  if (!unlockByKey(key)) return false;
+  const had = myFinds();
+  if (had.includes(key)) return false;
+  const finds = cleanFinds([...had, key]);
+  const who = currentAccount();
+  if (who) write(ACCOUNT_FINDS_KEY, { sub: who.sub, finds });
+  else write(FINDS_KEY, finds);
+  return true;
+}
+
+/** What your unlocks are worked out from: your career and your finds. */
+export const myUnlockProgress = (): UnlockProgress => ({ career: myCareer().career, finds: myFinds() });
+
+/**
+ * Unlocks are on (owner, 2026-11-29). Browser tests (`?test=1`, automated browsers) have everything open unless a test
+ * asks for them (`&unlocks=1`), as with Story's map locks.
+ */
+export function unlocksActive(): boolean {
+  if (typeof location !== 'undefined' && new URLSearchParams(location.search).get('unlocks') === '1') return true;
+  return !testMode() && !(typeof navigator !== 'undefined' && navigator.webdriver);
+}
+
+/** What still locks this for you (only what you pick: never what a host, a map or a bot uses), or null. */
+export function myLock(kind: UnlockKind, id: string): Unlock | null {
+  return unlocksActive() ? lockOf(kind, id, myUnlockProgress()) : null;
 }

@@ -14,8 +14,8 @@ import { RANK_TITLES, nameWithoutTitle, rankGroup, rankInsignia } from './insign
 
 /** Rank points at which each step starts (step 1 at 0). A good match is 100-250, so a session climbs a few steps. */
 export const RANK_STEP_POINTS = [0, 100, 250, 500, 900, 1500, 2400, 3600, 5000] as const;
-/** What each play is worth in rank points. */
-export const RANK_POINTS = { kill: RANK_KILL_POINTS, assist: 5, objective: 30 } as const;
+/** What each play is worth in rank points (a wave survived in a wave mode, Zombies or Horde, as an objective play). */
+export const RANK_POINTS = { kill: RANK_KILL_POINTS, assist: 5, objective: 30, wave: 30 } as const;
 /** The step a leader wears at least, while leading (owner, 2026-11-18). */
 export const LEADER_STEP = { squad: 3, team: 4 } as const;
 

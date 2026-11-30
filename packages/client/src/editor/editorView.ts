@@ -1422,6 +1422,7 @@ function selectionSize(e: MapEntity): number {
       return 4;
     case 'hostage':
     case 'figure':
+    case 'prize':
       return 1.2;
     case 'target':
       return 2;
