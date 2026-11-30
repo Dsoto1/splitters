@@ -14485,11 +14485,9 @@ async function freshChecked(page, where) {
 }
 
 async function charactersFlow(browser, part = 0) {
+  if (part === 4) return farBodies(browser);
   if (part === 3) return supportHands(browser);
-  if (part === 2) {
-    await gripsInPlay(browser);
-    return farBodies(browser);
-  }
+  if (part === 2) return gripsInPlay(browser);
   const page = await (await browser.newContext({ viewport: { width: 960, height: 540 } })).newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
@@ -15013,16 +15011,22 @@ async function farBodies(browser) {
     const c = m.combatants().find((x) => x.slot === s);
     if (c && looks[i] && c.look !== looks[i]) m.swapLook(c, looks[i]);
   }), [setup.slots, looks]);
-  const dealt = () => page.evaluate(([slots, looks]) => slots.filter((s, i) => {
-    const a = window.__cs.view.avatars.get(s);
-    return !looks[i] || (!!a?.anim?.ch && JSON.parse(a.specKey).look === looks[i] && a.anim.current === 'run');
-  }).length, [setup.slots, looks]);
-  await until(async () => (await dealt()) >= setup.slots.length, T(120000));
+  // Dealt: every runner wears its look, loaded, and 8 of the 10 are running (as the gait checks above ask). Not all
+  // ten: one whose circle crosses a dip reads airborne (jump_air) as long as it runs there, so "all running" never
+  // came and this waited out its whole timeout on every run (2 min on a desk, 6 on CI: most of the old characters3).
+  const dealt = () => page.evaluate(([slots, looks]) => {
+    const on = slots.map((s, i) => {
+      const a = window.__cs.view.avatars.get(s);
+      return { worn: !!a?.anim?.ch && (!looks[i] || JSON.parse(a.specKey).look === looks[i]), run: a?.anim?.current === 'run' };
+    });
+    return on.every((o) => o.worn) && on.filter((o) => o.run).length >= Math.min(8, slots.length);
+  }, [setup.slots, looks]);
+  await until(dealt, T(120000));
   // (A few tries: on a slow runner the dealt looks can still be loading, or out of view, the first time.)
   let r2 = await wholeBodies(page, 12, setup.slots);
   for (let i = 0; i < 3 && !r2.heights.some((h) => h.look === 'core.hyena'); i++) {
     await page.evaluate((yaw) => (window.__cs.input.yaw = yaw), setup.yaw);
-    await until(async () => (await dealt()) >= setup.slots.length, T(30000));
+    await until(dealt, T(30000));
     r2 = await wholeBodies(page, 12, setup.slots);
   }
   const shared = await page.evaluate((slots) => slots.flatMap((s) => {
@@ -15247,12 +15251,34 @@ async function gripsInPlay(browser) {
   check(bots.length > 0 && badBots.length <= Math.floor(bots.length / 4), `bots' hands are drawn on their guns near and far (${bots.length - badBots.length} of ${bots.length}; off: ${badBots.map((b) => `${b.slot} at ${b.dist} m: ${b.r === null ? '-' : (b.r * 100).toFixed(0)} cm`).join(', ') || 'none'})`);
   // The grapple's rope leaves the launcher's muzzle (it used to start under the eye, out of your chest).
   await page.evaluate(() => window.__give('core.grapple'));
+  // Ready to fire: in your hands and raised, its kept copy the one drawn, its sharper copy in (Medium and High), and
+  // the fired look (view.spent) built under that copy. Fired before then, the claw check failed with nothing shown
+  // ("claw gone (null)"): the shot came while the kept copy was still loading (spendViewmodel had no copy to swap) or
+  // while its sharper copy was coming in (the spent model made on the old copy went with it).
+  const grappleReady = () => {
+    const v = window.__cs.view;
+    const def = window.__cs.local.weapon;
+    if (def?.id !== 'core.grapple' || v.viewWeapon !== 'core.grapple' || !v.viewmodel || window.__cs.local.raiseTicks !== 0) return false;
+    const kept = v.viewmodels.get(def.id);
+    const sharp = v.heldTier !== 'low' && def.view.held?.[v.heldTier];
+    return kept?.node === v.viewmodel && (!sharp || v.viewmodelPaths.get(def.id) === sharp);
+  };
   // (Key 8: Melee & gadgets, the grapple's category; again goes on through it.)
   for (let i = 0; i < 4 && (await page.evaluate(() => window.__cs.view.viewWeapon)) !== 'core.grapple'; i++) {
     await page.keyboard.press('Digit8');
-    await sleep(600);
+    await page.waitForFunction(() => window.__cs.view.viewWeapon === 'core.grapple', null, { timeout: T(3000) }).catch(() => {});
   }
-  await sleep(500);
+  await page.waitForFunction(grappleReady, null, { timeout: T(30000) }).catch(() => {});
+  const spentIn = await page.evaluate(
+    (wait) => {
+      const v = window.__cs.view;
+      const made = v.viewmodel && v.spentViews?.get(v.viewmodel);
+      return made ? Promise.race([made.then(() => true, () => false), new Promise((done) => setTimeout(() => done(false), wait))]) : false;
+    },
+    T(30000),
+  );
+  const readyState = await page.evaluate(() => ({ held: window.__cs.view.viewWeapon, path: window.__cs.view.viewmodelPaths.get('core.grapple'), tier: window.__cs.view.heldTier }));
+  await page.evaluate(() => (window.__cs.view.spentShown = null));
   await sim(page, (m, me) => {
     const p = me.move.pos;
     const yaw = me.yaw ?? 0;
@@ -15262,8 +15288,8 @@ async function gripsInPlay(browser) {
   const rope = await page.evaluate(() => window.__cs.view.lastRope);
   check(!!rope?.muzzle, `the grapple's rope starts at the launcher's muzzle (${JSON.stringify(rope)})`);
   // Fired, your grapple gun shows its claw gone (view.spent) until it can fire again.
-  const spent = await page.waitForFunction(() => window.__cs.view.spentShown === 'core.grapple', null, { timeout: T(5000) }).then(() => true, () => false);
-  check(spent, `the fired grapple gun shows its claw gone (${await page.evaluate(() => window.__cs.view.spentShown)})`);
+  const spent = await page.waitForFunction(() => window.__cs.view.spentShown === 'core.grapple', null, { timeout: T(10000) }).then(() => true, () => false);
+  check(spent, `the fired grapple gun shows its claw gone (${await page.evaluate(() => window.__cs.view.spentShown)}; before the shot: ${JSON.stringify({ ...readyState, spentModel: spentIn })})`);
   await freshChecked(page, 'in play, your own hands and the bots');
   check(errors.length === 0, `no page errors in play (${errors.join('; ')})`);
   await page.context().close();
