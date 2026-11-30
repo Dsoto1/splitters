@@ -230,11 +230,12 @@ export const CHARACTER_NEIGHBOURS: readonly (readonly string[])[] = [
   ['core.anubis', 'core.pharaoh', 'core.ankhmummy'], // Egypt: Anoobys, Pharaoh Mummy Warrior, Nebka the Unwrapped
   // Owner, 2026-11-27: Legends keeps seven, in the owner's order.
   ['core.basaltguardian', 'core.abyssalhunter', 'core.celestialknight', 'core.magmajuggernaut', 'core.mystic', 'core.frostvalkyrie', 'core.sunpriest'],
-  // Owner, 2026-11-29 (Character Manager): the Historical row in the owner's order.
+  // Owner, 2026-11-29 (Character Manager): the Historical row in the owner's order. Character round (e), 2026-11-30: Lucius
+  // Gravitas (the Roman Forum) after the gladiators, Lt. Percival Thornbury (Rorke's Drift) after the Zulu warrior.
   [
     'core.vikingf', 'core.vikingm', 'core.templar', 'core.lionheart', 'core.gothickaiser', 'core.emir',
     'core.aztecjaguar', 'core.eagleclan', 'core.piratecaptain', 'core.firstmate', 'core.femalepirate', 'core.mei',
-    'core.imperialguard', 'core.gladiatrix', 'core.gladiator', 'core.shaka', 'core.zuluwarrior', 'core.kato',
+    'core.imperialguard', 'core.gladiatrix', 'core.gladiator', 'core.romanforum', 'core.shaka', 'core.zuluwarrior', 'core.royalengineer', 'core.kato',
     'core.dustycolt', 'core.outlawranger', 'core.snakeshaman', 'core.thornweaver', 'core.khan', 'core.caesar',
     'core.washington', 'core.franklin', 'core.abe', 'core.tesla', 'core.roosevelt', 'core.churchill',
     'core.patton', 'core.einstein',

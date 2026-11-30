@@ -248,6 +248,11 @@ Portals appear only on pantry_raid and sandfall_colosseum.
 ### Horde
 - **Horde** (owner's request, 2026-11-29; docs/GAME_MODES.md, "Horde"): you and your bot squad against waves of armed soldiers (troopers, then gunners, snipers and heavies), each wave bigger and tougher; between waves a breather in which everyone is healed and resupplied and the fallen come back; it ends when nobody is standing, with the wave reached and the squad's kills. **Quick Play → Horde** (you and three bots), or **Local → Match setup** on a map that plays it (Horde's own list of maps: data, no map edits).
 
+### Play (one tap) and Quick Play
+- **Play** (the main menu's first entry, highlighted from the start; owner's request, 2026-11-29; frontEnd.ts `playNow`): one click, tap, Enter or controller A goes straight into a match against bots: your last Quick Play mode (else Team Deathmatch) on the map Quick Play picks for it (official, fits this device, not last time's), named under the button ("Team Deathmatch · Sandgate"). No panel in between; the next Play picks again.
+- **Preloaded while the menu sits idle** (main.ts `prefetchPlay`; docs/LOADING.md, "One-tap Play"): that map's file, the match code, a match worker started with the map's navmesh built for those rules, and the weapon files the match starts with and its pickups hold. Quick Play's panel starts the same preloaded match when you pick the same mode. `?perfoff=playpreload` turns the preload off.
+- **Quick Play** (the second entry) still offers the choice: Team Deathmatch or Deathmatch, Pick a map, the tutorial, the Practice range, Match setup.
+
 ### Movement: mantle and vault
 - **Mantle** (owner's request, 2026-11-29; docs/GUNPLAY_SPEC.md, "Mantle and vault"): jump (held) moving into a wall whose top is in reach (about 2.1 m from the ground, about 1.3 m above your feet in the air) and you climb onto it; **vault**: jump at low cover (1.15 m or lower) on the run and you sail over it, landing running. You keep your gun and aim throughout. The host, your own prediction and bots step it alike; bots' routes climb ledges up to the mantle's reach. Try it on the Practice range's slide lane (its low cover at the end).
 ### First launch

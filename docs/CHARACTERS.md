@@ -2054,3 +2054,28 @@ the waist rides the hips (`fixes.cloth`) and, as a hovering body (`locomotion: h
 would hold rides the pelvis. Rebaked at 10k triangles (the download's own count).
 
 **Botboy hovers** (`locomotion: hover`, 0.3 m) like The Veiled Vanguard and Mujina; his model was not rebuilt.
+
+### Character round (e): Ricochet's two looks, a Roman, a Royal Engineer and eight more (owner, 2026-11-28/30)
+
+All made by the owner in Meshy (Meshy, owned), built from the Drive downloads (rigged and animated on Meshy; 2048
+textures, 12k triangles, rebaked), grips fitted, hitboxes measured, portraits captured. Every new one has a made-up
+name (the download's label in its manifest's notes).
+
+| Character (look) | Row | Drive id | The download |
+|---|---|---|---|
+| Ricochet (`core.ricochet`, variant "Male") | Outer Space | 1T6auSa7vcYSKZUrZtkD9zIVdTLxQRopM | Male Ricochet Rigged: his main look now |
+| Pearl Ricochet (`core.ricochet_pearl`, variant "Female", `variantOf: core.ricochet`) | Outer Space | 1gwOIuz3jlMavgyTY6bNbGp2rumXvRFhT | Ricochet Pearlescent 15k (his look 2026-11-27 to 11-30), a female body |
+| Lucius Gravitas (`core.romanforum`) | Historical, after the gladiators | 1OmaREZpafh1ecaUAsy22MV4rIcy3WtnI | Roman Forum Member: a laurel-wreathed senator in a toga |
+| Lt. Percival Thornbury (`core.royalengineer`) | Historical, after the Zulu warrior (Rorke's Drift) | 1rWtCHzkbZBxAQMtcb0Y0ZWxTOLybmS2D | Royal Engineers Officer: red tunic, white pith helmet |
+| Kix Vantharr (`core.insectoidhunter`) | Outer Space | 1m-XwWKiJoe5aFh0f0l4G9nANv6JGc8oJ | Insectoid Alien Hunter |
+| Lenny Peelington (`core.bananaman`) | Everyday Folk | 1P92OGiIwcKq-wM3wgsDCp1bQBQ3pGkcI | Banana Man: banana suit, top hat, mirror shades |
+| Sprocket Sully (`core.rustyhustler`) | Machines | 1AtcC4aVoiJnvoFXGdA_vcacDkDusellv | Rusty Hustler Bot |
+| Vex Scrapjaw (`core.apexscrapper`) | Outer Space | 1a1qVWOd5eStW9jAnud3Rj_MbqGOa-JFo | Apex Scrapper Bounty Hunter |
+| Orbo Glimmerfin (`core.fishbowlalien`) | Outer Space | 1O6Wr51SeHdm3u1oRqL0Ci9LTJEQQrKBb | Fishbowl Alien Astronaut: three eyes in a glass helmet |
+| Crushinator 4000 (`core.crushinator`) | Machines | 1PYTlwCUneeFa3p7aEv4L3Xpn8jnZC9V_ | Crushinator 4000 (the name painted on him, kept) |
+| Quartzanox (`core.crystalalien`) | Outer Space | 1i6vBZlBaMAn_4jF5JSmK-XECU9FDxdhO | Crystalline Rock Alien |
+| Swish Holloway (`core.hoopsafro`) | Everyday Folk | 1AJ-bm9Ae6QP_uWAggYCQtVmGeNkvUrtw | Basketball Afro Player |
+
+The eight from the subfolder `Meshy_AI_assets_20261128_152858` all download as `Meshy_AI_Meshy_Merged_Animations.glb`:
+each is saved as `Meshy_AI_Meshy_Merged_Animations_<Drive id>.glb` (its manifest's `source.file`). The Royal Engineers
+officer's ladder clips and the "indoor swing" dance (uploaded with him) are their own item, not built here.

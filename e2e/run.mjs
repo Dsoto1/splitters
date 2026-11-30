@@ -6024,7 +6024,7 @@ async function offlineFlow(browser) {
   // opens Character Select too). Sign-in lives there, not in the bottom bar.
   const navIds = await page.$$eval('#menu .nav button', (bs) => bs.map((b) => b.id));
   const badge = await page.evaluate(() => ({ text: document.querySelector('#profile-badge')?.textContent ?? '', footer: !!document.querySelector('.menu-footer #sign-in, .menu-footer #profile-link, .menu-footer .menu-links') }));
-  check(navIds.join() === 'nav-story,nav-quick,nav-play,nav-online,nav-mapmaker,nav-characters,nav-armory,nav-options' && /Profile/.test(badge.text) && /Guest/i.test(badge.text) && !badge.footer, `the main menu is Story, Quick Play, Local, Online, then MapMaker, Characters, Armory, Options, beside the Profile entry, and sign-in leaves the bottom bar (${navIds.join(', ')}; "${badge.text}")`);
+  check(navIds.join() === 'nav-go,nav-story,nav-quick,nav-play,nav-online,nav-mapmaker,nav-characters,nav-armory,nav-options' && /Profile/.test(badge.text) && /Guest/i.test(badge.text) && !badge.footer, `the main menu is Play, Story, Quick Play, Local, Online, then MapMaker, Characters, Armory, Options, beside the Profile entry, and sign-in leaves the bottom bar (${navIds.join(', ')}; "${badge.text}")`);
   await page.click('#nav-characters');
   await page.waitForSelector('.char-grid', { timeout: T(10000) }).catch(() => {});
   const charsOpen = await page.isVisible('.char-grid');
@@ -13127,7 +13127,7 @@ async function newplayerFlow(browser) {
   await page.goto(`${CLIENT}/?test=1&name=Tester&newplayer=1`);
   await page.waitForFunction(() => window.__front && !document.getElementById('menu').hidden, null, { timeout: T(60000) });
   const first = await page.evaluate(() => ({ offer: !!document.querySelector('#first-run'), on: document.querySelector('#menu .nav button.on')?.id, stored: localStorage.getItem('tiletrigger.tutorial') }));
-  check(first.offer && first.on === 'nav-quick' && first.stored === 'offered', `a first visit: Quick Play is the menu's highlighted way in and the tutorial is offered, once (${JSON.stringify(first)})`);
+  check(first.offer && first.on === 'nav-go' && first.stored === 'offered', `a first visit: Play is the menu's highlighted way in and the tutorial is offered, once (${JSON.stringify(first)})`);
 
   // The tutorial: the card, a step done by doing it, Skip.
   await page.click('#first-run-start');
@@ -16016,8 +16016,10 @@ async function pingrecapFlow(browser) {
     const foe = await sim(page, (m, me) => {
       const f = m.combatants().find((c) => c.kind === 'bot' && c.faction !== me.faction);
       me.armor = 0;
-      m.damage(me, 25, f, 'core.smg');
-      m.damage(me, 20, null, 'core.fall');
+      // Small warm-up hits whatever the character's health and size (a fragile look takes double): the rifle downs.
+      me.health = me.maxHealth;
+      m.damage(me, 5, f, 'core.smg');
+      m.damage(me, 5, null, 'core.fall');
       m.damage(me, 500, f, 'core.rifle', true);
       // Held down while we look (back in play below).
       me.respawnTick = m.tick + 60 * 60;
@@ -16166,6 +16168,55 @@ async function hordeFlow(browser) {
     const over = await page.waitForFunction(() => /Overrun on wave 1 · \d+ kills?/.test(document.body.textContent), null, { timeout: T(30000) }).then(() => true, () => false);
     check(over, `${label}: everyone down ends it: overrun on the wave reached, with the side's kills`);
     if (pics) await page.screenshot({ path: `${pics}/horde-over-${label}.png` });
+    await context.close();
+  }
+  check(errors.length === 0, `no page errors (${errors.join('; ')})`);
+}
+
+/**
+ * One-tap Play (owner's request, 2026-11-29; frontEnd.ts playNow, main.ts prefetchPlay; docs/LOADING.md "One-tap
+ * Play"): the main menu's first entry, Play, names the match it starts; while the menu sits idle the match is preloaded
+ * (its map, a match worker with its navmesh built, its weapon files); one click goes straight into it (no panel), on
+ * that map, the navmesh taken from the worker, not built. Then a phone held sideways: the menu with Play still fits.
+ * ONEPLAY_PICS=<dir>: pictures.
+ */
+async function oneplayFlow(browser) {
+  const pics = process.env.ONEPLAY_PICS;
+  const errors = [];
+  {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+    const page = await context.newPage();
+    livePages.add(page);
+    page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
+    const made = [];
+    page.on('worker', (w) => w.on('console', (m) => /match made|navmesh warmed/.test(m.text()) && made.push(m.text())));
+    await page.goto(`${CLIENT}/?test=1&name=Tester`);
+    await page.waitForFunction(() => window.__front && !document.getElementById('menu').hidden, null, { timeout: T(60000) });
+    const menu = await page.evaluate(() => ({ on: document.querySelector('#menu .nav button.on')?.id, next: document.querySelector('#nav-go .nav-go-next')?.textContent ?? '' }));
+    check(menu.on === 'nav-go' && /·/.test(menu.next), `the main menu opens on Play, naming the match it starts (${JSON.stringify(menu)})`);
+    const pre = await page.waitForFunction(() => window.__playPreload ?? null, null, { timeout: T(180000) }).then((h) => h.jsonValue(), () => null);
+    check(!!pre && pre.models > 0, `while the menu sits idle, Play's match is preloaded: its map and ${pre?.models ?? 0} weapon files (${JSON.stringify(pre)})`);
+    if (pics) await page.screenshot({ path: `${pics}/oneplay-menu-desktop.png` });
+    const t0 = Date.now();
+    await page.click('#nav-go');
+    const inPlay = await page.waitForFunction((k) => window.__cs?.map === k && window.__cs.phase?.() === 'playing' && window.__cs.local?.alive, pre?.map, { timeout: T(180000) }).then(() => true, () => false);
+    const ms = Date.now() - t0;
+    const reused = inPlay ? await sim(page, (m) => m.navReused) : null;
+    console.log(`oneplay: click to in play ${ms} ms; ${made.join(' | ')}`);
+    check(inPlay && reused === true, `one click on Play goes straight into ${pre?.map}, its navmesh taken from the preloaded worker (${inPlay}, ${reused}; ${made.join(' | ')})`);
+    if (pics && inPlay) await page.screenshot({ path: `${pics}/oneplay-match-desktop.png` });
+    await context.close();
+  }
+  {
+    const context = await browser.newContext({ viewport: { width: 915, height: 412 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
+    const page = await context.newPage();
+    livePages.add(page);
+    page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
+    await page.goto(`${CLIENT}/?test=1&name=Tester`);
+    await page.waitForFunction(() => window.__front && !document.getElementById('menu').hidden, null, { timeout: T(60000) });
+    const fits = await page.evaluate(() => [...document.querySelectorAll('.nav button')].every((b) => { const r = b.getBoundingClientRect(); return r.height > 0 && r.bottom <= innerHeight && r.right <= innerWidth; }) && document.documentElement.scrollWidth <= innerWidth);
+    check(fits, 'phone sideways: the main menu, Play added, still fits every entry on screen');
+    if (pics) await page.screenshot({ path: `${pics}/oneplay-menu-phone.png` });
     await context.close();
   }
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
@@ -18998,7 +19049,7 @@ try {
   const open = instrumentBrowser(browser);
   // E2E_ONLY=editor,characters runs a subset; E2E_SHARD=2/8 one of CI's parallel groups (balanced by e2e/timings.json;
   // CI's plan job passes each shard's flows in E2E_ONLY itself).
-  const flows = { editor: editorFlow, editorux: editoruxFlow, editorpieces: editorpiecesFlow, editortools: editortoolsFlow, editorenv: editorenvFlow, offline: offlineFlow, mobile: mobileFlow, iphone: iphoneFlow, ipad: ipadFlow, vault: vaultFlow, outpost: outpostFlow, sandgate: sandgateFlow, citadel: citadelFlow, canyon: canyonFlow, scenery: sceneryFlow, setpieces: setpiecesFlow, physicsfx: physicsfxFlow, blastview: blastviewFlow, beams: beamsFlow, tracers: tracersFlow, tracers2: tracers2Flow, tracers3: tracers3Flow, teams: teamsFlow, colourvision: colourvisionFlow, weaponsets: weaponsetsFlow, ctf: ctfFlow, forts: fortsFlow, breakthrough: breakthroughFlow, roulette: rouletteFlow, arsenal: arsenalFlow, vehicles: vehiclesFlow, traffic: trafficFlow, zombies: zombiesFlow, classes: classesFlow, coverage: coverageFlow, ...Object.fromEntries(MAP_FLOWS.map((name, part) => [name, (b) => mapsFlow(b, part)])), firstperson: firstpersonFlow, ...Object.fromEntries(CHARACTER_FLOWS.map((name, part) => [name, (b) => charactersFlow(b, part)])), online: onlineFlow, hostgame: hostgameFlow, hostcontrols: hostcontrolsFlow, party: partyFlow, lobby: lobbyFlow, community: communityFlow, handoff: handoffFlow, dedicatedhost: dedicatedhostFlow, hostpage: hostpageFlow, webgpu: webgpuFlow, visual: visualFlow, environment: environmentFlow, ...Object.fromEntries(FLASHING_FLOWS.map((name) => [name, flashingFlow(name)])), newplayer: newplayerFlow, story: storyFlow, fireteams: fireteamsFlow, slidepeek: slidepeekFlow, dodgeroll: dodgerollFlow, weaponmanager: weaponmanagerFlow, charactermanager: charactermanagerFlow, profiles: profilesFlow, padsetup: padsetupFlow, testrange: testrangeFlow, pingrecap: pingrecapFlow, firstlaunch: firstlaunchFlow, practicerange: practicerangeFlow, armory: armoryFlow, crashreport: crashreportFlow, captions: captionsFlow, chat: chatFlow, chathost: chathostFlow, horde: hordeFlow };
+  const flows = { editor: editorFlow, editorux: editoruxFlow, editorpieces: editorpiecesFlow, editortools: editortoolsFlow, editorenv: editorenvFlow, offline: offlineFlow, mobile: mobileFlow, iphone: iphoneFlow, ipad: ipadFlow, vault: vaultFlow, outpost: outpostFlow, sandgate: sandgateFlow, citadel: citadelFlow, canyon: canyonFlow, scenery: sceneryFlow, setpieces: setpiecesFlow, physicsfx: physicsfxFlow, blastview: blastviewFlow, beams: beamsFlow, tracers: tracersFlow, tracers2: tracers2Flow, tracers3: tracers3Flow, teams: teamsFlow, colourvision: colourvisionFlow, weaponsets: weaponsetsFlow, ctf: ctfFlow, forts: fortsFlow, breakthrough: breakthroughFlow, roulette: rouletteFlow, arsenal: arsenalFlow, vehicles: vehiclesFlow, traffic: trafficFlow, zombies: zombiesFlow, classes: classesFlow, coverage: coverageFlow, ...Object.fromEntries(MAP_FLOWS.map((name, part) => [name, (b) => mapsFlow(b, part)])), firstperson: firstpersonFlow, ...Object.fromEntries(CHARACTER_FLOWS.map((name, part) => [name, (b) => charactersFlow(b, part)])), online: onlineFlow, hostgame: hostgameFlow, hostcontrols: hostcontrolsFlow, party: partyFlow, lobby: lobbyFlow, community: communityFlow, handoff: handoffFlow, dedicatedhost: dedicatedhostFlow, hostpage: hostpageFlow, webgpu: webgpuFlow, visual: visualFlow, environment: environmentFlow, ...Object.fromEntries(FLASHING_FLOWS.map((name) => [name, flashingFlow(name)])), newplayer: newplayerFlow, story: storyFlow, fireteams: fireteamsFlow, slidepeek: slidepeekFlow, dodgeroll: dodgerollFlow, weaponmanager: weaponmanagerFlow, charactermanager: charactermanagerFlow, profiles: profilesFlow, padsetup: padsetupFlow, testrange: testrangeFlow, pingrecap: pingrecapFlow, firstlaunch: firstlaunchFlow, practicerange: practicerangeFlow, armory: armoryFlow, crashreport: crashreportFlow, captions: captionsFlow, chat: chatFlow, chathost: chathostFlow, horde: hordeFlow , oneplay: oneplayFlow};
   // e2e/flowMap.mjs (change-based selection, shards) must know every flow, and only those.
   const known = new Set(FLOWS);
   const drift = [...Object.keys(flows).filter((f) => !known.has(f)), ...FLOWS.filter((f) => !(f in flows))];
