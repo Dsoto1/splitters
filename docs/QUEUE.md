@@ -53,14 +53,12 @@ Everything else keeps its place below these.
 - **Lead: lane A's "splitters" again (owner, 2026-11-28).** Lane A resets 2 pm EST 2026-11-28; lane B does limited work until its reset at 3 am EST, leaving branches on Ready to land for lane A's trains.
 - `wip/british-soldier` (lane A: the Royal Engineers officer, ladder clips, indoor swing): claim only.
 - `wip/weapons-replace-4` and `wip/weapons-replace-5` on top (lane B): green (82b5b5e2, 404e00e2) but those are the versions that slow matches about four times; **lane B: fix the slowdown, merge main (about 236 commits), check again**.
-- `wip/ping-recap` (lane B: ping wheel and death recap): green at 2b32d9ca but about 236 commits behind and conflicting with the landed assists; **lane B: merge main, check again**.
 - `wip/hover-toes` (lane B: floaters' legs): unfinished.
 
 ## Ready to land
 (`branch · green sha · run`; the next train takes them all in this order)
 
 - `wip/one-tap-play` · b2807d11 · run 46372435072 (lane B: one-tap Play with preload; being re-checked with main 198567f7 merged, the new line replaces this one)
-- `wip/ping-recap` · 38b5db2e · run 46407039262 (lane B: ping wheel and death recap; main 807087b1 merged, assists kept with the recap beside them)
 - `wip/new-guns-1` · 0e79362c · run 46390360337 (lane B: new guns #28–#36, codes 73–81, their weapon icons)
 - (`wip/progression` is withdrawn: `wip/unlocks` contains it and supersedes it. Unlocks was green at f65e7e44 · run 46341781071 but conflicts with today's main; lane B is merging and re-checking it, and its line comes here when green.)
 
@@ -264,6 +262,7 @@ Everything else keeps its place below these.
 - ? · B · Packed inputs to cut upload bandwidth.
 
 ## Done (last week)
+- **2026-11-30** train check/train-20261130-130844 (9b0e7bc, run 46425460929), landed by hand by the splitters lead: the ping wheel and death recap (`wip/ping-recap`, lane B; main's assists kept beside it).
 - **2026-11-30** train check/train-20261130-105056 (9dddaee, run 46403840569; e2e `hostcontrols`, a listed flake, green on its one re-run), landed by hand by the splitters lead: pickups from the owner's 11-28 uploads (`wip/pickups-1129`, lane B: colour-coded ammo boxes per type, the resupply crate) and St. Jasper's step 15, the stairwell details (`wip/stjohns-15`, lane B: railings, support pillar, timber trim; the Stairwell kit, every map using it). `wip/characters-e` dropped from the first try (botCtf Sunken Kingdom seed luck), back to lane B.
 - **2026-11-30** train check/train-20261130-030502 (0a7b48f, run 46344822551; e2e `community` failed twice on attempt 1, a listed flake, green on its one re-run), landed by hand by the splitters lead (main had gained only docs): fix batch 11-30 (`wip/fixes-20261130`: bots face the way they walk on stairs, corner checks only going down; bots hold fire with a teammate in the line; both baseball robots rebuilt; the Grenade Launcher's recorded report; the clumped-bots perf test fixed at its cause, steady object shapes in the match, about 9 → 7 ms a clumped tick; the snapshot every-field test carries `oh` itself), the owner's Character Manager save and prenotes (`wip/char-edits-1129`: Otherworldly, Chrono Crew first, Chad Ribbington, Polly and Scary Larry their own tiles), trains resolve e2e list conflicts (`wip/train-e2e-merge`, tools/ci/e2eMerge.mjs), the characters3 flow split with its never-ending wait fixed (`wip/characters3-split`, characters5 new), and Horde mode (`wip/horde`, lane B).
 - **2026-11-30** train check/train-20261130-002151 (d713eaa, run 46328463262), landed by hand by the splitters lead (main had gained only docs): the Armory's Gunsmith (`wip/gunsmith`, lane B), heat-rpg (`wip/heat-rpg`, lane B) and shields on the off arm (`wip/shield-pose`, lane B; pictures looked at by the lead: left arm everywhere, the middle of the screen clear; follow-ups: the bash barely moves in first person, the third-person blade is held at face height like an aimed gun).
