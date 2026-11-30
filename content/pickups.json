@@ -128,6 +128,15 @@
     { "id": "core.weapon_riot_shield", "effect": { "kind": "weapon", "weapon": "core.riot_shield" }, "respawnSeconds": 25 },
     { "id": "core.weapon_zulu_shield", "effect": { "kind": "weapon", "weapon": "core.zulu_shield" }, "respawnSeconds": 25 },
     { "id": "core.weapon_gladius", "effect": { "kind": "weapon", "weapon": "core.gladius" }, "respawnSeconds": 20, "botValue": 0.5 },
-    { "id": "core.weapon_heat_rpg", "effect": { "kind": "weapon", "weapon": "core.heat_rpg" }, "respawnSeconds": 40 }
+    { "id": "core.weapon_heat_rpg", "effect": { "kind": "weapon", "weapon": "core.heat_rpg" }, "respawnSeconds": 40 },
+    { "id": "core.weapon_covert_pistol", "effect": { "kind": "weapon", "weapon": "core.covert_pistol" }, "respawnSeconds": 15 },
+    { "id": "core.weapon_duty_pistol", "effect": { "kind": "weapon", "weapon": "core.duty_pistol" }, "respawnSeconds": 15 },
+    { "id": "core.weapon_scorpion_evo", "effect": { "kind": "weapon", "weapon": "core.scorpion_evo" }, "respawnSeconds": 20 },
+    { "id": "core.weapon_micro_uzi", "effect": { "kind": "weapon", "weapon": "core.micro_uzi" }, "respawnSeconds": 20 },
+    { "id": "core.weapon_p90", "effect": { "kind": "weapon", "weapon": "core.p90" }, "respawnSeconds": 25 },
+    { "id": "core.weapon_apc9", "effect": { "kind": "weapon", "weapon": "core.apc9" }, "respawnSeconds": 20 },
+    { "id": "core.weapon_jungle_carbine", "effect": { "kind": "weapon", "weapon": "core.jungle_carbine" }, "respawnSeconds": 25 },
+    { "id": "core.weapon_m1_garand", "effect": { "kind": "weapon", "weapon": "core.m1_garand" }, "respawnSeconds": 30 },
+    { "id": "core.weapon_squad_rifle", "effect": { "kind": "weapon", "weapon": "core.squad_rifle" }, "respawnSeconds": 30 }
   ]
 }

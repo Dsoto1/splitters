@@ -1,0 +1,55 @@
+{
+  "id": "core.jungle_carbine",
+  "code": 79,
+  "displayName": "Jungle Carbine",
+  "category": "rifle",
+  "kind": "hitscan",
+  "slot": 3,
+  "family": "rifle",
+  "damage": 18,
+  "spread": 0.0015,
+  "fireIntervalTicks": 6,
+  "range": 500,
+  "magazine": 20,
+  "reserveMax": 140,
+  "pickupAmmo": 60,
+  "reloadTicks": 108,
+  "reload": { "type": "magazine", "tactical": 84, "empty": 108, "out": 0.3, "in": 0.7 },
+  "ammo": "rifle",
+  "alt": {
+    "label": "Underbarrel grenade",
+    "ammo": "own",
+    "cost": 1,
+    "max": 4,
+    "pickup": 2,
+    "fireIntervalTicks": 50,
+    "kind": "projectile",
+    "projectile": {
+      "speed": 24,
+      "gravity": 12,
+      "fuseSeconds": 3,
+      "splashRadius": 3.5,
+      "splashDamage": 85,
+      "splashEdgeDamage": 12,
+      "selfDamageScale": 0.6,
+      "visual": "grenade"
+    }
+  },
+  "botDesirability": 0.7,
+  "botRange": [4, 35],
+  "view": {
+    "model": "guns/jungle_carbine.glb",
+    "held": { "medium": "guns/jungle_carbine.medium.glb", "high": "guns/jungle_carbine.high.glb" },
+    "fallback": "weapons/rifle.glb",
+    "viewOffset": [0.2, -0.2, 0.57],
+    "tracer": "#ffd36b",
+    "hold": { "style": "long", "grip": [0, -0.05, -0.14], "support": [0, 0.03, 0.2], "shoulder": [0, 0.03, -0.49] },
+    "sound": "fire.rifle.ak74",
+    "muzzleAt": [0, 0.065, 0.495]
+  },
+  "notes": {
+    "description": "A Vietnam-era carbine: rifle rounds from a short twenty-round magazine.",
+    "model": "The owner's own Vietnam Jungle Carbine (Meshy, owned, 2026-11-27; content/guns.json), sharper copies in your own hands at Medium and High; the rifle's kit model is the fallback.",
+    "design": "Owner, 2026-11-27: a new gun on the rifle family's rules (docs/WEAPONS_INTAKE_1127.md); its numbers a step off the Assault Rifle's."
+  }
+}

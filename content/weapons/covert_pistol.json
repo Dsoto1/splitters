@@ -1,0 +1,38 @@
+{
+  "id": "core.covert_pistol",
+  "code": 73,
+  "displayName": "Covert Pistol",
+  "category": "pistol",
+  "kind": "hitscan",
+  "slot": 2,
+  "family": "pistol",
+  "fireMode": "semi",
+  "damage": 22,
+  "spread": 0.0025,
+  "range": 110,
+  "magazine": 7,
+  "reserveMax": 70,
+  "pickupAmmo": 24,
+  "reloadTicks": 66,
+  "reload": { "type": "magazine", "tactical": 50, "empty": 66, "out": 0.3, "in": 0.65 },
+  "raiseTicks": 9,
+  "ammo": "light",
+  "botDesirability": 0.35,
+  "botRange": [2, 25],
+  "akimbo": true,
+  "view": {
+    "model": "guns/ppk.glb",
+    "held": { "medium": "guns/ppk.medium.glb", "high": "guns/ppk.high.glb" },
+    "fallback": "weapons/pistol.glb",
+    "viewOffset": [0.2, -0.18, 0.42],
+    "tracer": "#ffe08a",
+    "hold": { "style": "pistol", "grip": [0, -0.045, -0.047], "support": [-0.02, -0.045, -0.04], "rake": 15 },
+    "muzzleAt": [0, 0.035, 0.08],
+    "sound": "fire.pistol"
+  },
+  "notes": {
+    "description": "A small, quiet-looking pistol: seven rounds, quick to the hand.",
+    "model": "The owner's own WW2-era spy pistol (Walther PPK Covert Pistol) (Meshy, owned, 2026-11-27; content/guns.json), sharper copies in your own hands at Medium and High; the pistol's kit model is the fallback.",
+    "design": "Owner, 2026-11-27: a new gun on the pistol family's rules (docs/WEAPONS_INTAKE_1127.md); its numbers a step off the Pistol's."
+  }
+}

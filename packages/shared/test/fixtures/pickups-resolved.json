@@ -1518,6 +1518,132 @@
    },
    "category": "explosive",
    "found": true
+  },
+  {
+   "item": {
+    "id": "core.weapon_covert_pistol",
+    "displayName": "Covert Pistol",
+    "effect": {
+     "kind": "weapon",
+     "weapon": "core.covert_pistol"
+    },
+    "respawnSeconds": 15,
+    "botValue": 0.675
+   },
+   "category": "pistol",
+   "found": true
+  },
+  {
+   "item": {
+    "id": "core.weapon_duty_pistol",
+    "displayName": "Duty Pistol",
+    "effect": {
+     "kind": "weapon",
+     "weapon": "core.duty_pistol"
+    },
+    "respawnSeconds": 15,
+    "botValue": 0.675
+   },
+   "category": "pistol",
+   "found": true
+  },
+  {
+   "item": {
+    "id": "core.weapon_scorpion_evo",
+    "displayName": "Scorpion EVO",
+    "effect": {
+     "kind": "weapon",
+     "weapon": "core.scorpion_evo"
+    },
+    "respawnSeconds": 20,
+    "botValue": 0.7166666666666667
+   },
+   "category": "smg",
+   "found": true
+  },
+  {
+   "item": {
+    "id": "core.weapon_micro_uzi",
+    "displayName": "Micro Uzi",
+    "effect": {
+     "kind": "weapon",
+     "weapon": "core.micro_uzi"
+    },
+    "respawnSeconds": 20,
+    "botValue": 0.7166666666666667
+   },
+   "category": "smg",
+   "found": true
+  },
+  {
+   "item": {
+    "id": "core.weapon_p90",
+    "displayName": "P90",
+    "effect": {
+     "kind": "weapon",
+     "weapon": "core.p90"
+    },
+    "respawnSeconds": 25,
+    "botValue": 0.7583333333333334
+   },
+   "category": "smg",
+   "found": true
+  },
+  {
+   "item": {
+    "id": "core.weapon_apc9",
+    "displayName": "APC9",
+    "effect": {
+     "kind": "weapon",
+     "weapon": "core.apc9"
+    },
+    "respawnSeconds": 20,
+    "botValue": 0.7166666666666667
+   },
+   "category": "smg",
+   "found": true
+  },
+  {
+   "item": {
+    "id": "core.weapon_jungle_carbine",
+    "displayName": "Jungle Carbine",
+    "effect": {
+     "kind": "weapon",
+     "weapon": "core.jungle_carbine"
+    },
+    "respawnSeconds": 25,
+    "botValue": 0.7583333333333334
+   },
+   "category": "rifle",
+   "found": true
+  },
+  {
+   "item": {
+    "id": "core.weapon_m1_garand",
+    "displayName": "M1 Garand",
+    "effect": {
+     "kind": "weapon",
+     "weapon": "core.m1_garand"
+    },
+    "respawnSeconds": 30,
+    "botValue": 0.8
+   },
+   "category": "rifle",
+   "found": true
+  },
+  {
+   "item": {
+    "id": "core.weapon_squad_rifle",
+    "displayName": "Squad Rifle",
+    "effect": {
+     "kind": "weapon",
+     "weapon": "core.squad_rifle"
+    },
+    "respawnSeconds": 30,
+    "botValue": 0.8
+   },
+   "category": "rifle",
+   "found": true
   }
  ],
  "rules": {
@@ -1533,7 +1659,9 @@
    "core.weapon_hand_cannon",
    "core.weapon_revolver",
    "core.weapon_flintlock_pistol",
-   "core.weapon_laser_blaster"
+   "core.weapon_laser_blaster",
+   "core.weapon_covert_pistol",
+   "core.weapon_duty_pistol"
   ],
   "smg": [
    "core.weapon_smg",
@@ -1542,7 +1670,11 @@
    "core.weapon_nailgun",
    "core.weapon_compact_carbine",
    "core.weapon_woodland_smg",
-   "core.weapon_amarillo"
+   "core.weapon_amarillo",
+   "core.weapon_scorpion_evo",
+   "core.weapon_micro_uzi",
+   "core.weapon_p90",
+   "core.weapon_apc9"
   ],
   "rifle": [
    "core.weapon_rifle",
@@ -1553,7 +1685,10 @@
    "core.weapon_desert_carbine",
    "core.weapon_twin_rifle",
    "core.weapon_nova6",
-   "core.weapon_blaster_x42"
+   "core.weapon_blaster_x42",
+   "core.weapon_jungle_carbine",
+   "core.weapon_m1_garand",
+   "core.weapon_squad_rifle"
   ],
   "shotgun": [
    "core.weapon_shotgun",
