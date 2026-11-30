@@ -59,7 +59,6 @@ Everything else keeps its place below these.
 (`branch · green sha · run`; the next train takes them all in this order)
 
 - `wip/fixes-20261201` · 848c7c7f · run 46484027777 (lane A's fix batch: vehicle landings, every map's ambience, the campus bed, mode-made maps, the menu's lower entries on hover, names through the word filter; the graceful match end left for the next batch)
-- `wip/fixes-20261201` · a5d04353 · run 46456139929 (lane A's fix batch: vehicle landings, every map's ambience, the campus bed, mode-made maps, the menu's lower entries on hover, names through the word filter; the graceful match end left for the next batch)
 - `wip/new-guns-1` · 0e79362c · run 46390360337 (lane B: new guns #28–#36, codes 73–81, their weapon icons)
 - (`wip/progression` is withdrawn: `wip/unlocks` contains it and supersedes it. Unlocks was green at f65e7e44 · run 46341781071 but conflicts with today's main; lane B is merging and re-checking it, and its line comes here when green.)
 
