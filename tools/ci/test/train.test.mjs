@@ -1,6 +1,6 @@
 // Batch landing (tools/ci/train.mjs): the landing checks, and the merge train on scratch repositories.
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
@@ -99,6 +99,30 @@ describe('the train (scratch repositories)', () => {
   branchOff('wip/notes1', 'HANDOFF.md', '# H\n\n- claim a\n- claim one\n');
   branchOff('wip/notes2', 'HANDOFF.md', '# H\n\n- claim a\n- claim two\n');
   branchOff('wip/notes3', 'HANDOFF.md', '# H\n\n- claim a (done)\n');
+  // The e2e lists: two branches each adding a flow (FLOWS, a path rule, run.mjs's function and table, a time), one
+  // renaming a flow beside an addition.
+  const flowMap = (flows, rule) => `export const FLOWS = [\n  ${flows.map((f) => `'${f}'`).join(', ')},\n];\nexport const RULES = [\n  [/^a\\//, [${rule.map((f) => `'${f}'`).join(', ')}]],\n];\n`;
+  const runJs = (flows) => `${flows.map((f) => `async function ${f}Flow() {\n  return '${f}';\n}\n`).join('\n')}\nasync function main() {\n  const flows = { ${flows.map((f) => `${f}: ${f}Flow`).join(', ')} };\n}\n`;
+  const timings = (flows, source) => JSON.stringify({ source, startup: 40, flows: Object.fromEntries(flows.map((f, i) => [f, 100 + i])) }, null, 2) + '\n';
+  const e2e = (flows, rule, source) => ({ 'e2e/flowMap.mjs': flowMap(flows, rule), 'e2e/run.mjs': runJs(flows), 'e2e/timings.json': timings(flows, source) });
+  const branchFiles = (name, files) => {
+    git(clone, 'checkout', '-q', '-B', name, 'origin/main');
+    for (const [f, t] of Object.entries(files)) writeFileSync(join(clone, f), t);
+    git(clone, 'add', '-A');
+    git(clone, 'commit', '-qm', name);
+    git(clone, 'push', '-q', 'origin', name);
+  };
+  git(clone, 'checkout', '-q', '-B', 'e2e-base', 'origin/main');
+  mkdirSync(join(clone, 'e2e'));
+  for (const [f, t] of Object.entries(e2e(['a', 'z'], ['a'], 'main'))) writeFileSync(join(clone, f), t);
+  git(clone, 'add', '-A');
+  git(clone, 'commit', '-qm', 'e2e');
+  git(clone, 'push', '-q', 'origin', 'HEAD:main');
+  git(clone, 'fetch', '-q', 'origin');
+  branchFiles('wip/flow1', { ...e2e(['a', 'z', 'b'], ['a', 'b'], 'flow1'), 'HANDOFF.md': '# H\n\n- claim a\n- claim flow1\n' });
+  branchFiles('wip/flow2', { ...e2e(['a', 'z', 'c'], ['a', 'c'], 'flow2'), 'HANDOFF.md': '# H\n\n- claim a\n- claim flow2\n' });
+  branchFiles('wip/flow3', { 'e2e/flowMap.mjs': flowMap(['a', 'y', 'c'], ['a']) });
+  branchFiles('wip/flowclash', { 'e2e/flowMap.mjs': flowMap(['a', 'z', 'c'], ['a', 'c']), 'a.txt': 'a flow\n' });
   const mainBefore = git(origin, 'rev-parse', 'main');
 
   it('merges the branches in order and pushes a new check/train-* branch, nothing else', () => {
@@ -150,6 +174,30 @@ describe('the train (scratch repositories)', () => {
     const stop = trainRun('--no-push', 'wip/notes1', 'wip/notes3');
     expect(stop.status).toBe(1);
     expect(stop.stderr).toMatch(/wip\/notes3 conflicts with the candidate[\s\S]*HANDOFF\.md[\s\S]*not as a simple union/);
+    expect(git(clone, 'worktree', 'list').split('\n')).toHaveLength(1);
+  });
+
+  it('resolves e2e lists both sides only added to (timings: the candidate\'s, plus the new flow), with the notes', () => {
+    const r = trainRun('--no-push', 'wip/flow1', 'wip/flow2');
+    expect(r.status, r.stderr).toBe(0);
+    expect(r.stdout).toMatch(/merged wip\/flow2 \(resolved HANDOFF\.md, e2e\/flowMap\.mjs, e2e\/run\.mjs, e2e\/timings\.json/);
+    const sha = r.stdout.match(/Candidate ([0-9a-f]{40})/)[1];
+    expect(git(clone, 'show', `${sha}:e2e/flowMap.mjs`)).toBe(flowMap(['a', 'z', 'b', 'c'], ['a', 'b', 'c']).trimEnd());
+    expect(git(clone, 'show', `${sha}:e2e/run.mjs`)).toBe(runJs(['a', 'z', 'b', 'c']).trimEnd());
+    const t = JSON.parse(git(clone, 'show', `${sha}:e2e/timings.json`));
+    expect(t.source).toBe('flow1');
+    expect(t.flows).toEqual({ a: 100, z: 101, b: 102, c: 102 });
+    expect(git(clone, 'show', `${sha}:HANDOFF.md`)).toBe('# H\n\n- claim a\n- claim flow1\n- claim flow2');
+  });
+
+  it('stops when a branch edits an existing e2e line, or when another file conflicts too', () => {
+    const edit = trainRun('--no-push', 'wip/flow1', 'wip/flow3');
+    expect(edit.status).toBe(1);
+    expect(edit.stderr).toMatch(/wip\/flow3 conflicts with the candidate[\s\S]*e2e\/flowMap\.mjs[\s\S]*not as a simple union of added lines in e2e\/flowMap\.mjs/);
+    const other = trainRun('--no-push', 'wip/one', 'wip/flow1', 'wip/flowclash');
+    expect(other.status).toBe(1);
+    expect(other.stderr).toMatch(/wip\/flowclash conflicts[\s\S]*a\.txt[\s\S]*e2e\/flowMap\.mjs/);
+    expect(other.stderr).not.toMatch(/simple union/);
     expect(git(clone, 'worktree', 'list').split('\n')).toHaveLength(1);
   });
 

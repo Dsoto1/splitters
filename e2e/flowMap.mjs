@@ -126,6 +126,8 @@ const RULES = [
   [/^packages\/shared\/test\//, NONE, ['shared']],
   // CI's own tests and the perf tool (the perf job reads PERF changes itself).
   [/^tools\/ci\/test\//, NONE, ['tools']],
+  // The landing tools (trains, their merges, the lock): run by hand, nothing builds or plays with them.
+  [/^tools\/ci\/(train|docMerge|e2eMerge|landingLock)\.mjs$/, NONE, ['tools']],
   [/^tools\/perf\//, NONE, []],
   // The read-only asset inventory (docs/map-briefs/urban/ASSET_AUDIT.md): it reads the registries and writes a document.
   [/^tools\/content\/asset-inventory\.mjs$/, NONE, []],
