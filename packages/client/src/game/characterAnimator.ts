@@ -210,7 +210,7 @@ const HOVER_EASE = 3;
  * How a hovering body's legs hang off the ground (owner, 2026-11-28: "it looks odd when she's floating and has feet as
  * if they are planted"), the look's `hoverPose`, set whatever the clips do (their stance splays a standing body's knees)
  * in as far as the body is lifted (seated, dead or in full-body first person it is down, and so are they): [thigh ahead
- * of straight down, shin back from straight down, toes below level, sway with the bob (each leg half a bob apart), thighs
+ * of straight down, shin back from straight down, toes down past a flat sole, sway with the bob (each leg half a bob apart), thighs
  * turned in toward each other] (rad). `dangle` (left out): knees soft, toes pointed down. `thrusters` (jets under the
  * feet, Botboy: "like an iron man"): legs nearly straight and together, soles flat to the ground. `clips` keeps the clips' legs.
  */
@@ -1700,11 +1700,34 @@ export class CharacterAnimator {
       if (!ball) continue;
       freshWorld(foot);
       freshWorld(ball);
-      // The toes keep the way they face (their heading), pitched down that far below level.
+      // The toes keep the way they face (their heading), pitched down that far past a flat sole: the ankle-to-ball line
+      // of a foot standing flat already slopes down (some 30–45° on the Meshy rigs, soleSlope), so a level line tipped the
+      // toes up and 1 rad below level pointed them only a little.
       const toe = ball.getAbsolutePosition().subtract(foot.getAbsolutePosition());
       const heading = toe.subtract(up.scale(Vector3.Dot(toe, up))).normalize();
-      this.aimJoint(foot, ball, up.scale(-Math.sin(toesDown)).addInPlace(heading.scale(Math.cos(toesDown))), lift);
+      const pitch = Math.min(1.45, this.soleSlope(foot, ball) + toesDown);
+      this.aimJoint(foot, ball, up.scale(-Math.sin(pitch)).addInPlace(heading.scale(Math.cos(pitch))), lift);
     }
+  }
+
+  private readonly soleSlopes = new Map<TransformNode, number>();
+  /**
+   * How far below level the ankle-to-ball line lies with the sole flat (rad): as the body was bound (its rest stance
+   * stands flat-footed), read off the skeleton's bind pose; 0 for a body without one.
+   */
+  private soleSlope(foot: TransformNode, ball: TransformNode): number {
+    let slope = this.soleSlopes.get(foot);
+    if (slope !== undefined) return slope;
+    slope = 0;
+    const bones = this.ch.meshes.find((m) => m.skeleton)?.skeleton?.bones ?? [];
+    const [f, b] = [foot, ball].map((n) => bones.find((x) => x.getTransformNode() === n));
+    if (f && b) {
+      const d = b.getAbsoluteInverseBindMatrix().clone().invert().getTranslation().subtract(f.getAbsoluteInverseBindMatrix().clone().invert().getTranslation());
+      const along = Math.hypot(d.x, d.z);
+      if (along > 1e-6) slope = Math.max(0, Math.min(1, Math.atan2(-d.y, along)));
+    }
+    this.soleSlopes.set(foot, slope);
+    return slope;
   }
 
   /** Turn a joint (by `weight`) so its child lies along `want` (world) from it. */
