@@ -630,6 +630,27 @@ It answers "why pick this up?" with a two-hit kill up close that throws people
 off ledges, and a blast for the step just out of reach (blast and swing kill
 together).
 
+## Gunsmith (2026-11-29)
+
+Owner's lead, 2026-11-29: "attachments, sights and (later) camo on one screen per gun, with the gun turning live." The
+Armory's **⚙ Gunsmith** button (G; on a gun with a sight choice or an attachment slot) turns the Armory into the
+Gunsmith for the gun shown (frontend/armory.ts's Gunsmith mode, its data in frontend/gunsmithData.ts):
+
+- **Slots** across the top: Sights (its optic choices), then each attachment slot the gun has (content/attachments.json:
+  Muzzle, Underbarrel, Side rail, Magazine), then **Camo, coming later**. A slot shows its pick; picking it lists its
+  choices with what each changes ("less climb", "more rounds, slower reload"). A pick goes on the gun on the plinth at
+  once. At most `perGun` attachments (3), as in the Armory.
+- **The gun** turns slowly by itself (drag or , . still turn it) and is drawn larger than in the Armory, by its own
+  height, so the attachments read.
+- **Stats** with your picks against the gun as it comes (armoryData.ts `armoryStats(def, mods)`: the magazine and reload
+  as fitted, the aim time and falloff as modded; a new **Stability** bar, each shot's climb): green ▲ better, amber ▼
+  worse, the white mark the gun's own; **On it** lists the sight and attachments.
+- What you pick is your loadout's (opticPrefs.ts, the same picks as the Armory's selects and the Profile), so everyone
+  sees it on your gun; nothing new is stored or sent.
+- Esc (controller B) or ◀ Armory goes back to the grid; arrows or the d-pad move over the slots (left, right; LB, RB)
+  and their choices (up, down). On a phone the page takes the left and the gun stays in view on the right; the stats
+  are the desktop's.
+
 ## Armory (2026-11-27)
 
 The main menu's **Armory** (owner, 2026-11-27: "a weapons page like Character Select") lists every weapon a player can
