@@ -23,7 +23,6 @@ import {
   initPhysics,
   loadMap,
   parseClientMessage,
-  sanitizeName,
   isMapId,
   playlistNext,
   rulesForTravel,
@@ -63,7 +62,7 @@ import {
   type ServerStats,
 } from '@tiletrigger/shared';
 import { AWAY, BotFiller, HostControl, Match, initNavigation, simProfile, validateNavigation } from '@tiletrigger/shared/match';
-import { CHAT_SYSTEM, ChatRelay, chatHears } from '@tiletrigger/shared/chat';
+import { CHAT_SYSTEM, ChatRelay, chatHears, joinName } from '@tiletrigger/shared/chat';
 import { answerDiscovery, lanAddresses } from './lan.ts';
 import { expandRotation, readRotationPresets, suiteLookup, suitePool } from './rotation.ts';
 import { readBotSetPresets, resolveBotSet } from './botSets.ts';
@@ -629,7 +628,7 @@ export async function startServer(opts: ServerOptions): Promise<RunningServer> {
         // Signed in with a username: that's their name here, as a verified account. Everyone else plays as a guest under the name they typed.
         const proof = msg.ticket ? (opts.verifyTicket?.(msg.ticket) ?? null) : null;
         const sub = proof?.sub;
-        const name = proof?.name ?? sanitizeName(msg.name);
+        const name = proof?.name ?? joinName(msg.name);
         const address = conn.address?.();
         const who: PlayerIdentity = { name, ...(sub ? { sub } : {}), ...(msg.pk ? { pk: msg.pk } : {}), ...(address ? { address } : {}) };
         // One network, one browser: a few joins a minute, a few people at once; and not too many joins in all.

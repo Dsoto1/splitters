@@ -108,14 +108,14 @@ describe('names and clan tags through the filter (fix batch 2026-12-01)', () => 
     for (const n of ['Player123', 'Tess', 'Classic', 'Grape', 'Ricochet', 'ACE', 'Mr. Gideon Tarr', 'Night_Owl']) expect(nameFiltered(n), n).toBe(false);
   });
 
-  it('a username the filter masks is refused when picked (the hub uses usernameProblem)', async () => {
-    const { usernameProblem } = await import('../src/net/profile.ts');
-    expect(usernameProblem(`${w('shpx')}_lord`)).toMatch(/allowed/);
-    expect(usernameProblem('nightowl')).toBeNull();
+  it('a username the filter masks is refused when picked (the hub: usernameWordProblem beside usernameProblem)', async () => {
+    const { usernameWordProblem } = await import('../src/net/chat.ts');
+    expect(usernameWordProblem(`${w('shpx')}_lord`)).toMatch(/allowed/);
+    expect(usernameWordProblem('nightowl')).toBeNull();
   });
 
-  it('on join (host and server: sanitizeName) a bad guest name becomes "Player" and a bad tag is dropped', async () => {
-    const { sanitizeName } = await import('../src/net/clientMessages.ts');
+  it('on join (host and server: joinName) a bad guest name becomes "Player" and a bad tag is dropped', async () => {
+    const { joinName: sanitizeName } = await import('../src/net/chat.ts');
     expect(sanitizeName(w('shpx'))).toBe('Player');
     expect(sanitizeName(`[${w('fuvg').toUpperCase()}] Tess`)).toBe('Tess');
     expect(sanitizeName(`[ACE] ${w('shpx')}`)).toBe('[ACE] Player');

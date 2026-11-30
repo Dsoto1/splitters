@@ -1,4 +1,5 @@
 import { TokenBucket } from './rateLimit.ts';
+import { plainName } from './clientMessages.ts';
 import { CHAT_PHRASES_ROT13, CHAT_WORDS_ROT13, rot13 } from './chatWords.ts';
 
 /**
@@ -89,6 +90,23 @@ export function nameFiltered(name: string): boolean {
   if (parts.some(filteredWord) || filterChat(parts.join(' ')) !== parts.join(' ')) return true;
   return parts.length > 1 && filteredWord(parts.join(''));
 }
+
+/**
+ * A joining player's name, as hosts and servers take it (fix batch 2026-12-01): control characters stripped, at most
+ * 32 characters (24 plus a clan tag), through the word filter: a filtered clan tag ("[TAG] Name") is dropped, a
+ * filtered name becomes "Player". Run on every join, so a modified client can't skip it.
+ */
+export function joinName(name: string): string {
+  const clean = plainName(name);
+  const tagged = /^\[([^\]]*)\]\s*(.+)$/.exec(clean);
+  if (!tagged) return clean && !nameFiltered(clean) ? clean : 'Player';
+  const tag = nameFiltered(tagged[1]!) ? '' : tagged[1]!;
+  const own = nameFiltered(tagged[2]!) ? 'Player' : tagged[2]!;
+  return tag ? `[${tag}] ${own}` : own;
+}
+
+/** The hub's word check on a username, beside usernameProblem (kept here, off the menu's first download: the word list). */
+export const usernameWordProblem = (name: string): string | null => (nameFiltered(name) ? "that name isn't allowed" : null);
 
 export type ChatVerdict = { ok: true; text: string } | { ok: false; why: string };
 

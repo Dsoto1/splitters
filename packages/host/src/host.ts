@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { MODE_LABELS, SERVER_RULES, serverRuleFor, isMapId, isUnlistedMap, loadMap, mapContentHash, mapIdentity, parsePlaylist, sanitizeName, type BotSet, type LobbyAdvert, type MapDocument, type RotationState, type ServerStats } from '@tiletrigger/shared';
+import { MODE_LABELS, SERVER_RULES, serverRuleFor, isMapId, isUnlistedMap, loadMap, mapContentHash, mapIdentity, parsePlaylist, plainName, type BotSet, type LobbyAdvert, type MapDocument, type RotationState, type ServerStats } from '@tiletrigger/shared';
 import { suiteLookup } from '@tiletrigger/server/rotation';
 import { startServer, type RulesState, type RunningServer } from '@tiletrigger/server/server';
 import { verifyTicket } from '@tiletrigger/server/tickets';
@@ -344,7 +344,7 @@ export async function startHost(config: HostConfig, deps: HostDeps = {}): Promis
       }
     },
     setName: (name) => {
-      live.name = sanitizeName(name).slice(0, 40);
+      live.name = (plainName(name) || 'Player').slice(0, 40);
       void advertiser?.tick();
     },
     maps,

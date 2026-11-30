@@ -176,7 +176,6 @@ import { MODE_SHORT, modeIcon } from './modeIcons.ts';
 import { QUICK_MODES, loadQuickPrefs, pickQuickMap, quickSetup, saveQuickPrefs, type QuickMode } from './quickPlay.ts';
 import { storyScreen } from './storyScreen.ts';
 import { characterUnlocked, startingCharacters, unlockState, vacantCollectionPlaces } from '@tiletrigger/shared';
-import { nameFiltered } from '@tiletrigger/shared/chat';
 import { storyStageSetup } from '../campaign/storyMatch.ts';
 import { CAMPAIGN, hostLockReason, myStoryProgress, syncStoryProgress } from '../campaign/storyProgress.ts';
 import { setTutorialState, tutorialState } from '../game/tutorial.ts';
@@ -3840,18 +3839,28 @@ export class FrontEnd {
     const clan = el('input', { value: this.clan, maxLength: 5, placeholder: 'none' });
     clan.addEventListener('change', () => {
       const tag = clan.value.replace(/[^A-Za-z0-9]/g, '').slice(0, 5).toUpperCase();
-      // Through the chat filter (hosts check again on join: sanitizeName): a filtered tag is dropped.
-      this.clan = nameFiltered(tag) ? '' : tag;
+      this.clan = tag;
+      // Through the chat filter (loaded on use, off the menu's first download; hosts check again on join: sanitizeName): a filtered tag is dropped.
+      void import('@tiletrigger/shared/chat').then(({ nameFiltered }) => {
+        if (!nameFiltered(tag) || this.clan !== tag) return;
+        this.clan = clan.value = '';
+        storage('cs.clan', '');
+      });
       clan.value = this.clan;
       storage('cs.clan', this.clan);
     });
     name.addEventListener('change', () => {
       if (this.verified) return;
       const typed = name.value.trim();
-      // A name the chat filter masks becomes "Player" (hosts check again on join).
-      this.name = typed ? (nameFiltered(typed) ? 'Player' : typed) : this.name;
+      this.name = typed || this.name;
       name.value = this.name;
       storage('cs.name', this.name);
+      // A name the chat filter masks becomes "Player" (the filter loaded on use; hosts check again on join).
+      void import('@tiletrigger/shared/chat').then(({ nameFiltered }) => {
+        if (!nameFiltered(typed) || this.name !== typed) return;
+        this.name = name.value = 'Player';
+        storage('cs.name', 'Player');
+      });
     });
     const volume = el('input', { type: 'range', min: '0', max: '100', step: '5', value: String(Math.round(this.audio.getVolume() * 100)) });
     volume.addEventListener('input', () => {
