@@ -13,6 +13,7 @@ import { CHECKPOINT_MAX_AGE_SECONDS, HANDOFF_FOLLOW_SECONDS, HANDOFF_JOIN_SECOND
 import { AudioSystem } from './audio/audio.ts';
 import type { MusicPlayer, MusicScene } from './audio/music.ts';
 import { createEngine, type RendererKind } from './engine.ts';
+import { runFirstLaunch } from './firstLaunch.ts';
 import { perfOn } from './game/perfSwitches.ts';
 import { currentFrameCap, loadRenderScale, renderRatio } from './game/graphicsSettings.ts';
 import type { EditorApp, TestRequest } from './editor/editorApp.ts';
@@ -349,6 +350,8 @@ class App {
 
   init(): Promise<void> {
     this.ready ??= (async () => {
+      // A first launch (nothing saved): graphics and render scale for this device, before the engine reads them.
+      runFirstLaunch({ automated: !!TEST || !!navigator.webdriver, asked: params.get('firstlaunch') === '1' });
       const maps = arcadeMaps();
       // Browser tests (?test=1&testmap=<id>): a test map (metadata.testOnly, which no list offers) joins the Arcade,
       // so a test can set a match up on it in Match Setup.

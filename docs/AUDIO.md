@@ -218,15 +218,34 @@ QUEUE "Sound pass 2, restarted" (owner, 2026-11-28). Every new sound is a **Free
 | `vehicle.engine.hover` | "Sci-Fi Engine Seamless Loop" (858707), qubodup | 5 s from 0.5 s |
 | `vehicle.engine.flyer` | "Jet Plane Wind Noise Loop of a KC-135 Stratotanker 4" (162414), qubodup | 5 s from 1 s |
 | `ambience.city` | "suburban_ambience_windy_distant_traffic_rustles_town_city_nature_reserve" (460114), nickmaysoundmusic | 20 s stereo from 20 s, 2 s crossfade |
-| `ambience.nature` | "Woods_ambience_summer_UK_birds_light_wind_through_trees" (523372), nickmaysoundmusic | 20 s from 5 s |
-| `ambience.night` | "AMB_Rural_Summer_Night.wav" (425425), AnthonyRamirez | 20 s from 20 s |
+| `ambience.nature` | "WINTER Forest day raven calls reverberating and other birds chirps with some wind … North Laurentian Woods" (Articulated Sounds, **Sonniss GDC 2018**) (fix batch 2026-11-30b; was Freesound 523372) | 20 s from 98 s, denoise 12 dB, 48 kbps |
+| `ambience.campus` | "WINTER Forest morning crow calls echoing and various birds chirps … North Laurentian Woods" (Articulated Sounds, **Sonniss GDC 2018**) (fix batch 2026-11-30b) | 20 s from 46 s, denoise 12 dB, 48 kbps |
+| `ambience.night` | "AMB_Rural_Summer_Night.wav" (425425), AnthonyRamirez | 20 s from 20 s, denoise 12 dB (2026-11-30b) |
 | `ambience.industrial` | "General Fusion industrial workshop factory ambience11 overlooking factory floor" (450117), kyles | 20 s from 10 s |
 | `ambience.station` | "Space ship atmosphere" (256269), jmayoff | 20 s from 10 s |
 | `ambience.desert` | "Looping Gentle Wind Ambience on an Open Desert Plain" (697217), dhallcomposer | 20 s from 2 s |
 | `ambience.cold` | "air tone arctic wind blowing, distant water tone, Quaqtaq" (450143), kyles | 20 s from 2 s |
 | `ambience.coast` | "Gentle ocean waves birdsong and gull" (518637), jackmichaelking | 20 s from 8 s |
-| `ambience.jungle` | "jungle_ambience.wav" (654009), zatar | 20 s from 3 s |
-| `ambience.cave` | "Ambience INT water drip dropping cave grotto spooky" (392668), corkob | 16 s from 0.5 s |
+| `ambience.jungle` | "0457 - amazon jungle night" (**Sonniss GDC 2016**, Ambiance; fix batch 2026-11-30b, was Freesound 654009) | 20 s from 56 s, 40 kbps |
+| `ambience.cave` | "102 Rain_cave entrance_waterdrops MS STEREO" (Ivo Vicic, **Sonniss GDC 2020**; fix batch 2026-11-30b, was Freesound 392668) | 20 s from 95 s, denoise 10 dB, 48 kbps |
+
+**The beds measured (fix batch 2026-11-30b; owner, 2026-11-29: the woods bed on St. Jasper's had "a strange noise/wind/old" sound).** Each bed's file at its manifest gain, 100 ms frames: the level (median), and the hiss floor (the quietest tenth of frames in 8–16 kHz, dBFS as played), with how noise-like that band is (spectral flatness, 1 = white noise). A bed was taken as noisy when its hiss floor sat within ~25 dB of its level with a flat (noise-like) top band, or the recording itself was lo-fi (cut off below the top octave). Replaced with the best Sonniss match, or its hiss taken down by `denoise` (sonniss-audio.mjs: ffmpeg's afftdn over the source before the cut, so a loop's seam sees the same reduction on both sides); 20 s seamless stereo loops (2 s crossfade), levelled by gain to the others (about -35 to -38 dBFS median as played; the cave and campus sparser and a little lower).
+
+| Bed | Level | Hiss floor before → after | Verdict |
+|---|---|---|---|
+| `nature` (Woods) | -38.3 → -37.7 | -59.1 (flatness 0.45) → -66.3 | noisy, old recording: replaced (Sonniss Winter Forest day birds, denoised) |
+| `campus` (new) | -38.5 | -70.3 | Sonniss Winter Forest morning birds, denoised |
+| `night` | -35.2 → -35.1 | -58.3 → -70.0 | hiss above the crickets: denoised, crickets kept |
+| `jungle` | -36.2 → -35.4 | -104 but the file stops at 8 kHz (a 16 kHz recording) → full band, -53.5 is insects (flatness 0.17) | lo-fi: replaced (Sonniss Amazon night) |
+| `cave` | -35.9 → -41.0 | -42.7 (flatness 0.45: the bed was mostly hiss) → -62.4 (0.10) | noisy: replaced (Sonniss cave-entrance drops, denoised) |
+| `city` | -35.0 | -68.8 | kept |
+| `industrial` | -35.3 | -65.5 | kept |
+| `station` | -37.2 | -158 (a low hum) | kept |
+| `desert` | -35.1 | -80.3 | kept |
+| `cold` | -36.1 | -102 | kept |
+| `coast` | -36.5 | -61.0 (surf, broadband by nature) | kept |
+
+**Campus** (`campus`, "Campus (quiet quad, birds)"): offered in MapMaker's Ambience, never chosen by theme; St. Jasper's uses it (docs/map-briefs/st_johns/steps-ambience-campus.json). A map's own choice of an outdoor bed (woods, campus, desert, jungle) turns to the night crickets after dark, as the theme's does.
 
 **Default sounds of the new and replaced weapons (checked 2026-11-28).** Every weapon's fire sound exists; none falls back to a missing `fire.<name>`. Still synthesised (no recorded pick yet): the Grenade Launcher (`fire.launcher.synth`, a Weapon Manager pick of 2026-11-23, while the recorded `fire.launcher` sits with the Sentry Gun), the Flare Gun (`fire.flare`), the Bubble Blaster (`fire.bubble`), the Laser Rifle (`fire.laser`), the Flak Cannon (`fire.flak`) and the Spear's throw (`throw`). Borrowed sounds: the Nailgun fires `door.open` (owner's pick), the Heart Taser `fire.goo`, the Medkit and Medi-Beam `pickup.health`, the Builder `land`, the Woodland SMG, Flintlock and Gilded Pistol share `fire.heavy.b` (the FN FAL). Longer than their fire rate allows within the 6 voices a sound gets (so your own reports are cut early): the Amarillo (`fire.rifle.m4`, 0.44 s at 30 a second), Flamethrower (`fire.flame.c`, 0.61 s at 20), Freeze Ray (`fire.freeze.b`, 0.51 s at 20) and Nailgun (`door.open`, 1.2 s at 12). Active sounds by default: the Bubble Blaster gas, the Singularity Cannon the pull, the Flare Gun a flare; the Goo Gun's goo and the Oil Slicker's oil are silent until lit (then a fire).
 

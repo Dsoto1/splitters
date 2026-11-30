@@ -15,6 +15,7 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     category: 'melee',
     kind: 'melee',
     slot: 1,
+    withShield: true,
     damage: 55,
     fireIntervalTicks: 30,
     range: 2.2,
@@ -947,7 +948,7 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
       reloadSound: 'reload.scifi',
     },
   },
-  // description: Traps people in bubbles that float them away. Silly, until it wins you the point.
+  // description: Lobs bouncing bubbles that burst into toxic gas. Bounce them round corners and let the cloud do the rest.
   // group: The extended arsenal: every one fires differently. 6: lobbers.
   'core.bubble_blaster': {
     id: 'core.bubble_blaster',
@@ -1752,6 +1753,7 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     category: 'melee',
     kind: 'melee',
     slot: 1,
+    withShield: true,
     fireMode: 'semi',
     damage: 60,
     fireIntervalTicks: 30,
@@ -2674,6 +2676,7 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     category: 'melee',
     kind: 'melee',
     slot: 1,
+    withShield: true,
     fireMode: 'semi',
     damage: 36,
     fireIntervalTicks: 16,
@@ -2753,6 +2756,7 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     raiseTicks: 16,
     knockback: 8,
     guard: { block: 0.6, arc: 120 },
+    offhand: true,
     handling: { move: 0.92 },
     botDesirability: 0.3,
     botRange: [0, 2],
@@ -2762,7 +2766,7 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
       model: 'guns/space_shield.glb',
       held: { medium: 'guns/space_shield.medium.glb', high: 'guns/space_shield.high.glb' },
       fallback: 'weapons/knife.glb',
-      viewOffset: [0.34, -0.46, 0.7],
+      viewOffset: [0.6, -0.47, 0.74],
       tracer: '#ffd36b',
       sound: 'fire.knife',
       hold: { style: 'melee', grip: [0, 0, -0.07] },
@@ -2838,6 +2842,7 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     raiseTicks: 16,
     knockback: 8,
     guard: { block: 0.6, arc: 120 },
+    offhand: true,
     handling: { move: 0.93 },
     botDesirability: 0.3,
     botRange: [0, 2],
@@ -2847,7 +2852,7 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
       model: 'guns/gladiator_shield.glb',
       held: { medium: 'guns/gladiator_shield.medium.glb', high: 'guns/gladiator_shield.high.glb' },
       fallback: 'weapons/knife.glb',
-      viewOffset: [0.34, -0.44, 0.66],
+      viewOffset: [0.6, -0.45, 0.72],
       tracer: '#d9b25a',
       sound: 'fire.knife',
       hold: { style: 'melee', grip: [0, 0, -0.05] },
@@ -2873,6 +2878,7 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     raiseTicks: 16,
     knockback: 10,
     guard: { block: 0.7, arc: 110 },
+    offhand: true,
     handling: { move: 0.88 },
     botDesirability: 0.3,
     botRange: [0, 2],
@@ -2882,7 +2888,7 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
       model: 'guns/riot_shield.glb',
       held: { medium: 'guns/riot_shield.medium.glb', high: 'guns/riot_shield.high.glb' },
       fallback: 'weapons/knife.glb',
-      viewOffset: [0.4, -0.56, 0.85],
+      viewOffset: [0.62, -0.5, 0.78],
       tracer: '#36d8ff',
       sound: 'fire.knife',
       hold: { style: 'melee', grip: [0, 0, -0.05] },
@@ -2908,6 +2914,7 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     raiseTicks: 16,
     knockback: 7,
     guard: { block: 0.55, arc: 120 },
+    offhand: true,
     handling: { move: 0.95 },
     botDesirability: 0.3,
     botRange: [0, 2],
@@ -2917,7 +2924,7 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
       model: 'guns/zulu_shield.glb',
       held: { medium: 'guns/zulu_shield.medium.glb', high: 'guns/zulu_shield.high.glb' },
       fallback: 'weapons/knife.glb',
-      viewOffset: [0.34, -0.5, 0.7],
+      viewOffset: [0.56, -0.56, 0.72],
       tracer: '#e8e0d0',
       sound: 'fire.knife',
       hold: { style: 'melee', grip: [0, 0, -0.05] },
@@ -2932,6 +2939,7 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     category: 'melee',
     kind: 'melee',
     slot: 1,
+    withShield: true,
     fireMode: 'semi',
     damage: 55,
     fireIntervalTicks: 24,
@@ -2955,10 +2963,58 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
       hold: { style: 'melee', grip: [0, 0, -0.24] },
     },
   },
+  // description: One rocket that finds heat: it turns toward the nearest enemy ahead of it. Slower than a Rocket Launcher's, it can't dodge round a corner.
+  // model: The owner's own Modular Classic RPG (Meshy, owned, 2026-11-27; content/guns.json), as Blast Rockets and the Guided Rocket carry it; sharper copies in your own hands at Medium and High.
+  // design: Owner, 2026-11-28: a heat-seeking RPG as a new launcher, the Swarm Launcher's homing (sim/match.ts steer: the nearest enemy ahead within range) on one heavier rocket; it turns more slowly than the swarm's (2.2 rad/s against 2.6), so a sidestep late still beats it.
+  // vehicleDamage: Rockets hurt vehicles (owner, 2026-11-08): twice what they do to anyone else, impact and blast, before a vehicle's armour.
+  'core.heat_rpg': {
+    id: 'core.heat_rpg',
+    displayName: 'Heat-Seeker',
+    category: 'explosive',
+    kind: 'projectile',
+    slot: 8,
+    fireIntervalTicks: 48,
+    range: 0,
+    magazine: 1,
+    reserveMax: 6,
+    pickupAmmo: 3,
+    reloadTicks: 70,
+    raiseTicks: 34,
+    handling: { move: 0.9, sprintExit: 12 },
+    botDesirability: 0.8,
+    botRange: [10, 50],
+    vehicleDamage: 2,
+    ammo: 'explosive',
+    projectile: {
+      speed: 22,
+      gravity: 0,
+      fuseSeconds: 5,
+      splashRadius: 4,
+      splashDamage: 95,
+      splashEdgeDamage: 15,
+      selfDamageScale: 0.6,
+      visual: 'rocket',
+      impactDamage: 30,
+      homing: { turnRate: 2.2, range: 55 },
+    },
+    damage: 0,
+    pellets: 1,
+    spread: 0,
+    view: {
+      model: 'guns/rpg7.glb',
+      held: { medium: 'guns/rpg7.medium.glb', high: 'guns/rpg7.high.glb' },
+      fallback: 'weapons/rockets.glb',
+      muzzleAt: [0, 0.04, 0.47],
+      viewOffset: [0.24, -0.305, 0.415],
+      tracer: '#ff6a3d',
+      sound: 'fire.rockets',
+      hold: { style: 'long', grip: [0, -0.055, 0.085], support: [0, -0.005, 0.2], shoulder: [0, 0.04, -0.3] },
+    },
+  },
 };
 
 /** Network codes (wire and inventory key): never changed, never reused (content/codes.lock.json). */
-export const WEAPON_CODES: Readonly<Record<string, number>> = { 'core.knife': 1, 'core.pistol': 2, 'core.rifle': 3, 'core.shotgun': 4, 'core.sniper': 5, 'core.launcher': 6, 'core.smg': 7, 'core.rockets': 8, 'core.plasma': 9, 'core.pulse_pistol': 10, 'core.hand_cannon': 11, 'core.gilded_pistol': 12, 'core.flare_gun': 13, 'core.machine_pistol': 14, 'core.burst_rifle': 15, 'core.laser_rifle': 16, 'core.marksman': 17, 'core.sawed_off': 18, 'core.auto_shotgun': 19, 'core.flak': 20, 'core.railgun': 21, 'core.disc_launcher': 22, 'core.bubble_blaster': 23, 'core.goo_gun': 24, 'core.oil_slicker': 25, 'core.lmg': 26, 'core.nailgun': 27, 'core.swarm': 28, 'core.guided': 29, 'core.singularity': 30, 'core.arc_caster': 31, 'core.flamethrower': 32, 'core.freeze_ray': 33, 'core.mount_mg': 34, 'core.mount_rockets': 35, 'core.tank_cannon': 36, 'core.speeder_guns': 37, 'core.sentry_gun': 38, 'core.sentry_arc': 39, 'core.medkit': 40, 'core.grapple': 41, 'core.spear': 42, 'core.builder': 43, 'core.arena_disc': 44, 'core.blast_rockets': 45, 'core.medi_beam': 46, 'core.revolver': 47, 'core.battle_axe': 48, 'core.battle_rifle': 49, 'core.desert_carbine': 50, 'core.twin_rifle': 51, 'core.compact_carbine': 52, 'core.woodland_smg': 53, 'core.amarillo': 54, 'core.nova6': 55, 'core.lever_action': 56, 'core.runebreaker': 57, 'core.flintlock_pistol': 58, 'core.crossbow': 59, 'core.blaster_x42': 60, 'core.laser_blaster': 61, 'core.hornet': 62, 'core.katana': 63, 'core.scimitar': 64, 'core.baseball_bat': 65, 'core.space_shield': 66, 'core.heart_taser': 67, 'core.gladiator_shield': 68, 'core.riot_shield': 69, 'core.zulu_shield': 70, 'core.gladius': 71 };
+export const WEAPON_CODES: Readonly<Record<string, number>> = { 'core.knife': 1, 'core.pistol': 2, 'core.rifle': 3, 'core.shotgun': 4, 'core.sniper': 5, 'core.launcher': 6, 'core.smg': 7, 'core.rockets': 8, 'core.plasma': 9, 'core.pulse_pistol': 10, 'core.hand_cannon': 11, 'core.gilded_pistol': 12, 'core.flare_gun': 13, 'core.machine_pistol': 14, 'core.burst_rifle': 15, 'core.laser_rifle': 16, 'core.marksman': 17, 'core.sawed_off': 18, 'core.auto_shotgun': 19, 'core.flak': 20, 'core.railgun': 21, 'core.disc_launcher': 22, 'core.bubble_blaster': 23, 'core.goo_gun': 24, 'core.oil_slicker': 25, 'core.lmg': 26, 'core.nailgun': 27, 'core.swarm': 28, 'core.guided': 29, 'core.singularity': 30, 'core.arc_caster': 31, 'core.flamethrower': 32, 'core.freeze_ray': 33, 'core.mount_mg': 34, 'core.mount_rockets': 35, 'core.tank_cannon': 36, 'core.speeder_guns': 37, 'core.sentry_gun': 38, 'core.sentry_arc': 39, 'core.medkit': 40, 'core.grapple': 41, 'core.spear': 42, 'core.builder': 43, 'core.arena_disc': 44, 'core.blast_rockets': 45, 'core.medi_beam': 46, 'core.revolver': 47, 'core.battle_axe': 48, 'core.battle_rifle': 49, 'core.desert_carbine': 50, 'core.twin_rifle': 51, 'core.compact_carbine': 52, 'core.woodland_smg': 53, 'core.amarillo': 54, 'core.nova6': 55, 'core.lever_action': 56, 'core.runebreaker': 57, 'core.flintlock_pistol': 58, 'core.crossbow': 59, 'core.blaster_x42': 60, 'core.laser_blaster': 61, 'core.hornet': 62, 'core.katana': 63, 'core.scimitar': 64, 'core.baseball_bat': 65, 'core.space_shield': 66, 'core.heart_taser': 67, 'core.gladiator_shield': 68, 'core.riot_shield': 69, 'core.zulu_shield': 70, 'core.gladius': 71, 'core.heat_rpg': 72 };
 
 /** Thrown equipment (G), in code order: a snapshot sends the code (its index here). */
 export const THROWABLES = ['frag', 'mine', 'sticky', 'incendiary', 'toxic', 'vortex', 'holy', 'cluster', 'sheep', 'airstrike', 'sandbag', 'dynamite', 'smoke', 'ammo_box'] as const;

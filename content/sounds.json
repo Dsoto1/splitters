@@ -3328,18 +3328,35 @@
     },
     "ambience.nature": {
       "label": "Ambience: Woods (bed)",
-      "gain": 0.23,
+      "gain": 1.0,
       "lazy": true,
       "variants": [
         {
-          "pack": "freesound-cc0",
-          "file": "523372.ogg",
-          "start": 5,
+          "pack": "sonniss-gdc-2018",
+          "file": "Articulated Sounds - Winter Forest Ambience/WINTER Forest day raven calls reverberating and other birds chirps with some wind, North Laurentian Woods, Canada_LOOP.LR.wav",
+          "start": 98,
           "length": 20,
+          "loop": 2,
           "stereo": true,
-          "loop": 2.0,
-          "kbps": 36,
-          "freesound": 523372
+          "kbps": 48,
+          "denoise": 12
+        }
+      ]
+    },
+    "ambience.campus": {
+      "label": "Ambience: Campus (bed)",
+      "gain": 1.3,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "sonniss-gdc-2018",
+          "file": "Articulated Sounds - Winter Forest Ambience/WINTER Forest morning crow calls echoing and various birds chirps, North Laurentian Woods, Canada_LOOP.LR.wav",
+          "start": 46,
+          "length": 20,
+          "loop": 2,
+          "stereo": true,
+          "kbps": 48,
+          "denoise": 12
         }
       ]
     },
@@ -3356,7 +3373,8 @@
           "stereo": true,
           "loop": 2.0,
           "kbps": 36,
-          "freesound": 425425
+          "freesound": 425425,
+          "denoise": 12
         }
       ]
     },
@@ -3447,35 +3465,34 @@
     },
     "ambience.jungle": {
       "label": "Ambience: Jungle (bed)",
-      "gain": 0.09,
+      "gain": 0.19,
       "lazy": true,
       "variants": [
         {
-          "pack": "freesound-cc0",
-          "file": "654009.ogg",
-          "start": 3,
+          "pack": "sonniss-gdc-2016",
+          "file": "Ambiance/0457 - amazon jungle night.wav",
+          "start": 56,
           "length": 20,
+          "loop": 2,
           "stereo": true,
-          "loop": 2.0,
-          "kbps": 36,
-          "freesound": 654009
+          "kbps": 40
         }
       ]
     },
     "ambience.cave": {
       "label": "Ambience: Cave (bed)",
-      "gain": 1.0,
+      "gain": 1.3,
       "lazy": true,
       "variants": [
         {
-          "pack": "freesound-cc0",
-          "file": "392668.ogg",
-          "start": 0.5,
-          "length": 16,
+          "pack": "sonniss-gdc-2020",
+          "file": "Ivo Vicic - Rain in urban and natural environment/102 Rain_cave entrance_waterdrops MS STEREO.WAV",
+          "start": 95,
+          "length": 20,
+          "loop": 2,
           "stereo": true,
-          "loop": 2.0,
-          "kbps": 36,
-          "freesound": 392668
+          "kbps": 48,
+          "denoise": 10
         }
       ]
     },
