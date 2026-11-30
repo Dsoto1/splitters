@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- **St. Jasper's outside details.** The Collegiate stone halls' windows have red brick surrounds with brick quoins, and their buttresses' set-offs slope; the main entrance porch has glazed double doors standing open under a fanlight, a three-light window over it, and sloping set-offs on its buttresses (Entrance Porch options: Doors in the arch, Window over the porch).
 - **Bots face the way they walk on stairs.** Going down a switchback, bots no longer turn back up the stairs on the second flight: on stairs they keep their look to the way they go.
 - **Bots mind their teammates with friendly fire on.** They hold fire with a teammate in the line of fire, and don't fire a rocket or launcher grenade, or throw a grenade, where a teammate would be in the blast.
 - **Sharper baseball robots.** The Baseball Robot and Slugger Boltsworth are rebuilt: Slugger's plating and lettering are crisper close up, and both stay whole at a distance instead of looking jagged.
