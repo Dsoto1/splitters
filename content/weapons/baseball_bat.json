@@ -24,7 +24,8 @@
     "viewOffset": [0.26, -0.3, 0.42],
     "tracer": "#ffffff",
     "sound": "fire.knife",
-    "hold": { "style": "melee", "grip": [0, 0, -0.32] }
+    "hold": { "style": "melee", "grip": [0, 0, -0.32] },
+    "impactSound": "impact.melee.8"
   },
   "notes": {
     "description": "A slow, mighty swing that sends people flying: off ledges, into hazards, out of the fight.",

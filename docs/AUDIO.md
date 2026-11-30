@@ -218,15 +218,34 @@ QUEUE "Sound pass 2, restarted" (owner, 2026-11-28). Every new sound is a **Free
 | `vehicle.engine.hover` | "Sci-Fi Engine Seamless Loop" (858707), qubodup | 5 s from 0.5 s |
 | `vehicle.engine.flyer` | "Jet Plane Wind Noise Loop of a KC-135 Stratotanker 4" (162414), qubodup | 5 s from 1 s |
 | `ambience.city` | "suburban_ambience_windy_distant_traffic_rustles_town_city_nature_reserve" (460114), nickmaysoundmusic | 20 s stereo from 20 s, 2 s crossfade |
-| `ambience.nature` | "Woods_ambience_summer_UK_birds_light_wind_through_trees" (523372), nickmaysoundmusic | 20 s from 5 s |
-| `ambience.night` | "AMB_Rural_Summer_Night.wav" (425425), AnthonyRamirez | 20 s from 20 s |
+| `ambience.nature` | "WINTER Forest day raven calls reverberating and other birds chirps with some wind … North Laurentian Woods" (Articulated Sounds, **Sonniss GDC 2018**) (fix batch 2026-11-30b; was Freesound 523372) | 20 s from 98 s, denoise 12 dB, 48 kbps |
+| `ambience.campus` | "WINTER Forest morning crow calls echoing and various birds chirps … North Laurentian Woods" (Articulated Sounds, **Sonniss GDC 2018**) (fix batch 2026-11-30b) | 20 s from 46 s, denoise 12 dB, 48 kbps |
+| `ambience.night` | "AMB_Rural_Summer_Night.wav" (425425), AnthonyRamirez | 20 s from 20 s, denoise 12 dB (2026-11-30b) |
 | `ambience.industrial` | "General Fusion industrial workshop factory ambience11 overlooking factory floor" (450117), kyles | 20 s from 10 s |
 | `ambience.station` | "Space ship atmosphere" (256269), jmayoff | 20 s from 10 s |
 | `ambience.desert` | "Looping Gentle Wind Ambience on an Open Desert Plain" (697217), dhallcomposer | 20 s from 2 s |
 | `ambience.cold` | "air tone arctic wind blowing, distant water tone, Quaqtaq" (450143), kyles | 20 s from 2 s |
 | `ambience.coast` | "Gentle ocean waves birdsong and gull" (518637), jackmichaelking | 20 s from 8 s |
-| `ambience.jungle` | "jungle_ambience.wav" (654009), zatar | 20 s from 3 s |
-| `ambience.cave` | "Ambience INT water drip dropping cave grotto spooky" (392668), corkob | 16 s from 0.5 s |
+| `ambience.jungle` | "0457 - amazon jungle night" (**Sonniss GDC 2016**, Ambiance; fix batch 2026-11-30b, was Freesound 654009) | 20 s from 56 s, 40 kbps |
+| `ambience.cave` | "102 Rain_cave entrance_waterdrops MS STEREO" (Ivo Vicic, **Sonniss GDC 2020**; fix batch 2026-11-30b, was Freesound 392668) | 20 s from 95 s, denoise 10 dB, 48 kbps |
+
+**The beds measured (fix batch 2026-11-30b; owner, 2026-11-29: the woods bed on St. Jasper's had "a strange noise/wind/old" sound).** Each bed's file at its manifest gain, 100 ms frames: the level (median), and the hiss floor (the quietest tenth of frames in 8–16 kHz, dBFS as played), with how noise-like that band is (spectral flatness, 1 = white noise). A bed was taken as noisy when its hiss floor sat within ~25 dB of its level with a flat (noise-like) top band, or the recording itself was lo-fi (cut off below the top octave). Replaced with the best Sonniss match, or its hiss taken down by `denoise` (sonniss-audio.mjs: ffmpeg's afftdn over the source before the cut, so a loop's seam sees the same reduction on both sides); 20 s seamless stereo loops (2 s crossfade), levelled by gain to the others (about -35 to -38 dBFS median as played; the cave and campus sparser and a little lower).
+
+| Bed | Level | Hiss floor before → after | Verdict |
+|---|---|---|---|
+| `nature` (Woods) | -38.3 → -37.7 | -59.1 (flatness 0.45) → -66.3 | noisy, old recording: replaced (Sonniss Winter Forest day birds, denoised) |
+| `campus` (new) | -38.5 | -70.3 | Sonniss Winter Forest morning birds, denoised |
+| `night` | -35.2 → -35.1 | -58.3 → -70.0 | hiss above the crickets: denoised, crickets kept |
+| `jungle` | -36.2 → -35.4 | -104 but the file stops at 8 kHz (a 16 kHz recording) → full band, -53.5 is insects (flatness 0.17) | lo-fi: replaced (Sonniss Amazon night) |
+| `cave` | -35.9 → -41.0 | -42.7 (flatness 0.45: the bed was mostly hiss) → -62.4 (0.10) | noisy: replaced (Sonniss cave-entrance drops, denoised) |
+| `city` | -35.0 | -68.8 | kept |
+| `industrial` | -35.3 | -65.5 | kept |
+| `station` | -37.2 | -158 (a low hum) | kept |
+| `desert` | -35.1 | -80.3 | kept |
+| `cold` | -36.1 | -102 | kept |
+| `coast` | -36.5 | -61.0 (surf, broadband by nature) | kept |
+
+**Campus** (`campus`, "Campus (quiet quad, birds)"): offered in MapMaker's Ambience, never chosen by theme; St. Jasper's uses it (docs/map-briefs/st_johns/steps-ambience-campus.json). A map's own choice of an outdoor bed (woods, campus, desert, jungle) turns to the night crickets after dark, as the theme's does.
 
 **Default sounds of the new and replaced weapons (checked 2026-11-28).** Every weapon's fire sound exists; none falls back to a missing `fire.<name>`. Still synthesised (no recorded pick yet): the Grenade Launcher (`fire.launcher.synth`, a Weapon Manager pick of 2026-11-23, while the recorded `fire.launcher` sits with the Sentry Gun), the Flare Gun (`fire.flare`), the Bubble Blaster (`fire.bubble`), the Laser Rifle (`fire.laser`), the Flak Cannon (`fire.flak`) and the Spear's throw (`throw`). Borrowed sounds: the Nailgun fires `door.open` (owner's pick), the Heart Taser `fire.goo`, the Medkit and Medi-Beam `pickup.health`, the Builder `land`, the Woodland SMG, Flintlock and Gilded Pistol share `fire.heavy.b` (the FN FAL). Longer than their fire rate allows within the 6 voices a sound gets (so your own reports are cut early): the Amarillo (`fire.rifle.m4`, 0.44 s at 30 a second), Flamethrower (`fire.flame.c`, 0.61 s at 20), Freeze Ray (`fire.freeze.b`, 0.51 s at 20) and Nailgun (`door.open`, 1.2 s at 12). Active sounds by default: the Bubble Blaster gas, the Singularity Cannon the pull, the Flare Gun a flare; the Goo Gun's goo and the Oil Slicker's oil are silent until lit (then a fire).
 
@@ -242,6 +261,25 @@ QUEUE "The rest of the owner's Sonniss files as picker alternates" (owner, 2026-
 - **Size:** 7.6 MB of Ogg Opus in `public/sounds` (715 files, 12 MB in all): beds 3.1 MB, engines 0.9, loops 0.85, the rest 5-50 KB each. None of it is in a match's or the menu's download unless used.
 - **The menu's manifest:** the client imports content/sounds.json through `packages/client/soundManifestPlugin.ts`, which drops the packs, the processing settings, each variant's source file and cut (the client only counts variants: `<id>_<n>.ogg`) and the picker names, which come from `virtual:sound-labels`, imported by the Weapon Manager only. The menu's first JavaScript was 802.8 kB gzipped of 810 before this pass and 812 with the new sounds listed in full; it is 799.3 kB now.
 - **Reviewing:** the Weapon Manager (`?mode=weapons&view=manage`): a weapon's Fire, Reload, Explosion or Active slot → Change… lists every group; ▶ previews (it loads that one file), Use picks it. Engines and ambience beds can be heard there too; making one a vehicle's engine or a theme's bed is a content change (`ENGINE_SOUNDS`, map/ambience.ts), not a picker pick.
+
+### The owner's picks of 2026-11-29 (b): short cuts and loops (`wip/weapon-edits-1129`)
+
+The owner's Weapon Manager file (45 weapons, 6 throwables) went in as sent (`apply-weapon-edits.mjs`, every id accepted). Two kinds of pick needed a version of the same take to play as heard in the picker:
+
+- **Fire sounds longer than their fire rate allows** (a sound gets 6 voices; past `6 / rate` seconds your own oldest report is cut with a 15 ms fade and a seventh world copy is dropped). Each gun fires a short cut of its pick, from the pick's own start, in the picker as "…, short (fast fire)"; the long cut stays for the slower guns that share it:
+
+| Sound | Used by (rate) | Length | Voices at its rate | Was (the pick) |
+|---|---|---|---|---|
+| `fire.heavy.5.fast` | Spin Gun (20/s), Mounted MG (15/s) | 0.29 s | 5.9, 4.4 | 1.2 s: 24, 18 |
+| `fire.laser.1.fast` | Laser Rifle (30/s) | 0.19 s | 5.9 | 1.2 s: 36 |
+| `fire.railgun.c.fast` | Nailgun (12/s), Plasma Rifle (8.57/s) | 0.49 s | 6.0, 4.3 | 0.8 s: 9.7, 6.9 (the Heart Taser keeps the long one) |
+| `fire.pulse.2.fast` | Arc Turret (10/s) | 0.59 s | 6.0 | 1.14 s: 11.5 (the Flak Cannon keeps it) |
+| `fire.arc.1.fast` | Arc Caster (6.67/s) | 0.85 s | 5.7 | 1.2 s: 8.0 |
+
+  The shot cuts end where their takes have fallen 20-35 dB under the peak (the M1919 34 dB, the railgun 26, the pulse 21); the arc's crackle and the laser run on, so those two are faded out over their last third (every cut fades over about its last 30 %). The Laser Rifle's pick is a continuous laser source, so at 30 shots a second it is a buzz of the source's first 0.19 s (as the voice cap already made it in game); a dedicated beam loop would suit it better. Within the cap without a cut: the Burst Rifle (`fire.rifle.9`: a seventh voice would start 0.8 s after the first at its fastest clicking, where the take is 40 dB down), the Twin-Shot Rifle (`fire.rifle.3`, 0.907 s against 0.9) and every other pick. `test/shotAudio.test.ts` holds each of the eight fast guns to its cut.
+- **One-shots in the Active slot**, which loops its sound while the zone lasts (`AudioSystem.loop`: the whole buffer repeated): the Bubble Blaster's acid sizzle (`fire.goo.c`, 0.45 s with a fade at each end, so it would pulse twice a second) and the Vortex Grenade's vacuum (`fire.vortex.d`, a suck and a hit) play seamless loops cut from the same recordings with `loop` (sound pass 2): `fire.goo.c.loop` (the sizzle's steady 0.3-1.05 s, 0.55 s with a 0.2 s crossfade) and `fire.vortex.d.loop` (the vacuum's steady 0.6-1.3 s, 0.5 s, 0.2 s crossfade; the hit left out), levelled to the loops they replace (gas, -27 dB; the pull, -24 dB in game). Both are short, so a listener may hear their grain repeat about twice a second; no step at the seam (its high-frequency energy is within the file's own, as the shipped loops'). **Kept as picked:** the Singularity Cannon's Active `explosion.alt.8` (a reverse explosion: a 3.5 s swell into a hit, with no steady stretch to loop), so its field repeats that swell every 3.5 s. The Singularity's explosion (`fire.vortex.d`) and the one-shot slots stay the one-shots.
+- **Fast guns' impact picks** ring over their rates too (Spin Gun `impact.hard.3` 1.0 s at 20/s, Laser Rifle `impact.hard.5` 1.0 s at 30/s, Freeze Ray `fire.freeze.c` 0.51 s at 20/s, Laser Blaster `fx.8` 1.7 s at 7.5/s). These are world sounds where rounds land, spread over many spots, so the cap drops the farthest copies rather than cutting yours; left as picked.
+- The lying default (`loop.flare`) is loaded with the zone kinds' defaults now that no throwable picks it (the Airstrike Flare's pick is the gas hiss, the Flare Gun's the fuse).
 
 ## Layered explosions (2026-11-29)
 

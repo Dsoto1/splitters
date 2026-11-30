@@ -16,6 +16,7 @@
   "raiseTicks": 16,
   "knockback": 10,
   "guard": { "block": 0.7, "arc": 110 },
+  "offhand": true,
   "handling": { "move": 0.88 },
   "botDesirability": 0.3,
   "botRange": [0, 2],
@@ -23,7 +24,7 @@
     "model": "guns/riot_shield.glb",
     "held": { "medium": "guns/riot_shield.medium.glb", "high": "guns/riot_shield.high.glb" },
     "fallback": "weapons/knife.glb",
-    "viewOffset": [0.4, -0.56, 0.85],
+    "viewOffset": [0.62, -0.5, 0.78],
     "tracer": "#36d8ff",
     "sound": "fire.knife",
     "hold": { "style": "melee", "grip": [0, 0, -0.05] }

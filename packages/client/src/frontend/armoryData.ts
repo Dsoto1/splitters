@@ -1,4 +1,5 @@
-import { CORE_WEAPONS, gunplayOf, type WeaponDefinition } from '@tiletrigger/shared';
+import { CORE_WEAPONS, TICK_RATE, gunplayOf, gunplayWith, type WeaponDefinition } from '@tiletrigger/shared';
+import { fittedWeapon, type AttachmentMods } from '@tiletrigger/shared/attachments';
 import { WHEEL_CATEGORIES, WHEEL_CATEGORY_LABELS, wheelCategoryOf, type WheelCategory } from '../game/wheelCategories.ts';
 import { arsenalMax } from '../tools/weaponCompare.ts';
 import { weaponStats, type WeaponStats } from '../tools/weaponTuningData.ts';
@@ -98,17 +99,20 @@ function statsOf(def: WeaponDefinition): WeaponStats | null {
  * rate and mobility). Longer is better on every bar (handling and reload are drawn as speed); the scale is the largest
  * any family gun has, so an explosive's splash runs off the end, capped.
  */
-export function armoryStats(def: WeaponDefinition): ArmoryStat[] {
+export function armoryStats(def: WeaponDefinition, mods?: AttachmentMods): ArmoryStat[] {
   maxes ??= arsenalMax();
   const m = maxes;
-  const s = statsOf(def);
+  // With attachments (the Gunsmith): the magazine and reload as fitted, the aim time and falloff as modded.
+  const fit = mods ? fittedWeapon(def, mods) : def;
+  const base = statsOf(fit);
   const gp = (() => {
     try {
-      return gunplayOf(def);
+      return mods ? gunplayWith(def, mods) : gunplayOf(def);
     } catch {
       return null;
     }
   })();
+  const s = base && gp && mods ? { ...base, ads: (gp.accuracy?.adsTicks ?? 0) / TICK_RATE } : base;
   const out: ArmoryStat[] = [];
   const melee = def.kind === 'melee';
   const pull = s ? s.damage : def.damage * Math.max(1, def.pellets);
@@ -118,14 +122,38 @@ export function armoryStats(def: WeaponDefinition): ArmoryStat[] {
     // Range: where its damage stops falling (its falloff's end), else how far it reaches.
     const far = gp?.falloff ? gp.falloff.end : Math.min(def.range, 150);
     out.push({ key: 'range', label: 'Range', share: clamp(far / 150), text: `${Math.round(far)} m`, help: gp?.falloff ? `Full damage to ${Math.round(gp.falloff.start)} m, falling to ${Math.round(gp.falloff.min * 100)} % by ${Math.round(gp.falloff.end)} m` : `Reaches ${Math.round(def.range)} m` });
+    // Recoil: how far each shot climbs (the kick's pitch, on average), against the hardest-kicking gun's.
+    const climb = kickClimb(gp);
+    if (climb > 0) out.push({ key: 'recoil', label: 'Stability', share: clamp(1 - climb / (maxClimb() * 1.1)), text: `${climb.toFixed(2)}°`, help: 'How far each shot climbs (less is steadier)' });
     if (s && m.ads > 0) out.push({ key: 'handling', label: 'Handling', share: clamp(1 - s.ads / (m.ads * 1.15)), text: `${Math.round(s.ads * 1000)} ms`, help: 'How quickly the sights come up (shorter is better)' });
   }
   if (s && m.move > 0.8) out.push({ key: 'mobility', label: 'Mobility', share: clamp((s.move - 0.8) / (m.move - 0.8)), text: `${Math.round(s.move * 100)} %`, help: 'Your movement speed holding it' });
   if (!melee && def.magazine > 0) {
-    out.push({ key: 'magazine', label: 'Magazine', share: clamp(def.magazine / Math.max(1, m.capacity)), text: String(def.magazine), help: `${def.magazine} in the magazine, up to ${def.reserveMax} carried` });
+    out.push({ key: 'magazine', label: 'Magazine', share: clamp(fit.magazine / Math.max(1, m.capacity)), text: String(fit.magazine), help: `${fit.magazine} in the magazine, up to ${def.reserveMax} carried` });
     if (s && s.reload > 0 && m.reload > 0) out.push({ key: 'reload', label: 'Reload', share: clamp(1 - s.reload / (m.reload * 1.1)), text: `${s.reload.toFixed(1)} s`, help: 'A reload from empty (shorter is better)' });
   }
   return out;
+}
+
+/** A gunplay's climb a shot (degrees: its kick's pitch pattern's mean), 0 without a kick. */
+function kickClimb(gp: ReturnType<typeof gunplayOf> | null): number {
+  const p = gp?.kick?.pitch;
+  return p && p.length ? p.reduce((a, b) => a + Math.abs(b), 0) / p.length : 0;
+}
+let climbMax: number | null = null;
+/** The most any weapon climbs a shot (the Stability bar's scale). */
+function maxClimb(): number {
+  if (climbMax === null) {
+    climbMax = 0.01;
+    for (const d of Object.values(CORE_WEAPONS)) {
+      try {
+        climbMax = Math.max(climbMax, kickClimb(gunplayOf(d)));
+      } catch {
+        /* a tool: no gunplay */
+      }
+    }
+  }
+  return climbMax;
 }
 
 /** Tags under the name: its category, how it fires and what it takes. */
