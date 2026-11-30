@@ -1,0 +1,37 @@
+{
+  "id": "core.duty_pistol",
+  "code": 74,
+  "displayName": "Duty Pistol",
+  "category": "pistol",
+  "kind": "hitscan",
+  "slot": 2,
+  "family": "pistol",
+  "fireMode": "semi",
+  "damage": 27,
+  "spread": 0.002,
+  "range": 110,
+  "magazine": 12,
+  "reserveMax": 96,
+  "pickupAmmo": 24,
+  "reloadTicks": 66,
+  "reload": { "type": "magazine", "tactical": 50, "empty": 66, "out": 0.3, "in": 0.65 },
+  "raiseTicks": 9,
+  "ammo": "light",
+  "botDesirability": 0.35,
+  "botRange": [2, 25],
+  "view": {
+    "model": "guns/p229.glb",
+    "held": { "medium": "guns/p229.medium.glb", "high": "guns/p229.high.glb" },
+    "fallback": "weapons/pistol.glb",
+    "viewOffset": [0.2, -0.18, 0.42],
+    "tracer": "#ffe08a",
+    "hold": { "style": "pistol", "grip": [0, -0.036, -0.06], "support": [-0.02, -0.042, -0.05], "rake": 15 },
+    "muzzleAt": [0, 0.035, 0.095],
+    "sound": "fire.pistol"
+  },
+  "notes": {
+    "description": "A full-size service pistol: a heavier round than the Pistol, a touch slower to follow up.",
+    "model": "The owner's own SIG P229 Duty Pistol (Meshy, owned, 2026-11-27; content/guns.json), sharper copies in your own hands at Medium and High; the pistol's kit model is the fallback.",
+    "design": "Owner, 2026-11-27: a new gun on the pistol family's rules (docs/WEAPONS_INTAKE_1127.md); its numbers a step off the Pistol's."
+  }
+}

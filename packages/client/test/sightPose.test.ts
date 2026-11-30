@@ -11,7 +11,7 @@ import { HANDS_UNDER_AIM_DEG, SIGHT_TOLERANCE_DEG, STOCK_AHEAD, UNFITTED_OVER, a
  */
 // The Flare Gun, Grenade Launcher and Swarm Launcher's new models have sights of their own: fitted (weapon replacements batch 3).
 // The Oil Slicker's and Flamethrower's new models too, and the Rocket Launcher from a line beside its tube (batch 4).
-const FITTED = ['core.amarillo', 'core.auto_shotgun', 'core.burst_rifle', 'core.compact_carbine', 'core.disc_launcher', 'core.flamethrower', 'core.flare_gun', 'core.flintlock_pistol', 'core.freeze_ray', 'core.gilded_pistol', 'core.goo_gun', 'core.hand_cannon', 'core.heart_taser', 'core.laser_blaster', 'core.launcher', 'core.machine_pistol', 'core.nailgun', 'core.oil_slicker', 'core.pistol', 'core.pulse_pistol', 'core.revolver', 'core.rifle', 'core.rockets', 'core.runebreaker', 'core.shotgun', 'core.smg', 'core.swarm', 'core.woodland_smg'];
+const FITTED = ['core.amarillo', 'core.apc9', 'core.auto_shotgun', 'core.burst_rifle', 'core.compact_carbine', 'core.covert_pistol', 'core.disc_launcher', 'core.duty_pistol', 'core.flamethrower', 'core.flare_gun', 'core.flintlock_pistol', 'core.freeze_ray', 'core.gilded_pistol', 'core.goo_gun', 'core.hand_cannon', 'core.heart_taser', 'core.laser_blaster', 'core.launcher', 'core.m1_garand', 'core.machine_pistol', 'core.nailgun', 'core.oil_slicker', 'core.pistol', 'core.pulse_pistol', 'core.revolver', 'core.rifle', 'core.rockets', 'core.runebreaker', 'core.shotgun', 'core.smg', 'core.squad_rifle', 'core.swarm', 'core.woodland_smg'];
 /** Of those, the ones whose fit was corrected by hand (content/sight-fit.json `corrections`, each with its reason). */
 // Hand corrections (content/sight-fit.json): the obsidian pump's leaning front post, the Glock's nubs on its slide rail (2026-11-28).
 // The heavy rocket launcher's AT4-style line beside its tube (2026-11-28, batch 4).
@@ -22,7 +22,7 @@ const CORRECTED: string[] = ['core.auto_shotgun', 'core.disc_launcher', 'core.go
  * The hand-held guns that aim without a fit, by name: their models have no usable sights (content/sight-fit.json
  * `excluded`, each with its reason), so they keep the placement every gun had before.
  */
-const EXCLUDED_BY_HAND = ['core.arc_caster', 'core.heat_rpg', 'core.arena_disc', 'core.blast_rockets', 'core.blaster_x42', 'core.bubble_blaster', 'core.desert_carbine', 'core.flak', 'core.guided', 'core.hornet', 'core.laser_rifle', 'core.lmg', 'core.plasma', 'core.sawed_off', 'core.singularity', 'core.twin_rifle'];
+const EXCLUDED_BY_HAND = ['core.arc_caster', 'core.heat_rpg', 'core.arena_disc', 'core.blast_rockets', 'core.blaster_x42', 'core.bubble_blaster', 'core.desert_carbine', 'core.flak', 'core.guided', 'core.hornet', 'core.laser_rifle', 'core.lmg', 'core.plasma', 'core.sawed_off', 'core.singularity', 'core.twin_rifle', 'core.jungle_carbine', 'core.micro_uzi', 'core.p90', 'core.scorpion_evo'];
 /** The rest never aim down sights in the hand (mounted, melee and tools), or aim through a scope or an optic. */
 const BY_NATURE = ['core.baseball_bat', 'core.battle_axe', 'core.gladiator_shield', 'core.gladius', 'core.riot_shield', 'core.zulu_shield', 'core.battle_rifle', 'core.builder', 'core.crossbow', 'core.grapple', 'core.katana', 'core.knife', 'core.lever_action', 'core.marksman', 'core.medi_beam', 'core.medkit', 'core.mount_mg', 'core.mount_rockets', 'core.nova6', 'core.railgun', 'core.scimitar', 'core.sentry_arc', 'core.sentry_gun', 'core.sniper', 'core.space_shield', 'core.speeder_guns', 'core.spear', 'core.tank_cannon'];
 
