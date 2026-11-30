@@ -15,13 +15,16 @@
   "botDesirability": 0,
   "botRange": [0, 0],
   "view": {
-    "model": "procedural/builder",
+    "model": "guns/fort_builder.glb",
+    "fallback": "procedural/builder",
+    "held": { "medium": "guns/fort_builder.medium.glb", "high": "guns/fort_builder.high.glb" },
     "viewOffset": [0.22, -0.2, 0.4],
     "tracer": "#ffffff",
     "sound": "land",
-    "hold": { "style": "melee", "grip": [0, 0, -0.1] }
+    "hold": { "style": "pistol", "grip": [0, -0.03, -0.175], "support": [-0.02, -0.04, -0.165], "rake": 25 }
   },
   "notes": {
+    "model": "The owner's Fort Wars Building Tool (Meshy, owned; content/guns.json, 2026-11-29): 0.42 m, held by its D-handle like a pistol, held copies a 40,000-triangle cut, its blueprint screen lit (glow); an untextured copy (guns/fort_builder_plain.glb) is built for tinting, not drawn yet. The hammer built in code is the fallback.",
     "description": "Fort Wars' tool: places and picks up the pieces of your fort while the build phase lasts.",
     "design": "Fort Wars: held through the build phase; the mode turns its clicks into placing and picking up pieces."
   }

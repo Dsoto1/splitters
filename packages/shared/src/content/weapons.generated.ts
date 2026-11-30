@@ -8,6 +8,7 @@ export const WEAPON_FAMILIES = ['pistol', 'revolver', 'machine_pistol', 'smg', '
 
 /** Every weapon, in network-code order (content/weapons/<name>.json over families.json `defaults`). */
 export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
+  // model: The owner's Tactical Combat Knife (Meshy, owned; content/guns.json, 2026-11-28): 0.3 m, held copies a 24,000-triangle cut, held by its handle (its edge down, as the swing cuts); an untextured copy (guns/combat_knife_plain.glb) is built for tinted colour variants, not drawn yet. The kit knife is the fallback.
   // description: Always with you, never runs dry: quick stabs for when it gets personal.
   'core.knife': {
     id: 'core.knife',
@@ -29,10 +30,12 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     pellets: 1,
     spread: 0,
     view: {
-      model: 'weapons/knife.glb',
+      model: 'guns/combat_knife.glb',
+      fallback: 'weapons/knife.glb',
+      held: { medium: 'guns/combat_knife.medium.glb', high: 'guns/combat_knife.high.glb' },
       viewOffset: [0.2, -0.2, 0.42],
       tracer: '#ffffff',
-      hold: { style: 'melee', grip: [0, 0, -0.1] },
+      hold: { style: 'melee', grip: [0, 0, -0.08] },
       impactSound: 'impact.flesh.8',
     },
   },
@@ -294,6 +297,7 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
       muzzleAt: [0, 0.065, 0.185],
     },
   },
+  // model: The owner's Heavy Anti-Armor Rocket Launcher (Meshy, owned; content/guns.json, 2026-11-28): 1.1 m, held copies a 50,000-triangle cut; the tube rests on the shoulder behind its pistol grip, aimed from a sight line beside the tube as on a real AT4 (content/sight-fit.json), so its wide rear flare stays out of the middle of the view. The kit rocket launcher is the fallback.
   // description: A slow rocket with a big blast. Aim where they will be, not where they are.
   // vehicleDamage: Rockets hurt vehicles (owner, 2026-11-08): twice what they do to anyone else, impact and blast, before a vehicle's armour (the Tank's blasts 1.25). Against the Tank: a side hit 2 x (impact + full splash) x 1.25, so a Rocket Launcher's 160 is 400 (3 to kill it, 4 at an angle; was 6), a Guided Rocket's 165 is 412 (3). Players take the same as before.
   // design: Benchmark rocket: rewards predicting where they will be. A slow 30 m/s rocket (a runner moves 4 m while it crosses 25 m), a 5 m blast and a direct hit that kills outright; your own blast hurts you three quarters as much. Quick to bring back: a rocket every 1.5 s, fire again as soon as it is loaded.
@@ -330,11 +334,13 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     pellets: 1,
     spread: 0,
     view: {
-      model: 'guns/rocket_launcher.glb',
+      model: 'guns/heavy_rocket_launcher.glb',
+      held: { medium: 'guns/heavy_rocket_launcher.medium.glb', high: 'guns/heavy_rocket_launcher.high.glb' },
       fallback: 'weapons/rockets.glb',
       viewOffset: [0.24, -0.24, 0.5],
       tracer: '#ffb347',
-      hold: { style: 'long', grip: [0, -0.09, -0.115], support: [0, -0.09, 0.095], shoulder: [0, -0.03, -0.25] },
+      hold: { style: 'long', grip: [0, -0.05, -0.045], support: [0, -0.06, 0.11], shoulder: [0, 0, -0.22] },
+      muzzleAt: [0, 0.06, 0.55],
       sound: 'fire.launcher.c',
     },
   },
@@ -405,7 +411,7 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
   // range: Best within 15 m: full damage, 5 body shots. Down to 30 % (14 shots) by 45 m; reaches 90 m. Hitscan: by distance.
   // recoil: `kick` is the legacy camera kick folded into family-style kick (identical to what gunplayOf derived from `recoil.kick`). `recoil` is the legacy spread bloom, kept as it was: the family spread model can't reproduce it exactly (docs/CONTENT_SCALABILITY.md, step 4).
   // group: The extended arsenal: every one fires differently. 2: sidearms.
-  // model: The Meshy community Plasma Defender (CC0 per the owner; content/guns.json), replacing the Meshy community ornate handgun (still built), the kit sci-fi pistol as the fallback.
+  // model: The owner's Pulse Pistol (Meshy, owned; content/guns.json, 2026-11-29): 0.26 m, held copies a 40,000-triangle cut, its cyan cells lit (glow). The kit pulse pistol is the fallback.
   'core.pulse_pistol': {
     id: 'core.pulse_pistol',
     displayName: 'Pulse Pistol',
@@ -439,13 +445,13 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     akimbo: { as: 'pistol' },
     pellets: 1,
     view: {
-      model: 'guns/plasma_defender.glb',
-      held: { medium: 'guns/plasma_defender.medium.glb', high: 'guns/plasma_defender.high.glb' },
+      model: 'guns/pulse_pistol_cyan.glb',
+      held: { medium: 'guns/pulse_pistol_cyan.medium.glb', high: 'guns/pulse_pistol_cyan.high.glb' },
       viewOffset: [0.2, -0.18, 0.42],
       tracer: '#c69bff',
-      hold: { style: 'pistol', grip: [0, -0.04, -0.1], support: [-0.02, -0.05, -0.09], rake: 34 },
+      hold: { style: 'pistol', grip: [0, -0.03, -0.09], support: [-0.02, -0.04, -0.08], rake: 25 },
       reloadSound: 'reload.scifi',
-      muzzleAt: [0, 0.03, 0.135],
+      muzzleAt: [0, 0.05, 0.13],
       fallback: 'weapons/pulse_pistol.glb',
       sound: 'fire.pulse.c',
       beam: true,
@@ -814,7 +820,7 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
   },
   // description: Bursting shards that bounce off walls: wide, messy and hard to dodge up close.
   // group: The extended arsenal: every one fires differently. 4: shotguns.
-  // model: The Meshy community Rustworn Pulse Carbine (CC0; weapons intake of 2026-11-18), a heavy scrap receiver held at the hip and shoulder; the kit flak cannon is the fallback.
+  // model: The owner's Heavy Flak Cannon (Meshy, owned; content/guns.json, 2026-11-29): 0.8 m, two barrels over a shrapnel drum (drawn further out and lower so it covers under 11 % of the screen), held copies a 50,000-triangle cut; the hands on its two pistol grips. The kit flak cannon is the fallback.
   'core.flak': {
     id: 'core.flak',
     displayName: 'Flak Cannon',
@@ -848,14 +854,14 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     damage: 0,
     range: 120,
     view: {
-      model: 'guns/rustworn.glb',
-      held: { medium: 'guns/rustworn.medium.glb', high: 'guns/rustworn.high.glb' },
+      model: 'guns/heavy_flak.glb',
+      held: { medium: 'guns/heavy_flak.medium.glb', high: 'guns/heavy_flak.high.glb' },
       fallback: 'weapons/flak.glb',
-      viewOffset: [0.21, -0.22, 0.5],
+      viewOffset: [0.23, -0.25, 0.6],
       tracer: '#ffcf6a',
-      hold: { style: 'long', grip: [0, -0.053, -0.088], support: [0, -0.025, 0.132], shoulder: [0, 0.07, -0.22] },
+      hold: { style: 'long', grip: [0, -0.05, -0.29], support: [0, -0.08, 0.06], shoulder: [0, 0.05, -0.38] },
       reloadSound: 'reload.end.c',
-      muzzleAt: [0, 0.106, 0.22],
+      muzzleAt: [0, 0.09, 0.4],
       sound: 'fire.pulse.2',
     },
   },
@@ -904,6 +910,7 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
       beam: true,
     },
   },
+  // model: The owner's Monofilament Ricochet Launcher (Meshy, owned; content/guns.json, 2026-11-28): 0.85 m, held copies a 50,000-triangle cut. The kit disc launcher is the fallback.
   // description: Heavy discs that knock people off their feet, and off ledges.
   // group: The extended arsenal: every one fires differently. 6: lobbers.
   'core.disc_launcher': {
@@ -938,16 +945,20 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     spread: 0,
     range: 120,
     view: {
-      model: 'weapons/disc_launcher.glb',
+      model: 'guns/ricochet_launcher.glb',
+      fallback: 'weapons/disc_launcher.glb',
+      muzzleAt: [0, 0.06, 0.425],
+      held: { medium: 'guns/ricochet_launcher.medium.glb', high: 'guns/ricochet_launcher.high.glb' },
       viewOffset: [0.21, -0.21, 0.52],
       tracer: '#7ad6ff',
-      hold: { style: 'long', grip: [0, -0.06, -0.06], support: [0, -0.022, 0.142], shoulder: [0, -0.076, -0.43] },
+      hold: { style: 'long', grip: [0, -0.05, -0.16], support: [0, -0.05, 0.2], shoulder: [0, 0.02, -0.41] },
       sound: 'fire.disc.c',
       impactSound: 'impact.energy',
       explosionSound: 'fire.disc.b',
       reloadSound: 'reload.scifi',
     },
   },
+  // model: The owner's Pink Bubble Blaster (Meshy, owned; content/guns.json, 2026-11-28): 0.8 m, held copies a 50,000-triangle cut, its bubble globe lit (glow, gently). The kit bubble blaster is the fallback.
   // description: Lobs bouncing bubbles that burst into toxic gas. Bounce them round corners and let the cloud do the rest.
   // group: The extended arsenal: every one fires differently. 6: lobbers.
   'core.bubble_blaster': {
@@ -985,10 +996,13 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     raiseTicks: 20,
     botDesirability: 0.5,
     view: {
-      model: 'weapons/bubble_blaster.glb',
+      model: 'guns/bubble_blaster_pink.glb',
+      fallback: 'weapons/bubble_blaster.glb',
+      muzzleAt: [0, 0.05, 0.4],
+      held: { medium: 'guns/bubble_blaster_pink.medium.glb', high: 'guns/bubble_blaster_pink.high.glb' },
       viewOffset: [0.21, -0.21, 0.52],
       tracer: '#7dff6a',
-      hold: { style: 'long', grip: [0, -0.036, -0.163], support: [0, -0.006, 0.129], shoulder: [0, 0.043, -0.29] },
+      hold: { style: 'long', grip: [0, -0.04, -0.05], support: [0, 0.03, 0.2], shoulder: [0, 0.03, -0.38] },
       sound: 'fire.pulse.3',
       reloadSound: 'reload.scifi',
       activeSound: 'fire.goo.c.loop',
@@ -998,7 +1012,7 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
   },
   // description: Sticky goo that glues people in place. Cover a doorway and watch them wade.
   // group: The extended arsenal: every one fires differently. 6: lobbers.
-  // model: The owner's Mystical Glue Gun (Meshy, owned), the sci-fi kit gun as the fallback.
+  // model: The owner's Tactical Biohazard Goo Gun (Meshy, owned; content/guns.json, 2026-11-28): 0.85 m, a long gun now (held at the shoulder; the Mystical Glue Gun was a pistol), held copies a 50,000-triangle cut, its goo tank lit (glow). The kit goo gun is the fallback.
   'core.goo_gun': {
     id: 'core.goo_gun',
     displayName: 'Goo Gun',
@@ -1032,15 +1046,18 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     spread: 0,
     range: 120,
     view: {
-      model: 'guns/glue_gun.glb',
-      viewOffset: [0.2, -0.18, 0.42],
+      model: 'guns/biohazard_goo_gun.glb',
+      muzzleAt: [0, 0.04, 0.42],
+      held: { medium: 'guns/biohazard_goo_gun.medium.glb', high: 'guns/biohazard_goo_gun.high.glb' },
+      viewOffset: [0.21, -0.21, 0.52],
       tracer: '#ff6ad0',
-      hold: { style: 'pistol', grip: [0, -0.05, -0.11], support: [-0.02, -0.06, -0.1] },
+      hold: { style: 'long', grip: [0, -0.04, -0.15], support: [0, -0.02, 0.12], shoulder: [0, 0.04, -0.42] },
       fallback: 'weapons/goo_gun.glb',
       sound: 'fire.goo.b',
       explosionSound: 'fire.goo',
     },
   },
+  // model: The owner's Cryo-Gel Slick Sprayer (Meshy, owned; content/guns.json, 2026-11-28): 0.85 m, held copies a 50,000-triangle cut, its cyan gel lines lit (glow). The kit oil slicker is the fallback.
   // description: Spills oil that sends anyone crossing it sliding. Set it alight for a nasty surprise.
   // group: The extended arsenal: every one fires differently. 6: lobbers.
   // bots: Bots lay puddles round their target and light them with the igniter about every three seconds (BotBrain.act), so it is worth as much to them as the flare gun or the goo gun (0.45; it was 0.3 while they never lit it).
@@ -1095,10 +1112,13 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     fireIntervalTicks: 10,
     range: 120,
     view: {
-      model: 'weapons/oil_slicker.glb',
+      model: 'guns/cryo_slick_sprayer.glb',
+      fallback: 'weapons/oil_slicker.glb',
+      muzzleAt: [0, 0.075, 0.425],
+      held: { medium: 'guns/cryo_slick_sprayer.medium.glb', high: 'guns/cryo_slick_sprayer.high.glb' },
       viewOffset: [0.2, -0.2, 0.42],
       tracer: '#8a7a5a',
-      hold: { style: 'long', grip: [0, -0.07, 0], support: [0, -0.037, 0.192], shoulder: [0, 0.014, -0.38] },
+      hold: { style: 'long', grip: [0, -0.045, -0.135], support: [0, -0.03, 0.16], shoulder: [0, 0.03, -0.4] },
       sound: 'fire.goo.b',
       impactSound: 'water.splash.alt.1',
     },
@@ -1376,6 +1396,7 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
       beam: true,
     },
   },
+  // model: The owner's Tactical Heavy Flamethrower (Meshy, owned; content/guns.json, 2026-11-28): 0.95 m, held copies a 50,000-triangle cut, its fuel tank lit (glow, gently). The kit flamethrower is the fallback.
   // description: A stream of fire that sets everyone in front of you burning. Short range, big panic.
   // group: The extended arsenal: every one fires differently. 9: energy and chemical.
   'core.flamethrower': {
@@ -1413,16 +1434,19 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     pellets: 1,
     range: 120,
     view: {
-      model: 'weapons/flamethrower.glb',
+      model: 'guns/heavy_flamethrower.glb',
+      fallback: 'weapons/flamethrower.glb',
+      muzzleAt: [0, 0.055, 0.475],
+      held: { medium: 'guns/heavy_flamethrower.medium.glb', high: 'guns/heavy_flamethrower.high.glb' },
       viewOffset: [0.21, -0.21, 0.52],
       tracer: '#ff8a2a',
-      hold: { style: 'long', grip: [0, -0.084, -0.027], support: [0, -0.054, 0.328], shoulder: [0, 0.069, -0.455] },
+      hold: { style: 'long', grip: [0, -0.045, -0.21], support: [0, -0.02, 0.2], shoulder: [0, 0.04, -0.45] },
       sound: 'fire.flame.c',
     },
   },
   // description: A cold beam that slows, then freezes. Pair it with a friend who can finish the job.
   // group: The extended arsenal: every one fires differently. 9: energy and chemical.
-  // model: The owner's Freeze Gun (Meshy, owned), the sci-fi kit gun as the fallback.
+  // model: The owner's Viking Freeze Ray Pistol (Meshy, owned; content/guns.json, 2026-11-28): 0.36 m, held copies a 40,000-triangle cut, its ice crystals lit (glow). The kit freeze ray is the fallback.
   // alt: Freeze blast (owner, 2026-11-24): a slow cold ball (14 m/s, 35 m); whoever it hits is held in a block of ice where they stand for 3 s (can't move or act, 5 HP/s, full damage from anything else; the block solid to others). 60 % of the heat bar and its own 6 s cooldown; the beam fires on meanwhile.
   'core.freeze_ray': {
     id: 'core.freeze_ray',
@@ -1464,10 +1488,12 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     raiseTicks: 20,
     botDesirability: 0.5,
     view: {
-      model: 'guns/freeze_gun.glb',
+      model: 'guns/viking_freeze_ray.glb',
+      muzzleAt: [0, 0.05, 0.18],
+      held: { medium: 'guns/viking_freeze_ray.medium.glb', high: 'guns/viking_freeze_ray.high.glb' },
       viewOffset: [0.2, -0.18, 0.42],
       tracer: '#bff0ff',
-      hold: { style: 'pistol', grip: [0, -0.02, -0.153], support: [-0.02, -0.03, -0.143], rake: 20 },
+      hold: { style: 'pistol', grip: [0, -0.025, -0.135], support: [-0.02, -0.035, -0.125], rake: 22 },
       fallback: 'weapons/freeze_ray.glb',
       sound: 'fire.freeze.b',
       impactSound: 'fire.freeze.c',
@@ -1746,7 +1772,7 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
   },
   // description: Poke with it at long reach, or throw it for a one-hit kill and go pick it up.
   // design: Two ways to use it (owner, 2026-11-18): fire pokes (60, a long 2.9 m reach, two to a body) and you keep the spear; right mouse throws it, one hit kills, and it sticks where it lands until someone picks it up, back into their hands ready to poke or throw. With no spear in hand there is nothing to poke with.
-  // model: The owner's carved spear (Meshy community, CC0; content/guns.json), 2 m long and centred, held a third of the way back on the plain shaft; the boxes-in-code spear (same length and grip) as the fallback.
+  // model: The owner's Mesoamerican Obsidian Spear (Meshy, owned; content/guns.json, 2026-11-28): 2 m long and centred, held copies a 40,000-triangle cut, held a third of the way back on the plain shaft and thrown and stuck as the same model; the boxes-in-code spear (same length and grip) as the fallback.
   'core.spear': {
     id: 'core.spear',
     displayName: 'Spear',
@@ -1788,7 +1814,8 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     pellets: 1,
     spread: 0,
     view: {
-      model: 'guns/spear.glb',
+      model: 'guns/obsidian_spear.glb',
+      held: { medium: 'guns/obsidian_spear.medium.glb', high: 'guns/obsidian_spear.high.glb' },
       fallback: 'procedural/spear',
       viewOffset: [0.28, -0.24, 0.65],
       tracer: '#c8a46a',
@@ -1798,6 +1825,7 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
       reloadSound: 'pickup.armor',
     },
   },
+  // model: The owner's Fort Wars Building Tool (Meshy, owned; content/guns.json, 2026-11-29): 0.42 m, held by its D-handle like a pistol, held copies a 40,000-triangle cut, its blueprint screen lit (glow); an untextured copy (guns/fort_builder_plain.glb) is built for tinting, not drawn yet. The hammer built in code is the fallback.
   // description: Fort Wars' tool: places and picks up the pieces of your fort while the build phase lasts.
   // design: Fort Wars: held through the build phase; the mode turns its clicks into placing and picking up pieces.
   'core.builder': {
@@ -1819,13 +1847,16 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     pellets: 1,
     spread: 0,
     view: {
-      model: 'procedural/builder',
+      model: 'guns/fort_builder.glb',
+      fallback: 'procedural/builder',
+      held: { medium: 'guns/fort_builder.medium.glb', high: 'guns/fort_builder.high.glb' },
       viewOffset: [0.22, -0.2, 0.4],
       tracer: '#ffffff',
       sound: 'land',
-      hold: { style: 'melee', grip: [0, 0, -0.1] },
+      hold: { style: 'pistol', grip: [0, -0.03, -0.175], support: [-0.02, -0.04, -0.165], rake: 25 },
     },
   },
+  // model: The owner's Horizontal Disc Crossbow (Meshy, owned; content/guns.json, 2026-11-28): 0.9 m, its bow 0.87 m across (drawn further out and lower so it covers under 11 % of the screen), held copies a 50,000-triangle cut, its cyan lines lit (glow). The kit disc launcher is the fallback.
   // design: A variant of an existing weapon for Disc Arena and Classes. The arena disc: a Disc Launcher that shoves instead of hurting, three discs you pick up again.
   'core.arena_disc': {
     id: 'core.arena_disc',
@@ -1859,11 +1890,14 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     pellets: 1,
     spread: 0,
     view: {
-      model: 'weapons/disc_launcher.glb',
-      viewOffset: [0.21, -0.21, 0.52],
+      model: 'guns/disc_crossbow.glb',
+      fallback: 'weapons/disc_launcher.glb',
+      muzzleAt: [0, 0.075, 0.45],
+      held: { medium: 'guns/disc_crossbow.medium.glb', high: 'guns/disc_crossbow.high.glb' },
+      viewOffset: [0.23, -0.25, 0.64],
       tracer: '#7ad6ff',
       sound: 'fire.disc.c',
-      hold: { style: 'long', grip: [0, -0.06, -0.06], support: [0, -0.022, 0.142], shoulder: [0, -0.076, -0.43] },
+      hold: { style: 'long', grip: [0, -0.04, -0.37], support: [0, 0.02, 0.15], shoulder: [0, 0.07, -0.45] },
       reloadSound: 'reload.scifi',
       impactSound: 'impact.body.3',
     },
@@ -1989,7 +2023,7 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
   // design: Made for the Steampunk Battle Axe model (Meshy Community; content/guns.json, pack meshy-community-arsenal). The heavy melee weapon: a slow, wide swing that hits hard and shoves, and a black-powder blunderbuss for the second trigger (two loads in the barrel, reloaded one at a time from a reserve of shotgun shells).
   // ammo: Powder and shot: shotgun shells (shell boxes and the general ammo box top it up), loaded into the barrel by hand.
   // alt: The blunderbuss (docs/ARSENAL.md): a wide, short cone of nine pellets that falls off fast (it never outreaches the Shotgun), two loads, each rammed home in a slow 1.1 s, and a big kick.
-  // model: The owner's Steampunk Battle Axe (Meshy, owned): a flintlock blunderbuss with an axe blade under the muzzle, held by its stock with the blade forward. The bore's mouth is the front of the barrel, on top.
+  // model: The owner's Viking Battleaxe (Meshy, owned; content/guns.json, 2026-11-28): 0.8 m, held copies a 40,000-triangle cut, its blade hanging below the haft (the edge leads the downward cut); held by the haft, 0.08 m over the model's middle. Its alt shot's flash comes from the head's front (the steampunk axe it replaced had a barrel there). The kit knife is the fallback.
   'core.battle_axe': {
     id: 'core.battle_axe',
     displayName: 'Battle Axe',
@@ -2029,15 +2063,16 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     pellets: 1,
     spread: 0,
     view: {
-      model: 'guns/battle_axe.glb',
+      model: 'guns/viking_battleaxe.glb',
+      held: { medium: 'guns/viking_battleaxe.medium.glb', high: 'guns/viking_battleaxe.high.glb' },
       fallback: 'weapons/knife.glb',
       viewOffset: [0.24, -0.26, 0.42],
       tracer: '#ffd9a0',
       sound: 'fire.knife',
-      hold: { style: 'melee', grip: [0, 0, -0.3] },
+      hold: { style: 'melee', grip: [0, 0.08, -0.28] },
       reloadSound: 'reload.end.b',
       impactSound: 'impact.flesh.13',
-      muzzleAt: [0, 0.062, 0.4],
+      muzzleAt: [0, 0.09, 0.39],
       altShot: { sound: 'fire.shotgun.b', rate: 0.78, flash: { effect: 'wide_flash_02', scale: 0.32 }, smoke: 1.2 },
     },
   },
@@ -2328,7 +2363,7 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
   },
   // description: Two rounds to a body, one to the head, a lever pull between shots. Old, steady, deadly.
   // design: The Lever Action of the spec (§13): 60 a round, two to a body and one to the head, rechambered by the lever between shots (0.57 s); seven rounds loaded one at a time, so a reload can be cut short to fire. Sits between the Marksman Rifle (faster, weaker) and the Sniper Rifle (one body shot, slow).
-  // model: The owner's Civil War Lever Repeater (Meshy, owned; content/guns.json, 2026-11-28): 1.0 m, held copies a 50,000-triangle cut, the owner's Brass Sentinel Scope on its top rail (content/optics.json sentinel; aimed through the full-screen scope as before). The kit marksman rifle is the fallback.
+  // model: The owner's Civil War Lever Repeater (Meshy, owned; content/guns.json, 2026-11-28): 1.0 m, held copies a 50,000-triangle cut, the owner's plain Scope low on its top rail (content/optics.json rifle_scope since 2026-11-28: the Brass Sentinel stood out too far on its tall mount; aimed through the full-screen scope as before). The kit marksman rifle is the fallback.
   'core.lever_action': {
     id: 'core.lever_action',
     displayName: 'Lever-Action',
@@ -2447,7 +2482,7 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
   },
   // description: A silent bolt that downs an unarmoured player in one hit, if you lead and lift for its flight.
   // design: A bolt you can watch fly: 100 on a hit (an unarmoured player down in one), but it flies at 75 m/s and drops, so past 20 m you lead and lift. No flash, no tracer line: the bolt itself is all anyone sees. One bolt, then a 1 s reload. The Medieval set's precision weapon.
-  // model: The owner's Medieval Repeating Arbalest (Meshy, owned; content/guns.json, 2026-11-28): 0.95 m, its bow 0.68 m across, held copies a 50,000-triangle cut, the owner's Brass Sentinel Scope on its top rail (content/optics.json sentinel; aimed through the full-screen scope as before); its bolt in flight is drawn in code (the `arrow` look). The kit marksman rifle is the fallback.
+  // model: The owner's Medieval Repeating Arbalest (Meshy, owned; content/guns.json, 2026-11-28): 0.95 m, its bow 0.68 m across, held copies a 50,000-triangle cut, the owner's plain Scope low on its top rail (content/optics.json rifle_scope since 2026-11-28: the Brass Sentinel stood out too far on its tall mount; aimed through the full-screen scope as before); its bolt in flight is drawn in code (the `arrow` look). The kit marksman rifle is the fallback.
   'core.crossbow': {
     id: 'core.crossbow',
     displayName: 'Crossbow',
@@ -2547,7 +2582,7 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
   },
   // description: A sidearm that never reloads: instant laser shots until it overheats.
   // design: A sidearm that never reloads: blue laser shots (20, five to a body, 0.53 s), instant, but every shot heats it; nine quick shots overheat it and it locks until it cools. Pace your trigger and it never runs dry.
-  // model: The Meshy community Laser Blaster Gun (CC0); the kit pulse pistol is the fallback.
+  // model: The owner's Laser Blaster Pistol (Meshy, owned; content/guns.json, 2026-11-29): 0.27 m, held copies a 40,000-triangle cut, its copper coils lit (glow). The kit pulse pistol is the fallback.
   'core.laser_blaster': {
     id: 'core.laser_blaster',
     displayName: 'Laser Blaster',
@@ -2571,22 +2606,22 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     pellets: 1,
     raiseTicks: 20,
     view: {
-      model: 'guns/laser_blaster.glb',
-      held: { medium: 'guns/laser_blaster.medium.glb', high: 'guns/laser_blaster.high.glb' },
+      model: 'guns/laser_blaster_pistol.glb',
+      held: { medium: 'guns/laser_blaster_pistol.medium.glb', high: 'guns/laser_blaster_pistol.high.glb' },
       fallback: 'weapons/pulse_pistol.glb',
       viewOffset: [0.2, -0.18, 0.42],
       tracer: '#46c8ff',
-      hold: { style: 'pistol', grip: [0, -0.03, -0.08], support: [-0.02, -0.04, -0.07], rake: 25 },
+      hold: { style: 'pistol', grip: [0, -0.035, -0.09], support: [-0.02, -0.045, -0.08], rake: 22 },
       reloadSound: 'reload.bolt',
       impactSound: 'fx.8',
-      muzzleAt: [0, 0, 0.125],
+      muzzleAt: [0, 0.055, 0.135],
       beam: true,
       sound: 'fire.laser.b',
     },
   },
   // description: Slow stingers that turn toward the nearest enemy and poison them. Easy to land, slow to kill.
   // design: Stingers that find their mark: slow (32 m/s) darts that turn toward the nearest enemy ahead within 22 m, 16 a hit and a short poison. Easy to land, slow to kill (six hits); strafing players outrun them up close. A Chaos-set oddball.
-  // model: The Meshy community Hornet Carbine (CC0), a chunky sci-fi handgun with mandibles at the muzzle; the kit pulse pistol is the fallback. Its stingers in flight are drawn in code (`stinger`).
+  // model: The owner's Hornet Needler (Meshy, owned; content/guns.json, 2026-11-29): 0.32 m, held copies a 40,000-triangle cut, its amber panels gently lit (glow). The kit pulse pistol is the fallback.
   'core.hornet': {
     id: 'core.hornet',
     displayName: 'Hornet',
@@ -2623,14 +2658,14 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     pellets: 1,
     raiseTicks: 20,
     view: {
-      model: 'guns/hornet.glb',
-      held: { medium: 'guns/hornet.medium.glb', high: 'guns/hornet.high.glb' },
+      model: 'guns/hornet_needler.glb',
+      held: { medium: 'guns/hornet_needler.medium.glb', high: 'guns/hornet_needler.high.glb' },
       fallback: 'weapons/pulse_pistol.glb',
       viewOffset: [0.2, -0.18, 0.44],
       tracer: '#ffd23a',
-      hold: { style: 'pistol', grip: [0, -0.056, -0.077], support: [-0.02, -0.063, -0.07], rake: 35 },
+      hold: { style: 'pistol', grip: [0, -0.03, -0.1], support: [-0.02, -0.04, -0.09], rake: 30 },
       impactSound: 'impact.flesh.8',
-      muzzleAt: [0, 0.014, 0.14],
+      muzzleAt: [0, 0.04, 0.16],
       sound: 'fire.swarm.b',
     },
   },
@@ -2772,12 +2807,12 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
       hold: { style: 'melee', grip: [0, 0, -0.07] },
     },
   },
-  // description: A support sidearm: its little slime seeks out a hurt teammate ahead and heals them.
+  // description: The Heart Seeker: a support sidearm whose little slime seeks out a hurt teammate ahead and heals them.
   // design: A support sidearm: it fires a small slime that turns toward the nearest hurt teammate ahead (25 m) and heals them 25; it passes harmlessly through enemies and never hurts anyone. Four slimes, then a reload. Bots don't carry it (they would fire it at enemies).
-  // model: The Meshy community Heart Taser (CC0; weapons intake of 2026-11-18); the slime in flight is the Meshy community slime (guns/slime.glb). The kit pulse pistol is the fallback.
+  // model: The owner's Heart Seeker Health Gun (Meshy, owned; content/guns.json, 2026-11-29): 0.28 m, held copies a 40,000-triangle cut, its emerald nanite chamber lit (glow), its red crosses green as the medkit's; the slime in flight is the Meshy community slime (guns/slime.glb). The kit pulse pistol is the fallback.
   'core.heart_taser': {
     id: 'core.heart_taser',
-    displayName: 'Heart Taser',
+    displayName: 'Heart Seeker',
     category: 'special',
     kind: 'projectile',
     slot: 2,
@@ -2810,14 +2845,14 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     pellets: 1,
     raiseTicks: 20,
     view: {
-      model: 'guns/heart_taser.glb',
-      held: { medium: 'guns/heart_taser.medium.glb', high: 'guns/heart_taser.high.glb' },
+      model: 'guns/heart_seeker.glb',
+      held: { medium: 'guns/heart_seeker.medium.glb', high: 'guns/heart_seeker.high.glb' },
       fallback: 'weapons/pulse_pistol.glb',
       viewOffset: [0.2, -0.18, 0.42],
       tracer: '#ff8fc8',
-      hold: { style: 'pistol', grip: [0, -0.04, -0.085], support: [-0.02, -0.05, -0.075], rake: 25 },
+      hold: { style: 'pistol', grip: [0, -0.03, -0.075], support: [-0.02, -0.04, -0.065], rake: 20 },
       impactSound: 'impact.flesh.8',
-      muzzleAt: [0, 0.04, 0.115],
+      muzzleAt: [0, 0.04, 0.14],
       muzzle: { effect: 'none' },
       sound: 'fire.railgun.c',
     },
@@ -3035,7 +3070,7 @@ export const THROWABLE_DEFS: Readonly<Record<(typeof THROWABLES)[number], Throwa
       visual: 'frag',
       bounce: 0.45,
     },
-    view: { model: 'guns/globe_grenade.glb', fallback: 'guns/frag.glb', looks: { military: 'guns/frag_m67.glb' } },
+    view: { model: 'guns/mk2_frag.glb', fallback: 'guns/frag.glb', looks: { military: 'guns/frag_m67.glb' } },
   },
   mine: {
     kind: 'mine',
@@ -3307,7 +3342,7 @@ export const THROWABLE_DEFS: Readonly<Record<(typeof THROWABLES)[number], Throwa
       bounce: 0.35,
       zone: { kind: 'smoke', radius: 5, seconds: 18 },
     },
-    view: { model: 'guns/smoke_m18.glb', looks: { scifi: 'guns/smoke_scifi.glb' } },
+    view: { model: 'guns/an_m8_smoke.glb', looks: { scifi: 'guns/smoke_scifi.glb' } },
   },
   // group: Deployable, carried like Sandbags (owner, 2026-11-13: a map pickup, anyone may carry one).
   // design: Tossed a couple of metres ahead; where it lands it becomes an ammo box (sim/resupply.ts DEPLOYED_BOX): Use beside it resupplies, ten times, for two minutes; shot or blown up it cooks off. One each: setting down another takes the first away.

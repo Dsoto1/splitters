@@ -82,6 +82,10 @@ const WALKS: Record<string, Walk[]> = {
     { options: { end: 'east', hall: 'plain' }, chains: [[[-3, 0, 4], [1.5, 0, 4]]], closed: { from: [0, 0, 4], to: [6, 0, 4], min: 30 } },
     // A basement's bay: solid outer walls, the same walks.
     { options: { walls: 'solid' }, chains: [hall(), [[0, 0, 4], [2.3, 0, 1.0], [2.2, 0, -2.6], [-0.2, 0, -2.8], [0, 0, 4]]] },
+    // Plain walls (as first built): the same walks.
+    { options: { fit: 'plain' }, chains: [hall(), [[0, 0, 4], [2.3, 0, 1.0], [2.2, 0, -2.6], [-0.2, 0, -2.8], [0, 0, 4]], [[0, 0, 4], [2.3, 0, 7.0], [2.2, 0, 10.6], [-0.2, 0, 10.8], [0, 0, 4]]] },
+    // Office fronts with a plain hall (its pictures on the north wall) and the north office shut: past the half-glazed door.
+    { options: { hall: 'plain', offices: 'shut' }, chains: [hall(), [[0, 0, 4], [2.3, 0, 1.0], [2.2, 0, -2.6], [0, 0, 4]]], shut: { from: [0, 0, 4], to: [[2.2, 0, 10.6]] } },
   ],
   // DeKoven's reception (step 7b): along the hall over the crest; in at the south arch past the desk; the north office.
   'setpiece.admin_entry_bay': [
@@ -193,15 +197,15 @@ describe('the campus pieces: every way through, every room, every stair, in ever
   }
 });
 
-describe("Memorial Hall's rounded plan: real windows of breakable glass", () => {
+describe("Memorial Hall's rounded plan and DeKoven's office fronts: real windows of breakable glass", () => {
   // Each pane fills a clear opening: a shot (and sight: glass lets both through) passes from 1 m inside to 1 m outside
   // 5 cm in from each of its edges, and is stopped by the wall 5 cm out past each (no gap round the glass).
-  for (const [id, options] of [['setpiece.library_faceted_end', { plan: 'rounded', door: 'east' }], ['setpiece.library_faceted_end', { plan: 'rounded', door: 'none' }], ['setpiece.library_end_bay_2', { plan: 'rounded' }]] as const) {
+  for (const [id, options] of [['setpiece.library_faceted_end', { plan: 'rounded', door: 'east' }], ['setpiece.library_faceted_end', { plan: 'rounded', door: 'none' }], ['setpiece.library_end_bay_2', { plan: 'rounded' }], ['setpiece.admin_bay', { hall: 'plain' }]] as const) {
     it(`${id} ${JSON.stringify(options)}: every pane is clear glass filling an open window`, () => {
       for (const rotation of ROTATIONS) {
         const map = withPiece(id, rotation, false, options);
         const panes = map.entities.filter((e): e is Extract<MapDocument['entities'][number], { kind: 'block' }> => e.kind === 'block' && e.glass === 'breakable');
-        expect(panes.length, `${id} turned ${rotation}`).toBeGreaterThanOrEqual(id === 'setpiece.library_end_bay_2' ? 5 : 12);
+        expect(panes.length, `${id} turned ${rotation}`).toBeGreaterThanOrEqual(id === 'setpiece.library_end_bay_2' ? 5 : id === 'setpiece.admin_bay' ? 4 : 12);
         const physics = new PhysicsWorld(buildMapGeometry(map), mapTerrainMesh(map));
         for (const b of panes) {
           // The pane's thin side is its normal (untilted, a quarter turn at most); u runs along the wall.
@@ -273,9 +277,14 @@ describe('what the campus pieces are made of, and what they cost', () => {
     return { tiles: tiles.length, entities: entities.length, blocks: n('block'), props: n('prop'), lights: n('light'), doors: n('door'), water: n('water'), ladders: n('ladder'), tileIds: [...new Set(tiles.map((t) => t.tile))].sort() };
   };
   it('each is the tiles, blocks, props and lights it says (entities as placed, for the budget)', () => {
-    expect(made('setpiece.admin_bay')).toMatchObject({ tiles: 2, blocks: 14, props: 10, lights: 1, doors: 0, entities: 25 });
-    expect(made('setpiece.admin_bay', { hall: 'plain', offices: 'shut' })).toMatchObject({ props: 5, entities: 20 });
-    expect(made('setpiece.admin_bay', { hall: 'reception' })).toMatchObject({ props: 11, entities: 26 });
+    // Office fronts (the default, the owner's photo 8): the reeded glass front, caps, rails, posts, the floor, pictures.
+    expect(made('setpiece.admin_bay')).toMatchObject({ tiles: 2, blocks: 31, props: 10, lights: 1, doors: 0, entities: 42 });
+    expect(made('setpiece.admin_bay', { hall: 'plain', offices: 'shut' })).toMatchObject({ blocks: 38, props: 5, entities: 44 });
+    expect(made('setpiece.admin_bay', { hall: 'reception' })).toMatchObject({ blocks: 36, props: 11, entities: 48 });
+    // Plain walls, as first built.
+    expect(made('setpiece.admin_bay', { fit: 'plain' })).toMatchObject({ tiles: 2, blocks: 14, props: 10, lights: 1, doors: 0, entities: 25 });
+    expect(made('setpiece.admin_bay', { fit: 'plain', hall: 'plain', offices: 'shut' })).toMatchObject({ props: 5, entities: 20 });
+    expect(made('setpiece.admin_bay', { fit: 'plain', hall: 'reception' })).toMatchObject({ props: 11, entities: 26 });
     expect(made('setpiece.library_bay')).toMatchObject({ tiles: 2, blocks: 0, props: 6, lights: 1, entities: 7, tileIds: ['core.hall_tall'] });
     expect(made('setpiece.library_porch')).toMatchObject({ tiles: 1, props: 1, lights: 1, entities: 2, tileIds: ['core.porch_round'] });
     expect(made('setpiece.chapel_bay')).toMatchObject({ tiles: 2, blocks: 6, props: 4, lights: 1, entities: 11 });

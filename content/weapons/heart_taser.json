@@ -1,7 +1,7 @@
 {
   "id": "core.heart_taser",
   "code": 67,
-  "displayName": "Heart Taser",
+  "displayName": "Heart Seeker",
   "category": "special",
   "kind": "projectile",
   "slot": 2,
@@ -39,20 +39,20 @@
   "botDesirability": 0,
   "botRange": [0, 0],
   "view": {
-    "model": "guns/heart_taser.glb",
-    "held": { "medium": "guns/heart_taser.medium.glb", "high": "guns/heart_taser.high.glb" },
+    "model": "guns/heart_seeker.glb",
+    "held": { "medium": "guns/heart_seeker.medium.glb", "high": "guns/heart_seeker.high.glb" },
     "fallback": "weapons/pulse_pistol.glb",
     "viewOffset": [0.2, -0.18, 0.42],
     "tracer": "#ff8fc8",
-    "hold": { "style": "pistol", "grip": [0, -0.04, -0.085], "support": [-0.02, -0.05, -0.075], "rake": 25 },
+    "hold": { "style": "pistol", "grip": [0, -0.03, -0.075], "support": [-0.02, -0.04, -0.065], "rake": 20 },
     "impactSound": "impact.flesh.8",
-    "muzzleAt": [0, 0.04, 0.115],
+    "muzzleAt": [0, 0.04, 0.14],
     "muzzle": { "effect": "none" },
     "sound": "fire.railgun.c"
   },
   "notes": {
-    "description": "A support sidearm: its little slime seeks out a hurt teammate ahead and heals them.",
+    "description": "The Heart Seeker: a support sidearm whose little slime seeks out a hurt teammate ahead and heals them.",
     "design": "A support sidearm: it fires a small slime that turns toward the nearest hurt teammate ahead (25 m) and heals them 25; it passes harmlessly through enemies and never hurts anyone. Four slimes, then a reload. Bots don't carry it (they would fire it at enemies).",
-    "model": "The Meshy community Heart Taser (CC0; weapons intake of 2026-11-18); the slime in flight is the Meshy community slime (guns/slime.glb). The kit pulse pistol is the fallback."
+    "model": "The owner's Heart Seeker Health Gun (Meshy, owned; content/guns.json, 2026-11-29): 0.28 m, held copies a 40,000-triangle cut, its emerald nanite chamber lit (glow), its red crosses green as the medkit's; the slime in flight is the Meshy community slime (guns/slime.glb). The kit pulse pistol is the fallback."
   }
 }
