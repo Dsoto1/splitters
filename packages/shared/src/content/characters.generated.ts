@@ -226,6 +226,7 @@ export const WHOLE_BODY_LOOKS: readonly CharacterLook[] = [
   w('core.churchill', 'Winston Churchill', 'male', 'meshy_churchill', { group: 'historical', nameTheme: 'townsfolk' }),
   w('core.patton', 'George S. Patton', 'male', 'meshy_patton', { group: 'historical', nameTheme: 'soldier' }),
   w('core.sheetghost', 'Wisp Linenwick', 'male', 'meshy_sheetghost', { size: 'small', locomotion: 'hover', hover: 0.3, group: 'horror', nameTheme: 'spooky' }),
+  w('core.royalengineer', 'Lt. Ambrose Thistlewood', 'male', 'meshy_royalengineer', { group: 'historical', nameTheme: 'soldier' }),
 ];
 
 /** Whole-body characters made for NPCs only (`use: npc`): not on the roster; NPC_ROLE_SPECS can name them. */
@@ -456,4 +457,5 @@ export const WHOLE_BODY_BIOS: Readonly<Record<string, string>> = {
   'core.churchill': 'Will fight on the beaches, in the fields and in the streets. Will not put out the cigar.',
   'core.patton': 'Ivory grips, a polished helmet and no interest in holding ground he could be taking.',
   'core.sheetghost': 'Just a sheet with two eyeholes. Nobody who laughed has come back to explain.',
+  'core.royalengineer': 'Came up the river to build a bridge. Built a wall of biscuit boxes and mealie bags instead.',
 };

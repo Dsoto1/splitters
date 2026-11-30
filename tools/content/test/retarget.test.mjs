@@ -3,8 +3,8 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { NodeIO } from '@gltf-transform/core';
 import { describe, expect, it } from 'vitest';
-import { footDown, meshyName, plantedSpeed, qAngle, qFromTo, qinv, qmul, qrot, retargetClip, retargetFrame, reposeTurns, stripRootMotion, world } from '../retarget.mjs';
-import { CLIP_SET_CLIPS } from '../character-manifests.mjs';
+import { climbInPlace, footDown, meshyName, plantedSpeed, qAngle, qFromTo, qinv, qmul, qrot, retargetClip, retargetFrame, reposeTurns, stripRootMotion, world } from '../retarget.mjs';
+import { CLIP_SET_CLIMB_CLIPS, CLIP_SET_CLIPS } from '../character-manifests.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../../..');
 const axisAngle = (axis, a) => {
@@ -172,6 +172,18 @@ describe('retargetClip', () => {
   });
 });
 
+describe('climbing clips on the spot', () => {
+  it('take the rise and the travel off, and stand the hips over the rest point at the start', () => {
+    const path = [[0.9, 0.8, 0.4], [0.95, 1.1, 0.45], [1.0, 1.25, 0.5]];
+    const still = climbInPlace(path, [0, 1, 0]);
+    expect(still[0]).toEqual([0, 0.8, 0]);
+    // The last frame back where the first one was: the clip loops on the spot.
+    for (let k = 0; k < 3; k++) expect(still[2][k]).toBeCloseTo(still[0][k], 9);
+    // The bob within it is kept: the middle frame sits 0.075 m above the straight line from first to last.
+    expect(still[1][1]).toBeCloseTo(0.875, 9);
+  });
+});
+
 describe('the shared clip set', () => {
   const file = join(ROOT, 'packages/client/public/characters/shooter_clips.glb');
   it.skipIf(!existsSync(file))('holds the clips its definition names, on the rig\'s joints, with their measured loops', async () => {
@@ -179,7 +191,7 @@ describe('the shared clip set', () => {
     const def = JSON.parse(readFileSync(join(ROOT, 'content/clip-sets/shooter.json'), 'utf8'));
     const names = doc.getRoot().listAnimations().map((a) => a.getName());
     expect(names.sort()).toEqual(Object.keys(def.clips).sort());
-    for (const n of names) expect(CLIP_SET_CLIPS).toContain(n);
+    for (const n of names) expect([...CLIP_SET_CLIPS, ...CLIP_SET_CLIMB_CLIPS]).toContain(n);
     const top = doc.getRoot().listScenes()[0].listChildren()[0];
     const loops = top.getExtras().clips;
     const rigNodes = new Set((await new NodeIO().read(join(ROOT, 'packages/client/public/characters/rig.glb'))).getRoot().listNodes().map((n) => n.getName()));
@@ -188,8 +200,10 @@ describe('the shared clip set', () => {
       // Only the hips move; every other joint only turns.
       expect(a.listChannels().filter((c) => c.getTargetPath() === 'translation').map((c) => c.getTargetNode().getName())).toEqual(['pelvis']);
       const l = loops[a.getName()];
-      expect(l.speed).toBeGreaterThan(0.1);
       expect(l.seconds).toBeGreaterThan(0.3);
+      // A ladder clip plays on the spot and records its rise instead of a ground speed (climbInPlace).
+      if (CLIP_SET_CLIMB_CLIPS.includes(a.getName())) expect(l.speed).toBe(0);
+      else expect(l.speed).toBeGreaterThan(0.1);
       // Each clip records the download it came from, as its definition says.
       expect(l.src).toBe(def.sources[def.clips[a.getName()].from].community.model);
       expect(l.from).toBe(def.clips[a.getName()].clip);
@@ -198,6 +212,12 @@ describe('the shared clip set', () => {
     expect(loops.clip_run.dir[1]).toBeGreaterThan(0.95);
     expect(loops.clip_shoot_run.dir[1]).toBeGreaterThan(0.95);
     expect(loops.clip_shoot_back.dir[1]).toBeLessThan(-0.95);
+    // The ladder clips go up: the fast climb rises quickest, the loop faster than the slow one.
+    if (loops.clip_climb_loop) {
+      expect(loops.clip_climb_fast.rise).toBeGreaterThan(loops.clip_climb_loop.rise);
+      expect(loops.clip_climb_loop.rise).toBeGreaterThan(loops.clip_climb_slow.rise * 0.8);
+      for (const c of CLIP_SET_CLIMB_CLIPS) expect(loops[c].rise).toBeGreaterThan(0.1);
+    }
     expect(loops.clip_run.speed).toBeGreaterThan(loops.clip_walk.speed);
   });
 });

@@ -226,4 +226,5 @@ export const WHOLE_BODY_BLOOD: Readonly<Record<string, BloodKind>> = {
   'core.churchill': 'red',
   'core.patton': 'red',
   'core.sheetghost': 'spirit',
+  'core.royalengineer': 'red',
 };

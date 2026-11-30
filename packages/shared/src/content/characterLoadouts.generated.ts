@@ -39,4 +39,5 @@ export const CHARACTER_LOADOUTS: Readonly<Record<string, readonly string[]>> = {
   'core.tesla': ['core.arc_caster'],
   'core.churchill': ['core.smg'],
   'core.patton': ['core.revolver'],
+  'core.royalengineer': ['core.revolver', 'core.knife', 'core.lever_action'],
 };

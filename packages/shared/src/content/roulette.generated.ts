@@ -75,6 +75,7 @@ export const ROULETTE_DATA = {
     'core.tesla': 'core.arc_caster',
     'core.churchill': 'core.smg',
     'core.patton': 'core.revolver',
+    'core.royalengineer': 'core.lever_action',
     'core.sheetghost': 'core.freeze_ray',
   },
   groups: {

@@ -229,7 +229,7 @@ export const CHARACTER_NEIGHBOURS: readonly (readonly string[])[] = [
   [
     'core.vikingf', 'core.vikingm', 'core.templar', 'core.lionheart', 'core.gothickaiser', 'core.emir',
     'core.aztecjaguar', 'core.eagleclan', 'core.piratecaptain', 'core.firstmate', 'core.femalepirate', 'core.mei',
-    'core.imperialguard', 'core.gladiatrix', 'core.gladiator', 'core.shaka', 'core.zuluwarrior', 'core.kato',
+    'core.imperialguard', 'core.gladiatrix', 'core.gladiator', 'core.shaka', 'core.zuluwarrior', 'core.royalengineer', 'core.kato',
     'core.dustycolt', 'core.outlawranger', 'core.snakeshaman', 'core.thornweaver', 'core.khan', 'core.caesar',
     'core.washington', 'core.franklin', 'core.abe', 'core.tesla', 'core.roosevelt', 'core.churchill',
     'core.patton', 'core.einstein',

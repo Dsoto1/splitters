@@ -101,14 +101,20 @@ export async function clipSet(srcDoc, clips, rigDoc) {
   });
   const report = {};
   for (const [as, what] of Object.entries(clips)) {
-    const { doc, clip: from, src: source } = typeof what === 'string' ? { doc: srcDoc, clip: what } : what;
+    if (what && typeof what === 'object' && what.kept) {
+      // A clip kept as built (its download isn't at hand): copied from the set's file as it is.
+      copyClip(out, buffer, nodes, what.kept, as);
+      report[as] = what.report;
+      continue;
+    }
+    const { doc, clip: from, src: source, climb } = typeof what === 'string' ? { doc: srcDoc, clip: what } : what;
     const anim = doc.getRoot().listAnimations().find((a) => a.getName() === from);
     if (!anim) throw new Error(`no clip ${from}${source ? ` in ${source}` : ''} (has ${doc.getRoot().listAnimations().map((a) => a.getName()).join(', ')})`);
     const src = skeleton(doc);
     const { tracks, end } = tracksOf(anim);
     const count = Math.max(2, Math.round(end * FPS) + 1);
     const times = Array.from({ length: count }, (_, i) => (i * end) / (count - 1));
-    const r = retargetClip(src, tracks, times, rig);
+    const r = retargetClip(src, tracks, times, rig, { climb: !!climb || isClimbClip(as) });
     const input = out.createAccessor().setType('SCALAR').setArray(new Float32Array(times)).setBuffer(buffer);
     const a = out.createAnimation(as);
     const channel = (node, path, type, values) => {
@@ -131,10 +137,29 @@ export async function clipSet(srcDoc, clips, rigDoc) {
       channel(node, 'rotation', 'VEC4', values);
     }
     channel(nodes.get('pelvis'), 'translation', 'VEC3', r.pelvis.flat());
-    report[as] = { from, ...(source ? { src: source } : {}), seconds: +end.toFixed(3), speed: +r.speed.toFixed(3), dir: r.dir.map((x) => +x.toFixed(3)), footDown: +r.footDown.toFixed(3) };
+    report[as] = { from, ...(source ? { src: source } : {}), seconds: +end.toFixed(3), speed: +r.speed.toFixed(3), dir: r.dir.map((x) => +x.toFixed(3)), footDown: +r.footDown.toFixed(3), ...(r.rise !== undefined ? { rise: +r.rise.toFixed(3) } : {}) };
   }
   scene.listChildren()[0].setExtras({ clips: report });
   return { doc: out, report };
+}
+
+/** A ladder clip (clip_climb_*): retargeted on the spot, its rise measured instead of a ground speed (retarget.mjs climbInPlace). */
+export const isClimbClip = (as) => /^clip_climb_/.test(as);
+
+/** One animation of an already built clip set (`anim`, a gltf-transform Animation) copied into `out` as `as`, onto its nodes by name. */
+function copyClip(out, buffer, nodes, anim, as) {
+  const a = out.createAnimation(as);
+  const inputs = new Map();
+  for (const ch of anim.listChannels()) {
+    const node = nodes.get(ch.getTargetNode()?.getName());
+    if (!node) continue;
+    const s = ch.getSampler();
+    const src = s.getInput();
+    if (!inputs.has(src)) inputs.set(src, out.createAccessor().setType('SCALAR').setArray(new Float32Array(src.getArray())).setBuffer(buffer));
+    const output = out.createAccessor().setType(s.getOutput().getType()).setArray(new Float32Array(s.getOutput().getArray())).setBuffer(buffer);
+    const sampler = out.createAnimationSampler().setInput(inputs.get(src)).setOutput(output).setInterpolation(s.getInterpolation());
+    a.addSampler(sampler).addChannel(out.createAnimationChannel().setTargetNode(node).setTargetPath(ch.getTargetPath()).setSampler(sampler));
+  }
 }
 
 /** Write a clip set; returns its bytes. */
@@ -163,31 +188,51 @@ export async function buildClipSets(dir, only) {
       lock.files.push(...old.files.filter((f) => f.id === `${set.id}_clips`));
       continue;
     }
-    // Each download the set takes a clip from, read once.
+    // Each download the set takes a clip from, read once. A download not in the dir keeps its clips as built, when the
+    // set's file and its lock entry have them from that same source and clip (KEEP=0: every download must be there).
     const docs = new Map();
+    const findDownload = (key) => {
+      const re = new RegExp(set.sources[key].file);
+      return files.filter((f) => re.test(f)).sort().pop() ?? null;
+    };
     const docOf = async (key) => {
       if (!docs.has(key)) {
-        const s = set.sources[key];
-        const re = new RegExp(s.file);
-        const file = files.filter((f) => re.test(f)).sort().pop();
-        if (!file) throw new Error(`${set.id}: no download for ${key} (${s.file}) in ${dir}`);
+        const file = findDownload(key);
+        if (!file) throw new Error(`${set.id}: no download for ${key} (${set.sources[key].file}) in ${dir}`);
         docs.set(key, { file, doc: await io.read(join(dir, file)) });
       }
       return docs.get(key);
     };
+    const was = old.files.find((f) => f.id === `${set.id}_clips`);
+    const builtPath = join(OUT, `${set.id}_clips.glb`);
+    const built = was && existsSync(builtPath) && process.env.KEEP !== '0' ? await io.read(builtPath) : null;
+    const kept = new Map();
     const clips = {};
-    for (const [as, c] of Object.entries(set.clips)) clips[as] = { doc: (await docOf(c.from)).doc, clip: c.clip, src: set.sources[c.from].community.model };
+    for (const [as, c] of Object.entries(set.clips)) {
+      const model = set.sources[c.from].community.model;
+      const before = was?.clips?.[as];
+      const anim = built?.getRoot().listAnimations().find((a) => a.getName() === as);
+      if (!findDownload(c.from) && anim && before && before.from === c.clip && before.src === model) {
+        clips[as] = { kept: anim, report: before };
+        const builtFrom = was.src.split(/,\s*/);
+        kept.set(c.from, builtFrom.find((f) => new RegExp(set.sources[c.from].file).test(f)) ?? `${model} (kept as built)`);
+        continue;
+      }
+      clips[as] = { doc: (await docOf(c.from)).doc, clip: c.clip, src: model };
+    }
     const { doc, report } = await clipSet(null, clips, rigDoc);
     const out = `${set.id}_clips.glb`;
     const glb = await writeClipSet(doc, join(OUT, out));
-    for (const [as, r] of Object.entries(report)) console.log(`  ${as.padEnd(16)} ${r.src}, ${r.from}: ${r.seconds} s, ${r.speed} m/s`);
+    for (const [as, r] of Object.entries(report)) console.log(`  ${as.padEnd(18)} ${r.src}, ${r.from}: ${r.seconds} s, ${r.speed} m/s${r.rise !== undefined ? `, rises ${r.rise} m/s` : ''}${clips[as].kept ? ' (kept as built)' : ''}`);
     console.log(`${out.padEnd(28)} ${Object.keys(report).length} clips ${(glb.byteLength / 1024).toFixed(0).padStart(6)} KB`);
-    const used = [...docs.keys()];
+    for (const [k, file] of kept) if (!docs.has(k)) docs.set(k, { file });
+    const used = [...new Set(Object.values(set.clips).map((c) => c.from))];
+    const PACK = { CC0: 'meshy-community-characters', owned: 'meshy-owned' };
     const dates = [...new Set(used.map((k) => set.sources[k].date))].sort();
     lock.files.push({
       role: 'meshy-clips',
       id: `${set.id}_clips`,
-      source: 'meshy-community-characters',
+      source: [...new Set(used.map((k) => PACK[set.sources[k].license]))].join(', '),
       model: used.map((k) => set.sources[k].community.model).join(', '),
       date: dates[dates.length - 1],
       src: used.map((k) => docs.get(k).file).join(', '),

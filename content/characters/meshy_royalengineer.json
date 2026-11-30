@@ -1,0 +1,35 @@
+{
+  "id": "meshy_royalengineer",
+  "kind": "character",
+  "use": "player",
+  "order": 303,
+  "name": "Lt. Ambrose Thistlewood",
+  "look": "core.royalengineer",
+  "group": "historical",
+  "blood": "red",
+  "loadout": ["core.revolver", "core.knife", "core.lever_action"],
+  "nameTheme": "soldier",
+  "bio": "Came up the river to build a bridge. Built a wall of biscuit boxes and mealie bags instead.",
+  "body": "male",
+  "notes": "New 2026-11-30 (owner, 2026-11-28/29: a Royal Engineers officer of 1879 for the Rorke's Drift scenario; Historical, beside the Zulu warriors). Drive intake (\"Royal_Engineers_Officer_Rigged\", as Meshy names the download; Drive 1rWtCHzkbZBxAQMtcb0Y0ZWxTOLybmS2D; rigged and animated on Meshy: Mixamo joint names read as Meshy's; its locomotion clips are not used, the hands are fitted by hands.mjs; its five ladder clips went into the shared `shooter` clip set). A fictional name (not the real Rorke's Drift officers); name and bio are ours, the owner can rename him. Loadout: no Martini-Henry in the arsenal, so the Lever-Action (the closest single-loading period rifle) in hand, an officer's revolver, the knife standing in for a bayonet. Licence: Meshy, owned: the owner's own Meshy model (standing rule since 2026-11-22).",
+  "source": {
+    "license": "owned",
+    "author": "The owner (Meshy, owner's account)",
+    "date": "2026-11-28",
+    "url": null,
+    "file": "^Meshy_AI_Royal_Engineers_Officer_Rigged_\\d+_animated_mixamo_All_animation( \\(1\\))?\\.glb$"
+  },
+  "finish": {
+    "metallic": 0.1,
+    "roughness": 0.6
+  },
+  "fixes": {
+    "triangles": 12000,
+    "surface": "rebake",
+    "headShare": 0.16,
+    "handsShare": 0.1,
+    "normalSize": 1024,
+    "lod": 0.25,
+    "feet": true
+  }
+}
