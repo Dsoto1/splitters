@@ -48,10 +48,6 @@ Everything else keeps its place below these.
 
 ## In flight
 - **Lead: lane A's "splitters" again (owner, 2026-11-28).** Lane A resets 2 pm EST 2026-11-28; lane B does limited work until its reset at 3 am EST, leaving branches on Ready to land for lane A's trains.
-- `wip/train-e2e-merge` (lane A, owner 2026-11-30 "a": now, ahead of the queue): the train resolves e2e/flowMap.mjs, e2e/run.mjs (pure additions) and e2e/timings.json (main's) by itself; then the characters3 flow split (Bugs "characters3 too slow").
-- `wip/fixes-20261130`: the clumped-bots perf test fails with the character edits merged (1.35–1.50 vs 1.35); a helper is making the friendly-fire check cheaper, then it trains with `wip/char-edits-1129`.
-- `wip/char-edits-1129` (lane A: the owner's Character Manager save and prenotes): green at c60d83a3 (run 46310653348); Ready to land.
-- `wip/fixes-20261130` (lane A fix batch 11-30: stairs, friendly fire, both baseball robots, Grenade Launcher's report): green at 537a5012 (run 46311852103); Ready to land.
 - `wip/british-soldier` (lane A: the Royal Engineers officer, ladder clips, indoor swing): claim only.
 - `wip/weapons-replace-4` and `wip/weapons-replace-5` on top (lane B): green (82b5b5e2, 404e00e2) but those are the versions that slow matches about four times; **lane B: fix the slowdown, merge main (about 236 commits), check again**.
 - `wip/ping-recap` (lane B: ping wheel and death recap): green at 2b32d9ca but about 236 commits behind and conflicting with the landed assists; **lane B: merge main, check again**.
@@ -60,9 +56,6 @@ Everything else keeps its place below these.
 ## Ready to land
 (`branch · green sha · run`; the next train takes them all in this order)
 
-- `wip/fixes-20261130` · 537a5012 · run 46311852103 (lane A fix batch 11-30)
-- `wip/char-edits-1129` · c60d83a3 · run 46310653348 (lane A: the owner's Character Manager save)
-- `wip/horde` · bef42d75 · run 46301987423 (lane B: Horde mode)
 - `wip/one-tap-play` · d9c03a26 · run 46297040508 (lane B: one-tap Play with preload)
 - `wip/progression` · 39c5a07a · run 46316936902 (lane B)
 
@@ -259,6 +252,7 @@ Everything else keeps its place below these.
 - ? · B · Packed inputs to cut upload bandwidth.
 
 ## Done (last week)
+- **2026-11-30** train check/train-20261130-030502 (0a7b48f, run 46344822551; e2e `community` failed twice on attempt 1, a listed flake, green on its one re-run), landed by hand by the splitters lead (main had gained only docs): fix batch 11-30 (`wip/fixes-20261130`: bots face the way they walk on stairs, corner checks only going down; bots hold fire with a teammate in the line; both baseball robots rebuilt; the Grenade Launcher's recorded report; the clumped-bots perf test fixed at its cause, steady object shapes in the match, about 9 → 7 ms a clumped tick; the snapshot every-field test carries `oh` itself), the owner's Character Manager save and prenotes (`wip/char-edits-1129`: Otherworldly, Chrono Crew first, Chad Ribbington, Polly and Scary Larry their own tiles), trains resolve e2e list conflicts (`wip/train-e2e-merge`, tools/ci/e2eMerge.mjs), the characters3 flow split with its never-ending wait fixed (`wip/characters3-split`, characters5 new), and Horde mode (`wip/horde`, lane B).
 - **2026-11-30** train check/train-20261130-002151 (d713eaa, run 46328463262), landed by hand by the splitters lead (main had gained only docs): the Armory's Gunsmith (`wip/gunsmith`, lane B), heat-rpg (`wip/heat-rpg`, lane B) and shields on the off arm (`wip/shield-pose`, lane B; pictures looked at by the lead: left arm everywhere, the middle of the screen clear; follow-ups: the bash barely moves in first person, the third-person blade is held at face height like an aimed gun).
 - **2026-11-29** train check/train-20261129-215040 (96a7e19, run 46314418109; shard 1 cancelled at its 45-minute limit after characters3's grapple-claw flake passed on retry, green on its one re-run), landed by hand by the splitters lead (main had gained only QUEUE notes): the ambience fix batch (`wip/fixes-20261130b`: clean Sonniss ambience beds, St. Jasper's campus bed, the Bubble Blaster's description) and first-launch auto-setup (`wip/first-launch`, lane B: graphics and render scale for the device).
 - **2026-11-29** `wip/weapon-edits-1129` (green a712d2d9, run 46305685000), landed alone by the splitters lead: the owner's Weapon Manager picks (45 weapons, 6 throwables); short ".fast" cuts for rapid guns (LMG, Mounted MG, Laser Rifle, Nailgun, Plasma Rifle, Arc Turret, Arc Caster); seamless loops for the Bubble Blaster's and Vortex's Active picks.
