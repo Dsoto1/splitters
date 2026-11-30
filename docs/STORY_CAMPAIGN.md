@@ -2,6 +2,10 @@
 
 Owner's notes, 2026-11-24. A direction to build toward, not yet a plan: the owner is writing the story, and the maps get "mapped out" against it (current maps and future ones).
 
+## What the story maps are for (owner, 2026-11-30)
+
+The story maps are **the showcase** of what the game brings the player: its modes, characters, themes, vehicles, weapons, power-ups and abilities, jump pads and every other piece. Each is built to be the very best map we can come up with **from the tools already established**: MapMaker's sets, themes and tiles, set pieces, props, characters, vehicles, weapons, power-ups and map pieces, all from the palette, so a player sees the same pieces they have and can build maps like them. Custom models and set pieces are fine when a map needs them; they join MapMaker's palette for everyone (no one-off code for a map, no map files edited by hand).
+
 ## The shape
 
 - **A storyline across time periods and themes.** About **3 maps per period or theme** (for example Aztec / Mesoamerican, ancient Egypt, medieval, modern, future, space).
