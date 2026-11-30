@@ -35,12 +35,15 @@ describe('random bots wear variant looks', () => {
     expect(lookBase('core.dale')).toBe('core.dale');
   });
 
-  it('a character’s pool is its looks, the base first, a look to unlock (Patchwork Polly) included', () => {
+  it('a character’s pool is its looks, the base first', () => {
     const ziggy = castVariants([], 'core.chimp').map((l) => l.id);
     expect(ziggy[0]).toBe('core.chimp');
     expect(ziggy).toContain('core.chimp_cowboy');
     expect(ziggy.length).toBe(lookVariants(CORE_LOOKS, 'core.chimp').length);
-    expect(castVariants([], 'core.teddy').map((l) => l.id)).toContain('core.ragdoll');
+    // Owner, 2026-11-29: Patchwork Polly and Scary Larry are characters of their own (no longer Teddy's and Frida's variants).
+    expect(castVariants([], 'core.teddy').map((l) => l.id)).toEqual(['core.teddy']);
+    expect(castVariants([], 'core.ragdoll').map((l) => l.id)).toEqual(['core.ragdoll']);
+    expect(castVariants([], 'core.frida').map((l) => l.id)).toEqual(['core.frida']);
     expect(castVariants([], 'core.dale').map((l) => l.id)).toEqual(['core.dale']);
   });
 

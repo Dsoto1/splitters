@@ -203,7 +203,7 @@ export class Hud {
   /** The match's mode, for the scoreboard: its objective column, and co-op as one list. */
   setBoardMode(mode: string): void {
     this.objLabel = mode === 'core.ctf' || mode === 'core.forts' ? 'Caps' : mode === 'core.bomb' ? 'Bomb' : mode === 'core.hostage' ? 'Saves' : mode === 'core.breakthrough' ? 'Obj' : null;
-    this.coop = mode === 'core.coop' || mode === 'core.zombies';
+    this.coop = mode === 'core.coop' || mode === 'core.zombies' || mode === 'core.horde';
   }
 
   /** Who is alive (from a snapshot; players a big match leaves out keep their last state). */

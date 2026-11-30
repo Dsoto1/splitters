@@ -307,6 +307,28 @@ of zombies (`sim/zombies.ts`).
   "Follow me!" / "Hold here!" orders work as in co-op. Quick start
   (`?offline=<map>&gamemode=core.zombies`) brings three bots.
 
+## Horde
+
+Owner's request, 2026-11-29 (`shared/src/sim/horde.ts`, run by Zombies' wave director `sim/zombies.ts` with its own
+numbers, `HORDE_TUNING`). You and your bot squadmates (one side, the players' faction, as in Co-op and Zombies) hold out
+against **waves of armed soldiers**: the NPC roles' soldiers, each playing with its role's bot brain (`NPC_ROLE_BOTS`),
+on the map's first faction.
+
+- **Waves**: 6 soldiers for one player in wave 1, two more each wave, more with a bigger squad (people count one, bot
+  squadmates a half: `hordeInWave`); at most 24 up at once (`hordeCap`), arriving out of sight a second or two apart
+  (faster as the waves go on), at the map's spawn points first. Each wave a little tougher (+10 % health a wave).
+- **The mix** (`hordeRole`): troopers (rifles) to start; gunners (shotguns) from wave 2, snipers from wave 3, heavies
+  (launchers) from wave 4, the heavier ones more often as it goes on.
+- **The breather**: 10 s before the first wave, 15 s between waves. A cleared wave **resupplies everyone standing**
+  (full health, full magazines, reserves topped up, grenades back to the start's); the fallen come back as the next
+  wave starts (until then they watch).
+- **The end**: when nobody on the side is left standing: "Overrun on wave N · K kills" over the final board (the side's
+  kills), the round lost.
+- **Maps**: data, not per-map code: `HORDE_MAPS` (Sandgate, Canyon, Crossroads, Halcyon Station, Frost Basin, Bunker
+  Cross); `playableModes` adds Horde on those, so Match setup offers it there, and Quick Play's Horde picks among them.
+- **Players**: a squad of 8 at the most (`HORDE_MAX_PLAYERS`); Quick Play starts you and three bot squadmates; Local's
+  Match setup has the co-op squad sizes. No score or time limit.
+
 ## Classes
 
 A match setting (`MatchRules.classes`, Arcade **More rules → Classes**) for

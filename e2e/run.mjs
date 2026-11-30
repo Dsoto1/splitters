@@ -6075,7 +6075,7 @@ async function offlineFlow(browser) {
   await until(async () => Math.abs(await yaw()) < 0.01, T(3000));
   check(Math.abs(await yaw()) < 0.01, 'and leaving Character Select faces them forward again');
   check((await page.evaluate(() => window.__front.screen)) === 'profile', 'Back from Character Select returns to Profile, where it was opened');
-  // One grid in sections by what a character is (the Chrono Crew after Outer Space, owner 2026-11-22; an Experimental section only while someone is in it, none since 2026-11-24) (a compact header each), a jump strip that lights the
+  // One grid in sections by what a character is (the Chrono Crew first since 2026-11-29, after Outer Space from 2026-11-22; Outer Space shown as Otherworldly; an Experimental section only while someone is in it, none since 2026-11-24) (a compact header each), a jump strip that lights the
   // section in view; Q / E scroll to the next / previous one, and so does scrolling with the wheel.
   await openChars();
   const layout = await page.evaluate(() => ({
@@ -6084,7 +6084,7 @@ async function offlineFlow(browser) {
     chips: [...document.querySelectorAll('.char-jump .char-chip')].map((c) => c.dataset.section),
     tabs: document.querySelectorAll('.characters .tabs .tab').length,
   }));
-  check(layout.secs.join() === 'soldiers,folk,space,chrono,legends,historical,animals,toys,holiday,machines,horror' && layout.chips.join() === layout.secs.join() && layout.heads && layout.tabs === 0, `Character Select is one grid in sections with a jump strip, no tabs (${layout.secs.join(', ')}; chips ${layout.chips.join(', ')})`);
+  check(layout.secs.join() === 'chrono,soldiers,folk,animals,toys,holiday,machines,historical,legends,space,horror' && layout.chips.join() === layout.secs.join() && layout.heads && layout.tabs === 0, `Character Select is one grid in sections with a jump strip, no tabs (${layout.secs.join(', ')}; chips ${layout.chips.join(', ')})`);
   const section = () => page.evaluate(() => ({ on: document.querySelector('.char-chip.on')?.dataset.section, top: Math.round(document.querySelector('.char-grid').scrollTop) }));
   const settled = async (want) => {
     await page.waitForFunction((w) => {
@@ -6098,8 +6098,8 @@ async function offlineFlow(browser) {
   await settled('soldiers');
   await page.keyboard.press('e');
   await page.keyboard.press('e');
-  const twoOn = await settled('space');
-  check(twoOn.on === 'space' && twoOn.top > 0, `E E scrolls the grid two sections on and the strip lights it (${JSON.stringify(twoOn)})`);
+  const twoOn = await settled('animals');
+  check(twoOn.on === 'animals' && twoOn.top > 0, `E E scrolls the grid two sections on and the strip lights it (${JSON.stringify(twoOn)})`);
   await page.keyboard.press('q');
   const back1 = await settled('folk');
   check(back1.on === 'folk', `Q scrolls back a section (${JSON.stringify(back1)})`);
@@ -6109,9 +6109,9 @@ async function offlineFlow(browser) {
   const g = await page.locator('.char-grid').boundingBox();
   await page.mouse.move(g.x + g.width / 2, g.y + g.height / 2);
   await page.mouse.wheel(0, -100000);
-  await page.waitForFunction(() => document.querySelector('.char-grid').scrollTop === 0 && document.querySelector('.char-chip.on')?.dataset.section === 'soldiers', null, { timeout: T(5000) }).catch(() => {});
+  await page.waitForFunction(() => document.querySelector('.char-grid').scrollTop === 0 && document.querySelector('.char-chip.on')?.dataset.section === 'chrono', null, { timeout: T(5000) }).catch(() => {});
   const wheeled = await section();
-  check(wheeled.on === 'soldiers' && wheeled.top === 0, `the mouse wheel scrolls across sections and the strip follows (${JSON.stringify(wheeled)})`);
+  check(wheeled.on === 'chrono' && wheeled.top === 0, `the mouse wheel scrolls across sections and the strip follows (${JSON.stringify(wheeled)})`);
   // Arrows move over the portraits and on across a section's end: Down from the last row of Soldiers lands in Everyday Folk.
   const lastSoldier = await page.$eval('.char-sec[data-section="soldiers"] .char-tile:last-child', (t) => t.dataset.look);
   await page.focus(`.char-tile[data-look="${lastSoldier}"]`);
@@ -7213,7 +7213,7 @@ async function mobileMenus(browser) {
         const p = document.getElementById('quick-play').getBoundingClientRect();
         return { inside: p.left >= 0 && p.right <= innerWidth + 1 && p.top >= 0 && p.bottom <= innerHeight + 1, cards: document.querySelectorAll('#quick-play .qp-mode').length };
       });
-      check(qp.inside && qp.cards === 3, `${label}: Quick Play shows TDM, DM and Pick a map, inside the screen (${JSON.stringify(qp)})`);
+      check(qp.inside && qp.cards === 4, `${label}: Quick Play shows TDM, DM, Horde and Pick a map, inside the screen (${JSON.stringify(qp)})`);
       await page.tap('#qp-pick');
       await page.waitForSelector('#match-setup', { timeout: T(10000) });
       const narrow = w <= 900;
@@ -9370,7 +9370,7 @@ async function botCastFlow(browser) {
   await page.waitForSelector('#arcade-cast', { timeout: T(5000) });
   // The eleven bot types as tick-boxes, all ticked (Sandgate: all), then the options as switches (owner, 2026-11-19).
   const offered = await page.evaluate(() => ({ types: [...document.querySelectorAll('#arcade-cast input[data-type]')].map((b) => `${b.dataset.type}:${b.checked ? 1 : 0}`), ranks: document.getElementById('arcade-ranks')?.checked, names: document.getElementById('arcade-names')?.checked }));
-  check(offered.types.join() === 'army:1,agency:1,folk:1,space:1,legends:1,historical:1,animals:1,toys:1,holiday:1,machines:1,horror:1' && offered.ranks === false && offered.names === true, `the Bots & AI tab offers the eleven bot types, all ticked, and the Ranks & badges (off) and Themed names (on) switches (${JSON.stringify(offered)})`);
+  check(offered.types.join() === 'army:1,agency:1,folk:1,animals:1,toys:1,holiday:1,machines:1,historical:1,legends:1,space:1,horror:1' && offered.ranks === false && offered.names === true, `the Bots & AI tab offers the eleven bot types, all ticked, and the Ranks & badges (off) and Themed names (on) switches (${JSON.stringify(offered)})`);
   // Unticking all but one keeps one (the last can't go); None, then Soldiers: Army only.
   await page.evaluate(() => document.getElementById('arcade-cast-none').click());
   await page.evaluate(() => document.getElementById('arcade-cast-army').click());
@@ -13170,7 +13170,7 @@ async function newplayerFlow(browser) {
   const qpScorebar = playing ? await page.waitForFunction(() => { const el = document.getElementById('scorebar'); return !!el && getComputedStyle(el).display !== 'none' && el.getBoundingClientRect().width > 0 && /You/.test(document.getElementById('sb-left').textContent); }, null, { timeout: T(30000) }).then(() => true, () => false) : false;
   const qpBar = await page.evaluate(() => { const el = document.getElementById('scorebar'); return el ? { display: getComputedStyle(el).display, width: el.getBoundingClientRect().width, left: document.getElementById('sb-left').textContent } : null; });
   check(qpScorebar, `after the tutorial, a Deathmatch shows its score bar again (You / Leader) (${JSON.stringify(qpBar)})`);
-  check(choice.join() === 'core.tdm,core.deathmatch,qp-pick' && !!qp && qp.mode === 'core.deathmatch' && ['crossroads', 'bunker_cross', 'halcyon_station'].includes(qp.map) && qp.fill >= 8 && qp.setup.skill === 'normal' && qp.saved?.mode === 'core.deathmatch', `Quick Play → Deathmatch starts a match against normal bots on one of its maps (${JSON.stringify(qp && { map: qp.map, mode: qp.mode, fill: qp.fill, saved: qp.saved })})`);
+  check(choice.join() === 'core.tdm,core.deathmatch,core.horde,qp-pick' && !!qp && qp.mode === 'core.deathmatch' && ['crossroads', 'bunker_cross', 'halcyon_station'].includes(qp.map) && qp.fill >= 8 && qp.setup.skill === 'normal' && qp.saved?.mode === 'core.deathmatch', `Quick Play → Deathmatch starts a match against normal bots on one of its maps (${JSON.stringify(qp && { map: qp.map, mode: qp.mode, fill: qp.fill, saved: qp.saved })})`);
   await page.goto(`${CLIENT}/?test=1&name=Tester`);
   await page.waitForFunction(() => window.__front && !document.getElementById('menu').hidden, null, { timeout: T(60000) });
   await page.click('#nav-quick');
@@ -14485,11 +14485,9 @@ async function freshChecked(page, where) {
 }
 
 async function charactersFlow(browser, part = 0) {
+  if (part === 4) return farBodies(browser);
   if (part === 3) return supportHands(browser);
-  if (part === 2) {
-    await gripsInPlay(browser);
-    return farBodies(browser);
-  }
+  if (part === 2) return gripsInPlay(browser);
   const page = await (await browser.newContext({ viewport: { width: 960, height: 540 } })).newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
@@ -15013,16 +15011,22 @@ async function farBodies(browser) {
     const c = m.combatants().find((x) => x.slot === s);
     if (c && looks[i] && c.look !== looks[i]) m.swapLook(c, looks[i]);
   }), [setup.slots, looks]);
-  const dealt = () => page.evaluate(([slots, looks]) => slots.filter((s, i) => {
-    const a = window.__cs.view.avatars.get(s);
-    return !looks[i] || (!!a?.anim?.ch && JSON.parse(a.specKey).look === looks[i] && a.anim.current === 'run');
-  }).length, [setup.slots, looks]);
-  await until(async () => (await dealt()) >= setup.slots.length, T(120000));
+  // Dealt: every runner wears its look, loaded, and 8 of the 10 are running (as the gait checks above ask). Not all
+  // ten: one whose circle crosses a dip reads airborne (jump_air) as long as it runs there, so "all running" never
+  // came and this waited out its whole timeout on every run (2 min on a desk, 6 on CI: most of the old characters3).
+  const dealt = () => page.evaluate(([slots, looks]) => {
+    const on = slots.map((s, i) => {
+      const a = window.__cs.view.avatars.get(s);
+      return { worn: !!a?.anim?.ch && (!looks[i] || JSON.parse(a.specKey).look === looks[i]), run: a?.anim?.current === 'run' };
+    });
+    return on.every((o) => o.worn) && on.filter((o) => o.run).length >= Math.min(8, slots.length);
+  }, [setup.slots, looks]);
+  await until(dealt, T(120000));
   // (A few tries: on a slow runner the dealt looks can still be loading, or out of view, the first time.)
   let r2 = await wholeBodies(page, 12, setup.slots);
   for (let i = 0; i < 3 && !r2.heights.some((h) => h.look === 'core.hyena'); i++) {
     await page.evaluate((yaw) => (window.__cs.input.yaw = yaw), setup.yaw);
-    await until(async () => (await dealt()) >= setup.slots.length, T(30000));
+    await until(dealt, T(30000));
     r2 = await wholeBodies(page, 12, setup.slots);
   }
   const shared = await page.evaluate((slots) => slots.flatMap((s) => {
@@ -15247,12 +15251,34 @@ async function gripsInPlay(browser) {
   check(bots.length > 0 && badBots.length <= Math.floor(bots.length / 4), `bots' hands are drawn on their guns near and far (${bots.length - badBots.length} of ${bots.length}; off: ${badBots.map((b) => `${b.slot} at ${b.dist} m: ${b.r === null ? '-' : (b.r * 100).toFixed(0)} cm`).join(', ') || 'none'})`);
   // The grapple's rope leaves the launcher's muzzle (it used to start under the eye, out of your chest).
   await page.evaluate(() => window.__give('core.grapple'));
+  // Ready to fire: in your hands and raised, its kept copy the one drawn, its sharper copy in (Medium and High), and
+  // the fired look (view.spent) built under that copy. Fired before then, the claw check failed with nothing shown
+  // ("claw gone (null)"): the shot came while the kept copy was still loading (spendViewmodel had no copy to swap) or
+  // while its sharper copy was coming in (the spent model made on the old copy went with it).
+  const grappleReady = () => {
+    const v = window.__cs.view;
+    const def = window.__cs.local.weapon;
+    if (def?.id !== 'core.grapple' || v.viewWeapon !== 'core.grapple' || !v.viewmodel || window.__cs.local.raiseTicks !== 0) return false;
+    const kept = v.viewmodels.get(def.id);
+    const sharp = v.heldTier !== 'low' && def.view.held?.[v.heldTier];
+    return kept?.node === v.viewmodel && (!sharp || v.viewmodelPaths.get(def.id) === sharp);
+  };
   // (Key 8: Melee & gadgets, the grapple's category; again goes on through it.)
   for (let i = 0; i < 4 && (await page.evaluate(() => window.__cs.view.viewWeapon)) !== 'core.grapple'; i++) {
     await page.keyboard.press('Digit8');
-    await sleep(600);
+    await page.waitForFunction(() => window.__cs.view.viewWeapon === 'core.grapple', null, { timeout: T(3000) }).catch(() => {});
   }
-  await sleep(500);
+  await page.waitForFunction(grappleReady, null, { timeout: T(30000) }).catch(() => {});
+  const spentIn = await page.evaluate(
+    (wait) => {
+      const v = window.__cs.view;
+      const made = v.viewmodel && v.spentViews?.get(v.viewmodel);
+      return made ? Promise.race([made.then(() => true, () => false), new Promise((done) => setTimeout(() => done(false), wait))]) : false;
+    },
+    T(30000),
+  );
+  const readyState = await page.evaluate(() => ({ held: window.__cs.view.viewWeapon, path: window.__cs.view.viewmodelPaths.get('core.grapple'), tier: window.__cs.view.heldTier }));
+  await page.evaluate(() => (window.__cs.view.spentShown = null));
   await sim(page, (m, me) => {
     const p = me.move.pos;
     const yaw = me.yaw ?? 0;
@@ -15262,8 +15288,8 @@ async function gripsInPlay(browser) {
   const rope = await page.evaluate(() => window.__cs.view.lastRope);
   check(!!rope?.muzzle, `the grapple's rope starts at the launcher's muzzle (${JSON.stringify(rope)})`);
   // Fired, your grapple gun shows its claw gone (view.spent) until it can fire again.
-  const spent = await page.waitForFunction(() => window.__cs.view.spentShown === 'core.grapple', null, { timeout: T(5000) }).then(() => true, () => false);
-  check(spent, `the fired grapple gun shows its claw gone (${await page.evaluate(() => window.__cs.view.spentShown)})`);
+  const spent = await page.waitForFunction(() => window.__cs.view.spentShown === 'core.grapple', null, { timeout: T(10000) }).then(() => true, () => false);
+  check(spent, `the fired grapple gun shows its claw gone (${await page.evaluate(() => window.__cs.view.spentShown)}; before the shot: ${JSON.stringify({ ...readyState, spentModel: spentIn })})`);
   await freshChecked(page, 'in play, your own hands and the bots');
   check(errors.length === 0, `no page errors in play (${errors.join('; ')})`);
   await page.context().close();
@@ -15998,6 +16024,62 @@ async function firstlaunchFlow(browser) {
     const phone = await note(page);
     check(/Set up for this phone: Low graphics · touch controls/.test(phone.text ?? '') && phone.inside && phone.scale === 'performance', `phone sideways: a first launch sets up a phone, the line on screen (${JSON.stringify(phone)})`);
     if (pics) await page.screenshot({ path: `${pics}/firstlaunch-phone.png` });
+    await context.close();
+  }
+  check(errors.length === 0, `no page errors (${errors.join('; ')})`);
+}
+
+/**
+ * Horde (owner's request, 2026-11-29; shared sim/horde.ts): Quick Play → Horde starts it on a map its data lists, you
+ * and bot squadmates on one side; the HUD counts down to the first wave, then armed soldiers come (NPC soldiers with
+ * bot brains, on the other side); everyone down ends it with the wave reached and the side's kills. Then on a phone
+ * held sideways: Quick Play with Horde fits. HORDE_PICS=<dir>: pictures.
+ */
+async function hordeFlow(browser) {
+  const pics = process.env.HORDE_PICS;
+  const errors = [];
+  for (const [label, ctxOpts, tap] of [['desktop', { viewport: { width: 1280, height: 720 } }, false], ['phone', { viewport: { width: 915, height: 412 }, hasTouch: true, isMobile: true }, true]]) {
+    const context = await browser.newContext(ctxOpts);
+    const page = await context.newPage();
+    livePages.add(page);
+    page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
+    await page.goto(`${CLIENT}/?test=1&name=Tester`);
+    await page.waitForFunction(() => window.__front && !document.getElementById('menu').hidden, null, { timeout: T(60000) });
+    await (tap ? page.tap('#nav-quick') : page.click('#nav-quick'));
+    await page.waitForSelector('#qp-horde', { timeout: T(20000) });
+    const panel = await page.evaluate(() => {
+      const p = document.getElementById('quick-play').getBoundingClientRect();
+      return { inside: p.left >= 0 && p.right <= innerWidth + 1 && p.top >= 0 && p.bottom <= innerHeight + 1, text: document.getElementById('qp-horde')?.textContent ?? '' };
+    });
+    check(panel.inside && /Horde/.test(panel.text), `${label}: Quick Play offers Horde, inside the screen (${JSON.stringify(panel)})`);
+    if (pics) await page.screenshot({ path: `${pics}/horde-quickplay-${label}.png` });
+    if (tap) {
+      await context.close();
+      continue;
+    }
+    await page.click('#qp-horde');
+    const playing = await page.waitForFunction(() => window.__cs?.phase?.() === 'playing' && window.__cs.local?.alive && window.__cs.rules().mode === 'core.horde', null, { timeout: T(120000) }).then(() => true, () => false);
+    const start = playing ? await page.evaluate(() => ({ map: window.__cs.map, label: document.getElementById('mode-label')?.textContent ?? document.querySelector('.mode-label')?.textContent ?? '' })) : null;
+    const side = playing ? await sim(page, (m, me) => ({ mine: me.faction, mates: m.combatants().filter((c) => c.kind === 'bot' && c.faction === me.faction).length })) : null;
+    check(playing && ['sandgate', 'canyon', 'crossroads', 'halcyon_station', 'frost_basin', 'bunker_cross'].includes(start?.map) && side?.mine === 'players' && side.mates >= 1, `${label}: Quick Play → Horde starts on a Horde map, you and bot squadmates on one side (${JSON.stringify({ start, side })})`);
+    if (!playing) {
+      await context.close();
+      continue;
+    }
+    await playWithoutMouse(page);
+    // The first wave: armed soldiers on the other side.
+    const wave = await simWait(page, (m) => m.zombies?.wave >= 1 && m.actors().some((c) => c.npc && c.alive), null, T(60000));
+    const soldiers = await sim(page, (m) => m.actors().filter((c) => c.npc && c.alive).map((c) => c.npc.role));
+    const hud = await page.waitForFunction(() => /Horde · wave 1/.test(document.body.textContent), null, { timeout: T(20000) }).then(() => true, () => false);
+    check(wave && soldiers.length > 0 && soldiers.every((r) => ['trooper', 'gunner', 'sniper', 'heavy'].includes(r)) && hud, `${label}: the first wave comes, armed soldiers, the HUD counting it (${JSON.stringify(soldiers)}, ${hud})`);
+    if (pics) await page.screenshot({ path: `${pics}/horde-wave-${label}.png` });
+    // Everyone on the side down: overrun, the wave and the kills.
+    await sim(page, (m) => {
+      for (const c of m.combatants()) if (c.alive) m.kill(c, null, 'core.rifle');
+    });
+    const over = await page.waitForFunction(() => /Overrun on wave 1 · \d+ kills?/.test(document.body.textContent), null, { timeout: T(30000) }).then(() => true, () => false);
+    check(over, `${label}: everyone down ends it: overrun on the wave reached, with the side's kills`);
+    if (pics) await page.screenshot({ path: `${pics}/horde-over-${label}.png` });
     await context.close();
   }
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
@@ -18830,7 +18912,7 @@ try {
   const open = instrumentBrowser(browser);
   // E2E_ONLY=editor,characters runs a subset; E2E_SHARD=2/8 one of CI's parallel groups (balanced by e2e/timings.json;
   // CI's plan job passes each shard's flows in E2E_ONLY itself).
-  const flows = { editor: editorFlow, editorux: editoruxFlow, editorpieces: editorpiecesFlow, editortools: editortoolsFlow, editorenv: editorenvFlow, offline: offlineFlow, mobile: mobileFlow, iphone: iphoneFlow, ipad: ipadFlow, vault: vaultFlow, outpost: outpostFlow, sandgate: sandgateFlow, citadel: citadelFlow, canyon: canyonFlow, scenery: sceneryFlow, setpieces: setpiecesFlow, physicsfx: physicsfxFlow, blastview: blastviewFlow, beams: beamsFlow, tracers: tracersFlow, tracers2: tracers2Flow, tracers3: tracers3Flow, teams: teamsFlow, colourvision: colourvisionFlow, weaponsets: weaponsetsFlow, ctf: ctfFlow, forts: fortsFlow, breakthrough: breakthroughFlow, roulette: rouletteFlow, arsenal: arsenalFlow, vehicles: vehiclesFlow, traffic: trafficFlow, zombies: zombiesFlow, classes: classesFlow, coverage: coverageFlow, ...Object.fromEntries(MAP_FLOWS.map((name, part) => [name, (b) => mapsFlow(b, part)])), firstperson: firstpersonFlow, ...Object.fromEntries(CHARACTER_FLOWS.map((name, part) => [name, (b) => charactersFlow(b, part)])), online: onlineFlow, hostgame: hostgameFlow, hostcontrols: hostcontrolsFlow, party: partyFlow, lobby: lobbyFlow, community: communityFlow, handoff: handoffFlow, dedicatedhost: dedicatedhostFlow, hostpage: hostpageFlow, webgpu: webgpuFlow, visual: visualFlow, environment: environmentFlow, ...Object.fromEntries(FLASHING_FLOWS.map((name) => [name, flashingFlow(name)])), newplayer: newplayerFlow, story: storyFlow, fireteams: fireteamsFlow, slidepeek: slidepeekFlow, dodgeroll: dodgerollFlow, weaponmanager: weaponmanagerFlow, charactermanager: charactermanagerFlow, profiles: profilesFlow, padsetup: padsetupFlow, testrange: testrangeFlow, firstlaunch: firstlaunchFlow, practicerange: practicerangeFlow, armory: armoryFlow, crashreport: crashreportFlow, captions: captionsFlow, chat: chatFlow, chathost: chathostFlow };
+  const flows = { editor: editorFlow, editorux: editoruxFlow, editorpieces: editorpiecesFlow, editortools: editortoolsFlow, editorenv: editorenvFlow, offline: offlineFlow, mobile: mobileFlow, iphone: iphoneFlow, ipad: ipadFlow, vault: vaultFlow, outpost: outpostFlow, sandgate: sandgateFlow, citadel: citadelFlow, canyon: canyonFlow, scenery: sceneryFlow, setpieces: setpiecesFlow, physicsfx: physicsfxFlow, blastview: blastviewFlow, beams: beamsFlow, tracers: tracersFlow, tracers2: tracers2Flow, tracers3: tracers3Flow, teams: teamsFlow, colourvision: colourvisionFlow, weaponsets: weaponsetsFlow, ctf: ctfFlow, forts: fortsFlow, breakthrough: breakthroughFlow, roulette: rouletteFlow, arsenal: arsenalFlow, vehicles: vehiclesFlow, traffic: trafficFlow, zombies: zombiesFlow, classes: classesFlow, coverage: coverageFlow, ...Object.fromEntries(MAP_FLOWS.map((name, part) => [name, (b) => mapsFlow(b, part)])), firstperson: firstpersonFlow, ...Object.fromEntries(CHARACTER_FLOWS.map((name, part) => [name, (b) => charactersFlow(b, part)])), online: onlineFlow, hostgame: hostgameFlow, hostcontrols: hostcontrolsFlow, party: partyFlow, lobby: lobbyFlow, community: communityFlow, handoff: handoffFlow, dedicatedhost: dedicatedhostFlow, hostpage: hostpageFlow, webgpu: webgpuFlow, visual: visualFlow, environment: environmentFlow, ...Object.fromEntries(FLASHING_FLOWS.map((name) => [name, flashingFlow(name)])), newplayer: newplayerFlow, story: storyFlow, fireteams: fireteamsFlow, slidepeek: slidepeekFlow, dodgeroll: dodgerollFlow, weaponmanager: weaponmanagerFlow, charactermanager: charactermanagerFlow, profiles: profilesFlow, padsetup: padsetupFlow, testrange: testrangeFlow, firstlaunch: firstlaunchFlow, practicerange: practicerangeFlow, armory: armoryFlow, crashreport: crashreportFlow, captions: captionsFlow, chat: chatFlow, chathost: chathostFlow , horde: hordeFlow};
   // e2e/flowMap.mjs (change-based selection, shards) must know every flow, and only those.
   const known = new Set(FLOWS);
   const drift = [...Object.keys(flows).filter((f) => !known.has(f)), ...FLOWS.filter((f) => !(f in flows))];

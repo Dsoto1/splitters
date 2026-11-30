@@ -255,7 +255,10 @@ describe('Fort Wars', () => {
     // The Dapper in their places. Seed 1.
     // Bots move like people (2026-11-29: eased stops, glances, a turn controller; BOTS.md), seeds 1-9: 3, 4, 7, 8 and 9
     // pass (takes on 3, 4 and 8), 1 ends 9.7 m, 2 7.0 m, 5 7.8 m and 6 10.8 m short. Seed 4.
-    const match = new Match(meadow(), rules, 4);
+    // Mantling, loadouts and attachments (lane B) and bots minding stairs (going down a flight: no corner checks, the
+    // look kept to the way it goes; 2026-11-29), seeds 1-9: 1, 2, 3, 5, 6 and 8 pass (takes on 5 and 6: three on 6),
+    // 4 ends 7.3 m, 7 6.9 m and 9 7.2 m short (main without the stairs change: 6 of 9 too, 1, 2 and 9 short). Seed 6.
+    const match = new Match(meadow(), rules, 6);
     for (let i = 0; i < 6; i++) match.addBot(`bot${i}`, CORE_BOT_PROFILES[i % CORE_BOT_PROFILES.length]!, BOT_DIFFICULTIES.normal, undefined, { look: CAST[i]! });
     const forts = fortsOf(match);
     steps(match, 60 * TICK_RATE - 5);

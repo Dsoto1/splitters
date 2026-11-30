@@ -36,7 +36,7 @@ export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const LOOKS_TS = 'packages/shared/src/content/looks.ts';
 const PORTRAIT_INDEX = 'packages/client/src/frontend/portraitIndex.ts';
 const NOTES_HEADING = '## Character notes from the owner';
-const GROUP_LABELS = { soldiers: 'Soldiers & Spies', folk: 'Everyday Folk', space: 'Outer Space', legends: 'Legends', historical: 'Historical', animals: 'Animalia', toys: 'Toys', holiday: 'Holiday', machines: 'Machines', horror: 'Horrors & Creatures', chrono: 'Chrono Crew', experimental: 'Experimental' };
+const GROUP_LABELS = { soldiers: 'Soldiers & Spies', folk: 'Everyday Folk', space: 'Otherworldly', legends: 'Legends', historical: 'Historical', animals: 'Animalia', toys: 'Toys', holiday: 'Holiday', machines: 'Machines', horror: 'Horrors & Creatures', chrono: 'Chrono Crew', experimental: 'Experimental' };
 
 /** A change set from a file's text: plain JSON, or JSON inside a ``` fence (pasted from chat). */
 export function parseChangeSet(text) {
