@@ -24,7 +24,9 @@
       "y": -3,
       "z": 0,
       "facing": 180,
-      "options": { "head": "crenellated" },
+      "options": {
+        "head": "crenellated"
+      },
       "what": "An Entrance Porch on DeKoven's north door (x 48, z -28), facing north, Head Crenellated (photo 2: a one-storey projecting entrance bay with its own battlement and a pointed-arch door). Placed as setpiece_rjf1ygdbb9."
     },
     {
@@ -42,6 +44,13 @@
       "x": 50.9,
       "z": -23.6,
       "what": "A Waste Bin between the kiosk and the walk (photo 2). Placed as prop_wrwi25r6yr."
+    },
+    {
+      "op": "option",
+      "id": "setpiece_rjf1ygdbb9",
+      "name": "form",
+      "value": "bay",
+      "what": "The north door's porch: Form, Entrance bay (photo 2's size: 3.4 m wide, one storey, crenellated, one dark oak door standing open in a 2 m pointed arch; the four-light window over it clear)."
     }
   ]
 }

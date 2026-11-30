@@ -22,11 +22,11 @@
     ],
     "release": {
       "mapId": "m_i6w6tykeiy3hiuzv",
-      "versionId": "v_vzdtb4tqm3ld4sax",
-      "revision": 79,
-      "contentHash": "sha256:9668a06ec9db2ea7b14f598496e6bb0f390ca1fed79edf7c345aaac34eb474d6",
+      "versionId": "v_pgqswr6fbvltottw",
+      "revision": 80,
+      "contentHash": "sha256:cf9551c8cde32ebaa4b98d6a7eaad3662ee2eec4087c641787515d507ae9eead",
       "schemaVersion": 57,
-      "releasedAt": "2026-11-30T20:17:12.653Z"
+      "releasedAt": "2026-11-30T23:07:24.455Z"
     },
     "category": "modern"
   },
@@ -27226,12 +27226,12 @@
     },
     {
       "id": "prop_xksviyerzx",
-      "kind": "prop",
       "position": [
         24,
         0.07,
         -64
       ],
+      "kind": "prop",
       "model": "env.conifer.spruce",
       "yaw": 0,
       "scale": 1,
@@ -27240,12 +27240,12 @@
     },
     {
       "id": "prop_q0lnag9pse",
-      "kind": "prop",
       "position": [
         52.25,
         0.41,
         -25.25
       ],
+      "kind": "prop",
       "model": "kit.board.notice",
       "yaw": 0,
       "scale": 1,
@@ -27254,12 +27254,12 @@
     },
     {
       "id": "prop_wrwi25r6yr",
-      "kind": "prop",
       "position": [
         51,
         0,
         -23.5
       ],
+      "kind": "prop",
       "model": "kit.bin.waste",
       "yaw": 0,
       "scale": 1,
@@ -30906,7 +30906,8 @@
       "mirror": false,
       "overrides": {
         "options": {
-          "head": "crenellated"
+          "head": "crenellated",
+          "form": "bay"
         }
       }
     }
