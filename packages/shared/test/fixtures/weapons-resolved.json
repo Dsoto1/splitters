@@ -8027,7 +8027,6 @@
      2,
      25
     ],
-    "akimbo": true,
     "pellets": 1,
     "fireIntervalTicks": 10,
     "view": {
@@ -8154,7 +8153,6 @@
      2,
      25
     ],
-    "akimbo": true,
     "pellets": 1,
     "fireIntervalTicks": 10,
     "view": {
@@ -8423,7 +8421,6 @@
      "maxBloom": 0.07,
      "recover": 0.002
     },
-    "akimbo": true,
     "pellets": 1,
     "botDesirability": 0.5,
     "view": {

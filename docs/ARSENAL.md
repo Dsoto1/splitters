@@ -23,7 +23,7 @@ zooms.
 ## New guns, first nine (2026-11-30)
 
 The owner's own Meshy models of 2026-11-27 (Meshy, owned; docs/WEAPONS_INTAKE_1127.md #28-#36), each a new weapon on
-its family's rules, its numbers a step off its family's gun; held copies (`heldTriangles` four times the shared cut,
+its family's rules, its numbers a step off its family's gun (no pairs: dual wielding stays with the four guns that have it, the owner's call); held copies (`heldTriangles` four times the shared cut,
 0.004 error) at Medium and High; a pickup each, at the end of the list; not in a weapon set yet (the owner places them).
 
 | Weapon (code) | Model | Family, and how it differs | Sights |

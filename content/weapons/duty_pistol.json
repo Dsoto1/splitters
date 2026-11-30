@@ -19,7 +19,6 @@
   "ammo": "light",
   "botDesirability": 0.35,
   "botRange": [2, 25],
-  "akimbo": true,
   "view": {
     "model": "guns/p229.glb",
     "held": { "medium": "guns/p229.medium.glb", "high": "guns/p229.high.glb" },
