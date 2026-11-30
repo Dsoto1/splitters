@@ -15,11 +15,16 @@ let host: MatchHost | null = null;
 /** Messages are handled one after another, in arrival order, once the core is loaded. */
 let queue: Promise<unknown> = core;
 
-function handle(c: Awaited<typeof core>, m: ToSimHost): void {
+function handle(c: Awaited<typeof core>, m: ToSimHost): void | Promise<void> {
   if (m.k === 'warm') {
     // Started ahead of time: load what a match needs now (MatchHost.start finds it ready).
     void Promise.all([c.loadMatch().then((mod) => mod.initNavigation()), c.initPhysics()]).catch((err: unknown) => console.warn('match worker warm-up failed', err));
     return;
+  }
+  if (m.k === 'warmnav') {
+    // One-tap Play's preload: the next match's navmesh, built while the menu is up (kept in this worker). The match's
+    // `start` waits for it in the queue (a Play mid-build takes the rest of it rather than building a second one).
+    return c.warmNav(m.map, m.rules).catch((err: unknown) => console.warn('navmesh warm-up failed', err));
   }
   if (m.k === 'start') {
     host = new c.MatchHost(m.map, m.opts, c.sinkTo(post, { snap: m.snap }));

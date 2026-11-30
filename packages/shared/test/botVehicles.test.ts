@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { BOT_DIFFICULTIES, BUTTON_USE, CORE_BOT_PROFILES, DEFAULT_DEATHMATCH_RULES, MOUNT_DEFS, PLAYER, getWeapon, initPhysics, weaponCode, type MapDocument, type MapEntity, type PlayerInput } from '../src/index.ts';
+import { BOT_DIFFICULTIES, BUTTON_USE, CORE_BOT_PROFILES, DEFAULT_DEATHMATCH_RULES, MOUNT_DEFS, getWeapon, initPhysics, weaponCode, type MapDocument, type MapEntity, type PlayerInput } from '../src/index.ts';
 import { Match, initNavigation, type Combatant } from '../src/match.ts';
 import { weaponScore, type CombatantView, type InventoryView, type MountView } from '../src/bots/brain.ts';
 import {
@@ -262,7 +262,9 @@ describe('bot vehicle sense in a match', () => {
       expect(enterMount.call(match, human)).toBe(true);
       if (!dodge) (bot.bot as unknown as { watchTraffic(): void }).watchTraffic = () => {};
       let seq = 0;
-      let minHealth: number = PLAYER.maxHealth;
+      // (Its own starting health: a small body has 85, a large one 115; the random look decides.)
+      const start = bot.health;
+      let minHealth = start;
       for (let t = 0; t < 60 * 3; t++) {
         const i: PlayerInput = { seq: ++seq, forward: 1, right: 0, yaw: human.yaw, pitch: 0, buttons: 0 };
         match.queueInputs(human.slot, [i]);
@@ -270,11 +272,13 @@ describe('bot vehicle sense in a match', () => {
         match.step();
         minHealth = Math.min(minHealth, bot.alive ? bot.health : 0);
       }
-      return minHealth;
+      return { minHealth, start };
     };
-    // Standing its ground it gets run over; watching the traffic it gets out of the way.
-    expect(run(false)).toBeLessThan(PLAYER.maxHealth);
-    expect(run(true)).toBe(PLAYER.maxHealth);
+    // Standing its ground it gets run over; watching the traffic it gets out of the way, untouched.
+    const stood = run(false);
+    expect(stood.minHealth).toBeLessThan(stood.start);
+    const watched = run(true);
+    expect(watched.minHealth).toBe(watched.start);
   });
 
   it('switches to its launcher against an enemy in a vehicle and hits the vehicle', () => {

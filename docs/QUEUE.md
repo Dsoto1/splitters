@@ -58,7 +58,6 @@ Everything else keeps its place below these.
 ## Ready to land
 (`branch · green sha · run`; the next train takes them all in this order)
 
-- `wip/one-tap-play` · b2807d11 · run 46372435072 (lane B: one-tap Play with preload; being re-checked with main 198567f7 merged, the new line replaces this one)
 - `wip/new-guns-1` · 0e79362c · run 46390360337 (lane B: new guns #28–#36, codes 73–81, their weapon icons)
 - (`wip/progression` is withdrawn: `wip/unlocks` contains it and supersedes it. Unlocks was green at f65e7e44 · run 46341781071 but conflicts with today's main; lane B is merging and re-checking it, and its line comes here when green.)
 
@@ -262,6 +261,7 @@ Everything else keeps its place below these.
 - ? · B · Packed inputs to cut upload bandwidth.
 
 ## Done (last week)
+- **2026-11-30** train check/train-20261130-144941 (0b83d57, run 46443346271; e2e `community` and `classes`, listed flakes, green on their one re-run), landed by hand by the splitters lead: St. Jasper's 7c outside details (`wip/stjohns-7c-outside`, lane B: brick window surrounds, the porch's glazed doors and fanlight, the window over the porch, buttress offsets), one-tap Play (`wip/one-tap-play`, lane B), character round (e) (`wip/characters-e`, lane B; its botCtf test made robust) and the pingrecap test's small warm-up hits (`wip/pingrecap-test`, lead).
 - **2026-11-30** train check/train-20261130-130844 (9b0e7bc, run 46425460929), landed by hand by the splitters lead: the ping wheel and death recap (`wip/ping-recap`, lane B; main's assists kept beside it).
 - **2026-11-30** train check/train-20261130-105056 (9dddaee, run 46403840569; e2e `hostcontrols`, a listed flake, green on its one re-run), landed by hand by the splitters lead: pickups from the owner's 11-28 uploads (`wip/pickups-1129`, lane B: colour-coded ammo boxes per type, the resupply crate) and St. Jasper's step 15, the stairwell details (`wip/stjohns-15`, lane B: railings, support pillar, timber trim; the Stairwell kit, every map using it). `wip/characters-e` dropped from the first try (botCtf Sunken Kingdom seed luck), back to lane B.
 - **2026-11-30** train check/train-20261130-030502 (0a7b48f, run 46344822551; e2e `community` failed twice on attempt 1, a listed flake, green on its one re-run), landed by hand by the splitters lead (main had gained only docs): fix batch 11-30 (`wip/fixes-20261130`: bots face the way they walk on stairs, corner checks only going down; bots hold fire with a teammate in the line; both baseball robots rebuilt; the Grenade Launcher's recorded report; the clumped-bots perf test fixed at its cause, steady object shapes in the match, about 9 → 7 ms a clumped tick; the snapshot every-field test carries `oh` itself), the owner's Character Manager save and prenotes (`wip/char-edits-1129`: Otherworldly, Chrono Crew first, Chad Ribbington, Polly and Scary Larry their own tiles), trains resolve e2e list conflicts (`wip/train-e2e-merge`, tools/ci/e2eMerge.mjs), the characters3 flow split with its never-ending wait fixed (`wip/characters3-split`, characters5 new), and Horde mode (`wip/horde`, lane B).

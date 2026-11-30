@@ -123,29 +123,28 @@ describe('CTF bots run the flag', () => {
     expect(captures).toBeGreaterThan(0);
   }, 600_000);
 
-  it('Sunken Kingdom: a capture over the 155 m between the flags within five minutes (one of seeds 3, 7 and 10)', () => {
-    // Which seed captures is chaotic: any change to the map's entities sends a match another way, even one far from
-    // anyone. Seeds 1-12, matches with a capture in five minutes (set pieces part 6): the map with the Temple Pylon
-    // tile 9 (seeds 2-4 and 7-12), with the Temple Pylon set piece 6 (2, 4, 7, 10-12), and with the tile plus one 1 m
-    // block buried out of reach in a corner 5 (3, 6-8, 12). Navmesh, routes, bot places and sight around the pylons are
-    // the same with the tile and the set piece. So: a capture in one of three seeds, not in one given seed.
-    // Gun handling (movement speed per weapon, sprint exit; 2026-11-18), seeds 1-8, captures (at s): main
-    // 0, 2@118, 0, 1@200, 0, 1@275, 0, 0 (3 matches, 4 captures); after 2@200, 0, 0, 0, 1@179, 0, 0, 0 (2, 3): seeds
-    // 2-4 now all go without, so seeds 1, 2 and 5. Random variants for bots (2026-11-27: a bot may wear another of
-    // its character's looks, another size), seeds 1-10: 0, 0, 1@187, 1@248, 0, 0, 2@173, 0, 0, 2@141: seeds 3, 7, 10.
-    let captures = 0;
+  it('Sunken Kingdom: captures over the 155 m between the flags within five minutes (in at least 2 of seeds 1-10)', () => {
+    // Which seed captures is chaotic: any change to the map's entities, a fight or the characters bots are dealt
+    // sends every match another way (history: seeds 1, 2 and 5, then 3, 7 and 10, each set red again after an
+    // unrelated change; 2026-11-30 the character round (e) took 3, 7 and 10 to 0 in a train). So the test counts:
+    // seeds 1-10, stopping at the second match with a capture. Character round (e), 2026-11-30, seeds 1-12, first
+    // capture at (s): 171, 107, 98, 201, 91, none, 196, none, 245, 265, 180, none (9 of 12; standing about 1.8-7 %).
+    // At 3 in 4 a seed, missing 2 in 10 is about 1 in 30,000; at 1 in 2, about 1 in 100. Bots that stopped
+    // capturing (1 in 10 a seed) fail it 3 times in 4.
+    let matches = 0;
     let idle = 0;
-    for (const seed of [3, 7, 10]) {
+    for (let seed = 1; seed <= 10 && matches < 2; seed++) {
       const match = ctfMatch('sunken_kingdom', seed);
       const ctf = match.mode as CtfMode;
+      let captures = 0;
       const w = watch(match, 300, () => (captures = [...ctf.captures.values()].reduce((a, b) => a + b, 0)) > 0);
       match.destroy();
       idle = Math.max(idle, w.idle / w.alive);
-      if (captures > 0) break;
+      if (captures > 0) matches++;
     }
-    expect(captures).toBeGreaterThan(0);
+    expect(matches).toBe(2);
     expect(idle).toBeLessThan(0.1);
-  }, 1_500_000);
+  }, 3_000_000);
 });
 
 describe('no standing about where the navmesh is cut off or a door is shut', () => {
