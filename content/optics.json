@@ -64,11 +64,31 @@
     "core.smg": { "hasSight": "irons", "default": "irons", "allowed": ["irons", "reddot", "holo", "x2"] },
     "core.covert_pistol": { "hasSight": "irons", "default": "irons", "allowed": ["irons", "reddot"] },
     "core.duty_pistol": { "hasSight": "irons", "default": "irons", "allowed": ["irons", "reddot"] },
-    "core.micro_uzi": { "hasSight": "irons", "default": "reddot", "allowed": ["reddot"] },
-    "core.scorpion_evo": { "hasSight": "irons", "default": "reddot", "allowed": ["reddot", "holo", "x2"] },
-    "core.p90": { "hasSight": "irons", "default": "reddot", "allowed": ["reddot", "holo", "x2"] },
+    "core.micro_uzi": {
+      "hasSight": false,
+      "default": "reddot",
+      "allowed": ["reddot"],
+      "mount": { "at": [0, 0.13, 0.03], "reason": "the Uzi's top rail (y 0.13 from z -0.09 to 0.18): the red dot over the receiver, ahead of the rear sight over the stock hinge" }
+    },
+    "core.scorpion_evo": {
+      "hasSight": false,
+      "default": "reddot",
+      "allowed": ["reddot", "holo", "x2"],
+      "mount": { "at": [0, 0.12, 0.02], "reason": "the Scorpion's top rail (y 0.12 from z -0.11 to 0.24): the optic over the receiver, ahead of the rear flip-up" }
+    },
+    "core.p90": {
+      "hasSight": false,
+      "default": "reddot",
+      "allowed": ["reddot", "holo", "x2"],
+      "mount": { "at": [0, 0.08, 0.03], "reason": "the P90's top rail (y 0.08 from z -0.10 to 0.16): the optic over the magazine, ahead of the rail's rear over the stock" }
+    },
     "core.apc9": { "hasSight": "irons", "default": "irons", "allowed": ["irons", "reddot", "holo", "x2"] },
-    "core.jungle_carbine": { "hasSight": "irons", "default": "reddot", "allowed": ["reddot", "holo", "x2"] },
+    "core.jungle_carbine": {
+      "hasSight": false,
+      "default": "reddot",
+      "allowed": ["reddot", "holo", "x2"],
+      "mount": { "at": [0, 0.12, 0.06], "reason": "the carbine's top rail (y 0.12 from z -0.07 to 0.33): the optic on it ahead of the carry-handle sight" }
+    },
     "core.m1_garand": { "hasSight": "irons", "default": "irons", "allowed": ["irons", "reddot", "holo", "x2"] },
     "core.squad_rifle": { "hasSight": "irons", "default": "irons", "allowed": ["irons", "reddot", "holo", "x2"] },
     "core.nailgun": { "hasSight": "irons", "default": "irons", "allowed": ["irons", "reddot", "holo"] },

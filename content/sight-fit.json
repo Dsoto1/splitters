@@ -5,10 +5,10 @@
     "core.pistol": { "rear": [0, 0.0621, -0.086], "front": [0, 0.0621, 0.088], "reason": "the Glock's two sight nubs stand at the ends of its slide-top rail: the tool read the front one's hood low, inside the slide; the line rests on both nubs' tops" }
   },
   "excluded": {
-    "core.jungle_carbine": "its carry-handle rear sight and the front post's ears block the line the fit looks along (blocked): aims through a red dot on its rail (content/optics.json; no irons offered) until it is fitted by hand",
-    "core.micro_uzi": "its rear sight sits at the back of the receiver over the folding stock's hinge (rear-on-stock): aims through a red dot on its rail (content/optics.json; no irons offered) until it is fitted by hand",
-    "core.p90": "a bullpup: its top rail's rear stands over the stock (rear-on-stock): aims through a red dot on its rail (content/optics.json; no irons offered) until it is fitted by hand",
-    "core.scorpion_evo": "its rail's flip-ups stand behind a tall handguard lip (blocked): aims through a red dot on its rail (content/optics.json; no irons offered) until it is fitted by hand",
+    "core.jungle_carbine": "its carry-handle rear sight and the front post's ears block the line the fit looks along (blocked): aims through a red dot on its rail (content/optics.json `mount`; no irons offered)",
+    "core.micro_uzi": "its rear sight sits at the back of the receiver over the folding stock's hinge (rear-on-stock): aims through a red dot on its rail (content/optics.json `mount`; no irons offered)",
+    "core.p90": "a bullpup: its top rail's rear stands over the stock (rear-on-stock): aims through a red dot on its rail (content/optics.json `mount`; no irons offered)",
+    "core.scorpion_evo": "its rail's flip-ups stand behind a tall handguard lip (blocked): aims through a red dot on its rail (content/optics.json `mount`; no irons offered)",
     "core.rockets": "a tube launcher: its carrying arches are not sights (the line over them is 5 degrees off the tube)",
     "core.arc_caster": "no iron sights: its own scope tube stands on its top: aims through the tube, its window in content/optics.json",
     "core.arena_disc": "no sights on the model: a flat-topped disc launcher",
