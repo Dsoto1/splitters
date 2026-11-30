@@ -225,6 +225,7 @@ HANDOFF.md keeps the detail and the history (Landed notes, claims, lock lines). 
 - ? · B · Packed inputs to cut upload bandwidth.
 
 ## Done (last week)
+- **2026-11-30** the menu slimmed (`wip/menu-slim`, b8e064d9, run 46517006425; e2e `teams`, a listed flake, green on its one re-run), landed alone by hand by the splitters lead: the weapon table is loaded with `import()` as the menu comes up (docs/LOADING.md, "The weapon table"), the menu's first download 2833 → 2744 kB raw, so new guns and unlocks fit the budget.
 - 2026-11-21 · F · Different prop models a map 80 → 120 (owner: "Raise per map prop limit"); on St. John's 74 vs 120 models: draws +14 %, +0.93 MB gzipped, load about +4 % (`check/prop-models-120` at 00a96b46, run 44899643122).
 - 2026-11-21 · F · St. John's step 7b: DeKoven rebuilt and joined to Welles (the stair from DeKoven's 2nd floor to the mess hall's entrance), new generic pieces (stair bay to the roof, stair-down bay, admin entry bay, basement room and stairwell tiles, Admin Bay options) (`check/stjohns-7b` at 4c73c9fa, run 44885411126).
 - 2026-11-21 · F · St. John's step 7a: the mess hall's double-arched main entrance (new wall style Twin arches, two Refectory Bay choices; map format v49) (`check/stjohns-7` at 30396b4e, run 44868885032).
