@@ -234,7 +234,7 @@ QUEUE "Sound pass 2, restarted" (owner, 2026-11-28). Every new sound is a **Free
 | Bed | Level | Hiss floor before → after | Verdict |
 |---|---|---|---|
 | `nature` (Woods) | -38.3 → -37.7 | -59.1 (flatness 0.45) → -66.3 | noisy, old recording: replaced (Sonniss Winter Forest day birds, denoised) |
-| `campus` (new) | -38.5 | -70.3 | Sonniss Winter Forest morning birds, denoised |
+| `campus` (new) | -38.5 | -70.3 | Sonniss Winter Forest morning birds, denoised (replaced 2026-12-01: crow calls; below) |
 | `night` | -35.2 → -35.1 | -58.3 → -70.0 | hiss above the crickets: denoised, crickets kept |
 | `jungle` | -36.2 → -35.4 | -104 but the file stops at 8 kHz (a 16 kHz recording) → full band, -53.5 is insects (flatness 0.17) | lo-fi: replaced (Sonniss Amazon night) |
 | `cave` | -35.9 → -41.0 | -42.7 (flatness 0.45: the bed was mostly hiss) → -62.4 (0.10) | noisy: replaced (Sonniss cave-entrance drops, denoised) |
@@ -245,7 +245,20 @@ QUEUE "Sound pass 2, restarted" (owner, 2026-11-28). Every new sound is a **Free
 | `cold` | -36.1 | -102 | kept |
 | `coast` | -36.5 | -61.0 (surf, broadband by nature) | kept |
 
-**Campus** (`campus`, "Campus (quiet quad, birds)"): offered in MapMaker's Ambience, never chosen by theme; St. Jasper's uses it (docs/map-briefs/st_johns/steps-ambience-campus.json). A map's own choice of an outdoor bed (woods, campus, desert, jungle) turns to the night crickets after dark, as the theme's does.
+**Campus** (`campus`, "Campus (quiet quad, breeze)"): offered in MapMaker's Ambience, never chosen by theme; St. Jasper's uses it (docs/map-briefs/st_johns/steps-ambience-campus.json). A map's own choice of an outdoor bed (woods, campus, desert, jungle) turns to the night crickets after dark, as the theme's does.
+
+**The campus bed replaced (fix batch 2026-12-01).** QUEUE Bugs "St. Jasper's campus bed is crows and odd birds" (owner, 2026-11-30): the 11-30 cut of Winter Forest "morning crow calls" was loud calls, not a quiet quad. Measured instead of listened to (`ffmpeg` to 24 kHz mono, 50 ms frames): the 0.5-2 kHz band's loudest frames (99.5th percentile) over its median show calls as transients. The old cut: 28-38 dB in every 20 s window. Candidates from the bundles' selection (the Drive's `sfx`), each best 20 s window:
+
+| Candidate | Window | 0.5-2 kHz transients | Hiss (8-16 kHz under 0.5-1 kHz) | Notes |
+|---|---|---|---|---|
+| **Hzandbits "Wind In Trees": Breeze, Grass, Tall, Rustle (GDC 2017)** | 0-20 s | 2.7 dB (2.8 after denoise) | -12 dB raw, -22 to -26 dB denoised 12 | **picked**: a steady breeze in grass and leaves, mid-weighted (250 Hz-1 kHz), no calls; a little low buffeting (4.9 dB) |
+| aXLsound "Scottish Highlands": air tone, quiet nature, deserted road (GDC 2020) | 210-230 s | 2.3 dB | -11 dB raw, -19 dB denoised | very quiet (needs +22 dB), mostly low rumble below 250 Hz: thin on small speakers; the runner-up (a far-off hum) |
+| Hzandbits "Wind In Trees": Gust, Grasslands (GDC 2017) | 170-190 s | 3.9 dB | +1 dB (hissy) | buffeting 8 dB: rejected |
+| Hzandbits "Wind In Trees": Breeze, Reeds, Howl, Whistle | 180-200 s | 6.4 dB | | howls and whistles: rejected |
+| SoundBits "Collected Ambiences": Berlin, Alexanderplatz | 250-270 s | 3.0 dB | | a busy square (voices, traffic): too urban |
+| Winter Forest: day raven calls, morning crow calls, blizzard with raven | | 28-38 dB | | corvid calls: rejected |
+
+No recording in the selection has a soft songbird without crows or ravens; the bed has none. Cut 0-20 s with a 2 s seamless crossfade, `denoise: 12`, 48 kbps; `gain` 0.155 puts its mean at about -33 dBFS in game, with the other beds (-32 to -34; the old cut sat at -25). Swap by ear later (QUEUE Features "Pick engines and ambience beds by ear").
 
 ### Every map's bed (fix batch 2026-12-01)
 

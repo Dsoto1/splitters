@@ -2,7 +2,7 @@
  * A map's ambience bed (sound pass 2, docs/AUDIO.md "Ambience beds"): a quiet looped bed of the place under the match
  * (distant traffic, birds, crickets, machinery, a station's hum, wind, surf). A map may name one (`ambience`, map
  * format v57; MapMaker's Map settings), or "none"; absent, it follows the map's theme, sky and scenery (ambienceFor).
- * `campus` (a quiet quad by day; fix batch 2026-11-30) is offered to choose, never picked by theme. New ids go last: a
+ * `campus` (a quiet quad by day: a breeze in the grass and trees; fix batches 2026-11-30 and 2026-12-01) is offered to choose, never picked by theme. New ids go last: a
  * map names its bed by id.
  * The client plays it as `ambience.<id>` (content/sounds.json).
  */
@@ -21,7 +21,7 @@ export const AMBIENCE_LABELS: Readonly<Record<AmbienceChoice, string>> = {
   coast: 'Coast (surf, gulls)',
   jungle: 'Jungle',
   cave: 'Cave (drips)',
-  campus: 'Campus (quiet quad, birds)',
+  campus: 'Campus (quiet quad, breeze)',
   none: 'None',
 };
 

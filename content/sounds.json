@@ -3345,13 +3345,13 @@
     },
     "ambience.campus": {
       "label": "Ambience: Campus (bed)",
-      "gain": 1.3,
+      "gain": 0.155,
       "lazy": true,
       "variants": [
         {
-          "pack": "sonniss-gdc-2018",
-          "file": "Articulated Sounds - Winter Forest Ambience/WINTER Forest morning crow calls echoing and various birds chirps, North Laurentian Woods, Canada_LOOP.LR.wav",
-          "start": 46,
+          "pack": "sonniss-gdc-2017",
+          "file": "Hzandbits - Wind In Trees/Wind,Ext,Breeze,Grass,Tall,Rustle,Buffeting.wav",
+          "start": 0,
           "length": 20,
           "loop": 2,
           "stereo": true,
