@@ -56,7 +56,9 @@ Everything else keeps its place below these.
 ## Ready to land
 (`branch · green sha · run`; the next train takes them all in this order)
 
-- `wip/one-tap-play` · b2807d11 · run 46372435072 (lane B: one-tap Play with preload; main 572e2458 merged, Horde included)
+- `wip/one-tap-play` · b2807d11 · run 46372435072 (lane B: one-tap Play with preload; being re-checked with main 198567f7 merged, the new line replaces this one)
+- `wip/ping-recap` · 38b5db2e · run 46407039262 (lane B: ping wheel and death recap; main 807087b1 merged, assists kept with the recap beside them)
+- `wip/new-guns-1` · 0e79362c · run 46390360337 (lane B: new guns #28–#36, codes 73–81, their weapon icons)
 - (`wip/progression` is withdrawn: `wip/unlocks` contains it and supersedes it. Unlocks was green at f65e7e44 · run 46341781071 but conflicts with today's main; lane B is merging and re-checking it, and its line comes here when green.)
 
 (Landed today and earlier: see "Done (last week)".)
