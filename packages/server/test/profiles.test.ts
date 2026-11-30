@@ -39,6 +39,9 @@ describe('profiles', () => {
     // Taken, whatever the case; but the owner may change its own case.
     expect(store.problem('b', 'toshi_92')).toBe('that name is taken');
     expect(() => store.update('b', { username: 'TOSHI_92' })).toThrow(/taken/);
+    // A name the chat filter would mask is refused (fix batch 2026-12-01).
+    expect(store.problem('b', 'sh1t_lord')).toBe("that name isn't allowed");
+    expect(() => store.update('b', { username: 'Sh1t_Lord' })).toThrow(/allowed/);
     expect(store.update('a', { username: 'toshi_92' }).username).toBe('toshi_92');
     // A new name frees the old one.
     store.update('a', { username: 'Flavius' });

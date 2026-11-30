@@ -446,6 +446,14 @@ export const ammoRefillTicks = (a: SeatAmmo, tickRate: number): number => (a.ref
 /** Weight in tonnes for crashes: vehicles their own; turrets and sentries are bolted down, so count as heavy. */
 export const mountMass = (def: MountDef): number => def.vehicle?.mass ?? 4;
 
+/**
+ * A vehicle's hard landing: none below VEHICLE_LANDING_SAFE (m/s coming down, about a 25 m drop at normal gravity),
+ * so jumps off ramps and dunes never hurt it or its riders (owner, 2026-11-29); past it, the heavier and faster it
+ * comes down, the more it hurts. A crash into a wall is ramMounts/blocked, not this.
+ */
+export const VEHICLE_LANDING_SAFE = 32;
+export const landingDamage = (fallSpeed: number, mass: number): number => (fallSpeed > VEHICLE_LANDING_SAFE ? (fallSpeed - VEHICLE_LANDING_SAFE) * 6 * mass : 0);
+
 /** Match setting: how much damage vehicles take (turrets and sentries always take full damage). */
 export type VehicleDamage = 'normal' | 'tough' | 'off';
 export const VEHICLE_DAMAGE_SCALE: Record<VehicleDamage, number> = { normal: 1, tough: 0.5, off: 0 };

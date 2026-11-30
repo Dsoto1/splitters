@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { join } from 'node:path';
+import { usernameWordProblem } from '@tiletrigger/shared/chat';
 import { emptyProgress, mergeProgress, progressShape, type CampaignProgress, CLASS_IDS, HISTORY_AGE_DAYS, keysShape, prefsShape, opticShape, addVouched, readVouched, vouchProblem, type VouchReport, type Vouched, KeyedLimiter, addMatch, cleanEmblemCode, hasTitle, isTitleId, careerProblem, cleanSummary, emptyCareer, isRegion, matchProblem, readCareer, usernameKey, usernameProblem, type Career, type MatchSummary, type Profile, type PublicCard, type Region } from '@tiletrigger/shared';
 import { clientIp } from './clientIp.ts';
 import type { VerifiedUser } from './auth.ts';
@@ -135,7 +136,8 @@ export class ProfileStore {
 
   /** Why `name` can't be this account's username (taken, or not allowed), or null. */
   problem(sub: string, name: string): string | null {
-    const bad = usernameProblem(name);
+    // The word filter too (fix batch 2026-12-01): a username the chat filter would mask is refused.
+    const bad = usernameProblem(name) ?? usernameWordProblem(name);
     if (bad) return bad;
     const owner = this.byName.get(usernameKey(name));
     return owner && owner !== sub ? 'that name is taken' : null;

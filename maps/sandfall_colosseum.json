@@ -1,6 +1,6 @@
 {
   "format": "tiletrigger.map",
-  "formatVersion": 50,
+  "formatVersion": 57,
   "metadata": {
     "id": "sandfall_colosseum",
     "name": "Flavius Rule",
@@ -30,18 +30,13 @@
     },
     "release": {
       "mapId": "m_prmawkdzrmtay5mm",
-      "versionId": "v_hcojspv4syorqpzo",
-      "revision": 33,
-      "contentHash": "sha256:3da7822d2644fa2e46851e3cd197937c06cf8cd52b9e96614a5dd17b859e5846",
-      "schemaVersion": 50,
-      "releasedAt": "2026-11-23T16:55:29.295Z"
+      "versionId": "v_e54uke4hj2bp6tp3",
+      "revision": 34,
+      "contentHash": "sha256:39d247e5789322dd40684ed9801b316a975f2532d8983d0d7f2caf5371a2e663",
+      "schemaVersion": 57,
+      "releasedAt": "2026-11-30T13:41:25.766Z"
     },
-    "categories": [
-      {
-        "category": "temporal",
-        "tag": "ancient"
-      }
-    ]
+    "category": "historic"
   },
   "classicStructure": {
     "cellSize": 8,
@@ -22725,5 +22720,6 @@
         ]
       }
     }
-  ]
+  ],
+  "ambience": "desert"
 }

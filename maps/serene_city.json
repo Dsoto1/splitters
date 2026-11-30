@@ -1,6 +1,6 @@
 {
   "format": "tiletrigger.map",
-  "formatVersion": 50,
+  "formatVersion": 57,
   "metadata": {
     "id": "serene_city",
     "name": "Serene City",
@@ -33,32 +33,15 @@
         11.8
       ]
     },
-    "categories": [
-      {
-        "category": "temporal",
-        "tag": "future"
-      },
-      {
-        "category": "environmental",
-        "tag": "urban"
-      },
-      {
-        "category": "environmental",
-        "tag": "underground"
-      },
-      {
-        "category": "fictional",
-        "tag": "film"
-      }
-    ],
     "release": {
       "mapId": "m_kayba6lcrtjqmjy7",
-      "versionId": "v_fxdds5yz52b5uo3r",
-      "revision": 1,
-      "contentHash": "sha256:d08a3067e0f50111a52255a6a643a2de11015dc367fe699fa822c4a3029a7b23",
-      "schemaVersion": 50,
-      "releasedAt": "2026-11-23T16:57:24.567Z"
-    }
+      "versionId": "v_ysxc4ianrku7g62j",
+      "revision": 2,
+      "contentHash": "sha256:57038e4b618902132ad704141baa766d3283ad6f1ac0164976c7138794d268e0",
+      "schemaVersion": 57,
+      "releasedAt": "2026-11-30T13:37:32.545Z"
+    },
+    "category": "future"
   },
   "classicStructure": {
     "cellSize": 8,
@@ -12518,5 +12501,6 @@
     ]
   },
   "weaponSet": "scifi",
-  "dependencies": []
+  "dependencies": [],
+  "ambience": "city"
 }

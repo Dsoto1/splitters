@@ -1,6 +1,6 @@
 {
   "format": "tiletrigger.map",
-  "formatVersion": 50,
+  "formatVersion": 57,
   "metadata": {
     "id": "vinefall_sanctum",
     "name": "Vinefall Sanctum",
@@ -21,22 +21,13 @@
     ],
     "release": {
       "mapId": "m_cpceivtk65fhl5yg",
-      "versionId": "v_cbton4kpzqz4lf3b",
-      "revision": 2,
-      "contentHash": "sha256:3032e52b455afc7494e72bdedb48a418c8bf527d86d9eca2835c60bf65ab84c6",
-      "schemaVersion": 50,
-      "releasedAt": "2026-11-23T17:19:27.640Z"
+      "versionId": "v_jzjyeigrrlqysfbs",
+      "revision": 3,
+      "contentHash": "sha256:1fdf125a4946bc30430ccb8a8ee5d1378c185f4de1cb2dc1e83612c765733924",
+      "schemaVersion": 57,
+      "releasedAt": "2026-11-30T13:28:33.550Z"
     },
-    "categories": [
-      {
-        "category": "temporal",
-        "tag": "ancient"
-      },
-      {
-        "category": "environmental",
-        "tag": "forest"
-      }
-    ]
+    "category": "historic"
   },
   "classicStructure": {
     "cellSize": 8,
@@ -4613,5 +4604,6 @@
       12
     ]
   },
-  "dependencies": []
+  "dependencies": [],
+  "ambience": "jungle"
 }

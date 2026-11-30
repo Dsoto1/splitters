@@ -6025,6 +6025,34 @@ async function offlineFlow(browser) {
   const navIds = await page.$$eval('#menu .nav button', (bs) => bs.map((b) => b.id));
   const badge = await page.evaluate(() => ({ text: document.querySelector('#profile-badge')?.textContent ?? '', footer: !!document.querySelector('.menu-footer #sign-in, .menu-footer #profile-link, .menu-footer .menu-links') }));
   check(navIds.join() === 'nav-go,nav-story,nav-quick,nav-play,nav-online,nav-mapmaker,nav-characters,nav-armory,nav-options' && /Profile/.test(badge.text) && /Guest/i.test(badge.text) && !badge.footer, `the main menu is Play, Story, Quick Play, Local, Online, then MapMaker, Characters, Armory, Options, beside the Profile entry, and sign-in leaves the bottom bar (${navIds.join(', ')}; "${badge.text}")`);
+  // Hovering any entry keeps every entry readable (fix batch 2026-12-01: the lower group's quiet background outranked
+  // the highlight's, so MapMaker, Characters, Armory and Options went dark text on dark under the mouse), and on a short
+  // window Options stays above the bottom bar.
+  const navLook = () =>
+    page.evaluate(() => {
+      const lum = (c) => { const m = c.match(/[\d.]+/g).map(Number); return (0.2126 * m[0] + 0.7152 * m[1] + 0.0722 * m[2]) / 255; };
+      const footer = document.querySelector('.menu-footer')?.getBoundingClientRect().top ?? innerHeight;
+      return [...document.querySelectorAll('#menu .nav button')].map((b) => {
+        const cs = getComputedStyle(b);
+        const r = b.getBoundingClientRect();
+        const top = document.elementFromPoint(r.left + r.width / 2, Math.min(r.top + r.height / 2, innerHeight - 1));
+        const darkText = lum(cs.color) < 0.3;
+        return { id: b.id, readable: !darkText || cs.backgroundImage.includes('gradient'), onTop: !!top && b.contains(top), above: r.bottom <= footer };
+      });
+    });
+  const navBad = [];
+  for (const id of navIds) {
+    await page.hover(`#${id}`);
+    for (const n of await navLook()) if (!n.readable || !n.onTop || !n.above) navBad.push(`${id}: ${JSON.stringify(n)}`);
+  }
+  const fullSize = page.viewportSize();
+  for (const size of [{ width: 1024, height: 600 }, { width: 1280, height: 540 }]) {
+    await page.setViewportSize(size);
+    await page.hover('#nav-options');
+    for (const n of await navLook()) if (!n.readable || !n.onTop || !n.above) navBad.push(`${size.width}x${size.height} ${n.id}: ${JSON.stringify(n)}`);
+  }
+  await page.setViewportSize(fullSize);
+  check(navBad.length === 0, `hovering each main menu entry keeps every entry readable, on top and above the bottom bar, short windows too (${navBad.join('; ') || 'all fine'})`);
   await page.click('#nav-characters');
   await page.waitForSelector('.char-grid', { timeout: T(10000) }).catch(() => {});
   const charsOpen = await page.isVisible('.char-grid');

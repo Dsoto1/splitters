@@ -37,6 +37,8 @@ import {
   MODE_LABELS,
   placementCells,
   playableModes,
+  OWN_MODE_ONLY,
+  type GameMode,
   propBoxes,
   resolveBackdrop,
   SCENERY_IDS,
@@ -637,8 +639,12 @@ export class MapProperties {
     const also = document.createElement('div');
     also.id = 'ed-prop-also';
     also.className = 'ed-layers';
-    for (const [id, label] of ALSO_MODES) {
+    // A Fort Wars or Disc Arena map offers only what is ticked (OWN_MODE_ONLY), so the modes its pieces would add are ticks too.
+    const own = OWN_MODE_ONLY.includes(current as GameMode);
+    const choices = own ? [...ALSO_MODES, ['core.ctf', 'Capture the Flag'] as const, ['core.koth', 'King of the Hill'] as const] : ALSO_MODES;
+    for (const [id, label] of choices) {
       if (id === current) continue;
+      if (own && id !== 'core.deathmatch' && id !== 'core.tdm' && id !== 'core.coop' && !doc.metadata.supportedModes.includes(id)) continue;
       const box = document.createElement('input');
       box.type = 'checkbox';
       box.dataset.mode = id;
@@ -653,7 +659,7 @@ export class MapProperties {
       also.append(lab);
     }
     const alsoRow = row('Also offered', also);
-    alsoRow.title = 'Other modes Match Setup offers on this map; the Mode above is its own pick and what TEST plays';
+    alsoRow.title = own ? 'A Fort Wars or Disc Arena map comes up only in the modes ticked here (none: only its own mode)' : 'Other modes Match Setup offers on this map; the Mode above is its own pick and what TEST plays';
     el.append(alsoRow);
     if (current === 'core.tdm' || current === 'core.koth' || current === 'core.elim' || current === 'core.breakthrough') this.renderTeamSetup(el);
     const rp = doc.metadata.recommendedPlayers;

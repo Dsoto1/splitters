@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
 import {
   AMBIENCE_IDS,
@@ -127,6 +127,26 @@ describe('ambience beds', () => {
     expect(ambienceFor(doc('core.prototype', { backdrop: { sky: 'space', scenery: 'none' } } as never))).toBe('station');
     expect(ambienceFor(doc('core.city', { ambience: 'cave' }))).toBe('cave');
     expect(ambienceFor(doc('core.city', { ambience: 'none' }))).toBeNull();
+  });
+
+  it('by the sea the industrial themes play surf too; a dry theme among trees plays the woods (fix batch 2026-12-01)', () => {
+    expect(ambienceFor(doc('core.military', { backdrop: { sky: 'sunset', scenery: 'ocean' } } as never))).toBe('coast');
+    expect(ambienceFor(doc('core.bunker', { backdrop: { sky: 'night', scenery: 'ocean' } } as never))).toBe('coast');
+    expect(ambienceFor(doc('core.ruins', { backdrop: { sky: 'misty', scenery: 'forest' } } as never))).toBe('nature');
+    expect(ambienceFor(doc('core.ruins', { backdrop: { sky: 'clear', scenery: 'peaks' } } as never))).toBe('desert');
+    expect(ambienceFor(doc('core.station', { backdrop: { sky: 'night', scenery: 'ocean' } } as never))).toBe('station');
+  });
+
+  it("every map's bed is the one approved in docs/AUDIO.md \"Every map's bed\" (Sunstone Crag: desert, not the cave's drips)", () => {
+    const beds: Record<string, string> = { apex_ring: 'city', atomic_court: 'desert', backwoods: 'nature', blackout: 'city', breakyard: 'none', bunker_cross: 'industrial', canyon: 'desert', capitol_mall: 'city', cedar_lane: 'city', cinder_foundry: 'industrial', citadel: 'nature', coldwater_gulch: 'industrial', concrete_annex: 'industrial', creature_lab: 'station', crossroads: 'city', dead_reel: 'nature', diamond_park: 'city', dockside_depot: 'industrial', dustwater: 'desert', eagle_spires: 'desert', env_showcase: 'none', erosion: 'jungle', express_lobby: 'city', fernwood_moon: 'nature', flatpack_depot: 'industrial', fort_meadow: 'nature', frost_basin: 'cold', gallows_yard: 'night', glacier_line: 'cold', glasswork_office: 'city', grand_marquee: 'city', grid_rings: 'station', halcyon_station: 'station', hollowmere_manor: 'nature', iron_coast: 'coast', iron_compound: 'industrial', iron_maw: 'industrial', iron_tide: 'coast', ironhold_prison: 'coast', ironworks: 'industrial', jade_sanctum: 'nature', jungle_steps: 'jungle', m3_vault: 'industrial', m4_outpost: 'station', maple_court: 'nature', market_town: 'nature', mercy_ward: 'station', neon_galleria: 'city', neon_spire: 'city', norman_shores: 'nature', obsidian_orb: 'station', pantry_raid: 'city', pharaohs_reach: 'desert', phase0_arena: 'none', practice_range: 'none', primeval_park: 'jungle', pump_tower: 'industrial', qasr_medina: 'desert', rail_stockyard: 'industrial', ravenscroft_hall: 'nature', razor_edge: 'industrial', reactor: 'industrial', riot_junction: 'city', runway_nine: 'city', saltmarsh_harbor: 'coast', sandfall_colosseum: 'desert', sandgate: 'desert', sandsweep: 'desert', serene_city: 'city', serpent_gorge: 'jungle', shingle_point: 'coast', silo_complex: 'industrial', sky_islands: 'nature', skyward: 'station', st_johns: 'campus', step_temple: 'nature', sunken_kingdom: 'desert', sunstone_crag: 'desert', sushi_belt_sumo: 'city', test_breakthrough: 'none', test_coverage: 'none', the_spillway: 'industrial', training_range: 'none', twin_spires: 'station', underdrain: 'city', undergate_transit: 'station', verdant_ziggurat: 'jungle', vinefall_sanctum: 'jungle', void_yard: 'station', whiteout_station: 'cold' };
+    const dir = new URL('../../../maps/', import.meta.url);
+    const got: Record<string, string> = {};
+    for (const f of readdirSync(dir).filter((f) => f.endsWith('.json'))) {
+      const raw = JSON.parse(readFileSync(new URL(f, dir), 'utf8')) as { metadata?: unknown };
+      if (!raw.metadata) continue;
+      got[f.replace(/\.json$/, '')] = ambienceFor(raw as never) ?? 'none';
+    }
+    expect(got).toEqual(beds);
   });
 
   it("a map's own outdoor choice (the campus quad, the woods) turns to crickets after dark too; indoor ones stay", () => {

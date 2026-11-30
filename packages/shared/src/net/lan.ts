@@ -1,6 +1,6 @@
 import { MAX_PLAYER_SLOTS } from '../sim/constants.ts';
 import { GAME_MODES, type GameMode } from '../sim/rules.ts';
-import { sanitizeName } from './clientMessages.ts';
+import { plainName } from './clientMessages.ts';
 
 /**
  * What a dedicated server says about itself, for LAN discovery: over HTTP at
@@ -43,8 +43,8 @@ export function parseServerInfo(v: unknown): ServerInfo | null {
   const players = int(o.players, 0, MAX_PLAYER_SLOTS);
   const bots = int(o.bots, 0, MAX_PLAYER_SLOTS);
   const max = int(o.max, 1, MAX_PLAYER_SLOTS);
-  const name = typeof o.name === 'string' ? sanitizeName(o.name).slice(0, 40) : null;
-  const map = typeof o.map === 'string' ? sanitizeName(o.map).slice(0, 40) : null;
+  const name = typeof o.name === 'string' ? (plainName(o.name) || 'Player').slice(0, 40) : null;
+  const map = typeof o.map === 'string' ? (plainName(o.map) || 'Player').slice(0, 40) : null;
   const mode = typeof o.mode === 'string' && (GAME_MODES as readonly string[]).includes(o.mode) ? (o.mode as GameMode) : null;
   const addresses = Array.isArray(o.addresses) ? o.addresses.filter((a): a is string => typeof a === 'string' && ADDRESS_RE.test(a)).slice(0, 8) : [];
   if (version === null || players === null || bots === null || max === null || !name || !map || !mode) return null;

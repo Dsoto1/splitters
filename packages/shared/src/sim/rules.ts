@@ -514,13 +514,19 @@ export function mapCanRun(map: MapDocument, mode: GameMode): boolean {
   return true;
 }
 
+/** Main modes that make a map for themselves (owner, 2026-11-30): such a map offers only the modes it lists (playableModes). */
+export const OWN_MODE_ONLY: readonly GameMode[] = ['core.forts', 'core.discs'];
+
 /**
  * The modes a map offers: the supported modes it can run, plus Capture the
  * Flag when it has flag bases, King of the Hill when it has hills, and
- * Elimination wherever Team Deathmatch is offered.
+ * Elimination wherever Team Deathmatch is offered. A map whose main mode is in OWN_MODE_ONLY offers just its list.
  */
 export function playableModes(map: MapDocument): GameMode[] {
   const listed = map.metadata.supportedModes.filter(isGameMode).filter((m) => mapCanRun(map, m));
+  // A map made for its own mode (Fort Wars, Disc Arena: its Mode in MapMaker) offers only the modes it lists:
+  // nothing is added from its pieces, so it never comes up in another mode's rotation, Quick Play or vote.
+  if (listed.length && OWN_MODE_ONLY.includes(listed[0]!)) return listed;
   const out = listed.length ? [...listed] : (['core.deathmatch'] as GameMode[]);
   if (hasFlagBases(map) && !out.includes('core.ctf')) out.push('core.ctf');
   // Fort Wars builds round the same two flag bases, so any CTF map plays it.
