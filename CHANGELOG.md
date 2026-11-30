@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- **Unlocks.** A few characters, weapons, maps, modes and MapMaker Style Packs are earned by levels, challenges or prize bubbles hidden on maps; locked ones show how to earn them, and the post-match screen reveals what you unlocked. MapMaker has a Prize Bubble piece.
 - **XP and levels after the match.** After the scoreboard, a screen shows the XP the match earned, your level's bar filling (a level-up glows calmly), the match's stats and a row for unlocks to come; nothing shows during play. Your level is on your profile card.
 - **The owner's sound picks, round 3.** 45 weapons and 6 throwables play the sounds the owner chose in the Weapon Manager (fire, reload, impact, explosion, active); the fastest guns fire a short cut of their pick so shots don't cut each other off, and the Bubble Blaster's sizzle and the Vortex Grenade's vacuum loop smoothly while they last. The Swarm leaves the Sci-fi set (docs/AUDIO.md).
 - **Bigger, layered explosions.** A blast is now a near crack and boom with a far rumble that arrives later the farther away it is, sized by the blast (a grenade's pop to a rocket's or airstrike's boom), with a short echo under a roof and rubble after the big ones; several recordings per layer so repeats differ. A weapon's own Explosion sound still replaces the boom.

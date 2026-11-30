@@ -288,6 +288,12 @@ Portals appear only on pantry_raid and sandfall_colosseum.
 - **XP**: the match's score in rank points (kill 10, assist 5, objective play 30, a wave survived 30; Fireteams' points where higher), +50 for a win, +25 for a match that counts (30 s or more). **Levels**: 400 XP to level 2, 100 more each level, at most 2500 a level; level 999 at most. The profile card (Tab board, end of match) shows your level.
 - **Kept with the career**: XP is worked out from the career's totals (a guest's in this browser, a signed-in player's on the hub), so nothing new is stored and the hub is unchanged.
 
+### Unlocks
+- **LittleBigPlanet-style rewards** (owner, 2026-11-29; docs/PLAYER_PROFILES_PLAN.md, "Unlocks"): a few characters, weapons, maps, modes and MapMaker Style Packs are earned by reaching a level, a challenge (win 5 matches, down 100 enemies, 25 headshot kills, 5 kills in one life, 3 Capture the Flag wins, 50 down in Zombies, 3 Horde matches) or finding a **Prize Bubble** on a map. Everything core stays open: Quick Play, the main modes, every starting weapon, the Chrono Crew and nearly every character.
+- **Locked things show**, never hidden: a silhouette or dimmed card with a padlock and how to earn it in Character Select, the Armory, Match Setup's maps and modes and MapMaker's Style Pack picker and tiles. Only your own picks are gated: joining a match on a locked map or mode, bots in locked characters, themed loadouts and pickups all work.
+- **Revealed after the match** on the post-match screen's Unlocked row: a card for each, easing in (slower with Reduce flashing). Nothing pops up in play.
+- **Prize Bubble** (MapMaker, Objects → Prizes; map format v58): its inspector picks the reward. Walking into it in play finds it; it's then gone for you. St. Jasper's has one.
+
 ### Spectating
 - **Kill cam**: as you die the view turns to your killer and follows them from behind your body (3.5 s, or until you respawn), with a banner: who, the weapon, their health left. A killer out of view: it looks where the shot came from. Any spectator key skips it.
 - **Watching while dead** (after the kill cam; the whole round in Elimination, Bomb, Hostage): follow a player over the shoulder (click / → next, right click / ← previous; a controller's RB / LB), or fly a free camera (Space or Y; WASD, E/Q up and down, Shift faster), kept inside the map's bounds. Touch: ◀ Camera ▶ buttons.

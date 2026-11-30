@@ -2628,7 +2628,9 @@ html.touch .bumper-btn .bumper-arrow { display: inline-flex; align-items: center
 .char-tile.locked > span:not(.lock-badge):not(.char-fav) { opacity: 0.6; }
 .char-tile { position: relative; }
 /* On a tile the padlock sits at the top (the name stays readable at the bottom), clear of the favourite star. */
-.char-tile .lock-badge { top: 4px; bottom: auto; left: 28px; }
+.char-tile .lock-badge { position: absolute; top: 32px; bottom: auto; left: 4px; right: 4px; padding: 2px 5px; background: rgba(10, 13, 22, 0.88); font: 600 10px/1.2 var(--font-display); letter-spacing: 0.02em; text-transform: none; }
+/* (Tiles style every span as their name strip: the hint is its own line in the badge, two lines at most.) */
+.char-tile .lock-badge .lock-hint { position: static; display: block; padding: 0; background: none; font: inherit; letter-spacing: inherit; text-transform: none; white-space: normal; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .map-card .lock-badge { bottom: auto; top: 6px; left: 6px; right: auto; max-width: calc(100% - 12px); }
 .mode-chip.locked { position: relative; opacity: 0.75; padding-bottom: 26px; }
 .mode-chip.locked > svg:not(.padlock) { filter: grayscale(1) brightness(0.6); }
