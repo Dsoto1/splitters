@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { MAX_PLAYER_SLOTS, ROTATION_MAX, isGameMode, isMapId, isRegion, regionForTimeZone, sanitizeName, validateServerRules, type GameMode, type Region, type ServerRules } from '@tiletrigger/shared';
+import { MAX_PLAYER_SLOTS, ROTATION_MAX, isGameMode, isMapId, isRegion, regionForTimeZone, plainName, validateServerRules, type GameMode, type Region, type ServerRules } from '@tiletrigger/shared';
 
 /**
  * The Host Service's settings: environment variables, optionally on top of a
@@ -145,8 +145,8 @@ export function parseConfig(raw: Record<string, unknown>, cwd = process.cwd()): 
   const adminToken = str(raw.adminToken);
   if (adminToken !== undefined && adminToken.length < 8) throw new ConfigError('ADMIN_TOKEN must be at least 8 characters (anyone who has it runs the match)');
   const leaders = str(raw.leaders);
-  const name = (str(raw.name) ? sanitizeName(str(raw.name)!) : '').slice(0, 40);
-  const hostName = (str(raw.hostName) ? sanitizeName(str(raw.hostName)!) : '').slice(0, 32);
+  const name = (str(raw.name) ? (plainName(str(raw.name)!) || 'Player') : '').slice(0, 40);
+  const hostName = (str(raw.hostName) ? (plainName(str(raw.hostName)!) || 'Player') : '').slice(0, 32);
   const playlist = str(raw.playlist);
   const rotation = rotationSetting(raw.rotation);
   const botSet = botSetSetting(raw.botSet);

@@ -20,13 +20,16 @@ import type { PlayerInput } from '../sim/inputs.ts';
  */
 const MAX_INPUTS_PER_MESSAGE = 32;
 
+/** A name or label with control characters stripped, at most 32 characters, before any word filter (the game browser's listings turn a bad word down instead). */
+export const plainName = (name: string): string => name.replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 32);
+
 /**
  * A player name with control characters stripped, at most 32 characters (24 plus a clan tag), through the chat
  * filter (fix batch 2026-12-01): a filtered clan tag ("[TAG] Name") is dropped, a filtered name becomes "Player".
  * Hosts and servers run it on every join, so a modified client can't skip it.
  */
 export function sanitizeName(name: string): string {
-  const clean = name.replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 32);
+  const clean = plainName(name);
   const tagged = /^\[([^\]]*)\]\s*(.+)$/.exec(clean);
   if (!tagged) return clean && !nameFiltered(clean) ? clean : 'Player';
   const tag = nameFiltered(tagged[1]!) ? '' : tagged[1]!;
