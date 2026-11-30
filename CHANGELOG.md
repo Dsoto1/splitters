@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- **Every map sounds like its place.** Sunstone Crag plays desert wind, not cave drips; beaches, the ship and the prison island play surf; jungle ruins play the jungle; city maps that hummed like a space station or chirped with crickets play the city; temples and the lodge in the woods play the woods.
 - **Jump the dunes without fear.** Vehicles no longer take damage landing from ramp and dune jumps (Sunstone Crag's in the buggy included); only a fall of 25 m or more still dents one. Crashes into walls hurt as before.
 - **Colour-coded ammo and a new resupply crate.** Every typed ammo pickup is an ammo box in its ammo's colour (light yellow, rifle orange, shells red, sniper blue, explosives olive, cells mint, fuel orange-red, chem purple); a map's Ammo Box is now the Weapons Cache, also a prop in MapMaker.
 - **Stairwells with railings.** The Stairwell tiles have a black metal railing along the upper flight's open side and an oak beam under the floor's edge where the stair is cut out; the open-under Stairwell (St. Jasper's double doors) has a square pillar under its raised steps and a railing on the first flight's open side. Every map with a Stairwell gets them.

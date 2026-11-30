@@ -247,6 +247,108 @@ QUEUE "Sound pass 2, restarted" (owner, 2026-11-28). Every new sound is a **Free
 
 **Campus** (`campus`, "Campus (quiet quad, birds)"): offered in MapMaker's Ambience, never chosen by theme; St. Jasper's uses it (docs/map-briefs/st_johns/steps-ambience-campus.json). A map's own choice of an outdoor bed (woods, campus, desert, jungle) turns to the night crickets after dark, as the theme's does.
 
+### Every map's bed (fix batch 2026-12-01)
+
+QUEUE Bugs "every map's ambience checked" (owner, 2026-11-29: Sunstone Crag played dripping water: its theme is the tomb's, whose bed is the cave). Each map's bed was listed (its own choice, else by theme, sky and scenery: `ambienceFor` in `packages/shared/src/map/ambience.ts`) and checked against its description. Changes:
+- **Two rules in the theme table**, each wrong for every map it touched: by the sea the industrial themes play the surf too (Iron Coast, Midnight Keel, Cormorant Isle, Shingle Point: beaches, a ship, an island; they played machinery), and a dry theme (ruins, temples, saloon) whose scenery is forest plays the woods, not desert wind (Backwoods Lodge, Jade Sanctum, Step Temple).
+- **Eleven maps' own Ambience, set in MapMaker** (Map properties → Time of day and weather → Ambience; the steps in `docs/map-briefs/ambience/steps-2026-12-01.json`): Sunstone Crag, Atomic Court and Flavius Rule → Desert; Capitol Mall, Glasswork Office, Grand Marquee and Serene City → City; Cradle of Idols, Serpent Gorge, Vinefall Sanctum and Primeval Park → Jungle.
+- **For the owner to approve** (marked "owner?" below; left as they are): a word per map, changed the same way in MapMaker.
+
+`packages/shared/test/soundPass2.test.ts` holds every map to this table (a new map adds its line).
+
+| Map | Theme | Bed | How |
+|---|---|---|---|
+| Apex Ring (`apex_ring`) | city (clear/city) | city | by theme |
+| Atomic Court (`atomic_court`) | garden (sunset/mesas) | desert | its own (MapMaker, this batch) |
+| Backwoods Lodge (`backwoods`) | saloon (cloudy/forest) | nature | by theme, new rule |
+| Blackout (`blackout`) | city (night/city) | city | by theme |
+| Breakyard (`breakyard`) | prototype (-/-) | none | by theme |
+| Bunker Cross (`bunker_cross`) | bunker (clear/mesas) | industrial | by theme; owner? outdoor bases among mesas: desert wind? |
+| Rockfall Canyon (`canyon`) | canyon (clear/mesas) | desert | by theme |
+| Capitol Mall (`capitol_mall`) | temple (sunset/city) | city | its own (MapMaker, this batch) |
+| Cedar Lane (`cedar_lane`) | suburban (clear/hills) | city | by theme |
+| Cinder Foundry (`cinder_foundry`) | factory (storm/mountains) | industrial | by theme |
+| Citadel (`citadel`) | castle (cloudy/mountains) | nature | by theme |
+| Coldwater Gulch (`coldwater_gulch`) | bunker (sunset/mountains) | industrial | by theme; owner? a grassy box canyon: desert wind or woods? |
+| Concrete Annex (`concrete_annex`) | bunker (overcast/hills) | industrial | by theme |
+| Creature Lab (`creature_lab`) | station (-/-) | station | by theme |
+| Crossroads (`crossroads`) | city (clear/city) | city | by theme |
+| Dead Reel (`dead_reel`) | manor (dusk/city) | nature | by theme; owner? a theatre in a city at dusk: city? |
+| Diamond Park (`diamond_park`) | city (night/city) | city | by theme |
+| Dockside Depot (`dockside_depot`) | factory (dusk/city) | industrial | by theme |
+| Dustwater (`dustwater`) | frontier (clear/mesas) | desert | by theme |
+| Eagle Spires (`eagle_spires`) | ruins (clear/peaks) | desert | by theme; owner? an alpine valley: woods or arctic wind? |
+| Environment Showcase (`env_showcase`) | prototype (-/-) | none | by theme |
+| Erosion (`erosion`) | jungle_temple (cloudy/forest) | jungle | by theme |
+| Express Lobby (`express_lobby`) | neon_megacity (night/city) | city | by theme |
+| Fernwood Moon (`fernwood_moon`) | forest (dusk/forest) | nature | by theme |
+| Flatpack Depot (`flatpack_depot`) | factory (dusk/city) | industrial | by theme |
+| Fort Meadow (`fort_meadow`) | garden (clear/hills) | nature | by theme |
+| Frost Basin (`frost_basin`) | arctic (snowy/peaks) | cold | by theme |
+| Gallows Yard (`gallows_yard`) | castle (night/forest) | night | by theme |
+| Glacier Line (`glacier_line`) | arctic (snowy/peaks) | cold | by theme |
+| Glasswork Office (`glasswork_office`) | lab (night/city) | city | its own (MapMaker, this batch) |
+| Grand Marquee (`grand_marquee`) | manor (night/city) | city | its own (MapMaker, this batch) |
+| Grid Rings (`grid_rings`) | station (night/none) | station | by theme |
+| Halcyon Station (`halcyon_station`) | orbital (space/none) | station | by theme |
+| Hollowmere Manor (`hollowmere_manor`) | manor (storm/hills) | nature | by theme |
+| Iron Coast (`iron_coast`) | military (sunset/ocean) | coast | by theme, new rule |
+| Iron Compound (`iron_compound`) | military (sunset/hills) | industrial | by theme; owner? a walled compound and trenches: desert wind or woods? |
+| Iron Maw (`iron_maw`) | factory (sunset/mesas) | industrial | by theme |
+| Midnight Keel (`iron_tide`) | bunker (night/ocean) | coast | by theme, new rule |
+| Cormorant Isle (`ironhold_prison`) | bunker (night/ocean) | coast | by theme, new rule |
+| Ironworks (`ironworks`) | industrial (-/-) | industrial | by theme |
+| Jade Sanctum (`jade_sanctum`) | temple (dusk/forest) | nature | by theme, new rule |
+| Cradle of Idols (`jungle_steps`) | ruins (-/-) | jungle | its own (MapMaker, this batch) |
+| The Vault (`m3_vault`) | factory (-/-) | industrial | by theme |
+| Outpost Siege (`m4_outpost`) | lab (-/-) | station | by theme; owner? a courtyard and an uplink: industrial? |
+| Maple Court (`maple_court`) | garden (sunset/hills) | nature | by theme |
+| Market Town (`market_town`) | medieval (cloudy/hills) | nature | by theme |
+| Mercy Ward (`mercy_ward`) | lab (night/city) | station | by theme; owner? a hospital at night: station hum kept |
+| Neon Galleria (`neon_galleria`) | neon (night/city) | city | by theme |
+| Neon Spire (`neon_spire`) | neon_megacity (night/city) | city | by theme |
+| Norman Shores (`norman_shores`) | garden (sunset/forest) | nature | by theme |
+| Obsidian Orb (`obsidian_orb`) | orbital (space/none) | station | by theme |
+| Pantry Raid (`pantry_raid`) | suburban (clear/none) | city | by theme; owner? a giant kitchen: none or a house hum? |
+| Pharaoh's Reach (`pharaohs_reach`) | egypt (clear/dunes) | desert | by theme |
+| Phase 0 Arena (`phase0_arena`) | prototype (-/-) | none | by theme |
+| Practice Range (`practice_range`) | prototype (-/-) | none | by theme |
+| Primeval Park (`primeval_park`) | forest (storm/forest) | jungle | its own (MapMaker, this batch) |
+| Pump Tower (`pump_tower`) | bunker (overcast/mountains) | industrial | by theme |
+| Qasr Medina (`qasr_medina`) | desert_city (clear/mesas) | desert | by theme |
+| Rail Stockyard (`rail_stockyard`) | factory (dusk/city) | industrial | by theme |
+| Ravenscroft Hall (`ravenscroft_hall`) | gothic_estate (storm/forest) | nature | by theme |
+| Razor Edge (`razor_edge`) | factory (storm/mountains) | industrial | by theme |
+| Reactor (`reactor`) | factory (cloudy/city) | industrial | by theme |
+| Riot Junction (`riot_junction`) | city (night/city) | city | by theme |
+| Runway Nine (`runway_nine`) | city (dusk/city) | city | by theme |
+| Saltmarsh Harbor (`saltmarsh_harbor`) | coastal (overcast/ocean) | coast | by theme |
+| Flavius Rule (`sandfall_colosseum`) | imperial (clear/volcano) | desert | its own (MapMaker, this batch) |
+| Sandgate (`sandgate`) | desert_city (clear/dunes) | desert | by theme |
+| Sandsweep Circuit (`sandsweep`) | canyon (clear/mesas) | desert | by theme |
+| Serene City (`serene_city`) | lab (clear/city) | city | its own (MapMaker, this batch) |
+| Serpent Gorge (`serpent_gorge`) | ruins (misty/forest) | jungle | its own (MapMaker, this batch) |
+| Shingle Point (`shingle_point`) | military (overcast/ocean) | coast | by theme, new rule |
+| Silo Complex (`silo_complex`) | bunker (-/-) | industrial | by theme |
+| Sky Islands (`sky_islands`) | garden (clear/peaks) | nature | by theme |
+| Skyward Yard (`skyward`) | station (-/-) | station | by theme |
+| St. Jasper's Military Academy (`st_johns`) | castle (clear/forest) | campus | its own (Campus, 11-30) |
+| Step Temple (`step_temple`) | ancient_temple (clear/forest) | nature | by theme, new rule |
+| Sunken Kingdom (`sunken_kingdom`) | egypt (sunset/dunes) | desert | by theme |
+| Sunstone Crag (`sunstone_crag`) | tomb (sunset/dunes) | desert | its own (MapMaker, this batch) |
+| Sushi Belt Sumo (`sushi_belt_sumo`) | neon_megacity (night/city) | city | by theme |
+| Breakthrough Range (`test_breakthrough`) | prototype (-/-) | none | by theme |
+| Coverage Test (`test_coverage`) | prototype (-/-) | none | by theme |
+| The Spillway (`the_spillway`) | military (clear/peaks) | industrial | by theme; owner? a dam in a gorge: industrial kept |
+| Training Range (`training_range`) | prototype (-/-) | none | by theme |
+| Twin Spires (`twin_spires`) | station (-/-) | station | by theme |
+| Underdrain (`underdrain`) | city (night/city) | city | by theme |
+| Undergate Transit (`undergate_transit`) | lab (night/none) | station | by theme |
+| Verdant Ziggurat (`verdant_ziggurat`) | jungle_temple (misty/forest) | jungle | by theme |
+| Vinefall Sanctum (`vinefall_sanctum`) | ancient_temple (misty/forest) | jungle | its own (MapMaker, this batch) |
+| Void Yard (`void_yard`) | station (space/none) | station | by theme |
+| Whiteout Station (`whiteout_station`) | snow_outpost (snowy/peaks) | cold | by theme |
+
 **Default sounds of the new and replaced weapons (checked 2026-11-28).** Every weapon's fire sound exists; none falls back to a missing `fire.<name>`. Still synthesised (no recorded pick yet): the Grenade Launcher (`fire.launcher.synth`, a Weapon Manager pick of 2026-11-23, while the recorded `fire.launcher` sits with the Sentry Gun), the Flare Gun (`fire.flare`), the Bubble Blaster (`fire.bubble`), the Laser Rifle (`fire.laser`), the Flak Cannon (`fire.flak`) and the Spear's throw (`throw`). Borrowed sounds: the Nailgun fires `door.open` (owner's pick), the Heart Taser `fire.goo`, the Medkit and Medi-Beam `pickup.health`, the Builder `land`, the Woodland SMG, Flintlock and Gilded Pistol share `fire.heavy.b` (the FN FAL). Longer than their fire rate allows within the 6 voices a sound gets (so your own reports are cut early): the Amarillo (`fire.rifle.m4`, 0.44 s at 30 a second), Flamethrower (`fire.flame.c`, 0.61 s at 20), Freeze Ray (`fire.freeze.b`, 0.51 s at 20) and Nailgun (`door.open`, 1.2 s at 12). Active sounds by default: the Bubble Blaster gas, the Singularity Cannon the pull, the Flare Gun a flare; the Goo Gun's goo and the Oil Slicker's oil are silent until lit (then a fire).
 
 ## Sonniss pass 4: every file in the picker (2026-11-29)

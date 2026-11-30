@@ -1,6 +1,6 @@
 {
   "format": "tiletrigger.map",
-  "formatVersion": 50,
+  "formatVersion": 57,
   "metadata": {
     "id": "atomic_court",
     "name": "Atomic Court",
@@ -19,26 +19,13 @@
     ],
     "release": {
       "mapId": "m_ug2hln4lgbbejjsi",
-      "versionId": "v_guxaewpna2qknowv",
-      "revision": 4,
-      "contentHash": "sha256:5b03fadbbcdb9759314b02ecc572c9c531d73cb1ada268b212929a169c50a647",
-      "schemaVersion": 50,
-      "releasedAt": "2026-11-24T13:03:34.241Z"
+      "versionId": "v_u3zsekfy3emdtodf",
+      "revision": 5,
+      "contentHash": "sha256:c75e530e740936a04ce962dc31e0b850be7b57648db32427c606d4a6faa53a21",
+      "schemaVersion": 57,
+      "releasedAt": "2026-11-30T13:20:49.122Z"
     },
-    "categories": [
-      {
-        "category": "temporal",
-        "tag": "modern"
-      },
-      {
-        "category": "environmental",
-        "tag": "desert"
-      },
-      {
-        "category": "fictional",
-        "tag": "classic"
-      }
-    ]
+    "category": "modern"
   },
   "classicStructure": {
     "cellSize": 8,
@@ -4208,5 +4195,6 @@
     ]
   },
   "weaponSet": "military",
-  "dependencies": []
+  "dependencies": [],
+  "ambience": "desert"
 }

@@ -1,6 +1,6 @@
 {
   "format": "tiletrigger.map",
-  "formatVersion": 50,
+  "formatVersion": 57,
   "metadata": {
     "id": "sunstone_crag",
     "name": "Sunstone Crag",
@@ -22,22 +22,13 @@
     ],
     "release": {
       "mapId": "m_d7xyzfbdralwsq6a",
-      "versionId": "v_toe4wltzd4ww4chn",
-      "revision": 4,
-      "contentHash": "sha256:3aab5b3c2dc87e2fc4a4582f9d08a8b4400472d7a189678fcec949465c18f775",
-      "schemaVersion": 50,
-      "releasedAt": "2026-11-23T17:02:50.565Z"
+      "versionId": "v_zfixfxwicb4kwv5h",
+      "revision": 5,
+      "contentHash": "sha256:f9e1094d2cbb5d4eaf8e15e507c658dd0250baea80084fb9923c1003cb2b8b6a",
+      "schemaVersion": 57,
+      "releasedAt": "2026-11-30T13:20:00.481Z"
     },
-    "categories": [
-      {
-        "category": "temporal",
-        "tag": "ancient"
-      },
-      {
-        "category": "environmental",
-        "tag": "desert"
-      }
-    ]
+    "category": "historic"
   },
   "classicStructure": {
     "cellSize": 8,
@@ -20757,5 +20748,6 @@
       12
     ]
   },
-  "dependencies": []
+  "dependencies": [],
+  "ambience": "desert"
 }
