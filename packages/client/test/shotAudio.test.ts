@@ -134,23 +134,30 @@ describe('long gun reports in a crowd', () => {
 
 describe('the fastest guns fire short cuts (docs/AUDIO.md, "Short cuts for the fastest guns")', () => {
   // A gun firing r shots a second keeps ceil(length × r) voices of its sound ringing; past the cap the oldest of your
-  // own is cut (a stutter on every shot). The Mounted MG (15/s) and the Machine Pistol (20/s) had long reports.
+  // own is cut (a stutter on every shot). The Mounted MG (15/s) and the Machine Pistol (20/s) had long reports; the
+  // owner's picks of 2026-11-29 (b) gave six more fast guns long ones, each now firing a short cut of that pick.
   const duration = (id: string) => {
     const files = lock.files.filter((f) => f.file.startsWith(`sounds/${id}_`));
     expect(files.length).toBeGreaterThan(0);
     return Math.max(...files.map((f) => f.duration));
   };
   const fast = [
-    { weapon: 'core.mount_mg', sound: 'fire.heavy.fast', long: 'fire.heavy' },
-    { weapon: 'core.machine_pistol', sound: 'fire.heavy.l86.fast', long: 'fire.heavy.l86' },
+    { weapon: 'core.mount_mg', sound: 'fire.heavy.5.fast', long: 'fire.heavy.5', min: 15 },
+    { weapon: 'core.machine_pistol', sound: 'fire.heavy.l86.fast', long: 'fire.heavy.l86', min: 15 },
+    { weapon: 'core.lmg', sound: 'fire.heavy.5.fast', long: 'fire.heavy.5', min: 15 },
+    { weapon: 'core.laser_rifle', sound: 'fire.laser.1.fast', long: 'fire.laser.1', min: 15 },
+    { weapon: 'core.nailgun', sound: 'fire.railgun.c.fast', long: 'fire.railgun.c', min: 8 },
+    { weapon: 'core.plasma', sound: 'fire.railgun.c.fast', long: 'fire.railgun.c', min: 8 },
+    { weapon: 'core.sentry_arc', sound: 'fire.pulse.2.fast', long: 'fire.pulse.2', min: 8 },
+    { weapon: 'core.arc_caster', sound: 'fire.arc.1.fast', long: 'fire.arc.1', min: 6 },
   ];
 
-  it.each(fast)('$weapon fires $sound, whose voices at its fire rate fit under the cap', ({ weapon, sound, long }) => {
+  it.each(fast)('$weapon fires $sound, whose voices at its fire rate fit under the cap', ({ weapon, sound, long, min }) => {
     const w = getWeapon(weapon);
     expect(w.view.sound).toBe(sound);
     expect(sound in manifest.sounds).toBe(true);
     const rate = 1 / (w.fireIntervalTicks * TICK_DT);
-    expect(rate).toBeGreaterThanOrEqual(15);
+    expect(rate).toBeGreaterThanOrEqual(min);
     expect(duration(sound) * rate).toBeLessThanOrEqual(MAX_PER_SOUND);
     // The long cut it came from stays for the slower guns, and would not have fit.
     expect(long in manifest.sounds).toBe(true);

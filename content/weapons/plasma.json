@@ -46,13 +46,15 @@
   "botRange": [3, 25],
   "view": {
     "model": "guns/plasma_rifle_orange.glb",
+    "reloadSound": "reload.scifi",
+    "impactSound": "fire.arc.c",
     "muzzleAt": [0, 0.085, 0.425],
     "held": { "medium": "guns/plasma_rifle_orange.medium.glb", "high": "guns/plasma_rifle_orange.high.glb" },
     "fallback": "weapons/plasma.glb",
     "viewOffset": [0.21, -0.21, 0.52],
     "tracer": "#7dffb0",
     "hold": { "style": "long", "grip": [0, -0.035, -0.18], "support": [0, 0.04, 0.2], "shoulder": [0, 0.03, -0.41] },
-    "sound": "fire.plasma.c"
+    "sound": "fire.railgun.c.fast"
   },
   "notes": {
     "description": "Fires glowing plasma bolts; the second trigger charges an orb with a big splash.",

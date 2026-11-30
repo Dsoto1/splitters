@@ -30,7 +30,7 @@
     "tracer": "#ffd36b",
     "hold": { "style": "long", "grip": [0, -0.04, -0.175], "support": [0, 0.02, 0.17], "shoulder": [0, 0.03, -0.38] },
     "muzzleAt": [0, 0.045, 0.39],
-    "sound": "fire.rifle.suppressed"
+    "sound": "fire.rifle.3"
   },
   "notes": {
     "description": "Every pull is a double tap: two rounds close together. Land both.",

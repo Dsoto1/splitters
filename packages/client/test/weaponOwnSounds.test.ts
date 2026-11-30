@@ -6,7 +6,7 @@ import { SessionAudio, explosionSoundOf, impactSoundOf, weaponSoundIds } from '.
 /** A weapon's own Explosion and Impact sounds (owner, 2026-11-24; the Weapon Manager picks them): none until picked. */
 const heard = () => {
   const played: { id: string; opts: PlayOptions }[] = [];
-  const audio = { play: (id: string, opts: PlayOptions = {}) => played.push({ id, opts }) } as unknown as AudioSystem;
+  const audio = { play: (id: string, opts: PlayOptions = {}) => played.push({ id, opts: { ...opts } }) } as unknown as AudioSystem;
   return { played, sfx: new SessionAudio(audio, () => 0) };
 };
 const launcher = CORE_WEAPONS['core.launcher']!;
@@ -19,22 +19,32 @@ afterEach(() => {
 });
 
 describe("weapons' own explosion and impact sounds", () => {
-  it("the Blaster X-42's energy crackle is the only one yet (2026-11-25): else the shared explosion, and no extra hit sound", () => {
-    expect(Object.values(CORE_WEAPONS).filter((w) => w.view.explosionSound || w.view.impactSound).map((w) => [w.id, w.view.explosionSound, w.view.impactSound])).toEqual([['core.blaster_x42', undefined, 'impact.energy']]);
+  it("the picks (the Blaster X-42's crackle, 2026-11-25; the owner's of 2026-11-29 (b)): else the shared explosion, and no extra hit sound", () => {
+    const own = Object.values(CORE_WEAPONS).filter((w) => w.view.explosionSound || w.view.impactSound);
+    expect(own.length).toBeGreaterThan(20);
+    const wanted = weaponSoundIds();
+    for (const w of own) for (const id of [w.view.explosionSound, w.view.impactSound]) if (id) expect(wanted.has(id), `${w.id} ${id}`).toBe(true);
     expect(impactSoundOf('core.blaster_x42')).toBe('impact.energy');
+    expect(impactSoundOf('core.railgun')).toBe('fire.railgun.d');
+    expect(explosionSoundOf('core.goo_gun')).toBe('fire.goo');
+    expect(explosionSoundOf('core.dynamite')).toBe('explosion.alt.2');
     expect(explosionSoundOf('core.launcher')).toBe('explosion');
     expect(explosionSoundOf('core.frag')).toBe('explosion');
     expect(explosionSoundOf(undefined)).toBe('explosion');
     expect(impactSoundOf('core.rifle')).toBeNull();
   });
 
-  it('a picked explosion plays in place of the shared one, the debris still under it; a throwable too', () => {
+  it('a picked explosion plays in place of the shared body, the other layers still under it; a throwable too', () => {
     launcher.view.explosionSound = 'explosion.vehicle';
     (frag as { explosionSound?: string }).explosionSound = 'impact.metal';
     const { played, sfx } = heard();
     sfx.event({ e: 'explode', s: 1, p: [0, 0, 0], r: 3, w: 'core.launcher' } as GameEvent, () => [], 0);
     sfx.event({ e: 'explode', s: 1, p: [0, 0, 0], r: 3, w: 'core.frag' } as GameEvent, () => [], 0);
-    expect(played.map((p) => p.id)).toEqual(['explosion.vehicle', 'explosion.debris', 'impact.metal', 'explosion.debris']);
+    // The body (the pick) captions; the crack and rumble layers ride as uncaptioned explosion.debris.
+    expect(played.filter((p) => p.opts.caption === undefined).map((p) => p.id)).toEqual(['explosion.vehicle', 'impact.metal']);
+    const layers = played.filter((p) => p.opts.caption !== undefined);
+    expect(layers.length).toBeGreaterThanOrEqual(2);
+    expect(layers.every((p) => p.opts.caption === 'explosion.debris' && p.id.startsWith('explosion.'))).toBe(true);
     expect(weaponSoundIds()).toContain('impact.metal');
   });
 
