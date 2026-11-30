@@ -228,6 +228,54 @@ function rail(x0: number, z0: number, x1: number, z1: number, y = 0): LocalBox {
   return x0 === x1 ? box(x0 - t, y, Math.min(z0, z1), x0 + t, y + 1, Math.max(z0, z1)) : box(Math.min(x0, x1), y, z0 - t, Math.max(x0, x1), y + 1, z0 + t);
 }
 
+/**
+ * A metal railing along a flight's open side or a landing's edge (the kit's `stairRail`; St. Jasper's step 15, owner
+ * 2026-11-28: "railings like we use elsewhere"): the Stair Railing prop's look as tile parts. `from` and `to` are
+ * [x, y, z] where its two posts stand (y the floor there: a landing, a step's top), straight along x or along z; the
+ * handrail runs `height` over the line between them, a low rail 0.4 m over it, and slim bars stand between the two
+ * every `pitch` m. Posts and rails collide (thin: shots pass between them) and are lattice, so they never block sight;
+ * the bars are drawn only. All of it in the tile's metal (its own, else the theme's, else iron).
+ */
+function stairRail(from: readonly number[], to: readonly number[], height = 1.1, pitch = 0.15): LocalBox[] {
+  const [x0, y0, z0] = from as [number, number, number];
+  const [x1, y1, z1] = to as [number, number, number];
+  const alongX = Math.abs(x1 - x0) >= Math.abs(z1 - z0);
+  const run = alongX ? x1 - x0 : z1 - z0;
+  const len = Math.abs(run);
+  if (!(len > 0)) return [];
+  // Across the line: the rail's centre (the other coordinate of `from`).
+  const c = alongX ? z0 : x0;
+  const rise = y1 - y0;
+  // A rolled box lifts its +x end, a pitched one its +z end.
+  const tilt = Math.atan(rise / run);
+  const long = len / Math.cos(tilt);
+  const metal = { paint: 'metal' as const };
+  const bar = (y: number, half: number, thick: number): LocalBox => {
+    const mu = alongX ? (x0 + x1) / 2 : (z0 + z1) / 2;
+    const b = alongX ? box(mu - long / 2, y - thick / 2, c - half, mu + long / 2, y + thick / 2, c + half) : box(c - half, y - thick / 2, mu - long / 2, c + half, y + thick / 2, mu + long / 2);
+    return { ...b, ...(alongX ? { roll: tilt } : { pitch: tilt }), ...metal, lattice: true };
+  };
+  const mid = (y0 + y1) / 2;
+  const out: LocalBox[] = [
+    // The handrail (flat, 0.08 m wide) and the low rail.
+    bar(mid + height - 0.02, 0.04, 0.04),
+    bar(mid + 0.4, 0.015, 0.03),
+  ];
+  // A post at each end, from its floor to the handrail.
+  for (const [x, y, z] of [[x0, y0, z0], [x1, y1, z1]] as const) out.push({ ...box(x - 0.03, y, z - 0.03, x + 0.03, y + height, z + 0.03), ...metal, lattice: true });
+  // Bars between the low rail and the handrail, evenly along the run.
+  const n = Math.max(1, Math.round(len / pitch));
+  for (let i = 1; i < n; i++) {
+    const t = i / n;
+    const u = (alongX ? x0 : z0) + run * t;
+    const y = y0 + rise * t;
+    const lo = y + 0.4;
+    const hi = y + height - 0.04;
+    out.push({ ...(alongX ? box(u - 0.01, lo, c - 0.01, u + 0.01, hi, c + 0.01) : box(c - 0.01, lo, u - 0.01, c + 0.01, hi, u + 0.01)), kind: 'trim', ...metal });
+  }
+  return out;
+}
+
 // ---------------------------------------------------------------- room options
 
 /** Room options stored on a placement (all optional: absent = the tile as designed). */
@@ -552,6 +600,7 @@ export type KitPart = { kind?: NonNullable<LocalBox['kind']>; yaw?: number; pitc
   | { flight: { axis: 'x' | 'z'; dir: 1 | -1; from: number; across: Pair; steps: number; base?: number; run?: number; floor?: number } }
   | { descending: { edge: number; across: Pair; steps: number; top: number; floor?: number; run?: number } }
   | { rail: { from: Pair; to: Pair; y?: number } }
+  | { stairRail: { from: readonly [number, number, number]; to: readonly [number, number, number]; height?: number; pitch?: number } }
   | { columns: { at: readonly Pair[]; half: number; y: Pair } }
   | { partition: { axis: 'x' | 'z'; at: number; from: number; to: number; gaps?: readonly Pair[]; y?: Pair; t?: number } }
   | { lamp: { at: Pair; dir: 1 | -1 } }
@@ -732,6 +781,11 @@ function kitPartBoxes(p: KitPart, spec: TileSpec): LocalBox[] {
     const d = p.descending;
     out = descending(d.edge, d.across[0], d.across[1], d.steps, d.top, d.floor ?? 0, d.run ?? 0.5);
   } else if ('rail' in p) out = [rail(p.rail.from[0], p.rail.from[1], p.rail.to[0], p.rail.to[1], p.rail.y ?? 0)];
+  else if ('stairRail' in p) {
+    // Its posts and rails collide, its bars are drawn only (they keep their trim kind whatever the part says).
+    const r = stairRail(p.stairRail.from, p.stairRail.to, p.stairRail.height, p.stairRail.pitch);
+    return p.kind ? r.map((b) => (b.kind === 'trim' ? b : { ...b, kind: p.kind })) : r;
+  }
   else if ('columns' in p) {
     const { half: h, y } = p.columns;
     out = p.columns.at.map(([x, z]) => box(x - h, y[0], z - h, x + h, y[1], z + h));

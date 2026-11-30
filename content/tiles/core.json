@@ -483,9 +483,11 @@
       "solids": [
         {"flight":{"axis":"x","dir":1,"from":-1.9,"across":[-3.5,0],"steps":8,"base":0,"run":0.45}},
         {"box":[1.7,0,-3.5,3.5,2,3.5]},
-        {"flight":{"axis":"x","dir":-1,"from":1.7,"across":[0,3.5],"steps":8,"base":2,"run":0.45}}
+        {"flight":{"axis":"x","dir":-1,"from":1.7,"across":[0,3.5],"steps":8,"base":2,"run":0.45}},
+        {"stairRail":{"from":[1.25,2.25,0.04],"to":[-1.9,4,0.04]}},
+        {"box":[-2.15,3.25,-3.5,-1.9,3.5,3.5],"surface":{"material":"core.oak_beam"}}
       ],
-      "notes": {"design":"Two flights side by side (no stairwell gap), joined by a landing at 2 m."}
+      "notes": {"design":"Two flights side by side (no stairwell gap), joined by a landing at 2 m St. Jasper's step 15 (owner, 2026-11-28: \"railings like we use elsewhere\", \"a wood log detail on the underside\"): a black metal railing (the tile's Metal paint, `stairRail`: posts and rails collide, thin, so shots pass between them, and never block sight; the bars are drawn only) along the upper flight's open side, from its second step (a post on the half landing would cut the turn out of the bots' navmesh) to the top; an oak beam under the upper floor's edge where the stair is cut out of it, wall to wall."}
     },
     {
       "id": "core.stairwell_open_under",
@@ -502,9 +504,13 @@
         {"flight":{"axis":"x","dir":1,"from":-1.9,"across":[-3.5,0],"steps":8,"base":0,"run":0.45}},
         {"box":[1.7,0,-3.5,3.5,2,3.5]},
         {"flight":{"axis":"x","dir":-1,"from":1.7,"across":[0,3.5],"steps":3,"base":2,"run":0.45}},
-        {"flight":{"axis":"x","dir":-1,"from":0.35,"across":[0,3.5],"steps":5,"base":2.75,"run":0.45,"floor":2.75}}
+        {"flight":{"axis":"x","dir":-1,"from":0.35,"across":[0,3.5],"steps":5,"base":2.75,"run":0.45,"floor":2.75}},
+        {"stairRail":{"from":[1.25,2.25,0.04],"to":[-1.9,4,0.04]}},
+        {"box":[-1.9,0,-0.175,-1.55,2.75,0.175]},
+        {"stairRail":{"from":[-1.55,0.194,-0.04],"to":[0.35,1.25,-0.04]}},
+        {"box":[-2.15,3.25,-3.5,-1.9,3.5,3.5],"surface":{"material":"core.oak_beam"}}
       ],
-      "notes": {"design":"St. John's step 14 (the 7c double door, owner 2026-11-21: 'the under stair could be removed to make room for a larger double door'). The Stairwell, cell for cell, but the upper flight's top five steps (2.25 m of its length, x 0.35 to -1.9) stand on a floor of their own 2.75 m up instead of solid to the floor: standing room under them, beside the tile's north side. The three low steps stay solid. A Stair End Bay (3 floors) swaps it in for its First-floor door: Double door."}
+      "notes": {"design":"St. John's step 14 (the 7c double door, owner 2026-11-21: 'the under stair could be removed to make room for a larger double door'). The Stairwell, cell for cell, but the upper flight's top five steps (2.25 m of its length, x 0.35 to -1.9) stand on a floor of their own 2.75 m up instead of solid to the floor: standing room under them, beside the tile's north side. The three low steps stay solid. A Stair End Bay (3 floors) swaps it in for its First-floor door: Double door. St. Jasper's step 15 (owner, 2026-11-28: \"railings like we use elsewhere\", \"a wood log detail on the underside\"): a black metal railing (the tile's Metal paint, `stairRail`: posts and rails collide, thin, so shots pass between them, and never block sight; the bars are drawn only) along the upper flight's open side, from its second step (a post on the half landing would cut the turn out of the bots' navmesh) to the top; an oak beam under the upper floor's edge where the stair is cut out of it, wall to wall. Under the raised steps, a pillar 0.35 m square from the floor to them at the first flight's foot (owner: \"a simple cubed pillar that runs from end of stairs up to the other stairs\"), and a railing on the first flight's side open to the room under them, from the pillar to the solid steps."}
     },
     {
       "id": "core.stairwell_basement",
@@ -520,10 +526,12 @@
       "solids": [
         {"flight":{"axis":"x","dir":1,"from":-1.9,"across":[-3.5,0],"steps":8,"base":0,"run":0.45}},
         {"box":[1.7,0,-3.5,3.5,2,3.5]},
-        {"flight":{"axis":"x","dir":-1,"from":1.7,"across":[0,3.5],"steps":8,"base":2,"run":0.45}}
+        {"flight":{"axis":"x","dir":-1,"from":1.7,"across":[0,3.5],"steps":8,"base":2,"run":0.45}},
+        {"stairRail":{"from":[1.25,2.25,0.04],"to":[-1.9,4,0.04]}},
+        {"box":[-2.15,3.25,-3.5,-1.9,3.5,3.5],"surface":{"material":"core.oak_beam"}}
       ],
       "bore": {"cut":[[-4,0.3,-4,4,7.5,4]],"sky":true},
-      "notes": {"design":"St. John's step 7b (DeKoven's basement: the Basement Stair Bay). The Stairwell, cell for cell, with the ground's surface cut out of its cell (map/groundBore.ts: a cut box from just over its floor to 3.5 m over the floor above). A basement 4 m down is deeper than the ground is lowered under floors (3 m: settle.ts FLOOR_REACH), so under a plain Stairwell the ground would lie across the flights; and Cut ground to floors would dig a pit that slopes into the rooms beside it. Its floors pull no ground down (a bored piece's never do) and nothing else of the ground changes: the rooms round it keep theirs. Open to the sky as bores go (`sky`): it is a way out itself, so no portal is offered on it."}
+      "notes": {"design":"St. John's step 7b (DeKoven's basement: the Basement Stair Bay). The Stairwell, cell for cell, with the ground's surface cut out of its cell (map/groundBore.ts: a cut box from just over its floor to 3.5 m over the floor above). A basement 4 m down is deeper than the ground is lowered under floors (3 m: settle.ts FLOOR_REACH), so under a plain Stairwell the ground would lie across the flights; and Cut ground to floors would dig a pit that slopes into the rooms beside it. Its floors pull no ground down (a bored piece's never do) and nothing else of the ground changes: the rooms round it keep theirs. Open to the sky as bores go (`sky`): it is a way out itself, so no portal is offered on it. Its railing and beam as the Stairwell's (step 15)."}
     },
     {
       "id": "core.hall_tall",
