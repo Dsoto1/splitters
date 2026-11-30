@@ -495,6 +495,16 @@ export interface WeaponDefinition {
    * loses `block` of its damage (0..1). Blasts and hazards with no attacker, and hits from behind, get through.
    */
   guard?: { block: number; arc: number };
+  /**
+   * A shield worn on the off (left) arm (docs/ARSENAL.md, "The shield arm"): drawn there, out to the side, in first and
+   * third person; in hand by itself the right hand is free. Only with `guard`.
+   */
+  offhand?: true;
+  /**
+   * A one-handed blade: while it is in hand, a shield you carry (`offhand`) is on your left arm and guards as if it
+   * were in hand (sim/offhand.ts).
+   */
+  withShield?: true;
   /** A grapple: fired at a surface within `range`, it yanks you toward the hook point at about `speed` m/s. */
   grapple?: { speed: number };
   alt?: AltFire;

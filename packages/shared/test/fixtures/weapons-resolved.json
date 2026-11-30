@@ -9,6 +9,7 @@
     "category": "melee",
     "kind": "melee",
     "slot": 1,
+    "withShield": true,
     "damage": 55,
     "fireIntervalTicks": 30,
     "range": 2.2,
@@ -4383,6 +4384,7 @@
     "category": "melee",
     "kind": "melee",
     "slot": 1,
+    "withShield": true,
     "fireMode": "semi",
     "damage": 60,
     "fireIntervalTicks": 30,
@@ -7220,6 +7222,7 @@
     "category": "melee",
     "kind": "melee",
     "slot": 1,
+    "withShield": true,
     "fireMode": "semi",
     "damage": 36,
     "fireIntervalTicks": 16,
@@ -7383,6 +7386,7 @@
      "block": 0.6,
      "arc": 120
     },
+    "offhand": true,
     "handling": {
      "move": 0.92
     },
@@ -7401,9 +7405,9 @@
      },
      "fallback": "weapons/knife.glb",
      "viewOffset": [
-      0.34,
-      -0.46,
-      0.7
+      0.6,
+      -0.47,
+      0.74
      ],
      "tracer": "#ffd36b",
      "sound": "fire.knife",
@@ -7596,6 +7600,7 @@
      "block": 0.6,
      "arc": 120
     },
+    "offhand": true,
     "handling": {
      "move": 0.93
     },
@@ -7614,9 +7619,9 @@
      },
      "fallback": "weapons/knife.glb",
      "viewOffset": [
-      0.34,
-      -0.44,
-      0.66
+      0.6,
+      -0.45,
+      0.72
      ],
      "tracer": "#d9b25a",
      "sound": "fire.knife",
@@ -7675,6 +7680,7 @@
      "block": 0.7,
      "arc": 110
     },
+    "offhand": true,
     "handling": {
      "move": 0.88
     },
@@ -7693,9 +7699,9 @@
      },
      "fallback": "weapons/knife.glb",
      "viewOffset": [
-      0.4,
-      -0.56,
-      0.85
+      0.62,
+      -0.5,
+      0.78
      ],
      "tracer": "#36d8ff",
      "sound": "fire.knife",
@@ -7754,6 +7760,7 @@
      "block": 0.55,
      "arc": 120
     },
+    "offhand": true,
     "handling": {
      "move": 0.95
     },
@@ -7772,9 +7779,9 @@
      },
      "fallback": "weapons/knife.glb",
      "viewOffset": [
-      0.34,
-      -0.5,
-      0.7
+      0.56,
+      -0.56,
+      0.72
      ],
      "tracer": "#e8e0d0",
      "sound": "fire.knife",
@@ -7819,6 +7826,7 @@
     "category": "melee",
     "kind": "melee",
     "slot": 1,
+    "withShield": true,
     "fireMode": "semi",
     "damage": 55,
     "fireIntervalTicks": 24,
@@ -7875,6 +7883,112 @@
     "handling": {
      "move": 1,
      "sprintExit": 0
+    },
+    "head": 2,
+    "legs": 0.75,
+    "arms": 0.9
+   }
+  },
+  {
+   "code": 72,
+   "id": "core.heat_rpg",
+   "def": {
+    "id": "core.heat_rpg",
+    "displayName": "Heat-Seeker",
+    "category": "explosive",
+    "kind": "projectile",
+    "slot": 8,
+    "fireIntervalTicks": 48,
+    "range": 0,
+    "magazine": 1,
+    "reserveMax": 6,
+    "pickupAmmo": 3,
+    "reloadTicks": 70,
+    "raiseTicks": 34,
+    "handling": {
+     "move": 0.9,
+     "sprintExit": 12
+    },
+    "botDesirability": 0.8,
+    "botRange": [
+     10,
+     50
+    ],
+    "vehicleDamage": 2,
+    "ammo": "explosive",
+    "projectile": {
+     "speed": 22,
+     "gravity": 0,
+     "fuseSeconds": 5,
+     "splashRadius": 4,
+     "splashDamage": 95,
+     "splashEdgeDamage": 15,
+     "selfDamageScale": 0.6,
+     "visual": "rocket",
+     "impactDamage": 30,
+     "homing": {
+      "turnRate": 2.2,
+      "range": 55
+     }
+    },
+    "damage": 0,
+    "pellets": 1,
+    "spread": 0,
+    "view": {
+     "model": "guns/rpg7.glb",
+     "held": {
+      "medium": "guns/rpg7.medium.glb",
+      "high": "guns/rpg7.high.glb"
+     },
+     "fallback": "weapons/rockets.glb",
+     "muzzleAt": [
+      0,
+      0.04,
+      0.47
+     ],
+     "viewOffset": [
+      0.24,
+      -0.305,
+      0.415
+     ],
+     "tracer": "#ff6a3d",
+     "sound": "fire.rockets",
+     "hold": {
+      "style": "long",
+      "grip": [
+       0,
+       -0.055,
+       0.085
+      ],
+      "support": [
+       0,
+       -0.005,
+       0.2
+      ],
+      "shoulder": [
+       0,
+       0.04,
+       -0.3
+      ]
+     }
+    }
+   },
+   "gunplay": {
+    "family": null,
+    "ballistic": null,
+    "accuracy": null,
+    "kick": null,
+    "reload": {
+     "type": "magazine",
+     "tactical": 70,
+     "empty": 70,
+     "out": 0.35,
+     "in": 1
+    },
+    "falloff": null,
+    "handling": {
+     "move": 0.9,
+     "sprintExit": 12
     },
     "head": 2,
     "legs": 0.75,
@@ -7943,6 +8057,7 @@
   "core.guided",
   "core.singularity",
   "core.blast_rockets",
+  "core.heat_rpg",
   "core.plasma",
   "core.arc_caster",
   "core.flamethrower",
