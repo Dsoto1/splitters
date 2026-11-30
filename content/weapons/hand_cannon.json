@@ -30,7 +30,7 @@
     "tracer": "#ffd08a",
     "hold": { "style": "pistol", "grip": [0, -0.027, -0.088], "support": [-0.02, -0.037, -0.078], "rake": 14 },
     "muzzleAt": [0, 0.042, 0.135],
-    "sound": "fire.pistol.c"
+    "sound": "fire.revolver"
   },
   "notes": {
     "description": "A heavy semi-automatic with a huge round: slow to fire, brutal when it lands.",

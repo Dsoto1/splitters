@@ -83,7 +83,7 @@ describe('lazy loading', () => {
     expect(a.total).toBe(eager);
     a.want(['fire.rifle.famas', 'fire.rifle', 'no.such.sound']);
     expect(a.total).toBe(eager + 1);
-    expect(weaponSoundIds().has('fire.rifle')).toBe(true);
+    expect(weaponSoundIds().has('fire.rifle.ak74')).toBe(true);
     expect(weaponSoundIds().has('reload.start')).toBe(false);
   });
 });

@@ -2572,3 +2572,15 @@ html.touch .bumper-btn .bumper-arrow { display: inline-flex; align-items: center
   .story-tile { flex-direction: row; gap: 8px; padding: 6px 10px; }
   .story-tile b { font-size: 18px; }
 }
+/* A first launch's line (firstLaunch.ts): small, steady, under the menu's entries; never a flash. */
+.setup-note { position: absolute; left: 50%; bottom: 52px; transform: translateX(-50%); z-index: 4; display: flex; align-items: center; gap: 10px; max-width: calc(100vw - 32px); padding: 6px 8px 6px 12px; background: rgba(11, 15, 26, 0.86); border: 1px solid var(--line); border-left: 3px solid var(--cyan); font-size: 13px; color: var(--text); }
+.setup-note span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.setup-note button { flex: none; min-height: 28px; padding: 2px 8px; font-size: 12px; background: transparent; border: 1px solid var(--line); color: var(--text); }
+.setup-note .setup-note-close { min-width: 28px; }
+/* A short screen (a phone sideways): under the menu's entries on the left, clear of the featured map. */
+@media (max-height: 520px) {
+  .setup-note { left: calc(16px + env(safe-area-inset-left)); transform: none; bottom: 44px; max-width: min(340px, 46vw); padding: 4px 6px 4px 10px; gap: 6px; font-size: 11px; }
+  .setup-note span { white-space: normal; }
+  .setup-note button { min-height: 26px; padding: 2px 6px; font-size: 10px; }
+}
+

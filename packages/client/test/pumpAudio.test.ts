@@ -31,7 +31,7 @@ describe('pump after the shot', () => {
   it('your own shot: the report now, the pump cycle.at later (and after a slow frame, as late again)', () => {
     const { played, sfx } = heard();
     sfx.localShot(shotgun, false, 0.02);
-    expect(played.map((p) => p.id)).toEqual(['fire.shotgun', 'fire.shotgun.pump']);
+    expect(played.map((p) => p.id)).toEqual([shotgun.view.sound, 'fire.shotgun.pump']);
     expect(played[1]!.opts.delay).toBeCloseTo(0.02 + shotgun.view.cycle!.at);
     expect(played[1]!.opts.at).toBeUndefined();
   });

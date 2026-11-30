@@ -5,6 +5,7 @@
   "category": "melee",
   "kind": "melee",
   "slot": 1,
+  "withShield": true,
   "fireMode": "semi",
   "damage": 36,
   "fireIntervalTicks": 16,
@@ -23,8 +24,9 @@
     "fallback": "weapons/knife.glb",
     "viewOffset": [0.26, -0.28, 0.42],
     "tracer": "#ffffff",
-    "sound": "fire.knife",
-    "hold": { "style": "melee", "grip": [0, 0, -0.33] }
+    "sound": "weapon.swing.6",
+    "hold": { "style": "melee", "grip": [0, 0, -0.33] },
+    "impactSound": "impact.melee.16"
   },
   "notes": {
     "description": "The quick blade: light, fast cuts, and you run a little faster holding it.",

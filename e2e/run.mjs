@@ -4113,6 +4113,10 @@ async function editorSkyWeatherChecks(browser) {
   const undone = await page.evaluate(() => window.__editor.doc.weather?.fog ?? null);
   check(undone === 0, `Undo takes back one weather step (fog ${undone})`);
   await page.keyboard.press('Control+y');
+  // Ambience (map format v57): the map names its own bed, one undo step (campus: fix batch 2026-11-30b).
+  await page.selectOption('#ed-ambience', 'campus');
+  const amb = await page.evaluate(() => ({ doc: window.__editor.doc.ambience ?? null, undo: window.__editor.history.undoLabel ?? null }));
+  check(amb.doc === 'campus' && /Campus/.test(amb.undo ?? ''), `Ambience: Campus sets the map's bed (${JSON.stringify(amb)})`);
   // TEST: the match starts with the map's weather (and its time).
   await page.keyboard.press('F5');
   const playing = await page.waitForFunction(() => window.__cs?.local && window.__testStartMs, null, { timeout: T(90000) }).then(() => true, () => false);
@@ -6361,6 +6365,28 @@ async function offlineFlow(browser) {
   await page.waitForFunction(() => window.__audio.stats.played > 0, null, { timeout: T(20000) }).catch(() => {});
   const played = await page.evaluate(() => window.__audio.stats.played);
   check(played > 0, `match events play sounds (${played} played)`);
+  // Layered explosions (audio/explosionLayers.ts): a rocket-sized blast 30 m off plays its body, a fading crack, the
+  // far rumble a sound-travel later (30 m / 343 m/s) under a low-pass, and debris; only the body captions.
+  const boom = await page.evaluate(() => {
+    const a = window.__audio;
+    const heard = [];
+    const play = a.play;
+    a.play = function (id, o = {}) {
+      heard.push({ id, delay: o.delay ?? 0, lowpass: o.lowpass ?? 20000, caption: o.caption ?? null });
+      return play.call(this, id, o);
+    };
+    const before = a.stats.played + a.stats.dropped;
+    const e = a.earAt;
+    try {
+      window.__cs.sfx.event({ e: 'explode', s: -1, p: [e.x + 30, e.y, e.z], r: 6 }, () => [], performance.now());
+    } finally {
+      a.play = play;
+    }
+    return { heard, mixed: a.stats.played + a.stats.dropped - before };
+  });
+  const rumble = boom.heard.find((h) => h.delay > 0.05 && h.lowpass < 20000);
+  const bodies = boom.heard.filter((h) => h.caption === null);
+  check(boom.heard.length >= 4 && boom.mixed >= 4 && bodies.length === 1 && boom.heard.filter((h) => h.caption === 'explosion.debris').length === boom.heard.length - 1 && !!rumble && Math.abs(rumble.delay - 30 / 343) < 0.01, `a big blast plays its layers: body, crack, delayed low-passed rumble, debris (${JSON.stringify(boom)})`);
   // The owner's announcer lines load after the game's sounds, and decode (Ogg Opus).
   await page.waitForFunction(() => window.__audio.stats.voice + window.__audio.stats.voiceFailed >= 38, null, { timeout: T(30000) }).catch(() => {});
   const voice = await page.evaluate(() => ({ voice: window.__audio.stats.voice, failed: window.__audio.stats.voiceFailed }));
@@ -15814,6 +15840,24 @@ async function armoryFlow(browser) {
     const kept = await page.evaluate(() => JSON.parse(localStorage.getItem('tiletrigger.optics') ?? '{}')['core.sniper-mz'] ?? null);
     check(fitted && kept === 'suppressor', `the Sniper Rifle takes a suppressor on its muzzle in the Armory: drawn on the gun (${fitted}), kept with the picks (${kept})`);
     await page.selectOption('#armory-attach-muzzle', '').catch(() => {});
+    // The Gunsmith (docs/ARSENAL.md, "Gunsmith"): the gun's slots on one page, the gun turning by itself; a pick goes on
+    // the gun and moves its stats against its own; Esc back to the Armory.
+    await page.click('#armory-gunsmith');
+    const smithOpen = await page.waitForFunction(() => !document.getElementById('gunsmith')?.hidden && document.getElementById('armory-grid')?.hidden && document.querySelectorAll('#gunsmith .gunsmith-slot').length >= 3, null, { timeout: T(10000) }).then(() => true, () => false);
+    const slots = await page.evaluate(() => [...document.querySelectorAll('#gunsmith .gunsmith-slot')].map((c) => c.dataset.slot));
+    const ya = await yaw(page);
+    await frames(page, 30);
+    const yb = await yaw(page);
+    await page.click('#gunsmith .gunsmith-slot[data-slot="muzzle"]').catch(() => {});
+    await page.click('#gunsmith .gunsmith-choice[data-choice="compensator"]').catch(() => {});
+    const smithFitted = await page.waitForFunction(() => window.__front.scene.scene.transformNodes.some((n) => n.name === 'attachment_muzzle' && n.getChildMeshes().length > 0), null, { timeout: T(30000) }).then(() => true, () => false);
+    const moved = await page.evaluate(() => ({ steady: document.querySelector('#armory-stats .stat-row[data-stat="recoil"]')?.dataset.change, text: document.querySelector('#armory-stats .stat-row[data-stat="recoil"] .stat-val')?.textContent, kept: JSON.parse(localStorage.getItem('tiletrigger.optics') ?? '{}')['core.sniper-mz'] ?? null }));
+    check(smithOpen && slots.includes('muzzle') && slots[slots.length - 1] === 'camo' && ya !== null && yb !== null && Math.abs(yb - ya) > 0.02 && smithFitted && moved.steady === '1' && moved.kept === 'compensator', `the Gunsmith shows the Sniper Rifle's slots (${slots}), turns it by itself (${ya?.toFixed(2)} → ${yb?.toFixed(2)}), puts a compensator on it (${smithFitted}) with its Stability moved against its own (${JSON.stringify(moved)})`);
+    await snap(page, 'gunsmith-desktop');
+    await page.click(`#gunsmith .gunsmith-choice[data-choice=""]`).catch(() => {});
+    await page.keyboard.press('Escape');
+    const smithBack = await page.waitForFunction(() => document.getElementById('gunsmith')?.hidden && !document.getElementById('armory-grid')?.hidden && !document.getElementById('menu').hidden, null, { timeout: T(5000) }).then(() => true, () => false);
+    check(smithBack, `Esc leaves the Gunsmith for the Armory's grid, still in the Armory (${smithBack})`);
     // Drag to turn.
     const y0 = await yaw(page);
     const box = await page.locator('.armory-spin').boundingBox();
@@ -15879,6 +15923,81 @@ async function armoryFlow(browser) {
     });
     check(shot && sheet.open && sheet.tryShown && sheet.scroll, `phone sideways: a tap shows the weapon and brings up the details sheet with Try it in the range, no sideways scroll (${shot}, ${JSON.stringify(sheet)})`);
     await snap(page, 'armory-phone-sheet');
+    await context.close();
+  }
+  check(errors.length === 0, `no page errors (${errors.join('; ')})`);
+}
+
+/**
+ * First-launch auto-setup (owner's request, 2026-11-29; src/firstLaunch.ts): a first launch (nothing saved) picks the
+ * graphics and render scale for the device and keeps them, and says so in one steady line on the menu with Options and
+ * ✕; the next launch shows nothing; saved settings are never changed. Browser tests skip it unless they ask
+ * (&firstlaunch=1). Then a phone held sideways: Low, touch controls. FIRSTLAUNCH_PICS=<dir>: pictures.
+ */
+async function firstlaunchFlow(browser) {
+  const pics = process.env.FIRSTLAUNCH_PICS;
+  const errors = [];
+  const menu = (page) => page.waitForFunction(() => window.__front && !document.getElementById('menu').hidden, null, { timeout: T(60000) });
+  // (The runner keeps every page on Low graphics, saved, until a page saves its own: not on a first launch here.)
+  const fresh = (context) => context.addInitScript(() => {
+    if (!localStorage.getItem('tiletrigger.setup')) localStorage.removeItem('tiletrigger.graphics');
+  });
+  const note = (page) => page.evaluate(() => {
+    const n = document.getElementById('setup-note');
+    const r = n?.getBoundingClientRect();
+    return { text: n?.textContent ?? null, inside: !!r && r.left >= 0 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1, graphics: localStorage.getItem('tiletrigger.graphics'), scale: localStorage.getItem('tiletrigger.renderScale') };
+  });
+  {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+    await fresh(context);
+    const page = await context.newPage();
+    livePages.add(page);
+    page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
+    // A test page that doesn't ask: nothing set up, nothing shown.
+    await page.goto(`${CLIENT}/?test=1&name=Tester`);
+    await menu(page);
+    const quiet = await note(page);
+    check(quiet.text === null && quiet.graphics === null, `a browser test sees no first-launch setup unless it asks (${JSON.stringify(quiet)})`);
+    await page.goto(`${CLIENT}/?test=1&name=Tester&firstlaunch=1`);
+    await menu(page);
+    const first = await note(page);
+    // (This runner draws in software: its chip reads low.)
+    check(/Set up for this computer: Low graphics/.test(first.text ?? '') && first.inside && first.graphics === 'low' && first.scale === 'performance', `a first launch sets up for the device and says so on the menu (${JSON.stringify(first)})`);
+    if (pics) await page.screenshot({ path: `${pics}/firstlaunch-desktop.png` });
+    await page.click('#setup-note-close');
+    const closed = await page.evaluate(() => !document.getElementById('setup-note'));
+    await page.goto(`${CLIENT}/?test=1&name=Tester&firstlaunch=1`);
+    await menu(page);
+    const again = await note(page);
+    check(closed && again.text === null && again.graphics === 'low', `✕ closes the line, and the next launch shows none (${closed}, ${JSON.stringify(again)})`);
+    await context.close();
+  }
+  {
+    // Saved settings stay as they are.
+    const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+    await context.addInitScript(() => {
+      if (!localStorage.getItem('tiletrigger.setup')) localStorage.setItem('tiletrigger.graphics', 'high');
+    });
+    const page = await context.newPage();
+    livePages.add(page);
+    page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
+    await page.goto(`${CLIENT}/?test=1&name=Tester&firstlaunch=1`);
+    await menu(page);
+    const kept = await note(page);
+    check(kept.text === null && kept.graphics === 'high' && kept.scale === null, `a player's saved graphics are kept, nothing set up over them (${JSON.stringify(kept)})`);
+    await context.close();
+  }
+  {
+    const context = await browser.newContext({ viewport: { width: 915, height: 412 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
+    await fresh(context);
+    const page = await context.newPage();
+    livePages.add(page);
+    page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
+    await page.goto(`${CLIENT}/?test=1&name=Tester&firstlaunch=1`);
+    await menu(page);
+    const phone = await note(page);
+    check(/Set up for this phone: Low graphics · touch controls/.test(phone.text ?? '') && phone.inside && phone.scale === 'performance', `phone sideways: a first launch sets up a phone, the line on screen (${JSON.stringify(phone)})`);
+    if (pics) await page.screenshot({ path: `${pics}/firstlaunch-phone.png` });
     await context.close();
   }
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
@@ -17298,7 +17417,7 @@ async function weaponmanagerFlow(browser) {
     const all = [...document.querySelectorAll('#wm-list .wm-card[data-throwable]')];
     return { n: all.length, without: all.filter((c) => !c.querySelector('.wm-pic img')).map((c) => c.dataset.throwable), vortex: document.querySelector('#wm-list .wm-card[data-throwable="vortex"] .wm-line')?.textContent ?? '' };
   });
-  check(thrown.n >= 10 && !thrown.without.length && /Active: Gravity pull/.test(thrown.vortex), `every throwable shows its picture and the Gravity Grenade its active sound (${JSON.stringify(thrown)})`);
+  check(thrown.n >= 10 && !thrown.without.length && /Active: Vortex: vacuum suck \(loop\)/.test(thrown.vortex), `every throwable shows its picture and the Gravity Grenade its active sound (${JSON.stringify(thrown)})`);
   await page.click('#wm-list .wm-card[data-throwable="vortex"]');
   await page.waitForSelector('#wm-throwable [data-pick="active"]', { timeout: T(5000) });
   await page.click('#wm-throwable [data-pick="active"]');
@@ -18767,7 +18886,7 @@ try {
   const open = instrumentBrowser(browser);
   // E2E_ONLY=editor,characters runs a subset; E2E_SHARD=2/8 one of CI's parallel groups (balanced by e2e/timings.json;
   // CI's plan job passes each shard's flows in E2E_ONLY itself).
-  const flows = { editor: editorFlow, editorux: editoruxFlow, editorpieces: editorpiecesFlow, editortools: editortoolsFlow, editorenv: editorenvFlow, offline: offlineFlow, mobile: mobileFlow, iphone: iphoneFlow, ipad: ipadFlow, vault: vaultFlow, outpost: outpostFlow, sandgate: sandgateFlow, citadel: citadelFlow, canyon: canyonFlow, scenery: sceneryFlow, setpieces: setpiecesFlow, physicsfx: physicsfxFlow, blastview: blastviewFlow, beams: beamsFlow, tracers: tracersFlow, tracers2: tracers2Flow, tracers3: tracers3Flow, teams: teamsFlow, colourvision: colourvisionFlow, weaponsets: weaponsetsFlow, ctf: ctfFlow, forts: fortsFlow, breakthrough: breakthroughFlow, roulette: rouletteFlow, arsenal: arsenalFlow, vehicles: vehiclesFlow, traffic: trafficFlow, zombies: zombiesFlow, classes: classesFlow, coverage: coverageFlow, ...Object.fromEntries(MAP_FLOWS.map((name, part) => [name, (b) => mapsFlow(b, part)])), firstperson: firstpersonFlow, ...Object.fromEntries(CHARACTER_FLOWS.map((name, part) => [name, (b) => charactersFlow(b, part)])), online: onlineFlow, hostgame: hostgameFlow, hostcontrols: hostcontrolsFlow, party: partyFlow, lobby: lobbyFlow, community: communityFlow, handoff: handoffFlow, dedicatedhost: dedicatedhostFlow, hostpage: hostpageFlow, webgpu: webgpuFlow, visual: visualFlow, environment: environmentFlow, ...Object.fromEntries(FLASHING_FLOWS.map((name) => [name, flashingFlow(name)])), newplayer: newplayerFlow, story: storyFlow, fireteams: fireteamsFlow, slidepeek: slidepeekFlow, dodgeroll: dodgerollFlow, weaponmanager: weaponmanagerFlow, charactermanager: charactermanagerFlow, profiles: profilesFlow, padsetup: padsetupFlow, testrange: testrangeFlow, horde: hordeFlow, practicerange: practicerangeFlow, armory: armoryFlow, crashreport: crashreportFlow, captions: captionsFlow, chat: chatFlow, chathost: chathostFlow };
+  const flows = { editor: editorFlow, editorux: editoruxFlow, editorpieces: editorpiecesFlow, editortools: editortoolsFlow, editorenv: editorenvFlow, offline: offlineFlow, mobile: mobileFlow, iphone: iphoneFlow, ipad: ipadFlow, vault: vaultFlow, outpost: outpostFlow, sandgate: sandgateFlow, citadel: citadelFlow, canyon: canyonFlow, scenery: sceneryFlow, setpieces: setpiecesFlow, physicsfx: physicsfxFlow, blastview: blastviewFlow, beams: beamsFlow, tracers: tracersFlow, tracers2: tracers2Flow, tracers3: tracers3Flow, teams: teamsFlow, colourvision: colourvisionFlow, weaponsets: weaponsetsFlow, ctf: ctfFlow, forts: fortsFlow, breakthrough: breakthroughFlow, roulette: rouletteFlow, arsenal: arsenalFlow, vehicles: vehiclesFlow, traffic: trafficFlow, zombies: zombiesFlow, classes: classesFlow, coverage: coverageFlow, ...Object.fromEntries(MAP_FLOWS.map((name, part) => [name, (b) => mapsFlow(b, part)])), firstperson: firstpersonFlow, ...Object.fromEntries(CHARACTER_FLOWS.map((name, part) => [name, (b) => charactersFlow(b, part)])), online: onlineFlow, hostgame: hostgameFlow, hostcontrols: hostcontrolsFlow, party: partyFlow, lobby: lobbyFlow, community: communityFlow, handoff: handoffFlow, dedicatedhost: dedicatedhostFlow, hostpage: hostpageFlow, webgpu: webgpuFlow, visual: visualFlow, environment: environmentFlow, ...Object.fromEntries(FLASHING_FLOWS.map((name) => [name, flashingFlow(name)])), newplayer: newplayerFlow, story: storyFlow, fireteams: fireteamsFlow, slidepeek: slidepeekFlow, dodgeroll: dodgerollFlow, weaponmanager: weaponmanagerFlow, charactermanager: charactermanagerFlow, profiles: profilesFlow, padsetup: padsetupFlow, testrange: testrangeFlow, firstlaunch: firstlaunchFlow, practicerange: practicerangeFlow, armory: armoryFlow, crashreport: crashreportFlow, captions: captionsFlow, chat: chatFlow, chathost: chathostFlow , horde: hordeFlow};
   // e2e/flowMap.mjs (change-based selection, shards) must know every flow, and only those.
   const known = new Set(FLOWS);
   const drift = [...Object.keys(flows).filter((f) => !known.has(f)), ...FLOWS.filter((f) => !(f in flows))];

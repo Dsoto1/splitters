@@ -246,6 +246,12 @@ export interface PlayerSnapshot {
    * or the roll, the way the body moves. Absent otherwise, and from older hosts (docs/MULTIPLAYER_PROTOCOL.md section 27).
    */
   dg?: [number, number];
+  /**
+   * A shield on the left arm beside the blade in hand (sim/offhand.ts sideShield): its weapon code. Drawn there and
+   * guarding. Absent otherwise (a shield in hand by itself is `w`), and from older hosts (docs/MULTIPLAYER_PROTOCOL.md
+   * section 30).
+   */
+  oh?: number;
 }
 
 /** State only the owning player receives: inventory and timers for HUD and prediction. */

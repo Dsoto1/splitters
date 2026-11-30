@@ -1,0 +1,11 @@
+{
+  "$comment": "St. Jasper's fix batch 2026-11-30b: a campus bed (owner, 2026-11-29: the woods bed sounded 'strange noise/wind/old'; QUEUE Bugs \"the nature ambience bed sounds wrong\"). The ordered MapMaker steps, as the MapMaker driver replays them (Import; the top bar's title for Map properties; Time of day and weather → Ambience; Export). Campus is a quiet quad by day (birds); after dark (a night sky or a time of day before 5:30 or after 20:30) a map's own outdoor bed turns to the crickets (map/ambience.ts NIGHT_TURNS).",
+  "steps": [
+    {
+      "op": "select",
+      "id": "ed-ambience",
+      "value": "campus",
+      "what": "Map properties → Time of day and weather → Ambience: Campus (quiet quad, birds), in place of By the theme (the castle theme's Woods)"
+    }
+  ]
+}
