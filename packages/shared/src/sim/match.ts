@@ -81,6 +81,7 @@ import {
 import { dealPickup, rollPickup } from './pickupRoll.ts';
 import { AMMO_BOX_HALF, AMMO_BOX_ITEM, AMMO_BOX_REACH, AMMO_BOX_WAIT, BOT_RESUPPLY_REACH, COOK_OFF, DEPLOYED_BOX, PLACED_BOX, cookOff, isAmmoBoxPickup, resupplyLoadout, resupplyPoint, resupplyReach } from './resupply.ts';
 import { thematicLoadout, withThematic } from './characterLoadouts.ts';
+import { shieldGuard, sideShield } from './offhand.ts';
 import { setAllowsDrop, setLoadout, setPickupPool, setSpawnWeapons, weaponSetInPlay, type WeaponSetDef } from './weaponSets.ts';
 import { DROP_BESIDE, DROP_CLIMB, DROP_FALL_TICKS, DROP_LIE_SECONDS, DROP_REACH, DROP_SETTLE_TICKS, DROP_SHORE, MAX_DROPS, chooseDrop, dropItem, dropSpent, takeDropAmmo, type WeaponDrop } from './drops.ts';
 import { bodyHeightOf, eyeHeightOf, stanceOf, BUTTON_USE_HOLD } from './movement.ts';
@@ -811,6 +812,11 @@ const pairOf = (w: WeaponState): AkimboSpec | null => (w.off && !w.off.away ? ak
  * APIs, so the dedicated server, tests, load harness and the in-browser
  * MapMaker TEST all drive the same code by calling step().
  */
+/** The weapons a combatant carries (for the shield on the left arm: sim/offhand.ts). */
+function* carriedDefs(c: { weapons: Map<number, { def: WeaponDefinition }> }): Iterable<WeaponDefinition> {
+  for (const w of c.weapons.values()) yield w.def;
+}
+
 export class Match {
   readonly geometry: WorldBox[];
   /** The map's environment colliders (map/environment.ts): physics and navigation. */
@@ -7042,8 +7048,9 @@ export class Match {
     // Character stats: the attacker's damage dealt (melee strength for a melee hit), the victim's armor.
     else if (attacker && attacker !== victim) amount *= isMeleeWeapon(weapon) ? attacker.stats.melee : attacker.stats.damage;
     if (victim.stats.armor > 0) amount *= 1 - victim.stats.armor;
-    // A shield in hand (`guard`, the Space Shield) takes part of a hit from in front.
-    const guard = victim.weapons.get(victim.current)?.def.guard;
+    // A shield in hand (`guard`, the Space Shield), or on the left arm beside a blade (sim/offhand.ts), takes part of a
+    // hit from in front.
+    const guard = shieldGuard(victim.weapons.get(victim.current)?.def, carriedDefs(victim));
     if (guard && attacker && attacker !== victim && facingWithin(victim, attacker.move.pos, guard.arc)) amount *= 1 - guard.block;
     let dmg = attacker && attacker !== victim && attacker.damageTicks > 0 ? amount * DAMAGE_BOOST : amount;
     const hit = dmg;
@@ -8194,6 +8201,11 @@ export class Match {
       if (c.move.drop) s.dr = 1;
       if (this.scopeUp(c)) s.zm = 1;
       if (this.pairDrawn(c)) s.dw = 1;
+      // A shield on the left arm beside the blade in hand (sim/offhand.ts): its code, so others draw it there.
+      if (c.alive && !c.mount) {
+        const side = sideShield(c.weapons.get(c.current)?.def, carriedDefs(c));
+        if (side) s.oh = weaponCode(side);
+      }
       if (c.move.zip !== undefined) s.zl = [c.move.zip, c.move.zs ?? 0, c.move.zv ?? 0];
       return s;
     });

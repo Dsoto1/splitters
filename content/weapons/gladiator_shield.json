@@ -16,6 +16,7 @@
   "raiseTicks": 16,
   "knockback": 8,
   "guard": { "block": 0.6, "arc": 120 },
+  "offhand": true,
   "handling": { "move": 0.93 },
   "botDesirability": 0.3,
   "botRange": [0, 2],
@@ -23,7 +24,7 @@
     "model": "guns/gladiator_shield.glb",
     "held": { "medium": "guns/gladiator_shield.medium.glb", "high": "guns/gladiator_shield.high.glb" },
     "fallback": "weapons/knife.glb",
-    "viewOffset": [0.34, -0.44, 0.66],
+    "viewOffset": [0.6, -0.45, 0.72],
     "tracer": "#d9b25a",
     "sound": "fire.knife",
     "hold": { "style": "melee", "grip": [0, 0, -0.05] }
