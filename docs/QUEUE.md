@@ -62,12 +62,9 @@ Everything else keeps its place below these.
 
 - `wip/fixes-20261130` · 537a5012 · run 46311852103 (lane A fix batch 11-30)
 - `wip/char-edits-1129` · c60d83a3 · run 46310653348 (lane A: the owner's Character Manager save)
-- `wip/gunsmith` · fc4ec2df · run 46306169532 (lane B: the Armory's Gunsmith)
-- `wip/heat-rpg` · bb552875 · run 46317665803 (lane B)
 - `wip/horde` · bef42d75 · run 46301987423 (lane B: Horde mode)
 - `wip/one-tap-play` · d9c03a26 · run 46297040508 (lane B: one-tap Play with preload)
 - `wip/progression` · 39c5a07a · run 46316936902 (lane B)
-- `wip/shield-pose` · 5cdd1f77 · run 46300650637 (lane B: shields on the off arm; the lead looks at its pictures first)
 
 (Landed today and earlier: see "Done (last week)".)
 
@@ -137,6 +134,7 @@ Everything else keeps its place below these.
 - S–M · B · **Props pop between their far and near look, the part still open** (owner, 2026-11-16, two screenshots, an indoor shop shelf): points 1 and 2 (switch by size on screen, hysteresis) landed 2026-11-17 and far looks baked from the real model (4) on 2026-11-17; left: (3) a short dithered cross-fade instead of a hard swap; (5) models loaded well before the view reaches them. A screenshot check walking up to a shelf and away with no visible change in the near range.
 - ? · B · Unconfirmed: a large flat blue shape seen twice in software pictures (tunnels, The Spillway's long stair). Not seen in this batch's SwiftShader pictures (The Spillway's crest, Flatpack Depot, Training Range, Pantry Raid); the long stair and the tunnels were not visited (2026-11-14, `wip/mobile-bugs-1114`).
 - S · A · **e2e flow `characters3` too slow: shard 1 hits its 45-minute limit** (lead, 2026-11-29): it runs alone on shard 1 and one attempt takes about 18–22 min (1245–2664 s across recent runs, waiting for the far crowd to start running); with one retry for the known grapple-claw flake ("the fired grapple gun shows its claw gone (null)") the shard is cancelled even though the flow passed (ambience train run 46314418109 and fix batch 11-30). Split the flow in two (FLASHING_PARTS-style parts) or cut the crowd wait, and fix the grapple-claw check (wait for the claw state, not a fixed moment). Refresh e2e/timings.json.
+- S · B · **Shield follow-ups** (lead's look at the shield-pose pictures, 2026-11-30): the first-person shield bash barely moves (frames 5–16 near-still for some shields); in third person the one-handed blade is held raised at face height pointing forward like an aimed gun, hiding the knife or gladius from the front; and confirm the third-person swing plays with a shield worn.
 
 ## Easy wins
 
@@ -251,6 +249,7 @@ Everything else keeps its place below these.
 - ? · B · Packed inputs to cut upload bandwidth.
 
 ## Done (last week)
+- **2026-11-30** train check/train-20261130-002151 (d713eaa, run 46328463262), landed by hand by the splitters lead (main had gained only docs): the Armory's Gunsmith (`wip/gunsmith`, lane B), heat-rpg (`wip/heat-rpg`, lane B) and shields on the off arm (`wip/shield-pose`, lane B; pictures looked at by the lead: left arm everywhere, the middle of the screen clear; follow-ups: the bash barely moves in first person, the third-person blade is held at face height like an aimed gun).
 - **2026-11-29** train check/train-20261129-215040 (96a7e19, run 46314418109; shard 1 cancelled at its 45-minute limit after characters3's grapple-claw flake passed on retry, green on its one re-run), landed by hand by the splitters lead (main had gained only QUEUE notes): the ambience fix batch (`wip/fixes-20261130b`: clean Sonniss ambience beds, St. Jasper's campus bed, the Bubble Blaster's description) and first-launch auto-setup (`wip/first-launch`, lane B: graphics and render scale for the device).
 - **2026-11-29** `wip/weapon-edits-1129` (green a712d2d9, run 46305685000), landed alone by the splitters lead: the owner's Weapon Manager picks (45 weapons, 6 throwables); short ".fast" cuts for rapid guns (LMG, Mounted MG, Laser Rifle, Nailgun, Plasma Rifle, Arc Turret, Arc Caster); seamless loops for the Bubble Blaster's and Vortex's Active picks.
 - **2026-11-29** `wip/layered-explosions` (green 21ae49b8, run 46296236202), landed alone by the splitters lead: layered explosions (crack, body, delayed far rumble, debris on big blasts; size by blast radius; a room echo under a roof; no repeats; the Weapon Manager's Explosion pick is the body). Owner to listen: `explosion.alt.4` (a gore splat) landed in the crack layer by measurement and may not fit (content/explosion-layers.json).
