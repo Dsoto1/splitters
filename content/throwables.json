@@ -334,7 +334,7 @@
         "visual": "ammoBox",
         "ammoBox": true
       },
-      "view": { "model": "props/ww2_ammo_crate.glb" },
+      "view": { "model": "props/weapons_cache.glb" },
       "notes": {
         "group": "Deployable, carried like Sandbags (owner, 2026-11-13: a map pickup, anyone may carry one).",
         "design": "Tossed a couple of metres ahead; where it lands it becomes an ammo box (sim/resupply.ts DEPLOYED_BOX): Use beside it resupplies, ten times, for two minutes; shot or blown up it cooks off. One each: setting down another takes the first away."

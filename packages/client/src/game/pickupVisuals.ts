@@ -23,8 +23,13 @@ import type { PickupBatch } from './pickupBatch.ts';
 const HEALTH_MODEL = 'guns/medkit.glb';
 /** The large health pickup's model: a medical bag (Meshy community, content/guns.json), built to its size (0.5 m long). */
 const HEALTH_LARGE_MODEL = 'pickups/health_large.glb';
-/** The rifle rounds pickup's model: an ammo box (Meshy community, content/guns.json), built to its size (0.5 m long). */
-const AMMO_RIFLE_MODEL = 'pickups/ammo_rifle.glb';
+/**
+ * A typed ammo pickup's model (owner, 2026-11-28: "colour-code"): the universal ammo box, untextured, in its ammo's
+ * colour (AMMO_COLORS; the tactical box for rifle, explosive, cells, fuel and chem, the cardstock one for light, shells
+ * and sniper rounds; Meshy community, content/guns.json), built to its size (0.5 m long). One file a type: the game
+ * draws its pickups as GPU instances of a model, so a colour is a model.
+ */
+export const ammoBoxModel = (ammo: AmmoType): string => `pickups/ammo_${ammo}_box.glb`;
 /** The general Ammo Box's model: the owner's ammo cache (Meshy, owned, content/guns.json), built to its size (0.5 m long). */
 const AMMO_BOX_MODEL = 'pickups/ammo_cache.glb';
 
@@ -120,7 +125,7 @@ function mat(scene: Scene, hex: string, glow = 0): StandardMaterial {
  * The look of a pickup, shared by the game and MapMaker so what creators
  * place is exactly what players see: models on a glowing ring for weapons
  * and health (the medkit, and the medical bag for large health), the ammo box
- * models for rifle rounds and the general Ammo Box, and simple in-house shapes for armor, other ammo and
+ * models for every ammo pickup (typed boxes in their colour, the general Ammo Box), and simple in-house shapes for armor and
  * powerups.
  * The returned root is centred on the item; place it PICKUP_HOVER above the floor.
  * `lying`: a weapon dropped by the fallen, on its side on a small ring (place it DROP_LIE_HEIGHT above the ground).
@@ -179,9 +184,9 @@ export function createPickupVisual(scene: Scene, models: ModelLibrary, itemId: s
   } else if (fx.kind === 'armor') {
     const s = fx.amount >= 50 ? 1.25 : 1;
     part(CreateCylinder(`${name}_ar`, { diameter: 0.6 * s, height: 0.12, tessellation: 6 }, scene), mat(scene, '#3c8dff', 0.35)).rotation.x = Math.PI / 2;
-  } else if (fx.kind === 'ammo' && (fx.ammo === 'rifle' || !fx.ammo)) {
-    // Rifle rounds and the general Ammo Box: their models (the striped box in code when one can't load).
-    void copy(fx.ammo ? AMMO_RIFLE_MODEL : AMMO_BOX_MODEL, 'ammo').then(
+  } else if (fx.kind === 'ammo') {
+    // A typed box in its ammo's colour, and the general Ammo Box: their models (the striped box in code when one can't load).
+    void copy(fx.ammo ? ammoBoxModel(fx.ammo) : AMMO_BOX_MODEL, 'ammo').then(
       (model) => {
         if (root.isDisposed()) return model.dispose();
         model.parent = root;
@@ -190,8 +195,6 @@ export function createPickupVisual(scene: Scene, models: ModelLibrary, itemId: s
         if (!root.isDisposed()) ammoBoxes(scene, root, name, fx.ammo);
       },
     );
-  } else if (fx.kind === 'ammo') {
-    ammoBoxes(scene, root, name, fx.ammo, part);
   } else if (fx.kind === 'throwable') {
     // The thing itself: two of its model side by side (content/throwables.json `view`), a little bigger than in the
     // hand so it reads from across a room; the code-built ones a small cluster of coloured shapes.

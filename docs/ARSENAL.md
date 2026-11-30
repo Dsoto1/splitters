@@ -103,7 +103,9 @@ lines the top of the front and rear sights up under the eye.
 of GUNPLAY_DIRECTION.md, described in [GUNPLAY_AUDIT.md](GUNPLAY_AUDIT.md#gunplay-test-arena).
 
 **Ammo boxes** (2026-11-13; `sim/resupply.ts`). A map's Ammo Box (`core.ammo`,
-placed as a pickup in MapMaker) is a solid crate in play, the WWII Ammo Crate:
+placed as a pickup in MapMaker) is a solid crate in play, the Weapons Cache (the owner's diorama of 2026-11-28: an
+"Ammo Resupply" crate on a pallet with rockets standing by it, 1.23 × 0.95 × 1.0 m; also a MapMaker prop, Crates &
+Barrels; it was the WWII Ammo Crate):
 press Use beside it (within 1.5 m) to resupply, which fills every carried gun's
 reserve and underbarrel rounds and tops your grenades up to their kind's most
 (none carried: the weapon set's first kind; never sandbags, the airstrike flare or
@@ -119,7 +121,10 @@ whoever destroyed it. Tanks refill their cannon pulled up beside a placed crate
 (a use). Bots short of ammo walk to a box and press Use; a box being shot (under
 60 % health) is off their list, and a cook-off is a hazard they wait out.
 **Ammo pickups.** Typed boxes (Light, Rifle, Shells, Sniper, Explosives,
-Energy Cells; told apart by their stripe colour) fill every weapon of that type
+Energy Cells, Fuel, Chem; colour-coded, owner 2026-11-28: the Universal Tactical Ammo Box for rifle, explosives,
+cells, fuel and chem, the Universal Cardstock Ammo Box for light rounds, shells and sniper rounds, each built in its
+ammo's colour over its own shading (prepare-guns.mjs `shade`: the printing, band and wear kept), one model a type, `pickups/ammo_<type>_box.glb`; the code-built striped box only while
+one loads) fill every weapon of that type
 with a full pickup; Explosives also refill underbarrel grenades. (A random
 pickup that rolls the general Ammo Box stays a walk-over pickup: half a pickup
 to every weapon and one underbarrel grenade.)
