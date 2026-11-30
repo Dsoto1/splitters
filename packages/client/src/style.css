@@ -2494,6 +2494,19 @@ html.touch .bumper-btn .bumper-arrow { display: inline-flex; align-items: center
 /* The main menu's lower group (MapMaker, Characters, Options): below the ways to play, a gap and a quieter look. */
 .nav button.minor { font-size: 16px; padding: 8px 16px; background: rgba(11, 15, 26, 0.55); }
 .nav button.minor-first { margin-top: 10px; }
+/* The highlighted one keeps the highlight: the quieter background above outranked `.on`'s, leaving its dark text on dark (the lower group vanished on hover; fix batch 2026-12-01). */
+.nav button.minor.on, .nav button.minor:focus-visible { background: linear-gradient(90deg, var(--cyan), rgba(0, 209, 255, 0.55)); }
+/* A short window (521-700 px, a laptop browser): the entries closer together, so Options stays above the footer bar. */
+@media (max-height: 700px) and (min-height: 521px) {
+  .nav { margin-top: 16px; gap: 5px; }
+  .nav button { padding-top: 7px; padding-bottom: 7px; }
+  .nav button.minor { padding-top: 5px; padding-bottom: 5px; }
+  .nav button.minor-first { margin-top: 6px; }
+}
+@media (max-height: 560px) and (min-height: 521px) {
+  .nav { margin-top: 8px; gap: 3px; }
+  .nav button.minor { padding-top: 3px; padding-bottom: 3px; }
+}
 /* Short screens (a phone held sideways): the lower group in one row of three, so all seven fit above the bottom bar. */
 @media (max-height: 520px) {
   .nav { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
