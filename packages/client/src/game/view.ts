@@ -54,6 +54,7 @@ import {
   POWERUP_SPEED_BIT,
   WEAPONS_BY_SLOT,
   weaponByCode,
+  weaponCode,
   getWeapon,
   heldModel,
   CORE_WEAPONS,
@@ -194,10 +195,11 @@ import { firstPersonHold, isLongMelee, meleePlacement, swingSeconds } from './me
 import { FirstPersonBodyRig } from './firstPersonBody.ts';
 import { WORLD_GRADE, loadFirstPersonMode, loadGraphicsQuality, loadRenderScale, renderRatio, type FirstPersonMode, type GraphicsQuality } from './graphicsSettings.ts';
 import { takeOverViewmodel } from './viewmodelSwap.ts';
-import { MIRROR_X, PAIR_AWAY_DROP, PairFlashGate, casingSide, easeUp, pairPlace, pairReloadDip, stepPairUp } from './pairView.ts';
+import { MIRROR_X, PAIR_AWAY_DROP, PairFlashGate, casingSide, easeUp, pairPlace, pairReloadDip, shieldPlace, stepPairUp } from './pairView.ts';
 import { aimPlacement, blendPlacement, sightPicture, type GunPlacement } from './sightPose.ts';
 import { CLIP_NAME, attachOptic, type OpticModelLoader } from './opticHousing.ts';
 import { eyepieceOf, opticFor, opticsVersion, type CarriedOptic } from './optics.ts';
+import { attachAttachments, attachmentModsFor, pickedAttachmentModels, setBraced, attachmentSig, attachmentsFor, holdWith, muzzleReach } from './attachments.ts';
 import { levelMipBias } from '../levelMerge.ts';
 import { CreatureLibrary, fitPlayerSkin, type AvatarSpec } from '../content/creatures.ts';
 import { BodyHitbox, hitboxForSpec } from './hitboxOverlay.ts';
@@ -292,6 +294,8 @@ interface Avatar {
   /** The optic its gun was built with (optics.ts opticFor: null, none) and the choices' version then (opticsVersion). */
   optic?: string | null;
   opticSeen?: number;
+  /** Its gun's attachments (game/attachments.ts), for a bipod's legs. */
+  attach?: TransformNode | null;
   /** What it bleeds (its look's `blood`; null: the map's), kept by its body after death. */
   blood?: BloodKind | null;
   /** Spawn protection's glow on the body now (0..1, eased), and the tenth it was last set at. */
@@ -350,6 +354,8 @@ interface Avatar {
    * third person), with its own muzzle and flash; setAvatarPair.
    */
   pair?: AvatarPair;
+  /** The shield on their left arm (the shield arm: the shield in hand, or worn beside a blade): its weapon code (setAvatarShield). */
+  shieldCode?: number;
   /** Climbing out of a hatch or burrow: rises from below the floor from this time. */
   emergeAt?: number;
   /** Team leader's crown (rules.leaders), made on first need. */
@@ -579,6 +585,12 @@ export class GameView {
   environment: EnvironmentVisuals | null = null;
   private viewmodel?: TransformNode;
   private viewWeapon?: string;
+  /** The effects warmed before the start (a lean range's: fxMap.ts rangeEffects); null: every one the map can play. */
+  effectsWanted: ReturnType<typeof mappedEffects> | null = null;
+  /** The weapon in your hands as drawn (its ID), or null. */
+  get heldWeapon(): string | null {
+    return this.viewWeapon ?? null;
+  }
   /** Your own character's arms in first person, gripping the viewmodel. */
   private fpArms?: { look: string; anim: CharacterAnimator | null; root: TransformNode };
   /**
@@ -599,6 +611,21 @@ export class GameView {
   /** The first gun is held in one hand now (the other has the second gun). */
   private pairSolo = false;
   private fpArms2?: { look: string; anim: CharacterAnimator | null; root: TransformNode };
+  /**
+   * The shield arm (docs/ARSENAL.md, "The shield arm"): a shield worn on your left arm, by itself (the shield in hand:
+   * the right hand is free) or beside a one-handed blade. Drawn as the pair's second gun is, under its own mirror of
+   * the camera's space with your look's arms made a left arm, at the shield's `viewOffset` there (out to the left, its
+   * rim in view, the middle of the screen clear). Made on the first shield, never before.
+   */
+  private shieldRoot?: TransformNode;
+  private shieldView?: TransformNode;
+  private shieldModel?: { id: string; node: TransformNode | null };
+  private shieldUp = 0;
+  /** Pictures of the shield arm (the sight sheet's way of trying a place): a place and turn over the shield's own. */
+  shieldTune?: { offset?: [number, number, number]; turn?: { yaw?: number; pitch?: number; roll?: number } };
+  /** A shield is worn now: full-body first person keeps the arms meanwhile (updateAvatars). */
+  private shieldWorn = false;
+  private fpArms3?: { look: string; anim: CharacterAnimator | null; root: TransformNode };
   private flashRig2?: MuzzleFlashRig;
   private flash2?: Mesh;
   private kickAmount2 = 0;
@@ -660,7 +687,7 @@ export class GameView {
   private readonly steadyEye = { pos: new Vector3(), yaw: 0, pitch: 0 };
   private viewLoad = 0;
   /** First-person guns built so far, by weapon ID, with their measurements (see setViewmodel). */
-  private readonly viewmodels = new Map<string, { node: TransformNode; muzzleX: number; muzzleZ: number; muzzleY: number; sightTop: number; stockZ: number; tipZ: number; rearZ: number; optic: CarriedOptic | null }>();
+  private readonly viewmodels = new Map<string, { node: TransformNode; muzzleX: number; muzzleZ: number; muzzleY: number; sightTop: number; stockZ: number; tipZ: number; rearZ: number; optic: CarriedOptic | null; att?: string }>();
   /** The optic the shown first-person gun carries (your loadout's pick: optics.ts opticFor). */
   private viewOptic: CarriedOptic | null = null;
   /** The optic choices' version the kept first-person guns were checked at (refreshOptics). */
@@ -965,11 +992,13 @@ export class GameView {
     }
     this.scenario.build(doc.entities, doc);
     this.entrances = doc.entities.filter((e): e is Extract<MapEntity, { kind: 'encounter' }> => e.kind === 'encounter' && (e.entrance ?? 'none') !== 'none');
-    // Warm the model cache so first switches and pickups don't hitch. Not under a device's texture cap (iPads,
-    // phones: deviceBudget.ts): every gun's maps were about 200 MB of its video memory; the match's own guns (its
-    // spawn guns and what its pickups hold) still load with it (session.prepareMatch), any other one when first seen.
-    if (currentCap() === null) for (const w of WEAPONS_BY_SLOT) void this.models.load(w.view.model);
+    // The match's own guns (its spawn guns, the weapon set's, what its pickups hold and may roll) load with it
+    // (session.prepareMatch), so first switches and pickups don't hitch; any other one loads when first seen. This
+    // used to load every gun's model besides on desktops: about 41 MB of GLBs parsed and their maps uploaded in every
+    // match, most never drawn, and the weapon replacements' textured models (in place of kit ones) made it more.
     for (const m of [ROUND_40MM_MODEL, MICRO_ROCKET_MODEL, PG7_ROCKET_MODEL]) void this.models.load(m);
+    // The attachments you picked (game/attachments.ts), so they are on your guns as you draw them.
+    for (const m of pickedAttachmentModels()) void this.models.load(m);
     // And the effects: each one's meshes and shaders were made by its first shot or blast in a fight (a stall each).
     void loadMuzzleFlashes().then(() => {
       if (this.scene.isDisposed) return;
@@ -983,9 +1012,37 @@ export class GameView {
       // Every effect content/vfx.json's map can play (impacts, explosions, moments of play, lightning, lasting ones),
       // a few a frame (`?perfoff=startslices`: all at once): in one go they were 350 ms of the welcome's task, MapMaker's
       // Test start's longest freeze (docs/PERF_MAPMAKER_TRACE_2026-11-15.md fix 5).
-      if (!perfOn('startslices')) for (const r of mappedEffects()) this.vfx.warm(r.pack, r.effect);
-      else void sliced(mappedEffects(), (r) => this.vfx.warm(r.pack, r.effect), START_SLICE_MS, () => this.scene.isDisposed);
+      const fx = this.effectsWanted ?? mappedEffects();
+      if (!perfOn('startslices')) for (const r of fx) this.vfx.warm(r.pack, r.effect);
+      else void sliced(fx, (r) => this.vfx.warm(r.pack, r.effect), START_SLICE_MS, () => this.scene.isDisposed);
     });
+  }
+
+  /** Guns warmed out of sight in play (a lean range's racks): as held in the world and as yours, a few frames, then freed. */
+  private async prewarmGuns(guns: readonly string[]): Promise<number> {
+    const stage = new TransformNode('prewarm_later', this.scene);
+    stage.position.set(0, -10000, 0);
+    const copies = await Promise.all(
+      guns.flatMap((path, i) => [
+        ...[true, false].map((instanced, k) => (instanced ? this.models.instantiateWhole(path, `prewarm_later_${i}_${k}`) : this.models.instantiate(path, `prewarm_later_${i}_${k}`)).then((n) => ((n.parent = stage), n), () => undefined)),
+        this.models.instantiate(path, `prewarm_later_${i}_view`).then(
+          (n) => {
+            n.parent = this.viewRoot;
+            n.position.set(0, -10000, 0);
+            for (const m of n.getChildMeshes()) m.renderingGroupId = 1;
+            return n;
+          },
+          () => undefined,
+        ),
+      ]),
+    );
+    if (this.scene.isDisposed) return 0;
+    for (const c of copies) for (const m of c?.getChildMeshes() ?? []) m.alwaysSelectAsActiveMesh = true;
+    await this.afterFrames(3, 2000);
+    if (!this.scene.isDisposed) await Promise.race([this.scene.whenReadyAsync(), new Promise((r) => setTimeout(r, 8000))]);
+    for (const c of copies) c?.dispose();
+    stage.dispose();
+    return this.scene.isDisposed ? 0 : this.shaderCount();
   }
 
   /**
@@ -995,8 +1052,10 @@ export class GameView {
    * constructor) keeps those programs when the samples go, so the first sight of a model or an effect mid-match
    * doesn't stall on a shader build. Resolves with how many shader programs were built by then.
    */
-  async prewarm(specs: readonly AvatarSpec[], guns: readonly string[] = [], veiled: () => boolean = () => false, filesIn: () => void = () => {}): Promise<number> {
+  async prewarm(specs: readonly AvatarSpec[], guns: readonly string[] = [], veiled: () => boolean = () => false, filesIn: () => void = () => {}, o: { gunsOnly?: boolean } = {}): Promise<number> {
     const t0 = performance.now();
+    // (`gunsOnly`: more guns after the start, out of sight: a lean range's racks, session.prepareMatch.)
+    if (o.gunsOnly) return this.prewarmGuns(guns);
     // The merged level first (its textures load in a moment; its shader is then built with everyone else's).
     if (this.levelMerge) await Promise.race([this.levelMerge, new Promise((r) => setTimeout(r, 15000))]);
     // And the prop batches: their models in, their meshes made (the next frame), so their shaders are built below.
@@ -1093,8 +1152,9 @@ export class GameView {
         const end = this.vfx.warm(r.pack, r.effect, true);
         if (end) ends.push(end);
       };
-      if (perfOn('startslices')) await sliced(mappedEffects(), start, START_SLICE_MS, () => this.scene.isDisposed);
-      else for (const r of mappedEffects()) start(r);
+      const fx = this.effectsWanted ?? mappedEffects();
+      if (perfOn('startslices')) await sliced(fx, start, START_SLICE_MS, () => this.scene.isDisposed);
+      else for (const r of fx) start(r);
       effects = ends.length;
       await this.afterFrames(4, 2500);
       await ready();
@@ -1646,6 +1706,11 @@ export class GameView {
   /** Projectile landings drawn (tests, the flicker check). */
   landsDrawn = 0;
 
+  /** Whether a roof or the floor above covers `at` (straight up, within 40 m; the weather's and the indoor fill's test): a blast there rings in the room echo (sessionAudio). */
+  roofOver(at: Vec3): boolean {
+    return !!this.physics?.raycast({ x: at.x, y: at.y + 0.2, z: at.z }, { x: 0, y: 1, z: 0 }, 40);
+  }
+
   /** The surface type a round from `from` landing at `to` struck in the level (null: nothing there, or a body). */
   surfaceStruck(from: Vec3, to: Vec3): Surface | null {
     const block = this.scenario.strikeBlock(from, to);
@@ -1767,6 +1832,11 @@ export class GameView {
     if (pair) this.remotePairFlashes[off ? 'left' : 'right']++;
     const set: GunFx = off && pair ? pair : a;
     const barrel = alt ? def?.view.altShot : undefined;
+    // A muzzle attachment's flash (game/attachments.ts): a flash hider's none, a suppressor's small; a brake's bigger
+    // only with Reduce flashing off.
+    const fm = def && !alt ? (attachmentModsFor(def, slot).flash ?? 1) : 1;
+    if (fm <= 0) return;
+    const mult = reduceFlashing() ? Math.min(1, fm) : fm;
     const fx = barrel ? { id: barrel.flash.effect, scale: barrel.flash.scale ?? 0.2 } : def ? muzzleEffectFor(def) : null;
     if (barrel?.smoke && set.muzzle) {
       // The cloud hangs where they fired, rolling out along the barrel.
@@ -1787,14 +1857,14 @@ export class GameView {
       }
       // A little bigger than your own: it's seen from further off. Reduce flashing: smaller and dimmer.
       const calm = reduceFlashing();
-      if (set.flashRig.fire(fx.id, fx.scale * 1.25 * (calm ? SAFE_MUZZLE.scale : 1), calm ? SAFE_MUZZLE.opacity : 1)) {
+      if (set.flashRig.fire(fx.id, fx.scale * 1.25 * mult * (calm ? SAFE_MUZZLE.scale : 1), calm ? SAFE_MUZZLE.opacity : 1)) {
         this.placeRemoteFlash(set);
         return;
       }
     }
     set.flash ??= this.createFlash(`${a.root.name}${set === a ? '' : '_2'}`);
     set.flashUntil = performance.now() + 55;
-    kickFlash(set.flash, reduceFlashing() ? SAFE_MUZZLE.scale : 1, reduceFlashing() ? SAFE_MUZZLE.opacity : 1);
+    kickFlash(set.flash, mult * (reduceFlashing() ? SAFE_MUZZLE.scale : 1), reduceFlashing() ? SAFE_MUZZLE.opacity : 1);
   }
 
   /** Other players' pairs' flashes (tests, the flicker check): drawn per gun, and left out by the shared flash's gate. */
@@ -2075,7 +2145,8 @@ export class GameView {
 
   /** The hold the first-person hands take on `def`'s viewmodel: a long melee weapon's two-handed one (meleeView.ts), else its own. */
   private heldHold(def: WeaponDefinition): WeaponHold {
-    if (!isLongMelee(def)) return def.view.hold;
+    // (A foregrip takes the support hand: game/attachments.ts holdWith.)
+    if (!isLongMelee(def)) return holdWith(def, def.view.hold);
     const v = this.viewmodels.get(def.id);
     const key = `${def.id} ${v?.tipZ ?? ''} ${v?.rearZ ?? ''}`;
     let hold = this.fpHolds.get(key);
@@ -2094,6 +2165,8 @@ export class GameView {
     this.viewmodel = undefined;
     if (!def) return;
     const carried = opticFor(def);
+    // Its attachments (game/attachments.ts: your loadout's picks): a gun kept with others is built again.
+    const att = attachmentSig(def);
     const show = (v: { node: TransformNode; muzzleX: number; muzzleZ: number; muzzleY: number; sightTop: number; stockZ: number; tipZ: number; rearZ: number; optic: CarriedOptic | null }) => {
       ({ muzzleX: this.muzzleX, muzzleZ: this.muzzleZ, muzzleY: this.muzzleY, sightTop: this.sightTop, stockZ: this.stockZ } = v);
       this.viewOptic = v.optic;
@@ -2104,7 +2177,7 @@ export class GameView {
       if (this.fpBody?.a.anim instanceof CharacterAnimator) this.fpBody.a.anim.gripExternal(v.node, this.heldHold(def), this.soloFor(def.id));
     };
     const kept = this.viewmodels.get(def.id);
-    if (kept && kept.optic?.id === carried?.id) return show(kept);
+    if (kept && kept.optic?.id === carried?.id && (kept.att ?? '///') === att) return show(kept);
     // Kept with another optic (you picked another in your loadout): built again with this one.
     if (kept) this.dropViewmodel(def.id);
     void this.models.instantiate(def.view.model, `view_${def.id}`).then((node) => {
@@ -2117,7 +2190,9 @@ export class GameView {
       const at = muzzlePoint(node, def.view.muzzleAt, def.view.model);
       // The optic it carries, when that is built in code (opticHousing.ts): the housing and the glass with its mark.
       attachOptic(this.scene, node, def, true, carried, this.opticModels, this.atmosphere.quality);
-      const v = { node, muzzleX: at.x, muzzleZ: at.z, muzzleY: at.y, sightTop: bounds.max.y, stockZ: bounds.min.z, tipZ: bounds.max.z, rearZ: bounds.min.z, optic: carried };
+      // Its attachments on it; a muzzle attachment moves the muzzle (the flash) to its front end.
+      attachAttachments(node, def, true, attachmentsFor(def), this.opticModels);
+      const v = { node, muzzleX: at.x, muzzleZ: at.z + muzzleReach(def), muzzleY: at.y, sightTop: bounds.max.y, stockZ: bounds.min.z, tipZ: bounds.max.z, rearZ: bounds.min.z, optic: carried, att };
       // (A gun built for an optic you have since changed is not kept: the next setViewmodel builds it again.)
       if (this.viewmodels.has(def.id)) this.dropViewmodel(def.id);
       this.viewmodels.set(def.id, v);
@@ -2241,7 +2316,7 @@ export class GameView {
     this.viewOpticsSeen = opticsVersion();
     for (const [id, v] of [...this.viewmodels]) {
       const def = CORE_WEAPONS[id];
-      if (!def || opticFor(def)?.id === v.optic?.id) continue;
+      if (!def || (opticFor(def)?.id === v.optic?.id && (v.att ?? '///') === attachmentSig(def))) continue;
       const shown = id === this.viewWeapon;
       this.dropViewmodel(id);
       if (shown) {
@@ -2336,6 +2411,7 @@ export class GameView {
         if (this.viewmodels.get(def.id) !== v || this.scene.isDisposed) return node.dispose();
         for (const m of node.getChildMeshes()) m.renderingGroupId = 1;
         attachOptic(this.scene, node, def, true, (v as { optic?: CarriedOptic | null }).optic ?? null, this.opticModels, this.atmosphere.quality);
+        attachAttachments(node, def, true, attachmentsFor(def), this.opticModels);
         const old = v.node;
         // On or off by the old copy's own switch (not its parents': scoped or in third person the view's root is off).
         takeOverViewmodel(old, node);
@@ -2477,7 +2553,10 @@ export class GameView {
       if (a?.muzzle && !a.hiddenSelf && (barrel || def.kind === 'melee' || flashes())) this.remoteFlash(slot, def, alt, !!gun?.off, true);
     }
     this.kickShot = !!barrel;
-    const size = calm ? SAFE_MUZZLE.scale : 1;
+    // A muzzle attachment's flash (game/attachments.ts): a suppressor's small, a brake's bigger, a flash hider's none.
+    // (A brake's bigger flash only with Reduce flashing off.)
+    const fm = alt ? 1 : (attachmentModsFor(def).flash ?? 1);
+    const size = calm ? SAFE_MUZZLE.scale * Math.min(1, fm) : fm;
     const opacity = calm ? SAFE_MUZZLE.opacity : 1;
     if (barrel) {
       // A melee weapon's own barrel (the Battle Axe's blunderbuss): a gun's kick, a big flash and a cloud of smoke.
@@ -2510,7 +2589,7 @@ export class GameView {
       return;
     }
     if (def.kind === 'melee' || def.view.beam) return;
-    if (!flashes()) this.ownFlashes.skipped++;
+    if (!flashes() || size <= 0) this.ownFlashes.skipped++;
     else {
       this.ownFlashes[left ? 'left' : 'right']++;
       const fx = muzzleEffectFor(def);
@@ -2600,7 +2679,7 @@ export class GameView {
 
   /** Whether the first gun `id` is held in one hand now (its pair's second gun is up). */
   private soloFor(id: string | undefined): boolean {
-    return this.pairSolo && !!id && id === this.pairWeapon;
+    return (this.pairSolo && !!id && id === this.pairWeapon) || (this.shieldWorn && !!id && !!getWeapon(id).withShield);
   }
 
   /** The second copy of a first-person gun goes (no longer carried, or its first copy changed). */
@@ -2720,6 +2799,84 @@ export class GameView {
     });
   }
 
+  /**
+   * The shield arm each frame: its mirror and arm made on the first shield, its model (the sharper held copy where
+   * there is one) swapped when the shield changes, up over its raise and down quickly when it goes. Returns how far
+   * up it is (0: none drawn).
+   */
+  private stepShield(dt: number, sdef: WeaponDefinition | undefined, hidden: boolean): number {
+    if (!sdef && !this.shieldRoot) return 0;
+    if (sdef && !this.shieldRoot) {
+      this.shieldRoot = new TransformNode('shieldRoot', this.scene);
+      this.shieldRoot.parent = this.camera;
+      this.shieldRoot.scaling.x = MIRROR_X;
+      this.shieldView = new TransformNode('shieldView', this.scene);
+      this.shieldView.parent = this.shieldRoot;
+    }
+    if (sdef && this.shieldModel?.id !== sdef.id) {
+      this.shieldModel?.node?.dispose();
+      const made = { id: sdef.id, node: null as TransformNode | null };
+      this.shieldModel = made;
+      this.shieldUp = 0;
+      const view = this.shieldView!;
+      void this.models.instantiate(heldModel(sdef, this.heldTier) ?? sdef.view.model, `shield_${sdef.id}`).then(
+        (node) => {
+          if (this.shieldModel !== made || this.scene.isDisposed) return node.dispose();
+          node.parent = view;
+          for (const m of node.getChildMeshes()) m.renderingGroupId = 1;
+          made.node = node;
+          this.fpArms3?.anim?.gripExternal(node, sdef.view.hold, true);
+        },
+        () => {
+          if (this.shieldModel === made) this.shieldModel = undefined;
+        },
+      );
+    }
+    if (sdef) this.buildFpArms3();
+    const node = this.shieldModel?.node ?? null;
+    const on = !!sdef && !!node && this.shieldModel?.id === sdef.id;
+    this.shieldUp = stepPairUp(this.shieldUp, on, dt, sdef ? Math.max(0.05, sdef.raiseTicks / TICK_RATE) : 0);
+    const shown = this.shieldUp > 0 && !hidden && !!node;
+    this.shieldView?.setEnabled(shown);
+    const armsOn = shown && this.opticBlend === 0;
+    this.fpArms3?.root.setEnabled(armsOn);
+    if (armsOn && this.fpArms3?.anim) this.fpArms3.anim.update(dt, { speed: 0, moveAngle: 0, airborne: false, alive: true, pitch: 0, celebrate: false });
+    if (!sdef && this.shieldUp === 0 && this.shieldModel) {
+      this.shieldModel.node?.dispose();
+      this.shieldModel = undefined;
+      this.fpArms3?.anim?.gripExternal(null, null);
+    }
+    return shown ? easeUp(this.shieldUp) : 0;
+  }
+
+  /** The shield arm: your look's first-person arms again, under the shield's mirror, its right arm on the shield. */
+  private buildFpArms3(): void {
+    const look = this.localLook;
+    if (!look || !this.shieldRoot || this.fpArms3?.look === look) return;
+    this.fpArms3?.anim?.dispose();
+    this.fpArms3?.root.dispose();
+    const root = new TransformNode('fpArms3', this.scene);
+    root.parent = this.shieldRoot;
+    const arms = { look, anim: null as CharacterAnimator | null, root };
+    this.fpArms3 = arms;
+    void this.characters.create({ look: armsLookFor(look), armsOnly: true }, 'fpArms3Char').then((ch) => {
+      if (this.fpArms3 !== arms) return ch.dispose();
+      fitFirstPersonArms(ch, root);
+      for (const m of ch.meshes) {
+        m.renderingGroupId = 1;
+        m.receiveShadows = false;
+      }
+      arms.anim = new CharacterAnimator(this.scene, ch);
+      const node = this.shieldModel?.node;
+      if (node && this.shieldModel) arms.anim.gripExternal(node, getWeapon(this.shieldModel.id).view.hold, true);
+    });
+  }
+
+  /** Whether a shield is drawn on your left arm now (tests), and which. */
+  shieldShown(): string | null {
+    return this.shieldView && this.shieldUp > 0 && this.shieldView.isEnabled(false) && this.shieldModel?.node ? this.shieldModel.id : null;
+  }
+
   /** Spent cases thrown from your own guns so far, by the side they went (tests). */
   readonly ownCasings = { right: 0, left: 0, right3p: 0, left3p: 0 };
 
@@ -2728,15 +2885,31 @@ export class GameView {
    * hand (dual wielding): the second gun's raise time (s) and how far into its own reload dip it is (0..1; `reload`
    * is then the first gun's own, each gun dipping out of view by itself).
    */
-  updateViewmodel(dt: number, o: { moving: boolean; raise: number; reload: number; hidden: boolean; ads?: number; speed?: number; pair?: { raise: number; reload: number } | null }): void {
+  updateViewmodel(dt: number, o: { moving: boolean; raise: number; reload: number; hidden: boolean; ads?: number; speed?: number; pair?: { raise: number; reload: number } | null; braced?: boolean; shield?: string | null }): void {
+    // A bipod's legs down crouched or prone (game/attachments.ts).
+    if (this.viewmodel) setBraced(this.viewmodel.getChildTransformNodes(true).find((n) => n.name.startsWith('attachments_')), !!o.braced);
     const def = this.viewWeapon ? getWeapon(this.viewWeapon) : undefined;
-    this.viewRoot.setEnabled(!o.hidden && !!def);
+    // A shield in hand is on your left arm (the shield arm, below): the right hand's slot is empty.
+    const free = !!def?.offhand;
+    this.viewRoot.setEnabled(!o.hidden && !!def && !free);
     this.viewHidden = o.hidden || !def;
     // The second gun of a pair: up while the pair is in hand (not while a throwable is), away otherwise.
     const pair = def && o.pair && !this.throwHold?.node ? o.pair : null;
     const up = this.stepPair(dt, def, pair, o.hidden);
+    // The shield arm: the shield in hand, or the one worn beside the blade in hand (sim/offhand.ts).
+    const shieldDef = this.throwHold?.node ? undefined : free ? def : o.shield ? getWeapon(o.shield) : undefined;
+    this.stepShield(dt, shieldDef, o.hidden);
+    const worn = !!shieldDef && !o.hidden;
+    if (worn !== this.shieldWorn) {
+      // The blade in one hand while the shield is on the other arm; both hands back on it after.
+      this.shieldWorn = worn;
+      if (def && this.viewmodel && !this.throwHold?.node && !free) {
+        this.fpArms?.anim?.gripExternal(this.viewmodel, this.heldHold(def), this.soloFor(def.id));
+        if (this.fpBody?.a.anim instanceof CharacterAnimator) this.fpBody.a.anim.gripExternal(this.viewmodel, this.heldHold(def), this.soloFor(def.id));
+      }
+    }
     // Full body: your own character's hands hold the gun instead of the arms.
-    const arms = !o.hidden && !!def && !this.fpBody && this.opticBlend === 0;
+    const arms = !o.hidden && !!def && !free && !this.fpBody && this.opticBlend === 0;
     this.fpArms?.root.setEnabled(arms);
     if (arms && this.fpArms?.anim) this.fpArms.anim.update(dt, { speed: 0, moveAngle: 0, airborne: false, alive: true, pitch: 0, celebrate: false });
     if (!def) return;
@@ -2842,6 +3015,23 @@ export class GameView {
       this.flashRig2!.update();
       if (flashing2) this.flash2!.position.set(this.muzzleX, this.muzzleY, this.muzzleZ + 0.08);
     }
+    if (this.shieldView && this.shieldUp > 0 && shieldDef) {
+      // The shield on the left arm, worked out as a right-hand item and drawn in the mirror: the walk's sway the same
+      // way on screen as the right hand's (so flipped here), its lift half a step later; it comes up over its raise.
+      // In hand by itself a bash (its melee kick) drives it forward, as the right hand's weapon would be.
+      const s = { ...shieldPlace(this.shieldTune?.offset ?? shieldDef.view.viewOffset, easeUp(this.shieldUp)), ...this.shieldTune?.turn };
+      const bash = free ? kick : 0;
+      this.shieldView.position.set(
+        s.x - Math.sin(this.bobPhase) * 0.012 * bob,
+        s.y + Math.abs(Math.sin(this.bobPhase)) * 0.01 * bob - (free ? o.raise * 0.25 : 0) - drop * (free ? 1 : 0),
+        s.z + bash * 0.3,
+      );
+      this.shieldView.rotation.set(s.pitch - bash * 0.2, s.yaw - bash * 0.3, s.roll);
+      if (strike > 0) {
+        this.shieldView.position.y -= strike * (kicking ? 0.1 : 0.14);
+        this.shieldView.rotation.z += strike * (kicking ? 0.1 : 0.45);
+      }
+    }
     const flashing = performance.now() < this.flashUntil;
     this.flash.setEnabled(flashing && this.starFlash);
     this.flashRig.root.position.set(this.muzzleX, this.muzzleY, this.muzzleZ + OWN_FLASH_AHEAD);
@@ -2917,7 +3107,8 @@ export class GameView {
         // Full-body first person (from your own eyes; in a vehicle its view keeps the arms): your own character,
         // seen from its eyes, holding the gun.
         // (A character whose hat or cape would fill the view from its own eyes keeps the arms: its look's whole.body.)
-        const bodyOk = !want.look || getLook(want.look).whole?.body !== false;
+        // (And while a shield is worn on the left arm: the shield arm is drawn with the arms.)
+        const bodyOk = (!want.look || getLook(want.look).whole?.body !== false) && !this.shieldWorn;
         if (this.fpMode === 'body' && bodyOk && this.firstPersonEye && !seated.has(p.slot) && a.anim instanceof CharacterAnimator) {
           this.showFpBody(a, p, now);
           continue;
@@ -3138,7 +3329,7 @@ export class GameView {
           pitch: p.pitch,
           ...(p.aimYaw ? { aimYaw: p.aimYaw } : {}),
           celebrate: (celebrate || !!p.emote) && p.alive,
-          stance: p.stance ?? 0,
+          stance: (setBraced(a.attach, (p.stance ?? 0) > 0), p.stance ?? 0),
           sprinting: !!p.sprinting,
           ...(p.sliding ? { sliding: true } : {}),
           ...(p.dodge ? { dodge: p.dodge, dodgePhase: Math.min(1, (p.dodgeTicks ?? 0) / dodgeTicks(p.dodge, 1 / TICK_RATE)) } : {}),
@@ -3152,9 +3343,10 @@ export class GameView {
       else if (a.opticSeen !== opticsVersion() && !this.crowd) {
         a.opticSeen = opticsVersion();
         const def = p.weapon > 0 ? weaponByCode(p.weapon) : undefined;
-        if (def && a.muzzle && (opticFor(def, a.slot)?.id ?? null) !== (a.optic ?? null)) this.setAvatarWeapon(a, p.weapon);
+        if (def && a.muzzle && avatarOpticKey(def, a.slot) !== (a.optic ?? null)) this.setAvatarWeapon(a, p.weapon);
       }
       this.setAvatarPair(a, p, now);
+      this.setAvatarShield(a, p);
       // A status: the pack's aura for the nearest few (statusFx.ts), the plain shell for the rest.
       // (Not a cloaked one: its shell fades with it, an aura would give it away.)
       if (p.status && p.alive && !a.culled && eye && !(p.status & (FX_CLOAK | FX_PHANTOM))) this.statusFx.ask(p.slot, p.status, p, a.root.scaling.y || 1, eye);
@@ -3617,6 +3809,27 @@ export class GameView {
     anim?.pairPose(easeUp(pair.up), p.pairDip?.[0] ?? 0, p.pairDip?.[1] ?? 0);
   }
 
+  /**
+   * The shield arm in third person (docs/ARSENAL.md, "The shield arm"): a character's shield on its left arm
+   * (CharacterAnimator.holdShield), the shield in hand or the one worn beside the blade in hand (RemotePose.shield: the
+   * snapshot's `oh`, or your own from prediction). Only on a character, alive.
+   */
+  private setAvatarShield(a: Avatar, p: RemotePose): void {
+    const anim = a.anim instanceof CharacterAnimator ? a.anim : null;
+    const inHand = p.weapon > 0 ? weaponByCode(p.weapon) : undefined;
+    const want = anim && p.alive && !a.unarmed ? (inHand?.offhand ? p.weapon : p.shield ? weaponCode(p.shield) : 0) : 0;
+    if ((a.shieldCode ?? 0) === want) return;
+    a.shieldCode = want;
+    anim?.holdShield(null, null);
+    const def = want ? weaponByCode(want) : undefined;
+    if (!def || !anim) return;
+    void (this.crowd ? this.models.instantiateWhole(def.view.model, `shield_${want}`) : this.models.instantiate(def.view.model, `shield_${want}`)).then((node) => {
+      if (a.shieldCode !== want || a.root.isDisposed() || a.anim !== anim) return node.dispose();
+      castSmall(node);
+      anim.holdShield(node, def.view.hold);
+    });
+  }
+
   /** A character's pair ends: the second gun, its muzzle and its flash go. */
   private dropAvatarPair(a: Avatar): void {
     const pair = a.pair;
@@ -3644,6 +3857,8 @@ export class GameView {
     // Unarmed (hostages, zombies): nothing in hand.
     const def = slot > 0 && !a.unarmed ? weaponByCode(slot) : undefined;
     if (!def) return;
+    // A shield in hand is worn on the left arm (setAvatarShield): a character's right hand is free.
+    if (def.offhand && a.anim instanceof CharacterAnimator) return;
     // Crowds: everyone's copy of a gun is a GPU instance of the model merged into one mesh (one draw per gun model and
     // material, not per player, and one mesh per gun for the scene to look at, not one per part: round 3 of
     // docs/PERF_96.md).
@@ -3655,10 +3870,13 @@ export class GameView {
       a.muzzle = { node, local: muzzlePoint(node, def.view.muzzleAt, def.view.model) };
       // The optic it carries, the one its player picked, as everyone sees it: the housing alone (crowds leave it off: a draw a gun).
       const optic = opticFor(def, a.slot);
-      a.optic = optic?.id ?? null;
+      a.optic = avatarOpticKey(def, a.slot);
       if (!this.crowd) attachOptic(this.scene, node, def, false, optic, this.opticModels);
+      // Their attachments (crowds leave them off, as the optic), the muzzle at the front of a muzzle attachment.
+      a.attach = this.crowd ? null : attachAttachments(node, def, false, attachmentsFor(def, a.slot), this.opticModels);
+      if (a.attach) a.muzzle.local.z += muzzleReach(def, a.slot);
       if (a.anim) {
-        a.anim.hold(node, def.view.hold);
+        a.anim.hold(node, this.crowd ? def.view.hold : holdWith(def, def.view.hold, a.slot));
         return;
       }
       node.parent = a.placeholder;
@@ -4492,24 +4710,42 @@ export class GameView {
   explosion(at: Vec3, radius: number, weapon?: string): void {
     // Binbun's explosion for this blast (godotVfx.ts), sized to it; the plain fireball until its pack is in.
     if (this.blastFx(at, radius, weapon, null, 0.5)) return;
-    const ball = CreateSphere('boom', { diameter: 1, segments: 12 }, this.scene);
-    const mat = glow(this.scene, 'boomMat', '#ffb347', 1);
-    ball.material = mat;
+    // The plain fireball: also what a big fight gets once the one-shot effects are at their cap (GodotVfx.play), so it
+    // is cheap: a copy of one sphere in one shared material, faded by its own visibility. Built afresh for each blast
+    // (a sphere's vertices and a material, which marks every mesh in the scene for a check as it is set up), it took
+    // 35-60 ms a blast on CI's software page and fed a garbage collection (perf budget "starting explosion", frost_basin,
+    // runs 46102299426 and 46141903583).
+    const ball = this.plainBlast().clone('boom');
+    ball.setEnabled(true);
     ball.position.set(at.x, at.y, at.z);
-    ball.isPickable = false;
     const strength = this.blastStrength(at, radius);
     const size = this.blastSize(at, radius);
     // Reduce flashing: it fades in over the first third of its life instead of starting at full.
     const rise = strength < 1 || reduceFlashing() ? 0.3 : 0;
+    const shown = (f: number) => 0.85 * strength * (1 - f) * (rise ? Math.min(1, f / rise) : 1);
+    ball.visibility = shown(0);
     this.effects.push({
       mesh: ball,
       born: performance.now(),
       ttl: 380,
+      shared: true,
       update: (f) => {
         ball.scaling.setAll(radius * 2 * size * (0.3 + 0.7 * Math.sqrt(f)));
-        mat.alpha = 0.85 * strength * (1 - f) * (rise ? Math.min(1, f / rise) : 1);
+        ball.visibility = shown(f);
       },
     });
+  }
+
+  /** The plain fireball every fallback blast copies (out of the scene's drawing itself), made on first use. */
+  private plainBall: Mesh | null = null;
+
+  private plainBlast(): Mesh {
+    if (this.plainBall && !this.plainBall.isDisposed()) return this.plainBall;
+    const ball = CreateSphere('boomBase', { diameter: 1, segments: 12 }, this.scene);
+    ball.material = glow(this.scene, 'boomMat', '#ffb347', 1);
+    ball.isPickable = false;
+    ball.setEnabled(false);
+    return (this.plainBall = ball);
   }
 
   /**
@@ -5700,4 +5936,9 @@ function seeThrough(m: { material: Material | null }, on: boolean): void {
     const own = ghostOf.get(mat);
     if (own) m.material = own;
   }
+}
+
+/** What a player's gun is built with: its optic and its attachments (the gun in their hands is built again when it changes). */
+function avatarOpticKey(def: WeaponDefinition, slot: number): string {
+  return `${opticFor(def, slot)?.id ?? ''}|${attachmentSig(def, slot)}`;
 }

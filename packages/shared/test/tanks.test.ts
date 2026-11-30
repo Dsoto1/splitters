@@ -663,6 +663,7 @@ describe('rockets hurt vehicles more (owner, 2026-11-08)', () => {
     expect(declared).toEqual([
       ['core.blast_rockets', 2],
       ['core.guided', 2],
+      ['core.heat_rpg', 2],
       ['core.mount_rockets', 2],
       ['core.rockets', 2],
       ['core.swarm', 2],

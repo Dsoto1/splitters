@@ -7,6 +7,7 @@
   "look": "core.elder",
   "group": "folk",
   "blood": "red",
+  "loadout": ["core.katana"],
   "nameTheme": "ninja",
   "bio": "Has meditated on this map for forty years. Knows where you will peek before you do.",
   "body": "male",

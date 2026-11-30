@@ -67,7 +67,12 @@
     "core.scimitar": 64,
     "core.baseball_bat": 65,
     "core.space_shield": 66,
-    "core.heart_taser": 67
+    "core.heart_taser": 67,
+    "core.gladiator_shield": 68,
+    "core.riot_shield": 69,
+    "core.zulu_shield": 70,
+    "core.gladius": 71,
+    "core.heat_rpg": 72
   },
   "throwables": {
     "frag": 0,

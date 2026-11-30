@@ -7,6 +7,7 @@
   "look": "core.vikingm",
   "group": "historical",
   "blood": "red",
+  "loadout": ["core.battle_axe"],
   "nameTheme": "barbarian",
   "bio": "His shield has more dents than his longship has oars.",
   "body": "male",

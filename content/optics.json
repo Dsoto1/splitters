@@ -162,6 +162,7 @@
     "core.blast_rockets": "a tube launcher: aimed over the tube (the RPG's own leaf sights stand on it: nothing is added on top)",
     "core.launcher": "a grenade launcher: its rounds are lobbed, a sight on the bore would point over the target",
     "core.swarm": "a launcher whose rockets home: no sight to line up",
+    "core.heat_rpg": "a tube launcher whose rocket homes on heat: aimed over the tube (the RPG's own leaf sights stand on it: nothing is added on top)",
     "core.heart_taser": "fires a slime that finds a hurt teammate by itself: no sight to line up",
     "core.oil_slicker": "sprays a lobbed stream: a sight on the bore would point over where it lands",
     "core.flamethrower": "a stream weapon, aimed by its flame",

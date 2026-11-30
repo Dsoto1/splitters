@@ -35,7 +35,8 @@
     "tracer": "#ff6ad0",
     "hold": { "style": "long", "grip": [0, -0.04, -0.15], "support": [0, -0.02, 0.12], "shoulder": [0, 0.04, -0.42] },
     "fallback": "weapons/goo_gun.glb",
-    "sound": "fire.goo.b"
+    "sound": "fire.goo.b",
+    "explosionSound": "fire.goo"
   },
   "notes": {
     "description": "Sticky goo that glues people in place. Cover a doorway and watch them wade.",

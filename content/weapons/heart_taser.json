@@ -45,9 +45,10 @@
     "viewOffset": [0.2, -0.18, 0.42],
     "tracer": "#ff8fc8",
     "hold": { "style": "pistol", "grip": [0, -0.03, -0.075], "support": [-0.02, -0.04, -0.065], "rake": 20 },
+    "impactSound": "impact.flesh.8",
     "muzzleAt": [0, 0.04, 0.14],
     "muzzle": { "effect": "none" },
-    "sound": "fire.goo"
+    "sound": "fire.railgun.c"
   },
   "notes": {
     "description": "The Heart Seeker: a support sidearm whose little slime seeks out a hurt teammate ahead and heals them.",

@@ -264,10 +264,12 @@ function bunkMesh(seed, size, g, look, level) {
     box(m, [x0, y + fh, za], [x1, mt - (blanketHex ? lap : 0), blanketHex ? zf : zc], linen(sheet), ['ny', ...(blanketHex ? ['pz'] : [])]);
     if (blanketHex) {
       box(m, [x0, y + fh, zf], [x1, mt, zc], linen(hex(blanketHex)), ['ny', 'nz']);
-      box(m, [x0, mt - 0.03, zf - 0.12], [x1, mt + 0.002, zf], linen(hex(look.fold ?? look.sheet ?? '#d9d4c6'), 1.04), ['ny', 'pz']);
+      // The turned-back edge stands 3 mm proud of the sheet's sides (they were one plane: z-fighting, owner 2026-11-28).
+      box(m, [x0 - 0.003, mt - 0.03, zf - 0.12], [x1 + 0.003, mt + 0.002, zf], linen(hex(look.fold ?? look.sheet ?? '#d9d4c6'), 1.04), ['ny', 'pz']);
     }
+    // The pillow on the sheet, 2 mm clear of it (its underside was the sheet's top).
     const pz0 = -d / 2 + 0.01 + bt + 0.01;
-    pad(m, [-xi + 0.05, mt - (blanketHex ? lap : 0), pz0], [xi - 0.05, mt + 0.075, pz0 + 0.32], 0.03, linen(sheet, 1.06));
+    pad(m, [-xi + 0.05, mt - (blanketHex ? lap : 0) + 0.002, pz0], [xi - 0.05, mt + 0.077, pz0 + 0.32], 0.03, linen(sheet, 1.06));
   }
   // The ladder at the foot, proud of the foot boards: a stile, rungs from it to the +x post.
   const lx = xi - (g.ladder ?? 0.4);

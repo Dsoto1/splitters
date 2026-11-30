@@ -53,6 +53,17 @@ Roulette adds its own after them: Shapeshifter, Giant Slayer, Moonwalker (Lunar)
 points; on the scoreboard each squad's line names it, and the awards panel shows yours): docs/BOTS.md, "Fireteams Part
 3". The thresholds are `content/match-play.json` `awards`.
 
+**Assists** (every mode; owner, 2026-11-28, "player score only"): hurting an enemy (a player, a bot or an NPC) that
+someone else downs within `ASSIST_SECONDS` (10 s) is an assist, Fireteams' rule for every mode (sim/squadScores.ts
+`AssistTracker`, kept by the match: `Combatant.assists`). Nothing scores an assist on a team kill, a fall or an NPC's
+kill; a hit on a teammate never counts; a player who leaves or changes sides takes their recent hits with them. Each
+player's and bot's own score only: the scoreboard's **K / A / D**, the kill feed's assister (small after the killer,
+"+N" for more), a quiet **Assist** note under the crosshair for you (eases in and out, no flash), rank points (an assist
+is 5, content/ranks.ts) and the career (`assists`); Fireteams' squad points and Squad MVP count them as before (5).
+**The team score never counts them** (it stays kills, captures, rounds). The wire: the score entry's `a`, the kill
+event's `as` (the assisters, latest hit first), the checkpoint player's `a` and the chain carry's `assists`
+(`packages/shared/test/assists.test.ts`).
+
 **Callouts** (the `callout` event): downing whoever downed you last is **revenge** ("Revenge on X!"; "X got their
 revenge" to them); the same player downing you `callouts.nemesis` times (3) in a row with none back becomes your
 **nemesis** ("X is your nemesis: 3 in a row"; "You're Y's nemesis" to them). Only the two players involved see them.
@@ -295,6 +306,28 @@ of zombies (`sim/zombies.ts`).
 - **Your squad.** Player Bots stay with the humans and let the horde come;
   "Follow me!" / "Hold here!" orders work as in co-op. Quick start
   (`?offline=<map>&gamemode=core.zombies`) brings three bots.
+
+## Horde
+
+Owner's request, 2026-11-29 (`shared/src/sim/horde.ts`, run by Zombies' wave director `sim/zombies.ts` with its own
+numbers, `HORDE_TUNING`). You and your bot squadmates (one side, the players' faction, as in Co-op and Zombies) hold out
+against **waves of armed soldiers**: the NPC roles' soldiers, each playing with its role's bot brain (`NPC_ROLE_BOTS`),
+on the map's first faction.
+
+- **Waves**: 6 soldiers for one player in wave 1, two more each wave, more with a bigger squad (people count one, bot
+  squadmates a half: `hordeInWave`); at most 24 up at once (`hordeCap`), arriving out of sight a second or two apart
+  (faster as the waves go on), at the map's spawn points first. Each wave a little tougher (+10 % health a wave).
+- **The mix** (`hordeRole`): troopers (rifles) to start; gunners (shotguns) from wave 2, snipers from wave 3, heavies
+  (launchers) from wave 4, the heavier ones more often as it goes on.
+- **The breather**: 10 s before the first wave, 15 s between waves. A cleared wave **resupplies everyone standing**
+  (full health, full magazines, reserves topped up, grenades back to the start's); the fallen come back as the next
+  wave starts (until then they watch).
+- **The end**: when nobody on the side is left standing: "Overrun on wave N · K kills" over the final board (the side's
+  kills), the round lost.
+- **Maps**: data, not per-map code: `HORDE_MAPS` (Sandgate, Canyon, Crossroads, Halcyon Station, Frost Basin, Bunker
+  Cross); `playableModes` adds Horde on those, so Match setup offers it there, and Quick Play's Horde picks among them.
+- **Players**: a squad of 8 at the most (`HORDE_MAX_PLAYERS`); Quick Play starts you and three bot squadmates; Local's
+  Match setup has the co-op squad sizes. No score or time limit.
 
 ## Classes
 

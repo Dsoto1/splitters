@@ -16,6 +16,7 @@
     "core.desert_carbine": "its sights are its own holographic sight and a front post with no rear sight: aims through the holographic sight, its window in content/optics.json",
     "core.flak": "no sights on the model: the heavy flak cannon's flat top (aims through its holographic sight, content/optics.json)",
     "core.guided": "a tube launcher, steered after the shot: the RPG's leaf sights are not fitted (content/optics.json none)",
+    "core.heat_rpg": "a tube launcher whose rocket homes: the RPG's leaf sights are not fitted (content/optics.json none)",
     "core.hornet": "the Hornet Needler's spiked crest stands over its whole top: no sight line along it (weapons replacements batch 5)",
     "core.laser_rifle": "no sights on the model: a flat-topped kit gun",
     "core.lmg": "a rotary gun held at the hip: the nubs on its top rail stand well above the barrels, not a sight line for them",

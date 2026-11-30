@@ -8,6 +8,7 @@
   "group": "soldiers",
   "branch": "army",
   "blood": "red",
+  "loadout": ["core.revolver", "core.lever_action"],
   "nameTheme": "soldier",
   "bio": "Rides at the front of every charge and the back of every retreat.",
   "body": "male",

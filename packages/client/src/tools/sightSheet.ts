@@ -497,11 +497,11 @@ export async function openSightSheet(engine: AbstractEngine): Promise<void> {
   }
 
   /**
-   * The shown gun from outside (pictures of a model's own sights): `rear` from behind and a little above, `side` from its
-   * right, `top` from above, framed on its bounds; null back to the eye. The arms are hidden while inspecting.
+   * The shown gun from outside (pictures of a model's own sights): `rear` from behind and a little above, `front` the same from ahead (a
+   * shield's window from outside), `side` from its right, `top` from above, framed on its bounds; null back to the eye. The arms are hidden while inspecting.
    */
   let inspector: FreeCamera | null = null;
-  async function inspect(view: 'rear' | 'side' | 'top' | null): Promise<void> {
+  async function inspect(view: 'rear' | 'front' | 'side' | 'top' | null): Promise<void> {
     await queue;
     if (!view || !shown) {
       scene.activeCamera = eye;
@@ -525,13 +525,13 @@ export async function openSightSheet(engine: AbstractEngine): Promise<void> {
     const fwd = Vector3.TransformNormal(new Vector3(0, 0, 1), m).normalize();
     const up = Vector3.TransformNormal(new Vector3(0, 1, 0), m).normalize();
     const right = Vector3.Cross(up, fwd).normalize();
-    const dir = view === 'rear' ? fwd.scale(-1).add(up.scale(0.18)) : view === 'side' ? right : up.add(fwd.scale(-0.02));
+    const dir = view === 'rear' ? fwd.scale(-1).add(up.scale(0.18)) : view === 'front' ? fwd.add(up.scale(0.18)) : view === 'side' ? right : up.add(fwd.scale(-0.02));
     inspector ??= new FreeCamera('inspect', Vector3.Zero(), scene);
     inspector.minZ = 0.005;
     inspector.fov = 0.5;
-    inspector.position = centre.add(dir.normalize().scale(size * (view === 'rear' ? 1.6 : 2.1)));
+    inspector.position = centre.add(dir.normalize().scale(size * (view === 'rear' || view === 'front' ? 1.6 : 2.1)));
     inspector.upVector = view === 'top' ? fwd : up;
-    inspector.setTarget(view === 'rear' ? centre.add(up.scale(size * 0.08)) : centre);
+    inspector.setTarget(view === 'rear' || view === 'front' ? centre.add(up.scale(size * 0.08)) : centre);
     scene.activeCamera = inspector;
     await settle(3);
   }

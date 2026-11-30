@@ -1,10 +1,13 @@
 import { wallSectionAt, CORE_WEAPONS, THROWABLE_DEFS, type ThrowableKind, ELECTRIC_FENCE, PLAYER, UNARMED, lookGroup, borderShockLines, borderStyles, fenceRun, getItem, shockLineNearest, type ShockLine, type MapDocument, type GameEvent, type Tuple3, type Vec3, type WeaponDefinition, getWeapon, getProp, glassAt, propBreakLook, weaponByCode } from '@tiletrigger/shared';
+import { attachmentModsFor } from './attachments.ts';
+import type { AttachmentMods } from '@tiletrigger/shared/attachments';
 import { gunPan } from './pairView.ts';
 import type { AudioSystem, SoundId } from '../audio/audio.ts';
 import { Announcer, loadVoiceLines } from '../audio/announcer.ts';
 import type { LocalPlayer } from './prediction.ts';
 import type { RemotePose } from './interpolation.ts';
 import { activeSoundIds } from './loopAudio.ts';
+import { ExplosionVoice } from '../audio/explosionLayers.ts';
 
 /** Metres walked per footstep. */
 const STRIDE = 2.3;
@@ -162,6 +165,14 @@ export class SessionAudio {
    */
   stepSound: (at: Vec3) => SoundId = () => 'footstep';
 
+  /** Whether a blast at `at` is under a roof or the floor above (the view's roof test, as the weather's): its crack and body ring in the room echo. */
+  roofOver: (at: Vec3) => boolean = () => false;
+
+  /** Layered explosions (audio/explosionLayers.ts): picks each blast's recordings. */
+  private readonly boom = new ExplosionVoice();
+  /** play()'s options for a blast's layers, reused (nothing allocated per blast but the audio nodes). */
+  private readonly boomOpts: { at: Vec3; gain: number; rate: number; delay: number; lowpass: number; offset: number; echo: number; caption: string | undefined } = { at: { x: 0, y: 0, z: 0 }, gain: 1, rate: 1, delay: 0, lowpass: 20000, offset: 0, echo: 0, caption: undefined };
+
   /** Whether a kill of this victim makes the wet splat: blood is shown (the map's setting and the player's) and the victim's blood is a liquid (not bone dust or a wisp). */
   bloodOn: (victim: number) => boolean = () => true;
 
@@ -184,7 +195,31 @@ export class SessionAudio {
     if (typeof audio.onUnlock === 'function') loadVoiceLines(audio);
     // The weapons' own sounds that are picker-only alternates (content/sounds.json `lazy`, the Weapon Manager's picks)
     // load with the game's sounds; the rest of the picker's library never loads in a match.
-    if (typeof audio.want === 'function') audio.want(weaponSoundIds());
+    if (typeof audio.want === 'function') audio.want([...weaponSoundIds(), ...this.boom.ids]);
+  }
+
+  /**
+   * One blast's layered sound (audio/explosionLayers.ts): crack, body (the weapon's Explosion pick when it has one),
+   * the far rumble and, after a big one, debris. Only the body captions ("Explosion", as before); the other layers
+   * ride as `explosion.debris`, which captions nothing.
+   */
+  private blast(at: Vec3, radius: number, vehicle: boolean, weapon: string | undefined): void {
+    const own = explosionSoundOf(weapon);
+    const ear = this.audio.earAt ?? at;
+    const dist = Math.hypot(at.x - ear.x, at.y - ear.y, at.z - ear.z);
+    const o = this.boomOpts;
+    o.at = at;
+    const voices = this.boom.plan({ radius, dist, indoors: this.roofOver(at), vehicle, override: own === 'explosion' ? null : own, now: performance.now() });
+    for (const v of voices) {
+      o.gain = v.gain;
+      o.rate = v.rate;
+      o.delay = v.delay;
+      o.lowpass = v.lowpass;
+      o.offset = v.offset;
+      o.echo = v.echo;
+      o.caption = v.layer === 'body' ? undefined : 'explosion.debris';
+      this.audio.play(v.id as SoundId, o);
+    }
   }
 
   /** Every frame: the announcer says what's waiting once the last line is done. */
@@ -248,7 +283,7 @@ export class SessionAudio {
     const own = alt ? def.view.altShot : undefined;
     if (own) this.audio.play(own.sound as SoundId, { rate: own.rate ?? 1, gain: 1.15, delay });
     // (`pan`: a pair's guns sound a little to their own side, pairView.ts gunPan; one gun's stays in the middle.)
-    else this.audio.play(alt && def.alt?.kind === 'projectile' && def.alt.ammo === 'own' ? 'fire.launcher' : fireSound(def.id), pan ? { delay, pan } : { delay });
+    else this.audio.play(alt && def.alt?.kind === 'projectile' && def.alt.ammo === 'own' ? 'fire.launcher' : fireSound(def.id), { ...(pan ? { delay, pan } : { delay }), ...(alt ? {} : shotVoice(attachmentModsFor(def))) });
     // A pump gun's pump, worked after the shot (its `view.cycle`).
     const cycle = def.view.cycle;
     if (cycle) this.audio.play(cycle.sound as SoundId, pan ? { delay: delay + cycle.at, pan } : { delay: delay + cycle.at });
@@ -425,7 +460,7 @@ export class SessionAudio {
         // A melee weapon's own barrel (the Battle Axe's blunderbuss) has its own report.
         const own = ev.alt ? getWeapon(ev.w).view.altShot : undefined;
         if (!mine && own) this.audio.play(own.sound as SoundId, { at: tuple(ev.from), rate: own.rate ?? 1, gain: 1.15, by: ev.s, caption: 'fire.shot' });
-        else if (!mine) this.audio.play(altLaunch ? 'fire.launcher' : fireSound(ev.w), { at: tuple(ev.from), by: ev.s, caption: 'fire.shot' });
+        else if (!mine) this.audio.play(altLaunch ? 'fire.launcher' : fireSound(ev.w), { at: tuple(ev.from), by: ev.s, caption: 'fire.shot', ...(ev.alt ? {} : shotVoice(attachmentModsFor(getWeapon(ev.w), ev.s))) });
         const cycle = getWeapon(ev.w).view.cycle;
         if (!mine && cycle) this.audio.play(cycle.sound as SoundId, { at: tuple(ev.from), delay: cycle.at, by: ev.s, caption: 'fire.cycle' });
         // A round that passes close by your head (not yours, not one that hit you) whizzes past: one per shot.
@@ -544,8 +579,7 @@ export class SessionAudio {
         }
         // A vehicle going up: a deeper, longer boom under the usual crack, and metal raining down.
         if (ev.m !== undefined) this.audio.play('explosion.vehicle', { at });
-        this.audio.play(explosionSoundOf(ev.w), { at });
-        this.audio.play('explosion.debris', { at });
+        this.blast(at, ev.r, ev.m !== undefined, ev.w);
         if (ev.m !== undefined) this.audio.play('vehicle.crash', { at, gain: 0.7 });
         break;
       }
@@ -775,4 +809,9 @@ export class SessionAudio {
     const e = this.entities[i];
     return e && { x: e.position[0], y: e.position[1] + lift, z: e.position[2] };
   }
+}
+
+/** A gun's report with its attachments (game/attachments.ts): a suppressor's quieter, muffled and shorter-carrying, a muzzle brake's louder. */
+function shotVoice(m: AttachmentMods): { gain?: number; muffle?: boolean; reach?: number } {
+  return { ...(m.loud !== undefined ? { gain: m.loud } : {}), ...(m.muffled ? { muffle: true } : {}), ...(m.heard !== undefined ? { reach: m.heard } : {}) };
 }

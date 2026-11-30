@@ -73,7 +73,7 @@ const snapshot = (more: Partial<SnapshotMessage> = {}): SnapshotMessage => ({ t:
 const everything = (): SnapshotMessage =>
   snapshot({
     players: [
-      player(0, { vx: 1.5, vz: -2.25, fx: 1024 + 128, st: 'patrol', sn: 2, em: 1, sr: 1, cl: 3, ch: 2, dr: 1, zl: [2, 14.5, -6], zm: 1, dw: 1, sd: 1, ln: -7, dg: [2, 12] }),
+      player(0, { vx: 1.5, vz: -2.25, fx: 1024 + 128, st: 'patrol', sn: 2, em: 1, sr: 1, cl: 3, ch: 2, dr: 1, zl: [2, 14.5, -6], zm: 1, dw: 1, sd: 1, ln: -7, dg: [2, 12], oh: 68 }),
       player(1, { g: 0, alive: 0, hp: -12, ar: 0, st: 'attack', sn: 1, ch: 1 }),
       player(127, { st: 'patrol', p: [-0, 1e-9, 123456.789] }),
     ],
@@ -166,8 +166,25 @@ describe('the binary snapshot message', () => {
     for (const k of ['mt', 'ms', 'np', 'ab', 'fs', 'ld', 'md', 'pr', 'pw', 'dw', 'zn', 'me', 'sc', 'pk']) expect(seenTop.has(k), k).toBe(true);
   });
 
-  it('version 4: a dodge (dg, mask 512: kind and ticks), as a version 3 record otherwise', () => {
-    expect(SNAPSHOT_BINARY_VERSION).toBe(4);
+  it('version 5: a shield on the left arm (oh, mask 1024: its weapon code), as a version 4 record otherwise', () => {
+    expect(SNAPSHOT_BINARY_VERSION).toBe(5);
+    const buf = (more: Partial<PlayerSnapshot>) => new Uint8Array(new SnapshotBinaryEncoder().encode(snapshot({ players: [player(0, more)] }))!);
+    const at = 32 + 2 + 2;
+    const mask = (b: Uint8Array) => b[at + 2]! | (b[at + 3]! << 8);
+    expect(mask(buf({ oh: 68 })) & 1024).toBe(1024);
+    expect(mask(buf({})) & 1024).toBe(0);
+    const pooled = new SnapshotBinaryDecoder({ ring: 2 });
+    for (const more of [{ oh: 68 }, { oh: 70, dg: [1, 3] }, {}, { oh: 0xffff, ln: -2 }, {}] as Partial<PlayerSnapshot>[]) {
+      const msg = snapshot({ players: [player(0, more), player(1, { st: 'attack', sr: 1 })] });
+      expect(roundTrip(msg)).toEqual(msg);
+      const again = pooled.decode(new SnapshotBinaryEncoder().encode(msg)!)!;
+      expect(again.players[0]!.oh).toBe(more.oh);
+      pooled.commit();
+    }
+    for (const bad of [{ oh: -1 }, { oh: 0x10000 }, { oh: 1.5 }]) expect(new SnapshotBinaryEncoder().encode(snapshot({ players: [player(0, bad as Partial<PlayerSnapshot>)] }))).toBeNull();
+  });
+
+  it('version 4 kept: a dodge (dg, mask 512: kind and ticks), as a version 3 record otherwise', () => {
     const buf = (more: Partial<PlayerSnapshot>) => new Uint8Array(new SnapshotBinaryEncoder().encode(snapshot({ players: [player(0, more)] }))!);
     const at = 32 + 2 + 2;
     const mask = (b: Uint8Array) => b[at + 2]! | (b[at + 3]! << 8);
@@ -320,22 +337,22 @@ describe('reading binary snapshots', () => {
     expect(new SnapshotBinaryDecoder().decode(padded.subarray(32, 32 + exact.length))).toEqual(expected(everything()));
   });
 
-  it('takes only its own version (4), and no player field it does not know', () => {
+  it('takes only its own version (5), and no player field it does not know', () => {
     const dec = new SnapshotBinaryDecoder();
-    // Versions 1, 2 (before sd and ln) and 3 (before dg) and a later one: refused before another byte is read.
-    for (const v of [1, 2, 3, 5]) {
+    // Versions 1, 2 (before sd and ln), 3 (before dg) and 4 (before oh) and a later one: refused before another byte is read.
+    for (const v of [1, 2, 3, 4, 6]) {
       const other = valid();
       new DataView(other.buffer).setUint16(4, v, true);
       expect(dec.decode(other)).toBeNull();
-      expect(dec.error).toBe(`binary snapshot version ${v} (this reads 4)`);
+      expect(dec.error).toBe(`binary snapshot version ${v} (this reads 5)`);
     }
     const u8 = new Uint8Array(new SnapshotBinaryEncoder().encode(snapshot({ players: [player(0)] }))!);
     const bitsAt = 32 + 2 + 2 + 1;
     expect(dec.decode(u8)).not.toBeNull();
     u8[bitsAt] = u8[bitsAt]! | 32 | 64 | 128;
     expect(dec.decode(u8)!.players[0]).toMatchObject({ zm: 1, dw: 1, sd: 1 });
-    // A mask bit past the dodge (1024): unknown, refused.
-    u8[bitsAt + 2] = u8[bitsAt + 2]! | 4;
+    // A mask bit past the shield (2048): unknown, refused.
+    u8[bitsAt + 2] = u8[bitsAt + 2]! | 8;
     expect(dec.decode(u8)).toBeNull();
     expect(dec.error).toBe('unknown player fields');
   });

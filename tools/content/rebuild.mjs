@@ -16,6 +16,7 @@
 //              tools/content/prop-contacts.mjs       propContacts.generated.ts: props' flat faces in their bounding-box planes (z-fighting)
 //              tools/content/sight-fit.mjs           sightFit.generated.ts: each gun's sights measured from its model (content/sight-fit.json)
 //              tools/content/optics.mjs              optics.generated.ts: the optic each gun carries and its mount (content/optics.json)
+//              tools/content/attachments.mjs         attachments.generated.ts: the attachments each gun takes and their anchors (content/attachments.json)
 //              tools/content/pickups.mjs             pickups.generated.ts from content/pickups.json
 //              tools/content/weapon-sets.mjs         weaponSets.generated.ts from content/weapon-sets.json (after the
 //                                                     weapons and pickups it names)
@@ -100,6 +101,8 @@ node('tools/content/prop-contacts.mjs');
 node('tools/content/sight-fit.mjs');
 // Which optic each gun carries, and where a housing built in code stands on it (after the sight fit: iron sights need one).
 node('tools/content/optics.mjs');
+// Which attachments each gun takes and where they go on it (content/attachments.json; after the weapons and gun models).
+node('tools/content/attachments.mjs');
 
 step('palette atlas');
 let pending = all;

@@ -52,6 +52,7 @@
     "sound": "fire.knife",
     "hold": { "style": "melee", "grip": [0, 0.08, -0.28] },
     "reloadSound": "reload.end.b",
+    "impactSound": "impact.flesh.13",
     "muzzleAt": [0, 0.09, 0.39],
     "altShot": {
       "sound": "fire.shotgun.b",

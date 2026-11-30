@@ -46,6 +46,7 @@
     "viewOffset": [0.2, -0.18, 0.44],
     "tracer": "#ffd23a",
     "hold": { "style": "pistol", "grip": [0, -0.03, -0.1], "support": [-0.02, -0.04, -0.09], "rake": 30 },
+    "impactSound": "impact.flesh.8",
     "muzzleAt": [0, 0.04, 0.16],
     "sound": "fire.swarm.b"
   },

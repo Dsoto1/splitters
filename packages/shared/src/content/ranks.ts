@@ -2,7 +2,7 @@
  * Ranks for everyone (owner, 2026-11-18; behind Options → Ranks & badges, off by default): every player and bot wears
  * a rank on nine steps, its title before the name and its group's badge (insignia.ts has the titles and badges).
  *
- * Progression: a rank rises quietly with what you do, scored as rank points: a kill 10, an objective play 30
+ * Progression: a rank rises quietly with what you do, scored as rank points: a kill 10, an assist 5, an objective play 30
  * (Fireteams' own points where they're higher: the same scale, sim/squadScores.ts). Everyone starts on step 1; a squad
  * leader wears at least step 3 and a team leader step 4 while they lead. Points carry from match to match: a player's
  * with their career (net/career.ts `points`; a career from before them counts its kills), a bot's for the session
@@ -15,13 +15,13 @@ import { RANK_TITLES, nameWithoutTitle, rankGroup, rankInsignia } from './insign
 /** Rank points at which each step starts (step 1 at 0). A good match is 100-250, so a session climbs a few steps. */
 export const RANK_STEP_POINTS = [0, 100, 250, 500, 900, 1500, 2400, 3600, 5000] as const;
 /** What each play is worth in rank points. */
-export const RANK_POINTS = { kill: RANK_KILL_POINTS, objective: 30 } as const;
+export const RANK_POINTS = { kill: RANK_KILL_POINTS, assist: 5, objective: 30 } as const;
 /** The step a leader wears at least, while leading (owner, 2026-11-18). */
 export const LEADER_STEP = { squad: 3, team: 4 } as const;
 
-/** One match's rank points from a scoreboard line: kills and objective plays, or Fireteams' points where higher. */
-export function matchRankPoints(s: { k: number; o?: number; p?: number }): number {
-  const plays = Math.max(0, s.k) * RANK_POINTS.kill + Math.max(0, s.o ?? 0) * RANK_POINTS.objective;
+/** One match's rank points from a scoreboard line: kills, assists and objective plays, or Fireteams' points where higher. */
+export function matchRankPoints(s: { k: number; a?: number; o?: number; p?: number }): number {
+  const plays = Math.max(0, s.k) * RANK_POINTS.kill + Math.max(0, s.a ?? 0) * RANK_POINTS.assist + Math.max(0, s.o ?? 0) * RANK_POINTS.objective;
   return Math.max(plays, Math.max(0, s.p ?? 0));
 }
 

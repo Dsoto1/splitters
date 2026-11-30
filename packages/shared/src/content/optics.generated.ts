@@ -115,9 +115,12 @@ export const OPTIC_NONE: Readonly<Record<string, string>> = {
   'core.builder': 'melee or a tool: no aiming down sights',
   'core.flamethrower': 'a stream weapon, aimed by its flame',
   'core.flare_gun': 'a flare pistol: fired from the hand, its flare lobbed',
+  'core.gladiator_shield': 'melee or a tool: no aiming down sights',
+  'core.gladius': 'melee or a tool: no aiming down sights',
   'core.grapple': 'melee or a tool: no aiming down sights',
   'core.guided': 'a tube launcher: the rocket is steered after the shot, not aimed through a sight (the RPG\'s own leaf sights stand over the tube, too low and short to aim the slow rocket through)',
   'core.heart_taser': 'fires a slime that finds a hurt teammate by itself: no sight to line up',
+  'core.heat_rpg': 'a tube launcher whose rocket homes on heat: aimed over the tube (the RPG\'s own leaf sights stand on it: nothing is added on top)',
   'core.hornet': 'a spiked crest over its whole top (the Hornet Needler): fired from the hand, its stingers home',
   'core.katana': 'melee or a tool: no aiming down sights',
   'core.knife': 'melee or a tool: no aiming down sights',
@@ -128,6 +131,7 @@ export const OPTIC_NONE: Readonly<Record<string, string>> = {
   'core.mount_mg': 'mounted: never held in the hand',
   'core.mount_rockets': 'mounted: never held in the hand',
   'core.oil_slicker': 'sprays a lobbed stream: a sight on the bore would point over where it lands',
+  'core.riot_shield': 'melee or a tool: no aiming down sights',
   'core.rockets': 'a tube launcher: aimed over the tube, as launchers are',
   'core.scimitar': 'melee or a tool: no aiming down sights',
   'core.sentry_arc': 'mounted: never held in the hand',
@@ -137,6 +141,7 @@ export const OPTIC_NONE: Readonly<Record<string, string>> = {
   'core.speeder_guns': 'mounted: never held in the hand',
   'core.swarm': 'a launcher whose rockets home: no sight to line up',
   'core.tank_cannon': 'mounted: never held in the hand',
+  'core.zulu_shield': 'melee or a tool: no aiming down sights',
 };
 
 /**

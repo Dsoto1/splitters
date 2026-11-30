@@ -480,9 +480,10 @@
       "id": "kit.wall.fireplace",
       "displayName": "Stone Fireplace with Picture",
       "category": "Gothic",
-      "assetVersion": 1,
+      "assetVersion": 2,
       "notes": {
-        "1": "First version (St. John's step 7d, the mess hall's pieces; OWNER_NOTES_2026-11-21): a stone fireplace for a hall's end wall: a raised hearth, coursed jambs and a dressed lintel under a mantel shelf 1.65 m up, a dark firebox with a grate of cold logs, and over the mantel a panelled wooden overmantel to 3.6 m with a gilt frame: a portrait of plain shapes (no face) or a landscape, both our own. Nothing burns or glows. Collides as the fireplace's body and the overmantel."
+        "1": "First version (St. John's step 7d, the mess hall's pieces; OWNER_NOTES_2026-11-21): a stone fireplace for a hall's end wall: a raised hearth, coursed jambs and a dressed lintel under a mantel shelf 1.65 m up, a dark firebox with a grate of cold logs, and over the mantel a panelled wooden overmantel to 3.6 m with a gilt frame: a portrait of plain shapes (no face) or a landscape, both our own. Nothing burns or glows. Collides as the fireplace's body and the overmantel.",
+        "2": "Z-fighting fixed (owner, 2026-11-28: Welles's dining-hall fireplace flickered): the jambs' inner faces are left out where the firebox's soot sides are drawn in their planes, the overmantel panel has no top under the cornice's, and the middle log runs past the grate's bar instead of ending in its face. Same size and collision."
       },
       "size": [
         3.2,

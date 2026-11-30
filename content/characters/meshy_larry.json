@@ -28,7 +28,5 @@
   "fixes": {
     "triangles": 11000,
     "feet": true
-  },
-  "variant": "Larry",
-  "variantOf": "core.frida"
+  }
 }

@@ -78,7 +78,7 @@ const OTHER_RANKS: Readonly<Record<string, SoldierRank>> = { 'Flt. Lt.': 'Capt.'
 
 /**
  * Titles a name may start with that a rank title replaces when ranks are on (owner, 2026-11-26: names "dont duplicate
- * and instead actually just rank up"): honorifics, offices and trades ("Det. Drake Montego", "Dr. Hugo Hue", "Sarge
+ * and instead actually just rank up"): honorifics, offices and trades ("Det. Drake Montego", "Dr. Huego Boss", "Sarge
  * Tobias Crane", "Ser Godric Vale"), and every group's own rank titles ("Unit Alpha", "Captain Pell"). Longest first,
  * so "Flt. Lt." and "Customs Agent" go before "Lt." and "Agent". Family words (Uncle, Granny, Grandpa) are names, not
  * titles, and stay. Off, every name keeps its title.
@@ -98,7 +98,7 @@ export const NAME_TITLES: readonly string[] = /* @__PURE__ */ (() => {
 
 /**
  * A name without the title it starts with, for a rank title to go in its place ("Det. Drake Montego" → "Drake
- * Montego"; "Pvt. Pete Plastic" → "Pete Plastic"); a name that is only a title, or has none, as it is.
+ * Montego"; "Pvt. Plastic" → "Plastic"); a name that is only a title, or has none, as it is.
  */
 export function nameWithoutTitle(name: string): string {
   for (const t of NAME_TITLES) if (name.startsWith(`${t} `) && name.length > t.length + 1) return name.slice(t.length + 1);
