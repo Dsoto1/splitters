@@ -139,10 +139,11 @@ describe('character change sets: applying them', () => {
 
   it('a look that changes row leaves its list (its comments kept); a list left with one goes', () => {
     const src = text('packages/shared/src/content/looks.ts');
-    const out = applyRows(src, {}, { leaving: new Set(['core.caesar', 'core.unionofficer']), day: 'd' }).text;
+    // The toy soldiers' pair (Cpl. Tinwhistle, Pvt. Plastic): one leaving leaves the other alone, so the list goes.
+    const out = applyRows(src, {}, { leaving: new Set(['core.caesar', 'core.toysoldier']), day: 'd' }).text;
     const lists = neighbourLists(out).lists;
-    expect(lists.some((l) => l.ids.includes('core.caesar') || l.ids.includes('core.unionofficer'))).toBe(false);
-    expect(lists.some((l) => l.ids.includes('core.rebelcommander'))).toBe(false);
+    expect(lists.some((l) => l.ids.includes('core.caesar') || l.ids.includes('core.toysoldier'))).toBe(false);
+    expect(lists.some((l) => l.ids.includes('core.greenarmy'))).toBe(false);
     expect(out).toMatch(/the age of sail/);
     expect(neighbourLists(src).lists.length - lists.length).toBe(1);
   });

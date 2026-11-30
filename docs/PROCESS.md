@@ -24,7 +24,14 @@ Each entry prints `LANDABLE` or `NOT YET` with the reason, then the landable bra
 
 ## Trains resolve notes-only conflicts
 
-When a branch's merge into the train's candidate conflicts only in HANDOFF.md and docs/QUEUE.md, the train resolves it (tools/ci/docMerge.mjs): for each conflicting hunk it keeps the candidate's side and adds the lines the branch added there, unless the candidate already has them. That holds when the branch only added lines in that hunk. If the branch changed or removed a line there, it isn't a simple union: the train stops as before, naming the branch and the files, and says the notes need a hand merge. A conflict in any other file stops it as always. Tested in tools/ci/test/docMerge.test.mjs and the scratch-repository train test.
+When a branch's merge into the train's candidate conflicts only in HANDOFF.md and docs/QUEUE.md, the train resolves it (tools/ci/docMerge.mjs): for each conflicting hunk it keeps the candidate's side and adds the lines the branch added there, unless the candidate already has them. That holds when the branch only added lines in that hunk. If the branch changed or removed a line there, it isn't a simple union: the train stops as before, naming the branch and the files, and says the notes need a hand merge. Tested in tools/ci/test/docMerge.test.mjs and the scratch-repository train test.
+
+The e2e lists too (owner, 2026-11-30): nearly every feature branch adds an e2e flow, so trains kept stopping in e2e/flowMap.mjs, e2e/run.mjs and e2e/timings.json. When every conflicted file is one of the notes or these three, the train resolves them as well (tools/ci/e2eMerge.mjs):
+- **e2e/timings.json:** the candidate's table (CI's timings job refreshes it after the landing), plus the branch's times for flows the candidate has none for. A flow with no time at all is still scheduled, at e2e/shards.mjs's `UNKNOWN_FLOW_S`.
+- **e2e/flowMap.mjs and e2e/run.mjs:** only where both sides only added. A hunk with no base lines (both added lines in the same place, such as two new flow functions) becomes the candidate's lines, then the branch's. A line both sides changed (FLOWS, a path rule's flow list, run.mjs's one-line `flows` table) is merged item by item: cut before each `,` `]` `}` `)`, each side's insertions kept (the candidate's first), as long as neither changed or removed an item. A hunk that edits or deletes an existing line stops the train, naming the files.
+- **Then the result is checked:** `node --check` on both files, flowMap.mjs imports, no flow twice in FLOWS or in run.mjs's `flows` table, and every flow the table names is in FLOWS. If that fails, the train stops and says why.
+
+The train's output names every file it resolved. A conflict in any other file (style.css, say) stops it as always. Tested in tools/ci/test/e2eMerge.test.mjs and the scratch-repository train test.
 
 ## e2e in parallel worktrees
 

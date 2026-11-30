@@ -165,3 +165,10 @@ describe('ambience beds', () => {
     expect('ambience' in back).toBe(false);
   });
 });
+
+describe('Grenade Launcher report (owner, 2026-11-29: "Recorded")', () => {
+  it('fires the recorded fire.launcher, not the synth', () => {
+    const def = CORE_WEAPONS['core.launcher']!;
+    expect(def.view.sound ?? `fire.${def.id.replace(/^core\./, '')}`).toBe('fire.launcher');
+  });
+});
