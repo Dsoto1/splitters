@@ -1,3 +1,4 @@
+import { dismissFirstLaunchNote, firstLaunchNote, setupLine } from '../firstLaunch.ts';
 import { roomLightsOn, saveRoomLights } from '../game/roomLights.ts';
 import { thematicLoadout, withThematic } from '@tiletrigger/shared/characterLoadouts';
 import { unlistedMapNotice } from './mapNotice.ts';
@@ -1106,6 +1107,7 @@ export class FrontEnd {
       this.profileEntry(),
       card,
       ...offer,
+      ...this.setupNote(),
       ...(this.quickOpen ? [this.quickPanel()] : []),
     );
   }
@@ -1227,6 +1229,25 @@ export class FrontEnd {
         el('div', { class: 'first-run-acts' }, start, later),
       ),
     ];
+  }
+
+  /** A first launch's line (firstLaunch.ts): what was set up for this device, Options to change it, ✕ to close. Steady. */
+  private setupNote(): HTMLElement[] {
+    const s = firstLaunchNote();
+    if (!s) return [];
+    const opts = el('button', { type: 'button', class: 'setup-note-opts', id: 'setup-note-options', textContent: 'Change in Options' });
+    opts.addEventListener('click', () => {
+      dismissFirstLaunchNote();
+      this.go('options');
+    });
+    const close = el('button', { type: 'button', class: 'setup-note-close', id: 'setup-note-close', textContent: '✕', title: 'Close' });
+    close.setAttribute('aria-label', 'Close');
+    close.addEventListener('click', () => {
+      dismissFirstLaunchNote();
+      document.getElementById('setup-note')?.remove();
+    });
+    const note = el('div', { class: 'setup-note', id: 'setup-note', role: 'status' }, el('span', { textContent: setupLine(s) }), opts, close);
+    return [note];
   }
 
   private openQuickPlay(): void {
