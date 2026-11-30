@@ -1,0 +1,28 @@
+{
+  "$comment": "St. Jasper's 7c outside details, the rest (PLAN 4l F; the owner's photos 1 and 2, OWNER_NOTES_2026-11-21.md). The ordered MapMaker steps as the driver replayed them (Import; select the set piece; the set piece inspector's Options; the palette's search and a click on the result; a click in the 3D view looking straight down on the spot; Export). Ids are the map's as it stood on main (c0662c54) when the step was built; the placed props' ids are MapMaker's.",
+  "steps": [
+    {
+      "op": "option",
+      "id": "setpiece_on14jx8cor",
+      "name": "walls",
+      "value": "door_north",
+      "what": "Welles's Refectory Bay at (4, -11), the mess hall's bay at the inside corner: Long walls, A door north: a round-arched doorway in the court wall (z -76, x 30.4 to 33.6), beside the porch (its south side 1.5 m off the wall; the way in clear from the west) (photo 1: the small arched door at the foot of the inside corner in the left wing)"
+    },
+    {
+      "op": "place",
+      "search": "spruce",
+      "pick": "prop:env.conifer.spruce",
+      "x": 24,
+      "z": -64,
+      "what": "A Spruce in the court in front of the corner (photo 1: a tall conifer in the court), 12 m north of Welles's wall and 8.5 m west of the porch, clear of the cobbled walk (3 m off its middle). Placed as prop_xksviyerzx."
+    },
+    {
+      "op": "place",
+      "search": "notice board",
+      "pick": "prop:kit.board.notice",
+      "x": 42,
+      "z": -23.5,
+      "what": "A Notice Board (the shingle-roofed timber kiosk) on DeKoven's north forecourt, 4.5 m out from the north front and 6 m west of its door (photo 2: a small timber notice kiosk with a shingled roof by the walk). Placed as prop_rjf1ygdbb9."
+    }
+  ]
+}
