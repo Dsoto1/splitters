@@ -2,7 +2,7 @@
  * A map's ambience bed (sound pass 2, docs/AUDIO.md "Ambience beds"): a quiet looped bed of the place under the match
  * (distant traffic, birds, crickets, machinery, a station's hum, wind, surf). A map may name one (`ambience`, map
  * format v57; MapMaker's Map settings), or "none"; absent, it follows the map's theme, sky and scenery (ambienceFor).
- * `campus` (a quiet quad by day; fix batch 2026-11-30) is offered to choose, never picked by theme. New ids go last: a
+ * `campus` (a quiet quad by day: a breeze in the grass and trees; fix batches 2026-11-30 and 2026-12-01) is offered to choose, never picked by theme. New ids go last: a
  * map names its bed by id.
  * The client plays it as `ambience.<id>` (content/sounds.json).
  */
@@ -21,7 +21,7 @@ export const AMBIENCE_LABELS: Readonly<Record<AmbienceChoice, string>> = {
   coast: 'Coast (surf, gulls)',
   jungle: 'Jungle',
   cave: 'Cave (drips)',
-  campus: 'Campus (quiet quad, birds)',
+  campus: 'Campus (quiet quad, breeze)',
   none: 'None',
 };
 
@@ -47,7 +47,7 @@ export interface AmbienceSource {
   timeOfDay?: number;
 }
 
-/** The bed a map plays (null: none): its own choice, else by theme, after dark the woods' crickets, by the sea its surf, in space a station's hum. */
+/** The bed a map plays (null: none): its own choice, else by theme, after dark the woods' crickets, by the sea its surf, a dry theme among trees the woods, in space a station's hum. */
 export function ambienceFor(map: AmbienceSource): AmbienceId | null {
   const sky = map.backdrop?.sky;
   const dark = sky === 'night' || (map.timeOfDay !== undefined && (map.timeOfDay < 5.5 || map.timeOfDay > 20.5));
@@ -59,7 +59,10 @@ export function ambienceFor(map: AmbienceSource): AmbienceId | null {
   const theme = (map.classicStructure?.theme ?? '').replace(/^core\./, '');
   let bed: AmbienceId | null = THEME_AMBIENCE[theme] ?? null;
   if (!bed) return null;
-  if (bed !== 'cave' && bed !== 'station' && bed !== 'industrial' && map.backdrop?.scenery === 'ocean') bed = 'coast';
+  // By the sea, the surf: the industrial themes too (every military or bunker map with an ocean is a beach, a ship or
+  // an island; fix batch 2026-12-01). A dry theme in a forest is woods, not desert wind (a lodge, temples in trees).
+  if (bed !== 'cave' && bed !== 'station' && map.backdrop?.scenery === 'ocean') bed = 'coast';
+  if (bed === 'desert' && map.backdrop?.scenery === 'forest') bed = 'nature';
   if (dark && NIGHT_TURNS.has(bed)) bed = 'night';
   return bed;
 }

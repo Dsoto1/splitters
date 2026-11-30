@@ -1,0 +1,34 @@
+{
+  "$comment": "Fix batch 2026-12-01 (QUEUE Bugs \"mode-made maps only in their own mode\"; owner, 2026-11-30). Per map, the ordered MapMaker steps as the MapMaker driver replays them: Import maps/<id>.json; the top bar's title for Map properties; General → Also offered (untick) and Description; Export back to maps/<id>.json. A map whose Mode is Fort Wars or Disc Arena offers only the modes ticked (sim/rules.ts playableModes), so these maps come up only in their own mode.",
+  "maps": {
+    "fort_meadow": {
+      "steps": [
+        {
+          "op": "uncheck",
+          "selector": "#ed-prop-also input[data-mode='core.ctf']",
+          "what": "Map properties → Also offered: untick Capture the Flag"
+        },
+        {
+          "op": "uncheck",
+          "selector": "#ed-prop-also input[data-mode='core.tdm']",
+          "what": "Map properties → Also offered: untick Team Deathmatch"
+        },
+        {
+          "op": "fillsel",
+          "selector": "#ed-map-settings textarea[aria-label='Description']",
+          "value": "A wide, gently rolling meadow made for Fort Wars: two flag bases 84 m apart on flat greens with room all round to build, a low ridge with two saddles across the middle (the build-phase barrier runs along it) and grassy knolls on the flanks for high ground. Grenade launchers at each base and rockets on the ridge for knocking the other side's fort down.",
+          "what": "Description: drop \"Plays Capture the Flag and Team Deathmatch too.\""
+        }
+      ]
+    },
+    "sushi_belt_sumo": {
+      "steps": [
+        {
+          "op": "uncheck",
+          "selector": "#ed-prop-also input[data-mode='core.deathmatch']",
+          "what": "Map properties → Also offered: untick Deathmatch (its description already says Disc Arena only)"
+        }
+      ]
+    }
+  }
+}

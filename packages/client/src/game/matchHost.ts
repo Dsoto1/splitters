@@ -19,7 +19,6 @@ import {
   getWeapon,
   initPhysics,
   parseClientMessage,
-  sanitizeName,
   weaponCode,
   type BotDifficulty,
   type BotSet,
@@ -41,7 +40,7 @@ import {
   VOTE_SECONDS,
   mapPlayerCaps,
 } from '@tiletrigger/shared';
-import { CHAT_SYSTEM, ChatRelay, chatHears } from '@tiletrigger/shared/chat';
+import { CHAT_SYSTEM, ChatRelay, chatHears, joinName } from '@tiletrigger/shared/chat';
 import { Zipper } from '@tiletrigger/shared/peerZip';
 import { openNavStore } from './navCache.ts';
 import { perfOn } from './perfSwitches.ts';
@@ -807,7 +806,7 @@ export class MatchHost {
       }
       // Back after a dropped link: their kept place. Else the friend takes over a bot where it stands, on the team that needs a player.
       // Signed in with a username: that's their name (a verified account); else the name they typed, as a guest.
-      const name = r.account?.name ?? sanitizeName(msg.name);
+      const name = r.account?.name ?? joinName(msg.name);
       const key = r.account ? `sub:${r.account.sub}` : msg.pk ? `pk:${msg.pk}` : null;
       // The same browser (or account) again: this link replaces the old one, whose place it takes back (one place per browser).
       const old = key ? [...this.remotes.values()].find((o) => o !== r && o.slot !== null && (o.account ? `sub:${o.account.sub}` : o.pk ? `pk:${o.pk}` : null) === key) : undefined;

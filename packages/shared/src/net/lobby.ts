@@ -1,6 +1,6 @@
 import { GAME_MODES, type GameMode } from '../sim/rules.ts';
 import { MAX_PLAYER_SLOTS } from '../sim/constants.ts';
-import { sanitizeName } from './clientMessages.ts';
+import { plainName } from './clientMessages.ts';
 import { isRegion, type Region } from './profile.ts';
 
 /**
@@ -67,7 +67,8 @@ export const LOBBY_STALE_SECONDS = 30;
 export const LOBBY_EXPIRY_SECONDS = 65;
 
 const CODE_RE = /^[A-HJKMNP-Z2-9]{6}$/;
-const text = (v: unknown, max: number) => (typeof v === 'string' ? sanitizeName(v).slice(0, max) : null);
+// Not sanitizeName: a listing with a bad word is turned down (community.ts), not renamed.
+const text = (v: unknown, max: number) => (typeof v === 'string' ? (plainName(v) || 'Player').slice(0, max) : null);
 const int = (v: unknown, min: number, max: number) => (typeof v === 'number' && Number.isInteger(v) && v >= min && v <= max ? v : null);
 
 /**

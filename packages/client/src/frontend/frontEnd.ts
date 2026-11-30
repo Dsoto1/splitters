@@ -3838,14 +3838,29 @@ export class FrontEnd {
     const name = el('input', { value: this.name, maxLength: 24, disabled: this.verified, title: this.verified ? 'Your username: change it in Profile' : '' });
     const clan = el('input', { value: this.clan, maxLength: 5, placeholder: 'none' });
     clan.addEventListener('change', () => {
-      this.clan = clan.value.replace(/[^A-Za-z0-9]/g, '').slice(0, 5).toUpperCase();
+      const tag = clan.value.replace(/[^A-Za-z0-9]/g, '').slice(0, 5).toUpperCase();
+      this.clan = tag;
+      // Through the chat filter (loaded on use, off the menu's first download; hosts check again on join: sanitizeName): a filtered tag is dropped.
+      void import('@tiletrigger/shared/chat').then(({ nameFiltered }) => {
+        if (!nameFiltered(tag) || this.clan !== tag) return;
+        this.clan = clan.value = '';
+        storage('cs.clan', '');
+      });
       clan.value = this.clan;
       storage('cs.clan', this.clan);
     });
     name.addEventListener('change', () => {
       if (this.verified) return;
-      this.name = name.value.trim() || this.name;
+      const typed = name.value.trim();
+      this.name = typed || this.name;
+      name.value = this.name;
       storage('cs.name', this.name);
+      // A name the chat filter masks becomes "Player" (the filter loaded on use; hosts check again on join).
+      void import('@tiletrigger/shared/chat').then(({ nameFiltered }) => {
+        if (!nameFiltered(typed) || this.name !== typed) return;
+        this.name = name.value = 'Player';
+        storage('cs.name', 'Player');
+      });
     });
     const volume = el('input', { type: 'range', min: '0', max: '100', step: '5', value: String(Math.round(this.audio.getVolume() * 100)) });
     volume.addEventListener('input', () => {

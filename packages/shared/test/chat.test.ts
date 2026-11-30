@@ -100,3 +100,28 @@ describe('chat: the wire', () => {
     expect(parseClientMessage(JSON.stringify({ t: 'chat', x: 'y'.repeat(501) }))).toBeNull();
   });
 });
+
+describe('names and clan tags through the filter (fix batch 2026-12-01)', () => {
+  it('nameFiltered: a listed word in a name, its parts or the name run together; ordinary names pass', async () => {
+    const { nameFiltered } = await import('../src/net/chat.ts');
+    for (const n of [w('shpx'), `Big_${w('fuvg')}`, `${w('shpx')}.er`, `x-${w('fuvg')}-x`, w('shpx').toUpperCase(), 'f.u.c.k']) expect(nameFiltered(n), n).toBe(true);
+    for (const n of ['Player123', 'Tess', 'Classic', 'Grape', 'Ricochet', 'ACE', 'Mr. Gideon Tarr', 'Night_Owl']) expect(nameFiltered(n), n).toBe(false);
+  });
+
+  it('a username the filter masks is refused when picked (the hub: usernameWordProblem beside usernameProblem)', async () => {
+    const { usernameWordProblem } = await import('../src/net/chat.ts');
+    expect(usernameWordProblem(`${w('shpx')}_lord`)).toMatch(/allowed/);
+    expect(usernameWordProblem('nightowl')).toBeNull();
+  });
+
+  it('on join (host and server: joinName) a bad guest name becomes "Player" and a bad tag is dropped', async () => {
+    const { joinName: sanitizeName } = await import('../src/net/chat.ts');
+    expect(sanitizeName(w('shpx'))).toBe('Player');
+    expect(sanitizeName(`[${w('fuvg').toUpperCase()}] Tess`)).toBe('Tess');
+    expect(sanitizeName(`[ACE] ${w('shpx')}`)).toBe('[ACE] Player');
+    expect(sanitizeName(`[${w('fuvg')}] ${w('shpx')}`)).toBe('Player');
+    expect(sanitizeName('[ACE] Tess')).toBe('[ACE] Tess');
+    expect(sanitizeName('Tess\u0007')).toBe('Tess');
+    expect(sanitizeName('  ')).toBe('Player');
+  });
+});

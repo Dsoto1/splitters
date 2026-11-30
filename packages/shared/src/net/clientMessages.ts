@@ -19,10 +19,15 @@ import type { PlayerInput } from '../sim/inputs.ts';
  */
 const MAX_INPUTS_PER_MESSAGE = 32;
 
-/** A player name with control characters stripped, at most 32 characters (24 plus a clan tag). */
+/** A name or label with control characters stripped, at most 32 characters, before any word filter (the game browser's listings turn a bad word down instead). */
+export const plainName = (name: string): string => name.replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 32);
+
+/**
+ * A player name with control characters stripped, at most 32 characters (24 plus a clan tag). Where a player joins,
+ * hosts and servers use `joinName` (net/chat.ts), which puts it through the word filter as well.
+ */
 export function sanitizeName(name: string): string {
-  const clean = name.replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 32);
-  return clean || 'Player';
+  return plainName(name) || 'Player';
 }
 
 /** Structural validation of untrusted client JSON. Values are clamped later by the simulation. */

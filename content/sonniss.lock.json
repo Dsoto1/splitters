@@ -1,7 +1,7 @@
 {
   "$comment": "Written by tools/content/sonniss-audio.mjs. Do not edit by hand.",
   "files": [
-    {"file":"sounds/ambience.campus_0.ogg","pack":"sonniss-gdc-2018","source":"GDC 2018/Articulated Sounds - Winter Forest Ambience/WINTER Forest morning crow calls echoing and various birds chirps, North Laurentian Woods, Canada_LOOP.LR.wav","spec":"3072d89161d2","sha256":"4bb6f0e8402d82db","bytes":120124,"duration":20.007,"gainDb":8.4},
+    {"file":"sounds/ambience.campus_0.ogg","pack":"sonniss-gdc-2017","source":"GDC 2017/Hzandbits - Wind In Trees/Wind,Ext,Breeze,Grass,Tall,Rustle,Buffeting.wav","spec":"a54d063e4d03","sha256":"f50eb64a03cb8a80","bytes":108743,"duration":20.007,"gainDb":31.3},
     {"file":"sounds/ambience.cave_0.ogg","pack":"sonniss-gdc-2020","source":"GDC 2020-2026/2020/Ivo Vicic - Rain in urban and natural environment/102 Rain_cave entrance_waterdrops MS STEREO.WAV","spec":"37c0f75ae5b0","sha256":"6431c5efc71e65ce","bytes":102186,"duration":20.007,"gainDb":4.6},
     {"file":"sounds/ambience.city.1_0.ogg","pack":"sonniss-gdc-2017","source":"GDC 2017/SoundBits - Collected Ambiences/CA1_Ambience_BerlinCity_AlexanderPlatz_Loop.wav","spec":"6405f5e1e168","sha256":"5642b1abf455e11a","bytes":44977,"duration":12.007,"gainDb":13.7},
     {"file":"sounds/ambience.city.2_0.ogg","pack":"sonniss-gdc-2017","source":"GDC 2017/SoundBits - Collected Ambiences/CA4_Ambience_FunFair_Day_PeopleScreaming_On_FunRide.wav","spec":"3ae8ff17fc51","sha256":"c794a1b8fcb742d3","bytes":42545,"duration":12.007,"gainDb":9.8},

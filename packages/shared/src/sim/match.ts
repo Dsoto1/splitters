@@ -20,7 +20,7 @@ import { add, createRng, distance, dot, horizontalDistance, lookAngles, normaliz
 import {
   MOUNT_BURN_FRACTION, MOUNT_BURN_SECONDS, MOUNT_FLAG_ALIVE, MOUNT_FLAG_ARC, MOUNT_FLAG_BURNING, MOUNT_FLAG_CHARGING, MOUNT_FLAG_WRECK, MOUNT_WRECK_FADE_SECONDS, MOUNT_WRECK_SECONDS, VEHICLE_DAMAGE_SCALE,
   airCraftDef, BUILT_MOUNT_BASE, enterReach, FLOAT, MOUNT_DEFS, footprintGap, getMountDef, mountMass, mountToWorld, type MountDef, type SeatDef, type SeatRole, ammoRefillTicks, ammoRefilledBy, armourScale, firingSeat, sealedMount, type MountHit,
-  lookSteer,
+  landingDamage, lookSteer,
 } from './mounts.ts';
 import { airRoute, botDropIndex, canDrop, dropArea, dropIndex, dropOffsets, dropPlan, dropStretchEnds, dropTarget, routePose, shouldJump, ticksToRouteEnd, type AirRoute, type DropPlan } from './airplane.ts';
 import { CHUTE, heightAboveGround } from './parachute.ts';
@@ -6523,8 +6523,8 @@ export class Match {
       m.velY = 0;
       m.airborne = false;
     } else if (moved.grounded) {
-      // Hard landing: the heavier and faster it comes down, the more it hurts.
-      if (m.airborne && !wasAfloat && !afloat && m.velY < -11 && !v.hover && !v.fly) this.damageMount(m, (-m.velY - 11) * 6 * mass, null);
+      // Hard landing: only past a drop far bigger than any ramp (landingDamage), the heavier and faster the more it hurts.
+      if (m.airborne && !wasAfloat && !afloat && !v.hover && !v.fly) this.damageMount(m, landingDamage(-m.velY, mass), null);
       // On the ground the vertical speed follows the slope, so leaving a ramp keeps the climb (a flyer lifts off at will).
       m.velY = v.fly ? Math.max(0, m.velY) : Math.max(0, Math.min(climbed, 14));
       m.airborne = false;
@@ -6647,7 +6647,7 @@ export class Match {
     m.velY = s.vel.y;
     m.airborne = s.contact === 0 && !s.hull;
     // Hard landing: as the classic drive, by how fast it came down and how heavy it is.
-    if (landing > 11) this.damageMount(m, (landing - 11) * 6 * (v.mass ?? 1), null);
+    this.damageMount(m, landingDamage(landing, v.mass ?? 1), null);
     // The drawn body: no sprung offset of its own (the pose is the body's), its pitch and roll, steering and springs.
     const susp = m.susp!;
     susp.h = susp.hv = susp.pv = susp.rv = 0;
