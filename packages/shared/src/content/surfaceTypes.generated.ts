@@ -95,6 +95,7 @@ export const PROP_SURFACES: Readonly<Record<string, SurfaceTypeId>> = {
   'prop.rock_flat': 'rock',
   'prop.stump': 'bark',
   'prop.lcvp_beached': 'metal',
+  'prop.weapons_cache': 'metal',
   'prop.mn_oak': 'bark',
   'prop.mn_birch': 'bark',
   'prop.mn_fir': 'bark',

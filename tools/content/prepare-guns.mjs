@@ -46,6 +46,8 @@
 // `flat: "#rrggbb"`: the untextured copy of a model the game tints (a pickup's plain twin): its colour map replaced by that
 // colour, the baked normal map kept (built from the textured download: the owner's untextured `_generate` copy is the
 // same mesh without texture coordinates to bake onto).
+// `shade: "#rrggbb"`: the whole colour map in that colour, each texel as light or dark as the download's is against its
+// average, so a coloured copy keeps its printing, seams and wear (the typed ammo boxes: owner, 2026-11-28, colour-coded).
 // `tint: { color, warm }` recolours the same way without the emissive map: a painted emblem in another colour
 // (the medical bag's red crosses, green by the owner's call, 2026-11-03).
 //
@@ -346,6 +348,24 @@ function recolourGlow(glow) {
   };
 }
 
+/** `shade: "#rrggbb"`: every texel that colour, scaled by its luminance against the map's mean (0.35-1.35 of it). */
+function shadeAll(color) {
+  const [R0, G0, B0] = [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16));
+  return async ({ data }) => {
+    const lum = (i) => data[i] * 0.3 + data[i + 1] * 0.59 + data[i + 2] * 0.11;
+    let sum = 0;
+    for (let i = 0; i < data.length; i += 3) sum += lum(i);
+    const mean = Math.max(1, sum / (data.length / 3));
+    for (let i = 0; i < data.length; i += 3) {
+      const k = Math.max(0.35, Math.min(1.35, 0.25 + 0.75 * (lum(i) / mean)));
+      data[i] = Math.min(255, Math.round(R0 * k));
+      data[i + 1] = Math.min(255, Math.round(G0 * k));
+      data[i + 2] = Math.min(255, Math.round(B0 * k));
+    }
+    console.log(`  shaded the colour map ${color} (mean luminance ${(mean / 255).toFixed(2)})`);
+  };
+}
+
 /**
  * `metalDarken: k` (GLB downloads with a metal/roughness map): the built model is matte, and a matte copy of a bare
  * metal part (the download's metal channel, blue) reads as flat grey where the original shows dark steel; its colour
@@ -490,7 +510,7 @@ async function build(src, entry, pack, place = null) {
   if (pack.meshy) {
     const paint = entry.paintOut ? async (img) => console.log(`  painted out ${await paintOut(img, markings(entry.paintOut), { grow: entry.grow ?? 2, holes: entry.holes ?? 0 })} px of markings`) : null;
     const glow = entry.glow ? recolourGlow(entry.glow) : null;
-    const tint = entry.tint ? recolourGlow(entry.tint) : null;
+    const tint = entry.tint ? recolourGlow(entry.tint) : entry.shade ? shadeAll(entry.shade) : null;
     const darken = entry.metalDarken !== undefined ? metalDarken(entry.metalDarken) : null;
     const recolor = paint || glow || tint || darken ? async (img, extra = {}) => {
       if (darken) darken(img, extra.metalRough);
