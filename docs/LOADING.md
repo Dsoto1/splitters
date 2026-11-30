@@ -270,3 +270,31 @@ Measured (`training_range`, 4 bots, cold, SwiftShader, 80 ms RTT; seconds from t
 | 3 Mbit | +86 → −12 | +103 → +4 to +9 | 107 → 37 s in |
 
 The match itself starts at about the same time (38-45 s at 8 Mbit, 51-54 s at 3 Mbit).
+
+## One-tap Play (November 2026)
+
+The main menu's **Play** starts Quick Play's next match in one tap, and the menu loads it while it sits idle
+(`main.ts` prefetchPlay, once the menu is drawn and the page idle; `?perfoff=playpreload` turns it off):
+
+- the map's file and its rules, worked out as Quick Play will start it (`frontEnd.ts` preloadPlay; the same pick the
+  button shows);
+- the match code (as before) and a **match worker started ahead** (`localTransport.ts` prewarmSimWorker) that builds
+  that map's navmesh for those rules at once and keeps it (`matchHost.ts` warmNav: from the browser's navmesh store
+  when it has it, else built, kept in the worker's navCache and the store); the match takes the worker and finds the
+  navmesh ready (`navReused`); a Play during the build waits only for the rest of it;
+- the weapon files the match starts with (and the sharper copies for your hands) and its pickups hold, fetched at low
+  priority into the browser's cache (`game/matchPreload.ts`, in the match chunk).
+
+The menu's first JS gains only the button and the pick (inside the 810 kB gzip budget). Measured on one build
+(Sandgate, Team Deathmatch, the menu left 20 s first; SwiftShader on a shared 4-core box, 3 runs each, interleaved):
+
+| | Preload off (`?perfoff=playpreload`) | Preload on |
+|---|---|---|
+| Clicks to a match | 2 (Quick Play, then a mode) | 1 (Play) |
+| Click to the match's session up (the map in hand) | 8.9-9.9 s | 5.0-5.5 s |
+| The worker's "match made" (the navmesh) | 3.7-4.1 s (built) | 0.14-0.19 s (built while on the menu, 4.9-5.3 s) |
+| Click to in play | 59-74 s | 47-61 s |
+
+Click to in play is mostly this box drawing shaders in software; on a GPU the start loses the navmesh build and the
+map's load (about 4-8 s together here) from the wait.
+

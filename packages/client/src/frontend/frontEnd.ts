@@ -518,8 +518,8 @@ const hintButton = (id: string, keys: HTMLElement[], label: string, title: strin
  */
 export class FrontEnd {
   private screen: ScreenId = 'home';
-  /** The main menu's highlighted item: Quick Play to start with (new players' way in). */
-  private navIndex = 1;
+  /** The main menu's highlighted item: Play to start with (one tap into a match: playNow). */
+  private navIndex = 0;
   private readonly body = el('div', { class: 'screens' });
   private readonly status = el('p', { id: 'menu-status' });
   private readonly footerHints = el('div', { class: 'hintbar' });
@@ -1061,6 +1061,8 @@ export class FrontEnd {
 
   // The ways to play first (owner, 2026-11-25: Story · Quick Play · Local · Online), then the rest below them.
   private readonly navItems: { id: string; label: string; act: () => void; minor?: boolean }[] = [
+    // One tap into a match (owner's request, 2026-11-29): Quick Play's next match, picked and preloaded ahead (playNow).
+    { id: 'nav-go', label: 'Play', act: () => void this.playNow() },
     { id: 'nav-story', label: 'Story', act: () => this.openStory() },
     { id: 'nav-quick', label: 'Quick Play', act: () => this.openQuickPlay() },
     { id: 'nav-play', label: 'Local', act: () => this.go('play') },
@@ -1075,6 +1077,14 @@ export class FrontEnd {
     const nav = el('nav', { class: 'nav' });
     this.navItems.forEach((item, i) => {
       const b = el('button', { id: item.id, textContent: item.label });
+      if (item.id === 'nav-go') {
+        const next = this.playPick();
+        const entry = next ? this.maps.find((m) => m.key === next.key) : undefined;
+        if (entry && next) {
+          b.append(el('small', { class: 'nav-go-next', textContent: `${MODE_LABEL[next.mode]} · ${entry.metadata.name}` }));
+          b.title = `Straight into ${MODE_LABEL[next.mode]} on ${entry.metadata.name}, against bots`;
+        }
+      }
       b.classList.toggle('on', i === this.navIndex);
       if (item.minor) b.classList.add('minor');
       // The first of the rest starts the lower group.
@@ -1257,7 +1267,8 @@ export class FrontEnd {
       const b = el('button', { type: 'button', class: 'qp-mode', id: mode === 'core.tdm' ? 'qp-tdm' : mode === 'core.horde' ? 'qp-horde' : 'qp-dm' }, modeIcon(mode), el('b', { textContent: MODE_LABEL[mode] }), el('small', { textContent: lines[mode] }));
       b.dataset.mode = mode;
       if (mode === prefs.mode) b.append(el('i', { class: 'qp-last', textContent: 'Last played' }));
-      b.addEventListener('click', () => void this.quickPlay(mode));
+      // (The mode Play would start: the same match, already loaded.)
+      b.addEventListener('click', () => void (this.playPick()?.mode === mode ? this.playNow() : this.quickPlay(mode)));
       modes.append(b);
     }
     // Pick a map: Match Setup with the map cards open (on a phone, the full-screen picker; docs/MOBILE_AUDIT.md, proposal 2).
@@ -1307,10 +1318,9 @@ export class FrontEnd {
    * Quick Play: a map from the mode's list (quickPlay.ts: official, fits this device, not last time's), loaded; the
    * map's recommended player count for the mode, normal bots; started like Match setup's Start (offline).
    */
-  private async quickPlay(mode: QuickMode): Promise<void> {
+  private async quickPlay(mode: QuickMode, picked?: string): Promise<void> {
     const prefs = loadQuickPrefs();
-    const candidates = this.maps.filter((m) => !this.hostLock(m)).map((m) => ({ key: m.key, modes: m.modes, recommendedMax: m.metadata.recommendedPlayers.max, official: !m.group }));
-    const key = pickQuickMap(mode, candidates, deviceMaxPlayers(), prefs.last, testMode() ? 0 : Math.random());
+    const key = picked ?? this.quickMapFor(mode, prefs.last);
     const entry = key ? this.maps.find((m) => m.key === key) : undefined;
     if (!entry) return this.setStatus('Quick Play has no map for that mode here.');
     saveQuickPrefs({ mode, last: entry.key });
@@ -1327,6 +1337,67 @@ export class FrontEnd {
     const { rules, fill } = rulesFromSetup(setup, map, playerCap(mode, map, deviceMaxPlayers()).max);
     (window as unknown as { __quickPlay: unknown }).__quickPlay = { map: entry.key, mode, fill, setup };
     this.hooks.playLocal(map, rules, fill, 'normal', false, null, false);
+  }
+
+  /** Quick Play's map for `mode` (quickPlay.ts pickQuickMap: official, fits this device, not `last`). */
+  private quickMapFor(mode: QuickMode, last: string | null): string | null {
+    const candidates = this.maps.filter((m) => !this.hostLock(m)).map((m) => ({ key: m.key, modes: m.modes, recommendedMax: m.metadata.recommendedPlayers.max, official: !m.group }));
+    return pickQuickMap(mode, candidates, deviceMaxPlayers(), last, testMode() ? 0 : Math.random());
+  }
+
+  /** One-tap Play's next match (picked once, so the menu's preload and the tap agree): your last Quick Play mode, else Team Deathmatch. */
+  private nextPlay: { mode: QuickMode; key: string } | null = null;
+  private playPick(): { mode: QuickMode; key: string } | null {
+    if (this.nextPlay && this.maps.some((m) => m.key === this.nextPlay!.key)) return this.nextPlay;
+    const prefs = loadQuickPrefs();
+    const mode = prefs.mode ?? 'core.tdm';
+    const key = this.quickMapFor(mode, prefs.last);
+    this.nextPlay = key ? { mode, key } : null;
+    return this.nextPlay;
+  }
+
+  /** The next match's map, loaded, and its rules (one load, shared by the preload and the tap). */
+  private playReady: Promise<{ map: MapDocument; rules: MatchRules; fill: number; mode: QuickMode; key: string } | null> | null = null;
+
+  /**
+   * One-tap Play's preload (main.ts prefetchPlay, once the menu is idle): the next match's map, loaded, with the rules
+   * Quick Play will start it with, for the match code to warm (its navmesh, its weapon files). Null: nothing to play.
+   */
+  preloadPlay(): Promise<{ map: MapDocument; rules: MatchRules; fill: number; mode: QuickMode; key: string } | null> {
+    const pick = this.playPick();
+    if (!pick) return Promise.resolve(null);
+    if (this.playReady) return this.playReady;
+    const entry = this.maps.find((m) => m.key === pick.key)!;
+    this.playReady = entry.load().then(
+      (map) => {
+        const setup = quickSetup(pick.mode, map, entry.key, deviceMaxPlayers());
+        const { rules, fill } = rulesFromSetup(setup, map, playerCap(pick.mode, map, deviceMaxPlayers()).max);
+        return { map, rules, fill, mode: pick.mode, key: entry.key };
+      },
+      () => ((this.playReady = null), null),
+    );
+    return this.playReady;
+  }
+
+  /**
+   * Play (the main menu's first entry; owner's request, 2026-11-29): straight into Quick Play's next match, no
+   * choice in between: your last Quick Play mode (else Team Deathmatch) on the map picked for it, loaded already
+   * while the menu sat idle (preloadPlay), started like Quick Play's (offline, bots).
+   */
+  private async playNow(): Promise<void> {
+    const pick = this.playPick();
+    if (!pick) return void this.openQuickPlay();
+    const entry = this.maps.find((m) => m.key === pick.key);
+    this.setStatus(`${MODE_LABEL[pick.mode]} on ${entry?.metadata.name ?? pick.key}…`);
+    const ready = await this.preloadPlay();
+    if (!ready) return this.setStatus(`${entry?.metadata.name ?? 'The map'} failed to load`);
+    if (this.root.hidden) return;
+    saveQuickPrefs({ mode: ready.mode, last: ready.key });
+    // The next Play picks again (not this map), and loads it then.
+    this.nextPlay = null;
+    this.playReady = null;
+    (window as unknown as { __quickPlay: unknown }).__quickPlay = { map: ready.key, mode: ready.mode, fill: ready.fill, one: true };
+    this.hooks.playLocal(ready.map, ready.rules, ready.fill, 'normal', false, null, false);
   }
 
   private setNav(i: number): void {

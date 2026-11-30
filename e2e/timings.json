@@ -93,6 +93,7 @@
     "crashreport": 40,
     "chat": 280,
     "chathost": 200,
-    "horde": 120
+    "horde": 120,
+    "oneplay": 120
   }
 }

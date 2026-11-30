@@ -1,0 +1,36 @@
+{
+  "id": "meshy_ricochet_pearl",
+  "kind": "character",
+  "use": "player",
+  "order": 303,
+  "name": "Pearl Ricochet",
+  "look": "core.ricochet_pearl",
+  "group": "space",
+  "blood": "blue",
+  "nameTheme": "alien",
+  "bio": "Bounces off walls, ceilings and, given half a chance, you.",
+  "body": "female",
+  "variant": "Female",
+  "variantOf": "core.ricochet",
+  "notes": "Ricochet's female variant (owner, 2026-11-28: the pearlescent model is \"a FEMALE VARIANT of Ricochet\"), picked on Character Select's variant picker. Drive intake (\"Ricochet Pearlescent 15k\", as Meshy names the download; Drive 1gwOIuz3jlMavgyTY6bNbGp2rumXvRFhT; the model Ricochet's main look wore from 2026-11-27 to 11-30). Licence: Meshy, owned: the owner's own Meshy model (owner, 2026-11-27: \"all made by the owner in Meshy\"; standing rule since 2026-11-22).",
+  "source": {
+    "license": "owned",
+    "author": "The owner (Meshy, owner's account)",
+    "date": "2026-11-27",
+    "url": null,
+    "file": "^Meshy_AI_Ricochet_Pearlescent_15k_\\d+_animated_mixamo_All_animation( \\(1\\))?\\.glb$"
+  },
+  "finish": {
+    "metallic": 0.05,
+    "roughness": 0.5
+  },
+  "fixes": {
+    "triangles": 12000,
+    "surface": "rebake",
+    "headShare": 0.16,
+    "handsShare": 0.1,
+    "normalSize": 1024,
+    "lod": 0.25,
+    "feet": true
+  }
+}
