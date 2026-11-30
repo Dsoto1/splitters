@@ -57,7 +57,6 @@ Everything else keeps its place below these.
 ## Ready to land
 (`branch · green sha · run`; the next train takes them all in this order)
 
-- `wip/fixes-20261201` · 848c7c7f · run 46484027777 (lane A's fix batch: vehicle landings, every map's ambience, the campus bed, mode-made maps, the menu's lower entries on hover, names through the word filter; the graceful match end left for the next batch)
 - `wip/new-guns-1` · 0e79362c · run 46390360337 (lane B: new guns #28–#36, codes 73–81, their weapon icons)
 - `wip/unlocks` · d7629bf8 · run 46428390701 (lane B: post-match progression and LBP-style unlocks; **contains and supersedes `wip/progression`: don't merge or land progression separately**; the coverage map is main's with its Prize Bubble placed again through MapMaker)
 - `wip/weapons-replace-5` · 6d29898b · run 46459471935 (lane B: weapon replacements batches 4 and 5 together, land 5 alone; the "4x slowdown" was failed-and-retried flows; the real cost (every desktop match preloading every gun, +5 MB) fixed: a match loads only the guns it can hand out, 70 → 35 GLBs, 39 → 18 MB; CI flows 0.90x main's)
@@ -263,6 +262,7 @@ Everything else keeps its place below these.
 - ? · B · Packed inputs to cut upload bandwidth.
 
 ## Done (last week)
+- **2026-11-30** fix batch 12-01 (`wip/fixes-20261201`, 848c7c7f, run 46484027777), landed alone by hand by the splitters lead (only docs on main since): vehicle landings, every map's ambience, the campus bed, mode-made maps in their own mode only, the menu's lower entries on hover, names through the word filter. The graceful match end goes to the next batch.
 - **2026-11-30** train check/train-20261130-144941 (0b83d57, run 46443346271; e2e `community` and `classes`, listed flakes, green on their one re-run), landed by hand by the splitters lead: St. Jasper's 7c outside details (`wip/stjohns-7c-outside`, lane B: brick window surrounds, the porch's glazed doors and fanlight, the window over the porch, buttress offsets), one-tap Play (`wip/one-tap-play`, lane B), character round (e) (`wip/characters-e`, lane B; its botCtf test made robust) and the pingrecap test's small warm-up hits (`wip/pingrecap-test`, lead).
 - **2026-11-30** train check/train-20261130-130844 (9b0e7bc, run 46425460929), landed by hand by the splitters lead: the ping wheel and death recap (`wip/ping-recap`, lane B; main's assists kept beside it).
 - **2026-11-30** train check/train-20261130-105056 (9dddaee, run 46403840569; e2e `hostcontrols`, a listed flake, green on its one re-run), landed by hand by the splitters lead: pickups from the owner's 11-28 uploads (`wip/pickups-1129`, lane B: colour-coded ammo boxes per type, the resupply crate) and St. Jasper's step 15, the stairwell details (`wip/stjohns-15`, lane B: railings, support pillar, timber trim; the Stairwell kit, every map using it). `wip/characters-e` dropped from the first try (botCtf Sunken Kingdom seed luck), back to lane B.
