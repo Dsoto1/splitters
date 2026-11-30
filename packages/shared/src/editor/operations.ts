@@ -16,6 +16,10 @@ import { FLOAT_TOLERANCE, floatingProps, settledPropY, supportBoxes, supportUnde
 import { piecesFor, setPieceCells, setPieceFootprint, setPieceMirrorProblem, type SetPieceLibrary } from '../map/setPieces.ts';
 import { builtInSetPieces } from '../map/setPieceLibrary.ts';
 import type { SetPiecePlacement } from '../map/schema.ts';
+import { UNLOCKS, unlockKey } from '../net/unlocks.ts';
+
+/** What a new Prize Bubble holds: the first reward meant for a prize bubble (net/unlocks.ts), else nothing. */
+const PRIZE_DEFAULT_UNLOCK = ((u) => (u ? unlockKey(u) : ''))(UNLOCKS.find((x) => 'prize' in x.how));
 
 /** Editor-level selection: stable IDs only, never object references or indices. */
 export interface Selection {
@@ -942,8 +946,8 @@ export function newScenarioEntity(key: ScenarioPaletteKey, position: [number, nu
     case 'figure':
       return { id: newId('figure'), kind: 'figure', position, yaw, look: 'core.dale', pose: 'stand' };
     case 'prize':
-      // Floats at chest height; the inspector picks the reward it holds.
-      return { id: newId('prize'), kind: 'prize', position: [position[0], position[1] + 1.2, position[2]], unlock: '' };
+      // Floats at chest height, holding the first reward meant for a prize bubble; the inspector picks another.
+      return { id: newId('prize'), kind: 'prize', position: [position[0], position[1] + 1.2, position[2]], unlock: PRIZE_DEFAULT_UNLOCK };
     case 'target:silhouette':
     case 'target:plate':
       return { id: newId('target'), kind: 'target', position, yaw, style: key === 'target:plate' ? 'plate' : 'silhouette', resetSeconds: 2 };
