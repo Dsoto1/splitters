@@ -12,8 +12,11 @@ import { readFileSync } from 'node:fs';
  */
 export const MAP_PARTS = 14;
 export const MAP_FLOWS = Array.from({ length: MAP_PARTS }, (_, i) => (i ? `maps${i + 1}` : 'maps'));
-/** The character checks, in three parts (viewer and palms; drawn hands; grips in a match): ~11 min in one. */
-export const CHARACTER_FLOWS = ['characters', 'characters2', 'characters3', 'characters4'];
+/**
+ * The character checks, in parts: viewer and palms; drawn hands; grips in a match; support hands; far bodies in a crowd
+ * (characters5: split from characters3 on 2026-11-30, the two together 16-22 min on CI, too long for a retry).
+ */
+export const CHARACTER_FLOWS = ['characters', 'characters2', 'characters3', 'characters4', 'characters5'];
 /** The flicker check (docs/LOOK.md, "The flicker check"), in five flows of its moments (e2e/run.mjs FLASHING_PARTS). */
 export const FLASHING_FLOWS = ['flashing', 'flashing2', 'flashing3', 'flashing4', 'flashing5'];
 /** A change to at most this many maps tours just those maps (E2E_MAPS) on a check branch; more run their tour parts. */
