@@ -992,10 +992,10 @@ export class GameView {
     }
     this.scenario.build(doc.entities, doc);
     this.entrances = doc.entities.filter((e): e is Extract<MapEntity, { kind: 'encounter' }> => e.kind === 'encounter' && (e.entrance ?? 'none') !== 'none');
-    // Warm the model cache so first switches and pickups don't hitch. Not under a device's texture cap (iPads,
-    // phones: deviceBudget.ts): every gun's maps were about 200 MB of its video memory; the match's own guns (its
-    // spawn guns and what its pickups hold) still load with it (session.prepareMatch), any other one when first seen.
-    if (currentCap() === null) for (const w of WEAPONS_BY_SLOT) void this.models.load(w.view.model);
+    // The match's own guns (its spawn guns, the weapon set's, what its pickups hold and may roll) load with it
+    // (session.prepareMatch), so first switches and pickups don't hitch; any other one loads when first seen. This
+    // used to load every gun's model besides on desktops: about 41 MB of GLBs parsed and their maps uploaded in every
+    // match, most never drawn, and the weapon replacements' textured models (in place of kit ones) made it more.
     for (const m of [ROUND_40MM_MODEL, MICRO_ROCKET_MODEL, PG7_ROCKET_MODEL]) void this.models.load(m);
     // The attachments you picked (game/attachments.ts), so they are on your guns as you draw them.
     for (const m of pickedAttachmentModels()) void this.models.load(m);
