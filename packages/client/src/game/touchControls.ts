@@ -60,6 +60,10 @@ export class TouchControls {
   private readonly ordersBtn: HTMLButtonElement;
   /** Quick chat (the chat wheel; its last slice types a line when the host relays chat). */
   private readonly chatBtn: HTMLButtonElement;
+  /** Ping (the ping wheel: mark an enemy, a place or an item for your team), when you have a team to tell. */
+  private readonly pingBtn: HTMLButtonElement;
+  /** Whether the Ping button shows (the session: a team or co-op match). */
+  pingShown = false;
   private readonly watchBar: HTMLDivElement;
   /** The scorebar's tap target (proposal 6 in docs/MOBILE_AUDIT.md). */
   private readonly scoresBtn: HTMLButtonElement;
@@ -113,12 +117,14 @@ export class TouchControls {
     const pause = btn('tc-pause', 'II', 'Pause');
     this.chatBtn = btn('tc-chat', 'Chat', 'Quick chat: a message for your team, or type a line');
     this.chatBtn.hidden = true;
+    this.pingBtn = btn('tc-ping', 'Ping', 'Ping: mark an enemy, a place or an item for your team');
+    this.pingBtn.hidden = true;
     // Over the scorebar (top middle): a tap shows the scoreboard, another hides it (Tab on a keyboard, held).
     this.scoresBtn = btn('tc-scores', '', 'Scores: tap to show or hide the scoreboard');
     // The action buttons in one cluster (scaled together from its bottom corner; left-handed puts it on the left).
     const cluster = div('tc-cluster');
     cluster.append(fire, this.aimBtn, melee, dodge, reload, use, thrw, this.wheelBtn, this.ordersBtn);
-    this.el.append(look, pad, cluster, pause, this.chatBtn, this.scoresBtn);
+    this.el.append(look, pad, cluster, pause, this.chatBtn, this.pingBtn, this.scoresBtn);
     // Watching (dead, or spectating): previous / next player, follow or free camera, and Join (spectators).
     this.watchBar = div('tc-watch');
     this.watchBar.hidden = true;
@@ -251,6 +257,13 @@ export class TouchControls {
       down: () => {
         if (this.input.wheelOpen) this.input.closeWheel(false);
         else this.input.openWheel('touch', 'chat');
+      },
+      up: () => undefined,
+    });
+    track(this.pingBtn, {
+      down: () => {
+        if (this.input.wheelOpen) this.input.closeWheel(false);
+        else this.input.openWheel('touch', 'ping');
       },
       up: () => undefined,
     });
@@ -410,6 +423,9 @@ export class TouchControls {
     this.ordersBtn.classList.toggle('on', this.input.wheelOpen && this.input.wheelKind === 'order');
     if (this.chatBtn.hidden === this.input.chatOn) this.chatBtn.hidden = !this.input.chatOn;
     this.chatBtn.classList.toggle('on', this.input.wheelOpen && this.input.wheelKind === 'chat');
+    const ping = this.pingShown && this.input.pingOn;
+    if (this.pingBtn.hidden === ping) this.pingBtn.hidden = !ping;
+    this.pingBtn.classList.toggle('on', this.input.wheelOpen && this.input.wheelKind === 'ping');
   }
 
   dispose(): void {

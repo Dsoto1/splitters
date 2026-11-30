@@ -83,7 +83,7 @@ export const BIND_ACTIONS: readonly BindAction[] = [
   ...CATEGORY_ACTIONS.map((id, i): BindAction => ({ id, label: `${CATEGORY_NAMES[i]}${i === 0 ? ' (again: the next one)' : ''}`, group: 'weapons', places: ['foot'], keys: [`Digit${i + 1}`, ''] })),
   // Comms
   { id: 'quickMessage', label: 'Quick messages · hold: orders (fireteam lead)', group: 'comms', places: ['foot', 'spectate'], keys: ['KeyB', ''] },
-  { id: 'ping', label: 'Ping', group: 'comms', places: ['foot'], keys: ['KeyT', ''] },
+  { id: 'ping', label: 'Ping · hold: ping wheel', group: 'comms', places: ['foot'], keys: ['KeyT', ''], note: 'A tap marks what you aim at; held: Enemy, Go here, Danger, Item, Defend for your team.' },
   { id: 'dance', label: 'Dance', group: 'comms', places: ['foot'], keys: ['KeyN', ''] },
   { id: 'chat', label: 'Chat (type a line; Tab in the box: team or all)', group: 'comms', places: ALL_PLAY, keys: ['Enter', ''], note: 'Online, when the host relays chat. Enter sends, Esc closes.' },
   { id: 'teamChat', label: 'Team chat', group: 'comms', places: ALL_PLAY, keys: ['KeyI', ''] },

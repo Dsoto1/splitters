@@ -3655,7 +3655,7 @@ export const THROWABLE_DEFS: Readonly<Record<(typeof THROWABLES)[number], Throwa
       visual: 'ammoBox',
       ammoBox: true,
     },
-    view: { model: 'props/ww2_ammo_crate.glb' },
+    view: { model: 'props/weapons_cache.glb' },
   },
 };
 

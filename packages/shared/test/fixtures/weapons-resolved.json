@@ -9755,7 +9755,7 @@
      "ammoBox": true
     },
     "view": {
-     "model": "props/ww2_ammo_crate.glb"
+     "model": "props/weapons_cache.glb"
     }
    }
   }
