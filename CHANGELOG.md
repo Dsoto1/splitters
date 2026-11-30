@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- **Stairwells with railings.** The Stairwell tiles have a black metal railing along the upper flight's open side and an oak beam under the floor's edge where the stair is cut out; the open-under Stairwell (St. Jasper's double doors) has a square pillar under its raised steps and a railing on the first flight's open side. Every map with a Stairwell gets them.
 - **Cleaner ambience.** The woods, cave and jungle beds are new, clean recordings (the woods had an old, hissy wind); the night crickets' hiss is gone. New Campus bed (a quiet quad with birds, crickets after dark), and St. Jasper's plays it.
 - **The Bubble Blaster's description** now says what it does: bouncing bubbles that burst into toxic gas.
 - **Set up for your device on the first launch.** The first time you play, the game picks graphics and render scale for your phone, tablet or computer (by its graphics chip) and says so in one line on the menu; settings you saved are never changed.
