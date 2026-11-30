@@ -1689,7 +1689,7 @@ function packFacadeBoxes(map: MapDocument, cells: Map<string, CellOccupant>, cov
           const brick = facade === 'collegiate_stone' || facade === 'collegiate_red';
           for (const o of facadeOpenings(segs)) {
             if (brick && o.sill > 0.3) {
-              const course = 0.34;
+              const course = 0.42;
               for (const [a, b, sgn] of [[o.u0 - 0.24, o.u0, -1], [o.u1, o.u1 + 0.24, 1]] as const) {
                 add(side, a, b, o.sill, o.top, out0 - 0.04, out0, BRICK_RED, BRICK_TINT);
                 for (let y = o.sill, i = 0; y < o.top - 0.1; y += course, i++) if (i % 2 === 0) {
