@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- **Colour-coded ammo and a new resupply crate.** Every typed ammo pickup is an ammo box in its ammo's colour (light yellow, rifle orange, shells red, sniper blue, explosives olive, cells mint, fuel orange-red, chem purple); a map's Ammo Box is now the Weapons Cache, also a prop in MapMaker.
 - **Bots face the way they walk on stairs.** Going down a switchback, bots no longer turn back up the stairs on the second flight: on stairs they keep their look to the way they go.
 - **Bots mind their teammates with friendly fire on.** They hold fire with a teammate in the line of fire, and don't fire a rocket or launcher grenade, or throw a grenade, where a teammate would be in the blast.
 - **Sharper baseball robots.** The Baseball Robot and Slugger Boltsworth are rebuilt: Slugger's plating and lettering are crisper close up, and both stay whole at a distance instead of looking jagged.

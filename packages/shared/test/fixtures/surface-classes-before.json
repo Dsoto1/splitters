@@ -350,6 +350,7 @@
     "prop.rock_pile": {"ballistic":"stone","effect":"stone"},
     "prop.mp_control_cabinet": {"ballistic":"thin_metal","effect":"wood"},
     "prop.ww2_ammo_crate": {"ballistic":"thin_wood","effect":"wood"},
+    "prop.weapons_cache": {"ballistic":"metal","effect":"metal"},
     "prop.rock_spire_tall": {"ballistic":"stone","effect":"stone"},
     "prop.stone_pillar": {"ballistic":"stone","effect":"stone"},
     "prop.stones": {"ballistic":"stone","effect":"stone"},
