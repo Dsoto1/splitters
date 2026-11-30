@@ -57,6 +57,7 @@ const OPEN_SIDED = [
   'setpiece.chapel_bay',
   'setpiece.chapel_chancel',
   'setpiece.chapel_narthex',
+  'setpiece.chapel_west_front',
   'setpiece.gym_bay',
   'setpiece.gym_entrance',
   'setpiece.library_bay', 'setpiece.library_bay_2', 'setpiece.library_end_bay_2', 'setpiece.library_faceted_end',
