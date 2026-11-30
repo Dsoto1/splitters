@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- **Fort Meadow and Sushi Belt Sumo only in their own mode.** Fort Meadow comes up only for Fort Wars, and Sushi Belt Sumo and Grid Rings only for Disc Arena, in Quick Play, rotations and votes; in MapMaker, a Fort Wars or Disc Arena map offers just the modes ticked.
 - **St. Jasper's sounds calm.** The campus bed is a soft breeze through grass and trees, as quiet as the other maps' beds; the crows and calling birds are gone.
 - **Every map sounds like its place.** Sunstone Crag plays desert wind, not cave drips; beaches, the ship and the prison island play surf; jungle ruins play the jungle; city maps that hummed like a space station or chirped with crickets play the city; temples and the lodge in the woods play the woods.
 - **Jump the dunes without fear.** Vehicles no longer take damage landing from ramp and dune jumps (Sunstone Crag's in the buggy included); only a fall of 25 m or more still dents one. Crashes into walls hurt as before.
