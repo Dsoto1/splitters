@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- **DeKoven's offices as photographed.** The Admin Bay (St. Jasper's DeKoven Hall) has office fronts: one office behind a panelled partition with reeded glass in oak frames (it breaks), the other's door half-glazed, a capped wainscot, a picture rail, oak posts, framed pictures and a grey-green hall floor (Admin Bay option Fittings: Office fronts, or Plain walls as before).
 - **St. Jasper's outside details.** The Collegiate stone halls' windows have red brick surrounds with brick quoins, and their buttresses' set-offs slope; the main entrance porch has glazed double doors standing open under a fanlight, a three-light window over it, and sloping set-offs on its buttresses (Entrance Porch options: Doors in the arch, Window over the porch).
 - **One-tap Play.** The main menu's first entry, Play, goes straight into a match against bots (your last Quick Play mode on a map picked for you, named on the button), and the menu loads that match while you look at it, so it starts sooner.
 - **Eleven new characters and a new Ricochet.** Ricochet has a new main look, with the pearlescent one as his female variant; new are a Roman senator, a Royal Engineers officer, a banana-suited showman, a basketball player, two robots and five aliens and spacefarers.
