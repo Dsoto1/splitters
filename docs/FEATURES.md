@@ -245,6 +245,9 @@ Portals appear only on pantry_raid and sandfall_colosseum.
 - **Events never used on official maps:** door opened/closed, trap fired, objective completed, NPC killed.
 - **Actions never used:** next map, light toggle.
 
+### Horde
+- **Horde** (owner's request, 2026-11-29; docs/GAME_MODES.md, "Horde"): you and your bot squad against waves of armed soldiers (troopers, then gunners, snipers and heavies), each wave bigger and tougher; between waves a breather in which everyone is healed and resupplied and the fallen come back; it ends when nobody is standing, with the wave reached and the squad's kills. **Quick Play → Horde** (you and three bots), or **Local → Match setup** on a map that plays it (Horde's own list of maps: data, no map edits).
+
 ### Play (one tap) and Quick Play
 - **Play** (the main menu's first entry, highlighted from the start; owner's request, 2026-11-29; frontEnd.ts `playNow`): one click, tap, Enter or controller A goes straight into a match against bots: your last Quick Play mode (else Team Deathmatch) on the map Quick Play picks for it (official, fits this device, not last time's), named under the button ("Team Deathmatch · Sandgate"). No panel in between; the next Play picks again.
 - **Preloaded while the menu sits idle** (main.ts `prefetchPlay`; docs/LOADING.md, "One-tap Play"): that map's file, the match code, a match worker started with the map's navmesh built for those rules, and the weapon files the match starts with and its pickups hold. Quick Play's panel starts the same preloaded match when you pick the same mode. `?perfoff=playpreload` turns the preload off.

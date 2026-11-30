@@ -2247,6 +2247,9 @@ body:has(#menu[hidden]) #home-tip, body:has(.menu-footer:not([data-screen='home'
   .quick-play h3 { font-size: 20px; }
   .quick-play .qp-sub { margin: 4px 0 8px; font-size: 12px; }
   .quick-play .qp-mode { padding: 10px; }
+  /* Landscape and short: every card on one row (a second row ran off a 360 px tall phone). */
+  .quick-play { width: min(720px, calc(100vw - 32px)); }
+  .quick-play .qp-modes { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }
   .quick-play .qp-foot { margin-top: 8px; }
   /* The offer takes the featured map's place (there's no room for both beside the menu). */
   .home.first-visit .featured { display: none; }

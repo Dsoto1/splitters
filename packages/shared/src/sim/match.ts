@@ -120,6 +120,7 @@ import { IMPROMPTU_MIN_PLAYERS, SPAWN_DEATHS_KEPT, SpawnSides, leaderSpotSafe, s
 import { applyPortals, portalCarry, portalSegment } from './portals.ts';
 import { Encounters } from './encounters.ts';
 import { ZombieSurvival } from './zombies.ts';
+import { HORDE_TUNING, hordeRole } from './horde.ts';
 import { roadHandling } from './road.ts';
 import { TrackDriver, type DrivenVehicle } from './trackDriver.ts';
 import { vehicleGuides, type Guide } from '../bots/guides.ts';
@@ -1209,7 +1210,7 @@ export class Match {
           rebuildNav: (extra) => this.rebuildNav(extra),
         })
       : null;
-    this.zombies = rules.mode === 'core.zombies' ? this.zombieDirector() : null;
+    this.zombies = rules.mode === 'core.zombies' ? this.zombieDirector() : rules.mode === 'core.horde' ? this.hordeDirector() : null;
     this.classes = classesInPlay(rules) ? this.classDirector() : null;
     this.roulette = rouletteOn(rules) ? this.rouletteDirector() : null;
   }
@@ -1420,6 +1421,68 @@ export class Match {
     });
   }
 
+  /**
+   * Horde (sim/horde.ts): Zombies' wave director with Horde's numbers, raising armed soldiers (the NPC roles' soldiers
+   * and their bot brains, the mix by wave: hordeRole) instead of zombies; a cleared wave resupplies everyone standing.
+   */
+  private hordeDirector(): ZombieSurvival {
+    const horde = EncounterSchema.parse({ id: 'horde_wave', kind: 'encounter', position: [0, 0, 0], yaw: 0, faction: mapFactions(this.map)[0]?.id ?? 'syndicate' });
+    let spots: Vec3[] | null = null;
+    const match = this;
+    return new ZombieSurvival(
+      {
+        get tick() {
+          return match.tick;
+        },
+        players: () => this.combatants().map((c) => ({ slot: c.slot, alive: c.alive, pos: c.move.pos, eye: { x: c.move.pos.x, y: c.move.pos.y + PLAYER.eyeHeight, z: c.move.pos.z }, bot: c.kind === 'bot' })),
+        spawnSpots: () =>
+          (spots ??= [
+            // The map's spawn points first (soldiers come in where a team would), then open floor all over.
+            ...this.map.entities.filter((e) => e.kind === 'spawn' || e.kind === 'encounter').map((e) => ({ x: e.position[0], y: e.position[1], z: e.position[2] })),
+            ...this.nav.places(),
+          ]),
+        sees: (a, b) => this.physics.lineOfSight(a, b),
+        spawnZombie: (pos, health, speed, wave) => {
+          const id = this.spawnNpc(horde, hordeRole(wave, this.rng()), pos, this.rng() * Math.PI * 2);
+          const c = id === null ? undefined : this.npcs.get(id);
+          if (!c) return null;
+          c.health = c.maxHealth = Math.round(c.maxHealth * health);
+          c.speedMul *= speed;
+          return id;
+        },
+        zombieAlive: (id) => !!this.npcs.get(id)?.alive,
+        revive: (slot) => {
+          const c = this.slots[slot];
+          if (c && !c.alive) this.spawn(c);
+        },
+        cleared: () => {
+          // The breather: everyone standing back to full health and ammo, grenades topped up to the start's.
+          for (const c of this.combatants()) {
+            if (!c.alive) continue;
+            c.health = c.maxHealth;
+            for (const w of c.weapons.values()) {
+              w.mag = w.def.magazine;
+              w.reserve = Math.max(w.reserve, w.def.reserveMax);
+            }
+            const kind = c.throwable?.kind ?? 'frag';
+            if (this.rules.startingGrenades > 0) c.throwable = { kind, count: Math.max(c.throwable?.count ?? 0, this.rules.startingGrenades) };
+          }
+          this.pendingEvents.push({ e: 'msg', text: 'Resupplied: health, ammo and grenades', secs: 3 });
+        },
+        emit: (ev) => this.pendingEvents.push(ev),
+        defeat: () => this.endRound(null, 'defeat'),
+        random: () => this.rng(),
+      },
+      {
+        ...HORDE_TUNING,
+        overLine: (w) => {
+          const k = this.combatants().reduce((n, c) => n + c.kills, 0);
+          return `Overrun on wave ${w} · ${k} kill${k === 1 ? '' : 's'}`;
+        },
+      },
+    );
+  }
+
   private factionList?: readonly Faction[];
 
   /** The map's NPC factions (or the default enemy faction), after the teams in Team Deathmatch. */
@@ -1486,7 +1549,7 @@ export class Match {
       }
       return best;
     }
-    return this.rules.mode === 'core.coop' || this.rules.mode === 'core.zombies' ? PLAYERS_FACTION : null;
+    return this.rules.mode === 'core.coop' || this.rules.mode === 'core.zombies' || this.rules.mode === 'core.horde' ? PLAYERS_FACTION : null;
   }
 
   /** Kills per team in Team Deathmatch; objective modes keep their own score. */
@@ -1648,6 +1711,39 @@ export class Match {
       statusWeapon: '',
       queue: [],
       lastSeq: 0,
+      // The fields play sets later, present (undefined) from the start in one order, so every combatant keeps one
+      // shape: added as they came up (hurt before or after being shot at, a hold to use or none, a seat), each order
+      // was a hidden class of its own, and the hot loops over combatants (runBots, applyInputs, stepMovement) kept
+      // deoptimizing and recompiling on the new ones, most in a clumped fight (clumpPerf.test.ts).
+      streak: undefined,
+      order: undefined,
+      ice: undefined,
+      glider: undefined,
+      fallPeak: undefined,
+      padFlight: undefined,
+      spawns: undefined,
+      discPower: undefined,
+      knockedBy: undefined,
+      spawnedAt: undefined,
+      shieldUntil: undefined,
+      bot: undefined,
+      moveOwed: undefined,
+      thirdPerson: undefined,
+      outsideTicks: undefined,
+      shotAt: undefined,
+      hurtAt: undefined,
+      hold: undefined,
+      useTick: undefined,
+      mount: undefined,
+      rideCrouch: undefined,
+      resupplyAt: undefined,
+      burstEvery: undefined,
+      emoteUntil: undefined,
+      sayAt: undefined,
+      pingAt: undefined,
+      lastPing: undefined,
+      orderAt: undefined,
+      modeSpeed: undefined,
     };
   }
 
@@ -2546,7 +2642,8 @@ export class Match {
       if (away.length) teamRoam.set(t.id, away);
     }
     const coop = this.rules.mode === 'core.coop';
-    const zombies = this.rules.mode === 'core.zombies';
+    // (Horde holds out the same way: the squad together against the waves.)
+    const zombies = this.rules.mode === 'core.zombies' || this.rules.mode === 'core.horde';
     const mounts = this.mounts.length ? this.mountViews(actors) : undefined;
     const noises = this.noises.length ? this.noises : undefined;
     // Living members of each side (a bot finds itself in its own list and skips it).
@@ -2631,7 +2728,9 @@ export class Match {
         // Shared sight lines and bounded perception only in big matches: smaller ones see exactly as before.
         sight: every > 1 ? this.sight : undefined,
         crowded: every > 1,
-        ...(this.smokeClouds().length ? { smoke: this.smokeClouds() } : {}),
+        // (The ones a map or the moment may not have are present all the same, undefined: a view whose fields came and
+        // went with a smoke cloud or the ice was a hidden class of its own, and the brain's code deoptimized on each.)
+        smoke: this.smokeClouds().length ? this.smokeClouds() : undefined,
         nav: this.nav,
         spawnPoints: orderGoal === undefined ? spawnPoints : npc && orderGoal ? [orderGoal.pos] : (c.faction && teamRoam.get(c.faction)) || spawnPoints,
         pickups: npc ? npcPickups : this.withSupplyStops(pickups, c),
@@ -2641,15 +2740,17 @@ export class Match {
         held: c.current,
         reloading: c.reloadTicks > 0,
         blockers: blockersFor(c.faction),
-        ...(this.ices.length ? { ice: this.ices } : {}),
+        ice: this.ices.length ? this.ices : undefined,
         shut: shutFor(c.faction),
         doorButtons: doorButtonsFor(c.faction),
-        ...(lifts.length ? { lifts } : {}),
-        ...(portals.length ? { portals } : {}),
-        ...(this.zipRides.length ? { ziplines: this.zipRides.map((r) => ({ start: r.start, end: r.end, on: teamAllows(r.team, c.faction) })) } : {}),
+        lifts: lifts.length ? lifts : undefined,
+        portals: portals.length ? portals : undefined,
+        ziplines: this.zipRides.length ? this.zipRides.map((r) => ({ start: r.start, end: r.end, on: teamAllows(r.team, c.faction) })) : undefined,
         hazards,
         orderGoal: orderGoal ?? null,
         allies,
+        // Its rounds and blasts hurt teammates (canHurt): it minds them in its line of fire and blasts.
+        friendlyFire: (this.rules.friendlyFire ?? 'off') !== 'off' && !c.npc ? true : undefined,
         // Focused bots (flag carriers) also ignore distant gunfire and near misses: they keep running.
         noises: aware < Infinity ? undefined : noises,
         shotAt: aware < Infinity ? null : (c.shotAt ?? null),
@@ -2826,7 +2927,7 @@ export class Match {
     const teams = this.teams;
     if (!d || !teams) return;
     const ft = this.fireteams;
-    const squads = (actors.length >= CLUSTER_MIN_PLAYERS || !!ft) && !this.mode && this.rules.mode !== 'core.coop' && this.rules.mode !== 'core.zombies';
+    const squads = (actors.length >= CLUSTER_MIN_PLAYERS || !!ft) && !this.mode && this.rules.mode !== 'core.coop' && this.rules.mode !== 'core.zombies' && this.rules.mode !== 'core.horde';
     const trips = this.botTrips();
     const all = trips.map((x) => x.trip);
     teams.forEach((t, i) => {
@@ -8221,7 +8322,7 @@ export class Match {
     for (const b of this.combatants()) {
       if (b.kind !== 'bot' || !b.alive || b === c || this.hostile(c, b)) continue;
       // Free-for-all has no side to order.
-      if (!this.teams && this.rules.mode !== 'core.coop' && this.rules.mode !== 'core.zombies') continue;
+      if (!this.teams && this.rules.mode !== 'core.coop' && this.rules.mode !== 'core.zombies' && this.rules.mode !== 'core.horde') continue;
       // A team leader's order reaches the whole team; anyone else's, the bots within earshot.
       if (!lead && horizontalDistance(b.move.pos, c.move.pos) > 30) continue;
       b.order = { kind, leader: c.slot, pos: { ...c.move.pos }, until: this.tick + TICK_RATE * 40 };
@@ -8588,8 +8689,9 @@ export class Match {
  * perception reads dozens of them a look, and views of mixed shapes made those
  * reads polymorphic.
  */
+/** (Every field present from the start, those fillView sets included: one shape for every view, as for the world view.) */
 function toView(c: Combatant, concealed = false, sheltered = false): CombatantView {
-  return { slot: c.slot, pos: c.move.pos, yaw: c.yaw, pitch: c.pitch, health: c.health, armor: c.armor, alive: c.alive, stance: stanceOf(c.move), locomotion: locomotionOf(c.look), human: c.kind === 'human', mounted: !!c.mount, sheltered, grounded: c.move.grounded, object: false, concealed, riding: c.move.zip !== undefined, climbing: !!c.move.climb, chute: !!c.move.chute, size: c.size, box: hitboxOf(c), hitScale: c.hitScale, winded: !!c.move.winded, lean: c.alive && !c.mount ? (c.move.lean ?? 0) : 0, stamina: c.move.stamina ?? 1, sprinting: !!c.move.sprint, overdrive: c.alive && c.power.overdrive > 0, frozen: c.ice !== undefined, ...(c.hold ? { holding: c.hold.kind } : {}), ...(c.shieldUntil ? { shielded: true, shieldUntil: c.shieldUntil } : {}) };
+  return { slot: c.slot, pos: c.move.pos, yaw: c.yaw, pitch: c.pitch, health: c.health, armor: c.armor, alive: c.alive, stance: stanceOf(c.move), locomotion: locomotionOf(c.look), human: c.kind === 'human', mounted: !!c.mount, sheltered, grounded: c.move.grounded, object: false, concealed, riding: c.move.zip !== undefined, climbing: !!c.move.climb, chute: !!c.move.chute, size: c.size, box: hitboxOf(c), hitScale: c.hitScale, winded: !!c.move.winded, lean: c.alive && !c.mount ? (c.move.lean ?? 0) : 0, stamina: c.move.stamina ?? 1, sprinting: !!c.move.sprint, overdrive: c.alive && c.power.overdrive > 0, frozen: c.ice !== undefined, holding: c.hold?.kind, shielded: !!c.shieldUntil, shieldUntil: c.shieldUntil ?? 0 };
 }
 
 /** Refill a view made by toView for this tick. */

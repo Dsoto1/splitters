@@ -24,11 +24,9 @@
   },
   "fixes": {
     "triangles": 12000,
-    "surface": "rebake",
     "headShare": 0.16,
     "handsShare": 0.1,
-    "normalSize": 1024,
-    "lod": 0.25,
+    "lod": 0.6,
     "feet": true
   }
 }
