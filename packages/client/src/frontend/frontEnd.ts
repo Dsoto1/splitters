@@ -1,6 +1,6 @@
 import { dismissFirstLaunchNote, firstLaunchNote, setupLine } from '../firstLaunch.ts';
 import { roomLightsOn, saveRoomLights } from '../game/roomLights.ts';
-import { thematicLoadout, withThematic } from '@tiletrigger/shared/characterLoadouts';
+import { thematicLoadout } from '@tiletrigger/shared/characterLoadouts';
 import { unlistedMapNotice } from './mapNotice.ts';
 import {
   COMBAT_RULE_KEYS,
@@ -20,7 +20,6 @@ import {
   getWeaponSet,
   matchWeaponSet,
   mapWeaponSet,
-  setThrowables,
   THROWABLE_DEFS,
   weaponSetList,
   WEATHER_PRESETS,
@@ -90,8 +89,6 @@ import {
   type TeamAssign,
   getLook,
   mapTeams,
-  getWeapon,
-  CORE_WEAPONS,
   WEAPON_CATEGORIES,
   partInfo,
   type GameMode,
@@ -137,6 +134,7 @@ import { myCareer, myCareerDetail, myEmblem, myFavClass, myTitle, setEmblem, set
 import { emblemSvg } from '../game/emblemSvg.ts';
 import { setMyOptic } from '../opticPrefs.ts';
 import { weaponName } from '../game/profileCard.ts';
+import { loadWeaponTable, weaponTableNow, type WeaponTable } from '../weaponTableLoader.ts';
 import { loadMousePrefs, saveMousePrefs } from '../game/input.ts';
 import { isMenuKey, keyFor, keysFor } from '../game/keyBindings.ts';
 import { loadRelay, saveRelay } from '../game/relay.ts';
@@ -1030,6 +1028,16 @@ export class FrontEnd {
   }
 
   private build(screen: ScreenId): HTMLElement {
+    // Character Select (the loadout) and Profile (optics, favourite and career weapons) show weapons: they wait for the
+    // weapon table, which the menu loads apart (weaponTableLoader.ts; started as the menu comes up, so rarely a wait).
+    if ((screen === 'characters' || screen === 'profile') && !weaponTableNow()) {
+      const page = el('div', { class: `screen ${screen}` }, el('p', { class: 'hint', textContent: 'Loading…' }));
+      void loadWeaponTable().then(
+        () => page.isConnected && this.screen === screen && page.replaceWith(this.build(screen)),
+        () => page.isConnected && page.replaceChildren(el('p', { class: 'hint', textContent: 'This screen did not load: check your connection and try again.' })),
+      );
+      return page;
+    }
     switch (screen) {
       case 'home':
         return this.home();
@@ -3214,6 +3222,7 @@ export class FrontEnd {
     // What you spawn with in the match setup's weapon set (the setup's own, else its map's default; Standard: the mode's).
     const kitSet = getWeaponSet(matchWeaponSet({ weaponSet: this.setup.weaponSet }, this.currentMap().map ?? null));
     // A set's grenades are dealt one a life (weaponSets.ts throwableFor): all of them named, or frags.
+    const { getWeapon, setThrowables, withThematic } = weapons();
     const grenades = (setThrowables(kitSet) ?? ['frag' as const]).map((k) => THROWABLE_DEFS[k].displayName);
     const grenade = grenades.length > 1 ? `${grenades.join(' / ')}, one each life` : grenades[0]!;
     const loadout = el(
@@ -3520,7 +3529,7 @@ export class FrontEnd {
     const note = el('small', { class: 'hint', textContent: 'The optic each gun carries when you pick it up. Others see it on your gun.' });
     const list = el('div', { class: 'prof-optics', id: 'profile-optics' });
     const box = el('div', { class: 'prof-optics-box' }, el('h5', { class: 'prof-sub', textContent: 'Optics' }), list, note);
-    void import('../game/optics.ts').then(({ opticChoices, opticFor }) => {
+    void Promise.all([import('../game/optics.ts'), loadWeaponTable()]).then(([{ opticChoices, opticFor }, { CORE_WEAPONS }]) => {
       const guns = Object.values(CORE_WEAPONS).filter((d) => opticChoices(d).length).sort((a, b) => WEAPON_CATEGORIES.indexOf(a.category ?? 'special') - WEAPON_CATEGORIES.indexOf(b.category ?? 'special') || a.displayName.localeCompare(b.displayName));
       list.replaceChildren(
         ...guns.map((def) => {
@@ -4252,6 +4261,13 @@ export class FrontEnd {
   }
 }
 
+/** The weapon table, on the screens that wait for it (FrontEnd.build: Character Select, Profile). */
+function weapons(): WeaponTable {
+  const t = weaponTableNow();
+  if (!t) throw new Error('the weapon table has not loaded');
+  return t;
+}
+
 /** A small colour chip. */
 function swatch(color: string): HTMLElement {
   const s = document.createElement('span');
@@ -4265,6 +4281,6 @@ function botStyleLine(p: BotProfile): string {
   const style = p.tags.includes('ARENA') ? 'Arena' : p.tags.includes('TACTICAL') ? 'Tactical' : p.tags.includes('BERSERKER') ? 'Berserker' : p.tags.includes('SNIPER') ? 'Sniper' : 'Balanced';
   const traits: [keyof BotProfile, string][] = [['aggression', 'aggressive'], ['accuracy', 'accurate'], ['selfPreservation', 'cautious'], ['tacticalAwareness', 'tactical'], ['itemGreed', 'item hunter'], ['exploration', 'explorer'], ['pursuitPersistence', 'relentless'], ['teamLoyalty', 'team player'], ['objectivePriority', 'objective-minded'], ['rangePreference', 'long range']];
   const top = traits.map(([k, label]) => [p[k] as number, label] as const).filter(([v]) => v >= 70).sort((a, b) => b[0] - a[0]).slice(0, 2).map(([, l]) => l);
-  const fav = p.weaponPreferences[0] ? getWeapon(p.weaponPreferences[0]).displayName : null;
+  const fav = p.weaponPreferences[0] ? weapons().getWeapon(p.weaponPreferences[0]).displayName : null;
   return `As a bot: ${style}${top.length ? ` · ${top.join(', ')}` : ''}${fav ? ` · favours the ${fav}` : ''}`;
 }

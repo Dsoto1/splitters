@@ -1,5 +1,6 @@
-import { CLASS_DEFS, CORE_WEAPONS, careerAccuracy, careerKd, careerWinRate, favouriteWeapon, titleName, type Career } from '@tiletrigger/shared';
+import { CLASS_DEFS, careerAccuracy, careerKd, careerWinRate, favouriteWeapon, titleName, type Career } from '@tiletrigger/shared';
 import { emblemSvg } from './emblemSvg.ts';
+import { weaponTableNow } from '../weaponTableLoader.ts';
 
 /** What your profile card shows (docs/PLAYER_PROFILES_PLAN.md, Phase 1): who you are, and your career so far. */
 export interface ProfileCardData {
@@ -30,8 +31,8 @@ export interface MatchLine {
 const escapeHtml = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const pct = (v: number | null) => (v === null ? '–' : `${Math.round(v)}%`);
 
-/** A weapon's name for the card (its id when it isn't one of ours). */
-export const weaponName = (id: string | null): string => (id ? (CORE_WEAPONS[id]?.displayName ?? id) : '–');
+/** A weapon's name for the card (its id when it isn't one of ours, or before the weapon table has loaded: weaponTableLoader.ts). */
+export const weaponName = (id: string | null): string => (id ? (weaponTableNow()?.CORE_WEAPONS[id]?.displayName ?? id) : '–');
 /** A class's name for the card, or '' for none. */
 export const className = (id: string | null): string => (id ? ((CLASS_DEFS as Record<string, { name: string } | undefined>)[id]?.name ?? '') : '');
 

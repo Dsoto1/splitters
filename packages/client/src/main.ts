@@ -27,6 +27,7 @@ import type { GameSession, SessionEnd, SessionOptions, Travel } from './game/ses
 import { dropListing } from './game/hub.ts';
 import { MAP_INDEX, builtInMapJson, loadBuiltInMap, type MapIndexEntry } from './mapIndex.ts';
 import { loadMapContent } from './mapContentLoader.ts';
+import { loadWeaponTable } from './weaponTableLoader.ts';
 import { publishedMaps, type PublishedEntry } from './publishedMaps.ts';
 import { initLocalMaps, listLocalMaps, readLocalMap } from './localMaps.ts';
 import { communityPicks, pickMapText } from './communityMaps.ts';
@@ -140,8 +141,9 @@ let matchCode: Promise<MatchCode> | undefined;
 function loadMatchCode(): Promise<MatchCode> {
   matchCode ??= import('./game/matchCode.ts')
     .then(async (m) => {
-      // Physics is needed by every session for client prediction, online or local.
-      await m.initPhysics();
+      // Physics is needed by every session for client prediction, online or local; the weapon table by the HUD's
+      // icons and the profile card (weaponTableLoader.ts: the same modules the match code imports, so no new download).
+      await Promise.all([m.initPhysics(), loadWeaponTable()]);
       return m;
     })
     .catch((e: unknown) => {
@@ -500,7 +502,7 @@ class App {
 
   /** MapMaker; `resume` after a reload of the tab while it was open: the map that was being made (editorResume.ts). */
   async openEditor(resume?: EditorResume | null): Promise<void> {
-    const [{ EditorApp }] = await Promise.all([import('./editor/editorApp.ts'), this.init(), initLocalMaps()]);
+    const [{ EditorApp }] = await Promise.all([import('./editor/editorApp.ts'), this.init(), initLocalMaps(), loadWeaponTable()]);
     finishBoot();
     const first = !this.editor;
     this.editor ??= new EditorApp({
@@ -1148,6 +1150,9 @@ function onceBack(f: () => void): void {
 }
 
 const app = new App();
+// The weapon table (weaponTableLoader.ts) is not in the menu's first JS, but the menu's hero holds a gun as the menu
+// comes up (and every match, tool and MapMaker reads it): its download starts now, alongside the engine's.
+if (!/^\/host\/?$/.test(location.pathname)) void loadWeaponTable().catch(() => undefined);
 // The start-up loading screen is the game's: the /host page and the team tools show straight away.
 if (/^\/host\/?$/.test(location.pathname) || params.get('mode') === 'assets' || params.get('mode') === 'characters' || params.get('mode') === 'weapons' || params.get('mode') === 'sights') finishBoot();
 // trigger.toshiroplay.com/host: hosting, in the browser or with the optional Host Service (hostPage.ts).
