@@ -1089,7 +1089,9 @@ describe('what the bays are made of, and what they cost', () => {
     // 2026-11-23: 134, with the roof parapet's coping, merlons and pinnacles colliding (facadeCover.test.ts).
     // 2026-11-24 (St. John's 12): 138, a footlocker at each of the four bunks (folded into the bunk: no prop added).
     expect(one.collision).toBeLessThanOrEqual(138);
-    expect(one.trim).toBeLessThanOrEqual(135);
+    // 2026-11-30 (St. Jasper's 7c outside details): 146 trim, the four windows' red brick surrounds (jambs, three quoins
+    // a side, a head: 36 boxes in place of four hood moulds, with four stone sills) and the buttresses' weathered set-offs.
+    expect(one.trim).toBeLessThanOrEqual(146);
     expect(one.panes).toBe(4);
     expect(one.props).toBe(20);
   });
