@@ -2308,7 +2308,7 @@ export const SET_PIECE_DEFS: readonly SetPieceDefinitionInput[] = [
       { kind: 'block', name: 'Picture rail', position: [0, 2.8, 5.175], size: [8, 0.1, 0.05], material: 'core.pbr_walnut', when: { fit: 'fronts' } },
       { kind: 'block', name: 'Oak post', position: [-3.9, 0, 2.65], size: [0.2, 3.5, 0.36], material: 'core.pbr_walnut', when: { fit: 'fronts' } },
       { kind: 'block', name: 'Oak post', position: [-3.9, 0, 5.17], size: [0.2, 3.5, 0.06], material: 'core.pbr_walnut', when: { fit: 'fronts' } },
-      { kind: 'block', name: 'Hall floor (grey-green)', position: [0, -0.08, 4], size: [8, 0.1, 2.4], material: 'core.pbr_terrazzo', tint: '#6e7d6f', when: { fit: 'fronts' } },
+      { kind: 'block', name: 'Hall floor (grey-green)', position: [0, -0.08, 4], size: [8, 0.1, 2.4], material: 'core.pbr_terrazzo', tint: '#4f6152', when: { fit: 'fronts' } },
       { kind: 'block', name: 'Framed picture: frame', position: [-3.2, 1.55, 5.175], size: [0.6, 0.75, 0.05], material: 'core.pbr_walnut', when: { fit: 'fronts', hall: ['plain', 'reception'] } },
       { kind: 'block', name: 'Framed picture', position: [-3.2, 1.61, 5.165], size: [0.5, 0.63, 0.05], material: 'core.pbr_plaster_white', tint: '#d9cfb4', when: { fit: 'fronts', hall: ['plain', 'reception'] } },
       { kind: 'block', name: 'Framed picture: frame', position: [0.55, 1.55, 5.175], size: [0.5, 0.65, 0.05], material: 'core.pbr_walnut', when: { fit: 'fronts', hall: ['plain', 'reception'] } },
