@@ -47,6 +47,8 @@ Everything else keeps its place below these.
 
 ## In flight
 - **Lead: lane A's "splitters" again (owner, 2026-11-28).** Lane A resets 2 pm EST 2026-11-28; lane B does limited work until its reset at 3 am EST, leaving branches on Ready to land for lane A's trains.
+- `wip/train-e2e-merge` (lane A, owner 2026-11-30 "a": now, ahead of the queue): the train resolves e2e/flowMap.mjs, e2e/run.mjs (pure additions) and e2e/timings.json (main's) by itself; then the characters3 flow split (Bugs "characters3 too slow").
+- `wip/fixes-20261130`: the clumped-bots perf test fails with the character edits merged (1.35–1.50 vs 1.35); a helper is making the friendly-fire check cheaper, then it trains with `wip/char-edits-1129`.
 - `wip/char-edits-1129` (lane A: the owner's Character Manager save and prenotes): green at c60d83a3 (run 46310653348); Ready to land.
 - `wip/fixes-20261130` (lane A fix batch 11-30: stairs, friendly fire, both baseball robots, Grenade Launcher's report): green at 537a5012 (run 46311852103); Ready to land.
 - `wip/british-soldier` (lane A: the Royal Engineers officer, ladder clips, indoor swing): claim only.
