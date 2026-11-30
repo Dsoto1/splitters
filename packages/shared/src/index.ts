@@ -48,6 +48,7 @@ export * from './sim/thirdPerson.ts';
 export * from './sim/liquids.ts';
 export * from './sim/effectsPhysics.ts';
 export * from './sim/weapons.ts';
+export * from './sim/offhand.ts';
 export * from './sim/hitbox.ts';
 export * from './sim/lookHitbox.ts';
 export * from './sim/characterStats.ts';

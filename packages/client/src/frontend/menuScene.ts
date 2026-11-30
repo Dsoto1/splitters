@@ -1,4 +1,5 @@
 import type { AbstractEngine } from '@babylonjs/core/Engines/abstractEngine';
+import { thematicLoadout } from '@tiletrigger/shared/characterLoadouts';
 import { Scene } from '@babylonjs/core/scene';
 import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera';
 import { Matrix, Vector3 } from '@babylonjs/core/Maths/math.vector';
@@ -11,7 +12,7 @@ import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
-import { PLAYER, getWeapon, isCreature, lookStats, npcLookRole } from '@tiletrigger/shared';
+import { PLAYER, getWeapon, isCreature, lookStats, npcLookRole, offhandShield } from '@tiletrigger/shared';
 import { CreatureLibrary, fitPlayerSkin } from '../content/creatures.ts';
 import { CreatureAnimator } from '../game/creatureAnimator.ts';
 import { CharacterLibrary } from '../content/characters.ts';
@@ -245,11 +246,22 @@ export class MenuScene {
       const anim = new CharacterAnimator(this.scene, ch);
       this.anim = anim;
       this.heroT = 0;
-      const w = getWeapon('core.rifle');
-      const node = await this.models.instantiate(w.view.model, `menuHeroRifle_${token}`).catch(() => null);
-      if (token !== this.token) return node?.dispose();
+      // What they start a match with in hand (a thematic loadout's last weapon: shared sim/characterLoadouts.ts), else
+      // the rifle; a shield on the left arm (the shield arm: the shield in hand, or one beside the blade in hand).
+      const own = thematicLoadout(look);
+      const w = getWeapon(own?.[own.length - 1] ?? 'core.rifle');
+      const shield = offhandShield(w, (own ?? []).map((id) => getWeapon(id)));
+      const [node, shieldNode] = await Promise.all([
+        w.offhand ? null : this.models.instantiate(w.view.model, `menuHeroRifle_${token}`).catch(() => null),
+        shield ? this.models.instantiate(shield.view.model, `menuHeroShield_${token}`).catch(() => null) : null,
+      ]);
+      if (token !== this.token) {
+        node?.dispose();
+        return shieldNode?.dispose();
+      }
       if (node) anim.hold(node, w.view.hold);
-      return this.appear([...ch.meshes, ...(node?.getChildMeshes() ?? [])]);
+      if (shieldNode && shield) anim.holdShield(shieldNode, shield.view.hold);
+      return this.appear([...ch.meshes, ...(node?.getChildMeshes() ?? []), ...(shieldNode?.getChildMeshes() ?? [])]);
     });
     this.settle(token);
   }
