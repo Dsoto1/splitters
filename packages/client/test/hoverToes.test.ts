@@ -6,7 +6,9 @@ import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder';
 import { Animation } from '@babylonjs/core/Animations/animation';
 import { AnimationGroup } from '@babylonjs/core/Animations/animationGroup';
 import '@babylonjs/core/Animations/animatable';
-import { Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
+import { Matrix, Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
+import { Skeleton } from '@babylonjs/core/Bones/skeleton';
+import { Bone } from '@babylonjs/core/Bones/bone';
 import { CharacterAnimator } from '../src/game/characterAnimator.ts';
 import type { CharacterInstance, Clip } from '../src/content/characters.ts';
 
@@ -16,7 +18,7 @@ import type { CharacterInstance, Clip } from '../src/content/characters.ts';
  * hovering they stand as the clips put them. A look's `hoverPose`: `thrusters` (jets under the feet, Botboy) holds the
  * legs straight and together with the soles flat to the ground; `clips` keeps the clips' legs.
  */
-function body(locomotion?: 'hover', hoverPose?: 'thrusters' | 'clips', bent = 0) {
+function body(locomotion?: 'hover', hoverPose?: 'thrusters' | 'clips', bent = 0, skinned = false) {
   const scene = new Scene(new NullEngine());
   const holder = new TransformNode('avatar', scene);
   const root = new TransformNode('char', scene);
@@ -54,6 +56,19 @@ function body(locomotion?: 'hover', hoverPose?: 'thrusters' | 'clips', bent = 0)
       legs.push(j);
       parent = j;
     }
+  }
+  // Skinned (`skinned`): a skeleton whose bones the leg joints drive, bound as built (the rest stance, soles flat).
+  if (skinned) {
+    const sk = new Skeleton('rig', 'rig', scene);
+    const bones = new Map<TransformNode, Bone>();
+    for (const j of legs) {
+      const parentBone = bones.get(j.parent as TransformNode) ?? null;
+      const local = Matrix.Translation(j.position.x, j.position.y + (parentBone ? 0 : 0.45), j.position.z);
+      const b = new Bone(j.name, sk, parentBone, local);
+      b.linkTransformNode(j);
+      bones.set(j, b);
+    }
+    mesh.skeleton = sk;
   }
   // Clips that hold every leg joint at rest (the clips write the legs each frame; the after-clip pass turns them from there).
   const clip = (name: string) => {
@@ -123,6 +138,19 @@ describe('floaters point their toes down (owner, 2026-11-28)', () => {
     // Seated, the clips' bent knees again.
     expect(Math.abs(run(3, { seated: true }).straight)).toBeGreaterThan(0.2);
     scene.dispose();
+  });
+
+  it('pitches the toes from a flat sole: the ankle-to-ball line as bound already slopes down', () => {
+    // The bound rig's toe line slopes atan(0.03 / 0.06) below level with the sole flat.
+    const slope = Math.atan2(0.03, 0.06);
+    const jets = body('hover', 'thrusters', 0.4, true);
+    expect(Math.abs(jets.run(3).toes - slope)).toBeLessThan(0.03);
+    jets.scene.dispose();
+    const dangle = body('hover', undefined, 0, true);
+    const up = dangle.run(3);
+    expect(up.toes).toBeGreaterThan(slope + 0.7);
+    expect(up.toes).toBeLessThan(slope + 0.95);
+    dangle.scene.dispose();
   });
 
   it("leaves a walker's legs and a look that keeps the clips' (hoverPose: clips) as the clips pose them", () => {
