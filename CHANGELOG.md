@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- **St. Jasper's corner and gate tower as photographed.** DeKoven's gate tower is a five-storey block with its turrets above it (Gate Tower Front option Tower: Five-storey block, or Over the roof as before); the mess hall has an arched door in the inner corner by the porch, a spruce stands in the court, and a notice kiosk by DeKoven's north door.
 - **St. Jasper's outside details.** The Collegiate stone halls' windows have red brick surrounds with brick quoins, and their buttresses' set-offs slope; the main entrance porch has glazed double doors standing open under a fanlight, a three-light window over it, and sloping set-offs on its buttresses (Entrance Porch options: Doors in the arch, Window over the porch).
 - **One-tap Play.** The main menu's first entry, Play, goes straight into a match against bots (your last Quick Play mode on a map picked for you, named on the button), and the menu loads that match while you look at it, so it starts sooner.
 - **Eleven new characters and a new Ricochet.** Ricochet has a new main look, with the pearlescent one as his female variant; new are a Roman senator, a Royal Engineers officer, a banana-suited showman, a basketball player, two robots and five aliens and spacefarers.
