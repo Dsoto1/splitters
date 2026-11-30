@@ -1,6 +1,6 @@
 {
   "format": "tiletrigger.map",
-  "formatVersion": 55,
+  "formatVersion": 58,
   "metadata": {
     "id": "test_coverage",
     "name": "Coverage Test",
@@ -18,11 +18,11 @@
     ],
     "release": {
       "mapId": "m_sil6g62hvmfh7nmx",
-      "versionId": "v_arpf2nskwjxjztc5",
-      "revision": 69,
-      "contentHash": "sha256:460593c771311cf2f05270ba982ad2227d8a6530ca24f2c73ca8afa6c20ee0c7",
-      "schemaVersion": 55,
-      "releasedAt": "2026-11-28T00:04:18.927Z"
+      "versionId": "v_s63zmviljc3dl6jb",
+      "revision": 70,
+      "contentHash": "sha256:a6395591dcc5cb51b53afad9745a10c66b00d46b0c00f449432bdff30c884909",
+      "schemaVersion": 58,
+      "releasedAt": "2026-11-30T01:38:07.315Z"
     },
     "testOnly": true,
     "category": "weird"
@@ -5884,6 +5884,16 @@
       "style": "plate",
       "stays": true,
       "resetSeconds": 2
+    },
+    {
+      "id": "prize_rjf1ygdbb9",
+      "kind": "prize",
+      "position": [
+        -130,
+        1.2,
+        20
+      ],
+      "unlock": "character:core.trex"
     }
   ],
   "factions": [],
