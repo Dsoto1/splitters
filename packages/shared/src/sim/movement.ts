@@ -518,8 +518,34 @@ export function stepMovement(physics: PhysicsWorld, collider: RAPIER.Collider, s
   vx = Math.abs(vx * decay) < 0.02 ? 0 : quantize(vx * decay);
   vz = Math.abs(vz * decay) < 0.02 ? 0 : quantize(vz * decay);
   // Built field by field in the same order the optional ones always had (no temporary object per optional
-  // field: this runs for every body every tick, and the spread version was a hot spot for garbage).
-  const out: MoveState = { pos: { x: quantize(moved.feet.x), y: quantize(moved.feet.y), z: quantize(moved.feet.z) }, velY: quantize(velY), grounded };
+  // field: this runs for every body every tick, and the spread version was a hot spot for garbage). Every field is
+  // there from the start, undefined when it doesn't apply, so every body's state has one shape: added as they came
+  // up, each mix (crouched and winded, sliding with a cooldown) was a hidden class of its own, and the code reading
+  // states every tick kept deoptimizing on new ones, most in a crowded fight (clumpPerf.test.ts).
+  const out: MoveState = {
+    pos: { x: quantize(moved.feet.x), y: quantize(moved.feet.y), z: quantize(moved.feet.z) },
+    velY: quantize(velY),
+    grounded,
+    vx: undefined,
+    vz: undefined,
+    jet: undefined,
+    swim: undefined,
+    stance: undefined,
+    stamina: undefined,
+    rest: undefined,
+    sprint: undefined,
+    winded: undefined,
+    climb: undefined,
+    airJumps: undefined,
+    jumpHeld: undefined,
+    chute: undefined,
+    drop: undefined,
+    slide: undefined,
+    moveCd: undefined,
+    dodge: undefined,
+    roll: undefined,
+    lean: undefined,
+  };
   if (vx || vz) {
     out.vx = vx;
     out.vz = vz;

@@ -1648,6 +1648,39 @@ export class Match {
       statusWeapon: '',
       queue: [],
       lastSeq: 0,
+      // The fields play sets later, present (undefined) from the start in one order, so every combatant keeps one
+      // shape: added as they came up (hurt before or after being shot at, a hold to use or none, a seat), each order
+      // was a hidden class of its own, and the hot loops over combatants (runBots, applyInputs, stepMovement) kept
+      // deoptimizing and recompiling on the new ones, most in a clumped fight (clumpPerf.test.ts).
+      streak: undefined,
+      order: undefined,
+      ice: undefined,
+      glider: undefined,
+      fallPeak: undefined,
+      padFlight: undefined,
+      spawns: undefined,
+      discPower: undefined,
+      knockedBy: undefined,
+      spawnedAt: undefined,
+      shieldUntil: undefined,
+      bot: undefined,
+      moveOwed: undefined,
+      thirdPerson: undefined,
+      outsideTicks: undefined,
+      shotAt: undefined,
+      hurtAt: undefined,
+      hold: undefined,
+      useTick: undefined,
+      mount: undefined,
+      rideCrouch: undefined,
+      resupplyAt: undefined,
+      burstEvery: undefined,
+      emoteUntil: undefined,
+      sayAt: undefined,
+      pingAt: undefined,
+      lastPing: undefined,
+      orderAt: undefined,
+      modeSpeed: undefined,
     };
   }
 
@@ -2631,7 +2664,9 @@ export class Match {
         // Shared sight lines and bounded perception only in big matches: smaller ones see exactly as before.
         sight: every > 1 ? this.sight : undefined,
         crowded: every > 1,
-        ...(this.smokeClouds().length ? { smoke: this.smokeClouds() } : {}),
+        // (The ones a map or the moment may not have are present all the same, undefined: a view whose fields came and
+        // went with a smoke cloud or the ice was a hidden class of its own, and the brain's code deoptimized on each.)
+        smoke: this.smokeClouds().length ? this.smokeClouds() : undefined,
         nav: this.nav,
         spawnPoints: orderGoal === undefined ? spawnPoints : npc && orderGoal ? [orderGoal.pos] : (c.faction && teamRoam.get(c.faction)) || spawnPoints,
         pickups: npc ? npcPickups : this.withSupplyStops(pickups, c),
@@ -2641,15 +2676,17 @@ export class Match {
         held: c.current,
         reloading: c.reloadTicks > 0,
         blockers: blockersFor(c.faction),
-        ...(this.ices.length ? { ice: this.ices } : {}),
+        ice: this.ices.length ? this.ices : undefined,
         shut: shutFor(c.faction),
         doorButtons: doorButtonsFor(c.faction),
-        ...(lifts.length ? { lifts } : {}),
-        ...(portals.length ? { portals } : {}),
-        ...(this.zipRides.length ? { ziplines: this.zipRides.map((r) => ({ start: r.start, end: r.end, on: teamAllows(r.team, c.faction) })) } : {}),
+        lifts: lifts.length ? lifts : undefined,
+        portals: portals.length ? portals : undefined,
+        ziplines: this.zipRides.length ? this.zipRides.map((r) => ({ start: r.start, end: r.end, on: teamAllows(r.team, c.faction) })) : undefined,
         hazards,
         orderGoal: orderGoal ?? null,
         allies,
+        // Its rounds and blasts hurt teammates (canHurt): it minds them in its line of fire and blasts.
+        friendlyFire: (this.rules.friendlyFire ?? 'off') !== 'off' && !c.npc ? true : undefined,
         // Focused bots (flag carriers) also ignore distant gunfire and near misses: they keep running.
         noises: aware < Infinity ? undefined : noises,
         shotAt: aware < Infinity ? null : (c.shotAt ?? null),
@@ -8588,8 +8625,9 @@ export class Match {
  * perception reads dozens of them a look, and views of mixed shapes made those
  * reads polymorphic.
  */
+/** (Every field present from the start, those fillView sets included: one shape for every view, as for the world view.) */
 function toView(c: Combatant, concealed = false, sheltered = false): CombatantView {
-  return { slot: c.slot, pos: c.move.pos, yaw: c.yaw, pitch: c.pitch, health: c.health, armor: c.armor, alive: c.alive, stance: stanceOf(c.move), locomotion: locomotionOf(c.look), human: c.kind === 'human', mounted: !!c.mount, sheltered, grounded: c.move.grounded, object: false, concealed, riding: c.move.zip !== undefined, climbing: !!c.move.climb, chute: !!c.move.chute, size: c.size, box: hitboxOf(c), hitScale: c.hitScale, winded: !!c.move.winded, lean: c.alive && !c.mount ? (c.move.lean ?? 0) : 0, stamina: c.move.stamina ?? 1, sprinting: !!c.move.sprint, overdrive: c.alive && c.power.overdrive > 0, frozen: c.ice !== undefined, ...(c.hold ? { holding: c.hold.kind } : {}), ...(c.shieldUntil ? { shielded: true, shieldUntil: c.shieldUntil } : {}) };
+  return { slot: c.slot, pos: c.move.pos, yaw: c.yaw, pitch: c.pitch, health: c.health, armor: c.armor, alive: c.alive, stance: stanceOf(c.move), locomotion: locomotionOf(c.look), human: c.kind === 'human', mounted: !!c.mount, sheltered, grounded: c.move.grounded, object: false, concealed, riding: c.move.zip !== undefined, climbing: !!c.move.climb, chute: !!c.move.chute, size: c.size, box: hitboxOf(c), hitScale: c.hitScale, winded: !!c.move.winded, lean: c.alive && !c.mount ? (c.move.lean ?? 0) : 0, stamina: c.move.stamina ?? 1, sprinting: !!c.move.sprint, overdrive: c.alive && c.power.overdrive > 0, frozen: c.ice !== undefined, holding: c.hold?.kind, shielded: !!c.shieldUntil, shieldUntil: c.shieldUntil ?? 0 };
 }
 
 /** Refill a view made by toView for this tick. */

@@ -7,6 +7,10 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- **Bots face the way they walk on stairs.** Going down a switchback, bots no longer turn back up the stairs on the second flight: on stairs they keep their look to the way they go.
+- **Bots mind their teammates with friendly fire on.** They hold fire with a teammate in the line of fire, and don't fire a rocket or launcher grenade, or throw a grenade, where a teammate would be in the blast.
+- **Sharper baseball robots.** The Baseball Robot and Slugger Boltsworth are rebuilt: Slugger's plating and lettering are crisper close up, and both stay whole at a distance instead of looking jagged.
+- **The Grenade Launcher's recorded report is back.**
 - **Cleaner ambience.** The woods, cave and jungle beds are new, clean recordings (the woods had an old, hissy wind); the night crickets' hiss is gone. New Campus bed (a quiet quad with birds, crickets after dark), and St. Jasper's plays it.
 - **The Bubble Blaster's description** now says what it does: bouncing bubbles that burst into toxic gas.
 - **Set up for your device on the first launch.** The first time you play, the game picks graphics and render scale for your phone, tablet or computer (by its graphics chip) and says so in one line on the menu; settings you saved are never changed.
