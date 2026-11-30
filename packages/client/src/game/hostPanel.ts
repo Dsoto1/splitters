@@ -570,7 +570,7 @@ export class HostPanel {
     const redraw = () => this.render();
     const now = this.sizesOf(s);
     const map = this.map && this.map.metadata.id === s.map ? this.map : null;
-    const coop = s.mode === 'core.coop' || s.mode === 'core.zombies';
+    const coop = s.mode === 'core.coop' || s.mode === 'core.zombies' || s.mode === 'core.horde';
 
     // ---- what wins (restart): score and time, as on Match setup, with what's suggested for the players and bots
     const r = d.rules;

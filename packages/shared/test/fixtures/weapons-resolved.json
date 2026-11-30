@@ -9,6 +9,7 @@
     "category": "melee",
     "kind": "melee",
     "slot": 1,
+    "withShield": true,
     "damage": 55,
     "fireIntervalTicks": 30,
     "range": 2.2,
@@ -39,7 +40,8 @@
        0,
        -0.1
       ]
-     }
+     },
+     "impactSound": "impact.flesh.8"
     }
    },
    "gunplay": {
@@ -425,7 +427,8 @@
        -0.49
       ]
      },
-     "reloadSound": "reload.end.b",
+     "reloadSound": "fire.shotgun.pump",
+     "sound": "fire.shotgun.b",
      "muzzleAt": [
       0,
       0.076,
@@ -685,8 +688,7 @@
        0.02,
        -0.4
       ]
-     },
-     "sound": "fire.launcher.synth"
+     }
     }
    },
    "gunplay": {
@@ -775,6 +777,7 @@
        -0.28
       ]
      },
+     "sound": "fire.smg.b",
      "muzzleAt": [
       0,
       0.065,
@@ -1004,6 +1007,8 @@
     "raiseTicks": 20,
     "view": {
      "model": "guns/plasma_rifle_orange.glb",
+     "reloadSound": "reload.scifi",
+     "impactSound": "fire.arc.c",
      "muzzleAt": [
       0,
       0.085,
@@ -1038,7 +1043,7 @@
        -0.41
       ]
      },
-     "sound": "fire.plasma.c"
+     "sound": "fire.railgun.c.fast"
     }
    },
    "gunplay": {
@@ -1143,7 +1148,7 @@
       ],
       "rake": 34
      },
-     "reloadSound": "reload.start.c",
+     "reloadSound": "reload.scifi",
      "muzzleAt": [
       0,
       0.03,
@@ -1265,7 +1270,7 @@
       0.042,
       0.135
      ],
-     "sound": "fire.pistol.c"
+     "sound": "fire.revolver"
     }
    },
    "gunplay": {
@@ -1401,7 +1406,7 @@
       0.03,
       0.09
      ],
-     "sound": "fire.heavy.b"
+     "sound": "fire.pistol.b"
     }
    },
    "gunplay": {
@@ -1520,7 +1525,7 @@
       0.15
      ],
      "sound": "fire.flare",
-     "activeSound": "loop.flare"
+     "activeSound": "loop.flare.b"
     }
    },
    "gunplay": {
@@ -1746,7 +1751,7 @@
       0.43
      ],
      "fallback": "weapons/burst_rifle.glb",
-     "sound": "fire.rifle"
+     "sound": "fire.rifle.9"
     }
    },
    "gunplay": {
@@ -1874,12 +1879,13 @@
        -0.49
       ]
      },
+     "impactSound": "impact.hard.5",
      "muzzleAt": [
       0,
       0.07,
       0.5
      ],
-     "sound": "fire.laser",
+     "sound": "fire.laser.1.fast",
      "beam": true
     }
    },
@@ -2219,13 +2225,13 @@
        -0.48
       ]
      },
-     "reloadSound": "reload.end.b",
+     "reloadSound": "reload.saiga",
      "muzzleAt": [
       0,
       0.072,
       0.49
      ],
-     "sound": "fire.shotgun.b"
+     "sound": "fire.shotgun"
     }
    },
    "gunplay": {
@@ -2353,7 +2359,7 @@
       0.106,
       0.22
      ],
-     "sound": "fire.flak"
+     "sound": "fire.pulse.2"
     }
    },
    "gunplay": {
@@ -2461,6 +2467,7 @@
        -0.51
       ]
      },
+     "impactSound": "fire.railgun.d",
      "muzzleAt": [
       0,
       0.09,
@@ -2569,7 +2576,10 @@
        -0.43
       ]
      },
-     "sound": "fire.disc"
+     "sound": "fire.disc.c",
+     "impactSound": "impact.energy",
+     "explosionSound": "fire.disc.b",
+     "reloadSound": "reload.scifi"
     }
    },
    "gunplay": {
@@ -2667,7 +2677,11 @@
        -0.29
       ]
      },
-     "sound": "fire.bubble"
+     "sound": "fire.pulse.3",
+     "reloadSound": "reload.scifi",
+     "activeSound": "fire.goo.c.loop",
+     "impactSound": "impact.flesh.15",
+     "explosionSound": "impact.hard.3"
     }
    },
    "gunplay": {
@@ -2759,7 +2773,8 @@
       ]
      },
      "fallback": "weapons/goo_gun.glb",
-     "sound": "fire.goo.b"
+     "sound": "fire.goo.b",
+     "explosionSound": "fire.goo"
     }
    },
    "gunplay": {
@@ -2877,7 +2892,8 @@
        -0.38
       ]
      },
-     "sound": "fire.pulse.c"
+     "sound": "fire.goo.b",
+     "impactSound": "water.splash.alt.1"
     }
    },
    "gunplay": {
@@ -2964,13 +2980,14 @@
        -0.47
       ]
      },
+     "impactSound": "impact.hard.3",
      "muzzleAt": [
       0,
       0.075,
       0.5
      ],
      "fallback": "weapons/lmg.glb",
-     "sound": "fire.smg.ppsh",
+     "sound": "fire.heavy.5.fast",
      "reloadSound": "reload.scifi"
     }
    },
@@ -3101,12 +3118,13 @@
        -0.345
       ]
      },
+     "impactSound": "impact.flesh.4",
      "muzzleAt": [
       0,
       0.1,
       0.34
      ],
-     "sound": "door.open"
+     "sound": "fire.railgun.c.fast"
     }
    },
    "gunplay": {
@@ -3300,7 +3318,7 @@
       0.415
      ],
      "tracer": "#ff4a3a",
-     "sound": "fire.plasma",
+     "sound": "fire.rockets",
      "hold": {
       "style": "long",
       "grip": [
@@ -3419,6 +3437,9 @@
       ]
      },
      "fallback": "weapons/singularity.glb",
+     "explosionSound": "fire.vortex.d",
+     "impactSound": "fire.vortex.c",
+     "activeSound": "explosion.alt.8",
      "muzzleAt": [
       0,
       0.045,
@@ -3513,12 +3534,13 @@
        -0.3
       ]
      },
+     "impactSound": "fire.arc.c",
      "muzzleAt": [
       0,
       0.07,
       0.31
      ],
-     "sound": "fire.arc",
+     "sound": "fire.arc.1.fast",
      "beam": true
     }
    },
@@ -3720,6 +3742,7 @@
      },
      "fallback": "weapons/freeze_ray.glb",
      "sound": "fire.freeze.b",
+     "impactSound": "fire.freeze.c",
      "beam": true
     }
    },
@@ -3789,7 +3812,7 @@
        0
       ]
      },
-     "sound": "fire.heavy.fast"
+     "sound": "fire.heavy.5.fast"
     }
    },
    "gunplay": {
@@ -4163,7 +4186,8 @@
        0
       ]
      },
-     "sound": "fire.arc.c",
+     "sound": "fire.pulse.2.fast",
+     "impactSound": "fire.pulse.b",
      "beam": true
     }
    },
@@ -4360,6 +4384,7 @@
     "category": "melee",
     "kind": "melee",
     "slot": 1,
+    "withShield": true,
     "fireMode": "semi",
     "damage": 60,
     "fireIntervalTicks": 30,
@@ -4405,7 +4430,7 @@
       0.65
      ],
      "tracer": "#c8a46a",
-     "sound": "throw",
+     "sound": "weapon.swing.3",
      "hold": {
       "style": "pistol",
       "grip": [
@@ -4413,7 +4438,9 @@
        0,
        -0.35
       ]
-     }
+     },
+     "impactSound": "impact.melee.11",
+     "reloadSound": "pickup.armor"
     }
    },
    "gunplay": {
@@ -4551,7 +4578,7 @@
       0.52
      ],
      "tracer": "#7ad6ff",
-     "sound": "fire.disc.b",
+     "sound": "fire.disc.c",
      "hold": {
       "style": "long",
       "grip": [
@@ -4570,7 +4597,8 @@
        -0.43
       ]
      },
-     "reloadSound": "reload.scifi"
+     "reloadSound": "reload.scifi",
+     "impactSound": "impact.body.3"
     }
    },
    "gunplay": {
@@ -4655,7 +4683,7 @@
       0.415
      ],
      "tracer": "#ffb347",
-     "sound": "fire.swarm.d",
+     "sound": "fire.rockets",
      "hold": {
       "style": "long",
       "grip": [
@@ -4830,6 +4858,7 @@
       ],
       "rake": 26
      },
+     "impactSound": "impact.flesh.14",
      "muzzleAt": [
       0,
       0.053,
@@ -4979,6 +5008,7 @@
       ]
      },
      "reloadSound": "reload.end.b",
+     "impactSound": "impact.flesh.13",
      "muzzleAt": [
       0,
       0.062,
@@ -5163,7 +5193,7 @@
       "relief": 0.12,
       "reticle": "chevron"
      },
-     "sound": "fire.heavy"
+     "sound": "fire.rifle.6"
     }
    },
    "gunplay": {
@@ -5322,7 +5352,7 @@
       0.05,
       0.42
      ],
-     "sound": "fire.rifle.c"
+     "sound": "fire.rifle.suppressed"
     }
    },
    "gunplay": {
@@ -5480,7 +5510,7 @@
       0.045,
       0.39
      ],
-     "sound": "fire.rifle.suppressed"
+     "sound": "fire.rifle.3"
     }
    },
    "gunplay": {
@@ -5640,7 +5670,7 @@
       0.065,
       0.33
      ],
-     "sound": "fire.smg"
+     "sound": "fire.smg.b"
     }
    },
    "gunplay": {
@@ -6250,7 +6280,7 @@
       0.5
      ],
      "zoomFov": 0.6,
-     "sound": "fire.heavy.c"
+     "sound": "fire.sniper"
     }
    },
    "gunplay": {
@@ -6528,7 +6558,7 @@
       "effect": "wide_flash_02",
       "scale": 0.3
      },
-     "sound": "fire.heavy.b"
+     "sound": "fire.revolver"
     }
    },
    "gunplay": {
@@ -6675,6 +6705,8 @@
        -0.465
       ]
      },
+     "reloadSound": "reload.end.c",
+     "impactSound": "impact.hard.1",
      "muzzleAt": [
       0,
       0.06,
@@ -6684,7 +6716,7 @@
      "muzzle": {
       "effect": "none"
      },
-     "sound": "fire.nail"
+     "sound": "fire.disc"
     }
    },
    "gunplay": {
@@ -6929,6 +6961,7 @@
       "rake": 25
      },
      "reloadSound": "reload.bolt",
+     "impactSound": "fx.8",
      "muzzleAt": [
       0,
       0,
@@ -7064,6 +7097,7 @@
       ],
       "rake": 35
      },
+     "impactSound": "impact.flesh.8",
      "muzzleAt": [
       0,
       0.014,
@@ -7145,7 +7179,7 @@
       0.42
      ],
      "tracer": "#ffffff",
-     "sound": "fire.knife",
+     "sound": "weapon.swing.6",
      "hold": {
       "style": "melee",
       "grip": [
@@ -7153,7 +7187,8 @@
        0,
        -0.38
       ]
-     }
+     },
+     "impactSound": "impact.melee.16"
     }
    },
    "gunplay": {
@@ -7187,6 +7222,7 @@
     "category": "melee",
     "kind": "melee",
     "slot": 1,
+    "withShield": true,
     "fireMode": "semi",
     "damage": 36,
     "fireIntervalTicks": 16,
@@ -7219,7 +7255,7 @@
       0.42
      ],
      "tracer": "#ffffff",
-     "sound": "fire.knife",
+     "sound": "weapon.swing.6",
      "hold": {
       "style": "melee",
       "grip": [
@@ -7227,7 +7263,8 @@
        0,
        -0.33
       ]
-     }
+     },
+     "impactSound": "impact.melee.16"
     }
    },
    "gunplay": {
@@ -7299,7 +7336,8 @@
        0,
        -0.32
       ]
-     }
+     },
+     "impactSound": "impact.melee.8"
     }
    },
    "gunplay": {
@@ -7348,6 +7386,7 @@
      "block": 0.6,
      "arc": 120
     },
+    "offhand": true,
     "handling": {
      "move": 0.92
     },
@@ -7366,9 +7405,9 @@
      },
      "fallback": "weapons/knife.glb",
      "viewOffset": [
-      0.34,
-      -0.46,
-      0.7
+      0.6,
+      -0.47,
+      0.74
      ],
      "tracer": "#ffd36b",
      "sound": "fire.knife",
@@ -7491,6 +7530,7 @@
       ],
       "rake": 25
      },
+     "impactSound": "impact.flesh.8",
      "muzzleAt": [
       0,
       0.04,
@@ -7499,7 +7539,7 @@
      "muzzle": {
       "effect": "none"
      },
-     "sound": "fire.goo"
+     "sound": "fire.railgun.c"
     }
    },
    "gunplay": {
@@ -7536,6 +7576,424 @@
     "legs": 0.75,
     "arms": 0.9
    }
+  },
+  {
+   "code": 68,
+   "id": "core.gladiator_shield",
+   "def": {
+    "id": "core.gladiator_shield",
+    "displayName": "Gladiator Shield",
+    "category": "melee",
+    "kind": "melee",
+    "slot": 1,
+    "fireMode": "semi",
+    "damage": 30,
+    "fireIntervalTicks": 36,
+    "range": 2.1,
+    "magazine": 0,
+    "reserveMax": 0,
+    "pickupAmmo": 0,
+    "reloadTicks": 0,
+    "raiseTicks": 16,
+    "knockback": 8,
+    "guard": {
+     "block": 0.6,
+     "arc": 120
+    },
+    "offhand": true,
+    "handling": {
+     "move": 0.93
+    },
+    "botDesirability": 0.3,
+    "botRange": [
+     0,
+     2
+    ],
+    "pellets": 1,
+    "spread": 0,
+    "view": {
+     "model": "guns/gladiator_shield.glb",
+     "held": {
+      "medium": "guns/gladiator_shield.medium.glb",
+      "high": "guns/gladiator_shield.high.glb"
+     },
+     "fallback": "weapons/knife.glb",
+     "viewOffset": [
+      0.6,
+      -0.45,
+      0.72
+     ],
+     "tracer": "#d9b25a",
+     "sound": "fire.knife",
+     "hold": {
+      "style": "melee",
+      "grip": [
+       0,
+       0,
+       -0.05
+      ]
+     }
+    }
+   },
+   "gunplay": {
+    "family": null,
+    "ballistic": null,
+    "accuracy": null,
+    "kick": null,
+    "reload": {
+     "type": "magazine",
+     "tactical": 0,
+     "empty": 0,
+     "out": 0.35,
+     "in": 1
+    },
+    "falloff": null,
+    "handling": {
+     "move": 0.93,
+     "sprintExit": 0
+    },
+    "head": 2,
+    "legs": 0.75,
+    "arms": 0.9
+   }
+  },
+  {
+   "code": 69,
+   "id": "core.riot_shield",
+   "def": {
+    "id": "core.riot_shield",
+    "displayName": "Riot Shield",
+    "category": "melee",
+    "kind": "melee",
+    "slot": 1,
+    "fireMode": "semi",
+    "damage": 25,
+    "fireIntervalTicks": 36,
+    "range": 2.1,
+    "magazine": 0,
+    "reserveMax": 0,
+    "pickupAmmo": 0,
+    "reloadTicks": 0,
+    "raiseTicks": 16,
+    "knockback": 10,
+    "guard": {
+     "block": 0.7,
+     "arc": 110
+    },
+    "offhand": true,
+    "handling": {
+     "move": 0.88
+    },
+    "botDesirability": 0.3,
+    "botRange": [
+     0,
+     2
+    ],
+    "pellets": 1,
+    "spread": 0,
+    "view": {
+     "model": "guns/riot_shield.glb",
+     "held": {
+      "medium": "guns/riot_shield.medium.glb",
+      "high": "guns/riot_shield.high.glb"
+     },
+     "fallback": "weapons/knife.glb",
+     "viewOffset": [
+      0.62,
+      -0.5,
+      0.78
+     ],
+     "tracer": "#36d8ff",
+     "sound": "fire.knife",
+     "hold": {
+      "style": "melee",
+      "grip": [
+       0,
+       0,
+       -0.05
+      ]
+     }
+    }
+   },
+   "gunplay": {
+    "family": null,
+    "ballistic": null,
+    "accuracy": null,
+    "kick": null,
+    "reload": {
+     "type": "magazine",
+     "tactical": 0,
+     "empty": 0,
+     "out": 0.35,
+     "in": 1
+    },
+    "falloff": null,
+    "handling": {
+     "move": 0.88,
+     "sprintExit": 0
+    },
+    "head": 2,
+    "legs": 0.75,
+    "arms": 0.9
+   }
+  },
+  {
+   "code": 70,
+   "id": "core.zulu_shield",
+   "def": {
+    "id": "core.zulu_shield",
+    "displayName": "Zulu Shield",
+    "category": "melee",
+    "kind": "melee",
+    "slot": 1,
+    "fireMode": "semi",
+    "damage": 25,
+    "fireIntervalTicks": 36,
+    "range": 2.1,
+    "magazine": 0,
+    "reserveMax": 0,
+    "pickupAmmo": 0,
+    "reloadTicks": 0,
+    "raiseTicks": 16,
+    "knockback": 7,
+    "guard": {
+     "block": 0.55,
+     "arc": 120
+    },
+    "offhand": true,
+    "handling": {
+     "move": 0.95
+    },
+    "botDesirability": 0.3,
+    "botRange": [
+     0,
+     2
+    ],
+    "pellets": 1,
+    "spread": 0,
+    "view": {
+     "model": "guns/zulu_shield.glb",
+     "held": {
+      "medium": "guns/zulu_shield.medium.glb",
+      "high": "guns/zulu_shield.high.glb"
+     },
+     "fallback": "weapons/knife.glb",
+     "viewOffset": [
+      0.56,
+      -0.56,
+      0.72
+     ],
+     "tracer": "#e8e0d0",
+     "sound": "fire.knife",
+     "hold": {
+      "style": "melee",
+      "grip": [
+       0,
+       0,
+       -0.05
+      ]
+     }
+    }
+   },
+   "gunplay": {
+    "family": null,
+    "ballistic": null,
+    "accuracy": null,
+    "kick": null,
+    "reload": {
+     "type": "magazine",
+     "tactical": 0,
+     "empty": 0,
+     "out": 0.35,
+     "in": 1
+    },
+    "falloff": null,
+    "handling": {
+     "move": 0.95,
+     "sprintExit": 0
+    },
+    "head": 2,
+    "legs": 0.75,
+    "arms": 0.9
+   }
+  },
+  {
+   "code": 71,
+   "id": "core.gladius",
+   "def": {
+    "id": "core.gladius",
+    "displayName": "Gladius",
+    "category": "melee",
+    "kind": "melee",
+    "slot": 1,
+    "withShield": true,
+    "fireMode": "semi",
+    "damage": 55,
+    "fireIntervalTicks": 24,
+    "range": 2.3,
+    "magazine": 0,
+    "reserveMax": 0,
+    "pickupAmmo": 0,
+    "reloadTicks": 0,
+    "raiseTicks": 12,
+    "botDesirability": 0.4,
+    "botRange": [
+     0,
+     2.2
+    ],
+    "pellets": 1,
+    "spread": 0,
+    "view": {
+     "model": "guns/gladius.glb",
+     "held": {
+      "medium": "guns/gladius.medium.glb",
+      "high": "guns/gladius.high.glb"
+     },
+     "fallback": "weapons/knife.glb",
+     "viewOffset": [
+      0.22,
+      -0.24,
+      0.42
+     ],
+     "tracer": "#ffffff",
+     "sound": "fire.knife",
+     "hold": {
+      "style": "melee",
+      "grip": [
+       0,
+       0,
+       -0.24
+      ]
+     }
+    }
+   },
+   "gunplay": {
+    "family": null,
+    "ballistic": null,
+    "accuracy": null,
+    "kick": null,
+    "reload": {
+     "type": "magazine",
+     "tactical": 0,
+     "empty": 0,
+     "out": 0.35,
+     "in": 1
+    },
+    "falloff": null,
+    "handling": {
+     "move": 1,
+     "sprintExit": 0
+    },
+    "head": 2,
+    "legs": 0.75,
+    "arms": 0.9
+   }
+  },
+  {
+   "code": 72,
+   "id": "core.heat_rpg",
+   "def": {
+    "id": "core.heat_rpg",
+    "displayName": "Heat-Seeker",
+    "category": "explosive",
+    "kind": "projectile",
+    "slot": 8,
+    "fireIntervalTicks": 48,
+    "range": 0,
+    "magazine": 1,
+    "reserveMax": 6,
+    "pickupAmmo": 3,
+    "reloadTicks": 70,
+    "raiseTicks": 34,
+    "handling": {
+     "move": 0.9,
+     "sprintExit": 12
+    },
+    "botDesirability": 0.8,
+    "botRange": [
+     10,
+     50
+    ],
+    "vehicleDamage": 2,
+    "ammo": "explosive",
+    "projectile": {
+     "speed": 22,
+     "gravity": 0,
+     "fuseSeconds": 5,
+     "splashRadius": 4,
+     "splashDamage": 95,
+     "splashEdgeDamage": 15,
+     "selfDamageScale": 0.6,
+     "visual": "rocket",
+     "impactDamage": 30,
+     "homing": {
+      "turnRate": 2.2,
+      "range": 55
+     }
+    },
+    "damage": 0,
+    "pellets": 1,
+    "spread": 0,
+    "view": {
+     "model": "guns/rpg7.glb",
+     "held": {
+      "medium": "guns/rpg7.medium.glb",
+      "high": "guns/rpg7.high.glb"
+     },
+     "fallback": "weapons/rockets.glb",
+     "muzzleAt": [
+      0,
+      0.04,
+      0.47
+     ],
+     "viewOffset": [
+      0.24,
+      -0.305,
+      0.415
+     ],
+     "tracer": "#ff6a3d",
+     "sound": "fire.rockets",
+     "hold": {
+      "style": "long",
+      "grip": [
+       0,
+       -0.055,
+       0.085
+      ],
+      "support": [
+       0,
+       -0.005,
+       0.2
+      ],
+      "shoulder": [
+       0,
+       0.04,
+       -0.3
+      ]
+     }
+    }
+   },
+   "gunplay": {
+    "family": null,
+    "ballistic": null,
+    "accuracy": null,
+    "kick": null,
+    "reload": {
+     "type": "magazine",
+     "tactical": 70,
+     "empty": 70,
+     "out": 0.35,
+     "in": 1
+    },
+    "falloff": null,
+    "handling": {
+     "move": 0.9,
+     "sprintExit": 12
+    },
+    "head": 2,
+    "legs": 0.75,
+    "arms": 0.9
+   }
   }
  ],
  "bySlot": [
@@ -7550,6 +8008,10 @@
   "core.scimitar",
   "core.baseball_bat",
   "core.space_shield",
+  "core.gladiator_shield",
+  "core.riot_shield",
+  "core.zulu_shield",
+  "core.gladius",
   "core.pistol",
   "core.pulse_pistol",
   "core.hand_cannon",
@@ -7595,6 +8057,7 @@
   "core.guided",
   "core.singularity",
   "core.blast_rockets",
+  "core.heat_rpg",
   "core.plasma",
   "core.arc_caster",
   "core.flamethrower",
@@ -7654,6 +8117,7 @@
       "triggerRadius": 2.2
      }
     },
+    "explosionSound": "explosion.alt.1",
     "view": {
      "model": "guns/at_mine.glb"
     }
@@ -7713,6 +8177,7 @@
       "seconds": 7
      }
     },
+    "explosionSound": "explosion.alt.10",
     "view": {
      "model": "guns/molotov.glb"
     }
@@ -7774,6 +8239,7 @@
       "seconds": 2
      }
     },
+    "activeSound": "fire.vortex.d.loop",
     "view": {
      "model": "guns/vortex_grenade.glb"
     }
@@ -7841,6 +8307,7 @@
       }
      }
     },
+    "explosionSound": "explosion.alt.2",
     "view": {
      "model": "guns/sunburst_grenade.glb"
     }
@@ -7910,6 +8377,7 @@
       }
      }
     },
+    "activeSound": "loop.gas",
     "view": {
      "model": "guns/flare_pistol.glb",
      "handOnly": true
@@ -7970,6 +8438,7 @@
      "bounce": 0.3,
      "knockback": 12
     },
+    "explosionSound": "explosion.alt.2",
     "view": {
      "model": "guns/dynamite.glb"
     }

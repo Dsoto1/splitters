@@ -117,9 +117,10 @@
       "id": "kit.bed.bunk",
       "displayName": "Bunk Bed",
       "category": "Furniture",
-      "assetVersion": 1,
+      "assetVersion": 2,
       "notes": {
-        "1": "First version: two bunks between four broad posts, head and foot boards, a rail along one side and a ladder at the foot, the size of the Kenney bunk bed (1.142 × 1.7 × 2.19 m); twelve collision boxes, as it had."
+        "1": "First version: two bunks between four broad posts, head and foot boards, a rail along one side and a ladder at the foot, the size of the Kenney bunk bed (1.142 × 1.7 × 2.19 m); twelve collision boxes, as it had.",
+        "2": "Z-fighting fixed (owner, 2026-11-28, a free-camera shot in a St. John's dorm bunk): the blanket's turned-back edge stands 3 mm proud of the sheet's sides (they lay in one plane) and the pillow sits 2 mm clear of the sheet's top. Same size and collision."
       },
       "size": [
         1.142,
@@ -256,10 +257,11 @@
       "id": "kit.bed.bunk_chest",
       "displayName": "Bunk Bed with Footlocker",
       "category": "Furniture",
-      "assetVersion": 2,
+      "assetVersion": 3,
       "notes": {
         "1": "First version (St. John's dorm rooms; owner, 2026-11-21: \"one black chest with grey edging at the foot of each bunk\", a trunk about 0.8 x 0.42 x 0.42 m with silver-grey edging along the lid seam and corners and three chrome latches): the Bunk Bed with a footlocker 4 cm off its foot (the ladder end), one prop where a bunk and a trunk would be two, so a room gains no entity. Collides as the bunk's boxes and the trunk's box.",
-        "2": "Turned half round (owner, 2026-11-25: the chest was on the wrong end): the bunk's head at the prop's +z end, snug in the room's corner where the set pieces stand it, the footlocker at its other (open) end at −z, the ladder on the bunk's −x side facing the room. Same size and footprint; collision turned with it."
+        "2": "Turned half round (owner, 2026-11-25: the chest was on the wrong end): the bunk's head at the prop's +z end, snug in the room's corner where the set pieces stand it, the footlocker at its other (open) end at −z, the ladder on the bunk's −x side facing the room. Same size and footprint; collision turned with it.",
+        "3": "Z-fighting fixed (owner, 2026-11-28, a free-camera shot in a St. John's dorm bunk): the blanket's turned-back edge stands 3 mm proud of the sheet's sides (they lay in one plane) and the pillow sits 2 mm clear of the sheet's top. Same size and collision."
       },
       "size": [
         1.142,

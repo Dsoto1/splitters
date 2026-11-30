@@ -1448,6 +1448,76 @@
    },
    "category": null,
    "found": true
+  },
+  {
+   "item": {
+    "id": "core.weapon_gladiator_shield",
+    "displayName": "Gladiator Shield",
+    "effect": {
+     "kind": "weapon",
+     "weapon": "core.gladiator_shield"
+    },
+    "respawnSeconds": 25,
+    "botValue": 0.7583333333333334
+   },
+   "category": "melee",
+   "found": true
+  },
+  {
+   "item": {
+    "id": "core.weapon_riot_shield",
+    "displayName": "Riot Shield",
+    "effect": {
+     "kind": "weapon",
+     "weapon": "core.riot_shield"
+    },
+    "respawnSeconds": 25,
+    "botValue": 0.7583333333333334
+   },
+   "category": "melee",
+   "found": true
+  },
+  {
+   "item": {
+    "id": "core.weapon_zulu_shield",
+    "displayName": "Zulu Shield",
+    "effect": {
+     "kind": "weapon",
+     "weapon": "core.zulu_shield"
+    },
+    "respawnSeconds": 25,
+    "botValue": 0.7583333333333334
+   },
+   "category": "melee",
+   "found": true
+  },
+  {
+   "item": {
+    "id": "core.weapon_gladius",
+    "displayName": "Gladius",
+    "effect": {
+     "kind": "weapon",
+     "weapon": "core.gladius"
+    },
+    "respawnSeconds": 20,
+    "botValue": 0.5
+   },
+   "category": "melee",
+   "found": true
+  },
+  {
+   "item": {
+    "id": "core.weapon_heat_rpg",
+    "displayName": "Heat-Seeker",
+    "effect": {
+     "kind": "weapon",
+     "weapon": "core.heat_rpg"
+    },
+    "respawnSeconds": 40,
+    "botValue": 0.8833333333333333
+   },
+   "category": "explosive",
+   "found": true
   }
  ],
  "rules": {
@@ -1505,14 +1575,19 @@
    "core.weapon_disc_launcher",
    "core.weapon_swarm",
    "core.weapon_guided",
-   "core.weapon_blast_rockets"
+   "core.weapon_blast_rockets",
+   "core.weapon_heat_rpg"
   ],
   "melee": [
    "core.weapon_spear",
    "core.weapon_battle_axe",
    "core.weapon_katana",
    "core.weapon_scimitar",
-   "core.weapon_baseball_bat"
+   "core.weapon_baseball_bat",
+   "core.weapon_gladiator_shield",
+   "core.weapon_riot_shield",
+   "core.weapon_zulu_shield",
+   "core.weapon_gladius"
   ],
   "special": [
    "core.weapon_gilded_pistol",

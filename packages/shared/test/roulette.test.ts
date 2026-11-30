@@ -30,6 +30,7 @@ import {
   getWeapon,
   getWeaponSet,
   initPhysics,
+  lookBranch,
   lookGroup,
   matchStats,
   pickJackpot,
@@ -174,10 +175,11 @@ describe('signature loadouts', () => {
     expect(signatureOf('core.knight')).toBe('core.spear');
     expect(signatureOf('core.shaka')).toBe('core.rifle');
     expect(signatureOf('core.visitor')).toBe('core.laser_rifle');
-    // Every look on the roster has one, its own or its group's.
+    // Every look on the roster has one, its own or its branch's (Soldiers & Spies) or its group's.
+    const groups = ROULETTE_DATA.groups as Record<string, string>;
     for (const l of CORE_LOOKS) {
       const own = (ROULETTE_DATA.characters as Record<string, string>)[l.id];
-      expect(signatureOf(l.id)).toBe(own ?? (ROULETTE_DATA.groups as Record<string, string>)[lookGroup(l.id)!]);
+      expect(signatureOf(l.id), l.id).toBe(own ?? groups[lookBranch(l.id) ?? ''] ?? groups[lookGroup(l.id)!]);
     }
   });
 

@@ -1,0 +1,34 @@
+{
+  "id": "core.gladius",
+  "code": 71,
+  "displayName": "Gladius",
+  "category": "melee",
+  "kind": "melee",
+  "slot": 1,
+  "withShield": true,
+  "fireMode": "semi",
+  "damage": 55,
+  "fireIntervalTicks": 24,
+  "range": 2.3,
+  "magazine": 0,
+  "reserveMax": 0,
+  "pickupAmmo": 0,
+  "reloadTicks": 0,
+  "raiseTicks": 12,
+  "botDesirability": 0.4,
+  "botRange": [0, 2.2],
+  "view": {
+    "model": "guns/gladius.glb",
+    "held": { "medium": "guns/gladius.medium.glb", "high": "guns/gladius.high.glb" },
+    "fallback": "weapons/knife.glb",
+    "viewOffset": [0.22, -0.24, 0.42],
+    "tracer": "#ffffff",
+    "sound": "fire.knife",
+    "hold": { "style": "melee", "grip": [0, 0, -0.24] }
+  },
+  "notes": {
+    "description": "The Roman short sword: quick thrusts, two to a body.",
+    "design": "Between the knife and the Katana: 55 a cut, two to a body, at 2.3 m, a cut every 0.4 s.",
+    "model": "The Meshy community Ornate Roman Gladius (CC0; owner's Drive, 2026-11-28), 0.66 m long, held by its grip; the knife is the fallback."
+  }
+}

@@ -1,6 +1,6 @@
 {
   "format": "tiletrigger.map",
-  "formatVersion": 55,
+  "formatVersion": 57,
   "metadata": {
     "id": "st_johns",
     "name": "St. Jasper's Military Academy",
@@ -22,11 +22,11 @@
     ],
     "release": {
       "mapId": "m_i6w6tykeiy3hiuzv",
-      "versionId": "v_ukbub5nr2jp7l2cm",
-      "revision": 76,
-      "contentHash": "sha256:6ccc7e18d9ab47bc7836aa831f360e3feca4f10a1fe08dd31ba0b8438d516be1",
-      "schemaVersion": 55,
-      "releasedAt": "2026-11-28T00:03:25.470Z"
+      "versionId": "v_d7px6lcuq6hlaywd",
+      "revision": 78,
+      "contentHash": "sha256:463fa5d4e54ec89ad239e78ac868f7f54b32db4e3d7922329a07f9e4eff92ec6",
+      "schemaVersion": 57,
+      "releasedAt": "2026-11-29T19:32:38.761Z"
     },
     "category": "modern"
   },
@@ -30341,7 +30341,7 @@
       "overrides": {
         "options": {
           "lobbySide": "door",
-          "upperDoor": "end",
+          "upperDoor": "double",
           "topDoor": "end",
           "rails": "metal"
         }
@@ -30848,5 +30848,6 @@
         }
       }
     }
-  ]
+  ],
+  "ambience": "campus"
 }

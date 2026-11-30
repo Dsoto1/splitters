@@ -4,9 +4,11 @@ Everything players can use, checked against the code, and what exists but isn't 
 
 "Maps" counts placements in `maps/*.json`, retired maps included. Retired maps (`shared/src/map/retired.ts`) still ship but no menu offers them. They are phase0_arena, m3_vault, m4_outpost, sky_islands, creature_lab, dead_reel, pharaohs_reach, skyward and sandsweep. Citadel joined them on 2026-11-24 (owner): a saved Match Setup that names a retired map plays Sandgate instead, with a line saying so.
 
-**Training maps** (`TRAINING_MAPS` in the same file; owner, 2026-11-24: "its just training and testing"): the Training Range. No map list, category, featured list, Quick Play, vote, rotation, playlist, host page or launcher, or online listing offers it, and it has no modes to pick. **Armory → Test my loadout** (the Armory's header; on Profile → Favourite loadout as Test weapons until 2026-11-28, owner: "it should be in a different location"; Profile's loadout now has a **Weapons** button into the Armory) opens it alone, offline: your favourite class's loadout (the class screen can swap it), every other gun on the range's racks, your optic picks, no bots, no score or clock, nothing counted in your career. Esc opens the pause menu and Esc again (its "◀ Armory", controller B) or "Back to the Armory" comes back to the Armory, Test my loadout focused (Enter or controller A goes again); a phone uses the II button. The tutorial plays on it too. `isUnlistedMap` (retired or training) is the filter every list uses.
+**Training maps** (`TRAINING_MAPS` in the same file; owner, 2026-11-24: "its just training and testing"): the Training Range. No map list, category, featured list, Quick Play, vote, rotation, playlist, host page or launcher, or online listing offers it, and it has no modes to pick. **Armory → Test my loadout** (the Armory's header; on Profile → Favourite loadout as Test weapons until 2026-11-28, owner: "it should be in a different location"; Profile's loadout now has a **Weapons** button into the Armory) opens it alone, offline: your favourite class's loadout (the class screen can swap it), every other gun on the range's racks, your optic picks, no bots, no score or clock, nothing counted in your career. Esc opens the pause menu and Esc again (its "◀ Armory", controller B) or "Back to the Armory" comes back to the Armory, Test my loadout focused (Enter or controller A goes again), on the weapon you held last; a phone uses the II button. The tutorial plays on it too. `isUnlistedMap` (retired or training) is the filter every list uses.
 
 **The Practice range** (`maps/practice_range.json`, a training map; owner, 2026-11-19: "a quiet map to try every weapon, the scopes and slide and peek, with targets at marked distances"): **Quick Play → Practice range** (the panel's foot, beside the tutorial; `?range=practice` from the URL) opens it alone, offline, like Test my loadout, and the pause menu's "◀ Menu" or "Leave the range" goes back to the menu. Behind the firing line every weapon waits on eight racks, one per kind, each row signed (they come back a second after you take one, and the host's Mix up leaves them as placed); ammo, grenades, armour and health at the line's ends. Downrange, steel silhouettes at 10, 25, 50, 75, 100, 150 and 200 m (staggered so none hides another), each under a sign with its distance; five plates at 15 m; a silhouette at 20 m that stays up for sprays; a peek wall with a target behind either edge (Q / E); and a slide lane with low cover at its end and a target past it. The targets are MapMaker's Practice Targets (docs/MAPMAKER_SCENARIO.md, "Practice Targets"): each of your hits reads out the zone, your distance, what that round would do to a player there and how many such hits down a fresh one ("Head · 42 m · 96 · 2 hits to down"). Built in MapMaker only.
+
+**The ranges' weapon picker and the lean range** (owner, 2026-11-28: "I really dislike having to load into the level just to test it… give them the weapon picker… not running code that is unnecessary"; docs/ARSENAL.md, "In the range: the weapon picker"): on the Practice range and Test my loadout, **P** (controller View, a phone's **Guns** button) opens every Armory weapon by category, favourites first; a pick is in your hands at once and each life, no reload of the map; Q / E (LB / RB) in it and [ / ] in play step to the previous or next weapon; Esc closes it. From the Armory (Try it in the range, Test my loadout), "Back to the Armory" lands on the weapon you held last. Played alone, the range is a lean match (docs/PERF_96.md, "The lean range"; `?perfoff=rangelean` plays it as any match): no navmesh unless something asks for one, no bot tick, no countdown, and only the guns you hold at once warmed before the start (the racks' others warm out of sight after it); everything a shot does (recoil, spread, ballistics, the targets' read-outs, sights, sounds, flashes, impacts, reloads) is as in any match.
 
 **Ways a player gets a weapon:**
 - the mode's starting weapons (`sim/rules.ts`);
@@ -85,11 +87,33 @@ An owner and team tool on the weapon tuning page (`?mode=weapons&view=manage`; c
 6. **Add a note** or suggestion ("make this louder", "needs a scope") for the team.
 7. **Reset** a weapon, or everything, to how it is in the game.
 
+**Character loadouts** (owner, 2026-11-28; after the throwables): every character with a thematic loadout (docs/CHARACTERS.md, "Thematic loadouts"), a card each; a card opens up to four picks of hand-held weapons, the last in hand, and **Add a character** gives one to another. They go out in the change file's `characters` block, which `apply-weapon-edits.mjs` writes into the character manifests.
+
 **How a change reaches the game, in plain steps:**
 1. The edits stay in the owner's browser (this device only) until sent.
 2. **Send changes** shows what changed and the change file (JSON, versioned): **Download** it (put it in Google Drive) or **Copy** it (paste it to a session in chat).
 3. The session saves it and runs `node tools/content/apply-weapon-edits.mjs <file>` (`--check` to only check). It refuses the whole file if anything is wrong (unknown weapon or sound, a stat out of range, a newer version, hiding the base kit), warns where the repo changed since the page saw it, writes the edits into `content/weapons/<name>.json` and `content/weapon-sets.json` (untouched lines stay as they were), adds each note to docs/QUEUE.md under "Weapon notes from the owner", rebuilds the weapon, pickup, set and Roulette tables and prints a summary.
 4. The session runs `pnpm content:rebuild` (and rewrites the resolved-weapons fixture the tool names), checks and lands it like any change (a check run, then a train). Until it lands, the game is unchanged.
+
+### Character Manager (the owner's, `?mode=characters&view=manage`)
+An owner and team tool beside the character viewer (`?mode=characters&view=manage`, or the viewer's **Manage ▸**; client `tools/characterManager.ts` and `tools/characterManagerData.ts`, loaded only when opened, never in the menu's bundle). Like the Weapon Manager, it changes nothing in the game by itself: it makes a change file, and a session applies it in the repo.
+
+**What it shows:** every character by its Character Select row (each row in Character Select's order, a character's variants after it, dashed), then MapMaker only, NPC only and Marked for removal; its picture; Edited and Removed badges. Filters: All, Edited; a search box. The picked character stands on the right in 3D at its (edited) size, turning (◀ ▶ step it, Turning / Still), holding a weapon picked from a list (empty-handed, pistol, rifle, shotgun, sniper, Spin Gun, launcher, knife). A phone stacks the view over the list.
+
+**What the owner can do** (pick a character):
+1. **Rename** it (1-24 characters; refused if another character, a bot (botNames.ts) or an NPC role (content/npcs.json) has the name).
+2. **Row**: its group (Character Select's rows; Soldiers & Spies asks for Army or Agency). Its variants move with it.
+3. **Order**: drag its card within its row (or Earlier / Later). The row's order becomes one list in `CHARACTER_NEIGHBOURS` (looks.ts).
+4. **Size** (small, standard, large), **blood**, **voice** (by its body, man, woman, deep, high, child, elder, robot, creature, spirit, silent: kept as `voice` in its manifest for the character voices to come; nothing speaks yet) and **movement**: walker (walks), floater (hovers clear of the ground, `locomotion: hover`), glider (rolls or glides on what it has, `locomotion: roll`).
+5. **Variants**: make it a variant of a character in the same row (its label on the variant picker; the base gets "Classic" until named), or a character of its own again.
+6. **Mark for removal**, naming who plays instead (a saved pick, setup or map naming it plays that one); undo with Keep it.
+7. **Note** for the team; **Reset** one, or **Reset all**.
+
+**How a change reaches the game:**
+1. The edits and dragged rows stay in the owner's browser (this device only) until sent.
+2. **Send changes** shows what changed and the change file (JSON, `tiletrigger.character-edits` v1; the format is `tools/content/character-edits-format.mjs`): **Download** it or **Copy** it (paste it to a session).
+3. The session runs `node tools/content/apply-character-edits.mjs <file>` (`--check` to only check, `--no-build` to skip the generator). It refuses the whole file if anything is wrong (unknown looks, values off the lists, a taken name, a variant without a base of its row, a removal without a current replacement, then every manifest check on the manifests as they would be), and otherwise writes `content/characters/<id>.json` (untouched lines kept), `CHARACTER_NEIGHBOURS` and, for a removal, `RETIRED_LOOKS` (older entries that led to the removed look lead to its replacement, one step) and `NPC_ONLY_PLAYS`, and deletes the removed character's manifest, built files (by `content/meshy.lock.json`), portrait (and its `portraitIndex.ts` line) and grip fit; notes go to docs/QUEUE.md under "Character notes from the owner". It rebuilds the character tables and lists files that still name a removed look (tests, NPC roles, Roulette: point them at a current look).
+4. The session runs `pnpm content:rebuild`, checks and lands it like any change.
 
 ### Throwables
 
@@ -221,6 +245,14 @@ Portals appear only on pantry_raid and sandfall_colosseum.
 - **Events never used on official maps:** door opened/closed, trap fired, objective completed, NPC killed.
 - **Actions never used:** next map, light toggle.
 
+### Horde
+- **Horde** (owner's request, 2026-11-29; docs/GAME_MODES.md, "Horde"): you and your bot squad against waves of armed soldiers (troopers, then gunners, snipers and heavies), each wave bigger and tougher; between waves a breather in which everyone is healed and resupplied and the fallen come back; it ends when nobody is standing, with the wave reached and the squad's kills. **Quick Play → Horde** (you and three bots), or **Local → Match setup** on a map that plays it (Horde's own list of maps: data, no map edits).
+
+### Movement: mantle and vault
+- **Mantle** (owner's request, 2026-11-29; docs/GUNPLAY_SPEC.md, "Mantle and vault"): jump (held) moving into a wall whose top is in reach (about 2.1 m from the ground, about 1.3 m above your feet in the air) and you climb onto it; **vault**: jump at low cover (1.15 m or lower) on the run and you sail over it, landing running. You keep your gun and aim throughout. The host, your own prediction and bots step it alike; bots' routes climb ledges up to the mantle's reach. Try it on the Practice range's slide lane (its low cover at the end).
+### First launch
+- **Set up for the device, no questions** (owner's request, 2026-11-29; client `firstLaunch.ts`): the first time the game runs in a browser with no saved graphics or render scale, it picks them for the device and saves them: a phone Low at Performance (75 %); a tablet Medium at Auto (owner, 2026-11-28); a computer by its graphics chip (WebGL's renderer name: the big discrete cards and Apple's Pro / Max chips High, a software renderer Low at Performance, the rest Medium), at Auto. Controls follow the device as always (touch controls on a phone or tablet; keyboard and mouse, or a controller, on a computer). One steady line on the menu says what was set ("Set up for this computer: High graphics · keyboard and mouse or a controller") with **Change in Options** and ✕; it shows on that launch only. Anything saved (graphics or render scale) counts as set up already and is never changed. Browser tests skip it unless they ask (`&firstlaunch=1`).
+
 ### Playlists
 **Night Shift is unreachable.** 3 of its 4 maps are retired, so the menu and the Host Service drop it. Only a dedicated server's `PLAYLIST=` setting still loads it.
 
@@ -271,7 +303,7 @@ Portals appear only on pantry_raid and sandfall_colosseum.
 | `?offline=<map>` | the only way into retired maps |
 | `?range` | Test my loadout straight from the URL (the Training Range with your loadout); `?range=practice` the Practice range |
 | `?mode=editor` | open MapMaker directly |
-| `?mode=assets`, `?mode=characters` | asset and character viewers |
+| `?mode=assets`, `?mode=characters` | asset and character viewers; `?mode=characters&view=manage` is the owner's Character Manager (above) |
 | `?mode=weapons` | weapon tuning: up to three weapons side by side (stat bars, recoil path, spread cones, damage and time to kill over distance, drop and holdover); `&w=core.smg,core.revolver&ballistics=advanced&hp=100`. Its Manage tab (`&view=manage`) is the owner's Weapon Manager (above) |
 | `?test=1`, `?god=1` | localhost only |
 | `?stats` | stats overlay |

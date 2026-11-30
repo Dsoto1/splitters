@@ -19,5 +19,5 @@ This file states those terms in our own words; it is not the licence's verbatim 
   sound library, sample pack or similar collection, nor offered for download apart from the project.
 
 How Tile Trigger keeps to it: only processed copies ship, inside the game (cut to one shot or moment, folded to
-mono, compressed where needed, levelled and encoded to Ogg Opus by tools/content/sonniss-audio.mjs); the bundles'
+mono, compressed or denoised where needed, levelled and encoded to Ogg Opus by tools/content/sonniss-audio.mjs); the bundles'
 own files never enter the repository, and the game never lists or offers its sound files for download on their own.

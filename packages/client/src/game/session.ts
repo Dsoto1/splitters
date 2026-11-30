@@ -102,6 +102,7 @@ import {
   matchTeams,
   type Vec3,
   type WeaponDefinition,
+  sideShield,
   npcLookRole,
   type CreatureModel,
   OBJECTIVE_STATES,
@@ -196,6 +197,7 @@ import { ROOM_LIGHTS_EVENT, roomLightsOn, saveRoomLights } from './roomLights.ts
 import { BULLET_SPEED } from './impactVisuals.ts';
 import { bindFullscreenButton, browserTookEscape, isFullscreen, pageHoldsEscape, releasePointer, requestMouse, toggleFullscreen } from '../fullscreen.ts';
 import { testMode } from '../testMode.ts';
+import { onPadPress } from '../inputMode.ts';
 import type { RendererKind } from '../engine.ts';
 import { Hud, deathCause, weaponLabel } from './hud.ts';
 import { DamageNumbers, SprayReadout, autoReloadOn } from './combatReadouts.ts';
@@ -265,14 +267,15 @@ import { topScorer } from '../audio/announcer.ts';
 import { LowHealthWarning } from './lowHealth.ts';
 import { WeatherAudio } from './weatherAudio.ts';
 import { ActiveSounds, AmbienceBed, ENGINE_SOUNDS, EngineSounds } from './loopAudio.ts';
-import { footstepSoundId, impactSoundId, impactStyle } from './fxMap.ts';
+import { footstepSoundId, impactSoundId, impactStyle, rangeEffects } from './fxMap.ts';
 import { ScenarioState } from './scenarioState.ts';
 import { VISUAL_EVENTS } from './snapshotMerge.ts';
 import type { Transport } from './transport.ts';
 import { BODIES_PREF_KEY, DEFAULT_FOV, GameView, slotColor } from './view.ts';
 import { ADS_FOV } from './sightPose.ts';
 import { eyepieceOf, opticChoices, opticFor, ownOpticsChanged, setRosterOptics } from './optics.ts';
-import { onOpticsChange, setMyOptic } from '../opticPrefs.ts';
+import { myOpticFor, myOptics, onOpticsChange, setMyOptic } from '../opticPrefs.ts';
+import { ATTACHMENT_SLOT_NAMES, attachmentChoices, attachmentKey, attachmentRoom } from '@tiletrigger/shared/attachments';
 import { currentFrameCap, loadFirstPersonMode } from './graphicsSettings.ts';
 import { bothGunsFired, gunPan, reloadDipAmount, shotGun } from './pairView.ts';
 import { VehicleCamera, rayBoxExit } from './vehicleCamera.ts';
@@ -407,6 +410,10 @@ export interface SessionOptions {
   range?: boolean;
   /** The pause menu's Back label on a range (absent: Loadout; the Practice range from Quick Play: Menu). */
   rangeBack?: string;
+  /** A range from the Armory's Try it: the weapon in your hands from the start. */
+  rangeHand?: string;
+  /** A range, as it ends: the weapon in your hands then (the Armory opens on it). */
+  rangeHeld?: (weapon: string | null) => void;
   /**
    * Your career (careerStats.ts, docs/PLAYER_PROFILES_PLAN.md): each match you play to the end is summed into it, and
    * your profile card shows under the scoreboard. main.ts leaves it out for MapMaker TEST and the tutorial.
@@ -717,6 +724,13 @@ export class GameSession {
     this.sfx.localStrike();
   }
 
+  /** The weapons you carry (the shield arm: shared sim/offhand.ts), kept while your inventory is the same. */
+  private carriedDefsOf?: { inv: unknown; defs: WeaponDefinition[] };
+  private carriedDefs(inv: ReadonlyMap<number, unknown>): WeaponDefinition[] {
+    if (this.carriedDefsOf?.inv !== inv) this.carriedDefsOf = { inv, defs: [...inv.keys()].map((c) => weaponByCode(c)).filter((d): d is WeaponDefinition => !!d) };
+    return this.carriedDefsOf.defs;
+  }
+
   /**
    * Your own pair in third person (dual wielding): how far into its reload dip each gun is (the gun you held, the
    * second), as first person dips them: one hand reloads at a time, so only the gun whose turn it is goes down.
@@ -784,7 +798,7 @@ export class GameSession {
     const a = this.sfx.announcer;
     const now = performance.now() / 1000;
     const mode = this.rules?.mode;
-    if (!mode || mode === 'core.coop' || mode === 'core.zombies') return;
+    if (!mode || mode === 'core.coop' || mode === 'core.zombies' || mode === 'core.horde') return;
     a.clock(timeLeft, now);
     const totals = this.hud.teamTotals(this.scores);
     const team = this.hud.team(this.slot)?.id;
@@ -1097,6 +1111,7 @@ export class GameSession {
       requestMouse(opts.canvas);
     };
     this.takeMouse = lock;
+    if (opts.range && opts.transport instanceof LocalTransport) this.wireRangePicker(opts.transport, lock, signal);
     opts.canvas.addEventListener('click', lock, { signal });
     $('resume').addEventListener('click', lock, { signal });
     $('exitmatch').addEventListener('click', () => this.confirmLeave(), { signal });
@@ -1352,6 +1367,7 @@ export class GameSession {
       return impactSoundId(struck ? impactStyle(struck).sound : 'hard');
     };
     // Footsteps sound like what's underfoot (the surface's recorded steps: concrete, metal, wood, grass, dirt, gravel, snow).
+    this.sfx.roofOver = (at) => this.view.roofOver(at);
     this.sfx.stepSound = (at) => {
       const under = this.view.surfaceUnder(at);
       return under ? footstepSoundId(under) : 'footstep';
@@ -1398,6 +1414,13 @@ export class GameSession {
             e.stopPropagation();
             return;
           }
+        }
+        // The ranges' weapon picker, up: it takes the keys, and Esc closes it (back to play, not to the menu).
+        if (this.picker?.isOpen && $('pause').hidden) {
+          if (e.code === 'Escape' && !e.repeat) this.picker.close(false);
+          else if (this.picker.key(e)) e.preventDefault();
+          if (e.code === 'Escape' || e.target !== this.picker.root.querySelector('input')) e.stopImmediatePropagation();
+          return;
         }
         const paused = !$('pause').hidden;
         if (paused && e.code !== 'Escape' && this.pauseMenu.key(e)) {
@@ -1555,6 +1578,103 @@ export class GameSession {
     this.input.pitch += best.dp * pull;
   }
 
+  /** The ranges' weapon picker (rangePicker.ts, its own chunk: loaded with the first opening), and the last pick and when. */
+  private picker: import('./rangePicker.ts').RangePicker | null = null;
+  private pickerLoading = false;
+  private lastPick: { id: string; at: number } | null = null;
+
+  /**
+   * A range's weapon picker (owner, 2026-11-28): P, the controller's View or the phone's Guns button opens it (the
+   * mouse goes, the game holds still under it); [ and ] put the previous or next weapon in your hands without it. A
+   * pick goes to the host (LocalTransport.sendHand: Match holdOnSpawn), so the map never reloads and it stays for
+   * the next life.
+   */
+  private wireRangePicker(transport: LocalTransport, lock: () => void, signal: AbortSignal): void {
+    const held = () => (this.lastPick && performance.now() - this.lastPick.at < 1500 ? this.lastPick.id : this.view.heldWeapon);
+    const pick = (id: string) => {
+      this.lastPick = { id, at: performance.now() };
+      transport.sendHand(id);
+    };
+    const load = async (): Promise<import('./rangePicker.ts').RangePicker | null> => {
+      if (this.picker || this.pickerLoading) return this.picker;
+      this.pickerLoading = true;
+      try {
+        const { RangePicker } = await import('./rangePicker.ts');
+        if (this.closed) return null;
+        this.picker = new RangePicker($('hud'), {
+          held,
+          pick,
+          closed: (picked) => {
+            this.input.blocked = false;
+            unpad?.();
+            unpad = null;
+            // A pick (a click, a tap, Enter, A: a real gesture) takes the mouse back; after Esc the browser won't give
+            // it yet, so "Click to fight" waits for a click (not the pause menu).
+            if (picked || this.touch) lock();
+            if (!this.input.locked) this.engaged = false;
+            this.updatePause();
+          },
+        });
+      } finally {
+        this.pickerLoading = false;
+      }
+      return this.picker;
+    };
+    let unpad: (() => void) | null = null;
+    const open = async () => {
+      if (this.closed || !this.local || !$('pause').hidden) return;
+      const p = await load();
+      if (!p || p.isOpen) return;
+      this.input.blocked = true;
+      if (document.pointerLockElement) document.exitPointerLock();
+      p.open();
+      unpad = onPadPress((b) => void (this.picker?.isOpen && this.picker.pad(b)));
+      this.updatePause();
+    };
+    this.input.rangePicker = true;
+    this.input.onAction.set('rangePicker', () => void open());
+    window.addEventListener(
+      'keydown',
+      (e) => {
+        if (e.repeat || this.picker?.isOpen || !this.input.locked || this.input.typing) return;
+        if (e.code === 'KeyP') {
+          e.preventDefault();
+          void open();
+        } else if (e.code === 'BracketLeft' || e.code === 'BracketRight') {
+          e.preventDefault();
+          const dir = e.code === 'BracketRight' ? 1 : -1;
+          void import('./rangePicker.ts').then((m) => {
+            const id = m.stepWeapon(held(), dir);
+            pick(id);
+            this.hud.pickup(getWeapon(id).displayName);
+          });
+        }
+      },
+      { signal },
+    );
+    // A phone: a Guns button under the pause button.
+    if (this.touch) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'tc-btn tc-guns';
+      b.id = 'tc-guns';
+      b.textContent = 'Guns';
+      b.setAttribute('aria-label', 'Weapons: pick one to hold');
+      b.addEventListener(
+        'pointerdown',
+        (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          void open();
+        },
+        { signal },
+      );
+      this.touch.el.append(b);
+    }
+    // Browser tests: open it without a key.
+    if (testMode()) (window as unknown as { __rangePicker: () => Promise<void> }).__rangePicker = open;
+  }
+
   private updatePause(): void {
     const was = $('pause').hidden;
     // In play once (the mouse taken, or touch play on): from then on, losing the mouse is a pause.
@@ -1564,8 +1684,8 @@ export class GameSession {
     // Not over the loading screen or the countdown (a click takes the mouse), and not before the player has been in
     // play at all (owner, 2026-11-19: after the countdown, straight to the fight): a calm "Click to fight" line instead
     // (fightHint), until a click, a key or a controller's button takes the mouse; Esc still brings the menu.
-    $('pause').hidden = this.input.locked || !this.local || this.closed || ((this.loadingUp || this.phase === 'countdown' || !this.engaged) && !this.pauseAsked) || vote;
-    this.showFightHint(!this.input.locked && !!this.local && !this.closed && !this.engaged && !this.pauseAsked && !this.loadingUp && !vote);
+    $('pause').hidden = this.input.locked || !this.local || this.closed || ((this.loadingUp || this.phase === 'countdown' || !this.engaged) && !this.pauseAsked) || vote || !!this.picker?.isOpen;
+    this.showFightHint(!this.input.locked && !!this.local && !this.closed && !this.engaged && !this.pauseAsked && !this.loadingUp && !vote && !this.picker?.isOpen);
     if (was && !$('pause').hidden) {
       this.drawPause(true);
       ($('resume') as HTMLButtonElement).focus({ preventScroll: true });
@@ -1585,10 +1705,13 @@ export class GameSession {
     ($('pause-class') as HTMLButtonElement).hidden = !this.classesOn;
     this.drawSpectateButton();
     this.drawOpticPick();
+    this.drawAttachmentPicks();
   }
 
   /** The gun whose optics the pause menu's Optic row lists now (drawOpticPick). */
   private opticPickFor: string | null = null;
+  /** The gun the pause menu's attachment picks were built for. */
+  private attachPicksFor: string | null = null;
 
   /**
    * Settings → Optic: the optic on the gun in your hands, for a gun that may carry more than one (optics.ts
@@ -1608,6 +1731,37 @@ export class GameSession {
       pick.onchange = () => setMyOptic(def.id, pick.value, choices[0]!.id);
     }
     pick.value = opticFor(def)?.id ?? choices[0]!.id;
+  }
+
+  /**
+   * Settings → the attachments on the gun in your hands (content/attachments.json; docs/GUNPLAY_SPEC.md §15,
+   * "Attachments"): one pick per slot it has, kept for that gun as the Armory keeps it, drawn at once and sent to the
+   * host with the optic picks (onOpticsChange). At most ATTACHMENTS_PER_GUN on a gun.
+   */
+  private drawAttachmentPicks(): void {
+    const box = $('attach-rows');
+    const def = this.local?.alive ? this.local.weapon : undefined;
+    const slots = def ? attachmentChoices(def.id) : [];
+    box.hidden = !slots.length;
+    if (!def || !slots.length) return void (this.attachPicksFor = null);
+    if (this.attachPicksFor !== def.id) {
+      this.attachPicksFor = def.id;
+      box.replaceChildren(
+        ...slots.map(({ slot, kinds }) => {
+          const key = attachmentKey(def.id, slot);
+          const pick = Object.assign(document.createElement('select'), { id: `attach-pick-${slot}` });
+          pick.append(Object.assign(document.createElement('option'), { value: '', textContent: 'None' }), ...kinds.map((k) => Object.assign(document.createElement('option'), { value: k.id, textContent: k.name })));
+          pick.onchange = () => {
+            if (!attachmentRoom(def.id, slot, pick.value, myOptics())) pick.value = myOpticFor(key) ?? '';
+            else setMyOptic(key, pick.value || null);
+          };
+          const row = Object.assign(document.createElement('label'), { className: 'pause-row' });
+          row.append(Object.assign(document.createElement('span'), { textContent: ATTACHMENT_SLOT_NAMES[slot] }), ' ', pick);
+          return row;
+        }),
+      );
+    }
+    for (const { slot } of slots) ($(`attach-pick-${slot}`) as HTMLSelectElement).value = myOpticFor(attachmentKey(def.id, slot)) ?? '';
   }
 
   /** The pause menu's Spectate / Join game button (only where the host supports it), and Respawn (not while spectating). */
@@ -2452,6 +2606,9 @@ export class GameSession {
     this.pingWheel.dispose();
     this.hideRecap();
     this.chatBox.dispose();
+    this.opts.rangeHeld?.(this.view.heldWeapon);
+    this.picker?.dispose();
+    this.picker = null;
     this.touch?.dispose();
     this.mapPicker?.remove();
     document.getElementById('online-confirm')?.remove();
@@ -2567,8 +2724,8 @@ export class GameSession {
         this.drawTeamButton();
         this.hud.setBoardMode(msg.rules.mode);
         this.hud.setModeLabel(msg.rules.mode === 'core.coop' ? 'Co-op Mission' : rouletteOn(msg.rules) && msg.rules.mode !== 'core.roulette' ? `Roulette: ${MODE_LABELS[msg.rules.mode]}` : (MODE_LABELS[msg.rules.mode] ?? 'Deathmatch'));
-        this.hud.waitLabel = msg.rules.mode === 'core.zombies' ? 'Down: back at the next wave' : 'Respawning…';
-        this.view.keepBodies = msg.rules.mode === 'core.zombies';
+        this.hud.waitLabel = msg.rules.mode === 'core.zombies' || msg.rules.mode === 'core.horde' ? 'Down: back at the next wave' : 'Respawning…';
+        this.view.keepBodies = msg.rules.mode === 'core.zombies' || msg.rules.mode === 'core.horde';
         // Classes: the class screen opens as you join (and whenever you're down).
         this.classesOn = classesInPlay(msg.rules);
         this.input.classCount = this.classesOn ? CLASS_IDS.length : 0;
@@ -2622,6 +2779,8 @@ export class GameSession {
           }
           for (const id of ids) void this.view.models.load(getWeapon(id).view.model, true).catch(() => undefined);
         }
+        // A lean range warms the effects a weapon, an impact or a pickup plays, not a match's moments (fxMap.ts rangeEffects).
+        if (this.opts.range && perfOn('rangelean')) this.view.effectsWanted = rangeEffects(loaded.map);
         this.view.buildMap(loaded.map, geometry);
         if (teams && (msg.rules.mode === 'core.ctf' || msg.rules.mode === 'core.forts' || msg.rules.mode === 'core.koth' || msg.rules.mode === 'core.elim' || msg.rules.mode === 'core.bomb' || msg.rules.mode === 'core.hostage' || msg.rules.mode === 'core.breakthrough')) this.modeHud = new ModeHud(this.hud, this.view, loaded.map, teams, msg.rules.mode, () => this.slot);
         // The end-of-match awards and the revenge and nemesis callouts (every mode: awardsHud.ts).
@@ -2674,6 +2833,7 @@ export class GameSession {
         this.local.ladders = mapLadders(loaded.map.entities);
         this.local.ziplines = mapZiplines(loaded.map.entities);
         this.local.team = () => this.hud.team(this.slot)?.id ?? (this.rules?.mode === 'core.coop' ? 'players' : null);
+        this.local.look = () => this.looks.get(this.slot);
         this.local.scale = this.sizeOf(this.slot);
         this.local.gravity = matchPhysics(msg.rules, loaded.map).gravity;
         this.local.rules = { ...(msg.rules.ballistics ? { ballistics: msg.rules.ballistics } : {}) };
@@ -2701,7 +2861,7 @@ export class GameSession {
         // Hosting since before the match had loaded (Host this map, a handoff, a map change): list it now that it can be.
         if (this.peerHost) this.updateListing();
         this.updateOnline();
-        (window as unknown as { __cs: unknown }).__cs = { slot: this.slot, hud: this.hud, renderer: this.opts.rendererKind, local: this.local, view: this.view, input: this.input, wheel: this.wheel, orderWheel: this.orderWheel, squad: () => ({ led: this.squadLed, order: this.squadOrder, hud: this.squadHud.current }), mode: this.modeHud, transport: this.opts.transport, mounts: this.mounts, forts: this.forts, phase: () => this.phase, rideView: () => this.rideView, host: () => this.hostState, rules: () => this.rules, roulette: () => this.rouletteHud?.debug(), awards: () => this.awardsHud?.debug(), vote: () => this.voteHud?.debug() ?? null, showAwards: (aw: MatchAward[]) => this.awardsHud?.show(aw), heavyOverlay: () => this.hud.heavyOverlay(), lowHealth: () => ({ level: this.lowHealth.level, edge: this.hud.lowHealthOverlay().opacity, hold: this.holdUse ? { kind: this.holdUse.kind, done: this.holdUse.done, total: this.holdUse.total } : null }), rouletteGlow: () => this.rouletteHud?.glowOverlay() ?? null, rouletteHold: (on: boolean) => void (this.rouletteHud && (this.rouletteHud.hold = on)), jackpotGlow: () => this.testJackpot(), timeLeft: () => this.timeLeft, map: loaded.map.metadata.id, spec: () => this.specState(), spectate: (on: boolean) => this.setSpectating(on), thirdPerson: () => this.thirdPerson, tpAim: () => this.tpAim, viewTick: () => this.interp.renderTick(), lifeKills: this.lifeKills, damageNumbers: this.damageNumbers, spray: this.spray, career: () => this.careerTally, scope: () => ({ scoped: this.scopedNow, zoom: this.zoomLevel, fov: this.fov, breath: { ...this.breath }, eyeBox: { ...this.eyeBox }, glints: this.view.glints.shown }), roster: () => this.lastRoster, opticPick: () => this.drawOpticPick(), captions: () => this.captions.debug(), captionsHud: this.captions, chatBox: this.chatBox, mutes: this.mutes, chatHeard: () => this.chatHeard, scores: () => this.scores, pings: () => this.pings };
+        (window as unknown as { __cs: unknown }).__cs = { slot: this.slot, hud: this.hud, renderer: this.opts.rendererKind, local: this.local, view: this.view, input: this.input, wheel: this.wheel, orderWheel: this.orderWheel, squad: () => ({ led: this.squadLed, order: this.squadOrder, hud: this.squadHud.current }), mode: this.modeHud, transport: this.opts.transport, mounts: this.mounts, forts: this.forts, phase: () => this.phase, rideView: () => this.rideView, host: () => this.hostState, rules: () => this.rules, roulette: () => this.rouletteHud?.debug(), awards: () => this.awardsHud?.debug(), vote: () => this.voteHud?.debug() ?? null, showAwards: (aw: MatchAward[]) => this.awardsHud?.show(aw), heavyOverlay: () => this.hud.heavyOverlay(), lowHealth: () => ({ level: this.lowHealth.level, edge: this.hud.lowHealthOverlay().opacity, hold: this.holdUse ? { kind: this.holdUse.kind, done: this.holdUse.done, total: this.holdUse.total } : null }), rouletteGlow: () => this.rouletteHud?.glowOverlay() ?? null, rouletteHold: (on: boolean) => void (this.rouletteHud && (this.rouletteHud.hold = on)), jackpotGlow: () => this.testJackpot(), timeLeft: () => this.timeLeft, map: loaded.map.metadata.id, spec: () => this.specState(), spectate: (on: boolean) => this.setSpectating(on), thirdPerson: () => this.thirdPerson, tpAim: () => this.tpAim, viewTick: () => this.interp.renderTick(), lifeKills: this.lifeKills, damageNumbers: this.damageNumbers, spray: this.spray, career: () => this.careerTally, scope: () => ({ scoped: this.scopedNow, zoom: this.zoomLevel, fov: this.fov, breath: { ...this.breath }, eyeBox: { ...this.eyeBox }, glints: this.view.glints.shown }), roster: () => this.lastRoster, opticPick: () => this.drawOpticPick(), attachPick: () => this.drawAttachmentPicks(), captions: () => this.captions.debug(), captionsHud: this.captions, chatBox: this.chatBox, mutes: this.mutes, chatHeard: () => this.chatHeard, scores: () => this.scores, sfx: this.sfx, pings: () => this.pings };
         this.opts.onReady?.();
         if (this.opts.greeting) this.hud.showMessage(this.opts.greeting, 6);
         void this.prepareMatch();
@@ -3049,7 +3209,9 @@ export class GameSession {
             // Grown with distance (owner, 2026-11-08: an armour pickup 7 m off was a speck): as big on screen as at 3 m (View.farSize).
             if (at) this.view.playGameplayFx(`pickup.${getItem(ev.item)?.effect.kind ?? 'item'}`, at, { size: this.view.farSize(at) });
           } else if (ev.e === 'kill') {
-            this.hud.kill(ev.killer, ev.victim, ev.weapon, this.slot, !!ev.hs, !!ev.tk);
+            this.hud.kill(ev.killer, ev.victim, ev.weapon, this.slot, !!ev.hs, !!ev.tk, ev.as);
+            // Your assist: a quiet note (hud.assistNote), nothing more mid-match.
+            if (ev.as?.includes(this.slot) && ev.killer !== this.slot && !ev.tk && msg.phase === 'playing') this.hud.assistNote();
             if (ev.victim === this.slot && ev.killer !== null && ev.killer !== this.slot && this.local && msg.phase === 'playing') this.startKillCam(ev.killer, ev.weapon);
             // A team kill confirms nothing: no kill marker, no multi-kill.
             if (ev.killer === this.slot && ev.victim !== this.slot && !ev.tk) {
@@ -3213,7 +3375,7 @@ export class GameSession {
         if (this.rules && msg.rules.mode === this.rules.mode) {
           const before = this.map ? weaponSetInPlay(this.rules, this.map)?.id : undefined;
           this.rules = msg.rules;
-          this.view.keepBodies = msg.rules.mode === 'core.zombies';
+          this.view.keepBodies = msg.rules.mode === 'core.zombies' || msg.rules.mode === 'core.horde';
           // Another weapon set: its guns load now, before a pickup or your next life shows one mid-fight, and grenades
           // wear its looks from now on.
           if (this.map && weaponSetInPlay(msg.rules, this.map)?.id !== before) {
@@ -3381,7 +3543,20 @@ export class GameSession {
     const looks = [...new Set([...this.looks.values(), ...this.rlUpcoming, ...(zombies ? ZOMBIE_LOOKS : [])])].map((look) => ({ look }));
     // (The gate waits for it 8 s at most: a slow machine finishes it in the background, out of sight.)
     // Every gun the match can put in a hand (starting weapons, pickups and what they may roll), as held and as yours.
-    const guns = [...models].filter((m) => WEAPONS_BY_SLOT.some((w) => w.view.model === m) || thrown.has(m));
+    const allGuns = [...models].filter((m) => WEAPONS_BY_SLOT.some((w) => w.view.model === m) || thrown.has(m));
+    // A lean range (alone: the Practice range, Test my loadout; docs/PERF_96.md "The lean range"): the start waits only
+    // for the guns you hold at once (your spawn guns, the Armory's pick, your class's, the grenades); the racks' other
+    // guns warm out of sight once you're in, one by one, so the first one you take builds nothing either.
+    const lean = !!this.opts.range && perfOn('rangelean');
+    const firstGuns = new Set<string>([...spawnGuns, ...(this.opts.rangeHand ? [this.opts.rangeHand] : []), ...(rules.classes ? (CLASS_DEFS[this.opts.career?.favClass() as keyof typeof CLASS_DEFS]?.weapons ?? []) : [])].flatMap((id) => {
+      try {
+        return [getWeapon(id).view.model];
+      } catch {
+        return [];
+      }
+    }));
+    const guns = lean ? allGuns.filter((m) => firstGuns.has(m) || thrown.has(m)) : allGuns;
+    const later = lean ? allGuns.filter((m) => !guns.includes(m)) : [];
     let started = false;
     // The gate waits for the warm-up's files (a first visit downloads every look in the match and every gun: the
     // overall cap below still holds), then gives its shader builds 8 s: a slow GPU finishes those out of sight after
@@ -3390,6 +3565,10 @@ export class GameSession {
     let filesIn: () => void = () => {};
     const loaded = new Promise<void>((r) => (filesIn = r));
     const warm = this.view.prewarm(looks, guns, () => !started && !this.closed, () => filesIn());
+    if (later.length)
+      void warm.then(async () => {
+        for (let i = 0; i < later.length && !this.closed; i += 4) await this.view.prewarm([], later.slice(i, i + 4), () => false, undefined, { gunsOnly: true });
+      });
     jobs.push(Promise.race([warm, Promise.race([loaded, new Promise((r) => setTimeout(r, 20000))]).then(() => new Promise((r) => setTimeout(r, 8000)))]));
     let done = 0;
     const total = jobs.length + 2;
@@ -3413,7 +3592,8 @@ export class GameSession {
     if (this.closed) return;
     // Loaded. A board that has only just appeared stays a moment, so it can be read, before the countdown (not in
     // MapMaker's Test or a browser test: nothing to wait for there).
-    if (!this.opts.exitOnF5 && !testMode()) {
+    // (Nor on a lean range: a board of one, nothing to read.)
+    if (!this.opts.exitOnF5 && !testMode() && !(this.opts.range && perfOn('rangelean'))) {
       this.stageLoading(rules);
       const hold = this.stagedAt + LOADING_BOARD_HOLD_MS - performance.now();
       if (hold > 0) await new Promise((r) => setTimeout(r, hold));
@@ -3454,7 +3634,7 @@ export class GameSession {
 
   /** Everyone on one side against NPCs (co-op missions and Zombies). */
   private get allied(): boolean {
-    return this.rules?.mode === 'core.coop' || this.rules?.mode === 'core.zombies';
+    return this.rules?.mode === 'core.coop' || this.rules?.mode === 'core.zombies' || this.rules?.mode === 'core.horde';
   }
 
   /** Zombies: the wave and how many are left (or the countdown to the next wave) under the mode name. */
@@ -3462,7 +3642,9 @@ export class GameSession {
     if (!zb) return;
     const [wave, left, wait, best] = zb;
     const record = best > wave ? ` · best ${best}` : '';
-    this.hud.setModeLabel(wave === 0 ? `Zombies · first wave in ${wait}s` : wait > 0 ? `Zombies · wave ${wave + 1} in ${wait}s${record}` : `Zombies · wave ${wave} · ${left} left${record}`);
+    // (Horde runs on the same wave director: its own name on the line.)
+    const name = this.rules?.mode === 'core.horde' ? 'Horde' : 'Zombies';
+    this.hud.setModeLabel(wave === 0 ? `${name} · first wave in ${wait}s` : wait > 0 ? `${name} · wave ${wave + 1} in ${wait}s${record}` : `${name} · wave ${wave} · ${left} left${record}`);
   }
 
   /** Classes: which classes are at the limit on your side (the server refuses them). */
@@ -4484,7 +4666,9 @@ export class GameSession {
       const pairView = weapon && pairSpec ? { raise: akimboRaise(weapon, pairSpec) / TICK_RATE, reload: turn2 ? reloadDipAmount(local.reloadTicks2, local.reload2?.total ?? weapon.reloadTicks) : 0 } : null;
       // A thrown spear has left your hands (inHand: nothing to draw until it is picked up again).
       const thrownAway = !!weapon && inHand(weapon) && local.inventory.get(weaponCode(weapon))?.[0] === 0;
-      this.view.updateViewmodel(dt, { moving, raise: local.state.roll ? 1 : weapon && weapon.raiseTicks ? Math.min(1, local.raiseTicks / weapon.raiseTicks) : 0, reload: reloadFrac, hidden: thrownAway || zoomed || (this.thirdPerson && !ride) || this.rideView === 'chase', ads: this.adsAmount, speed: this.drawnSpeed, pair: pairView });
+      // The shield arm (shared sim/offhand.ts): a shield you carry, on your left arm beside the blade in hand.
+      const shield = local.alive && !this.seat ? sideShield(weapon ?? undefined, this.carriedDefs(local.inventory)) : null;
+      this.view.updateViewmodel(dt, { moving, raise: local.state.roll ? 1 : weapon && weapon.raiseTicks ? Math.min(1, local.raiseTicks / weapon.raiseTicks) : 0, reload: reloadFrac, hidden: thrownAway || zoomed || (this.thirdPerson && !ride) || this.rideView === 'chase', ads: this.adsAmount, speed: this.drawnSpeed, pair: pairView, braced: (local.state.stance ?? 0) > 0, shield: shield?.id ?? null });
       // The scope's reticle (100 units to the shorter side's edge) with its holdover marks (spec §5) at this zoom.
       this.hud.setScope(zoomed, zoomed ? holdoverFor(weapon!, local.rules, Math.tan(fov / 2) * Math.min(1, innerWidth / Math.max(1, innerHeight))) : [], (zoomed && opticFor(weapon!)?.kind.reticle) || 'fine');
       // The HUD's aim dot only for a gun with neither sights nor an optic: irons aim with the front sight, a glass carries its own mark.
@@ -4597,7 +4781,7 @@ export class GameSession {
     // Your own character drawn where prediction has you (not the delayed server copy): in third person, and in
     // full-body first person (under the camera).
     const mine = local?.alive && !this.seat ? poses.find((p) => p.slot === this.slot) : undefined;
-    if (mine && local) Object.assign(mine, { x: this.drawnPos.x, y: this.drawnPos.y, z: this.drawnPos.z, yaw: this.input.yaw, pitch: this.input.pitch, stance: local.state.stance ?? 0, grounded: local.state.grounded, weapon: local.held, chute: local.state.chute ?? 0, sprinting: !!local.state.sprint, sliding: !!local.state.slide, dodge: local.state.dodge ? (local.state.roll ? 2 : 1) : undefined, dodgeTicks: local.state.dodge, lean: local.state.lean ?? 0, zip: local.state.zip, zipSpeed: Math.abs(local.state.zv ?? 0), pair: local.paired, pairDip: this.ownPairDip(local) });
+    if (mine && local) Object.assign(mine, { x: this.drawnPos.x, y: this.drawnPos.y, z: this.drawnPos.z, yaw: this.input.yaw, pitch: this.input.pitch, stance: local.state.stance ?? 0, grounded: local.state.grounded, weapon: local.held, chute: local.state.chute ?? 0, sprinting: !!local.state.sprint, sliding: !!local.state.slide, dodge: local.state.dodge ? (local.state.roll ? 2 : 1) : undefined, dodgeTicks: local.state.dodge, lean: local.state.lean ?? 0, zip: local.state.zip, zipSpeed: Math.abs(local.state.zv ?? 0), pair: local.paired, pairDip: this.ownPairDip(local), shield: local.alive && !this.seat ? (sideShield(local.weapon ?? undefined, this.carriedDefs(local.inventory)) ?? undefined) : undefined });
     // Drawn as others see you: on foot in third person, and in a seat in the chase view (ownBody.ts).
     const bodyDrawn = ownBodyDrawn({ alive: !!local?.alive, seated: !!this.seat, rideView: this.rideView, thirdPerson: this.thirdPerson, tpClose: this.tpClose });
     const self = bodyDrawn ? mine : undefined;

@@ -33,5 +33,7 @@ export function matchGoal(rules: Pick<MatchRules, 'mode' | 'scoreLimit' | 'timeL
       return 'Complete the mission together';
     case 'core.zombies':
       return 'Survive the waves';
+    case 'core.horde':
+      return 'Hold out against the waves';
   }
 }

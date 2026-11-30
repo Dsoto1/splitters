@@ -58,5 +58,6 @@ export function playlistNext(p: Playlist, index: number): number | null {
 export interface CarryOver {
   kills?: number;
   deaths?: number;
+  assists?: number;
   weapons?: [string, number, number][];
 }

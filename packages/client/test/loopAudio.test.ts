@@ -52,11 +52,12 @@ describe('active sounds', () => {
     const { player, started, live } = recorder();
     const a = new ActiveSounds(player);
     for (let f = 0; f < 30; f++) a.update([zone('toxic', 3, 5, 'core.toxic'), zone('singularity', -4, 2, 'core.vortex'), zone('oil', 6, 10, 'core.oil_slicker')], undefined, ear, f * 16);
-    expect(started.map((s) => s.id).sort()).toEqual(['loop.gas', 'loop.pull']);
+    // The Vortex Grenade's field plays its own pick (the owner's vacuum, 2026-11-29, as a loop).
+    expect(started.map((s) => s.id).sort()).toEqual(['fire.vortex.d.loop', 'loop.gas']);
     expect(started.find((s) => s.id === 'loop.gas')!.at).toMatchObject({ x: 3 });
     a.update([zone('toxic', 3, 0.25, 'core.toxic')], undefined, ear, 600);
     expect(live.find((l) => l.id === 'loop.gas')!.gain).toBeCloseTo(0.5);
-    expect(live.find((l) => l.id === 'loop.pull')!.stopped).toBe(true);
+    expect(live.find((l) => l.id === 'fire.vortex.d.loop')!.stopped).toBe(true);
     a.update([], undefined, ear, 700);
     expect(live.every((l) => l.stopped)).toBe(true);
     expect(a.count).toBe(0);
@@ -84,10 +85,11 @@ describe('active sounds', () => {
     const { player, started } = recorder();
     const flare = PROJECTILE_VISUALS.indexOf(THROWABLE_DEFS.airstrike.projectile.visual);
     const frag = PROJECTILE_VISUALS.indexOf(THROWABLE_DEFS.frag.projectile.visual);
-    expect(lyingSounds().get(flare)).toBe('loop.flare');
+    // Its own pick (the owner's, 2026-11-29: the gas hiss); with none it would be the flare (LYING_ACTIVE_SOUND).
+    expect(lyingSounds().get(flare)).toBe('loop.gas');
     expect(lyingSounds().has(frag)).toBe(false);
     new ActiveSounds(player).update([], new Map([[7, [1, 0, 1, flare] as const], [8, [2, 0, 2, frag] as const]]), ear, 0);
-    expect(started.map((s) => s.id)).toEqual(['loop.flare']);
+    expect(started.map((s) => s.id)).toEqual(['loop.gas']);
   });
 
   it('steady captions are refreshed while a loop plays', () => {

@@ -2,6 +2,7 @@ import { boxesRay } from '../map/geometry.ts';
 import { hypot, type Vec3 } from '../math.ts';
 import { BUTTON_CROUCH, BUTTON_JUMP, BUTTON_SPRINT, stepMovement, type MoveEnv, type MoveState } from '../sim/movement.ts';
 import { PLAYER, TICK_DT } from '../sim/constants.ts';
+import { MANTLE } from '../sim/moves.ts';
 import type { PhysicsWorld } from '../sim/physics.ts';
 import type { OBox } from '../sim/scenarioDefs.ts';
 import { components, disabled, edgesOf, fallsFrom, mainOf, polyShapes, reachSet, reverseOf, type FallOptions } from './audit.ts';
@@ -13,10 +14,11 @@ import type { NavGraph, NavWorld } from './index.ts';
  * by playing it through the real movement code (sim/movement.ts stepMovement) with the inputs a bot gives (`parkourInput`):
  * - **drop**: walking off a ledge onto ground below (no more than a fall that doesn't hurt);
  * - **gap**: a running jump across a gap onto ground about as high or lower;
- * - **up**: a jump up onto a ledge within reach (legs tucked up in the air, as players do, for the higher ones).
+ * - **up**: a jump up onto a ledge within reach (legs tucked up in the air, as players do, for the higher ones), up to
+ *   the mantle's reach (sim/moves.ts MANTLE: the jump at the wall climbs it, as a player's does).
  * Only where the move saves a real walk (the walk round is PARKOUR_SAVING times as long and more, or there is none
  * within PARKOUR_WALK m), so a bot doesn't hop down every kerb. Lifts and rope lifts are the movers' own links
- * (sim/movers.ts liftLinks); moves players don't have (vaults, mantles) are out.
+ * (sim/movers.ts liftLinks). A vault over low cover needs no link: the walk goes round or the cover is low enough to step.
  *
  * The cost: at load only (a few hundred candidates checked, each a second or so of one body's movement, a capped
  * number of them); nothing per tick but a bot on a link thinking every tick until it lands.
@@ -44,7 +46,8 @@ export interface ParkourLink {
 const SAMPLE_SPACING = 1.5;
 const PROBE_STEP = 0.3;
 const GAP_MAX = 5.5;
-const UP_MAX = 1.8;
+/** The highest ledge a link climbs (m): the mantle's reach from the ground (it was 1.8 m, a tucked jump's, before mantling). */
+const UP_MAX = MANTLE.reachGround;
 /** A ledge at least this much higher than where it starts is a jump up, not a step (m). */
 const UP_MIN = PLAYER.maxStepHeight + 0.15;
 /** The walk this move replaces must be this many times as long as the move, and at least PARKOUR_MIN_WALK m. */

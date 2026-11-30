@@ -13,6 +13,8 @@ import { CHECKPOINT_MAX_AGE_SECONDS, HANDOFF_FOLLOW_SECONDS, HANDOFF_JOIN_SECOND
 import { AudioSystem } from './audio/audio.ts';
 import type { MusicPlayer, MusicScene } from './audio/music.ts';
 import { createEngine, type RendererKind } from './engine.ts';
+import { runFirstLaunch } from './firstLaunch.ts';
+import { perfOn } from './game/perfSwitches.ts';
 import { currentFrameCap, loadRenderScale, renderRatio } from './game/graphicsSettings.ts';
 import type { EditorApp, TestRequest } from './editor/editorApp.ts';
 import { FramePacer } from './game/framePacer.ts';
@@ -348,6 +350,8 @@ class App {
 
   init(): Promise<void> {
     this.ready ??= (async () => {
+      // A first launch (nothing saved): graphics and render scale for this device, before the engine reads them.
+      runFirstLaunch({ automated: !!TEST || !!navigator.webdriver, asked: params.get('firstlaunch') === '1' });
       const maps = arcadeMaps();
       // Browser tests (?test=1&testmap=<id>): a test map (metadata.testOnly, which no list offers) joins the Arcade,
       // so a test can set a match up on it in Match Setup.
@@ -561,7 +565,7 @@ class App {
     // Co-op: two bot teammates; team deathmatch: 5 v 5; deathmatch maps: a lobby of opponents.
     const asked = mode && isGameMode(mode) && mapCanRun(arena.map, mode) ? mode : null;
     // Zombies: you and three bots (the horde is the crowd).
-    const botFill = asked === 'core.zombies' ? 4 : (({ outpost: 3, vault: 6, sandgate: 10, arena: 4, citadel: 10, canyon: 10 } as Record<string, number>)[which] ?? Math.max(4, Math.min(12, arena.map.metadata.recommendedPlayers.max)));
+    const botFill = asked === 'core.zombies' || asked === 'core.horde' ? 4 : (({ outpost: 3, vault: 6, sandgate: 10, arena: 4, citadel: 10, canyon: 10 } as Record<string, number>)[which] ?? Math.max(4, Math.min(12, arena.map.metadata.recommendedPlayers.max)));
     const rules = { ...(asked ? rulesForMode(arena.map, asked) : rulesForMap(arena.map)), ...extra };
     // &bots=96 (load tests): that many players in all, split evenly over two teams.
     if (bots > 0 && rules.teamSizes?.length === 2) rules.teamSizes = [Math.ceil(bots / 2), Math.floor(bots / 2)];
@@ -605,14 +609,23 @@ class App {
     const map = await loadBuiltInMap(id).catch(() => null);
     if (!map) return void this.showMenu(`${name} didn't load`);
     const rules: MatchRules = { ...rulesForMode(map, 'core.deathmatch'), timeLimitSeconds: 0, scoreLimit: 0, ...(myFavClass() ? { classes: true } : {}) };
-    const back = (reason?: string) => void this.showMenu(reason ?? '').then(() => (practice ? undefined : this.front!.openLoadout()));
+    // From the Armory (Test my loadout, or Try it in the range with `hand`): back to the Armory, on the weapon you held last.
+    const armory = !practice || !!hand;
+    let held: string | null = null;
+    const back = (reason?: string) => {
+      if (armory && held) this.front!.armoryShow = held;
+      void this.showMenu(reason ?? '').then(() => (practice ? undefined : this.front!.openLoadout()));
+    };
     this.showMatchLoading(map, 'core.deathmatch');
     void this.withMatch((m) =>
-      this.startSession(m, new m.LocalTransport(map, { name: this.front!.displayName || 'Player', verified: this.front!.verified, look: this.front!.look, botFill: 1, difficulty: 'normal', rules, ...(hand ? { hand } : {}), ...(TEST ? { test: TEST } : {}) }), {
-        exitLabel: practice ? 'Leave the range' : 'Back to the Armory',
+      // (Alone and offline: a lean match, `?perfoff=rangelean` as any match: docs/PERF_96.md, "The lean range".)
+      this.startSession(m, new m.LocalTransport(map, { name: this.front!.displayName || 'Player', verified: this.front!.verified, look: this.front!.look, botFill: 1, difficulty: 'normal', rules, range: true, ...(perfOn('rangelean') ? { lean: true } : {}), ...(hand ? { hand } : {}), ...(TEST ? { test: TEST } : {}) }), {
+        exitLabel: armory ? 'Back to the Armory' : 'Leave the range',
         exitOnF5: false,
         range: true,
-        ...(practice ? { rangeBack: 'Menu' } : {}),
+        ...(armory ? {} : { rangeBack: 'Menu' }),
+        rangeHeld: (id) => (held = id),
+        ...(hand ? { rangeHand: hand } : {}),
         onExit: (reason) => back(reason),
       }),
     );
@@ -1008,7 +1021,7 @@ class App {
     reconnectBanner(null);
   }
 
-  private startSession(m: MatchCode, transport: Transport, o: { exitLabel: string; exitOnF5: boolean; hostable?: boolean; chain?: boolean; hosting?: Travel['hosting']; autoHost?: boolean; greeting?: string; rotation?: SessionOptions['rotation']; tutorial?: boolean; range?: boolean; joinCode?: string; onExit: (reason?: string, travel?: Travel, how?: 'lost' | 'rejected', end?: SessionEnd) => void; onReady?: () => void }): GameSession {
+  private startSession(m: MatchCode, transport: Transport, o: { exitLabel: string; exitOnF5: boolean; hostable?: boolean; chain?: boolean; hosting?: Travel['hosting']; autoHost?: boolean; greeting?: string; rotation?: SessionOptions['rotation']; tutorial?: boolean; range?: boolean; rangeBack?: string; rangeHeld?: (weapon: string | null) => void; rangeHand?: string; joinCode?: string; onExit: (reason?: string, travel?: Travel, how?: 'lost' | 'rejected', end?: SessionEnd) => void; onReady?: () => void }): GameSession {
     // A match has its own loading screen (players, map and weapons).
     finishBoot();
     $('menu').hidden = true;
@@ -1040,7 +1053,7 @@ class App {
         return e ? (e.metadata.thumbnail ?? shippedPicture(e.metadata.id)) : null;
       },
       ...(o.tutorial ? { tutorial: true } : {}),
-      ...(o.range ? { range: true } : {}),
+      ...(o.range ? { range: true, ...(o.rangeBack ? { rangeBack: o.rangeBack } : {}), ...(o.rangeHeld ? { rangeHeld: o.rangeHeld } : {}), ...(o.rangeHand ? { rangeHand: o.rangeHand } : {}) } : {}),
       // Your career and profile card (careerStats.ts): every match but MapMaker TEST and the tutorial (Test my loadout
       // only reads your favourite class: nothing it plays is recorded).
       ...(o.exitOnF5 || o.tutorial
@@ -1148,10 +1161,11 @@ else if (params.get('mode') === 'assets') {
   void (async () => {
     $('menu').hidden = true;
     const { createEngine } = await import('./engine.ts');
-    const { openCharacterViewer } = await import('./tools/characterViewer.ts');
     const { engine, canvas } = await createEngine($<HTMLCanvasElement>('view'));
     window.addEventListener('resize', () => engine.resize());
-    await openCharacterViewer(engine, canvas);
+    // `&view=manage`: the owner's Character Manager (loaded only here, never in the menu's bundle).
+    if (params.get('view') === 'manage') await (await import('./tools/characterManager.ts')).openCharacterManager(engine, canvas);
+    else await (await import('./tools/characterViewer.ts')).openCharacterViewer(engine, canvas);
   })();
 } else if (params.get('mode') === 'lineup') {
   // Team tool: props beside a small, a standard and a large character and a ruler, for tools/content/prop-lineup.mjs.

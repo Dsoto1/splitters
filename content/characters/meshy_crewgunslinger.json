@@ -8,6 +8,7 @@
   "group": "space",
   "collection": "chrono",
   "blood": "red",
+  "loadout": ["core.revolver"],
   "nameTheme": "cowboy",
   "bio": "Fastest draw in any century.",
   "body": "male",

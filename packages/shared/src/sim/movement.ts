@@ -1,6 +1,6 @@
 import type RAPIER from '@dimforge/rapier3d-compat';
 import type { Vec3 } from '../math.ts';
-import { PLAYER, SPRINT, STANCES, TICK_DT, quantize, type Stance } from './constants.ts';
+import { PLAYER, SPRINT, STANCES, TICK_DT, quantize, stanceFor, type Locomotion, type Stance } from './constants.ts';
 import type { GroundHeight, PhysicsWorld } from './physics.ts';
 import { JET, LIQUID_SPECS, SWIM_DEPTH, liquidAt, type LiquidBox } from './liquids.ts';
 import { mapPortals, portalLinks } from './portals.ts';
@@ -8,7 +8,7 @@ import { passageLinks } from './passages.ts';
 import { CHUTE_GLIDER, CHUTE_PARACHUTE, chuteVelY, chuteWish, wantsChute, type ChuteKind } from './parachute.ts';
 import { grabZipline, rideZipline, startRide, ziplineLinks, mapZiplines, type Zipline } from './zipline.ts';
 import { hypot } from '../math.ts';
-import { SLIDE, canStartMove, stepLean, dodgeDirection, dodgeMove, dodgeTicks } from './moves.ts';
+import { MANTLE, SLIDE, canStartMove, stepLean, dodgeDirection, dodgeMove, dodgeTicks, mantleLedge } from './moves.ts';
 
 // The buttons, the input and the quick messages live in inputs.ts (the menu reads them without the movement code).
 import { BUTTON_JUMP, BUTTON_FIRE, BUTTON_RELOAD, BUTTON_ZOOM, BUTTON_USE, BUTTON_ALT, BUTTON_THROW, BUTTON_SPRINT, BUTTON_CROUCH, BUTTON_PRONE, ADS_SPEED, BUTTON_RESPAWN, BUTTON_MELEE, BUTTON_STEER_LOOK, BUTTON_THIRD_PERSON, BUTTON_AUTO_RELOAD, BUTTON_USE_HOLD, BUTTON_LEAN_LEFT, BUTTON_LEAN_RIGHT, BUTTON_DODGE, QUICK_MESSAGES, QUICK_MESSAGE_KEYS, SAY_FOLLOW, SAY_HOLD, PING, PING_KINDS, PING_KIND_BASE, pingKindOf, EMOTE_DANCE, ALL_BUTTONS, type PlayerInput, type PingKind } from './inputs.ts';
@@ -111,6 +111,8 @@ export interface MoveEnv {
    */
   weaponMove?: number;
   stamina?: number;
+  /** How the body gets about (its look's `locomotion`): floaters stay upright, gliders can't crouch (stanceFor). Absent: walks. */
+  locomotion?: Locomotion | undefined;
 }
 
 /** A zone that changes gravity inside it (an axis-aligned box from `min` to `max`), as movement sees it. */
@@ -240,12 +242,13 @@ export function stepMovement(physics: PhysicsWorld, collider: RAPIER.Collider, s
   const g = (env.gravity ?? 1) * gravityAt(env.gravityZones, state.pos);
   const radius = PLAYER.radius * k;
   const was = stanceOf(state);
-  let want: Stance = input.buttons & BUTTON_PRONE ? 2 : input.buttons & BUTTON_CROUCH ? 1 : 0;
+  const loco = env.locomotion;
+  let want: Stance = stanceFor(loco, input.buttons & BUTTON_PRONE ? 2 : input.buttons & BUTTON_CROUCH ? 1 : 0);
   if (jumpPressed && was > 0) {
     want = 0;
     jumpPressed = false;
   }
-  if (want === 2 && !state.grounded) want = was === 2 ? 2 : 1;
+  if (want === 2 && !state.grounded) want = was === 2 ? 2 : stanceFor(loco, 1);
   let stance: Stance = was;
   if (want > was) {
     stance = want;
@@ -258,6 +261,7 @@ export function stepMovement(physics: PhysicsWorld, collider: RAPIER.Collider, s
   } else if (want < was) {
     // Rise as far as the headroom allows; in the air, standing up drops your legs back down.
     for (let s = want; s < was; s++) {
+      if (stanceFor(loco, s as Stance) !== s) continue;
       const drop = !state.grounded && was === 1 && s === 0 ? (STANCES[0].height - STANCES[1].height) * k : 0;
       const feet = drop ? { ...state.pos, y: state.pos.y - drop } : state.pos;
       if (physics.headroom(feet, STANCES[s].height * k, radius)) {
@@ -291,7 +295,8 @@ export function stepMovement(physics: PhysicsWorld, collider: RAPIER.Collider, s
   let roll = !!state.roll;
   let dodgeStart: 0 | 1 | 2 = 0;
   if (!dodge && !slide && (input.buttons & BUTTON_DODGE) !== 0 && footing && was < 2) {
-    const kind = was === 1 || state.sprint ? 2 : 1;
+    // A body that can't crouch (stanceFor) dodge-steps instead of rolling (the roll takes the crouch's height).
+    const kind = (was === 1 || state.sprint) && stanceFor(loco, 1) === 1 ? 2 : 1;
     if (canStartMove(dodgeMove(kind), stamina, winded, moveCd, env.stamina ?? 1)) dodgeStart = kind;
   }
   if (dodgeStart) {
@@ -423,7 +428,19 @@ export function stepMovement(physics: PhysicsWorld, collider: RAPIER.Collider, s
     wx = glide.x;
     wz = glide.z;
   } else {
-    if (state.grounded && jump) velY = PLAYER.jumpSpeed * (env.jump ?? 1);
+    // Mantle and vault (sim/moves.ts MANTLE): jump moving into a wall with a top in reach. The lift clears its lip
+    // (never less than a plain jump from the ground) and a push carries you onto it, or over low cover at a run.
+    const mantle = jump && input.forward > MANTLE.forward && stance < 2 && !state.dodge && (state.grounded || (velY < MANTLE.airVelY && !env.jet)) ? mantleLedge(physics, state.pos, input.yaw, state.grounded, radius, STANCES[stance].height * k, k) : null;
+    if (mantle) {
+      const lift = Math.sqrt(2 * PLAYER.gravity * g * (mantle.rise + MANTLE.clear * k));
+      velY = state.grounded ? Math.max(lift, PLAYER.jumpSpeed * (env.jump ?? 1)) : Math.max(velY, lift);
+      const push = (mantle.vault && (state.sprint || hypot(wx, wz) > PLAYER.runSpeed * 0.8) ? MANTLE.vaultPush : MANTLE.push) * Math.min(1, speedScale + 0.25);
+      const along = vx * sin + vz * cos;
+      if (along < push) {
+        vx = quantize(vx + sin * (push - along));
+        vz = quantize(vz + cos * (push - along));
+      }
+    } else if (state.grounded && jump) velY = PLAYER.jumpSpeed * (env.jump ?? 1);
     else if (jump && env.airJumps && !state.grounded && !state.jumpHeld && (state.airJumps ?? 0) < env.airJumps) {
       // Double jump: a fresh press in the air kicks you up again.
       velY = PLAYER.jumpSpeed * 0.9 * (env.jump ?? 1);
@@ -437,7 +454,19 @@ export function stepMovement(physics: PhysicsWorld, collider: RAPIER.Collider, s
   }
 
   const desiredY = velY * dt;
-  const moved = physics.moveCharacter(collider, state.pos, { x: (wx + vx) * dt, y: desiredY, z: (wz + vz) * dt }, STANCES[stance].height * k, radius, env.ground);
+  // On the way up a mantle (rising, a ledge in reach ahead): nothing into the wall until the feet clear its lip (the
+  // character controller would turn that into sliding on a too-steep slope and stop the climb). The push is kept for
+  // the tick they do.
+  let mx = wx + vx;
+  let mz = wz + vz;
+  if (!state.grounded && velY > 0 && input.forward > MANTLE.forward && !ladder && !chest && !chute) {
+    const into = mx * sin + mz * cos;
+    if (into > 0 && mantleLedge(physics, state.pos, input.yaw, true, radius, STANCES[stance].height * k, k)) {
+      mx -= sin * into;
+      mz -= cos * into;
+    }
+  }
+  const moved = physics.moveCharacter(collider, state.pos, { x: mx * dt, y: desiredY, z: mz * dt }, STANCES[stance].height * k, radius, env.ground);
   let grounded = moved.grounded;
   if (grounded && velY < 0) velY = 0;
   // Bumped a ceiling while rising.
@@ -489,8 +518,34 @@ export function stepMovement(physics: PhysicsWorld, collider: RAPIER.Collider, s
   vx = Math.abs(vx * decay) < 0.02 ? 0 : quantize(vx * decay);
   vz = Math.abs(vz * decay) < 0.02 ? 0 : quantize(vz * decay);
   // Built field by field in the same order the optional ones always had (no temporary object per optional
-  // field: this runs for every body every tick, and the spread version was a hot spot for garbage).
-  const out: MoveState = { pos: { x: quantize(moved.feet.x), y: quantize(moved.feet.y), z: quantize(moved.feet.z) }, velY: quantize(velY), grounded };
+  // field: this runs for every body every tick, and the spread version was a hot spot for garbage). Every field is
+  // there from the start, undefined when it doesn't apply, so every body's state has one shape: added as they came
+  // up, each mix (crouched and winded, sliding with a cooldown) was a hidden class of its own, and the code reading
+  // states every tick kept deoptimizing on new ones, most in a crowded fight (clumpPerf.test.ts).
+  const out: MoveState = {
+    pos: { x: quantize(moved.feet.x), y: quantize(moved.feet.y), z: quantize(moved.feet.z) },
+    velY: quantize(velY),
+    grounded,
+    vx: undefined,
+    vz: undefined,
+    jet: undefined,
+    swim: undefined,
+    stance: undefined,
+    stamina: undefined,
+    rest: undefined,
+    sprint: undefined,
+    winded: undefined,
+    climb: undefined,
+    airJumps: undefined,
+    jumpHeld: undefined,
+    chute: undefined,
+    drop: undefined,
+    slide: undefined,
+    moveCd: undefined,
+    dodge: undefined,
+    roll: undefined,
+    lean: undefined,
+  };
   if (vx || vz) {
     out.vx = vx;
     out.vz = vz;

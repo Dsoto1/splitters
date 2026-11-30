@@ -1,5 +1,7 @@
+import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
 import {
+  AMBIENCE_IDS,
   CORE_WEAPONS,
   MAP_FORMAT_VERSION,
   THROWABLE_DEFS,
@@ -58,11 +60,13 @@ describe('active sounds', () => {
   it("each zone kind's default; a maker's own pick for the kind it leaves; none silences it", () => {
     expect(zoneActiveSound('fire', 0)).toBe('loop.fire');
     expect(zoneActiveSound('toxic', 0)).toBe('loop.gas');
-    expect(zoneActiveSound('singularity', zoneMakerCode('core.vortex'))).toBe('loop.pull');
+    expect(zoneActiveSound('singularity', 0)).toBe('loop.pull');
+    // The Vortex Grenade's field: its own pick (the owner's vacuum, 2026-11-29, as a loop).
+    expect(zoneActiveSound('singularity', zoneMakerCode('core.vortex'))).toBe('fire.vortex.d.loop');
     expect(zoneActiveSound('oil', zoneMakerCode('core.oil_slicker'))).toBeNull();
-    // The Flare Gun's fire burns as a flare (its own pick, content/weapons/flare_gun.json).
-    expect(CORE_WEAPONS['core.flare_gun']!.view.activeSound).toBe('loop.flare');
-    expect(zoneActiveSound('fire', zoneMakerCode('core.flare_gun'))).toBe('loop.flare');
+    // The Flare Gun's fire burns as a flare: its own pick, the fuse (the owner's, 2026-11-29; content/weapons/flare_gun.json).
+    expect(CORE_WEAPONS['core.flare_gun']!.view.activeSound).toBe('loop.flare.b');
+    expect(zoneActiveSound('fire', zoneMakerCode('core.flare_gun'))).toBe('loop.flare.b');
     // Oil the Oil Slicker laid, set alight, is a fire: the fire's own loop, not the oil's pick.
     expect(zoneActiveSound('fire', zoneMakerCode('core.oil_slicker'))).toBe('loop.fire');
     expect(activeSoundOf('none', { zone: 'fire' })).toBeNull();
@@ -125,6 +129,29 @@ describe('ambience beds', () => {
     expect(ambienceFor(doc('core.city', { ambience: 'none' }))).toBeNull();
   });
 
+  it("a map's own outdoor choice (the campus quad, the woods) turns to crickets after dark too; indoor ones stay", () => {
+    expect(ambienceFor(doc('core.castle', { ambience: 'campus' }))).toBe('campus');
+    expect(ambienceFor(doc('core.castle', { ambience: 'campus', timeOfDay: 22 }))).toBe('night');
+    expect(ambienceFor(doc('core.castle', { ambience: 'nature', backdrop: { sky: 'night', scenery: 'forest' } } as never))).toBe('night');
+    expect(ambienceFor(doc('core.castle', { ambience: 'cave', timeOfDay: 22 }))).toBe('cave');
+    expect(ambienceFor(doc('core.castle', { ambience: 'city', timeOfDay: 22 }))).toBe('city');
+  });
+
+  const soundManifest = JSON.parse(readFileSync(new URL('../../../content/sounds.json', import.meta.url), 'utf8')) as {
+    sounds: Record<string, { variants: { length: number; loop?: number; stereo?: boolean }[] }>;
+  };
+  it('every bed has its sound: a seamless stereo loop of 12 s or more', () => {
+    for (const id of AMBIENCE_IDS) {
+      const s = soundManifest.sounds[`ambience.${id}`];
+      expect(s, id).toBeDefined();
+      for (const v of s?.variants ?? []) {
+        expect(v.loop, id).toBeGreaterThan(0);
+        expect(v.stereo, id).toBe(true);
+        expect(v.length, id).toBeGreaterThanOrEqual(12);
+      }
+    }
+  });
+
   it('format v57: older maps migrate as they are; the MapMaker command sets, clears and undoes it', () => {
     expect(MAP_FORMAT_VERSION).toBeGreaterThanOrEqual(57);
     const map = yard();
@@ -136,5 +163,12 @@ describe('ambience beds', () => {
     expect(set.ambience).toBe('jungle');
     const back = applyCommand(set, invertCommand(cmd));
     expect('ambience' in back).toBe(false);
+  });
+});
+
+describe('Grenade Launcher report (owner, 2026-11-29: "Recorded")', () => {
+  it('fires the recorded fire.launcher, not the synth', () => {
+    const def = CORE_WEAPONS['core.launcher']!;
+    expect(def.view.sound ?? `fire.${def.id.replace(/^core\./, '')}`).toBe('fire.launcher');
   });
 });

@@ -7,6 +7,7 @@
   "look": "core.vikingf",
   "group": "historical",
   "blood": "red",
+  "loadout": ["core.battle_axe"],
   "nameTheme": "barbarian",
   "bio": "Sails in with the storm and leaves before the thunder.",
   "body": "female",

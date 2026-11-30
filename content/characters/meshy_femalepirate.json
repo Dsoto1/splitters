@@ -7,6 +7,7 @@
   "look": "core.femalepirate",
   "group": "historical",
   "blood": "red",
+  "loadout": ["core.scimitar", "core.flintlock_pistol"],
   "nameTheme": "pirate",
   "bio": "Took the ship, kept the parrot, sank the rest.",
   "body": "female",

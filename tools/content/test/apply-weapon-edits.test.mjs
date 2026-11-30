@@ -9,7 +9,7 @@ import { ROOT, build, load } from '../weapons.mjs';
 
 /** The Weapon Manager's change set (docs/FEATURES.md, "Weapon Manager") and the repo tool that applies it. */
 
-const FILES = ['content/weapons', 'content/weapon-sets.json', 'content/pickups.json', 'content/sounds.json', 'content/throwables.json', 'content/classes.json', 'content/abilities.json', 'content/codes.lock.json', 'packages/shared/src/sim/weapons.ts', 'packages/shared/src/sim/rules.ts', 'packages/client/src/content/models.ts', 'docs/QUEUE.md'];
+const FILES = ['content/weapons', 'content/weapon-sets.json', 'content/pickups.json', 'content/sounds.json', 'content/throwables.json', 'content/classes.json', 'content/abilities.json', 'content/codes.lock.json', 'content/characters', 'packages/shared/src/sim/weapons.ts', 'packages/shared/src/sim/rules.ts', 'packages/client/src/content/models.ts', 'docs/QUEUE.md'];
 
 let root;
 beforeEach(() => {
@@ -258,6 +258,29 @@ describe('apply-weapon-edits', () => {
     const problems = generatorProblems().join('\n');
     expect(problems).toMatch(/pistol.json: can't be hidden: a mode's starting weapon/);
     expect(problems).toMatch(/smg.json: sound reload.kazoo is not in content\/sounds.json/);
+  });
+});
+
+describe('character loadouts (thematic loadouts, owner 2026-11-28)', () => {
+  const withChars = (characters) => ({ ...cs({}), characters });
+  const manifest = (look) => JSON.parse(readFileSync(join(root, `content/characters/meshy_${look}.json`), 'utf8'));
+
+  it('checks the character, the count, repeats and that each is a hand-held weapon', () => {
+    const ctx = context(loadRepo(root));
+    expect(validateChangeSet(withChars({ 'core.gladiator': { loadout: ['core.gladius'] } }), ctx).problems).toEqual([]);
+    expect(validateChangeSet(withChars({ nobody: { loadout: [] } }), ctx).problems.join()).toMatch(/nobody/);
+    expect(validateChangeSet(withChars({ 'core.gladiator': { loadout: ['core.gladius', 'core.gladius'] } }), ctx).problems.join()).toMatch(/each weapon once/);
+    expect(validateChangeSet(withChars({ 'core.gladiator': { loadout: ['core.smg', 'core.rifle', 'core.sniper', 'core.shotgun', 'core.pistol'] } }), ctx).problems.length).toBeGreaterThan(0);
+    expect(validateChangeSet(withChars({ 'core.gladiator': { loadout: ['core.nothing'] } }), ctx).problems.length).toBeGreaterThan(0);
+  });
+
+  it('writes the manifest\'s loadout after its blood, and takes it away for none', () => {
+    const before = readFileSync(join(root, 'content/characters/meshy_vikingm.json'), 'utf8');
+    applyChangeSet(withChars({ 'core.vikingm': { loadout: ['core.spear', 'core.battle_axe'] } }), { root });
+    expect(manifest('vikingm').loadout).toEqual(['core.spear', 'core.battle_axe']);
+    expect(readFileSync(join(root, 'content/characters/meshy_vikingm.json'), 'utf8').split('\n').length).toBe(before.split('\n').length);
+    applyChangeSet(withChars({ 'core.vikingm': { loadout: [] } }), { root });
+    expect(manifest('vikingm').loadout).toBeUndefined();
   });
 });
 

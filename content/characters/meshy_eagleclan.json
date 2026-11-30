@@ -7,6 +7,7 @@
   "look": "core.eagleclan",
   "group": "historical",
   "blood": "red",
+  "loadout": ["core.spear"],
   "nameTheme": "myth",
   "bio": "Strikes from above, then is above again.",
   "body": "male",

@@ -1,13 +1,14 @@
 import type { MapDocument } from '../map/schema.ts';
 import { racePath } from '../map/racePath.ts';
 import { TICK_RATE } from './constants.ts';
+import { HORDE_MAPS } from './horde.ts';
 import type { CombatRules } from './combatRules.ts';
 import { mapTeams } from './npc.ts';
 
-export type GameMode = 'core.deathmatch' | 'core.coop' | 'core.tdm' | 'core.ctf' | 'core.koth' | 'core.elim' | 'core.bomb' | 'core.hostage' | 'core.breakthrough' | 'core.zombies' | 'core.forts' | 'core.discs' | 'core.roulette';
+export type GameMode = 'core.deathmatch' | 'core.coop' | 'core.tdm' | 'core.ctf' | 'core.koth' | 'core.elim' | 'core.bomb' | 'core.hostage' | 'core.breakthrough' | 'core.zombies' | 'core.horde' | 'core.forts' | 'core.discs' | 'core.roulette';
 
 /** Every mode, in menu order. */
-export const GAME_MODES: readonly GameMode[] = ['core.deathmatch', 'core.roulette', 'core.tdm', 'core.ctf', 'core.koth', 'core.elim', 'core.bomb', 'core.hostage', 'core.breakthrough', 'core.forts', 'core.coop', 'core.zombies', 'core.discs'];
+export const GAME_MODES: readonly GameMode[] = ['core.deathmatch', 'core.roulette', 'core.tdm', 'core.ctf', 'core.koth', 'core.elim', 'core.bomb', 'core.hostage', 'core.breakthrough', 'core.forts', 'core.coop', 'core.zombies', 'core.horde', 'core.discs'];
 
 export const MODE_LABELS: Record<GameMode, string> = {
   'core.deathmatch': 'Deathmatch',
@@ -21,6 +22,7 @@ export const MODE_LABELS: Record<GameMode, string> = {
   'core.breakthrough': 'Breakthrough',
   'core.coop': 'Co-op',
   'core.zombies': 'Zombies',
+  'core.horde': 'Horde',
   'core.forts': 'Fort Wars',
   'core.discs': 'Disc Arena',
 };
@@ -318,6 +320,20 @@ export const DEFAULT_ZOMBIES_RULES: MatchRules = {
 };
 
 /**
+ * Horde (sim/horde.ts): everyone on the players' side against waves of armed soldiers. The fallen come back at the
+ * next wave; the game ends when nobody is left standing. No score or time limit.
+ */
+export const DEFAULT_HORDE_RULES: MatchRules = {
+  mode: 'core.horde',
+  scoreLimit: 0,
+  timeLimitSeconds: 0,
+  respawnDelayTicks: Math.round(TICK_RATE * 3),
+  startingWeapons: ['core.knife', 'core.pistol', 'core.rifle'],
+  startingGrenades: 2,
+  intermissionTicks: TICK_RATE * 8,
+};
+
+/**
  * Team Deathmatch: two to eight sides (the map's first two factions, or
  * Embers and Tide, then the rest of the palette), filled to their sizes as
  * players join, no friendly fire. Every kill scores for the
@@ -463,6 +479,7 @@ export const DEFAULT_RULES: Record<GameMode, MatchRules> = {
   'core.hostage': DEFAULT_HOSTAGE_RULES,
   'core.breakthrough': DEFAULT_BREAKTHROUGH_RULES,
   'core.zombies': DEFAULT_ZOMBIES_RULES,
+  'core.horde': DEFAULT_HORDE_RULES,
   'core.forts': DEFAULT_FORTS_RULES,
   'core.discs': DEFAULT_DISCS_RULES,
 };
@@ -517,6 +534,8 @@ export function playableModes(map: MapDocument): GameMode[] {
   if ((out.includes('core.deathmatch') || out.includes('core.tdm')) && !out.includes('core.roulette')) out.splice(out.indexOf('core.deathmatch') >= 0 ? out.indexOf('core.deathmatch') + 1 : out.length, 0, 'core.roulette');
   // Zombies plays anywhere: the horde rises from the map's spawners, spawn points or open floor.
   if (!out.includes('core.zombies')) out.push('core.zombies');
+  // Horde on the maps its data lists (sim/horde.ts HORDE_MAPS): no per-map code, no map edits.
+  if (HORDE_MAPS.includes(map.metadata.id) && !out.includes('core.horde')) out.push('core.horde');
   return out;
 }
 

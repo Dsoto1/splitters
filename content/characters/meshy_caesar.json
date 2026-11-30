@@ -7,6 +7,7 @@
   "look": "core.caesar",
   "group": "historical",
   "blood": "red",
+  "loadout": ["core.gladiator_shield", "core.gladius"],
   "nameTheme": "knight",
   "bio": "Came, saw, and stayed for the next round.",
   "body": "male",
