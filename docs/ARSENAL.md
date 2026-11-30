@@ -112,8 +112,8 @@ whoever destroyed it. Tanks refill their cannon pulled up beside a placed crate
 60 % health) is off their list, and a cook-off is a hazard they wait out.
 **Ammo pickups.** Typed boxes (Light, Rifle, Shells, Sniper, Explosives,
 Energy Cells, Fuel, Chem; colour-coded, owner 2026-11-28: the Universal Tactical Ammo Box for rifle, explosives,
-cells, fuel and chem, the Universal Cardstock Ammo Box for light rounds, shells and sniper rounds, untextured and
-built in their ammo's colour, one model a type, `pickups/ammo_<type>_box.glb`; the code-built striped box only while
+cells, fuel and chem, the Universal Cardstock Ammo Box for light rounds, shells and sniper rounds, each built in its
+ammo's colour over its own shading (prepare-guns.mjs `shade`: the printing, band and wear kept), one model a type, `pickups/ammo_<type>_box.glb`; the code-built striped box only while
 one loads) fill every weapon of that type
 with a full pickup; Explosives also refill underbarrel grenades. (A random
 pickup that rolls the general Ammo Box stays a walk-over pickup: half a pickup
