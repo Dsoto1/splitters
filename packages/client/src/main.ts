@@ -9,7 +9,7 @@ import '@fontsource/chakra-petch/700-italic.css';
 import '@fontsource/barlow/400.css';
 import '@fontsource/barlow/500.css';
 import '@fontsource/barlow/600.css';
-import { CHECKPOINT_MAX_AGE_SECONDS, HANDOFF_FOLLOW_SECONDS, HANDOFF_JOIN_SECONDS, MapRotation, gameIsGone, keepJoining, type JoinTry, isUnlistedMap, isGameMode, MODE_LABELS, mapCanRun, matchProgress, newUnlocks, playableModes, playlistNext, rulesForMap, rulesForMode, setIdRandom, type BotSet, type CarryOver, type GameMode, type MapDocument, type MatchCheckpoint, type MatchRules, type MatchSummary, type Playlist, type CommunityPick } from '@tiletrigger/shared';
+import { CHECKPOINT_MAX_AGE_SECONDS, HANDOFF_FOLLOW_SECONDS, HANDOFF_JOIN_SECONDS, MapRotation, gameIsGone, keepJoining, type JoinTry, isUnlistedMap, isGameMode, MODE_LABELS, mapCanRun, playableModes, playlistNext, rulesForMap, rulesForMode, setIdRandom, type BotSet, type CarryOver, type GameMode, type MapDocument, type MatchCheckpoint, type MatchRules, type MatchSummary, type Playlist, type CommunityPick } from '@tiletrigger/shared';
 import { AudioSystem } from './audio/audio.ts';
 import type { MusicPlayer, MusicScene } from './audio/music.ts';
 import { createEngine, type RendererKind } from './engine.ts';
@@ -1041,6 +1041,8 @@ class App {
     finishBoot();
     $('menu').hidden = true;
     this.mode = 'game';
+    // The match code (its record hook below names its own summary `m`).
+    const mc = m;
     const session: GameSession = new m.GameSession({
       engine: this.engine,
       rendererKind: this.kind,
@@ -1083,7 +1085,7 @@ class App {
                     const before = { career: myCareer().career, finds: myFinds().filter((f) => !found.includes(f)) };
                     recordMatch(m);
                     this.storyResult(m);
-                    return matchProgress(before.career, m, waves, unlocksActive() ? newUnlocks(before, myUnlockProgress()) : []);
+                    return mc.matchProgress(before.career, m, waves, unlocksActive() ? mc.newUnlocks(before, myUnlockProgress()) : []);
                   },
               finds: myFinds,
               find: addFind,

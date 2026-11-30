@@ -138,7 +138,7 @@ import { lockBadge } from './lockBadge.ts';
 import { emblemSvg } from '../game/emblemSvg.ts';
 import { setMyOptic } from '../opticPrefs.ts';
 import { weaponName } from '../game/profileCard.ts';
-import { loadMousePrefs, saveMousePrefs } from '../game/input.ts';
+import { loadMousePrefs, saveMousePrefs } from '../game/mousePrefs.ts';
 import { isMenuKey, keyFor, keysFor } from '../game/keyBindings.ts';
 import { loadRelay, saveRelay } from '../game/relay.ts';
 import { loadSteerMode, saveSteerMode, type SteerMode } from '../game/steerMode.ts';

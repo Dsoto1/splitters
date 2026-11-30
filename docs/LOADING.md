@@ -68,6 +68,11 @@ Measured with a module-size dump of the 0.3.0 build (sizes before minifying):
 - **Graphics settings** (`game/graphicsSettings.ts`) moved out of
   `atmosphere.ts` (which re-exports them), so the menu's Options don't pull in
   shadows and post-processes.
+- **Mouse and stick settings** (`game/mousePrefs.ts`) moved out of
+  `input.ts` (which re-exports them), so Options → Controls doesn't pull the
+  match's input code (about 38 kB raw) into the menu. A match's XP and unlocks
+  (`matchProgress`, `newUnlocks`) come through `matchCode.ts`; the menu reads
+  only the lock checks (`lockOf`, `unlockHint`).
 - **Vendor chunks** (`vite.config.ts`): `babylon` (what the first load runs),
   `rapier`, `peerjs`, `vendor` keep their hashed names across releases while
   our code changes (the hub serves `/assets/` immutable for a year). The rest of
