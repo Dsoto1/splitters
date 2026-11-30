@@ -10,13 +10,14 @@
   "nameTheme": "alien",
   "bio": "Bounces off walls, ceilings and, given half a chance, you.",
   "body": "male",
-  "notes": "New model 2026-11-27 (owner's character round (d), 2026-11-27/28: replaced in place, id, name, row and stats kept). Drive intake (\"Ricochet Pearlescent 15k\", as Meshy names the download; Drive 1gwOIuz3jlMavgyTY6bNbGp2rumXvRFhT; rigged and animated on Meshy: Mixamo joint names read as Meshy's; its clips are not used, the hands are fitted by hands.mjs). Licence: Meshy, owned: the owner's own Meshy model (owner, 2026-11-27: \"all made by the owner in Meshy\"). The model before it (Meshy Community CC0) no longer ships.",
+  "variant": "Male",
+  "notes": "Main look since 2026-11-30 (owner, 2026-11-28: the pearlescent Ricochet becomes a female variant, and the owner's male counterpart is the main look): Drive intake (\"Male Ricochet Rigged\", as Meshy names the download; Drive 1T6auSa7vcYSKZUrZtkD9zIVdTLxQRopM; rigged and animated on Meshy: Mixamo joint names read as Meshy's; its clips are not used, the hands are fitted by hands.mjs). The pearlescent model is meshy_ricochet_pearl. Licence: Meshy, owned: the owner's own Meshy model (owner, 2026-11-27: \"all made by the owner in Meshy\"; standing rule since 2026-11-22).",
   "source": {
     "license": "owned",
     "author": "The owner (Meshy, owner's account)",
-    "date": "2026-11-27",
+    "date": "2026-11-28",
     "url": null,
-    "file": "^Meshy_AI_Ricochet_Pearlescent_15k_\\d+_animated_mixamo_All_animation( \\(1\\))?\\.glb$"
+    "file": "^Meshy_AI_Male_Ricochet_Rigged_\\d+_animated_mixamo_All_animation( \\(1\\))?\\.glb$"
   },
   "finish": {
     "metallic": 0.05,

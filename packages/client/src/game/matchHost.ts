@@ -1181,7 +1181,12 @@ export type ToSimHost =
   | { k: 'botdebug'; on: boolean }
   | { k: 'stop' }
   /** Load the simulation now, before a match is asked for (a worker started ahead of time). */
-  | { k: 'warm' };
+  | { k: 'warm' }
+  /**
+   * One-tap Play's preload (frontEnd.ts preloadPlay): build the navmesh of the match it will start (this map, these
+   * rules) now, kept in this worker's navCache, so the match finds it ready (Match `navReused`). Nothing else.
+   */
+  | { k: 'warmnav'; map: MapDocument; rules: MatchRules };
 
 /** The match host → the page. */
 export type FromSimHost =
@@ -1244,6 +1249,32 @@ export function sinkTo(post: (m: FromSimHost, transfer?: Transferable[]) => void
     facts: (facts) => post({ k: 'facts', facts }),
     botdebug: (f) => post({ k: 'botdebug', f }),
   };
+}
+
+/**
+ * One-tap Play's navmesh warm-up (the `warmnav` message, in a match worker started ahead of time): this map's
+ * navmesh for these rules, from the browser's store when it has it, else built now; kept in this worker's navCache
+ * (and the store), so the match that follows takes it instead of building it while you wait. Nothing when it's there.
+ */
+export async function warmNav(map: MapDocument, rules: MatchRules): Promise<void> {
+  const [mod] = await Promise.all([import('@tiletrigger/shared/match'), initPhysics()]);
+  await mod.initNavigation();
+  const key = mod.mapNavKey(map, rules);
+  if (mod.navCache.get(key)) return;
+  const store = perfOn('navcache') ? await openNavStore(mod.navBuildId()).catch(() => null) : null;
+  const kept = store ? await store.get(key) : undefined;
+  if (kept) return void mod.navCache.put(key, kept);
+  const t0 = performance.now();
+  const built = mod.mapNavigation(map, rules);
+  try {
+    const nav = built.nav.export();
+    mod.navCache.put(key, nav);
+    if (store) await store.put(key, nav);
+    console.info(`navmesh warmed for the next match in ${Math.round(performance.now() - t0)} ms`);
+  } finally {
+    built.nav.destroy();
+    built.physics.free();
+  }
 }
 
 /** Act on one message from the page (everything but 'start', which makes the host). */
@@ -1311,6 +1342,7 @@ export function dispatchToHost(host: MatchHost, m: Exclude<ToSimHost, { k: 'star
     case 'snapobjects':
       return host.snapshotObjects();
     case 'warm':
+    case 'warmnav':
       return;
   }
 }

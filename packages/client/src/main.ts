@@ -454,10 +454,25 @@ class App {
     $('menu').hidden = true;
   }
 
-  /** Polite prefetch (idle, after the menu is shown): the match code and the map Play opens on, so Start doesn't wait. */
+  /**
+   * Polite prefetch (idle, after the menu is shown): the match code and the map Match setup opens on, so Start doesn't
+   * wait; and One-tap Play's next match (docs/LOADING.md, "One-tap Play"): its map loaded, a match worker started with
+   * its navmesh built, and the weapon files it starts with and its pickups hold. `?perfoff=playpreload`: none of that
+   * (the map and the match code only, as before).
+   */
   private prefetchPlay(): void {
     void this.front?.preloadCurrentMap();
-    void loadMatchCode().catch(() => undefined);
+    const code = loadMatchCode();
+    void code.catch(() => undefined);
+    if (!perfOn('playpreload') || !this.front) return;
+    void Promise.all([code, this.front.preloadPlay()]).then(([m, next]) => {
+      if (!next || this.mode !== 'menu') return;
+      m.prewarmSimWorker({ map: next.map, rules: next.rules });
+      return m.prefetchMatchModels(next.map, next.rules).then((models) => {
+        // Browser tests: what the preload did (e2e oneplay).
+        if (TEST) (window as unknown as { __playPreload: unknown }).__playPreload = { map: next.key, mode: next.mode, models };
+      });
+    }).catch(() => undefined);
   }
 
   /**

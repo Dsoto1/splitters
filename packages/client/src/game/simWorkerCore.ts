@@ -4,5 +4,5 @@
 // Rapier ("undefined is not an object (evaluating 'o.rawintegrationparameters_new')"). With this split,
 // physics, navigation and the match live in ordinary chunks that every importer shares.
 export { initPhysics } from '@tiletrigger/shared';
-export { MatchHost, dispatchToHost, sinkTo } from './matchHost.ts';
+export { MatchHost, dispatchToHost, sinkTo, warmNav } from './matchHost.ts';
 export const loadMatch = () => import('@tiletrigger/shared/match');
