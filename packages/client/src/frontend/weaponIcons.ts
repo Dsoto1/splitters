@@ -24,11 +24,21 @@ export function setWeaponIconSource(thumbs: ModelThumbnails): void {
 }
 
 /**
- * An <img> for a weapon (empty until its icon has loaded), or null for non-weapons (hazards, grenades) and while the
- * weapon table hasn't loaded (weaponTableLoader.ts: the menu's screens with weapons wait for it; a match has it).
+ * An <img> for a weapon (empty until its icon has loaded), or null for non-weapons (hazards, grenades). The weapon
+ * table loads apart from the menu (weaponTableLoader.ts; a match and the menu's screens with weapons have it): asked
+ * before it is in, the picture comes once it is.
  */
 export function weaponIcon(weaponId: string, className = 'wicon'): HTMLImageElement | null {
-  const model = weaponTableNow()?.CORE_WEAPONS[weaponId]?.view.model;
+  const table = weaponTableNow();
+  if (!table) {
+    const img = blankIcon(className);
+    void loadWeaponTable().then(({ CORE_WEAPONS }) => {
+      const model = CORE_WEAPONS[weaponId]?.view.model;
+      if (!model || !modelIcon(model, className, img)) img.remove();
+    }, () => img.remove());
+    return img;
+  }
+  const model = table.CORE_WEAPONS[weaponId]?.view.model;
   return model ? modelIcon(model, className) : null;
 }
 
@@ -38,13 +48,18 @@ export function throwableIcon(kind: ThrowableKind, className = 'wicon'): HTMLIma
   return model ? modelIcon(model, className) : null;
 }
 
-/** A model's side-on picture: the shipped one, else rendered live (null when neither can be had). */
-function modelIcon(model: string, className: string): HTMLImageElement | null {
-  const shipped = SHIPPED_WEAPON_ICONS[model];
-  if (!shipped && !source) return null;
+const blankIcon = (className: string): HTMLImageElement => {
   const img = document.createElement('img');
   img.className = className;
   img.alt = '';
+  return img;
+};
+
+/** A model's side-on picture (in `img`, else a new one): the shipped one, else rendered live (null when neither can be had). */
+function modelIcon(model: string, className: string, img?: HTMLImageElement): HTMLImageElement | null {
+  const shipped = SHIPPED_WEAPON_ICONS[model];
+  if (!shipped && !source) return null;
+  img ??= blankIcon(className);
   if (shipped) img.src = `${import.meta.env.BASE_URL}weapon-icons/${shipped}`;
   else void source!.get(model, 'side').then((src) => (img.src = src), () => undefined);
   return img;

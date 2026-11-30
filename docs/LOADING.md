@@ -60,6 +60,11 @@ Measured with a module-size dump of the 0.3.0 build (sizes before minifying):
 - **MapMaker**: a dynamic import when opened (the Character Designer, also one, was removed on 2026-11-25).
   MapMaker's Open list comes from the map index; a template loads when its row
   is seen or opened.
+- **The weapon table** (`client/src/weaponTable.ts`, through `weaponTableLoader.ts`; below, "The weapon table"):
+  `content/weapons.generated.ts` and what reads it (getWeapon, isWeaponHidden, weapon codes, model fallbacks,
+  weapon sets' pools, classes, Roulette, the pickup table). main.ts starts it as the menu comes up (the hero holds a
+  gun); the match code and MapMaker wait for it; Character Select and Profile show "Loading…" until it is in (rarely
+  seen); a weapon icon asked for before it is in fills in once it is.
 - **WebGPU's engine** loads only with `?renderer=webgpu`.
 - **glTF**: Babylon's on-demand extension registration
   (`src/content/gltf.ts`); the extensions our models use are registered
@@ -153,6 +158,27 @@ carrying only its entry hook (about 0.4 kB gzip); to make room, Options → Cont
 5.2 kB raw) left the menu for a chunk of its own, fetched half a second after the menu opens (a placeholder fills in
 place until it is there): with limbs and the Armory on main, 798.7 kB gzip / 2791.5 kB raw. The owner raised the budget
 to 810 / 2835 the same day.
+
+**The weapon table** (2026-12-01, owner's pick to make room for new guns and unlocks): at 2833.0 of 2835 kB the
+weapon table (`content/weapons.generated.ts`, ~53 kB raw minified, and growing with every gun) rode in the menu's
+`index` chunk: the menu reads throwables, classes, weapon sets and power-ups, and those modules lived beside the table
+or beside code that reads it. Now:
+- `weapons.generated.ts` holds only the weapons (and their codes); throwables, abilities and classes are in
+  `equipment.generated.ts` (tools/content/weapons.mjs writes both).
+- What reads the table is in `sim/weaponTable.ts` (weapons.ts re-exports it), `sim/thematicKit.ts` (withThematic;
+  characterLoadouts.ts re-exports it) and `sim/weaponSets.ts`, whose light part (the sets, getWeaponSet,
+  weaponSetList, mapWeaponSet…) moved to `sim/weaponSetDefs.ts` (re-exported).
+- The say codes the menu's input code reads (`ROULETTE_SAY_*`, `CLASS_SAY_BASE`) are in `sim/inputs.ts`,
+  `POWERUP_KINDS` in `sim/powerupRules.ts` (matchSetup.ts read it from items.ts, which brings the pickup table, which
+  names its weapons from the weapon table); Match setup's power-up chips read `POWERUP_RULES` (a test keeps its labels
+  the pickups' names).
+- Menu code reaches weapons only through `loadWeaponTable()` / `weaponTableNow()` (the hero's gun, the Character
+  Select loadout, Profile's optics, favourite and career weapons, model fallbacks, weapon icons).
+
+The menu's first JS went from 2833.0 to 2744.2 kB raw (806.2 to 784.8 kB gzip; `index` 1081.8 to 993.1 kB raw), the
+same budget; new guns now grow the weapon table's chunk, not the menu's. A static import of anything in
+`sim/weaponTable.ts`, `weaponSets.ts`, `classes.ts`, `roulette.ts`, `items.ts` or `pickupRoll.ts` from a module the
+menu loads brings the table back.
 
 Measure a change: `pnpm build && node tools/ci/bundle-budget.mjs`, and
 `node tools/perf/first-load.mjs [dist …]` for times (it serves each build the

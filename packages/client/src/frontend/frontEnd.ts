@@ -1058,7 +1058,7 @@ export class FrontEnd {
         const test = el('button', { type: 'button', id: 'armory-test-loadout', title: 'Your class and optics on the Training Range: no score, no clock, every gun on the racks; Esc twice (controller B) comes back here', textContent: 'Test my loadout' });
         test.addEventListener('click', () => (this.armory?.leave(), this.hooks.playRange()));
         const page = el('div', { class: 'screen characters armory' }, this.head('Weapon <em>Armory</em>', test));
-        void Promise.all([import('./armory.ts'), loadWeaponTable()]).then(([m]) => page.isConnected && (this.armory = m.mountArmory(page, { scene: this.scene, audio: this.audio, play: (w) => this.hooks.playPractice(w), show: this.takeArmoryShow() })));
+        void import('./armory.ts').then((m) => page.isConnected && (this.armory = m.mountArmory(page, { scene: this.scene, audio: this.audio, play: (w) => this.hooks.playPractice(w), show: this.takeArmoryShow() })));
         return page;
       }
     }
