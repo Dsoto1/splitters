@@ -294,7 +294,7 @@ own tuning (top speed, acceleration, turn rate, grip, weight, health, blast):
 
 | Class | How it drives | Vehicles |
 |---|---|---|
-| Wheeled light | Grippy, quick to turn, ramps launch it, hard landings dent it (buggy and gun jeep: on raycast suspension, loose at speed) | Buggy, Gun Jeep |
+| Wheeled light | Grippy, quick to turn, ramps launch it, jumps land unhurt, only a drop of 25 m or more dents it (buggy and gun jeep: on raycast suspension, loose at speed) | Buggy, Gun Jeep |
 | Wheeled heavy | Slow to speed up, high grip and weight: shrugs off pushes, loses little in crashes | Armored Rover (14 m/s, accel 7, turn 1.25 rad/s, grip 0.38, 3.6 t, 900 health), Troop Truck (16 m/s, accel 8.5, turn 1.4 rad/s, grip 0.36, 3 t, 700 health; on raycast suspension) |
 | Tracked | Slowest, heaviest, turns on the spot | Tank |
 | Hover | Low grip, drifts, floats over bumps, no landing damage | Speeder, Hauler, Hover Bike, Snow Sled |

@@ -155,12 +155,24 @@ describe('rigid driving: jumps, landings, slopes, flips', () => {
     expect(coast(1)).toBeLessThan(coast(0) - 0.03);
   });
 
-  it('a hard landing from high up dents it, as the classic drive did', () => {
-    const d = drive([], { at: [20, 9, 16] });
-    const before = d.m.health;
-    d.run(120);
-    expect(d.m.health).toBeLessThan(before);
-    expect(uprightness(d.m.rigid!)).toBeGreaterThan(0.95);
+  it('a jump or a 9 m drop lands unhurt, riders too (owner: dune jumps "without fear of exploding"); only a huge drop dents it', () => {
+    for (const mode of ['rigid', 'classic'] as const) {
+      // Off a dune-sized drop (well past Sunstone Crag's dune jumps): no damage to it or its driver.
+      const d = drive([], { at: [20, 9, 16], drive: mode });
+      const before = d.m.health;
+      const rider = d.c;
+      const riderBefore = rider.health;
+      d.run(120);
+      expect(d.m.airborne).toBe(false);
+      expect(d.m.health).toBe(before);
+      expect(rider.health).toBe(riderBefore);
+      if (mode === 'rigid') expect(uprightness(d.m.rigid!)).toBeGreaterThan(0.95);
+      // From far higher than any ramp throws it (past VEHICLE_LANDING_SAFE): the landing still dents it.
+      const high = drive([], { at: [20, 45, 16], drive: mode });
+      const full = high.m.health;
+      high.run(200);
+      expect(high.m.health).toBeLessThan(full);
+    }
   });
 
   it('climbs a 25 degree slope; on a 50 degree one the grip fails and it slides back down', () => {
