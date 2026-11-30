@@ -83,7 +83,7 @@ describe("Character Select's groups", () => {
     expect(group('Teddy')).toBe('toys');
   });
 
-  it('Character Select keeps the astronauts in Outer Space; Astronaut Explorer (2026-11-24) and Star Voyager (2026-11-26) are retired', () => {
+  it('Character Select keeps the astronauts in Otherworldly (Outer Space until 2026-11-29); Astronaut Explorer (2026-11-24) and Star Voyager (2026-11-26) are retired', () => {
     const roster = CORE_LOOKS.map((l) => ({ name: l.name, group: l.group ?? 'mine', sortAs: l.sortAs }));
     const space = characterSections(roster).find((s) => s.id === 'space')!.looks.map((l) => l.name);
     const at = (n: string) => space.indexOf(n);
@@ -105,9 +105,10 @@ describe("Character Select's groups", () => {
   });
 
   it("the owner's categories, in order (Roster Board, 2026-11-14/15; merged 2026-11-17)", () => {
+    // Owner, 2026-11-29: Outer Space shown as Otherworldly (id `space` kept), and the end is Legends, Otherworldly, Horrors.
     expect(CHARACTER_GROUPS.map((g) => `${g.id}:${g.label}`)).toEqual([
-      'soldiers:Soldiers & Spies', 'folk:Everyday Folk', 'space:Outer Space', 'legends:Legends', 'historical:Historical',
-      'animals:Animalia', 'toys:Toys', 'holiday:Holiday', 'machines:Machines', 'horror:Horrors & Creatures',
+      'soldiers:Soldiers & Spies', 'folk:Everyday Folk', 'animals:Animalia', 'toys:Toys', 'holiday:Holiday',
+      'machines:Machines', 'historical:Historical', 'legends:Legends', 'space:Otherworldly', 'horror:Horrors & Creatures',
     ]);
     // Uncle Bao and the Rusty Mech are off the roster; a saved choice plays the nearest kept look.
     for (const id of ['core.unclebao', 'core.rustymech']) expect(CORE_LOOKS.some((l) => l.id === id), id).toBe(false);
@@ -122,7 +123,7 @@ describe("Character Select's groups", () => {
     expect(PICKABLE_LOOKS.some((l) => l.id === 'core.gasmaskengineer')).toBe(false);
   });
 
-  it('the Chrono Crew (owner, 2026-11-22; 13 since 2026-11-25: the K9 in, Blix Orrin to Outer Space, the 14th place kept for the Inquisitor): a section of its own after Outer Space, whatever their tier; they stay in Outer Space for the rest', () => {
+  it('the Chrono Crew (owner, 2026-11-22; 13 since 2026-11-25: the K9 in, Blix Orrin to Outer Space, the 14th place kept for the Inquisitor): a section of its own, first since 2026-11-29 (after Outer Space before), whatever their tier; they stay in Otherworldly (`space`) for the rest', () => {
     // Owner, 2026-11-25: Clio Everwhen joins and leads it with Sarge Tobias Crane; Fuse Hollister leaves for Machines;
     // two new members (the alien recruit and the pilot).
     const crew = ['Clio Everwhen', 'Sarge Tobias Crane', 'Vesper Quill', 'Nova Kade', 'Dex Calloway', 'Gears Okafor', 'Doc Seraphine Vale', 'Flicker', 'Wren Halloway', 'Mags Petrov', 'Lyra Vantis', 'Juno Hartwell', 'Rocco Tickwell'];
@@ -134,12 +135,15 @@ describe("Character Select's groups", () => {
     const roster = CORE_LOOKS.map((l) => ({ id: l.id, name: l.name, group: characterSectionOf(l) ?? 'mine', ...(l.sortAs ? { sortAs: l.sortAs } : {}) }));
     const sections = characterSections(roster);
     const ids = sections.map((s) => s.id);
-    expect(ids.indexOf('chrono')).toBe(ids.indexOf('space') + 1);
+    expect(ids[0]).toBe('chrono');
+    // The end of Character Select (owner, 2026-11-29): …, Legends, Otherworldly, Horrors.
+    expect(ids.filter((s) => s !== 'experimental').slice(-3)).toEqual(['legends', 'space', 'horror']);
+    expect(sections.find((s) => s.id === 'space')!.label).toBe('Otherworldly');
     const chrono = sections.find((s) => s.id === 'chrono')!;
     expect(chrono.label).toBe('Chrono Crew');
     expect(chrono.looks.map((l) => l.name).sort()).toEqual([...crew].sort());
-    // Clio and Sarge are #1 and #2: the first two tiles of the section's first row.
-    expect(chrono.looks.slice(0, 2).map((l) => l.name)).toEqual(['Clio Everwhen', 'Sarge Tobias Crane']);
+    // Sarge and Clio are #1 and #2 (the owner's Character Manager order, 2026-11-29): the first two tiles of the section's first row.
+    expect(chrono.looks.slice(0, 2).map((l) => l.name)).toEqual(['Sarge Tobias Crane', 'Clio Everwhen']);
     expect(characterSectionOf(getLook('core.timetraveler'))).toBe('chrono');
     expect(getLook('core.timetraveler').group).toBe('space');
     // Fuse Hollister is a Machine now, out of the crew; Ignatius Slagg is in Legends.
@@ -183,17 +187,20 @@ describe("Character Select's groups", () => {
       expect(sec.looks.slice(at, at + list.length).map((l) => l.id)).toEqual([...list]);
     }
     const historical = sections.find((s) => s.id === 'historical')!.looks.map((l) => l.id);
-    const famous = ['core.caesar', 'core.khan', 'core.washington', 'core.franklin', 'core.abe', 'core.tesla', 'core.roosevelt', 'core.churchill', 'core.patton', 'core.einstein'];
+    // The owner's Character Manager order (2026-11-29): Genghis Khan before Julius Caesar, then the famous real people.
+    const famous = ['core.khan', 'core.caesar', 'core.washington', 'core.franklin', 'core.abe', 'core.tesla', 'core.roosevelt', 'core.churchill', 'core.patton', 'core.einstein'];
     expect(historical.slice(historical.indexOf(famous[0]!), historical.indexOf(famous[0]!) + famous.length)).toEqual(famous);
-    // The age of sail: the pirates together after Mesoamerica, right before the famous real people (owner, 2026-11-28).
-    expect(historical.slice(historical.indexOf('core.eagleclan') + 1, historical.indexOf('core.caesar'))).toEqual(['core.piratecaptain', 'core.firstmate', 'core.femalepirate']);
-    // The famous real people by their real names, Julius Caesar and Genghis Khan with them (owner, 2026-11-28).
-    expect(famous.map((id) => getLook(id).name)).toEqual(['Julius Caesar', 'Genghis Khan', 'George Washington', 'Benjamin Franklin', 'Abraham Lincoln', 'Nikola Tesla', 'Theodore Roosevelt', 'Winston Churchill', 'George S. Patton', 'Albert Einstein']);
+    // The age of sail: the pirates together after Mesoamerica (owner, 2026-11-28; kept in the save of 2026-11-29).
+    expect(historical.slice(historical.indexOf('core.eagleclan') + 1, historical.indexOf('core.eagleclan') + 4)).toEqual(['core.piratecaptain', 'core.firstmate', 'core.femalepirate']);
+    // The famous real people by their real names (owner, 2026-11-28).
+    expect(famous.map((id) => getLook(id).name)).toEqual(['Genghis Khan', 'Julius Caesar', 'George Washington', 'Benjamin Franklin', 'Abraham Lincoln', 'Nikola Tesla', 'Theodore Roosevelt', 'Winston Churchill', 'George S. Patton', 'Albert Einstein']);
     expect(getLook('core.shaka').name).toBe('Shaka Mpande');
-    // Rome first, the Wild West last; every Historical character in the row's own list (none left to sort by name).
-    expect(historical[0]).toBe('core.gladiatrix');
-    expect(historical.at(-1)).toBe('core.thornweaver');
-    expect(sections.findIndex((s) => s.id === 'historical')).toBe(sections.findIndex((s) => s.id === 'legends') + 1);
+    // The vikings first, Einstein last (the save of 2026-11-29); every Historical character in the row's own list.
+    const pickable = historical.filter((id) => PICKABLE_LOOKS.some((l) => l.id === id));
+    expect(pickable[0]).toBe('core.vikingf');
+    expect(pickable.at(-1)).toBe('core.einstein');
+    // Historical stays next to Legends (owner, 2026-11-27), now before it: …, Historical, Legends, Otherworldly, Horrors (2026-11-29).
+    expect(sections.findIndex((s) => s.id === 'legends')).toBe(sections.findIndex((s) => s.id === 'historical') + 1);
   });
 
   it("retired looks that aren't the owner's own models are gone entirely, and every removed one plays one of the owner's own (owner, 2026-11-25)", () => {
@@ -253,7 +260,10 @@ describe("Character Select's groups", () => {
     const roster = CORE_LOOKS.map((l) => ({ id: l.id, name: l.name, group: characterSectionOf(l) ?? 'mine', ...(l.sortAs ? { sortAs: l.sortAs } : {}) }));
     const sections = characterSections(roster);
     expect(sections.map((s) => s.id)).not.toContain(EXPERIMENTAL_SECTION);
-    expect(sections.find((s) => s.id === 'animals')!.looks.slice(0, 9).map((l) => l.name)).toEqual(['Pip Quickfoot', 'Rocket Nutley', 'Rowdy Gnashwell', 'Rufus Boomtown', 'Ollie Hootman', 'Barnaby Burrows', 'Rascal McGraw', 'Chester Knuckleby', 'Newt Calloway']);
+    // Owner, 2026-11-29 (prenotes): Pip to Newt's place with Buster on her right; Ace and Corvin; Coach, Chad, Axel; the lions.
+    const animals = sections.find((s) => s.id === 'animals')!.looks.map((l) => l.name);
+    expect(animals.slice(0, 14)).toEqual(['Rocket Nutley', 'Rowdy Gnashwell', 'Rufus Boomtown', 'Ollie Hootman', 'Barnaby Burrows', 'Rascal McGraw', 'Newt Calloway', 'Pip Quickfoot', 'Buster Haymaker', 'Ace Featherstone', 'Corvin Blackquill', 'Coach Hank Shelton', 'Chad Ribbington', 'Axel Gainz']);
+    expect(animals.slice(animals.indexOf('Cyber Lion'), animals.indexOf('Cyber Lion') + 2)).toEqual(['Cyber Lion', 'Kesi Tallgrass']);
     // Display names only: the ids are unchanged.
     expect(getLook('core.baboon').name).toBe('Rufus Boomtown');
     expect(getLook('core.warlord').name).toBe('Newt Calloway');
