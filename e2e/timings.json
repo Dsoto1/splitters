@@ -90,6 +90,7 @@
     "captions": 220,
     "crashreport": 40,
     "chat": 280,
-    "chathost": 200
+    "chathost": 200,
+    "oneplay": 120
   }
 }
