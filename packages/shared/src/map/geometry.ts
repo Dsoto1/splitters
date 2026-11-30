@@ -1527,6 +1527,28 @@ const PACK_FACADES: Record<PackFacade, { skin: string; tint: string | null; dept
   desert_ashlar: { skin: 'core.ashlar', tint: null, depth: 0.1 },
   desert_plaster: { skin: 'core.stucco', tint: null, depth: 0.08 },
 };
+/** Red brick for window surrounds on Collegiate stone (St. Jasper's 7c). */
+const BRICK_RED = 'core.pbr_brick_red';
+const BRICK_TINT = '#b8705c';
+
+/**
+ * A buttress's weathered set-off (St. Jasper's 7c): a dressed slab `rise` m tall sloping down and out across a wall's
+ * side from v1 (the upper stage's face) to v0 (the lower stage's), standing on `y` (world). Built straight across, then
+ * tilted about its middle so its outer edge is the lower: a pitch on a north or south side (v runs along z), a roll on
+ * an east or west one (v along x). Drawn only.
+ */
+function weathering(side: Side, cx: number, cz: number, half: number, u0: number, u1: number, y: number, v0: number, v1: number, rise: number, sourceId: string, material: string, tint: string | null): WorldBox {
+  const run = v1 - v0;
+  const tilt = Math.atan2(rise, run);
+  const long = Math.hypot(run, rise);
+  const vm = (v0 + v1) / 2;
+  const t = 0.07;
+  const b = sideBox(side, cx, cz, half, u0, u1, y + rise / 2 - t / 2, y + rise / 2 + t / 2, vm - long / 2, vm + long / 2, sourceId, 'trim');
+  // Outward is less v: +z on the north side, -z on the south, +x on the east, -x on the west; that end goes down.
+  const turn = side === 'N' ? { pitch: -tilt } : side === 'S' ? { pitch: tilt } : side === 'E' ? { roll: -tilt } : { roll: tilt };
+  return { ...b, ...turn, surface: { material, tint } };
+}
+
 /** Openings in a dressed wall (from its segments): `top` is the lintel, `sill` the sill (0 for a doorway). */
 function facadeOpenings(segs: readonly [number, number, number, number, number][]): { u0: number; u1: number; sill: number; top: number }[] {
   const out: { u0: number; u1: number; sill: number; top: number }[] = [];
@@ -1650,11 +1672,35 @@ function packFacadeBoxes(map: MapDocument, cells: Map<string, CellOccupant>, cov
           // door ends, a hall's doors.
           if (ground) for (const [u0, u1] of floorRuns(segs)) add(side, u0, u1, 0, 0.6, out0 - 0.1, -base, dressing, plinthTint);
           if (full) for (const u of [-half + 0.45, half - 0.45]) {
-            add(side, u - 0.32, u + 0.32, 0, levelHeight * 0.6, out0 - 0.55, out0, look.skin, look.tint);
-            add(side, u - 0.26, u + 0.26, levelHeight * 0.6, levelHeight, out0 - 0.3, out0, look.skin, look.tint);
+            const setOff = levelHeight * 0.6;
+            add(side, u - 0.32, u + 0.32, 0, setOff, out0 - 0.55, out0, look.skin, look.tint);
+            add(side, u - 0.26, u + 0.26, setOff, levelHeight, out0 - 0.3, out0, look.skin, look.tint);
+            // The set-off weathered (St. Jasper's 7c, the owner's photo 1: the buttresses' offsets slope): a dressed slab
+            // sloping down and out from the upper stage's face to the lower stage's, over a course that fills under it.
+            if (facade !== 'gothic_stone') {
+              add(side, u - 0.32, u + 0.32, setOff, setOff + 0.08, out0 - 0.55, out0 - 0.3, dressing, courseTint);
+              out.push(weathering(side, cx, cz, half, u - 0.33, u + 0.33, baseY + setOff, out0 - 0.56, out0 - 0.3, 0.26, id, dressing, courseTint));
+            }
           }
           if (full) add(side, -half, half, levelHeight - 0.62, levelHeight - 0.5, out0 - 0.1, out0, dressing, courseTint);
-          for (const o of facadeOpenings(segs)) if (o.top < levelHeight - 0.4) add(side, o.u0 - 0.2, o.u1 + 0.2, o.top, o.top + 0.16, out0 - 0.12, out0, dressing, courseTint);
+          // Collegiate stone (St. Jasper's 7c, the owner's photo 1: "every window has a red brick surround with brick
+          // quoins"): a window gets red brick jambs with quoins standing out on every other course, a brick head and a
+          // stone sill in place of the hood mould; doorways keep the hood. The fieldstone halls and Gothic stone keep the hood.
+          const brick = facade === 'collegiate_stone' || facade === 'collegiate_red';
+          for (const o of facadeOpenings(segs)) {
+            if (brick && o.sill > 0.3) {
+              const course = 0.34;
+              for (const [a, b, sgn] of [[o.u0 - 0.24, o.u0, -1], [o.u1, o.u1 + 0.24, 1]] as const) {
+                add(side, a, b, o.sill, o.top, out0 - 0.04, out0, BRICK_RED, BRICK_TINT);
+                for (let y = o.sill, i = 0; y < o.top - 0.1; y += course, i++) if (i % 2 === 0) {
+                  const [qa, qb] = sgn < 0 ? [a - 0.14, a] : [b, b + 0.14];
+                  add(side, qa, qb, y, Math.min(o.top, y + course), out0 - 0.04, out0, BRICK_RED, BRICK_TINT);
+                }
+              }
+              add(side, o.u0 - 0.38, o.u1 + 0.38, o.top, o.top + 0.3, out0 - 0.05, out0, BRICK_RED, BRICK_TINT);
+              add(side, o.u0 - 0.14, o.u1 + 0.14, o.sill - 0.1, o.sill, out0 - 0.1, out0, dressing, courseTint);
+            } else if (o.top < levelHeight - 0.4) add(side, o.u0 - 0.2, o.u1 + 0.2, o.top, o.top + 0.16, out0 - 0.12, out0, dressing, courseTint);
+          }
           if (!roofed && full) {
             add(side, -half, half, top, top + 0.3, out0 - 0.08, TILE_DIMENSIONS.wallThickness, look.skin, look.tint);
             for (let u = -half + 1.2; u < half - 0.9; u += 1.2) add(side, u - 0.3, u + 0.3, top + 0.3, top + 0.75, out0 - 0.08, 0, look.skin, look.tint);
