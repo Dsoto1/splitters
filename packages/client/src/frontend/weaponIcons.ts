@@ -1,4 +1,5 @@
-import { CORE_WEAPONS, THROWABLES, getWeapon, throwableModel, type ThrowableKind } from '@tiletrigger/shared';
+import { THROWABLES, throwableModel, type ThrowableKind } from '@tiletrigger/shared';
+import { loadWeaponTable, weaponTableNow } from '../weaponTableLoader.ts';
 import type { ModelThumbnails } from './modelThumbs.ts';
 import { SHIPPED_WEAPON_ICONS } from './weaponIconIndex.ts';
 
@@ -17,20 +18,18 @@ export function setWeaponIconSource(thumbs: ModelThumbnails): void {
   // For the capture tool: every weapon model, and a live render of one.
   (globalThis as unknown as { __weaponIcons: unknown }).__weaponIcons = {
     // The throwables' models too (the Weapon Manager's pictures of them; sound pass 2).
-    models: () => [...new Set([...Object.values(CORE_WEAPONS).map((w) => w.view.model), ...THROWABLES.map((k) => throwableModel(k)).filter((m): m is string => !!m)])],
+    models: async () => [...new Set([...Object.values((await loadWeaponTable()).CORE_WEAPONS).map((w) => w.view.model), ...THROWABLES.map((k) => throwableModel(k)).filter((m): m is string => !!m)])],
     render: (model: string) => thumbs.get(model, 'side'),
   };
 }
 
-/** An <img> for a weapon (empty until its icon has loaded), or null for non-weapons (hazards, grenades). */
+/**
+ * An <img> for a weapon (empty until its icon has loaded), or null for non-weapons (hazards, grenades) and while the
+ * weapon table hasn't loaded (weaponTableLoader.ts: the menu's screens with weapons wait for it; a match has it).
+ */
 export function weaponIcon(weaponId: string, className = 'wicon'): HTMLImageElement | null {
-  let model: string;
-  try {
-    model = getWeapon(weaponId).view.model;
-  } catch {
-    return null;
-  }
-  return modelIcon(model, className);
+  const model = weaponTableNow()?.CORE_WEAPONS[weaponId]?.view.model;
+  return model ? modelIcon(model, className) : null;
 }
 
 /** An <img> of a throwable's model (the Weapon Manager's pictures), or null when it is drawn in code. */

@@ -17,7 +17,8 @@ import { freeIfSceneGone } from './sceneGone.ts';
 import { retrying } from './retryLoad.ts';
 // Side-effect import: registers the glTF 2.0 loader plugin.
 import './gltf.ts';
-import { MODEL_FALLBACKS, MOUNT_DEFS, THROWABLE_DEFS } from '@tiletrigger/shared';
+import { MOUNT_DEFS, THROWABLE_DEFS } from '@tiletrigger/shared';
+import { loadWeaponTable } from '../weaponTableLoader.ts';
 import type { AnimationGroup } from '@babylonjs/core/Animations/animationGroup';
 import { GLB, versioned } from '../assetUrl.ts';
 import { applyPropSurfaces } from './propSurfaces.ts';
@@ -83,9 +84,13 @@ export class ModelLibrary {
         if (path.startsWith('guns/') && c.materials.some((m) => (m as { metallicTexture?: unknown }).metallicTexture)) (await import('../game/weaponFinish.ts')).finishWeapons(c, this.scene);
         return c;
       });
-      // Models from pack downloads (content/guns.json) fall back to the ones they replaced.
-      const fallback = MODEL_FALLBACKS[path] ?? MOUNT_MODEL_FALLBACKS[path];
-      if (fallback) p = p.catch(() => this.load(fallback));
+      // Models from pack downloads (content/guns.json) fall back to the ones they replaced (a weapon's: from the
+      // weapon table, which the menu loads apart: weaponTableLoader.ts).
+      p = p.catch(async (e: unknown) => {
+        const fallback = (await loadWeaponTable().catch(() => null))?.MODEL_FALLBACKS[path] ?? MOUNT_MODEL_FALLBACKS[path];
+        if (!fallback) throw e;
+        return this.load(fallback);
+      });
       // Still failing: forgotten, so the next ask (a respawn, a pickup, a later copy) tries it afresh.
       const mine = p;
       p.catch(() => (stats.failed.push(path), this.containers.get(path) === mine && this.containers.delete(path)));
