@@ -56,8 +56,8 @@ Everything else keeps its place below these.
 ## Ready to land
 (`branch · green sha · run`; the next train takes them all in this order)
 
-- `wip/one-tap-play` · d9c03a26 · run 46297040508 (lane B: one-tap Play with preload)
-- `wip/progression` · 39c5a07a · run 46316936902 (lane B)
+- `wip/one-tap-play` · b2807d11 · run 46372435072 (lane B: one-tap Play with preload; main 572e2458 merged, Horde included)
+- (`wip/progression` is withdrawn: `wip/unlocks` contains it and supersedes it. Unlocks was green at f65e7e44 · run 46341781071 but conflicts with today's main; lane B is merging and re-checking it, and its line comes here when green.)
 
 (Landed today and earlier: see "Done (last week)".)
 
