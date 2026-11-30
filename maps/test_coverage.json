@@ -1,6 +1,6 @@
 {
   "format": "tiletrigger.map",
-  "formatVersion": 55,
+  "formatVersion": 57,
   "metadata": {
     "id": "test_coverage",
     "name": "Coverage Test",
@@ -18,11 +18,11 @@
     ],
     "release": {
       "mapId": "m_sil6g62hvmfh7nmx",
-      "versionId": "v_qjw4qq352zx326om",
+      "versionId": "v_c4p6jwhnsmux6vh7",
       "revision": 70,
-      "contentHash": "sha256:88558228cf85e3b191637222465abde978a5d3280446d1fe275cff6d0fdec7e9",
+      "contentHash": "sha256:a08af68cdc62e85a2a6f8dc123fb395874c906591820867aef9a6fe4ae208266",
       "schemaVersion": 57,
-      "releasedAt": "2026-11-30T00:25:33.027Z"
+      "releasedAt": "2026-11-30T01:49:30.841Z"
     },
     "testOnly": true,
     "category": "weird"
@@ -5025,20 +5025,6 @@
       "tint": null
     },
     {
-      "id": "prop_wcache1128",
-      "position": [
-        -130,
-        0,
-        129
-      ],
-      "kind": "prop",
-      "model": "prop.weapons_cache",
-      "yaw": 0,
-      "scale": 1,
-      "solid": true,
-      "tint": null
-    },
-    {
       "id": "prop_j48tauwjrm",
       "position": [
         -120,
@@ -5898,6 +5884,20 @@
       "style": "plate",
       "stays": true,
       "resetSeconds": 2
+    },
+    {
+      "id": "prop_xksviyerzx",
+      "kind": "prop",
+      "position": [
+        -130,
+        -0.18,
+        129.25
+      ],
+      "model": "prop.weapons_cache",
+      "yaw": 0,
+      "scale": 1,
+      "solid": true,
+      "tint": null
     }
   ],
   "factions": [],
