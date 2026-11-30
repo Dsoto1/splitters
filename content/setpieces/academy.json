@@ -1712,11 +1712,11 @@
         {"kind":"block","name":"Merlon","position":[2.1,5.12,0.75],"size":[0.75,0.55,0.5],"material":{"role":"stone"},"when":{"head":"crenellated"}},
         {"kind":"block","name":"Side parapet","position":[-2.25,4.85,2.5],"size":[0.5,0.4,3.0],"material":{"role":"stone"},"when":{"head":"crenellated"}},
         {"kind":"block","name":"Side parapet","position":[2.25,4.85,2.5],"size":[0.5,0.4,3.0],"material":{"role":"stone"},"when":{"head":"crenellated"}},
-        {"kind":"block","name":"Side door: leaf","position":[3.7,0,-0.9],"size":[0.08,1.9,1.05],"material":"core.pbr_walnut","tint":"#4e3524","when":{"sideDoor":"hooded"}},
-        {"kind":"block","name":"Side door: frame","position":[3.72,1.9,-0.9],"size":[0.1,0.1,1.25],"material":{"role":"trim"},"when":{"sideDoor":"hooded"}},
-        {"kind":"block","name":"Side door: hood","position":[3.6,1.95,-1.2],"size":[0.5,0.14,0.72],"material":{"role":"trim"},"pitch":0.55,"when":{"sideDoor":"hooded"}},
-        {"kind":"block","name":"Side door: hood","position":[3.6,1.95,-0.6],"size":[0.5,0.14,0.72],"material":{"role":"trim"},"pitch":-0.55,"when":{"sideDoor":"hooded"}},
-        {"kind":"block","name":"Side door: step","position":[3.45,0,-0.9],"size":[0.6,0.12,1.2],"material":{"role":"trim"},"when":{"sideDoor":"hooded"}}
+        {"kind":"block","name":"Side door: leaf","position":[3.22,0,-0.9],"size":[0.08,1.9,1.05],"material":"core.pbr_walnut","tint":"#4e3524","when":{"sideDoor":"hooded"}},
+        {"kind":"block","name":"Side door: frame","position":[3.22,1.9,-0.9],"size":[0.1,0.1,1.25],"material":{"role":"trim"},"when":{"sideDoor":"hooded"}},
+        {"kind":"block","name":"Side door: hood","position":[3.12,1.95,-1.2],"size":[0.5,0.14,0.72],"material":{"role":"trim"},"pitch":0.55,"when":{"sideDoor":"hooded"}},
+        {"kind":"block","name":"Side door: hood","position":[3.12,1.95,-0.6],"size":[0.5,0.14,0.72],"material":{"role":"trim"},"pitch":-0.55,"when":{"sideDoor":"hooded"}},
+        {"kind":"block","name":"Side door: step","position":[2.95,0,-0.9],"size":[0.6,0.12,1.2],"material":{"role":"trim"},"when":{"sideDoor":"hooded"}}
       ],
       "notes": {"design": "St. John's step 7c (the owner's photo of the corner where two halls meet: the main entrance is a projecting stone porch with a wide pointed arch, stepped buttresses and two blank shields). Blocks in the look's stone and trim on a Platform (the ground comes down to its paving): side walls 0.5 m thick 3.5 m out from the cell's north side (a hall's facade stands 0.64 m out from there, so the porch is 2.4 m deep inside), a front wall with a pointed arch 3.2 m wide (springing 1.7 m, point 3.9 m: two arcs struck from 0.7 m beyond the middle), the wall over it stepped behind a ring of eight dressed voussoirs and a keystone that stand 6 cm proud of both faces (rolled blocks, none more than 45 degrees), a flat roof at 4.6 m behind the front wall's stepped head (5 m, 5.6 m in the middle) under dressed copings, a buttress of three stages at each front corner. No door of its own: the doorway and its door are the wall's it stands against (the Stair End Bay (3 floors), Lobby's side wall: Doorway, a still Oak Door: no door of a hall thinks). Our own Crest Shield at half size either side of the arch; one light."}
     },
