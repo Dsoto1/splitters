@@ -24,6 +24,8 @@ export function matchResult(ev: RoundEnd, slot: number, team: string | null): Ma
 export class CareerTally {
   kills = 0;
   deaths = 0;
+  /** Assists (the kill event's `as`): enemies you hurt that someone else downed. */
+  assists = 0;
   shots = 0;
   hits = 0;
   headshots = 0;
@@ -49,7 +51,7 @@ export class CareerTally {
 
   /** A new round (the match replayed or moved on): counting starts again. */
   reset(now: number): void {
-    this.kills = this.deaths = this.shots = this.hits = this.headshots = this.bestStreak = this.streak = 0;
+    this.kills = this.deaths = this.assists = this.shots = this.hits = this.headshots = this.bestStreak = this.streak = 0;
     this.weapons.clear();
     this.rounds.clear();
     this.startedAt = now;
@@ -90,7 +92,7 @@ export class CareerTally {
         this.bestStreak = Math.max(this.bestStreak, this.streak);
         if (ev.hs) this.headshots++;
         if (CORE_WEAPONS[ev.weapon]) this.weapons.set(ev.weapon, (this.weapons.get(ev.weapon) ?? 0) + 1);
-      }
+      } else if (ev.as?.includes(me)) this.assists = Math.min(MATCH_LIMITS.kills, this.assists + 1);
     }
   }
 
@@ -112,6 +114,6 @@ export class CareerTally {
     const result = matchResult(ev, this.me(), myTeam);
     const weaponKills = Object.fromEntries([...this.weapons].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).slice(0, MATCH_WEAPONS));
     const weaponRounds = Object.fromEntries([...this.rounds].filter(([, r]) => r[0] > 0).sort((a, b) => b[1][0] - a[1][0] || (a[0] < b[0] ? -1 : 1)).slice(0, MATCH_WEAPONS).map(([id, r]) => [id, [r[0], r[1]] as [number, number]]));
-    return { mode, result, kills: this.kills, deaths: this.deaths, shots: this.shots, hits: this.hits, headshots: this.headshots, bestStreak: this.bestStreak, seconds, weaponKills, ...(map ? { map: cleanMapName(map) } : {}), ...(Object.keys(weaponRounds).length ? { weaponRounds } : {}), at: Math.floor(Date.now() / 1000) };
+    return { mode, result, kills: this.kills, deaths: this.deaths, ...(this.assists ? { assists: this.assists } : {}), shots: this.shots, hits: this.hits, headshots: this.headshots, bestStreak: this.bestStreak, seconds, weaponKills, ...(map ? { map: cleanMapName(map) } : {}), ...(Object.keys(weaponRounds).length ? { weaponRounds } : {}), at: Math.floor(Date.now() / 1000) };
   }
 }

@@ -1,7 +1,7 @@
 import { CORE_WEAPONS, THROWABLE_DEFS, type ThrowableKind, WEAPON_CATEGORIES, WEAPON_CATEGORY_LABELS, firingOf, gunplayOf, TICK_RATE, type Ballistics, type WeaponDefinition } from '@tiletrigger/shared';
 import { AudioSystem, type SoundId } from '../audio/audio.ts';
-import { weaponIcon } from '../frontend/weaponIcons.ts';
-import { NO_SOUND, OPTIONAL_SOUND_SLOTS, TEXT_LIMITS, blowsUp, statField, type SoundSlot, type StatField, type WeaponEdit } from '../../../../tools/content/weapon-edits-format.mjs';
+import { throwableIcon, weaponIcon } from '../frontend/weaponIcons.ts';
+import { LOADOUT_MAX, NO_SOUND, OPTIONAL_SOUND_SLOTS, TEXT_LIMITS, blowsUp, statField, type SoundSlot, type StatField, type ThrowableSoundSlot, type WeaponEdit } from '../../../../tools/content/weapon-edits-format.mjs';
 import { SERIES, barsSection, conesSection, drawCharts, fmt, lineSection, recoilSection, type CompareCtx, type Pick } from './weaponCompare.ts';
 import type { WeaponStats } from './weaponTuningData.ts';
 import {
@@ -16,12 +16,19 @@ import {
   infoOf,
   loadEdits,
   loadThrowEdits,
+  loadLoadoutEdits,
+  saveLoadoutEdits,
+  loadoutCharacters,
+  loadoutWeapons,
+  type LoadoutEdits,
   saveEdits,
   saveThrowEdits,
   SLOT_LABELS,
   slotSoundLabel,
   throwableList,
+  throwableSlots,
   throwableSound,
+  activeUseText,
   tidyThrowable,
   type ThrowEdits,
   setsOf,
@@ -96,6 +103,8 @@ const CSS = `
 #weapon-tuning .wm-play:hover { border-color: #3987e5; }
 #weapon-tuning .wm-play-none { width: 30px; height: 30px; }
 #wm-root .wm-group { grid-column: 1 / -1; margin: 14px 0 0; font: italic 700 16px 'Chakra Petch', sans-serif; text-transform: none; }
+#wm-root .wm-wide { grid-column: 1 / -1; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+#wm-root .wm-wide .note { flex: 1 1 320px; margin: 0; }
 #weapon-tuning .wm-warn { color: #e8c872; font-size: 12.5px; }
 #weapon-tuning .wm-bad { color: #f08a8a; font-size: 12.5px; }
 #weapon-tuning .wm-ok { color: #7fd1a8; font-size: 12.5px; }
@@ -157,6 +166,7 @@ export function openWeaponManager(host: HTMLElement, opts: ManagerOptions): void
 
   let edits: Edits = loadEdits();
   let thrown: ThrowEdits = loadThrowEdits();
+  let loadouts: LoadoutEdits = loadLoadoutEdits();
   const ui = { filter: 'all' as 'all' | 'edited' | 'hidden', search: '' };
   let audio: AudioSystem | null = null;
   let copied = 0;
@@ -164,6 +174,7 @@ export function openWeaponManager(host: HTMLElement, opts: ManagerOptions): void
   const save = () => {
     saveEdits(edits);
     saveThrowEdits(thrown);
+    saveLoadoutEdits(loadouts);
   };
   const edit = (id: string): WeaponEdit => edits[id] ?? {};
   /** Change one weapon's edit, tidy it (values back at the game's drop out), keep it, redraw. */
@@ -210,7 +221,7 @@ export function openWeaponManager(host: HTMLElement, opts: ManagerOptions): void
     renderList();
   }
   function renderList(): void {
-    const n = Object.keys(edits).length + Object.keys(thrown).length;
+    const n = Object.keys(edits).length + Object.keys(thrown).length + Object.keys(loadouts).length;
     const send = host.querySelector<HTMLButtonElement>('#wm-send')!;
     send.textContent = n ? `Send changes (${n})` : 'Send changes';
     send.disabled = !n;
@@ -252,30 +263,111 @@ export function openWeaponManager(host: HTMLElement, opts: ManagerOptions): void
       list.append(card);
     }
     if (!list.childElementCount) list.innerHTML = '<p class="note">No weapon matches.</p>';
-    // Thrown equipment (G): only its explosion sound is edited here.
+    // Thrown equipment (G): its explosion and active sounds are edited here.
     const throws = throwableList().filter((t) => {
       if (ui.filter === 'hidden') return false;
       if (ui.filter === 'edited' && !thrown[t.kind]) return false;
       return !q || `${t.displayName} ${t.kind} throwable grenade`.toLowerCase().includes(q);
     });
-    if (!throws.length) return;
+    if (throws.length) {
     const head = document.createElement('h2');
     head.className = 'wm-group';
     head.textContent = 'Throwables';
     list.append(head);
+    }
     for (const t of throws) {
       const card = document.createElement('button');
       card.type = 'button';
       card.className = 'wm-card';
       card.dataset.throwable = t.kind;
-      const now = thrown[t.kind]?.sounds?.explosion ?? throwableSound(t);
+      const lines = throwableSlots(t).map((slot) => `${SLOT_LABELS[slot]}: ${esc(slotSoundLabel(slot, thrown[t.kind]?.sounds?.[slot] ?? throwableSound(t, slot)))}`);
       card.innerHTML = `
-        <div class="wm-pic">${esc(t.kind)}</div>
+        <div class="wm-pic"></div>
         <div><h3>${esc(t.displayName)}${thrown[t.kind] ? '<span class="wm-badge edited">Edited</span>' : ''}</h3><div class="wm-sub">Throwable (G) · up to ${t.max}</div></div>
-        <div class="wm-body"><div class="wm-line">${blowsUp(t.projectile) ? `Explosion: ${esc(slotSoundLabel('explosion', now))}` : "Doesn't blow up: no sounds to pick"}</div></div>`;
+        <div class="wm-body"><div class="wm-line">${lines.join(' · ') || 'No sounds to pick'}</div></div>`;
+      const pic = card.querySelector<HTMLElement>('.wm-pic')!;
+      const icon = throwableIcon(t.kind, '');
+      if (icon) pic.append(icon);
+      else pic.textContent = t.kind;
       card.addEventListener('click', () => openThrowable(t.kind));
       list.append(card);
     }
+    renderLoadouts(q);
+  }
+
+  /**
+   * Characters' thematic default loadouts (owner, 2026-11-28; a character manifest's `loadout`): the characters that
+   * have one or an edit, each a card; "Add a character" for another. A player's own pick still wins in a match.
+   */
+  function renderLoadouts(q: string): void {
+    if (ui.filter === 'hidden') return;
+    const chars = loadoutCharacters().filter((c) => (c.loadout.length || loadouts[c.id]) && (ui.filter !== 'edited' || loadouts[c.id]) && (!q || `${c.name} ${c.id} ${c.group} loadout character`.toLowerCase().includes(q)));
+    const head = document.createElement('h2');
+    head.className = 'wm-group';
+    head.textContent = 'Character loadouts';
+    const note = document.createElement('p');
+    note.className = 'note';
+    note.textContent = 'What a character starts with in place of the spawn weapons in the same slots, the last one in hand. A player\'s own class, Try it or Roulette pick still wins; bots use it too.';
+    const add = document.createElement('select');
+    add.id = 'wm-loadout-add';
+    add.append(Object.assign(document.createElement('option'), { value: '', textContent: 'Add a character…' }), ...loadoutCharacters().filter((c) => !c.loadout.length && !loadouts[c.id]).map((c) => Object.assign(document.createElement('option'), { value: c.id, textContent: c.name })));
+    add.addEventListener('change', () => add.value && openLoadout(add.value));
+    const row = document.createElement('div');
+    row.className = 'wm-wide';
+    row.append(note, add);
+    list.append(head, row);
+    for (const c of chars) {
+      const now = loadouts[c.id] ?? c.loadout;
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = 'wm-card';
+      card.dataset.loadout = c.id;
+      card.innerHTML = `
+        <div class="wm-pic"></div>
+        <div><h3>${esc(c.name)}${loadouts[c.id] ? '<span class="wm-badge edited">Edited</span>' : ''}</h3><div class="wm-sub">Character${c.group ? ` · ${esc(c.group)}` : ''}</div></div>
+        <div class="wm-body"><div class="wm-line">${now.length ? `Loadout: ${now.map((id) => esc(CORE_WEAPONS[id]?.displayName ?? id)).join(', ')} (the last in hand)` : 'No loadout: the spawn weapons'}</div></div>`;
+      const last = now[now.length - 1];
+      const icon = last ? weaponIcon(last, '') : null;
+      if (icon) card.querySelector<HTMLElement>('.wm-pic')!.append(icon);
+      card.addEventListener('click', () => openLoadout(c.id));
+      list.append(card);
+    }
+  }
+
+  /** One character's loadout: up to LOADOUT_MAX picks of hand-held weapons, the last in hand. */
+  function openLoadout(look: string): void {
+    const c = loadoutCharacters().find((x) => x.id === look);
+    if (!c) return;
+    const { box, close } = overlay('dialog', 'wm-loadout', `Loadout for ${c.name}`, () => renderList());
+    const weapons = loadoutWeapons();
+    const same = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((x, i) => x === b[i]);
+    function draw(): void {
+      const now = loadouts[look] ?? [...c!.loadout];
+      const pick = (i: number) => `<label class="wm-line">${i + 1}. <select data-slot="${i}"><option value="">None</option>${weapons.map((d) => `<option value="${esc(d.id)}"${now[i] === d.id ? ' selected' : ''}>${esc(d.displayName)}</option>`).join('')}</select></label>`;
+      box.innerHTML = `
+        <div class="wm-head"><h2>${esc(c!.name)}</h2><button type="button" class="wm-btn" id="wm-reset-one"${loadouts[look] ? '' : ' disabled'}>Reset</button><button type="button" class="wm-btn wm-primary" id="wm-done">Done</button></div>
+        <section><h2>Thematic loadout</h2><p class="note">Up to ${LOADOUT_MAX} weapons; each takes the place of the spawn weapon in its slot, the last one in hand. None: the spawn weapons.</p>
+          ${Array.from({ length: LOADOUT_MAX }, (_, i) => pick(i)).join('')}</section>`;
+    }
+    box.addEventListener('change', () => {
+      const picked = [...box.querySelectorAll<HTMLSelectElement>('select[data-slot]')].map((sel) => sel.value).filter(Boolean);
+      const unique = [...new Set(picked)];
+      if (same(unique, c!.loadout)) delete loadouts[look];
+      else loadouts[look] = unique;
+      save();
+      draw();
+    });
+    box.addEventListener('click', (ev) => {
+      const b = (ev.target as HTMLElement).closest<HTMLElement>('button');
+      if (!b) return;
+      if (b.id === 'wm-done') return close();
+      if (b.id === 'wm-reset-one') {
+        delete loadouts[look];
+        save();
+        draw();
+      }
+    });
+    draw();
   }
 
   host.querySelector('#wm-search')!.addEventListener('input', (ev) => {
@@ -292,6 +384,7 @@ export function openWeaponManager(host: HTMLElement, opts: ManagerOptions): void
     if (!confirm('Reset every weapon to how it is in the game? Your edits and notes on this page are cleared.')) return;
     edits = {};
     thrown = {};
+    loadouts = {};
     save();
     renderList();
   });
@@ -332,14 +425,17 @@ export function openWeaponManager(host: HTMLElement, opts: ManagerOptions): void
   function openThrowable(kind: string): void {
     const t = THROWABLE_DEFS[kind as ThrowableKind];
     const { box, close } = overlay('dialog', 'wm-throwable', `Sounds for ${t.displayName}`, () => renderList());
+    const slots = throwableSlots(t);
     function draw(): void {
       const e = thrown[kind] ?? {};
-      const was = throwableSound(t);
+      const rows = slots.map((slot) => soundRow(slot, e.sounds?.[slot] ?? throwableSound(t, slot), throwableSound(t, slot))).join('');
       box.innerHTML = `
-        <div class="wm-head"><h2>${esc(t.displayName)}</h2><button type="button" class="wm-btn" id="wm-reset-one"${thrown[kind] ? '' : ' disabled'}>Reset</button><button type="button" class="wm-btn wm-primary" id="wm-done">Done</button></div>
-        <section><h2>Sounds</h2><p class="note">From the game's own sound library (content/sounds.json); press ▶ to hear one. Explosion plays in place of the shared one, the debris under it.</p>
-          ${blowsUp(t.projectile) ? soundRow('explosion', e.sounds?.explosion ?? was, was) : `<p class="note">${esc(t.displayName)} doesn't blow up: it has no explosion to sound.</p>`}</section>
+        <div class="wm-head"><div class="wm-pic wm-pic-head"></div><h2>${esc(t.displayName)}</h2><button type="button" class="wm-btn" id="wm-reset-one"${thrown[kind] ? '' : ' disabled'}>Reset</button><button type="button" class="wm-btn wm-primary" id="wm-done">Done</button></div>
+        <section><h2>Sounds</h2><p class="note">From the game's own sound library (content/sounds.json); press ▶ to hear one.${slots.includes('explosion') ? ' Explosion plays in place of the shared one, the debris under it.' : ''}${slots.includes('active') ? ` Active plays as a loop ${esc(activeUseText(t.projectile))}, from where it is.` : ''}</p>
+          ${rows || `<p class="note">${esc(t.displayName)} neither blows up nor leaves anything burning: it has no sounds to pick.</p>`}</section>
         <section><h2>Note for the team</h2><textarea id="wm-note" maxlength="${TEXT_LIMITS.note}" placeholder="A note or suggestion">${esc(e.note ?? '')}</textarea></section>`;
+      const icon = throwableIcon(t.kind, '');
+      if (icon) box.querySelector('.wm-pic-head')!.append(icon);
     }
     box.addEventListener('input', (ev) => {
       const el = ev.target as HTMLTextAreaElement;
@@ -357,12 +453,16 @@ export function openWeaponManager(host: HTMLElement, opts: ManagerOptions): void
         return draw();
       }
       if (b.dataset.play) return void play(b.dataset.play);
-      if (b.dataset.pick) return pickSound(t.displayName, 'explosion', thrown[kind]?.sounds?.explosion ?? throwableSound(t), (sid) => {
-        changeThrow(kind, (e) => ({ ...e, sounds: { ...e.sounds, explosion: sid } }));
-        draw();
-      });
+      if (b.dataset.pick) {
+        const slot = b.dataset.pick as ThrowableSoundSlot;
+        return pickSound(t.displayName, slot, thrown[kind]?.sounds?.[slot] ?? throwableSound(t, slot), (sid) => {
+          changeThrow(kind, (e) => ({ ...e, sounds: { ...e.sounds, [slot]: sid } }));
+          draw();
+        });
+      }
       if (b.dataset.unsound) {
-        changeThrow(kind, (e) => ({ ...e, sounds: {} }));
+        const slot = b.dataset.unsound as ThrowableSoundSlot;
+        changeThrow(kind, (e) => ({ ...e, sounds: Object.fromEntries(Object.entries(e.sounds ?? {}).filter(([k]) => k !== slot)) }));
         draw();
       }
     });
@@ -407,7 +507,7 @@ export function openWeaponManager(host: HTMLElement, opts: ManagerOptions): void
               : `<button type="button" class="wm-btn" id="wm-hide"${blockers.length ? ' disabled' : ''}>Hide</button>${blockers.length ? `<p class="wm-warn">Can't be hidden: ${esc(blockers.join('; '))}.</p>` : ''}`
           }
         </section>
-        <section><h2>Sounds</h2><p class="note">From the game's own sound library (content/sounds.json); press ▶ to hear one.</p>
+        <section><h2>Sounds</h2><p class="note">From the game's own sound library (content/sounds.json); press ▶ to hear one.${soundSlots(base).includes('active') ? ` Active plays as a loop ${esc(activeUseText(base.projectile, base.alt?.projectile))}, from where it is.` : ''}</p>
           ${soundSlots(base)
             .map((slot) => soundRow(slot, currentSound(def, slot)!, currentSound(base, slot)!))
             .join('')}
@@ -596,9 +696,9 @@ export function openWeaponManager(host: HTMLElement, opts: ManagerOptions): void
   // ---------------------------------------------------------------- send
 
   function openSend(): void {
-    const { set, problems } = changeSet(edits, undefined, thrown);
+    const { set, problems } = changeSet(edits, undefined, thrown, loadouts);
     const json = `${JSON.stringify(set, null, 2)}\n`;
-    const n = Object.keys(set.weapons).length + Object.keys(set.throwables ?? {}).length;
+    const n = Object.keys(set.weapons).length + Object.keys(set.throwables ?? {}).length + Object.keys(set.characters ?? {}).length;
     const { box, close } = overlay('dialog', 'wm-send-dialog', 'Send changes');
     const lines = Object.entries(set.weapons).map(([id, e]) => {
       const parts: string[] = [];
@@ -615,6 +715,10 @@ export function openWeaponManager(host: HTMLElement, opts: ManagerOptions): void
     for (const [kind, e] of Object.entries(set.throwables ?? {})) {
       const parts = [...(e.sounds ? [`sounds (${Object.keys(e.sounds).join(', ')})`] : []), ...(e.note ? ['a note'] : [])];
       lines.push(`<li><strong>${esc(THROWABLE_DEFS[kind as ThrowableKind].displayName)}</strong>: ${esc(parts.join(', '))}</li>`);
+    }
+    for (const [look, e] of Object.entries(set.characters ?? {})) {
+      const name = loadoutCharacters().find((c) => c.id === look)?.name ?? look;
+      lines.push(`<li><strong>${esc(name)}</strong>: loadout ${esc(e.loadout.length ? e.loadout.map((id) => CORE_WEAPONS[id]?.displayName ?? id).join(', ') : 'none')}</li>`);
     }
     box.innerHTML = `
       <div class="wm-head"><h2>Send changes</h2><button type="button" class="wm-btn" id="wm-send-close">Close</button></div>
@@ -658,7 +762,7 @@ export function openWeaponManager(host: HTMLElement, opts: ManagerOptions): void
 
   (window as unknown as { __weaponManager: unknown }).__weaponManager = {
     edits: () => structuredClone(edits),
-    changeSet: () => changeSet(edits, 'test', thrown).set,
+    changeSet: () => changeSet(edits, 'test', thrown, loadouts).set,
     thrown: () => structuredClone(thrown),
     played: () => audio?.stats.played ?? 0,
     /** Whether a sound is loaded (the picker's alternates load on their first press). */

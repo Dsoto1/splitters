@@ -18,7 +18,11 @@
         "visual": "frag",
         "bounce": 0.45
       },
-      "view": { "model": "guns/globe_grenade.glb", "fallback": "guns/frag.glb", "looks": { "military": "guns/frag_m67.glb" } }
+      "view": {
+        "model": "guns/globe_grenade.glb",
+        "fallback": "guns/frag.glb",
+        "looks": { "military": "guns/frag_m67.glb" }
+      }
     },
     {
       "kind": "mine",
@@ -37,6 +41,7 @@
         "visual": "mine",
         "mine": { "armSeconds": 1.2, "triggerRadius": 2.2 }
       },
+      "explosionSound": "explosion.alt.1",
       "view": { "model": "guns/at_mine.glb" }
     },
     {
@@ -77,6 +82,7 @@
         "status": { "kind": "burn", "seconds": 4 },
         "zone": { "kind": "fire", "radius": 4, "seconds": 7 }
       },
+      "explosionSound": "explosion.alt.10",
       "view": { "model": "guns/molotov.glb" }
     },
     {
@@ -117,6 +123,7 @@
         "bounce": 0.3,
         "zone": { "kind": "singularity", "radius": 7, "seconds": 2 }
       },
+      "activeSound": "fire.vortex.d.loop",
       "view": { "model": "guns/vortex_grenade.glb" }
     },
     {
@@ -173,6 +180,7 @@
           }
         }
       },
+      "explosionSound": "explosion.alt.2",
       "view": { "model": "guns/sunburst_grenade.glb" },
       "notes": { "group": "Worms-style special." }
     },
@@ -232,6 +240,7 @@
           }
         }
       },
+      "activeSound": "loop.gas",
       "view": { "model": "guns/flare_pistol.glb", "handOnly": true },
       "notes": {
         "group": "Worms-style special.",
@@ -279,6 +288,7 @@
         "bounce": 0.3,
         "knockback": 12
       },
+      "explosionSound": "explosion.alt.2",
       "view": { "model": "guns/dynamite.glb" },
       "notes": {
         "design": "Style Pack 02 Frontier Dust: a lit stick on a long fuse, a big blast that throws people about."
@@ -324,7 +334,7 @@
         "visual": "ammoBox",
         "ammoBox": true
       },
-      "view": { "model": "props/ww2_ammo_crate.glb" },
+      "view": { "model": "props/weapons_cache.glb" },
       "notes": {
         "group": "Deployable, carried like Sandbags (owner, 2026-11-13: a map pickup, anyone may carry one).",
         "design": "Tossed a couple of metres ahead; where it lands it becomes an ammo box (sim/resupply.ts DEPLOYED_BOX): Use beside it resupplies, ten times, for two minutes; shot or blown up it cooks off. One each: setting down another takes the first away."

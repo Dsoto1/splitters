@@ -12,8 +12,11 @@ import { readFileSync } from 'node:fs';
  */
 export const MAP_PARTS = 14;
 export const MAP_FLOWS = Array.from({ length: MAP_PARTS }, (_, i) => (i ? `maps${i + 1}` : 'maps'));
-/** The character checks, in three parts (viewer and palms; drawn hands; grips in a match): ~11 min in one. */
-export const CHARACTER_FLOWS = ['characters', 'characters2', 'characters3', 'characters4'];
+/**
+ * The character checks, in parts: viewer and palms; drawn hands; grips in a match; support hands; far bodies in a crowd
+ * (characters5: split from characters3 on 2026-11-30, the two together 16-22 min on CI, too long for a retry).
+ */
+export const CHARACTER_FLOWS = ['characters', 'characters2', 'characters3', 'characters4', 'characters5'];
 /** The flicker check (docs/LOOK.md, "The flicker check"), in five flows of its moments (e2e/run.mjs FLASHING_PARTS). */
 export const FLASHING_FLOWS = ['flashing', 'flashing2', 'flashing3', 'flashing4', 'flashing5'];
 /** A change to at most this many maps tours just those maps (E2E_MAPS) on a check branch; more run their tour parts. */
@@ -26,9 +29,9 @@ export const EDITOR_UX_FLOWS = ['editorux', 'editorpieces', 'editortools', 'edit
 
 /** Every flow in e2e/run.mjs (run.mjs refuses to start if they differ). */
 export const FLOWS = [
-  'editor', ...EDITOR_UX_FLOWS, 'offline', 'mobile', 'iphone', 'vault', 'outpost', 'sandgate', 'citadel', 'canyon', 'scenery', 'setpieces', 'physicsfx', 'blastview', 'beams', 'tracers', 'tracers2', 'tracers3',
+  'editor', ...EDITOR_UX_FLOWS, 'offline', 'mobile', 'iphone', 'ipad', 'vault', 'outpost', 'sandgate', 'citadel', 'canyon', 'scenery', 'setpieces', 'physicsfx', 'blastview', 'beams', 'tracers', 'tracers2', 'tracers3',
   'teams', 'colourvision', 'weaponsets', 'ctf', 'forts', 'breakthrough', 'roulette', 'arsenal', 'vehicles', 'traffic', 'zombies', 'classes', 'coverage', ...MAP_FLOWS,
-  'firstperson', ...CHARACTER_FLOWS, 'online', 'hostgame', 'hostcontrols', 'party', 'lobby', 'community', 'handoff', 'dedicatedhost', 'hostpage', 'webgpu', 'visual', 'environment', ...FLASHING_FLOWS, 'newplayer', 'story', 'fireteams', 'slidepeek', 'dodgeroll', 'weaponmanager', 'profiles', 'padsetup', 'testrange', 'practicerange', 'armory', 'crashreport', 'captions', 'chat', 'chathost',
+  'firstperson', ...CHARACTER_FLOWS, 'online', 'hostgame', 'hostcontrols', 'party', 'lobby', 'community', 'handoff', 'dedicatedhost', 'hostpage', 'webgpu', 'visual', 'environment', ...FLASHING_FLOWS, 'newplayer', 'story', 'fireteams', 'slidepeek', 'dodgeroll', 'weaponmanager', 'charactermanager', 'profiles', 'padsetup', 'testrange', 'pingrecap', 'firstlaunch', 'practicerange', 'armory', 'crashreport', 'captions', 'chat', 'chathost', 'horde',
 ];
 
 /** Maps that have a flow of their own, so the tour leaves them out. */
@@ -64,6 +67,7 @@ const MAP_USERS = {
   test_breakthrough: ['breakthrough'],
   grand_marquee: ['colourvision'],
   env_showcase: ['environment'],
+  st_johns: ['ipad'],
 };
 
 /**
@@ -125,6 +129,8 @@ const RULES = [
   [/^packages\/shared\/test\//, NONE, ['shared']],
   // CI's own tests and the perf tool (the perf job reads PERF changes itself).
   [/^tools\/ci\/test\//, NONE, ['tools']],
+  // The landing tools (trains, their merges, the lock): run by hand, nothing builds or plays with them.
+  [/^tools\/ci\/(train|docMerge|e2eMerge|landingLock)\.mjs$/, NONE, ['tools']],
   [/^tools\/perf\//, NONE, []],
   // The read-only asset inventory (docs/map-briefs/urban/ASSET_AUDIT.md): it reads the registries and writes a document.
   [/^tools\/content\/asset-inventory\.mjs$/, NONE, []],
@@ -140,6 +146,8 @@ const RULES = [
   [/^e2e\//, FULL, ['tools']],
   // The Weapon Manager's change set and its repo tool (unit-tested; the flow checks a copied set with it).
   [/^tools\/content\/(apply-weapon-edits|weapon-edits-format|json-keep-format)\.(mjs|d\.mts)$/, ['weaponmanager'], ['content', 'client']],
+  // The Character Manager's change set and its repo tool (unit-tested; the flow checks a copied set with it).
+  [/^tools\/content\/(apply-character-edits|character-edits-format)\.(mjs|d\.mts)$/, ['charactermanager'], ['content', 'client']],
   [/^tools\/(ci|content)\//, FULL, UNIT_ALL],
   // The story campaign's data (docs/CAMPAIGN.md): the Story screen and its flow; the shared test checks its references.
   [/^content\/campaign\.json$/, ['story', 'offline'], ['client', 'shared']],
@@ -190,11 +198,14 @@ const RULES = [
   [/^packages\/client\/src\/(touchDevice|game\/(touchControls|touchLayout|weaponWheel|wheelCategories|weaponRequest))\.ts$/, ['mobile', 'iphone', 'offline', 'fireteams'], ['client']],
   // Phones, round 3 (docs/MOBILE_AUDIT.md): no zoom, the Add to Home Screen line, the tab's live match and its rejoin.
   [/^packages\/client\/src\/(phone|liveMatch)\.ts$/, ['iphone', 'mobile', 'online'], ['client']],
+  // The device's memory cap and the model loads' retries (QUEUE Bugs "St. Jasper's on an iPad").
+  [/^packages\/client\/src\/(game\/deviceBudget|content\/retryLoad)\.ts$/, ['ipad', 'mobile', 'iphone', 'offline'], ['client']],
   // Phones' lamps (the tile mask, Room lights, the indoor fill on Low) and the kill feed's lines (docs/MOBILE_AUDIT.md).
   [/^packages\/client\/src\/game\/(clusteredLights|roomLights|indoorFill|feedLimit)\.ts$/, ['mobile', 'offline', ...FLASHING_FLOWS, 'setpieces'], ['client']],
   // (Every flow that opens Map settings: the coverage map's flow checks its Test map box there.)
   [/^packages\/client\/src\/editor\//, ['editor', ...EDITOR_UX_FLOWS, 'scenery', 'canyon', 'traffic', 'weaponsets', 'coverage', 'visual'], ['client']],
   [/^packages\/client\/src\/tools\/characterViewer/, [...CHARACTER_FLOWS], ['client']],
+  [/^packages\/client\/src\/tools\/characterManager(Data)?\.ts$/, ['charactermanager'], ['client']],
   // Your own body and arms in first person, and where hands are drawn on guns (the grip checks).
   [/^packages\/client\/src\/game\/(firstPersonBody|firstPersonArms|handProbe)\.ts$/, [...CHARACTER_FLOWS, 'offline', 'arsenal', 'firstperson', 'visual'], ['client']],
   // The procedural environment (renderer behind ?env=1, materials, the lab).
@@ -208,7 +219,7 @@ const RULES = [
   [/^packages\/client\/src\/game\/(tutorial|tips|coachHud)\.ts$|^packages\/client\/src\/game\/coach\.css$/, ['newplayer', 'offline', 'mobile'], ['client']],
   [/^packages\/client\/src\/(inputMode\.ts$|frontend\/padNav\.ts$)/, ['padsetup', 'offline', 'mobile', 'newplayer', 'visual', ...CHARACTER_FLOWS], ['client']],
   [/^packages\/client\/src\/campaign\//, ['story', 'offline'], ['client']],
-  [/^packages\/client\/src\/frontend\//, ['story', 'padsetup', 'newplayer', 'fireteams', 'offline', 'mobile', 'teams', 'weaponsets', 'breakthrough', 'roulette', 'lobby', 'community', 'hostgame', 'hostcontrols', 'party', 'dedicatedhost', 'firstperson', ...CHARACTER_FLOWS, 'editor', 'webgpu', 'visual', 'testrange', 'practicerange', 'armory', 'captions'], ['client']],
+  [/^packages\/client\/src\/frontend\//, ['story', 'padsetup', 'newplayer', 'fireteams', 'offline', 'mobile', 'teams', 'weaponsets', 'breakthrough', 'roulette', 'lobby', 'community', 'hostgame', 'hostcontrols', 'party', 'dedicatedhost', 'firstperson', ...CHARACTER_FLOWS, 'editor', 'webgpu', 'visual', 'testrange', 'practicerange', 'armory', 'captions', 'firstlaunch', 'horde'], ['client']],
   [/^packages\/client\/src\/hostPage\.ts$/, ['hostpage'], ['client']],
   // Crash and error reports (docs/CRASH_REPORTS.md): the panel, and the owner's list on Profile.
   [/^packages\/client\/src\/(crashReport|crashPanel|crashReportsUi)\.ts$/, ['crashreport'], ['client']],
@@ -216,7 +227,13 @@ const RULES = [
   [/^packages\/client\/src\/game\/(soundCaptions|captionPrefs|prefSync)\.ts$/, ['captions', 'offline'], ['client']],
   // Chat (MULTIPLAYER_PROTOCOL.md section 29): the chat box, mute and quick chat, online and in Host game.
   [/^packages\/client\/src\/game\/(chatBox|chatMute)\.ts$/, ['chat', 'chathost'], ['client']],
+  [/^packages\/client\/src\/game\/deathRecap\.(ts|css)$/, ['pingrecap'], ['client']],
+  [/^packages\/client\/src\/firstLaunch\.ts$/, ['firstlaunch'], ['client']],
+  [/^packages\/client\/src\/game\/rangePicker\.(ts|css)$/, ['armory', 'testrange', 'practicerange'], ['client']],
   [/^packages\/client\/src\/audio\//, ['offline', 'captions'], ['client']],
+  // Layered explosions: which recordings each layer plays (tools/content/explosion-layers.mjs measures and sorts them).
+  [/^content\/explosion-layers\.json$/, ['offline'], ['client']],
+  [/^tools\/content\/explosion-layers\.mjs$/, [], ['content']],
   [/^packages\/client\/src\/game\/(hostPanel|hostSetup|pauseMenu)\.ts$/, ['offline', 'weaponsets', 'hostgame', 'hostcontrols', 'party', 'lobby', 'dedicatedhost'], ['client']],
   [/^packages\/client\/src\/game\/(peerLink|relay|hub|lan|netTransport|joinCode|party|mapVoteHud)\.ts$/, ['online', 'iphone', 'hostgame', 'hostcontrols', 'party', 'lobby', 'community', 'handoff', 'dedicatedhost'], ['client']],
   // Community maps (docs/COMMUNITY_MAPS.md): your map library (MapMaker's Open…, Match setup's Your maps), the hub's

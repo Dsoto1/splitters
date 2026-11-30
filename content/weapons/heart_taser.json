@@ -45,9 +45,10 @@
     "viewOffset": [0.2, -0.18, 0.42],
     "tracer": "#ff8fc8",
     "hold": { "style": "pistol", "grip": [0, -0.04, -0.085], "support": [-0.02, -0.05, -0.075], "rake": 25 },
+    "impactSound": "impact.flesh.8",
     "muzzleAt": [0, 0.04, 0.115],
     "muzzle": { "effect": "none" },
-    "sound": "fire.goo"
+    "sound": "fire.railgun.c"
   },
   "notes": {
     "description": "A support sidearm: its little slime seeks out a hurt teammate ahead and heals them.",

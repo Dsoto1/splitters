@@ -1,5 +1,5 @@
 import type { MapDocument } from './map/schema.ts';
-import type { PlayerInput } from './sim/movement.ts';
+import type { PingKind, PlayerInput } from './sim/movement.ts';
 import type { BotSet } from './sim/botSet.ts';
 import type { RotationEntry, RotationState } from './sim/rotation.ts';
 import type { GameMode, MatchRules } from './sim/rules.ts';
@@ -14,6 +14,9 @@ import type { VoteState } from './sim/mapVote.ts';
  * without changing gameplay code.
  */
 /** 5 (performance round 4): NPC actor IDs from 1000 (they were from 100), so a dedicated host's 128 player slots don't run into them. */
+/** The death recap (the `recap` event) covers the damage taken this long before going down (s). */
+export const RECAP_SECONDS = 10;
+
 export const PROTOCOL_VERSION = 5;
 
 export type Tuple3 = [number, number, number];
@@ -246,6 +249,12 @@ export interface PlayerSnapshot {
    * or the roll, the way the body moves. Absent otherwise, and from older hosts (docs/MULTIPLAYER_PROTOCOL.md section 27).
    */
   dg?: [number, number];
+  /**
+   * A shield on the left arm beside the blade in hand (sim/offhand.ts sideShield): its weapon code. Drawn there and
+   * guarding. Absent otherwise (a shield in hand by itself is `w`), and from older hosts (docs/MULTIPLAYER_PROTOCOL.md
+   * section 30).
+   */
+  oh?: number;
 }
 
 /** State only the owning player receives: inventory and timers for HUD and prediction. */
@@ -360,7 +369,8 @@ export type CoverSnapshot = [number, number, number, number, number, number];
 export type IceSnapshot = [number, number, number, number, number, number, number];
 
 /** A ground hazard or field: [index into ZONE_KINDS, x, y, z, radius, seconds left]. */
-export type ZoneSnapshot = [number, number, number, number, number, number];
+/** [kind (ZONE_KINDS), x, y, z, radius, seconds left, its maker (zoneMakerCode: a weapon's code, a throwable's -(code + 1), 0 none; sound pass 2)]. */
+export type ZoneSnapshot = [number, number, number, number, number, number, number?];
 
 export const POWERUP_SPEED_BIT = 1;
 export const POWERUP_DAMAGE_BIT = 2;
@@ -389,6 +399,8 @@ export type GameEvent =
    * weapon's Impact sound.
    */
   | { e: 'land'; s: number; w: string; v: number; from: Tuple3; to: Tuple3; hit: number | null; b?: 1 }
+  /** A thrown or launched projectile knocked on a surface at `p` and bounced on (not a disc), `n` m/s into it (sound pass 2: its bounce sound by surface). */
+  | { e: 'bounce'; s: number; w: string; p: Tuple3; n: number }
   /** Chain lightning: the points it jumped through, from the muzzle on. */
   /** Lightning through `pts` (from the first): a gun's chain, an electric fence (`s` -1), or an arc sentry's arc (`m`: its mount index). */
   | { e: 'arc'; s: number; pts: Tuple3[]; m?: number }
@@ -415,7 +427,7 @@ export type GameEvent =
   | { e: 'hold'; s: number; k: number; x: 'released' | 'moved' | 'fired' | 'swapped' | 'hurt' | 'gone' }
   /** An ammo box was destroyed at `p` and cooks off (its blasts follow as `explode` events); `n` the share of stock it held. */
   | { e: 'boxcook'; p: Tuple3; n: number }
-  | { e: 'kill'; killer: number | null; victim: number; weapon: string; /** The killing blow was a head hit (never on a team kill). */ hs?: 1; /** A team kill: the killer downed a teammate (friendly fire); the feed marks it and nothing rewards it. */ tk?: 1 }
+  | { e: 'kill'; killer: number | null; victim: number; weapon: string; /** The killing blow was a head hit (never on a team kill). */ hs?: 1; /** A team kill: the killer downed a teammate (friendly fire); the feed marks it and nothing rewards it. */ tk?: 1; /** Assists: the players and bots who hurt the victim lately (sim/squadScores.ts AssistTracker), the latest hit first; only when any. */ as?: number[] }
   | { e: 'spawn'; s: number; /** Random characters: the look this life plays (sim/randomLooks.ts). */ l?: string;
       /** Roulette: this life's roll (1 jackpot, 2 tiny), and the cards the player is dealt next (the client preloads them). */ j?: 1 | 2; nx?: string[] }
   /**
@@ -471,8 +483,18 @@ export type GameEvent =
    * REFUSALS index). Team modes send it to the squad's team only (`team`).
    */
   | { e: 'squad'; a: 'lead' | 'order' | 'ack' | 'deny'; s: number; sq?: number; k?: number; n?: number; h?: 1; from?: number; auto?: 1; team?: string }
-  /** A ping from `s` at `p` (an enemy when `t` is set); team modes send it to their team only (`team`). */
-  | { e: 'ping'; s: number; p: Tuple3; t?: number; team?: string }
+  /**
+   * A ping from `s` at `p` (an enemy when `t` is set); team modes send it to their team only (`team`). `k`: the
+   * callout from the ping wheel (PING_KINDS: enemy, go, danger, item, defend; absent: a plain mark, or an older host),
+   * `i`: the item pinged (an item ID: its pickup's place is `p`). Older clients draw any of them as a plain mark.
+   */
+  | { e: 'ping'; s: number; p: Tuple3; t?: number; team?: string; k?: PingKind; i?: string }
+  /**
+   * The death recap, for the player who went down (`s`): who downed them (`k`, -1 for nobody: a fall, a hazard) with
+   * what (`w`), that player's health left (`hp`, when alive), and the damage they took in their last RECAP_SECONDS by
+   * source: [attacker slot (-1: none), weapon ID, damage, hits, head hits], most first. Older clients ignore it.
+   */
+  | { e: 'recap'; s: number; k: number; w: string; hp?: number; d: [number, string, number, number, number][] }
   /** A kill-streak reward: `s` earned `r` (index into STREAK_REWARDS). */
   | { e: 'streak'; s: number; r: number }
   /** Sound cue from a logic rule (alarm, chime, buzzer, boom); positionless. */
@@ -529,6 +551,8 @@ export const TRAP_SPENT = 8;
 export interface ScoreEntry {
   s: number;
   k: number;
+  /** Assists (every mode: enemies they hurt that someone else downed within ASSIST_SECONDS; only when > 0). The player's own score, never the team's. */
+  a?: number;
   d: number;
   /** Suicides (already taken off `k`); they don't count against the team. */
   x?: number;

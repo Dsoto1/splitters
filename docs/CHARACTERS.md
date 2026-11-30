@@ -125,7 +125,7 @@ draw Rotter (`ZOMBIE_LOOKS`).
 
 **Collections: the Chrono Crew (owner, 2026-11-22).** A collection (`CHARACTER_COLLECTIONS` in looks.ts; `collection`
 in a manifest, the checker's `COLLECTIONS` the same list) is a set of characters with a Character Select section of its
-own, placed after the group it names (`after`). It is only Character Select's: its characters keep their `group` for
+own, placed after the group it names (`after`), or first (`after: null`; the Chrono Crew since 2026-11-29). It is only Character Select's: its characters keep their `group` for
 everything else (bot types, rank marks, Roulette, NPC casts), and the section lists them whatever their tier (an
 experimental one is still never a bot's, a random or a Roulette pick). One today: **Chrono Crew** (`chrono`, after
 Outer Space), the time crew of the owner's 2026-11-21/22 Drive batch, each with their own name (the lead's list,
@@ -147,8 +147,8 @@ Santa was Agency (owner, 2026-11-17), then Legends (2026-11-22), until he was re
 are Agency too. Shingle Point's Bot characters are Soldiers only (set in MapMaker).
 
 **Bot types (owner, 2026-11-19).** Match Setup's Bots & AI tab, the pause menu's Host tab and MapMaker's map
-settings pick random bots' characters with one tick-box per bot type (`BOT_TYPES`: Soldiers, Spies, Everyday Folk,
-Outer Space, Legends, Historical, Animalia, Toys, Holiday, Machines, Horrors; every one ticked: all; All and None to start over). The old
+settings pick random bots' characters with one tick-box per bot type (`BOT_TYPES`, in Character Select's order since
+2026-11-29: Soldiers, Spies, Everyday Folk, Animalia, Toys, Holiday, Machines, Historical, Legends, Otherworldly (`space`), Horrors; every one ticked: all; All and None to start over). The old
 "Named as" sets fold into a type (`THEME_BOT_TYPES`: wizard, myth → Legends; knight, ninja, barbarian, cowboy →
 Historical (2026-11-27), pirate → Historical (2026-11-28; the Pirates type of 2026-11-26 folded in, a saved `pirates` reads as `historical`); the animals → Animalia; undead, spooky, goblin → Horrors; robot → Machines; alien → Outer
 Space; gangster, townsfolk → Everyday Folk; soldier → Soldiers), so saved setups, links, server rules and maps that named one load
@@ -168,7 +168,7 @@ enemies where enemy markers are shown; hidden as the arrow is, under smoke or a 
 | Soldiers & Spies: Army (`army`) | chevrons, bars, stars | Pvt. | Pfc. | Cpl. | Sgt. | SSgt. | Lt. | Capt. | Maj. | Col. |
 | Soldiers & Spies: Agency (`agency`) | Agency ring | Asset | Courier | Contact | Handler | Operative | Agent | Senior Agent | Station Chief | Spymaster |
 | Horrors & Creatures (`horror`) | skull | Ghoul | Shade | Wraith | Ghast | Fiend | Revenant | Horror | Dread Lord | Overlord |
-| Outer Space (`space`) | star | Cadet | Ensign | Pilot | Navigator | Flight Officer | Commander | Captain | Commodore | Admiral |
+| Otherworldly (`space`; Outer Space until 2026-11-29) | star | Cadet | Ensign | Pilot | Navigator | Flight Officer | Commander | Captain | Commodore | Admiral |
 | Machines (`machines`) | gear | Unit | Drone | Servo | Automaton | Android | Titan | Overseer | Mainframe | Prime, Fuse Hollister (from the Chrono Crew, 2026-11-25) |
 | Legends (`legends`) | crown | Squire | Knight | Champion | Baron | Earl | Duke | Prince | King | Emperor |
 | Animalia (`animals`) | paw | Pup | Cub | Scout | Tracker | Hunter | Stalker | Prowler | Alpha | Apex, and from 2026-11-25 Fenn Dustwhirl, Kiko Banyan, Deuce Droopwell, Ottis Crema, Boogie Tuskworth, Det. Drake Montego, Napsworth (Pip Quickfoot's new model too) |
@@ -211,21 +211,21 @@ out: a soft glow, no flash. The flicker check's `rankup` moment records it.
 **Order in a section.** By name, unless a manifest sets `sortAs` (the name it is listed as): the owner swapped Spud
 Marshal and Astronaut Explorer (2026-11-17) so the astronauts sit together.
 
-The sections as Character Select lists them (2026-11-28, the pirates in Historical and the real people by their real names; variant looks sit under their base, MapMaker-only looks are not on Character Select):
+The sections as Character Select lists them (2026-11-29: the owner's Character Manager save and prenotes; the Chrono Crew first, then …, Historical, Legends, Otherworldly, Horrors; Outer Space shown as **Otherworldly**, its id still `space`; variant looks sit under their base, MapMaker-only looks are not on Character Select):
 
 | Section (`id`) | Who, in order |
 |---|---|
-| Soldiers & Spies (`soldiers`) | Azure Sentinel, Capt. Elias Harrowgate, Col. Josiah Beaumont, Flt. Lt. Ember, Sgt. Mickey Callahan, Gefr. Otto Brandt, Kenji, Pfc. Danny Okerlund, Lien Vo, Pvt. Hank Dowling, Sgt. Samir Haddad, Stealth Operative |
-| Everyday Folk (`folk`) | Biker Gang Girl, Bronzer, Brother Silencio, Cal, Chef Basile, Cleo Groovestone, Cool Hands Rex, Elder Tomo, Grandpa Chains, Hazmat Joe, Old Timer, Orange Suit Engineer, Patches, Rad Rootley, Rourke, Sgt. Mackie, The Butcher, The Dapper, The Mechanic |
-| Outer Space (`space`) | Blix Orrin, Dusty Orebeck, Iron Knight, Ricochet, Ryker Voss, Space Marine, Spacewalker, Starfarer, The Veiled Vanguard, The Visitor, Zorp Gleebix |
-| Chrono Crew (`chrono`) | Clio Everwhen, Sarge Tobias Crane, Dex Calloway, Doc Seraphine Vale, Flicker, Gears Okafor, Juno Hartwell, Lyra Vantis, Mags Petrov, Nova Kade, Rocco Tickwell, Vesper Quill, Wren Halloway |
+| Chrono Crew (`chrono`) | Sarge Tobias Crane, Clio Everwhen, Doc Seraphine Vale, Flicker, Wren Halloway, Gears Okafor, Juno Hartwell, Nova Kade, Dex Calloway, Vesper Quill, Lyra Vantis, Mags Petrov, Rocco Tickwell |
+| Soldiers & Spies (`soldiers`) | Capt. Elias Harrowgate, Col. Josiah Beaumont, Sgt. Mickey Callahan, Gefr. Otto Brandt, Pfc. Danny Okerlund, Lien Vo, Pvt. Hank Dowling, Sgt. Samir Haddad, Flt. Lt. Ember, Kenji, Azure Sentinel, Stealth Operative |
+| Everyday Folk (`folk`) | Biker Gang Girl, Bronzer, Brother Silencio, Cal, Rad Rootley, The Butcher, Sgt. Mackie, The Mechanic, Chef Basile, Cleo Groovestone, Elder Tomo, Hazmat Joe, Orange Suit Engineer, Grandpa Chains, Old Timer, Patches, Rourke, The Dapper |
+| Animalia (`animals`) | Rocket Nutley, Rowdy Gnashwell, Rufus Boomtown, Ollie Hootman, Barnaby Burrows, Rascal McGraw, Newt Calloway, Pip Quickfoot, Buster Haymaker, Ace Featherstone, Corvin Blackquill, Coach Hank Shelton, Chad Ribbington, Axel Gainz, Barnaby Bruin, Boglurker, Boogie Tuskworth, Chompers McFinn, Croakley, Cyber Lion, Kesi Tallgrass, Det. Drake Montego, Deuce Droopwell, DJ Volta Coilwave, Dr. Huego Boss, Duke Dashwood, El Zarpazo, Ellis Velvetrope, Fenn Dustwhirl, Fishy Fred, Gorilla G, Greyfang, King Waddleston, Maestro Redcrest, Master Bodhi, Maximus Cluckworth, Napsworth, Octo Buddy, Ottis Crema, Pink Mantis, Puddles Backspin, Rio Neonwing, Rollo Splitworth, Ryo Snapclaw, Seetah J. Chloth, Shiba, Sterling Purrcival, Tag Malone, Ziggy Bananas |
+| Toys (`toys`) | Bricksby, Clangers, Cpl. Tinwhistle, Pvt. Plastic, Jolly Springjack, Patchwork Polly, Teddy, Tik Winderly |
+| Holiday (`holiday`) | Hopsworth Eggleton, Cousin Spangle, Hazel Hexley, Punkin, Gobbles Plymouth, Chilly Flakesworth, Jingle Tinsel, Kris Kringleton |
+| Machines (`machines`) | Baseball Robot, Slugger Boltsworth, Botboy, CRT Robot, Emerald Robot, Field Medic Automaton, Fuse Hollister, Inspector Bigotes, Mummy Bot, T-TreeFitty |
+| Historical (`historical`) | Astrid Stormbrand, Ulf Ravenshield, Ser Godric Vale, Ser Aldous Lionmane, Kaiser Ironhelm, Emir Tariq Falconsword, Balam Nightclaw, Talon Skycrest, Cap'n Ezra Blackwake, Mr. Gideon Tarr, Scarlet Brinewell, Lancer Mei, Imperial Guard, Valeria Sandstorm, Decimus Stonejaw, Shaka Mpande, Themba Ironspear, Kato Emberline, Dusty Ranger, Cutter McCrae, Silas Coilwhisper, Thornweaver, Genghis Khan, Julius Caesar, George Washington, Benjamin Franklin, Abraham Lincoln, Nikola Tesla, Theodore Roosevelt, Winston Churchill, George S. Patton, Albert Einstein, Sir Galloway (MapMaker only), Ser Brannock (MapMaker only) |
 | Legends (`legends`) | Tetl Stonewarden, Dredge Marrow, Ser Castor Brightmoor, Ignatius Slagg, Madame Zephyrine, Sigrun Frostmane, Aurelio Dawnmantle |
-| Historical (`historical`) | Valeria Sandstorm, Astrid Stormbrand, Ulf Ravenshield, Ser Godric Vale, Ser Aldous Lionmane, Emir Tariq Falconsword, Kaiser Ironhelm, Ser Aurelian Dawnshield, Sir Galloway (MapMaker only), Ser Brannock (MapMaker only), Astor Moonvale, Imperial Guard, Lancer Mei, Balam Nightclaw, Talon Skycrest, Cap'n Ezra Blackwake, Mr. Gideon Tarr, Scarlet Brinewell, Julius Caesar, Genghis Khan, George Washington, Benjamin Franklin, Abraham Lincoln, Theodore Roosevelt, Albert Einstein, Shaka Mpande, Themba Ironspear, Kato Emberline, Dusty Ranger, Cutter McCrae, Silas Coilwhisper, Thornweaver |
-| Animalia (`animals`) | Pip Quickfoot, Rocket Nutley, Rowdy Gnashwell, Rufus Boomtown, Ollie Hootman, Barnaby Burrows, Rascal McGraw, Newt Calloway, Ace Featherstone, Axel Gainz, Barnaby Bruin, Boglurker, Boogie Tuskworth, Buster Haymaker, Chad Croakley, Chompers McFinn, Coach Hank Shelton, Corvin Blackquill, Croakley, Cyber Lion, Det. Drake Montego, Deuce Droopwell, DJ Volta Coilwave, Dr. Hugo Hue, Duke Dashwood, El Zarpazo, Ellis Velvetrope, Fenn Dustwhirl, Fishy Fred, Gorilla G, Greyfang, Kesi Tallgrass, King Waddleston, Master Bodhi, Maximus Cluckworth, Napsworth, Octo Buddy, Ottis Crema, Pink Mantis, Puddles Backspin, Rio Neonwing, Rollo Splitworth, Ryo Snapclaw, Seetah J. Chloth, Shiba, Sterling Purrcival, Tag Malone, Ziggy Bananas |
-| Toys (`toys`) | Bricksby, Clangers, Cpl. Tinwhistle, Pvt. Pete Plastic, Jolly Springjack, Teddy, Tik Winderly |
-| Holiday (`holiday`) | Chilly Flakesworth, Gobbles Plymouth, Hazel Hexley, Hopsworth Eggleton, Jingle Tinsel, Kris Kringleton, Punkin, Uncle Spangle |
-| Machines (`machines`) | Baseball Robot, Botboy, CRT Robot, Emerald Robot, Field Medic Automaton, Fuse Hollister, Inspector Bigotes, Mummy Bot, T-TreeFitty |
-| Horrors & Creatures (`horror`) | Anoobys, Pharaoh Mummy Warrior, Nebka the Unwrapped, Count Bonesworth, Dez Kickley, Dog Tag Doyle, Fearsome Undead (MapMaker only), Freaky Frida, Goblina, Gorgle, Grimspire, Groaner (MapMaker only), Mujina, Shambler (MapMaker only), The Pale Stranger |
+| Otherworldly (`space`) | Ryker Voss, Dusty Orebeck, Space Marine, Spacewalker, Starfarer, The Veiled Vanguard, The Visitor, Blix Orrin, Zorp Gleebix, Ricochet, Cool Hands Rex, Iron Knight, Ser Aurelian Dawnshield, Astor Moonvale |
+| Horrors & Creatures (`horror`) | Anoobys, Pharaoh Mummy Warrior, Nebka the Unwrapped, Count Bonesworth, Dez Kickley, Dog Tag Doyle, Fearsome Undead (MapMaker only), Freaky Frida, Goblina, Gorgle, Grimspire, Groaner (MapMaker only), Mujina, Scary Larry, Shambler (MapMaker only), The Pale Stranger, Wisp Linenwick |
 
 Where a group comes from: a part-built preset has `group` on its entry in
 `CORE_LOOKS`; a whole-body character has `group` in its manifest (below,
@@ -387,6 +387,83 @@ Retired looks (`RETIRED_LOOKS`) bleed as the look they play; those still on disk
 
 **Stone dust** (`stone`) is bone dust's chips and cloud in grey (`#a6a39b`), for a statue. The **wisp** is white-grey:
 its own mist `#c4c6ca`, the pack's burst tinted `#a9adb3` at 0.22 of its size and 0.45 of its strength, eased in (softer than a white burst; owner, 2026-11-18).
+
+## Thematic loadouts (owner, 2026-11-28)
+
+A character may start with weapons that suit it: `loadout` in its manifest (after `blood`), 1 to 4 hand-held weapon ids,
+the last one in hand (`tools/content/character-manifests.mjs` checks them and writes
+`packages/shared/src/content/characterLoadouts.generated.ts`). At each spawn in a match with a weapon set, the loadout's
+weapons take the place of the spawn kit's weapons in the same slots and the rest of the kit stays
+(`withThematic` in `packages/shared/src/sim/characterLoadouts.ts`, used by `Match.loadout`); a thematic weapon is never
+dropped at death, like the kit's. **A player's own choice always wins:** a class's loadout, the Armory's Try it and a
+Roulette signature are given after it. Bots use their character's too. Matches with fixed weapons (Disc Arena, spears
+only) keep theirs.
+
+**Editing.** The Weapon Manager's **Character loadouts** section lists every character with one; a card opens its four
+picks, and **Add a character** gives one to another. The change set's `characters` block carries them
+(`tools/content/weapon-edits-format.mjs`), and `node tools/content/apply-weapon-edits.mjs` writes them into the
+manifests. No character is special-cased in code.
+
+| Character | Loadout (the last in hand) |
+|---|---|
+| Abraham Lincoln (`core.abe`) | Heavy Revolver, Lever-Action |
+| Zorp Gleebix (`core.abnormalalien`) | Laser Blaster |
+| The Visitor (`core.visitor`) | Laser Blaster |
+| Spacewalker (`core.astronaut`) | Laser Rifle |
+| Balam Nightclaw (`core.aztecjaguar`) | Spear |
+| Julius Caesar (`core.caesar`) | Gladiator Shield, Gladius |
+| Winston Churchill (`core.churchill`) | Submachine Gun |
+| Dusty Ranger (`core.dustycolt`) | Heavy Revolver, Lever-Action |
+| Dex Calloway (`core.crewgunslinger`) | Heavy Revolver |
+| Starfarer (`core.darkastronaut`) | Laser Rifle |
+| Talon Skycrest (`core.eagleclan`) | Spear |
+| Elder Tomo (`core.elder`) | Katana |
+| Emir Tariq Falconsword (`core.emir`) | Scimitar |
+| Scarlet Brinewell (`core.femalepirate`) | Scimitar, Flintlock Pistol |
+| Mr. Gideon Tarr (`core.firstmate`) | Scimitar, Flintlock Pistol |
+| Benjamin Franklin (`core.franklin`) | Flintlock Pistol |
+| Decimus Stonejaw (`core.gladiator`) | Gladiator Shield, Gladius |
+| Valeria Sandstorm (`core.gladiatrix`) | Gladiator Shield, Spear |
+| Imperial Guard (`core.imperialguard`) | Spear |
+| Kato Emberline (`core.kato`) | Battle Axe |
+| Genghis Khan (`core.khan`) | Scimitar, Crossbow |
+| Lancer Mei (`core.mei`) | Spear |
+| Cutter McCrae (`core.outlawranger`) | Heavy Revolver, Sawed-Off |
+| George S. Patton (`core.patton`) | Heavy Revolver |
+| Cap'n Ezra Blackwake (`core.piratecaptain`) | Scimitar, Flintlock Pistol |
+| Sgt. Mackie (`core.pruitt`) | Riot Shield, Pistol |
+| Col. Josiah Beaumont (`core.rebelcommander`) | Heavy Revolver, Lever-Action |
+| Theodore Roosevelt (`core.roosevelt`) | Heavy Revolver, Lever-Action |
+| Shaka Mpande (`core.shaka`) | Zulu Shield, Spear |
+| Space Marine (`core.spacemarine`) | Plasma Rifle |
+| Nikola Tesla (`core.tesla`) | Arc Caster |
+| Capt. Elias Harrowgate (`core.unionofficer`) | Heavy Revolver, Lever-Action |
+| Astrid Stormbrand (`core.vikingf`) | Battle Axe |
+| Ulf Ravenshield (`core.vikingm`) | Battle Axe |
+| George Washington (`core.washington`) | Flintlock Pistol |
+| Themba Ironspear (`core.zuluwarrior`) | Zulu Shield, Spear |
+
+## Voice and the Character Manager
+
+`voice` in a manifest (optional; tools/content/character-edits-format.mjs `VOICES`: man, woman, deep, high, child, elder,
+robot, creature, spirit, silent; left out: by its body) is the kind of voice the character's lines will be spoken in.
+No character speaks yet: the owner picks it in the **Character Manager** (`?mode=characters&view=manage`;
+docs/FEATURES.md, "Character Manager"), which also edits name, row, order in the row, size, blood, movement (walker,
+floater = `locomotion: hover`, glider = `locomotion: roll`), variants and removal, applied by
+`node tools/content/apply-character-edits.mjs <file>`. A removal there is the full removal of 2026-11-26 ("Retired:
+removed"): `RETIRED_LOOKS` maps the id to the owner's pick, and the manifest, built files, portrait and grip fit go.
+
+**The owner's first save (2026-11-29)** went in with the tool as it came (41 characters: sizes and blood, Uncle
+Spangle → Cousin Spangle, Azure Sentinel to the Agency, Cool Hands Rex, Ser Aurelian Dawnshield and Astor Moonvale to
+Outer Space, six rows in the owner's order), and the owner's prenotes that day as a second change set through the same
+tool (Chad Croakley → **Chad Ribbington**, the lead's pick, so he no longer shares a name with Croakley; Dr. Hugo Hue →
+**Dr. Huego Boss**; Pvt. Pete Plastic → **Pvt. Plastic**; Patchwork Polly and Scary Larry characters of their own, no
+longer Teddy's and Frida's variants; Animalia's order: Pip Quickfoot in Newt Calloway's place with Buster Haymaker on
+her right, Ace Featherstone and Corvin Blackquill, Coach Hank Shelton, Chad and Axel Gainz, Cyber Lion and Kesi
+Tallgrass side by side). By hand, as no Character Manager edit covers it: Outer Space is shown as **Otherworldly** (id
+`space` kept, so saved settings, bot casts, rank titles and the star mark read as before) and the rows run Chrono Crew
+first, then Soldiers & Spies, Everyday Folk, Animalia, Toys, Holiday, Machines, Historical, Legends, Otherworldly,
+Horrors (`CHARACTER_GROUPS`, `BOT_TYPES` and the checker's `GROUPS` in that order).
 
 ## Character Designer (removed 2026-11-25)
 
@@ -1876,6 +1953,14 @@ moved); now only a roller's and a `hoverPose: clips` body's are (prepare-meshy-c
 was rebuilt from her download so her legs can hang (grips refitted, portrait captured). Mujina's model already had
 its legs. A body whose legs ride the pelvis shows no change.
 
+**Stances by locomotion** (owner, 2026-11-28): a floater (`hover`) stays upright: crouch, prone and the slide do
+nothing, and a dodge out of a sprint is a dodge-step, never the crouched roll. A glider (`roll`) can't crouch (the
+crouch key does nothing, no slide or roll either) but goes prone, and stands straight up from it. Movement clamps the
+asked stance (`stanceFor` in sim/constants.ts, from `locomotionOf(look)`; the host and client prediction pass the
+look's locomotion in `MoveEnv.locomotion`), so the camera height, the collider, the hit shapes, the HUD's stance label
+and what others see follow it; bots pick only the stances their body can take (`CombatantView.locomotion`).
+Test: packages/shared/test/locomotionStances.test.ts.
+
 ### The pirates in Historical, the real people by their real names (owner, 2026-11-28)
 
 Owner, 2026-11-28: "pirates should be in historical. as for the real people, lets keep their real life names since they
@@ -1911,3 +1996,56 @@ Washington, Benjamin Franklin, Abraham Lincoln, Theodore Roosevelt, Albert Einst
 Roosevelt). Shaka stays with Southern Africa (owner, 2026-11-26). The row: Rome's arena, the vikings, medieval and the
 Crusades, the Asian dynasties, Mesoamerica, the pirates, the famous real people, Southern Africa, the Wild West and the
 plains.
+
+### Character round (d): new models, three real people, a sheet ghost (owner, 2026-11-27/28)
+
+All made by the owner in Meshy (Meshy, owned; `assets-src/meshy-owned/License.txt`), built from the Drive downloads one
+at a time (2048 KTX2, 12k triangles, rebaked), grips fitted, portraits captured.
+
+**New models on the old ids** (id, name, row and stats kept; the models before them no longer ship). Eleven came as
+`Meshy_AI_Meshy_Merged_Animations.glb`, one name for all; each was matched from a contact sheet beside the character's old
+portrait and saved as `Meshy_AI_Meshy_Merged_Animations_<Drive id>.glb` (its manifest's `source.file`):
+
+| Character (look) | Drive id | What it is now |
+|---|---|---|
+| Hazmat Joe (`core.hazmat`) | 1qxEnlWpyAyv1mGKVpAQyWE4aPp6IRSoR | yellow hazmat suit and gas mask |
+| Inspector Bigotes (`core.inspector`) | 1yWb-2MjuOgFmCi6q_ZOCRgB1hMQYY06B | the robot mariachi: charro suit, sombrero, moustache |
+| Iron Knight (`core.knight`) | 1u3Vsb-lGE4-2RrWPIw361epdh17CojPP | dark iron plate armour |
+| Old Timer (`core.oldtimer`) | 1PoyiB3eCSJ2aymjpYbTwluOwOhHUdn7_ | white-haired old man in a worn suit |
+| Pharaoh Mummy Warrior (`core.pharaoh`) | 1DI-mq0cYGwCkEFlDv9HBHHTeJO5FU0rs | gold nemes, skull face with gold eyes |
+| The Mechanic (`core.mechanic`) | 1DD3rUCuM32BYVJRzpgk2WjupW5mFJFp7 | blue overalls, red cap, tool belt |
+| Azure Sentinel (`core.azuresentinel`) | 1qEXqlZWeLm3uYdjeOg5zvbw3VXQiXO4D | blue camouflage armour and a gas mask (the old model's recolour dropped) |
+| Flt. Lt. Ember (`core.ember`) | 1VoiKQgeOiAkk0lKz9UCtz8SiWtXcmxZ2 | olive flight suit and helmet |
+| Kenji (`core.resolvesoldier`) | 1K1bahVE0oQgvwgcYpsTZ__uB_i72_MDC | spiky-haired soldier in tactical gear |
+| Mummy Bot (`core.mummybot`) | 1Nt_448qp1xV9bDmt39I7MS73v3RD-9Kv | wrapped robot, metal limbs and cyan eyes under the bandages |
+| Stealth Operative (`core.stealthop`) | 1Mnirz5-gAoCfiF1YGdegjtuxPfmfBFYQ | black stealth suit, long ponytail |
+
+And Ricochet (`core.ricochet`: "Ricochet Pearlescent 15k"), Space Marine (`core.spacemarine`: "Alien Space Marine 15k",
+small as before) and Rourke (`core.rourke`: "Rourke Hobo Commando 15K"). Patches and Genghis Khan keep theirs (owner).
+The old models' hand-set fixes (hand scales, holds, grips, the Azure Sentinel's recolour, landmarks) went with them; the
+grip fit replaced them.
+
+**New characters:**
+
+| Character (look) | Row | Roulette signature | From |
+|---|---|---|---|
+| Slugger Boltsworth (`core.baseballbot`) | Machines, beside the rolling Baseball Robot (`CHARACTER_NEIGHBOURS`) | Baseball Bat | "robotic baseball player 10k", a biped |
+| Maestro Redcrest (`core.cardinal`) | Animalia, where the roster's other dressed-up birds are (Corvin Blackquill, Ace Featherstone) | Burst Rifle | "cardinal maestro 15k" |
+| Decimus Stonejaw (`core.gladiator`) | Historical, Rome's arena after Valeria Sandstorm | Spear | "rigged male gladiator" |
+| Nikola Tesla (`core.tesla`) | Historical, after Abraham Lincoln | Arc Caster | "TeslaRigged" |
+| Winston Churchill (`core.churchill`) | Historical, after Theodore Roosevelt | SMG | "ChurchillRigged" |
+| George S. Patton (`core.patton`) | Historical, after Winston Churchill | Revolver | "GeneralPattonRigged" |
+| Wisp Linenwick (`core.sheetghost`) | Horrors & Creatures; hovers | Freeze Ray | "TS2 Gliding Sheet Ghost 3D" (unrigged) |
+
+The famous real people in the row: Julius Caesar, Genghis Khan, George Washington, Benjamin Franklin, Abraham Lincoln,
+Nikola Tesla, Theodore Roosevelt, Winston Churchill, George S. Patton, Albert Einstein. Bot names and rank titles come
+from each one's row as for everyone (Historical's, Machines', Animalia's, Horrors').
+
+**The sheet ghost.** Meshy could not rig the download, which stands with its arms out level (a T-pose from the waist
+up) over a sheet that hides any legs. It is rigged here (the in-house path, "Rigging an unrigged download") onto the same
+rig every Meshy character rides, the skeleton Vanguard's Mixamo joints are mapped onto, with hand-set `landmarks` fitted
+to the T-posed arms (shoulders at 0.775 of its height, hands out to 0.525 either side) and its spine; the sheet below
+the waist rides the hips (`fixes.cloth`) and, as a hovering body (`locomotion: hover`, 0.3 m), everything the legs
+would hold rides the pelvis. Rebaked at 10k triangles (the download's own count).
+
+**Botboy hovers** (`locomotion: hover`, 0.3 m) like The Veiled Vanguard and Mujina; his model was not rebuilt.

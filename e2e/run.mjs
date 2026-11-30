@@ -4113,6 +4113,10 @@ async function editorSkyWeatherChecks(browser) {
   const undone = await page.evaluate(() => window.__editor.doc.weather?.fog ?? null);
   check(undone === 0, `Undo takes back one weather step (fog ${undone})`);
   await page.keyboard.press('Control+y');
+  // Ambience (map format v57): the map names its own bed, one undo step (campus: fix batch 2026-11-30b).
+  await page.selectOption('#ed-ambience', 'campus');
+  const amb = await page.evaluate(() => ({ doc: window.__editor.doc.ambience ?? null, undo: window.__editor.history.undoLabel ?? null }));
+  check(amb.doc === 'campus' && /Campus/.test(amb.undo ?? ''), `Ambience: Campus sets the map's bed (${JSON.stringify(amb)})`);
   // TEST: the match starts with the map's weather (and its time).
   await page.keyboard.press('F5');
   const playing = await page.waitForFunction(() => window.__cs?.local && window.__testStartMs, null, { timeout: T(90000) }).then(() => true, () => false);
@@ -6071,7 +6075,7 @@ async function offlineFlow(browser) {
   await until(async () => Math.abs(await yaw()) < 0.01, T(3000));
   check(Math.abs(await yaw()) < 0.01, 'and leaving Character Select faces them forward again');
   check((await page.evaluate(() => window.__front.screen)) === 'profile', 'Back from Character Select returns to Profile, where it was opened');
-  // One grid in sections by what a character is (the Chrono Crew after Outer Space, owner 2026-11-22; an Experimental section only while someone is in it, none since 2026-11-24) (a compact header each), a jump strip that lights the
+  // One grid in sections by what a character is (the Chrono Crew first since 2026-11-29, after Outer Space from 2026-11-22; Outer Space shown as Otherworldly; an Experimental section only while someone is in it, none since 2026-11-24) (a compact header each), a jump strip that lights the
   // section in view; Q / E scroll to the next / previous one, and so does scrolling with the wheel.
   await openChars();
   const layout = await page.evaluate(() => ({
@@ -6080,7 +6084,7 @@ async function offlineFlow(browser) {
     chips: [...document.querySelectorAll('.char-jump .char-chip')].map((c) => c.dataset.section),
     tabs: document.querySelectorAll('.characters .tabs .tab').length,
   }));
-  check(layout.secs.join() === 'soldiers,folk,space,chrono,legends,historical,animals,toys,holiday,machines,horror' && layout.chips.join() === layout.secs.join() && layout.heads && layout.tabs === 0, `Character Select is one grid in sections with a jump strip, no tabs (${layout.secs.join(', ')}; chips ${layout.chips.join(', ')})`);
+  check(layout.secs.join() === 'chrono,soldiers,folk,animals,toys,holiday,machines,historical,legends,space,horror' && layout.chips.join() === layout.secs.join() && layout.heads && layout.tabs === 0, `Character Select is one grid in sections with a jump strip, no tabs (${layout.secs.join(', ')}; chips ${layout.chips.join(', ')})`);
   const section = () => page.evaluate(() => ({ on: document.querySelector('.char-chip.on')?.dataset.section, top: Math.round(document.querySelector('.char-grid').scrollTop) }));
   const settled = async (want) => {
     await page.waitForFunction((w) => {
@@ -6094,8 +6098,8 @@ async function offlineFlow(browser) {
   await settled('soldiers');
   await page.keyboard.press('e');
   await page.keyboard.press('e');
-  const twoOn = await settled('space');
-  check(twoOn.on === 'space' && twoOn.top > 0, `E E scrolls the grid two sections on and the strip lights it (${JSON.stringify(twoOn)})`);
+  const twoOn = await settled('animals');
+  check(twoOn.on === 'animals' && twoOn.top > 0, `E E scrolls the grid two sections on and the strip lights it (${JSON.stringify(twoOn)})`);
   await page.keyboard.press('q');
   const back1 = await settled('folk');
   check(back1.on === 'folk', `Q scrolls back a section (${JSON.stringify(back1)})`);
@@ -6105,9 +6109,9 @@ async function offlineFlow(browser) {
   const g = await page.locator('.char-grid').boundingBox();
   await page.mouse.move(g.x + g.width / 2, g.y + g.height / 2);
   await page.mouse.wheel(0, -100000);
-  await page.waitForFunction(() => document.querySelector('.char-grid').scrollTop === 0 && document.querySelector('.char-chip.on')?.dataset.section === 'soldiers', null, { timeout: T(5000) }).catch(() => {});
+  await page.waitForFunction(() => document.querySelector('.char-grid').scrollTop === 0 && document.querySelector('.char-chip.on')?.dataset.section === 'chrono', null, { timeout: T(5000) }).catch(() => {});
   const wheeled = await section();
-  check(wheeled.on === 'soldiers' && wheeled.top === 0, `the mouse wheel scrolls across sections and the strip follows (${JSON.stringify(wheeled)})`);
+  check(wheeled.on === 'chrono' && wheeled.top === 0, `the mouse wheel scrolls across sections and the strip follows (${JSON.stringify(wheeled)})`);
   // Arrows move over the portraits and on across a section's end: Down from the last row of Soldiers lands in Everyday Folk.
   const lastSoldier = await page.$eval('.char-sec[data-section="soldiers"] .char-tile:last-child', (t) => t.dataset.look);
   await page.focus(`.char-tile[data-look="${lastSoldier}"]`);
@@ -6361,6 +6365,28 @@ async function offlineFlow(browser) {
   await page.waitForFunction(() => window.__audio.stats.played > 0, null, { timeout: T(20000) }).catch(() => {});
   const played = await page.evaluate(() => window.__audio.stats.played);
   check(played > 0, `match events play sounds (${played} played)`);
+  // Layered explosions (audio/explosionLayers.ts): a rocket-sized blast 30 m off plays its body, a fading crack, the
+  // far rumble a sound-travel later (30 m / 343 m/s) under a low-pass, and debris; only the body captions.
+  const boom = await page.evaluate(() => {
+    const a = window.__audio;
+    const heard = [];
+    const play = a.play;
+    a.play = function (id, o = {}) {
+      heard.push({ id, delay: o.delay ?? 0, lowpass: o.lowpass ?? 20000, caption: o.caption ?? null });
+      return play.call(this, id, o);
+    };
+    const before = a.stats.played + a.stats.dropped;
+    const e = a.earAt;
+    try {
+      window.__cs.sfx.event({ e: 'explode', s: -1, p: [e.x + 30, e.y, e.z], r: 6 }, () => [], performance.now());
+    } finally {
+      a.play = play;
+    }
+    return { heard, mixed: a.stats.played + a.stats.dropped - before };
+  });
+  const rumble = boom.heard.find((h) => h.delay > 0.05 && h.lowpass < 20000);
+  const bodies = boom.heard.filter((h) => h.caption === null);
+  check(boom.heard.length >= 4 && boom.mixed >= 4 && bodies.length === 1 && boom.heard.filter((h) => h.caption === 'explosion.debris').length === boom.heard.length - 1 && !!rumble && Math.abs(rumble.delay - 30 / 343) < 0.01, `a big blast plays its layers: body, crack, delayed low-passed rumble, debris (${JSON.stringify(boom)})`);
   // The owner's announcer lines load after the game's sounds, and decode (Ogg Opus).
   await page.waitForFunction(() => window.__audio.stats.voice + window.__audio.stats.voiceFailed >= 38, null, { timeout: T(30000) }).catch(() => {});
   const voice = await page.evaluate(() => ({ voice: window.__audio.stats.voice, failed: window.__audio.stats.voiceFailed }));
@@ -6884,6 +6910,54 @@ async function iphoneContext(browser, viewport = IPHONE_SIDEWAYS, screen = { wid
   return browser.newContext({ viewport, screen, hasTouch: true, isMobile: true, deviceScaleFactor: 2, userAgent: IPHONE_UA });
 }
 
+/**
+ * St. Jasper's on an iPad at High (QUEUE Bugs, 2026-11-28; game/deviceBudget.ts, docs/LOADING.md "Small-memory
+ * devices"): Safari's desktop-mode user agent with touch points is an iPad, so it gets the 1024 texture tier and a GPU
+ * budget; one of the map's kit files comes broken on its first request and is tried again, not left a hole in a building.
+ */
+const IPAD_SAFARI_UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15';
+async function ipadFlow(browser) {
+  const ctx = await browser.newContext({ viewport: { width: 1366, height: 905 }, screen: { width: 1366, height: 1024 }, hasTouch: true, userAgent: IPAD_SAFARI_UA });
+  await ctx.addInitScript(() => {
+    localStorage.setItem('tiletrigger.graphics', 'high');
+    Object.defineProperty(Navigator.prototype, 'maxTouchPoints', { get: () => 5 });
+  });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  // (Babylon's own requests already retry a dropped connection: a file that arrives but won't load, as a decode that
+  // failed for memory, is ours to try again.)
+  let dropped = null;
+  await page.route(/\/kit\/[^?]*\.glb/, (route) => {
+    if (dropped) return route.continue();
+    dropped = new URL(route.request().url()).pathname;
+    return route.fulfill({ status: 200, contentType: 'model/gltf-binary', body: 'glTF, cut short' });
+  });
+  await page.goto(`${CLIENT}/?offline=st_johns&test=1&god=1&bots=1`);
+  const budget = await page.waitForFunction(() => window.__deviceBudget?.(), null, { timeout: T(60000), polling: 500 }).then((h) => h.jsonValue());
+  check(budget.kind === 'ipad' && budget.textureCap === 1024 && budget.gpuBudgetMB > 0, `an iPad's Safari gets the 1024 texture tier and a GPU budget (${JSON.stringify(budget)})`);
+  // (Polled once a second, not each frame: St. Jasper's at High draws a frame slowly on SwiftShader.)
+  await page.waitForFunction(() => window.__cs?.phase?.() && window.__cs.phase() !== 'waiting' && window.__cs.phase() !== 'countdown', null, { timeout: T(240000), polling: 1000 });
+  // (Its first try waited its turn behind the characters' files; on a busy runner the retry comes in minutes later.)
+  const recovered = await page
+    .waitForFunction((path) => window.__cs.view.models.loadStats.recovered.some((p) => path.endsWith(p)), dropped ?? '-', { timeout: T(240000), polling: 1000 })
+    .then(() => true, () => false);
+  const stats = await page.evaluate(() => window.__cs.view.models.loadStats);
+  check(!!dropped && recovered && !stats.failed.length, `a kit file broken on its first request (${dropped}) comes in on a retry, and no model failed for good (${JSON.stringify(stats)})`);
+  const tex = await page.evaluate(() => {
+    const engine = window.__cs.view.scene.getEngine();
+    // Textures a model file brought (their URLs name its folder); render targets and textures made in code aside.
+    const files = engine.getLoadedTexturesCache().filter((t) => /\/(characters|models|kit|props|packs|city|env|gear)\//.test(t.url ?? ''));
+    return { n: files.length, largest: Math.max(0, ...files.map((t) => Math.max(t.width, t.height))), held: [...window.__cs.view.viewmodelPaths.values()] };
+  });
+  check(tex.n > 0 && tex.largest <= 1024, `no model's texture on the card is over 1024 px (${tex.n} textures, the largest ${tex.largest})`);
+  check(!tex.held.some((p) => /\.high\.glb$/.test(p)), `the guns in your hands are their Medium copies, not High's (${tex.held.join(', ')})`);
+  // (SwiftShader draws a frame of St. Jasper's at High slowly.)
+  await page.screenshot({ path: `${ARTIFACTS}/ipad-stjohns.png`, timeout: T(30000) }).catch((e) => console.log(`ipad: no picture (${e.message.split('\n')[0]})`));
+  check(!errors.length, `no page errors on the iPad (${errors.slice(0, 3).join(' | ')})`);
+  await ctx.close();
+}
+
 async function iphoneFlow(browser) {
   const ctx = await iphoneContext(browser);
   const page = await ctx.newPage();
@@ -7139,7 +7213,7 @@ async function mobileMenus(browser) {
         const p = document.getElementById('quick-play').getBoundingClientRect();
         return { inside: p.left >= 0 && p.right <= innerWidth + 1 && p.top >= 0 && p.bottom <= innerHeight + 1, cards: document.querySelectorAll('#quick-play .qp-mode').length };
       });
-      check(qp.inside && qp.cards === 3, `${label}: Quick Play shows TDM, DM and Pick a map, inside the screen (${JSON.stringify(qp)})`);
+      check(qp.inside && qp.cards === 4, `${label}: Quick Play shows TDM, DM, Horde and Pick a map, inside the screen (${JSON.stringify(qp)})`);
       await page.tap('#qp-pick');
       await page.waitForSelector('#match-setup', { timeout: T(10000) });
       const narrow = w <= 900;
@@ -8337,13 +8411,20 @@ async function blastviewFlow(browser) {
     self.__bvPin = setInterval(pin, 1000 / 60);
   });
   await page.evaluate(() => Object.assign(window.__cs.input, { yaw: Math.PI, pitch: -0.12 }));
-  // The explosion pack in, and the view settled on the room.
+  // The explosion pack in, the view settled on the room, and the start's effects warm-up over (a slow runner finishes it
+  // after the start: its out-of-sight plays count against the one-shot cap, and the blast was refused).
   const ready = await page.waitForFunction(() => {
     const e = window.__cs.view.cameraPosition();
-    return Math.abs(e.z + 18) < 0.2 && window.__cs.view.vfxReady?.('explosion_fx') !== false;
-  }, null, { timeout: T(30000) }).then(() => true, () => false);
+    return Math.abs(e.z + 18) < 0.2 && window.__cs.view.vfxReady?.('explosion_fx') !== false && !!window.__cs.view.prewarmed;
+  }, null, { timeout: T(60000) }).then(() => true, () => false);
   check(ready, 'you stand in the room, the explosion effects loaded');
   await frames(page, 20);
+  // Every one-shot effect played before the blast over (the spawns' and any shots' before the bots were held) before
+  // the clock is frozen: frozen, they never end, and past the cap (6 on low graphics: GodotVfx.play) the blast fell
+  // back to the plain fireball, so "the launcher's explosion effect plays (Reduce flashing on)" failed and the
+  // picture was not the effect's (train run 46253768007, check/range-picker 46172378962; the off half passed after
+  // the 3 s between the two).
+  await page.waitForFunction(() => window.__cs.view.vfx.count - window.__cs.view.vfx.loopCount === 0, null, { polling: 100, timeout: T(20000) }).catch(() => {});
   const grab = (n) =>
     page.evaluate(([n, W, H]) => {
       const thrown = [];
@@ -8376,10 +8457,11 @@ async function blastviewFlow(browser) {
       const v = window.__cs.view;
       const e = v.cameraPosition();
       const before = v.vfx.count;
+      const oneShots = before - v.vfx.loopCount;
       v.explosion({ x: e.x, y: e.y - 1.3, z: e.z - 0.5 }, 4.5, 'core.launcher');
-      return v.vfx.count > before;
+      return { ok: v.vfx.count > before, oneShots };
     });
-    check(played, `the launcher's explosion effect plays (Reduce flashing ${on ? 'on' : 'off'})`);
+    check(played.ok, `the launcher's explosion effect plays (Reduce flashing ${on ? 'on' : 'off'}; one-shot effects already playing: ${played.oneShots})`);
     const rows = [];
     for (const f of [1, 2, 3, 4, 6, 8, 10, 13, 16, 20, 25, 30, 40, 50]) {
       const at = rows.length ? f - rows.at(-1).f : f;
@@ -9003,6 +9085,35 @@ async function teamsFlow(browser) {
     const team = (n) => m.teams.findIndex((t) => t.id === m.combatants().find((c) => c.name === n)?.faction);
     return { clank: team('Sir Clank'), orion: team('Capt. Orion'), look: m.combatants().find((c) => c.name === 'Sir Clank')?.look };
   });
+  // Assists in every mode (docs/GAME_MODES.md, "Assists"): you hurt an enemy, a bot downs it: your assist (the
+  // board's A, the feed's small "+ you", a quiet Assist note), the bot's kill; the team score stays kills.
+  const assist = await sim(page, (m, me) => {
+    const foe = m.combatants().find((c) => c.alive && m.hostile(me, c) && !c.npc);
+    const other = m.combatants().find((c) => c.alive && c !== me && c !== foe && !c.npc && m.hostile(c, foe));
+    if (!foe || !other) return null;
+    const team = () => m.teamScores().get(me.faction) ?? 0;
+    const before = { mine: team(), a: me.assists };
+    m.damage(foe, 5, me, 'core.rifle');
+    m.kill(foe, other, 'core.rifle');
+    return { before, after: { mine: team(), a: me.assists }, sameSide: other.faction === me.faction };
+  });
+  const assistShown = await page.waitForFunction(() => document.querySelector('#assist-note.on') && document.querySelector('#feed .feed-as'), null, { timeout: T(5000) }).then(() => true, () => false);
+  // (A tap of Tab shows the board; under load a tap can be missed, so tap again while it stays hidden.)
+  for (let i = 0; i < 3; i++) {
+    await page.keyboard.press('Tab');
+    if (await page.waitForFunction(() => !document.getElementById('scoreboard').hidden, null, { timeout: T(2500) }).then(() => true, () => false)) break;
+  }
+  const myA = await page.waitForFunction(() => {
+    const row = document.querySelector('#scoreboard .sb-row.me');
+    const cells = row ? [...row.children].map((c) => c.textContent) : [];
+    const hd = [...(document.querySelector('#scoreboard .sb-row.sb-hd')?.children ?? [])].map((c) => c.textContent);
+    const i = hd.indexOf('A');
+    return !document.getElementById('scoreboard').hidden && i > 0 && hd[i - 1] === 'K' && hd[i + 1] === 'D' && cells[i] === '1' ? cells[i] : false;
+  }, null, { timeout: T(5000) }).then((h) => h.jsonValue(), () => null);
+  if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/assists-scoreboard.png` }).catch(() => {});
+  if (await page.evaluate(() => !document.getElementById('scoreboard').hidden)) await page.keyboard.press('Tab');
+  check(!!assist && assist.after.a === assist.before.a + 1 && assist.after.mine === assist.before.mine + (assist.sameSide ? 1 : 0), `your hit on an enemy a bot downs is your assist, and the team score counts only the kill (${JSON.stringify(assist)})`);
+  check(assistShown && myA === '1', `the assist shows: the feed's assister, a quiet Assist note, the scoreboard's K / A / D (${assistShown}, A ${myA})`);
   check(sides.clank === 0 && sides.orion === 1 && sides.look === 'core.knight', `the set's bots play on their teams in their looks (${JSON.stringify(sides)})`);
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
   await page.context().close();
@@ -9259,7 +9370,7 @@ async function botCastFlow(browser) {
   await page.waitForSelector('#arcade-cast', { timeout: T(5000) });
   // The eleven bot types as tick-boxes, all ticked (Sandgate: all), then the options as switches (owner, 2026-11-19).
   const offered = await page.evaluate(() => ({ types: [...document.querySelectorAll('#arcade-cast input[data-type]')].map((b) => `${b.dataset.type}:${b.checked ? 1 : 0}`), ranks: document.getElementById('arcade-ranks')?.checked, names: document.getElementById('arcade-names')?.checked }));
-  check(offered.types.join() === 'army:1,agency:1,folk:1,space:1,legends:1,historical:1,animals:1,toys:1,holiday:1,machines:1,horror:1' && offered.ranks === false && offered.names === true, `the Bots & AI tab offers the eleven bot types, all ticked, and the Ranks & badges (off) and Themed names (on) switches (${JSON.stringify(offered)})`);
+  check(offered.types.join() === 'army:1,agency:1,folk:1,animals:1,toys:1,holiday:1,machines:1,historical:1,legends:1,space:1,horror:1' && offered.ranks === false && offered.names === true, `the Bots & AI tab offers the eleven bot types, all ticked, and the Ranks & badges (off) and Themed names (on) switches (${JSON.stringify(offered)})`);
   // Unticking all but one keeps one (the last can't go); None, then Soldiers: Army only.
   await page.evaluate(() => document.getElementById('arcade-cast-none').click());
   await page.evaluate(() => document.getElementById('arcade-cast-army').click());
@@ -11479,6 +11590,17 @@ async function passengerChecks(browser) {
       window.__played.push({ id, at: o.at ? { x: o.at.x, y: o.at.y, z: o.at.z } : null });
       play(id, o);
     };
+    // Loops too (engines are recorded loops since sound pass 2; asked for every frame until audio can play them).
+    const loop = audio.loop.bind(audio);
+    audio.loop = (id, o = {}) => {
+      window.__played.push({ id, at: o.at ? { x: o.at.x, y: o.at.y, z: o.at.z } : null });
+      const h = loop(id, o);
+      // A loop is asked for only until it starts: once audio is unlocked and the engine's file loaded (lazy, so
+      // sometimes before the ride's window opens), the playing loop is what's checked (__looping below).
+      if (h) h.unplaced = !o.at;
+      return h;
+    };
+    window.__looping = (prefix) => [...audio.loops].filter((h) => h.id.startsWith(prefix) && h.unplaced && !h.stopped).length;
   });
   // You at the wheel of the south buggy at its spawn, facing up the canyon (open ground for 70 m); a bot (drawn as a
   // character) beside you.
@@ -11574,9 +11696,10 @@ async function passengerChecks(browser) {
     }
     const heard = await page.evaluate((r) => {
       const m = window.__cs.mounts.mounts.get(r.index);
-      // Footsteps from you (unpositioned) or from anyone at the buggy; the engine, yours unpositioned.
+      // Footsteps from you (unpositioned) or from anyone at the buggy; the engine, yours unpositioned: asked for in
+      // the window (audio not yet able to play it) or playing now (started before it).
       const near = (at) => !at || (m && Math.hypot(at.x - m.shown.pos.x, at.z - m.shown.pos.z) < 6);
-      return { steps: window.__played.filter((s) => s.id === 'footstep' && near(s.at)).length, engine: window.__played.filter((s) => s.id === 'vehicle.engine' && !s.at).length };
+      return { steps: window.__played.filter((s) => s.id === 'footstep' && near(s.at)).length, engine: window.__played.filter((s) => s.id.startsWith('vehicle.engine') && !s.at).length + window.__looping('vehicle.engine') };
     }, ride);
     await page.evaluate(() => (window.__autoInput = { buttons: 0 }));
     const me = sample.me;
@@ -13047,7 +13170,7 @@ async function newplayerFlow(browser) {
   const qpScorebar = playing ? await page.waitForFunction(() => { const el = document.getElementById('scorebar'); return !!el && getComputedStyle(el).display !== 'none' && el.getBoundingClientRect().width > 0 && /You/.test(document.getElementById('sb-left').textContent); }, null, { timeout: T(30000) }).then(() => true, () => false) : false;
   const qpBar = await page.evaluate(() => { const el = document.getElementById('scorebar'); return el ? { display: getComputedStyle(el).display, width: el.getBoundingClientRect().width, left: document.getElementById('sb-left').textContent } : null; });
   check(qpScorebar, `after the tutorial, a Deathmatch shows its score bar again (You / Leader) (${JSON.stringify(qpBar)})`);
-  check(choice.join() === 'core.tdm,core.deathmatch,qp-pick' && !!qp && qp.mode === 'core.deathmatch' && ['crossroads', 'bunker_cross', 'halcyon_station'].includes(qp.map) && qp.fill >= 8 && qp.setup.skill === 'normal' && qp.saved?.mode === 'core.deathmatch', `Quick Play → Deathmatch starts a match against normal bots on one of its maps (${JSON.stringify(qp && { map: qp.map, mode: qp.mode, fill: qp.fill, saved: qp.saved })})`);
+  check(choice.join() === 'core.tdm,core.deathmatch,core.horde,qp-pick' && !!qp && qp.mode === 'core.deathmatch' && ['crossroads', 'bunker_cross', 'halcyon_station'].includes(qp.map) && qp.fill >= 8 && qp.setup.skill === 'normal' && qp.saved?.mode === 'core.deathmatch', `Quick Play → Deathmatch starts a match against normal bots on one of its maps (${JSON.stringify(qp && { map: qp.map, mode: qp.mode, fill: qp.fill, saved: qp.saved })})`);
   await page.goto(`${CLIENT}/?test=1&name=Tester`);
   await page.waitForFunction(() => window.__front && !document.getElementById('menu').hidden, null, { timeout: T(60000) });
   await page.click('#nav-quick');
@@ -14362,11 +14485,9 @@ async function freshChecked(page, where) {
 }
 
 async function charactersFlow(browser, part = 0) {
+  if (part === 4) return farBodies(browser);
   if (part === 3) return supportHands(browser);
-  if (part === 2) {
-    await gripsInPlay(browser);
-    return farBodies(browser);
-  }
+  if (part === 2) return gripsInPlay(browser);
   const page = await (await browser.newContext({ viewport: { width: 960, height: 540 } })).newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
@@ -14890,16 +15011,22 @@ async function farBodies(browser) {
     const c = m.combatants().find((x) => x.slot === s);
     if (c && looks[i] && c.look !== looks[i]) m.swapLook(c, looks[i]);
   }), [setup.slots, looks]);
-  const dealt = () => page.evaluate(([slots, looks]) => slots.filter((s, i) => {
-    const a = window.__cs.view.avatars.get(s);
-    return !looks[i] || (!!a?.anim?.ch && JSON.parse(a.specKey).look === looks[i] && a.anim.current === 'run');
-  }).length, [setup.slots, looks]);
-  await until(async () => (await dealt()) >= setup.slots.length, T(120000));
+  // Dealt: every runner wears its look, loaded, and 8 of the 10 are running (as the gait checks above ask). Not all
+  // ten: one whose circle crosses a dip reads airborne (jump_air) as long as it runs there, so "all running" never
+  // came and this waited out its whole timeout on every run (2 min on a desk, 6 on CI: most of the old characters3).
+  const dealt = () => page.evaluate(([slots, looks]) => {
+    const on = slots.map((s, i) => {
+      const a = window.__cs.view.avatars.get(s);
+      return { worn: !!a?.anim?.ch && (!looks[i] || JSON.parse(a.specKey).look === looks[i]), run: a?.anim?.current === 'run' };
+    });
+    return on.every((o) => o.worn) && on.filter((o) => o.run).length >= Math.min(8, slots.length);
+  }, [setup.slots, looks]);
+  await until(dealt, T(120000));
   // (A few tries: on a slow runner the dealt looks can still be loading, or out of view, the first time.)
   let r2 = await wholeBodies(page, 12, setup.slots);
   for (let i = 0; i < 3 && !r2.heights.some((h) => h.look === 'core.hyena'); i++) {
     await page.evaluate((yaw) => (window.__cs.input.yaw = yaw), setup.yaw);
-    await until(async () => (await dealt()) >= setup.slots.length, T(30000));
+    await until(dealt, T(30000));
     r2 = await wholeBodies(page, 12, setup.slots);
   }
   const shared = await page.evaluate((slots) => slots.flatMap((s) => {
@@ -14941,6 +15068,14 @@ async function gripsInPlay(browser) {
   await page.goto(`${CLIENT}/?offline=canyon&gamemode=core.deathmatch&bots=12&look=core.dapper&test=1&god=1`);
   await page.waitForFunction(() => window.__cs?.local?.alive && window.__cs.phase() === 'playing' && window.__cs.view.gripReport().local, null, { timeout: T(120000) });
   await fight(page).catch(() => {});
+  // No end to the round: with a dozen bots a Deathmatch round reaches its score limit in about two minutes (headless,
+  // seeded), and the next round spawns everyone afresh with the spawn loadout, the rifle in hand: a gun the flow had
+  // just handed over was gone with no key pressed (the scope check's marksman, run 42679874806; the Laser Rifle's
+  // optic, train run 46141903583). farBodies stops the round the same way.
+  await sim(page, (m) => {
+    m.phaseEndTick = Infinity;
+    m.rules.scoreLimit = 0;
+  });
   const misses = [];
   const step = async (label, act) => {
     await act();
@@ -14992,7 +15127,8 @@ async function gripsInPlay(browser) {
   });
   // On CI the rifle sometimes came back in your hands a few seconds after the give (twice in one run, 2026-11-09:
   // marksman at 0.1 s, rifle at 0.7 s with no key pressed), and pressing 3 then only asked for the rifle again
-  // ("asked 3", run 42679874806). So the give is repeated until the marksman is held, drawn and raised.
+  // ("asked 3", run 42679874806): the round had ended and the next one spawned you with its loadout (the round is
+  // no longer ended above). The give is still repeated until the marksman is held, drawn and raised.
   const marksmanUp = () => window.__cs.local.weapon?.id === 'core.marksman' && window.__cs.view.viewWeapon === 'core.marksman' && !!window.__cs.view.viewmodel && window.__cs.local.raiseTicks === 0;
   for (let i = 0; i < 6 && !(await page.evaluate(marksmanUp)); i++) {
     if ((await page.evaluate(() => window.__cs.local.weapon?.id)) !== 'core.marksman') await page.evaluate(() => window.__give('core.marksman'));
@@ -15115,12 +15251,34 @@ async function gripsInPlay(browser) {
   check(bots.length > 0 && badBots.length <= Math.floor(bots.length / 4), `bots' hands are drawn on their guns near and far (${bots.length - badBots.length} of ${bots.length}; off: ${badBots.map((b) => `${b.slot} at ${b.dist} m: ${b.r === null ? '-' : (b.r * 100).toFixed(0)} cm`).join(', ') || 'none'})`);
   // The grapple's rope leaves the launcher's muzzle (it used to start under the eye, out of your chest).
   await page.evaluate(() => window.__give('core.grapple'));
+  // Ready to fire: in your hands and raised, its kept copy the one drawn, its sharper copy in (Medium and High), and
+  // the fired look (view.spent) built under that copy. Fired before then, the claw check failed with nothing shown
+  // ("claw gone (null)"): the shot came while the kept copy was still loading (spendViewmodel had no copy to swap) or
+  // while its sharper copy was coming in (the spent model made on the old copy went with it).
+  const grappleReady = () => {
+    const v = window.__cs.view;
+    const def = window.__cs.local.weapon;
+    if (def?.id !== 'core.grapple' || v.viewWeapon !== 'core.grapple' || !v.viewmodel || window.__cs.local.raiseTicks !== 0) return false;
+    const kept = v.viewmodels.get(def.id);
+    const sharp = v.heldTier !== 'low' && def.view.held?.[v.heldTier];
+    return kept?.node === v.viewmodel && (!sharp || v.viewmodelPaths.get(def.id) === sharp);
+  };
   // (Key 8: Melee & gadgets, the grapple's category; again goes on through it.)
   for (let i = 0; i < 4 && (await page.evaluate(() => window.__cs.view.viewWeapon)) !== 'core.grapple'; i++) {
     await page.keyboard.press('Digit8');
-    await sleep(600);
+    await page.waitForFunction(() => window.__cs.view.viewWeapon === 'core.grapple', null, { timeout: T(3000) }).catch(() => {});
   }
-  await sleep(500);
+  await page.waitForFunction(grappleReady, null, { timeout: T(30000) }).catch(() => {});
+  const spentIn = await page.evaluate(
+    (wait) => {
+      const v = window.__cs.view;
+      const made = v.viewmodel && v.spentViews?.get(v.viewmodel);
+      return made ? Promise.race([made.then(() => true, () => false), new Promise((done) => setTimeout(() => done(false), wait))]) : false;
+    },
+    T(30000),
+  );
+  const readyState = await page.evaluate(() => ({ held: window.__cs.view.viewWeapon, path: window.__cs.view.viewmodelPaths.get('core.grapple'), tier: window.__cs.view.heldTier }));
+  await page.evaluate(() => (window.__cs.view.spentShown = null));
   await sim(page, (m, me) => {
     const p = me.move.pos;
     const yaw = me.yaw ?? 0;
@@ -15130,8 +15288,8 @@ async function gripsInPlay(browser) {
   const rope = await page.evaluate(() => window.__cs.view.lastRope);
   check(!!rope?.muzzle, `the grapple's rope starts at the launcher's muzzle (${JSON.stringify(rope)})`);
   // Fired, your grapple gun shows its claw gone (view.spent) until it can fire again.
-  const spent = await page.waitForFunction(() => window.__cs.view.spentShown === 'core.grapple', null, { timeout: T(5000) }).then(() => true, () => false);
-  check(spent, `the fired grapple gun shows its claw gone (${await page.evaluate(() => window.__cs.view.spentShown)})`);
+  const spent = await page.waitForFunction(() => window.__cs.view.spentShown === 'core.grapple', null, { timeout: T(10000) }).then(() => true, () => false);
+  check(spent, `the fired grapple gun shows its claw gone (${await page.evaluate(() => window.__cs.view.spentShown)}; before the shot: ${JSON.stringify({ ...readyState, spentModel: spentIn })})`);
   await freshChecked(page, 'in play, your own hands and the bots');
   check(errors.length === 0, `no page errors in play (${errors.join('; ')})`);
   await page.context().close();
@@ -15581,6 +15739,33 @@ async function practicerangeFlow(browser) {
   const text = await read();
   check(/^(Body|Head|Legs) · 1[5-9] m · \d+ · \d+ hits? to down$/.test(text ?? ''), `a round into the 10 m target (about 17 m from the spawn behind the line) reads out the hit (${text})`);
   if (pics) await page.screenshot({ path: `${pics}/practice-hit.png` });
+  // Mantle and vault (sim/moves.ts MANTLE): the slide lane's low cover (1 m, x -58.3..-57.7, z -31.5..-28.5) at a run,
+  // jump held: over it, on the host and in this page's own prediction alike. Then the peek wall (3 m): out of reach.
+  await sim(page, (m, me) => void (me.move = { pos: { x: -63, y: 0.05, z: -30 }, velY: 0, grounded: false }));
+  await page.waitForFunction(() => Math.abs(window.__cs.local.state.pos.x + 63) < 0.5, null, { timeout: T(10000) }).catch(() => {});
+  await page.evaluate(() => {
+    window.__cs.input.yaw = Math.PI / 2;
+    window.__cs.input.pitch = 0;
+    window.__autoInput = { forward: 1, buttons: 128 | 1 };
+  });
+  // Over the top (feet above the cover's 1 m while crossing it), then past it.
+  let over = 0;
+  let past = false;
+  const t0v = Date.now();
+  while (Date.now() - t0v < T(15000) && !past) {
+    const p = await sim(page, (m, me) => [me.move.pos.x, me.move.pos.y]).catch(() => null);
+    if (p && p[0] > -59 && p[0] < -57) {
+      if (pics && p[1] > 0.9 && over <= 0.9) await page.screenshot({ path: `${pics}/practice-vault.png` });
+      over = Math.max(over, p[1]);
+    }
+    if (p && p[0] > -56) past = true;
+  }
+  const vaulted = past && over > 0.9;
+  await page.evaluate(() => (window.__autoInput = { buttons: 0 }));
+  await frames(page, 20);
+  const agree = await page.evaluate(() => window.__cs.local.state.pos.x);
+  const host = await sim(page, (m, me) => me.move.pos.x);
+  check(vaulted && Math.abs(agree - host) < 0.5, `jump held at a run vaults the slide lane's low cover, the host and this page agreeing (over at ${over.toFixed(2)} m, past ${past}; host x ${host?.toFixed?.(2)}, page x ${agree?.toFixed?.(2)})`);
   // Leaving: the pause menu's "Leave the range" (played without the mouse, nothing holds Esc here) goes back to the menu.
   const exitLabel = await page.textContent('#exitmatch').catch(() => '');
   await page.evaluate(() => document.getElementById('exitmatch').click());
@@ -15588,6 +15773,46 @@ async function practicerangeFlow(browser) {
   check(exitLabel === 'Leave the range' && back, `the pause menu's "Leave the range" goes back to the menu (${exitLabel}, ${back})`);
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
   await context.close();
+}
+
+/**
+ * The ranges' weapon picker (game/rangePicker.ts; owner, 2026-11-28): open it (P on a keyboard, the Guns button by
+ * touch), pick a weapon by its tile, see it in hand without the map loading again, and fire it (a round leaves the
+ * magazine). Returns what it saw. `pics`/`name`: a picture with it open.
+ */
+async function rangePick(page, id, { tap = false, snap = null } = {}) {
+  const map = await page.evaluate(() => window.__cs.map);
+  const matchBefore = await sim(page, (m) => m.seed);
+  if (tap) {
+    const at = await page.evaluate(() => {
+      const r = document.getElementById('tc-guns')?.getBoundingClientRect();
+      return r && r.width ? { x: r.x + r.width / 2, y: r.y + r.height / 2 } : null;
+    });
+    if (at) await page.touchscreen.tap(at.x, at.y);
+  } else await page.keyboard.press('KeyP');
+  const opened = await page.waitForFunction(() => !document.getElementById('range-picker')?.hidden && document.querySelectorAll('#range-picker .rp-tile').length > 50, null, { timeout: T(20000) }).then(() => true, () => false);
+  const layout = opened ? await page.evaluate(() => {
+    const r = document.getElementById('range-picker').getBoundingClientRect();
+    const tile = document.querySelector('#range-picker .rp-tile')?.getBoundingClientRect();
+    return { fits: r.left >= 0 && r.top >= 0 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1, tile: !!tile && tile.width > 60, sections: document.querySelectorAll('#range-picker .rp-sec').length, stats: [...document.querySelectorAll('#range-picker .rp-tile small')].filter((s) => /\d+ (dmg|rpm)|\d+ m/.test(s.textContent)).length >= 50, pause: !document.getElementById('pause').hidden, scroll: document.documentElement.scrollWidth <= innerWidth };
+  }) : null;
+  if (snap) await snap();
+  const tile = page.locator(`#range-picker .rp-sec:not([data-section="favs"]) .rp-tile[data-weapon="${id}"]`);
+  await tile.scrollIntoViewIfNeeded().catch(() => {});
+  // (Forced: a CPU-drawn page's frames are too slow for Playwright's "stable" check over the live game behind it.)
+  if (tap) await tile.tap({ force: true }).catch(() => {});
+  else await tile.click({ force: true }).catch(() => {});
+  const closed = await page.waitForFunction(() => document.getElementById('range-picker')?.hidden, null, { timeout: T(20000) }).then(() => true, () => false);
+  // Back in play without the mouse (a headless page never takes it): touch play, as the flows play.
+  if (!tap) await playWithoutMouse(page);
+  const held = await page.waitForFunction((w) => window.__cs.view.heldWeapon === w, id, { timeout: T(30000) }).then(() => true, () => false);
+  const mag = () => sim(page, (m, me) => me.weapons.get(me.current)?.mag ?? 0);
+  const before = await mag();
+  await page.evaluate(() => (window.__autoInput = { buttons: 2 }));
+  const fired = await until(async () => (await mag()) < before, T(10000)).then(() => true, () => false);
+  await page.evaluate(() => (window.__autoInput = { buttons: 0 }));
+  const same = (await page.evaluate(() => window.__cs.map)) === map && (await sim(page, (m) => m.seed)) === matchBefore;
+  return { opened, layout, closed, held, fired, same };
 }
 
 /**
@@ -15635,6 +15860,30 @@ async function armoryFlow(browser) {
     const sniper = await shownIs(page, 'core.sniper');
     const panel = await page.evaluate(() => ({ name: document.querySelector('#armory-info h3')?.textContent, bars: document.querySelectorAll('#armory-stats .stat-row').length, sights: !!document.querySelector('.armory-sights') }));
     check(sniper && /sniper/i.test(panel.name ?? '') && panel.bars >= 5 && panel.sights, `a tile shows its weapon, with its name, stat bars and sights (${JSON.stringify(panel)})`);
+    // Attachments (content/attachments.json): a suppressor picked on its muzzle goes on the gun shown and is kept with the optic picks.
+    await page.selectOption('#armory-attach-muzzle', 'suppressor').catch(() => {});
+    const fitted = await page.waitForFunction(() => window.__front.scene.scene.transformNodes.some((n) => n.name === 'attachment_muzzle' && n.getChildMeshes().length > 0), null, { timeout: T(30000) }).then(() => true, () => false);
+    const kept = await page.evaluate(() => JSON.parse(localStorage.getItem('tiletrigger.optics') ?? '{}')['core.sniper-mz'] ?? null);
+    check(fitted && kept === 'suppressor', `the Sniper Rifle takes a suppressor on its muzzle in the Armory: drawn on the gun (${fitted}), kept with the picks (${kept})`);
+    await page.selectOption('#armory-attach-muzzle', '').catch(() => {});
+    // The Gunsmith (docs/ARSENAL.md, "Gunsmith"): the gun's slots on one page, the gun turning by itself; a pick goes on
+    // the gun and moves its stats against its own; Esc back to the Armory.
+    await page.click('#armory-gunsmith');
+    const smithOpen = await page.waitForFunction(() => !document.getElementById('gunsmith')?.hidden && document.getElementById('armory-grid')?.hidden && document.querySelectorAll('#gunsmith .gunsmith-slot').length >= 3, null, { timeout: T(10000) }).then(() => true, () => false);
+    const slots = await page.evaluate(() => [...document.querySelectorAll('#gunsmith .gunsmith-slot')].map((c) => c.dataset.slot));
+    const ya = await yaw(page);
+    await frames(page, 30);
+    const yb = await yaw(page);
+    await page.click('#gunsmith .gunsmith-slot[data-slot="muzzle"]').catch(() => {});
+    await page.click('#gunsmith .gunsmith-choice[data-choice="compensator"]').catch(() => {});
+    const smithFitted = await page.waitForFunction(() => window.__front.scene.scene.transformNodes.some((n) => n.name === 'attachment_muzzle' && n.getChildMeshes().length > 0), null, { timeout: T(30000) }).then(() => true, () => false);
+    const moved = await page.evaluate(() => ({ steady: document.querySelector('#armory-stats .stat-row[data-stat="recoil"]')?.dataset.change, text: document.querySelector('#armory-stats .stat-row[data-stat="recoil"] .stat-val')?.textContent, kept: JSON.parse(localStorage.getItem('tiletrigger.optics') ?? '{}')['core.sniper-mz'] ?? null }));
+    check(smithOpen && slots.includes('muzzle') && slots[slots.length - 1] === 'camo' && ya !== null && yb !== null && Math.abs(yb - ya) > 0.02 && smithFitted && moved.steady === '1' && moved.kept === 'compensator', `the Gunsmith shows the Sniper Rifle's slots (${slots}), turns it by itself (${ya?.toFixed(2)} → ${yb?.toFixed(2)}), puts a compensator on it (${smithFitted}) with its Stability moved against its own (${JSON.stringify(moved)})`);
+    await snap(page, 'gunsmith-desktop');
+    await page.click(`#gunsmith .gunsmith-choice[data-choice=""]`).catch(() => {});
+    await page.keyboard.press('Escape');
+    const smithBack = await page.waitForFunction(() => document.getElementById('gunsmith')?.hidden && !document.getElementById('armory-grid')?.hidden && !document.getElementById('menu').hidden, null, { timeout: T(5000) }).then(() => true, () => false);
+    check(smithBack, `Esc leaves the Gunsmith for the Armory's grid, still in the Armory (${smithBack})`);
     // Drag to turn.
     const y0 = await yaw(page);
     const box = await page.locator('.armory-spin').boundingBox();
@@ -15654,9 +15903,24 @@ async function armoryFlow(browser) {
     if (inRange) {
       await playWithoutMouse(page);
       await snap(page, 'armory-range');
+      // The range's weapon picker: two weapons in a row, each in hand at once (no reload of the map) and fired.
+      const a = await rangePick(page, 'core.shotgun', { snap: () => snap(page, 'rangepick-desktop-open') });
+      check(a.opened && a.layout?.fits && a.layout.tile && a.layout.sections >= 8 && a.layout.stats && !a.layout.pause && a.closed && a.held && a.fired && a.same, `the range's picker (P) lists every category with key numbers, fits, a pick puts the shotgun in hand and it fires, the same match (${JSON.stringify(a)})`);
+      const b = await rangePick(page, 'core.pistol');
+      check(b.opened && b.closed && b.held && b.fired && b.same, `a second pick in a row: the pistol in hand, fired, the same match (${JSON.stringify(b)})`);
+      await snap(page, 'rangepick-desktop-held');
+      // ] : the next weapon in the Armory's order, without the picker.
+      const next = await page.evaluate(() => window.__cs.view.heldWeapon);
+      await page.keyboard.press('BracketRight');
+      const stepped = await page.waitForFunction((w) => window.__cs.view.heldWeapon && window.__cs.view.heldWeapon !== w, next, { timeout: T(20000) }).then(() => true, () => false);
+      check(stepped && (await page.evaluate(() => document.getElementById('range-picker')?.hidden)), `] puts the next weapon in hand without opening the picker (${stepped})`);
+      await page.keyboard.press('BracketLeft');
+      await page.waitForFunction(() => window.__cs.view.heldWeapon === 'core.pistol', null, { timeout: T(20000) }).catch(() => {});
+      // Back to the Armory: on the weapon held last.
+      const label = await page.textContent('#exitmatch').catch(() => '');
       await page.evaluate(() => document.getElementById('exitmatch').click());
-      const back = await page.waitForFunction(() => !document.getElementById('menu').hidden && document.querySelector('.screen.armory')?.dataset.shown === 'core.sniper', null, { timeout: T(30000) }).then(() => true, () => false);
-      check(back, 'leaving the range comes back to the Armory, the sniper rifle shown');
+      const back = await page.waitForFunction(() => !document.getElementById('menu').hidden && document.querySelector('.screen.armory')?.dataset.shown === 'core.pistol', null, { timeout: T(30000) }).then(() => true, () => false);
+      check(label === 'Back to the Armory' && back, `"Back to the Armory" comes back to the Armory on the weapon held last, the pistol (${label}, ${back})`);
     }
     await context.close();
   }
@@ -15685,6 +15949,223 @@ async function armoryFlow(browser) {
     });
     check(shot && sheet.open && sheet.tryShown && sheet.scroll, `phone sideways: a tap shows the weapon and brings up the details sheet with Try it in the range, no sideways scroll (${shot}, ${JSON.stringify(sheet)})`);
     await snap(page, 'armory-phone-sheet');
+    await context.close();
+  }
+  check(errors.length === 0, `no page errors (${errors.join('; ')})`);
+}
+
+/**
+ * The ping wheel and the death recap (owner's request, 2026-11-29; game/session.ts updatePingWheel, game/deathRecap.ts):
+ * a Team Deathmatch with bots; held, the ping key opens the ping wheel (Mark and the callouts), letting go on Danger
+ * marks the spot for the team (a "Danger" marker on screen, the kind in the match's event); a tap still pings at once.
+ * Downed by a bot after some hits: the recap names it and the weapon, with the damage by source, and goes when you are
+ * back. Then on a phone held sideways: the Ping button opens the wheel, and the recap fits. PINGRECAP_PICS=<dir>.
+ */
+async function pingrecapFlow(browser) {
+  const pics = process.env.PINGRECAP_PICS;
+  const run = async (label, ctxOpts, tap) => {
+    // (Pictures at the page's own pixels: a CPU-drawn frame at twice them outlasts a ping's few seconds.)
+    const context = await browser.newContext({ ...ctxOpts });
+    await context.addInitScript(() => localStorage.setItem('cs.arcade', JSON.stringify({ map: 'sandgate', mode: 'core.tdm', bots: 3, skill: 'easy', scoreLimit: 200, minutes: 10, teams: [2, 2] })));
+    const page = await context.newPage();
+    livePages.add(page);
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
+    const shot = (name) => (pics ? page.screenshot({ path: `${pics}/${name}-${label}.png`, timeout: T(90000) }).catch(() => {}) : null);
+    await page.goto(`${CLIENT}/?test=1&name=Tester`);
+    await page.waitForFunction(() => window.__front && !document.getElementById('menu').hidden, null, { timeout: T(60000) });
+    await (tap ? page.tap('#nav-play') : page.click('#nav-play'));
+    await page.waitForSelector('#arcade-start', { timeout: T(30000) });
+    await page.evaluate(() => document.getElementById('arcade-start').click());
+    await page.waitForFunction(() => window.__cs?.local?.alive && window.__cs.phase() === 'playing', null, { timeout: T(120000) });
+    await playWithoutMouse(page);
+    // Nobody shoots back while we look (the bots stand still: their brains off for the test).
+    await sim(page, (m) => {
+      for (const c of m.combatants()) if (c.kind === 'bot') c.bot = undefined;
+    });
+    await frames(page, 6);
+    // The ping wheel: the key held (a phone: the Ping button), pointed at Danger (the fourth of six, straight down).
+    if (tap) {
+      const at = await page.evaluate(() => {
+        const r = document.querySelector('#touch-ui .tc-ping')?.getBoundingClientRect();
+        return r && r.width ? { x: r.x + r.width / 2, y: r.y + r.height / 2 } : null;
+      });
+      check(!!at, `${label}: the Ping button shows in a team match`);
+      if (at) await page.touchscreen.tap(at.x, at.y);
+    } else await page.keyboard.down('KeyT');
+    const open = await page.waitForFunction(() => !!document.querySelector('#ping-wheel') && getComputedStyle(document.getElementById('ping-wheel')).display !== 'none' && window.__cs.input.wheelOpen && window.__cs.input.wheelKind === 'ping', null, { timeout: T(10000) }).then(() => true, () => false);
+    await page.evaluate(() => window.__cs.input.aimWheel(0, 1));
+    await frames(page, 4);
+    const names = await page.evaluate(() => document.getElementById('ping-wheel')?.textContent ?? '');
+    check(open && /Mark/.test(names) && /Danger/.test(names) && /Go here/.test(names), `${label}: held, the ping key opens the ping wheel with Mark and the callouts (${open}, "${names.slice(0, 80)}")`);
+    await shot('ping-wheel');
+    if (tap) await page.evaluate(() => window.__cs.input.closeWheel(true));
+    else await page.keyboard.up('KeyT');
+    const marked = await page.waitForFunction(() => window.__cs.pings().some((p) => p.kind === 'danger') && [...document.querySelectorAll('#ping-markers .mode-marker')].some((m) => /Danger/.test(m.textContent)), null, { timeout: T(10000) }).then(() => true, () => false);
+    check(marked, `${label}: letting go on Danger marks the spot for the team, a Danger marker on screen`);
+    await shot('ping-marker');
+    if (!tap) {
+      // A tap: the plain mark at once, no wheel (after the host's 0.75 s between pings).
+      await until(async () => sim(page, (m, me) => m.tick >= (me.pingAt ?? 0)), T(10000));
+      const before = await page.evaluate(() => window.__cs.pings().length);
+      await page.keyboard.press('KeyT');
+      const plain = await page.waitForFunction((n) => window.__cs.pings().some((p) => p.kind === undefined || p.kind === 'item' || p.kind === 'enemy') || window.__cs.pings().length !== n, before, { timeout: T(10000) }).then(() => true, () => false);
+      check(plain && !(await page.evaluate(() => window.__cs.input.wheelOpen)), `${label}: a tap of the ping key pings at once, no wheel`);
+    }
+    // Downed by an enemy bot after a few hits: the recap.
+    const foe = await sim(page, (m, me) => {
+      const f = m.combatants().find((c) => c.kind === 'bot' && c.faction !== me.faction);
+      me.armor = 0;
+      m.damage(me, 25, f, 'core.smg');
+      m.damage(me, 20, null, 'core.fall');
+      m.damage(me, 500, f, 'core.rifle', true);
+      // Held down while we look (back in play below).
+      me.respawnTick = m.tick + 60 * 60;
+      return f?.name ?? '';
+    });
+    const recap = await page.waitForFunction(() => {
+      const r = document.getElementById('death-recap');
+      return r && !r.hidden && r.querySelectorAll('.dr-row').length >= 2 ? { text: r.textContent, rows: r.querySelectorAll('.dr-row').length, box: r.getBoundingClientRect().toJSON() } : null;
+    }, null, { timeout: T(20000) }).then((h) => h.jsonValue(), () => null);
+    const fits = !!recap && recap.box.left >= 0 && recap.box.right <= ctxOpts.viewport.width + 1 && recap.box.bottom <= ctxOpts.viewport.height + 1;
+    check(!!recap && recap.text.includes(foe) && /Rifle/i.test(recap.text) && /Fell|fall/i.test(recap.text) && fits, `${label}: downed, the recap names ${foe} and the weapon, the damage by source, on screen (${JSON.stringify(recap)})`);
+    await shot('death-recap');
+    await sim(page, (m, me) => void (me.respawnTick = m.tick + 1));
+    const gone = await page.waitForFunction(() => window.__cs.local.alive && document.getElementById('death-recap')?.hidden, null, { timeout: T(30000) }).then(() => true, () => false);
+    check(gone, `${label}: back in play, the recap goes`);
+    check(errors.length === 0, `${label}: no page errors (${errors.join('; ')})`);
+    await context.close();
+  };
+  await run('desktop', { viewport: { width: 1280, height: 720 } }, false);
+  await run('phone', { viewport: { width: 915, height: 412 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 }, true);
+}
+
+/**
+ * First-launch auto-setup (owner's request, 2026-11-29; src/firstLaunch.ts): a first launch (nothing saved) picks the
+ * graphics and render scale for the device and keeps them, and says so in one steady line on the menu with Options and
+ * ✕; the next launch shows nothing; saved settings are never changed. Browser tests skip it unless they ask
+ * (&firstlaunch=1). Then a phone held sideways: Low, touch controls. FIRSTLAUNCH_PICS=<dir>: pictures.
+ */
+async function firstlaunchFlow(browser) {
+  const pics = process.env.FIRSTLAUNCH_PICS;
+  const errors = [];
+  const menu = (page) => page.waitForFunction(() => window.__front && !document.getElementById('menu').hidden, null, { timeout: T(60000) });
+  // (The runner keeps every page on Low graphics, saved, until a page saves its own: not on a first launch here.)
+  const fresh = (context) => context.addInitScript(() => {
+    if (!localStorage.getItem('tiletrigger.setup')) localStorage.removeItem('tiletrigger.graphics');
+  });
+  const note = (page) => page.evaluate(() => {
+    const n = document.getElementById('setup-note');
+    const r = n?.getBoundingClientRect();
+    return { text: n?.textContent ?? null, inside: !!r && r.left >= 0 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1, graphics: localStorage.getItem('tiletrigger.graphics'), scale: localStorage.getItem('tiletrigger.renderScale') };
+  });
+  {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+    await fresh(context);
+    const page = await context.newPage();
+    livePages.add(page);
+    page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
+    // A test page that doesn't ask: nothing set up, nothing shown.
+    await page.goto(`${CLIENT}/?test=1&name=Tester`);
+    await menu(page);
+    const quiet = await note(page);
+    check(quiet.text === null && quiet.graphics === null, `a browser test sees no first-launch setup unless it asks (${JSON.stringify(quiet)})`);
+    await page.goto(`${CLIENT}/?test=1&name=Tester&firstlaunch=1`);
+    await menu(page);
+    const first = await note(page);
+    // (This runner draws in software: its chip reads low.)
+    check(/Set up for this computer: Low graphics/.test(first.text ?? '') && first.inside && first.graphics === 'low' && first.scale === 'performance', `a first launch sets up for the device and says so on the menu (${JSON.stringify(first)})`);
+    if (pics) await page.screenshot({ path: `${pics}/firstlaunch-desktop.png` });
+    await page.click('#setup-note-close');
+    const closed = await page.evaluate(() => !document.getElementById('setup-note'));
+    await page.goto(`${CLIENT}/?test=1&name=Tester&firstlaunch=1`);
+    await menu(page);
+    const again = await note(page);
+    check(closed && again.text === null && again.graphics === 'low', `✕ closes the line, and the next launch shows none (${closed}, ${JSON.stringify(again)})`);
+    await context.close();
+  }
+  {
+    // Saved settings stay as they are.
+    const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+    await context.addInitScript(() => {
+      if (!localStorage.getItem('tiletrigger.setup')) localStorage.setItem('tiletrigger.graphics', 'high');
+    });
+    const page = await context.newPage();
+    livePages.add(page);
+    page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
+    await page.goto(`${CLIENT}/?test=1&name=Tester&firstlaunch=1`);
+    await menu(page);
+    const kept = await note(page);
+    check(kept.text === null && kept.graphics === 'high' && kept.scale === null, `a player's saved graphics are kept, nothing set up over them (${JSON.stringify(kept)})`);
+    await context.close();
+  }
+  {
+    const context = await browser.newContext({ viewport: { width: 915, height: 412 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
+    await fresh(context);
+    const page = await context.newPage();
+    livePages.add(page);
+    page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
+    await page.goto(`${CLIENT}/?test=1&name=Tester&firstlaunch=1`);
+    await menu(page);
+    const phone = await note(page);
+    check(/Set up for this phone: Low graphics · touch controls/.test(phone.text ?? '') && phone.inside && phone.scale === 'performance', `phone sideways: a first launch sets up a phone, the line on screen (${JSON.stringify(phone)})`);
+    if (pics) await page.screenshot({ path: `${pics}/firstlaunch-phone.png` });
+    await context.close();
+  }
+  check(errors.length === 0, `no page errors (${errors.join('; ')})`);
+}
+
+/**
+ * Horde (owner's request, 2026-11-29; shared sim/horde.ts): Quick Play → Horde starts it on a map its data lists, you
+ * and bot squadmates on one side; the HUD counts down to the first wave, then armed soldiers come (NPC soldiers with
+ * bot brains, on the other side); everyone down ends it with the wave reached and the side's kills. Then on a phone
+ * held sideways: Quick Play with Horde fits. HORDE_PICS=<dir>: pictures.
+ */
+async function hordeFlow(browser) {
+  const pics = process.env.HORDE_PICS;
+  const errors = [];
+  for (const [label, ctxOpts, tap] of [['desktop', { viewport: { width: 1280, height: 720 } }, false], ['phone', { viewport: { width: 915, height: 412 }, hasTouch: true, isMobile: true }, true]]) {
+    const context = await browser.newContext(ctxOpts);
+    const page = await context.newPage();
+    livePages.add(page);
+    page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
+    await page.goto(`${CLIENT}/?test=1&name=Tester`);
+    await page.waitForFunction(() => window.__front && !document.getElementById('menu').hidden, null, { timeout: T(60000) });
+    await (tap ? page.tap('#nav-quick') : page.click('#nav-quick'));
+    await page.waitForSelector('#qp-horde', { timeout: T(20000) });
+    const panel = await page.evaluate(() => {
+      const p = document.getElementById('quick-play').getBoundingClientRect();
+      return { inside: p.left >= 0 && p.right <= innerWidth + 1 && p.top >= 0 && p.bottom <= innerHeight + 1, text: document.getElementById('qp-horde')?.textContent ?? '' };
+    });
+    check(panel.inside && /Horde/.test(panel.text), `${label}: Quick Play offers Horde, inside the screen (${JSON.stringify(panel)})`);
+    if (pics) await page.screenshot({ path: `${pics}/horde-quickplay-${label}.png` });
+    if (tap) {
+      await context.close();
+      continue;
+    }
+    await page.click('#qp-horde');
+    const playing = await page.waitForFunction(() => window.__cs?.phase?.() === 'playing' && window.__cs.local?.alive && window.__cs.rules().mode === 'core.horde', null, { timeout: T(120000) }).then(() => true, () => false);
+    const start = playing ? await page.evaluate(() => ({ map: window.__cs.map, label: document.getElementById('mode-label')?.textContent ?? document.querySelector('.mode-label')?.textContent ?? '' })) : null;
+    const side = playing ? await sim(page, (m, me) => ({ mine: me.faction, mates: m.combatants().filter((c) => c.kind === 'bot' && c.faction === me.faction).length })) : null;
+    check(playing && ['sandgate', 'canyon', 'crossroads', 'halcyon_station', 'frost_basin', 'bunker_cross'].includes(start?.map) && side?.mine === 'players' && side.mates >= 1, `${label}: Quick Play → Horde starts on a Horde map, you and bot squadmates on one side (${JSON.stringify({ start, side })})`);
+    if (!playing) {
+      await context.close();
+      continue;
+    }
+    await playWithoutMouse(page);
+    // The first wave: armed soldiers on the other side.
+    const wave = await simWait(page, (m) => m.zombies?.wave >= 1 && m.actors().some((c) => c.npc && c.alive), null, T(60000));
+    const soldiers = await sim(page, (m) => m.actors().filter((c) => c.npc && c.alive).map((c) => c.npc.role));
+    const hud = await page.waitForFunction(() => /Horde · wave 1/.test(document.body.textContent), null, { timeout: T(20000) }).then(() => true, () => false);
+    check(wave && soldiers.length > 0 && soldiers.every((r) => ['trooper', 'gunner', 'sniper', 'heavy'].includes(r)) && hud, `${label}: the first wave comes, armed soldiers, the HUD counting it (${JSON.stringify(soldiers)}, ${hud})`);
+    if (pics) await page.screenshot({ path: `${pics}/horde-wave-${label}.png` });
+    // Everyone on the side down: overrun, the wave and the kills.
+    await sim(page, (m) => {
+      for (const c of m.combatants()) if (c.alive) m.kill(c, null, 'core.rifle');
+    });
+    const over = await page.waitForFunction(() => /Overrun on wave 1 · \d+ kills?/.test(document.body.textContent), null, { timeout: T(30000) }).then(() => true, () => false);
+    check(over, `${label}: everyone down ends it: overrun on the wave reached, with the side's kills`);
+    if (pics) await page.screenshot({ path: `${pics}/horde-over-${label}.png` });
     await context.close();
   }
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
@@ -15736,6 +16217,14 @@ async function testrangeFlow(browser) {
     await page.evaluate(() => (window.__cs.input.classMenu = false));
     await frames(page, 10);
     if (pics) await page.screenshot({ path: `${pics}/range-${label}.png` });
+    // The weapon picker here too (Test my loadout), on a phone: a tap on Guns; it fits the screen. (The desktop's, by P,
+    // is the armory flow's.)
+    if (tap) {
+      const shot = () => (pics ? page.screenshot({ path: `${pics}/rangepick-${label}-open.png` }) : null);
+      const r = await rangePick(page, 'core.smg', { tap, snap: shot });
+      check(r.opened && r.layout?.fits && r.layout.tile && r.layout.scroll && r.closed && r.held && r.fired && r.same, `${label}: Test my loadout's weapon picker fits the screen, a pick puts the SMG in hand and it fires, the same match (${JSON.stringify(r)})`);
+      if (pics) await page.screenshot({ path: `${pics}/rangepick-${label}-held.png` });
+    }
     // Back: the pause menu, then its Back ("Armory": Esc again) or its exit button (a phone).
     const paused = await page.evaluate(() => !document.getElementById('pause').hidden);
     if (!paused && tap) {
@@ -17035,6 +17524,23 @@ async function weaponmanagerFlow(browser) {
   }, null, { timeout: T(5000) }).then(() => true, () => false);
   check(card, 'the list shows the weapon renamed, Edited and Hidden');
 
+  // Sound pass 2: throwables have pictures like the guns, and an Active slot (a loop while their zone or flare lasts).
+  const thrown = await page.evaluate(() => {
+    const all = [...document.querySelectorAll('#wm-list .wm-card[data-throwable]')];
+    return { n: all.length, without: all.filter((c) => !c.querySelector('.wm-pic img')).map((c) => c.dataset.throwable), vortex: document.querySelector('#wm-list .wm-card[data-throwable="vortex"] .wm-line')?.textContent ?? '' };
+  });
+  check(thrown.n >= 10 && !thrown.without.length && /Active: Vortex: vacuum suck \(loop\)/.test(thrown.vortex), `every throwable shows its picture and the Gravity Grenade its active sound (${JSON.stringify(thrown)})`);
+  await page.click('#wm-list .wm-card[data-throwable="vortex"]');
+  await page.waitForSelector('#wm-throwable [data-pick="active"]', { timeout: T(5000) });
+  await page.click('#wm-throwable [data-pick="active"]');
+  await page.waitForSelector('#wm-picker [data-use="loop.pull.b"]', { timeout: T(5000) });
+  const p0 = await page.evaluate(() => window.__weaponManager.played());
+  await page.click('#wm-picker [data-play="loop.pull.b"]');
+  const loopPlayed = await page.waitForFunction((n) => window.__weaponManager.played() > n && window.__weaponManager.loaded('loop.pull.b'), p0, { timeout: T(20000) }).then(() => true, () => false);
+  await page.click('#wm-picker [data-use="loop.pull.b"]');
+  await page.click('#wm-throwable #wm-done');
+  check(loopPlayed, 'an active sound (a lazy loop) previews from the picker');
+
   await page.click('#wm-send');
   await page.waitForSelector('#wm-send-dialog #wm-copy', { timeout: T(5000) });
   await page.click('#wm-send-dialog #wm-copy');
@@ -17048,7 +17554,7 @@ async function weaponmanagerFlow(browser) {
   }
   const smg = cs?.weapons?.['core.smg'];
   check(
-    cs?.format === 'tiletrigger.weapon-edits' && cs.version === 1 && smg?.name === 'E2E Buzzsaw' && smg.hidden === true && smg.sounds?.fire === 'fire.rifle' && smg.stats?.damage === 19 && smg.stats?.['handling.move'] === 1.1 && smg.note === 'make this louder' && smg.was?.name === 'Submachine Gun' && smg.was?.stats?.damage === 15,
+    cs?.format === 'tiletrigger.weapon-edits' && cs.version === 1 && smg?.name === 'E2E Buzzsaw' && smg.hidden === true && smg.sounds?.fire === 'fire.rifle' && smg.stats?.damage === 19 && smg.stats?.['handling.move'] === 1.1 && smg.note === 'make this louder' && smg.was?.name === 'Submachine Gun' && smg.was?.stats?.damage === 15 && cs.throwables?.vortex?.sounds?.active === 'loop.pull.b',
     `Send → Copy gives the change set (${text.slice(0, 400)})`,
   );
   if (cs) {
@@ -17073,6 +17579,103 @@ async function weaponmanagerFlow(browser) {
   const reset = await page.waitForFunction(() => Object.keys(window.__weaponManager.edits()).length === 0 && !document.querySelector('#wm-list .wm-badge.edited') && document.getElementById('wm-send').disabled, null, { timeout: T(5000) }).then(() => true, () => false);
   check(reset, 'Reset everything puts every weapon back as it is in the game');
   check(errors.length === 0, `no page errors on the Weapon Manager${errors.length ? `: ${errors.slice(0, 3).join(' | ')}` : ''}`);
+  await context.close();
+}
+
+async function charactermanagerFlow(browser) {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  await context.addInitScript(() => {
+    try {
+      Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (t) => void (window.__copied = t) } });
+    } catch {
+      // A browser that won't let the page replace it: the textarea is checked instead.
+    }
+  });
+  const page = await context.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
+  page.on('dialog', (d) => void d.accept());
+  await page.goto(`${CLIENT}/?mode=characters&view=manage&test=1`, { waitUntil: 'domcontentloaded' });
+  const listed = await page.waitForFunction(() => document.querySelectorAll('#cm-list .cm-card[data-look]').length > 150 && !!window.__characterManager?.shown(), null, { timeout: T(90000) }).then(() => true, () => false);
+  const view = await page.evaluate(() => {
+    const cards = [...document.querySelectorAll('#cm-list .cm-card[data-look]')];
+    return { n: cards.length, pics: cards.filter((c) => c.querySelector('img')).length, rows: [...document.querySelectorAll('#cm-list section h2')].map((h) => h.firstChild.textContent), shown: window.__characterManager.shown(), title: document.title };
+  });
+  check(listed && view.pics > view.n * 0.9 && ['Soldiers & Spies', 'Historical', 'Animalia', 'Horrors & Creatures'].every((r) => view.rows.includes(r)) && /Character Manager/.test(view.title), `Manage lists every character by row with its picture and draws the first in 3D (${JSON.stringify(view)})`);
+
+  await page.click('#cm-list .cm-card[data-look="core.abe"]');
+  const abe = await page.waitForFunction(() => window.__characterManager.shown() === 'core.abe' && window.__characterManager.holding(), null, { timeout: T(30000) }).then(() => true, () => false);
+  check(abe, 'picking a character draws it, holding the rifle');
+  await page.selectOption('#cm-hold', 'core.pistol');
+  await page.fill('#cm-name', 'E2E Lincoln');
+  await page.press('#cm-name', 'Tab');
+  await page.selectOption('#cm-size', 'small');
+  await page.selectOption('#cm-blood', 'stone');
+  await page.selectOption('#cm-voice', 'deep');
+  await page.selectOption('#cm-movement', 'floater');
+  await page.fill('#cm-note', 'taller hat');
+  await page.press('#cm-note', 'Tab');
+  const edited = await page.waitForFunction(() => {
+    const e = window.__characterManager.edits()['core.abe'];
+    return e?.name === 'E2E Lincoln' && e.size === 'small' && e.blood === 'stone' && e.voice === 'deep' && e.movement === 'floater' && e.note === 'taller hat' && /In the game: large/.test(document.getElementById('cm-editor').textContent) && !!document.querySelector('#cm-list .cm-card[data-look="core.abe"] .cm-badge.edited') && window.__characterManager.shown() === 'core.abe';
+  }, null, { timeout: T(30000) }).then(() => true, () => false);
+  check(edited, `name, size, blood, voice, movement and a note are kept as edits, the game's value shown (${JSON.stringify(await page.evaluate(() => window.__characterManager.edits()))})`);
+  // Drag within a row: Legends' second card before its first.
+  const legends = await page.evaluate(() => [...document.querySelectorAll('#cm-list .cm-row[data-row="legends"] .cm-card[draggable=true]')].map((c) => c.dataset.look));
+  await page.dragAndDrop(`#cm-list .cm-card[data-look="${legends[1]}"]`, `#cm-list .cm-card[data-look="${legends[0]}"]`);
+  let dragged = await page.waitForFunction((l) => window.__characterManager.rows().legends?.[0] === l, legends[1], { timeout: T(5000) }).then(() => true, () => false);
+  if (!dragged) {
+    // A browser whose synthetic drag doesn't reach the page: Earlier on the second does the same.
+    await page.click(`#cm-list .cm-card[data-look="${legends[1]}"]`);
+    await page.click('#cm-earlier');
+    dragged = await page.waitForFunction((l) => window.__characterManager.rows().legends?.[0] === l, legends[1], { timeout: T(5000) }).then(() => true, () => false);
+  }
+  const order = await page.evaluate(() => [...document.querySelectorAll('#cm-list .cm-row[data-row="legends"] .cm-card[draggable=true]')].map((c) => c.dataset.look));
+  check(dragged && order[0] === legends[1] && order[1] === legends[0], `a card moves within its row (Legends ${legends.slice(0, 2).join(', ')} → ${order.slice(0, 2).join(', ')})`);
+
+  // Mark one for removal, naming who plays instead.
+  await page.click('#cm-list .cm-card[data-look="core.khan"]');
+  await page.waitForSelector('#cm-replacement', { timeout: T(5000) });
+  await page.selectOption('#cm-replacement', 'core.caesar');
+  await page.click('#cm-remove');
+  const removed = await page.waitForFunction(() => window.__characterManager.edits()['core.khan']?.remove?.replacement === 'core.caesar' && !!document.querySelector('#cm-list section[data-row="removed"] .cm-card[data-look="core.khan"] .cm-badge.removed'), null, { timeout: T(5000) }).then(() => true, () => false);
+  check(removed, 'Mark for removal moves it to "Marked for removal", naming who plays instead');
+
+  await page.click('#cm-send');
+  await page.waitForSelector('#cm-send-dialog #cm-copy', { timeout: T(5000) });
+  await page.click('#cm-send-dialog #cm-copy');
+  await page.waitForFunction(() => /Copied|Select/.test(document.getElementById('cm-copied')?.textContent ?? ''), null, { timeout: T(5000) }).catch(() => {});
+  const text = await page.evaluate(() => window.__copied ?? document.getElementById('cm-json')?.value ?? '');
+  let cs = null;
+  try {
+    cs = JSON.parse(text);
+  } catch {
+    cs = null;
+  }
+  const e = cs?.characters?.['core.abe'];
+  check(cs?.format === 'tiletrigger.character-edits' && cs.version === 1 && e?.name === 'E2E Lincoln' && e.size === 'small' && e.movement === 'floater' && e.was?.name === 'Abraham Lincoln' && e.was?.size === 'large' && cs.characters['core.khan']?.remove?.replacement === 'core.caesar' && cs.rows?.legends?.[0] === legends[1], `Send → Copy gives the change set (${text.slice(0, 400)})`);
+  if (cs) {
+    const { applyChangeSet } = await import('../tools/content/apply-character-edits.mjs');
+    const r = applyChangeSet(cs, { write: false });
+    check(r.problems.length === 0 && r.summary.some((l) => /E2E Lincoln.*size large → small.*blood red → stone.*voice by its body → deep.*movement walker → floater/.test(l)) && r.summary.some((l) => /core\.khan.*removed; plays core\.caesar/.test(l)) && r.summary.some((l) => /Legends row/.test(l)), `the repo tool takes it (checked, nothing written): ${JSON.stringify(r.problems.length ? r.problems : r.summary)}`);
+  }
+  await page.click('#cm-send-dialog #cm-send-close');
+
+  // Kept in this browser until sent: a reload brings them back.
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  const kept = await page.waitForFunction(() => window.__characterManager?.edits()['core.abe']?.name === 'E2E Lincoln' && window.__characterManager.rows().legends && !!document.querySelector('#cm-list .cm-card[data-look="core.abe"] .cm-badge.edited'), null, { timeout: T(60000) }).then(() => true, () => false);
+  check(kept, 'the edits and the row order are still there after a reload');
+
+  // A phone: the list and the view stack, nothing wider than the screen.
+  await page.setViewportSize({ width: 390, height: 844 });
+  const phone = await page.waitForFunction(() => document.documentElement.scrollWidth <= 390 && document.getElementById('cm-list').getBoundingClientRect().width <= 390, null, { timeout: T(5000) }).then(() => true, () => false);
+  check(phone, `on a phone nothing is wider than the screen (${await page.evaluate(() => document.documentElement.scrollWidth)}px)`);
+  await page.setViewportSize({ width: 1280, height: 900 });
+
+  await page.click('#cm-reset-all');
+  const reset = await page.waitForFunction(() => Object.keys(window.__characterManager.edits()).length === 0 && !Object.keys(window.__characterManager.rows()).length && document.getElementById('cm-send').disabled, null, { timeout: T(5000) }).then(() => true, () => false);
+  check(reset, 'Reset all puts every character back as it is in the game');
+  check(errors.length === 0, `no page errors on the Character Manager${errors.length ? `: ${errors.slice(0, 3).join(' | ')}` : ''}`);
   await context.close();
 }
 
@@ -18395,7 +18998,7 @@ try {
   const open = instrumentBrowser(browser);
   // E2E_ONLY=editor,characters runs a subset; E2E_SHARD=2/8 one of CI's parallel groups (balanced by e2e/timings.json;
   // CI's plan job passes each shard's flows in E2E_ONLY itself).
-  const flows = { editor: editorFlow, editorux: editoruxFlow, editorpieces: editorpiecesFlow, editortools: editortoolsFlow, editorenv: editorenvFlow, offline: offlineFlow, mobile: mobileFlow, iphone: iphoneFlow, vault: vaultFlow, outpost: outpostFlow, sandgate: sandgateFlow, citadel: citadelFlow, canyon: canyonFlow, scenery: sceneryFlow, setpieces: setpiecesFlow, physicsfx: physicsfxFlow, blastview: blastviewFlow, beams: beamsFlow, tracers: tracersFlow, tracers2: tracers2Flow, tracers3: tracers3Flow, teams: teamsFlow, colourvision: colourvisionFlow, weaponsets: weaponsetsFlow, ctf: ctfFlow, forts: fortsFlow, breakthrough: breakthroughFlow, roulette: rouletteFlow, arsenal: arsenalFlow, vehicles: vehiclesFlow, traffic: trafficFlow, zombies: zombiesFlow, classes: classesFlow, coverage: coverageFlow, ...Object.fromEntries(MAP_FLOWS.map((name, part) => [name, (b) => mapsFlow(b, part)])), firstperson: firstpersonFlow, ...Object.fromEntries(CHARACTER_FLOWS.map((name, part) => [name, (b) => charactersFlow(b, part)])), online: onlineFlow, hostgame: hostgameFlow, hostcontrols: hostcontrolsFlow, party: partyFlow, lobby: lobbyFlow, community: communityFlow, handoff: handoffFlow, dedicatedhost: dedicatedhostFlow, hostpage: hostpageFlow, webgpu: webgpuFlow, visual: visualFlow, environment: environmentFlow, ...Object.fromEntries(FLASHING_FLOWS.map((name) => [name, flashingFlow(name)])), newplayer: newplayerFlow, story: storyFlow, fireteams: fireteamsFlow, slidepeek: slidepeekFlow, dodgeroll: dodgerollFlow, weaponmanager: weaponmanagerFlow, profiles: profilesFlow, padsetup: padsetupFlow, testrange: testrangeFlow, practicerange: practicerangeFlow, armory: armoryFlow, crashreport: crashreportFlow, captions: captionsFlow, chat: chatFlow, chathost: chathostFlow };
+  const flows = { editor: editorFlow, editorux: editoruxFlow, editorpieces: editorpiecesFlow, editortools: editortoolsFlow, editorenv: editorenvFlow, offline: offlineFlow, mobile: mobileFlow, iphone: iphoneFlow, ipad: ipadFlow, vault: vaultFlow, outpost: outpostFlow, sandgate: sandgateFlow, citadel: citadelFlow, canyon: canyonFlow, scenery: sceneryFlow, setpieces: setpiecesFlow, physicsfx: physicsfxFlow, blastview: blastviewFlow, beams: beamsFlow, tracers: tracersFlow, tracers2: tracers2Flow, tracers3: tracers3Flow, teams: teamsFlow, colourvision: colourvisionFlow, weaponsets: weaponsetsFlow, ctf: ctfFlow, forts: fortsFlow, breakthrough: breakthroughFlow, roulette: rouletteFlow, arsenal: arsenalFlow, vehicles: vehiclesFlow, traffic: trafficFlow, zombies: zombiesFlow, classes: classesFlow, coverage: coverageFlow, ...Object.fromEntries(MAP_FLOWS.map((name, part) => [name, (b) => mapsFlow(b, part)])), firstperson: firstpersonFlow, ...Object.fromEntries(CHARACTER_FLOWS.map((name, part) => [name, (b) => charactersFlow(b, part)])), online: onlineFlow, hostgame: hostgameFlow, hostcontrols: hostcontrolsFlow, party: partyFlow, lobby: lobbyFlow, community: communityFlow, handoff: handoffFlow, dedicatedhost: dedicatedhostFlow, hostpage: hostpageFlow, webgpu: webgpuFlow, visual: visualFlow, environment: environmentFlow, ...Object.fromEntries(FLASHING_FLOWS.map((name) => [name, flashingFlow(name)])), newplayer: newplayerFlow, story: storyFlow, fireteams: fireteamsFlow, slidepeek: slidepeekFlow, dodgeroll: dodgerollFlow, weaponmanager: weaponmanagerFlow, charactermanager: charactermanagerFlow, profiles: profilesFlow, padsetup: padsetupFlow, testrange: testrangeFlow, pingrecap: pingrecapFlow, firstlaunch: firstlaunchFlow, practicerange: practicerangeFlow, armory: armoryFlow, crashreport: crashreportFlow, captions: captionsFlow, chat: chatFlow, chathost: chathostFlow, horde: hordeFlow };
   // e2e/flowMap.mjs (change-based selection, shards) must know every flow, and only those.
   const known = new Set(FLOWS);
   const drift = [...Object.keys(flows).filter((f) => !known.has(f)), ...FLOWS.filter((f) => !(f in flows))];

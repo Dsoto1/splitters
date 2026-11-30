@@ -17,7 +17,7 @@ export type SnapshotMessage = Extract<ServerMessage, { t: 'snapshot' }>;
 /** The first four bytes, "TTSN" (little-endian u32). */
 export const SNAPSHOT_BINARY_MAGIC = 0x4e535454;
 /** The layout's version: a reader takes only the versions it knows (today, this one). */
-export const SNAPSHOT_BINARY_VERSION = 4;
+export const SNAPSHOT_BINARY_VERSION = 5;
 /** The most one message may be: a reader refuses anything longer before reading it, a writer doesn't make one. */
 export const SNAPSHOT_BINARY_MAX_BYTES = 4 * 1024 * 1024;
 
@@ -40,7 +40,7 @@ export const SNAPSHOT_ROW_KEYS = [
   ['np', 11, 12],
   ['mt', 9, 255],
   ['ms', 5, 255],
-  ['zn', 6, 6],
+  ['zn', 6, 7],
   ['cv', 6, 6],
   ['ab', 8, 255],
   ['fs', 10, 255],
@@ -64,7 +64,7 @@ export const SNAPSHOT_JSON_KEYS = [
   ['rl', 'a', false],
 ] as const;
 /** A player's fields, all of them (the record's layout is in the protocol document). */
-export const SNAPSHOT_PLAYER_KEYS = ['s', 'p', 'vy', 'g', 'yaw', 'pitch', 'hp', 'ar', 'alive', 'w', 'pu', 'vx', 'vz', 'fx', 'st', 'sn', 'em', 'sr', 'cl', 'ch', 'dr', 'zl', 'zm', 'dw', 'sd', 'ln', 'dg'] as const;
+export const SNAPSHOT_PLAYER_KEYS = ['s', 'p', 'vy', 'g', 'yaw', 'pitch', 'hp', 'ar', 'alive', 'w', 'pu', 'vx', 'vz', 'fx', 'st', 'sn', 'em', 'sr', 'cl', 'ch', 'dr', 'zl', 'zm', 'dw', 'sd', 'ln', 'dg', 'oh'] as const;
 
 type RowKey = (typeof SNAPSHOT_ROW_KEYS)[number][0];
 type JsonKey = (typeof SNAPSHOT_JSON_KEYS)[number][0];
@@ -109,7 +109,9 @@ const HAS_ZL = 128;
 const HAS_LN = 256;
 /** A dodge-step or roll (`dg`: kind and ticks, two u8; version 4). */
 const HAS_DG = 512;
-const MASK_KNOWN = 1023;
+/** A shield on the left arm beside the blade in hand (`oh`: its weapon code, u16; version 5). */
+const HAS_OH = 1024;
+const MASK_KNOWN = 2047;
 
 const isInt = (v: unknown, lo: number, hi: number): v is number => typeof v === 'number' && Number.isInteger(v) && v >= lo && v <= hi;
 const isNum = (v: unknown): v is number => typeof v === 'number';
@@ -229,7 +231,7 @@ export class SnapshotBinaryEncoder {
       this.u8[this.at] = n;
       this.at += 1 + n;
     }
-    this.need(2 + players.length * (PLAYER_FIXED_BYTES + 52));
+    this.need(2 + players.length * (PLAYER_FIXED_BYTES + 54));
     const dv = this.dv;
     let at = this.at;
     dv.setUint16(at, players.length, true);
@@ -346,6 +348,12 @@ export class SnapshotBinaryEncoder {
         dv.setUint8(at++, dg[0]);
         dv.setUint8(at++, dg[1]);
       }
+      if (p.oh !== undefined) {
+        if (!isInt(p.oh, 0, 0xffff)) throw new Unfit('oh out of range');
+        mask |= HAS_OH;
+        dv.setUint16(at, p.oh, true);
+        at += 2;
+      }
       dv.setUint16(maskAt, mask, true);
       for (let m = mask; m; m &= m - 1) fields++;
       let have = 0;
@@ -412,7 +420,7 @@ const newShell = (): Shell => ({ players: [], made: [], rows: new Map() });
  * A player entry with every field in place (absent ones undefined): entries are refilled in place, and one
  * shape for all of them keeps the readers' property reads fast.
  */
-const blankPlayer = (): PlayerSnapshot => ({ s: 0, p: [0.5, 0.5, 0.5], vy: 0.5, g: 0, yaw: 0.5, pitch: 0.5, hp: 0, ar: 0, alive: 0, w: 0, pu: 0, vx: undefined, vz: undefined, fx: undefined, st: undefined, sn: undefined, em: undefined, sr: undefined, cl: undefined, ch: undefined, dr: undefined, zl: undefined, zm: undefined, dw: undefined, sd: undefined, ln: undefined, dg: undefined }) as unknown as PlayerSnapshot;
+const blankPlayer = (): PlayerSnapshot => ({ s: 0, p: [0.5, 0.5, 0.5], vy: 0.5, g: 0, yaw: 0.5, pitch: 0.5, hp: 0, ar: 0, alive: 0, w: 0, pu: 0, vx: undefined, vz: undefined, fx: undefined, st: undefined, sn: undefined, em: undefined, sr: undefined, cl: undefined, ch: undefined, dr: undefined, zl: undefined, zm: undefined, dw: undefined, sd: undefined, ln: undefined, dg: undefined, oh: undefined }) as unknown as PlayerSnapshot;
 
 export interface SnapshotBinaryDecoderOptions {
   /**
@@ -621,6 +629,8 @@ export class SnapshotBinaryDecoder {
         at = this.take(2);
         p.dg = [u8[at]!, u8[at + 1]!];
       } else p.dg = undefined;
+      if (mask & HAS_OH) p.oh = dv.getUint16(this.take(2), true);
+      else p.oh = undefined;
       out[i] = p;
     }
     return out;

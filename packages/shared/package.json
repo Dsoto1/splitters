@@ -12,7 +12,9 @@
     "./gripFit": "./src/content/gripFit.generated.ts",
     "./sightFit": "./src/content/sightFit.generated.ts",
     "./optics": "./src/content/optics.generated.ts",
+    "./attachments": "./src/sim/attachments.ts",
     "./opticChoice": "./src/sim/opticChoice.ts",
+    "./characterLoadouts": "./src/sim/characterLoadouts.ts",
     "./chat": "./src/net/chat.ts"
   },
   "scripts": {

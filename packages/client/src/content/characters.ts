@@ -13,6 +13,7 @@ import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { Texture } from '@babylonjs/core/Materials/Textures/texture';
 import { MultiMaterial } from '@babylonjs/core/Materials/multiMaterial';
 import type { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
+import { retrying } from './retryLoad.ts';
 import { LoadAssetContainerAsync } from '@babylonjs/core/Loading/sceneLoader';
 import type { LoadOrder } from './loadOrder.ts';
 import { freeIfSceneGone } from './sceneGone.ts';
@@ -240,7 +241,8 @@ export class CharacterLibrary {
   /** A file's container: from the fetcher's bytes when there is one (its own fetch if that fails), else by URL. */
   private loadUrl(url: string, rootUrl: string): Promise<AssetContainer> {
     // A match's characters download before its other models (loadOrder.ts).
-    const byUrl = () => (this.order ? this.order.first((bytesIn) => LoadAssetContainerAsync(url, this.scene, { ...GLB, onProgress: (e) => e.lengthComputable && e.loaded >= e.total && bytesIn() })) : LoadAssetContainerAsync(url, this.scene, GLB));
+    // A failed file is tried again (retryLoad.ts) before the body is drawn without it.
+    const byUrl = () => retrying(() => (this.order ? this.order.first((bytesIn) => LoadAssetContainerAsync(url, this.scene, { ...GLB, onProgress: (e) => e.lengthComputable && e.loaded >= e.total && bytesIn() })) : LoadAssetContainerAsync(url, this.scene, GLB)), () => !this.scene.isDisposed);
     if (!this.fetcher) return byUrl();
     return this.fetcher.get(url, 'now').then(
       (buf) => (this.fetcher?.take(url), LoadAssetContainerAsync(new Uint8Array(buf), this.scene, { ...GLB, rootUrl })),
@@ -269,6 +271,9 @@ export class CharacterLibrary {
       p = this.loadUrl(versioned(`${CHARACTER_BASE}${file}`), CHARACTER_BASE).then(freeIfSceneGone(this.scene));
       // The file's own meshes (kept for the match, every body is cloned from them) need no picking points either.
       if (perfOn('bodypoints')) p = p.then((c) => (dropPointCaches(c.meshes), c));
+      // Still failing after its retries: forgotten, so the next body that needs it tries again.
+      const mine = p;
+      p.catch(() => this.files.get(file) === mine && this.files.delete(file));
       this.files.set(file, p);
     }
     return p;

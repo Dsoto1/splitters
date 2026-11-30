@@ -66,7 +66,11 @@ describe('sound manifest', () => {
     const walk = (d: string) => readdirSync(d).forEach((f) => (statSync(join(d, f)).isDirectory() ? walk(join(d, f)) : /\.ts$/.test(f) && files.push(join(d, f))));
     walk(src);
     const code = files.map((f) => readFileSync(f, 'utf8')).join('\n');
-    for (const id of lazy) expect(code.includes(`'${id}'`), `${id} is played by name in the code but lazy`).toBe(false);
+    // Loops (sound pass 2) are lazy and loaded by the match that plays them (game/loopAudio.ts: the active sounds with every
+    // weapon's, the engines with a map that has vehicles, the map's own ambience bed): those may be named.
+    const { activeSoundIds, ENGINE_SOUNDS } = await import('../src/game/loopAudio.ts');
+    const loaded = new Set<string>([...activeSoundIds(), ...ENGINE_SOUNDS]);
+    for (const id of lazy) if (!loaded.has(id) && !id.startsWith('ambience.')) expect(code.includes(`'${id}'`), `${id} is played by name in the code but lazy`).toBe(false);
   });
 });
 
@@ -79,7 +83,7 @@ describe('lazy loading', () => {
     expect(a.total).toBe(eager);
     a.want(['fire.rifle.famas', 'fire.rifle', 'no.such.sound']);
     expect(a.total).toBe(eager + 1);
-    expect(weaponSoundIds().has('fire.rifle')).toBe(true);
+    expect(weaponSoundIds().has('fire.rifle.ak74')).toBe(true);
     expect(weaponSoundIds().has('reload.start')).toBe(false);
   });
 });

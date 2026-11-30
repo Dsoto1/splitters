@@ -36,7 +36,10 @@
       "support": [0, -0.022, 0.142],
       "shoulder": [0, -0.076, -0.43]
     },
-    "sound": "fire.disc"
+    "sound": "fire.disc.c",
+    "impactSound": "impact.energy",
+    "explosionSound": "fire.disc.b",
+    "reloadSound": "reload.scifi"
   },
   "notes": { "description": "Heavy discs that knock people off their feet, and off ledges.", "group": "The extended arsenal: every one fires differently. 6: lobbers." }
 }

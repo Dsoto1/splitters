@@ -313,16 +313,18 @@ export async function characterPoints(files, stance, clipsFrom, hover = 0) {
 }
 
 /** Measure a character on the rig: its shapes in each pose, at a 1.8 m standing height. */
-export async function measureCharacter(files, overrides, clipsFrom, hover = 0) {
+export async function measureCharacter(files, overrides, clipsFrom, hover = 0, upright = false) {
   const out = {};
-  // Hovering, the body is drawn upright in every stance (it hunches a little, CharacterAnimator): the standing shapes.
-  for (const stance of hover ? ['stand'] : Object.keys(POSES)) {
+  // Hovering or rolling (`locomotion: hover` / `roll`), the body is drawn upright in every stance (it hunches a little,
+  // CharacterAnimator): the standing shapes for crouch and prone too.
+  const standOnly = hover > 0 || upright;
+  for (const stance of standOnly ? ['stand'] : Object.keys(POSES)) {
     const { reg, rest, spine } = await characterPoints(files, stance, clipsFrom, hover);
     out.rest = r3(rest);
     if (hover) out.hover = hover;
     out[stance] = applyOverrides(fitPose(reg, overrides?.arms, spine), overrides);
   }
-  if (hover) {
+  if (standOnly) {
     out.crouch = out.prone = out.stand;
     return out;
   }
@@ -368,7 +370,7 @@ export async function subjects() {
   for (const l of CORE_LOOKS) if (!l.whole) out.push({ key: l.id, files: [l.head, ...l.parts, ...l.hair].filter(Boolean) });
   for (const m of readManifests()) {
     if (isQueued(m) || m.kind !== 'character' || !existsSync(join(CHARS, `${m.id}.glb`))) continue;
-    out.push({ key: m.look, files: [m.id], overrides: m.hitbox, ...(m.locomotion === 'hover' ? { hover: m.hover ?? HOVER_DEFAULT } : {}) });
+    out.push({ key: m.look, files: [m.id], overrides: m.hitbox, ...(m.locomotion === 'hover' ? { hover: m.hover ?? HOVER_DEFAULT } : {}), ...(m.locomotion === 'roll' ? { upright: true } : {}) });
   }
   for (const [kind, spec] of Object.entries(CREATURE_SPECS)) out.push({ key: `creature:${kind}`, creature: spec });
   return out;
@@ -380,7 +382,7 @@ export const pointsOf = (sub, stance = 'stand') => (sub.creature ? creaturePoint
 /** Everything measured: [key, entry]. Keys: look ids, `base:male` / `base:female` / `base:zombie` (mannequins), `creature:<kind>`. */
 export async function measureAll() {
   const out = [];
-  for (const sub of await subjects()) out.push([sub.key, sub.creature ? await measureCreature(sub.creature) : await measureCharacter(sub.files, sub.overrides, sub.clipsFrom, sub.hover)]);
+  for (const sub of await subjects()) out.push([sub.key, sub.creature ? await measureCreature(sub.creature) : await measureCharacter(sub.files, sub.overrides, sub.clipsFrom, sub.hover, sub.upright)]);
   return out;
 }
 

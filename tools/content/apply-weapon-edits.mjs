@@ -9,7 +9,7 @@
 // Checks the whole set first (known weapon and sound ids, stats in range, the version; tools/content/weapons.mjs's
 // rules for hiding) and writes nothing if anything is wrong. Then it writes:
 //   content/weapons/<name>.json   name, hidden, category, description (notes.description), sounds, stats
-//   content/throwables.json       a throwable's explosion sound
+//   content/throwables.json       a throwable's explosion and active sounds
 //   content/weapon-sets.json      the sets' lists
 //   docs/QUEUE.md                 each note as a line under "Weapon notes from the owner"
 // keeping every untouched line of those files as it was, runs the weapon, pickup, weapon-set and Roulette generators
@@ -21,7 +21,7 @@ import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { keepFormat } from './json-keep-format.mjs';
-import { CHANGE_SET_FORMAT, NO_SOUND, SOUND_KEYS, blowsUp, getPath, statField, validateChangeSet, weaponInfo } from './weapon-edits-format.mjs';
+import { CHANGE_SET_FORMAT, KEEPS_NONE, NO_SOUND, SOUND_KEYS, blowsUp, hasActive, getPath, statField, validateChangeSet, weaponInfo } from './weapon-edits-format.mjs';
 import { ROOT, hideBlockers } from './weapons.mjs';
 
 const readJson = (root, rel) => JSON.parse(readFileSync(join(root, rel), 'utf8'));
@@ -63,6 +63,14 @@ export function loadRepo(root = ROOT) {
     sounds: new Set(Object.keys(readJson(root, 'content/sounds.json').sounds)),
     pickupWeapons: new Set(pickups.filter((p) => p.effect?.kind === 'weapon').map((p) => p.effect.weapon)),
     categories,
+    characters: readdirSync(join(root, 'content/characters'))
+      .filter((f) => f.endsWith('.json'))
+      .sort()
+      .map((f) => {
+        const rel = `content/characters/${f}`;
+        const text = readFileSync(join(root, rel), 'utf8');
+        return { rel, text, manifest: JSON.parse(text) };
+      }),
   };
 }
 
@@ -94,7 +102,9 @@ export function context(repo) {
     sets: repo.sets.sets,
     categories: repo.categories,
     blockers: (id) => hideBlockers(id, repo.root),
-    throwables: new Map(repo.throwables.throwables.map((t) => [t.kind, { name: t.displayName, blowsUp: blowsUp(t.projectile) }])),
+    throwables: new Map(repo.throwables.throwables.map((t) => [t.kind, { name: t.displayName, blowsUp: blowsUp(t.projectile), hasActive: hasActive(t.projectile) }])),
+    characters: new Set(repo.characters.map((c) => c.manifest.look)),
+    handHeld: (id) => (repo.weapons.get(id)?.file.slot ?? 0) >= 1,
     canJoinSet: (id) => {
       const f = repo.weapons.get(id)?.file;
       if (!f?.category) return 'it has no category (tools, mode-only weapons and mounted guns are never in a set)';
@@ -166,10 +176,10 @@ export function applyToWeapon(repo, file, e) {
         f.view.altShot = { ...f.view.altShot, sound: sid };
       }
     } else if (slot in SOUND_KEYS) {
-      // Explosion and impact: none until picked ("none" takes the weapon's own away again).
+      // Explosion and impact: none until picked ("none" takes the weapon's own away again). Active: "none" is kept (silent).
       const key = SOUND_KEYS[slot];
       const was = f.view[key];
-      const to = sid === NO_SOUND ? undefined : sid;
+      const to = sid === NO_SOUND && !KEEPS_NONE.includes(slot) ? undefined : sid;
       if (to !== was) {
         f.view = to === undefined ? (({ [key]: _s, ...v }) => v)(f.view) : withKey(f.view, key, to, ['beam', 'muzzle', 'muzzleAt', 'altShot', 'optic']);
         lines.push(`${slot} sound ${was ?? 'none'} → ${to ?? 'none'}`);
@@ -216,7 +226,7 @@ export function applyToThrowables(doc, cs) {
       const key = SOUND_KEYS[slot];
       const t = out.throwables[i];
       const was = t[key];
-      const to = sid === NO_SOUND ? undefined : sid;
+      const to = sid === NO_SOUND && !KEEPS_NONE.includes(slot) ? undefined : sid;
       if (to === was) continue;
       out.throwables[i] = to === undefined ? (({ [key]: _s, ...rest }) => rest)(t) : withKey(t, key, to, ['view', 'notes']);
       lines.push(`${kind}: ${slot} sound ${was ?? 'none'} → ${to ?? 'none'}`);
@@ -307,6 +317,18 @@ export function applyChangeSet(cs, { root = ROOT, write = true, day = new Date()
     summary.push(`throwables: ${throwLines.join('; ')}`);
   }
   for (const [kind, t] of repo.throwables.throwables.map((x) => [x.kind, x])) names.set(`throw:${kind}`, t.displayName);
+  // A character's thematic loadout: its manifest's `loadout` (after `blood`), or none for an empty list.
+  for (const [look, e] of Object.entries(cs.characters ?? {})) {
+    const c = repo.characters.find((x) => x.manifest.look === look);
+    if (!c) continue;
+    const was = JSON.stringify(c.manifest.loadout ?? []);
+    if (was === JSON.stringify(e.loadout)) continue;
+    let text = c.text.replace(/\n  "loadout": \[[^\]]*\],?/, '');
+    if (e.loadout.length) text = text.replace(/(\n  "blood": "[^"]*",)/, `$1\n  "loadout": [${e.loadout.map((id) => JSON.stringify(id)).join(', ')}],`);
+    JSON.parse(text);
+    files.push([c.rel, text]);
+    summary.push(`${look} (${c.manifest.name}): loadout ${e.loadout.length ? e.loadout.join(', ') : 'none'}`);
+  }
   const queuePath = 'docs/QUEUE.md';
   if (existsSync(join(root, queuePath))) {
     const { queue, added } = addNotesToQueue(readFileSync(join(root, queuePath), 'utf8'), cs, names, day);
@@ -350,7 +372,7 @@ function main() {
     console.log('next: pnpm content:rebuild (the weapon tables), the resolved-weapons fixture (UPDATE_WEAPON_FIXTURE=1 pnpm vitest run packages/shared/test/weaponsData.test.ts), then check and land it like any change');
     return;
   }
-  for (const gen of ['weapons', 'pickups', 'weapon-sets', 'roulette']) execFileSync(process.execPath, [join(ROOT, 'tools/content', `${gen}.mjs`)], { cwd: ROOT, stdio: 'inherit' });
+  for (const gen of ['weapons', 'pickups', 'weapon-sets', 'roulette', 'character-manifests']) execFileSync(process.execPath, [join(ROOT, 'tools/content', `${gen}.mjs`)], { cwd: ROOT, stdio: 'inherit' });
   console.log('next: pnpm content:rebuild (checks everything); a stat or name change also moves the resolved-weapons fixture:');
   console.log('  UPDATE_WEAPON_FIXTURE=1 pnpm vitest run packages/shared/test/weaponsData.test.ts (read its diff: only these weapons move)');
   console.log('then `pnpm prepush` and a check run, like any change; a session lands it');

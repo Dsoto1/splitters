@@ -104,6 +104,7 @@ function schemas(root, materials, edgeIds = []) {
     flight: obj({ axis: en(['x', 'z']), dir: en([1, -1]), from: num, across: at2, steps: int, 'base?': num, 'run?': num, 'floor?': num }),
     descending: obj({ edge: num, across: at2, steps: int, top: num, 'floor?': num, 'run?': num }),
     rail: obj({ from: at2, to: at2, 'y?': num }),
+    stairRail: obj({ from: tup(3), to: tup(3), 'height?': num, 'pitch?': num }),
     columns: obj({ at: arr(at2, 1), half: num, y: at2 }),
     partition: obj({ axis: en(['x', 'z']), at: num, from: num, to: num, 'gaps?': arr(at2), 'y?': at2, 't?': num }),
     lamp: obj({ at: at2, dir: en([1, -1]) }),

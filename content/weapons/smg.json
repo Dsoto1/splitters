@@ -26,6 +26,7 @@
     "viewOffset": [0.2, -0.2, 0.5],
     "tracer": "#ffe9a8",
     "hold": { "style": "long", "grip": [0, -0.015, -0.09], "support": [0, 0.0, 0.128], "shoulder": [0, 0.05, -0.28] },
+    "sound": "fire.smg.b",
     "muzzleAt": [0, 0.065, 0.185]
   },
   "notes": {

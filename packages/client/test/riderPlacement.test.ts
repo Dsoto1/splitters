@@ -3,6 +3,7 @@ import { mountToWorld, type MapDocument, type MountSnapshot } from '@tiletrigger
 import { MountState } from '../src/game/mountState.ts';
 import { HIP_TURN_MAX, RIDER_BLEND_SECONDS, RiderPlacement, seatDrawnYaw } from '../src/game/riderPlacement.ts';
 import { SessionAudio } from '../src/game/sessionAudio.ts';
+import { EngineSounds } from '../src/game/loopAudio.ts';
 import type { RemotePose } from '../src/game/interpolation.ts';
 import type { AudioSystem } from '../src/audio/audio.ts';
 
@@ -132,20 +133,16 @@ describe('sounds while seated', () => {
   });
 
   it('a vehicle with someone aboard runs its engine (yours unpositioned), an empty one is silent', () => {
-    let now = 0;
-    vi.spyOn(performance, 'now').mockImplementation(() => now);
-    const { played, sfx } = recorder();
+    const loops: { id: string; at?: unknown }[] = [];
+    const player = { loop: (id: string, o: { at?: unknown } = {}) => (loops.push({ id, at: o.at }), { id, stopped: false, set() {}, stop() {} }) };
+    const engines = new EngineSounds(player);
     const car = (index: number, seats: number[], x: number) => ({ index, alive: true, seats, vel: { x: 0, y: 0, z: 10 }, shown: { pos: { x, y: 0, z: 0 } }, def: { kind: 'vehicle', vehicle: { maxSpeed: 20 } } });
-    for (let f = 0; f < 60; f++) {
-      now = (f * 1000) / 60;
-      sfx.engines([car(0, [0, -1], 0), car(1, [-1, -1], 5), car(2, [7], 10)], 0, { x: 0, y: 0, z: 0 });
-    }
-    vi.restoreAllMocks();
-    const engines = played.filter((p) => p.id === 'vehicle.engine');
-    // A second's worth: about two copies each for yours and the other crewed one, none for the empty one.
-    expect(engines.filter((e) => !e.at).length).toBe(2);
-    expect(engines.filter((e) => (e.at as { x: number } | undefined)?.x === 10).length).toBe(2);
-    expect(engines.filter((e) => (e.at as { x: number } | undefined)?.x === 5).length).toBe(0);
+    for (let f = 0; f < 60; f++) engines.update([car(0, [0, -1], 0), car(1, [-1, -1], 5), car(2, [7], 10)], 0, { x: 0, y: 0, z: 0 }, (f * 1000) / 60);
+    // One loop each, started once and kept: yours round you, the other crewed one from where it is; none for the empty one.
+    expect(loops.map((l) => l.id)).toEqual(['vehicle.engine.car', 'vehicle.engine.car']);
+    expect(loops.filter((l) => !l.at).length).toBe(1);
+    expect(loops.filter((l) => (l.at as { x: number } | undefined)?.x === 10).length).toBe(1);
+    expect(engines.count).toBe(2);
   });
 });
 

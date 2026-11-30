@@ -1,4 +1,6 @@
+import { dismissFirstLaunchNote, firstLaunchNote, setupLine } from '../firstLaunch.ts';
 import { roomLightsOn, saveRoomLights } from '../game/roomLights.ts';
+import { thematicLoadout, withThematic } from '@tiletrigger/shared/characterLoadouts';
 import { unlistedMapNotice } from './mapNotice.ts';
 import {
   COMBAT_RULE_KEYS,
@@ -399,6 +401,7 @@ const MODE_LINES: Record<GameMode, string> = {
   'core.breakthrough': 'Attack through the sectors, or hold each line.',
   'core.coop': "Your squad against the map's mission.",
   'core.zombies': 'Hold out against endless zombie waves.',
+  'core.horde': 'Hold out against waves of armed soldiers.',
   'core.discs': 'Knock rivals into the void with discs.',
 };
 /** One line on each mode, for its (i). */
@@ -415,6 +418,7 @@ const MODE_TIPS: Partial<Record<GameMode, string>> = {
   'core.breakthrough': "Asymmetric: the attackers push through the map's sectors in order (capture its zones, plant charges on its targets), with a limited pool of reinforcements and a clock that grows with every sector taken; the defenders respawn without end and hold each line in turn, falling back as it breaks.",
   'core.coop': 'Work through the mission with bot squadmates against the map\'s enemies.',
   'core.zombies': 'Hold out with your bot squad against endless waves of zombies. Each wave is bigger; the fallen come back when it is beaten.',
+  'core.horde': 'You and your bot squad against waves of armed soldiers: troopers first, then gunners, snipers and heavies. Each wave is bigger and tougher; between waves everyone is back on their feet, healed and resupplied. It ends when nobody is left standing: the wave you reached and your kills.',
   'core.discs': 'Ricochet-style: everyone starts with three bouncing discs and picks them up again where they land, like ammo (any disc will do). A hit knocks you about without hurting; knock someone into the void to score. Power discs (fast, triple, splitting, freeze) lie about the arena.',
 };
 
@@ -671,10 +675,19 @@ export class FrontEnd {
     this.scene.setLook(this.look);
   }
 
+  /** The weapon the Armory opens on next (back from a range: the one you held last there); taken by the page. */
+  armoryShow: string | null = null;
+
   /** Back from Test my loadout: the Armory, Test my loadout focused (Enter or controller A goes again). */
   openLoadout(): void {
     if (this.screen !== 'armory') this.go('armory');
     this.body.querySelector<HTMLButtonElement>('#armory-test-loadout')?.focus({ preventScroll: true });
+  }
+
+  private takeArmoryShow(): string | undefined {
+    const id = this.armoryShow ?? undefined;
+    this.armoryShow = null;
+    return id;
   }
 
   private go(screen: ScreenId): void {
@@ -1037,7 +1050,7 @@ export class FrontEnd {
         const test = el('button', { type: 'button', id: 'armory-test-loadout', title: 'Your class and optics on the Training Range: no score, no clock, every gun on the racks; Esc twice (controller B) comes back here', textContent: 'Test my loadout' });
         test.addEventListener('click', () => (this.armory?.leave(), this.hooks.playRange()));
         const page = el('div', { class: 'screen characters armory' }, this.head('Weapon <em>Armory</em>', test));
-        void import('./armory.ts').then((m) => page.isConnected && (this.armory = m.mountArmory(page, { scene: this.scene, audio: this.audio, play: (w) => this.hooks.playPractice(w) })));
+        void import('./armory.ts').then((m) => page.isConnected && (this.armory = m.mountArmory(page, { scene: this.scene, audio: this.audio, play: (w) => this.hooks.playPractice(w), show: this.takeArmoryShow() })));
         return page;
       }
     }
@@ -1095,6 +1108,7 @@ export class FrontEnd {
       this.profileEntry(),
       card,
       ...offer,
+      ...this.setupNote(),
       ...(this.quickOpen ? [this.quickPanel()] : []),
     );
   }
@@ -1203,6 +1217,25 @@ export class FrontEnd {
     ];
   }
 
+  /** A first launch's line (firstLaunch.ts): what was set up for this device, Options to change it, ✕ to close. Steady. */
+  private setupNote(): HTMLElement[] {
+    const s = firstLaunchNote();
+    if (!s) return [];
+    const opts = el('button', { type: 'button', class: 'setup-note-opts', id: 'setup-note-options', textContent: 'Change in Options' });
+    opts.addEventListener('click', () => {
+      dismissFirstLaunchNote();
+      this.go('options');
+    });
+    const close = el('button', { type: 'button', class: 'setup-note-close', id: 'setup-note-close', textContent: '✕', title: 'Close' });
+    close.setAttribute('aria-label', 'Close');
+    close.addEventListener('click', () => {
+      dismissFirstLaunchNote();
+      document.getElementById('setup-note')?.remove();
+    });
+    const note = el('div', { class: 'setup-note', id: 'setup-note', role: 'status' }, el('span', { textContent: setupLine(s) }), opts, close);
+    return [note];
+  }
+
   private openQuickPlay(): void {
     this.quickOpen = true;
     this.firstRunOn = false;
@@ -1217,10 +1250,10 @@ export class FrontEnd {
   /** Quick Play's choice: Team Deathmatch or Deathmatch (the last one picked marked and focused), the tutorial, or Match setup. */
   private quickPanel(): HTMLElement {
     const prefs = loadQuickPrefs();
-    const lines: Record<QuickMode, string> = { 'core.tdm': 'Two teams, a point a kill', 'core.deathmatch': 'Everyone for themselves' };
+    const lines: Record<QuickMode, string> = { 'core.tdm': 'Two teams, a point a kill', 'core.deathmatch': 'Everyone for themselves', 'core.horde': 'Your squad against the waves' };
     const modes = el('div', { class: 'qp-modes' });
     for (const mode of QUICK_MODES) {
-      const b = el('button', { type: 'button', class: 'qp-mode', id: mode === 'core.tdm' ? 'qp-tdm' : 'qp-dm' }, modeIcon(mode), el('b', { textContent: MODE_LABEL[mode] }), el('small', { textContent: lines[mode] }));
+      const b = el('button', { type: 'button', class: 'qp-mode', id: mode === 'core.tdm' ? 'qp-tdm' : mode === 'core.horde' ? 'qp-horde' : 'qp-dm' }, modeIcon(mode), el('b', { textContent: MODE_LABEL[mode] }), el('small', { textContent: lines[mode] }));
       b.dataset.mode = mode;
       if (mode === prefs.mode) b.append(el('i', { class: 'qp-last', textContent: 'Last played' }));
       b.addEventListener('click', () => void this.quickPlay(mode));
@@ -1908,7 +1941,7 @@ export class FrontEnd {
     const about = [map.metadata.description, map.metadata.author && !['Tile Trigger', 'ChronoSplit'].includes(map.metadata.author) ? `Map by ${map.metadata.author}` : '', `Made for ${rec.min}–${rec.max} players; ${spawnCount} spawn points.`].filter(Boolean).join('\n\n');
     // Breakthrough: up to each sector's time, for each round.
     const btLength = breakthrough ? Math.max(1, breakthroughSectors(map).length) * lim.minutes * (s.btSwap ? 2 : 1) : 0;
-    const length = coop ? (s.mode === 'core.zombies' ? 'Until the last wave' : 'Mission') : forts ? `~${Math.round((s.fortCycles ?? 1) * ((s.fortBuild ?? 2.5) + (s.fortCombat ?? 5)))} min` : breakthrough ? `up to ${btLength} min` : lim.minutes ? `~${lim.minutes} min` : 'No time limit';
+    const length = coop ? (s.mode === 'core.zombies' || s.mode === 'core.horde' ? 'Until the last wave' : 'Mission') : forts ? `~${Math.round((s.fortCycles ?? 1) * ((s.fortBuild ?? 2.5) + (s.fortCombat ?? 5)))} min` : breakthrough ? `up to ${btLength} min` : lim.minutes ? `~${lim.minutes} min` : 'No time limit';
     const toggleFit = () => {
       this.fitOpen = !this.fitOpen;
       this.refreshSetup();
@@ -3116,9 +3149,13 @@ export class FrontEnd {
       'div',
       { class: 'loadout' },
       el('h4', { textContent: kitSet.id === 'standard' ? 'Loadout' : `Loadout · ${kitSet.name}` }),
-      ...(kitSet.spawn ?? DEFAULT_RULES[this.setup.mode]?.startingWeapons ?? DEFAULT_RULES['core.deathmatch'].startingWeapons).map((w) => {
+      // The character's thematic loadout in place of the kit's weapons in its slots (shared sim/characterLoadouts.ts).
+      ...withThematic(kitSet.spawn ?? DEFAULT_RULES[this.setup.mode]?.startingWeapons ?? DEFAULT_RULES['core.deathmatch'].startingWeapons, id).map((w) => {
         const icon = weaponIcon(w, 'wicon large');
-        return el('span', { title: getWeapon(w).displayName }, ...(icon ? [icon] : []), getWeapon(w).displayName);
+        const own = thematicLoadout(id)?.includes(w);
+        const span = el('span', { title: own ? `${getWeapon(w).displayName}: ${name}'s own (your class or Try it pick still wins)` : getWeapon(w).displayName }, ...(icon ? [icon] : []), getWeapon(w).displayName);
+        if (own) span.dataset.thematic = w;
+        return span;
       }),
       ...(kitSet.randomGun ? [el('span', { title: `A random main gun of the ${kitSet.name} set, a new one each life` }, '＋ A random gun each life')] : []),
       el('span', { title: `${grenade} (${keyFor('throw')})` }, `● ${grenades.length > 3 ? 'A grenade of the set each life' : grenade}`),
@@ -3624,7 +3661,7 @@ export class FrontEnd {
       tile('matches', 'Matches', String(c.matches)),
       tile('wins', `Wins · ${pct(careerWinRate(c))}`, String(c.wins)),
       tile('kd', 'K / D', c.kills + c.deaths ? careerKd(c).toFixed(2) : '–'),
-      tile('kills', 'Kills', String(c.kills)),
+      tile('kills', c.assists ? `Kills · ${c.assists} assists` : 'Kills', String(c.kills)),
       tile('deaths', 'Deaths', String(c.deaths)),
       tile('accuracy', 'Accuracy', pct(careerAccuracy(c))),
       tile('headshots', 'Headshot kills', String(c.headshots)),
@@ -4078,7 +4115,7 @@ export class FrontEnd {
   private onKey(e: KeyboardEvent): void {
     if (this.root.hidden || (e.target instanceof HTMLInputElement && e.key !== 'Escape')) return;
     // A window open over the menu (Filter maps) takes the keys: Escape closes it, not the screen under it.
-    if (document.querySelector('dialog[open]') || (e.key !== 'Escape' && this.armory?.key(e))) return;
+    if (document.querySelector('dialog[open]') || this.armory?.key(e)) return;
     if (e.key === 'Escape') {
       // One level per press, and never a press the browser used (leaving fullscreen, a held Esc repeating).
       if (browserTookEscape(e)) return;

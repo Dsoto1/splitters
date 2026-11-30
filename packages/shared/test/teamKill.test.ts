@@ -42,7 +42,8 @@ function setUp(opts: { mode?: MatchRules['mode']; shooter?: Shooter; ff?: MatchR
   const mode = opts.mode ?? 'core.tdm';
   const rules: MatchRules = { ...DEFAULT_RULES[mode], teamSizes: [2, 2], friendlyFire: opts.ff ?? 'on', scoreLimit: 0, respawnDelayTicks: 100_000, ...opts.rules };
   const match = new Match(yard(opts.extra), rules, 7);
-  const me = opts.shooter === 'bot' ? match.addBot('me', { ...CORE_BOT_PROFILES[3]!, tags: [] }, BOT_DIFFICULTIES.normal)! : match.addHuman('me')!;
+  // A standard-size body for the shooting bot (Lancer Mei, what seed 7 dealt until 2026-11-29): the shots are aimed level at a standing teammate.
+  const me = opts.shooter === 'bot' ? match.addBot('me', { ...CORE_BOT_PROFILES[3]!, tags: [] }, BOT_DIFFICULTIES.normal, false, { look: 'core.mei' })! : match.addHuman('me')!;
   const others = [0, 1, 2].map((i) => match.addHuman(`p${i}`)!);
   const mate = others.find((o) => o.faction === me.faction)!;
   const enemy = others.find((o) => o.faction !== me.faction)!;
