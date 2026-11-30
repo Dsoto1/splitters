@@ -26,14 +26,11 @@ vehicle.engine.heavy_0.ogg  "Driving Tank Engine.flac" by qubodup  https://frees
 vehicle.engine.hover_0.ogg  "Sci-Fi Engine Seamless Loop" by qubodup  https://freesound.org/s/858707/
 vehicle.engine.flyer_0.ogg  "Jet Plane Wind Noise Loop of a KC-135 Stratotanker 4.flac" by qubodup  https://freesound.org/s/162414/
 ambience.city_0.ogg         "suburban_ambience_windy_distant_traffic_rustles_town_city_nature_reserve.wav" by nickmaysoundmusic  https://freesound.org/s/460114/
-ambience.nature_0.ogg       "Woods_ambience_summer_UK_birds_light_wind_through_trees" by nickmaysoundmusic  https://freesound.org/s/523372/
 ambience.night_0.ogg        "AMB_Rural_Summer_Night.wav" by AnthonyRamirez  https://freesound.org/s/425425/
 ambience.industrial_0.ogg   "General Fusion industrial workshop factory ambience11 overlooking factory floor.wav" by kyles  https://freesound.org/s/450117/
 ambience.station_0.ogg      "Space ship atmosphere" by jmayoff  https://freesound.org/s/256269/
 ambience.desert_0.ogg       "Looping Gentle Wind Ambience on an Open Desert Plain.wav" by dhallcomposer  https://freesound.org/s/697217/
 ambience.cold_0.ogg         "air tone arctic wind blowing, distant water tone Quaqtaq, Nunavik.flac" by kyles  https://freesound.org/s/450143/
 ambience.coast_0.ogg        "Gentle ocean waves birdsong and gull.WAV" by jackmichaelking  https://freesound.org/s/518637/
-ambience.jungle_0.ogg       "jungle_ambience.wav" by zatar  https://freesound.org/s/654009/
-ambience.cave_0.ogg         "Ambience INT water drip dropping cave grotto spooky (quinta da regaleira portugal).flac" by corkob  https://freesound.org/s/392668/
 
 Thank you to the authors.
