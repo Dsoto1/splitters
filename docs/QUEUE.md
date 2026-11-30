@@ -5,7 +5,7 @@ This is the short list of what is happening and what comes next. Both accounts k
 HANDOFF.md keeps the detail and the history (Landed notes, claims, lock lines). This file is the one the owner reads. The owner set it up on 2026-11-13.
 
 ## How to use it
-- **Owner's map notes are notes, not fixes** (owner, 2026-11-30: "do not fix maps like that, its for the notes"): when the owner mentions something about a map (a prop's size, a placement), record it in the map's notes (docs/STORY_CAMPAIGN.md or the map's plan) to be fixed in that map's final rework; don't queue a fix or change the map unless the owner asks.
+- **Owner's map notes are notes, not fixes** (owner, 2026-11-30: "do not fix maps like that, its for the notes"; "when we talk about maps (other than St. Jasper's) it will always be for their rework if they even make the cut"): anything the owner says about a map other than St. Jasper's (a prop's size, a placement, a layout idea) goes in that map's notes (docs/STORY_CAMPAIGN.md or docs/STORY_MAP_AUDIT.md) for its final rework, if the map makes the cut; don't queue a fix or change the map. St. Jasper's is the exception: it is in active work, so its notes can be queued as work.
 
 **Lanes**
 - **Lead (owner, 2026-11-16): lane B leads; lane A keeps working, second.** Lane A's account is near its weekly limit, so lane B's splitters22 is the lead: it runs the trains, keeps this file and HANDOFF, and takes most items (marked B). Lane A works at a smaller pace: it finishes what is in flight and takes only items marked A, claiming in HANDOFF first as ever. HANDOFF's top note "For lane B's splitters22: you are the lead now" has what lane A was holding.
