@@ -77,6 +77,19 @@ export function filterChat(text: string): string {
   return parts.map((s, i) => (mask.has(i) ? '*'.repeat(Array.from(s).length) : s)).join('');
 }
 
+/**
+ * Whether a name or clan tag would be masked by the chat filter (fix batch 2026-12-01: usernames, guest names and
+ * clan tags went round it). Each part between spaces, _ - . and brackets, the parts as a phrase, and the whole run
+ * together ("bad_word", "B.A.D") are checked.
+ */
+export function nameFiltered(name: string): boolean {
+  const clean = cleanChatText(name);
+  if (!clean) return false;
+  const parts = clean.split(/[\s_.\-[\]()]+/).filter(Boolean);
+  if (parts.some(filteredWord) || filterChat(parts.join(' ')) !== parts.join(' ')) return true;
+  return parts.length > 1 && filteredWord(parts.join(''));
+}
+
 export type ChatVerdict = { ok: true; text: string } | { ok: false; why: string };
 
 /**

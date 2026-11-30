@@ -2,6 +2,7 @@ import { HOST_BOT_SKILLS, HOST_BOT_STYLES, type ClientMessage, type HostCommand,
 import { isMapId } from '../sim/playlist.ts';
 import { ROTATION_MAX } from '../sim/rotation.ts';
 import { isPartyTag } from './party.ts';
+import { nameFiltered } from './chat.ts';
 import { readRankPoints } from './career.ts';
 import { cleanEmblemCode } from '../content/emblems.ts';
 import { isTitleId } from '../content/titles.ts';
@@ -19,10 +20,18 @@ import type { PlayerInput } from '../sim/inputs.ts';
  */
 const MAX_INPUTS_PER_MESSAGE = 32;
 
-/** A player name with control characters stripped, at most 32 characters (24 plus a clan tag). */
+/**
+ * A player name with control characters stripped, at most 32 characters (24 plus a clan tag), through the chat
+ * filter (fix batch 2026-12-01): a filtered clan tag ("[TAG] Name") is dropped, a filtered name becomes "Player".
+ * Hosts and servers run it on every join, so a modified client can't skip it.
+ */
 export function sanitizeName(name: string): string {
   const clean = name.replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 32);
-  return clean || 'Player';
+  const tagged = /^\[([^\]]*)\]\s*(.+)$/.exec(clean);
+  if (!tagged) return clean && !nameFiltered(clean) ? clean : 'Player';
+  const tag = nameFiltered(tagged[1]!) ? '' : tagged[1]!;
+  const own = nameFiltered(tagged[2]!) ? 'Player' : tagged[2]!;
+  return tag ? `[${tag}] ${own}` : own;
 }
 
 /** Structural validation of untrusted client JSON. Values are clamped later by the simulation. */

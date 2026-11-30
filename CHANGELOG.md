@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- **Names go through the word filter.** A username the chat filter would mask can't be picked, a guest name it masks becomes "Player" and a clan tag it masks is dropped; hosts check again when you join.
 - **The main menu's lower entries stay put under the mouse.** MapMaker, Characters, Armory and Options no longer go dark and vanish when you hover or pick them, and Options stays clear of the bottom bar in short windows.
 - **Fort Meadow and Sushi Belt Sumo only in their own mode.** Fort Meadow comes up only for Fort Wars, and Sushi Belt Sumo and Grid Rings only for Disc Arena, in Quick Play, rotations and votes; in MapMaker, a Fort Wars or Disc Arena map offers just the modes ticked.
 - **St. Jasper's sounds calm.** The campus bed is a soft breeze through grass and trees, as quiet as the other maps' beds; the crows and calling birds are gone.

@@ -176,6 +176,7 @@ import { MODE_SHORT, modeIcon } from './modeIcons.ts';
 import { QUICK_MODES, loadQuickPrefs, pickQuickMap, quickSetup, saveQuickPrefs, type QuickMode } from './quickPlay.ts';
 import { storyScreen } from './storyScreen.ts';
 import { characterUnlocked, startingCharacters, unlockState, vacantCollectionPlaces } from '@tiletrigger/shared';
+import { nameFiltered } from '@tiletrigger/shared/chat';
 import { storyStageSetup } from '../campaign/storyMatch.ts';
 import { CAMPAIGN, hostLockReason, myStoryProgress, syncStoryProgress } from '../campaign/storyProgress.ts';
 import { setTutorialState, tutorialState } from '../game/tutorial.ts';
@@ -3767,13 +3768,18 @@ export class FrontEnd {
     const name = el('input', { value: this.name, maxLength: 24, disabled: this.verified, title: this.verified ? 'Your username: change it in Profile' : '' });
     const clan = el('input', { value: this.clan, maxLength: 5, placeholder: 'none' });
     clan.addEventListener('change', () => {
-      this.clan = clan.value.replace(/[^A-Za-z0-9]/g, '').slice(0, 5).toUpperCase();
+      const tag = clan.value.replace(/[^A-Za-z0-9]/g, '').slice(0, 5).toUpperCase();
+      // Through the chat filter (hosts check again on join: sanitizeName): a filtered tag is dropped.
+      this.clan = nameFiltered(tag) ? '' : tag;
       clan.value = this.clan;
       storage('cs.clan', this.clan);
     });
     name.addEventListener('change', () => {
       if (this.verified) return;
-      this.name = name.value.trim() || this.name;
+      const typed = name.value.trim();
+      // A name the chat filter masks becomes "Player" (hosts check again on join).
+      this.name = typed ? (nameFiltered(typed) ? 'Player' : typed) : this.name;
+      name.value = this.name;
       storage('cs.name', this.name);
     });
     const volume = el('input', { type: 'range', min: '0', max: '100', step: '5', value: String(Math.round(this.audio.getVolume() * 100)) });

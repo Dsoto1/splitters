@@ -3,6 +3,7 @@ import { readVouched, type Vouched } from './vouch.ts';
 import { cleanEmblemCode } from '../content/emblems.ts';
 import { isTitleId } from '../content/titles.ts';
 import { claimsOfficial } from './lobby.ts';
+import { nameFiltered } from './chat.ts';
 import type { CampaignProgress } from '../campaign/progress.ts';
 
 /**
@@ -64,6 +65,7 @@ export function usernameProblem(name: string): string | null {
   if (!/^[A-Za-z0-9][A-Za-z0-9_.-]*$/.test(name)) return 'letters, numbers, _ - and . only, starting with a letter or number';
   if (RESERVED.test(name.toLowerCase())) return 'that name is reserved';
   if (claimsOfficial(name)) return "names can't claim to be official or ToshiroPlay";
+  if (nameFiltered(name)) return "that name isn't allowed";
   return null;
 }
 
