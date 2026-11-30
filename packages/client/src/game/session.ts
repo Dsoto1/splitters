@@ -780,7 +780,7 @@ export class GameSession {
     const a = this.sfx.announcer;
     const now = performance.now() / 1000;
     const mode = this.rules?.mode;
-    if (!mode || mode === 'core.coop' || mode === 'core.zombies') return;
+    if (!mode || mode === 'core.coop' || mode === 'core.zombies' || mode === 'core.horde') return;
     a.clock(timeLeft, now);
     const totals = this.hud.teamTotals(this.scores);
     const team = this.hud.team(this.slot)?.id;
@@ -2703,8 +2703,8 @@ export class GameSession {
         this.drawTeamButton();
         this.hud.setBoardMode(msg.rules.mode);
         this.hud.setModeLabel(msg.rules.mode === 'core.coop' ? 'Co-op Mission' : rouletteOn(msg.rules) && msg.rules.mode !== 'core.roulette' ? `Roulette: ${MODE_LABELS[msg.rules.mode]}` : (MODE_LABELS[msg.rules.mode] ?? 'Deathmatch'));
-        this.hud.waitLabel = msg.rules.mode === 'core.zombies' ? 'Down: back at the next wave' : 'Respawning…';
-        this.view.keepBodies = msg.rules.mode === 'core.zombies';
+        this.hud.waitLabel = msg.rules.mode === 'core.zombies' || msg.rules.mode === 'core.horde' ? 'Down: back at the next wave' : 'Respawning…';
+        this.view.keepBodies = msg.rules.mode === 'core.zombies' || msg.rules.mode === 'core.horde';
         // Classes: the class screen opens as you join (and whenever you're down).
         this.classesOn = classesInPlay(msg.rules);
         this.input.classCount = this.classesOn ? CLASS_IDS.length : 0;
@@ -3364,7 +3364,7 @@ export class GameSession {
         if (this.rules && msg.rules.mode === this.rules.mode) {
           const before = this.map ? weaponSetInPlay(this.rules, this.map)?.id : undefined;
           this.rules = msg.rules;
-          this.view.keepBodies = msg.rules.mode === 'core.zombies';
+          this.view.keepBodies = msg.rules.mode === 'core.zombies' || msg.rules.mode === 'core.horde';
           // Another weapon set: its guns load now, before a pickup or your next life shows one mid-fight, and grenades
           // wear its looks from now on.
           if (this.map && weaponSetInPlay(msg.rules, this.map)?.id !== before) {
@@ -3623,7 +3623,7 @@ export class GameSession {
 
   /** Everyone on one side against NPCs (co-op missions and Zombies). */
   private get allied(): boolean {
-    return this.rules?.mode === 'core.coop' || this.rules?.mode === 'core.zombies';
+    return this.rules?.mode === 'core.coop' || this.rules?.mode === 'core.zombies' || this.rules?.mode === 'core.horde';
   }
 
   /** A wave mode's waves survived at the end (an overrun mid-wave doesn't count that wave), or undefined in other modes. */
@@ -3638,7 +3638,9 @@ export class GameSession {
     if (!zb) return;
     const [wave, left, wait, best] = zb;
     const record = best > wave ? ` · best ${best}` : '';
-    this.hud.setModeLabel(wave === 0 ? `Zombies · first wave in ${wait}s` : wait > 0 ? `Zombies · wave ${wave + 1} in ${wait}s${record}` : `Zombies · wave ${wave} · ${left} left${record}`);
+    // (Horde runs on the same wave director: its own name on the line.)
+    const name = this.rules?.mode === 'core.horde' ? 'Horde' : 'Zombies';
+    this.hud.setModeLabel(wave === 0 ? `${name} · first wave in ${wait}s` : wait > 0 ? `${name} · wave ${wave + 1} in ${wait}s${record}` : `${name} · wave ${wave} · ${left} left${record}`);
   }
 
   /** Classes: which classes are at the limit on your side (the server refuses them). */
