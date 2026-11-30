@@ -110,7 +110,20 @@ export const QUICK_MESSAGE_KEYS = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digi
 /** QUICK_MESSAGES numbers that are also orders to your team's bots. */
 export const SAY_FOLLOW = 1;
 export const SAY_HOLD = 7;
-/** `say` value for a ping: marks what you're aiming at for your team. */
+/** `say` value for a ping: marks what you're aiming at for your team (an enemy in your sights, else an item at the spot, else the spot). */
 export const PING = 101;
+/**
+ * The ping wheel's callouts (owner's request, 2026-11-29; client game/session.ts updatePingWheel): `say` is
+ * PING_KIND_BASE + the kind's index. Older hosts ignore them (not a quick message, not PING).
+ */
+export const PING_KINDS = ['enemy', 'go', 'danger', 'item', 'defend'] as const;
+export type PingKind = (typeof PING_KINDS)[number];
+export const PING_KIND_BASE = 102;
+/** The ping kind a `say` value asks for: null for PING itself (the plain mark), undefined for anything else. */
+export function pingKindOf(say: number | undefined): PingKind | null | undefined {
+  if (say === PING) return null;
+  if (say === undefined || say < PING_KIND_BASE || say >= PING_KIND_BASE + PING_KINDS.length) return undefined;
+  return PING_KINDS[say - PING_KIND_BASE];
+}
 /** `say` value for the dance emote. */
 export const EMOTE_DANCE = 100;

@@ -294,3 +294,39 @@ describe('Fireteams order wheel input', () => {
     input.dispose();
   });
 });
+
+describe('the ping wheel input', () => {
+  let now = 1000;
+  afterEach(() => vi.restoreAllMocks());
+
+  it('a tap of the ping key pings at once; held, the ping wheel opens and letting go takes its pick', async () => {
+    vi.spyOn(performance, 'now').mockImplementation(() => now);
+    const { PING } = await import('@tiletrigger/shared');
+    const input = await make();
+    input.pingOn = true;
+    key('keydown', 'KeyT');
+    now += 60;
+    input.frame(1 / 60);
+    key('keyup', 'KeyT');
+    expect(input.wheelOpen).toBe(false);
+    expect(input.sample().say).toBe(PING);
+    key('keydown', 'KeyT');
+    now += 250;
+    input.frame(1 / 60);
+    expect(input.wheelOpen).toBe(true);
+    expect(input.wheelKind).toBe('ping');
+    key('keyup', 'KeyT');
+    expect(input.wheelOpen).toBe(false);
+    expect(input.takePingClose()).toBe(true);
+    // No plain ping as well.
+    expect(input.sample().say).toBeUndefined();
+    // Off (dead, in a seat): held, nothing opens.
+    input.pingOn = false;
+    key('keydown', 'KeyT');
+    now += 250;
+    input.frame(1 / 60);
+    expect(input.wheelOpen).toBe(false);
+    key('keyup', 'KeyT');
+    input.dispose();
+  });
+});
