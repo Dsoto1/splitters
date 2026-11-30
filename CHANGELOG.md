@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- **Nine new guns.** The Covert Pistol (a PPK), Duty Pistol (a P229), Scorpion EVO, Micro Uzi, P90, APC9, Jungle Carbine, M1 Garand and Squad Rifle, in the owner's own models, as pickups and in the Armory.
 - **Cleaner ambience.** The woods, cave and jungle beds are new, clean recordings (the woods had an old, hissy wind); the night crickets' hiss is gone. New Campus bed (a quiet quad with birds, crickets after dark), and St. Jasper's plays it.
 - **The Bubble Blaster's description** now says what it does: bouncing bubbles that burst into toxic gas.
 - **Set up for your device on the first launch.** The first time you play, the game picks graphics and render scale for your phone, tablet or computer (by its graphics chip) and says so in one line on the menu; settings you saved are never changed.
