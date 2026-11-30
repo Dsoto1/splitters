@@ -139,4 +139,13 @@ export const CORE_ITEMS: readonly ItemDefinition[] = [
   weapon('core.zulu_shield', 25, 0.7583333333333334),
   weapon('core.gladius', 20, 0.5),
   weapon('core.heat_rpg', 40, 0.8833333333333333),
+  weapon('core.covert_pistol', 15, 0.675),
+  weapon('core.duty_pistol', 15, 0.675),
+  weapon('core.scorpion_evo', 20, 0.7166666666666667),
+  weapon('core.micro_uzi', 20, 0.7166666666666667),
+  weapon('core.p90', 25, 0.7583333333333334),
+  weapon('core.apc9', 20, 0.7166666666666667),
+  weapon('core.jungle_carbine', 25, 0.7583333333333334),
+  weapon('core.m1_garand', 30, 0.8),
+  weapon('core.squad_rifle', 30, 0.8),
 ];

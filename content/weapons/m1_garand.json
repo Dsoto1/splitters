@@ -1,0 +1,48 @@
+{
+  "id": "core.m1_garand",
+  "code": 80,
+  "displayName": "M1 Garand",
+  "category": "rifle",
+  "kind": "hitscan",
+  "slot": 3,
+  "family": "battle_rifle",
+  "fireMode": "semi",
+  "damage": 34,
+  "spread": 0.001,
+  "fireIntervalTicks": 10,
+  "range": 600,
+  "magazine": 8,
+  "reserveMax": 80,
+  "pickupAmmo": 24,
+  "reloadTicks": 126,
+  "reload": { "type": "magazine", "tactical": 126, "empty": 126, "out": 0.3, "in": 0.7 },
+  "raiseTicks": 22,
+  "ammo": "rifle",
+  "falloff": { "start": 40, "end": 100, "min": 0.75, "curve": "smooth" },
+  "kick": {
+    "pitch": [0.026, 0.03, 0.034],
+    "yaw": [0.004, -0.003, 0.005, -0.004],
+    "variance": 0.004,
+    "delay": 6,
+    "settle": 6,
+    "rate": 0.1,
+    "visual": 0.85
+  },
+  "botDesirability": 0.66,
+  "botRange": [8, 70],
+  "view": {
+    "model": "guns/m1_garand.glb",
+    "fallback": "weapons/rifle.glb",
+    "held": { "medium": "guns/m1_garand.medium.glb", "high": "guns/m1_garand.high.glb" },
+    "viewOffset": [0.21, -0.21, 0.62],
+    "tracer": "#ffe2a0",
+    "hold": { "style": "long", "grip": [0, 0, -0.27], "support": [0, 0.03, 0.1], "shoulder": [0, -0.02, -0.54] },
+    "muzzleAt": [0, 0.075, 0.55],
+    "sound": "fire.rifle.6"
+  },
+  "notes": {
+    "description": "An eight-round semi-automatic rifle: hard-hitting, and it reloads only when empty.",
+    "model": "The owner's own WW2 M1 Garand (Meshy, owned, 2026-11-27; content/guns.json), sharper copies in your own hands at Medium and High; the battle rifle's kit model is the fallback.",
+    "design": "Owner, 2026-11-27: a new gun on the battle_rifle family's rules (docs/WEAPONS_INTAKE_1127.md); its numbers a step off the Battle Rifle's."
+  }
+}

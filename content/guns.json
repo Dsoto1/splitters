@@ -2535,6 +2535,195 @@
       "normalSize": 256
     },
     {
+      "out": "guns/ppk.glb",
+      "pack": "meshy-owned-drive-1127",
+      "glb": "Meshy_AI_walther_ppk_modular_pistol_3d_20261127_image-to-3d-texture.glb",
+      "label": "Walther PPK Covert Pistol: the Covert Pistol (the owner's own Meshy model, owner's Drive, 2026-11-27)",
+      "forward": "-x",
+      "length": 0.16,
+      "triangles": 9000,
+      "maxError": 0.02,
+      "surface": "rebake",
+      "pbr": true,
+      "held": true,
+      "heldTriangles": 36000,
+      "heldMaxError": 0.004,
+      "heldBudget": "heldHero",
+      "budget": "hero",
+      "lod": [
+        0.2,
+        12
+      ]
+    },
+    {
+      "out": "guns/p229.glb",
+      "pack": "meshy-owned-drive-1127",
+      "glb": "Meshy_AI_sig_p229_modular_duty_pistol_3d_20261127_image-to-3d-texture.glb",
+      "label": "SIG P229 Duty Pistol: the Duty Pistol (the owner's own Meshy model, owner's Drive, 2026-11-27)",
+      "forward": "-x",
+      "length": 0.19,
+      "triangles": 9000,
+      "maxError": 0.02,
+      "surface": "rebake",
+      "pbr": true,
+      "held": true,
+      "heldTriangles": 36000,
+      "heldMaxError": 0.004,
+      "heldBudget": "heldHero",
+      "budget": "hero",
+      "lod": [
+        0.2,
+        12
+      ]
+    },
+    {
+      "out": "guns/scorpion_evo.glb",
+      "pack": "meshy-owned-drive-1127",
+      "glb": "Meshy_AI_scorpion_evo3_modular_smg_3d_20261127_image-to-3d-texture.glb",
+      "label": "CZ Scorpion EVO 3 SMG: the Scorpion (the owner's own Meshy model, owner's Drive, 2026-11-27)",
+      "forward": "-x",
+      "length": 0.62,
+      "triangles": 10000,
+      "maxError": 0.02,
+      "surface": "rebake",
+      "pbr": true,
+      "held": true,
+      "heldTriangles": 40000,
+      "heldMaxError": 0.004,
+      "heldBudget": "heldHero",
+      "budget": "hero",
+      "lod": [
+        0.2,
+        12
+      ]
+    },
+    {
+      "out": "guns/micro_uzi.glb",
+      "pack": "meshy-owned-drive-1127",
+      "glb": "Meshy_AI_micro_uzi_modular_smg_3d_20261127_image-to-3d-texture.glb",
+      "label": "Micro Uzi SMG: the Micro Uzi (the owner's own Meshy model, owner's Drive, 2026-11-27)",
+      "forward": "-x",
+      "length": 0.58,
+      "triangles": 10000,
+      "maxError": 0.02,
+      "surface": "rebake",
+      "pbr": true,
+      "held": true,
+      "heldTriangles": 40000,
+      "heldMaxError": 0.004,
+      "heldBudget": "heldHero",
+      "budget": "hero",
+      "lod": [
+        0.2,
+        12
+      ]
+    },
+    {
+      "out": "guns/p90.glb",
+      "pack": "meshy-owned-drive-1127",
+      "glb": "Meshy_AI_p90_modular_bullpup_pdw_3d_20261127_image-to-3d-texture.glb",
+      "label": "FN P90 Bullpup PDW: the P90 (the owner's own Meshy model, owner's Drive, 2026-11-27)",
+      "forward": "-x",
+      "length": 0.5,
+      "triangles": 10000,
+      "maxError": 0.02,
+      "surface": "rebake",
+      "pbr": true,
+      "held": true,
+      "heldTriangles": 40000,
+      "heldMaxError": 0.004,
+      "heldBudget": "heldHero",
+      "budget": "hero",
+      "lod": [
+        0.2,
+        12
+      ]
+    },
+    {
+      "out": "guns/apc9.glb",
+      "pack": "meshy-owned-drive-1127",
+      "glb": "Meshy_AI_apc9_modular_smg_3d_20261127_image-to-3d-texture.glb",
+      "label": "B&T APC9 SMG: the APC9 (the owner's own Meshy model, owner's Drive, 2026-11-27)",
+      "forward": "-x",
+      "length": 0.62,
+      "triangles": 10000,
+      "maxError": 0.02,
+      "surface": "rebake",
+      "pbr": true,
+      "held": true,
+      "heldTriangles": 40000,
+      "heldMaxError": 0.004,
+      "heldBudget": "heldHero",
+      "budget": "hero",
+      "lod": [
+        0.2,
+        12
+      ]
+    },
+    {
+      "out": "guns/jungle_carbine.glb",
+      "pack": "meshy-owned-drive-1127",
+      "glb": "Meshy_AI_vietnam_jungle_carbine_3d_20261127_image-to-3d-texture.glb",
+      "label": "Vietnam Jungle Carbine: the Jungle Carbine (the owner's own Meshy model, owner's Drive, 2026-11-27)",
+      "forward": "-x",
+      "length": 0.99,
+      "triangles": 12000,
+      "maxError": 0.02,
+      "surface": "rebake",
+      "pbr": true,
+      "held": true,
+      "heldTriangles": 48000,
+      "heldMaxError": 0.004,
+      "heldBudget": "heldHero",
+      "budget": "hero",
+      "lod": [
+        0.2,
+        12
+      ]
+    },
+    {
+      "out": "guns/m1_garand.glb",
+      "pack": "meshy-owned-drive-1127",
+      "glb": "Meshy_AI_ww2_m1_garand_modular_3d_20261127_image-to-3d-texture.glb",
+      "label": "WW2 M1 Garand: the M1 Garand (the owner's own Meshy model, owner's Drive, 2026-11-27)",
+      "forward": "-x",
+      "length": 1.1,
+      "triangles": 12000,
+      "maxError": 0.02,
+      "surface": "rebake",
+      "pbr": true,
+      "held": true,
+      "heldTriangles": 48000,
+      "heldMaxError": 0.004,
+      "heldBudget": "heldHero",
+      "budget": "hero",
+      "lod": [
+        0.2,
+        12
+      ]
+    },
+    {
+      "out": "guns/squad_rifle.glb",
+      "pack": "meshy-owned-drive-1127",
+      "glb": "Meshy_AI_ww2_squad_automatic_rifle_3d_20261127_image-to-3d-texture.glb",
+      "label": "WW2 Squad Automatic Rifle: the Squad Rifle (the owner's own Meshy model, owner's Drive, 2026-11-27)",
+      "forward": "-x",
+      "length": 1.2,
+      "triangles": 12000,
+      "maxError": 0.02,
+      "surface": "rebake",
+      "pbr": true,
+      "held": true,
+      "heldTriangles": 48000,
+      "heldMaxError": 0.004,
+      "heldBudget": "heldHero",
+      "budget": "hero",
+      "lod": [
+        0.2,
+        12
+      ]
+    },
+    {
       "out": "pickups/ammo_light_box.glb",
       "pack": "meshy-community-drive-1128",
       "glb": "Universal_Cardstock_A.glb",

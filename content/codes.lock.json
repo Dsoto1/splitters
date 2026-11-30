@@ -72,7 +72,16 @@
     "core.riot_shield": 69,
     "core.zulu_shield": 70,
     "core.gladius": 71,
-    "core.heat_rpg": 72
+    "core.heat_rpg": 72,
+    "core.covert_pistol": 73,
+    "core.duty_pistol": 74,
+    "core.scorpion_evo": 75,
+    "core.micro_uzi": 76,
+    "core.p90": 77,
+    "core.apc9": 78,
+    "core.jungle_carbine": 79,
+    "core.m1_garand": 80,
+    "core.squad_rifle": 81
   },
   "throwables": {
     "frag": 0,
