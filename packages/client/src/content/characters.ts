@@ -120,7 +120,13 @@ export type Clip =
   | 'clip_run'
   | 'clip_shoot_fwd'
   | 'clip_shoot_run'
-  | 'clip_shoot_back';
+  | 'clip_shoot_back'
+  // Its ladder clips (game/ladderClips.ts): getting on at the foot, the loop, slow and fast climbs, stepping off at the top.
+  | 'clip_climb_start'
+  | 'clip_climb_loop'
+  | 'clip_climb_slow'
+  | 'clip_climb_fast'
+  | 'clip_climb_finish';
 
 export interface CharacterInstance {
   /** Place and turn this node; the model stands on its origin facing +Z. */
@@ -639,7 +645,7 @@ function clipLoopsOf(set: AssetContainer): CharacterInstance['clipLoops'] {
   for (const n of set.transformNodes) {
     const extras = (n.metadata as { gltf?: { extras?: { clips?: Record<string, Partial<ClipLoop>> } } } | null)?.gltf?.extras?.clips;
     for (const [c, l] of Object.entries(extras ?? {})) {
-      if (typeof l.speed === 'number' && typeof l.seconds === 'number') out[c as Clip] = { speed: l.speed, seconds: l.seconds, footDown: l.footDown ?? 0 };
+      if (typeof l.speed === 'number' && typeof l.seconds === 'number') out[c as Clip] = { speed: l.speed, seconds: l.seconds, footDown: l.footDown ?? 0, ...(typeof l.rise === 'number' ? { rise: l.rise } : {}) };
     }
   }
   return out;

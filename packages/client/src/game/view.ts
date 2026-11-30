@@ -107,7 +107,10 @@ import {
   getLook,
   hangDepth,
   mapZiplines,
+  mapLadders,
+  ladderAt,
   type Zipline,
+  type Ladder,
   suspensionOf,
   hungPropLift,
   propFlushLifts,
@@ -180,7 +183,8 @@ import { WeatherVisuals } from '../weatherVisuals.ts';
 import { LoadOrder, useLoadOrder } from '../content/loadOrder.ts';
 import { bodyDrawable, contextLossCount, contextLossLine, noteBodiesBack, noteContextLost, noteContextRestored } from './contextLosses.ts';
 import { CharacterLibrary, setCharacterLodCrowd, setCharacterLodZoom, type CharacterInstance } from '../content/characters.ts';
-import { CharacterAnimator, type OneShot } from './characterAnimator.ts';
+import { CharacterAnimator, type MotionState, type OneShot } from './characterAnimator.ts';
+import { CLIMB_MOVING, CLIMB_REACH, climbStance } from './ladderClips.ts';
 import { seatDrawnYaw } from './riderPlacement.ts';
 import { ANIM_LOD_FAR, ANIM_LOD_NEAR, CROWD_KEEP, SHOT_OVERLAY_REACH, animStep, animStepByShare, byNumber, crowdStep, rankIn } from './animLod.ts';
 import { BODY_POOL_PER_LOOK, bodyPoolStats, bodyPoolTotal } from './bodyPool.ts';
@@ -317,6 +321,9 @@ interface Avatar {
   rankHalo?: Mesh;
   last?: { x: number; y: number; z: number; t: number };
   vel: { x: number; z: number };
+  /** Vertical speed from the drawn positions (m/s), for climbing ladders (ladderClips.ts), and the climb it is in. */
+  vy?: number;
+  climb?: MotionState['climb'];
   /** Status-effect shell (burning, poisoned, frozen…), made on first need. */
   aura?: Mesh;
   jet?: Mesh;
@@ -860,6 +867,7 @@ export class GameView {
 
   buildMap(doc: MapDocument, boxes: readonly WorldBox[]): void {
     this.ziplines = mapZiplines(doc.entities);
+    this.ladders = mapLadders(doc.entities);
     const styler = new MapStyler(this.scene);
     // A terrain finer than 2 m is drawn at half its resolution on Low graphics (phones); it collides at full.
     styler.terrainDrawStep = loadGraphicsQuality() === 'low' ? 2 : 1;
@@ -1992,6 +2000,21 @@ export class GameView {
   /** A jetpack flame (a glowing cone pointing down behind the shoulders). */
   /** The map's ziplines (riders' poses name one by index). */
   private ziplines: Zipline[] = [];
+  /** The map's ladders (shared sim mapLadders): bodies on one are drawn climbing it. */
+  private ladders: Ladder[] = [];
+
+  /**
+   * A body on a ladder, as the sim has it (ladderAt where it stands, off the ground or moving up or down): where it is
+   * drawn (facing the ladder, its hands at the rungs) and what its animator is told (MotionState.climb).
+   */
+  private climbOf(p: { x: number; y: number; z: number; grounded: boolean }, a: Avatar): { x: number; z: number; yaw: number; climb: NonNullable<MotionState['climb']> } | null {
+    if (!this.ladders.length) return null;
+    const l = ladderAt(this.ladders, p);
+    const vy = a.vy ?? 0;
+    if (!l || (p.grounded && Math.abs(vy) < CLIMB_MOVING)) return null;
+    const scale = Math.abs(a.root.scaling.y) || 1;
+    return { ...climbStance(l, p, CLIMB_REACH, scale), climb: { vy, toTop: l.pos.y + l.height - p.y, toBottom: p.y - l.pos.y } };
+  }
   private localTrolley?: TransformNode;
 
   /**
@@ -3140,8 +3163,10 @@ export class GameView {
         const k = Math.min(1, dt * 12);
         a.vel.x += ((p.x - a.last.x) / dt - a.vel.x) * k;
         a.vel.z += ((p.z - a.last.z) / dt - a.vel.z) * k;
+        a.vy = (a.vy ?? 0) + ((p.y - a.last.y) / dt - (a.vy ?? 0)) * k;
         // Respawn teleports are not motion.
         if (Math.hypot(p.x - a.last.x, p.z - a.last.z) > 4) a.vel = { x: 0, z: 0 };
+        if (Math.abs(p.y - a.last.y) > 4) a.vy = 0;
       }
       // In place: a crowd's avatars made one of these a frame each (performance round 4's garbage pass).
       if (a.last) {
@@ -3216,6 +3241,14 @@ export class GameView {
         // back) had its legs swung off the cushion, back into the backrest, and read as standing (seatDrawnYaw).
         const sitAt = sitting.get(p.slot);
         a.root.rotation.y = sitAt ? seatDrawnYaw(p.yaw, sitAt.yaw) : p.yaw;
+        // On a ladder: drawn facing it, its hands at the rungs (ladderClips.ts climbStance), whichever way it looks.
+        const on = p.alive && !sitAt && a.anim instanceof CharacterAnimator ? this.climbOf(p, a) : null;
+        a.climb = on?.climb;
+        if (on) {
+          a.root.position.x = on.x;
+          a.root.position.z = on.z;
+          a.root.rotation.y = on.yaw;
+        }
       }
       // Show hitboxes (dev and test setting): the shapes the host tests shots against, over the body.
       if (this.showHitboxes && p.alive && !a.ragdoll) {
@@ -3331,6 +3364,7 @@ export class GameView {
           ...(p.dodge ? { dodge: p.dodge, dodgePhase: Math.min(1, (p.dodgeTicks ?? 0) / dodgeTicks(p.dodge, 1 / TICK_RATE)) } : {}),
           ...(p.lean ? { lean: p.lean } : {}),
           ...(sit ? { seated: true, legDrop: sit.legDrop, straddle: sit.straddle ?? 0, seatFacing: angleDelta(seatDrawnYaw(p.yaw, sit.yaw), sit.yaw) } : {}),
+          ...(a.climb ? { climb: a.climb } : {}),
         });
         if (reglow && a.anim instanceof CharacterAnimator) for (const m of a.anim.ch.meshes) if (m.material && 'emissiveColor' in m.material) setGlow(m.material as unknown as { emissiveColor: Color3 }, glowColor ? Color3.FromHexString(glowColor).scale(0.35) : Color3.Black());
       }

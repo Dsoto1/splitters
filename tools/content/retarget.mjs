@@ -199,10 +199,29 @@ export function climbInPlace(positions, rest) {
   const n = positions.length;
   if (!n) return [];
   const [a, b] = [positions[0], positions[n - 1]];
+  // Across the ground the hips stay over the rest point: Meshy's getting-on clip walks the body a metre round to the
+  // ladder, which on the spot would swing it about; on a ladder the body only goes up and down.
   return positions.map((p, i) => {
     const t = n > 1 ? i / (n - 1) : 0;
-    return [p[0] - (b[0] - a[0]) * t - (a[0] - rest[0]), p[1] - (b[1] - a[1]) * t, p[2] - (b[2] - a[2]) * t - (a[2] - rest[2])];
+    return [rest[0], p[1] - (b[1] - a[1]) * t, rest[2]];
   });
+}
+
+/**
+ * A climbing clip's hips turned back to face ahead (+z) at every key (the turn about the up axis only; the lean and the
+ * twist below the hips stay): Meshy's getting-on clip turns the body round half a turn to the ladder, and in the game
+ * the body already faces it. `r`: the Hips joint's rotation track [times, values] (its parent unturned).
+ */
+export function faceAhead(r) {
+  const [times, values] = r;
+  const out = [];
+  for (let i = 0; i < times.length; i++) {
+    const q = values.slice(i * 4, i * 4 + 4);
+    const f = qrot(q, [0, 0, 1]);
+    const yaw = Math.atan2(f[0], f[2]);
+    out.push(...qmul([0, Math.sin(-yaw / 2), 0, Math.cos(-yaw / 2)], q));
+  }
+  return [times, out];
 }
 
 /**

@@ -19,6 +19,7 @@ import { rigidAlike } from './poseCheck.ts';
 import { TorsoSurface, armReach, reachAlong } from './torsoSurface.ts';
 import { guardOf } from './guardUnderside.ts';
 import { freshWorld, gripFitOn } from './freshWorld.ts';
+import { CLIMB_CLIPS, CLIMB_IDLE, stepClimb, type ClimbClip, type ClimbClipInfo, type ClimbInput, type ClimbState } from './ladderClips.ts';
 import { GAIT, GAIT_CLIPS, clipCycleRate, clipGaitWeights, clipUpperWeights, gaitCycleRate, gaitWeights, matchClipPhase, matchPhase, strideWarp, type ClipLoop, type GaitClip } from './gait.ts';
 
 /** What the animator needs to know each frame (from interpolated snapshots). */
@@ -58,6 +59,11 @@ export interface MotionState {
   /** A dodge-step (1) or combat roll (2) under way (shared sim/moves.ts DODGE, ROLL), and how far into it (0..1). */
   dodge?: 1 | 2;
   dodgePhase?: number;
+  /**
+   * On a ladder (shared sim ladderAt, worked out by the view from where the body is drawn): its vertical speed (m/s, +
+   * up) and how far its feet are from the ladder's top and foot (m). The clip set's ladder clips play (ladderClips.ts).
+   */
+  climb?: ClimbInput['ladder'];
 }
 
 /** A full lean in steps (shared sim/moves.ts LEAN.steps). */
@@ -174,6 +180,8 @@ const SIT_KNEE_MIN = 0.3;
 const SIT_KNEE_MAX = 1.5;
 const SIT_SHIN = 0.45;
 const FADE_PER_SEC = 8;
+/** The ladder clips fade in and out (and into each other) this fast: a climb starts as the body touches the ladder. */
+const CLIMB_FADE_PER_SEC = 10;
 /**
  * A loop faded out of the blend stays started at weight 0 this long (ms) before it stops (docs/PERF_96.md, "Performance
  * round 4"): a strafing, backpedalling crowd crossfaded its walk, run and backward clips in and out every second or so,
@@ -569,6 +577,17 @@ export class CharacterAnimator {
     }
     this.clipGait = this.setUpClipGait();
     if (ch.locomotion === 'hover') this.hoverScale = hoverScaleOf(ch);
+    // The clip set's ladder clips, whole body; not for a body that floats or glides (it climbs as it moves).
+    if (!ch.locomotion) {
+      for (const c of CLIMB_CLIPS) {
+        const g = ch.clips.get(c);
+        const loop = ch.clipLoops?.[c];
+        if (!g || !loop?.rise) continue;
+        g.mask = null;
+        this.climbGroups.set(c, g);
+        this.climbInfo[c] = { seconds: loop.seconds, rise: loop.rise };
+      }
+    }
     this.play('aim_idle', 1);
     this.observer = scene.onAfterAnimationsObservable.add(() => this.afterAnimations());
     // The gate on every animated node, and the skeleton's matrices held while it is shut.
@@ -918,9 +937,11 @@ export class CharacterAnimator {
     }
     if (this.dead) this.revive();
     this.maskLegs(this.armed);
-    this.pitch = this.armed ? s.pitch : 0;
+    // On a ladder the hands are on the rungs: no aim, no grip, the clip holds the whole body.
+    const climbing = this.driveClimb(dt, s);
+    this.pitch = this.armed && !climbing ? s.pitch : 0;
     // Quick (it follows the crosshair), but not a jump when the crosshair crosses from a near wall to the far distance.
-    this.aimYaw += ((this.armed && !this.fp ? (s.aimYaw ?? 0) : 0) - this.aimYaw) * Math.min(1, dt * AIM_YAW_EASE);
+    this.aimYaw += ((this.armed && !this.fp && !climbing ? (s.aimYaw ?? 0) : 0) - this.aimYaw) * Math.min(1, dt * AIM_YAW_EASE);
 
     // Backpedal by playing the gait in reverse; strafe by turning the hips (and so the legs) toward
     // the motion while the spine turns back, so the shoulders and the gun stay on the aim. Moving
@@ -986,7 +1007,7 @@ export class CharacterAnimator {
       if (want !== 'run') this.play(want, this.weights.get(want) ?? 0);
     }
     for (const c of LOOPS) {
-      const target = c === this.current ? 1 : 0;
+      const target = c === this.current && !climbing ? 1 : 0;
       let w = this.weights.get(c)!;
       w += Math.sign(target - w) * Math.min(Math.abs(target - w), dt * FADE_PER_SEC);
       this.weights.set(c, w);
@@ -1019,14 +1040,14 @@ export class CharacterAnimator {
     }
 
     // Walking with an authored clip set, its shooting clips hold the upper body instead.
-    if (this.aimUpper) this.aimUpper.weight = this.lying || !this.armed ? 0 : Math.max(0, 1 - (this.weights.get('dance') ?? 0) - this.clipUpper);
+    if (this.aimUpper) this.aimUpper.weight = this.lying || !this.armed ? 0 : Math.max(0, 1 - (this.weights.get('dance') ?? 0) - this.clipUpper - this.climbW);
 
     if (this.overlay && performance.now() > this.overlay.until) {
       this.endOverlay();
       this.handsOff = false;
     }
     // Hands on the weapon unless an action needs them; long guns turn the shoulders into the stock.
-    const ikTarget = this.handsOff || (this.grip?.style === 'melee' && !this.external) ? 0 : 1;
+    const ikTarget = this.handsOff || climbing || (this.grip?.style === 'melee' && !this.external) ? 0 : 1;
     this.ik += Math.sign(ikTarget - this.ik) * Math.min(Math.abs(ikTarget - this.ik), dt * 6);
     // (A pair, a gun in each hand, is held square to the aim: no stock to turn into.)
     const bladeTarget = this.grip?.style === 'long' && !this.weapon2 && !s.celebrate ? longGunBlade(this.grip) * this.ik : 0;
@@ -1036,6 +1057,51 @@ export class CharacterAnimator {
       for (const g of this.groups()) this.sleep(g);
       this.park();
     }
+  }
+
+  /** The clip set's ladder clips (whole body) and their lengths and rises; empty: this body climbs on its other loops. */
+  private readonly climbGroups = new Map<ClimbClip, AnimationGroup>();
+  private readonly climbInfo: Partial<Record<ClimbClip, ClimbClipInfo>> = {};
+  /** The climb now (ladderClips.ts stepClimb), the ladder clips' share of the body (eased) and each one's share of that. */
+  private climbState: ClimbState = { ...CLIMB_IDLE };
+  private climbW = 0;
+  private readonly climbMix = new Map<ClimbClip, number>();
+
+  /** On a ladder (or stepping off one): the ladder clips, crossfaded; true while they hold the body. */
+  private driveClimb(dt: number, s: MotionState): boolean {
+    if (!this.climbGroups.size) return false;
+    const prev = this.climbState;
+    const scale = Math.abs(this.ch.root.scaling.y) || 1;
+    const next = stepClimb(prev, { ladder: !s.seated && !s.celebrate ? (s.climb ?? null) : null, sprinting: !!s.sprinting }, dt, this.climbInfo, scale);
+    this.climbState = next;
+    if (next.clip) {
+      const g = this.climbGroups.get(next.clip)!;
+      // A clip coming in, or a one-shot starting again: from its start (its end, backwards).
+      const fresh = next.clip !== prev.clip || (next.left > 0 && (prev.left <= 0 || Math.sign(prev.rate) !== Math.sign(next.rate)));
+      if (fresh || !this.live(g)) {
+        if (!this.unfade(g) && !g.isStarted) g.start(true);
+        g.goToFrame(next.rate < 0 ? g.to : g.from);
+      }
+      if (g.speedRatio !== next.rate) g.speedRatio = next.rate;
+    }
+    const step = dt * CLIMB_FADE_PER_SEC;
+    const target = next.clip ? 1 : 0;
+    this.climbW += Math.sign(target - this.climbW) * Math.min(Math.abs(target - this.climbW), step);
+    for (const [c, g] of this.climbGroups) {
+      const to = c === next.clip ? 1 : 0;
+      let m = this.climbMix.get(c) ?? 0;
+      m += Math.sign(to - m) * Math.min(Math.abs(to - m), step);
+      this.climbMix.set(c, m);
+      const w = this.climbW * m;
+      if (w <= 0.001 && c !== next.clip) this.fadeOut(g);
+      else g.weight = w;
+    }
+    return this.climbW > 0.001;
+  }
+
+  /** The climb this body is in (tests and the character viewer). */
+  get climb(): Readonly<ClimbState> {
+    return this.climbState;
   }
 
   /** 0..1: how far the gait has faded from the run into the sprint. */

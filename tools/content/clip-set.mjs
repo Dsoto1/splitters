@@ -21,7 +21,7 @@ import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Document, NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
-import { RIG_FROM_MESHY, meshyName, retargetClip } from './retarget.mjs';
+import { RIG_FROM_MESHY, faceAhead, meshyName, retargetClip } from './retarget.mjs';
 import { CLIP_SETS_LOCK, readClipSets } from './character-manifests.mjs';
 import { writeLock } from './lockfile.mjs';
 
@@ -112,9 +112,11 @@ export async function clipSet(srcDoc, clips, rigDoc) {
     if (!anim) throw new Error(`no clip ${from}${source ? ` in ${source}` : ''} (has ${doc.getRoot().listAnimations().map((a) => a.getName()).join(', ')})`);
     const src = skeleton(doc);
     const { tracks, end } = tracksOf(anim);
+    const climbing = !!climb || isClimbClip(as);
+    if (climbing && tracks.Hips?.r) tracks.Hips.r = faceAhead(tracks.Hips.r);
     const count = Math.max(2, Math.round(end * FPS) + 1);
     const times = Array.from({ length: count }, (_, i) => (i * end) / (count - 1));
-    const r = retargetClip(src, tracks, times, rig, { climb: !!climb || isClimbClip(as) });
+    const r = retargetClip(src, tracks, times, rig, { climb: climbing });
     const input = out.createAccessor().setType('SCALAR').setArray(new Float32Array(times)).setBuffer(buffer);
     const a = out.createAnimation(as);
     const channel = (node, path, type, values) => {

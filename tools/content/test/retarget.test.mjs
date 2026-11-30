@@ -3,7 +3,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { NodeIO } from '@gltf-transform/core';
 import { describe, expect, it } from 'vitest';
-import { climbInPlace, footDown, meshyName, plantedSpeed, qAngle, qFromTo, qinv, qmul, qrot, retargetClip, retargetFrame, reposeTurns, stripRootMotion, world } from '../retarget.mjs';
+import { climbInPlace, faceAhead, footDown, meshyName, plantedSpeed, qAngle, qFromTo, qinv, qmul, qrot, retargetClip, retargetFrame, reposeTurns, stripRootMotion, world } from '../retarget.mjs';
 import { CLIP_SET_CLIMB_CLIPS, CLIP_SET_CLIPS } from '../character-manifests.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../../..');
@@ -173,7 +173,7 @@ describe('retargetClip', () => {
 });
 
 describe('climbing clips on the spot', () => {
-  it('take the rise and the travel off, and stand the hips over the rest point at the start', () => {
+  it('take the rise off and keep the hips over the rest point', () => {
     const path = [[0.9, 0.8, 0.4], [0.95, 1.1, 0.45], [1.0, 1.25, 0.5]];
     const still = climbInPlace(path, [0, 1, 0]);
     expect(still[0]).toEqual([0, 0.8, 0]);
@@ -181,6 +181,15 @@ describe('climbing clips on the spot', () => {
     for (let k = 0; k < 3; k++) expect(still[2][k]).toBeCloseTo(still[0][k], 9);
     // The bob within it is kept: the middle frame sits 0.075 m above the straight line from first to last.
     expect(still[1][1]).toBeCloseTo(0.875, 9);
+    expect(still[1][0]).toBe(0);
+    expect(still[1][2]).toBe(0);
+  });
+
+  it('turn the hips back to face ahead, keeping their lean', () => {
+    const lean = axisAngle([1, 0, 0], 0.3);
+    const turned = qmul(axisAngle([0, 1, 0], 2.5), lean);
+    const [, v] = faceAhead([[0], turned]);
+    expect(qAngle(v, lean)).toBeLessThan(1e-6);
   });
 });
 
