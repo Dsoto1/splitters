@@ -94,6 +94,7 @@ export const PLAYBOOKS: Readonly<Record<string, ModePlaybook>> = {
   'core.tdm': { team: STRAIGHT },
   'core.coop': { team: STRAIGHT },
   'core.zombies': { team: STRAIGHT },
+  'core.horde': { team: STRAIGHT },
   'core.breakthrough': BREAKTHROUGH,
 };
 

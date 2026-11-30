@@ -245,6 +245,9 @@ Portals appear only on pantry_raid and sandfall_colosseum.
 - **Events never used on official maps:** door opened/closed, trap fired, objective completed, NPC killed.
 - **Actions never used:** next map, light toggle.
 
+### Horde
+- **Horde** (owner's request, 2026-11-29; docs/GAME_MODES.md, "Horde"): you and your bot squad against waves of armed soldiers (troopers, then gunners, snipers and heavies), each wave bigger and tougher; between waves a breather in which everyone is healed and resupplied and the fallen come back; it ends when nobody is standing, with the wave reached and the squad's kills. **Quick Play → Horde** (you and three bots), or **Local → Match setup** on a map that plays it (Horde's own list of maps: data, no map edits).
+
 ### Movement: mantle and vault
 - **Mantle** (owner's request, 2026-11-29; docs/GUNPLAY_SPEC.md, "Mantle and vault"): jump (held) moving into a wall whose top is in reach (about 2.1 m from the ground, about 1.3 m above your feet in the air) and you climb onto it; **vault**: jump at low cover (1.15 m or lower) on the run and you sail over it, landing running. You keep your gun and aim throughout. The host, your own prediction and bots step it alike; bots' routes climb ledges up to the mantle's reach. Try it on the Practice range's slide lane (its low cover at the end).
 ### First launch

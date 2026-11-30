@@ -34,7 +34,7 @@ export const SETUP_KIND_DEFS: readonly SetupKindDef[] = [
 ];
 
 /** A map made first for one of these is Arcade. */
-export const ARCADE_MODES: readonly string[] = ['core.discs', 'core.forts', 'core.coop', 'core.zombies', 'core.roulette'];
+export const ARCADE_MODES: readonly string[] = ['core.discs', 'core.forts', 'core.coop', 'core.zombies', 'core.horde', 'core.roulette'];
 /** A map that plays one of these is a Battleground (unless it is Arcade). */
 export const BATTLEGROUND_MODES: readonly string[] = ['core.breakthrough'];
 /** A map recommended for this many players or more is a Battleground (unless it is Arcade). */

@@ -1,6 +1,7 @@
 import type { MapDocument, SpawnEntity } from '../map/schema.ts';
 import { BROWSER_MAX_PLAYERS, MAX_PLAYER_SLOTS, TICK_RATE } from './constants.ts';
 import { ZOMBIES_MAX_PLAYERS } from './zombies.ts';
+import { HORDE_MAX_PLAYERS } from './horde.ts';
 import { MAX_TEAMS, mapTeams } from './npc.ts';
 import { COMBAT_RULE_KEYS } from './combatKeys.ts';
 import type { CombatRules } from './combatRules.ts';
@@ -135,7 +136,7 @@ export const MAX_TEAM_SIZE = MAX_PLAYER_SLOTS / 2;
 export { isTwoTeamMode } from './rules.ts';
 
 /** Modes where everyone is on one side against the map (no teams, no free-for-all). */
-export const isCoopMode = (mode: string): boolean => mode === 'core.coop' || mode === 'core.zombies';
+export const isCoopMode = (mode: string): boolean => mode === 'core.coop' || mode === 'core.zombies' || mode === 'core.horde';
 
 /** A quick preset: it fills in an editable setup (team sizes, or a free-for-all player count). */
 export interface SetupPreset {
@@ -389,7 +390,8 @@ export interface PlayerCap {
 /** The cap on players for a mode on a map, given what this device runs (`deviceMax`, you and bots). */
 export function playerCap(mode: GameMode, _map: MapDocument, deviceMax: number): PlayerCap {
   // Zombies takes 16 at the most for now (owner, 2026-11-11: fewer players, a bigger horde).
-  const most = mode === 'core.zombies' ? Math.min(BROWSER_MAX_PLAYERS, ZOMBIES_MAX_PLAYERS) : BROWSER_MAX_PLAYERS;
+  // Horde: a squad of 8 at the most (sim/horde.ts), the waves the crowd.
+  const most = mode === 'core.zombies' ? Math.min(BROWSER_MAX_PLAYERS, ZOMBIES_MAX_PLAYERS) : mode === 'core.horde' ? Math.min(BROWSER_MAX_PLAYERS, HORDE_MAX_PLAYERS) : BROWSER_MAX_PLAYERS;
   return { max: clampInt(deviceMax, 2, most), by: 'device' };
 }
 

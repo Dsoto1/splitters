@@ -19,8 +19,10 @@ export interface ZombieHost {
   spawnSpots(): readonly Vec3[];
   /** Is there a clear line between two points? */
   sees(a: Vec3, b: Vec3): boolean;
-  /** Raise a zombie at a spot; returns its actor ID (or null when it couldn't be placed). */
-  spawnZombie(pos: Vec3, health: number, speed: number): number | null;
+  /** Raise a zombie (Horde: a soldier) at a spot for wave `wave`; returns its actor ID (or null when it couldn't be placed). */
+  spawnZombie(pos: Vec3, health: number, speed: number, wave: number): number | null;
+  /** A wave cleared (Horde: everyone standing is resupplied). */
+  cleared?(wave: number): void;
   zombieAlive(id: number): boolean;
   /** Bring a fallen player back. */
   revive(slot: number): void;
@@ -67,6 +69,32 @@ export function zombieToughness(n: number): { health: number; speed: number } {
   return { health: 1 + 0.15 * (n - 1), speed: Math.min(1.25, 1 + 0.04 * (n - 1)) };
 }
 
+/**
+ * A wave game's numbers (Zombies' are ZOMBIE_TUNING; Horde's in sim/horde.ts): enemies in a wave and up at once for
+ * a headcount (zombieHeadcount), their toughness, the breaks, how fast they arrive, and the line when it's over.
+ */
+export interface WaveTuning {
+  inWave(n: number, players: number): number;
+  cap(n: number, players: number): number;
+  toughness(n: number): { health: number; speed: number };
+  firstBreak: number;
+  breakSeconds: number;
+  /** Seconds between arrivals in wave `n`. */
+  spawnEvery(n: number): number;
+  /** The line when everyone is down: "Overrun on wave 4". */
+  overLine(wave: number): string;
+}
+
+export const ZOMBIE_TUNING: WaveTuning = {
+  inWave: zombiesInWave,
+  cap: zombieCap,
+  toughness: zombieToughness,
+  firstBreak: ZOMBIE_FIRST_BREAK_SECONDS,
+  breakSeconds: ZOMBIE_BREAK_SECONDS,
+  spawnEvery: (n) => Math.max(0.35, 1.6 - 0.1 * n),
+  overLine: (w) => `Overrun on wave ${w}`,
+};
+
 export class ZombieSurvival {
   wave = 0;
   /** Best wave reached in this match (kept across games). */
@@ -78,8 +106,11 @@ export class ZombieSurvival {
   private nextSpawn = 0;
   private over = false;
 
-  constructor(private readonly host: ZombieHost) {
-    this.breakUntil = host.tick + ZOMBIE_FIRST_BREAK_SECONDS * TICK_RATE;
+  constructor(
+    private readonly host: ZombieHost,
+    private readonly tuning: WaveTuning = ZOMBIE_TUNING,
+  ) {
+    this.breakUntil = host.tick + tuning.firstBreak * TICK_RATE;
   }
 
   /** A new game: back to the first break. */
@@ -88,7 +119,7 @@ export class ZombieSurvival {
     this.phase = 'break';
     this.toSpawn = 0;
     this.alive.clear();
-    this.breakUntil = this.host.tick + ZOMBIE_FIRST_BREAK_SECONDS * TICK_RATE;
+    this.breakUntil = this.host.tick + this.tuning.firstBreak * TICK_RATE;
     this.over = false;
   }
 
@@ -108,7 +139,7 @@ export class ZombieSurvival {
     const players = this.host.players();
     if (this.wave > 0 && players.length && players.every((p) => !p.alive)) {
       this.over = true;
-      this.host.emit({ e: 'msg', text: `Overrun on wave ${this.wave}`, secs: 5 });
+      this.host.emit({ e: 'msg', text: this.tuning.overLine(this.wave), secs: 5 });
       this.host.defeat();
       return;
     }
@@ -120,23 +151,24 @@ export class ZombieSurvival {
     if (this.left === 0) {
       // Wave cleared: a breather, then the next.
       this.phase = 'break';
-      this.breakUntil = tick + ZOMBIE_BREAK_SECONDS * TICK_RATE;
+      this.breakUntil = tick + this.tuning.breakSeconds * TICK_RATE;
+      this.host.cleared?.(this.wave);
       this.host.emit({ e: 'msg', text: `Wave ${this.wave} cleared`, secs: 4 });
       this.host.emit({ e: 'cue', cue: 'chime' });
       return;
     }
     // Raise zombies up to the cap, a second or two apart (faster in later waves).
-    if (this.toSpawn > 0 && this.alive.size < zombieCap(this.wave, zombieHeadcount(players)) && tick >= this.nextSpawn) {
+    if (this.toSpawn > 0 && this.alive.size < this.tuning.cap(this.wave, zombieHeadcount(players)) && tick >= this.nextSpawn) {
       const at = this.pickSpot(players.filter((p) => p.alive));
       if (at) {
-        const t = zombieToughness(this.wave);
-        const id = this.host.spawnZombie(at, t.health, t.speed);
+        const t = this.tuning.toughness(this.wave);
+        const id = this.host.spawnZombie(at, t.health, t.speed, this.wave);
         if (id !== null) {
           this.alive.add(id);
           this.toSpawn--;
         }
       }
-      this.nextSpawn = tick + Math.round(TICK_RATE * Math.max(0.35, 1.6 - 0.1 * this.wave));
+      this.nextSpawn = tick + Math.round(TICK_RATE * this.tuning.spawnEvery(this.wave));
     }
   }
 
@@ -144,7 +176,7 @@ export class ZombieSurvival {
     this.wave++;
     this.best = Math.max(this.best, this.wave);
     this.phase = 'wave';
-    this.toSpawn = zombiesInWave(this.wave, Math.max(1, players));
+    this.toSpawn = this.tuning.inWave(this.wave, Math.max(1, players));
     this.nextSpawn = this.host.tick;
     for (const p of this.host.players()) if (!p.alive) this.host.revive(p.slot);
     this.host.emit({ e: 'msg', text: `Wave ${this.wave}`, secs: 3 });
