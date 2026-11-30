@@ -1,4 +1,5 @@
 import { endedReaders } from './endedHooks.ts';
+import { thematicLoadout } from '@tiletrigger/shared/characterLoadouts';
 import { crashContext } from '../crashReport.ts';
 import { targetLabel } from './targetLabel.ts';
 import type { AbstractEngine } from '@babylonjs/core/Engines/abstractEngine';
@@ -3490,6 +3491,17 @@ export class GameSession {
     const spawnGuns = set ? setSpawnWeapons(set, rules) : rules.startingWeapons;
     for (const id of spawnGuns) models.add(getWeapon(id).view.model);
     for (const id of set ? (setWeaponsInPlay(set, rules) ?? []) : []) models.add(getWeapon(id).view.model);
+    // The characters' thematic loadouts in the match (sim/characterLoadouts.ts: they replace spawn guns where a set
+    // deals them) and, with classes, every class's weapons: what spawns put in hands besides the set's.
+    const gun = (id: string) => {
+      try {
+        models.add(getWeapon(id).view.model);
+      } catch {
+        // (A weapon gone from the tables: nothing to load.)
+      }
+    };
+    if (set) for (const look of new Set([...this.looks.values(), ...this.rlUpcoming])) for (const id of thematicLoadout(look) ?? []) gun(id);
+    if (classesInPlay(rules)) for (const c of Object.values(CLASS_DEFS)) for (const id of c.weapons) gun(id);
     // Your starting guns' sharper copies for your own hands (Medium, High: View.sharpenViewmodel) come in with the
     // loading screen, as you hold them at once; a gun picked up later fetches its own then.
     for (const id of spawnGuns) {

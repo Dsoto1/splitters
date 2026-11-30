@@ -40,19 +40,19 @@
   "botDesirability": 0.55,
   "botRange": [3, 22],
   "view": {
-    "model": "guns/hornet.glb",
-    "held": { "medium": "guns/hornet.medium.glb", "high": "guns/hornet.high.glb" },
+    "model": "guns/hornet_needler.glb",
+    "held": { "medium": "guns/hornet_needler.medium.glb", "high": "guns/hornet_needler.high.glb" },
     "fallback": "weapons/pulse_pistol.glb",
     "viewOffset": [0.2, -0.18, 0.44],
     "tracer": "#ffd23a",
-    "hold": { "style": "pistol", "grip": [0, -0.056, -0.077], "support": [-0.02, -0.063, -0.07], "rake": 35 },
+    "hold": { "style": "pistol", "grip": [0, -0.03, -0.1], "support": [-0.02, -0.04, -0.09], "rake": 30 },
     "impactSound": "impact.flesh.8",
-    "muzzleAt": [0, 0.014, 0.14],
+    "muzzleAt": [0, 0.04, 0.16],
     "sound": "fire.swarm.b"
   },
   "notes": {
     "description": "Slow stingers that turn toward the nearest enemy and poison them. Easy to land, slow to kill.",
     "design": "Stingers that find their mark: slow (32 m/s) darts that turn toward the nearest enemy ahead within 22 m, 16 a hit and a short poison. Easy to land, slow to kill (six hits); strafing players outrun them up close. A Chaos-set oddball.",
-    "model": "The Meshy community Hornet Carbine (CC0), a chunky sci-fi handgun with mandibles at the muzzle; the kit pulse pistol is the fallback. Its stingers in flight are drawn in code (`stinger`)."
+    "model": "The owner's Hornet Needler (Meshy, owned; content/guns.json, 2026-11-29): 0.32 m, held copies a 40,000-triangle cut, its amber panels gently lit (glow). The kit pulse pistol is the fallback."
   }
 }
