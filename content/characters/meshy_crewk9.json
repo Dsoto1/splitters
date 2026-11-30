@@ -7,10 +7,11 @@
   "look": "core.crewk9",
   "group": "space",
   "collection": "chrono",
-  "blood": "red",
+  "blood": "oil",
   "nameTheme": "dog",
   "bio": "Sniffs out a time leak a century away. Very good boy, every era.",
   "body": "male",
+  "size": "small",
   "notes": "The Chrono Crew's K9 (owner, 2026-11-25: \"the K9 is new chrono member\"): 14 on the crew. Drive intake of 2026-11-25 (\"crew k9 anthro rigged\", as Meshy names the download; rigged and animated on Meshy: Mixamo joint names read as Meshy's; its clips are not used, the hands are fitted by hands.mjs). Name and bio are ours (the owner can rename it). Licence: Meshy, owned: the owner's own Meshy model (owner, 2026-11-25: \"all are the owner's own Meshy creations\"; standing rule since 2026-11-22).",
   "source": {
     "license": "owned",

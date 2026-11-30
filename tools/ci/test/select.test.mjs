@@ -167,6 +167,8 @@ describe('change-based selection', () => {
     expect(sel('packages/client/test/palette.test.ts')).toMatchObject({ full: false, flows: [], unit: ['client'] });
     expect(sel('packages/shared/test/botai.test.ts')).toMatchObject({ full: false, flows: [], unit: ['shared'] });
     expect(sel('tools/ci/test/select.test.mjs')).toMatchObject({ flows: [], unit: ['tools'] });
+    expect(sel('tools/ci/train.mjs')).toMatchObject({ flows: [], unit: ['tools'] });
+    expect(sel('tools/ci/e2eMerge.mjs')).toMatchObject({ flows: [], unit: ['tools'] });
     expect(unitTestPaths(['shared', 'tools'])).toEqual(['packages/shared/test', 'tools/ci/test']);
   });
 
