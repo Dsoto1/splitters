@@ -250,7 +250,8 @@ describe('bot vehicle sense in a match', () => {
     const run = (dodge: boolean) => {
       const match = new Match(yard([{ position: [4, 0, 12], model: 'gun_jeep', yaw: Math.PI / 2, faction: null, respawnSeconds: null }], [[0, 0, 0], [30, 0, 24]]), { ...DEFAULT_DEATHMATCH_RULES, scoreLimit: 0, respawnDelayTicks: 100_000 }, 5);
       const human = match.addHuman('driver')!;
-      const bot = match.addBot('bot', quiet, BOT_DIFFICULTIES.hard)!;
+      // (A standard body, Cal: the random deal changes as the roster grows, and the test is about watching traffic.)
+      const bot = match.addBot('bot', quiet, BOT_DIFFICULTIES.hard, false, { look: 'core.dale' })!;
       match.step();
       place(human, 4, 13);
       // Facing the jeep, a pistol only (nothing that stops a jeep).

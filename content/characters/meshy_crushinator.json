@@ -6,7 +6,7 @@
   "name": "Crushinator 4000",
   "look": "core.crushinator",
   "group": "machines",
-  "blood": "red",
+  "blood": "oil",
   "nameTheme": "robot",
   "bio": "The 4000 is how many things it crushed before breakfast.",
   "body": "male",

@@ -55,7 +55,9 @@ describe('random bots: a per-match deal of looks', () => {
     const quarter = Math.ceil(ROSTER.length / 4);
     const parts = [0, 0, 0, 0];
     const seen = new Set<string>();
-    for (let seed = 2; seed < 42; seed++) {
+    // (60 matches: 720 looks dealt, enough to see 9 in 10 of a roster near 200 (character round (e), 2026-11-30); 40
+    // matches' 480 were on the edge once the roster passed 190.)
+    for (let seed = 2; seed < 62; seed++) {
       for (const c of botsOf(filled(seed * 7919, 12))) {
         parts[Math.floor(ROSTER.indexOf(lookBase(c.look)) / quarter)]!++;
         seen.add(lookBase(c.look));
