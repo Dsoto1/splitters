@@ -183,12 +183,12 @@ describe('bot characters: soldiers only', () => {
     const control = new HostControl(match, bots, 12);
     expect(control.state().cast).toBeNull();
     expect(control.state().mapCast).toEqual(['soldiers']);
-    // An old name set (pirate, monkey) reads as its bot type (Historical since 2026-11-28, Animalia).
+    // An old name set (pirate, monkey) reads as its bot type (Historical since 2026-11-28, Animalia), in the bot types' order (Animalia first since 2026-11-29).
     const r = control.apply({ c: 'bots', cast: ['pirate', 'monkey'] });
-    expect(r.notice).toMatch(/historical \+ animalia/i);
-    for (const c of botsOf(match)) expect(['historical', 'animals']).toContain(builtInLook(c.look)?.group);
+    expect(r.notice).toMatch(/animalia \+ historical/i);
+    for (const c of botsOf(match)) expect(['animals', 'historical']).toContain(builtInLook(c.look)?.group);
     expect(new Set(match.combatants().map((c) => c.name)).size).toBe(12);
-    expect(control.state().cast).toEqual(['historical', 'animals']);
+    expect(control.state().cast).toEqual(['animals', 'historical']);
     // All: nobody has to change (every look is allowed).
     const before = botsOf(match).map((c) => `${c.name}/${c.look}`);
     control.apply({ c: 'bots', cast: [] });
@@ -237,7 +237,7 @@ describe('bot characters: soldiers only', () => {
     expect(botTypesOf(['soldiers', 'cat'])).toEqual(['army', 'agency', 'animals']);
     expect(castOfTypes(['animals', 'agency', 'army'])).toEqual(['soldiers', 'animals']);
     expect(castOfTypes(BOT_TYPES.map((t) => t.id))).toEqual([]);
-    expect(foldBotCast(['robot', 'alien', 'agents'])).toEqual(['agency', 'space', 'machines']);
+    expect(foldBotCast(['robot', 'alien', 'agents'])).toEqual(['agency', 'machines', 'space']);
     // Army or Agency alone; Soldiers & Spies is both.
     expect(castAllows(['army'], 'core.paratrooper')).toBe(true);
     expect(castAllows(['army'], 'core.stealthop')).toBe(false);
@@ -248,7 +248,7 @@ describe('bot characters: soldiers only', () => {
     // Agency (the same characters), Creatures is in Horrors & Creatures.
     expect(validBotCast(['agents', 'creatures', 'horror', 'pirate'])).toEqual(['agency', 'historical', 'horror']);
     // The Pirates row went into Historical (owner, 2026-11-28): a saved `pirates` plays the Historical row, pirates included.
-    expect(validBotCast(['pirates', 'animals'])).toEqual(['historical', 'animals']);
+    expect(validBotCast(['pirates', 'animals'])).toEqual(['animals', 'historical']);
     expect(botTypesOf(['pirates'])).toEqual(['historical']);
     expect(castAllows(['pirates'], 'core.piratecaptain')).toBe(true);
     expect(castAllows(['pirates'], 'core.caesar')).toBe(true);

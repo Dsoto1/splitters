@@ -29,6 +29,8 @@ const PATHS: Record<GameMode, string> = {
   'core.coop': 'M9 7a3 3 0 1 0 0 .01 M3 19c0-3.3 2.7-6 6-6s6 2.7 6 6 M16 5.5a2.5 2.5 0 1 1 0 5 M17 13c2.5.5 4 2.7 4 6',
   // Three linked rings (a hazard sign).
   'core.zombies': 'M12 4.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z M7.5 12.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z M16.5 12.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z M12 14.2a.8.8 0 1 0 0 .01',
+  // A shield with a wave crest: holding out.
+  'core.horde': 'M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6l7-3Z M7.5 12c1.5-1.5 3-1.5 4.5 0s3 1.5 4.5 0',
   // A disc in flight.
   'core.discs': 'M12 6c-5 0-9 2.7-9 6s4 6 9 6 9-2.7 9-6-4-6-9-6Z M12 9.5c-2.2 0-4 1.1-4 2.5s1.8 2.5 4 2.5 4-1.1 4-2.5-1.8-2.5-4-2.5Z',
 };
@@ -60,5 +62,6 @@ export const MODE_SHORT: Record<GameMode, string> = {
   'core.breakthrough': 'Break',
   'core.coop': 'Co-op',
   'core.zombies': 'Zombies',
+  'core.horde': 'Horde',
   'core.discs': 'Discs',
 };

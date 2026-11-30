@@ -202,6 +202,12 @@ export interface BotWorldView {
   orderGoal?: OrderGoal | null;
   /** Living friendly actors (teammates, squadmates); may include the bot itself. */
   allies?: readonly CombatantView[];
+  /**
+   * Friendly fire is on for it (the match's rules; canHurt): its rounds stop in a teammate on the line and its blasts
+   * hurt teammates, so it holds fire with one in the way (clearShot) and throws no grenade where one stands. Unset:
+   * off, and nothing of that is checked.
+   */
+  friendlyFire?: boolean;
   /** Recent gunfire and explosions. */
   noises?: readonly NoiseView[];
   /** A shot passed close by (or hit): when, and from where. */
@@ -456,6 +462,19 @@ const SCAN_OFFS = [0, -1.1, 1.1, -0.5, 0.6] as const;
 const SCAN_DWELL_TICKS = Math.round(TICK_RATE * 0.35);
 /** Between glances: the eyes' small shifts, up to this far either way (rad). */
 const MICRO_RAD = 0.16;
+/**
+ * On stairs and steep slopes (lookAlongPath): the look stays within this of the way it goes (rad), glances and
+ * pre-aims included, since the body turns with the look; climbing or going down is judged from its own height
+ * change (this much per tick, grounded, at least this steep) or the next corner's slope (within STAIR_AHEAD m), and
+ * kept this many ticks after.
+ */
+const STAIR_LOOK_RAD = 0.5;
+const STAIR_DY_TICK = 0.012;
+const STAIR_SLOPE = 0.4;
+const STAIR_AHEAD = 5;
+const STAIR_HOLD_TICKS = Math.round(TICK_RATE * 0.6);
+/** The longest gap between two looks along the path (ticks) its height change is judged over. */
+const MAX_THINK_GAP = 8;
 /** Sprint: started facing within this of its way, kept through turns up to this (rad). */
 const SPRINT_START_RAD = 0.5;
 const SPRINT_KEEP_RAD = 0.9;
@@ -501,6 +520,13 @@ const CLEAR_UNDER = 0.012;
 const CLEAR_TTL = 3;
 /** After a blocked verdict the bot holds fire this many ticks before asking again (no ray meanwhile). */
 const BLOCKED_HOLD = 3;
+/**
+ * Friendly fire on: a teammate's body counts this far (m) round its middle on the shot line (shoulders and arms), wider
+ * by this much per metre out (the rounds' spread and recoil), and this far past a blast's edge.
+ */
+const ALLY_LINE_RADIUS = 0.7;
+const ALLY_LINE_SPREAD = 0.02;
+const ALLY_BLAST_PAD = 0.8;
 /** Suppression: fire at the spot an enemy went out of sight for this long (s), only while the rounds reach it. */
 const SUPPRESS_SECONDS = 1.5;
 /** A tracked enemy perception had no ray to spare for stays tracked this long after it was last confirmed. */
@@ -708,6 +734,16 @@ export class BotBrain {
   /** The small shift of the eyes between glances (rad off the way it looks), and when the next comes. */
   private microYaw = 0;
   private microNext = 0;
+  /** On stairs (lookAlongPath): where it was at its last look along the path and that tick, and until when it counts as on stairs. */
+  private stairY = NaN;
+  private stairX = NaN;
+  private stairZ = NaN;
+  private stairTick = -1;
+  private stairUntil = -1;
+  /** The way it has been going on stairs (yaw, from its own steps), or NaN while it has hardly moved. */
+  private stairWay = NaN;
+  /** Going down (its last flight, or the corner it heads for, below it): only then do corner checks stand down. */
+  private stairDown = false;
   private readonly phase: number;
   private readonly beat: number;
   /** Backing off: the side it backs off to (-1 left, +1 right, 0 straight back, 2 no ground behind: it holds), the last tick it did, the next ground check. */
@@ -2456,7 +2492,15 @@ export class BotBrain {
 
     // Corner checks and room clearing while moving through the map (not in a fight).
     const travelling = this.state === 'advance' || this.state === 'chase' || this.state === 'investigate' || this.state === 'hold';
-    if (travelling && !target && moveYaw !== null && !sprint) {
+    // (Not going down stairs: a switchback's landing is a sharp turn of the route, and pieing it, or clearing the
+    // flight below as a room, turned the look, and the body with it, back up the stairs while it walked down:
+    // onStairs. Going up, the next flight is ahead of it, and the checks stay: a fort's stairs are where attackers
+    // come over the wall.)
+    const corner = this.path[this.pathIndex];
+    if (travelling && !target && moveYaw !== null && !sprint && corner && this.onStairs(view, corner) && this.stairDown) {
+      this.pie = null;
+      this.clearing = null;
+    } else if (travelling && !target && moveYaw !== null && !sprint) {
       const r = this.checkCorners(view);
       if (r.pause !== undefined) {
         moveScale = Math.min(moveScale, r.pause);
@@ -2855,6 +2899,8 @@ export class BotBrain {
 
   /** Trigger pulls held because the line was blocked (tests and the probe). */
   blockedShots = 0;
+  /** Shots and throws held for a teammate in the way with friendly fire on (tests and the probe). */
+  allyHeld = 0;
   /** No shooting from here: stand up / step aside to get a line on the target, until `until`. */
   private shotBlocked: { until: number; side: boolean } | null = null;
   private holdFireUntil = -Infinity;
@@ -2895,9 +2941,20 @@ export class BotBrain {
     const target = this.shotTarget;
     const def = ctx.weapon;
     const proj = def?.projectile;
-    if (!def || def.kind === 'melee' || (proj && proj.gravity > 0) || target?.mounted || target?.object) return true;
+    if (!def || def.kind === 'melee') return true;
     const tick = view.tick;
     if (tick < this.holdFireUntil) return false;
+    // Friendly fire on: a teammate on the line, or by where a blast goes off, and it holds fire and steps aside.
+    if (view.friendlyFire && view.allies && view.allies.length > 1 && this.allyInFire(view, ctx.eye, sol, proj)) {
+      this.blockedShots++;
+      this.allyHeld++;
+      this.holdFireUntil = tick + BLOCKED_HOLD;
+      this.clearAt.tick = -Infinity;
+      this.steerable = false;
+      this.shotBlocked = { until: tick + Math.round(TICK_RATE * (0.6 + (this.phase % 5) * 0.1)), side: true };
+      return false;
+    }
+    if ((proj && proj.gravity > 0) || target?.mounted || target?.object) return true;
     const margin = target ? Math.max(CLEAR_MARGIN, (proj?.splashRadius ?? 0) * 0.7) : SUPPRESS_MARGIN;
     const reach = sol.dist - margin;
     if (reach < 1) return true;
@@ -2949,6 +3006,74 @@ export class BotBrain {
     }
     // Nothing of them to hit from here: up from a crouch first; already standing, step aside.
     this.shotBlocked = { until: tick + Math.round(TICK_RATE * (0.8 + (this.phase % 5) * 0.1)), side: (view.self.stance ?? 0) === 0 };
+    return false;
+  }
+
+  /**
+   * Friendly fire on (clearShot): would this shot hurt a teammate? Its line (along the aim, to the aim point) through a
+   * teammate's body, or, for a weapon that blows up, a teammate within its blast of where it goes off: the first thing
+   * the line strikes short of the aim point (a wall by them), or the aim point itself (a lobbed round lands about
+   * there). One world ray, only for a blast with a teammate near the line's end; no allocation.
+   */
+  private allyInFire(view: BotWorldView, eye: Vec3, sol: AimSolution, proj: ProjectileSpec | undefined): boolean {
+    const self = view.self.slot;
+    const cp = Math.cos(this.pitch);
+    const dx = Math.sin(this.yaw) * cp;
+    const dy = Math.sin(this.pitch);
+    const dz = Math.cos(this.yaw) * cp;
+    const lobbed = !!proj && proj.gravity > 0;
+    const blast = proj?.splashRadius ?? 0;
+    const hh = dx * dx + dz * dz;
+    let nearEnd = false;
+    for (const a of view.allies!) {
+      if (a.slot === self || !a.alive) continue;
+      const size = a.size ?? 1;
+      const height = STANCES[a.stance ?? 0].height * size;
+      const px = a.pos.x - eye.x;
+      const pz = a.pos.z - eye.z;
+      if (!lobbed && hh > 1e-6) {
+        // Closest approach in plan, and the line's height there against their body's.
+        const t = (px * dx + pz * dz) / hh;
+        if (t > 0.3 && t < sol.dist) {
+          const ox = px - dx * t;
+          const oz = pz - dz * t;
+          const y = eye.y + dy * t;
+          if (ox * ox + oz * oz < (ALLY_LINE_RADIUS * size + ALLY_LINE_SPREAD * t) ** 2 && y > a.pos.y - 0.1 && y < a.pos.y + height + 0.1) return true;
+        }
+      }
+      if (blast > 0) {
+        const ex = eye.x + dx * sol.dist - a.pos.x;
+        const ez = eye.z + dz * sol.dist - a.pos.z;
+        if (ex * ex + ez * ez < (blast + ALLY_BLAST_PAD + CLEAR_MARGIN) ** 2) nearEnd = true;
+      }
+    }
+    if (!nearEnd) return false;
+    // Where it goes off: the first thing the line strikes (a wall short of the aim point), else the aim point.
+    let at = sol.dist;
+    if (!lobbed) {
+      const dir = this.shotDir;
+      dir.x = dx;
+      dir.y = dy;
+      dir.z = dz;
+      const hit = view.physics.botShotHit(eye, dir, sol.dist);
+      if (hit) at = hit.dist;
+    }
+    const bx = eye.x + dx * at;
+    const by = eye.y + dy * at;
+    const bz = eye.z + dz * at;
+    return this.allyNear(view, bx, by, bz, blast + ALLY_BLAST_PAD);
+  }
+
+  /** A living teammate (not itself) within `r` of a point (their body's middle; friendly fire's blasts). */
+  private allyNear(view: BotWorldView, x: number, y: number, z: number, r: number): boolean {
+    const self = view.self.slot;
+    for (const a of view.allies ?? []) {
+      if (a.slot === self || !a.alive) continue;
+      const ax = a.pos.x - x;
+      const ay = a.pos.y + 0.9 * (a.size ?? 1) - y;
+      const az = a.pos.z - z;
+      if (ax * ax + ay * ay + az * az < r * r) return true;
+    }
     return false;
   }
 
@@ -3478,6 +3603,12 @@ export class BotBrain {
     const spec = THROWABLE_DEFS[view.throwable].projectile;
     const sol = solveThrow(view.physics, eye, at, spec);
     if (!sol) {
+      this.nextThrow = tick + TICK_RATE;
+      return;
+    }
+    // Friendly fire on: not where a teammate stands (or is about to: a little past the blast).
+    if (view.friendlyFire && this.allyNear(view, sol.impact.x, sol.impact.y, sol.impact.z, spec.splashRadius + ALLY_BLAST_PAD)) {
+      this.allyHeld++;
       this.nextThrow = tick + TICK_RATE;
       return;
     }
@@ -4369,17 +4500,57 @@ export class BotBrain {
     }
   }
 
+  /**
+   * On stairs or a steep slope now (owner, 2026-11-29: "some bots navigate stairs by walking backwards on the 2nd half
+   * going down"): its own height changing while on the ground, or the next corner well above or below. A switchback's
+   * open well and the flight above are the "more open side" a glance picks, so without this the look (and the body
+   * with it) turned back up the stairs while it walked down.
+   */
+  private onStairs(view: BotWorldView, corner: Vec3): boolean {
+    const me = view.self;
+    const tick = view.tick;
+    // (Asked twice in a tick, the corner checks and the look: the same answer.)
+    if (tick === this.stairTick) return tick < this.stairUntil;
+    const dt = tick - this.stairTick;
+    if (dt > 0 && dt <= MAX_THINK_GAP) {
+      const dx = me.pos.x - this.stairX;
+      const dz = me.pos.z - this.stairZ;
+      const h = Math.hypot(dx, dz);
+      const rise = Math.abs(me.pos.y - this.stairY);
+      // Walking up or down a flight: on the ground, its height changing as steeply as a stair's (not a hillside's).
+      if (me.grounded !== false && !me.climbing && rise > STAIR_DY_TICK * dt && h > 0.005 * dt && rise > STAIR_SLOPE * h) {
+        this.stairUntil = tick + STAIR_HOLD_TICKS;
+        this.stairDown = me.pos.y < this.stairY;
+      }
+      this.stairWay = h > 0.01 * dt ? Math.atan2(dx, dz) : NaN;
+    } else this.stairWay = NaN;
+    this.stairY = me.pos.y;
+    this.stairX = me.pos.x;
+    this.stairZ = me.pos.z;
+    this.stairTick = tick;
+    // (Or about to: the next corner close by and a stair's slope above or below, the foot or head of a flight.)
+    const dy = Math.abs(corner.y - me.pos.y);
+    const hc = horizontalDistance(me.pos, corner);
+    if (dy > 0.5 && hc < STAIR_AHEAD && dy > STAIR_SLOPE * Math.max(0.5, hc)) {
+      if (tick >= this.stairUntil) this.stairDown = corner.y < me.pos.y;
+      this.stairUntil = Math.max(this.stairUntil, tick + 1);
+    }
+    return tick < this.stairUntil;
+  }
+
   private lookAlongPath(view: BotWorldView): void {
     const corner = this.path[this.pathIndex];
     if (!corner) return;
     const me = view.self;
     const a = lookAngles({ x: me.pos.x, y: me.pos.y + PLAYER.eyeHeight, z: me.pos.z }, { x: corner.x, y: corner.y + PLAYER.eyeHeight, z: corner.z });
+    // On stairs the look keeps to the way it goes (STAIR_LOOK_RAD): glances and pre-aims stay small.
+    const stairs = this.onStairs(view, corner);
     // On the way, an angle where it remembers an enemy close by (seen, a shot from it, a callout: memory.ts) is checked
     // (pre-aimed) while it is within 75 degrees of the way it goes: a player watches where trouble was. Not a carrier.
     const m = view.orderGoal?.run ? null : this.remembered(view, 30);
     if (m && m.source !== 'heard') {
       const to = lookAngles({ x: me.pos.x, y: me.pos.y + PLAYER.eyeHeight, z: me.pos.z }, { x: m.pos.x, y: m.pos.y + 1.2, z: m.pos.z });
-      if (Math.abs(angleDelta(a.yaw, to.yaw)) < 1.3) {
+      if (Math.abs(angleDelta(stairs && !Number.isNaN(this.stairWay) ? this.stairWay : a.yaw, to.yaw)) < (stairs ? STAIR_LOOK_RAD : 1.3)) {
         this.turnToward(to.yaw, to.pitch);
         return;
       }
@@ -4395,7 +4566,10 @@ export class BotBrain {
     // Glances about now and then (careful bots more often): at a noise, where an enemy was, an opening beside the way.
     const careful = this.careful();
     const g = this.glanceAt(view, yaw, careful ? 1.2 : 0.6, careful ? 1 : 0.45, true);
-    this.turnToward(g.yaw, a.pitch * 0.3 + g.pitch);
+    // (Kept to the way its own steps go, which on a stair can be well off the line to the corner: a landing's corner.)
+    const way = Number.isNaN(this.stairWay) ? a.yaw : this.stairWay;
+    const gy = stairs ? way + clamp(angleDelta(way, g.yaw), -STAIR_LOOK_RAD, STAIR_LOOK_RAD) : g.yaw;
+    this.turnToward(gy, a.pitch * 0.3 + g.pitch);
   }
 
   /**

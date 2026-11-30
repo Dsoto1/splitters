@@ -150,7 +150,7 @@ export class HostControl {
       lines.push(`teams to ${teamsLabel(teams, size)}`);
     } else if (!teams && cmd.fill !== undefined) {
       this.fill = Math.max(1, Math.min(this.max, cmd.fill));
-      const coop = this.match.rules.mode === 'core.coop' || this.match.rules.mode === 'core.zombies';
+      const coop = this.match.rules.mode === 'core.coop' || this.match.rules.mode === 'core.zombies' || this.match.rules.mode === 'core.horde';
       lines.push(coop ? `the squad to ${this.fill}` : `the match to ${this.fill} players`);
     }
     if (cmd.botSet !== undefined) {

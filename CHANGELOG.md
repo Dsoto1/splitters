@@ -8,6 +8,12 @@ made only on a commit that passed CI on a check branch.
 
 ## Unreleased
 - **Colour-coded ammo and a new resupply crate.** Every typed ammo pickup is an ammo box in its ammo's colour (light yellow, rifle orange, shells red, sniper blue, explosives olive, cells mint, fuel orange-red, chem purple); a map's Ammo Box is now the Weapons Cache, also a prop in MapMaker.
+- **Bots face the way they walk on stairs.** Going down a switchback, bots no longer turn back up the stairs on the second flight: on stairs they keep their look to the way they go.
+- **Bots mind their teammates with friendly fire on.** They hold fire with a teammate in the line of fire, and don't fire a rocket or launcher grenade, or throw a grenade, where a teammate would be in the blast.
+- **Sharper baseball robots.** The Baseball Robot and Slugger Boltsworth are rebuilt: Slugger's plating and lettering are crisper close up, and both stay whole at a distance instead of looking jagged.
+- **The Grenade Launcher's recorded report is back.**
+- **Character Select's rows, the owner's way.** The Chrono Crew comes first; Outer Space is now **Otherworldly** (Cool Hands Rex, Ser Aurelian and Astor Moonvale joined it) and the list ends Historical, Legends, Otherworldly, Horrors. Animalia is reordered, Patchwork Polly and Scary Larry have their own tiles, and some names changed: Chad Ribbington, Dr. Huego Boss, Pvt. Plastic, Cousin Spangle. Many characters changed size or blood.
+- **Horde.** A new co-op mode: you and your bot squad against waves of armed soldiers, each wave bigger and tougher, with a breather to heal and resupply between them; how far you got and your kills at the end. In Quick Play and Local.
 - **Cleaner ambience.** The woods, cave and jungle beds are new, clean recordings (the woods had an old, hissy wind); the night crickets' hiss is gone. New Campus bed (a quiet quad with birds, crickets after dark), and St. Jasper's plays it.
 - **The Bubble Blaster's description** now says what it does: bouncing bubbles that burst into toxic gas.
 - **Set up for your device on the first launch.** The first time you play, the game picks graphics and render scale for your phone, tablet or computer (by its graphics chip) and says so in one line on the menu; settings you saved are never changed.
