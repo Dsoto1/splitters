@@ -32,6 +32,9 @@ HANDOFF.md keeps the detail and the history (Landed notes, claims, lock lines). 
 - Claims live in HANDOFF; the landing lock is the branch `landing-lock`, run by `tools/ci/train.mjs` (`--lock-status` says who holds it; CLAUDE.md, "Landing"). This file only lists.
 - **Landing (owner, 2026-11-16):** every finished branch runs its own check at once. Green ones wait under "Ready to land" and go in together in a train (CLAUDE.md, "Landing").
 
+## Catch-up first (owner, 2026-11-30: "feel like we need to get caught up before we add more new work")
+Until the backlog is landed, no new feature work starts in either lane: land what's built (Ready to land, the branches waiting to merge main and re-check), fix batches for bugs, and the flaky tests that slow every landing. New owner notes are still queued, in order, but not started. The lead says when the backlog is clear.
+
 ## The plan (owner, 2026-11-25): one numbered order
 **Rule:** a new idea goes to the bottom of its list unless the owner says "now"; nothing moves unless the owner moves it.
 1. ~~Finish what's running: sharper characters~~ landed 2026-11-25.
