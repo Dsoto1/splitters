@@ -52,7 +52,6 @@ Everything else keeps its place below these.
 ## In flight
 - **Lead: lane A's "splitters" again (owner, 2026-11-28).** Lane A resets 2 pm EST 2026-11-28; lane B does limited work until its reset at 3 am EST, leaving branches on Ready to land for lane A's trains.
 - `wip/british-soldier` (lane A: the Royal Engineers officer, ladder clips, indoor swing): claim only.
-- `wip/weapons-replace-4` and `wip/weapons-replace-5` on top (lane B): green (82b5b5e2, 404e00e2) but those are the versions that slow matches about four times; **lane B: fix the slowdown, merge main (about 236 commits), check again**.
 - `wip/hover-toes` (lane B: floaters' legs): unfinished.
 
 ## Ready to land
@@ -60,7 +59,9 @@ Everything else keeps its place below these.
 
 - `wip/fixes-20261201` · 848c7c7f · run 46484027777 (lane A's fix batch: vehicle landings, every map's ambience, the campus bed, mode-made maps, the menu's lower entries on hover, names through the word filter; the graceful match end left for the next batch)
 - `wip/new-guns-1` · 0e79362c · run 46390360337 (lane B: new guns #28–#36, codes 73–81, their weapon icons)
-- (`wip/progression` is withdrawn: `wip/unlocks` contains it and supersedes it. Unlocks was green at f65e7e44 · run 46341781071 but conflicts with today's main; lane B is merging and re-checking it, and its line comes here when green.)
+- `wip/unlocks` · d7629bf8 · run 46428390701 (lane B: post-match progression and LBP-style unlocks; **contains and supersedes `wip/progression`: don't merge or land progression separately**; the coverage map is main's with its Prize Bubble placed again through MapMaker)
+- `wip/weapons-replace-5` · 6d29898b · run 46459471935 (lane B: weapon replacements batches 4 and 5 together, land 5 alone; the "4x slowdown" was failed-and-retried flows; the real cost (every desktop match preloading every gun, +5 MB) fixed: a match loads only the guns it can hand out, 70 → 35 GLBs, 39 → 18 MB; CI flows 0.90x main's)
+- `wip/stjohns-4-dekoven` · 6b340ca5 · run 46468444603 (lane B: St. Jasper's DeKoven offices as photo 8, a new Admin Bay option, data only; re-renders the set-pieces atlas and rewrites the st_johns/test_coverage paint looks: not in a train with another branch that does; pictures: docs/map-briefs/st_johns/pictures/step4-dekoven-office-fronts.png)
 
 (Landed today and earlier: see "Done (last week)".)
 
