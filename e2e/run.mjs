@@ -16016,8 +16016,10 @@ async function pingrecapFlow(browser) {
     const foe = await sim(page, (m, me) => {
       const f = m.combatants().find((c) => c.kind === 'bot' && c.faction !== me.faction);
       me.armor = 0;
-      m.damage(me, 25, f, 'core.smg');
-      m.damage(me, 20, null, 'core.fall');
+      // Small warm-up hits whatever the character's health and size (a fragile look takes double): the rifle downs.
+      me.health = me.maxHealth;
+      m.damage(me, 5, f, 'core.smg');
+      m.damage(me, 5, null, 'core.fall');
       m.damage(me, 500, f, 'core.rifle', true);
       // Held down while we look (back in play below).
       me.respawnTick = m.tick + 60 * 60;
