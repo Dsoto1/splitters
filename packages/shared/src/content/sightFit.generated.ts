@@ -65,6 +65,7 @@ export const SIGHT_EXCLUDED: Readonly<Record<string, string>> = {
   'core.grapple': 'melee or a tool: no aiming down sights',
   'core.guided': 'a tube launcher, steered after the shot: the RPG\'s leaf sights are not fitted (content/optics.json none)',
   'core.heart_taser': 'its slime finds a hurt teammate by itself: aims with the top of the gun (weapons intake 11-18)',
+  'core.heat_rpg': 'a tube launcher whose rocket homes: the RPG\'s leaf sights are not fitted (content/optics.json none)',
   'core.hornet': 'an organic sci-fi shell: the mandibles at the muzzle block a line along the top (weapons intake 11-18)',
   'core.katana': 'melee or a tool: no aiming down sights',
   'core.knife': 'melee or a tool: no aiming down sights',

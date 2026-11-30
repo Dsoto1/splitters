@@ -20,6 +20,16 @@ All gameplay numbers live in `content/weapons/*.json`, `content/throwables.json`
 Right mouse fires a second trigger when the held weapon has one, otherwise it
 zooms.
 
+## Heat-Seeker (2026-11-29)
+
+Owner, 2026-11-28: a heat-seeking RPG as a new launcher, the Swarm Launcher's homing on the RPG. **Heat-Seeker**
+(`core.heat_rpg`, code 72; content/weapons/heat_rpg.json): the owner's Modular Classic RPG (rpg7, as Blast Rockets and
+the Guided Rocket carry it) firing one rocket at a time that turns toward the nearest enemy ahead of it within 55 m
+that it can see (`projectile.homing`, sim/match.ts `steer`, the swarm's rule) at 2.2 rad/s (the swarm's 2.6): a target
+2.5 m off the line at 22 m is caught, a late sidestep still beats it. 22 m/s (the Rocket Launcher's 30), splash 95 over
+4 m, impact 30, vehicles twice; one in the tube, 6 carried. A pickup (40 s) and in the Armory; not in a weapon set yet (a set's list moves every set's rolls and spawn guns: the owner's call where it goes). Aimed
+over the tube, no sight (content/optics.json `none`).
+
 ## Gunplay (GUNPLAY_SPEC.md; status in GUNPLAY_GAPS.md)
 
 The gunplay model lives in `sim/gunplay.ts`, driven by each
@@ -593,6 +603,7 @@ recipes.
 | 7 | Spin Gun | Spins up before firing, 120-round belt |
 | 7 | Nailgun | Fast ricocheting nails |
 | 8 | Swarm Launcher | Four homing mini-missiles per shot |
+| 8 | Heat-Seeker | One RPG rocket that turns onto the nearest enemy ahead (the swarm's homing, a little slower to turn) |
 | 8 | Singularity Cannon | A field that drags players in for 2.4 s, then collapses with a blast |
 | 9 | Arc Caster | Lightning that jumps to three more enemies; heat instead of ammo |
 | 9 | Flamethrower | Short-range flame stream: sets players burning, lights oil |
