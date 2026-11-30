@@ -7,7 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
-- **Floating characters point their toes down.** The Veiled Vanguard and Mujina (and every hovering character) let their feet hang as they float, toes down and knees soft, instead of standing on thin air; characters with jets under their feet can hold them flat and together instead.
+- **Floating characters point their toes down.** The Veiled Vanguard and Mujina (and every hovering character) let their feet hang as they float, toes down and knees soft, instead of standing on thin air; Botboy holds his straight and together, soles flat, like the jets under his feet.
 - **Colour-coded ammo and a new resupply crate.** Every typed ammo pickup is an ammo box in its ammo's colour (light yellow, rifle orange, shells red, sniper blue, explosives olive, cells mint, fuel orange-red, chem purple); a map's Ammo Box is now the Weapons Cache, also a prop in MapMaker.
 - **Stairwells with railings.** The Stairwell tiles have a black metal railing along the upper flight's open side and an oak beam under the floor's edge where the stair is cut out; the open-under Stairwell (St. Jasper's double doors) has a square pillar under its raised steps and a railing on the first flight's open side. Every map with a Stairwell gets them.
 - **A ping wheel and a death recap.** Hold T (controller: d-pad up; phone: Ping) to call out an enemy, a place to go, danger, an item or a spot to defend for your team, shown on screen and on the minimap; your bots go and look at a pinged enemy. While you're down, a recap shows who got you, with what, and the damage you took from each source.

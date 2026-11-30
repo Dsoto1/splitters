@@ -1943,15 +1943,20 @@ others keep `roll` on the ground. A model built with `hover` has its legs riding
 
 **Their legs hang (owner, 2026-11-28: "it looks odd when she's floating and has feet as if they are planted").** Off the
 ground a hovering body's legs take its look's `hoverPose` after the clips, in as far as it is lifted (eased down with
-the lift: seated, dead or in full-body first person they stand as the clips pose them; `HOVER_DANGLE`, `HOVER_THRUST`
-in characterAnimator.ts): `dangle`, left out, bends the knees 0.25 rad and points the toes down 0.9 rad at the ankle on
-top of the clips, each leg swaying 0.06 rad with the bob, half a bob apart; `thrusters`, for jets under the feet (Botboy,
-owner: "he has propulsions under his feet … like an iron man"), sets the legs whatever the clips do: each thigh straight
-down, turned 0.05 rad in toward the other, the shin 0.06 rad back (the slightest bend), the sole flat to the ground;
-`clips` keeps the clips' legs. A build used to put a hovering body's legs on the pelvis, as a roller's (they never
+the lift: seated, dead or in full-body first person they stand as the clips pose them; `HOVER_POSES`
+in characterAnimator.ts): `dangle`, left out, sets the legs whatever the clips do (their standing stance splays
+the knees and, on The Veiled Vanguard, stretched a strand of skin between her calves): each thigh 0.1 rad ahead of
+straight down, the shin 0.35 rad back from it (soft knees), the toes 0.85 rad down past a flat sole, each leg swaying
+0.06 rad with the bob, half a bob apart; `thrusters`, for jets under the feet (Botboy, owner: "he has propulsions
+under his feet … like an iron man"), sets each thigh straight down, turned 0.05 rad in toward the other, the shin 0.06
+rad back (the slightest bend), the sole flat to the ground. Each joint is aimed (`aimJoint`), and the toes are pitched
+from the body's flat sole: its ankle-to-ball line as bound (the rest stance stands flat-footed) already slopes some
+30–45° down on the Meshy rigs (`soleSlope`), so a pitch from level tipped `thrusters` toes up and pointed `dangle`'s
+only a little. `clips` keeps the clips' legs. A build used to put a hovering body's legs on the pelvis, as a roller's (they never
 moved); now only a roller's and a `hoverPose: clips` body's are (prepare-meshy-characters.mjs), and The Veiled Vanguard
 was rebuilt from her download so her legs can hang (grips refitted, portrait captured). Mujina's model already had
-its legs. A body whose legs ride the pelvis shows no change.
+its legs; Botboy (built before he hovered) has his, and takes `thrusters`. A body whose legs ride the pelvis
+(Wisp Linenwick: a sheet below the waist, `fixes.cloth`) shows no change.
 
 **Stances by locomotion** (owner, 2026-11-28): a floater (`hover`) stays upright: crouch, prone and the slide do
 nothing, and a dodge out of a sprint is a dodge-step, never the crouched roll. A glider (`roll`) can't crouch (the

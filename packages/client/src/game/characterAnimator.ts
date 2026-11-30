@@ -214,7 +214,7 @@ const HOVER_EASE = 3;
  * turned in toward each other] (rad). `dangle` (left out): knees soft, toes pointed down. `thrusters` (jets under the
  * feet, Botboy: "like an iron man"): legs nearly straight and together, soles flat to the ground. `clips` keeps the clips' legs.
  */
-const HOVER_POSES = { dangle: [0.1, 0.35, 1, 0.06, 0], thrusters: [0, 0.06, 0, 0, 0.05] } as const;
+const HOVER_POSES = { dangle: [0.1, 0.35, 0.85, 0.06, 0], thrusters: [0, 0.06, 0, 0, 0.05] } as const;
 /** How fast the gun follows a third-person aim point's turn (MotionState.aimYaw), per second. */
 const AIM_YAW_EASE = 18;
 /** Overlays outweigh locomotion on the upper body. */

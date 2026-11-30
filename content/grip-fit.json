@@ -10321,7 +10321,7 @@
    }
   },
   "meshy_vanguard": {
-   "hash": "8f88da8031a5e471",
+   "hash": "48fe09228371de1a",
    "arms": {
     "skin": "#737384",
     "cloth": "#656175",
@@ -10330,12 +10330,12 @@
    "grip": {
     "gripLong": [
      0.004,
-     0.02,
+     0.019,
      -0.002
     ],
     "supportLong": [
      -0.016,
-     -0.025,
+     -0.013,
      0
     ],
     "gripPistol": [
@@ -10353,21 +10353,21 @@
    "audit": {
     "long": {
      "pick": "auto",
-     "eR": 0.05,
+     "eR": 0.15,
      "eL": 0,
      "flags": [],
      "outlier": false,
-     "auto": 0.05,
-     "none": 3.806
+     "auto": 0.15,
+     "none": 3.362
     },
     "pistol": {
      "pick": "auto",
-     "eR": 1.25,
-     "eL": 0.1,
+     "eR": 1.35,
+     "eL": 0,
      "flags": [],
      "outlier": false,
-     "auto": 1.31,
-     "none": 4.372
+     "auto": 1.35,
+     "none": 3.812
     }
    }
   },
