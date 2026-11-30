@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- **Eleven new characters and a new Ricochet.** Ricochet has a new main look, with the pearlescent one as his female variant; new are a Roman senator, a Royal Engineers officer, a banana-suited showman, a basketball player, two robots and five aliens and spacefarers.
 - **Cleaner ambience.** The woods, cave and jungle beds are new, clean recordings (the woods had an old, hissy wind); the night crickets' hiss is gone. New Campus bed (a quiet quad with birds, crickets after dark), and St. Jasper's plays it.
 - **The Bubble Blaster's description** now says what it does: bouncing bubbles that burst into toxic gas.
 - **Set up for your device on the first launch.** The first time you play, the game picks graphics and render scale for your phone, tablet or computer (by its graphics chip) and says so in one line on the menu; settings you saved are never changed.
