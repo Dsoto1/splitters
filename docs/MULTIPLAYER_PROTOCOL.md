@@ -932,3 +932,16 @@ is the existing `{ c: 'kick', slot }` host command (section 12), also on a playe
 **Older peers.** A new client on an older host gets no `ch` and offers no chat box. An older client on a new host
 ignores `chat` messages and never sends one. Host handoff's checkpoint carries no chat: the next host's gate starts
 empty.
+
+## 30. The shield arm (November 2026)
+
+docs/ARSENAL.md, "The shield arm". **`PROTOCOL_VERSION` stays 5**: an optional field an older client ignores.
+**`SNAPSHOT_BINARY_VERSION` 4 → 5** (the local match's binary player record gains the shield's two bytes: section 22).
+
+| Field | Where | |
+|---|---|---|
+| `oh: code` | `PlayerSnapshot` (public) | A shield (`offhand`) worn on the left arm beside the one-handed blade in hand (`withShield`): its weapon code (sim/offhand.ts `sideShield`). Absent otherwise (a shield in hand by itself is `w`), dead or seated. Optional key in the deltas; mask bit 1024 (u16) in the binary record. Receivers draw the shield on the left arm |
+
+The host applies the shield's `guard` to hits from in front while it is worn (sim/match.ts). **An older client** on a
+new host draws the blade alone; a new client on an older host never sees `oh` (a blade alone).
+

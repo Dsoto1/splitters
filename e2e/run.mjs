@@ -15866,6 +15866,24 @@ async function armoryFlow(browser) {
     const kept = await page.evaluate(() => JSON.parse(localStorage.getItem('tiletrigger.optics') ?? '{}')['core.sniper-mz'] ?? null);
     check(fitted && kept === 'suppressor', `the Sniper Rifle takes a suppressor on its muzzle in the Armory: drawn on the gun (${fitted}), kept with the picks (${kept})`);
     await page.selectOption('#armory-attach-muzzle', '').catch(() => {});
+    // The Gunsmith (docs/ARSENAL.md, "Gunsmith"): the gun's slots on one page, the gun turning by itself; a pick goes on
+    // the gun and moves its stats against its own; Esc back to the Armory.
+    await page.click('#armory-gunsmith');
+    const smithOpen = await page.waitForFunction(() => !document.getElementById('gunsmith')?.hidden && document.getElementById('armory-grid')?.hidden && document.querySelectorAll('#gunsmith .gunsmith-slot').length >= 3, null, { timeout: T(10000) }).then(() => true, () => false);
+    const slots = await page.evaluate(() => [...document.querySelectorAll('#gunsmith .gunsmith-slot')].map((c) => c.dataset.slot));
+    const ya = await yaw(page);
+    await frames(page, 30);
+    const yb = await yaw(page);
+    await page.click('#gunsmith .gunsmith-slot[data-slot="muzzle"]').catch(() => {});
+    await page.click('#gunsmith .gunsmith-choice[data-choice="compensator"]').catch(() => {});
+    const smithFitted = await page.waitForFunction(() => window.__front.scene.scene.transformNodes.some((n) => n.name === 'attachment_muzzle' && n.getChildMeshes().length > 0), null, { timeout: T(30000) }).then(() => true, () => false);
+    const moved = await page.evaluate(() => ({ steady: document.querySelector('#armory-stats .stat-row[data-stat="recoil"]')?.dataset.change, text: document.querySelector('#armory-stats .stat-row[data-stat="recoil"] .stat-val')?.textContent, kept: JSON.parse(localStorage.getItem('tiletrigger.optics') ?? '{}')['core.sniper-mz'] ?? null }));
+    check(smithOpen && slots.includes('muzzle') && slots[slots.length - 1] === 'camo' && ya !== null && yb !== null && Math.abs(yb - ya) > 0.02 && smithFitted && moved.steady === '1' && moved.kept === 'compensator', `the Gunsmith shows the Sniper Rifle's slots (${slots}), turns it by itself (${ya?.toFixed(2)} → ${yb?.toFixed(2)}), puts a compensator on it (${smithFitted}) with its Stability moved against its own (${JSON.stringify(moved)})`);
+    await snap(page, 'gunsmith-desktop');
+    await page.click(`#gunsmith .gunsmith-choice[data-choice=""]`).catch(() => {});
+    await page.keyboard.press('Escape');
+    const smithBack = await page.waitForFunction(() => document.getElementById('gunsmith')?.hidden && !document.getElementById('armory-grid')?.hidden && !document.getElementById('menu').hidden, null, { timeout: T(5000) }).then(() => true, () => false);
+    check(smithBack, `Esc leaves the Gunsmith for the Armory's grid, still in the Armory (${smithBack})`);
     // Drag to turn.
     const y0 = await yaw(page);
     const box = await page.locator('.armory-spin').boundingBox();

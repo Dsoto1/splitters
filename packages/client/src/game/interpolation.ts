@@ -1,4 +1,4 @@
-import { SNAPSHOT_INTERVAL_TICKS, TICK_RATE, angleDelta, type PlayerSnapshot } from '@tiletrigger/shared';
+import { SNAPSHOT_INTERVAL_TICKS, TICK_RATE, angleDelta, weaponByCode, type PlayerSnapshot, type WeaponDefinition } from '@tiletrigger/shared';
 import { perfOn } from './perfSwitches.ts';
 import { netProbe } from './netProbe.ts';
 
@@ -84,6 +84,8 @@ export interface RemotePose {
   aimYaw?: number;
   /** Holding a pair (dual wielding: PlayerSnapshot.dw; your own from prediction): a gun in each hand. */
   pair?: boolean;
+  /** The shield on their left arm beside the blade in hand (the snapshot's `oh`; your own from prediction): a weapon definition. */
+  shield?: WeaponDefinition;
   /** Your own pair in third person: how far into its reload dip each gun is (right, left; 0..1; pairView.ts reloadDipAmount). */
   pairDip?: readonly [number, number];
 }
@@ -257,6 +259,7 @@ export class Interpolator {
         ...((from.ln ?? 0) || pb.ln ? { lean: (from.ln ?? 0) + ((pb.ln ?? 0) - (from.ln ?? 0)) * blend } : {}),
         ...(pb.zm ? { scoped: true } : {}),
         ...(pb.dw ? { pair: true } : {}),
+        ...(pb.oh ? { shield: weaponByCode(pb.oh) } : {}),
         ...(pb.em ? { emote: true } : {}),
         ...(pb.ch ? { chute: pb.ch } : {}),
         ...(pb.zl ? { zip: pb.zl[0], zipSpeed: Math.abs(pb.zl[2]) } : {}),
