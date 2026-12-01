@@ -1,0 +1,130 @@
+{
+  "$comment": "St. Jasper's chapel aisles (the owner, 2026-12-01: the lean-to is the side aisle; in by the aisles, the sacristy off the left aisle's end; OWNER_BRIEF photo 21 and 'How the chapel is laid out inside'). The ordered MapMaker steps as the driver replays them (Import; select and the set piece inspector's options; the palette's search, a click in the 3D view, the inspector's X / Y / Level, Face and options; Export). Ids are the map's; replay without ?test=1.",
+  "steps": [
+    {
+      "op": "option",
+      "id": "setpiece_6bob2ih0ua",
+      "name": "aisles",
+      "value": "outside",
+      "what": "Nave Bay (-2, 7): side aisles outside, a low segmental arch in each long wall"
+    },
+    {
+      "op": "option",
+      "id": "setpiece_b6190kxgp6",
+      "name": "aisles",
+      "value": "outside",
+      "what": "Nave Bay (-1, 7): side aisles outside"
+    },
+    {
+      "op": "option",
+      "id": "setpiece_upolgmuucu",
+      "name": "aisles",
+      "value": "outside",
+      "what": "Nave Bay (0, 7): side aisles outside"
+    },
+    {
+      "op": "option",
+      "id": "setpiece_6qlnu2erzg",
+      "name": "sacristy",
+      "value": "north",
+      "what": "Chancel (1, 7): the sacristy north, its door at the end of the left (north) aisle; the organ's vestry south with its door out"
+    },
+    {
+      "op": "option",
+      "id": "setpiece_zvydn2opvx",
+      "name": "form",
+      "value": "enclosed",
+      "what": "Right (south) aisle (-2, 6) enclosed"
+    },
+    {
+      "op": "option",
+      "id": "setpiece_zvydn2opvx",
+      "name": "ends",
+      "value": "west_door",
+      "what": "Right aisle (-2, 6): a door in its west end, in from the forecourt"
+    },
+    {
+      "op": "option",
+      "id": "setpiece_ifuwex3nvy",
+      "name": "form",
+      "value": "enclosed",
+      "what": "Right aisle (-1, 6) enclosed"
+    },
+    {
+      "op": "option",
+      "id": "setpiece_ifuwex3nvy",
+      "name": "door",
+      "value": "middle",
+      "what": "Right aisle (-1, 6): a door in the middle of its front"
+    },
+    {
+      "op": "option",
+      "id": "setpiece_etu8yuhufq",
+      "name": "form",
+      "value": "enclosed",
+      "what": "Right aisle (0, 6) enclosed"
+    },
+    {
+      "op": "option",
+      "id": "setpiece_etu8yuhufq",
+      "name": "ends",
+      "value": "east_door",
+      "what": "Right aisle (0, 6): a door out at its east end (the owner: the right aisle's end door leads outside)"
+    },
+    {
+      "op": "piece",
+      "search": "chapel lean-to aisle",
+      "pick": "setpiece:setpiece.chapel_aisle",
+      "x": -2,
+      "y": 9,
+      "z": 0,
+      "options": {
+        "form": "enclosed",
+        "ends": "east_door"
+      },
+      "what": "Left (north) aisle (-2, 9), turned to face north: a door in its west end (its own east end, turned)",
+      "facing": "180"
+    },
+    {
+      "op": "piece",
+      "search": "chapel lean-to aisle",
+      "pick": "setpiece:setpiece.chapel_aisle",
+      "x": -1,
+      "y": 9,
+      "z": 0,
+      "options": {
+        "form": "enclosed",
+        "door": "middle"
+      },
+      "what": "Left aisle (-1, 9): a door in the middle of its front",
+      "facing": "180"
+    },
+    {
+      "op": "piece",
+      "search": "chapel lean-to aisle",
+      "pick": "setpiece:setpiece.chapel_aisle",
+      "x": 0,
+      "y": 9,
+      "z": 0,
+      "options": {
+        "form": "enclosed"
+      },
+      "what": "Left aisle (0, 9)",
+      "facing": "180"
+    },
+    {
+      "op": "piece",
+      "search": "chapel lean-to aisle",
+      "pick": "setpiece:setpiece.chapel_aisle",
+      "x": 1,
+      "y": 9,
+      "z": 0,
+      "options": {
+        "form": "enclosed",
+        "ends": "west"
+      },
+      "what": "Left aisle (1, 9) along the chancel to the sacristy's door, walled at its east end",
+      "facing": "180"
+    }
+  ]
+}
