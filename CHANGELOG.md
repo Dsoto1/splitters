@@ -7,7 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
-- **The newer characters stand better.** Their hip and ankle joints are re-seated from the model (hips in, ankles down into the shin), so the round of 2026-11-28 (Kix Vantharr, Churchill, Patton, Lucius Gravitas, the banana suit and the basketball player among them) stand with their feet under them and their soles flat, like The Dapper.
+- **The newer characters stand better.** Their hip and ankle joints are re-seated from the model (hips in, ankles down into the shin), so George Michael, Swisher Sweets, Kix Vantharr, Churchill, Patton, Lucius Gravitas and the rest of the round of 2026-11-28 stand with their feet under them and their soles flat, like The Dapper.
 - **Fixed: a day cycle picked in the Host tab now moves the sun** after the restart (or the next round) on the same map; before, only a new map started it.
 - **Frame each character's portrait yourself.** The Character Manager has a Portrait tab: turn, zoom and move the character in a live view, pick a pose, see the picture at Character Select's sizes, and send the framing with your other character changes (or reset it to automatic).
 - **The owner's character names and sizes of 2026-12-01.** About 45 characters renamed (Lenny Peelington is George Michael, Swish Holloway is Swisher Sweets, The Dapper is Dapper Dan, Newt Calloway is D-Newts, the T-TreeFittys are T-350s…), four made large (Swisher Sweets, Crushinator, Quartzanox, Kix Vantharr), the Celestial Knight and the Sun Priest float, and the rows in the owner's order.
