@@ -36,7 +36,7 @@ describe('indoor beds (map format v59)', () => {
     expect(doc.formatVersion).toBe(MAP_FORMAT_VERSION);
     expect(doc.indoorAmbience).toBeUndefined();
     const cmd = { kind: 'setIndoorAmbience' as const, before: null, after: 'hangar' as const };
-    const set = applyCommand(doc, cmd);
+    const set = applyCommand(doc as never, cmd);
     expect(set.indoorAmbience).toBe('hangar');
     expect(MapDocument.safeParse(set).success).toBe(true);
     expect(MapDocument.safeParse({ ...set, indoorAmbience: 'cathedral' }).success).toBe(false);
