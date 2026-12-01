@@ -314,6 +314,34 @@ describe("a whole chapel in a row (St. Jasper's step 9): west front, narthex, th
   });
 });
 
+describe("a chapel with its side aisles outside (St. Jasper's, the owner, 2026-12-01: the lean-to is the aisle; in by the aisles, the sacristy off the left aisle's end)", () => {
+  it('in by each aisle\'s doors, from the aisles through the low arches into the pews, by the narthex down the nave, and from the left aisle into the sacristy', { timeout: 300_000 }, () => {
+    const at = (id: string, piece: string, x: number, y = 0, rotation = 0, options?: Record<string, string>): SetPiecePlacement => ({ id, piece, x, y, z: 0, rotation, mirror: false, pack: 'collegiate', ...(options ? { overrides: { options } } : {}) });
+    const out = { aisles: 'outside' };
+    const map = mapOf([
+      at('front', 'setpiece.chapel_west_front', -1), at('narthex', 'setpiece.chapel_narthex', 0),
+      at('bay1', 'setpiece.chapel_bay', 1, 0, 0, out), at('bay2', 'setpiece.chapel_bay', 2, 0, 0, out), at('bay3', 'setpiece.chapel_bay', 3, 0, 0, out),
+      at('chancel', 'setpiece.chapel_chancel', 4, 0, 0, { sacristy: 'north' }),
+      // The right (south) aisle: a door in its west end, one in the middle bay's front, a door out at its east end.
+      at('aisle_s1', 'setpiece.chapel_aisle', 1, -1, 0, { form: 'enclosed', ends: 'west_door' }), at('aisle_s2', 'setpiece.chapel_aisle', 2, -1, 0, { form: 'enclosed', door: 'middle' }), at('aisle_s3', 'setpiece.chapel_aisle', 3, -1, 0, { form: 'enclosed', ends: 'east_door' }),
+      // The left (north) aisle, turned to face north: on past the nave to the sacristy's door, walled at the chancel's east end.
+      at('aisle_n1', 'setpiece.chapel_aisle', 1, 2, 2, { form: 'enclosed', ends: 'east_door' }), at('aisle_n2', 'setpiece.chapel_aisle', 2, 2, 2, { form: 'enclosed', door: 'middle' }), at('aisle_n3', 'setpiece.chapel_aisle', 3, 2, 2, { form: 'enclosed' }), at('aisle_n4', 'setpiece.chapel_aisle', 4, 2, 2, { form: 'enclosed', ends: 'west' }),
+    ]);
+    const nav = navOf(map);
+    expect(miss(nav, v([-14, 0, 4]), v([26, 0, 4])), 'through the porch and the red doors down the nave').toBeLessThan(1.2);
+    expect(miss(nav, v([-1, 0, -5.85]), v([12, 0, -5.8])), 'in at the right aisle\'s west door').toBeLessThan(1.2);
+    expect(miss(nav, v([16, 0, -11]), v([16, 0, -5.8])), 'in at the right aisle\'s middle door').toBeLessThan(1.2);
+    expect(miss(nav, v([12, 0, -5.8]), v([12, 0, 4])), 'from the right aisle through a low arch past the pews to the centre aisle').toBeLessThan(1.2);
+    expect(miss(nav, v([24, 0, -5.8]), v([33, 0, -5.85])), 'out at the right aisle\'s east end').toBeLessThan(1.2);
+    expect(miss(nav, v([-1, 0, 13.85]), v([12, 0, 13.8])), 'in at the left aisle\'s west door').toBeLessThan(1.2);
+    expect(miss(nav, v([16, 0, 19]), v([16, 0, 13.8])), 'in at the left aisle\'s middle door').toBeLessThan(1.2);
+    expect(miss(nav, v([20, 0, 13.8]), v([20, 0, 4])), 'from the left aisle through a low arch past the pews to the centre aisle').toBeLessThan(1.2);
+    expect(miss(nav, v([20, 0, 13.8]), v([32, 0, 10.4])), 'down the left aisle to its end and through the door into the sacristy').toBeLessThan(1.2);
+    expect(miss(nav, v([-14, 0, 4]), v([2.5, 4, 4])), 'up to the gallery').toBeLessThan(1.2);
+    nav.destroy();
+  });
+});
+
 describe('what the campus pieces are made of, and what they cost', () => {
   const made = (id: string, options?: Record<string, string>) => {
     const def = library.pieces.get(id)!;
