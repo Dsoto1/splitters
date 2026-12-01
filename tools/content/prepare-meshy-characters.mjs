@@ -350,6 +350,7 @@ async function readMeshy(file, ual, c) {
     };
     const seat = seatLegs({ count: verts.count, at: restAt, J, W, rest, rigOf: skel.rig ?? names.map((n) => JOINT_MAP[n]), opts: c.seat ?? {} });
     const cm = (a, b) => ((Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) * 180) / seat.height).toFixed(1);
+    skel.seated = seat.moved.length > 0;
     for (const r of seat.moved) console.log(`  seat: ${r.joint} moved ${cm(r.from, r.to)} cm at 1.8 m (${r.why})${r.handed ? `, ${r.handed} vertices eased from the foot to the shin` : ''}`);
   }
   // `fixes.plugs` (plugs.mjs) on a rigged download: the closed shapes go in in the download's own pose (after any
@@ -413,6 +414,7 @@ function plugRigged(verts, c) {
  */
 function pose(skel, verts, ual, c) {
   const { names, parent, rest } = skel;
+  const seated = !!skel.seated;
   const { count } = verts;
   let J = verts.joints;
   let W = verts.weights;
@@ -518,10 +520,14 @@ function pose(skel, verts, ual, c) {
         const [f, t] = [index.get(`${S}Foot`), index.get(`${S}ToeBase`)];
         if (f === undefined || t === undefined) continue;
         const ahead = norm([posed[t][0] - posed[f][0], 0, posed[t][2] - posed[f][2]]);
+        const side = norm(cross([0, 1, 0], ahead));
         const pts = [];
         for (let v = 0; v < count; v++) {
           const m = major(v);
-          if (m === f || m === t) pts.push([dot(sub(placed(v), posed[f]), ahead), placed(v)[1]]);
+          if (m === f || m === t) {
+            const p = placed(v);
+            pts.push([dot(sub(p, posed[f]), ahead), p[1], dot(sub(p, posed[f]), side)]);
+          }
         }
         if (pts.length < 20) continue;
         const [s0, s1] = [Math.min(...pts.map((q) => q[0])), Math.max(...pts.map((q) => q[0]))];
@@ -534,12 +540,35 @@ function pose(skel, verts, ual, c) {
         if (!heel || !toe) continue;
         const tilt = Math.atan2(toe[1] - heel[1], toe[0] - heel[0]);
         // A few degrees either way is the shoe's own shape: leave it.
-        if (Math.abs(tilt) < (3 * Math.PI) / 180) continue;
-        const turn = Math.max(-0.6, Math.min(0.6, -tilt));
-        const axis = norm(cross(ahead, [0, 1, 0]));
-        level.set(f, qmul([...scale(axis, Math.sin(turn / 2)), Math.cos(turn / 2)], level.get(f) ?? [0, 0, 0, 1]));
+        if (Math.abs(tilt) >= (3 * Math.PI) / 180) {
+          const turn = Math.max(-0.6, Math.min(0.6, -tilt));
+          const axis = norm(cross(ahead, [0, 1, 0]));
+          level.set(f, qmul([...scale(axis, Math.sin(turn / 2)), Math.cos(turn / 2)], level.get(f) ?? [0, 0, 0, 1]));
+          turned = true;
+          if (!pass) console.log(`  ${S.toLowerCase()} foot levelled: its sole was ${((tilt * 180) / Math.PI).toFixed(0)}° toes up`);
+        }
+        // Across too, where the leg seats were re-seated (legseat.mjs): straightening a leg that stood splayed in the
+        // download turns its foot onto an edge, the more so the further in its hip went. The lowest points of the
+        // sole's two sides (its middle, from 20% to 85% along) levelled, as they stood on the ground in the download.
+        if (!seated) continue;
+        const mid = pts.filter((q) => {
+          const at = (q[0] - s0) / (s1 - s0 || 1);
+          return at >= 0.2 && at <= 0.85;
+        });
+        const [w0, w1] = [Math.min(...mid.map((q) => q[2])), Math.max(...mid.map((q) => q[2]))];
+        let [lo, hi] = [null, null];
+        for (const q of mid) {
+          const at = (q[2] - w0) / (w1 - w0 || 1);
+          if (at <= 0.3 && (!lo || q[1] < lo[1])) lo = q;
+          if (at >= 0.7 && (!hi || q[1] < hi[1])) hi = q;
+        }
+        if (!lo || !hi) continue;
+        const roll = Math.atan2(hi[1] - lo[1], hi[2] - lo[2]);
+        if (Math.abs(roll) < (3 * Math.PI) / 180) continue;
+        const across = Math.max(-0.4, Math.min(0.4, -roll));
+        level.set(f, qmul([...scale(ahead, Math.sin(across / 2)), Math.cos(across / 2)], level.get(f) ?? [0, 0, 0, 1]));
         turned = true;
-        if (!pass) console.log(`  ${S.toLowerCase()} foot levelled: its sole was ${((tilt * 180) / Math.PI).toFixed(0)}° toes up`);
+        if (!pass) console.log(`  ${S.toLowerCase()} foot levelled across: its sole was rolled ${((roll * 180) / Math.PI).toFixed(0)}°`);
       }
       if (!turned) break;
       rot = new Array(names.length);
