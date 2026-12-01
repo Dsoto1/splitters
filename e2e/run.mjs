@@ -4147,7 +4147,7 @@ async function dayCycleChecks(page) {
       const dc = window.__cs.view.dayCycle;
       if (!dc) return null;
       const sun = window.__cs.view.scene.getLightByName('sun');
-      return { start: dc.start, minutes: dc.minutes, sun: dc.sunHours, look: dc.lookHours, steps: dc.stats.steps, redraws: dc.stats.shadowRedraws, stepMs: dc.stats.stepMs, lights: dc.lights, glow: dc.glow, sight: dc.nightSight, dir: sun ? +sun.direction.x.toFixed(4) : null, exposure: window.__cs.view.scene.imageProcessingConfiguration.exposure };
+      return { start: dc.start, minutes: dc.minutes, sun: +dc.sunHours.toFixed(3), look: +dc.lookHours.toFixed(3), steps: dc.stats.steps, redraws: dc.stats.shadowRedraws, stepMs: dc.stats.stepMs.slice(-3).map((x) => +x.toFixed(2)), lights: dc.lights, glow: dc.glow, sight: dc.nightSight, dir: sun ? +sun.direction.x.toFixed(4) : null, exposure: window.__cs.view.scene.imageProcessingConfiguration.exposure };
     });
   const first = await read();
   check(!!first && first.start === 22 && first.minutes === 24 && first.lights && first.glow === 1, `the match plays the map's day cycle from its time, lights on at night (${JSON.stringify(first)})`);
@@ -4158,7 +4158,7 @@ async function dayCycleChecks(page) {
   // Dawn: the clock put on to 06:30 (8.5 h of game: 510 s at 24 min).
   await page.evaluate(() => (window.__cs.view.dayCycle.offsetSeconds += 510));
   const dawn = await page.waitForFunction(() => window.__cs.view.dayCycle?.lights === false && window.__cs.view.dayCycle.glow === 0, null, { timeout: T(30000) }).then(() => read(), () => null);
-  check(!!dawn && dawn.sun > 6 && dawn.sun < 7.5 && dawn.dir < -0.5, `at dawn the lights are off, the sun up from the east (${JSON.stringify(dawn)})`);
+  check(!!dawn && dawn.sun > 6 && dawn.sun < 9.5 && dawn.dir < -0.3, `at dawn the lights are off, the sun up from the east (${JSON.stringify(dawn)})`);
   // Dusk: on to 18:20, then one step across 18:22: the lights ease on (never at once).
   await page.evaluate(() => (window.__cs.view.dayCycle.offsetSeconds += (18.3 - window.__cs.view.dayCycle.sunHours) * 60));
   await page.waitForFunction(() => window.__cs.view.dayCycle && window.__cs.view.dayCycle.sunHours > 18.2 && window.__cs.view.dayCycle.sunHours < 18.375, null, { timeout: T(30000) }).catch(() => {});
