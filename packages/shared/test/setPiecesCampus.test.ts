@@ -172,7 +172,41 @@ const WALKS: Record<string, Walk[]> = {
   // In at the wide door across the hall; up a ladder to the balcony and along it.
   'setpiece.gym_entrance': [{ chains: [[[-7, 0, 8], [0, 0, 8], [7, 0, 8]], [[0, 0, -2.2], [-2.0, 4, -1.5], [-2.0, 4, 17.5]]] }],
   // The pool: in at the south door onto the landing, up the steps onto the deck and round the pool on it.
-  'setpiece.pool_hall': [{ chains: [[[0, 0, -7], [0, 0, -2], [6.5, 1.5, -1.5], [-2.25, 1.5, 12], [4, 1.5, 26], [10.25, 1.5, 12], [6.5, 1.5, -1.5], [0, 0, -2]]] }],
+  'setpiece.pool_hall': [
+    { chains: [[[0, 0, -7], [0, 0, -2], [6.5, 1.5, -1.5], [-2.25, 1.5, 12], [4, 1.5, 26], [10.25, 1.5, 12], [6.5, 1.5, -1.5], [0, 0, -2]]] },
+    // Set for matches (step 14): round the deck past the starting blocks, the lifeguard chair and under the diving board.
+    { options: { fit: 'matches' }, chains: [[[0, 0, -7], [0, 0, -2], [6.5, 1.5, -1.5], [-2.25, 1.5, 12], [4, 1.5, 26], [10.25, 1.5, 12], [6.5, 1.5, -1.5], [0, 0, -2]]] },
+    // From a locker wing (west): the deck round the pool, full width at the south end; no way in from the south.
+    { options: { entry: 'west', fit: 'matches' }, chains: [[[-2.5, 1.5, 12], [1.5, 1.5, -2], [6.5, 1.5, -1.5], [4, 1.5, 26], [10.25, 1.5, 12]]], shut: { from: [0, 0, -7], to: [[1.5, 1.5, -2]] } },
+  ],
+  // The gym's front (step 14): in at the front doors down the hallway to the court; into the office and the weight
+  // room off it; the washroom and the weight room from the court; up the stair to the mezzanine and along it.
+  'setpiece.gym_front': [
+    {
+      chains: [
+        [[-7, 0, 8], [-3.0, 0, 8], [0, 0, 8], [7, 0, 8]],
+        [[0, 0, 8], [-1.8, 0, 6.2], [-2.0, 0, 4.3]],
+        [[0, 0, 8], [1.2, 0, 9.8], [1.2, 0, 12.0], [-0.5, 0, 14.0]],
+        [[7, 0, 0], [3.0, 0, 0], [2.0, 0, -2.5]],
+        [[7, 0, 16], [2.5, 0, 15.2]],
+        [[1.2, 0, 11.5], [0, 0, 18.5], [-2.4, 0, 18.6], [-2.4, 4, 10.2], [0, 4, 15], [0, 4, 8], [0, 4, 0]],
+      ],
+    },
+  ],
+  // The locker wing (step 14), alone (its gym side a wall then): in at the south door through the boys' locker room
+  // to the hall and up the steps to the deck's height; into the girls' locker room; to the toilet; in at
+  // the stair's foot on the west and up to the gallery, along it and onto the bleachers.
+  'setpiece.pool_locker_wing': [
+    {
+      chains: [
+        [[0, 0, -7], [0, 0, -2], [-1.6, 0, 0], [0, 0, 3.0], [0, 0, 8], [3.7, 1.5, 8], [7, 0, 8]],
+        [[0, 0, 8], [0, 0, 13], [-1.6, 0, 16]],
+        [[0, 0, 2.5], [2.0, 0, 2.6]],
+        [[0, 0, 13.0], [2.0, 0, 13.4]],
+        [[-7, 0, 21], [-3, 0, 21], [0, 4, 18], [0, 4, 8], [0, 4, 0], [-3.0, 5.16, 0.5]],
+      ],
+    },
+  ],
 };
 
 describe('the campus pieces: every way through, every room, every stair, in every turn', () => {
@@ -314,6 +348,26 @@ describe("a whole chapel in a row (St. Jasper's step 9): west front, narthex, th
   });
 });
 
+describe("St. Jasper's gym and pool in a row (step 14): court, east end, locker wing, pool", () => {
+  it('from the court through the locker wing up onto the deck; up to the gallery from outside and over the gym balcony', { timeout: 300_000 }, () => {
+    const at = (id: string, piece: string, x: number, y: number, rotation: Rotation, options?: Record<string, string>): SetPiecePlacement => ({ id, piece, x, y, z: 0, rotation, mirror: false, pack: 'collegiate', ...(options ? { overrides: { options } } : {}) });
+    const map = mapOf([at('bay0', 'setpiece.gym_bay', -1, 0, 0), at('east', 'setpiece.gym_entrance', 0, 2, 2, { upper: 'door' }), at('wing', 'setpiece.pool_locker_wing', 1, 0, 0), at('pool', 'setpiece.pool_hall', 2, 0, 0, { entry: 'west', fit: 'matches' })]);
+    const nav = navOf(map);
+    expect(miss(nav, v([-8, 0, 8]), v([8, 0, 8])), 'the court to the wing\'s hall').toBeLessThan(1.2);
+    expect(miss(nav, v([-8, 0, 8]), v([13.75, 1.5, 12])), 'up the steps onto the pool deck').toBeLessThan(1.2);
+    expect(miss(nav, v([8, 0, 8]), v([8, 0, 0])), "into the boys' locker room").toBeLessThan(1.2);
+    expect(miss(nav, v([8, 0, 8]), v([8, 0, 16])), "into the girls' locker room").toBeLessThan(1.2);
+    expect(miss(nav, v([1, 0, 21]), v([8, 4, 8])), 'up the stair from outside to the gallery').toBeLessThan(1.2);
+    expect(miss(nav, v([-8, 0, 8]), v([8, 4, 8])), 'up the gym balcony and through its door to the gallery').toBeLessThan(1.2);
+    nav.destroy();
+    // The gallery's front: a half wall over the pool, shot over standing, cover crouching.
+    const physics = new PhysicsWorld(buildMapGeometry(map), mapTerrainMesh(map));
+    expect(physics.shotLine({ x: 10.5, y: 5.6, z: 4 }, { x: 18, y: 4.5, z: 4 }), 'shot over the half wall from standing').toBe(true);
+    expect(physics.shotLine({ x: 10.5, y: 5.0, z: 4 }, { x: 18, y: 5.0, z: 4 }), 'stopped by the half wall at a crouch').toBe(false);
+    physics.free();
+  });
+});
+
 describe('what the campus pieces are made of, and what they cost', () => {
   const made = (id: string, options?: Record<string, string>) => {
     const def = library.pieces.get(id)!;
@@ -345,6 +399,11 @@ describe('what the campus pieces are made of, and what they cost', () => {
     expect(made('setpiece.gym_bay', { bleachers: 'both', end: 'east' })).toMatchObject({ props: 4, entities: 13 });
     expect(made('setpiece.gym_entrance')).toMatchObject({ tiles: 3, blocks: 2, ladders: 2, props: 2, lights: 1, entities: 7 });
     expect(made('setpiece.pool_hall')).toMatchObject({ tiles: 8, blocks: 11, water: 1, ladders: 1, props: 1, lights: 2, entities: 16 });
+    // Step 14: the pool from a locker wing and set for matches; the gym's front; the locker wing; the east end's upper door.
+    expect(made('setpiece.pool_hall', { entry: 'west', fit: 'matches' })).toMatchObject({ tiles: 8, blocks: 12, water: 1, ladders: 1, props: 13, lights: 2, entities: 29 });
+    expect(made('setpiece.gym_front')).toMatchObject({ tiles: 3, blocks: 81, props: 15, lights: 5, entities: 101 });
+    expect(made('setpiece.pool_locker_wing')).toMatchObject({ tiles: 7, blocks: 15, props: 14, lights: 4, entities: 33, tileIds: ['core.room', 'core.stairwell'] });
+    expect(made('setpiece.gym_entrance', { upper: 'door' })).toMatchObject({ tiles: 3, blocks: 2, ladders: 2, props: 2, lights: 1, entities: 7 });
   });
   it("the pool's water fills its basin (turned with the piece) and the deck stands over it", () => {
     for (const rotation of ROTATIONS) {

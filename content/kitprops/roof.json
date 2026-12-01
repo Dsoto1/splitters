@@ -6,9 +6,10 @@
       "id": "kit.roof.cone",
       "displayName": "Conical Turret Roof",
       "category": "Gothic",
-      "assetVersion": 1,
+      "assetVersion": 2,
       "notes": {
-        "1": "First version: a shingled cone 3.4 m across at its eaves and 4.6 m to the finial's tip (3.7 m of cone), nine courses of shingles over a short skirt, a rod, ball and spike for a finial; variants slate and red shingle. Collides as three stacked boxes."
+        "1": "First version: a shingled cone 3.4 m across at its eaves and 4.6 m to the finial's tip (3.7 m of cone), nine courses of shingles over a short skirt, a rod, ball and spike for a finial; variants slate and red shingle. Collides as three stacked boxes.",
+        "2": "Louvred dome variant (St. Jasper's step 14, the gym's corner tower in the owner's photo 12): over the tower's top a drum of pale stone piers with dark slatted louvres between them, a stone cornice, a low dome of dark standing-seam metal and a short finial rod, in the cone's size, so it collides as the cone does."
       },
       "size": [
         3.4,
@@ -60,6 +61,22 @@
             "jitter": 0.08,
             "grime": 0.25
           }
+        },
+        {
+          "index": 2,
+          "name": "louvred_dome",
+          "seed": 13803,
+          "look": {
+            "roof": "#3b3f45",
+            "trim": "#2a2c30",
+            "stone": "#d8d1bf",
+            "slat": "#34373c",
+            "louvres": "8"
+          },
+          "set": {
+            "shape": "dome",
+            "domeTop": 2.9
+          }
         }
       ]
     },
@@ -67,11 +84,12 @@
       "id": "kit.roof.vault_bay",
       "displayName": "Vault Bay (truss)",
       "category": "Industrial",
-      "assetVersion": 3,
+      "assetVersion": 4,
       "notes": {
         "1": "First version (St. John's step 10, photos 2 and 3: the gym's barrel vault on steel trusses): one 8 m bay of a barrel-vaulted roof 24 m across: the boarded underside rising 2.3 m from springing to crown with a sheet roof over it (so a hall left open at the top is roofed by it), a steel bowstring truss across the bay's middle, four pendant lamp shades hung from its tie (looks only: a set piece's light gives the light). Its springing is 1.6 m over its foot: place the foot 1.6 m under the walls' top. Variant end fills the vault's end on -z (the gable over a hall's end wall). Collides as nothing.",
         "2": "Arched variants (St. Jasper's gym, the owner's photo: pale concrete arches under the boards): `arch` an arched rib across the bay's middle in place of the steel truss, the lamps hung from it; `arch_end` the same with the vault's end filled. Their boards paler (maple); `arch_end` glazes the end under the vault as a lunette (pale glass, mullions every 1.6 m, a sill).",
-        "3": "The arched variants in warm wood (the owner's gym photo, the lead's review 2026-12-01: under the map's light the pale boards read cool grey): warm pale planks of a few tones, three to each strip, with darker seams; the ribs and the lamp rods a darker honey-brown wood."
+        "3": "The arched variants in warm wood (the owner's gym photo, the lead's review 2026-12-01: under the map's light the pale boards read cool grey): warm pale planks of a few tones, three to each strip, with darker seams; the ribs and the lamp rods a darker honey-brown wood.",
+        "4": "Coloured front (St. Jasper's step 14, the gym's front in the owner's photo 12): `arch_end_colour`, the arched end with its lunette glazed in strips of deep red and purple in turn and a dark metal fascia following the curve on the end's outer face."
       },
       "size": [
         24.0,
@@ -157,6 +175,28 @@
             "gable": "#8a4a36",
             "rib": "#8a5a30",
             "glass": "#bcd3dc"
+          },
+          "set": {
+            "ends": "back",
+            "rib": "arch",
+            "lunette": true
+          }
+        },
+        {
+          "index": 4,
+          "name": "arch_end_colour",
+          "seed": 35005,
+          "look": {
+            "boards": "#dcb07a",
+            "planks": 3,
+            "steel": "#3c4045",
+            "shade": "#2c2f33",
+            "roof": "#55595e",
+            "gable": "#8a4a36",
+            "rib": "#8a5a30",
+            "glass": "#7c2335",
+            "glass2": "#4a2c7a",
+            "fascia": "#2a2c30"
           },
           "set": {
             "ends": "back",

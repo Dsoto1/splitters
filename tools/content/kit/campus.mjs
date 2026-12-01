@@ -683,7 +683,8 @@ export function vaultBayMesh(seed, size, g, look, level) {
     if (g.ends === 'back' && g.lunette) {
       // A lunette (the owner's gym photo: a big half-round window in the end under the vault): the segment glazed in
       // pale glass, both faces, a hair inside the gable's plane, with mullions over it (below).
-      const glass = hex(look.glass ?? '#bcd3dc');
+      // Coloured glazing (`glass2`, the gym's front in the owner's photo 12): strips of two colours in turn.
+      const glass = hex(look.glass2 && (i / step) % 2 ? look.glass2 : look.glass ?? '#bcd3dc');
       const [g0, h0] = at(i / n, R - 0.35);
       const [g1, h1] = at((i + step) / n, R - 0.35);
       for (const dir of [-1, 1]) triN(m, [0, s0 + 0.35, -Z + 0.01 + dir * 0.011], [g0, Math.max(s0 + 0.35, h0), -Z + 0.01 + dir * 0.011], [g1, Math.max(s0 + 0.35, h1), -Z + 0.01 + dir * 0.011], [0, 0, dir], glass);
@@ -692,6 +693,12 @@ export function vaultBayMesh(seed, size, g, look, level) {
       // The gable on −z: the segment between the arc and the springing line, both faces.
       for (const dir of [-1, 1]) triN(m, [0, s0, -Z + 0.01 + dir * 0.005], [u0, v0, -Z + 0.01 + dir * 0.005], [u1, v1, -Z + 0.01 + dir * 0.005], [0, 0, dir], gable);
       for (const dir of [-1, 1]) triN(m, [0, s0, -Z + 0.01 + dir * 0.005], [-X, s0, -Z + 0.01 + dir * 0.005], [X, s0, -Z + 0.01 + dir * 0.005], [0, 0, dir], gable);
+      if (look.fascia && level < 2) {
+        // A dark metal fascia following the curve on the end's outer face (photo 12), 0.36 m deep under the roof's edge.
+        const [f0, k0] = at(i / n, R - 0.3);
+        const [f1, k1] = at((i + step) / n, R - 0.3);
+        quadN(m, [f0, k0, -Z + 0.001], [f1, k1, -Z + 0.001], [u1, v1, -Z + 0.001], [u0, v0, -Z + 0.001], [0, 0, -1], hex(look.fascia));
+      }
     }
   }
   if (g.ends === 'back' && g.lunette && level < 2) {
@@ -953,4 +960,294 @@ export function poolLanesMesh(seed, size, g, look, level) {
   }
   void seed;
   return m;
+}
+
+// ---------------------------------------------------------------- gym and pool fittings
+
+/** A plate (a disc on its side) on a bar along x at (x, y, z): radius r, `t` thick. */
+function plateX(m, x, y, z, r, t, seg, colour) {
+  cyl(m, 0, y, z, x - t / 2, x + t / 2, r, seg, colour, { caps: '01' });
+}
+
+/**
+ * St. Jasper's gym and pool (St. Jasper's step 14: the owner's photos 12, 13 and 15 and his notes on the weight room,
+ * the mezzanine, the locker rooms and the pool's matches): one family of fittings, each variant a different thing
+ * (`g.item`), all drawn inside the family's size [w, h, d] standing on y = 0, a wall piece's back on −z. Nothing
+ * collides (the set pieces lay a block where a body should stop: a locker bank, a diving board). Our own shapes and
+ * colours: no writing, no school's or maker's mark; the banner carries the game's own crest.
+ *
+ * Items: `lockers` (a bank of eight lockers 3.6 m long, 1.95 m tall, 0.45 m deep at the back); `dumbbells` (a two-tier
+ * rack of dumbbell pairs, a plate tree); `bench_press` (a padded bench along z, uprights at −z with a loaded bar);
+ * `squat_rack` (a power rack 1.16 m square, a pull-up bar on top, a loaded bar on its hooks, plates on its pegs);
+ * `pt_bars` (ROTC-style training bars: three pull-up bars stepping up, a dip station); `mats` (folded wrestling mats in
+ * three stacks); `starting_blocks` (two starting blocks 2.5 m apart, their fronts +z); `lifeguard_chair` (a tall chair
+ * facing +z); `diving_board` (a springboard along +x on its stand, its foot at −x); `banner` (a hanging banner with our
+ * crest, its rod at the top); `storage` (a wire shelving unit with balls, cones and boxes at the back).
+ */
+export function fittingsMesh(seed, size, g, look, level) {
+  const [w, h, d] = size;
+  const m = new Mesh();
+  const r = rng(seed);
+  const X = w / 2;
+  const Z = d / 2;
+  const steel = hex(look.steel ?? '#2b2e33');
+  const pad = hex(look.pad ?? '#8c2430');
+  const seg = level === 0 ? 14 : level === 1 ? 8 : 5;
+  const item = g.item;
+  if (item === 'lockers') {
+    // Eight lockers 0.45 m wide on a dark plinth, their doors with vents and a handle; a sloped top.
+    const body = hex(look.body ?? '#7a2730');
+    const n = 8;
+    const lw = 0.45;
+    const x0 = (-n * lw) / 2;
+    const z0 = -Z;
+    const z1 = -Z + 0.45;
+    box(m, [x0, 0, z0], [-x0, 0.12, z1 - 0.04], scale3(steel, 0.8), ['ny']);
+    box(m, [x0, 0.12, z0], [-x0, 1.95, z1], body, ['ny', 'nz']);
+    if (level < 2) {
+      for (let i = 0; i < n; i++) {
+        const xa = x0 + i * lw + 0.02;
+        const xb = x0 + (i + 1) * lw - 0.02;
+        // The door's edge lines, vents and handle, a hair proud of the front.
+        const f = z1 + 0.004;
+        quadN(m, [xb, 0.16, f], [xb + 0.02, 0.16, f], [xb + 0.02, 1.9, f], [xb, 1.9, f], [0, 0, 1], scale3(body, 0.55));
+        if (level === 0) {
+          for (let k = 0; k < 4; k++) {
+            const y = 1.62 + k * 0.06;
+            quadN(m, [xa + 0.08, y, f], [xb - 0.08, y, f], [xb - 0.08, y + 0.025, f], [xa + 0.08, y + 0.025, f], [0, 0, 1], scale3(body, 0.4));
+            const yb = 0.3 + k * 0.06;
+            quadN(m, [xa + 0.08, yb, f], [xb - 0.08, yb, f], [xb - 0.08, yb + 0.025, f], [xa + 0.08, yb + 0.025, f], [0, 0, 1], scale3(body, 0.4));
+          }
+          box(m, [xb - 0.07, 1.0, z1], [xb - 0.045, 1.18, z1 + 0.035], hex('#b8bcc2'), ['nz']);
+        }
+      }
+    }
+    return m;
+  }
+  if (item === 'dumbbells') {
+    // A two-tier rack 1.8 m long at the back, dumbbells in pairs on each tier (heavier lower down), and a plate tree.
+    const rx = -0.5;
+    const L = 1.8;
+    const zb = -Z + 0.1;
+    const zf = -Z + 0.6;
+    for (const sx of [-1, 1]) box(m, [rx + sx * (L / 2) - 0.04, 0, zb], [rx + sx * (L / 2) + 0.04, 0.85, zf], steel);
+    for (const [y, zz] of [[0.45, zf - 0.08], [0.8, zb + 0.18]]) {
+      box(m, [rx - L / 2, y - 0.04, zz - 0.2], [rx + L / 2, y, zz + 0.2], steel);
+      const pairs = level === 0 ? 4 : level === 1 ? 3 : 0;
+      const hs = level === 0 ? 8 : 6;
+      for (let i = 0; i < pairs; i++) {
+        const cx = rx - L / 2 + 0.15 + (i * (L - 0.3)) / Math.max(1, pairs - 1);
+        const rr = (y < 0.6 ? 0.1 : 0.075) + r.range(-0.01, 0.01);
+        // One dumbbell lying along z: two heads and a handle.
+        for (const s of [-1, 1]) cyl(m, 2, cx, y + rr, zz + s * 0.12 - 0.04, zz + s * 0.12 + 0.04, rr, hs, hex('#1b1c1f'), { caps: '01' });
+        bar(m, [cx, y + rr, zz - 0.1], [cx, y + rr, zz + 0.1], 0.035, hex('#9a9ea4'));
+      }
+    }
+    // The plate tree: a post on a cross foot, plates on its pegs.
+    const tx = 1.3;
+    box(m, [tx - 0.3, 0, -0.05], [tx + 0.3, 0.05, 0.05], steel);
+    box(m, [tx - 0.05, 0, -0.3], [tx + 0.05, 0.05, 0.3], steel);
+    box(m, [tx - 0.04, 0, -0.04], [tx + 0.04, 1.3, 0.04], steel);
+    if (level < 2) for (const [y, s, rr] of [[0.35, 1, 0.22], [0.75, -1, 0.17], [1.1, 1, 0.12]]) {
+      bar(m, [tx, y, 0], [tx + s * 0.22, y, 0], 0.04, steel);
+      plateX(m, tx + s * 0.12, y, 0, rr, 0.05, seg, hex('#16171a'));
+    }
+    return m;
+  }
+  if (item === 'bench_press') {
+    // The bench along z (its head at −z), a padded top; uprights at the head with a loaded bar on their hooks.
+    box(m, [-0.06, 0, -0.45], [0.06, 0.38, 0.5], steel, ['ny']);
+    box(m, [-0.25, 0, 0.42], [0.25, 0.05, 0.52], steel);
+    box(m, [-0.16, 0.38, -0.4], [0.16, 0.46, 0.58], pad, ['ny']);
+    for (const sx of [-1, 1]) {
+      box(m, [sx * 0.55 - 0.04, 0, -0.5], [sx * 0.55 + 0.04, 1.2, -0.42], steel);
+      box(m, [sx * 0.55 - 0.3, 0, -0.52], [sx * 0.55 + 0.3, 0.05, -0.4], steel);
+      box(m, [sx * 0.55 - 0.05, 1.02, -0.42], [sx * 0.55 + 0.05, 1.05, -0.32], steel);
+    }
+    bar(m, [-1.1, 1.08, -0.36], [1.1, 1.08, -0.36], 0.03, hex('#9a9ea4'));
+    for (const sx of [-1, 1]) for (const [x, rr] of [[0.82, 0.225], [0.88, 0.225], [0.94, 0.16]]) plateX(m, sx * x, 1.08, -0.36, rr, 0.05, seg, hex(sx > 0 ? '#16171a' : '#16171a'));
+    return m;
+  }
+  if (item === 'squat_rack') {
+    // A power rack: four uprights 2.3 m, rails round the top and the foot, a pull-up bar, J-hooks with a loaded bar,
+    // plates on pegs at the back.
+    const S = Math.min(0.55, Z - 0.05);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(m, [sx * S - 0.04, 0, sz * S - 0.04], [sx * S + 0.04, 2.3, sz * S + 0.04], steel);
+    for (const sz of [-1, 1]) {
+      box(m, [-S, 2.22, sz * S - 0.04], [S, 2.3, sz * S + 0.04], steel);
+      box(m, [-S, 0, sz * S - 0.04], [S, 0.06, sz * S + 0.04], steel);
+    }
+    for (const sx of [-1, 1]) {
+      box(m, [sx * S - 0.04, 2.22, -S], [sx * S + 0.04, 2.3, S], steel);
+      box(m, [sx * S - 0.04, 0, -S], [sx * S + 0.04, 0.06, S], steel);
+      box(m, [sx * S - 0.06, 1.38, S - 0.04], [sx * S + 0.06, 1.42, S + 0.02], hex('#c23a2c'));
+      // Safety arms inside at knee height.
+      box(m, [sx * (S - 0.1) - 0.03, 0.62, -S], [sx * (S - 0.1) + 0.03, 0.68, S], hex('#c23a2c'));
+    }
+    bar(m, [-S - 0.1, 2.15, S - 0.12], [S + 0.1, 2.15, S - 0.12], 0.035, hex('#9a9ea4'));
+    const bx = Math.min(1.1, X - 0.02);
+    bar(m, [-bx, 1.44, 0.3], [bx, 1.44, 0.3], 0.03, hex('#9a9ea4'));
+    for (const sx of [-1, 1]) for (const [x, rr] of [[0.8, 0.225], [0.86, 0.2]]) plateX(m, sx * x, 1.44, 0.3, rr, 0.05, seg, hex('#16171a'));
+    if (level < 2) for (const [y, rr] of [[0.4, 0.225], [0.85, 0.16]]) {
+      bar(m, [S, y, -S + 0.25], [S + 0.25, y, -S + 0.25], 0.05, steel);
+      plateX(m, S + 0.15, y, -S + 0.25, rr, 0.06, seg, hex('#16171a'));
+    }
+    return m;
+  }
+  if (item === 'pt_bars') {
+    // ROTC-style training bars: posts on foot plates, three pull-up bars at 2.0, 2.2 and 2.4 m in a row along x, then
+    // a dip station (two bars at 1.2 m).
+    const posts = [-1.75, -0.75, 0.25, 1.25];
+    const tops = [2.05, 2.25, 2.45];
+    posts.forEach((x, i) => {
+      const top = Math.max(tops[Math.min(i, 2)], tops[Math.max(0, i - 1)]);
+      box(m, [x - 0.045, 0, -0.045], [x + 0.045, top + 0.05, 0.045], steel);
+      box(m, [x - 0.15, 0, -0.25], [x + 0.15, 0.03, 0.25], steel);
+    });
+    for (let i = 0; i < 3; i++) bar(m, [posts[i], tops[i], 0], [posts[i + 1], tops[i], 0], 0.035, hex('#9a9ea4'));
+    for (const sz of [-1, 1]) {
+      box(m, [1.55 - 0.04, 0, sz * 0.3 - 0.04], [1.55 + 0.04, 1.2, sz * 0.3 + 0.04], steel);
+      box(m, [1.9 - 0.04, 0, sz * 0.3 - 0.04], [1.9 + 0.04, 1.2, sz * 0.3 + 0.04], steel);
+      bar(m, [1.5, 1.2, sz * 0.3], [1.95, 1.2, sz * 0.3], 0.045, pad);
+    }
+    return m;
+  }
+  if (item === 'mats') {
+    // Folded wrestling mats: three stacks of folded panels (blue, a red stack), each panel a slab with a pale edge.
+    const blue = hex(look.mat ?? '#2a4f8f');
+    const red = hex(look.mat2 ?? '#a3272f');
+    const stacks = [[-1.3, 6, blue], [0, 4, red], [1.3, 5, blue]];
+    for (const [cx, n, c] of stacks) {
+      for (let k = 0; k < n; k++) {
+        const y0 = k * 0.13;
+        const j = r.range(-0.03, 0.03);
+        box(m, [cx - 0.58 + j, y0, -Z + 0.05], [cx + 0.58 + j, y0 + 0.125, Z - 0.05], k % 2 ? scale3(c, 0.92) : c, k ? ['ny'] : []);
+        if (level === 0) quadN(m, [cx - 0.58 + j, y0 + 0.055, Z - 0.046], [cx + 0.58 + j, y0 + 0.055, Z - 0.046], [cx + 0.58 + j, y0 + 0.07, Z - 0.046], [cx - 0.58 + j, y0 + 0.07, Z - 0.046], [0, 0, 1], hex('#e8e6df'));
+      }
+    }
+    return m;
+  }
+  if (item === 'starting_blocks') {
+    // Two starting blocks 2.5 m apart: a pedestal, a top sloping down to the front (+z) with a dark grip, a backstroke
+    // grip bar under its front, a coloured plate on its front.
+    const white = hex(look.body ?? '#e9ebe8');
+    for (const cx of [-1.25, 1.25]) {
+      box(m, [cx - 0.25, 0, -0.35], [cx + 0.25, 0.6, 0.2], white, ['ny']);
+      const t = [[cx - 0.27, 0.78, -0.4], [cx + 0.27, 0.78, -0.4], [cx + 0.27, 0.68, 0.3], [cx - 0.27, 0.68, 0.3]];
+      quadN(m, t[0], t[1], t[2], t[3], [0, 1, 0.1], hex('#2c3036'));
+      quadN(m, [cx - 0.27, 0.6, 0.3], [cx + 0.27, 0.6, 0.3], t[2], t[3], [0, 0, 1], white);
+      quadN(m, [cx - 0.27, 0.6, -0.4], [cx + 0.27, 0.6, -0.4], t[1], t[0], [0, 0, -1], white);
+      for (const s of [-1, 1]) triN(m, [cx + s * 0.27, 0.6, -0.4], [cx + s * 0.27, 0.6, 0.3], [cx + s * 0.27, s > 0 ? 0.78 : 0.78, -0.4], [s, 0, 0], white), quadN(m, [cx + s * 0.27, 0.6, 0.3], [cx + s * 0.27, 0.68, 0.3], [cx + s * 0.27, 0.78, -0.4], [cx + s * 0.27, 0.6, -0.4], [s, 0, 0], white);
+      box(m, [cx - 0.27, 0.6, -0.4], [cx + 0.27, 0.62, 0.3], white, ['py', 'ny']);
+      bar(m, [cx - 0.2, 0.55, 0.32], [cx + 0.2, 0.55, 0.32], 0.03, hex('#c9ccd0'));
+      quadN(m, [cx - 0.15, 0.2, 0.204], [cx + 0.15, 0.2, 0.204], [cx + 0.15, 0.45, 0.204], [cx - 0.15, 0.45, 0.204], [0, 0, 1], hex(look.plate ?? '#4b2a84'));
+    }
+    return m;
+  }
+  if (item === 'lifeguard_chair') {
+    // A tall white chair facing +z: four splayed legs, a seat at 1.9 m with a back and arms, a footrest, rungs in front.
+    const white = hex(look.body ?? '#eef0ee');
+    const legs = [[-0.5, -0.55, -0.32, -0.3], [0.5, -0.55, 0.32, -0.3], [-0.5, 0.55, -0.32, 0.25], [0.5, 0.55, 0.32, 0.25]];
+    for (const [x0, z0, x1, z1] of legs) bar(m, [x0, 0.03, z0], [x1, 1.85, z1], 0.07, white);
+    for (let k = 1; k <= 5; k++) {
+      const y = k * 0.33;
+      const t = y / 1.85;
+      const zf = 0.55 + (0.25 - 0.55) * t;
+      const xf = 0.5 + (0.32 - 0.5) * t;
+      bar(m, [-xf, y, zf], [xf, y, zf], 0.05, white);
+    }
+    box(m, [-0.38, 1.85, -0.35], [0.38, 1.92, 0.3], white);
+    box(m, [-0.38, 1.92, -0.38], [0.38, 2.5, -0.32], white);
+    for (const s of [-1, 1]) box(m, [s * 0.38 - 0.03, 1.92, -0.35], [s * 0.38 + 0.03, 2.2, 0.28], white);
+    box(m, [-0.3, 1.3, 0.38], [0.3, 1.34, 0.55], white);
+    box(m, [-0.34, 1.95, -0.32], [0.34, 2.0, 0.25], hex(look.pad ?? '#c23a2c'));
+    return m;
+  }
+  if (item === 'diving_board') {
+    // A springboard along +x: its stand at the foot (−x) with a fulcrum, the board 0.5 m wide from the foot to the
+    // tip 3.6 m out, its top at 0.62 m; short rails either side of the stand.
+    const L = Math.min(w - 0.1, 3.6);
+    const x0 = -L / 2;
+    const blue = hex(look.body ?? '#2f6fa8');
+    box(m, [x0, 0, -0.4], [x0 + 0.9, 0.5, 0.4], hex('#d9dbd6'), ['ny']);
+    box(m, [x0 + 1.35, 0, -0.3], [x0 + 1.55, 0.5, 0.3], blue, ['ny']);
+    box(m, [x0 - 0.02, 0.5, -0.27], [x0 + L, 0.62, 0.27], hex('#eef0ee'));
+    quadN(m, [x0 + 0.1, 0.622, -0.2], [x0 + L - 0.1, 0.622, -0.2], [x0 + L - 0.1, 0.622, 0.2], [x0 + 0.1, 0.622, 0.2], [0, 1, 0], hex('#c9c3ae'));
+    for (const s of [-1, 1]) {
+      bar(m, [x0 + 0.1, 0.5, s * 0.36], [x0 + 0.1, 1.1, s * 0.36], 0.04, hex('#c9ccd0'));
+      bar(m, [x0 + 0.8, 0.5, s * 0.36], [x0 + 0.8, 1.1, s * 0.36], 0.04, hex('#c9ccd0'));
+      bar(m, [x0 + 0.1, 1.1, s * 0.36], [x0 + 0.8, 1.1, s * 0.36], 0.04, hex('#c9ccd0'));
+    }
+    return m;
+  }
+  if (item === 'banner') {
+    // A banner on a rod at the top (y 2.5), 1.0 m wide and 2.0 m long ending in a swallowtail, both faces, a gold border
+    // and our crest on its face (+z), hung 0.05 m off the wall at the back.
+    const cloth = hex(look.cloth ?? '#7a2730');
+    const gold = hex(look.metal ?? '#c9a23a');
+    const z = -Z + 0.06;
+    const W = 0.5;
+    const top = 2.45;
+    const low = 0.55;
+    bar(m, [-0.62, top + 0.03, z], [0.62, top + 0.03, z], 0.04, gold);
+    for (const s of [-1, 1]) bar(m, [s * 0.62, top + 0.03, -Z + 0.002], [s * 0.62, top + 0.03, z], 0.03, gold);
+    const outline = [[-W, top], [-W, low], [0, low + 0.3], [W, low], [W, top]];
+    for (const dir of [1, -1]) {
+      const zz = z + dir * 0.004;
+      wallPoly(m, [[-W, top], [-W, low], [0, low + 0.3], [0, top]], zz, dir, cloth);
+      wallPoly(m, [[0, top], [0, low + 0.3], [W, low], [W, top]], zz, dir, cloth);
+    }
+    void outline;
+    if (level < 2) {
+      const zz = z + 0.008;
+      const b = 0.05;
+      wallPoly(m, [[-W, top - 0.1], [-W, low], [-W + b, low + 0.03], [-W + b, top - 0.1]], zz, 1, gold);
+      wallPoly(m, [[W - b, top - 0.1], [W - b, low + 0.03], [W, low], [W, top - 0.1]], zz, 1, gold);
+      wallPoly(m, [[-W, top - 0.1], [-W, top - 0.16], [W, top - 0.16], [W, top - 0.1]], zz, 1, gold);
+      const crest = crestMesh(seed, [0.66, 0.82, 0.02], { form: 'wall' }, { field: look.field ?? '#4b2a84', metal: look.metal ?? '#c9a23a', silver: look.silver ?? '#dcdcd4', board: look.cloth ?? '#7a2730' }, level);
+      for (let i = 0; i < crest.P.length; i += 3) {
+        crest.P[i + 1] += 1.35;
+        crest.P[i + 2] += zz + 0.012;
+      }
+      append(m, crest);
+    }
+    return m;
+  }
+  if (item === 'storage') {
+    // A wire shelving unit 1.8 m long and 0.55 m deep at the back, four shelves, with balls, cones and boxes on them.
+    const x0 = -0.9;
+    const z0 = -Z + 0.05;
+    const z1 = z0 + 0.55;
+    const wire = hex('#a8adb3');
+    for (const sx of [x0, -x0]) for (const sz of [z0, z1]) box(m, [sx - 0.02, 0, sz - 0.02], [sx + 0.02, 2.0, sz + 0.02], wire);
+    const shelves = [0.15, 0.7, 1.25, 1.8];
+    for (const y of shelves) box(m, [x0, y - 0.02, z0], [-x0, y, z1], wire);
+    if (level < 2) {
+      const things = ['ball', 'box', 'cone', 'ball', 'box', 'ball', 'cone', 'box'];
+      let k = 0;
+      for (const y of shelves.slice(0, 3)) {
+        for (let i = 0; i < 3; i++) {
+          const cx = x0 + 0.3 + i * 0.6;
+          const cz = (z0 + z1) / 2;
+          const t = things[(k++ + seed) % things.length];
+          if (t === 'ball') {
+            const c = hex(['#d4651f', '#f1efe8', '#2a4f8f'][(k + seed) % 3]);
+            const ball = new Mesh();
+            lathe(ball, arcPts(0, 0, 0.12, -Math.PI / 2, Math.PI / 2, level === 0 ? 6 : 3).map(([a, b]) => [Math.max(0.001, a), b]), seg, () => c);
+            for (let j = 0; j < ball.P.length; j += 3) {
+              ball.P[j] += cx;
+              ball.P[j + 1] += y + 0.12;
+              ball.P[j + 2] += cz;
+            }
+            append(m, ball);
+          } else if (t === 'cone') {
+            for (let j = 0; j < 3; j++) box(m, [cx - 0.15, y + j * 0.04, cz - 0.15], [cx + 0.15, y + j * 0.04 + 0.03, cz + 0.15], hex('#e0702a'));
+            bar(m, [cx, y, cz], [cx, y + 0.3, cz], 0.12, hex('#e0702a'));
+          } else box(m, [cx - 0.22, y, cz - 0.2], [cx + 0.22, y + 0.3, cz + 0.2], hex('#a8875a'));
+        }
+      }
+    }
+    return m;
+  }
+  throw new Error(`fittings: no item ${item}`);
 }

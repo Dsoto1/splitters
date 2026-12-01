@@ -483,6 +483,7 @@ export function spireMesh(seed, size, g, look, level) {
       return [-rr, k === 0 ? 0 : eaves + (H * k) / 3, -rr, rr, eaves + (H * (k + 1)) / 3, rr];
     });
   }
+  if (g.shape === 'dome') return louvredDome(m, R, h, g.domeTop ?? top, seg, look, level);
   // Courses of shingles: a band of tone each, darker under each course's lip (a step in the profile at level 0).
   const courses = level === 0 ? 9 : level === 1 ? 4 : 1;
   const tones = Array.from({ length: courses + 1 }, () => 1 + r.range(-1, 1) * (look.jitter ?? 0.06));
@@ -511,6 +512,68 @@ export function spireMesh(seed, size, g, look, level) {
     const s2 = Math.max(6, seg / 2);
     lathe(m, [[0.05, top - 0.05], [0.05, top + fin * 0.45], [0.11, top + fin * 0.5], [0.12, top + fin * 0.58], [0.11, top + fin * 0.66], [0.035, top + fin * 0.7], [0.01, h]], s2, () => trim);
   } else lathe(m, [[0.06, top], [0.01, h]], 4, () => trim);
+  return m;
+}
+
+/**
+ * The louvred dome (St. Jasper's step 14, the gym's corner tower in the owner's photo 12): over the tower's top, a
+ * drum of pale stone piers with dark slatted louvres between them (`louvres` openings), a stone cornice, a low dome of
+ * dark standing-seam metal, a short rod for a finial. Drawn in the Conical Turret Roof's frame and size (its eaves'
+ * ring the drum's outside), so it collides as the cone does.
+ */
+function louvredDome(m, R, h, top, seg, look, level) {
+  const stone = hex(look.stone ?? '#d8d1bf');
+  const metal = hex(look.roof);
+  const slat = hex(look.slat ?? '#3a3d42');
+  const trimC = hex(look.trim ?? '#2a2c30');
+  const n = level === 2 ? 0 : look.louvres ? Number(look.louvres) : 8;
+  const drum = 1.7;
+  const cornice = drum + 0.25;
+  // The drum: a stone ring below and above the louvres, piers between the openings.
+  if (level === 2) lathe(m, [[R * 0.9, 0], [R * 0.9, drum], [R, drum], [R, cornice], [R * 0.86, cornice]], seg, () => stone, { hard: [1, 2, 3] });
+  else {
+    lathe(m, [[R * 0.9, 0], [R * 0.9, 0.25], [R * 0.9, 0.25]], seg, () => stone, { hard: [1] });
+    lathe(m, [[R * 0.9, drum - 0.2], [R * 0.9, drum], [R, drum], [R, cornice], [R * 0.86, cornice]], seg, () => stone, { hard: [1, 2, 3] });
+  }
+  const ri = R * 0.78;
+  for (let k = 0; k < n; k++) {
+    const a = (k / n) * Math.PI * 2;
+    const half = Math.PI / n;
+    // A pier at a (stone, standing out), a louvred opening after it.
+    const p = (ang, rad, y) => [Math.cos(ang) * rad, y, Math.sin(ang) * rad];
+    const pw = half * 0.35;
+    quadN(m, p(a - pw, R * 0.9, 0.25), p(a + pw, R * 0.9, 0.25), p(a + pw, R * 0.9, drum - 0.2), p(a - pw, R * 0.9, drum - 0.2), [Math.cos(a), 0, Math.sin(a)], stone);
+    const a0 = a + pw;
+    const a1 = a + 2 * half - pw;
+    // The opening's dark back, then slats sloping out and down across it.
+    quadN(m, p(a0, ri, 0.25), p(a1, ri, 0.25), p(a1, ri, drum - 0.2), p(a0, ri, drum - 0.2), [Math.cos(a + half), 0, Math.sin(a + half)], scale3(slat, 0.5));
+    for (const s of [a0, a1]) quadN(m, p(s, ri, 0.25), p(s, R * 0.9, 0.25), p(s, R * 0.9, drum - 0.2), p(s, ri, drum - 0.2), [-Math.sin(s) * (s === a0 ? -1 : 1), 0, Math.cos(s) * (s === a0 ? -1 : 1)], stone);
+    const slats = level === 0 ? 6 : level === 1 ? 2 : 0;
+    for (let j = 0; j < slats; j++) {
+      const y = 0.35 + ((drum - 0.65) * (j + 0.5)) / slats;
+      quadN(m, p(a0, ri + 0.05, y + 0.09), p(a1, ri + 0.05, y + 0.09), p(a1, R * 0.88, y - 0.03), p(a0, R * 0.88, y - 0.03), [Math.cos(a + half), 1, Math.sin(a + half)], slat);
+    }
+  }
+  // The dome: a low cap of dark metal from the cornice to `top`, standing seams at level 0.
+  const rise = top - cornice;
+  const rows = level === 0 ? 8 : level === 1 ? 4 : 2;
+  const prof = [[R * 0.86, cornice]];
+  for (let i = 1; i <= rows; i++) {
+    const t = i / rows;
+    prof.push([Math.max(0.03, R * 0.86 * Math.cos((t * Math.PI) / 2)), cornice + rise * Math.sin((t * Math.PI) / 2)]);
+  }
+  lathe(m, prof, seg, (pt) => scale3(metal, 0.85 + 0.15 * ((pt[1] - cornice) / rise)));
+  disc(m, R, 0.002, seg, scale3(stone, 0.6), { down: true });
+  if (level === 0) {
+    for (let k = 0; k < 8; k++) {
+      const a = (k / 8) * Math.PI * 2;
+      const pts = prof.map(([rr, y]) => [Math.cos(a) * (rr + 0.02), y + 0.01, Math.sin(a) * (rr + 0.02)]);
+      for (let i = 0; i + 1 < pts.length - 1; i++) bar(m, pts[i], pts[i + 1], 0.03, scale3(metal, 0.7));
+    }
+  }
+  // The finial: a short rod with a ball up to the full height.
+  if (level === 2) lathe(m, [[0.06, top], [0.01, h]], 4, () => trimC);
+  else lathe(m, [[0.05, top - 0.05], [0.05, h - 0.2], [0.1, h - 0.15], [0.1, h - 0.06], [0.01, h]], Math.max(6, seg / 2), () => trimC);
   return m;
 }
 

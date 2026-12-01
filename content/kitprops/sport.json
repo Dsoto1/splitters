@@ -185,6 +185,170 @@
           }
         }
       ]
+    },
+    {
+      "id": "kit.sport.fittings",
+      "displayName": "Gym and Pool Fittings",
+      "category": "Town & Market",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (St. Jasper's step 14, the owner's photos 12, 13 and 15 and his notes on the weight room, the mezzanine, the locker rooms and the pool's matches): one family of gym and pool fittings, each variant a different thing, drawn inside 4 x 2.6 x 1.2 m (a wall piece's back on -z): a bank of eight lockers (3.6 m, maroon); a dumbbell rack and plate tree; a bench press; a power rack; ROTC-style training bars (three pull-up bars, a dip station); folded wrestling mats in three stacks; two starting blocks 2.5 m apart (fronts +z); a lifeguard chair (facing +z); a diving board along +x (its foot at -x, top 0.62 m); a banner with our own crest; a wire shelving unit with balls, cones and boxes. Collides as nothing: the set pieces lay a block where a body should stop (a locker bank, the diving board). No writing, no school's or maker's mark."
+      },
+      "size": [
+        4.0,
+        2.6,
+        1.2
+      ],
+      "collide": "none",
+      "bounds": "within",
+      "surface": "metal",
+      "detail": "metal",
+      "generator": {
+        "kind": "fittings"
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 22
+        },
+        {
+          "distance": 60
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "lockers",
+          "seed": 36101,
+          "look": {
+            "body": "#7a2730",
+            "steel": "#2b2e33"
+          },
+          "set": {
+            "item": "lockers"
+          }
+        },
+        {
+          "index": 1,
+          "name": "dumbbells",
+          "seed": 36102,
+          "look": {
+            "steel": "#2b2e33"
+          },
+          "set": {
+            "item": "dumbbells"
+          }
+        },
+        {
+          "index": 2,
+          "name": "bench_press",
+          "seed": 36103,
+          "look": {
+            "steel": "#2b2e33",
+            "pad": "#8c2430"
+          },
+          "set": {
+            "item": "bench_press"
+          }
+        },
+        {
+          "index": 3,
+          "name": "squat_rack",
+          "seed": 36104,
+          "look": {
+            "steel": "#2b2e33"
+          },
+          "set": {
+            "item": "squat_rack"
+          }
+        },
+        {
+          "index": 4,
+          "name": "pt_bars",
+          "seed": 36105,
+          "look": {
+            "steel": "#2b2e33",
+            "pad": "#8c2430"
+          },
+          "set": {
+            "item": "pt_bars"
+          }
+        },
+        {
+          "index": 5,
+          "name": "mats",
+          "seed": 36106,
+          "look": {
+            "mat": "#2a4f8f",
+            "mat2": "#a3272f"
+          },
+          "set": {
+            "item": "mats"
+          }
+        },
+        {
+          "index": 6,
+          "name": "starting_blocks",
+          "seed": 36107,
+          "look": {
+            "body": "#e9ebe8",
+            "plate": "#4b2a84"
+          },
+          "set": {
+            "item": "starting_blocks"
+          }
+        },
+        {
+          "index": 7,
+          "name": "lifeguard_chair",
+          "seed": 36108,
+          "look": {
+            "body": "#eef0ee",
+            "pad": "#c23a2c"
+          },
+          "set": {
+            "item": "lifeguard_chair"
+          }
+        },
+        {
+          "index": 8,
+          "name": "diving_board",
+          "seed": 36109,
+          "look": {
+            "body": "#2f6fa8"
+          },
+          "set": {
+            "item": "diving_board"
+          }
+        },
+        {
+          "index": 9,
+          "name": "banner",
+          "seed": 36110,
+          "look": {
+            "cloth": "#7a2730",
+            "metal": "#c9a23a",
+            "field": "#4b2a84",
+            "silver": "#dcdcd4"
+          },
+          "set": {
+            "item": "banner"
+          }
+        },
+        {
+          "index": 10,
+          "name": "storage",
+          "seed": 36111,
+          "look": {
+            "steel": "#2b2e33"
+          },
+          "set": {
+            "item": "storage"
+          }
+        }
+      ]
     }
   ]
 }
