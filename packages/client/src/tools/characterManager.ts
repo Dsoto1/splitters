@@ -492,7 +492,10 @@ export async function openCharacterManager(engine: AbstractEngine, canvas: HTMLC
       save();
       renderList();
       drawEditor();
-    } else if (b.id === 'cm-send') openSend();
+    } else if (b.id === 'cm-send') {
+      portraitTab?.flush();
+      openSend();
+    }
   });
   root.querySelector<HTMLInputElement>('#cm-search')!.addEventListener('input', (ev) => {
     search = (ev.target as HTMLInputElement).value;

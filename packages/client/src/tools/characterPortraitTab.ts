@@ -51,6 +51,8 @@ export interface PortraitTabHost {
 
 export interface PortraitTab {
   show(look: string): void;
+  /** Keep a change still waiting for its commit (before Send). */
+  flush(): void;
   close(): void;
 }
 
@@ -95,6 +97,18 @@ export function mountPortraitTab(engine: AbstractEngine, host: HTMLElement, ctx:
   let drawing = false;
   let again = false;
   let commitTimer = 0;
+  /** The change waiting for its commit (a drag commits 250 ms after it stops): kept, not lost, on a pick, a tab switch or Send. */
+  let pending: (() => void) | null = null;
+  const flush = () => {
+    clearTimeout(commitTimer);
+    const p = pending;
+    pending = null;
+    p?.();
+  };
+  const drop = () => {
+    clearTimeout(commitTimer);
+    pending = null;
+  };
 
   host.innerHTML = `
     <h2 id="cmp-title"></h2>
@@ -231,15 +245,15 @@ export function mountPortraitTab(engine: AbstractEngine, host: HTMLElement, ctx:
     controls();
     void ensureStage().then(redraw);
     redraw();
-    clearTimeout(commitTimer);
+    drop();
     const forLook = look;
     const fr = f;
-    const commit = () => {
+    pending = () => {
       ctx.change(forLook, fr);
       if (forLook === look) controls();
     };
-    if (commitNow) commit();
-    else commitTimer = window.setTimeout(commit, 250);
+    if (commitNow) flush();
+    else commitTimer = window.setTimeout(flush, 250);
   }
 
   // ---------------------------------------------------------------- the view: drag, pan, zoom
@@ -353,12 +367,12 @@ export function mountPortraitTab(engine: AbstractEngine, host: HTMLElement, ctx:
     const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button');
     if (!b) return;
     if (b.id === 'cmp-auto') {
-      clearTimeout(commitTimer);
+      drop();
       ctx.change(look, null);
       f = null;
       reload();
     } else if (b.id === 'cmp-game') {
-      clearTimeout(commitTimer);
+      drop();
       ctx.change(look, ctx.inGame(look));
       f = ctx.inGame(look) ? structuredClone(ctx.inGame(look)) : null;
       reload();
@@ -377,7 +391,7 @@ export function mountPortraitTab(engine: AbstractEngine, host: HTMLElement, ctx:
 
   const tab: PortraitTab = {
     show(next: string): void {
-      clearTimeout(commitTimer);
+      flush();
       look = next;
       $<HTMLElement>('cmp-title').textContent = `Portrait: ${ctx.name(look)}`;
       $<HTMLElement>('cmp-large-name').textContent = ctx.name(look);
@@ -385,8 +399,9 @@ export function mountPortraitTab(engine: AbstractEngine, host: HTMLElement, ctx:
       f = saved ? structuredClone(saved) : null;
       reload();
     },
+    flush,
     close(): void {
-      clearTimeout(commitTimer);
+      flush();
       stage?.dispose();
       stage = null;
       stageKey = '';

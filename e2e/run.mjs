@@ -18252,8 +18252,8 @@ async function charactermanagerFlow(browser) {
     await page.mouse.wheel(0, -240);
     const moved = await page.waitForFunction((h) => {
       const e = window.__characterManager.edits()['core.mei']?.portrait;
-      return window.__portraitTab.previewHash() !== h && !!e && e.yaw !== undefined && e.distance < 1 && /Your framing/.test(document.getElementById('cmp-state').textContent) && !!document.querySelector('#cm-list .cm-card[data-look="core.mei"] .cm-badge.edited');
-    }, before.hash, { timeout: T(30000) }).then(() => true, () => false);
+      return window.__portraitTab.previewHash() !== h.hash && !!e && e.yaw !== h.framing.yaw && e.distance < h.framing.distance - 0.05 && /Your framing/.test(document.getElementById('cmp-state').textContent) && !!document.querySelector('#cm-list .cm-card[data-look="core.mei"] .cm-badge.edited');
+    }, before, { timeout: T(30000) }).then(() => true, () => false);
     check(moved, `dragging turns it and the wheel zooms: the preview changes and the framing is kept as an edit (${JSON.stringify(await page.evaluate(() => window.__characterManager.edits()['core.mei']))})`);
   }
   await page.click('#cm-tabs button[data-tab="details"]');
