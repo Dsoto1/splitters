@@ -15,6 +15,7 @@ import {
   type EditedInfo,
   type ValidationContext,
 } from '../../../../tools/content/character-edits-format.mjs';
+import { samePortrait, tidyPortrait, type PortraitFraming } from '../../../../tools/content/portrait-framing.mjs';
 
 /**
  * The Character Manager's state and rules (tools/characterManager.ts draws them; docs/FEATURES.md, "Character
@@ -50,6 +51,7 @@ interface Manifest {
   sortAs?: string;
   bio?: string;
   body?: string;
+  portrait?: PortraitFraming;
 }
 
 const FILES = import.meta.glob<Manifest>('../../../../content/characters/*.json', { eager: true, import: 'default' });
@@ -80,6 +82,7 @@ export const CHARACTERS: ReadonlyMap<string, Character> = new Map(
         movement: movementOf(m.locomotion),
         variant: m.variant ?? null,
         variantOf: m.variantOf ?? null,
+        portrait: m.portrait ?? null,
         npcOnly: !!m.npcOnly,
         playable: /(^|\+)player($|\+)/.test(m.use ?? 'player') && !RETIRED.has(m.look!),
         body: m.body ?? 'male',
@@ -164,7 +167,7 @@ export function cleanRows(edits: Edits, rows: Rows): Rows {
 /** An edit with what the page saw before it (`was`), for whoever reviews the change set. */
 function withWas(c: Character, e: CharacterEdit): CharacterEdit {
   const was: Record<string, unknown> = {};
-  for (const k of ['name', 'group', 'branch', 'size', 'blood', 'voice', 'nameTheme', 'seesInDark', 'bio', 'movement', 'variant', 'variantOf'] as const) if (e[k] !== undefined) was[k] = c[k] ?? null;
+  for (const k of ['name', 'group', 'branch', 'size', 'blood', 'voice', 'nameTheme', 'seesInDark', 'bio', 'movement', 'variant', 'variantOf', 'portrait'] as const) if (e[k] !== undefined) was[k] = c[k] ?? null;
   const { was: _old, ...rest } = e;
   return Object.keys(was).length ? { ...rest, was } : rest;
 }
@@ -193,6 +196,7 @@ export function tidy(c: Character, e: CharacterEdit): CharacterEdit | undefined 
   if (e.movement !== undefined && e.movement !== c.movement) out.movement = e.movement;
   if (e.variant !== undefined && (e.variant?.trim() || null) !== c.variant) out.variant = e.variant?.trim() ? e.variant : null;
   if (e.variantOf !== undefined && (e.variantOf || null) !== c.variantOf) out.variantOf = e.variantOf || null;
+  if (e.portrait !== undefined && !samePortrait(e.portrait, c.portrait)) out.portrait = e.portrait ? tidyPortrait(e.portrait) : null;
   if (e.remove) out.remove = e.remove;
   if (e.note?.trim()) out.note = e.note;
   return isEmptyEdit(out) ? undefined : out;

@@ -15,8 +15,15 @@ import { CharacterLibrary } from '../content/characters.ts';
 import { CharacterAnimator } from '../game/characterAnimator.ts';
 import { CreatureLibrary } from '../content/creatures.ts';
 import { CreatureAnimator } from '../game/creatureAnimator.ts';
-import { isCreature, npcLookRole } from '@tiletrigger/shared';
+import { getWeapon, isCreature, npcLookRole } from '@tiletrigger/shared';
+import { thematicLoadout } from '@tiletrigger/shared/characterLoadouts';
+import type { CharacterInstance, Clip } from '../content/characters.ts';
+import type { ModelLibrary } from '../content/models.ts';
 import { SHIPPED_PORTRAITS } from './portraitIndex.ts';
+import { PORTRAIT_FRAMING } from './portraitFraming.generated.ts';
+import { directionAngles, portraitCamera, type PortraitFraming } from '../../../../tools/content/portrait-framing.mjs';
+
+export type { PortraitFraming };
 
 const SIZE = 256;
 
@@ -51,6 +58,41 @@ const PORTRAIT_VIEWS: Record<string, PortraitView> = {
   'core.mei': { aim: [0, -0.1, 0], zoom: 0.85 },
 };
 
+/**
+ * The framing a look is drawn with: the owner's own (the Character Manager's Portrait tab: `portrait` in its manifest,
+ * portraitFraming.generated.ts), else null (automatic: head and shoulders, PORTRAIT_VIEWS's tweaks).
+ */
+export function savedFraming(look: string): PortraitFraming | null {
+  return PORTRAIT_FRAMING[look] ?? null;
+}
+
+/** The automatic framing's aim point and distance for one posed body, and the automatic framing as numbers. */
+export interface PortraitBase {
+  /** The camera target before a framing's offset (m, world). */
+  target: [number, number, number];
+  /** The automatic distance (a framing's `distance` 1). */
+  dist: number;
+  /** The automatic framing (PORTRAIT_VIEWS's tweak for the look included), as the Portrait tab starts from. */
+  auto: PortraitFraming;
+}
+
+/** A look held open for the Portrait tab: posed once, drawn again for every turn, zoom and pan (`draw`). */
+export interface PortraitStage {
+  readonly look: string;
+  /** The animation clips it has (for the "a frame of an animation" pose). */
+  readonly clips: readonly string[];
+  /** Each clip's length (s). */
+  readonly clipSeconds: Readonly<Record<string, number>>;
+  /** The automatic framing (Reset to automatic) and its aim point and distance. */
+  readonly base: PortraitBase;
+  /**
+   * Render it with a framing: RGBA pixels, bottom row first, `size` square. `wide` > 1 widens the view round the
+   * portrait's crop (the crop is the middle 1/wide of the picture); 1 is exactly the portrait.
+   */
+  draw(framing: PortraitFraming, size: number, wide?: number): Promise<Uint8Array>;
+  dispose(): void;
+}
+
 /** Creatures framed on the top share of their body instead of whole (owner, 2026-11-03: "zoom in on the imp thumbnail"). */
 const CREATURE_TOPS: Partial<Record<string, number>> = { imp: 0.42 };
 
@@ -67,6 +109,8 @@ export class PortraitRenderer {
   private readonly creatures: CreatureLibrary;
   private readonly cache = new Map<string, Promise<string>>();
   private queue: Promise<unknown> = Promise.resolve();
+  private models: Promise<ModelLibrary> | null = null;
+  private stageToken = 0;
 
   constructor(engine: AbstractEngine) {
     this.scene = new Scene(engine);
@@ -105,40 +149,197 @@ export class PortraitRenderer {
 
   /**
    * Render a portrait here even when one is shipped (tools/content/capture-portraits.mjs makes the shipped ones with
-   * it). `view`: try another framing than the look's own (PORTRAIT_VIEWS), not kept.
+   * it), with the owner's saved framing for the look when it has one (savedFraming), else the automatic one.
+   * `framing`: try another framing (the Portrait tab's preview), not kept.
    */
-  renderLive(look: string, view?: PortraitView): Promise<string> {
-    if (view) return (this.queue = this.queue.then(() => this.render(look, view))) as Promise<string>;
+  renderLive(look: string, framing?: PortraitFraming): Promise<string> {
+    if (framing) return this.run(() => this.render(look, framing));
     let p = this.cache.get(look);
     if (!p) {
-      p = (this.queue = this.queue.then(() => this.render(look))) as Promise<string>;
+      p = this.run(() => this.render(look, savedFraming(look) ?? undefined));
       p.catch(() => this.cache.delete(look));
       this.cache.set(look, p);
     }
     return p;
   }
 
-  private async render(look: string, view: PortraitView | undefined = PORTRAIT_VIEWS[look]): Promise<string> {
+  /** One job at a time on the shared scene and camera (renders, stage draws). */
+  private run<T>(job: () => Promise<T>): Promise<T> {
+    const p = this.queue.then(job);
+    this.queue = p.catch(() => undefined);
+    return p;
+  }
+
+  /** `framing`: the owner's (or a tried one); left out, the automatic framing. */
+  private async render(look: string, framing?: PortraitFraming): Promise<string> {
     const role = npcLookRole(look);
     if (role && isCreature(role)) return this.renderCreature(role);
     if (role) return this.renderSoldier(look);
-    // Every character faces the portrait camera (on +Z) as built. (They used to be turned round: with the depth
-    // test reversed (see offscreenProjection) a character seen from behind showed its face through its head.)
-    const ch = await this.lib.create({ look }, 'portrait');
-    const anim = new CharacterAnimator(this.scene, ch);
+    const { ch, anim, extra } = await this.posed(look, framing?.pose ?? 'idle', framing?.clip, framing?.time, 'portrait');
     try {
-      // Settle into the idle stance (arms down) rather than the bind T-pose.
-      for (let i = 0; i < 8; i++) {
-        anim.update(0.1, { speed: 0, moveAngle: 0, airborne: false, alive: true, pitch: 0.05, celebrate: false });
-        this.scene.render();
+      const base = this.base(look, ch);
+      this.place(this.camera, base, framing ?? base.auto);
+      return await this.snap([...ch.meshes, ...extra]);
+    } finally {
+      anim.dispose(); // also disposes the character (and what it holds)
+    }
+  }
+
+  /**
+   * A look built and posed for its portrait: idle (settled into the idle stance, arms down: the automatic pose), bind
+   * (the model as built), menu (the menu's idle with its weapon in hand: its thematic loadout's last, else the rifle)
+   * or a clip's frame (`time` seconds in). Every character faces the portrait camera (on +Z) as built. (They used to be
+   * turned round: with the depth test reversed (see offscreenProjection) a character seen from behind showed its face
+   * through its head.) Its clips are paused once posed, so every draw shows the same moment.
+   */
+  private async posed(look: string, pose: PortraitFraming['pose'], clip: string | undefined, time: number | undefined, name: string): Promise<{ ch: CharacterInstance; anim: CharacterAnimator; extra: AbstractMesh[] }> {
+    const ch = await this.lib.create({ look }, name);
+    const anim = new CharacterAnimator(this.scene, ch);
+    const extra: AbstractMesh[] = [];
+    try {
+      if (pose === 'menu') {
+        const own = thematicLoadout(look);
+        const w = getWeapon(own?.[own.length - 1] ?? 'core.rifle');
+        if (!w.offhand) {
+          this.models ??= import('../content/models.ts').then((m) => new m.ModelLibrary(this.scene));
+          const node = await (await this.models).instantiate(w.view.model, `${name}Held`).catch(() => null);
+          if (node) {
+            anim.hold(node, w.view.hold);
+            extra.push(...node.getChildMeshes());
+          }
+        }
       }
+      if (pose !== 'bind') {
+        // Settle into the idle stance (arms down) rather than the bind T-pose; the menu's a little head-up, as it stands.
+        const pitch = pose === 'menu' ? 0.08 : 0.05;
+        for (let i = 0; i < 8; i++) {
+          anim.update(0.1, { speed: 0, moveAngle: 0, airborne: false, alive: true, pitch, celebrate: false });
+          this.scene.render();
+        }
+      }
+      const groups = new Set(ch.clips.values());
+      if (pose === 'bind') for (const g of groups) g.stop();
+      const g = pose === 'clip' && clip ? ch.clips.get(clip as Clip) : undefined;
+      if (g) {
+        for (const o of groups) if (o !== g) o.stop();
+        const fps = g.targetedAnimations[0]?.animation.framePerSecond ?? 30;
+        g.start(true, 1, g.from, g.to);
+        g.setWeightForAllAnimatables(1);
+        g.goToFrame(Math.min(g.to, g.from + (time ?? 0) * fps));
+        g.pause();
+        this.scene.render();
+      } else for (const o of groups) if (o.isPlaying) o.pause();
       ch.root.computeWorldMatrix(true);
       for (const n of ch.root.getDescendants(false)) (n as TransformNode).computeWorldMatrix?.(true);
-      this.frameHead(ch.meshes, ch.joints, view);
-      return await this.snap(ch.meshes);
-    } finally {
-      anim.dispose(); // also disposes the character
+      return { ch, anim, extra };
+    } catch (e) {
+      anim.dispose();
+      throw e;
     }
+  }
+
+  /** The automatic framing of a posed body (head and shoulders; a body without a head joint whole). */
+  private base(look: string, ch: CharacterInstance): PortraitBase {
+    const head = ch.joints.get('Head');
+    if (!head) {
+      const b = this.bodyFrame(ch.meshes);
+      return { target: b.at, dist: b.dist, auto: { ...directionAngles(b.from), distance: 1, offset: [0, 0, 0], pose: 'idle' } };
+    }
+    const view = PORTRAIT_VIEWS[look];
+    const { max } = bounds(ch.meshes);
+    const h = head.getAbsolutePosition();
+    const neck = ch.joints.get('neck_01')?.getAbsolutePosition() ?? h.subtract(new Vector3(0, 0.12, 0));
+    // Neck to the top of the model: about a head; never a sliver, never the whole body (a tall hat, raised ears).
+    const span = Math.min(0.75, Math.max(0.2, max.y - neck.y));
+    const at = new Vector3(h.x, neck.y + span * 0.45, h.z);
+    // The frame shows about 1.7 heads: the head, the neck, the top of the shoulders.
+    const dist = (span * 1.7) / (2 * Math.tan(this.camera.fov / 2));
+    // The camera looks a little below the aim point (the shoulders under the chin).
+    const target = at.add(new Vector3(0, -span * 0.06, 0));
+    const from = (view?.from ? Vector3.FromArray(view.from) : new Vector3(0.26, 0.05, 1)).normalizeToNew();
+    const aim = view?.aim ? Vector3.FromArray(view.aim) : Vector3.Zero();
+    // The automatic camera: `from` at the (zoomed) distance from the aim point, nudged by the view's aim; as numbers
+    // round the target, so the Portrait tab starts from exactly what ships.
+    const d = at.add(aim).add(from.scale(dist * (view?.zoom ?? 1))).subtract(target.add(aim));
+    return { target: [target.x, target.y, target.z], dist, auto: { ...directionAngles([d.x, d.y, d.z]), distance: d.length() / dist, offset: [aim.x, aim.y, aim.z], pose: 'idle' } };
+  }
+
+  /** Put a camera where a framing puts it. */
+  private place(camera: FreeCamera, base: PortraitBase, framing: PortraitFraming): void {
+    const { position, target } = portraitCamera(base.target, base.dist, framing);
+    camera.position.copyFromFloats(...position);
+    camera.setTarget(Vector3.FromArray(target));
+  }
+
+  /**
+   * Hold a look open for the Portrait tab (see PortraitStage): built and posed as its portrait is, drawn into a texture
+   * for each change. Opening another (or the same with another pose) closes the last.
+   */
+  openStage(look: string, pose: Pick<PortraitFraming, 'pose' | 'clip' | 'time'> = { pose: 'idle' }): Promise<PortraitStage> {
+    const token = ++this.stageToken;
+    return this.run(async () => {
+      const { ch, anim, extra } = await this.posed(look, pose.pose, pose.clip, pose.time, `portraitStage${token}`);
+      const base = this.base(look, ch);
+      const meshes = withoutLodLevels([...ch.meshes, ...extra]);
+      await this.ready(meshes);
+      const cams = new Map<number, FreeCamera>();
+      const rtts = new Map<number, RenderTargetTexture>();
+      let closed = false;
+      const camFor = (wide: number) => {
+        let c = cams.get(wide);
+        if (!c) {
+          c = new FreeCamera(`portraitStageCam${token}_${wide}`, Vector3.Zero(), this.scene);
+          c.fov = 2 * Math.atan(Math.tan(this.camera.fov / 2) * wide);
+          c.minZ = 0.02;
+          c.freezeProjectionMatrix(offscreenProjection(this.scene.getEngine(), c.fov, 1, 0.02, 50));
+          cams.set(wide, c);
+        }
+        return c;
+      };
+      const rttFor = (size: number) => {
+        let r = rtts.get(size);
+        if (!r) {
+          r = new RenderTargetTexture(`portraitStageRT${token}_${size}`, size, this.scene, false);
+          r.renderList = meshes;
+          r.clearColor = new Color4(0, 0, 0, 0);
+          rtts.set(size, r);
+        }
+        return r;
+      };
+      const stage: PortraitStage = {
+        look,
+        clips: [...ch.clips.keys()].filter((k) => /^clip_[a-z0-9_]+$/.test(k)).sort(),
+        clipSeconds: Object.fromEntries([...ch.clips].map(([k, g]) => [k, (g.to - g.from) / (g.targetedAnimations[0]?.animation.framePerSecond ?? 30)])),
+        base,
+        draw: (framing, size, wide = 1) =>
+          this.run(async () => {
+            if (closed) throw new Error('portrait stage closed');
+            const cam = camFor(wide);
+            this.place(cam, base, framing);
+            const rtt = rttFor(size);
+            rtt.activeCamera = cam;
+            this.scene.customRenderTargets.push(rtt);
+            try {
+              this.scene.render();
+            } finally {
+              this.scene.customRenderTargets.splice(this.scene.customRenderTargets.indexOf(rtt), 1);
+            }
+            const px = (await rtt.readPixels()) as Uint8Array | null;
+            if (!px) throw new Error('portrait stage draw failed');
+            return px;
+          }),
+        dispose: () => {
+          if (closed) return;
+          closed = true;
+          void this.run(async () => {
+            for (const r of rtts.values()) r.dispose();
+            for (const c of cams.values()) c.dispose();
+            anim.dispose();
+          });
+        },
+      };
+      return stage;
+    });
   }
 
   /** A creature skin, framed on the upper part of its posed body (they share no head joint). */
@@ -168,7 +369,7 @@ export class PortraitRenderer {
       }
       ch.root.computeWorldMatrix(true);
       for (const n of ch.root.getDescendants(false)) (n as TransformNode).computeWorldMatrix?.(true);
-      this.frameHead(ch.meshes, ch.joints);
+      this.frameHead(look, ch);
       return await this.snap(ch.meshes);
     } finally {
       anim.dispose();
@@ -178,49 +379,46 @@ export class PortraitRenderer {
   /**
    * Head and shoulders, whatever the body: from the neck joint up to the top
    * of the posed model (hair, a hat, an otter's ears), centred on the head
-   * joint, seen three-quarter from the front. Bodies that aren't human-shaped
-   * (the otter, the cat, big helmets) frame as well as people do, because
-   * nothing assumes a head 1.8 m up.
+   * joint, seen three-quarter from the front (base(): the automatic framing).
+   * Bodies that aren't human-shaped (the otter, the cat, big helmets) frame as
+   * well as people do, because nothing assumes a head 1.8 m up.
    */
-  private frameHead(meshes: AbstractMesh[], joints: ReadonlyMap<string, TransformNode>, view?: PortraitView): void {
-    const head = joints.get('Head');
-    if (!head) return this.frameBody(meshes);
-    const { max } = bounds(meshes);
-    const h = head.getAbsolutePosition();
-    const neck = joints.get('neck_01')?.getAbsolutePosition() ?? h.subtract(new Vector3(0, 0.12, 0));
-    // Neck to the top of the model: about a head; never a sliver, never the whole body (a tall hat, raised ears).
-    const span = Math.min(0.75, Math.max(0.2, max.y - neck.y));
-    const at = new Vector3(h.x, neck.y + span * 0.45, h.z);
-    if (view?.aim) at.addInPlace(Vector3.FromArray(view.aim));
-    // The frame shows about 1.7 heads: the head, the neck, the top of the shoulders.
-    const dist = (span * 1.7 * (view?.zoom ?? 1)) / (2 * Math.tan(this.camera.fov / 2));
-    const from = (view?.from ? Vector3.FromArray(view.from) : new Vector3(0.26, 0.05, 1)).normalizeToNew();
-    this.camera.position.copyFrom(at.add(from.scale(dist)));
-    this.camera.setTarget(at.add(new Vector3(0, -span * 0.06, 0)));
+  private frameHead(look: string, ch: CharacterInstance): void {
+    const base = this.base(look, ch);
+    this.place(this.camera, base, base.auto);
   }
 
   /** A creature (or anything without a head joint), whole, seen three-quarter from the front: they come in every shape. */
-  private frameBody(meshes: AbstractMesh[], top?: number): void {
+  private bodyFrame(meshes: AbstractMesh[], top?: number): { at: [number, number, number]; dist: number; from: [number, number, number] } {
     const { min, max } = bounds(meshes);
     // `top`: only the top share of the body, head and shoulders (a tall, thin creature whole is a speck in the tile).
     const h = (max.y - min.y) * (top ?? 1);
     const size = Math.min(6, Math.max(0.3, h, top ? 0 : (max.x - min.x) * 0.8, top ? 0 : (max.z - min.z) * 0.8));
-    const at = new Vector3((min.x + max.x) / 2, top ? max.y - h * 0.5 : min.y + (max.y - min.y) * 0.55, (min.z + max.z) / 2);
+    const at: [number, number, number] = [(min.x + max.x) / 2, top ? max.y - h * 0.5 : min.y + (max.y - min.y) * 0.55, (min.z + max.z) / 2];
     const dist = (size * 1.15) / (2 * Math.tan(this.camera.fov / 2));
-    const from = new Vector3(0.45, 0.25, 1).normalize();
-    this.camera.position.copyFrom(at.add(from.scale(dist)));
-    this.camera.setTarget(at);
+    return { at, dist, from: [0.45, 0.25, 1] };
   }
 
-  /** Render the meshes into the portrait texture once everything is drawable; textures load and shaders compile asynchronously. */
-  private async snap(all: AbstractMesh[]): Promise<string> {
-    const meshes = withoutLodLevels(all);
+  private frameBody(meshes: AbstractMesh[], top?: number): void {
+    const b = this.bodyFrame(meshes, top);
+    const auto: PortraitFraming = { ...directionAngles(b.from), distance: 1, offset: [0, 0, 0], pose: 'idle' };
+    this.place(this.camera, { target: b.at, dist: b.dist, auto }, auto);
+  }
+
+  /** Wait (rendering) until the meshes' textures and shaders are ready, or 20 s. */
+  private async ready(meshes: AbstractMesh[]): Promise<void> {
     const textures = meshes.flatMap((m) => (m.material ? m.material.getActiveTextures() : []));
     const deadline = performance.now() + 20000;
     while (!(textures.every((t) => t.isReady()) && meshes.every((m) => m.isReady(true))) && performance.now() < deadline) {
       this.scene.render();
       await new Promise((r) => setTimeout(r, 50));
     }
+  }
+
+  /** Render the meshes into the portrait texture once everything is drawable; textures load and shaders compile asynchronously. */
+  private async snap(all: AbstractMesh[]): Promise<string> {
+    const meshes = withoutLodLevels(all);
+    await this.ready(meshes);
     const rtt = new RenderTargetTexture('portraitRT', SIZE, this.scene, false);
     rtt.activeCamera = this.camera;
     rtt.renderList = meshes;
