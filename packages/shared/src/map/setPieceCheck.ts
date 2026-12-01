@@ -95,8 +95,20 @@ export function checkSetPieceDefinition(def: SetPieceDefinition, opts: { packs?:
         // Its own box, turned as it stands (a bed against the wall at the footprint's edge is inside it).
         const [w, h, d] = prop.size.map((v) => v * part.scale) as [number, number, number];
         const corners = ([[-1, -1], [1, -1], [1, 1], [-1, 1]] as const).map(([sx, sz]) => yawXZ((sx * w) / 2, (sz * d) / 2, part.yaw));
-        const edge = prop.collision === null && !prop.boxes?.length ? (py >= (l0 + 1) * levelHeight - EDGE ? EAVE : FACE) : EDGE;
+        // What collides stays inside the footprint; what is only drawn may overhang a little (an eave, a face). A prop
+        // with its own collision boxes (a roof's steps under its shingles) is drawn as one that collides as nothing and
+        // its boxes are held to the footprint's edge.
+        const drawnOnly = prop.collision === null || !!prop.boxes?.length;
+        const edge = drawnOnly ? (py >= (l0 + 1) * levelHeight - EDGE ? EAVE : FACE) : EDGE;
         if (!corners.every(([ox, oz]) => inside(px + ox, py, pz + oz, edge) && inside(px + ox, py + h, pz + oz, edge))) out.push(`${where}: ${part.model} reaches outside the footprint`);
+        else if (prop.boxes?.length && prop.collision !== null) {
+          const k = part.scale;
+          const off = prop.boxes.find((b) => ([[b[0], b[2]], [b[3], b[2]], [b[3], b[5]], [b[0], b[5]]] as const).some(([bx, bz]) => {
+            const [ox, oz] = yawXZ(bx * k, bz * k, part.yaw);
+            return !inside(px + ox, py + b[1] * k, pz + oz, EDGE) || !inside(px + ox, py + b[4] * k, pz + oz, EDGE);
+          }));
+          if (off) out.push(`${where}: ${part.model}'s collision reaches outside the footprint`);
+        }
       }
       return;
     }

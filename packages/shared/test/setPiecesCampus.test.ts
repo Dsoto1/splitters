@@ -274,6 +274,31 @@ describe('the spiral stair (core.stair_spiral)', () => {
   });
 });
 
+describe("Memorial Hall's roofs are solid (owner, 2026-11-30: \"not solid and i can go through it\")", () => {
+  // A player dropped onto each roof from above lands on it and stays up there: the ridge roof, the faceted and the
+  // rounded spires, the rounded hip end (the library's pieces as St. Jasper's places them).
+  const fall = (map: MapDocument, x: number, z: number): number => {
+    const physics = new PhysicsWorld(buildMapGeometry(map), mapTerrainMesh(map));
+    const collider = physics.createPlayerCollider();
+    let s: MoveState = { pos: { x, y: 30, z }, velY: 0, grounded: false };
+    for (let i = 0; i < 240; i++) s = stepMovement(physics, collider, s, emptyInput(i));
+    physics.removeCollider(collider);
+    physics.free();
+    return s.pos.y;
+  };
+  for (const [id, options, points] of [
+    ['setpiece.library_bay_2', {}, [[0, 4], [3, 4], [-3, 6]]],
+    ['setpiece.library_faceted_end', { plan: 'rounded', door: 'east' }, [[0, 4], [3, 4], [-4, 8]]],
+    ['setpiece.library_faceted_end', { door: 'east' }, [[0, 4], [3, 4]]],
+    ['setpiece.library_end_bay_2', { plan: 'rounded' }, [[0, 4], [3, 2], [-4, 0]]],
+  ] as const) {
+    it(`${id} ${JSON.stringify(options)}: a player dropped on its roof stays on it`, { timeout: 120_000 }, () => {
+      const map = withPiece(id, 0, false, options as Record<string, string>);
+      for (const [x, z] of points) expect(fall(map, x, z), `${id} at (${x}, ${z})`).toBeGreaterThan(6.5);
+    });
+  }
+});
+
 describe("a whole chapel in a row (St. Jasper's step 9): west front, narthex, three nave bays, chancel", () => {
   it('in from the forecourt under the porch, through the red doors and down the nave to the altar steps; up to the gallery', { timeout: 300_000 }, () => {
     const at = (id: string, piece: string, x: number): SetPiecePlacement => ({ id, piece, x, y: 0, z: 0, rotation: 0, mirror: false, pack: 'collegiate' });

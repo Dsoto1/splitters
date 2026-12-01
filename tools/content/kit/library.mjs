@@ -38,6 +38,58 @@ function clip(pts, f) {
   return out.length >= 3 ? out : [];
 }
 
+// ---------------------------------------------------------------- roofs' collision
+
+/**
+ * A roof's collision (owner, 2026-11-30: "not solid and i can go through it"): its slopes as steps of thin slabs a
+ * little under the shingles, each from 0.3 m under the slope's lower edge to its upper edge, so a player who lands on
+ * the roof stands on it (at most a step's rise over the shingles) and shots stop at it; the room under it keeps its
+ * height. Every box stays inside the prop's bounds. `slope(a)`: the slope's height `a` m out from the middle (ridge)
+ * or the axis (pyramid); from `a0` (the eave) in to the middle in steps of about `step` m.
+ */
+function slopeSteps(a0, slope, step = 0.55) {
+  const n = Math.max(1, Math.ceil(a0 / step));
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    const ao = a0 - (a0 * i) / n;
+    const ai = a0 - (a0 * (i + 1)) / n;
+    out.push([ai, ao, Math.max(0, slope(ao) - 0.3), slope(ai)]);
+  }
+  return out;
+}
+/** A ridge roof's: each slope's steps run the bay's length (z), the eave's flare as one slab. */
+function ridgeBoxes(X, Z, kx, ky, yTop, s0, oh) {
+  const boxes = [];
+  // (The eave's overhang, outside the walls, is drawn only: the steps stop at the walls' outer face.)
+  X = X - oh - 0.01;
+  Z = Z - 0.01;
+  const slope = (a) => ky + (yTop - ky) * (1 - a / kx);
+  for (const [ai, ao, y0, y1] of slopeSteps(kx, slope)) for (const sg of [-1, 1]) boxes.push(sg > 0 ? [ai, y0, -Z, ao, y1, Z] : [-ao, y0, -Z, -ai, y1, Z]);
+  for (const sg of [-1, 1]) boxes.push(sg > 0 ? [kx, Math.max(0, s0 - 0.1), -Z, X, ky, Z] : [-X, Math.max(0, s0 - 0.1), -Z, -kx, ky, Z]);
+  return boxes.map((b) => b.map((v) => Math.round(v * 1000) / 1000));
+}
+/** A pyramid's (spire or, `back`, a hip end's −z half about z = zc): square rings of four slabs, the eave's flare one ring. */
+function pyramidBoxes(A, fin, fup, top, W, zc = 0, back = false, oh = 0.7) {
+  const kx = A - fin;
+  // (The eave's overhang, outside the walls, is drawn only: the eave's ring stops at the walls' outer face.)
+  const E = Math.max(kx, W - oh - 0.01);
+  const slope = (a) => fup + (top - fup) * (1 - a / kx);
+  const rings = [...slopeSteps(kx, slope).map(([ai, ao, y0, y1]) => [ai, ao, y0, y1]), [kx, E, 0, fup]];
+  const boxes = [];
+  for (const [ai, ao, y0, y1] of rings) {
+    if (!back) {
+      boxes.push([-ao, y0, zc + ai, ao, y1, zc + ao], [-ao, y0, zc - ao, ao, y1, zc - ai]);
+      boxes.push([ai, y0, zc - ai, ao, y1, zc + ai], [-ao, y0, zc - ai, -ai, y1, zc + ai]);
+    } else {
+      boxes.push([-ao, y0, zc - ao, ao, y1, zc - ai]);
+      boxes.push([ai, y0, zc - ai, ao, y1, zc - 0.01], [-ao, y0, zc - ai, -ai, y1, zc - 0.01]);
+    }
+  }
+  // The point's own slab where the rings close.
+  boxes.push([-0.3, Math.max(0, top - 0.6), zc - 0.3, 0.3, top, back ? zc - 0.01 : zc + 0.3]);
+  return boxes.map((b) => b.map((v) => Math.round(v * 1000) / 1000));
+}
+
 // ---------------------------------------------------------------- the faceted spire
 
 /**
@@ -48,7 +100,7 @@ function clip(pts, f) {
  * roof sees up into it. `under` ({ rise, half }): a ridge roof running off towards −z under it (its ridge on x = 0,
  * `rise` over the spire's foot, its eaves `half` either side): the spire's faces are cut away where they would hang
  * inside that roof, so the two roofs are one space inside. `look`: `roof` (the shingles), `trim` (the cap), `panel`
- * and `rafter` (the underside), `jitter`, `grime`. Collides as nothing (the walls and floors under it do).
+ * and `rafter` (the underside), `jitter`, `grime`. Collides as steps of thin slabs under its faces (pyramidBoxes).
  */
 export function facetRoofMesh(seed, size, g, look, level) {
   const [w, h] = size;
@@ -142,6 +194,7 @@ export function facetRoofMesh(seed, size, g, look, level) {
   }
   // The cap.
   lathe(m, [[0.26, top - 0.12], [0.2, top + cap * 0.35], [0.07, top + cap * 0.6], [0.02, h]], level === 0 ? 8 : 4, () => trim);
+  if (level === 0) m.boxes = pyramidBoxes(A, fin, fup, top, w / 2);
   return m;
 }
 
@@ -156,7 +209,7 @@ export function facetRoofMesh(seed, size, g, look, level) {
  * rafters, a collar, curved braces springing from the posts' feet to the collar, a king post. `gable`: 'back' (−z),
  * 'front' (+z) or 'both' closes that end with a wall under the slopes, 0.5 m thick as the wall under it (`timber`: studs and
  * braces drawn on its outer face: half-timbering). `look`: `roof`, `panel`, `rafter`, `timber` (the trusses),
- * `stone` (the corbels), `gable` and `gableIn` (the end wall's two faces), `stud`. Collides as nothing.
+ * `stone` (the corbels), `gable` and `gableIn` (the end wall's two faces), `stud`. Collides as steps of thin slabs under its slopes (ridgeBoxes).
  */
 export function ridgeRoofMesh(seed, size, g, look, level) {
   const [w, h, d] = size;
@@ -302,6 +355,7 @@ export function ridgeRoofMesh(seed, size, g, look, level) {
       for (const s of [-1, 1]) strip([s * kx, yg(kx) + 0.02], [0, yg(0) + 0.02], 0.2);
     }
   }
+  if (level === 0) m.boxes = ridgeBoxes(X, Z, kx, ky, yTop, s0, oh);
   return m;
 }
 
@@ -345,7 +399,7 @@ function verge(m, dir, Z, X, s0, kx, ky, yTop, colour, level, depth = 0.45, oh =
  * on −z (a hall's hipped end: its point is a ridge's end at the +z face, the slopes there those of a Ridge Roof Bay of
  * the same span, rise and flare, so the two meet in one line). `under` ({ rise, half }): as the Faceted Spire's, the
  * faces cut away where they would hang inside a ridge roof running off towards −z. Drawn inside too (pale panels,
- * dark rafters). `look`: `roof`, `trim`, `panel`, `rafter`, `jitter`, `grime`. Collides as nothing.
+ * dark rafters). `look`: `roof`, `trim`, `panel`, `rafter`, `jitter`, `grime`. Collides as steps of thin slabs under its faces (pyramidBoxes).
  */
 export function roundRoofMesh(seed, size, g, look, level) {
   const [w, h, d] = size;
@@ -467,6 +521,7 @@ export function roundRoofMesh(seed, size, g, look, level) {
     poly(m, [[s * (kick - 0.45), 0.002, z], [s * A, 0.002, z], [s * kick, fup, z], [s * (kick - 0.45), fup + 0.3, z]], [0, 0, half ? 1 : dir], scale3(rafter, 1.1));
   }
   if (cap > 0) lathe(m, [[0.26, top - 0.12], [0.2, top + cap * 0.35], [0.07, top + cap * 0.6], [0.02, h]], level === 0 ? 8 : 4, () => trim);
+  if (level === 0) m.boxes = pyramidBoxes(A, fin, fup, top, w / 2, zc, half);
   return m;
 }
 
