@@ -10,6 +10,29 @@ export const AMBIENCE_IDS = ['city', 'nature', 'night', 'industrial', 'station',
 export type AmbienceId = (typeof AMBIENCE_IDS)[number];
 /** A map's own choice: a bed, or none at all. */
 export type AmbienceChoice = AmbienceId | 'none';
+/**
+ * Indoor beds (map format v59; docs/AUDIO.md "Interiors sound like interiors"): under a roof the outdoor bed fades down
+ * and this one fades in (about a second). A map names its one (`indoorAmbience`, MapMaker's Ambience → Indoors), or
+ * "none"; absent, there is none and the outdoor bed only drops a third under a roof, as before. New ids go last.
+ * The client plays it as `ambience.indoor.<id>` (content/sounds.json).
+ */
+export const INDOOR_AMBIENCE_IDS = ['hum', 'hall', 'cellar', 'hangar'] as const;
+export type IndoorAmbienceId = (typeof INDOOR_AMBIENCE_IDS)[number];
+export type IndoorAmbienceChoice = IndoorAmbienceId | 'none';
+export const INDOOR_AMBIENCE_LABELS: Readonly<Record<IndoorAmbienceChoice, string>> = {
+  hum: 'Office hum (lights, air)',
+  hall: 'Hall (big quiet room, vents)',
+  cellar: 'Cellar (drips, pipes)',
+  hangar: 'Hangar (big shed, rattles)',
+  none: 'None',
+};
+
+/** The indoor bed a map plays under a roof (null: none, and the outdoor bed stays, a third lower). */
+export function indoorAmbienceFor(map: { indoorAmbience?: IndoorAmbienceChoice }): IndoorAmbienceId | null {
+  const a = map.indoorAmbience;
+  return a && a !== 'none' ? a : null;
+}
+
 export const AMBIENCE_LABELS: Readonly<Record<AmbienceChoice, string>> = {
   city: 'City (distant traffic)',
   nature: 'Woods (birds, breeze)',

@@ -3,6 +3,7 @@
 import { currentCap, heldQuality, installDeviceBudget } from './deviceBudget.ts';
 import { BreakWallVisuals } from './breakWallVisuals.ts';
 import { IndoorFill } from './indoorFill.ts';
+import { probeRoom, type RoomShape } from '../audio/roomEcho.ts';
 import '@babylonjs/core/Culling/ray';
 import type { PerfCounter } from '@babylonjs/core/Misc/perfCounter';
 import type { AbstractEngine } from '@babylonjs/core/Engines/abstractEngine';
@@ -1752,6 +1753,16 @@ export class GameView {
   /** Whether a roof or the floor above covers `at` (straight up, within 40 m; the weather's and the indoor fill's test): a blast there rings in the room echo (sessionAudio). */
   roofOver(at: Vec3): boolean {
     return !!this.physics?.raycast({ x: at.x, y: at.y + 0.2, z: at.z }, { x: 0, y: 1, z: 0 }, 40);
+  }
+
+  /**
+   * The room at `at` (audio/roomEcho.ts; null: not indoors): a level box straight overhead within 40 m (terrain and
+   * trees' limbs aren't a roof) and walls on most of eight level sides within ROOM.reach. Nine ray casts; the
+   * listener's room is probed four times a second, sounds' rooms through RoomCache.
+   */
+  roomShape(at: Vec3): RoomShape | null {
+    const w = this.physics;
+    return w ? probeRoom((from, dir, max) => w.raycast(from, dir, max), at) : null;
   }
 
   /** The surface type a round from `from` landing at `to` struck in the level (null: nothing there, or a body). */

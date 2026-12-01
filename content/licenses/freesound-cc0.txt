@@ -32,5 +32,9 @@ ambience.station_0.ogg      "Space ship atmosphere" by jmayoff  https://freesoun
 ambience.desert_0.ogg       "Looping Gentle Wind Ambience on an Open Desert Plain.wav" by dhallcomposer  https://freesound.org/s/697217/
 ambience.cold_0.ogg         "air tone arctic wind blowing, distant water tone Quaqtaq, Nunavik.flac" by kyles  https://freesound.org/s/450143/
 ambience.coast_0.ogg        "Gentle ocean waves birdsong and gull.WAV" by jackmichaelking  https://freesound.org/s/518637/
+ambience.indoor.hum_0.ogg   "Room Tone Office Industrial Ambience 01" by mzui  https://freesound.org/s/203297/
+ambience.indoor.hall_0.ogg  "room tone large convention hall ventilation +bass.flac" by kyles  https://freesound.org/s/451615/
+ambience.indoor.cellar_0.ogg "wind, basement, dripping water" by mario1298  https://freesound.org/s/181249/
+ambience.indoor.hangar_0.ogg "ambience_big hangar" by michaelkroz  https://freesound.org/s/848923/
 
 Thank you to the authors.
