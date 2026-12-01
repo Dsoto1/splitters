@@ -3,7 +3,7 @@
   "kind": "character",
   "use": "player+npc",
   "order": 16,
-  "name": "T-TreeFitty",
+  "name": "T-350",
   "look": "core.t350",
   "group": "machines",
   "blood": "oil",

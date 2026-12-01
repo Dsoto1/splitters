@@ -3,7 +3,7 @@
   "kind": "character",
   "use": "player+npc",
   "order": 55,
-  "name": "Bonejack",
+  "name": "Matey Doyle",
   "look": "core.bonejack",
   "group": "horror",
   "blood": "bone",

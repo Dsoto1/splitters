@@ -3,7 +3,7 @@
   "kind": "character",
   "use": "player",
   "order": 265,
-  "name": "Lifeguard T-TreeFitty",
+  "name": "Lifeguard T-350",
   "look": "core.t350_lifeguard",
   "group": "machines",
   "blood": "oil",

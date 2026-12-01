@@ -3,7 +3,7 @@
   "kind": "character",
   "use": "player",
   "order": 302,
-  "name": "Wisp Linenwick",
+  "name": "Ghosted",
   "look": "core.sheetghost",
   "group": "horror",
   "blood": "spirit",
