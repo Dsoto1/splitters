@@ -179,6 +179,9 @@ export class BackdropVisuals {
     const from = this.skyTexture(SKIES.get(sun.from) ?? SKIES.get('clear')!);
     const to = this.skyTexture(SKIES.get(sun.to) ?? SKIES.get('clear')!);
     if (!this.cycleBoxes) {
+      // Every picture the day will show, loaded now with the map (night, dusk, sunrise, sunset, the day's own): the first
+      // dusk in play would otherwise make its picture mid-match (a frame's hitch, measured 28 ms in a software renderer).
+      for (const id of ['night', 'dusk', 'sunrise', 'sunset', sun.from, sun.to]) this.skyTexture(SKIES.get(id) ?? SKIES.get('clear')!);
       // Two boxes, made once and then re-pointed: their materials are never made again.
       const any = from ?? to ?? this.skyTexture(SKIES.get('clear')!)!;
       this.buildSky(SKIES.get('clear')!, dim, 1, 0, from ?? any);

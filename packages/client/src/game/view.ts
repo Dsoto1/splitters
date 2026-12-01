@@ -179,6 +179,7 @@ import { CityVisuals } from './cityVisuals.ts';
 import { SkyEffects } from './skyEffects.ts';
 import { WeatherVisuals } from '../weatherVisuals.ts';
 import { DayCycleView } from './dayCycleView.ts';
+
 import { LoadOrder, useLoadOrder } from '../content/loadOrder.ts';
 import { bodyDrawable, contextLossCount, contextLossLine, noteBodiesBack, noteContextLost, noteContextRestored } from './contextLosses.ts';
 import { CharacterLibrary, setCharacterLodCrowd, setCharacterLodZoom, type CharacterInstance } from '../content/characters.ts';
@@ -210,6 +211,9 @@ import type { RemotePose } from './interpolation.ts';
 import { COUNT, SYS, perfProbe } from './perfProbe.ts';
 import { Effect } from '@babylonjs/core/Materials/effect';
 import { scrubCompiledEffects } from '../effectScrub.ts';
+
+/** Light fixtures that are indoors whatever is over them (the day cycle's outdoor lamps are the others, in the open). */
+const INDOOR_FIXTURES: ReadonlySet<string> = new Set(['ceiling', 'chandelier', 'candle']);
 
 /** Remote players' pack muzzle flashes: within this range of the camera (m), on at most this many guns. */
 const REMOTE_FLASH_RANGE = 45;
@@ -1002,7 +1006,8 @@ export class GameView {
       );
     }
     // Day cycle: the lights with no roof or floor over them are outdoor lamps, lit from dusk to dawn.
-    this.scenario.outdoorLamp = cycle ? ((covered) => (e: { position: readonly [number, number, number] }) => !covered(e.position))(underCover(doc, boxes)) : null;
+    // (A ceiling fixture, a chandelier or a candle is indoors whatever is over it.)
+    this.scenario.outdoorLamp = cycle ? ((covered) => (e: { position: readonly [number, number, number]; fixture?: string }) => !INDOOR_FIXTURES.has(e.fixture ?? 'ceiling') && !covered(e.position))(underCover(doc, boxes)) : null;
     this.scenario.build(doc.entities, doc);
     if (cycle) {
       const border = this.border;

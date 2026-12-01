@@ -24,8 +24,16 @@ const CELL = 8;
  */
 export function underCover(doc: Pick<MapDocument, 'entities'>, boxes: readonly WorldBox[]): (at: readonly [number, number, number]) => boolean {
   const covered = coverIndex(doc, boxes);
-  return (at) => covered(at[0], at[2], at[1], null);
+  // Roofs built of props (a kit's roof pieces) count too: a prop at least ROOF_PROP_AREA m² across and clear above the
+  // point (a lamp's own head, just over its light and small, does not).
+  const roofs = boxes.filter((b) => b.kind === 'prop' && (b.max[0] - b.min[0]) * (b.max[2] - b.min[2]) >= ROOF_PROP_AREA).map((b) => ({ ...b, kind: 'solid' as const }));
+  const roofed = roofs.length ? coverIndex(doc, roofs) : null;
+  // (A roof of props may stand high over a hall: up to 8.5 m.)
+  return (at) => covered(at[0], at[2], at[1], null) || (!!roofed && (roofed(at[0], at[2], at[1] + 0.5, null) || roofed(at[0], at[2], at[1] + 3.5, null)));
 }
+
+/** A prop this big across (m²) over a light is a roof (underCover). */
+const ROOF_PROP_AREA = 2;
 
 export function indoorProps(doc: Pick<MapDocument, 'entities'>, boxes: readonly WorldBox[]): (e: Pick<PropEntity, 'model' | 'position' | 'scale'>) => boolean {
   const covered = coverIndex(doc, boxes);
