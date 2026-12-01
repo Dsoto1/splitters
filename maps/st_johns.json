@@ -22,11 +22,11 @@
     ],
     "release": {
       "mapId": "m_i6w6tykeiy3hiuzv",
-      "versionId": "v_6ao4ydvh24f5z43f",
-      "revision": 86,
-      "contentHash": "sha256:9ce27955795032cb90f0f71a2c55ea40b220a2ad5d228c45d6e33bdf11751c28",
+      "versionId": "v_q6lr2re5haxb7mee",
+      "revision": 87,
+      "contentHash": "sha256:6d1a059ca6f6e02018b4224e766bda17b6fd5133a7862454bdd61fbea23b12ad",
       "schemaVersion": 58,
-      "releasedAt": "2026-12-01T10:02:45.696Z"
+      "releasedAt": "2026-12-01T18:50:07.142Z"
     },
     "category": "modern"
   },
@@ -18563,12 +18563,12 @@
     },
     {
       "id": "prop_3vh54z5gub",
-      "kind": "prop",
       "position": [
         47,
         0.39,
         -13.5
       ],
+      "kind": "prop",
       "model": "kit.monument.cairn_arch",
       "yaw": 1.571,
       "scale": 1,
@@ -18577,12 +18577,12 @@
     },
     {
       "id": "prop_o2hccs92ju",
-      "kind": "prop",
       "position": [
         42.5,
         -0.03,
         -5.2
       ],
+      "kind": "prop",
       "model": "kit.monument.chain_posts",
       "yaw": 0,
       "scale": 1,
@@ -18591,12 +18591,12 @@
     },
     {
       "id": "prop_y8g2ivsjez",
-      "kind": "prop",
       "position": [
-        53.5,
-        -0.08,
+        55.5,
+        -0.1,
         -5.2
       ],
+      "kind": "prop",
       "model": "kit.monument.chain_posts",
       "yaw": 0,
       "scale": 1,
@@ -18605,17 +18605,18 @@
     },
     {
       "id": "prop_qbct7ujdpt",
-      "kind": "prop",
       "position": [
-        56.4,
-        6.1,
-        -4.2
+        49.6,
+        4.98,
+        -1.39
       ],
+      "kind": "prop",
       "model": "kit.window.rose",
       "yaw": 3.142,
-      "scale": 0.45,
+      "scale": 0.7,
       "solid": true,
-      "tint": null
+      "tint": null,
+      "variant": 2
     }
   ],
   "factions": [],
@@ -21311,21 +21312,6 @@
       }
     },
     {
-      "id": "setpiece_f6epumzmbr",
-      "piece": "setpiece.stair_end_bay",
-      "x": 7,
-      "y": 0,
-      "z": 0,
-      "rotation": 3,
-      "mirror": false,
-      "pack": "collegiate",
-      "overrides": {
-        "options": {
-          "rails": "metal"
-        }
-      }
-    },
-    {
       "id": "setpiece_w2p496421w",
       "piece": "setpiece.stair_end_bay_3",
       "x": -5,
@@ -22431,6 +22417,20 @@
       "z": 0,
       "rotation": 0,
       "mirror": false
+    },
+    {
+      "id": "setpiece_hwcbs7e5be",
+      "piece": "setpiece.stair_end_bay_tower",
+      "x": 7,
+      "y": 0,
+      "z": 0,
+      "rotation": 3,
+      "mirror": false,
+      "overrides": {
+        "options": {
+          "rails": "metal"
+        }
+      }
     }
   ]
 }
