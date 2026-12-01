@@ -1,0 +1,837 @@
+{
+  "$comment": "St. Jasper's step 10, the gym and pool (the owner's gym photo; heavily inspired, play first: OWNER_NOTES_2026-11-21.md). The ordered MapMaker steps as the driver replays them (Import; select and the inspector's Delete; the Terrain tool's Flatten; the palette's search, a click in the 3D view and the inspector's X / Y / Level, options and facing; Export). Ids are the map's on main; replay without ?test=1.",
+  "steps": [
+    {
+      "op": "delete",
+      "ids": [
+        "block_1827",
+        "block_1828",
+        "block_1829",
+        "block_1830",
+        "block_1831",
+        "block_1832",
+        "block_1833",
+        "block_1834",
+        "block_1835",
+        "block_1836",
+        "block_1837",
+        "block_1838",
+        "block_1839",
+        "block_1840",
+        "block_1841",
+        "block_1842",
+        "block_1843",
+        "block_1844",
+        "block_1845",
+        "block_1846",
+        "block_1847",
+        "block_1848",
+        "block_1849",
+        "block_1850",
+        "block_1851",
+        "block_1852",
+        "block_1853",
+        "block_1854",
+        "block_1855",
+        "block_1856",
+        "block_1857",
+        "block_1858",
+        "block_1859",
+        "block_1860",
+        "block_1861",
+        "block_1862",
+        "block_1863",
+        "block_1864",
+        "block_1865",
+        "block_1866",
+        "block_1867",
+        "block_1868",
+        "block_1869",
+        "block_1870",
+        "block_1871",
+        "block_1872",
+        "block_1873",
+        "block_1874",
+        "block_1875",
+        "block_1876",
+        "block_1877",
+        "block_1878",
+        "block_1879",
+        "block_1880",
+        "block_1881",
+        "block_1882",
+        "block_1883",
+        "block_1884",
+        "block_1885",
+        "block_1886",
+        "block_1887",
+        "block_1888",
+        "block_1889",
+        "block_1890",
+        "block_1891",
+        "block_1892",
+        "block_1893",
+        "block_1894",
+        "block_1895",
+        "block_1896",
+        "block_1897",
+        "block_1898",
+        "block_1899",
+        "block_1900",
+        "block_1901",
+        "block_1902",
+        "block_1903",
+        "block_1904",
+        "block_1905",
+        "block_1906",
+        "block_1907",
+        "block_1908",
+        "block_1909",
+        "block_1910",
+        "block_1911",
+        "block_1912",
+        "block_1913",
+        "block_1914",
+        "block_1915",
+        "block_1916",
+        "block_1917",
+        "block_1918",
+        "block_1919",
+        "block_1920",
+        "block_1921",
+        "block_1922",
+        "block_1923",
+        "block_1924",
+        "block_1925",
+        "block_1926",
+        "block_1927",
+        "block_1928",
+        "block_1929",
+        "block_1930",
+        "block_1931",
+        "block_1932",
+        "block_1933",
+        "block_1934",
+        "block_1935",
+        "block_1936",
+        "block_1937",
+        "block_1938",
+        "block_1939",
+        "block_1940",
+        "block_1941",
+        "block_1942",
+        "block_1943",
+        "block_1944",
+        "block_1945",
+        "block_1946",
+        "block_1947",
+        "block_1948",
+        "block_1949",
+        "block_1950",
+        "block_1951",
+        "block_1952",
+        "block_1953",
+        "block_1954",
+        "block_1955",
+        "light_1956",
+        "light_1957",
+        "light_1958",
+        "light_1959",
+        "light_1960",
+        "light_1961",
+        "light_1962",
+        "light_1963",
+        "block_1964",
+        "block_1965",
+        "block_1966",
+        "block_1967",
+        "block_1968",
+        "block_1969",
+        "block_1970",
+        "block_1971",
+        "block_1972",
+        "block_1973",
+        "block_1974",
+        "block_1975",
+        "block_1976",
+        "block_1977",
+        "block_1978",
+        "block_1979",
+        "block_1980",
+        "block_1981",
+        "block_1982",
+        "water_1983",
+        "block_1984",
+        "block_1985",
+        "block_1986",
+        "block_1987",
+        "block_1988",
+        "block_1989",
+        "block_1990",
+        "block_1991",
+        "block_1992",
+        "ladder_1993",
+        "block_1994",
+        "block_1995",
+        "block_1996",
+        "block_1997",
+        "block_1998",
+        "block_1999",
+        "block_2000",
+        "block_2001",
+        "block_2002",
+        "block_2003",
+        "block_2004",
+        "block_2005",
+        "block_2006",
+        "block_2007",
+        "block_2008",
+        "block_2009",
+        "block_2010",
+        "block_2011",
+        "block_2012",
+        "block_2013",
+        "light_2014",
+        "light_2015",
+        "light_2016",
+        "light_2017",
+        "block_1827_s1",
+        "block_1897_s1",
+        "block_1898_s1",
+        "block_1899_s1"
+      ],
+      "what": "The old block gym and pool: 181 blocks (the Old Brick shell, the flat roof, two block hoops, the pool's walls), its 12 lights, the pool's water and ladder"
+    },
+    {
+      "op": "flatten",
+      "y": 0.15,
+      "radius": 6,
+      "points": [
+        [
+          110,
+          8
+        ],
+        [
+          116,
+          8
+        ],
+        [
+          122,
+          8
+        ],
+        [
+          128,
+          8
+        ],
+        [
+          134,
+          8
+        ],
+        [
+          140,
+          8
+        ],
+        [
+          146,
+          8
+        ],
+        [
+          152,
+          8
+        ],
+        [
+          158,
+          8
+        ],
+        [
+          164,
+          8
+        ],
+        [
+          170,
+          8
+        ],
+        [
+          176,
+          8
+        ],
+        [
+          182,
+          8
+        ],
+        [
+          188,
+          8
+        ],
+        [
+          194,
+          8
+        ],
+        [
+          110,
+          14
+        ],
+        [
+          116,
+          14
+        ],
+        [
+          122,
+          14
+        ],
+        [
+          128,
+          14
+        ],
+        [
+          134,
+          14
+        ],
+        [
+          140,
+          14
+        ],
+        [
+          146,
+          14
+        ],
+        [
+          152,
+          14
+        ],
+        [
+          158,
+          14
+        ],
+        [
+          164,
+          14
+        ],
+        [
+          170,
+          14
+        ],
+        [
+          176,
+          14
+        ],
+        [
+          182,
+          14
+        ],
+        [
+          188,
+          14
+        ],
+        [
+          194,
+          14
+        ],
+        [
+          110,
+          20
+        ],
+        [
+          116,
+          20
+        ],
+        [
+          122,
+          20
+        ],
+        [
+          128,
+          20
+        ],
+        [
+          134,
+          20
+        ],
+        [
+          140,
+          20
+        ],
+        [
+          146,
+          20
+        ],
+        [
+          152,
+          20
+        ],
+        [
+          158,
+          20
+        ],
+        [
+          164,
+          20
+        ],
+        [
+          170,
+          20
+        ],
+        [
+          176,
+          20
+        ],
+        [
+          182,
+          20
+        ],
+        [
+          188,
+          20
+        ],
+        [
+          194,
+          20
+        ],
+        [
+          110,
+          26
+        ],
+        [
+          116,
+          26
+        ],
+        [
+          122,
+          26
+        ],
+        [
+          128,
+          26
+        ],
+        [
+          134,
+          26
+        ],
+        [
+          140,
+          26
+        ],
+        [
+          146,
+          26
+        ],
+        [
+          152,
+          26
+        ],
+        [
+          158,
+          26
+        ],
+        [
+          164,
+          26
+        ],
+        [
+          170,
+          26
+        ],
+        [
+          176,
+          26
+        ],
+        [
+          182,
+          26
+        ],
+        [
+          188,
+          26
+        ],
+        [
+          194,
+          26
+        ],
+        [
+          110,
+          32
+        ],
+        [
+          116,
+          32
+        ],
+        [
+          122,
+          32
+        ],
+        [
+          128,
+          32
+        ],
+        [
+          134,
+          32
+        ],
+        [
+          140,
+          32
+        ],
+        [
+          146,
+          32
+        ],
+        [
+          152,
+          32
+        ],
+        [
+          158,
+          32
+        ],
+        [
+          164,
+          32
+        ],
+        [
+          170,
+          32
+        ],
+        [
+          176,
+          32
+        ],
+        [
+          182,
+          32
+        ],
+        [
+          188,
+          32
+        ],
+        [
+          194,
+          32
+        ],
+        [
+          110,
+          38
+        ],
+        [
+          116,
+          38
+        ],
+        [
+          122,
+          38
+        ],
+        [
+          128,
+          38
+        ],
+        [
+          134,
+          38
+        ],
+        [
+          140,
+          38
+        ],
+        [
+          146,
+          38
+        ],
+        [
+          152,
+          38
+        ],
+        [
+          158,
+          38
+        ],
+        [
+          164,
+          38
+        ],
+        [
+          170,
+          38
+        ],
+        [
+          176,
+          38
+        ],
+        [
+          182,
+          38
+        ],
+        [
+          188,
+          38
+        ],
+        [
+          194,
+          38
+        ],
+        [
+          110,
+          44
+        ],
+        [
+          116,
+          44
+        ],
+        [
+          122,
+          44
+        ],
+        [
+          128,
+          44
+        ],
+        [
+          134,
+          44
+        ],
+        [
+          140,
+          44
+        ],
+        [
+          146,
+          44
+        ],
+        [
+          152,
+          44
+        ],
+        [
+          158,
+          44
+        ],
+        [
+          164,
+          44
+        ],
+        [
+          170,
+          44
+        ],
+        [
+          176,
+          44
+        ],
+        [
+          182,
+          44
+        ],
+        [
+          188,
+          44
+        ],
+        [
+          194,
+          44
+        ],
+        [
+          110,
+          50
+        ],
+        [
+          116,
+          50
+        ],
+        [
+          122,
+          50
+        ],
+        [
+          128,
+          50
+        ],
+        [
+          134,
+          50
+        ],
+        [
+          140,
+          50
+        ],
+        [
+          146,
+          50
+        ],
+        [
+          152,
+          50
+        ],
+        [
+          158,
+          50
+        ],
+        [
+          164,
+          50
+        ],
+        [
+          170,
+          50
+        ],
+        [
+          176,
+          50
+        ],
+        [
+          182,
+          50
+        ],
+        [
+          188,
+          50
+        ],
+        [
+          194,
+          50
+        ]
+      ],
+      "what": "The Terrain tool's Flatten brush at 0.15 m over the old gym's raised pad (1.25 m, made for the block shell's floor), so the new floors at the ground meet the grass at the doors",
+      "hold": 2000
+    },
+    {
+      "op": "piece",
+      "search": "gym entrance",
+      "pick": "setpiece:setpiece.gym_entrance",
+      "x": 14,
+      "y": 3,
+      "z": 0,
+      "what": "The Gym Entrance (brick end wall, the wide doorway, the balcony with its ladders, our crest) at the west end (Q9) at (14, 3)"
+    },
+    {
+      "op": "piece",
+      "search": "gym bay",
+      "pick": "setpiece:setpiece.gym_bay",
+      "x": 15,
+      "y": 3,
+      "z": 0,
+      "what": "Gym Bay: the west key and its hoop at (15, 3)",
+      "options": {
+        "court": "key_west",
+        "hoops": "west"
+      }
+    },
+    {
+      "op": "piece",
+      "search": "gym bay",
+      "pick": "setpiece:setpiece.gym_bay",
+      "x": 16,
+      "y": 3,
+      "z": 0,
+      "what": "Gym Bay: the centre circle, side hoops, the scoreboard, bleachers south at (16, 3)",
+      "options": {
+        "court": "centre",
+        "hoops": "side",
+        "scoreboard": "hung",
+        "bleachers": "south"
+      }
+    },
+    {
+      "op": "piece",
+      "search": "gym bay",
+      "pick": "setpiece:setpiece.gym_bay",
+      "x": 17,
+      "y": 3,
+      "z": 0,
+      "what": "Gym Bay: side hoops, bleachers north at (17, 3)",
+      "options": {
+        "hoops": "side",
+        "bleachers": "north"
+      }
+    },
+    {
+      "op": "piece",
+      "search": "gym bay",
+      "pick": "setpiece:setpiece.gym_bay",
+      "x": 18,
+      "y": 3,
+      "z": 0,
+      "what": "Gym Bay: the east key and its hoop at (18, 3)",
+      "options": {
+        "court": "key_east",
+        "hoops": "east"
+      }
+    },
+    {
+      "op": "piece",
+      "search": "gym entrance",
+      "pick": "setpiece:setpiece.gym_entrance",
+      "x": 19,
+      "y": 5,
+      "z": 0,
+      "what": "A second Gym Entrance turned to face east (19, 5), so the court is a way through (play first: no dead end)",
+      "facing": "180"
+    },
+    {
+      "op": "piece",
+      "search": "pool hall",
+      "pick": "setpiece:setpiece.pool_hall",
+      "x": 21,
+      "y": 3,
+      "z": 0,
+      "what": "The Pool Hall (Gerber Pool) as its own wing east of the gym, its door south, at (21, 3)"
+    },
+    {
+      "op": "move",
+      "id": "pickup_2869",
+      "to": [
+        124,
+        0.3,
+        30
+      ],
+      "what": "The shotgun onto the court by the west key"
+    },
+    {
+      "op": "move",
+      "id": "pickup_2870",
+      "to": [
+        140,
+        0.3,
+        26
+      ],
+      "what": "The large armour onto the court's centre circle, between the bleachers"
+    },
+    {
+      "op": "move",
+      "id": "pickup_2871",
+      "to": [
+        165.75,
+        1.8,
+        36
+      ],
+      "what": "The damage boost onto the pool's west deck (it stood on the old pool's edge)"
+    },
+    {
+      "op": "move",
+      "id": "prop_2752",
+      "to": [
+        null,
+        0.42,
+        null
+      ],
+      "what": "The oak south-west of the gym down onto the flattened ground"
+    },
+    {
+      "op": "move",
+      "id": "prop_2753",
+      "to": [
+        null,
+        0.55,
+        null
+      ],
+      "what": "The oak south of the gym down onto the flattened ground"
+    },
+    {
+      "op": "move",
+      "id": "prop_2754",
+      "to": [
+        null,
+        0.72,
+        null
+      ],
+      "what": "The oak south of the gym down onto the flattened ground"
+    }
+  ]
+}
