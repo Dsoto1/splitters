@@ -56,6 +56,7 @@ Everything else keeps its place below these.
 
 ## Ready to land
 (`branch · green sha · run`; the next train takes them all in this order)
+- `wip/train-autoland` · ea945d078 · run 46621381032 (lane A's helper: Green trains land themselves; green on attempt 2 after shard 5's 45-minute timeout, an unrelated weapons_cache.glb page error)
 
 
 (Landed today and earlier: see "Done (last week)".)
