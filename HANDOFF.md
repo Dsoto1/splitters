@@ -5,6 +5,9 @@ A briefing for the next Claude session or agent picking up this repo. Read
 
 History (older Landed notes, finished claims, old owner answers and the earlier sessions' "Start here" sections) lives in `docs/history/handoff-2026-11.md`; nothing was dropped. Keep this file to the current state, live claims, "Checking" lines and the last ~2 days of notes (docs/PROCESS.md, "HANDOFF stays short").
 
+## St. Jasper's chapel front symmetric, `wip/stjohns-12-chapel-front` (lane B's St. Jasper's helper, 2026-12-01; PLAN 4z)
+- **Claim:** `content/setpieces/campus.json` (the Chapel West Front only), the generated set-piece table, palette pictures, the paintLooks fixture, `setPiecesCampus.test.ts` (its cost), docs. No map edit (the footprint and placement are unchanged); no map format number. Lands after `wip/stjohns-11-cairn` (it contains it).
+- **Status (2026-12-01): CHECKING.** nav-audit st_johns 0 traps; validate-map 0 (coverage 3, as main). Picture: `docs/map-briefs/st_johns/pictures/step12-chapel-front.png`.
 ## St. Jasper's cairn step, `wip/stjohns-11-cairn` (lane B's St. Jasper's helper, 2026-12-01; PLAN 4y)
 - **Claim:** `maps/st_johns.json` through MapMaker (`steps-11-cairn.json`), `content/kitprops/monument.json`, `content/kitprops.json` (budgets for the new generators), `tools/content/kit/grounds.mjs`, `tools/content/kitprops.mjs` (Fieldstone Cairn (open arch), Post and Chain Edging), the kit models, lock, generated tables, palette pictures, provenance, the paintLooks fixture, the kit test's lists, docs. No map format number.
 - **Status (2026-12-01): CHECKING** on `check/stjohns-11-cairn` at 93af5fab (origin/main f1dd08f7 merged, prepush passed), run 46639386070. nav-audit st_johns 0 traps; validate-map 0. Pictures: `docs/map-briefs/st_johns/pictures/step11-cairn.png`, `step11-dekoven-north.png`.
