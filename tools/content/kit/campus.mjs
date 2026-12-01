@@ -307,15 +307,14 @@ function deepRoseMesh(seed, size, g, look, level) {
   // The cross: two stone bars through the glass, and a round boss where they meet.
   if (g.tracery === 'cross') {
     const t = R * 0.07;
-    const zt = zg + (zf - zg) * 0.3;
+    // The bars stop just inside the ring's bore and short of its innermost moulding's face (no coplanar layers).
+    const zt = zg + (zf - zg) * 0.24;
     const tone = scale3(stone, 0.95);
-    box(m, [-t, cy - Rg - 0.01, zg], [t, cy + Rg + 0.01, zt], tone, ['nz']);
-    box(m, [-Rg - 0.01, cy - t, zg], [-t, cy + t, zt], tone, ['nz']);
-    box(m, [t, cy - t, zg], [Rg + 0.01, cy + t, zt], tone, ['nz']);
-    if (level < 2) {
-      cyl(m, 2, 0, cy, zg, zt + 0.04, R * 0.16, Math.max(8, seg / 2), tone, { caps: '1' });
-      annulus2(m, 0, cy, zt + 0.041, R * 0.1, R * 0.16, Math.max(8, seg / 2), 1, scale3(tone, 0.9));
-    }
+    const L = Rg - 0.004;
+    box(m, [-t, cy - L, zg], [t, cy + L, zt], tone, ['nz']);
+    box(m, [-L, cy - t, zg], [-t, cy + t, zt], tone, ['nz']);
+    box(m, [t, cy - t, zg], [L, cy + t, zt], tone, ['nz']);
+    if (level < 2) cyl(m, 2, 0, cy, zg, zt + 0.04, R * 0.16, Math.max(8, seg / 2), tone, { caps: '1' });
   }
   return m;
 }
