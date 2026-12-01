@@ -666,11 +666,29 @@ export function vaultBayMesh(seed, size, g, look, level) {
     const [u0, v0] = [x0, y0 + 0.06];
     const [u1, v1] = [x1, y1 + 0.06];
     quadN(m, [u0, v0, -Z], [u1, v1, -Z], [u1, v1, Z], [u0, v0, Z], [(u0 + u1) / 2, (v0 + v1) / 2 - yc, 0], sheet);
+    if (g.ends === 'back' && g.lunette) {
+      // A lunette (the owner's gym photo: a big half-round window in the end under the vault): the segment glazed in
+      // pale glass, both faces, a hair inside the gable's plane, with mullions over it (below).
+      const glass = hex(look.glass ?? '#bcd3dc');
+      const [g0, h0] = at(i / n, R - 0.35);
+      const [g1, h1] = at((i + 1) / n, R - 0.35);
+      for (const dir of [-1, 1]) triN(m, [0, s0 + 0.35, -Z + 0.01 + dir * 0.011], [g0, Math.max(s0 + 0.35, h0), -Z + 0.01 + dir * 0.011], [g1, Math.max(s0 + 0.35, h1), -Z + 0.01 + dir * 0.011], [0, 0, dir], glass);
+    }
     if (g.ends === 'back') {
       // The gable on −z: the segment between the arc and the springing line, both faces.
       for (const dir of [-1, 1]) triN(m, [0, s0, -Z + 0.01 + dir * 0.005], [u0, v0, -Z + 0.01 + dir * 0.005], [u1, v1, -Z + 0.01 + dir * 0.005], [0, 0, dir], gable);
       for (const dir of [-1, 1]) triN(m, [0, s0, -Z + 0.01 + dir * 0.005], [-X, s0, -Z + 0.01 + dir * 0.005], [X, s0, -Z + 0.01 + dir * 0.005], [0, 0, dir], gable);
     }
+  }
+  if (g.ends === 'back' && g.lunette && level < 2) {
+    // The lunette's mullions and sill.
+    const frame = hex(look.rib ?? '#e6e1d6');
+    for (let x = -X + 1.6; x < X - 1.4; x += 1.6) {
+      const top = yc + Math.sqrt(Math.max(0, R * R - x * x)) - 0.35;
+      if (top - s0 < 0.6) continue;
+      box(m, [x - 0.06, s0 + 0.3, -Z + 0.0], [x + 0.06, top, -Z + 0.04], frame, []);
+    }
+    box(m, [-X + 0.4, s0 + 0.25, -Z], [X - 0.4, s0 + 0.37, -Z + 0.06], frame, []);
   }
   if (level >= 2) return m;
   if (g.rib === 'arch') {

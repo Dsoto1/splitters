@@ -163,6 +163,8 @@ const WALKS: Record<string, Walk[]> = {
   'setpiece.gym_bay': [
     { chains: [hall().map(([x, y]): P3 => [x, y, 8]), [[0, 0, -2], [0, 0, 18]]] },
     { options: { bleachers: 'both' }, chains: [hall().map(([x, y]): P3 => [x, y, 8]), [[0, 0, 4], [0, 1.12, -3.0]], [[0, 0, 12], [0, 1.12, 19.0]]] },
+    // Hoops hung over the side courts and the court painted: still clear underneath, along the walls.
+    { options: { hoops: 'side', court: 'centre' }, chains: [hall().map(([x, y]): P3 => [x, y, 8]), [[-7, 0, -1], [7, 0, -1]], [[-7, 0, 17], [7, 0, 17]]] },
     { options: { bleachers: 'south' }, chains: [[[0, 0, 4], [0, 1.12, -3.0]]] },
     { options: { bleachers: 'north' }, chains: [[[0, 0, 12], [0, 1.12, 19.0]]] },
     { options: { end: 'east' }, chains: [[[-7, 0, 8], [1.5, 0, 8]]], closed: { from: [0, 0, 8], to: [6, 0, 8], min: 30 } },
@@ -335,10 +337,11 @@ describe('what the campus pieces are made of, and what they cost', () => {
     expect(made('setpiece.chapel_aisle')).toMatchObject({ tiles: 1, props: 0, lights: 0, tileIds: ['core.platform'] });
     expect(made('setpiece.chapel_west_front')).toMatchObject({ tiles: 2, props: 3, lights: 1, tileIds: ['core.platform'] });
     expect(made('setpiece.chapel_narthex')).toMatchObject({ tiles: 2, blocks: 3, props: 2, lights: 2, entities: 7, tileIds: ['core.stair_spiral'] });
-    expect(made('setpiece.gym_bay')).toMatchObject({ tiles: 3, props: 1, lights: 1, blocks: 4, entities: 6 });
-    expect(made('setpiece.gym_bay', { look: 'trusses' })).toMatchObject({ tiles: 3, props: 1, lights: 1, entities: 2 });
-    expect(made('setpiece.gym_bay', { scoreboard: 'hung' })).toMatchObject({ blocks: 11, entities: 13 });
-    expect(made('setpiece.gym_bay', { bleachers: 'both', end: 'east' })).toMatchObject({ props: 4, entities: 9 });
+    expect(made('setpiece.gym_bay')).toMatchObject({ tiles: 3, props: 1, lights: 1, blocks: 8, entities: 10 });
+    expect(made('setpiece.gym_bay', { look: 'trusses', court: 'none' })).toMatchObject({ tiles: 3, props: 1, lights: 1, entities: 2 });
+    expect(made('setpiece.gym_bay', { scoreboard: 'hung' })).toMatchObject({ blocks: 15, entities: 17 });
+    expect(made('setpiece.gym_bay', { hoops: 'side', court: 'centre' })).toMatchObject({ blocks: 8 + 18 + 2 * 8 });
+    expect(made('setpiece.gym_bay', { bleachers: 'both', end: 'east' })).toMatchObject({ props: 4, entities: 13 });
     expect(made('setpiece.gym_entrance')).toMatchObject({ tiles: 3, blocks: 2, ladders: 2, props: 2, lights: 1, entities: 7 });
     expect(made('setpiece.pool_hall')).toMatchObject({ tiles: 8, blocks: 11, water: 1, ladders: 1, props: 1, lights: 2, entities: 16 });
   });
