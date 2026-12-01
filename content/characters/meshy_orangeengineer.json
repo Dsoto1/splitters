@@ -10,6 +10,7 @@
   "nameTheme": "townsfolk",
   "bio": "Fixes the generator mid-firefight. Bills you for the overtime.",
   "body": "male",
+  "portrait": { "yaw": 9.6, "pitch": -11.4, "distance": 1.348, "offset": [-0.007, -0.034, 0], "pose": "idle" },
   "notes": "New model 2026-11-26 (owner's 11-26 batch: replaced in place, id, name and place kept). Orange Suit Engineer's model until 2026-11-26 (a Meshy Community CC0 model \"Engineer in Orange Suit\") no longer ships (retired characters are removed, owner 2026-11-26). Drive intake of 2026-11-26 (\"orange engineer rigged\", as Meshy names the download; rigged and animated on Meshy: Mixamo joint names read as Meshy's; its clips are not used, the hands are fitted by hands.mjs). Licence: Meshy, owned: the owner's own Meshy model (owner, 2026-11-26: the batch is the owner's own Meshy creations, \"Meshy, owned\"; standing rule since 2026-11-22).",
   "source": {
     "license": "owned",

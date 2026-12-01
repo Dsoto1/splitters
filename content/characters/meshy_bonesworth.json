@@ -11,6 +11,7 @@
   "bio": "Two hundred years dead and still dressed for dinner.",
   "body": "male",
   "size": "large",
+  "portrait": { "yaw": 8.5, "pitch": -16.5, "distance": 1.372, "offset": [0, -0.01, 0], "pose": "idle" },
   "notes": "New model 2026-11-26 (owner: \"count bonesworth\" gets a replacement; id, name and place kept). Its model until 2026-11-26 (a Meshy Community CC0 model \"Dapper Elegant Ghoul\") no longer ships. Drive intake of 2026-11-26 (\"crypt vampire rigged\", as Meshy names the download; rigged and animated on Meshy: Mixamo joint names read as Meshy's; its clips are not used, the hands are fitted by hands.mjs). Licence: Meshy, owned: the owner's own Meshy model (owner, 2026-11-26: the uploads are the owner's own Meshy creations, \"Meshy, owned\"; standing rule since 2026-11-22).",
   "source": {
     "license": "owned",

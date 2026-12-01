@@ -11,6 +11,7 @@
   "bio": "Weighs every heart in the arena. Most come up light.",
   "body": "male",
   "size": "large",
+  "portrait": { "yaw": -1, "pitch": -6.5, "distance": 1.442, "offset": [0, -0.098, 0], "pose": "idle" },
   "notes": "Anoobys's model since 2026-11-25 (owner: a replacement model; id, name and place kept; was \"An ancient Egyptian Anubis\", Meshy Community CC0, built 2026-10-29). Built from the Drive download \"AnubisSentinelRigged\" (rigged and animated on Meshy: Mixamo joint names read as Meshy's; its clips are not used, the hands are fitted by hands.mjs). Licence: Meshy, owned: the owner's own Meshy model (standing rule: characters from the owner's Drive are their own Meshy creations, owner 2026-11-22). Moved to horror (2026-11-26, owner).",
   "source": {
     "license": "owned",

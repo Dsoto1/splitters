@@ -11,6 +11,7 @@
   "bio": "Bounces off walls, ceilings and, given half a chance, you.",
   "body": "male",
   "variant": "Male",
+  "portrait": { "yaw": 14.6, "pitch": -6, "distance": 1.267, "offset": [0, -0.02, 0], "pose": "idle" },
   "notes": "Main look since 2026-11-30 (owner, 2026-11-28: the pearlescent Ricochet becomes a female variant, and the owner's male counterpart is the main look): Drive intake (\"Male Ricochet Rigged\", as Meshy names the download; Drive 1T6auSa7vcYSKZUrZtkD9zIVdTLxQRopM; rigged and animated on Meshy: Mixamo joint names read as Meshy's; its clips are not used, the hands are fitted by hands.mjs). The pearlescent model is meshy_ricochet_pearl. Licence: Meshy, owned: the owner's own Meshy model (owner, 2026-11-27: \"all made by the owner in Meshy\"; standing rule since 2026-11-22).",
   "source": {
     "license": "owned",

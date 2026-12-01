@@ -10,6 +10,7 @@
   "nameTheme": "townsfolk",
   "bio": "Runs the hottest kitchen in the arena. Everything is served well done.",
   "body": "male",
+  "portrait": { "yaw": 14.7, "pitch": 2.2, "distance": 1.131, "offset": [-0.005, -0.123, 0.003], "pose": "idle" },
   "notes": "New model 2026-11-26 (owner's 11-26 batch: replaced in place, id, name and place kept). Chef Basile's model until 2026-11-26 (a Meshy Community CC0 model \"T Pose Chef\") no longer ships (retired characters are removed, owner 2026-11-26). Drive intake of 2026-11-26 (\"french chef rigged\", as Meshy names the download; rigged and animated on Meshy: Mixamo joint names read as Meshy's; its clips are not used, the hands are fitted by hands.mjs). Licence: Meshy, owned: the owner's own Meshy model (owner, 2026-11-26: the batch is the owner's own Meshy creations, \"Meshy, owned\"; standing rule since 2026-11-22).",
   "source": {
     "license": "owned",

@@ -10,6 +10,7 @@
   "nameTheme": "cat",
   "bio": "Fastest cat alive, for about four seconds a day. The rest is a very long nap with excellent aim.",
   "body": "male",
+  "portrait": { "yaw": 11.5, "pitch": -6.5, "distance": 1.532, "offset": [-0.012, -0.065, 0.001], "pose": "idle" },
   "notes": "Drive, 2026-11-01 (\"rigged cheetah sloth\", All Animations; via the lead). The owner's cheetah/sloth hybrid. A rigged Meshy download (10.4k triangles, 4096 px maps; Mixamo joint names read as Meshy's; its two clips are not used: the hands are fitted by hands.mjs). The owner's own model (owned). Licence (the owner's rule, 2026-11-06: models from the owner's Drive are Meshy Community CC0 unless the owner says they made them): recorded as Meshy Community, CC0 per the owner; it was recorded as owned before, with no record of the owner saying they made it (provenance audit, HANDOFF.md \"Intake of 2026-11-06\"). Post URL pending; if the owner made it, it goes back to owned. Licence: Meshy, owned (owner, 2026-11-26: the owner's own model; recorded as Meshy Community CC0 until then).",
   "source": {
     "license": "owned",

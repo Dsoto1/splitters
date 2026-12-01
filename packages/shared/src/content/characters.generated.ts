@@ -77,7 +77,7 @@ export const WHOLE_BODY_LOOKS: readonly CharacterLook[] = [
   w('core.astronaut', 'Spacewalker', 'male', 'meshy_astronaut', { group: 'space', nameTheme: 'soldier' }),
   w('core.darkastronaut', 'Starfarer', 'male', 'meshy_darkastronaut', { group: 'space', nameTheme: 'soldier' }),
   w('core.trex', 'Cool Hands Rex', 'male', 'meshy_trex', { size: 'large', group: 'space', nameTheme: 'gangster' }),
-  w('core.fishyfred', 'Fred', 'male', 'meshy_fishyfred', { whole: { arms: 'ranger_arms_m', holdPistol: { out: -0.16 } }, group: 'animals', nameTheme: 'critter' }),
+  w('core.fishyfred', 'Fred', 'male', 'meshy_fishyfred', { size: 'large', whole: { arms: 'ranger_arms_m', holdPistol: { out: -0.16 } }, group: 'animals', nameTheme: 'critter' }),
   w('core.octobuddy', 'Octo Buddy', 'male', 'meshy_octobuddy', { group: 'animals', nameTheme: 'critter' }),
   w('core.inspector', 'Inspector Bigotes', 'male', 'meshy_inspector', { group: 'machines', nameTheme: 'townsfolk' }),
   w('core.elephantwarrior', 'Tusk', 'male', 'meshy_elephantwarrior', { size: 'large', whole: { arms: 'ranger_arms_m', holdPistol: { out: -0.1 } }, group: 'animals', nameTheme: 'barbarian' }),
@@ -124,7 +124,7 @@ export const WHOLE_BODY_LOOKS: readonly CharacterLook[] = [
   w('core.tasmaniandevil', 'Rowdy Gnashes', 'male', 'meshy_tasmaniandevil', { size: 'small', group: 'animals', sortAs: '03 Rowdy Gnashwell', nameTheme: 'critter' }),
   w('core.harecourier', 'Pip Quickfoot', 'female', 'meshy_harecourier', { size: 'small', group: 'animals', sortAs: '01 Pip Quickfoot', nameTheme: 'critter' }),
   w('core.boxerbunny', 'Buster Haymaker', 'male', 'meshy_boxerbunny', { size: 'large', group: 'animals', nameTheme: 'critter' }),
-  w('core.cheetah', 'Chesta Tha Trickster', 'male', 'meshy_cheetah', { group: 'animals', nameTheme: 'cat' }),
+  w('core.cheetah', 'Chesta', 'male', 'meshy_cheetah', { group: 'animals', nameTheme: 'cat' }),
   w('core.magmajuggernaut', 'Ignatius Slagg', 'male', 'meshy_magmajuggernaut', { size: 'large', group: 'legends', nameTheme: 'myth' }),
   w('core.tuxedocat', 'Sterling Purrcival', 'male', 'meshy_tuxedocat', { size: 'small', group: 'animals', nameTheme: 'cat' }),
   w('core.baboon', 'Rufus Baboom', 'male', 'meshy_baboon', { size: 'small', group: 'animals', sortAs: '04 Rufus Boomtown', nameTheme: 'monkey' }),
@@ -236,7 +236,7 @@ export const WHOLE_BODY_LOOKS: readonly CharacterLook[] = [
   w('core.fishbowlalien', 'Orbo Glimmerfin', 'male', 'meshy_fishbowlalien', { group: 'space', nameTheme: 'alien' }),
   w('core.crushinator', 'Crushinator 4000', 'male', 'meshy_crushinator', { size: 'large', group: 'machines', nameTheme: 'robot' }),
   w('core.crystalalien', 'Quartzanox', 'male', 'meshy_crystalalien', { size: 'large', group: 'space', nameTheme: 'alien' }),
-  w('core.hoopsafro', 'Swisher Sweets', 'male', 'meshy_hoopsafro', { size: 'large', group: 'folk', nameTheme: 'townsfolk' }),
+  w('core.hoopsafro', 'Swisha Sweets', 'male', 'meshy_hoopsafro', { size: 'large', group: 'folk', nameTheme: 'townsfolk' }),
 ];
 
 /** Whole-body characters made for NPCs only (`use: npc`): not on the roster; NPC_ROLE_SPECS can name them. */

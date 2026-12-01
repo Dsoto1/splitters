@@ -11,6 +11,7 @@
   "nameTheme": "barbarian",
   "bio": "Paints himself in the ash of the last arena he won.",
   "body": "male",
+  "portrait": { "yaw": 11.4, "pitch": -6.2, "distance": 1.321, "offset": [0, -0.037, 0], "pose": "idle" },
   "notes": "Kato Emberline takes Ashwalker's place (owner, 2026-11-26: \"Kato is Ashwalker's true replacement\"; \"Kato is fine\"): the ash-painted look this id had before 2026-11-26, its new model. Built 2026-11-26 as core.ashtribal, then on core.ashwalker, then (owner, 2026-11-26 evening: ids that read like the others) on core.kato, both earlier ids retired to it (RETIRED_LOOKS); the red-beret upload that had this id is Shaka Mpande (core.shaka). Drive intake of 2026-11-26 (\"ash tribal rigged\", as Meshy names the download; rigged and animated on Meshy: Mixamo joint names read as Meshy's; its clips are not used, the hands are fitted by hands.mjs). Licence: Meshy, owned: the owner's own Meshy model (owner, 2026-11-26: the batch is the owner's own Meshy creations, \"Meshy, owned\"; standing rule since 2026-11-22).",
   "source": {
     "license": "owned",

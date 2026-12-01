@@ -11,6 +11,7 @@
   "bio": "Calm under fire. Calm under everything.",
   "body": "male",
   "size": "small",
+  "portrait": { "yaw": 14.6, "pitch": -13, "distance": 1.928, "offset": [-0.032, -0.087, 0.008], "pose": "idle" },
   "notes": "Drive intake of 2026-11-21/22 (\"zen master capybara rigged\", as Meshy names the download; rigged and animated on Meshy: Mixamo joint names read as Meshy's; its clips are not used, the hands are fitted by hands.mjs). Experimental until the owner looks it over. Name and bio are ours (the owner can rename it); named \"Zen Capybara\" until 2026-11-22 (owner: a personal name, not a label). Licence: Meshy, owned: the owner made it on their Meshy account (owner, 2026-11-22: \"all the characters I added yesterday and today are my own Meshy creations\"; recorded as Meshy Community CC0 until then).",
   "source": {
     "license": "owned",

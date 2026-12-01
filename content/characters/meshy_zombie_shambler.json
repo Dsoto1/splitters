@@ -10,6 +10,7 @@
   "nameTheme": "undead",
   "bio": "Still wearing the shirt from his last day at the office. Still looking for the exit.",
   "body": "male",
+  "portrait": { "yaw": 14.6, "pitch": -11.5, "distance": 1.744, "offset": [0, -0.055, 0], "pose": "idle" },
   "notes": "Downloaded by hand (owner, 2026-10-29) as an unrigged textured GLB; rigged here from landmarks found on the mesh. Queue note: zombie. MapMaker only since 2026-11-26 (owner: \"npc options in map maker and not playable as characters\"; `npcOnly`): placed as a figure or a map's own bot, off Character Select, automatic picks, bot types and Roulette.",
   "source": {
     "license": "CC0",
