@@ -49,6 +49,18 @@ export interface DayCycleStats {
   shadowRedraws: number;
 }
 
+/**
+ * What a change of the match's day cycle does to a view already built (GameView.changeDayCycle: the host's Day cycle
+ * for a restart or the next round on the same map, which brings no new welcome): nothing, hold the time ('off'), run
+ * another length ('replace') or start the sun moving over a map built without a cycle ('start').
+ */
+export function dayCycleChange(cur: { start: number; minutes: number } | null, next: { start: number; minutes: number } | null): 'none' | 'off' | 'replace' | 'start' {
+  const n = next && next.minutes > 0 ? next : null;
+  if (!cur) return n ? 'start' : 'none';
+  if (!n) return 'off';
+  return cur.minutes === n.minutes && cur.start === n.start ? 'none' : 'replace';
+}
+
 export class DayCycleView {
   /** The time the sun stands at (the current step's). */
   sunHours: number;

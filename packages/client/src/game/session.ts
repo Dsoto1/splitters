@@ -3462,6 +3462,8 @@ export class GameSession {
           }
           // A new match with another weather (the host's Host tab: it waits for the next match).
           if (this.map) this.applyWeather(msg.rules, this.map);
+          // And another day cycle (the Host tab's Day cycle, played from the restart or the next round on this map).
+          if (this.map) this.applyDayCycle(msg.rules, this.map);
         }
         break;
       case 'pong':
@@ -3720,6 +3722,22 @@ export class GameSession {
         this.ambience = bed;
       }
     }
+  }
+
+  /**
+   * The match's day cycle changed on this map (the host's rules for a restart or the next round: no new welcome).
+   * Before, only the welcome set the cycle up, so a cycle the host chose for the next match never moved the sun.
+   */
+  private applyDayCycle(rules: MatchRules, map: MapDocument): void {
+    const sky = resolveBackdrop(map).sky;
+    const minutes = matchDayCycle(rules, map, sky);
+    const start = cycleStartHours(map, sky);
+    const dayStart = minutes > 0 && start !== null ? start : null;
+    this.view.changeDayCycle(dayStart !== null ? { start: dayStart, minutes } : null);
+    // (The bed playing is the map's time's, the cycle's start: updateDayCycle swaps it when the clock crosses dusk or dawn.)
+    if (dayStart !== null && this.dayStart === null) this.ambienceDark = cricketsAt(dayStart);
+    if (dayStart === null) this.ambienceDark = null;
+    this.dayStart = dayStart;
   }
 
   /** The weapon set's guns (a host switched sets mid-match), loaded in the background. */

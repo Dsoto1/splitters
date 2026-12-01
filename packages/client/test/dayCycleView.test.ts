@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Scene } from '@babylonjs/core/scene';
 import type { MapDocument, SkyDefinition } from '@tiletrigger/shared';
-import { DayCycleView, GLIDE_SECONDS, NIGHT_SIGHT_LIFT, SWITCH_SECONDS } from '../src/game/dayCycleView.ts';
+import { DayCycleView, dayCycleChange, GLIDE_SECONDS, NIGHT_SIGHT_LIFT, SWITCH_SECONDS } from '../src/game/dayCycleView.ts';
 import { WORLD_GRADE } from '../src/game/graphicsSettings.ts';
 
 /** A cycle over fake parts: what each was asked, frame by frame. */
@@ -112,5 +112,26 @@ describe('the day cycle in the view', () => {
     day.view.seesInDark = true;
     day.play(0, 5);
     expect(day.ip.exposure).toBe(WORLD_GRADE.exposure);
+  });
+});
+
+describe('a day cycle the host changes on the same map (owner, 2026-12-01: "set the map to 24 min day cycle and nothing seemed to move")', () => {
+  it('a restart or the next round with a new cycle starts, changes or stops the sun on the view already built', () => {
+    // Host tab → Day cycle 24 → restart on a map that loaded with none: the sun starts moving (no new welcome comes).
+    expect(dayCycleChange(null, { start: 12, minutes: 24 })).toBe('start');
+    expect(dayCycleChange(null, null)).toBe('none');
+    expect(dayCycleChange(null, { start: 12, minutes: 0 })).toBe('none');
+    expect(dayCycleChange({ start: 12, minutes: 24 }, { start: 12, minutes: 24 })).toBe('none');
+    expect(dayCycleChange({ start: 12, minutes: 24 }, { start: 12, minutes: 48 })).toBe('replace');
+    expect(dayCycleChange({ start: 12, minutes: 24 }, null)).toBe('off');
+  });
+
+  it('a cycle started later runs on the same match clock: the sun moves a step at a time from there', () => {
+    const { view, log, play } = rig(12);
+    play(600, 20);
+    expect(log.turned).toBe(5);
+    expect(view.sunHours).toBeGreaterThan(22);
+    const first = log.setTime[0]![1];
+    expect(log.setTime[log.setTime.length - 1]![1]).toBeGreaterThan(first);
   });
 });

@@ -204,6 +204,18 @@ export class BackdropVisuals {
     point(blend, to, sun.mix > 0 ? (baseOn ? sun.mix : 0.999) : 0);
   }
 
+  /**
+   * Day cycle turned on over a backdrop built without one (GameView.changeDayCycle: the host's choice for the next
+   * match on this map): its sky boxes are hidden (kept: the water may sample them) and the next setTime makes the
+   * cycle's two. Lit windows keep the look they were built with.
+   */
+  startCycling(): void {
+    if (this.cycling) return;
+    this.cycling = true;
+    for (const m of this.skyParts.meshes) m.setEnabled(false);
+    this.skyKey = '';
+  }
+
   private disposeSky(): void {
     this.cycleBoxes = null;
     this.skyTextures.clear();
