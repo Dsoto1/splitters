@@ -206,6 +206,15 @@ const ROLL_TELEPORT = 3;
 const HOVER_BOB = 0.025;
 const HOVER_BOB_SECONDS = 3.2;
 const HOVER_EASE = 3;
+/**
+ * How a hovering body's legs hang off the ground (owner, 2026-11-28: "it looks odd when she's floating and has feet as
+ * if they are planted"), the look's `hoverPose`, set whatever the clips do (their stance splays a standing body's knees)
+ * in as far as the body is lifted (seated, dead or in full-body first person it is down, and so are they): [thigh ahead
+ * of straight down, shin back from straight down, toes down past a flat sole, sway with the bob (each leg half a bob apart), thighs
+ * turned in toward each other] (rad). `dangle` (left out): knees soft, toes pointed down. `thrusters` (jets under the
+ * feet, Botboy: "like an iron man"): legs nearly straight and together, soles flat to the ground. `clips` keeps the clips' legs.
+ */
+const HOVER_POSES = { dangle: [0.1, 0.35, 0.85, 0.06, 0], thrusters: [0, 0.06, 0, 0, 0.05] } as const;
 /** How fast the gun follows a third-person aim point's turn (MotionState.aimYaw), per second. */
 const AIM_YAW_EASE = 18;
 /** Overlays outweigh locomotion on the upper body. */
@@ -1672,6 +1681,67 @@ export class CharacterAnimator {
     this.hoverBase += ((this.ch.hover ?? 0) * up - this.hoverBase) * Math.min(1, dt * HOVER_EASE);
     this.hoverY = this.hoverBase + HOVER_BOB * up * Math.sin((this.hoverT / HOVER_BOB_SECONDS) * Math.PI * 2);
   }
+  /** A hovering body's legs hang (`hoverPose`, HOVER_POSES) as far as it is lifted. */
+  private hoverFeet(right: Vector3, up: Vector3, forward: Vector3): void {
+    const full = (this.ch.hover ?? 0) * this.hoverScale;
+    const pose = this.ch.hoverPose === 'clips' ? null : HOVER_POSES[this.ch.hoverPose ?? 'dangle'];
+    const lift = full > 0 && pose ? Math.min(1, this.hoverBase / full) : 0;
+    if (lift < 0.001 || !pose) return;
+    const [thighAhead, shinBack, toesDown, sway, inward] = pose;
+    const t = (this.hoverT / HOVER_BOB_SECONDS) * Math.PI * 2;
+    const mid = this.pelvis?.getAbsolutePosition();
+    const dir = (along: Vector3, a: number) => up.scale(-Math.cos(a)).addInPlace(along.scale(Math.sin(a)));
+    for (const [side, at] of [['l', 0], ['r', Math.PI]] as const) {
+      const [thigh, calf, foot, ball] = ['thigh', 'calf', 'foot', 'ball'].map((n) => this.ch.joints.get(`${n}_${side}`));
+      if (!thigh || !calf || !foot) continue;
+      const out = mid ? Math.sign(Vector3.Dot(thigh.getAbsolutePosition().subtract(mid), right)) : 0;
+      this.aimJoint(thigh, calf, dir(forward, thighAhead).addInPlace(right.scale(-out * inward)), lift);
+      this.aimJoint(calf, foot, dir(forward, -shinBack - sway * Math.sin(t + at)), lift);
+      if (!ball) continue;
+      freshWorld(foot);
+      freshWorld(ball);
+      // The toes keep the way they face (their heading), pitched down that far past a flat sole: the ankle-to-ball line
+      // of a foot standing flat already slopes down (some 30–45° on the Meshy rigs, soleSlope), so a level line tipped the
+      // toes up and 1 rad below level pointed them only a little.
+      const toe = ball.getAbsolutePosition().subtract(foot.getAbsolutePosition());
+      const heading = toe.subtract(up.scale(Vector3.Dot(toe, up))).normalize();
+      const pitch = Math.min(1.45, this.soleSlope(foot, ball) + toesDown);
+      this.aimJoint(foot, ball, up.scale(-Math.sin(pitch)).addInPlace(heading.scale(Math.cos(pitch))), lift);
+    }
+  }
+
+  private readonly soleSlopes = new Map<TransformNode, number>();
+  /**
+   * How far below level the ankle-to-ball line lies with the sole flat (rad): as the body was bound (its rest stance
+   * stands flat-footed), read off the skeleton's bind pose; 0 for a body without one.
+   */
+  private soleSlope(foot: TransformNode, ball: TransformNode): number {
+    let slope = this.soleSlopes.get(foot);
+    if (slope !== undefined) return slope;
+    slope = 0;
+    const bones = this.ch.meshes.find((m) => m.skeleton)?.skeleton?.bones ?? [];
+    const [f, b] = [foot, ball].map((n) => bones.find((x) => x.getTransformNode() === n));
+    if (f && b) {
+      const d = b.getAbsoluteInverseBindMatrix().clone().invert().getTranslation().subtract(f.getAbsoluteInverseBindMatrix().clone().invert().getTranslation());
+      const along = Math.hypot(d.x, d.z);
+      if (along > 1e-6) slope = Math.max(0, Math.min(1, Math.atan2(-d.y, along)));
+    }
+    this.soleSlopes.set(foot, slope);
+    return slope;
+  }
+
+  /** Turn a joint (by `weight`) so its child lies along `want` (world) from it. */
+  private aimJoint(joint: TransformNode, child: TransformNode, want: Vector3, weight: number): void {
+    freshWorld(joint);
+    freshWorld(child);
+    const cur = child.getAbsolutePosition().subtract(joint.getAbsolutePosition()).normalize();
+    const axis = Vector3.Cross(cur, want.normalize());
+    const sin = axis.length();
+    if (sin < 1e-4) return;
+    this.turnJoint(joint, axis.scaleInPlace(1 / sin), Math.atan2(sin, Vector3.Dot(cur, want)) * weight);
+    freshWorld(joint);
+  }
+
   /** The lift a hovering body is drawn at now (parent m): 0 for every other body. */
   get hoverLift(): number {
     return this.hoverY;
@@ -2079,6 +2149,7 @@ export class CharacterAnimator {
       q.multiplyToRef(bone.rotationQuaternion, bone.rotationQuaternion);
     }
     this.applySit(right, up);
+    this.hoverFeet(right, up, forward);
     this.applyReactions(right, up, rootRot);
     if (this.fp) {
       // Your own body seen from its eyes: the head shrunk away, then the body (bent for the aim) moved under the

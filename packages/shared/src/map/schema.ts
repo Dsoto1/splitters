@@ -798,6 +798,18 @@ export const TargetEntity = EntityBase.extend({
   resetSeconds: z.number().min(0.5).max(30).default(2),
 });
 
+/**
+ * A prize bubble (v58; owner, 2026-11-29: LittleBigPlanet-style unlocks, net/unlocks.ts): a bubble floating on the map
+ * with a reward in it. Walking into it in play finds it: its unlock (`<kind>:<id>`, an UNLOCKS key) is yours from the
+ * end of that match, shown on the post-match screen. Each player finds it once, for themselves; it is only drawn for
+ * players who haven't found it. No part in play otherwise (no collision, nothing for bots). An unknown or empty unlock
+ * draws the bubble empty and grants nothing.
+ */
+export const PrizeEntity = EntityBase.extend({
+  kind: z.literal('prize'),
+  unlock: z.string().max(80).default(''),
+});
+
 /** Hostage mode: where rescuers bring hostages out. */
 export const RescueEntity = EntityBase.extend({
   kind: z.literal('rescue'),
@@ -920,7 +932,7 @@ export const ZiplineEntity = EntityBase.extend({
   sag: z.number().min(0).max(0.1).default(0.03),
 });
 
-export const MapEntity = z.discriminatedUnion('kind', [SpawnEntity, PickupEntity, DoorEntity, ButtonEntity, DestructibleEntity, ZoneEntity, TrapEntity, EncounterEntity, PropEntity, MountEntity, PadEntity, BlockEntity, WaterEntity, FlagEntity, HillEntity, LadderEntity, BombsiteEntity, HostageEntity, RescueEntity, LightEntity, AirplaneEntity, MoverEntity, PortalEntity, ZiplineEntity, SectorEntity, ObjectiveEntity, FigureEntity, TargetEntity]);
+export const MapEntity = z.discriminatedUnion('kind', [SpawnEntity, PickupEntity, DoorEntity, ButtonEntity, DestructibleEntity, ZoneEntity, TrapEntity, EncounterEntity, PropEntity, MountEntity, PadEntity, BlockEntity, WaterEntity, FlagEntity, HillEntity, LadderEntity, BombsiteEntity, HostageEntity, RescueEntity, LightEntity, AirplaneEntity, MoverEntity, PortalEntity, ZiplineEntity, SectorEntity, ObjectiveEntity, FigureEntity, TargetEntity, PrizeEntity]);
 
 export const RELATIONS = ['ally', 'neutral', 'enemy'] as const;
 
@@ -1558,6 +1570,7 @@ export type ObjectiveEntity = z.infer<typeof ObjectiveEntity>;
 export type HostageEntity = z.infer<typeof HostageEntity>;
 export type FigureEntity = z.infer<typeof FigureEntity>;
 export type TargetEntity = z.infer<typeof TargetEntity>;
+export type PrizeEntity = z.infer<typeof PrizeEntity>;
 export type RescueEntity = z.infer<typeof RescueEntity>;
 export type LightEntity = z.infer<typeof LightEntity>;
 export type AirplaneEntity = z.infer<typeof AirplaneEntity>;

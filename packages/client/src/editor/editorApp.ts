@@ -90,7 +90,7 @@ import { isOwner } from './ownerPublish.ts';
 import { PaintTools } from './paintTools.ts';
 import { Palette } from './palette.ts';
 import { PaletteAtlas } from './paletteAtlas.ts';
-import { PaletteBuilder } from './paletteBuilder.ts';
+import { PaletteBuilder, lockedTiles } from './paletteBuilder.ts';
 import { PathTool } from './pathTool.ts';
 import { Placing } from './placing.ts';
 import { PlanView } from './planView.ts';
@@ -718,6 +718,11 @@ export class EditorApp {
   }
 
   setTool(tool: Tool): void {
+    // A tile only a locked Style Pack has (net/unlocks.ts): its card says how to earn the pack.
+    if (tool.kind === 'tile') {
+      const lock = lockedTiles().get(tool.tile);
+      if (lock) return this.toast(`Locked: ${lock}`);
+    }
     this.tool = tool;
     if (tool.kind === 'setpiece') {
       // A piece that can't be mirrored is placed unmirrored (M says why).

@@ -5,7 +5,7 @@ import { isCoopMode, isTwoTeamMode } from './matchSetup.ts';
 import { MAX_TEAMS } from './npc.ts';
 import { BOT_CAST_CHOICES, CAST_ID_ALIASES, THEME_BOT_TYPES, validBotCast } from '../content/botThemes.ts';
 import { DEFAULT_FIRETEAM_SIZE, fireteamMode, fireteamSize } from './fireteams.ts';
-import { WEAPON_SET_DEFS, WEAPON_SET_IDS, isWeaponSetId } from './weaponSets.ts';
+import { WEAPON_SET_DEFS, WEAPON_SET_IDS, isWeaponSetId } from './weaponSetDefs.ts';
 import { POWERUP_RULES } from './powerupRules.ts';
 import { AMMO_RULE_LABELS, AMMO_RULES, COMBAT_SCALES, HEADSHOT_LABELS, HEADSHOT_RULES, scaleLabel, type CombatRules } from './combatRules.ts';
 import { AKIMBO_READY, GAME_MODES, MODE_LABELS, SCORE_LIMIT_MAX, isGameMode, isTeamMode, rulesForMode, type GameMode, type MatchRules } from './rules.ts';

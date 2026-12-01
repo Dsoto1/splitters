@@ -1,6 +1,6 @@
 {
   "format": "tiletrigger.map",
-  "formatVersion": 57,
+  "formatVersion": 58,
   "metadata": {
     "id": "test_coverage",
     "name": "Coverage Test",
@@ -18,11 +18,11 @@
     ],
     "release": {
       "mapId": "m_sil6g62hvmfh7nmx",
-      "versionId": "v_c4p6jwhnsmux6vh7",
-      "revision": 70,
-      "contentHash": "sha256:a08af68cdc62e85a2a6f8dc123fb395874c906591820867aef9a6fe4ae208266",
-      "schemaVersion": 57,
-      "releasedAt": "2026-11-30T01:49:30.841Z"
+      "versionId": "v_arp2wtqd3pgvwhfi",
+      "revision": 71,
+      "contentHash": "sha256:7ff11a5522c9a575720e33ef2d4c22383cab0acad12b4af089e2a9d54c721414",
+      "schemaVersion": 58,
+      "releasedAt": "2026-11-30T12:57:48.442Z"
     },
     "testOnly": true,
     "category": "weird"
@@ -5887,17 +5887,27 @@
     },
     {
       "id": "prop_xksviyerzx",
-      "kind": "prop",
       "position": [
         -130,
         -0.18,
         129.25
       ],
+      "kind": "prop",
       "model": "prop.weapons_cache",
       "yaw": 0,
       "scale": 1,
       "solid": true,
       "tint": null
+    },
+    {
+      "id": "prize_rjf1ygdbb9",
+      "kind": "prize",
+      "position": [
+        -130,
+        1.2,
+        20
+      ],
+      "unlock": "character:core.trex"
     }
   ],
   "factions": [],

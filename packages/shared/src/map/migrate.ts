@@ -174,6 +174,10 @@ export const MIGRATIONS: ReadonlyMap<number, Migration> = new Map<number, Migrat
   // v56 -> v57: the map's ambience bed (map/ambience.ts, sound pass 2): an optional `ambience`. v56 data is valid as is
   // (absent: the bed follows the theme); the bump is so an older build refuses a map naming a bed it doesn't know.
   [56, (doc) => ({ ...doc })],
+  // v57 -> v58: a new entity kind, `prize` (a prize bubble holding an unlock: net/unlocks.ts; owner, 2026-11-29). v57
+  // data is valid as is. The bump is for the other direction: an older build refuses a v58 map outright instead of
+  // failing on an entity it has never heard of.
+  [57, (doc) => ({ ...doc })],
 ]);
 
 /** v50 -> v51: the `categories` pairs become one `category` (none when there were none). */

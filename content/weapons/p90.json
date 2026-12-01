@@ -1,0 +1,37 @@
+{
+  "id": "core.p90",
+  "code": 77,
+  "displayName": "P90",
+  "category": "smg",
+  "kind": "hitscan",
+  "slot": 7,
+  "family": "smg",
+  "damage": 13,
+  "spread": 0.006,
+  "fireIntervalTicks": 4,
+  "range": 100,
+  "magazine": 50,
+  "reserveMax": 200,
+  "pickupAmmo": 100,
+  "reloadTicks": 90,
+  "reload": { "type": "magazine", "tactical": 70, "empty": 90, "out": 0.3, "in": 0.65 },
+  "raiseTicks": 12,
+  "ammo": "light",
+  "botDesirability": 0.6,
+  "botRange": [0, 18],
+  "view": {
+    "model": "guns/p90.glb",
+    "held": { "medium": "guns/p90.medium.glb", "high": "guns/p90.high.glb" },
+    "fallback": "weapons/smg.glb",
+    "viewOffset": [0.2, -0.2, 0.48],
+    "tracer": "#ffe9a8",
+    "hold": { "style": "long", "grip": [0, -0.03, 0.05], "support": [0, -0.02, 0.16], "shoulder": [0, 0.02, -0.24] },
+    "sound": "fire.smg.b",
+    "muzzleAt": [0, 0.035, 0.245]
+  },
+  "notes": {
+    "description": "A bullpup with a fifty-round top magazine: long sprays, a slow reload.",
+    "model": "The owner's own FN P90 Bullpup PDW (Meshy, owned, 2026-11-27; content/guns.json), sharper copies in your own hands at Medium and High; the smg's kit model is the fallback.",
+    "design": "Owner, 2026-11-27: a new gun on the smg family's rules (docs/WEAPONS_INTAKE_1127.md); its numbers a step off the Submachine Gun's."
+  }
+}

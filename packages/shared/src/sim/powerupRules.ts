@@ -1,6 +1,12 @@
 import type { PowerupKind } from './items.ts';
 
 /**
+ * The powerups a pickup can give (content/pickups.json reads this list; tools/content/pickups.mjs). Here rather than in
+ * items.ts: the menu's match setup reads it, and items.ts brings the pickup table (and the weapon table) with it.
+ */
+export const POWERUP_KINDS = ['speed', 'damage', 'overdrive', 'regen', 'rapid', 'phantom', 'moon', 'vampire', 'bottomless'] as const;
+
+/**
  * The host's switch for each power-up (sim/serverRules.ts, the browser host's Match setup): its console word and
  * label (the help is serverRules.ts's, out of the menu's first JS). On by default; off, that power-up's pickups don't lie on the map (MatchRules.powerupsOff).
  */

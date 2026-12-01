@@ -19,6 +19,7 @@ import type { MatchRules } from './rules.ts';
 import { matchStats } from './characterStats.ts';
 import { inSetOr, type WeaponSetDef } from './weaponSets.ts';
 import { isWeaponHidden } from './weapons.ts';
+import { ROULETTE_SAY_PICK, ROULETTE_SAY_REROLL } from './inputs.ts';
 
 // ------------------------------------------------------------------ data
 
@@ -55,9 +56,8 @@ export const STORM_FACTORS: readonly number[] = [0.35, 2.5, 0.55, 3];
 /** Window of deals with no card twice (across the end of one deck and the start of the next). */
 export const NO_REPEAT = 6;
 
-/** `PlayerInput.say` values: pick card 0-2 of a streak pick, or spend a reroll token (below the class screen's 200). */
-export const ROULETTE_SAY_PICK = 180;
-export const ROULETTE_SAY_REROLL = 185;
+// The say values (inputs.ts: the menu's input code reads them without this module, which reads the weapon table).
+export { ROULETTE_SAY_PICK, ROULETTE_SAY_REROLL } from './inputs.ts';
 export const isRouletteSay = (say: number | undefined): boolean => say !== undefined && say >= ROULETTE_SAY_PICK && say <= ROULETTE_SAY_REROLL;
 
 /** A life's roll: a jackpot (the glow, an announcer line, a better signature and armour), tiny (a smaller, quicker body), or plain. */
