@@ -57,6 +57,7 @@ Everything else keeps its place below these.
 ## Ready to land
 (`branch · green sha · run`; the next train takes them all in this order)
 
+- `wip/fixes-20261202` · db4e1f86c · run 46571335391 (fix batch 12-02: Horde off the menu, the seven ambience picks, the Battle Axe a shotgun first, Botboy's level feet, a graceful match end, five flaky e2e checks root-caused, the Character Select bowed-leg fix from `wip/fixes-20261203`)
 - ~~`wip/stjohns-7c-rest` · 52c48eb2~~ **withdrawn (owner, 2026-11-30): doesn't match the photos (the notice board is in the wrong place, the entrance juts out, Welles's new 'door' may be windows); lane B is redoing it against the real photos. Don't land.**
 
 (Landed today and earlier: see "Done (last week)".)
