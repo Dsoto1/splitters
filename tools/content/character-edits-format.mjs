@@ -20,6 +20,7 @@
 //         "variant": "Label" | null,                     its label on a variant picker (null: none)
 //         "variantOf": "core.<base>" | null,             a variant of that base look (null: a character of its own)
 //         "remove": { "replacement": "core.<look>" },    removed; saved picks, setups and maps play the replacement (RETIRED_LOOKS)
+//         "portrait": { "yaw": 15, ... } | null,        its Character Select portrait's framing (portrait-framing.mjs; null: automatic)
 //         "note": "free text for the team",              becomes a QUEUE line ("Character notes from the owner")
 //         "was": { ... }                                 what the page saw before the edit (for review; never applied)
 //       }
@@ -27,10 +28,12 @@
 //     "rows": { "<section id>": ["core.a", "core.b", ...] }   a row in the owner's order (dragged; CHARACTER_NEIGHBOURS)
 //   }
 
+import { portraitProblems, tidyPortrait } from './portrait-framing.mjs';
+
 export const CHANGE_SET_FORMAT = 'tiletrigger.character-edits';
 export const CHANGE_SET_VERSION = 1;
 export const TEXT_LIMITS = { name: 24, variant: 20, note: 1000, bio: 200 };
-export const EDIT_KEYS = ['name', 'group', 'branch', 'size', 'blood', 'voice', 'nameTheme', 'bio', 'movement', 'variant', 'variantOf', 'remove', 'note', 'was'];
+export const EDIT_KEYS = ['name', 'group', 'branch', 'size', 'blood', 'voice', 'nameTheme', 'bio', 'movement', 'variant', 'variantOf', 'portrait', 'remove', 'note', 'was'];
 export const SIZES = ['small', 'standard', 'large'];
 /** How a character gets about, by the page's names, and the manifest's `locomotion` for each (walker: none). */
 export const MOVEMENTS = ['walker', 'floater', 'glider'];
@@ -74,7 +77,7 @@ export function buildChangeSet(edits, { created = new Date().toISOString(), from
     for (const k of EDIT_KEYS) {
       if (e[k] === undefined) continue;
       if (k === 'note' && !String(e[k]).trim()) continue;
-      out[k] = e[k];
+      out[k] = k === 'portrait' && isObj(e[k]) && !portraitProblems(e[k]).length ? tidyPortrait(e[k]) : e[k];
     }
     characters[id] = out;
   }
@@ -98,6 +101,7 @@ export function editedInfo(info, e) {
   if (e.movement !== undefined) out.movement = e.movement;
   if (e.variant !== undefined) out.variant = e.variant === null ? null : String(e.variant).trim();
   if (e.variantOf !== undefined) out.variantOf = e.variantOf;
+  if (e.portrait !== undefined) out.portrait = isObj(e.portrait) ? tidyPortrait(e.portrait) : null;
   if (isObj(e.remove)) out.removed = e.remove.replacement ?? null;
   return out;
 }
@@ -171,6 +175,7 @@ export function validateChangeSet(cs, ctx) {
     if (e.movement !== undefined && !MOVEMENTS.includes(e.movement)) problems.push(`${at}.movement: ${MOVEMENTS.join(', ')}`);
     if (e.variant !== undefined && e.variant !== null && (typeof e.variant !== 'string' || !e.variant.trim() || e.variant.trim().length > TEXT_LIMITS.variant || CONTROL.test(e.variant))) problems.push(`${at}.variant: a label of 1-${TEXT_LIMITS.variant} characters, or null (none)`);
     if (e.variantOf !== undefined && e.variantOf !== null && (typeof e.variantOf !== 'string' || !LOOK.test(e.variantOf))) problems.push(`${at}.variantOf: a base look (core.<name>), or null`);
+    if (e.portrait !== undefined && e.portrait !== null) problems.push(...portraitProblems(e.portrait, `${at}.portrait`));
     if (e.note !== undefined && (typeof e.note !== 'string' || e.note.length > TEXT_LIMITS.note)) problems.push(`${at}.note: text, at most ${TEXT_LIMITS.note} characters`);
     if (e.remove !== undefined) {
       const rep = isObj(e.remove) ? e.remove.replacement : undefined;

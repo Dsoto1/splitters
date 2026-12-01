@@ -1,4 +1,5 @@
 // Types for character-edits-format.mjs (the Character Manager's change set), for the client page (tools/characterManager.ts).
+import type { PortraitFraming } from './portrait-framing.mjs';
 
 export const CHANGE_SET_FORMAT: 'tiletrigger.character-edits';
 export const CHANGE_SET_VERSION: 1;
@@ -27,6 +28,8 @@ export interface CharacterEdit {
   movement?: Movement;
   variant?: string | null;
   variantOf?: string | null;
+  /** Its Character Select portrait's framing (null: back to automatic). */
+  portrait?: PortraitFraming | null;
   remove?: { replacement: string };
   note?: string;
   was?: Record<string, unknown>;
@@ -47,6 +50,8 @@ export interface CharacterInfo {
   movement: Movement;
   variant: string | null;
   variantOf: string | null;
+  /** Its own portrait framing (null or left out: automatic). */
+  portrait?: PortraitFraming | null;
   npcOnly: boolean;
   playable: boolean;
 }
