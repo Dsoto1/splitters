@@ -508,6 +508,8 @@ export class GameSession {
   private ambience: AmbienceBed | null = null;
   /** The listener's room and the rooms sounds come from (audio/roomEcho.ts): the indoor bed and the room echoes. */
   readonly listenerRoom = new ListenerRoom((at) => this.view.roomShape(at));
+  /** Tests: hear the room from here instead of from the camera (the e2e flow walks the ear in and out of a room). */
+  roomEar: Vec3 | null = null;
   private readonly rooms = new RoomCache((at) => this.view.roomShape(at));
   private weatherKey = '';
   private readonly abort = new AbortController();
@@ -4853,7 +4855,7 @@ export class GameSession {
     // Fires crackle, gas hisses, a gravity field pulls and a flare burns while they last (their makers' active sounds).
     if (!document.hidden) this.activeSound.update(this.zones, shells, this.view.cameraPosition(), performance.now());
     else this.activeSound.stop();
-    this.listenerRoom.update(this.view.cameraPosition(), performance.now());
+    this.listenerRoom.update(this.roomEar ?? this.view.cameraPosition(), performance.now());
     if (!document.hidden) this.ambience?.update(this.view.weather.current, this.view.weather.stats.shelter, this.listenerRoom.level, performance.now());
     if (this.mounts) {
       const manned = this.seat ? this.mounts.mounts.get(this.seat[0]) : undefined;
