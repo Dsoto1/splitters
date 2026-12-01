@@ -58,6 +58,7 @@ import { fbxToDocument } from './fbx.mjs';
 import { fitHands } from './hands.mjs';
 import { bindRigid, bodySkin, fingerSkin, fixBodySkin, moveJoints } from './skinfix.mjs';
 import { keepArmsToArms } from './armweights.mjs';
+import { seatLegs } from './legseat.mjs';
 import { SIDE_DEPTH, capTears, cleanSkin, tearStretched } from './skinclean.mjs';
 import { addLowDetail } from './character-lod.mjs';
 import { clipSet, writeClipSet } from './clip-set.mjs';
@@ -332,6 +333,19 @@ async function readMeshy(file, ual, c) {
       for (const r of done.filter((d) => d.joint === name || d.joint.startsWith(`${name}_`)))
         console.log(`  rejoint: ${r.joint} moved ${cm(r.from, r.to)} cm ${out ? 'out past its place' : 'toward its parent'}, ${r.moved} vertices handed ${out ? 'back to the parent' : 'to it'} (limb radius ${(r.radius * 100).toFixed(1)} cm)`);
     }
+  }
+  // Hip and ankle joints re-seated from the skin (legseat.mjs; on unless `fixes.seat` is false): Meshy's auto-rig puts
+  // the hips out at the thighs' outer half and the ankles up the shin, which splayed the feet and tipped the soles.
+  // Only joints past their limits move, so a body on a human-like skeleton (The Dapper's) keeps its own.
+  if (c.seat !== false) {
+    const restAt = (v) => {
+      let p = [0, 0, 0];
+      for (let k = 0; k < 4; k++) if (W[v * 4 + k]) p = add(p, scale(verts.at(v, J[v * 4 + k])[0], W[v * 4 + k]));
+      return p;
+    };
+    const seat = seatLegs({ count: verts.count, at: restAt, J, W, rest, rigOf: skel.rig ?? names.map((n) => JOINT_MAP[n]), opts: c.seat ?? {} });
+    const cm = (a, b) => ((Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) * 180) / seat.height).toFixed(1);
+    for (const r of seat.moved) console.log(`  seat: ${r.joint} moved ${cm(r.from, r.to)} cm at 1.8 m (${r.why})${r.handed ? `, ${r.handed} vertices eased from the foot to the shin` : ''}`);
   }
   // `fixes.plugs` (plugs.mjs) on a rigged download: the closed shapes go in in the download's own pose (after any
   // rejoint), each new vertex skinned as the download's vertex nearest it, so a plug moves with the skin round it.
