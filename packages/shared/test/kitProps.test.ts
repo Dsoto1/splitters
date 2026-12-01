@@ -40,7 +40,8 @@ const NO_COLLISION = new Set([
   'kit.sign.cone', 'kit.sign.cone_slim',
   // St. John's step 8b (tools/content/kit/library.mjs): roofs set on walls, windows drawn on a wall, an arch in a wall
   // that is stepped behind it, a lantern hung overhead, rugs lying on the floor.
-  'kit.roof.spire_faceted', 'kit.roof.ridge_bay', 'kit.roof.gable_swept', 'kit.window.leaded', 'kit.window.leaded_band', 'kit.wall.arch_parabola', 'kit.lamp.lantern_hanging', 'kit.library.rug', 'kit.library.runner',
+  // (The library's roofs collide since step 9: as steps of slabs inside the walls' line, so a player stands on them.)
+  'kit.window.leaded', 'kit.window.leaded_band', 'kit.wall.arch_parabola', 'kit.lamp.lantern_hanging', 'kit.library.rug', 'kit.library.runner',
   // St. John's steps 7-10 (tools/content/kit/campus.mjs): drawn on a wall or a floor, or hung high (the wall, floor or
   // water does the colliding).
   'kit.window.stained', 'kit.window.rose', 'kit.sign.crest_floor', 'kit.sign.crest_wall', 'kit.sign.honours', 'kit.roof.vault_bay', 'kit.sport.court_lines', 'kit.sport.hoop_wall', 'kit.sport.pool_lanes',
@@ -67,8 +68,6 @@ const NO_COLLISION = new Set([
   'kit.sign.clock_face',
   // St. John's step 7d (the mess hall's kit): hung pieces and pieces drawn on a wall's face.
   'kit.roof.timber_bay',
-  // St. John's 11 (Memorial Hall's rounded corners): roofs set on walls.
-  'kit.roof.spire_round', 'kit.roof.hip_round',
   'kit.lamp.chandelier_bowl',
   'kit.board.flags',
   'kit.wall.panel_window',

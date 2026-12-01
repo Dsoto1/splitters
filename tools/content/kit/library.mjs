@@ -87,7 +87,8 @@ function pyramidBoxes(A, fin, fup, top, W, zc = 0, back = false, oh = 0.7) {
   }
   // The point's own slab where the rings close.
   boxes.push([-0.3, Math.max(0, top - 0.6), zc - 0.3, 0.3, top, back ? zc - 0.01 : zc + 0.3]);
-  return boxes.map((b) => b.map((v) => Math.round(v * 1000) / 1000));
+  // (The innermost ring's side boxes have no depth where the ring closes: the front and back boxes cover it.)
+  return boxes.map((b) => b.map((v) => Math.round(v * 1000) / 1000)).filter((b) => b[3] > b[0] && b[4] > b[1] && b[5] > b[2]);
 }
 
 // ---------------------------------------------------------------- the faceted spire
