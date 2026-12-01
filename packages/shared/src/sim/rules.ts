@@ -231,6 +231,11 @@ export interface MatchRules extends CombatRules {
    * map's own (MapDocument.weather). Fixed for a match: a change from the Host tab plays from the next one.
    */
   weather?: string;
+  /**
+   * The day cycle the host chose (map/dayCycle.ts): 0 off (the time fixed), else a whole day in this many real minutes.
+   * Absent: the map's own (MapDocument.dayCycle). A change from the Host tab plays from the next match.
+   */
+  dayCycle?: number;
 }
 
 /**

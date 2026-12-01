@@ -7,7 +7,7 @@ import { HemisphericLight } from '@babylonjs/core/Lights/hemisphericLight';
 import { DirectionalLight } from '@babylonjs/core/Lights/directionalLight';
 import { CreateGround } from '@babylonjs/core/Meshes/Builders/groundBuilder';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
-import { BODY_SIZES, PLAYER, getWeapon } from '@tiletrigger/shared';
+import { BODY_SIZES, PLAYER, getWeapon, seesInDarkByTheme } from '@tiletrigger/shared';
 import { CharacterLibrary } from '../content/characters.ts';
 import { ModelLibrary } from '../content/models.ts';
 import { CharacterAnimator, type MotionState } from '../game/characterAnimator.ts';
@@ -424,6 +424,7 @@ export async function openCharacterManager(engine: AbstractEngine, canvas: HTMLC
       <label>Blood <select id="cm-blood">${BLOODS.map((b) => opt(b, b[0]!.toUpperCase() + b.slice(1), b === f.blood)).join('')}</select>${was('blood')}</label>
       <label>Voice <select id="cm-voice">${VOICES.map((v) => opt(v, VOICE_LABELS[v] ?? v, v === (f.voice ?? 'auto'))).join('')}</select>${was('voice', VOICE_LABELS[c.voice ?? 'auto'])}<small>Kept for the character voices to come: nothing speaks yet.</small></label>
       <label>Bot names <select id="cm-name-theme">${opt('auto', 'By its row', !f.nameTheme)}${NAME_THEME_CHOICES.map((t) => opt(t.id, t.label, t.id === f.nameTheme)).join('')}</select>${was('nameTheme', NAME_THEME_CHOICES.find((t) => t.id === c.nameTheme)?.label ?? 'by its row')}<small>What kind of creature its bots are named as.</small></label>
+      <label>Sees in the dark <select id="cm-sees-dark">${opt('auto', `By its type (${seesInDarkByTheme({ nameTheme: f.nameTheme ?? undefined, group: (f.group ?? undefined) as never }) ? 'yes' : 'no'})`, f.seesInDark === null || f.seesInDark === undefined)}${opt('yes', 'Yes', f.seesInDark === true)}${opt('no', 'No', f.seesInDark === false)}</select>${was('seesInDark', c.seesInDark === null ? 'by its type' : c.seesInDark ? 'yes' : 'no')}<small>Night sight when the day cycle brings the dark (machines, futuristic, night eyes). By its type: robots, aliens and cats.</small></label>
       <label>Bio <textarea id="cm-bio" maxlength="${TEXT_LIMITS.bio}">${esc(f.bio)}</textarea>${was('bio')}<small>Character Select's line about it.</small></label>
       <label>Movement <select id="cm-movement">${MOVEMENTS.map((m) => opt(m, MOVEMENT_LABELS[m], m === f.movement)).join('')}</select>${was('movement')}</label>
       <label>Variant of <select id="cm-variant-of">${opt('', '(a character of its own)', !f.variantOf)}${bases.map((b) => opt(b.look, b.name, b.look === f.variantOf)).join('')}${f.variantOf && !bases.some((b) => b.look === f.variantOf) ? opt(f.variantOf, all.get(f.variantOf)?.name ?? f.variantOf, true) : ''}</select>${was('variantOf')}</label>
@@ -450,6 +451,7 @@ export async function openCharacterManager(engine: AbstractEngine, canvas: HTMLC
     else if (t.id === 'cm-blood') change(look, (e) => ({ ...e, blood: v }));
     else if (t.id === 'cm-voice') change(look, (e) => ({ ...e, voice: v }));
     else if (t.id === 'cm-name-theme') change(look, (e) => ({ ...e, nameTheme: v }));
+    else if (t.id === 'cm-sees-dark') change(look, (e) => ({ ...e, seesInDark: v as CharacterEdit['seesInDark'] }));
     else if (t.id === 'cm-bio') change(look, (e) => ({ ...e, bio: v }));
     else if (t.id === 'cm-movement') change(look, (e) => ({ ...e, movement: v as CharacterEdit['movement'] }));
     else if (t.id === 'cm-variant-of') {
@@ -511,6 +513,7 @@ export async function openCharacterManager(engine: AbstractEngine, canvas: HTMLC
       if (e.branch) parts.push(`branch ${e.branch}`);
       for (const k of ['size', 'blood', 'voice', 'movement'] as const) if (e[k] !== undefined) parts.push(`${k} ${e[k]}`);
       if (e.nameTheme !== undefined) parts.push(`bot names ${e.nameTheme}`);
+      if (e.seesInDark !== undefined) parts.push(`sees in the dark ${e.seesInDark === 'auto' ? 'by its type' : e.seesInDark}`);
       if (e.bio !== undefined) parts.push('a new bio');
       if (e.variantOf !== undefined) parts.push(e.variantOf ? `a variant of ${CHARACTERS.get(e.variantOf)?.name ?? e.variantOf}` : 'its own character');
       if (e.variant !== undefined) parts.push(e.variant ? `variant label "${e.variant}"` : 'no variant label');

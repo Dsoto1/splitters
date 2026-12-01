@@ -269,6 +269,8 @@ const RULES = [
   // Reduce flashing (the setting, steady lightning, the hurt vignette): its check, and where else they show.
   // Weather (map format v34): MapMaker's preview and TEST (editorenv), its moments in the flicker check.
   [/^packages\/client\/src\/(weatherVisuals|game\/weatherAudio)\.ts$/, ['editorenv', ...FLASHING_FLOWS], ['client']],
+  // The day cycle (game/dayCycleView.ts): MapMaker's Day cycle and its checks in play (editorenv), and the flicker check's dusk.
+  [/^packages\/client\/src\/game\/dayCycleView\.ts$/, ['editorenv', ...FLASHING_FLOWS], ['client']],
   // Hold to use (the ring) and the low-health warning: its check in `arsenal` (holdUseChecks), and its moment in the flicker check.
   [/^packages\/client\/src\/game\/lowHealth\.ts$/, ['arsenal', ...FLASHING_FLOWS], ['client']],
   // A blast seen from inside (its pieces' near fade, the haze): blastview, and the flicker check's `inside`.

@@ -10,6 +10,7 @@ import { validBotCast } from '../content/botThemes.ts';
 import { SCORE_LIMIT_MAX, isGameMode, type GameMode } from '../sim/rules.ts';
 import { isWeaponSetId } from '../sim/weaponSetDefs.ts';
 import { isWeatherChoice } from '../map/weather.ts';
+import { cleanDayCycle } from '../map/dayCycle.ts';
 import type { PlayerInput } from '../sim/inputs.ts';
 
 /**
@@ -177,6 +178,11 @@ function parseHostCommand(raw: unknown): HostCommand | null {
       if (p.weaponSet !== undefined) {
         if (p.weaponSet !== null && !isWeaponSetId(p.weaponSet)) return null;
         rules.weaponSet = p.weaponSet;
+      }
+      // A day cycle: 0 off, a length, or null for the map's own.
+      if (p.dayCycle !== undefined) {
+        if (p.dayCycle !== null && p.dayCycle !== 0 && cleanDayCycle(p.dayCycle) === null) return null;
+        rules.dayCycle = p.dayCycle === null || p.dayCycle === 0 ? p.dayCycle : cleanDayCycle(p.dayCycle);
       }
       // A weather by name, or null for the map's own.
       if (p.weather !== undefined) {

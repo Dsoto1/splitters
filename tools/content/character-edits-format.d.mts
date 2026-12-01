@@ -3,6 +3,7 @@ import type { PortraitFraming } from './portrait-framing.mjs';
 
 export const CHANGE_SET_FORMAT: 'tiletrigger.character-edits';
 export const CHANGE_SET_VERSION: 1;
+export const SEES_IN_DARK: readonly ('auto' | 'yes' | 'no')[];
 export const TEXT_LIMITS: { name: number; variant: number; note: number; bio: number };
 export const EDIT_KEYS: readonly string[];
 export type Size = 'small' | 'standard' | 'large';
@@ -24,6 +25,8 @@ export interface CharacterEdit {
   voice?: string;
   /** A bot name theme's id, or 'auto' (its row's). */
   nameTheme?: string;
+  /** Night sight in the dark: 'yes', 'no', or 'auto' (by its name theme). */
+  seesInDark?: 'auto' | 'yes' | 'no';
   bio?: string;
   movement?: Movement;
   variant?: string | null;
@@ -46,6 +49,8 @@ export interface CharacterInfo {
   blood: string;
   voice: string | null;
   nameTheme: string | null;
+  /** Its own night sight setting (null: by its name theme). */
+  seesInDark: boolean | null;
   bio: string;
   movement: Movement;
   variant: string | null;

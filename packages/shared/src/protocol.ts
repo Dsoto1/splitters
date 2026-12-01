@@ -145,6 +145,11 @@ export interface HostRulesPatch {
    * weather, so the pause menu offers none).
    */
   weather?: string | null;
+  /**
+   * The day cycle (MatchRules.dayCycle; map/dayCycle.ts): 0 off, else minutes a whole day; null for the map's own. Plays
+   * from the next match. Hosts that don't know it ignore it (their HostState.rules has none: the pause menu offers none).
+   */
+  dayCycle?: number | null;
 }
 
 /** The match's host settings, for the pause menu of whoever runs it. */
@@ -183,6 +188,8 @@ export interface HostState {
   mapWeaponSet?: string;
   /** The map's own weather, in a few words (map/weather.ts weatherLabel). */
   mapWeather?: string;
+  /** The map's own day cycle (minutes a whole day, 0: off; map/dayCycle.ts mapDayCycle). */
+  mapDayCycle?: number;
 }
 
 export interface PlayerSnapshot {

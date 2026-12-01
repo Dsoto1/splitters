@@ -1,4 +1,4 @@
-import { POWERUP_RULES, WEATHER_CHOICES, WEATHER_PRESETS, isWeatherChoice, BOT_TYPES, botTypesOf, castOfTypes, foldBotCast, DEFAULT_TEAMS, MAX_PLAYER_SLOTS, MAX_TEAMS, MAX_TEAM_SIZE, botCastLabel, changeTeamCount, evenTeams, getWeaponSet, isWeaponSetId, peopleAndBots, setTeamSize, weaponSetList, type FitItem, type FitTopic, type GameMode, type MatchLimits, type PlayerCap, type SetupFit, type SizePreset, type TeamChange } from '@tiletrigger/shared';
+import { DAY_CYCLE_LENGTHS, POWERUP_RULES, WEATHER_CHOICES, WEATHER_PRESETS, isWeatherChoice, BOT_TYPES, botTypesOf, castOfTypes, foldBotCast, DEFAULT_TEAMS, MAX_PLAYER_SLOTS, MAX_TEAMS, MAX_TEAM_SIZE, botCastLabel, changeTeamCount, evenTeams, getWeaponSet, isWeaponSetId, peopleAndBots, setTeamSize, weaponSetList, type FitItem, type FitTopic, type GameMode, type MatchLimits, type PlayerCap, type SetupFit, type SizePreset, type TeamChange } from '@tiletrigger/shared';
 
 /**
  * Match setup controls shared by Play → match setup and the host's pause
@@ -680,6 +680,21 @@ export function weatherSelect(value: string | undefined, mapLabel: string, onCha
   box.classList.add('wrap');
   return box;
 }
+
+/**
+ * Day cycle (map/dayCycle.ts): the map's own, off, or a length (minutes a whole day), as chips. `value`: undefined the
+ * map's own, 0 off; `mapMinutes`: the map's own (0 off), on the "Map" chip. IDs: `${id}` the row, each chip's
+ * data-value ('map', 'off' or the minutes).
+ */
+export function dayCycleSelect(value: number | undefined, mapMinutes: number, onChange: (v: number | undefined) => void, id?: string): HTMLElement {
+  const label = (m: number) => (m > 0 ? `${m} min` : 'Off');
+  const box = choice([['map', `Map (${label(mapMinutes)})`], ['off', 'Off'], ...DAY_CYCLE_LENGTHS.map((m) => [String(m), label(m)] as const)], value === undefined ? 'map' : value === 0 ? 'off' : String(value), (v) => onChange(v === 'map' ? undefined : v === 'off' ? 0 : Number(v)), id);
+  box.classList.add('wrap');
+  return box;
+}
+
+/** A day cycle in a few words: "Day cycle 24 min", "the map's", "off". */
+export const dayCycleLabel = (v: number | null | undefined): string => (v === null || v === undefined ? "the map's" : v === 0 ? 'off' : `${v} min`);
 
 /**
  * Weapon set (sim/weaponSets.ts): the map's default or any set, as chips, each one's line on hover. `value`: undefined
