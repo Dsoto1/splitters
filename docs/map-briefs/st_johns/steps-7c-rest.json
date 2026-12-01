@@ -1,12 +1,12 @@
 {
-  "$comment": "St. Jasper's 7c outside details, the rest (PLAN 4l F; the owner's photos 1 and 2, OWNER_NOTES_2026-11-21.md). The ordered MapMaker steps as the driver replayed them (Import; select the set piece; the set piece inspector's Options; the palette's search and a click on the result; a click in the 3D view looking straight down on the spot; Export). Ids are the map's as it stood on main (c0662c54) when the step was built; the placed props' ids are MapMaker's.",
+  "$comment": "St. Jasper's 7c outside details, the rest, redone against the owner's real photos (2026-11-30: photo 1 the DeKoven-Welles corner, photo 2 DeKoven's north end with the kiosk; PLAN 4v). The ordered MapMaker steps as the driver replayed them on main's map (Import; select the set piece; the set piece inspector's Options; the palette's search, a click on the result and a click in the 3D view looking straight down on the spot; for a set piece the inspector's X / Y / Level and its quick facing; Export). Ids are the map's on main (c0662c54); the placed ones are MapMaker's. The North front's windows need no step: Windows on every floor is the Stair End Bay (roof stair)'s first End front choice.",
   "steps": [
     {
       "op": "option",
-      "id": "setpiece_on14jx8cor",
-      "name": "walls",
-      "value": "door_north",
-      "what": "Welles's Refectory Bay at (4, -11), the mess hall's bay at the inside corner: Long walls, A door north: a round-arched doorway in the court wall (z -76, x 30.4 to 33.6), beside the porch (its south side 1.5 m off the wall; the way in clear from the west) (photo 1: the small arched door at the foot of the inside corner in the left wing)"
+      "id": "setpiece_5kz9fhe0dz",
+      "name": "sideDoor",
+      "value": "hooded",
+      "what": "The corner's Entrance Porch at (4, -9): Small door beside, Hooded door: a small shut oak door under a pointed stone hood on Welles's wall (z -76, x 31.1), between its sash window and the porch's buttress (photo 1: one small single door under a small arch at the foot of the inside corner)"
     },
     {
       "op": "place",
@@ -14,15 +14,43 @@
       "pick": "prop:env.conifer.spruce",
       "x": 24,
       "z": -64,
-      "what": "A Spruce in the court in front of the corner (photo 1: a tall conifer in the court), 12 m north of Welles's wall and 8.5 m west of the porch, clear of the cobbled walk (3 m off its middle). Placed as prop_xksviyerzx."
+      "what": "A Spruce in the court before the corner (photo 1: the tall conifer), clear of the cobbled walk. Placed as prop_xksviyerzx."
+    },
+    {
+      "op": "piece",
+      "search": "entrance porch",
+      "pick": "setpiece:setpiece.entrance_porch",
+      "x": 6,
+      "y": -3,
+      "z": 0,
+      "facing": 180,
+      "options": {
+        "head": "crenellated"
+      },
+      "what": "An Entrance Porch on DeKoven's north door (x 48, z -28), facing north, Head Crenellated (photo 2: a one-storey projecting entrance bay with its own battlement and a pointed-arch door). Placed as setpiece_rjf1ygdbb9."
     },
     {
       "op": "place",
       "search": "notice board",
       "pick": "prop:kit.board.notice",
-      "x": 42,
-      "z": -23.5,
-      "what": "A Notice Board (the shingle-roofed timber kiosk) on DeKoven's north forecourt, 4.5 m out from the north front and 6 m west of its door (photo 2: a small timber notice kiosk with a shingled roof by the walk). Placed as prop_rjf1ygdbb9."
+      "x": 52.3,
+      "z": -25.2,
+      "what": "The Notice Board (the shingle-roofed kiosk) east of the entrance bay, close to it and the front (photo 2: left of the entrance as seen from the drive). Placed as prop_q0lnag9pse."
+    },
+    {
+      "op": "place",
+      "search": "bin",
+      "pick": "prop:kit.bin.waste",
+      "x": 50.9,
+      "z": -23.6,
+      "what": "A Waste Bin between the kiosk and the walk (photo 2). Placed as prop_wrwi25r6yr."
+    },
+    {
+      "op": "option",
+      "id": "setpiece_rjf1ygdbb9",
+      "name": "form",
+      "value": "bay",
+      "what": "The north door's porch: Form, Entrance bay (photo 2's size: 3.4 m wide, one storey, crenellated, one dark oak door standing open in a 2 m pointed arch; the four-light window over it clear)."
     }
   ]
 }
