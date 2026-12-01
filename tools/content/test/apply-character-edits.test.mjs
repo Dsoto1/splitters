@@ -129,6 +129,18 @@ describe('character change sets: applying them', () => {
     expect('nameTheme' in manifest('meshy_abe')).toBe(false);
   });
 
+  it('sees in the dark (the day cycle\'s night sight): yes or no written in place, "auto" takes it away, anything else refused', () => {
+    expect(problemsOf({ 'core.abe': { seesInDark: 'maybe' } }).join()).toMatch(/\.seesInDark: one of auto, yes, no/);
+    const r = apply({ 'core.abe': { seesInDark: 'yes' } });
+    expect(r.problems).toEqual([]);
+    expect(manifest('meshy_abe').seesInDark).toBe(true);
+    expect(r.summary.join('\n')).toMatch(/sees in the dark by its name theme → yes/);
+    expect(apply({ 'core.abe': { seesInDark: 'no' } }).problems).toEqual([]);
+    expect(manifest('meshy_abe').seesInDark).toBe(false);
+    expect(apply({ 'core.abe': { seesInDark: 'auto' } }).problems).toEqual([]);
+    expect('seesInDark' in manifest('meshy_abe')).toBe(false);
+  });
+
   it('a glider rolls; variants are made and undone', () => {
     const plain = pick((m) => m.use !== 'npc' && !m.variant && !m.variantOf && !m.npcOnly && m.group === 'historical' && m.look !== 'core.abe' && !m.locomotion);
     expect(apply({ [plain.look]: { movement: 'glider', variantOf: 'core.abe', variant: 'Tall hat' }, 'core.abe': { variant: 'Classic' } }).problems).toEqual([]);

@@ -10,7 +10,7 @@
 // bots' and the NPC roles' names, variants and their bases, rows), then every manifest check
 // (tools/content/character-manifests.mjs) on the manifests as the set would leave them, and writes nothing if anything
 // is wrong. Then it writes:
-//   content/characters/<id>.json              name, group, branch, size, blood, voice, nameTheme, bio, locomotion, variant,
+//   content/characters/<id>.json              name, group, branch, size, blood, voice, nameTheme, seesInDark, bio, locomotion, variant,
 //                                             variantOf
 //   packages/shared/src/content/looks.ts      CHARACTER_NEIGHBOURS (a dragged row becomes one list in the owner's order),
 //                                             RETIRED_LOOKS (a removed look → its replacement; older entries that led
@@ -97,6 +97,7 @@ export const infoOf = (m, retired = new Set()) => ({
   blood: m.blood,
   voice: m.voice ?? null,
   nameTheme: m.nameTheme ?? null,
+  seesInDark: typeof m.seesInDark === 'boolean' ? m.seesInDark : null,
   bio: m.bio ?? '',
   movement: movementOf(m.locomotion),
   variant: m.variant ?? null,
@@ -166,6 +167,11 @@ export function applyToManifest(file, e) {
   if (to.nameTheme !== was.nameTheme) {
     lines.push(`name theme ${was.nameTheme ?? "its row's"} → ${to.nameTheme ?? "its row's"}`);
     f = to.nameTheme ? withKey(f, 'nameTheme', to.nameTheme, ['bio', 'body']) : without(f, 'nameTheme');
+  }
+  if (to.seesInDark !== was.seesInDark) {
+    const say = (v) => (v === null ? 'by its name theme' : v ? 'yes' : 'no');
+    lines.push(`sees in the dark ${say(was.seesInDark)} → ${say(to.seesInDark)}`);
+    f = to.seesInDark === null ? without(f, 'seesInDark') : withKey(f, 'seesInDark', to.seesInDark, ['bio', 'body']);
   }
   if (to.bio !== was.bio) {
     lines.push(`bio "${to.bio}"`);

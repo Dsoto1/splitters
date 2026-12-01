@@ -4,11 +4,15 @@ import { botSetLabel, sameBotSet, validateBotSet } from './botSet.ts';
 import { botCastLabel, validBotCast } from '../content/botThemes.ts';
 import { getWeaponSet, isWeaponSetId, mapWeaponSet } from './weaponSetDefs.ts';
 import { isWeatherChoice, mapWeather, weatherLabel } from '../map/weather.ts';
+import { cleanDayCycle, mapDayCycle } from '../map/dayCycle.ts';
 import { MAX_PLAYER_SLOTS } from './constants.ts';
 import { BREAKTHROUGH_POOL, BREAKTHROUGH_POOL_MAX, BREAKTHROUGH_SECTOR_SECONDS, SCORE_LIMIT_MAX, type MatchRules } from './rules.ts';
 import { teamCount, teamsLabel, withPending } from './hostRules.ts';
 import { validateTeamSizes } from './matchSetup.ts';
 import type { BotFiller, Match } from './match.ts';
+
+/** A host's day cycle as the Host tab holds it: 0 off, a length, or null for the map's own. */
+const hostDayCycle = (v: number | null | undefined): number | null => (v === 0 ? 0 : (cleanDayCycle(v) ?? null));
 
 /** Whoever runs the match: "Host" in a browser-hosted match, "Admin" on a dedicated server. */
 export type HostTitle = 'Host' | 'Admin';
@@ -50,8 +54,8 @@ export class HostControl {
     if (!Object.keys(this.pending).length) return;
     // (The weapon set never waits: it plays at once.)
     const { weaponSet: _set, ...p } = this.pending;
-    const { weather, ...q } = p;
-    this.match.setRules({ ...q, ...(p.friendlyFire === 'off' ? { friendlyFire: undefined } : {}), ...(weather !== undefined ? { weather: weather ?? undefined } : {}) });
+    const { weather, dayCycle, ...q } = p;
+    this.match.setRules({ ...q, ...(p.friendlyFire === 'off' ? { friendlyFire: undefined } : {}), ...(weather !== undefined ? { weather: weather ?? undefined } : {}), ...(dayCycle !== undefined ? { dayCycle: dayCycle ?? undefined } : {}) });
     this.pending = {};
     this.onNextRules?.();
   }
@@ -72,7 +76,7 @@ export class HostControl {
       teamNames: this.match.teams?.map((t) => t.name) ?? [],
       teamColors: this.match.teams?.map((t) => t.color) ?? [],
       sizes: teams ? Array.from({ length: teams }, (_, i) => sizes[i] ?? Math.max(1, Math.round(this.fill / teams))) : [],
-      rules: { scoreLimit: r.scoreLimit, timeLimitSeconds: r.timeLimitSeconds, friendlyFire: r.friendlyFire ?? 'off', respawnDelayTicks: r.respawnDelayTicks, mixPickups: !!r.mixPickups, dropWeapons: r.dropWeapons !== false, breakthroughPool: r.breakthroughPool ?? BREAKTHROUGH_POOL, breakthroughSectorSeconds: r.breakthroughSectorSeconds ?? BREAKTHROUGH_SECTOR_SECONDS, breakthroughSwap: !!r.breakthroughSwap, weaponSet: isWeaponSetId(r.weaponSet) ? r.weaponSet : null, weather: isWeatherChoice(r.weather) ? r.weather : null },
+      rules: { scoreLimit: r.scoreLimit, timeLimitSeconds: r.timeLimitSeconds, friendlyFire: r.friendlyFire ?? 'off', respawnDelayTicks: r.respawnDelayTicks, mixPickups: !!r.mixPickups, dropWeapons: r.dropWeapons !== false, breakthroughPool: r.breakthroughPool ?? BREAKTHROUGH_POOL, breakthroughSectorSeconds: r.breakthroughSectorSeconds ?? BREAKTHROUGH_SECTOR_SECONDS, breakthroughSwap: !!r.breakthroughSwap, weaponSet: isWeaponSetId(r.weaponSet) ? r.weaponSet : null, weather: isWeatherChoice(r.weather) ? r.weather : null, dayCycle: hostDayCycle(r.dayCycle) },
       pending: { ...this.pending },
       botSet: this.bots.botSet,
       ...(this.bots.botSet && !this.bots.hostSet ? { mapBots: true } : {}),
@@ -80,6 +84,7 @@ export class HostControl {
       mapCast: validBotCast(this.match.map.botCast),
       mapWeaponSet: mapWeaponSet(this.match.map),
       mapWeather: weatherLabel(mapWeather(this.match.map)),
+      mapDayCycle: mapDayCycle(this.match.map),
     };
   }
 
@@ -101,6 +106,8 @@ export class HostControl {
       if (r.breakthroughSwap !== undefined) p.breakthroughSwap = r.breakthroughSwap;
       // The weather waits for the next match (it is fixed while one plays); null is the map's own.
       if (r.weather !== undefined) p.weather = isWeatherChoice(r.weather) ? r.weather : null;
+      // So does the day cycle (0 off; null the map's own).
+      if (r.dayCycle !== undefined) p.dayCycle = hostDayCycle(r.dayCycle);
       // Mixing up weapon pickups needs no restart: the pickups roll (or go back) at once.
       let mixed: string | undefined;
       if (r.mixPickups !== undefined && r.mixPickups !== !!this.match.rules.mixPickups) {
@@ -123,7 +130,7 @@ export class HostControl {
       this.pending = { ...this.pending, ...p };
       // Back to what's playing now: nothing waits.
       const now = this.match.rules;
-      const current = (k: keyof HostRulesPatch) => (k === 'friendlyFire' ? (now.friendlyFire ?? 'off') : k === 'breakthroughPool' ? (now.breakthroughPool ?? BREAKTHROUGH_POOL) : k === 'breakthroughSectorSeconds' ? (now.breakthroughSectorSeconds ?? BREAKTHROUGH_SECTOR_SECONDS) : k === 'breakthroughSwap' ? !!now.breakthroughSwap : k === 'weather' ? (isWeatherChoice(now.weather) ? now.weather : null) : now[k]);
+      const current = (k: keyof HostRulesPatch) => (k === 'friendlyFire' ? (now.friendlyFire ?? 'off') : k === 'breakthroughPool' ? (now.breakthroughPool ?? BREAKTHROUGH_POOL) : k === 'breakthroughSectorSeconds' ? (now.breakthroughSectorSeconds ?? BREAKTHROUGH_SECTOR_SECONDS) : k === 'breakthroughSwap' ? !!now.breakthroughSwap : k === 'weather' ? (isWeatherChoice(now.weather) ? now.weather : null) : k === 'dayCycle' ? hostDayCycle(now.dayCycle) : now[k]);
       for (const k of Object.keys(this.pending) as (keyof HostRulesPatch)[]) if (current(k) === this.pending[k]) delete this.pending[k];
       if (Object.keys(p).length) return { notice: `${mixed ? `${mixed}; ` : ''}${who} changed the rules for the next match` };
       return mixed ? { notice: mixed } : {};

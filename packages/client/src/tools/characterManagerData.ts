@@ -42,6 +42,7 @@ interface Manifest {
   blood: string;
   voice?: string;
   nameTheme?: string;
+  seesInDark?: boolean;
   locomotion?: string;
   variant?: string;
   variantOf?: string;
@@ -74,6 +75,7 @@ export const CHARACTERS: ReadonlyMap<string, Character> = new Map(
         blood: m.blood,
         voice: m.voice ?? null,
         nameTheme: m.nameTheme ?? null,
+        seesInDark: typeof m.seesInDark === 'boolean' ? m.seesInDark : null,
         bio: m.bio ?? '',
         movement: movementOf(m.locomotion),
         variant: m.variant ?? null,
@@ -162,7 +164,7 @@ export function cleanRows(edits: Edits, rows: Rows): Rows {
 /** An edit with what the page saw before it (`was`), for whoever reviews the change set. */
 function withWas(c: Character, e: CharacterEdit): CharacterEdit {
   const was: Record<string, unknown> = {};
-  for (const k of ['name', 'group', 'branch', 'size', 'blood', 'voice', 'nameTheme', 'bio', 'movement', 'variant', 'variantOf'] as const) if (e[k] !== undefined) was[k] = c[k] ?? null;
+  for (const k of ['name', 'group', 'branch', 'size', 'blood', 'voice', 'nameTheme', 'seesInDark', 'bio', 'movement', 'variant', 'variantOf'] as const) if (e[k] !== undefined) was[k] = c[k] ?? null;
   const { was: _old, ...rest } = e;
   return Object.keys(was).length ? { ...rest, was } : rest;
 }
@@ -186,6 +188,7 @@ export function tidy(c: Character, e: CharacterEdit): CharacterEdit | undefined 
   if (e.blood !== undefined && e.blood !== c.blood) out.blood = e.blood;
   if (e.voice !== undefined && (e.voice === 'auto' ? null : e.voice) !== c.voice) out.voice = e.voice;
   if (e.nameTheme !== undefined && (e.nameTheme === 'auto' ? null : e.nameTheme) !== c.nameTheme) out.nameTheme = e.nameTheme;
+  if (e.seesInDark !== undefined && (e.seesInDark === 'auto' ? null : e.seesInDark === 'yes') !== c.seesInDark) out.seesInDark = e.seesInDark;
   if (e.bio !== undefined && e.bio.trim() && e.bio.trim().replace(/\s+/g, ' ') !== c.bio) out.bio = e.bio;
   if (e.movement !== undefined && e.movement !== c.movement) out.movement = e.movement;
   if (e.variant !== undefined && (e.variant?.trim() || null) !== c.variant) out.variant = e.variant?.trim() ? e.variant : null;

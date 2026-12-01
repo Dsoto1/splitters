@@ -62,6 +62,21 @@ export class BorderVisuals {
   private scatters: EnvScatter[] = [];
   /** Settles once the instanced models (trees, facades) of the latest build are in. */
   ready: Promise<void> = Promise.resolve();
+  /**
+   * The match's day cycle is on (game/dayCycleView.ts; set before update): the skyline is built by day and its lit
+   * windows glow by setNightGlow.
+   */
+  cycling = false;
+  private glowMats: StandardMaterial[] = [];
+  private glow = 0;
+
+  /** Day cycle: how lit the skyline's windows are (0 by day, 1 at night; eased by the caller). */
+  setNightGlow(k: number): void {
+    this.glow = k;
+    // By day the blocks keep their faint lift (0.08 grey, as built by day); by night the lit windows.
+    for (const m of this.glowMats) m.emissiveColor.set(0.08 + (1 - 0.08) * k, 0.08 + (0.85 - 0.08) * k, 0.08 + (0.6 - 0.08) * k);
+  }
+
   /** What the last build made: meshes (draw calls before materials split them) and instances. */
   stats = { meshes: 0, instances: 0, vertices: 0 };
 
@@ -124,6 +139,7 @@ export class BorderVisuals {
     for (const t of this.textures) t.dispose();
     for (const sc of this.scatters) sc.dispose();
     this.scatters = [];
+    this.glowMats = [];
     this.textures = [];
     this.meshes = [];
     this.nodes = [];
@@ -304,10 +320,18 @@ export class BorderVisuals {
         }
       });
     }
-    const tex = windows(this.scene, ctx.night);
+    // Under a day cycle the blocks are built by day and their lit windows glow in at dusk (setNightGlow).
+    const tex = windows(this.scene, ctx.night && !this.cycling);
     this.textures.push(tex);
     const mat = this.material('blocks', { texture: tex, spec: 0.1 });
-    if (ctx.night) {
+    if (this.cycling) {
+      const lit = windows(this.scene, true);
+      this.textures.push(lit);
+      mat.emissiveTexture = lit;
+      mat.emissiveColor = new Color3();
+      this.glowMats.push(mat);
+      this.setNightGlow(this.glow);
+    } else if (ctx.night) {
       mat.emissiveTexture = mat.diffuseTexture;
       mat.emissiveColor = new Color3(1, 0.85, 0.6);
     } else mat.emissiveColor = new Color3(0.08, 0.08, 0.08);

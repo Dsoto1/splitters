@@ -223,6 +223,10 @@ export class ScenarioVisuals {
     // glow material, and their fixtures are merged into a few meshes below.
     const targets = map && !this.opts.editor ? logicTargets(map.logic) : null;
     this.fixedLights = new Set(targets ? entities.filter((e) => e.kind === 'light' && !targets.has(e.id) && !e.off && !e.blink).map((e) => e.id) : []);
+    // Day cycle: the steady outdoor lamps (no logic aims at them) switch at dusk and dawn, so each has its own glow.
+    this.dayLampIds = new Set(this.outdoorLamp ? entities.filter((e): e is LightEntity => e.kind === 'light' && this.fixedLights.has(e.id) && this.outdoorLamp!(e)).map((e) => e.id) : []);
+    for (const id of this.dayLampIds) this.fixedLights.delete(id);
+    this.dayLamps = [];
     const fixtures: Mesh[] = [];
     const still: Mesh[] = [];
     // Glass blocks a mover carries move with it, so they are drawn one by one (block()); every other pane is instanced.
@@ -978,6 +982,25 @@ export class ScenarioVisuals {
    */
   private lights: ClusteredLightContainer | null | undefined;
 
+  /**
+   * Day cycle (game/dayCycleView.ts; set before build): which lights are outdoor lamps, lit only from dusk to dawn
+   * (null: none switch, as without a cycle).
+   */
+  outdoorLamp: ((e: LightEntity) => boolean) | null = null;
+  private dayLampIds: Set<string> = new Set();
+  private dayLamps: ((k: number) => void)[] = [];
+  private dayLampLevel = 1;
+  /** How many lights switch with the day cycle (tests). */
+  get dayLampCount(): number {
+    return this.dayLamps.length;
+  }
+
+  /** Day cycle: the outdoor lamps' level (0 by day, 1 at night; eased by the caller). */
+  setDayLamps(k: number): void {
+    this.dayLampLevel = k;
+    for (const f of this.dayLamps) f(k);
+  }
+
   /** The lamps of the map being built (the light mask is sized to them: clusteredLights.ts). */
   private lampCount = 0;
   /** How the light mask is laid out (tests and the performance report read it). */
@@ -1195,6 +1218,16 @@ export class ScenarioVisuals {
         light.intensity = e.intensity * level;
       }
     };
+    if (this.dayLampIds.has(e.id)) {
+      // Dusk to dawn: the lamp's light and glow at the cycle's level (its fixture keeps a faint glow by day).
+      const set = (k: number) => {
+        if (light) light.intensity = e.intensity * k;
+        if (ownGlow) ownGlow.emissiveColor = color.scale(Math.max(0.08, 1.4 * k));
+      };
+      this.dayLamps.push(set);
+      root.onDisposeObservable.addOnce(() => (this.dayLamps = this.dayLamps.filter((f) => f !== set)));
+      queueMicrotask(() => set(this.dayLampLevel));
+    }
     if (!container) return { root, update };
     light = new PointLight(`${name}_light`, offset, this.scene);
     light.parent = root;
@@ -1209,6 +1242,7 @@ export class ScenarioVisuals {
     }
     container.addLight(light);
     const lit = light;
+
     root.onDisposeObservable.addOnce(() => {
       container.removeLight(lit);
       lit.dispose();
