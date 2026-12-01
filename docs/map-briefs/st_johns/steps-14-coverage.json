@@ -1,0 +1,7 @@
+{
+  "$comment": "The coverage map (maps/test_coverage.json: one of every shipped piece) gets St. Jasper's step 14's new pieces, placed through MapMaker (the palette's search, a click in the 3D view, the inspector's X / Y / Level; Export), on free cells.",
+  "steps": [
+    {"op": "piece", "search": "gym front", "pick": "setpiece:setpiece.gym_front", "x": -18, "y": -14, "z": 0, "what": "A Gym Front"},
+    {"op": "piece", "search": "pool locker wing", "pick": "setpiece:setpiece.pool_locker_wing", "x": -19, "y": -9, "z": 0, "what": "A Pool Locker Wing"}
+  ]
+}

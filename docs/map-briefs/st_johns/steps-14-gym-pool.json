@@ -1,0 +1,429 @@
+{
+  "$comment": "St. Jasper's step 14, the gym and pool's second pass (the owner, 2026-12-01: move the gym and pool south to meet the tree line by the road, the pool flush with the gym with locker rooms between and a seating gallery over them, more to the pool, the gym's front end; OWNER_NOTES_2026-11-21). The ordered MapMaker steps as the driver replays them (Import; a set piece selected and the inspector's X / Y / Level, options and Delete; the palette's search, a click in the 3D view and the inspector; the Terrain tool's Flatten; an entity's X / Y / Z; Export). No ids: each target is found in the map being edited (a set piece by its piece and anchor cell, an entity by its model or kind nearest a point), so the steps replay on any base; replay without ?test=1.",
+  "steps": [
+    {
+      "op": "spdelete",
+      "findAll": [
+        {
+          "piece": "setpiece.gym_entrance",
+          "at": [
+            14,
+            3,
+            0
+          ]
+        }
+      ],
+      "what": "The west Gym Entrance out (the Gym Front takes its place, two cells south)"
+    },
+    {
+      "op": "spmove",
+      "find": {
+        "piece": "setpiece.gym_bay",
+        "at": [
+          15,
+          3,
+          0
+        ]
+      },
+      "to": [
+        15,
+        1,
+        0
+      ],
+      "what": "Gym Bay 15 two cells south (y 3 to 1): toward the line of trees by the road"
+    },
+    {
+      "op": "spmove",
+      "find": {
+        "piece": "setpiece.gym_bay",
+        "at": [
+          16,
+          3,
+          0
+        ]
+      },
+      "to": [
+        16,
+        1,
+        0
+      ],
+      "what": "Gym Bay 16 two cells south (y 3 to 1): toward the line of trees by the road"
+    },
+    {
+      "op": "spmove",
+      "find": {
+        "piece": "setpiece.gym_bay",
+        "at": [
+          17,
+          3,
+          0
+        ]
+      },
+      "to": [
+        17,
+        1,
+        0
+      ],
+      "what": "Gym Bay 17 two cells south (y 3 to 1): toward the line of trees by the road"
+    },
+    {
+      "op": "spmove",
+      "find": {
+        "piece": "setpiece.gym_bay",
+        "at": [
+          18,
+          3,
+          0
+        ]
+      },
+      "to": [
+        18,
+        1,
+        0
+      ],
+      "what": "Gym Bay 18 two cells south (y 3 to 1): toward the line of trees by the road"
+    },
+    {
+      "op": "spmove",
+      "find": {
+        "piece": "setpiece.gym_entrance",
+        "at": [
+          19,
+          5,
+          0
+        ]
+      },
+      "to": [
+        19,
+        3,
+        0
+      ],
+      "what": "The east Gym Entrance (turned to face east) two cells south, (19, 5) to (19, 3)"
+    },
+    {
+      "op": "option",
+      "find": {
+        "piece": "setpiece.gym_entrance",
+        "at": [
+          19,
+          3,
+          0
+        ]
+      },
+      "name": "upper",
+      "value": "door",
+      "what": "Its Upper door: through the wall behind its balcony into the locker wing's gallery"
+    },
+    {
+      "op": "spmove",
+      "find": {
+        "piece": "setpiece.pool_hall",
+        "at": [
+          21,
+          3,
+          0
+        ]
+      },
+      "to": [
+        21,
+        1,
+        0
+      ],
+      "what": "The Pool Hall two cells south, (21, 3) to (21, 1)"
+    },
+    {
+      "op": "option",
+      "find": {
+        "piece": "setpiece.pool_hall",
+        "at": [
+          21,
+          1,
+          0
+        ]
+      },
+      "name": "entry",
+      "value": "west",
+      "what": "Pool Hall Entry: from a locker wing (west); no south door"
+    },
+    {
+      "op": "option",
+      "find": {
+        "piece": "setpiece.pool_hall",
+        "at": [
+          21,
+          1,
+          0
+        ]
+      },
+      "name": "fit",
+      "value": "matches",
+      "what": "Pool Hall Fittings: set for matches"
+    },
+    {
+      "op": "piece",
+      "search": "gym front",
+      "pick": "setpiece:setpiece.gym_front",
+      "x": 14,
+      "y": 1,
+      "z": 0,
+      "what": "The Gym Front at the west end (14, 1): hallway, weight room, office, washroom, mezzanine; limestone front, arched entrance, corner tower"
+    },
+    {
+      "op": "piece",
+      "search": "pool locker wing",
+      "pick": "setpiece:setpiece.pool_locker_wing",
+      "x": 20,
+      "y": 1,
+      "z": 0,
+      "what": "The Pool Locker Wing in the gap between the gym and the pool (20, 1): flush with both"
+    },
+    {
+      "op": "flatten",
+      "y": 0.15,
+      "radius": 6,
+      "points": [
+        [
+          104,
+          0
+        ],
+        [
+          110,
+          0
+        ],
+        [
+          116,
+          0
+        ],
+        [
+          122,
+          0
+        ],
+        [
+          128,
+          0
+        ],
+        [
+          134,
+          0
+        ],
+        [
+          140,
+          0
+        ],
+        [
+          146,
+          0
+        ],
+        [
+          152,
+          0
+        ],
+        [
+          158,
+          0
+        ],
+        [
+          164,
+          0
+        ],
+        [
+          170,
+          0
+        ],
+        [
+          176,
+          0
+        ],
+        [
+          182,
+          0
+        ],
+        [
+          188,
+          0
+        ],
+        [
+          104,
+          4
+        ],
+        [
+          110,
+          4
+        ],
+        [
+          116,
+          4
+        ],
+        [
+          122,
+          4
+        ],
+        [
+          128,
+          4
+        ],
+        [
+          134,
+          4
+        ],
+        [
+          140,
+          4
+        ],
+        [
+          146,
+          4
+        ],
+        [
+          152,
+          4
+        ],
+        [
+          158,
+          4
+        ],
+        [
+          164,
+          4
+        ],
+        [
+          170,
+          4
+        ],
+        [
+          176,
+          4
+        ],
+        [
+          182,
+          4
+        ],
+        [
+          188,
+          4
+        ]
+      ],
+      "what": "The Terrain tool's Flatten brush at 0.15 m along the new south side (z 0 and 4), so the ground meets the doors on that side",
+      "hold": 2000
+    },
+    {
+      "op": "move",
+      "find": {
+        "model": "env.broadleaf.oak",
+        "near": [
+          111.7,
+          4.9
+        ],
+        "r": 1
+      },
+      "to": [
+        111.7,
+        0.15,
+        -1.5
+      ],
+      "what": "The oak at the gym's south-west corner out of the Gym Front's corner, onto the tree line 5.5 m off the south wall"
+    },
+    {
+      "op": "move",
+      "find": {
+        "model": "env.broadleaf.oak",
+        "near": [
+          129.6,
+          4.2
+        ],
+        "r": 1
+      },
+      "to": [
+        129.6,
+        0.15,
+        -1.5
+      ],
+      "what": "The oak south of the gym onto the tree line"
+    },
+    {
+      "op": "move",
+      "find": {
+        "model": "env.broadleaf.oak",
+        "near": [
+          151.2,
+          3.5
+        ],
+        "r": 1
+      },
+      "to": [
+        151.2,
+        0.15,
+        -1.5
+      ],
+      "what": "The oak south of the gym onto the tree line"
+    },
+    {
+      "op": "move",
+      "find": {
+        "model": "env.broadleaf.maple",
+        "near": [
+          172.8,
+          2.7
+        ],
+        "r": 1
+      },
+      "to": [
+        172.8,
+        0.15,
+        -1.5
+      ],
+      "what": "The maple south of the pool onto the tree line"
+    },
+    {
+      "op": "move",
+      "find": {
+        "kind": "pickup",
+        "near": [
+          124,
+          30
+        ],
+        "r": 1
+      },
+      "to": [
+        124,
+        0.3,
+        14
+      ],
+      "what": "The shotgun with the court, by the west key"
+    },
+    {
+      "op": "move",
+      "find": {
+        "kind": "pickup",
+        "near": [
+          140,
+          26
+        ],
+        "r": 1
+      },
+      "to": [
+        140,
+        0.3,
+        10
+      ],
+      "what": "The large armour with the court, between the bleachers"
+    },
+    {
+      "op": "move",
+      "find": {
+        "kind": "pickup",
+        "near": [
+          165.75,
+          36
+        ],
+        "r": 1
+      },
+      "to": [
+        165.75,
+        1.8,
+        20
+      ],
+      "what": "The damage boost with the pool, on its west deck"
+    }
+  ]
+}
