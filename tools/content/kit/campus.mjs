@@ -651,7 +651,11 @@ export function vaultBayMesh(seed, size, g, look, level) {
   const rise = Math.min(g.rise ?? h - s0 - 0.1, h - s0 - 0.06);
   const R = (X * X + rise * rise) / (2 * rise);
   const yc = s0 + rise - R;
-  const n = level === 0 ? 24 : level === 1 ? 12 : 6;
+  // `planks` (the arch variants: the owner's gym photo, warm pale planks running the hall's length): the near level
+  // splits the boards into narrower planks of a few tones with a darker seam between them, the far ones keep 2 tones.
+  const planks = look.planks ?? 0;
+  const n = level === 0 ? (planks ? 24 * planks : 24) : level === 1 ? 12 : 6;
+  const tones = [1, 0.93, 0.86, 0.97, 0.9];
   const a0 = Math.asin(X / R);
   const at = (t, rr = R) => {
     const a = -a0 + 2 * a0 * t;
@@ -659,19 +663,29 @@ export function vaultBayMesh(seed, size, g, look, level) {
   };
   for (let i = 0; i < n; i++) {
     const [x0, y0] = at(i / n);
-    const [x1, y1] = at((i + 1) / n);
-    const c = level === 0 && i % 2 ? scale3(boards, 0.9) : boards;
+    let [x1, y1] = at((i + 1) / n);
+    const c = planks && level === 0 ? scale3(boards, tones[(i * 7 + seed) % tones.length]) : level === 0 && i % 2 ? scale3(boards, 0.9) : boards;
     // The boards, facing down into the room; the sheet roof a little over them, facing up.
     quadN(m, [x0, y0, -Z], [x1, y1, -Z], [x1, y1, Z], [x0, y0, Z], [-(x0 + x1) / 2, yc - (y0 + y1) / 2, 0], c);
+    if (planks && level === 0) {
+      // The seam at the plank's edge: a thin darker strip a hair under the boards.
+      const [sx0, sy0] = at(i / n, R - 0.004);
+      const [sx1, sy1] = at(i / n + 0.06 / (2 * a0 * R), R - 0.004);
+      quadN(m, [sx0, sy0, -Z], [sx1, sy1, -Z], [sx1, sy1, Z], [sx0, sy0, Z], [-(sx0 + sx1) / 2, yc - (sy0 + sy1) / 2, 0], scale3(boards, 0.55));
+    }
     const [u0, v0] = [x0, y0 + 0.06];
-    const [u1, v1] = [x1, y1 + 0.06];
+    let [u1, v1] = [x1, y1 + 0.06];
     quadN(m, [u0, v0, -Z], [u1, v1, -Z], [u1, v1, Z], [u0, v0, Z], [(u0 + u1) / 2, (v0 + v1) / 2 - yc, 0], sheet);
+    // (The end's gable and lunette keep the 24 segments however many planks: i steps over a whole strip.)
+    const step = planks && level === 0 ? planks : 1;
+    if (i % step) continue;
+    if (step > 1) [x1, y1] = at((i + step) / n), [u1, v1] = [x1, y1 + 0.06];
     if (g.ends === 'back' && g.lunette) {
       // A lunette (the owner's gym photo: a big half-round window in the end under the vault): the segment glazed in
       // pale glass, both faces, a hair inside the gable's plane, with mullions over it (below).
       const glass = hex(look.glass ?? '#bcd3dc');
       const [g0, h0] = at(i / n, R - 0.35);
-      const [g1, h1] = at((i + 1) / n, R - 0.35);
+      const [g1, h1] = at((i + step) / n, R - 0.35);
       for (const dir of [-1, 1]) triN(m, [0, s0 + 0.35, -Z + 0.01 + dir * 0.011], [g0, Math.max(s0 + 0.35, h0), -Z + 0.01 + dir * 0.011], [g1, Math.max(s0 + 0.35, h1), -Z + 0.01 + dir * 0.011], [0, 0, dir], glass);
     }
     if (g.ends === 'back') {
@@ -692,7 +706,7 @@ export function vaultBayMesh(seed, size, g, look, level) {
   }
   if (level >= 2) return m;
   if (g.rib === 'arch') {
-    // An arched rib in place of the truss (the owner's gym photo: pale concrete arches under the boards, no tie):
+    // An arched rib in place of the truss (the owner's gym photo: arched ribs of darker wood under the boards, no tie):
     // a deep rib following the vault across the bay's middle, and the lamps hung from it on rods.
     const rib = hex(look.rib ?? '#e6e1d6');
     const zt = g.at ?? 0;

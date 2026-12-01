@@ -67,10 +67,11 @@
       "id": "kit.roof.vault_bay",
       "displayName": "Vault Bay (truss)",
       "category": "Industrial",
-      "assetVersion": 2,
+      "assetVersion": 3,
       "notes": {
         "1": "First version (St. John's step 10, photos 2 and 3: the gym's barrel vault on steel trusses): one 8 m bay of a barrel-vaulted roof 24 m across: the boarded underside rising 2.3 m from springing to crown with a sheet roof over it (so a hall left open at the top is roofed by it), a steel bowstring truss across the bay's middle, four pendant lamp shades hung from its tie (looks only: a set piece's light gives the light). Its springing is 1.6 m over its foot: place the foot 1.6 m under the walls' top. Variant end fills the vault's end on -z (the gable over a hall's end wall). Collides as nothing.",
-        "2": "Arched variants (St. Jasper's gym, the owner's photo: pale concrete arches under the boards): `arch` an arched rib across the bay's middle in place of the steel truss, the lamps hung from it; `arch_end` the same with the vault's end filled. Their boards paler (maple); `arch_end` glazes the end under the vault as a lunette (pale glass, mullions every 1.6 m, a sill)."
+        "2": "Arched variants (St. Jasper's gym, the owner's photo: pale concrete arches under the boards): `arch` an arched rib across the bay's middle in place of the steel truss, the lamps hung from it; `arch_end` the same with the vault's end filled. Their boards paler (maple); `arch_end` glazes the end under the vault as a lunette (pale glass, mullions every 1.6 m, a sill).",
+        "3": "The arched variants in warm wood (the owner's gym photo, the lead's review 2026-12-01: under the map's light the pale boards read cool grey): warm pale planks of a few tones, three to each strip, with darker seams; the ribs and the lamp rods a darker honey-brown wood."
       },
       "size": [
         24.0,
@@ -132,11 +133,12 @@
           "name": "arch",
           "seed": 35003,
           "look": {
-            "boards": "#f3e8cf",
+            "boards": "#dcb07a",
+            "planks": 3,
             "steel": "#3c4045",
             "shade": "#2c2f33",
             "roof": "#55595e",
-            "rib": "#e6e1d6"
+            "rib": "#8a5a30"
           },
           "set": {
             "rib": "arch"
@@ -147,12 +149,13 @@
           "name": "arch_end",
           "seed": 35004,
           "look": {
-            "boards": "#f3e8cf",
+            "boards": "#dcb07a",
+            "planks": 3,
             "steel": "#3c4045",
             "shade": "#2c2f33",
             "roof": "#55595e",
             "gable": "#8a4a36",
-            "rib": "#e6e1d6",
+            "rib": "#8a5a30",
             "glass": "#bcd3dc"
           },
           "set": {
