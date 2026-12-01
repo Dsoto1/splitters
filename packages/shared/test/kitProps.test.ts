@@ -38,6 +38,8 @@ const prop = (over: Partial<PropEntity> = {}): PropEntity => ({ kind: 'prop', id
 /** Families with no collision: the cones replace props that had none (kit props part 10); the dome kit's trims are mouldings on a wall. */
 const NO_COLLISION = new Set([
   'kit.sign.cone', 'kit.sign.cone_slim',
+  // St. Jasper's cairn step: the walk's post-and-chain edging is stepped over (it edges a walk; it is not cover).
+  'kit.monument.chain_posts',
   // St. John's step 8b (tools/content/kit/library.mjs): roofs set on walls, windows drawn on a wall, an arch in a wall
   // that is stepped behind it, a lantern hung overhead, rugs lying on the floor.
   // (The library's roofs collide since step 9: as steps of slabs inside the walls' line, so a player stands on them.)
