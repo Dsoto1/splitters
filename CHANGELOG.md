@@ -8,6 +8,7 @@ made only on a commit that passed CI on a check branch.
 
 ## Unreleased
 - **St. Jasper's chapel: side aisles you walk, in left and right from the doors.** Enclosed aisles open into the pews through low arches; a wider entrance hall sends you round a screen; at the east end an organ chamber, a hallway behind the altar to a way out, and a stair down to a small basement with a reward (new: Chapel Narthex (wide); options on the Nave Bay, Lean-to Aisle and Chancel).
+- **Fixed: a day cycle picked in the Host tab now moves the sun** after the restart (or the next round) on the same map; before, only a new map started it.
 - **Day cycle: the time of day moves during a match.** A map can set a day cycle in MapMaker (Map properties, beside Time of day: 12, 24, 48 or 96 minutes a day) and the host can play another or none; the sun and moon move, the sky and light change, and lit windows, outdoor lamps and the night crickets come on at dusk. Characters that see in the dark (Vex Scrapjaw, robots, aliens, cats; a Character Manager setting) get night sight.
 - **St. Jasper's entrance cairn back to its squared stones** under the open reddish arch (the owner preferred the first version).
 - **St. Jasper's chapel front made symmetric:** two matching round turrets at its corners and one great pointed window with stone mullions nearly filling the wall between them, over the centred porch.
