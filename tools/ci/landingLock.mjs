@@ -5,6 +5,10 @@
 // is a new child commit of its tip (an empty tree), whose message's first line says the state:
 //   held by <holder>, train <check branch or "by hand">, <UTC time, ISO 8601>
 //   free
+// A held commit's body may carry two more lines (tools/ci/autoland.mjs, "Green trains land themselves"):
+//   Autoland: off                    the holder opted out (train.mjs --no-autoland): CI won't land this train itself
+//   Not landed by CI: <reason>       CI's Autoland workflow looked at the train and didn't land it (red, main moved
+//                                    with code, ...); --lock-status shows it to the holder
 // Taking pushes a "held" child of a "free" tip; a push that isn't a fast-forward means someone else got there first,
 // and the take reports who. Freeing pushes a "free" child. Nothing is ever force-pushed or deleted; the first take
 // creates the branch. Used by tools/ci/train.mjs (--lock, --unlock, --lock-status, --force-unlock, and around a
@@ -16,13 +20,30 @@ export const LOCK_BRANCH = 'landing-lock';
 export const STALE_MS = 3 * 60 * 60 * 1000;
 const EMPTY_TREE = '4b825dc642cb6eb9a060e54bf8d69288fbee4904';
 
-/** The lock's state from its tip commit's message: free, or held (by whom, which train, since when). */
+export const AUTOLAND_OFF = 'Autoland: off';
+export const NOTE_PREFIX = 'Not landed by CI:';
+
+/**
+ * The lock's state from its tip commit's message: free, or held (by whom, which train, since when, whether CI may
+ * land the train itself, and CI's last word on it when it didn't). `line` is the held first line as written.
+ */
 export function parseLock(message) {
-  const first = String(message ?? '').split('\n')[0].trim();
+  const [head, ...body] = String(message ?? '').split('\n');
+  const first = head.trim();
   if (!first || /^free\b/i.test(first)) return { held: false };
+  const extra = {};
+  if (body.some((l) => l.trim().toLowerCase() === AUTOLAND_OFF.toLowerCase())) extra.autoland = false;
+  const note = body.map((l) => l.trim()).filter((l) => l.startsWith(NOTE_PREFIX)).pop();
+  if (note) extra.note = note.slice(NOTE_PREFIX.length).trim();
   const m = /^held by (.+), train (\S+(?: \S+)*?), (\d{4}-\d\d-\d\dT[\d:.]+Z)$/.exec(first);
-  if (!m) return { held: true, holder: first, train: null, at: null };
-  return { held: true, holder: m[1], train: m[2], at: new Date(m[3]) };
+  if (!m) return { held: true, holder: first, train: null, at: null, ...extra };
+  return { held: true, holder: m[1], train: m[2], at: new Date(m[3]), ...extra };
+}
+
+/** A held lock's whole message: the held line, then the opt-out and CI's note when there are any. */
+export function lockMessage(line, { autoland = true, note = null } = {}) {
+  const body = [...(autoland ? [] : [AUTOLAND_OFF]), ...(note ? [`${NOTE_PREFIX} ${String(note).replace(/\s+/g, ' ').trim()}`] : [])];
+  return body.length ? `${line}\n\n${body.join('\n')}` : line;
 }
 
 /** The first line of a held lock's commit. */
@@ -41,7 +62,9 @@ export function lockAge(at, now = new Date()) {
 /** One line for people: who holds it, which train, how long. */
 export function describeLock(state, now = new Date()) {
   if (!state.held) return 'the landing lock is free';
-  return `the landing lock is held by ${state.holder}${state.train ? `, train ${state.train}` : ''}, for ${lockAge(state.at, now)}`;
+  const auto = state.autoland === false ? ' (autoland off)' : '';
+  const note = state.note ? `; ${NOTE_PREFIX} ${state.note}` : '';
+  return `the landing lock is held by ${state.holder}${state.train ? `, train ${state.train}` : ''}${auto}, for ${lockAge(state.at, now)}${note}`;
 }
 
 /**
@@ -71,7 +94,7 @@ function runGit(root, args, { ok = false } = {}) {
   return execFileSync('git', args, { cwd: root, env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 }
 
-/** The lock as origin has it now: its tip (null when the branch doesn't exist yet) and state. */
+/** The lock as origin has it now: its tip (null when the branch doesn't exist yet), state and message. */
 export function readLock(root) {
   const f = runGit(root, ['fetch', '--quiet', '--no-tags', 'origin', `+refs/heads/${LOCK_BRANCH}:refs/remotes/origin/${LOCK_BRANCH}`], { ok: true });
   if (f.status !== 0) {
@@ -80,7 +103,8 @@ export function readLock(root) {
     throw new LockError(`cannot fetch ${LOCK_BRANCH}: ${(f.stderr || '').trim()}`);
   }
   const tip = runGit(root, ['rev-parse', `refs/remotes/origin/${LOCK_BRANCH}`]);
-  return { tip, state: parseLock(runGit(root, ['log', '-1', '--format=%B', tip])) };
+  const message = runGit(root, ['log', '-1', '--format=%B', tip]);
+  return { tip, state: parseLock(message), message };
 }
 
 /** A child of `tip` (or a first commit) with `message`, pushed without force. True if it went in. */
@@ -93,14 +117,15 @@ function pushChild(root, tip, message) {
 /**
  * Take the lock for `holder` (and `train`, a check branch or "by hand"). Throws LockError when someone else holds it
  * (saying who and for how long), or when someone else took it between our look and our push. Taking a lock you hold
- * already is fine (a train after `--lock`).
+ * already is fine (a train after `--lock`); taking it again for the same train with `autoland` changed records that.
+ * `autoland: false` writes the opt-out (CI won't land this train itself).
  */
-export function takeLock(root, { holder, train = 'by hand', now = new Date() }) {
+export function takeLock(root, { holder, train = 'by hand', now = new Date(), autoland = true }) {
   if (!holder) throw new LockError('name yourself: --holder "<session>" (or LANDING_LOCK_HOLDER)');
-  const message = heldMessage({ holder, train, at: now });
   const { tip, state } = readLock(root);
   if (state.held && state.holder !== holder) throw new LockError(`${describeLock(state, now)}: wait for it, or ask them`);
-  if (state.held && state.train === train) return { taken: false, state };
+  if (state.held && state.train === train && (state.autoland !== false) === autoland) return { taken: false, state };
+  const message = lockMessage(heldMessage({ holder, train, at: now }), { autoland });
   if (!pushChild(root, tip, message)) {
     const again = readLock(root);
     throw new LockError(`someone took the lock first: ${describeLock(again.state, now)}`);
@@ -108,16 +133,32 @@ export function takeLock(root, { holder, train = 'by hand', now = new Date() }) 
   return { taken: true, state: parseLock(message) };
 }
 
-/** Free the lock (see unlockRefusal). Throws LockError when not allowed, or when the lock moved meanwhile. */
-export function freeLock(root, { holder, force = false, now = new Date() }) {
+/**
+ * Free the lock (see unlockRefusal). Throws LockError when not allowed, or when the lock moved meanwhile. `why`
+ * replaces "freed by <holder>" in the free commit's note (CI's Autoland: "landed by CI ...").
+ */
+export function freeLock(root, { holder, force = false, now = new Date(), why = null }) {
   const { tip, state } = readLock(root);
   const refusal = unlockRefusal(state, { holder, force, now });
   if (refusal) throw new LockError(`not freeing: ${refusal}`);
   if (!state.held) return { freed: false, state };
   const by = holder ?? 'someone';
-  const note = force ? `freed by ${by} with --force-unlock after ${lockAge(state.at, now)}` : `freed by ${by}`;
+  const note = force ? `freed by ${by} with --force-unlock after ${lockAge(state.at, now)}` : why ?? `freed by ${by}`;
   if (!pushChild(root, tip, `free\n\nWas: ${describeLock(state, now)}; ${note}, ${now.toISOString()}.`)) {
     throw new LockError(`the lock moved while freeing it: ${describeLock(readLock(root).state, now)}`);
   }
   return { freed: true, state };
+}
+
+/**
+ * CI's word to the holder (tools/ci/autoland.mjs): a child of the held tip `expectTip` with the same held line and
+ * opt-out, and `note` as its "Not landed by CI:" line. Nothing when the lock moved since `expectTip` or already says
+ * exactly that. True when written.
+ */
+export function noteLock(root, { expectTip, note }) {
+  const { tip, state, message } = readLock(root);
+  if (!state.held || tip !== expectTip) return false;
+  const want = lockMessage(message.split('\n')[0].trim(), { autoland: state.autoland !== false, note });
+  if (parseLock(want).note === state.note) return false;
+  return pushChild(root, tip, want);
 }

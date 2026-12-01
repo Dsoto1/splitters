@@ -5,7 +5,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
-import { LockError, STALE_MS, describeLock, freeLock, heldMessage, lockAge, parseLock, readLock, takeLock, unlockRefusal } from '../landingLock.mjs';
+import { LockError, STALE_MS, describeLock, freeLock, heldMessage, lockAge, lockMessage, noteLock, parseLock, readLock, takeLock, unlockRefusal } from '../landingLock.mjs';
 
 const at = new Date('2026-11-17T18:00:00.000Z');
 const later = (ms) => new Date(at.getTime() + ms);
@@ -20,6 +20,15 @@ describe('the lock\'s messages and rules', () => {
     expect(parseLock('free\n\nWas: …')).toEqual({ held: false });
     expect(() => heldMessage({ holder: 'a, b', at })).toThrow(LockError);
     expect(() => heldMessage({ holder: '', at })).toThrow(LockError);
+  });
+
+  it('the autoland lines: an opt-out and CI\'s note, read back and shown', () => {
+    const line = heldMessage({ holder: 'x', train: 'check/t', at });
+    expect(lockMessage(line)).toBe(line);
+    const msg = lockMessage(line, { autoland: false, note: 'the latest CI run\non check/t ended failure' });
+    expect(msg).toBe(`${line}\n\nAutoland: off\nNot landed by CI: the latest CI run on check/t ended failure`);
+    expect(parseLock(msg)).toEqual({ held: true, holder: 'x', train: 'check/t', at, autoland: false, note: 'the latest CI run on check/t ended failure' });
+    expect(describeLock(parseLock(msg), later(60000))).toBe('the landing lock is held by x, train check/t (autoland off), for 1 min; Not landed by CI: the latest CI run on check/t ended failure');
   });
 
   it('ages and descriptions', () => {
@@ -86,6 +95,21 @@ describe('take and free on a scratch repository', () => {
     expect(spawnSync('git', ['push', '-q', 'origin', `${child}:refs/heads/landing-lock`], { cwd: a }).status).not.toBe(0);
     expect(parseLock(git(origin, 'log', '-1', '--format=%B', 'landing-lock'))).toMatchObject({ holder: 'session-b', train: 'check/train-3' });
     expect(() => takeLock(a, { holder: 'session-a', now: later(14 * 60000) })).toThrow(/held by session-b, train check\/train-3/);
+  });
+
+  it('CI\'s note: a child keeping the held line, once per reason, never on a lock that moved; --no-autoland recorded', () => {
+    const tipBefore = tip();
+    expect(noteLock(a, { expectTip: tipBefore, note: 'red' })).toBe(true);
+    const held = git(origin, 'log', '-1', '--format=%B', 'landing-lock').split('\n');
+    expect(held[0]).toBe(git(origin, 'log', '-1', '--format=%s', `${tipBefore}`));
+    expect(held).toContain('Not landed by CI: red');
+    expect(git(origin, 'rev-parse', 'landing-lock^')).toBe(tipBefore);
+    expect(noteLock(a, { expectTip: tip(), note: 'red' })).toBe(false);
+    expect(noteLock(a, { expectTip: tipBefore, note: 'other' })).toBe(false);
+    const st = readLock(a).state;
+    expect(takeLock(b, { holder: st.holder, train: st.train, now: later(1), autoland: false }).taken).toBe(true);
+    expect(readLock(a).state).toMatchObject({ holder: st.holder, train: st.train, autoland: false });
+    expect(takeLock(b, { holder: st.holder, train: st.train, now: later(2), autoland: false }).taken).toBe(false);
   });
 
   it('--force-unlock frees only a lock held for 3 h or more; the branch only ever grows', () => {
