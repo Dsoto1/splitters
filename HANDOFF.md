@@ -5,6 +5,10 @@ A briefing for the next Claude session or agent picking up this repo. Read
 
 History (older Landed notes, finished claims, old owner answers and the earlier sessions' "Start here" sections) lives in `docs/history/handoff-2026-11.md`; nothing was dropped. Keep this file to the current state, live claims, "Checking" lines and the last ~2 days of notes (docs/PROCESS.md, "HANDOFF stays short").
 
+## Vex Scrapjaw rebuilt from the owner's re-rig, `wip/vex-rerig` (helper of lane A, 2026-12-01; QUEUE Bugs "Vex Scrapjaw is a robot", part 2)
+- **Claim:** `content/characters/meshy_apexscrapper.json` (source and notes only; blood, bot names, bio and licence kept), his built `packages/client/public/characters/meshy_apexscrapper*.glb`, `content/meshy.lock.json`, `content/provenance.json`, his `content/grip-fit.json` entry and hitbox/grip generated tables if they move, docs CHARACTERS/CHANGELOG/QUEUE. No map format numbers.
+- **Status (2026-12-01): building.**
+
 ## St. Jasper's step 10, the gym and pool, `wip/stjohns-10-gym` (lane B's St. Jasper's helper, 2026-12-01; PLAN 4x)
 - **Claim:** `maps/st_johns.json` through MapMaker (`steps-10-gym.json`), `content/kitprops/roof.json` and `tools/content/kit/campus.mjs` (the Vault Bay's arched variants in warm wood), the kit models, lock, generated tables, palette pictures, the paintLooks fixture, docs. No map format number.
 - **Status (2026-12-01): CHECKING.** nav-audit st_johns 0 traps, 42 islands; validate-map 0. Pictures: `docs/map-briefs/st_johns/pictures/step10-gym.png`.
