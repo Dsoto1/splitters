@@ -125,11 +125,15 @@ Owner, 2026-11-29 ("play a long match at St. Jasper's and it go through entire d
   bump: an older build drops the key and plays the time fixed (a build from the first day cycle, never released, would
   refuse `0`). The host's
   `MatchRules.dayCycle` (0 off, a length; absent the map's) from Match setup's Day cycle row and the Host tab (it plays
-  from the next match). `matchDayCycle(rules, map, sky, pinDefault)`; none under a starfield.
+  from the next match). `matchDayCycle(rules, map, sky, pinDefault)`; none under a starfield. A restart or the next
+  round on the same map brings no new welcome: the session reads the new rules and the view changes its cycle in place
+  (`GameView.changeDayCycle`: another length goes on, Off holds the start time, a cycle over a map loaded without one
+  makes the sky's two boxes then and moves the sun, moon, sky, light and haze, while lit windows and outdoor lamps keep
+  their loaded look until the next map). The clock stays the match's tick, so everyone sees the same time.
 - **Pinned for tests.** Browser tests (`?test=1`), perf runs, screenshot tools and anything else automated
   (`navigator.webdriver`) pin the default: a map with no `dayCycle` keeps its time fixed there, so pictures, baselines
   and timings don't drift. A length the map names (MapMaker, `editorenv`, the flicker check's `dusk`) or the host names
-  (`&daycycle=N`, `PERF_QUERY=daycycle=24` for perf96) still cycles.
+  (`&daycycle=N`, the Host tab, `PERF_QUERY=daycycle=24` for perf96) still cycles.
 - **The clock.** It starts at the map's time of day, or the hour its sky looks like (a day sky noon, sunrise 06:30,
   sunset 17:45, dusk 19:00, night midnight), and runs on the match's tick (the snapshots' `tick`): every player works
   out the same time from what they already get, with no extra traffic. A new map is a new match: the clock starts again.

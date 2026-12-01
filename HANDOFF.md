@@ -7,6 +7,10 @@ History (older Landed notes, finished claims, old owner answers and the earlier 
 
 ## Day cycle on by default, `wip/day-cycle-default` (helper of lane A's lead, 2026-12-01; owner 2026-12-01: "Maps can cycle by default to start... set any time/weather, etc or let it cycle over 24 min")
 - **Claim:** no map format number (Off is stored as `dayCycle: 0`; absent now means the 24 min default). Shared `map/dayCycle.ts`, `map/schema.ts` (the `dayCycle` key takes 0), `editor/skyWeather.ts` (`setDayCycleCommand`); client `editor/skyWeatherSection.ts` (the Day cycle row), `frontend/setupControls.ts`, `frontend/frontEnd.ts` + `game/hostPanel.ts` (labels), `game/session.ts` (the default pinned under test mode and automation); tests, e2e `editorenv`'s day cycle lines, docs LOOK, CHANGELOG.
+## Fix: the Host tab's day cycle didn't move the sun, `wip/fixes-daycycle-sun` (helper of lane A's lead, 2026-12-01; urgent, lands alone)
+- **Owner, 2026-12-01:** hosted a match, Host tab → Day cycle 24 min → restart: "nothing seemed to move (sun didn't move)".
+- **Cause:** the day cycle was set up only at the welcome (session.ts, map load). A restart or the next round on the same map sends only a `rules` message; the session re-applied the weather from it but never the day cycle, so the view kept no cycle (the host's rules did reach the match: `MatchRules.dayCycle` 24).
+- **Fix:** the session's `rules` case calls `applyDayCycle`; `GameView.changeDayCycle` starts, changes or stops the cycle on the built view (parts kept from buildMap; `BackdropVisuals.startCycling` hides the fixed sky boxes and makes the cycle's two). Lit windows and outdoor lamps keep their loaded look until the next map. **Claim:** client `game/session.ts`, `game/view.ts`, `game/dayCycleView.ts` (`dayCycleChange`), `backdrop.ts`; e2e `hostcontrols` (a check), `flowMap.mjs`; docs LOOK, CHANGELOG.
 - **Status:** in work.
 
 ## Day cycle, `wip/day-cycle` (helper of lane A's lead, 2026-12-01; QUEUE Features "Day cycle: the time of day moves during a match", owner 1a 2a 3a)
