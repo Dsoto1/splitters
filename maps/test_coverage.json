@@ -18,11 +18,11 @@
     ],
     "release": {
       "mapId": "m_sil6g62hvmfh7nmx",
-      "versionId": "v_arp2wtqd3pgvwhfi",
-      "revision": 71,
-      "contentHash": "sha256:7ff11a5522c9a575720e33ef2d4c22383cab0acad12b4af089e2a9d54c721414",
+      "versionId": "v_kilx6kkmel2cxcd5",
+      "revision": 72,
+      "contentHash": "sha256:9699eb74cba5510551c84a856b1bed0ab681cadeab767d45e12398984d3bd570",
       "schemaVersion": 58,
-      "releasedAt": "2026-11-30T12:57:48.442Z"
+      "releasedAt": "2026-12-01T06:21:59.985Z"
     },
     "testOnly": true,
     "category": "weird"
@@ -5901,12 +5901,12 @@
     },
     {
       "id": "prize_rjf1ygdbb9",
-      "kind": "prize",
       "position": [
         -130,
         1.2,
         20
       ],
+      "kind": "prize",
       "unlock": "character:core.trex"
     }
   ],
@@ -6498,6 +6498,45 @@
   "blood": null,
   "teamSetup": null,
   "dependencies": [],
+  "lookDefs": [
+    {
+      "id": "my_coverage_rust",
+      "displayName": "Coverage rust",
+      "roles": {
+        "stone": {
+          "material": "core.pbr_brick_old",
+          "tint": null
+        },
+        "trim": {
+          "material": "core.pbr_concrete",
+          "tint": "#d6d2c8"
+        },
+        "floor": {
+          "material": "core.pbr_terrazzo",
+          "tint": null
+        },
+        "paving": {
+          "material": "core.pbr_hex_paving",
+          "tint": "#c4c0b8"
+        },
+        "roof": {
+          "material": "core.pbr_concrete_dark",
+          "tint": null
+        },
+        "wood": {
+          "material": "core.pbr_planks",
+          "tint": null
+        },
+        "metal": {
+          "material": "core.pbr_rusted_plate",
+          "tint": null
+        },
+        "facade": "brick",
+        "door": "oak",
+        "glass": "breakable"
+      }
+    }
+  ],
   "setPieces": [
     {
       "id": "setpiece_10e8y0g228",
@@ -7750,45 +7789,24 @@
       "z": 0,
       "rotation": 0,
       "mirror": false
-    }
-  ],
-  "lookDefs": [
+    },
     {
-      "id": "my_coverage_rust",
-      "displayName": "Coverage rust",
-      "roles": {
-        "stone": {
-          "material": "core.pbr_brick_old",
-          "tint": null
-        },
-        "trim": {
-          "material": "core.pbr_concrete",
-          "tint": "#d6d2c8"
-        },
-        "floor": {
-          "material": "core.pbr_terrazzo",
-          "tint": null
-        },
-        "paving": {
-          "material": "core.pbr_hex_paving",
-          "tint": "#c4c0b8"
-        },
-        "roof": {
-          "material": "core.pbr_concrete_dark",
-          "tint": null
-        },
-        "wood": {
-          "material": "core.pbr_planks",
-          "tint": null
-        },
-        "metal": {
-          "material": "core.pbr_rusted_plate",
-          "tint": null
-        },
-        "facade": "brick",
-        "door": "oak",
-        "glass": "breakable"
-      }
+      "id": "setpiece_nqr1f8t5mq",
+      "piece": "setpiece.chapel_west_front",
+      "x": 14,
+      "y": 10,
+      "z": 0,
+      "rotation": 0,
+      "mirror": false
+    },
+    {
+      "id": "setpiece_yfsaqro8m4",
+      "piece": "setpiece.chapel_aisle",
+      "x": 4,
+      "y": 14,
+      "z": 0,
+      "rotation": 0,
+      "mirror": false
     }
   ]
 }
