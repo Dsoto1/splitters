@@ -118,12 +118,13 @@ to 6.1 MB (the match worker no longer carries its own copy of Rapier).
 `tools/ci/bundle-budget.mjs` (CI's build and site jobs) adds up the JS a first
 visit loads before the menu (index.html's entry and everything it imports
 statically, i.e. its modulepreloads), gzipped as the hub serves it, and fails
-over **810 kB gzip / 2.835 MB raw** (owner, 2026-11-28: raised from 800 / 2800 with the menu at 799.7 kB gzip as the Armory's entry hook came in; the Armory's page itself and, from the same branch, Options → Controls' key list load on demand; it was 840 kB / 3 MB from the Snow and Desert City packs, ad1ba06, until
+over **810 kB gzip** (what players download); over **2.835 MB raw** it only prints a warning line (owner, 2026-12-01:
+the raw total is what the browser parses, not what it downloads; `tools/ci/test/bundleBudget.test.mjs`). The budgets (owner, 2026-11-28: raised from 800 / 2800 with the menu at 799.7 kB gzip as the Armory's entry hook came in; the Armory's page itself and, from the same branch, Options → Controls' key list load on demand; it was 840 kB / 3 MB from the Snow and Desert City packs, ad1ba06, until
 2026-11-09: step 1 below took the menu down to 649 kB, it grew back to 746 kB, and moving the measured hit-shape table
 out of the menu, below, brought it to 714 kB / 2513 kB raw). Over budget usually means a static import
 pulled something the menu doesn't draw back into the first load: make it a
 dynamic `import()` at the mode switch that needs it. Raise the budget only on
-purpose, in the commit that needs it (`BUDGET_GZIP_KB`, `BUDGET_RAW_KB`).
+purpose, in the commit that needs it (`BUDGET_GZIP_KB`, `BUDGET_RAW_KB` for the warning).
 
 Content scalability step 1 (2026-11-03) took the menu's first JS from
 837.0 to 649.0 kB gzip (2970 to 2305 kB raw; `index` 396.1 to 208.1 kB gzip)
