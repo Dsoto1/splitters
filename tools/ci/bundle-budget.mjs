@@ -3,8 +3,9 @@
 // The game, MapMaker, Character Designer, maps and physics load later, on demand (docs/LOADING.md), so a
 // static import that drags one of them back into the first load fails this check.
 //   node tools/ci/bundle-budget.mjs [dist dir]      (after pnpm build; default packages/client/dist)
-// Sizes are gzip level 6, as the hub serves them (packages/server/src/site.ts). BUDGET_GZIP_KB / BUDGET_RAW_KB
-// override the budgets; raise them on purpose, in the same commit as the change that needs it.
+// Sizes are gzip level 6, as the hub serves them (packages/server/src/site.ts). Only the gzip budget fails the check
+// (what players download); over the raw total prints a warning line (owner, 2026-12-01). BUDGET_GZIP_KB /
+// BUDGET_RAW_KB override the budgets; raise them on purpose, in the same commit as the change that needs it.
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, posix } from 'node:path';
 import { gzipSync } from 'node:zlib';
@@ -66,8 +67,12 @@ if (missing.length) {
   console.error(`bundle-budget: index.html preloads files the import scan missed: ${missing.join(', ')}`);
   ok = false;
 }
-if (gzip / 1000 > BUDGET_GZIP_KB || raw / 1000 > BUDGET_RAW_KB) {
-  console.error(`bundle-budget: over budget. Something the menu doesn't draw is imported statically on the way to it: make it a dynamic import() at the mode switch that needs it (docs/LOADING.md).`);
+if (gzip / 1000 > BUDGET_GZIP_KB) {
+  console.error(`bundle-budget: over budget (${kb(gzip)} kB gzip > ${BUDGET_GZIP_KB} kB). Something the menu doesn't draw is imported statically on the way to it: make it a dynamic import() at the mode switch that needs it (docs/LOADING.md).`);
   ok = false;
+}
+// The raw total only warns: it is what the browser parses, not what players download (owner, 2026-12-01).
+if (raw / 1000 > BUDGET_RAW_KB) {
+  console.warn(`bundle-budget: warning: raw total ${kb(raw)} kB is over ${BUDGET_RAW_KB} kB (not a failure; the gzip budget is the limit, docs/LOADING.md).`);
 }
 process.exit(ok ? 0 : 1);

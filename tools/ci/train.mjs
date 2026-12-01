@@ -23,6 +23,12 @@
 //   node tools/ci/train.mjs --unlock --holder X    free it (only X's own)
 //   node tools/ci/train.mjs --force-unlock --holder X   free anyone's lock held for 3 h or more (a warning is printed)
 //
+// Green trains land themselves (owner, 2026-12-01): the lock's train names the check branch CI's Autoland workflow
+// (.github/workflows/autoland.yml, tools/ci/autoland.mjs) lands when its run goes green, as --land would, merging
+// main's docs if only docs reached main meanwhile. A train opts in by taking the lock (every train with --holder);
+// --no-autoland (on a train, or --lock --branch <check branch>) opts out. A single check branch opts in with
+// --lock --branch check/<name> --holder X.
+//
 // A merge that conflicts only in HANDOFF.md and docs/QUEUE.md is resolved by itself (tools/ci/docMerge.mjs: the
 // candidate's notes plus the lines the branch added, where that is a simple union). So is one in e2e/timings.json
 // (the candidate's table) and in e2e/flowMap.mjs and e2e/run.mjs where both sides only added (tools/ci/e2eMerge.mjs:
@@ -62,11 +68,21 @@ export function trainBranchName(date = new Date()) {
  */
 export function landRefusal({ sha, branch, run, isAncestor }) {
   if (!/^check\/train-/.test(branch ?? '')) return `${branch}: only check/train-* branches land`;
+  const r = runRefusal({ sha, branch, run });
+  if (r) return r;
+  if (!isAncestor) return `origin/main is not an ancestor of ${sha.slice(0, 7)} (main moved: run the train again)`;
+  return null;
+}
+
+/**
+ * Is `run` (the latest CI push run on `branch`) a green run for `sha`? Null (yes) or the reason. Shared by --land and
+ * CI's Autoland (tools/ci/autoland.mjs).
+ */
+export function runRefusal({ sha, branch, run }) {
   if (!run) return `no CI run on ${branch} yet`;
   if (run.head_sha !== sha) return `the latest CI run on ${branch} is for ${String(run.head_sha).slice(0, 7)}, not ${sha.slice(0, 7)}`;
   if (run.status !== 'completed') return `the latest CI run on ${branch} is ${run.status}: wait for it (${run.html_url ?? ''})`;
   if (run.conclusion !== 'success') return `the latest CI run on ${branch} ended ${run.conclusion} (${run.html_url ?? ''})`;
-  if (!isAncestor) return `origin/main is not an ancestor of ${sha.slice(0, 7)} (main moved: run the train again)`;
   return null;
 }
 
@@ -139,16 +155,16 @@ const lockCall = (fn) => {
   }
 };
 
-function train(branches, { push, holder }) {
+function train(branches, { push, holder, autoland = true }) {
   const names = branches.map((b) => trainBranch(b) ?? die(`${b}: not a wip/ or check/ branch`));
   if (!names.length) die('name the branches to merge (wip/… or check/…)');
   if (!push) return candidate(names, { push });
   if (!holder) die('a train takes the landing lock: name yourself with --holder "<session>" (or LANDING_LOCK_HOLDER)');
   const branch = trainBranchName(now());
-  const took = lockCall(() => takeLock(ROOT, { holder, train: branch, now: now() }));
+  const took = lockCall(() => takeLock(ROOT, { holder, train: branch, now: now(), autoland }));
   console.log(took.taken ? `Took the landing lock for ${branch}.` : `You hold the landing lock already (${branch}).`);
   try {
-    candidate(names, { push, branch });
+    candidate(names, { push, branch, autoland });
   } catch (e) {
     // Stopped before pushing: the lock goes back.
     lockCall(() => freeLock(ROOT, { holder, now: now() }));
@@ -157,7 +173,7 @@ function train(branches, { push, holder }) {
   }
 }
 
-function candidate(names, { push, branch }) {
+function candidate(names, { push, branch, autoland = true }) {
   git(['fetch', '--quiet', '--no-tags', 'origin', '+refs/heads/main:refs/remotes/origin/main', ...names.map((b) => `+refs/heads/${b}:refs/remotes/origin/${b}`)]);
   const dir = mkdtempSync(join(tmpdir(), 'train-'));
   try {
@@ -193,14 +209,17 @@ function candidate(names, { push, branch }) {
     }
     // A new branch: a plain push (no force) fails rather than replace anything already there.
     git(['push', '--quiet', 'origin', `${sha}:refs/heads/${branch}`]);
-    console.log(`Pushed ${sha.slice(0, 7)} to ${branch}: CI runs there. You hold the landing lock until it lands.\nWhen it's green: node tools/ci/train.mjs --land ${sha} --branch ${branch} --holder "<you>"\nIf it goes red: fix or drop a branch and run the train again (the lock stays yours), or --unlock.`);
+    console.log(`Pushed ${sha.slice(0, 7)} to ${branch}: CI runs there. You hold the landing lock until it lands.\n${autoland
+      ? `When it's green, CI lands it itself (the Autoland workflow: main fast-forwarded, QUEUE's entries to Done, the lock freed). If it can't, it says why in the lock: --lock-status.\nTo land it yourself instead: --lock --branch ${branch} --no-autoland --holder "<you>", then --land ${sha} --branch ${branch} --holder "<you>"`
+      : `Autoland off. When it's green: node tools/ci/train.mjs --land ${sha} --branch ${branch} --holder "<you>"`}\nIf it goes red: fix or drop a branch and run the train again (the lock stays yours), or --unlock.`);
   } finally {
     gitOk(['worktree', 'remove', '--force', dir]);
     rmSync(dir, { recursive: true, force: true });
   }
 }
 
-function latestRun(slug, branch) {
+/** The latest CI (ci.yml) push run on `branch`, or null. */
+export function latestRun(slug, branch) {
   const out = execFileSync('gh', ['api', `repos/${slug}/actions/workflows/ci.yml/runs?branch=${encodeURIComponent(branch)}&event=push&per_page=1`], { encoding: 'utf8' });
   return JSON.parse(out).workflow_runs?.[0] ?? null;
 }
@@ -290,7 +309,7 @@ function main(argv) {
   const landSha = opt('--land');
   const branch = opt('--branch');
   const holder = opt('--holder') ?? process.env.LANDING_LOCK_HOLDER ?? null;
-  const flags = ['--no-push', '--lock', '--unlock', '--force-unlock', '--lock-status', '--ready', '--run'];
+  const flags = ['--no-push', '--lock', '--unlock', '--force-unlock', '--lock-status', '--ready', '--run', '--no-autoland'];
   const on = (f) => argv.includes(f);
   const rest = argv.filter((a) => !flags.includes(a));
   const unknown = rest.find((a) => a.startsWith('--'));
@@ -301,8 +320,12 @@ function main(argv) {
     if (rest.length || landSha) die(`${lockOps[0]} takes no branches and no --land`);
     if (on('--lock-status')) return console.log(describeLock(lockCall(() => readLock(ROOT)).state, now()));
     if (on('--lock')) {
-      const r = lockCall(() => takeLock(ROOT, { holder, train: branch ?? 'by hand', now: now() }));
-      return console.log(r.taken ? `Took the landing lock (${holder}, ${branch ?? 'by hand'}). Free it when main is pushed: --unlock --holder "${holder}"` : 'You hold the landing lock already.');
+      const autoland = !on('--no-autoland');
+      const r = lockCall(() => takeLock(ROOT, { holder, train: branch ?? 'by hand', now: now(), autoland }));
+      const marked = branch && autoland && /^check\//.test(branch)
+        ? ` CI lands ${branch} itself when its run is green (Autoland). Already green? Start it: Actions → Autoland → Run workflow.`
+        : ` Free it when main is pushed: --unlock --holder "${holder}"`;
+      return console.log(r.taken ? `Took the landing lock (${holder}, ${branch ?? 'by hand'}${autoland ? '' : ', autoland off'}).${marked}` : 'You hold the landing lock already.');
     }
     if (on('--force-unlock')) {
       const was = lockCall(() => readLock(ROOT)).state;
@@ -317,10 +340,10 @@ function main(argv) {
     const landable = ready();
     if (!on('--run')) return;
     if (!landable.length) die('nothing landable: no train');
-    return train(landable, { push: !on('--no-push'), holder });
+    return train(landable, { push: !on('--no-push'), holder, autoland: !on('--no-autoland') });
   }
   if (landSha) {
     if (rest.length) die('--land takes a sha (and --branch), not branches to merge');
     land(landSha, branch, holder);
-  } else train(rest, { push: !on('--no-push'), holder });
+  } else train(rest, { push: !on('--no-push'), holder, autoland: !on('--no-autoland') });
 }

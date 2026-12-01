@@ -2,7 +2,7 @@
 
 export const CHANGE_SET_FORMAT: 'tiletrigger.character-edits';
 export const CHANGE_SET_VERSION: 1;
-export const TEXT_LIMITS: { name: number; variant: number; note: number };
+export const TEXT_LIMITS: { name: number; variant: number; note: number; bio: number };
 export const EDIT_KEYS: readonly string[];
 export type Size = 'small' | 'standard' | 'large';
 export type Movement = 'walker' | 'floater' | 'glider';
@@ -21,6 +21,9 @@ export interface CharacterEdit {
   size?: Size;
   blood?: string;
   voice?: string;
+  /** A bot name theme's id, or 'auto' (its row's). */
+  nameTheme?: string;
+  bio?: string;
   movement?: Movement;
   variant?: string | null;
   variantOf?: string | null;
@@ -39,6 +42,8 @@ export interface CharacterInfo {
   size: Size;
   blood: string;
   voice: string | null;
+  nameTheme: string | null;
+  bio: string;
   movement: Movement;
   variant: string | null;
   variantOf: string | null;
@@ -62,6 +67,7 @@ export interface ValidationContext {
   groups: readonly string[];
   branches: Readonly<Record<string, string>>;
   bloods: readonly string[];
+  nameThemes: readonly string[];
   reserved: Map<string, string>;
   rows: readonly string[];
 }

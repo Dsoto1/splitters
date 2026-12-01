@@ -232,7 +232,7 @@ export const WHOLE_BODY_BLOOD: Readonly<Record<string, BloodKind>> = {
   'core.insectoidhunter': 'green',
   'core.bananaman': 'red',
   'core.rustyhustler': 'oil',
-  'core.apexscrapper': 'red',
+  'core.apexscrapper': 'oil',
   'core.fishbowlalien': 'blue',
   'core.crushinator': 'oil',
   'core.crystalalien': 'blue',

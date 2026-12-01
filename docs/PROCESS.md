@@ -22,6 +22,33 @@ It reads QUEUE's "Ready to land" entries (`` `branch` · sha · run ``) from ori
 
 Each entry prints `LANDABLE` or `NOT YET` with the reason, then the landable branches in list order. `--run` starts a train on exactly those (taking the landing lock, as any train; `--no-push` builds the candidate only).
 
+## Green trains land themselves: the Autoland workflow
+
+Owner, 2026-12-01 ("1 and 2 sound good"; a green train once sat an hour holding the lock while its holder was away). `.github/workflows/autoland.yml` runs `tools/ci/autoland.mjs` each time a CI push run on a `check/` branch completes (and from Actions → Autoland → Run workflow; never on a schedule). It reads the landing lock and lands the branch the lock names, the way the lead does by hand.
+
+**Who opts in.** The lock's train is the marker:
+- every train (`train.mjs --holder X wip/a …`, `--ready --run`) takes the lock for its `check/train-*` branch, so it lands itself;
+- a single branch: `node tools/ci/train.mjs --lock --branch check/<name> --holder X` marks it. If its run is already green, start Autoland by hand (Run workflow), since nothing else wakes it;
+- `--lock --holder X` with no branch (train "by hand") is never landed by CI.
+
+**Opting out:** `--no-autoland` on the train (or on `--ready --run`), or later `--lock --branch <its check branch> --no-autoland --holder X` (same holder, same train: it records the change). The lock commit then says `Autoland: off`, and `--lock-status` shows "(autoland off)". Then `--land` as before.
+
+**When it lands.** These are the rules of `--land` (shared code: `runRefusal` in train.mjs):
+- the lock is held for that check branch and not opted out; the run that woke it is on that branch;
+- the branch's latest CI push run is for its tip, completed and successful (a re-run that passes counts);
+- main is an ancestor of the tip, or main moved only by docs since the merge base (e2e/flowMap.mjs's `isDocPath`: `docs/`, top-level and package `*.md`, the same "docs" CI's already-green check ignores).
+
+**What it does.** It works in a temporary worktree at the green sha:
+1. If main gained docs, it merges main in. Conflicts only in HANDOFF.md and docs/QUEUE.md are resolved as a train resolves them (tools/ci/docMerge.mjs: the green side plus main's added lines); any other conflict stops it.
+2. QUEUE's "Ready to land" entries whose green sha the train contains (and main didn't already have) leave the list. One dated line goes at the top of "Done (last week)": `**date** train check/train-… (sha, run N), landed by CI (autoland) for <holder>: \`wip/a\` (notes); \`wip/b\``, or for a single branch `… (green sha, run N on check/x), landed alone by CI (autoland) for <holder>`.
+3. It checks the result's code equals the green commit's (tools/ci/greenTree.mjs), pushes it to main (a fast-forward, never forced), and frees the lock ("landed by CI (autoland): main at …"). CI on main then finds the commit already green and skips the suite, as after a hand landing, and publishes main-latest. Prune branches runs too.
+
+**When it doesn't land,** main is left alone and the reason goes into the lock as a child commit with the same held line plus `Not landed by CI: <reason>`. It is written once per reason, and `--lock-status` shows it. The reasons: the run is red; main moved with code (the paths are named: run the train again); a docs conflict outside the notes; the branch is gone; the push failed; autoland isn't set up. The lock stays the holder's, who fixes, re-runs or drops branches as for any red train (a passing re-run lands it). Waiting cases change nothing: no run yet, the run still going, or a newer push whose run hasn't finished.
+
+**Tokens and settings.** The lock is written with the run's own `GITHUB_TOKEN` (`contents: write`). Its pushes start no workflows, so nothing loops. main is pushed with the repository secret **`AUTOLAND_TOKEN`**: a fine-grained personal access token (or GitHub App token) for this repository with **Contents: read and write** and **Workflows: read and write** (a train that changes `.github/workflows/` can't be pushed without it). A push with `GITHUB_TOKEN` would start neither CI on main (so no main-latest or vX.Y.Z release) nor Prune branches. Without the secret, Autoland never pushes main: it writes "autoland isn't set up" into the lock and the holder lands it with `--land`. main has no branch protection or rulesets today. If some are added, the token's owner must be allowed to push to main directly. The workflow runs from main's copy (workflow_run always does), so it starts working once it has landed.
+
+Tested in tools/ci/test/autoland.test.mjs (the decision for every case; QUEUE's move; whole landings against scratch repositories: unmoved main, docs-only main with notes merged, red, code on main, an opt-out, a docs conflict) and tools/ci/test/landingLock.test.mjs (the opt-out and note lines).
+
 ## Trains resolve notes-only conflicts
 
 When a branch's merge into the train's candidate conflicts only in HANDOFF.md and docs/QUEUE.md, the train resolves it (tools/ci/docMerge.mjs): for each conflicting hunk it keeps the candidate's side and adds the lines the branch added there, unless the candidate already has them. That holds when the branch only added lines in that hunk. If the branch changed or removed a line there, it isn't a simple union: the train stops as before, naming the branch and the files, and says the notes need a hand merge. Tested in tools/ci/test/docMerge.test.mjs and the scratch-repository train test.
