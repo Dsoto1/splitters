@@ -129,6 +129,7 @@ function fieldShaft(m, r, look, y0, y1, hw0, hw1, level, opts = {}) {
  * Collides as the plinth and three steps up the shaft.
  */
 export function cairnMesh(seed, size, g, look, level) {
+  if (g.form === 'arch') return archCairnMesh(seed, size, g, look, level);
   const [w, h] = size;
   const r = rng(seed);
   const m = new Mesh();
@@ -205,6 +206,180 @@ export function cairnMesh(seed, size, g, look, level) {
   const e = hw1 + 0.02;
   const cs = [[-e, ct, e], [e, ct, e], [e, ct, -e], [-e, ct, -e]];
   for (let k = 0; k < 4; k++) triN(m, apex, cs[k], cs[(k + 1) % 4], [cs[k][0] + cs[(k + 1) % 4][0], 0.5, cs[k][2] + cs[(k + 1) % 4][2]], scale3(dressed, 0.95));
+  return m;
+}
+
+/**
+ * The cairn's `arch` form (St. Jasper's, the owner's photos 3 to 5 of the entrance cairn): ONE pointed-arch outline
+ * from the plinth to its tip, broad at the foot, its sides curving in steadily to a point (two arcs, each centred on
+ * the foot's line on the far side), a little deeper front to back than a slab (`depth`: the foot's depth, narrowing
+ * with the width), laid all over in rounded cobble field stones of mixed grey, tan and rust standing proud of dark
+ * mortar. An open pointed niche through it from front to back (`niche`: [width, sill, crown]) with an iron bowl and a
+ * painted flame standing in it; a dark plaque low on the +z face (`plaque`: [w, h, y]); a low dressed plinth (`plinth`,
+ * filling the footprint). `foot`: the outline's width at the plinth. Collides as the plinth and a stack of boxes inside
+ * the outline (the niche left solid).
+ */
+function archCairnMesh(seed, size, g, look, level) {
+  const [w, h, d] = size;
+  const r = rng(seed);
+  const m = new Mesh();
+  const dressed = hex(look.dressed ?? '#b9b2a2');
+  const mortar = hex(look.mortar ?? '#4c4740');
+  const pal = (look.stones ?? ['#8d877c']).map(hex);
+  const mean = pal.reduce((a, c) => add3(a, mul3(c, 1 / pal.length)), [0, 0, 0]);
+  const P = g.plinth;
+  const B = g.foot / 2;
+  const D = (g.depth ?? 1.2) / 2;
+  const Hh = h - P;
+  // The outline's half width at y: B at the plinth, curving in steadily to a blunt point at the top (a bullet).
+  const hw = (y) => B * Math.pow(Math.max(0, 1 - Math.pow(Math.min(1, Math.max(0, (y - P) / Hh)), 1.6)), 0.62);
+  const hd = (y) => Math.max(0.12, (D * hw(y)) / B);
+  const [nw, sill, crown] = g.niche;
+  const nSpring = lerp(sill, crown, 0.5);
+  // The niche's half width at y (straight sides, then a pointed head), 0 outside it.
+  const nh = (y) => {
+    if (y < sill || y > crown) return 0;
+    if (y <= nSpring) return nw / 2;
+    const Hc = crown - nSpring;
+    const cc = (Hc * Hc - (nw / 2) ** 2) / nw;
+    return Math.max(0, -cc + Math.sqrt(Math.max(0, (nw / 2 + cc) ** 2 - (y - nSpring) ** 2)));
+  };
+  const open = level < 2;
+  if (level === 0) {
+    const ys = [P, P + Hh * 0.3, P + Hh * 0.52, P + Hh * 0.7, P + Hh * 0.84];
+    m.boxes = [[-w / 2, 0, -d / 2, w / 2, P, d / 2], ...ys.slice(0, -1).map((y0, k) => {
+      const y1 = ys[k + 1];
+      return [-hw(y1) + 0.02, y0, -hd(y1) + 0.02, hw(y1) - 0.02, y1, hd(y1) - 0.02];
+    })];
+  }
+  // The plinth: two dressed courses, the upper set back.
+  box(m, [-w / 2, 0, -d / 2], [w / 2, P * 0.55, d / 2], scale3(dressed, 0.92), ['ny']);
+  box(m, [-w / 2 + 0.07, P * 0.55, -d / 2 + 0.07], [w / 2 - 0.07, P, d / 2 - 0.07], dressed, ['ny']);
+  // The body: horizontal bands of the outline, front, back and both sides, split round the niche.
+  const rows = level === 0 ? 20 : level === 1 ? 8 : 5;
+  const body = level === 0 ? mortar : mix3(mean, mortar, 0.25);
+  const Y = Array.from({ length: rows + 1 }, (_, k) => P + (Hh * k) / rows);
+  if (open) for (const y of [sill, crown]) if (!Y.some((v) => Math.abs(v - y) < 0.03)) Y.push(y);
+  Y.sort((a, b) => a - b);
+  for (let k = 0; k < Y.length - 1; k++) {
+    const y0 = Y[k];
+    const y1 = Y[k + 1];
+    const [a0, a1, b0, b1] = [hw(y0), hw(y1), hd(y0), hd(y1)];
+    const ym = (y0 + y1) / 2;
+    const n0 = open ? nh(ym) : 0;
+    for (const sz of [1, -1]) {
+      const fn = [0, (b0 - b1) / (y1 - y0), sz];
+      if (n0 > 0) {
+        // Left and right of the niche.
+        quadN(m, [-a0, y0, sz * b0], [-n0, y0, sz * b0], [-n0, y1, sz * b1], [-a1, y1, sz * b1], fn, body);
+        quadN(m, [n0, y0, sz * b0], [a0, y0, sz * b0], [a1, y1, sz * b1], [n0, y1, sz * b1], fn, body);
+      } else quadN(m, [-a0, y0, sz * b0], [a0, y0, sz * b0], [a1, y1, sz * b1], [-a1, y1, sz * b1], fn, body);
+    }
+    for (const sx of [1, -1]) quadN(m, [sx * a0, y0, -b0], [sx * a0, y0, b0], [sx * a1, y1, b1], [sx * a1, y1, -b1], [sx, (a0 - a1) / (y1 - y0), 0], body);
+    if (n0 > 0) {
+      // The niche's reveals: its sides through the depth (dressed, darker).
+      const rv = scale3(mortar, 0.8);
+      for (const sx of [1, -1]) quadN(m, [sx * n0, y0, -b0], [sx * n0, y0, b0], [sx * n0, y1, b1], [sx * n0, y1, -b1], [-sx, 0, 0], rv);
+      const nNext = nh(Y[k + 2] !== undefined ? (Y[k + 1] + Y[k + 2]) / 2 : crown + 1);
+      // The step in from this band's width to the next band's (the head's soffit).
+      if (nNext < n0) for (const sx of [1, -1]) quadN(m, [sx * nNext, y1, -b1], [sx * nNext, y1, b1], [sx * n0, y1, b1], [sx * n0, y1, -b1], [0, -1, 0], rv);
+      const nPrev = k > 0 ? nh((Y[k - 1] + Y[k]) / 2) : 0;
+      if (nPrev === 0) quadN(m, [-n0, y0, -b0], [-n0, y0, b0], [n0, y0, b0], [n0, y0, -b0], [0, 1, 0], scale3(dressed, 0.85));
+    }
+  }
+  // The rounded cobbles: rows of low domes (a raised middle over six points on the face), mixed colours.
+  if (level < 2) {
+    const size0 = level === 0 ? 0.39 : 0.62;
+    const stone = (cen, u, v, n, a, b) => {
+      const col = scale3(pal[r.int(0, pal.length - 1)], 1 + r.range(-1, 1) * (look.jitter ?? 0.1));
+      const top = add3(cen, mul3(n, level === 0 ? 0.075 : 0.05));
+      const sides = level === 0 ? 6 : 4;
+      const rim = Array.from({ length: sides }, (_, k) => {
+        const t = (k / sides) * Math.PI * 2 + (level === 0 ? 0.3 : 0.78);
+        return add3(add3(cen, mul3(u, a * Math.cos(t))), add3(mul3(v, b * Math.sin(t)), mul3(n, 0.012)));
+      });
+      for (let k = 0; k < sides; k++) triN(m, top, rim[k], rim[(k + 1) % sides], n, k % 2 ? col : scale3(col, 0.9));
+    };
+    const norm = (v) => mul3(v, 1 / Math.hypot(...v));
+    const [pw, ph, py] = g.plaque ?? [0.45, 0.55, 1.2];
+    for (let y = P + size0 * 0.45; y < h - 0.18; y += size0 * (0.88 + r.range(0, 0.1))) {
+      const a = hw(y);
+      const b = hd(y);
+      const da = (hw(y + 0.05) - hw(y - 0.05)) / 0.1;
+      const db = (hd(y + 0.05) - hd(y - 0.05)) / 0.1;
+      const ny = open ? nh(y) : 0;
+      // Front and back.
+      const cnt = Math.max(1, Math.round((2 * a) / size0));
+      for (const sz of [1, -1]) {
+        const n = norm([0, -db, sz]);
+        const off = r.range(-0.5, 0.5) * (2 * a) / cnt * 0.4;
+        for (let k = 0; k < cnt; k++) {
+          const x = -a + ((k + 0.5) * 2 * a) / cnt + off;
+          const sw = Math.min((a / cnt) * 1.15, size0 * 0.62);
+          if (Math.abs(x) + sw * 0.7 > a + 0.02) continue;
+          if (ny > 0 && Math.abs(x) - sw < ny + 0.05 && y > sill - 0.1 && y < crown + 0.15) continue;
+          if (sz === 1 && Math.abs(x) - sw < pw / 2 + 0.03 && Math.abs(y - py) < ph / 2 + size0 * 0.4) continue;
+          stone([x, y, sz * b], [1, 0, 0], norm([0, 1, db * sz]), n, sw, size0 * 0.55 * r.range(0.9, 1.1));
+        }
+      }
+      // The sides.
+      const cs = Math.max(1, Math.round((2 * b) / size0));
+      for (const sx of [1, -1]) {
+        const n = norm([sx, -da, 0]);
+        for (let k = 0; k < cs; k++) {
+          const z = -b + ((k + 0.5) * 2 * b) / cs;
+          const sw = Math.min((b / cs) * 1.1, size0 * 0.62);
+          stone([sx * a, y, z], [0, 0, 1], norm([da * sx, 1, 0]), n, sw, size0 * 0.55 * r.range(0.9, 1.1));
+        }
+      }
+    }
+    // The plaque: a dark polished slab set in the stones, a line of bronze lettering.
+    const zf = hd(py) + 0.07;
+    box(m, [-pw / 2, py - ph / 2, zf - 0.12], [pw / 2, py + ph / 2, zf], hex(look.plaque ?? '#1f1e1c'), ['ny', 'nz']);
+    box(m, [-pw / 2 + 0.06, py + ph / 2 - 0.15, zf], [pw / 2 - 0.06, py + ph / 2 - 0.1, zf + 0.004], hex(look.lettering ?? '#9c8a5c'), ['ny', 'nz']);
+    // The bowl and its flame on the niche's sill (paint: nothing glows).
+    const iron = hex(look.iron ?? '#262422');
+    cyl(m, 1, 0, 0, sill, sill + 0.12, 0.04, 6, iron, { caps: '01' });
+    lathe(m, [[0.03, sill + 0.12], [0.14, sill + 0.16], [0.15, sill + 0.24], [0.0, sill + 0.24]], level === 0 ? 8 : 5, () => iron);
+    lathe(m, [[0.1, sill + 0.24], [0.08, sill + 0.38], [0.03, sill + 0.5], [0.0, sill + 0.56]], level === 0 ? 7 : 4, () => hex(look.flame ?? '#f0a030'));
+  }
+  return m;
+}
+
+/**
+ * A walk's post-and-chain edging (St. Jasper's, the owner's photo 5: wooden posts linked by chains along the walk to
+ * the entrance): square timber `posts` (count, end to end along x) with pyramid tops, a black chain hung between their
+ * tops sagging `sag` m. It fills `size` (length along x, the posts' height, their thickness). Looks only (collides as
+ * nothing: a player steps over it; it edges a walk, it is not cover or a wall). `look`: `wood`, `chain`.
+ */
+export function chainPostMesh(seed, size, g, look, level) {
+  const [w, h, d] = size;
+  const m = new Mesh();
+  const wood = hex(look.wood ?? '#6b4a2f');
+  const chain = hex(look.chain ?? '#1d1c1b');
+  const n = g.posts ?? 3;
+  const pw = d / 2;
+  const xs = Array.from({ length: n }, (_, i) => -w / 2 + pw + ((w - 2 * pw) * i) / (n - 1));
+  const capY = h - pw;
+  for (const x of xs) {
+    box(m, [x - pw, 0, -pw], [x + pw, capY, pw], wood, ['ny']);
+    const cs = [[x - pw, capY, pw], [x + pw, capY, pw], [x + pw, capY, -pw], [x - pw, capY, -pw]];
+    if (level < 2) for (let k = 0; k < 4; k++) triN(m, [x, h, 0], cs[k], cs[(k + 1) % 4], [cs[k][0] + cs[(k + 1) % 4][0] - 2 * x, 0.5, cs[k][2] + cs[(k + 1) % 4][2]], scale3(wood, 0.9));
+    else box(m, [x - pw, capY, -pw], [x + pw, h, pw], wood, ['ny']);
+  }
+  if (level < 2) {
+    const yTop = capY - 0.08;
+    const seg = level === 0 ? 8 : 3;
+    for (let i = 0; i < n - 1; i++) {
+      const a = xs[i] + pw;
+      const b = xs[i + 1] - pw;
+      const pts = Array.from({ length: seg + 1 }, (_, k) => {
+        const u = k / seg;
+        return [lerp(a, b, u), yTop - (g.sag ?? 0.18) * 4 * u * (1 - u), 0];
+      });
+      for (let k = 0; k < seg; k++) bar(m, pts[k], pts[k + 1], level === 0 ? 0.03 : 0.04, chain);
+    }
+  }
   return m;
 }
 
