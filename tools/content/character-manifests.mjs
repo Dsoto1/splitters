@@ -13,6 +13,7 @@ import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { VOICES } from './character-edits-format.mjs';
+import { portraitProblems, tidyPortrait } from './portrait-framing.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 export const MANIFEST_DIR = join(ROOT, 'content/characters');
@@ -20,6 +21,8 @@ export const LOOKS_FILE = join(ROOT, 'packages/shared/src/content/characters.gen
 /** What each character bleeds, apart from the looks (only the game reads it: it stays out of the menu's first JS). */
 export const BLOOD_FILE = join(ROOT, 'packages/shared/src/content/characterBlood.generated.ts');
 export const LOADOUT_FILE = join(ROOT, 'packages/shared/src/content/characterLoadouts.generated.ts');
+/** The owner's portrait framings (`portrait` in a manifest; the Character Manager's Portrait tab), for the portrait renderer. */
+export const PORTRAIT_FRAMING_FILE = join(ROOT, 'packages/client/src/frontend/portraitFraming.generated.ts');
 /** The hand-held weapons a character's default loadout may name (content/weapons, slots 1-9: not mounted guns). */
 const HAND_WEAPONS = new Set(
   readdirSync(join(ROOT, 'content/weapons'))
@@ -181,6 +184,7 @@ export function manifestProblems(m, file = `${m?.id}.json`) {
   need(m.npcOnly === undefined || (m.npcOnly === true && isPlayable(m) && m.variant === undefined && m.variantOf === undefined), 'npcOnly: true for a look only MapMaker places (figures, a map\'s own bots), off Character Select and automatic picks; never a variant');
   need(m.sortAs === undefined || (typeof m.sortAs === 'string' && m.sortAs.length > 0 && m.sortAs.length <= 24), 'sortAs: the name Character Select lists it as (1–24 characters), or left out');
   need(m.nameTheme === undefined || NAME_THEMES.includes(m.nameTheme), `nameTheme: the kind of creature, for its bots' names (${NAME_THEMES.join(', ')}); left out: its group's (soldiers: soldier)`);
+  need(m.seesInDark === undefined || typeof m.seesInDark === 'boolean', 'seesInDark: true or false (night sight when the day cycle brings the dark: machines, futuristic, night eyes), or left out (by its name theme: robots, aliens and cats see in the dark)');
   need(m.body === 'male' || m.body === 'female', 'body: male or female');
   need(m.voice === undefined || (VOICES.includes(m.voice) && m.voice !== 'auto'), `voice: the kind of voice its lines are spoken in (${VOICES.filter((v) => v !== 'auto').join(', ')}), or left out (by its body); kept for the character voices to come (the Character Manager)`);
   need(m.size === undefined || m.size === 'small' || m.size === 'large', 'size: small, large or left out');
@@ -329,6 +333,8 @@ export function manifestProblems(m, file = `${m?.id}.json`) {
       need(ok, 'fixes.skin.smooth: { joints: "<regex of joint names>", passes: 1–8 }');
     }
   }
+  // The owner's portrait framing (the Character Manager's Portrait tab; tools/content/portrait-framing.mjs).
+  if (m.portrait !== undefined) for (const p of portraitProblems(m.portrait)) need(false, `${p} (the Character Manager's Portrait tab; left out: automatic)`);
   // Hit-shape overrides (tools/content/hitboxes.mjs) and character stats (packages/shared/src/sim/characterStats.ts).
   for (const p of hitboxOverrideProblems(m.hitbox)) need(false, p);
   for (const p of statsProblems(m.stats)) need(false, p);
@@ -521,7 +527,7 @@ function lookLine(m) {
   // The common fields come from w() (looksSource): the menu's first script carries every look, so each line holds only
   // what is its own (the universal arms of its body are w()'s default).
   const plainWhole = whole === `whole: { arms: ${q(universalArms(m))} }`;
-  const parts = [...(m.size ? [`size: ${q(m.size)}`] : []), ...(m.locomotion ? [`locomotion: ${q(m.locomotion)}`] : []), ...(m.locomotion === 'hover' ? [`hover: ${m.hover ?? HOVER_DEFAULT}`] : []), ...(m.hoverPose ? [`hoverPose: ${q(m.hoverPose)}`] : []), ...(m.clips ? [`clips: ${q(m.clips)}`] : m.clips === false ? ['clips: false'] : []), ...(plainWhole ? [] : [whole]), ...(m.group ? [`group: ${q(m.group)}`] : []), ...(m.branch ? [`branch: ${q(m.branch)}`] : []), ...(m.collection ? [`collection: ${q(m.collection)}`] : []), ...(m.sortAs ? [`sortAs: ${q(m.sortAs)}`] : []), ...(m.variant ? [`variant: ${q(m.variant)}`] : []), ...(m.variantOf ? [`variantOf: ${q(m.variantOf)}`] : []), ...(m.npcOnly ? ['npcOnly: true'] : []), ...(m.tier === 'experimental' ? [`tier: ${q(m.tier)}`] : []), ...(m.nameTheme ? [`nameTheme: ${q(m.nameTheme)}`] : []), ...(m.stats ? [`stats: { ${STAT_ORDER.filter((k) => m.stats[k] !== undefined).map((k) => `${k}: ${m.stats[k]}`).join(', ')} }`] : [])];
+  const parts = [...(m.size ? [`size: ${q(m.size)}`] : []), ...(m.locomotion ? [`locomotion: ${q(m.locomotion)}`] : []), ...(m.locomotion === 'hover' ? [`hover: ${m.hover ?? HOVER_DEFAULT}`] : []), ...(m.hoverPose ? [`hoverPose: ${q(m.hoverPose)}`] : []), ...(m.clips ? [`clips: ${q(m.clips)}`] : m.clips === false ? ['clips: false'] : []), ...(plainWhole ? [] : [whole]), ...(m.group ? [`group: ${q(m.group)}`] : []), ...(m.branch ? [`branch: ${q(m.branch)}`] : []), ...(m.collection ? [`collection: ${q(m.collection)}`] : []), ...(m.sortAs ? [`sortAs: ${q(m.sortAs)}`] : []), ...(m.variant ? [`variant: ${q(m.variant)}`] : []), ...(m.variantOf ? [`variantOf: ${q(m.variantOf)}`] : []), ...(m.npcOnly ? ['npcOnly: true'] : []), ...(m.tier === 'experimental' ? [`tier: ${q(m.tier)}`] : []), ...(m.nameTheme ? [`nameTheme: ${q(m.nameTheme)}`] : []), ...(typeof m.seesInDark === 'boolean' ? [`seesInDark: ${m.seesInDark}`] : []), ...(m.stats ? [`stats: { ${STAT_ORDER.filter((k) => m.stats[k] !== undefined).map((k) => `${k}: ${m.stats[k]}`).join(', ')} }`] : [])];
   return `  w(${q(m.look)}, ${q(m.name)}, ${q(m.body)}, ${q(m.id)}${parts.length ? `, { ${parts.join(', ')} }` : ''}),`;
 }
 
@@ -610,6 +616,19 @@ ${rows.join('\n')}
 `;
 }
 
+/** The generated portrait framing table (\`portrait\` in each built manifest; frontend/portraits.ts reads it). */
+export function portraitFramingSource(list) {
+  const rows = list.filter((m) => !isQueued(m) && m.portrait).map((m) => `  ${q(m.look)}: ${JSON.stringify(tidyPortrait(m.portrait))},`);
+  return `// Generated by tools/content/character-manifests.mjs from content/characters/*.json. Do not edit by hand:
+// change a manifest (the Character Manager's Portrait tab, applied by tools/content/apply-character-edits.mjs) and run
+// \`node tools/content/character-manifests.mjs\` (pnpm content:check fails until you do).
+import type { PortraitFraming } from '../../../../tools/content/portrait-framing.mjs';
+
+/** The owner's own Character Select portrait framing by look (\`portrait\` in its manifest; docs/CHARACTERS.md, "Portrait framing"). A look not here is framed automatically. */
+export const PORTRAIT_FRAMING: Readonly<Record<string, PortraitFraming>> = {${rows.length ? `\n${rows.join('\n')}\n` : ''}};
+`;
+}
+
 /** Problems with the generated looks file (empty when it matches the manifests). */
 export function looksProblems(list = readManifests()) {
   const out = [];
@@ -617,6 +636,7 @@ export function looksProblems(list = readManifests()) {
   if (!existsSync(LOADOUT_FILE) || readFileSync(LOADOUT_FILE, 'utf8') !== loadoutSource(list)) out.push('packages/shared/src/content/characterLoadouts.generated.ts is out of date with content/characters (run node tools/content/character-manifests.mjs)');
   if (!existsSync(BLOOD_FILE) || readFileSync(BLOOD_FILE, 'utf8') !== bloodSource(list)) out.push('packages/shared/src/content/characterBlood.generated.ts is out of date with content/characters (run node tools/content/character-manifests.mjs)');
   if (!existsSync(GRIP_FIT_TS) || readFileSync(GRIP_FIT_TS, 'utf8') !== gripFitSource(list)) out.push('packages/shared/src/content/gripFit.generated.ts is out of date with content/grip-fit.json (run node tools/content/character-manifests.mjs)');
+  if (!existsSync(PORTRAIT_FRAMING_FILE) || readFileSync(PORTRAIT_FRAMING_FILE, 'utf8') !== portraitFramingSource(list)) out.push('packages/client/src/frontend/portraitFraming.generated.ts is out of date with content/characters (run node tools/content/character-manifests.mjs)');
   return out;
 }
 
@@ -663,6 +683,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     writeFileSync(BLOOD_FILE, bloodSource(list));
     writeFileSync(LOADOUT_FILE, loadoutSource(list));
     writeFileSync(GRIP_FIT_TS, gripFitSource(list));
+    writeFileSync(PORTRAIT_FRAMING_FILE, portraitFramingSource(list));
     console.log(`wrote the looks of ${list.filter((m) => !isQueued(m)).length} characters to packages/shared/src/content/characters.generated.ts`);
   }
 }

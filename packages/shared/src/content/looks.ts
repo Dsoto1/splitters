@@ -120,6 +120,11 @@ export interface CharacterLook {
   tier?: CharacterTier;
   /** What kind of creature it is, for its bots' names (NAME_THEMES in botNames.ts); absent: its group's. */
   nameTheme?: string;
+  /**
+   * Sees in the dark (owner, 2026-11-29 and 2026-12-01; `seesInDark` in its manifest, the Character Manager's field):
+   * night sight when the day cycle brings the dark (botThemes.ts seesInDark). Absent: by its name theme.
+   */
+  seesInDark?: boolean;
   /** Its own character stats (sim/characterStats.ts; `stats` in its manifest): each left out is its size class's. */
   stats?: Partial<CharacterStats>;
 }
@@ -227,24 +232,28 @@ export const MINE_SECTION = 'mine';
  * works within one section, so its members share a group.
  */
 export const CHARACTER_NEIGHBOURS: readonly (readonly string[])[] = [
-  ['core.anubis', 'core.pharaoh', 'core.ankhmummy'], // Egypt: Anoobys, Pharaoh Mummy Warrior, Nebka the Unwrapped
+  // Owner, 2026-12-01 (Character Manager): the Horrors & Creatures row in the owner's order.
+  [
+    'core.anubis', 'core.pharaoh', 'core.ankhmummy', 'core.hoodieguy', 'core.undeadsoldier', 'core.frida',
+    'core.larry', 'core.bonesworth', 'core.sheetghost', 'core.grizzelda', 'core.gargoyle', 'core.gorgle',
+    'core.facelessspirit', 'core.stranger',
+  ],
   // Owner, 2026-11-27: Legends keeps seven, in the owner's order.
   ['core.basaltguardian', 'core.abyssalhunter', 'core.celestialknight', 'core.magmajuggernaut', 'core.mystic', 'core.frostvalkyrie', 'core.sunpriest'],
-  // Owner, 2026-11-29 (Character Manager): the Historical row in the owner's order. Character round (e), 2026-11-30: Lucius
-  // Gravitas (the Roman Forum) after the gladiators, Lt. Percival Thornbury (Rorke's Drift) after the Zulu warrior.
+  // Owner, 2026-12-01 (Character Manager): the Historical row in the owner's order.
   [
     'core.vikingf', 'core.vikingm', 'core.templar', 'core.lionheart', 'core.gothickaiser', 'core.emir',
     'core.aztecjaguar', 'core.eagleclan', 'core.piratecaptain', 'core.firstmate', 'core.femalepirate', 'core.mei',
-    'core.imperialguard', 'core.gladiatrix', 'core.gladiator', 'core.romanforum', 'core.shaka', 'core.zuluwarrior', 'core.royalengineer', 'core.kato',
+    'core.imperialguard', 'core.gladiatrix', 'core.gladiator', 'core.shaka', 'core.zuluwarrior', 'core.kato',
     'core.dustycolt', 'core.outlawranger', 'core.snakeshaman', 'core.thornweaver', 'core.khan', 'core.caesar',
     'core.washington', 'core.franklin', 'core.abe', 'core.tesla', 'core.roosevelt', 'core.churchill',
-    'core.patton', 'core.einstein',
+    'core.patton', 'core.einstein', 'core.romanforum', 'core.royalengineer',
   ],
-  // Owner, 2026-11-29 (Character Manager): the Outer Space (Otherworldly) row in the owner's order.
+  // Owner, 2026-12-01 (Character Manager): the Otherworldly row in the owner's order.
   [
-    'core.merc', 'core.spaceminer', 'core.spacemarine', 'core.astronaut', 'core.darkastronaut', 'core.vanguard',
-    'core.visitor', 'core.crewalien', 'core.abnormalalien', 'core.ricochet', 'core.trex', 'core.knight',
-    'core.paladin', 'core.ts2wizard',
+    'core.merc', 'core.astronaut', 'core.darkastronaut', 'core.spaceminer', 'core.ricochet', 'core.visitor',
+    'core.crewalien', 'core.abnormalalien', 'core.crystalalien', 'core.insectoidhunter', 'core.fishbowlalien', 'core.spacemarine',
+    'core.trex', 'core.vanguard', 'core.knight', 'core.paladin', 'core.ts2wizard', 'core.apexscrapper',
   ],
   // Owner, 2026-11-27: the Historical row, periods side by side, oldest first (one list: the whole row in this order).
   [
@@ -261,26 +270,27 @@ export const CHARACTER_NEIGHBOURS: readonly (readonly string[])[] = [
     // Southern Africa: Shaka Mpande, Themba Ironspear, Kato Emberline
     // the Wild West and the plains
   ],
-  // Owner, 2026-11-29 (Character Manager): the Soldiers & Spies row in the owner's order.
+  // Owner, 2026-12-01 (Character Manager): the Soldiers & Spies row in the owner's order.
   [
     'core.unionofficer', 'core.rebelcommander', 'core.paratrooper', 'core.germanpara', 'core.vietnamsoldier', 'core.vcscout',
     'core.usgrunt', 'core.repguard', 'core.ember', 'core.resolvesoldier', 'core.azuresentinel', 'core.stealthop',
   ],
   ['core.toysoldier', 'core.greenarmy'], // toy soldiers
   ['core.rollerbot', 'core.baseballbot'], // the Baseball Robot (rolls) and Slugger Boltsworth (the biped one, 2026-11-27)
-  // Owner, 2026-11-29 (Character Manager): the Chrono Crew row in the owner's order.
+  // Owner, 2026-12-01 (Character Manager): the Chrono Crew row in the owner's order.
   [
     'core.veterancrew', 'core.timetraveler', 'core.crewmedic', 'core.crewphase', 'core.crewrecon', 'core.crewmechanic',
     'core.crewpilot', 'core.crewcyborg', 'core.crewgunslinger', 'core.crewalchemist', 'core.crewchronomage', 'core.crewquartermaster',
     'core.crewk9',
   ],
-  // Owner, 2026-11-29 (Character Manager): the Everyday Folk row in the owner's order.
+  // Owner, 2026-12-01 (Character Manager): the Everyday Folk row in the owner's order.
   [
-    'core.bikergirl', 'core.bronzer', 'core.ansel', 'core.dale', 'core.radishman', 'core.butcher',
-    'core.pruitt', 'core.mechanic', 'core.basile', 'core.afropi', 'core.elder', 'core.hazmat',
-    'core.orangeengineer', 'core.grandpachains', 'core.oldtimer', 'core.hoboclown', 'core.rourke', 'core.dapper',
+    'core.bikergirl', 'core.butcher', 'core.pruitt', 'core.mechanic', 'core.basile', 'core.afropi',
+    'core.ansel', 'core.elder', 'core.hazmat', 'core.orangeengineer', 'core.grandpachains', 'core.oldtimer',
+    'core.bronzer', 'core.rourke', 'core.dapper', 'core.dale', 'core.radishman', 'core.hoboclown',
+    'core.bananaman', 'core.hoopsafro',
   ],
-  // Owner, 2026-11-29 (Character Manager): the Holiday row in the owner's order.
+  // Owner, 2026-12-01 (Character Manager): the Holiday row in the owner's order.
   [
     'core.easterbunny', 'core.unclesam', 'core.witch', 'core.punkin', 'core.turkeypilgrim', 'core.snowman',
     'core.elf', 'core.santa',

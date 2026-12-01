@@ -11,7 +11,7 @@ import type { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import type { HemisphericLight } from '@babylonjs/core/Lights/hemisphericLight';
 import type { DirectionalLight } from '@babylonjs/core/Lights/directionalLight';
 import '@babylonjs/core/Meshes/thinInstanceMesh';
-import { CORE_THEMES, PROP_FENCES, SKIES, mapTimeOfDay, presetDirection, sunAt, borderStyleAt, boxBounds, coastHeightAt, coastSides, pathsExtent, resolveBackdrop, vertexY, backdropGroundSurface, TERRAIN_SURFACES, type Backdrop, type MapDocument, type PropEntity, type SceneryId, type SkyDefinition, type WorldBox } from '@tiletrigger/shared';
+import { CORE_THEMES, PROP_FENCES, SKIES, mapTimeOfDay, presetDirection, sunAt, borderStyleAt, boxBounds, coastHeightAt, coastSides, pathsExtent, resolveBackdrop, vertexY, backdropGroundSurface, TERRAIN_SURFACES, type Backdrop, type MapDocument, type PropEntity, type SceneryId, type SkyDefinition, type SunState, type WorldBox } from '@tiletrigger/shared';
 import type { ModelLibrary } from './content/models.ts';
 import { createPropNode } from './game/propVisuals.ts';
 import { EnvScatter, type EnvCopy } from './environment/envScatter.ts';
@@ -59,6 +59,20 @@ export class BackdropVisuals {
   private dim = 1;
   /** Counts the sky and haze being set afresh (anything added to the haze since is gone: weatherVisuals.ts adds again). */
   revision = 0;
+  /**
+   * The match's day cycle is on (game/dayCycleView.ts; set before build): the sky's two boxes and their pictures are
+   * kept and only re-pointed as the time moves (no picture loaded again, nothing the water samples disposed), and lit
+   * windows glow by `setNightGlow` instead of being built lit.
+   */
+  cycling = false;
+  /** Day cycle: the sky pictures loaded so far, by file (kept until the backdrop goes). */
+  private skyTextures = new Map<string, Texture>();
+  /** Day cycle: the sky's base box and the one blended over it, made once. */
+  private cycleBoxes: { base: Mesh; blend: Mesh } | null = null;
+  /** Day cycle: the materials of lit windows (the city's), glowing by setNightGlow. */
+  private glowMats: StandardMaterial[] = [];
+  /** The light, sky and haze the last setTime put up (tests read it). */
+  sun: SunState | null = null;
 
   /**
    * The sky and light at a time of day, without rebuilding the rest (MapMaker's live preview while the slider moves;
@@ -89,16 +103,22 @@ export class BackdropVisuals {
   }
 
   /** Sky picture(s), light, clear colour and haze for the map's sky at its time of day (or the sky's own look). */
-  private applySky(backdrop: Backdrop, doc: MapDocument, dim: number): SkyDefinition {
+  private applySky(backdrop: Backdrop, doc: MapDocument, dim: number, direction?: readonly [number, number, number]): SkyDefinition {
     const base = skyFor(backdrop, doc);
     const hours = mapTimeOfDay(doc, backdrop.sky);
     const sun = hours === null ? null : sunAt(hours, backdrop.sky, base.id === 'plain' ? base.horizon : undefined);
     const sky = sun ? sun.sky : base;
     this.sky = sky;
+    this.sun = sun;
     this.revision++;
     const horizon = Color3.FromHexString(sky.horizon);
-    this.applyLighting(sky, sun ? sun.direction : presetDirection(sky));
+    this.applyLighting(sky, direction ?? (sun ? sun.direction : presetDirection(sky)));
     this.scene.clearColor = new Color4(horizon.r * dim, horizon.g * dim, horizon.b * dim, 1);
+    if (this.cycling && sun) {
+      this.cycleSky(sun, dim);
+      this.applyHaze(backdrop, sky, horizon, dim);
+      return sky;
+    }
     // The sky's picture: its own, or at a time of day the key's picture with the next blended over it.
     const skyKey = JSON.stringify(sun ? [sun.from, sun.to, +sun.mix.toFixed(3), dim] : [base.id, base.file, dim]);
     if (skyKey !== this.skyKey) {
@@ -111,16 +131,94 @@ export class BackdropVisuals {
         if (to?.file && sun.mix > 0) this.buildSky(to, dim, from?.file && sun.mix < 1 ? sun.mix : 1, 1);
       } else if (sky.file || sky.id === 'space') this.buildSky(sky, dim, 1, 0);
     }
+    this.applyHaze(backdrop, sky, horizon, dim);
+    return sky;
+  }
+
+  private applyHaze(backdrop: Backdrop, sky: SkyDefinition, horizon: Color3, dim: number): void {
     // Haze: thin near the action, thick far out, so distant scenery melts into the horizon.
     // No haze (space, or a backdrop without it): the fog is still on, at nothing. A smoke cloud or water you step into
     // thickens it; switching it on there would rebuild every material in view (Babylon's FOG define) in that frame.
     this.scene.fogMode = 2; // Scene.FOGMODE_EXP2
     this.scene.fogColor = horizon.scale(dim);
     this.scene.fogDensity = backdrop.haze > 0 && sky.id !== 'space' ? 0.0002 + backdrop.haze * 0.0014 : 0;
-    return sky;
+  }
+
+  /**
+   * Day cycle (game/dayCycleView.ts): the light, the sky and the haze at `lookHours`, the sun or moon where it stands
+   * at `sunHours` (the light's direction moves in steps, each redrawing the static shadows; the colours glide). Call
+   * after build. Anything the weather added to the haze is gone after it (WeatherVisuals.relight adds it again).
+   */
+  setTime(doc: MapDocument, lookHours: number, sunHours: number): SkyDefinition {
+    const backdrop = resolveBackdrop(doc);
+    const base = skyFor(backdrop, doc);
+    const dir = sunAt(sunHours, backdrop.sky, base.id === 'plain' ? base.horizon : undefined).direction;
+    return this.applySky(backdrop, { ...doc, timeOfDay: lookHours }, this.dim, dir);
+  }
+
+  /** Day cycle: how lit the windows are (0 by day, 1 at night; eased by the caller). */
+  setNightGlow(k: number): void {
+    for (const m of this.glowMats) m.emissiveColor.set(1 * k, 0.85 * k, 0.6 * k);
+  }
+
+  /** Day cycle: a sky picture, loaded once and kept. */
+  private skyTexture(sky: SkyDefinition): Texture | null {
+    if (!sky.file) return null;
+    let t = this.skyTextures.get(sky.file);
+    if (!t) {
+      t = new Texture(versioned(`${import.meta.env.BASE_URL}${sky.file}`), this.scene, true, false);
+      t.coordinatesMode = Texture.FIXED_EQUIRECTANGULAR_MODE;
+      this.skyTextures.set(sky.file, t);
+      this.skyParts.materials.push(t);
+    }
+    return t;
+  }
+
+  /** Day cycle: the two kept sky boxes pointed at this time's pictures, the second blended over the first by `mix`. */
+  private cycleSky(sun: SunState, dim: number): void {
+    const from = this.skyTexture(SKIES.get(sun.from) ?? SKIES.get('clear')!);
+    const to = this.skyTexture(SKIES.get(sun.to) ?? SKIES.get('clear')!);
+    if (!this.cycleBoxes) {
+      // Every picture the day will show, loaded now with the map (night, dusk, sunrise, sunset, the day's own): the first
+      // dusk in play would otherwise make its picture mid-match (a frame's hitch, measured 28 ms in a software renderer).
+      for (const id of ['night', 'dusk', 'sunrise', 'sunset', sun.from, sun.to]) this.skyTexture(SKIES.get(id) ?? SKIES.get('clear')!);
+      // Two boxes, made once and then re-pointed: their materials are never made again.
+      const any = from ?? to ?? this.skyTexture(SKIES.get('clear')!)!;
+      this.buildSky(SKIES.get('clear')!, dim, 1, 0, from ?? any);
+      this.buildSky(SKIES.get('clear')!, dim, 0.5, 1, to ?? any);
+      const [base, blend] = this.skyParts.meshes.slice(-2) as [Mesh, Mesh];
+      this.cycleBoxes = { base, blend };
+    }
+    const { base, blend } = this.cycleBoxes;
+    const point = (box: Mesh, tex: Texture | null, alpha: number) => {
+      const mat = box.material as StandardMaterial;
+      const show = !!tex && alpha > 0.001;
+      box.setEnabled(show);
+      if (!show) return;
+      if (mat.reflectionTexture !== tex) mat.reflectionTexture = tex;
+      tex!.level = dim;
+      if (box === blend) mat.alpha = Math.min(0.999, alpha);
+    };
+    const baseOn = !!from && sun.mix < 1;
+    point(base, from, baseOn ? 1 : 0);
+    point(blend, to, sun.mix > 0 ? (baseOn ? sun.mix : 0.999) : 0);
+  }
+
+  /**
+   * Day cycle turned on over a backdrop built without one (GameView.changeDayCycle: the host's choice for the next
+   * match on this map): its sky boxes are hidden (kept: the water may sample them) and the next setTime makes the
+   * cycle's two. Lit windows keep the look they were built with.
+   */
+  startCycling(): void {
+    if (this.cycling) return;
+    this.cycling = true;
+    for (const m of this.skyParts.meshes) m.setEnabled(false);
+    this.skyKey = '';
   }
 
   private disposeSky(): void {
+    this.cycleBoxes = null;
+    this.skyTextures.clear();
     for (const m of this.skyParts.meshes) m.dispose();
     for (const m of this.skyParts.materials) m.dispose();
     this.skyParts = { meshes: [], materials: [] };
@@ -137,6 +235,7 @@ export class BackdropVisuals {
     for (const m of this.materials) m.dispose();
     this.meshes = [];
     this.materials = [];
+    this.glowMats = [];
     this.key = '';
   }
 
@@ -159,7 +258,7 @@ export class BackdropVisuals {
   }
 
   /** A sky picture on a box at infinity; `alpha` below 1 blends it over the one drawn before it (`order` 0, then 1). */
-  private buildSky(sky: SkyDefinition, dim: number, alpha: number, order: number): void {
+  private buildSky(sky: SkyDefinition, dim: number, alpha: number, order: number, kept?: Texture): void {
     const box = CreateBox(order ? 'backdrop_sky_blend' : 'backdrop_sky', { size: 1800 - order * 20, sideOrientation: Mesh.BACKSIDE }, this.scene);
     box.infiniteDistance = true;
     box.isPickable = false;
@@ -169,7 +268,7 @@ export class BackdropVisuals {
     mat.fogEnabled = false;
     mat.diffuseColor = Color3.Black();
     mat.specularColor = Color3.Black();
-    const tex = sky.file ? new Texture(versioned(`${import.meta.env.BASE_URL}${sky.file}`), this.scene, true, false) : starfield(this.scene);
+    const tex = kept ?? (sky.file ? new Texture(versioned(`${import.meta.env.BASE_URL}${sky.file}`), this.scene, true, false) : starfield(this.scene));
     tex.coordinatesMode = Texture.FIXED_EQUIRECTANGULAR_MODE;
     mat.reflectionTexture = tex;
     mat.reflectionTexture.level = dim;
@@ -180,7 +279,8 @@ export class BackdropVisuals {
     box.material = mat;
     box.applyFog = false;
     this.skyParts.meshes.push(box);
-    this.skyParts.materials.push(mat, tex);
+    // (A kept picture is the day cycle's, already listed once.)
+    this.skyParts.materials.push(...(kept ? [mat] : [mat, tex]));
   }
 
   /**
@@ -649,9 +749,16 @@ export class BackdropVisuals {
     }
     const mesh = this.addMesh('backdrop_city', positions, indices, colors, uvs);
     const mat = mesh.material as StandardMaterial;
-    const tex = windows(this.scene, night);
+    // Under a day cycle the facade is built by day and its lit windows glow in at dusk (setNightGlow).
+    const tex = windows(this.scene, night && !this.cycling);
     mat.diffuseTexture = tex;
-    if (night) {
+    if (this.cycling) {
+      const lit = windows(this.scene, true);
+      mat.emissiveTexture = lit;
+      mat.emissiveColor = new Color3(0, 0, 0);
+      this.glowMats.push(mat);
+      this.materials.push(lit);
+    } else if (night) {
       mat.emissiveTexture = tex;
       mat.emissiveColor = new Color3(1, 0.85, 0.6);
     }
