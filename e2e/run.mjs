@@ -14566,6 +14566,32 @@ async function charactersFlow(browser, part = 0) {
   const draws = await page.evaluate(() => window.__charAnimators.map((a) => a.ch.meshes.filter((m) => !m.isDisposed() && !m.isBlocked && m.getTotalVertices() > 0).length));
   const most = Math.max(...draws);
   check(most <= 4 && draws.reduce((s, d) => s + d, 0) / draws.length <= 2.5, `characters draw a few merged meshes each (at most ${most}, ${(draws.reduce((s, d) => s + d, 0) / draws.length).toFixed(1)} on average)`);
+  // Standing still, no shin is wrung (owner, 2026-12-01: Elder Tomo on Character Select, his right shin curving in, the
+  // foot rolled onto its edge): the standing pass takes the clips' knee and ankle twists up the leg, so each standing
+  // body's knee and ankle sit at their bind pose's twist (docs/CHARACTER_LIMBS.md, "Wrung shins").
+  const wrung = () => {
+    const tw = (lower, child, rest) => {
+      const q = child.rotationQuaternion;
+      if (!q || !rest) return 0;
+      const d = q.multiply(rest.conjugate());
+      if (d.w < 0) d.scaleInPlace(-1);
+      const u = child.position.normalizeToNew();
+      return Math.abs((2 * Math.atan2(d.x * u.x + d.y * u.y + d.z * u.z, d.w) * 180) / Math.PI);
+    };
+    const worst = [];
+    for (const a of window.__charAnimators) {
+      if (!a.standing?.l.footRest || a.standWeight() < 0.99) continue;
+      for (const s of ['l', 'r']) {
+        const g = a.standing[s];
+        const t = Math.max(tw(g.thigh, g.calf, g.calfRest), tw(g.calf, g.foot, g.footRest));
+        if (t > 3) worst.push(`${a.ch.root.name} ${s} ${t.toFixed(0)}°`);
+      }
+    }
+    return { n: window.__charAnimators.filter((a) => a.standing?.l.footRest && a.standWeight() >= 0.99).length, worst };
+  };
+  await page.waitForFunction(`(${wrung})().n > 0 && (${wrung})().worst.length === 0`, null, { timeout: T(20000) }).catch(() => undefined);
+  const shins = await page.evaluate(`(${wrung})()`);
+  check(shins.n >= 20 && shins.worst.length === 0, `standing bodies' knees and ankles aren't twisted off their bind pose: no wrung shins (${shins.n} standing; ${shins.worst.join(', ') || 'none over 3°'})`);
   for (const label of ['Rifle', 'Run', 'shoot', 'Death', 'Idle']) {
     await page.click(`button:text-is("${label}")`);
     await page.waitForTimeout(300); // wait-ok: plays each clip a moment (page errors are what's checked)
@@ -14641,6 +14667,27 @@ async function charactersFlow(browser, part = 0) {
   if (roller.set || roller.rigRun) strafes.push(`core.rollerbot rolls on ${JSON.stringify(roller)}`);
   await page.evaluate(() => window.__grips.drive({ speed: 0 }, 0, 2));
   check(strafes.length === 0, `third person, strafing and backing up while firing: shoulders square to the aim, hips toward the motion, hands on the gun; every walking look on the shared clip set, the rolling one on none (${strafes.join('; ') || 'all'})`);
+  // Character Select itself, Elder Tomo (owner, 2026-12-01: his right shin wrung there, curving in, the foot rolled):
+  // the menu's hero stands with his knees and ankles at their bind pose's twist, as the viewer's bodies do above.
+  await page.goto(`${CLIENT}/?test=1`);
+  await page.waitForFunction(() => window.__front, null, { timeout: T(60000) });
+  await page.evaluate(() => (window.__front.go('characters'), window.__front.scene.setLook('core.elder')));
+  const tomo = () => {
+    const a = window.__front.scene.anim;
+    const g = a?.standing;
+    if (!g?.r.footRest || !(a.poseCount > 2)) return null;
+    const tw = (child, rest) => {
+      const d = child.rotationQuaternion.multiply(rest.conjugate());
+      if (d.w < 0) d.scaleInPlace(-1);
+      const u = child.position.normalizeToNew();
+      return Math.round(Math.abs((2 * Math.atan2(d.x * u.x + d.y * u.y + d.z * u.z, d.w) * 180) / Math.PI));
+    };
+    return { look: a.ch.root.name, stand: a.standWeight(), knee: [tw(g.l.calf, g.l.calfRest), tw(g.r.calf, g.r.calfRest)], ankle: [tw(g.l.foot, g.l.footRest), tw(g.r.foot, g.r.footRest)] };
+  };
+  const tomoOk = (t) => !!t && t.stand > 0.99 && Math.max(...t.knee, ...t.ankle) <= 3;
+  await page.waitForFunction(`(${tomoOk})((${tomo})())`, null, { timeout: T(60000) }).catch(() => undefined);
+  const tomoLegs = await page.evaluate(`(${tomo})()`);
+  check(tomoOk(tomoLegs), `Character Select: Elder Tomo stands with his knees and ankles untwisted, no wrung shin (${JSON.stringify(tomoLegs)})`);
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
   await page.context().close();
 }

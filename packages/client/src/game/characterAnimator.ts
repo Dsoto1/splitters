@@ -563,7 +563,11 @@ export class CharacterAnimator {
     this.pelvis = ch.joints.get('pelvis');
     const leg = (side: 'l' | 'r'): Leg | null => {
       const [thigh, calf, foot, ball] = ['thigh', 'calf', 'foot', 'ball'].map((n) => ch.joints.get(`${n}_${side}`));
-      return thigh && calf && foot && ball ? { thigh, calf, foot, ball } : null;
+      if (!thigh || !calf || !foot || !ball) return null;
+      // The bind pose's knee and ankle turns (the pass takes the clips' twists there out: standLegs.ts); a floater's
+      // legs are its hoverPose's, left as they were.
+      if (ch.locomotion === 'hover') return { thigh, calf, foot, ball };
+      return { thigh, calf, foot, ball, calfRest: calf.rotationQuaternion?.clone(), footRest: foot.rotationQuaternion?.clone() };
     };
     const [ll, lr] = [leg('l'), leg('r')];
     this.standing = ll && lr ? { l: ll, r: lr } : null;
