@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- **The owner's character names and sizes of 2026-12-01.** About 45 characters renamed (Lenny Peelington is George Michael, Swish Holloway is Swisher Sweets, The Dapper is Dapper Dan, Newt Calloway is D-Newts, the T-TreeFittys are T-350s…), four made large (Swisher Sweets, Crushinator, Quartzanox, Kix Vantharr), the Celestial Knight and the Sun Priest float, and the rows in the owner's order.
 - **St. Jasper's gym and pool rebuilt.** A barrel-vaulted court of warm wood planks on dark wood arched ribs, hoops, court paint, a scoreboard and bleachers, doors at both ends; the pool as its own wing to the east; the Vault Bay's arched variants are warm wood now.
 - **Vex Scrapjaw is a robot.** He sparks and leaks oil instead of bleeding, his bots carry robot names, and his bio says what he is.
 - **The menu's size check counts what players download.** CI fails only over the menu's gzip budget (810 kB); over the raw total (2835 kB) it prints a warning.

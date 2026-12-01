@@ -3,7 +3,7 @@
   "kind": "character",
   "use": "player",
   "order": 64,
-  "name": "Greyfang",
+  "name": "Toshiro Greyfang",
   "look": "core.greyfang",
   "group": "animals",
   "blood": "red",

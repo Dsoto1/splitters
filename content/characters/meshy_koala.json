@@ -3,7 +3,7 @@
   "kind": "character",
   "use": "player",
   "order": 216,
-  "name": "Napsworth",
+  "name": "Napster",
   "look": "core.koala",
   "group": "animals",
   "blood": "red",
