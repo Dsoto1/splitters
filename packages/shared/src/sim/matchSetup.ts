@@ -9,10 +9,10 @@ import { BREAKTHROUGH_POOL, BREAKTHROUGH_POOL_MAX, BREAKTHROUGH_SECTOR_SECONDS, 
 import { IMPROMPTU_MIN_PLAYERS, SPAWN_SHARE } from './spawns.ts';
 import { botSetInUse, validateBotSet, type BotSet } from './botSet.ts';
 import { validBotCast } from '../content/botThemes.ts';
-import { isWeaponSetId } from './weaponSets.ts';
+import { isWeaponSetId } from './weaponSetDefs.ts';
 import { isWeatherChoice } from '../map/weather.ts';
 import { fireteamMode, fireteamSize } from './fireteams.ts';
-import { POWERUP_KINDS } from './items.ts';
+import { POWERUP_KINDS } from './powerupRules.ts';
 
 /**
  * Match setup (Play → match setup, saved setups): everything the player
@@ -64,7 +64,7 @@ export interface MatchSetup extends CombatRules {
   /** Themed names (absent: on): false, random bots take general names ("Brassneck") instead of their character's ("Coco Bean"). */
   themedNames?: false;
   killstreaks?: boolean;
-  /** Power-ups switched off (sim/items.ts POWERUP_KINDS; absent or empty: all on). */
+  /** Power-ups switched off (sim/powerupRules.ts POWERUP_KINDS; absent or empty: all on). */
   powerupsOff?: string[];
   /** Mix up weapon pickups (absent: off). */
   mixPickups?: boolean;

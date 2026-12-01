@@ -3,7 +3,7 @@ import { BOT_DIFFICULTIES, CORE_BOT_PROFILES, DEFAULT_RULES, initPhysics, type G
 import { Match, initNavigation, type Combatant } from '../src/match.ts';
 import { STREAK_REWARDS } from '../src/sim/items.ts';
 import { FORT_COMBAT } from '../src/sim/forts.ts';
-import { THROWABLE_DEFS } from '../src/content/weapons.generated.ts';
+import { THROWABLE_DEFS } from '../src/content/equipment.generated.ts';
 import { getWeapon, throwableWeaponId } from '../src/sim/weapons.ts';
 import { makeMap } from './helpers.ts';
 

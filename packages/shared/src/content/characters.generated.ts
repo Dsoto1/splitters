@@ -25,7 +25,7 @@ export const WHOLE_BODY_LOOKS: readonly CharacterLook[] = [
   w('core.dale', 'Cal', 'male', 'meshy_dale', { group: 'folk', nameTheme: 'townsfolk' }),
   w('core.grandpachains', 'Grandpa Chains', 'male', 'meshy_grandpa_chains', { group: 'folk', nameTheme: 'townsfolk' }),
   w('core.hazmat', 'Hazmat Joe', 'male', 'meshy_hazmat', { group: 'folk', nameTheme: 'soldier' }),
-  w('core.botboy', 'Botboy', 'male', 'meshy_botboy', { size: 'small', locomotion: 'hover', hover: 0.3, group: 'machines', nameTheme: 'robot' }),
+  w('core.botboy', 'Botboy', 'male', 'meshy_botboy', { size: 'small', locomotion: 'hover', hover: 0.3, hoverPose: 'thrusters', group: 'machines', nameTheme: 'robot' }),
   w('core.basile', 'Chef Basile', 'male', 'meshy_chef', { group: 'folk', nameTheme: 'townsfolk' }),
   w('core.dustycolt', 'Dusty Ranger', 'male', 'meshy_cowboy', { group: 'historical', nameTheme: 'cowboy' }),
   w('core.shiba', 'Shiba', 'male', 'meshy_shiba', { size: 'small', group: 'animals', nameTheme: 'dog' }),

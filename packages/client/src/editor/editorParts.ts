@@ -124,6 +124,7 @@ export const SCENARIO_ICONS: Record<ScenarioPaletteKey, string> = {
   door: '<rect x="12" y="10" width="15" height="38" fill="#6f7884"/><rect x="29" y="10" width="15" height="38" fill="#6f7884"/><rect x="12" y="28" width="32" height="4" fill="#e3b021"/><circle cx="28" cy="6" r="3" fill="#3fd26b"/>',
   door_locked: '<rect x="12" y="10" width="15" height="38" fill="#6f7884"/><rect x="29" y="10" width="15" height="38" fill="#6f7884"/><rect x="12" y="28" width="32" height="4" fill="#e3b021"/><circle cx="28" cy="6" r="3" fill="#e0412f"/><rect x="23" y="34" width="10" height="9" rx="1" fill="#e0412f"/><path d="M25 34v-3a3 3 0 0 1 6 0v3" stroke="#e0412f" stroke-width="2" fill="none"/>',
   flag: '<ellipse cx="28" cy="48" rx="16" ry="5" fill="#2a2f3a" stroke="#e2703a" stroke-width="2"/><rect x="18" y="8" width="3" height="40" fill="#c9ccd2"/><path d="M21 10h22l-5 8 5 8H21z" fill="#e2703a"/>',
+  prize: '<circle cx="28" cy="26" r="18" fill="#9fe8ff" fill-opacity=".3" stroke="#9fe8ff" stroke-width="2"/><rect x="21" y="19" width="14" height="14" fill="#f2b632"/><rect x="27" y="19" width="2" height="14" fill="#d2404a"/><path d="M14 52h28" stroke="#9fe8ff" stroke-width="3"/>',
   figure: '<circle cx="28" cy="13" r="6" fill="#c9a26b"/><path d="M20 50l3-18-6-8 11-3 11 3-6 8 3 18h-5l-3-13-3 13z" fill="#c9a26b"/><path d="M8 52h40" stroke="#6a5a48" stroke-width="3"/>',
   'target:silhouette': '<circle cx="28" cy="11" r="5.5" fill="#e39a33"/><path d="M21 19h14l4 4v13h-5v14h-12V36h-5V23z" fill="#ebe5d6"/><path d="M12 52h32" stroke="#3a3d42" stroke-width="3"/><path d="M44 12h6M47 9v6" stroke="#e39a33" stroke-width="2"/>',
   'target:plate': '<rect x="26" y="30" width="4" height="20" fill="#3a3d42"/><circle cx="28" cy="20" r="13" fill="#e39a33"/><circle cx="28" cy="20" r="5" fill="none" stroke="#ebe5d6" stroke-width="2"/><path d="M16 52h24" stroke="#3a3d42" stroke-width="3"/>',
@@ -294,6 +295,7 @@ export function pickRadius(e: MapEntity): number {
     case 'hostage':
     case 'figure':
     case 'target':
+    case 'prize':
       return 0.8;
     case 'flag':
       return 1.1;

@@ -1,0 +1,37 @@
+{
+  "id": "core.apc9",
+  "code": 78,
+  "displayName": "APC9",
+  "category": "smg",
+  "kind": "hitscan",
+  "slot": 7,
+  "family": "smg",
+  "damage": 16,
+  "spread": 0.006,
+  "fireIntervalTicks": 5,
+  "range": 100,
+  "magazine": 30,
+  "reserveMax": 192,
+  "pickupAmmo": 64,
+  "reloadTicks": 72,
+  "reload": { "type": "magazine", "tactical": 54, "empty": 72, "out": 0.3, "in": 0.65 },
+  "raiseTicks": 12,
+  "ammo": "light",
+  "botDesirability": 0.6,
+  "botRange": [0, 18],
+  "view": {
+    "model": "guns/apc9.glb",
+    "held": { "medium": "guns/apc9.medium.glb", "high": "guns/apc9.high.glb" },
+    "fallback": "weapons/smg.glb",
+    "viewOffset": [0.2, -0.22, 0.5],
+    "tracer": "#ffe9a8",
+    "hold": { "style": "long", "grip": [0, 0, -0.06], "support": [0, 0.065, 0.17], "shoulder": [0, 0.07, -0.3] },
+    "sound": "fire.smg.b",
+    "muzzleAt": [0, 0.1, 0.305]
+  },
+  "notes": {
+    "description": "A steadier SMG: a little slower, a little harder-hitting, easy to keep on target.",
+    "model": "The owner's own B&T APC9 SMG (Meshy, owned, 2026-11-27; content/guns.json), sharper copies in your own hands at Medium and High; the smg's kit model is the fallback.",
+    "design": "Owner, 2026-11-27: a new gun on the smg family's rules (docs/WEAPONS_INTAKE_1127.md); its numbers a step off the Submachine Gun's."
+  }
+}

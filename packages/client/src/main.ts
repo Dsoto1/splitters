@@ -9,7 +9,7 @@ import '@fontsource/chakra-petch/700-italic.css';
 import '@fontsource/barlow/400.css';
 import '@fontsource/barlow/500.css';
 import '@fontsource/barlow/600.css';
-import { CHECKPOINT_MAX_AGE_SECONDS, HANDOFF_FOLLOW_SECONDS, HANDOFF_JOIN_SECONDS, MapRotation, gameIsGone, keepJoining, type JoinTry, isUnlistedMap, isGameMode, isHiddenMode, isMenuMode, MODE_LABELS, mapCanRun, playableModes, playlistNext, rulesForMap, rulesForMode, setIdRandom, type BotSet, type CarryOver, type GameMode, type MapDocument, type MatchCheckpoint, type MatchRules, type MatchSummary, type Playlist, type CommunityPick } from '@tiletrigger/shared';
+import { CHECKPOINT_MAX_AGE_SECONDS, HANDOFF_FOLLOW_SECONDS, HANDOFF_JOIN_SECONDS, MapRotation, gameIsGone, keepJoining, type JoinTry, isUnlistedMap, isGameMode, isHiddenMode, isMenuMode, MODE_LABELS, mapCanRun, matchProgress, newUnlocks, playableModes, playlistNext, rulesForMap, rulesForMode, setIdRandom, type BotSet, type CarryOver, type GameMode, type MapDocument, type MatchCheckpoint, type MatchRules, type MatchSummary, type Playlist, type CommunityPick } from '@tiletrigger/shared';
 import { AudioSystem } from './audio/audio.ts';
 import type { MusicPlayer, MusicScene } from './audio/music.ts';
 import { createEngine, type RendererKind } from './engine.ts';
@@ -27,6 +27,7 @@ import type { GameSession, SessionEnd, SessionOptions, Travel } from './game/ses
 import { dropListing } from './game/hub.ts';
 import { MAP_INDEX, builtInMapJson, loadBuiltInMap, type MapIndexEntry } from './mapIndex.ts';
 import { loadMapContent } from './mapContentLoader.ts';
+import { loadWeaponTable } from './weaponTableLoader.ts';
 import { publishedMaps, type PublishedEntry } from './publishedMaps.ts';
 import { initLocalMaps, listLocalMaps, readLocalMap } from './localMaps.ts';
 import { communityPicks, pickMapText } from './communityMaps.ts';
@@ -37,7 +38,7 @@ import { installInputMode } from './inputMode.ts';
 import { isTouchDevice, markTouchDevice } from './touchDevice.ts';
 import { forgetLiveMatch, liveMatchOnLoad, rememberLiveMatch, type LiveMatch } from './liveMatch.ts';
 import { CALLBACK_PATH, handleAuthCallback } from './account.ts';
-import { myCareer, myEmblem, myFavClass, myRankPoints, myTitle, recordMatch } from './careerStats.ts';
+import { addFind, myCareer, myEmblem, myFavClass, myFinds, myRankPoints, myTitle, myUnlockProgress, recordMatch, unlocksActive } from './careerStats.ts';
 import { recordStoryWin } from './campaign/storyProgress.ts';
 import { loadSignaling, type HostLink, type Transport } from './game/transport.ts';
 import type { Handoff } from './game/peerLink.ts';
@@ -140,8 +141,9 @@ let matchCode: Promise<MatchCode> | undefined;
 function loadMatchCode(): Promise<MatchCode> {
   matchCode ??= import('./game/matchCode.ts')
     .then(async (m) => {
-      // Physics is needed by every session for client prediction, online or local.
-      await m.initPhysics();
+      // Physics is needed by every session for client prediction, online or local; the weapon table by the HUD's
+      // icons and the profile card (weaponTableLoader.ts: the same modules the match code imports, so no new download).
+      await Promise.all([m.initPhysics(), loadWeaponTable()]);
       return m;
     })
     .catch((e: unknown) => {
@@ -500,7 +502,7 @@ class App {
 
   /** MapMaker; `resume` after a reload of the tab while it was open: the map that was being made (editorResume.ts). */
   async openEditor(resume?: EditorResume | null): Promise<void> {
-    const [{ EditorApp }] = await Promise.all([import('./editor/editorApp.ts'), this.init(), initLocalMaps()]);
+    const [{ EditorApp }] = await Promise.all([import('./editor/editorApp.ts'), this.init(), initLocalMaps(), loadWeaponTable()]);
     finishBoot();
     const first = !this.editor;
     this.editor ??= new EditorApp({
@@ -1077,7 +1079,18 @@ class App {
         ? {}
         : {
             career: {
-              record: o.range ? () => undefined : (m: MatchSummary) => (recordMatch(m), this.storyResult(m)),
+              record: o.range
+                ? () => undefined
+                : (m: MatchSummary, waves?: number, found: string[] = []) => {
+                    // Your XP and level after the match (shared net/progression.ts): worked out from the career, before and with it;
+                    // what it unlocked (net/unlocks.ts): earned with it (its level, challenges, prize bubbles found) and not before.
+                    const before = { career: myCareer().career, finds: myFinds().filter((f) => !found.includes(f)) };
+                    recordMatch(m);
+                    this.storyResult(m);
+                    return matchProgress(before.career, m, waves, unlocksActive() ? newUnlocks(before, myUnlockProgress()) : []);
+                  },
+              finds: myFinds,
+              find: addFind,
               favClass: myFavClass,
               points: myRankPoints,
               card: () => {
@@ -1150,6 +1163,9 @@ function onceBack(f: () => void): void {
 }
 
 const app = new App();
+// The weapon table (weaponTableLoader.ts) is not in the menu's first JS, but the menu's hero holds a gun as the menu
+// comes up (and every match, tool and MapMaker reads it): its download starts now, alongside the engine's.
+if (!/^\/host\/?$/.test(location.pathname)) void loadWeaponTable().catch(() => undefined);
 // The start-up loading screen is the game's: the /host page and the team tools show straight away.
 if (/^\/host\/?$/.test(location.pathname) || params.get('mode') === 'assets' || params.get('mode') === 'characters' || params.get('mode') === 'weapons' || params.get('mode') === 'sights') finishBoot();
 // trigger.toshiroplay.com/host: hosting, in the browser or with the optional Host Service (hostPage.ts).

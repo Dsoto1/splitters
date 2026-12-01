@@ -8,7 +8,7 @@ import { isTitleId } from '../content/titles.ts';
 import { validateBotSet } from '../sim/botSet.ts';
 import { validBotCast } from '../content/botThemes.ts';
 import { SCORE_LIMIT_MAX, isGameMode, type GameMode } from '../sim/rules.ts';
-import { isWeaponSetId } from '../sim/weaponSets.ts';
+import { isWeaponSetId } from '../sim/weaponSetDefs.ts';
 import { isWeatherChoice } from '../map/weather.ts';
 import type { PlayerInput } from '../sim/inputs.ts';
 

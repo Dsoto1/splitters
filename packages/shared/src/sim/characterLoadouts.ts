@@ -1,5 +1,4 @@
 import { CHARACTER_LOADOUTS } from '../content/characterLoadouts.generated.ts';
-import { getWeapon } from './weapons.ts';
 
 /**
  * Thematic default loadouts (owner, 2026-11-28; docs/CHARACTERS.md, "Thematic loadouts"): a character may name the
@@ -15,15 +14,8 @@ export function thematicLoadout(look: string | null | undefined): readonly strin
   return (look && Object.prototype.hasOwnProperty.call(CHARACTER_LOADOUTS, look) && CHARACTER_LOADOUTS[look]) || null;
 }
 
-/**
- * A spawn kit with a thematic loadout in it: the kit's weapons in slots the loadout doesn't use, then the loadout's
- * (the last of them held: the list's end). The kit as it was when there is none.
- */
-export function withThematic(kit: readonly string[], look: string | null | undefined): readonly string[] {
-  const own = thematicLoadout(look);
-  if (!own) return kit;
-  const slots = new Set(own.map((id) => getWeapon(id).slot));
-  return [...kit.filter((id) => !slots.has(getWeapon(id).slot) && !own.includes(id)), ...own];
-}
+// withThematic reads the weapon table (slots), which the menu doesn't load: it lives in thematicKit.ts
+// (docs/LOADING.md, "The weapon table").
+export { withThematic } from './thematicKit.ts';
 
 export { CHARACTER_LOADOUTS };

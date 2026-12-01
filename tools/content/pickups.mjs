@@ -65,7 +65,7 @@ export function build(content, root = ROOT) {
   const W = 'packages/shared/src/sim/weapons.ts';
   const ammoTypes = tsList(root, W, 'AMMO_TYPES');
   const discPowers = tsList(root, 'packages/shared/src/sim/discs.ts', 'DISC_POWERS');
-  const powerups = tsList(root, 'packages/shared/src/sim/items.ts', 'POWERUP_KINDS');
+  const powerups = tsList(root, 'packages/shared/src/sim/powerupRules.ts', 'POWERUP_KINDS');
   const throwables = new Map(readJson(root, 'content/throwables.json').throwables.map((t) => [t.kind, t]));
   const weapons = new Map();
   for (const f of readdirSync(join(root, 'content/weapons'))) {

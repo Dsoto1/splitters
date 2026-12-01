@@ -127,3 +127,8 @@ export function pingKindOf(say: number | undefined): PingKind | null | undefined
 }
 /** `say` value for the dance emote. */
 export const EMOTE_DANCE = 100;
+/** `PlayerInput.say` values: pick card 0-2 of a streak pick, or spend a reroll token (below the class screen's 200; sim/roulette.ts). */
+export const ROULETTE_SAY_PICK = 180;
+export const ROULETTE_SAY_REROLL = 185;
+/** `PlayerInput.say` values from CLASS_SAY_BASE pick a class (CLASS_IDS order): the class screen sends them (sim/classes.ts). */
+export const CLASS_SAY_BASE = 200;

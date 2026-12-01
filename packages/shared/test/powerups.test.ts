@@ -98,6 +98,12 @@ describe('power-ups: data', () => {
     for (const i of CORE_ITEMS) if (i.effect.kind === 'powerup' && i.id !== 'core.powerup_overdrive') expect(respawn('core.powerup_overdrive')).toBeGreaterThan(i.respawnSeconds);
   });
 
+  it("names each host switch as its first pickup, in pickup order (the menu's power-up chips read POWERUP_RULES)", () => {
+    const seen = new Set<string>();
+    const firsts = CORE_ITEMS.flatMap((i) => (i.effect.kind === 'powerup' && !seen.has(i.effect.powerup) && seen.add(i.effect.powerup) ? [{ kind: i.effect.powerup, label: i.displayName }] : []));
+    expect(POWERUP_RULES.map((r) => ({ kind: r.kind, label: r.label }))).toEqual(firsts);
+  });
+
   it('steps Rapid Fire evenly and travels the timers', () => {
     const steps = (rate: number) => Array.from({ length: 60 }, (_, i) => rapidSteps(60 - i, rate)).reduce((s, n) => s + n, 0);
     expect(steps(RAPID_FIRE)).toBe(Math.round(60 * (RAPID_FIRE - 1)));

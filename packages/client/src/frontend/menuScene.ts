@@ -12,7 +12,8 @@ import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
-import { PLAYER, getWeapon, isCreature, lookStats, npcLookRole, offhandShield } from '@tiletrigger/shared';
+import { PLAYER, isCreature, lookStats, npcLookRole, offhandShield } from '@tiletrigger/shared';
+import { loadWeaponTable } from '../weaponTableLoader.ts';
 import { CreatureLibrary, fitPlayerSkin } from '../content/creatures.ts';
 import { CreatureAnimator } from '../game/creatureAnimator.ts';
 import { CharacterLibrary } from '../content/characters.ts';
@@ -210,7 +211,8 @@ export class MenuScene {
     const role = npcLookRole(look);
     if (role && isCreature(role)) {
       this.creatures ??= new CreatureLibrary(this.scene);
-      this.hero = this.creatures.create(role, `menuHero_${token}`).then((ch) => {
+      // The hero's gun comes from the weapon table, which the menu loads apart (weaponTableLoader.ts).
+      this.hero = Promise.all([this.creatures.create(role, `menuHero_${token}`), loadWeaponTable()]).then(([ch, { getWeapon }]) => {
         if (token !== this.token) return ch.dispose();
         // As the game draws a player in this skin: about a player's height.
         fitPlayerSkin(ch, PLAYER.height);
@@ -232,7 +234,7 @@ export class MenuScene {
       this.settle(token);
       return;
     }
-    this.hero = this.characters.create({ look }, `menuHero_${token}`).then(async (ch) => {
+    this.hero = Promise.all([this.characters.create({ look }, `menuHero_${token}`), loadWeaponTable()]).then(async ([ch, { getWeapon }]) => {
       if (token !== this.token) return ch.dispose();
       const { min, max } = ch.root.getHierarchyBoundingVectors(true);
       // At the look's body size, as a match draws it (small 0.78, large 1.18): Character Select showed every body at

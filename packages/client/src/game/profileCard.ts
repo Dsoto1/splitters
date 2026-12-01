@@ -1,5 +1,6 @@
-import { CLASS_DEFS, CORE_WEAPONS, careerAccuracy, careerKd, careerWinRate, favouriteWeapon, titleName, type Career } from '@tiletrigger/shared';
+import { CLASS_DEFS, careerAccuracy, careerXp, levelOf, careerKd, careerWinRate, favouriteWeapon, titleName, type Career } from '@tiletrigger/shared';
 import { emblemSvg } from './emblemSvg.ts';
+import { weaponTableNow } from '../weaponTableLoader.ts';
 
 /** What your profile card shows (docs/PLAYER_PROFILES_PLAN.md, Phase 1): who you are, and your career so far. */
 export interface ProfileCardData {
@@ -30,18 +31,20 @@ export interface MatchLine {
 const escapeHtml = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const pct = (v: number | null) => (v === null ? '–' : `${Math.round(v)}%`);
 
-/** A weapon's name for the card (its id when it isn't one of ours). */
-export const weaponName = (id: string | null): string => (id ? (CORE_WEAPONS[id]?.displayName ?? id) : '–');
+/** A weapon's name for the card (its id when it isn't one of ours, or before the weapon table has loaded: weaponTableLoader.ts). */
+export const weaponName = (id: string | null): string => (id ? (weaponTableNow()?.CORE_WEAPONS[id]?.displayName ?? id) : '–');
 /** A class's name for the card, or '' for none. */
 export const className = (id: string | null): string => (id ? ((CLASS_DEFS as Record<string, { name: string } | undefined>)[id]?.name ?? '') : '');
 
 /** The card's lines as text (the DOM is built from these; tests read them). */
-export function cardLines(d: ProfileCardData, m: MatchLine | null, final: boolean): { who: string; sub: string; match: string; career: string } {
+export function cardLines(d: ProfileCardData, m: MatchLine | null, final: boolean): { who: string; sub: string; match: string; career: string; level: string } {
   const c = d.career;
   const cls = className(d.favClass);
   const title = titleName(d.title);
   return {
     who: d.name,
+    // Your level (shared net/progression.ts), from your career's XP.
+    level: `Level ${levelOf(careerXp(c)).level}`,
     sub: `${title ? `${title} · ` : ''}${d.character}${cls ? ` · ★ ${cls}` : ''}`,
     match: m ? `${final ? 'This match' : 'So far'}: ${m.kills} K · ${m.deaths} D · ${pct(careerAccuracy(m))} accuracy` : '',
     career: c.matches
@@ -88,11 +91,11 @@ export class ProfileCard {
 
   update(d: ProfileCardData, m: MatchLine | null, final: boolean): void {
     const l = cardLines(d, m, final);
-    const key = `${l.who}|${l.sub}|${l.match}|${l.career}|${d.verified}|${d.where}|${d.emblem ?? ''}`;
+    const key = `${l.who}|${l.level}|${l.sub}|${l.match}|${l.career}|${d.verified}|${d.where}|${d.emblem ?? ''}`;
     if (key === this.key) return;
     this.key = key;
     const tag = d.verified ? '<i class="acct in">✓</i>' : '<i class="acct guest">GUEST</i>';
     const where = d.where === 'browser' ? '<small class="pc-where">kept in this browser</small>' : '';
-    this.text.innerHTML = `<div class="pc-who">${emblemSvg(d.emblem)}<b>${escapeHtml(l.who)}</b>${tag}<span>${escapeHtml(l.sub)}</span></div>${l.match ? `<div class="pc-match">${escapeHtml(l.match)}</div>` : ''}<div class="pc-career">${escapeHtml(l.career)}${where}</div>`;
+    this.text.innerHTML = `<div class="pc-who">${emblemSvg(d.emblem)}<b>${escapeHtml(l.who)}</b>${tag}<i class="pc-level">${escapeHtml(l.level)}</i><span>${escapeHtml(l.sub)}</span></div>${l.match ? `<div class="pc-match">${escapeHtml(l.match)}</div>` : ''}<div class="pc-career">${escapeHtml(l.career)}${where}</div>`;
   }
 }

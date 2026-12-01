@@ -20,6 +20,28 @@ All gameplay numbers live in `content/weapons/*.json`, `content/throwables.json`
 Right mouse fires a second trigger when the held weapon has one, otherwise it
 zooms.
 
+## New guns, first nine (2026-11-30)
+
+The owner's own Meshy models of 2026-11-27 (Meshy, owned; docs/WEAPONS_INTAKE_1127.md #28-#36), each a new weapon on
+its family's rules, its numbers a step off its family's gun (no pairs: dual wielding stays with the four guns that have it, the owner's call); held copies (`heldTriangles` four times the shared cut,
+0.004 error) at Medium and High; a pickup each, at the end of the list; not in a weapon set yet (the owner places them).
+
+| Weapon (code) | Model | Family, and how it differs | Sights |
+|---|---|---|---|
+| Covert Pistol (73) | Walther PPK Covert Pistol, 0.16 m | pistol: 22 damage, 7 rounds | its own irons (fitted), a red dot offered |
+| Duty Pistol (74) | SIG P229 Duty Pistol, 0.19 m | pistol: 27 damage, 12 rounds | its own irons (fitted), a red dot offered |
+| Scorpion EVO (75) | CZ Scorpion EVO 3, 0.62 m | smg: 14 damage, 30 rounds | a red dot (its flip-ups didn't fit: blocked), holo and 2x offered |
+| Micro Uzi (76) | Micro Uzi, 0.58 m | machine pistol: 32 rounds | a red dot (its rear sight sits over the stock hinge) |
+| P90 (77) | FN P90, 0.5 m | smg: 13 damage, 50 rounds, a slower reload | a red dot (a bullpup: the rail's rear is over the stock), holo and 2x offered |
+| APC9 (78) | B&T APC9, 0.62 m | smg: 16 damage, a little slower | its own irons (fitted), red dot, holo and 2x offered |
+| Jungle Carbine (79) | Vietnam Jungle Carbine, 0.99 m | rifle: 20 rounds | a red dot (its carry-handle sight blocked the fit), holo and 2x offered |
+| M1 Garand (80) | WW2 M1 Garand, 1.1 m | battle rifle, semi only: 34 damage, 8 rounds, reloads only empty | its own irons (fitted), red dot, holo and 2x offered |
+| Squad Rifle (81) | WW2 Squad Automatic Rifle, 1.2 m | rifle: 26 damage, slower, 20 rounds | its own irons (fitted), red dot, holo and 2x offered |
+
+Hold points read off a side view on a 1 cm grid (gridview): the grip in the pistol grip's middle (the rifle wrist for
+the Garand and the Squad Rifle), the support under the handguard, the butt in the shoulder; the pistols' grips moved
+down until the hands stay out of the sight picture (sightPose.test.ts).
+
 ## Heat-Seeker (2026-11-29)
 
 Owner, 2026-11-28: a heat-seeking RPG as a new launcher, the Swarm Launcher's homing on the RPG. **Heat-Seeker**

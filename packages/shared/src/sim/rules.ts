@@ -151,7 +151,7 @@ export interface MatchRules extends CombatRules {
   /** Kill-streak rewards (UAV, supply pulse, Counter-UAV, airstrike). Default true. */
   killstreaks?: boolean;
   /**
-   * Power-ups the host switched off (sim/items.ts POWERUP_KINDS: 'speed', 'overdrive'…): their pickups don't lie on
+   * Power-ups the host switched off (sim/powerupRules.ts POWERUP_KINDS: 'speed', 'overdrive'…): their pickups don't lie on
    * the map. Absent or empty: every power-up is on (the default).
    */
   powerupsOff?: string[];

@@ -10,6 +10,10 @@
   "excluded": {
     "core.arena_disc": "aims through its holographic sight (content/optics.json): the disc crossbow's low rail nubs are not offered as a sight (weapon replacements batch 4)",
     "core.bubble_blaster": "aims through its red dot (content/optics.json): the bubble blaster's rail nubs are not offered as a sight (weapon replacements batch 4)",
+    "core.jungle_carbine": "its carry-handle rear sight and the front post's ears block the line the fit looks along (blocked): aims through a red dot on its rail (content/optics.json `mount`; no irons offered)",
+    "core.micro_uzi": "its rear sight sits at the back of the receiver over the folding stock's hinge (rear-on-stock): aims through a red dot on its rail (content/optics.json `mount`; no irons offered)",
+    "core.p90": "a bullpup: its top rail's rear stands over the stock (rear-on-stock): aims through a red dot on its rail (content/optics.json `mount`; no irons offered)",
+    "core.scorpion_evo": "its rail's flip-ups stand behind a tall handguard lip (blocked): aims through a red dot on its rail (content/optics.json `mount`; no irons offered)",
     "core.arc_caster": "no iron sights: its own scope tube stands on its top: aims through the tube, its window in content/optics.json",
     "core.blast_rockets": "a tube launcher, aimed over the tube: the RPG's leaf sights are not fitted (content/optics.json none)",
     "core.blaster_x42": "its own scope sits over the receiver with no sights under it: aims through the scope, its window in content/optics.json",

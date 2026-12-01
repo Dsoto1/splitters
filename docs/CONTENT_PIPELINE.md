@@ -424,7 +424,7 @@ there are.
    `notes.description` is the one-line description the Weapon Manager shows and edits.
 8. **Generate and check:** `pnpm content:weapons` (`node tools/content/weapons.mjs`) checks the schema (an unknown
    field is an error), the references (ammo types, models, sounds, slots 0-9, codes; classes naming real weapons,
-   throwables and abilities) and writes `packages/shared/src/content/weapons.generated.ts`,
+   throwables and abilities) and writes `packages/shared/src/content/weapons.generated.ts` (throwables, abilities and classes: `equipment.generated.ts`),
    `weaponFamilies.generated.ts` (the families, which load with a match, not the menu) and the lock. `--check`
    only verifies that both are up to date (the unit test `tools/content/test/weapons.test.mjs` does the same).
 9. **Test:** `pnpm typecheck`, `pnpm test:changed` and the `arsenal` e2e flow; a weapon that changes an existing

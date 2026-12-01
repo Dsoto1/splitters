@@ -13,10 +13,10 @@ import { horizontalDistance, lookAngles, type Vec3, hypot } from '../math.ts';
 import { FX_CLOAK, FX_OVERCHARGE, type GameEvent, type PrivateState } from '../protocol.ts';
 import { PLAYER, TICK_RATE } from './constants.ts';
 import type { Combatant } from './match.ts';
-import { BUTTON_ALT, BUTTON_FIRE, BUTTON_THROW, type PlayerInput } from './inputs.ts';
+import { BUTTON_ALT, BUTTON_FIRE, BUTTON_THROW, CLASS_SAY_BASE, type PlayerInput } from './inputs.ts';
 import { restrictedWeapons, type MatchRules } from './rules.ts';
 import { getWeapon, isWeaponHidden, weaponCode, type ThrowableKind } from './weapons.ts';
-import { ABILITIES, CLASS_ABILITIES, CLASS_DEFS, CLASS_IDS } from '../content/weapons.generated.ts';
+import { ABILITIES, CLASS_ABILITIES, CLASS_DEFS, CLASS_IDS } from '../content/equipment.generated.ts';
 
 /**
  * A class's loadout less any weapon the owner hid (the Weapon Manager, `hidden`); all of it when every one is hidden,
@@ -31,7 +31,7 @@ export function classWeapons(weapons: readonly string[]): readonly string[] {
  * The classes are data: content/classes.json (their codes: the class screen and snapshots send a class's index in
  * CLASS_IDS) and content/abilities.json (each ability's numbers), built by tools/content/weapons.mjs.
  */
-export { ABILITIES, CLASS_ABILITIES, CLASS_DEFS, CLASS_IDS };
+export { ABILITIES, CLASS_ABILITIES, CLASS_DEFS, CLASS_IDS } from '../content/equipment.generated.ts';
 export type ClassId = (typeof CLASS_IDS)[number];
 export type ClassAbility = (typeof CLASS_ABILITIES)[number];
 
@@ -60,8 +60,8 @@ export const classIndex = (id: ClassId): number => CLASS_IDS.indexOf(id);
 /** Whether a match plays with classes: asked for, in a mode with weapons (not co-op, Zombies, Fort Wars or spears/discs only). */
 export const classesInPlay = (rules: MatchRules): boolean => !!rules.classes && !restrictedWeapons(rules) && rules.mode !== 'core.coop' && rules.mode !== 'core.zombies' && rules.mode !== 'core.forts';
 
-/** `PlayerInput.say` values from CLASS_SAY_BASE pick a class (CLASS_IDS order): the class screen sends them. */
-export const CLASS_SAY_BASE = 200;
+// CLASS_SAY_BASE is in inputs.ts (the menu's input code reads it without this module, which reads the weapon table).
+export { CLASS_SAY_BASE } from './inputs.ts';
 export const classSay = (id: ClassId): number => CLASS_SAY_BASE + classIndex(id);
 export const classFromSay = (say: number | undefined): ClassId | null => (say !== undefined && say >= CLASS_SAY_BASE ? (CLASS_IDS[say - CLASS_SAY_BASE] ?? null) : null);
 
