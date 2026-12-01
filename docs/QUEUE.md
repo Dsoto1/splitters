@@ -56,9 +56,7 @@ Everything else keeps its place below these.
 
 ## Ready to land
 (`branch · green sha · run`; the next train takes them all in this order)
-- `wip/train-autoland` · ea945d078 · run 46621381032 (lane A's helper: Green trains land themselves; green on attempt 2 after shard 5's 45-minute timeout, an unrelated weapons_cache.glb page error)
 
-- `wip/fixes-20261203b` · 4bbbfb0b9 · run 46625606068 (fix batch 12-03: the menu's raw size limit a warning; Vex Scrapjaw a robot, part 1: oil, robot bot names and bio through the Character Manager, which gained Bot names and Bio; his right leg diagnosed, not built)
 
 (Landed today and earlier: see "Done (last week)".)
 
@@ -269,6 +267,7 @@ Everything else keeps its place below these.
 - L · ? · **Horde rework** (owner, 2026-11-30: "Horde ... is hardly built out at all, practically unplayable (npcs are dumb, not fun, use dummy skins, not properly set up for any map: they spawned outside the map, nobody could shoot them, they did nothing). Put that mode on backburner until we can actually flesh it out."): smart bots, real character skins, spawns set up inside each map, then bring it back (take it out of `HIDDEN_MODES` in shared sim/rules.ts; its sim, unit tests and the `horde` e2e's test-hook part stay).
 
 ## Done (last week)
+- **2026-12-01** train `check/train-20261201-110529` (cad980ca, run 46633102871, green first try), landed by the splitters lead: fix batch 12-03 (`wip/fixes-20261203b`: the menu's raw size limit a warning; Vex Scrapjaw a robot, part 1: oil, robot bot names and bio, the Character Manager's new Bot names and Bio fields; his right leg diagnosed, waiting on the owner) and Green trains land themselves (`wip/train-autoland`: the Autoland workflow; needs the owner's `AUTOLAND_TOKEN` secret before it pushes main).
 - **2026-12-01** St. Jasper's step 10, the gym (`wip/stjohns-10-gym`, 16142a0f, run 46617335532, green first try), landed alone by hand by splitters22 (lane B): the old block gym and pool replaced through MapMaker (Gym Entrances at both ends, four Gym Bays with keys, hoops, scoreboard and bleachers, the Pool Hall as its own wing, the pad flattened); the Vault Bay's ceiling warm wood planks with brown ribs.
 - **2026-12-01** St. Jasper's step 9, the chapel (`wip/stjohns-9-chapel`, 3d9e52d3, run 46602897540, green first try), landed alone by hand by splitters22 (lane B): the chapel rebuilt through MapMaker (West Front with tower, turret and porch, Narthex, Nave Bays and Chancel at 12 m, Lean-to Aisles, the rear gallery only, over the entrance, parapet 1.05 m; the Prize Bubble in the centre aisle); Memorial Hall's library roofs solid; gym kit options (content only, not yet on the map).
 - **2026-12-01** St. Jasper's 7c rest (`wip/stjohns-7c-rest-merge`, 7baf1892b, run 46579713696, green first try), landed alone by hand by the splitters lead after the owner's "land it": lane B's 7c rest work (the corner's hooded small door, the spruce, DeKoven's north entrance bay with kiosk and bin) on main's map, the Prize Bubble (Cool Hands Rex) placed again through MapMaker. Supersedes `wip/stjohns-7c-rest`.
