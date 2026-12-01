@@ -22,11 +22,11 @@
     ],
     "release": {
       "mapId": "m_i6w6tykeiy3hiuzv",
-      "versionId": "v_gihnkaylyoikji3i",
-      "revision": 89,
-      "contentHash": "sha256:05f8d055899f8201e3cea7f885dfda39db29cec9041078d1f09302e3c7f2fd62",
+      "versionId": "v_5yz5vrq6wp63yelg",
+      "revision": 90,
+      "contentHash": "sha256:a05e07ac7b7d450c306e8f68daefca83e2c25eba2217f742dfc12b06a7db8683",
       "schemaVersion": 58,
-      "releasedAt": "2026-12-01T17:15:39.674Z"
+      "releasedAt": "2026-12-01T18:23:36.852Z"
     },
     "category": "modern"
   },
@@ -18618,43 +18618,29 @@
       "tint": null
     },
     {
-      "id": "prop_t9iww9nnvf",
-      "position": [
-        22.5,
-        -4,
-        66.6
-      ],
-      "kind": "prop",
-      "model": "kit.seat.pew",
-      "yaw": 0,
-      "scale": 1,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_rqn0s10slg",
-      "position": [
-        25.6,
-        -4,
-        66.6
-      ],
-      "kind": "prop",
-      "model": "kit.seat.pew",
-      "yaw": 0,
-      "scale": 1,
-      "solid": true,
-      "tint": null
-    },
-    {
       "id": "prop_xzhtjeqvso",
-      "kind": "prop",
       "position": [
         20.9,
         -4,
         63.5
       ],
+      "kind": "prop",
       "model": "kit.shelf.gondola",
       "yaw": 1.571,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_gybkzirors",
+      "kind": "prop",
+      "position": [
+        24,
+        -4,
+        66.4
+      ],
+      "model": "kit.shelf.gondola",
+      "yaw": 0,
       "scale": 1,
       "solid": true,
       "tint": null

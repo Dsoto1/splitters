@@ -279,29 +279,16 @@
     },
     {
       "op": "place",
-      "search": "pew",
-      "pick": "prop:kit.seat.pew",
-      "x": 22.5,
-      "z": 66.6,
+      "search": "shelf",
+      "pick": "prop:kit.shelf.gondola",
+      "x": 24.0,
+      "z": 66.4,
       "pos": [
-        22.5,
+        24.0,
         -4,
-        66.6
+        66.4
       ],
-      "what": "Storage in the basement lobby: a spare pew along the north wall"
-    },
-    {
-      "op": "place",
-      "search": "pew",
-      "pick": "prop:kit.seat.pew",
-      "x": 25.6,
-      "z": 66.6,
-      "pos": [
-        25.6,
-        -4,
-        66.6
-      ],
-      "what": "Storage: another spare pew"
+      "what": "Storage: shelving along the north wall (a model the map already uses: no new prop model)"
     },
     {
       "op": "place",
