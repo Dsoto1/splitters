@@ -25,7 +25,7 @@ import { fileURLToPath } from 'node:url';
 import { isDocPath } from '../../e2e/flowMap.mjs';
 import { DOC_FILES, resolveDocConflict } from './docMerge.mjs';
 import { differingPaths, sameCode } from './greenTree.mjs';
-import { freeLock, noteLock, readLock } from './landingLock.mjs';
+import { describeLock, freeLock, noteLock, readLock } from './landingLock.mjs';
 import { latestRun, readyEntries, repoSlug, runRefusal } from './train.mjs';
 
 const short = (s) => String(s ?? '').slice(0, 8);
@@ -182,7 +182,10 @@ export function autoland({ root, getRun, trigger = null, landRemote = 'origin', 
   }
   let freed = '';
   try {
-    freeLock(root, { holder: lock.holder, now, why: `landed by CI (autoland): main at ${short(landed)}, ${branch} green in run ${run.id}` });
+    // Only the lock for this train: the holder may have moved on to another meanwhile.
+    const again = readLock(root).state;
+    if (again.held && again.holder === lock.holder && again.train === branch) freeLock(root, { holder: lock.holder, now, why: `landed by CI (autoland): main at ${short(landed)}, ${branch} green in run ${run.id}` });
+    else freed = ` (the lock had moved on: ${describeLock(again, now)}; left as it is)`;
   } catch (e) {
     freed = ` (freeing the lock failed: ${e.message})`;
   }
