@@ -56,6 +56,7 @@ Everything else keeps its place below these.
 
 ## Ready to land
 (`branch · green sha · run`; the next train takes them all in this order)
+- `wip/day-cycle` · 19ec900f8 · run 46673187647 (Day cycle; no map format number; touches session/view/host rules: see HANDOFF)
 
 
 (Landed today and earlier: see "Done (last week)".)
