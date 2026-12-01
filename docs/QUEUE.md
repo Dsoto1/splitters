@@ -56,6 +56,7 @@ Everything else keeps its place below these.
 
 ## Ready to land
 (`branch · green sha · run`; the next train takes them all in this order)
+- `wip/fixes-20261204` · 9c9381940 · 46722559908 (fix batch 12-04: the owner's Character Manager save of 2026-12-01, renames incl. George Michael and Swisher Sweets; the NPC warlord is D-Newts; the stance moved to its own content round `wip/rejoint-meshy`)
 
 
 (Landed today and earlier: see "Done (last week)".)
