@@ -147,7 +147,7 @@ const RULES = [
   // The Weapon Manager's change set and its repo tool (unit-tested; the flow checks a copied set with it).
   [/^tools\/content\/(apply-weapon-edits|weapon-edits-format|json-keep-format)\.(mjs|d\.mts)$/, ['weaponmanager'], ['content', 'client']],
   // The Character Manager's change set and its repo tool (unit-tested; the flow checks a copied set with it).
-  [/^tools\/content\/(apply-character-edits|character-edits-format)\.(mjs|d\.mts)$/, ['charactermanager'], ['content', 'client']],
+  [/^tools\/content\/(apply-character-edits|character-edits-format|portrait-framing)\.(mjs|d\.mts)$/, ['charactermanager'], ['content', 'client']],
   [/^tools\/(ci|content)\//, FULL, UNIT_ALL],
   // The story campaign's data (docs/CAMPAIGN.md): the Story screen and its flow; the shared test checks its references.
   [/^content\/campaign\.json$/, ['story', 'offline'], ['client', 'shared']],
@@ -205,7 +205,7 @@ const RULES = [
   // (Every flow that opens Map settings: the coverage map's flow checks its Test map box there.)
   [/^packages\/client\/src\/editor\//, ['editor', ...EDITOR_UX_FLOWS, 'scenery', 'canyon', 'traffic', 'weaponsets', 'coverage', 'visual'], ['client']],
   [/^packages\/client\/src\/tools\/characterViewer/, [...CHARACTER_FLOWS], ['client']],
-  [/^packages\/client\/src\/tools\/characterManager(Data)?\.ts$/, ['charactermanager'], ['client']],
+  [/^packages\/client\/src\/tools\/(characterManager(Data)?|characterPortraitTab)\.ts$/, ['charactermanager'], ['client']],
   // Your own body and arms in first person, and where hands are drawn on guns (the grip checks).
   [/^packages\/client\/src\/game\/(firstPersonBody|firstPersonArms|handProbe)\.ts$/, [...CHARACTER_FLOWS, 'offline', 'arsenal', 'firstperson', 'visual'], ['client']],
   // The procedural environment (renderer behind ?env=1, materials, the lab).
@@ -219,6 +219,8 @@ const RULES = [
   [/^packages\/client\/src\/game\/(tutorial|tips|coachHud)\.ts$|^packages\/client\/src\/game\/coach\.css$/, ['newplayer', 'offline', 'mobile'], ['client']],
   [/^packages\/client\/src\/(inputMode\.ts$|frontend\/padNav\.ts$)/, ['padsetup', 'offline', 'mobile', 'newplayer', 'visual', ...CHARACTER_FLOWS], ['client']],
   [/^packages\/client\/src\/campaign\//, ['story', 'offline'], ['client']],
+  // The portrait renderer and the owner's framings (the Character Manager's Portrait tab draws with it; Character Select shows it).
+  [/^packages\/client\/src\/frontend\/(portraits|portraitFraming\.generated)\.ts$/, ['charactermanager', ...CHARACTER_FLOWS, 'offline', 'visual'], ['client']],
   [/^packages\/client\/src\/frontend\//, ['story', 'padsetup', 'newplayer', 'fireteams', 'offline', 'mobile', 'teams', 'weaponsets', 'breakthrough', 'roulette', 'lobby', 'community', 'hostgame', 'hostcontrols', 'party', 'dedicatedhost', 'firstperson', ...CHARACTER_FLOWS, 'editor', 'webgpu', 'visual', 'testrange', 'practicerange', 'armory', 'captions', 'firstlaunch', 'horde', 'oneplay'], ['client']],
   [/^packages\/client\/src\/hostPage\.ts$/, ['hostpage'], ['client']],
   // Crash and error reports (docs/CRASH_REPORTS.md): the panel, and the owner's list on Profile.

@@ -1,0 +1,117 @@
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { ROOT, applyChangeSet, context, loadRepo } from '../apply-character-edits.mjs';
+import { CHANGE_SET_FORMAT, CHANGE_SET_VERSION, buildChangeSet, validateChangeSet } from '../character-edits-format.mjs';
+import { manifestProblems, portraitFramingSource } from '../character-manifests.mjs';
+import { directionAngles, portraitCamera, portraitDirection, portraitProblems, samePortrait, tidyPortrait } from '../portrait-framing.mjs';
+
+/** The owner's portrait framing (the Character Manager's Portrait tab; docs/CHARACTERS.md, "Portrait framing"). */
+
+const FILES = ['content/characters', 'packages/shared/src/content/looks.ts', 'packages/shared/src/content/botNames.ts', 'content/npcs.json', 'content/meshy.lock.json', 'content/grip-fit.json', 'packages/client/src/frontend/portraitIndex.ts', 'docs/QUEUE.md'];
+let root;
+beforeEach(() => {
+  root = mkdtempSync(join(tmpdir(), 'portrait-framing-'));
+  for (const f of FILES) {
+    mkdirSync(dirname(join(root, f)), { recursive: true });
+    cpSync(join(ROOT, f), join(root, f), { recursive: true });
+  }
+});
+afterEach(() => rmSync(root, { recursive: true, force: true }));
+
+const cs = (characters) => ({ format: CHANGE_SET_FORMAT, version: CHANGE_SET_VERSION, created: '2026-12-01T10:00:00Z', from: 'test', characters });
+const apply = (characters) => applyChangeSet(cs(characters), { root, day: '2026-12-01' });
+const problemsOf = (characters) => validateChangeSet(cs(characters), context(loadRepo(root))).problems;
+const manifestText = (id) => readFileSync(join(root, `content/characters/${id}.json`), 'utf8');
+const FRAMING = { yaw: -25.43, pitch: 6.08, distance: 0.6381, offset: [0.01234, -0.05, 0], pose: 'idle' };
+
+describe('portrait framing: the format', () => {
+  it('a framing is checked: numbers in range, a known pose, clip and time only with pose clip', () => {
+    expect(portraitProblems(FRAMING)).toEqual([]);
+    expect(portraitProblems({ ...FRAMING, pose: 'clip', clip: 'clip_walk', time: 0.4 })).toEqual([]);
+    expect(portraitProblems(null).join()).toMatch(/yaw, pitch/);
+    const bad = portraitProblems({ yaw: 400, pitch: -90, distance: 9, offset: [0, 2], pose: 'dance', colour: 'red' }).join('\n');
+    for (const k of ['yaw', 'pitch', 'distance', 'offset', 'pose', 'colour: unknown']) expect(bad).toMatch(new RegExp(`portrait\\.${k}`));
+    expect(portraitProblems({ ...FRAMING, pose: 'clip' }).join()).toMatch(/clip: with pose clip/);
+    expect(portraitProblems({ ...FRAMING, pose: 'clip', clip: 'clip_walk', time: -1 }).join()).toMatch(/time/);
+    expect(portraitProblems({ ...FRAMING, clip: 'clip_walk' }).join()).toMatch(/only with pose clip/);
+  });
+
+  it('tidied: rounded short, keys in order, the same framing compares equal', () => {
+    expect(tidyPortrait({ pose: 'idle', offset: [0.01234, -0.0004, 0], distance: 0.6381, pitch: 6.08, yaw: -25.43 })).toEqual({ yaw: -25.4, pitch: 6.1, distance: 0.638, offset: [0.012, 0, 0], pose: 'idle' });
+    expect(samePortrait(FRAMING, tidyPortrait(FRAMING))).toBe(true);
+    expect(samePortrait(FRAMING, { ...FRAMING, yaw: 10 })).toBe(false);
+    expect(samePortrait(null, undefined)).toBe(true);
+    expect(samePortrait(null, FRAMING)).toBe(false);
+  });
+
+  it('the camera stands at the distance along yaw and pitch from the aim point plus the offset', () => {
+    const { position, target } = portraitCamera([0, 1.6, 0], 2, { yaw: 90, pitch: 0, distance: 0.5, offset: [0, 0.1, 0], pose: 'idle' });
+    expect(target[1]).toBeCloseTo(1.7);
+    expect(position[0]).toBeCloseTo(1);
+    expect(position[1]).toBeCloseTo(1.7);
+    expect(position[2]).toBeCloseTo(0);
+    const a = directionAngles(portraitDirection(14.6, 3.6));
+    expect(a.yaw).toBeCloseTo(14.6);
+    expect(a.pitch).toBeCloseTo(3.6);
+  });
+
+  it('a change set carries a portrait entry (tidied) or null (back to automatic), and refuses a bad one', () => {
+    const set = buildChangeSet({ 'core.abe': { portrait: FRAMING }, 'core.mei': { portrait: null } }, { created: 'now' });
+    expect(set.characters['core.abe'].portrait).toEqual(tidyPortrait(FRAMING));
+    expect(set.characters['core.mei'].portrait).toBeNull();
+    expect(problemsOf({ 'core.abe': { portrait: FRAMING }, 'core.mei': { portrait: null } })).toEqual([]);
+    expect(problemsOf({ 'core.abe': { portrait: { ...FRAMING, distance: 0 } } }).join()).toMatch(/characters\.core\.abe\.portrait\.distance/);
+    expect(problemsOf({ 'core.abe': { portrait: 'close-up' } }).join()).toMatch(/portrait: \{ yaw/);
+  });
+
+  it('a manifest\'s portrait is checked with the others', () => {
+    const m = JSON.parse(manifestText('meshy_abe'));
+    expect(manifestProblems({ ...m, portrait: tidyPortrait(FRAMING) }, 'meshy_abe.json')).toEqual([]);
+    expect(manifestProblems({ ...m, portrait: { ...FRAMING, pose: 'sit' } }, 'meshy_abe.json').join()).toMatch(/portrait\.pose/);
+  });
+});
+
+describe('portrait framing: applying it', () => {
+  it('writes the framing into the manifest (before notes), keeps the rest byte for byte, and the generator lists it', () => {
+    const before = manifestText('meshy_abe');
+    const r = apply({ 'core.abe': { portrait: FRAMING } });
+    expect(r.problems).toEqual([]);
+    expect(r.written).toContain('content/characters/meshy_abe.json');
+    expect(r.summary.join()).toMatch(/core\.abe.*portrait framing: yaw -25\.4°, pitch 6\.1°, distance ×0\.638, offset \[0\.012, -0\.05, 0\] m, pose idle/);
+    const after = manifestText('meshy_abe');
+    const m = JSON.parse(after);
+    expect(m.portrait).toEqual(tidyPortrait(FRAMING));
+    expect(Object.keys(m).indexOf('portrait')).toBe(Object.keys(m).indexOf('notes') - 1);
+    // Every other line as it was.
+    const lines = (t) => t.split('\n').filter((l) => !/"(portrait|yaw|pitch|distance|offset|pose)"|^\s*\},?$/.test(l));
+    expect(lines(after)).toEqual(lines(before));
+    expect(portraitFramingSource([m])).toContain(`'core.abe': ${JSON.stringify(tidyPortrait(FRAMING))},`);
+  });
+
+  it('a clip frame keeps its clip and time', () => {
+    expect(apply({ 'core.abe': { portrait: { ...FRAMING, pose: 'clip', clip: 'clip_walk', time: 0.333 } } }).problems).toEqual([]);
+    expect(JSON.parse(manifestText('meshy_abe')).portrait).toMatchObject({ pose: 'clip', clip: 'clip_walk', time: 0.33 });
+  });
+
+  it('Reset to automatic (null) takes the framing away; the same framing again changes nothing', () => {
+    apply({ 'core.abe': { portrait: FRAMING } });
+    expect(apply({ 'core.abe': { portrait: FRAMING } }).written).toEqual([]);
+    const r = apply({ 'core.abe': { portrait: null } });
+    expect(r.summary.join()).toMatch(/portrait framing back to automatic/);
+    expect(JSON.parse(manifestText('meshy_abe')).portrait).toBeUndefined();
+    expect(apply({ 'core.abe': { portrait: null } }).written).toEqual([]);
+  });
+
+  it('a bad framing writes nothing', () => {
+    const before = manifestText('meshy_abe');
+    const r = apply({ 'core.abe': { portrait: { ...FRAMING, yaw: 'left' } } });
+    expect(r.problems.join()).toMatch(/portrait\.yaw/);
+    expect(r.written).toEqual([]);
+    expect(manifestText('meshy_abe')).toBe(before);
+    // A manifest edited by hand with a bad framing is caught by the manifest check too.
+    writeFileSync(join(root, 'content/characters/meshy_abe.json'), before.replace('"bio"', '"portrait": { "yaw": 0 },\n  "bio"'));
+    expect(apply({ 'core.abe': { name: 'Honest Abe' } }).problems.join()).toMatch(/after the edits.*portrait/);
+  });
+});
