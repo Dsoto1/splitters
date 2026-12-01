@@ -22,11 +22,11 @@
     ],
     "release": {
       "mapId": "m_i6w6tykeiy3hiuzv",
-      "versionId": "v_ec4axfhloqszrnug",
-      "revision": 82,
-      "contentHash": "sha256:688a390b0cfa769a61957925b6b8cf84d5fccb97bf33905d03930b47ea9e0f28",
+      "versionId": "v_gamulptsshphfalj",
+      "revision": 83,
+      "contentHash": "sha256:9a7a7d1a262b1f0cfb7c120e3879d268e73300e97fea245fd2e0bdf1a191a25f",
       "schemaVersion": 57,
-      "releasedAt": "2026-12-01T01:31:29.305Z"
+      "releasedAt": "2026-12-01T02:09:04.474Z"
     },
     "category": "modern"
   },
@@ -26437,6 +26437,33 @@
       "piece": "setpiece.chapel_narthex",
       "x": -3,
       "y": 7,
+      "z": 0,
+      "rotation": 0,
+      "mirror": false
+    },
+    {
+      "id": "setpiece_d5x5dm82c6",
+      "piece": "setpiece.chapel_aisle",
+      "x": -2,
+      "y": 6,
+      "z": 0,
+      "rotation": 0,
+      "mirror": false
+    },
+    {
+      "id": "setpiece_61mboxlbmd",
+      "piece": "setpiece.chapel_aisle",
+      "x": -1,
+      "y": 6,
+      "z": 0,
+      "rotation": 0,
+      "mirror": false
+    },
+    {
+      "id": "setpiece_k04ywibx6p",
+      "piece": "setpiece.chapel_aisle",
+      "x": 0,
+      "y": 6,
       "z": 0,
       "rotation": 0,
       "mirror": false
