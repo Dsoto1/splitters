@@ -210,80 +210,139 @@ export function cairnMesh(seed, size, g, look, level) {
 }
 
 /**
- * The cairn's `arch` form (St. Jasper's, the owner's photos 3 to 5 of the entrance cairn): the dressed plinth, a shaft
- * of rounded field stones tapering from `foot` to `head` up to `shaft`, and over it an open pointed arch of dressed
- * blocks (`blocks`: hex list, reddish and grey) as deep as the shaft's head, open through front to back, a small iron
- * bowl with a painted flame standing in it; a dark plaque low on the +z face (`plaque`: [w, h, y]). Settings as the
- * cairn's, and `ring` (the arch's thickness), `spring` (the springing's height over the shaft). Collides as the plinth,
- * steps up the shaft and the arch's two legs.
+ * The cairn's `arch` form (St. Jasper's, the owner's photos 3 to 5 of the entrance cairn): ONE pointed-arch outline
+ * from the plinth to its tip, broad at the foot, its sides curving in steadily to a point (two arcs, each centred on
+ * the foot's line on the far side), a little deeper front to back than a slab (`depth`: the foot's depth, narrowing
+ * with the width), laid all over in rounded cobble field stones of mixed grey, tan and rust standing proud of dark
+ * mortar. An open pointed niche through it from front to back (`niche`: [width, sill, crown]) with an iron bowl and a
+ * painted flame standing in it; a dark plaque low on the +z face (`plaque`: [w, h, y]); a low dressed plinth (`plinth`,
+ * filling the footprint). `foot`: the outline's width at the plinth. Collides as the plinth and a stack of boxes inside
+ * the outline (the niche left solid).
  */
 function archCairnMesh(seed, size, g, look, level) {
-  const [w, h] = size;
+  const [w, h, d] = size;
   const r = rng(seed);
   const m = new Mesh();
   const dressed = hex(look.dressed ?? '#b9b2a2');
+  const mortar = hex(look.mortar ?? '#4c4740');
+  const pal = (look.stones ?? ['#8d877c']).map(hex);
+  const mean = pal.reduce((a, c) => add3(a, mul3(c, 1 / pal.length)), [0, 0, 0]);
   const P = g.plinth;
-  const top = g.shaft;
-  const hw0 = g.foot / 2;
-  const hw1 = g.head / 2;
-  const hw = (y) => lerp(hw0, hw1, (y - P) / (top - P));
-  const t = g.ring ?? 0.34;
-  const spring = top + (g.spring ?? 0.5);
-  if (level === 0) {
-    const steps = [P, lerp(P, top, 0.38), lerp(P, top, 0.7), top];
-    m.boxes = [[-w / 2, 0, -w / 2, w / 2, P, w / 2], ...[0, 1, 2].map((k) => {
-      const e = hw(steps[k + 1]) - 0.02;
-      return [-e, steps[k], -e, e, steps[k + 1], e];
-    }), [-hw1, top, -hw1, -hw1 + t, spring, hw1], [hw1 - t, top, -hw1, hw1, spring, hw1]];
-  }
-  box(m, [-w / 2, 0, -w / 2], [w / 2, P * 0.55, w / 2], scale3(dressed, 0.92), ['ny']);
-  box(m, [-w / 2 + 0.08, P * 0.55, -w / 2 + 0.08], [w / 2 - 0.08, P, w / 2 - 0.08], dressed, ['ny']);
-  const [pw, ph, py] = g.plaque ?? [0.5, 0.6, 1.3];
-  const H = top - P;
-  fieldShaft(m, r, look, P, top, hw0, hw1, level, { skipFront: (sx, tt) => Math.abs(sx * hw(P + tt * H)) < pw / 2 + 0.06 && Math.abs(P + tt * H - py) < ph / 2 + 0.06, face: { row: [0.3, 0.46], wide: [0.4, 0.72] } });
-  // The plaque: a dark polished slab set in the stones.
-  const slope = (hw0 - hw1) / H;
-  const zf = hw(py) + 0.02;
-  if (level < 2) box(m, [-pw / 2, py - ph / 2, zf - 0.1], [pw / 2, py + ph / 2, zf], hex(look.plaque ?? '#1f1e1c'), ['ny', 'nz']);
-  if (level < 2) box(m, [-pw / 2 + 0.06, py + ph / 2 - 0.16, zf], [pw / 2 - 0.06, py + ph / 2 - 0.1, zf + 0.004], hex(look.lettering ?? '#9c8a5c'), ['ny', 'nz']);
-  // A slab over the shaft's head, the arch's bed.
-  if (level < 2) box(m, [-hw1 - 0.04, top - 0.08, -hw1 - 0.04], [hw1 + 0.04, top + 0.04, hw1 + 0.04], dressed, ['ny']);
-  // The arch: outline points (outer, inner) round a pointed arch, x across, y up; extruded through z ∈ [−hw1, hw1].
-  const blocks = (look.blocks ?? ['#8a5a48', '#9b948a', '#7d6a5e', '#a5998a']).map(hex);
-  const pointed = (half, n) => {
-    const Hc = h - spring - (half === hw1 ? 0 : t * 1.15);
-    const R = (Hc * Hc + half * half) / (2 * half);
-    const c = R - half;
-    const a1 = Math.acos(Math.min(1, c / R));
-    const right = [];
-    for (let k = 0; k <= n; k++) {
-      const ang = (a1 * k) / n;
-      right.push([-c + Math.cos(ang) * R, spring + Math.sin(ang) * R]);
-    }
-    // From the right foot up over the crown and down to the left foot.
-    return [[half, top + 0.04], ...right, ...right.slice(0, -1).reverse().map(([x, y]) => [-x, y]), [-half, top + 0.04]];
+  const B = g.foot / 2;
+  const D = (g.depth ?? 1.2) / 2;
+  const Hh = h - P;
+  // The outline's half width at y: x = −c + sqrt(R² − (y − P)²), x(P) = B, x(h) = 0.
+  const c = (Hh * Hh - B * B) / (2 * B);
+  const R = B + c;
+  const hw = (y) => Math.max(0, -c + Math.sqrt(Math.max(0, R * R - (y - P) * (y - P))));
+  const hd = (y) => Math.max(0.12, (D * hw(y)) / B);
+  const [nw, sill, crown] = g.niche;
+  const nSpring = lerp(sill, crown, 0.5);
+  // The niche's half width at y (straight sides, then a pointed head), 0 outside it.
+  const nh = (y) => {
+    if (y < sill || y > crown) return 0;
+    if (y <= nSpring) return nw / 2;
+    const Hc = crown - nSpring;
+    const cc = (Hc * Hc - (nw / 2) ** 2) / nw;
+    return Math.max(0, -cc + Math.sqrt(Math.max(0, (nw / 2 + cc) ** 2 - (y - nSpring) ** 2)));
   };
-  const n = level === 0 ? 5 : level === 1 ? 3 : 1;
-  const outer = pointed(hw1, n);
-  const inner = pointed(hw1 - t, n);
-  const Z = hw1;
-  for (let k = 0; k < outer.length - 1; k++) {
-    const col = scale3(blocks[(k * 3 + seed) % blocks.length], 1 + r.range(-1, 1) * 0.05);
-    const [o0, o1, i0, i1] = [outer[k], outer[k + 1], inner[k], inner[k + 1]];
-    for (const z of [Z, -Z]) quadN(m, [o0[0], o0[1], z], [o1[0], o1[1], z], [i1[0], i1[1], z], [i0[0], i0[1], z], [0, 0, z], col);
-    const mo = [(o0[0] + o1[0]) / 2, (o0[1] + o1[1]) / 2 - spring, 0];
-    quadN(m, [o0[0], o0[1], -Z], [o1[0], o1[1], -Z], [o1[0], o1[1], Z], [o0[0], o0[1], Z], mo, scale3(col, 0.95));
-    quadN(m, [i0[0], i0[1], -Z], [i1[0], i1[1], -Z], [i1[0], i1[1], Z], [i0[0], i0[1], Z], mo.map((v) => -v), scale3(col, 0.8));
-    // A mortar joint between blocks on both faces (the nearest level).
-    if (level === 0 && k > 0) for (const z of [Z + 0.003, -Z - 0.003]) quadN(m, [o0[0], o0[1], z], [o0[0] + (i0[0] - o0[0]) * 0.02, Math.min(h, o0[1] + 0.03), z], [i0[0], Math.min(h, i0[1] + 0.03), z], [i0[0], i0[1], z], [0, 0, z], hex(look.mortar ?? '#4c4740'));
+  const open = level < 2;
+  if (level === 0) {
+    const ys = [P, P + Hh * 0.3, P + Hh * 0.52, P + Hh * 0.7, P + Hh * 0.84];
+    m.boxes = [[-w / 2, 0, -d / 2, w / 2, P, d / 2], ...ys.slice(0, -1).map((y0, k) => {
+      const y1 = ys[k + 1];
+      return [-hw(y1) + 0.02, y0, -hd(y1) + 0.02, hw(y1) - 0.02, y1, hd(y1) - 0.02];
+    })];
   }
-  // The legs' feet close the ring at the bed.
-  // The bowl and its flame, standing in the opening (paint: nothing glows).
+  // The plinth: two dressed courses, the upper set back.
+  box(m, [-w / 2, 0, -d / 2], [w / 2, P * 0.55, d / 2], scale3(dressed, 0.92), ['ny']);
+  box(m, [-w / 2 + 0.07, P * 0.55, -d / 2 + 0.07], [w / 2 - 0.07, P, d / 2 - 0.07], dressed, ['ny']);
+  // The body: horizontal bands of the outline, front, back and both sides, split round the niche.
+  const rows = level === 0 ? 22 : level === 1 ? 8 : 5;
+  const body = level === 0 ? mortar : mix3(mean, mortar, 0.25);
+  const Y = Array.from({ length: rows + 1 }, (_, k) => P + (Hh * k) / rows);
+  if (open) for (const y of [sill, crown]) if (!Y.some((v) => Math.abs(v - y) < 0.03)) Y.push(y);
+  Y.sort((a, b) => a - b);
+  for (let k = 0; k < Y.length - 1; k++) {
+    const y0 = Y[k];
+    const y1 = Y[k + 1];
+    const [a0, a1, b0, b1] = [hw(y0), hw(y1), hd(y0), hd(y1)];
+    const ym = (y0 + y1) / 2;
+    const n0 = open ? nh(ym) : 0;
+    for (const sz of [1, -1]) {
+      const fn = [0, (b0 - b1) / (y1 - y0), sz];
+      if (n0 > 0) {
+        // Left and right of the niche.
+        quadN(m, [-a0, y0, sz * b0], [-n0, y0, sz * b0], [-n0, y1, sz * b1], [-a1, y1, sz * b1], fn, body);
+        quadN(m, [n0, y0, sz * b0], [a0, y0, sz * b0], [a1, y1, sz * b1], [n0, y1, sz * b1], fn, body);
+      } else quadN(m, [-a0, y0, sz * b0], [a0, y0, sz * b0], [a1, y1, sz * b1], [-a1, y1, sz * b1], fn, body);
+    }
+    for (const sx of [1, -1]) quadN(m, [sx * a0, y0, -b0], [sx * a0, y0, b0], [sx * a1, y1, b1], [sx * a1, y1, -b1], [sx, (a0 - a1) / (y1 - y0), 0], body);
+    if (n0 > 0) {
+      // The niche's reveals: its sides through the depth (dressed, darker).
+      const rv = scale3(mortar, 0.8);
+      for (const sx of [1, -1]) quadN(m, [sx * n0, y0, -b0], [sx * n0, y0, b0], [sx * n0, y1, b1], [sx * n0, y1, -b1], [-sx, 0, 0], rv);
+      const nNext = nh(Y[k + 2] !== undefined ? (Y[k + 1] + Y[k + 2]) / 2 : crown + 1);
+      // The step in from this band's width to the next band's (the head's soffit).
+      if (nNext < n0) for (const sx of [1, -1]) quadN(m, [sx * nNext, y1, -b1], [sx * nNext, y1, b1], [sx * n0, y1, b1], [sx * n0, y1, -b1], [0, -1, 0], rv);
+      const nPrev = k > 0 ? nh((Y[k - 1] + Y[k]) / 2) : 0;
+      if (nPrev === 0) quadN(m, [-n0, y0, -b0], [-n0, y0, b0], [n0, y0, b0], [n0, y0, -b0], [0, 1, 0], scale3(dressed, 0.85));
+    }
+  }
+  // The rounded cobbles: rows of low domes (a raised middle over six points on the face), mixed colours.
   if (level < 2) {
+    const size0 = level === 0 ? 0.38 : 0.8;
+    const stone = (cen, u, v, n, a, b) => {
+      const col = scale3(pal[r.int(0, pal.length - 1)], 1 + r.range(-1, 1) * (look.jitter ?? 0.1));
+      const top = add3(cen, mul3(n, level === 0 ? 0.075 : 0.05));
+      const rim = Array.from({ length: 6 }, (_, k) => {
+        const t = (k / 6) * Math.PI * 2 + 0.3;
+        return add3(add3(cen, mul3(u, a * Math.cos(t))), add3(mul3(v, b * Math.sin(t)), mul3(n, 0.012)));
+      });
+      for (let k = 0; k < 6; k++) triN(m, top, rim[k], rim[(k + 1) % 6], n, k % 2 ? col : scale3(col, 0.9));
+    };
+    const norm = (v) => mul3(v, 1 / Math.hypot(...v));
+    const [pw, ph, py] = g.plaque ?? [0.45, 0.55, 1.2];
+    for (let y = P + size0 * 0.45; y < h - 0.22; y += size0 * (0.8 + r.range(0, 0.15))) {
+      const a = hw(y);
+      const b = hd(y);
+      const da = (hw(y + 0.05) - hw(y - 0.05)) / 0.1;
+      const db = (hd(y + 0.05) - hd(y - 0.05)) / 0.1;
+      const ny = open ? nh(y) : 0;
+      // Front and back.
+      const cnt = Math.max(1, Math.round((2 * a) / size0));
+      for (const sz of [1, -1]) {
+        const n = norm([0, -db, sz]);
+        const off = r.range(-0.5, 0.5) * (2 * a) / cnt * 0.4;
+        for (let k = 0; k < cnt; k++) {
+          const x = -a + ((k + 0.5) * 2 * a) / cnt + off;
+          const sw = Math.min((a / cnt) * 0.92, size0 * 0.55);
+          if (Math.abs(x) + sw > a + 0.02) continue;
+          if (ny > 0 && Math.abs(x) - sw < ny + 0.05 && y > sill - 0.1 && y < crown + 0.15) continue;
+          if (sz === 1 && Math.abs(x) - sw < pw / 2 + 0.03 && Math.abs(y - py) < ph / 2 + size0 * 0.4) continue;
+          stone([x, y, sz * b], [1, 0, 0], norm([0, 1, db * sz]), n, sw, size0 * 0.42 * r.range(0.85, 1.1));
+        }
+      }
+      // The sides.
+      const cs = Math.max(1, Math.round((2 * b) / size0));
+      for (const sx of [1, -1]) {
+        const n = norm([sx, -da, 0]);
+        for (let k = 0; k < cs; k++) {
+          const z = -b + ((k + 0.5) * 2 * b) / cs;
+          const sw = Math.min((b / cs) * 0.92, size0 * 0.55);
+          stone([sx * a, y, z], [0, 0, 1], norm([da * sx, 1, 0]), n, sw, size0 * 0.42 * r.range(0.85, 1.1));
+        }
+      }
+    }
+    // The plaque: a dark polished slab set in the stones, a line of bronze lettering.
+    const zf = hd(py) + 0.07;
+    box(m, [-pw / 2, py - ph / 2, zf - 0.12], [pw / 2, py + ph / 2, zf], hex(look.plaque ?? '#1f1e1c'), ['ny', 'nz']);
+    box(m, [-pw / 2 + 0.06, py + ph / 2 - 0.15, zf], [pw / 2 - 0.06, py + ph / 2 - 0.1, zf + 0.004], hex(look.lettering ?? '#9c8a5c'), ['ny', 'nz']);
+    // The bowl and its flame on the niche's sill (paint: nothing glows).
     const iron = hex(look.iron ?? '#262422');
-    cyl(m, 1, 0, 0, top + 0.04, top + 0.34, 0.06, 6, iron, { caps: '01' });
-    lathe(m, [[0.04, top + 0.34], [0.22, top + 0.4], [0.24, top + 0.52], [0.0, top + 0.52]], level === 0 ? 10 : 6, () => iron);
-    lathe(m, [[0.16, top + 0.52], [0.12, top + 0.75], [0.05, top + 0.95], [0.0, top + 1.05]], level === 0 ? 8 : 5, () => hex(look.flame ?? '#f0a030'));
+    cyl(m, 1, 0, 0, sill, sill + 0.12, 0.04, 6, iron, { caps: '01' });
+    lathe(m, [[0.03, sill + 0.12], [0.14, sill + 0.16], [0.15, sill + 0.24], [0.0, sill + 0.24]], level === 0 ? 8 : 5, () => iron);
+    lathe(m, [[0.1, sill + 0.24], [0.08, sill + 0.38], [0.03, sill + 0.5], [0.0, sill + 0.56]], level === 0 ? 7 : 4, () => hex(look.flame ?? '#f0a030'));
   }
   return m;
 }

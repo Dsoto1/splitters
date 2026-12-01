@@ -89,25 +89,23 @@
       "category": "Gothic",
       "assetVersion": 1,
       "notes": {
-        "1": "First version (St. Jasper's, the owner's photos 3 to 5: the cairn by the entrance): a shaft of rounded field stones on a dressed plinth 2.6 m square, tapering from 2.3 m to 1.5 m up to 3.6 m, under an open pointed arch of dressed reddish and grey blocks to 5.5 m, open front to back, an iron bowl with a painted flame standing in it, a dark plaque low on its front (+z). Collides as the plinth, three steps up the shaft and the arch's legs."
+        "1": "First version (St. Jasper's, the owner's photos 3 to 5: the cairn by the entrance; the lead's review: one pointed-arch shape from ground to tip): a single pointed-arch outline 1.9 m wide at its foot and 1.2 m deep, its sides curving in steadily to a point at 4.9 m, laid all over in rounded cobble field stones of mixed grey, tan and rust proud of dark mortar, on a low dressed plinth 2.2 × 1.6 m; an open pointed niche through it near the top with an iron bowl and a painted flame, a dark plaque low on its front (+z). Collides as the plinth and a stack of boxes inside the outline (the niche solid)."
       },
       "size": [
-        2.6,
-        5.5,
-        2.6
+        2.2,
+        4.9,
+        1.6
       ],
       "surface": "stone",
       "detail": "stone",
       "generator": {
-        "kind": "cairn",
+        "kind": "cobblecairn",
         "form": "arch",
-        "plinth": 0.45,
-        "foot": 2.3,
-        "head": 1.5,
-        "shaft": 3.6,
-        "ring": 0.36,
-        "spring": 0.45,
-        "plaque": [0.5, 0.62, 1.45]
+        "plinth": 0.28,
+        "foot": 1.9,
+        "depth": 1.2,
+        "niche": [0.5, 3.5, 4.15],
+        "plaque": [0.45, 0.55, 1.2]
       },
       "lods": [
         {
@@ -126,10 +124,9 @@
           "name": "fieldstone",
           "seed": 11003,
           "look": {
-            "stones": ["#8d877c", "#a39a88", "#7a7268", "#9b7f6a", "#b0a593", "#6f6a63", "#a08a74", "#857b6e", "#94887a"],
-            "mortar": "#4c4740",
+            "stones": ["#8f8a80", "#a49b89", "#7b746a", "#9c7b62", "#b3a892", "#6f6a63", "#a5876c", "#8a5f4a", "#958a7b", "#b59a78"],
+            "mortar": "#3f3b36",
             "dressed": "#bdb6a6",
-            "blocks": ["#8a5a48", "#9b948a", "#7d6a5e", "#a5998a", "#946452"],
             "plaque": "#1f1e1c",
             "jitter": 0.1
           }
