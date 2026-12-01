@@ -1,0 +1,49 @@
+{
+  "$comment": "St. Jasper's: Smythe's south front closer to photo 5 (the owner, 2026-12-01: a little more detail and character; the projecting part is where the stair is). The ordered MapMaker steps as the driver replays them; ids are the map's; replay without ?test=1.",
+  "steps": [
+    {
+      "op": "move",
+      "id": "prop_o2hccs92ju",
+      "to": [
+        38.8,
+        null,
+        -5.2
+      ],
+      "what": "The west chain edging out of the new entrance bay's way, along the walk"
+    },
+    {
+      "op": "move",
+      "id": "prop_y8g2ivsjez",
+      "to": [
+        57.2,
+        null,
+        -5.2
+      ],
+      "what": "The east chain edging out of the entrance bay's way"
+    },
+    {
+      "op": "piece",
+      "search": "entrance porch",
+      "pick": "setpiece:setpiece.entrance_porch",
+      "x": 6,
+      "y": -1,
+      "z": 0,
+      "options": {
+        "form": "bay",
+        "head": "crenellated",
+        "doors": "open"
+      },
+      "what": "An Entrance Porch (a projecting crenellated bay, its doors open) on Smythe's south door at (6, -1), in front of the Stair End Bay's lobby: the stair stands just inside (photo 5's entrance bay)"
+    },
+    {
+      "op": "move",
+      "id": "prop_qbct7ujdpt",
+      "to": [
+        56.4,
+        6.1,
+        -4.2
+      ],
+      "what": "(The round window stays where it is.)"
+    }
+  ]
+}

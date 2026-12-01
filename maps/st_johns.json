@@ -22,11 +22,11 @@
     ],
     "release": {
       "mapId": "m_i6w6tykeiy3hiuzv",
-      "versionId": "v_6ao4ydvh24f5z43f",
-      "revision": 86,
-      "contentHash": "sha256:9ce27955795032cb90f0f71a2c55ea40b220a2ad5d228c45d6e33bdf11751c28",
+      "versionId": "v_7vwiyelot2giwgrk",
+      "revision": 87,
+      "contentHash": "sha256:71cae01d4f8fca37b220504395a3d5beec1f5ff44b0d6513e4d4d2c8134f643b",
       "schemaVersion": 58,
-      "releasedAt": "2026-12-01T10:02:45.696Z"
+      "releasedAt": "2026-12-01T15:27:02.207Z"
     },
     "category": "modern"
   },
@@ -18563,12 +18563,12 @@
     },
     {
       "id": "prop_3vh54z5gub",
-      "kind": "prop",
       "position": [
         47,
         0.39,
         -13.5
       ],
+      "kind": "prop",
       "model": "kit.monument.cairn_arch",
       "yaw": 1.571,
       "scale": 1,
@@ -18577,12 +18577,12 @@
     },
     {
       "id": "prop_o2hccs92ju",
-      "kind": "prop",
       "position": [
-        42.5,
-        -0.03,
+        38.8,
+        -0.01,
         -5.2
       ],
+      "kind": "prop",
       "model": "kit.monument.chain_posts",
       "yaw": 0,
       "scale": 1,
@@ -18591,12 +18591,12 @@
     },
     {
       "id": "prop_y8g2ivsjez",
-      "kind": "prop",
       "position": [
-        53.5,
-        -0.08,
+        57.2,
+        -0.13,
         -5.2
       ],
+      "kind": "prop",
       "model": "kit.monument.chain_posts",
       "yaw": 0,
       "scale": 1,
@@ -18605,12 +18605,12 @@
     },
     {
       "id": "prop_qbct7ujdpt",
-      "kind": "prop",
       "position": [
         56.4,
         6.1,
         -4.2
       ],
+      "kind": "prop",
       "model": "kit.window.rose",
       "yaw": 3.142,
       "scale": 0.45,
@@ -22431,6 +22431,22 @@
       "z": 0,
       "rotation": 0,
       "mirror": false
+    },
+    {
+      "id": "setpiece_nmxxhubesg",
+      "piece": "setpiece.entrance_porch",
+      "x": 6,
+      "y": -1,
+      "z": 0,
+      "rotation": 0,
+      "mirror": false,
+      "overrides": {
+        "options": {
+          "form": "bay",
+          "head": "crenellated",
+          "doors": "open"
+        }
+      }
     }
   ]
 }
