@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- **St. Jasper's Smythe Hall has a stair tower on its south front:** the stair rises in a battlemented tower beside a porch with a red-brick round-arched door, the floor above steps back behind a parapet with a deep round window, and a round turret stands at the corner (MapMaker: Stair End Bay (tower front); the Rose Window's Deep variant).
 - **Fixed: a day cycle picked in the Host tab now moves the sun** after the restart (or the next round) on the same map; before, only a new map started it.
 - **Frame each character's portrait yourself.** The Character Manager has a Portrait tab: turn, zoom and move the character in a live view, pick a pose, see the picture at Character Select's sizes, and send the framing with your other character changes (or reset it to automatic).
 - **Day cycle: the time of day moves during a match.** A map can set a day cycle in MapMaker (Map properties, beside Time of day: 12, 24, 48 or 96 minutes a day) and the host can play another or none; the sun and moon move, the sky and light change, and lit windows, outdoor lamps and the night crickets come on at dusk. Characters that see in the dark (Vex Scrapjaw, robots, aliens, cats; a Character Manager setting) get night sight.
