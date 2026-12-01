@@ -67,9 +67,10 @@
       "id": "kit.roof.vault_bay",
       "displayName": "Vault Bay (truss)",
       "category": "Industrial",
-      "assetVersion": 1,
+      "assetVersion": 2,
       "notes": {
-        "1": "First version (St. John's step 10, photos 2 and 3: the gym's barrel vault on steel trusses): one 8 m bay of a barrel-vaulted roof 24 m across: the boarded underside rising 2.3 m from springing to crown with a sheet roof over it (so a hall left open at the top is roofed by it), a steel bowstring truss across the bay's middle, four pendant lamp shades hung from its tie (looks only: a set piece's light gives the light). Its springing is 1.6 m over its foot: place the foot 1.6 m under the walls' top. Variant end fills the vault's end on -z (the gable over a hall's end wall). Collides as nothing."
+        "1": "First version (St. John's step 10, photos 2 and 3: the gym's barrel vault on steel trusses): one 8 m bay of a barrel-vaulted roof 24 m across: the boarded underside rising 2.3 m from springing to crown with a sheet roof over it (so a hall left open at the top is roofed by it), a steel bowstring truss across the bay's middle, four pendant lamp shades hung from its tie (looks only: a set piece's light gives the light). Its springing is 1.6 m over its foot: place the foot 1.6 m under the walls' top. Variant end fills the vault's end on -z (the gable over a hall's end wall). Collides as nothing.",
+        "2": "Arched variants (St. Jasper's gym, the owner's photo: pale concrete arches under the boards): `arch` an arched rib across the bay's middle in place of the steel truss, the lamps hung from it; `arch_end` the same with the vault's end filled."
       },
       "size": [
         24.0,
@@ -124,6 +125,38 @@
             "shade": "#2c2f33",
             "roof": "#55595e",
             "gable": "#8a4a36"
+          }
+        },
+        {
+          "index": 2,
+          "name": "arch",
+          "seed": 35003,
+          "look": {
+            "boards": "#c9a77a",
+            "steel": "#3c4045",
+            "shade": "#2c2f33",
+            "roof": "#55595e",
+            "rib": "#e6e1d6"
+          },
+          "set": {
+            "rib": "arch"
+          }
+        },
+        {
+          "index": 3,
+          "name": "arch_end",
+          "seed": 35004,
+          "look": {
+            "boards": "#c9a77a",
+            "steel": "#3c4045",
+            "shade": "#2c2f33",
+            "roof": "#55595e",
+            "gable": "#8a4a36",
+            "rib": "#e6e1d6"
+          },
+          "set": {
+            "ends": "back",
+            "rib": "arch"
           }
         }
       ]

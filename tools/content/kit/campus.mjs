@@ -673,6 +673,24 @@ export function vaultBayMesh(seed, size, g, look, level) {
     }
   }
   if (level >= 2) return m;
+  if (g.rib === 'arch') {
+    // An arched rib in place of the truss (the owner's gym photo: pale concrete arches under the boards, no tie):
+    // a deep rib following the vault across the bay's middle, and the lamps hung from it on rods.
+    const rib = hex(look.rib ?? '#e6e1d6');
+    const zt = g.at ?? 0;
+    const k = level === 0 ? 20 : 10;
+    const arc = Array.from({ length: k + 1 }, (_, i) => at(i / k, R - 0.22));
+    for (let i = 0; i < k; i++) bar(m, [arc[i][0], arc[i][1], zt], [arc[i + 1][0], arc[i + 1][1], zt], 0.4, rib);
+    const lamps = g.lamps ?? 4;
+    for (let i = 0; i < lamps; i++) {
+      const x = -X + (w * (i + 0.5)) / lamps;
+      const top = yc + Math.sqrt(Math.max(0, R * R - x * x)) - 0.3;
+      const y1 = Math.max(s0 - 0.6, top - (g.drop ?? 1) - 0.6);
+      bar(m, [x, top, zt + 0.6], [x, y1, zt + 0.6], 0.03, rib);
+      box(m, [x - 0.3, y1 - 0.12, zt + 0.3], [x + 0.3, y1, zt + 0.9], hex(look.shade ?? '#2c2f33'), []);
+    }
+    return m;
+  }
   const tie = s0 + (g.tie ?? 0);
   const t = 0.12;
   const zt = g.at ?? 0;
