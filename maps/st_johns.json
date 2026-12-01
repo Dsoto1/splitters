@@ -22,11 +22,11 @@
     ],
     "release": {
       "mapId": "m_i6w6tykeiy3hiuzv",
-      "versionId": "v_fuma4s4e4iy5zarj",
-      "revision": 88,
-      "contentHash": "sha256:6f83593d56745fad86d6e8423ef09f8b1c7318e55f96c63b2182e5e5cbd71ae5",
+      "versionId": "v_gihnkaylyoikji3i",
+      "revision": 89,
+      "contentHash": "sha256:05f8d055899f8201e3cea7f885dfda39db29cec9041078d1f09302e3c7f2fd62",
       "schemaVersion": 58,
-      "releasedAt": "2026-12-01T15:00:33.650Z"
+      "releasedAt": "2026-12-01T17:15:39.674Z"
     },
     "category": "modern"
   },
@@ -18619,12 +18619,12 @@
     },
     {
       "id": "prop_t9iww9nnvf",
-      "kind": "prop",
       "position": [
         22.5,
         -4,
         66.6
       ],
+      "kind": "prop",
       "model": "kit.seat.pew",
       "yaw": 0,
       "scale": 1,
@@ -18633,12 +18633,12 @@
     },
     {
       "id": "prop_rqn0s10slg",
-      "kind": "prop",
       "position": [
         25.6,
         -4,
         66.6
       ],
+      "kind": "prop",
       "model": "kit.seat.pew",
       "yaw": 0,
       "scale": 1,
@@ -18646,42 +18646,14 @@
       "tint": null
     },
     {
-      "id": "prop_1z8nbsjajk",
-      "kind": "prop",
-      "position": [
-        27.2,
-        -4,
-        66.9
-      ],
-      "model": "prop.ge_candelabra",
-      "yaw": 0,
-      "scale": 1,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_6x59h6mk8f",
+      "id": "prop_xzhtjeqvso",
       "kind": "prop",
       "position": [
         20.9,
         -4,
-        64.2
+        63.5
       ],
-      "model": "kit.crate.wood",
-      "yaw": 0,
-      "scale": 1,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_cnkdk7tg6s",
-      "kind": "prop",
-      "position": [
-        20.5,
-        -4,
-        61.6
-      ],
-      "model": "kit.shelf.wall",
+      "model": "kit.shelf.gondola",
       "yaw": 1.571,
       "scale": 1,
       "solid": true,
