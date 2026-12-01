@@ -3,6 +3,7 @@
 import { currentCap, heldQuality, installDeviceBudget } from './deviceBudget.ts';
 import { BreakWallVisuals } from './breakWallVisuals.ts';
 import { IndoorFill } from './indoorFill.ts';
+import { ROOM, roomFromRays, type RoomShape } from '../audio/roomEcho.ts';
 import '@babylonjs/core/Culling/ray';
 import type { PerfCounter } from '@babylonjs/core/Misc/perfCounter';
 import type { AbstractEngine } from '@babylonjs/core/Engines/abstractEngine';
@@ -157,6 +158,10 @@ import { PropFlames } from './propFlames.ts';
 import { isRoundProp, propHoleTargets, strikeProp, type PropHoleTarget } from './propHoles.ts';
 import { ACCENT_RANGE, arcFx, explosionFor, farFxSize, gameplayFx, impactStyle, lastingFx, lastingKeys, mappedEffects, mappedPacks, meleeImpact, surfaceMap, surfaceOfFace, weaponImpact, type FxRef, type Surface, type SurfaceMap } from './fxMap.ts';
 import { buildPathMeshes, mergePathMeshes } from '../pathMeshes.ts';
+
+/** The room probe's rays (roomShape): straight up, and eight level directions in opposite pairs (0 and 4, 1 and 5, …). */
+const ROOM_UP: Vec3 = { x: 0, y: 1, z: 0 };
+const ROOM_DIRS: readonly Vec3[] = Array.from({ length: 8 }, (_, i) => ({ x: Math.cos((i * Math.PI) / 4), y: 0, z: Math.sin((i * Math.PI) / 4) }));
 
 /** Seconds a physics debris chunk lies around before shrinking away. */
 const DEBRIS_LIFE = 6;
@@ -1710,6 +1715,26 @@ export class GameView {
   roofOver(at: Vec3): boolean {
     return !!this.physics?.raycast({ x: at.x, y: at.y + 0.2, z: at.z }, { x: 0, y: 1, z: 0 }, 40);
   }
+
+  /**
+   * The room at `at` (audio/roomEcho.ts; null: not indoors): a level box straight overhead within 40 m (terrain and
+   * trees' limbs aren't a roof) and walls on most of eight level sides within ROOM.reach. Nine ray casts; the
+   * listener's room is probed four times a second, sounds' rooms through RoomCache.
+   */
+  roomShape(at: Vec3): RoomShape | null {
+    const w = this.physics;
+    if (!w) return null;
+    const up = w.raycast({ x: at.x, y: at.y + 0.2, z: at.z }, ROOM_UP, ROOM.up);
+    if (!up?.box) return null;
+    // Level rays a little above the point (feet, a muzzle, an impact), kept under the roof.
+    const y = at.y + Math.min(0.5, Math.max(0, up.dist - 0.1));
+    for (let i = 0; i < 8; i++) {
+      const hit = w.raycast({ x: at.x, y, z: at.z }, ROOM_DIRS[i]!, ROOM.reach);
+      this.roomRays[i] = hit ? hit.dist : null;
+    }
+    return roomFromRays(up.dist + 0.2, this.roomRays);
+  }
+  private readonly roomRays: (number | null)[] = new Array(8).fill(null);
 
   /** The surface type a round from `from` landing at `to` struck in the level (null: nothing there, or a body). */
   surfaceStruck(from: Vec3, to: Vec3): Surface | null {

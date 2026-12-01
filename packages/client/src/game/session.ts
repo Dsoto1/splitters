@@ -271,6 +271,7 @@ import { topScorer } from '../audio/announcer.ts';
 import { LowHealthWarning } from './lowHealth.ts';
 import { WeatherAudio } from './weatherAudio.ts';
 import { ActiveSounds, AmbienceBed, ENGINE_SOUNDS, EngineSounds } from './loopAudio.ts';
+import { ListenerRoom, RoomCache } from '../audio/roomEcho.ts';
 import { footstepSoundId, impactSoundId, impactStyle, rangeEffects } from './fxMap.ts';
 import { ScenarioState } from './scenarioState.ts';
 import { VISUAL_EVENTS } from './snapshotMerge.ts';
@@ -505,6 +506,9 @@ export class GameSession {
   private readonly activeSound: ActiveSounds;
   private readonly engineSound: EngineSounds;
   private ambience: AmbienceBed | null = null;
+  /** The listener's room and the rooms sounds come from (audio/roomEcho.ts): the indoor bed and the room echoes. */
+  readonly listenerRoom = new ListenerRoom((at) => this.view.roomShape(at));
+  private readonly rooms = new RoomCache((at) => this.view.roomShape(at));
   private weatherKey = '';
   private readonly abort = new AbortController();
   private slot = -1;
@@ -1386,7 +1390,10 @@ export class GameSession {
       return impactSoundId(struck ? impactStyle(struck).sound : 'hard');
     };
     // Footsteps sound like what's underfoot (the surface's recorded steps: concrete, metal, wood, grass, dirt, gravel, snow).
-    this.sfx.roofOver = (at) => this.view.roofOver(at);
+    // Interiors (audio/roomEcho.ts): what sounds under a roof rings in that room's echo, small or large; yours in the
+    // room you're in. The rooms of sounds are probed on a 2 m grid and kept a little while.
+    this.sfx.roomAt = (at) => this.rooms.sizeAt(at, performance.now());
+    this.opts.audio.roomEcho = (_id, at) => (at ? this.rooms.sizeAt(at, performance.now()) : this.listenerRoom.size);
     this.sfx.stepSound = (at) => {
       const under = this.view.surfaceUnder(at);
       return under ? footstepSoundId(under) : 'footstep';
@@ -2640,6 +2647,7 @@ export class GameSession {
     this.activeSound.stop();
     this.engineSound.stop();
     this.ambience?.stop();
+    this.opts.audio.roomEcho = null;
     this.opts.audio.stopAll();
     this.modeHud?.dispose();
     this.forts?.dispose();
@@ -2782,8 +2790,10 @@ export class GameSession {
         // The map's ambience bed and, with vehicles on it, their engines: loaded for this match only (content/sounds.json `lazy`).
         this.ambience?.stop();
         this.ambience = new AmbienceBed(this.opts.audio, loaded.map);
+        this.rooms.clear();
+        this.listenerRoom.reset();
         if (typeof this.opts.audio.want === 'function') {
-          if (this.ambience.id) this.opts.audio.want([this.ambience.id]);
+          this.opts.audio.want(this.ambience.ids);
           if (loaded.map.entities.some((e) => e.kind === 'mount')) this.opts.audio.want(ENGINE_SOUNDS);
         }
         // The characters' files first, from here (the map asks for its props and every gun as it builds): prepareMatch.
@@ -4839,7 +4849,8 @@ export class GameSession {
     // Fires crackle, gas hisses, a gravity field pulls and a flare burns while they last (their makers' active sounds).
     if (!document.hidden) this.activeSound.update(this.zones, shells, this.view.cameraPosition(), performance.now());
     else this.activeSound.stop();
-    if (!document.hidden) this.ambience?.update(this.view.weather.current, this.view.weather.stats.shelter, performance.now());
+    this.listenerRoom.update(this.view.cameraPosition(), performance.now());
+    if (!document.hidden) this.ambience?.update(this.view.weather.current, this.view.weather.stats.shelter, this.listenerRoom.level, performance.now());
     if (this.mounts) {
       const manned = this.seat ? this.mounts.mounts.get(this.seat[0]) : undefined;
       this.hud.setVehicle(manned?.alive ? { name: manned.def.displayName, pct: manned.health, burning: manned.def.kind === 'vehicle' && mountDamageState(manned.health / 100, manned.burning) === 'burning' } : null);

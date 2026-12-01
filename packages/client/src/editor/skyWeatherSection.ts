@@ -15,6 +15,9 @@ import {
   type Precipitation,
   AMBIENCE_IDS,
   AMBIENCE_LABELS,
+  INDOOR_AMBIENCE_IDS,
+  INDOOR_AMBIENCE_LABELS,
+  type IndoorAmbienceChoice,
   ambienceFor,
   type AmbienceChoice,
 } from '@tiletrigger/shared';
@@ -145,5 +148,16 @@ export function skyWeatherSection(host: SkyWeatherHost): HTMLElement {
     if (after !== before) host.run(`Ambience: ${after ? AMBIENCE_LABELS[after] : 'by the theme'}`, { kind: 'setAmbience', before, after });
   });
   wrap.append(line('Ambience', amb));
+  // Indoors (map format v59, "Interiors sound like interiors"): under a roof the bed above fades down and this one in.
+  const indoor = document.createElement('select');
+  indoor.id = 'ed-ambience-indoor';
+  for (const [v, label] of [['', 'None (the bed above, a third lower)'] as [string, string], ...INDOOR_AMBIENCE_IDS.map((a) => [a, INDOOR_AMBIENCE_LABELS[a]] as [string, string])]) indoor.append(new Option(label, v, false, (doc.indoorAmbience ?? '') === v));
+  indoor.title = "Under a roof (a building, a hall, a tunnel), the outdoor bed fades down and this one fades in over about a second: a room's hum, a hall's air, a cellar's drips or a hangar's rattles. Every shot and step under a roof also rings in the room's echo, whatever is picked here.";
+  indoor.addEventListener('change', () => {
+    const before = host.current().indoorAmbience ?? null;
+    const after = (indoor.value || null) as IndoorAmbienceChoice | null;
+    if (after !== before) host.run(`Indoors: ${after ? INDOOR_AMBIENCE_LABELS[after] : 'none'}`, { kind: 'setIndoorAmbience', before, after });
+  });
+  wrap.append(line('Indoors', indoor));
   return wrap;
 }

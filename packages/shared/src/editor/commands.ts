@@ -4,7 +4,7 @@ import type { TerrainData } from '../map/terrain.ts';
 import type { Backdrop } from '../map/backdrop.ts';
 import type { MapWeather } from '../map/weather.ts';
 import type { CombatRules } from '../sim/combatRules.ts';
-import type { AmbienceChoice } from '../map/ambience.ts';
+import type { AmbienceChoice, IndoorAmbienceChoice } from '../map/ambience.ts';
 
 /**
  * Editor mutations as invertible commands (v1 spec §8.9). Commands carry the
@@ -36,6 +36,8 @@ export type EditCommand =
   | { kind: 'setCombatRules'; before: CombatRules | null; after: CombatRules | null }
   /** The map's ambience bed (MapDocument.ambience, v57); null: by its theme (the document then has no `ambience` key). */
   | { kind: 'setAmbience'; before: AmbienceChoice | null; after: AmbienceChoice | null }
+  /** The map's indoor bed (MapDocument.indoorAmbience, v59); null: none (the document then has no `indoorAmbience` key). */
+  | { kind: 'setIndoorAmbience'; before: IndoorAmbienceChoice | null; after: IndoorAmbienceChoice | null }
   | { kind: 'setBackdrop'; before: Backdrop | null; after: Backdrop | null }
   | { kind: 'setBlood'; before: BloodSettings | null; after: BloodSettings | null }
   | { kind: 'setPhysics'; before: MapPhysics | null; after: MapPhysics | null }
@@ -146,6 +148,10 @@ export function applyCommand(doc: MapDocument, cmd: EditCommand): MapDocument {
       const { ambience: _old, ...rest } = doc;
       return cmd.after ? { ...rest, ambience: cmd.after } : rest;
     }
+    case 'setIndoorAmbience': {
+      const { indoorAmbience: _old, ...rest } = doc;
+      return cmd.after ? { ...rest, indoorAmbience: cmd.after } : rest;
+    }
     case 'setCombatRules': {
       const { combatRules: _old, ...rest } = doc;
       return cmd.after && Object.keys(cmd.after).length ? { ...rest, combatRules: { ...cmd.after } as MapDocument['combatRules'] } : rest;
@@ -247,6 +253,8 @@ export function invertCommand(cmd: EditCommand): EditCommand {
       return { kind: 'setCombatRules', before: cmd.after, after: cmd.before };
     case 'setAmbience':
       return { kind: 'setAmbience', before: cmd.after, after: cmd.before };
+    case 'setIndoorAmbience':
+      return { kind: 'setIndoorAmbience', before: cmd.after, after: cmd.before };
     case 'addSetPieces':
       return { kind: 'removeSetPieces', setPieces: cmd.setPieces };
     case 'removeSetPieces':
@@ -305,6 +313,7 @@ export function isEmptyCommand(cmd: EditCommand): boolean {
     case 'setWeaponSet':
     case 'setCombatRules':
     case 'setAmbience':
+    case 'setIndoorAmbience':
     case 'setPaths':
     case 'setSetPieceDefs':
     case 'setLookDefs':
