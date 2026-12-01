@@ -6,6 +6,8 @@ import {
   activeSoundOf,
   activeSoundUse,
   ambienceFor,
+  indoorAmbienceFor,
+  type IndoorAmbienceChoice,
   zoneActiveSound,
   type AmbienceSource,
   type MapWeather,
@@ -245,28 +247,61 @@ export class EngineSounds {
   }
 }
 
+/** What is left of the outdoor bed inside, under a map's indoor bed (a window or a door's worth). */
+export const INDOOR_OUTDOOR_LEFT = 0.15;
+
 /**
  * The map's ambience bed (map/ambience.ts ambienceFor; `ambience.<bed>`): one quiet loop round you for the whole match,
- * faded in over 2 s, a little lower under rain or a strong wind (their own beds cover it) and indoors.
+ * faded in over 2 s, a little lower under rain or a strong wind (their own beds cover it) and indoors. With the map's
+ * indoor bed (indoorAmbienceFor; `ambience.indoor.<bed>`), under a roof the outdoor bed fades down and that one in,
+ * following the listener's indoor level (audio/roomEcho.ts ListenerRoom: about a second each way).
  */
 export class AmbienceBed {
   private readonly loops: LoopSet;
   readonly id: string | null;
-  constructor(audio: LoopPlayer, map: AmbienceSource) {
+  /** The map's indoor bed (`ambience.indoor.<id>`; map format v59), null: none. */
+  readonly indoorId: string | null;
+  /** The levels it last played at (tests, the e2e flow): the outdoor bed's and the indoor bed's. */
+  outdoorGain = 0;
+  indoorGain = 0;
+  constructor(audio: LoopPlayer, map: AmbienceSource & { indoorAmbience?: IndoorAmbienceChoice }) {
     this.loops = new LoopSet(audio);
     const bed = ambienceFor(map);
     this.id = bed ? `ambience.${bed}` : null;
+    const indoor = indoorAmbienceFor(map);
+    this.indoorId = indoor ? `ambience.indoor.${indoor}` : null;
   }
 
-  /** How loud the bed plays for a weather and shelter (0 in the open, 1 under a roof). */
-  static level(w: MapWeather | null | undefined, shelter: number): number {
+  /** The beds this map plays (to load with the match). */
+  get ids(): string[] {
+    return [this.id, this.indoorId].filter((i): i is string => !!i);
+  }
+
+  /**
+   * How loud the outdoor bed plays for a weather and shelter (0 in the open, 1 under a roof): a third lower under a
+   * roof; with an indoor bed (`indoorBed`), down to INDOOR_OUTDOOR_LEFT of itself, the indoor one fading in instead.
+   */
+  static level(w: MapWeather | null | undefined, shelter: number, indoorBed = false): number {
     const covered = w ? Math.max(w.fall === 'rain' ? w.amount : 0, w.wind * 0.7) : 0;
-    return (1 - covered * 0.45) * (1 - Math.max(0, Math.min(1, shelter)) * 0.35);
+    const s = Math.max(0, Math.min(1, shelter));
+    return (1 - covered * 0.45) * (1 - s * (indoorBed ? 1 - INDOOR_OUTDOOR_LEFT : 0.35));
   }
 
-  update(w: MapWeather | null | undefined, shelter: number, now: number): void {
-    if (!this.id) return;
-    this.loops.sync(new Map([['bed', { id: this.id, gain: AmbienceBed.level(w, shelter), fadeIn: 2 }]]), now);
+  /** `shelter`: the weather's roof test (rain and snow only); `indoor`: the listener's indoor level (audio/roomEcho.ts ListenerRoom, 0-1, eased over a second). */
+  update(w: MapWeather | null | undefined, shelter: number, indoor: number, now: number): void {
+    const inside = Math.max(0, Math.min(1, indoor));
+    const want = new Map<string, { id: string; gain: number; fadeIn: number }>();
+    this.outdoorGain = this.id ? AmbienceBed.level(w, Math.max(shelter, inside), !!this.indoorId) : 0;
+    if (this.id) want.set('bed', { id: this.id, gain: this.outdoorGain, fadeIn: 2 });
+    this.indoorGain = this.indoorId ? inside : 0;
+    if (this.indoorId && inside > 0) want.set('indoor', { id: this.indoorId, gain: this.indoorGain, fadeIn: 0.1 });
+    if (want.size || this.loops.playing.size) this.loops.sync(want, now, 0.3);
+  }
+
+  /** Whether the indoor bed is sounding (the e2e flow). */
+  get indoorPlaying(): boolean {
+    const p = this.loops.playing.get('indoor');
+    return !!p?.h && !p.h.stopped;
   }
 
   get playing(): boolean {

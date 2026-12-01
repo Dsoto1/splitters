@@ -3360,6 +3360,74 @@
         }
       ]
     },
+    "ambience.indoor.hum": {
+      "label": "Ambience indoors: Office hum (bed)",
+      "gain": 0.133,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "freesound-cc0",
+          "file": "203297.ogg",
+          "start": 40,
+          "length": 20,
+          "stereo": true,
+          "loop": 2,
+          "kbps": 36,
+          "freesound": 203297
+        }
+      ]
+    },
+    "ambience.indoor.hall": {
+      "label": "Ambience indoors: Hall (bed)",
+      "gain": 0.17,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "freesound-cc0",
+          "file": "451615.ogg",
+          "start": 70,
+          "length": 20,
+          "stereo": true,
+          "loop": 2,
+          "kbps": 36,
+          "freesound": 451615
+        }
+      ]
+    },
+    "ambience.indoor.cellar": {
+      "label": "Ambience indoors: Cellar drips (bed)",
+      "gain": 0.068,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "freesound-cc0",
+          "file": "181249.ogg",
+          "start": 30,
+          "length": 20,
+          "stereo": true,
+          "loop": 2,
+          "kbps": 40,
+          "freesound": 181249
+        }
+      ]
+    },
+    "ambience.indoor.hangar": {
+      "label": "Ambience indoors: Hangar (bed)",
+      "gain": 0.14,
+      "lazy": true,
+      "variants": [
+        {
+          "pack": "freesound-cc0",
+          "file": "848923.ogg",
+          "start": 90,
+          "length": 20,
+          "stereo": true,
+          "loop": 2,
+          "kbps": 36,
+          "freesound": 848923
+        }
+      ]
+    },
     "ambience.night": {
       "label": "Ambience: Night (bed)",
       "gain": 0.16,

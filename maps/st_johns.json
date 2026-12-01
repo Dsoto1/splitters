@@ -1,6 +1,6 @@
 {
   "format": "tiletrigger.map",
-  "formatVersion": 58,
+  "formatVersion": 59,
   "metadata": {
     "id": "st_johns",
     "name": "St. Jasper's Military Academy",
@@ -22,11 +22,11 @@
     ],
     "release": {
       "mapId": "m_i6w6tykeiy3hiuzv",
-      "versionId": "v_q6lr2re5haxb7mee",
-      "revision": 87,
-      "contentHash": "sha256:6d1a059ca6f6e02018b4224e766bda17b6fd5133a7862454bdd61fbea23b12ad",
-      "schemaVersion": 58,
-      "releasedAt": "2026-12-01T18:50:07.142Z"
+      "versionId": "v_rxxq36v2ywm23qvz",
+      "revision": 88,
+      "contentHash": "sha256:da1afddc7510aa8eac79dfaa322e65bf47c1c70395c095c29f03e2039c37fe1e",
+      "schemaVersion": 59,
+      "releasedAt": "2026-12-01T22:09:23.439Z"
     },
     "category": "modern"
   },
@@ -20859,6 +20859,7 @@
   },
   "weaponSet": "military",
   "ambience": "campus",
+  "indoorAmbience": "hall",
   "dependencies": [],
   "setPieces": [
     {
@@ -22419,7 +22420,7 @@
       "mirror": false
     },
     {
-      "id": "setpiece_hwcbs7e5be",
+      "id": "setpiece_pt158vt9jp",
       "piece": "setpiece.stair_end_bay_tower",
       "x": 7,
       "y": 0,
