@@ -305,43 +305,17 @@
     },
     {
       "op": "place",
-      "search": "candle",
-      "pick": "prop:prop.ge_candelabra",
-      "x": 27.2,
-      "z": 66.9,
-      "pos": [
-        27.2,
-        -4,
-        66.9
-      ],
-      "what": "Storage: a candelabra"
-    },
-    {
-      "op": "place",
-      "search": "crate",
-      "pick": "prop:kit.crate.wood",
+      "search": "gondola",
+      "pick": "prop:kit.shelf.gondola",
       "x": 20.9,
-      "z": 64.2,
+      "z": 63.5,
       "pos": [
         20.9,
         -4,
-        64.2
+        63.5
       ],
-      "what": "Storage: a crate (candle boxes)"
-    },
-    {
-      "op": "place",
-      "search": "shelf",
-      "pick": "prop:kit.shelf.wall",
-      "x": 20.5,
-      "z": 61.6,
-      "pos": [
-        20.5,
-        -4,
-        61.6
-      ],
-      "what": "Storage: shelving on the west wall",
-      "facing": "90"
+      "facing": "90",
+      "what": "Storage: shelving along the west wall (a model the map already uses: the prop-model budget)"
     },
     {
       "op": "move",

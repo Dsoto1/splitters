@@ -2672,7 +2672,7 @@ export const SET_PIECE_DEFS: readonly SetPieceDefinitionInput[] = [
       { kind: 'block', name: 'Gallery parapet', position: [3.78, 4, 4], size: [0.18, 1.05, 15], material: { role: 'trim' }, when: { height: 'three' } },
     ],
   },
-  // design: St. Jasper's chapel (the owner, 2026-12-01: "You enter the main hall from the right and left beyond and around each side"; with the side aisles outside the nave's walls the west end is as wide as nave and aisles). 1 x 4 cells, for a three-storey chapel: the two middle cells an entrance hall (Rooms, a 2 m doorway in the middle of the west wall with an open Painted Door, a Rose Window over it), the gallery over it (Rooms a level up, a railing along its east edge over the nave); a Spiral Stair in each end cell, its shaft against the outer wall and its door into the hall, up to the gallery. The nave's west end is a screen wall 11 m wide (a small stained window in it) with a 2.5 m way at each end into the nave's sides beside the pews, and from there the low arches into the aisles: no straight way in. (A spiral shaft is 6.5 m across in an 8 m cell, so there is no 2 m way past a stair's outer side.) Upper walls and the roof to 12 m. Parts: blocks, 4 props, 2 lights.
+  // design: St. Jasper's chapel (the owner, 2026-12-01: "You enter the main hall from the right and left beyond and around each side"; with the side aisles outside the nave's walls the west end is as wide as nave and aisles). 1 x 4 cells, for a three-storey chapel: the two middle cells an entrance hall (Rooms, a 2 m doorway in the middle of the west wall with an open Painted Door), the gallery over it (Rooms a level up, a railing along its east edge over the nave); a Spiral Stair in each end cell, its shaft against the outer wall and its door into the hall, up to the gallery. The nave's west end is a screen wall 11 m wide (a small stained window in it) with a 2.5 m way at each end into the nave's sides beside the pews, and from there the low arches into the aisles: no straight way in. (A spiral shaft is 6.5 m across in an 8 m cell, so there is no 2 m way past a stair's outer side.) Upper walls and the roof to 12 m. Parts: blocks, 3 props, 2 lights.
   {
     id: 'setpiece.chapel_narthex_wide',
     displayName: 'Chapel Narthex (wide)',
@@ -2698,7 +2698,6 @@ export const SET_PIECE_DEFS: readonly SetPieceDefinitionInput[] = [
       { kind: 'block', name: 'Front wall', position: [-3.75, 0, 16.5], size: [0.5, 4, 7], material: { role: 'stone' } },
       { kind: 'block', name: 'Front wall (over the door)', position: [-3.75, 3, 12], size: [0.5, 1, 2], material: { role: 'stone' } },
       { kind: 'prop', model: 'kit.door.painted_open', position: [-2.92, 0, 12], yaw: 1.570796, scale: 1, variant: 0 },
-      { kind: 'prop', model: 'kit.window.rose', position: [-3.75, 4.4, 12], yaw: 1.570796, scale: 1, variant: 1, unbreakable: true },
       { kind: 'block', name: 'Screen wall (the nave\'s west end)', position: [3.8, 0, 12], size: [0.4, 4, 11], material: { role: 'stone' } },
       { kind: 'prop', model: 'kit.window.stained', position: [3.8, 0.9, 12], yaw: 1.570796, scale: 0.45, variant: 0, unbreakable: true },
       { kind: 'light', position: [0, 3, 12], fixture: 'ceiling', color: '#ffe9c4', intensity: 0.8, range: 10 },
