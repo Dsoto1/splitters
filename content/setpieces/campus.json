@@ -239,7 +239,7 @@
         {"kind":"block","name":"Upper wall (north)","position":[0,8,11.75],"size":[7.0,4,0.5],"material":{"role":"stone"},"when":{"height":"three"}},
         {"kind":"block","name":"Upper wall (over the gallery)","position":[3.75,8,4],"size":[0.5,4,16],"material":{"role":"stone"},"when":{"height":"three"}},
         {"kind":"block","name":"Roof","position":[0,11.75,4],"size":[8,0.25,16],"material":{"role":"roof"},"when":{"height":"three"}},
-        {"kind":"block","name":"Gallery parapet","position":[3.7,4.0,4],"size":[0.3,1.0,15.0],"material":{"role":"trim"},"when":{"height":"three"}}
+        {"kind":"block","name":"Gallery parapet","position":[3.78,4.0,4],"size":[0.18,1.05,15.0],"material":{"role":"trim"},"when":{"height":"three"}}
       ],
       "notes": {"design":"St. John's step 9 (the owner: when you first come in, a spiral cobble staircase on the left and on the right up to the upper seating, the gallery over the entrance from which photo 21 was taken; photo 22: red double doors in the end wall under a great window). Two Spiral Stairs, the south one as it comes, the north one turned half round, so their shafts stand against the outer walls and both their doors face the way in: a passage 2 m wide from the red doors (a 2 m doorway in the middle of the west wall, an open Painted Door in it) to the nave, the stairs' doors either side of it. Upstairs, the stairs' floors make the gallery over the entrance (between the shafts and over the passage), a railing along its east edge over the nave. A Rose Window (amber) over the doors. Turns only (a spiral stair is not its own mirror image). Two lights. Parts: 3 blocks, 2 props, 2 lights."}
     },

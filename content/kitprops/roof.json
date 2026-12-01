@@ -132,7 +132,7 @@
           "name": "arch",
           "seed": 35003,
           "look": {
-            "boards": "#dcc7a0",
+            "boards": "#f3e8cf",
             "steel": "#3c4045",
             "shade": "#2c2f33",
             "roof": "#55595e",
@@ -147,7 +147,7 @@
           "name": "arch_end",
           "seed": 35004,
           "look": {
-            "boards": "#dcc7a0",
+            "boards": "#f3e8cf",
             "steel": "#3c4045",
             "shade": "#2c2f33",
             "roof": "#55595e",
