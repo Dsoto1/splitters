@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- **Day cycle: the time of day moves during a match.** A map can set a day cycle in MapMaker (Map properties, beside Time of day: 12, 24, 48 or 96 minutes a day) and the host can play another or none; the sun and moon move, the sky and light change, and lit windows, outdoor lamps and the night crickets come on at dusk. Characters that see in the dark (Vex Scrapjaw, robots, aliens, cats; a Character Manager setting) get night sight.
 - **St. Jasper's gym and pool rebuilt.** A barrel-vaulted court of warm wood planks on dark wood arched ribs, hoops, court paint, a scoreboard and bleachers, doors at both ends; the pool as its own wing to the east; the Vault Bay's arched variants are warm wood now.
 - **Vex Scrapjaw is a robot.** He sparks and leaks oil instead of bleeding, his bots carry robot names, and his bio says what he is.
 - **The menu's size check counts what players download.** CI fails only over the menu's gzip budget (810 kB); over the raw total (2835 kB) it prints a warning.

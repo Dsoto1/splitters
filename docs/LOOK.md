@@ -112,6 +112,40 @@ left it isn't needed. WebGPU (opt-in, `?renderer=webgpu`) now runs without a ste
 Babylon gives it a 32-bit float depth buffer, and with reverse depth on WebGPU's [0, 1] range that is the precise
 setup at no cost. Not measurable in the container (SwiftShader's depth is float either way); not judged on a GPU.
 
+## Day cycle (the time of day moves during a match)
+
+Owner, 2026-11-29 ("play a long match at St. Jasper's and it go through entire day cycle in 24 mins"; picks 1a 2a 3a).
+`shared/src/map/dayCycle.ts` (the clock, pure) and `client/src/game/dayCycleView.ts` (the view).
+
+- **The setting.** `MapDocument.dayCycle`: minutes a whole day (12, 24, 48, 96 offered; 2-240 kept), MapMaker's Map
+  properties beside Time of day (`#ed-daycycle`, one undo step). Absent: off, the time fixed as before, so no map changes
+  unless its maker turns it on. No format bump: an older build drops the key and plays the time fixed. The host's
+  `MatchRules.dayCycle` (0 off, a length; absent the map's) from Match setup's Day cycle row and the Host tab (it plays
+  from the next match). `matchDayCycle(rules, map, sky)`; none under a starfield.
+- **The clock.** It starts at the map's time of day, or the hour its sky looks like (a day sky noon, sunrise 06:30,
+  sunset 17:45, dusk 19:00, night midnight), and runs on the match's tick (the snapshots' `tick`): every player works
+  out the same time from what they already get, with no extra traffic. A new map is a new match: the clock starts again.
+- **Steps.** The sun or moon moves every 5 s (`DAY_CYCLE_STEP_SECONDS`; 5 game minutes at 24 min). A step turns the
+  light once and asks the static shadow cache to draw its casters once (`Atmosphere.sunTurned`: High's cascades and
+  Medium's box); nothing redraws shadows between steps. The light's strength and colours, the sky's picture blend
+  (two kept sky boxes, their pictures loaded once and re-pointed: `BackdropVisuals.cycling`), the haze, the mist
+  (`SkyEffects.retime`) and the weather's share of the haze (`WeatherVisuals.relight`) glide to each step's look over
+  1.5 s, so a step is never a jump in brightness (at most about 5 % of the light at 24 min, spread over the glide). A
+  tab that slept for minutes comes back gliding to the hour, not jumping.
+- **Dusk and dawn.** What was built once at load switches when the sky turns to dusk (18:22) and back at dawn (06:00),
+  as a fixed time chose them (`lightsOnAt`): the backdrop city's and the border skyline's lit windows (built by day,
+  their night windows an emissive layer eased in) and outdoor lamps (map lights with no roof or floor over them,
+  `underCover`; indoor ones stay on), eased over 6 s. The ambience bed turns to the night's crickets after 20:30 and back
+  before 05:30 (`cricketsAt`, as map/ambience.ts reads a fixed time): the session makes the hour's bed, the old one
+  fading out as the new fades in.
+- **Night sight.** A character that sees in the dark (`seesInDark` in its manifest, the Character Manager's "Sees in the
+  dark": By its type, Yes, No; by type robots, aliens and cats; Vex Scrapjaw is set Yes) sees the night lifted as it
+  comes: the world grade's exposure up to x1.8 (x2.1 with Reduce flashing off) and a cool green-blue cast, following the
+  dark (`darkAt`, 0 by day to 1 by night over two game hours) and eased in and out over 3 s (1.5 s off). Only your own
+  view; bots see the same by night as by day for now (QUEUE: the bots' sight in the dark is its own step).
+- **Cost.** Measured per step in `dayCycle.stats.stepMs` (CPU: the look, the light, the haze); one static shadow redraw
+  a step (`stats.shadowRedraws`). The flicker check's `dusk` moment (flashing5) glides four hours of sunset in 1.5 s.
+
 ## Reduce flashing (seizure safety)
 
 The owner dropped a planned flashbang ("I don't want to give people seizures", 2026-11-06) and asked for this setting.

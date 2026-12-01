@@ -3709,7 +3709,7 @@ export class GameSession {
     if (!dc || !this.map) return;
     const tick = this.interp.renderTick(now);
     if (!Number.isFinite(tick)) return;
-    dc.seesInDark = !this.spectator && seesInDark(this.looks.get(this.slot));
+    dc.seesInDark = dc.testSeesInDark ?? (!this.spectator && seesInDark(this.looks.get(this.slot)));
     dc.update(Math.max(0, tick) / TICK_RATE, now);
     const dark = cricketsAt(dc.sunHours);
     if (this.ambienceDark !== null && dark !== this.ambienceDark) {

@@ -1,5 +1,5 @@
 import type { Scene } from '@babylonjs/core/scene';
-import { DAY_CYCLE_STEP_SECONDS, cycleHours, cycleStep, darkAt, easeLevel, lightsOnAt, stepHours, wrapHours, type MapDocument, type SkyDefinition } from '@tiletrigger/shared';
+import { cycleHours, cycleStep, darkAt, easeLevel, lightsOnAt, stepHours, wrapHours, type MapDocument, type SkyDefinition } from '@tiletrigger/shared';
 import { WORLD_GRADE } from './graphicsSettings.ts';
 
 /**
@@ -62,6 +62,10 @@ export class DayCycleView {
   /** Night sight (0-1, eased) and whether the character you play sees in the dark. */
   nightSight = 0;
   seesInDark = false;
+  /** Tests and the pictures: night sight as if the character you play did (true) or didn't (false) see in the dark. */
+  testSeesInDark: boolean | null = null;
+  /** Tests and the pictures: show the next step at once (the look, the lights, night sight), as when joining. */
+  snapNext = false;
   /** A clock offset (s) tests and the pictures set: the clock reads this much later. */
   offsetSeconds = 0;
   readonly stats: DayCycleStats = { steps: 0, stepMs: [], shadowRedraws: 0 };
@@ -125,9 +129,10 @@ export class DayCycleView {
     if (!first && Math.abs(hours - this.sunHours) < 1e-9) return;
     this.glideFrom = this.lookHours;
     this.sunHours = hours;
-    // A first step (joining mid-match) or a jump of more than a few steps (a test's clock) is shown at once.
-    const d = Math.abs(((((hours - this.lookHours) % 24) + 36) % 24) - 12);
-    const jump = first || d > (this.minutes > 0 ? (24 / (this.minutes * 60)) * DAY_CYCLE_STEP_SECONDS * 3 : 0);
+    // The first step (joining mid-match) is shown at once; any other glides, however far (a tab that slept for minutes
+    // comes back to the hour gliding there, never a jump in the light). Tests may ask for the next at once (snap).
+    const jump = first || this.snapNext;
+    this.snapNext = false;
     if (jump) {
       this.lookHours = this.glideFrom = hours;
       this.glideT = 1;
@@ -140,6 +145,7 @@ export class DayCycleView {
     if (jump) {
       this.glow = this.lights ? 1 : 0;
       this.parts.setGlow(this.glow);
+      if (!first) this.nightSight = this.seesInDark ? darkAt(hours) : 0;
     }
     this.stats.steps++;
     this.stats.stepMs.push(performance.now() - t0);

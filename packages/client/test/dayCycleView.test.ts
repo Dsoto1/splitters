@@ -68,10 +68,23 @@ describe('the day cycle in the view', () => {
     for (let i = 1; i < log.glow.length; i++) expect(Math.abs(log.glow[i]! - log.glow[i - 1]!)).toBeLessThanOrEqual(1 / SWITCH_SECONDS / 60 + 1e-9);
     play(13, SWITCH_SECONDS);
     expect(view.glow).toBe(1);
-    // Dawn: a match clock 12 hours on (a jump: shown at once).
+    // Dawn: a match clock 12 hours on (a tab that slept): the lights know at once, the look glides there.
     view.offsetSeconds = 12 * 60;
-    play(19, 1);
+    play(19, 0.5);
     expect(view.lights).toBe(false);
+    expect(view.glow).toBeGreaterThan(0);
+    expect(Math.abs(view.lookHours - view.sunHours)).toBeGreaterThan(0.5);
+    play(19.5, SWITCH_SECONDS);
+    expect(view.glow).toBe(0);
+    // (Within the last step's glide.)
+    expect(Math.abs(view.lookHours - view.sunHours)).toBeLessThan(0.1);
+    // A snap (tests, the pictures) shows the next step at once.
+    view.snapNext = true;
+    view.offsetSeconds += 12 * 60;
+    play(26, 0.1);
+    expect(view.lights).toBe(true);
+    expect(view.glow).toBe(1);
+    expect(view.lookHours).toBe(view.sunHours);
   });
 
   it('night sight: only for a character that sees in the dark, eased in, capped; gone by day', () => {
