@@ -186,7 +186,7 @@ from the owner's Drive downloads. Character Select, measured by this audit (hip 
 |---|---|---|---|---|
 | The Dapper (reference, unchanged) | 12.0 | 36.4 | 0.5 / -2.4 | -3.2 / 0.5 |
 | George Michael (`core.bananaman`) | 21.3 → 15.5 | 41.5 → 38.2 | -13.2 / -5.1 → 0.4 / -3.4 | -2.7 / -6 → 4.6 / 2 |
-| Swisher Sweets (`core.hoopsafro`) | 19.2 → 15.1 | 41.1 → 39.9 | 2.8 / 5.4 → 0.9 / 1.9 | -1.4 / -0.6 → 1.5 / 0.6 |
+| Swisha Sweets (`core.hoopsafro`) | 19.2 → 15.1 | 41.1 → 39.9 | 2.8 / 5.4 → 0.9 / 1.9 | -1.4 / -0.6 → 1.5 / 0.6 |
 | Kix Vantharr | 21.3 → 19.9 | 42.3 → 42.7 | 0.2 / -3.5 → 0.1 / -0.7 | -15.1 / -16.6 → -9.9 / -19.7 |
 | Winston Churchill | 22.8 → 15.8 | 42.1 → 38.6 | 2.6 / 2.8 → -0.1 / 0.2 | -11.7 / -11.7 → -4.3 / -4.6 |
 | George S. Patton | 21.6 → 15.1 | 42.3 → 39.3 | -2.6 / 2.1 → 0.9 / 0.5 | -8.8 / -11 → -6.6 / -10.4 |

@@ -56,6 +56,7 @@ Everything else keeps its place below these.
 
 ## Ready to land
 (`branch · green sha · run`; the next train takes them all in this order)
+- `wip/rejoint-meshy` · 5f867a90e · [46759978847](https://github.com/Dsoto1/splitters/actions/runs/46759978847) (leg joints re-seated on Meshy auto-rig bodies, round (e) rebuilt; attempt 2: perf budget and e2e chat, known flakes, re-run once)
 - `wip/interior-audio` · f0201c3ea247 · [run 46737973828](https://github.com/Dsoto1/splitters/actions/runs/46737973828) (Interiors; with the day cycle merged sound like interiors; map format v59; touches `maps/st_johns.json` (one key, its Indoors): land in a separate train from a St. Jasper's step if they conflict, then replay `steps-indoor-ambience.json`)
 
 
