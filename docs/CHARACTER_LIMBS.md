@@ -171,6 +171,38 @@ Pictures (scratchpad `legs/`): `tomo_cmp.png` (Tomo front and side, before and a
 `contact_3.png` (Tomo and twelve others: Grandpa Chains, Space Marine, Tik Winderly, Bricksby, The Butcher, Goblina,
 King Waddleston, Sigrun Frostmane, Patches, Dex Calloway, Sarge Tobias Crane, Teddy; no other change seen).
 
+## Leg joints re-seated (lane A, 2026-12-01; owner: "fix the skeletons from the drive folder")
+
+The newer characters stood worse than The Dapper on Character Select with the same pass, clips and grips: the
+difference was the skeleton. The Dapper was re-rigged on a Mixamo skeleton (hip joints 15% of the leg's length apart,
+ankles 5.8% of the height above the sole); Meshy's auto-rig puts the hips at the thighs' outer half (25-42%) and the
+ankles up the shin and ahead of it (8-12%), so the feet splayed and the soles tipped or rolled. The character build
+now re-seats both from the skin (`fixes.seat`, tools/content/legseat.mjs; docs/CHARACTERS.md, "Leg joints
+re-seated") and, on those bodies, levels the feet across as well as along. Round (e) (14 characters) was rebuilt
+from the owner's Drive downloads. Character Select, measured by this audit (hip joints and ankle joints apart, cm at
+1.83 m; sole roll L/R; skin bow L/R, degrees):
+
+| Look | hips | feet | sole roll | skin bow |
+|---|---|---|---|---|
+| The Dapper (reference, unchanged) | 12.0 | 36.4 | 0.5 / -2.4 | -3.2 / 0.5 |
+| Lenny Peelington / George Michael (`core.bananaman`) | 21.3 → 15.5 | 41.5 → 38.2 | -13.2 / -5.1 → 0.4 / -3.4 | -2.7 / -6 → 4.6 / 2 |
+| Swish Holloway / Swisher Sweets (`core.hoopsafro`) | 19.2 → 15.1 | 41.1 → 39.9 | 2.8 / 5.4 → 0.9 / 1.9 | -1.4 / -0.6 → 1.5 / 0.6 |
+| Kix Vantharr | 21.3 → 19.9 | 42.3 → 42.7 | 0.2 / -3.5 → 0.1 / -0.7 | -15.1 / -16.6 → -9.9 / -19.7 |
+| Winston Churchill | 22.8 → 15.8 | 42.1 → 38.6 | 2.6 / 2.8 → -0.1 / 0.2 | -11.7 / -11.7 → -4.3 / -4.6 |
+| George S. Patton | 21.6 → 15.1 | 42.3 → 39.3 | -2.6 / 2.1 → 0.9 / 0.5 | -8.8 / -11 → -6.6 / -10.4 |
+| Lucius Gravitas | 24.1 → 23.3 | 41.7 → 42.5 | 2.4 / 5.5 → 0.6 / 0.4 | 0.3 / -8.5 → -3.3 / -11.9 |
+| Ricochet | 22.6 → 18.2 | 43.3 → 41.6 | -1.5 / -0.1 → 0.4 / -0.8 | -0.7 / 0.4 → 0.4 / 0.1 |
+| Lt. Percival Thornbury | 20.1 → 14.8 | 42.2 → 40.0 | 3.4 / 3.1 → 0.2 / 0 | 0 / -1.4 → -0.2 / -1.6 |
+| Nikola Tesla | 16.5 → 16.6 | 40.2 → 41.6 | 1.8 / 4.8 → 1.2 / 0 | -2.7 / -0.8 → -1.8 / -0.2 |
+| Rourke | 22.5 → 16.7 | 42.2 → 39.7 | 1.4 / 4.1 → -0.8 / 0 | -3.4 / -7 → 0.1 / -4.5 |
+
+The ankles moved 4-11 cm (down 3-6 cm, and back or forward onto the shin's line: Ricochet's right ankle had been
+about 11 cm behind its left). The skin bow on Kix Vantharr's right shin and Lucius Gravitas's right (both under long cloth,
+a coat's and a toga's hems weighted to the shin) is a little worse and Churchill's much better; it is a skin matter
+(the cloth's weights), not the joints', and is left for the skin fixes. Older characters (George Washington, Elder
+Tomo and the rest, 2026-11-25/26 and before) measure the same way (hips 20-30%, ankles about 9%) and get the step
+when they are next rebuilt from their downloads.
+
 ## Table, worst first (after the fix)
 
 <!-- limb-table -->
