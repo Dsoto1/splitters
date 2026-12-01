@@ -68,7 +68,7 @@ export const UNLOCKS: readonly Unlock[] = [
   { kind: 'mode', id: 'core.roulette', name: 'Roulette', how: { level: 2 } },
   { kind: 'map', id: 'pantry_raid', name: 'Pantry Raid', how: { level: 3 } },
   { kind: 'weapon', id: 'core.bubble_blaster', name: 'Bubble Blaster', how: { level: 3 } },
-  { kind: 'character', id: 'core.santa', name: 'Kris Kringleton', how: { level: 4 } },
+  { kind: 'character', id: 'core.santa', name: 'Kringleton', how: { level: 4 } },
   { kind: 'tileset', id: 'neon', name: 'Neon Megacity', how: { level: 4 } },
   { kind: 'map', id: 'sushi_belt_sumo', name: 'Sushi Belt Sumo', how: { level: 5 } },
   { kind: 'mode', id: 'core.discs', name: 'Disc Arena', how: { level: 5 } },

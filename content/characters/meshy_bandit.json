@@ -3,7 +3,7 @@
   "kind": "character",
   "use": "player",
   "order": 37,
-  "name": "Rascal McGraw",
+  "name": "Bandit",
   "sortAs": "07 Rascal McGraw",
   "look": "core.bandit",
   "group": "animals",

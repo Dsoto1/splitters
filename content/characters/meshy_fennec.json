@@ -3,7 +3,7 @@
   "kind": "character",
   "use": "player",
   "order": 210,
-  "name": "Fenn Dustwhirl",
+  "name": "Fenn",
   "look": "core.fennec",
   "group": "animals",
   "blood": "red",

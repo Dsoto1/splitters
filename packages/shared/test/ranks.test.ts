@@ -59,9 +59,9 @@ describe('ranks for everyone (Options → Ranks & badges)', () => {
     expect(rankedName('Grimsby', 'horror', 4)).toBe('Ghast Grimsby');
     expect(rankedName('Flt. Lt. Ember', 'army', 2)).toBe('Pfc. Ember');
     expect(rankedName('Capt. Orion', 'space', 1)).toBe('Cadet Orion');
-    const s = shownRank('core.chimpanzee', 'Chester Knuckleby', 2);
+    const s = shownRank('core.chimpanzee', 'Swat Team Ziggy', 2);
     expect(s.ins).toBe(`${s.group}2`);
-    expect(s.name).toBe(`${RANK_TITLES[s.group][1]} Chester Knuckleby`);
+    expect(s.name).toBe(`${RANK_TITLES[s.group][1]} Swat Team Ziggy`);
   });
 
   // Owner, 2026-11-26: "do we accommodate when turning on ranks so they dont duplicate and instead actually just rank up".

@@ -117,8 +117,8 @@ describe('bot name themes: the lists', () => {
 describe('bot names: what a bot is called', () => {
   const none = () => false;
   it("a character's first bot takes the character's own name, the next its theme's", () => {
-    expect(botNameFor('core.chimpanzee', none)).toBe('Chester Knuckleby');
-    const taken = new Set(['chester knuckleby']);
+    expect(botNameFor('core.chimpanzee', none)).toBe('Swat Team Ziggy');
+    const taken = new Set(['swat team ziggy']);
     expect(botNameFor('core.chimpanzee', (n) => taken.has(n.toLowerCase()))).toBe(NAME_THEMES.find((t) => t.id === 'monkey')!.names[0]);
     expect(botNameFor('core.azuresentinel', (n) => n === 'Azure Sentinel')).toMatch(/^(Pvt|Pfc|Cpl|Sgt|SSgt|Lt|Capt|Maj|Col)\. /);
   });
@@ -126,7 +126,7 @@ describe('bot names: what a bot is called', () => {
   it('falls back to the general list: a design of yours, a theme run out; then numbered', () => {
     const mine = encodeLook({ body: 'female', parts: ['peasant_torso_f', 'peasant_arms_f', 'peasant_legs_f', 'peasant_feet_f'], hair: [], colorways: [], skin: null, hairColor: null });
     expect(botNameFor(mine, () => false)).toBe(BOT_NAMES[0]);
-    const monkeys = new Set(['chester knuckleby', ...NAME_THEMES.find((t) => t.id === 'monkey')!.names.map((n) => n.toLowerCase())]);
+    const monkeys = new Set(['swat team ziggy', ...NAME_THEMES.find((t) => t.id === 'monkey')!.names.map((n) => n.toLowerCase())]);
     expect(botNameFor('core.chimpanzee', (n) => monkeys.has(n.toLowerCase()))).toBe(BOT_NAMES[0]);
     const all = new Set(BOT_NAMES.map((n) => n.toLowerCase()));
     expect(botNameFor(mine, (n) => all.has(n.toLowerCase()))).toBe(`${BOT_NAMES[0]} 2`);
@@ -147,7 +147,7 @@ describe('bot names: what a bot is called', () => {
     }
     // The player called Scamp keeps it: the Scamp bot takes a monkey name.
     const scamp = list.find((c) => c.look === 'core.chimpanzee');
-    if (scamp) expect(scamp.name).not.toBe('Chester Knuckleby');
+    if (scamp) expect(scamp.name).not.toBe('Swat Team Ziggy');
   });
 
   it('Roulette: bots take general names (every life wears another look, so no name is after one)', () => {

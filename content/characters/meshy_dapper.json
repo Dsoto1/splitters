@@ -3,7 +3,7 @@
   "kind": "character",
   "use": "player",
   "order": 3,
-  "name": "The Dapper",
+  "name": "Dapper Dan",
   "look": "core.dapper",
   "group": "folk",
   "blood": "red",

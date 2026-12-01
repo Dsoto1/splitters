@@ -3,7 +3,7 @@
   "kind": "character",
   "use": "player",
   "order": 268,
-  "name": "Suit T-TreeFitty",
+  "name": "Suit T-350",
   "look": "core.t350_suit",
   "group": "machines",
   "blood": "oil",

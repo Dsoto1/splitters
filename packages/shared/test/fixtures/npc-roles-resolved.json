@@ -454,7 +454,7 @@
    "code": 13,
    "role": "warlord",
    "spec": {
-    "label": "Newt Calloway",
+    "label": "D-Newts",
     "health": 260,
     "weapon": "core.launcher",
     "speed": 0.7,
@@ -477,7 +477,7 @@
     "rangePreference": 60,
     "weaponPreferences": [],
     "id": "core.npc_warlord",
-    "displayName": "Newt Calloway",
+    "displayName": "D-Newts",
     "tags": [
      "NPC",
      "SUPPRESSOR"
