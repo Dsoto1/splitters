@@ -398,3 +398,17 @@ a tile (more of it shows), and the skyway's back is extended into the bathroom h
 Owner, 2026-11-26: "we can probably also remove redundant doors, such as the one that opens under the skyway, since we
 already have the doors propped open" (in the same step), and "need to teach bot pathfinding to navigate around those
 too, seen a few get stuck" (QUEUE Bugs).
+
+## The owner on matching the photos (2026-11-30)
+
+Shown the side-by-side sheets (photo | our map from the photo's spot) and the note that our DeKoven-Welles corner reads
+as the photos mirrored, the owner answered:
+
+> Leave as is for most part we just want heavily inspired not perfection remake, we also need it to be fun to play not
+> just remind me of it.
+
+So for every later St. Jasper's step: keep the layout (the mirrored corner stays), fix the obvious misses against the
+photos (sizes, counts, what is plainly wrong or missing), don't chase small placement differences, and where matching a
+photo and play conflict, play wins: sightlines, cover and routes stay good (nav-audit 0 traps, no new dead ends or
+blocked lanes).
+
