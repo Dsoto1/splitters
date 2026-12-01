@@ -56,6 +56,7 @@ Everything else keeps its place below these.
 
 ## Ready to land
 (`branch · green sha · run`; the next train takes them all in this order)
+- `wip/fixes-daycycle-sun` · 42d937a50 · 46711729610 (urgent fix, lands alone: the Host tab's day cycle now moves the sun after a restart on the same map; owner 2026-12-01)
 
 
 (Landed today and earlier: see "Done (last week)".)
