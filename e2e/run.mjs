@@ -10638,8 +10638,9 @@ async function arsenalFlow(browser) {
   }, target);
   check(!!target && punched && swung > 0, `quick melee with a gun in hand punches the bot in front (${JSON.stringify(target)}, hit ${punched}, first-person punches: ${swung})`);
   if (target) await gunplayReadoutChecks(page, target, { face, aimAt });
-  // The Battle Axe: the trigger swings it at the bot in front; the second trigger (right mouse) fires the
-  // blunderbuss in its stock at the bot a few steps out (pellets, smoke, the HUD counting its loads); R loads it again.
+  // The Battle Axe: the swing (bit 2) at the bot in front; the blunderbuss (bit 32) at the bot a few steps out (pellets,
+  // smoke, the HUD counting its loads); R loads it again. (__autoInput sends the sim's own buttons: a player's trigger
+  // fires the barrel and right mouse swings, since the axe is a shotgun first: input.ts swaps them, `alt.first`.)
   if (target) {
     await page.evaluate(() => {
       window.__autoInput = { buttons: 0 };
@@ -10690,7 +10691,7 @@ async function arsenalFlow(browser) {
     await page.waitForFunction((n) => window.__cs.view.smokeClouds.local > n, clouds, { timeout: T(5000) }).catch(() => {});
     const after = await page.evaluate(() => ({ smoke: window.__cs.view.smokeClouds.local, loads: window.__cs.local.inventory.get(window.__cs.local.held)?.[2], hud: `${document.getElementById('ammo-count')?.textContent} ${document.getElementById('ammo-reserve')?.textContent} · ${document.getElementById('ammo-alt')?.textContent}` }));
     const hp = await sim(page, (m, _me, t) => m.actor(t.slot).health, target);
-    check(blasted && after.smoke > clouds && after.loads < 2 && /RMB Blunderbuss/.test(after.hud), `the Battle Axe's blunderbuss shoots the bot 5 m out from its barrel, in a cloud of smoke (bot at ${hp} HP, loads left ${after.loads}, HUD "${after.hud}", smoke clouds ${after.smoke})`);
+    check(blasted && after.smoke > clouds && after.loads < 2 && /RMB Axe/.test(after.hud), `the Battle Axe's blunderbuss shoots the bot 5 m out from its barrel, in a cloud of smoke (bot at ${hp} HP, loads left ${after.loads}, HUD "${after.hud}", smoke clouds ${after.smoke})`);
     // R loads the barrel again from its shells (slowly: about a second and a half for one).
     await page.evaluate(() => (window.__autoInput = { buttons: 4 }));
     await meWait(page, (m, me) => me.weapons.get(me.current)?.alt === 2, null, 4);
