@@ -66,7 +66,9 @@ export function tidyPortrait(p) {
 /** Whether two framings are the same once tidied (null: automatic). */
 export function samePortrait(a, b) {
   if (!a || !b) return !a && !b;
-  return JSON.stringify(tidyPortrait(a)) === JSON.stringify(tidyPortrait(b));
+  // A malformed one (a hand-edited manifest) compares as written: the checks name what is wrong with it.
+  const norm = (p) => JSON.stringify(portraitProblems(p).length ? p : tidyPortrait(p));
+  return norm(a) === norm(b);
 }
 
 /**

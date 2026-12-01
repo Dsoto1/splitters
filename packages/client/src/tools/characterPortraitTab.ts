@@ -179,7 +179,9 @@ export function mountPortraitTab(engine: AbstractEngine, host: HTMLElement, ctx:
         previewHash = hash(exact);
         draws++;
       })
-      .catch(() => undefined)
+      .catch((e: unknown) => {
+        if (s === stage) loading.textContent = `Couldn't draw it: ${String(e)}`;
+      })
       .finally(() => {
         drawing = false;
         if (again) {
