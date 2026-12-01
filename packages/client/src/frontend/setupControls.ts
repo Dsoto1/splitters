@@ -683,12 +683,12 @@ export function weatherSelect(value: string | undefined, mapLabel: string, onCha
 
 /**
  * Day cycle (map/dayCycle.ts): the map's own, off, or a length (minutes a whole day), as chips. `value`: undefined the
- * map's own, 0 off; `mapMinutes`: the map's own (0 off), on the "Map" chip. IDs: `${id}` the row, each chip's
+ * map's own, 0 off; `mapMinutes`: the map's own (0 off; a map that names none cycles over 24 min), on the "Map" chip. IDs: `${id}` the row, each chip's
  * data-value ('map', 'off' or the minutes).
  */
 export function dayCycleSelect(value: number | undefined, mapMinutes: number, onChange: (v: number | undefined) => void, id?: string): HTMLElement {
   const label = (m: number) => (m > 0 ? `${m} min` : 'Off');
-  const box = choice([['map', `Map (${label(mapMinutes)})`], ['off', 'Off'], ...DAY_CYCLE_LENGTHS.map((m) => [String(m), label(m)] as const)], value === undefined ? 'map' : value === 0 ? 'off' : String(value), (v) => onChange(v === 'map' ? undefined : v === 'off' ? 0 : Number(v)), id);
+  const box = choice([['map', `Map (${label(mapMinutes)})`], ['off', 'Off (fixed time)'], ...DAY_CYCLE_LENGTHS.map((m) => [String(m), label(m)] as const)], value === undefined ? 'map' : value === 0 ? 'off' : String(value), (v) => onChange(v === 'map' ? undefined : v === 'off' ? 0 : Number(v)), id);
   box.classList.add('wrap');
   return box;
 }
