@@ -20,6 +20,7 @@
   "ammo": "shells",
   "alt": {
     "label": "Blunderbuss",
+    "first": "Axe",
     "ammo": "own",
     "cost": 1,
     "max": 2,
@@ -62,10 +63,10 @@
     }
   },
   "notes": {
-    "description": "A heavy, wide swing that takes a lot of health, with a blunderbuss in the haft for the second trigger.",
-    "design": "Made for the Steampunk Battle Axe model (Meshy Community; content/guns.json, pack meshy-community-arsenal). The heavy melee weapon: a slow, wide swing that hits hard and shoves, and a black-powder blunderbuss for the second trigger (two loads in the barrel, reloaded one at a time from a reserve of shotgun shells).",
+    "description": "A blunderbuss first: nine pellets that tear up close, two loads; the axe head swings on the second trigger for a heavy, wide blow that shoves.",
+    "design": "Made for the Steampunk Battle Axe model (Meshy Community; content/guns.json, pack meshy-community-arsenal), now the owner's Viking Battleaxe. A shotgun first, an axe second (owner, 2026-11-30): the black-powder blunderbuss on the trigger (two loads in the barrel, reloaded one at a time from a reserve of shotgun shells; `alt.first`: the player's controls trade places, the sim is unchanged), and a slow, wide swing that hits hard and shoves on the second trigger and the quick-melee key.",
     "ammo": "Powder and shot: shotgun shells (shell boxes and the general ammo box top it up), loaded into the barrel by hand.",
-    "alt": "The blunderbuss (docs/ARSENAL.md): a wide, short cone of nine pellets that falls off fast (it never outreaches the Shotgun), two loads, each rammed home in a slow 1.1 s, and a big kick.",
+    "alt": "The blunderbuss (docs/ARSENAL.md), on the trigger (`first`; the HUD names the second trigger \"RMB Axe\"): a wide, short cone of nine pellets that falls off fast (it never outreaches the Shotgun), two loads, each rammed home in a slow 1.1 s, and a big kick. Held level along the aim in first person, as a gun, by the end of its haft.",
     "model": "The owner's Viking Battleaxe (Meshy, owned; content/guns.json, 2026-11-28): 0.8 m, held copies a 40,000-triangle cut, its blade hanging below the haft (the edge leads the downward cut); held by the haft, 0.08 m over the model's middle. Its alt shot's flash comes from the head's front (the steampunk axe it replaced had a barrel there). The kit knife is the fallback."
   }
 }

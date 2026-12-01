@@ -77,6 +77,20 @@ const POLE_SWING: readonly Key[] = [
 ];
 const POLE_DRAW: Key = { at: 0, hand: [0.24, -0.5, 0.3], pitch: -0.6, yaw: 0.2, roll: 0.1 };
 
+/**
+ * A long melee weapon whose barrel comes first (AltFire.first: the Battle Axe is a shotgun first, an axe second; owner,
+ * 2026-11-30): held as a gun at rest, by the end of its haft, level along the aim with the head ahead (where the shot
+ * comes from), the support hand ahead on the haft as on a long gun's fore-end; its swing winds up from there, cuts
+ * down and across as a blade's, and comes back level.
+ */
+const GUN_REST: Key = { at: 0, hand: [0.2, -0.21, 0.46], pitch: -0.06, yaw: -0.1, roll: 0 };
+const GUN_SWING: readonly Key[] = [GUN_REST, BLADE_SWING[1]!, BLADE_SWING[2]!, { ...GUN_REST, at: 1 }];
+
+/** Whether a long melee weapon is held as a gun first (its second trigger comes first: AltFire.first). */
+export function gunFirst(def: WeaponDefinition): boolean {
+  return !!def.alt?.first;
+}
+
 /** Whether `def` is a long melee weapon (held by its grip in first person, with both hands). */
 export function isLongMelee(def: WeaponDefinition | undefined): boolean {
   return !!def && def.kind === 'melee' && -def.view.hold.grip[2] >= LONG_MELEE_GRIP;
@@ -97,7 +111,8 @@ export function firstPersonHold(def: WeaponDefinition, tipZ?: number, rearZ?: nu
   const g = hold.grip;
   // (A polearm's support hand leads, ahead of the grip along the shaft: the shooting hand drives the thrust from behind.)
   const back = rearZ === undefined ? SUPPORT_BACK : Math.max(0, Math.min(SUPPORT_BACK, g[2] - rearZ - SUPPORT_END_GAP));
-  const support: ModelPoint = isPolearm(def, tipZ) ? [g[0], g[1], g[2] + POLE_SUPPORT_AHEAD] : [g[0], g[1], g[2] - back];
+  // (So does a weapon held as a gun first: the support hand on the haft ahead of the grip, as on a fore-end.)
+  const support: ModelPoint = isPolearm(def, tipZ) || gunFirst(def) ? [g[0], g[1], g[2] + POLE_SUPPORT_AHEAD] : [g[0], g[1], g[2] - back];
   return { style: 'long', grip: g, support };
 }
 
@@ -136,7 +151,8 @@ function along(keys: readonly Key[], u: number): Key {
  */
 export function meleePlacement(def: WeaponDefinition, o: { tipZ?: number; swing?: number | null; raise?: number; level?: number } = {}): MeleePlacement {
   const pole = isPolearm(def, o.tipZ);
-  let key = o.swing === null || o.swing === undefined ? (pole ? POLE_REST : BLADE_REST) : along(pole ? POLE_SWING : BLADE_SWING, o.swing);
+  const gun = !pole && gunFirst(def);
+  let key = o.swing === null || o.swing === undefined ? (pole ? POLE_REST : gun ? GUN_REST : BLADE_REST) : along(pole ? POLE_SWING : gun ? GUN_SWING : BLADE_SWING, o.swing);
   if (o.raise) key = blend(key, pole ? POLE_DRAW : BLADE_DRAW, smooth(Math.max(0, Math.min(1, o.raise))));
   if (o.level) key = blend(key, { ...key, pitch: 0, yaw: 0, roll: 0 }, Math.max(0, Math.min(1, o.level)));
   return placeByGrip(def.view.hold.grip, key);

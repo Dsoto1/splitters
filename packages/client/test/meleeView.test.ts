@@ -7,7 +7,7 @@
 import { describe, expect, it } from 'vitest';
 import { CORE_WEAPONS, type WeaponDefinition } from '@tiletrigger/shared';
 import { DEFAULT_FOV } from '../src/game/view.ts';
-import { POLE_REACH, firstPersonHold, isLongMelee, isPolearm, meleePlacement, placedPoint, swingSeconds } from '../src/game/meleeView.ts';
+import { POLE_REACH, firstPersonHold, gunFirst, isLongMelee, isPolearm, meleePlacement, placedPoint, swingSeconds } from '../src/game/meleeView.ts';
 
 const all = Object.values(CORE_WEAPONS) as WeaponDefinition[];
 const long = all.filter((d) => isLongMelee(d));
@@ -30,15 +30,16 @@ describe('long melee weapons in first person', () => {
       expect(fp.grip).toEqual(d.view.hold.grip);
       expect(fp.support).toBeDefined();
       expect(fp.style).toBe('long');
-      // The support hand behind a blade's grip (toward the pommel), ahead of a polearm's.
-      expect(fp.support![2]).toBeLessThan(d.view.hold.grip[2]);
+      // The support hand behind a blade's grip (toward the pommel), ahead of a polearm's (and of one held as a gun first).
+      if (gunFirst(d)) expect(fp.support![2]).toBeGreaterThan(d.view.hold.grip[2]);
+      else expect(fp.support![2]).toBeLessThan(d.view.hold.grip[2]);
       expect(firstPersonHold(d, d.view.hold.grip[2] + POLE_REACH + 0.5).support![2]).toBeGreaterThan(d.view.hold.grip[2]);
     }
     // Kept inside the pommel: a short handle behind the grip moves the support hand in (1.5 cm from the end).
-    const axe = CORE_WEAPONS['core.battle_axe']!;
-    const g = axe.view.hold.grip[2];
-    expect(firstPersonHold(axe, 0.4, g - 0.2).support![2]).toBeCloseTo(g - 0.1, 9);
-    expect(firstPersonHold(axe, 0.4, g - 0.08).support![2]).toBeCloseTo(g - 0.065, 9);
+    const bat = CORE_WEAPONS['core.baseball_bat']!;
+    const g = bat.view.hold.grip[2];
+    expect(firstPersonHold(bat, 0.4, g - 0.2).support![2]).toBeCloseTo(g - 0.1, 9);
+    expect(firstPersonHold(bat, 0.4, g - 0.08).support![2]).toBeCloseTo(g - 0.065, 9);
     const knife = CORE_WEAPONS['core.knife']!;
     expect(firstPersonHold(knife)).toBe(knife.view.hold);
   });
@@ -59,10 +60,10 @@ describe('long melee weapons in first person', () => {
         // The grip sits in the lower right (the middle of the view clear for the crosshair).
         const g = ndc(placedPoint(p, hold.grip));
         expect(g.x).toBeGreaterThan(0.15);
-        // A blade stands raised (its far end above the grip), a polearm points ahead.
+        // A blade stands raised (its far end above the grip), a polearm (and a weapon held as a gun first) points ahead.
         const tip = placedPoint(p, [0, 0, tipZ]);
         const grip = placedPoint(p, hold.grip);
-        if (isPolearm(d, tipZ)) expect(tip[2] - grip[2]).toBeGreaterThan(reach * 0.9);
+        if (isPolearm(d, tipZ) || gunFirst(d)) expect(tip[2] - grip[2]).toBeGreaterThan(reach * 0.9);
         else expect(tip[1] - grip[1]).toBeGreaterThan(reach * 0.5);
       }
     }
@@ -91,5 +92,22 @@ describe('long melee weapons in first person', () => {
     expect(p.pitch).toBe(0);
     expect(p.yaw).toBe(0);
     expect(p.roll).toBe(0);
+  });
+
+  it('hold the Battle Axe as a gun first (owner, 2026-11-30): level along the aim at rest, the support hand ahead; the swing comes back there', () => {
+    const axe = CORE_WEAPONS['core.battle_axe']!;
+    expect(gunFirst(axe)).toBe(true);
+    expect(long.filter((d) => gunFirst(d)).map((d) => d.id)).toEqual(['core.battle_axe']);
+    const rest = meleePlacement(axe, { tipZ: 0.4 });
+    expect(Math.abs(rest.pitch)).toBeLessThan(0.1);
+    expect(Math.abs(rest.yaw)).toBeLessThan(0.15);
+    expect(Math.abs(rest.roll)).toBeLessThan(0.05);
+    const hold = firstPersonHold(axe, 0.4, -0.4);
+    expect(hold.support![2]).toBeGreaterThan(hold.grip[2]);
+    const end = meleePlacement(axe, { tipZ: 0.4, swing: 1 });
+    expect(end.pitch).toBeCloseTo(rest.pitch, 6);
+    expect(end.y).toBeCloseTo(rest.y, 6);
+    // Mid-swing it is a blade's cut, not the rest.
+    expect(Math.abs(meleePlacement(axe, { tipZ: 0.4, swing: 0.5 }).yaw - rest.yaw)).toBeGreaterThan(0.5);
   });
 });

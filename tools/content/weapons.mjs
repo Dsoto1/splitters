@@ -96,7 +96,7 @@ export function schemas(root = ROOT, families = []) {
   const alt = obj({
     label: str, ammo: en(['shared', 'own', 'heat']), cost: int, 'max?': int, 'pickup?': int, fireIntervalTicks: int, 'cooldownTicks?': int, kind: en(['hitscan', 'projectile']),
     'damage?': num, 'pellets?': int, 'spread?': num, 'range?': num, 'projectile?': projectile,
-    'reload?': obj({ start: int, each: int, end: int }), 'kick?': obj(kick), 'falloff?': falloff, 'headshot?': num,
+    'reload?': obj({ start: int, each: int, end: int }), 'kick?': obj(kick), 'falloff?': falloff, 'headshot?': num, 'first?': str,
   });
   const weapon = obj({
     id: str, code: int, displayName: str, 'category?': en(list('WEAPON_CATEGORIES')), 'hidden?': bool, kind: en(['hitscan', 'projectile', 'melee']), slot: int,

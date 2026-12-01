@@ -64,3 +64,19 @@ describe('armory data', () => {
     expect(loadArmoryFavs(store)).toEqual([]);
   });
 });
+
+describe('the Battle Axe is a shotgun first (owner, 2026-11-30)', () => {
+  it('names its blunderbuss and its shells before the swing, and the controls trade places', async () => {
+    const { CORE_WEAPONS: W, BUTTON_FIRE: F, BUTTON_ALT: A } = await import('@tiletrigger/shared');
+    const { swapFireButtons } = await import('../src/game/input.ts');
+    const axe = W['core.battle_axe']!;
+    expect(axe.alt?.first).toBe('Axe');
+    expect(armoryTags(axe)).toEqual(expect.arrayContaining(['Blunderbuss', 'Melee', 'Shells ammo']));
+    expect(armoryTags(axe).indexOf('Blunderbuss')).toBeLessThan(armoryTags(axe).indexOf('Melee'));
+    expect(swapFireButtons(F)).toBe(A);
+    expect(swapFireButtons(A)).toBe(F);
+    expect(swapFireButtons(F | A | 1)).toBe(F | A | 1);
+    expect(swapFireButtons(swapFireButtons(F | 4))).toBe(F | 4);
+    expect(Object.values(W).filter((d) => d.alt?.first).map((d) => d.id)).toEqual(['core.battle_axe']);
+  });
+});

@@ -2692,13 +2692,14 @@ export class BotBrain {
       if (held.mag === 0 || (!target && held.mag < held.def.magazine / 2) || (inCoverHidden && held.mag < held.def.magazine * 0.6)) buttons |= BUTTON_RELOAD;
     }
     // A melee weapon with a barrel (the Battle Axe's blunderbuss): swing within reach, fire the barrel at a
-    // target a few steps beyond it, and load the barrel again when nobody is that close.
+    // target a few steps beyond it, and load the barrel again when nobody is that close. A barrel that comes first
+    // (AltFire.first: the Battle Axe is a shotgun first) fires at arm's length too, the swing for when it is empty.
     const barrel = held && held.def.kind === 'melee' && held.def.alt?.kind === 'hitscan' ? held.def.alt : null;
     if (held && barrel) {
       const loaded = (held.alt ?? 0) >= barrel.cost;
       const s = sol as AimSolution | null;
       const lined = !!s && Math.abs(angleDelta(this.yaw, s.yaw)) < s.halfAngle + 0.05 && Math.abs(this.pitch - s.pitch) < s.halfAngle + 0.08;
-      if (wantFire && s && loaded && reacted && lined && !sprint && s.dist > held.def.range + 0.6 && s.dist < barrelReach(barrel) && !view.reloading) {
+      if (wantFire && s && loaded && reacted && lined && !sprint && (!!barrel.first || s.dist > held.def.range + 0.6) && s.dist < barrelReach(barrel) && !view.reloading) {
         buttons |= BUTTON_ALT;
         buttons &= ~BUTTON_FIRE;
       }

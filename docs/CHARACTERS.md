@@ -753,7 +753,9 @@ one rule for every long melee weapon, nothing per weapon:
   away from the eye) is gone for these. Nothing flashes: only the weapon moves (Reduce flashing).
 - **Draw:** the match's raise brings it up from low on the right shoulder. A switch away is instant, as for every weapon
   (no put-away pose: switching stays fast).
-- **The Battle Axe's barrel:** its alt shot brings it level to the aim with a gun's kick, so it fires where you look.
+- **The Battle Axe's barrel:** its shot brings it level to the aim with a gun's kick, so it fires where you look. Since
+  fix batch 2026-12-02 it is a shotgun first (`alt.first`): held level along the aim at rest, as a gun by the end of its
+  haft, the support hand ahead of the grip (`GUN_REST`); its swing winds up from there.
 - **Third person** is unchanged: the weapon rides in the right hand (`style: melee`).
 - **Checks:** `packages/client/test/meleeView.test.ts` (both hand points inside the view at rest for any length; the
   swing and draw return to rest); the `characters2` e2e flow (`drawnHands`): for each long melee weapon, arms only and

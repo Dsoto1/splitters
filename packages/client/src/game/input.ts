@@ -171,6 +171,12 @@ export class InputState {
    */
   pairTrigger = false;
   /**
+   * Set by the session while the weapon in hand fires its second trigger first (AltFire.first: the Battle Axe's
+   * blunderbuss): the fire and second-trigger buttons trade places, so the trigger fires the barrel and right mouse
+   * (LT, middle mouse) swings the axe; holding the barrel's trigger stops a sprint as the trigger always does.
+   */
+  swapTriggers = false;
+  /**
    * Set by the session: the weapon in hand has a scope or optic, so Shift (a controller's sprint) holds your breath
    * through it rather than sprinting, and doesn't let a toggled aim go (sprintPressed).
    */
@@ -1068,8 +1074,9 @@ export class InputState {
     // The wheel is open (or the click that picked from it is still held): no shooting, aiming or swinging; moving goes on.
     if (this.wheelOpen) buttons &= ~(BUTTON_FIRE | BUTTON_ZOOM | BUTTON_ALT | BUTTON_MELEE | BUTTON_THROW);
     if (this.fireLatch) buttons &= ~BUTTON_FIRE;
-    // Shift sprints, except through a scope, where it holds your breath.
-    if ((this.active('sprint') || this.pad.sprint) && !aim) buttons |= BUTTON_SPRINT;
+    if (this.swapTriggers) buttons = swapFireButtons(buttons);
+    // Shift sprints, except through a scope, where it holds your breath (and not while a first second trigger is held).
+    if ((this.active('sprint') || this.pad.sprint) && !aim && !(this.swapTriggers && buttons & BUTTON_ALT)) buttons |= BUTTON_SPRINT;
     // In a vehicle the down key (C) is held, not a toggle: down in an aircraft, ducking where you stand.
     if (this.inVehicle ? this.crouchOn || this.active('vehicleDown') : this.crouchOn) buttons |= BUTTON_CROUCH;
     if (this.proneOn) buttons |= BUTTON_PRONE;
@@ -1093,4 +1100,11 @@ export class InputState {
     const clamp = (v: number) => Math.max(-1, Math.min(1, v));
     return { forward: clamp(axis('forward', 'back') + this.pad.move.y + this.touchMove.y), right: clamp(axis('right', 'left') + this.pad.move.x + this.touchMove.x), buttons, ...(say ? { say } : {}) };
   }
+}
+
+/** The fire and second-trigger bits traded (InputState.swapTriggers; its own inverse). */
+export function swapFireButtons(buttons: number): number {
+  const fire = buttons & BUTTON_FIRE;
+  const alt = buttons & BUTTON_ALT;
+  return (buttons & ~(BUTTON_FIRE | BUTTON_ALT)) | (fire ? BUTTON_ALT : 0) | (alt ? BUTTON_FIRE : 0);
 }

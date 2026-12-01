@@ -159,9 +159,11 @@ function maxClimb(): number {
 /** Tags under the name: its category, how it fires and what it takes. */
 export function armoryTags(def: WeaponDefinition): string[] {
   const tags: string[] = [WHEEL_CATEGORY_LABELS[wheelCategoryOf(def)]];
+  // (A second trigger that comes first, the Battle Axe's blunderbuss: named before the swing, with its ammunition.)
+  if (def.alt?.first) tags.push(def.alt.label);
   if (def.kind === 'melee') tags.push(def.category === 'melee' ? 'Melee' : 'Tool');
   else tags.push(def.kind === 'hitscan' ? 'Hitscan' : 'Projectile');
-  if (def.kind !== 'melee' && (def.heat || def.ammo)) tags.push(def.heat ? 'Heat' : `${def.ammo![0]!.toUpperCase()}${def.ammo!.slice(1)} ammo`);
+  if ((def.kind !== 'melee' || def.alt?.first) && (def.heat || def.ammo)) tags.push(def.heat ? 'Heat' : `${def.ammo![0]!.toUpperCase()}${def.ammo!.slice(1)} ammo`);
   return tags;
 }
 
