@@ -7,6 +7,8 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- **St. Jasper's chapel front made symmetric:** two matching round turrets at its corners and one great pointed window with stone mullions nearly filling the wall between them, over the centred porch.
+- **St. Jasper's entrance cairn rebuilt like the photos:** one pointed outline of rounded field stones with an open niche and a flame near the top; post and chain edging along the walk and a round window on Smythe's south front (new MapMaker props: Fieldstone Cairn (open arch), Post and Chain Edging).
 - **St. Jasper's gym and pool rebuilt.** A barrel-vaulted court of warm wood planks on dark wood arched ribs, hoops, court paint, a scoreboard and bleachers, doors at both ends; the pool as its own wing to the east; the Vault Bay's arched variants are warm wood now.
 - **Vex Scrapjaw is a robot.** He sparks and leaks oil instead of bleeding, his bots carry robot names, and his bio says what he is.
 - **Vex Scrapjaw's right leg fixed.** Rebuilt from the owner's re-rig: his right foot turns at the ankle again instead of about 5 cm behind it, walking and crouching.

@@ -1,0 +1,69 @@
+{
+  "$comment": "St. Jasper's cairn step (the owner's photos Unknown-4, -5, -6: the entrance cairn and the buildings by it; heavily inspired, play first). The ordered MapMaker steps as the driver replays them (Import; select and the inspector's Delete; the palette's search, a click in the 3D view, the inspector's X / Y / Z, Face and Scale; Export). Ids are the map's; replay without ?test=1.",
+  "steps": [
+    {
+      "op": "delete",
+      "ids": [
+        "prop_kxt97fjea1"
+      ],
+      "what": "The tapering cairn of squared blocks (it read as an obelisk against the photos)"
+    },
+    {
+      "op": "place",
+      "search": "cairn",
+      "pick": "prop:kit.monument.cairn_arch",
+      "x": 47,
+      "z": -13.5,
+      "pos": [
+        47,
+        0.39,
+        -13.5
+      ],
+      "facing": "90",
+      "what": "The Fieldstone Cairn (open arch) on its island where the old one stood, its plaque and flame facing east to the arriving drive (photos 3 to 5)"
+    },
+    {
+      "op": "place",
+      "search": "chain",
+      "pick": "prop:kit.monument.chain_posts",
+      "x": 42.5,
+      "z": -5.2,
+      "pos": [
+        42.5,
+        -0.01,
+        -5.2
+      ],
+      "what": "Post and Chain Edging along the walk under Smythe's south front, west of the door (photo 5; looks only, stepped over)"
+    },
+    {
+      "op": "place",
+      "search": "chain",
+      "pick": "prop:kit.monument.chain_posts",
+      "x": 53.5,
+      "z": -5.2,
+      "pos": [
+        53.5,
+        -0.07,
+        -5.2
+      ],
+      "what": "Post and Chain Edging along the walk, east of the door"
+    },
+    {
+      "op": "place",
+      "search": "rose window",
+      "pick": "prop:kit.window.rose",
+      "x": 56.4,
+      "z": -4.2,
+      "pos": [
+        56.4,
+        6.1,
+        -4.2
+      ],
+      "facing": "180",
+      "fields": {
+        "Scale": 0.45
+      },
+      "what": "A small round window high on Smythe's south front east of the door (photo 5's round window), on the facade's face"
+    }
+  ]
+}
