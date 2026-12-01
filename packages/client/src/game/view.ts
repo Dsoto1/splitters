@@ -123,6 +123,7 @@ import {
   AMMO_BOX_MODEL,
   indoorProps,
   underCover,
+  lightsOnAt,
   TICK_RATE,
   materialSurface,
   propSurface,
@@ -179,7 +180,7 @@ import { createPropNode } from './propVisuals.ts';
 import { CityVisuals } from './cityVisuals.ts';
 import { SkyEffects } from './skyEffects.ts';
 import { WeatherVisuals } from '../weatherVisuals.ts';
-import { DayCycleView } from './dayCycleView.ts';
+import { DayCycleView, dayCycleChange, type DayCycleParts } from './dayCycleView.ts';
 
 import { LoadOrder, useLoadOrder } from '../content/loadOrder.ts';
 import { bodyDrawable, contextLossCount, contextLossLine, noteBodiesBack, noteContextLost, noteContextRestored } from './contextLosses.ts';
@@ -1010,33 +1011,30 @@ export class GameView {
     // (A ceiling fixture, a chandelier or a candle is indoors whatever is over it.)
     this.scenario.outdoorLamp = cycle ? ((covered) => (e: { position: readonly [number, number, number]; fixture?: string }) => !INDOOR_FIXTURES.has(e.fixture ?? 'ceiling') && !covered(e.position))(underCover(doc, boxes)) : null;
     this.scenario.build(doc.entities, doc);
-    if (cycle) {
-      const border = this.border;
-      this.dayCycle = new DayCycleView(
-        {
-          scene: this.scene,
-          setTime: (look, sun) => {
-            const sky = backdropVisuals.setTime(lookDoc, look, sun);
-            this.weatherSky = sky;
-            return sky;
-          },
-          relight: (sky) => {
-            this.skyEffects.retime(sky, true);
-            this.weather.relight(sky);
-          },
-          sunTurned: () => this.atmosphere.sunTurned(),
-          setGlow: (k) => {
-            backdropVisuals.setNightGlow(k);
-            border?.setNightGlow(k);
-            this.scenario.setDayLamps(k);
-          },
-          calm: () => reduceFlashing(),
-        },
-        cycle.start,
-        cycle.minutes,
-        doc,
-      );
-    }
+    // The cycle's parts, kept whether or not it runs: the host can turn a cycle on or change it for the next match on
+    // this same map (changeDayCycle), with no new build.
+    const border = this.border;
+    this.cycleParts = {
+      scene: this.scene,
+      setTime: (look, sun) => {
+        const sky = backdropVisuals.setTime(lookDoc, look, sun);
+        this.weatherSky = sky;
+        return sky;
+      },
+      relight: (sky) => {
+        this.skyEffects.retime(sky, true);
+        this.weather.relight(sky);
+      },
+      sunTurned: () => this.atmosphere.sunTurned(),
+      setGlow: (k) => {
+        backdropVisuals.setNightGlow(k);
+        border?.setNightGlow(k);
+        this.scenario.setDayLamps(k);
+      },
+      calm: () => reduceFlashing(),
+    };
+    this.cycleDoc = doc;
+    if (cycle) this.dayCycle = new DayCycleView(this.cycleParts, cycle.start, cycle.minutes, doc);
     this.entrances = doc.entities.filter((e): e is Extract<MapEntity, { kind: 'encounter' }> => e.kind === 'encounter' && (e.entrance ?? 'none') !== 'none');
     // The match's own guns (its spawn guns, the weapon set's, what its pickups hold and may roll) load with it
     // (session.prepareMatch), so first switches and pickups don't hitch; any other one loads when first seen. This
@@ -5868,6 +5866,47 @@ export class GameView {
 
   setDayCycle(setup: { start: number; minutes: number } | null): void {
     this.dayCycleSetup = setup && setup.minutes > 0 ? setup : null;
+  }
+
+  /** The day cycle's parts and the map they were built for (buildMap), for changeDayCycle. */
+  private cycleParts: DayCycleParts | null = null;
+  private cycleDoc: MapDocument | null = null;
+
+  /**
+   * The match's day cycle changed on the map already built: the host's Host tab or Match setup changed it for the next
+   * match on this map (a restart or the next round: no new welcome, no new build). Before this the sun stayed put
+   * (owner, 2026-12-01: "i set the map to 24 min day cycle and nothing seemed to move"). Another length goes on from
+   * the same clock; off holds the start time; on over a map built without a cycle, the sun, moon, sky, light and haze
+   * move from now (the sky's two kept boxes made now), while lit windows and outdoor lamps keep the look they were
+   * built with until the next map. The clock is still the match's tick, so every player sees the same time.
+   */
+  changeDayCycle(setup: { start: number; minutes: number } | null): void {
+    const next = setup && setup.minutes > 0 ? setup : null;
+    const parts = this.cycleParts;
+    const doc = this.cycleDoc;
+    if (!parts || !doc || !this.backdropVisuals) {
+      this.setDayCycle(next);
+      return;
+    }
+    const cur = this.dayCycle;
+    const change = dayCycleChange(cur, next);
+    if (change === 'none') return;
+    this.dayCycleSetup = next;
+    if (cur) {
+      cur.dispose();
+      this.dayCycle = null;
+    }
+    if (change === 'off' || !next) {
+      // Off: back to the start time and held there.
+      const start = cur!.start;
+      const sky = parts.setTime(start, start);
+      if (sky) parts.relight(sky);
+      parts.sunTurned();
+      parts.setGlow(lightsOnAt(start) ? 1 : 0);
+      return;
+    }
+    this.backdropVisuals.startCycling();
+    this.dayCycle = new DayCycleView(parts, next.start, next.minutes, doc);
   }
 
   setWeather(w: MapWeather, quality?: GraphicsQuality): void {

@@ -8,6 +8,7 @@ made only on a commit that passed CI on a check branch.
 
 ## Unreleased
 - **Interiors sound like interiors.** Under a roof every shot, footstep, reload and impact (yours too) rings in the room's echo, a short one in rooms and corridors and a long dark one in halls, gyms and hangars; MapMaker's Ambience has an Indoors bed (office hum, hall, cellar drips, hangar) that fades in as you walk inside while the outdoor bed fades down. St. Jasper's buildings play the Hall bed.
+- **Fixed: a day cycle picked in the Host tab now moves the sun** after the restart (or the next round) on the same map; before, only a new map started it.
 - **Day cycle: the time of day moves during a match.** A map can set a day cycle in MapMaker (Map properties, beside Time of day: 12, 24, 48 or 96 minutes a day) and the host can play another or none; the sun and moon move, the sky and light change, and lit windows, outdoor lamps and the night crickets come on at dusk. Characters that see in the dark (Vex Scrapjaw, robots, aliens, cats; a Character Manager setting) get night sight.
 - **St. Jasper's entrance cairn back to its squared stones** under the open reddish arch (the owner preferred the first version).
 - **St. Jasper's chapel front made symmetric:** two matching round turrets at its corners and one great pointed window with stone mullions nearly filling the wall between them, over the centred porch.
