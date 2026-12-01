@@ -57,7 +57,6 @@ Everything else keeps its place below these.
 ## Ready to land
 (`branch · green sha · run`; the next train takes them all in this order)
 - `wip/interior-audio` · f0201c3ea247 · [run 46737973828](https://github.com/Dsoto1/splitters/actions/runs/46737973828) (Interiors; with the day cycle merged sound like interiors; map format v59; touches `maps/st_johns.json` (one key, its Indoors): land in a separate train from a St. Jasper's step if they conflict, then replay `steps-indoor-ambience.json`)
-- `wip/day-cycle-default` · 43ac0a65d · 46745512145 (maps cycle over 24 min by default; Off stored as 0; owner 2026-12-01)
 
 
 (Landed today and earlier: see "Done (last week)".)
@@ -276,6 +275,7 @@ Everything else keeps its place below these.
 - L · ? · **Horde rework** (owner, 2026-11-30: "Horde ... is hardly built out at all, practically unplayable (npcs are dumb, not fun, use dummy skins, not properly set up for any map: they spawned outside the map, nobody could shoot them, they did nothing). Put that mode on backburner until we can actually flesh it out."): smart bots, real character skins, spawns set up inside each map, then bring it back (take it out of `HIDDEN_MODES` in shared sim/rules.ts; its sim, unit tests and the `horde` e2e's test-hook part stay).
 
 ## Done (last week)
+- **2026-12-01** train check/train-20261201-221758 (085b9e4c, run 46758253808), landed by CI (autoland) for splitters lead: `wip/day-cycle-default` (maps cycle over 24 min by default; Off stored as 0; owner 2026-12-01).
 - **2026-12-01** train check/train-20261201-210429 (35c08e25, run 46744845298), landed by CI (autoland) for splitters lead.
 - **2026-12-01** train check/train-20261201-194709 (4647178f, run 46730317790), landed by CI (autoland) for splitters lead: `wip/fixes-20261204` (fix batch 12-04: the owner's Character Manager save of 2026-12-01, renames incl. George Michael and Swisher Sweets; the NPC warlord is D-Newts; the stance moved to its own content round `wip/rejoint-meshy`).
 - **2026-12-01** train check/train-20261201-190057 (5becee02, run 46721491042), landed by CI (autoland) for splitters22 (lane B): `wip/portrait-framing` (the Character Manager's Portrait tab; owner's request 2026-12-01).
