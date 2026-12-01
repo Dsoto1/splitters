@@ -4121,7 +4121,7 @@ async function editorSkyWeatherChecks(browser) {
   await page.selectOption('#ed-ambience-indoor', 'cellar');
   const indoor = await page.evaluate(() => ({ doc: window.__editor.doc.indoorAmbience ?? null, undo: window.__editor.history.undoLabel ?? null }));
   check(indoor.doc === 'cellar' && /Indoors: Cellar/.test(indoor.undo ?? ''), `Indoors: Cellar sets the map's indoor bed (${JSON.stringify(indoor)})`);
-  await page.evaluate(() => window.__editor.run('Place', { kind: 'addTiles', tiles: [{ id: 'indoor_room', tile: 'core.room', x: 2, y: 2, z: 0, rotation: 0 }] }));
+  await page.evaluate(() => window.__editor.run('Place', { kind: 'addTiles', tiles: [{ id: 'indoor_room', tile: 'core.room', x: 2, y: 2, z: 0, rotation: 0 }, { id: 'indoor_room_up', tile: 'core.room', x: 2, y: 2, z: 1, rotation: 0 }] }));
   // TEST: the match starts with the map's weather (and its time).
   await page.keyboard.press('F5');
   const playing = await page.waitForFunction(() => window.__cs?.local && window.__testStartMs, null, { timeout: T(90000) }).then(() => true, () => false);
@@ -4132,30 +4132,39 @@ async function editorSkyWeatherChecks(browser) {
     check(inPlay.weather.fall === 'rain' && inPlay.weather.amount === 1 && inPlay.stats.particles > 0 && inPlay.sun === '#9fb8ff', `a match starts with the map's weather and time of day (${JSON.stringify(inPlay)})`);
     // Walk the ear into the room: the outdoor bed fades down, the cellar bed fades in (about a second); out, back.
     const rooms = await page.evaluate(() => {
-      const inside = { x: 2 * 8 + 4, y: 1.6, z: 2 * 8 + 4 };
-      const shape = window.__cs.view.roomShape(inside);
+      // The lower of the two stacked rooms at cell (2, 2) (the upper one's floor is its ceiling): the first spot near
+      // there at head height that the probe calls a room (not inside a wall).
+      let inside = null;
+      let shape = null;
+      for (let dx = 0; dx <= 32 && !inside; dx += 1) for (let dz = 0; dz <= 32 && !inside; dz += 1) {
+        const at = { x: dx, y: 1.6, z: dz };
+        const s = window.__cs.view.roomShape(at);
+        if (s && s.height > 1 && s.span > 2) [inside, shape] = [at, s];
+      }
       const open = window.__cs.view.roomShape({ x: -30, y: 1.6, z: -30 });
-      window.__cs.roomEar = inside;
-      return { inside: shape, open, beds: window.__cs.ambience?.ids ?? null };
+      if (inside) window.__cs.roomEar(inside);
+      return { inside, shape, open, beds: window.__cs.interiors().beds };
     });
-    check(!!rooms.inside && rooms.open === null && JSON.stringify(rooms.beds) === JSON.stringify(['ambience.campus', 'ambience.indoor.cellar']), `a placed room is a room to the probe, the open ground isn't, and the match wants both beds (${JSON.stringify(rooms)})`);
-    const walkedIn = await page.waitForFunction(() => window.__cs.listenerRoom.inside && window.__cs.ambience.indoorGain === 1, null, { timeout: T(20000) }).then(() => true, () => false);
-    const inBeds = await page.evaluate(() => ({ level: window.__cs.listenerRoom.level, size: window.__cs.listenerRoom.size, outdoor: +window.__cs.ambience.outdoorGain.toFixed(3), indoor: window.__cs.ambience.indoorGain, loaded: window.__audio.isLoaded('ambience.indoor.cellar') }));
-    check(walkedIn && inBeds.size === 'small' && inBeds.outdoor < 0.2, `inside the room the indoor bed is up and the outdoor bed down to a sixth (${JSON.stringify(inBeds)})`);
-    // Your own shot in there rings in the small room's echo (audio running after the clicks above).
-    const echoed = await page
-      .waitForFunction(() => {
-        const a = window.__audio;
-        const before = a.echoStats.small;
-        a.play('fire.rifle', { gain: 0.01 });
-        return a.echoStats.small > before;
-      }, null, { timeout: T(20000), polling: 250 })
-      .then(() => true, () => false);
-    check(echoed, `a shot under the room's roof goes to the small room echo (${JSON.stringify(await page.evaluate(() => ({ echo: window.__audio.echoStats, ctx: window.__audio.stats })))})`);
-    await page.evaluate(() => (window.__cs.roomEar = { x: -30, y: 1.6, z: -30 }));
-    const walkedOut = await page.waitForFunction(() => !window.__cs.listenerRoom.inside && window.__cs.ambience.indoorGain === 0 && window.__cs.ambience.outdoorGain > 0.3, null, { timeout: T(20000) }).then(() => true, () => false);
-    check(walkedOut, `back outside the indoor bed fades out and the outdoor one comes back (${JSON.stringify(await page.evaluate(() => ({ level: window.__cs.listenerRoom.level, outdoor: window.__cs.ambience.outdoorGain, indoor: window.__cs.ambience.indoorGain })))})`);
-    await page.evaluate(() => (window.__cs.roomEar = null));
+    check(!!rooms.inside && rooms.open === null && rooms.beds.length === 2 && rooms.beds[1] === 'ambience.indoor.cellar', `a placed room is a room to the probe, the open ground isn't, and the match wants both beds (the campus turned to crickets at 22:00; ${JSON.stringify(rooms)})`);
+    if (rooms.inside) {
+      const walkedIn = await page.waitForFunction(() => window.__cs.interiors().inside && window.__cs.interiors().indoor === 1, null, { timeout: T(20000) }).then(() => true, () => false);
+      const inBeds = await page.evaluate(() => ({ ...window.__cs.interiors(), loaded: window.__audio.isLoaded('ambience.indoor.cellar') }));
+      check(walkedIn && inBeds.size === 'small' && inBeds.outdoor < 0.2, `inside the room the indoor bed is up and the outdoor bed down to a sixth (${JSON.stringify(inBeds)})`);
+      // Your own shot in there rings in the small room's echo (audio running after the clicks above).
+      const echoed = await page
+        .waitForFunction(() => {
+          const a = window.__audio;
+          const before = a.echoStats.small;
+          a.play('fire.rifle', { gain: 0.01 });
+          return a.echoStats.small > before;
+        }, null, { timeout: T(20000), polling: 250 })
+        .then(() => true, () => false);
+      check(echoed, `a shot under the room's roof goes to the small room echo (${JSON.stringify(await page.evaluate(() => ({ echo: window.__audio.echoStats, ctx: window.__audio.stats })))})`);
+      await page.evaluate(() => window.__cs.roomEar({ x: -30, y: 1.6, z: -30 }));
+      const walkedOut = await page.waitForFunction(() => !window.__cs.interiors().inside && window.__cs.interiors().indoor === 0 && window.__cs.interiors().outdoor > 0.3, null, { timeout: T(20000) }).then(() => true, () => false);
+      check(walkedOut, `back outside the indoor bed fades out and the outdoor one comes back (${JSON.stringify(await page.evaluate(() => window.__cs.interiors()))})`);
+      await page.evaluate(() => window.__cs.roomEar(null));
+    }
   }
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
   await page.context().close();
