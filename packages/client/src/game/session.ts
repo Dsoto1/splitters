@@ -2789,9 +2789,13 @@ export class GameSession {
         this.hostPanel.setMap(loaded.map);
         // The map's ambience bed and, with vehicles on it, their engines: loaded for this match only (content/sounds.json `lazy`).
         // The match's day cycle (map/dayCycle.ts: the host's, else the map's): the view builds the map ready to move.
+        // Every map cycles over 24 min by default; browser tests (`?test=1`) and automated runs (perf, screenshot tools)
+        // pin that default, so their pictures and timings don't drift: a length the map or the host names (`&daycycle=N`)
+        // still cycles (docs/LOOK.md, "Day cycle").
         {
           const sky = resolveBackdrop(loaded.map).sky;
-          const minutes = matchDayCycle(msg.rules, loaded.map, sky);
+          const pinDefault = testMode() !== null || (typeof navigator !== 'undefined' && navigator.webdriver === true);
+          const minutes = matchDayCycle(msg.rules, loaded.map, sky, pinDefault);
           const start = cycleStartHours(loaded.map, sky);
           this.dayStart = minutes > 0 && start !== null ? start : null;
           this.view.setDayCycle(this.dayStart !== null ? { start: this.dayStart, minutes } : null);

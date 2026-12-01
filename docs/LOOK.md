@@ -118,10 +118,18 @@ Owner, 2026-11-29 ("play a long match at St. Jasper's and it go through entire d
 `shared/src/map/dayCycle.ts` (the clock, pure) and `client/src/game/dayCycleView.ts` (the view).
 
 - **The setting.** `MapDocument.dayCycle`: minutes a whole day (12, 24, 48, 96 offered; 2-240 kept), MapMaker's Map
-  properties beside Time of day (`#ed-daycycle`, one undo step). Absent: off, the time fixed as before, so no map changes
-  unless its maker turns it on. No format bump: an older build drops the key and plays the time fixed. The host's
+  properties beside Time of day (`#ed-daycycle`, one undo step). **Every map cycles by default** (owner, 2026-12-01:
+  "Maps can cycle by default to start... set any time/weather, etc or let it cycle over 24 min"): absent is 24 min,
+  the chip "24 min (default)" on; "Off (fixed time)" is stored as `dayCycle: 0`, so a maker who wants the time frozen
+  keeps it whatever the default; weather is set as before. The map's Time of day is where the cycle starts. No format
+  bump: an older build drops the key and plays the time fixed (a build from the first day cycle, never released, would
+  refuse `0`). The host's
   `MatchRules.dayCycle` (0 off, a length; absent the map's) from Match setup's Day cycle row and the Host tab (it plays
-  from the next match). `matchDayCycle(rules, map, sky)`; none under a starfield.
+  from the next match). `matchDayCycle(rules, map, sky, pinDefault)`; none under a starfield.
+- **Pinned for tests.** Browser tests (`?test=1`), perf runs, screenshot tools and anything else automated
+  (`navigator.webdriver`) pin the default: a map with no `dayCycle` keeps its time fixed there, so pictures, baselines
+  and timings don't drift. A length the map names (MapMaker, `editorenv`, the flicker check's `dusk`) or the host names
+  (`&daycycle=N`, `PERF_QUERY=daycycle=24` for perf96) still cycles.
 - **The clock.** It starts at the map's time of day, or the hour its sky looks like (a day sky noon, sunrise 06:30,
   sunset 17:45, dusk 19:00, night midnight), and runs on the match's tick (the snapshots' `tick`): every player works
   out the same time from what they already get, with no extra traffic. A new map is a new match: the clock starts again.

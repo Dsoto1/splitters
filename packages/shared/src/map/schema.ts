@@ -1538,10 +1538,10 @@ export const MapDocument = z.object({
   timeOfDay: z.number().min(0).max(24).optional(),
   /**
    * The day cycle (map/dayCycle.ts): a whole day in this many real minutes, the clock starting at `timeOfDay` (or the
-   * hour the sky looks like). Absent: off, the time fixed for the match. The host may play another or none. No format
-   * bump: an older build drops it and plays the time fixed.
+   * hour the sky looks like). 0: Off, the time fixed for the match. Absent: the default, 24 minutes (owner,
+   * 2026-12-01). The host may play another or none. No format bump: an older build drops it and plays the time fixed.
    */
-  dayCycle: z.number().int().min(2).max(240).optional(),
+  dayCycle: z.union([z.literal(0), z.number().int().min(2).max(240)]).optional(),
   /** Weather (v34; map/weather.ts): rain or snow, wind, fog banks. The host may play another. Absent: clear. */
   weather: WeatherSchema.optional(),
 });

@@ -4093,7 +4093,13 @@ async function editorSkyWeatherChecks(browser) {
   check(noon.doc === 12 && noon.y < -0.85 && Math.abs(noon.x) < 0.01, `the Noon preset puts the sun high in the south (${JSON.stringify(noon)})`);
   await page.click('.ed-tod-preset[data-hours="22"]');
   await shot('time-night');
-  // Day cycle (map/dayCycle.ts): beside the time, one undo step; off leaves no key.
+  // Day cycle (map/dayCycle.ts): beside the time, one undo step. A map with no `dayCycle` cycles over 24 min (the
+  // default chip on); Off is stored (`dayCycle: 0`); picking 24 again stores it (play under ?test=1 pins only the default).
+  const dflt = await page.evaluate(() => ({ doc: window.__editor.doc.dayCycle ?? null, on: document.querySelector('#ed-daycycle .tab.on')?.dataset.value ?? null, label: document.querySelector('#ed-daycycle [data-value="24"]')?.textContent ?? '' }));
+  check(dflt.doc === null && dflt.on === '24' && /default/.test(dflt.label), `Map properties: a new map shows the 24 min default cycle (${JSON.stringify(dflt)})`);
+  await page.click('#ed-daycycle [data-value="off"]');
+  const off = await page.evaluate(() => ({ doc: window.__editor.doc.dayCycle ?? null, undo: window.__editor.history.undoLabel ?? null }));
+  check(off.doc === 0 && /Day cycle off/.test(off.undo ?? ''), `Map properties: Day cycle Off stores a fixed time (${JSON.stringify(off)})`);
   await page.click('#ed-daycycle [data-value="24"]');
   const cyc = await page.evaluate(() => ({ doc: window.__editor.doc.dayCycle ?? null, undo: window.__editor.history.undoLabel ?? null }));
   check(cyc.doc === 24 && /Day cycle 24 min/.test(cyc.undo ?? ''), `Map properties: Day cycle 24 min sets the map's cycle (${JSON.stringify(cyc)})`);
