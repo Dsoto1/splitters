@@ -149,7 +149,8 @@ export class DayCycleView {
   /** Night sight on the world's grade: the exposure lifted, the colours a touch cooler (never above its cap). */
   private applyNightSight(calm: boolean): void {
     const lift = this.nightSight * (calm ? NIGHT_SIGHT_LIFT.calm : NIGHT_SIGHT_LIFT.full);
-    if (Math.abs(lift - this.liftShown) < 1e-4) return;
+    // (Small changes wait for a bigger one, but the last step down to none is always shown.)
+    if (lift === this.liftShown || (lift !== 0 && Math.abs(lift - this.liftShown) < 1e-4)) return;
     this.liftShown = lift;
     const ip = this.parts.scene.imageProcessingConfiguration;
     ip.exposure = WORLD_GRADE.exposure * (1 + lift);
