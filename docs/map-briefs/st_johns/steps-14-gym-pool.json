@@ -2,6 +2,135 @@
   "$comment": "St. Jasper's step 14, the gym and pool's second pass (the owner, 2026-12-01: move the gym and pool south to meet the tree line by the road, the pool flush with the gym with locker rooms between and a seating gallery over them, more to the pool, the gym's front end; OWNER_NOTES_2026-11-21). The ordered MapMaker steps as the driver replays them (Import; a set piece selected and the inspector's X / Y / Level, options and Delete; the palette's search, a click in the 3D view and the inspector; the Terrain tool's Flatten; an entity's X / Y / Z; Export). No ids: each target is found in the map being edited (a set piece by its piece and anchor cell, an entity by its model or kind nearest a point), so the steps replay on any base; replay without ?test=1.",
   "steps": [
     {
+      "op": "flatten",
+      "y": 0.15,
+      "radius": 6,
+      "points": [
+        [
+          104,
+          0
+        ],
+        [
+          110,
+          0
+        ],
+        [
+          116,
+          0
+        ],
+        [
+          122,
+          0
+        ],
+        [
+          128,
+          0
+        ],
+        [
+          134,
+          0
+        ],
+        [
+          140,
+          0
+        ],
+        [
+          146,
+          0
+        ],
+        [
+          152,
+          0
+        ],
+        [
+          158,
+          0
+        ],
+        [
+          164,
+          0
+        ],
+        [
+          170,
+          0
+        ],
+        [
+          176,
+          0
+        ],
+        [
+          182,
+          0
+        ],
+        [
+          188,
+          0
+        ],
+        [
+          104,
+          4
+        ],
+        [
+          110,
+          4
+        ],
+        [
+          116,
+          4
+        ],
+        [
+          122,
+          4
+        ],
+        [
+          128,
+          4
+        ],
+        [
+          134,
+          4
+        ],
+        [
+          140,
+          4
+        ],
+        [
+          146,
+          4
+        ],
+        [
+          152,
+          4
+        ],
+        [
+          158,
+          4
+        ],
+        [
+          164,
+          4
+        ],
+        [
+          170,
+          4
+        ],
+        [
+          176,
+          4
+        ],
+        [
+          182,
+          4
+        ],
+        [
+          188,
+          4
+        ]
+      ],
+      "what": "The Terrain tool's Flatten brush at 0.15 m along the new south side (z 0 and 4), so the ground meets the doors on that side",
+      "hold": 2000
+    },
+    {
       "op": "spdelete",
       "findAll": [
         {
@@ -178,135 +307,6 @@
       "what": "The Pool Locker Wing in the gap between the gym and the pool (20, 1): flush with both"
     },
     {
-      "op": "flatten",
-      "y": 0.15,
-      "radius": 6,
-      "points": [
-        [
-          104,
-          0
-        ],
-        [
-          110,
-          0
-        ],
-        [
-          116,
-          0
-        ],
-        [
-          122,
-          0
-        ],
-        [
-          128,
-          0
-        ],
-        [
-          134,
-          0
-        ],
-        [
-          140,
-          0
-        ],
-        [
-          146,
-          0
-        ],
-        [
-          152,
-          0
-        ],
-        [
-          158,
-          0
-        ],
-        [
-          164,
-          0
-        ],
-        [
-          170,
-          0
-        ],
-        [
-          176,
-          0
-        ],
-        [
-          182,
-          0
-        ],
-        [
-          188,
-          0
-        ],
-        [
-          104,
-          4
-        ],
-        [
-          110,
-          4
-        ],
-        [
-          116,
-          4
-        ],
-        [
-          122,
-          4
-        ],
-        [
-          128,
-          4
-        ],
-        [
-          134,
-          4
-        ],
-        [
-          140,
-          4
-        ],
-        [
-          146,
-          4
-        ],
-        [
-          152,
-          4
-        ],
-        [
-          158,
-          4
-        ],
-        [
-          164,
-          4
-        ],
-        [
-          170,
-          4
-        ],
-        [
-          176,
-          4
-        ],
-        [
-          182,
-          4
-        ],
-        [
-          188,
-          4
-        ]
-      ],
-      "what": "The Terrain tool's Flatten brush at 0.15 m along the new south side (z 0 and 4), so the ground meets the doors on that side",
-      "hold": 2000
-    },
-    {
       "op": "move",
       "find": {
         "model": "env.broadleaf.oak",
@@ -373,6 +373,23 @@
         -1.5
       ],
       "what": "The maple south of the pool onto the tree line"
+    },
+    {
+      "op": "move",
+      "find": {
+        "model": "env.broadleaf.maple",
+        "near": [
+          192.7,
+          1.9
+        ],
+        "r": 1
+      },
+      "to": [
+        192.7,
+        0.15,
+        -1.5
+      ],
+      "what": "The maple south-east of the pool onto the tree line too (the flatten lowered the ground under it)"
     },
     {
       "op": "move",
