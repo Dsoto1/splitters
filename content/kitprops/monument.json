@@ -148,8 +148,8 @@
       "generator": { "kind": "chainpost", "posts": 3, "sag": 0.16 },
       "lods": [{ "distance": 0 }, { "distance": 15 }, { "distance": 45 }],
       "variants": [
-        { "index": 0, "name": "oak", "seed": 11101, "look": { "wood": "#6b4a2f", "chain": "#1d1c1b" } },
-        { "index": 1, "name": "white", "seed": 11102, "look": { "wood": "#e4e0d6", "chain": "#1d1c1b" } }
+        { "index": 0, "name": "oak", "seed": 11901, "look": { "wood": "#6b4a2f", "chain": "#1d1c1b" } },
+        { "index": 1, "name": "white", "seed": 11902, "look": { "wood": "#e4e0d6", "chain": "#1d1c1b" } }
       ]
     },
     {
