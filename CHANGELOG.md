@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- **Botboy's feet sit level while he hovers.** His thruster boots no longer tip their toes up.
 - **The Battle Axe is a shotgun first.** The trigger fires its blunderbuss and right mouse swings the axe; it's held level like a gun, and bots fire it first too.
 - **Seven more maps sound like their place.** Bunker Cross and Coldwater Gulch play desert wind, Eagle Spires a cold mountain wind, Dead Reel the city, Outpost Siege machinery, and Pantry Raid's giant kitchen is quiet.
 - **Quick Play: Capture the Flag replaces Horde; Horde is put away until it's reworked.**
