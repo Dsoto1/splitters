@@ -9,7 +9,7 @@ import '@fontsource/chakra-petch/700-italic.css';
 import '@fontsource/barlow/400.css';
 import '@fontsource/barlow/500.css';
 import '@fontsource/barlow/600.css';
-import { CHECKPOINT_MAX_AGE_SECONDS, HANDOFF_FOLLOW_SECONDS, HANDOFF_JOIN_SECONDS, MapRotation, gameIsGone, keepJoining, type JoinTry, isUnlistedMap, isGameMode, MODE_LABELS, mapCanRun, matchProgress, newUnlocks, playableModes, playlistNext, rulesForMap, rulesForMode, setIdRandom, type BotSet, type CarryOver, type GameMode, type MapDocument, type MatchCheckpoint, type MatchRules, type MatchSummary, type Playlist, type CommunityPick } from '@tiletrigger/shared';
+import { CHECKPOINT_MAX_AGE_SECONDS, HANDOFF_FOLLOW_SECONDS, HANDOFF_JOIN_SECONDS, MapRotation, gameIsGone, keepJoining, type JoinTry, isUnlistedMap, isGameMode, isHiddenMode, isMenuMode, MODE_LABELS, mapCanRun, matchProgress, newUnlocks, playableModes, playlistNext, rulesForMap, rulesForMode, setIdRandom, type BotSet, type CarryOver, type GameMode, type MapDocument, type MatchCheckpoint, type MatchRules, type MatchSummary, type Playlist, type CommunityPick } from '@tiletrigger/shared';
 import { AudioSystem } from './audio/audio.ts';
 import type { MusicPlayer, MusicScene } from './audio/music.ts';
 import { createEngine, type RendererKind } from './engine.ts';
@@ -213,7 +213,7 @@ function arcadeMaps(): ArcadeMap[] {
 function applyPublished(maps: ArcadeMap[], published: ReadonlyMap<string, PublishedEntry>): void {
   for (const p of published.values()) {
     const meta = { id: p.id, name: p.name, description: p.description, author: p.author, recommendedPlayers: p.recommendedPlayers };
-    const modes = p.modes.filter(isGameMode);
+    const modes = p.modes.filter(isMenuMode);
     const known = maps.find((m) => m.metadata.id === p.id && !m.group);
     if (known) {
       known.metadata = { ...known.metadata, ...meta };
@@ -249,7 +249,7 @@ function ownMaps(): ArcadeMap[] {
         return r.map;
       },
       blurb: 'Your map',
-      modes: (e.modes ?? ['core.deathmatch']).filter(isGameMode),
+      modes: (e.modes ?? ['core.deathmatch']).filter(isMenuMode),
       bots: 4,
       group: 'Your',
     };
@@ -270,7 +270,7 @@ function pickEntry(p: CommunityPick): ArcadeMap {
       return r.map;
     },
     blurb: `${blurbOf(p.description) || 'A Community Pick'}${p.creator ? ` By ${p.creator}.` : ''}`,
-    modes: p.modes.filter(isGameMode),
+    modes: p.modes.filter(isMenuMode),
     bots: botsFor(p.recommendedPlayers),
     group: PICK_GROUP,
     contentHash: p.contentHash,
@@ -580,7 +580,9 @@ class App {
     const arena = loadMap(json);
     if (!arena.ok) return void this.showMenu('Built-in map failed to load');
     // Co-op: two bot teammates; team deathmatch: 5 v 5; deathmatch maps: a lobby of opponents.
-    const asked = mode && isGameMode(mode) && mapCanRun(arena.map, mode) ? mode : null;
+    // A mode put away until it's reworked (HIDDEN_MODES: Horde) is Team Deathmatch from an old link; tests (?test=1) still reach it.
+    const wanted = mode && isHiddenMode(mode) && !TEST ? 'core.tdm' : mode;
+    const asked = wanted && isGameMode(wanted) && mapCanRun(arena.map, wanted) ? wanted : null;
     // Zombies: you and three bots (the horde is the crowd).
     const botFill = asked === 'core.zombies' || asked === 'core.horde' ? 4 : (({ outpost: 3, vault: 6, sandgate: 10, arena: 4, citadel: 10, canyon: 10 } as Record<string, number>)[which] ?? Math.max(4, Math.min(12, arena.map.metadata.recommendedPlayers.max)));
     const rules = { ...(asked ? rulesForMode(arena.map, asked) : rulesForMap(arena.map)), ...extra };

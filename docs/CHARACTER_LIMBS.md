@@ -151,6 +151,26 @@ main since a1be8f35, 2026-11-28 00:39 UTC):
 Pictures (scratchpad): `elder_tomo_select_before_after.png`, `grandpa_chains_select_before_after.png` (left the pass off,
 right main) and `ipad/elder_crop.png` in `/tmp/claude-0/-home-user/99559628-4a1b-594f-bb6f-7638c8757e80/scratchpad/legs2/`.
 
+## Wrung shins (lane A, 2026-12-01; owner's photo of Elder Tomo on a824e421)
+
+The owner's second photo was the pass running, not missing: on Character Select (pictured front and side at
+DPR 1, the hero turned to face the camera) Tomo's right leg with the pass looked worse than without it. The joint
+measures above only read where the joints are; the wrong part was each joint's turn about its own bone. The standing
+clips stand the right knee twisted 42° on its thigh (that is how its knee points 44° out), and the pass moved the
+knee and turned the foot back toward ahead without untwisting anything: the ankle then sat twisted 32° the other way
+on the shin. Two opposite twists wring a skinned shin (Tomo's wrapped one most): it curves in, the ankle pinches and
+the foot looks rolled onto its outer edge.
+
+The pass now ends by taking those twists up the leg (`standLeg`, with `shareWristTwist` as the wrists use it): the
+foot's twist on the shin goes into the shin, then the shin's on the thigh into the thigh, against each joint's bind
+pose (`Leg.calfRest`/`footRest`, read when the animator is built). No joint moves and the foot keeps its turn; the
+shin faces where the foot points and the knee is a plain hinge. Floaters (`locomotion: hover`) are left as they were.
+Tests: `packages/client/test/standLegs.test.ts` ("takes the clips knee and ankle twists up the leg"); e2e
+`characters` (every standing body in the viewer, and Tomo on Character Select: knee and ankle within 3° of bind).
+Pictures (scratchpad `legs/`): `tomo_cmp.png` (Tomo front and side, before and after) and `contact_1.png` to
+`contact_3.png` (Tomo and twelve others: Grandpa Chains, Space Marine, Tik Winderly, Bricksby, The Butcher, Goblina,
+King Waddleston, Sigrun Frostmane, Patches, Dex Calloway, Sarge Tobias Crane, Teddy; no other change seen).
+
 ## Table, worst first (after the fix)
 
 <!-- limb-table -->

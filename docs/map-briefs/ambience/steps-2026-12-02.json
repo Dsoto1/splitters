@@ -1,0 +1,65 @@
+{
+  "$comment": "Fix batch 2026-12-02 (QUEUE Bugs \"the owner's seven ambience picks\"; owner, 2026-12-01: \"all bold\"). Per map, the ordered MapMaker steps as the MapMaker driver replays them: Import maps/<id>.json; the top bar's title for Map properties; Time of day and weather → Ambience; Export back to maps/<id>.json. Iron Compound keeps Industrial by its theme (no step); Mercy Ward and The Spillway keep theirs. The whole table is in docs/AUDIO.md, \"Every map's bed\".",
+  "maps": {
+    "bunker_cross": {
+      "steps": [
+        {
+          "op": "select",
+          "id": "ed-ambience",
+          "value": "desert",
+          "what": "Map properties → Time of day and weather → Ambience: Desert (dry wind), in place of By the theme (the bunker theme's Industrial; outdoor bases among mesas; owner, 2026-12-01)"
+        }
+      ]
+    },
+    "coldwater_gulch": {
+      "steps": [
+        {
+          "op": "select",
+          "id": "ed-ambience",
+          "value": "desert",
+          "what": "Map properties → Time of day and weather → Ambience: Desert (dry wind), in place of By the theme (the bunker theme's Industrial; a grassy box canyon; owner, 2026-12-01)"
+        }
+      ]
+    },
+    "eagle_spires": {
+      "steps": [
+        {
+          "op": "select",
+          "id": "ed-ambience",
+          "value": "cold",
+          "what": "Map properties → Time of day and weather → Ambience: Arctic (cold wind), in place of By the theme (the ruins theme's Desert wind; an alpine valley among peaks; owner, 2026-12-01)"
+        }
+      ]
+    },
+    "dead_reel": {
+      "steps": [
+        {
+          "op": "select",
+          "id": "ed-ambience",
+          "value": "city",
+          "what": "Map properties → Time of day and weather → Ambience: City (distant traffic), in place of By the theme (the manor theme's Woods; a theatre in a city at dusk; owner, 2026-12-01)"
+        }
+      ]
+    },
+    "pantry_raid": {
+      "steps": [
+        {
+          "op": "select",
+          "id": "ed-ambience",
+          "value": "none",
+          "what": "Map properties → Time of day and weather → Ambience: None, in place of By the theme (the suburban theme's City traffic; a giant kitchen; owner, 2026-12-01)"
+        }
+      ]
+    },
+    "m4_outpost": {
+      "steps": [
+        {
+          "op": "select",
+          "id": "ed-ambience",
+          "value": "industrial",
+          "what": "Map properties → Time of day and weather → Ambience: Industrial (machinery), in place of By the theme (the lab theme's Station hum; a courtyard and an uplink; owner, 2026-12-01)"
+        }
+      ]
+    }
+  }
+}

@@ -280,6 +280,13 @@ export interface AltFire {
   falloff?: FalloffSpec;
   /** Head multiple for this trigger's hitscan (absent: the weapon's own). */
   headshot?: number;
+  /**
+   * This trigger comes first (the Battle Axe: a shotgun first, an axe second; owner, 2026-11-30): the fire button
+   * (left mouse, RT, touch's Fire) pulls it and the second trigger (right mouse, LT, middle mouse) does the weapon's
+   * own fire, named so on the HUD ("Axe"). The player's controls swap (client input.ts); the sim and bots take the
+   * buttons as ever, and bots fire it first too (bots/brain.ts). Absent: the weapon's own fire is on the trigger.
+   */
+  first?: string;
 }
 
 /** First-person and third-person presentation (client only; the server ignores it). */

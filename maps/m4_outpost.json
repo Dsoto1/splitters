@@ -1,6 +1,6 @@
 {
   "format": "tiletrigger.map",
-  "formatVersion": 50,
+  "formatVersion": 58,
   "metadata": {
     "id": "m4_outpost",
     "name": "Outpost Siege",
@@ -18,18 +18,13 @@
     ],
     "release": {
       "mapId": "m_sdum2n4t3d4kld5f",
-      "versionId": "v_r2tghyvcspfw2wli",
-      "revision": 5,
-      "contentHash": "sha256:e46f0ca3644c65178115d0de6524b5813381003583223aabd20f986013e9022f",
-      "schemaVersion": 50,
-      "releasedAt": "2026-11-23T16:40:11.256Z"
+      "versionId": "v_6p32t52lt5mzifpo",
+      "revision": 6,
+      "contentHash": "sha256:d341eb3eccdd508f288e88cf24c615a45be931f08bd3b945dcb039f0f529da03",
+      "schemaVersion": 58,
+      "releasedAt": "2026-12-01T00:50:17.442Z"
     },
-    "categories": [
-      {
-        "category": "temporal",
-        "tag": "modern"
-      }
-    ]
+    "category": "modern"
   },
   "classicStructure": {
     "cellSize": 8,
@@ -1402,5 +1397,6 @@
   "physics": null,
   "blood": null,
   "teamSetup": null,
-  "dependencies": []
+  "dependencies": [],
+  "ambience": "industrial"
 }

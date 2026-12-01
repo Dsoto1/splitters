@@ -265,7 +265,7 @@ No recording in the selection has a soft songbird without crows or ravens; the b
 QUEUE Bugs "every map's ambience checked" (owner, 2026-11-29: Sunstone Crag played dripping water: its theme is the tomb's, whose bed is the cave). Each map's bed was listed (its own choice, else by theme, sky and scenery: `ambienceFor` in `packages/shared/src/map/ambience.ts`) and checked against its description. Changes:
 - **Two rules in the theme table**, each wrong for every map it touched: by the sea the industrial themes play the surf too (Iron Coast, Midnight Keel, Cormorant Isle, Shingle Point: beaches, a ship, an island; they played machinery), and a dry theme (ruins, temples, saloon) whose scenery is forest plays the woods, not desert wind (Backwoods Lodge, Jade Sanctum, Step Temple).
 - **Eleven maps' own Ambience, set in MapMaker** (Map properties → Time of day and weather → Ambience; the steps in `docs/map-briefs/ambience/steps-2026-12-01.json`): Sunstone Crag, Atomic Court and Flavius Rule → Desert; Capitol Mall, Glasswork Office, Grand Marquee and Serene City → City; Cradle of Idols, Serpent Gorge, Vinefall Sanctum and Primeval Park → Jungle.
-- **For the owner to approve** (marked "owner?" below; left as they are): a word per map, changed the same way in MapMaker.
+- **The owner's picks** (2026-12-01, "all bold"; fix batch 2026-12-02, the steps in `docs/map-briefs/ambience/steps-2026-12-02.json`): Bunker Cross and Coldwater Gulch → Desert; Eagle Spires → Arctic; Dead Reel → City; Pantry Raid → None (silent); Outpost Siege → Industrial. Iron Compound, Mercy Ward and The Spillway keep the bed of their theme.
 
 `packages/shared/test/soundPass2.test.ts` holds every map to this table (a new map adds its line).
 
@@ -276,21 +276,21 @@ QUEUE Bugs "every map's ambience checked" (owner, 2026-11-29: Sunstone Crag play
 | Backwoods Lodge (`backwoods`) | saloon (cloudy/forest) | nature | by theme, new rule |
 | Blackout (`blackout`) | city (night/city) | city | by theme |
 | Breakyard (`breakyard`) | prototype (-/-) | none | by theme |
-| Bunker Cross (`bunker_cross`) | bunker (clear/mesas) | industrial | by theme; owner? outdoor bases among mesas: desert wind? |
+| Bunker Cross (`bunker_cross`) | bunker (clear/mesas) | desert | its own (MapMaker, 2026-12-02: the owner's pick) |
 | Rockfall Canyon (`canyon`) | canyon (clear/mesas) | desert | by theme |
 | Capitol Mall (`capitol_mall`) | temple (sunset/city) | city | its own (MapMaker, this batch) |
 | Cedar Lane (`cedar_lane`) | suburban (clear/hills) | city | by theme |
 | Cinder Foundry (`cinder_foundry`) | factory (storm/mountains) | industrial | by theme |
 | Citadel (`citadel`) | castle (cloudy/mountains) | nature | by theme |
-| Coldwater Gulch (`coldwater_gulch`) | bunker (sunset/mountains) | industrial | by theme; owner? a grassy box canyon: desert wind or woods? |
+| Coldwater Gulch (`coldwater_gulch`) | bunker (sunset/mountains) | desert | its own (MapMaker, 2026-12-02: the owner's pick) |
 | Concrete Annex (`concrete_annex`) | bunker (overcast/hills) | industrial | by theme |
 | Creature Lab (`creature_lab`) | station (-/-) | station | by theme |
 | Crossroads (`crossroads`) | city (clear/city) | city | by theme |
-| Dead Reel (`dead_reel`) | manor (dusk/city) | nature | by theme; owner? a theatre in a city at dusk: city? |
+| Dead Reel (`dead_reel`) | manor (dusk/city) | city | its own (MapMaker, 2026-12-02: the owner's pick) |
 | Diamond Park (`diamond_park`) | city (night/city) | city | by theme |
 | Dockside Depot (`dockside_depot`) | factory (dusk/city) | industrial | by theme |
 | Dustwater (`dustwater`) | frontier (clear/mesas) | desert | by theme |
-| Eagle Spires (`eagle_spires`) | ruins (clear/peaks) | desert | by theme; owner? an alpine valley: woods or arctic wind? |
+| Eagle Spires (`eagle_spires`) | ruins (clear/peaks) | cold | its own (MapMaker, 2026-12-02: the owner's pick) |
 | Environment Showcase (`env_showcase`) | prototype (-/-) | none | by theme |
 | Erosion (`erosion`) | jungle_temple (cloudy/forest) | jungle | by theme |
 | Express Lobby (`express_lobby`) | neon_megacity (night/city) | city | by theme |
@@ -306,7 +306,7 @@ QUEUE Bugs "every map's ambience checked" (owner, 2026-11-29: Sunstone Crag play
 | Halcyon Station (`halcyon_station`) | orbital (space/none) | station | by theme |
 | Hollowmere Manor (`hollowmere_manor`) | manor (storm/hills) | nature | by theme |
 | Iron Coast (`iron_coast`) | military (sunset/ocean) | coast | by theme, new rule |
-| Iron Compound (`iron_compound`) | military (sunset/hills) | industrial | by theme; owner? a walled compound and trenches: desert wind or woods? |
+| Iron Compound (`iron_compound`) | military (sunset/hills) | industrial | by theme (the owner, 2026-12-01: kept) |
 | Iron Maw (`iron_maw`) | factory (sunset/mesas) | industrial | by theme |
 | Midnight Keel (`iron_tide`) | bunker (night/ocean) | coast | by theme, new rule |
 | Cormorant Isle (`ironhold_prison`) | bunker (night/ocean) | coast | by theme, new rule |
@@ -314,15 +314,15 @@ QUEUE Bugs "every map's ambience checked" (owner, 2026-11-29: Sunstone Crag play
 | Jade Sanctum (`jade_sanctum`) | temple (dusk/forest) | nature | by theme, new rule |
 | Cradle of Idols (`jungle_steps`) | ruins (-/-) | jungle | its own (MapMaker, this batch) |
 | The Vault (`m3_vault`) | factory (-/-) | industrial | by theme |
-| Outpost Siege (`m4_outpost`) | lab (-/-) | station | by theme; owner? a courtyard and an uplink: industrial? |
+| Outpost Siege (`m4_outpost`) | lab (-/-) | industrial | its own (MapMaker, 2026-12-02: the owner's pick) |
 | Maple Court (`maple_court`) | garden (sunset/hills) | nature | by theme |
 | Market Town (`market_town`) | medieval (cloudy/hills) | nature | by theme |
-| Mercy Ward (`mercy_ward`) | lab (night/city) | station | by theme; owner? a hospital at night: station hum kept |
+| Mercy Ward (`mercy_ward`) | lab (night/city) | station | by theme (the owner, 2026-12-01: station hum kept) |
 | Neon Galleria (`neon_galleria`) | neon (night/city) | city | by theme |
 | Neon Spire (`neon_spire`) | neon_megacity (night/city) | city | by theme |
 | Norman Shores (`norman_shores`) | garden (sunset/forest) | nature | by theme |
 | Obsidian Orb (`obsidian_orb`) | orbital (space/none) | station | by theme |
-| Pantry Raid (`pantry_raid`) | suburban (clear/none) | city | by theme; owner? a giant kitchen: none or a house hum? |
+| Pantry Raid (`pantry_raid`) | suburban (clear/none) | none | its own (MapMaker, 2026-12-02: the owner's pick, silent) |
 | Pharaoh's Reach (`pharaohs_reach`) | egypt (clear/dunes) | desert | by theme |
 | Phase 0 Arena (`phase0_arena`) | prototype (-/-) | none | by theme |
 | Practice Range (`practice_range`) | prototype (-/-) | none | by theme |
@@ -352,7 +352,7 @@ QUEUE Bugs "every map's ambience checked" (owner, 2026-11-29: Sunstone Crag play
 | Sushi Belt Sumo (`sushi_belt_sumo`) | neon_megacity (night/city) | city | by theme |
 | Breakthrough Range (`test_breakthrough`) | prototype (-/-) | none | by theme |
 | Coverage Test (`test_coverage`) | prototype (-/-) | none | by theme |
-| The Spillway (`the_spillway`) | military (clear/peaks) | industrial | by theme; owner? a dam in a gorge: industrial kept |
+| The Spillway (`the_spillway`) | military (clear/peaks) | industrial | by theme (the owner, 2026-12-01: kept) |
 | Training Range (`training_range`) | prototype (-/-) | none | by theme |
 | Twin Spires (`twin_spires`) | station (-/-) | station | by theme |
 | Underdrain (`underdrain`) | city (night/city) | city | by theme |

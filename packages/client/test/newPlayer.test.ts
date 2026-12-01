@@ -200,4 +200,24 @@ describe('Quick Play', () => {
     // A phone's limit caps it.
     expect(quickSetup('core.deathmatch', crossroads, 'crossroads', 8).bots).toBe(7);
   });
+
+  it('offers Team Deathmatch, Deathmatch and Capture the Flag, in that order, and no Horde (owner, 2026-11-30)', () => {
+    expect(QUICK_MODES).toEqual(['core.tdm', 'core.deathmatch', 'core.ctf']);
+    expect(Object.keys(QUICK_MAPS)).not.toContain('core.horde');
+  });
+
+  it('Capture the Flag: two even teams on a CTF map, its own 3 captures in 15 minutes, normal bots', () => {
+    const bunker = map('bunker_cross');
+    const ctf = quickSetup('core.ctf', bunker, 'bunker_cross', 48);
+    const rec = Math.max(2, mapPlayerCaps(bunker, 'core.ctf').recommended);
+    const side = Math.max(1, Math.floor(rec / 2));
+    expect(ctf.mode).toBe('core.ctf');
+    expect(ctf.teams).toEqual([side, side]);
+    expect(ctf.bots).toBe(side * 2 - 1);
+    expect(ctf.scoreLimit).toBe(3);
+    expect(ctf.minutes).toBe(15);
+    expect(ctf.skill).toBe('normal');
+    const k = pickQuickMap('core.ctf', all(), 48, null, 0.5)!;
+    expect(QUICK_MAPS['core.ctf']).toContain(k);
+  });
 });

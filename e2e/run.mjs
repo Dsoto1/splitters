@@ -7241,7 +7241,7 @@ async function mobileMenus(browser) {
         const p = document.getElementById('quick-play').getBoundingClientRect();
         return { inside: p.left >= 0 && p.right <= innerWidth + 1 && p.top >= 0 && p.bottom <= innerHeight + 1, cards: document.querySelectorAll('#quick-play .qp-mode').length };
       });
-      check(qp.inside && qp.cards === 4, `${label}: Quick Play shows TDM, DM, Horde and Pick a map, inside the screen (${JSON.stringify(qp)})`);
+      check(qp.inside && qp.cards === 4, `${label}: Quick Play shows TDM, DM, CTF and Pick a map, inside the screen (${JSON.stringify(qp)})`);
       await page.tap('#qp-pick');
       await page.waitForSelector('#match-setup', { timeout: T(10000) });
       const narrow = w <= 900;
@@ -9121,6 +9121,9 @@ async function teamsFlow(browser) {
     if (!foe || !other) return null;
     const team = () => m.teamScores().get(me.faction) ?? 0;
     const before = { mine: team(), a: me.assists };
+    // (A foe just respawned is under its spawn shield and takes no hurt, so no assist: the flake, "a":0 after; the
+    // shield off first, as the progression flow's kill does.)
+    foe.shieldUntil = 0;
     m.damage(foe, 5, me, 'core.rifle');
     m.kill(foe, other, 'core.rifle');
     return { before, after: { mine: team(), a: me.assists }, sameSide: other.faction === me.faction };
@@ -10638,8 +10641,9 @@ async function arsenalFlow(browser) {
   }, target);
   check(!!target && punched && swung > 0, `quick melee with a gun in hand punches the bot in front (${JSON.stringify(target)}, hit ${punched}, first-person punches: ${swung})`);
   if (target) await gunplayReadoutChecks(page, target, { face, aimAt });
-  // The Battle Axe: the trigger swings it at the bot in front; the second trigger (right mouse) fires the
-  // blunderbuss in its stock at the bot a few steps out (pellets, smoke, the HUD counting its loads); R loads it again.
+  // The Battle Axe: the swing (bit 2) at the bot in front; the blunderbuss (bit 32) at the bot a few steps out (pellets,
+  // smoke, the HUD counting its loads); R loads it again. (__autoInput sends the sim's own buttons: a player's trigger
+  // fires the barrel and right mouse swings, since the axe is a shotgun first: input.ts swaps them, `alt.first`.)
   if (target) {
     await page.evaluate(() => {
       window.__autoInput = { buttons: 0 };
@@ -10674,23 +10678,35 @@ async function arsenalFlow(browser) {
     // After the swing's recovery (48 ticks): the barrel (bit 32, the alt trigger, as right mouse sends with a melee weapon in hand).
     await meWait(page, (m, me) => me.fireCooldown === 0, null, 2);
     const clouds = await page.evaluate(() => window.__cs.view.smokeClouds.local);
-    // Held until it goes off (a slow page samples its input seldom), then let go.
-    await page.evaluate(() => (window.__autoInput = { buttons: 32 }));
+    // Held until it goes off, then let go at once, from the page itself, on the frame the shot is seen (the flake:
+    // held on until the test let go, a slow page fired the second load too and the empty barrel's held trigger
+    // loaded it again: "loads left 2"; docs/FLAKES.md).
+    const pull = (below) => page.evaluate((n) => new Promise((done) => {
+      const loads = () => window.__cs.local.inventory.get(window.__cs.local.held)?.[2] ?? 0;
+      const t0 = performance.now();
+      window.__autoInput = { buttons: 32 };
+      const look = () => {
+        if (loads() < n || performance.now() - t0 > 20000) {
+          window.__autoInput = { buttons: 0 };
+          done(loads());
+        } else requestAnimationFrame(look);
+      };
+      requestAnimationFrame(look);
+    }), below);
+    await pull(2);
     await meWait(page, (m, me) => me.weapons.get(me.current)?.alt < 2, null, 2);
-    await page.evaluate(() => (window.__autoInput = { buttons: 0 }));
     let blasted = await meWait(page, (m, _me, t) => m.actor(t.slot).health < 100, target, 1);
     if (!blasted) {
       // A spread can miss once at 5 m: the barrel holds two loads, so the second gets its chance.
       await meWait(page, (m, me) => me.fireCooldown === 0, null, 2);
-      await page.evaluate(() => (window.__autoInput = { buttons: 32 }));
+      await pull(1);
       await meWait(page, (m, me) => me.weapons.get(me.current)?.alt < 1, null, 2);
-      await page.evaluate(() => (window.__autoInput = { buttons: 0 }));
       blasted = await meWait(page, (m, _me, t) => m.actor(t.slot).health < 100, target, 1);
     }
     await page.waitForFunction((n) => window.__cs.view.smokeClouds.local > n, clouds, { timeout: T(5000) }).catch(() => {});
     const after = await page.evaluate(() => ({ smoke: window.__cs.view.smokeClouds.local, loads: window.__cs.local.inventory.get(window.__cs.local.held)?.[2], hud: `${document.getElementById('ammo-count')?.textContent} ${document.getElementById('ammo-reserve')?.textContent} · ${document.getElementById('ammo-alt')?.textContent}` }));
     const hp = await sim(page, (m, _me, t) => m.actor(t.slot).health, target);
-    check(blasted && after.smoke > clouds && after.loads < 2 && /RMB Blunderbuss/.test(after.hud), `the Battle Axe's blunderbuss shoots the bot 5 m out from its barrel, in a cloud of smoke (bot at ${hp} HP, loads left ${after.loads}, HUD "${after.hud}", smoke clouds ${after.smoke})`);
+    check(blasted && after.smoke > clouds && after.loads < 2 && /RMB Axe/.test(after.hud), `the Battle Axe's blunderbuss shoots the bot 5 m out from its barrel, in a cloud of smoke (bot at ${hp} HP, loads left ${after.loads}, HUD "${after.hud}", smoke clouds ${after.smoke})`);
     // R loads the barrel again from its shells (slowly: about a second and a half for one).
     await page.evaluate(() => (window.__autoInput = { buttons: 4 }));
     await meWait(page, (m, me) => me.weapons.get(me.current)?.alt === 2, null, 4);
@@ -13198,7 +13214,7 @@ async function newplayerFlow(browser) {
   const qpScorebar = playing ? await page.waitForFunction(() => { const el = document.getElementById('scorebar'); return !!el && getComputedStyle(el).display !== 'none' && el.getBoundingClientRect().width > 0 && /You/.test(document.getElementById('sb-left').textContent); }, null, { timeout: T(30000) }).then(() => true, () => false) : false;
   const qpBar = await page.evaluate(() => { const el = document.getElementById('scorebar'); return el ? { display: getComputedStyle(el).display, width: el.getBoundingClientRect().width, left: document.getElementById('sb-left').textContent } : null; });
   check(qpScorebar, `after the tutorial, a Deathmatch shows its score bar again (You / Leader) (${JSON.stringify(qpBar)})`);
-  check(choice.join() === 'core.tdm,core.deathmatch,core.horde,qp-pick' && !!qp && qp.mode === 'core.deathmatch' && ['crossroads', 'bunker_cross', 'halcyon_station'].includes(qp.map) && qp.fill >= 8 && qp.setup.skill === 'normal' && qp.saved?.mode === 'core.deathmatch', `Quick Play → Deathmatch starts a match against normal bots on one of its maps (${JSON.stringify(qp && { map: qp.map, mode: qp.mode, fill: qp.fill, saved: qp.saved })})`);
+  check(choice.join() === 'core.tdm,core.deathmatch,core.ctf,qp-pick' && !!qp && qp.mode === 'core.deathmatch' && ['crossroads', 'bunker_cross', 'halcyon_station'].includes(qp.map) && qp.fill >= 8 && qp.setup.skill === 'normal' && qp.saved?.mode === 'core.deathmatch', `Quick Play → Deathmatch starts a match against normal bots on one of its maps (${JSON.stringify(qp && { map: qp.map, mode: qp.mode, fill: qp.fill, saved: qp.saved })})`);
   await page.goto(`${CLIENT}/?test=1&name=Tester`);
   await page.waitForFunction(() => window.__front && !document.getElementById('menu').hidden, null, { timeout: T(60000) });
   await page.click('#nav-quick');
@@ -14550,6 +14566,32 @@ async function charactersFlow(browser, part = 0) {
   const draws = await page.evaluate(() => window.__charAnimators.map((a) => a.ch.meshes.filter((m) => !m.isDisposed() && !m.isBlocked && m.getTotalVertices() > 0).length));
   const most = Math.max(...draws);
   check(most <= 4 && draws.reduce((s, d) => s + d, 0) / draws.length <= 2.5, `characters draw a few merged meshes each (at most ${most}, ${(draws.reduce((s, d) => s + d, 0) / draws.length).toFixed(1)} on average)`);
+  // Standing still, no shin is wrung (owner, 2026-12-01: Elder Tomo on Character Select, his right shin curving in, the
+  // foot rolled onto its edge): the standing pass takes the clips' knee and ankle twists up the leg, so each standing
+  // body's knee and ankle sit at their bind pose's twist (docs/CHARACTER_LIMBS.md, "Wrung shins").
+  const wrung = () => {
+    const tw = (lower, child, rest) => {
+      const q = child.rotationQuaternion;
+      if (!q || !rest) return 0;
+      const d = q.multiply(rest.conjugate());
+      if (d.w < 0) d.scaleInPlace(-1);
+      const u = child.position.normalizeToNew();
+      return Math.abs((2 * Math.atan2(d.x * u.x + d.y * u.y + d.z * u.z, d.w) * 180) / Math.PI);
+    };
+    const worst = [];
+    for (const a of window.__charAnimators) {
+      if (!a.standing?.l.footRest || a.standWeight() < 0.99) continue;
+      for (const s of ['l', 'r']) {
+        const g = a.standing[s];
+        const t = Math.max(tw(g.thigh, g.calf, g.calfRest), tw(g.calf, g.foot, g.footRest));
+        if (t > 3) worst.push(`${a.ch.root.name} ${s} ${t.toFixed(0)}°`);
+      }
+    }
+    return { n: window.__charAnimators.filter((a) => a.standing?.l.footRest && a.standWeight() >= 0.99).length, worst };
+  };
+  await page.waitForFunction(`(${wrung})().n > 0 && (${wrung})().worst.length === 0`, null, { timeout: T(20000) }).catch(() => undefined);
+  const shins = await page.evaluate(`(${wrung})()`);
+  check(shins.n >= 20 && shins.worst.length === 0, `standing bodies' knees and ankles aren't twisted off their bind pose: no wrung shins (${shins.n} standing; ${shins.worst.join(', ') || 'none over 3°'})`);
   for (const label of ['Rifle', 'Run', 'shoot', 'Death', 'Idle']) {
     await page.click(`button:text-is("${label}")`);
     await page.waitForTimeout(300); // wait-ok: plays each clip a moment (page errors are what's checked)
@@ -14625,6 +14667,27 @@ async function charactersFlow(browser, part = 0) {
   if (roller.set || roller.rigRun) strafes.push(`core.rollerbot rolls on ${JSON.stringify(roller)}`);
   await page.evaluate(() => window.__grips.drive({ speed: 0 }, 0, 2));
   check(strafes.length === 0, `third person, strafing and backing up while firing: shoulders square to the aim, hips toward the motion, hands on the gun; every walking look on the shared clip set, the rolling one on none (${strafes.join('; ') || 'all'})`);
+  // Character Select itself, Elder Tomo (owner, 2026-12-01: his right shin wrung there, curving in, the foot rolled):
+  // the menu's hero stands with his knees and ankles at their bind pose's twist, as the viewer's bodies do above.
+  await page.goto(`${CLIENT}/?test=1`);
+  await page.waitForFunction(() => window.__front, null, { timeout: T(60000) });
+  await page.evaluate(() => (window.__front.go('characters'), window.__front.scene.setLook('core.elder')));
+  const tomo = () => {
+    const a = window.__front.scene.anim;
+    const g = a?.standing;
+    if (!g?.r.footRest || !(a.poseCount > 2)) return null;
+    const tw = (child, rest) => {
+      const d = child.rotationQuaternion.multiply(rest.conjugate());
+      if (d.w < 0) d.scaleInPlace(-1);
+      const u = child.position.normalizeToNew();
+      return Math.round(Math.abs((2 * Math.atan2(d.x * u.x + d.y * u.y + d.z * u.z, d.w) * 180) / Math.PI));
+    };
+    return { look: a.ch.root.name, stand: a.standWeight(), knee: [tw(g.l.calf, g.l.calfRest), tw(g.r.calf, g.r.calfRest)], ankle: [tw(g.l.foot, g.l.footRest), tw(g.r.foot, g.r.footRest)] };
+  };
+  const tomoOk = (t) => !!t && t.stand > 0.99 && Math.max(...t.knee, ...t.ankle) <= 3;
+  await page.waitForFunction(`(${tomoOk})((${tomo})())`, null, { timeout: T(60000) }).catch(() => undefined);
+  const tomoLegs = await page.evaluate(`(${tomo})()`);
+  check(tomoOk(tomoLegs), `Character Select: Elder Tomo stands with his knees and ankles untwisted, no wrung shin (${JSON.stringify(tomoLegs)})`);
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
   await page.context().close();
 }
@@ -15122,10 +15185,13 @@ async function gripsInPlay(browser) {
   await step('looking up', () => page.evaluate(() => (window.__cs.input.pitch = 1.45)));
   await step('looking down', () => page.evaluate(() => (window.__cs.input.pitch = -1.45)));
   await page.evaluate(() => (window.__cs.input.pitch = 0));
+  // Each press waited on until the view has taken it (the flake: two presses 0.8 s apart, a slow page took them as
+  // one or none and stayed in third person, so "third person and back: no hands"; docs/FLAKES.md).
   await step('third person and back', async () => {
     await page.keyboard.press('KeyH');
-    await sleep(800);
+    await page.waitForFunction(() => window.__cs.thirdPerson(), null, { timeout: T(15000) }).catch(() => {});
     await page.keyboard.press('KeyH');
+    await page.waitForFunction(() => !window.__cs.thirdPerson(), null, { timeout: T(15000) }).catch(() => {});
   });
   await step('respawn', async () => {
     await sim(page, (m, me) => m.kill(me, null, 'core.respawn'));
@@ -16027,10 +16093,14 @@ async function progressionFlow(browser) {
   check(inPlay.hidden, `no progress shows during play (${JSON.stringify(inPlay)})`);
   // A long intermission, so the checks have time (the page's own copy of the rules too: its rotation moves on after it).
   await page.evaluate(() => void (window.__cs.rules().intermissionTicks = 60 * 600));
-  await sim(page, (m) => {
-    m.rules.intermissionTicks = 60 * 600;
-    m.endMatch();
-  });
+  // A graceful end (owner, 2026-11-29: "when the game ends it seems to freeze and stutter specifically if im moving or
+  // shooting when it ends… it lags movement but tugs us back in place"): the match ends while you run and shoot.
+  await gracefulEnd(page, () =>
+    sim(page, (m) => {
+      m.rules.intermissionTicks = 60 * 600;
+      m.endMatch();
+    }),
+  );
   const boardFirst = await page.waitForFunction(() => {
     const sb = document.getElementById('scoreboard');
     return sb && !sb.hidden ? { progress: !document.getElementById('match-progress')?.hidden } : null;
@@ -16102,6 +16172,56 @@ async function progressionFlow(browser) {
   check(gone, 'the screen goes when the intermission ends');
   await context.close();
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
+}
+
+/**
+ * A graceful end (owner, 2026-11-29; QUEUE "A graceful match end"): the match ends (`end`) while you run forward with
+ * the trigger held. From the end signal prediction stops (LocalPlayer.halt): you come to rest where the host ended you
+ * with no step back bigger than a running frame's (no rubber band) and stay there; no round goes off after it; and no
+ * frame around the end takes much longer than the frames before it (nothing loaded or built on that frame).
+ */
+async function gracefulEnd(page, end) {
+  await page.evaluate(() => {
+    window.__autoInput = { forward: 1, buttons: 2 };
+    const rec = (window.__endRec = []);
+    const step = (t) => {
+      const cs = window.__cs;
+      const d = cs?.drawn?.();
+      if (cs?.local && d) rec.push({ t, x: d.x, z: d.z, phase: cs.phase(), stopped: cs.local.stopped, mag: cs.local.inventory.get(cs.local.held)?.[0] ?? null });
+      if (!window.__endRecStop) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  });
+  // Running and shooting for a moment (frames to compare with), then the end.
+  await page.waitForFunction(() => window.__endRec.length >= 20, null, { timeout: T(90000) });
+  await end();
+  const ended = await page.waitForFunction(() => {
+    const r = window.__endRec;
+    const i = r.findIndex((f) => f.phase === 'intermission');
+    return i >= 0 && r.length >= i + 30;
+  }, null, { timeout: T(120000) }).then(() => true, () => false);
+  const rec = await page.evaluate(() => {
+    window.__endRecStop = true;
+    window.__autoInput = { buttons: 0 };
+    return window.__endRec;
+  });
+  const host = await sim(page, (_m, me) => ({ x: me.move.pos.x, z: me.move.pos.z }));
+  const at = rec.findIndex((f) => f.phase === 'intermission');
+  const step = (i) => Math.hypot(rec[i].x - rec[i - 1].x, rec[i].z - rec[i - 1].z);
+  const dts = rec.slice(1).map((f, i) => f.t - rec[i].t);
+  const before = dts.slice(Math.max(0, at - 31), at - 1).sort((a, b) => a - b);
+  const median = before[Math.floor(before.length / 2)] ?? 0;
+  const run = Math.max(...Array.from({ length: Math.max(0, at - 2) }, (_, k) => step(k + 2)).slice(-20), 0);
+  const after = Array.from({ length: rec.length - at - 1 }, (_, k) => step(at + 1 + k));
+  const worstStep = Math.max(...after, 0);
+  const last = rec[rec.length - 1];
+  const settled = Math.max(...after.slice(-15), 0);
+  const worstFrame = Math.max(...dts.slice(Math.max(0, at - 3), at + 30));
+  const shotsAfter = rec.slice(at + 5).some((f) => f.mag !== null && rec[at + 4] && f.mag < rec[at + 4].mag);
+  const info = { at, frames: rec.length, run: +run.toFixed(3), worstStep: +worstStep.toFixed(3), settled: +settled.toFixed(4), off: +Math.hypot(last.x - host.x, last.z - host.z).toFixed(3), median: +median.toFixed(1), worstFrame: +worstFrame.toFixed(1), stopped: rec.slice(at).every((f) => f.stopped) };
+  check(ended && run > 0.02 && info.stopped && worstStep <= run + 0.05 && settled < 0.002 && info.off < 0.05, `a match ending while you run and shoot: prediction stops on the end signal and you come to rest where the host ended you, no step back bigger than a running frame's (${JSON.stringify(info)})`);
+  check(ended && !shotsAfter, `no round goes off after the match's end (mags ${JSON.stringify(rec.slice(at, at + 40).map((f) => f.mag))})`);
+  check(ended && worstFrame <= Math.max(4 * median, 250), `the end's frames take about as long as the frames before (the worst ${info.worstFrame} ms, the median before ${info.median} ms)`);
 }
 
 /**
@@ -16413,14 +16533,19 @@ async function firstlaunchFlow(browser) {
 }
 
 /**
- * Horde (owner's request, 2026-11-29; shared sim/horde.ts): Quick Play → Horde starts it on a map its data lists, you
- * and bot squadmates on one side; the HUD counts down to the first wave, then armed soldiers come (NPC soldiers with
- * bot brains, on the other side); everyone down ends it with the wave reached and the side's kills. Then on a phone
- * held sideways: Quick Play with Horde fits. HORDE_PICS=<dir>: pictures.
+ * Horde put away, Capture the Flag in Quick Play (owner, 2026-11-30: "DM and TDM, CTF are our bread and butter"; Horde
+ * is hidden until it's reworked, shared sim/rules.ts HIDDEN_MODES). Quick Play offers Team Deathmatch, Deathmatch and
+ * Capture the Flag, in that order, and no Horde; Capture the Flag starts a CTF match on a map of its list, two teams.
+ * A saved Match setup that asks for Horde opens on Team Deathmatch, and no picker (Match setup's modes, Filter maps)
+ * lists Horde. Horde's sim still runs through the test hook (?offline=…&gamemode=core.horde&test=1): you and bot
+ * squadmates on one side, the HUD counts down to the first wave, armed soldiers come; everyone down ends it with the
+ * wave reached and the side's kills. An old link without the test switch plays Team Deathmatch. Then on a phone held
+ * sideways: Quick Play with its three modes fits. HORDE_PICS=<dir>: pictures.
  */
 async function hordeFlow(browser) {
   const pics = process.env.HORDE_PICS;
   const errors = [];
+  const QUICK_CTF = ['bunker_cross', 'apex_ring', 'dustwater', 'grand_marquee', 'flatpack_depot', 'rail_stockyard'];
   for (const [label, ctxOpts, tap] of [['desktop', { viewport: { width: 1280, height: 720 } }, false], ['phone', { viewport: { width: 915, height: 412 }, hasTouch: true, isMobile: true }, true]]) {
     const context = await browser.newContext(ctxOpts);
     const page = await context.newPage();
@@ -16429,40 +16554,88 @@ async function hordeFlow(browser) {
     await page.goto(`${CLIENT}/?test=1&name=Tester`);
     await page.waitForFunction(() => window.__front && !document.getElementById('menu').hidden, null, { timeout: T(60000) });
     await (tap ? page.tap('#nav-quick') : page.click('#nav-quick'));
-    await page.waitForSelector('#qp-horde', { timeout: T(20000) });
+    await page.waitForSelector('#qp-ctf', { timeout: T(20000) });
     const panel = await page.evaluate(() => {
       const p = document.getElementById('quick-play').getBoundingClientRect();
-      return { inside: p.left >= 0 && p.right <= innerWidth + 1 && p.top >= 0 && p.bottom <= innerHeight + 1, text: document.getElementById('qp-horde')?.textContent ?? '' };
+      return {
+        inside: p.left >= 0 && p.right <= innerWidth + 1 && p.top >= 0 && p.bottom <= innerHeight + 1,
+        cards: [...document.querySelectorAll('#quick-play .qp-mode')].map((b) => b.id),
+        ctf: document.getElementById('qp-ctf')?.textContent ?? '',
+        horde: /Horde/.test(document.getElementById('quick-play').textContent),
+      };
     });
-    check(panel.inside && /Horde/.test(panel.text), `${label}: Quick Play offers Horde, inside the screen (${JSON.stringify(panel)})`);
-    if (pics) await page.screenshot({ path: `${pics}/horde-quickplay-${label}.png` });
+    check(panel.inside && panel.cards.join() === 'qp-tdm,qp-dm,qp-ctf,qp-pick' && /Capture the Flag/.test(panel.ctf) && !panel.horde, `${label}: Quick Play offers TDM, DM and CTF in that order and no Horde, inside the screen (${JSON.stringify(panel)})`);
+    if (pics) await page.screenshot({ path: `${pics}/quickplay-${label}.png` });
     if (tap) {
       await context.close();
       continue;
     }
-    await page.click('#qp-horde');
-    const playing = await page.waitForFunction(() => window.__cs?.phase?.() === 'playing' && window.__cs.local?.alive && window.__cs.rules().mode === 'core.horde', null, { timeout: T(120000) }).then(() => true, () => false);
-    const start = playing ? await page.evaluate(() => ({ map: window.__cs.map, label: document.getElementById('mode-label')?.textContent ?? document.querySelector('.mode-label')?.textContent ?? '' })) : null;
-    const side = playing ? await sim(page, (m, me) => ({ mine: me.faction, mates: m.combatants().filter((c) => c.kind === 'bot' && c.faction === me.faction).length })) : null;
-    check(playing && ['sandgate', 'canyon', 'crossroads', 'halcyon_station', 'frost_basin', 'bunker_cross'].includes(start?.map) && side?.mine === 'players' && side.mates >= 1, `${label}: Quick Play → Horde starts on a Horde map, you and bot squadmates on one side (${JSON.stringify({ start, side })})`);
-    if (!playing) {
-      await context.close();
-      continue;
-    }
-    await playWithoutMouse(page);
-    // The first wave: armed soldiers on the other side.
-    const wave = await simWait(page, (m) => m.zombies?.wave >= 1 && m.actors().some((c) => c.npc && c.alive), null, T(60000));
-    const soldiers = await sim(page, (m) => m.actors().filter((c) => c.npc && c.alive).map((c) => c.npc.role));
-    const hud = await page.waitForFunction(() => /Horde · wave 1/.test(document.body.textContent), null, { timeout: T(20000) }).then(() => true, () => false);
-    check(wave && soldiers.length > 0 && soldiers.every((r) => ['trooper', 'gunner', 'sniper', 'heavy'].includes(r)) && hud, `${label}: the first wave comes, armed soldiers, the HUD counting it (${JSON.stringify(soldiers)}, ${hud})`);
-    if (pics) await page.screenshot({ path: `${pics}/horde-wave-${label}.png` });
-    // Everyone on the side down: overrun, the wave and the kills.
-    await sim(page, (m) => {
-      for (const c of m.combatants()) if (c.alive) m.kill(c, null, 'core.rifle');
+    // Capture the Flag: a CTF match on a map of its list, two teams, you on one.
+    await page.click('#qp-ctf');
+    const playing = await page.waitForFunction(() => window.__cs?.phase?.() === 'playing' && window.__cs.local?.alive && window.__cs.rules().mode === 'core.ctf', null, { timeout: T(120000) }).then(() => true, () => false);
+    const start = playing ? await page.evaluate(() => ({ map: window.__cs.map, teams: window.__cs.rules().teamSizes, score: window.__cs.rules().scoreLimit, saved: JSON.parse(localStorage.getItem('tiletrigger.quickPlay')) })) : null;
+    const sides = playing ? await sim(page, (m) => [...new Set(m.combatants().map((c) => c.faction))].length) : 0;
+    check(playing && QUICK_CTF.includes(start?.map) && start.teams?.length === 2 && start.teams[0] === start.teams[1] && start.score === 3 && sides === 2 && start.saved?.mode === 'core.ctf', `${label}: Quick Play → Capture the Flag starts CTF on a map of its list, two even teams (${JSON.stringify({ start, sides })})`);
+    if (pics && playing) await page.screenshot({ path: `${pics}/quickplay-ctf-${label}.png` });
+    await context.close();
+  }
+
+  // A saved Match setup that asks for Horde: Team Deathmatch instead; no picker lists Horde.
+  {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+    const page = await context.newPage();
+    livePages.add(page);
+    page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
+    await page.addInitScript(() => {
+      if (!sessionStorage.getItem('seeded')) {
+        sessionStorage.setItem('seeded', '1');
+        localStorage.setItem('cs.arcade', JSON.stringify({ map: 'sandgate', mode: 'core.horde', bots: 3, skill: 'normal', scoreLimit: 0, minutes: 0, scoreAuto: true, timeAuto: true }));
+        localStorage.setItem('tiletrigger.quickPlay', JSON.stringify({ mode: 'core.horde', last: 'sandgate' }));
+      }
     });
-    const over = await page.waitForFunction(() => /Overrun on wave 1 · \d+ kills?/.test(document.body.textContent), null, { timeout: T(30000) }).then(() => true, () => false);
-    check(over, `${label}: everyone down ends it: overrun on the wave reached, with the side's kills`);
-    if (pics) await page.screenshot({ path: `${pics}/horde-over-${label}.png` });
+    await page.goto(`${CLIENT}/?test=1&name=Tester`);
+    await page.waitForFunction(() => window.__front && !document.getElementById('menu').hidden, null, { timeout: T(60000) });
+    await page.evaluate(() => document.getElementById('nav-play').click());
+    await page.waitForSelector('#arcade-mode-tdm', { timeout: T(30000) });
+    const setup = await page.evaluate(() => ({ mode: window.__front.setup?.mode, map: window.__front.setup?.map, chips: [...document.querySelectorAll('#arcade-modes [data-mode]')].map((b) => b.dataset.mode), horde: !!document.getElementById('arcade-mode-horde') }));
+    check(setup.mode === 'core.tdm' && setup.map === 'sandgate' && !setup.horde && !setup.chips.includes('core.horde') && setup.chips.includes('core.zombies'), `a saved setup asking for Horde opens Match setup on Team Deathmatch, and Horde isn't among the modes (${JSON.stringify(setup)})`);
+    await page.click('#map-filter');
+    await page.waitForSelector('#map-filter-dialog[open]', { timeout: T(10000) });
+    const filter = await page.$$eval('#map-filter-dialog input[data-mode]', (bs) => bs.map((b) => b.dataset.mode));
+    check(filter.includes('core.ctf') && !filter.includes('core.horde'), `Filter maps lists no Horde (${filter.join(', ')})`);
+    await context.close();
+  }
+
+  // Horde's sim, through the test hook: still whole.
+  {
+    const label = 'test hook';
+    const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+    const page = await context.newPage();
+    livePages.add(page);
+    page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
+    await page.goto(`${CLIENT}/?test=1&name=Tester&offline=sandgate&gamemode=core.horde`);
+    const playing = await page.waitForFunction(() => window.__cs?.phase?.() === 'playing' && window.__cs.local?.alive && window.__cs.rules().mode === 'core.horde', null, { timeout: T(120000) }).then(() => true, () => false);
+    const side = playing ? await sim(page, (m, me) => ({ mine: me.faction, mates: m.combatants().filter((c) => c.kind === 'bot' && c.faction === me.faction).length })) : null;
+    check(playing && side?.mine === 'players' && side.mates >= 1, `${label}: Horde starts, you and bot squadmates on one side (${JSON.stringify({ playing, side })})`);
+    if (playing) {
+      await playWithoutMouse(page);
+      // The first wave: armed soldiers on the other side.
+      const wave = await simWait(page, (m) => m.zombies?.wave >= 1 && m.actors().some((c) => c.npc && c.alive), null, T(60000));
+      const soldiers = await sim(page, (m) => m.actors().filter((c) => c.npc && c.alive).map((c) => c.npc.role));
+      const hud = await page.waitForFunction(() => /Horde · wave 1/.test(document.body.textContent), null, { timeout: T(20000) }).then(() => true, () => false);
+      check(wave && soldiers.length > 0 && soldiers.every((r) => ['trooper', 'gunner', 'sniper', 'heavy'].includes(r)) && hud, `${label}: the first wave comes, armed soldiers, the HUD counting it (${JSON.stringify(soldiers)}, ${hud})`);
+      if (pics) await page.screenshot({ path: `${pics}/horde-wave.png` });
+      // Everyone on the side down: overrun, the wave and the kills.
+      await sim(page, (m) => {
+        for (const c of m.combatants()) if (c.alive) m.kill(c, null, 'core.rifle');
+      });
+      const over = await page.waitForFunction(() => /Overrun on wave 1 · \d+ kills?/.test(document.body.textContent), null, { timeout: T(30000) }).then(() => true, () => false);
+      check(over, `${label}: everyone down ends it: overrun on the wave reached, with the side's kills`);
+    }
+    // An old link (no test switch) that asks for Horde plays Team Deathmatch.
+    await page.goto(`${CLIENT}/?name=Tester&offline=sandgate&gamemode=core.horde`);
+    const tdm = await page.waitForFunction(() => window.__cs?.phase?.() === 'playing' && window.__cs.rules?.()?.mode, null, { timeout: T(120000) }).then((h) => h.jsonValue(), () => null);
+    check(tdm === 'core.tdm', `an old link asking for Horde plays Team Deathmatch (${tdm})`);
     await context.close();
   }
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
@@ -18309,14 +18482,18 @@ async function chatFlow(browser) {
   await pic(alice, 'quick-menu');
   await alice.keyboard.press('8');
   check(await sees(bob, 'Alice: Need ammo!'), `chat: a quick message reaches Bob's chat log (${await lines(bob)})`);
+  // Where the match's clock was when it took that message, near enough (her page's view of the match's ticks).
+  const saidAt = await alice.evaluate(() => window.__cs.viewTick());
   // The quick-chat wheel (a controller's d-pad up held, touch's Chat button): pointed and let go on a line.
   const wheel = await alice.evaluate(() => window.__cs.input.openWheel('pad', 'chat'));
   await alice.waitForFunction(() => !document.getElementById('chat-wheel')?.hidden, null, { polling: 200, timeout: T(30000) }).catch(() => {});
   await alice.evaluate(() => window.__cs.input.aimWheel(0.9, 0.2));
   const picked = await alice.waitForFunction(() => document.querySelector('#chat-wheel .ww-item.on b')?.textContent ?? null, null, { polling: 200, timeout: T(30000) }).then((h) => h.jsonValue(), () => null);
   await pic(alice, 'quick-wheel');
-  // (The match takes one quick message a second.)
-  await alice.waitForTimeout(1100); // wait-ok: the match's one-a-second limit on quick messages
+  // The match takes one quick message a second, by its own clock (Match: sayAt, 60 ticks): wait until her page has seen
+  // it run a second and a half past the last one (the flake: a wall-clock 1.1 s wait, on a loaded runner less than
+  // the match's second, so the wheel's line was dropped; docs/FLAKES.md). The margin covers the view's lag behind it.
+  await alice.waitForFunction((t) => window.__cs.viewTick() >= t + 90, saidAt, { polling: 100, timeout: T(30000) }).catch(() => {});
   await alice.evaluate(() => window.__cs.input.closeWheel(true));
   check(wheel && !!picked && (await sees(bob, `Alice: ${picked}`)), `chat: the quick-chat wheel sends the line it points at (${picked}; ${await lines(bob)})`);
 
@@ -18908,7 +19085,12 @@ async function hostcontrolsFlow(browser) {
     check(friendThere && sameCode === code, `the friend plays on with the same join code (${sameCode})`);
     const heard = await friend.evaluate(() => window.__notes.some((t) => t.includes('Changing map to')));
     check(heard, 'the friend saw the map change announced in the feed');
-    // Host game's rotation: the friend's scoreboard says where next, and the friend comes along.
+    // Host game's rotation: the friend's scoreboard says where next, and the friend comes along. First the host's own
+    // page in play on the new map: its match (simWait above) is up before the page has loaded it, and Esc, the pause
+    // menu and its Rotation card wait out that load (the flake: "the host queues a map in Host game" failing at once
+    // after the map change, passing on the retry; docs/FLAKES.md).
+    const hostIn = await host.waitForFunction(() => window.__cs?.map === 'atomic_court' && window.__cs.local?.inventory?.size > 0 && window.__cs.phase() === 'playing' && document.getElementById('loading-screen')?.hidden !== false, null, { timeout: T(60000) }).then(() => true, () => false);
+    check(hostIn, "the host's page plays the new map");
     check(await queueMap(host, 'void_yard', 'Void Yard'), 'the host queues a map in Host game');
     await host.waitForFunction(playing, null, { timeout: T(60000) }).catch(() => {});
     await friend.evaluate(() => {

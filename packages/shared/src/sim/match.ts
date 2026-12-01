@@ -2449,6 +2449,9 @@ export class Match {
     if (this.rules.leaders && this.teams) this.updateLeaders();
     this.stepFireteams();
     if (this.phase === 'intermission') {
+      // The match is over: inputs are taken and dropped (acknowledged, so clients keep nothing to replay, and none waits
+      // to move anyone at the next round's start; a graceful end, owner 2026-11-29).
+      for (const c of this.actors()) this.dropInputs(c);
       if (this.tick >= this.phaseEndTick) this.startRound();
     } else if (this.phase === 'waiting' || this.phase === 'countdown') {
       // Loading, then the countdown: everyone stands at their spawn and can only look around.
@@ -3566,6 +3569,13 @@ export class Match {
     for (const o of this.actors()) if (o.alive && this.hostile(c, o)) enemies.push(o.move.pos);
     if (!leaderSpotSafe(l.move.pos, { tick: this.tick, enemies, deaths: this.recentDeaths, sees: (a, b) => this.sees(a, b) })) return null;
     return this.besideMate(l);
+  }
+
+  /** Take a combatant's queued inputs without applying them (the match's end): acknowledged as seen. */
+  private dropInputs(c: Combatant): void {
+    if (!c.queue.length) return;
+    c.lastSeq = c.queue[c.queue.length - 1]!.seq;
+    c.queue.length = 0;
   }
 
   private applyInputs(c: Combatant): void {

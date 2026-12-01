@@ -7,7 +7,7 @@ All gameplay numbers live in `content/weapons/*.json`, `content/throwables.json`
 | Slot | Weapon | Ammo | Second trigger (right mouse) |
 |---|---|---|---|
 | 1 | Knife | — | — |
-| 1 | Battle Axe (pickup) | Shells (12, for the barrel) | Blunderbuss: 9 wide pellets, 2 loads, each loaded by hand from the shells |
+| 1 | Battle Axe (pickup) | Shells (12, for the barrel) | The axe swing (the blunderbuss comes first, on the trigger: 9 wide pellets, 2 loads, each loaded by hand from the shells) |
 | 2 | Pistol | Light rounds | — |
 | 3 | Assault Rifle | Rifle rounds | Underbarrel grenade (own ammo, 4 max) |
 | 4 | Shotgun | Shells | Both barrels (2 shells, 16 pellets) |
@@ -713,13 +713,16 @@ recipes.
 | 9 | Freeze Ray | Beam that chills; enough chill freezes the target solid for 1.4 s. Second trigger, **freeze blast** (owner, 2026-11-24): a slow cold ball (14 m/s) that holds whoever it hits in a block of ice for 3 s (can't move or act, 5 HP/s, every other hit in full; the block a force field: solid to others, never to shots; melts at the end, shatters if they die); 60 % of the heat bar and its own 6 s cooldown (AltFire `ammo: heat`, `cooldownTicks`), the beam free meanwhile |
 
 **Battle Axe** (`core.battle_axe`, slot 1, pickup `core.weapon_battle_axe`,
-category melee). The model is a flintlock blunderbuss with an axe blade under
-its muzzle, so it is both:
+category melee). An axe with a blunderbuss in its haft, so it is both; **a
+shotgun first, an axe second** (owner, 2026-11-30, fix batch 2026-12-02):
+the blunderbuss is on the trigger and the swing on the second trigger
+(`alt.first: "Axe"`: the player's controls trade places in client input.ts;
+the sim takes the buttons as ever). In first person it is held as a gun at
+rest, level along the aim by the end of its haft, the support hand ahead on
+the haft (game/meleeView.ts `GUN_REST`); the swing winds up from there and
+comes back level. Third person is unchanged (it rides in the right hand).
 
-- **Swing** (left mouse, and the quick-melee key): 85 damage, one swing per
-  0.8 s, 2.7 m reach, a 6 m/s shove along the swing. Spends nothing.
-- **Blunderbuss** (right mouse with the axe in hand, or middle mouse / V like
-  every second trigger): 9 pellets of 11 (99 at most) in a wide 0.12 rad cone,
+- **Blunderbuss** (left mouse, RT, touch's Fire): 9 pellets of 11 (99 at most) in a wide 0.12 rad cone,
   24 m reach, steep falloff (full to 4 m, down to a fifth at 16 m), head ×1.25.
   Measured on a still target: 99 at 2 m, ~85 at 4 m, ~43 at 6 m, ~26 at 8 m,
   ~16 at 10 m, ~6 at 14 m (the Shotgun kills to about 6 m and still does ~40
@@ -727,8 +730,11 @@ its muzzle, so it is both:
   a second), a big flash and a cloud of black-powder smoke from the barrel's
   mouth (`view.muzzleAt`, first and third person), the Shotgun's report
   pitched down.
+- **Swing** (right mouse with the axe in hand, LT, middle mouse, and the
+  quick-melee key): 85 damage, one swing per 0.8 s, 2.7 m reach, a 6 m/s shove
+  along the swing. Spends nothing.
 - **Ammo**: the barrel holds 2 loads (`alt.max`; HUD: loads big, shells small,
-  "RMB Blunderbuss"). Loads come from a reserve of **shotgun shells** (12 at
+  "RMB Axe"; the Armory's tags: Blunderbuss, Melee, Shells ammo). Loads come from a reserve of **shotgun shells** (12 at
   most, 4 from a pickup, filled by shell boxes and the general ammo box), one
   at a time: R, or the alt trigger on an empty barrel, loads them (0.27 s
   open, 1.1 s a load, 0.23 s close: 1.6 s for one, 2.7 s for two). A swing
@@ -737,8 +743,8 @@ its muzzle, so it is both:
   already lie on the maps and a shotgun's shot is what it fires; a "powder
   and shot" type would need its own boxes everywhere for one weapon.
 - **Bots** value it at 0.45 for 0–2.5 m, and out to ~7 m while the barrel is
-  loaded (`barrelReach`): they close in to swing, fire the barrel at a target a
-  few steps beyond the blade, and load it again when nobody is near.
+  loaded (`barrelReach`): they fire the barrel first, at arm's length too
+  (`alt.first`), swing when it is empty, and load it again when nobody is near.
 
 It answers "why pick this up?" with a two-hit kill up close that throws people
 off ledges, and a blast for the step just out of reach (blast and swing kill

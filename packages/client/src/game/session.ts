@@ -2689,6 +2689,8 @@ export class GameSession {
    * colliders it replays against (doors, crates, vehicles) are already as that snapshot left them.
    */
   private toReconcile: Parameters<LocalPlayer['reconcile']> | null = null;
+  /** The end-of-match board is built for this round (Hud.prewarmScoreboard). */
+  private boardWarm = false;
 
   /** Reconcile the local player with the newest snapshot, if one is waiting (the frame's start; before other messages). */
   private reconcileLocal(): void {
@@ -2893,7 +2895,7 @@ export class GameSession {
         // Hosting since before the match had loaded (Host this map, a handoff, a map change): list it now that it can be.
         if (this.peerHost) this.updateListing();
         this.updateOnline();
-        (window as unknown as { __cs: unknown }).__cs = { slot: this.slot, hud: this.hud, renderer: this.opts.rendererKind, local: this.local, view: this.view, input: this.input, wheel: this.wheel, orderWheel: this.orderWheel, squad: () => ({ led: this.squadLed, order: this.squadOrder, hud: this.squadHud.current }), mode: this.modeHud, transport: this.opts.transport, mounts: this.mounts, forts: this.forts, phase: () => this.phase, rideView: () => this.rideView, host: () => this.hostState, rules: () => this.rules, roulette: () => this.rouletteHud?.debug(), awards: () => this.awardsHud?.debug(), vote: () => this.voteHud?.debug() ?? null, showAwards: (aw: MatchAward[]) => this.awardsHud?.show(aw), heavyOverlay: () => this.hud.heavyOverlay(), lowHealth: () => ({ level: this.lowHealth.level, edge: this.hud.lowHealthOverlay().opacity, hold: this.holdUse ? { kind: this.holdUse.kind, done: this.holdUse.done, total: this.holdUse.total } : null }), rouletteGlow: () => this.rouletteHud?.glowOverlay() ?? null, rouletteHold: (on: boolean) => void (this.rouletteHud && (this.rouletteHud.hold = on)), jackpotGlow: () => this.testJackpot(), timeLeft: () => this.timeLeft, map: loaded.map.metadata.id, spec: () => this.specState(), spectate: (on: boolean) => this.setSpectating(on), thirdPerson: () => this.thirdPerson, tpAim: () => this.tpAim, viewTick: () => this.interp.renderTick(), lifeKills: this.lifeKills, damageNumbers: this.damageNumbers, spray: this.spray, career: () => this.careerTally, scope: () => ({ scoped: this.scopedNow, zoom: this.zoomLevel, fov: this.fov, breath: { ...this.breath }, eyeBox: { ...this.eyeBox }, glints: this.view.glints.shown }), roster: () => this.lastRoster, opticPick: () => this.drawOpticPick(), attachPick: () => this.drawAttachmentPicks(), captions: () => this.captions.debug(), captionsHud: this.captions, chatBox: this.chatBox, mutes: this.mutes, chatHeard: () => this.chatHeard, scores: () => this.scores, sfx: this.sfx, pings: () => this.pings };
+        (window as unknown as { __cs: unknown }).__cs = { slot: this.slot, hud: this.hud, renderer: this.opts.rendererKind, local: this.local, view: this.view, input: this.input, wheel: this.wheel, orderWheel: this.orderWheel, squad: () => ({ led: this.squadLed, order: this.squadOrder, hud: this.squadHud.current }), mode: this.modeHud, transport: this.opts.transport, mounts: this.mounts, forts: this.forts, phase: () => this.phase, rideView: () => this.rideView, host: () => this.hostState, rules: () => this.rules, roulette: () => this.rouletteHud?.debug(), awards: () => this.awardsHud?.debug(), vote: () => this.voteHud?.debug() ?? null, showAwards: (aw: MatchAward[]) => this.awardsHud?.show(aw), heavyOverlay: () => this.hud.heavyOverlay(), lowHealth: () => ({ level: this.lowHealth.level, edge: this.hud.lowHealthOverlay().opacity, hold: this.holdUse ? { kind: this.holdUse.kind, done: this.holdUse.done, total: this.holdUse.total } : null }), rouletteGlow: () => this.rouletteHud?.glowOverlay() ?? null, rouletteHold: (on: boolean) => void (this.rouletteHud && (this.rouletteHud.hold = on)), jackpotGlow: () => this.testJackpot(), timeLeft: () => this.timeLeft, drawn: () => this.drawnPos, map: loaded.map.metadata.id, spec: () => this.specState(), spectate: (on: boolean) => this.setSpectating(on), thirdPerson: () => this.thirdPerson, tpAim: () => this.tpAim, viewTick: () => this.interp.renderTick(), lifeKills: this.lifeKills, damageNumbers: this.damageNumbers, spray: this.spray, career: () => this.careerTally, scope: () => ({ scoped: this.scopedNow, zoom: this.zoomLevel, fov: this.fov, breath: { ...this.breath }, eyeBox: { ...this.eyeBox }, glints: this.view.glints.shown }), roster: () => this.lastRoster, opticPick: () => this.drawOpticPick(), attachPick: () => this.drawAttachmentPicks(), captions: () => this.captions.debug(), captionsHud: this.captions, chatBox: this.chatBox, mutes: this.mutes, chatHeard: () => this.chatHeard, scores: () => this.scores, sfx: this.sfx, pings: () => this.pings };
         this.opts.onReady?.();
         if (this.opts.greeting) this.hud.showMessage(this.opts.greeting, 6);
         void this.prepareMatch();
@@ -2926,6 +2928,11 @@ export class GameSession {
         if (this.phase === 'countdown' && msg.phase === 'playing') this.sfx.countdownBeep(true);
         const phaseWas = this.phase;
         this.phase = msg.phase;
+        // The match's end (a graceful end, owner 2026-11-29): the host takes no more input from here, so prediction stops
+        // at once (no move, no shot, the step back to where the host ended you eased, not snapped: LocalPlayer.halt),
+        // and starts again with the next round.
+        if (msg.phase === 'intermission') this.local?.halt();
+        else if (phaseWas === 'intermission') this.local?.resume();
         // The match starts without us (its start gate stopped waiting on a slow load): the countdown is shown, not hidden
         // under the loading screen; what is still loading comes in during play.
         if (msg.phase === 'countdown' && phaseWas === 'waiting' && this.loadingUp && this.map) this.endLoading();
@@ -2933,6 +2940,13 @@ export class GameSession {
         if ((phaseWas === 'countdown') !== (msg.phase === 'countdown')) this.updatePause();
         this.timeLeft = msg.timeLeft;
         this.scores = msg.score;
+        // The end screen ready before the end: the board built while hidden in the match's last seconds (or at once in
+        // a match with no clock), once a round (Hud.prewarmScoreboard).
+        if (msg.phase !== 'playing') this.boardWarm = false;
+        else if (!this.boardWarm && msg.timeLeft <= 10) {
+          this.boardWarm = true;
+          this.hud.prewarmScoreboard(msg.score, this.slot);
+        }
         const open = this.playerCard?.slot;
         if (open !== null && open !== undefined) {
           const p = this.cardSubject(open);
@@ -4496,8 +4510,8 @@ export class GameSession {
       while (this.acc >= TICK_DT) {
         this.acc -= TICK_DT;
         const sample = this.input.sample();
-        if (this.phase === 'waiting' || this.phase === 'countdown') {
-          // Loading and the countdown: stand still (looking round is fine); the server holds everyone too.
+        if (this.phase === 'waiting' || this.phase === 'countdown' || this.phase === 'intermission') {
+          // Loading, the countdown and the match's end: stand still (looking round is fine); the server holds everyone too.
           sample.forward = 0;
           sample.right = 0;
           sample.buttons = 0;
@@ -4793,6 +4807,8 @@ export class GameSession {
       // aiming, so no toggled aim), and touch's Fire pulls both.
       this.input.pairTrigger = local.alive && !handsBusy && local.paired;
       this.input.altTrigger = this.input.pairTrigger || (!!local.weapon?.alt && local.weapon.kind === 'melee');
+      // A second trigger that comes first (the Battle Axe's blunderbuss): the trigger fires it, right mouse swings.
+      this.input.swapTriggers = !this.input.pairTrigger && !!local.weapon?.alt?.first && !local.seatGun;
       // A scope or optic in hand: Shift holds your breath through it, so it doesn't let a toggled aim go.
       this.input.breathScope = !!local.weapon?.view.zoomFov || !!local.weapon?.view.optic;
       this.hud.setMessageMenu(this.input.msgMenu && this.rules?.emotes !== false, QUICK_MESSAGES);

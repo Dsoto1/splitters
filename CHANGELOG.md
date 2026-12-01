@@ -8,6 +8,12 @@ made only on a commit that passed CI on a check branch.
 
 ## Unreleased
 - **St. Jasper's corner, gate tower and north end from the owner's photos.** DeKoven's gate tower is a five-storey block with its turrets above it; its north end has windows on every floor and a crenellated entrance bay with the notice kiosk and a bin beside it; a small hooded door at the foot of the DeKoven–Welles corner and a spruce in the court (new set piece options: Gate Tower Tower, Stair End Bay End front, Entrance Porch Head and Small door beside).
+- **Matches end smoothly.** When a match ends while you run or shoot, you stop where you are instead of freezing and being tugged back, and the scoreboard is ready when it comes up.
+- **Botboy's feet sit level while he hovers.** His thruster boots no longer tip their toes up.
+- **The Battle Axe is a shotgun first.** The trigger fires its blunderbuss and right mouse swings the axe; it's held level like a gun, and bots fire it first too.
+- **Seven more maps sound like their place.** Bunker Cross and Coldwater Gulch play desert wind, Eagle Spires a cold mountain wind, Dead Reel the city, Outpost Siege machinery, and Pantry Raid's giant kitchen is quiet.
+- **Quick Play: Capture the Flag replaces Horde; Horde is put away until it's reworked.**
+- **Standing legs no longer wrung.** On Character Select and standing in a match, a character's shin faces where its foot points: no more shin curving in with the foot rolled onto its edge (Elder Tomo's right leg).
 - **Names go through the word filter.** A username the chat filter would mask can't be picked, a guest name it masks becomes "Player" and a clan tag it masks is dropped; hosts check again when you join.
 - **The main menu's lower entries stay put under the mouse.** MapMaker, Characters, Armory and Options no longer go dark and vanish when you hover or pick them, and Options stays clear of the bottom bar in short windows.
 - **Fort Meadow and Sushi Belt Sumo only in their own mode.** Fort Meadow comes up only for Fort Wars, and Sushi Belt Sumo and Grid Rings only for Disc Arena, in Quick Play, rotations and votes; in MapMaker, a Fort Wars or Disc Arena map offers just the modes ticked.
