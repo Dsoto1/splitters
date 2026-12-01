@@ -231,10 +231,8 @@ function archCairnMesh(seed, size, g, look, level) {
   const B = g.foot / 2;
   const D = (g.depth ?? 1.2) / 2;
   const Hh = h - P;
-  // The outline's half width at y: x = −c + sqrt(R² − (y − P)²), x(P) = B, x(h) = 0.
-  const c = (Hh * Hh - B * B) / (2 * B);
-  const R = B + c;
-  const hw = (y) => Math.max(0, -c + Math.sqrt(Math.max(0, R * R - (y - P) * (y - P))));
+  // The outline's half width at y: B at the plinth, curving in steadily to a blunt point at the top (a bullet).
+  const hw = (y) => B * Math.pow(Math.max(0, 1 - Math.pow(Math.min(1, Math.max(0, (y - P) / Hh)), 1.6)), 0.62);
   const hd = (y) => Math.max(0.12, (D * hw(y)) / B);
   const [nw, sill, crown] = g.niche;
   const nSpring = lerp(sill, crown, 0.5);
@@ -258,7 +256,7 @@ function archCairnMesh(seed, size, g, look, level) {
   box(m, [-w / 2, 0, -d / 2], [w / 2, P * 0.55, d / 2], scale3(dressed, 0.92), ['ny']);
   box(m, [-w / 2 + 0.07, P * 0.55, -d / 2 + 0.07], [w / 2 - 0.07, P, d / 2 - 0.07], dressed, ['ny']);
   // The body: horizontal bands of the outline, front, back and both sides, split round the niche.
-  const rows = level === 0 ? 22 : level === 1 ? 8 : 5;
+  const rows = level === 0 ? 20 : level === 1 ? 8 : 5;
   const body = level === 0 ? mortar : mix3(mean, mortar, 0.25);
   const Y = Array.from({ length: rows + 1 }, (_, k) => P + (Hh * k) / rows);
   if (open) for (const y of [sill, crown]) if (!Y.some((v) => Math.abs(v - y) < 0.03)) Y.push(y);
@@ -291,19 +289,20 @@ function archCairnMesh(seed, size, g, look, level) {
   }
   // The rounded cobbles: rows of low domes (a raised middle over six points on the face), mixed colours.
   if (level < 2) {
-    const size0 = level === 0 ? 0.38 : 0.8;
+    const size0 = level === 0 ? 0.39 : 0.62;
     const stone = (cen, u, v, n, a, b) => {
       const col = scale3(pal[r.int(0, pal.length - 1)], 1 + r.range(-1, 1) * (look.jitter ?? 0.1));
       const top = add3(cen, mul3(n, level === 0 ? 0.075 : 0.05));
-      const rim = Array.from({ length: 6 }, (_, k) => {
-        const t = (k / 6) * Math.PI * 2 + 0.3;
+      const sides = level === 0 ? 6 : 4;
+      const rim = Array.from({ length: sides }, (_, k) => {
+        const t = (k / sides) * Math.PI * 2 + (level === 0 ? 0.3 : 0.78);
         return add3(add3(cen, mul3(u, a * Math.cos(t))), add3(mul3(v, b * Math.sin(t)), mul3(n, 0.012)));
       });
-      for (let k = 0; k < 6; k++) triN(m, top, rim[k], rim[(k + 1) % 6], n, k % 2 ? col : scale3(col, 0.9));
+      for (let k = 0; k < sides; k++) triN(m, top, rim[k], rim[(k + 1) % sides], n, k % 2 ? col : scale3(col, 0.9));
     };
     const norm = (v) => mul3(v, 1 / Math.hypot(...v));
     const [pw, ph, py] = g.plaque ?? [0.45, 0.55, 1.2];
-    for (let y = P + size0 * 0.45; y < h - 0.22; y += size0 * (0.8 + r.range(0, 0.15))) {
+    for (let y = P + size0 * 0.45; y < h - 0.18; y += size0 * (0.88 + r.range(0, 0.1))) {
       const a = hw(y);
       const b = hd(y);
       const da = (hw(y + 0.05) - hw(y - 0.05)) / 0.1;
@@ -316,11 +315,11 @@ function archCairnMesh(seed, size, g, look, level) {
         const off = r.range(-0.5, 0.5) * (2 * a) / cnt * 0.4;
         for (let k = 0; k < cnt; k++) {
           const x = -a + ((k + 0.5) * 2 * a) / cnt + off;
-          const sw = Math.min((a / cnt) * 0.92, size0 * 0.55);
-          if (Math.abs(x) + sw > a + 0.02) continue;
+          const sw = Math.min((a / cnt) * 1.15, size0 * 0.62);
+          if (Math.abs(x) + sw * 0.7 > a + 0.02) continue;
           if (ny > 0 && Math.abs(x) - sw < ny + 0.05 && y > sill - 0.1 && y < crown + 0.15) continue;
           if (sz === 1 && Math.abs(x) - sw < pw / 2 + 0.03 && Math.abs(y - py) < ph / 2 + size0 * 0.4) continue;
-          stone([x, y, sz * b], [1, 0, 0], norm([0, 1, db * sz]), n, sw, size0 * 0.42 * r.range(0.85, 1.1));
+          stone([x, y, sz * b], [1, 0, 0], norm([0, 1, db * sz]), n, sw, size0 * 0.55 * r.range(0.9, 1.1));
         }
       }
       // The sides.
@@ -329,8 +328,8 @@ function archCairnMesh(seed, size, g, look, level) {
         const n = norm([sx, -da, 0]);
         for (let k = 0; k < cs; k++) {
           const z = -b + ((k + 0.5) * 2 * b) / cs;
-          const sw = Math.min((b / cs) * 0.92, size0 * 0.55);
-          stone([sx * a, y, z], [0, 0, 1], norm([da * sx, 1, 0]), n, sw, size0 * 0.42 * r.range(0.85, 1.1));
+          const sw = Math.min((b / cs) * 1.1, size0 * 0.62);
+          stone([sx * a, y, z], [0, 0, 1], norm([da * sx, 1, 0]), n, sw, size0 * 0.55 * r.range(0.9, 1.1));
         }
       }
     }

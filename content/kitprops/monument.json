@@ -89,7 +89,7 @@
       "category": "Gothic",
       "assetVersion": 1,
       "notes": {
-        "1": "First version (St. Jasper's, the owner's photos 3 to 5: the cairn by the entrance; the lead's review: one pointed-arch shape from ground to tip): a single pointed-arch outline 1.9 m wide at its foot and 1.2 m deep, its sides curving in steadily to a point at 4.9 m, laid all over in rounded cobble field stones of mixed grey, tan and rust proud of dark mortar, on a low dressed plinth 2.2 × 1.6 m; an open pointed niche through it near the top with an iron bowl and a painted flame, a dark plaque low on its front (+z). Collides as the plinth and a stack of boxes inside the outline (the niche solid)."
+        "1": "First version (St. Jasper's, the owner's photos 3 to 5: the cairn by the entrance; the lead's review: one pointed-arch shape from ground to tip): a single pointed-arch outline 1.9 m wide at its foot and 1.2 m deep, its sides curving in steadily to a blunt point at 4.9 m, laid all over in rounded cobble field stones of mixed grey, tan and rust proud of dark mortar, on a low dressed plinth 2.2 × 1.6 m; an open pointed niche through it near the top with an iron bowl and a painted flame, a dark plaque low on its front (+z). Collides as the plinth and a stack of boxes inside the outline (the niche solid)."
       },
       "size": [
         2.2,
@@ -104,7 +104,7 @@
         "plinth": 0.28,
         "foot": 1.9,
         "depth": 1.2,
-        "niche": [0.5, 3.5, 4.15],
+        "niche": [0.56, 3.0, 4.05],
         "plaque": [0.45, 0.55, 1.2]
       },
       "lods": [
@@ -125,7 +125,7 @@
           "seed": 11003,
           "look": {
             "stones": ["#8f8a80", "#a49b89", "#7b746a", "#9c7b62", "#b3a892", "#6f6a63", "#a5876c", "#8a5f4a", "#958a7b", "#b59a78"],
-            "mortar": "#3f3b36",
+            "mortar": "#5a544b",
             "dressed": "#bdb6a6",
             "plaque": "#1f1e1c",
             "jitter": 0.1
