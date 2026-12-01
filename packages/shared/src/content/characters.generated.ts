@@ -232,7 +232,7 @@ export const WHOLE_BODY_LOOKS: readonly CharacterLook[] = [
   w('core.insectoidhunter', 'Kix Vantharr', 'male', 'meshy_insectoidhunter', { group: 'space', nameTheme: 'alien' }),
   w('core.bananaman', 'Lenny Peelington', 'male', 'meshy_bananaman', { group: 'folk', nameTheme: 'townsfolk' }),
   w('core.rustyhustler', 'Sprocket Sully', 'male', 'meshy_rustyhustler', { group: 'machines', nameTheme: 'robot' }),
-  w('core.apexscrapper', 'Vex Scrapjaw', 'male', 'meshy_apexscrapper', { group: 'space', nameTheme: 'robot' }),
+  w('core.apexscrapper', 'Vex Scrapjaw', 'male', 'meshy_apexscrapper', { group: 'space', nameTheme: 'robot', seesInDark: true }),
   w('core.fishbowlalien', 'Orbo Glimmerfin', 'male', 'meshy_fishbowlalien', { group: 'space', nameTheme: 'alien' }),
   w('core.crushinator', 'Crushinator 4000', 'male', 'meshy_crushinator', { group: 'machines', nameTheme: 'robot' }),
   w('core.crystalalien', 'Quartzanox', 'male', 'meshy_crystalalien', { group: 'space', nameTheme: 'alien' }),

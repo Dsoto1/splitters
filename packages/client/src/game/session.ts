@@ -128,6 +128,11 @@ import {
   setWeaponsInPlay,
   weaponSetInPlay,
   matchWeather,
+  matchDayCycle,
+  cycleStartHours,
+  cricketsAt,
+  seesInDark,
+  resolveBackdrop,
   heldModel,
   throwableModel,
   getMountDef,
@@ -505,6 +510,9 @@ export class GameSession {
   private readonly activeSound: ActiveSounds;
   private readonly engineSound: EngineSounds;
   private ambience: AmbienceBed | null = null;
+  /** The day cycle's start hour (null: no cycle) and whether its bed is the night's now (null: no cycle). */
+  private dayStart: number | null = null;
+  private ambienceDark: boolean | null = null;
   private weatherKey = '';
   private readonly abort = new AbortController();
   private slot = -1;
@@ -2780,10 +2788,25 @@ export class GameSession {
         this.map = loaded.map;
         this.hostPanel.setMap(loaded.map);
         // The map's ambience bed and, with vehicles on it, their engines: loaded for this match only (content/sounds.json `lazy`).
+        // The match's day cycle (map/dayCycle.ts: the host's, else the map's): the view builds the map ready to move.
+        {
+          const sky = resolveBackdrop(loaded.map).sky;
+          const minutes = matchDayCycle(msg.rules, loaded.map, sky);
+          const start = cycleStartHours(loaded.map, sky);
+          this.dayStart = minutes > 0 && start !== null ? start : null;
+          this.view.setDayCycle(this.dayStart !== null ? { start: this.dayStart, minutes } : null);
+        }
         this.ambience?.stop();
-        this.ambience = new AmbienceBed(this.opts.audio, loaded.map);
+        // Under a day cycle the bed is the one for the clock's hour (crickets after dark; updateDayCycle swaps it).
+        this.ambienceDark = this.dayStart !== null ? cricketsAt(this.dayStart) : null;
+        this.ambience = new AmbienceBed(this.opts.audio, this.dayStart !== null ? { ...loaded.map, timeOfDay: this.dayStart } : loaded.map);
         if (typeof this.opts.audio.want === 'function') {
           if (this.ambience.id) this.opts.audio.want([this.ambience.id]);
+          // (Both of the cycle's beds, the day's and the night's, load with the match.)
+          if (this.dayStart !== null) for (const h of [0, 12]) {
+            const id = new AmbienceBed(this.opts.audio, { ...loaded.map, timeOfDay: h }).id;
+            if (id) this.opts.audio.want([id]);
+          }
           if (loaded.map.entities.some((e) => e.kind === 'mount')) this.opts.audio.want(ENGINE_SOUNDS);
         }
         // The characters' files first, from here (the map asks for its props and every gun as it builds): prepareMatch.
@@ -3439,6 +3462,8 @@ export class GameSession {
           }
           // A new match with another weather (the host's Host tab: it waits for the next match).
           if (this.map) this.applyWeather(msg.rules, this.map);
+          // And another day cycle (the Host tab's Day cycle, played from the restart or the next round on this map).
+          if (this.map) this.applyDayCycle(msg.rules, this.map);
         }
         break;
       case 'pong':
@@ -3674,6 +3699,45 @@ export class GameSession {
     this.rlLater = null;
     this.endLoading();
     this.opts.transport.sendReady();
+  }
+
+  /**
+   * The day cycle (game/dayCycleView.ts): the time from the match clock (the snapshots' tick: every player the same,
+   * no extra traffic), night sight for a character that sees in the dark, and at dusk and dawn the ambience bed for the
+   * hour (the woods' crickets after dark): the old bed fades out as the new one fades in.
+   */
+  private updateDayCycle(now: number): void {
+    const dc = this.view.dayCycle;
+    if (!dc || !this.map) return;
+    const tick = this.interp.renderTick(now);
+    if (!Number.isFinite(tick)) return;
+    dc.seesInDark = dc.testSeesInDark ?? (!this.spectator && seesInDark(this.looks.get(this.slot)));
+    dc.update(Math.max(0, tick) / TICK_RATE, now);
+    const dark = cricketsAt(dc.sunHours);
+    if (this.ambienceDark !== null && dark !== this.ambienceDark) {
+      this.ambienceDark = dark;
+      const bed = new AmbienceBed(this.opts.audio, { ...this.map, timeOfDay: dc.sunHours });
+      if (bed.id !== this.ambience?.id) {
+        this.ambience?.stop();
+        this.ambience = bed;
+      }
+    }
+  }
+
+  /**
+   * The match's day cycle changed on this map (the host's rules for a restart or the next round: no new welcome).
+   * Before, only the welcome set the cycle up, so a cycle the host chose for the next match never moved the sun.
+   */
+  private applyDayCycle(rules: MatchRules, map: MapDocument): void {
+    const sky = resolveBackdrop(map).sky;
+    const minutes = matchDayCycle(rules, map, sky);
+    const start = cycleStartHours(map, sky);
+    const dayStart = minutes > 0 && start !== null ? start : null;
+    this.view.changeDayCycle(dayStart !== null ? { start: dayStart, minutes } : null);
+    // (The bed playing is the map's time's, the cycle's start: updateDayCycle swaps it when the clock crosses dusk or dawn.)
+    if (dayStart !== null && this.dayStart === null) this.ambienceDark = cricketsAt(dayStart);
+    if (dayStart === null) this.ambienceDark = null;
+    this.dayStart = dayStart;
   }
 
   /** The weapon set's guns (a host switched sets mid-match), loaded in the background. */
@@ -4839,6 +4903,7 @@ export class GameSession {
     // Fires crackle, gas hisses, a gravity field pulls and a flare burns while they last (their makers' active sounds).
     if (!document.hidden) this.activeSound.update(this.zones, shells, this.view.cameraPosition(), performance.now());
     else this.activeSound.stop();
+    this.updateDayCycle(now);
     if (!document.hidden) this.ambience?.update(this.view.weather.current, this.view.weather.stats.shelter, performance.now());
     if (this.mounts) {
       const manned = this.seat ? this.mounts.mounts.get(this.seat[0]) : undefined;

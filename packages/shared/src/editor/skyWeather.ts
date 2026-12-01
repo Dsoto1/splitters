@@ -1,5 +1,6 @@
 import type { MapDocument } from '../map/schema.ts';
 import { TIME_OF_DAY_STEP, wrapHours } from '../map/timeOfDay.ts';
+import { cleanDayCycle } from '../map/dayCycle.ts';
 import { cleanWeather, weatherActive, type MapWeather } from '../map/weather.ts';
 import type { EditCommand } from './commands.ts';
 
@@ -25,4 +26,9 @@ export function setWeatherCommand(doc: MapDocument, patch: Partial<MapWeather>):
   const round = (v: number) => Math.round(v * 100) / 100;
   const after: MapWeather = { fall: next.fall, amount: round(next.amount), wind: round(next.wind), fog: round(next.fog) };
   return { kind: 'setWeather', before: doc.weather ?? null, after: weatherActive(after) ? after : null };
+}
+
+/** Set the map's day cycle (minutes a whole day; null or off: the time fixed for the match). */
+export function setDayCycleCommand(doc: MapDocument, minutes: number | null): EditCommand {
+  return { kind: 'setDayCycle', before: doc.dayCycle ?? null, after: minutes === null ? null : cleanDayCycle(minutes) };
 }

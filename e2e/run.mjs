@@ -4093,6 +4093,10 @@ async function editorSkyWeatherChecks(browser) {
   check(noon.doc === 12 && noon.y < -0.85 && Math.abs(noon.x) < 0.01, `the Noon preset puts the sun high in the south (${JSON.stringify(noon)})`);
   await page.click('.ed-tod-preset[data-hours="22"]');
   await shot('time-night');
+  // Day cycle (map/dayCycle.ts): beside the time, one undo step; off leaves no key.
+  await page.click('#ed-daycycle [data-value="24"]');
+  const cyc = await page.evaluate(() => ({ doc: window.__editor.doc.dayCycle ?? null, undo: window.__editor.history.undoLabel ?? null }));
+  check(cyc.doc === 24 && /Day cycle 24 min/.test(cyc.undo ?? ''), `Map properties: Day cycle 24 min sets the map's cycle (${JSON.stringify(cyc)})`);
   // Weather: rain, harder, windy, fog; each one step, drawn in the view.
   await page.click('#ed-weather-fall [data-value="rain"]');
   const slide = (id, v) =>
@@ -4125,9 +4129,57 @@ async function editorSkyWeatherChecks(browser) {
     await frames(page, 6);
     const inPlay = await page.evaluate(() => ({ weather: window.__cs.view.weather.current, stats: { ...window.__cs.view.weather.stats }, sun: window.__cs.view.scene.getLightByName('sun')?.diffuse.toHexString().toLowerCase() }));
     check(inPlay.weather.fall === 'rain' && inPlay.weather.amount === 1 && inPlay.stats.particles > 0 && inPlay.sun === '#9fb8ff', `a match starts with the map's weather and time of day (${JSON.stringify(inPlay)})`);
+    await dayCycleChecks(page);
   }
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
   await page.context().close();
+}
+
+/**
+ * The day cycle in play (map/dayCycle.ts, game/dayCycleView.ts), on the map TEST plays at 22:00 with a 24 min cycle:
+ * the clock runs from the map's time on the match's tick and the sun moves in steps, each one redraw of the static
+ * shadows; at dawn the lit windows and outdoor lamps ease off, at dusk on; night sight eases in only for a character
+ * that sees in the dark, and only in the dark. Waits on conditions (the clock moved on with a test offset).
+ */
+async function dayCycleChecks(page) {
+  const read = () =>
+    page.evaluate(() => {
+      const dc = window.__cs.view.dayCycle;
+      if (!dc) return null;
+      const sun = window.__cs.view.scene.getLightByName('sun');
+      return { start: dc.start, minutes: dc.minutes, sun: +dc.sunHours.toFixed(3), look: +dc.lookHours.toFixed(3), steps: dc.stats.steps, redraws: dc.stats.shadowRedraws, stepMs: dc.stats.stepMs.slice(-3).map((x) => +x.toFixed(2)), lights: dc.lights, glow: dc.glow, sight: dc.nightSight, dir: sun ? +sun.direction.x.toFixed(4) : null, exposure: window.__cs.view.scene.imageProcessingConfiguration.exposure };
+    });
+  const first = await read();
+  check(!!first && first.start === 22 && first.minutes === 24 && first.lights && first.glow === 1, `the match plays the map's day cycle from its time, lights on at night (${JSON.stringify(first)})`);
+  if (!first) return;
+  // The next step (5 s of match): the sun moves, one more shadow redraw.
+  const stepped = await page.waitForFunction((n) => (window.__cs.view.dayCycle?.stats.steps ?? 0) > n, first.steps, { timeout: T(30000) }).then(() => read(), () => null);
+  check(!!stepped && stepped.sun > first.sun && stepped.redraws === stepped.steps, `every 5 s the sun steps on, one shadow redraw a step (${JSON.stringify(stepped)})`);
+  // Dawn: the clock put on to 06:30 (8.5 h of game: 510 s at 24 min).
+  await page.evaluate(() => (window.__cs.view.dayCycle.offsetSeconds += 510));
+  const dawn = await page.waitForFunction(() => window.__cs.view.dayCycle?.lights === false && window.__cs.view.dayCycle.glow === 0, null, { timeout: T(30000) }).then(() => read(), () => null);
+  check(!!dawn && dawn.sun > 6 && dawn.sun < 9.5 && dawn.dir < -0.3, `at dawn the lights are off, the sun up from the east (${JSON.stringify(dawn)})`);
+  // Dusk: on to 18:20, then one step across 18:22: the lights ease on (never at once).
+  await page.evaluate(() => (window.__cs.view.dayCycle.offsetSeconds += (18.3 - window.__cs.view.dayCycle.sunHours) * 60));
+  await page.waitForFunction(() => window.__cs.view.dayCycle && window.__cs.view.dayCycle.sunHours > 18.2 && window.__cs.view.dayCycle.sunHours < 18.375, null, { timeout: T(30000) }).catch(() => {});
+  await page.evaluate(() => (window.__cs.view.dayCycle.offsetSeconds += 5));
+  const easing = await page.waitForFunction(() => window.__cs.view.dayCycle?.lights === true && window.__cs.view.dayCycle.glow > 0, null, { timeout: T(30000) }).then(() => read(), () => null);
+  check(!!easing && easing.glow < 1, `at dusk the lights come on, eased (${JSON.stringify(easing)})`);
+  const lit = await page.waitForFunction(() => window.__cs.view.dayCycle?.glow === 1, null, { timeout: T(30000) }).then(() => read(), () => null);
+  check(!!lit, `the lights are full on a few seconds later (${JSON.stringify(lit)})`);
+  // Night sight: at 23:00 for a character that sees in the dark, eased in; none for one that doesn't.
+  await page.evaluate(() => {
+    const dc = window.__cs.view.dayCycle;
+    dc.offsetSeconds += (23 - dc.sunHours) * 60;
+    dc.testSeesInDark = false;
+  });
+  const dark = await page.waitForFunction(() => window.__cs.view.dayCycle?.sunHours > 22.9 && window.__cs.view.dayCycle.lookHours > 22.9, null, { timeout: T(30000) }).then(() => read(), () => null);
+  check(!!dark && dark.sight === 0, `no night sight for a character that doesn't see in the dark (${JSON.stringify(dark)})`);
+  await page.evaluate(() => (window.__cs.view.dayCycle.testSeesInDark = true));
+  const rising = await page.waitForFunction(() => window.__cs.view.dayCycle?.nightSight > 0, null, { timeout: T(30000) }).then(() => read(), () => null);
+  const full = await page.waitForFunction(() => window.__cs.view.dayCycle?.nightSight === 1, null, { timeout: T(30000) }).then(() => read(), () => null);
+  check(!!rising && !!full && rising.sight < 1 && full.exposure > dark.exposure, `night sight eases in for a character that sees in the dark (${JSON.stringify({ rising, full })})`);
+  await page.evaluate(() => (window.__cs.view.dayCycle.testSeesInDark = null));
 }
 
 /**
@@ -13460,7 +13512,7 @@ const FLASHING_PARTS = {
   flashing2: { night: ['muzzle', 'pair', 'jackpot', 'fight', 'rankup', 'glint'] },
   flashing3: { night: ['rain', 'snow', 'loot', 'fixtures', 'status', 'bolts'] },
   flashing4: { night: ['blood', 'alarm'], day: ['lowhealth', 'scope', 'frozen'] },
-  flashing5: { day: ['shelves', 'tunnel', 'lootlight', 'hitkick', 'powerups', 'inside'] },
+  flashing5: { day: ['shelves', 'tunnel', 'lootlight', 'hitkick', 'powerups', 'inside', 'dusk'] },
 };
 
 /**
@@ -13488,10 +13540,11 @@ const FLASHING_DAY = {
       for (const [i, [item, x, z]] of [['ammo_light', -25.2, -24.2], ['armor_small', -23.6, -24.2], ['health_small', -25.2, -25.8], ['weapon_rifle', -23.6, -25.8]].entries()) entities.push({ id: `day_pickup_${i}`, kind: 'pickup', item: `core.${item}`, position: [x, 0.1, z], respawnSeconds: null });
       // A row of ten stocked shop shelves (the `shelves` moment: no pop between their near and far looks as you walk up).
       for (let i = 0; i < 10; i++) entities.push({ id: `day_shelf_${i}`, kind: 'prop', model: 'kit.shelf.gondola', position: [-34 + 2 * i, 0, 38], yaw: 0, scale: 1, solid: true, tint: null });
-      const ok = ed.run('Flicker check day scene', { kind: 'batch', commands: [{ kind: 'addTiles', tiles }, { kind: 'addEntities', entities }] });
-      return { ok, tiles: ed.doc.classicStructure.tiles.filter((t) => t.id.startsWith('day_')).length, lights: ed.doc.entities.filter((e) => e.id.startsWith('day_light_')).length, pickups: ed.doc.entities.filter((e) => e.id.startsWith('day_pickup_')).length, shelves: ed.doc.entities.filter((e) => e.id.startsWith('day_shelf_')).length, sky: ed.doc.backdrop?.sky ?? 'day' };
+      // A slow day cycle (96 min: the sun steps every 5 s, a few degrees an hour), for the `dusk` moment.
+      const ok = ed.run('Flicker check day scene', { kind: 'batch', commands: [{ kind: 'addTiles', tiles }, { kind: 'addEntities', entities }, { kind: 'setDayCycle', before: null, after: 96 }] });
+      return { cycle: ed.doc.dayCycle ?? null, ok, tiles: ed.doc.classicStructure.tiles.filter((t) => t.id.startsWith('day_')).length, lights: ed.doc.entities.filter((e) => e.id.startsWith('day_light_')).length, pickups: ed.doc.entities.filter((e) => e.id.startsWith('day_pickup_')).length, shelves: ed.doc.entities.filter((e) => e.id.startsWith('day_shelf_')).length, sky: ed.doc.backdrop?.sky ?? 'day' };
     }),
-  made: (m) => m.ok && m.tiles === 5 && m.lights === 3 && m.pickups === 4 && m.shelves === 10 && m.sky !== 'night',
+  made: (m) => m.ok && m.cycle === 96 && m.tiles === 5 && m.lights === 3 && m.pickups === 4 && m.shelves === 10 && m.sky !== 'night',
   moments: ({ page, stage, step, frameMs, blast }) => {
     // Sprinting (8 m/s): out over the first second, back in over the second.
     const zAt = (f) => (f < 30 ? -13 - (8 * f) / 30 : -21 + (8 * (f - 30)) / 30);
@@ -13698,6 +13751,29 @@ const FLASHING_DAY = {
         at: Object.fromEntries(Array.from({ length: 10 }, (_, k) => [2 + k * 6, () => page.evaluate((side) => window.__cs.view.hitKick(1, side), k % 2 ? 1 : -1)])),
         seen: () => page.evaluate(() => ({ kick: !!window.__cs.view.hitKickState })),
         sees: (_on, s) => s.kick,
+      },
+      // Dusk under the day cycle (map/dayCycle.ts, game/dayCycleView.ts), the hardest it comes: the clock jumps four
+      // hours (17:30 to 21:30, as a tab that slept comes back) and the whole sunset glides by in a second and a half, the
+      // sky and light to night, the tunnel's outdoor lamp and lit windows easing on, and night sight easing in (you play
+      // a character that sees in the dark). Out on the white tiles looking at the tunnel mouth and the open sky.
+      {
+        name: 'dusk',
+        label: 'dusk under the day cycle: four hours of sunset gliding by in 1.5 s, lamps easing on, night sight easing in',
+        weapon: 'core.arc_caster',
+        me: [-24.4, 0, -20.7],
+        look: { yaw: Math.PI * 0.75, pitch: 0.05 },
+        bots: [],
+        before: () =>
+          page.evaluate(() => {
+            const dc = window.__cs.view.dayCycle;
+            dc.testSeesInDark = true;
+            dc.snapNext = true;
+            dc.offsetSeconds += ((((17.5 - dc.sunHours) % 24) + 24) % 24) * 4 * 60;
+          }),
+        at: { 2: () => page.evaluate(() => (window.__cs.view.dayCycle.offsetSeconds += 4 * 4 * 60)) },
+        seen: () => page.evaluate(() => ({ sun: +window.__cs.view.dayCycle.sunHours.toFixed(2), look: +window.__cs.view.dayCycle.lookHours.toFixed(2), lights: window.__cs.view.dayCycle.lights, glow: +window.__cs.view.dayCycle.glow.toFixed(2), sight: +window.__cs.view.dayCycle.nightSight.toFixed(2) })),
+        sees: (_on, s) => s.sun > 21 && s.sun < 22 && s.lights && s.glow > 0 && s.sight > 0,
+        after: () => page.evaluate(() => (window.__cs.view.dayCycle.testSeesInDark = null)),
       },
     ];
   },
@@ -18160,6 +18236,28 @@ async function charactermanagerFlow(browser) {
   const removed = await page.waitForFunction(() => window.__characterManager.edits()['core.khan']?.remove?.replacement === 'core.caesar' && !!document.querySelector('#cm-list section[data-row="removed"] .cm-card[data-look="core.khan"] .cm-badge.removed'), null, { timeout: T(5000) }).then(() => true, () => false);
   check(removed, 'Mark for removal moves it to "Marked for removal", naming who plays instead');
 
+  // The Portrait tab (loaded when opened): pick a look, turn and zoom it, the previews follow, the framing is kept.
+  await page.click('#cm-tabs button[data-tab="portrait"]');
+  await page.click('#cm-list .cm-card[data-look="core.mei"]');
+  const portraitReady = await page.waitForFunction(() => window.__portraitTab?.ready() && /Lancer Mei/.test(document.getElementById('cmp-title')?.textContent ?? '') && !!window.__portraitTab.framing(), null, { timeout: T(90000) }).then(() => true, () => false);
+  const before = portraitReady ? await page.evaluate(() => ({ hash: window.__portraitTab.previewHash(), framing: window.__portraitTab.framing(), large: document.getElementById('cmp-large').width, tile: document.getElementById('cmp-large').parentElement.getBoundingClientRect().width, small: document.getElementById('cmp-small').parentElement.getBoundingClientRect().width })) : null;
+  check(portraitReady && before?.large === 256 && Math.round(before.tile) === 120 && Math.round(before.small) === 46 && before.framing.pose === 'idle', `the Portrait tab draws the picked look and its previews at Character Select's sizes (${JSON.stringify(before)})`);
+  if (portraitReady) {
+    const box = await page.locator('#cmp-view').boundingBox();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width / 2 + 60, box.y + box.height / 2 + 12, { steps: 4 });
+    await page.mouse.up();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.wheel(0, -240);
+    const moved = await page.waitForFunction((h) => {
+      const e = window.__characterManager.edits()['core.mei']?.portrait;
+      return window.__portraitTab.previewHash() !== h.hash && !!e && e.yaw !== h.framing.yaw && e.distance < h.framing.distance - 0.05 && /Your framing/.test(document.getElementById('cmp-state').textContent) && !!document.querySelector('#cm-list .cm-card[data-look="core.mei"] .cm-badge.edited');
+    }, before, { timeout: T(30000) }).then(() => true, () => false);
+    check(moved, `dragging turns it and the wheel zooms: the preview changes and the framing is kept as an edit (${JSON.stringify(await page.evaluate(() => window.__characterManager.edits()['core.mei']))})`);
+  }
+  await page.click('#cm-tabs button[data-tab="details"]');
+
   await page.click('#cm-send');
   await page.waitForSelector('#cm-send-dialog #cm-copy', { timeout: T(5000) });
   await page.click('#cm-send-dialog #cm-copy');
@@ -18172,11 +18270,13 @@ async function charactermanagerFlow(browser) {
     cs = null;
   }
   const e = cs?.characters?.['core.abe'];
+  const framed = cs?.characters?.['core.mei']?.portrait;
+  check(!!framed && framed.pose === 'idle' && framed.distance < 1 && Array.isArray(framed.offset) && /a portrait framing/.test(await page.evaluate(() => document.getElementById('cm-send-dialog').textContent)), `the change set carries the portrait entry (${JSON.stringify(framed)})`);
   check(cs?.format === 'tiletrigger.character-edits' && cs.version === 1 && e?.name === 'E2E Lincoln' && e.size === 'small' && e.movement === 'floater' && e.was?.name === 'Abraham Lincoln' && e.was?.size === 'large' && cs.characters['core.khan']?.remove?.replacement === 'core.caesar' && cs.rows?.legends?.[0] === legends[1], `Send → Copy gives the change set (${text.slice(0, 400)})`);
   if (cs) {
     const { applyChangeSet } = await import('../tools/content/apply-character-edits.mjs');
     const r = applyChangeSet(cs, { write: false });
-    check(r.problems.length === 0 && r.summary.some((l) => /E2E Lincoln.*size large → small.*blood red → stone.*voice by its body → deep.*movement walker → floater/.test(l)) && r.summary.some((l) => /core\.khan.*removed; plays core\.caesar/.test(l)) && r.summary.some((l) => /Legends row/.test(l)), `the repo tool takes it (checked, nothing written): ${JSON.stringify(r.problems.length ? r.problems : r.summary)}`);
+    check(r.problems.length === 0 && r.summary.some((l) => /E2E Lincoln.*size large → small.*blood red → stone.*voice by its body → deep.*movement walker → floater/.test(l)) && r.summary.some((l) => /core\.khan.*removed; plays core\.caesar/.test(l)) && r.summary.some((l) => /Legends row/.test(l)) && r.summary.some((l) => /core\.mei.*portrait framing: yaw/.test(l)), `the repo tool takes it (checked, nothing written): ${JSON.stringify(r.problems.length ? r.problems : r.summary)}`);
   }
   await page.click('#cm-send-dialog #cm-send-close');
 
@@ -18184,6 +18284,15 @@ async function charactermanagerFlow(browser) {
   await page.reload({ waitUntil: 'domcontentloaded' });
   const kept = await page.waitForFunction(() => window.__characterManager?.edits()['core.abe']?.name === 'E2E Lincoln' && window.__characterManager.rows().legends && !!document.querySelector('#cm-list .cm-card[data-look="core.abe"] .cm-badge.edited'), null, { timeout: T(60000) }).then(() => true, () => false);
   check(kept, 'the edits and the row order are still there after a reload');
+
+  // Reset to automatic takes the framing away again (Lancer Mei has none in the game).
+  await page.click('#cm-list .cm-card[data-look="core.mei"]');
+  await page.click('#cm-tabs button[data-tab="portrait"]');
+  await page.waitForFunction(() => window.__portraitTab?.ready() && !document.getElementById('cmp-auto').disabled, null, { timeout: T(90000) }).catch(() => {});
+  await page.click('#cmp-auto');
+  const auto = await page.waitForFunction(() => window.__characterManager.edits()['core.mei'] === undefined && /Automatic framing/.test(document.getElementById('cmp-state').textContent), null, { timeout: T(30000) }).then(() => true, () => false);
+  check(auto, 'Reset to automatic takes the portrait framing out of the edits');
+  await page.click('#cm-tabs button[data-tab="details"]');
 
   // A phone: the list and the view stack, nothing wider than the screen.
   await page.setViewportSize({ width: 390, height: 844 });
@@ -18989,6 +19098,23 @@ async function hostcontrolsFlow(browser) {
   const pendingNow = await page.evaluate(() => window.__cs.host()?.pending);
   const footNow = await page.evaluate(() => ({ disabled: document.getElementById('hc-apply').disabled, changes: document.getElementById('hc-changes').textContent }));
   check(applied && restartFeed && !Object.keys(pendingNow ?? {}).length && footNow.disabled && footNow.changes === 'No changes', `Restart with these starts the match over with the new score limit (${JSON.stringify({ score: await sim(page, (m) => m.rules.scoreLimit), restartFeed, pending: pendingNow, foot: footNow })})`);
+  // Day cycle from the Host tab (owner, 2026-12-01: "i set the map to 24 min day cycle and nothing seemed to move"): a
+  // restart on the same map brings no new welcome, so the view takes the new cycle from the rules and the sun moves.
+  const cycleOff = await page.evaluate(() => window.__cs.view.dayCycle === null);
+  await page.evaluate(() => {
+    document.querySelector('#arcade-daycycle [data-value="24"]').click();
+    document.getElementById('hc-apply').click();
+  });
+  const cycleOn = await page.waitForFunction(() => window.__cs.rules()?.dayCycle === 24 && window.__cs.view.dayCycle?.minutes === 24, null, { timeout: T(10000) }).then(() => true, () => false);
+  const sunDir = () => page.evaluate(() => {
+    const d = window.__cs.view.scene.getLightByName('sun')?.direction;
+    return { steps: window.__cs.view.dayCycle?.stats.steps ?? 0, hours: window.__cs.view.dayCycle?.sunHours ?? null, d: d ? [d.x, d.y, d.z] : null };
+  });
+  const sun0 = await sunDir();
+  await page.waitForFunction((n) => (window.__cs.view.dayCycle?.stats.steps ?? 0) > n, sun0.steps, { timeout: T(30000) }).catch(() => {});
+  const sun1 = await sunDir();
+  const turned = !!(sun0.d && sun1.d) && Math.hypot(sun1.d[0] - sun0.d[0], sun1.d[1] - sun0.d[1], sun1.d[2] - sun0.d[2]) > 1e-4;
+  check(cycleOff && cycleOn && sun1.steps > sun0.steps && turned && sun1.hours !== sun0.hours, `the Host tab's Day cycle 24 min, applied with a restart on the same map, moves the sun (${JSON.stringify({ cycleOff, cycleOn, sun0, sun1 })})`);
   // Its countdown first: End match ends a match in play. The match's own phase first: the page can still show the
   // phase from before the restart for a moment on a loaded machine, then its countdown.
   await simWait(page, (m) => m.phase === 'playing', null, T(30000));

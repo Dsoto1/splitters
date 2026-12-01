@@ -120,6 +120,11 @@ export interface CharacterLook {
   tier?: CharacterTier;
   /** What kind of creature it is, for its bots' names (NAME_THEMES in botNames.ts); absent: its group's. */
   nameTheme?: string;
+  /**
+   * Sees in the dark (owner, 2026-11-29 and 2026-12-01; `seesInDark` in its manifest, the Character Manager's field):
+   * night sight when the day cycle brings the dark (botThemes.ts seesInDark). Absent: by its name theme.
+   */
+  seesInDark?: boolean;
   /** Its own character stats (sim/characterStats.ts; `stats` in its manifest): each left out is its size class's. */
   stats?: Partial<CharacterStats>;
 }
