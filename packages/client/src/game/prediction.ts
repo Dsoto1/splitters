@@ -133,6 +133,9 @@ const STANCE_SPREAD = [1, 0.7, 0.5] as const;
  * predicted cosmetically, for instant tracers, viewmodel kick and HUD ammo;
  * the server stays authoritative for hits, ammo and reloads.
  */
+/** How long (ms) the step back to where the host ended the match is eased over (LocalPlayer.halt). */
+export const HALT_EASE_MS = 250;
+
 export class LocalPlayer {
   state: MoveState = { pos: { x: 0, y: 0, z: 0 }, velY: 0, grounded: false };
   alive = false;
@@ -329,12 +332,56 @@ export class LocalPlayer {
    * so without blending the camera and your third-person body step instead of gliding.
    * `alpha` is how far into the next tick (0..1); big jumps (respawns, teleports) snap.
    */
-  renderPos(alpha: number): Vec3 {
+  renderPos(alpha: number, now = performance.now()): Vec3 {
     const p = this.prevPos;
-    const c = this.state.pos;
+    const c = this.eased(this.state.pos, now);
     if (!p || Math.hypot(c.x - p.x, c.y - p.y, c.z - p.z) > 2) return c;
     const k = Math.min(1, Math.max(0, alpha));
     return { x: p.x + (c.x - p.x) * k, y: p.y + (c.y - p.y) * k, z: p.z + (c.z - p.z) * k };
+  }
+
+  /**
+   * The match is over (owner, 2026-11-29: "when the game ends it seems to freeze and stutter… it lags movement but tugs
+   * us back in place"). From the end signal (a snapshot in intermission) the host takes no more input, so neither does
+   * prediction: no move, no shot, nothing kept to replay; the inputs it predicted past the host's last tick are dropped,
+   * and the step back to where the host ended you is eased out over HALT_EASE_MS instead of snapped. `resume` with the
+   * next round (or any phase but intermission).
+   */
+  halt(): void {
+    if (this.halted) return;
+    this.halted = true;
+    this.haltFrom = { ...this.state.pos };
+    this.burstLeft = 0;
+    this.windup = 0;
+  }
+
+  resume(): void {
+    this.halted = false;
+    this.haltFrom = null;
+    this.halt0 = null;
+  }
+
+  /** Whether the match's end has stopped prediction (halt). */
+  get stopped(): boolean {
+    return this.halted;
+  }
+
+  private halted = false;
+  /** Where prediction had you when it halted, until the first reconcile after it eases from there (`halt0`). */
+  private haltFrom: Vec3 | null = null;
+  private halt0: { off: Vec3; at: number } | null = null;
+
+  /** `pos` plus what is left of the halt's ease (the predicted overshoot, fading out). */
+  private eased(pos: Vec3, now: number): Vec3 {
+    const e = this.halt0;
+    if (!e) return pos;
+    const t = (now - e.at) / HALT_EASE_MS;
+    if (t >= 1) {
+      this.halt0 = null;
+      return pos;
+    }
+    const k = 1 - t * t * (3 - 2 * t);
+    return { x: pos.x + e.off.x * k, y: pos.y + e.off.y * k, z: pos.z + e.off.z * k };
   }
 
   /** Where your eyes are (they drop when you crouch or go prone, and lean out with a peek, as the host has them: eyePoint). */
@@ -401,6 +448,12 @@ export class LocalPlayer {
     this.prevPos = { ...this.state.pos };
     let shot: PredictedShot | null = null;
     let shot2: PredictedShot | null = null;
+    if (this.halted) {
+      // The match is over (halt): the input still goes out (the host's idle rules read it), but nothing moves or
+      // fires, and nothing is kept to replay (the host won't apply it).
+      this.predTick++;
+      return { input, shot, shot2, absorbed };
+    }
     if (this.alive) {
       if (weapon && weapon !== this.held && this.inventory.has(weapon)) {
         this.held = weapon;
@@ -850,7 +903,8 @@ export class LocalPlayer {
     this.alive = server.alive === 1;
     this.health = server.hp;
     this.armor = server.ar;
-    this.pending = this.pending.filter((i) => i.seq > ack);
+    // (After the match's end the host applies nothing more: nothing is kept to replay, halt.)
+    this.pending = this.halted ? [] : this.pending.filter((i) => i.seq > ack);
     if (this.vehicle && me?.vp && me.vp[0] === this.vehicle.mount) this.vehicle.reconcile(me.vp, this.pending);
     if (me) {
       this.inventory = new Map(me.inv.map(([code, mag, reserve, alt, heat]) => [code, [mag, reserve, alt ?? 0, heat ?? 0]]));
@@ -935,6 +989,17 @@ export class LocalPlayer {
     for (const seq of this.sprintAfter.keys()) if (seq < ack) this.sprintAfter.delete(seq);
     this.predTick = t;
     const err = distance(before, this.state.pos);
+    // Halted: the step back from where prediction had you to where the host ended you, eased out (not counted as a
+    // correction); a big one (a respawn, a teleport) snaps.
+    if (this.haltFrom) {
+      const from = this.haltFrom;
+      this.haltFrom = null;
+      const off = { x: from.x - this.state.pos.x, y: from.y - this.state.pos.y, z: from.z - this.state.pos.z };
+      const far = Math.hypot(off.x, off.y, off.z);
+      this.halt0 = this.alive && far > 0.001 && far < 2 ? { off, at: performance.now() } : null;
+      this.prevPos = null;
+      return;
+    }
     if (wasAlive && this.alive && err > 0.01) {
       this.corrections++;
       this.lastCorrection = err;

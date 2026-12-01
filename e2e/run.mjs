@@ -16028,10 +16028,14 @@ async function progressionFlow(browser) {
   check(inPlay.hidden, `no progress shows during play (${JSON.stringify(inPlay)})`);
   // A long intermission, so the checks have time (the page's own copy of the rules too: its rotation moves on after it).
   await page.evaluate(() => void (window.__cs.rules().intermissionTicks = 60 * 600));
-  await sim(page, (m) => {
-    m.rules.intermissionTicks = 60 * 600;
-    m.endMatch();
-  });
+  // A graceful end (owner, 2026-11-29: "when the game ends it seems to freeze and stutter specifically if im moving or
+  // shooting when it ends… it lags movement but tugs us back in place"): the match ends while you run and shoot.
+  await gracefulEnd(page, () =>
+    sim(page, (m) => {
+      m.rules.intermissionTicks = 60 * 600;
+      m.endMatch();
+    }),
+  );
   const boardFirst = await page.waitForFunction(() => {
     const sb = document.getElementById('scoreboard');
     return sb && !sb.hidden ? { progress: !document.getElementById('match-progress')?.hidden } : null;
@@ -16103,6 +16107,56 @@ async function progressionFlow(browser) {
   check(gone, 'the screen goes when the intermission ends');
   await context.close();
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
+}
+
+/**
+ * A graceful end (owner, 2026-11-29; QUEUE "A graceful match end"): the match ends (`end`) while you run forward with
+ * the trigger held. From the end signal prediction stops (LocalPlayer.halt): you come to rest where the host ended you
+ * with no step back bigger than a running frame's (no rubber band) and stay there; no round goes off after it; and no
+ * frame around the end takes much longer than the frames before it (nothing loaded or built on that frame).
+ */
+async function gracefulEnd(page, end) {
+  await page.evaluate(() => {
+    window.__autoInput = { forward: 1, buttons: 2 };
+    const rec = (window.__endRec = []);
+    const step = (t) => {
+      const cs = window.__cs;
+      const d = cs?.drawn?.();
+      if (cs?.local && d) rec.push({ t, x: d.x, z: d.z, phase: cs.phase(), stopped: cs.local.stopped, mag: cs.local.inventory.get(cs.local.held)?.[0] ?? null });
+      if (!window.__endRecStop) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  });
+  // Running and shooting for a moment (frames to compare with), then the end.
+  await page.waitForFunction(() => window.__endRec.length >= 20, null, { timeout: T(90000) });
+  await end();
+  const ended = await page.waitForFunction(() => {
+    const r = window.__endRec;
+    const i = r.findIndex((f) => f.phase === 'intermission');
+    return i >= 0 && r.length >= i + 30;
+  }, null, { timeout: T(120000) }).then(() => true, () => false);
+  const rec = await page.evaluate(() => {
+    window.__endRecStop = true;
+    window.__autoInput = { buttons: 0 };
+    return window.__endRec;
+  });
+  const host = await sim(page, (_m, me) => ({ x: me.move.pos.x, z: me.move.pos.z }));
+  const at = rec.findIndex((f) => f.phase === 'intermission');
+  const step = (i) => Math.hypot(rec[i].x - rec[i - 1].x, rec[i].z - rec[i - 1].z);
+  const dts = rec.slice(1).map((f, i) => f.t - rec[i].t);
+  const before = dts.slice(Math.max(0, at - 31), at - 1).sort((a, b) => a - b);
+  const median = before[Math.floor(before.length / 2)] ?? 0;
+  const run = Math.max(...Array.from({ length: Math.max(0, at - 2) }, (_, k) => step(k + 2)).slice(-20), 0);
+  const after = Array.from({ length: rec.length - at - 1 }, (_, k) => step(at + 1 + k));
+  const worstStep = Math.max(...after, 0);
+  const last = rec[rec.length - 1];
+  const settled = Math.max(...after.slice(-15), 0);
+  const worstFrame = Math.max(...dts.slice(Math.max(0, at - 3), at + 30));
+  const shotsAfter = rec.slice(at + 5).some((f) => f.mag !== null && rec[at + 4] && f.mag < rec[at + 4].mag);
+  const info = { at, frames: rec.length, run: +run.toFixed(3), worstStep: +worstStep.toFixed(3), settled: +settled.toFixed(4), off: +Math.hypot(last.x - host.x, last.z - host.z).toFixed(3), median: +median.toFixed(1), worstFrame: +worstFrame.toFixed(1), stopped: rec.slice(at).every((f) => f.stopped) };
+  check(ended && run > 0.02 && info.stopped && worstStep <= run + 0.05 && settled < 0.002 && info.off < 0.05, `a match ending while you run and shoot: prediction stops on the end signal and you come to rest where the host ended you, no step back bigger than a running frame's (${JSON.stringify(info)})`);
+  check(ended && !shotsAfter, `no round goes off after the match's end (mags ${JSON.stringify(rec.slice(at, at + 40).map((f) => f.mag))})`);
+  check(ended && worstFrame <= Math.max(4 * median, 250), `the end's frames take about as long as the frames before (the worst ${info.worstFrame} ms, the median before ${info.median} ms)`);
 }
 
 /**

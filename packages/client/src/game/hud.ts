@@ -1422,6 +1422,15 @@ export class Hud {
   }
   private boardAt = 0;
 
+  /**
+   * The end-of-match board built before it is needed (a graceful end, owner 2026-11-29): drawn into while still hidden
+   * in the match's last seconds, so the end's frame only fills it in rather than building it.
+   */
+  prewarmScoreboard(scores: readonly ScoreEntry[], localSlot: number): void {
+    if (!this.scoreboard.hidden) return;
+    this.board.render(this.boardData(scores, localSlot, true));
+  }
+
   /** Your profile card under the board (game/profileCard.ts; not on the pause menu's): `refresh` patches it as the board redraws. */
   setProfileCard(card: { el: HTMLElement; refresh(final: boolean): void } | null): void {
     this.card = card;
