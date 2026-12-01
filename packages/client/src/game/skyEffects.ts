@@ -145,15 +145,48 @@ export class SkyEffects {
     private readonly quality: GraphicsQuality,
   ) {}
 
-  apply(doc: MapDocument, backdrop: Backdrop, sky: SkyDefinition): void {
+  /** The mist's colour (the sky's horizon; the day cycle moves it) and how thick it is. */
+  private readonly mistColor = new Color3();
+  private mist = 0;
+  /** The sun's disc (high's shafts): its material, to colour as the day cycle moves. */
+  private discMat: StandardMaterial | null = null;
+
+  /**
+   * `cycle`: the match's day cycle is on (game/dayCycleView.ts): on High the shafts are made whatever the sky starts
+   * as, and retime turns them up and down with the sun.
+   */
+  apply(doc: MapDocument, backdrop: Backdrop, sky: SkyDefinition, cycle = false): void {
     this.dispose();
     if (this.quality === 'low') return;
     const mist = backdrop.mist ?? 0;
+    this.mist = 0;
+    this.mistColor.copyFrom(Color3.FromHexString(sky.horizon));
     if (mist > 0 && sky.id !== 'space') {
-      if (this.quality === 'high') this.addFog(doc, mist, Color3.FromHexString(sky.horizon));
-      else this.foldMist(mist, Color3.FromHexString(sky.horizon));
+      this.mist = mist;
+      if (this.quality === 'high') this.addFog(doc, mist, this.mistColor);
+      else this.foldMist(mist, this.mistColor.clone());
     }
-    if (this.quality === 'high' && SUNNY.has(sky.id) && sky.light.elevation < 75) this.addRays(sky);
+    if (this.quality === 'high' && sky.id !== 'space' && (cycle || (SUNNY.has(sky.id) && sky.light.elevation < 75))) {
+      this.addRays(sky);
+      if (cycle) this.retime(sky, true);
+    }
+  }
+
+  /**
+   * The day cycle moved the sky: the mist takes the new horizon's colour (Medium's mist goes back on the haze the
+   * backdrop just set afresh), and the shafts show only while a low sun shines (as apply chooses them), in its colour.
+   * `refold`: the backdrop set the haze afresh (each step), so Medium's mist is added again.
+   */
+  retime(sky: SkyDefinition, refold: boolean): void {
+    if (this.quality === 'low') return;
+    this.mistColor.copyFrom(Color3.FromHexString(sky.horizon));
+    if (this.quality !== 'high' && this.mist > 0 && refold) this.foldMist(this.mist, this.mistColor.clone());
+    if (this.rays && this.discMat) {
+      const shines = SUNNY.has(sky.id) && sky.light.elevation < 75;
+      this.rays.exposure = shines ? 0.2 * Math.min(1, sky.light.sun / 0.6) : 0;
+      this.discMat.emissiveColor = Color3.FromHexString(sky.light.sunColor);
+      this.rays.mesh.setEnabled(shines);
+    }
   }
 
   dispose(): void {
@@ -166,6 +199,7 @@ export class SkyEffects {
     if (this.observer) this.scene.onBeforeRenderObservable.remove(this.observer);
     if (this.depth) this.scene.disableDepthRenderer(this.camera);
     this.fog = this.rays = this.depth = null;
+    this.discMat = null;
     this.observer = null;
   }
 
@@ -232,6 +266,7 @@ export class SkyEffects {
     mat.disableLighting = true;
     mat.emissiveColor = Color3.FromHexString(sky.light.sunColor);
     disc.material = mat;
+    this.discMat = mat;
     const rays = new VolumetricLightScatteringPostProcess('sunRays', { postProcessRatio: 1, passRatio: 0.5 }, this.camera, disc, 64, Texture.BILINEAR_SAMPLINGMODE, this.scene.getEngine(), false, this.scene);
     rays.exposure = 0.2;
     rays.decay = 0.965;
