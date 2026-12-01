@@ -2669,7 +2669,7 @@ export const SET_PIECE_DEFS: readonly SetPieceDefinitionInput[] = [
       { kind: 'block', name: 'Turret merlon (north)', position: [2.95, 13.4, 10.125], size: [0.838, 0.6, 0.35], material: { role: 'stone' }, yaw: 0 },
       { kind: 'block', name: 'Turret slit (north)', position: [1.94, 3, 10.95], size: [0.06, 1.1, 0.16], material: 'core.pbr_marble_black' },
       { kind: 'block', name: 'Turret slit (north)', position: [1.94, 7, 10.95], size: [0.06, 1.1, 0.16], material: 'core.pbr_marble_black' },
-      { kind: 'block', name: 'Front wall (over the narthex)', position: [3.72, 8, 4], size: [0.5, 4.3, 12], material: { role: 'stone' } },
+      { kind: 'block', name: 'Front wall (over the narthex)', position: [3.72, 4.85, 4], size: [0.5, 7.45, 12], material: { role: 'stone' } },
       { kind: 'block', name: 'Front string course', position: [3.7, 12.3, 4], size: [0.54, 0.12, 12], material: { role: 'trim' } },
       { kind: 'block', name: 'Front merlon', position: [3.72, 12.42, -1.4], size: [0.5, 0.6, 1], material: { role: 'stone' } },
       { kind: 'block', name: 'Front merlon', position: [3.72, 12.42, 0.9], size: [0.5, 0.6, 1], material: { role: 'stone' } },
