@@ -56,6 +56,7 @@ Everything else keeps its place below these.
 
 ## Ready to land
 (`branch · green sha · run`; the next train takes them all in this order)
+- `wip/day-cycle-default` · 43ac0a65d · 46745512145 (maps cycle over 24 min by default; Off stored as 0; owner 2026-12-01)
 
 
 (Landed today and earlier: see "Done (last week)".)
