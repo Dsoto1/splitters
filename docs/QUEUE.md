@@ -270,6 +270,7 @@ Everything else keeps its place below these.
 - L · ? · **Horde rework** (owner, 2026-11-30: "Horde ... is hardly built out at all, practically unplayable (npcs are dumb, not fun, use dummy skins, not properly set up for any map: they spawned outside the map, nobody could shoot them, they did nothing). Put that mode on backburner until we can actually flesh it out."): smart bots, real character skins, spawns set up inside each map, then bring it back (take it out of `HIDDEN_MODES` in shared sim/rules.ts; its sim, unit tests and the `horde` e2e's test-hook part stay).
 
 ## Done (last week)
+- **2026-12-01** train check/train-20261201-172756 (a46d9340, run 46703482544), landed by CI (autoland) for splitters22 (lane B).
 - **2026-12-01** train check/train-20261201-160710 (6283f2aa, run 46687376521), landed by CI (autoland) for splitters lead: `wip/day-cycle` (Day cycle; no map format number; touches session/view/host rules: see HANDOFF); `wip/vex-rerig` (Vex Scrapjaw rebuilt from the owner's re-rig: the right ankle joint back in the shin).
 - **2026-12-01** train check/train-20261201-135300 (8b980101, run 46661157265), landed by CI (autoland) for splitters22 (lane B).
 - **2026-12-01** train check/train-20261201-125942 (94161f65, run 46652018862), landed by CI (autoland) for splitters22 (lane B).
