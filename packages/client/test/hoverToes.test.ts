@@ -9,7 +9,7 @@ import '@babylonjs/core/Animations/animatable';
 import { Matrix, Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { Skeleton } from '@babylonjs/core/Bones/skeleton';
 import { Bone } from '@babylonjs/core/Bones/bone';
-import { CharacterAnimator } from '../src/game/characterAnimator.ts';
+import { CharacterAnimator, HOVER_POSES } from '../src/game/characterAnimator.ts';
 import type { CharacterInstance, Clip } from '../src/content/characters.ts';
 
 /**
@@ -127,13 +127,15 @@ describe('floaters point their toes down (owner, 2026-11-28)', () => {
   });
 
   it('jets under the feet (thrusters): legs nearly straight and together, soles flat to the ground', () => {
-    // Whatever the clips do with the legs (here knees bent 0.4 rad): straight down under the hips, the soles level.
+    // Whatever the clips do with the legs (here knees bent 0.4 rad): straight down under the hips, the soles level
+    // (Botboy's boots rise toward the toes past a flat foot's ankle-to-ball line, so the toes go HOVER_POSES' 0.42 rad
+    // further down: owner, 2026-12-01, "level them back out").
     const { scene, run } = body('hover', 'thrusters', 0.4);
     const up = run(3);
+    const down = HOVER_POSES.thrusters[2];
     expect(Math.abs(up.straight)).toBeLessThan(0.08);
     expect(Math.abs(up.knee)).toBeLessThan(0.15);
-    expect(Math.abs(up.flat)).toBeLessThan(0.03);
-    expect(Math.abs(up.toes)).toBeLessThan(0.03);
+    expect(Math.abs(up.toes - down)).toBeLessThan(0.03);
     expect(up.feet).toBeLessThan(up.hips - 0.01);
     // Seated, the clips' bent knees again.
     expect(Math.abs(run(3, { seated: true }).straight)).toBeGreaterThan(0.2);
@@ -144,7 +146,7 @@ describe('floaters point their toes down (owner, 2026-11-28)', () => {
     // The bound rig's toe line slopes atan(0.03 / 0.06) below level with the sole flat.
     const slope = Math.atan2(0.03, 0.06);
     const jets = body('hover', 'thrusters', 0.4, true);
-    expect(Math.abs(jets.run(3).toes - slope)).toBeLessThan(0.03);
+    expect(Math.abs(jets.run(3).toes - slope - HOVER_POSES.thrusters[2])).toBeLessThan(0.03);
     jets.scene.dispose();
     const dangle = body('hover', undefined, 0, true);
     const up = dangle.run(3);
