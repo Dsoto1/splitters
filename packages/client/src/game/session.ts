@@ -276,6 +276,7 @@ import { topScorer } from '../audio/announcer.ts';
 import { LowHealthWarning } from './lowHealth.ts';
 import { WeatherAudio } from './weatherAudio.ts';
 import { ActiveSounds, AmbienceBed, ENGINE_SOUNDS, EngineSounds } from './loopAudio.ts';
+import { ListenerRoom, ROOM, RoomCache } from '../audio/roomEcho.ts';
 import { footstepSoundId, impactSoundId, impactStyle, rangeEffects } from './fxMap.ts';
 import { ScenarioState } from './scenarioState.ts';
 import { VISUAL_EVENTS } from './snapshotMerge.ts';
@@ -510,6 +511,11 @@ export class GameSession {
   private readonly activeSound: ActiveSounds;
   private readonly engineSound: EngineSounds;
   private ambience: AmbienceBed | null = null;
+  /** The listener's room and the rooms sounds come from (audio/roomEcho.ts): the indoor bed and the room echoes. */
+  readonly listenerRoom = new ListenerRoom((at) => this.view.roomShape(at));
+  /** Tests: hear the room from here instead of from the camera (the e2e flow walks the ear in and out of a room). */
+  roomEar: Vec3 | null = null;
+  private readonly rooms = new RoomCache((at) => this.view.roomShape(at));
   /** The day cycle's start hour (null: no cycle) and whether its bed is the night's now (null: no cycle). */
   private dayStart: number | null = null;
   private ambienceDark: boolean | null = null;
@@ -1394,7 +1400,14 @@ export class GameSession {
       return impactSoundId(struck ? impactStyle(struck).sound : 'hard');
     };
     // Footsteps sound like what's underfoot (the surface's recorded steps: concrete, metal, wood, grass, dirt, gravel, snow).
-    this.sfx.roofOver = (at) => this.view.roofOver(at);
+    // Interiors (audio/roomEcho.ts): what sounds under a roof rings in that room's echo, small or large; yours in the
+    // room you're in. The rooms of sounds are probed on a 2 m grid and kept a little while.
+    this.sfx.roomAt = (at) => this.rooms.sizeAt(at, performance.now());
+    this.opts.audio.roomEcho = (_id, at) => {
+      if (!at) return this.listenerRoom.size;
+      const ear = this.opts.audio.earAt;
+      return Math.abs(at.x - ear.x) + Math.abs(at.z - ear.z) > ROOM.far ? null : this.rooms.sizeAt(at, performance.now());
+    };
     this.sfx.stepSound = (at) => {
       const under = this.view.surfaceUnder(at);
       return under ? footstepSoundId(under) : 'footstep';
@@ -2648,6 +2661,7 @@ export class GameSession {
     this.activeSound.stop();
     this.engineSound.stop();
     this.ambience?.stop();
+    this.opts.audio.roomEcho = null;
     this.opts.audio.stopAll();
     this.modeHud?.dispose();
     this.forts?.dispose();
@@ -2800,8 +2814,11 @@ export class GameSession {
         // Under a day cycle the bed is the one for the clock's hour (crickets after dark; updateDayCycle swaps it).
         this.ambienceDark = this.dayStart !== null ? cricketsAt(this.dayStart) : null;
         this.ambience = new AmbienceBed(this.opts.audio, this.dayStart !== null ? { ...loaded.map, timeOfDay: this.dayStart } : loaded.map);
+        this.rooms.clear();
+        this.listenerRoom.reset();
         if (typeof this.opts.audio.want === 'function') {
-          if (this.ambience.id) this.opts.audio.want([this.ambience.id]);
+          // The outdoor bed and the map's indoor bed (Interiors), loaded for this match only.
+          this.opts.audio.want(this.ambience.ids);
           // (Both of the cycle's beds, the day's and the night's, load with the match.)
           if (this.dayStart !== null) for (const h of [0, 12]) {
             const id = new AmbienceBed(this.opts.audio, { ...loaded.map, timeOfDay: h }).id;
@@ -2918,7 +2935,7 @@ export class GameSession {
         // Hosting since before the match had loaded (Host this map, a handoff, a map change): list it now that it can be.
         if (this.peerHost) this.updateListing();
         this.updateOnline();
-        (window as unknown as { __cs: unknown }).__cs = { slot: this.slot, hud: this.hud, renderer: this.opts.rendererKind, local: this.local, view: this.view, input: this.input, wheel: this.wheel, orderWheel: this.orderWheel, squad: () => ({ led: this.squadLed, order: this.squadOrder, hud: this.squadHud.current }), mode: this.modeHud, transport: this.opts.transport, mounts: this.mounts, forts: this.forts, phase: () => this.phase, rideView: () => this.rideView, host: () => this.hostState, rules: () => this.rules, roulette: () => this.rouletteHud?.debug(), awards: () => this.awardsHud?.debug(), vote: () => this.voteHud?.debug() ?? null, showAwards: (aw: MatchAward[]) => this.awardsHud?.show(aw), heavyOverlay: () => this.hud.heavyOverlay(), lowHealth: () => ({ level: this.lowHealth.level, edge: this.hud.lowHealthOverlay().opacity, hold: this.holdUse ? { kind: this.holdUse.kind, done: this.holdUse.done, total: this.holdUse.total } : null }), rouletteGlow: () => this.rouletteHud?.glowOverlay() ?? null, rouletteHold: (on: boolean) => void (this.rouletteHud && (this.rouletteHud.hold = on)), jackpotGlow: () => this.testJackpot(), timeLeft: () => this.timeLeft, drawn: () => this.drawnPos, map: loaded.map.metadata.id, spec: () => this.specState(), spectate: (on: boolean) => this.setSpectating(on), thirdPerson: () => this.thirdPerson, tpAim: () => this.tpAim, viewTick: () => this.interp.renderTick(), lifeKills: this.lifeKills, damageNumbers: this.damageNumbers, spray: this.spray, career: () => this.careerTally, scope: () => ({ scoped: this.scopedNow, zoom: this.zoomLevel, fov: this.fov, breath: { ...this.breath }, eyeBox: { ...this.eyeBox }, glints: this.view.glints.shown }), roster: () => this.lastRoster, opticPick: () => this.drawOpticPick(), attachPick: () => this.drawAttachmentPicks(), captions: () => this.captions.debug(), captionsHud: this.captions, chatBox: this.chatBox, mutes: this.mutes, chatHeard: () => this.chatHeard, scores: () => this.scores, sfx: this.sfx, pings: () => this.pings };
+        (window as unknown as { __cs: unknown }).__cs = { slot: this.slot, hud: this.hud, renderer: this.opts.rendererKind, local: this.local, view: this.view, input: this.input, wheel: this.wheel, orderWheel: this.orderWheel, squad: () => ({ led: this.squadLed, order: this.squadOrder, hud: this.squadHud.current }), mode: this.modeHud, transport: this.opts.transport, mounts: this.mounts, forts: this.forts, phase: () => this.phase, rideView: () => this.rideView, host: () => this.hostState, rules: () => this.rules, roulette: () => this.rouletteHud?.debug(), awards: () => this.awardsHud?.debug(), vote: () => this.voteHud?.debug() ?? null, showAwards: (aw: MatchAward[]) => this.awardsHud?.show(aw), heavyOverlay: () => this.hud.heavyOverlay(), lowHealth: () => ({ level: this.lowHealth.level, edge: this.hud.lowHealthOverlay().opacity, hold: this.holdUse ? { kind: this.holdUse.kind, done: this.holdUse.done, total: this.holdUse.total } : null }), rouletteGlow: () => this.rouletteHud?.glowOverlay() ?? null, rouletteHold: (on: boolean) => void (this.rouletteHud && (this.rouletteHud.hold = on)), jackpotGlow: () => this.testJackpot(), timeLeft: () => this.timeLeft, drawn: () => this.drawnPos, map: loaded.map.metadata.id, spec: () => this.specState(), spectate: (on: boolean) => this.setSpectating(on), thirdPerson: () => this.thirdPerson, tpAim: () => this.tpAim, viewTick: () => this.interp.renderTick(), lifeKills: this.lifeKills, damageNumbers: this.damageNumbers, spray: this.spray, career: () => this.careerTally, scope: () => ({ scoped: this.scopedNow, zoom: this.zoomLevel, fov: this.fov, breath: { ...this.breath }, eyeBox: { ...this.eyeBox }, glints: this.view.glints.shown }), roster: () => this.lastRoster, opticPick: () => this.drawOpticPick(), attachPick: () => this.drawAttachmentPicks(), captions: () => this.captions.debug(), captionsHud: this.captions, chatBox: this.chatBox, mutes: this.mutes, chatHeard: () => this.chatHeard, scores: () => this.scores, sfx: this.sfx, pings: () => this.pings, interiors: () => ({ inside: this.listenerRoom.inside, level: this.listenerRoom.level, size: this.listenerRoom.size, beds: this.ambience?.ids ?? [], outdoor: this.ambience?.outdoorGain ?? 0, indoor: this.ambience?.indoorGain ?? 0, indoorPlaying: !!this.ambience?.indoorPlaying }), roomEar: (at: Vec3 | null) => void (this.roomEar = at) };
         this.opts.onReady?.();
         if (this.opts.greeting) this.hud.showMessage(this.opts.greeting, 6);
         void this.prepareMatch();
@@ -4904,7 +4921,8 @@ export class GameSession {
     if (!document.hidden) this.activeSound.update(this.zones, shells, this.view.cameraPosition(), performance.now());
     else this.activeSound.stop();
     this.updateDayCycle(now);
-    if (!document.hidden) this.ambience?.update(this.view.weather.current, this.view.weather.stats.shelter, performance.now());
+    this.listenerRoom.update(this.roomEar ?? this.view.cameraPosition(), performance.now());
+    if (!document.hidden) this.ambience?.update(this.view.weather.current, this.view.weather.stats.shelter, this.listenerRoom.level, performance.now());
     if (this.mounts) {
       const manned = this.seat ? this.mounts.mounts.get(this.seat[0]) : undefined;
       this.hud.setVehicle(manned?.alive ? { name: manned.def.displayName, pct: manned.health, burning: manned.def.kind === 'vehicle' && mountDamageState(manned.health / 100, manned.burning) === 'burning' } : null);

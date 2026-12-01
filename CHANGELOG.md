@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- **Interiors sound like interiors.** Under a roof every shot, footstep, reload and impact (yours too) rings in the room's echo, a short one in rooms and corridors and a long dark one in halls, gyms and hangars; MapMaker's Ambience has an Indoors bed (office hum, hall, cellar drips, hangar) that fades in as you walk inside while the outdoor bed fades down. St. Jasper's buildings play the Hall bed.
 - **Fixed: a day cycle picked in the Host tab now moves the sun** after the restart (or the next round) on the same map; before, only a new map started it.
 - **Frame each character's portrait yourself.** The Character Manager has a Portrait tab: turn, zoom and move the character in a live view, pick a pose, see the picture at Character Select's sizes, and send the framing with your other character changes (or reset it to automatic).
 - **The owner's character names and sizes of 2026-12-01.** About 45 characters renamed (Lenny Peelington is George Michael, Swish Holloway is Swisher Sweets, The Dapper is Dapper Dan, Newt Calloway is D-Newts, the T-TreeFittys are T-350s…), four made large (Swisher Sweets, Crushinator, Quartzanox, Kix Vantharr), the Celestial Knight and the Sun Priest float, and the rows in the owner's order.
