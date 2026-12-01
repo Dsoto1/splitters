@@ -105,6 +105,7 @@ An owner and team tool beside the character viewer (`?mode=characters&view=manag
 2. **Row**: its group (Character Select's rows; Soldiers & Spies asks for Army or Agency). Its variants move with it.
 3. **Order**: drag its card within its row (or Earlier / Later). The row's order becomes one list in `CHARACTER_NEIGHBOURS` (looks.ts).
 4. **Size** (small, standard, large), **blood**, **voice** (by its body, man, woman, deep, high, child, elder, robot, creature, spirit, silent: kept as `voice` in its manifest for the character voices to come; nothing speaks yet) and **movement**: walker (walks), floater (hovers clear of the ground, `locomotion: hover`), glider (rolls or glides on what it has, `locomotion: roll`).
+   **Bot names** (its `nameTheme`: what kind of creature its bots are named as, the name themes of botThemes.ts, or By its row) and its **bio** (Character Select's line about it, 1-200 characters) (2026-12-01: Vex Scrapjaw made a robot through the page).
 5. **Variants**: make it a variant of a character in the same row (its label on the variant picker; the base gets "Classic" until named), or a character of its own again.
 6. **Mark for removal**, naming who plays instead (a saved pick, setup or map naming it plays that one); undo with Keep it.
 7. **Note** for the team; **Reset** one, or **Reset all**.

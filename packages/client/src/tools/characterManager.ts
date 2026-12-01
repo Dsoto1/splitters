@@ -13,13 +13,13 @@ import { ModelLibrary } from '../content/models.ts';
 import { CharacterAnimator, type MotionState } from '../game/characterAnimator.ts';
 import { SHIPPED_PORTRAITS } from '../frontend/portraitIndex.ts';
 import { MOVEMENTS, MOVEMENT_LABELS, SIZES, TEXT_LIMITS, VOICES, VOICE_LABELS, type CharacterEdit } from '../../../../tools/content/character-edits-format.mjs';
-import { BLOODS, BRANCHES, CHARACTERS, GROUPS, ROW_LABELS, changeSet, finals, loadState, rowsView, saveState, tidy, variantsOf, type Edits, type Rows } from './characterManagerData.ts';
+import { BLOODS, BRANCHES, CHARACTERS, GROUPS, NAME_THEME_CHOICES, ROW_LABELS, changeSet, finals, loadState, rowsView, saveState, tidy, variantsOf, type Edits, type Rows } from './characterManagerData.ts';
 
 /**
  * The owner's Character Manager (docs/FEATURES.md, "Character Manager"; `?mode=characters&view=manage`, loaded only
  * when opened): every character by its Character Select row, with its picture; the picked one turned round in 3D,
  * holding a weapon. The owner edits name, row (and Soldiers' branch), order in its row (drag, or Earlier / Later),
- * size, blood, voice, movement (walker / floater / glider), variants, and marks it for removal (naming who plays
+ * size, blood, voice, bot names (name theme), bio, movement (walker / floater / glider), variants, and marks it for removal (naming who plays
  * instead). Edits stay in this browser until sent; Send changes makes one JSON change set (Download, Copy) that
  * `node tools/content/apply-character-edits.mjs` applies in the repo. The page itself changes nothing in the game.
  * `window.__characterManager` reads it in tests.
@@ -365,6 +365,8 @@ export async function openCharacterManager(engine: AbstractEngine, canvas: HTMLC
       <label>Size <select id="cm-size">${SIZES.map((s) => opt(s, s[0]!.toUpperCase() + s.slice(1), s === f.size)).join('')}</select>${was('size')}</label>
       <label>Blood <select id="cm-blood">${BLOODS.map((b) => opt(b, b[0]!.toUpperCase() + b.slice(1), b === f.blood)).join('')}</select>${was('blood')}</label>
       <label>Voice <select id="cm-voice">${VOICES.map((v) => opt(v, VOICE_LABELS[v] ?? v, v === (f.voice ?? 'auto'))).join('')}</select>${was('voice', VOICE_LABELS[c.voice ?? 'auto'])}<small>Kept for the character voices to come: nothing speaks yet.</small></label>
+      <label>Bot names <select id="cm-name-theme">${opt('auto', 'By its row', !f.nameTheme)}${NAME_THEME_CHOICES.map((t) => opt(t.id, t.label, t.id === f.nameTheme)).join('')}</select>${was('nameTheme', NAME_THEME_CHOICES.find((t) => t.id === c.nameTheme)?.label ?? 'by its row')}<small>What kind of creature its bots are named as.</small></label>
+      <label>Bio <textarea id="cm-bio" maxlength="${TEXT_LIMITS.bio}">${esc(f.bio)}</textarea>${was('bio')}<small>Character Select's line about it.</small></label>
       <label>Movement <select id="cm-movement">${MOVEMENTS.map((m) => opt(m, MOVEMENT_LABELS[m], m === f.movement)).join('')}</select>${was('movement')}</label>
       <label>Variant of <select id="cm-variant-of">${opt('', '(a character of its own)', !f.variantOf)}${bases.map((b) => opt(b.look, b.name, b.look === f.variantOf)).join('')}${f.variantOf && !bases.some((b) => b.look === f.variantOf) ? opt(f.variantOf, all.get(f.variantOf)?.name ?? f.variantOf, true) : ''}</select>${was('variantOf')}</label>
       <label>Variant label <input id="cm-variant" maxlength="${TEXT_LIMITS.variant}" value="${esc(f.variant ?? '')}" placeholder="${f.variantOf || kids.length ? 'needed' : 'only with variants'}">${was('variant')}${kids.length ? `<small>Its variants: ${kids.map((k) => esc(all.get(k)!.name)).join(', ')}</small>` : ''}</label>
@@ -389,6 +391,8 @@ export async function openCharacterManager(engine: AbstractEngine, canvas: HTMLC
     else if (t.id === 'cm-size') change(look, (e) => ({ ...e, size: v as CharacterEdit['size'] }));
     else if (t.id === 'cm-blood') change(look, (e) => ({ ...e, blood: v }));
     else if (t.id === 'cm-voice') change(look, (e) => ({ ...e, voice: v }));
+    else if (t.id === 'cm-name-theme') change(look, (e) => ({ ...e, nameTheme: v }));
+    else if (t.id === 'cm-bio') change(look, (e) => ({ ...e, bio: v }));
     else if (t.id === 'cm-movement') change(look, (e) => ({ ...e, movement: v as CharacterEdit['movement'] }));
     else if (t.id === 'cm-variant-of') {
       change(look, (e) => ({ ...e, variantOf: v || null, ...(v && !finals(edits).get(look)!.variant ? { variant: 'Variant' } : {}) }));
@@ -448,6 +452,8 @@ export async function openCharacterManager(engine: AbstractEngine, canvas: HTMLC
       if (e.group !== undefined) parts.push(`row ${ROW_LABELS[e.group] ?? e.group}`);
       if (e.branch) parts.push(`branch ${e.branch}`);
       for (const k of ['size', 'blood', 'voice', 'movement'] as const) if (e[k] !== undefined) parts.push(`${k} ${e[k]}`);
+      if (e.nameTheme !== undefined) parts.push(`bot names ${e.nameTheme}`);
+      if (e.bio !== undefined) parts.push('a new bio');
       if (e.variantOf !== undefined) parts.push(e.variantOf ? `a variant of ${CHARACTERS.get(e.variantOf)?.name ?? e.variantOf}` : 'its own character');
       if (e.variant !== undefined) parts.push(e.variant ? `variant label "${e.variant}"` : 'no variant label');
       if (e.note) parts.push('a note');

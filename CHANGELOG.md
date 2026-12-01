@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- **Vex Scrapjaw is a robot.** He sparks and leaks oil instead of bleeding, his bots carry robot names, and his bio says what he is.
 - **The menu's size check counts what players download.** CI fails only over the menu's gzip budget (810 kB); over the raw total (2835 kB) it prints a warning.
 - **St. Jasper's chapel rebuilt from the owner's photo.** A tall crenellated west front with a deep porch, a broad three-lancet window, a square tower and an eight-sided turret; a three-storey nave with tall stained windows seen inside and out, the rear gallery over the entrance up two spiral stairs, a chancel, and an open lean-to aisle along the south side; Memorial Hall's roofs are solid now (new set pieces Chapel West Front and Chapel Lean-to Aisle; a Height option on the chapel pieces).
 - **St. Jasper's corner, gate tower and north end from the owner's photos.** DeKoven's gate tower is a five-storey block with its turrets above it; its north end has windows on every floor and a crenellated entrance bay with the notice kiosk and a bin beside it; a small hooded door at the foot of the DeKoven–Welles corner and a spruce in the court (new set piece options: Gate Tower Tower, Stair End Bay End front, Entrance Porch Head and Small door beside).

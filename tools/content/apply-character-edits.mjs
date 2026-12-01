@@ -10,7 +10,8 @@
 // bots' and the NPC roles' names, variants and their bases, rows), then every manifest check
 // (tools/content/character-manifests.mjs) on the manifests as the set would leave them, and writes nothing if anything
 // is wrong. Then it writes:
-//   content/characters/<id>.json              name, group, branch, size, blood, voice, locomotion, variant, variantOf
+//   content/characters/<id>.json              name, group, branch, size, blood, voice, nameTheme, bio, locomotion, variant,
+//                                             variantOf
 //   packages/shared/src/content/looks.ts      CHARACTER_NEIGHBOURS (a dragged row becomes one list in the owner's order),
 //                                             RETIRED_LOOKS (a removed look → its replacement; older entries that led
 //                                             to it lead to the replacement, one step), NPC_ONLY_PLAYS
@@ -27,7 +28,7 @@ import { existsSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync 
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { keepFormat } from './json-keep-format.mjs';
-import { BLOOD, BRANCHES, COLLECTIONS, GROUPS, isPlayable, isQueued, listProblems, manifestProblems } from './character-manifests.mjs';
+import { BLOOD, BRANCHES, COLLECTIONS, GROUPS, NAME_THEMES, isPlayable, isQueued, listProblems, manifestProblems } from './character-manifests.mjs';
 import { CHANGE_SET_FORMAT, MOVEMENT_LOCOMOTION, botNames, editedInfo, movementOf, rowOf, validateChangeSet } from './character-edits-format.mjs';
 
 export { botNames };
@@ -95,6 +96,8 @@ export const infoOf = (m, retired = new Set()) => ({
   size: m.size ?? 'standard',
   blood: m.blood,
   voice: m.voice ?? null,
+  nameTheme: m.nameTheme ?? null,
+  bio: m.bio ?? '',
   movement: movementOf(m.locomotion),
   variant: m.variant ?? null,
   variantOf: m.variantOf ?? null,
@@ -109,7 +112,7 @@ export function context(repo) {
   const reserved = new Map();
   for (const n of repo.bots) reserved.set(n.toLowerCase(), `a bot's name (botNames.ts)`);
   for (const n of repo.npcLabels) reserved.set(n.toLowerCase(), `an NPC role's name (content/npcs.json)`);
-  return { characters, groups: GROUPS, branches: BRANCHES, bloods: BLOOD, reserved, rows: [...GROUPS, ...COLLECTIONS, 'experimental'] };
+  return { characters, groups: GROUPS, branches: BRANCHES, bloods: BLOOD, nameThemes: NAME_THEMES, reserved, rows: [...GROUPS, ...COLLECTIONS, 'experimental'] };
 }
 
 /** Put `key` into an object before the first of `before` it has (or at the end), keeping the other keys' order. */
@@ -159,6 +162,14 @@ export function applyToManifest(file, e) {
   if (to.voice !== was.voice) {
     lines.push(`voice ${was.voice ?? 'by its body'} → ${to.voice ?? 'by its body'}`);
     f = to.voice ? withKey(f, 'voice', to.voice, ['nameTheme', 'bio', 'body']) : without(f, 'voice');
+  }
+  if (to.nameTheme !== was.nameTheme) {
+    lines.push(`name theme ${was.nameTheme ?? "its row's"} → ${to.nameTheme ?? "its row's"}`);
+    f = to.nameTheme ? withKey(f, 'nameTheme', to.nameTheme, ['bio', 'body']) : without(f, 'nameTheme');
+  }
+  if (to.bio !== was.bio) {
+    lines.push(`bio "${to.bio}"`);
+    f = withKey(f, 'bio', to.bio, ['body']);
   }
   if (to.movement !== was.movement) {
     lines.push(`movement ${was.movement} → ${to.movement}`);

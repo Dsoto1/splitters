@@ -14,6 +14,8 @@
 //         "size": "small" | "standard" | "large",
 //         "blood": "red",                                BLOOD_KINDS
 //         "voice": "deep",                               VOICES below ("auto": by its body)
+//         "nameTheme": "robot",                          the kind of creature its bots are named as (NAME_THEMES; "auto": its row's)
+//         "bio": "One or two lines.",                    Character Select's line about it, 1-200 characters
 //         "movement": "walker" | "floater" | "glider",   walks; floats clear of the ground (hover); glides on what it has (roll)
 //         "variant": "Label" | null,                     its label on a variant picker (null: none)
 //         "variantOf": "core.<base>" | null,             a variant of that base look (null: a character of its own)
@@ -27,8 +29,8 @@
 
 export const CHANGE_SET_FORMAT = 'tiletrigger.character-edits';
 export const CHANGE_SET_VERSION = 1;
-export const TEXT_LIMITS = { name: 24, variant: 20, note: 1000 };
-export const EDIT_KEYS = ['name', 'group', 'branch', 'size', 'blood', 'voice', 'movement', 'variant', 'variantOf', 'remove', 'note', 'was'];
+export const TEXT_LIMITS = { name: 24, variant: 20, note: 1000, bio: 200 };
+export const EDIT_KEYS = ['name', 'group', 'branch', 'size', 'blood', 'voice', 'nameTheme', 'bio', 'movement', 'variant', 'variantOf', 'remove', 'note', 'was'];
 export const SIZES = ['small', 'standard', 'large'];
 /** How a character gets about, by the page's names, and the manifest's `locomotion` for each (walker: none). */
 export const MOVEMENTS = ['walker', 'floater', 'glider'];
@@ -91,6 +93,8 @@ export function editedInfo(info, e) {
   if (e.size !== undefined) out.size = e.size;
   if (e.blood !== undefined) out.blood = e.blood;
   if (e.voice !== undefined) out.voice = e.voice === 'auto' ? null : e.voice;
+  if (e.nameTheme !== undefined) out.nameTheme = e.nameTheme === 'auto' ? null : e.nameTheme;
+  if (typeof e.bio === 'string' && e.bio.trim()) out.bio = e.bio.trim().replace(/\s+/g, ' ');
   if (e.movement !== undefined) out.movement = e.movement;
   if (e.variant !== undefined) out.variant = e.variant === null ? null : String(e.variant).trim();
   if (e.variantOf !== undefined) out.variantOf = e.variantOf;
@@ -109,9 +113,9 @@ export function rowOf(c) {
 
 /**
  * Check a change set against the game as it is (`ctx`):
- *   characters  Map<look id, CharacterInfo>: { id, name, group, branch, collection, tier, size, blood, voice, movement,
- *               variant, variantOf, npcOnly, playable }
- *   groups, branches (group of each: { army: 'soldiers' }), bloods: the lists the manifests may name
+ *   characters  Map<look id, CharacterInfo>: { id, name, group, branch, collection, tier, size, blood, voice, nameTheme,
+ *               bio, movement, variant, variantOf, npcOnly, playable }
+ *   groups, branches (group of each: { army: 'soldiers' }), bloods, nameThemes: the lists the manifests may name
  *   reserved    Map<lower-case name, what has it> (bots' and NPC roles' names; a character's own current name is fine)
  *   rows        string[]: the section ids a row may name
  * Returns { problems, warnings }; any problem and the repo tool writes nothing.
@@ -162,6 +166,8 @@ export function validateChangeSet(cs, ctx) {
     if (e.size !== undefined && !SIZES.includes(e.size)) problems.push(`${at}.size: ${SIZES.join(', ')}`);
     if (e.blood !== undefined && !ctx.bloods.includes(e.blood)) problems.push(`${at}.blood: one of ${ctx.bloods.join(', ')}`);
     if (e.voice !== undefined && !VOICES.includes(e.voice)) problems.push(`${at}.voice: one of ${VOICES.join(', ')}`);
+    if (e.nameTheme !== undefined && e.nameTheme !== 'auto' && !(ctx.nameThemes ?? []).includes(e.nameTheme)) problems.push(`${at}.nameTheme: one of auto, ${(ctx.nameThemes ?? []).join(', ')}`);
+    if (e.bio !== undefined && (typeof e.bio !== 'string' || !e.bio.trim() || e.bio.trim().length > TEXT_LIMITS.bio || CONTROL.test(e.bio.replace(/\s/g, ' ')))) problems.push(`${at}.bio: 1-${TEXT_LIMITS.bio} characters`);
     if (e.movement !== undefined && !MOVEMENTS.includes(e.movement)) problems.push(`${at}.movement: ${MOVEMENTS.join(', ')}`);
     if (e.variant !== undefined && e.variant !== null && (typeof e.variant !== 'string' || !e.variant.trim() || e.variant.trim().length > TEXT_LIMITS.variant || CONTROL.test(e.variant))) problems.push(`${at}.variant: a label of 1-${TEXT_LIMITS.variant} characters, or null (none)`);
     if (e.variantOf !== undefined && e.variantOf !== null && (typeof e.variantOf !== 'string' || !LOOK.test(e.variantOf))) problems.push(`${at}.variantOf: a base look (core.<name>), or null`);
