@@ -57,6 +57,7 @@ Everything else keeps its place below these.
 ## Ready to land
 (`branch · green sha · run`; the next train takes them all in this order)
 
+- `wip/fixes-20261203b` · 4bbbfb0b9 · run 46625606068 (fix batch 12-03: the menu's raw size limit a warning; Vex Scrapjaw a robot, part 1: oil, robot bot names and bio through the Character Manager, which gained Bot names and Bio; his right leg diagnosed, not built)
 
 (Landed today and earlier: see "Done (last week)".)
 
