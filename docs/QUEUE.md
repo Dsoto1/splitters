@@ -57,7 +57,6 @@ Everything else keeps its place below these.
 ## Ready to land
 (`branch · green sha · run`; the next train takes them all in this order)
 
-- `wip/fixes-20261202` · db4e1f86c · run 46571335391 (fix batch 12-02: Horde off the menu, the seven ambience picks, the Battle Axe a shotgun first, Botboy's level feet, a graceful match end, five flaky e2e checks root-caused, the Character Select bowed-leg fix from `wip/fixes-20261203`)
 - ~~`wip/stjohns-7c-rest` · 52c48eb2~~ **withdrawn (owner, 2026-11-30): doesn't match the photos (the notice board is in the wrong place, the entrance juts out, Welles's new 'door' may be windows); lane B is redoing it against the real photos. Don't land.**
 
 (Landed today and earlier: see "Done (last week)".)
@@ -269,6 +268,7 @@ Everything else keeps its place below these.
 - L · ? · **Horde rework** (owner, 2026-11-30: "Horde ... is hardly built out at all, practically unplayable (npcs are dumb, not fun, use dummy skins, not properly set up for any map: they spawned outside the map, nobody could shoot them, they did nothing). Put that mode on backburner until we can actually flesh it out."): smart bots, real character skins, spawns set up inside each map, then bring it back (take it out of `HIDDEN_MODES` in shared sim/rules.ts; its sim, unit tests and the `horde` e2e's test-hook part stay).
 
 ## Done (last week)
+- **2026-12-01** fix batch 12-02 (`wip/fixes-20261202`, db4e1f86c, run 46571335391, green first try), landed alone by hand by the splitters lead: Horde off the menu, the owner's seven ambience picks, the Battle Axe a shotgun first, Botboy's level feet, a graceful match end, five flaky e2e checks root-caused, the Character Select bowed legs (Elder Tomo; from `wip/fixes-20261203`).
 - **2026-12-01** catch-up train `check/catchup-1130` (2edcfe72, run 46538490421, green first try), landed by hand by the splitters lead: the menu slimmed (`wip/menu-slim`: the weapon table behind `import()`, menu 2833 → 2753 kB raw with everything below), new guns #28–#36 (`wip/new-guns-1`, codes 73–81, icons), post-match progression and unlocks (`wip/unlocks`, supersedes `wip/progression`), floaters' legs and toes (`wip/hover-toes`; Botboy thrusters, Vanguard keeps her model).
 - **2026-11-30** fix batch 12-01 (`wip/fixes-20261201`, 848c7c7f, run 46484027777), landed alone by hand by the splitters lead (only docs on main since): vehicle landings, every map's ambience, the campus bed, mode-made maps in their own mode only, the menu's lower entries on hover, names through the word filter. The graceful match end goes to the next batch.
 - **2026-11-30** train check/train-20261130-144941 (0b83d57, run 46443346271; e2e `community` and `classes`, listed flakes, green on their one re-run), landed by hand by the splitters lead: St. Jasper's 7c outside details (`wip/stjohns-7c-outside`, lane B: brick window surrounds, the porch's glazed doors and fanlight, the window over the porch, buttress offsets), one-tap Play (`wip/one-tap-play`, lane B), character round (e) (`wip/characters-e`, lane B; its botCtf test made robust) and the pingrecap test's small warm-up hits (`wip/pingrecap-test`, lead).
