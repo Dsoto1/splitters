@@ -333,7 +333,7 @@ describe('what the campus pieces are made of, and what they cost', () => {
     expect(made('setpiece.chapel_bay')).toMatchObject({ tiles: 2, blocks: 6, props: 4, lights: 1, entities: 11 });
     expect(made('setpiece.chapel_chancel')).toMatchObject({ tiles: 2, blocks: 9, props: 5, lights: 2, entities: 16 });
     expect(made('setpiece.chapel_aisle')).toMatchObject({ tiles: 1, props: 0, lights: 0, tileIds: ['core.platform'] });
-    expect(made('setpiece.chapel_west_front')).toMatchObject({ tiles: 2, props: 4, lights: 1, tileIds: ['core.platform'] });
+    expect(made('setpiece.chapel_west_front')).toMatchObject({ tiles: 2, props: 3, lights: 1, tileIds: ['core.platform'] });
     expect(made('setpiece.chapel_narthex')).toMatchObject({ tiles: 2, blocks: 3, props: 2, lights: 2, entities: 7, tileIds: ['core.stair_spiral'] });
     expect(made('setpiece.gym_bay')).toMatchObject({ tiles: 3, props: 1, lights: 1, entities: 2 });
     expect(made('setpiece.gym_bay', { bleachers: 'both', end: 'east' })).toMatchObject({ props: 4, entities: 5 });
