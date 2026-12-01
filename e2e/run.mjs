@@ -9121,6 +9121,9 @@ async function teamsFlow(browser) {
     if (!foe || !other) return null;
     const team = () => m.teamScores().get(me.faction) ?? 0;
     const before = { mine: team(), a: me.assists };
+    // (A foe just respawned is under its spawn shield and takes no hurt, so no assist: the flake, "a":0 after; the
+    // shield off first, as the progression flow's kill does.)
+    foe.shieldUntil = 0;
     m.damage(foe, 5, me, 'core.rifle');
     m.kill(foe, other, 'core.rifle');
     return { before, after: { mine: team(), a: me.assists }, sameSide: other.faction === me.faction };
@@ -10675,17 +10678,29 @@ async function arsenalFlow(browser) {
     // After the swing's recovery (48 ticks): the barrel (bit 32, the alt trigger, as right mouse sends with a melee weapon in hand).
     await meWait(page, (m, me) => me.fireCooldown === 0, null, 2);
     const clouds = await page.evaluate(() => window.__cs.view.smokeClouds.local);
-    // Held until it goes off (a slow page samples its input seldom), then let go.
-    await page.evaluate(() => (window.__autoInput = { buttons: 32 }));
+    // Held until it goes off, then let go at once, from the page itself, on the frame the shot is seen (the flake:
+    // held on until the test let go, a slow page fired the second load too and the empty barrel's held trigger
+    // loaded it again: "loads left 2"; docs/FLAKES.md).
+    const pull = (below) => page.evaluate((n) => new Promise((done) => {
+      const loads = () => window.__cs.local.inventory.get(window.__cs.local.held)?.[2] ?? 0;
+      const t0 = performance.now();
+      window.__autoInput = { buttons: 32 };
+      const look = () => {
+        if (loads() < n || performance.now() - t0 > 20000) {
+          window.__autoInput = { buttons: 0 };
+          done(loads());
+        } else requestAnimationFrame(look);
+      };
+      requestAnimationFrame(look);
+    }), below);
+    await pull(2);
     await meWait(page, (m, me) => me.weapons.get(me.current)?.alt < 2, null, 2);
-    await page.evaluate(() => (window.__autoInput = { buttons: 0 }));
     let blasted = await meWait(page, (m, _me, t) => m.actor(t.slot).health < 100, target, 1);
     if (!blasted) {
       // A spread can miss once at 5 m: the barrel holds two loads, so the second gets its chance.
       await meWait(page, (m, me) => me.fireCooldown === 0, null, 2);
-      await page.evaluate(() => (window.__autoInput = { buttons: 32 }));
+      await pull(1);
       await meWait(page, (m, me) => me.weapons.get(me.current)?.alt < 1, null, 2);
-      await page.evaluate(() => (window.__autoInput = { buttons: 0 }));
       blasted = await meWait(page, (m, _me, t) => m.actor(t.slot).health < 100, target, 1);
     }
     await page.waitForFunction((n) => window.__cs.view.smokeClouds.local > n, clouds, { timeout: T(5000) }).catch(() => {});
@@ -15123,10 +15138,13 @@ async function gripsInPlay(browser) {
   await step('looking up', () => page.evaluate(() => (window.__cs.input.pitch = 1.45)));
   await step('looking down', () => page.evaluate(() => (window.__cs.input.pitch = -1.45)));
   await page.evaluate(() => (window.__cs.input.pitch = 0));
+  // Each press waited on until the view has taken it (the flake: two presses 0.8 s apart, a slow page took them as
+  // one or none and stayed in third person, so "third person and back: no hands"; docs/FLAKES.md).
   await step('third person and back', async () => {
     await page.keyboard.press('KeyH');
-    await sleep(800);
+    await page.waitForFunction(() => window.__cs.thirdPerson(), null, { timeout: T(15000) }).catch(() => {});
     await page.keyboard.press('KeyH');
+    await page.waitForFunction(() => !window.__cs.thirdPerson(), null, { timeout: T(15000) }).catch(() => {});
   });
   await step('respawn', async () => {
     await sim(page, (m, me) => m.kill(me, null, 'core.respawn'));
@@ -18417,14 +18435,18 @@ async function chatFlow(browser) {
   await pic(alice, 'quick-menu');
   await alice.keyboard.press('8');
   check(await sees(bob, 'Alice: Need ammo!'), `chat: a quick message reaches Bob's chat log (${await lines(bob)})`);
+  // Where the match's clock was when it took that message, near enough (her page's view of the match's ticks).
+  const saidAt = await alice.evaluate(() => window.__cs.viewTick());
   // The quick-chat wheel (a controller's d-pad up held, touch's Chat button): pointed and let go on a line.
   const wheel = await alice.evaluate(() => window.__cs.input.openWheel('pad', 'chat'));
   await alice.waitForFunction(() => !document.getElementById('chat-wheel')?.hidden, null, { polling: 200, timeout: T(30000) }).catch(() => {});
   await alice.evaluate(() => window.__cs.input.aimWheel(0.9, 0.2));
   const picked = await alice.waitForFunction(() => document.querySelector('#chat-wheel .ww-item.on b')?.textContent ?? null, null, { polling: 200, timeout: T(30000) }).then((h) => h.jsonValue(), () => null);
   await pic(alice, 'quick-wheel');
-  // (The match takes one quick message a second.)
-  await alice.waitForTimeout(1100); // wait-ok: the match's one-a-second limit on quick messages
+  // The match takes one quick message a second, by its own clock (Match: sayAt, 60 ticks): wait until her page has seen
+  // it run a second and a half past the last one (the flake: a wall-clock 1.1 s wait, on a loaded runner less than
+  // the match's second, so the wheel's line was dropped; docs/FLAKES.md). The margin covers the view's lag behind it.
+  await alice.waitForFunction((t) => window.__cs.viewTick() >= t + 90, saidAt, { polling: 100, timeout: T(30000) }).catch(() => {});
   await alice.evaluate(() => window.__cs.input.closeWheel(true));
   check(wheel && !!picked && (await sees(bob, `Alice: ${picked}`)), `chat: the quick-chat wheel sends the line it points at (${picked}; ${await lines(bob)})`);
 
@@ -19016,7 +19038,12 @@ async function hostcontrolsFlow(browser) {
     check(friendThere && sameCode === code, `the friend plays on with the same join code (${sameCode})`);
     const heard = await friend.evaluate(() => window.__notes.some((t) => t.includes('Changing map to')));
     check(heard, 'the friend saw the map change announced in the feed');
-    // Host game's rotation: the friend's scoreboard says where next, and the friend comes along.
+    // Host game's rotation: the friend's scoreboard says where next, and the friend comes along. First the host's own
+    // page in play on the new map: its match (simWait above) is up before the page has loaded it, and Esc, the pause
+    // menu and its Rotation card wait out that load (the flake: "the host queues a map in Host game" failing at once
+    // after the map change, passing on the retry; docs/FLAKES.md).
+    const hostIn = await host.waitForFunction(() => window.__cs?.map === 'atomic_court' && window.__cs.local?.inventory?.size > 0 && window.__cs.phase() === 'playing' && document.getElementById('loading-screen')?.hidden !== false, null, { timeout: T(60000) }).then(() => true, () => false);
+    check(hostIn, "the host's page plays the new map");
     check(await queueMap(host, 'void_yard', 'Void Yard'), 'the host queues a map in Host game');
     await host.waitForFunction(playing, null, { timeout: T(60000) }).catch(() => {});
     await friend.evaluate(() => {
