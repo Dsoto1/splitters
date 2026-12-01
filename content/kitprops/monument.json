@@ -84,6 +84,78 @@
       ]
     },
     {
+      "id": "kit.monument.cairn_arch",
+      "displayName": "Fieldstone Cairn (open arch)",
+      "category": "Gothic",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (St. Jasper's, the owner's photos 3 to 5: the cairn by the entrance): a shaft of rounded field stones on a dressed plinth 2.6 m square, tapering from 2.3 m to 1.5 m up to 3.6 m, under an open pointed arch of dressed reddish and grey blocks to 5.5 m, open front to back, an iron bowl with a painted flame standing in it, a dark plaque low on its front (+z). Collides as the plinth, three steps up the shaft and the arch's legs."
+      },
+      "size": [
+        2.6,
+        5.5,
+        2.6
+      ],
+      "surface": "stone",
+      "detail": "stone",
+      "generator": {
+        "kind": "cairn",
+        "form": "arch",
+        "plinth": 0.45,
+        "foot": 2.3,
+        "head": 1.5,
+        "shaft": 3.6,
+        "ring": 0.36,
+        "spring": 0.45,
+        "plaque": [0.5, 0.62, 1.45]
+      },
+      "lods": [
+        {
+          "distance": 0
+        },
+        {
+          "distance": 25
+        },
+        {
+          "distance": 90
+        }
+      ],
+      "variants": [
+        {
+          "index": 0,
+          "name": "fieldstone",
+          "seed": 11003,
+          "look": {
+            "stones": ["#8d877c", "#a39a88", "#7a7268", "#9b7f6a", "#b0a593", "#6f6a63", "#a08a74", "#857b6e", "#94887a"],
+            "mortar": "#4c4740",
+            "dressed": "#bdb6a6",
+            "blocks": ["#8a5a48", "#9b948a", "#7d6a5e", "#a5998a", "#946452"],
+            "plaque": "#1f1e1c",
+            "jitter": 0.1
+          }
+        }
+      ]
+    },
+    {
+      "id": "kit.monument.chain_posts",
+      "displayName": "Post and Chain Edging",
+      "category": "Town & Market",
+      "assetVersion": 1,
+      "notes": {
+        "1": "First version (St. Jasper's, the owner's photo 5: wooden posts linked by chains along the walk to the entrance): three square timber posts 0.6 m high with pyramid tops over 5 m, a black chain hung between their tops. Looks only: collides as nothing (a player steps over it; it edges a walk, it is not cover)."
+      },
+      "size": [5.0, 0.6, 0.14],
+      "collide": "none",
+      "surface": "wood",
+      "detail": "wood",
+      "generator": { "kind": "chainpost", "posts": 3, "sag": 0.16 },
+      "lods": [{ "distance": 0 }, { "distance": 15 }, { "distance": 45 }],
+      "variants": [
+        { "index": 0, "name": "oak", "seed": 11101, "look": { "wood": "#6b4a2f", "chain": "#1d1c1b" } },
+        { "index": 1, "name": "white", "seed": 11102, "look": { "wood": "#e4e0d6", "chain": "#1d1c1b" } }
+      ]
+    },
+    {
       "id": "kit.monument.island_bed",
       "displayName": "Kerbed Island Bed",
       "category": "Plants & Flowers",
