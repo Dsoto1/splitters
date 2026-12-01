@@ -243,3 +243,22 @@ export function botCastLabel(cast: BotCast | undefined): string {
   const both = types.includes('army') && types.includes('agency');
   return types.flatMap((t) => (t === 'army' && both ? ['Soldiers & Spies'] : t === 'agency' && both ? [] : [BOT_TYPES.find((b) => b.id === t)!.label])).join(' + ');
 }
+
+/** Name themes that see in the dark unless a character says otherwise: machines, visitors from elsewhere, night eyes. */
+export const SEES_IN_DARK_THEMES: ReadonlySet<string> = new Set(['robot', 'alien', 'cat']);
+
+/**
+ * Whether a look sees in the dark (night sight under the day cycle; later, bots that see as far by night): its own
+ * `seesInDark` (the Character Manager), else by its name theme (SEES_IN_DARK_THEMES). False for a design of yours, an
+ * NPC skin or anything unknown.
+ */
+export function seesInDark(id: string | undefined): boolean {
+  const l = builtInLook(id);
+  if (!l) return false;
+  return l.seesInDark ?? SEES_IN_DARK_THEMES.has(themeOf(l) ?? '');
+}
+
+/** A built-in look's own setting for seeing in the dark, and what its name theme gives (the Character Manager shows both). */
+export function seesInDarkByTheme(l: Pick<CharacterLook, 'nameTheme' | 'group'>): boolean {
+  return SEES_IN_DARK_THEMES.has(themeOf(l) ?? '');
+}

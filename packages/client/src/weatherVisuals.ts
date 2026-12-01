@@ -240,25 +240,10 @@ export class WeatherVisuals {
   set(weather: MapWeather, sky: SkyDefinition | null, groundY: number, quality: GraphicsQuality = this.quality): void {
     this.clear();
     this.weather = weather;
-    const light = sky ? Math.min(1.15, sky.light.hemi * 0.75 + sky.light.sun * 0.35) : 1;
-    const horizon = sky ? Color3.FromHexString(sky.horizon) : new Color3(0.6, 0.65, 0.7);
-    this.tints = {
-      fall: weather.fall === 'snow' ? new Color3(0.95, 0.97, 1).scale(Math.min(1, 0.35 + light * 0.6)) : Color3.Lerp(horizon, new Color3(0.8, 0.84, 0.9), 0.5).scale(Math.min(1, 0.45 + light * 0.5)),
-      fog: Color3.Lerp(horizon, new Color3(0.8, 0.82, 0.85), 0.35).scale(Math.min(1, 0.5 + light * 0.45)),
-      light,
-    };
+    this.tint(sky);
     // The haze: the weather's fog on every setting (Low too: it's the mist, and costs nothing).
     this.addedFog = weatherFogDensity(weather);
-    if (this.addedFog > 0) {
-      if (this.scene.fogMode !== 2) this.scene.fogMode = 2;
-      this.scene.fogDensity += this.addedFog;
-      // Thick fog greys the haze towards the fog's own colour.
-      if (weather.fog > 0) {
-        this.fogColorBefore = this.scene.fogColor.clone();
-        this.scene.fogColor = Color3.Lerp(this.scene.fogColor, this.tints.fog, Math.min(0.6, weather.fog * 0.6));
-      }
-      this.fogSet = { density: this.scene.fogDensity, color: this.scene.fogColor.clone() };
-    }
+    this.addHaze();
     const n = weatherParticles(weather, quality);
     if (n > 0) {
       this.fall = quads(this.scene, 'weather_fall', n, weather.fall === 'snow' ? 0x5eed5 : 0x7a11);
@@ -275,6 +260,44 @@ export class WeatherVisuals {
     }
     Object.assign(this.stats, { particles: n, fogBanks: banks, draws: (n ? 1 : 0) + (banks ? 1 : 0), fogDensity: this.addedFog, shelter: 0 });
     if (this.fall || this.banks) this.observer = this.scene.onBeforeRenderObservable.add(() => this.frame());
+  }
+
+  /** The fall's and the fog's colours under a sky's light. */
+  private tint(sky: SkyDefinition | null): void {
+    const weather = this.weather;
+    const light = sky ? Math.min(1.15, sky.light.hemi * 0.75 + sky.light.sun * 0.35) : 1;
+    const horizon = sky ? Color3.FromHexString(sky.horizon) : new Color3(0.6, 0.65, 0.7);
+    this.tints = {
+      fall: weather.fall === 'snow' ? new Color3(0.95, 0.97, 1).scale(Math.min(1, 0.35 + light * 0.6)) : Color3.Lerp(horizon, new Color3(0.8, 0.84, 0.9), 0.5).scale(Math.min(1, 0.45 + light * 0.5)),
+      fog: Color3.Lerp(horizon, new Color3(0.8, 0.82, 0.85), 0.35).scale(Math.min(1, 0.5 + light * 0.45)),
+      light,
+    };
+  }
+
+  /**
+   * The day cycle moved the sky (game/dayCycleView.ts): the backdrop has just set the haze afresh, so the weather's
+   * share goes on again, in the new light; the rain, snow and fog banks stay as they are (no rebuild).
+   */
+  relight(sky: SkyDefinition | null): void {
+    this.tint(sky);
+    this.fogColorBefore = null;
+    this.fogSet = null;
+    this.addHaze();
+  }
+
+  /** The weather's share of the haze, onto what the backdrop set (its `addedFog`, greyed towards the fog's colour). */
+  private addHaze(): void {
+    const weather = this.weather;
+    if (this.addedFog > 0) {
+      if (this.scene.fogMode !== 2) this.scene.fogMode = 2;
+      this.scene.fogDensity += this.addedFog;
+      // Thick fog greys the haze towards the fog's own colour.
+      if (weather.fog > 0) {
+        this.fogColorBefore = this.scene.fogColor.clone();
+        this.scene.fogColor = Color3.Lerp(this.scene.fogColor, this.tints.fog, Math.min(0.6, weather.fog * 0.6));
+      }
+      this.fogSet = { density: this.scene.fogDensity, color: this.scene.fogColor.clone() };
+    }
   }
 
   /** The wind as a velocity (m/s) on the ground: from the west-south-west, as the shafts of the presets' sun. */

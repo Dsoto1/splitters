@@ -4093,6 +4093,10 @@ async function editorSkyWeatherChecks(browser) {
   check(noon.doc === 12 && noon.y < -0.85 && Math.abs(noon.x) < 0.01, `the Noon preset puts the sun high in the south (${JSON.stringify(noon)})`);
   await page.click('.ed-tod-preset[data-hours="22"]');
   await shot('time-night');
+  // Day cycle (map/dayCycle.ts): beside the time, one undo step; off leaves no key.
+  await page.click('#ed-daycycle [data-value="24"]');
+  const cyc = await page.evaluate(() => ({ doc: window.__editor.doc.dayCycle ?? null, undo: window.__editor.history.undoLabel ?? null }));
+  check(cyc.doc === 24 && /Day cycle 24 min/.test(cyc.undo ?? ''), `Map properties: Day cycle 24 min sets the map's cycle (${JSON.stringify(cyc)})`);
   // Weather: rain, harder, windy, fog; each one step, drawn in the view.
   await page.click('#ed-weather-fall [data-value="rain"]');
   const slide = (id, v) =>
@@ -4165,9 +4169,57 @@ async function editorSkyWeatherChecks(browser) {
       check(walkedOut, `back outside the indoor bed fades out and the outdoor one comes back (${JSON.stringify(await page.evaluate(() => window.__cs.interiors()))})`);
       await page.evaluate(() => window.__cs.roomEar(null));
     }
+    await dayCycleChecks(page);
   }
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
   await page.context().close();
+}
+
+/**
+ * The day cycle in play (map/dayCycle.ts, game/dayCycleView.ts), on the map TEST plays at 22:00 with a 24 min cycle:
+ * the clock runs from the map's time on the match's tick and the sun moves in steps, each one redraw of the static
+ * shadows; at dawn the lit windows and outdoor lamps ease off, at dusk on; night sight eases in only for a character
+ * that sees in the dark, and only in the dark. Waits on conditions (the clock moved on with a test offset).
+ */
+async function dayCycleChecks(page) {
+  const read = () =>
+    page.evaluate(() => {
+      const dc = window.__cs.view.dayCycle;
+      if (!dc) return null;
+      const sun = window.__cs.view.scene.getLightByName('sun');
+      return { start: dc.start, minutes: dc.minutes, sun: +dc.sunHours.toFixed(3), look: +dc.lookHours.toFixed(3), steps: dc.stats.steps, redraws: dc.stats.shadowRedraws, stepMs: dc.stats.stepMs.slice(-3).map((x) => +x.toFixed(2)), lights: dc.lights, glow: dc.glow, sight: dc.nightSight, dir: sun ? +sun.direction.x.toFixed(4) : null, exposure: window.__cs.view.scene.imageProcessingConfiguration.exposure };
+    });
+  const first = await read();
+  check(!!first && first.start === 22 && first.minutes === 24 && first.lights && first.glow === 1, `the match plays the map's day cycle from its time, lights on at night (${JSON.stringify(first)})`);
+  if (!first) return;
+  // The next step (5 s of match): the sun moves, one more shadow redraw.
+  const stepped = await page.waitForFunction((n) => (window.__cs.view.dayCycle?.stats.steps ?? 0) > n, first.steps, { timeout: T(30000) }).then(() => read(), () => null);
+  check(!!stepped && stepped.sun > first.sun && stepped.redraws === stepped.steps, `every 5 s the sun steps on, one shadow redraw a step (${JSON.stringify(stepped)})`);
+  // Dawn: the clock put on to 06:30 (8.5 h of game: 510 s at 24 min).
+  await page.evaluate(() => (window.__cs.view.dayCycle.offsetSeconds += 510));
+  const dawn = await page.waitForFunction(() => window.__cs.view.dayCycle?.lights === false && window.__cs.view.dayCycle.glow === 0, null, { timeout: T(30000) }).then(() => read(), () => null);
+  check(!!dawn && dawn.sun > 6 && dawn.sun < 9.5 && dawn.dir < -0.3, `at dawn the lights are off, the sun up from the east (${JSON.stringify(dawn)})`);
+  // Dusk: on to 18:20, then one step across 18:22: the lights ease on (never at once).
+  await page.evaluate(() => (window.__cs.view.dayCycle.offsetSeconds += (18.3 - window.__cs.view.dayCycle.sunHours) * 60));
+  await page.waitForFunction(() => window.__cs.view.dayCycle && window.__cs.view.dayCycle.sunHours > 18.2 && window.__cs.view.dayCycle.sunHours < 18.375, null, { timeout: T(30000) }).catch(() => {});
+  await page.evaluate(() => (window.__cs.view.dayCycle.offsetSeconds += 5));
+  const easing = await page.waitForFunction(() => window.__cs.view.dayCycle?.lights === true && window.__cs.view.dayCycle.glow > 0, null, { timeout: T(30000) }).then(() => read(), () => null);
+  check(!!easing && easing.glow < 1, `at dusk the lights come on, eased (${JSON.stringify(easing)})`);
+  const lit = await page.waitForFunction(() => window.__cs.view.dayCycle?.glow === 1, null, { timeout: T(30000) }).then(() => read(), () => null);
+  check(!!lit, `the lights are full on a few seconds later (${JSON.stringify(lit)})`);
+  // Night sight: at 23:00 for a character that sees in the dark, eased in; none for one that doesn't.
+  await page.evaluate(() => {
+    const dc = window.__cs.view.dayCycle;
+    dc.offsetSeconds += (23 - dc.sunHours) * 60;
+    dc.testSeesInDark = false;
+  });
+  const dark = await page.waitForFunction(() => window.__cs.view.dayCycle?.sunHours > 22.9 && window.__cs.view.dayCycle.lookHours > 22.9, null, { timeout: T(30000) }).then(() => read(), () => null);
+  check(!!dark && dark.sight === 0, `no night sight for a character that doesn't see in the dark (${JSON.stringify(dark)})`);
+  await page.evaluate(() => (window.__cs.view.dayCycle.testSeesInDark = true));
+  const rising = await page.waitForFunction(() => window.__cs.view.dayCycle?.nightSight > 0, null, { timeout: T(30000) }).then(() => read(), () => null);
+  const full = await page.waitForFunction(() => window.__cs.view.dayCycle?.nightSight === 1, null, { timeout: T(30000) }).then(() => read(), () => null);
+  check(!!rising && !!full && rising.sight < 1 && full.exposure > dark.exposure, `night sight eases in for a character that sees in the dark (${JSON.stringify({ rising, full })})`);
+  await page.evaluate(() => (window.__cs.view.dayCycle.testSeesInDark = null));
 }
 
 /**
@@ -13500,7 +13552,7 @@ const FLASHING_PARTS = {
   flashing2: { night: ['muzzle', 'pair', 'jackpot', 'fight', 'rankup', 'glint'] },
   flashing3: { night: ['rain', 'snow', 'loot', 'fixtures', 'status', 'bolts'] },
   flashing4: { night: ['blood', 'alarm'], day: ['lowhealth', 'scope', 'frozen'] },
-  flashing5: { day: ['shelves', 'tunnel', 'lootlight', 'hitkick', 'powerups', 'inside'] },
+  flashing5: { day: ['shelves', 'tunnel', 'lootlight', 'hitkick', 'powerups', 'inside', 'dusk'] },
 };
 
 /**
@@ -13528,10 +13580,11 @@ const FLASHING_DAY = {
       for (const [i, [item, x, z]] of [['ammo_light', -25.2, -24.2], ['armor_small', -23.6, -24.2], ['health_small', -25.2, -25.8], ['weapon_rifle', -23.6, -25.8]].entries()) entities.push({ id: `day_pickup_${i}`, kind: 'pickup', item: `core.${item}`, position: [x, 0.1, z], respawnSeconds: null });
       // A row of ten stocked shop shelves (the `shelves` moment: no pop between their near and far looks as you walk up).
       for (let i = 0; i < 10; i++) entities.push({ id: `day_shelf_${i}`, kind: 'prop', model: 'kit.shelf.gondola', position: [-34 + 2 * i, 0, 38], yaw: 0, scale: 1, solid: true, tint: null });
-      const ok = ed.run('Flicker check day scene', { kind: 'batch', commands: [{ kind: 'addTiles', tiles }, { kind: 'addEntities', entities }] });
-      return { ok, tiles: ed.doc.classicStructure.tiles.filter((t) => t.id.startsWith('day_')).length, lights: ed.doc.entities.filter((e) => e.id.startsWith('day_light_')).length, pickups: ed.doc.entities.filter((e) => e.id.startsWith('day_pickup_')).length, shelves: ed.doc.entities.filter((e) => e.id.startsWith('day_shelf_')).length, sky: ed.doc.backdrop?.sky ?? 'day' };
+      // A slow day cycle (96 min: the sun steps every 5 s, a few degrees an hour), for the `dusk` moment.
+      const ok = ed.run('Flicker check day scene', { kind: 'batch', commands: [{ kind: 'addTiles', tiles }, { kind: 'addEntities', entities }, { kind: 'setDayCycle', before: null, after: 96 }] });
+      return { cycle: ed.doc.dayCycle ?? null, ok, tiles: ed.doc.classicStructure.tiles.filter((t) => t.id.startsWith('day_')).length, lights: ed.doc.entities.filter((e) => e.id.startsWith('day_light_')).length, pickups: ed.doc.entities.filter((e) => e.id.startsWith('day_pickup_')).length, shelves: ed.doc.entities.filter((e) => e.id.startsWith('day_shelf_')).length, sky: ed.doc.backdrop?.sky ?? 'day' };
     }),
-  made: (m) => m.ok && m.tiles === 5 && m.lights === 3 && m.pickups === 4 && m.shelves === 10 && m.sky !== 'night',
+  made: (m) => m.ok && m.cycle === 96 && m.tiles === 5 && m.lights === 3 && m.pickups === 4 && m.shelves === 10 && m.sky !== 'night',
   moments: ({ page, stage, step, frameMs, blast }) => {
     // Sprinting (8 m/s): out over the first second, back in over the second.
     const zAt = (f) => (f < 30 ? -13 - (8 * f) / 30 : -21 + (8 * (f - 30)) / 30);
@@ -13738,6 +13791,29 @@ const FLASHING_DAY = {
         at: Object.fromEntries(Array.from({ length: 10 }, (_, k) => [2 + k * 6, () => page.evaluate((side) => window.__cs.view.hitKick(1, side), k % 2 ? 1 : -1)])),
         seen: () => page.evaluate(() => ({ kick: !!window.__cs.view.hitKickState })),
         sees: (_on, s) => s.kick,
+      },
+      // Dusk under the day cycle (map/dayCycle.ts, game/dayCycleView.ts), the hardest it comes: the clock jumps four
+      // hours (17:30 to 21:30, as a tab that slept comes back) and the whole sunset glides by in a second and a half, the
+      // sky and light to night, the tunnel's outdoor lamp and lit windows easing on, and night sight easing in (you play
+      // a character that sees in the dark). Out on the white tiles looking at the tunnel mouth and the open sky.
+      {
+        name: 'dusk',
+        label: 'dusk under the day cycle: four hours of sunset gliding by in 1.5 s, lamps easing on, night sight easing in',
+        weapon: 'core.arc_caster',
+        me: [-24.4, 0, -20.7],
+        look: { yaw: Math.PI * 0.75, pitch: 0.05 },
+        bots: [],
+        before: () =>
+          page.evaluate(() => {
+            const dc = window.__cs.view.dayCycle;
+            dc.testSeesInDark = true;
+            dc.snapNext = true;
+            dc.offsetSeconds += ((((17.5 - dc.sunHours) % 24) + 24) % 24) * 4 * 60;
+          }),
+        at: { 2: () => page.evaluate(() => (window.__cs.view.dayCycle.offsetSeconds += 4 * 4 * 60)) },
+        seen: () => page.evaluate(() => ({ sun: +window.__cs.view.dayCycle.sunHours.toFixed(2), look: +window.__cs.view.dayCycle.lookHours.toFixed(2), lights: window.__cs.view.dayCycle.lights, glow: +window.__cs.view.dayCycle.glow.toFixed(2), sight: +window.__cs.view.dayCycle.nightSight.toFixed(2) })),
+        sees: (_on, s) => s.sun > 21 && s.sun < 22 && s.lights && s.glow > 0 && s.sight > 0,
+        after: () => page.evaluate(() => (window.__cs.view.dayCycle.testSeesInDark = null)),
       },
     ];
   },

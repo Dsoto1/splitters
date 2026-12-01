@@ -6,6 +6,9 @@ import {
   mapWeather,
   resolveBackdrop,
   setTimeOfDayCommand,
+  setDayCycleCommand,
+  DAY_CYCLE_LENGTHS,
+  DEFAULT_DAY_CYCLE,
   setWeatherCommand,
   timeOfDayApplies,
   weatherLabel,
@@ -105,6 +108,13 @@ export function skyWeatherSection(host: SkyWeatherHost): HTMLElement {
     presets.append(b);
   }
   wrap.append(presets);
+  // ---- day cycle (map/dayCycle.ts): the time moves while the match plays, from the time above (or the sky's hour).
+  const cycle = doc.dayCycle ?? 0;
+  const cycleLabel = (m: number) => (m > 0 ? `${m} min` : 'Off');
+  const cycleRow = choice([['off', 'Off'], ...DAY_CYCLE_LENGTHS.map((m) => [String(m), cycleLabel(m)] as const)], cycle ? String(cycle) : 'off', (v: string) => host.run(v === 'off' ? 'Day cycle off' : `Day cycle ${v} min`, setDayCycleCommand(host.current(), v === 'off' ? null : Number(v))), 'ed-daycycle');
+  cycleRow.classList.add('wrap');
+  cycleRow.title = `The time of day moves while the match plays: a whole day in this many real minutes (${DEFAULT_DAY_CYCLE}: an hour a minute), starting at the time above (or, with none, the hour the sky looks like). Lit windows and outdoor lamps switch at dusk and dawn. Off: the time stays put. The host may play another.`;
+  wrap.append(line('Day cycle', cycleRow));
   if (!timeOfDayApplies(sky)) {
     const note = document.createElement('small');
     note.className = 'ed-note';

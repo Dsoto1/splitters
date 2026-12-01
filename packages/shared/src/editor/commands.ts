@@ -63,6 +63,8 @@ export type EditCommand =
   | { kind: 'setTimeOfDay'; before: number | null; after: number | null }
   /** Weather (v34; null: clear, and no `weather` key). */
   | { kind: 'setWeather'; before: MapWeather | null; after: MapWeather | null }
+  /** The day cycle (map/dayCycle.ts, minutes a whole day; null: off, and no `dayCycle` key). */
+  | { kind: 'setDayCycle'; before: number | null; after: number | null }
   | { kind: 'batch'; commands: EditCommand[] };
 
 export class CommandError extends Error {}
@@ -190,6 +192,10 @@ export function applyCommand(doc: MapDocument, cmd: EditCommand): MapDocument {
       const { weather: _old, ...rest } = doc;
       return cmd.after ? { ...rest, weather: { ...cmd.after } } : rest;
     }
+    case 'setDayCycle': {
+      const { dayCycle: _old, ...rest } = doc;
+      return cmd.after === null ? rest : { ...rest, dayCycle: cmd.after };
+    }
     case 'setBotHints': {
       const { botHints: _old, ...rest } = doc;
       return cmd.after?.length ? { ...rest, botHints: cmd.after } : rest;
@@ -275,6 +281,8 @@ export function invertCommand(cmd: EditCommand): EditCommand {
       return { kind: 'setTimeOfDay', before: cmd.after, after: cmd.before };
     case 'setWeather':
       return { kind: 'setWeather', before: cmd.after, after: cmd.before };
+    case 'setDayCycle':
+      return { kind: 'setDayCycle', before: cmd.after, after: cmd.before };
     case 'batch':
       return { kind: 'batch', commands: cmd.commands.map(invertCommand).reverse() };
   }
@@ -322,6 +330,7 @@ export function isEmptyCommand(cmd: EditCommand): boolean {
     case 'setBotHints':
     case 'setTimeOfDay':
     case 'setWeather':
+    case 'setDayCycle':
       return JSON.stringify(cmd.before) === JSON.stringify(cmd.after);
     case 'batch':
       return cmd.commands.every(isEmptyCommand);

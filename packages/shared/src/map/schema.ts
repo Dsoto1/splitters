@@ -1541,6 +1541,12 @@ export const MapDocument = z.object({
    * presets (night, dusk, sunrise, the map's own day sky, sunset). Fixed for the match. Absent: the sky's own look.
    */
   timeOfDay: z.number().min(0).max(24).optional(),
+  /**
+   * The day cycle (map/dayCycle.ts): a whole day in this many real minutes, the clock starting at `timeOfDay` (or the
+   * hour the sky looks like). Absent: off, the time fixed for the match. The host may play another or none. No format
+   * bump: an older build drops it and plays the time fixed.
+   */
+  dayCycle: z.number().int().min(2).max(240).optional(),
   /** Weather (v34; map/weather.ts): rain or snow, wind, fog banks. The host may play another. Absent: clear. */
   weather: WeatherSchema.optional(),
 });

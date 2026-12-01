@@ -122,6 +122,7 @@ import {
   AMMO_BOX_KIT_SCALE,
   AMMO_BOX_MODEL,
   indoorProps,
+  underCover,
   TICK_RATE,
   materialSurface,
   propSurface,
@@ -178,6 +179,8 @@ import { createPropNode } from './propVisuals.ts';
 import { CityVisuals } from './cityVisuals.ts';
 import { SkyEffects } from './skyEffects.ts';
 import { WeatherVisuals } from '../weatherVisuals.ts';
+import { DayCycleView } from './dayCycleView.ts';
+
 import { LoadOrder, useLoadOrder } from '../content/loadOrder.ts';
 import { bodyDrawable, contextLossCount, contextLossLine, noteBodiesBack, noteContextLost, noteContextRestored } from './contextLosses.ts';
 import { CharacterLibrary, setCharacterLodCrowd, setCharacterLodZoom, type CharacterInstance } from '../content/characters.ts';
@@ -209,6 +212,9 @@ import type { RemotePose } from './interpolation.ts';
 import { COUNT, SYS, perfProbe } from './perfProbe.ts';
 import { Effect } from '@babylonjs/core/Materials/effect';
 import { scrubCompiledEffects } from '../effectScrub.ts';
+
+/** Light fixtures that are indoors whatever is over them (the day cycle's outdoor lamps are the others, in the open). */
+const INDOOR_FIXTURES: ReadonlySet<string> = new Set(['ceiling', 'chandelier', 'candle']);
 
 /** Remote players' pack muzzle flashes: within this range of the camera (m), on at most this many guns. */
 const REMOTE_FLASH_RANGE = 45;
@@ -893,16 +899,25 @@ export class GameView {
     buildRoadMeshes(this.scene, doc, styler);
     // Paths (MapMaker's roads, streets and trails), on the ground as played (loadMap laid them in).
     mergePathMeshes(buildPathMeshes(this.scene, doc, doc.terrain, styler));
+    // The match's day cycle (setDayCycle, before the build): the sky, its city and the border are built at the clock's
+    // start time, ready to move (dayCycleView.ts).
+    const cycle = this.dayCycleSetup;
+    const lookDoc = cycle ? { ...doc, timeOfDay: cycle.start } : doc;
+    this.dayCycle?.dispose();
+    this.dayCycle = null;
     const backdropVisuals = new BackdropVisuals(this.scene, styler, this.models);
-    const backdrop = backdropVisuals.build(doc, boxes);
-    if (backdropVisuals.sky) this.skyEffects.apply(doc, backdrop, backdropVisuals.sky);
+    backdropVisuals.cycling = !!cycle;
+    this.backdropVisuals = backdropVisuals;
+    const backdrop = backdropVisuals.build(lookDoc, boxes);
+    if (backdropVisuals.sky) this.skyEffects.apply(lookDoc, backdrop, backdropVisuals.sky, !!cycle);
     this.weatherSky = backdropVisuals.sky;
     // Fog banks lie on the low ground: the lowest fifth of the terrain, or the ground floor (as the ground mist).
     const t = doc.terrain;
     this.weatherGround = t ? t.baseY + [...t.heights].sort((a, b) => a - b)[Math.floor(t.heights.length * 0.2)]! / 100 : 0;
     this.border?.dispose();
     this.border = new BorderVisuals(this.scene, styler, this.models);
-    this.border.update(doc, boxes);
+    this.border.cycling = !!cycle;
+    this.border.update(lookDoc, boxes);
     this.city.setMap(doc);
     this.liquids = mapLiquids(doc.entities);
     this.surfaces = surfaceMap(doc);
@@ -991,7 +1006,37 @@ export class GameView {
         (id) => isRoundProp(model.get(id) ?? ''),
       );
     }
+    // Day cycle: the lights with no roof or floor over them are outdoor lamps, lit from dusk to dawn.
+    // (A ceiling fixture, a chandelier or a candle is indoors whatever is over it.)
+    this.scenario.outdoorLamp = cycle ? ((covered) => (e: { position: readonly [number, number, number]; fixture?: string }) => !INDOOR_FIXTURES.has(e.fixture ?? 'ceiling') && !covered(e.position))(underCover(doc, boxes)) : null;
     this.scenario.build(doc.entities, doc);
+    if (cycle) {
+      const border = this.border;
+      this.dayCycle = new DayCycleView(
+        {
+          scene: this.scene,
+          setTime: (look, sun) => {
+            const sky = backdropVisuals.setTime(lookDoc, look, sun);
+            this.weatherSky = sky;
+            return sky;
+          },
+          relight: (sky) => {
+            this.skyEffects.retime(sky, true);
+            this.weather.relight(sky);
+          },
+          sunTurned: () => this.atmosphere.sunTurned(),
+          setGlow: (k) => {
+            backdropVisuals.setNightGlow(k);
+            border?.setNightGlow(k);
+            this.scenario.setDayLamps(k);
+          },
+          calm: () => reduceFlashing(),
+        },
+        cycle.start,
+        cycle.minutes,
+        doc,
+      );
+    }
     this.entrances = doc.entities.filter((e): e is Extract<MapEntity, { kind: 'encounter' }> => e.kind === 'encounter' && (e.entrance ?? 'none') !== 'none');
     // The match's own guns (its spawn guns, the weapon set's, what its pickups hold and may roll) load with it
     // (session.prepareMatch), so first switches and pickups don't hitch; any other one loads when first seen. This
@@ -5814,12 +5859,25 @@ export class GameView {
    * The match's weather (map/weather.ts matchWeather: the host's choice, else the map's), fixed while it plays.
    * `quality`: draw it as another graphics setting would (the flicker check draws High's on its Low page).
    */
+  /** The match's day cycle (session: from the rules and the map; null: the time fixed). Set before buildMap. */
+  private dayCycleSetup: { start: number; minutes: number } | null = null;
+  /** The day cycle at work (dayCycleView.ts), once the map is built under one. */
+  dayCycle: DayCycleView | null = null;
+  /** The backdrop of the map built last (the day cycle moves its sky). */
+  backdropVisuals: BackdropVisuals | null = null;
+
+  setDayCycle(setup: { start: number; minutes: number } | null): void {
+    this.dayCycleSetup = setup && setup.minutes > 0 ? setup : null;
+  }
+
   setWeather(w: MapWeather, quality?: GraphicsQuality): void {
     this.weather.set(w, this.weatherSky, this.weatherGround, quality);
   }
 
   dispose(): void {
     this.retiring.flush();
+    this.dayCycle?.dispose();
+    this.dayCycle = null;
     this.weather.dispose();
     setCharacterLodCrowd(false);
     for (const list of this.bodyPool.values()) for (const anim of list) anim.dispose();
