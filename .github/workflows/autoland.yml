@@ -1,0 +1,63 @@
+name: Autoland
+
+# Green trains land themselves (owner, 2026-12-01; docs/PROCESS.md, "Green trains land themselves"). When a CI run on
+# a check/ branch completes, this looks at the landing lock: if it is held for that branch (every train with --holder;
+# a single branch marked with `train.mjs --lock --branch check/<name>`) and not opted out (--no-autoland), and the run
+# is green for the branch's tip and main moved at most by docs since, it lands it as the lead would (main
+# fast-forwarded, main's docs merged in, QUEUE's Ready to land entries to Done) and frees the lock. Red, or main moved
+# with code: nothing on main, the reason goes into the lock ("Not landed by CI: …", shown by --lock-status).
+# Run workflow re-checks the lock now (a branch marked after its run was already green). No schedule.
+#
+# Tokens: the lock is written with this run's GITHUB_TOKEN (its pushes start no workflows, so no loops). main is pushed
+# with the AUTOLAND_TOKEN secret (a fine-grained token with Contents and Workflows read/write on this repository),
+# so the push to main starts CI (the already-green skip and the main-latest / vX.Y.Z release) and Prune branches as a
+# landing by hand does; a GITHUB_TOKEN push would start neither, and can't push workflow-file changes. Without the
+# secret it never pushes main and says so in the lock.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: ['check/**']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read
+
+# One look at a time: two runs finishing together must not both land.
+concurrency:
+  group: autoland
+  cancel-in-progress: false
+
+jobs:
+  autoland:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.event == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Land the locked train if it is green
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LOCK_TOKEN: ${{ github.token }}
+          AUTOLAND_TOKEN: ${{ secrets.AUTOLAND_TOKEN }}
+          TRIGGER_BRANCH: ${{ github.event.workflow_run.head_branch }}
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git remote set-url origin "https://x-access-token:${LOCK_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          if [ -n "${AUTOLAND_TOKEN}" ]; then
+            git remote add land "https://x-access-token:${AUTOLAND_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+            export LAND_REMOTE=land
+          else
+            export AUTOLAND_CAN_LAND=no
+          fi
+          node tools/ci/autoland.mjs
