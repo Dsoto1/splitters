@@ -195,7 +195,7 @@ const WALKS: Record<string, Walk[]> = {
   ],
   // The locker wing (step 14), alone (its gym side a wall then): in at the south door through the boys' locker room
   // to the hall and up the steps to the deck's height; into the girls' locker room; to the toilet; in at
-  // the stair's foot on the west and up to the gallery, along it and onto the bleachers.
+  // the stair's foot on the west and up to the gallery, along the walkway behind its bleachers.
   'setpiece.pool_locker_wing': [
     {
       chains: [
@@ -203,7 +203,7 @@ const WALKS: Record<string, Walk[]> = {
         [[0, 0, 8], [0, 0, 13], [-1.6, 0, 16]],
         [[0, 0, 2.5], [2.0, 0, 2.6]],
         [[0, 0, 13.0], [2.0, 0, 13.4]],
-        [[-7, 0, 21], [-3, 0, 21], [0, 4, 18], [0, 4, 8], [0, 4, 0], [-3.0, 5.16, 0.5]],
+        [[-7, 0, 21], [-3, 0, 21], [0, 4, 19.3], [-2.5, 4, 15], [-2.5, 4, 8], [-2.5, 4, 0.5]],
       ],
     },
   ],
@@ -362,8 +362,8 @@ describe("St. Jasper's gym and pool in a row (step 14): court, east end, locker 
     nav.destroy();
     // The gallery's front: a half wall over the pool, shot over standing, cover crouching.
     const physics = new PhysicsWorld(buildMapGeometry(map), mapTerrainMesh(map));
-    expect(physics.shotLine({ x: 10.5, y: 5.6, z: 4 }, { x: 18, y: 4.5, z: 4 }), 'shot over the half wall from standing').toBe(true);
-    expect(physics.shotLine({ x: 10.5, y: 5.0, z: 4 }, { x: 18, y: 5.0, z: 4 }), 'stopped by the half wall at a crouch').toBe(false);
+    expect(physics.shotLine({ x: 11.2, y: 5.6, z: 4 }, { x: 18, y: 4.5, z: 4 }), 'shot over the half wall from standing').toBe(true);
+    expect(physics.shotLine({ x: 11.2, y: 5.0, z: 4 }, { x: 18, y: 5.0, z: 4 }), 'stopped by the half wall at a crouch').toBe(false);
     physics.free();
   });
 });
@@ -401,7 +401,7 @@ describe('what the campus pieces are made of, and what they cost', () => {
     expect(made('setpiece.pool_hall')).toMatchObject({ tiles: 8, blocks: 11, water: 1, ladders: 1, props: 1, lights: 2, entities: 16 });
     // Step 14: the pool from a locker wing and set for matches; the gym's front; the locker wing; the east end's upper door.
     expect(made('setpiece.pool_hall', { entry: 'west', fit: 'matches' })).toMatchObject({ tiles: 8, blocks: 12, water: 1, ladders: 1, props: 13, lights: 2, entities: 29 });
-    expect(made('setpiece.gym_front')).toMatchObject({ tiles: 3, blocks: 81, props: 15, lights: 5, entities: 101 });
+    expect(made('setpiece.gym_front')).toMatchObject({ tiles: 3, blocks: 91, props: 15, lights: 5, entities: 111 });
     expect(made('setpiece.pool_locker_wing')).toMatchObject({ tiles: 7, blocks: 15, props: 14, lights: 4, entities: 33, tileIds: ['core.room', 'core.stairwell'] });
     expect(made('setpiece.gym_entrance', { upper: 'door' })).toMatchObject({ tiles: 3, blocks: 2, ladders: 2, props: 2, lights: 1, entities: 7 });
   });
