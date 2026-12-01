@@ -81,6 +81,8 @@ export interface PortraitStage {
   readonly look: string;
   /** The animation clips it has (for the "a frame of an animation" pose). */
   readonly clips: readonly string[];
+  /** Each clip's length (s). */
+  readonly clipSeconds: Readonly<Record<string, number>>;
   /** The automatic framing (Reset to automatic) and its aim point and distance. */
   readonly base: PortraitBase;
   /**
@@ -307,6 +309,7 @@ export class PortraitRenderer {
       const stage: PortraitStage = {
         look,
         clips: [...ch.clips.keys()].filter((k) => /^clip_[a-z0-9_]+$/.test(k)).sort(),
+        clipSeconds: Object.fromEntries([...ch.clips].map(([k, g]) => [k, (g.to - g.from) / (g.targetedAnimations[0]?.animation.framePerSecond ?? 30)])),
         base,
         draw: (framing, size, wide = 1) =>
           this.run(async () => {

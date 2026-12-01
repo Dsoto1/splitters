@@ -13,6 +13,7 @@ import { ModelLibrary } from '../content/models.ts';
 import { CharacterAnimator, type MotionState } from '../game/characterAnimator.ts';
 import { SHIPPED_PORTRAITS } from '../frontend/portraitIndex.ts';
 import { MOVEMENTS, MOVEMENT_LABELS, SIZES, TEXT_LIMITS, VOICES, VOICE_LABELS, type CharacterEdit } from '../../../../tools/content/character-edits-format.mjs';
+import type { PortraitTab } from './characterPortraitTab.ts';
 import { BLOODS, BRANCHES, CHARACTERS, GROUPS, NAME_THEME_CHOICES, ROW_LABELS, changeSet, finals, loadState, rowsView, saveState, tidy, variantsOf, type Edits, type Rows } from './characterManagerData.ts';
 
 /**
@@ -22,6 +23,7 @@ import { BLOODS, BRANCHES, CHARACTERS, GROUPS, NAME_THEME_CHOICES, ROW_LABELS, c
  * size, blood, voice, bot names (name theme), bio, movement (walker / floater / glider), variants, and marks it for removal (naming who plays
  * instead). Edits stay in this browser until sent; Send changes makes one JSON change set (Download, Copy) that
  * `node tools/content/apply-character-edits.mjs` applies in the repo. The page itself changes nothing in the game.
+ * The Portrait tab (characterPortraitTab.ts, loaded when opened) frames its Character Select portrait.
  * `window.__characterManager` reads it in tests.
  */
 
@@ -54,7 +56,13 @@ html, body { overflow: hidden !important; background: var(--cm-bg) !important; }
 .cm-card .cm-sub { font-size: 11px; color: var(--cm-muted); }
 .cm-badge { position: absolute; top: 6px; left: 6px; font: 700 10px Barlow, sans-serif; padding: 1px 5px; border-radius: 4px; background: var(--cm-accent); color: #111; }
 .cm-badge.removed { background: var(--cm-bad); }
-#cm-side { display: grid; grid-template-rows: 300px auto minmax(0, 1fr); background: #15191d; border-left: 1px solid var(--cm-line); min-height: 0; }
+#cm-tabs { display: flex; gap: 4px; padding: 6px 12px 0; border-bottom: 1px solid var(--cm-line); }
+#cm-tabs button { background: none; border: 1px solid transparent; border-bottom: 0; border-radius: 6px 6px 0 0; color: var(--cm-ink2); padding: 6px 14px; font: 600 13px Barlow, sans-serif; cursor: pointer; }
+#cm-tabs button[aria-selected=true] { background: var(--cm-surface); border-color: var(--cm-line); color: var(--cm-ink); }
+#cm-side.cm-on-portrait { grid-template-rows: auto minmax(0, 1fr); }
+#cm-side.cm-on-portrait #cm-stage, #cm-side.cm-on-portrait #cm-view, #cm-side.cm-on-portrait #cm-editor { display: none; }
+#cm-side:not(.cm-on-portrait) #cm-portrait { display: none; }
+#cm-side { display: grid; grid-template-rows: auto 300px auto minmax(0, 1fr); background: #15191d; border-left: 1px solid var(--cm-line); min-height: 0; }
 #cm-stage { position: relative; }
 #cm-stage .cm-loading { position: absolute; inset: auto 0 8px; text-align: center; color: var(--cm-muted); font-size: 12px; }
 #cm-view { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px 12px; border-bottom: 1px solid var(--cm-line); }
@@ -73,7 +81,7 @@ html, body { overflow: hidden !important; background: var(--cm-bg) !important; }
 .cm-dialog .cm-ok { color: var(--cm-ok); }
 @media (max-width: 820px) {
   #cm-root { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr); }
-  #cm-side { grid-row: 2; grid-template-rows: 220px auto auto; max-height: 62vh; overflow: auto; border-left: 0; border-bottom: 1px solid var(--cm-line); }
+  #cm-side { grid-row: 2; grid-template-rows: auto 220px auto auto; max-height: 62vh; overflow: auto; border-left: 0; border-bottom: 1px solid var(--cm-line); }
   #cm-list { grid-row: 3; }
 }
 `;
@@ -110,7 +118,7 @@ export async function openCharacterManager(engine: AbstractEngine, canvas: HTMLC
       <button type="button" class="cm-btn cm-primary" id="cm-send">Send changes</button>
     </header>
     <div id="cm-list" role="list"></div>
-    <aside id="cm-side"><div id="cm-stage"><div class="cm-loading" id="cm-loading"></div></div>
+    <aside id="cm-side"><div id="cm-tabs" role="tablist"><button type="button" role="tab" data-tab="details" aria-selected="true">Details</button><button type="button" role="tab" data-tab="portrait" aria-selected="false">Portrait</button></div><div id="cm-stage"><div class="cm-loading" id="cm-loading"></div></div>
       <div id="cm-view">
         <button type="button" class="cm-btn" id="cm-left" aria-label="Turn left">◀</button>
         <button type="button" class="cm-btn" id="cm-spin" aria-pressed="true">Turning</button>
@@ -118,6 +126,7 @@ export async function openCharacterManager(engine: AbstractEngine, canvas: HTMLC
         <select id="cm-hold" aria-label="Weapon held">${HOLD.map(([w, l]) => opt(w, l, w === 'core.rifle')).join('')}</select>
       </div>
       <div id="cm-editor"><p class="cm-bio">Pick a character.</p></div>
+      <div id="cm-portrait" role="tabpanel"></div>
     </aside>`;
   document.body.append(root);
   const list = root.querySelector<HTMLElement>('#cm-list')!;
@@ -159,8 +168,12 @@ export async function openCharacterManager(engine: AbstractEngine, canvas: HTMLC
   let spinning = true;
   let hold: string = 'core.rifle';
   let holdToken = 0;
+  let tab: 'details' | 'portrait' = 'details';
+  let portraitTab: PortraitTab | null = null;
+  let portraitLoading: Promise<PortraitTab> | null = null;
 
   const place = () => {
+    if (tab === 'portrait') return void (canvas.style.display = 'none');
     const r = stage.getBoundingClientRect();
     Object.assign(canvas.style, { position: 'fixed', left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px`, zIndex: '51', display: 'block' });
     engine.resize();
@@ -221,6 +234,8 @@ export async function openCharacterManager(engine: AbstractEngine, canvas: HTMLC
     const dt = Math.min(0.1, (now - last) / 1000);
     last = now;
     if (spinning) heading += dt * 0.6;
+    // The Portrait tab draws with the portrait renderer: the turning view rests meanwhile.
+    if (tab === 'portrait') return;
     if (shown) {
       shown.animator.ch.root.rotation.y = heading;
       shown.animator.update(dt, motion);
@@ -320,14 +335,17 @@ export async function openCharacterManager(engine: AbstractEngine, canvas: HTMLC
 
   // ---------------------------------------------------------------- the editor
 
-  function change(look: string, f: (e: CharacterEdit) => CharacterEdit): void {
+  function change(look: string, f: (e: CharacterEdit) => CharacterEdit, redraw = true): void {
     const next = tidy(CHARACTERS.get(look)!, f({ ...(edits[look] ?? {}) }));
     const out = { ...edits };
     if (next) out[look] = next;
     else delete out[look];
+    const was = JSON.stringify(edits[look] ?? null);
     edits = out;
     save();
-    renderList();
+    // The Portrait tab saves as the owner drags: the list only redraws when the look's Edited badge could change.
+    if (redraw || !!edits[look] !== (was !== 'null')) renderList();
+    if (!redraw) return;
     drawEditor();
     void show(look);
   }
@@ -339,8 +357,48 @@ export async function openCharacterManager(engine: AbstractEngine, canvas: HTMLC
     history.replaceState(null, '', `?${q}`);
     for (const c of list.querySelectorAll<HTMLElement>('.cm-card')) c.setAttribute('aria-selected', String(c.dataset.look === look));
     drawEditor();
-    void show(look);
+    if (tab === 'portrait') portraitTab?.show(look);
+    else void show(look);
   }
+
+  // ---------------------------------------------------------------- the Portrait tab (loaded when first opened)
+
+  /** The look's framing as the page has it (its edit, else the game's), and the game's. */
+  const inGameFraming = (look: string) => CHARACTERS.get(look)?.portrait ?? null;
+  const pageFraming = (look: string) => (edits[look]?.portrait !== undefined ? edits[look]!.portrait! : inGameFraming(look));
+
+  async function openTab(next: 'details' | 'portrait'): Promise<void> {
+    tab = next;
+    const side = root.querySelector<HTMLElement>('#cm-side')!;
+    side.classList.toggle('cm-on-portrait', next === 'portrait');
+    for (const b of root.querySelectorAll<HTMLElement>('#cm-tabs button')) b.setAttribute('aria-selected', String(b.dataset.tab === next));
+    const q = new URLSearchParams(location.search);
+    if (next === 'portrait') q.set('tab', 'portrait');
+    else q.delete('tab');
+    history.replaceState(null, '', `?${q}`);
+    if (next === 'details') {
+      portraitTab?.close();
+      place();
+      drawEditor();
+      if (selected) void show(selected);
+      return;
+    }
+    place();
+    portraitLoading ??= import('./characterPortraitTab.ts').then((m) =>
+      m.mountPortraitTab(engine, root.querySelector<HTMLElement>('#cm-portrait')!, {
+        framing: pageFraming,
+        inGame: inGameFraming,
+        name: (look) => finals(edits).get(look)?.name ?? look,
+        change: (look, framing) => change(look, (e) => ({ ...e, portrait: framing }), false),
+      }),
+    );
+    portraitTab = await portraitLoading;
+    if (tab === 'portrait' && selected) portraitTab.show(selected);
+  }
+  root.querySelector('#cm-tabs')!.addEventListener('click', (ev) => {
+    const b = (ev.target as HTMLElement).closest<HTMLElement>('button[data-tab]');
+    if (b) void openTab(b.dataset.tab as 'details' | 'portrait');
+  });
 
   function drawEditor(): void {
     if (!selected) return;
@@ -456,6 +514,7 @@ export async function openCharacterManager(engine: AbstractEngine, canvas: HTMLC
       if (e.bio !== undefined) parts.push('a new bio');
       if (e.variantOf !== undefined) parts.push(e.variantOf ? `a variant of ${CHARACTERS.get(e.variantOf)?.name ?? e.variantOf}` : 'its own character');
       if (e.variant !== undefined) parts.push(e.variant ? `variant label "${e.variant}"` : 'no variant label');
+      if (e.portrait !== undefined) parts.push(e.portrait ? `a portrait framing (${e.portrait.pose === 'clip' ? `${e.portrait.clip} at ${e.portrait.time} s` : e.portrait.pose})` : 'portrait back to automatic framing');
       if (e.note) parts.push('a note');
       return `<li><strong>${name(look)}</strong>: ${esc(parts.join(', '))}</li>`;
     });
@@ -512,8 +571,11 @@ export async function openCharacterManager(engine: AbstractEngine, canvas: HTMLC
     holding: () => !!shown?.animator && hold !== '',
     select,
     copied: () => copied,
+    tab: () => tab,
+    openTab,
   };
   renderList();
   select(selected ?? rowsView(edits, rows)[0]!.looks[0]!);
+  if (new URLSearchParams(location.search).get('tab') === 'portrait') void openTab('portrait');
   list.querySelector(`.cm-card[data-look="${selected}"]`)?.scrollIntoView({ block: 'center' });
 }
