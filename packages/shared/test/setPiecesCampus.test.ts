@@ -189,7 +189,7 @@ const WALKS: Record<string, Walk[]> = {
         [[0, 0, 8], [1.2, 0, 9.8], [1.2, 0, 12.0], [-0.5, 0, 14.0]],
         [[7, 0, 0], [3.0, 0, 0], [2.0, 0, -2.5]],
         [[7, 0, 16], [2.5, 0, 15.2]],
-        [[1.2, 0, 11.5], [0, 0, 18.5], [-2.4, 0, 18.6], [-2.4, 4, 10.2], [0, 4, 15], [0, 4, 8], [0, 4, 0]],
+        [[1.2, 0, 11.5], [0, 0, 18.5], [-2.4, 0, 18.6], [-2.4, 3, 10.2], [0, 3, 15], [0, 3, 8], [2.2, 3, -1.5]],
       ],
     },
   ],
@@ -401,7 +401,9 @@ describe('what the campus pieces are made of, and what they cost', () => {
     expect(made('setpiece.pool_hall')).toMatchObject({ tiles: 8, blocks: 11, water: 1, ladders: 1, props: 1, lights: 2, entities: 16 });
     // Step 14: the pool from a locker wing and set for matches; the gym's front; the locker wing; the east end's upper door.
     expect(made('setpiece.pool_hall', { entry: 'west', fit: 'matches' })).toMatchObject({ tiles: 8, blocks: 12, water: 1, ladders: 1, props: 13, lights: 2, entities: 29 });
-    expect(made('setpiece.gym_front')).toMatchObject({ tiles: 3, blocks: 91, props: 15, lights: 5, entities: 111 });
+    expect(made('setpiece.gym_front')).toMatchObject({ tiles: 3, blocks: 114, props: 19, lights: 5, entities: 138 });
+    expect(made('setpiece.gym_front', { lights: 'few' })).toMatchObject({ lights: 1, entities: 134 });
+    expect(made('setpiece.pool_locker_wing', { lights: 'few' })).toMatchObject({ lights: 1, entities: 30 });
     expect(made('setpiece.pool_locker_wing')).toMatchObject({ tiles: 7, blocks: 15, props: 14, lights: 4, entities: 33, tileIds: ['core.room', 'core.stairwell'] });
     expect(made('setpiece.gym_entrance', { upper: 'door' })).toMatchObject({ tiles: 3, blocks: 2, ladders: 2, props: 2, lights: 1, entities: 7 });
   });

@@ -1211,6 +1211,9 @@ export function fittingsMesh(seed, size, g, look, level) {
       }
       append(m, crest);
     }
+    // Banner (front): the same banner moved to the box's front (+z), its face still +z: hung from the top of a wall
+    // whose face is the box's front, the box reaching back into the wall.
+    if (g.front) for (let i = 2; i < m.P.length; i += 3) m.P[i] += 2 * Z - 0.16;
     return m;
   }
   if (item === 'storage') {

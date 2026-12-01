@@ -192,7 +192,7 @@
       "category": "Town & Market",
       "assetVersion": 1,
       "notes": {
-        "1": "First version (St. Jasper's step 14, the owner's photos 12, 13 and 15 and his notes on the weight room, the mezzanine, the locker rooms and the pool's matches): one family of gym and pool fittings, each variant a different thing, drawn inside 4 x 2.6 x 1.2 m (a wall piece's back on -z): a bank of eight lockers (3.6 m, maroon); a dumbbell rack and plate tree; a bench press; a power rack; ROTC-style training bars (three pull-up bars, a dip station); folded wrestling mats in three stacks; two starting blocks 2.5 m apart (fronts +z); a lifeguard chair (facing +z); a diving board along +x (its foot at -x, top 0.62 m); a banner with our own crest; a wire shelving unit with balls, cones and boxes. Collides as nothing: the set pieces lay a block where a body should stop (a locker bank, the diving board). No writing, no school's or maker's mark."
+        "1": "First version (St. Jasper's step 14, the owner's photos 12, 13 and 15 and his notes on the weight room, the mezzanine, the locker rooms and the pool's matches): one family of gym and pool fittings, each variant a different thing, drawn inside 4 x 2.6 x 1.2 m (a wall piece's back on -z): a bank of eight lockers (3.6 m, maroon); a dumbbell rack and plate tree; a bench press; a power rack; ROTC-style training bars (three pull-up bars, a dip station); folded wrestling mats in three stacks; two starting blocks 2.5 m apart (fronts +z); a lifeguard chair (facing +z); a diving board along +x (its foot at -x, top 0.62 m); a banner with our own crest; a wire shelving unit with balls, cones and boxes; Banner (front), the banner at the front of its box (to hang from the top of a wall whose face is the box's front, the box reaching back into the wall). Collides as nothing: the set pieces lay a block where a body should stop (a locker bank, the diving board). No writing, no school's or maker's mark."
       },
       "size": [
         4.0,
@@ -347,7 +347,22 @@
           "set": {
             "item": "storage"
           }
-        }
+        },
+        {
+            "index": 11,
+            "name": "banner_front",
+            "seed": 36112,
+            "look": {
+              "cloth": "#7a2730",
+              "metal": "#c9a23a",
+              "field": "#4b2a84",
+              "silver": "#dcdcd4"
+            },
+            "set": {
+              "item": "banner",
+              "front": "true"
+            }
+          }
       ]
     }
   ]
