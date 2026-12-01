@@ -156,6 +156,8 @@ const WALKS: Record<string, Walk[]> = {
   ],
   // The west front (St. Jasper's step 9, photo 9): from the forecourt in under the porch's arch to the door it stands
   // on; across the forecourt in front of it, between the turrets.
+  // The lean-to aisle (step 9): along its covered walk end to end; in between the piers.
+  'setpiece.chapel_aisle': [{ chains: [[[-7, 0, 2.2], [0, 0, 2.2], [7, 0, 2.2]], [[-1.9, 0, -5], [-1.9, 0, 2.2]]] }],
   'setpiece.chapel_west_front': [{ chains: [[[-7, 0, 4], [0, 0, 4], [3.0, 0, 4]], [[-2, 0, -1], [-2, 0, 9]]] }],
   // The gym (step 10): across the court; up the bleachers; a closed end.
   'setpiece.gym_bay': [
@@ -275,11 +277,12 @@ describe('the spiral stair (core.stair_spiral)', () => {
 describe("a whole chapel in a row (St. Jasper's step 9): west front, narthex, three nave bays, chancel", () => {
   it('in from the forecourt under the porch, through the red doors and down the nave to the altar steps; up to the gallery', { timeout: 300_000 }, () => {
     const at = (id: string, piece: string, x: number): SetPiecePlacement => ({ id, piece, x, y: 0, z: 0, rotation: 0, mirror: false, pack: 'collegiate' });
-    const map = mapOf([at('front', 'setpiece.chapel_west_front', -1), at('narthex', 'setpiece.chapel_narthex', 0), at('bay1', 'setpiece.chapel_bay', 1), at('bay2', 'setpiece.chapel_bay', 2), at('bay3', 'setpiece.chapel_bay', 3), at('chancel', 'setpiece.chapel_chancel', 4)]);
+    const map = mapOf([at('front', 'setpiece.chapel_west_front', -1), at('narthex', 'setpiece.chapel_narthex', 0), at('bay1', 'setpiece.chapel_bay', 1), at('bay2', 'setpiece.chapel_bay', 2), at('bay3', 'setpiece.chapel_bay', 3), at('chancel', 'setpiece.chapel_chancel', 4), ...[1, 2, 3].map((x) => ({ ...at(`aisle${x}`, 'setpiece.chapel_aisle', x), y: -1 }))]);
     const nav = navOf(map);
     expect(miss(nav, v([-14, 0, 4]), v([-5, 0, 4])), 'the forecourt to the porch').toBeLessThan(1.2);
     expect(miss(nav, v([-14, 0, 4]), v([26, 0, 4])), 'through the porch and the red doors down the nave').toBeLessThan(1.2);
     expect(miss(nav, v([-14, 0, 4]), v([2.5, 4, 4])), 'up to the gallery').toBeLessThan(1.2);
+    expect(miss(nav, v([4, 0, -5.8]), v([30, 0, -5.8])), 'along the lean-to aisle by the nave').toBeLessThan(1.2);
     nav.destroy();
   });
 });
@@ -304,7 +307,8 @@ describe('what the campus pieces are made of, and what they cost', () => {
     expect(made('setpiece.library_porch')).toMatchObject({ tiles: 1, props: 1, lights: 1, entities: 2, tileIds: ['core.porch_round'] });
     expect(made('setpiece.chapel_bay')).toMatchObject({ tiles: 2, blocks: 6, props: 4, lights: 1, entities: 11 });
     expect(made('setpiece.chapel_chancel')).toMatchObject({ tiles: 2, blocks: 9, props: 5, lights: 2, entities: 16 });
-    expect(made('setpiece.chapel_west_front')).toMatchObject({ tiles: 2, props: 1, lights: 1, tileIds: ['core.platform'] });
+    expect(made('setpiece.chapel_aisle')).toMatchObject({ tiles: 1, props: 0, lights: 0, tileIds: ['core.platform'] });
+    expect(made('setpiece.chapel_west_front')).toMatchObject({ tiles: 2, props: 4, lights: 1, tileIds: ['core.platform'] });
     expect(made('setpiece.chapel_narthex')).toMatchObject({ tiles: 2, blocks: 3, props: 2, lights: 2, entities: 7, tileIds: ['core.stair_spiral'] });
     expect(made('setpiece.gym_bay')).toMatchObject({ tiles: 3, props: 1, lights: 1, entities: 2 });
     expect(made('setpiece.gym_bay', { bleachers: 'both', end: 'east' })).toMatchObject({ props: 4, entities: 5 });

@@ -57,6 +57,7 @@ const OPEN_SIDED = [
   'setpiece.chapel_bay',
   'setpiece.chapel_chancel',
   'setpiece.chapel_narthex',
+  'setpiece.chapel_aisle',
   'setpiece.chapel_west_front',
   'setpiece.gym_bay',
   'setpiece.gym_entrance',
@@ -247,7 +248,7 @@ describe('z-fighting audit over every set piece', () => {
             continue;
           }
           // 8 cells apart, 16 a row: the largest pieces (the command bunker, 4 × 4) turn about their anchor into the cells behind it.
-          pieces.push({ id: `piece_${n}`, piece: def.id, x: (n % 16) * 8 - 64, y: Math.floor(n / 16) * 8 - 96, z: def.id.includes('skybridge') ? 1 : 0, rotation, mirror, pack: packs[n % packs.length] });
+          pieces.push({ id: `piece_${n}`, piece: def.id, x: (n % 20) * 8 - 80, y: Math.floor(n / 20) * 8 - 96, z: def.id.includes('skybridge') ? 1 : 0, rotation, mirror, pack: packs[n % packs.length] });
           n++;
         }
       }
