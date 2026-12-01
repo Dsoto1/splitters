@@ -56,6 +56,7 @@ Everything else keeps its place below these.
 
 ## Ready to land
 (`branch · green sha · run`; the next train takes them all in this order)
+- `wip/portrait-framing` · 99bf47b5 · run 46681060360 (the Character Manager's Portrait tab; owner's request 2026-12-01)
 
 
 (Landed today and earlier: see "Done (last week)".)
