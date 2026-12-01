@@ -25,8 +25,8 @@ const CSS = `
 .cmp-loading { position: absolute; inset: auto 0 8px; text-align: center; color: var(--cm-muted); font-size: 12px; pointer-events: none; }
 .cmp-hint { color: var(--cm-muted); font-size: 11.5px; text-align: center; margin: 4px 0 8px; }
 .cmp-previews { display: flex; gap: 14px; align-items: flex-end; justify-content: center; margin: 6px 0 10px; }
-.cmp-previews figure { margin: 0; text-align: center; color: var(--cm-muted); font-size: 11px; }
-.cmp-tile { position: relative; aspect-ratio: 1; overflow: hidden; border-radius: 3px; background: linear-gradient(160deg, #2a3a55, #121827 70%); border: 1px solid #2b3a4f; }
+.cmp-previews figure { flex: none; margin: 0; text-align: center; color: var(--cm-muted); font-size: 11px; }
+.cmp-tile { position: relative; margin: 0 auto 3px; aspect-ratio: 1; overflow: hidden; border-radius: 3px; background: linear-gradient(160deg, #2a3a55, #121827 70%); border: 1px solid #2b3a4f; }
 .cmp-tile canvas { position: absolute; inset: 0; width: 100%; height: 100%; transform: scale(1.18); transform-origin: 50% 28%; }
 .cmp-tile span { position: absolute; left: 0; right: 0; bottom: 0; padding: 3px 5px; font: 600 11px 'Chakra Petch', sans-serif; letter-spacing: 0.05em; text-transform: uppercase; color: #e8ecef; background: linear-gradient(0deg, rgba(8, 11, 19, 0.92), rgba(8, 11, 19, 0)); text-align: left; white-space: nowrap; overflow: hidden; }
 .cmp-badge { border-radius: 4px; background: linear-gradient(160deg, #2a3a55, #121827); }

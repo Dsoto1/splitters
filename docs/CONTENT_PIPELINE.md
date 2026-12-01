@@ -307,6 +307,10 @@ mesh level.
 6. **Data:** `characters/<id>.json` (default bot profile, voice set, animation attitude, tags).
 7. **Readability:** the roster-wall tool (silhouette and lit views, equal size) and in-arena distance checks.
 8. **Originality gate 2 and approval:** recorded in the entry's `review` field.
+9. **Portrait:** Character Select's picture comes from the **Capture portraits** workflow (`tools/content/capture-portraits.mjs`,
+   192×192 WebP from the menu's own renderer, `frontend/portraits.ts`). Framed automatically (head and shoulders); where
+   that's off (a tall neck, wide ears, a creature), the owner frames it on the Character Manager's Portrait tab, and the
+   framing becomes `portrait` in the manifest (docs/CHARACTERS.md, "Portrait framing"); capture again after it lands.
 
 ### GPU-compressed textures (characters, owner 2026-11-25)
 
