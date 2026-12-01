@@ -56,7 +56,6 @@ Everything else keeps its place below these.
 
 ## Ready to land
 (`branch · green sha · run`; the next train takes them all in this order)
-- `wip/fixes-20261204` · 9c9381940 · 46722559908 (fix batch 12-04: the owner's Character Manager save of 2026-12-01, renames incl. George Michael and Swisher Sweets; the NPC warlord is D-Newts; the stance moved to its own content round `wip/rejoint-meshy`)
 
 
 (Landed today and earlier: see "Done (last week)".)
@@ -275,6 +274,7 @@ Everything else keeps its place below these.
 - L · ? · **Horde rework** (owner, 2026-11-30: "Horde ... is hardly built out at all, practically unplayable (npcs are dumb, not fun, use dummy skins, not properly set up for any map: they spawned outside the map, nobody could shoot them, they did nothing). Put that mode on backburner until we can actually flesh it out."): smart bots, real character skins, spawns set up inside each map, then bring it back (take it out of `HIDDEN_MODES` in shared sim/rules.ts; its sim, unit tests and the `horde` e2e's test-hook part stay).
 
 ## Done (last week)
+- **2026-12-01** train check/train-20261201-194709 (4647178f, run 46730317790), landed by CI (autoland) for splitters lead: `wip/fixes-20261204` (fix batch 12-04: the owner's Character Manager save of 2026-12-01, renames incl. George Michael and Swisher Sweets; the NPC warlord is D-Newts; the stance moved to its own content round `wip/rejoint-meshy`).
 - **2026-12-01** train check/train-20261201-190057 (5becee02, run 46721491042), landed by CI (autoland) for splitters22 (lane B): `wip/portrait-framing` (the Character Manager's Portrait tab; owner's request 2026-12-01).
 - **2026-12-01** `wip/fixes-daycycle-sun` (42d937a5, run 46711729610), urgent fix landed alone by the splitters lead: the Host tab's day cycle now moves the sun after a restart on the same map (owner's report).
 - **2026-12-01** train check/train-20261201-172756 (a46d9340, run 46703482544), landed by CI (autoland) for splitters22 (lane B).
