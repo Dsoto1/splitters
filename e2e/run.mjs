@@ -18236,6 +18236,28 @@ async function charactermanagerFlow(browser) {
   const removed = await page.waitForFunction(() => window.__characterManager.edits()['core.khan']?.remove?.replacement === 'core.caesar' && !!document.querySelector('#cm-list section[data-row="removed"] .cm-card[data-look="core.khan"] .cm-badge.removed'), null, { timeout: T(5000) }).then(() => true, () => false);
   check(removed, 'Mark for removal moves it to "Marked for removal", naming who plays instead');
 
+  // The Portrait tab (loaded when opened): pick a look, turn and zoom it, the previews follow, the framing is kept.
+  await page.click('#cm-tabs button[data-tab="portrait"]');
+  await page.click('#cm-list .cm-card[data-look="core.mei"]');
+  const portraitReady = await page.waitForFunction(() => window.__portraitTab?.ready() && /Lancer Mei/.test(document.getElementById('cmp-title')?.textContent ?? '') && !!window.__portraitTab.framing(), null, { timeout: T(90000) }).then(() => true, () => false);
+  const before = portraitReady ? await page.evaluate(() => ({ hash: window.__portraitTab.previewHash(), framing: window.__portraitTab.framing(), large: document.getElementById('cmp-large').width, tile: document.getElementById('cmp-large').parentElement.getBoundingClientRect().width, small: document.getElementById('cmp-small').parentElement.getBoundingClientRect().width })) : null;
+  check(portraitReady && before?.large === 256 && Math.round(before.tile) === 120 && Math.round(before.small) === 46 && before.framing.pose === 'idle', `the Portrait tab draws the picked look and its previews at Character Select's sizes (${JSON.stringify(before)})`);
+  if (portraitReady) {
+    const box = await page.locator('#cmp-view').boundingBox();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width / 2 + 60, box.y + box.height / 2 + 12, { steps: 4 });
+    await page.mouse.up();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.wheel(0, -240);
+    const moved = await page.waitForFunction((h) => {
+      const e = window.__characterManager.edits()['core.mei']?.portrait;
+      return window.__portraitTab.previewHash() !== h.hash && !!e && e.yaw !== h.framing.yaw && e.distance < h.framing.distance - 0.05 && /Your framing/.test(document.getElementById('cmp-state').textContent) && !!document.querySelector('#cm-list .cm-card[data-look="core.mei"] .cm-badge.edited');
+    }, before, { timeout: T(30000) }).then(() => true, () => false);
+    check(moved, `dragging turns it and the wheel zooms: the preview changes and the framing is kept as an edit (${JSON.stringify(await page.evaluate(() => window.__characterManager.edits()['core.mei']))})`);
+  }
+  await page.click('#cm-tabs button[data-tab="details"]');
+
   await page.click('#cm-send');
   await page.waitForSelector('#cm-send-dialog #cm-copy', { timeout: T(5000) });
   await page.click('#cm-send-dialog #cm-copy');
@@ -18248,11 +18270,13 @@ async function charactermanagerFlow(browser) {
     cs = null;
   }
   const e = cs?.characters?.['core.abe'];
+  const framed = cs?.characters?.['core.mei']?.portrait;
+  check(!!framed && framed.pose === 'idle' && framed.distance < 1 && Array.isArray(framed.offset) && /a portrait framing/.test(await page.evaluate(() => document.getElementById('cm-send-dialog').textContent)), `the change set carries the portrait entry (${JSON.stringify(framed)})`);
   check(cs?.format === 'tiletrigger.character-edits' && cs.version === 1 && e?.name === 'E2E Lincoln' && e.size === 'small' && e.movement === 'floater' && e.was?.name === 'Abraham Lincoln' && e.was?.size === 'large' && cs.characters['core.khan']?.remove?.replacement === 'core.caesar' && cs.rows?.legends?.[0] === legends[1], `Send → Copy gives the change set (${text.slice(0, 400)})`);
   if (cs) {
     const { applyChangeSet } = await import('../tools/content/apply-character-edits.mjs');
     const r = applyChangeSet(cs, { write: false });
-    check(r.problems.length === 0 && r.summary.some((l) => /E2E Lincoln.*size large → small.*blood red → stone.*voice by its body → deep.*movement walker → floater/.test(l)) && r.summary.some((l) => /core\.khan.*removed; plays core\.caesar/.test(l)) && r.summary.some((l) => /Legends row/.test(l)), `the repo tool takes it (checked, nothing written): ${JSON.stringify(r.problems.length ? r.problems : r.summary)}`);
+    check(r.problems.length === 0 && r.summary.some((l) => /E2E Lincoln.*size large → small.*blood red → stone.*voice by its body → deep.*movement walker → floater/.test(l)) && r.summary.some((l) => /core\.khan.*removed; plays core\.caesar/.test(l)) && r.summary.some((l) => /Legends row/.test(l)) && r.summary.some((l) => /core\.mei.*portrait framing: yaw/.test(l)), `the repo tool takes it (checked, nothing written): ${JSON.stringify(r.problems.length ? r.problems : r.summary)}`);
   }
   await page.click('#cm-send-dialog #cm-send-close');
 
@@ -18260,6 +18284,15 @@ async function charactermanagerFlow(browser) {
   await page.reload({ waitUntil: 'domcontentloaded' });
   const kept = await page.waitForFunction(() => window.__characterManager?.edits()['core.abe']?.name === 'E2E Lincoln' && window.__characterManager.rows().legends && !!document.querySelector('#cm-list .cm-card[data-look="core.abe"] .cm-badge.edited'), null, { timeout: T(60000) }).then(() => true, () => false);
   check(kept, 'the edits and the row order are still there after a reload');
+
+  // Reset to automatic takes the framing away again (Lancer Mei has none in the game).
+  await page.click('#cm-list .cm-card[data-look="core.mei"]');
+  await page.click('#cm-tabs button[data-tab="portrait"]');
+  await page.waitForFunction(() => window.__portraitTab?.ready() && !document.getElementById('cmp-auto').disabled, null, { timeout: T(90000) }).catch(() => {});
+  await page.click('#cmp-auto');
+  const auto = await page.waitForFunction(() => window.__characterManager.edits()['core.mei'] === undefined && /Automatic framing/.test(document.getElementById('cmp-state').textContent), null, { timeout: T(30000) }).then(() => true, () => false);
+  check(auto, 'Reset to automatic takes the portrait framing out of the edits');
+  await page.click('#cm-tabs button[data-tab="details"]');
 
   // A phone: the list and the view stack, nothing wider than the screen.
   await page.setViewportSize({ width: 390, height: 844 });
@@ -19065,6 +19098,23 @@ async function hostcontrolsFlow(browser) {
   const pendingNow = await page.evaluate(() => window.__cs.host()?.pending);
   const footNow = await page.evaluate(() => ({ disabled: document.getElementById('hc-apply').disabled, changes: document.getElementById('hc-changes').textContent }));
   check(applied && restartFeed && !Object.keys(pendingNow ?? {}).length && footNow.disabled && footNow.changes === 'No changes', `Restart with these starts the match over with the new score limit (${JSON.stringify({ score: await sim(page, (m) => m.rules.scoreLimit), restartFeed, pending: pendingNow, foot: footNow })})`);
+  // Day cycle from the Host tab (owner, 2026-12-01: "i set the map to 24 min day cycle and nothing seemed to move"): a
+  // restart on the same map brings no new welcome, so the view takes the new cycle from the rules and the sun moves.
+  const cycleOff = await page.evaluate(() => window.__cs.view.dayCycle === null);
+  await page.evaluate(() => {
+    document.querySelector('#arcade-daycycle [data-value="24"]').click();
+    document.getElementById('hc-apply').click();
+  });
+  const cycleOn = await page.waitForFunction(() => window.__cs.rules()?.dayCycle === 24 && window.__cs.view.dayCycle?.minutes === 24, null, { timeout: T(10000) }).then(() => true, () => false);
+  const sunDir = () => page.evaluate(() => {
+    const d = window.__cs.view.scene.getLightByName('sun')?.direction;
+    return { steps: window.__cs.view.dayCycle?.stats.steps ?? 0, hours: window.__cs.view.dayCycle?.sunHours ?? null, d: d ? [d.x, d.y, d.z] : null };
+  });
+  const sun0 = await sunDir();
+  await page.waitForFunction((n) => (window.__cs.view.dayCycle?.stats.steps ?? 0) > n, sun0.steps, { timeout: T(30000) }).catch(() => {});
+  const sun1 = await sunDir();
+  const turned = !!(sun0.d && sun1.d) && Math.hypot(sun1.d[0] - sun0.d[0], sun1.d[1] - sun0.d[1], sun1.d[2] - sun0.d[2]) > 1e-4;
+  check(cycleOff && cycleOn && sun1.steps > sun0.steps && turned && sun1.hours !== sun0.hours, `the Host tab's Day cycle 24 min, applied with a restart on the same map, moves the sun (${JSON.stringify({ cycleOff, cycleOn, sun0, sun1 })})`);
   // Its countdown first: End match ends a match in play. The match's own phase first: the page can still show the
   // phase from before the restart for a moment on a loaded machine, then its countdown.
   await simWait(page, (m) => m.phase === 'playing', null, T(30000));

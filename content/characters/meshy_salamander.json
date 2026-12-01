@@ -3,7 +3,7 @@
   "kind": "character",
   "use": "player+npc",
   "order": 7,
-  "name": "Newt Calloway",
+  "name": "D-Newts",
   "sortAs": "09 Newt Calloway",
   "look": "core.warlord",
   "group": "animals",

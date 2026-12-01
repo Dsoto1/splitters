@@ -11,7 +11,8 @@
 // (tools/content/character-manifests.mjs) on the manifests as the set would leave them, and writes nothing if anything
 // is wrong. Then it writes:
 //   content/characters/<id>.json              name, group, branch, size, blood, voice, nameTheme, seesInDark, bio, locomotion, variant,
-//                                             variantOf
+//                                             variantOf, portrait (its Character Select portrait's framing; null: automatic,
+//                                             the key dropped)
 //   packages/shared/src/content/looks.ts      CHARACTER_NEIGHBOURS (a dragged row becomes one list in the owner's order),
 //                                             RETIRED_LOOKS (a removed look → its replacement; older entries that led
 //                                             to it lead to the replacement, one step), NPC_ONLY_PLAYS
@@ -29,6 +30,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { keepFormat } from './json-keep-format.mjs';
 import { BLOOD, BRANCHES, COLLECTIONS, GROUPS, NAME_THEMES, isPlayable, isQueued, listProblems, manifestProblems } from './character-manifests.mjs';
+import { samePortrait, tidyPortrait } from './portrait-framing.mjs';
 import { CHANGE_SET_FORMAT, MOVEMENT_LOCOMOTION, botNames, editedInfo, movementOf, rowOf, validateChangeSet } from './character-edits-format.mjs';
 
 export { botNames };
@@ -102,6 +104,7 @@ export const infoOf = (m, retired = new Set()) => ({
   movement: movementOf(m.locomotion),
   variant: m.variant ?? null,
   variantOf: m.variantOf ?? null,
+  portrait: m.portrait ?? null,
   npcOnly: !!m.npcOnly,
   playable: isPlayable(m) && !retired.has(m.look),
 });
@@ -190,6 +193,11 @@ export function applyToManifest(file, e) {
   if (to.variantOf !== was.variantOf) {
     lines.push(to.variantOf ? `a variant of ${to.variantOf}` : `no longer a variant of ${was.variantOf}`);
     f = to.variantOf ? withKey(f, 'variantOf', to.variantOf, []) : without(f, 'variantOf');
+  }
+  if (!samePortrait(to.portrait, was.portrait)) {
+    const p = to.portrait;
+    lines.push(p ? `portrait framing: yaw ${p.yaw}°, pitch ${p.pitch}°, distance ×${p.distance}, offset [${p.offset.join(', ')}] m, pose ${p.pose}${p.pose === 'clip' ? ` (${p.clip} at ${p.time} s)` : ''}` : 'portrait framing back to automatic');
+    f = p ? withKey(f, 'portrait', tidyPortrait(p), TAIL) : without(f, 'portrait');
   }
   return { file: f, lines };
 }

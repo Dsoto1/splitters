@@ -449,9 +449,11 @@ manifests. No character is special-cased in code.
 robot, creature, spirit, silent; left out: by its body) is the kind of voice the character's lines will be spoken in.
 No character speaks yet: the owner picks it in the **Character Manager** (`?mode=characters&view=manage`;
 docs/FEATURES.md, "Character Manager"), which also edits name, row, order in the row, size, blood, bot names (`nameTheme`), bio, movement (walker,
-floater = `locomotion: hover`, glider = `locomotion: roll`), variants and removal, applied by
+floater = `locomotion: hover`, glider = `locomotion: roll`), variants, removal and the portrait's framing (its Portrait tab; "Portrait framing" below), applied by
 `node tools/content/apply-character-edits.mjs <file>`. A removal there is the full removal of 2026-11-26 ("Retired:
 removed"): `RETIRED_LOOKS` maps the id to the owner's pick, and the manifest, built files, portrait and grip fit go.
+
+**The owner's save of 2026-12-01** (pasted in chat; applied with the tool as it came, the change set kept in the commit message's place: HANDOFF, fix batch 12-04): 73 entries, of them about 45 renames (Lenny Peelington → George Michael, Swish Holloway → Swisher Sweets, The Dapper → Dapper Dan, Cal → Cai, Newt Calloway → D-Newts, Chester Knuckleby → Swat Team Ziggy, Rascal McGraw → Bandit, Kris Kringleton → Kringleton, the T-TreeFitty family → T-350, and others), sizes (Swisher Sweets, Crushinator, Quartzanox and Kix Vantharr large), the Celestial Knight and the Sun Priest floaters, and seven rows reordered (Vex Scrapjaw last in Otherworldly, Lt. Percival Thornbury last in Historical). The NPC role `warlord` (content/npcs.json) takes the name too (owner, 2026-12-01).
 
 **The owner's first save (2026-11-29)** went in with the tool as it came (41 characters: sizes and blood, Uncle
 Spangle → Cousin Spangle, Azure Sentinel to the Agency, Cool Hands Rex, Ser Aurelian Dawnshield and Astor Moonvale to
@@ -1671,6 +1673,28 @@ workflow (`tools/content/capture-portraits.mjs`, the same renderer), which
 commits them to `check/portraits`; run it after adding characters or changing
 the framing. A look without a shipped portrait (new since the last capture,
 or a player's own design) is rendered live in the browser, as before.
+
+### Portrait framing (the owner's, 2026-12-01)
+
+The owner frames a character's portrait himself on the Character Manager's **Portrait** tab (docs/FEATURES.md,
+"Character Manager", 8). The framing is kept as `portrait` in its manifest (the format:
+`tools/content/portrait-framing.mjs`), written there by `apply-character-edits.mjs`:
+
+```json
+"portrait": { "yaw": 20, "pitch": 2, "distance": 0.623, "offset": [0, 0.1, 0], "pose": "idle" }
+```
+
+- `yaw`, `pitch`: degrees round the character from its front (+ its left) and above (+) or below (-) its aim point
+  (-180 to 180, -75 to 75); `distance`: times the automatic distance (0.25 to 4; less is closer); `offset`: metres the
+  aim point moves from the automatic one (each -1.5 to 1.5). All are relative to the automatic framing of the posed
+  body (its aim point from the head and neck joints, its distance from the head's size), so a rebuilt model keeps a
+  sensible framing.
+- `pose`: `idle` (standing, arms down: the automatic pose), `bind` (the model as built), `menu` (the menu's idle with
+  its thematic weapon in hand) or `clip` with `clip` (`clip_walk`, …) and `time` (seconds in).
+- The generator (`node tools/content/character-manifests.mjs`, part of `pnpm content:rebuild`) writes them into
+  `client/src/frontend/portraitFraming.generated.ts`; `renderLive` draws a look with its framing (`savedFraming`) and
+  otherwise the automatic one (`PORTRAIT_VIEWS` included). `capture-portraits.mjs` uses `renderLive`, so the shipped
+  pictures follow the saved framing at the next capture. Left out: automatic. A player's own designs are always automatic.
 
 ## Linktifa and Sprout retired (owner, 2026-11-24)
 
