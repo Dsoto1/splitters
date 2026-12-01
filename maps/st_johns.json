@@ -1,6 +1,6 @@
 {
   "format": "tiletrigger.map",
-  "formatVersion": 58,
+  "formatVersion": 59,
   "metadata": {
     "id": "st_johns",
     "name": "St. Jasper's Military Academy",
@@ -22,11 +22,11 @@
     ],
     "release": {
       "mapId": "m_i6w6tykeiy3hiuzv",
-      "versionId": "v_co3na5cihweodewt",
-      "revision": 85,
-      "contentHash": "sha256:61b0d47ec481c0264ab68498fe6e08e3fbf0e9399b7e5cdc426098275478551a",
-      "schemaVersion": 58,
-      "releasedAt": "2026-12-01T08:47:11.648Z"
+      "versionId": "v_5noiq65wgddrwegf",
+      "revision": 86,
+      "contentHash": "sha256:9ea9f03aaf843eaf1fae0970d1bd9bf5dfabc39405feaaa379aec7ad02134b50",
+      "schemaVersion": 59,
+      "releasedAt": "2026-12-01T12:32:10.562Z"
     },
     "category": "modern"
   },
@@ -22390,5 +22390,6 @@
       "rotation": 0,
       "mirror": false
     }
-  ]
+  ],
+  "indoorAmbience": "hall"
 }

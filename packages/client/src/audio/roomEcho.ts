@@ -27,8 +27,10 @@ export const ROOM = {
   reach: 24,
   /** A point counts as indoors with a level box over it and walls on at least this many of the eight sides (a porch roof or a bus shelter isn't a room). */
   enclosed: 5,
-  /** A room this high (m), or this wide across, rings in the large echo. */
-  largeHeight: 6.5,
+  /** Or, in the middle of a room wider than the reach (a hangar), roof still overhead this far (m) out on all four sides. */
+  wideRoof: 10,
+  /** A roof this high (m) over the point (a head, a muzzle: a room about 6.5 m tall), or a room this wide across, rings in the large echo. */
+  largeHeight: 5,
   largeSpan: 14,
   /** The listener's room: probed this often (s); the indoor level eases over about a second each way. */
   every: 0.25,
@@ -37,6 +39,8 @@ export const ROOM = {
   cell: 2,
   cacheMs: 2000,
   cacheMax: 256,
+  /** Sounds farther than this (m) from you aren't given a room (their echo would be lost in the distance; it saves the probes). */
+  far: 60,
   /** The echo send (the convolver's input level) of a sound under a roof, by room: times its group's share (echoShareOf). Both impulses carry the same energy (echoImpulse), so these set how wet each room is. */
   send: { small: 0.05, large: 0.075 } as Readonly<Record<RoomSize, number>>,
 } as const;
@@ -49,13 +53,15 @@ export function roomSizeOf(shape: Pick<RoomShape, 'height' | 'span'>): RoomSize 
 /**
  * A room from the probe's rays: `up`, the distance to a level box overhead (null: open sky, terrain or a tree's
  * limbs, which aren't a roof); `around`, the distance to a wall along eight level directions, in pairs of opposite
- * ones (0 and 4, 1 and 5, …; null: nothing within ROOM.reach). Null when it isn't a room.
+ * ones (0 and 4, 1 and 5, …; null: nothing within ROOM.reach); `wideRoof`, asked only when walls are few: whether the
+ * roof still covers ROOM.wideRoof metres out on all four sides (the middle of a hangar, not a porch). Null when it
+ * isn't a room.
  */
-export function roomFromRays(up: number | null, around: readonly (number | null)[]): RoomShape | null {
+export function roomFromRays(up: number | null, around: readonly (number | null)[], wideRoof?: () => boolean): RoomShape | null {
   if (up === null) return null;
   let enclosed = 0;
   for (const d of around) if (d !== null) enclosed++;
-  if (enclosed < ROOM.enclosed) return null;
+  if (enclosed < ROOM.enclosed && !wideRoof?.()) return null;
   // Widths across four lines through the point (a miss: the reach), then their geometric mean.
   let logSum = 0;
   const pairs = Math.floor(around.length / 2);
@@ -109,6 +115,37 @@ export function echoShareOf(id: string): number {
 export function indoorStep(level: number, inside: boolean, dt: number): number {
   const step = Math.max(0, dt) / ROOM.fadeSeconds;
   return inside ? Math.min(1, level + step) : Math.max(0, level - step);
+}
+
+/** A ray cast into the level's static shapes (the effects world's): the distance, and the level box hit if it was one (not terrain or a tree). */
+export type LevelRay = (from: Vec3, dir: Vec3, maxDist: number) => { dist: number; box?: unknown } | null;
+
+const UP: Vec3 = { x: 0, y: 1, z: 0 };
+/** Eight level directions, in opposite pairs (0 and 4, 1 and 5, …). */
+const AROUND: readonly Vec3[] = Array.from({ length: 8 }, (_, i) => ({ x: Math.cos((i * Math.PI) / 4), y: 0, z: Math.sin((i * Math.PI) / 4) }));
+const rays: (number | null)[] = new Array(8).fill(null);
+
+/**
+ * The room at `at` (game/view.ts roomShape; null: not indoors): a level box straight overhead within ROOM.up (terrain
+ * and trees' limbs aren't a roof) and walls on most of eight level sides within ROOM.reach, or the roof going on
+ * ROOM.wideRoof metres all round (a hangar's middle). Nine ray casts, four more only where walls are few.
+ */
+export function probeRoom(cast: LevelRay, at: Vec3): RoomShape | null {
+  const up = cast({ x: at.x, y: at.y + 0.2, z: at.z }, UP, ROOM.up);
+  if (!up?.box) return null;
+  // Level rays a little above the point (feet, a muzzle, an impact), kept under the roof.
+  const y = at.y + Math.min(0.5, Math.max(0, up.dist - 0.1));
+  for (let i = 0; i < 8; i++) {
+    const hit = cast({ x: at.x, y, z: at.z }, AROUND[i]!, ROOM.reach);
+    rays[i] = hit ? hit.dist : null;
+  }
+  return roomFromRays(up.dist + 0.2, rays, () => {
+    for (let i = 0; i < 8; i += 2) {
+      const d = AROUND[i]!;
+      if (!cast({ x: at.x + d.x * ROOM.wideRoof, y: at.y + 0.2, z: at.z + d.z * ROOM.wideRoof }, UP, ROOM.up)?.box) return false;
+    }
+    return true;
+  });
 }
 
 /** A probe of the level at a point (game/view.ts roomShape): the room there, or null outside. */

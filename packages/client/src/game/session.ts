@@ -271,7 +271,7 @@ import { topScorer } from '../audio/announcer.ts';
 import { LowHealthWarning } from './lowHealth.ts';
 import { WeatherAudio } from './weatherAudio.ts';
 import { ActiveSounds, AmbienceBed, ENGINE_SOUNDS, EngineSounds } from './loopAudio.ts';
-import { ListenerRoom, RoomCache } from '../audio/roomEcho.ts';
+import { ListenerRoom, ROOM, RoomCache } from '../audio/roomEcho.ts';
 import { footstepSoundId, impactSoundId, impactStyle, rangeEffects } from './fxMap.ts';
 import { ScenarioState } from './scenarioState.ts';
 import { VISUAL_EVENTS } from './snapshotMerge.ts';
@@ -1393,7 +1393,11 @@ export class GameSession {
     // Interiors (audio/roomEcho.ts): what sounds under a roof rings in that room's echo, small or large; yours in the
     // room you're in. The rooms of sounds are probed on a 2 m grid and kept a little while.
     this.sfx.roomAt = (at) => this.rooms.sizeAt(at, performance.now());
-    this.opts.audio.roomEcho = (_id, at) => (at ? this.rooms.sizeAt(at, performance.now()) : this.listenerRoom.size);
+    this.opts.audio.roomEcho = (_id, at) => {
+      if (!at) return this.listenerRoom.size;
+      const ear = this.opts.audio.earAt;
+      return Math.abs(at.x - ear.x) + Math.abs(at.z - ear.z) > ROOM.far ? null : this.rooms.sizeAt(at, performance.now());
+    };
     this.sfx.stepSound = (at) => {
       const under = this.view.surfaceUnder(at);
       return under ? footstepSoundId(under) : 'footstep';
