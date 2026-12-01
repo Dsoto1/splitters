@@ -329,7 +329,7 @@ describe("a whole chapel in a row (St. Jasper's step 9): west front, narthex, th
 
 describe("a chapel with its side aisles outside (St. Jasper's, the owner, 2026-12-01: the lean-to is the aisle; in by the aisles, the sacristy off the left aisle's end)", () => {
   it('in by each aisle\'s doors, from the aisles through the low arches into the pews, by the narthex down the nave, and from the left aisle into the sacristy', { timeout: 300_000 }, () => {
-    const at = (id: string, piece: string, x: number, y = 0, rotation = 0, options?: Record<string, string>): SetPiecePlacement => ({ id, piece, x, y, z: 0, rotation, mirror: false, pack: 'collegiate', ...(options ? { overrides: { options } } : {}) });
+    const at = (id: string, piece: string, x: number, y = 0, rotation: Rotation = 0, options?: Record<string, string>): SetPiecePlacement => ({ id, piece, x, y, z: 0, rotation, mirror: false, pack: 'collegiate', ...(options ? { overrides: { options } } : {}) });
     const out = { aisles: 'outside' };
     const map = mapOf([
       at('front', 'setpiece.chapel_west_front', -1), at('narthex', 'setpiece.chapel_narthex', 0),
@@ -357,7 +357,7 @@ describe("a chapel with its side aisles outside (St. Jasper's, the owner, 2026-1
 
 describe("the chapel's west and east ends with the aisles out (St. Jasper's, the owner, 2026-12-01): in left and right round the narthex's screen; the organ chamber, the back hallway, the way out right, the stair down to a small basement", () => {
   it('walks every way: red doors left and right into the nave\'s sides and the aisles, not straight down the middle; organ chamber to the back hallway to the way out; down to the office and back', { timeout: 300_000 }, () => {
-    const at = (id: string, piece: string, x: number, y = 0, rotation = 0, options?: Record<string, string>, z = 0): SetPiecePlacement => ({ id, piece, x, y, z, rotation, mirror: false, pack: 'collegiate', ...(options ? { overrides: { options } } : {}) });
+    const at = (id: string, piece: string, x: number, y = 0, rotation: Rotation = 0, options?: Record<string, string>, z = 0): SetPiecePlacement => ({ id, piece, x, y, z, rotation, mirror: false, pack: 'collegiate', ...(options ? { overrides: { options } } : {}) });
     const out = { aisles: 'outside' };
     const enc = (o: Record<string, string> = {}) => ({ form: 'enclosed', ...o });
     const map = mapOf([
