@@ -113,6 +113,22 @@ describe('character change sets: applying them', () => {
     expect('voice' in manifest('meshy_abe')).toBe(false);
   });
 
+  it('bot names (name theme) and the bio (owner, 2026-12-01: Vex Scrapjaw a robot): checked, written in place, and "auto" takes the theme away', () => {
+    expect(problemsOf({ 'core.abe': { nameTheme: 'dragon', bio: '' } }).join('\n')).toMatch(/\.nameTheme:[\s\S]*\.bio: 1-200/);
+    expect(problemsOf({ 'core.abe': { bio: 'x'.repeat(201) } }).join()).toMatch(/\.bio:/);
+    const before = text('content/characters/meshy_abe.json');
+    const r = apply({ 'core.abe': { nameTheme: 'robot', bio: '  Four score\n and seven  gears ago.' } });
+    expect(r.problems).toEqual([]);
+    const m = manifest('meshy_abe');
+    expect(m).toMatchObject({ nameTheme: 'robot', bio: 'Four score and seven gears ago.' });
+    const keys = Object.keys(m);
+    expect(keys.indexOf('nameTheme')).toBeLessThan(keys.indexOf('bio'));
+    expect(text('content/characters/meshy_abe.json').split('\n').filter((l) => !before.includes(l)).length).toBeLessThanOrEqual(2);
+    expect(r.summary.join('\n')).toMatch(/name theme .* → robot.*bio "Four score and seven gears ago\."/);
+    expect(apply({ 'core.abe': { nameTheme: 'auto' } }).problems).toEqual([]);
+    expect('nameTheme' in manifest('meshy_abe')).toBe(false);
+  });
+
   it('a glider rolls; variants are made and undone', () => {
     const plain = pick((m) => m.use !== 'npc' && !m.variant && !m.variantOf && !m.npcOnly && m.group === 'historical' && m.look !== 'core.abe' && !m.locomotion);
     expect(apply({ [plain.look]: { movement: 'glider', variantOf: 'core.abe', variant: 'Tall hat' }, 'core.abe': { variant: 'Classic' } }).problems).toEqual([]);
