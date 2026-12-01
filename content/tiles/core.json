@@ -545,6 +545,17 @@
       "notes": {"design":"The Tall Room without its middle column (St. John's chapel, gym and pool, docs/map-briefs/st_johns): a row of them makes one hall two storeys high. Room options (ceiling, corners) apply; its roof is at 8 m."}
     },
     {
+      "id": "core.hall_tall_3",
+      "category": "Rooms",
+      "displayName": "Tall Hall (3 storeys)",
+      "blurb": "Three storeys high with no column: a taller hall's bay (St. Jasper's chapel nave); doorways on any level",
+      "cells": [[0,0,0],[0,0,1],[0,0,2]],
+      "floors": [0],
+      "ports": [{"allSides":0},{"allSides":1},{"allSides":2}],
+      "configurable": true,
+      "notes": {"design":"The Tall Hall a storey higher (the owner, 2026-12-01: the chapel \"needs to be 1 story taller in the bulk of it\"): a row of them makes one hall three storeys high. Room options (ceiling, corners) apply; its roof is at 12 m."}
+    },
+    {
       "id": "core.porch_round",
       "category": "Curves",
       "displayName": "Round Porch",

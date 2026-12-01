@@ -39,6 +39,7 @@
   "core.stairwell_open_under",
   "core.stairwell_basement",
   "core.hall_tall",
+  "core.hall_tall_3",
   "core.porch_round",
   "core.stair_spiral",
   "core.hall_end_faceted",
@@ -6505,6 +6506,83 @@
     {
      "side": "W",
      "level": 1
+    }
+   ],
+   "configurable": true
+  },
+  {
+   "id": "core.hall_tall_3",
+   "category": "Rooms",
+   "displayName": "Tall Hall (3 storeys)",
+   "blurb": "Three storeys high with no column: a taller hall's bay (St. Jasper's chapel nave); doorways on any level",
+   "cells": [
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     1
+    ],
+    [
+     0,
+     0,
+     2
+    ]
+   ],
+   "floors": [
+    0
+   ],
+   "ports": [
+    {
+     "side": "N",
+     "level": 0
+    },
+    {
+     "side": "E",
+     "level": 0
+    },
+    {
+     "side": "S",
+     "level": 0
+    },
+    {
+     "side": "W",
+     "level": 0
+    },
+    {
+     "side": "N",
+     "level": 1
+    },
+    {
+     "side": "E",
+     "level": 1
+    },
+    {
+     "side": "S",
+     "level": 1
+    },
+    {
+     "side": "W",
+     "level": 1
+    },
+    {
+     "side": "N",
+     "level": 2
+    },
+    {
+     "side": "E",
+     "level": 2
+    },
+    {
+     "side": "S",
+     "level": 2
+    },
+    {
+     "side": "W",
+     "level": 2
     }
    ],
    "configurable": true
