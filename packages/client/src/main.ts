@@ -1250,7 +1250,9 @@ else if (params.has('offline')) {
   // military…: sim/weaponSets.ts) over the map's default.
   const classes = params.get('classes');
   const weapons = params.get('weapons');
-  void app.playOffline(which || 'arena', params.get('gamemode'), { ...(classes ? { classes: true, ...(Number(classes) > 1 ? { classLimit: Number(classes) } : {}) } : {}), ...(weapons ? { weaponSet: weapons } : {}) }, Math.max(0, Math.min(96, Number(params.get('bots')) || 0)));
+  // &daycycle=24 a day cycle (minutes a day; 0 off) over the map's own (map/dayCycle.ts).
+  const daycycle = params.get('daycycle');
+  void app.playOffline(which || 'arena', params.get('gamemode'), { ...(classes ? { classes: true, ...(Number(classes) > 1 ? { classLimit: Number(classes) } : {}) } : {}), ...(weapons ? { weaponSet: weapons } : {}), ...(daycycle !== null && Number.isFinite(Number(daycycle)) ? { dayCycle: Number(daycycle) } : {}) }, Math.max(0, Math.min(96, Number(params.get('bots')) || 0)));
 } else if (params.has('join')) {
   // An invite link: the friend's game, on their side (the link's party).
   joinParty(params.get('party'));

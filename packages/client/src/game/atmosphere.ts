@@ -419,6 +419,15 @@ export class Atmosphere {
     this.sun.position = at.subtract(dir.scale(200));
   }
 
+  /**
+   * The day cycle moved the sun (game/dayCycleView.ts, every step): the static casters are drawn into the shadow cache
+   * once more, and Medium's box is placed again along the new light.
+   */
+  sunTurned(): void {
+    this.boxAt = null;
+    this.cache?.invalidate();
+  }
+
   /** A lost WebGL context came back (GameView): the static shadow cache's own depth copy is made again. */
   restored(): void {
     this.cache?.restored();

@@ -13,7 +13,7 @@ export const LIVE_KEYS: readonly (keyof MatchSetup)[] = ['bots', 'teams', 'skill
 export const LIVE_IDS: readonly string[] = ['arcade-bots', 'setup-teams', 'arcade-skill', 'arcade-style', 'setup-bot-types', 'arcade-botset', 'arcade-ranks', 'arcade-mix', 'arcade-weapons', 'arcade-drops'];
 
 /** Restart-only settings the match itself can take on its restart (HostCommand `rules`, then `restart`): no reload. */
-const PATCHED: readonly (keyof MatchSetup)[] = ['scoreLimit', 'minutes', 'scoreAuto', 'timeAuto', 'respawn', 'friendlyFire', 'weather', 'btSwap'];
+const PATCHED: readonly (keyof MatchSetup)[] = ['scoreLimit', 'minutes', 'scoreAuto', 'timeAuto', 'respawn', 'friendlyFire', 'weather', 'dayCycle', 'btSwap'];
 
 /** The match as it plays now, as a Match Setup on `key` (its map in Match Setup's list): its rules, with the host's live settings. */
 export function setupOfMatch(r: MatchRules, s: HostState, key: string): MatchSetup {
@@ -55,6 +55,7 @@ export function setupOfMatch(r: MatchRules, s: HostState, key: string): MatchSet
   if (r.akimbo === false) out.akimbo = false;
   put('weaponSet', (rules ? rules.weaponSet : r.weaponSet) ?? undefined);
   put('weather', r.weather);
+  if (r.dayCycle !== undefined) out.dayCycle = r.dayCycle;
   if (r.squadSpawn === false) out.squadSpawn = false;
   put('gravity', r.gravity);
   if (r.fallDamage !== undefined) out.fallDamage = r.fallDamage;
@@ -114,7 +115,7 @@ export function setupChanges(base: MatchSetup, draft: MatchSetup): { live: (keyo
 
 /** The restart-only rules a restart takes from `next` (rulesFromSetup of the draft): score, time, respawn, friendly fire, weather, Breakthrough's. */
 export function restartPatch(next: MatchRules): HostRulesPatch {
-  const p: HostRulesPatch = { scoreLimit: next.scoreLimit, timeLimitSeconds: next.timeLimitSeconds, respawnDelayTicks: next.respawnDelayTicks, friendlyFire: next.friendlyFire ?? 'off', weather: next.weather ?? null };
+  const p: HostRulesPatch = { scoreLimit: next.scoreLimit, timeLimitSeconds: next.timeLimitSeconds, respawnDelayTicks: next.respawnDelayTicks, friendlyFire: next.friendlyFire ?? 'off', weather: next.weather ?? null, dayCycle: next.dayCycle ?? null };
   if (next.mode === 'core.breakthrough') {
     p.breakthroughPool = next.breakthroughPool;
     p.breakthroughSectorSeconds = next.breakthroughSectorSeconds;
