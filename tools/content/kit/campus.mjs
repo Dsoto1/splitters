@@ -1080,7 +1080,7 @@ export function fittingsMesh(seed, size, g, look, level) {
     for (const sx of [-1, 1]) {
       box(m, [sx * S - 0.04, 2.22, -S], [sx * S + 0.04, 2.3, S], steel);
       box(m, [sx * S - 0.04, 0, -S], [sx * S + 0.04, 0.06, S], steel);
-      box(m, [sx * S - 0.06, 1.38, S - 0.04], [sx * S + 0.06, 1.42, S + 0.02], hex('#c23a2c'));
+      box(m, [sx * S - 0.06, 1.38, S - 0.035], [sx * S + 0.06, 1.42, S + 0.02], hex('#c23a2c'));
       // Safety arms inside at knee height.
       box(m, [sx * (S - 0.1) - 0.03, 0.62, -S], [sx * (S - 0.1) + 0.03, 0.68, S], hex('#c23a2c'));
     }
