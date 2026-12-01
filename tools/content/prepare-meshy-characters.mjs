@@ -337,7 +337,12 @@ async function readMeshy(file, ual, c) {
   // Hip and ankle joints re-seated from the skin (legseat.mjs; on unless `fixes.seat` is false): Meshy's auto-rig puts
   // the hips out at the thighs' outer half and the ankles up the shin, which splayed the feet and tipped the soles.
   // Only joints past their limits move, so a body on a human-like skeleton (The Dapper's) keeps its own.
-  if (c.seat !== false) {
+  // (The skin's weights shift between shin and foot only where both hold a vertex in one place: a download standing in
+  // its bind pose, as Meshy's do. One that isn't is left as it is.)
+  const legs = names.map((n, i) => [n, i]).filter(([n]) => /(UpLeg|Leg|Foot)$/.test(n)).map(([, i]) => i);
+  const bound = legs.every((i) => skinMat[i].every((x, k) => Math.abs(x - (k % 5 === 0 ? 1 : 0)) < 1e-3));
+  if (c.seat !== false && !bound) console.log('  seat: skipped (the download does not stand in its bind pose)');
+  if (c.seat !== false && bound) {
     const restAt = (v) => {
       let p = [0, 0, 0];
       for (let k = 0; k < 4; k++) if (W[v * 4 + k]) p = add(p, scale(verts.at(v, J[v * 4 + k])[0], W[v * 4 + k]));

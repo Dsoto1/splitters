@@ -7,7 +7,7 @@
 // Here, in the download's own pose and before anything else is done to it:
 // - each hip joint moves in toward the body's middle until the hips are HIP_SHARE of the leg's length apart, but no
 //   further in than SOCKET of the way across its thigh (the thigh's slice just below the joint, from the inside) nor
-//   by more than HIP_MOVE of its own distance from the middle (a broad body keeps broad hips);
+//   by more than HIP_MOVE of its own distance from the middle (a broad body keeps broad hips), both sides alike;
 // - each ankle joint goes down to ANKLE_AT of the body's height above its sole, in the middle of the shin: on the line
 //   through the shin's centres a little above it (so a shoe's front doesn't pull it forward), and the skin the foot
 //   held above its new place (eased over BAND either side) goes to the shin.
@@ -17,11 +17,13 @@
 // re-posing and the rig's joints follow the new places.
 
 /** Hips wider apart than this share of the leg's length (hip to knee to ankle) are moved in. Dapper's 0.15; Meshy's 0.25-0.42. */
-export const HIP_MAX = 0.2;
+export const HIP_MAX = 0.21;
 /** ...to this share. */
-export const HIP_SHARE = 0.17;
+export const HIP_SHARE = 0.19;
 /** ...but no further in than this share of the way across the thigh from its inside. */
 export const SOCKET = 0.35;
+/** (A thigh's slice counts at most this share of the body's height wide: wider is a coat or a skirt round it.) */
+export const THIGH_WIDE = 0.12;
 /** ...nor by more than this share of the joint's own distance from the middle. */
 export const HIP_MOVE = 0.4;
 /** Ankles higher than this share of the body's height above their sole come down... */
@@ -83,20 +85,25 @@ export function seatLegs({ count, at, J, W, rest, rigOf, opts = {} }) {
     const across = rest[L.thigh].map((x, k) => x - mid[k]);
     const half = Math.hypot(across[0], across[2]);
     const dir = [across[0] / half, 0, across[2] / half];
+    const outOf = (g) => (p) => (g === L ? 1 : -1) * ((p[0] - mid[0]) * dir[0] + (p[2] - mid[2]) * dir[2]);
+    // Where each side's joint may go; both go to the farther of the two, so the hips stay even.
+    let to = (HIP_SHARE * leg) / 2;
     for (const g of sides) {
-      const sign = g === L ? 1 : -1;
-      const out = (p) => sign * ((p[0] - mid[0]) * dir[0] + (p[2] - mid[2]) * dir[2]);
-      const was = rest[g.thigh];
-      let to = (HIP_SHARE * leg) / 2;
-      to = Math.max(to, out(was) * (1 - HIP_MOVE));
-      // The thigh's slice from 3% to 8% of the height below the joint (below a skirt's hem the slice is the leg's).
-      const pts = slice([g.thigh], was[1] - 0.055 * H, 0.025 * H);
+      const out = outOf(g);
+      to = Math.max(to, out(rest[g.thigh]) * (1 - HIP_MOVE));
+      // The thigh's slice from 3% to 8% of the height below the joint: the socket stays SOCKET of the way across it
+      // from its inside (a coat's or a skirt's width counted as a thigh's at most).
+      const pts = slice([g.thigh], rest[g.thigh][1] - 0.055 * H, 0.025 * H);
       if (pts.length >= 8) {
         const o = pts.map(out);
         const [inner, outer] = [Math.min(...o), Math.max(...o)];
-        to = Math.max(to, inner + SOCKET * (outer - inner));
+        to = Math.max(to, inner + SOCKET * Math.min(outer - inner, THIGH_WIDE * H));
       }
-      const by = out(was) - to;
+    }
+    for (const g of sides) {
+      const sign = g === L ? 1 : -1;
+      const was = rest[g.thigh];
+      const by = outOf(g)(was) - to;
       if (by <= 0.002 * H) continue;
       rest[g.thigh] = [was[0] - sign * dir[0] * by, was[1], was[2] - sign * dir[2] * by];
       moved.push({ joint: rigOf[g.thigh], from: was, to: rest[g.thigh], why: `hips ${apart.toFixed(3)} of the leg apart` });
