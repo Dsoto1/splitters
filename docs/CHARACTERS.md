@@ -455,6 +455,8 @@ removed"): `RETIRED_LOOKS` maps the id to the owner's pick, and the manifest, bu
 
 **The owner's save of 2026-12-01** (pasted in chat; applied with the tool as it came, the change set kept in the commit message's place: HANDOFF, fix batch 12-04): 73 entries, of them about 45 renames (Lenny Peelington → George Michael, Swish Holloway → Swisher Sweets, The Dapper → Dapper Dan, Cal → Cai, Newt Calloway → D-Newts, Chester Knuckleby → Swat Team Ziggy, Rascal McGraw → Bandit, Kris Kringleton → Kringleton, the T-TreeFitty family → T-350, and others), sizes (Swisher Sweets, Crushinator, Quartzanox and Kix Vantharr large), the Celestial Knight and the Sun Priest floaters, and seven rows reordered (Vex Scrapjaw last in Otherworldly, Lt. Percival Thornbury last in Historical). The NPC role `warlord` (content/npcs.json) takes the name too (owner, 2026-12-01).
 
+**The owner's second save of 2026-12-01 (23:51)** (uploaded in chat; applied with the tool, `wip/chars-1201c`): portrait framing (yaw, pitch, distance, offset, idle pose) for 233 characters, set by hand in the Character Manager; Duke Dashwood → **Chesta**, Swisher Sweets → **Swisha Sweets**; Fishy Fred large.
+
 **The owner's first save (2026-11-29)** went in with the tool as it came (41 characters: sizes and blood, Uncle
 Spangle → Cousin Spangle, Azure Sentinel to the Agency, Cool Hands Rex, Ser Aurelian Dawnshield and Astor Moonvale to
 Outer Space, six rows in the owner's order), and the owner's prenotes that day as a second change set through the same
