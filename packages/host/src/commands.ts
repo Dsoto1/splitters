@@ -1,4 +1,4 @@
-import { BOT_SET_MAX, GAME_MODES, HOST_BOT_SKILLS, HOST_BOT_STYLES, MAX_PLAYER_SLOTS, MODE_LABELS, ROTATION_MAX, SERVER_RULES, botSetFromText, botSetLabel, botSetToText, emptyBotSet, isGameMode, parseRuleValue, presetBotSet, ruleSpec, serverRulesText, type BotSet, type BotSetPreset, type GameMode, type HostCommand, type RotationEntry, type RotationPreset, type RotationState } from '@tiletrigger/shared';
+import { BOT_SET_MAX, HOST_BOT_SKILLS, MENU_MODES, HOST_BOT_STYLES, MAX_PLAYER_SLOTS, MODE_LABELS, ROTATION_MAX, SERVER_RULES, botSetFromText, botSetLabel, botSetToText, emptyBotSet, isGameMode, isHiddenMode, parseRuleValue, presetBotSet, ruleSpec, serverRulesText, type BotSet, type BotSetPreset, type GameMode, type HostCommand, type RotationEntry, type RotationPreset, type RotationState } from '@tiletrigger/shared';
 import type { PlayerInfo, RulesState } from '@tiletrigger/server/server';
 
 /**
@@ -24,7 +24,7 @@ export const COMMANDS: readonly CommandSpec[] = [
   { name: 'bans', args: '', help: 'the ban list', match: false },
   { name: 'say', args: '<text>', help: 'a message to everyone in the match', match: true },
   { name: 'map', args: '<map>', help: 'change map (one of the game\'s maps, by ID or name)', match: true },
-  { name: 'mode', args: '<mode>', help: `change mode on this map (${GAME_MODES.map((m) => m.replace('core.', '')).join(', ')})`, match: true },
+  { name: 'mode', args: '<mode>', help: `change mode on this map (${MENU_MODES.map((m) => m.replace('core.', '')).join(', ')})`, match: true },
   { name: 'bots', args: '<n>', help: 'players and bots to keep (people take bots\' places)', match: true },
   { name: 'teams', args: '[size | size size…]', help: 'show the teams, or set every team to this size (8 = 8v8), or each team its own (10 8)', match: true },
   { name: 'skill', args: 'easy|normal|hard', help: 'bot skill, live', match: false },
@@ -85,7 +85,7 @@ export function complete(line: string, maps: readonly string[], presets: readonl
     return [hits.length ? hits : NAMES.slice(), line];
   }
   const last = parts.at(-1) ?? '';
-  const modes = GAME_MODES.map((m) => m.replace('core.', ''));
+  const modes = MENU_MODES.map((m) => m.replace('core.', ''));
   const rotation = (): readonly string[] => {
     if (parts.length === 2) return ROTATION_ACTIONS;
     if (parts[1] === 'add') return parts.length === 3 ? maps : parts.length === 4 ? modes : [];
@@ -153,8 +153,9 @@ export function findMap(maps: ReadonlyMap<string, string>, key: string): string 
 export function findMode(key: string): GameMode | null {
   const k = key.toLowerCase();
   const full = k.startsWith('core.') ? k : `core.${k}`;
-  if (isGameMode(full)) return full;
-  for (const m of GAME_MODES) if ((MODE_LABELS[m] ?? '').toLowerCase().replace(/\s+/g, '') === k.replace(/\s+/g, '')) return m;
+  // (A mode put away until it's reworked, HIDDEN_MODES, isn't one to pick.)
+  if (isGameMode(full)) return isHiddenMode(full) ? null : full;
+  for (const m of MENU_MODES) if ((MODE_LABELS[m] ?? '').toLowerCase().replace(/\s+/g, '') === k.replace(/\s+/g, '')) return m;
   return null;
 }
 
@@ -239,7 +240,7 @@ export function runMatchCommand(name: string, args: string[], rest: string, t: M
     }
     case 'mode': {
       const mode = args[0] ? findMode(args[0]) : null;
-      if (!mode) return `usage: mode <${GAME_MODES.map((m) => m.replace('core.', '')).join('|')}>`;
+      if (!mode) return `usage: mode <${MENU_MODES.map((m) => m.replace('core.', '')).join('|')}>`;
       return done(t.command({ c: 'map', map: t.currentMapId(), mode }, by), `changing mode to ${MODE_LABELS[mode] ?? mode}`);
     }
     case 'bots': {
@@ -356,7 +357,7 @@ function rotationCommand(args: string[], t: MatchCommandTarget): string {
       if (!id) return `no map "${args[1]}" among the game's maps`;
       const modes = t.modes(id) ?? [];
       const mode = args[2] ? findMode(args[2]) : (modes[0] ?? null);
-      if (!mode) return `usage: rotation add <map> [${GAME_MODES.map((m) => m.replace('core.', '')).join('|')}]`;
+      if (!mode) return `usage: rotation add <map> [${MENU_MODES.map((m) => m.replace('core.', '')).join('|')}]`;
       if (!modes.includes(mode)) return `${t.maps.get(id)} can't play ${MODE_LABELS[mode]} (it plays ${modes.map((m) => MODE_LABELS[m]).join(', ')})`;
       if (list.length >= ROTATION_MAX) return `the rotation holds ${ROTATION_MAX} maps at most`;
       return set([...list, { map: id, mode }]);

@@ -7241,7 +7241,7 @@ async function mobileMenus(browser) {
         const p = document.getElementById('quick-play').getBoundingClientRect();
         return { inside: p.left >= 0 && p.right <= innerWidth + 1 && p.top >= 0 && p.bottom <= innerHeight + 1, cards: document.querySelectorAll('#quick-play .qp-mode').length };
       });
-      check(qp.inside && qp.cards === 4, `${label}: Quick Play shows TDM, DM, Horde and Pick a map, inside the screen (${JSON.stringify(qp)})`);
+      check(qp.inside && qp.cards === 4, `${label}: Quick Play shows TDM, DM, CTF and Pick a map, inside the screen (${JSON.stringify(qp)})`);
       await page.tap('#qp-pick');
       await page.waitForSelector('#match-setup', { timeout: T(10000) });
       const narrow = w <= 900;
@@ -13198,7 +13198,7 @@ async function newplayerFlow(browser) {
   const qpScorebar = playing ? await page.waitForFunction(() => { const el = document.getElementById('scorebar'); return !!el && getComputedStyle(el).display !== 'none' && el.getBoundingClientRect().width > 0 && /You/.test(document.getElementById('sb-left').textContent); }, null, { timeout: T(30000) }).then(() => true, () => false) : false;
   const qpBar = await page.evaluate(() => { const el = document.getElementById('scorebar'); return el ? { display: getComputedStyle(el).display, width: el.getBoundingClientRect().width, left: document.getElementById('sb-left').textContent } : null; });
   check(qpScorebar, `after the tutorial, a Deathmatch shows its score bar again (You / Leader) (${JSON.stringify(qpBar)})`);
-  check(choice.join() === 'core.tdm,core.deathmatch,core.horde,qp-pick' && !!qp && qp.mode === 'core.deathmatch' && ['crossroads', 'bunker_cross', 'halcyon_station'].includes(qp.map) && qp.fill >= 8 && qp.setup.skill === 'normal' && qp.saved?.mode === 'core.deathmatch', `Quick Play → Deathmatch starts a match against normal bots on one of its maps (${JSON.stringify(qp && { map: qp.map, mode: qp.mode, fill: qp.fill, saved: qp.saved })})`);
+  check(choice.join() === 'core.tdm,core.deathmatch,core.ctf,qp-pick' && !!qp && qp.mode === 'core.deathmatch' && ['crossroads', 'bunker_cross', 'halcyon_station'].includes(qp.map) && qp.fill >= 8 && qp.setup.skill === 'normal' && qp.saved?.mode === 'core.deathmatch', `Quick Play → Deathmatch starts a match against normal bots on one of its maps (${JSON.stringify(qp && { map: qp.map, mode: qp.mode, fill: qp.fill, saved: qp.saved })})`);
   await page.goto(`${CLIENT}/?test=1&name=Tester`);
   await page.waitForFunction(() => window.__front && !document.getElementById('menu').hidden, null, { timeout: T(60000) });
   await page.click('#nav-quick');
@@ -16146,14 +16146,19 @@ async function firstlaunchFlow(browser) {
 }
 
 /**
- * Horde (owner's request, 2026-11-29; shared sim/horde.ts): Quick Play → Horde starts it on a map its data lists, you
- * and bot squadmates on one side; the HUD counts down to the first wave, then armed soldiers come (NPC soldiers with
- * bot brains, on the other side); everyone down ends it with the wave reached and the side's kills. Then on a phone
- * held sideways: Quick Play with Horde fits. HORDE_PICS=<dir>: pictures.
+ * Horde put away, Capture the Flag in Quick Play (owner, 2026-11-30: "DM and TDM, CTF are our bread and butter"; Horde
+ * is hidden until it's reworked, shared sim/rules.ts HIDDEN_MODES). Quick Play offers Team Deathmatch, Deathmatch and
+ * Capture the Flag, in that order, and no Horde; Capture the Flag starts a CTF match on a map of its list, two teams.
+ * A saved Match setup that asks for Horde opens on Team Deathmatch, and no picker (Match setup's modes, Filter maps)
+ * lists Horde. Horde's sim still runs through the test hook (?offline=…&gamemode=core.horde&test=1): you and bot
+ * squadmates on one side, the HUD counts down to the first wave, armed soldiers come; everyone down ends it with the
+ * wave reached and the side's kills. An old link without the test switch plays Team Deathmatch. Then on a phone held
+ * sideways: Quick Play with its three modes fits. HORDE_PICS=<dir>: pictures.
  */
 async function hordeFlow(browser) {
   const pics = process.env.HORDE_PICS;
   const errors = [];
+  const QUICK_CTF = ['bunker_cross', 'apex_ring', 'dustwater', 'grand_marquee', 'flatpack_depot', 'rail_stockyard'];
   for (const [label, ctxOpts, tap] of [['desktop', { viewport: { width: 1280, height: 720 } }, false], ['phone', { viewport: { width: 915, height: 412 }, hasTouch: true, isMobile: true }, true]]) {
     const context = await browser.newContext(ctxOpts);
     const page = await context.newPage();
@@ -16162,40 +16167,88 @@ async function hordeFlow(browser) {
     await page.goto(`${CLIENT}/?test=1&name=Tester`);
     await page.waitForFunction(() => window.__front && !document.getElementById('menu').hidden, null, { timeout: T(60000) });
     await (tap ? page.tap('#nav-quick') : page.click('#nav-quick'));
-    await page.waitForSelector('#qp-horde', { timeout: T(20000) });
+    await page.waitForSelector('#qp-ctf', { timeout: T(20000) });
     const panel = await page.evaluate(() => {
       const p = document.getElementById('quick-play').getBoundingClientRect();
-      return { inside: p.left >= 0 && p.right <= innerWidth + 1 && p.top >= 0 && p.bottom <= innerHeight + 1, text: document.getElementById('qp-horde')?.textContent ?? '' };
+      return {
+        inside: p.left >= 0 && p.right <= innerWidth + 1 && p.top >= 0 && p.bottom <= innerHeight + 1,
+        cards: [...document.querySelectorAll('#quick-play .qp-mode')].map((b) => b.id),
+        ctf: document.getElementById('qp-ctf')?.textContent ?? '',
+        horde: /Horde/.test(document.getElementById('quick-play').textContent),
+      };
     });
-    check(panel.inside && /Horde/.test(panel.text), `${label}: Quick Play offers Horde, inside the screen (${JSON.stringify(panel)})`);
-    if (pics) await page.screenshot({ path: `${pics}/horde-quickplay-${label}.png` });
+    check(panel.inside && panel.cards.join() === 'qp-tdm,qp-dm,qp-ctf,qp-pick' && /Capture the Flag/.test(panel.ctf) && !panel.horde, `${label}: Quick Play offers TDM, DM and CTF in that order and no Horde, inside the screen (${JSON.stringify(panel)})`);
+    if (pics) await page.screenshot({ path: `${pics}/quickplay-${label}.png` });
     if (tap) {
       await context.close();
       continue;
     }
-    await page.click('#qp-horde');
-    const playing = await page.waitForFunction(() => window.__cs?.phase?.() === 'playing' && window.__cs.local?.alive && window.__cs.rules().mode === 'core.horde', null, { timeout: T(120000) }).then(() => true, () => false);
-    const start = playing ? await page.evaluate(() => ({ map: window.__cs.map, label: document.getElementById('mode-label')?.textContent ?? document.querySelector('.mode-label')?.textContent ?? '' })) : null;
-    const side = playing ? await sim(page, (m, me) => ({ mine: me.faction, mates: m.combatants().filter((c) => c.kind === 'bot' && c.faction === me.faction).length })) : null;
-    check(playing && ['sandgate', 'canyon', 'crossroads', 'halcyon_station', 'frost_basin', 'bunker_cross'].includes(start?.map) && side?.mine === 'players' && side.mates >= 1, `${label}: Quick Play → Horde starts on a Horde map, you and bot squadmates on one side (${JSON.stringify({ start, side })})`);
-    if (!playing) {
-      await context.close();
-      continue;
-    }
-    await playWithoutMouse(page);
-    // The first wave: armed soldiers on the other side.
-    const wave = await simWait(page, (m) => m.zombies?.wave >= 1 && m.actors().some((c) => c.npc && c.alive), null, T(60000));
-    const soldiers = await sim(page, (m) => m.actors().filter((c) => c.npc && c.alive).map((c) => c.npc.role));
-    const hud = await page.waitForFunction(() => /Horde · wave 1/.test(document.body.textContent), null, { timeout: T(20000) }).then(() => true, () => false);
-    check(wave && soldiers.length > 0 && soldiers.every((r) => ['trooper', 'gunner', 'sniper', 'heavy'].includes(r)) && hud, `${label}: the first wave comes, armed soldiers, the HUD counting it (${JSON.stringify(soldiers)}, ${hud})`);
-    if (pics) await page.screenshot({ path: `${pics}/horde-wave-${label}.png` });
-    // Everyone on the side down: overrun, the wave and the kills.
-    await sim(page, (m) => {
-      for (const c of m.combatants()) if (c.alive) m.kill(c, null, 'core.rifle');
+    // Capture the Flag: a CTF match on a map of its list, two teams, you on one.
+    await page.click('#qp-ctf');
+    const playing = await page.waitForFunction(() => window.__cs?.phase?.() === 'playing' && window.__cs.local?.alive && window.__cs.rules().mode === 'core.ctf', null, { timeout: T(120000) }).then(() => true, () => false);
+    const start = playing ? await page.evaluate(() => ({ map: window.__cs.map, teams: window.__cs.rules().teamSizes, score: window.__cs.rules().scoreLimit, saved: JSON.parse(localStorage.getItem('tiletrigger.quickPlay')) })) : null;
+    const sides = playing ? await sim(page, (m) => [...new Set(m.combatants().map((c) => c.faction))].length) : 0;
+    check(playing && QUICK_CTF.includes(start?.map) && start.teams?.length === 2 && start.teams[0] === start.teams[1] && start.score === 3 && sides === 2 && start.saved?.mode === 'core.ctf', `${label}: Quick Play → Capture the Flag starts CTF on a map of its list, two even teams (${JSON.stringify({ start, sides })})`);
+    if (pics && playing) await page.screenshot({ path: `${pics}/quickplay-ctf-${label}.png` });
+    await context.close();
+  }
+
+  // A saved Match setup that asks for Horde: Team Deathmatch instead; no picker lists Horde.
+  {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+    const page = await context.newPage();
+    livePages.add(page);
+    page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
+    await page.addInitScript(() => {
+      if (!sessionStorage.getItem('seeded')) {
+        sessionStorage.setItem('seeded', '1');
+        localStorage.setItem('cs.arcade', JSON.stringify({ map: 'sandgate', mode: 'core.horde', bots: 3, skill: 'normal', scoreLimit: 0, minutes: 0, scoreAuto: true, timeAuto: true }));
+        localStorage.setItem('tiletrigger.quickPlay', JSON.stringify({ mode: 'core.horde', last: 'sandgate' }));
+      }
     });
-    const over = await page.waitForFunction(() => /Overrun on wave 1 · \d+ kills?/.test(document.body.textContent), null, { timeout: T(30000) }).then(() => true, () => false);
-    check(over, `${label}: everyone down ends it: overrun on the wave reached, with the side's kills`);
-    if (pics) await page.screenshot({ path: `${pics}/horde-over-${label}.png` });
+    await page.goto(`${CLIENT}/?test=1&name=Tester`);
+    await page.waitForFunction(() => window.__front && !document.getElementById('menu').hidden, null, { timeout: T(60000) });
+    await page.evaluate(() => document.getElementById('nav-play').click());
+    await page.waitForSelector('#arcade-mode-tdm', { timeout: T(30000) });
+    const setup = await page.evaluate(() => ({ mode: window.__front.setup?.mode, map: window.__front.setup?.map, chips: [...document.querySelectorAll('#arcade-modes [data-mode]')].map((b) => b.dataset.mode), horde: !!document.getElementById('arcade-mode-horde') }));
+    check(setup.mode === 'core.tdm' && setup.map === 'sandgate' && !setup.horde && !setup.chips.includes('core.horde') && setup.chips.includes('core.zombies'), `a saved setup asking for Horde opens Match setup on Team Deathmatch, and Horde isn't among the modes (${JSON.stringify(setup)})`);
+    await page.click('#map-filter');
+    await page.waitForSelector('#map-filter-dialog[open]', { timeout: T(10000) });
+    const filter = await page.$$eval('#map-filter-dialog input[data-mode]', (bs) => bs.map((b) => b.dataset.mode));
+    check(filter.includes('core.ctf') && !filter.includes('core.horde'), `Filter maps lists no Horde (${filter.join(', ')})`);
+    await context.close();
+  }
+
+  // Horde's sim, through the test hook: still whole.
+  {
+    const label = 'test hook';
+    const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+    const page = await context.newPage();
+    livePages.add(page);
+    page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
+    await page.goto(`${CLIENT}/?test=1&name=Tester&offline=sandgate&gamemode=core.horde`);
+    const playing = await page.waitForFunction(() => window.__cs?.phase?.() === 'playing' && window.__cs.local?.alive && window.__cs.rules().mode === 'core.horde', null, { timeout: T(120000) }).then(() => true, () => false);
+    const side = playing ? await sim(page, (m, me) => ({ mine: me.faction, mates: m.combatants().filter((c) => c.kind === 'bot' && c.faction === me.faction).length })) : null;
+    check(playing && side?.mine === 'players' && side.mates >= 1, `${label}: Horde starts, you and bot squadmates on one side (${JSON.stringify({ playing, side })})`);
+    if (playing) {
+      await playWithoutMouse(page);
+      // The first wave: armed soldiers on the other side.
+      const wave = await simWait(page, (m) => m.zombies?.wave >= 1 && m.actors().some((c) => c.npc && c.alive), null, T(60000));
+      const soldiers = await sim(page, (m) => m.actors().filter((c) => c.npc && c.alive).map((c) => c.npc.role));
+      const hud = await page.waitForFunction(() => /Horde · wave 1/.test(document.body.textContent), null, { timeout: T(20000) }).then(() => true, () => false);
+      check(wave && soldiers.length > 0 && soldiers.every((r) => ['trooper', 'gunner', 'sniper', 'heavy'].includes(r)) && hud, `${label}: the first wave comes, armed soldiers, the HUD counting it (${JSON.stringify(soldiers)}, ${hud})`);
+      if (pics) await page.screenshot({ path: `${pics}/horde-wave.png` });
+      // Everyone on the side down: overrun, the wave and the kills.
+      await sim(page, (m) => {
+        for (const c of m.combatants()) if (c.alive) m.kill(c, null, 'core.rifle');
+      });
+      const over = await page.waitForFunction(() => /Overrun on wave 1 · \d+ kills?/.test(document.body.textContent), null, { timeout: T(30000) }).then(() => true, () => false);
+      check(over, `${label}: everyone down ends it: overrun on the wave reached, with the side's kills`);
+    }
+    // An old link (no test switch) that asks for Horde plays Team Deathmatch.
+    await page.goto(`${CLIENT}/?name=Tester&offline=sandgate&gamemode=core.horde`);
+    const tdm = await page.waitForFunction(() => window.__cs?.phase?.() === 'playing' && window.__cs.rules?.()?.mode, null, { timeout: T(120000) }).then((h) => h.jsonValue(), () => null);
+    check(tdm === 'core.tdm', `an old link asking for Horde plays Team Deathmatch (${tdm})`);
     await context.close();
   }
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);

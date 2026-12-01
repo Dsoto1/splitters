@@ -9,7 +9,7 @@ import { DEFAULT_RULES, applyServerRules, claimsOfficial, parseAdvert, rulesForM
 import { TicketSigner, verifyTicket } from '@tiletrigger/server/tickets';
 import { LobbyAdvertiser } from '../src/advertiser.ts';
 import { BanList } from '../src/bans.ts';
-import { COMMANDS, complete, findMap, findPlayer, parseCommand, parseDuration, runMatchCommand, type MatchCommandTarget } from '../src/commands.ts';
+import { COMMANDS, complete, findMap, findMode, findPlayer, parseCommand, parseDuration, runMatchCommand, type MatchCommandTarget } from '../src/commands.ts';
 import { ConfigError, DEFAULT_HUB, loadConfig, parseConfig } from '../src/config.ts';
 import { liveArgs, originAllowed, ownPage, startConfig } from '../src/control.ts';
 import { appWindowArgs, browserCandidates, findAppBrowser } from '../src/appWindow.ts';
@@ -78,6 +78,14 @@ describe('server console commands', () => {
   it('completes command names and maps', () => {
     expect(complete('ba', [])[0]).toEqual(['ban', 'bans']);
     expect(complete('map fr', ['frost_basin', 'sandgate'])[0]).toEqual(['frost_basin']);
+  });
+
+  it('offers and takes no mode that is put away (Horde, until it is reworked)', () => {
+    expect(findMode('horde')).toBeNull();
+    expect(findMode('core.horde')).toBeNull();
+    expect(findMode('ctf')).toBe('core.ctf');
+    expect(complete('mode ', [])[0]).not.toContain('horde');
+    expect(COMMANDS.find((c) => c.name === 'mode')!.help).not.toMatch(/horde/);
   });
 
   it('reads durations and finds players and maps', () => {

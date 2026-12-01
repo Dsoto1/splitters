@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { CORE_BOT_PROFILES, DEFAULT_HORDE_RULES, HORDE_MAPS, NPC_ID_BASE, TICK_RATE, hordeCap, hordeInWave, hordeRole, initPhysics, loadMap, playableModes, playerCap, type GameEvent } from '../src/index.ts';
+import { CORE_BOT_PROFILES, DEFAULT_HORDE_RULES, HORDE_MAPS, NPC_ID_BASE, TICK_RATE, hordeCap, hordeInWave, hordeRole, initPhysics, isHiddenMode, loadMap, MENU_MODES, modeOptions, normalizeSetup, parsePlaylist, playableModes, playerCap, type GameEvent } from '../src/index.ts';
 import { Match, initNavigation, type Combatant } from '../src/match.ts';
 
 beforeAll(() => Promise.all([initPhysics(), initNavigation()]));
@@ -24,13 +24,22 @@ describe('horde', () => {
     for (const r of ['trooper', 'gunner', 'sniper', 'heavy']) expect(late.has(r as never)).toBe(true);
   });
 
-  it('plays on the maps its data lists, and no others; a squad of 8 at most', () => {
+  it('is put away until it is reworked (owner, 2026-11-30): no map offers it, no picker lists it; its maps and squad of 8 stay in its data', () => {
     const map = sandgate();
     expect(HORDE_MAPS).toContain('sandgate');
-    expect(playableModes(map)).toContain('core.horde');
-    const other = { ...map, metadata: { ...map.metadata, id: 'not_listed' } };
-    expect(playableModes(other)).not.toContain('core.horde');
+    expect(isHiddenMode('core.horde')).toBe(true);
+    expect(MENU_MODES).not.toContain('core.horde');
+    expect(playableModes(map)).not.toContain('core.horde');
+    expect(modeOptions(map, playableModes(map)).map((o) => o.mode)).not.toContain('core.horde');
     expect(playerCap('core.horde', map, 96).max).toBe(8);
+  });
+
+  it('a saved setup or playlist that asks for Horde gets a normal mode', () => {
+    const map = sandgate();
+    expect(normalizeSetup({ map: 'sandgate', mode: 'core.horde', bots: 3 }, playableModes(map))!.mode).toBe('core.tdm');
+    expect(normalizeSetup({ map: 'sandgate', mode: 'core.horde', bots: 3 })!.mode).toBe('core.tdm');
+    const p = parsePlaylist({ format: 'tiletrigger.playlist', id: 'old_list', name: 'Old list', maps: [{ map: 'sandgate', mode: 'core.horde' }, { map: 'canyon', mode: 'core.tdm' }] })!;
+    expect(p.maps).toEqual([{ map: 'sandgate' }, { map: 'canyon', mode: 'core.tdm' }]);
   });
 
   it('a wave of soldiers that fight; cleared, a breather with everyone resupplied; the next wave bigger; overrun, the wave and the kills', () => {

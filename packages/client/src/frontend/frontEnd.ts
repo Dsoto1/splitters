@@ -40,7 +40,7 @@ import {
   DEFAULT_LOOK,
   randomFirstLook,
   DEFAULT_RULES,
-  GAME_MODES,
+  MENU_MODES,
   playableModes,
   raceTrack,
   MODE_LABELS,
@@ -263,7 +263,7 @@ function loadBrowsePrefs(): MapBrowsePrefs {
       sort: (['featured', 'name', 'size', 'favs'] as const).find((s) => s === p.sort) ?? d.sort,
       view: p.view === 'list' ? 'list' : 'grid',
       favs: Array.isArray(p.favs) ? p.favs.filter((x): x is string => typeof x === 'string').slice(0, 200) : [],
-      modes: Array.isArray(p.modes) ? GAME_MODES.filter((g) => (p.modes as unknown[]).includes(g)) : [],
+      modes: Array.isArray(p.modes) ? MENU_MODES.filter((g) => (p.modes as unknown[]).includes(g)) : [],
       recent: Array.isArray(p.recent) ? p.recent.filter((x): x is string => typeof x === 'string').slice(0, RECENT_MAPS) : [],
       kind: isSetupKind(p.kind) ? p.kind : d.kind,
     };
@@ -1257,13 +1257,13 @@ export class FrontEnd {
     this.go('home');
   }
 
-  /** Quick Play's choice: Team Deathmatch or Deathmatch (the last one picked marked and focused), the tutorial, or Match setup. */
+  /** Quick Play's choice: Team Deathmatch, Deathmatch or Capture the Flag (the last one picked marked and focused), the tutorial, or Match setup. */
   private quickPanel(): HTMLElement {
     const prefs = loadQuickPrefs();
-    const lines: Record<QuickMode, string> = { 'core.tdm': 'Two teams, a point a kill', 'core.deathmatch': 'Everyone for themselves', 'core.horde': 'Your squad against the waves' };
+    const lines: Record<QuickMode, string> = { 'core.tdm': 'Two teams, a point a kill', 'core.deathmatch': 'Everyone for themselves', 'core.ctf': 'Take their flag, guard yours' };
     const modes = el('div', { class: 'qp-modes' });
     for (const mode of QUICK_MODES) {
-      const b = el('button', { type: 'button', class: 'qp-mode', id: mode === 'core.tdm' ? 'qp-tdm' : mode === 'core.horde' ? 'qp-horde' : 'qp-dm' }, modeIcon(mode), el('b', { textContent: MODE_LABEL[mode] }), el('small', { textContent: lines[mode] }));
+      const b = el('button', { type: 'button', class: 'qp-mode', id: mode === 'core.tdm' ? 'qp-tdm' : mode === 'core.ctf' ? 'qp-ctf' : 'qp-dm' }, modeIcon(mode), el('b', { textContent: MODE_LABEL[mode] }), el('small', { textContent: lines[mode] }));
       b.dataset.mode = mode;
       if (mode === prefs.mode) b.append(el('i', { class: 'qp-last', textContent: 'Last played' }));
       // (The mode Play would start: the same match, already loaded.)
@@ -1664,7 +1664,7 @@ export class FrontEnd {
     requestAnimationFrame(() => (cards.scrollTop = this.mapScroll));
 
     // ---- the list's controls: tabs for which maps, the Filter maps window (which modes), search, sort, grid or list
-    const used = GAME_MODES.filter((g) => this.listedMaps().some((m) => m.group !== PICK_GROUP && m.modes.includes(g)));
+    const used = MENU_MODES.filter((g) => this.listedMaps().some((m) => m.group !== PICK_GROUP && m.modes.includes(g)));
     // The Community Picks tab: when the hub has any (players' maps that earned it by being played).
     const picks = this.maps.some((m) => m.group === PICK_GROUP);
     const mine = this.maps.some((m) => m.group === OWN_GROUP);
@@ -2800,7 +2800,7 @@ export class FrontEnd {
   hostMapPicker(o: { mode: GameMode; current: string; suiteOnly: boolean; isSuite: (id: string) => boolean; own?: readonly ArcadeMap[]; title?: string; onPick: (m: ArcadeMap, mode: GameMode) => void; onClose: () => void }): HTMLElement {
     // (A Story map not won yet isn't offered: it can't be hosted.)
     const maps = [...this.maps.filter((m) => (!o.suiteOnly || (!m.group && o.isSuite(m.metadata.id))) && !this.hostLock(m)), ...(o.suiteOnly ? [] : (o.own ?? []))];
-    const modes = GAME_MODES.filter((mode) => maps.some((m) => m.modes.includes(mode)));
+    const modes = MENU_MODES.filter((mode) => maps.some((m) => m.modes.includes(mode)));
     let mode: GameMode = modes.includes(o.mode) ? o.mode : (modes[0] ?? 'core.deathmatch');
     let picked: ArcadeMap | null = null;
     const cards = el('div', { class: 'map-cards' });
