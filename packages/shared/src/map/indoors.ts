@@ -18,7 +18,32 @@ export const INDOOR_REACH = 5;
 export const INDOOR_MARGIN = 0.75;
 const CELL = 8;
 
+/**
+ * Whether a point has a ceiling, a roof or the floor above within INDOOR_REACH over it (the level's geometry, as
+ * indoorProps reads it). The day cycle's outdoor lamps are the lights without one (they switch at dusk and dawn).
+ */
+export function underCover(doc: Pick<MapDocument, 'entities'>, boxes: readonly WorldBox[]): (at: readonly [number, number, number]) => boolean {
+  const covered = coverIndex(doc, boxes);
+  return (at) => covered(at[0], at[2], at[1], null);
+}
+
 export function indoorProps(doc: Pick<MapDocument, 'entities'>, boxes: readonly WorldBox[]): (e: Pick<PropEntity, 'model' | 'position' | 'scale'>) => boolean {
+  const covered = coverIndex(doc, boxes);
+  return (e) => {
+    const def = getProp(e.model);
+    // Trees and plants (environment species) keep their shadows: a crown can reach through a roof (St. John's red
+    // church has a spruce standing in it).
+    if (!def || e.model.startsWith('env.')) return false;
+    const [x, y, z] = e.position;
+    const top = y + def.size[1] * e.scale;
+    const mid = y + (top - y) / 2;
+    const m = INDOOR_MARGIN;
+    return covered(x, z, top, null) && covered(x + m, z, top, mid) && covered(x - m, z, top, mid) && covered(x, z + m, top, mid) && covered(x, z - m, top, mid);
+  };
+}
+
+/** The level boxes that can be a ceiling, by square, and the test over them (see indoorProps). */
+function coverIndex(doc: Pick<MapDocument, 'entities'>, boxes: readonly WorldBox[]): (x: number, z: number, top: number, mid: number | null) => boolean {
   // Level boxes that can be a ceiling, in a grid of CELL m squares by their (turned) footprint.
   const grid = new Map<string, WorldBox[]>();
   for (const b of [...boxes, ...blockBoxes(doc as MapDocument)]) {
@@ -62,15 +87,5 @@ export function indoorProps(doc: Pick<MapDocument, 'entities'>, boxes: readonly 
     }
     return false;
   };
-  return (e) => {
-    const def = getProp(e.model);
-    // Trees and plants (environment species) keep their shadows: a crown can reach through a roof (St. John's red
-    // church has a spruce standing in it).
-    if (!def || e.model.startsWith('env.')) return false;
-    const [x, y, z] = e.position;
-    const top = y + def.size[1] * e.scale;
-    const mid = y + (top - y) / 2;
-    const m = INDOOR_MARGIN;
-    return covered(x, z, top, null) && covered(x + m, z, top, mid) && covered(x - m, z, top, mid) && covered(x, z + m, top, mid) && covered(x, z - m, top, mid);
-  };
+  return covered;
 }

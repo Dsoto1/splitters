@@ -11,6 +11,7 @@ import { botSetInUse, validateBotSet, type BotSet } from './botSet.ts';
 import { validBotCast } from '../content/botThemes.ts';
 import { isWeaponSetId } from './weaponSetDefs.ts';
 import { isWeatherChoice } from '../map/weather.ts';
+import { cleanDayCycle } from '../map/dayCycle.ts';
 import { fireteamMode, fireteamSize } from './fireteams.ts';
 import { POWERUP_KINDS } from './powerupRules.ts';
 
@@ -76,6 +77,8 @@ export interface MatchSetup extends CombatRules {
   weaponSet?: string;
   /** Weather (map/weather.ts WEATHER_CHOICES). Absent: the map's own. */
   weather?: string;
+  /** Day cycle (map/dayCycle.ts): 0 off, else minutes a whole day. Absent: the map's own. */
+  dayCycle?: number;
   squadSpawn?: boolean;
   gravity?: number;
   fallDamage?: boolean;
@@ -869,6 +872,7 @@ export function rulesFromSetup(setup: MatchSetup, map: MapDocument, cap = BROWSE
   if (s.akimbo === false) rules.akimbo = false;
   if (isWeaponSetId(s.weaponSet)) rules.weaponSet = s.weaponSet;
   if (isWeatherChoice(s.weather)) rules.weather = s.weather;
+  if (s.dayCycle === 0 || cleanDayCycle(s.dayCycle) !== null) rules.dayCycle = s.dayCycle === 0 ? 0 : cleanDayCycle(s.dayCycle)!;
   if (s.squadSpawn === false) rules.squadSpawn = false;
   if (s.gravity !== undefined) rules.gravity = s.gravity;
   if (s.fallDamage !== undefined) rules.fallDamage = s.fallDamage;
@@ -978,6 +982,7 @@ export function normalizeSetup(raw: unknown, modes?: readonly GameMode[]): Match
   // A weapon set this build doesn't have (a setup saved by another version): the map's default instead.
   if (out.weaponSet !== undefined && !isWeaponSetId(out.weaponSet)) delete out.weaponSet;
   if (out.weather !== undefined && !isWeatherChoice(out.weather)) delete out.weather;
+  if (out.dayCycle !== undefined && out.dayCycle !== 0 && cleanDayCycle(out.dayCycle) === null) delete out.dayCycle;
   // Bot characters as bot types: an old "Named as" set (pirate) or a retired group reads as its type (2026-11-19).
   if (out.botCast !== undefined) {
     if (Array.isArray(out.botCast)) out.botCast = validBotCast(out.botCast);
