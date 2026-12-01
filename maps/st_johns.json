@@ -1,6 +1,6 @@
 {
   "format": "tiletrigger.map",
-  "formatVersion": 57,
+  "formatVersion": 58,
   "metadata": {
     "id": "st_johns",
     "name": "St. Jasper's Military Academy",
@@ -22,11 +22,11 @@
     ],
     "release": {
       "mapId": "m_i6w6tykeiy3hiuzv",
-      "versionId": "v_gamulptsshphfalj",
-      "revision": 83,
-      "contentHash": "sha256:9a7a7d1a262b1f0cfb7c120e3879d268e73300e97fea245fd2e0bdf1a191a25f",
-      "schemaVersion": 57,
-      "releasedAt": "2026-12-01T02:09:04.474Z"
+      "versionId": "v_rivv3rsnsygymigr",
+      "revision": 81,
+      "contentHash": "sha256:63853981c540cd1648b67bb1c7c6cc14697985deb756ad0f6fbf5c866492657b",
+      "schemaVersion": 58,
+      "releasedAt": "2026-12-01T01:54:39.972Z"
     },
     "category": "modern"
   },
@@ -838,6 +838,4376 @@
       "scale": 1,
       "solid": false,
       "tint": null
+    },
+    {
+      "id": "block_458",
+      "position": [
+        -4.06,
+        -0.25,
+        59.023
+      ],
+      "kind": "block",
+      "size": [
+        33.615,
+        0.5,
+        15.71
+      ],
+      "yaw": 0,
+      "material": "core.pbr_floorboards",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_459",
+      "position": [
+        -20.676,
+        0.15,
+        67.178
+      ],
+      "kind": "block",
+      "size": [
+        2.36,
+        9,
+        0.6
+      ],
+      "yaw": 0,
+      "material": "core.cobble",
+      "tint": "#d9d5cb",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_460",
+      "position": [
+        -17.189,
+        3.25,
+        67.178
+      ],
+      "kind": "block",
+      "size": [
+        4.615,
+        5.9,
+        0.6
+      ],
+      "yaw": 0,
+      "material": "core.cobble",
+      "tint": "#d9d5cb",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_461",
+      "position": [
+        -13.07,
+        0.15,
+        67.178
+      ],
+      "kind": "block",
+      "size": [
+        3.623,
+        9,
+        0.6
+      ],
+      "yaw": 0,
+      "material": "core.cobble",
+      "tint": "#d9d5cb",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_462",
+      "position": [
+        -10.187,
+        0.15,
+        67.178
+      ],
+      "kind": "block",
+      "size": [
+        2.143,
+        1.1,
+        0.6
+      ],
+      "yaw": 0,
+      "material": "core.cobble",
+      "tint": "#d9d5cb",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_463",
+      "position": [
+        -10.187,
+        2.95,
+        67.178
+      ],
+      "kind": "block",
+      "size": [
+        2.143,
+        6.2,
+        0.6
+      ],
+      "yaw": 0,
+      "material": "core.cobble",
+      "tint": "#d9d5cb",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_464",
+      "position": [
+        -6.297,
+        0.15,
+        67.178
+      ],
+      "kind": "block",
+      "size": [
+        5.637,
+        9,
+        0.6
+      ],
+      "yaw": 0,
+      "material": "core.cobble",
+      "tint": "#d9d5cb",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_465",
+      "position": [
+        -2.407,
+        0.15,
+        67.178
+      ],
+      "kind": "block",
+      "size": [
+        2.143,
+        1.1,
+        0.6
+      ],
+      "yaw": 0,
+      "material": "core.cobble",
+      "tint": "#d9d5cb",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_466",
+      "position": [
+        -2.407,
+        2.95,
+        67.178
+      ],
+      "kind": "block",
+      "size": [
+        2.143,
+        6.2,
+        0.6
+      ],
+      "yaw": 0,
+      "material": "core.cobble",
+      "tint": "#d9d5cb",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_467",
+      "position": [
+        1.482,
+        0.15,
+        67.178
+      ],
+      "kind": "block",
+      "size": [
+        5.637,
+        9,
+        0.6
+      ],
+      "yaw": 0,
+      "material": "core.cobble",
+      "tint": "#d9d5cb",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_468",
+      "position": [
+        5.372,
+        0.15,
+        67.178
+      ],
+      "kind": "block",
+      "size": [
+        2.143,
+        1.1,
+        0.6
+      ],
+      "yaw": 0,
+      "material": "core.cobble",
+      "tint": "#d9d5cb",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_469",
+      "position": [
+        5.372,
+        2.95,
+        67.178
+      ],
+      "kind": "block",
+      "size": [
+        2.143,
+        6.2,
+        0.6
+      ],
+      "yaw": 0,
+      "material": "core.cobble",
+      "tint": "#d9d5cb",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_470",
+      "position": [
+        8.39,
+        0.15,
+        67.178
+      ],
+      "kind": "block",
+      "size": [
+        3.893,
+        9,
+        0.6
+      ],
+      "yaw": 0,
+      "material": "core.cobble",
+      "tint": "#d9d5cb",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_471",
+      "position": [
+        10.987,
+        0.15,
+        67.178
+      ],
+      "kind": "block",
+      "size": [
+        1.3,
+        1.1,
+        0.6
+      ],
+      "yaw": 0,
+      "material": "core.cobble",
+      "tint": "#d9d5cb",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_472",
+      "position": [
+        10.987,
+        2.95,
+        67.178
+      ],
+      "kind": "block",
+      "size": [
+        1.3,
+        6.2,
+        0.6
+      ],
+      "yaw": 0,
+      "material": "core.cobble",
+      "tint": "#d9d5cb",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_473",
+      "position": [
+        12.492,
+        0.15,
+        67.178
+      ],
+      "kind": "block",
+      "size": [
+        1.71,
+        9,
+        0.6
+      ],
+      "yaw": 0,
+      "material": "core.cobble",
+      "tint": "#d9d5cb",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_474",
+      "position": [
+        -20.676,
+        0.15,
+        50.898
+      ],
+      "kind": "block",
+      "size": [
+        2.36,
+        9,
+        0.538
+      ],
+      "yaw": 0,
+      "material": "core.cobble",
+      "tint": "#d9d5cb",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_475",
+      "position": [
+        -17.189,
+        3.25,
+        50.898
+      ],
+      "kind": "block",
+      "size": [
+        4.615,
+        5.9,
+        0.538
+      ],
+      "yaw": 0,
+      "material": "core.cobble",
+      "tint": "#d9d5cb",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_476",
+      "position": [
+        -13.07,
+        0.15,
+        50.898
+      ],
+      "kind": "block",
+      "size": [
+        3.623,
+        9,
+        0.538
+      ],
+      "yaw": 0,
+      "material": "core.cobble",
+      "tint": "#d9d5cb",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_477",
+      "position": [
+        -10.187,
+        0.15,
+        50.898
+      ],
+      "kind": "block",
+      "size": [
+        2.143,
+        1.1,
+        0.538
+      ],
+      "yaw": 0,
+      "material": "core.cobble",
+      "tint": "#d9d5cb",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_478",
+      "position": [
+        -10.187,
+        2.95,
+        50.898
+      ],
+      "kind": "block",
+      "size": [
+        2.143,
+        6.2,
+        0.538
+      ],
+      "yaw": 0,
+      "material": "core.cobble",
+      "tint": "#d9d5cb",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_479",
+      "position": [
+        -6.297,
+        0.15,
+        50.898
+      ],
+      "kind": "block",
+      "size": [
+        5.637,
+        9,
+        0.538
+      ],
+      "yaw": 0,
+      "material": "core.cobble",
+      "tint": "#d9d5cb",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_480",
+      "position": [
+        -2.407,
+        0.15,
+        50.898
+      ],
+      "kind": "block",
+      "size": [
+        2.143,
+        1.1,
+        0.538
+      ],
+      "yaw": 0,
+      "material": "core.cobble",
+      "tint": "#d9d5cb",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_481",
+      "position": [
+        -2.407,
+        2.95,
+        50.898
+      ],
+      "kind": "block",
+      "size": [
+        2.143,
+        6.2,
+        0.538
+      ],
+      "yaw": 0,
+      "material": "core.cobble",
+      "tint": "#d9d5cb",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_482",
+      "position": [
+        1.482,
+        0.15,
+        50.898
+      ],
+      "kind": "block",
+      "size": [
+        5.637,
+        9,
+        0.538
+      ],
+      "yaw": 0,
+      "material": "core.cobble",
+      "tint": "#d9d5cb",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_483",
+      "position": [
+        5.372,
+        0.15,
+        50.898
+      ],
+      "kind": "block",
+      "size": [
+        2.143,
+        1.1,
+        0.538
+      ],
+      "yaw": 0,
+      "material": "core.cobble",
+      "tint": "#d9d5cb",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_484",
+      "position": [
+        5.372,
+        2.95,
+        50.898
+      ],
+      "kind": "block",
+      "size": [
+        2.143,
+        6.2,
+        0.538
+      ],
+      "yaw": 0,
+      "material": "core.cobble",
+      "tint": "#d9d5cb",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_485",
+      "position": [
+        8.39,
+        0.15,
+        50.898
+      ],
+      "kind": "block",
+      "size": [
+        3.893,
+        9,
+        0.538
+      ],
+      "yaw": 0,
+      "material": "core.cobble",
+      "tint": "#d9d5cb",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_486",
+      "position": [
+        10.987,
+        0.15,
+        50.898
+      ],
+      "kind": "block",
+      "size": [
+        1.3,
+        1.1,
+        0.538
+      ],
+      "yaw": 0,
+      "material": "core.cobble",
+      "tint": "#d9d5cb",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_487",
+      "position": [
+        10.987,
+        2.95,
+        50.898
+      ],
+      "kind": "block",
+      "size": [
+        1.3,
+        6.2,
+        0.538
+      ],
+      "yaw": 0,
+      "material": "core.cobble",
+      "tint": "#d9d5cb",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_488",
+      "position": [
+        12.492,
+        0.15,
+        50.898
+      ],
+      "kind": "block",
+      "size": [
+        1.71,
+        9,
+        0.538
+      ],
+      "yaw": 0,
+      "material": "core.cobble",
+      "tint": "#d9d5cb",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_489",
+      "position": [
+        13.047,
+        0.15,
+        52.042
+      ],
+      "kind": "block",
+      "size": [
+        0.6,
+        9,
+        2.825
+      ],
+      "yaw": 0,
+      "material": "core.cobble",
+      "tint": "#d9d5cb",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_490",
+      "position": [
+        13.047,
+        3.25,
+        54.71
+      ],
+      "kind": "block",
+      "size": [
+        0.6,
+        5.9,
+        2.511
+      ],
+      "yaw": 0,
+      "material": "core.cobble",
+      "tint": "#d9d5cb",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_491",
+      "position": [
+        13.047,
+        0.15,
+        58.107
+      ],
+      "kind": "block",
+      "size": [
+        0.6,
+        9,
+        4.282
+      ],
+      "yaw": 0,
+      "material": "core.cobble",
+      "tint": "#d9d5cb",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_492",
+      "position": [
+        13.047,
+        0.15,
+        60.831
+      ],
+      "kind": "block",
+      "size": [
+        0.6,
+        1.1,
+        1.166
+      ],
+      "yaw": 0,
+      "material": "core.cobble",
+      "tint": "#d9d5cb",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_493",
+      "position": [
+        13.047,
+        2.95,
+        60.831
+      ],
+      "kind": "block",
+      "size": [
+        0.6,
+        6.2,
+        1.166
+      ],
+      "yaw": 0,
+      "material": "core.cobble",
+      "tint": "#d9d5cb",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_494",
+      "position": [
+        13.047,
+        0.15,
+        62.983
+      ],
+      "kind": "block",
+      "size": [
+        0.6,
+        9,
+        3.139
+      ],
+      "yaw": 0,
+      "material": "core.cobble",
+      "tint": "#d9d5cb",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_495",
+      "position": [
+        13.047,
+        0.15,
+        65.203
+      ],
+      "kind": "block",
+      "size": [
+        0.6,
+        1.1,
+        1.3
+      ],
+      "yaw": 0,
+      "material": "core.cobble",
+      "tint": "#d9d5cb",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_496",
+      "position": [
+        13.047,
+        2.95,
+        65.203
+      ],
+      "kind": "block",
+      "size": [
+        0.6,
+        6.2,
+        1.3
+      ],
+      "yaw": 0,
+      "material": "core.cobble",
+      "tint": "#d9d5cb",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_497",
+      "position": [
+        13.047,
+        0.15,
+        66.665
+      ],
+      "kind": "block",
+      "size": [
+        0.6,
+        9,
+        1.625
+      ],
+      "yaw": 0,
+      "material": "core.cobble",
+      "tint": "#d9d5cb",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_498",
+      "position": [
+        -21.362,
+        0.15,
+        51.358
+      ],
+      "kind": "block",
+      "size": [
+        0.989,
+        9,
+        1.457
+      ],
+      "yaw": 0,
+      "material": "core.cobble",
+      "tint": "#d9d5cb",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_499",
+      "position": [
+        -21.362,
+        0.15,
+        52.67
+      ],
+      "kind": "block",
+      "size": [
+        0.989,
+        1.1,
+        1.166
+      ],
+      "yaw": 0,
+      "material": "core.cobble",
+      "tint": "#d9d5cb",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_500",
+      "position": [
+        -21.362,
+        2.95,
+        52.67
+      ],
+      "kind": "block",
+      "size": [
+        0.989,
+        6.2,
+        1.166
+      ],
+      "yaw": 0,
+      "material": "core.cobble",
+      "tint": "#d9d5cb",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_501",
+      "position": [
+        -21.362,
+        0.15,
+        54.71
+      ],
+      "kind": "block",
+      "size": [
+        0.989,
+        9,
+        2.915
+      ],
+      "yaw": 0,
+      "material": "core.cobble",
+      "tint": "#d9d5cb",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_502",
+      "position": [
+        -21.362,
+        0.15,
+        56.75
+      ],
+      "kind": "block",
+      "size": [
+        0.989,
+        1.1,
+        1.166
+      ],
+      "yaw": 0,
+      "material": "core.cobble",
+      "tint": "#d9d5cb",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_503",
+      "position": [
+        -21.362,
+        2.95,
+        56.75
+      ],
+      "kind": "block",
+      "size": [
+        0.989,
+        6.2,
+        1.166
+      ],
+      "yaw": 0,
+      "material": "core.cobble",
+      "tint": "#d9d5cb",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_504",
+      "position": [
+        -21.362,
+        0.15,
+        58.79
+      ],
+      "kind": "block",
+      "size": [
+        0.989,
+        9,
+        2.915
+      ],
+      "yaw": 0,
+      "material": "core.cobble",
+      "tint": "#d9d5cb",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_505",
+      "position": [
+        -21.362,
+        0.15,
+        60.831
+      ],
+      "kind": "block",
+      "size": [
+        0.989,
+        1.1,
+        1.166
+      ],
+      "yaw": 0,
+      "material": "core.cobble",
+      "tint": "#d9d5cb",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_506",
+      "position": [
+        -21.362,
+        2.95,
+        60.831
+      ],
+      "kind": "block",
+      "size": [
+        0.989,
+        6.2,
+        1.166
+      ],
+      "yaw": 0,
+      "material": "core.cobble",
+      "tint": "#d9d5cb",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_507",
+      "position": [
+        -21.362,
+        0.15,
+        62.983
+      ],
+      "kind": "block",
+      "size": [
+        0.989,
+        9,
+        3.139
+      ],
+      "yaw": 0,
+      "material": "core.cobble",
+      "tint": "#d9d5cb",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_508",
+      "position": [
+        -21.362,
+        0.15,
+        65.203
+      ],
+      "kind": "block",
+      "size": [
+        0.989,
+        1.1,
+        1.3
+      ],
+      "yaw": 0,
+      "material": "core.cobble",
+      "tint": "#d9d5cb",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_509",
+      "position": [
+        -21.362,
+        2.95,
+        65.203
+      ],
+      "kind": "block",
+      "size": [
+        0.989,
+        6.2,
+        1.3
+      ],
+      "yaw": 0,
+      "material": "core.cobble",
+      "tint": "#d9d5cb",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_510",
+      "position": [
+        -21.362,
+        0.15,
+        66.665
+      ],
+      "kind": "block",
+      "size": [
+        0.989,
+        9,
+        1.625
+      ],
+      "yaw": 0,
+      "material": "core.cobble",
+      "tint": "#d9d5cb",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_511",
+      "position": [
+        -4.06,
+        9.15,
+        59.023
+      ],
+      "kind": "block",
+      "size": [
+        33.615,
+        0.3000000000000007,
+        15.71
+      ],
+      "yaw": 0,
+      "material": "core.pbr_flagstone",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_512",
+      "position": [
+        -4.255,
+        9.45,
+        50.853
+      ],
+      "kind": "block",
+      "size": [
+        35.203,
+        0.9000000000000004,
+        0.448
+      ],
+      "yaw": 0,
+      "material": "core.stone_trim",
+      "tint": "#d8d3c6",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_513",
+      "position": [
+        -4.255,
+        9.45,
+        67.228
+      ],
+      "kind": "block",
+      "size": [
+        35.203,
+        0.9000000000000004,
+        0.5
+      ],
+      "yaw": 0,
+      "material": "core.stone_trim",
+      "tint": "#d8d3c6",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_514",
+      "position": [
+        -21.445,
+        9.45,
+        59.028
+      ],
+      "kind": "block",
+      "size": [
+        0.824,
+        0.9000000000000004,
+        15.9
+      ],
+      "yaw": 0,
+      "material": "core.stone_trim",
+      "tint": "#d8d3c6",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_515",
+      "position": [
+        13.097,
+        9.45,
+        59.028
+      ],
+      "kind": "block",
+      "size": [
+        0.5,
+        0.9000000000000004,
+        15.9
+      ],
+      "yaw": 0,
+      "material": "core.stone_trim",
+      "tint": "#d8d3c6",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_516",
+      "position": [
+        -20.044,
+        10.35,
+        50.853
+      ],
+      "kind": "block",
+      "size": [
+        1.648,
+        0.6999999999999993,
+        0.448
+      ],
+      "yaw": 0,
+      "material": "core.stone_trim",
+      "tint": "#d8d3c6",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_517",
+      "position": [
+        -20.044,
+        10.35,
+        67.228
+      ],
+      "kind": "block",
+      "size": [
+        1.648,
+        0.6999999999999993,
+        0.5
+      ],
+      "yaw": 0,
+      "material": "core.stone_trim",
+      "tint": "#d8d3c6",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_518",
+      "position": [
+        -15.758,
+        10.35,
+        50.853
+      ],
+      "kind": "block",
+      "size": [
+        1.648,
+        0.6999999999999993,
+        0.448
+      ],
+      "yaw": 0,
+      "material": "core.stone_trim",
+      "tint": "#d8d3c6",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_519",
+      "position": [
+        -15.758,
+        10.35,
+        67.228
+      ],
+      "kind": "block",
+      "size": [
+        1.648,
+        0.6999999999999993,
+        0.5
+      ],
+      "yaw": 0,
+      "material": "core.stone_trim",
+      "tint": "#d8d3c6",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_520",
+      "position": [
+        -11.473,
+        10.35,
+        50.853
+      ],
+      "kind": "block",
+      "size": [
+        1.648,
+        0.6999999999999993,
+        0.448
+      ],
+      "yaw": 0,
+      "material": "core.stone_trim",
+      "tint": "#d8d3c6",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_521",
+      "position": [
+        -11.473,
+        10.35,
+        67.228
+      ],
+      "kind": "block",
+      "size": [
+        1.648,
+        0.6999999999999993,
+        0.5
+      ],
+      "yaw": 0,
+      "material": "core.stone_trim",
+      "tint": "#d8d3c6",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_522",
+      "position": [
+        -7.187,
+        10.35,
+        50.853
+      ],
+      "kind": "block",
+      "size": [
+        1.648,
+        0.6999999999999993,
+        0.448
+      ],
+      "yaw": 0,
+      "material": "core.stone_trim",
+      "tint": "#d8d3c6",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_523",
+      "position": [
+        -7.187,
+        10.35,
+        67.228
+      ],
+      "kind": "block",
+      "size": [
+        1.648,
+        0.6999999999999993,
+        0.5
+      ],
+      "yaw": 0,
+      "material": "core.stone_trim",
+      "tint": "#d8d3c6",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_524",
+      "position": [
+        -2.902,
+        10.35,
+        50.853
+      ],
+      "kind": "block",
+      "size": [
+        1.648,
+        0.6999999999999993,
+        0.448
+      ],
+      "yaw": 0,
+      "material": "core.stone_trim",
+      "tint": "#d8d3c6",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_525",
+      "position": [
+        -2.902,
+        10.35,
+        67.228
+      ],
+      "kind": "block",
+      "size": [
+        1.648,
+        0.6999999999999993,
+        0.5
+      ],
+      "yaw": 0,
+      "material": "core.stone_trim",
+      "tint": "#d8d3c6",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_526",
+      "position": [
+        1.384,
+        10.35,
+        50.853
+      ],
+      "kind": "block",
+      "size": [
+        1.648,
+        0.6999999999999993,
+        0.448
+      ],
+      "yaw": 0,
+      "material": "core.stone_trim",
+      "tint": "#d8d3c6",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_527",
+      "position": [
+        1.384,
+        10.35,
+        67.228
+      ],
+      "kind": "block",
+      "size": [
+        1.648,
+        0.6999999999999993,
+        0.5
+      ],
+      "yaw": 0,
+      "material": "core.stone_trim",
+      "tint": "#d8d3c6",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_528",
+      "position": [
+        5.669,
+        10.35,
+        50.853
+      ],
+      "kind": "block",
+      "size": [
+        1.648,
+        0.6999999999999993,
+        0.448
+      ],
+      "yaw": 0,
+      "material": "core.stone_trim",
+      "tint": "#d8d3c6",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_529",
+      "position": [
+        5.669,
+        10.35,
+        67.228
+      ],
+      "kind": "block",
+      "size": [
+        1.648,
+        0.6999999999999993,
+        0.5
+      ],
+      "yaw": 0,
+      "material": "core.stone_trim",
+      "tint": "#d8d3c6",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_530",
+      "position": [
+        9.047,
+        10.35,
+        50.853
+      ],
+      "kind": "block",
+      "size": [
+        1,
+        0.6999999999999993,
+        0.448
+      ],
+      "yaw": 0,
+      "material": "core.stone_trim",
+      "tint": "#d8d3c6",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_531",
+      "position": [
+        9.047,
+        10.35,
+        67.228
+      ],
+      "kind": "block",
+      "size": [
+        1,
+        0.6999999999999993,
+        0.5
+      ],
+      "yaw": 0,
+      "material": "core.stone_trim",
+      "tint": "#d8d3c6",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_532",
+      "position": [
+        11.647,
+        10.35,
+        50.853
+      ],
+      "kind": "block",
+      "size": [
+        1,
+        0.6999999999999993,
+        0.448
+      ],
+      "yaw": 0,
+      "material": "core.stone_trim",
+      "tint": "#d8d3c6",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_533",
+      "position": [
+        11.647,
+        10.35,
+        67.228
+      ],
+      "kind": "block",
+      "size": [
+        1,
+        0.6999999999999993,
+        0.5
+      ],
+      "yaw": 0,
+      "material": "core.stone_trim",
+      "tint": "#d8d3c6",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_534",
+      "position": [
+        -21.445,
+        10.35,
+        53.948
+      ],
+      "kind": "block",
+      "size": [
+        0.824,
+        0.6999999999999993,
+        0.897
+      ],
+      "yaw": 0,
+      "material": "core.stone_trim",
+      "tint": "#d8d3c6",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_535",
+      "position": [
+        13.097,
+        10.35,
+        53.948
+      ],
+      "kind": "block",
+      "size": [
+        0.5,
+        0.6999999999999993,
+        0.897
+      ],
+      "yaw": 0,
+      "material": "core.stone_trim",
+      "tint": "#d8d3c6",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_536",
+      "position": [
+        -21.445,
+        10.35,
+        56.279
+      ],
+      "kind": "block",
+      "size": [
+        0.824,
+        0.6999999999999993,
+        0.897
+      ],
+      "yaw": 0,
+      "material": "core.stone_trim",
+      "tint": "#d8d3c6",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_537",
+      "position": [
+        13.097,
+        10.35,
+        56.279
+      ],
+      "kind": "block",
+      "size": [
+        0.5,
+        0.6999999999999993,
+        0.897
+      ],
+      "yaw": 0,
+      "material": "core.stone_trim",
+      "tint": "#d8d3c6",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_538",
+      "position": [
+        -21.445,
+        10.35,
+        58.611
+      ],
+      "kind": "block",
+      "size": [
+        0.824,
+        0.6999999999999993,
+        0.897
+      ],
+      "yaw": 0,
+      "material": "core.stone_trim",
+      "tint": "#d8d3c6",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_539",
+      "position": [
+        13.097,
+        10.35,
+        58.611
+      ],
+      "kind": "block",
+      "size": [
+        0.5,
+        0.6999999999999993,
+        0.897
+      ],
+      "yaw": 0,
+      "material": "core.stone_trim",
+      "tint": "#d8d3c6",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_540",
+      "position": [
+        -21.445,
+        10.35,
+        60.943
+      ],
+      "kind": "block",
+      "size": [
+        0.824,
+        0.6999999999999993,
+        0.897
+      ],
+      "yaw": 0,
+      "material": "core.stone_trim",
+      "tint": "#d8d3c6",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_541",
+      "position": [
+        13.097,
+        10.35,
+        60.943
+      ],
+      "kind": "block",
+      "size": [
+        0.5,
+        0.6999999999999993,
+        0.897
+      ],
+      "yaw": 0,
+      "material": "core.stone_trim",
+      "tint": "#d8d3c6",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_542",
+      "position": [
+        -21.445,
+        10.35,
+        63.378
+      ],
+      "kind": "block",
+      "size": [
+        0.824,
+        0.6999999999999993,
+        1
+      ],
+      "yaw": 0,
+      "material": "core.stone_trim",
+      "tint": "#d8d3c6",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_543",
+      "position": [
+        13.097,
+        10.35,
+        63.378
+      ],
+      "kind": "block",
+      "size": [
+        0.5,
+        0.6999999999999993,
+        1
+      ],
+      "yaw": 0,
+      "material": "core.stone_trim",
+      "tint": "#d8d3c6",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "light_544",
+      "position": [
+        -11.638,
+        8.6,
+        58.79
+      ],
+      "kind": "light",
+      "yaw": 0,
+      "color": "#ffe9c4",
+      "intensity": 0.8,
+      "range": 11,
+      "fixture": "ceiling"
+    },
+    {
+      "id": "light_545",
+      "position": [
+        6.823,
+        8.6,
+        58.79
+      ],
+      "kind": "light",
+      "yaw": 0,
+      "color": "#ffe9c4",
+      "intensity": 0.8,
+      "range": 11,
+      "fixture": "ceiling"
+    },
+    {
+      "id": "block_546",
+      "position": [
+        -4.352,
+        9.45,
+        59.069
+      ],
+      "kind": "block",
+      "size": [
+        35.998,
+        1.0999999999999996,
+        17.417
+      ],
+      "yaw": 0,
+      "material": "core.pbr_roof",
+      "tint": "#7a8086",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_547",
+      "position": [
+        -4.352,
+        10.55,
+        58.988
+      ],
+      "kind": "block",
+      "size": [
+        35.998,
+        1.0999999999999996,
+        14.446
+      ],
+      "yaw": 0,
+      "material": "core.pbr_roof",
+      "tint": "#7a8086",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_548",
+      "position": [
+        -4.352,
+        11.65,
+        58.907
+      ],
+      "kind": "block",
+      "size": [
+        35.998,
+        1.1000000000000014,
+        11.474
+      ],
+      "yaw": 0,
+      "material": "core.pbr_roof",
+      "tint": "#7a8086",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_549",
+      "position": [
+        -4.352,
+        12.75,
+        58.826
+      ],
+      "kind": "block",
+      "size": [
+        35.998,
+        1.0999999999999996,
+        8.502
+      ],
+      "yaw": 0,
+      "material": "core.pbr_roof",
+      "tint": "#7a8086",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_550",
+      "position": [
+        -4.352,
+        13.85,
+        58.79
+      ],
+      "kind": "block",
+      "size": [
+        35.998,
+        1.0999999999999996,
+        5.62
+      ],
+      "yaw": 0,
+      "material": "core.pbr_roof",
+      "tint": "#7a8086",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_551",
+      "position": [
+        -4.352,
+        14.95,
+        58.79
+      ],
+      "kind": "block",
+      "size": [
+        35.998,
+        1.1000000000000014,
+        2.81
+      ],
+      "yaw": 0,
+      "material": "core.pbr_roof",
+      "tint": "#7a8086",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_552",
+      "position": [
+        -25.01,
+        0.15,
+        58.847
+      ],
+      "kind": "block",
+      "size": [
+        8.285,
+        24,
+        9.261
+      ],
+      "yaw": 0,
+      "material": "core.cobble",
+      "tint": "#d9d5cb",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_553",
+      "position": [
+        -25.853,
+        12.15,
+        54.194
+      ],
+      "kind": "block",
+      "size": [
+        0.7,
+        2.879999999999999,
+        0.181
+      ],
+      "yaw": 0,
+      "material": "core.dark_wood",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_554",
+      "position": [
+        -25.853,
+        12.15,
+        63.503
+      ],
+      "kind": "block",
+      "size": [
+        0.7,
+        2.879999999999999,
+        0.202
+      ],
+      "yaw": 0,
+      "material": "core.dark_wood",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_555",
+      "position": [
+        -29.178,
+        12.15,
+        58.79
+      ],
+      "kind": "block",
+      "size": [
+        0.202,
+        2.879999999999999,
+        0.628
+      ],
+      "yaw": 0,
+      "material": "core.dark_wood",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_556",
+      "position": [
+        -20.826,
+        12.15,
+        58.79
+      ],
+      "kind": "block",
+      "size": [
+        0.333,
+        2.879999999999999,
+        0.628
+      ],
+      "yaw": 0,
+      "material": "core.dark_wood",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_557",
+      "position": [
+        -25.853,
+        16.47,
+        54.194
+      ],
+      "kind": "block",
+      "size": [
+        0.7,
+        3.84,
+        0.181
+      ],
+      "yaw": 0,
+      "material": "core.dark_wood",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_558",
+      "position": [
+        -25.853,
+        16.47,
+        63.503
+      ],
+      "kind": "block",
+      "size": [
+        0.7,
+        3.84,
+        0.202
+      ],
+      "yaw": 0,
+      "material": "core.dark_wood",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_559",
+      "position": [
+        -29.178,
+        16.47,
+        58.79
+      ],
+      "kind": "block",
+      "size": [
+        0.202,
+        3.84,
+        0.628
+      ],
+      "yaw": 0,
+      "material": "core.dark_wood",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_560",
+      "position": [
+        -20.826,
+        16.47,
+        58.79
+      ],
+      "kind": "block",
+      "size": [
+        0.333,
+        3.84,
+        0.628
+      ],
+      "yaw": 0,
+      "material": "core.dark_wood",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_561",
+      "position": [
+        -24.913,
+        24.15,
+        54.172
+      ],
+      "kind": "block",
+      "size": [
+        9.08,
+        0.6999999999999993,
+        0.448
+      ],
+      "yaw": 0,
+      "material": "core.stone_trim",
+      "tint": "#d8d3c6",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_562",
+      "position": [
+        -24.913,
+        24.15,
+        63.528
+      ],
+      "kind": "block",
+      "size": [
+        9.08,
+        0.6999999999999993,
+        0.5
+      ],
+      "yaw": 0,
+      "material": "core.stone_trim",
+      "tint": "#d8d3c6",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_563",
+      "position": [
+        -29.203,
+        24.15,
+        58.837
+      ],
+      "kind": "block",
+      "size": [
+        0.5,
+        0.6999999999999993,
+        8.882
+      ],
+      "yaw": 0,
+      "material": "core.stone_trim",
+      "tint": "#d8d3c6",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_564",
+      "position": [
+        -20.785,
+        24.15,
+        58.837
+      ],
+      "kind": "block",
+      "size": [
+        0.824,
+        0.6999999999999993,
+        8.882
+      ],
+      "yaw": 0,
+      "material": "core.stone_trim",
+      "tint": "#d8d3c6",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_565",
+      "position": [
+        -28.353,
+        24.85,
+        54.172
+      ],
+      "kind": "block",
+      "size": [
+        1,
+        0.8999999999999986,
+        0.448
+      ],
+      "yaw": 0,
+      "material": "core.stone_trim",
+      "tint": "#d8d3c6",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_566",
+      "position": [
+        -28.353,
+        24.85,
+        63.528
+      ],
+      "kind": "block",
+      "size": [
+        1,
+        0.8999999999999986,
+        0.5
+      ],
+      "yaw": 0,
+      "material": "core.stone_trim",
+      "tint": "#d8d3c6",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_567",
+      "position": [
+        -26.353,
+        24.85,
+        54.172
+      ],
+      "kind": "block",
+      "size": [
+        1,
+        0.8999999999999986,
+        0.448
+      ],
+      "yaw": 0,
+      "material": "core.stone_trim",
+      "tint": "#d8d3c6",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_568",
+      "position": [
+        -26.353,
+        24.85,
+        63.528
+      ],
+      "kind": "block",
+      "size": [
+        1,
+        0.8999999999999986,
+        0.5
+      ],
+      "yaw": 0,
+      "material": "core.stone_trim",
+      "tint": "#d8d3c6",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_569",
+      "position": [
+        -23.835,
+        24.85,
+        54.172
+      ],
+      "kind": "block",
+      "size": [
+        1.648,
+        0.8999999999999986,
+        0.448
+      ],
+      "yaw": 0,
+      "material": "core.stone_trim",
+      "tint": "#d8d3c6",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_570",
+      "position": [
+        -23.835,
+        24.85,
+        63.528
+      ],
+      "kind": "block",
+      "size": [
+        1.648,
+        0.8999999999999986,
+        0.5
+      ],
+      "yaw": 0,
+      "material": "core.stone_trim",
+      "tint": "#d8d3c6",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_571",
+      "position": [
+        -29.203,
+        24.85,
+        56.728
+      ],
+      "kind": "block",
+      "size": [
+        0.5,
+        0.8999999999999986,
+        0.897
+      ],
+      "yaw": 0,
+      "material": "core.stone_trim",
+      "tint": "#d8d3c6",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_572",
+      "position": [
+        -20.785,
+        24.85,
+        56.728
+      ],
+      "kind": "block",
+      "size": [
+        0.824,
+        0.8999999999999986,
+        0.897
+      ],
+      "yaw": 0,
+      "material": "core.stone_trim",
+      "tint": "#d8d3c6",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_573",
+      "position": [
+        -29.203,
+        24.85,
+        58.521
+      ],
+      "kind": "block",
+      "size": [
+        0.5,
+        0.8999999999999986,
+        0.897
+      ],
+      "yaw": 0,
+      "material": "core.stone_trim",
+      "tint": "#d8d3c6",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_574",
+      "position": [
+        -20.785,
+        24.85,
+        58.521
+      ],
+      "kind": "block",
+      "size": [
+        0.824,
+        0.8999999999999986,
+        0.897
+      ],
+      "yaw": 0,
+      "material": "core.stone_trim",
+      "tint": "#d8d3c6",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_575",
+      "position": [
+        -29.203,
+        24.85,
+        60.315
+      ],
+      "kind": "block",
+      "size": [
+        0.5,
+        0.8999999999999986,
+        0.897
+      ],
+      "yaw": 0,
+      "material": "core.stone_trim",
+      "tint": "#d8d3c6",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_576",
+      "position": [
+        -20.785,
+        24.85,
+        60.315
+      ],
+      "kind": "block",
+      "size": [
+        0.824,
+        0.8999999999999986,
+        0.897
+      ],
+      "yaw": 0,
+      "material": "core.stone_trim",
+      "tint": "#d8d3c6",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_577",
+      "position": [
+        -29.553,
+        0.15,
+        53.858
+      ],
+      "kind": "block",
+      "size": [
+        2.6,
+        27,
+        2.332
+      ],
+      "yaw": 0,
+      "material": "core.cobble",
+      "tint": "#d9d5cb",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_578",
+      "position": [
+        -29.553,
+        0.15,
+        53.858
+      ],
+      "kind": "block",
+      "size": [
+        2.158,
+        27,
+        2.158
+      ],
+      "yaw": 0.7853981633974483,
+      "material": "core.cobble",
+      "tint": "#d9d5cb",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_579",
+      "position": [
+        -29.553,
+        27.15,
+        53.858
+      ],
+      "kind": "block",
+      "size": [
+        3.2,
+        0.6,
+        2.87
+      ],
+      "yaw": 0,
+      "material": "core.stone_trim",
+      "tint": "#d8d3c6",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_580",
+      "position": [
+        -29.553,
+        27.15,
+        53.858
+      ],
+      "kind": "block",
+      "size": [
+        2.656,
+        0.6,
+        2.656
+      ],
+      "yaw": 0.7853981633974483,
+      "material": "core.stone_trim",
+      "tint": "#d8d3c6",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_581",
+      "position": [
+        -28.513,
+        27.75,
+        53.858
+      ],
+      "kind": "block",
+      "size": [
+        0.9,
+        0.8,
+        0.807
+      ],
+      "yaw": 0,
+      "material": "core.stone_trim",
+      "tint": "#d8d3c6",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_582",
+      "position": [
+        -30.593,
+        27.75,
+        53.858
+      ],
+      "kind": "block",
+      "size": [
+        0.9,
+        0.8,
+        0.807
+      ],
+      "yaw": 0,
+      "material": "core.stone_trim",
+      "tint": "#d8d3c6",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_583",
+      "position": [
+        -29.553,
+        27.75,
+        54.791
+      ],
+      "kind": "block",
+      "size": [
+        0.9,
+        0.8,
+        0.807
+      ],
+      "yaw": 0,
+      "material": "core.stone_trim",
+      "tint": "#d8d3c6",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_584",
+      "position": [
+        -29.553,
+        27.75,
+        52.925
+      ],
+      "kind": "block",
+      "size": [
+        0.9,
+        0.8,
+        0.807
+      ],
+      "yaw": 0,
+      "material": "core.stone_trim",
+      "tint": "#d8d3c6",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_585",
+      "position": [
+        -29.553,
+        0.15,
+        63.878
+      ],
+      "kind": "block",
+      "size": [
+        2.6,
+        27,
+        2.6
+      ],
+      "yaw": 0,
+      "material": "core.cobble",
+      "tint": "#d9d5cb",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_586",
+      "position": [
+        -29.553,
+        0.15,
+        63.878
+      ],
+      "kind": "block",
+      "size": [
+        2.158,
+        27,
+        2.158
+      ],
+      "yaw": 0.7853981633974483,
+      "material": "core.cobble",
+      "tint": "#d9d5cb",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_587",
+      "position": [
+        -29.553,
+        27.15,
+        63.883
+      ],
+      "kind": "block",
+      "size": [
+        3.2,
+        0.6,
+        3.19
+      ],
+      "yaw": 0,
+      "material": "core.stone_trim",
+      "tint": "#d8d3c6",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_588",
+      "position": [
+        -29.553,
+        27.15,
+        63.878
+      ],
+      "kind": "block",
+      "size": [
+        2.656,
+        0.6,
+        2.656
+      ],
+      "yaw": 0.7853981633974483,
+      "material": "core.stone_trim",
+      "tint": "#d8d3c6",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_589",
+      "position": [
+        -28.513,
+        27.75,
+        63.878
+      ],
+      "kind": "block",
+      "size": [
+        0.9,
+        0.8,
+        0.9
+      ],
+      "yaw": 0,
+      "material": "core.stone_trim",
+      "tint": "#d8d3c6",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_590",
+      "position": [
+        -30.593,
+        27.75,
+        63.878
+      ],
+      "kind": "block",
+      "size": [
+        0.9,
+        0.8,
+        0.9
+      ],
+      "yaw": 0,
+      "material": "core.stone_trim",
+      "tint": "#d8d3c6",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_591",
+      "position": [
+        -29.553,
+        27.75,
+        64.918
+      ],
+      "kind": "block",
+      "size": [
+        0.9,
+        0.8,
+        0.9
+      ],
+      "yaw": 0,
+      "material": "core.stone_trim",
+      "tint": "#d8d3c6",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_592",
+      "position": [
+        -29.553,
+        27.75,
+        62.838
+      ],
+      "kind": "block",
+      "size": [
+        0.9,
+        0.8,
+        0.9
+      ],
+      "yaw": 0,
+      "material": "core.stone_trim",
+      "tint": "#d8d3c6",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_593",
+      "position": [
+        -11.769,
+        0.15,
+        50.21
+      ],
+      "kind": "block",
+      "size": [
+        1.319,
+        7.5,
+        0.838
+      ],
+      "yaw": 0,
+      "material": "core.cobble",
+      "tint": "#d9d5cb",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_594",
+      "position": [
+        -11.769,
+        0.15,
+        67.928
+      ],
+      "kind": "block",
+      "size": [
+        1.319,
+        7.5,
+        0.9
+      ],
+      "yaw": 0,
+      "material": "core.cobble",
+      "tint": "#d9d5cb",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_595",
+      "position": [
+        -4.979,
+        0.15,
+        50.21
+      ],
+      "kind": "block",
+      "size": [
+        1.319,
+        7.5,
+        0.838
+      ],
+      "yaw": 0,
+      "material": "core.cobble",
+      "tint": "#d9d5cb",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_596",
+      "position": [
+        -4.979,
+        0.15,
+        67.928
+      ],
+      "kind": "block",
+      "size": [
+        1.319,
+        7.5,
+        0.9
+      ],
+      "yaw": 0,
+      "material": "core.cobble",
+      "tint": "#d9d5cb",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_597",
+      "position": [
+        1.812,
+        0.15,
+        50.21
+      ],
+      "kind": "block",
+      "size": [
+        1.319,
+        7.5,
+        0.838
+      ],
+      "yaw": 0,
+      "material": "core.cobble",
+      "tint": "#d9d5cb",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_598",
+      "position": [
+        1.812,
+        0.15,
+        67.928
+      ],
+      "kind": "block",
+      "size": [
+        1.319,
+        7.5,
+        0.9
+      ],
+      "yaw": 0,
+      "material": "core.cobble",
+      "tint": "#d9d5cb",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_599",
+      "position": [
+        8.227,
+        0.15,
+        50.21
+      ],
+      "kind": "block",
+      "size": [
+        0.8,
+        7.5,
+        0.838
+      ],
+      "yaw": 0,
+      "material": "core.cobble",
+      "tint": "#d9d5cb",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_600",
+      "position": [
+        8.227,
+        0.15,
+        67.928
+      ],
+      "kind": "block",
+      "size": [
+        0.8,
+        7.5,
+        0.9
+      ],
+      "yaw": 0,
+      "material": "core.cobble",
+      "tint": "#d9d5cb",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_601",
+      "position": [
+        -15.165,
+        3.75,
+        50.602
+      ],
+      "kind": "block",
+      "size": [
+        1.813,
+        4.199999999999999,
+        0.181
+      ],
+      "yaw": 0,
+      "material": "core.canvas",
+      "tint": "#3c5fc8",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_602",
+      "position": [
+        -15.165,
+        3.75,
+        51.194
+      ],
+      "kind": "block",
+      "size": [
+        1.813,
+        4.199999999999999,
+        0.181
+      ],
+      "yaw": 0,
+      "material": "core.canvas",
+      "tint": "#3c5fc8",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_603",
+      "position": [
+        -8.374,
+        3.75,
+        50.602
+      ],
+      "kind": "block",
+      "size": [
+        1.813,
+        4.199999999999999,
+        0.181
+      ],
+      "yaw": 0,
+      "material": "core.canvas",
+      "tint": "#b33a3f",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_604",
+      "position": [
+        -8.374,
+        3.75,
+        51.194
+      ],
+      "kind": "block",
+      "size": [
+        1.813,
+        4.199999999999999,
+        0.181
+      ],
+      "yaw": 0,
+      "material": "core.canvas",
+      "tint": "#b33a3f",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_605",
+      "position": [
+        -1.583,
+        3.75,
+        50.602
+      ],
+      "kind": "block",
+      "size": [
+        1.813,
+        4.199999999999999,
+        0.181
+      ],
+      "yaw": 0,
+      "material": "core.canvas",
+      "tint": "#d6a83a",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_606",
+      "position": [
+        -1.583,
+        3.75,
+        51.194
+      ],
+      "kind": "block",
+      "size": [
+        1.813,
+        4.199999999999999,
+        0.181
+      ],
+      "yaw": 0,
+      "material": "core.canvas",
+      "tint": "#d6a83a",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_607",
+      "position": [
+        5.207,
+        3.75,
+        50.602
+      ],
+      "kind": "block",
+      "size": [
+        1.813,
+        4.199999999999999,
+        0.181
+      ],
+      "yaw": 0,
+      "material": "core.canvas",
+      "tint": "#3f8f5a",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_608",
+      "position": [
+        5.207,
+        3.75,
+        51.194
+      ],
+      "kind": "block",
+      "size": [
+        1.813,
+        4.199999999999999,
+        0.181
+      ],
+      "yaw": 0,
+      "material": "core.canvas",
+      "tint": "#3f8f5a",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_609",
+      "position": [
+        10.287,
+        3.75,
+        50.602
+      ],
+      "kind": "block",
+      "size": [
+        1.1,
+        4.199999999999999,
+        0.181
+      ],
+      "yaw": 0,
+      "material": "core.canvas",
+      "tint": "#3c5fc8",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_610",
+      "position": [
+        10.287,
+        3.75,
+        51.194
+      ],
+      "kind": "block",
+      "size": [
+        1.1,
+        4.199999999999999,
+        0.181
+      ],
+      "yaw": 0,
+      "material": "core.canvas",
+      "tint": "#3c5fc8",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_611",
+      "position": [
+        -15.165,
+        3.75,
+        67.508
+      ],
+      "kind": "block",
+      "size": [
+        1.813,
+        4.199999999999999,
+        0.202
+      ],
+      "yaw": 0,
+      "material": "core.canvas",
+      "tint": "#3c5fc8",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_612",
+      "position": [
+        -15.165,
+        3.75,
+        66.848
+      ],
+      "kind": "block",
+      "size": [
+        1.813,
+        4.199999999999999,
+        0.202
+      ],
+      "yaw": 0,
+      "material": "core.canvas",
+      "tint": "#3c5fc8",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_613",
+      "position": [
+        -8.374,
+        3.75,
+        67.508
+      ],
+      "kind": "block",
+      "size": [
+        1.813,
+        4.199999999999999,
+        0.202
+      ],
+      "yaw": 0,
+      "material": "core.canvas",
+      "tint": "#b33a3f",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_614",
+      "position": [
+        -8.374,
+        3.75,
+        66.848
+      ],
+      "kind": "block",
+      "size": [
+        1.813,
+        4.199999999999999,
+        0.202
+      ],
+      "yaw": 0,
+      "material": "core.canvas",
+      "tint": "#b33a3f",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_615",
+      "position": [
+        -1.583,
+        3.75,
+        67.508
+      ],
+      "kind": "block",
+      "size": [
+        1.813,
+        4.199999999999999,
+        0.202
+      ],
+      "yaw": 0,
+      "material": "core.canvas",
+      "tint": "#d6a83a",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_616",
+      "position": [
+        -1.583,
+        3.75,
+        66.848
+      ],
+      "kind": "block",
+      "size": [
+        1.813,
+        4.199999999999999,
+        0.202
+      ],
+      "yaw": 0,
+      "material": "core.canvas",
+      "tint": "#d6a83a",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_617",
+      "position": [
+        5.207,
+        3.75,
+        67.508
+      ],
+      "kind": "block",
+      "size": [
+        1.813,
+        4.199999999999999,
+        0.202
+      ],
+      "yaw": 0,
+      "material": "core.canvas",
+      "tint": "#3f8f5a",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_618",
+      "position": [
+        5.207,
+        3.75,
+        66.848
+      ],
+      "kind": "block",
+      "size": [
+        1.813,
+        4.199999999999999,
+        0.202
+      ],
+      "yaw": 0,
+      "material": "core.canvas",
+      "tint": "#3f8f5a",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_619",
+      "position": [
+        10.287,
+        3.75,
+        67.508
+      ],
+      "kind": "block",
+      "size": [
+        1.1,
+        4.199999999999999,
+        0.202
+      ],
+      "yaw": 0,
+      "material": "core.canvas",
+      "tint": "#3c5fc8",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_620",
+      "position": [
+        10.287,
+        3.75,
+        66.848
+      ],
+      "kind": "block",
+      "size": [
+        1.1,
+        4.199999999999999,
+        0.202
+      ],
+      "yaw": 0,
+      "material": "core.canvas",
+      "tint": "#3c5fc8",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_621",
+      "position": [
+        13.377,
+        3.55,
+        55.741
+      ],
+      "kind": "block",
+      "size": [
+        0.202,
+        4.799999999999999,
+        0.987
+      ],
+      "yaw": 0,
+      "material": "core.canvas",
+      "tint": "#3c5fc8",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_622",
+      "position": [
+        12.717,
+        3.55,
+        55.741
+      ],
+      "kind": "block",
+      "size": [
+        0.202,
+        4.799999999999999,
+        0.987
+      ],
+      "yaw": 0,
+      "material": "core.canvas",
+      "tint": "#3c5fc8",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_623",
+      "position": [
+        13.377,
+        3.55,
+        58.79
+      ],
+      "kind": "block",
+      "size": [
+        0.202,
+        4.799999999999999,
+        0.987
+      ],
+      "yaw": 0,
+      "material": "core.canvas",
+      "tint": "#b33a3f",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_624",
+      "position": [
+        12.717,
+        3.55,
+        58.79
+      ],
+      "kind": "block",
+      "size": [
+        0.202,
+        4.799999999999999,
+        0.987
+      ],
+      "yaw": 0,
+      "material": "core.canvas",
+      "tint": "#b33a3f",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_625",
+      "position": [
+        13.377,
+        3.55,
+        61.84
+      ],
+      "kind": "block",
+      "size": [
+        0.202,
+        4.799999999999999,
+        0.987
+      ],
+      "yaw": 0,
+      "material": "core.canvas",
+      "tint": "#d6a83a",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_626",
+      "position": [
+        12.717,
+        3.55,
+        61.84
+      ],
+      "kind": "block",
+      "size": [
+        0.202,
+        4.799999999999999,
+        0.987
+      ],
+      "yaw": 0,
+      "material": "core.canvas",
+      "tint": "#d6a83a",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_627",
+      "position": [
+        -10.484,
+        0.25,
+        53.544
+      ],
+      "kind": "block",
+      "size": [
+        4.285,
+        0.24999999999999997,
+        0.448
+      ],
+      "yaw": 0,
+      "material": "core.stone_trim",
+      "tint": "#d8d3c6",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_628",
+      "position": [
+        -10.484,
+        0.25,
+        53.992
+      ],
+      "kind": "block",
+      "size": [
+        4.285,
+        0.5,
+        0.448
+      ],
+      "yaw": 0,
+      "material": "core.stone_trim",
+      "tint": "#d8d3c6",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_629",
+      "position": [
+        -10.484,
+        0.25,
+        54.441
+      ],
+      "kind": "block",
+      "size": [
+        4.285,
+        0.75,
+        0.448
+      ],
+      "yaw": 0,
+      "material": "core.stone_trim",
+      "tint": "#d8d3c6",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_630",
+      "position": [
+        -10.484,
+        0.25,
+        54.889
+      ],
+      "kind": "block",
+      "size": [
+        4.285,
+        1,
+        0.448
+      ],
+      "yaw": 0,
+      "material": "core.stone_trim",
+      "tint": "#d8d3c6",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_631",
+      "position": [
+        -10.484,
+        0.25,
+        55.338
+      ],
+      "kind": "block",
+      "size": [
+        4.285,
+        1.25,
+        0.448
+      ],
+      "yaw": 0,
+      "material": "core.stone_trim",
+      "tint": "#d8d3c6",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_632",
+      "position": [
+        -10.484,
+        0.25,
+        55.786
+      ],
+      "kind": "block",
+      "size": [
+        4.285,
+        1.5,
+        0.448
+      ],
+      "yaw": 0,
+      "material": "core.stone_trim",
+      "tint": "#d8d3c6",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_633",
+      "position": [
+        -10.484,
+        0.25,
+        56.234
+      ],
+      "kind": "block",
+      "size": [
+        4.285,
+        1.75,
+        0.448
+      ],
+      "yaw": 0,
+      "material": "core.stone_trim",
+      "tint": "#d8d3c6",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_634",
+      "position": [
+        -10.484,
+        0.25,
+        56.683
+      ],
+      "kind": "block",
+      "size": [
+        4.285,
+        2,
+        0.448
+      ],
+      "yaw": 0,
+      "material": "core.stone_trim",
+      "tint": "#d8d3c6",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_635",
+      "position": [
+        -10.484,
+        0.25,
+        57.131
+      ],
+      "kind": "block",
+      "size": [
+        4.285,
+        2.25,
+        0.448
+      ],
+      "yaw": 0,
+      "material": "core.stone_trim",
+      "tint": "#d8d3c6",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_636",
+      "position": [
+        -10.484,
+        0.25,
+        57.58
+      ],
+      "kind": "block",
+      "size": [
+        4.285,
+        2.5,
+        0.448
+      ],
+      "yaw": 0,
+      "material": "core.stone_trim",
+      "tint": "#d8d3c6",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_637",
+      "position": [
+        -10.484,
+        0.25,
+        58.028
+      ],
+      "kind": "block",
+      "size": [
+        4.285,
+        2.75,
+        0.448
+      ],
+      "yaw": 0,
+      "material": "core.stone_trim",
+      "tint": "#d8d3c6",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_638",
+      "position": [
+        -10.484,
+        0.25,
+        58.476
+      ],
+      "kind": "block",
+      "size": [
+        4.285,
+        3,
+        0.448
+      ],
+      "yaw": 0,
+      "material": "core.stone_trim",
+      "tint": "#d8d3c6",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_639",
+      "position": [
+        -10.484,
+        0.25,
+        58.925
+      ],
+      "kind": "block",
+      "size": [
+        4.285,
+        3.25,
+        0.448
+      ],
+      "yaw": 0,
+      "material": "core.stone_trim",
+      "tint": "#d8d3c6",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_640",
+      "position": [
+        -10.484,
+        0.25,
+        59.373
+      ],
+      "kind": "block",
+      "size": [
+        4.285,
+        3.5,
+        0.448
+      ],
+      "yaw": 0,
+      "material": "core.stone_trim",
+      "tint": "#d8d3c6",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_641",
+      "position": [
+        -10.484,
+        0.25,
+        59.822
+      ],
+      "kind": "block",
+      "size": [
+        4.285,
+        3.75,
+        0.448
+      ],
+      "yaw": 0,
+      "material": "core.stone_trim",
+      "tint": "#d8d3c6",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_642",
+      "position": [
+        -10.484,
+        0.25,
+        60.27
+      ],
+      "kind": "block",
+      "size": [
+        4.285,
+        3.9999999999999996,
+        0.448
+      ],
+      "yaw": 0,
+      "material": "core.stone_trim",
+      "tint": "#d8d3c6",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_643",
+      "position": [
+        -16.747,
+        4.15,
+        59.023
+      ],
+      "kind": "block",
+      "size": [
+        8.241,
+        0.2999999999999998,
+        15.71
+      ],
+      "yaw": 0,
+      "material": "core.pbr_floorboards",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_644",
+      "position": [
+        -10.484,
+        4.15,
+        61.486
+      ],
+      "kind": "block",
+      "size": [
+        4.285,
+        0.2999999999999998,
+        1.983
+      ],
+      "yaw": 0,
+      "material": "core.pbr_floorboards",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_645",
+      "position": [
+        -12.462,
+        4.45,
+        64.678
+      ],
+      "kind": "block",
+      "size": [
+        0.333,
+        1,
+        4.4
+      ],
+      "yaw": 0,
+      "material": "core.dark_wood",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_646",
+      "position": [
+        -8.506,
+        4.45,
+        61.486
+      ],
+      "kind": "block",
+      "size": [
+        0.333,
+        1,
+        1.983
+      ],
+      "yaw": 0,
+      "material": "core.dark_wood",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_647",
+      "position": [
+        -10.319,
+        4.45,
+        62.383
+      ],
+      "kind": "block",
+      "size": [
+        3.956,
+        1,
+        0.192
+      ],
+      "yaw": 0,
+      "material": "core.dark_wood",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_648",
+      "position": [
+        10.497,
+        0.25,
+        58.868
+      ],
+      "kind": "block",
+      "size": [
+        4.5,
+        0.30000000000000004,
+        10.02
+      ],
+      "yaw": 0,
+      "material": "core.marble",
+      "tint": null,
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "prop_649",
+      "position": [
+        11.147,
+        0.55,
+        58.79
+      ],
+      "kind": "prop",
+      "model": "prop.altar",
+      "yaw": -1.5708,
+      "scale": 1.1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_650",
+      "position": [
+        11.347,
+        0.55,
+        56.817
+      ],
+      "kind": "prop",
+      "model": "prop.candles",
+      "yaw": 0,
+      "scale": 1.2,
+      "solid": false,
+      "tint": null
+    },
+    {
+      "id": "prop_651",
+      "position": [
+        11.347,
+        0.55,
+        60.763
+      ],
+      "kind": "prop",
+      "model": "prop.candles",
+      "yaw": 0,
+      "scale": 1.2,
+      "solid": false,
+      "tint": null
+    },
+    {
+      "id": "prop_652",
+      "position": [
+        12.147,
+        0.55,
+        58.79
+      ],
+      "kind": "prop",
+      "model": "prop.cross_column",
+      "yaw": -1.5708,
+      "scale": 1.2,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_653",
+      "position": [
+        12.547,
+        4.65,
+        54.755
+      ],
+      "kind": "prop",
+      "model": "prop.dg_banner",
+      "yaw": -1.5708,
+      "scale": 1.2,
+      "solid": false,
+      "tint": null
+    },
+    {
+      "id": "prop_654",
+      "position": [
+        12.547,
+        4.65,
+        62.878
+      ],
+      "kind": "prop",
+      "model": "prop.dg_banner",
+      "yaw": -1.5708,
+      "scale": 1.2,
+      "solid": false,
+      "tint": null
+    },
+    {
+      "id": "prop_655",
+      "position": [
+        -6.034,
+        7.15,
+        58.79
+      ],
+      "kind": "prop",
+      "model": "prop.hm_chandelier",
+      "yaw": 0,
+      "scale": 1,
+      "solid": false,
+      "tint": null
+    },
+    {
+      "id": "prop_656",
+      "position": [
+        2.208,
+        7.15,
+        58.79
+      ],
+      "kind": "prop",
+      "model": "prop.hm_chandelier",
+      "yaw": 0,
+      "scale": 1,
+      "solid": false,
+      "tint": null
+    },
+    {
+      "id": "prop_657",
+      "position": [
+        9.347,
+        7.15,
+        58.79
+      ],
+      "kind": "prop",
+      "model": "prop.hm_chandelier",
+      "yaw": 0,
+      "scale": 1,
+      "solid": false,
+      "tint": null
+    },
+    {
+      "id": "light_658",
+      "position": [
+        9.747,
+        6.15,
+        58.79
+      ],
+      "kind": "light",
+      "yaw": 0,
+      "color": "#ffd9a0",
+      "intensity": 1.1,
+      "range": 14,
+      "fixture": "none"
+    },
+    {
+      "id": "block_659",
+      "position": [
+        -9.403,
+        0.15,
+        47.46
+      ],
+      "kind": "block",
+      "size": [
+        35.5,
+        2.6,
+        6.338
+      ],
+      "yaw": 0,
+      "material": "core.stone_trim",
+      "tint": "#d8d3c6",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
+    },
+    {
+      "id": "block_660",
+      "position": [
+        -9.403,
+        2.75,
+        47.45
+      ],
+      "kind": "block",
+      "size": [
+        35.9,
+        0.3999999999999999,
+        6.717
+      ],
+      "yaw": 0,
+      "material": "core.cobble",
+      "tint": "#d9d5cb",
+      "behaviour": "solid",
+      "trigger": "step",
+      "delaySeconds": 0.8,
+      "respawnSeconds": 8,
+      "health": 120
     },
     {
       "id": "block_1827",
@@ -18079,9 +22449,9 @@
     {
       "id": "pickup_2867",
       "position": [
-        -2.4,
+        -2.407,
         0.25,
-        60
+        58.79
       ],
       "kind": "pickup",
       "item": "core.weapon_rockets",
@@ -18090,9 +22460,9 @@
     {
       "id": "pickup_2868",
       "position": [
-        -21.5,
-        4.2,
-        60
+        -17.571,
+        4.45,
+        64.878
       ],
       "kind": "pickup",
       "item": "core.ammo_explosive",
@@ -18651,9 +23021,9 @@
     {
       "id": "spawn_2919",
       "position": [
-        -8,
+        -10.978,
         0.15,
-        60
+        61.032
       ],
       "kind": "spawn",
       "yaw": 0,
@@ -18886,6 +23256,160 @@
       ],
       "kind": "hill",
       "radius": 5
+    },
+    {
+      "id": "prop_3004",
+      "position": [
+        -6.693,
+        0.25,
+        56.01
+      ],
+      "kind": "prop",
+      "model": "kit.stall.counter",
+      "yaw": 0,
+      "scale": 1.15,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_3005",
+      "position": [
+        -6.693,
+        0.25,
+        61.571
+      ],
+      "kind": "prop",
+      "model": "kit.stall.counter",
+      "yaw": 0,
+      "scale": 1.15,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_3006",
+      "position": [
+        -3.067,
+        0.25,
+        56.01
+      ],
+      "kind": "prop",
+      "model": "kit.stall.counter",
+      "yaw": 0,
+      "scale": 1.15,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_3007",
+      "position": [
+        -3.067,
+        0.25,
+        61.571
+      ],
+      "kind": "prop",
+      "model": "kit.stall.counter",
+      "yaw": 0,
+      "scale": 1.15,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_3008",
+      "position": [
+        0.559,
+        0.25,
+        56.01
+      ],
+      "kind": "prop",
+      "model": "kit.stall.counter",
+      "yaw": 0,
+      "scale": 1.15,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_3009",
+      "position": [
+        0.559,
+        0.25,
+        61.571
+      ],
+      "kind": "prop",
+      "model": "kit.stall.counter",
+      "yaw": 0,
+      "scale": 1.15,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_3010",
+      "position": [
+        4.186,
+        0.25,
+        56.01
+      ],
+      "kind": "prop",
+      "model": "kit.stall.counter",
+      "yaw": 0,
+      "scale": 1.15,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_3011",
+      "position": [
+        4.186,
+        0.25,
+        61.571
+      ],
+      "kind": "prop",
+      "model": "kit.stall.counter",
+      "yaw": 0,
+      "scale": 1.15,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_3012",
+      "position": [
+        -18.56,
+        4.45,
+        54.755
+      ],
+      "kind": "prop",
+      "model": "kit.stall.counter",
+      "yaw": 0,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_3013",
+      "position": [
+        -16.417,
+        4.45,
+        54.755
+      ],
+      "kind": "prop",
+      "model": "kit.stall.counter",
+      "yaw": 0,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_3014",
+      "position": [
+        -14.275,
+        4.45,
+        54.755
+      ],
+      "kind": "prop",
+      "model": "kit.stall.counter",
+      "yaw": 0,
+      "scale": 1,
+      "solid": true,
+      "tint": null
     },
     {
       "id": "prop_3015",
@@ -22741,6 +27265,16 @@
       "scale": 1,
       "solid": true,
       "tint": null
+    },
+    {
+      "id": "prize_rjf1ygdbb9",
+      "kind": "prize",
+      "position": [
+        -4,
+        1.2,
+        55
+      ],
+      "unlock": "character:core.trex"
     }
   ],
   "factions": [],
@@ -26386,87 +30920,6 @@
           "form": "bay"
         }
       }
-    },
-    {
-      "id": "setpiece_xksviyerzx",
-      "piece": "setpiece.chapel_west_front",
-      "x": -4,
-      "y": 7,
-      "z": 0,
-      "rotation": 0,
-      "mirror": false
-    },
-    {
-      "id": "setpiece_q0lnag9pse",
-      "piece": "setpiece.chapel_bay",
-      "x": -2,
-      "y": 7,
-      "z": 0,
-      "rotation": 0,
-      "mirror": false
-    },
-    {
-      "id": "setpiece_wrwi25r6yr",
-      "piece": "setpiece.chapel_bay",
-      "x": -1,
-      "y": 7,
-      "z": 0,
-      "rotation": 0,
-      "mirror": false
-    },
-    {
-      "id": "setpiece_1wd2dydktu",
-      "piece": "setpiece.chapel_bay",
-      "x": 0,
-      "y": 7,
-      "z": 0,
-      "rotation": 0,
-      "mirror": false
-    },
-    {
-      "id": "setpiece_fy3ht90jzi",
-      "piece": "setpiece.chapel_chancel",
-      "x": 1,
-      "y": 7,
-      "z": 0,
-      "rotation": 0,
-      "mirror": false
-    },
-    {
-      "id": "setpiece_axjfqqwg6m",
-      "piece": "setpiece.chapel_narthex",
-      "x": -3,
-      "y": 7,
-      "z": 0,
-      "rotation": 0,
-      "mirror": false
-    },
-    {
-      "id": "setpiece_d5x5dm82c6",
-      "piece": "setpiece.chapel_aisle",
-      "x": -2,
-      "y": 6,
-      "z": 0,
-      "rotation": 0,
-      "mirror": false
-    },
-    {
-      "id": "setpiece_61mboxlbmd",
-      "piece": "setpiece.chapel_aisle",
-      "x": -1,
-      "y": 6,
-      "z": 0,
-      "rotation": 0,
-      "mirror": false
-    },
-    {
-      "id": "setpiece_k04ywibx6p",
-      "piece": "setpiece.chapel_aisle",
-      "x": 0,
-      "y": 6,
-      "z": 0,
-      "rotation": 0,
-      "mirror": false
     }
   ]
 }

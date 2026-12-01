@@ -35,6 +35,12 @@ export interface Leg {
   foot: TransformNode;
   /** The ball of the foot (the toes' joint), for the way the foot points. */
   ball: TransformNode;
+  /**
+   * The calf's and the foot's own turns in the bind pose (their twist about the bone there is the knee's and the
+   * ankle's natural one); without them the pass leaves the twists as it finds them.
+   */
+  calfRest?: Quaternion;
+  footRest?: Quaternion;
 }
 
 const rad = (d: number) => (d * Math.PI) / 180;
@@ -105,6 +111,13 @@ export function standLeg(space: LegSpace, leg: Leg, up: Vector3, out: Vector3, f
     yaw = Math.atan2(Vector3.Dot(Vector3.Cross(flat, want), up), Vector3.Dot(flat, want));
   }
   space.setRot(leg.foot, Quaternion.RotationAxis(up, yaw).multiply(footRot), weight);
+  // The knee is a hinge and the ankle doesn't twist: the clips' twists there (Elder Tomo's right knee 42°, the
+  // knee pointing out) and the foot's turn back toward ahead (the ankle twisted 32° the other way) wrung the shin's
+  // skin: a shin curving in, the foot rolled onto its edge (owner, 2026-12-01). The foot's twist on the shin goes up
+  // into the shin, then the shin's on the thigh up into the thigh (the hip turns it): every joint's place and the
+  // foot's turn are kept, the shin faces where the foot points.
+  shareWristTwist(leg.calf, leg.foot, leg.footRest, weight);
+  shareWristTwist(leg.thigh, leg.calf, leg.calfRest, weight);
 }
 
 /**

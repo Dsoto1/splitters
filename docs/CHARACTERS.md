@@ -753,7 +753,9 @@ one rule for every long melee weapon, nothing per weapon:
   away from the eye) is gone for these. Nothing flashes: only the weapon moves (Reduce flashing).
 - **Draw:** the match's raise brings it up from low on the right shoulder. A switch away is instant, as for every weapon
   (no put-away pose: switching stays fast).
-- **The Battle Axe's barrel:** its alt shot brings it level to the aim with a gun's kick, so it fires where you look.
+- **The Battle Axe's barrel:** its shot brings it level to the aim with a gun's kick, so it fires where you look. Since
+  fix batch 2026-12-02 it is a shotgun first (`alt.first`): held level along the aim at rest, as a gun by the end of its
+  haft, the support hand ahead of the grip (`GUN_REST`); its swing winds up from there.
 - **Third person** is unchanged: the weapon rides in the right hand (`style: melee`).
 - **Checks:** `packages/client/test/meleeView.test.ts` (both hand points inside the view at rest for any length; the
   swing and draw return to rest); the `characters2` e2e flow (`drawnHands`): for each long melee weapon, arms only and
@@ -1940,6 +1942,23 @@ drawn upright crouched or prone (it hunches): shots land on what is seen. Its mo
 player's as before. The Veiled Vanguard and Mujina hover at 0.3 m; the Baseball Robot, Chilly Flakesworth and the
 others keep `roll` on the ground. A model built with `hover` has its legs riding the pelvis, as a roller's do
 (prepare-meshy-characters.mjs); neither model was rebuilt.
+
+**Their legs hang (owner, 2026-11-28: "it looks odd when she's floating and has feet as if they are planted").** Off the
+ground a hovering body's legs take its look's `hoverPose` after the clips, in as far as it is lifted (eased down with
+the lift: seated, dead or in full-body first person they stand as the clips pose them; `HOVER_POSES`
+in characterAnimator.ts): `dangle`, left out, sets the legs whatever the clips do (their standing stance splays
+the knees and, on The Veiled Vanguard, stretched a strand of skin between her calves): each thigh 0.1 rad ahead of
+straight down, the shin 0.35 rad back from it (soft knees), the toes 0.85 rad down past a flat sole, each leg swaying
+0.06 rad with the bob, half a bob apart; `thrusters`, for jets under the feet (Botboy, owner: "he has propulsions
+under his feet … like an iron man"), sets each thigh straight down, turned 0.05 rad in toward the other, the shin 0.06
+rad back (the slightest bend), the sole flat to the ground. Each joint is aimed (`aimJoint`), and the toes are pitched
+from the body's flat sole: its ankle-to-ball line as bound (the rest stance stands flat-footed) already slopes some
+30–45° down on the Meshy rigs (`soleSlope`), so a pitch from level tipped `thrusters` toes up and pointed `dangle`'s
+only a little. `clips` keeps the clips' legs. A build used to put a hovering body's legs on the pelvis, as a roller's (they never
+moved); now only a roller's and a `hoverPose: clips` body's are (prepare-meshy-characters.mjs), and The Veiled Vanguard
+was rebuilt from her download so her legs can hang (grips refitted, portrait captured). Mujina's model already had
+its legs; Botboy (built before he hovered) has his, and takes `thrusters`. A body whose legs ride the pelvis
+(Wisp Linenwick: a sheet below the waist, `fixes.cloth`) shows no change.
 
 **Stances by locomotion** (owner, 2026-11-28): a floater (`hover`) stays upright: crouch, prone and the slide do
 nothing, and a dodge out of a sprint is a dodge-step, never the crouched roll. A glider (`roll`) can't crouch (the

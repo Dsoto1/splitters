@@ -1781,6 +1781,7 @@ html.touch #squad-hud { left: calc(240px + env(safe-area-inset-left)); bottom: a
 #profile-card .pc-who b { font-size: 15px; letter-spacing: 0.04em; text-transform: uppercase; }
 #profile-card .pc-who span, #profile-card .pc-career, #profile-card .pc-where { color: var(--muted); }
 #profile-card .pc-match { color: var(--cyan); }
+#profile-card .pc-level { padding: 0 6px; border: 1px solid rgba(255, 201, 60, 0.6); border-radius: 3px; color: #ffc93c; font: 700 11px var(--font-display); font-style: normal; letter-spacing: 0.06em; text-transform: uppercase; }
 #profile-card .pc-where { margin-left: 6px; font-size: 11px; }
 .sb { --sb-row: 26px; --sb-font: 14px; font-family: var(--font-display); font-variant-numeric: tabular-nums; min-width: 0; }
 .sb.sb-dense { --sb-row: 20px; --sb-font: 12.5px; }
@@ -2410,6 +2411,54 @@ html.touch #menu .screen.characters, html.touch #menu .screen.profile { padding-
   #hud.vote-on #match-awards { display: none; }
 }
 #match-awards h3 { flex-basis: 100%; margin: 0 0 2px; text-align: center; font: 700 15px var(--font-display); letter-spacing: 0.12em; text-transform: uppercase; color: #ffc93c; }
+/* The post-match screen (game/progressScreen.ts; owner, 2026-11-28): after the scoreboard, your XP and level. A
+   level-up warms the panel's edge to gold once, eased in (Reduce flashing: slower and dimmer); nothing blinks. */
+#match-progress { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 6; width: min(620px, calc(100vw - 32px)); max-height: calc(100vh - 24px); overflow: auto; box-sizing: border-box; padding: 14px 18px 16px; background: rgba(12, 16, 26, 0.94); border: 1px solid var(--line); border-top: 3px solid var(--cyan); font: 500 14px var(--font-display); color: #e8eef7; box-shadow: 0 0 0 0 rgba(255, 201, 60, 0); transition: box-shadow 0.9s ease-in, border-color 0.9s ease-in; }
+#hud.progress-on #match-awards, #hud.progress-on #banner { visibility: hidden; }
+#match-progress .mp-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+#match-progress h3, #match-progress h4 { margin: 0; font: 700 15px var(--font-display); letter-spacing: 0.12em; text-transform: uppercase; color: var(--cyan); }
+#match-progress .mp-gain { font: 700 26px var(--font-display); color: #ffc93c; }
+#match-progress .mp-lines { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 4px 0 10px; color: var(--muted); }
+#match-progress .mp-lines b { color: #e8eef7; }
+#match-progress .mp-level { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; }
+#match-progress .mp-lvl { font: 700 18px var(--font-display); text-transform: uppercase; letter-spacing: 0.04em; white-space: nowrap; }
+#match-progress .mp-bar { height: 12px; border-radius: 6px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
+#match-progress .mp-fill { display: block; height: 100%; width: 0; border-radius: 6px; background: linear-gradient(90deg, #00a8d6, var(--cyan)); }
+#match-progress .mp-num { color: var(--muted); font-size: 13px; white-space: nowrap; }
+#match-progress .mp-up { min-height: 20px; margin-top: 6px; color: #ffc93c; font: 700 16px var(--font-display); letter-spacing: 0.06em; text-transform: uppercase; }
+#match-progress .mp-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(72px, 1fr)); gap: 6px; margin: 8px 0 10px; }
+#match-progress .mp-stats div { display: flex; flex-direction: column; padding: 6px 8px; background: rgba(255, 255, 255, 0.04); border-radius: 3px; }
+#match-progress .mp-stats b { font-size: 18px; }
+#match-progress .mp-stats span { color: var(--muted); font-size: 10px; text-transform: uppercase; letter-spacing: 0.04em; white-space: nowrap; }
+#match-progress .mp-unlocks { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding-top: 8px; border-top: 1px solid var(--line); }
+#match-progress .mp-unlocks h4 { color: #ffc93c; }
+#match-progress .mp-none { color: var(--muted); font-size: 13px; }
+/* An unlock's card eases in once (opacity and a short rise), its gold edge steady; Reduce flashing: slower. */
+#match-progress .mp-unlock { display: flex; flex-direction: column; min-width: 120px; padding: 5px 10px; border: 1px solid rgba(255, 201, 60, 0.75); border-radius: 3px; background: rgba(255, 201, 60, 0.08); opacity: 0; transform: translateY(6px); transition: opacity 0.6s ease-out, transform 0.6s ease-out; }
+#match-progress .mp-unlock.shown { opacity: 1; transform: none; }
+#match-progress.calm-cards .mp-unlock { transition-duration: 1.2s; }
+#match-progress .mp-unlock small { color: #ffc93c; font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; }
+#match-progress .mp-unlock b { font-size: 15px; }
+#match-progress.level-up { border-color: rgba(255, 201, 60, 0.7); box-shadow: 0 0 22px 2px rgba(255, 201, 60, 0.28); }
+#match-progress.level-up .mp-fill { background: linear-gradient(90deg, #d9a21f, #ffc93c); }
+#match-progress.level-up.calm { transition-duration: 1.6s; box-shadow: 0 0 14px 1px rgba(255, 201, 60, 0.16); }
+/* A short screen (a phone on its side): tighter, the stats in one row. */
+@media (max-height: 520px) {
+  #match-progress { padding: 8px 12px 10px; font-size: 12px; }
+  #match-progress .mp-gain { font-size: 20px; }
+  #match-progress .mp-lines { margin: 2px 0 6px; }
+  #match-progress .mp-up { min-height: 16px; margin-top: 2px; font-size: 13px; }
+  #match-progress .mp-stats { grid-template-columns: repeat(auto-fit, minmax(64px, 1fr)); margin: 4px 0 6px; gap: 4px; }
+  #match-progress .mp-stats div { padding: 3px 6px; }
+  #match-progress .mp-stats b { font-size: 14px; }
+  #match-progress .mp-stats span { font-size: 9px; }
+  #match-progress .mp-unlocks { padding-top: 5px; }
+}
+/* A phone upright: the level line wraps, the number under the bar. */
+@media (max-width: 520px) {
+  #match-progress .mp-level { grid-template-columns: auto 1fr; }
+  #match-progress .mp-num { grid-column: 1 / -1; justify-self: end; }
+}
 .award { min-width: 180px; padding: 6px 10px; background: #1c2333; text-align: center; }
 .award b { display: block; font: 700 15px var(--font-display); }
 .award span { display: block; font-size: 13px; opacity: 0.85; }
@@ -2607,6 +2656,27 @@ html.touch .bumper-btn .bumper-arrow { display: inline-flex; align-items: center
   .story-tile { flex-direction: row; gap: 8px; padding: 6px 10px; }
   .story-tile b { font-size: 18px; }
 }
+
+/* Unlocks (net/unlocks.ts; owner, 2026-11-29): a locked thing shows in its picker as a silhouette or a dimmed card with
+   a padlock and how to earn it. Nothing hidden, nothing blinking. */
+.lock-badge { position: absolute; left: 4px; right: 4px; bottom: 4px; z-index: 2; display: flex; align-items: center; gap: 5px; padding: 3px 6px; border-radius: 3px; background: rgba(10, 13, 22, 0.88); color: #ffc93c; font: 600 11px/1.2 var(--font-display); text-align: left; text-transform: none; letter-spacing: 0.02em; pointer-events: none; }
+.lock-badge .padlock { flex: none; width: 12px; height: 12px; }
+.lock-badge .lock-hint { overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.char-tile.locked img, .char-tile.locked svg:not(.padlock), .char-tile.locked .wicon { filter: brightness(0) opacity(0.55); }
+.char-tile.locked > span:not(.lock-badge):not(.char-fav) { opacity: 0.6; }
+.char-tile { position: relative; }
+/* On a tile the padlock sits at the top (the name stays readable at the bottom), clear of the favourite star. */
+.char-tile .lock-badge { position: absolute; top: 32px; bottom: auto; left: 4px; right: 4px; padding: 2px 5px; background: rgba(10, 13, 22, 0.88); font: 600 10px/1.2 var(--font-display); letter-spacing: 0.02em; text-transform: none; }
+/* (Tiles style every span as their name strip: the hint is its own line in the badge, two lines at most.) */
+.char-tile .lock-badge .lock-hint { position: static; display: block; padding: 0; background: none; font: inherit; letter-spacing: inherit; text-transform: none; white-space: normal; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.map-card .lock-badge { bottom: auto; top: 6px; left: 6px; right: auto; max-width: calc(100% - 12px); }
+.mode-chip.locked { position: relative; opacity: 0.75; padding-bottom: 26px; }
+.mode-chip.locked > svg:not(.padlock) { filter: grayscale(1) brightness(0.6); }
+.mode-chip.locked .lock-badge { font-size: 10px; }
+#char-choose.locked, #armory-try.locked { background: rgba(10, 13, 22, 0.88); color: #ffc93c; border-color: rgba(255, 201, 60, 0.6); opacity: 1; }
+#ed-palette .locked { position: relative; }
+#ed-palette .locked > :not(.lock-badge) { opacity: 0.45; filter: grayscale(1); }
+#ed-palette .locked .lock-badge { left: 2px; right: 2px; bottom: 2px; padding: 1px 3px; font-size: 9px; }
 /* A short screen (a phone sideways): Play the size of the others, its match beside its name. */
 @media (max-height: 520px) {
   /* (Half a row beside Story: the match it starts is in its title.) */

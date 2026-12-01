@@ -1,13 +1,13 @@
-import { DEFAULT_RULES, HORDE_MAPS, mapPlayerCaps, type MapDocument, type MatchSetup } from '@tiletrigger/shared';
+import { DEFAULT_RULES, mapPlayerCaps, type MapDocument, type MatchSetup } from '@tiletrigger/shared';
 
 /**
- * Quick Play (main menu): one or two clicks into a match against bots, set up for you. Team Deathmatch or
- * Deathmatch, on one of our well-tested maps for that mode, as many players as the map recommends for the mode
+ * Quick Play (main menu): one or two clicks into a match against bots, set up for you. Team Deathmatch, Deathmatch
+ * or Capture the Flag (the bread and butter: owner, 2026-11-30; Horde is put away until it's reworked), on one of our well-tested maps for that mode, as many players as the map recommends for the mode
  * (docs/GAME_MODES.md, "Player caps"; no more than this device runs), normal bots, the mode's own score and time
  * (they follow the size). The match starts through the same path as Match setup's Start.
  */
-export type QuickMode = 'core.tdm' | 'core.deathmatch' | 'core.horde';
-export const QUICK_MODES: readonly QuickMode[] = ['core.tdm', 'core.deathmatch', 'core.horde'];
+export type QuickMode = 'core.tdm' | 'core.deathmatch' | 'core.ctf';
+export const QUICK_MODES: readonly QuickMode[] = ['core.tdm', 'core.deathmatch', 'core.ctf'];
 
 /**
  * The maps Quick Play picks from, by mode: official maps the bot scorecard and the browser tests play every day
@@ -18,8 +18,9 @@ export const QUICK_MAPS: Record<QuickMode, readonly string[]> = {
   'core.tdm': ['sandgate', 'canyon', 'crossroads', 'halcyon_station', 'frost_basin'],
   // (Citadel was here until it was retired; St. John's took its place: owner, 2026-11-24.)
   'core.deathmatch': ['crossroads', 'bunker_cross', 'halcyon_station', 'st_johns'],
-  // Horde: the maps its data lists (shared sim/horde.ts).
-  'core.horde': HORDE_MAPS,
+  // CTF: small to mid maps where bots take and bring home the flag (docs/BOTS.md, the CTF suite: 3 captures or more a
+  // five-minute match).
+  'core.ctf': ['bunker_cross', 'apex_ring', 'dustwater', 'grand_marquee', 'flatpack_depot', 'rail_stockyard'],
 };
 
 /** A map Quick Play might pick: its key, the modes it plays, its recommended most (metadata), and whether it's ours. */
@@ -47,14 +48,12 @@ export function pickQuickMap(mode: QuickMode, maps: readonly QuickCandidate[], d
 
 /**
  * The match: the map's recommended player count for the mode (its caps, set in MapMaker or automatic), at most what
- * this device runs. Deathmatch: you and that many less one bots. Team Deathmatch: two even teams (bots fill both;
- * you take a place on the first).
+ * this device runs. Deathmatch: you and that many less one bots. Team Deathmatch and Capture the Flag: two even teams
+ * (bots fill both; you take a place on the first). CTF plays to its own 3 captures in 15 minutes.
  */
 export function quickSetup(mode: QuickMode, map: MapDocument, key: string, deviceMax: number): MatchSetup {
-  // Horde: you and three bot squadmates against the waves (sim/horde.ts), no score or clock.
-  if (mode === 'core.horde') return { map: key, mode, bots: Math.min(3, Math.max(1, deviceMax - 1)), skill: 'normal', scoreLimit: 0, minutes: 0, scoreAuto: true, timeAuto: true };
   const recommended = Math.max(2, Math.min(deviceMax, mapPlayerCaps(map, mode).recommended));
-  const base: MatchSetup = { map: key, mode, bots: recommended - 1, skill: 'normal', scoreLimit: DEFAULT_RULES[mode].scoreLimit, minutes: 10, scoreAuto: true, timeAuto: true };
+  const base: MatchSetup = { map: key, mode, bots: recommended - 1, skill: 'normal', scoreLimit: DEFAULT_RULES[mode].scoreLimit, minutes: mode === 'core.ctf' ? DEFAULT_RULES[mode].timeLimitSeconds / 60 : 10, scoreAuto: true, timeAuto: true };
   if (mode === 'core.deathmatch') return base;
   const side = Math.max(1, Math.floor(recommended / 2));
   return { ...base, bots: side * 2 - 1, teams: [side, side] };

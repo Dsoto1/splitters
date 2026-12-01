@@ -5,14 +5,14 @@ import { HORDE_MAX_PLAYERS } from './horde.ts';
 import { MAX_TEAMS, mapTeams } from './npc.ts';
 import { COMBAT_RULE_KEYS } from './combatKeys.ts';
 import type { CombatRules } from './combatRules.ts';
-import { BREAKTHROUGH_POOL, BREAKTHROUGH_POOL_MAX, BREAKTHROUGH_SECTOR_SECONDS, DEFAULT_RULES, GAME_MODES, MODE_LABELS, SCORE_LIMIT_MAX, isGameMode, isTeamMode, isTwoTeamMode, mapCanRun, type GameMode, type MatchRules } from './rules.ts';
+import { BREAKTHROUGH_POOL, BREAKTHROUGH_POOL_MAX, BREAKTHROUGH_SECTOR_SECONDS, DEFAULT_RULES, MENU_MODES, MODE_LABELS, SCORE_LIMIT_MAX, isGameMode, isHiddenMode, isTeamMode, isTwoTeamMode, mapCanRun, type GameMode, type MatchRules } from './rules.ts';
 import { IMPROMPTU_MIN_PLAYERS, SPAWN_SHARE } from './spawns.ts';
 import { botSetInUse, validateBotSet, type BotSet } from './botSet.ts';
 import { validBotCast } from '../content/botThemes.ts';
-import { isWeaponSetId } from './weaponSets.ts';
+import { isWeaponSetId } from './weaponSetDefs.ts';
 import { isWeatherChoice } from '../map/weather.ts';
 import { fireteamMode, fireteamSize } from './fireteams.ts';
-import { POWERUP_KINDS } from './items.ts';
+import { POWERUP_KINDS } from './powerupRules.ts';
 
 /**
  * Match setup (Play → match setup, saved setups): everything the player
@@ -64,7 +64,7 @@ export interface MatchSetup extends CombatRules {
   /** Themed names (absent: on): false, random bots take general names ("Brassneck") instead of their character's ("Coco Bean"). */
   themedNames?: false;
   killstreaks?: boolean;
-  /** Power-ups switched off (sim/items.ts POWERUP_KINDS; absent or empty: all on). */
+  /** Power-ups switched off (sim/powerupRules.ts POWERUP_KINDS; absent or empty: all on). */
   powerupsOff?: string[];
   /** Mix up weapon pickups (absent: off). */
   mixPickups?: boolean;
@@ -215,7 +215,8 @@ export function setupPlayers(setup: MatchSetup, map: MapDocument, cap = BROWSER_
 
 /** Every mode, and whether this map can play it (with the reason when it can't). `offered`: the modes the map lists (playableModes). */
 export function modeOptions(map: MapDocument, offered: readonly GameMode[]): { mode: GameMode; ok: boolean; reason?: string }[] {
-  return GAME_MODES.map((mode) => {
+  // (Modes put away until they're reworked aren't shown at all: HIDDEN_MODES.)
+  return MENU_MODES.map((mode) => {
     if (offered.includes(mode)) return { mode, ok: true };
     return { mode, ok: false, reason: modeUnavailableReason(map, mode) };
   });
@@ -953,7 +954,9 @@ export function normalizeSetup(raw: unknown, modes?: readonly GameMode[]): Match
   if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return null;
   const o = raw as Record<string, unknown>;
   if (typeof o.map !== 'string' || !o.map) return null;
-  let mode: GameMode = typeof o.mode === 'string' && isGameMode(o.mode) ? o.mode : (modes?.[0] ?? 'core.deathmatch');
+  // A mode put away until it's reworked (HIDDEN_MODES: Horde) comes back as Team Deathmatch.
+  const asked = typeof o.mode === 'string' && isGameMode(o.mode) ? (isHiddenMode(o.mode) ? 'core.tdm' : o.mode) : null;
+  let mode: GameMode = asked ?? (modes?.[0] ?? 'core.deathmatch');
   if (modes?.length && !modes.includes(mode)) mode = modes[0]!;
   const out = { ...(o as unknown as MatchSetup), mode };
   out.bots = Math.round(num(o.bots, 0, BROWSER_MAX_PLAYERS - 1, 3));

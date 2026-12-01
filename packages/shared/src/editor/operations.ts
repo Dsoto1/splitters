@@ -16,6 +16,10 @@ import { FLOAT_TOLERANCE, floatingProps, settledPropY, supportBoxes, supportUnde
 import { piecesFor, setPieceCells, setPieceFootprint, setPieceMirrorProblem, type SetPieceLibrary } from '../map/setPieces.ts';
 import { builtInSetPieces } from '../map/setPieceLibrary.ts';
 import type { SetPiecePlacement } from '../map/schema.ts';
+import { UNLOCKS, unlockKey } from '../net/unlocks.ts';
+
+/** What a new Prize Bubble holds: the first reward meant for a prize bubble (net/unlocks.ts), else nothing. */
+const PRIZE_DEFAULT_UNLOCK = ((u) => (u ? unlockKey(u) : ''))(UNLOCKS.find((x) => 'prize' in x.how));
 
 /** Editor-level selection: stable IDs only, never object references or indices. */
 export interface Selection {
@@ -644,6 +648,7 @@ export const SCENARIO_PALETTE = [
   { key: 'zipline', label: 'Zipline', search: 'zipline zip line cable slide ride rope trolley flying fox cross chasm gap tower jungle' },
   { key: 'flag', label: 'Flag Base', search: 'flag base ctf capture the flag team objective' },
   { key: 'hill', label: 'Hill', search: 'hill king of the hill koth zone objective control point' },
+  { key: 'prize', label: 'Prize Bubble', search: 'prize bubble collectible reward unlock secret find hidden bonus littlebigplanet lbp score bubble' },
   { key: 'figure', label: 'Figure', search: 'figure character person animal statue bystander npc scenario retired classic old model pose stand cheer dance crouch' },
   { key: 'target:silhouette', label: 'Practice Target', search: 'practice target silhouette steel popper range training shooting gallery dummy distance aim zero reports hits knock down' },
   { key: 'target:plate', label: 'Steel Plate', search: 'practice target steel plate gong ring range training shooting gallery popper flick reports hits' },
@@ -940,6 +945,9 @@ export function newScenarioEntity(key: ScenarioPaletteKey, position: [number, nu
       return { id: newId('hostage'), kind: 'hostage', position, yaw: 0 };
     case 'figure':
       return { id: newId('figure'), kind: 'figure', position, yaw, look: 'core.dale', pose: 'stand' };
+    case 'prize':
+      // Floats at chest height, holding the first reward meant for a prize bubble; the inspector picks another.
+      return { id: newId('prize'), kind: 'prize', position: [position[0], position[1] + 1.2, position[2]], unlock: PRIZE_DEFAULT_UNLOCK };
     case 'target:silhouette':
     case 'target:plate':
       return { id: newId('target'), kind: 'target', position, yaw, style: key === 'target:plate' ? 'plate' : 'silhouette', resetSeconds: 2 };
@@ -1164,7 +1172,7 @@ export const latestSector = (doc?: MapDocument): number => Math.max(1, ...(doc?.
 /** Breakthrough: the sector orders a map has, lowest first, each once. */
 export const sectorOrders = (doc: MapDocument): number[] => [...new Set(doc.entities.flatMap((e) => (e.kind === 'sector' ? [e.order] : [])))].sort((a, b) => a - b);
 
-const KIND_LABELS: Record<MapEntity['kind'], string> = { spawn: 'Spawn', pickup: 'Pickup', door: 'Door', button: 'Button', destructible: 'Object', zone: 'Zone', trap: 'Trap', encounter: 'Encounter', prop: 'Prop', mount: 'Vehicle', pad: 'Jump Pad', block: 'Block', water: 'Water', flag: 'Flag Base', hill: 'Hill', ladder: 'Ladder', bombsite: 'Bomb Site', hostage: 'Hostage', rescue: 'Rescue Zone', light: 'Light', airplane: 'Drop Carrier', mover: 'Mover', portal: 'Portal', zipline: 'Zipline', sector: 'Sector', objective: 'Objective', figure: 'Figure', target: 'Practice Target' };
+const KIND_LABELS: Record<MapEntity['kind'], string> = { spawn: 'Spawn', pickup: 'Pickup', door: 'Door', button: 'Button', destructible: 'Object', zone: 'Zone', trap: 'Trap', encounter: 'Encounter', prop: 'Prop', mount: 'Vehicle', pad: 'Jump Pad', block: 'Block', water: 'Water', flag: 'Flag Base', hill: 'Hill', ladder: 'Ladder', bombsite: 'Bomb Site', hostage: 'Hostage', rescue: 'Rescue Zone', light: 'Light', airplane: 'Drop Carrier', mover: 'Mover', portal: 'Portal', zipline: 'Zipline', sector: 'Sector', objective: 'Objective', figure: 'Figure', target: 'Practice Target', prize: 'Prize Bubble' };
 
 /** An entity's kind as MapMaker names it: "Door", a trap's or object's own name, a prop's model name. */
 export function entityKindLabel(e: MapEntity): string {

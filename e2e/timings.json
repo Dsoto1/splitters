@@ -85,7 +85,8 @@
     "weaponmanager": 45,
     "charactermanager": 15,
     "testrange": 150,
-    "pingrecap": 150,
+    "progression": 150,
+    "unlocks": 200,
     "firstlaunch": 60,
     "practicerange": 120,
     "armory": 200,
@@ -94,6 +95,7 @@
     "chat": 280,
     "chathost": 200,
     "horde": 120,
+    "pingrecap": 150,
     "oneplay": 120
   }
 }

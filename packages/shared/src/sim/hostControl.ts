@@ -2,7 +2,7 @@ import { BOT_DIFFICULTIES } from '../bots/profile.ts';
 import type { HostRulesPatch, HostState, MatchCommand } from '../protocol.ts';
 import { botSetLabel, sameBotSet, validateBotSet } from './botSet.ts';
 import { botCastLabel, validBotCast } from '../content/botThemes.ts';
-import { getWeaponSet, isWeaponSetId, mapWeaponSet } from './weaponSets.ts';
+import { getWeaponSet, isWeaponSetId, mapWeaponSet } from './weaponSetDefs.ts';
 import { isWeatherChoice, mapWeather, weatherLabel } from '../map/weather.ts';
 import { MAX_PLAYER_SLOTS } from './constants.ts';
 import { BREAKTHROUGH_POOL, BREAKTHROUGH_POOL_MAX, BREAKTHROUGH_SECTOR_SECONDS, SCORE_LIMIT_MAX, type MatchRules } from './rules.ts';

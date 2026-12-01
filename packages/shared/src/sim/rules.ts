@@ -10,6 +10,22 @@ export type GameMode = 'core.deathmatch' | 'core.coop' | 'core.tdm' | 'core.ctf'
 /** Every mode, in menu order. */
 export const GAME_MODES: readonly GameMode[] = ['core.deathmatch', 'core.roulette', 'core.tdm', 'core.ctf', 'core.koth', 'core.elim', 'core.bomb', 'core.hostage', 'core.breakthrough', 'core.forts', 'core.coop', 'core.zombies', 'core.horde', 'core.discs'];
 
+/**
+ * Modes put away until they're reworked (owner, 2026-11-30: Horde "is hardly built out at all, practically unplayable";
+ * docs/QUEUE.md, "Parked"). Their sim code and tests stay, but no picker offers them: maps don't list them
+ * (playableModes), Quick Play, Match setup, hosting, the map browser and rotations leave them out, and a saved setup,
+ * playlist or old link that asks for one gets a normal mode instead.
+ */
+export const HIDDEN_MODES: readonly GameMode[] = ['core.horde'];
+
+export const isHiddenMode = (mode: string): boolean => (HIDDEN_MODES as readonly string[]).includes(mode);
+
+/** A mode a player can pick (a game mode, not put away). */
+export const isMenuMode = (mode: string): mode is GameMode => isGameMode(mode) && !isHiddenMode(mode);
+
+/** The modes a player can pick, in menu order (GAME_MODES less HIDDEN_MODES). */
+export const MENU_MODES: readonly GameMode[] = GAME_MODES.filter((m) => !isHiddenMode(m));
+
 export const MODE_LABELS: Record<GameMode, string> = {
   'core.deathmatch': 'Deathmatch',
   'core.roulette': 'Roulette',
@@ -135,7 +151,7 @@ export interface MatchRules extends CombatRules {
   /** Kill-streak rewards (UAV, supply pulse, Counter-UAV, airstrike). Default true. */
   killstreaks?: boolean;
   /**
-   * Power-ups the host switched off (sim/items.ts POWERUP_KINDS: 'speed', 'overdrive'…): their pickups don't lie on
+   * Power-ups the host switched off (sim/powerupRules.ts POWERUP_KINDS: 'speed', 'overdrive'…): their pickups don't lie on
    * the map. Absent or empty: every power-up is on (the default).
    */
   powerupsOff?: string[];
@@ -542,7 +558,8 @@ export function playableModes(map: MapDocument): GameMode[] {
   if (!out.includes('core.zombies')) out.push('core.zombies');
   // Horde on the maps its data lists (sim/horde.ts HORDE_MAPS): no per-map code, no map edits.
   if (HORDE_MAPS.includes(map.metadata.id) && !out.includes('core.horde')) out.push('core.horde');
-  return out;
+  // Modes put away until they're reworked (HIDDEN_MODES) are offered nowhere.
+  return out.filter((m) => !isHiddenMode(m));
 }
 
 /** Default rules for a mode on a map (team modes take the map's recommended teams; CTF is always two). */

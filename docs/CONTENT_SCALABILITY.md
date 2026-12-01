@@ -109,7 +109,7 @@ maps (already data).
   - slots are 0–9;
   - codes are unique and never reused;
   - classes name real weapons.
-- It writes `weapons.generated.ts`. The runtime keeps `gunplayOf`.
+- It writes `weapons.generated.ts` (and `equipment.generated.ts`: throwables, abilities, classes). The runtime keeps `gunplayOf`.
 - Behaviours (projectile kinds, alt fire, status, the ability handlers) stay in code. The data names a
   behaviour and gives its numbers.
 

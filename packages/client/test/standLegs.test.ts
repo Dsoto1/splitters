@@ -4,7 +4,7 @@ import { Scene } from '@babylonjs/core/scene';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { SkeletonSpace } from '../src/game/characterAnimator.ts';
-import { KNEE_OUT, STANCE_LEAN, TOE_OUT, standLegs, type Leg } from '../src/game/standLegs.ts';
+import { KNEE_OUT, STANCE_LEAN, TOE_OUT, standLegs, wristTwist, type Leg } from '../src/game/standLegs.ts';
 
 const deg = (r: number) => (r * 180) / Math.PI;
 const rad = (d: number) => (d * Math.PI) / 180;
@@ -125,6 +125,49 @@ describe('standing legs (standLegs.ts)', () => {
     const after = measure(legs);
     expect(after.l.kneePoint).toBeGreaterThan(0);
     expect(Math.abs(after.l.kneePoint)).toBeLessThan(KNEE_OUT + 3);
+    scene.dispose();
+  });
+
+  it('takes the clips knee and ankle twists up the leg: the shin faces where the foot points, nothing moves', () => {
+    // Elder Tomo on Character Select (owner, 2026-12-01): the clip's right knee twisted 42° on its thigh and the foot
+    // turned back toward ahead twisted the ankle 32° the other way: the shin's skin wrung, curving in, the foot rolled.
+    const twisted = (scene: Scene, rests: boolean) => {
+      const b = body(scene);
+      for (const s of ['l', 'r'] as const) {
+        const leg = b.legs[s];
+        if (rests) {
+          leg.calfRest = Quaternion.Identity();
+          leg.footRest = Quaternion.Identity();
+        }
+        // The knee twisted out about the shin (as the clip's right knee is).
+        leg.calf.rotationQuaternion = leg.calf.rotationQuaternion!.multiply(Quaternion.RotationAxis(new Vector3(0, 1, 0), (s === 'l' ? 1 : -1) * rad(42)));
+      }
+      return b;
+    };
+    const twist = (leg: Leg) => [deg(wristTwist(leg.thigh, leg.calf, Quaternion.Identity())!), deg(wristTwist(leg.calf, leg.foot, Quaternion.Identity())!)];
+    const scene = new Scene(new NullEngine());
+    const plain = twisted(scene, false);
+    standLegs(new SkeletonSpace(plain.root), plain.legs, Vector3.Up(), new Vector3(0, 0, 1), 1);
+    // Without the bind pose's turns the twists stay wrung (the pass as it was).
+    expect(Math.abs(twist(plain.legs.r)[0]!) + Math.abs(twist(plain.legs.r)[1]!)).toBeGreaterThan(30);
+    const fixed = twisted(scene, true);
+    standLegs(new SkeletonSpace(fixed.root), fixed.legs, Vector3.Up(), new Vector3(0, 0, 1), 1);
+    for (const s of ['l', 'r'] as const) {
+      const [knee, ankle] = twist(fixed.legs[s]);
+      expect(Math.abs(knee!)).toBeLessThan(0.5);
+      expect(Math.abs(ankle!)).toBeLessThan(0.5);
+      // Every joint where the pass put it, the foot turned as it put it.
+      const [p, f] = [plain.legs[s], fixed.legs[s]];
+      for (const k of ['thigh', 'calf', 'foot', 'ball'] as const) expect(Vector3.Distance(at(p[k]), at(f[k]))).toBeLessThan(1e-5);
+      const q = (n: TransformNode) => {
+        const r = new Quaternion();
+        n.computeWorldMatrix(true).decompose(undefined, r);
+        return r;
+      };
+      expect(Math.abs(Quaternion.Dot(q(p.foot), q(f.foot)))).toBeGreaterThan(1 - 1e-6);
+    }
+    const m = measure(fixed.legs);
+    expect(m.r.footYaw).toBeCloseTo(TOE_OUT, 0);
     scene.dispose();
   });
 });

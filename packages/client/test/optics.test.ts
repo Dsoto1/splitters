@@ -14,9 +14,9 @@ import { HOLDOVER_DISTANCES, holdoverFor } from '../src/game/holdover.ts';
  */
 const CARRIES: Record<OpticKindId, string[]> = {
   // The Woodland SMG down its own iron sights (owner, 2026-11-27: a red dot stood on its rear sight, "two sights stacked").
-  irons: ['core.amarillo', 'core.auto_shotgun', 'core.compact_carbine', 'core.disc_launcher', 'core.flintlock_pistol', 'core.freeze_ray', 'core.gilded_pistol', 'core.goo_gun', 'core.hand_cannon', 'core.laser_blaster', 'core.machine_pistol', 'core.nailgun', 'core.pistol', 'core.pulse_pistol', 'core.revolver', 'core.rifle', 'core.runebreaker', 'core.shotgun', 'core.smg', 'core.woodland_smg'],
+  irons: ['core.amarillo', 'core.apc9', 'core.auto_shotgun', 'core.compact_carbine', 'core.covert_pistol', 'core.disc_launcher', 'core.duty_pistol', 'core.flintlock_pistol', 'core.freeze_ray', 'core.gilded_pistol', 'core.goo_gun', 'core.hand_cannon', 'core.laser_blaster', 'core.m1_garand', 'core.machine_pistol', 'core.nailgun', 'core.pistol', 'core.pulse_pistol', 'core.revolver', 'core.rifle', 'core.runebreaker', 'core.shotgun', 'core.smg', 'core.squad_rifle', 'core.woodland_smg'],
   // The weapons intake's guns (owner, 2026-11-22, "2a"): in their models' own sights.
-  reddot: ['core.blaster_x42', 'core.bubble_blaster', 'core.burst_rifle', 'core.desert_carbine', 'core.laser_rifle', 'core.sawed_off', 'core.singularity', 'core.twin_rifle'],
+  reddot: ['core.blaster_x42', 'core.bubble_blaster', 'core.burst_rifle', 'core.desert_carbine', 'core.jungle_carbine', 'core.laser_rifle', 'core.micro_uzi', 'core.p90', 'core.sawed_off', 'core.scorpion_evo', 'core.singularity', 'core.twin_rifle'],
   holo: ['core.arc_caster', 'core.arena_disc', 'core.flak', 'core.plasma'],
   scope: ['core.nova6'],
   sniper: [],
@@ -62,6 +62,16 @@ const CHOICES: Record<string, OpticKindId[]> = {
   'core.desert_carbine': ['reddot', 'holo'],
   'core.twin_rifle': ['reddot', 'holo'],
   'core.blaster_x42': ['reddot', 'holo'],
+  // The first nine new guns (owner, 2026-11-27; docs/WEAPONS_INTAKE_1127.md #28-#36): as their families' guns; the four
+  // whose sights didn't fit carry a red dot and offer no irons.
+  'core.covert_pistol': ['irons', 'reddot'],
+  'core.duty_pistol': ['irons', 'reddot'],
+  'core.apc9': ['irons', 'reddot', 'holo', 'x2'],
+  'core.m1_garand': ['irons', 'reddot', 'holo', 'x2'],
+  'core.squad_rifle': ['irons', 'reddot', 'holo', 'x2'],
+  'core.jungle_carbine': ['reddot', 'holo', 'x2'],
+  'core.scorpion_evo': ['reddot', 'holo', 'x2'],
+  'core.p90': ['reddot', 'holo', 'x2'],
 };
 /** The hand-held guns that keep the aim they had (no sights, no optic), each with its reason in content/optics.json `none`. */
 const KEEP_THEIR_AIM = ['core.blast_rockets', 'core.flamethrower', 'core.flare_gun', 'core.guided', 'core.heart_taser', 'core.heat_rpg', 'core.hornet', 'core.launcher', 'core.lmg', 'core.oil_slicker', 'core.rockets', 'core.swarm'];

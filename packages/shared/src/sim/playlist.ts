@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { GAME_MODES } from './rules.ts';
+import { GAME_MODES, isHiddenMode } from './rules.ts';
 
 /**
  * Scenario chains. A map ends its match and sends everyone on to another
@@ -45,7 +45,8 @@ export function parsePlaylist(json: unknown, suite?: ReadonlySet<string>): Playl
   const r = Playlist.safeParse(json);
   if (!r.success) return null;
   if (suite && r.data.maps.some((m) => !suite.has(m.map))) return null;
-  return r.data;
+  // A mode put away until it's reworked (HIDDEN_MODES): that map plays its own mode instead.
+  return { ...r.data, maps: r.data.maps.map((m) => (m.mode && isHiddenMode(m.mode) ? { map: m.map } : m)) };
 }
 
 /** The index of the map after `index`, or null at the end (unless the playlist loops). */

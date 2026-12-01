@@ -724,7 +724,8 @@ export class Hud {
     const altDef = def?.alt;
     // A melee weapon's barrel loaded from a reserve (the Battle Axe): the counter shows its loads and shells.
     const barrel = !!def && def.magazine === 0 && !!altDef?.reload;
-    const altText = alive && altDef ? (altDef.ammo === 'own' && !barrel ? `RMB ${altDef.label} · ${owned.get(held)?.[2] ?? 0}` : `RMB ${altDef.label}`) : '';
+    // (A second trigger that comes first, the Battle Axe's blunderbuss: right mouse does the weapon's own fire, named so.)
+    const altText = alive && altDef ? (altDef.first ? `RMB ${altDef.first}` : altDef.ammo === 'own' && !barrel ? `RMB ${altDef.label} · ${owned.get(held)?.[2] ?? 0}` : `RMB ${altDef.label}`) : '';
     if (this.altEl.textContent !== altText) this.altEl.textContent = altText;
     const ammo = owned.get(held);
     this.weaponName.textContent = alive && def ? def.displayName : '';
@@ -1420,6 +1421,15 @@ export class Hud {
     this.card?.refresh(final);
   }
   private boardAt = 0;
+
+  /**
+   * The end-of-match board built before it is needed (a graceful end, owner 2026-11-29): drawn into while still hidden
+   * in the match's last seconds, so the end's frame only fills it in rather than building it.
+   */
+  prewarmScoreboard(scores: readonly ScoreEntry[], localSlot: number): void {
+    if (!this.scoreboard.hidden) return;
+    this.board.render(this.boardData(scores, localSlot, true));
+  }
 
   /** Your profile card under the board (game/profileCard.ts; not on the pause menu's): `refresh` patches it as the board redraws. */
   setProfileCard(card: { el: HTMLElement; refresh(final: boolean): void } | null): void {

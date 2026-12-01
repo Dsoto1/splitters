@@ -8,11 +8,11 @@
 import { CORE_ITEMS, PICKUP_RULES } from '../content/pickups.generated.ts';
 import type { AmmoType, ThrowableKind } from './weapons.ts';
 import type { DiscPower } from './discs.ts';
+import type { POWERUP_KINDS } from './powerupRules.ts';
 
 export { CORE_ITEMS };
 
-/** The powerups a pickup can give (content/pickups.json reads this list). */
-export const POWERUP_KINDS = ['speed', 'damage', 'overdrive', 'regen', 'rapid', 'phantom', 'moon', 'vampire', 'bottomless'] as const;
+/** The powerups a pickup can give: POWERUP_KINDS, in powerupRules.ts (the menu's match setup reads it without the pickup table). */
 export type PowerupKind = (typeof POWERUP_KINDS)[number];
 
 export type ItemEffect =
