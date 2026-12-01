@@ -3,7 +3,7 @@
   "kind": "character",
   "use": "player",
   "order": 308,
-  "name": "Sprocket Sully",
+  "name": "Sully",
   "look": "core.rustyhustler",
   "group": "machines",
   "blood": "oil",

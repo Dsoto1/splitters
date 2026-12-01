@@ -3,7 +3,7 @@
   "kind": "character",
   "use": "player",
   "order": 102,
-  "name": "Spiked Skeleton Biker",
+  "name": "Biker Doyle",
   "look": "core.skeletonbiker",
   "group": "horror",
   "blood": "bone",
