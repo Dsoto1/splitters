@@ -8,6 +8,7 @@ made only on a commit that passed CI on a check branch.
 
 ## Unreleased
 - **Interiors sound like interiors.** Under a roof every shot, footstep, reload and impact (yours too) rings in the room's echo, a short one in rooms and corridors and a long dark one in halls, gyms and hangars; MapMaker's Ambience has an Indoors bed (office hum, hall, cellar drips, hangar) that fades in as you walk inside while the outdoor bed fades down. St. Jasper's buildings play the Hall bed.
+- **St. Jasper's entrance cairn rebuilt like the photos:** one pointed outline of rounded field stones with an open niche and a flame near the top; post and chain edging along the walk and a round window on Smythe's south front (new MapMaker props: Fieldstone Cairn (open arch), Post and Chain Edging).
 - **St. Jasper's gym and pool rebuilt.** A barrel-vaulted court of warm wood planks on dark wood arched ribs, hoops, court paint, a scoreboard and bleachers, doors at both ends; the pool as its own wing to the east; the Vault Bay's arched variants are warm wood now.
 - **Vex Scrapjaw is a robot.** He sparks and leaks oil instead of bleeding, his bots carry robot names, and his bio says what he is.
 - **The menu's size check counts what players download.** CI fails only over the menu's gzip budget (810 kB); over the raw total (2835 kB) it prints a warning.

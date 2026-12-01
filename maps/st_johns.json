@@ -22,11 +22,11 @@
     ],
     "release": {
       "mapId": "m_i6w6tykeiy3hiuzv",
-      "versionId": "v_5noiq65wgddrwegf",
-      "revision": 86,
-      "contentHash": "sha256:9ea9f03aaf843eaf1fae0970d1bd9bf5dfabc39405feaaa379aec7ad02134b50",
+      "versionId": "v_lioch6igogs5lrgg",
+      "revision": 87,
+      "contentHash": "sha256:2e9a1725f91180dc2812addb02cd9f53f7963db88340631d02c7c2e655e47312",
       "schemaVersion": 59,
-      "releasedAt": "2026-12-01T12:32:10.562Z"
+      "releasedAt": "2026-12-01T14:13:15.705Z"
     },
     "category": "modern"
   },
@@ -17914,20 +17914,6 @@
       "tint": null
     },
     {
-      "id": "prop_kxt97fjea1",
-      "position": [
-        47,
-        0.39,
-        -13.5
-      ],
-      "kind": "prop",
-      "model": "kit.monument.cairn",
-      "yaw": 1.571,
-      "scale": 1,
-      "solid": true,
-      "tint": null
-    },
-    {
       "id": "prop_267rbbnuyv",
       "position": [
         66,
@@ -18574,6 +18560,62 @@
       ],
       "kind": "prize",
       "unlock": "character:core.trex"
+    },
+    {
+      "id": "prop_3vh54z5gub",
+      "position": [
+        47,
+        0.39,
+        -13.5
+      ],
+      "kind": "prop",
+      "model": "kit.monument.cairn_arch",
+      "yaw": 1.571,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_o2hccs92ju",
+      "position": [
+        42.5,
+        -0.03,
+        -5.2
+      ],
+      "kind": "prop",
+      "model": "kit.monument.chain_posts",
+      "yaw": 0,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_y8g2ivsjez",
+      "position": [
+        53.5,
+        -0.08,
+        -5.2
+      ],
+      "kind": "prop",
+      "model": "kit.monument.chain_posts",
+      "yaw": 0,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_qbct7ujdpt",
+      "position": [
+        56.4,
+        6.1,
+        -4.2
+      ],
+      "kind": "prop",
+      "model": "kit.window.rose",
+      "yaw": 3.142,
+      "scale": 0.45,
+      "solid": true,
+      "tint": null
     }
   ],
   "factions": [],
