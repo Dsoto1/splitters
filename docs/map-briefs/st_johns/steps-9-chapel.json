@@ -331,6 +331,16 @@
         60
       ],
       "what": "The spawn into the nave's centre aisle"
+    },
+    {
+      "op": "move",
+      "id": "prize_rjf1ygdbb9",
+      "to": [
+        3,
+        1.2,
+        60
+      ],
+      "what": "The Prize Bubble (Cool Hands Rex) into the nave's centre aisle: at (-4, 1.2, 55) it stood in the arcade's pier between two bays"
     }
   ]
 }
