@@ -286,6 +286,7 @@ Everything else keeps its place below these.
 - L · ? · **Horde rework** (owner, 2026-11-30: "Horde ... is hardly built out at all, practically unplayable (npcs are dumb, not fun, use dummy skins, not properly set up for any map: they spawned outside the map, nobody could shoot them, they did nothing). Put that mode on backburner until we can actually flesh it out."): smart bots, real character skins, spawns set up inside each map, then bring it back (take it out of `HIDDEN_MODES` in shared sim/rules.ts; its sim, unit tests and the `horde` e2e's test-hook part stay).
 
 ## Done (last week)
+- **2026-12-02** train check/train-20261202-065324 (940d49c7, run 46828590404), landed by CI (autoland) for splitters lead.
 - **2026-12-02** train check/train-20261202-050123 (78b10905, run 46814075720), landed by CI (autoland) for splitters lead.
 - **2026-12-02** train check/train-20261202-042907 (397c3876, run 46810330830), landed by CI (autoland) for splitters22 (lane B).
 - **2026-12-02** train check/train-20261202-022447 (44b2dcd7, run 46794985985), landed by CI (autoland) for splitters lead: `wip/chars-1201c` (the owner's second Character Manager save of 2026-12-01: portrait framing for 233 characters, Chesta, Swisha Sweets, Fishy Fred large; the three bosses draw as themselves; framings load lazily, out of the menu's first JS).
