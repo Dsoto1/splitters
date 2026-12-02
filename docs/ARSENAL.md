@@ -285,8 +285,8 @@ replaced are no longer built (the kit models stay the fallbacks).
 | Cryo-Gel Slick Sprayer | Oil Slicker | 12k / 50k, 0.85 m, its cyan gel lines lit | its flip-ups, fitted (no optic) |
 | Monofilament Ricochet Launcher | Disc Launcher | 12k / 50k, 0.85 m | its tall flip-up aperture and front post, fitted by hand (a holo or red dot on its rail stood behind one or the other: irons only now) |
 | Horizontal Disc Crossbow | Arena Disc | 12k / 50k, 0.9 m (its bow 0.87 m across), its cyan lines lit | a holographic sight on its rail as before, a red dot offered |
-| Pink Bubble Blaster | Bubble Blaster | 12k / 50k, 0.8 m, its bubble globe (and pink panels) gently lit | a red dot on its rail as before, a holo offered |
-| Tactical Biohazard Goo Gun | Goo Gun | 12k / 50k, 0.85 m, its goo tank lit; a long gun now (the Mystical Glue Gun was a pistol) | its flip-ups, fitted |
+| Pink Bubble Blaster | Goo Gun (the Bubble Blaster's until 2026-12-02) | 12k / 50k, 0.8 m, its globe (and pink panels) gently lit | a red dot on its rail as before, a holo offered |
+| Tactical Biohazard Goo Gun | Acid Blaster (the Goo Gun's until 2026-12-02) | 12k / 50k, 0.85 m, its tank lit; a long gun at the shoulder | its flip-ups, fitted |
 | Tactical Heavy Flamethrower | Flamethrower | 12k / 50k, 0.95 m, its fuel tank gently lit | its flip-ups, fitted (no optic) |
 | Viking Freeze Ray Pistol | Freeze Ray | 10k / 40k, 0.36 m, grip raked 22°, its ice crystals lit | its nubs, fitted |
 | Tactical Combat Knife | Knife | 6k / 24k, 0.3 m; an untextured copy `guns/combat_knife_plain.glb` (`flat`) for tinted colour variants, not drawn yet | — |
@@ -299,6 +299,8 @@ replaced are no longer built (the kit models stay the fallbacks).
 | RPG-7 PG-7V Rocket | every `rocket` round in flight (Rocket Launcher, Blast Rockets, Guided Rocket, the mounted launcher, the Tank's shell; the coded flame kept) | 2.5k, 0.7 m | — |
 | Heavy Anti-Armor Rocket Launcher | Rocket Launcher (back from batch 3) | 12k / 50k, 1.1 m | aimed as an AT4 is, from a sight line beside the tube (content/sight-fit.json: 16 cm left of the bore, level with the tube's top, parallel to it), so its wide rear flare sits low on the right, out of the middle of the view |
 
+**Each gun shoots what its colour says (owner, 2026-12-02: "swap what they shoot").** The pink model fired green bubbles and the green one pink goo, so the models swapped weapons, not the shots: `core.goo_gun` (code 24, its goo, its pink tracer `#ff6ad0`) now carries the Pink Bubble Blaster model, and `core.bubble_blaster` (code 23, its bouncing gas bubbles, its green tracer `#7dff6a`) the Tactical Biohazard model. Each model took what belongs to it: held copies, hold (grip, support, shoulder), `muzzleAt`, the sights (content/optics.json, content/sight-fit.json: the Biohazard model's fitted flip-ups now the Acid Blaster's, the pink model's red dot the Goo Gun's), the glow (content/guns.json) and the icon (by model). Ids, codes, names and saved loadouts stay (a saved optic the new model doesn't offer falls back to its default); the kit fallbacks stay with the weapon they depict. The same day the Bubble Blaster was renamed the **Acid Blaster** (owner; its id `core.bubble_blaster`, code and loadouts kept). Test: packages/shared/test/shotMatchesModel.test.ts.
+
 **Plain scopes** (owner, 2026-11-28: the Brass Sentinel "protrudes out too far"; scopes "more universal", not
 steampunk): the Lever-Action and Crossbow carry the owner's plain Scope (`rifle_scope`) at 0.7, low on their rails, the
 zoom unchanged; the Brass Sentinel kind stays built but no gun carries it (its own tall mount can't sit low).
@@ -308,6 +310,11 @@ before/after inspect views, first person hip and aimed (melee: swing frames), th
 after side views on one sheet (`sheet.png`), grip sheets (`grips-before/`, `grips-after/`) and the scopes (`scopes/`).
 
 ## The shield arm (2026-11-29)
+
+**Since 2026-12-02 (`wip/shields-block`) a worn shield blocks as a hit shape** (docs/GUNPLAY_SPEC.md, "Shields that
+block"): only what meets its face loses the block share (riot 90 %, space 80 %, gladiator 75 %, zulu 65 %), the second
+trigger raises it, and in first person it sits face forward with its inner rim edge-on toward the middle. The guard
+numbers in the tables below are the earlier ones.
 
 Owner's lead, 2026-11-29: the shields covered too much of the first-person view. A shield (`offhand` in its weapon
 file: the Gladiator, Riot, Zulu and Space Shields) is now worn on the **left arm**, out to the side:
@@ -700,7 +707,7 @@ recipes.
 | 4 | Flak Cannon | Seven shards that ricochet twice |
 | 5 | Railgun | Charges for 0.4 s, then pierces up to four players; one body hit kills an unarmoured player |
 | 6 | Disc Launcher | Fast disc, big knockback (disc-jumping works) |
-| 6 | Bubble Blaster | Slow, floating toxic bubbles that bounce off walls up to 7 times, then burst into a poison cloud |
+| 6 | Acid Blaster | Slow, floating toxic bubbles that bounce off walls up to 7 times, then burst into a poison cloud |
 | 6 | Goo Gun | Lobbed goo that slows and leaves a sticky puddle |
 | 6 | Oil Slicker | Oil puddles you slide on; right mouse fires an igniter that sets them alight |
 | 7 | Spin Gun | Spins up before firing, 120-round belt |

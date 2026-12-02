@@ -971,16 +971,18 @@ html.touch .stepper button, html.touch .team-editor.compact .team-card .stepper 
 .prof-swatch.on { box-shadow: 0 0 0 2px var(--orange); }
 
 /* Character select */
-#menu .screen.characters { display: flex; flex-direction: column; }
+/* --char-w: the panel's width (strip, grid, info), set per screen size below; the drag-to-turn zone starts right of it, so
+   a wider panel never ends up under the zone (fix batch 2026-12-02: on wide screens it covered the 9th and 10th tiles). */
+#menu .screen.characters { display: flex; flex-direction: column; --char-w: min(900px, 64vw); }
 /* The jump strip over the grid: a chip per section, the one in view lit; Q / E at its ends. */
-.char-jump { flex: none; display: flex; align-items: center; gap: 6px; width: min(900px, 64vw); margin-top: 16px; padding: 6px 8px; background: var(--glass); border: 1px solid var(--line); border-bottom: 0; border-radius: 4px 4px 0 0; }
+.char-jump { flex: none; display: flex; align-items: center; gap: 6px; width: var(--char-w, min(900px, 64vw)); margin-top: 16px; padding: 6px 8px; background: var(--glass); border: 1px solid var(--line); border-bottom: 0; border-radius: 4px 4px 0 0; }
 .char-jump-chips { flex: 1; min-width: 0; display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; }
 .char-jump-chips::-webkit-scrollbar { display: none; }
 .char-chip { flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 4px 5px; font: 600 12px var(--font-display); letter-spacing: 0.02em; color: var(--muted); background: transparent; border: 1px solid transparent; border-radius: 3px; }
 .char-chip:hover { color: var(--text); background: rgba(255, 255, 255, 0.05); border-color: var(--line); }
 .char-chip.on { color: var(--text); background: rgba(0, 209, 255, 0.14); border-color: rgba(0, 209, 255, 0.6); }
 /* One grid through every section; it takes the room between the strip and the info panel and scrolls; a fade says there's more below. */
-.char-grid { flex: 1 1 auto; min-height: 0; position: relative; width: min(900px, 64vw); overflow-y: auto; overscroll-behavior: contain; padding: 0 10px 10px; background: var(--glass); border: 1px solid var(--line); border-radius: 0 0 4px 4px; }
+.char-grid { flex: 1 1 auto; min-height: 0; position: relative; width: var(--char-w, min(900px, 64vw)); overflow-y: auto; overscroll-behavior: contain; padding: 0 10px 10px; background: var(--glass); border: 1px solid var(--line); border-radius: 0 0 4px 4px; }
 .char-grid.more { mask-image: linear-gradient(to bottom, #000 calc(100% - 36px), transparent); }
 .char-sec-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 8px; }
 .char-grid .char-tile { scroll-margin-top: 40px; }
@@ -1009,7 +1011,7 @@ html.touch .stepper button, html.touch .team-editor.compact .team-card .stepper 
 .char-tile .chosen-badge { position: absolute; top: 4px; right: 4px; padding: 1px 5px; border-radius: 2px; background: var(--orange); color: #141821; font: 700 9px var(--font-display); font-style: normal; letter-spacing: 0.1em; text-transform: uppercase; }
 .char-info .char-actions { display: flex; flex-direction: column; gap: 8px; }
 /* Over the hero, right of the grid: drag to turn them round. */
-.char-spin { position: fixed; top: 12vh; bottom: 16vh; right: 0; left: calc(min(900px, 64vw) + 64px); cursor: grab; touch-action: none; display: flex; align-items: flex-end; justify-content: center; }
+.char-spin { position: fixed; top: 12vh; bottom: 16vh; right: 0; left: calc(var(--char-w, min(900px, 64vw)) + 64px); cursor: grab; touch-action: none; display: flex; align-items: flex-end; justify-content: center; }
 .char-spin:active { cursor: grabbing; }
 /* The loading bar under the hero's feet while a picked character loads (menuScene.ts drawBar places it, fills it and fades it): thin, steady, never pulsing. */
 .char-loadbar { position: fixed; left: 0; top: 0; width: 96px; height: 3px; margin: 0 0 0 -48px; border-radius: 2px; background: rgba(142, 162, 192, 0.22); overflow: hidden; pointer-events: none; opacity: 0; z-index: 2; }
@@ -1020,12 +1022,12 @@ html.touch .stepper button, html.touch .team-editor.compact .team-card .stepper 
 .char-spin .spin-label { display: inline-flex; align-items: center; gap: 8px; }
 .char-spin .spin-label kbd { height: 18px; font-size: 10px; }
 html.touch .char-spin .spin-label kbd { display: none; }
-.char-info { flex: none; margin-top: 14px; width: min(900px, 64vw); display: grid; grid-template-columns: 110px 1fr auto auto auto; gap: 18px; align-items: center; padding: 14px; }
+.char-info { flex: none; margin-top: 14px; width: var(--char-w, min(900px, 64vw)); display: grid; grid-template-columns: 110px 1fr auto auto auto; gap: 18px; align-items: center; padding: 14px; }
 .char-info > img { width: 110px; height: 110px; border-radius: 4px; background: linear-gradient(160deg, #2a3a55, #121827); }
 /* A wide screen (16:9 from about 1920 across, and ultrawide): the panel widens into the room left of the model and
    shows 10 to a row (owner, 2026-11-30); narrower windows and phones keep the counts here and below. */
 @media (min-width: 1800px) and (min-aspect-ratio: 16/9) and (min-height: 700px) {
-  .char-grid, .char-jump, .char-info { width: min(1180px, 62vw); }
+  #menu .screen.characters { --char-w: min(1180px, 62vw); }
   .char-sec-tiles { grid-template-columns: repeat(10, minmax(0, 1fr)); }
 }
 .char-info h3 { margin: 0 0 4px; font: 700 26px var(--font-display); text-transform: uppercase; letter-spacing: 0.04em; }
@@ -2282,7 +2284,7 @@ body:has(#menu[hidden]) #home-tip, body:has(.menu-footer:not([data-screen='home'
   .char-sec-tiles { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 6px; }
   /* The info panel is half its height (the stats in two columns, no second portrait: the model shows them), so a
      phone sideways sees two rows of characters with their names, not one cut off (docs/MOBILE_AUDIT.md). */
-  .char-grid, .char-jump, .char-info { width: min(900px, 70vw); }
+  #menu .screen.characters { --char-w: min(900px, 70vw); }
   .char-info { margin-top: 8px; grid-template-columns: minmax(96px, 1fr) auto auto; gap: 12px; padding: 6px 10px; }
   .char-info > img { display: none; }
   .char-info .who { min-width: 0; overflow: hidden; }
@@ -2309,7 +2311,7 @@ body:has(#menu[hidden]) #home-tip, body:has(.menu-footer:not([data-screen='home'
 }
 /* Smaller phones sideways (~320 px tall): the stats as numbers, no tags, so the name, stats and buttons share a row. */
 @media (max-height: 360px) {
-  .char-grid, .char-jump, .char-info { width: min(900px, 74vw); }
+  #menu .screen.characters { --char-w: min(900px, 74vw); }
   .char-info { gap: 8px; }
   .char-info .tags, .char-stats h4, .char-stats .stat-bar { display: none; }
   .stat-row { grid-template-columns: 56px 40px; }

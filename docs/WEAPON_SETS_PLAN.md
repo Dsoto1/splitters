@@ -12,7 +12,7 @@ weapon style sets or a mixed bag, all depending on the map default and host sett
   up to 48 players.
 - **Exotics are barely placed:**
   - placed most: SMG 124, rifle 120, shotgun 120, sniper 82;
-  - placed least: Swarm 0, Bubble Blaster 0, Arc Caster 0, Guided 0, Singularity (the gravity gun) 1, Flak 1, Pulse
+  - placed least: Swarm 0, Acid Blaster 0, Arc Caster 0, Guided 0, Singularity (the gravity gun) 1, Flak 1, Pulse
     Pistol 1, the sheep 2, Freeze Ray 2, Goo Gun 2.
 - **No variety tools in use:** no map uses "Random from category" pickups, and "Mix up weapon pickups" is off by
   default.

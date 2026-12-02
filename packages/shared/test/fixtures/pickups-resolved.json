@@ -480,7 +480,7 @@
   {
    "item": {
     "id": "core.weapon_bubble_blaster",
-    "displayName": "Bubble Blaster",
+    "displayName": "Acid Blaster",
     "effect": {
      "kind": "weapon",
      "weapon": "core.bubble_blaster"

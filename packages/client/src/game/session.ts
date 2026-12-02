@@ -104,6 +104,7 @@ import {
   type Vec3,
   type WeaponDefinition,
   sideShield,
+  SHIELD_ZONE,
   npcLookRole,
   type CreatureModel,
   OBJECTIVE_STATES,
@@ -185,6 +186,7 @@ import {
   MATCH_MIN_SECONDS,
   getLook as cardLook,
   DEFAULT_LOOK,
+  raisableShield,
 } from '@tiletrigger/shared';
 import { LEAN, PROJECTILE_VISUALS, leanShift, dodgeTicks } from '@tiletrigger/shared';
 import { targetReadout } from './targetReadout.ts';
@@ -602,7 +604,8 @@ export class GameSession {
     if (target === undefined) return;
     const head = zones?.some((z, i) => z === 1 && hits[i] !== null && hits[i] !== undefined) ?? false;
     // Under spawn protection (its shield takes the round, no damage): a ring, by shape and sound (GUNPLAY_SPEC §21).
-    const shield = hits.every((h) => h === null || h === undefined || this.shieldedSlots.has(h));
+    // A round on a shield's face (zone 4: docs/GUNPLAY_SPEC.md "Shields that block") shows it too: it mostly didn't hurt.
+    const shield = hits.every((h, i) => h === null || h === undefined || this.shieldedSlots.has(h) || zones?.[i] === SHIELD_ZONE);
     this.hud.hit(shield ? 'shield' : head ? 'head' : armor ? 'armor' : 'body');
     this.hud.showTarget(this.targetLabel(target), this.hp.get(target) ?? 1, target >= NPC_ID_BASE ? '#e74c3c' : (this.hud.team(target)?.color ?? '#ff8a3d'), target >= NPC_ID_BASE ? -1 : this.hud.teamIndex(target));
   }
@@ -3237,7 +3240,8 @@ export class GameSession {
             if (ev.hit === this.slot) this.hurtFrom = { x: from.x, z: from.z, at: performance.now() };
             this.view.projectileLand({ look: PROJECTILE_VISUALS[ev.v], from, to: { x: ev.to[0], y: ev.to[1], z: ev.to[2] }, victim: ev.hit, bounce: !!ev.b });
           } else if (ev.e === 'melee') {
-            if (ev.s === this.slot && ev.hit !== null) this.hud.hit();
+            // (On a shield's face: the shield marker, as for a round.)
+            if (ev.s === this.slot && ev.hit !== null) this.hud.hit(ev.bl ? 'shield' : undefined);
             // Punches alternate jab and cross; a kick is the legs' own motion.
             if (ev.s !== this.slot) this.view.avatarAction(ev.s, ev.u === 2 ? 'kick' : ev.u === 1 ? this.nextPunch(ev.s) : 'melee');
             const at = ev.hit !== null ? this.view.chestOf(ev.hit) : null;
@@ -3247,7 +3251,7 @@ export class GameSession {
               const len = Math.hypot(d.x, d.z) || 1;
               const dir = { x: d.x / len, y: 0.1, z: d.z / len };
               // Fists draw no blood, just the hit flash.
-              if (!ev.u) this.view.blood.hit(at, dir, 1.4, this.view.bloodKind(ev.hit!));
+              if (!ev.u && !ev.bl) this.view.blood.hit(at, dir, 1.4, this.view.bloodKind(ev.hit!));
               this.view.hitFx(at, 'melee');
               this.view.pushPlayer(ev.hit!, { x: dir.x * 4, y: 1.5, z: dir.z * 4 });
               this.view.flinchPlayer(ev.hit!, dir, ev.u === 1 ? 1 : 0, ev.u === 1 ? 1 : 1.8);
@@ -4851,7 +4855,7 @@ export class GameSession {
       const thrownAway = !!weapon && inHand(weapon) && local.inventory.get(weaponCode(weapon))?.[0] === 0;
       // The shield arm (shared sim/offhand.ts): a shield you carry, on your left arm beside the blade in hand.
       const shield = local.alive && !this.seat ? sideShield(weapon ?? undefined, this.carriedDefs(local.inventory)) : null;
-      this.view.updateViewmodel(dt, { moving, raise: local.state.roll ? 1 : weapon && weapon.raiseTicks ? Math.min(1, local.raiseTicks / weapon.raiseTicks) : 0, reload: reloadFrac, hidden: thrownAway || zoomed || (this.thirdPerson && !ride) || this.rideView === 'chase', ads: this.adsAmount, speed: this.drawnSpeed, pair: pairView, braced: (local.state.stance ?? 0) > 0, shield: shield?.id ?? null });
+      this.view.updateViewmodel(dt, { moving, raise: local.state.roll ? 1 : weapon && weapon.raiseTicks ? Math.min(1, local.raiseTicks / weapon.raiseTicks) : 0, reload: reloadFrac, hidden: thrownAway || zoomed || (this.thirdPerson && !ride) || this.rideView === 'chase', ads: this.adsAmount, speed: this.drawnSpeed, pair: pairView, braced: (local.state.stance ?? 0) > 0, shield: shield?.id ?? null, shieldUp: local.alive && !this.seat && local.shieldUp });
       // The scope's reticle (100 units to the shorter side's edge) with its holdover marks (spec §5) at this zoom.
       this.hud.setScope(zoomed, zoomed ? holdoverFor(weapon!, local.rules, Math.tan(fov / 2) * Math.min(1, innerWidth / Math.max(1, innerHeight))) : [], (zoomed && opticFor(weapon!)?.kind.reticle) || 'fine');
       // The HUD's aim dot only for a gun with neither sights nor an optic: irons aim with the front sight, a glass carries its own mark.
@@ -4897,7 +4901,9 @@ export class GameSession {
       // A pair in hand (dual wielding): right mouse, LT and touch's Aim are the second gun's trigger, always held (no
       // aiming, so no toggled aim), and touch's Fire pulls both.
       this.input.pairTrigger = local.alive && !handsBusy && local.paired;
-      this.input.altTrigger = this.input.pairTrigger || (!!local.weapon?.alt && local.weapon.kind === 'melee');
+      // A worn shield the hand leaves free to raise (docs/GUNPLAY_SPEC.md "Shields that block"): right mouse raises it.
+      this.input.altTrigger =
+        this.input.pairTrigger || (!!local.weapon?.alt && local.weapon.kind === 'melee') || (local.alive && !this.seat && !!raisableShield(local.weapon ?? undefined, this.carriedDefs(local.inventory)));
       // A second trigger that comes first (the Battle Axe's blunderbuss): the trigger fires it, right mouse swings.
       this.input.swapTriggers = !this.input.pairTrigger && !!local.weapon?.alt?.first && !local.seatGun;
       // A scope or optic in hand: Shift holds your breath through it, so it doesn't let a toggled aim go.
@@ -4968,7 +4974,7 @@ export class GameSession {
     // Your own character drawn where prediction has you (not the delayed server copy): in third person, and in
     // full-body first person (under the camera).
     const mine = local?.alive && !this.seat ? poses.find((p) => p.slot === this.slot) : undefined;
-    if (mine && local) Object.assign(mine, { x: this.drawnPos.x, y: this.drawnPos.y, z: this.drawnPos.z, yaw: this.input.yaw, pitch: this.input.pitch, stance: local.state.stance ?? 0, grounded: local.state.grounded, weapon: local.held, chute: local.state.chute ?? 0, sprinting: !!local.state.sprint, sliding: !!local.state.slide, dodge: local.state.dodge ? (local.state.roll ? 2 : 1) : undefined, dodgeTicks: local.state.dodge, lean: local.state.lean ?? 0, zip: local.state.zip, zipSpeed: Math.abs(local.state.zv ?? 0), pair: local.paired, pairDip: this.ownPairDip(local), shield: local.alive && !this.seat ? (sideShield(local.weapon ?? undefined, this.carriedDefs(local.inventory)) ?? undefined) : undefined });
+    if (mine && local) Object.assign(mine, { x: this.drawnPos.x, y: this.drawnPos.y, z: this.drawnPos.z, yaw: this.input.yaw, pitch: this.input.pitch, stance: local.state.stance ?? 0, grounded: local.state.grounded, weapon: local.held, chute: local.state.chute ?? 0, sprinting: !!local.state.sprint, sliding: !!local.state.slide, dodge: local.state.dodge ? (local.state.roll ? 2 : 1) : undefined, dodgeTicks: local.state.dodge, lean: local.state.lean ?? 0, zip: local.state.zip, zipSpeed: Math.abs(local.state.zv ?? 0), pair: local.paired, pairDip: this.ownPairDip(local), shield: local.alive && !this.seat ? (sideShield(local.weapon ?? undefined, this.carriedDefs(local.inventory)) ?? undefined) : undefined, shieldUp: local.alive && !this.seat && local.shieldUp });
     // Drawn as others see you: on foot in third person, and in a seat in the chase view (ownBody.ts).
     const bodyDrawn = ownBodyDrawn({ alive: !!local?.alive, seated: !!this.seat, rideView: this.rideView, thirdPerson: this.thirdPerson, tpClose: this.tpClose });
     const self = bodyDrawn ? mine : undefined;

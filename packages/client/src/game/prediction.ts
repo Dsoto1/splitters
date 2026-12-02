@@ -2,6 +2,8 @@ import { attachmentMods, bracedMods, fittedWeapon } from '@tiletrigger/shared/at
 import { myOpticsNow } from '../opticPrefs.ts';
 import {
   inHand,
+  SHIELD_RAISE_MOVE,
+  raisableShield,
   CLASS_DEFS,
   CLASS_IDS,
   BUTTON_ALT,
@@ -632,6 +634,17 @@ export class LocalPlayer {
     return pair && pair.move !== 0 ? { move: akimboMove(h.move, pair), sprintExit: h.sprintExit } : h;
   }
 
+  /** The shield on your off arm is raised now (the second trigger held: shared sim/offhand.ts), as last predicted. */
+  shieldUp = false;
+
+  /** Whether this input raises a shield with `held` in hand (the host's rule: shared sim/offhand.ts raisableShield). */
+  private shieldRaised(input: PlayerInput, held: number): boolean {
+    if (!(input.buttons & BUTTON_ALT)) return false;
+    const def = weaponByCode(held);
+    if (!def || (!def.offhand && !def.withShield)) return false;
+    return !!raisableShield(def, def.offhand ? [] : [...this.inventory.keys()].map((c) => weaponByCode(c)).filter((d): d is NonNullable<typeof d> => !!d));
+  }
+
   /** Same order as the server: move with the current boost, then count the boost down. `held`: the weapon in hand for it. */
   private move(state: MoveState, input: PlayerInput, tick: number, live = false, held = this.held, pair: AkimboSpec | null = this.pairOf(held)): MoveState {
     if (this.platforms) {
@@ -647,9 +660,13 @@ export class LocalPlayer {
     }
     const jet = this.jetFuel !== null && this.jetFuel >= JET.burn;
     const before = state;
+    // A shield raised (as the host: Match.applyInputs): no sprint, a little slower.
+    const raised = this.shieldRaised(input, held);
+    if (live) this.shieldUp = raised;
+    if (raised) input = { ...input, buttons: input.buttons & ~BUTTON_SPRINT };
     // Overdrive's speed, Moon Boots' gravity and jump (as the server's movement environment).
     const pm = powerMove(this.power);
-    let next = applyPads(this.pads, stepMovement(this.physics, this.collider, state, input, (this.speedTicks > 0 ? SPEED_BOOST : 1) * pm.speed * this.bodySpeed * this.statusSpeed, TICK_DT, this.traction(state.pos), { liquids: this.liquids, jet, ladders: this.ladders, scale: this.scale, jump: this.jump * pm.jump, stamina: this.stamina, gravity: this.gravity * pm.gravity, weaponMove: this.handling(held, pair).move, locomotion: locomotionOf(this.look()), ...(this.gravityZones.length ? { gravityZones: this.gravityZones } : {}), ...(this.airJumps ? { airJumps: this.airJumps } : {}), ...(this.jetFuel !== null ? { jetpack: true } : {}), ...(this.glider ? { glider: true } : {}), ...(this.ziplines.length ? { ziplines: this.ziplines, team: this.team() } : {}) }));
+    let next = applyPads(this.pads, stepMovement(this.physics, this.collider, state, input, (this.speedTicks > 0 ? SPEED_BOOST : 1) * pm.speed * this.bodySpeed * this.statusSpeed, TICK_DT, this.traction(state.pos), { liquids: this.liquids, jet, ladders: this.ladders, scale: this.scale, jump: this.jump * pm.jump, stamina: this.stamina, gravity: this.gravity * pm.gravity, weaponMove: this.handling(held, pair).move * (raised ? SHIELD_RAISE_MOVE : 1), locomotion: locomotionOf(this.look()), ...(this.gravityZones.length ? { gravityZones: this.gravityZones } : {}), ...(this.airJumps ? { airJumps: this.airJumps } : {}), ...(this.jetFuel !== null ? { jetpack: true } : {}), ...(this.glider ? { glider: true } : {}), ...(this.ziplines.length ? { ziplines: this.ziplines, team: this.team() } : {}) }));
     // Portals, exactly as the server takes them (Match.step).
     const through = this.portals.length && next.zip === undefined ? applyPortals(this.portals, before, next, this.portalOn, this.scale, bodyHeightOf(next, this.scale)) : null;
     if (through) {

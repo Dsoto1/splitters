@@ -4,6 +4,8 @@ import {
   copySelection,
   coreCatalog,
   addCeilingCommand,
+  buildUpCommand,
+  levelName,
   addSupportsCommand,
   cutGroundToFloorsCommand,
   fitGroundToSelectionCommand,
@@ -212,6 +214,24 @@ export class SelectionEdits {
   addCeiling(): void {
     if (!this.app.selCount()) return this.app.toast('Add ceiling: select tiles, a set piece or blocks first', true);
     openCeilingDialog(this.buildPartsHost());
+  }
+
+  /**
+   * Build up (shared editor/buildUp.ts): a storey over each of the selected pieces (or `ids`: the Walls and Place
+   * tools' hover), walls and windows copied from below and doors as walls, in one undo step. Pieces that can't take
+   * one say why; with no way up reaching the new storey, the toast asks for one (nothing is built for it).
+   */
+  buildUp(ids?: readonly string[]): void {
+    const tiles = ids ?? this.app.selection.tiles;
+    if (!tiles.length) return this.app.toast('Build up: select a room (or another tile) to build a storey over', true);
+    const r = buildUpCommand(this.app.doc, tiles, coreCatalog, this.app.placeLib);
+    if ('error' in r) return this.app.toast(`Can't build up: ${r.error}`, true);
+    const n = r.placements.length;
+    const level = levelName(r.placements[0]!.z);
+    if (!this.app.run(n === 1 ? `Build up: a storey on ${level}` : `Build up: ${n} storeys`, r.command)) return;
+    const refused = r.refused.length ? ` (${r.refused.length} can't: ${r.refused[0]!.reason}${r.refused.length > 1 ? '; and more' : ''})` : '';
+    const built = n === 1 ? `A storey on ${level} over the ${coreCatalog.get(this.app.doc.classicStructure.tiles.find((t) => t.id === tiles.find((id) => !r.refused.some((x) => x.id === id)))?.tile ?? '')?.displayName ?? 'piece'}` : `${n} storeys built up`;
+    this.app.toast(r.wayUp ? `${built}${refused} · Ctrl+Z to undo` : `${built}${refused} · No way up yet: add a stair or ladder (Ways up)`, !!r.refused.length);
   }
 
   /** Shift+M: Mirror… (mirrorDialog.ts), the selection or half the map. */

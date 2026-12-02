@@ -957,3 +957,18 @@ new host draws the blade alone; a new client on an older host never sees `oh` (a
   `RECAP_SECONDS` (10) by source, `[attacker slot (-1: none), weapon, damage, hits, head hits]`, most first, at most six
   rows; each hit counts no more than they had left. Every client gets it (it rides the snapshot's events); only `s`'s
   shows it. Older clients ignore it.
+
+## 32. Shields that block (December 2026)
+
+docs/GUNPLAY_SPEC.md, "Shields that block". **`PROTOCOL_VERSION` stays 5**: optional fields an older client ignores.
+**`SNAPSHOT_BINARY_VERSION` 5 → 6** (the binary player record's mask gains bit 2048, no bytes; version 5 records are
+still read).
+
+| Field | Where | |
+|---|---|---|
+| `sb: 1` | `PlayerSnapshot` (public) | The worn shield is raised (the second trigger held: sim/offhand.ts `raisableShield`). Absent otherwise, dead or seated. Optional key in the deltas; mask bit 2048 in the binary record (a flag, no bytes). Receivers draw the shield raised in front |
+| `bl: 1` | `melee` event | The blow met the victim's shield (its damage cut by the shield's block). Receivers show the shield marker, no blood |
+
+The host decides every block (the shield is a hit shape in the sim, rewound with the body for lag compensation);
+clients predict only the raised shield's slower walk and the dropped sprint (game/prediction.ts). **An older client**
+on a new host draws the shield at the side and an ordinary hit; a new client on an older host never sees `sb` or `bl`.

@@ -181,6 +181,13 @@ same budget; new guns now grow the weapon table's chunk, not the menu's. A stati
 `sim/weaponTable.ts`, `weaponSets.ts`, `classes.ts`, `roulette.ts`, `items.ts` or `pickupRoll.ts` from a module the
 menu loads brings the table back.
 
+Shields that block (2026-12-02, `wip/shields-block`) went over by 0.7 kB: sim/hitbox.ts, sim/offhand.ts, the
+character animator and game/pairView.ts are on the menu's path. The shield's hit shape and ray test went to
+sim/shieldShape.ts (it puts its ray into hitbox.ts's `rayBody` with `useShieldRay` when the match loads), the
+first-person place, raise and bash to game/shieldView.ts, and the third-person raise and a blade's guard beside a
+shield to game/shieldArm3p.ts (the match's view installs them with `useShieldArm3p`; Character Select keeps the
+blade's older hold until "Melee weapons held like guns"). Menu: 809.8 kB gzip, main 809.4.
+
 Measure a change: `pnpm build && node tools/ci/bundle-budget.mjs`, and
 `node tools/perf/first-load.mjs [dist …]` for times (it serves each build the
 way the hub does and alternates runs between them).

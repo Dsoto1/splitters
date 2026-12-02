@@ -30,6 +30,7 @@ import type { VantageBoard, VantageKind } from './vantage.ts';
 import { simProfile } from '../sim/profile.ts';
 import { hasTag, type BotDifficulty, type BotProfile } from './profile.ts';
 import { fanPoints, isDoorway, solveThrow, turnAngle } from './tactics.ts';
+import { raisableShield } from '../sim/offhand.ts';
 import {
   ANTI_VEHICLE_SPLASH,
   ROADKILL_SPEED,
@@ -613,6 +614,9 @@ interface WatchPlan {
   dwell: number;
   peek: Vec3 | null;
 }
+
+/** A bot raises its shield (docs/GUNPLAY_SPEC.md "Shields that block") at a target this close (m); further off it runs. */
+export const SHIELD_RAISE_REACH = 25;
 
 export class BotBrain {
   state: BotState = 'roam';
@@ -2725,6 +2729,10 @@ export class BotBrain {
     // (its own cooldown, the heat bar); then the beam on the one held in the ice.
     const blast = held && held.def.alt?.ammo === 'heat' && held.def.alt.projectile?.status?.kind === 'freeze' ? held.def.alt : null;
     if (blast && pull && target && !target.frozen && held!.altReady !== false && horizontalDistance(me.pos, target.pos) < FREEZE_BLAST_REACH) buttons = (buttons & ~BUTTON_FIRE) | BUTTON_ALT;
+    // A shield on the off arm (the shield in hand, or beside a blade with no second trigger of its own: sim/offhand.ts):
+    // raised in front while closing on a target within SHIELD_RAISE_REACH (rounds at its face mostly stop there), down
+    // further off to sprint. Swings still go while it is up.
+    if (held && target && !(buttons & BUTTON_ALT) && horizontalDistance(me.pos, target.pos) < SHIELD_RAISE_REACH && raisableShield(held.def, view.inventory.map((w) => w.def))) buttons |= BUTTON_ALT;
     // Dry up close: punch or kick (quick melee) rather than click an empty gun.
     if (target && held && held.def.kind !== 'melee' && !held.def.projectile?.disc && held.def.magazine > 0 && held.mag === 0 && held.reserve === 0 && horizontalDistance(me.pos, target.pos) < 2 && (tick + this.phase) % 12 === 0) {
       buttons |= BUTTON_MELEE;

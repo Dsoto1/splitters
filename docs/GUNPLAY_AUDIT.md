@@ -500,7 +500,7 @@ The JSON was re-run on 2026-11-17 with arms as their own zone (0.9×): of the id
 | Freeze Ray | special | auto 1200 · heat | 34/34/–/– | 1.65 / 1.65 / – | .80 / .80 / – | 3.30 / 3.30 / – | as ideal | as ideal | 0 | 317 | never overheats | – | 0 |
 | Flamethrower | special | auto 1200 · 100 | 9 at 5 m, – past ~9 m | – | – | – | – | – | 0 | 383 | 1850 / 1850 | – | 50 / 27.5 / 64 |
 | Goo Gun | special | auto 300 · 20 | 7/7/–/– | 1.58 / 2.33 / – | as body | 2.78 / 3.53 / – | as ideal | as ideal | 0 | 283 | 1267 / 1267 | – | 0 |
-| Bubble Blaster | special | auto 164 · 6 | 3/–/–/– | 2.75 / – | 2.80 / – | 5.55 / – | as ideal | as ideal | 0 | 317 | 1350 / 1350 | – | 0 |
+| Acid Blaster | special | auto 164 · 6 | 3/–/–/– | 2.75 / – | 2.80 / – | 5.55 / – | as ideal | as ideal | 0 | 317 | 1350 / 1350 | – | 0 |
 | Singularity Cannon | special | semi 40 · 1 | 2/–/–/– | 6.40 / – | as body | – | as ideal | as ideal | 0 | 550 | – / 1850 | – | 0 |
 | Oil Slicker | special | auto 360 · 12 | no damage (a slick) | – | – | – | – | – | 0 | 283 | 1183 / 1183 | – | 0 |
 
@@ -532,7 +532,7 @@ destructibles, patrolling range troopers and the lobby's bots as moving humanoid
 behind the firing line (x -12 and -15, z -22 to 22, every 4 m, respawning in 5 s like the front rack): Hand Cannon,
 Machine Pistol, Sawed-Off, Auto Shotgun, Grenade Launcher, Railgun, Plasma Rifle, Pulse Pistol, Laser Rifle, Nailgun,
 Flak Cannon, Guided Rocket; Swarm Launcher, Blast Rockets, Disc Launcher, Arc Caster, Freeze Ray, Flamethrower, Goo
-Gun, Bubble Blaster, Oil Slicker, Singularity Cannon, Flare Gun, Gilded Pistol. Every gun of the arsenal is now within
+Gun, Acid Blaster, Oil Slicker, Singularity Cannon, Flare Gun, Gilded Pistol. Every gun of the arsenal is now within
 a few steps of the spawns. The map description says so. `validate-map`: 0 issues.
 
 **Still missing (larger; listed, not done):**
