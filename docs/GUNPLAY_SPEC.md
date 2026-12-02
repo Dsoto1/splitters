@@ -2769,7 +2769,8 @@ Owner's lead, 2026-11-30: "we should allow the player to actually block things (
   the shooter's hit marker is the shield marker; a melee blow on a shield likewise (`bl` on the melee event). Calm
   under Reduce flashing as every impact is.
 - **Tests:** packages/shared/test/shieldBlock.test.ts (front blocked, side and behind not, splash not, riot above
-  wooden, pellets, melee, the raised shape and speed, bots raise it).
+  wooden, pellets, melee, the raised shape and speed, bots raise it). Pictures: docs/pictures/shields-fp.png,
+  shields-bash.png, shields-fp-blades.png, shields-tp.png.
 - **Owner decisions taken with the recommended option** (2026-12-02): the shield wins whenever its face is met (no
   chance roll); blocked hits also stagger less; the Spear keeps its throw rather than a raise; raising is allowed
   beside a blade only when the blade has no alt of its own.
