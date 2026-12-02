@@ -53,6 +53,9 @@ export class Placing {
     if (this.app.tool.kind === 'setpiece' && this.app.hoverCell) {
       const [x, y, z] = this.app.hoverCell;
       this.app.pieces.placeSetPiece(this.app.tool.piece, x, y, z);
+    } else if (this.app.tool.kind === 'tile' && this.app.buildUpHover) {
+      // Build up (a Room picked, over a piece that can take a storey): that storey, its sides copied from below.
+      this.app.edits.buildUp([this.app.buildUpHover.below.id]);
     } else if (this.app.tool.kind === 'tile' && this.app.hoverCell) {
       const [x, y, z] = this.app.hoverCell;
       const placed = placeTileCommand(this.app.doc, this.app.tool.tile, x, y, z, this.app.rotation);
