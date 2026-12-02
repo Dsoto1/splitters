@@ -146,7 +146,7 @@ describe('Add supports', () => {
     const d = cliff();
     const slab = MapEntity.parse({ id: 'slab', kind: 'block', position: [6, 2, 0], size: [10, 0.5, 6] });
     const deck = MapEntity.parse({ id: 'deck', kind: 'block', position: [10, -4, 0], size: [4, 0.4, 8] });
-    const doc = { ...d, entities: [slab, deck] };
+    const doc = { ...d, classicStructure: { ...d.classicStructure, tiles: [] }, entities: [slab, deck] };
     const after = applyCommand(doc, ok(addSupportsCommand(doc, { tiles: [], entities: ['slab'] }, { style: 'concrete' })).command);
     const posts = named(added(after, doc), SUPPORT_NAMES.post);
     expect(posts.length).toBeGreaterThan(0);
@@ -176,7 +176,7 @@ describe('Add supports', () => {
     const shipped = builtInSetPieces();
     const lib: SetPieceLibrary = { pieces: new Map([...shipped.pieces, [def.id, SetPieceDefinition.parse(def)]]), packs: shipped.packs };
     const d = cliff();
-    const doc = { ...d, setPieces: [{ id: 'hut', piece: def.id, x: 0, y: 0, z: 0, rotation: 0 }] } as MapDocument;
+    const doc = { ...d, classicStructure: { ...d.classicStructure, tiles: [] }, setPieces: [{ id: 'hut', piece: def.id, x: 0, y: 0, z: 0, rotation: 0 }] } as MapDocument;
     const r = ok(addSupportsCommand(doc, { tiles: [], entities: [], setPieces: ['hut'] }, {}, undefined, lib));
     const posts = named(added(applyCommand(doc, r.command), doc), SUPPORT_NAMES.post);
     expect(posts.length).toBeGreaterThanOrEqual(4);

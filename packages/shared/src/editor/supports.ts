@@ -125,8 +125,8 @@ function inFootprint(b: WorldBox, x: number, z: number, pad = 0): boolean {
   return x >= bb.min[0] - pad && x <= bb.max[0] + pad && z >= bb.min[2] - pad && z <= bb.max[2] + pad;
 }
 
-/** A block of `size` whose long axis runs between two points (m); tilted by pitch or roll at most 45° (the rest: the block lies along the other axis). */
-function strut(a: readonly [number, number, number], b: readonly [number, number, number], width: number, along: 'x' | 'z'): { position: [number, number, number]; size: [number, number, number]; pitch?: number; roll?: number } {
+/** A block (position, size, tilt) whose long axis runs between two points (m); tilted by pitch or roll at most 45° (the rest: the block lies along the other axis). */
+export function strutBlock(a: readonly [number, number, number], b: readonly [number, number, number], width: number, along: 'x' | 'z'): { position: [number, number, number]; size: [number, number, number]; pitch?: number; roll?: number } {
   const mid: [number, number, number] = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2];
   const dh = along === 'x' ? b[0] - a[0] : b[2] - a[2];
   const dy = b[1] - a[1];
@@ -311,7 +311,7 @@ export function addSupportsCommand(
         const h0 = along(p) + dir * (style.post / 2);
         const from: [number, number, number] = axis === 'x' ? [h0, under - k, p.z] : [p.x, under - k, h0];
         const to: [number, number, number] = axis === 'x' ? [h0 + dir * k, under, p.z] : [p.x, under, h0 + dir * k];
-        const s = strut(from, to, style.brace, axis);
+        const s = strutBlock(from, to, style.brace, axis);
         block(SUPPORT_NAMES.brace, s.position, s.size, style.braceMaterial, { pitch: s.pitch, roll: s.roll });
         braceCount++;
       }
@@ -324,7 +324,7 @@ export function addSupportsCommand(
         const u1 = along(b) - style.post / 2;
         const at = (u: number, y: number): [number, number, number] => (axis === 'x' ? [u, y, a.z] : [a.x, y, u]);
         for (const [p0, p1] of [[at(u0, lo), at(u1, hi)], [at(u0, hi), at(u1, lo)]] as const) {
-          const s = strut(p0, p1, style.brace, axis);
+          const s = strutBlock(p0, p1, style.brace, axis);
           block(SUPPORT_NAMES.brace, s.position, s.size, style.braceMaterial, { pitch: s.pitch, roll: s.roll });
           braceCount++;
         }
