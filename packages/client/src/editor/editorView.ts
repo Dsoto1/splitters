@@ -503,6 +503,42 @@ export class EditorView {
    * Top bar Overlaps: highlight coplanar overlaps (faces of two pieces in the same plane, where only
    * one look draws) in magenta, lifted a little off the face and drawn over everything. Null hides it.
    */
+  /** Red marks on the tile ghost's steps where headroom fails (ghostWhy.ts ghostHeadroom; null: none). */
+  setHeadroomMarks(points: readonly (readonly [number, number, number])[] | null): void {
+    const key = points ? points.map((p) => p.join(',')).join(';') : '';
+    if (key === this.headroomKey) return;
+    this.headroomKey = key;
+    this.headroomMarks?.dispose();
+    this.headroomMarks = undefined;
+    if (!points?.length) return;
+    const positions: number[] = [];
+    const indices: number[] = [];
+    const r = 0.22;
+    for (const [x, y, z] of points) {
+      const base = positions.length / 3;
+      positions.push(x - r, y + 0.04, z - r, x + r, y + 0.04, z - r, x + r, y + 0.04, z + r, x - r, y + 0.04, z + r);
+      indices.push(base, base + 1, base + 2, base, base + 2, base + 3);
+    }
+    const mesh = new Mesh('edHeadroomMarks', this.scene);
+    const vd = new VertexData();
+    vd.positions = positions;
+    vd.indices = indices;
+    vd.applyToMesh(mesh);
+    const mat = new StandardMaterial('edHeadroomMat', this.scene);
+    mat.diffuseColor = Color3.Black();
+    mat.emissiveColor = Color3.FromHexString('#ff3b30');
+    mat.specularColor = Color3.Black();
+    mat.disableLighting = true;
+    mat.backFaceCulling = false;
+    mat.alpha = 0.85;
+    mesh.material = mat;
+    mesh.renderingGroupId = 1;
+    mesh.isPickable = false;
+    this.headroomMarks = mesh;
+  }
+  private headroomMarks: Mesh | undefined;
+  private headroomKey = '';
+
   setOverlaps(spots: readonly { corners: readonly (readonly number[])[]; normal: readonly number[] }[] | null): void {
     this.overlaps?.dispose();
     this.overlaps = undefined;

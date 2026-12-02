@@ -1,6 +1,6 @@
 // MapMaker phase 0 quick wins in shared code: level names, validation wording and the issues list's one-click fixes.
 import { describe, expect, it } from 'vitest';
-import { applyCommand, issueFix, levelName, newMapDocument, validateMap, type MapDocument } from '../src/index.ts';
+import { MapEntity, STAIR_HEADROOM, applyCommand, ghostHeadroom, issueFix, levelName, newMapDocument, validateMap, type MapDocument } from '../src/index.ts';
 
 /** A 3 × 3 block of rooms at Ground, no spawns or pickups. */
 function rooms(): MapDocument {
@@ -57,5 +57,18 @@ describe('MapMaker phase 0 quick wins', () => {
 
   it('has no fix where there is no one answer', () => {
     expect(issueFix(rooms(), { code: 'tile.overlap', message: '' })).toBeNull();
+  });
+
+  it('measures a stair ghost\'s headroom live: clear in the open, red marks under a low slab', () => {
+    const d0 = newMapDocument('Stairs');
+    const d = { ...d0, classicStructure: { ...d0.classicStructure, tiles: [] }, entities: [] } as MapDocument;
+    expect(ghostHeadroom(d, 'core.stairs', 0, 0, 0, 0)).toBeNull();
+    // No steps: nothing to say.
+    expect(ghostHeadroom(d, 'core.room', 0, 0, 0, 0)).toBeNull();
+    const low = { ...d, entities: [MapEntity.parse({ id: 'slab_low', kind: 'block', position: [0, 2.2, 0], size: [16, 0.3, 16] })] };
+    const r = ghostHeadroom(low, 'core.stairs', 0, 0, 0, 0)!;
+    expect(r.note.tone).toBe('warn');
+    expect(r.note.text).toContain(STAIR_HEADROOM.toFixed(2));
+    expect(r.low.length).toBeGreaterThan(0);
   });
 });
