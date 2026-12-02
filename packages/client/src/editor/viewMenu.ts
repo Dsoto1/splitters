@@ -52,7 +52,7 @@ export class ViewMenu {
     menu.append(menuHeading('See-through ground'));
     for (const [mode, label, title] of GLASS_MODES) {
       const item = menuItem(`ed-glass-${mode}`, label, { checkbox: true, title, onClick: () => this.setGlassMode(mode) });
-      setChecked(item, mode === this.app.view.glassMode);
+      setChecked(item, mode === 'auto');
       menu.append(item);
     }
     // Time of day (MapMaker phase 0: here, not the top bar): the map's own time, as Map settings sets it (one undo step).
