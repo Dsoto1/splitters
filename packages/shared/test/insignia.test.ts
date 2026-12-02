@@ -66,7 +66,7 @@ describe('Army bots go by rank', () => {
     expect(nameRank(botNameFor('core.azuresentinel', none))).toBeNull();
     expect(botNameFor('core.ember', none)).toBe('Flt. Lt. Ember');
     expect(botNameFor('core.stealthop', none)).toBe('Stealth Operative');
-    expect(botNameFor('core.chimpanzee', none)).toBe('Chester Knuckleby');
+    expect(botNameFor('core.chimpanzee', none)).toBe('Swat Team Ziggy');
   });
 });
 

@@ -178,6 +178,9 @@ export const MIGRATIONS: ReadonlyMap<number, Migration> = new Map<number, Migrat
   // data is valid as is. The bump is for the other direction: an older build refuses a v58 map outright instead of
   // failing on an entity it has never heard of.
   [57, (doc) => ({ ...doc })],
+  // v58 -> v59: the map's indoor bed (map/ambience.ts, "Interiors sound like interiors"): an optional `indoorAmbience`.
+  // v58 data is valid as is (absent: no indoor bed); the bump is so an older build refuses a map naming a bed it doesn't know.
+  [58, (doc) => ({ ...doc })],
 ]);
 
 /** v50 -> v51: the `categories` pairs become one `category` (none when there were none). */

@@ -1,6 +1,6 @@
 {
   "format": "tiletrigger.map",
-  "formatVersion": 58,
+  "formatVersion": 59,
   "metadata": {
     "id": "st_johns",
     "name": "St. Jasper's Military Academy",
@@ -22,11 +22,11 @@
     ],
     "release": {
       "mapId": "m_i6w6tykeiy3hiuzv",
-      "versionId": "v_5yz5vrq6wp63yelg",
-      "revision": 90,
-      "contentHash": "sha256:a05e07ac7b7d450c306e8f68daefca83e2c25eba2217f742dfc12b06a7db8683",
-      "schemaVersion": 58,
-      "releasedAt": "2026-12-01T18:23:36.852Z"
+      "versionId": "v_blv3dlznxgsahkb7",
+      "revision": 89,
+      "contentHash": "sha256:86572171f327ff0b19004a59c1c3c79c3f152ad978847a2e9a3533053b10c01e",
+      "schemaVersion": 59,
+      "releasedAt": "2026-12-02T01:11:08.160Z"
     },
     "category": "modern"
   },
@@ -18618,21 +18618,7 @@
       "tint": null
     },
     {
-      "id": "prop_xzhtjeqvso",
-      "position": [
-        20.9,
-        -4,
-        63.5
-      ],
-      "kind": "prop",
-      "model": "kit.shelf.gondola",
-      "yaw": 1.571,
-      "scale": 1,
-      "solid": true,
-      "tint": null
-    },
-    {
-      "id": "prop_gybkzirors",
+      "id": "prop_szw2ichqja",
       "kind": "prop",
       "position": [
         24,
@@ -18641,6 +18627,20 @@
       ],
       "model": "kit.shelf.gondola",
       "yaw": 0,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_e3vso01181",
+      "kind": "prop",
+      "position": [
+        20.9,
+        -4,
+        63.5
+      ],
+      "model": "kit.shelf.gondola",
+      "yaw": 1.571,
       "scale": 1,
       "solid": true,
       "tint": null
@@ -20886,6 +20886,7 @@
   },
   "weaponSet": "military",
   "ambience": "campus",
+  "indoorAmbience": "hall",
   "dependencies": [],
   "setPieces": [
     {
@@ -22490,7 +22491,7 @@
       "mirror": false
     },
     {
-      "id": "setpiece_bbuv89ypkf",
+      "id": "setpiece_r7pdmpocbj",
       "piece": "setpiece.chapel_aisle",
       "x": -2,
       "y": 9,
@@ -22505,7 +22506,7 @@
       }
     },
     {
-      "id": "setpiece_gtbk1byz6x",
+      "id": "setpiece_j8ssfkn9cl",
       "piece": "setpiece.chapel_aisle",
       "x": -1,
       "y": 9,
@@ -22520,7 +22521,7 @@
       }
     },
     {
-      "id": "setpiece_k29t7d2g3g",
+      "id": "setpiece_u4xh1xzwej",
       "piece": "setpiece.chapel_aisle",
       "x": 0,
       "y": 9,
@@ -22534,7 +22535,7 @@
       }
     },
     {
-      "id": "setpiece_pn6rzajeqs",
+      "id": "setpiece_ixnkm9jnc3",
       "piece": "setpiece.chapel_aisle",
       "x": 1,
       "y": 9,
@@ -22549,7 +22550,7 @@
       }
     },
     {
-      "id": "setpiece_o8q4qrdy88",
+      "id": "setpiece_t926jsj89f",
       "piece": "setpiece.chapel_narthex_wide",
       "x": -3,
       "y": 6,
@@ -22558,7 +22559,7 @@
       "mirror": false
     },
     {
-      "id": "setpiece_qk8hjmiv9v",
+      "id": "setpiece_8l3pbbkofw",
       "piece": "setpiece.chapel_aisle",
       "x": 1,
       "y": 6,
@@ -22573,7 +22574,7 @@
       }
     },
     {
-      "id": "setpiece_6kbjv7tmgo",
+      "id": "setpiece_bejemf231v",
       "piece": "setpiece.chapel_aisle",
       "x": 2,
       "y": 9,
@@ -22588,7 +22589,7 @@
       }
     },
     {
-      "id": "setpiece_tzesz1tm14",
+      "id": "setpiece_sw93dt9k9w",
       "piece": "setpiece.chapel_aisle",
       "x": 2,
       "y": 8,
@@ -22602,7 +22603,7 @@
       }
     },
     {
-      "id": "setpiece_tkj1mx47vt",
+      "id": "setpiece_14fz90a1ad",
       "piece": "setpiece.chapel_aisle",
       "x": 2,
       "y": 7,
@@ -22617,7 +22618,7 @@
       }
     },
     {
-      "id": "setpiece_hdartmumun",
+      "id": "setpiece_qcmr8d99iy",
       "piece": "setpiece.chapel_aisle",
       "x": 2,
       "y": 6,
@@ -22632,7 +22633,7 @@
       }
     },
     {
-      "id": "setpiece_bpszi0802r",
+      "id": "setpiece_plhwwp78pq",
       "piece": "setpiece.stair_down_bay",
       "x": 3,
       "y": 7,
@@ -22641,7 +22642,7 @@
       "mirror": false
     },
     {
-      "id": "setpiece_wr0tfbxcdn",
+      "id": "setpiece_42z75n9xtv",
       "piece": "setpiece.admin_bay",
       "x": 4,
       "y": 7,

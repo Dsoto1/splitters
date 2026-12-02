@@ -121,8 +121,8 @@ describe('engines and ambience', () => {
     const bed = new AmbienceBed(player, { classicStructure: { theme: 'core.forest' }, backdrop: { sky: 'clear', scenery: 'hills' } });
     expect(bed.id).toBe('ambience.nature');
     expect(SOUNDS[bed.id!]?.lazy).toBe(true);
-    bed.update(null, 0, 0);
-    bed.update(null, 0, 16);
+    bed.update(null, 0, 0, 0);
+    bed.update(null, 0, 0, 16);
     expect(started).toHaveLength(1);
     expect(started[0]!.at).toBeUndefined();
     expect(bed.playing).toBe(true);
@@ -131,7 +131,7 @@ describe('engines and ambience', () => {
     bed.stop();
     expect(live[0]!.stopped).toBe(true);
     const none = new AmbienceBed(player, { classicStructure: { theme: 'core.prototype' } });
-    none.update(null, 0, 0);
+    none.update(null, 0, 0, 0);
     expect(none.id).toBeNull();
     expect(started).toHaveLength(1);
   });

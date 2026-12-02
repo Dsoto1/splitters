@@ -195,10 +195,10 @@ describe("Character Select's groups", () => {
     // The famous real people by their real names (owner, 2026-11-28).
     expect(famous.map((id) => getLook(id).name)).toEqual(['Genghis Khan', 'Julius Caesar', 'George Washington', 'Benjamin Franklin', 'Abraham Lincoln', 'Nikola Tesla', 'Theodore Roosevelt', 'Winston Churchill', 'George S. Patton', 'Albert Einstein']);
     expect(getLook('core.shaka').name).toBe('Shaka Mpande');
-    // The vikings first, Einstein last (the save of 2026-11-29); every Historical character in the row's own list.
+    // The vikings first, Lt. Percival Thornbury (the Royal Engineers officer) last (the save of 2026-12-01); every Historical character in the row's own list.
     const pickable = historical.filter((id) => PICKABLE_LOOKS.some((l) => l.id === id));
     expect(pickable[0]).toBe('core.vikingf');
-    expect(pickable.at(-1)).toBe('core.einstein');
+    expect(pickable.at(-1)).toBe('core.royalengineer');
     // Historical stays next to Legends (owner, 2026-11-27), now before it: …, Historical, Legends, Otherworldly, Horrors (2026-11-29).
     expect(sections.findIndex((s) => s.id === 'legends')).toBe(sections.findIndex((s) => s.id === 'historical') + 1);
   });
@@ -251,7 +251,7 @@ describe("Character Select's groups", () => {
     expect(CORE_LOOKS.some((l) => l.id === 'core.raccoonhacker')).toBe(false);
     expect(RETIRED_LOOKS['core.raccoonhacker']).toBe('core.bandit');
     expect(validLookId('core.raccoonhacker')).toBe('core.bandit');
-    expect(getLook('core.bandit').name).toBe('Rascal McGraw');
+    expect(getLook('core.bandit').name).toBe('Bandit');
     expect(characterTier(getLook('core.bandit'))).toBe('core');
   });
 
@@ -262,10 +262,10 @@ describe("Character Select's groups", () => {
     expect(sections.map((s) => s.id)).not.toContain(EXPERIMENTAL_SECTION);
     // Owner, 2026-11-29 (prenotes): Pip to Newt's place with Buster on her right; Ace and Corvin; Coach, Chad, Axel; the lions.
     const animals = sections.find((s) => s.id === 'animals')!.looks.map((l) => l.name);
-    expect(animals.slice(0, 14)).toEqual(['Rocket Nutley', 'Rowdy Gnashwell', 'Rufus Boomtown', 'Ollie Hootman', 'Barnaby Burrows', 'Rascal McGraw', 'Newt Calloway', 'Pip Quickfoot', 'Buster Haymaker', 'Ace Featherstone', 'Corvin Blackquill', 'Coach Hank Shelton', 'Chad Ribbington', 'Axel Gainz']);
+    expect(animals.slice(0, 14)).toEqual(['Rocket Nutley', 'Rowdy Gnashes', 'Rufus Baboom', 'Ollie Hooter', 'Badge Burrows', 'Bandit', 'D-Newts', 'Pip Quickfoot', 'Buster Haymaker', 'Ace Featherstone', 'Corvin Blackquill', 'Coach Hank Shelton', 'Chad Ribbington', 'Axel Gainz']);
     expect(animals.slice(animals.indexOf('Cyber Lion'), animals.indexOf('Cyber Lion') + 2)).toEqual(['Cyber Lion', 'Kesi Tallgrass']);
     // Display names only: the ids are unchanged.
-    expect(getLook('core.baboon').name).toBe('Rufus Boomtown');
-    expect(getLook('core.warlord').name).toBe('Newt Calloway');
+    expect(getLook('core.baboon').name).toBe('Rufus Baboom');
+    expect(getLook('core.warlord').name).toBe('D-Newts');
   });
 });

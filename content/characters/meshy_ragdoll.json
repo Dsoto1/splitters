@@ -3,7 +3,7 @@
   "kind": "character",
   "use": "player",
   "order": 239,
-  "name": "Patchwork Polly",
+  "name": "Polly",
   "look": "core.ragdoll",
   "group": "toys",
   "blood": "spirit",

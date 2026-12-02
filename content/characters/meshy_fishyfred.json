@@ -3,7 +3,7 @@
   "kind": "character",
   "use": "player",
   "order": 118,
-  "name": "Fishy Fred",
+  "name": "Fred",
   "look": "core.fishyfred",
   "group": "animals",
   "blood": "red",

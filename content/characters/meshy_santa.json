@@ -3,7 +3,7 @@
   "kind": "character",
   "use": "player",
   "order": 287,
-  "name": "Kris Kringleton",
+  "name": "Kringleton",
   "look": "core.santa",
   "group": "holiday",
   "blood": "red",

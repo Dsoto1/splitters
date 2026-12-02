@@ -3,7 +3,7 @@
   "kind": "character",
   "use": "player",
   "order": 290,
-  "name": "Chilly Flakesworth",
+  "name": "Chilly Flakes",
   "look": "core.snowman",
   "group": "holiday",
   "blood": "spirit",

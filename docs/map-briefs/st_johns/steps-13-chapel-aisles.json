@@ -1,5 +1,5 @@
 {
-  "$comment": "St. Jasper's chapel aisles (the owner, 2026-12-01: the lean-to is the side aisle; in by the aisles, the sacristy off the left aisle's end; OWNER_BRIEF photo 21 and 'How the chapel is laid out inside'). The ordered MapMaker steps as the driver replays them (Import; select and the set piece inspector's options; the palette's search, a click in the 3D view, the inspector's X / Y / Level, Face and options; Export). Ids are the map's; replay without ?test=1.",
+  "$comment": "St. Jasper's chapel aisles (the owner, 2026-12-01: the lean-to is the side aisle; in by the aisles, the sacristy off the left aisle's end; OWNER_BRIEF photo 21 and 'How the chapel is laid out inside'). The ordered MapMaker steps as the driver replays them (Import; select and the set piece inspector's options; the palette's search, a click in the 3D view, the inspector's X / Y / Level, Face and options; Export). Ids are the map's; replay without ?test=1. Replayed on map format 59 (2026-12-02): options for pieces the steps place are set as they are placed.",
   "steps": [
     {
       "op": "option",
@@ -80,9 +80,9 @@
       "z": 0,
       "options": {
         "form": "enclosed",
-        "ends": "east_door"
+        "ends": "east"
       },
-      "what": "Left (north) aisle (-2, 9), turned to face north: a door in its west end (its own east end, turned)",
+      "what": "Left (north) aisle (-2, 9), turned to face north: its west end walled (its own east end, turned)",
       "facing": "180"
     },
     {
@@ -121,9 +121,10 @@
       "z": 0,
       "options": {
         "form": "enclosed",
-        "ends": "west"
+        "room": "organ",
+        "ends": "open"
       },
-      "what": "Left aisle (1, 9) along the chancel to the sacristy's door, walled at its east end",
+      "what": "Left (1, 9): the organ chamber beside the chancel, in line with the left aisle, open at both ends: from the left aisle on to the back hallway",
       "facing": "180"
     },
     {
@@ -149,31 +150,10 @@
     },
     {
       "op": "option",
-      "id": "setpiece_bbuv89ypkf",
-      "name": "ends",
-      "value": "east",
-      "what": "Left aisle (-2, 9): its west end walled (turned: its own east end)"
-    },
-    {
-      "op": "option",
       "id": "setpiece_etu8yuhufq",
       "name": "ends",
       "value": "open",
       "what": "Right aisle (0, 6): its east end open, on to the way out"
-    },
-    {
-      "op": "option",
-      "id": "setpiece_pn6rzajeqs",
-      "name": "room",
-      "value": "organ",
-      "what": "Left (1, 9): the organ chamber beside the chancel, in line with the left aisle"
-    },
-    {
-      "op": "option",
-      "id": "setpiece_pn6rzajeqs",
-      "name": "ends",
-      "value": "open",
-      "what": "The organ chamber open at both ends: from the left aisle, on to the back hallway"
     },
     {
       "op": "option",

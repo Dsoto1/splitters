@@ -1,0 +1,11 @@
+{
+  "$comment": "Interiors sound like interiors (QUEUE Features, owner 2026-12-01 \"a and b\"; map format v59): St. Jasper's buildings get an indoor bed. The ordered MapMaker steps, as the MapMaker driver replays them (Import maps/st_johns.json; the top bar's title for Map properties; Time of day and weather → Indoors; Export back). Under a roof the Campus bed fades down to a sixth and the Hall bed fades in over about a second; every shot, step and impact under a roof rings in its room's echo whatever is picked here.",
+  "steps": [
+    {
+      "op": "select",
+      "id": "ed-ambience-indoor",
+      "value": "hall",
+      "what": "Map properties → Time of day and weather → Indoors: Hall (big quiet room, vents), in place of None (the old stone halls, classrooms, refectory and chapel: a big room's air)"
+    }
+  ]
+}
