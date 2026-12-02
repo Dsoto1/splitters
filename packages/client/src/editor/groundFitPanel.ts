@@ -41,3 +41,23 @@ export function groundFitSection(app: EditorApp): HTMLElement {
 export function groundFitRebedNote(n: number): string {
   return n ? `; ${n} prop${n === 1 ? '' : 's'} on it re-bedded` : '';
 }
+
+/**
+ * The inspector's Build section for any selection (MapMaker phase 0): Add supports… under hanging floors and Add
+ * ceiling… on any tile, set piece or blocks (buildPartsDialog.ts), beside the Ground section's Fit and Settle.
+ */
+export function buildPartsSection(app: EditorApp): HTMLElement {
+  const box = document.createElement('div');
+  box.className = 'ed-build-parts-section';
+  const supports = button('Add supports…', () => app.edits.addSupports());
+  supports.id = 'ed-add-supports';
+  supports.title = 'Posts, beams, braces and footings under the hanging part of the selected floors, down to the ground or the floor below (one group, one undo step)';
+  const ceiling = button('Add ceiling…', () => app.edits.addCeiling());
+  ceiling.id = 'ed-add-ceiling';
+  ceiling.title = 'A roof, skylight, beamed roof or vault over the selection: tiles take it as their Ceiling option, set pieces and blocks get it built at the top of their walls (one undo step)';
+  const buttons = document.createElement('div');
+  buttons.className = 'buttons';
+  buttons.append(supports, ceiling);
+  box.append(small('Build'), buttons);
+  return box;
+}

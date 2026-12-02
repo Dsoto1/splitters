@@ -24,6 +24,7 @@ import {
   terrainRaycast,
   tileAt,
   tileGhostCheck,
+  ghostHeadroom,
   turnLabel,
   zoneNote as zoneGhostNote,
   type GhostEntityKind,
@@ -278,6 +279,20 @@ export class Hover {
     return best?.id ?? null;
   }
 
+  /** The cells built on the level being edited (tiles and set pieces' parts), worked out once per document version and level. */
+  private builtCells: { key: string; cells: Set<string> } | null = null;
+
+  /** Whether a piece stands on the level being edited in the cell under a point (the automatic see-through ground). */
+  builtNear(p: { x: number; z: number }, cellSize: number): boolean {
+    const key = `${this.app.history.revision}:${this.app.level}`;
+    if (this.builtCells?.key !== key) {
+      const cells = new Set<string>();
+      for (const t of this.app.viewDoc.classicStructure.tiles) for (const c of placementCells(t) ?? []) if (c[2] === this.app.level) cells.add(`${c[0]},${c[1]}`);
+      this.builtCells = { key, cells };
+    }
+    return this.builtCells.cells.has(`${Math.round(p.x / cellSize)},${Math.round(p.z / cellSize)}`);
+  }
+
   // ---------------------------------------------------------------- hover / drag
 
   updatePointer(clientX: number, clientY: number): void {
@@ -285,6 +300,9 @@ export class Hover {
     this.app.ray = this.app.view.pointerRay(clientX, clientY);
     this.app.pointerAt = { x: clientX, y: clientY };
     this.app.hoverPoint = this.app.view.pickPlane(clientX, clientY, this.app.level * levelHeight);
+    // Automatic see-through ground: on where a storey built on the level being edited is under the ground at the
+    // pointer (a hillside building). Open ground alone never turns it on: spawns and props there go on the ground.
+    this.app.view.glassPointer(this.app.hoverPoint && this.builtNear(this.app.hoverPoint, cellSize) ? this.app.hoverPoint : null);
     // The ground as shown (kept under the floors), not the document's own: under a floor that stands on a hill, the
     // ground as made is inside the floor, out of sight.
     const t = this.app.shownGround;
@@ -368,6 +386,8 @@ export class Hover {
     };
     /** A card of its own (Structure paint's layers): its HTML, in place of the title and lines. */
     let html: string | null = null;
+    // The tile ghost's headroom marks: set again below while a tile with steps is over a cell.
+    if (this.app.tool.kind !== 'tile' || !this.app.hoverCell) this.app.view.setHeadroomMarks(null);
     if (at && !this.app.input.drag && !this.app.looking) {
       const g = this.app.pieceHover;
       if (this.app.tool.kind === 'paint' && (this.app.hoverFace || this.app.hoverPoint)) {
@@ -404,6 +424,10 @@ export class Hover {
           const check = this.tileGhost(this.app.tool.tile, [this.app.hoverCell[0], this.app.hoverCell[1], this.app.level]);
           const why = checkNote(check) ?? zoneGhostNote(this.app.doc, this.app.hoverCell[0] * this.app.doc.classicStructure.cellSize, this.app.hoverCell[1] * this.app.doc.classicStructure.cellSize);
           if (why) marks.set(lines.push(`${why.tone === 'bad' ? '✗' : 'ℹ'} ${why.text}`) - 1, why.tone === 'bad' ? 'bad' : 'note');
+          // Live stair headroom (ghostWhy.ts ghostHeadroom): where its steps are too low, marked red on the ghost.
+          const head = check.ok ? this.tileHeadroom(this.app.tool.tile, [this.app.hoverCell[0], this.app.hoverCell[1], this.app.level]) : null;
+          if (head) marks.set(lines.push(`⚠ ${head.note.text}`) - 1, 'warn');
+          this.app.view.setHeadroomMarks(head?.low ?? null);
           tone = check.ok ? 'place' : 'bad';
         }
       } else if (this.app.tool.kind === 'edge' && this.app.paint.hoverEdge) {
@@ -610,6 +634,14 @@ export class Hover {
     return this.tileGhostAt.check;
   }
   tileGhostAt: { at: string; check: PlacementCheck } | null = null;
+
+  /** The tile tool's ghost's stair headroom (ghostWhy.ts ghostHeadroom), once per tile, cell, turn and document version. */
+  tileHeadroom(tile: string, cell: [number, number, number]): ReturnType<typeof ghostHeadroom> {
+    const at = `${tile}:${cell.join(',')}:${this.app.rotation}:${this.app.history.revision}`;
+    if (this.headroomAt?.at !== at) this.headroomAt = { at, r: ghostHeadroom(this.app.viewDoc, tile, cell[0], cell[1], cell[2], this.app.rotation) };
+    return this.headroomAt.r;
+  }
+  private headroomAt: { at: string; r: ReturnType<typeof ghostHeadroom> } | null = null;
 
   /**
    * The note beside the pointer for the entity tools (spawns, pickups, props, vehicles, NPCs, objects): nothing under

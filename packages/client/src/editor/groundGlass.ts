@@ -17,15 +17,18 @@ import { CreateGround } from '@babylonjs/core/Meshes/Builders/groundBuilder';
  * MapMaker: building below ground (QUEUE Features; owner, 2026-11-19: "unable to see the actual tunnel layout under
  * terrain"). While a level below the ground is edited, the ground turns to a faint glass, and a clear cut-away circle
  * follows the pointer where its ray meets the ground, so buried pieces, the ghost and the cells taken show through.
- * Back on Ground (or above) the terrain returns as it was. MapMaker only: play never draws it.
+ * Back on Ground (or above) the terrain returns as it was. MapMaker only: play never draws it. MapMaker phase 0: also
+ * on a level at or above Ground whose floor is under the ground where the pointer is (a storey dug into a hillside),
+ * and a View menu switch (Automatic, Always, Off) overrides it (EditorView.glassMode).
  *
  * Steady (no pulsing or flicker): nothing here changes but where the circle is (docs/LOOK.md, "Reduce flashing").
  */
 
 /** How see-through the ground is below ground level (its paint still reads, faintly). */
 export const GLASS_ALPHA = 0.22;
-/** The cut-away circle's radius, metres, and the soft rim drawn round it. */
+/** The cut-away circle's radius, metres (its default; [ and ] change it while the ground is glass), and the soft rim drawn round it. */
 export const CUT_RADIUS = 7;
+export const CUT_RADIUS_RANGE = { min: 2, max: 30 } as const;
 const RIM = 0.6;
 
 /** Where the level below ground is cut for a view from above, over its floor (an architect's section: the roofs of tunnels off). */
@@ -113,7 +116,17 @@ export class GroundGlass {
   /** The material each glassed mesh had. */
   private readonly was = new Map<AbstractMesh, Material>();
 
+  /** The cut-away circle's radius (m). */
+  radius: number = CUT_RADIUS;
+
   constructor(private readonly scene: Scene) {}
+
+  /** A bigger or smaller cut-away circle ([ and ] while the ground is glass); the new radius. */
+  resize(by: number): number {
+    this.radius = Math.max(CUT_RADIUS_RANGE.min, Math.min(CUT_RADIUS_RANGE.max, this.radius + by));
+    if (cut.r > 0) cut.r = this.radius;
+    return this.radius;
+  }
 
   get active(): boolean {
     return this.on;
@@ -199,7 +212,7 @@ export class GroundGlass {
     }
     cut.x = at.x;
     cut.z = at.z;
-    cut.r = CUT_RADIUS;
+    cut.r = this.radius;
   }
 
   private twinOf(mat: Material): StandardMaterial | null {

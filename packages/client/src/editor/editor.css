@@ -367,7 +367,8 @@ button.danger { border-color: rgba(231, 76, 60, 0.6); color: #ff8a7a; }
   #ed-modes .tab { padding: 5px 7px; }
   #ed-top .ed-file button { padding: 5px 6px; }
   #ed-theme-chip-name, #ed-ground-chip-name { max-width: 104px; }
-  #ed-bots, #ed-skill { max-width: 76px; }
+  #ed-bots { max-width: 76px; }
+  #ed-skill { max-width: 112px; }
 }
 @media (max-width: 1100px) {
   #editor { --ed-pal-w: 260px; --ed-right-w: var(--ed-dock-w, 220px); }
@@ -558,7 +559,9 @@ button.danger { border-color: rgba(231, 76, 60, 0.6); color: #ff8a7a; }
 #ed-top.fit-1 .ed-brand { display: none; }
 #ed-top.fit-2 .wide { display: none; }
 #ed-top.fit-2 .narrow { display: inline; }
-#ed-top.fit-2 .ed-pick > span { display: none; }
+/* Named picks (MapMaker phase 0): the long names go first, the short ones (Theme, Ground) only once space runs out. */
+#ed-top.fit-2 .ed-pick > span.wide { display: none; }
+#ed-top.fit-3 .ed-pick > span.narrow { display: none; }
 /* fit-3 tightens before anything goes: gaps and paddings only. The title, Snap, Theme and the bots' skill keep their
    width (UI Phase 1: at 1440 px the map name, Snap and the skill were cut off). */
 #ed-top.fit-3 { gap: 3px; }
@@ -1041,3 +1044,23 @@ dialog.ed-keys { pointer-events: auto; width: min(1040px, 94vw); max-height: 86v
 #ed-cycle .ed-cycle-head { font-size: 11px; margin-bottom: 3px; }
 #ed-cycle .ed-cycle-row { padding: 1px 4px; border-radius: 3px; }
 #ed-cycle .ed-cycle-row.on { color: var(--text); background: rgba(0, 209, 255, 0.18); font-weight: 700; }
+/* One-click fixes in the issues list (MapMaker phase 0: issueFixButton.ts). */
+#ed-issues li .ed-issue-fix { display: block; margin-top: 4px; padding: 2px 8px; font-size: 11px; }
+/* Add supports… / Add ceiling… (buildPartsDialog.ts). */
+.ed-build-parts .ed-build-why.err { color: var(--danger); }
+/* Ctrl+K command search (commandSearch.ts). */
+.ed-cmdk { width: min(560px, 92vw); padding: 10px; border: 1px solid var(--surface-3, #333); border-radius: 10px; background: var(--deep-space, #111); color: var(--text, #eee); }
+.ed-cmdk::backdrop { background: rgba(0, 0, 0, 0.35); }
+.ed-cmdk input { width: 100%; box-sizing: border-box; font-size: 15px; padding: 8px 10px; }
+.ed-cmdk ul { list-style: none; margin: 8px 0 4px; padding: 0; max-height: 50vh; overflow-y: auto; }
+.ed-cmdk li { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 6px; cursor: pointer; }
+.ed-cmdk li small { color: var(--muted); margin-left: auto; }
+.ed-cmdk li kbd { font-size: 10px; }
+.ed-cmdk li.on, .ed-cmdk li:hover { background: var(--surface-3, #2a2a2a); }
+.ed-cmdk li.none { color: var(--muted); cursor: default; }
+.ed-flash-row { outline: 2px solid var(--cyan, #00d1ff); outline-offset: 2px; }
+/* The level strip folds to the level being edited (topBar.ts; MapMaker phase 0). */
+#ed-levels .lv-head { display: flex; align-items: center; justify-content: space-between; }
+#ed-levels .lv-fold { padding: 0 4px; min-width: 0; font-size: 11px; line-height: 1.2; background: transparent; border-color: transparent; color: var(--muted); }
+#ed-levels.folded > :not(.lv-head):not(.lv-current) { display: none; }
+#ed-toolhint .more { opacity: 0.6; }

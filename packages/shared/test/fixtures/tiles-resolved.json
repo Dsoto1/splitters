@@ -4966,6 +4966,10 @@
   {
    "id": "core.stairwell_open_under",
    "category": "Vertical",
+   "optionOf": {
+    "tile": "core.stairwell",
+    "option": "openUnder"
+   },
    "displayName": "Stairwell (open under)",
    "blurb": "The Stairwell with its upper flight's top five steps on a floor 2.75 m up, open underneath: room for a wider door beside it",
    "cells": [
@@ -5824,6 +5828,10 @@
   {
    "id": "core.stairwell_basement",
    "category": "Vertical",
+   "optionOf": {
+    "tile": "core.stairwell",
+    "option": "belowGround"
+   },
    "displayName": "Basement Stairwell",
    "blurb": "The Stairwell for a stair down below ground: place it a level down; the ground over it is cut out, so the stair is clear up to the floor above",
    "cells": [
@@ -182828,7 +182836,7 @@
   "decor": "d4317c88fd2f59d6439961fc",
   "facades": "1373179279103461e731d710",
   "panes": "30408ff132c5fcd098c101b4",
-  "issues": "6aea78bac94bbb26a3ee58ce",
+  "issues": "b1ff99dc5bc8aea7533c7494",
   "dressing": "87f730a1dc950cda5ecddebd"
  }
 }

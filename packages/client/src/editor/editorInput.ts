@@ -17,6 +17,7 @@ import {
 } from '@tiletrigger/shared';
 import { readClipboard } from './clipboardStore.ts';
 import type { EditorApp } from './editorApp.ts';
+import { openCommandSearch } from './commandSearch.ts';
 import { $, escapeHtml, isTyping } from './editorDom.ts';
 import { LOOK_SENSITIVITY, snap, type DragState, type Hit } from './editorParts.ts';
 
@@ -155,6 +156,8 @@ export class EditorInput {
     item('Delete', 'Del', () => this.app.edits.deleteSelection());
     if (pieces.length === 1 && this.app.selCount() === 1) item('Explode to tiles', '', () => this.app.pieces.explode(pieces[0]!));
     item('Save as set piece…', '', () => this.app.pieces.saveSelectionDialog());
+    item('Add supports…', '', () => this.app.edits.addSupports());
+    item('Add ceiling…', '', () => this.app.edits.addCeiling());
     if (this.app.doc.terrain) {
       item('Fit ground to this', '', () => this.app.edits.fitGround());
       item('Settle onto the ground', '', () => this.app.edits.settleOnGround());
@@ -630,6 +633,11 @@ export class EditorInput {
       $<HTMLInputElement>('ed-search').focus();
       $<HTMLInputElement>('ed-search').select();
     },
+    // Ctrl+K: command search over the tool bar's table, Map settings and the palette (commandSearch.ts).
+    commandSearch: (e) => {
+      e.preventDefault();
+      openCommandSearch(this.app);
+    },
     keys: () => this.app.keyOverlay.open(),
     delete: () => {
       if (this.app.tool.kind === 'path' && this.app.paths.deleteSelected()) return;
@@ -644,9 +652,11 @@ export class EditorInput {
     lowerSelection: () => this.app.edits.nudge(0, 0, -1),
     brushBigger: () => {
       if (this.app.tool.kind === 'terrain' || this.app.tool.kind === 'envbrush') this.app.terrain.setBrushRadius(this.app.terrain.brushRadius + 2);
+      else if (this.app.view.groundGlass) this.app.toast(`See-through circle ${this.app.view.resizeGroundCut(2)} m`);
     },
     brushSmaller: () => {
       if (this.app.tool.kind === 'terrain' || this.app.tool.kind === 'envbrush') this.app.terrain.setBrushRadius(this.app.terrain.brushRadius - 2);
+      else if (this.app.view.groundGlass) this.app.toast(`See-through circle ${this.app.view.resizeGroundCut(-2)} m`);
     },
     nudgeNorth: () => this.app.edits.nudge(0, 1, 0),
     nudgeSouth: () => this.app.edits.nudge(0, -1, 0),

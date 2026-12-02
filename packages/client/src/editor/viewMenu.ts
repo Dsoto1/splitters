@@ -1,7 +1,10 @@
+import { TIME_PRESETS, formatTime, setTimeOfDayCommand } from '@tiletrigger/shared';
 import type { EditorApp } from './editorApp.ts';
+import type { GlassMode } from './editorView.ts';
 import { $ } from './editorDom.ts';
 import { menuHeading, menuItem, popupMenu, setChecked, type PopupMenu } from './popupMenu.ts';
 import { keepViewPref, readViewPrefs } from './viewPrefs.ts';
+import { WalkableOverlay } from './walkableOverlay.ts';
 
 /** Map layers: editor-only view filters (EditorView.hiddenLayers), not saved with the map. */
 export const VIEW_LAYERS: readonly [string, string][] = [
@@ -10,6 +13,12 @@ export const VIEW_LAYERS: readonly [string, string][] = [
   ['pickup', 'Pickups'],
   ['logic', 'Logic & traps'],
   ['spawn', 'Spawn points'],
+];
+
+const GLASS_MODES: readonly [GlassMode, string, string][] = [
+  ['auto', 'Automatic', 'The ground turns to glass on a level below it, and on a storey whose floor is under the ground where the pointer is (a hillside); [ and ] size the clear circle'],
+  ['on', 'Always', 'The ground is glass on every level ([ and ] size the clear circle)'],
+  ['off', 'Off', 'The ground is drawn solid, even below it'],
 ];
 
 /**
@@ -36,7 +45,26 @@ export class ViewMenu {
     setChecked(overlaps, false);
     setChecked(breakWalls, true);
     setChecked(plan, false);
-    menu.append(grid, full, overlaps, breakWalls, plan, menuHeading('Map layers (MapMaker only)'));
+    const walkable = menuItem('ed-walkable', 'Walkable', { checkbox: true, title: "Where players and bots can walk, from the navigation check's navmesh: the main area green, ground cut off from it (no way there from the spawns, or no way back) orange", onClick: () => this.setWalkable(!this.walkable?.on) });
+    setChecked(walkable, false);
+    menu.append(grid, full, overlaps, breakWalls, plan, walkable);
+    // See-through ground (MapMaker phase 0): automatic below ground and on a storey dug into a hillside; [ and ] size the circle.
+    menu.append(menuHeading('See-through ground'));
+    for (const [mode, label, title] of GLASS_MODES) {
+      const item = menuItem(`ed-glass-${mode}`, label, { checkbox: true, title, onClick: () => this.setGlassMode(mode) });
+      setChecked(item, mode === 'auto');
+      menu.append(item);
+    }
+    // Time of day (MapMaker phase 0: here, not the top bar): the map's own time, as Map settings sets it (one undo step).
+    menu.append(menuHeading('Time of day (the map\'s)'));
+    const sky = menuItem('ed-view-tod-sky', "Sky's own look", { checkbox: true, title: "No time of day: the sky's own look (Map settings → Time of day)", onClick: () => this.setTime(null) });
+    menu.append(sky);
+    for (const [label, h] of TIME_PRESETS) {
+      const item = menuItem(`ed-view-tod-${label.toLowerCase()}`, label, { checkbox: true, key: formatTime(h), title: `The map's time of day: ${formatTime(h)} (Map settings has the slider and the day cycle)`, onClick: () => this.setTime(h) });
+      item.dataset.hours = String(h);
+      menu.append(item);
+    }
+    menu.append(menuHeading('Map layers (MapMaker only)'));
     for (const [key, label] of VIEW_LAYERS) {
       const item = menuItem(`ed-layer-${key}`, label, { checkbox: true, title: `Show or hide ${label.toLowerCase()} in MapMaker (the map keeps them)`, onClick: () => this.setLayer(key, this.app.view.hiddenLayers.has(key)) });
       item.dataset.layer = key;
@@ -50,6 +78,10 @@ export class ViewMenu {
   /** The items ticked as things stand (on opening: the plan view and layers can change from elsewhere). */
   sync(): void {
     setChecked($('ed-plan'), this.app.plan.on);
+    for (const [mode] of GLASS_MODES) setChecked($(`ed-glass-${mode}`), mode === this.app.view.glassMode);
+    const hours = this.app.doc.timeOfDay;
+    setChecked($('ed-view-tod-sky'), hours === undefined);
+    for (const [label, h] of TIME_PRESETS) setChecked($(`ed-view-tod-${label.toLowerCase()}`), hours === h);
     for (const [key] of VIEW_LAYERS) setChecked($(`ed-layer-${key}`), !this.app.view.hiddenLayers.has(key));
   }
 
@@ -87,6 +119,35 @@ export class ViewMenu {
   setBreakWallMarks(on: boolean): void {
     this.app.view.breakMarks.setOn(on);
     setChecked($('ed-breakwall-marks'), on);
+  }
+
+  private walkable: WalkableOverlay | null = null;
+  private walkableSaid = false;
+
+  /** View → Walkable (walkableOverlay.ts): the checks' navmesh over the map, the main area apart from what is cut off. */
+  setWalkable(on: boolean): void {
+    this.walkable ??= new WalkableOverlay(this.app.view.scene, () => this.app.checks.prebuilt, (c) => {
+      // Said once each time it is turned on (it redraws after every edit's check).
+      if (!this.walkable?.on || this.walkableSaid) return;
+      this.walkableSaid = !!c;
+      this.app.toast(c ? `Walkable: green is the main area${c.cut ? `; orange is cut off from it (${c.cut} of ${c.cut + c.main} navmesh pieces)` : ', nothing cut off'}` : 'Walkable: waiting for the navigation check');
+    });
+    this.walkableSaid = false;
+    this.walkable.setOn(on);
+    setChecked($('ed-walkable'), on);
+  }
+
+  /** See-through ground: Automatic, Always or Off (EditorView.glassMode; MapMaker only, never the map). */
+  setGlassMode(mode: GlassMode): void {
+    this.app.view.setGlassMode(mode);
+    for (const [m] of GLASS_MODES) setChecked($(`ed-glass-${m}`), m === mode);
+  }
+
+  /** The map's time of day from the View menu (null: the sky's own look): an edit, as in Map settings. */
+  setTime(hours: number | null): void {
+    if (this.app.doc.timeOfDay === (hours ?? undefined)) return;
+    this.app.run(hours === null ? 'Clear time of day' : `Time of day ${formatTime(hours)}`, setTimeOfDayCommand(this.app.doc, hours));
+    this.sync();
   }
 
   setLayer(key: string, shown: boolean): void {

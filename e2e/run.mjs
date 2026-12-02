@@ -1441,6 +1441,63 @@ async function editoruxFlow(browser) {
       ed.run('Remove block', { kind: 'removeEntities', entities: ed.doc.entities.filter((e) => e.id === 'fit_slab' || e.id === 'fit_crate') });
       ed.setSelection({ tiles: [], entities: [] });
     });
+    // Add supports… (MapMaker phase 0; shared editor/supports.ts): a deck of a block 5 m over the ground, selected; the
+    // inspector's Build section opens the dialog; posts run down to the ground, all one group, one undo step.
+    check(menu.some((t) => /Add supports/.test(t)) && menu.some((t) => /Add ceiling/.test(t)), `the selection menu has Add supports… and Add ceiling… (${menu.join(' | ')})`);
+    const deckAt = [padAt[0] - 24, padAt[2]];
+    const deckGround = await groundAt(deckAt[0], deckAt[1]);
+    await page.evaluate(([x, y, z]) => {
+      const ed = window.__editor;
+      ed.run('Add block', { kind: 'addEntities', entities: [{ id: 'supp_deck', kind: 'block', position: [x, y, z], size: [8, 0.4, 8], yaw: 0, material: null, tint: null, behaviour: 'solid', trigger: 'step', delaySeconds: 0.8, respawnSeconds: 8, health: 120 }] });
+      ed.setSelection({ tiles: [], entities: ['supp_deck'] }, true);
+      ed.view.focus({ x, y, z });
+    }, [deckAt[0], Math.round((deckGround + 5) * 100) / 100, deckAt[1]]);
+    await settle();
+    await page.waitForSelector('#ed-add-supports', { timeout: T(5000) });
+    await shot('supports-before');
+    await page.click('#ed-add-supports');
+    await page.waitForSelector('#ed-supports-dialog[open]', { timeout: T(5000) });
+    await page.selectOption('#ed-supports-style', 'steel');
+    const said = await page.textContent('#ed-supports-dialog .ed-build-why');
+    rev = await revision();
+    await page.click('#ed-supports-dialog .ed-build-go');
+    await edited(rev);
+    const supports = await page.evaluate(() => {
+      const ed = window.__editor;
+      const g = (ed.doc.groups ?? []).find((x) => x.name === 'Supports');
+      const parts = g ? ed.doc.entities.filter((e) => g.members.includes(e.id)) : [];
+      return { group: !!g, posts: parts.filter((e) => e.name === 'Support post').map((e) => [e.position[0], e.position[1], e.position[2], e.size[1], e.material]), braces: parts.filter((e) => e.name === 'Support brace').length, all: parts.length };
+    });
+    const feet = await Promise.all(supports.posts.map(([x, , z]) => groundAt(x, z)));
+    check(supports.group && supports.posts.length >= 4 && supports.posts.every(([, y, , , m], i) => Math.abs(y - feet[i]) < 0.02 && m === 'core.pbr_steel') && supports.braces > 0, `Add supports puts steel posts under the deck down to the ground within 2 cm, with braces, as one group (${supports.posts.length} posts, ${supports.braces} braces, ${supports.all} blocks; the dialog said: ${said})`);
+    await settle();
+    await shot('supports-after');
+    rev = await revision();
+    await page.keyboard.press('Control+z');
+    await edited(rev);
+    check(await page.evaluate(() => !window.__editor.doc.entities.some((e) => e.name === 'Support post') && !(window.__editor.doc.groups ?? []).some((g) => g.name === 'Supports')), 'one undo takes every support away');
+    await page.evaluate(() => {
+      const ed = window.__editor;
+      ed.run('Remove block', { kind: 'removeEntities', entities: ed.doc.entities.filter((e) => e.id === 'supp_deck') });
+      ed.setSelection({ tiles: [], entities: [] });
+    });
+    // Ctrl+K command search (MapMaker phase 0): the tool bar's tools, Map settings' fields and pieces in one box.
+    await page.mouse.move(10, 300);
+    await page.keyboard.press('Control+k');
+    await page.waitForSelector('#ed-cmdk[open] #ed-cmdk-input', { timeout: T(5000) });
+    await page.fill('#ed-cmdk-input', 'plan');
+    const hits = await page.$$eval('#ed-cmdk-list li', (ls) => ls.map((l) => l.textContent));
+    await shot('cmdk');
+    await page.keyboard.press('Enter');
+    const planOn = await page.waitForFunction(() => window.__editor.plan.on === true, null, { timeout: T(5000) }).then(() => true, () => false);
+    check(planOn && hits.length > 0 && /Plan/.test(hits[0]), `Ctrl+K finds the Plan view and Enter turns it on (${hits.slice(0, 4).join(' | ')})`);
+    await page.evaluate(() => window.__editor.plan.toggle());
+    await page.keyboard.press('Control+k');
+    await page.waitForSelector('#ed-cmdk[open] #ed-cmdk-input', { timeout: T(5000) });
+    await page.fill('#ed-cmdk-input', 'structure theme');
+    const settingHit = await page.$$eval('#ed-cmdk-list li', (ls) => ls.map((l) => l.textContent));
+    await page.keyboard.press('Escape');
+    check(settingHit.some((t) => /Structure theme/.test(t) && /Map settings/.test(t)), `Ctrl+K finds Map settings' fields (${settingHit.slice(0, 3).join(' | ')})`);
   }
   // Ground paint from far out (Shift+B; painting plan Phase 1): the ground under the pointer, not the invisible wall
   // round the map. Structure paint there says it doesn't paint the ground.
@@ -2446,7 +2503,7 @@ async function editorLayoutChecks(browser) {
   await shot('view-menu');
   await page.keyboard.press('Escape');
   const closed = await page.evaluate(() => ({ open: !document.getElementById('ed-view-menu').hidden, focus: document.activeElement?.id, tool: window.__editor.tool.kind }));
-  check(menuShown.open && menuShown.expanded === 'true' && firstFocus === 'ed-grid' && secondFocus === 'ed-grid-full' && JSON.stringify(menuShown.items) === JSON.stringify(['ed-grid:true', 'ed-grid-full:false', 'ed-overlaps:false', 'ed-breakwall-marks:true', 'ed-plan:false', 'ed-layer-tile:true', 'ed-layer-prop:true', 'ed-layer-pickup:true', 'ed-layer-logic:true', 'ed-layer-spawn:true']) && !closed.open && closed.focus === 'ed-view-btn', `the View menu opens from its button with the arrow keys, lists grid, full grid, overlaps, breakable walls, plan view and the map layers, and Esc closes it to its button (${JSON.stringify({ menuShown, firstFocus, secondFocus, closed })})`);
+  check(menuShown.open && menuShown.expanded === 'true' && firstFocus === 'ed-grid' && secondFocus === 'ed-grid-full' && JSON.stringify(menuShown.items) === JSON.stringify(['ed-grid:true', 'ed-grid-full:false', 'ed-overlaps:false', 'ed-breakwall-marks:true', 'ed-plan:false', 'ed-walkable:false', 'ed-glass-auto:true', 'ed-glass-on:false', 'ed-glass-off:false', 'ed-view-tod-sky:true', 'ed-view-tod-dawn:false', 'ed-view-tod-morning:false', 'ed-view-tod-noon:false', 'ed-view-tod-afternoon:false', 'ed-view-tod-dusk:false', 'ed-view-tod-night:false', 'ed-layer-tile:true', 'ed-layer-prop:true', 'ed-layer-pickup:true', 'ed-layer-logic:true', 'ed-layer-spawn:true']) && !closed.open && closed.focus === 'ed-view-btn', `the View menu opens from its button with the arrow keys, lists grid, full grid, overlaps, breakable walls, plan view and the map layers, and Esc closes it to its button (${JSON.stringify({ menuShown, firstFocus, secondFocus, closed })})`);
   await viewItem(page, 'ed-overlaps');
   const overlapsOn = await page.evaluate(() => window.__editor.checks.overlapsOn && document.getElementById('ed-overlaps').getAttribute('aria-checked') === 'true');
   await viewItem(page, 'ed-overlaps');
@@ -2494,7 +2551,7 @@ async function editorLayoutChecks(browser) {
     paths: ['ed-tb-select', 'ed-tb-erase', 'ed-tb-paths', 'ed-tb-rotate', 'ed-tb-delete', 'ed-tb-keys', 'ed-tb-help', 'ed-tb-more'],
     test: ['ed-tb-select', 'ed-tb-bothints', 'ed-tb-measure', 'ed-tb-notes', 'ed-tb-plan', 'ed-maptest', 'ed-tb-keys', 'ed-tb-help', 'ed-tb-more'],
   };
-  const everyTool = ['select', 'place', 'erase', 'walls', 'paint', 'groundpaint', 'terrain', 'envbrush', 'paths', 'bothints', 'measure', 'notes', 'rotate', 'delete', 'mirror', 'mirror-dialog', 'duplicate', 'group', 'ungroup', 'plan', 'dress-all', 'settle-all', 'keys', 'help'].map((t) => `ed-tb-${t}`).concat('ed-maptest');
+  const everyTool = ['select', 'place', 'erase', 'walls', 'paint', 'groundpaint', 'terrain', 'envbrush', 'paths', 'bothints', 'measure', 'notes', 'rotate', 'delete', 'mirror', 'mirror-dialog', 'duplicate', 'group', 'ungroup', 'supports', 'ceiling', 'history', 'plan', 'dress-all', 'settle-all', 'keys', 'help'].map((t) => `ed-tb-${t}`).concat('ed-maptest');
   const bars = {};
   const menus = {};
   await page.keyboard.press('KeyV');

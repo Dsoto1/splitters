@@ -1,5 +1,6 @@
 import {
   emptyOutlinerFlags,
+  levelName,
   outlineEntries,
   outlineRows,
   outlineWindow,
@@ -233,7 +234,7 @@ export class OutlinerPanel {
         el.setAttribute('role', 'treeitem');
         el.innerHTML = `<span class="nm"></span><span class="lv"></span><button type="button" class="ed-ol-eye" data-act="hide" title="Hide in MapMaker (editor only)" aria-label="Hide"></button><button type="button" class="ed-ol-lock" data-act="lock" title="Lock: can't be picked or selected (editor only)" aria-label="Lock"></button>`;
         el.querySelector('.nm')!.textContent = e.name;
-        el.querySelector('.lv')!.textContent = `L${e.level + 1}`;
+        el.querySelector('.lv')!.textContent = levelName(e.level);
       } else {
         el.className = `ed-ol-head ${r.type}${r.open ? ' open' : ''}`;
         el.dataset.key = r.key;
