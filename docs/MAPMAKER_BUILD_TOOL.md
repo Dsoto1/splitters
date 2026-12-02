@@ -1,0 +1,203 @@
+# MapMaker's Build tool (phase 0.5 spec, for the owner's sign-off before phase 1)
+
+The design is docs/MAPMAKER_PARTS.md (decisions 1–17, the phases); this is how a player uses it and what it is made of.
+The owner tries the clickable mock (below) and answers the open questions at the end; phase 1 starts after "go".
+
+**The owner's rule** holds throughout: every piece of the Build tool grows out of a system MapMaker already has (tiles,
+set pieces, tile option twins, blocks, palette, inspector, levels). Nothing is built beside an old system and left
+derelict; an old system retires only when everything using it has moved over and the all-maps tests pass.
+
+**The mock:** `docs/map-briefs/mapmaker/build-tool-mock.html`, one self-contained page (open it in a browser; fake
+isometric geometry, the real flow, light and dark, phone width). Its "What to try" panel walks the steps of section 1 and
+ticks them as they are done: a room, a second room joined (one shared wall, corners re-fitted), a door, a stair (a
+storey appears above, its stairwell cut with railings), Level 1, Style and Roof for the whole building, Save as
+building, a linked copy turned 180°, a window on one copy (All copies / Only this copy / Make unique), a basement
+(see-through ground), a floor over the valley (supports) and Fit ground. The Tiles tab shows tiles as presets of parts.
+
+## 0. What phase 1 ships, and what it only makes room for
+
+| | Phase | In the mock |
+| --- | --- | --- |
+| The Build tool: Room, Floor, Wall, Opening, Stair, Erase on the 4 m bay grid; levels; the bay inspector | **1** | yes |
+| Buildings saved in the map (format v60) as set pieces made of parts | **1** | yes |
+| Corner joins, ceilings, the roof from the footprint, stairwell openings, supports | 2 (phase 1 draws plain corners, a flat roof and open stairwells) | yes (as phase 2 will look) |
+| Styles for a whole building, a storey, a part | 3 (phase 1 offers the map's theme and the set-piece looks already shipped) | yes |
+| Save building, place a linked copy, Make unique, per-copy changes | 4 (phase 1: Save as set piece already works on a building, unlinked) | yes |
+| Ground: Fit ground and Dig basement in Build; brushes stay in Environment | 2 (dig) and 5 (brushes) | yes |
+
+The data format is settled in phase 1 so that phases 2–4 add rules, never a second way of storing a building.
+
+## 1. The flow, as a player sees it
+
+1. **Build mode, Build tool (B).** The Build palette gains a first tab, **Parts**, beside Tiles, Set pieces and Walls:
+   Room, Floor, Wall, Opening (Door, Window, Arch, Wide arch, Half wall, Railing… the edge styles), Stair (Straight,
+   L, U, Spiral, Ladder, Ramp), Roof (Flat, Gable, Hip, Lean-to, Cone/Dome), Basement, Fit ground. Picking any of them
+   puts the Build tool in hand; its own row on the tool bar names the part and its keys.
+2. **One grid.** Over the 8 m tile grid MapMaker shows the 4 m bay grid (every second line faint); the pointer snaps to
+   bays (cells), bay edges (walls, openings) or bay corners (columns). Tiles and set pieces still snap to 8 m.
+3. **Room: drag a rectangle.** Floor on every bay, walls round the outline, a ceiling; the ghost shows its size in bays
+   and metres (8 × 12 m, 2 × 3 bays) and goes red where it would cut into another building or a tile. Dragging a room
+   against an existing building on the same storey joins it: the shared wall stays one wall.
+4. **Floor: click or drag bays.** A floor joining a building becomes part of it; elsewhere it starts a new building. A
+   floor over nothing on an upper storey is a balcony (railings over a drop > 1 m, phase 2).
+5. **Wall: drag along bay edges.** Inside a building it divides rooms; on the outline it is the outer wall (drawn
+   automatically there, so a player draws inner walls only). Click a wall to select it; Del takes it out (an outer wall
+   becomes open, a railing if there is a drop).
+6. **Opening: click a wall.** The opening goes where the pointer is, snapped to the bay edge's middle or to a bay corner
+   (so an 8 m wall's centred door, as the old tiles have, is one click). The ghost shows the opening in the wall before
+   the click; a door adds its leaf as doors do today. Openings on the outline become the building's ports.
+7. **Corners adapt.** An L or T where walls meet gets the right corner piece (square, posts, columns, chamfered, rounded:
+   the corners option, per building), never two wall ends overlapping. An opening never sits in a corner: it moves to
+   the nearest place it fits and says so.
+8. **Levels.** PgUp / PgDn (the level strip) choose the storey being edited; storeys below are drawn solid, the ones
+   above hidden or ghosted (the Cutaway control, Off / Slice / Ghost). Building on the storey above a building's top
+   adds a storey to it; the roof moves up.
+9. **Stair: click a bay.** The stair fills its socket (1 × 1 or 1 × 2 bays, one storey per flight; R turns, the ghost
+   shows the live headroom from phase 0), the floor above cuts its own stairwell with railings, and a stair placed on the
+   lowest storey of a building that has a basement can go down. Removing the stair refills the floor.
+10. **Basement.** On level −1 under a building, Room or Floor digs the ground out (groundCut; see-through ground turns
+    on by itself). A basement's outer walls are retaining walls, no windows offered.
+11. **Style for the whole building.** With a building selected, the inspector's first row is **Style** (Collegiate
+    Gothic, Red Brick, Timber Frame, Concrete, Prefab…). Changing it changes every part's look at once and never its
+    collision or its openings. Below it, per storey (a stone plinth under brick), per part type (all windows arched)
+    and on a single part (one door painted): each is an override, shown with a dot and a Reset.
+12. **Save building.** **Save as building…** (inspector, right-click, Ctrl+K) names it and puts it in **My buildings**
+    (the Set pieces tab's own section). The building on the map becomes the first copy.
+13. **Place a copy.** Pick it in My buildings and click: a linked copy, turned with R (quarter turns, no mirror tools:
+    a symmetric building turned 180° is its own other side). A change inside any copy changes every copy (the badge
+    says "3 linked copies"; the change-all-or-make-unique prompt asks once per edit). **Make unique** cuts a copy loose.
+    A change that only one copy should have (a door on the cloister side) is a per-copy change, kept with that copy.
+
+## 2. How the chapel's two sides match (St. Jasper's)
+
+Today the chapel is a row of set pieces (Chapel West Front, Nave Bay ×n, Lean-to Aisle, Chancel, Narthex) generated
+by tools/content/kit/campus.mjs. In phase 6 it is rebuilt from parts:
+
+- One **Nave Bay** building (2 bays deep × 1 bay along, three storeys, Collegiate Gothic, arched window on both long
+  walls, the low segmental arch for the aisle) saved once; placed n times along the nave as linked copies.
+- One **Lean-to Aisle** building saved once; placed along the north side, then the same building **turned 180°** along
+  the south side. Same parts, same style, same look; nothing mirrored, nothing drawn twice.
+- The south side's one difference (the sacristy door) is a per-copy change on that copy only.
+- **Looks the same when rebuilt:** the Collegiate Gothic style's recipes name the same kit models (the arched window,
+  the vault bay, the timber roof) that campus.mjs places today, at the same sizes. Phase 6 gates on before/after
+  pictures from the same saved viewpoints (outside each side, inside the nave, top-down), looked at by the lead and the
+  owner, plus the all-maps unit test; a building is swapped only when its pictures match.
+
+## 3. What each piece grows from (no parallel systems)
+
+| Build tool piece | Grows from (today) | What happens to the old one |
+| --- | --- | --- |
+| The bay grid | the 8 m cell grid (`classicStructure.cellSize`), the level strip (`levelHeight` 4 m) | stays; a bay is half a cell, a storey is a level |
+| Floor parts | tile floors and `upperFloors` (format v26, `canAddFloor`) | `upperFloors` stays for old tiles; Convert to parts turns them into floor parts |
+| Walls and openings | edge styles (`content/tiles/edges.json`, `resolveEdge`, `edgeSegments(style, half, …)` already takes any length) and the Walls tool | the Walls tool becomes the Build tool's Wall and Opening; the same style ids (`door`, `window_arched`, `arch_grand`…) |
+| Room | the configurable Room tile and its options (layout, floor insert, ceiling, corners, facade: `tileOptions.ts`) | Room options become the building's and the room's options; the Room tiles become presets |
+| Ceilings | phase 0's Add ceiling (`options.ceiling` on every tile) | derived per room (phase 2), the same `roomOptionBoxes` code |
+| Corners | the `corners` option (`CORNERS`) | the corner rule (phase 2) |
+| Stair | `core.stairwell` and its option twins (Open under, Below ground: `optionOf`), `headroom.ts`, set-piece ports | the stair tiles become stair-socket presets |
+| Roof | kit roofs (`content/kitprops/roof.json`) and the solid wedge (decision 3) | roof props on maps stay; buildings derive theirs |
+| Supports | phase 0's Add supports (grouped blocks) | derived (phase 2), refit when the ground changes; Add supports stays for blocks and old tiles |
+| Basement, Fit ground | `groundCut` / `groundBore`, settle.ts `terrainUnderFloors`, Cut ground to floors, phase 0's see-through ground | the same code, called from the Build tool |
+| Styles | themes, facades, set-piece looks (`lookDefs`), paint | one style system (phase 3); looks become styles |
+| Saved building, copies | set pieces: Save as set piece, `setPieceDefs`, My set pieces, Explode, ports, overrides | **a building is a set piece made of parts** (section 4) |
+| Bay inspector | Tile View and the inspector | Tile View becomes the bay inspector |
+| Tile presets | the Tiles tab | a tile picked from the palette places its parts; each tile leaves the palette once parts cover it (decision 4: old maps keep loading) |
+| Expansion for play | `expandSetPieces` → tiles, WorldBoxes, props, doors, lights | unchanged: physics, nav, faces, merging and the server see what they see today |
+
+## 4. Map data (format v60)
+
+**A building is a set piece whose definition is made of parts.** The map already carries its own set-piece definitions
+(`setPieceDefs`, ids `local.*`) and their placements (`setPieces`). Phase 1 adds part kinds to `SetPieceDefinition` and
+an offset to `SetPiecePlacement`; nothing new at the top level:
+
+```jsonc
+// setPieceDefs[]: one per building (or saved building)
+{ "id": "local.nave_bay", "displayName": "Nave Bay", "family": "building", "category": "My buildings",
+  "building": {                       // new (v60): the stored choices (decision 2: store choices, derive the rest)
+    "style": "collegiate_gothic",     // phase 3; phase 1: a theme / look id
+    "roof": "gable",                  // phase 2 derives it from the footprint; "flat" until then
+    "storeys": [
+      { "z": 0, "bays": ["0,0", "1,0"],                              // floor bays (4 m), in the building's frame
+        "edges": { "0,0:W": "window_arched", "1,0:E": "window_arched", "0,0:N": "wall" },  // only choices; outline walls are derived
+        "stairs": [{ "kind": "straight", "bay": "1,0", "dir": "N", "storeys": 1 }] }
+    ],
+    "pins": {}                        // a derived part frozen by hand (phase 2)
+  },
+  "footprint": { ... }, "ports": [ ... ], "parts": [ ... ] }   // derived from `building` when saved, so old readers still work
+// setPieces[]: one per copy
+{ "id": "nave1", "piece": "local.nave_bay", "x": 3, "y": 7, "z": 0, "rotation": 2,
+  "bay": [1, 0],                      // new (v60): half-cell offset, so a building can sit on any bay
+  "overrides": { "edges": { "0,0:W": "door" } } }   // per-copy change (phase 4), beside today's role and part overrides
+```
+
+- Edge keys: `"bx,by:N|E|S|W"` on a storey; openings carry an anchor (`mid` or `corner`) where they are not centred.
+- **Linked by default** (decision 6): copies share one definition. Make unique copies it to a new `local.*` id.
+- Saved buildings go in **My buildings** with the other set pieces (`cs.setpieces` in this browser) and export as
+  `.setpiece.json`, as today. The owner's Export for content/setpieces/ ships one.
+- `migrate.ts` gets an identity step to v60 (old maps have no `building`); a reader that only knows `parts` still plays
+  a v60 map, because `footprint`, `ports` and `parts` are always written.
+- Derived per building, never per map: an edit re-derives one building (the **100 ms per edit on St. Jasper's** gate)
+  and its expansion; Test still starts within 5 s on a big map.
+
+## 5. Inputs
+
+| Input | Does |
+| --- | --- |
+| B | Build tool (last part used) |
+| Click / drag | place the part; drag draws rooms, floors, wall runs |
+| R | turn the stair, the opening's facing or the copy being placed |
+| PgUp / PgDn | storey up / down (as today) |
+| Shift + drag | erase parts of that kind (Erase tool too) |
+| Esc | drop the part, back to Select |
+| Double-click a building | the bay inspector (Tile View's place), its storeys as tabs |
+| Ctrl+K | every part, style and building action by name |
+
+The building is selected as a whole by a click on it with Select; Alt+click (or a second click) picks a part in it, as
+picking things inside others works today.
+
+## 6. Open questions for the owner
+
+Each has a recommendation (✓); "recs" takes them all.
+
+1. **Where a building is stored.**
+   a) ✓ As a set piece made of parts (section 4): saved buildings, copies, ports, Explode and the library already work.
+   b) A new top-level `buildings` list beside tiles and set pieces, with its own library.
+   c) As 4 m tiles.
+2. **Where an opening can sit on a wall.**
+   a) ✓ The middle of a bay edge or a bay corner (2 m steps): every door and window of today's 8 m tiles, St. Jasper's
+   included, lands where it is now.
+   b) Anywhere, in 0.5 m steps.
+   c) The middle of a bay edge only (today's centred 8 m doors would move by 2 m).
+3. **A new room's doors.**
+   a) ✓ None: a closed room; the issues list's one-click fix "Add a door" (phase 0) and the Opening part add one.
+   b) One door, on the side the drag started from.
+   c) One door on every side that faces open ground.
+4. **A new building's roof until the player picks one.**
+   a) ✓ Flat, with a parapet (walkable, cheapest, no surprises for play); Gable / Hip / Lean-to / Cone are one click.
+   b) Gable on anything 2 bays wide or more, flat on the rest.
+   c) No roof until picked.
+5. **What a per-copy change can be on a linked copy.**
+   a) ✓ Openings, styles and materials, parts ticked off: the footprint and storeys stay shared.
+   b) Anything, footprint included (copies drift apart quickly).
+   c) Materials only.
+6. **Changing a building's style with overrides on it.**
+   a) ✓ Overrides stay (shown with a dot and a Reset); the prompt offers "Clear overrides too".
+   b) Overrides are cleared.
+   c) Ask every time.
+7. **Ground in the Build tool before phase 5.**
+   a) ✓ Fit ground (flatten under the footprint or fill up to the floor) and Dig basement only; brushes stay in
+   Environment until the Ground workspace.
+   b) The whole brush ring in Build now.
+8. **Placing a stair.**
+   a) ✓ Click a bay; it points away from the nearest wall, R turns it, the floor above opens by itself.
+   b) Drag from the bottom bay to the top bay.
+9. **Converting the old pieces.**
+   a) ✓ On request only (decision 4): a tile or set piece's inspector offers Convert to parts; St. Jasper's in phase 6.
+   b) Every old tile converts when a map is opened.
+
+## 7. Checks for phase 1
+
+- Unit: bay grid snapping, derive (outline walls, shared walls, corners, ports from openings) per building, v60 migrate
+  and the old-reader expansion, a building expanding to the same boxes as the tiles it was converted from.
+- E2E: a new `editorbuild` flow (drag a room, door, stair to level 1, save, place a turned copy, Test from here).
+- Perf gates (CI from phase 1): an edit on St. Jasper's within 100 ms, Test within 5 s on a big map.
+- Pictures (CLAUDE.md, "Pictures"): every part kind top-down, from inside and at each level of detail.
