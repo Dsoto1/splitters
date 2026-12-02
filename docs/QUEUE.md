@@ -68,7 +68,6 @@ Everything else keeps its place below these.
 
 ## Ready to land
 (`branch · green sha · run`; the next train takes them all in this order)
-- `wip/chars-1201c` · 8d63dd074 · 46790111054 (the owner's second Character Manager save of 2026-12-01: portrait framing for 233 characters, Chesta, Swisha Sweets, Fishy Fred large; the three bosses draw as themselves; framings load lazily, out of the menu's first JS)
 - `wip/rejoint-meshy` · 5f867a90e · [46759978847](https://github.com/Dsoto1/splitters/actions/runs/46759978847) (leg joints re-seated on Meshy auto-rig bodies, round (e)'s 14 rebuilt; attempt 2: perf budget and e2e chat, known flakes, re-run once)
 
 
@@ -283,6 +282,7 @@ Everything else keeps its place below these.
 - L · ? · **Horde rework** (owner, 2026-11-30: "Horde ... is hardly built out at all, practically unplayable (npcs are dumb, not fun, use dummy skins, not properly set up for any map: they spawned outside the map, nobody could shoot them, they did nothing). Put that mode on backburner until we can actually flesh it out."): smart bots, real character skins, spawns set up inside each map, then bring it back (take it out of `HIDDEN_MODES` in shared sim/rules.ts; its sim, unit tests and the `horde` e2e's test-hook part stay).
 
 ## Done (last week)
+- **2026-12-02** train check/train-20261202-022447 (44b2dcd7, run 46794985985), landed by CI (autoland) for splitters lead: `wip/chars-1201c` (the owner's second Character Manager save of 2026-12-01: portrait framing for 233 characters, Chesta, Swisha Sweets, Fishy Fred large; the three bosses draw as themselves; framings load lazily, out of the menu's first JS).
 - **2026-12-02** train check/train-20261202-001720 (e9c14ee1, run 46777586588), landed by CI (autoland) for splitters22 (lane B).
 - **2026-12-01** train check/train-20261201-221758 (085b9e4c, run 46758253808), landed by CI (autoland) for splitters lead: `wip/day-cycle-default` (maps cycle over 24 min by default; Off stored as 0; owner 2026-12-01).
 - **2026-12-01** train check/train-20261201-210429 (35c08e25, run 46744845298), landed by CI (autoland) for splitters lead: `wip/interior-audio` (Interiors sound like interiors: room echo and indoor beds, MapMaker's Indoors; map format v59).
