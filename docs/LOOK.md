@@ -162,8 +162,13 @@ Owner, 2026-11-29 ("play a long match at St. Jasper's and it go through entire d
   comes: the world grade's exposure up to x1.8 (x2.1 with Reduce flashing off) and a cool green-blue cast, following the
   dark (`darkAt`, 0 by day to 1 by night over two game hours) and eased in and out over 3 s (1.5 s off). Only your own
   view; bots see the same by night as by day for now (QUEUE: the bots' sight in the dark is its own step).
-- **Cost.** Measured per step in `dayCycle.stats.stepMs` (CPU: the look, the light, the haze); one static shadow redraw
-  a step (`stats.shadowRedraws`). The flicker check's `dusk` moment (flashing5) glides four hours of sunset in 1.5 s.
+- **Cost.** The light's CPU each frame is in `dayCycle.stats.frameMs` (the look, the light, the haze, the weather),
+  a shadow step's frame in `stepMs`, the steps in `steps` and `shadowRedraws`, High's spread redraws in
+  `atmosphere.cache.stats.turns`. Measured on St. Jasper's (2026-12-02, SwiftShader at 480x270, the shadow pass timed
+  between `gl.finish()` calls): the light 0.14 ms a frame on Medium, 0.41 on High. Medium's shadow pass 0.9 ms cached,
+  1.6 ms on a step's frame (45 shadow draws, against 5); High's 0.9 ms cached (21 draws), 3.1 ms on a frame that redraws
+  one cascade (57 draws), against 5.8 ms (212 draws) for all three at once as the 5 s steps did. The flicker check's
+  `dusk` moment (flashing5) glides four hours of sunset in 1.5 s.
 
 ## Reduce flashing (seizure safety)
 
