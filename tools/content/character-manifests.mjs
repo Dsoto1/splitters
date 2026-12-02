@@ -51,7 +51,7 @@ export const MESHY_TASKS = {
 const PACK = { owned: 'meshy-owned', CC0: 'meshy-community-characters' };
 const KINDS = new Set(['character', 'creature']);
 const USES = new Set(['player', 'npc', 'player+npc', 'npc+player']);
-const FIXES = new Set(['triangles', 'surface', 'seamWeld', 'lean', 'cloth', 'tail', 'feet', 'centre', 'scrubBlue', 'recolor', 'hands', 'armCloth', 'skinClean', 'handsShare', 'headShare', 'face', 'plugs', 'lod', 'normalSize', 'hold', 'holdPistol', 'grip', 'skin', 'fingers', 'rejoint']);
+const FIXES = new Set(['triangles', 'surface', 'seamWeld', 'lean', 'cloth', 'tail', 'feet', 'centre', 'scrubBlue', 'recolor', 'hands', 'armCloth', 'skinClean', 'handsShare', 'headShare', 'face', 'plugs', 'lod', 'normalSize', 'hold', 'holdPistol', 'grip', 'skin', 'fingers', 'rejoint', 'seat']);
 /**
  * How a character gets about: left out, it walks on the rig's clips; `roll`, it has no legs (a ball, a wheel) and rolls;
  * `hover`, it floats clear of the ground as if flying (owner, 2026-11-27: The Veiled Vanguard, Mujina), `hover` metres up.
@@ -249,6 +249,8 @@ export function manifestProblems(m, file = `${m?.id}.json`) {
   need(x.lod === undefined || (typeof x.lod === 'number' && x.lod >= 0.15 && x.lod <= 0.6), 'fixes.lod: 0.15–0.6 (the share of the body\'s triangles its low-detail copy keeps; 0.3 unless set)');
   need(x.normalSize === undefined || x.normalSize === 512 || x.normalSize === 1024, 'fixes.normalSize: 512 or 1024 (the baked normal map, px)');
   need(x.fingers === undefined || x.fingers === 'own' || x.fingers === 'fit', "fixes.fingers: 'own' (a rigged download's own finger joints and weights, where its finger chains are whole; the default) or 'fit' (re-fitted from the mesh, hands.mjs)");
+  // `seat`: the hip and ankle joints re-seated from the skin (legseat.mjs), on unless false; `{ hips: false }` / `{ ankles: false }` skip one.
+  need(x.seat === undefined || x.seat === false || (x.seat && typeof x.seat === 'object' && Object.keys(x.seat).length > 0 && Object.entries(x.seat).every(([k, v]) => (k === 'hips' || k === 'ankles') && v === false)), 'fixes.seat: false (the leg joints kept where the download has them), or { hips: false } / { ankles: false }');
   // `rejoint`: rig joints moved along their bone toward their parent (skinfix.mjs moveJoints): { <rig joint>: share }.
   need(x.rejoint === undefined || (x.rejoint && typeof x.rejoint === 'object' && Object.keys(x.rejoint).length > 0 && Object.entries(x.rejoint).every(([k, v]) => /^[a-z]+(_[lr])?$/.test(k) && (rejointShare(v) || (v && typeof v === 'object' && Object.keys(v).every((q) => q === 'share' || q === 'radius') && rejointShare(v.share) && (v.radius === undefined || (typeof v.radius === 'number' && v.radius >= 0.03 && v.radius <= 0.3)))))), 'fixes.rejoint: { <rig joint, or one without its side for both>: the share of the way from its parent it sits at (0.3–1, or 1–1.6 out past its place), or { share, radius } with the limb\'s radius (0.03–0.3 m at 1.8 m) set }');
   if (x.hold !== undefined) {
@@ -492,6 +494,7 @@ export function buildSpec(m) {
     normalSize: x.normalSize,
     fingers: x.fingers,
     rejoint: x.rejoint,
+    seat: x.seat,
     joints,
   };
 }

@@ -11,6 +11,7 @@
   "nameTheme": "soldier",
   "bio": "Sees you before you see the map.",
   "body": "male",
+  "portrait": { "yaw": 11.2, "pitch": -19.7, "distance": 1.139, "offset": [-0.003, -0.011, 0], "pose": "idle" },
   "notes": "Drive intake of 2026-11-21/22 (\"crew recon specialist rigged\", as Meshy names the download; rigged and animated on Meshy: Mixamo joint names read as Meshy's; its clips are not used, the hands are fitted by hands.mjs). Experimental until the owner looks it over. Name and bio are ours (the owner can rename it); \"Crew Recon\" until 2026-11-22, when the crew got its own names (owner, the lead's list). Licence: Meshy, owned: the owner made it on their Meshy account (owner, 2026-11-22: \"all the characters I added yesterday and today are my own Meshy creations\"; recorded as Meshy Community CC0 until then).",
   "source": {
     "license": "owned",

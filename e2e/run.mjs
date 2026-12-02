@@ -15680,11 +15680,20 @@ async function padsetupFlow(browser) {
   await page.waitForFunction(() => window.__front, null, { timeout: T(30000) });
   const frames = (n = 3) => page.evaluate((k) => new Promise((r) => { let i = 0; const f = () => (++i >= k ? r() : requestAnimationFrame(f)); requestAnimationFrame(f); }), n);
   const hold = (b, on) => page.evaluate(([i, v]) => { window.__pad.buttons[i].pressed = v; window.__pad.buttons[i].value = v ? 1 : 0; }, [b, on]);
-  // One frame down (the pad is read each frame: one press, never held long enough to repeat), then up.
+  // One frame down, then up: the page lets go itself in the frame that read it (its rAF callback runs after the pad's
+  // poll, registered a frame earlier), so exactly one poll sees it pressed. Let go from here instead, a slow page ran
+  // another frame first, the press counted as held past the repeat delay (380 ms) and a direction moved twice.
   const press = async (b) => {
-    await hold(b, true);
-    await frames(1);
-    await hold(b, false);
+    await page.evaluate((i) => new Promise((r) => {
+      const btn = window.__pad.buttons[i];
+      btn.pressed = true;
+      btn.value = 1;
+      requestAnimationFrame(() => {
+        btn.pressed = false;
+        btn.value = 0;
+        r();
+      });
+    }), b);
     await frames(2);
   };
   const B = { a: 0, b: 1, x: 2, y: 3, lb: 4, rb: 5, lt: 6, rt: 7, start: 9, up: 12, down: 13, left: 14, right: 15 };
@@ -18331,13 +18340,17 @@ async function charactermanagerFlow(browser) {
   const kept = await page.waitForFunction(() => window.__characterManager?.edits()['core.abe']?.name === 'E2E Lincoln' && window.__characterManager.rows().legends && !!document.querySelector('#cm-list .cm-card[data-look="core.abe"] .cm-badge.edited'), null, { timeout: T(60000) }).then(() => true, () => false);
   check(kept, 'the edits and the row order are still there after a reload');
 
-  // Reset to automatic takes the framing away again (Lancer Mei has none in the game).
+  // Reset to automatic, then Back to the game's (every look has the owner's framing in the game since the save of
+  // 2026-12-01, Lancer Mei included): automatic is kept as an edit, and the game's framing takes the edit away again.
   await page.click('#cm-list .cm-card[data-look="core.mei"]');
   await page.click('#cm-tabs button[data-tab="portrait"]');
   await page.waitForFunction(() => window.__portraitTab?.ready() && !document.getElementById('cmp-auto').disabled, null, { timeout: T(90000) }).catch(() => {});
   await page.click('#cmp-auto');
-  const auto = await page.waitForFunction(() => window.__characterManager.edits()['core.mei'] === undefined && /Automatic framing/.test(document.getElementById('cmp-state').textContent), null, { timeout: T(30000) }).then(() => true, () => false);
-  check(auto, 'Reset to automatic takes the portrait framing out of the edits');
+  const auto = await page.waitForFunction(() => window.__characterManager.edits()['core.mei']?.portrait === null && /Automatic framing/.test(document.getElementById('cmp-state').textContent), null, { timeout: T(30000) }).then(() => true, () => false);
+  check(auto, `Reset to automatic keeps automatic framing as the edit (${JSON.stringify(await page.evaluate(() => window.__characterManager.edits()['core.mei']))})`);
+  await page.click('#cmp-game');
+  const game = await page.waitForFunction(() => window.__characterManager.edits()['core.mei'] === undefined && /game uses a saved framing/.test(document.getElementById('cmp-state').textContent), null, { timeout: T(30000) }).then(() => true, () => false);
+  check(game, "Back to the game's takes the portrait framing out of the edits");
   await page.click('#cm-tabs button[data-tab="details"]');
 
   // A phone: the list and the view stack, nothing wider than the screen.

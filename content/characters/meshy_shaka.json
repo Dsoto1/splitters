@@ -11,6 +11,7 @@
   "nameTheme": "barbarian",
   "bio": "Red beret, leopard sash, and the last word in every argument.",
   "body": "male",
+  "portrait": { "yaw": 13.9, "pitch": -14, "distance": 1.651, "offset": [-0.003, -0.037, -0.001], "pose": "idle" },
   "notes": "Shaka Mpande (owner, 2026-11-26: the red-beret upload stays as his own character with a new id): built 2026-11-26 on core.ashwalker, moved to an id of his own the same day (name and row kept). Drive intake of 2026-11-26 (\"shaka mpande rigged\", as Meshy names the download; rigged and animated on Meshy: Mixamo joint names read as Meshy's; its clips are not used, the hands are fitted by hands.mjs). Licence: Meshy, owned: the owner's own Meshy model (owner, 2026-11-26: the batch is the owner's own Meshy creations, \"Meshy, owned\"; standing rule since 2026-11-22).",
   "source": {
     "license": "owned",

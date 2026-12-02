@@ -11,6 +11,7 @@
   "bio": "Pulls a perfect shot, either kind.",
   "body": "male",
   "size": "small",
+  "portrait": { "yaw": 5, "pitch": -5, "distance": 1.603, "offset": [-0.007, -0.08, 0], "pose": "idle" },
   "notes": "Drive intake of 2026-11-25 (\"espresso barista otter 15k\", as Meshy names the download; rigged and animated on Meshy: Mixamo joint names read as Meshy's; its clips are not used, the hands are fitted by hands.mjs). Name and bio are ours (the owner can rename it). Licence: Meshy, owned: the owner's own Meshy model (standing rule: characters from the owner's Drive are their own Meshy creations, owner 2026-11-22).",
   "source": {
     "license": "owned",

@@ -11,6 +11,7 @@
   "nameTheme": "soldier",
   "bio": "Knows the jungle paths by feel, in the dark, in the rain.",
   "body": "male",
+  "portrait": { "yaw": 7.2, "pitch": -7.5, "distance": 1.292, "offset": [0.002, -0.055, 0], "pose": "idle" },
   "notes": "A historical addition (owner, 2026-11-25): Vietnam, in the Wars sector (docs/STORY_CAMPAIGN.md). Drive intake of 2026-11-25 (\"VCScoutRigged\", as Meshy names the download; rigged and animated on Meshy: Mixamo joint names read as Meshy's; its clips are not used, the hands are fitted by hands.mjs). Name and bio are ours (the owner can rename it). Licence: Meshy, owned: the owner's own Meshy model (owner, 2026-11-25: \"all are the owner's own Meshy creations\"; standing rule since 2026-11-22).",
   "source": {
     "license": "owned",

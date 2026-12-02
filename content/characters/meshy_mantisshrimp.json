@@ -10,6 +10,7 @@
   "nameTheme": "critter",
   "bio": "Punches faster than a bullet. Brought a gun anyway.",
   "body": "male",
+  "portrait": { "yaw": 6.5, "pitch": -11.5, "distance": 1.112, "offset": [-0.003, -0.068, 0.002], "pose": "idle" },
   "notes": "Drive intake of 2026-11-22, afternoon (\"mantis shrimp samurai 15k\", as Meshy names the download; rigged and animated on Meshy: Mixamo joint names read as Meshy's; its clips are not used, the hands are fitted by hands.mjs). Experimental until the owner looks it over. Name and bio are ours (the owner can rename it). Licence: Meshy, owned: the owner made it on their Meshy account (owner, 2026-11-22: \"all the characters I added yesterday and today are my own Meshy creations\").",
   "source": {
     "license": "owned",

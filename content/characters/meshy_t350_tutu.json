@@ -12,6 +12,7 @@
   "body": "male",
   "variant": "Tutu",
   "variantOf": "core.t350",
+  "portrait": { "yaw": 14.6, "pitch": -23.5, "distance": 1.457, "offset": [0, 0.005, 0], "pose": "idle" },
   "notes": "T-TreeFitty's Tutu variant (owner, 2026-11-26: T-TreeFitty's replacement plus variants, like the chimp's). Drive intake of 2026-11-26 (\"Skinny T1000 Tutu Rigged\", as Meshy names the download; rigged and animated on Meshy: Mixamo joint names read as Meshy's; its clips are not used, the hands are fitted by hands.mjs). Licence: Meshy, owned: the owner's own Meshy model (owner, 2026-11-26: the batch is the owner's own Meshy creations, \"Meshy, owned\"; standing rule since 2026-11-22).",
   "source": {
     "license": "owned",

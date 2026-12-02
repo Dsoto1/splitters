@@ -11,6 +11,7 @@
   "bio": "Rode out to a tournament in 1342 and took a very wrong turn. Still undefeated.",
   "body": "male",
   "size": "large",
+  "portrait": { "yaw": 14.6, "pitch": -5, "distance": 1.123, "offset": [0, -0.015, 0], "pose": "idle" },
   "source": {
     "license": "owned",
     "author": "The owner (Meshy, owner's account)",

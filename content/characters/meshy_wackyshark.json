@@ -11,6 +11,7 @@
   "bio": "Smells a camper from a mile away.",
   "body": "male",
   "size": "large",
+  "portrait": { "yaw": 4.2, "pitch": -13.6, "distance": 0.929, "offset": [0.013, 0.019, 0], "pose": "idle" },
   "notes": "Drive intake of 2026-11-21/22 (\"wacky shark rigged\", as Meshy names the download; rigged and animated on Meshy: Mixamo joint names read as Meshy's; its clips are not used, the hands are fitted by hands.mjs). Experimental until the owner looks it over. Name and bio are ours (the owner can rename it); named \"Wacky Shark\" until 2026-11-22 (owner: a personal name, not a label). Licence: Meshy, owned: the owner made it on their Meshy account (owner, 2026-11-22: \"all the characters I added yesterday and today are my own Meshy creations\"; recorded as Meshy Community CC0 until then).",
   "source": {
     "license": "owned",

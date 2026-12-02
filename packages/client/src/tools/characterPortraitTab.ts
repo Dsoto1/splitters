@@ -1,5 +1,5 @@
 import type { AbstractEngine } from '@babylonjs/core/Engines/abstractEngine';
-import { PortraitRenderer, savedFraming, type PortraitStage } from '../frontend/portraits.ts';
+import { PortraitRenderer, loadFramings, savedFraming, type PortraitStage } from '../frontend/portraits.ts';
 import { PORTRAIT_LIMITS, PORTRAIT_POSES, PORTRAIT_POSE_LABELS, portraitDirection, samePortrait, tidyPortrait, type PortraitFraming } from '../../../../tools/content/portrait-framing.mjs';
 
 /**
@@ -79,6 +79,7 @@ function hash(px: Uint8Array): string {
 }
 
 export function mountPortraitTab(engine: AbstractEngine, host: HTMLElement, ctx: PortraitTabHost): PortraitTab {
+  void loadFramings(); // the owner's framings (lazy, portraits.ts) for the `saved` hook below
   if (!document.getElementById('cmp-style')) {
     const style = document.createElement('style');
     style.id = 'cmp-style';

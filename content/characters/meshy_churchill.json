@@ -11,6 +11,7 @@
   "nameTheme": "townsfolk",
   "bio": "Will fight on the beaches, in the fields and in the streets. Will not put out the cigar.",
   "body": "male",
+  "portrait": { "yaw": 11.3, "pitch": -13.4, "distance": 1.476, "offset": [0.003, -0.054, 0.001], "pose": "idle" },
   "notes": "New 2026-11-28 (owner, 2026-11-28: a real person in Historical's famous-people block, by his real name; after Theodore Roosevelt). Drive intake (\"ChurchillRigged\", as Meshy names the download; Drive 1NbDf3LRuxwYR1NkstnXI7_InVekWvBTO; rigged and animated on Meshy: Mixamo joint names read as Meshy's; its clips are not used, the hands are fitted by hands.mjs). Bio is ours. Licence: Meshy, owned: the owner's own Meshy model (owner, 2026-11-27: \"all made by the owner in Meshy\"; standing rule since 2026-11-22).",
   "source": {
     "license": "owned",

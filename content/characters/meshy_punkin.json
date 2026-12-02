@@ -10,6 +10,7 @@
   "nameTheme": "spooky",
   "bio": "Carved once a year, angry all year round.",
   "body": "male",
+  "portrait": { "yaw": 5.5, "pitch": -6, "distance": 1.079, "offset": [0, -0.095, 0], "pose": "idle" },
   "notes": "New model 2026-11-26 (owner: \"punkin removed as the new scarecrow punkin is in\": the scarecrow takes his id, name and place, in the Holiday row; id, name and place kept). Its model until 2026-11-26 (a Meshy Community CC0 model \"Pumpkin head scarecrow\") no longer ships. Drive intake of 2026-11-26 (\"Rigged TS2 Pumpkin Scarecrow\", as Meshy names the download; rigged and animated on Meshy: Mixamo joint names read as Meshy's; its clips are not used, the hands are fitted by hands.mjs). Licence: Meshy, owned: the owner's own Meshy model (owner, 2026-11-26: the uploads are the owner's own Meshy creations, \"Meshy, owned\"; standing rule since 2026-11-22).",
   "source": {
     "license": "owned",

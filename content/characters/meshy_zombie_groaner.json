@@ -10,6 +10,7 @@
   "nameTheme": "undead",
   "bio": "Says the same thing over and over. It is usually \"brains\".",
   "body": "male",
+  "portrait": { "yaw": 2.5, "pitch": -4.9, "distance": 1.181, "offset": [0.013, -0.005, 0], "pose": "idle" },
   "notes": "Downloaded by hand (owner, 2026-10-29) as an unrigged textured GLB; rigged by Meshy's rigging API (source.modelUrl \"upload\", the download sent as a data URI). Queue note: zombie 3. MapMaker only since 2026-11-26 (owner: \"npc options in map maker and not playable as characters\"; `npcOnly`): placed as a figure or a map's own bot, off Character Select, automatic picks, bot types and Roulette.",
   "source": {
     "license": "CC0",

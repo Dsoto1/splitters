@@ -12,6 +12,7 @@
   "bio": "Came a very long way to study human culture. Stayed for the deathmatches.",
   "body": "male",
   "size": "small",
+  "portrait": { "yaw": 7, "pitch": -10, "distance": 1.457, "offset": [0, -0.07, 0], "pose": "idle" },
   "notes": "New model 2026-11-26 (owner: the classic grey alien is The Visitor's replacement; id, name and place kept). Its model until 2026-11-26 (a Meshy Community CC0 model \"T Pose Alien\") no longer ships. Drive intake of 2026-11-26 (\"Classic Grey Alien Rigged\", as Meshy names the download; rigged and animated on Meshy: Mixamo joint names read as Meshy's; its clips are not used, the hands are fitted by hands.mjs). Licence: Meshy, owned: the owner's own Meshy model (owner, 2026-11-26: the uploads are the owner's own Meshy creations, \"Meshy, owned\"; standing rule since 2026-11-22).",
   "source": {
     "license": "owned",

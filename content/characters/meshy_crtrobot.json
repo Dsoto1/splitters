@@ -10,6 +10,7 @@
   "nameTheme": "robot",
   "bio": "Runs on vacuum tubes and spite. The screen shows what it thinks of you.",
   "body": "male",
+  "portrait": { "yaw": 14.6, "pitch": -4, "distance": 1.442, "offset": [0, -0.03, 0], "pose": "idle" },
   "notes": "Drive batch of 2026-11-01 evening (\"crt robot remeshed\", textured, unrigged, 10k triangles): rigged here from T-pose landmarks found on the mesh. Name a placeholder from the Roster Board. Rebuilt 2026-11-05 (intake step 2b) from the re-rigged download \"crt robot rigged\" (Meshy rig, Mixamo skeleton; its clips not used). Licence: Meshy, owned (owner, 2026-11-26: the owner's own model; recorded as Meshy Community CC0 until then).",
   "source": {
     "license": "owned",

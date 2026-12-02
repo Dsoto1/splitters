@@ -11,6 +11,7 @@
   "nameTheme": "ninja",
   "bio": "Has meditated on this map for forty years. Knows where you will peek before you do.",
   "body": "male",
+  "portrait": { "yaw": 13.3, "pitch": -16.6, "distance": 1.079, "offset": [0.009, -0.089, 0], "pose": "idle" },
   "notes": "Elder Tomo's model since 2026-11-25 (owner: \"elder tomo rigged\", uploaded 2026-11-25, replaces his model; id, name, size and place kept, as Pip Quickfoot's and Thornweaver's swaps were; was the Meshy community \"Elder T-pose\", CC0, rebuilt 2026-11-01 from its T-pose landmarks). Built from the Drive download \"elder tomo rigged\" (rigged and animated on Meshy: Mixamo joint names read as Meshy's; its clips are not used, the hands are fitted by hands.mjs). Licence: Meshy, owned: the owner's own Meshy model (standing rule: characters from the owner's Drive are their own Meshy creations, owner 2026-11-22).",
   "source": {
     "license": "owned",

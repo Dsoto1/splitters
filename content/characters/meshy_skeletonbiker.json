@@ -12,6 +12,7 @@
   "body": "male",
   "variant": "Biker",
   "variantOf": "core.undeadsoldier",
+  "portrait": { "yaw": 1.8, "pitch": -7.7, "distance": 1.472, "offset": [0.011, -0.025, 0], "pose": "idle" },
   "notes": "New model 2026-11-26 (owner: the skeletons get replacements, one character with variants; id, name and place kept). Its model until 2026-11-26 (a Meshy Community CC0 model \"Spiked Skeleton Biker\") no longer ships. Drive intake of 2026-11-26 (\"biker skeleton rigged\", as Meshy names the download; rigged and animated on Meshy: Mixamo joint names read as Meshy's; its clips are not used, the hands are fitted by hands.mjs). Licence: Meshy, owned: the owner's own Meshy model (owner, 2026-11-26: the uploads are the owner's own Meshy creations, \"Meshy, owned\"; standing rule since 2026-11-22).",
   "source": {
     "license": "owned",

@@ -11,6 +11,7 @@
   "bio": "Walked out of a volcano and kept the heat. Mind the floor.",
   "body": "male",
   "size": "large",
+  "portrait": { "yaw": 15.8, "pitch": 1, "distance": 0.878, "offset": [0.006, -0.134, 0], "pose": "idle" },
   "notes": "Drive intake of 2026-11-22, third batch (\"MagmaJuggernaut3D\", as Meshy names the download; rigged and animated on Meshy: Mixamo joint names read as Meshy's; its clips are not used, the hands are fitted by hands.mjs). Experimental until the owner looks it over. Name and bio are ours (the owner can rename it). Licence: Meshy, owned: the owner made it on their Meshy account (owner, 2026-11-22: \"all the characters I added yesterday and today are my own Meshy creations\"). Moved from Horrors & Creatures to Legends (owner, 2026-11-25).",
   "source": {
     "license": "owned",

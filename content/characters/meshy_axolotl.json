@@ -11,6 +11,7 @@
   "bio": "Never skips leg day. Regrows them anyway.",
   "body": "male",
   "size": "small",
+  "portrait": { "yaw": 16.4, "pitch": 3.7, "distance": 1.386, "offset": [-0.007, -0.223, 0.003], "pose": "idle" },
   "notes": "Drive intake of 2026-11-21/22 (\"axolotl gym bro rigged\", as Meshy names the download; rigged and animated on Meshy: Mixamo joint names read as Meshy's; its clips are not used, the hands are fitted by hands.mjs). Experimental until the owner looks it over. Name and bio are ours (the owner can rename it); named \"Gym Bro Axolotl\" until 2026-11-22 (owner: a personal name, not a label). Licence: Meshy, owned: the owner made it on their Meshy account (owner, 2026-11-22: \"all the characters I added yesterday and today are my own Meshy creations\"; recorded as Meshy Community CC0 until then).",
   "source": {
     "license": "owned",

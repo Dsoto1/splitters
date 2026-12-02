@@ -11,6 +11,7 @@
   "bio": "Small, scrappy and never lets a ball bounce twice.",
   "body": "male",
   "size": "small",
+  "portrait": { "yaw": 20.1, "pitch": -12.3, "distance": 1.596, "offset": [-0.004, -0.167, 0.018], "pose": "idle" },
   "notes": "New model 2026-11-26 (owner: \"Puddles Ironbill gets the tennis duck\"; id and place kept, the name and bio fitted to it). The model before no longer ships. Drive intake of 2026-11-26 (\"petite scrappy tennis duck 15k\", as Meshy names the download; rigged and animated on Meshy: Mixamo joint names read as Meshy's; its clips are not used, the hands are fitted by hands.mjs). Licence: Meshy, owned: the owner's own Meshy model (owner, 2026-11-26; standing rule since 2026-11-22).",
   "source": {
     "license": "owned",
