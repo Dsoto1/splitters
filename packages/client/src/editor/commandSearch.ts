@@ -27,6 +27,8 @@ export interface CommandHit {
 }
 
 const MAX_HITS = 30;
+/** Tools come first, then Map settings, then pieces (there are thousands of pieces, a few dozen tools). */
+const TOOL_BONUS = 100;
 
 /** Every command matching `query`, best first: tools a little ahead of settings, settings of pieces. */
 export function commandHits(app: EditorApp, query: string): CommandHit[] {
@@ -40,11 +42,11 @@ export function commandHits(app: EditorApp, query: string): CommandHit[] {
   };
   for (const t of BAR_TOOLS) {
     const s = score(t.label, `${t.title} ${t.group}`);
-    if (s > 0) out.push({ kind: 'tool', label: t.label, detail: t.group, key: t.key, score: s + 3, run: () => t.run(app) });
+    if (s > 0) out.push({ kind: 'tool', label: t.label, detail: t.group, key: t.key, score: s + TOOL_BONUS, run: () => t.run(app) });
   }
   for (const f of MAP_SETTING_FIELDS) {
     const s = score(f, 'map settings');
-    if (s > 0) out.push({ kind: 'setting', label: f, detail: 'Map settings', score: s + 1, run: () => openSettingField(app, f) });
+    if (s > 0) out.push({ kind: 'setting', label: f, detail: 'Map settings', score: s + TOOL_BONUS / 2, run: () => openSettingField(app, f) });
   }
   for (const key of app.palette.find(query).slice(0, MAX_HITS)) {
     const name = app.palette.nameOf(key);

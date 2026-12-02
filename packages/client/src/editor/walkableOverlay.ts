@@ -11,8 +11,11 @@ import type { PrebuiltNav } from '@tiletrigger/shared/match';
  * (no way there from the spawns, or no way back) in orange. MapMaker only; redrawn when the checks bring a new navmesh.
  * Steady colours, no animation (docs/LOOK.md, "Reduce flashing").
  */
+/** How far over the navmesh the overlay is drawn (m). */
+const LIFT = 0.12;
+
 export class WalkableOverlay {
-  private mesh: Mesh | null = null;
+  private meshes: Mesh[] = [];
   private shownFor: PrebuiltNav | null = null;
   private timer: number | undefined;
   on = false;
@@ -39,8 +42,8 @@ export class WalkableOverlay {
   }
 
   private clear(): void {
-    this.mesh?.dispose();
-    this.mesh = null;
+    for (const m of this.meshes) m.dispose();
+    this.meshes = [];
     this.shownFor = null;
     this.counts = null;
   }
@@ -66,34 +69,32 @@ export class WalkableOverlay {
       this.clear();
       this.shownFor = p;
       this.counts = w.polys;
-      const n = w.main.length;
-      const positions = new Float32Array(n * 9);
-      const colors = new Float32Array(n * 12);
-      const indices = new Uint32Array(n * 3);
-      for (let t = 0; t < n; t++) {
-        for (let k = 0; k < 9; k++) positions[t * 9 + k] = w.positions[t * 9 + k]! + (k % 3 === 1 ? 0.06 : 0);
-        const [r, g, b] = w.main[t] ? [0.24, 0.88, 0.54] : [1, 0.55, 0.12];
-        for (let v = 0; v < 3; v++) colors.set([r, g, b, 1], (t * 3 + v) * 4);
-        indices.set([t * 3, t * 3 + 1, t * 3 + 2], t * 3);
-      }
-      const mesh = new Mesh('edWalkable', this.scene);
-      const vd = new VertexData();
-      vd.positions = positions;
-      vd.colors = colors;
-      vd.indices = indices;
-      vd.applyToMesh(mesh);
-      const mat = new StandardMaterial('edWalkableMat', this.scene);
-      // Unlit, the vertex colours as they are.
-      mat.diffuseColor = Color3.White();
-      mat.emissiveColor = Color3.Black();
-      mat.specularColor = Color3.Black();
-      mat.disableLighting = true;
-      mat.backFaceCulling = false;
-      mat.alpha = 0.42;
-      mesh.material = mat;
-      mesh.hasVertexAlpha = false;
-      mesh.isPickable = false;
-      this.mesh = mesh;
+      // Two meshes, one colour each (unlit: emissive), a little over the navmesh and pulled toward the camera so the
+      // floors under it don't hide it.
+      this.meshes = ([1, 0] as const).map((want) => {
+        const idx: number[] = [];
+        for (let t = 0; t < w.main.length; t++) if (w.main[t] === want) idx.push(t);
+        const positions = new Float32Array(idx.length * 9);
+        idx.forEach((t, j) => {
+          for (let k = 0; k < 9; k++) positions[j * 9 + k] = w.positions[t * 9 + k]! + (k % 3 === 1 ? LIFT : 0);
+        });
+        const mesh = new Mesh(want ? 'edWalkable' : 'edWalkableCut', this.scene);
+        const vd = new VertexData();
+        vd.positions = positions;
+        vd.indices = Uint32Array.from({ length: idx.length * 3 }, (_, i) => i);
+        vd.applyToMesh(mesh);
+        const mat = new StandardMaterial(want ? 'edWalkableMat' : 'edWalkableCutMat', this.scene);
+        mat.diffuseColor = Color3.Black();
+        mat.specularColor = Color3.Black();
+        mat.emissiveColor = want ? Color3.FromHexString('#3ee08a') : Color3.FromHexString('#ff8c1f');
+        mat.disableLighting = true;
+        mat.backFaceCulling = false;
+        mat.alpha = 0.5;
+        mat.zOffset = -4;
+        mesh.material = mat;
+        mesh.isPickable = false;
+        return mesh;
+      });
       this.drawn(w.polys);
     } catch {
       this.drawn(null);
