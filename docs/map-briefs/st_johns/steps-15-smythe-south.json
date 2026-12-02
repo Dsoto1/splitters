@@ -1,0 +1,69 @@
+{
+  "$comment": "St. Jasper's: Smythe Hall's south front (the owner, 2026-12-01, photo 5: \"looks pretty flat and not matching the entrance in the ref\", \"the wall part that juts out, i think thats where the stairs is inside\"). The ordered MapMaker steps as the driver replays them (Import; select as the Outliner would and the inspector's Delete; the Set pieces tab, R to turn it, a click on the cell, the inspector's X / Y / Z, Face and Options; select and the inspector's X / Y / Z, Face, Scale and Variant; Export). Things are named by what and where they are (`find`), not by id, so it replays on any base; replay without ?test=1.",
+  "steps": [
+    {
+      "op": "delpiece",
+      "find": {
+        "piece": "setpiece.stair_end_bay",
+        "x": 7,
+        "y": 0,
+        "z": 0
+      },
+      "what": "Smythe's south Stair End Bay (its flat end wall)"
+    },
+    {
+      "op": "piece",
+      "search": "tower front",
+      "pick": "setpiece:setpiece.stair_end_bay_tower",
+      "turns": 3,
+      "x": 7,
+      "y": 0,
+      "z": 0,
+      "facing": "270",
+      "options": {
+        "rails": "metal",
+        "turret": "round"
+      },
+      "what": "The Stair End Bay (tower front) in its place, the same footprint and turn: the stair in a tower rising over the roof, the porch with the red-brick round-arched door beside it, the floor above stepped back, a round turret at the corner"
+    },
+    {
+      "op": "move",
+      "find": {
+        "model": "kit.window.rose",
+        "near": [
+          56.4,
+          -4.2
+        ]
+      },
+      "to": [
+        49.6,
+        4.98,
+        -1.39
+      ],
+      "facing": "180",
+      "fields": {
+        "Scale": 0.7
+      },
+      "rowSelects": {
+        "Variant": "Deep"
+      },
+      "what": "The round window onto the stepped-back wall over the porch, in its deep moulded ring with the stone cross (photo 5), its back on the wall's face"
+    },
+    {
+      "op": "move",
+      "find": {
+        "model": "kit.monument.chain_posts",
+        "near": [
+          53.5,
+          -5.2
+        ]
+      },
+      "to": [
+        55.5,
+        null,
+        -5.2
+      ],
+      "what": "The east chain edging along the tower's foot, the porch's door clear between the two edgings"
+    }
+  ]
+}

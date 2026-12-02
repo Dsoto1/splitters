@@ -22,11 +22,11 @@
     ],
     "release": {
       "mapId": "m_i6w6tykeiy3hiuzv",
-      "versionId": "v_lioch6igogs5lrgg",
-      "revision": 87,
-      "contentHash": "sha256:2e9a1725f91180dc2812addb02cd9f53f7963db88340631d02c7c2e655e47312",
+      "versionId": "v_rxxq36v2ywm23qvz",
+      "revision": 88,
+      "contentHash": "sha256:da1afddc7510aa8eac79dfaa322e65bf47c1c70395c095c29f03e2039c37fe1e",
       "schemaVersion": 59,
-      "releasedAt": "2026-12-01T14:13:15.705Z"
+      "releasedAt": "2026-12-01T22:09:23.439Z"
     },
     "category": "modern"
   },
@@ -18592,8 +18592,8 @@
     {
       "id": "prop_y8g2ivsjez",
       "position": [
-        53.5,
-        -0.08,
+        55.5,
+        -0.1,
         -5.2
       ],
       "kind": "prop",
@@ -18606,16 +18606,17 @@
     {
       "id": "prop_qbct7ujdpt",
       "position": [
-        56.4,
-        6.1,
-        -4.2
+        49.6,
+        4.98,
+        -1.39
       ],
       "kind": "prop",
       "model": "kit.window.rose",
       "yaw": 3.142,
-      "scale": 0.45,
+      "scale": 0.7,
       "solid": true,
-      "tint": null
+      "tint": null,
+      "variant": 2
     }
   ],
   "factions": [],
@@ -20858,6 +20859,7 @@
   },
   "weaponSet": "military",
   "ambience": "campus",
+  "indoorAmbience": "hall",
   "dependencies": [],
   "setPieces": [
     {
@@ -21307,21 +21309,6 @@
       "overrides": {
         "options": {
           "top": "red"
-        }
-      }
-    },
-    {
-      "id": "setpiece_f6epumzmbr",
-      "piece": "setpiece.stair_end_bay",
-      "x": 7,
-      "y": 0,
-      "z": 0,
-      "rotation": 3,
-      "mirror": false,
-      "pack": "collegiate",
-      "overrides": {
-        "options": {
-          "rails": "metal"
         }
       }
     },
@@ -22431,7 +22418,20 @@
       "z": 0,
       "rotation": 0,
       "mirror": false
+    },
+    {
+      "id": "setpiece_pt158vt9jp",
+      "piece": "setpiece.stair_end_bay_tower",
+      "x": 7,
+      "y": 0,
+      "z": 0,
+      "rotation": 3,
+      "mirror": false,
+      "overrides": {
+        "options": {
+          "rails": "metal"
+        }
+      }
     }
-  ],
-  "indoorAmbience": "hall"
+  ]
 }

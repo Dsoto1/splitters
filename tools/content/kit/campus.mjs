@@ -147,6 +147,7 @@ export function pewMesh(seed, size, g, look, level) {
  * Collides as nothing (the wall it is set in does).
  */
 export function stainedGlassMesh(seed, size, g, look, level) {
+  if (g.shape === 'rose' && g.ring === 'deep') return deepRoseMesh(seed, size, g, look, level);
   const [w, hs, d] = size;
   // The shape stops a little under the size's top (its surround stands proud of the outline).
   const h = g.shape === 'rose' ? hs : hs - 0.08;
@@ -240,6 +241,92 @@ export function stainedGlassMesh(seed, size, g, look, level) {
     for (const t of tracery) wallBand(m, t.map(([x, y]) => [fx(x), y]), 0.07, z + dir * 0.01, dir, scale3(stone, 0.95));
   }
   return m;
+}
+
+/**
+ * The Rose Window's deep ring (`ring: "deep"`, St. Jasper's Smythe Hall, the owner's photo 5: a round window set deep
+ * in a thick moulded stone ring, a stone cross through it): a window set proud of its wall's face, not drawn on both
+ * faces. Its back (−z) stands against the wall; from there the glass sits a little forward, and the ring steps out in
+ * three mouldings (a chamfer, a hollow, a broad roll) to its front (+z), the full depth in front of the glass. A cross of
+ * stone bars through the glass and a small round boss where they meet (`tracery: "cross"`). The back is the glass's
+ * leading and a flat ring only (the wall hides it). Collides as nothing.
+ */
+function deepRoseMesh(seed, size, g, look, level) {
+  const [w, h, d] = size;
+  const m = new Mesh();
+  const r = rng(seed);
+  const glass = (look.glass ?? '#1f3f8f,#27509e,#173273').split(',').map((c) => hex(c.trim()));
+  const fleck = (look.fleck ?? '#b8862b,#8e2a2a,#3d7a46').split(',').map((c) => hex(c.trim()));
+  const lead = hex(look.lead ?? '#26282c');
+  const stone = hex(look.stone ?? '#d6d0c2');
+  const R = Math.min(w, h) / 2;
+  const cy = h / 2;
+  const seg = level === 0 ? 32 : level === 1 ? 16 : 8;
+  const zb = -d / 2 + 0.01;
+  const zf = d / 2 - 0.01;
+  const zg = zb + d * 0.2;
+  // The mouldings from the outside in: [inner radius, front z]. The broad roll first, then a hollow, then a chamfer.
+  const steps = [
+    [R * 0.84, zf],
+    [R * 0.74, zg + (zf - zg) * 0.62],
+    [R * 0.66, zg + (zf - zg) * 0.3],
+  ];
+  const Rg = steps[steps.length - 1][0];
+  // The outer face of the ring, wall to front.
+  cyl(m, 2, 0, cy, zb, zf, R, seg, stone);
+  let outer = R;
+  steps.forEach(([ri, zt], k) => {
+    const tone = scale3(stone, 1 - k * 0.07);
+    annulus2(m, 0, cy, zt, ri, outer, seg, 1, tone);
+    const next = steps[k + 1]?.[1] ?? zg;
+    cyl(m, 2, 0, cy, next, zt, ri, seg, scale3(tone, 0.86), { inside: true });
+    outer = ri;
+  });
+  // The back: a flat ring and the leading (hidden by the wall it stands on).
+  annulus2(m, 0, cy, zb, Rg, R, seg, -1, stone);
+  const circle = arcPts(0, cy, Rg, 0, TAU, seg).slice(0, seg);
+  wallPoly(m, [...circle].reverse(), zb, -1, lead);
+  // The glass: the leading, then small panes in a grid inside the circle.
+  wallPoly(m, circle, zg, 1, lead);
+  if (level < 2) {
+    const pane = g.pane ?? [0.22, 0.22];
+    const [pw, ph] = level === 0 ? pane : [pane[0] * 2.5, pane[1] * 2.5];
+    const gap = level === 0 ? 0.02 : 0.03;
+    for (let y = cy - Rg; y < cy + Rg; y += ph) {
+      for (let x = -Rg; x < Rg; x += pw) {
+        const c = r.next() < (g.flecks ?? 0.08) ? fleck[Math.floor(r.next() * fleck.length)] : scale3(glass[Math.floor(r.next() * glass.length)], 0.85 + r.next() * 0.3);
+        const [x0, x1, y0, y1] = [x + gap, x + pw - gap, y + gap, y + ph - gap];
+        if (![[x0, y0], [x1, y0], [x1, y1], [x0, y1]].every(([a, b]) => Math.hypot(a, b - cy) < Rg - 0.02)) continue;
+        quadN(m, [x0, y0, zg + 0.004], [x1, y0, zg + 0.004], [x1, y1, zg + 0.004], [x0, y1, zg + 0.004], [0, 0, 1], c);
+      }
+    }
+  } else {
+    const mean = glass.reduce((a, c) => [a[0] + c[0] / glass.length, a[1] + c[1] / glass.length, a[2] + c[2] / glass.length], [0, 0, 0]);
+    wallPoly(m, circle, zg + 0.004, 1, mix3(mean, lead, 0.3));
+  }
+  // The cross: two stone bars through the glass, and a round boss where they meet.
+  if (g.tracery === 'cross') {
+    const t = R * 0.07;
+    // The bars stop just inside the ring's bore and short of its innermost moulding's face (no coplanar layers).
+    const zt = zg + (zf - zg) * 0.24;
+    const tone = scale3(stone, 0.95);
+    const L = Rg - 0.004;
+    box(m, [-t, cy - L, zg], [t, cy + L, zt], tone, ['nz']);
+    box(m, [-L, cy - t, zg], [-t, cy + t, zt], tone, ['nz']);
+    box(m, [t, cy - t, zg], [L, cy + t, zt], tone, ['nz']);
+    if (level < 2) cyl(m, 2, 0, cy, zg, zt + 0.04, R * 0.16, Math.max(8, seg / 2), tone, { caps: '1' });
+  }
+  return m;
+}
+
+/** A flat ring in the plane z round (cx, cy), radii r0 to r1, facing `dir` along z. */
+function annulus2(m, cx, cy, z, r0, r1, seg, dir, colour) {
+  for (let k = 0; k < seg; k++) {
+    const a0 = (k / seg) * TAU;
+    const a1 = ((k + 1) / seg) * TAU;
+    const P = (a, rr) => [cx + Math.cos(a) * rr, cy + Math.sin(a) * rr, z];
+    quadN(m, P(a0, r0), P(a1, r0), P(a1, r1), P(a0, r1), [0, 0, dir], colour);
+  }
 }
 
 // ---------------------------------------------------------------- the altar
