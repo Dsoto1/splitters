@@ -3,7 +3,7 @@
  * 1024 texture tier and a GPU budget, what a texture is cut to, and the retries a failed model file gets.
  */
 import { describe, expect, it } from 'vitest';
-import { capFor, deviceBudget, deviceKind, heldQuality, IPAD_BUDGET_MB, IPHONE_BUDGET_MB, mipsToDrop, scaledSize, textureBytes } from '../src/game/deviceBudget.ts';
+import { capFor, deviceBudget, deviceKind, heldQuality, highEffects, highTargetsMB, IPAD_BUDGET_MB, IPHONE_BUDGET_MB, isRenderTargetFailure, mipsToDrop, RENDER_TARGET_SHARE, scaledSize, textureBytes } from '../src/game/deviceBudget.ts';
 import { retrying } from '../src/content/retryLoad.ts';
 
 const SAFARI_IPAD = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15';
@@ -93,5 +93,46 @@ describe('a failed load is tried again', () => {
     let n = 0;
     await expect(retrying(() => (n++, Promise.reject(new Error('x'))), () => false, [1, 1], now)).rejects.toThrow('x');
     expect(n).toBe(1);
+  });
+});
+
+describe("High's render targets (crash reports 2026-12-02: an iPad's Safari on High, 'Unable to create texture')", () => {
+  // An iPad Pro's 1366 x 1024 points at Auto's 1.25 pixels per point; a 1440p desktop.
+  const IPAD_PX = 1708 * 1280;
+  const DESKTOP_PX = 2560 * 1440;
+  const webgl2 = { maxSamples: 4, drawBuffers: true, webgl2: true, webgpu: false };
+  const ipad = deviceBudget({ userAgent: SAFARI_IPAD, maxTouchPoints: 5 });
+  const mac = deviceBudget({ userAgent: SAFARI_IPAD, maxTouchPoints: 0 });
+
+  it("an iPad's High draws no ambient occlusion (its pre-pass is the MultiRenderTarget that failed) and stays within its share", () => {
+    const fx = highEffects(ipad, { ...webgl2, pixels: IPAD_PX });
+    expect(fx.ssao).toBe(false);
+    expect(fx.samples).toBe(4);
+    expect(fx.estimateMB).toBeLessThanOrEqual(IPAD_BUDGET_MB * RENDER_TARGET_SHARE);
+    // With the pre-pass it was far past it.
+    expect(highTargetsMB(IPAD_PX, 4, true)).toBeGreaterThan(IPAD_BUDGET_MB * RENDER_TARGET_SHARE);
+  });
+  it('a phone with a big drawing buffer also gives up samples to stay within its share', () => {
+    const phone = deviceBudget({ userAgent: IPHONE, maxTouchPoints: 5 });
+    const fx = highEffects(phone, { ...webgl2, pixels: 2532 * 1170 });
+    expect(fx.ssao).toBe(false);
+    expect(fx.samples).toBeLessThan(4);
+    expect(fx.estimateMB).toBeLessThanOrEqual(IPHONE_BUDGET_MB * RENDER_TARGET_SHARE);
+  });
+  it('a desktop is as before: ambient occlusion and 4x multisampling', () => {
+    expect(highEffects(mac, { ...webgl2, pixels: DESKTOP_PX })).toMatchObject({ ssao: true, samples: 4 });
+  });
+  it("the GL's limits: no multiple draw buffers, no ambient occlusion; its sample count caps ours; WebGL1 and WebGPU", () => {
+    expect(highEffects(mac, { ...webgl2, drawBuffers: false, pixels: DESKTOP_PX }).ssao).toBe(false);
+    expect(highEffects(mac, { ...webgl2, maxSamples: 2, pixels: DESKTOP_PX }).samples).toBe(2);
+    expect(highEffects(mac, { ...webgl2, webgl2: false, pixels: DESKTOP_PX }).samples).toBe(1);
+    expect(highEffects(mac, { ...webgl2, webgpu: true, pixels: DESKTOP_PX })).toMatchObject({ ssao: false, samples: 4 });
+  });
+  it('which errors are a render target the card would not make (the fallback switches the effect off for these only)', () => {
+    expect(isRenderTargetFailure(new Error('Unable to create texture'))).toBe(true);
+    expect(isRenderTargetFailure(new Error('Unable to create multi sampled framebuffer'))).toBe(true);
+    expect(isRenderTargetFailure(new Error('Unable to create render buffer'))).toBe(true);
+    expect(isRenderTargetFailure(new TypeError("Cannot read properties of undefined (reading 'x')"))).toBe(false);
+    expect(isRenderTargetFailure('Unable to create program')).toBe(false);
   });
 });
