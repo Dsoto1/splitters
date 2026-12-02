@@ -71,6 +71,7 @@ Everything else keeps its place below these.
 ## Ready to land
 (`branch · green sha · run`; the next train takes them all in this order)
 - `wip/fix-ipad-flow` · f2920765a · [46959911506](https://github.com/Dsoto1/splitters/actions/runs/46959911506) (the `ipad` flow's AO-fallback check root-caused: its baseline counted the start's warm-up copies; now compares the meshes themselves after the warm-up; test-only; green first try, full suite)
+- `wip/fix-fireteams-null` · ab735a47b · [46981823473](https://github.com/Dsoto1/splitters/actions/runs/46981823473) (the `fireteams` flake root-caused, test only: the order wheel aimed by the hook alone, the squad's answers latched; attempt 1, every job green)
 
 
 (Landed today and earlier: see "Done (last week)".)
@@ -104,6 +105,7 @@ Everything else keeps its place below these.
 - S · B · Iron Coast B/C defence balance ("leave for now") and an eye-level menu card for Step Temple (owner, 2026-11-05) (found in the notes, 2026-11-18; owner "1": added without changing the order above).
 
 ## Bugs
+- S · A · **The `fireteams` flake (14 in a week; train run 46963722517's "reading 'x' of null")** root-caused on `wip/fix-fireteams-null` (2026-12-02): the test, no game bug (the wheel aimed by a mouse move under pointer lock as well as the hook; the squad's 6 s answers read too late); docs/FLAKES.md "Root-caused". Green on `check/fix-fireteams-null` (fireteams passed first try, 109 s); on Ready to land.
 - ~~XS · A · **Crash reports: Safari/Firefox stack frames scrubbed to `[email]`; an iPad reported as macOS**~~ **Built on `wip/fixes-20261202c` (2026-12-02)**: the hub's second scrub took `fn@file.js:28:41607` (the client's scrub had cut the URL to the file) for an email; an "address" ending in a script's extension is a frame and stays (`scrubCrashText`, shared, so client and hub agree); `coarseAgent(ua, maxTouchPoints)` says `iPadOS` for a Mac user agent with touch points. Tests: shared crashReport (both scrubs, iPadOS). docs/CRASH_REPORTS.md.
 - S · A · **A Portrait tab save doesn't reach the menu until the portraits are recaptured** (owner, 2026-12-02: "my character portrait adjustments" didn't show after the update): the shipped pictures (`client/public/portraits`) win over the live render, so a saved framing shows only after a capture. Make the save recapture that look's picture (or flag it for the next capture and render it live until then).
 - ~~XS · A · **The `editor` flow's "after a crash in a navigation check MapMaker reopens…" fails on unrelated branches (2026-12-02, four runs)**~~ **Built on `wip/fix-crashguard-flake` (2026-12-02)**: the test's hand-written crash mark was taken away by the normal reload's `pagehide` when the map's own check (0.9 s after the previous reload) was running; now written as the reloaded page starts, the check waits on the notice and no longer hangs 90 s on a hidden button; a page back from the back/forward cache re-marks a running check (docs/FLAKES.md "Root-caused").
