@@ -137,13 +137,20 @@ Owner, 2026-11-29 ("play a long match at St. Jasper's and it go through entire d
 - **The clock.** It starts at the map's time of day, or the hour its sky looks like (a day sky noon, sunrise 06:30,
   sunset 17:45, dusk 19:00, night midnight), and runs on the match's tick (the snapshots' `tick`): every player works
   out the same time from what they already get, with no extra traffic. A new map is a new match: the clock starts again.
-- **Steps.** The sun or moon moves every 5 s (`DAY_CYCLE_STEP_SECONDS`; 5 game minutes at 24 min). A step turns the
-  light once and asks the static shadow cache to draw its casters once (`Atmosphere.sunTurned`: High's cascades and
-  Medium's box); nothing redraws shadows between steps. The light's strength and colours, the sky's picture blend
-  (two kept sky boxes, their pictures loaded once and re-pointed: `BackdropVisuals.cycling`), the haze, the mist
-  (`SkyEffects.retime`) and the weather's share of the haze (`WeatherVisuals.relight`) glide to each step's look over
-  1.5 s, so a step is never a jump in brightness (at most about 5 % of the light at 24 min, spread over the glide). A
-  tab that slept for minutes comes back gliding to the hour, not jumping.
+- **The light moves every frame; the shadows follow each second** (owner, 2026-12-02: the 5 s steps "stutter in chunks
+  when moving, doesn't look natural"; picks (a)). On Medium and High the sun or moon, the light's direction, strength
+  and colours, the sky's picture blend (two kept sky boxes, their pictures loaded once and re-pointed:
+  `BackdropVisuals.cycling`), the haze, the mist (`SkyEffects.retime`) and the weather's share of the haze
+  (`WeatherVisuals.relight`) are the clock's every frame, so shading turns smoothly. The static shadow cache keeps its
+  own light: held between shadow steps (`Atmosphere.holdShadowLight`, the sun's `getShadowDirection`), taken from the
+  light every `DAY_SHADOW_STEP_SECONDS` (1 s: a quarter of a degree of sun at 24 min, so shadows and shading never
+  visibly disagree, and nothing swims: the cached static depth and the moving casters drawn over it always use the
+  light the map is read with). A step's redraw is spread: High redraws its cascades one a frame, nearest first
+  (`shadowCache.ts spreadRedraws`; a cascade that redraws anyway takes the new light with it; a turn over 3°, a clock
+  that jumped, redraws all at once), Medium draws its box once along the new light, the box on the light's own texel
+  grid (`snapAcrossLight`) so its edges don't crawl as it follows you. Moving things cast live shadows as before. A clock
+  that jumps more than 2 s (a tab that slept, a test's offset) glides there over 1.5 s. **Low** (no shadows) keeps the
+  5 s steps (`DAY_CYCLE_STEP_SECONDS`), each step's look glided to over 1.5 s (at most about 5 % of the light at 24 min).
 - **Dusk and dawn.** What was built once at load switches when the sky turns to dusk (18:22) and back at dawn (06:00),
   as a fixed time chose them (`lightsOnAt`): the backdrop city's and the border skyline's lit windows (built by day,
   their night windows an emissive layer eased in) and outdoor lamps (map lights with no roof or floor over them,
