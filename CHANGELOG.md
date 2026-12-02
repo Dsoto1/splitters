@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- **Prize bubbles go "bloop" when you find one:** the synthesised Bubble sound.
 - **Character Select shows 10 to a row on a wide screen** (16:9 from about 1920 across, and ultrawide); smaller windows and phones are as before.
 - **Dual wielding is called Akimbo** in Match Setup, the Host tab and a dedicated server's rules.
 - **Guns no longer look shrunken in first person.** Every gun in your hands is drawn about a third larger (its own narrower lens, as most shooters do), so the Blast Rockets read long and the pistols full size; big gloved or furry hands are drawn no larger than a real hand. Aiming down the sights and third person are unchanged.
