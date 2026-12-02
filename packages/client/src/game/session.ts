@@ -186,6 +186,7 @@ import {
   MATCH_MIN_SECONDS,
   getLook as cardLook,
   DEFAULT_LOOK,
+  raisableShield,
 } from '@tiletrigger/shared';
 import { LEAN, PROJECTILE_VISUALS, leanShift, dodgeTicks } from '@tiletrigger/shared';
 import { targetReadout } from './targetReadout.ts';
@@ -4900,7 +4901,9 @@ export class GameSession {
       // A pair in hand (dual wielding): right mouse, LT and touch's Aim are the second gun's trigger, always held (no
       // aiming, so no toggled aim), and touch's Fire pulls both.
       this.input.pairTrigger = local.alive && !handsBusy && local.paired;
-      this.input.altTrigger = this.input.pairTrigger || (!!local.weapon?.alt && local.weapon.kind === 'melee');
+      // A worn shield the hand leaves free to raise (docs/GUNPLAY_SPEC.md "Shields that block"): right mouse raises it.
+      this.input.altTrigger =
+        this.input.pairTrigger || (!!local.weapon?.alt && local.weapon.kind === 'melee') || (local.alive && !this.seat && !!raisableShield(local.weapon ?? undefined, this.carriedDefs(local.inventory)));
       // A second trigger that comes first (the Battle Axe's blunderbuss): the trigger fires it, right mouse swings.
       this.input.swapTriggers = !this.input.pairTrigger && !!local.weapon?.alt?.first && !local.seatGun;
       // A scope or optic in hand: Shift holds your breath through it, so it doesn't let a toggled aim go.
