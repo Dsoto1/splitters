@@ -70,6 +70,7 @@ Everything else keeps its place below these.
 
 ## Ready to land
 (`branch · green sha · run`; the next train takes them all in this order)
+- `wip/mapmaker-buildup` · eac2bd694 · [46916758773](https://github.com/Dsoto1/splitters/actions/runs/46916758773) (MapMaker Build up: a storey over a room, walls and windows copied, doors as walls; attempt 2: perf (mass) known flake, re-run once)
 - `wip/mapmaker-0b` · 9f198e18a · [46864296598](https://github.com/Dsoto1/splitters/actions/runs/46864296598) (MapMaker phase 0 part B: Add supports, Add ceiling, the quick wins; green first try)
 - `wip/rejoint-meshy` · 5f867a90e · [46759978847](https://github.com/Dsoto1/splitters/actions/runs/46759978847) (leg joints re-seated on Meshy auto-rig bodies, round (e)'s 14 rebuilt; attempt 2: perf budget and e2e chat, known flakes, re-run once)
 - `wip/fixes-20261205` · 3dab31e64 · [46806973878](https://github.com/Dsoto1/splitters/actions/runs/46806973878) (fix batch 12-05: guns no longer shrunken in first person, Akimbo, Character Select 10 to a row on a wide screen, prize bubbles' Bubble sound; attempt 1, every job green)

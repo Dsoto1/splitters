@@ -1108,15 +1108,16 @@ export class EditorView {
     setGhostRefused(node, refused);
   }
 
-  setGhost(doc: MapDocument, tile: string | null, cell: [number, number, number] | null, rotation: Rotation, ok: boolean): void {
+  /** `as`: the placement the ghost shows (its sides and options; Build up's storey), else the tile as it comes. */
+  setGhost(doc: MapDocument, tile: string | null, cell: [number, number, number] | null, rotation: Rotation, ok: boolean, as?: TilePlacement): void {
     if (!tile || !cell) {
       this.ghost?.setEnabled(false);
       return;
     }
-    const key = `${tile}:${rotation}`;
+    const key = `${tile}:${rotation}${as ? `:${JSON.stringify([as.edges, as.glass, as.options, as.surfaces])}` : ''}`;
     if (key !== this.ghostKey) {
       this.ghost?.dispose();
-      const single: MapDocument = { ...doc, classicStructure: { ...doc.classicStructure, tiles: [{ id: 'ghost', tile, x: 0, y: 0, z: 0, rotation }] } };
+      const single: MapDocument = { ...doc, classicStructure: { ...doc.classicStructure, tiles: [{ ...(as ?? {}), id: 'ghost', tile, x: 0, y: 0, z: 0, rotation }] } };
       this.ghost = new Mesh('ghost', this.scene);
       // Only the piece itself: the rest of the map's geometry (its boundary walls, terrain edge,
       // blocks and props) would otherwise come along as a huge green box following the pointer.

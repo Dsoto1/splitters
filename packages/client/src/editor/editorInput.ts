@@ -158,6 +158,7 @@ export class EditorInput {
     item('Save as set piece…', '', () => this.app.pieces.saveSelectionDialog());
     item('Add supports…', '', () => this.app.edits.addSupports());
     item('Add ceiling…', '', () => this.app.edits.addCeiling());
+    item('Build up', '', () => this.app.edits.buildUp(), this.app.selection.tiles.length > 0);
     if (this.app.doc.terrain) {
       item('Fit ground to this', '', () => this.app.edits.fitGround());
       item('Settle onto the ground', '', () => this.app.edits.settleOnGround());
@@ -191,6 +192,13 @@ export class EditorInput {
       return this.app.paint.paintAtHover(b.invert, first || (t.kind === 'refused' && !said));
     }
     if (tool.kind === 'edge') {
+      // Build up (editor/buildUp.ts): on a level with nothing at the pointer over a piece that can take a storey, the
+      // press adds that storey (the stroke goes on over its sides).
+      if (first && this.app.buildUpHover) {
+        this.app.edits.buildUp([this.app.buildUpHover.below.id]);
+        b.key = 'build-up';
+        return;
+      }
       const key = this.app.paint.hoverEdge ? JSON.stringify(this.app.paint.hoverEdge) : null;
       if (!key || key === b.key) return;
       b.key = key;

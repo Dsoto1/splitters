@@ -2551,7 +2551,7 @@ async function editorLayoutChecks(browser) {
     paths: ['ed-tb-select', 'ed-tb-erase', 'ed-tb-paths', 'ed-tb-rotate', 'ed-tb-delete', 'ed-tb-keys', 'ed-tb-help', 'ed-tb-more'],
     test: ['ed-tb-select', 'ed-tb-bothints', 'ed-tb-measure', 'ed-tb-notes', 'ed-tb-plan', 'ed-maptest', 'ed-tb-keys', 'ed-tb-help', 'ed-tb-more'],
   };
-  const everyTool = ['select', 'place', 'erase', 'walls', 'paint', 'groundpaint', 'terrain', 'envbrush', 'paths', 'bothints', 'measure', 'notes', 'rotate', 'delete', 'mirror', 'mirror-dialog', 'duplicate', 'group', 'ungroup', 'supports', 'ceiling', 'history', 'plan', 'dress-all', 'settle-all', 'keys', 'help'].map((t) => `ed-tb-${t}`).concat('ed-maptest');
+  const everyTool = ['select', 'place', 'erase', 'walls', 'paint', 'groundpaint', 'terrain', 'envbrush', 'paths', 'bothints', 'measure', 'notes', 'rotate', 'delete', 'mirror', 'mirror-dialog', 'duplicate', 'group', 'ungroup', 'supports', 'ceiling', 'buildup', 'history', 'plan', 'dress-all', 'settle-all', 'keys', 'help'].map((t) => `ed-tb-${t}`).concat('ed-maptest');
   const bars = {};
   const menus = {};
   await page.keyboard.press('KeyV');
@@ -3354,6 +3354,147 @@ async function editortoolsFlow(browser) {
   await editorBuriedPickChecks(browser);
   await editorBelowGroundChecks(browser);
   await editorDoorFitChecks(browser);
+  await editorBuildUpChecks(browser);
+}
+
+/**
+ * Build up (owner's quick-fix pick 2026-12-02; shared editor/buildUp.ts): the owner's case, one Room on the ground
+ * with a door, windows and walls and no ceiling. On Level 1 the Walls tool over it says "Build up: add a storey over
+ * Room"; a click adds the storey (walls and windows copied, the door a solid wall; one undo step; the toast asks for a
+ * way up); then the Walls tool builds on the new storey's sides as on any tile: a window, then a wall.
+ * Screenshots with E2E_SHOTS (`editortools-buildup-*`): outside and inside, Level 0 and Level 1.
+ */
+async function editorBuildUpChecks(browser) {
+  const shots = process.env.E2E_SHOTS;
+  const context = await browser.newContext({ viewport: { width: 1400, height: 820 } });
+  const page = await context.newPage();
+  livePages.add(page);
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
+  const shot = (name) => (shots ? page.screenshot({ path: `${shots}/editortools-buildup-${name}.png` }).catch(() => {}) : Promise.resolve());
+  await page.goto(`${CLIENT}/?mode=editor&test=1`);
+  await page.waitForFunction(() => window.__editor, null, { timeout: T(60000) });
+  page.once('dialog', (d) => d.accept());
+  await newMap(page, 96);
+  const settle = () => frames(page, 3);
+  // The room at cell (2, 0): x 12..20, z -4..4. A doorway south, a glazed window east, twin windows west, a wall north.
+  await page.evaluate(() => {
+    const ed = window.__editor;
+    ed.history.execute('Place', {
+      kind: 'addTiles',
+      tiles: [{ id: 'bu_room', tile: 'core.room', x: 2, y: 0, z: 0, rotation: 0, edges: { '0,0,0:S': 'door', '0,0,0:E': 'window', '0,0,0:W': 'windows', '0,0,0:N': 'wall' }, glass: { '0,0,0:E': 'breakable' } }],
+    });
+    ed.setSelection({ tiles: [], entities: [] });
+  });
+  const look = (from, to) =>
+    page.evaluate(
+      ([f, t]) => {
+        const v = window.__editor.view;
+        v.camera.position.set(f[0], f[1], f[2]);
+        v.yaw = Math.atan2(t[0] - f[0], t[2] - f[2]);
+        v.pitch = Math.atan2(t[1] - f[1], Math.hypot(t[0] - f[0], t[2] - f[2]));
+        v.applyCamera();
+      },
+      [from, to],
+    );
+  const outside = () => look([34, 16, -22], [16, 3, 0]);
+  const inside = (y) => look([13, y + 1.7, -3], [19, y + 1.2, 3.5]);
+  await page.evaluate(() => window.__editor.setLevel(0, true));
+  await outside();
+  await settle();
+  await shot('level0-outside');
+  await inside(0);
+  await settle();
+  await shot('level0-inside');
+  // Level 1, the Walls tool, the pointer over the room's cell on Level 1's plane.
+  await page.evaluate(() => {
+    const ed = window.__editor;
+    ed.setLevel(1, true);
+    ed.setTool({ kind: 'edge', style: 'wall' });
+  });
+  await outside();
+  await settle();
+  const p = await page.evaluate(() => window.__editor.view.project({ x: 16, y: 4, z: 0 }));
+  const hover = async (q) => {
+    await page.mouse.move(q.x, q.y);
+    await settle();
+    return page.evaluate(() => ({ tip: document.getElementById('ed-tip')?.hidden ? '' : document.getElementById('ed-tip')?.textContent ?? '', status: document.getElementById('ed-target').textContent, up: window.__editor.buildUpHover?.below.id ?? null }));
+  };
+  const card = await hover(p);
+  await shot('level1-hover');
+  check(card.up === 'bu_room' && /Build up: add a storey over Room/.test(card.tip) && /Build up: add a storey over Room/.test(card.status), `on Level 1 the Walls tool over the room says "Build up: add a storey over Room" (${JSON.stringify(card)})`);
+  // The Place tool with a Room picked says the same there.
+  await page.evaluate(() => window.__editor.setTool({ kind: 'tile', tile: 'core.room' }));
+  const placeCard = await hover({ x: p.x + 1, y: p.y });
+  check(placeCard.up === 'bu_room' && /Build up: add a storey over Room/.test(placeCard.tip), `the Place tool with a Room says it too (${placeCard.tip})`);
+  await page.evaluate(() => window.__editor.setTool({ kind: 'edge', style: 'wall' }));
+  await hover(p);
+  const rev0 = await page.evaluate(() => window.__editor.history.revision);
+  await page.mouse.click(p.x, p.y);
+  await page.waitForFunction((r) => window.__editor.history.revision !== r, rev0, { timeout: T(5000) }).catch(() => {});
+  await settle();
+  const built = await page.evaluate(() => {
+    const ed = window.__editor;
+    const up = ed.doc.classicStructure.tiles.find((t) => t.z === 1);
+    return { up, n: ed.doc.classicStructure.tiles.filter((t) => t.x === 2 && t.y === 0).length, undo: ed.history.undoLabel, toast: document.getElementById('ed-toast')?.textContent ?? '' };
+  });
+  check(
+    built.n === 2 && built.up?.tile === 'core.room' && built.up.x === 2 && built.up.y === 0 && built.up.z === 1 && Object.entries({ '0,0,0:S': 'wall', '0,0,0:E': 'window', '0,0,0:W': 'windows', '0,0,0:N': 'wall' }).every(([k, v]) => built.up.edges?.[k] === v) && Object.keys(built.up.edges ?? {}).length === 4 && built.up.glass?.['0,0,0:E'] === 'breakable',
+    `a click builds a Room on Level 1 over it, walls and windows copied and the door a solid wall (${JSON.stringify(built.up)})`,
+  );
+  check(/Build up/.test(built.undo) && /No way up yet: add a stair or ladder \(Ways up\)/.test(built.toast), `one undo step, and the toast asks for a way up (${built.undo}; ${built.toast})`);
+  await outside();
+  await settle();
+  await shot('level1-outside');
+  // The Walls tool on the new storey's sides, from inside it: a window on the north wall, then the east window walled up.
+  await inside(4);
+  await page.evaluate(() => window.__editor.setTool({ kind: 'edge', style: 'window' }));
+  await settle();
+  const setSide = async (pt, side) => {
+    const q = await page.evaluate((pt) => window.__editor.view.project({ x: pt[0], y: pt[1], z: pt[2] }), pt);
+    await page.mouse.move(q.x, q.y);
+    await settle();
+    const edge = await page.evaluate(() => window.__editor.paint.hoverEdge);
+    await page.mouse.click(q.x, q.y);
+    await settle();
+    return { edge, now: await page.evaluate((side) => window.__editor.doc.classicStructure.tiles.find((t) => t.z === 1)?.edges?.[`0,0,0:${side}`] ?? null, side) };
+  };
+  const north = await setSide([17.5, 6.6, 3.8], 'N');
+  await shot('level1-inside-window');
+  await page.evaluate(() => window.__editor.setTool({ kind: 'edge', style: 'wall' }));
+  const east = await setSide([19.8, 7.4, 1], 'E');
+  check(north.edge?.cell?.join() === '2,0,1' && north.now === 'window', `the Walls tool builds a window on the new storey's north side (${JSON.stringify(north)})`);
+  check(east.edge?.cell?.join() === '2,0,1' && east.now === 'wall', `and walls up its east window (${JSON.stringify(east)})`);
+  await settle();
+  await shot('level1-inside');
+  await page.evaluate(() => window.__editor.setLevel(0, true));
+  await inside(0);
+  await settle();
+  await shot('level0-inside-after');
+  await outside();
+  await settle();
+  await shot('level0-outside-after');
+  // Every level shown (H): the storey on the room, and from inside the room its ceiling, the storey's floor.
+  await page.evaluate(() => window.__editor.setShowAll(true));
+  await outside();
+  await settle();
+  await shot('all-levels-outside');
+  await inside(0);
+  await settle();
+  await shot('all-levels-inside-ground');
+  // The selection menu offers Build up on the lower room; the storey above now taken, it says why.
+  await page.evaluate(() => {
+    const ed = window.__editor;
+    ed.setTool({ kind: 'select' });
+    ed.setSelection({ tiles: ['bu_room'], entities: [] }, true);
+    ed.edits.buildUp();
+  });
+  await settle();
+  const refusal = await page.evaluate(() => ({ toast: document.getElementById('ed-toast')?.textContent ?? '', n: window.__editor.doc.classicStructure.tiles.filter((t) => t.x === 2 && t.y === 0).length, button: !!document.getElementById('ed-build-up') }));
+  check(refusal.n === 2 && /Level 1 over Room is taken/.test(refusal.toast) && refusal.button, `Build up in the inspector's Build section; with Level 1 taken it says why and builds nothing (${JSON.stringify(refusal)})`);
+  check(errors.length === 0, `no page errors building up (${errors.join('; ')})`);
+  livePages.delete(page);
+  await context.close();
 }
 
 /**
