@@ -6,7 +6,7 @@
  * same catalogue; they travel as short IDs (encodeLook / decodeLook).
  */
 import type { CharacterStats } from '../sim/characterStats.ts';
-import { WHOLE_BODY_BIOS, WHOLE_BODY_LOOKS } from './characters.generated.ts';
+import { WHOLE_BODY_BIOS, WHOLE_BODY_LOOKS, WHOLE_BODY_NPC_LOOKS } from './characters.generated.ts';
 
 export type BodyType = 'male' | 'female';
 
@@ -234,9 +234,9 @@ export const MINE_SECTION = 'mine';
 export const CHARACTER_NEIGHBOURS: readonly (readonly string[])[] = [
   // Owner, 2026-12-01 (Character Manager): the Horrors & Creatures row in the owner's order.
   [
-    'core.anubis', 'core.pharaoh', 'core.ankhmummy', 'core.hoodieguy', 'core.undeadsoldier', 'core.frida',
-    'core.larry', 'core.bonesworth', 'core.sheetghost', 'core.grizzelda', 'core.gargoyle', 'core.gorgle',
-    'core.facelessspirit', 'core.stranger',
+    'core.anubis', 'core.pharaoh', 'core.ankhmummy', 'core.bonesworth', 'core.hoodieguy', 'core.undeadsoldier',
+    'core.frida', 'core.larry', 'core.grizzelda', 'core.gorgle', 'core.gargoyle', 'core.facelessspirit',
+    'core.stranger', 'core.sheetghost',
   ],
   // Owner, 2026-11-27: Legends keeps seven, in the owner's order.
   ['core.basaltguardian', 'core.abyssalhunter', 'core.celestialknight', 'core.magmajuggernaut', 'core.mystic', 'core.frostvalkyrie', 'core.sunpriest'],
@@ -244,10 +244,10 @@ export const CHARACTER_NEIGHBOURS: readonly (readonly string[])[] = [
   [
     'core.vikingf', 'core.vikingm', 'core.templar', 'core.lionheart', 'core.gothickaiser', 'core.emir',
     'core.aztecjaguar', 'core.eagleclan', 'core.piratecaptain', 'core.firstmate', 'core.femalepirate', 'core.mei',
-    'core.imperialguard', 'core.gladiatrix', 'core.gladiator', 'core.shaka', 'core.zuluwarrior', 'core.kato',
-    'core.dustycolt', 'core.outlawranger', 'core.snakeshaman', 'core.thornweaver', 'core.khan', 'core.caesar',
-    'core.washington', 'core.franklin', 'core.abe', 'core.tesla', 'core.roosevelt', 'core.churchill',
-    'core.patton', 'core.einstein', 'core.romanforum', 'core.royalengineer',
+    'core.imperialguard', 'core.gladiatrix', 'core.gladiator', 'core.romanforum', 'core.kato', 'core.shaka',
+    'core.zuluwarrior', 'core.royalengineer', 'core.dustycolt', 'core.outlawranger', 'core.snakeshaman', 'core.thornweaver',
+    'core.khan', 'core.caesar', 'core.washington', 'core.franklin', 'core.abe', 'core.tesla',
+    'core.roosevelt', 'core.churchill', 'core.patton', 'core.einstein',
   ],
   // Owner, 2026-12-01 (Character Manager): the Otherworldly row in the owner's order.
   [
@@ -276,7 +276,11 @@ export const CHARACTER_NEIGHBOURS: readonly (readonly string[])[] = [
     'core.usgrunt', 'core.repguard', 'core.ember', 'core.resolvesoldier', 'core.azuresentinel', 'core.stealthop',
   ],
   ['core.toysoldier', 'core.greenarmy'], // toy soldiers
-  ['core.rollerbot', 'core.baseballbot'], // the Baseball Robot (rolls) and Slugger Boltsworth (the biped one, 2026-11-27)
+  // Owner, 2026-12-01 (Character Manager): the Machines row in the owner's order.
+  [
+    'core.rollerbot', 'core.baseballbot', 'core.botboy', 'core.rustyhustler', 'core.crushinator', 'core.crtrobot',
+    'core.emeraldrobot', 'core.medicautomaton', 'core.crewdemolitions', 'core.inspector', 'core.mummybot', 'core.t350',
+  ],
   // Owner, 2026-12-01 (Character Manager): the Chrono Crew row in the owner's order.
   [
     'core.veterancrew', 'core.timetraveler', 'core.crewmedic', 'core.crewphase', 'core.crewrecon', 'core.crewmechanic',
@@ -859,6 +863,10 @@ export function decodeLook(id: string): CharacterLook | null {
 export const getLook = (id: string | undefined): CharacterLook => {
   const npc = id && NPC_KEPT_LOOKS.has(id) ? ALL_LOOKS.find((l) => l.id === id) : undefined;
   if (npc) return npc;
+  // Whole-body characters made for NPCs only (`use: npc`: the three bosses): drawn as themselves, never the default.
+  // (Off the roster: a player's pick of one is still turned away by validLookId.)
+  const npcBody = id ? WHOLE_BODY_NPC_LOOKS.find((l) => l.id === id) : undefined;
+  if (npcBody) return npcBody;
   return lookIn(CORE_LOOKS, id, CORE_LOOKS.find((l) => l.id === DEFAULT_LOOK_ID));
 };
 

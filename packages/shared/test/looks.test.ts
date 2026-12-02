@@ -158,3 +158,18 @@ describe('custom look IDs (drawn for the client, no longer played: the Character
     expect(match.roster()[0]!.look).toBe(DEFAULT_LOOK);
   });
 });
+
+describe('NPC-only whole bodies', () => {
+  it('the bosses resolve to themselves, not the default look (owner, 2026-12-02: they drew as Cai in the Character Manager)', async () => {
+    const { WHOLE_BODY_NPC_LOOKS } = await import('../src/content/characters.generated.ts');
+    expect(WHOLE_BODY_NPC_LOOKS.length).toBeGreaterThan(0);
+    for (const l of WHOLE_BODY_NPC_LOOKS) expect(getLook(l.id).id).toBe(l.id);
+  });
+});
+
+describe('NPC-only whole bodies stay off players', () => {
+  it("a player's pick of a boss plays the default look (getLook draws it; validLookId turns it away)", async () => {
+    const { WHOLE_BODY_NPC_LOOKS } = await import('../src/content/characters.generated.ts');
+    for (const l of WHOLE_BODY_NPC_LOOKS) expect(validLookId(l.id)).toBe(getLook(undefined).id);
+  });
+});

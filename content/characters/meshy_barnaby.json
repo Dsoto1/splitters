@@ -11,6 +11,7 @@
   "bio": "Top hat, red coat, impeccable manners. Apologises before every headshot, and means it.",
   "body": "male",
   "size": "large",
+  "portrait": { "yaw": 14.6, "pitch": 3.6, "distance": 1.472, "offset": [0, -0.047, 0.002], "pose": "idle" },
   "notes": "New model 2026-11-26 (owner: Barnaby Bruin's replacement; id, name and place kept). Its model until 2026-11-26 (a Meshy Community CC0 model \"Bear Warrior\") no longer ships. Drive intake of 2026-11-26 (\"noble royal bear 15k\", as Meshy names the download; rigged and animated on Meshy: Mixamo joint names read as Meshy's; its clips are not used, the hands are fitted by hands.mjs). Licence: Meshy, owned: the owner's own Meshy model (owner, 2026-11-26: the uploads are the owner's own Meshy creations, \"Meshy, owned\"; standing rule since 2026-11-22).",
   "source": {
     "license": "owned",

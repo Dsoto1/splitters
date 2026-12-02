@@ -12,6 +12,7 @@
   "body": "female",
   "variant": "Female",
   "variantOf": "core.ricochet",
+  "portrait": { "yaw": 14.6, "pitch": -4, "distance": 1.254, "offset": [0, -0.005, 0], "pose": "idle" },
   "notes": "Ricochet's female variant (owner, 2026-11-28: the pearlescent model is \"a FEMALE VARIANT of Ricochet\"), picked on Character Select's variant picker. Drive intake (\"Ricochet Pearlescent 15k\", as Meshy names the download; Drive 1gwOIuz3jlMavgyTY6bNbGp2rumXvRFhT; the model Ricochet's main look wore from 2026-11-27 to 11-30). Licence: Meshy, owned: the owner's own Meshy model (owner, 2026-11-27: \"all made by the owner in Meshy\"; standing rule since 2026-11-22).",
   "source": {
     "license": "owned",

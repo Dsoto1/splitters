@@ -10,6 +10,7 @@
   "nameTheme": "townsfolk",
   "bio": "Hitched a ride into the war zone by mistake. Stayed because the pay beats his last job.",
   "body": "male",
+  "portrait": { "yaw": 0.8, "pitch": -9.7, "distance": 1.348, "offset": [0.012, -0.029, -0.005], "pose": "idle" },
   "notes": "New model 2026-11-28 (owner's character round (d), 2026-11-27/28: replaced in place, id, name, row and stats kept). Drive intake (\"Rourke Hobo Commando 15K\", as Meshy names the download; Drive 1yjQOp5-ZdswJfeauMcC4f7CGPo2CmsIU; rigged and animated on Meshy: Mixamo joint names read as Meshy's; its clips are not used, the hands are fitted by hands.mjs). Licence: Meshy, owned: the owner's own Meshy model (owner, 2026-11-27: \"all made by the owner in Meshy\"). The model before it (Meshy, owned) no longer ships.",
   "source": {
     "license": "owned",

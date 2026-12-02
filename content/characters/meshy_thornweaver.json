@@ -10,6 +10,7 @@
   "nameTheme": "knight",
   "bio": "Tracks anything across any ground, then waits for it.",
   "body": "female",
+  "portrait": { "yaw": 9.5, "pitch": -16.8, "distance": 1.43, "offset": [0.002, -0.034, 0], "pose": "idle" },
   "notes": "Thornweaver's model since 2026-11-25 (owner: \"plains huntress\" replaces Thornweaver; id, name and place kept, as Shiba's and the Salamander Warlord's swaps were; was \"Tribal Warrior Charac\", Meshy Community CC0, built 2026-10-29). Built from the Drive download \"PlainsHuntressRemesh15k\" (rigged and animated on Meshy: Mixamo joint names read as Meshy's; its clips are not used, the hands are fitted by hands.mjs). Licence: Meshy, owned: the owner's own Meshy model (standing rule: characters from the owner's Drive are their own Meshy creations, owner 2026-11-22).",
   "source": {
     "license": "owned",

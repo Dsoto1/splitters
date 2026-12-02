@@ -10,6 +10,7 @@
   "nameTheme": "soldier",
   "bio": "Rated for every spill on the map. Mostly the ones he causes.",
   "body": "male",
+  "portrait": { "yaw": 6.6, "pitch": -10.5, "distance": 1.356, "offset": [0.001, -0.024, 0], "pose": "idle" },
   "notes": "New model 2026-11-27 (owner's character round (d), 2026-11-27/28: replaced in place, id, name, row and stats kept). Drive intake (\"Meshy Merged Animations\", as Meshy names the download; Drive 1qxEnlWpyAyv1mGKVpAQyWE4aPp6IRSoR, uploaded 2026-11-27, saved here as Meshy_AI_Meshy_Merged_Animations_<Drive id>.glb since all eleven share one name; matched to this character from a contact sheet beside its old model; rigged and animated on Meshy: Mixamo joint names read as Meshy's; its clips are not used, the hands are fitted by hands.mjs). Licence: Meshy, owned: the owner's own Meshy model (owner, 2026-11-27: \"all made by the owner in Meshy\"). The model before it (Meshy, owned) no longer ships.",
   "source": {
     "license": "owned",

@@ -12,6 +12,7 @@
   "bio": "Small, loud and spinning toward you.",
   "body": "male",
   "size": "small",
+  "portrait": { "yaw": 14.6, "pitch": -13, "distance": 1.617, "offset": [-0.007, -0.051, -0.001], "pose": "idle" },
   "notes": "Drive intake of 2026-11-22, afternoon (\"tasmanian devil 15k\", as Meshy names the download; rigged and animated on Meshy: Mixamo joint names read as Meshy's; its clips are not used, the hands are fitted by hands.mjs). Experimental until the owner looks it over. Name and bio are ours (the owner can rename it). Licence: Meshy, owned: the owner made it on their Meshy account (owner, 2026-11-22: \"all the characters I added yesterday and today are my own Meshy creations\").",
   "source": {
     "license": "owned",

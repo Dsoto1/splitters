@@ -11,6 +11,7 @@
   "nameTheme": "wizard",
   "bio": "Rewinds a bad round. Never tells you how many times.",
   "body": "female",
+  "portrait": { "yaw": 7, "pitch": -13.6, "distance": 1.405, "offset": [-0.006, -0.032, 0], "pose": "idle" },
   "notes": "Drive intake of 2026-11-22, afternoon (\"crew chrono mage rigged\", as Meshy names the download; rigged and animated on Meshy: Mixamo joint names read as Meshy's; its clips are not used, the hands are fitted by hands.mjs). Experimental until the owner looks it over. Name and bio are ours (the owner can rename it). Licence: Meshy, owned: the owner made it on their Meshy account (owner, 2026-11-22: \"all the characters I added yesterday and today are my own Meshy creations\").",
   "source": {
     "license": "owned",
