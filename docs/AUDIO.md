@@ -19,6 +19,7 @@
 | Hit marker | synthesised (`hitmark` recipe) | a short bright tick, four variants |
 | Kill confirm, health pickup | Kenney Interface Sounds (CC0) | |
 | Armor and powerup pickups | Kenney Impact / Sci-Fi Sounds (CC0) | |
+| Prize bubbles found (collectables) | in-house synthesiser (`bubble`, the Bubble Blaster's "Bubble: synthesised") | `pickup.prize`, a little higher (rate 1.15), heard near the bubble (owner, 2026-12-01) |
 | Announcer | **The owner's own lines** (40 shipped, 38 in use: two switched off, see [`AUDIO_MUSIC_ANNOUNCER_PLAN.md`](AUDIO_MUSIC_ANNOUNCER_PLAN.md); `content/owner-audio.json`, made by the owner, owned) and Kenney Voiceover Pack: Fighter (CC0) | the owner's lines on the conditions in [`AUDIO_MUSIC_ANNOUNCER_PLAN.md`](AUDIO_MUSIC_ANNOUNCER_PLAN.md); Kenney's "You win", "You lose" and "Tie" (no owner line for them), and "Fight!" / "Multi kill" while an owner line isn't loaded |
 | Music | **The owner's own tracks** (`content/owner-audio.json`, owned) | five on the main menu, Match Setup and lobbies, five in MapMaker; none in a match |
 | Scenario (M3) | Kenney Sci-Fi / Impact / Interface (CC0) + synthesiser | doors, button press and refusal, spike/crusher/laser traps, crate and wall breaks, chime/buzzer cues, objective and message chimes; synthesised flame roar, mine warning beep and alarm siren |

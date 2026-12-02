@@ -200,6 +200,7 @@ import { firstPersonHold, isLongMelee, meleePlacement, swingSeconds } from './me
 import { FirstPersonBodyRig } from './firstPersonBody.ts';
 import { WORLD_GRADE, loadFirstPersonMode, loadGraphicsQuality, loadRenderScale, renderRatio, type FirstPersonMode, type GraphicsQuality } from './graphicsSettings.ts';
 import { takeOverViewmodel } from './viewmodelSwap.ts';
+import { gunLens } from './gunLens.ts';
 import { MIRROR_X, PAIR_AWAY_DROP, PairFlashGate, casingSide, easeUp, pairPlace, pairReloadDip, shieldPlace, stepPairUp } from './pairView.ts';
 import { aimPlacement, blendPlacement, sightPicture, type GunPlacement } from './sightPose.ts';
 import { CLIP_NAME, attachOptic, type OpticModelLoader } from './opticHousing.ts';
@@ -655,6 +656,10 @@ export class GameView {
   private viewHidden = true;
   /** Between the camera and the gun: squashed across the view axis through an optic (setOptic). */
   private readonly opticRoot: TransformNode;
+  /** The held gun's own lens this frame (gunLens.ts): how much larger it is drawn about the view axis. */
+  private gunLensNow = 1;
+  /** The second gun of a pair under its own lens (gunLens.ts), inside the mirror. */
+  private pairLens?: TransformNode;
   /** The depth-only disc on an optic's glass (the gun's rendering group draws it first). */
   private opticMask: Mesh | null = null;
   /** How far the eye is onto the optic (0..1; opticView.ts). */
@@ -671,7 +676,8 @@ export class GameView {
     const on = !!o && o.blend > 0 && !!optic;
     this.opticBlend = on ? o!.blend : 0;
     // Off the optic the gun's own sight picture sets the scale (updateViewmodel).
-    if (on) this.opticRoot.scaling.set(o!.squash, o!.squash, 1);
+    // (The gun's own lens is all but gone by the time an eyepiece takes the eye: what is left carries on smoothly.)
+    if (on) this.opticRoot.scaling.set(o!.squash * this.gunLensNow, o!.squash * this.gunLensNow, 1);
     if (on && optic && !this.opticMask) {
       const mask = CreateDisc('opticMask', { radius: 1, tessellation: 48, sideOrientation: MeshClass.DOUBLESIDE }, this.scene);
       const mat = new StandardMaterial('opticMaskMat', this.scene);
@@ -2764,8 +2770,11 @@ export class GameView {
         this.pairRoot = new TransformNode('pairRoot', this.scene);
         this.pairRoot.parent = this.camera;
         this.pairRoot.scaling.x = MIRROR_X;
+        // The second gun under the gun's lens as the first is (its arm, under the mirror, keeps its own size).
+        this.pairLens = new TransformNode('pairLens', this.scene);
+        this.pairLens.parent = this.pairRoot;
         this.viewRoot2 = new TransformNode('viewRoot2', this.scene);
-        this.viewRoot2.parent = this.pairRoot;
+        this.viewRoot2.parent = this.pairLens;
         this.flashRig2 = new MuzzleFlashRig(this.scene, 'muzzleFlashRig2', { renderingGroupId: 1 });
         this.flashRig2.root.parent = this.viewRoot2;
         this.flash2 = createStarFlash(this.scene, 'muzzleFlash2', 0.32);
@@ -2990,7 +2999,10 @@ export class GameView {
     const aim = blendPlacement(def, this.aimAt, ads);
     // A pair's guns sit wider and a little higher than the one gun's hip place: the middle of the screen stays clear and
     // the hands stay above the HUD's corner panels.
-    const { x, y, z } = up > 0 ? pairPlace(def.view.viewOffset, up) : aim;
+    const { x, y: y0, z } = up > 0 ? pairPlace(def.view.viewOffset, up) : aim;
+    // The gun's lens draws it larger about the view axis: it keeps its height on screen (the hands below it stay in
+    // view) and goes out to the right with its size, so it reads larger and less upright (gunLens.ts).
+    const y = y0 / gunLens(def, ads);
     // One hand reloads a pair's gun: it dips out of view and comes back (pairView.ts), by itself.
     const dip = pairReloadDip(o.reload);
     const drop = o.reload * 0.08 * (1 - up) + dip.drop * up;
@@ -2999,7 +3011,10 @@ export class GameView {
     // The sight picture: a gun with a glass, and a long gun's iron sights, are drawn larger about the view axis as the gun
     // comes up (optics.ts), and its bob
     // and kick are drawn that much smaller, so they move the window on screen as far as they did.
-    const picture = 1 + (this.aimPicture - 1) * ads * ads * (3 - 2 * ads);
+    // The gun's own lens (gunLens.ts): drawn larger about the view axis at the hip, as through a narrower lens than the
+    // world's, easing back to the world's at full aim. The hands keep their size and hold it where it is drawn.
+    this.gunLensNow = gunLens(def, ads);
+    const picture = (1 + (this.aimPicture - 1) * ads * ads * (3 - 2 * ads)) * this.gunLensNow;
     if (this.opticBlend === 0) this.opticRoot.scaling.set(picture, picture, 1);
     const bob = (this.bobAmount * (1 - ads * 0.8) * still) / picture;
     // A melee weapon's barrel kicks like a heavy gun (back and up), not a swing.
@@ -3050,6 +3065,9 @@ export class GameView {
       // on screen as the first gun's (so flipped here), its lift half a step later (the hands swing in turn).
       this.kickAmount2 = Math.max(0, this.kickAmount2 - dt * 6);
       const place = pairPlace(def.view.viewOffset, 1);
+      const lens2 = gunLens(def, 0);
+      this.pairLens?.scaling.set(lens2, lens2, 1);
+      place.y /= lens2;
       const dip2 = pairReloadDip(pair?.reload ?? 0);
       const away = (1 - up) * PAIR_AWAY_DROP;
       this.viewRoot2.position.set(

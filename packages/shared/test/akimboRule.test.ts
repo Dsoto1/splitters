@@ -30,7 +30,7 @@ describe('dual wielding as a match rule (AKIMBO_READY on)', () => {
     const keys = SERVER_RULES.map((s) => s.key);
     expect(keys.indexOf('akimbo')).toBe(keys.indexOf('drops') + 1);
     const spec = ruleSpec('akimbo')!;
-    expect([spec.label, spec.help, spec.apply, spec.type.kind]).toEqual(['Dual wielding', 'Pick up a second of the same small gun to hold one in each hand.', 'next', 'bool']);
+    expect([spec.label, spec.help, spec.apply, spec.type.kind]).toEqual(['Akimbo', 'Pick up a second of the same small gun to hold one in each hand.', 'next', 'bool']);
     expect([spec.modes!('core.tdm'), spec.modes!('core.discs')]).toEqual([true, false]);
     expect(spec.read(DEFAULT_RULES['core.tdm'])).toBe(true);
     expect(parseRuleValue(spec, 'off')).toEqual({ ok: true, value: false });

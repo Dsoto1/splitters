@@ -7,6 +7,10 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- **Prize bubbles go "bloop" when you find one:** the synthesised Bubble sound.
+- **Character Select shows 10 to a row on a wide screen** (16:9 from about 1920 across, and ultrawide); smaller windows and phones are as before.
+- **Dual wielding is called Akimbo** in Match Setup, the Host tab and a dedicated server's rules.
+- **Guns no longer look shrunken in first person.** Every gun in your hands is drawn about a third larger (its own narrower lens, as most shooters do), so the Blast Rockets read long and the pistols full size; big gloved or furry hands are drawn no larger than a real hand. Aiming down the sights and third person are unchanged.
 - **The newer characters stand better.** Their hip and ankle joints are re-seated from the model (hips in, ankles down into the shin), so George Michael, Swisha Sweets, Kix Vantharr, Churchill, Patton, Lucius Gravitas and the rest of the round of 2026-11-28 stand with their feet under them and their soles flat, like The Dapper.
 - **St. Jasper's chapel: side aisles you walk, in left and right from the doors.** Enclosed aisles open into the pews through low arches; a wider entrance hall sends you round a screen; at the east end an organ chamber, a hallway behind the altar to a way out, and a stair down to a small basement with a reward (new: Chapel Narthex (wide); options on the Nave Bay, Lean-to Aisle and Chancel).
 - **St. Jasper's Smythe Hall has a stair tower on its south front:** the stair rises in a battlemented tower beside a porch with a red-brick round-arched door, the floor above steps back behind a parapet with a deep round window, and a round turret stands at the corner (MapMaker: Stair End Bay (tower front); the Rose Window's Deep variant).
