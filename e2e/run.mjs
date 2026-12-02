@@ -15680,11 +15680,20 @@ async function padsetupFlow(browser) {
   await page.waitForFunction(() => window.__front, null, { timeout: T(30000) });
   const frames = (n = 3) => page.evaluate((k) => new Promise((r) => { let i = 0; const f = () => (++i >= k ? r() : requestAnimationFrame(f)); requestAnimationFrame(f); }), n);
   const hold = (b, on) => page.evaluate(([i, v]) => { window.__pad.buttons[i].pressed = v; window.__pad.buttons[i].value = v ? 1 : 0; }, [b, on]);
-  // One frame down (the pad is read each frame: one press, never held long enough to repeat), then up.
+  // One frame down, then up: the page lets go itself in the frame that read it (its rAF callback runs after the pad's
+  // poll, registered a frame earlier), so exactly one poll sees it pressed. Let go from here instead, a slow page ran
+  // another frame first, the press counted as held past the repeat delay (380 ms) and a direction moved twice.
   const press = async (b) => {
-    await hold(b, true);
-    await frames(1);
-    await hold(b, false);
+    await page.evaluate((i) => new Promise((r) => {
+      const btn = window.__pad.buttons[i];
+      btn.pressed = true;
+      btn.value = 1;
+      requestAnimationFrame(() => {
+        btn.pressed = false;
+        btn.value = 0;
+        r();
+      });
+    }), b);
     await frames(2);
   };
   const B = { a: 0, b: 1, x: 2, y: 3, lb: 4, rb: 5, lt: 6, rt: 7, start: 9, up: 12, down: 13, left: 14, right: 15 };
