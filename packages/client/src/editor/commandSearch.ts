@@ -133,6 +133,9 @@ export function openCommandSearch(app: EditorApp): void {
     } else if (e.key === 'Enter') {
       e.preventDefault();
       run(hits[at]);
+    } else if (e.key === 'Escape') {
+      e.preventDefault();
+      close();
     }
     e.stopPropagation();
   });
