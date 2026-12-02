@@ -1,0 +1,191 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { EditHistory, type MapDocument } from '@tiletrigger/shared';
+import { freshBrowser, memoryIndexedDb } from './memoryIndexedDb.ts';
+
+/**
+ * MapMaker's drafts and versions (MapMaker phase 0, docs/MAPMAKER_PARTS.md): drafts in IndexedDB with the library
+ * (localMaps.ts), moved in once from localStorage and read from there until the move is written; a write that fails is
+ * said in a toast; each Save kept as a version (the last 10), restored as an undoable edit.
+ */
+// (MapSaving's Open… lists the built-in maps: none here.)
+vi.mock('../src/mapIndex.ts', () => ({ MAP_INDEX: [], loadBuiltInMap: async () => null, isBuiltInMap: () => false }));
+vi.mock('../src/publishedMaps.ts', () => ({ publishedMaps: async () => new Map(), builtInNewerThanPublished: async () => false }));
+
+const draftMap = (id: string, name: string) => ({ metadata: { id, name }, entities: [] });
+
+let idb: ReturnType<typeof memoryIndexedDb>;
+beforeEach(() => {
+  idb = memoryIndexedDb();
+  freshBrowser(idb);
+});
+
+describe('drafts in IndexedDB', () => {
+  it('writes one draft without reading the others, lists them newest first, and keeps MAX_DRAFTS', async () => {
+    const lib = await import('../src/localMaps.ts');
+    await lib.initLocalMaps();
+    for (let i = 0; i < lib.MAX_DRAFTS + 3; i++) {
+      vi.setSystemTime(new Date(Date.UTC(2026, 11, 1, 10, i)));
+      expect(await lib.writeDraftText(`map_${i}`, `Map ${i}`, JSON.stringify(draftMap(`map_${i}`, `Map ${i}`)))).toBe(true);
+    }
+    vi.useRealTimers();
+    const list = lib.listDraftEntries();
+    expect(list).toHaveLength(lib.MAX_DRAFTS);
+    expect(list[0]!.id).toBe(`map_${lib.MAX_DRAFTS + 2}`);
+    expect(list.some((d) => d.id === 'map_0')).toBe(false);
+    // The list never holds a file; the file is read on its own.
+    expect(list.every((d) => !('text' in d))).toBe(true);
+    expect(JSON.parse((await lib.readDraftText('map_4'))!).metadata.name).toBe('Map 4');
+    // A write is its own two rows (list and file), whatever the number of drafts: nothing else is read or rewritten.
+    const before = idb.writes.count;
+    await lib.writeDraftText('map_4', 'Map 4', JSON.stringify(draftMap('map_4', 'Map 4 again')));
+    expect(idb.writes.count - before).toBe(2);
+    await lib.deleteDraft('map_4');
+    expect(lib.listDraftEntries().some((d) => d.id === 'map_4')).toBe(false);
+    expect(await lib.readDraftText('map_4')).toBe(null);
+    // A reload: the list comes back from the database.
+    vi.resetModules();
+    const again = await import('../src/localMaps.ts');
+    await again.initLocalMaps();
+    expect(again.listDraftEntries()).toHaveLength(lib.MAX_DRAFTS - 1);
+  });
+
+  it("moves localStorage's drafts in once (the old autosave too), into a database an older build made", async () => {
+    idb.asVersion1();
+    localStorage.setItem('cs.editor.drafts', JSON.stringify([{ map: draftMap('a', 'Alpha'), savedAt: '2026-11-20T10:00:00.000Z' }]));
+    localStorage.setItem('cs.editor.autosave', JSON.stringify({ map: draftMap('b', 'Beta'), savedAt: '2026-11-21T10:00:00.000Z' }));
+    const lib = await import('../src/localMaps.ts');
+    await lib.initLocalMaps();
+    expect(idb.version()).toBe(2);
+    expect(lib.listDraftEntries().map((d) => d.name)).toEqual(['Beta', 'Alpha']);
+    expect(JSON.parse((await lib.readDraftText('a'))!).metadata.name).toBe('Alpha');
+    expect(localStorage.getItem('cs.editor.drafts')).toBe(null);
+    expect(localStorage.getItem('cs.editor.autosave')).toBe(null);
+    expect(idb.stores.get('draftFiles')!.size).toBe(2);
+  });
+
+  it('keeps reading localStorage drafts when the move is refused, and a refused write says false', async () => {
+    const failing = memoryIndexedDb({ failWrites: true });
+    freshBrowser(failing);
+    localStorage.setItem('cs.editor.drafts', JSON.stringify([{ map: draftMap('a', 'Alpha'), savedAt: '2026-11-20T10:00:00.000Z' }]));
+    const lib = await import('../src/localMaps.ts');
+    await lib.initLocalMaps();
+    expect(lib.listDraftEntries().map((d) => d.name)).toEqual(['Alpha']);
+    expect(JSON.parse((await lib.readDraftText('a'))!).metadata.name).toBe('Alpha');
+    expect(localStorage.getItem('cs.editor.drafts')).not.toBe(null);
+    expect(await lib.writeDraftText('c', 'Gamma', '{}')).toBe(false);
+    expect(lib.listDraftEntries().some((d) => d.id === 'c')).toBe(false);
+  });
+
+  it('keeps drafts in localStorage without IndexedDB', async () => {
+    freshBrowser(undefined);
+    const lib = await import('../src/localMaps.ts');
+    await lib.initLocalMaps();
+    expect(await lib.writeDraftText('a', 'Alpha', JSON.stringify(draftMap('a', 'Alpha')))).toBe(true);
+    expect(JSON.parse(localStorage.getItem('cs.editor.drafts')!)[0].map.metadata.name).toBe('Alpha');
+    expect(lib.listDraftEntries().map((d) => d.id)).toEqual(['a']);
+    await lib.deleteDraft('a');
+    expect(lib.listDraftEntries()).toEqual([]);
+  });
+});
+
+describe('versions', () => {
+  it('keeps the last 10 saves of each map, newest first, and drops them with the map', async () => {
+    const lib = await import('../src/localMaps.ts');
+    await lib.initLocalMaps();
+    for (let i = 0; i < 12; i++) {
+      const at = new Date(Date.UTC(2026, 11, 1, 10, i)).toISOString();
+      expect(await lib.writeLocalMapVersion({ id: 'm', name: `Save ${i}`, updatedAt: at }, JSON.stringify({ n: i }))).toBe(true);
+    }
+    await lib.writeLocalMapVersion({ id: 'other', name: 'Other', updatedAt: '2026-12-01T00:00:00.000Z' }, '{}');
+    const v = lib.listVersions('m');
+    expect(v).toHaveLength(lib.VERSIONS_KEPT);
+    expect(v[0]!.name).toBe('Save 11');
+    expect(v[9]!.name).toBe('Save 2');
+    expect(JSON.parse((await lib.readVersionText(v[3]!.key))!).n).toBe(8);
+    expect(idb.stores.get('versionFiles')!.size).toBe(11);
+    // The map itself is the last save.
+    expect(JSON.parse((await lib.readLocalMap('m'))!).n).toBe(11);
+    await lib.deleteLocalMap('m');
+    expect(lib.listVersions('m')).toEqual([]);
+    expect(lib.listVersions('other')).toHaveLength(1);
+    expect(idb.stores.get('versionFiles')!.size).toBe(1);
+  });
+
+  it('keeps nothing when the save is refused (the map and its version are one write)', async () => {
+    const failing = memoryIndexedDb({ failWrites: true });
+    freshBrowser(failing);
+    const lib = await import('../src/localMaps.ts');
+    await lib.initLocalMaps();
+    expect(await lib.writeLocalMapVersion({ id: 'm', name: 'M', updatedAt: '2026-12-01T00:00:00.000Z' }, '{}')).toBe(false);
+    expect(lib.listVersions('m')).toEqual([]);
+    expect(lib.hasLocalMap('m')).toBe(false);
+  });
+});
+
+describe("MapMaker's saving", () => {
+  /** MapSaving on a stand-in for the editor: a real history, a toast that is recorded. */
+  async function saving(doc: MapDocument) {
+    vi.stubGlobal('window', { setTimeout, clearTimeout, addEventListener: () => {} });
+    vi.stubGlobal('sessionStorage', localStorage);
+    const { MapSaving } = await import('../src/editor/mapSaving.ts');
+    const history = new EditHistory(doc);
+    const toasts: [string, boolean][] = [];
+    const app = {
+      history,
+      get doc() {
+        return history.doc;
+      },
+      toast: (t: string, bad = false) => void toasts.push([t, bad]),
+      run: (label: string, cmd: Parameters<EditHistory['execute']>[1]) => (history.execute(label, cmd), true),
+      topBar: { updateTopBar: () => {} },
+    };
+    const s = new MapSaving(app as never);
+    return { s, app, history, toasts };
+  }
+
+  const map = async (name: string): Promise<MapDocument> => {
+    const { starterMap } = await import('../src/editor/newMapSetup.ts');
+    const m = starterMap(null);
+    return { ...m, metadata: { ...m.metadata, id: 'map_x', name } };
+  };
+
+  it('says once when a draft write fails, and again only after one has gone through', async () => {
+    const failing = memoryIndexedDb({ failWrites: true });
+    freshBrowser(failing);
+    const { s, history, toasts } = await saving(await map('Fails'));
+    history.execute('Rename', { kind: 'setMetadata', before: { name: 'Fails' }, after: { name: 'Fails 2' } });
+    s.flushDraft();
+    await s.draftWrites;
+    s.flushDraft();
+    await s.draftWrites;
+    expect(toasts.filter(([, bad]) => bad)).toHaveLength(1);
+    expect(toasts[0]![0]).toMatch(/Couldn't keep a draft.*Save or Export/);
+  });
+
+  it('writes the draft of a changed map, and Save keeps a version a Restore brings back as one undo step', async () => {
+    const { s, history, toasts } = await saving(await map('First'));
+    const lib = await import('../src/localMaps.ts');
+    await lib.initLocalMaps();
+    expect(await s.save()).toBe(true);
+    history.execute('Rename', { kind: 'setMetadata', before: { name: 'First' }, after: { name: 'Second' } });
+    s.flushDraft();
+    expect(await s.draftWrites).toBe(true);
+    expect(lib.listDraftEntries().map((d) => d.name)).toEqual(['Second']);
+    await new Promise((r) => setTimeout(r, 5));
+    expect(await s.save()).toBe(true);
+    expect(lib.listDraftEntries()).toEqual([]);
+    const versions = lib.listVersions('map_x');
+    expect(versions.map((v) => v.name)).toEqual(['Second', 'First']);
+    // Restore the first save: an edit (the map is changed, not saved), undone in one step.
+    const revision = history.revision;
+    expect(await s.restoreVersion(versions[1]!.key, 'map_x')).toBe(true);
+    expect(history.doc.metadata.name).toBe('First');
+    expect(history.revision).toBe(revision + 1);
+    expect(s.isDirty()).toBe(true);
+    expect(toasts.at(-1)![0]).toMatch(/Undo takes it back/);
+    history.undo();
+    expect(history.doc.metadata.name).toBe('Second');
+    // Nothing was written over: the saved map is still the last save.
+    expect(JSON.parse((await lib.readLocalMap('map_x'))!).metadata.name).toBe('Second');
+  });
+});

@@ -15,7 +15,7 @@ import { auditNavigation, edgesOf, polyShapes, reachSet, routeComponents, trapEx
 import { PARKOUR_AREA, parkourLinks, type HintJump, type ParkourLink } from './parkour.ts';
 import { generateSolo, LOW_AREA, type LowHeadroom, type NavCarve, type SoloIntermediates } from './solo.ts';
 
-export { LOW_AREA } from './solo.ts';
+export { LOW_AREA, MAX_NAV_CELLS, lastSoloReport, recastWasmBytes, type SoloBuildReport } from './solo.ts';
 
 /** Ledge-drop links at build (NavWorld.build `drops`): the level to trace falls against, and the spawn points that say where the main area is. */
 export interface DropOptions extends FallOptions {

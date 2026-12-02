@@ -129,6 +129,21 @@ describe('the live budget bar (MapMaker Phase 1, item 2)', () => {
     same('reset');
   });
 
+  it('a whole document put in as one undoable step (Restore version: setDocument) is counted again, and undone', () => {
+    const start = newMapDocument('restore');
+    const { history, same } = tracked(start);
+    const full = coverage();
+    history.execute('Restore version', { kind: 'setDocument', before: history.doc, after: full });
+    expect(history.doc).toBe(full);
+    same('restored');
+    history.undo();
+    expect(history.doc).toBe(start);
+    same('undone');
+    history.redo();
+    expect(history.doc).toBe(full);
+    same('redone');
+  });
+
   it('different prop models: 120 a map (80 before 2026-11-21); 120 pass, 121 warn, and the bar reads / 120', () => {
     expect(MAP_BUDGETS.propModels).toBe(120);
     const models = CORE_PROPS.filter((p) => !isEnvModel(p.id)).map((p) => p.id);

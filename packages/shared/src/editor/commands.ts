@@ -65,6 +65,11 @@ export type EditCommand =
   | { kind: 'setWeather'; before: MapWeather | null; after: MapWeather | null }
   /** The day cycle (map/dayCycle.ts, minutes a whole day; 0: Off, stored; null: the 24 min default, and no `dayCycle` key). */
   | { kind: 'setDayCycle'; before: number | null; after: number | null }
+  /**
+   * The whole document at once (MapMaker's Open… → Versions… → Restore: a saved version brought back as one undo step).
+   * The documents are the exact ones on either side.
+   */
+  | { kind: 'setDocument'; before: MapDocument; after: MapDocument }
   | { kind: 'batch'; commands: EditCommand[] };
 
 export class CommandError extends Error {}
@@ -202,6 +207,8 @@ export function applyCommand(doc: MapDocument, cmd: EditCommand): MapDocument {
     }
     case 'batch':
       return cmd.commands.reduce(applyCommand, doc);
+    case 'setDocument':
+      return cmd.after;
   }
 }
 
@@ -283,6 +290,8 @@ export function invertCommand(cmd: EditCommand): EditCommand {
       return { kind: 'setWeather', before: cmd.after, after: cmd.before };
     case 'setDayCycle':
       return { kind: 'setDayCycle', before: cmd.after, after: cmd.before };
+    case 'setDocument':
+      return { kind: 'setDocument', before: cmd.after, after: cmd.before };
     case 'batch':
       return { kind: 'batch', commands: cmd.commands.map(invertCommand).reverse() };
   }
@@ -332,6 +341,8 @@ export function isEmptyCommand(cmd: EditCommand): boolean {
     case 'setWeather':
     case 'setDayCycle':
       return JSON.stringify(cmd.before) === JSON.stringify(cmd.after);
+    case 'setDocument':
+      return cmd.before === cmd.after;
     case 'batch':
       return cmd.commands.every(isEmptyCommand);
   }
