@@ -40,6 +40,30 @@ describe('crash report scrubbing', () => {
     for (const gone of ['toshiroplay', '127.0.0.1', 'someone', 'Someone', 'splitters', 'abcdefghijklmnop', '9f1c2d3e', 'http', '/']) expect(out).not.toContain(gone);
   });
 
+  it("keeps a stack frame's function and file through both scrubs (the client's, then the hub's); emails still go", () => {
+    // Safari's frames from the 2026-12-02 reports, as the browser wrote them: the hub's second scrub made them "[email]".
+    const stack = [
+      '_createTexture@https://trigger.toshiroplay.com/assets/babylon-C8pt5ghN.js:28:41607',
+      'createMultipleRenderTarget@https://trigger.toshiroplay.com/assets/multiRenderTarget.pure-BmA5W1kQ.js:1:3981',
+      '@https://trigger.toshiroplay.com/assets/weatherVisuals-BMlGo2hy.js:17:26459',
+      'frame@main.mjs:3:9',
+      'mail bob.smith+x@example.co.uk, or ops@trigger.toshiroplay.com:443 (a port, not a line)',
+    ].join('\n');
+    const once = scrubCrashText(stack);
+    const twice = scrubCrashText(once);
+    expect(twice).toBe(once);
+    expect(twice).toContain('_createTexture@babylon-C8pt5ghN.js:28:41607');
+    expect(twice).toContain('createMultipleRenderTarget@multiRenderTarget.pure-BmA5W1kQ.js:1:3981');
+    expect(twice).toContain('@weatherVisuals-BMlGo2hy.js:17:26459');
+    expect(twice).toContain('frame@main.mjs:3:9');
+    expect(twice).toContain('mail [email], or');
+    for (const gone of ['bob', 'example', 'toshiroplay', 'https']) expect(twice).not.toContain(gone);
+    // A frame without its line and column, already cut to its file: a script's name isn't an email either.
+    expect(scrubCrashText('init@main-Ab12Cd34.js')).toBe('init@main-Ab12Cd34.js');
+    // An email followed by text, and one at the end of a line.
+    expect(scrubCrashText('to a.b@c.io: hi\nme@x.org')).toBe('to [email]: hi\n[email]');
+  });
+
   it('removes emails, addresses, account IDs, tokens and the player name', () => {
     const msg = 'player Zed_Ninja (zed@example.com, sub 3f2b1c4d-1111-4222-8333-944455556666) from 203.0.113.7 / 2001:db8:85a3:0:0:8a2e:370:7334 token eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.abcdefghijklmnop';
     const out = scrubCrashText(msg, ['Zed_Ninja', '']);
@@ -73,6 +97,11 @@ describe('crash report scrubbing', () => {
     expect(coarseAgent('Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1')).toEqual({ browser: 'Safari 18', os: 'iOS' });
     expect(coarseAgent('Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36')).toEqual({ browser: 'Chrome 131', os: 'Android' });
     expect(coarseAgent('curl/8.0')).toEqual({ browser: 'other', os: 'other' });
+    // An iPad's Safari says Macintosh; its touch points make it iPadOS (a Mac has none). An iPadOS user agent too.
+    const desktopMode = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15';
+    expect(coarseAgent(desktopMode, 5)).toEqual({ browser: 'Safari 26', os: 'iPadOS' });
+    expect(coarseAgent(desktopMode, 0)).toEqual({ browser: 'Safari 26', os: 'macOS' });
+    expect(coarseAgent('Mozilla/5.0 (iPad; CPU OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1', 5).os).toBe('iPadOS');
   });
 });
 

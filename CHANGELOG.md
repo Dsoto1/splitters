@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- **Crash reports keep their stack frames.** Safari's and Firefox's frames (`function@file.js:line:col`) were blanked as if they were emails; they now keep the function and file, and an iPad's reports say iPadOS instead of macOS.
 - **High graphics on an iPad no longer loads to black.** High on an iPad or iPhone leaves out ambient occlusion (its extra screen-sized buffers were more video memory than Safari gives a tab); if a graphics effect can't get its buffer on any device it switches itself off and the match goes on, and an error in one frame no longer stops the game drawing.
 - **MapMaker: Build up.** On the level above a room, the Walls tool (or Place with a Room) offers "Build up: add a storey over Room": a click adds a storey with the walls and windows of the one below (doors become walls), ready to edit; also in the selection menu and the inspector.
 - **The Goo Gun and the Acid Blaster (was the Bubble Blaster) shoot what their colour says:** the pink gun is now the Goo Gun (pink goo), the green Biohazard gun the Acid Blaster (green acid bubbles); your loadouts keep them.
