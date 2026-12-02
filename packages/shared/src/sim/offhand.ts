@@ -8,10 +8,13 @@ import type { WeaponDefinition } from './weapons.ts';
 
 /**
  * How a shield on the left arm is turned in first person (rad, worked out as a right-hand item under the view's
- * mirror: client game/pairView.ts shieldPlace): about its upright so its rim and a strip of its inside show at the
- * edge of the view, tipped back a little and rolled outward.
+ * mirror: client game/pairView.ts shieldPlace). The shield models face -z as drawn there, so a half turn
+ * (`SHIELD_FACE_YAW`) puts the face to the front, its inside and grip toward you (owner, 2026-11-30: it read turned the
+ * wrong way); then 0.45 rad about its upright, so its inner rim is edge-on toward the middle of the view and a strip of
+ * its inside shows at the edge, tipped back a little and rolled outward.
  */
-export const SHIELD_ARM_TURN = { yaw: -0.45, pitch: -0.08, roll: 0.12 } as const;
+export const SHIELD_FACE_YAW = Math.PI;
+export const SHIELD_ARM_TURN = { yaw: SHIELD_FACE_YAW - 0.45, pitch: 0.08, roll: -0.12 } as const;
 
 /** The shield on the left arm while `current` is in hand, of the weapons `carried` (in their order), or null. */
 export function offhandShield(current: WeaponDefinition | undefined, carried: Iterable<WeaponDefinition>): WeaponDefinition | null {
@@ -31,4 +34,17 @@ export function sideShield(current: WeaponDefinition | undefined, carried: Itera
 /** What guards a hit from in front: the weapon in hand's own `guard`, else the shield on the left arm's. */
 export function shieldGuard(current: WeaponDefinition | undefined, carried: Iterable<WeaponDefinition>): WeaponDefinition['guard'] {
   return current?.guard ?? offhandShield(current, carried)?.guard;
+}
+
+/**
+ * Raising the shield (docs/GUNPLAY_SPEC.md, "Shields that block"): the second trigger, held, with a shield in hand by
+ * itself or beside a one-handed blade that has no second trigger of its own (the Spear keeps its throw). Raised, it
+ * covers the middle of the body and the head; you run at this share of your speed and can't sprint. You can still swing.
+ */
+export const SHIELD_RAISE_MOVE = 0.8;
+
+/** The shield the second trigger raises while `current` is in hand (sim/offhand.ts offhandShield), or null. */
+export function raisableShield(current: WeaponDefinition | undefined, carried: Iterable<WeaponDefinition>): WeaponDefinition | null {
+  if (!current || (current.withShield && current.alt)) return null;
+  return offhandShield(current, carried);
 }

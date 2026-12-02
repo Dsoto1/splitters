@@ -86,6 +86,8 @@ export interface RemotePose {
   pair?: boolean;
   /** The shield on their left arm beside the blade in hand (the snapshot's `oh`; your own from prediction): a weapon definition. */
   shield?: WeaponDefinition;
+  /** That shield (or the shield in hand) raised in front (the snapshot's `sb`; your own from prediction). */
+  shieldUp?: boolean;
   /** Your own pair in third person: how far into its reload dip each gun is (right, left; 0..1; pairView.ts reloadDipAmount). */
   pairDip?: readonly [number, number];
 }
@@ -260,6 +262,7 @@ export class Interpolator {
         ...(pb.zm ? { scoped: true } : {}),
         ...(pb.dw ? { pair: true } : {}),
         ...(pb.oh ? { shield: weaponByCode(pb.oh) } : {}),
+        ...(pb.sb ? { shieldUp: true } : {}),
         ...(pb.em ? { emote: true } : {}),
         ...(pb.ch ? { chute: pb.ch } : {}),
         ...(pb.zl ? { zip: pb.zl[0], zipSpeed: Math.abs(pb.zl[2]) } : {}),

@@ -958,12 +958,12 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
       reloadSound: 'reload.scifi',
     },
   },
-  // model: The owner's Pink Bubble Blaster (Meshy, owned; content/guns.json, 2026-11-28): 0.8 m, held copies a 50,000-triangle cut, its bubble globe lit (glow, gently). The kit bubble blaster is the fallback.
-  // description: Lobs bouncing bubbles that burst into toxic gas. Bounce them round corners and let the cloud do the rest.
+  // model: The owner's Tactical Biohazard Goo Gun (Meshy, owned; content/guns.json, 2026-11-28): 0.85 m, a long gun held at the shoulder, held copies a 50,000-triangle cut, its tank lit (glow). The green gun shoots the green acid bubbles (named the Acid Blaster, 2026-12-02; the Bubble Blaster before) (owner, 2026-12-02: "swap what they shoot"; it was the Goo Gun's until then, the pink one this gun's). The kit bubble blaster is the fallback.
+  // description: Lobs bouncing acid bubbles that burst into a toxic cloud. Bounce them round corners and let the cloud do the rest.
   // group: The extended arsenal: every one fires differently. 6: lobbers.
   'core.bubble_blaster': {
     id: 'core.bubble_blaster',
-    displayName: 'Bubble Blaster',
+    displayName: 'Acid Blaster',
     category: 'special',
     kind: 'projectile',
     slot: 6,
@@ -996,13 +996,13 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     raiseTicks: 20,
     botDesirability: 0.5,
     view: {
-      model: 'guns/bubble_blaster_pink.glb',
+      model: 'guns/biohazard_goo_gun.glb',
       fallback: 'weapons/bubble_blaster.glb',
-      muzzleAt: [0, 0.05, 0.4],
-      held: { medium: 'guns/bubble_blaster_pink.medium.glb', high: 'guns/bubble_blaster_pink.high.glb' },
+      muzzleAt: [0, 0.04, 0.42],
+      held: { medium: 'guns/biohazard_goo_gun.medium.glb', high: 'guns/biohazard_goo_gun.high.glb' },
       viewOffset: [0.21, -0.21, 0.52],
       tracer: '#7dff6a',
-      hold: { style: 'long', grip: [0, -0.04, -0.05], support: [0, 0.03, 0.2], shoulder: [0, 0.03, -0.38] },
+      hold: { style: 'long', grip: [0, -0.04, -0.15], support: [0, -0.02, 0.12], shoulder: [0, 0.04, -0.42] },
       sound: 'fire.pulse.3',
       reloadSound: 'reload.scifi',
       activeSound: 'fire.goo.c.loop',
@@ -1012,7 +1012,7 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
   },
   // description: Sticky goo that glues people in place. Cover a doorway and watch them wade.
   // group: The extended arsenal: every one fires differently. 6: lobbers.
-  // model: The owner's Tactical Biohazard Goo Gun (Meshy, owned; content/guns.json, 2026-11-28): 0.85 m, a long gun now (held at the shoulder; the Mystical Glue Gun was a pistol), held copies a 50,000-triangle cut, its goo tank lit (glow). The kit goo gun is the fallback.
+  // model: The owner's Pink Bubble Blaster (Meshy, owned; content/guns.json, 2026-11-28): 0.8 m, held copies a 50,000-triangle cut, its globe lit (glow, gently). The pink gun shoots the pink goo (owner, 2026-12-02: "swap what they shoot"; it was the Bubble Blaster's until then, the green Tactical Biohazard Goo Gun this gun's). The kit goo gun is the fallback.
   'core.goo_gun': {
     id: 'core.goo_gun',
     displayName: 'Goo Gun',
@@ -1046,12 +1046,12 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     spread: 0,
     range: 120,
     view: {
-      model: 'guns/biohazard_goo_gun.glb',
-      muzzleAt: [0, 0.04, 0.42],
-      held: { medium: 'guns/biohazard_goo_gun.medium.glb', high: 'guns/biohazard_goo_gun.high.glb' },
+      model: 'guns/bubble_blaster_pink.glb',
+      muzzleAt: [0, 0.05, 0.4],
+      held: { medium: 'guns/bubble_blaster_pink.medium.glb', high: 'guns/bubble_blaster_pink.high.glb' },
       viewOffset: [0.21, -0.21, 0.52],
       tracer: '#ff6ad0',
-      hold: { style: 'long', grip: [0, -0.04, -0.15], support: [0, -0.02, 0.12], shoulder: [0, 0.04, -0.42] },
+      hold: { style: 'long', grip: [0, -0.04, -0.05], support: [0, 0.03, 0.2], shoulder: [0, 0.03, -0.38] },
       fallback: 'weapons/goo_gun.glb',
       sound: 'fire.goo.b',
       explosionSound: 'fire.goo',
@@ -2772,7 +2772,7 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
       impactSound: 'impact.melee.8',
     },
   },
-  // design: Hold it up and walk in: while it is in hand, hits from attackers within 60 degrees of where you face lose 60 % (blasts with no attacker and hits from the side or behind get through); a bash for 30 that shoves (8 m/s). You move a little slower (0.92). Switch to a gun to shoot back.
+  // design: Hold it up and walk in: a hit shape 0.74 × 0.45 m on the left arm; what meets its face loses 80 % (blasts and hits from the side or behind get through), raised on the second trigger in front of chest and face. A bash for 30 that shoves (8 m/s). You move a little slower (0.92). Switch to a gun to shoot back.
   // model: The Meshy community space shield (CC0; weapons intake of 2026-11-18), 0.74 m wide, its handle toward you; the knife is the fallback.
   'core.space_shield': {
     id: 'core.space_shield',
@@ -2791,7 +2791,7 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     reloadTicks: 0,
     raiseTicks: 16,
     knockback: 8,
-    guard: { block: 0.6, arc: 120 },
+    guard: { block: 0.8, arc: 120, size: [0.74, 0.45] },
     offhand: true,
     handling: { move: 0.92 },
     botDesirability: 0.3,
@@ -2802,7 +2802,7 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
       model: 'guns/space_shield.glb',
       held: { medium: 'guns/space_shield.medium.glb', high: 'guns/space_shield.high.glb' },
       fallback: 'weapons/knife.glb',
-      viewOffset: [0.6, -0.47, 0.74],
+      viewOffset: [0.7, -0.47, 0.74],
       tracer: '#ffd36b',
       sound: 'fire.knife',
       hold: { style: 'melee', grip: [0, 0, -0.07] },
@@ -2859,7 +2859,7 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     },
   },
   // description: A round bronze arena shield: hold it up to turn blows from the front, bash to shove.
-  // design: As the Space Shield: hits from attackers within 60 degrees of where you face lose 60 %; a bash for 30 that shoves (8 m/s); you move a little slower (0.93). Pairs with the Gladius.
+  // design: A round wooden-and-bronze shield, 0.62 m across, as a hit shape on the left arm: what meets its face loses 75 % (blasts, side and behind get through). Raised with the Gladius (second trigger) it covers chest and face, the top of the head above it. A bash for 30 that shoves (8 m/s); you move a little slower (0.93). Pairs with the Gladius.
   // model: The Meshy community Ornate Gladiator Shield (CC0; owner's Drive, 2026-11-28), 0.62 m across; the knife is the fallback.
   'core.gladiator_shield': {
     id: 'core.gladiator_shield',
@@ -2877,7 +2877,7 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     reloadTicks: 0,
     raiseTicks: 16,
     knockback: 8,
-    guard: { block: 0.6, arc: 120 },
+    guard: { block: 0.75, arc: 120, size: [0.62, 0.62] },
     offhand: true,
     handling: { move: 0.93 },
     botDesirability: 0.3,
@@ -2888,14 +2888,14 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
       model: 'guns/gladiator_shield.glb',
       held: { medium: 'guns/gladiator_shield.medium.glb', high: 'guns/gladiator_shield.high.glb' },
       fallback: 'weapons/knife.glb',
-      viewOffset: [0.6, -0.45, 0.72],
+      viewOffset: [0.63, -0.45, 0.72],
       tracer: '#d9b25a',
       sound: 'fire.knife',
       hold: { style: 'melee', grip: [0, 0, -0.05] },
     },
   },
   // description: A tall tactical shield with a glass peek window: blocks more from the front, slows you more.
-  // design: Hits from attackers within 55 degrees of where you face lose 70 %; a bash for 25 that shoves hard (10 m/s); you move slower (0.88). Its peek window is clear glass (content/guns.json `glass`).
+  // design: The best blocker: a hit shape 0.56 × 0.95 m on the left arm; a round, pellet, throw or strike that meets its face (within 60 degrees of straight on) loses 90 %, blasts and hits from the side or behind don't. Raised (second trigger) it covers chest and face. A bash for 25 that shoves hard (10 m/s); you move slower (0.88). Its peek window is clear glass (content/guns.json `glass`).
   // model: The Meshy community Tactical Riot Shield, held (CC0; owner's Drive, 2026-11-28), 0.95 m tall, its window cut out and glazed, its cyan lines lit; the knife is the fallback. Its deployed version (guns/riot_shield_deployed.glb) is built for a deployable cover later.
   'core.riot_shield': {
     id: 'core.riot_shield',
@@ -2913,7 +2913,7 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     reloadTicks: 0,
     raiseTicks: 16,
     knockback: 10,
-    guard: { block: 0.7, arc: 110 },
+    guard: { block: 0.9, arc: 120, size: [0.56, 0.95] },
     offhand: true,
     handling: { move: 0.88 },
     botDesirability: 0.3,
@@ -2931,7 +2931,7 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     },
   },
   // description: A tall cowhide war shield: light, it turns blows from the front and lets you keep moving.
-  // design: Hits from attackers within 60 degrees of where you face lose 55 %; a bash for 25 that shoves (7 m/s); you move nearly at full speed (0.95). Pairs with the Spear.
+  // design: A tall narrow cowhide shield, 0.37 × 1.05 m, as a hit shape on the left arm: what meets its face loses 65 % (the least of the shields; blasts, side and behind get through). A bash for 25 that shoves (7 m/s); you move nearly at full speed (0.95). Pairs with the Spear (which keeps its throw on the second trigger, so the shield stays at the side).
   // model: The Meshy community Zulu Ishlangu Shield (CC0; owner's Drive, 2026-11-28), 1.05 m tall; the knife is the fallback.
   'core.zulu_shield': {
     id: 'core.zulu_shield',
@@ -2949,7 +2949,7 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     reloadTicks: 0,
     raiseTicks: 16,
     knockback: 7,
-    guard: { block: 0.55, arc: 120 },
+    guard: { block: 0.65, arc: 120, size: [0.37, 1.05] },
     offhand: true,
     handling: { move: 0.95 },
     botDesirability: 0.3,

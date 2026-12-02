@@ -59,7 +59,7 @@ MapMaker's pickup palette lists every item, so **anything below can be placed in
 | Blast Rockets | projectile | 8 | Rocketeer class only | rocket jumps |
 | Medi-Beam | heal beam | 1 | Medic class only | |
 | **Medkit** | heal | 1 | **MapMaker only** | |
-| **Bubble Blaster** | bouncing projectile | 6 | **MapMaker only** | toxic zone |
+| **Acid Blaster** | bouncing projectile | 6 | **MapMaker only** | toxic zone |
 | **Swarm Launcher** | homing | 8 | **MapMaker only** | |
 | **Guided Rocket** | guided | 8 | **MapMaker only** | |
 | **Arc Caster** | chain lightning | 9 | **MapMaker only** | |

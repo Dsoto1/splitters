@@ -16,7 +16,9 @@
 .armory .armory-attach h4 { margin: 4px 0 0; }
 .armory .armory-attach-row { display: grid; gap: 2px; font-size: 12px; }
 .armory .armory-attach-row select { max-width: 190px; }
-.armory .armory-spin { left: calc(min(900px, 64vw) + 24px); }
+/* The turn zone starts right of the panel (Character Select's --char-w and gap: it once sat 20 px over the grid, and on a
+   wide screen over its right columns; fix batch 2026-12-02). */
+.armory .armory-spin { left: calc(var(--char-w, min(900px, 64vw)) + 64px); }
 @media (max-width: 1100px), (max-height: 600px) {
   .armory .char-sec-tiles { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); }
   .armory .char-info .armory-sights { display: none; }
@@ -27,7 +29,7 @@ html.touch .armory .char-info .armory-sights { display: none; }
 html.touch .armory .char-info.sheet-open .armory-sights { display: grid; grid-area: loadout; max-width: none; }
 html.touch .armory .char-sec-tiles { grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); }
 html.touch .armory .char-info.sheet-open { grid-template-areas: 'who toggle' 'acts acts' 'stats stats' 'loadout loadout'; }
-.armory .screen-head { width: min(900px, 64vw); }
+.armory .screen-head { width: var(--char-w, min(900px, 64vw)); }
 .armory #armory-test-loadout { margin-left: auto; }
 html.touch .armory .screen-head { width: auto; }
 /* The Gunsmith (armory.ts's Gunsmith mode; gunsmithData.ts): the gun's slots over the grid's place, its stats below. */
@@ -70,7 +72,7 @@ html.touch .armory .gunsmith-slots { grid-template-columns: repeat(auto-fill, mi
 .armory.smithing .gunsmith { min-height: 46%; }
 /* A phone: the Gunsmith takes the page; the stats are the desktop's (the details sheet would cover the slots). */
 html.touch .armory.smithing .char-info { display: none; }
-.armory.smithing .armory-spin { left: calc(min(620px, 46vw) + 24px); }
+.armory.smithing .armory-spin { left: calc(min(620px, 46vw) + 64px); }
 .armory.smithing .screen-head { width: min(620px, 46vw); }
 .armory .gunsmith-choices { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
 html.touch .armory.smithing .char-info, html.touch .armory.smithing .screen-head { width: auto; }

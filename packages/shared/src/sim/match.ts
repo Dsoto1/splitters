@@ -68,7 +68,7 @@ import type { AttachmentMods } from '../content/attachments.generated.ts';
 
 /** No attachments: nothing changes. */
 const NO_MODS: AttachmentMods = Object.freeze({});
-import { lastHit, type LookHitbox } from './hitbox.ts';
+import { SHIELD_ZONE, lastHit, shapesFor, type LookHitbox, type ShieldShape } from './hitbox.ts';
 import { lookHitbox, npcHitbox } from './lookHitbox.ts';
 import { classStats, matchStats, type CharacterStats } from './characterStats.ts';
 import { randomLook } from './randomLooks.ts';
@@ -82,7 +82,8 @@ import {
 import { dealPickup, rollPickup } from './pickupRoll.ts';
 import { AMMO_BOX_HALF, AMMO_BOX_ITEM, AMMO_BOX_REACH, AMMO_BOX_WAIT, BOT_RESUPPLY_REACH, COOK_OFF, DEPLOYED_BOX, PLACED_BOX, cookOff, isAmmoBoxPickup, resupplyLoadout, resupplyPoint, resupplyReach } from './resupply.ts';
 import { thematicLoadout, withThematic } from './characterLoadouts.ts';
-import { shieldGuard, sideShield } from './offhand.ts';
+import { SHIELD_RAISE_MOVE, offhandShield, raisableShield, shieldGuard, sideShield } from './offhand.ts';
+import { rayShield, shieldShape } from './shieldShape.ts';
 import { setAllowsDrop, setLoadout, setPickupPool, setSpawnWeapons, weaponSetInPlay, type WeaponSetDef } from './weaponSets.ts';
 import { DROP_BESIDE, DROP_CLIMB, DROP_FALL_TICKS, DROP_LIE_SECONDS, DROP_REACH, DROP_SETTLE_TICKS, DROP_SHORE, MAX_DROPS, chooseDrop, dropItem, dropSpent, takeDropAmmo, type WeaponDrop } from './drops.ts';
 import { bodyHeightOf, eyeHeightOf, stanceOf, BUTTON_USE_HOLD } from './movement.ts';
@@ -513,6 +514,8 @@ export interface Combatant {
   reloadTicks2: number;
   semiLatch2: boolean;
   reload2: ReloadRun | null;
+  /** The shield on the off arm raised (the second trigger held: sim/offhand.ts raisableShield), this tick. */
+  shieldUp: boolean;
   throwCooldown: number;
   /** Unarmed quick melee: ticks until the next strike, and the tick of the last punch (punch, then kick). */
   meleeCooldown: number;
@@ -676,9 +679,9 @@ interface BulletEnd {
 /** Bodies a shot can hit; `who` is the actor (lists kept for a whole bullet pass skip anyone killed during it). */
 type ShotTargets = readonly ShotBody[];
 /** A body as a shot sees it: where it stands and, for the measured shapes, its yaw, stance, scale and shapes. */
-type ShotBody = { slot: number; feet: Vec3; height: number; radius: number; box: LookHitbox; yaw: number; stance: Stance; scale: number; lean?: number; who?: Combatant };
+type ShotBody = { slot: number; feet: Vec3; height: number; radius: number; box: LookHitbox; yaw: number; stance: Stance; scale: number; lean?: number; shield: ShieldShape | null; who?: Combatant };
 /** One body in the lag-compensation history. */
-type PastBody = Vec3 & { h: number; yaw: number; stance: Stance; scale: number; box: LookHitbox; lean: number };
+type PastBody = Vec3 & { h: number; yaw: number; stance: Stance; scale: number; box: LookHitbox; lean: number; shield: ShieldShape | null };
 
 /** A ground hazard or field (see ZONE_KINDS). */
 interface Zone {
@@ -797,6 +800,13 @@ function arcFlags(m: MountRt): number {
 }
 /** The vehicle probe's feet ride this far over the ground (the character controller's skin): the wheels' rest. */
 const VEHICLE_SKIN = 0.02;
+/**
+ * Melee against a shield (docs/GUNPLAY_SPEC.md, "Shields that block"): the swing that connected is asked of the shield's
+ * face this much further than its reach (m; the capsule it hit stands out past the body) and with the shield this much
+ * larger all round (m; a blade or fist is not a line).
+ */
+const MELEE_SHIELD_REACH = 0.6;
+const MELEE_SHIELD_PAD = 0.08;
 /** Suspension rays a tick before vehicles start reusing last tick's ground (24 four-wheelers). */
 const SUSPENSION_RAY_BUDGET = 96;
 const tuple = (v: Vec3): Tuple3 => [r3(v.x), r3(v.y), r3(v.z)];
@@ -1690,6 +1700,7 @@ export class Match {
       reloadTicks2: 0,
       semiLatch2: false,
       reload2: null,
+      shieldUp: false,
       meleeCooldown: 0,
       punchedAt: -1000,
       throwCooldown: 0,
@@ -3645,6 +3656,10 @@ export class Match {
         input.buttons &= ~BUTTON_ZOOM;
         if (input.buttons & BUTTON_ALT) input.buttons &= ~BUTTON_SPRINT;
       }
+      // A shield raised (docs/GUNPLAY_SPEC.md, "Shields that block"): the second trigger held with a shield in hand, or
+      // beside a one-handed blade with no second trigger of its own: no sprint, a little slower (the move below).
+      c.shieldUp = !c.mount && (input.buttons & BUTTON_ALT) !== 0 && !!raisableShield(mine?.def, carriedDefs(c));
+      if (c.shieldUp) input.buttons &= ~BUTTON_SPRINT;
 
       const zipBefore = c.move.zip;
       let sprintEnded = false;
@@ -3732,7 +3747,7 @@ export class Match {
           env.ziplines = this.ziplines.length ? this.ziplines : undefined;
           env.team = this.ziplines.length ? c.faction : undefined;
           // The held weapon's running speed (spec §27; client prediction passes the same).
-          env.weaponMove = handlingOf(c).move;
+          env.weaponMove = handlingOf(c).move * (c.shieldUp ? SHIELD_RAISE_MOVE : 1);
           // Floaters stay upright, gliders can't crouch (sim/constants.ts stanceFor; client prediction passes the same).
           env.locomotion = locomotionOf(c.look);
           // Bots ride a zipline to its end: a stray E (a door, a vehicle) or a stuck-hop must not drop them off it.
@@ -4248,12 +4263,13 @@ export class Match {
     }
     const targets = this.targetsFor(shooter, viewTick);
     if (def.kind === 'melee') {
-      const { hit, body } = this.meleeTrace(shooter, eye, def.range, targets);
-      this.pendingEvents.push({ e: 'melee', s: shooter.slot, hit });
+      const { hit, body, blocked } = this.meleeTrace(shooter, eye, def.range, targets);
+      this.pendingEvents.push({ e: 'melee', s: shooter.slot, hit, ...(blocked ? { bl: 1 as const } : {}) });
       if (hit !== null) {
         const victim = this.actor(hit)!;
-        this.damage(victim, def.damage, shooter, def.id);
-        this.stagger(victim, this.powerOf(def.id), viewDirection(shooter.yaw, 0), 1);
+        this.damage(victim, def.damage, shooter, def.id, false, blocked);
+        // (A swing on a shield barely rocks them; a bash's shove still shoves.)
+        this.stagger(victim, this.powerOf(def.id), viewDirection(shooter.yaw, 0), blocked ? this.shieldKeep(victim) : 1);
         // Heavy melee (the battle axe) shoves the target along the swing.
         if (def.knockback && victim.alive) this.push(victim, viewDirection(shooter.yaw, 0), def.knockback);
       }
@@ -4319,9 +4335,10 @@ export class Match {
     for (const { slot, dir, zone, dist, keep } of struck) {
       const victim = this.actor(slot)!;
       const zoneK = zone === 1 && def.alt && def.headshot !== undefined ? headMultiple(def.headshot, this.combat.headshots) : this.zoneScale(gp, zone);
-      this.damage(victim, def.damage * zoneK * falloffAt(falloff, dist) * keep, shooter, def.id, zone === 1 && headshotsCount(this.combat));
+      const shielded = zone === SHIELD_ZONE;
+      this.damage(victim, def.damage * zoneK * falloffAt(falloff, dist) * keep, shooter, def.id, zone === 1 && headshotsCount(this.combat), shielded);
       if (def.status) this.applyStatus(victim, def.status, shooter, def.id);
-      this.stagger(victim, this.powerOf(def.id), dir, (falloffAt(falloff, dist) * keep) / Math.max(1, def.pellets));
+      this.stagger(victim, this.powerOf(def.id), dir, (falloffAt(falloff, dist) * keep * (shielded ? this.shieldKeep(victim) : 1)) / Math.max(1, def.pellets));
       if (def.knockback) this.push(victim, dir, def.knockback);
     }
     for (const b of bodies) {
@@ -4529,7 +4546,7 @@ export class Match {
   }
 
   /** Three short rays in a narrow fan (forgiving melee without a full sweep): who it hits, or the body it strikes. A swing at a window smashes it. */
-  private meleeTrace(shooter: Combatant, eye: Vec3, range: number, shapes: ReturnType<Match['targetsFor']>): { hit: number | null; body: number | null } {
+  private meleeTrace(shooter: Combatant, eye: Vec3, range: number, shapes: ReturnType<Match['targetsFor']>): { hit: number | null; body: number | null; blocked: boolean } {
     let body: number | null = null;
     // Melee reaches the body's whole capsule (PLAYER.radius at its size), not the measured shapes: a swing is a
     // sweep, forgiving by design (responsiveness over realism, GUNPLAY_DIRECTION.md).
@@ -4539,10 +4556,15 @@ export class Match {
       const world = this.physics.raycastHit(eye, dir, range);
       const shot = resolveHitscan(eye, dir, range, world?.dist ?? null, targets);
       if (yawOffset === 0) this.scenario.shootGlass(eye, dir, shot.distance, shooter.slot);
-      if (shot.hitSlot !== null) return { hit: shot.hitSlot, body: null };
+      if (shot.hitSlot !== null) {
+        // The swing that connected meets their shield's face (its shape, a little fattened as the swing is): blocked.
+        const t = shapes.find((b) => b.slot === shot.hitSlot);
+        const blocked = !!t?.shield && rayShield(eye, dir, t, range + MELEE_SHIELD_REACH, MELEE_SHIELD_PAD) !== null;
+        return { hit: shot.hitSlot, body: null, blocked };
+      }
       if (world && body === null) body = world.handle;
     }
-    return { hit: null, body };
+    return { hit: null, body, blocked: false };
   }
 
   /**
@@ -4556,13 +4578,13 @@ export class Match {
     else c.punchedAt = -1000;
     if (c.reload || c.reload2) this.cancelReload(c);
     const eye = this.eyeOf(c);
-    const { hit, body } = this.meleeTrace(c, eye, s.range * c.size, this.targetsFor(c, viewTick));
-    this.pendingEvents.push({ e: 'melee', s: c.slot, hit, u: kind === 'punch' ? 1 : 2 });
+    const { hit, body, blocked } = this.meleeTrace(c, eye, s.range * c.size, this.targetsFor(c, viewTick));
+    this.pendingEvents.push({ e: 'melee', s: c.slot, hit, u: kind === 'punch' ? 1 : 2, ...(blocked ? { bl: 1 as const } : {}) });
     if (hit !== null) {
       const victim = this.actor(hit)!;
       const dir = viewDirection(c.yaw, 0);
-      this.damage(victim, s.damage, c, s.id);
-      this.stagger(victim, s.stopping, dir, 1);
+      this.damage(victim, s.damage, c, s.id, false, blocked);
+      this.stagger(victim, s.stopping, dir, blocked ? this.shieldKeep(victim) : 1);
       if (s.shove && victim.alive && !victim.mount) this.push(victim, dir, s.shove);
     } else if (body !== null && !this.damageMountBody(body, this.boosted(c, s.damage), c, 'melee')) this.scenario.damageBody(body, this.boosted(c, s.damage), c.slot);
   }
@@ -4617,14 +4639,32 @@ export class Match {
       .map((o) => {
         const then = past?.get(o.slot);
         // The rewound body is the whole body as it was: where it stood, which way it faced, its stance and shapes.
-        return then ? { slot: o.slot, feet: then, height: then.h, radius: PLAYER.radius * o.size, box: then.box, yaw: then.yaw, stance: then.stance, scale: then.scale, lean: then.lean, who: o } : this.shotBody(o);
+        return then ? { slot: o.slot, feet: then, height: then.h, radius: PLAYER.radius * o.size, box: then.box, yaw: then.yaw, stance: then.stance, scale: then.scale, lean: then.lean, shield: then.shield, who: o } : this.shotBody(o);
       });
   }
 
   /** A combatant's body where it is now, for shots: its measured shapes, facing, stance and scale. */
   private shotBody(o: Combatant): ShotBody {
     const box = hitboxOf(o);
-    return { slot: o.slot, feet: o.move.pos, height: bodyHeightOf(o.move, o.size), radius: PLAYER.radius * o.size, box, yaw: o.yaw, stance: stanceOf(o.move), scale: o.hitScale * o.size, lean: this.leanOf(o), who: o };
+    const stance = stanceOf(o.move);
+    return { slot: o.slot, feet: o.move.pos, height: bodyHeightOf(o.move, o.size), radius: PLAYER.radius * o.size, box, yaw: o.yaw, stance, scale: o.hitScale * o.size, lean: this.leanOf(o), shield: this.shieldOf(o, box, stance), who: o };
+  }
+
+  /**
+   * A combatant's shield as a hit shape (docs/GUNPLAY_SPEC.md, "Shields that block"): the shield on the off arm (in
+   * hand, or beside a one-handed blade), carried at the side or raised, in this stance; null without one or seated.
+   */
+  private shieldOf(c: Combatant, box: LookHitbox, stance: Stance): ShieldShape | null {
+    const cur = c.weapons.get(c.current)?.def;
+    if (!c.alive || c.mount || !cur || (!cur.offhand && !cur.withShield)) return null;
+    const def = offhandShield(cur, carriedDefs(c));
+    return def ? shieldShape(def, c.shieldUp, shapesFor(box, stance)) : null;
+  }
+
+  /** What of a hit on `victim`'s shield face gets through (1 - its block share; 1 without a shield). */
+  private shieldKeep(victim: Combatant): number {
+    const g = shieldGuard(victim.weapons.get(victim.current)?.def, carriedDefs(victim));
+    return g ? 1 - g.block : 1;
   }
 
   /** How far a combatant leans (peek; sim/moves.ts), in steps: on foot and alive only (a seat takes the lean away). */
@@ -4645,7 +4685,7 @@ export class Match {
     for (const c of this.actors()) {
       if (!c.alive) continue;
       let o = e.pool.get(c.slot);
-      if (!o) e.pool.set(c.slot, (o = { x: 0, y: 0, z: 0, h: 0, yaw: 0, stance: 0, scale: 1, box: c.hitbox, lean: 0 }));
+      if (!o) e.pool.set(c.slot, (o = { x: 0, y: 0, z: 0, h: 0, yaw: 0, stance: 0, scale: 1, box: c.hitbox, lean: 0, shield: null }));
       o.x = c.move.pos.x;
       o.y = c.move.pos.y;
       o.z = c.move.pos.z;
@@ -4656,6 +4696,8 @@ export class Match {
       o.scale = c.hitScale * c.size;
       // The lean as it was: a round aimed at a head round a corner meets it where the shooter saw it.
       o.lean = this.leanOf(c);
+      // The shield as it was (at the side or raised).
+      o.shield = this.shieldOf(c, o.box, o.stance);
       e.at.set(c.slot, o);
     }
   }
@@ -4725,6 +4767,8 @@ export class Match {
       if (len > 0) this.scenario.shootGlass(p.pos, dir, wall?.dist ?? len, p.owner);
       let hitDist = wall?.dist ?? null;
       let victim: Combatant | null = null;
+      // The thrown or launched thing struck a shield's face (a spear, a rocket's own impact: blasts get round it).
+      let onShield = false;
       for (const c of this.actors()) {
         // Your own discs never hit you.
         if (!c.alive || (c === owner && (p.age < OWNER_GRACE_TICKS || spec.disc))) continue;
@@ -4736,6 +4780,7 @@ export class Match {
         if (d !== null && d <= len && (hitDist === null || d < hitDist)) {
           hitDist = d;
           victim = c;
+          onShield = lastHit.zone === SHIELD_ZONE;
         }
       }
       if (hitDist !== null) {
@@ -4743,7 +4788,7 @@ export class Match {
         if (victim && spec.retrievable) {
           // A spear: through them, then it drops at their feet for someone to pick up.
           this.landEvent(p, at, victim);
-          if (spec.impactDamage) this.damage(victim, spec.impactDamage, owner ?? null, p.weapon);
+          if (spec.impactDamage) this.damage(victim, spec.impactDamage, owner ?? null, p.weapon, false, onShield);
           const down = this.physics.raycastHit({ x: at.x, y: at.y + 0.2, z: at.z }, { x: 0, y: -1, z: 0 }, 4);
           p.pos = { x: at.x, y: down ? at.y + 0.2 - down.dist + 0.1 : victim.move.pos.y + 0.1, z: at.z };
           p.vel = { x: 0, y: 0, z: 0 };
@@ -4753,7 +4798,7 @@ export class Match {
         }
         if (victim && spec.sticky === 'any') {
           // Sticks to the player it hits and rides along until it goes off.
-          if (spec.impactDamage) this.damage(victim, spec.impactDamage, owner ?? null, p.weapon);
+          if (spec.impactDamage) this.damage(victim, spec.impactDamage, owner ?? null, p.weapon, false, onShield);
           if (spec.status) this.applyStatus(victim, spec.status, owner ?? null, p.weapon);
           p.stuckTo = victim.slot;
           // On the body itself, not out on the hit shapes' margin (HITBOX_MARGIN): at most a quarter metre from its middle.
@@ -4824,7 +4869,7 @@ export class Match {
           this.explode(p, at);
           continue;
         }
-        if (victim && spec.impactDamage) this.damage(victim, spec.impactDamage, owner ?? null, p.weapon);
+        if (victim && spec.impactDamage) this.damage(victim, spec.impactDamage, owner ?? null, p.weapon, false, onShield);
         if (victim && spec.status) this.applyStatus(victim, spec.status, owner ?? null, p.weapon);
         if (!victim && wall && spec.impactDamage && !this.damageMountBody(wall.handle, spec.impactDamage, owner ?? null, 'blast', p.weapon)) this.scenario.damageBody(wall.handle, spec.impactDamage, p.owner);
         this.landEvent(p, at, victim);
@@ -5181,9 +5226,10 @@ export class Match {
   private bulletHit(shooter: Combatant | null, def: Trigger, end: BulletEnd): void {
     const victim = end.victim;
     if (!victim) return;
-    this.damage(victim, end.damage, shooter, def.id, end.zone === 1 && headshotsCount(this.combat));
+    const shielded = end.zone === SHIELD_ZONE;
+    this.damage(victim, end.damage, shooter, def.id, end.zone === 1 && headshotsCount(this.combat), shielded);
     if (def.status) this.applyStatus(victim, def.status, shooter, def.id);
-    this.stagger(victim, this.powerOf(def.id), end.dir, end.damage / Math.max(1, def.damage * Math.max(1, def.pellets)));
+    this.stagger(victim, this.powerOf(def.id), end.dir, (end.damage * (shielded ? this.shieldKeep(victim) : 1)) / Math.max(1, def.damage * Math.max(1, def.pellets)));
     if (def.knockback) this.push(victim, end.dir, def.knockback * (end.damage / Math.max(1, def.damage)));
   }
 
@@ -6770,7 +6816,7 @@ export class Match {
     this.scenario.shootGlass(muzzle, dir, shot.distance, m.builtBy ?? null);
     this.pendingEvents.push({ e: 'shot', s: -1, w: def.id, from: tuple(muzzle), to: [tuple(shot.end)], hit: [shot.hitSlot] });
     // A built sentry's kills are its builder's.
-    if (shot.hitSlot !== null) this.damage(this.actor(shot.hitSlot)!, def.damage, m.builtBy === undefined ? null : (this.slots[m.builtBy] ?? null), def.id);
+    if (shot.hitSlot !== null) this.damage(this.actor(shot.hitSlot)!, def.damage, m.builtBy === undefined ? null : (this.slots[m.builtBy] ?? null), def.id, false, shot.zone === SHIELD_ZONE);
   }
 
   /** Whether an arc sentry may shoot this combatant (alive, not its builder, an enemy of its team if it has one). */
@@ -7106,7 +7152,7 @@ export class Match {
   }
 
   /** Apply damage through armor and the attacker's damage boost. */
-  private damage(victim: Combatant, amount: number, attacker: Combatant | null, weapon: string, head = false): void {
+  private damage(victim: Combatant, amount: number, attacker: Combatant | null, weapon: string, head = false, shield = false): void {
     if (!victim.alive || this.phase !== 'playing' || victim.invulnerable) return;
     // Overdrive: nothing hurts them (a fall out of the map still kills).
     if (victim.power.overdrive > 0) return;
@@ -7134,10 +7180,9 @@ export class Match {
     // Character stats: the attacker's damage dealt (melee strength for a melee hit), the victim's armor.
     else if (attacker && attacker !== victim) amount *= isMeleeWeapon(weapon) ? attacker.stats.melee : attacker.stats.damage;
     if (victim.stats.armor > 0) amount *= 1 - victim.stats.armor;
-    // A shield in hand (`guard`, the Space Shield), or on the left arm beside a blade (sim/offhand.ts), takes part of a
-    // hit from in front.
-    const guard = shieldGuard(victim.weapons.get(victim.current)?.def, carriedDefs(victim));
-    if (guard && attacker && attacker !== victim && facingWithin(victim, attacker.move.pos, guard.arc)) amount *= 1 - guard.block;
+    // A hit that met the face of the shield on their off arm (in hand, or beside a blade: sim/offhand.ts, a hit shape of
+    // its own, sim/hitbox.ts) loses the shield's block share. Blasts and what got round it don't.
+    if (shield) amount *= this.shieldKeep(victim);
     let dmg = attacker && attacker !== victim && attacker.damageTicks > 0 ? amount * DAMAGE_BOOST : amount;
     const hit = dmg;
     if (victim.armor > 0) {
@@ -8298,6 +8343,8 @@ export class Match {
       if (c.alive && !c.mount) {
         const side = sideShield(c.weapons.get(c.current)?.def, carriedDefs(c));
         if (side) s.oh = weaponCode(side);
+        // Raised (the second trigger): drawn up in front, as its hit shape is.
+        if (c.shieldUp) s.sb = 1;
       }
       if (c.move.zip !== undefined) s.zl = [c.move.zip, c.move.zs ?? 0, c.move.zv ?? 0];
       return s;
@@ -9422,16 +9469,6 @@ export function altHeat(w: { heat?: number; overheated?: boolean }, alt: { cost:
 }
 
 /** Use one round (or add heat) for a shot; false when the weapon can't fire. */
-/** Whether `at` lies within `arc` degrees (the whole arc, centred on the facing) of where `c` faces, across the ground. */
-function facingWithin(c: Combatant, at: Vec3, arc: number): boolean {
-  const dx = at.x - c.move.pos.x;
-  const dz = at.z - c.move.pos.z;
-  const len = Math.hypot(dx, dz);
-  if (len < 1e-6) return true;
-  const f = viewDirection(c.yaw, 0);
-  return (f.x * dx + f.z * dz) / len >= Math.cos(((arc / 2) * Math.PI) / 180);
-}
-
 /** A combatant's PlayerSnapshot `pu` bits (Phantom isn't one: FX_PHANTOM, which firing clears for a moment). */
 function powerBits(c: Pick<Combatant, 'speedTicks' | 'damageTicks' | 'power'>): number {
   const p = c.power;

@@ -49,6 +49,7 @@ import {
   type BotHintKind,
   type EdgeStyle,
   type EdgeTarget,
+  type TilePlacement,
   type EditCommand,
   type GlassKind,
   type MapDocument,
@@ -275,6 +276,11 @@ export class EditorApp {
   /** The hover point is on the terrain (nearer than the level plane). */
   hoverOnTerrain = false;
   hoverCell: [number, number, number] | null = null;
+  /**
+   * Build up (shared editor/buildUp.ts): with the Walls tool, or the Place tool with a Room, over an empty cell whose
+   * storey below is a piece that can take one: that piece and the storey a click adds over it.
+   */
+  buildUpHover: { below: TilePlacement; up: TilePlacement } | null = null;
   looking: { x: number; y: number; moved: boolean; travel: number; button: number } | null = null;
   keys = new Set<string>();
   /** Fit ground to this: how far the ground is eased back into the ground about (m; the inspector's and the Paths pane's Blend). */

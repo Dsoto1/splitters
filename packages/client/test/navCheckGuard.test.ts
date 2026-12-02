@@ -24,13 +24,13 @@ describe('crash-loop guard', () => {
   describe('in MapMaker', () => {
     const posted: unknown[] = [];
     let worker: { onmessage?: (e: { data: unknown }) => void; terminate: () => void; postMessage: (m: unknown) => void; ended: boolean } | null = null;
-    const listeners: Record<string, () => void> = {};
+    const listeners: Record<string, (e?: unknown) => void> = {};
 
     beforeEach(() => {
       vi.resetModules();
       posted.length = 0;
       vi.stubGlobal('localStorage', memoryStorage());
-      vi.stubGlobal('window', { setTimeout, clearTimeout, addEventListener: (k: string, f: () => void) => (listeners[k] = f) });
+      vi.stubGlobal('window', { setTimeout, clearTimeout, addEventListener: (k: string, f: (e?: unknown) => void) => (listeners[k] = f) });
       vi.stubGlobal(
         'Worker',
         class {
@@ -83,6 +83,30 @@ describe('crash-loop guard', () => {
       nav(doc, c.navToken);
       expect(localStorage.getItem('tiletrigger.editor.navCheck')).not.toBe(null);
       listeners.pagehide!();
+      expect(localStorage.getItem('tiletrigger.editor.navCheck')).toBe(null);
+    });
+
+    it('takes away a mark written before a normal reload during a check (why the e2e writes it as the page starts)', async () => {
+      const { doc, nav, c } = await checks();
+      nav(doc, c.navToken);
+      // The e2e flow's old way: the mark written by hand, then a reload while the map's own check runs.
+      markNavCheck('map_a');
+      listeners.pagehide!();
+      expect(takeCrashedCheck()).toBe(null);
+    });
+
+    it('marks a check again when its page comes back from the back/forward cache', async () => {
+      const { doc, nav, c } = await checks();
+      nav(doc, c.navToken);
+      listeners.pagehide!();
+      expect(localStorage.getItem('tiletrigger.editor.navCheck')).toBe(null);
+      listeners.pageshow!({ persisted: false });
+      expect(localStorage.getItem('tiletrigger.editor.navCheck')).toBe(null);
+      listeners.pageshow!({ persisted: true });
+      expect(takeCrashedCheck()).toMatchObject({ map: 'map_a' });
+      // No check running: nothing marked.
+      worker!.onmessage!({ data: { k: 'pads', token: c.navToken, issues: [] } });
+      listeners.pageshow!({ persisted: true });
       expect(localStorage.getItem('tiletrigger.editor.navCheck')).toBe(null);
     });
 

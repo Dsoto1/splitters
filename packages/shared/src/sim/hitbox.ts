@@ -67,13 +67,35 @@ export interface HitBody {
    * hips and shift out with it, as the eye does (eyePoint); the legs stay. Absent: upright.
    */
   lean?: number;
+  /** A shield on the off arm (sim/shieldShape.ts): a hit shape in front of the body that stops rounds at its face. */
+  shield?: ShieldShape | null;
 }
+
+/**
+ * A shield as a hit shape (docs/GUNPLAY_SPEC.md, "Shields that block"): an upright oval plate in the body's frame
+ * (unscaled metres at the standard body, +x right, +y up, +z forward), turned `turn` rad outward to the body's left
+ * about its upright. A ray meets it only on its face, coming within `face` (the cosine of half the shield's `arc`) of
+ * straight on: shots from the side or behind pass it by. It rides with the upper body (a lean moves it).
+ */
+export interface ShieldShape {
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+  /** Half its width and half its height. */
+  readonly hw: number;
+  readonly hh: number;
+  readonly turn: number;
+  readonly face: number;
+}
+
+/** The zone of a round stopped by a shield's face (HitZone 4): its block share comes off the damage (sim/match.ts). */
+export const SHIELD_ZONE = 4;
 
 /**
  * A lean's roll and shift for the upper shapes: [sin, cos of the roll, shift across (unscaled m), pivot height]; null
  * upright. Rays meet the upper shapes in the frame that undoes it.
  */
-function leanFrame(body: { lean?: number; stance?: Stance }): [number, number, number, number] | null {
+export function leanFrame(body: { lean?: number; stance?: Stance }): [number, number, number, number] | null {
   const lean = body.lean;
   if (!lean) return null;
   const f = Math.max(-1, Math.min(1, lean / LEAN.steps));
@@ -218,7 +240,9 @@ export function rayBody(o: Vec3, d: Vec3, body: HitBody, max = Infinity, thick =
   // Broad phase: the stance's bounding sphere.
   const [cy, R0] = shapesBounds(s);
   const tilt = leanFrame(body);
-  const R = R0 + Math.max(fat, fatHead) + (tilt ? LEAN_REACH : 0);
+  let R = R0 + Math.max(fat, fatHead) + (tilt ? LEAN_REACH : 0);
+  const sh = body.shield;
+  if (sh) R = Math.max(R, Math.hypot(sh.x, sh.y - cy, sh.z) + Math.max(sh.hw, sh.hh) + thick / k + (tilt ? LEAN_REACH : 0));
   const ex = o.x - body.feet.x;
   const ey = o.y - (body.feet.y + cy * k);
   const ez = o.z - body.feet.z;
@@ -294,9 +318,27 @@ export function rayBody(o: Vec3, d: Vec3, body: HitBody, max = Infinity, thick =
       if (t >= 0) take(t, pass ? 3 : 2, raySegment(ox, oy, lz, dx, dy, qz, l.a[0], l.a[1], l.a[2], l.b[0], l.b[1], l.b[2]) - l.r);
     }
   }
+  // A shield's face in the way: the round stops on it, whatever is behind (it is in front of the body by its place).
+  if (body.shield && shieldRay) {
+    const t = shieldRay(ux0, uy0, lz, vx0, vy0, qz, ql, body.shield, thick / k);
+    if (t !== null && t <= max) {
+      lastHit.zone = SHIELD_ZONE;
+      return t;
+    }
+  }
   if (zone === -1) return null;
   lastHit.zone = zone;
   return best;
+}
+
+/**
+ * A ray in a body's (unlean'd upper) frame against its shield's face (sim/shieldShape.ts `rayShieldLocal`, which puts
+ * itself here when the match loads: the menu's first load carries this file but never a shield; docs/LOADING.md).
+ */
+type ShieldRay = (ox: number, oy: number, oz: number, dx: number, dy: number, dz: number, ql: number, sh: ShieldShape, pad: number) => number | null;
+let shieldRay: ShieldRay | null = null;
+export function useShieldRay(ray: ShieldRay): void {
+  shieldRay = ray;
 }
 
 /**
