@@ -11,6 +11,10 @@ import { firstPane } from './editorModes.ts';
 import { groundThemeLabel } from './editorParts.ts';
 import { rememberedShowAll } from './showAllSetting.ts';
 import { openPublishDialog } from './ownerPublish.ts';
+import { menuHeading, menuItem, popupMenu } from './popupMenu.ts';
+
+/** How many steps the undo history list shows. */
+const HISTORY_SHOWN = 20;
 import {
   exportMap,
   importMapFile
@@ -70,6 +74,7 @@ export class TopBar {
     $('ed-home').addEventListener('click', () => this.app.saving.quit());
     $('ed-undo').addEventListener('click', () => this.app.undo());
     $('ed-redo').addEventListener('click', () => this.app.redo());
+    this.mountHistory();
     $('ed-save').addEventListener('click', () => this.app.saving.save());
     $('ed-export').addEventListener('click', () => {
       // Keep the identity the export stamped (map ID, version, hash), so the next export continues it.
@@ -119,6 +124,50 @@ export class TopBar {
     // each opens Map settings at its theme, so a theme is changed in one place, through the warning.
     $('ed-theme-chip').addEventListener('click', () => this.openSetting('ed-prop-theme'));
     $('ed-ground-chip').addEventListener('click', () => this.openGroundTheme());
+  }
+
+  /**
+   * The undo history list (MapMaker phase 0): a ▾ beside Redo drops the last 20 steps by their labels, newest first;
+   * a click undoes back to before that step (Redo brings them back, one at a time).
+   */
+  private mountHistory(): void {
+    const redo = $('ed-redo');
+    const btn = document.createElement('button');
+    btn.id = 'ed-history';
+    btn.type = 'button';
+    btn.textContent = '▾';
+    btn.title = 'Undo history: the last 20 steps';
+    btn.setAttribute('aria-label', 'Undo history');
+    redo.after(btn);
+    const menu = document.createElement('div');
+    menu.id = 'ed-history-menu';
+    $('editor').append(menu);
+    const list = popupMenu(btn, menu, {
+      label: 'Undo history',
+      onOpen: () => {
+        const labels = this.app.history.undoLabels(HISTORY_SHOWN);
+        menu.replaceChildren(menuHeading(labels.length ? 'Undo back to before…' : 'Nothing to undo'));
+        labels.forEach((label, i) => {
+          const item = menuItem(`ed-history-${i}`, label, { key: i ? `${i + 1} steps` : '1 step', title: `Undo ${i + 1} step${i ? 's' : ''}: back to before “${label}”`, onClick: () => {
+            list.close(true);
+            this.undoSteps(i + 1);
+          } });
+          menu.append(item);
+        });
+      },
+    });
+  }
+
+  /** Undo `n` steps at once (the history list). */
+  undoSteps(n: number): void {
+    let last: string | undefined;
+    let done = 0;
+    for (; done < n; done++) {
+      const label = this.app.history.undo();
+      if (!label) break;
+      last = label;
+    }
+    this.app.toast(done ? `Undid ${done} step${done === 1 ? '' : 's'}: back to before “${last}” · Ctrl+Y redoes` : 'Nothing to undo');
   }
 
   /** Map settings, at its Ground theme row. */

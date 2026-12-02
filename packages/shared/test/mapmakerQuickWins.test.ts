@@ -1,6 +1,6 @@
 // MapMaker phase 0 quick wins in shared code: level names, validation wording and the issues list's one-click fixes.
 import { describe, expect, it } from 'vitest';
-import { MapEntity, STAIR_HEADROOM, applyCommand, ghostHeadroom, issueFix, levelName, newMapDocument, validateMap, type MapDocument } from '../src/index.ts';
+import { EditHistory, MapEntity, STAIR_HEADROOM, applyCommand, ghostHeadroom, issueFix, levelName, newMapDocument, validateMap, type MapDocument } from '../src/index.ts';
 
 /** A 3 × 3 block of rooms at Ground, no spawns or pickups. */
 function rooms(): MapDocument {
@@ -70,5 +70,15 @@ describe('MapMaker phase 0 quick wins', () => {
     expect(r.note.tone).toBe('warn');
     expect(r.note.text).toContain(STAIR_HEADROOM.toFixed(2));
     expect(r.low.length).toBeGreaterThan(0);
+  });
+
+  it('lists the undo history newest first, the last 20 steps', () => {
+    const d = rooms();
+    const h = new EditHistory(d);
+    for (let i = 0; i < 25; i++) h.execute(`Step ${i}`, { kind: 'setTheme', before: h.doc.classicStructure.theme, after: i % 2 ? 'core.prototype' : 'core.castle' });
+    const labels = h.undoLabels();
+    expect(labels).toHaveLength(20);
+    expect(labels[0]).toBe('Step 24');
+    expect(labels[19]).toBe('Step 5');
   });
 });
