@@ -44,6 +44,7 @@ export type KeyAction =
   | 'select'
   | 'showAll'
   | 'search'
+  | 'commandSearch'
   | 'keys'
   | 'delete'
   | 'levelUp'
@@ -151,6 +152,7 @@ export const EDITOR_KEYS: readonly KeyBinding[] = [
   { action: 'pickStyle', group: 'Brushes', keys: 'I', what: 'Structure paint: pick up the look under the pointer', codes: ['KeyI'] },
   { action: 'keys', group: 'Map and panels', keys: '?', what: 'This list of keys', codes: ['Slash'], chars: ['?'], shift: true },
   { action: 'search', group: 'Map and panels', keys: '/', what: 'Search the palette', codes: ['Slash'] },
+  { action: 'commandSearch', group: 'Map and panels', keys: 'Ctrl+K', what: 'Command search: every tool and action, Map settings fields and pieces', codes: ['KeyK'], mod: true },
 ];
 
 /** The rest of what the overlay lists: held keys, the mouse, the palette's own keys. */

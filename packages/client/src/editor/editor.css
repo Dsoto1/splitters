@@ -1036,3 +1036,14 @@ dialog.ed-keys { pointer-events: auto; width: min(1040px, 94vw); max-height: 86v
 #ed-issues li .ed-issue-fix { display: block; margin-top: 4px; padding: 2px 8px; font-size: 11px; }
 /* Add supports… / Add ceiling… (buildPartsDialog.ts). */
 .ed-build-parts .ed-build-why.err { color: var(--danger); }
+/* Ctrl+K command search (commandSearch.ts). */
+.ed-cmdk { width: min(560px, 92vw); padding: 10px; border: 1px solid var(--surface-3, #333); border-radius: 10px; background: var(--deep-space, #111); color: var(--text, #eee); }
+.ed-cmdk::backdrop { background: rgba(0, 0, 0, 0.35); }
+.ed-cmdk input { width: 100%; box-sizing: border-box; font-size: 15px; padding: 8px 10px; }
+.ed-cmdk ul { list-style: none; margin: 8px 0 4px; padding: 0; max-height: 50vh; overflow-y: auto; }
+.ed-cmdk li { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 6px; cursor: pointer; }
+.ed-cmdk li small { color: var(--muted); margin-left: auto; }
+.ed-cmdk li kbd { font-size: 10px; }
+.ed-cmdk li.on, .ed-cmdk li:hover { background: var(--surface-3, #2a2a2a); }
+.ed-cmdk li.none { color: var(--muted); cursor: default; }
+.ed-flash-row { outline: 2px solid var(--cyan, #00d1ff); outline-offset: 2px; }

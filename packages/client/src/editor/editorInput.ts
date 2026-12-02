@@ -17,6 +17,7 @@ import {
 } from '@tiletrigger/shared';
 import { readClipboard } from './clipboardStore.ts';
 import type { EditorApp } from './editorApp.ts';
+import { openCommandSearch } from './commandSearch.ts';
 import { $, escapeHtml, isTyping } from './editorDom.ts';
 import { LOOK_SENSITIVITY, snap, type DragState, type Hit } from './editorParts.ts';
 
@@ -631,6 +632,11 @@ export class EditorInput {
     search: () => {
       $<HTMLInputElement>('ed-search').focus();
       $<HTMLInputElement>('ed-search').select();
+    },
+    // Ctrl+K: command search over the tool bar's table, Map settings and the palette (commandSearch.ts).
+    commandSearch: (e) => {
+      e.preventDefault();
+      openCommandSearch(this.app);
     },
     keys: () => this.app.keyOverlay.open(),
     delete: () => {

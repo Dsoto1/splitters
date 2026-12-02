@@ -399,6 +399,16 @@ export class Palette {
     this.root.scrollTop = 0;
   }
 
+  /** A piece's name (Ctrl+K's command search). */
+  nameOf(key: string): string | undefined {
+    return this.entries.get(key)?.name;
+  }
+
+  /** Pick a piece as a click on its card does (Ctrl+K's command search). */
+  pick(key: string): void {
+    this.entries.get(key)?.el.click();
+  }
+
   /** Ranked matches over every pane. */
   find(query: string): string[] {
     const scored: [number, Entry][] = [];
