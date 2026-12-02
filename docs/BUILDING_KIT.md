@@ -100,10 +100,10 @@ is still there; this says where each one is now.
   problem has one obvious answer (`editor/issueFixes.ts`): Add N spawns spread out (on clear floors and walkable
   ground, furthest from each other and those there, facing the middle), Add a health pickup (where the spawns' middle
   is), Settle them on the ground (floating props). Each one undo step.
-- **Undo history**: ▾ beside Redo lists the last 20 steps by name, newest first; a click undoes back to before that
-  step (Redo brings them back).
-- **Top bar**: the theme chips keep a short name (Theme, Ground) where the long one goes, and TEST's skill says
-  "Skill: Normal"; the tool hint shows three items at most (all of them in the ? key list); the level strip folds to
+- **Undo history**: right-click Undo (or ⋯ → Undo history…, or Ctrl+K) lists the last 20 steps by name, newest first;
+  a click undoes back to before that step (Redo brings them back). It takes no room on the top bar.
+- **Top bar**: the theme chips keep a short name (Theme, Ground) where the long one goes (down to 1,280 px), and
+  TEST's skill says "Skill: Normal"; the tool hint shows three items at most (all of them in the ? key list); the level strip folds to
   the level being edited (▾ beside "Editing", remembered in this browser).
 
 ## MapMaker's modes, panels and outliner (MapMaker overhaul Phase 2)
