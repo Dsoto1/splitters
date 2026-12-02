@@ -58,6 +58,7 @@ Everything else keeps its place below these.
 
 ## Ready to land
 (`branch · green sha · run`; the next train takes them all in this order)
+- `wip/daycycle-smooth` · f5af93def · [run 46801450148](https://github.com/Dsoto1/splitters/actions/runs/46801450148) (smooth day cycle: the light every frame, shadows each second; owner 2026-12-02 pick (a))
 
 
 (Landed today and earlier: see "Done (last week)".)
