@@ -331,6 +331,17 @@ const FP_BODY_PITCH = 0.25;
 const FP_CLAVICLE_MAX = 0.8;
 /** Full-body first person: your own hands' size (the arms-only view's hands are made smaller the same way). */
 const FP_HAND_SCALE = 0.85;
+/**
+ * Full-body first person: the longest your own hand is drawn, wrist joint to knuckles (m, a real adult hand's 0.10-0.11).
+ * A big-handed character's hands (gauntlets, paws, a gorilla's: 0.15 m) come down to it, so they hold a real-size gun
+ * without swallowing the lower screen (owner, 2026-11-29: the Gilded Pistol tiny between two huge gloved hands).
+ */
+export const FP_HAND_MOST = 0.105;
+
+/** Your own hand's first-person scale: FP_HAND_SCALE, or less for a hand longer than FP_HAND_MOST at it (`length`: at scale 1, m). */
+export function fpHandScale(length: number): number {
+  return length > 0 ? Math.min(FP_HAND_SCALE, FP_HAND_MOST / length) : FP_HAND_SCALE;
+}
 /** Full-body first person: the scale the neck (and with it the head, hair and hat) is shrunk to. */
 const FP_HIDDEN = 1e-4;
 /** Least distance (model m) from the head's joint to a long gun's barrel line, and the furthest the stock drops to keep it. */
@@ -873,6 +884,19 @@ export class CharacterAnimator {
 
   private external: { node: TransformNode; grip: WeaponHold; from: WeaponHold; solo: boolean } | null = null;
   private fp: FirstPersonBody | null = null;
+  /** Each hand's first-person scale (fpHandScale), measured the first time. */
+  private readonly fpHands = new Map<Arm, number>();
+
+  private fpHandScaleOf(arm: Arm): number {
+    let s = this.fpHands.get(arm);
+    if (s === undefined) {
+      arm.hand.scaling.setAll(1);
+      arm.hand.computeWorldMatrix(true);
+      s = fpHandScale(handLength(arm));
+      this.fpHands.set(arm, s);
+    }
+    return s;
+  }
 
   /**
    * Show this body from its own eyes (full-body first person), or null to draw
@@ -2163,7 +2187,8 @@ export class CharacterAnimator {
       // camera, before the hands go to the gun.
       if (this.fp.shrinkHead) (this.ch.joints.get('neck_01') ?? this.ch.joints.get('Head'))?.scaling.setAll(FP_HIDDEN);
       // Hands a little smaller than life from your own eyes (a life-size hand a forearm from the eye filled the lower right).
-      for (const arm of this.arms ? [this.arms.r, this.arms.l] : []) arm.hand.scaling.setAll(FP_HAND_SCALE);
+      // (A big hand smaller still: fpHandScale, measured once per hand at its own size.)
+      for (const arm of this.arms ? [this.arms.r, this.arms.l] : []) arm.hand.scaling.setAll(this.fpHandScaleOf(arm));
       this.fp.place?.();
     }
     // (The perf overlay's `hands`: the rest of the pose is the aim's spine and the reactions.)
