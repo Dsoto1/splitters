@@ -1,0 +1,51 @@
+{
+  "$comment": "The coverage map (maps/test_coverage.json: one of every shipped piece) gets St. Jasper's step 14's new pieces, placed through MapMaker (the palette's search, a click in the 3D view, the inspector's X / Y / Level; Export), on free cells; both with Lights: main ones only (the map has one of everything and sits at its light budget).",
+  "steps": [
+    {
+      "op": "piece",
+      "search": "gym front",
+      "pick": "setpiece:setpiece.gym_front",
+      "x": -18,
+      "y": -14,
+      "z": 0,
+      "what": "A Gym Front"
+    },
+    {
+      "op": "piece",
+      "search": "pool locker wing",
+      "pick": "setpiece:setpiece.pool_locker_wing",
+      "x": -19,
+      "y": -9,
+      "z": 0,
+      "what": "A Pool Locker Wing"
+    },
+    {
+      "op": "option",
+      "find": {
+        "piece": "setpiece.gym_front",
+        "at": [
+          -18,
+          -14,
+          0
+        ]
+      },
+      "name": "lights",
+      "value": "few",
+      "what": "Its Lights: main ones only (the coverage map is at its light budget)"
+    },
+    {
+      "op": "option",
+      "find": {
+        "piece": "setpiece.pool_locker_wing",
+        "at": [
+          -19,
+          -9,
+          0
+        ]
+      },
+      "name": "lights",
+      "value": "few",
+      "what": "Its Lights: main ones only"
+    }
+  ]
+}

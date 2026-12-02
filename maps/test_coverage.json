@@ -18,11 +18,11 @@
     ],
     "release": {
       "mapId": "m_sil6g62hvmfh7nmx",
-      "versionId": "v_dd3t7mvehcyr3uae",
-      "revision": 74,
-      "contentHash": "sha256:9a0575018347f24f1ea8057f3b267cccea5df221f31fc06ef0c2d3f9464073e5",
+      "versionId": "v_eqj6ysysxguqvwte",
+      "revision": 75,
+      "contentHash": "sha256:51ebbd0e63f9f55c13afe1b537e22abd6cea9749438683fbcdb0946381e6c3d5",
       "schemaVersion": 59,
-      "releasedAt": "2026-12-02T02:12:50.899Z"
+      "releasedAt": "2026-12-02T06:14:21.859Z"
     },
     "testOnly": true,
     "category": "weird"
@@ -7845,6 +7845,34 @@
       "z": 0,
       "rotation": 0,
       "mirror": false
+    },
+    {
+      "id": "setpiece_nqakb4h5j8",
+      "piece": "setpiece.gym_front",
+      "x": -18,
+      "y": -14,
+      "z": 0,
+      "rotation": 0,
+      "mirror": false,
+      "overrides": {
+        "options": {
+          "lights": "few"
+        }
+      }
+    },
+    {
+      "id": "setpiece_y211dsvpxw",
+      "piece": "setpiece.pool_locker_wing",
+      "x": -19,
+      "y": -9,
+      "z": 0,
+      "rotation": 0,
+      "mirror": false,
+      "overrides": {
+        "options": {
+          "lights": "few"
+        }
+      }
     }
   ]
 }

@@ -62,6 +62,10 @@ const OPEN_SIDED = [
   'setpiece.chapel_west_front',
   'setpiece.gym_bay',
   'setpiece.gym_entrance',
+  // St. Jasper's step 14: the gym's front (its front wall built of blocks) and the locker wing (its gym side left to the
+  // gym's wall): walked in setPiecesCampus.test.ts, the wing between the gym and the pool too.
+  'setpiece.gym_front',
+  'setpiece.pool_locker_wing',
   'setpiece.library_bay', 'setpiece.library_bay_2', 'setpiece.library_end_bay_2', 'setpiece.library_faceted_end',
   'setpiece.library_porch',
   'setpiece.arena_arcade',
