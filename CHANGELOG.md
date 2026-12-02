@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- **A quick tap of Tab shows the scoreboard even during a hitch;** a slow frame no longer turns the tap into a weapon-wheel hold.
 - **MapMaker can't crash-loop on a big map.** If the tab closes unexpectedly while MapMaker is checking navigation, it reopens with navigation checks off and a notice with a button to turn them back on; the check also uses less memory (St. Jasper's opens again).
 - **MapMaker keeps your last ten saves of each map.** Open… → Versions… lists them; Restore brings one back as an edit you can undo.
 - **MapMaker's unsaved drafts are kept in the browser's larger map storage**, ten maps' worth, and it tells you if a draft couldn't be stored.
