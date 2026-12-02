@@ -3,6 +3,8 @@ import {
   clipboardCount,
   copySelection,
   coreCatalog,
+  addCeilingCommand,
+  addSupportsCommand,
   cutGroundToFloorsCommand,
   fitGroundToSelectionCommand,
   settleSelectionOnGroundCommand,
@@ -29,6 +31,7 @@ import { readClipboard, writeClipboard } from './clipboardStore.ts';
 import type { EditorApp } from './editorApp.ts';
 import { $ } from './editorDom.ts';
 import { groundFitRebedNote } from './groundFitPanel.ts';
+import { openCeilingDialog, openSupportsDialog, type BuildPartsHost } from './buildPartsDialog.ts';
 import { openMirrorDialog } from './mirrorDialog.ts';
 
 /** Edits to the selection: turn, nudge, delete, duplicate, group and ungroup, copy and paste, mirror and flip, cut the ground to the floors and settle props on the ground (split out of editorApp.ts, MapMaker overhaul Phase 2 item 5). */
@@ -185,6 +188,30 @@ export class SelectionEdits {
     const r = settleSelectionOnGroundCommand(this.app.doc, this.app.selection, coreCatalog, this.app.placeLib);
     if ('error' in r) return this.app.toast(`Can't settle it: ${r.error}`, true);
     if (this.app.run('Settle onto the ground', r.command)) this.app.toast(`Moved ${Math.abs(r.by)} m ${r.by < 0 ? 'down' : 'up'} onto the ground · Ctrl+Z to undo`);
+  }
+
+  /** Add supports… and Add ceiling… (buildPartsDialog.ts; shared editor/supports.ts, editor/ceilings.ts): one undo step each. */
+  private buildPartsHost(): BuildPartsHost {
+    return {
+      doc: () => this.app.doc,
+      selection: () => this.app.selection,
+      supports: (doc, sel, opts) => addSupportsCommand(doc, sel, opts, coreCatalog, this.app.placeLib),
+      ceiling: (doc, sel, ceiling) => addCeilingCommand(doc, sel, ceiling, coreCatalog, this.app.placeLib),
+      apply: (label, r, note) => {
+        if (this.app.run(label, r.command)) this.app.toast(`${note} · Ctrl+Z to undo`);
+      },
+      root: $('editor'),
+    };
+  }
+
+  addSupports(): void {
+    if (!this.app.selCount()) return this.app.toast('Add supports: select the floors, tiles, set piece or blocks that hang first', true);
+    openSupportsDialog(this.buildPartsHost());
+  }
+
+  addCeiling(): void {
+    if (!this.app.selCount()) return this.app.toast('Add ceiling: select tiles, a set piece or blocks first', true);
+    openCeilingDialog(this.buildPartsHost());
   }
 
   /** Shift+M: Mirror… (mirrorDialog.ts), the selection or half the map. */

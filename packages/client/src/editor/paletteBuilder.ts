@@ -71,6 +71,9 @@ import { myLock, myUnlockProgress } from '../careerStats.ts';
 import { unlockHint } from '@tiletrigger/shared';
 
 /** The palette's contents: every tab's cards (tiles, walls, gameplay, pickups, props, vehicles, paint, NPCs, paths, real places), the Style Pack picker and the palette's pictures (split out of editorApp.ts, MapMaker overhaul Phase 2 item 5). */
+/** The climbing and lifting objects the Build palette's Ways up group shows beside the stairs (operations.ts SCENARIO_PALETTE keys). */
+const WAYS_UP_OBJECTS = ['ladder', 'ladder:vines', 'mover:lift', 'mover:elevator', 'mover:cage', 'pad', 'zipline'] as const;
+
 export class PaletteBuilder {
   constructor(readonly app: EditorApp) {}
 
@@ -99,6 +102,9 @@ export class PaletteBuilder {
 
     // Structure: tiles by kind of piece.
     const tilePack = (id: string) => STYLE_PACKS.find((p) => id.startsWith(`${p.id}.`) || p.tiles.includes(id));
+    // Ways up (MapMaker phase 0): stairs, ramps, ladders and lifts together, first in Tiles; filled once the Objects
+    // tab's cards exist (each card picks the piece itself; it stays in its own group too).
+    const waysUp = this.app.palette.group($('ed-tiles'), 'tiles:waysup', 'Ways up', { note: 'Stairs, ramps, ladders and lifts together (each also in its own group).' });
     for (const category of TILE_CATEGORIES) {
       const grid = this.app.palette.group($('ed-tiles'), `tiles:${category}`, category);
       // Retired tiles (a set piece replaced them) stay out of the palette: maps that place one still load.
@@ -164,6 +170,10 @@ export class PaletteBuilder {
       scenarioGrid(pane, group).append(b);
       this.app.palette.register(b, { key: b.dataset.tool, name: entry.label, tags: entry.search });
     }
+    // Ways up, first in Tiles: the Vertical tiles, then the climbing and lifting objects.
+    for (const def of coreCatalog.all().filter((d) => d.category === 'Vertical' && !isRetiredTile(d.id) && !isTileOptionTwin(d))) this.app.palette.alias(waysUp, `tile:${def.id}`);
+    // (In the palette's own order, as every grid is.)
+    for (const entry of SCENARIO_PALETTE) if ((WAYS_UP_OBJECTS as readonly string[]).includes(entry.key)) this.app.palette.alias(waysUp, `scenario:${entry.key}`);
     // Bot hints (MapMaker overhaul Phase 4 item 3; botHintTool.ts), last in the Entities tab.
     const hintGrid = this.app.palette.group($('ed-entities'), 'gameplay:bothints', 'Bot hints', { note: 'Spots for bots on top of what they work out: chokepoints, sniper, camp and staging spots, jump links (Y). Shown in MapMaker only.' });
     this.app.hints.fillPalette(hintGrid, (el, key, name, tags) => this.app.palette.register(el, { key, name, tags }));

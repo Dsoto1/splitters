@@ -402,7 +402,7 @@ function validateExpanded(map: MapDocument, stored: MapDocument, catalog: TileCa
     issues.push({
       severity: 'warning',
       code: 'spawn.few',
-      message: `${spawns.length} spawn points for up to ${map.metadata.recommendedPlayers.max} players; spawns will be shared (matches of ${IMPROMPTU_MIN_PLAYERS}+ players add spawn points of their own on open ground, but placed ones play better)`,
+      message: `${spawns.length} spawn point${spawns.length === 1 ? '' : 's'} for up to ${map.metadata.recommendedPlayers.max} players; spawns will be shared (matches of ${IMPROMPTU_MIN_PLAYERS}+ players add spawn points of their own on open ground, but placed ones play better)`,
     });
   } else {
     // Team maps: each side's own spawns for its share of the recommended players (a point per SPAWN_SHARE players).
@@ -414,7 +414,7 @@ function validateExpanded(map: MapDocument, stored: MapDocument, catalog: TileCa
         issues.push({
           severity: 'warning',
           code: 'spawn.few',
-          message: `${short.join(', ')} ${short.length === 1 ? 'has' : 'have'} fewer than ${want} spawn points of ${short.length === 1 ? 'its' : 'their'} own for up to ${map.metadata.recommendedPlayers.max} players (matches of ${IMPROMPTU_MIN_PLAYERS}+ players add spawn points of their own on the team's side, but placed ones play better)`,
+          message: `${short.join(', ')} ${short.length === 1 ? 'has' : 'have'} fewer than ${want} spawn point${want === 1 ? '' : 's'} of ${short.length === 1 ? 'its' : 'their'} own for up to ${map.metadata.recommendedPlayers.max} players (matches of ${IMPROMPTU_MIN_PLAYERS}+ players add spawn points of their own on the team's side, but placed ones play better)`,
         });
       }
     }

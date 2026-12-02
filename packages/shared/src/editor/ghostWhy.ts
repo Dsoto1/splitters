@@ -3,6 +3,7 @@ import type { WorldBox } from '../map/geometry.ts';
 import type { MapDocument, Rotation } from '../map/schema.ts';
 import { terrainHeightAt, type TerrainData } from '../map/terrain.ts';
 import { HANGING_PROPS, supportUnder } from '../map/settle.ts';
+import { STAIR_HEADROOM, lowHeadroom } from '../map/headroom.ts';
 import { buildZone } from './buildArea.ts';
 import { checkPlacement, isBareFloor, upperFloorAt, type PlacementCheck } from './operations.ts';
 
@@ -26,6 +27,31 @@ export function tileGhostCheck(doc: MapDocument, tile: string, x: number, y: num
   if (check.ok) return check;
   if (isBareFloor(catalog.get(tile)) && upperFloorAt(doc, x, y, z, catalog)?.has === false) return { ok: true };
   return check;
+}
+
+/**
+ * Live stair headroom on the tile tool's ghost (MapMaker phase 0): a piece with a flight of steps, placed here, measured
+ * as the validator will (map/headroom.ts, STAIR_HEADROOM over every step) against what is built round it (tiles and
+ * blocks within three cells; `view`: the map with its set pieces expanded). Null where it clears, or the piece has no
+ * steps; else a warning note and the points over its steps that fail (the ghost marks them red).
+ */
+export function ghostHeadroom(view: MapDocument, tile: string, x: number, y: number, z: number, rotation: Rotation, catalog: TileCatalog = coreCatalog): { note: GhostNote; low: [number, number, number][] } | null {
+  const def = catalog.get(tile);
+  if (!def?.solids?.some((b) => b.step)) return null;
+  const { cellSize, levelHeight } = view.classicStructure;
+  const top = z + Math.max(...def.cells.map((c) => c[2])) + 1;
+  const near = view.classicStructure.tiles.filter((t) => Math.abs(t.x - x) <= 3 && Math.abs(t.y - y) <= 3 && t.z >= z - 2 && t.z <= top + 1);
+  const reach = cellSize * 3.5;
+  const blocks = view.entities.filter((e) => e.kind === 'block' && Math.abs(e.position[0] - x * cellSize) <= reach && Math.abs(e.position[2] - y * cellSize) <= reach && e.position[1] < (top + 1) * levelHeight);
+  const ghost = { id: '__ghost', tile, x, y, z, rotation };
+  const doc: MapDocument = { ...view, terrain: null, setPieces: [], entities: blocks, classicStructure: { ...view.classicStructure, tiles: [...near.filter((t) => t.id !== ghost.id), ghost] } };
+  const low = lowHeadroom(doc).filter((l) => l.sourceId === '__ghost');
+  if (!low.length) return null;
+  const worst = low.reduce((a, b) => (b.headroom < a.headroom ? b : a));
+  return {
+    note: { tone: 'warn', text: `Low headroom over its steps: ${worst.headroom.toFixed(2)} m under ${worst.over} (a player needs ${STAIR_HEADROOM.toFixed(2)} m)` },
+    low: low.map((l) => l.at),
+  };
 }
 
 /** A refused check as the ghost's note (null when it fits). */

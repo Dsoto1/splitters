@@ -79,7 +79,7 @@ import {
   RETIRED_PROPS
 } from './paletteCatalog.ts';
 import { quickFacings } from './quickFacings.ts';
-import { groundFitSection } from './groundFitPanel.ts';
+import { buildPartsSection, groundFitSection } from './groundFitPanel.ts';
 import { replaceTilePanel } from './retiredTiles.ts';
 import { tileOptionPanel } from './tileOptionPanel.ts';
 import { tunnelPanel } from './tunnelPanel.ts';
@@ -232,6 +232,7 @@ export class Inspector {
       el.append(settle);
     }
     // Fit ground to this / Settle onto the ground (groundFitPanel.ts).
+    if (tiles.length || pieces.length || entities.some((id) => doc.entities.find((x) => x.id === id)?.kind === 'block')) el.append(buildPartsSection(this.app));
     if (doc.terrain) el.append(groundFitSection(this.app));
   }
 
@@ -280,7 +281,8 @@ export class Inspector {
         el.append(row({ N: 'North', E: 'East', S: 'South', W: 'West' }[side], pair));
       }
     } else el.append(small('Use the Walls & Openings tool (O) to change any side of this piece.'));
-    if (def?.configurable) this.roomOptionsPanel(el, t);
+    // Rooms: all their options; any other piece: its Ceiling (MapMaker phase 0, Add ceiling).
+    if (def) this.roomOptionsPanel(el, t, !def.configurable);
     const tileOpts = tileOptionPanel(doc, [t.id], (label, cmd) => this.app.run(label, cmd));
     if (tileOpts) el.append(tileOpts);
     const tunnel = tunnelPanel(doc, [t.id], (label, cmd) => this.app.run(label, cmd), undefined, () => this.app.doc);
@@ -549,9 +551,9 @@ export class Inspector {
 
   /** One surface slot in the tile inspector: material (or theme default) and tint. */
   /** Layout, floor, ceiling and corners of a room (absent = the room as designed). */
-  roomOptionsPanel(el: HTMLElement, t: TilePlacement): void {
+  roomOptionsPanel(el: HTMLElement, t: TilePlacement, ceilingOnly = false): void {
     const head = document.createElement('h3');
-    head.textContent = 'Room';
+    head.textContent = ceilingOnly ? 'Ceiling' : 'Room';
     el.append(head);
     const now: RoomOptions = t.options ?? {};
     const pick = <K extends keyof RoomOptions>(label: string, key: K, values: readonly NonNullable<RoomOptions[K]>[], labels: Record<string, string>, unset: string) => {
@@ -567,6 +569,11 @@ export class Inspector {
       });
       el.append(row(label, sel));
     };
+    if (ceilingOnly) {
+      pick('Ceiling', 'ceiling', CEILINGS, CEILING_LABELS, CEILING_LABELS.open);
+      el.append(small('A ceiling at the top of this piece (as on a room): left off where something is built on top, or where the piece has a ceiling of its own.'));
+      return;
+    }
     pick('Layout', 'layout', ROOM_LAYOUTS, ROOM_LAYOUT_LABELS, 'As built');
     pick('Floor', 'floor', FLOOR_INSERTS, FLOOR_INSERT_LABELS, FLOOR_INSERT_LABELS.standard);
     pick('Ceiling', 'ceiling', CEILINGS, CEILING_LABELS, CEILING_LABELS.open);

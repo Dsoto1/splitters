@@ -11,9 +11,14 @@ export const TILE_OPTION_LABELS: Record<TileOptionId, string> = {
   sideWalls: 'Side walls',
   underGround: 'Under ground',
   gate: 'Gate',
+  // The Stairwell's copies folded into it (MapMaker phase 0): Under (closed / open) and Below ground.
+  openUnder: 'Open under',
+  belowGround: 'Below ground',
 };
 
 export const TILE_OPTION_HELP: Record<TileOptionId, string> = {
+  openUnder: "Under: open. The upper flight's top five steps on a floor 2.75 m up, open underneath: room for a wider door beside it (off: closed, the stair on a solid landing)",
+  belowGround: 'For a stair down below ground: place it a level down; the ground over it is cut out, so the stair is clear up to the floor above',
   sideWalls: 'Masonry up to ground level on the closed sides, so the ground round the tunnel meets a kerb instead of sloping down to it',
   underGround: 'Buried: the hill stays on top of the tunnel and only what crosses its passage is cut out of the ground. Put a Tunnel Portal on each end that comes out of the hill',
   gate: "The Arena Corner's gate: on the ground storeys a Gladiator Gate on the diagonal (a passage under the stand with a portcullis opening, a stair well either side down to the level below, short stairs up the podium); on the attic the walk opens into the gatehouse tower",

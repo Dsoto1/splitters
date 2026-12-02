@@ -11,6 +11,11 @@ import { firstPane } from './editorModes.ts';
 import { groundThemeLabel } from './editorParts.ts';
 import { rememberedShowAll } from './showAllSetting.ts';
 import { openPublishDialog } from './ownerPublish.ts';
+
+/** How many steps the undo history list shows. */
+const HISTORY_SHOWN = 20;
+/** Whether the level strip is folded (this browser only). */
+const LEVELS_FOLD_KEY = 'tiletrigger.editor.levelsFolded';
 import {
   exportMap,
   importMapFile
@@ -70,6 +75,7 @@ export class TopBar {
     $('ed-home').addEventListener('click', () => this.app.saving.quit());
     $('ed-undo').addEventListener('click', () => this.app.undo());
     $('ed-redo').addEventListener('click', () => this.app.redo());
+    this.mountHistory();
     $('ed-save').addEventListener('click', () => this.app.saving.save());
     $('ed-export').addEventListener('click', () => {
       // Keep the identity the export stamped (map ID, version, hash), so the next export continues it.
@@ -95,6 +101,25 @@ export class TopBar {
     });
     $('ed-test').addEventListener('click', () => this.app.test());
     $('ed-test-here').addEventListener('click', () => this.app.playFromHere());
+    // The level strip folds to the level being edited (MapMaker phase 0; remembered in this browser).
+    const fold = $<HTMLButtonElement>('ed-levels-fold');
+    const setFold = (folded: boolean) => {
+      $('ed-levels').classList.toggle('folded', folded);
+      fold.setAttribute('aria-expanded', String(!folded));
+      fold.textContent = folded ? '▸' : '▾';
+      try {
+        if (folded) localStorage.setItem(LEVELS_FOLD_KEY, '1');
+        else localStorage.removeItem(LEVELS_FOLD_KEY);
+      } catch {
+        // Not remembered (storage blocked).
+      }
+    };
+    fold.addEventListener('click', () => setFold(!$('ed-levels').classList.contains('folded')));
+    try {
+      if (localStorage.getItem(LEVELS_FOLD_KEY)) setFold(true);
+    } catch {
+      // As built: open.
+    }
     $('ed-level-up').addEventListener('click', () => this.app.setLevel(this.app.level + 1));
     $('ed-level-down').addEventListener('click', () => this.app.setLevel(this.app.level - 1));
     $('ed-showall').addEventListener('click', (e) => {
@@ -119,6 +144,79 @@ export class TopBar {
     // each opens Map settings at its theme, so a theme is changed in one place, through the warning.
     $('ed-theme-chip').addEventListener('click', () => this.openSetting('ed-prop-theme'));
     $('ed-ground-chip').addEventListener('click', () => this.openGroundTheme());
+  }
+
+  /**
+   * The undo history list (MapMaker phase 0): right-click Undo (or ⋯ → Undo history…, or Ctrl+K) for the last 20 steps
+   * by name, newest first, dropped under the Undo button; a click undoes back to before that step (Redo brings them
+   * back). It takes no room on the top bar, which is full at 1,440 px.
+   */
+  private mountHistory(): void {
+    $('ed-undo').addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      this.openHistory();
+    });
+    $('ed-undo').title = 'Undo (Ctrl+Z) · right-click: the undo history';
+  }
+
+  openHistory(): void {
+    document.getElementById('ed-history-menu')?.remove();
+    const menu = document.createElement('div');
+    menu.id = 'ed-history-menu';
+    menu.className = 'ed-ctx';
+    menu.setAttribute('role', 'menu');
+    menu.setAttribute('aria-label', 'Undo history');
+    const close = () => {
+      menu.remove();
+      window.removeEventListener('pointerdown', outside, true);
+      window.removeEventListener('keydown', onKey, true);
+    };
+    const outside = (ev: PointerEvent) => {
+      if (!menu.contains(ev.target as Node)) close();
+    };
+    const onKey = (ev: KeyboardEvent) => {
+      if (ev.key !== 'Escape') return;
+      ev.stopPropagation();
+      close();
+    };
+    const labels = this.app.history.undoLabels(HISTORY_SHOWN);
+    const head = document.createElement('div');
+    head.className = 'ed-menu-head';
+    head.textContent = labels.length ? 'Undo back to before…' : 'Nothing to undo';
+    menu.append(head);
+    labels.forEach((label, i) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.id = `ed-history-${i}`;
+      b.setAttribute('role', 'menuitem');
+      b.innerHTML = `<span></span><kbd>${i ? `${i + 1} steps` : '1 step'}</kbd>`;
+      b.querySelector('span')!.textContent = label;
+      b.title = `Undo ${i + 1} step${i ? 's' : ''}: back to before “${label}”`;
+      b.addEventListener('click', () => {
+        close();
+        this.undoSteps(i + 1);
+      });
+      menu.append(b);
+    });
+    $('editor').append(menu);
+    const r = $('ed-undo').getBoundingClientRect();
+    menu.style.left = `${Math.max(4, r.left)}px`;
+    menu.style.top = `${r.bottom + 4}px`;
+    window.addEventListener('pointerdown', outside, true);
+    window.addEventListener('keydown', onKey, true);
+    (menu.querySelector('button') as HTMLButtonElement | null)?.focus();
+  }
+
+  /** Undo `n` steps at once (the history list). */
+  undoSteps(n: number): void {
+    let last: string | undefined;
+    let done = 0;
+    for (; done < n; done++) {
+      const label = this.app.history.undo();
+      if (!label) break;
+      last = label;
+    }
+    this.app.toast(done ? `Undid ${done} step${done === 1 ? '' : 's'}: back to before “${last}” · Ctrl+Y redoes` : 'Nothing to undo');
   }
 
   /** Map settings, at its Ground theme row. */

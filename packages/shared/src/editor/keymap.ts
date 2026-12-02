@@ -44,6 +44,7 @@ export type KeyAction =
   | 'select'
   | 'showAll'
   | 'search'
+  | 'commandSearch'
   | 'keys'
   | 'delete'
   | 'levelUp'
@@ -146,11 +147,12 @@ export const EDITOR_KEYS: readonly KeyBinding[] = [
   { action: 'focus', group: 'View and camera', keys: 'F', what: 'Frame the selection', codes: ['KeyF'] },
   { action: 'tileView', group: 'View and camera', keys: 'Enter', what: 'Tile View: the selected tile, set piece or group from above, in the dock (or double-click it; Esc: back to the map)', codes: ['Enter', 'NumpadEnter'], shift: false },
   { action: 'resetView', group: 'View and camera', keys: 'Home', what: "Back to the level's overview", codes: ['Home'] },
-  { action: 'brushBigger', group: 'Brushes', keys: ']', what: 'Bigger brush (Terrain, Environment brush)', codes: ['BracketRight'] },
-  { action: 'brushSmaller', group: 'Brushes', keys: '[', what: 'Smaller brush (Terrain, Environment brush)', codes: ['BracketLeft'] },
+  { action: 'brushBigger', group: 'Brushes', keys: ']', what: 'Bigger brush (Terrain, Environment brush), or the see-through ground circle', codes: ['BracketRight'] },
+  { action: 'brushSmaller', group: 'Brushes', keys: '[', what: 'Smaller brush (Terrain, Environment brush), or the see-through ground circle', codes: ['BracketLeft'] },
   { action: 'pickStyle', group: 'Brushes', keys: 'I', what: 'Structure paint: pick up the look under the pointer', codes: ['KeyI'] },
   { action: 'keys', group: 'Map and panels', keys: '?', what: 'This list of keys', codes: ['Slash'], chars: ['?'], shift: true },
   { action: 'search', group: 'Map and panels', keys: '/', what: 'Search the palette', codes: ['Slash'] },
+  { action: 'commandSearch', group: 'Map and panels', keys: 'Ctrl+K', what: 'Command search: every tool and action, Map settings fields and pieces', codes: ['KeyK'], mod: true },
 ];
 
 /** The rest of what the overlay lists: held keys, the mouse, the palette's own keys. */

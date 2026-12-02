@@ -396,6 +396,11 @@ export class EditHistory {
     return this.redoStack[this.redoStack.length - 1]?.label;
   }
 
+  /** The last `n` undo steps' labels, the newest first (MapMaker's undo history list). */
+  undoLabels(n = 20): string[] {
+    return this.undoStack.slice(-n).map((e) => e.label).reverse();
+  }
+
   /** While a stroke is open (beginStroke … endStroke), its edits join one undo step. */
   private stroke: { open: boolean; entry: HistoryEntry | null } = { open: false, entry: null };
 

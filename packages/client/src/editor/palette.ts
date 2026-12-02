@@ -399,6 +399,29 @@ export class Palette {
     this.root.scrollTop = 0;
   }
 
+  /**
+   * A card for a piece registered elsewhere (the Build palette's Ways up: stairs from Tiles, ladders and lifts from
+   * Objects): a copy that picks the piece itself, as the quick row's do. False when the key isn't registered.
+   */
+  alias(grid: HTMLElement, key: string): boolean {
+    const e = this.entries.get(key);
+    if (!e) return false;
+    const c = this.copy(e);
+    c.classList.add('ed-alias');
+    grid.append(c);
+    return true;
+  }
+
+  /** A piece's name (Ctrl+K's command search). */
+  nameOf(key: string): string | undefined {
+    return this.entries.get(key)?.name;
+  }
+
+  /** Pick a piece as a click on its card does (Ctrl+K's command search). */
+  pick(key: string): void {
+    this.entries.get(key)?.el.click();
+  }
+
   /** Ranked matches over every pane. */
   find(query: string): string[] {
     const scored: [number, Entry][] = [];

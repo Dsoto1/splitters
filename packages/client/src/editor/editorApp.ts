@@ -143,6 +143,9 @@ export interface EditorHost {
  * opens on a blank starter map (startFresh); saved maps, drafts and
  * templates are loaded on purpose from Open….
  */
+/** The tool hint shows this many of its items (the rest in its tooltip). */
+const TOOL_HINT_ITEMS = 3;
+
 export class EditorApp {
   // ---------------------------------------------------------------- MapMaker's parts (each its own module)
 
@@ -800,7 +803,10 @@ export class EditorApp {
     const what = PLACING.has(tool.kind) ? `: ${this.toolName(tool)}` : tool.kind === 'edge' ? `: ${EDGE_STYLE_LABELS[tool.style]}` : '';
     const hintEl = $('ed-toolhint');
     hintEl.className = `tool-${tool.kind === 'erase' ? 'erase' : PLACING.has(tool.kind) ? 'place' : 'other'}`;
-    hintEl.innerHTML = `<b>${escapeHtml(name + what)}</b> ${escapeHtml(hint)}`;
+    // Three items at most on the line (MapMaker phase 0); the whole hint in its tooltip and the ? key list.
+    const parts = hint.split(' · ');
+    hintEl.innerHTML = `<b>${escapeHtml(name + what)}</b> ${escapeHtml(parts.slice(0, TOOL_HINT_ITEMS).join(' · '))}${parts.length > TOOL_HINT_ITEMS ? ' <span class="more" aria-hidden="true">…</span>' : ''}`;
+    hintEl.title = parts.length > TOOL_HINT_ITEMS ? hint : '';
     this.toolBar.syncTool();
     this.hover.updateHover();
   }

@@ -71,6 +71,41 @@ is still there; this says where each one is now.
   keeps the selection) · the map's counts (the full list in its tooltip) · the budget pill · what's under the pointer ·
   the **problems pill** (it opens the dock on the Validation list). The every-key line it had is the `?` list.
 
+### Quick wins of MapMaker phase 0 (docs/MAPMAKER_PARTS.md; QUEUE plan step 3b)
+
+- **Camera to every build level**: the fly camera goes down to -72 m (it stopped at -12 m; levels go to -64 m).
+- **See-through ground, automatic**: the ground turns to glass on a level below it, and now also on a level whose floor
+  is under the ground where the pointer is, over a cell built on that level (a storey dug into a hillside: the
+  ground there over the floor by 1 m or more; open ground alone never turns it on). **View ▾ → See-through ground**: Automatic, Always or Off (MapMaker only). **[ ] ** size the clear circle round
+  the pointer (2 to 30 m) whenever the ground is glass and no brush is in hand.
+- **Live stair headroom on the ghost**: a tile with a flight of steps (Stairs, Stairwell, the packs' stairs) is
+  measured where it would go, against what is built round it, as the validator measures it (`map/headroom.ts`,
+  2.62 m over every step): red marks on the steps that are too low and the reason beside the pointer
+  (`ghostWhy.ts ghostHeadroom`).
+- **The Stairwell's copies are its options**: Stairwell (open under) and Basement Stairwell left the palette; the
+  Stairwell's inspector has **Open under** and **Below ground** (the existing tile options that are tiles of their own,
+  `optionOf` in content/tiles/core.json). The ids stay, so every map that names them loads and plays as before.
+- **Ways up**: the first group in the Build palette's Tiles: the stairs and ramps (Vertical) with Ladder, Climbing
+  Vines, Lift, Tower Elevator, Lift Cage, Jump Pad and Zipline, each also in its own group.
+- **Time of day in View ▾**: the sky's own look or a preset (Dawn to Night), an edit of the map's time as Map settings
+  makes it (one undo step; the slider and the day cycle stay in Map settings).
+- **Ctrl+K command search**: one box over every tool and action of the tool bar (`toolBarTools.ts`), Map settings'
+  fields (it opens Map settings at the field) and the palette's pieces (the `/` search's matching). Enter runs the
+  first, ↑ ↓ choose, Esc closes.
+- **View ▾ → Walkable**: the navmesh the map's checks build (the one Test plays) over the map: the main area green,
+  ground cut off from it (no way there from the spawns, or no way back: a roof nobody gets onto, a pit) orange. It
+  redraws when the checks bring a new navmesh (`walkableOverlay.ts`, shared `nav/walkable.ts`).
+- **Outliner level names** as the level strip says them (Ground, Level 1, Basement), not L1 for Ground.
+- **The issues list**: "1 spawn point" (not "1 spawn points"), and **one-click fixes** beside click-to-locate where a
+  problem has one obvious answer (`editor/issueFixes.ts`): Add N spawns spread out (on clear floors and walkable
+  ground, furthest from each other and those there, facing the middle), Add a health pickup (where the spawns' middle
+  is), Settle them on the ground (floating props). Each one undo step.
+- **Undo history**: right-click Undo (or ⋯ → Undo history…, or Ctrl+K) lists the last 20 steps by name, newest first;
+  a click undoes back to before that step (Redo brings them back). It takes no room on the top bar.
+- **Top bar**: the theme chips keep a short name (Theme, Ground) where the long one goes (on wide windows; the top bar tightens before anything is cut), and
+  TEST's skill says "Skill: Normal"; the tool hint shows three items at most (all of them in the ? key list); the level strip folds to
+  the level being edited (▾ beside "Editing", remembered in this browser).
+
 ## MapMaker's modes, panels and outliner (MapMaker overhaul Phase 2)
 
 - **Mode tabs** (top bar; `client/src/editor/editorModes.ts`): **Build** (Tiles, Set pieces, Walls), **Props** (Props,
@@ -597,6 +632,52 @@ sized to the whole footprint and turn with the tile:
   of the walls, left off wherever something is built on top.
 - **Corners**: Square, Posts, Columns, Chamfered or Rounded, wherever two
   solid walls meet (not beside an archway, railing or half wall).
+
+### Ceilings on any piece: Add ceiling… (MapMaker phase 0)
+
+The Ceiling choices above are no longer the configurable rooms' alone (MapMaker phase 0, docs/MAPMAKER_PARTS.md):
+every tile takes `options.ceiling` (corridors, pack pieces, a stair's top storey, set-piece parts), built by the
+same code in `map/geometry.ts` (roomOptionBoxes) with the same slab, skylight, beams and vault. A cell whose piece
+already has a ceiling of its own at the top of the storey keeps it (no second roof fighting it); a roof is left off
+wherever something is built on top, as on a room. Layout, floor insert and corners stay the rooms' own. The tile
+inspector shows a **Ceiling** row on every other piece. No map format number: the option was always in the schema
+(Sunken Kingdom's two Tall Rooms carried a Ceiling: Roof no build drew; it was dropped so the map plays as before).
+
+**Add ceiling…** (the selection menu, the inspector's Build section, the tool bar's ⋯ menu; `editor/ceilings.ts`)
+gives a whole selection one choice in one undo step: tiles take it as their option; set pieces and blocks, which take
+no tile options, get it built as blocks at the top of their walls (the highest top of their boxes 1.5 m or taller,
+over their outline): a slab, four slabs round a 3 m light well, a slab with oak beams across the short way every
+2.7 m, or a slab over a shallow stone vault of eight strips along the long way, grouped as "Ceiling". Open takes the
+option off tiles (blocks from an earlier Add ceiling go as any group does).
+
+## Supports: Add supports… (MapMaker phase 0)
+
+A building hanging over a slope or a cliff (owner, 2026-12-02: "a building hanging half over a mountain needs
+supports under the overhang"): select its floors, tiles, set pieces or blocks and **Add supports…** (the selection
+menu, the inspector's Build section, the tool bar's ⋯ menu; `editor/supports.ts`). The dialog says beforehand what it
+will build: **Style** (timber, stone, steel, concrete), **Posts every** one bay (4 m) or two (8 m), and **Braces**.
+
+- **Hanging**: a floor of the selection (any untilted floor box: a tile's slab, a set piece's, a block) with nothing
+  built under it within a storey (a lower storey's walls carry it) and the ground as made more than 0.3 m below.
+- **Posts** on the hanging part's outer edge (not where another selected floor continues it), at the corners and
+  every 4 or 8 m, each from the floor's underside down to the ground (`terrainHeightAt`, exact at the post's middle) or
+  the first floor below; past 32 m a post is stacked. A **footing** at each foot: a pad down to the lowest ground under
+  it, 15 cm proud (a thin plate on a floor). A **beam** under the floor's edge between neighbouring posts.
+- **Braces**: knee braces from each post up to the beam where the drop is over 3 m; an X of cross bracing between two
+  posts both dropping more than 6 m. Collision (the owner's decision 5: braces stop shots and grenades always,
+  movement only below 2.2 m) can't be told apart for one kind of block, so braces are kept out of walking space
+  instead: every brace's lowest point is at least 2.25 m over the ground under it (knee braces shrink or go, cross
+  bracing stops above that). They stop shots and grenades, as every block does.
+- **Bots**: the posts are thin (25 to 60 cm) and stand on the outer edge only, so the navmesh under an overhang stays
+  open.
+- All of it is ordinary blocks (named Support post, beam, brace and footing) in one group, "Supports", added in one
+  undo step: a click picks the lot, Delete takes it away, and Add supports again on the same floors says they have
+  some. No map format number. The parts phase (2, "Adapting") derives the same supports and refits them when the
+  ground changes.
+
+Tested in `test/supports.test.ts` (posts within 2 cm of the ground, spacing, braces clear of walking, footings, one
+undo step, on tiles, a set piece and blocks, a post stopping on a floor below) and the `editorux` e2e flow (a deck 5 m
+over the ground, from the inspector).
 
 Every layout and floor is tested for bot paths across the room in every
 rotation (`test/roomOptions.test.ts`); cover keeps 2 m off the walls, since

@@ -918,7 +918,11 @@ function roomOptionBoxes(map: MapDocument, catalog: TileCatalog, cells: Map<stri
   for (const placement of map.classicStructure.tiles) {
     const o = placement.options;
     const def = catalog.get(placement.tile);
-    if (!o || !def?.configurable) continue;
+    if (!o || !def) continue;
+    // Ceiling takes on every tile (MapMaker phase 0, Add ceiling: corridors, pack pieces, stairs' tops); layout, floor
+    // insert and corners on the configurable rooms alone. A cell whose piece has its own ceiling at the top keeps it.
+    const room = !!def.configurable;
+    if (!room && (!o.ceiling || o.ceiling === 'open')) continue;
     const [w, d] = footprintSize(def);
     const px = placement.x * cellSize;
     const pz = placement.y * cellSize;
@@ -927,7 +931,7 @@ function roomOptionBoxes(map: MapDocument, catalog: TileCatalog, cells: Map<stri
     const mine = [...cells.entries()].filter(([, occ]) => occ.placement === placement).map(([key]) => key.split(',').map(Number) as [number, number, number]);
 
     let area: ReturnType<typeof floorInsertBoxes>['area'];
-    if (o.floor && o.floor !== 'standard') {
+    if (room && o.floor && o.floor !== 'standard') {
       const ground = mine.filter(([, , z]) => z === placement.z);
       // A pit needs room under it: nothing built below, and no terrain to fill it.
       const sinkable = o.floor !== 'sunken' || (ground.every(([x, y, z]) => !cells.has(cellKey(x, y, z - 1))) && !(map.terrain && placement.z <= 0));
@@ -938,7 +942,7 @@ function roomOptionBoxes(map: MapDocument, catalog: TileCatalog, cells: Map<stri
         if (!decor) for (const b of insert.boxes) local(b);
       }
     }
-    if (o.layout) {
+    if (room && o.layout) {
       ownLayout.add(placement.id);
       if (!decor) {
         for (const b of roomLayoutBoxes(o.layout, w, d, placement.id, levelHeight)) {
@@ -956,7 +960,8 @@ function roomOptionBoxes(map: MapDocument, catalog: TileCatalog, cells: Map<stri
       const cx = x * cellSize;
       const cz = y * cellSize;
       const top = z * levelHeight + levelHeight;
-      if (o.ceiling && o.ceiling !== 'open' && !cells.has(cellKey(x, y, z + 1))) {
+      const roofHere = o.ceiling && o.ceiling !== 'open' && !cells.has(cellKey(x, y, z + 1)) && (room || !ownCeiling(def, cells.get(cellKey(x, y, z))!.local, cellSize, levelHeight));
+      if (roofHere) {
         const roof = (x0: number, z0: number, x1: number, z1: number) => out.push({ min: [cx + x0, top - TILE_DIMENSIONS.floorThickness, cz + z0], max: [cx + x1, top, cz + z1], kind: 'floor', sourceId: placement.id, roof: true });
         if (decor) {
           if (o.ceiling === 'beams') {
@@ -976,8 +981,8 @@ function roomOptionBoxes(map: MapDocument, catalog: TileCatalog, cells: Map<stri
           roof(h, -h, half, h);
         } else roof(-half, -half, half, half);
       }
-      if (o.ceiling === 'vault') out.push(...(decor ? vaultRibs : vaultBoxes)(cells, x, y, z, def, placement, cellSize, levelHeight));
-      if (o.corners && o.corners !== 'square') {
+      if (o.ceiling === 'vault' && (room || roofHere)) out.push(...(decor ? vaultRibs : vaultBoxes)(cells, x, y, z, def, placement, cellSize, levelHeight));
+      if (room && o.corners && o.corners !== 'square') {
         const y0 = z * levelHeight;
         for (const [a, b, sx, sz] of CELL_CORNERS) {
           if (!CORNER_WALLS.has(resolveEdge(cells, x, y, z, a)) || !CORNER_WALLS.has(resolveEdge(cells, x, y, z, b))) continue;
@@ -990,6 +995,24 @@ function roomOptionBoxes(map: MapDocument, catalog: TileCatalog, cells: Map<stri
     }
   }
   return { boxes: out, noSlabs, ownLayout };
+}
+
+/**
+ * Whether a piece builds its own ceiling at the top of this cell (local cell `local`): a floor or solid of its own
+ * reaching the top 0.6 m of the storey and covering the cell's middle (a pack piece's timber ceiling, a tunnel's
+ * crown). Add ceiling leaves such a cell as it is (no second roof fighting the first).
+ */
+function ownCeiling(def: TileDefinition, local: readonly [number, number, number], cellSize: number, levelHeight: number): boolean {
+  const x = local[0] * cellSize;
+  const z = local[1] * cellSize;
+  const top = (local[2] + 1) * levelHeight;
+  const quarter = cellSize / 4;
+  for (const b of [...(def.extraFloors ?? []), ...(def.solids ?? [])]) {
+    if (b.pitch || b.roll || b.kind === 'trim') continue;
+    if (b.max[1] < top - 0.6 || b.min[1] > top) continue;
+    if (b.min[0] <= x - quarter && b.max[0] >= x + quarter && b.min[2] <= z - quarter && b.max[2] >= z + quarter) return true;
+  }
+  return false;
 }
 
 /** A vaulted ceiling's strips: 0.2 m thick, their tops at the underside of the floor or roof above. */
