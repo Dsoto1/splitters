@@ -1,6 +1,6 @@
 // MapMaker phase 0 quick wins in shared code: level names, validation wording and the issues list's one-click fixes.
 import { describe, expect, it } from 'vitest';
-import { EditHistory, MapEntity, STAIR_HEADROOM, applyCommand, ghostHeadroom, issueFix, levelName, newMapDocument, validateMap, type MapDocument } from '../src/index.ts';
+import { EditHistory, MapEntity, coreCatalog, isTileOptionTwin, setTileOptionCommand, tileOptionsOf, STAIR_HEADROOM, applyCommand, ghostHeadroom, issueFix, levelName, newMapDocument, validateMap, type MapDocument } from '../src/index.ts';
 
 /** A 3 × 3 block of rooms at Ground, no spawns or pickups. */
 function rooms(): MapDocument {
@@ -80,5 +80,27 @@ describe('MapMaker phase 0 quick wins', () => {
     expect(labels).toHaveLength(20);
     expect(labels[0]).toBe('Step 24');
     expect(labels[19]).toBe('Step 5');
+  });
+
+  it('folds the Stairwell copies into one tile with options; maps that name the old ids load as the Stairwell with them on', () => {
+    const opts = tileOptionsOf('core.stairwell');
+    expect(opts.map((o) => [o.option, o.label, o.on, o.onTile])).toEqual([
+      ['openUnder', 'Open under', false, 'core.stairwell_open_under'],
+      ['belowGround', 'Below ground', false, 'core.stairwell_basement'],
+    ]);
+    // Out of the palette: one Stairwell card.
+    expect(isTileOptionTwin(coreCatalog.get('core.stairwell_open_under'))).toBe(true);
+    expect(isTileOptionTwin(coreCatalog.get('core.stairwell_basement'))).toBe(true);
+    expect(isTileOptionTwin(coreCatalog.get('core.stairwell'))).toBe(false);
+    // An old map's open-under stairwell: the Stairwell with Open under on.
+    expect(tileOptionsOf('core.stairwell_open_under').find((o) => o.option === 'openUnder')!.on).toBe(true);
+    expect(tileOptionsOf('core.stairwell_basement').find((o) => o.option === 'belowGround')!.on).toBe(true);
+    const d0 = newMapDocument('Stairs');
+    const d = { ...d0, classicStructure: { ...d0.classicStructure, tiles: [{ id: 'stair_1', tile: 'core.stairwell', x: 0, y: 0, z: 0, rotation: 1 as const }] } };
+    const cmd = setTileOptionCommand(d, ['stair_1'], 'openUnder', true);
+    if ('error' in cmd) throw new Error(cmd.error);
+    const t = applyCommand(d, cmd).classicStructure.tiles[0]!;
+    expect(t.tile).toBe('core.stairwell_open_under');
+    expect(t.rotation).toBe(1);
   });
 });
