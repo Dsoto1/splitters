@@ -22,11 +22,11 @@
     ],
     "release": {
       "mapId": "m_i6w6tykeiy3hiuzv",
-      "versionId": "v_rxxq36v2ywm23qvz",
-      "revision": 88,
-      "contentHash": "sha256:da1afddc7510aa8eac79dfaa322e65bf47c1c70395c095c29f03e2039c37fe1e",
+      "versionId": "v_xixquikwqbvudzhw",
+      "revision": 90,
+      "contentHash": "sha256:b417b3f1ae2981e7b82a63e4c324b7f2e405f9b24079792052fab8a2816ddce2",
       "schemaVersion": 59,
-      "releasedAt": "2026-12-01T22:09:23.439Z"
+      "releasedAt": "2026-12-02T02:07:34.394Z"
     },
     "category": "modern"
   },
@@ -14265,9 +14265,9 @@
     {
       "id": "pickup_2892",
       "position": [
-        -36.589,
-        0.497,
-        50.914
+        30.5,
+        -3.6,
+        56.5
       ],
       "kind": "pickup",
       "item": "core.health_small",
@@ -18615,8 +18615,36 @@
       "yaw": 3.142,
       "scale": 0.7,
       "solid": true,
-      "tint": null,
-      "variant": 2
+      "variant": 2,
+      "tint": null
+    },
+    {
+      "id": "prop_mtf2hxlequ",
+      "kind": "prop",
+      "position": [
+        24,
+        -4,
+        66.4
+      ],
+      "model": "kit.shelf.gondola",
+      "yaw": 0,
+      "scale": 1,
+      "solid": true,
+      "tint": null
+    },
+    {
+      "id": "prop_uqzhcuep0f",
+      "kind": "prop",
+      "position": [
+        20.9,
+        -4,
+        63.5
+      ],
+      "model": "kit.shelf.gondola",
+      "yaw": 1.571,
+      "scale": 1,
+      "solid": true,
+      "tint": null
     }
   ],
   "factions": [],
@@ -22259,22 +22287,18 @@
       "mirror": false
     },
     {
-      "id": "setpiece_gakentx79b",
-      "piece": "setpiece.chapel_narthex",
-      "x": -3,
-      "y": 7,
-      "z": 0,
-      "rotation": 0,
-      "mirror": false
-    },
-    {
       "id": "setpiece_6bob2ih0ua",
       "piece": "setpiece.chapel_bay",
       "x": -2,
       "y": 7,
       "z": 0,
       "rotation": 0,
-      "mirror": false
+      "mirror": false,
+      "overrides": {
+        "options": {
+          "aisles": "outside"
+        }
+      }
     },
     {
       "id": "setpiece_b6190kxgp6",
@@ -22283,7 +22307,12 @@
       "y": 7,
       "z": 0,
       "rotation": 0,
-      "mirror": false
+      "mirror": false,
+      "overrides": {
+        "options": {
+          "aisles": "outside"
+        }
+      }
     },
     {
       "id": "setpiece_upolgmuucu",
@@ -22292,7 +22321,12 @@
       "y": 7,
       "z": 0,
       "rotation": 0,
-      "mirror": false
+      "mirror": false,
+      "overrides": {
+        "options": {
+          "aisles": "outside"
+        }
+      }
     },
     {
       "id": "setpiece_6qlnu2erzg",
@@ -22301,7 +22335,13 @@
       "y": 7,
       "z": 0,
       "rotation": 0,
-      "mirror": false
+      "mirror": false,
+      "overrides": {
+        "options": {
+          "sacristy": "north",
+          "rooms": "wings"
+        }
+      }
     },
     {
       "id": "setpiece_zvydn2opvx",
@@ -22310,7 +22350,13 @@
       "y": 6,
       "z": 0,
       "rotation": 0,
-      "mirror": false
+      "mirror": false,
+      "overrides": {
+        "options": {
+          "form": "enclosed",
+          "ends": "west"
+        }
+      }
     },
     {
       "id": "setpiece_ifuwex3nvy",
@@ -22319,7 +22365,13 @@
       "y": 6,
       "z": 0,
       "rotation": 0,
-      "mirror": false
+      "mirror": false,
+      "overrides": {
+        "options": {
+          "form": "enclosed",
+          "door": "middle"
+        }
+      }
     },
     {
       "id": "setpiece_etu8yuhufq",
@@ -22328,7 +22380,12 @@
       "y": 6,
       "z": 0,
       "rotation": 0,
-      "mirror": false
+      "mirror": false,
+      "overrides": {
+        "options": {
+          "form": "enclosed"
+        }
+      }
     },
     {
       "id": "setpiece_um9ktj0x2w",
@@ -22430,6 +22487,174 @@
       "overrides": {
         "options": {
           "rails": "metal"
+        }
+      }
+    },
+    {
+      "id": "setpiece_99ym92ntj8",
+      "piece": "setpiece.chapel_aisle",
+      "x": -2,
+      "y": 9,
+      "z": 0,
+      "rotation": 2,
+      "mirror": false,
+      "overrides": {
+        "options": {
+          "form": "enclosed",
+          "ends": "east"
+        }
+      }
+    },
+    {
+      "id": "setpiece_bguj0t5le1",
+      "piece": "setpiece.chapel_aisle",
+      "x": -1,
+      "y": 9,
+      "z": 0,
+      "rotation": 2,
+      "mirror": false,
+      "overrides": {
+        "options": {
+          "form": "enclosed",
+          "door": "middle"
+        }
+      }
+    },
+    {
+      "id": "setpiece_ti4uvpsiqf",
+      "piece": "setpiece.chapel_aisle",
+      "x": 0,
+      "y": 9,
+      "z": 0,
+      "rotation": 2,
+      "mirror": false,
+      "overrides": {
+        "options": {
+          "form": "enclosed"
+        }
+      }
+    },
+    {
+      "id": "setpiece_namdhh8upw",
+      "piece": "setpiece.chapel_aisle",
+      "x": 1,
+      "y": 9,
+      "z": 0,
+      "rotation": 2,
+      "mirror": false,
+      "overrides": {
+        "options": {
+          "form": "enclosed",
+          "room": "organ"
+        }
+      }
+    },
+    {
+      "id": "setpiece_jggop8ryxp",
+      "piece": "setpiece.chapel_narthex_wide",
+      "x": -3,
+      "y": 6,
+      "z": 0,
+      "rotation": 0,
+      "mirror": false
+    },
+    {
+      "id": "setpiece_r0ydvhcsik",
+      "piece": "setpiece.chapel_aisle",
+      "x": 1,
+      "y": 6,
+      "z": 0,
+      "rotation": 0,
+      "mirror": false,
+      "overrides": {
+        "options": {
+          "form": "enclosed",
+          "door": "middle"
+        }
+      }
+    },
+    {
+      "id": "setpiece_dmi02csvnn",
+      "piece": "setpiece.chapel_aisle",
+      "x": 2,
+      "y": 9,
+      "z": 0,
+      "rotation": 3,
+      "mirror": false,
+      "overrides": {
+        "options": {
+          "form": "enclosed",
+          "ends": "east"
+        }
+      }
+    },
+    {
+      "id": "setpiece_a5tsxg0gts",
+      "piece": "setpiece.chapel_aisle",
+      "x": 2,
+      "y": 8,
+      "z": 0,
+      "rotation": 3,
+      "mirror": false,
+      "overrides": {
+        "options": {
+          "form": "enclosed"
+        }
+      }
+    },
+    {
+      "id": "setpiece_il913w57qa",
+      "piece": "setpiece.chapel_aisle",
+      "x": 2,
+      "y": 7,
+      "z": 0,
+      "rotation": 3,
+      "mirror": false,
+      "overrides": {
+        "options": {
+          "form": "enclosed",
+          "door": "middle"
+        }
+      }
+    },
+    {
+      "id": "setpiece_zyp6hafkkr",
+      "piece": "setpiece.chapel_aisle",
+      "x": 2,
+      "y": 6,
+      "z": 0,
+      "rotation": 3,
+      "mirror": false,
+      "overrides": {
+        "options": {
+          "form": "enclosed",
+          "ends": "west_door"
+        }
+      }
+    },
+    {
+      "id": "setpiece_no4w7k02dt",
+      "piece": "setpiece.stair_down_bay",
+      "x": 3,
+      "y": 7,
+      "z": 0,
+      "rotation": 0,
+      "mirror": false
+    },
+    {
+      "id": "setpiece_184pwv0rae",
+      "piece": "setpiece.admin_bay",
+      "x": 4,
+      "y": 7,
+      "z": -1,
+      "rotation": 0,
+      "mirror": false,
+      "overrides": {
+        "options": {
+          "hall": "plain",
+          "offices": "shut",
+          "walls": "solid",
+          "end": "east"
         }
       }
     }
