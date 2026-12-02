@@ -1,0 +1,27 @@
+{
+  "$comment": "maps/test_coverage.json (one of everything): step 15's new kit forms, placed in MapMaker as the driver replays them (the Set pieces tab, a click on a free cell, the inspector's X / Y / Z and Options; the palette's search, a click in the 3D view, the inspector's X / Y / Z, Face, Scale and Variant; Export).",
+  "steps": [
+    {
+      "op": "piece",
+      "search": "tower front",
+      "pick": "setpiece:setpiece.stair_end_bay_tower",
+      "x": -8,
+      "y": -53,
+      "z": 0,
+      "options": { "rails": "metal", "turret": "round" },
+      "what": "The Stair End Bay (tower front), its front west, on two free cells by the other stair end bays"
+    },
+    {
+      "op": "place",
+      "search": "rose window",
+      "pick": "prop:kit.window.rose",
+      "x": -67,
+      "z": -417.4,
+      "pos": [-65.39, 4.98, -417.4],
+      "facing": "270",
+      "fields": { "Scale": 0.7 },
+      "rowSelects": { "Variant": "Deep" },
+      "what": "A Rose Window in its deep ring (the variant) on that piece's stepped-back wall, its back on the wall's face"
+    }
+  ]
+}

@@ -8,6 +8,7 @@ made only on a commit that passed CI on a check branch.
 
 ## Unreleased
 - **The day cycle moves smoothly:** the sun, light and sky turn every frame instead of in 5-second jumps, and shadows creep along about once a second without a hitch (Low graphics keeps the 5-second steps).
+- **St. Jasper's Smythe Hall has a stair tower on its south front:** the stair rises in a battlemented tower beside a porch with a red-brick round-arched door, the floor above steps back behind a parapet with a deep round window, and a round turret stands at the corner (MapMaker: Stair End Bay (tower front); the Rose Window's Deep variant).
 - **Interiors sound like interiors.** Under a roof every shot, footstep, reload and impact (yours too) rings in the room's echo, a short one in rooms and corridors and a long dark one in halls, gyms and hangars; MapMaker's Ambience has an Indoors bed (office hum, hall, cellar drips, hangar) that fades in as you walk inside while the outdoor bed fades down. St. Jasper's buildings play the Hall bed.
 - **Fixed: a day cycle picked in the Host tab now moves the sun** after the restart (or the next round) on the same map; before, only a new map started it.
 - **Frame each character's portrait yourself.** The Character Manager has a Portrait tab: turn, zoom and move the character in a live view, pick a pose, see the picture at Character Select's sizes, and send the framing with your other character changes (or reset it to automatic).

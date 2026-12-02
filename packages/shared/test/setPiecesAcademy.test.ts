@@ -105,6 +105,13 @@ const WALKS: Record<string, { chains: P3[][]; shut?: { from: P3; to: P3[] }; cli
     chains: [[[-7, 0, 8], [0, 0, 7], [3, 0, 4]], [[0, 0, 7], [-2.5, 4, 3], [3, 4, 4], [2.5, 8, 5], [0, 8, 0], [3, 8, 4]]],
     climbs: [{ from: [-1.75, 0.02, 2.6], yaw: Math.PI, ticks: 150, up: 2 }, { from: [1.75, 4.02, 5.4], yaw: 0, ticks: 150, up: 2 }],
   },
+  // St. Jasper's Smythe Hall (the owner's photo 5): the stair in a tower, in at the porch's round-arched door (half a
+  // metre behind the tower's face), up the stair to its head and the lobby stepped back upstairs, and its mouth (the
+  // landing's front corner is walled off by the tower's side over the stepped-back front).
+  'setpiece.stair_end_bay_tower': {
+    chains: [[[-7, 0, 8], [-2, 0, 8], [0, 0, 7], [3, 0, 4]], [[0, 0, 7], [1.75, 4, 3], [0, 4, 8], [3, 4, 4]]],
+    climbs: [{ from: [-1.75, 0.02, 2.6], yaw: Math.PI, ticks: 150, up: 2 }],
+  },
   // St. John's step 7b: the three-floor bay with its stair on up to the roof (out north onto the roof over the lobby's
   // side, 12 m up), and on east along a hall's roof.
   'setpiece.stair_end_bay_roof': {
@@ -803,7 +810,7 @@ describe("two halls joined at a corner: the porch, the corridors round the corne
   });
 
   it('black metal stair rails: every stair bay swaps each wooden rail for a Stair Railing in the same place; the railing stops a walk as the rail did', () => {
-    const ids = ['setpiece.stair_end_bay', 'setpiece.stair_end_bay_3', 'setpiece.stair_end_bay_arched', 'setpiece.stair_end_bay_bridge', 'setpiece.stair_end_bay_roof', 'setpiece.stair_down_bay', 'setpiece.hall_centre'];
+    const ids = ['setpiece.stair_end_bay', 'setpiece.stair_end_bay_3', 'setpiece.stair_end_bay_arched', 'setpiece.stair_end_bay_bridge', 'setpiece.stair_end_bay_roof', 'setpiece.stair_end_bay_tower', 'setpiece.stair_down_bay', 'setpiece.hall_centre'];
     for (const id of ids) {
       const def = library.pieces.get(id)!;
       const parts = (rails: string) => setPieceParts({ id: 'p_rails', piece: id, x: 0, y: 0, z: 0, rotation: 0, mirror: false, pack: 'collegiate', overrides: { options: { rails } } }, def, 'core.castle', library).entities;
