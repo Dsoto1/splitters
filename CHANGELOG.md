@@ -7,6 +7,9 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- **MapMaker can't crash-loop on a big map.** If the tab closes unexpectedly while MapMaker is checking navigation, it reopens with navigation checks off and a notice with a button to turn them back on; the check also uses less memory (St. Jasper's opens again).
+- **MapMaker keeps your last ten saves of each map.** Open… → Versions… lists them; Restore brings one back as an edit you can undo.
+- **MapMaker's unsaved drafts are kept in the browser's larger map storage**, ten maps' worth, and it tells you if a draft couldn't be stored.
 - **The newer characters stand better.** Their hip and ankle joints are re-seated from the model (hips in, ankles down into the shin), so George Michael, Swisha Sweets, Kix Vantharr, Churchill, Patton, Lucius Gravitas and the rest of the round of 2026-11-28 stand with their feet under them and their soles flat, like The Dapper.
 - **St. Jasper's Smythe Hall has a stair tower on its south front:** the stair rises in a battlemented tower beside a porch with a red-brick round-arched door, the floor above steps back behind a parapet with a deep round window, and a round turret stands at the corner (MapMaker: Stair End Bay (tower front); the Rose Window's Deep variant).
 - **Interiors sound like interiors.** Under a roof every shot, footstep, reload and impact (yours too) rings in the room's echo, a short one in rooms and corridors and a long dark one in halls, gyms and hangars; MapMaker's Ambience has an Indoors bed (office hum, hall, cellar drips, hangar) that fades in as you walk inside while the outdoor bed fades down. St. Jasper's buildings play the Hall bed.
