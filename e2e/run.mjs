@@ -7156,7 +7156,118 @@ async function ipadFlow(browser) {
   check(!tex.held.some((p) => /\.high\.glb$/.test(p)), `the guns in your hands are their Medium copies, not High's (${tex.held.join(', ')})`);
   // (SwiftShader draws a frame of St. Jasper's at High slowly.)
   await page.screenshot({ path: `${ARTIFACTS}/ipad-stjohns.png`, timeout: T(30000) }).catch((e) => console.log(`ipad: no picture (${e.message.split('\n')[0]})`));
+  // High on an iPad keeps its screen-sized render targets within its budget: no ambient occlusion and so no pre-pass
+  // (a MultiRenderTarget of three more screen-sized targets; crash reports 2026-12-02, deviceBudget.ts highEffects).
+  const high = await page.evaluate(() => ({ fx: window.__cs.view.atmosphere.highEffects, prePass: !!window.__cs.view.scene.prePassRenderer }));
+  check(high.fx && !high.fx.ssao && !high.prePass && high.fx.samples >= 1, `High on an iPad draws no ambient occlusion pre-pass (${JSON.stringify(high)})`);
   check(!errors.length, `no page errors on the iPad (${errors.slice(0, 3).join(' | ')})`);
+  await ctx.close();
+  await highTargetFailure(browser);
+}
+
+/** The meshes the next frame draws, those whose material isn't ready, and where the camera is (read while Babylon has the list). */
+function activeMeshes(page) {
+  return page.evaluate(() => new Promise((done) => {
+    const scene = window.__cs.view.scene;
+    scene.onAfterActiveMeshesEvaluationObservable.addOnce(() => {
+      const a = scene.getActiveMeshes();
+      const cam = scene.activeCamera;
+      const unready = [];
+      for (let i = 0; i < a.length; i++) {
+        const m = a.data[i];
+        if (m.material && !m.material.isReady(m)) unready.push(m.name);
+      }
+      done({ n: a.length, unready: unready.length, cam: cam ? [cam.globalPosition.x, cam.globalPosition.y, cam.globalPosition.z].map((v) => Math.round(v)).join(',') + ' ' + JSON.stringify(cam.getForwardRay(1).direction.asArray().map((v) => +v.toFixed(2))) : '' });
+    });
+  }));
+}
+
+/** The canvas as the player sees it: its mean brightness (0-255) and how many of its sampled pixels aren't near black. */
+async function screenStats(page) {
+  const png = (await page.screenshot({ timeout: T(30000) })).toString('base64');
+  return page.evaluate(async (b64) => {
+    const img = new Image();
+    img.src = `data:image/png;base64,${b64}`;
+    await img.decode();
+    const c = document.createElement('canvas');
+    c.width = img.width;
+    c.height = img.height;
+    const g = c.getContext('2d');
+    g.drawImage(img, 0, 0);
+    const d = g.getImageData(0, 0, c.width, c.height).data;
+    let sum = 0, lit = 0, n = 0;
+    for (let i = 0; i < d.length; i += 64) {
+      const l = (d[i] + d[i + 1] + d[i + 2]) / 3;
+      sum += l;
+      if (l > 24) lit++;
+      n++;
+    }
+    return { mean: Math.round(sum / n), lit: Math.round((lit / n) * 100) };
+  }, png);
+}
+
+/**
+ * The iPad's crash on High, on a desktop (crash reports 2026-12-02): the ambient occlusion's pre-pass couldn't make its
+ * render target when the screen changed size ("Unable to create texture" from MultiRenderTarget.resize, inside the
+ * frame) and the game stopped drawing. Made to fail the same way here: the effect is switched off, the game keeps
+ * drawing, and the whole scene still draws (its meshes, a picture as bright as before), with no page error.
+ */
+async function highTargetFailure(browser) {
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+  await ctx.addInitScript(() => localStorage.setItem('tiletrigger.graphics', 'high'));
+  const page = await ctx.newPage();
+  const errors = [];
+  const shaderErrors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => m.type() === 'error' && /compile|shader|effect/i.test(m.text()) && shaderErrors.push(m.text().slice(0, 160)));
+  await page.goto(`${CLIENT}/?offline=arena&test=1&god=1&bots=1`);
+  await page.waitForFunction(() => window.__cs?.phase?.() && window.__cs.phase() !== 'waiting' && window.__cs.phase() !== 'countdown', null, { timeout: T(180000), polling: 500 });
+  // (The level's and props' meshes merge into batches over the first seconds: the count is read once it holds.)
+  let meshes = await activeMeshes(page);
+  for (let i = 0; i < 20; i++) {
+    await sleep(3000);
+    const next = await activeMeshes(page);
+    const steady = Math.abs(next.n - meshes.n) <= Math.max(2, meshes.n * 0.05);
+    meshes = next;
+    if (steady) break;
+  }
+  const before = { ...(await page.evaluate(() => ({ fx: window.__cs.view.atmosphere.highEffects, prePass: !!window.__cs.view.scene.prePassRenderer?.enabled }))), meshes };
+  check(before.fx?.ssao && before.prePass, `a desktop at High draws ambient occlusion through the pre-pass (${JSON.stringify(before)})`);
+  const shotBefore = await screenStats(page);
+  // Every MultiRenderTarget made from now on fails as Safari's did, and the screen changes size (the pre-pass resizes).
+  await page.evaluate(() => {
+    const engine = window.__cs.view.scene.getEngine();
+    engine.createMultipleRenderTarget = () => {
+      throw new Error('Unable to create texture');
+    };
+  });
+  await page.setViewportSize({ width: 1180, height: 680 });
+  const dropped = await page.waitForFunction(() => window.__cs.view.atmosphere.aoDropped, null, { timeout: T(30000), polling: 200 }).then((h) => h.jsonValue(), () => null);
+  const frame0 = await page.evaluate(() => window.__cs.view.scene.getFrameId());
+  // (The materials made again without the pre-pass's outputs compile over the next frames.)
+  await page.waitForFunction((f) => window.__cs.view.scene.getFrameId() > f + 5, frame0, { timeout: T(120000), polling: 500 });
+  const after = { ...(await page.evaluate(() => ({ prePass: !!window.__cs.view.scene.prePassRenderer, phase: window.__cs.phase() }))), meshes: await activeMeshes(page) };
+  const shotAfter = await screenStats(page);
+  check(dropped === 'Unable to create texture' && !after.prePass, `the failed render target switches ambient occlusion off (${dropped}; ${JSON.stringify(after)})`);
+  check(after.meshes.n >= before.meshes.n * 0.8 && !after.meshes.unready && shotAfter.lit >= shotBefore.lit * 0.8 && shotAfter.mean >= shotBefore.mean * 0.75, `the game keeps drawing the whole scene without it (meshes ${before.meshes.n} → ${after.meshes.n}, ${after.meshes.unready} not ready, picture ${JSON.stringify(shotBefore)} → ${JSON.stringify(shotAfter)})`);
+  await page.screenshot({ path: `${ARTIFACTS}/high-ao-dropped.png`, timeout: T(30000) }).catch(() => 0);
+  // Any other error in a frame is shown once and the loop goes on (main.ts frame): before, the screen stopped.
+  const frame1 = await page.evaluate(() => {
+    const scene = window.__cs.view.scene;
+    const render = scene.render.bind(scene);
+    let once = true;
+    scene.render = (...a) => {
+      if (once) {
+        once = false;
+        throw new TypeError('a frame that throws once');
+      }
+      return render(...a);
+    };
+    return scene.getFrameId();
+  });
+  const goesOn = await page.waitForFunction((f) => window.__cs.view.scene.getFrameId() > f + 3, frame1, { timeout: T(120000), polling: 500 }).then(() => true, () => false);
+  check(goesOn, 'a frame that throws does not stop the game drawing');
+  check(!errors.length && !shaderErrors.length, `no page or shader errors after the fallback (${[...errors, ...shaderErrors].slice(0, 3).join(' | ')})`);
   await ctx.close();
 }
 

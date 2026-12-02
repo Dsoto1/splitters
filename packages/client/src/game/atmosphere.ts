@@ -19,6 +19,7 @@ import { buildShadowProxies, proxyable } from './shadowProxy.ts';
 import { underSmall } from './shadowFlags.ts';
 import { BOX_SLACK, ShadowCache, isStaticCaster, snapAcrossLight } from './shadowCache.ts';
 import { perfOn } from './perfSwitches.ts';
+import { highEffects, isRenderTargetFailure, thisDevice, type HighEffects } from './deviceBudget.ts';
 import { keepStillCasterBounds, stillCaster } from './shadowBounds.ts';
 import { SMALL_REACH_IN, castsInLayer, smallCasts } from './shadowCasters.ts';
 
@@ -49,6 +50,9 @@ const STILL_LIST_FRAMES = 60;
 const STILL_LIST_SLACK = 1;
 /** Static casters are merged into shadow proxies once none has come for this long (ms): the level and props load in bursts. */
 const STATIC_SETTLE_MS = 500;
+
+/** Babylon's Material.PrePassDirtyFlag. */
+const PREPASS_DIRTY = 32;
 
 export class Atmosphere {
   private shadows: ShadowGenerator | null = null;
@@ -257,6 +261,17 @@ export class Atmosphere {
     this.observers.push(scene.onBeforeRenderObservable.add(() => this.sortPending()) as Observer<unknown>);
 
     if (quality === 'high') {
+      const engine = scene.getEngine();
+      const caps = engine.getCaps() as { maxMSAASamples?: number; drawBuffersExtension?: boolean };
+      // High's screen-sized targets within a small device's budget (deviceBudget.ts highEffects; the iPad crash).
+      const fx = highEffects(thisDevice(), {
+        pixels: engine.getRenderWidth() * engine.getRenderHeight(),
+        maxSamples: caps.maxMSAASamples ?? 4,
+        drawBuffers: caps.drawBuffersExtension !== false,
+        webgl2: ((engine as { webGLVersion?: number }).webGLVersion ?? 1) >= 2,
+        webgpu,
+      });
+      this.highEffects = fx;
       try {
         this.pipeline = new DefaultRenderingPipeline('atmos', true, scene, [camera]);
         this.pipeline.bloomEnabled = true;
@@ -265,11 +280,16 @@ export class Atmosphere {
         this.pipeline.bloomKernel = 48;
         // Edges smoothed by 4x multisampling where WebGL2 has it, not FXAA: FXAA blurred the whole picture
         // (on top of Auto's 1.25 pixels per point, high looked fuzzier than medium).
-        if (webgpu || ((scene.getEngine() as { webGLVersion?: number }).webGLVersion ?? 1) >= 2) this.pipeline.samples = 4;
+        if (fx.samples > 1) this.pipeline.samples = fx.samples;
         else this.pipeline.fxaaEnabled = true;
         // The pipeline does its own image processing: carry the settings over.
         this.pipeline.imageProcessingEnabled = true;
-        if (!webgpu) {
+      } catch {
+        // Older GPUs: shadows and tone mapping still apply.
+        this.pipeline = null;
+      }
+      if (fx.ssao) {
+        try {
           // Occlusion worked out at half size, denoised at full size: denoised at half size too it was grainy.
           this.ssao = new SSAO2RenderingPipeline('atmosAO', scene, { ssaoRatio: 0.5, blurRatio: 1 }, [camera]);
           // Corners and contact: a tighter radius and more strength than before the world grade (docs/LOOK.md).
@@ -278,13 +298,52 @@ export class Atmosphere {
           this.ssao.samples = 16;
           this.ssao.bilateralSoften = 0.04;
           this.ssao.maxZ = 120;
+        } catch (e) {
+          this.dropAmbientOcclusion(e);
         }
-      } catch {
-        // Older GPUs: shadows and tone mapping still apply.
-        this.pipeline = null;
-        this.ssao = null;
       }
     }
+  }
+
+  /** What High draws on this device (null below High): tests and the perf tools read it. */
+  highEffects: HighEffects | null = null;
+  /** Why ambient occlusion was switched off mid-match (null: it wasn't). */
+  aoDropped: string | null = null;
+
+  /**
+   * Ambient occlusion off for the rest of the match, the rest of the picture as Medium-plus draws it: its pre-pass (a
+   * MultiRenderTarget, three screen-sized targets) couldn't be made, most likely out of video memory. Logged once.
+   */
+  dropAmbientOcclusion(reason: unknown): void {
+    if (this.aoDropped !== null) return;
+    this.aoDropped = reason instanceof Error ? reason.message : String(reason);
+    console.warn(`ambient occlusion switched off: ${this.aoDropped}`);
+    try {
+      this.ssao?.dispose();
+    } catch {
+      // Half-made: what's left goes with the scene.
+    }
+    this.ssao = null;
+    try {
+      // The materials draw to one target again (they're marked to recompile without the pre-pass's outputs).
+      this.scene.disablePrePassRenderer();
+      // Material.PrePassDirtyFlag: shaders made with the pre-pass's outputs are made again without them.
+      this.scene.markAllMaterialsAsDirty(PREPASS_DIRTY);
+    } catch {
+      // Nothing to switch off.
+    }
+  }
+
+  /**
+   * A frame threw (GameView.render): when it is a render target the pre-pass couldn't make, ambient occlusion goes
+   * and the game carries on (true). Anything else is the caller's to report (false).
+   */
+  renderFailed(e: unknown): boolean {
+    const pre = (this.scene as unknown as { prePassRenderer?: unknown }).prePassRenderer;
+    if (!this.ssao && !pre) return false;
+    if (!isRenderTargetFailure(e)) return false;
+    this.dropAmbientOcclusion(e);
+    return true;
   }
 
   /**
