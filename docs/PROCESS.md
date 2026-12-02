@@ -49,6 +49,16 @@ Owner, 2026-12-01 ("1 and 2 sound good"; a green train once sat an hour holding 
 
 Tested in tools/ci/test/autoland.test.mjs (the decision for every case; QUEUE's move; whole landings against scratch repositories: unmoved main, docs-only main with notes merged, red, code on main, an opt-out, a docs conflict) and tools/ci/test/landingLock.test.mjs (the opt-out and note lines).
 
+## Notes ride the next landing (owner, 2026-12-02)
+
+"Wouldn't it be smarter to collect the notes and make one big batch update?" On 2026-12-02, 14 of main's 28 commits were notes only: landing bookkeeping and standalone notes (blueprint notes, decisions, a Ready to land line). They cost no CI (docs run nothing), but each one moved main: a hand `--land` refuses once main moved, every branch merges main again, and each push starts the Prune branches workflow. So:
+
+- **No notes-only pushes to `main`.** Notes (QUEUE, HANDOFF, docs, the owner's decisions, Ready to land lines) go on a pushed notes branch: `wip/notes-<lane>` (e.g. `wip/notes-lead`), or the wip branch of the work they're about. Pushed, so a restart loses nothing.
+- **They reach main inside the next train.** Add the notes branch to the train's list (last); a train merges notes-only conflicts by itself (below). Trains run several times a day, so notes reach main within hours.
+- **Landing records come with the landing.** Autoland moves Ready to land entries to Done in its own commit; a hand landing writes its Done line in the landing commit, not a separate push.
+- **Exception:** an urgent claim or decision the other lane must see at once may go to main alone (say why in the commit).
+- Not a count of items (the owner's first idea was 10): the other lane reads claims and decisions on main, and hours late is fine where a day late isn't.
+
 ## Trains resolve notes-only conflicts
 
 When a branch's merge into the train's candidate conflicts only in HANDOFF.md and docs/QUEUE.md, the train resolves it (tools/ci/docMerge.mjs): for each conflicting hunk it keeps the candidate's side and adds the lines the branch added there, unless the candidate already has them. That holds when the branch only added lines in that hunk. If the branch changed or removed a line there, it isn't a simple union: the train stops as before, naming the branch and the files, and says the notes need a hand merge. Tested in tools/ci/test/docMerge.test.mjs and the scratch-repository train test.
