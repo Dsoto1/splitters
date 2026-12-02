@@ -481,6 +481,8 @@ export class EditorApp {
     $('ed-reset-view').addEventListener('click', () => this.resetView());
     // Closing the tab mid-edit: keep the pending draft.
     window.addEventListener('pagehide', () => this.saving.autosaveTimer !== undefined && this.saving.flushDraft());
+    // The last session ended in the middle of a navigation check (a crash): open safely, checks off (navCheckGuard.ts).
+    this.checks.startGuard();
   }
 
   /**
@@ -1096,6 +1098,27 @@ export class EditorApp {
     // The navigation check stops while the Test builds its own navmesh and loads (back in MapMaker it runs again).
     this.checks.pause();
     this.host.startTest({ map: played.ok ? played.map : this.doc, botFill: fill, difficulty, ...(startAt ? { startAt } : {}), nav });
+  }
+
+  /**
+   * A calm notice at the top that stays until answered (no flash, no red): its words, and a button that does `act`
+   * and closes it. One at a time; × closes it without acting.
+   */
+  notice(message: string, label: string, act: () => void): void {
+    const el = $('ed-notice');
+    $('ed-notice-text').textContent = message;
+    const b = $<HTMLButtonElement>('ed-notice-act');
+    b.textContent = label;
+    b.onclick = () => {
+      this.hideNotice();
+      act();
+    };
+    $('ed-notice-close').onclick = () => this.hideNotice();
+    el.hidden = false;
+  }
+
+  hideNotice(): void {
+    $('ed-notice').hidden = true;
   }
 
   toast(message: string, error = false): void {

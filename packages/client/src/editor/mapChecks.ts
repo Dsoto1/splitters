@@ -9,7 +9,8 @@ import {
   type ValidationIssue
 } from '@tiletrigger/shared';
 import type { FromMapTest, ToMapTest } from './mapTestWorkerCore.ts';
-import type { PrebuiltNav } from '@tiletrigger/shared/match';
+import type { PrebuiltNav, SoloBuildReport } from '@tiletrigger/shared/match';
+import { clearNavCheck, markNavCheck, takeCrashedCheck } from './navCheckGuard.ts';
 import type { EditorApp } from './editorApp.ts';
 import { $ } from './editorDom.ts';
 import { perfOn } from '../game/perfSwitches.ts';
@@ -18,10 +19,51 @@ import { perfOn } from '../game/perfSwitches.ts';
 const NAV_DELAY_MS = 900;
 /** The map's own checks and the overlaps go to their worker this long after the last edit (ms): one check for a run of quick edits. */
 const CHECK_DELAY_MS = 120;
+/**
+ * A navigation check over this many Recast cells (a big map: St. Jasper's 3.0 M, Iron Maw 5.8 M) ends its worker when
+ * it is done: the worker's WebAssembly memory (Rapier's and Recast's, about 0.5 GB on St. Jasper's) never shrinks, and
+ * the next check, a second later at the soonest, starts a fresh one in 0.4 s (docs/perf/2026-11-29-mapmaker-stjasper.md).
+ */
+const BIG_NAV_CELLS = 2_000_000;
+
+/** The issues list's line while navigation checks are off (MapChecks.navOff). */
+const NAV_OFF_ISSUE: ValidationIssue = { severity: 'suggestion', code: 'nav.off', message: 'Navigation is not being checked: MapMaker reopened with navigation checks off after closing unexpectedly during one (the notice at the top turns them back on)' };
 
 /** The map's checks: validation, navigation and the bots' own spots worked out a moment after each edit, coplanar overlaps, and the issues list and status pill (split out of editorApp.ts, MapMaker overhaul Phase 2 item 5). */
 export class MapChecks {
-  constructor(readonly app: EditorApp) {}
+  constructor(readonly app: EditorApp) {
+    // A page closed or reloaded normally in the middle of a check is not a crash.
+    window.addEventListener('pagehide', () => this.navBusy && clearNavCheck());
+  }
+
+  /**
+   * Navigation checks are off: MapMaker reopened after its last session ended in the middle of one (navCheckGuard.ts),
+   * until the notice's button turns them on.
+   */
+  navOff = false;
+  /** The last navigation check's build (its grid, triangles and Recast's memory): the memory readout shows it. */
+  lastBuild: SoloBuildReport | null = null;
+
+  /**
+   * At MapMaker's start, before the first check: the last session ended in the middle of a navigation check (the tab
+   * crashed), so this one opens with navigation checks off, says so, and offers them back.
+   */
+  startGuard(): void {
+    const crashed = takeCrashedCheck();
+    if (!crashed) return;
+    this.navOff = true;
+    this.navIssues = [NAV_OFF_ISSUE];
+    this.app.notice('MapMaker closed unexpectedly while it was checking navigation, so it reopened with navigation checks off. Your map and its draft are safe.', 'Turn navigation checks on', () => this.turnNavOn());
+  }
+
+  /** Navigation checks back on (the notice's button): the map is checked now. */
+  turnNavOn(): void {
+    if (!this.navOff) return;
+    this.navOff = false;
+    this.navIssues = [];
+    this.app.hideNotice();
+    this.validate();
+  }
 
   navIssues: ValidationIssue[] = [];
   /** Jump pads whose flight misses its predicted landing (`pad.flight`, shared sim/padFlight.ts): flown after the navigation check, in the same worker. */
@@ -175,6 +217,12 @@ export class MapChecks {
 
   private checkNavigation(doc: MapDocument, token: number): void {
     if (token !== this.navToken) return;
+    if (this.navOff) {
+      this.navIssues = [NAV_OFF_ISSUE];
+      this.padIssues = [];
+      this.renderIssues();
+      return;
+    }
     // While a Test runs: checked when MapMaker is back (`resume`).
     if (this.paused || this.navBusy) {
       this.navNext = { doc, token };
@@ -196,6 +244,7 @@ export class MapChecks {
         if (m.k !== 'nav' && m.k !== 'pads' && m.k !== 'navFailed' && m.k !== 'failed') return;
         const latest = m.k !== 'failed' && m.token === this.navToken;
         if (m.k === 'nav') {
+          this.lastBuild = m.build ?? null;
           if (latest) {
             // The navmesh as built, for a Test of the map as it is (the match takes it only if built from the same).
             this.prebuilt = m.result.prebuilt ?? null;
@@ -209,6 +258,13 @@ export class MapChecks {
         }
         this.navBusy = false;
         this.navJob = null;
+        clearNavCheck();
+        // A big map's check: its worker goes, and its memory with it (the next check starts a fresh one).
+        if (this.lastBuild && this.lastBuild.grid.width * this.lastBuild.grid.height > BIG_NAV_CELLS) {
+          this.navWorker?.terminate();
+          this.navWorker = null;
+          this.navEnded++;
+        }
         if (m.k === 'pads') {
           if (latest) {
             this.padIssues = m.issues;
@@ -225,6 +281,7 @@ export class MapChecks {
       };
       worker.onerror = () => {
         if (worker !== this.navWorker) return;
+        clearNavCheck();
         // The worker itself failed to load: on the page from here on.
         this.navWorker?.terminate();
         this.navWorker = null;
@@ -237,6 +294,8 @@ export class MapChecks {
     if (this.noNavWorker) return void this.checkNavigationHere(doc, token);
     this.navBusy = true;
     this.navJob = { doc, token };
+    // (The crash-loop guard: taken away when the check answers or is stopped.)
+    markNavCheck(doc.metadata.id);
     const job: ToMapTest = { k: 'nav', doc, computed: this.app.hints.computedOn, token, ...(perfOn('padnav') ? {} : { padNav: false }) };
     worker.postMessage(job);
   }
@@ -248,6 +307,8 @@ export class MapChecks {
   private paused = false;
   /** Checks stopped by a Test starting (the e2e `editor` flow reads it). */
   navStops = 0;
+  /** Navigation workers ended after a big map's check (BIG_NAV_CELLS). */
+  navEnded = 0;
 
   /** Whether a navigation check is running in the worker now. */
   get navRunning(): boolean {
@@ -266,6 +327,7 @@ export class MapChecks {
     clearTimeout(this.navTimer);
     if (!this.navBusy || !this.navWorker) return;
     this.navWorker.terminate();
+    clearNavCheck();
     this.navWorker = null;
     this.navBusy = false;
     // Started again on return, unless a later edit's check is already waiting.
@@ -294,6 +356,7 @@ export class MapChecks {
     const { initNavigation, validateMapPlay } = await import('@tiletrigger/shared/match');
     await initNavigation();
     if (token !== this.navToken) return;
+    markNavCheck(doc.metadata.id);
     try {
       await initPhysics();
       const nav = validateMapPlay(mapAsPlayed(doc), false, { computed: this.app.hints.computedOn });
@@ -304,6 +367,7 @@ export class MapChecks {
     } catch (e) {
       this.navIssues = [{ severity: 'warning', code: 'nav.failed', message: `navigation could not be generated: ${(e as Error).message}` }];
     }
+    clearNavCheck();
     this.renderIssues();
   }
 
