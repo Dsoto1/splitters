@@ -69,6 +69,7 @@ Everything else keeps its place below these.
 
 ## Ready to land
 (`branch · green sha · run`; the next train takes them all in this order)
+- `wip/rejoint-roster` · f21842b2c · [46840934121](https://github.com/Dsoto1/splitters/actions/runs/46840934121) (the rest of the roster rebuilt from the Drive with leg joints re-seated: 213 characters, grips refitted, hitboxes, menu baseline (Cai); touches every rebuilt `meshy_*.glb`, meshy.lock, provenance, grip-fit and the hitbox/grip tables: land apart from another character rebuild)
 - `wip/rejoint-meshy` · 5f867a90e · [46759978847](https://github.com/Dsoto1/splitters/actions/runs/46759978847) (leg joints re-seated on Meshy auto-rig bodies, round (e)'s 14 rebuilt; attempt 2: perf budget and e2e chat, known flakes, re-run once)
 - `wip/fixes-20261205` · 3dab31e64 · [46806973878](https://github.com/Dsoto1/splitters/actions/runs/46806973878) (fix batch 12-05: guns no longer shrunken in first person, Akimbo, Character Select 10 to a row on a wide screen, prize bubbles' Bubble sound; attempt 1, every job green)
 - `wip/daycycle-smooth` · f5af93def · [run 46801450148](https://github.com/Dsoto1/splitters/actions/runs/46801450148) (smooth day cycle: the light every frame, shadows each second; owner 2026-12-02 pick (a))

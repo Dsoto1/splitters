@@ -203,186 +203,252 @@ a coat's and a toga's hems weighted to the shin) is a little worse and Churchill
 Tomo and the rest, 2026-11-25/26 and before) measure the same way (hips 20-30%, ankles about 9%) and get the step
 when they are next rebuilt from their downloads.
 
+### The whole roster (lane A, 2026-12-02; owner: "rebuild the rest from the drive")
+
+Every other rigged Meshy character (213: everyone in content/meshy.lock.json built from a rigged download, but for
+round (e) above and Vex's own re-rig) was rebuilt from its download in the owner's Drive, so the step now applies to
+the whole roster. 203 had joints moved; 10 measure within the limits and come out as they were (The Dapper, Chesta,
+Det. Drake Montego, Mujina, Pink Mantis, King Guinz, Baseball Robot (`core.rollerbot`), Chilly Flakes, The Veiled Vanguard, Tutu T-350; The Dapper's file is kept byte
+for byte as the reference). None was skipped (every download stands in its bind pose). Over the 193 pickable looks
+this audit measures (medians, before → after): hip joints 21.2 → 15.9 cm apart, ankle joints 41.6 → 39.3 cm, the
+worse sole's roll 5.2° → 1°, the worse shin's skin bow 4.1° → 3.7°, the legs' score 7.5 → 4.2 (109 better by over
+a point, 22 worse). A sample (hip and ankle joints apart, cm at 1.83 m; degrees):
+
+| Look | hips | feet | sole roll L/R | skin bow L/R |
+|---|---|---|---|---|
+| Dapper Dan (`core.dapper`) | 12.0 → 12.0 | 36.4 → 36.4 | 0.5/-2.4 → 0.5/-2.4 | -3.2/0.5 → -3.2/0.5 |
+| George Washington (`core.washington`) | 22.6 → 15.4 | 43.3 → 40.1 | 2.6/0.4 → 0.6/-0.2 | -5.3/-2.5 → -9/-8.9 |
+| Elder Tomo (`core.elder`) | 25.1 → 15.1 | 43.9 → 37.8 | -4.5/2.9 → 0.2/0 | 0.7/1.1 → 1.3/0.3 |
+| Rocket Nutley (`core.acesquirrel`) | 18.7 → 16.3 | 37.7 → 36.0 | -2.6/-1 → -0.5/2.1 | -11/-15.7 → -11.3/-15.1 |
+| Rio Flyguy (`core.flamingo`) | 14.8 → 14.1 | 33.0 → 34.8 | 9.4/11.3 → -0.2/-0.7 | 14.3/15.2 → 12.1/10.6 |
+| Chesta (`core.cheetah`) | 16.3 → 16.3 | 40.1 → 40.1 | 11.1/20.5 → 11.1/20.5 | -31.6/-23.5 → -31.6/-23.5 |
+| King Guinz (`core.penguinking`) | 15.6 → 15.6 | 23.1 → 23.1 | -2.6/-1.4 → -2.6/-1.4 | /32 → /32 |
+| Slugger Boltsworth (`core.baseballbot`) | 22.0 → 22.0 | 43.0 → 44.8 | 2.8/-1 → 3.7/0.8 | -1.2/-1.5 → 1.2/-1.4 |
+| Tik Winderly (`core.windupbot`) | 19.5 → 19.6 | 34.1 → 35.9 | 5.2/3.8 → -0.1/-0.8 | 9.5/7.6 → 7.5/3 |
+| T-350 (`core.t350`) | 18.2 → 18.3 | 41.0 → 42.3 | -0.6/-1.4 → 2.5/-3 | -1.1/1.4 → -1.2/0.2 |
+| Ignatius Slagg (`core.magmajuggernaut`) | 25.6 → 16.1 | 42.3 → 36.8 | -7.2/ → 9.1/ | 0.3/0.6 → -0.5/-0.8 |
+| Gorilla G (`core.gorillag`) | 27.9 → 16.7 | 44.7 → 37.0 | 10.7/2.7 → 0.1/1.1 | -3.6/-4.8 → -4.1/-6.6 |
+| Mujina (`core.facelessspirit`) | 11.6 → 11.6 | 11.5 → 11.5 | 7/-15.3 → 6.9/-15.3 | -13.9/-11.9 → -13.9/-12 |
+| Bandit (`core.bandit`) | 22.7 → 22.7 | 41.3 → 42.3 | 13.4/7.9 → 0.6/-1.1 | 1.8/-6.1 → 1.7/-1 |
+| Silas Coilwhisper (`core.snakeshaman`) | 20.7 → 16.4 | 42.0 → 39.3 | -48.5/36.8 → 0.8/0.2 | -7.5/-4 → -5.8/-4.3 |
+| Emerald Robot (`core.emeraldrobot`) | 21.0 → 16.8 | 41.8 → 38.9 | 15.7/7.4 → -0.1/0.7 | -1.7/-0.4 → -0.9/-0.5 |
+| Goblina (`core.grizzelda`) | 23.4 → 19.7 | 42.1 → 39.6 | 12.4/19.8 → -0.3/1.3 | -4.9/-4.8 → -1.1/-1.2 |
+| Sigrun Frostmane (`core.frostvalkyrie`) | 25.6 → 15.7 | 46.8 → 42.3 | 88.7/39.3 → 6/-4.4 | 14.5/19.6 → 17.9/31.2 |
+| Cutter McCrae (`core.outlawranger`) | 25.5 → 25.6 | 46.2 → 47.7 | 16.1/19.3 → 0/-81.1 | -7.4/-10.6 → -7.3/-9.9 |
+| Botboy (`core.botboy`) | 15.3 → 15.5 | 12.2 → 12.3 | 5.4/4.1 → 15.3/12.5 | -3.5/-7.4 → 2.1/0.2 |
+| Inspector Bigotes (`core.inspector`) | 18.5 → 13.4 | 38.8 → 36.5 | 3.2/3.1 → 1.9/-0.5 | -8.1/-10 → -17.4/-17.7 |
+| Orange Suit Engineer (`core.orangeengineer`) | 28.0 → 16.8 | 46.4 → 41.0 | 1.6/-1.3 → 1/1 | -4.2/-2.8 → 10.9/12.1 |
+| Mr. Gideon Tarr (`core.firstmate`) | 25.3 → 16.0 | 46.1 → 42.1 | 6.1/3.7 → -0.4/-1.1 | -2.7/-2.5 → 5.1/12 |
+| Napster (`core.koala`) | 21.4 → 16.9 | 31.2 → 29.5 | -0.4/1.3 → -1.5/0.6 | 27.2/-1.4 → 33.2/28.7 |
+
+Flagged by the numbers and looked at (front and side, before over after): the skin bow got worse on some bodies
+whose trouser or boot cloth is weighted to the shin (Inspector Bigotes, Orange Suit Engineer, Mr. Gideon Tarr,
+George Washington, Napster), as on Kix and Lucius in round (e); in the pictures their feet stand flat and the shins
+read straight, so it is left for the skin fixes. The larger sole rolls after (Cutter McCrae's right -81°, Botboy,
+Balam Nightclaw, Madame Zephyrine's left) are the measure catching a spur, a round robot foot or a hem: their
+pictures stand as well as or better than before (Botboy's feet flat where they tipped). No body was opted out
+(`fixes.seat`). Bodies with one ankle just over 7% moved on that side only (Goblina, Emerald Robot, Silas
+Coilwhisper) and stand level; DJ L-Voltage's (`core.synthwaveeel`) left ankle moved 26 cm (its download's left foot joint sat far off
+the shin) and measures better.
+
 ## Table, worst first (after the fix)
 
 <!-- limb-table -->
 | # | Look | Legs (off median) | worst | Elbows | knee bow L/R | shin out L/R | knee points L/R | foot yaw L/R | sole roll L/R | skin bow L/R | elbow L/R |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| | **roster median** (176) | | | | 3.1 / 2.2 | 2.6 / 2.6 | 5.5 / 7.2 | 7 / 7 | 2.9 / 2.6 | -2 / -2.1 | 16.3 / 46.7 |
-| 1 | Sigrun Frostmane (`core.frostvalkyrie`) | 91.9 | footRoll L | 0 | 3.1 / 2.3 | 2.6 / 2.6 | 5.5 / 7.1 | 7 / 7 | -89 / -75.8 | 10.8 / 2.6 | 16.6 / 49.3 |
-| 2 | Patches (`core.hoboclown`) | 59.5 | footRoll L | 0 | 3.1 / 2 | 3 / 2.8 | 5.6 / 7.3 | 7 / 7 | -56.6 / 9.3 | -3.5 / -10 | 15.3 / 41.4 |
-| 3 | Dex Calloway (`core.crewgunslinger`) | 57.6 | footRoll L | 0 | 3.1 / 2.3 | 2.6 / 2.6 | 5.5 / 7.1 | 7 / 7 | 60.5 / 36.1 | -5.3 / -6.8 | 17.1 / 48.9 |
-| 4 | Silas Coilwhisper (`core.snakeshaman`) | 53.4 | footRoll L | 0 | 3.1 / 2.2 | 2.7 / 2.7 | 5.5 / 7.2 | 7 / 7 | -50.5 / 4.3 | -7.9 / -5.6 | 15.4 / 46.2 |
-| 5 | Space Marine (`core.spacemarine`) | 51.1 | skinBow R | 0 | 3.2 / 2.4 | 2.4 / 2.4 | 5.4 / 7.1 | 7 / 7 | 5.2 / 0.4 | -28 / -53.2 | 21.2 / 51.2 |
-| 6 | King Waddleston (`core.penguinking`) | 46.8 | skinBow R | 0 | 3.3 / 2.6 | 2.2 / 2.3 | 5.4 / 7 | 7 / 7 | -2.6 / -0.3 | – / 44.7 | 18.9 / 44.1 |
-| 7 | Napsworth (`core.koala`) | 37.8 | skinBow R | 0 | 3.1 / 2.2 | 2.7 / 2.7 | 5.5 / 7.2 | 7 / 7 | -0.5 / -0.1 | 24.5 / -39.9 | 14.9 / 41.8 |
-| 8 | Sarge Tobias Crane (`core.veterancrew`) | 34.3 | footRoll L | 0 | 3.1 / 2.2 | 2.8 / 2.7 | 5.5 / 7.2 | 7 / 7 | 37.2 / 25.9 | -5.4 / -1.9 | 16.2 / 42.6 |
-| 9 | Dredge Marrow (`core.abyssalhunter`) | 31.7 | footRoll R | 0 | 3.1 / 2.3 | 2.6 / 2.6 | 5.5 / 7.1 | 7 / 7 | 11 / 34.3 | -6.7 / -8.8 | 15.9 / 50.6 |
-| 10 | Teddy (`core.teddy`) | 30.7 | skinBow L | 0 | 3.2 / 2.4 | 2.4 / 2.4 | 5.4 / 7.1 | 7 / 7 | 2.4 / 0.6 | 28.7 / -7.9 | 19 / 45.9 |
-| 11 | Duke Dashwood (`core.cheetah`) | 28.8 | skinBow L | 0 | 3.1 / 2.2 | 2.7 / 2.6 | 5.5 / 7.2 | 7 / 7 | 11.1 / 20.5 | -30.8 / -14.2 | 16.6 / 44.1 |
-| 12 | Vesper Quill (`core.crewalchemist`) | 27.8 | footRoll L | 0 | 3.1 / 2.2 | 2.7 / 2.7 | 5.5 / 7.2 | 7 / 7 | 30.7 / 8.3 | -3.5 / -2.3 | 14 / 48.9 |
-| 13 | Rourke (`core.rourke`) | 27 | skinBow R | 0 | 3.1 / 2.3 | 2.6 / 2.5 | 5.5 / 7.1 | 7 / 7 | 0.3 / -4.4 | -26.2 / -29.1 | 15.6 / 47 |
-| 14 | Capt. Elias Harrowgate (`core.unionofficer`) | 25.9 | footRoll R | 0 | 3.1 / 2.3 | 2.6 / 2.6 | 5.5 / 7.1 | 7 / 7 | 14.8 / 28.5 | -12.4 / -7.6 | 16.8 / 47.2 |
-| 15 | Lien Vo (`core.vcscout`) | 25.3 | skinBow L | 0 | 3.1 / 2.3 | 2.6 / 2.6 | 5.5 / 7.1 | 7 / 7 | -4.7 / 11.2 | 23.3 / -0.4 | 16.6 / 48.1 |
-| 16 | Master Bodhi (`core.zencapybara`) | 24.1 | skinBow R | 0 | 3.2 / 2.4 | 2.4 / 2.4 | 5.4 / 7.1 | 7 / 7 | -0.4 / 3.2 | -11.8 / 22 | 14 / 43.1 |
-| 17 | Axel Gainz (`core.axolotl`) | 23.7 | skinBow R | 0 | 3.1 / 2.3 | 2.5 / 2.6 | 5.5 / 7.1 | 7 / 7 | -3 / – | -2.1 / 21.6 | 9.8 / 51.7 |
-| 18 | Dr. Hugo Hue (`core.chameleon`) | 21.7 | skinBow R | 0 | 3.1 / 2.3 | 2.6 / 2.6 | 5.5 / 7.1 | 7 / 7 | 6.4 / 8.1 | -8.7 / -23.8 | 15.5 / 42.6 |
-| 19 | Jolly Springjack (`core.jackinthebox`) | 21.5 | footRoll L | 0 | 3.1 / 2.2 | 2.7 / 2.6 | 5.5 / 7.2 | 7 / 7 | -18.6 / -1.6 | 9.3 / -6.1 | 14.5 / 46.8 |
-| 20 | Chef Basile (`core.basile`) | 21.3 | footRoll R | 0 | 3.1 / 2.2 | 2.7 / 2.7 | 5.5 / 7.2 | 7 / 7 | 19.5 / 23.9 | -4.2 / -11.5 | 16.9 / 46.6 |
-| 21 | Col. Josiah Beaumont (`core.rebelcommander`) | 21.3 | skinBow R | 0 | 3.1 / 2.3 | 2.5 / 2.6 | 5.5 / 7.1 | 7 / 7 | -0.4 / 0.3 | -10.5 / -23.4 | 16.5 / 46.9 |
-| 22 | Brother Silencio (`core.ansel`) | 20.7 | skinBow L | 0 | 3.1 / 2.3 | 2.6 / 2.6 | 5.5 / 7.1 | 7 / 7 | 1.4 / -0.7 | -22.7 / 1.7 | 16.7 / 47.8 |
-| 23 | Goblina (`core.grizzelda`) | 18.7 | footRoll R | 0 | 3.1 / 2.2 | 2.7 / 2.7 | 5.5 / 7.2 | 7 / 7 | 11.8 / 21.3 | -5.5 / -7.5 | 13.7 / 42.4 |
-| 24 | The Butcher (`core.butcher`) | 17.2 | skinBow R | 0 | 3.1 / 2.3 | 2.6 / 2.6 | 5.5 / 7.1 | 7 / 7 | 7.2 / 3.5 | -14.8 / -19.3 | 17.2 / 47 |
-| 25 | Tetl Stonewarden (`core.basaltguardian`) | 17.2 | footRoll R | 0 | 3.1 / 2.2 | 2.7 / 2.7 | 5.5 / 7.2 | 7 / 7 | 11.4 / 19.8 | -0.9 / -2.1 | 16.5 / 47.4 |
-| 26 | Tik Winderly (`core.windupbot`) | 17.2 | skinBow R | 0 | 3.1 / 2.3 | 2.6 / 2.6 | 5.5 / 7.1 | 7 / 7 | 5 / 5.5 | 5.8 / -19.3 | 16 / 44.2 |
-| 27 | Dusty Ranger (`core.dustycolt`) | 16.7 | skinBow R | 0 | 3.1 / 2.2 | 2.7 / 2.6 | 5.5 / 7.2 | 7 / 7 | 6.8 / -3.2 | -18.5 / -18.8 | 16.7 / 45.1 |
-| 28 | Cutter McCrae (`core.outlawranger`) | 16.7 | footRoll R | 0 | 3.1 / 2.2 | 2.7 / 2.7 | 5.5 / 7.2 | 7 / 7 | 16.1 / 19.3 | -6.9 / -5 | 16 / 48.3 |
-| 29 | Rio Neonwing (`core.flamingo`) | 16.1 | skinBow L | 0 | 3.1 / 2.2 | 2.8 / 2.7 | 5.5 / 7.2 | 7 / 7 | 10.8 / 11.2 | 14.1 / -2.1 | 16.8 / 49.3 |
-| 30 | Pfc. Danny Okerlund (`core.vietnamsoldier`) | 15.7 | skinBow R | 0 | 3.1 / 2.3 | 2.6 / 2.6 | 5.5 / 7.1 | 7 / 7 | 1.6 / 3.8 | 8.1 / 13.6 | 16.8 / 46.6 |
-| 31 | Ottis Crema (`core.baristaotter`) | 15.2 | skinBow R | 0 | 3.1 / 2.3 | 2.6 / 2.6 | 5.5 / 7.1 | 7 / 7 | -3.7 / 1.8 | 3 / -17.3 | 15 / 43.4 |
-| 32 | Bricksby (`core.brickman`) | 15.1 | footRoll R | 0 | 3.1 / 2.3 | 2.5 / 2.6 | 5.5 / 7.1 | 7 / 7 | 16.1 / -12.5 | -10.9 / -16.6 | 16.3 / 46.7 |
-| 33 | Grimspire (`core.gargoyle`) | 15.1 | skinBow R | 0 | 3.1 / 2.3 | 2.5 / 2.6 | 5.4 / 7.1 | 7 / 7 | 0.6 / 1.6 | -16.2 / -17.2 | 17.7 / 47.9 |
-| 34 | Gears Okafor (`core.crewmechanic`) | 14.5 | footRoll L | 0 | 3.1 / 2.3 | 2.6 / 2.6 | 5.5 / 7.1 | 7 / 7 | 17.4 / 15.6 | -8.1 / -11.5 | 16.2 / 41 |
-| 35 | Blix Orrin (`core.crewalien`) | 14.5 | footRoll L | 0 | 3.1 / 2.2 | 2.7 / 2.7 | 5.5 / 7.2 | 7 / 7 | 17.4 / 0.4 | -2.8 / -0.4 | 15.4 / 47.6 |
-| 36 | Hazel Hexley (`core.witch`) | 14.1 | skinBow R | 0 | 3.1 / 2.2 | 2.7 / 2.7 | 5.5 / 7.2 | 7 / 7 | 1.7 / 0.7 | 7.5 / 12 | 13.7 / 48.9 |
-| 37 | Ulf Ravenshield (`core.vikingm`) | 14 | skinBow R | 0 | 3.1 / 2.3 | 2.6 / 2.6 | 5.5 / 7.1 | 7 / 7 | 5.7 / 6.4 | 10.2 / 11.9 | 16.5 / 48.4 |
-| 38 | Dusty Orebeck (`core.spaceminer`) | 14 | footRoll L | 0 | 3.1 / 2.2 | 2.7 / 2.7 | 5.5 / 7.2 | 7 / 7 | 16.9 / -0.3 | -2.6 / -6.6 | 15.5 / 48 |
-| 39 | Benjamin Franklin (`core.franklin`) | 13.8 | skinBow L | 0 | 3.1 / 2.3 | 2.6 / 2.6 | 5.5 / 7.1 | 7 / 7 | 3.7 / 3 | -15.8 / -15.5 | 17.2 / 48.9 |
-| 40 | Pvt. Hank Dowling (`core.usgrunt`) | 13.8 | skinBow R | 0 | 3.1 / 2.2 | 2.7 / 2.7 | 5.5 / 7.2 | 7 / 7 | 2.1 / 1.3 | 5 / 11.7 | 16.7 / 48.1 |
-| 41 | Jingle Tinsel (`core.elf`) | 13.8 | skinBow R | 0 | 3.1 / 2.3 | 2.6 / 2.6 | 5.5 / 7.1 | 7 / 7 | -4.8 / 6.6 | 11.7 / 11.7 | 17.1 / 48.8 |
-| 42 | Sgt. Mickey Callahan (`core.paratrooper`) | 13.7 | footRoll L | 0 | 3.1 / 2.2 | 2.6 / 2.6 | 5.5 / 7.2 | 7 / 7 | -10.8 / 3 | -0.8 / 2.6 | 15.3 / 45.1 |
-| 43 | Hazmat Joe (`core.hazmat`) | 13.3 | skinBow R | 0 | 3.1 / 2.2 | 2.6 / 2.6 | 5.5 / 7.2 | 7 / 7 | 12.4 / 13.2 | -8.5 / -15.4 | 16.6 / 43.2 |
-| 44 | Greyfang (`core.greyfang`) | 13.1 | footRoll L | 0 | 3.1 / 2.3 | 2.6 / 2.6 | 5.5 / 7.1 | 7 / 7 | 16 / 6.3 | -0.3 / -1.8 | 15.7 / 42.1 |
-| 45 | Rascal McGraw (`core.bandit`) | 12.8 | skinBow R | 0 | 3.2 / 2.4 | 2.4 / 2.5 | 5.4 / 7.1 | 7 / 7 | 13.4 / 8.6 | 1.5 / -14.9 | 15.9 / 43.8 |
-| 46 | Emerald Robot (`core.emeraldrobot`) | 12.7 | footRoll L | 0 | 3.1 / 2.2 | 2.7 / 2.7 | 5.5 / 7.2 | 7 / 7 | 15.6 / 7.3 | -1.8 / 0.8 | 17.8 / 48.5 |
-| 47 | Chilly Flakesworth (`core.snowman`) | 12.7 | kneePoint R | 0 | 5.5 / 10 | 7.9 / 3 | 13.3 / 45.2 | 7.1 / 30.9 | – / – | – / – | 13.8 / 41.6 |
-| 48 | Cleo Groovestone (`core.afropi`) | 12.5 | skinBow L | 0 | 3.1 / 2.1 | 2.8 / 2.7 | 5.6 / 7.2 | 7 / 7 | -2.1 / -0.9 | -14.5 / -9.6 | 15.5 / 48.7 |
-| 49 | The Veiled Vanguard (`core.vanguard`) | 12.4 | kneePoint R | 0 | 5.7 / 9.9 | 7.8 / 3.2 | 13.8 / 44.4 | 7.7 / 30.3 | – / – | – / – | 17.8 / 47.9 |
-| 50 | Cpl. Tinwhistle (`core.toysoldier`) | 12.4 | footRoll L | 0 | 3.1 / 2.3 | 2.6 / 2.5 | 5.5 / 7.1 | 7 / 7 | -9.5 / 6.2 | -6.9 / -10.3 | 15.1 / 44.5 |
-| 51 | Mujina (`core.facelessspirit`) | 12.4 | kneePoint R | 0 | 5.7 / 9.9 | 7.8 / 3.2 | 13.7 / 44.4 | 7.6 / 30.3 | -5.5 / 5.3 | -14.2 / -9.5 | 14.8 / 48.2 |
-| 52 | Baseball Robot (`core.rollerbot`) | 12.3 | kneePoint R | 0 | 5.7 / 9.9 | 7.8 / 3.2 | 13.5 / 44.1 | 7.6 / 30.3 | – / – | – / – | 14.3 / 46.7 |
-| 53 | Sgt. Mackie (`core.pruitt`) | 12.2 | footRoll L | 0 | 3.1 / 2.2 | 2.7 / 2.6 | 5.5 / 7.2 | 7 / 7 | 15.1 / 6.3 | -10.4 / -8.8 | 16.9 / 46.1 |
-| 54 | Rocket Nutley (`core.acesquirrel`) | 12.2 | skinBow R | 0 | 3.1 / 2.3 | 2.6 / 2.6 | 5.5 / 7.1 | 7 / 7 | -2.9 / 4.6 | -11 / -14.3 | 16.5 / 46.8 |
-| 55 | Madame Zephyrine (`core.mystic`) | 12.1 | skinBow L | 0 | 3.2 / 2.4 | 2.4 / 2.5 | 5.4 / 7.1 | 7 / 7 | 4.4 / 4.8 | -14.1 / -11.1 | 15.6 / 48.6 |
-| 56 | Genghis Khan (`core.khan`) | 11.6 | skinBow R | 0 | 3.1 / 2.3 | 2.6 / 2.6 | 5.5 / 7.1 | 7 / 7 | -3 / 7 | -12 / -13.7 | 14 / 42.9 |
-| 57 | Rowdy Gnashwell (`core.tasmaniandevil`) | 11.4 | skinBow R | 0 | 3.2 / 2.3 | 2.5 / 2.5 | 5.4 / 7.1 | 7 / 7 | 4.8 / 4 | 6.7 / 9.3 | 21.6 / 44.1 |
-| 58 | Cool Hands Rex (`core.trex`) | 11.2 | skinBow R | 0 | 3.3 / 2.6 | 2.2 / 2.3 | 5.4 / 7 | 7 / 7 | 3.8 / 3.8 | -10.4 / -13.3 | 15.1 / 46.6 |
-| 59 | Rollo Splitworth (`core.hyena`) | 11 | skinBow R | 0 | 3.1 / 2.2 | 2.7 / 2.7 | 5.5 / 7.2 | 7 / 7 | 1.1 / 4 | -4.6 / -13.1 | 17.5 / 42.8 |
-| 60 | Grandpa Chains (`core.grandpachains`) | 11 | skinBow R | 0 | 3.1 / 2.2 | 2.6 / 2.6 | 5.5 / 7.2 | 7 / 7 | 2.9 / 9.8 | -7.1 / -13.1 | 15.8 / 49.3 |
-| 61 | Themba Ironspear (`core.zuluwarrior`) | 11 | skinBow R | 0 | 3.1 / 2.2 | 2.7 / 2.6 | 5.5 / 7.2 | 7 / 7 | -5.2 / 4.1 | 3.8 / 8.9 | 18.6 / 46.2 |
-| 62 | Ignatius Slagg (`core.magmajuggernaut`) | 10.7 | footRoll L | 0 | 3.1 / 2.1 | 2.8 / 2.7 | 5.6 / 7.2 | 7 / 7 | -7.8 / – | -0.2 / -3.7 | 15.5 / 45.5 |
-| 63 | Balam Nightclaw (`core.aztecjaguar`) | 10.7 | footRoll R | 0 | 3.1 / 2.1 | 2.8 / 2.7 | 5.6 / 7.2 | 7 / 7 | -2 / -8.1 | -0.5 / -2.8 | 17.3 / 46.1 |
-| 64 | Boogie Tuskworth (`core.warthog`) | 10.7 | skinBow R | 0 | 3.1 / 2.2 | 2.7 / 2.7 | 5.5 / 7.2 | 7 / 7 | 2.9 / 1.7 | -6.6 / -12.8 | 19.1 / 43.3 |
-| 65 | Sgt. Samir Haddad (`core.repguard`) | 10.4 | skinBow R | 0 | 3.2 / 2.4 | 2.5 / 2.5 | 5.4 / 7.1 | 7 / 7 | 2.4 / 2.6 | 1.5 / 8.3 | 17.2 / 45.4 |
-| 66 | Dez Kickley (`core.hoodieguy`) | 10.3 | skinBow R | 0 | 3.1 / 2.2 | 2.7 / 2.7 | 5.5 / 7.2 | 7 / 7 | 7.1 / 3.2 | -4.2 / -12.4 | 16.3 / 48.6 |
-| 67 | Barnaby Bruin (`core.barnaby`) | 10.1 | skinBow L | 0 | 3.1 / 2.3 | 2.6 / 2.6 | 5.5 / 7.1 | 7 / 7 | 0.7 / 2.1 | -12.1 / -10.7 | 14.1 / 41.6 |
-| 68 | Iron Knight (`core.knight`) | 9.9 | footRoll L | 0 | 3.3 / 2.6 | 2.4 / 2.4 | 5.4 / 7 | 7 / 7 | 12.8 / -0.2 | -1.9 / -7 | 10.6 / 37.6 |
-| 69 | El Zarpazo (`core.whitetiger`) | 9.9 | footRoll L | 0 | 3.1 / 2.3 | 2.6 / 2.6 | 5.5 / 7.1 | 7 / 7 | 12.8 / 1.8 | -2 / -2.5 | 16.5 / 45.5 |
-| 70 | Nebka the Unwrapped (`core.ankhmummy`) | 9.9 | skinBow R | 0 | 3.1 / 2.3 | 2.6 / 2.6 | 5.5 / 7.1 | 7 / 7 | -4.3 / -4.2 | -1 / 7.8 | 14.5 / 47.1 |
-| 71 | Bronzer (`core.bronzer`) | 9.8 | skinBow R | 0 | 3.1 / 2.3 | 2.6 / 2.6 | 5.5 / 7.1 | 7 / 7 | -0.7 / -0.6 | 4 / 7.7 | 14.8 / 45.9 |
-| 72 | Valeria Sandstorm (`core.gladiatrix`) | 9.8 | footRoll L | 0 | 3.1 / 2.2 | 2.8 / 2.7 | 5.5 / 7.2 | 7 / 7 | -6.9 / -2.7 | 1.2 / 0 | 15.9 / 47.9 |
-| 73 | Orange Suit Engineer (`core.orangeengineer`) | 9.6 | skinBow R | 0 | 3.1 / 2.2 | 2.6 / 2.6 | 5.5 / 7.2 | 7 / 7 | 1.6 / 0.1 | -5.4 / -11.7 | 16.3 / 45.1 |
-| 74 | Corvin Blackquill (`core.ravennoir`) | 9.5 | footRoll L | 0 | 3.1 / 2.2 | 2.7 / 2.6 | 5.5 / 7.2 | 7 / 7 | -6.6 / 2.4 | -1.8 / 0 | 16.3 / 49 |
-| 75 | Doc Seraphine Vale (`core.crewmedic`) | 9.1 | footRoll L | 0 | 3.1 / 2.2 | 2.7 / 2.6 | 5.5 / 7.2 | 7 / 7 | -6.2 / 5.5 | -9.5 / -3.6 | 14.2 / 45.6 |
-| 76 | Pvt. Pete Plastic (`core.greenarmy`) | 9.1 | footRoll L | 0 | 3.1 / 2.2 | 2.7 / 2.6 | 5.5 / 7.2 | 7 / 7 | 12 / -0.6 | -3.8 / -2.8 | 17.5 / 47.3 |
-| 77 | Cal (`core.dale`) | 9 | footRoll L | 0 | 3.1 / 2.3 | 2.6 / 2.6 | 5.5 / 7.1 | 7 / 7 | -6.1 / -2.3 | -3.9 / -10.4 | 17 / 47 |
-| 78 | Tag Malone (`core.graffitiraccoon`) | 9 | footRoll L | 0 | 3.2 / 2.3 | 2.5 / 2.5 | 5.4 / 7.1 | 7 / 7 | 11.9 / 3.9 | -9.9 / 1.9 | 18.5 / 42.9 |
-| 79 | Chompers McFinn (`core.wackyshark`) | 8.9 | footRoll R | 0 | 3.1 / 2.2 | 2.6 / 2.6 | 5.5 / 7.2 | 7 / 7 | -1.4 / -6.3 | -4.4 / -6.9 | 20.5 / 44.2 |
-| 80 | Rufus Boomtown (`core.baboon`) | 8.9 | footRoll L | 0 | 3.1 / 2.1 | 2.7 / 2.7 | 5.5 / 7.2 | 7 / 7 | 11.8 / 1.9 | 1.1 / 0.9 | 16.4 / 42.8 |
-| 81 | Shaka Mpande (`core.shaka`) | 8.9 | skinBow R | 0 | 3.1 / 2.3 | 2.6 / 2.6 | 5.5 / 7.1 | 7 / 7 | 1.4 / 1.1 | -2 / 6.8 | 17.6 / 44.8 |
-| 82 | Albert Einstein (`core.einstein`) | 8.9 | skinBow L | 0 | 3.1 / 2.4 | 2.5 / 2.5 | 5.4 / 7.1 | 7 / 7 | 4 / 1.5 | 6.9 / -1.8 | 16.7 / 48.6 |
-| 83 | Shiba (`core.shiba`) | 8.6 | skinBow R | 0 | 3.1 / 2.3 | 2.6 / 2.6 | 5.5 / 7.1 | 7 / 7 | 3.1 / 2.2 | -8.3 / -10.7 | 15.3 / 47.7 |
-| 84 | Gobbles Plymouth (`core.turkeypilgrim`) | 8.6 | skinBow L | 0 | 3.1 / 2.3 | 2.6 / 2.6 | 5.5 / 7.1 | 7 / 7 | 2.3 / 1 | 6.6 / 2.2 | 14 / 47.1 |
-| 85 | Pharaoh Mummy Warrior (`core.pharaoh`) | 8.5 | skinBow L | 0 | 3.1 / 2.2 | 2.7 / 2.6 | 5.5 / 7.2 | 7 / 7 | -0.8 / 0.7 | -10.5 / 5.9 | 11.6 / 40.7 |
-| 86 | Deuce Droopwell (`core.blobfish`) | 8.5 | skinBow R | 0 | 3.2 / 2.4 | 2.5 / 2.6 | 5.5 / 7.1 | 7 / 7 | 2.3 / -0.5 | -6.7 / -10.6 | 15.6 / 42.4 |
-| 87 | Inspector Bigotes (`core.inspector`) | 8.3 | skinBow R | 0 | 3.1 / 2.1 | 2.7 / 2.7 | 5.5 / 7.2 | 7 / 7 | -2.1 / 0.8 | -6.5 / -10.4 | 12 / 41.1 |
-| 88 | Emir Tariq Falconsword (`core.emir`) | 8.3 | skinBow L | 0 | 3.2 / 2.4 | 2.5 / 2.5 | 5.4 / 7.1 | 7 / 7 | 3.7 / 2.4 | -10.3 / -4.9 | 16.3 / 47.7 |
-| 89 | Det. Drake Montego (`core.detectiveduck`) | 8.1 | skinBow R | 0 | 3.1 / 2.3 | 2.6 / 2.6 | 5.5 / 7.1 | 7 / 7 | 1.8 / 6.6 | -3.1 / -10.2 | 16.8 / 45 |
-| 90 | Flicker (`core.crewphase`) | 8 | footRoll L | 0 | 3.1 / 2.2 | 2.7 / 2.6 | 5.5 / 7.2 | 7 / 7 | 10.9 / 6.3 | 0.1 / 1.1 | 15.3 / 49.7 |
-| 91 | Thornweaver (`core.thornweaver`) | 7.7 | skinBow L | 0 | 3.1 / 2.2 | 2.7 / 2.7 | 5.5 / 7.2 | 7 / 7 | 2.4 / 2.6 | 5.7 / 3.8 | 15.3 / 47.6 |
-| 92 | Gorilla G (`core.gorillag`) | 7.7 | footRoll L | 0 | 3.1 / 2.3 | 2.6 / 2.6 | 5.5 / 7.1 | 7 / 7 | 10.6 / 0.7 | -2.3 / 5.5 | 18.3 / 44.2 |
-| 93 | Kesi Tallgrass (`core.lionsuit`) | 7.6 | skinBow R | 0 | 3.1 / 2.3 | 2.6 / 2.6 | 5.5 / 7.1 | 7 / 7 | 4.7 / 4.1 | 0.4 / 5.5 | 15.5 / 46.1 |
-| 94 | Nova Kade (`core.crewcyborg`) | 7.6 | skinBow R | 0 | 3.1 / 2.2 | 2.7 / 2.7 | 5.5 / 7.2 | 7 / 7 | 9.5 / 9.2 | 2.7 / 5.5 | 14.5 / 48.1 |
-| 95 | Maximus Cluckworth (`core.gladiatorrooster`) | 7.6 | skinBow R | 0 | 3.2 / 2.5 | 2.3 / 2.4 | 5.4 / 7 | 7 / 7 | -1.7 / 4.4 | 0.9 / 5.5 | 17 / 45.7 |
-| 96 | Talon Skycrest (`core.eagleclan`) | 7.6 | footRoll L | 0 | 3.1 / 2.2 | 2.7 / 2.7 | 5.5 / 7.2 | 7 / 7 | 10.5 / 4.3 | -1.6 / 1.4 | 17.4 / 49.6 |
-| 97 | Elder Tomo (`core.elder`) | 7.4 | footRoll L | 0 | 3.1 / 2.2 | 2.7 / 2.7 | 5.5 / 7.2 | 7 / 7 | -4.5 / 3.2 | 0 / 4.3 | 16.6 / 48.5 |
-| 98 | Octo Buddy (`core.octobuddy`) | 7.4 | skinBow L | 0 | 3.2 / 2.4 | 2.5 / 2.5 | 5.4 / 7.1 | 7 / 7 | 5.8 / 3.6 | 5.4 / -8.7 | 22.2 / 45.1 |
-| 99 | Ace Featherstone (`core.eagleace`) | 7.2 | skinBow R | 0 | 3.1 / 2.2 | 2.6 / 2.6 | 5.5 / 7.2 | 7 / 7 | 3.6 / 2.5 | 0.5 / 5.1 | 17.1 / 43.8 |
-| 100 | The Dapper (`core.dapper`) | 7.1 | footRoll R | 0 | 3.1 / 2.2 | 2.7 / 2.7 | 5.5 / 7.2 | 7 / 7 | 0.4 / -4.5 | -3.4 / -2.3 | 14.9 / 45.5 |
-| 101 | Seetah J. Chloth (`core.seetah`) | 7.1 | footRoll L | 0 | 3.1 / 2.2 | 2.7 / 2.7 | 5.5 / 7.2 | 7 / 7 | -4.2 / -1.1 | -0.3 / -4 | 15.1 / 46.6 |
-| 102 | Imperial Guard (`core.imperialguard`) | 7 | footRoll R | 0 | 3.2 / 2.4 | 2.4 / 2.5 | 5.4 / 7.1 | 7 / 7 | 4.7 / 9.6 | 4.3 / -4.7 | 17.4 / 49.5 |
-| 103 | Pip Quickfoot (`core.harecourier`) | 6.8 | skinBow R | 0 | 3.1 / 2.2 | 2.7 / 2.7 | 5.5 / 7.2 | 7 / 7 | 9.6 / 2.3 | 2.3 / 4.7 | 13.5 / 44.8 |
-| 104 | Fuse Hollister (`core.crewdemolitions`) | 6.7 | footRoll L | 0 | 3.1 / 2.2 | 2.7 / 2.6 | 5.5 / 7.2 | 7 / 7 | 9.6 / 9.2 | -1.9 / -1.6 | 16.6 / 47 |
-| 105 | Punkin (`core.punkin`) | 6.6 | skinBow R | 0 | 3.1 / 2.3 | 2.6 / 2.6 | 5.5 / 7.1 | 7 / 7 | 6 / 4.6 | 1.4 / -8.7 | 15.6 / 48.5 |
-| 106 | Kaiser Ironhelm (`core.gothickaiser`) | 6.6 | skinBow R | 0 | 3.1 / 2.3 | 2.6 / 2.6 | 5.5 / 7.1 | 7 / 7 | 1.5 / 1.2 | 1.3 / 4.5 | 16.2 / 47.7 |
-| 107 | Biker Gang Girl (`core.bikergirl`) | 6.4 | skinBow R | 0 | 3.1 / 2.2 | 2.7 / 2.7 | 5.5 / 7.2 | 7 / 7 | 1.5 / 2.4 | 0.1 / 4.3 | 15.2 / 46.8 |
-| 108 | Hopsworth Eggleton (`core.easterbunny`) | 6.3 | skinBow R | 0 | 3.1 / 2.2 | 2.7 / 2.6 | 5.5 / 7.2 | 7 / 7 | 5.1 / 4.4 | 0.7 / 4.2 | 13.6 / 47.6 |
-| 109 | Botboy (`core.botboy`) | 6.2 | footRoll R | 0 | 3.1 / 2.1 | 2.8 / 2.7 | 5.5 / 7.2 | 7 / 7 | 0.9 / -3.6 | -3.8 / -7.5 | 17.1 / 48.6 |
-| 110 | Fishy Fred (`core.fishyfred`) | 6.2 | skinBow R | 0 | 3.1 / 2.1 | 2.8 / 2.7 | 5.5 / 7.2 | 7 / 7 | 4.8 / 1.8 | 0.2 / -8.3 | 14.7 / 44.9 |
-| 111 | Ser Aurelian Dawnshield (`core.paladin`) | 6.2 | footRoll L | 0 | 3.1 / 2.3 | 2.6 / 2.6 | 5.5 / 7.1 | 7 / 7 | 9.1 / 4.6 | -2.2 / 4 | 16.4 / 47.9 |
-| 112 | Ricochet (`core.ricochet`) | 6.1 | footRoll R | 0 | 3.1 / 2.2 | 2.7 / 2.7 | 5.5 / 7.2 | 7 / 7 | 0.7 / -3.5 | -5 / -5 | 10.9 / 46.4 |
-| 113 | Cap'n Ezra Blackwake (`core.piratecaptain`) | 6.1 | skinBow R | 0 | 3.1 / 2.3 | 2.6 / 2.6 | 5.5 / 7.1 | 7 / 7 | 4 / 1.8 | 0.3 / 4 | 15.9 / 44.7 |
-| 114 | Dog Tag Doyle (`core.undeadsoldier`) | 6 | footRoll L | 0 | 3.1 / 2.2 | 2.7 / 2.7 | 5.5 / 7.2 | 7 / 7 | 8.9 / 4.4 | -1.7 / -1.9 | 14.7 / 46.1 |
-| 115 | The Pale Stranger (`core.stranger`) | 6 | skinBow R | 0 | 3.1 / 2.3 | 2.6 / 2.6 | 5.5 / 7.1 | 7 / 7 | 2.9 / 5.2 | -3.8 / -8.1 | 16.6 / 48.3 |
-| 116 | Zorp Gleebix (`core.abnormalalien`) | 6 | skinBow R | 0 | 3.1 / 2.2 | 2.7 / 2.7 | 5.5 / 7.2 | 7 / 7 | 3.2 / 1.9 | 0.8 / 3.9 | 16 / 48.9 |
-| 117 | Boglurker (`core.boglurker`) | 5.9 | footRoll R | 0 | 3.1 / 2.2 | 2.7 / 2.7 | 5.5 / 7.2 | 7 / 7 | – / -3.3 | -4.1 / -5 | 16.1 / 44.9 |
-| 118 | Freaky Frida (`core.frida`) | 5.9 | skinBow R | 0 | 3.1 / 2.2 | 2.7 / 2.7 | 5.5 / 7.2 | 7 / 7 | 3.7 / 4 | 2.7 / 3.8 | 14 / 47.7 |
-| 119 | Anoobys (`core.anubis`) | 5.8 | footRoll L | 0 | 3.1 / 2.2 | 2.6 / 2.6 | 5.5 / 7.2 | 7 / 7 | -2.9 / 3.9 | -4.6 / -3.1 | 16.8 / 45.2 |
-| 120 | Kenji (`core.resolvesoldier`) | 5.8 | footRoll R | 0 | 3.1 / 2.2 | 2.6 / 2.6 | 5.5 / 7.2 | 7 / 7 | 3.5 / 8.4 | -4.1 / -0.9 | 14.5 / 42.6 |
-| 121 | Mr. Gideon Tarr (`core.firstmate`) | 5.8 | footRoll L | 0 | 3.1 / 2.3 | 2.6 / 2.6 | 5.5 / 7.1 | 7 / 7 | 8.7 / 4.7 | -3.2 / -5.6 | 17.4 / 45.5 |
-| 122 | Ellis Velvetrope (`core.elephantwarrior`) | 5.6 | skinBow R | 0 | 3.2 / 2.3 | 2.5 / 2.5 | 5.4 / 7.1 | 7 / 7 | 4.6 / 1.4 | -6.2 / -7.7 | 19.3 / 43.5 |
-| 123 | Croakley (`core.croakley`) | 5.4 | skinBow R | 0 | 3.1 / 2.3 | 2.6 / 2.6 | 5.5 / 7.1 | 7 / 7 | 2.5 / 2.2 | 1.1 / 3.3 | 17.3 / 44.3 |
-| 124 | Wren Halloway (`core.crewrecon`) | 5.4 | skinBow R | 0 | 3.1 / 2.2 | 2.7 / 2.7 | 5.5 / 7.2 | 7 / 7 | 6.2 / 3.6 | -2.5 / 3.3 | 16.1 / 47.4 |
-| 125 | Mags Petrov (`core.crewquartermaster`) | 5.4 | skinBow R | 0 | 3.1 / 2.2 | 2.7 / 2.7 | 5.5 / 7.2 | 7 / 7 | 2.6 / 1.1 | 0.1 / 3.3 | 15.8 / 47.1 |
-| 126 | Buster Haymaker (`core.boxerbunny`) | 5.4 | skinBow R | 0 | 3.2 / 2.4 | 2.6 / 2.6 | 5.5 / 7.1 | 7 / 7 | 3.6 / -0.4 | -4.2 / -7.5 | 17.2 / 43.2 |
-| 127 | Ryo Snapclaw (`core.mantisshrimp`) | 5.3 | skinBow R | 0 | 3.2 / 2.4 | 2.4 / 2.5 | 5.4 / 7.1 | 7 / 7 | 0.2 / 2.6 | 2 / 3.2 | 15.3 / 46.3 |
-| 128 | Sterling Purrcival (`core.tuxedocat`) | 5.3 | skinBow R | 0 | 3.1 / 2.3 | 2.6 / 2.6 | 5.5 / 7.1 | 7 / 7 | 5 / 3.5 | -5.9 / -7.4 | 16.8 / 45.6 |
-| 129 | Azure Sentinel (`core.azuresentinel`) | 5.2 | footRoll L | 0 | 3.2 / 2.4 | 2.5 / 2.5 | 5.4 / 7.1 | 7 / 7 | -2.3 / 5.6 | -3.8 / -3 | 14.5 / 46.3 |
-| 130 | Rad Rootley (`core.radishman`) | 5.2 | skinBow R | 0 | 3.1 / 2.2 | 2.8 / 2.7 | 5.5 / 7.2 | 7 / 7 | 3.7 / 2.6 | -6.9 / -7.3 | 12 / 48.8 |
-| 131 | Pink Mantis (`core.pinkalien`) | 5 | footRoll R | 0 | 3.1 / 2.3 | 2.6 / 2.6 | 5.5 / 7.1 | 7 / 7 | -0.5 / -2.4 | -0.4 / -1.5 | 16.5 / 48.6 |
-| 132 | Rocco Tickwell (`core.crewk9`) | 5 | skinBow R | 0 | 3.1 / 2.3 | 2.5 / 2.6 | 5.5 / 7.1 | 7 / 7 | 1.7 / 0 | -0.5 / -7.1 | 16.5 / 47.6 |
-| 133 | Barnaby Burrows (`core.badgeragent`) | 4.9 | skinBow R | 0 | 3.2 / 2.4 | 2.4 / 2.5 | 5.4 / 7.1 | 7 / 7 | 0.6 / 4 | -1.2 / 2.8 | 17.2 / 47.5 |
-| 134 | DJ Volta Coilwave (`core.synthwaveeel`) | 4.9 | skinBow R | 0 | 3.1 / 2.1 | 2.8 / 2.7 | 5.6 / 7.2 | 7 / 7 | 4.4 / 6.5 | -3.3 / 2.8 | 20.8 / 39.3 |
-| 135 | Gorgle (`core.gorgle`) | 4.8 | skinBow R | 0 | 3.1 / 2.1 | 2.8 / 2.7 | 5.6 / 7.2 | 7 / 7 | 0.5 / -1.9 | 0.3 / 2.7 | 17.2 / 48.7 |
-| 136 | Starfarer (`core.darkastronaut`) | 4.8 | footRoll R | 0 | 3.1 / 2.2 | 2.7 / 2.6 | 5.5 / 7.2 | 7 / 7 | 4.8 / -2.2 | -2.2 / -0.5 | 15.5 / 43.5 |
-| 137 | Spacewalker (`core.astronaut`) | 4.7 | skinBow L | 0 | 3.1 / 2.1 | 2.8 / 2.7 | 5.5 / 7.2 | 7 / 7 | 6 / 6.9 | 2.7 / 2 | 16.7 / 46.7 |
-| 138 | Aurelio Dawnmantle (`core.sunpriest`) | 4.7 | footRoll R | 0 | 3.1 / 2.1 | 2.8 / 2.7 | 5.5 / 7.2 | 7 / 7 | 1.5 / -2.1 | -4.8 / -2.9 | 15.2 / 42.7 |
-| 139 | Count Bonesworth (`core.bonesworth`) | 4.6 | footRoll R | 0 | 3.1 / 2.2 | 2.7 / 2.7 | 5.5 / 7.2 | 7 / 7 | 1.7 / 7.2 | -1.4 / -1.4 | 16.3 / 49 |
-| 140 | Abraham Lincoln (`core.abe`) | 4.5 | skinBow L | 0 | 3.1 / 2.3 | 2.5 / 2.6 | 5.5 / 7.1 | 7 / 7 | 3.5 / 4.2 | 2.5 / -0.6 | 17 / 47.9 |
-| 141 | Clangers (`core.cymbalmonkey`) | 4.5 | skinBow L | 0 | 3.1 / 2.2 | 2.7 / 2.6 | 5.5 / 7.2 | 7 / 7 | 6.2 / 4.9 | 2.5 / -1 | 15.1 / 48.2 |
-| 142 | Coach Hank Shelton (`core.coachtortoise`) | 4.4 | footRoll L | 0 | 3.1 / 2.2 | 2.6 / 2.6 | 5.5 / 7.2 | 7 / 7 | 7.3 / 2.3 | -2.3 / -4 | 17.5 / 43.8 |
-| 143 | Clio Everwhen (`core.timetraveler`) | 4.2 | footRoll R | 0 | 3.1 / 2.2 | 2.7 / 2.7 | 5.5 / 7.2 | 7 / 7 | -0.9 / 6.8 | -0.8 / -1.5 | 14.8 / 46.9 |
-| 144 | Ser Godric Vale (`core.templar`) | 4.2 | skinBow R | 0 | 3.2 / 2.5 | 2.3 / 2.4 | 5.4 / 7.1 | 7 / 7 | 0.1 / 0.7 | -0.2 / -6.3 | 16.8 / 47.9 |
-| 145 | Stealth Operative (`core.stealthop`) | 4.1 | skinBow L | 0 | 3.1 / 2.2 | 2.6 / 2.6 | 5.5 / 7.2 | 7 / 7 | 0.3 / 2.5 | 2.1 / 0.4 | 9.6 / 39.1 |
-| 146 | T-TreeFitty (`core.t350`) | 4 | footRoll R | 0 | 3.1 / 2.2 | 2.7 / 2.7 | 5.5 / 7.2 | 7 / 7 | -0.1 / -1.4 | -1.6 / -0.9 | 15.7 / 47.4 |
-| 147 | Kato Emberline (`core.kato`) | 3.9 | footRoll L | 0 | 3.1 / 2.2 | 2.7 / 2.7 | 5.5 / 7.2 | 7 / 7 | -1 / -0.6 | -4.9 / -4.7 | 17 / 48.1 |
-| 148 | Juno Hartwell (`core.crewpilot`) | 3.9 | footRoll R | 0 | 3.1 / 2.2 | 2.7 / 2.7 | 5.5 / 7.2 | 7 / 7 | 5.5 / 6.5 | -4 / -4.6 | 13.6 / 48.9 |
-| 149 | The Visitor (`core.visitor`) | 3.8 | footRoll L | 0 | 3.1 / 2.3 | 2.6 / 2.6 | 5.5 / 7.1 | 7 / 7 | -0.9 / 6.3 | -2.1 / 0 | 14.7 / 47.1 |
-| 150 | George Washington (`core.washington`) | 3.8 | skinBow L | 0 | 3.1 / 2.2 | 2.6 / 2.6 | 5.5 / 7.2 | 7 / 7 | 2.5 / 1.9 | -5.8 / -3.9 | 17.4 / 47.6 |
-| 151 | Ryker Voss (`core.merc`) | 3.8 | skinBow L | 0 | 3.1 / 2.2 | 2.7 / 2.6 | 5.5 / 7.2 | 7 / 7 | 3.7 / 3.3 | 1.8 / 1.2 | 16.4 / 45.3 |
-| 152 | Lancer Mei (`core.mei`) | 3.7 | skinBow L | 0 | 3.1 / 2.3 | 2.6 / 2.6 | 5.5 / 7.1 | 7 / 7 | 0.7 / 2.1 | -5.7 / -2.4 | 15.6 / 48.7 |
-| 153 | Julius Caesar (`core.caesar`) | 3.7 | skinBow L | 0 | 3.1 / 2.2 | 2.7 / 2.7 | 5.5 / 7.2 | 7 / 7 | 3.4 / 0.3 | 1.7 / -2.1 | 17.2 / 49.7 |
-| 154 | Kris Kringleton (`core.santa`) | 3.7 | skinBow L | 0 | 3.2 / 2.4 | 2.4 / 2.5 | 5.4 / 7.1 | 7 / 7 | 2.6 / 2 | 1.7 / -0.5 | 17.6 / 46.9 |
-| 155 | Uncle Spangle (`core.unclesam`) | 3.7 | skinBow R | 0 | 3.1 / 2.2 | 2.7 / 2.7 | 5.5 / 7.2 | 7 / 7 | 1.4 / 3.6 | -1.4 / 1.6 | 16.2 / 47.7 |
-| 156 | Theodore Roosevelt (`core.roosevelt`) | 3.5 | skinBow R | 0 | 3.1 / 2.2 | 2.8 / 2.7 | 5.5 / 7.2 | 7 / 7 | 2.1 / 4.5 | -4.9 / 1.4 | 17 / 48 |
-| 157 | Ollie Hootman (`core.owlsniper`) | 3.1 | skinBow R | 0 | 3.1 / 2.2 | 2.7 / 2.6 | 5.5 / 7.2 | 7 / 7 | 1 / 0 | -3.8 / -5.2 | 16.5 / 48.7 |
-| 158 | Scarlet Brinewell (`core.femalepirate`) | 3.1 | footRoll L | 0 | 3.1 / 2.2 | 2.7 / 2.7 | 5.5 / 7.2 | 7 / 7 | 6 / 4.7 | -0.4 / -4.3 | 14.9 / 47 |
-| 159 | Old Timer (`core.oldtimer`) | 2.9 | footRoll L | 0 | 3.1 / 2.2 | 2.7 / 2.7 | 5.5 / 7.2 | 7 / 7 | 0 / 3.2 | -4.2 / -0.5 | 15.2 / 49.9 |
-| 160 | Field Medic Automaton (`core.medicautomaton`) | 2.8 | skinBow L | 0 | 3.1 / 2.2 | 2.7 / 2.7 | 5.5 / 7.2 | 7 / 7 | 1.9 / 2.7 | 0.8 / -0.4 | 16.2 / 44.7 |
-| 161 | The Mechanic (`core.mechanic`) | 2.8 | footRoll L | 0 | 3.1 / 2.3 | 2.6 / 2.6 | 5.5 / 7.1 | 7 / 7 | 5.7 / 4.7 | -1 / -3.3 | 13.6 / 41.3 |
-| 162 | Lyra Vantis (`core.crewchronomage`) | 2.7 | skinBow R | 0 | 3.1 / 2.2 | 2.7 / 2.7 | 5.5 / 7.2 | 7 / 7 | 3.7 / 0.9 | -2.4 / 0.6 | 15.1 / 46.1 |
-| 163 | Ziggy Bananas (`core.chimp`) | 2.7 | footRoll R | 0 | 3.1 / 2.4 | 2.5 / 2.5 | 5.5 / 7.1 | 7 / 7 | 5.5 / -0.1 | 0.2 / -1.1 | 17 / 49 |
-| 164 | Mummy Bot (`core.mummybot`) | 2.6 | footRoll L | 0 | 3.1 / 2.2 | 2.7 / 2.6 | 5.5 / 7.2 | 7 / 7 | 5.5 / 0.8 | -2.6 / -0.5 | 14.4 / 46.6 |
-| 165 | Chad Croakley (`core.gymfrog`) | 2.6 | skinBow L | 0 | 3.1 / 2.2 | 2.8 / 2.7 | 5.5 / 7.2 | 7 / 7 | 0.4 / 2.3 | 0.6 / -0.3 | 19 / 45.8 |
-| 166 | Fenn Dustwhirl (`core.fennec`) | 2.6 | skinBow R | 0 | 3.1 / 2.2 | 2.7 / 2.7 | 5.5 / 7.2 | 7 / 7 | 4.3 / 0.2 | -1.5 / 0.5 | 17.4 / 44.5 |
-| 167 | Ser Aldous Lionmane (`core.lionheart`) | 2.5 | skinBow L | 0 | 3.1 / 2.3 | 2.6 / 2.6 | 5.5 / 7.1 | 7 / 7 | 1.9 / 4.3 | 0.5 / -1.2 | 17.1 / 47.1 |
-| 168 | Astrid Stormbrand (`core.vikingf`) | 2.4 | skinBow L | 0 | 3.1 / 2.2 | 2.7 / 2.7 | 5.5 / 7.2 | 7 / 7 | 4.9 / 1.1 | 0.4 / -1.8 | 15.9 / 47.4 |
-| 169 | Cyber Lion (`core.cyberlion`) | 2.1 | skinBow L | 0 | 3.1 / 2.2 | 2.8 / 2.7 | 5.5 / 7.2 | 7 / 7 | 1.3 / 1.9 | 0.1 / -4.2 | 17.4 / 43 |
-| 170 | Ser Castor Brightmoor (`core.celestialknight`) | 2.1 | footRoll R | 0 | 3.1 / 2.3 | 2.6 / 2.6 | 5.5 / 7.1 | 7 / 7 | 3.4 / 4.7 | -3.9 / -4.2 | 16.4 / 49.8 |
-| 171 | Flt. Lt. Ember (`core.ember`) | 1.9 | skinBow R | 0 | 3.1 / 2.2 | 2.7 / 2.7 | 5.5 / 7.2 | 7 / 7 | 2.1 / 2.4 | -0.3 / -0.2 | 12.4 / 39.8 |
-| 172 | CRT Robot (`core.crtrobot`) | 1.9 | footRoll L | 0 | 3.1 / 2.3 | 2.6 / 2.6 | 5.5 / 7.1 | 7 / 7 | 4.8 / 2 | -0.1 / -1.5 | 12 / 38.6 |
-| 173 | Puddles Backspin (`core.boxduck`) | 1.5 | skinBow L | 0 | 3.1 / 2.2 | 2.7 / 2.6 | 5.5 / 7.2 | 7 / 7 | 2.5 / 3 | -0.5 / -1.6 | 17.1 / 42 |
-| 174 | Astor Moonvale (`core.ts2wizard`) | 1.5 | footRoll L | 0 | 3.2 / 2.4 | 2.4 / 2.5 | 5.4 / 7.1 | 7 / 7 | 1.4 / 3.4 | -2.7 / -1.5 | 15.4 / 45.3 |
-| 175 | Gefr. Otto Brandt (`core.germanpara`) | 1.3 | footRoll R | 0 | 3.1 / 2.3 | 2.6 / 2.6 | 5.5 / 7.1 | 7 / 7 | 2.3 / 3.9 | -2.3 / -1.2 | 16.4 / 46.6 |
-| 176 | Newt Calloway (`core.warlord`) | 1 | skinBow L | 0 | 3.1 / 2.2 | 2.7 / 2.6 | 5.5 / 7.2 | 7 / 7 | 3.6 / 2.2 | -1 / -1.1 | 17.3 / 45.8 |
+| | **roster median** (194) | | | | 3.1 / 2.2 | 2.7 / 2.7 | 5.5 / 7.2 | 7 / 7 | 0.1 / 0 | -0.1 / -0.2 | 17 / 46.7 |
+| 1 | Cutter McCrae (`core.outlawranger`) | 81.1 | footRoll R | 0 | 3.1 / 2.2 | 2.8 / 2.7 | 5.5 / 7.2 | 7 / 7 | 0 / -81.1 | -7.3 / -9.9 | 16.6 / 48.4 |
+| 2 | Napster (`core.koala`) | 33.3 | skinBow L | 0 | 3.1 / 2.1 | 2.8 / 2.8 | 5.6 / 7.3 | 7 / 7 | -1.5 / 0.6 | 33.2 / 28.7 | 15.3 / 41.2 |
+| 3 | King Guinz (`core.penguinking`) | 32.2 | skinBow R | 0 | 3.3 / 2.6 | 2.2 / 2.3 | 5.4 / 7 | 7 / 7 | -2.6 / -1.4 | – / 32 | 20.2 / 43.7 |
+| 4 | Chesta (`core.cheetah`) | 31.5 | skinBow L | 0 | 3.1 / 2.2 | 2.7 / 2.6 | 5.5 / 7.2 | 7 / 7 | 11.1 / 20.5 | -31.6 / -23.5 | 17.4 / 44.1 |
+| 5 | Sigrun Frostmane (`core.frostvalkyrie`) | 31.4 | skinBow R | 0 | 3.1 / 2.2 | 2.8 / 2.7 | 5.5 / 7.2 | 7 / 7 | 6 / -4.4 | 17.9 / 31.2 | 17.1 / 49.5 |
+| 6 | Lien Vo (`core.vcscout`) | 28.7 | skinBow L | 0 | 3.1 / 2.2 | 2.6 / 2.6 | 5.5 / 7.2 | 7 / 7 | 3 / -0.2 | 28.6 / 26.1 | 17.5 / 48 |
+| 7 | Brother Silencio (`core.ansel`) | 24.2 | skinBow R | 0 | 3.1 / 2.3 | 2.6 / 2.6 | 5.5 / 7.1 | 7 / 7 | -1 / -0.9 | -14 / 24 | 17.3 / 47.7 |
+| 8 | Aurelio Dawnmantle (`core.sunpriest`) | 22.9 | footRoll R | 0 | 6.4 / -5.7 | -5 / 4.5 | 13.5 / -12.9 | 1.6 / 31 | -2.6 / 22.9 | -6 / -2.2 | 15.9 / 42.5 |
+| 9 | Dr. Huego Boss (`core.chameleon`) | 22.2 | skinBow R | 0 | 3.1 / 2.3 | 2.6 / 2.6 | 5.5 / 7.1 | 7 / 7 | 0 / 0.2 | -3 / -22.4 | 15.9 / 42 |
+| 10 | Master Bodhi (`core.zencapybara`) | 20.9 | skinBow L | 0 | 3.2 / 2.3 | 2.5 / 2.5 | 5.4 / 7.1 | 7 / 7 | -0.4 / 0.2 | 20.8 / -2.2 | 14.3 / 42.9 |
+| 11 | Col. Josiah Beaumont (`core.rebelcommander`) | 20.7 | skinBow R | 0 | 3.1 / 2.3 | 2.6 / 2.6 | 5.5 / 7.1 | 7 / 7 | 0.3 / 1.4 | -18 / -20.9 | 17.2 / 46.7 |
+| 12 | Botboy (`core.botboy`) | 19.5 | kneePoint R | 0 | -1.8 / -3.4 | -0.8 / 0.7 | -23.1 / -51.2 | 6 / 27.6 | 15.3 / 12.5 | 2.1 / 0.2 | 18 / 48.9 |
+| 13 | Kix Vantharr (`core.insectoidhunter`) | 19.5 | skinBow R | 0 | 3.1 / 2.1 | 2.8 / 2.7 | 5.6 / 7.2 | 7 / 7 | 0.1 / -0.7 | -9.9 / -19.7 | 16.6 / 47.6 |
+| 14 | Maximus Clucksimus (`core.gladiatorrooster`) | 18.2 | skinBow R | 0 | 3.2 / 2.5 | 2.3 / 2.4 | 5.4 / 7 | 7 / 7 | 0.4 / -0.2 | 2.7 / 18 | 17.9 / 45.8 |
+| 15 | Bricksby (`core.brickman`) | 18.2 | skinBow L | 0 | 3.1 / 2.2 | 2.7 / 2.7 | 5.5 / 7.2 | 7 / 7 | -4.9 / -4.7 | -18.3 / -5.3 | 17 / 45.5 |
+| 16 | Inspector Bigotes (`core.inspector`) | 17.5 | skinBow R | 0 | 3.1 / 2.3 | 2.6 / 2.6 | 5.5 / 7.1 | 7 / 7 | 1.9 / -0.5 | -17.4 / -17.7 | 16.9 / 48.7 |
+| 17 | Mujina (`core.facelessspirit`) | 15.3 | footRoll R | 0 | 6.3 / -5.8 | -4.9 / 4.6 | 13.5 / -12.9 | -7.8 / 25.7 | 6.9 / -15.3 | -13.9 / -12 | 15.2 / 48.2 |
+| 18 | Rocket Nutley (`core.acesquirrel`) | 14.9 | skinBow R | 0 | 3.1 / 2.3 | 2.6 / 2.6 | 5.5 / 7.1 | 7 / 7 | -0.5 / 2.1 | -11.3 / -15.1 | 17.5 / 46.8 |
+| 19 | Madame Zephyrine (`core.mystic`) | 13.9 | skinBow L | 0 | 3.2 / 2.3 | 2.4 / 2.6 | 5.4 / 7.1 | 7 / 7 | 10.1 / 1.5 | -14 / -4.3 | 16.2 / 48.4 |
+| 20 | Puddles McEnrow (`core.boxduck`) | 13.8 | skinBow L | 0 | 3.1 / 2.1 | 2.8 / 2.7 | 5.6 / 7.2 | 7 / 7 | 0.2 / 1.1 | 13.7 / 13.3 | 17.8 / 41.7 |
+| 21 | Chef Basile (`core.basile`) | 13.3 | footRoll R | 0 | 3.1 / 2.2 | 2.7 / 2.7 | 5.5 / 7.2 | 7 / 7 | 4.5 / 13.3 | -4.7 / -4.2 | 17.7 / 46.4 |
+| 22 | Capt. Elias Harrowgate (`core.unionofficer`) | 13.2 | skinBow L | 0 | 3.1 / 2.3 | 2.6 / 2.6 | 5.5 / 7.1 | 7 / 7 | 2.3 / -0.4 | -13.3 / -9.8 | 17.6 / 47.3 |
+| 23 | Ryo Snapclaw (`core.mantisshrimp`) | 13 | skinBow R | 0 | 3.2 / 2.4 | 2.4 / 2.5 | 5.4 / 7.1 | 7 / 7 | 1.8 / 0.5 | 3.8 / 12.8 | 16.3 / 46.6 |
+| 24 | Chilly Flakes (`core.snowman`) | 12.7 | kneePoint R | 0 | 5.5 / 10 | 7.9 / 3 | 13.3 / 45.2 | 7.1 / 30.9 | – / – | – / – | 14.1 / 41 |
+| 25 | Jingle Tinsel (`core.elf`) | 12.6 | skinBow L | 0 | 3.1 / 2.2 | 2.6 / 2.6 | 5.5 / 7.2 | 7 / 7 | 0.8 / -0.1 | 12.5 / 5.6 | 17.8 / 48.8 |
+| 26 | Orange Suit Engineer (`core.orangeengineer`) | 12.3 | skinBow R | 0 | 3.1 / 2.2 | 2.7 / 2.7 | 5.5 / 7.2 | 7 / 7 | 1 / 1 | 10.9 / 12.1 | 17 / 45 |
+| 27 | Baseball Robot (`core.rollerbot`) | 12.3 | kneePoint R | 0 | 5.7 / 9.9 | 7.8 / 3.2 | 13.5 / 44.1 | 7.6 / 30.3 | – / – | – / – | 14.8 / 46.4 |
+| 28 | Rio Flyguy (`core.flamingo`) | 12.2 | skinBow L | 0 | 3.1 / 2.1 | 2.9 / 2.8 | 5.6 / 7.2 | 7 / 7 | -0.2 / -0.7 | 12.1 / 10.6 | 17.6 / 49.3 |
+| 29 | Mr. Gideon Tarr (`core.firstmate`) | 12.2 | skinBow R | 0 | 3.1 / 2.2 | 2.7 / 2.7 | 5.5 / 7.2 | 7 / 7 | -0.4 / -1.1 | 5.1 / 12 | 18.3 / 45.3 |
+| 30 | Sgt. Mackie (`core.pruitt`) | 11.9 | skinBow R | 0 | 3.1 / 2.2 | 2.8 / 2.7 | 5.5 / 7.2 | 7 / 7 | -0.3 / 1 | 0.4 / 11.7 | 17.8 / 45.9 |
+| 31 | Octo Buddy (`core.octobuddy`) | 11.7 | skinBow L | 0 | 3.1 / 2.2 | 2.6 / 2.6 | 5.5 / 7.2 | 7 / 7 | -4 / 0.8 | 11.6 / 8.2 | 23.3 / 44.5 |
+| 32 | Lucius Gravitas (`core.romanforum`) | 11.7 | skinBow R | 0 | 3.1 / 2.1 | 2.8 / 2.7 | 5.6 / 7.2 | 7 / 7 | 0.6 / 0.4 | -3.3 / -11.9 | 15.9 / 42.8 |
+| 33 | Ulf Ravenshield (`core.vikingm`) | 11.5 | skinBow R | 0 | 3.1 / 2.2 | 2.7 / 2.6 | 5.5 / 7.2 | 7 / 7 | 1 / 0.9 | 9.8 / 11.3 | 17.3 / 48.5 |
+| 34 | Balam Nightclaw (`core.aztecjaguar`) | 11.3 | footRoll R | 0 | 3.1 / 2.1 | 2.8 / 2.7 | 5.6 / 7.2 | 7 / 7 | -4.6 / -11.3 | 0.5 / 0.2 | 18.1 / 45.9 |
+| 35 | The Veiled Vanguard (`core.vanguard`) | 11.2 | footRoll L | 0 | 6.4 / -5.8 | -4.9 / 4.6 | 13.5 / -13 | -3.1 / 25.6 | 11.3 / 8.7 | -1.1 / 1.5 | 18 / 47.8 |
+| 36 | Genghis Khan (`core.khan`) | 11.2 | skinBow L | 0 | 3.1 / 2.3 | 2.5 / 2.6 | 5.5 / 7.1 | 7 / 7 | 1 / 0 | -11.3 / -10.7 | 14.4 / 42.6 |
+| 37 | Dusty Ranger (`core.dustycolt`) | 11 | skinBow R | 0 | 3.1 / 2.2 | 2.7 / 2.7 | 5.5 / 7.2 | 7 / 7 | -0.4 / -1.3 | -10.4 / -11.2 | 17.7 / 45.4 |
+| 38 | Badge Burrows (`core.badgeragent`) | 11 | skinBow L | 0 | 3.1 / 2.3 | 2.6 / 2.6 | 5.5 / 7.1 | 7 / 7 | 0.9 / 0.7 | 10.9 / 9.4 | 18.1 / 47.4 |
+| 39 | Axel Gainz (`core.axolotl`) | 10.2 | skinBow L | 0 | 3.2 / 2.3 | 2.5 / 2.6 | 5.4 / 7.1 | 7 / 7 | -0.9 / -2.3 | -10.3 / 1.3 | 15.2 / 53 |
+| 40 | George S. Patton (`core.patton`) | 10.2 | skinBow R | 0 | 3.1 / 2.2 | 2.7 / 2.7 | 5.5 / 7.2 | 7 / 7 | 0.9 / 0.5 | -6.6 / -10.4 | 17 / 45.5 |
+| 41 | Ser Castor Brightmoor (`core.celestialknight`) | 10 | footRoll R | 0 | 6.3 / -5.8 | -4.9 / 4.6 | 13.5 / -13 | 3 / 30.8 | 7.5 / 10 | -0.7 / 4.3 | 16.9 / 50.2 |
+| 42 | Old Timer (`core.oldtimer`) | 9.8 | skinBow R | 0 | 3.1 / 2.2 | 2.7 / 2.7 | 5.5 / 7.2 | 7 / 7 | 0 / 0 | 6.1 / 9.6 | 17.4 / 48.8 |
+| 43 | Kato Emberline (`core.kato`) | 9.5 | skinBow R | 0 | 3.1 / 2.2 | 2.7 / 2.7 | 5.5 / 7.2 | 7 / 7 | 0.1 / -0.4 | -9.1 / -9.7 | 17.8 / 48.1 |
+| 44 | Nebka the Unwrapped (`core.ankhmummy`) | 9.2 | skinBow R | 0 | 3.1 / 2.2 | 2.6 / 2.6 | 5.5 / 7.2 | 7 / 7 | 4.2 / 1 | -1.3 / 9 | 14.9 / 46.8 |
+| 45 | Barnaby Bruin (`core.barnaby`) | 9 | skinBow L | 0 | 3.1 / 2.2 | 2.7 / 2.7 | 5.5 / 7.2 | 7 / 7 | 0.9 / 1.3 | -9.1 / -8.6 | 14.7 / 41.5 |
+| 46 | Ignatius Slagg (`core.magmajuggernaut`) | 9 | footRoll L | 0 | 3.1 / 2.1 | 2.9 / 2.8 | 5.6 / 7.2 | 7 / 7 | 9.1 / – | -0.5 / -0.8 | 17.2 / 45.7 |
+| 47 | George Washington (`core.washington`) | 8.9 | skinBow L | 0 | 3.1 / 2.2 | 2.7 / 2.7 | 5.5 / 7.2 | 7 / 7 | 0.6 / -0.2 | -9 / -8.9 | 18.3 / 47.4 |
+| 48 | Gobbles Plymouth (`core.turkeypilgrim`) | 8.2 | skinBow R | 0 | 3.1 / 2.2 | 2.7 / 2.6 | 5.5 / 7.2 | 7 / 7 | 4.6 / -0.1 | 8 / 8 | 14.3 / 46.5 |
+| 49 | Cai (`core.dale`) | 8 | skinBow R | 0 | 3.1 / 2.2 | 2.6 / 2.6 | 5.5 / 7.2 | 7 / 7 | 0 / -1.3 | 3.3 / 7.8 | 17.8 / 46.7 |
+| 50 | Cleo Groovestone (`core.afropi`) | 8 | skinBow L | 0 | 3.1 / 2.1 | 2.9 / 2.8 | 5.6 / 7.2 | 7 / 7 | 0.2 / -1.4 | -8.1 / -5 | 15.9 / 48.7 |
+| 51 | Ghosted (`core.sheetghost`) | 7.9 | kneeBow R | 0 | 6.4 / -5.7 | -5 / 4.5 | 13.5 / -12.9 | -11.3 / 25.6 | – / – | – / – | 16.3 / 48 |
+| 52 | Tik Winderly (`core.windupbot`) | 7.6 | skinBow L | 0 | 3.1 / 2.2 | 2.7 / 2.6 | 5.5 / 7.2 | 7 / 7 | -0.1 / -0.8 | 7.5 / 3 | 17.1 / 44.2 |
+| 53 | Orbo Glimmerfin (`core.fishbowlalien`) | 7.6 | skinBow L | 0 | 3.1 / 2.2 | 2.7 / 2.7 | 5.5 / 7.2 | 7 / 7 | -0.5 / -1.9 | 7.5 / 5.1 | 15.8 / 43 |
+| 54 | Ottis Crema (`core.baristaotter`) | 7.5 | skinBow L | 0 | 3.1 / 2.2 | 2.7 / 2.7 | 5.5 / 7.2 | 7 / 7 | -0.5 / -2.8 | 7.4 / 3 | 15.5 / 43 |
+| 55 | Patches (`core.hoboclown`) | 7.4 | skinBow R | 0 | 3.1 / 2 | 3 / 2.8 | 5.7 / 7.3 | 7 / 7 | 3 / 4.7 | -1.1 / -7.6 | 15.7 / 40.7 |
+| 56 | The Mechanic (`core.mechanic`) | 7.4 | skinBow R | 0 | 3.1 / 2.2 | 2.7 / 2.6 | 5.5 / 7.2 | 7 / 7 | 0 / -0.5 | -5.8 / -7.6 | 18.2 / 46.6 |
+| 57 | Sgt. Samir Haddad (`core.repguard`) | 7.4 | skinBow R | 0 | 3.1 / 2.2 | 2.6 / 2.6 | 5.5 / 7.2 | 7 / 7 | 0.6 / 0.1 | 6.1 / 7.2 | 18.5 / 45.2 |
+| 58 | Thornweaver (`core.thornweaver`) | 7 | skinBow L | 0 | 3.1 / 2.1 | 2.8 / 2.7 | 5.6 / 7.2 | 7 / 7 | -5.1 / -1.1 | 6.9 / 5.4 | 15.7 / 47.3 |
+| 59 | Benjamin Franklin (`core.franklin`) | 7 | skinBow L | 0 | 3.1 / 2.2 | 2.8 / 2.7 | 5.5 / 7.2 | 7 / 7 | 0 / -0.2 | -7.1 / -4.3 | 18.1 / 48.9 |
+| 60 | Det. Drake Montego (`core.detectiveduck`) | 6.9 | skinBow R | 0 | 3.1 / 2.3 | 2.6 / 2.6 | 5.5 / 7.1 | 7 / 7 | 1.6 / 6 | -2.3 / -7.1 | 17.5 / 44.7 |
+| 61 | Emir Tariq Falconsword (`core.emir`) | 6.9 | skinBow L | 0 | 3.1 / 2.3 | 2.6 / 2.6 | 5.5 / 7.1 | 7 / 7 | 0.1 / -0.1 | -7 / -1 | 17.1 / 47.8 |
+| 62 | Dredge Marrow (`core.abyssalhunter`) | 6.8 | skinBow R | 0 | 3.1 / 2.3 | 2.6 / 2.6 | 5.5 / 7.1 | 7 / 7 | 2.6 / 0.9 | -5.5 / -7 | 16.4 / 51 |
+| 63 | Clangers (`core.cymbalmonkey`) | 6.5 | skinBow R | 0 | 3.1 / 2.2 | 2.7 / 2.7 | 5.5 / 7.2 | 7 / 7 | 1.3 / 0.1 | -1.5 / 6.3 | 15.7 / 48.4 |
+| 64 | Kringleton (`core.santa`) | 6.5 | skinBow L | 0 | 3.1 / 2.2 | 2.6 / 2.6 | 5.5 / 7.2 | 7 / 7 | 0.5 / -0.4 | 6.4 / 6.3 | 18.5 / 46.6 |
+| 65 | Gorilla G (`core.gorillag`) | 6.4 | skinBow R | 0 | 3.1 / 2.2 | 2.6 / 2.6 | 5.5 / 7.2 | 7 / 7 | 0.1 / 1.1 | -4.1 / -6.6 | 19.9 / 44 |
+| 66 | Cyber Lion (`core.cyberlion`) | 6.3 | skinBow L | 0 | 3.1 / 2.1 | 2.8 / 2.7 | 5.6 / 7.2 | 7 / 7 | -0.3 / 0 | 6.2 / -0.5 | 18.3 / 42.8 |
+| 67 | Ollie Hooter (`core.owlsniper`) | 6.3 | skinBow L | 0 | 3.1 / 2.1 | 2.8 / 2.7 | 5.5 / 7.2 | 7 / 7 | 2.4 / 1.2 | -6.4 / 3.1 | 17.1 / 48.5 |
+| 68 | Teddy (`core.teddy`) | 6.2 | skinBow R | 0 | 3.1 / 2.3 | 2.5 / 2.6 | 5.5 / 7.1 | 7 / 7 | -0.8 / -0.3 | -4.6 / -6.4 | 19.6 / 45.4 |
+| 69 | Maestro Redcrest (`core.cardinal`) | 6.2 | skinBow L | 0 | 3.1 / 2.1 | 2.8 / 2.7 | 5.6 / 7.2 | 7 / 7 | -0.4 / -0.5 | 6.1 / -1.8 | 16.3 / 43.8 |
+| 70 | Tusk (`core.elephantwarrior`) | 6 | skinBow R | 0 | 3.1 / 2.3 | 2.6 / 2.6 | 5.5 / 7.1 | 7 / 7 | 0.6 / 0.4 | 5.1 / 5.8 | 20.4 / 43.2 |
+| 71 | Coach Hank Shelton (`core.coachtortoise`) | 6 | skinBow L | 0 | 3.1 / 2.2 | 2.7 / 2.7 | 5.5 / 7.2 | 7 / 7 | 0.4 / -0.2 | 5.9 / 5.1 | 18.6 / 43.5 |
+| 72 | Pfc. Danny Okerlund (`core.vietnamsoldier`) | 5.8 | skinBow L | 0 | 3.1 / 2.2 | 2.7 / 2.6 | 5.5 / 7.2 | 7 / 7 | 0.1 / 0.4 | 5.7 / 2.2 | 17.9 / 46.8 |
+| 73 | The Butcher (`core.butcher`) | 5.7 | skinBow L | 0 | 3.1 / 2.2 | 2.6 / 2.6 | 5.5 / 7.1 | 7 / 7 | 0.2 / -0.8 | -5.8 / -3.2 | 18.2 / 46.8 |
+| 74 | Silas Coilwhisper (`core.snakeshaman`) | 5.7 | skinBow L | 0 | 3.1 / 2.2 | 2.7 / 2.7 | 5.5 / 7.2 | 7 / 7 | 0.8 / 0.2 | -5.8 / -4.3 | 15.9 / 46.2 |
+| 75 | Tetl Stonewarden (`core.basaltguardian`) | 5.7 | skinBow L | 0 | 3.1 / 2.1 | 2.8 / 2.7 | 5.5 / 7.2 | 7 / 7 | -0.1 / 1 | 5.6 / 3.3 | 17.5 / 47.1 |
+| 76 | Doc Seraphine Vale (`core.crewmedic`) | 5.5 | skinBow L | 0 | 3.1 / 2.2 | 2.8 / 2.7 | 5.5 / 7.2 | 7 / 7 | -0.5 / -0.8 | -5.6 / -5 | 14.6 / 45.6 |
+| 77 | Fred (`core.fishyfred`) | 5.4 | skinBow L | 0 | 3.1 / 2.1 | 2.9 / 2.8 | 5.6 / 7.2 | 7 / 7 | 0.1 / 0.5 | 5.3 / 4.2 | 16.1 / 45.1 |
+| 78 | Vex Scrapjaw (`core.apexscrapper`) | 5.4 | footRoll L | 0 | 3.1 / 2.2 | 2.7 / 2.7 | 5.5 / 7.2 | 7 / 7 | 5.5 / 3 | 2.4 / 3 | 15.3 / 42.7 |
+| 79 | Sarge Tobias Crane (`core.veterancrew`) | 5.3 | skinBow R | 0 | 3.1 / 2.1 | 2.8 / 2.7 | 5.6 / 7.2 | 7 / 7 | 0.8 / 0 | -3.8 / -5.5 | 16.5 / 42.3 |
+| 80 | Buster Haymaker (`core.boxerbunny`) | 5.3 | skinBow R | 0 | 3.2 / 2.4 | 2.6 / 2.6 | 5.5 / 7.1 | 7 / 7 | 2.2 / -0.2 | -3.8 / -5.5 | 18 / 43.1 |
+| 81 | Jolly Springjack (`core.jackinthebox`) | 5.3 | skinBow R | 0 | 3.1 / 2.2 | 2.8 / 2.7 | 5.5 / 7.2 | 7 / 7 | 0.5 / 0.8 | -1.4 / 5.1 | 15.4 / 47.2 |
+| 82 | Kaiser Ironhelm (`core.gothickaiser`) | 5.3 | skinBow R | 0 | 3.1 / 2.2 | 2.7 / 2.7 | 5.5 / 7.2 | 7 / 7 | -1.3 / 1.4 | 4.6 / 5.1 | 17 / 47.5 |
+| 83 | Theodore Roosevelt (`core.roosevelt`) | 5.1 | skinBow R | 0 | 3.1 / 2.1 | 2.8 / 2.7 | 5.6 / 7.2 | 7 / 7 | -0.8 / 0.3 | -3.8 / -5.3 | 18 / 47.9 |
+| 84 | Themba Ironspear (`core.zuluwarrior`) | 4.9 | skinBow R | 0 | 3.1 / 2.2 | 2.7 / 2.7 | 5.5 / 7.2 | 7 / 7 | -1.6 / 0.9 | 3.1 / 4.7 | 20 / 46.1 |
+| 85 | Albert Einstein (`core.einstein`) | 4.9 | skinBow R | 0 | 3.1 / 2.2 | 2.6 / 2.6 | 5.5 / 7.2 | 7 / 7 | -1 / -0.9 | 4 / 4.7 | 17.5 / 48.4 |
+| 86 | Boogie Tuskworth (`core.warthog`) | 4.8 | skinBow L | 0 | 3.1 / 2.2 | 2.8 / 2.7 | 5.5 / 7.2 | 7 / 7 | 0.4 / 0.3 | -4.9 / -1.7 | 19.9 / 43 |
+| 87 | Rollo Splitworth (`core.hyena`) | 4.7 | skinBow R | 0 | 3.1 / 2.2 | 2.7 / 2.7 | 5.5 / 7.2 | 7 / 7 | -3 / 1.2 | -2.3 / -4.9 | 18.3 / 42.5 |
+| 88 | Scary Larry (`core.larry`) | 4.7 | skinBow R | 0 | 3.1 / 2.3 | 2.6 / 2.6 | 5.5 / 7.1 | 7 / 7 | -0.7 / -0.6 | 4 / 4.5 | 13.3 / 45.7 |
+| 89 | George Michael (`core.bananaman`) | 4.7 | skinBow L | 0 | 3.1 / 2.2 | 2.7 / 2.7 | 5.5 / 7.2 | 7 / 7 | 0.4 / -1.9 | 4.6 / 2 | 17.1 / 49.1 |
+| 90 | Space Marine (`core.spacemarine`) | 4.6 | skinBow L | 0 | 3.1 / 2.2 | 2.7 / 2.7 | 5.5 / 7.2 | 7 / 7 | 1.7 / 0.1 | -4.7 / 1.1 | 18.3 / 43.2 |
+| 91 | Mags Petrov (`core.crewquartermaster`) | 4.6 | footRoll L | 0 | 3.1 / 2.2 | 2.8 / 2.7 | 5.5 / 7.2 | 7 / 7 | -4.5 / -2.2 | -1.9 / -0.4 | 16.3 / 47.4 |
+| 92 | Tag Malone (`core.graffitiraccoon`) | 4.6 | skinBow L | 0 | 3.1 / 2.3 | 2.6 / 2.6 | 5.5 / 7.1 | 7 / 7 | 0.1 / -0.2 | -4.7 / 2.7 | 19.3 / 43 |
+| 93 | Hazel Hexley (`core.witch`) | 4.6 | skinBow L | 0 | 3.1 / 2.1 | 2.8 / 2.7 | 5.6 / 7.2 | 7 / 7 | 0.1 / 0.2 | 4.5 / 3.5 | 14 / 48.9 |
+| 94 | Julius Caesar (`core.caesar`) | 4.4 | footRoll R | 0 | 3.1 / 2.2 | 2.7 / 2.7 | 5.5 / 7.2 | 7 / 7 | 1.4 / -4.4 | 2.8 / -0.2 | 17.9 / 49.9 |
+| 95 | Winston Churchill (`core.churchill`) | 4.4 | skinBow R | 0 | 3.1 / 2.3 | 2.6 / 2.6 | 5.5 / 7.1 | 7 / 7 | -0.1 / 0.2 | -4.3 / -4.6 | 17.7 / 48.5 |
+| 96 | Sully (`core.rustyhustler`) | 4.4 | skinBow R | 0 | 3.1 / 2.1 | 2.8 / 2.7 | 5.6 / 7.2 | 7 / 7 | 0.1 / 0.5 | 3.9 / 4.2 | 14.8 / 44.2 |
+| 97 | Rourke (`core.rourke`) | 4.3 | skinBow R | 0 | 3.1 / 2.2 | 2.8 / 2.7 | 5.5 / 7.2 | 7 / 7 | -0.8 / 0 | 0.1 / -4.5 | 16.9 / 47.1 |
+| 98 | Hopsworth Eggleton (`core.easterbunny`) | 4.3 | skinBow R | 0 | 3.1 / 2.2 | 2.8 / 2.7 | 5.5 / 7.2 | 7 / 7 | 1.3 / -0.5 | 2.5 / 4.1 | 14 / 47.7 |
+| 99 | Cpl. Tinwhistle (`core.toysoldier`) | 4.1 | skinBow L | 0 | 3.1 / 2.3 | 2.5 / 2.5 | 5.5 / 7.1 | 7 / 7 | 0.5 / -0.4 | -4.2 / -1.5 | 15.6 / 44.4 |
+| 100 | Quartzanox (`core.crystalalien`) | 4.1 | skinBow L | 0 | 3.1 / 2.1 | 2.8 / 2.7 | 5.5 / 7.2 | 7 / 7 | -2.9 / -0.8 | -4.2 / -3.5 | 16.4 / 48.1 |
+| 101 | Freaky Frida (`core.frida`) | 3.9 | skinBow L | 0 | 3.1 / 2.2 | 2.7 / 2.7 | 5.5 / 7.2 | 7 / 7 | -0.2 / -1 | 3.8 / 0 | 14.3 / 47.4 |
+| 102 | Biker Gang Girl (`core.bikergirl`) | 3.9 | skinBow R | 0 | 3.1 / 2.1 | 2.8 / 2.7 | 5.5 / 7.2 | 7 / 7 | 0.2 / 0.2 | 2 / 3.7 | 15.6 / 47 |
+| 103 | Rowdy Gnashes (`core.tasmaniandevil`) | 3.9 | skinBow L | 0 | 3.1 / 2.2 | 2.6 / 2.6 | 5.5 / 7.2 | 7 / 7 | -0.2 / -0.1 | 3.8 / 2.9 | 22.6 / 44.3 |
+| 104 | Bronzer (`core.bronzer`) | 3.8 | skinBow L | 0 | 3.1 / 2.2 | 2.6 / 2.6 | 5.5 / 7.2 | 7 / 7 | 0.4 / 0.4 | 3.7 / -2.5 | 15.6 / 45.7 |
+| 105 | Ser Godric Vale (`core.templar`) | 3.8 | skinBow L | 0 | 3.2 / 2.4 | 2.4 / 2.4 | 5.4 / 7.1 | 7 / 7 | -0.2 / 1.2 | 3.7 / 0.5 | 18.1 / 48 |
+| 106 | Grandpa Chains (`core.grandpachains`) | 3.7 | skinBow R | 0 | 3.1 / 2.2 | 2.7 / 2.7 | 5.5 / 7.2 | 7 / 7 | 1.2 / 1 | -0.3 / -3.9 | 16.3 / 49.4 |
+| 107 | Hazmat Joe (`core.hazmat`) | 3.7 | skinBow R | 0 | 3.1 / 2.1 | 2.8 / 2.7 | 5.6 / 7.2 | 7 / 7 | 0.1 / 1.3 | 3.3 / 3.5 | 16.5 / 48.5 |
+| 108 | DJ L-Voltage (`core.synthwaveeel`) | 3.7 | skinBow L | 0 | 3.1 / 2.1 | 3 / 2.8 | 5.6 / 7.2 | 7 / 7 | -2 / -0.6 | -3.8 / 1.2 | 21.5 / 39.8 |
+| 109 | Boglurker (`core.boglurker`) | 3.6 | skinBow R | 0 | 3.1 / 2.2 | 2.7 / 2.7 | 5.5 / 7.2 | 7 / 7 | – / – | 0.6 / 3.4 | 16.9 / 44.2 |
+| 110 | Field Medic Automaton (`core.medicautomaton`) | 3.6 | skinBow R | 0 | 3.1 / 2.1 | 2.8 / 2.7 | 5.6 / 7.2 | 7 / 7 | 0 / 0 | 2.4 / 3.4 | 16.8 / 44.5 |
+| 111 | Slugger Boltsworth (`core.baseballbot`) | 3.6 | footRoll L | 0 | 3.1 / 2.1 | 2.8 / 2.7 | 5.5 / 7.2 | 7 / 7 | 3.7 / 0.8 | 1.2 / -1.4 | 19.5 / 47.8 |
+| 112 | Toshiro Greyfang (`core.greyfang`) | 3.5 | skinBow L | 0 | 3.1 / 2.3 | 2.6 / 2.6 | 5.5 / 7.1 | 7 / 7 | 0.9 / 0.7 | 3.4 / -0.5 | 16.4 / 41.7 |
+| 113 | Abraham Lincoln (`core.abe`) | 3.5 | skinBow L | 0 | 3.1 / 2.2 | 2.7 / 2.6 | 5.5 / 7.2 | 7 / 7 | 0.8 / 0.2 | 3.4 / 0 | 17.9 / 47.9 |
+| 114 | Dusty Orebeck (`core.spaceminer`) | 3.5 | skinBow R | 0 | 3.1 / 2.1 | 2.8 / 2.7 | 5.5 / 7.2 | 7 / 7 | -1.9 / -0.6 | -0.9 / -3.7 | 16 / 48 |
+| 115 | Flt. Lt. Ember (`core.ember`) | 3.4 | skinBow R | 0 | 3.1 / 2.2 | 2.7 / 2.7 | 5.5 / 7.2 | 7 / 7 | 0.8 / -0.3 | -2.7 / -3.6 | 16.8 / 47 |
+| 116 | Pharaoh Mummy Warrior (`core.pharaoh`) | 3.3 | skinBow L | 0 | 3.1 / 2.2 | 2.7 / 2.6 | 5.5 / 7.2 | 7 / 7 | 0.3 / -2.5 | -3.4 / -2.5 | 16.2 / 45.7 |
+| 117 | Imperial Guard (`core.imperialguard`) | 3.3 | skinBow L | 0 | 3.1 / 2.3 | 2.5 / 2.5 | 5.5 / 7.1 | 7 / 7 | 0.2 / 0 | 3.2 / -1.5 | 18.4 / 49.7 |
+| 118 | Vesper Quill (`core.crewalchemist`) | 3.3 | skinBow R | 0 | 3.1 / 2.2 | 2.7 / 2.7 | 5.5 / 7.2 | 7 / 7 | 1.9 / -1 | -1.9 / -3.5 | 14.3 / 49 |
+| 119 | Punkin (`core.punkin`) | 3.2 | skinBow L | 0 | 3.1 / 2.2 | 2.6 / 2.6 | 5.5 / 7.2 | 7 / 7 | 0.3 / 1 | 3.1 / 1.7 | 16.1 / 48.7 |
+| 120 | Scarlet Brinewell (`core.femalepirate`) | 3.2 | footRoll L | 0 | 3.1 / 2.2 | 2.7 / 2.7 | 5.5 / 7.2 | 7 / 7 | -3.1 / 2.1 | 0.6 / -2.3 | 15.4 / 46.8 |
+| 121 | Grimspire (`core.gargoyle`) | 3.2 | skinBow L | 0 | 3.1 / 2.2 | 2.6 / 2.6 | 5.5 / 7.2 | 7 / 7 | -0.7 / -0.5 | 3.1 / -0.6 | 19.1 / 47.8 |
+| 122 | Dapper Dan (`core.dapper`) | 3.1 | skinBow L | 0 | 3.1 / 2.2 | 2.7 / 2.7 | 5.5 / 7.2 | 7 / 7 | 0.5 / -2.4 | -3.2 / 0.5 | 15.4 / 45.3 |
+| 123 | Anoobys (`core.anubis`) | 3.1 | footRoll L | 0 | 3.1 / 2.2 | 2.7 / 2.6 | 5.5 / 7.2 | 7 / 7 | 3.2 / 0.5 | -2.3 / -2 | 17.7 / 45.2 |
+| 124 | T-350 (`core.t350`) | 3 | footRoll R | 0 | 3.1 / 2.1 | 2.8 / 2.7 | 5.5 / 7.2 | 7 / 7 | 2.5 / -3 | -1.2 / 0.2 | 16.3 / 47.6 |
+| 125 | Spacewalker (`core.astronaut`) | 3 | skinBow L | 0 | 3.1 / 2.1 | 2.9 / 2.8 | 5.6 / 7.2 | 7 / 7 | 0.9 / 0 | 2.9 / 2.5 | 17.4 / 46.4 |
+| 126 | Clio Everwhen (`core.timetraveler`) | 2.9 | skinBow R | 0 | 3.1 / 2.1 | 2.8 / 2.7 | 5.6 / 7.2 | 7 / 7 | 2.2 / 0.9 | -1.1 / -3.1 | 15.3 / 46.9 |
+| 127 | Sterling Purrcival (`core.tuxedocat`) | 2.9 | skinBow L | 0 | 3.1 / 2.2 | 2.6 / 2.7 | 5.5 / 7.2 | 7 / 7 | 1.2 / 0.2 | 2.8 / 1.4 | 17.5 / 45.2 |
+| 128 | Pvt. Hank Dowling (`core.usgrunt`) | 2.9 | skinBow R | 0 | 3.1 / 2.2 | 2.8 / 2.7 | 5.5 / 7.2 | 7 / 7 | 0.1 / -0.8 | 2.2 / 2.7 | 17.5 / 48 |
+| 129 | Astrid Stormbrand (`core.vikingf`) | 2.9 | skinBow L | 0 | 3.1 / 2.1 | 2.8 / 2.7 | 5.5 / 7.2 | 7 / 7 | 0.7 / 1.3 | -3 / -3.1 | 16.5 / 47.4 |
+| 130 | Cap'n Ezra Blackwake (`core.piratecaptain`) | 2.9 | skinBow L | 0 | 3.1 / 2.2 | 2.7 / 2.7 | 5.5 / 7.2 | 7 / 7 | 0.2 / -0.1 | 2.8 / 1 | 16.6 / 44.9 |
+| 131 | Cool Hands Rex (`core.trex`) | 2.8 | skinBow R | 0 | 3.3 / 2.6 | 2.3 / 2.3 | 5.4 / 7 | 7 / 7 | -0.2 / -0.2 | 2 / -3 | 15.8 / 46.5 |
+| 132 | Chompers McFinn (`core.wackyshark`) | 2.8 | skinBow R | 0 | 3.1 / 2.2 | 2.6 / 2.6 | 5.5 / 7.2 | 7 / 7 | -1.2 / -0.9 | -1.7 / -3 | 22.4 / 43.9 |
+| 133 | Rufus Baboom (`core.baboon`) | 2.8 | skinBow L | 0 | 3.1 / 2.1 | 2.8 / 2.7 | 5.6 / 7.2 | 7 / 7 | -0.1 / -1.5 | 2.7 / 1 | 17.1 / 42.5 |
+| 134 | Blix Orrin (`core.crewalien`) | 2.8 | skinBow R | 0 | 3.1 / 2.2 | 2.8 / 2.7 | 5.5 / 7.2 | 7 / 7 | 0 / -0.2 | -1.7 / 2.6 | 15.8 / 47.5 |
+| 135 | Lancer Mei (`core.mei`) | 2.6 | skinBow L | 0 | 3.1 / 2.2 | 2.7 / 2.7 | 5.5 / 7.2 | 7 / 7 | -0.3 / -0.9 | -2.7 / -1.9 | 16.1 / 48.6 |
+| 136 | Fuse Hollister (`core.crewdemolitions`) | 2.6 | skinBow L | 0 | 3.1 / 2.2 | 2.7 / 2.7 | 5.5 / 7.2 | 7 / 7 | -0.2 / -0.3 | 2.5 / 0.2 | 17.4 / 46.6 |
+| 137 | Gears Okafor (`core.crewmechanic`) | 2.6 | skinBow L | 0 | 3.1 / 2.2 | 2.7 / 2.6 | 5.5 / 7.2 | 7 / 7 | -1.3 / 0.1 | -2.7 / -2.3 | 16.9 / 40.7 |
+| 138 | Decimus Stonejaw (`core.gladiator`) | 2.6 | footRoll L | 0 | 3.1 / 2.1 | 2.8 / 2.7 | 5.6 / 7.2 | 7 / 7 | -2.5 / 1.4 | -0.9 / 1.1 | 17.5 / 45.7 |
+| 139 | Astor Moonvale (`core.ts2wizard`) | 2.5 | skinBow R | 0 | 3.1 / 2.3 | 2.5 / 2.5 | 5.5 / 7.1 | 7 / 7 | 1.2 / 0.5 | 0.9 / -2.7 | 16 / 45.1 |
+| 140 | Gefr. Otto Brandt (`core.germanpara`) | 2.5 | skinBow R | 0 | 3.1 / 2.2 | 2.7 / 2.7 | 5.5 / 7.2 | 7 / 7 | 0.4 / 0.5 | -1.5 / -2.7 | 17.1 / 46.5 |
+| 141 | Kesi Tallgrass (`core.lionsuit`) | 2.4 | footRoll R | 0 | 3.1 / 2.3 | 2.6 / 2.6 | 5.5 / 7.1 | 7 / 7 | -0.2 / -2.4 | -0.4 / 0 | 16.1 / 46 |
+| 142 | Pvt. Plastic (`core.greenarmy`) | 2.4 | skinBow R | 0 | 3.1 / 2.2 | 2.7 / 2.7 | 5.5 / 7.2 | 7 / 7 | -0.7 / 0.2 | -1.5 / -2.6 | 18.6 / 46.9 |
+| 143 | Polly (`core.ragdoll`) | 2.4 | skinBow R | 0 | 3.1 / 2.2 | 2.7 / 2.6 | 5.5 / 7.2 | 7 / 7 | 1.6 / -0.4 | -1.9 / 2.2 | 16.7 / 49 |
+| 144 | Ziggy Bananas (`core.chimp`) | 2.4 | skinBow L | 0 | 3.1 / 2.3 | 2.6 / 2.6 | 5.5 / 7.1 | 7 / 7 | -0.1 / -0.2 | -2.5 / -0.2 | 17.9 / 48.9 |
+| 145 | Ser Aurelian Dawnshield (`core.paladin`) | 2.4 | skinBow L | 0 | 3.1 / 2.3 | 2.6 / 2.6 | 5.5 / 7.1 | 7 / 7 | -0.6 / -0.9 | 2.3 / -1.5 | 17.2 / 48 |
+| 146 | Rocco Tickwell (`core.crewk9`) | 2.3 | skinBow L | 0 | 3.1 / 2.2 | 2.6 / 2.6 | 5.5 / 7.2 | 7 / 7 | 0.2 / -0.3 | 2.2 / 0.9 | 17.5 / 47.5 |
+| 147 | Ser Aldous Lionmane (`core.lionheart`) | 2.3 | skinBow R | 0 | 3.1 / 2.2 | 2.7 / 2.6 | 5.5 / 7.2 | 7 / 7 | 0.4 / -0.2 | 1.1 / 2.1 | 18.2 / 47.3 |
+| 148 | Rad Rootley (`core.radishman`) | 2.2 | skinBow R | 0 | 3.1 / 2.1 | 2.8 / 2.7 | 5.6 / 7.2 | 7 / 7 | -0.1 / -1 | 0.7 / 2 | 12.1 / 49 |
+| 149 | Nova Kade (`core.crewcyborg`) | 2.2 | skinBow R | 0 | 3.1 / 2.1 | 2.8 / 2.7 | 5.6 / 7.2 | 7 / 7 | 0.2 / -0.8 | 0.4 / -2.4 | 14.8 / 48.1 |
+| 150 | Wren Halloway (`core.crewrecon`) | 2.2 | skinBow L | 0 | 3.1 / 2.2 | 2.8 / 2.7 | 5.5 / 7.2 | 7 / 7 | -0.4 / 0.4 | -2.3 / -2.4 | 16.7 / 47.4 |
+| 151 | CRT Robot (`core.crtrobot`) | 2.1 | footRoll L | 0 | 3.1 / 2.2 | 2.7 / 2.6 | 5.5 / 7.2 | 7 / 7 | -2 / 0 | 0.7 / 1.5 | 12.2 / 38.5 |
+| 152 | Seetah J. Chloth (`core.seetah`) | 2.1 | footRoll L | 0 | 3.1 / 2.1 | 2.8 / 2.7 | 5.5 / 7.2 | 7 / 7 | -2 / -0.5 | -0.2 / -0.1 | 15.7 / 46.4 |
+| 153 | Valeria Sandstorm (`core.gladiatrix`) | 2.1 | skinBow R | 0 | 3.1 / 2.1 | 2.8 / 2.7 | 5.6 / 7.2 | 7 / 7 | -1.1 / 1.6 | -0.2 / -2.3 | 16.5 / 47.8 |
+| 154 | Kenji (`core.resolvesoldier`) | 2 | skinBow L | 0 | 3.1 / 2.2 | 2.7 / 2.7 | 5.5 / 7.2 | 7 / 7 | 0 / -0.5 | -2.1 / 0.5 | 16.3 / 45.7 |
+| 155 | Dex Calloway (`core.crewgunslinger`) | 2 | footRoll R | 0 | 3.1 / 2.2 | 2.6 / 2.6 | 5.5 / 7.2 | 7 / 7 | -1.2 / 2 | -1.5 / 0.7 | 17.9 / 48.7 |
+| 156 | Lyra Vantis (`core.crewchronomage`) | 2 | skinBow L | 0 | 3.1 / 2.1 | 2.8 / 2.7 | 5.6 / 7.2 | 7 / 7 | -0.6 / -0.5 | -2.1 / -1.1 | 15.4 / 46.4 |
+| 157 | Pip Quickfoot (`core.harecourier`) | 2 | footRoll R | 0 | 3.1 / 2.1 | 2.8 / 2.7 | 5.6 / 7.2 | 7 / 7 | 1.2 / 2 | -1.1 / -0.8 | 13.9 / 44.9 |
+| 158 | Count Bonesworth (`core.bonesworth`) | 1.9 | footRoll L | 0 | 3.1 / 2.2 | 2.7 / 2.7 | 5.5 / 7.2 | 7 / 7 | 2 / 0.8 | 0.6 / 0 | 16.9 / 49.3 |
+| 159 | Shiba (`core.shiba`) | 1.9 | skinBow R | 0 | 3.1 / 2.2 | 2.7 / 2.7 | 5.5 / 7.2 | 7 / 7 | -0.5 / -0.7 | 0.6 / 1.7 | 15.8 / 47.5 |
+| 160 | Swisha Sweets (`core.hoopsafro`) | 1.9 | footRoll R | 0 | 3.1 / 2.2 | 2.8 / 2.7 | 5.5 / 7.2 | 7 / 7 | 0.9 / 1.9 | 1.5 / 0.6 | 17.7 / 48.7 |
+| 161 | Bandit (`core.bandit`) | 1.8 | skinBow L | 0 | 3.2 / 2.3 | 2.5 / 2.5 | 5.4 / 7.1 | 7 / 7 | 0.6 / -1.1 | 1.7 / -1 | 16.5 / 44.1 |
+| 162 | Zorp Gleebix (`core.abnormalalien`) | 1.8 | skinBow L | 0 | 3.1 / 2.2 | 2.8 / 2.7 | 5.5 / 7.2 | 7 / 7 | 0.2 / -0.4 | 1.7 / -0.8 | 16.7 / 49 |
+| 163 | Cousin Spangle (`core.unclesam`) | 1.8 | skinBow L | 0 | 3.1 / 2.2 | 2.7 / 2.7 | 5.5 / 7.2 | 7 / 7 | 0.6 / -0.6 | -1.9 / -0.2 | 16.8 / 47.6 |
+| 164 | Chad Ribbington (`core.gymfrog`) | 1.7 | skinBow L | 0 | 3.1 / 2.1 | 2.8 / 2.7 | 5.6 / 7.2 | 7 / 7 | -0.2 / -1.4 | 1.6 / 0.6 | 20.6 / 45.3 |
+| 165 | Shaka Mpande (`core.shaka`) | 1.7 | footRoll R | 0 | 3.1 / 2.2 | 2.7 / 2.7 | 5.5 / 7.2 | 7 / 7 | -1.4 / -1.7 | -1.7 / -1.5 | 18.6 / 44.5 |
+| 166 | Ace Featherstone (`core.eagleace`) | 1.7 | skinBow L | 0 | 3.1 / 2.2 | 2.7 / 2.7 | 5.5 / 7.2 | 7 / 7 | -0.8 / -0.1 | -1.8 / -1.3 | 17.9 / 43.4 |
+| 167 | Nikola Tesla (`core.tesla`) | 1.7 | skinBow L | 0 | 3.1 / 2.3 | 2.6 / 2.6 | 5.5 / 7.1 | 7 / 7 | 1.2 / 0 | -1.8 / -0.2 | 16.6 / 49.2 |
+| 168 | Pink Mantis (`core.pinkalien`) | 1.6 | footRoll R | 0 | 3.1 / 2.3 | 2.6 / 2.6 | 5.5 / 7.1 | 7 / 7 | -0.4 / -1.6 | -0.2 / 0.2 | 17 / 48.5 |
+| 169 | Juno Hartwell (`core.crewpilot`) | 1.6 | skinBow R | 0 | 3.1 / 2.2 | 2.7 / 2.7 | 5.5 / 7.2 | 7 / 7 | -1.1 / -0.7 | 0.1 / -1.8 | 13.8 / 48.6 |
+| 170 | The Pale Stranger (`core.stranger`) | 1.6 | skinBow R | 0 | 3.1 / 2.2 | 2.7 / 2.7 | 5.5 / 7.2 | 7 / 7 | 0.2 / 0.9 | -0.1 / -1.8 | 17.4 / 48.1 |
+| 171 | D-Newts (`core.warlord`) | 1.5 | skinBow R | 0 | 3.1 / 2.2 | 2.7 / 2.7 | 5.5 / 7.2 | 7 / 7 | 0.1 / 0.3 | 0.4 / 1.3 | 17.9 / 45.5 |
+| 172 | Ryker Voss (`core.merc`) | 1.5 | skinBow R | 0 | 3.1 / 2.2 | 2.7 / 2.7 | 5.5 / 7.2 | 7 / 7 | 0.2 / 0.1 | 1 / -1.7 | 17.2 / 45.1 |
+| 173 | Elder Tomo (`core.elder`) | 1.4 | skinBow L | 0 | 3.1 / 2.2 | 2.7 / 2.7 | 5.5 / 7.2 | 7 / 7 | 0.2 / 0 | 1.3 / 0.3 | 17.4 / 48.7 |
+| 174 | Talon Skycrest (`core.eagleclan`) | 1.4 | footRoll R | 0 | 3.1 / 2.2 | 2.7 / 2.7 | 5.5 / 7.2 | 7 / 7 | -0.9 / 1.4 | 0.1 / 0.2 | 18.3 / 49.7 |
+| 175 | Corvin Blackquill (`core.ravennoir`) | 1.4 | skinBow R | 0 | 3.1 / 2.2 | 2.7 / 2.7 | 5.5 / 7.2 | 7 / 7 | -0.6 / 0.5 | 0.7 / 1.2 | 17.2 / 48.9 |
+| 176 | Lt. Percival Thornbury (`core.royalengineer`) | 1.4 | skinBow R | 0 | 3.1 / 2.3 | 2.6 / 2.6 | 5.5 / 7.1 | 7 / 7 | 0.2 / 0 | -0.2 / -1.6 | 16.5 / 48.8 |
+| 177 | Iron Knight (`core.knight`) | 1.3 | footRoll R | 0 | 3.1 / 2.3 | 2.6 / 2.6 | 5.5 / 7.1 | 7 / 7 | -0.6 / 1.3 | -0.8 / -0.7 | 17.7 / 48.8 |
+| 178 | Goblina (`core.grizzelda`) | 1.3 | footRoll R | 0 | 3.1 / 2.2 | 2.7 / 2.7 | 5.5 / 7.2 | 7 / 7 | -0.3 / 1.3 | -1.1 / -1.2 | 14 / 43.9 |
+| 179 | Dog Tag Doyle (`core.undeadsoldier`) | 1.3 | skinBow R | 0 | 3.1 / 2.1 | 2.8 / 2.7 | 5.5 / 7.2 | 7 / 7 | 0.1 / 0.2 | 0.1 / -1.5 | 15.1 / 45.9 |
+| 180 | Starfarer (`core.darkastronaut`) | 1.2 | skinBow R | 0 | 3.1 / 2.2 | 2.8 / 2.7 | 5.5 / 7.2 | 7 / 7 | 0.3 / 0.2 | 0.1 / -1.4 | 16 / 43.4 |
+| 181 | Flicker (`core.crewphase`) | 1.1 | skinBow R | 0 | 3.1 / 2.2 | 2.7 / 2.7 | 5.5 / 7.2 | 7 / 7 | 0.1 / -0.6 | -1 / -1.3 | 15.7 / 49.7 |
+| 182 | El Gato Mysterio (`core.whitetiger`) | 1.1 | footRoll R | 0 | 3.1 / 2.2 | 2.6 / 2.6 | 5.5 / 7.2 | 7 / 7 | 0.3 / 1.1 | 0.5 / 0.6 | 17.8 / 45.2 |
+| 183 | Crushinator 4000 (`core.crushinator`) | 1.1 | skinBow R | 0 | 3.1 / 2.1 | 2.8 / 2.7 | 5.6 / 7.2 | 7 / 7 | 0.1 / 0 | 0.8 / 0.9 | 17.5 / 45.5 |
+| 184 | Gorgle (`core.gorgle`) | 1 | skinBow L | 0 | 3.1 / 2.1 | 2.9 / 2.8 | 5.6 / 7.2 | 7 / 7 | 0.7 / 0.4 | 0.9 / -0.9 | 18 / 48.7 |
+| 185 | Deuce Droopwell (`core.blobfish`) | 1 | skinBow L | 0 | 3.2 / 2.4 | 2.6 / 2.7 | 5.5 / 7.1 | 7 / 7 | -0.2 / 0.2 | -1.1 / 0.2 | 16.2 / 42.1 |
+| 186 | Fenn (`core.fennec`) | 0.9 | footRoll R | 0 | 3.1 / 2.2 | 2.7 / 2.7 | 5.5 / 7.2 | 7 / 7 | -0.1 / 0.9 | -0.2 / -0.9 | 18.3 / 44.3 |
+| 187 | Sgt. Mickey Callahan (`core.paratrooper`) | 0.9 | skinBow R | 0 | 3.1 / 2.2 | 2.7 / 2.7 | 5.5 / 7.2 | 7 / 7 | 0.1 / 0.6 | -0.1 / -1.1 | 15.8 / 45 |
+| 188 | Ricochet (`core.ricochet`) | 0.8 | footRoll R | 0 | 3.1 / 2.2 | 2.8 / 2.7 | 5.5 / 7.2 | 7 / 7 | 0.4 / -0.8 | 0.4 / 0.1 | 17.2 / 45.7 |
+| 189 | Emerald Robot (`core.emeraldrobot`) | 0.8 | skinBow L | 0 | 3.1 / 2.2 | 2.7 / 2.7 | 5.5 / 7.2 | 7 / 7 | -0.1 / 0.7 | -0.9 / -0.5 | 19.1 / 48.8 |
+| 190 | Mummy Bot (`core.mummybot`) | 0.7 | skinBow L | 0 | 3.1 / 2.2 | 2.6 / 2.6 | 5.5 / 7.2 | 7 / 7 | 0.2 / 0.2 | -0.8 / -0.1 | 17 / 47.8 |
+| 191 | Stealth Operative (`core.stealthop`) | 0.7 | skinBow R | 0 | 3.1 / 2.2 | 2.7 / 2.7 | 5.5 / 7.2 | 7 / 7 | -0.1 / -0.1 | 0.5 / -0.9 | 15.9 / 48 |
+| 192 | Azure Sentinel (`core.azuresentinel`) | 0.6 | skinBow R | 0 | 3.1 / 2.2 | 2.7 / 2.7 | 5.5 / 7.2 | 7 / 7 | -0.3 / -0.2 | 0.3 / 0.4 | 16.2 / 44.6 |
+| 193 | The Visitor (`core.visitor`) | 0.5 | skinBow R | 0 | 3.1 / 2.2 | 2.6 / 2.6 | 5.5 / 7.2 | 7 / 7 | -0.2 / -0.1 | -0.4 / 0.3 | 15.1 / 47 |
+| 194 | Croakley (`core.croakley`) | 0.4 | footRoll L | 0 | 3.1 / 2.2 | 2.7 / 2.7 | 5.5 / 7.2 | 7 / 7 | -0.3 / -0.1 | -0.2 / -0.3 | 18.1 / 44.1 |
 <!-- /limb-table -->
