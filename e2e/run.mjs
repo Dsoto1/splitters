@@ -7165,26 +7165,69 @@ async function ipadFlow(browser) {
   await highTargetFailure(browser);
 }
 
-/** The meshes the next frame draws, those whose material isn't ready, and where the camera is (read while Babylon has the list). */
-function activeMeshes(page) {
-  return page.evaluate(() => new Promise((done) => {
+/**
+ * The meshes the next frame draws, those whose material isn't ready, and where the camera is (read while Babylon has
+ * the list). `keep`: the list is also kept on the page as `window[keep]` (the meshes themselves, for drawnStill).
+ * Null if no frame is drawn within `ms`.
+ */
+function activeMeshes(page, keep = null, ms = T(60000)) {
+  return pageEvents(page, page.evaluate(([keep, ms]) => new Promise((done) => {
+    const scene = window.__cs.view.scene;
+    const timer = setTimeout(() => (scene.onAfterActiveMeshesEvaluationObservable.remove(obs), done(null)), ms);
+    const obs = scene.onAfterActiveMeshesEvaluationObservable.addOnce(() => {
+      clearTimeout(timer);
+      const a = scene.getActiveMeshes();
+      const cam = scene.activeCamera;
+      const list = Array.from({ length: a.length }, (_, i) => a.data[i]);
+      if (keep) window[keep] = list;
+      const unready = list.filter((m) => m.material && !m.material.isReady(m)).map((m) => m.name);
+      done({ n: list.length, unready: unready.length, cam: cam ? [cam.globalPosition.x, cam.globalPosition.y, cam.globalPosition.z].map((v) => Math.round(v)).join(',') + ' ' + JSON.stringify(cam.getForwardRay(1).direction.asArray().map((v) => +v.toFixed(2))) : '' });
+    });
+  }), [keep, ms]));
+}
+
+/**
+ * `read` (a page.evaluate), its error naming what the page did since `watchPage` (a navigation, a crash): CI's
+ * "Execution context was destroyed" in this flow (run 46935616412, attempt 1) came with no word of either.
+ */
+function pageEvents(page, read) {
+  return read.catch((e) => {
+    e.message += ` (the page meanwhile: ${page.__events?.length ? page.__events.join(' | ') : 'no navigation or crash seen'})`;
+    throw e;
+  });
+}
+
+/** Note each navigation of the page's main frame and a crash, with the time (pageEvents names them). */
+function watchPage(page) {
+  page.__events = [];
+  const t0 = Date.now();
+  const at = () => `${Math.round((Date.now() - t0) / 1000)} s`;
+  page.on('framenavigated', (f) => f === page.mainFrame() && page.__events.push(`navigated to ${f.url()} at ${at()}`));
+  page.on('crash', () => page.__events.push(`crashed at ${at()}`));
+}
+
+/**
+ * Of the meshes a frame drew when `window[keep]` was taken (activeMeshes) that are still in the scene, how many the
+ * next frame draws, and the names of those it doesn't (hidden, switched off or culled count as not drawn). Meshes
+ * disposed since (the start's warm-up copies, drawn out of sight until a slow page finishes them: GameView.prewarm)
+ * aren't the scene's to lose.
+ */
+function drawnStill(page, keep) {
+  return pageEvents(page, page.evaluate((keep) => new Promise((done) => {
     const scene = window.__cs.view.scene;
     scene.onAfterActiveMeshesEvaluationObservable.addOnce(() => {
       const a = scene.getActiveMeshes();
-      const cam = scene.activeCamera;
-      const unready = [];
-      for (let i = 0; i < a.length; i++) {
-        const m = a.data[i];
-        if (m.material && !m.material.isReady(m)) unready.push(m.name);
-      }
-      done({ n: a.length, unready: unready.length, cam: cam ? [cam.globalPosition.x, cam.globalPosition.y, cam.globalPosition.z].map((v) => Math.round(v)).join(',') + ' ' + JSON.stringify(cam.getForwardRay(1).direction.asArray().map((v) => +v.toFixed(2))) : '' });
+      const now = new Set(Array.from({ length: a.length }, (_, i) => a.data[i]));
+      const kept = (window[keep] ?? []).filter((m) => !m.isDisposed());
+      const lost = kept.filter((m) => !now.has(m)).map((m) => m.name);
+      done({ kept: kept.length, drawn: kept.length - lost.length, lost: lost.slice(0, 8) });
     });
-  }));
+  }), keep));
 }
 
-/** The canvas as the player sees it: its mean brightness (0-255) and how many of its sampled pixels aren't near black. */
-async function screenStats(page) {
-  const png = (await page.screenshot({ timeout: T(30000) })).toString('base64');
+/** The canvas as the player sees it: its mean brightness (0-255) and how many of its sampled pixels aren't near black (`path`: the picture kept there). */
+async function screenStats(page, path = undefined) {
+  const png = (await page.screenshot({ path, timeout: T(30000) })).toString('base64');
   return page.evaluate(async (b64) => {
     const img = new Image();
     img.src = `data:image/png;base64,${b64}`;
@@ -7222,18 +7265,24 @@ async function highTargetFailure(browser) {
   page.on('console', (m) => m.type() === 'error' && /compile|shader|effect/i.test(m.text()) && shaderErrors.push(m.text().slice(0, 160)));
   await page.goto(`${CLIENT}/?offline=arena&test=1&god=1&bots=1`);
   await page.waitForFunction(() => window.__cs?.phase?.() && window.__cs.phase() !== 'waiting' && window.__cs.phase() !== 'countdown', null, { timeout: T(180000), polling: 500 });
+  watchPage(page);
+  // The start's warm-up done: on a slow page it finishes after the match shows, its characters and effects drawn out of
+  // sight in the meantime (GameView.prewarm). CI's first reading counted them (205 meshes, 81 after: run 46935616412).
+  await page.waitForFunction(() => window.__cs.view.prewarmed, null, { timeout: T(180000), polling: 1000 }).catch(() => {});
   // (The level's and props' meshes merge into batches over the first seconds: the count is read once it holds.)
   let meshes = await activeMeshes(page);
   for (let i = 0; i < 20; i++) {
     await sleep(3000);
     const next = await activeMeshes(page);
-    const steady = Math.abs(next.n - meshes.n) <= Math.max(2, meshes.n * 0.05);
+    const steady = !!meshes && !!next && Math.abs(next.n - meshes.n) <= Math.max(2, meshes.n * 0.05);
     meshes = next;
     if (steady) break;
   }
+  // What this frame draws is what the frame after the fallback must still draw (drawnStill).
+  meshes = await activeMeshes(page, '__aoBefore');
   const before = { ...(await page.evaluate(() => ({ fx: window.__cs.view.atmosphere.highEffects, prePass: !!window.__cs.view.scene.prePassRenderer?.enabled }))), meshes };
   check(before.fx?.ssao && before.prePass, `a desktop at High draws ambient occlusion through the pre-pass (${JSON.stringify(before)})`);
-  const shotBefore = await screenStats(page);
+  const shotBefore = await screenStats(page, `${ARTIFACTS}/high-ao-before.png`);
   // Every MultiRenderTarget made from now on fails as Safari's did, and the screen changes size (the pre-pass resizes).
   await page.evaluate(() => {
     const engine = window.__cs.view.scene.getEngine();
@@ -7241,15 +7290,22 @@ async function highTargetFailure(browser) {
       throw new Error('Unable to create texture');
     };
   });
-  await page.setViewportSize({ width: 1180, height: 680 });
+  // (The same shape smaller: the camera sees what it saw, the pre-pass's targets are made again at the new size.)
+  await page.setViewportSize({ width: 1152, height: 648 });
   const dropped = await page.waitForFunction(() => window.__cs.view.atmosphere.aoDropped, null, { timeout: T(30000), polling: 200 }).then((h) => h.jsonValue(), () => null);
   const frame0 = await page.evaluate(() => window.__cs.view.scene.getFrameId());
   // (The materials made again without the pre-pass's outputs compile over the next frames.)
   await page.waitForFunction((f) => window.__cs.view.scene.getFrameId() > f + 5, frame0, { timeout: T(120000), polling: 500 });
   const after = { ...(await page.evaluate(() => ({ prePass: !!window.__cs.view.scene.prePassRenderer, phase: window.__cs.phase() }))), meshes: await activeMeshes(page) };
+  const still = await drawnStill(page, '__aoBefore');
   const shotAfter = await screenStats(page);
   check(dropped === 'Unable to create texture' && !after.prePass, `the failed render target switches ambient occlusion off (${dropped}; ${JSON.stringify(after)})`);
-  check(after.meshes.n >= before.meshes.n * 0.8 && !after.meshes.unready && shotAfter.lit >= shotBefore.lit * 0.8 && shotAfter.mean >= shotBefore.mean * 0.75, `the game keeps drawing the whole scene without it (meshes ${before.meshes.n} → ${after.meshes.n}, ${after.meshes.unready} not ready, picture ${JSON.stringify(shotBefore)} → ${JSON.stringify(shotAfter)})`);
+  // Every mesh drawn before that is still there is drawn after (but two: a pickup a bot takes meanwhile hides its
+  // outline; the level is four merged meshes), each material ready, and the picture as lit (no ambient occlusion: lighter).
+  check(
+    !!after.meshes && still.kept >= 20 && still.kept - still.drawn <= 2 && !after.meshes.unready && shotAfter.lit >= shotBefore.lit * 0.8 && shotAfter.mean >= shotBefore.mean * 0.75,
+    `the game keeps drawing the whole scene without it (of ${still.kept} meshes drawn before and still there, ${still.drawn} drawn after${still.lost.length ? `, not: ${still.lost.join(', ')}` : ''}; ${before.meshes?.n} → ${after.meshes?.n} in all, ${after.meshes?.unready} not ready; picture ${JSON.stringify(shotBefore)} → ${JSON.stringify(shotAfter)})`,
+  );
   await page.screenshot({ path: `${ARTIFACTS}/high-ao-dropped.png`, timeout: T(30000) }).catch(() => 0);
   // Any other error in a frame is shown once and the loop goes on (main.ts frame): before, the screen stopped.
   const frame1 = await page.evaluate(() => {
@@ -7267,6 +7323,7 @@ async function highTargetFailure(browser) {
   });
   const goesOn = await page.waitForFunction((f) => window.__cs.view.scene.getFrameId() > f + 3, frame1, { timeout: T(120000), polling: 500 }).then(() => true, () => false);
   check(goesOn, 'a frame that throws does not stop the game drawing');
+  check(!page.__events.length, `the page stays on its match: no navigation, no crash (${page.__events.join(' | ')})`);
   check(!errors.length && !shaderErrors.length, `no page or shader errors after the fallback (${[...errors, ...shaderErrors].slice(0, 3).join(' | ')})`);
   await ctx.close();
 }
