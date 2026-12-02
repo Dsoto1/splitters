@@ -76,6 +76,7 @@ Everything else keeps its place below these.
 - `wip/daycycle-smooth` · f5af93def · [run 46801450148](https://github.com/Dsoto1/splitters/actions/runs/46801450148) (smooth day cycle: the light every frame, shadows each second; owner 2026-12-02 pick (a))
 - `wip/mapmaker-0a` · dc1ab49b2 · [46823795148](https://github.com/Dsoto1/splitters/actions/runs/46823795148) (MapMaker phase 0 part A: navigation check crash-loop guard and memory, drafts in IndexedDB with a failed-write toast, Versions (last 10 saves), edit and Test-start times; green first try)
 - `wip/teams-assist-shows` · 5864500e5 · [46869768692](https://github.com/Dsoto1/splitters/actions/runs/46869768692) (the `teams` flake "the assist shows" root-caused: the Assist note latched as it shows, the assist's foe with >10 health, a quick Tab tap judged by the keys' timestamps; attempt 1, `teams` passed; chat, classes and editor's new crash-guard check flaky on retry)
+- `wip/fix-ipad-flow` · f2920765a · [46959911506](https://github.com/Dsoto1/splitters/actions/runs/46959911506) (the `ipad` flow's AO-fallback check root-caused: its baseline counted the start's warm-up copies; now compares the meshes themselves after the warm-up; test-only; green first try, full suite)
 
 
 (Landed today and earlier: see "Done (last week)".)
