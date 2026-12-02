@@ -1032,3 +1032,7 @@ dialog.ed-keys { pointer-events: auto; width: min(1040px, 94vw); max-height: 86v
 #ed-cycle .ed-cycle-head { font-size: 11px; margin-bottom: 3px; }
 #ed-cycle .ed-cycle-row { padding: 1px 4px; border-radius: 3px; }
 #ed-cycle .ed-cycle-row.on { color: var(--text); background: rgba(0, 209, 255, 0.18); font-weight: 700; }
+/* One-click fixes in the issues list (MapMaker phase 0: issueFixButton.ts). */
+#ed-issues li .ed-issue-fix { display: block; margin-top: 4px; padding: 2px 8px; font-size: 11px; }
+/* Add supports… / Add ceiling… (buildPartsDialog.ts). */
+.ed-build-parts .ed-build-why.err { color: var(--danger); }

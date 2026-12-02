@@ -1,5 +1,7 @@
 import {
+  coreCatalog,
   initPhysics,
+  issueFix,
   mapAsPlayed,
   setPiecePortStates,
   shapeChecks,
@@ -12,6 +14,7 @@ import type { FromMapTest, ToMapTest } from './mapTestWorkerCore.ts';
 import type { PrebuiltNav } from '@tiletrigger/shared/match';
 import type { EditorApp } from './editorApp.ts';
 import { $ } from './editorDom.ts';
+import { issueFixButton } from './issueFixButton.ts';
 import { perfOn } from '../game/perfSwitches.ts';
 
 /** Navigation is checked this long after the last edit (ms): not between the clicks of someone placing or deleting in a row. */
@@ -344,6 +347,9 @@ export class MapChecks {
       li.textContent = issue.message;
       li.title = issue.code;
       li.addEventListener('click', () => this.focusIssue(issue));
+      // One-click fix beside click-to-locate (MapMaker phase 0; shared editor/issueFixes.ts).
+      const fix = issueFix(this.app.doc, issue, coreCatalog, this.app.placeLib);
+      if (fix) li.append(issueFixButton(fix.label, () => issueFix(this.app.doc, issue, coreCatalog, this.app.placeLib)?.run() ?? { error: 'it is fixed already' }, (label, cmd, note) => this.app.run(label, cmd) && this.app.toast(`${note} · Ctrl+Z to undo`), (why) => this.app.toast(`Can't: ${why}`, true)));
       list.append(li);
     }
     const errors = issues.filter((i) => i.severity === 'error').length;

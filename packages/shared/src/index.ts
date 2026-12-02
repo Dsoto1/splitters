@@ -177,6 +177,7 @@ export * from './editor/clipboard.ts';
 export * from './editor/groundCut.ts';
 export * from './editor/supports.ts';
 export * from './editor/ceilings.ts';
+export * from './editor/issueFixes.ts';
 export * from './editor/tunnelRun.ts';
 export * from './editor/templates.ts';
 export * from './editor/changeGrid.ts';
