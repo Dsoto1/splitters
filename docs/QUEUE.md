@@ -66,11 +66,11 @@ Everything else keeps its place below these.
 - **Lead: lane A's "splitters" again (owner, 2026-11-28).** Lane A resets 2 pm EST 2026-11-28; lane B does limited work until its reset at 3 am EST, leaving branches on Ready to land for lane A's trains.
 - `wip/rejoint-meshy` (lane A, a helper of the splitters lead): Meshy auto-rig hips and ankles re-seated in the character build, the roster rebuilt from the owner's Drive downloads (owner 2026-12-01).
 - `wip/padsetup-flake` (lane B helper, 2026-12-02): the `padsetup` flake root-caused (the test's press held across two slow frames, so the d-pad repeated; docs/FLAKES.md "Root-caused"); checking on `check/padsetup-flake`. Takes padsetup off "Left" in the fix batch below.
-- `wip/mapmaker-buildup` (lane A, a helper of the splitters lead, 2026-12-02; owner's quick-fix pick "Build up"): a storey over a room from the Walls tool, Place with a Room, the selection menu and the inspector, its walls and windows copied (docs/BUILDING_KIT.md "Build up").
 - `wip/british-soldier` (lane A: the Royal Engineers officer, ladder clips, indoor swing): claim only.
 
 ## Ready to land
 (`branch · green sha · run`; the next train takes them all in this order)
+- `wip/mapmaker-buildup` · eac2bd694 · [46916758773](https://github.com/Dsoto1/splitters/actions/runs/46916758773) (MapMaker Build up: a storey over a room, walls and windows copied, doors as walls; attempt 2: perf (mass) known flake, re-run once)
 - `wip/mapmaker-0b` · 9f198e18a · [46864296598](https://github.com/Dsoto1/splitters/actions/runs/46864296598) (MapMaker phase 0 part B: Add supports, Add ceiling, the quick wins; green first try)
 - `wip/rejoint-meshy` · 5f867a90e · [46759978847](https://github.com/Dsoto1/splitters/actions/runs/46759978847) (leg joints re-seated on Meshy auto-rig bodies, round (e)'s 14 rebuilt; attempt 2: perf budget and e2e chat, known flakes, re-run once)
 - `wip/fixes-20261205` · 3dab31e64 · [46806973878](https://github.com/Dsoto1/splitters/actions/runs/46806973878) (fix batch 12-05: guns no longer shrunken in first person, Akimbo, Character Select 10 to a row on a wide screen, prize bubbles' Bubble sound; attempt 1, every job green)
