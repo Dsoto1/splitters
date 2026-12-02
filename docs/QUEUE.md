@@ -294,6 +294,7 @@ Everything else keeps its place below these.
 - L · ? · **Horde rework** (owner, 2026-11-30: "Horde ... is hardly built out at all, practically unplayable (npcs are dumb, not fun, use dummy skins, not properly set up for any map: they spawned outside the map, nobody could shoot them, they did nothing). Put that mode on backburner until we can actually flesh it out."): smart bots, real character skins, spawns set up inside each map, then bring it back (take it out of `HIDDEN_MODES` in shared sim/rules.ts; its sim, unit tests and the `horde` e2e's test-hook part stay).
 
 ## Done (last week)
+- **2026-12-02** train check/train-20261202-225010 (c33d7a2f, run 46988953233), landed by CI (autoland) for splitters lead.
 - **2026-12-02** train check/train-20261202-220113 (46af6501, run 46980624470), landed by CI (autoland) for splitters22 (lane B).
 - **2026-12-02** train check/train-20261202-202803 (f6bdbcbd, run 46963722517), landed by CI (autoland) for splitters lead.
 - **2026-12-02** `wip/fixes-20261202c` alone (urgent; green 2efa2fe0c, run 46910114905, editor flake re-run once), landed by hand for splitters lead: High on an iPad no longer loads to black.
