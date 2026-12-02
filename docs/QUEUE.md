@@ -70,6 +70,7 @@ Everything else keeps its place below these.
 
 ## Ready to land
 (`branch · green sha · run`; the next train takes them all in this order)
+- `wip/fixes-20261202c` · 2efa2fe0c · [46910114905](https://github.com/Dsoto1/splitters/actions/runs/46910114905) (**urgent, may land alone**: High on an iPad loaded to black, "Unable to create texture"; attempt 2: e2e editor, a known flake (the crash-guard check, then a click timeout), re-run once)
 - `wip/mapmaker-0b` · 9f198e18a · [46864296598](https://github.com/Dsoto1/splitters/actions/runs/46864296598) (MapMaker phase 0 part B: Add supports, Add ceiling, the quick wins; green first try)
 - `wip/rejoint-meshy` · 5f867a90e · [46759978847](https://github.com/Dsoto1/splitters/actions/runs/46759978847) (leg joints re-seated on Meshy auto-rig bodies, round (e)'s 14 rebuilt; attempt 2: perf budget and e2e chat, known flakes, re-run once)
 - `wip/fixes-20261205` · 3dab31e64 · [46806973878](https://github.com/Dsoto1/splitters/actions/runs/46806973878) (fix batch 12-05: guns no longer shrunken in first person, Akimbo, Character Select 10 to a row on a wide screen, prize bubbles' Bubble sound; attempt 1, every job green)
