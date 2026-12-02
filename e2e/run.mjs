@@ -562,16 +562,23 @@ async function editorFlow(browser) {
   check(fromTest.id === id && fromTest.name === 'Draft Edit' && fromTest.editor && !fromTest.menu && !fromTest.test, `a reload during MapMaker's Test comes back to MapMaker with the map open (${JSON.stringify(fromTest)})`);
   // The crash-loop guard (docs/perf/2026-11-29-mapmaker-stjasper.md fix 1a): a session that ended in the middle of a
   // navigation check (Chrome's "Aw, Snap!" on St. Jasper's) reopens with the checks off and a calm notice whose button
-  // turns them back on. The mark a running check leaves is set by hand here, with no check running (a normal reload
-  // during one clears it).
-  await page.waitForFunction(() => !window.__editor.checks.navRunning, null, { timeout: T(60000) }).catch(() => {});
-  await page.evaluate((id) => localStorage.setItem('tiletrigger.editor.navCheck', JSON.stringify({ map: id, at: new Date().toISOString() })), id);
+  // turns them back on. The mark a crashed check leaves is written by hand as the reloaded page starts (a one-shot init
+  // script), not before the reload: the map's own check starts 0.9 s after it opens, and a check running as the page
+  // closes normally takes its mark away (pagehide), the hand-written one with it (docs/FLAKES.md, "Root-caused").
+  await page.addInitScript(() => {
+    const once = sessionStorage.getItem('e2e.navCrash');
+    if (!once) return;
+    sessionStorage.removeItem('e2e.navCrash');
+    localStorage.setItem('tiletrigger.editor.navCheck', JSON.stringify({ map: once, at: new Date().toISOString() }));
+  });
+  await page.evaluate((id) => sessionStorage.setItem('e2e.navCrash', id), id);
   await page.reload();
-  await page.waitForFunction((id) => window.__editor?.doc.metadata.id === id, id, { timeout: T(30000) }).catch(() => {});
+  await page.waitForFunction(() => window.__editor?.checks.navOff && !document.getElementById('ed-notice').hidden, null, { timeout: T(30000) }).catch(() => {});
   const safe = await page.evaluate(() => ({ off: window.__editor.checks.navOff, notice: !document.getElementById('ed-notice').hidden, text: document.getElementById('ed-notice-text').textContent, button: document.getElementById('ed-notice-act').textContent, issues: window.__editor.checks.navIssues.map((i) => i.code).join(), mark: localStorage.getItem('tiletrigger.editor.navCheck') }));
   check(safe.off && safe.notice && /checking navigation.*checks off/.test(safe.text) && safe.button === 'Turn navigation checks on' && safe.issues === 'nav.off' && safe.mark === null, `after a crash in a navigation check MapMaker reopens with the checks off and says so (${JSON.stringify(safe)})`);
-  await page.click('#ed-notice-act');
-  const backOn = await page.waitForFunction(() => !window.__editor.checks.navOff && document.getElementById('ed-notice').hidden && !window.__editor.checks.navIssues.some((i) => i.code === 'nav.off') && !window.__editor.checks.navRunning, null, { timeout: T(60000) }).then(() => true, () => false);
+  // (No notice: nothing to click, and the check below fails at once rather than a click waiting 90 s on a hidden button.)
+  if (safe.notice) await page.click('#ed-notice-act', { timeout: T(10000) });
+  const backOn = safe.notice && (await page.waitForFunction(() => !window.__editor.checks.navOff && document.getElementById('ed-notice').hidden && !window.__editor.checks.navIssues.some((i) => i.code === 'nav.off') && !window.__editor.checks.navRunning, null, { timeout: T(60000) }).then(() => true, () => false));
   check(backOn, "the notice's button turns navigation checks back on and the map is checked");
   // Coming in afresh (not a reload) still opens the blank starter map, the draft kept in Open….
   await page.goto(page.url());
