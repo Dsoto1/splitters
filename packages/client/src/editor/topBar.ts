@@ -11,7 +11,6 @@ import { firstPane } from './editorModes.ts';
 import { groundThemeLabel } from './editorParts.ts';
 import { rememberedShowAll } from './showAllSetting.ts';
 import { openPublishDialog } from './ownerPublish.ts';
-import { menuHeading, menuItem, popupMenu } from './popupMenu.ts';
 
 /** How many steps the undo history list shows. */
 const HISTORY_SHOWN = 20;
@@ -148,35 +147,64 @@ export class TopBar {
   }
 
   /**
-   * The undo history list (MapMaker phase 0): a ▾ beside Redo drops the last 20 steps by their labels, newest first;
-   * a click undoes back to before that step (Redo brings them back, one at a time).
+   * The undo history list (MapMaker phase 0): right-click Undo (or ⋯ → Undo history…, or Ctrl+K) for the last 20 steps
+   * by name, newest first, dropped under the Undo button; a click undoes back to before that step (Redo brings them
+   * back). It takes no room on the top bar, which is full at 1,440 px.
    */
   private mountHistory(): void {
-    const redo = $('ed-redo');
-    const btn = document.createElement('button');
-    btn.id = 'ed-history';
-    btn.type = 'button';
-    btn.textContent = '▾';
-    btn.title = 'Undo history: the last 20 steps';
-    btn.setAttribute('aria-label', 'Undo history');
-    redo.after(btn);
+    $('ed-undo').addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      this.openHistory();
+    });
+    $('ed-undo').title = 'Undo (Ctrl+Z) · right-click: the undo history';
+  }
+
+  openHistory(): void {
+    document.getElementById('ed-history-menu')?.remove();
     const menu = document.createElement('div');
     menu.id = 'ed-history-menu';
-    $('editor').append(menu);
-    const list = popupMenu(btn, menu, {
-      label: 'Undo history',
-      onOpen: () => {
-        const labels = this.app.history.undoLabels(HISTORY_SHOWN);
-        menu.replaceChildren(menuHeading(labels.length ? 'Undo back to before…' : 'Nothing to undo'));
-        labels.forEach((label, i) => {
-          const item = menuItem(`ed-history-${i}`, label, { key: i ? `${i + 1} steps` : '1 step', title: `Undo ${i + 1} step${i ? 's' : ''}: back to before “${label}”`, onClick: () => {
-            list.close(true);
-            this.undoSteps(i + 1);
-          } });
-          menu.append(item);
-        });
-      },
+    menu.className = 'ed-ctx';
+    menu.setAttribute('role', 'menu');
+    menu.setAttribute('aria-label', 'Undo history');
+    const close = () => {
+      menu.remove();
+      window.removeEventListener('pointerdown', outside, true);
+      window.removeEventListener('keydown', onKey, true);
+    };
+    const outside = (ev: PointerEvent) => {
+      if (!menu.contains(ev.target as Node)) close();
+    };
+    const onKey = (ev: KeyboardEvent) => {
+      if (ev.key !== 'Escape') return;
+      ev.stopPropagation();
+      close();
+    };
+    const labels = this.app.history.undoLabels(HISTORY_SHOWN);
+    const head = document.createElement('div');
+    head.className = 'ed-menu-head';
+    head.textContent = labels.length ? 'Undo back to before…' : 'Nothing to undo';
+    menu.append(head);
+    labels.forEach((label, i) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.id = `ed-history-${i}`;
+      b.setAttribute('role', 'menuitem');
+      b.innerHTML = `<span></span><kbd>${i ? `${i + 1} steps` : '1 step'}</kbd>`;
+      b.querySelector('span')!.textContent = label;
+      b.title = `Undo ${i + 1} step${i ? 's' : ''}: back to before “${label}”`;
+      b.addEventListener('click', () => {
+        close();
+        this.undoSteps(i + 1);
+      });
+      menu.append(b);
     });
+    $('editor').append(menu);
+    const r = $('ed-undo').getBoundingClientRect();
+    menu.style.left = `${Math.max(4, r.left)}px`;
+    menu.style.top = `${r.bottom + 4}px`;
+    window.addEventListener('pointerdown', outside, true);
+    window.addEventListener('keydown', onKey, true);
+    (menu.querySelector('button') as HTMLButtonElement | null)?.focus();
   }
 
   /** Undo `n` steps at once (the history list). */
