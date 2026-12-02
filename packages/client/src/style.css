@@ -1022,6 +1022,12 @@ html.touch .stepper button, html.touch .team-editor.compact .team-card .stepper 
 html.touch .char-spin .spin-label kbd { display: none; }
 .char-info { flex: none; margin-top: 14px; width: min(900px, 64vw); display: grid; grid-template-columns: 110px 1fr auto auto auto; gap: 18px; align-items: center; padding: 14px; }
 .char-info > img { width: 110px; height: 110px; border-radius: 4px; background: linear-gradient(160deg, #2a3a55, #121827); }
+/* A wide screen (16:9 from about 1920 across, and ultrawide): the panel widens into the room left of the model and
+   shows 10 to a row (owner, 2026-11-30); narrower windows and phones keep the counts here and below. */
+@media (min-width: 1800px) and (min-aspect-ratio: 16/9) and (min-height: 700px) {
+  .char-grid, .char-jump, .char-info { width: min(1180px, 62vw); }
+  .char-sec-tiles { grid-template-columns: repeat(10, minmax(0, 1fr)); }
+}
 .char-info h3 { margin: 0 0 4px; font: 700 26px var(--font-display); text-transform: uppercase; letter-spacing: 0.04em; }
 .char-info p { margin: 0 0 8px; color: var(--muted); font-size: 14px; max-width: 360px; }
 .char-info .tags { display: flex; gap: 6px; }

@@ -32,9 +32,11 @@
  * MapMaker at rest, docs/PERF_EDITOR_IDLE_2026-11-24.md, adds `editoridle`: MapMaker drawn every frame with what is in view worked out every frame, instead of only when something changes, a few frames a second at rest with the active meshes frozen (editor/renderGate.ts).
  * The ranges alone (main.ts playRange, docs/PERF_96.md "The lean range") add `rangelean`: the Practice range and Test my loadout played as any match (a navmesh built, the bot tick, the countdown, every gun and effect warmed before the start).
  * One-tap Play (docs/LOADING.md, "One-tap Play") adds `playpreload`: the menu's idle preload of the next match (its map, a match worker with its navmesh built, its weapon files), main.ts prefetchPlay.
+ * MapMaker phase 0 (docs/perf/2026-11-29-mapmaker-stjasper.md) adds `navend`: a big map's navigation check ends its worker
+ * when done, freeing its WebAssembly memory, instead of keeping it for the next check, editor/mapChecks.ts.
  * Players never set it; everything is on by default.
  */
-export type PerfSwitch = 'shadowcache' | 'levelmerge' | 'meshsel' | 'animlod2' | 'propbatch' | 'fogprepass' | 'animlod4' | 'animlinger' | 'indoorshadow' | 'bodyspread' | 'glcache' | 'breakbatch' | 'navhandoff' | 'startslices' | 'navcache' | 'padnav' | 'navstop' | 'editlight' | 'bodyclones' | 'proxydata' | 'bodypoints' | 'animcrowd' | 'leveldata' | 'netgarbage' | 'aurashare' | 'smallcasters' | 'bodypool' | 'pickupbatch' | 'glowinplace' | 'reconcileframe' | 'snapbin' | 'gripfit' | 'doorinst' | 'lightready' | 'casterlist' | 'casterbounds' | 'fxlight' | 'propatlas' | 'propmerge' | 'editoridle' | 'rangelean' | 'playpreload';
+export type PerfSwitch = 'shadowcache' | 'levelmerge' | 'meshsel' | 'animlod2' | 'propbatch' | 'fogprepass' | 'animlod4' | 'animlinger' | 'indoorshadow' | 'bodyspread' | 'glcache' | 'breakbatch' | 'navhandoff' | 'startslices' | 'navcache' | 'padnav' | 'navstop' | 'editlight' | 'bodyclones' | 'proxydata' | 'bodypoints' | 'animcrowd' | 'leveldata' | 'netgarbage' | 'aurashare' | 'smallcasters' | 'bodypool' | 'pickupbatch' | 'glowinplace' | 'reconcileframe' | 'snapbin' | 'gripfit' | 'doorinst' | 'lightready' | 'casterlist' | 'casterbounds' | 'fxlight' | 'propatlas' | 'propmerge' | 'editoridle' | 'rangelean' | 'playpreload' | 'navend';
 
 let off: Set<string> | null = null;
 

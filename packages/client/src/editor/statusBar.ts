@@ -91,7 +91,9 @@ export class StatusBar {
     }
     const s = memorySample();
     el.textContent = s.heapMB !== null ? `${Math.round(s.heapMB)} MB script · ${s.gpuTextures} textures` : `${s.gpuTextures} textures · ${s.meshes} meshes`;
-    el.title = memoryLine(s);
+    // The last navigation check's build: Recast's grid and WebAssembly memory (docs/perf/2026-11-29-mapmaker-stjasper.md).
+    const b = this.app.checks.lastBuild;
+    el.title = `${memoryLine(s)}${b ? ` · last navigation check: ${b.grid.width}×${b.grid.height} cells, ${Math.round(b.triangles / 1000)}k triangles, ${(b.spans / 1e6).toFixed(1)} M spans, Recast ${Math.round(b.wasm.done / 1048576)} MB` : ''}${this.app.checks.navOff ? ' · navigation checks off' : ''}`;
   }
 
   mount(): void {

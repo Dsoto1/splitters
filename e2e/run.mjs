@@ -545,7 +545,8 @@ async function editorFlow(browser) {
   check(quitAsk.open && !quitAsk.named && quitAsk.buttons.join('|') === 'Save & quit|Quit without saving|Cancel', `Quit with unsaved changes asks Save & quit / Quit without saving / Cancel (${JSON.stringify(quitAsk)})`);
   await page.click('#ed-quit-cancel');
   check(!(await page.evaluate(() => document.getElementById('ed-quit-dialog').open || document.getElementById('editor').hidden)), 'Cancel stays in MapMaker');
-  await page.waitForFunction((id) => (localStorage.getItem('cs.editor.drafts') ?? '').includes(id), id, { timeout: T(10000) });
+  // (Drafts are in IndexedDB since MapMaker phase 0: listed by the editor.)
+  await page.waitForFunction((id) => window.__editor.draftIds().includes(id), id, { timeout: T(10000) });
   // A reload of the tab (or Chrome's "Aw, Snap!") comes back to the map being made, its unsaved changes included.
   await page.reload();
   await page.waitForFunction((id) => window.__editor?.doc.metadata.id === id, id, { timeout: T(30000) }).catch(() => {});
@@ -559,6 +560,19 @@ async function editorFlow(browser) {
   await page.waitForFunction((id) => window.__editor?.doc.metadata.id === id, id, { timeout: T(30000) }).catch(() => {});
   const fromTest = await page.evaluate(() => ({ id: window.__editor?.doc.metadata.id, name: window.__editor?.doc.metadata.name, editor: !document.getElementById('editor').hidden, menu: !document.getElementById('menu').hidden, test: !!window.__cs?.local }));
   check(fromTest.id === id && fromTest.name === 'Draft Edit' && fromTest.editor && !fromTest.menu && !fromTest.test, `a reload during MapMaker's Test comes back to MapMaker with the map open (${JSON.stringify(fromTest)})`);
+  // The crash-loop guard (docs/perf/2026-11-29-mapmaker-stjasper.md fix 1a): a session that ended in the middle of a
+  // navigation check (Chrome's "Aw, Snap!" on St. Jasper's) reopens with the checks off and a calm notice whose button
+  // turns them back on. The mark a running check leaves is set by hand here, with no check running (a normal reload
+  // during one clears it).
+  await page.waitForFunction(() => !window.__editor.checks.navRunning, null, { timeout: T(60000) }).catch(() => {});
+  await page.evaluate((id) => localStorage.setItem('tiletrigger.editor.navCheck', JSON.stringify({ map: id, at: new Date().toISOString() })), id);
+  await page.reload();
+  await page.waitForFunction((id) => window.__editor?.doc.metadata.id === id, id, { timeout: T(30000) }).catch(() => {});
+  const safe = await page.evaluate(() => ({ off: window.__editor.checks.navOff, notice: !document.getElementById('ed-notice').hidden, text: document.getElementById('ed-notice-text').textContent, button: document.getElementById('ed-notice-act').textContent, issues: window.__editor.checks.navIssues.map((i) => i.code).join(), mark: localStorage.getItem('tiletrigger.editor.navCheck') }));
+  check(safe.off && safe.notice && /checking navigation.*checks off/.test(safe.text) && safe.button === 'Turn navigation checks on' && safe.issues === 'nav.off' && safe.mark === null, `after a crash in a navigation check MapMaker reopens with the checks off and says so (${JSON.stringify(safe)})`);
+  await page.click('#ed-notice-act');
+  const backOn = await page.waitForFunction(() => !window.__editor.checks.navOff && document.getElementById('ed-notice').hidden && !window.__editor.checks.navIssues.some((i) => i.code === 'nav.off') && !window.__editor.checks.navRunning, null, { timeout: T(60000) }).then(() => true, () => false);
+  check(backOn, "the notice's button turns navigation checks back on and the map is checked");
   // Coming in afresh (not a reload) still opens the blank starter map, the draft kept in Open….
   await page.goto(page.url());
   await page.waitForFunction(() => window.__editor, null, { timeout: T(30000) });
@@ -568,6 +582,11 @@ async function editorFlow(browser) {
   const lib = await page.$$eval('#ed-library li', (ls) => ls.map((l) => l.textContent));
   check(lib.some((t) => t.includes('Untitled Map') && t.includes('Saved')), 'saved map is listed in the library');
   check(lib.some((t) => t.startsWith('Unsaved draft (Draft Edit,')), `the unsaved edit is offered as a draft in Open (${lib.slice(0, 3).join(' / ')})`);
+  // Versions… (MapMaker phase 0): the saved map's last saves, each with Restore.
+  const savedRow = '#ed-library li:not(.draft):has(.ed-lib-versions)';
+  const versions = (await page.$(savedRow)) ? (await page.click(`${savedRow} .ed-lib-versions`), await page.$$eval('#ed-versions li', (ls) => ls.map((l) => l.textContent))) : [];
+  check(versions.length >= 1 && versions[0].includes('Last save') && versions[0].includes('Restore'), `a saved map's Versions… lists its saves, each with Restore (${versions.join(' / ')})`);
+  if (versions.length) await page.click('#ed-versions-close');
   // Each row shows the map's picture and plan, side by side (templates: the automatic picture).
   const tplRow = '#ed-library li:not(.draft):last-child';
   await page.evaluate((sel) => document.querySelector(sel)?.scrollIntoView(), tplRow);
@@ -600,7 +619,7 @@ async function editorFlow(browser) {
   await page.keyboard.press('Control+KeyZ');
   check((await doc()).metadata.thumbnail === pic, 'undo brings it back');
   // It is kept with the map (the draft store saves the whole document, as Save and Export do).
-  const kept = await page.waitForFunction((p) => (localStorage.getItem('cs.editor.drafts') ?? '').includes(p.slice(0, 200)), pic ?? '-', { timeout: T(10000) }).then(() => true, () => false);
+  const kept = await page.waitForFunction(async (p) => ((await window.__editor.draftText(window.__editor.doc.metadata.id)) ?? '').includes(p.slice(0, 200)), pic ?? '-', { timeout: T(10000) }).then(() => true, () => false);
   check(kept, 'the picture is saved with the map');
   // Map properties → Bots → Bot characters: the eleven bot types (Toys since 2026-11-26, Holiday since that evening, Historical since 2026-11-27, Pirates folded into it 2026-11-28), all ticked; None, then Soldiers: the map keeps it (one undo step).
   await openMapSettings(page);
@@ -642,7 +661,7 @@ async function editorFlow(browser) {
   await page.click('#ed-home');
   await page.click('#ed-quit-discard');
   await page.waitForFunction(() => document.getElementById('editor').hidden && !document.getElementById('menu').hidden, null, { timeout: T(10000) });
-  check(!(await page.evaluate((id) => (localStorage.getItem('cs.editor.drafts') ?? '').includes(id), id)), 'Quit without saving returns to the menu and drops the draft');
+  check(!(await page.waitForFunction((id) => !window.__editor.draftIds().includes(id), id, { timeout: T(10000) }).then(() => false, () => true)), 'Quit without saving returns to the menu and drops the draft');
   await page.click('#nav-mapmaker');
   await page.waitForFunction(() => !document.getElementById('editor').hidden, null, { timeout: T(15000) });
   d = await doc();
@@ -4240,8 +4259,8 @@ async function editorSkyWeatherChecks(browser) {
 
 /**
  * The day cycle in play (map/dayCycle.ts, game/dayCycleView.ts), on the map TEST plays at 22:00 with a 24 min cycle:
- * the clock runs from the map's time on the match's tick and the sun moves in steps, each one redraw of the static
- * shadows; at dawn the lit windows and outdoor lamps ease off, at dusk on; night sight eases in only for a character
+ * the clock runs from the map's time on the match's tick and the light moves every frame (Low: in 5 s steps), the static
+ * shadows following in steps (one redraw each, about a second apart); at dawn the lit windows and outdoor lamps ease off, at dusk on; night sight eases in only for a character
  * that sees in the dark, and only in the dark. Waits on conditions (the clock moved on with a test offset).
  */
 async function dayCycleChecks(page) {
@@ -4255,9 +4274,9 @@ async function dayCycleChecks(page) {
   const first = await read();
   check(!!first && first.start === 22 && first.minutes === 24 && first.lights && first.glow === 1, `the match plays the map's day cycle from its time, lights on at night (${JSON.stringify(first)})`);
   if (!first) return;
-  // The next step (5 s of match): the sun moves, one more shadow redraw.
+  // The next step (a second of match; Low's 5 s): the sun moves on, one more shadow redraw a step.
   const stepped = await page.waitForFunction((n) => (window.__cs.view.dayCycle?.stats.steps ?? 0) > n, first.steps, { timeout: T(30000) }).then(() => read(), () => null);
-  check(!!stepped && stepped.sun > first.sun && stepped.redraws === stepped.steps, `every 5 s the sun steps on, one shadow redraw a step (${JSON.stringify(stepped)})`);
+  check(!!stepped && stepped.sun > first.sun && stepped.redraws === stepped.steps, `the sun moves on, the shadows following a step at a time, one redraw a step (${JSON.stringify(stepped)})`);
   // Dawn: the clock put on to 06:30 (8.5 h of game: 510 s at 24 min).
   await page.evaluate(() => (window.__cs.view.dayCycle.offsetSeconds += 510));
   const dawn = await page.waitForFunction(() => window.__cs.view.dayCycle?.lights === false && window.__cs.view.dayCycle.glow === 0, null, { timeout: T(30000) }).then(() => read(), () => null);
@@ -15737,11 +15756,20 @@ async function padsetupFlow(browser) {
   await page.waitForFunction(() => window.__front, null, { timeout: T(30000) });
   const frames = (n = 3) => page.evaluate((k) => new Promise((r) => { let i = 0; const f = () => (++i >= k ? r() : requestAnimationFrame(f)); requestAnimationFrame(f); }), n);
   const hold = (b, on) => page.evaluate(([i, v]) => { window.__pad.buttons[i].pressed = v; window.__pad.buttons[i].value = v ? 1 : 0; }, [b, on]);
-  // One frame down (the pad is read each frame: one press, never held long enough to repeat), then up.
+  // One frame down, then up: the page lets go itself in the frame that read it (its rAF callback runs after the pad's
+  // poll, registered a frame earlier), so exactly one poll sees it pressed. Let go from here instead, a slow page ran
+  // another frame first, the press counted as held past the repeat delay (380 ms) and a direction moved twice.
   const press = async (b) => {
-    await hold(b, true);
-    await frames(1);
-    await hold(b, false);
+    await page.evaluate((i) => new Promise((r) => {
+      const btn = window.__pad.buttons[i];
+      btn.pressed = true;
+      btn.value = 1;
+      requestAnimationFrame(() => {
+        btn.pressed = false;
+        btn.value = 0;
+        r();
+      });
+    }), b);
     await frames(2);
   };
   const B = { a: 0, b: 1, x: 2, y: 3, lb: 4, rb: 5, lt: 6, rt: 7, start: 9, up: 12, down: 13, left: 14, right: 15 };

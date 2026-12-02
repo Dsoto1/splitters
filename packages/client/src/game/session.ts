@@ -3806,6 +3806,8 @@ export class GameSession {
       if (Math.hypot(p.at[0] - x, p.at[1] - (y + 1), p.at[2] - z) > PRIZE_REACH) continue;
       this.prizes = this.prizes.filter((q) => q.key !== p.key);
       this.view.scenario.prizeFound(p.key);
+      // The synth Bubble (owner, 2026-12-01): a wobbling upward bloop as the bubble pops (content/sounds.json pickup.prize).
+      this.opts.audio.play('pickup.prize', { at: { x: p.at[0], y: p.at[1], z: p.at[2] } });
       if (this.opts.career?.find?.(p.key)) this.matchFinds.push(p.key);
       return;
     }

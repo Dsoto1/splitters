@@ -1,6 +1,6 @@
 {
   "format": "tiletrigger.map",
-  "formatVersion": 58,
+  "formatVersion": 59,
   "metadata": {
     "id": "test_coverage",
     "name": "Coverage Test",
@@ -18,11 +18,11 @@
     ],
     "release": {
       "mapId": "m_sil6g62hvmfh7nmx",
-      "versionId": "v_kx3aoxuqijjr3xod",
-      "revision": 73,
-      "contentHash": "sha256:887b81d447d2df1b683a47b03554b8a5d3ce9aed472fe5dd6b2295db9e0cce23",
-      "schemaVersion": 58,
-      "releasedAt": "2026-12-01T19:18:29.128Z"
+      "versionId": "v_dd3t7mvehcyr3uae",
+      "revision": 74,
+      "contentHash": "sha256:9a0575018347f24f1ea8057f3b267cccea5df221f31fc06ef0c2d3f9464073e5",
+      "schemaVersion": 59,
+      "releasedAt": "2026-12-02T02:12:50.899Z"
     },
     "testOnly": true,
     "category": "weird"
@@ -5911,18 +5911,18 @@
     },
     {
       "id": "prop_twawi2hq9o",
-      "kind": "prop",
       "position": [
         -65.39,
         4.98,
         -417.4
       ],
+      "kind": "prop",
       "model": "kit.window.rose",
       "yaw": -1.571,
       "scale": 0.7,
       "solid": true,
-      "tint": null,
-      "variant": 2
+      "variant": 2,
+      "tint": null
     }
   ],
   "factions": [],
@@ -7836,6 +7836,15 @@
           "rails": "metal"
         }
       }
+    },
+    {
+      "id": "setpiece_mvs17odeu4",
+      "piece": "setpiece.chapel_narthex_wide",
+      "x": -19,
+      "y": -14,
+      "z": 0,
+      "rotation": 0,
+      "mirror": false
     }
   ]
 }

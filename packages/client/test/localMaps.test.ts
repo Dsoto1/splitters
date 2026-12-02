@@ -1,72 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { memoryIndexedDb, memoryStorage } from './memoryIndexedDb.ts';
 
 /**
  * The local map library (localMaps.ts): IndexedDB, the move from the old localStorage library, and localStorage when
  * there is no IndexedDB. A small in-memory IndexedDB stands in for the browser's (the calls localMaps.ts makes).
  */
-function memoryStorage(): Storage {
-  const m = new Map<string, string>();
-  return {
-    get length() {
-      return m.size;
-    },
-    clear: () => m.clear(),
-    getItem: (k) => m.get(k) ?? null,
-    key: (i) => [...m.keys()][i] ?? null,
-    removeItem: (k) => void m.delete(k),
-    setItem: (k, v) => void m.set(k, String(v)),
-  };
-}
-
-function memoryIndexedDb(opts: { failWrites?: boolean } = {}) {
-  const stores = new Map<string, Map<string, unknown>>();
-  const request = <T>(result: () => T) => {
-    const r: { result?: T; onsuccess?: () => void } = {};
-    queueMicrotask(() => {
-      r.result = result();
-      r.onsuccess?.();
-    });
-    return r;
-  };
-  const db = {
-    createObjectStore: (name: string) => stores.set(name, new Map()),
-    transaction: (names: string[], mode: string) => {
-      const t: { oncomplete?: () => void; onerror?: () => void; onabort?: () => void; error: Error | null; objectStore: (n: string) => unknown } = {
-        error: null,
-        objectStore: (n: string) => {
-          const s = stores.get(n)!;
-          return {
-            get: (k: string) => request(() => structuredClone(s.get(k))),
-            getAll: () => request(() => [...s.values()].map((v) => structuredClone(v))),
-            put: (v: { id: string }) => request(() => (mode === 'readwrite' && !opts.failWrites ? s.set(v.id, structuredClone(v)) : undefined)),
-            delete: (k: string) => request(() => s.delete(k)),
-          };
-        },
-      };
-      void names;
-      setTimeout(() => {
-        if (mode === 'readwrite' && opts.failWrites) {
-          t.error = new Error('QuotaExceededError');
-          t.onabort?.();
-        } else t.oncomplete?.();
-      }, 0);
-      return t;
-    },
-  };
-  return {
-    stores,
-    open: () => {
-      const req: { result?: typeof db; onupgradeneeded?: () => void; onsuccess?: () => void } = {};
-      setTimeout(() => {
-        req.result = db;
-        if (!stores.size) req.onupgradeneeded?.();
-        req.onsuccess?.();
-      }, 0);
-      return req;
-    },
-  };
-}
-
 const mapText = (id: string, name: string) => JSON.stringify({ metadata: { id, name, updatedAt: '2026-11-01T10:00:00.000Z', supportedModes: ['core.tdm'], recommendedPlayers: { min: 2, max: 12 } } });
 
 beforeEach(() => {

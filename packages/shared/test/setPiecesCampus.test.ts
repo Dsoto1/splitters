@@ -154,6 +154,19 @@ const WALKS: Record<string, Walk[]> = {
       ],
     },
   ],
+  // The wide narthex (the owner: in left and right round each side): in at the red doors into the hall; out round each
+  // end of the screen; up each spiral stair to the gallery; no straight way east.
+  'setpiece.chapel_narthex_wide': [
+    {
+      chains: [
+        [[-7, 0, 12], [0, 0, 12], [1.5, 0, 5.3], [7, 0, 5.2]],
+        [[0, 0, 12], [1.5, 0, 18.7], [7, 0, 18.8]],
+        [[0, 0, 12], [0, 0, 1.2], [0, 4, 8], [1.5, 4, 12]],
+        [[0, 0, 12], [0, 0, 22.8], [0, 4, 16], [1.5, 4, 12]],
+      ],
+      closed: { from: [0, 0, 12], to: [6, 0, 12], min: 12 },
+    },
+  ],
   // The west front (St. Jasper's step 9, photo 9): from the forecourt in under the porch's arch to the door it stands
   // on; across the forecourt in front of it, between the turrets.
   // The lean-to aisle (step 9): along its covered walk end to end; in between the piers.
@@ -310,6 +323,71 @@ describe("a whole chapel in a row (St. Jasper's step 9): west front, narthex, th
     expect(miss(nav, v([-14, 0, 4]), v([26, 0, 4])), 'through the porch and the red doors down the nave').toBeLessThan(1.2);
     expect(miss(nav, v([-14, 0, 4]), v([2.5, 4, 4])), 'up to the gallery').toBeLessThan(1.2);
     expect(miss(nav, v([4, 0, -5.8]), v([30, 0, -5.8])), 'along the lean-to aisle by the nave').toBeLessThan(1.2);
+    nav.destroy();
+  });
+});
+
+describe("a chapel with its side aisles outside (St. Jasper's, the owner, 2026-12-01: the lean-to is the aisle; in by the aisles, the sacristy off the left aisle's end)", () => {
+  it('in by each aisle\'s doors, from the aisles through the low arches into the pews, by the narthex down the nave, and from the left aisle into the sacristy', { timeout: 300_000 }, () => {
+    const at = (id: string, piece: string, x: number, y = 0, rotation: Rotation = 0, options?: Record<string, string>): SetPiecePlacement => ({ id, piece, x, y, z: 0, rotation, mirror: false, pack: 'collegiate', ...(options ? { overrides: { options } } : {}) });
+    const out = { aisles: 'outside' };
+    const map = mapOf([
+      at('front', 'setpiece.chapel_west_front', -1), at('narthex', 'setpiece.chapel_narthex', 0),
+      at('bay1', 'setpiece.chapel_bay', 1, 0, 0, out), at('bay2', 'setpiece.chapel_bay', 2, 0, 0, out), at('bay3', 'setpiece.chapel_bay', 3, 0, 0, out),
+      at('chancel', 'setpiece.chapel_chancel', 4, 0, 0, { sacristy: 'north' }),
+      // The right (south) aisle: a door in its west end, one in the middle bay's front, a door out at its east end.
+      at('aisle_s1', 'setpiece.chapel_aisle', 1, -1, 0, { form: 'enclosed', ends: 'west_door' }), at('aisle_s2', 'setpiece.chapel_aisle', 2, -1, 0, { form: 'enclosed', door: 'middle' }), at('aisle_s3', 'setpiece.chapel_aisle', 3, -1, 0, { form: 'enclosed', ends: 'east_door' }),
+      // The left (north) aisle, turned to face north: on past the nave to the sacristy's door, walled at the chancel's east end.
+      at('aisle_n1', 'setpiece.chapel_aisle', 1, 2, 2, { form: 'enclosed', ends: 'east_door' }), at('aisle_n2', 'setpiece.chapel_aisle', 2, 2, 2, { form: 'enclosed', door: 'middle' }), at('aisle_n3', 'setpiece.chapel_aisle', 3, 2, 2, { form: 'enclosed' }), at('aisle_n4', 'setpiece.chapel_aisle', 4, 2, 2, { form: 'enclosed', ends: 'west' }),
+    ]);
+    const nav = navOf(map);
+    expect(miss(nav, v([-14, 0, 4]), v([26, 0, 4])), 'through the porch and the red doors down the nave').toBeLessThan(1.2);
+    expect(miss(nav, v([-1, 0, -5.85]), v([12, 0, -5.8])), 'in at the right aisle\'s west door').toBeLessThan(1.2);
+    expect(miss(nav, v([16, 0, -11]), v([16, 0, -5.8])), 'in at the right aisle\'s middle door').toBeLessThan(1.2);
+    expect(miss(nav, v([12, 0, -5.8]), v([12, 0, 4])), 'from the right aisle through a low arch past the pews to the centre aisle').toBeLessThan(1.2);
+    expect(miss(nav, v([24, 0, -5.8]), v([33, 0, -5.85])), 'out at the right aisle\'s east end').toBeLessThan(1.2);
+    expect(miss(nav, v([-1, 0, 13.85]), v([12, 0, 13.8])), 'in at the left aisle\'s west door').toBeLessThan(1.2);
+    expect(miss(nav, v([16, 0, 19]), v([16, 0, 13.8])), 'in at the left aisle\'s middle door').toBeLessThan(1.2);
+    expect(miss(nav, v([20, 0, 13.8]), v([20, 0, 4])), 'from the left aisle through a low arch past the pews to the centre aisle').toBeLessThan(1.2);
+    expect(miss(nav, v([20, 0, 13.8]), v([32, 0, 10.4])), 'down the left aisle to its end and through the door into the sacristy').toBeLessThan(1.2);
+    expect(miss(nav, v([-14, 0, 4]), v([2.5, 4, 4])), 'up to the gallery').toBeLessThan(1.2);
+    nav.destroy();
+  });
+});
+
+describe("the chapel's west and east ends with the aisles out (St. Jasper's, the owner, 2026-12-01): in left and right round the narthex's screen; the organ chamber, the back hallway, the way out right, the stair down to a small basement", () => {
+  it('walks every way: red doors left and right into the nave\'s sides and the aisles, not straight down the middle; organ chamber to the back hallway to the way out; down to the office and back', { timeout: 300_000 }, () => {
+    const at = (id: string, piece: string, x: number, y = 0, rotation: Rotation = 0, options?: Record<string, string>, z = 0): SetPiecePlacement => ({ id, piece, x, y, z, rotation, mirror: false, pack: 'collegiate', ...(options ? { overrides: { options } } : {}) });
+    const out = { aisles: 'outside' };
+    const enc = (o: Record<string, string> = {}) => ({ form: 'enclosed', ...o });
+    const map = mapOf([
+      at('front', 'setpiece.chapel_west_front', -1), at('narthex', 'setpiece.chapel_narthex_wide', 0, -1),
+      at('bay1', 'setpiece.chapel_bay', 1, 0, 0, out), at('bay2', 'setpiece.chapel_bay', 2, 0, 0, out), at('bay3', 'setpiece.chapel_bay', 3, 0, 0, out),
+      at('chancel', 'setpiece.chapel_chancel', 4, 0, 0, { rooms: 'wings' }),
+      at('aisle_s1', 'setpiece.chapel_aisle', 1, -1, 0, enc({ ends: 'west' })), at('aisle_s2', 'setpiece.chapel_aisle', 2, -1, 0, enc({ door: 'middle' })), at('aisle_s3', 'setpiece.chapel_aisle', 3, -1, 0, enc()),
+      at('aisle_s4', 'setpiece.chapel_aisle', 4, -1, 0, enc({ door: 'middle' })),
+      at('aisle_n1', 'setpiece.chapel_aisle', 1, 2, 2, enc({ ends: 'east' })), at('aisle_n2', 'setpiece.chapel_aisle', 2, 2, 2, enc({ door: 'middle' })), at('aisle_n3', 'setpiece.chapel_aisle', 3, 2, 2, enc()),
+      at('organ', 'setpiece.chapel_aisle', 4, 2, 2, enc({ room: 'organ' })),
+      at('hall_n', 'setpiece.chapel_aisle', 5, 2, 3, enc({ ends: 'east' })), at('hall_1', 'setpiece.chapel_aisle', 5, 1, 3, enc()), at('hall_2', 'setpiece.chapel_aisle', 5, 0, 3, enc({ door: 'middle' })), at('hall_s', 'setpiece.chapel_aisle', 5, -1, 3, enc({ ends: 'west_door' })),
+      at('stairdown', 'setpiece.stair_down_bay', 6, 0, 0, { top: 'roof' }), at('basement', 'setpiece.admin_bay', 7, 0, 0, { hall: 'plain', offices: 'shut', walls: 'solid', end: 'east' }, -1),
+    ]);
+    const nav = navOf(map);
+    const len = (a: P3, b: P3) => { const p = nav.findPath(v(a), v(b)); if (!p) return Infinity; let d = 0; for (let k = 1; k < p.length; k++) d += Math.hypot(p[k]!.x - p[k - 1]!.x, p[k]!.z - p[k - 1]!.z); return d; };
+    expect(miss(nav, v([-14, 0, 4]), v([-2, 0, 4])), 'in at the red doors to the hall').toBeLessThan(1.2);
+    expect(len([-2, 0, 4], [6, 0, 4]), 'no straight way from the hall into the nave: round the screen').toBeGreaterThan(12);
+    expect(miss(nav, v([-2, 0, 4]), v([7, 0, -2.5])), 'right round the screen into the nave\'s south side').toBeLessThan(1.2);
+    expect(miss(nav, v([-2, 0, 4]), v([7, 0, 10.5])), 'left round the screen into the nave\'s north side').toBeLessThan(1.2);
+    expect(miss(nav, v([-2, 0, 4]), v([12, 0, -5.8])), 'on through a low arch into the right aisle').toBeLessThan(1.2);
+    expect(miss(nav, v([-2, 0, 4]), v([12, 0, 13.8])), 'on through a low arch into the left aisle').toBeLessThan(1.2);
+    expect(miss(nav, v([-2, 0, 4]), v([1.5, 4, 4])), 'up a spiral stair to the gallery').toBeLessThan(1.2);
+    expect(miss(nav, v([20, 0, 13.8]), v([28, 0, 13.8])), 'down the left aisle into the organ chamber').toBeLessThan(1.2);
+    expect(miss(nav, v([28, 0, 13.8]), v([32, 0, 4])), 'from the organ chamber through its arch to the altar').toBeLessThan(1.2);
+    expect(miss(nav, v([28, 0, 13.8]), v([37.8, 0, 8])), 'from the organ chamber into the back hallway').toBeLessThan(1.2);
+    expect(miss(nav, v([37.8, 0, 8]), v([37.8, 0, -14])), 'down the back hallway and out at its south door').toBeLessThan(1.2);
+    expect(miss(nav, v([20, 0, -5.8]), v([37.8, 0, -6])), 'from the right aisle on to the way out').toBeLessThan(1.2);
+    expect(miss(nav, v([37.8, 0, 4]), v([46, 0, 4])), 'out of the back hallway to the stair down').toBeLessThan(1.2);
+    expect(miss(nav, v([46, 0, 4]), v([56, -4, -1])), 'down the stair to the open office').toBeLessThan(1.2);
+    expect(miss(nav, v([56, -4, -1]), v([37.8, 0, 4])), 'and back up').toBeLessThan(1.2);
     nav.destroy();
   });
 });
