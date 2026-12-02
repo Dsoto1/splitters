@@ -7,7 +7,10 @@ reference, cross-section, longitudinal section, massing) in their Drive refs fol
 **Decision (owner, 2026-12-02, "(a)"):** it guides the chapel when St. Jasper's is rebuilt from parts (MapMaker phase 6,
 docs/MAPMAKER_PARTS.md); no chapel building work before then. **But** "the rear service hall and sideways internal
 proportions are not as I hoped": the sheet's rear service hall and its widths across the building (nave vs side aisles)
-are not the target. Ask the owner what they want for those two before building them.
+are not the target. The owner's widths instead (2026-12-02, 8 m tiles):
+- **Nave: 3–4 tiles wide**, "definitely wider than the side aisles".
+- **Side aisles: about 1 tile wide** each.
+- **Back hallway (behind the altar): 1 tile wide**, with **a 2 × 2-tile room in each back corner** ("maybe").
 
 ## What the sheet shows (front to back)
 1. Main entrance and steps.
