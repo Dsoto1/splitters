@@ -1820,7 +1820,7 @@ label is in each manifest's notes.
   it): Cpl. Tinwhistle and Pvt. Pete Plastic (from Soldiers & Spies), Teddy (from Horrors & Creatures, his new model),
   and the batch's wind-up robot (Tik Winderly), brick man (Bricksby), cymbal monkey (Clangers), jack-in-the-box (Jolly
   Springjack) and rag doll (Patchwork Polly). Bots ticked for Toys wear them (`BOT_TYPES`), Roulette's group fallback
-  is the Bubble Blaster, and the rank mark is the Toys' own toy brick (2026-11-26; Folk's chevron before). The radish man is a lanky cartoon man, not a toy: Everyday
+  is the Acid Blaster, and the rank mark is the Toys' own toy brick (2026-11-26; Folk's chevron before). The radish man is a lanky cartoon man, not a toy: Everyday
   Folk. The office worker, hoodie guy, "Karen" and salaryman downloads are zombies: Horrors & Creatures.
 - **Like histories side by side (owner, 2026-11-26):** `CHARACTER_NEIGHBOURS` keeps each row's periods together: the
   famous real people in Legends in time order (General Cherrytree, Poor Richard, Honest Abe, The Rough Rider, Prof.

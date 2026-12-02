@@ -888,7 +888,7 @@ are as they were. At the hip nothing changes.
   the front sight's top is now within 0.03° of the aim's height and its middle within 0.09° across. `packages/client/test/sightPose.test.ts` holds every fitted gun to it and names the fitted, the
   hand-corrected and the excluded weapons, so a new gun cannot slip in unfitted.
 - **No fit** (`SIGHT_EXCLUDED`, each with its reason): guns whose models have no usable sights keep the placement they
-  had: the flat-topped kit guns (Arc Caster, Bubble Blaster, Flak Cannon, Laser Rifle, Oil Slicker, Flamethrower,
+  had: the flat-topped kit guns (Arc Caster, Acid Blaster, Flak Cannon, Laser Rifle, Oil Slicker, Flamethrower,
   Swarm Launcher, Disc Launcher, Arena Disc), the tube launchers (Rocket Launcher, Guided Rocket, Blast Rockets,
   Grenade Launcher until its revolving launcher of 2026-11-28, fitted on its flip-ups), the Spin Gun (held at the hip), the Sawed-Off, the Singularity Cannon, the Plasma Rifle (a
   holographic sight on its rail since 2026-11-28), the Flare Gun (fitted on its notch and post since its new model, 2026-11-28) and the Spear (the Gilded Pistol until its Gold PPK of 2026-11-28, fitted on its irons; the Swarm Launcher since its new model, fitted on its nubs).
@@ -938,7 +938,7 @@ changed**: each got the optic that matches the zoom it had (the sights' 0.72 of 
 | Optic (kind) | Reticle | Guns | Zoom |
 |---|---|---|---|
 | Iron sights (`irons`) | none: the front sight is the aim | Pistol, Heavy Revolver, Hand Cannon, Pulse Pistol, Machine Pistol, SMG, Nailgun, Shotgun, Auto Shotgun, Freeze Ray, Goo Gun, Assault Rifle, Woodland SMG (since 2026-11-27), Gilded Pistol (its Gold PPK, since 2026-11-28) | 1.52× |
-| Red dot (`reddot`) | a dot on its glass | Laser Rifle, Bubble Blaster, Sawed-Off, Singularity Cannon (its new model's top rail, since 2026-11-27), Burst Rifle (its new model's flat top, since 2026-11-28: its low flip-up sights put the eye at the stock's butt) | 1.52× |
+| Red dot (`reddot`) | a dot on its glass | Laser Rifle, Acid Blaster, Sawed-Off, Singularity Cannon (its new model's top rail, since 2026-11-27), Burst Rifle (its new model's flat top, since 2026-11-28: its low flip-up sights put the eye at the stock's butt) | 1.52× |
 | Holographic (`holo`) | a ring with four ticks and a dot, on its glass | Flak Cannon, Arena Disc (Disc Launcher until batch 4: its new model aims down its own flip-up aperture), Plasma Rifle (on its new model's rail since 2026-11-28; was in its old model's sight box), Arc Caster (its model's own scope tube, since 2026-11-27) | 1.52× |
 | 2-3× optic (`scope`) | a chevron with holdover ticks | Nova 6 (its model's own scope) | as before |
 | Sniper scope (`sniper`) | a fine crosshair with holdover marks | none since 2026-11-28 (kept for a gun with a scope of its own) | |
@@ -965,7 +965,7 @@ changed**: each got the optic that matches the zoom it had (the sights' 0.72 of 
   rear sight, the Arc Caster's holographic box on top of its own scope tube, "looks very odd"). Every gun in `weapons`
   says what its model has of its own, `hasSight`: `"optic"` (a scope, a red dot or holographic sight, or a sight box:
   the Arc Caster, Desert Carbine, Twin-Shot Rifle, Blaster X-42 and the Nova 6; since 2026-11-28 the other scoped guns' new models have none of their own), `"irons"` (iron
-  sights only) or false (none: Bubble Blaster, Sawed-Off, Flak Cannon, Disc Launcher, Arena Disc, Laser Rifle), each
+  sights only) or false (none: Acid Blaster, Sawed-Off, Flak Cannon, Disc Launcher, Arena Disc, Laser Rifle), each
   read off the model on the sight sheet (`__sights.inspect('rear' | 'side' | 'top')` shows the shown gun from outside).
   A gun with an optic of its own aims down it (its `window`, its own tube or its scope) and `tools/content/optics.mjs`
   refuses any housing built in code for it, default or allowed (`packages/client/test/optics.test.ts` holds the list).
@@ -1165,7 +1165,7 @@ changes is what you see: the sight picture, the reticle and, with the 2x optic, 
 | Laser Rifle | red dot, holographic, 2x |
 | Shotgun, Auto Shotgun, Runebreaker, Nailgun, Freeze Ray, Goo Gun | iron sights, red dot, holographic |
 | Pistol, Heavy Revolver, Hand Cannon, Pulse Pistol, Machine Pistol, Laser Blaster, Gilded Pistol (since 2026-11-28) | iron sights, red dot |
-| Bubble Blaster | red dot, holographic |
+| Acid Blaster | red dot, holographic |
 | Desert Carbine, Twin-Shot Rifle, Blaster X-42 | red dot, holographic (in the model's own sight) |
 | Arc Caster | holographic, red dot (in the model's own scope tube, since 2026-11-27) |
 | Flak Cannon, Disc Launcher, Arena Disc | holographic, red dot |
