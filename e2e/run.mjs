@@ -13258,17 +13258,46 @@ async function fireteamsFlow(browser) {
   check(items[0]?.held && items[4]?.dim, `the wheel rings your squad's order (Follow me) and dims Defend the objective in Team Deathmatch (${JSON.stringify(items)})`);
   // (The wheel's items go clockwise from the top: item i of n at i / n of a turn.)
   const towards = (i) => [Math.sin((i / 7) * Math.PI * 2), -Math.cos((i / 7) * Math.PI * 2)];
-  const box = await page.locator('#order-wheel .ww-item[data-code="2"]').boundingBox();
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-  await page.evaluate(([x, y]) => window.__cs.input.aimWheel(x, y), towards(1));
-  await page.waitForFunction(() => document.querySelector('#order-wheel .ww-item.on b')?.textContent === 'Hold here', null, { timeout: T(5000) }).catch(() => {});
+  // Point the wheel at item `code` (1-7) through the input's hook, and keep pointing it there until the wheel shows it
+  // pointed at. No mouse moves: with the pointer locked (CI's headless Chromium holds the lock) a move is a look delta
+  // the next frame adds to the wheel's aim, and Chromium answered page.mouse.move() with the move and its way back
+  // (+778,+249 then -778,-249 px, about 6.5 wheel radii each). When the way back came in after the hook had aimed
+  // (a slow runner), the wheel pointed at Spread out instead of Hold here, and letting go gave the wrong order
+  // (train run 46963722517: the squad stayed on Follow me, no Hold here, the HUD's cards had no place, then Spread out
+  // read "Stay tight").
+  const aimAt = (code) =>
+    page
+      .waitForFunction(
+        ([c, x, y]) => {
+          if (document.getElementById('order-wheel')?.hidden !== false) return false;
+          if (document.querySelector('#order-wheel .ww-item.on')?.dataset.code === String(c)) return true;
+          window.__cs.input.aimWheel(x, y);
+          return false;
+        },
+        [code, ...towards(code - 1)],
+        { timeout: T(10000), polling: 50 },
+      )
+      .then(() => true, () => false);
+  const wheelState = () => page.evaluate(() => ({ on: document.querySelector('#order-wheel .ww-item.on b')?.textContent ?? null, open: window.__cs.input.wheelOpen, locked: window.__cs.input.locked, order: window.__cs.squad().order }));
+  // The squadmates' answers: a feed line lasts 6 s, and the match's own checks (sim) can take longer than that on a
+  // loaded runner, so every line said from here on is kept as it appears.
+  await page.evaluate(() => {
+    window.__said = [];
+    const feed = document.getElementById('feed');
+    new MutationObserver((ms) => {
+      for (const m of ms) for (const n of m.addedNodes) if (n instanceof HTMLElement && n.classList.contains('say')) window.__said.push(n.textContent);
+    }).observe(feed, { childList: true, subtree: true });
+  });
+  const said = (re) => page.waitForFunction((src) => window.__said.some((l) => new RegExp(src).test(l)), re.source, { timeout: T(10000) }).then(() => true, () => false);
+  const aimedHold = await aimAt(2);
+  const holdAim = await wheelState();
   await page.screenshot({ path: `${ARTIFACTS}/fireteams-wheel-desktop.png` });
   // Let go of B on Hold here: the order goes, a bot answers, the HUD says Hold here.
   await page.keyboard.up('KeyB');
   const held = await simWait(page, (m, me) => m.fireteams?.squadOf(me.slot)?.order.kind === 'hold', null, T(10000));
-  const ack = await page.waitForFunction(() => [...document.querySelectorAll('#feed .say, .say')].some((l) => /Holding here!/.test(l.textContent)) && document.querySelector('#squad-order b')?.textContent === 'Hold here', null, { timeout: T(10000) }).then(() => true, () => false);
-  check(held, 'letting go of B on Hold here gives your squad the order (checked by the match)');
-  check(ack, 'a squadmate answers "Holding here!" and the HUD shows Hold here');
+  const ack = (await said(/Holding here!/)) && (await page.waitForFunction(() => document.querySelector('#squad-order b')?.textContent === 'Hold here', null, { timeout: T(10000) }).then(() => true, () => false));
+  check(aimedHold && held, `letting go of B on Hold here gives your squad the order (checked by the match; the wheel before letting go ${JSON.stringify(holdAim)})`);
+  check(ack, `a squadmate answers "Holding here!" and the HUD shows Hold here (${JSON.stringify(await page.evaluate(() => ({ said: window.__said, hud: document.querySelector('#squad-order b')?.textContent })))})`);
   // The squad HUD (Part 2): a card for each squadmate (portrait, name, health), the order's place on the minimap.
   const cards = await page.waitForFunction(() => {
     const hud = window.__cs.squad().hud;
@@ -13280,22 +13309,24 @@ async function fireteamsFlow(browser) {
   // Spread out (Part 2): the wheel's last entry; the squad keeps its order, spreads its ring, and the HUD says so.
   await page.keyboard.down('KeyB');
   await page.waitForFunction(() => !document.getElementById('order-wheel').hidden, null, { timeout: T(5000) }).catch(() => {});
-  await page.evaluate(([x, y]) => window.__cs.input.aimWheel(x, y), towards(6));
-  await page.waitForFunction(() => document.querySelector('#order-wheel .ww-item.on b')?.textContent === 'Spread out', null, { timeout: T(5000) }).catch(() => {});
+  const aimedSpread = await aimAt(7);
+  const spreadAim = await wheelState();
   await page.keyboard.up('KeyB');
   const spread = await simWait(page, (m, me) => m.fireteams?.squadOf(me.slot)?.spacing === 'spread' && m.fireteams.squadOf(me.slot).order.kind === 'hold', null, T(10000));
-  const spreadHud = await page.waitForFunction(() => document.querySelector('#squad-order i')?.textContent === 'Spread out' && [...document.querySelectorAll('#feed .say, .say')].some((l) => /Spreading out!/.test(l.textContent)), null, { timeout: T(10000) }).then(() => true, () => false);
-  check(spread && spreadHud, 'Spread out from the wheel: the squad spreads (keeping Hold here), a squadmate answers "Spreading out!", the HUD says Spread out');
-  const spot = await sim(page, (m, me) => m.fireteams.squadOf(me.slot).order.pos);
+  const spreadHud = (await said(/Spreading out!/)) && (await page.waitForFunction(() => document.querySelector('#squad-order i')?.textContent === 'Spread out', null, { timeout: T(10000) }).then(() => true, () => false));
+  check(aimedSpread && spreadAim.on === 'Spread out' && spread && spreadHud, `Spread out from the wheel: the squad spreads (keeping Hold here), a squadmate answers "Spreading out!", the HUD says Spread out (${JSON.stringify({ spreadAim, spread, spreadHud })})`);
+  // (The order's place: null if Hold here never went, and then the checks below fail on it rather than throw.)
+  const spot = await sim(page, (m, me) => m.fireteams.squadOf(me.slot).order.pos ?? null);
   // You go off, to the map's own spawn point furthest from the spot (a fixed place: a bot to stand by moved with the
   // match, and on check/vehicle-routing every one was 4-10 m from the spot); god mode keeps you safe. The squad stays.
   const away = await sim(page, (m, me, p) => {
+    if (!p) return null;
     const far = m.spawnPoints.filter((sp) => !sp.generated).sort((a, b) => Math.hypot(b.pos.x - p.x, b.pos.z - p.z) - Math.hypot(a.pos.x - p.x, a.pos.z - p.z))[0];
     if (!far) return null;
     me.move = { pos: { x: far.pos.x, y: far.pos.y + 0.2, z: far.pos.z }, velY: 0, grounded: false };
     return { tick: m.tick, x: Math.round(me.move.pos.x), z: Math.round(me.move.pos.z), d: Math.round(Math.hypot(far.pos.x - p.x, far.pos.z - p.z)) };
   }, spot);
-  const holding = await meWait(page, (m, me, a) => {
+  const holding = !!spot && await meWait(page, (m, me, a) => {
     const s = m.fireteams.squadOf(me.slot);
     const bots = s.members.filter((x) => x !== me.slot).map((x) => m.slots[x]).filter((c) => c?.alive);
     // Held: most of the squad by the spot (its ring is 4 m spread out), not with you. A squadmate in a fight may stand
@@ -13308,6 +13339,7 @@ async function fireteamsFlow(browser) {
     return m.tick - a.tick > 8 * 60 && s.order.kind === 'hold' && bots.length > 0 && holds * 2 > bots.length;
   }, { p: spot, tick: away?.tick ?? 0 }, 25);
   const where = await sim(page, (m, me, p) => {
+    if (!p) return { me: null, bots: [] };
     const s = m.fireteams.squadOf(me.slot);
     return { me: Math.round(Math.hypot(me.move.pos.x - p.x, me.move.pos.z - p.z)), bots: s.members.filter((x) => x !== me.slot).map((x) => m.slots[x]).filter((c) => c?.alive).map((c) => Math.round(Math.hypot(c.move.pos.x - p.x, c.move.pos.z - p.z))) };
   }, spot);
