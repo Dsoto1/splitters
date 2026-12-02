@@ -9249,7 +9249,9 @@ async function teamsFlow(browser) {
     obs.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
   });
   const assist = await sim(page, (m, me) => {
-    const foe = m.combatants().find((c) => c.alive && m.hostile(me, c) && !c.npc);
+    // (A foe with 5 health or less would be killed by your hit itself: your kill, no assist (the flake: "a":0 after
+    // and your team's score up one).)
+    const foe = m.combatants().find((c) => c.alive && m.hostile(me, c) && !c.npc && c.health > 10);
     const other = m.combatants().find((c) => c.alive && c !== me && c !== foe && !c.npc && m.hostile(c, foe));
     if (!foe || !other) return null;
     const team = () => m.teamScores().get(me.faction) ?? 0;
