@@ -70,7 +70,6 @@ Everything else keeps its place below these.
 
 ## Ready to land
 (`branch · green sha · run`; the next train takes them all in this order)
-- `wip/fixes-20261202c` · 2efa2fe0c · [46910114905](https://github.com/Dsoto1/splitters/actions/runs/46910114905) (**urgent, may land alone**: High on an iPad loaded to black, "Unable to create texture"; attempt 2: e2e editor, a known flake (the crash-guard check, then a click timeout), re-run once)
 - `wip/mapmaker-0b` · 9f198e18a · [46864296598](https://github.com/Dsoto1/splitters/actions/runs/46864296598) (MapMaker phase 0 part B: Add supports, Add ceiling, the quick wins; green first try)
 - `wip/rejoint-meshy` · 5f867a90e · [46759978847](https://github.com/Dsoto1/splitters/actions/runs/46759978847) (leg joints re-seated on Meshy auto-rig bodies, round (e)'s 14 rebuilt; attempt 2: perf budget and e2e chat, known flakes, re-run once)
 - `wip/fixes-20261205` · 3dab31e64 · [46806973878](https://github.com/Dsoto1/splitters/actions/runs/46806973878) (fix batch 12-05: guns no longer shrunken in first person, Akimbo, Character Select 10 to a row on a wide screen, prize bubbles' Bubble sound; attempt 1, every job green)
@@ -291,6 +290,7 @@ Everything else keeps its place below these.
 - L · ? · **Horde rework** (owner, 2026-11-30: "Horde ... is hardly built out at all, practically unplayable (npcs are dumb, not fun, use dummy skins, not properly set up for any map: they spawned outside the map, nobody could shoot them, they did nothing). Put that mode on backburner until we can actually flesh it out."): smart bots, real character skins, spawns set up inside each map, then bring it back (take it out of `HIDDEN_MODES` in shared sim/rules.ts; its sim, unit tests and the `horde` e2e's test-hook part stay).
 
 ## Done (last week)
+- **2026-12-02** `wip/fixes-20261202c` alone (urgent; green 2efa2fe0c, run 46910114905, editor flake re-run once), landed by hand for splitters lead: High on an iPad no longer loads to black.
 - **2026-12-02** train check/train-20261202-140153 (26699d48, run 46898178124), landed by CI (autoland) for splitters22 (lane B).
 - **2026-12-02** train check/train-20261202-125314 (a17b170a, run 46885677272), landed by CI (autoland) for splitters lead.
 - **2026-12-02** train check/train-20261202-110134 (e3bc3088, run 46867381326, editor flake re-run once), landed by hand for splitters lead: `wip/rejoint-roster` (213 characters re-seated from the Drive).
