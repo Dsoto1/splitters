@@ -2632,6 +2632,9 @@ export class GameView {
     // Third person: the flash is on your character's gun as drawn (followMuzzles keeps it there), as everyone sees it
     // (a pair's second gun's on the gun in your left hand).
     const thirdPerson = slot !== undefined && !this.viewRoot.isEnabled(false);
+    // Your own swing in third person plays its clip on your character, as others see it (the melee event's
+    // avatarAction; your own event is left out there): it never did, with or without a shield worn.
+    if (thirdPerson && def.kind === 'melee' && !barrel) this.avatars.get(slot)?.anim?.trigger('melee');
     if (thirdPerson && (def.kind !== 'melee' || alt) && !def.view.beam) {
       const a = this.avatars.get(slot);
       if (a?.muzzle && !a.hiddenSelf && (barrel || def.kind === 'melee' || flashes())) this.remoteFlash(slot, def, alt, !!gun?.off, true);
