@@ -4,6 +4,7 @@ import type { GlassMode } from './editorView.ts';
 import { $ } from './editorDom.ts';
 import { menuHeading, menuItem, popupMenu, setChecked, type PopupMenu } from './popupMenu.ts';
 import { keepViewPref, readViewPrefs } from './viewPrefs.ts';
+import { WalkableOverlay } from './walkableOverlay.ts';
 
 /** Map layers: editor-only view filters (EditorView.hiddenLayers), not saved with the map. */
 export const VIEW_LAYERS: readonly [string, string][] = [
@@ -44,7 +45,9 @@ export class ViewMenu {
     setChecked(overlaps, false);
     setChecked(breakWalls, true);
     setChecked(plan, false);
-    menu.append(grid, full, overlaps, breakWalls, plan);
+    const walkable = menuItem('ed-walkable', 'Walkable', { checkbox: true, title: "Where players and bots can walk, from the navigation check's navmesh: the main area green, ground cut off from it (no way there from the spawns, or no way back) orange", onClick: () => this.setWalkable(!this.walkable?.on) });
+    setChecked(walkable, false);
+    menu.append(grid, full, overlaps, breakWalls, plan, walkable);
     // See-through ground (MapMaker phase 0): automatic below ground and on a storey dug into a hillside; [ and ] size the circle.
     menu.append(menuHeading('See-through ground'));
     for (const [mode, label, title] of GLASS_MODES) {
@@ -116,6 +119,22 @@ export class ViewMenu {
   setBreakWallMarks(on: boolean): void {
     this.app.view.breakMarks.setOn(on);
     setChecked($('ed-breakwall-marks'), on);
+  }
+
+  private walkable: WalkableOverlay | null = null;
+  private walkableSaid = false;
+
+  /** View → Walkable (walkableOverlay.ts): the checks' navmesh over the map, the main area apart from what is cut off. */
+  setWalkable(on: boolean): void {
+    this.walkable ??= new WalkableOverlay(this.app.view.scene, () => this.app.checks.prebuilt, (c) => {
+      // Said once each time it is turned on (it redraws after every edit's check).
+      if (!this.walkable?.on || this.walkableSaid) return;
+      this.walkableSaid = !!c;
+      this.app.toast(c ? `Walkable: green is the main area${c.cut ? `; orange is cut off from it (${c.cut} of ${c.cut + c.main} navmesh pieces)` : ', nothing cut off'}` : 'Walkable: waiting for the navigation check');
+    });
+    this.walkableSaid = false;
+    this.walkable.setOn(on);
+    setChecked($('ed-walkable'), on);
   }
 
   /** See-through ground: Automatic, Always or Off (EditorView.glassMode; MapMaker only, never the map). */

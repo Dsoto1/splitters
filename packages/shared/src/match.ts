@@ -16,6 +16,7 @@ export * from './bots/hints.ts';
 export * from './editor/mapTest.ts';
 export * from './nav/index.ts';
 export * from './nav/audit.ts';
+export * from './nav/walkable.ts';
 export * from './nav/corridors.ts';
 export * from './sim/mapNav.ts';
 export * from './sim/padFlight.ts';
