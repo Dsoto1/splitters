@@ -14,9 +14,9 @@ import { HOLDOVER_DISTANCES, holdoverFor } from '../src/game/holdover.ts';
  */
 const CARRIES: Record<OpticKindId, string[]> = {
   // The Woodland SMG down its own iron sights (owner, 2026-11-27: a red dot stood on its rear sight, "two sights stacked").
-  irons: ['core.amarillo', 'core.apc9', 'core.auto_shotgun', 'core.compact_carbine', 'core.covert_pistol', 'core.disc_launcher', 'core.duty_pistol', 'core.flintlock_pistol', 'core.freeze_ray', 'core.gilded_pistol', 'core.goo_gun', 'core.hand_cannon', 'core.laser_blaster', 'core.m1_garand', 'core.machine_pistol', 'core.nailgun', 'core.pistol', 'core.pulse_pistol', 'core.revolver', 'core.rifle', 'core.runebreaker', 'core.shotgun', 'core.smg', 'core.squad_rifle', 'core.woodland_smg'],
+  irons: ['core.amarillo', 'core.apc9', 'core.auto_shotgun', 'core.bubble_blaster', 'core.compact_carbine', 'core.covert_pistol', 'core.disc_launcher', 'core.duty_pistol', 'core.flintlock_pistol', 'core.freeze_ray', 'core.gilded_pistol', 'core.hand_cannon', 'core.laser_blaster', 'core.m1_garand', 'core.machine_pistol', 'core.nailgun', 'core.pistol', 'core.pulse_pistol', 'core.revolver', 'core.rifle', 'core.runebreaker', 'core.shotgun', 'core.smg', 'core.squad_rifle', 'core.woodland_smg'],
   // The weapons intake's guns (owner, 2026-11-22, "2a"): in their models' own sights.
-  reddot: ['core.blaster_x42', 'core.bubble_blaster', 'core.burst_rifle', 'core.desert_carbine', 'core.jungle_carbine', 'core.laser_rifle', 'core.micro_uzi', 'core.p90', 'core.sawed_off', 'core.scorpion_evo', 'core.singularity', 'core.twin_rifle'],
+  reddot: ['core.blaster_x42', 'core.burst_rifle', 'core.desert_carbine', 'core.goo_gun', 'core.jungle_carbine', 'core.laser_rifle', 'core.micro_uzi', 'core.p90', 'core.sawed_off', 'core.scorpion_evo', 'core.singularity', 'core.twin_rifle'],
   holo: ['core.arc_caster', 'core.arena_disc', 'core.flak', 'core.plasma'],
   scope: ['core.nova6'],
   sniper: [],
@@ -44,7 +44,7 @@ const CHOICES: Record<string, OpticKindId[]> = {
   'core.runebreaker': ['irons', 'reddot', 'holo'],
   'core.nailgun': ['irons', 'reddot', 'holo'],
   'core.freeze_ray': ['irons', 'reddot', 'holo'],
-  'core.goo_gun': ['irons', 'reddot', 'holo'],
+  'core.bubble_blaster': ['irons', 'reddot', 'holo'],
   'core.pistol': ['irons', 'reddot'],
   'core.gilded_pistol': ['irons', 'reddot'],
   'core.revolver': ['irons', 'reddot'],
@@ -52,7 +52,7 @@ const CHOICES: Record<string, OpticKindId[]> = {
   'core.pulse_pistol': ['irons', 'reddot'],
   'core.machine_pistol': ['irons', 'reddot'],
   'core.laser_blaster': ['irons', 'reddot'],
-  'core.bubble_blaster': ['reddot', 'holo'],
+  'core.goo_gun': ['reddot', 'holo'],
   'core.singularity': ['reddot', 'holo'],
   'core.flak': ['holo', 'reddot'],
   'core.plasma': ['holo', 'reddot'],
