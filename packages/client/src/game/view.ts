@@ -5905,7 +5905,14 @@ export class GameView {
       fx.update?.(f);
       return true;
     });
-    this.scene.render();
+    try {
+      this.scene.render();
+    } catch (e) {
+      // A render target High's ambient occlusion couldn't make (an iPad's Safari out of video memory, crash reports
+      // 2026-12-02): that effect goes, the next frame is drawn without it, the match goes on. Anything else is thrown.
+      if (!this.atmosphere.renderFailed(e)) throw e;
+      this.scene.getEngine().restoreDefaultFramebuffer();
+    }
   }
 
   /**

@@ -232,6 +232,29 @@ before, 309 MB after** (guns 200 → 84, vehicles and pickups 90 → 42, the sky
 targets, the level and textures made in code unchanged). At High and 2× the render targets add about 280 MB more,
 which the budget counts.
 
+### High's render targets (2026-12-02)
+
+Two crash reports from the owner's iPad (Safari 26, High, TDM on Crossroads and St. Jasper's): "Unable to create
+texture", from `MultiRenderTarget.resize` inside the frame (the 0.10.0 build's frames mapped: `_createTexture` ←
+`createMultipleRenderTarget` ← `MultiRenderTarget._rebuild` ← `resize` ← `PrePassRenderTarget._checkSize`). The page
+first didn't load, then loaded to black, then played with many assets gone; Medium was fine.
+
+- **The cause.** High adds over Medium the post-process pipeline (half-float, 4x multisampled, bloom) and ambient
+  occlusion (SSAO2), whose **pre-pass** draws the scene into a MultiRenderTarget of three more screen-sized targets
+  (colour, camera depth as 32-bit float, normals) at the pipeline's sample count: on an iPad at Auto about 350 MB,
+  on top of the textures. WebGL's `createTexture` gives nothing back once Safari has lost the context for memory, so
+  the pre-pass's resize threw inside `scene.render`; Babylon only queues the next frame after the frame returns, so
+  the game stopped drawing (black), and the context's loss took textures with it.
+- **High on a budget device** (`deviceBudget.ts highEffects`; iPads, iPhones, small-memory browsers): its screen-sized
+  targets stay within `RENDER_TARGET_SHARE` (a quarter) of the device's GPU budget: no ambient occlusion (no pre-pass),
+  and 2 or 1 samples (FXAA) if even the pipeline is past it. No multiple draw buffers: no ambient occlusion anywhere.
+  Desktops are as before. The atmosphere's choice is `atmosphere.highEffects` (tests, perf tools).
+- **A render target that can't be made** (any device): `GameView.render` catches it, `Atmosphere.renderFailed`
+  switches ambient occlusion off (its pre-pass too; the materials are marked to compile without its outputs), logs
+  once, and the next frame draws without it.
+- **Any other error in a frame** no longer ends the loop: `main.ts frame` logs it and offers it as a crash report once
+  per message, and keeps drawing.
+
 Checked by the `ipad` e2e flow (St. Jasper's at High on the iPad profile: the cap, no model texture over 1024, the
 held gun's Medium copy, a kit file that arrives broken coming in on its retry) and `packages/client/test/deviceBudget.test.ts`.
 Still open in the QUEUE's plan: the start gate waiting for the map's structures in view of the spawn, textures by

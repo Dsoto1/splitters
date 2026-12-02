@@ -33,7 +33,7 @@ import { initLocalMaps, listLocalMaps, readLocalMap } from './localMaps.ts';
 import { communityPicks, pickMapText } from './communityMaps.ts';
 import { PLAYLISTS, addToSuite, inSuite } from './playlists.ts';
 import { installFullscreenKeys } from './fullscreen.ts';
-import { crashContext, installCrashReports, watchGlContext } from './crashReport.ts';
+import { crashContext, installCrashReports, reportBreak, watchGlContext } from './crashReport.ts';
 import { installInputMode } from './inputMode.ts';
 import { isTouchDevice, markTouchDevice } from './touchDevice.ts';
 import { forgetLiveMatch, liveMatchOnLoad, rememberLiveMatch, type LiveMatch } from './liveMatch.ts';
@@ -416,10 +416,21 @@ class App {
     if (!this.pacer.tick(now, currentFrameCap())) return;
     const dt = Math.min(0.1, (now - this.last) / 1000);
     this.last = now;
-    if (this.mode === 'menu') this.menuScene?.frame(dt);
-    else if (this.mode === 'game') this.session?.frame();
-    else if (this.mode === 'editor') this.editor?.frame(dt);
+    // A frame that throws mustn't end the loop (Babylon queues the next frame only after this returns): the screen
+    // stayed black (an iPad on High, 2026-12-02). Each kind of error is shown and offered as a report once.
+    try {
+      if (this.mode === 'menu') this.menuScene?.frame(dt);
+      else if (this.mode === 'game') this.session?.frame();
+      else if (this.mode === 'editor') this.editor?.frame(dt);
+    } catch (e) {
+      const key = String((e as Error)?.message ?? e);
+      if (this.frameErrors.has(key)) return;
+      this.frameErrors.add(key);
+      console.error(e);
+      reportBreak('error', e);
+    }
   }
+  private readonly frameErrors = new Set<string>();
 
   async showMenu(status = ''): Promise<void> {
     // Only the first visit has anything to wait for: coming back, the menu scene is already loaded.

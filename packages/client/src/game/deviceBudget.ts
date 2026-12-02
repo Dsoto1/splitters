@@ -102,6 +102,61 @@ export function textureBytes(t: { width: number; height: number; depth?: number;
   return t.width * t.height * texel * layers * (t.generateMipMaps ? 4 / 3 : 1);
 }
 
+/**
+ * High's screen-sized render targets (crash reports 2026-12-02: "Unable to create texture" from a MultiRenderTarget, an
+ * iPad's Safari on High; it loaded to black, then assets vanished; Medium was fine). High adds over Medium a
+ * post-process pipeline (half-float, 4x multisampled where WebGL2 has it, plus bloom) and ambient occlusion, whose
+ * pre-pass draws the scene into three more screen-sized targets (colour, camera depth as 32-bit float, normals) at the
+ * pipeline's sample count: on an iPad about 350 MB of render targets on top of the textures, past what its Safari
+ * gives a tab, so the context was lost mid-load.
+ *
+ * A device with a GPU budget (iPads, iPhones, small-memory browsers) keeps High's render targets within
+ * RENDER_TARGET_SHARE of it: no ambient occlusion (its pre-pass), and fewer samples if even the pipeline is past it.
+ * A device without multiple draw buffers gets no ambient occlusion either. Desktops are as before.
+ */
+export const RENDER_TARGET_SHARE = 0.25;
+
+export interface HighEffects {
+  /** Ambient occlusion (SSAO2 and its pre-pass, a MultiRenderTarget). */
+  ssao: boolean;
+  /** The pipeline's multisampling (1: none, FXAA instead). */
+  samples: number;
+  /** The render targets' estimate (MB): the pipeline's, and the pre-pass's when ssao. */
+  estimateMB: number;
+}
+
+/** Bytes a pixel of High's targets: the pipeline's half-float colour (8) and depth-stencil (4); the pre-pass's three attachments (8 + 16 + 8). */
+const PIPELINE_BPP = 12;
+const PREPASS_BPP = 32;
+
+/** High's render targets (MB) for a drawing buffer of `pixels`: each multisampled target also has its resolved copy. */
+export function highTargetsMB(pixels: number, samples: number, ssao: boolean): number {
+  const copies = samples > 1 ? samples + 1 : 1;
+  return (pixels * copies * (PIPELINE_BPP + (ssao ? PREPASS_BPP : 0))) / (1024 * 1024);
+}
+
+/** What High draws on this device, for a drawing buffer of `pixels`. */
+export function highEffects(b: DeviceBudget, gl: { pixels: number; maxSamples: number; drawBuffers: boolean; webgl2: boolean; webgpu: boolean }): HighEffects {
+  const most = gl.webgpu ? 4 : gl.webgl2 ? Math.max(1, Math.min(4, gl.maxSamples || 4)) : 1;
+  let ssao = !gl.webgpu && gl.drawBuffers;
+  let samples = most;
+  if (b.gpuBudgetMB !== null) {
+    const room = b.gpuBudgetMB * RENDER_TARGET_SHARE;
+    ssao = false;
+    while (samples > 1 && highTargetsMB(gl.pixels, samples, ssao) > room) samples = samples > 2 ? 2 : 1;
+  }
+  return { ssao, samples, estimateMB: Math.round(highTargetsMB(gl.pixels, samples, ssao)) };
+}
+
+/**
+ * An error from making a render target or texture on the card: WebGL's createTexture/createFramebuffer handing back
+ * nothing (a lost context, out of memory: Babylon's "Unable to create texture"), or a framebuffer it won't complete.
+ */
+export function isRenderTargetFailure(e: unknown): boolean {
+  const m = e instanceof Error ? e.message : String(e);
+  return /Unable to create (?:texture|render ?buffer|(?:multi sampled )?framebuffer)|framebuffer is not complete|FRAMEBUFFER_INCOMPLETE/i.test(m);
+}
+
 // ---------------------------------------------------------------- the engine's side
 
 interface CapState {
