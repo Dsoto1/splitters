@@ -65,7 +65,6 @@ Everything else keeps its place below these.
 - **Lead: lane A's "splitters" again (owner, 2026-11-28).** Lane A resets 2 pm EST 2026-11-28; lane B does limited work until its reset at 3 am EST, leaving branches on Ready to land for lane A's trains.
 - `wip/rejoint-meshy` (lane A, a helper of the splitters lead): Meshy auto-rig hips and ankles re-seated in the character build, the roster rebuilt from the owner's Drive downloads (owner 2026-12-01).
 - `wip/padsetup-flake` (lane B helper, 2026-12-02): the `padsetup` flake root-caused (the test's press held across two slow frames, so the d-pad repeated; docs/FLAKES.md "Root-caused"); checking on `check/padsetup-flake`. Takes padsetup off "Left" in the fix batch below.
-- `wip/teams-assist-shows` (lane B helper, 2026-12-02): the `teams` check "the assist shows" root-caused (a once-a-frame poll missed the 1.1 s Assist note on 1.4 s frames; a quick Tab tap read a slow frame late was taken for a hold: the game now judges it by the keys' timestamps; docs/FLAKES.md "Root-caused"); checking on `check/teams-assist-shows`.
 - `wip/british-soldier` (lane A: the Royal Engineers officer, ladder clips, indoor swing): claim only.
 
 ## Ready to land
@@ -74,6 +73,7 @@ Everything else keeps its place below these.
 - `wip/fixes-20261205` · 3dab31e64 · [46806973878](https://github.com/Dsoto1/splitters/actions/runs/46806973878) (fix batch 12-05: guns no longer shrunken in first person, Akimbo, Character Select 10 to a row on a wide screen, prize bubbles' Bubble sound; attempt 1, every job green)
 - `wip/daycycle-smooth` · f5af93def · [run 46801450148](https://github.com/Dsoto1/splitters/actions/runs/46801450148) (smooth day cycle: the light every frame, shadows each second; owner 2026-12-02 pick (a))
 - `wip/mapmaker-0a` · dc1ab49b2 · [46823795148](https://github.com/Dsoto1/splitters/actions/runs/46823795148) (MapMaker phase 0 part A: navigation check crash-loop guard and memory, drafts in IndexedDB with a failed-write toast, Versions (last 10 saves), edit and Test-start times; green first try)
+- `wip/teams-assist-shows` · 5864500e5 · [46869768692](https://github.com/Dsoto1/splitters/actions/runs/46869768692) (the `teams` flake "the assist shows" root-caused: the Assist note latched as it shows, the assist's foe with >10 health, a quick Tab tap judged by the keys' timestamps; attempt 1, `teams` passed; chat, classes and editor's new crash-guard check flaky on retry)
 
 
 (Landed today and earlier: see "Done (last week)".)
