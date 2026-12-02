@@ -12,6 +12,13 @@ are not the target. The owner's widths instead (2026-12-02, 8 m tiles):
 - **Side aisles: about 1 tile wide** each.
 - **Back hallway (behind the altar): 1 tile wide**, with **a 2 × 2-tile room in each back corner** ("maybe").
 
+**The sheet's sections are not the building (owner, 2026-12-02):** "the cross sections of the ref image dont do it
+justice and clearly references and inspired by images compared to the actual geometry and structure of the building".
+Its cross-section, longitudinal section and massing drawings are loose illustrations: don't take heights, roof
+shapes or section geometry from them. The real structure comes from the owner's photos (OWNER_BRIEF_2026-11-12,
+photos 21/22; the 2026-12-01 chapel front: two matching round turrets, one big window) and the widths above; the sheet
+only lists which spaces exist and how they connect.
+
 ## What the sheet shows (front to back)
 1. Main entrance and steps.
 2. Entrance lobby (narthex), enclosed, separated from the nave by an arched partition with three openings (centre, left,
