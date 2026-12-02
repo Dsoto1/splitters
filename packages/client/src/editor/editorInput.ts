@@ -646,9 +646,11 @@ export class EditorInput {
     lowerSelection: () => this.app.edits.nudge(0, 0, -1),
     brushBigger: () => {
       if (this.app.tool.kind === 'terrain' || this.app.tool.kind === 'envbrush') this.app.terrain.setBrushRadius(this.app.terrain.brushRadius + 2);
+      else if (this.app.view.groundGlass) this.app.toast(`See-through circle ${this.app.view.resizeGroundCut(2)} m`);
     },
     brushSmaller: () => {
       if (this.app.tool.kind === 'terrain' || this.app.tool.kind === 'envbrush') this.app.terrain.setBrushRadius(this.app.terrain.brushRadius - 2);
+      else if (this.app.view.groundGlass) this.app.toast(`See-through circle ${this.app.view.resizeGroundCut(-2)} m`);
     },
     nudgeNorth: () => this.app.edits.nudge(0, 1, 0),
     nudgeSouth: () => this.app.edits.nudge(0, -1, 0),

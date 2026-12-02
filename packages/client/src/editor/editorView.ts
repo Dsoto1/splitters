@@ -261,7 +261,8 @@ export class EditorView {
   private clampCamera(): void {
     const p = this.camera.position;
     const reach = this.area.reach;
-    p.y = Math.max(-12, Math.min(600, p.y));
+    // Down to the lowest build level (MapMaker phase 0: levels go to -64 m; the camera stopped at -12).
+    p.y = Math.max(CAMERA_LOWEST, Math.min(600, p.y));
     p.x = Math.max(-reach, Math.min(reach, p.x));
     p.z = Math.max(-reach, Math.min(reach, p.z));
   }
@@ -1353,10 +1354,48 @@ export class EditorView {
     this.drawnTerrain = undefined;
   }
 
+  /**
+   * See-through ground (View menu): `auto` turns the ground to glass on a level below it, or on a level whose floor is
+   * under the ground where the pointer is (a hillside storey); `on` always, `off` never.
+   */
+  glassMode: GlassMode = 'auto';
+  /** Where the pointer meets the level being edited (glassPointer), for the automatic see-through ground. */
+  private glassAt: { x: number; z: number } | null = null;
+
+  /** The pointer moved over the level: the automatic see-through ground follows whether the level is under the ground there. */
+  glassPointer(at: { x: number; z: number } | null): void {
+    this.glassAt = at;
+    // Only when it turns on or off (the ground's meshes are swapped then, not on every move).
+    if (this.glassMode === 'auto' && this.shownLevel >= 0 && this.wantsGlass(this.shownLevel) !== this.glass.active) this.glassBelow(this.shownLevel);
+  }
+
+  setGlassMode(mode: GlassMode): void {
+    this.glassMode = mode;
+    this.glassBelow(this.shownLevel);
+  }
+
+  /** [ and ] while the ground is glass: the cut-away circle's radius. */
+  resizeGroundCut(by: number): number {
+    return this.glass.resize(by);
+  }
+
+  /** Whether the ground should be glass on this level (see glassMode). */
+  wantsGlass(level: number): boolean {
+    const t = this.shownTerrain;
+    if (!t || this.glassMode === 'off') return false;
+    if (this.glassMode === 'on' || level < 0) return true;
+    const at = this.glassAt;
+    const g = at ? terrainHeightAt(t, at.x, at.z) : null;
+    return g !== null && g > level * this.shownLevelHeight + GLASS_OVER_FLOOR;
+  }
+
   /** The ground as glass on a level below it (with the earth under the level's floors), else as it is. */
   private glassBelow(level: number): void {
     const t = this.shownTerrain;
-    if (level >= 0 || !t) return this.glass.set(null);
+    if (!t || !this.wantsGlass(level)) {
+      if (this.glass.active) this.glass.set(null);
+      return;
+    }
     const lh = this.shownLevelHeight;
     this.glass.set({ floorY: level * lh, levelHeight: lh, min: [t.origin[0], t.origin[1]], max: [t.origin[0] + (t.cols - 1) * t.spacing, t.origin[1] + (t.rows - 1) * t.spacing] });
   }
@@ -1449,6 +1488,12 @@ function sameHeights(a: TerrainData, b: TerrainData): boolean {
 }
 
 /** Placement previews refused where they are (ghostWhy.ts): seeThrough tints them red. */
+/** The lowest the camera goes (m): under the lowest build level (-16 levels of 4 m). */
+const CAMERA_LOWEST = -72;
+/** Automatic see-through ground: the ground under the pointer this far over the level's floor (m). */
+const GLASS_OVER_FLOOR = 1;
+export type GlassMode = 'auto' | 'on' | 'off';
+
 const refusedGhosts = new WeakSet<TransformNode>();
 const REFUSED_RED = Color3.FromHexString('#ff5a4f');
 

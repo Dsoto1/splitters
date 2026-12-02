@@ -285,6 +285,8 @@ export class Hover {
     this.app.ray = this.app.view.pointerRay(clientX, clientY);
     this.app.pointerAt = { x: clientX, y: clientY };
     this.app.hoverPoint = this.app.view.pickPlane(clientX, clientY, this.app.level * levelHeight);
+    // Automatic see-through ground: on where the level being edited is under the ground at the pointer.
+    this.app.view.glassPointer(this.app.hoverPoint);
     // The ground as shown (kept under the floors), not the document's own: under a floor that stands on a hill, the
     // ground as made is inside the floor, out of sight.
     const t = this.app.shownGround;
