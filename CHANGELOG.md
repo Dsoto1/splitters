@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- **Crash reports keep their stack frames.** Safari's and Firefox's frames (`function@file.js:line:col`) were blanked as if they were emails; they now keep the function and file, and an iPad's reports say iPadOS instead of macOS.
 - **High graphics on an iPad no longer loads to black.** High on an iPad or iPhone leaves out ambient occlusion (its extra screen-sized buffers were more video memory than Safari gives a tab); if a graphics effect can't get its buffer on any device it switches itself off and the match goes on, and an error in one frame no longer stops the game drawing.
 - **MapMaker: Add supports.** Select a building hanging over a slope and Add supports…: timber, stone, steel or concrete posts down to the ground every one or two bays, with footings, a beam under the edge and braces where the drop is tall, all one group and one undo step.
 - **MapMaker: a ceiling on any piece.** Corridors, stairs' tops and pack pieces take the rooms' Ceiling choices (roof, skylight, beamed roof, vault); Add ceiling… gives a whole selection one, set pieces and blocks included.
