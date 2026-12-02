@@ -129,7 +129,7 @@ const ALL_RULES: readonly RuleSpec[] = [
     modes: (m) => m !== 'core.discs', read: (r) => r.dropWeapons !== false, write: (r, v) => (v ? delete r.dropWeapons : (r.dropWeapons = false)),
   },
   {
-    key: 'akimbo', label: 'Dual wielding', help: 'Pick up a second of the same small gun to hold one in each hand.', type: onOff, apply: 'next',
+    key: 'akimbo', label: 'Akimbo', help: 'Pick up a second of the same small gun to hold one in each hand.', type: onOff, apply: 'next',
     modes: (m) => m !== 'core.discs', read: (r) => r.akimbo !== false, write: (r, v) => (v ? delete r.akimbo : (r.akimbo = false)),
   },
   {

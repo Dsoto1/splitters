@@ -4183,8 +4183,8 @@ async function editorSkyWeatherChecks(browser) {
 
 /**
  * The day cycle in play (map/dayCycle.ts, game/dayCycleView.ts), on the map TEST plays at 22:00 with a 24 min cycle:
- * the clock runs from the map's time on the match's tick and the sun moves in steps, each one redraw of the static
- * shadows; at dawn the lit windows and outdoor lamps ease off, at dusk on; night sight eases in only for a character
+ * the clock runs from the map's time on the match's tick and the light moves every frame (Low: in 5 s steps), the static
+ * shadows following in steps (one redraw each, about a second apart); at dawn the lit windows and outdoor lamps ease off, at dusk on; night sight eases in only for a character
  * that sees in the dark, and only in the dark. Waits on conditions (the clock moved on with a test offset).
  */
 async function dayCycleChecks(page) {
@@ -4198,9 +4198,9 @@ async function dayCycleChecks(page) {
   const first = await read();
   check(!!first && first.start === 22 && first.minutes === 24 && first.lights && first.glow === 1, `the match plays the map's day cycle from its time, lights on at night (${JSON.stringify(first)})`);
   if (!first) return;
-  // The next step (5 s of match): the sun moves, one more shadow redraw.
+  // The next step (a second of match; Low's 5 s): the sun moves on, one more shadow redraw a step.
   const stepped = await page.waitForFunction((n) => (window.__cs.view.dayCycle?.stats.steps ?? 0) > n, first.steps, { timeout: T(30000) }).then(() => read(), () => null);
-  check(!!stepped && stepped.sun > first.sun && stepped.redraws === stepped.steps, `every 5 s the sun steps on, one shadow redraw a step (${JSON.stringify(stepped)})`);
+  check(!!stepped && stepped.sun > first.sun && stepped.redraws === stepped.steps, `the sun moves on, the shadows following a step at a time, one redraw a step (${JSON.stringify(stepped)})`);
   // Dawn: the clock put on to 06:30 (8.5 h of game: 510 s at 24 min).
   await page.evaluate(() => (window.__cs.view.dayCycle.offsetSeconds += 510));
   const dawn = await page.waitForFunction(() => window.__cs.view.dayCycle?.lights === false && window.__cs.view.dayCycle.glow === 0, null, { timeout: T(30000) }).then(() => read(), () => null);
@@ -15680,11 +15680,20 @@ async function padsetupFlow(browser) {
   await page.waitForFunction(() => window.__front, null, { timeout: T(30000) });
   const frames = (n = 3) => page.evaluate((k) => new Promise((r) => { let i = 0; const f = () => (++i >= k ? r() : requestAnimationFrame(f)); requestAnimationFrame(f); }), n);
   const hold = (b, on) => page.evaluate(([i, v]) => { window.__pad.buttons[i].pressed = v; window.__pad.buttons[i].value = v ? 1 : 0; }, [b, on]);
-  // One frame down (the pad is read each frame: one press, never held long enough to repeat), then up.
+  // One frame down, then up: the page lets go itself in the frame that read it (its rAF callback runs after the pad's
+  // poll, registered a frame earlier), so exactly one poll sees it pressed. Let go from here instead, a slow page ran
+  // another frame first, the press counted as held past the repeat delay (380 ms) and a direction moved twice.
   const press = async (b) => {
-    await hold(b, true);
-    await frames(1);
-    await hold(b, false);
+    await page.evaluate((i) => new Promise((r) => {
+      const btn = window.__pad.buttons[i];
+      btn.pressed = true;
+      btn.value = 1;
+      requestAnimationFrame(() => {
+        btn.pressed = false;
+        btn.value = 0;
+        r();
+      });
+    }), b);
     await frames(2);
   };
   const B = { a: 0, b: 1, x: 2, y: 3, lb: 4, rb: 5, lt: 6, rt: 7, start: 9, up: 12, down: 13, left: 14, right: 15 };

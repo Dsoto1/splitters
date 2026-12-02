@@ -1,0 +1,298 @@
+{
+  "$comment": "St. Jasper's chapel aisles (the owner, 2026-12-01: the lean-to is the side aisle; in by the aisles, the sacristy off the left aisle's end; OWNER_BRIEF photo 21 and 'How the chapel is laid out inside'). The ordered MapMaker steps as the driver replays them (Import; select and the set piece inspector's options; the palette's search, a click in the 3D view, the inspector's X / Y / Level, Face and options; Export). Ids are the map's; replay without ?test=1. Replayed on map format 59 (2026-12-02): options for pieces the steps place are set as they are placed.",
+  "steps": [
+    {
+      "op": "option",
+      "id": "setpiece_6bob2ih0ua",
+      "name": "aisles",
+      "value": "outside",
+      "what": "Nave Bay (-2, 7): side aisles outside, a low segmental arch in each long wall"
+    },
+    {
+      "op": "option",
+      "id": "setpiece_b6190kxgp6",
+      "name": "aisles",
+      "value": "outside",
+      "what": "Nave Bay (-1, 7): side aisles outside"
+    },
+    {
+      "op": "option",
+      "id": "setpiece_upolgmuucu",
+      "name": "aisles",
+      "value": "outside",
+      "what": "Nave Bay (0, 7): side aisles outside"
+    },
+    {
+      "op": "option",
+      "id": "setpiece_6qlnu2erzg",
+      "name": "sacristy",
+      "value": "north",
+      "what": "Chancel (1, 7): the sacristy north, its door at the end of the left (north) aisle; the organ's vestry south with its door out"
+    },
+    {
+      "op": "option",
+      "id": "setpiece_zvydn2opvx",
+      "name": "form",
+      "value": "enclosed",
+      "what": "Right (south) aisle (-2, 6) enclosed"
+    },
+    {
+      "op": "option",
+      "id": "setpiece_zvydn2opvx",
+      "name": "ends",
+      "value": "west_door",
+      "what": "Right aisle (-2, 6): a door in its west end, in from the forecourt"
+    },
+    {
+      "op": "option",
+      "id": "setpiece_ifuwex3nvy",
+      "name": "form",
+      "value": "enclosed",
+      "what": "Right aisle (-1, 6) enclosed"
+    },
+    {
+      "op": "option",
+      "id": "setpiece_ifuwex3nvy",
+      "name": "door",
+      "value": "middle",
+      "what": "Right aisle (-1, 6): a door in the middle of its front"
+    },
+    {
+      "op": "option",
+      "id": "setpiece_etu8yuhufq",
+      "name": "form",
+      "value": "enclosed",
+      "what": "Right aisle (0, 6) enclosed"
+    },
+    {
+      "op": "option",
+      "id": "setpiece_etu8yuhufq",
+      "name": "ends",
+      "value": "east_door",
+      "what": "Right aisle (0, 6): a door out at its east end (the owner: the right aisle's end door leads outside)"
+    },
+    {
+      "op": "piece",
+      "search": "chapel lean-to aisle",
+      "pick": "setpiece:setpiece.chapel_aisle",
+      "x": -2,
+      "y": 9,
+      "z": 0,
+      "options": {
+        "form": "enclosed",
+        "ends": "east"
+      },
+      "what": "Left (north) aisle (-2, 9), turned to face north: its west end walled (its own east end, turned)",
+      "facing": "180"
+    },
+    {
+      "op": "piece",
+      "search": "chapel lean-to aisle",
+      "pick": "setpiece:setpiece.chapel_aisle",
+      "x": -1,
+      "y": 9,
+      "z": 0,
+      "options": {
+        "form": "enclosed",
+        "door": "middle"
+      },
+      "what": "Left aisle (-1, 9): a door in the middle of its front",
+      "facing": "180"
+    },
+    {
+      "op": "piece",
+      "search": "chapel lean-to aisle",
+      "pick": "setpiece:setpiece.chapel_aisle",
+      "x": 0,
+      "y": 9,
+      "z": 0,
+      "options": {
+        "form": "enclosed"
+      },
+      "what": "Left aisle (0, 9)",
+      "facing": "180"
+    },
+    {
+      "op": "piece",
+      "search": "chapel lean-to aisle",
+      "pick": "setpiece:setpiece.chapel_aisle",
+      "x": 1,
+      "y": 9,
+      "z": 0,
+      "options": {
+        "form": "enclosed",
+        "room": "organ",
+        "ends": "open"
+      },
+      "what": "Left (1, 9): the organ chamber beside the chancel, in line with the left aisle, open at both ends: from the left aisle on to the back hallway",
+      "facing": "180"
+    },
+    {
+      "op": "delpiece",
+      "id": "setpiece_gakentx79b",
+      "what": "The Chapel Narthex (two cells, a straight way into the nave) out"
+    },
+    {
+      "op": "piece",
+      "search": "chapel narthex",
+      "pick": "setpiece:setpiece.chapel_narthex_wide",
+      "x": -3,
+      "y": 6,
+      "z": 0,
+      "what": "The Chapel Narthex (wide) at (-3, 6) to (-3, 9): the entrance hall behind the red doors, a spiral stair at each end in line with the aisles, the gallery over the hall, a screen at the nave's west end: in left and right round it"
+    },
+    {
+      "op": "option",
+      "id": "setpiece_zvydn2opvx",
+      "name": "ends",
+      "value": "west",
+      "what": "Right aisle (-2, 6): its west end walled (the narthex's stair stands beyond it)"
+    },
+    {
+      "op": "option",
+      "id": "setpiece_etu8yuhufq",
+      "name": "ends",
+      "value": "open",
+      "what": "Right aisle (0, 6): its east end open, on to the way out"
+    },
+    {
+      "op": "option",
+      "id": "setpiece_6qlnu2erzg",
+      "name": "rooms",
+      "value": "wings",
+      "what": "Chancel (1, 7): no rooms inside, the sanctuary its full width; a low arch north to the organ chamber, a door south to the right way out"
+    },
+    {
+      "op": "piece",
+      "search": "chapel lean-to aisle",
+      "pick": "setpiece:setpiece.chapel_aisle",
+      "x": 1,
+      "y": 6,
+      "z": 0,
+      "options": {
+        "form": "enclosed",
+        "door": "middle"
+      },
+      "what": "Right (1, 6): the right aisle's way on, a door out to the garden on the building's right side"
+    },
+    {
+      "op": "piece",
+      "search": "chapel lean-to aisle",
+      "pick": "setpiece:setpiece.chapel_aisle",
+      "x": 2,
+      "y": 9,
+      "z": 0,
+      "options": {
+        "form": "enclosed",
+        "ends": "east"
+      },
+      "what": "The back hallway (2, 9), turned to run north and south behind the altar wall: its north end walled",
+      "facing": "270"
+    },
+    {
+      "op": "piece",
+      "search": "chapel lean-to aisle",
+      "pick": "setpiece:setpiece.chapel_aisle",
+      "x": 2,
+      "y": 8,
+      "z": 0,
+      "options": {
+        "form": "enclosed"
+      },
+      "what": "The back hallway (2, 8)",
+      "facing": "270"
+    },
+    {
+      "op": "piece",
+      "search": "chapel lean-to aisle",
+      "pick": "setpiece:setpiece.chapel_aisle",
+      "x": 2,
+      "y": 7,
+      "z": 0,
+      "options": {
+        "form": "enclosed",
+        "door": "middle"
+      },
+      "what": "The back hallway (2, 7): a door east to the stair down",
+      "facing": "270"
+    },
+    {
+      "op": "piece",
+      "search": "chapel lean-to aisle",
+      "pick": "setpiece:setpiece.chapel_aisle",
+      "x": 2,
+      "y": 6,
+      "z": 0,
+      "options": {
+        "form": "enclosed",
+        "ends": "west_door"
+      },
+      "what": "The back hallway (2, 6): its south end a door out, the same way out as the right aisle's",
+      "facing": "270"
+    },
+    {
+      "op": "piece",
+      "search": "stair down",
+      "pick": "setpiece:setpiece.stair_down_bay",
+      "x": 3,
+      "y": 7,
+      "z": 0,
+      "options": {
+        "top": "roof"
+      },
+      "what": "A Stair Down Bay at (3, 7) off the back hallway: down to a small basement"
+    },
+    {
+      "op": "piece",
+      "search": "admin bay",
+      "pick": "setpiece:setpiece.admin_bay",
+      "x": 4,
+      "y": 7,
+      "z": -1,
+      "options": {
+        "hall": "plain",
+        "offices": "shut",
+        "walls": "solid",
+        "end": "east"
+      },
+      "what": "The basement offices (4, 7, level -1): an Admin Bay, plain hall, solid walls, closed at its east end; the south office open (desk, chair, bookcase), the north one shut"
+    },
+    {
+      "op": "place",
+      "search": "shelf",
+      "pick": "prop:kit.shelf.gondola",
+      "x": 24.0,
+      "z": 66.4,
+      "pos": [
+        24.0,
+        -4,
+        66.4
+      ],
+      "what": "Storage: shelving along the north wall (a model the map already uses: no new prop model)"
+    },
+    {
+      "op": "place",
+      "search": "shelf",
+      "pick": "prop:kit.shelf.gondola",
+      "x": 20.9,
+      "z": 63.5,
+      "pos": [
+        20.9,
+        -4,
+        63.5
+      ],
+      "facing": "90",
+      "what": "Storage: shelving along the west wall (a model the map already uses: the prop-model budget)"
+    },
+    {
+      "op": "move",
+      "id": "pickup_2892",
+      "to": [
+        30.5,
+        -3.6,
+        56.5
+      ],
+      "what": "The small health pack from the lawn south-west of the chapel's front into the basement's open office: the reward for finding it"
+    }
+  ]
+}
