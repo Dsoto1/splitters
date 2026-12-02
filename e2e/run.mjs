@@ -16460,9 +16460,9 @@ async function gracefulEnd(page, end) {
 /**
  * Unlocks (owner, 2026-11-29: LittleBigPlanet-style; shared net/unlocks.ts), with the locks on (`&unlocks=1`: tests
  * have them off). A guest 25 XP short of level 3: Match Setup shows Pantry Raid as a locked card saying "Reach level
- * 3", the Armory the Bubble Blaster as a padlocked silhouette that can't go to the range, Character Select Kris
+ * 3", the Armory the Acid Blaster as a padlocked silhouette that can't go to the range, Character Select Kris
  * Kringleton with "Reach level 4" and no Choose. A Quick Play match takes them to level 3: the post-match screen's
- * Unlocked row brings in Pantry Raid and the Bubble Blaster as cards, calmly; afterwards both pickers have them open,
+ * Unlocked row brings in Pantry Raid and the Acid Blaster as cards, calmly; afterwards both pickers have them open,
  * and Kris Kringleton is still locked. The post-match screen with its cards fits a phone both ways, and so does a
  * locked card in Character Select. UNLOCKS_PICS=<dir>: pictures.
  */
@@ -16522,7 +16522,7 @@ async function unlocksFlow(browser) {
   if (pics) await page.screenshot({ path: `${pics}/unlocks-map-locked.png` });
   await menu();
   const arm0 = await armoryTile();
-  check(arm0.locked && arm0.badge === 'Reach level 3' && /brightness\(0\)/.test(arm0.silhouette) && arm0.tryDisabled && /Locked: Reach level 3/.test(arm0.tryText), `the Armory: the Bubble Blaster a padlocked silhouette, not to the range yet (${JSON.stringify(arm0)})`);
+  check(arm0.locked && arm0.badge === 'Reach level 3' && /brightness\(0\)/.test(arm0.silhouette) && arm0.tryDisabled && /Locked: Reach level 3/.test(arm0.tryText), `the Armory: the Acid Blaster a padlocked silhouette, not to the range yet (${JSON.stringify(arm0)})`);
   if (pics) await page.screenshot({ path: `${pics}/unlocks-armory-locked.png` });
   await menu();
   const ch0 = await santa();
@@ -16560,7 +16560,7 @@ async function unlocksFlow(browser) {
       return { cards: [...el.querySelectorAll('.mp-unlock')].map((c) => ({ key: c.dataset.key, text: c.textContent, shown: c.classList.contains('shown') })), calm: el.classList.contains('calm-cards'), ease: parseFloat(getComputedStyle(el.querySelector('.mp-unlock') ?? el).transitionDuration), level: el.querySelector('.mp-lvl')?.textContent };
     }, null, { timeout: T(40000) }).then((h) => h.jsonValue(), () => null);
     const keys = row?.cards.map((c) => c.key).join() ?? '';
-    check(!!row && row.level === 'Level 3' && keys === 'map:pantry_raid,weapon:core.bubble_blaster' && row.cards.every((c) => c.shown) && /New map\s*Pantry Raid/.test(row.cards[0].text), `the post-match screen's Unlocked row: Pantry Raid and the Bubble Blaster as cards (${JSON.stringify(row)})`);
+    check(!!row && row.level === 'Level 3' && keys === 'map:pantry_raid,weapon:core.bubble_blaster' && row.cards.every((c) => c.shown) && /New map\s*Pantry Raid/.test(row.cards[0].text), `the post-match screen's Unlocked row: Pantry Raid and the Acid Blaster as cards (${JSON.stringify(row)})`);
     check(!!row && row.calm && row.ease >= 1, `the cards come in calmly (Reduce flashing on by default: each eases in once over ${row?.ease} s)`);
     if (pics) await page.screenshot({ path: `${pics}/unlocks-postmatch-desktop.png` });
     for (const [w, h] of [[844, 390], [390, 844]]) {
@@ -16583,7 +16583,7 @@ async function unlocksFlow(browser) {
   check(!!card1 && !card1.locked && !card1.badge, `Match Setup: Pantry Raid is open now (${JSON.stringify(card1)})`);
   await menu();
   const arm1 = await armoryTile();
-  check(!arm1.locked && !arm1.tryDisabled && /Try it in the range/.test(arm1.tryText), `the Armory: the Bubble Blaster is open, to the range (${JSON.stringify(arm1)})`);
+  check(!arm1.locked && !arm1.tryDisabled && /Try it in the range/.test(arm1.tryText), `the Armory: the Acid Blaster is open, to the range (${JSON.stringify(arm1)})`);
   await menu();
   const ch1 = await santa();
   check(ch1.locked && ch1.badge === 'Reach level 4', `Kris Kringleton is still locked at level 3 (${JSON.stringify(ch1)})`);

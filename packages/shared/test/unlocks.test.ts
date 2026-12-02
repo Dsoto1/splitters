@@ -83,7 +83,7 @@ describe('unlocks (owner, 2026-11-29: LittleBigPlanet-style)', () => {
   it("a match's new unlocks, and how a locked card says to earn one", () => {
     const before = progress(emptyCareer());
     const after = progress(addMatch(emptyCareer(), match({ points: 1000 })), ['character:core.trex']);
-    // 1000 + 75 XP: level 3 (Roulette at 2; Pantry Raid and the Bubble Blaster at 3), and the prize.
+    // 1000 + 75 XP: level 3 (Roulette at 2; Pantry Raid and the Acid Blaster at 3), and the prize.
     expect(newUnlocks(before, after).map(unlockKey)).toEqual(['mode:core.roulette', 'map:pantry_raid', 'weapon:core.bubble_blaster', 'character:core.trex']);
     expect(newUnlocks(after, after)).toEqual([]);
     const at = (key: string) => UNLOCKS.find((u) => unlockKey(u) === key)!;

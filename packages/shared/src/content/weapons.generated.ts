@@ -958,12 +958,12 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
       reloadSound: 'reload.scifi',
     },
   },
-  // model: The owner's Pink Bubble Blaster (Meshy, owned; content/guns.json, 2026-11-28): 0.8 m, held copies a 50,000-triangle cut, its bubble globe lit (glow, gently). The kit bubble blaster is the fallback.
-  // description: Lobs bouncing bubbles that burst into toxic gas. Bounce them round corners and let the cloud do the rest.
+  // model: The owner's Tactical Biohazard Goo Gun (Meshy, owned; content/guns.json, 2026-11-28): 0.85 m, a long gun held at the shoulder, held copies a 50,000-triangle cut, its tank lit (glow). The green gun shoots the green acid bubbles (named the Acid Blaster, 2026-12-02; the Bubble Blaster before) (owner, 2026-12-02: "swap what they shoot"; it was the Goo Gun's until then, the pink one this gun's). The kit bubble blaster is the fallback.
+  // description: Lobs bouncing acid bubbles that burst into a toxic cloud. Bounce them round corners and let the cloud do the rest.
   // group: The extended arsenal: every one fires differently. 6: lobbers.
   'core.bubble_blaster': {
     id: 'core.bubble_blaster',
-    displayName: 'Bubble Blaster',
+    displayName: 'Acid Blaster',
     category: 'special',
     kind: 'projectile',
     slot: 6,
@@ -996,13 +996,13 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     raiseTicks: 20,
     botDesirability: 0.5,
     view: {
-      model: 'guns/bubble_blaster_pink.glb',
+      model: 'guns/biohazard_goo_gun.glb',
       fallback: 'weapons/bubble_blaster.glb',
-      muzzleAt: [0, 0.05, 0.4],
-      held: { medium: 'guns/bubble_blaster_pink.medium.glb', high: 'guns/bubble_blaster_pink.high.glb' },
+      muzzleAt: [0, 0.04, 0.42],
+      held: { medium: 'guns/biohazard_goo_gun.medium.glb', high: 'guns/biohazard_goo_gun.high.glb' },
       viewOffset: [0.21, -0.21, 0.52],
       tracer: '#7dff6a',
-      hold: { style: 'long', grip: [0, -0.04, -0.05], support: [0, 0.03, 0.2], shoulder: [0, 0.03, -0.38] },
+      hold: { style: 'long', grip: [0, -0.04, -0.15], support: [0, -0.02, 0.12], shoulder: [0, 0.04, -0.42] },
       sound: 'fire.pulse.3',
       reloadSound: 'reload.scifi',
       activeSound: 'fire.goo.c.loop',
@@ -1012,7 +1012,7 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
   },
   // description: Sticky goo that glues people in place. Cover a doorway and watch them wade.
   // group: The extended arsenal: every one fires differently. 6: lobbers.
-  // model: The owner's Tactical Biohazard Goo Gun (Meshy, owned; content/guns.json, 2026-11-28): 0.85 m, a long gun now (held at the shoulder; the Mystical Glue Gun was a pistol), held copies a 50,000-triangle cut, its goo tank lit (glow). The kit goo gun is the fallback.
+  // model: The owner's Pink Bubble Blaster (Meshy, owned; content/guns.json, 2026-11-28): 0.8 m, held copies a 50,000-triangle cut, its globe lit (glow, gently). The pink gun shoots the pink goo (owner, 2026-12-02: "swap what they shoot"; it was the Bubble Blaster's until then, the green Tactical Biohazard Goo Gun this gun's). The kit goo gun is the fallback.
   'core.goo_gun': {
     id: 'core.goo_gun',
     displayName: 'Goo Gun',
@@ -1046,12 +1046,12 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     spread: 0,
     range: 120,
     view: {
-      model: 'guns/biohazard_goo_gun.glb',
-      muzzleAt: [0, 0.04, 0.42],
-      held: { medium: 'guns/biohazard_goo_gun.medium.glb', high: 'guns/biohazard_goo_gun.high.glb' },
+      model: 'guns/bubble_blaster_pink.glb',
+      muzzleAt: [0, 0.05, 0.4],
+      held: { medium: 'guns/bubble_blaster_pink.medium.glb', high: 'guns/bubble_blaster_pink.high.glb' },
       viewOffset: [0.21, -0.21, 0.52],
       tracer: '#ff6ad0',
-      hold: { style: 'long', grip: [0, -0.04, -0.15], support: [0, -0.02, 0.12], shoulder: [0, 0.04, -0.42] },
+      hold: { style: 'long', grip: [0, -0.04, -0.05], support: [0, 0.03, 0.2], shoulder: [0, 0.03, -0.38] },
       fallback: 'weapons/goo_gun.glb',
       sound: 'fire.goo.b',
       explosionSound: 'fire.goo',
