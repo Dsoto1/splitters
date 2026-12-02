@@ -8,7 +8,12 @@ beforeAll(() => {
   g.document ??= Object.assign(new EventTarget(), { pointerLockElement: null });
 });
 
-const key = (type: 'keydown' | 'keyup', code: string) => window.dispatchEvent(Object.assign(new Event(type), { code, repeat: false, metaKey: false, ctrlKey: false }));
+// Stamped now, on performance.now()'s clock (mocked below), as a browser stamps a key event when it happens.
+const key = (type: 'keydown' | 'keyup', code: string) => {
+  const e = Object.assign(new Event(type), { code, repeat: false, metaKey: false, ctrlKey: false });
+  Object.defineProperty(e, 'timeStamp', { value: performance.now() });
+  window.dispatchEvent(e);
+};
 
 async function make() {
   const { InputState } = await import('../src/game/input.ts');
