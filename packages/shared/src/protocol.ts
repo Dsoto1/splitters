@@ -265,7 +265,7 @@ export interface PlayerSnapshot {
   /**
    * The shield on their off arm (in hand, or `oh`) raised in front (the second trigger: docs/GUNPLAY_SPEC.md, "Shields
    * that block"): drawn up over the chest and face, where its hit shape is. Absent otherwise, and from older hosts
-   * (docs/MULTIPLAYER_PROTOCOL.md section 31).
+   * (docs/MULTIPLAYER_PROTOCOL.md section 32).
    */
   sb?: 1;
 }

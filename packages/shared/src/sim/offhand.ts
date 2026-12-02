@@ -9,10 +9,13 @@ import type { WeaponDefinition } from './weapons.ts';
 
 /**
  * How a shield on the left arm is turned in first person (rad, worked out as a right-hand item under the view's
- * mirror: client game/pairView.ts shieldPlace): about its upright so its rim and a strip of its inside show at the
- * edge of the view, tipped back a little and rolled outward.
+ * mirror: client game/pairView.ts shieldPlace). The shield models face -z as drawn there, so a half turn
+ * (`SHIELD_FACE_YAW`) puts the face to the front, its inside and grip toward you (owner, 2026-11-30: it read turned the
+ * wrong way); then 0.45 rad about its upright, so its inner rim is edge-on toward the middle of the view and a strip of
+ * its inside shows at the edge, tipped back a little and rolled outward.
  */
-export const SHIELD_ARM_TURN = { yaw: -0.45, pitch: -0.08, roll: 0.12 } as const;
+export const SHIELD_FACE_YAW = Math.PI;
+export const SHIELD_ARM_TURN = { yaw: SHIELD_FACE_YAW - 0.45, pitch: 0.08, roll: -0.12 } as const;
 
 /** The shield on the left arm while `current` is in hand, of the weapons `carried` (in their order), or null. */
 export function offhandShield(current: WeaponDefinition | undefined, carried: Iterable<WeaponDefinition>): WeaponDefinition | null {

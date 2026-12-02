@@ -1,4 +1,4 @@
-import { SHIELD_ARM_TURN } from '@tiletrigger/shared';
+import { SHIELD_ARM_TURN, SHIELD_FACE_YAW } from '@tiletrigger/shared';
 /**
  * Dual wielding in first person (docs/GUNPLAY_SPEC.md, "Akimbo / Dual Wield", step 3): the numbers and the small
  * decisions the view makes for a pair, kept free of the scene so they can be tested.
@@ -179,11 +179,12 @@ export function shieldPlace(offset: readonly [number, number, number], up: numbe
   const yaw = SHIELD_ARM_TURN.yaw + (v.yaw - SHIELD_ARM_TURN.yaw) * r;
   const pitch = SHIELD_ARM_TURN.pitch + (v.pitch - SHIELD_ARM_TURN.pitch) * r;
   const roll = SHIELD_ARM_TURN.roll + (v.roll - SHIELD_ARM_TURN.roll) * r;
-  return { x, y, z, yaw: yaw * (1 - bash.face), pitch: pitch * (1 - bash.face) + (1 - up) * 0.5, roll: roll * (1 - bash.face) };
+  // The bash squares the face to the front (SHIELD_FACE_YAW); coming up from below, the top tipped back toward you.
+  return { x, y, z, yaw: SHIELD_FACE_YAW + (yaw - SHIELD_FACE_YAW) * (1 - bash.face), pitch: pitch * (1 - bash.face) - (1 - up) * 0.5, roll: roll * (1 - bash.face) };
 }
 
 /** The shield raised in front, first person (as a right-hand item under the mirror): low across the middle, square on. */
-export const SHIELD_RAISED_VIEW = { offset: [0.2, -0.34, 0.6] as const, yaw: 0, pitch: -0.05, roll: 0 };
+export const SHIELD_RAISED_VIEW = { offset: [0.2, -0.34, 0.6] as const, yaw: SHIELD_FACE_YAW, pitch: 0.05, roll: 0 };
 
 /** A shield bash's motion at a moment of it: out along the view (m), in toward the middle (m), squared to the front (0..1). */
 export interface ShieldBash {

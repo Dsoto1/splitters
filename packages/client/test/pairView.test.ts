@@ -5,11 +5,11 @@
  * pair in first person"); the pair's rules are in akimbo.test.ts here and in shared.
  */
 import { describe, expect, it } from 'vitest';
-import { SHIELD_ARM_TURN, getWeapon, type WeaponDefinition } from '@tiletrigger/shared';
+import { SHIELD_ARM_TURN, SHIELD_FACE_YAW, getWeapon, type WeaponDefinition } from '@tiletrigger/shared';
 import type { AudioSystem, PlayOptions } from '../src/audio/audio.ts';
 import { SessionAudio } from '../src/game/sessionAudio.ts';
 import type { LocalPlayer } from '../src/game/prediction.ts';
-import { MIRROR_X, PAIR_AWAY_DROP, PAIR_HOLD_3P, bothGunsFired, PAIR_LOWER_SECONDS, PAIR_PAN, PAIR_POSE, PairFlashGate, casingSide, easeUp, gunPan, mirrored, pairHold3p, pairPlace, pairReloadDip, reloadDipAmount, shotGun, stepPairUp, shieldPlace } from '../src/game/pairView.ts';
+import { MIRROR_X, PAIR_AWAY_DROP, PAIR_HOLD_3P, bothGunsFired, PAIR_LOWER_SECONDS, PAIR_PAN, PAIR_POSE, PairFlashGate, casingSide, easeUp, gunPan, mirrored, pairHold3p, pairPlace, pairReloadDip, reloadDipAmount, shotGun, stepPairUp, shieldPlace, shieldBash, SHIELD_RAISED_VIEW } from '../src/game/pairView.ts';
 
 const MP = getWeapon('core.machine_pistol');
 
@@ -314,6 +314,45 @@ describe('the shield arm (docs/ARSENAL.md, "The shield arm")', () => {
     expect([up.yaw, up.pitch, up.roll]).toEqual([SHIELD_ARM_TURN.yaw, SHIELD_ARM_TURN.pitch, SHIELD_ARM_TURN.roll]);
     const away = shieldPlace(at, 0);
     expect(away.y).toBeCloseTo(at[1] - PAIR_AWAY_DROP, 6);
-    expect(away.pitch).toBeGreaterThan(up.pitch);
+    // Turned half round (the face to the front), so its top tips back toward you as it comes up: pitch the other way.
+    expect(away.pitch).toBeLessThan(up.pitch);
+  });
+
+  it('faces the front, its inner rim edge-on toward the middle (owner, 2026-11-30)', () => {
+    // The models face -z as drawn: a half turn puts the face forward; less than 90° more, so the inside shows.
+    expect(Math.abs(SHIELD_ARM_TURN.yaw - SHIELD_FACE_YAW)).toBeGreaterThan(0.2);
+    expect(Math.abs(SHIELD_ARM_TURN.yaw - SHIELD_FACE_YAW)).toBeLessThan(Math.PI / 4);
+  });
+
+  it('raised, it comes up and across in front, square to the front', () => {
+    const at = [0.6, -0.45, 0.72] as const;
+    const up = shieldPlace(at, 1, 1);
+    expect([up.x, up.y, up.z]).toEqual([...SHIELD_RAISED_VIEW.offset]);
+    expect(up.yaw).toBeCloseTo(SHIELD_FACE_YAW, 6);
+    const half = shieldPlace(at, 1, 0.5);
+    expect(half.x).toBeLessThan(at[0]);
+    expect(half.y).toBeGreaterThan(at[1]);
+  });
+
+  it('a bash winds back, drives well out and in toward the middle, square on, then returns (owner: it barely moved)', () => {
+    const at = [0.6, -0.45, 0.72] as const;
+    expect(shieldBash(0)).toEqual(shieldBash(1));
+    expect(shieldBash(0.06).out).toBeLessThan(0);
+    const hit = shieldBash(0.35);
+    expect(hit.out).toBeGreaterThan(0.3);
+    expect(hit.across).toBeGreaterThan(0.1);
+    expect(hit.face).toBe(1);
+    const p = shieldPlace(at, 1, 0, hit);
+    expect(p.z - at[2]).toBeGreaterThan(0.3);
+    expect(p.x).toBeLessThan(at[0]);
+    expect(p.yaw).toBeCloseTo(SHIELD_FACE_YAW, 6);
+    // It moves on every frame of the drive (no near-still stretch), and is back by the end.
+    let last = shieldBash(0.12).out;
+    for (let t = 0.14; t <= 0.32; t += 0.02) {
+      const o = shieldBash(t).out;
+      expect(o - last).toBeGreaterThan(0.005);
+      last = o;
+    }
+    expect(shieldBash(0.99).out).toBeLessThan(0.01);
   });
 });

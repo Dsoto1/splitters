@@ -3131,7 +3131,7 @@ export class GameView {
       this.shieldView.rotation.set(s.pitch, s.yaw, s.roll);
       if (strike > 0) {
         this.shieldView.position.y -= strike * (kicking ? 0.1 : 0.14);
-        this.shieldView.rotation.z += strike * (kicking ? 0.1 : 0.45);
+        this.shieldView.rotation.z -= strike * (kicking ? 0.1 : 0.45);
       }
     }
     const flashing = performance.now() < this.flashUntil;
