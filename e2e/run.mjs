@@ -9430,8 +9430,26 @@ async function teamsFlow(browser) {
   });
   // Assists in every mode (docs/GAME_MODES.md, "Assists"): you hurt an enemy, a bot downs it: your assist (the
   // board's A, the feed's small "+ you", a quiet Assist note), the bot's kill; the team score stays kills.
+  // What the HUD shows of it, seen as it happens (a MutationObserver, not a poll): the Assist note eases out after
+  // 1.1 s, and on a software-rendered page with 24 players a frame can take longer than that, so a poll once a frame
+  // can miss a note that was there (the flake: "false, A 1"). The feed's line is the one naming you as an assister
+  // (bots' assists have feed lines too).
+  await page.evaluate(() => {
+    const h = window.__cs.hud;
+    const me = window.__cs.slot;
+    const seen = (window.__assistSeen = { note: false, feed: false });
+    const look = () => {
+      if (document.querySelector('#assist-note.on')) seen.note = true;
+      if ([...document.querySelectorAll('#feed .feed-as')].some((t) => t.title.includes(h.name(me)))) seen.feed = true;
+      if (seen.note && seen.feed) obs.disconnect();
+    };
+    const obs = new MutationObserver(look);
+    obs.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
+  });
   const assist = await sim(page, (m, me) => {
-    const foe = m.combatants().find((c) => c.alive && m.hostile(me, c) && !c.npc);
+    // (A foe with 5 health or less would be killed by your hit itself: your kill, no assist (the flake: "a":0 after
+    // and your team's score up one).)
+    const foe = m.combatants().find((c) => c.alive && m.hostile(me, c) && !c.npc && c.health > 10);
     const other = m.combatants().find((c) => c.alive && c !== me && c !== foe && !c.npc && m.hostile(c, foe));
     if (!foe || !other) return null;
     const team = () => m.teamScores().get(me.faction) ?? 0;
@@ -9443,11 +9461,14 @@ async function teamsFlow(browser) {
     m.kill(foe, other, 'core.rifle');
     return { before, after: { mine: team(), a: me.assists }, sameSide: other.faction === me.faction };
   });
-  const assistShown = await page.waitForFunction(() => document.querySelector('#assist-note.on') && document.querySelector('#feed .feed-as'), null, { timeout: T(5000) }).then(() => true, () => false);
-  // (A tap of Tab shows the board; under load a tap can be missed, so tap again while it stays hidden.)
-  for (let i = 0; i < 3; i++) {
+  const assistShown = await page.waitForFunction(() => window.__assistSeen.note && window.__assistSeen.feed, null, { timeout: T(5000) }).then(() => true, () => false);
+  const assistSeen = await page.evaluate(() => window.__assistSeen);
+  // (A tap of Tab shows the board. On a slow page a tap can be taken for a hold (the wheel's key: a frame between the
+  // key going down and up opens the wheel), so tap again while it stays hidden, but only once the last tap has been
+  // let go of: a second tap before the first's key-up was read would pin and unpin it (the flake: "A null").)
+  for (let i = 0; i < 3 && !(await page.evaluate(() => window.__cs.input.scoreboardShown)); i++) {
     await page.keyboard.press('Tab');
-    if (await page.waitForFunction(() => !document.getElementById('scoreboard').hidden, null, { timeout: T(2500) }).then(() => true, () => false)) break;
+    await page.waitForFunction(() => !window.__cs.input.wheelKeyAt && !window.__cs.input.wheelOpen, null, { timeout: T(5000) }).catch(() => {});
   }
   const myA = await page.waitForFunction(() => {
     const row = document.querySelector('#scoreboard .sb-row.me');
@@ -9459,7 +9480,7 @@ async function teamsFlow(browser) {
   if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/assists-scoreboard.png` }).catch(() => {});
   if (await page.evaluate(() => !document.getElementById('scoreboard').hidden)) await page.keyboard.press('Tab');
   check(!!assist && assist.after.a === assist.before.a + 1 && assist.after.mine === assist.before.mine + (assist.sameSide ? 1 : 0), `your hit on an enemy a bot downs is your assist, and the team score counts only the kill (${JSON.stringify(assist)})`);
-  check(assistShown && myA === '1', `the assist shows: the feed's assister, a quiet Assist note, the scoreboard's K / A / D (${assistShown}, A ${myA})`);
+  check(assistShown && myA === '1', `the assist shows: the feed's assister, a quiet Assist note, the scoreboard's K / A / D (${JSON.stringify(assistSeen)}, A ${myA})`);
   check(sides.clank === 0 && sides.orion === 1 && sides.look === 'core.knight', `the set's bots play on their teams in their looks (${JSON.stringify(sides)})`);
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
   await page.context().close();
