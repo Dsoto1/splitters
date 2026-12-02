@@ -6,7 +6,7 @@
  * same catalogue; they travel as short IDs (encodeLook / decodeLook).
  */
 import type { CharacterStats } from '../sim/characterStats.ts';
-import { WHOLE_BODY_BIOS, WHOLE_BODY_LOOKS } from './characters.generated.ts';
+import { WHOLE_BODY_BIOS, WHOLE_BODY_LOOKS, WHOLE_BODY_NPC_LOOKS } from './characters.generated.ts';
 
 export type BodyType = 'male' | 'female';
 
@@ -863,6 +863,10 @@ export function decodeLook(id: string): CharacterLook | null {
 export const getLook = (id: string | undefined): CharacterLook => {
   const npc = id && NPC_KEPT_LOOKS.has(id) ? ALL_LOOKS.find((l) => l.id === id) : undefined;
   if (npc) return npc;
+  // Whole-body characters made for NPCs only (`use: npc`: the three bosses): drawn as themselves, never the default.
+  // (Off the roster: a player's pick of one is still turned away by validLookId.)
+  const npcBody = id ? WHOLE_BODY_NPC_LOOKS.find((l) => l.id === id) : undefined;
+  if (npcBody) return npcBody;
   return lookIn(CORE_LOOKS, id, CORE_LOOKS.find((l) => l.id === DEFAULT_LOOK_ID));
 };
 
