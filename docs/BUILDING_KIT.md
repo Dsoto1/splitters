@@ -102,7 +102,7 @@ is still there; this says where each one is now.
   is), Settle them on the ground (floating props). Each one undo step.
 - **Undo history**: right-click Undo (or ⋯ → Undo history…, or Ctrl+K) lists the last 20 steps by name, newest first;
   a click undoes back to before that step (Redo brings them back). It takes no room on the top bar.
-- **Top bar**: the theme chips keep a short name (Theme, Ground) where the long one goes (down to 1,280 px), and
+- **Top bar**: the theme chips keep a short name (Theme, Ground) where the long one goes (on wide windows; the top bar tightens before anything is cut), and
   TEST's skill says "Skill: Normal"; the tool hint shows three items at most (all of them in the ? key list); the level strip folds to
   the level being edited (▾ beside "Editing", remembered in this browser).
 

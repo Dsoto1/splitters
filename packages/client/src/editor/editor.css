@@ -552,7 +552,7 @@ button.danger { border-color: rgba(231, 76, 60, 0.6); color: #ff8a7a; }
 #ed-top.fit-2 .narrow { display: inline; }
 /* Named picks (MapMaker phase 0): the long names go first, the short ones (Theme, Ground) only once space runs out. */
 #ed-top.fit-2 .ed-pick > span.wide { display: none; }
-#ed-top.fit-4 .ed-pick > span.narrow { display: none; }
+#ed-top.fit-3 .ed-pick > span.narrow { display: none; }
 /* fit-3 tightens before anything goes: gaps and paddings only. The title, Snap, Theme and the bots' skill keep their
    width (UI Phase 1: at 1440 px the map name, Snap and the skill were cut off). */
 #ed-top.fit-3 { gap: 3px; }
