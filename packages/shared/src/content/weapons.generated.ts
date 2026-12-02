@@ -2772,7 +2772,7 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
       impactSound: 'impact.melee.8',
     },
   },
-  // design: Hold it up and walk in: while it is in hand, hits from attackers within 60 degrees of where you face lose 60 % (blasts with no attacker and hits from the side or behind get through); a bash for 30 that shoves (8 m/s). You move a little slower (0.92). Switch to a gun to shoot back.
+  // design: Hold it up and walk in: a hit shape 0.74 × 0.45 m on the left arm; what meets its face loses 80 % (blasts and hits from the side or behind get through), raised on the second trigger in front of chest and face. A bash for 30 that shoves (8 m/s). You move a little slower (0.92). Switch to a gun to shoot back.
   // model: The Meshy community space shield (CC0; weapons intake of 2026-11-18), 0.74 m wide, its handle toward you; the knife is the fallback.
   'core.space_shield': {
     id: 'core.space_shield',
@@ -2791,7 +2791,7 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     reloadTicks: 0,
     raiseTicks: 16,
     knockback: 8,
-    guard: { block: 0.6, arc: 120 },
+    guard: { block: 0.8, arc: 120, size: [0.74, 0.45] },
     offhand: true,
     handling: { move: 0.92 },
     botDesirability: 0.3,
@@ -2802,7 +2802,7 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
       model: 'guns/space_shield.glb',
       held: { medium: 'guns/space_shield.medium.glb', high: 'guns/space_shield.high.glb' },
       fallback: 'weapons/knife.glb',
-      viewOffset: [0.6, -0.47, 0.74],
+      viewOffset: [0.7, -0.47, 0.74],
       tracer: '#ffd36b',
       sound: 'fire.knife',
       hold: { style: 'melee', grip: [0, 0, -0.07] },
@@ -2859,7 +2859,7 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     },
   },
   // description: A round bronze arena shield: hold it up to turn blows from the front, bash to shove.
-  // design: As the Space Shield: hits from attackers within 60 degrees of where you face lose 60 %; a bash for 30 that shoves (8 m/s); you move a little slower (0.93). Pairs with the Gladius.
+  // design: A round wooden-and-bronze shield, 0.62 m across, as a hit shape on the left arm: what meets its face loses 75 % (blasts, side and behind get through). Raised with the Gladius (second trigger) it covers chest and face, the top of the head above it. A bash for 30 that shoves (8 m/s); you move a little slower (0.93). Pairs with the Gladius.
   // model: The Meshy community Ornate Gladiator Shield (CC0; owner's Drive, 2026-11-28), 0.62 m across; the knife is the fallback.
   'core.gladiator_shield': {
     id: 'core.gladiator_shield',
@@ -2877,7 +2877,7 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     reloadTicks: 0,
     raiseTicks: 16,
     knockback: 8,
-    guard: { block: 0.6, arc: 120 },
+    guard: { block: 0.75, arc: 120, size: [0.62, 0.62] },
     offhand: true,
     handling: { move: 0.93 },
     botDesirability: 0.3,
@@ -2888,14 +2888,14 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
       model: 'guns/gladiator_shield.glb',
       held: { medium: 'guns/gladiator_shield.medium.glb', high: 'guns/gladiator_shield.high.glb' },
       fallback: 'weapons/knife.glb',
-      viewOffset: [0.6, -0.45, 0.72],
+      viewOffset: [0.63, -0.45, 0.72],
       tracer: '#d9b25a',
       sound: 'fire.knife',
       hold: { style: 'melee', grip: [0, 0, -0.05] },
     },
   },
   // description: A tall tactical shield with a glass peek window: blocks more from the front, slows you more.
-  // design: Hits from attackers within 55 degrees of where you face lose 70 %; a bash for 25 that shoves hard (10 m/s); you move slower (0.88). Its peek window is clear glass (content/guns.json `glass`).
+  // design: The best blocker: a hit shape 0.56 × 0.95 m on the left arm; a round, pellet, throw or strike that meets its face (within 60 degrees of straight on) loses 90 %, blasts and hits from the side or behind don't. Raised (second trigger) it covers chest and face. A bash for 25 that shoves hard (10 m/s); you move slower (0.88). Its peek window is clear glass (content/guns.json `glass`).
   // model: The Meshy community Tactical Riot Shield, held (CC0; owner's Drive, 2026-11-28), 0.95 m tall, its window cut out and glazed, its cyan lines lit; the knife is the fallback. Its deployed version (guns/riot_shield_deployed.glb) is built for a deployable cover later.
   'core.riot_shield': {
     id: 'core.riot_shield',
@@ -2913,7 +2913,7 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     reloadTicks: 0,
     raiseTicks: 16,
     knockback: 10,
-    guard: { block: 0.7, arc: 110 },
+    guard: { block: 0.9, arc: 120, size: [0.56, 0.95] },
     offhand: true,
     handling: { move: 0.88 },
     botDesirability: 0.3,
@@ -2931,7 +2931,7 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     },
   },
   // description: A tall cowhide war shield: light, it turns blows from the front and lets you keep moving.
-  // design: Hits from attackers within 60 degrees of where you face lose 55 %; a bash for 25 that shoves (7 m/s); you move nearly at full speed (0.95). Pairs with the Spear.
+  // design: A tall narrow cowhide shield, 0.37 × 1.05 m, as a hit shape on the left arm: what meets its face loses 65 % (the least of the shields; blasts, side and behind get through). A bash for 25 that shoves (7 m/s); you move nearly at full speed (0.95). Pairs with the Spear (which keeps its throw on the second trigger, so the shield stays at the side).
   // model: The Meshy community Zulu Ishlangu Shield (CC0; owner's Drive, 2026-11-28), 1.05 m tall; the knife is the fallback.
   'core.zulu_shield': {
     id: 'core.zulu_shield',
@@ -2949,7 +2949,7 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     reloadTicks: 0,
     raiseTicks: 16,
     knockback: 7,
-    guard: { block: 0.55, arc: 120 },
+    guard: { block: 0.65, arc: 120, size: [0.37, 1.05] },
     offhand: true,
     handling: { move: 0.95 },
     botDesirability: 0.3,

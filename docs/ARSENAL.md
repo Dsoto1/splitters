@@ -311,6 +311,11 @@ after side views on one sheet (`sheet.png`), grip sheets (`grips-before/`, `grip
 
 ## The shield arm (2026-11-29)
 
+**Since 2026-12-02 (`wip/shields-block`) a worn shield blocks as a hit shape** (docs/GUNPLAY_SPEC.md, "Shields that
+block"): only what meets its face loses the block share (riot 90 %, space 80 %, gladiator 75 %, zulu 65 %), the second
+trigger raises it, and in first person it sits face forward with its inner rim edge-on toward the middle. The guard
+numbers in the tables below are the earlier ones.
+
 Owner's lead, 2026-11-29: the shields covered too much of the first-person view. A shield (`offhand` in its weapon
 file: the Gladiator, Riot, Zulu and Space Shields) is now worn on the **left arm**, out to the side:
 

@@ -7490,8 +7490,12 @@
     "raiseTicks": 16,
     "knockback": 8,
     "guard": {
-     "block": 0.6,
-     "arc": 120
+     "block": 0.8,
+     "arc": 120,
+     "size": [
+      0.74,
+      0.45
+     ]
     },
     "offhand": true,
     "handling": {
@@ -7512,7 +7516,7 @@
      },
      "fallback": "weapons/knife.glb",
      "viewOffset": [
-      0.6,
+      0.7,
       -0.47,
       0.74
      ],
@@ -7704,8 +7708,12 @@
     "raiseTicks": 16,
     "knockback": 8,
     "guard": {
-     "block": 0.6,
-     "arc": 120
+     "block": 0.75,
+     "arc": 120,
+     "size": [
+      0.62,
+      0.62
+     ]
     },
     "offhand": true,
     "handling": {
@@ -7726,7 +7734,7 @@
      },
      "fallback": "weapons/knife.glb",
      "viewOffset": [
-      0.6,
+      0.63,
       -0.45,
       0.72
      ],
@@ -7784,8 +7792,12 @@
     "raiseTicks": 16,
     "knockback": 10,
     "guard": {
-     "block": 0.7,
-     "arc": 110
+     "block": 0.9,
+     "arc": 120,
+     "size": [
+      0.56,
+      0.95
+     ]
     },
     "offhand": true,
     "handling": {
@@ -7864,8 +7876,12 @@
     "raiseTicks": 16,
     "knockback": 7,
     "guard": {
-     "block": 0.55,
-     "arc": 120
+     "block": 0.65,
+     "arc": 120,
+     "size": [
+      0.37,
+      1.05
+     ]
     },
     "offhand": true,
     "handling": {

@@ -2729,6 +2729,52 @@ The client only (`game/characterAnimator.ts` `holdPair`, `pairPose`, `placePair`
   reload is not drawn (as for one gun: no one's reload is sent); no third-person sprint pose for a pair (none for one
   gun either).
 
+## Shields that block
+
+Owner's lead, 2026-11-30: "we should allow the player to actually block things (for most part)". Built on
+`wip/shields-block` (2026-12-02). A shield is a piece of the body that stops rounds, not a facing check.
+
+- **The shape.** A shield worn on the off arm (a shield in hand by itself, or one carried beside a one-handed blade:
+  sim/offhand.ts `shieldGuard`) is an extra hit shape on the body (sim/hitbox.ts, zone 4 `SHIELD_ZONE`): an oval the
+  shield's measured size (`guard.size`, width and height in metres from its model), placed on the left forearm from
+  the head's centre (sim/shieldShape.ts `SHIELD_PLACE`: carried out to the left and in front of the left half of the body, its face
+  turned 0.35 rad outward; raised in front of the chest and face, square on). It moves with the body as the other
+  shapes do: stance, lean, scale and the lag-compensation history (a raised shield is rewound like the rest).
+- **What it stops.** A ray that meets the shield's face first takes the shield's zone: hitscan rounds, ballistic
+  bullets, every pellet of a shotgun, a projectile's impact (not its blast) and melee (a swing's trace that meets the
+  shield within 0.6 m past its reach). The hit's damage and its stagger are cut by the shield's `guard.block`.
+  The face counts only within `guard.arc` (120°: up to 60° off square), so a round from the side meets the rim and
+  carries on into the body, and one from behind never meets it.
+- **What it doesn't.** Splash (grenades, rockets' blasts, mines, fire and gas) is never blocked; neither is anything
+  from the side or behind; neither is a gun beside a shield (only `withShield` blades wear it: a pistol and a riot
+  shield stay one or the other).
+- **Raising it.** The second trigger (right mouse, LT, touch's Aim; `BUTTON_ALT`) raises a worn shield in front
+  while the hand's weapon has no second trigger of its own (`raisableShield`: the shield in hand, the Gladius, Knife
+  and Scimitar; the Spear keeps its throw, so its shield stays at the side). Raised: speed ×0.8
+  (`SHIELD_RAISE_MOVE`), no sprint, the shape covers the chest and face; you can still swing and bash. Others see it
+  by the snapshot's `sb` (docs/MULTIPLAYER_PROTOCOL.md section 32). Pressing it drops spawn protection like any
+  alt press.
+- **Numbers** (content/weapons, `guard`; fun first, GUNPLAY_DIRECTION: the shield is a real answer up close, never
+  invulnerability):
+
+| Shield | Blocks | Arc | Shape (w × h, m) | Notes |
+|---|---|---|---|---|
+| Riot Shield | 90 % | 120° | 0.56 × 0.95 | the most; slowest (move 0.88) |
+| Space Shield | 80 % | 120° | 0.74 × 0.45 | |
+| Gladiator Shield | 75 % | 120° | 0.62 × 0.62 | |
+| Zulu Shield | 65 % | 120° | 0.37 × 1.05 | hide; the least |
+
+- **Bots** raise a worn shield when a foe is within 25 m (`SHIELD_RAISE_REACH`, bots/brain.ts) and keep swinging.
+- **Feedback.** A round on a shield sounds and sparks as metal (wood for the Zulu's hide) where it lands, no blood;
+  the shooter's hit marker is the shield marker; a melee blow on a shield likewise (`bl` on the melee event). Calm
+  under Reduce flashing as every impact is.
+- **Tests:** packages/shared/test/shieldBlock.test.ts (front blocked, side and behind not, splash not, riot above
+  wooden, pellets, melee, the raised shape and speed, bots raise it). Pictures: docs/pictures/shields-fp.png,
+  shields-bash.png, shields-fp-blades.png, shields-tp.png.
+- **Owner decisions taken with the recommended option** (2026-12-02): the shield wins whenever its face is met (no
+  chance roll); blocked hits also stagger less; the Spear keeps its throw rather than a raise; raising is allowed
+  beside a blade only when the blade has no alt of its own.
+
 ## Underbarrel Attachments
 
 Architecture should permit alternate projectile emitters.

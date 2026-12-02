@@ -8,6 +8,11 @@ made only on a commit that passed CI on a check branch.
 
 ## Unreleased
 - **Crash reports keep their stack frames.** Safari's and Firefox's frames (`function@file.js:line:col`) were blanked as if they were emails; they now keep the function and file, and an iPad's reports say iPadOS instead of macOS.
+- **Shields block.** A shield on your arm stops most of a bullet, pellet, arrow or blade that hits its face from the front (Riot 90 %, Space 80 %, Gladiator 75 %, Zulu 65 %); blasts, and anything from the side or behind, still hurt.
+- **Raise your shield.** With a shield in hand, or beside a Gladius, Knife or Scimitar, right mouse (LT) holds it up over your chest and face: you walk a little slower and can't sprint, and can still swing. Others see it raised; bots raise theirs when you close in.
+- **The first-person shield faces forward,** its inner rim edge-on toward the middle of the screen, and the shield bash now drives it out and across.
+- **With a shield worn, the blade is held low at your side** in third person, no longer raised at face height like an aimed gun.
+- **Your own swing shows in third person.** Swinging a blade or bat now plays the swing on your character, as others always saw it.
 - **High graphics on an iPad no longer loads to black.** High on an iPad or iPhone leaves out ambient occlusion (its extra screen-sized buffers were more video memory than Safari gives a tab); if a graphics effect can't get its buffer on any device it switches itself off and the match goes on, and an error in one frame no longer stops the game drawing.
 - **MapMaker: Build up.** On the level above a room, the Walls tool (or Place with a Room) offers "Build up: add a storey over Room": a click adds a storey with the walls and windows of the one below (doors become walls), ready to edit; also in the selection menu and the inspector.
 - **The Goo Gun and the Acid Blaster (was the Bubble Blaster) shoot what their colour says:** the pink gun is now the Goo Gun (pink goo), the green Biohazard gun the Acid Blaster (green acid bubbles); your loadouts keep them.

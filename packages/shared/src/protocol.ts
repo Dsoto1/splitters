@@ -262,6 +262,12 @@ export interface PlayerSnapshot {
    * section 30).
    */
   oh?: number;
+  /**
+   * The shield on their off arm (in hand, or `oh`) raised in front (the second trigger: docs/GUNPLAY_SPEC.md, "Shields
+   * that block"): drawn up over the chest and face, where its hit shape is. Absent otherwise, and from older hosts
+   * (docs/MULTIPLAYER_PROTOCOL.md section 32).
+   */
+  sb?: 1;
 }
 
 /** State only the owning player receives: inventory and timers for HUD and prediction. */
@@ -415,7 +421,7 @@ export type GameEvent =
   | { e: 'mount'; s: number; m: number; seat: number }
   /** Someone threw a grenade or mine. */
   | { e: 'throw'; s: number }
-  | { e: 'melee'; s: number; hit: number | null; /** Unarmed: 1 punch, 2 kick. */ u?: 1 | 2 }
+  | { e: 'melee'; s: number; hit: number | null; /** Unarmed: 1 punch, 2 kick. */ u?: 1 | 2; /** The strike met the face of the target's shield (docs/GUNPLAY_SPEC.md, "Shields that block"). */ bl?: 1 }
   /** `m`: a mount (map entity index) blowing up, drawn as a bigger, layered vehicle explosion. `w`: what blew (a weapon id, `core.barrel`, `core.trap_<type>`, `core.bomb`), for its look (content/vfx.json map.explosions). */
   | { e: 'explode'; s: number; p: Tuple3; r: number; m?: number; w?: string }
   /** A freeze blast froze `s` in a block of ice at `p` (`on` 1), or the block went (`on` 0: melted, or `x` shattered). */
