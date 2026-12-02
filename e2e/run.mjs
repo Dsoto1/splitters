@@ -12504,9 +12504,13 @@ async function coverageFlow(browser) {
     check(ran && me.alive && me.y > floor, `90 ticks on it, and you stand on solid ground (y ${me.y.toFixed(1)}, floor ${floor.toFixed(1)})`);
     // (A placed Ammo Box is a crate in play, not a pickup: sim/resupply.ts. It counts as one of the map's pickups here.)
     const got = await sim(page, (m) => ({ pickups: m.pickups.length + m.ammoBoxes().filter((b) => b.placed).length, mounts: m.mounts.length, ziplines: m.ziplines.length }));
+    // (What a short count was: the pickups' ids and each placed Ammo Box's state, for the failure line.)
+    const why = await sim(page, (m) => ({ tick: m.tick, ids: m.pickups.map((p) => p.id), boxes: m.boxes.filter((b) => b.kind === 'placed').map((b) => ({ id: b.pickupId, uses: b.uses, health: b.health, standing: !!b.body, hitBy: b.lastHitBy })) }));
+    const placedIds = new Set(why.ids);
+    const missing = file.entities.filter((e) => e.kind === 'pickup' && !placedIds.has(e.id) && !why.boxes.some((b) => b.id === e.id)).map((e) => e.id);
     // The match also runs the transport plane and the dropship as mounts.
     const want = { pickups: count('pickup'), mounts: count('mount') + count('airplane'), ziplines: count('zipline') };
-    check(got.pickups >= want.pickups && got.mounts === want.mounts && got.ziplines === want.ziplines, `every pickup, vehicle, turret and zipline is in the match (${JSON.stringify(got)} of ${JSON.stringify(want)})`);
+    check(got.pickups >= want.pickups && got.mounts === want.mounts && got.ziplines === want.ziplines, `every pickup, vehicle, turret and zipline is in the match (${JSON.stringify(got)} of ${JSON.stringify(want)}${got.pickups < want.pickups ? `; tick ${why.tick}, missing ${JSON.stringify(missing)}, placed boxes ${JSON.stringify(why.boxes)}` : ''})`);
     // Tileset 04 (shared map/groundBore.ts): the buried tunnels under the hill at (-140, 68): the vaulted run along
     // z = 64 from its west portal at x = -156, the concrete kit's run beside it along z = 72. A shot along each passage
     // isn't stopped by the hill (the bend's and the curve's far walls are 30 m in), the hill is whole over them
