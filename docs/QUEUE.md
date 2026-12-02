@@ -75,6 +75,7 @@ Everything else keeps its place below these.
 - `wip/fixes-20261205` · 3dab31e64 · [46806973878](https://github.com/Dsoto1/splitters/actions/runs/46806973878) (fix batch 12-05: guns no longer shrunken in first person, Akimbo, Character Select 10 to a row on a wide screen, prize bubbles' Bubble sound; attempt 1, every job green)
 - `wip/daycycle-smooth` · f5af93def · [run 46801450148](https://github.com/Dsoto1/splitters/actions/runs/46801450148) (smooth day cycle: the light every frame, shadows each second; owner 2026-12-02 pick (a))
 - `wip/mapmaker-0a` · dc1ab49b2 · [46823795148](https://github.com/Dsoto1/splitters/actions/runs/46823795148) (MapMaker phase 0 part A: navigation check crash-loop guard and memory, drafts in IndexedDB with a failed-write toast, Versions (last 10 saves), edit and Test-start times; green first try)
+- `wip/teams-assist-shows` · 5864500e5 · [46869768692](https://github.com/Dsoto1/splitters/actions/runs/46869768692) (the `teams` flake "the assist shows" root-caused: the Assist note latched as it shows, the assist's foe with >10 health, a quick Tab tap judged by the keys' timestamps; attempt 1, `teams` passed; chat, classes and editor's new crash-guard check flaky on retry)
 
 
 (Landed today and earlier: see "Done (last week)".)
@@ -289,6 +290,7 @@ Everything else keeps its place below these.
 - L · ? · **Horde rework** (owner, 2026-11-30: "Horde ... is hardly built out at all, practically unplayable (npcs are dumb, not fun, use dummy skins, not properly set up for any map: they spawned outside the map, nobody could shoot them, they did nothing). Put that mode on backburner until we can actually flesh it out."): smart bots, real character skins, spawns set up inside each map, then bring it back (take it out of `HIDDEN_MODES` in shared sim/rules.ts; its sim, unit tests and the `horde` e2e's test-hook part stay).
 
 ## Done (last week)
+- **2026-12-02** train check/train-20261202-140153 (26699d48, run 46898178124), landed by CI (autoland) for splitters22 (lane B).
 - **2026-12-02** train check/train-20261202-125314 (a17b170a, run 46885677272), landed by CI (autoland) for splitters lead.
 - **2026-12-02** train check/train-20261202-110134 (e3bc3088, run 46867381326, editor flake re-run once), landed by hand for splitters lead: `wip/rejoint-roster` (213 characters re-seated from the Drive).
 - **2026-12-02** train check/train-20261202-092507 (91ce25cc, run 46850849042), landed by CI (autoland) for splitters22 (lane B).

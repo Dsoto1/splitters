@@ -55,6 +55,18 @@ export function saveMousePrefs(p: MousePrefs): void {
 export { keyLabel } from './keyBindings.ts';
 /** Held this long, the wheel key (or a controller's Y) opens the wheel; a shorter press is a tap. */
 export const WHEEL_HOLD_MS = 180;
+
+/**
+ * When a key event happened, on performance.now()'s clock: its own timestamp, not when the page got to it. A tap of
+ * the wheel's key is judged by how long the key was down; on a slow frame (a hitch, a loaded machine) the key-up is
+ * read a frame late, and a quick tap of Tab was taken for a long hold and showed no scoreboard. A timestamp that's
+ * missing or ahead of the clock (a synthetic event) is now.
+ */
+export function eventTime(e: { timeStamp?: number }): number {
+  const now = performance.now();
+  const t = e.timeStamp;
+  return typeof t === 'number' && t > 0 && t <= now ? t : now;
+}
 /** A press of the wheel's key shorter than this, where the wheel didn't open, is a tap. */
 const TAP_MS = 400;
 /** Mouse buttons (PointerEvent.buttons bits) as codes. */
@@ -269,7 +281,7 @@ export class InputState {
       (e) => {
         // Alt let go on its own would bring up some browsers' menu bar (Left Alt fires by default).
         if (this.locked && (e.code === 'AltLeft' || e.code === 'AltRight')) e.preventDefault();
-        this.keyUp(e.code);
+        this.keyUp(e.code, eventTime(e));
       },
       opts,
     );
@@ -359,7 +371,7 @@ export class InputState {
    * A key going down, from the keyboard, the mouse or an on-screen control: each code's actions (keyBindings.ts) do
    * their job here once, so touch plays through the same path.
    */
-  private keyDown(e: { code: string; repeat: boolean }): void {
+  private keyDown(e: { code: string; repeat: boolean; timeStamp?: number }): void {
     const code = e.code;
     const acts = this.byCode.get(code) ?? [];
     if (!e.repeat) this.onToggle.get(code)?.();
@@ -387,7 +399,7 @@ export class InputState {
     // The wheel's key: held, it opens the wheel; a tap does the jobs that share the key when let go (keyUp).
     const wheelHere = acts.includes('weaponWheel');
     if (wheelHere && !e.repeat) {
-      this.wheelKeyAt = performance.now();
+      this.wheelKeyAt = eventTime(e);
       this.wheelCode = code;
       // A key with no tap job of its own opens the wheel at once.
       if (!acts.some((a) => bindAction(a)?.tap)) this.openWheel('key');
@@ -502,13 +514,13 @@ export class InputState {
     if (once) this.onAction.get(a)?.();
   }
 
-  private keyUp(code: string): void {
+  private keyUp(code: string, at = performance.now()): void {
     this.keys.delete(code);
-    for (const a of this.byCode.get(code) ?? []) this.release(a, code);
+    for (const a of this.byCode.get(code) ?? []) this.release(a, code, at);
   }
 
-  /** An action's key (`code`) let go. */
-  private release(a: string, code: string): void {
+  /** An action's key (`code`) let go (`at`: when, on performance.now()'s clock). */
+  private release(a: string, code: string, at = performance.now()): void {
     if (a === 'ping' && this.pingKeyAt && !this.active(a)) {
       this.pingKeyAt = 0;
       if (this.wheelOpen && this.wheelKind === 'ping' && this.wheelBy === 'key') this.closeWheel(true);
@@ -526,7 +538,7 @@ export class InputState {
       this.wheelCode = '';
       if (this.wheelOpen && this.wheelBy === 'key' && this.wheelKind === 'weapon') this.closeWheel(true);
       // A tap: the jobs that share the key (the scoreboard, the last weapon). A long hold where the wheel couldn't open isn't one.
-      else if (held && !this.wheelOpen && performance.now() - held < TAP_MS) for (const t of this.byCode.get(code) ?? []) if (bindAction(t)?.tap) this.tap(t);
+      else if (held && !this.wheelOpen && at - held < TAP_MS) for (const t of this.byCode.get(code) ?? []) if (bindAction(t)?.tap) this.tap(t);
     } else if (a === 'throw' && this.throwAiming && !this.active(a)) {
       this.throwAiming = false;
       this.throwQueued = true;
