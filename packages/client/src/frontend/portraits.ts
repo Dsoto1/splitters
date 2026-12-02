@@ -20,7 +20,6 @@ import { thematicLoadout } from '@tiletrigger/shared/characterLoadouts';
 import type { CharacterInstance, Clip } from '../content/characters.ts';
 import type { ModelLibrary } from '../content/models.ts';
 import { SHIPPED_PORTRAITS } from './portraitIndex.ts';
-import { PORTRAIT_FRAMING } from './portraitFraming.generated.ts';
 import { directionAngles, portraitCamera, type PortraitFraming } from '../../../../tools/content/portrait-framing.mjs';
 
 export type { PortraitFraming };
@@ -63,7 +62,20 @@ const PORTRAIT_VIEWS: Record<string, PortraitView> = {
  * portraitFraming.generated.ts), else null (automatic: head and shoulders, PORTRAIT_VIEWS's tweaks).
  */
 export function savedFraming(look: string): PortraitFraming | null {
-  return PORTRAIT_FRAMING[look] ?? null;
+  return framings?.[look] ?? null;
+}
+
+/**
+ * The owner's framings, loaded with the first portrait drawn live (a dynamic import: 233 framings kept out of the
+ * menu's first JS, docs/LOADING.md); savedFraming reads them once loaded.
+ */
+let framings: Readonly<Record<string, PortraitFraming>> | null = null;
+let framingsLoad: Promise<void> | null = null;
+export function loadFramings(): Promise<void> {
+  framingsLoad ??= import('./portraitFraming.generated.ts').then((m) => {
+    framings = m.PORTRAIT_FRAMING;
+  });
+  return framingsLoad;
 }
 
 /** The automatic framing's aim point and distance for one posed body, and the automatic framing as numbers. */
@@ -156,7 +168,10 @@ export class PortraitRenderer {
     if (framing) return this.run(() => this.render(look, framing));
     let p = this.cache.get(look);
     if (!p) {
-      p = this.run(() => this.render(look, savedFraming(look) ?? undefined));
+      p = this.run(async () => {
+        await loadFramings();
+        return this.render(look, savedFraming(look) ?? undefined);
+      });
       p.catch(() => this.cache.delete(look));
       this.cache.set(look, p);
     }
