@@ -35,6 +35,63 @@ export const BOX_SLACK = 6;
 /** A caster that can move (a door, a gate, a lift) joins the cached ones after standing still this many frames. */
 export const STILL_FRAMES = 60;
 
+/**
+ * The day cycle's light (dayCycleView.ts): the static shadows' light direction steps about once a second while the light
+ * itself moves every frame. A step's redraw is spread on High: at most one cascade a frame draws its static casters
+ * again only because the light turned (nearest first; three cascades take three frames); a cascade that redraws anyway
+ * (it moved, it is due) takes the new light with it. A turn bigger than this (degrees: a jump of the clock, a cycle of a
+ * few minutes) redraws every cascade at once, so cascades never disagree by more than a step for long.
+ */
+export const SPREAD_MAX_DEGREES = 3;
+
+/** Degrees between two unit directions (as their chord says: exact for unit vectors, cheap). */
+export function turnDegrees(a: { x: number; y: number; z: number }, b: { x: number; y: number; z: number }): number {
+  const chord = Math.min(2, Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z));
+  return (2 * Math.asin(chord / 2) * 180) / Math.PI;
+}
+
+/**
+ * Which cascades draw their static casters this frame: those that must (`need`: moved, due, invalidated, new), and of
+ * those whose kept light is `turned` degrees off the shadows' light now, every one turned past SPREAD_MAX_DEGREES and
+ * the first other one (one a frame: the light's redraw spread over frames). Turned ones left out keep their square and
+ * their light (their static depth still matches what they show) until their frame comes.
+ */
+export function spreadRedraws(need: readonly boolean[], turned: readonly number[]): boolean[] {
+  const out = need.slice();
+  let spare = 1;
+  for (let i = 0; i < out.length; i++) {
+    const t = turned[i] ?? 0;
+    if (out[i] || !(t > 1e-6)) continue;
+    if (t > SPREAD_MAX_DEGREES || spare > 0) {
+      if (t <= SPREAD_MAX_DEGREES) spare--;
+      out[i] = true;
+    }
+  }
+  return out;
+}
+
+/**
+ * Medium's shadow box centred on `at` (world), moved to the light's texel grid (`step` metres a texel) across the light
+ * (its view as Babylon builds it: looking along `dir`, world up): its texels then fall on the same world spots wherever
+ * the box goes under the same light, so edges don't crawl as it follows the camera (a grid in world x/y/z, as before,
+ * lands between texels under a slanted light). Along the light it stays where it was.
+ */
+export function snapAcrossLight(at: { x: number; y: number; z: number }, dir: { x: number; y: number; z: number }, step: number): { x: number; y: number; z: number } {
+  const dl = Math.hypot(dir.x, dir.y, dir.z) || 1;
+  const z = { x: dir.x / dl, y: dir.y / dl, z: dir.z / dl };
+  // x = up × z, y = z × x (Babylon's LookAtLH).
+  let x = { x: z.z, y: 0, z: -z.x };
+  const xl = Math.hypot(x.x, x.z);
+  if (xl < 1e-9) x = { x: 1, y: 0, z: 0 };
+  else x = { x: x.x / xl, y: 0, z: x.z / xl };
+  const y = { x: z.y * x.z - z.z * x.y, y: z.z * x.x - z.x * x.z, z: z.x * x.y - z.y * x.x };
+  const dot = (a: { x: number; y: number; z: number }) => a.x * at.x + a.y * at.y + a.z * at.z;
+  const px = Math.round(dot(x) / step) * step;
+  const py = Math.round(dot(y) / step) * step;
+  const pz = dot(z);
+  return { x: x.x * px + y.x * py + z.x * pz, y: x.y * px + y.y * py + z.y * pz, z: x.z * px + y.z * py + z.z * pz };
+}
+
 /** A cascade's square: its centre and radius (world metres). */
 export interface CascadeSphere {
   x: number;
@@ -269,7 +326,7 @@ export class ShadowCache {
   /** No depth copy (it couldn't be made again after a lost context): every layer draws its static casters each frame. */
   private off = false;
   /** Static draws this run (the perf probe): how many layer redraws, of how many layer renders. */
-  readonly stats = { redraws: 0, renders: 0 };
+  readonly stats = { redraws: 0, renders: 0, turns: 0 };
   private readonly lists = { s: [emptyList(), emptyList(), emptyList(), emptyList()], d: [emptyList(), emptyList(), emptyList(), emptyList()] };
   private readonly disposers: (() => void)[] = [];
   /** Casters that can move, watched: their world matrix's update flag, the frame it last changed, and whether cached now. */
@@ -483,23 +540,40 @@ export class ShadowCache {
     this.watchStill();
     const all = this.dirtyAll || this.off;
     this.dirtyAll = false;
+    const need = this.need;
+    const turned = this.turned;
+    const fresh = this.fresh;
     for (let i = 0; i < this.layers; i++) {
       const center = csm._frustumCenter[i]!;
       const grown = csm._cascadeMaxExtents[i]!.x;
       const k = 1 + (CASCADE_MARGIN[i] ?? CASCADE_MARGIN[CASCADE_MARGIN.length - 1]!);
-      const fresh: CascadeSphere = { x: center.x, y: center.y, z: center.z, r: grown / k };
+      const f = (fresh[i] ??= { x: 0, y: 0, z: 0, r: 0 });
+      f.x = center.x;
+      f.y = center.y;
+      f.z = center.z;
+      f.r = grown / k;
       const st = this.states[i];
-      const keep =
-        !all &&
-        !!st &&
-        Vector3.DistanceSquared(st.light, csm._lightDirection) < 1e-10 &&
-        cascadeHolds(st.sphere, fresh) &&
-        !refreshDue(this.frame, i, st.drawn);
-      this.redraw[i] = !keep;
-      if (keep) this.restore(i, st);
-      else this.states[i] = this.snapshot(i, { x: fresh.x, y: fresh.y, z: fresh.z, r: grown }, st ?? null);
+      need[i] = all || !st || !cascadeHolds(st.sphere, f) || refreshDue(this.frame, i, st.drawn);
+      // The light turned (the day cycle's shadow step): spread over frames (spreadRedraws).
+      turned[i] = st && Vector3.DistanceSquared(st.light, csm._lightDirection) >= 1e-10 ? turnDegrees(st.light, csm._lightDirection) : 0;
+    }
+    const redraw = spreadRedraws(need, turned);
+    for (let i = 0; i < this.layers; i++) {
+      const st = this.states[i];
+      this.redraw[i] = redraw[i]!;
+      if (redraw[i] && !need[i]) this.stats.turns++;
+      if (!redraw[i] && st) this.restore(i, st);
+      else {
+        const f = fresh[i]!;
+        const grown = csm._cascadeMaxExtents[i]!.x;
+        this.states[i] = this.snapshot(i, { x: f.x, y: f.y, z: f.z, r: grown }, st ?? null);
+      }
     }
   }
+
+  private readonly need: boolean[] = [];
+  private readonly turned: number[] = [];
+  private readonly fresh: CascadeSphere[] = [];
 
   private snapshot(i: number, sphere: CascadeSphere, reuse: CascadeState | null): CascadeState {
     const csm = this.csm!;
