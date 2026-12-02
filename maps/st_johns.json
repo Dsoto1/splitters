@@ -22,11 +22,11 @@
     ],
     "release": {
       "mapId": "m_i6w6tykeiy3hiuzv",
-      "versionId": "v_blv3dlznxgsahkb7",
-      "revision": 89,
-      "contentHash": "sha256:86572171f327ff0b19004a59c1c3c79c3f152ad978847a2e9a3533053b10c01e",
+      "versionId": "v_xixquikwqbvudzhw",
+      "revision": 90,
+      "contentHash": "sha256:b417b3f1ae2981e7b82a63e4c324b7f2e405f9b24079792052fab8a2816ddce2",
       "schemaVersion": 59,
-      "releasedAt": "2026-12-02T01:11:08.160Z"
+      "releasedAt": "2026-12-02T02:07:34.394Z"
     },
     "category": "modern"
   },
@@ -18592,8 +18592,8 @@
     {
       "id": "prop_y8g2ivsjez",
       "position": [
-        53.5,
-        -0.08,
+        55.5,
+        -0.1,
         -5.2
       ],
       "kind": "prop",
@@ -18606,19 +18606,20 @@
     {
       "id": "prop_qbct7ujdpt",
       "position": [
-        56.4,
-        6.1,
-        -4.2
+        49.6,
+        4.98,
+        -1.39
       ],
       "kind": "prop",
       "model": "kit.window.rose",
       "yaw": 3.142,
-      "scale": 0.45,
+      "scale": 0.7,
       "solid": true,
+      "variant": 2,
       "tint": null
     },
     {
-      "id": "prop_szw2ichqja",
+      "id": "prop_mtf2hxlequ",
       "kind": "prop",
       "position": [
         24,
@@ -18632,7 +18633,7 @@
       "tint": null
     },
     {
-      "id": "prop_e3vso01181",
+      "id": "prop_uqzhcuep0f",
       "kind": "prop",
       "position": [
         20.9,
@@ -21340,21 +21341,6 @@
       }
     },
     {
-      "id": "setpiece_f6epumzmbr",
-      "piece": "setpiece.stair_end_bay",
-      "x": 7,
-      "y": 0,
-      "z": 0,
-      "rotation": 3,
-      "mirror": false,
-      "pack": "collegiate",
-      "overrides": {
-        "options": {
-          "rails": "metal"
-        }
-      }
-    },
-    {
       "id": "setpiece_w2p496421w",
       "piece": "setpiece.stair_end_bay_3",
       "x": -5,
@@ -22491,7 +22477,21 @@
       "mirror": false
     },
     {
-      "id": "setpiece_r7pdmpocbj",
+      "id": "setpiece_pt158vt9jp",
+      "piece": "setpiece.stair_end_bay_tower",
+      "x": 7,
+      "y": 0,
+      "z": 0,
+      "rotation": 3,
+      "mirror": false,
+      "overrides": {
+        "options": {
+          "rails": "metal"
+        }
+      }
+    },
+    {
+      "id": "setpiece_99ym92ntj8",
       "piece": "setpiece.chapel_aisle",
       "x": -2,
       "y": 9,
@@ -22506,7 +22506,7 @@
       }
     },
     {
-      "id": "setpiece_j8ssfkn9cl",
+      "id": "setpiece_bguj0t5le1",
       "piece": "setpiece.chapel_aisle",
       "x": -1,
       "y": 9,
@@ -22521,7 +22521,7 @@
       }
     },
     {
-      "id": "setpiece_u4xh1xzwej",
+      "id": "setpiece_ti4uvpsiqf",
       "piece": "setpiece.chapel_aisle",
       "x": 0,
       "y": 9,
@@ -22535,7 +22535,7 @@
       }
     },
     {
-      "id": "setpiece_ixnkm9jnc3",
+      "id": "setpiece_namdhh8upw",
       "piece": "setpiece.chapel_aisle",
       "x": 1,
       "y": 9,
@@ -22550,7 +22550,7 @@
       }
     },
     {
-      "id": "setpiece_t926jsj89f",
+      "id": "setpiece_jggop8ryxp",
       "piece": "setpiece.chapel_narthex_wide",
       "x": -3,
       "y": 6,
@@ -22559,7 +22559,7 @@
       "mirror": false
     },
     {
-      "id": "setpiece_8l3pbbkofw",
+      "id": "setpiece_r0ydvhcsik",
       "piece": "setpiece.chapel_aisle",
       "x": 1,
       "y": 6,
@@ -22574,7 +22574,7 @@
       }
     },
     {
-      "id": "setpiece_bejemf231v",
+      "id": "setpiece_dmi02csvnn",
       "piece": "setpiece.chapel_aisle",
       "x": 2,
       "y": 9,
@@ -22589,7 +22589,7 @@
       }
     },
     {
-      "id": "setpiece_sw93dt9k9w",
+      "id": "setpiece_a5tsxg0gts",
       "piece": "setpiece.chapel_aisle",
       "x": 2,
       "y": 8,
@@ -22603,7 +22603,7 @@
       }
     },
     {
-      "id": "setpiece_14fz90a1ad",
+      "id": "setpiece_il913w57qa",
       "piece": "setpiece.chapel_aisle",
       "x": 2,
       "y": 7,
@@ -22618,7 +22618,7 @@
       }
     },
     {
-      "id": "setpiece_qcmr8d99iy",
+      "id": "setpiece_zyp6hafkkr",
       "piece": "setpiece.chapel_aisle",
       "x": 2,
       "y": 6,
@@ -22633,7 +22633,7 @@
       }
     },
     {
-      "id": "setpiece_plhwwp78pq",
+      "id": "setpiece_no4w7k02dt",
       "piece": "setpiece.stair_down_bay",
       "x": 3,
       "y": 7,
@@ -22642,7 +22642,7 @@
       "mirror": false
     },
     {
-      "id": "setpiece_42z75n9xtv",
+      "id": "setpiece_184pwv0rae",
       "piece": "setpiece.admin_bay",
       "x": 4,
       "y": 7,
