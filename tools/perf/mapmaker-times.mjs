@@ -1,0 +1,190 @@
+// MapMaker's two reported times on a big map (MapMaker phase 0, docs/MAPMAKER_PARTS.md; phase 1 turns them into CI
+// gates: 100 ms an edit, Test in 5 s): (a) one edit, from the command to the map drawn again (EditorApp.refresh, of
+// which EditorView.setMap), and (b) Test start, from pressing Test to the match ready and to the loading screen gone.
+// Also the navigation check's time and the browser's memory around it (the 2026-11-29 out-of-memory bug).
+//
+//   node tools/perf/mapmaker-times.mjs [map name as the Open dialog lists it]      (after `pnpm build`; default St. Jasper's)
+//   TIMES_ROUNDS=<n>     edits measured per kind (default 3; the median is reported)
+//   TIMES_JSON=<file>    the numbers as JSON
+//   TIMES_QUERY=<query>  more of the page's query (`&perfoff=navend`: the check's worker kept, as before phase 0)
+//   TIMES_PORT / TIMES_URL / CHROMIUM   as tools/perf/editor-edit.mjs
+//
+// The last line is `MAPMAKER_TIMES map=… edit_ms=… edit_setmap_ms=… move_ms=… test_ready_ms=… test_loading_gone_ms=…
+// nav_check_ms=… browser_peak_mb=… browser_after_check_mb=…`. Software rendering here: the times are this machine's, compare runs on one machine.
+import { spawn } from 'node:child_process';
+import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { chromium } from 'playwright';
+
+const PORT = process.env.TIMES_PORT ?? '4291';
+const CLIENT = process.env.TIMES_URL ?? `http://127.0.0.1:${PORT}`;
+const MAP = process.argv[2] ?? "St. Jasper's Military Academy";
+const ROUNDS = Number(process.env.TIMES_ROUNDS ?? 3);
+const QUERY = process.env.TIMES_QUERY ?? '';
+
+const server = process.env.TIMES_URL ? { pid: 0 } : spawn('pnpm', ['--filter', '@tiletrigger/client', 'exec', 'vite', 'preview', '--host', '127.0.0.1', '--port', PORT, '--strictPort'], { stdio: 'ignore', detached: true });
+const stop = () => {
+  try {
+    if (server.pid) process.kill(-server.pid);
+  } catch {}
+};
+process.on('exit', stop);
+
+async function waitForHttp(url) {
+  for (let i = 0; i < 240; i++) {
+    if (await fetch(url).then((r) => r.ok, () => false)) return;
+    await sleep(250);
+  }
+  throw new Error(`${url} did not come up`);
+}
+
+const median = (xs) => {
+  const s = [...xs].sort((a, b) => a - b);
+  return s.length ? s[Math.floor(s.length / 2)] : null;
+};
+
+/** Resident memory of a process and every process under it (MB; Linux /proc, else null): the whole browser. */
+function treeMB(pid) {
+  try {
+    const kids = new Map();
+    for (const d of readdirSync('/proc')) {
+      if (!/^\d+$/.test(d)) continue;
+      try {
+        const ppid = Number(readFileSync(`/proc/${d}/stat`, 'utf8').split(') ')[1].split(' ')[1]);
+        if (!kids.has(ppid)) kids.set(ppid, []);
+        kids.get(ppid).push(Number(d));
+      } catch {}
+    }
+    let kb = 0;
+    const walk = (p) => {
+      try {
+        kb += Number(/VmRSS:\s+(\d+)/.exec(readFileSync(`/proc/${p}/status`, 'utf8'))?.[1] ?? 0);
+      } catch {}
+      for (const k of kids.get(p) ?? []) walk(k);
+    };
+    walk(pid);
+    return Math.round(kb / 1024);
+  } catch {
+    return null;
+  }
+}
+
+/** Time the editor's refresh and the view's setMap per edit (inclusive, ms; the slowest refresh of the step). */
+function instrument() {
+  const ed = window.__editor;
+  const t = (window.__times = { refresh: 0, setMap: 0 });
+  const wrap = (obj, name, key) => {
+    const fn = obj[name];
+    obj[name] = function (...args) {
+      const t0 = performance.now();
+      try {
+        return fn.apply(this, args);
+      } finally {
+        t[key] = Math.max(t[key], performance.now() - t0);
+      }
+    };
+  };
+  wrap(ed, 'refresh', 'refresh');
+  wrap(ed.view, 'setMap', 'setMap');
+}
+
+try {
+  await waitForHttp(CLIENT);
+  const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'], ...(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {}) });
+  // (The browser is started under this process: everything below it but this process and the preview server.)
+  const pid = process.pid;
+  const own = () => (treeMB(process.pid) ?? 0) - (process.env.TIMES_URL ? 0 : treeMB(server.pid) ?? 0) - Math.round(process.memoryUsage().rss / 1048576);
+  const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+  const page = await context.newPage();
+  page.on('pageerror', (e) => console.log(`  page error: ${e.message}`));
+  await page.goto(`${CLIENT}/?mode=editor&test=1&memory=1${QUERY}`);
+  await page.waitForFunction(() => window.__editor, null, { timeout: 180000 });
+  await page.evaluate(() => window.__editor.setOwner?.(true));
+  await page.click('#ed-open');
+  const rowSel = `#ed-library li:has-text(${JSON.stringify(MAP)})`;
+  await page.waitForSelector(rowSel, { timeout: 60000 });
+  const before = await page.evaluate(() => window.__editor.doc.metadata.id);
+  const opened0 = Date.now();
+  await page.locator(rowSel).first().locator('button').first().click();
+  await page.waitForFunction((b) => window.__editor.doc.metadata.id !== b, before, { timeout: 300000 });
+  const openMs = Date.now() - opened0;
+  // The map's navigation check, to its end, with the browser's memory sampled meanwhile.
+  let peak = own();
+  const sampler = setInterval(() => (peak = Math.max(peak, own())), 100);
+  const c0 = Date.now();
+  await page.evaluate(() => (window.__editor.checks.prebuilt = null));
+  await page.waitForFunction(() => window.__editor.checks.prebuilt && !window.__editor.checks.navRunning, null, { timeout: 600000, polling: 250 });
+  const navMs = Date.now() - c0;
+  clearInterval(sampler);
+  // What the browser holds once the check is over (its worker ended on a big map, or kept with `perfoff=navend`).
+  await sleep(3000);
+  const settled = own();
+  const build = await page.evaluate(() => window.__editor.checks.lastBuild);
+  const heap = async () => Math.round((await page.evaluate(() => performance.memory?.usedJSHeapSize ?? 0)) / 1048576);
+  const heapAfterCheck = await heap();
+  console.log(`${MAP}: opened in ${openMs} ms; navigation check ${navMs} ms (grid ${build?.grid.width}×${build?.grid.height}, Recast ${build ? Math.round(build.wasm.done / 1048576) : '?'} MB); browser peak ${peak} MB, ${settled} MB after it; page heap ${heapAfterCheck} MB`);
+  await page.evaluate(instrument);
+
+  // (a) One edit that redraws the whole map (a set piece's walls made breakable and back: the owner's 2.2 s edit), and
+  // one move of a set piece by a metre. Each: from the command to the map drawn (renderedRevision caught up).
+  const edit = async (label, act) => {
+    const rows = [];
+    for (let i = 0; i < ROUNDS; i++) {
+      await sleep(3000);
+      await page.evaluate(() => Object.assign(window.__times, { refresh: 0, setMap: 0 }));
+      const r = await page.evaluate(() => window.__editor.history.revision);
+      const t0 = Date.now();
+      await page.evaluate(act, i);
+      await page.waitForFunction((r) => window.__editor.history.revision !== r && window.__editor.renderedRevision === window.__editor.history.revision, r, { timeout: 120000 });
+      const wall = Date.now() - t0;
+      const t = await page.evaluate(() => window.__times);
+      rows.push({ wallMs: wall, refreshMs: Math.round(t.refresh), setMapMs: Math.round(t.setMap) });
+    }
+    const out = { refreshMs: median(rows.map((x) => x.refreshMs)), setMapMs: median(rows.map((x) => x.setMapMs)), wallMs: median(rows.map((x) => x.wallMs)), rows };
+    console.log(`  ${label}: refresh ${out.refreshMs} ms (setMap ${out.setMapMs} ms), command to drawn ${out.wallMs} ms · each: ${rows.map((x) => `${x.refreshMs}/${x.setMapMs}`).join(', ')}`);
+    return out;
+  };
+  const heapBeforeEdits = await heap();
+  const wallEdit = await edit('breakable walls on a set piece (whole map redrawn)', () => {
+    const ed = window.__editor;
+    const p = ed.doc.setPieces[0];
+    const { breakWalls, ...rest } = p;
+    ed.run('Breakable walls', { kind: 'updateSetPieces', before: [p], after: [breakWalls ? rest : { ...p, breakWalls: {} }] });
+  });
+  const moveEdit = await edit('move a set piece 1 m', (i) => {
+    const ed = window.__editor;
+    const p = ed.doc.setPieces[ed.doc.setPieces.length - 1];
+    ed.run('Move', { kind: 'updateSetPieces', before: [p], after: [{ ...p, x: p.x + (i % 2 ? -1 : 1) }] });
+  });
+  const heapAfterEdits = await heap();
+  console.log(`  page heap ${heapBeforeEdits} → ${heapAfterEdits} MB over the edits`);
+
+  // (b) Test start: pressing Test (3 bots) to the match ready (`TEST ready`) and to the loading screen gone.
+  await page.waitForFunction(() => !window.__editor.checks.navRunning, null, { timeout: 600000, polling: 250 });
+  await sleep(1500);
+  await page.evaluate(() => {
+    const f = (window.__startFrames = { loadingOff: 0 });
+    const loading = document.getElementById('loading-screen');
+    const tick = (now) => {
+      if (!f.loadingOff && loading && loading.hidden && window.__cs) f.loadingOff = now;
+      if (!f.loadingOff) requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  });
+  const t0 = await page.evaluate(() => {
+    const t = performance.now();
+    document.getElementById('ed-bots').value = '3';
+    window.__editor.test();
+    return t;
+  });
+  await page.waitForFunction(() => window.__testStartMs && window.__startFrames.loadingOff, null, { timeout: 300000 });
+  const start = await page.evaluate((t0) => ({ readyMs: Math.round(window.__testStartMs), loadingGoneMs: Math.round(window.__startFrames.loadingOff - t0) }), t0);
+  console.log(`  Test start: match ready ${start.readyMs} ms, loading screen gone ${start.loadingGoneMs} ms`);
+  await browser.close();
+
+  const out = { map: MAP, openMs, navCheckMs: navMs, navBuild: build, browserPeakMB: peak, browserAfterCheckMB: settled, heapMB: { afterCheck: heapAfterCheck, beforeEdits: heapBeforeEdits, afterEdits: heapAfterEdits }, wallEdit, moveEdit, testStart: start };
+  if (process.env.TIMES_JSON) writeFileSync(process.env.TIMES_JSON, JSON.stringify(out, null, 1));
+  console.log(`MAPMAKER_TIMES map=${JSON.stringify(MAP)} edit_ms=${wallEdit.refreshMs} edit_setmap_ms=${wallEdit.setMapMs} move_ms=${moveEdit.refreshMs} test_ready_ms=${start.readyMs} test_loading_gone_ms=${start.loadingGoneMs} nav_check_ms=${navMs} browser_peak_mb=${peak} browser_after_check_mb=${settled}`);
+} finally {
+  stop();
+}

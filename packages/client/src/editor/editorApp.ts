@@ -100,9 +100,8 @@ import { RotateRing } from './rotateRing.ts';
 import { RouteTool } from './routeTool.ts';
 import { SelectionEdits } from './selectionEdits.ts';
 import { SetPieceTools } from './setPieceTools.ts';
-import {
-  listDrafts
-} from './storage.ts';
+import { listDrafts } from './storage.ts';
+import { readDraftText as openDraftText } from '../localMaps.ts';
 import { SurfaceBoxes } from './surfaceBoxes.ts';
 import { TerrainTools } from './terrainTools.ts';
 import { TopBar } from './topBar.ts';
@@ -1133,6 +1132,16 @@ export class EditorApp {
   // ---------------------------------------------------------------- the test surface
   // `window.__editor` (main.ts) is what the e2e flows and tools/content/build-palette-atlas.mjs drive and read; these
   // reach the parts that moved into their own modules.
+
+  /** The unsaved drafts' map ids, newest first (IndexedDB since MapMaker phase 0: the e2e flows read them here). */
+  draftIds(): string[] {
+    return listDrafts().map((d) => d.id);
+  }
+
+  /** A draft's stored text (its map document's JSON), or null. */
+  draftText(id: string): Promise<string | null> {
+    return openDraftText(id);
+  }
 
   get stroke(): TerrainTools['stroke'] {
     return this.terrain.stroke;

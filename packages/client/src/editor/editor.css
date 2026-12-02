@@ -54,7 +54,7 @@ select, #editor input[type='number'] { font: inherit; padding: 5px 6px; border-r
 #ed-toast.on { opacity: 1; }
 #ed-toast.err { border-color: var(--danger); }
 /* A calm notice that stays until answered (MapMaker reopened safely after a crash): no flash, no red. */
-#ed-notice { position: absolute; left: 50%; top: 64px; transform: translateX(-50%); z-index: 20; display: flex; align-items: center; gap: 10px; max-width: min(640px, 92%); background: var(--surface-3); border: 1px solid rgba(142, 162, 192, 0.35); border-left: 3px solid var(--accent); padding: 8px 10px 8px 14px; border-radius: 8px; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35); }
+#ed-notice { position: absolute; left: 50%; top: 152px; transform: translateX(-50%); z-index: 20; display: flex; align-items: center; gap: 10px; max-width: min(640px, 92%); background: var(--surface-3); border: 1px solid rgba(142, 162, 192, 0.35); border-left: 3px solid var(--accent); padding: 8px 10px 8px 14px; border-radius: 8px; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35); }
 #ed-notice[hidden] { display: none; }
 #ed-notice-text { flex: 1; line-height: 1.35; }
 #ed-notice-act { white-space: nowrap; }

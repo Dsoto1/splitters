@@ -53,7 +53,7 @@ export class MapChecks {
     if (!crashed) return;
     this.navOff = true;
     this.navIssues = [NAV_OFF_ISSUE];
-    this.app.notice('MapMaker closed unexpectedly while it was checking navigation, so it reopened with navigation checks off. Your map and its draft are safe.', 'Turn navigation checks on', () => this.turnNavOn());
+    this.app.notice('MapMaker closed unexpectedly while it was checking navigation, so it reopened with navigation checks off. Your saved maps and drafts are kept.', 'Turn navigation checks on', () => this.turnNavOn());
   }
 
   /** Navigation checks back on (the notice's button): the map is checked now. */
@@ -260,7 +260,7 @@ export class MapChecks {
         this.navJob = null;
         clearNavCheck();
         // A big map's check: its worker goes, and its memory with it (the next check starts a fresh one).
-        if (this.lastBuild && this.lastBuild.grid.width * this.lastBuild.grid.height > BIG_NAV_CELLS) {
+        if (this.lastBuild && this.lastBuild.grid.width * this.lastBuild.grid.height > BIG_NAV_CELLS && perfOn('navend')) {
           this.navWorker?.terminate();
           this.navWorker = null;
           this.navEnded++;
