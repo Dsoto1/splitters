@@ -41,6 +41,8 @@ describe('the Host tab as Match Setup (hostSetup.ts)', () => {
 
   it('says a change in words, a new setting by its own name', () => {
     expect(changeWords(['squadSpawn', 'killstreaks', 'teamOutlinesX' as never])).toEqual(['spawn on teammates', 'kill streaks', 'team outlines x']);
+    // Dual wielding's player-facing name is Akimbo (owner, 2026-11-30).
+    expect(changeWords(['akimbo'])).toEqual(['akimbo']);
     expect(restartPatch({ ...DEFAULT_RULES['core.deathmatch'], scoreLimit: 30 })).toMatchObject({ scoreLimit: 30, friendlyFire: 'off', weather: null });
   });
 });

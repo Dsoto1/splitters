@@ -2523,7 +2523,7 @@ for one gun; the owner plays it before anything changes), and **the pair's first
 - **The trade.** A pair is volume for precision, never a better gun: a wider cone (a wider pellet pattern for a
   shotgun), more kick, slower reloads and a slower raise, as data per family (below). Weapons keep their identity:
   the numbers multiply what the one gun has.
-- **The rule.** `MatchRules.akimbo`, default on ("Dual wielding" in Match Setup, with the weapon rules: "Pick up a
+- **The rule.** `MatchRules.akimbo`, default on ("Akimbo" in Match Setup, the player-facing name since 2026-12-01, with the weapon rules: "Pick up a
   second of the same small gun to hold one in each hand."; `akimbo` in a dedicated server's RULES, taking effect at
   the next match). Off: a second gun of the same kind is ammunition, as today.
 
