@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- **MapMaker: Build up.** On the level above a room, the Walls tool (or Place with a Room) offers "Build up: add a storey over Room": a click adds a storey with the walls and windows of the one below (doors become walls), ready to edit; also in the selection menu and the inspector.
 - **MapMaker: Add supports.** Select a building hanging over a slope and Add supports…: timber, stone, steel or concrete posts down to the ground every one or two bays, with footings, a beam under the edge and braces where the drop is tall, all one group and one undo step.
 - **MapMaker: a ceiling on any piece.** Corridors, stairs' tops and pack pieces take the rooms' Ceiling choices (roof, skylight, beamed roof, vault); Add ceiling… gives a whole selection one, set pieces and blocks included.
 - **MapMaker quick wins:** the camera reaches every build level; the ground turns see-through on a hillside storey too (View → See-through ground, [ ] sizes the circle); a stair's ghost shows where its headroom is too low; the Stairwell's copies are its options (Open under, Below ground); Ways up groups stairs, ladders and lifts in the Build palette; time of day and a Walkable overlay in the View menu; Ctrl+K searches every tool, setting and piece; one-click fixes in the issues list; an undo history list; the outliner names levels as the level strip does.
