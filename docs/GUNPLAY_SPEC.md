@@ -1203,6 +1203,32 @@ changes is what you see: the sight picture, the reticle and, with the 2x optic, 
 
 ---
 
+### The gun in your hands: its own lens (2026-12-01)
+
+Owner, 2026-11-29: as Ricochet the Blast Rockets looked "small and short in the hands", and the Gilded Pistol sat
+tiny and upright between two huge gloved hands. **Cause:** every gun model is its real length (content/guns.json
+`length`, checked against a reference table in `packages/client/test/gunLens.test.ts`) and held at a real arm's length
+(`view.viewOffset`), but it was drawn through the world's lens: 77° vertical, about 107° across 16:9. A lens that wide
+draws what is near the eye small, so every gun read shrunken, and the hands (as near as the grip) large against it.
+It was never one gun's size or placement, and third person was not involved.
+
+**As built** (`game/gunLens.ts`, `game/view.ts`): a held gun is drawn through a lens of its own, `GUN_FOV` 1.07 rad
+(about 61°), as most shooters draw the gun in your hands. The node the gun hangs under (`opticRoot`, already scaled
+across the view axis for a sight's picture) is scaled by `GUN_LENS` (tan of the half angles, about 1.35): the same
+picture a narrower lens gives, the same shape 1.35 times the size, so the launcher reads longer as well as larger.
+The gun keeps its height on screen (its hip `y` is divided by the lens, so the hands under it stay in view) and goes
+out to the right with its size, which also leaves a pistol less upright. The hands keep their own size and hold the gun
+where it is drawn (`CharacterAnimator.gripExternal`). Aiming down the sights the lens eases back to the world's
+(`(1 - ads)²`: under 1 % is left at 0.9, where an optic's eyepiece starts to take the eye), so every sight fit,
+red dot and scope lines up exactly as before. A pair's second gun has the same lens inside its mirror (`pairLens`).
+Untouched: melee weapons, shields and mounted or vehicle guns (`hasGunLens`), throwables in hand, third person and
+everyone else's guns.
+
+**Big hands.** Full-body first person draws your hands at 0.85 of their size (`FP_HAND_SCALE`); a hand longer than a
+real one at that (wrist joint to knuckles over `FP_HAND_MOST`, 0.105 m) comes down to it (`fpHandScale`, measured once
+per hand), so gauntlets and paws (Ricochet's left glove 0.134 m at its own size, a gorilla's or a knight's 0.15 m) no
+longer swallow the lower screen.
+
 # 16. Animation Priority & Interrupt Rules
 
 This is a hard requirement.
@@ -2497,7 +2523,7 @@ for one gun; the owner plays it before anything changes), and **the pair's first
 - **The trade.** A pair is volume for precision, never a better gun: a wider cone (a wider pellet pattern for a
   shotgun), more kick, slower reloads and a slower raise, as data per family (below). Weapons keep their identity:
   the numbers multiply what the one gun has.
-- **The rule.** `MatchRules.akimbo`, default on ("Dual wielding" in Match Setup, with the weapon rules: "Pick up a
+- **The rule.** `MatchRules.akimbo`, default on ("Akimbo" in Match Setup, the player-facing name since 2026-12-01, with the weapon rules: "Pick up a
   second of the same small gun to hold one in each hand."; `akimbo` in a dedicated server's RULES, taking effect at
   the next match). Off: a second gun of the same kind is ammunition, as today.
 

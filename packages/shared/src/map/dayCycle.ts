@@ -11,8 +11,10 @@ import { mapTimeOfDay, sunAt, timeOfDayApplies, wrapHours } from './timeOfDay.ts
  *
  * The clock starts at the map's time of day (or, without one, the time its sky looks like) and runs on the match's own
  * tick, so every player works the same time out from the snapshots they already get: no extra traffic. The sun, the
- * moon and the sky move in steps of DAY_CYCLE_STEP_SECONDS (each step redraws the static shadow cache once); things
- * built once at load (lit windows, outdoor lamps, the night ambience bed) switch at dusk and dawn, eased.
+ * moon, the light and the sky move every frame (owner, 2026-12-02: the 5 s steps "stutter in chunks"); the static
+ * shadows follow in steps of DAY_SHADOW_STEP_SECONDS, each step's redraw spread over frames. Low graphics (no shadows)
+ * still moves in steps of DAY_CYCLE_STEP_SECONDS. Things built once at load (lit windows, outdoor lamps, the night
+ * ambience bed) switch at dusk and dawn, eased.
  *
  * Pure: unit-tested in shared/test/dayCycle.test.ts.
  */
@@ -26,8 +28,13 @@ export const DAY_CYCLE_OFF = 0;
 /** The schema's bounds for a map's or a host's length (minutes). */
 export const DAY_CYCLE_MIN = 2;
 export const DAY_CYCLE_MAX = 240;
-/** The sun, the moon and the sky move this often (real seconds): each move redraws the static shadows once. */
+/** Low graphics: the sun, the moon and the sky move this often (real seconds), each step's look glided to. */
 export const DAY_CYCLE_STEP_SECONDS = 5;
+/**
+ * Medium and High: the light moves every frame and the static shadows follow it this often (real seconds): a quarter of
+ * a degree of sun at 24 min, so the shadows never disagree visibly with the shading.
+ */
+export const DAY_SHADOW_STEP_SECONDS = 1;
 
 /** A length a map or a host may name (minutes, whole), else null. */
 export function cleanDayCycle(v: unknown): number | null {
@@ -81,8 +88,11 @@ export function cycleStartHours(map: { timeOfDay?: number | undefined }, sky: st
   return mapTimeOfDay(map, sky) ?? skyHours(sky);
 }
 
-/** The step a match clock (seconds since the match began) is in. */
-export const cycleStep = (seconds: number): number => Math.max(0, Math.floor(seconds / DAY_CYCLE_STEP_SECONDS));
+/** The step a match clock (seconds since the match began) is in (steps of `every` seconds: Low's 5 s by default). */
+export const cycleStep = (seconds: number, every: number = DAY_CYCLE_STEP_SECONDS): number => Math.max(0, Math.floor(seconds / every));
+
+/** Degrees the sun or moon turns a real second under a cycle of `minutes` (360° a day; 0.25° at 24 min). */
+export const sunDegreesPerSecond = (minutes: number): number => (minutes > 0 ? 360 / (minutes * 60) : 0);
 
 /** The time of day `seconds` into a match under a cycle of `minutes` (0: fixed at `start`), unstepped. */
 export function cycleHours(start: number, minutes: number, seconds: number): number {
