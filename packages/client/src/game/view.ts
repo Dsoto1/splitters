@@ -46,6 +46,7 @@ import { CreateLines } from '@babylonjs/core/Meshes/Builders/linesBuilder';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import type { LinesMesh } from '@babylonjs/core/Meshes/linesMesh';
 import {
+  SHIELD_ZONE,
   armsLookFor,
   blockBoxes,
   propBoxes,
@@ -201,7 +202,7 @@ import { FirstPersonBodyRig } from './firstPersonBody.ts';
 import { WORLD_GRADE, loadFirstPersonMode, loadGraphicsQuality, loadRenderScale, renderRatio, type FirstPersonMode, type GraphicsQuality } from './graphicsSettings.ts';
 import { takeOverViewmodel } from './viewmodelSwap.ts';
 import { gunLens } from './gunLens.ts';
-import { MIRROR_X, PAIR_AWAY_DROP, PairFlashGate, casingSide, easeUp, pairPlace, pairReloadDip, shieldPlace, stepPairUp } from './pairView.ts';
+import { MIRROR_X, PAIR_AWAY_DROP, PairFlashGate, SHIELD_BASH_SECONDS, casingSide, easeUp, pairPlace, pairReloadDip, shieldBash, shieldPlace, stepPairUp } from './pairView.ts';
 import { aimPlacement, blendPlacement, sightPicture, type GunPlacement } from './sightPose.ts';
 import { CLIP_NAME, attachOptic, type OpticModelLoader } from './opticHousing.ts';
 import { eyepieceOf, opticFor, opticsVersion, type CarriedOptic } from './optics.ts';
@@ -247,6 +248,10 @@ const THROW_HOLD_AT = [0.14, -0.16, 0.34] as const;
 /** How far ahead of a thrown spear's sim point its tip is drawn (m): the head goes a little way into what it hits. */
 const SPEAR_TIP_AHEAD = 0.52;
 const SLOT_COLORS = ['#e6544a', '#4aa3e6', '#f2c14e', '#5cc77a', '#b276e0', '#f28f3b', '#46c9c0', '#e872b0'];
+/** A shield raised and lowered on the second trigger (docs/GUNPLAY_SPEC.md "Shields that block"): how fast, per second. */
+const SHIELD_RAISE_RATE = 7;
+const SHIELD_LOWER_RATE = 5;
+
 export const slotColor = (slot: number): string => SLOT_COLORS[slot % SLOT_COLORS.length]!;
 
 /** Default vertical FOV (~77°); an options screen will expose it. */
@@ -365,6 +370,8 @@ interface Avatar {
   pair?: AvatarPair;
   /** The shield on their left arm (the shield arm: the shield in hand, or worn beside a blade): its weapon code (setAvatarShield). */
   shieldCode?: number;
+  /** How far that shield is raised in front (0..1, eased toward the snapshot's `sb`). */
+  shieldRaise?: number;
   /** Climbing out of a hatch or burrow: rises from below the floor from this time. */
   emergeAt?: number;
   /** Team leader's crown (rules.leaders), made on first need. */
@@ -630,6 +637,10 @@ export class GameView {
   private shieldView?: TransformNode;
   private shieldModel?: { id: string; node: TransformNode | null };
   private shieldUp = 0;
+  /** How far your shield is raised in front (0..1, eased toward the second trigger: shared sim/offhand.ts). */
+  private shieldRaise = 0;
+  /** When your shield's bash started (performance.now(); null: none under way). */
+  private bashAt: number | null = null;
   /** Pictures of the shield arm (the sight sheet's way of trying a place): a place and turn over the shield's own. */
   shieldTune?: { offset?: [number, number, number]; turn?: { yaw?: number; pitch?: number; roll?: number } };
   /** A shield is worn now: full-body first person keeps the arms meanwhile (updateAvatars). */
@@ -1677,6 +1688,16 @@ export class GameView {
         if (this.rewake(rest.a, push)) this.blood.hit(rest.at, dir, o.strength, rest.a.blood);
       }
     }
+    if (o.victim !== null && o.zone === SHIELD_ZONE) {
+      // On a shield's face (docs/GUNPLAY_SPEC.md "Shields that block"): its material's strike, no blood (a cowhide
+      // shield's as wood's, the rest metal's). Calm under Reduce flashing as any surface's.
+      const calm = reduceFlashing();
+      const code = this.avatars.get(o.victim)?.shieldCode;
+      const style = impactStyle(code && weaponByCode(code)?.id === 'core.zulu_shield' ? 'wood' : 'metal');
+      this.impacts.wallImpact(o.to, { x: -dir.x, y: -dir.y, z: -dir.z }, Math.min(1.2, 0.6 + o.strength * 0.3), { ...style, hole: false, calm });
+      if (!calm || style.sparks === 0) this.accent(style.accent, o.to, { x: -dir.x, y: -dir.y, z: -dir.z });
+      return;
+    }
     if (o.victim !== null) {
       this.blood.hit(o.to, dir, o.zone === 1 ? o.strength * 1.8 : o.strength, this.bloodKind(o.victim));
       this.accent(impactStyle('flesh').accent, o.to);
@@ -2641,6 +2662,8 @@ export class GameView {
     const visual = gunplayOf(def).kick?.visual;
     const left = !!gun?.off && this.pairShown();
     if (isLongMelee(def) && !left) this.swingAt = performance.now();
+    // The shield in hand by itself: its bash drives it out (shieldBash).
+    if (def.offhand && def.kind === 'melee' && !alt) this.bashAt = performance.now();
     const amount = def.kind === 'melee' ? 0.9 : visual !== undefined ? Math.min(1, visual * 0.75) : rail || def.pellets > 1 || def.projectile ? 1 : 0.45;
     if (left) this.kickAmount2 = Math.min(1, this.kickAmount2 + amount);
     else this.kickAmount = Math.min(1, this.kickAmount + amount);
@@ -2951,7 +2974,7 @@ export class GameView {
    * hand (dual wielding): the second gun's raise time (s) and how far into its own reload dip it is (0..1; `reload`
    * is then the first gun's own, each gun dipping out of view by itself).
    */
-  updateViewmodel(dt: number, o: { moving: boolean; raise: number; reload: number; hidden: boolean; ads?: number; speed?: number; pair?: { raise: number; reload: number } | null; braced?: boolean; shield?: string | null }): void {
+  updateViewmodel(dt: number, o: { moving: boolean; raise: number; reload: number; hidden: boolean; ads?: number; speed?: number; pair?: { raise: number; reload: number } | null; braced?: boolean; shield?: string | null; shieldUp?: boolean }): void {
     // A bipod's legs down crouched or prone (game/attachments.ts).
     if (this.viewmodel) setBraced(this.viewmodel.getChildTransformNodes(true).find((n) => n.name.startsWith('attachments_')), !!o.braced);
     const def = this.viewWeapon ? getWeapon(this.viewWeapon) : undefined;
@@ -3094,14 +3117,18 @@ export class GameView {
       // The shield on the left arm, worked out as a right-hand item and drawn in the mirror: the walk's sway the same
       // way on screen as the right hand's (so flipped here), its lift half a step later; it comes up over its raise.
       // In hand by itself a bash (its melee kick) drives it forward, as the right hand's weapon would be.
-      const s = { ...shieldPlace(this.shieldTune?.offset ?? shieldDef.view.viewOffset, easeUp(this.shieldUp)), ...this.shieldTune?.turn };
-      const bash = free ? kick : 0;
+      // Raised on the second trigger (up and across in front, square on); a bash drives it out and in (shieldBash).
+      this.shieldRaise = ease(this.shieldRaise, o.shieldUp ? 1 : 0, dt, SHIELD_RAISE_RATE, SHIELD_LOWER_RATE);
+      const since = this.bashAt === null ? null : (performance.now() - this.bashAt) / 1000 / SHIELD_BASH_SECONDS;
+      if (since !== null && since >= 1) this.bashAt = null;
+      const bash = free && since !== null ? shieldBash(since) : undefined;
+      const s = { ...shieldPlace(this.shieldTune?.offset ?? shieldDef.view.viewOffset, easeUp(this.shieldUp), easeUp(this.shieldRaise), bash), ...this.shieldTune?.turn };
       this.shieldView.position.set(
         s.x - Math.sin(this.bobPhase) * 0.012 * bob,
         s.y + Math.abs(Math.sin(this.bobPhase)) * 0.01 * bob - (free ? o.raise * 0.25 : 0) - drop * (free ? 1 : 0),
-        s.z + bash * 0.3,
+        s.z,
       );
-      this.shieldView.rotation.set(s.pitch - bash * 0.2, s.yaw - bash * 0.3, s.roll);
+      this.shieldView.rotation.set(s.pitch, s.yaw, s.roll);
       if (strike > 0) {
         this.shieldView.position.y -= strike * (kicking ? 0.1 : 0.14);
         this.shieldView.rotation.z += strike * (kicking ? 0.1 : 0.45);
@@ -3422,6 +3449,10 @@ export class GameView {
       }
       this.setAvatarPair(a, p, now);
       this.setAvatarShield(a, p);
+      if (a.shieldCode && a.anim instanceof CharacterAnimator) {
+        a.shieldRaise = ease(a.shieldRaise ?? 0, p.shieldUp ? 1 : 0, dt, SHIELD_RAISE_RATE, SHIELD_LOWER_RATE);
+        a.anim.shieldPose(easeUp(a.shieldRaise));
+      }
       // A status: the pack's aura for the nearest few (statusFx.ts), the plain shell for the rest.
       // (Not a cloaked one: its shell fades with it, an aura would give it away.)
       if (p.status && p.alive && !a.culled && eye && !(p.status & (FX_CLOAK | FX_PHANTOM))) this.statusFx.ask(p.slot, p.status, p, a.root.scaling.y || 1, eye);

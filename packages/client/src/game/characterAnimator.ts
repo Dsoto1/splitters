@@ -517,6 +517,8 @@ export class CharacterAnimator {
   private weapon2: TransformNode | null = null;
   /** The shield arm (docs/ARSENAL.md, "The shield arm"): a shield on the left arm and how it is held (holdShield). */
   private shield: { node: TransformNode; hold: WeaponHold } | null = null;
+  /** How far the shield is raised in front (0 at the side .. 1 up over chest and face; shieldPose), from the view. */
+  private shieldUp = 0;
   private unplaced2 = false;
   /** The pair's second gun's rise (0 down .. 1 up) and each gun's reload dip (0..1), from the view (pairPose). */
   private readonly pair = { up: 1, dipR: 0, dipL: 0 };
@@ -837,6 +839,11 @@ export class CharacterAnimator {
     node.setEnabled(false);
   }
 
+  /** How far the shield on the left arm is raised in front this frame (0..1: the snapshot's `sb`, eased by the view). */
+  shieldPose(up: number): void {
+    this.shieldUp = up;
+  }
+
   /** The shield on the left arm as held now (tests). */
   get shieldNode(): TransformNode | null {
     return this.shield?.node ?? null;
@@ -1066,7 +1073,8 @@ export class CharacterAnimator {
       this.handsOff = false;
     }
     // Hands on the weapon unless an action needs them; long guns turn the shoulders into the stock.
-    const ikTarget = this.handsOff || (this.grip?.style === 'melee' && !this.external) ? 0 : 1;
+    // (A one-handed blade beside a shield is held in its guard by the hand: placeWeapon's `guard`. A swing lets it go.)
+    const ikTarget = this.handsOff || (this.grip?.style === 'melee' && !this.external && !this.shield) ? 0 : 1;
     this.ik += Math.sign(ikTarget - this.ik) * Math.min(Math.abs(ikTarget - this.ik), dt * 6);
     // (A pair, a gun in each hand, is held square to the aim: no stock to turn into.)
     const bladeTarget = this.grip?.style === 'long' && !this.weapon2 && !s.celebrate ? longGunBlade(this.grip) * this.ik : 0;
@@ -2229,7 +2237,11 @@ export class CharacterAnimator {
     const ahead = new Vector3(0, 0, 1).applyRotationQuaternion(aim);
     const up = new Vector3(0, 1, 0).applyRotationQuaternion(aim);
     const right = new Vector3(1, 0, 0).applyRotationQuaternion(aim);
-    const h = SHIELD_HOLD_3P;
+    // Raised (the second trigger): up and across in front of the chest and face, square to the front.
+    const r = this.shieldUp;
+    const lo = SHIELD_HOLD_3P;
+    const hi = SHIELD_RAISED_3P;
+    const h = { ahead: lo.ahead + (hi.ahead - lo.ahead) * r, down: lo.down + (hi.down - lo.down) * r, out: lo.out + (hi.out - lo.out) * r, turn: lo.turn + (hi.turn - lo.turn) * r };
     const at = shoulder.add(ahead.scale(h.ahead * reach)).add(up.scale(-h.down * reach)).add(right.scale(-h.out * reach));
     const rot = aim.multiply(Quaternion.RotationAxis(Vector3.Up(), -h.turn));
     const g = shield.hold.grip;
@@ -2400,6 +2412,24 @@ export class CharacterAnimator {
         solveArm(space, arms.r, target, pole, this.ik);
       }
       gripped = { rot: aim, pos: palmWorld(arms.r).add(knuckleLine(arms.r)).subtract(new Vector3(at[0]!, at[1]!, at[2]!).scale(scale).applyRotationQuaternion(aim)) };
+    } else if (grip.style === 'melee' && this.shield && !this.weapon2) {
+      // A one-handed blade beside a shield (BLADE_GUARD_3P): low at the side, the blade up and a little across, the
+      // right arm bent; the shield arm is the left (placeShield). Swings let go of the hold and play their clip.
+      const shoulder = pos(arms.r.upper);
+      const reachR = armReach(arms.r.upper, arms.r.lower, arms.r.hand, arms.r.palm);
+      const facing = rootRot.multiply(Quaternion.RotationAxis(Vector3.Up(), this.aimYaw)).multiply(Quaternion.RotationAxis(Vector3.Right(), -this.pitch * 0.3));
+      const ahead = new Vector3(0, 0, 1).applyRotationQuaternion(facing);
+      const upV = new Vector3(0, 1, 0).applyRotationQuaternion(facing);
+      const rightV = new Vector3(1, 0, 0).applyRotationQuaternion(facing);
+      const g = BLADE_GUARD_3P;
+      const hand = shoulder.add(ahead.scale(g.ahead * reachR)).add(upV.scale(-g.down * reachR)).add(rightV.scale(g.out * reachR));
+      const rot = facing.multiply(Quaternion.RotationAxis(Vector3.Up(), -g.inward)).multiply(Quaternion.RotationAxis(Vector3.Right(), -g.tip));
+      gripped = { rot, pos: hand.subtract(new Vector3(grip.grip[0], grip.grip[1], grip.grip[2]).scale(scale).applyRotationQuaternion(rot)) };
+      support = undefined;
+      if (this.ik > 0) {
+        const pole = shoulder.add(rightV.scale(0.35 * scale)).add(new Vector3(0, -0.45 * scale, 0)).add(ahead.scale(-0.25 * scale));
+        solveArm(space, arms.r, palmOnGrip(arms.r, hand, scale), pole, this.ik);
+      }
     } else if (grip.style === 'long' && grip.shoulder) {
       const shoulder = pos(arms.r.upper);
       const inward = pos(this.spine[this.spine.length - 1]!).subtract(shoulder);
@@ -3280,6 +3310,14 @@ let viewMirrored = false;
  * in the arm's reaches (ahead, down, out to the left), and how far it is turned outward (rad).
  */
 export const SHIELD_HOLD_3P = { ahead: 0.55, down: 0.45, out: 0.18, turn: 0.3 } as const;
+/** The same, raised in front (the second trigger: shared sim/offhand.ts SHIELD_PLACE.raised is its hit shape). */
+export const SHIELD_RAISED_3P = { ahead: 0.72, down: 0.12, out: -0.32, turn: -0.05 } as const;
+/**
+ * A one-handed blade beside a shield, third person (owner's lead, 2026-11-30: not held at face height like an aimed
+ * gun): the right hand low at the side and a little forward (from the right shoulder, in the arm's reaches: ahead,
+ * down, out to the right), the blade tipped up from level (rad) and turned a little in across the body (rad).
+ */
+export const BLADE_GUARD_3P = { ahead: 0.42, down: 0.7, out: 0.1, tip: 0.85, inward: 0.25 } as const;
 
 /** A gun's axes in the world (left-handed): up, ahead along the barrel, and its right, whether or not its node is mirrored. */
 function gunAxes(weapon: Matrix): { up: Vector3; ahead: Vector3; right: Vector3 } {

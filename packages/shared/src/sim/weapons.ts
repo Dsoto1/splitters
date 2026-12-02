@@ -1,6 +1,6 @@
 import { add, dot, scale, type Vec3, hypot } from '../math.ts';
 import { PLAYER, type Stance } from './constants.ts';
-import { lastHit, rayBody, type HitBody, type LookHitbox } from './hitbox.ts';
+import { lastHit, rayBody, type HitBody, type LookHitbox, type ShieldShape } from './hitbox.ts';
 import type { AccuracySpec, AkimboSpec, BallisticSpec, FalloffSpec, HandlingSpec, KickSpec, ReloadSpec, WeaponFamily } from './gunplay.ts';
 import { THROWABLES, THROWABLE_DEFS } from '../content/equipment.generated.ts';
 
@@ -498,10 +498,12 @@ export interface WeaponDefinition {
   /** A medical tool: each use heals the teammate you aim at (or yourself) by this much instead of hurting. */
   heal?: number;
   /**
-   * A shield (the Space Shield): while it is in hand, a hit from an attacker within `arc` degrees of where you face
-   * loses `block` of its damage (0..1). Blasts and hazards with no attacker, and hits from behind, get through.
+   * A shield (docs/GUNPLAY_SPEC.md, "Shields that block"): worn on the off arm (in hand, or beside a one-handed blade)
+   * it is a hit shape `size` metres across and tall (sim/offhand.ts shieldShape). A round, pellet, thrown or launched
+   * hit, or melee strike that meets its face, coming within `arc` degrees of straight on, loses `block` of its damage
+   * (0..1). Blasts, and anything from the side or behind that misses its face, get through.
    */
-  guard?: { block: number; arc: number };
+  guard?: { block: number; arc: number; size: [number, number] };
   /**
    * A shield worn on the off (left) arm (docs/ARSENAL.md, "The shield arm"): drawn there, out to the side, in first and
    * third person; in hand by itself the right hand is free. Only with `guard`.
@@ -710,6 +712,8 @@ export interface ShotTarget {
   scale?: number;
   /** Leaning (peek), in steps (sim/moves.ts): the upper shapes move with it (sim/hitbox.ts). */
   lean?: number;
+  /** A shield on the off arm as a hit shape (sim/offhand.ts shieldShape): a round meeting its face stops there (zone 4). */
+  shield?: ShieldShape | null;
 }
 
 export interface ShotResult {
@@ -734,6 +738,7 @@ export function rayTarget(origin: Vec3, dir: Vec3, t: ShotTarget, max = Infinity
   scratchBody.scale = t.scale ?? 1;
   scratchBody.box = t.box;
   scratchBody.lean = t.lean ?? 0;
+  scratchBody.shield = t.shield ?? null;
   return rayBody(origin, dir, scratchBody, max, thick);
 }
 
@@ -748,8 +753,8 @@ const scratchBody: HitBody = { feet: { x: 0, y: 0, z: 0 }, yaw: 0, stance: 0, sc
  * Resolve a hitscan shot: the nearest of the first static surface and any
  * target capsule wins. `worldDistance` is the result of a static raycast (null = nothing within range).
  */
-/** Where a shot landed on a body: 0 torso, 1 head, 2 legs, 3 arms (GUNPLAY_SPEC §11). */
-export type HitZone = 0 | 1 | 2 | 3;
+/** Where a shot landed on a body: 0 torso, 1 head, 2 legs, 3 arms (GUNPLAY_SPEC §11); 4 a shield's face (sim/hitbox.ts SHIELD_ZONE). */
+export type HitZone = 0 | 1 | 2 | 3 | 4;
 /** Head hits hurt double (sniper rifles more); leg hits a bit less. */
 export const HEAD_MULTIPLIER = 2;
 

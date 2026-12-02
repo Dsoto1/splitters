@@ -2,6 +2,8 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { BUTTON_FIRE, DEFAULT_TDM_RULES, getWeapon, initPhysics, weaponCode } from '../src/index.ts';
 import { Match, initNavigation, type Combatant } from '../src/match.ts';
+import { bodyToWorld } from '../src/sim/hitbox.ts';
+import type { Vec3 } from '../src/math.ts';
 import { makeMap } from './helpers.ts';
 
 beforeAll(() => Promise.all([initPhysics(), initNavigation()]));
@@ -64,24 +66,35 @@ describe('Heart Taser', () => {
 });
 
 describe('Space Shield', () => {
-  it('takes 60 % of a hit from in front while in hand; not from behind, and not with a gun in hand', () => {
-    const { match, me, foe } = three();
-    const hit = (victim: Combatant, attacker: Combatant, n: number) => (match as unknown as { damage(v: Combatant, a: number, k: Combatant, w: string): void }).damage(victim, n, attacker, 'core.rifle');
+  it('in hand, a round at its face from the front loses 80 %; from behind, or with a gun in hand, nothing is blocked', () => {
+    const { match, me, mate, foe } = three();
+    at(mate, 30, 2);
+    const m = match as unknown as { spreadDir(d: Vec3): Vec3; eyeOf(c: Combatant): Vec3; shotBody(c: Combatant): { feet: Vec3; yaw: number; scale: number; shield: { x: number; y: number; z: number } | null } };
+    m.spreadDir = (d) => d;
+    let seq = 0;
+    const shoot = (to: Vec3) => {
+      const before = me.health;
+      for (let t = 0; t < 30; t++) {
+        const e = m.eyeOf(foe);
+        match.queueInputs(foe.slot, [{ seq: ++seq, forward: 0, right: 0, yaw: Math.atan2(to.x - e.x, to.z - e.z), pitch: Math.atan2(to.y - e.y, Math.hypot(to.x - e.x, to.z - e.z)), buttons: t === 0 ? BUTTON_FIRE : 0 }]);
+        match.step();
+      }
+      return before - me.health;
+    };
+    give(foe, 'core.pistol');
     give(me, 'core.space_shield');
     at(me, 4, 8);
     at(foe, 10, 8);
     me.yaw = Math.PI / 2; // facing +x, the foe
-    me.health = 100;
-    hit(me, foe, 50);
-    expect(me.health).toBeCloseTo(80, 5);
+    me.health = 1000;
+    const b = m.shotBody(me);
+    const front = shoot(bodyToWorld(b, b.shield!.x, b.shield!.y, b.shield!.z, true));
     me.yaw = -Math.PI / 2; // back to the foe
-    me.health = 100;
-    hit(me, foe, 50);
-    expect(me.health).toBeCloseTo(50, 5);
+    const back = shoot({ x: 4, y: 1.2, z: 8 });
+    expect(back).toBeGreaterThan(0);
+    expect(getWeapon('core.space_shield').guard!.block).toBe(0.8);
+    expect(front).toBeCloseTo(back * 0.2, 1);
     give(me, 'core.rifle');
-    me.yaw = Math.PI / 2;
-    me.health = 100;
-    hit(me, foe, 50);
-    expect(me.health).toBeCloseTo(50, 5);
+    expect(m.shotBody(me).shield).toBeNull();
   });
 });

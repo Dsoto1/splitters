@@ -16,7 +16,7 @@
   "reloadTicks": 0,
   "raiseTicks": 16,
   "knockback": 8,
-  "guard": { "block": 0.6, "arc": 120 },
+  "guard": { "block": 0.8, "arc": 120, "size": [0.74, 0.45] },
   "offhand": true,
   "handling": { "move": 0.92 },
   "botDesirability": 0.3,
@@ -31,7 +31,7 @@
     "hold": { "style": "melee", "grip": [0, 0, -0.07] }
   },
   "notes": {
-    "design": "Hold it up and walk in: while it is in hand, hits from attackers within 60 degrees of where you face lose 60 % (blasts with no attacker and hits from the side or behind get through); a bash for 30 that shoves (8 m/s). You move a little slower (0.92). Switch to a gun to shoot back.",
+    "design": "Hold it up and walk in: a hit shape 0.74 × 0.45 m on the left arm; what meets its face loses 80 % (blasts and hits from the side or behind get through), raised on the second trigger in front of chest and face. A bash for 30 that shoves (8 m/s). You move a little slower (0.92). Switch to a gun to shoot back.",
     "model": "The Meshy community space shield (CC0; weapons intake of 2026-11-18), 0.74 m wide, its handle toward you; the knife is the fallback."
   }
 }
