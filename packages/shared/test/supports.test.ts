@@ -176,7 +176,7 @@ describe('Add supports', () => {
     const shipped = builtInSetPieces();
     const lib: SetPieceLibrary = { pieces: new Map([...shipped.pieces, [def.id, SetPieceDefinition.parse(def)]]), packs: shipped.packs };
     const d = cliff();
-    const doc = { ...d, classicStructure: { ...d.classicStructure, tiles: [] }, setPieces: [{ id: 'hut', piece: def.id, x: 0, y: 0, z: 0, rotation: 0 }] } as MapDocument;
+    const doc = { ...d, classicStructure: { ...d.classicStructure, tiles: [] }, setPieces: [{ id: 'hut', piece: def.id, x: 0, y: 0, z: 0, rotation: 0, mirror: false }] } as MapDocument;
     const r = ok(addSupportsCommand(doc, { tiles: [], entities: [], setPieces: ['hut'] }, {}, undefined, lib));
     const posts = named(added(applyCommand(doc, r.command), doc), SUPPORT_NAMES.post);
     expect(posts.length).toBeGreaterThanOrEqual(4);

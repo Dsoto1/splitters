@@ -101,7 +101,7 @@ describe('Add ceiling', () => {
     const def: SetPieceDefinitionInput = { id: 'setpiece.test_shell', displayName: 'Shell', family: 'test', category: 'Test', footprint: { cells: [[0, 0]], levels: [0, 0] }, mirror: 'none', parts: [{ kind: 'tile', tile: 'core.room', x: 0, y: 0, z: 0, rotation: 0 }] };
     const shipped = builtInSetPieces();
     const lib: SetPieceLibrary = { pieces: new Map([...shipped.pieces, [def.id, SetPieceDefinition.parse(def)]]), packs: shipped.packs };
-    const p = { ...d, classicStructure: { ...d.classicStructure, tiles: [] }, setPieces: [{ id: 'shell', piece: def.id, x: 0, y: 0, z: 0, rotation: 0 }] } as MapDocument;
+    const p = { ...d, classicStructure: { ...d.classicStructure, tiles: [] }, setPieces: [{ id: 'shell', piece: def.id, x: 0, y: 0, z: 0, rotation: 0, mirror: false }] } as MapDocument;
     const s = ok(addCeilingCommand(p, { tiles: [], entities: [], setPieces: ['shell'] }, 'skylight', undefined, lib));
     expect(s.blocks).toBe(4);
     const tops = applyCommand(p, s.command).entities.flatMap((e) => (e.kind === 'block' ? [e.position[1] + e.size[1]] : []));

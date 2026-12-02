@@ -155,6 +155,8 @@ export class EditorInput {
     item('Delete', 'Del', () => this.app.edits.deleteSelection());
     if (pieces.length === 1 && this.app.selCount() === 1) item('Explode to tiles', '', () => this.app.pieces.explode(pieces[0]!));
     item('Save as set piece…', '', () => this.app.pieces.saveSelectionDialog());
+    item('Add supports…', '', () => this.app.edits.addSupports());
+    item('Add ceiling…', '', () => this.app.edits.addCeiling());
     if (this.app.doc.terrain) {
       item('Fit ground to this', '', () => this.app.edits.fitGround());
       item('Settle onto the ground', '', () => this.app.edits.settleOnGround());
