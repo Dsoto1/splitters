@@ -18,11 +18,11 @@
     ],
     "release": {
       "mapId": "m_sil6g62hvmfh7nmx",
-      "versionId": "v_kilx6kkmel2cxcd5",
-      "revision": 72,
-      "contentHash": "sha256:9699eb74cba5510551c84a856b1bed0ab681cadeab767d45e12398984d3bd570",
+      "versionId": "v_kx3aoxuqijjr3xod",
+      "revision": 73,
+      "contentHash": "sha256:887b81d447d2df1b683a47b03554b8a5d3ce9aed472fe5dd6b2295db9e0cce23",
       "schemaVersion": 58,
-      "releasedAt": "2026-12-01T06:21:59.985Z"
+      "releasedAt": "2026-12-01T19:18:29.128Z"
     },
     "testOnly": true,
     "category": "weird"
@@ -5908,6 +5908,21 @@
       ],
       "kind": "prize",
       "unlock": "character:core.trex"
+    },
+    {
+      "id": "prop_twawi2hq9o",
+      "kind": "prop",
+      "position": [
+        -65.39,
+        4.98,
+        -417.4
+      ],
+      "model": "kit.window.rose",
+      "yaw": -1.571,
+      "scale": 0.7,
+      "solid": true,
+      "tint": null,
+      "variant": 2
     }
   ],
   "factions": [],
@@ -7807,6 +7822,20 @@
       "z": 0,
       "rotation": 0,
       "mirror": false
+    },
+    {
+      "id": "setpiece_gr84sq7bjo",
+      "piece": "setpiece.stair_end_bay_tower",
+      "x": -8,
+      "y": -53,
+      "z": 0,
+      "rotation": 0,
+      "mirror": false,
+      "overrides": {
+        "options": {
+          "rails": "metal"
+        }
+      }
     }
   ]
 }
