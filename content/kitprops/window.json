@@ -71,7 +71,8 @@
       "category": "Gothic",
       "assetVersion": 1,
       "notes": {
-        "1": "First version (St. John's step 9, photo 11: the small round window high in the end wall over the altar): a wheel 3.2 m across in a stone ring, twelve spokes from a round centre, small panes of our own colours; drawn on both faces of its wall, the wall solid behind. Collides as nothing."
+        "1": "First version (St. John's step 9, photo 11: the small round window high in the end wall over the altar): a wheel 3.2 m across in a stone ring, twelve spokes from a round centre, small panes of our own colours; drawn on both faces of its wall, the wall solid behind. Collides as nothing.",
+        "2": "Variant `deep` (St. Jasper's Smythe Hall, the owner's photo 5, 2026-12-01: a round window in a deep, thick moulded stone ring with a cross through it): set proud of its wall's face rather than drawn on both faces; the glass a little forward of the back, the ring stepping out in three mouldings to the front, a stone cross through the glass with a round boss where its arms meet. Placed with its back on the wall's face."
       },
       "size": [
         3.2,
@@ -125,6 +126,21 @@
             "fleck": "#27509e,#3d7a46",
             "lead": "#26282c",
             "stone": "#d6d0c2"
+          }
+        },
+        {
+          "index": 2,
+          "name": "deep",
+          "seed": 32013,
+          "look": {
+            "glass": "#1c3366,#24406f,#2c4a63,#1a2c4f",
+            "fleck": "#7a8a96,#b8862b",
+            "lead": "#22252a",
+            "stone": "#dcd2bd"
+          },
+          "set": {
+            "ring": "deep",
+            "tracery": "cross"
           }
         }
       ]

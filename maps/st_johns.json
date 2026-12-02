@@ -22,11 +22,11 @@
     ],
     "release": {
       "mapId": "m_i6w6tykeiy3hiuzv",
-      "versionId": "v_ztf3kxe4kdmhu2ok",
-      "revision": 88,
-      "contentHash": "sha256:352f8f721922356c2a1035a678acc262c3aa18c27182fc6ff8ff9b30902ec56a",
+      "versionId": "v_ef2x7o2yzni3zuq3",
+      "revision": 89,
+      "contentHash": "sha256:df01ceda44be486195f7045eb897d40ad06e284c39dda671f062e828f4ea648f",
       "schemaVersion": 59,
-      "releasedAt": "2026-12-02T00:35:02.254Z"
+      "releasedAt": "2026-12-02T03:04:09.853Z"
     },
     "category": "modern"
   },
@@ -18592,8 +18592,8 @@
     {
       "id": "prop_y8g2ivsjez",
       "position": [
-        53.5,
-        -0.08,
+        55.5,
+        -0.1,
         -5.2
       ],
       "kind": "prop",
@@ -18606,15 +18606,16 @@
     {
       "id": "prop_qbct7ujdpt",
       "position": [
-        56.4,
-        6.1,
-        -4.2
+        49.6,
+        4.98,
+        -1.39
       ],
       "kind": "prop",
       "model": "kit.window.rose",
       "yaw": 3.142,
-      "scale": 0.45,
+      "scale": 0.7,
       "solid": true,
+      "variant": 2,
       "tint": null
     }
   ],
@@ -21312,21 +21313,6 @@
       }
     },
     {
-      "id": "setpiece_f6epumzmbr",
-      "piece": "setpiece.stair_end_bay",
-      "x": 7,
-      "y": 0,
-      "z": 0,
-      "rotation": 3,
-      "mirror": false,
-      "pack": "collegiate",
-      "overrides": {
-        "options": {
-          "rails": "metal"
-        }
-      }
-    },
-    {
       "id": "setpiece_w2p496421w",
       "piece": "setpiece.stair_end_bay_3",
       "x": -5,
@@ -22436,7 +22422,21 @@
       }
     },
     {
-      "id": "setpiece_yqpt90mmo2",
+      "id": "setpiece_pt158vt9jp",
+      "piece": "setpiece.stair_end_bay_tower",
+      "x": 7,
+      "y": 0,
+      "z": 0,
+      "rotation": 3,
+      "mirror": false,
+      "overrides": {
+        "options": {
+          "rails": "metal"
+        }
+      }
+    },
+    {
+      "id": "setpiece_xt2n0l2lyq",
       "piece": "setpiece.gym_front",
       "x": 14,
       "y": 1,
@@ -22445,7 +22445,7 @@
       "mirror": false
     },
     {
-      "id": "setpiece_dxz4v5yxhw",
+      "id": "setpiece_x1fg5i7vib",
       "piece": "setpiece.pool_locker_wing",
       "x": 20,
       "y": 1,
