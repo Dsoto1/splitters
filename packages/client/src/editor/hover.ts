@@ -279,6 +279,23 @@ export class Hover {
     return best?.id ?? null;
   }
 
+  /** The cells built on the level being edited (tiles and set pieces' parts), worked out once per document version and level. */
+  private builtCells: { key: string; cells: Set<string> } | null = null;
+
+  /** Whether a piece stands on the level being edited at or next to the cell under a point (the automatic see-through ground). */
+  builtNear(p: { x: number; z: number }, cellSize: number): boolean {
+    const key = `${this.app.history.revision}:${this.app.level}`;
+    if (this.builtCells?.key !== key) {
+      const cells = new Set<string>();
+      for (const t of this.app.viewDoc.classicStructure.tiles) for (const c of placementCells(t) ?? []) if (c[2] === this.app.level) cells.add(`${c[0]},${c[1]}`);
+      this.builtCells = { key, cells };
+    }
+    const cx = Math.round(p.x / cellSize);
+    const cy = Math.round(p.z / cellSize);
+    for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) if (this.builtCells.cells.has(`${cx + dx},${cy + dy}`)) return true;
+    return false;
+  }
+
   // ---------------------------------------------------------------- hover / drag
 
   updatePointer(clientX: number, clientY: number): void {
@@ -286,8 +303,9 @@ export class Hover {
     this.app.ray = this.app.view.pointerRay(clientX, clientY);
     this.app.pointerAt = { x: clientX, y: clientY };
     this.app.hoverPoint = this.app.view.pickPlane(clientX, clientY, this.app.level * levelHeight);
-    // Automatic see-through ground: on where the level being edited is under the ground at the pointer.
-    this.app.view.glassPointer(this.app.hoverPoint);
+    // Automatic see-through ground: on where a storey built on the level being edited is under the ground at the
+    // pointer (a hillside building). Open ground alone never turns it on: spawns and props there go on the ground.
+    this.app.view.glassPointer(this.app.hoverPoint && this.builtNear(this.app.hoverPoint, cellSize) ? this.app.hoverPoint : null);
     // The ground as shown (kept under the floors), not the document's own: under a floor that stands on a hill, the
     // ground as made is inside the floor, out of sight.
     const t = this.app.shownGround;
