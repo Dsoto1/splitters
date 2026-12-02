@@ -74,7 +74,7 @@ function shootAt(match: Match, me: Combatant, foe: Combatant, target: Vec3 | nul
 /** Where `c`'s shield's centre is in the world now (its hit shape), or null. */
 function shieldCentre(match: Match, c: Combatant): Vec3 | null {
   const b = inner(match).shotBody(c);
-  return b.shield ? bodyToWorld({ ...b, stance: b.stance ?? 0 }, b.shield.x, b.shield.y, b.shield.z, true) : null;
+  return b.shield ? bodyToWorld({ ...b, yaw: b.yaw ?? 0, scale: b.scale ?? 1, stance: b.stance ?? 0 }, b.shield.x, b.shield.y, b.shield.z, true) : null;
 }
 
 describe('the shield as a hit shape (sim/hitbox.ts, sim/offhand.ts shieldShape)', () => {
