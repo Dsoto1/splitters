@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import type { Scene } from '@babylonjs/core/scene';
 import type { MapDocument, SkyDefinition } from '@tiletrigger/shared';
-import { DayCycleView, dayCycleChange, GLIDE_SECONDS, NIGHT_SIGHT_LIFT, SWITCH_SECONDS } from '../src/game/dayCycleView.ts';
+import { DAY_SHADOW_STEP_SECONDS } from '@tiletrigger/shared';
+import { DayCycleView, dayCycleChange, GLIDE_SECONDS, JUMP_SECONDS, NIGHT_SIGHT_LIFT, SWITCH_SECONDS } from '../src/game/dayCycleView.ts';
 import { WORLD_GRADE } from '../src/game/graphicsSettings.ts';
 
 /** A cycle over fake parts: what each was asked, frame by frame. */
-function rig(start: number, minutes = 24, calm = true) {
-  const log = { setTime: [] as [number, number][], turned: 0, glow: [] as number[] };
+function rig(start: number, minutes = 24, calm = true, smooth = true) {
+  const log = { setTime: [] as [number, number][], turned: 0, glow: [] as number[], held: [] as boolean[] };
   const ip = { exposure: WORLD_GRADE.exposure, colorCurves: { globalHue: 0, globalDensity: 0 } };
   let reduce = calm;
   const view = new DayCycleView(
@@ -17,6 +18,8 @@ function rig(start: number, minutes = 24, calm = true) {
       sunTurned: () => void log.turned++,
       setGlow: (k) => void log.glow.push(k),
       calm: () => reduce,
+      holdShadows: (on) => void log.held.push(on),
+      smooth,
     },
     start,
     minutes,
@@ -33,9 +36,57 @@ function rig(start: number, minutes = 24, calm = true) {
   return { view, log, ip, play, setCalm: (c: boolean) => (reduce = c) };
 }
 
-describe('the day cycle in the view', () => {
-  it('moves the sun once a step (one shadow redraw each), never between', () => {
+describe('the day cycle in the view, Medium and High (owner, 2026-12-02: the 5 s steps "stutter in chunks")', () => {
+  it('moves the light every frame, smoothly; the static shadows follow once a second (DAY_SHADOW_STEP_SECONDS)', () => {
     const { view, log, play } = rig(12);
+    expect(view.smooth).toBe(true);
+    expect(log.held).toEqual([true]);
+    play(0, 30);
+    // A frame, a new light: every frame's sun a little further than the last (1/60 s of a 24 min day).
+    expect(log.setTime.length).toBe(30 * 60 + 1);
+    const perFrame = 24 / (24 * 60) / 60;
+    for (let i = 1; i < log.setTime.length; i++) {
+      const [look, sun] = log.setTime[i]!;
+      expect(look).toBe(sun);
+      expect(sun - log.setTime[i - 1]![1]).toBeCloseTo(perFrame, 9);
+    }
+    // 0, 1, …, 30 s: the shadows took the light 31 times, one a second.
+    expect(DAY_SHADOW_STEP_SECONDS).toBe(1);
+    expect(log.turned).toBe(31);
+    expect(view.stats.steps).toBe(31);
+    expect(view.stats.shadowRedraws).toBe(31);
+    expect(view.sunHours).toBeCloseTo(12.5, 9);
+    expect(view.stats.frameMs.length).toBe(20);
+    view.dispose();
+    expect(log.held).toEqual([true, false]);
+  });
+
+  it('a clock that jumps (a tab that slept, a test offset) glides there over GLIDE_SECONDS; a small hitch is just followed', () => {
+    const { view, log, play } = rig(12);
+    play(0, 1);
+    const turned = log.turned;
+    // Under JUMP_SECONDS: followed at once, no glide, no extra shadow step.
+    view.offsetSeconds = JUMP_SECONDS / 4;
+    expect(JUMP_SECONDS / 4).toBeLessThan(DAY_SHADOW_STEP_SECONDS);
+    play(1.02, 0);
+    expect(view.lookHours).toBe(view.sunHours);
+    expect(log.turned).toBe(turned);
+    // Three game hours on: the shadows take the new light at once, the look glides (no frame more than a step of it).
+    view.offsetSeconds += 3 * 60;
+    const before = log.setTime.length;
+    play(1.04, GLIDE_SECONDS + 0.1);
+    // (The jump's, then the clock's two seconds: 181.5 s to 183.1 s.)
+    expect(log.turned).toBe(turned + 3);
+    const glide = log.setTime.slice(before).map(([look]) => look);
+    for (let i = 1; i < glide.length; i++) expect(Math.abs(glide[i]! - glide[i - 1]!)).toBeLessThan(3 / 30);
+    expect(view.lookHours).toBe(view.sunHours);
+  });
+});
+
+describe('the day cycle in the view, Low (5 s steps)', () => {
+  it('moves the sun once a step (one shadow redraw each), never between', () => {
+    const { view, log, play } = rig(12, 24, true, false);
+    expect(view.smooth).toBe(false);
     play(0, 30);
     // 0, 5, …, 30 s: seven steps, seven turns of the light.
     expect(view.stats.steps).toBe(7);
@@ -57,8 +108,11 @@ describe('the day cycle in the view', () => {
     expect(view.lookHours).toBeCloseTo(view.sunHours, 9);
   });
 
+});
+
+describe.each([true, false])('the day cycle in the view (smooth %s)', (smooth) => {
   it('switches the lights at dusk, eased over SWITCH_SECONDS, and off again at dawn', () => {
-    const { view, log, play } = rig(18.25);
+    const { view, log, play } = rig(18.25, 24, true, smooth);
     expect(view.lights).toBe(false);
     // 18:25 is a few steps on (12 game minutes: 12 real seconds at 24 min).
     play(0, 13);
@@ -88,7 +142,7 @@ describe('the day cycle in the view', () => {
   });
 
   it('night sight: only for a character that sees in the dark, eased in, capped; gone by day', () => {
-    const { view, ip, play, setCalm } = rig(23);
+    const { view, ip, play, setCalm } = rig(23, 24, true, smooth);
     play(0, 2);
     expect(ip.exposure).toBe(WORLD_GRADE.exposure);
     view.seesInDark = true;
@@ -108,7 +162,7 @@ describe('the day cycle in the view', () => {
     play(10.5, 3);
     expect(ip.exposure).toBe(WORLD_GRADE.exposure);
     // By day nothing, even for a robot.
-    const day = rig(12);
+    const day = rig(12, 24, true, smooth);
     day.view.seesInDark = true;
     day.play(0, 5);
     expect(day.ip.exposure).toBe(WORLD_GRADE.exposure);
@@ -127,9 +181,14 @@ describe('a day cycle the host changes on the same map (owner, 2026-12-01: "set 
   });
 
   it('a cycle started later runs on the same match clock: the sun moves a step at a time from there', () => {
-    const { view, log, play } = rig(12);
+    const { view, log, play } = rig(12, 24, true, false);
     play(600, 20);
     expect(log.turned).toBe(5);
+    // Medium and High: the light every frame, the shadows once a second.
+    const smooth = rig(12);
+    smooth.play(600, 20);
+    expect(smooth.log.turned).toBe(21);
+    expect(smooth.view.sunHours).toBeCloseTo(22 + 20 / 60, 6);
     expect(view.sunHours).toBeGreaterThan(22);
     const first = log.setTime[0]![1];
     expect(log.setTime[log.setTime.length - 1]![1]).toBeGreaterThan(first);

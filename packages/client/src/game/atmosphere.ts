@@ -17,7 +17,7 @@ import '@babylonjs/core/PostProcesses/RenderPipeline/postProcessRenderPipelineMa
 import { applyWorldGrade, loadGraphicsQuality, type GraphicsQuality } from './graphicsSettings.ts';
 import { buildShadowProxies, proxyable } from './shadowProxy.ts';
 import { underSmall } from './shadowFlags.ts';
-import { BOX_SLACK, ShadowCache, isStaticCaster } from './shadowCache.ts';
+import { BOX_SLACK, ShadowCache, isStaticCaster, snapAcrossLight } from './shadowCache.ts';
 import { perfOn } from './perfSwitches.ts';
 import { keepStillCasterBounds, stillCaster } from './shadowBounds.ts';
 import { SMALL_REACH_IN, castsInLayer, smallCasts } from './shadowCasters.ts';
@@ -123,6 +123,13 @@ export class Atmosphere {
     // Static casters drawn only when a cascade moves (shadowCache.ts), the rest every frame on top.
     this.cache = map && perfOn('shadowcache') ? ShadowCache.attach(scene, s, csm) : null;
     const cache = this.cache;
+    // The day cycle moves the light every frame; with the cache the shadows take its direction only at each shadow step
+    // (holdShadowLight, sunTurned), so the cached static depth always matches the light it is looked up with.
+    if (cache) {
+      const own = sun.getShadowDirection.bind(sun);
+      sun.getShadowDirection = (face?: number) => this.shadowDir ?? own(face);
+      this.observers.push({ remove: () => void (sun.getShadowDirection = own) } as unknown as Observer<unknown>);
+    }
     const stillList = perfOn('casterlist');
     const split = { list: null as readonly AbstractMesh[] | null, length: -1, frame: -1, still: [] as AbstractMesh[], moving: [] as AbstractMesh[], at: new Vector3(Number.NaN, 0, 0), near: [] as AbstractMesh[], nearMoving: [] as AbstractMesh[] };
     // `casterbounds`: the cascades' depth range from the casters' box, the still casters' part kept (shadowCasters.ts).
@@ -291,6 +298,8 @@ export class Atmosphere {
   readonly cache: ShadowCache | null = null;
   /** Medium: where the shadow box was last put (it moves only past BOX_SLACK while the static cache is on). */
   private boxAt: Vector3 | null = null;
+  /** The shadows' light direction while the day cycle holds it (null: the light's own, every frame). */
+  private shadowDir: Vector3 | null = null;
 
   /**
    * Static casters wait here a moment (the level and the props stream in over a few frames) and then cast through
@@ -404,14 +413,17 @@ export class Atmosphere {
 
   /** Medium: keep the shadow box centred on the camera, snapped to its texels so edges don't shimmer. */
   private follow(): void {
-    const dir = this.sun.direction.normalizeToNew();
+    const dir = (this.shadowDir ?? this.sun.direction).normalizeToNew();
     const step = (BOX * 2) / 2048;
     const fwd = this.camera.getDirection(Vector3.Forward());
     const flat = Math.hypot(fwd.x, fwd.z) || 1;
     const c = this.camera.globalPosition;
     const cx = c.x + (fwd.x / flat) * BOX * AHEAD;
     const cz = c.z + (fwd.z / flat) * BOX * AHEAD;
-    const at = new Vector3(Math.round(cx / step) * step, Math.round(c.y / step) * step, Math.round(cz / step) * step);
+    // On the light's own texel grid (shadowCache.ts snapAcrossLight): a box that moves under the same light lands its
+    // texels on the same spots.
+    const p = snapAcrossLight({ x: cx, y: c.y, z: cz }, dir, step);
+    const at = new Vector3(p.x, p.y, p.z);
     // With the static cache the box stays put until the camera's box is BOX_SLACK away (its static casters drawn again then).
     if (this.cache && this.boxAt && Vector3.Distance(at, this.boxAt) < BOX_SLACK) return;
     this.boxAt = at;
@@ -420,12 +432,31 @@ export class Atmosphere {
   }
 
   /**
-   * The day cycle moved the sun (game/dayCycleView.ts, every step): the static casters are drawn into the shadow cache
-   * once more, and Medium's box is placed again along the new light.
+   * The day cycle runs (game/dayCycleView.ts): its light moves every frame, the static shadows' light only at each
+   * shadow step (sunTurned). Off: the shadows follow the light again. Without the static cache (Low has no shadows;
+   * WebGPU, WebGL1, `?perfoff=shadowcache` draw everything every frame) they always follow the light.
+   */
+  holdShadowLight(on: boolean): void {
+    if (on && this.cache) this.shadowDir ??= this.sun.direction.normalizeToNew();
+    else if (!on && this.shadowDir) {
+      this.shadowDir = null;
+      this.boxAt = null;
+    }
+  }
+
+  /**
+   * The day cycle's shadow step (game/dayCycleView.ts, about once a second): the static shadows take the light's
+   * direction now. High redraws its cascades' static casters one a frame (shadowCache.ts spreadRedraws), Medium places
+   * its box again along the new light and draws them once.
    */
   sunTurned(): void {
+    this.shadowDir?.copyFrom(this.sun.direction).normalize();
     this.boxAt = null;
-    this.cache?.invalidate();
+  }
+
+  /** The shadows' light direction now (tests and the perf probe): the held one, else the light's. */
+  get shadowLight(): Vector3 {
+    return this.shadowDir ?? this.sun.direction;
   }
 
   /** A lost WebGL context came back (GameView): the static shadow cache's own depth copy is made again. */

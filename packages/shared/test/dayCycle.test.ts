@@ -1,6 +1,8 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import {
   DAY_CYCLE_STEP_SECONDS,
+  DAY_SHADOW_STEP_SECONDS,
+  sunDegreesPerSecond,
   DEFAULT_DAY_CYCLE,
   DEFAULT_RULES,
   ambienceFor,
@@ -68,6 +70,17 @@ describe('the day cycle clock', () => {
       last = s;
     }
     expect(changes).toBe(12); // a minute: 12 steps (the first included)
+  });
+
+  it('Medium and High: the light every frame, the shadows each DAY_SHADOW_STEP_SECONDS (a quarter degree at 24 min)', () => {
+    expect(DAY_SHADOW_STEP_SECONDS).toBe(1);
+    expect(cycleStep(4.99, DAY_SHADOW_STEP_SECONDS)).toBe(4);
+    expect(cycleStep(5, DAY_SHADOW_STEP_SECONDS)).toBe(5);
+    expect(sunDegreesPerSecond(24)).toBeCloseTo(0.25, 9);
+    expect(sunDegreesPerSecond(12)).toBeCloseTo(0.5, 9);
+    expect(sunDegreesPerSecond(0)).toBe(0);
+    // The light is the clock's every frame: a 60th of a second of a 24 min day moves it a 3600th of a game hour.
+    expect(cycleHours(12, 24, 1 / 60) - 12).toBeCloseTo(1 / 3600, 9);
   });
 
   it('a step moves the light little: under 6% of its strength at 24 min (and each step glides in the view)', () => {

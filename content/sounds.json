@@ -1525,6 +1525,14 @@
         }
       ]
     },
+    "pickup.prize": {
+      "synth": "bubble",
+      "gain": 0.6,
+      "range": "near",
+      "rate": 1.15,
+      "jitter": 0.06,
+      "variants": 2
+    },
     "pickup.jetpack": {
       "gain": 0.6,
       "range": "mid",
