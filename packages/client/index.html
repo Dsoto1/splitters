@@ -263,10 +263,10 @@
         <div class="spacer"></div>
         <button id="ed-view-btn" type="button" title="View: grid, full grid, overlaps, the plan view and the map layers (MapMaker only, not saved)"><span>View</span> <span aria-hidden="true">▾</span></button>
         <select id="ed-snap" title="Snap for spawns, items, objects and props (hold Ctrl while placing for none)"><option value="fine">Snap 25 cm</option><option value="normal" selected>Snap 50 cm</option><option value="coarse">Snap 1 m</option><option value="off">Snap off</option></select>
-        <button id="ed-theme-chip" class="ed-pick ed-chip" type="button" aria-controls="ed-map-settings" title="Structure theme: change it in Map settings"><span class="wide">Structure theme</span><b id="ed-theme-chip-name">Prototype</b></button>
-        <button id="ed-ground-chip" class="ed-pick ed-chip" type="button" aria-controls="ed-map-settings" title="Ground theme: change it in Map settings"><span class="wide">Ground theme</span><b id="ed-ground-chip-name">Meadow</b></button>
+        <button id="ed-theme-chip" class="ed-pick ed-chip" type="button" aria-controls="ed-map-settings" title="Structure theme: change it in Map settings"><span class="wide">Structure theme</span><span class="narrow">Theme</span><b id="ed-theme-chip-name">Prototype</b></button>
+        <button id="ed-ground-chip" class="ed-pick ed-chip" type="button" aria-controls="ed-map-settings" title="Ground theme: change it in Map settings"><span class="wide">Ground theme</span><span class="narrow">Ground</span><b id="ed-ground-chip-name">Meadow</b></button>
         <select id="ed-bots" title="Bots in TEST"></select>
-        <select id="ed-skill" title="Bot skill in TEST"><option value="easy">Easy</option><option value="normal" selected>Normal</option><option value="hard">Hard</option></select>
+        <select id="ed-skill" title="Bot skill in TEST"><option value="easy">Skill: Easy</option><option value="normal" selected>Skill: Normal</option><option value="hard">Skill: Hard</option></select>
         <button id="ed-test-here" title="Play from here: a test match with you standing below the camera, facing where it looks (Shift+F5)">▶ <span class="wide">Here</span></button>
         <button id="ed-test" class="primary" title="Play the map now with these bots (F5)">▶ PLAY TEST</button>
       </header>
@@ -455,7 +455,7 @@
 
       </div>
       <nav id="ed-levels" aria-label="Levels">
-        <div class="lv-head">Editing</div>
+        <div class="lv-head">Editing <button id="ed-levels-fold" type="button" class="lv-fold" aria-expanded="true" aria-controls="ed-levels" title="Fold the level strip to the level being edited (remembered)">▾</button></div>
         <b id="ed-level" class="lv-current">Ground</b>
         <button id="ed-showall" type="button" class="lv-step lv-all" aria-pressed="false" title="Every level at once, the others ghosted round the one you are editing (H). Off: the levels above it are hidden. Remembered.">Show all levels <kbd>H</kbd></button>
         <button id="ed-level-up" class="lv-step" title="Up a level (Page Up)">▲ Up <kbd>PgUp</kbd></button>

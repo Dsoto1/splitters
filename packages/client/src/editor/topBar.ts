@@ -15,6 +15,8 @@ import { menuHeading, menuItem, popupMenu } from './popupMenu.ts';
 
 /** How many steps the undo history list shows. */
 const HISTORY_SHOWN = 20;
+/** Whether the level strip is folded (this browser only). */
+const LEVELS_FOLD_KEY = 'tiletrigger.editor.levelsFolded';
 import {
   exportMap,
   importMapFile
@@ -100,6 +102,25 @@ export class TopBar {
     });
     $('ed-test').addEventListener('click', () => this.app.test());
     $('ed-test-here').addEventListener('click', () => this.app.playFromHere());
+    // The level strip folds to the level being edited (MapMaker phase 0; remembered in this browser).
+    const fold = $<HTMLButtonElement>('ed-levels-fold');
+    const setFold = (folded: boolean) => {
+      $('ed-levels').classList.toggle('folded', folded);
+      fold.setAttribute('aria-expanded', String(!folded));
+      fold.textContent = folded ? '▸' : '▾';
+      try {
+        if (folded) localStorage.setItem(LEVELS_FOLD_KEY, '1');
+        else localStorage.removeItem(LEVELS_FOLD_KEY);
+      } catch {
+        // Not remembered (storage blocked).
+      }
+    };
+    fold.addEventListener('click', () => setFold(!$('ed-levels').classList.contains('folded')));
+    try {
+      if (localStorage.getItem(LEVELS_FOLD_KEY)) setFold(true);
+    } catch {
+      // As built: open.
+    }
     $('ed-level-up').addEventListener('click', () => this.app.setLevel(this.app.level + 1));
     $('ed-level-down').addEventListener('click', () => this.app.setLevel(this.app.level - 1));
     $('ed-showall').addEventListener('click', (e) => {
