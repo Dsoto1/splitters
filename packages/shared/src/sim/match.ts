@@ -68,7 +68,7 @@ import type { AttachmentMods } from '../content/attachments.generated.ts';
 
 /** No attachments: nothing changes. */
 const NO_MODS: AttachmentMods = Object.freeze({});
-import { SHIELD_ZONE, lastHit, rayShield, shapesFor, type LookHitbox, type ShieldShape } from './hitbox.ts';
+import { SHIELD_ZONE, lastHit, shapesFor, type LookHitbox, type ShieldShape } from './hitbox.ts';
 import { lookHitbox, npcHitbox } from './lookHitbox.ts';
 import { classStats, matchStats, type CharacterStats } from './characterStats.ts';
 import { randomLook } from './randomLooks.ts';
@@ -82,7 +82,8 @@ import {
 import { dealPickup, rollPickup } from './pickupRoll.ts';
 import { AMMO_BOX_HALF, AMMO_BOX_ITEM, AMMO_BOX_REACH, AMMO_BOX_WAIT, BOT_RESUPPLY_REACH, COOK_OFF, DEPLOYED_BOX, PLACED_BOX, cookOff, isAmmoBoxPickup, resupplyLoadout, resupplyPoint, resupplyReach } from './resupply.ts';
 import { thematicLoadout, withThematic } from './characterLoadouts.ts';
-import { SHIELD_RAISE_MOVE, offhandShield, raisableShield, shieldGuard, shieldShape, sideShield } from './offhand.ts';
+import { SHIELD_RAISE_MOVE, offhandShield, raisableShield, shieldGuard, sideShield } from './offhand.ts';
+import { rayShield, shieldShape } from './shieldShape.ts';
 import { setAllowsDrop, setLoadout, setPickupPool, setSpawnWeapons, weaponSetInPlay, type WeaponSetDef } from './weaponSets.ts';
 import { DROP_BESIDE, DROP_CLIMB, DROP_FALL_TICKS, DROP_LIE_SECONDS, DROP_REACH, DROP_SETTLE_TICKS, DROP_SHORE, MAX_DROPS, chooseDrop, dropItem, dropSpent, takeDropAmmo, type WeaponDrop } from './drops.ts';
 import { bodyHeightOf, eyeHeightOf, stanceOf, BUTTON_USE_HOLD } from './movement.ts';

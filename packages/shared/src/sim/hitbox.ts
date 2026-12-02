@@ -67,7 +67,7 @@ export interface HitBody {
    * hips and shift out with it, as the eye does (eyePoint); the legs stay. Absent: upright.
    */
   lean?: number;
-  /** A shield on the off arm (sim/offhand.ts shieldShape): a hit shape in front of the body that stops rounds at its face. */
+  /** A shield on the off arm (sim/shieldShape.ts): a hit shape in front of the body that stops rounds at its face. */
   shield?: ShieldShape | null;
 }
 
@@ -95,7 +95,7 @@ export const SHIELD_ZONE = 4;
  * A lean's roll and shift for the upper shapes: [sin, cos of the roll, shift across (unscaled m), pivot height]; null
  * upright. Rays meet the upper shapes in the frame that undoes it.
  */
-function leanFrame(body: { lean?: number; stance?: Stance }): [number, number, number, number] | null {
+export function leanFrame(body: { lean?: number; stance?: Stance }): [number, number, number, number] | null {
   const lean = body.lean;
   if (!lean) return null;
   const f = Math.max(-1, Math.min(1, lean / LEAN.steps));
@@ -319,8 +319,8 @@ export function rayBody(o: Vec3, d: Vec3, body: HitBody, max = Infinity, thick =
     }
   }
   // A shield's face in the way: the round stops on it, whatever is behind (it is in front of the body by its place).
-  if (body.shield) {
-    const t = rayShieldLocal(ux0, uy0, lz, vx0, vy0, qz, ql, body.shield, thick / k);
+  if (body.shield && shieldRay) {
+    const t = shieldRay(ux0, uy0, lz, vx0, vy0, qz, ql, body.shield, thick / k);
     if (t !== null && t <= max) {
       lastHit.zone = SHIELD_ZONE;
       return t;
@@ -332,49 +332,13 @@ export function rayBody(o: Vec3, d: Vec3, body: HitBody, max = Infinity, thick =
 }
 
 /**
- * A ray in a body's (unlean'd upper) frame against its shield's face: the distance, or null. `ql` is the direction's
- * length (the frame's scale: t stays the world distance); `pad` fattens the oval (a projectile's own thickness).
+ * A ray in a body's (unlean'd upper) frame against its shield's face (sim/shieldShape.ts `rayShieldLocal`, which puts
+ * itself here when the match loads: the menu's first load carries this file but never a shield; docs/LOADING.md).
  */
-function rayShieldLocal(ox: number, oy: number, oz: number, dx: number, dy: number, dz: number, ql: number, sh: ShieldShape, pad: number): number | null {
-  const nx = -Math.sin(sh.turn), nz = Math.cos(sh.turn);
-  const dn = dx * nx + dz * nz;
-  // Only at its face, from within its arc of straight on.
-  if (-dn < sh.face * ql) return null;
-  const t = ((sh.x - ox) * nx + (sh.z - oz) * nz) / dn;
-  if (t < 0) return null;
-  const px = ox + dx * t - sh.x, py = oy + dy * t - sh.y, pz = oz + dz * t - sh.z;
-  // Across the plate (its right, level) and up it.
-  const u = px * nz - pz * nx;
-  const a = u / (sh.hw + pad), b = py / (sh.hh + pad);
-  return a * a + b * b <= 1 ? t : null;
-}
-
-/**
- * Whether a ray (world, `d` unit length) meets a body's shield face within `max`: the distance, or null. Melee uses
- * it (its swing reaches the whole capsule, so the shield is asked by itself: rayBody already asks it for rounds).
- */
-export function rayShield(o: Vec3, d: Vec3, body: HitBody, max = Infinity, thick = 0): number | null {
-  if (!body.shield) return null;
-  const k = body.scale;
-  const sin = Math.sin(body.yaw);
-  const cos = Math.cos(body.yaw);
-  const px = o.x - body.feet.x, py = o.y - body.feet.y, pz = o.z - body.feet.z;
-  let lx = (px * cos - pz * sin) / k, ly = py / k;
-  const lz = (px * sin + pz * cos) / k;
-  let qx = (d.x * cos - d.z * sin) / k, qy = d.y / k;
-  const qz = (d.x * sin + d.z * cos) / k;
-  const tilt = leanFrame(body);
-  if (tilt) {
-    const [sa, ca, shift, pivot] = tilt;
-    const x0 = lx - shift, y0 = ly - pivot;
-    lx = x0 * ca - y0 * sa;
-    ly = x0 * sa + y0 * ca + pivot;
-    const vx = qx * ca - qy * sa;
-    qy = qx * sa + qy * ca;
-    qx = vx;
-  }
-  const t = rayShieldLocal(lx, ly, lz, qx, qy, qz, Math.hypot(qx, qy, qz), body.shield, thick / k);
-  return t !== null && t <= max ? t : null;
+type ShieldRay = (ox: number, oy: number, oz: number, dx: number, dy: number, dz: number, ql: number, sh: ShieldShape, pad: number) => number | null;
+let shieldRay: ShieldRay | null = null;
+export function useShieldRay(ray: ShieldRay): void {
+  shieldRay = ray;
 }
 
 /**

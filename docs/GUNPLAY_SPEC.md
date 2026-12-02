@@ -2737,7 +2737,7 @@ Owner's lead, 2026-11-30: "we should allow the player to actually block things (
 - **The shape.** A shield worn on the off arm (a shield in hand by itself, or one carried beside a one-handed blade:
   sim/offhand.ts `shieldGuard`) is an extra hit shape on the body (sim/hitbox.ts, zone 4 `SHIELD_ZONE`): an oval the
   shield's measured size (`guard.size`, width and height in metres from its model), placed on the left forearm from
-  the head's centre (`SHIELD_PLACE`: carried out to the left and in front of the left half of the body, its face
+  the head's centre (sim/shieldShape.ts `SHIELD_PLACE`: carried out to the left and in front of the left half of the body, its face
   turned 0.35 rad outward; raised in front of the chest and face, square on). It moves with the body as the other
   shapes do: stance, lean, scale and the lag-compensation history (a raised shield is rewound like the rest).
 - **What it stops.** A ray that meets the shield's face first takes the shield's zone: hitscan rounds, ballistic

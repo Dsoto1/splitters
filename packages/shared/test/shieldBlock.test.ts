@@ -5,7 +5,8 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { BOT_DIFFICULTIES, BUTTON_ALT, BUTTON_FIRE, BUTTON_SPRINT, CORE_BOT_PROFILES, DEFAULT_TDM_RULES, getWeapon, initPhysics, weaponCode } from '../src/index.ts';
 import { SHIELD_ZONE, bodyToWorld, lastHit, type ShieldShape } from '../src/sim/hitbox.ts';
-import { SHIELD_RAISE_MOVE, raisableShield, shieldShape } from '../src/sim/offhand.ts';
+import { SHIELD_RAISE_MOVE, raisableShield } from '../src/sim/offhand.ts';
+import { shieldShape } from '../src/sim/shieldShape.ts';
 import { rayTarget, type ShotTarget } from '../src/sim/weapons.ts';
 import { lookHitbox } from '../src/sim/lookHitbox.ts';
 import { shapesFor } from '../src/sim/hitbox.ts';
@@ -77,7 +78,7 @@ function shieldCentre(match: Match, c: Combatant): Vec3 | null {
   return b.shield ? bodyToWorld({ ...b, yaw: b.yaw ?? 0, scale: b.scale ?? 1, stance: b.stance ?? 0 }, b.shield.x, b.shield.y, b.shield.z, true) : null;
 }
 
-describe('the shield as a hit shape (sim/hitbox.ts, sim/offhand.ts shieldShape)', () => {
+describe('the shield as a hit shape (sim/hitbox.ts, sim/shieldShape.ts)', () => {
   const { box } = lookHitbox(undefined);
   const stand = shapesFor(box, 0);
   const body = (shield: ShieldShape | null): ShotTarget => ({ slot: 1, feet: { x: 0, y: 0, z: 0 }, box, yaw: 0, stance: 0, scale: 1, shield });

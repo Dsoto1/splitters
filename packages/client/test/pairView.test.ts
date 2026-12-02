@@ -9,7 +9,8 @@ import { SHIELD_ARM_TURN, SHIELD_FACE_YAW, getWeapon, type WeaponDefinition } fr
 import type { AudioSystem, PlayOptions } from '../src/audio/audio.ts';
 import { SessionAudio } from '../src/game/sessionAudio.ts';
 import type { LocalPlayer } from '../src/game/prediction.ts';
-import { MIRROR_X, PAIR_AWAY_DROP, PAIR_HOLD_3P, bothGunsFired, PAIR_LOWER_SECONDS, PAIR_PAN, PAIR_POSE, PairFlashGate, casingSide, easeUp, gunPan, mirrored, pairHold3p, pairPlace, pairReloadDip, reloadDipAmount, shotGun, stepPairUp, shieldPlace, shieldBash, SHIELD_RAISED_VIEW } from '../src/game/pairView.ts';
+import { MIRROR_X, PAIR_AWAY_DROP, PAIR_HOLD_3P, bothGunsFired, PAIR_LOWER_SECONDS, PAIR_PAN, PAIR_POSE, PairFlashGate, casingSide, easeUp, gunPan, mirrored, pairHold3p, pairPlace, pairReloadDip, reloadDipAmount, shotGun, stepPairUp } from '../src/game/pairView.ts';
+import { shieldPlace, shieldBash, SHIELD_RAISED_VIEW } from '../src/game/shieldView.ts';
 
 const MP = getWeapon('core.machine_pistol');
 

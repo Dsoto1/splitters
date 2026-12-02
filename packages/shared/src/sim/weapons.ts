@@ -499,7 +499,7 @@ export interface WeaponDefinition {
   heal?: number;
   /**
    * A shield (docs/GUNPLAY_SPEC.md, "Shields that block"): worn on the off arm (in hand, or beside a one-handed blade)
-   * it is a hit shape `size` metres across and tall (sim/offhand.ts shieldShape). A round, pellet, thrown or launched
+   * it is a hit shape `size` metres across and tall (sim/shieldShape.ts). A round, pellet, thrown or launched
    * hit, or melee strike that meets its face, coming within `arc` degrees of straight on, loses `block` of its damage
    * (0..1). Blasts, and anything from the side or behind that misses its face, get through.
    */
@@ -712,7 +712,7 @@ export interface ShotTarget {
   scale?: number;
   /** Leaning (peek), in steps (sim/moves.ts): the upper shapes move with it (sim/hitbox.ts). */
   lean?: number;
-  /** A shield on the off arm as a hit shape (sim/offhand.ts shieldShape): a round meeting its face stops there (zone 4). */
+  /** A shield on the off arm as a hit shape (sim/shieldShape.ts): a round meeting its face stops there (zone 4). */
   shield?: ShieldShape | null;
 }
 
