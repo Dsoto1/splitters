@@ -832,8 +832,8 @@ describe('dual wielding in play', () => {
       a.alive = true;
       expect(PROTOCOL_VERSION).toBe(5);
       // (Version 3 since slide and peek added a slide bit and a lean byte, 4 since the dodge's two bytes, 5 since the
-      // shield arm's code; dual wielding itself changed no layout.)
-      expect(SNAPSHOT_BINARY_VERSION).toBe(5);
+      // shield arm's code, 6 since the raised shield's bit; dual wielding itself changed no layout.)
+      expect(SNAPSHOT_BINARY_VERSION).toBe(6);
       match.destroy();
     });
 
