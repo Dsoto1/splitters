@@ -7,8 +7,12 @@ The owner tries the clickable mock (below) and answers the open questions at the
 set pieces, tile option twins, blocks, palette, inspector, levels). Nothing is built beside an old system and left
 derelict; an old system retires only when everything using it has moved over and the all-maps tests pass.
 
-**The mock:** one HTML file, `build-tool-mock.html` (kept beside the spec's pictures for the owner; fake geometry, real
-flow). Its "What to try" panel walks the same steps as section 1.
+**The mock:** `docs/map-briefs/mapmaker/build-tool-mock.html`, one self-contained page (open it in a browser; fake
+isometric geometry, the real flow, light and dark, phone width). Its "What to try" panel walks the steps of section 1 and
+ticks them as they are done: a room, a second room joined (one shared wall, corners re-fitted), a door, a stair (a
+storey appears above, its stairwell cut with railings), Level 1, Style and Roof for the whole building, Save as
+building, a linked copy turned 180°, a window on one copy (All copies / Only this copy / Make unique), a basement
+(see-through ground), a floor over the valley (supports) and Fit ground. The Tiles tab shows tiles as presets of parts.
 
 ## 0. What phase 1 ships, and what it only makes room for
 

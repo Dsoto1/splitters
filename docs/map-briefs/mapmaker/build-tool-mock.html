@@ -1,0 +1,1026 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Build Tool Mock</title>
+<style>
+:root {
+  --bg: #0b0f1a; --surface-1: #121827; --surface-2: #1e2838; --surface-3: #2a3a55; --panel: #273449;
+  --text: #e6f0ff; --muted: #8ea2c0; --line: rgba(142,162,192,0.18); --cyan: #00d1ff; --cyan-ink: #00141c;
+  --orange: #ffb347; --pink: #ff5ea8; --success: #2ecc71; --warning: #f1c40f; --error: #e74c3c;
+  --glass: rgba(14,20,33,0.9); --view-bg: #1c2a1f; --ground: #3f5a35; --ground-2: #36502e; --ground-cliff: #4a3b28; --valley: #7a6a4a;
+  --grid: rgba(120,255,160,0.16); --grid-major: rgba(120,255,160,0.32); --shadow: rgba(0,0,0,0.45);
+  --font-display: 'Chakra Petch', 'Barlow', system-ui, sans-serif;
+  --font-body: 'Barlow', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --bg: #eef2f8; --surface-1: #ffffff; --surface-2: #f2f5fa; --surface-3: #dfe6f0; --panel: #e6ecf5;
+    --text: #142033; --muted: #56677f; --line: rgba(40,60,90,0.16); --cyan: #0089b3; --cyan-ink: #ffffff;
+    --orange: #b86a00; --pink: #c2256f; --success: #1e8a4c; --warning: #9a7a00; --error: #c0392b;
+    --glass: rgba(255,255,255,0.94); --view-bg: #cfdcc6; --ground: #9cbf86; --ground-2: #8fb479; --ground-cliff: #8a7350; --valley: #c2ad84;
+    --grid: rgba(20,90,40,0.18); --grid-major: rgba(20,90,40,0.35); --shadow: rgba(0,0,0,0.2);
+    color-scheme: light;
+  }
+}
+:root[data-theme="light"] {
+  --bg: #eef2f8; --surface-1: #ffffff; --surface-2: #f2f5fa; --surface-3: #dfe6f0; --panel: #e6ecf5;
+  --text: #142033; --muted: #56677f; --line: rgba(40,60,90,0.16); --cyan: #0089b3; --cyan-ink: #ffffff;
+  --orange: #b86a00; --pink: #c2256f; --success: #1e8a4c; --warning: #9a7a00; --error: #c0392b;
+  --glass: rgba(255,255,255,0.94); --view-bg: #cfdcc6; --ground: #9cbf86; --ground-2: #8fb479; --ground-cliff: #8a7350; --valley: #c2ad84;
+  --grid: rgba(20,90,40,0.18); --grid-major: rgba(20,90,40,0.35); --shadow: rgba(0,0,0,0.2);
+  color-scheme: light;
+}
+:root[data-theme="dark"] { color-scheme: dark; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { background: var(--bg); color: var(--text); font: 14px/1.35 var(--font-body); overflow-x: hidden; }
+button, select, input { font: inherit; color: inherit; }
+.display { font-family: var(--font-display); text-transform: uppercase; letter-spacing: .06em; }
+#app { display: grid; grid-template-rows: auto 1fr auto; height: 100vh; min-width: 0; }
+
+/* Top bar */
+#top { display: flex; align-items: center; gap: 8px; padding: 6px 10px; background: var(--surface-1); border-bottom: 1px solid var(--line); min-width: 0; }
+#top .title { font-weight: 600; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 180px; }
+.iconbtn { background: var(--surface-2); border: 1px solid var(--line); border-radius: 6px; padding: 5px 9px; cursor: pointer; white-space: nowrap; }
+.iconbtn:hover { border-color: var(--cyan); }
+.iconbtn:disabled { opacity: .4; cursor: default; }
+#modes { display: flex; gap: 2px; overflow-x: auto; min-width: 0; flex: 1 1 auto; scrollbar-width: none; }
+#modes button { background: none; border: 1px solid transparent; border-radius: 4px; padding: 5px 12px; cursor: pointer; color: var(--muted); }
+#modes button.on { color: var(--cyan); border-color: var(--cyan); background: color-mix(in srgb, var(--cyan) 10%, transparent); }
+.play { background: var(--cyan); color: var(--cyan-ink); border: 0; border-radius: 6px; padding: 6px 12px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.menu { position: relative; }
+.menu .pop { position: absolute; right: 0; top: calc(100% + 4px); background: var(--surface-1); border: 1px solid var(--line); border-radius: 8px; padding: 8px; z-index: 30; min-width: 220px; box-shadow: 0 8px 24px var(--shadow); }
+.menu .pop[hidden] { display: none; }
+.pop label { display: flex; gap: 8px; align-items: center; padding: 4px 2px; }
+.pop h4 { margin: 6px 0 4px; font-size: 11px; color: var(--muted); }
+
+/* Body */
+#main { display: grid; grid-template-columns: 260px minmax(0,1fr) 300px; min-height: 0; min-width: 0; }
+#left, #right { background: var(--surface-1); overflow-y: auto; min-height: 0; min-width: 0; }
+#left { border-right: 1px solid var(--line); padding: 10px; }
+#right { border-left: 1px solid var(--line); padding: 10px; }
+.tabs { display: flex; gap: 2px; background: var(--surface-2); border-radius: 6px; padding: 3px; margin-bottom: 10px; }
+.tabs button { flex: 1; background: none; border: 0; border-radius: 4px; padding: 6px 4px; cursor: pointer; color: var(--muted); font-size: 12px; }
+.tabs button.on { background: var(--surface-3); color: var(--cyan); }
+.group { margin: 12px 0 6px; font-size: 12px; color: var(--cyan); display: flex; justify-content: space-between; }
+.group span { color: var(--muted); }
+.cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.card { background: var(--surface-2); border: 1px solid var(--line); border-radius: 6px; padding: 6px 4px; cursor: pointer; text-align: center; font-size: 12px; display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 0; }
+.card svg { width: 38px; height: 30px; }
+.card:hover { border-color: var(--cyan); }
+.card.on { border-color: var(--cyan); box-shadow: inset 0 0 0 1px var(--cyan); color: var(--cyan); }
+.card small { color: var(--muted); font-size: 10px; }
+.note { color: var(--muted); font-size: 12px; margin: 6px 0; }
+.mybuild { display: flex; align-items: center; justify-content: space-between; gap: 6px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; margin: 4px 0; cursor: pointer; }
+.mybuild.on { border-color: var(--cyan); }
+.badge { background: color-mix(in srgb, var(--orange) 22%, transparent); color: var(--orange); border-radius: 10px; padding: 1px 8px; font-size: 11px; white-space: nowrap; }
+
+/* View */
+#center { position: relative; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+#toolbar { display: flex; gap: 4px; padding: 6px; background: var(--surface-1); border-bottom: 1px solid var(--line); flex-wrap: wrap; align-items: center; }
+.tool { background: var(--surface-2); border: 1px solid var(--line); border-radius: 6px; padding: 4px 10px; cursor: pointer; display: flex; flex-direction: column; align-items: center; min-width: 58px; font-size: 11px; }
+.tool b { font-size: 15px; line-height: 1.1; }
+.tool kbd { font-size: 9px; color: var(--muted); }
+.tool.on { border-color: var(--cyan); color: var(--cyan); background: color-mix(in srgb, var(--cyan) 10%, var(--surface-2)); }
+#hint { padding: 5px 10px; font-size: 12px; color: var(--muted); background: var(--surface-2); border-bottom: 1px solid var(--line); min-height: 26px; }
+#hint b { color: var(--text); }
+#viewwrap { position: relative; flex: 1 1 auto; min-height: 320px; background: var(--view-bg); overflow: hidden; }
+canvas#view { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; display: block; }
+#levels { position: absolute; left: 10px; bottom: 10px; background: var(--glass); border: 1px solid var(--line); border-radius: 8px; padding: 8px; width: 150px; font-size: 12px; }
+#levels .lv { display: block; width: 100%; text-align: left; background: none; border: 1px solid transparent; border-radius: 4px; padding: 4px 6px; cursor: pointer; color: var(--muted); }
+#levels .lv.on { color: var(--success); border-color: var(--success); }
+#levels .row { display: flex; gap: 4px; margin: 4px 0; }
+#levels .row button { flex: 1; }
+#levels .ed { font-size: 10px; color: var(--muted); }
+#levels .edname { color: var(--success); font-weight: 700; font-size: 15px; margin-bottom: 4px; }
+#zoom { position: absolute; right: 10px; bottom: 10px; display: flex; gap: 4px; }
+#try { background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font-size: 12px; margin-bottom: 12px; }
+#try h3 { margin: 0 0 6px; font-size: 13px; color: var(--cyan); display: flex; justify-content: space-between; align-items: center; }
+#try ol { margin: 0; padding-left: 0; list-style: none; }
+#try li { padding: 4px 0 4px 24px; position: relative; border-top: 1px solid var(--line); }
+#try li::before { content: ''; position: absolute; left: 2px; top: 6px; width: 13px; height: 13px; border: 1.5px solid var(--muted); border-radius: 3px; }
+#try li.done { color: var(--muted); }
+#try li.done::before { background: var(--success); border-color: var(--success); }
+#try li.done::after { content: '✓'; position: absolute; left: 4px; top: 3px; color: #fff; font-size: 11px; font-weight: 700; }
+#try.fold ol, #try.fold p { display: none; }
+#try p { margin: 0 0 6px; color: var(--muted); }
+
+/* Inspector */
+.sec { font-size: 12px; color: var(--cyan); margin: 14px 0 6px; }
+.sec:first-child { margin-top: 0; }
+.field { display: grid; grid-template-columns: 92px 1fr; gap: 6px; align-items: center; margin: 6px 0; font-size: 13px; }
+.field select, .field input { background: var(--surface-2); border: 1px solid var(--line); border-radius: 5px; padding: 4px 6px; min-width: 0; width: 100%; }
+.dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--orange); margin-left: 4px; vertical-align: middle; }
+.btnrow { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.btn { background: var(--surface-2); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; cursor: pointer; }
+.btn:hover { border-color: var(--cyan); }
+.btn.primary { border-color: var(--cyan); color: var(--cyan); }
+.rules { font-size: 12px; color: var(--muted); }
+.rules div { display: flex; justify-content: space-between; border-top: 1px solid var(--line); padding: 3px 0; }
+.rules b { color: var(--text); font-weight: 600; }
+.storey { display: flex; justify-content: space-between; align-items: center; gap: 6px; padding: 4px 0; border-top: 1px solid var(--line); font-size: 13px; }
+.storey select { background: var(--surface-2); border: 1px solid var(--line); border-radius: 5px; padding: 2px 4px; max-width: 140px; }
+
+/* Status bar */
+#status { display: flex; gap: 14px; padding: 6px 12px; background: var(--surface-1); border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); flex-wrap: wrap; }
+#status b { color: var(--success); }
+
+/* Modal and toast */
+#modal { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: flex; align-items: center; justify-content: center; z-index: 50; padding: 16px; }
+#modal[hidden] { display: none; }
+#modal .box { background: var(--surface-1); border: 1px solid var(--line); border-radius: 10px; padding: 16px; width: 100%; max-width: 420px; box-shadow: 0 12px 40px var(--shadow); }
+#modal h3 { margin: 0 0 8px; font-size: 15px; }
+#modal p { color: var(--muted); margin: 0 0 10px; font-size: 13px; }
+#modal input { width: 100%; background: var(--surface-2); border: 1px solid var(--line); border-radius: 6px; padding: 7px 9px; margin-bottom: 10px; }
+#modal .choices { display: flex; flex-direction: column; gap: 6px; }
+#modal .choices button { text-align: left; }
+#modal .choices button small { display: block; color: var(--muted); font-size: 11px; }
+#modal .choices button:disabled { opacity: .45; cursor: default; }
+#toast { position: fixed; left: 50%; bottom: 46px; transform: translateX(-50%); background: var(--surface-3); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 8px 14px; font-size: 13px; z-index: 60; max-width: calc(100% - 32px); box-shadow: 0 6px 20px var(--shadow); }
+#toast[hidden] { display: none; }
+
+/* Narrow windows: stack, nothing wider than the screen */
+@media (max-width: 1100px) {
+  #main { grid-template-columns: 230px minmax(0,1fr); }
+  #right { grid-column: 1 / -1; border-left: 0; border-top: 1px solid var(--line); max-height: none; }
+  #app { height: auto; min-height: 100vh; }
+  #viewwrap { min-height: 520px; }
+}
+@media (max-width: 760px) {
+  #top { flex-wrap: wrap; }
+  #top .title { max-width: 120px; }
+  #modes { order: 5; flex-basis: 100%; }
+  .hide-sm { display: none; }
+  #main { grid-template-columns: minmax(0,1fr); }
+  #left { border-right: 0; border-bottom: 1px solid var(--line); }
+  #levels { width: 112px; padding: 6px; left: 6px; bottom: 6px; }
+  #levels .lv:not(.on) { display: none; }
+  #levels .edname { font-size: 13px; }
+  #center { order: 1; } #left { order: 2; border-top: 1px solid var(--line); } #right { order: 3; }
+  .cards { display: flex; overflow-x: auto; gap: 6px; padding-bottom: 4px; scrollbar-width: thin; }
+  .card { flex: 0 0 74px; }
+  #viewwrap { min-height: 58vh; }
+  .tool { min-width: 48px; padding: 4px 6px; }
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="top">
+    <button class="iconbtn" title="Quit (not part of the mock)" data-mock>◀</button>
+    <span class="title">Chapel Test</span>
+    <button class="iconbtn hide-sm" data-mock title="New">New</button>
+    <button class="iconbtn hide-sm" data-mock title="Save">Save</button>
+    <button class="iconbtn" id="undo" title="Undo (Ctrl+Z)">↶</button>
+    <button class="iconbtn" id="redo" title="Redo (Ctrl+Y)">↷</button>
+    <nav id="modes" class="display">
+      <button class="on">Build</button><button data-mock>Props</button><button data-mock>Game</button><button data-mock>Logic</button><button data-mock>Env</button><button data-mock>Paths</button><button data-mock>Test</button>
+    </nav>
+    <div class="menu">
+      <button class="iconbtn display" id="viewBtn">View ▾</button>
+      <div class="pop" id="viewPop" hidden>
+        <h4 class="display">Cutaway (levels above the one you edit)</h4>
+        <label><input type="radio" name="cut" value="ghost" checked> Ghost</label>
+        <label><input type="radio" name="cut" value="slice"> Slice (hidden)</label>
+        <label><input type="radio" name="cut" value="off"> Off (all solid)</label>
+        <h4 class="display">Look</h4>
+        <label><input type="radio" name="theme" value="auto" checked> Follow the system</label>
+        <label><input type="radio" name="theme" value="dark"> Dark</label>
+        <label><input type="radio" name="theme" value="light"> Light</label>
+      </div>
+    </div>
+    <button class="play display" data-mock>▶ Play test</button>
+  </header>
+
+  <div id="main">
+    <aside id="left">
+      <div class="tabs display" id="ptabs">
+        <button data-tab="parts" class="on">Parts</button><button data-tab="tiles">Tiles</button><button data-tab="sets">Set pieces</button>
+      </div>
+      <div id="pane-parts"></div>
+      <div id="pane-tiles" hidden>
+        <p class="note">Phase 1: a tile becomes a <b>preset of parts</b>. Picking one places its bays, walls and openings as a building you can then change part by part. Each tile leaves this tab once parts cover it; old maps keep loading.</p>
+        <div class="group display">Presets <span>3</span></div>
+        <div class="cards" id="presetCards"></div>
+      </div>
+      <div id="pane-sets" hidden>
+        <p class="note">Saved buildings are set pieces made of parts: they sit here with the shipped set pieces, export as <code>.setpiece.json</code>, and every copy placed stays linked.</p>
+        <div class="group display">My buildings</div>
+        <div id="myBuildings2"></div>
+      </div>
+    </aside>
+
+    <section id="center">
+      <div id="toolbar"></div>
+      <div id="hint"></div>
+      <div id="viewwrap">
+        <canvas id="view" aria-label="Map view"></canvas>
+        <div id="levels"></div>
+        <div id="zoom"><button class="iconbtn" id="zin" title="Zoom in">+</button><button class="iconbtn" id="zout" title="Zoom out">−</button><button class="iconbtn" id="zhome" title="Reset view">⌂</button></div>
+      </div>
+    </section>
+
+    <aside id="right">
+<div id="try">
+          <h3 class="display">What to try <button class="iconbtn" id="tryFold" style="padding:1px 8px;font-size:11px">fold</button></h3>
+          <p>A mock of the phase 1 Build tool (fake geometry, real flow). Steps tick themselves as you do them.</p>
+          <ol id="tryList"></ol>
+    </div>
+    <div id="inspector"></div></aside>
+  </div>
+
+  <footer id="status"></footer>
+</div>
+<div id="modal" hidden><div class="box" id="modalBox"></div></div>
+<div id="toast" hidden></div>
+
+<script>
+'use strict';
+// ---------- constants ----------
+const N = 16;            // bays across the mock map (a bay is 4 m)
+const STOREY = 4;        // metres
+const LEVELS = [2, 1, 0, -1];
+const LEVEL_NAME = { 2: 'Level 2', 1: 'Level 1', 0: 'Ground', '-1': 'Basement' };
+const STYLES = {
+  gothic:   { name: 'Collegiate Gothic', wall: '#b9ad97', dark: '#8f846f', trim: '#ece4d2', roof: '#4a4f5c', floor: '#9a8f7c', corner: 'buttress', window: 'arched' },
+  brick:    { name: 'Red Brick',         wall: '#b0583f', dark: '#80402e', trim: '#efe6d6', roof: '#5b4a44', floor: '#8c7a66', corner: 'square',   window: 'sash' },
+  timber:   { name: 'Timber Frame',      wall: '#e8dcc0', dark: '#c2b291', trim: '#4a3424', roof: '#7a5a3c', floor: '#8a6a48', corner: 'post',     window: 'square', beams: true },
+  concrete: { name: 'Concrete',          wall: '#9aa0a6', dark: '#727880', trim: '#cfd4d9', roof: '#5d6369', floor: '#80868c', corner: 'chamfer',  window: 'slit' },
+  prefab:   { name: 'Prefab',            wall: '#c9d6df', dark: '#9fb0bc', trim: '#3c6e8f', roof: '#6b7f8c', floor: '#8aa0ad', corner: 'post',     window: 'square' },
+};
+const CORNER_NAMES = { buttress: 'Buttress', square: 'Square', post: 'Posts', column: 'Columns', chamfer: 'Chamfered' };
+const ROOFS = { flat: 'Flat (parapet)', gable: 'Gable', hip: 'Hip', lean: 'Lean-to' };
+const OPENINGS = { door: 'Door', window: 'Window', arch: 'Arch', widearch: 'Wide arch', half: 'Half wall', railing: 'Railing', open: 'No wall' };
+const PARTS = [
+  { group: 'Spaces', items: [
+    ['room', 'Room', 'drag'], ['floor', 'Floor', 'click/drag'], ['wall', 'Wall', 'drag edges'] ] },
+  { group: 'Openings', items: [
+    ['door', 'Door', 'click a wall'], ['window', 'Window', ''], ['arch', 'Arch', ''], ['widearch', 'Wide arch', ''], ['half', 'Half wall', ''], ['railing', 'Railing', ''], ['open', 'No wall', ''] ] },
+  { group: 'Ways up', items: [ ['stair', 'Stair', '1×1 bay'], ['stairL', 'Stair 1×2', 'long'] ] },
+  { group: 'Roof (whole building)', items: [ ['roof:flat', 'Flat', ''], ['roof:gable', 'Gable', ''], ['roof:hip', 'Hip', ''], ['roof:lean', 'Lean-to', ''] ] },
+  { group: 'Ground', items: [ ['basement', 'Basement', 'level −1'], ['fitground', 'Fit ground', 'click a building'] ] },
+];
+const TRY = [
+  ['room', 'Parts → <b>Room</b>, drag a rectangle of bays on the grid.'],
+  ['join', 'Drag a second room against the first: they join, the shared wall stays one wall, and the corners of the L adapt.'],
+  ['door', '<b>Door</b>, then click an outer wall.'],
+  ['stair', '<b>Stair</b>, click a bay inside: a storey above appears.'],
+  ['upper', 'Go <b>Up</b> (PgUp) to Level 1: the stairwell is cut with railings. Drag a Room or Floor there.'],
+  ['style', 'Select the building (Select, click it) and change its <b>Style</b> in the inspector.'],
+  ['roof', 'Pick a <b>Roof</b>: Gable or Hip (the roof follows the footprint).'],
+  ['save', '<b>Save as building…</b> in the inspector.'],
+  ['copy', 'Pick it under <b>My buildings</b>, press <b>R</b> to turn it, click to place a linked copy (the chapel\'s other side).'],
+  ['linked', 'Add a window to one copy: choose <b>All copies</b> or <b>Only this copy</b>.'],
+  ['basement', '<b>Basement</b>: go down to Basement and drag a room under a building (the ground turns see-through).'],
+  ['supports', 'Build on the valley (east, darker ground): supports appear under the hanging floor. <b>Fit ground</b> fills it.'],
+];
+
+// ---------- state ----------
+let S = { defs: {}, places: [], groundFix: {}, seq: 1 };
+const ui = { tool: 'build', part: 'room', level: 0, sel: null, cut: 'ghost', hover: null, drag: null, copyRot: 0, stairDir: 0,
+             zoom: 1.3, panX: 0, panY: 70, focus: [8, 8], done: {}, tab: 'parts' };
+const undoStack = [], redoStack = [];
+function snapshot() { undoStack.push(JSON.stringify(S)); if (undoStack.length > 80) undoStack.shift(); redoStack.length = 0; }
+function undo() { if (!undoStack.length) return; redoStack.push(JSON.stringify(S)); S = JSON.parse(undoStack.pop()); fixSel(); refresh(); toast('Undone'); }
+function redo() { if (!redoStack.length) return; undoStack.push(JSON.stringify(S)); S = JSON.parse(redoStack.pop()); fixSel(); refresh(); toast('Redone'); }
+function fixSel() { if (ui.sel && !S.places.find(p => p.id === ui.sel)) ui.sel = null; }
+function newId(p) { return p + (S.seq++); }
+
+// ---------- doubled-coordinate geometry ----------
+// A bay (i,j) has its centre at (2i+1, 2j+1); an edge's midpoint has one odd and one even coordinate.
+const K = (x, y) => x + ',' + y;
+const P = k => k.split(',').map(Number);
+function rotP(x, y, r) { r = ((r % 4) + 4) % 4; return r === 0 ? [x, y] : r === 1 ? [-y, x] : r === 2 ? [-x, -y] : [y, -x]; }
+function toWorld(p, x, y) { const [a, b] = rotP(x, y, p.rot); return [a + p.ox, b + p.oy]; }
+function toLocal(p, x, y) { return rotP(x - p.ox, y - p.oy, 4 - p.rot); }
+const DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+const bayKey = (i, j) => K(2 * i + 1, 2 * j + 1);
+
+function storeyOf(def, z) { return def.storeys[z]; }
+function ensureStorey(def, z) { return def.storeys[z] || (def.storeys[z] = { bays: {}, edges: {}, stairs: {} }); }
+function placesOf(defId) { return S.places.filter(p => p.def === defId); }
+
+// Expand one placement into world parts (the "derive" step: outline walls, holes, corners, roofs, supports).
+function expand(p) {
+  const def = S.defs[p.def];
+  const out = { place: p, def, storeys: {} };
+  for (const zs of Object.keys(def.storeys)) {
+    const z = +zs, st = def.storeys[z];
+    const bays = new Set(), edges = new Map(), stairs = [], holes = new Set();
+    for (const lk of Object.keys(st.bays)) {
+      const [cx, cy] = P(lk);
+      const [wx, wy] = toWorld(p, cx, cy); bays.add(K(wx, wy));
+      for (const [dx, dy] of DIRS) {
+        const ek = K(cx + dx, cy + dy), nk = K(cx + 2 * dx, cy + 2 * dy);
+        const ov = p.over && p.over[z + '|' + ek];
+        const chosen = ov !== undefined ? ov : st.edges[ek];
+        const kind = st.bays[nk] ? (chosen || null) : (chosen || 'wall');
+        if (kind && kind !== 'open') { const [ex, ey] = toWorld(p, cx + dx, cy + dy); edges.set(K(ex, ey), { kind, local: ek, outline: !st.bays[nk], over: ov !== undefined }); }
+      }
+    }
+    for (const [lk, s] of Object.entries(st.stairs)) {
+      const [cx, cy] = P(lk); const [wx, wy] = toWorld(p, cx, cy);
+      const d = (s.dir + p.rot) % 4; const out2 = { key: K(wx, wy), dir: d, long: !!s.long };
+      if (s.long) { const [lx, ly] = [cx + 2 * DIRS[s.dir][0], cy + 2 * DIRS[s.dir][1]]; const [ax, ay] = toWorld(p, lx, ly); out2.key2 = K(ax, ay); }
+      stairs.push(out2);
+    }
+    out.storeys[z] = { bays, edges, stairs, holes };
+  }
+  // the floor above a stair cuts its own opening (derived)
+  for (const zs of Object.keys(out.storeys)) {
+    const z = +zs; const above = out.storeys[z + 1]; if (!above) continue;
+    for (const s of out.storeys[z].stairs) { above.holes.add(s.key); if (s.key2) above.holes.add(s.key2); }
+  }
+  return out;
+}
+function expandAll() { return S.places.map(expand); }
+
+// ground height (m) at a world bay: a valley on the east side, filled where Fit ground was used
+function groundAt(i, j) {
+  if (S.groundFix[bayKey(i, j)]) return 0;
+  if (i >= 11) return -Math.min(5.2, (i - 10) * 1.3);
+  return 0;
+}
+
+function whoHas(z, wk, list) { for (const e of list) { const st = e.storeys[z]; if (st && st.bays.has(wk)) return e; } return null; }
+
+// ---------- rendering ----------
+const cv = document.getElementById('view'); const ctx = cv.getContext('2d');
+let W = 0, H = 0, hw = 20, hh = 10, mpx = 6, ox = 0, oy = 0;
+function css(n) { return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
+function resize() {
+  const r = cv.parentElement.getBoundingClientRect(); const dpr = window.devicePixelRatio || 1;
+  W = r.width; H = r.height; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const base = Math.min(W / (N * 2 + 2), (H - 40) / (N + 8));
+  hw = base * ui.zoom; hh = hw / 2; mpx = hw * 0.3;
+  ox = W / 2 + ui.panX - (ui.focus[0] - ui.focus[1]) * hw; oy = H / 2 + ui.panY - (ui.focus[0] + ui.focus[1]) * hh;
+  draw();
+}
+// u, v in bay units, h in metres
+function proj(u, v, h) { return [ox + (u - v) * hw, oy + (u + v) * hh - h * mpx]; }
+function unproj(sx, sy, h) { const a = (sx - ox) / hw, b = (sy - oy + h * mpx) / hh; return [(a + b) / 2, (b - a) / 2]; }
+function poly(pts, fill, stroke, lw) { ctx.beginPath(); pts.forEach((q, i) => i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])); ctx.closePath(); if (fill) { ctx.fillStyle = fill; ctx.fill(); } if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw || 1; ctx.stroke(); } }
+function shade(hex, f) { const n = parseInt(hex.slice(1), 16); let r = n >> 16, g = (n >> 8) & 255, b = n & 255; r = Math.min(255, Math.round(r * f)); g = Math.min(255, Math.round(g * f)); b = Math.min(255, Math.round(b * f)); return 'rgb(' + r + ',' + g + ',' + b + ')'; }
+function styleOf(def, z) { return STYLES[(def.storeyStyle && def.storeyStyle[z]) || def.style]; }
+
+function bayDiamond(i, j, h) { return [proj(i, j, h), proj(i + 1, j, h), proj(i + 1, j + 1, h), proj(i, j + 1, h)]; }
+function edgeEnds(ek) { const [ex, ey] = P(ek); return (ex & 1) ? [[(ex - 1) / 2, ey / 2], [(ex + 1) / 2, ey / 2]] : [[ex / 2, (ey - 1) / 2], [ex / 2, (ey + 1) / 2]]; }
+
+function drawWall(ek, info, z, st, alpha, hl) {
+  const [[u0, v0], [u1, v1]] = edgeEnds(ek); const b = z * STOREY, t = b + STOREY;
+  const along = v0 === v1; // runs along x
+  const face = along ? st.wall : st.dark;
+  const Q = (u, v) => proj(u0 + (u1 - u0) * u, v0 + (v1 - v0) * u, b + (t - b) * v);
+  ctx.globalAlpha = alpha;
+  const kind = info.kind;
+  if (kind === 'half') { poly([Q(0, 0), Q(1, 0), Q(1, .28), Q(0, .28)], face, shade(face.startsWith('#') ? face : '#888888', .7)); poly([Q(0, .28), Q(1, .28), Q(1, .31), Q(0, .31)], st.trim); }
+  else if (kind === 'railing') {
+    ctx.strokeStyle = st.trim; ctx.lineWidth = Math.max(1, hw * .06);
+    for (const v of [.25]) { ctx.beginPath(); ctx.moveTo(...Q(0, v)); ctx.lineTo(...Q(1, v)); ctx.stroke(); }
+    for (let k = 0; k <= 4; k++) { ctx.beginPath(); ctx.moveTo(...Q(k / 4, 0)); ctx.lineTo(...Q(k / 4, .25)); ctx.stroke(); }
+  } else {
+    poly([Q(0, 0), Q(1, 0), Q(1, 1), Q(0, 1)], face, shade(face, .75));
+    if (st.beams) { ctx.strokeStyle = st.trim; ctx.lineWidth = Math.max(1, hw * .05); ctx.beginPath(); ctx.moveTo(...Q(0, .5)); ctx.lineTo(...Q(1, .5)); ctx.moveTo(...Q(0, 0)); ctx.lineTo(...Q(.5, .5)); ctx.moveTo(...Q(1, 0)); ctx.lineTo(...Q(.5, .5)); ctx.stroke(); }
+    poly([Q(0, .97), Q(1, .97), Q(1, 1), Q(0, 1)], st.trim);
+    const hole = holeShape(kind, st.window);
+    if (hole) {
+      const pts = hole.map(([u, v]) => Q(u, v));
+      poly(pts, kind === 'window' ? '#2a3d55' : '#1b1d22', st.trim, Math.max(1, hw * .04));
+      if (kind === 'door') poly(holeShape('doorleaf').map(([u, v]) => Q(u, v)), '#6b4a2e');
+      if (kind === 'window') { ctx.strokeStyle = st.trim; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(...Q(.5, hole[0][1])); ctx.lineTo(...Q(.5, .75)); ctx.stroke(); }
+    }
+  }
+  if (hl) { poly([Q(0, 0), Q(1, 0), Q(1, 1), Q(0, 1)], null, hl, 2.5); }
+  ctx.globalAlpha = 1;
+}
+function holeShape(kind, win) {
+  if (kind === 'door') return [[.38, 0], [.62, 0], [.62, .62], [.38, .62]];
+  if (kind === 'doorleaf') return [[.40, 0], [.47, 0], [.47, .6], [.40, .6]];
+  if (kind === 'arch') return arch(.3, .7, 0, .55, .14);
+  if (kind === 'widearch') return arch(.1, .9, 0, .5, .25);
+  if (kind === 'window') {
+    if (win === 'arched') return arch(.36, .64, .3, .62, .12);
+    if (win === 'slit') return [[.15, .45], [.85, .45], [.85, .58], [.15, .58]];
+    if (win === 'sash') return [[.36, .28], [.64, .28], [.64, .78], [.36, .78]];
+    return [[.33, .35], [.67, .35], [.67, .72], [.33, .72]];
+  }
+  return null;
+}
+function arch(u0, u1, v0, v1, rise) { const pts = [[u0, v0], [u1, v0], [u1, v1]]; for (let k = 1; k < 8; k++) { const a = Math.PI * k / 8; pts.push([(u0 + u1) / 2 + Math.cos(a) * (u1 - u0) / 2, v1 + Math.sin(a) * rise]); } pts.push([u0, v1]); return pts; }
+
+function drawCorner(cx, cy, z, st, kind, alpha) {
+  const u = cx / 2, v = cy / 2, b = z * STOREY, t = b + STOREY; ctx.globalAlpha = alpha;
+  const r = kind === 'buttress' ? .16 : kind === 'post' ? .06 : kind === 'chamfer' ? .1 : .09;
+  const top = kind === 'buttress' ? t + .4 : t + .15;
+  const A = proj(u - r, v + r, b), B = proj(u + r, v + r, b), C = proj(u + r, v - r, b);
+  const At = proj(u - r, v + r, top), Bt = proj(u + r, v + r, top), Ct = proj(u + r, v - r, top), Dt = proj(u - r, v - r, top);
+  const col = kind === 'post' ? st.trim : kind === 'chamfer' ? shade(st.wall, 1.08) : st.trim;
+  poly([A, B, Bt, At], shade(col, .85)); poly([B, C, Ct, Bt], shade(col, .7)); poly([At, Bt, Ct, Dt], col);
+  if (kind === 'buttress') { const s = proj(u + r * 2.4, v + r * 2.4, b); poly([A, B, s], shade(col, .6)); }
+  ctx.globalAlpha = 1;
+}
+
+function roofHeights(bays) {
+  let minI = 1e9, maxI = -1e9, minJ = 1e9, maxJ = -1e9;
+  for (const k of bays) { const [x, y] = P(k); const i = (x - 1) / 2, j = (y - 1) / 2; minI = Math.min(minI, i); maxI = Math.max(maxI, i + 1); minJ = Math.min(minJ, j); maxJ = Math.max(maxJ, j + 1); }
+  return { minI, maxI, minJ, maxJ };
+}
+function roofH(kind, bb, u, v) {
+  const w = bb.maxI - bb.minI, d = bb.maxJ - bb.minJ; const alongX = w >= d;
+  const half = (alongX ? d : w) / 2, c = alongX ? (bb.minJ + bb.maxJ) / 2 : (bb.minI + bb.maxI) / 2, s = alongX ? v : u;
+  const rise = Math.min(half * 4 * .65, 5.5);
+  if (kind === 'gable') return rise * Math.max(0, 1 - Math.abs(s - c) / half);
+  if (kind === 'hip') { const l = alongX ? u : v, lc = alongX ? (bb.minI + bb.maxI) / 2 : (bb.minJ + bb.maxJ) / 2, lh = (alongX ? w : d) / 2; return rise * Math.max(0, Math.min(1 - Math.abs(s - c) / half, (lh - Math.abs(l - lc)) / half)); }
+  if (kind === 'lean') { const lo = alongX ? bb.minJ : bb.minI, span = alongX ? d : w; return Math.min(rise, 3) * (1 - (s - lo) / span); }
+  return 0;
+}
+
+function draw() {
+  const exp = expandAll();
+  ctx.clearRect(0, 0, W, H);
+  const below = ui.level < 0;
+  const groundA = below ? .28 : 1;
+  const drawStorey = z => {
+    if (z > ui.level && ui.cut === 'slice') return 0;
+    if (z > ui.level && ui.cut === 'ghost') return .16;
+    if (z < 0 && !below) return 0;
+    return 1;
+  };
+  // basements first when below ground (so the see-through ground lies over them)
+  const zs = [-1, 0, 1, 2];
+  if (below) for (const e of exp) drawStoreyParts(e, -1, drawStorey(-1), exp);
+  drawGround(groundA, exp);
+  drawGrid();
+  // supports under hanging ground floors
+  for (const e of exp) drawSupports(e);
+  for (const z of zs) { if (z < 0) continue; const a = drawStorey(z); if (!a) continue; for (const e of sortByDepth(exp)) drawStoreyParts(e, z, a, exp); }
+  drawGhost(exp);
+  drawSelection(exp);
+}
+function sortByDepth(exp) { return exp.slice().sort((a, b) => depthOf(a) - depthOf(b)); }
+function depthOf(e) { let m = 1e9; for (const st of Object.values(e.storeys)) for (const k of st.bays) { const [x, y] = P(k); m = Math.min(m, x + y); } return m; }
+
+function drawGround(alpha, exp) {
+  const g = css('--ground'), g2 = css('--ground-2'), cliff = css('--ground-cliff');
+  ctx.globalAlpha = alpha;
+  for (let s = 0; s <= 2 * (N - 1); s++) for (let i = 0; i < N; i++) { const j = s - i; if (j < 0 || j >= N) continue;
+    const h = groundAt(i, j);
+    // dug out under basements
+    if (exp.some(e => e.storeys[-1] && e.storeys[-1].bays.has(bayKey(i, j)))) { if (alpha < 1) poly(bayDiamond(i, j, -STOREY), null, css('--grid-major')); continue; }
+    poly(bayDiamond(i, j, h), h < 0 ? shade(css('--valley'), 1 + h * .06 + ((i + j) & 1) * .05) : ((i + j) & 1 ? g : g2));
+    // cliff faces toward the viewer
+    if (i + 1 < N && groundAt(i + 1, j) < h) poly([proj(i + 1, j, h), proj(i + 1, j + 1, h), proj(i + 1, j + 1, groundAt(i + 1, j)), proj(i + 1, j, groundAt(i + 1, j))], cliff);
+    if (j + 1 < N && groundAt(i, j + 1) < h) poly([proj(i, j + 1, h), proj(i + 1, j + 1, h), proj(i + 1, j + 1, groundAt(i, j + 1)), proj(i, j + 1, groundAt(i, j + 1))], shade(cliff, .8));
+  }
+  ctx.globalAlpha = 1;
+}
+function drawGrid() {
+  ctx.lineWidth = 1;
+  for (let k = 0; k <= N; k++) {
+    ctx.strokeStyle = k % 2 ? css('--grid') : css('--grid-major');
+    const h = ui.level * STOREY;
+    ctx.beginPath(); ctx.moveTo(...proj(k, 0, h)); ctx.lineTo(...proj(k, N, h)); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(...proj(0, k, h)); ctx.lineTo(...proj(N, k, h)); ctx.stroke();
+  }
+}
+function drawStoreyParts(e, z, alpha, exp) {
+  const st = e.storeys[z]; if (!st || !alpha) return;
+  const sty = styleOf(e.def, z);
+  const b = z * STOREY;
+  // floors
+  ctx.globalAlpha = alpha;
+  for (const k of st.bays) { const [x, y] = P(k); const i = (x - 1) / 2, j = (y - 1) / 2;
+    if (st.holes.has(k)) { poly(bayDiamond(i, j, b), 'rgba(0,0,0,.35)'); continue; }
+    poly(bayDiamond(i, j, b), (i + j) & 1 ? sty.floor : shade(sty.floor, 1.08), shade(sty.floor, .8));
+  }
+  ctx.globalAlpha = 1;
+  // walls, stairs and corners, back to front
+  const items = [];
+  for (const [ek, info] of st.edges) { const [ex, ey] = P(ek); items.push([ex + ey, () => drawWall(ek, info, z, sty, alpha, hoverEdgeHL(ek, z))]); }
+  for (const s of st.stairs) { const [x, y] = P(s.key); items.push([x + y - .5, () => drawStair(s, z, sty, alpha)]); }
+  for (const hk of st.holes) { const [x, y] = P(hk); items.push([x + y + .5, () => drawRails(hk, z, sty, alpha, st)]); }
+  // corners: where walls meet at an angle, or a wall ends
+  const pts = new Map();
+  for (const [ek, info] of st.edges) { if (info.kind === 'railing') continue; const [ex, ey] = P(ek); const ends = (ex & 1) ? [[ex - 1, ey], [ex + 1, ey]] : [[ex, ey - 1], [ex, ey + 1]];
+    for (const [cx, cy] of ends) { const k = K(cx, cy); const m = pts.get(k) || { h: 0, v: 0 }; (ex & 1) ? m.h++ : m.v++; pts.set(k, m); } }
+  const ck = (e.def.corners) || sty.corner;
+  for (const [k, m] of pts) { if ((m.h && m.v) || m.h + m.v === 1) { const [cx, cy] = P(k); items.push([cx + cy + .3, () => drawCorner(cx, cy, z, sty, ck, alpha)]); } }
+  items.sort((a, c) => a[0] - c[0]).forEach(it => it[1]());
+  // roof over bays with nothing above, unless that would hide the level being edited
+  const above = e.storeys[z + 1];
+  const open = [...st.bays].filter(k => !(above && above.bays.has(k)));
+  if (!open.length) return;
+  if (z < ui.level || (ui.cut === 'off') || z >= ui.level && isTop(e, z)) {
+    if (z === ui.level && ui.tool !== 'select' && ui.cut !== 'off' && !(e.def.roof === 'flat')) { drawRoof(e, z, open, sty, alpha * .5); return; }
+    drawRoof(e, z, open, sty, alpha);
+  }
+}
+function isTop(e, z) { return !e.storeys[z + 1]; }
+function drawRoof(e, z, open, sty, alpha) {
+  const kind = e.def.roof; const b = (z + 1) * STOREY; const set = new Set(open);
+  ctx.globalAlpha = alpha;
+  if (kind === 'flat') {
+    for (const k of open) { const [x, y] = P(k); const i = (x - 1) / 2, j = (y - 1) / 2; poly(bayDiamond(i, j, b), shade(sty.roof, 1.25), shade(sty.roof, 1.0)); }
+    // parapet on the outline
+    for (const k of open) { const [x, y] = P(k); const i = (x - 1) / 2, j = (y - 1) / 2;
+      for (const [dx, dy] of DIRS) { if (set.has(K(x + 2 * dx, y + 2 * dy))) continue; const ek = K(x + dx, y + dy); const [[u0, v0], [u1, v1]] = edgeEnds(ek);
+        poly([proj(u0, v0, b), proj(u1, v1, b), proj(u1, v1, b + .7), proj(u0, v0, b + .7)], shade(sty.wall, v0 === v1 ? 1 : .85), shade(sty.trim, 1)); } }
+  } else {
+    const bb = roofHeights(open);
+    const tiles = open.map(k => { const [x, y] = P(k); return [(x - 1) / 2, (y - 1) / 2]; }).sort((a, c) => (a[0] + a[1]) - (c[0] + c[1]));
+    // gable ends (wall up to the roof line) on the outline
+    for (const [i, j] of tiles) for (const [dx, dy] of DIRS) {
+      if (set.has(bayKey(i + dx, j + dy))) continue;
+      const ek = K(2 * i + 1 + dx, 2 * j + 1 + dy); const [[u0, v0], [u1, v1]] = edgeEnds(ek);
+      const h0 = roofH(kind, bb, u0, v0), h1 = roofH(kind, bb, u1, v1);
+      if (h0 > .05 || h1 > .05) poly([proj(u0, v0, b), proj(u1, v1, b), proj(u1, v1, b + h1), proj(u0, v0, b + h0)], v0 === v1 ? sty.wall : sty.dark, shade(sty.dark, .9));
+    }
+    for (const [i, j] of tiles) {
+      // split each bay in four triangles round its middle so hips and gables read
+      const c = [i + .5, j + .5]; const hc = roofH(kind, bb, c[0], c[1]);
+      const corners = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]];
+      for (let q = 0; q < 4; q++) { const a = corners[q], d = corners[(q + 1) % 4];
+        const ha = roofH(kind, bb, a[0], a[1]), hd = roofH(kind, bb, d[0], d[1]);
+        const slope = (ha + hd) / 2 - hc; const lit = q === 1 || q === 2 ? .85 : 1.15;
+        poly([proj(a[0], a[1], b + ha), proj(d[0], d[1], b + hd), proj(c[0], c[1], b + hc)], shade(sty.roof, lit + (slope > 0 ? -.1 : .1)), shade(sty.roof, .8), .6);
+      }
+    }
+  }
+  ctx.globalAlpha = 1;
+}
+function drawStair(s, z, sty, alpha) {
+  const [x, y] = P(s.key); const i = (x - 1) / 2, j = (y - 1) / 2; const b = z * STOREY;
+  const len = s.long ? 2 : 1; const [dx, dy] = DIRS[s.dir]; const n = 8 * len;
+  // start at the bay edge opposite the direction
+  const sx = i + .5 - dx * .5, sy = j + .5 - dy * .5; const px = -dy, py = dx; const wdt = .36;
+  ctx.globalAlpha = alpha;
+  for (let k = 0; k < n; k++) {
+    const t0 = k / n * len, t1 = (k + 1) / n * len, h = b + (k + 1) / n * STOREY;
+    const a = [sx + dx * t0 + px * wdt, sy + dy * t0 + py * wdt], c = [sx + dx * t0 - px * wdt, sy + dy * t0 - py * wdt];
+    const a2 = [sx + dx * t1 + px * wdt, sy + dy * t1 + py * wdt], c2 = [sx + dx * t1 - px * wdt, sy + dy * t1 - py * wdt];
+    poly([proj(a[0], a[1], h - STOREY / n), proj(c[0], c[1], h - STOREY / n), proj(c[0], c[1], h), proj(a[0], a[1], h)], shade(sty.trim, .7));
+    poly([proj(a[0], a[1], h), proj(c[0], c[1], h), proj(c2[0], c2[1], h), proj(a2[0], a2[1], h)], shade(sty.floor, 1.15), shade(sty.floor, .7), .5);
+  }
+  ctx.globalAlpha = 1;
+}
+function drawRails(hk, z, sty, alpha, st) {
+  const [x, y] = P(hk); const i = (x - 1) / 2, j = (y - 1) / 2; const b = z * STOREY;
+  ctx.globalAlpha = alpha; ctx.strokeStyle = sty.trim; ctx.lineWidth = Math.max(1, hw * .05);
+  const sides = [[[i, j], [i + 1, j]], [[i + 1, j], [i + 1, j + 1]], [[i + 1, j + 1], [i, j + 1]], [[i, j + 1], [i, j]]];
+  sides.forEach(([a, c], q) => { const nk = bayKey(i + DIRS[q][0], j + DIRS[q][1]); if (st.holes.has(nk)) return;
+    ctx.beginPath(); ctx.moveTo(...proj(a[0], a[1], b + 1)); ctx.lineTo(...proj(c[0], c[1], b + 1)); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(...proj(a[0], a[1], b)); ctx.lineTo(...proj(a[0], a[1], b + 1)); ctx.stroke(); });
+  ctx.globalAlpha = 1;
+}
+function supportsFor(e) {
+  const st = e.storeys[0]; if (!st) return [];
+  const posts = [], seen = new Set();
+  for (const [ek, info] of st.edges) { if (!info.outline) continue; for (const [u, v] of edgeEnds(ek)) { const k = K(u, v); if (seen.has(k)) continue; seen.add(k);
+      let g = 0; for (const [a, c] of [[u - 1, v - 1], [u, v - 1], [u - 1, v], [u, v]]) if (a >= 0 && c >= 0 && a < N && c < N && st.bays.has(bayKey(a, c))) g = Math.min(g, groundAt(a, c));
+      // the ground under the corner itself: the lowest bay round it
+      let low = 0; for (const [a, c] of [[u - 1, v - 1], [u, v - 1], [u - 1, v], [u, v]]) if (a >= 0 && c >= 0 && a < N && c < N) low = Math.min(low, groundAt(a, c));
+      const drop = -Math.max(g, low); if (drop > .3) posts.push({ u, v, drop }); } }
+  // hanging bays without ground: posts at their open corners too
+  return posts;
+}
+function drawSupports(e) {
+  if (ui.level < 0) return;
+  const posts = supportsFor(e); if (!posts.length) return; const sty = styleOf(e.def, 0);
+  for (const p of posts.sort((a, b) => (a.u + a.v) - (b.u + b.v))) {
+    const top = proj(p.u, p.v, 0), bot = proj(p.u, p.v, -p.drop);
+    ctx.strokeStyle = shade(sty.dark, .7); ctx.lineWidth = Math.max(2, hw * .14); ctx.beginPath(); ctx.moveTo(...top); ctx.lineTo(...bot); ctx.stroke();
+    poly([proj(p.u - .12, p.v, -p.drop), proj(p.u, p.v + .12, -p.drop), proj(p.u + .12, p.v, -p.drop), proj(p.u, p.v - .12, -p.drop)], shade(sty.trim, .8));
+    if (p.drop > 3) { ctx.lineWidth = Math.max(1, hw * .06); ctx.beginPath(); ctx.moveTo(...proj(p.u, p.v, -2.25)); ctx.lineTo(...proj(p.u - .35, p.v, 0)); ctx.moveTo(...proj(p.u, p.v, -2.25)); ctx.lineTo(...proj(p.u, p.v - .35, 0)); ctx.stroke(); }
+  }
+}
+function hoverEdgeHL(ek, z) { const h = ui.hover; if (!h || z !== ui.level) return null; if (h.edge === ek && isEdgeTool()) return css('--cyan'); return null; }
+function isEdgeTool() { return ui.tool === 'build' && (OPENINGS[ui.part] || ui.part === 'wall') || ui.tool === 'erase'; }
+
+function drawGhost(exp) {
+  const h = ui.hover; if (!h) return; const b = ui.level * STOREY; const cyan = css('--cyan'), red = css('--error');
+  if (ui.tool === 'build' && (ui.part === 'room' || ui.part === 'floor' || ui.part === 'basement')) {
+    const r = ui.drag && ui.drag.rect ? ui.drag.rect : { i0: h.i, j0: h.j, i1: h.i, j1: h.j };
+    const ok = roomCheck(r, ui.level, exp).ok; ctx.globalAlpha = .45;
+    for (let i = Math.min(r.i0, r.i1); i <= Math.max(r.i0, r.i1); i++) for (let j = Math.min(r.j0, r.j1); j <= Math.max(r.j0, r.j1); j++) poly(bayDiamond(i, j, b), ok ? cyan : red, '#fff', 1);
+    ctx.globalAlpha = 1;
+    if (ui.drag && ui.drag.rect) { const w = Math.abs(r.i1 - r.i0) + 1, d = Math.abs(r.j1 - r.j0) + 1; label(proj(Math.max(r.i0, r.i1) + 1, Math.max(r.j0, r.j1) + 1, b), w + ' × ' + d + ' bays · ' + w * 4 + ' × ' + d * 4 + ' m', ok ? cyan : red); }
+  } else if (ui.tool === 'build' && (ui.part === 'stair' || ui.part === 'stairL')) {
+    ctx.globalAlpha = .5; poly(bayDiamond(h.i, h.j, b), cyan, '#fff');
+    const [dx, dy] = DIRS[ui.stairDir]; const c = proj(h.i + .5, h.j + .5, b), t = proj(h.i + .5 + dx * (ui.part === 'stairL' ? 1.4 : .45), h.j + .5 + dy * (ui.part === 'stairL' ? 1.4 : .45), b);
+    ctx.globalAlpha = 1; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(...c); ctx.lineTo(...t); ctx.stroke(); label(t, 'up · R turns', cyan);
+  } else if (ui.tool === 'build' && ui.part.startsWith('copy:')) {
+    const fp = copyFootprint(ui.part.slice(5), h.i, h.j); const ok = fp.ok; ctx.globalAlpha = .45;
+    for (const [i, j] of fp.bays) poly(bayDiamond(i, j, 0), ok ? cyan : red, '#fff'); ctx.globalAlpha = 1;
+    label(proj(h.i, h.j, 0), ok ? 'linked copy · R turns' : fp.why, ok ? cyan : red);
+  } else if (ui.tool === 'build' && ui.part === 'wall' && ui.drag && ui.drag.edges) {
+    for (const ek of ui.drag.edges) { const [[u0, v0], [u1, v1]] = edgeEnds(ek); ctx.globalAlpha = .55; poly([proj(u0, v0, b), proj(u1, v1, b), proj(u1, v1, b + STOREY), proj(u0, v0, b + STOREY)], cyan, '#fff'); ctx.globalAlpha = 1; }
+  } else if (isEdgeTool() && h.edge) {
+    const [[u0, v0], [u1, v1]] = edgeEnds(h.edge); ctx.strokeStyle = cyan; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(...proj(u0, v0, b)); ctx.lineTo(...proj(u1, v1, b)); ctx.stroke();
+    if (ui.tool === 'build' && OPENINGS[ui.part]) label(proj(u1, v1, b + STOREY), OPENINGS[ui.part], cyan);
+  } else if (h.i !== undefined && h.i >= 0 && h.i < N && h.j >= 0 && h.j < N) {
+    poly(bayDiamond(h.i, h.j, b), null, cyan, 1.5);
+  }
+}
+function drawSelection(exp) {
+  if (!ui.sel) return; const e = exp.find(x => x.place.id === ui.sel); if (!e) return;
+  const z = e.storeys[ui.level] ? ui.level : +Object.keys(e.storeys).sort((a, b) => a - b)[0]; const st = e.storeys[z]; const b = z * STOREY;
+  ctx.strokeStyle = css('--cyan'); ctx.lineWidth = 2.5; ctx.setLineDash([6, 4]);
+  for (const [ek, info] of st.edges) { if (!info.outline) continue; const [[u0, v0], [u1, v1]] = edgeEnds(ek); ctx.beginPath(); ctx.moveTo(...proj(u0, v0, b + .05)); ctx.lineTo(...proj(u1, v1, b + .05)); ctx.stroke(); }
+  ctx.setLineDash([]);
+}
+function label(at, text, color) {
+  ctx.font = '600 12px ' + css('--font-body'); const w = ctx.measureText(text).width + 12;
+  const x = Math.min(Math.max(at[0] + 8, 4), W - w - 4), y = Math.max(at[1] - 22, 4);
+  ctx.fillStyle = css('--glass'); ctx.strokeStyle = color; ctx.lineWidth = 1; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, 20, 4) : ctx.rect(x, y, w, 20); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = css('--text'); ctx.fillText(text, x + 6, y + 14);
+}
+
+// ---------- editing ----------
+function rectBays(r) { const out = []; for (let i = Math.min(r.i0, r.i1); i <= Math.max(r.i0, r.i1); i++) for (let j = Math.min(r.j0, r.j1); j <= Math.max(r.j0, r.j1); j++) out.push([i, j]); return out; }
+function roomCheck(r, z, exp) {
+  const bays = rectBays(r);
+  if (bays.some(([i, j]) => i < 0 || j < 0 || i >= N || j >= N)) return { ok: false, why: 'Past the build limit' };
+  let join = null, under = null;
+  for (const e of exp) {
+    const st = e.storeys[z];
+    const hits = st && bays.some(([i, j]) => st.bays.has(bayKey(i, j)));
+    const touches = st && bays.some(([i, j]) => DIRS.some(([dx, dy]) => st.bays.has(bayKey(i + dx, j + dy))));
+    const over = (z > 0 && e.storeys[z - 1] && bays.some(([i, j]) => e.storeys[z - 1].bays.has(bayKey(i, j)))) || (z < 0 && e.storeys[z + 1] && bays.some(([i, j]) => e.storeys[z + 1].bays.has(bayKey(i, j))));
+    if (hits || touches || over) { if (join && join !== e) return { ok: false, why: 'It would join two buildings (merge them in phase 1 with Join buildings)' }; join = e; }
+  }
+  if (z < 0 && !join) return { ok: false, why: 'A basement goes under a building' };
+  if (z > 0 && !join) return { ok: false, why: 'Build upper storeys over or beside a building' };
+  return { ok: true, join };
+}
+function placeAt(i, j, z, exp) { for (const e of exp) { const st = e.storeys[z]; if (st && st.bays.has(bayKey(i, j))) return e; } return null; }
+
+// Ask how an edit applies when the building has linked copies. kind: 'shape' (footprint, storeys) or 'part'
+function linkedChoice(e, kind, label, apply) {
+  const copies = placesOf(e.def.id).length;
+  if (copies < 2) { apply('all'); return; }
+  openModal('<h3>' + label + '</h3><p>“' + esc(e.def.name) + '” has <b>' + copies + ' linked copies</b>.</p><div class="choices">' +
+    '<button class="btn primary" data-c="all">Change all ' + copies + ' copies<small>The building stays one design (the chapel\'s two sides stay alike).</small></button>' +
+    '<button class="btn" data-c="one"' + (kind === 'shape' ? ' disabled' : '') + '>Only this copy<small>' + (kind === 'shape' ? 'The footprint and storeys are shared by every copy: make it unique to change them.' : 'Kept as a per-copy change (a dot and Reset in the inspector).') + '</small></button>' +
+    '<button class="btn" data-c="unique">Make this one unique, then change it<small>It stops following the others.</small></button>' +
+    '<button class="btn" data-c="cancel">Cancel</button></div>', c => { if (c === 'cancel') return; if (c === 'unique') { makeUnique(e.place, true); apply('all', S.places.find(p => p.id === e.place.id)); } else apply(c); });
+}
+
+function applyRoom(r, z, floorOnly) {
+  const exp = expandAll(); const chk = roomCheck(r, z, exp);
+  if (!chk.ok) { toast(chk.why); return; }
+  const bays = rectBays(r);
+  const doit = (scope, placeOverride) => {
+    snapshot();
+    let p, def;
+    if (chk.join) { p = placeOverride || chk.join.place; def = S.defs[p.def]; }
+    else { def = { id: newId('local.building_'), name: 'Building ' + (Object.keys(S.defs).length + 1), style: 'brick', roof: 'flat', storeys: {}, saved: false, storeyStyle: {} };
+      S.defs[def.id] = def; p = { id: newId('b'), def: def.id, ox: 0, oy: 0, rot: 0, over: {} }; S.places.push(p); }
+    const st = ensureStorey(def, z); const before = new Set(Object.keys(st.bays)); let added = 0;
+    for (const [i, j] of bays) { const [lx, ly] = toLocal(p, 2 * i + 1, 2 * j + 1); const k = K(lx, ly); if (!st.bays[k]) { st.bays[k] = true; added++; } }
+    if (!floorOnly && before.size) { // a room drawn against existing bays gets a dividing wall
+      for (const [i, j] of bays) { const [lx, ly] = toLocal(p, 2 * i + 1, 2 * j + 1); for (const [dx, dy] of DIRS) { const nk = K(lx + 2 * dx, ly + 2 * dy); if (before.has(nk) && !bays.some(([a, c]) => K(...toLocal(p, 2 * a + 1, 2 * c + 1)) === nk)) st.edges[K(lx + dx, ly + dy)] = 'wall'; } }
+    }
+    ui.sel = p.id;
+    if (z < 0) mark('basement');
+    else if (z > 0) mark('upper');
+    else if (chk.join) mark('join'); else mark('room');
+    refresh();
+    toast(chk.join ? (z === 0 ? 'Joined “' + def.name + '”: one shared wall, corners re-fitted' : 'Added to ' + LEVEL_NAME[z] + ' of “' + def.name + '”') : 'New building: floor, walls round it, a flat roof (all derived)');
+    if (supportsFor(expand(p)).length) { mark('supports'); setTimeout(() => toast('Part of the floor hangs over the valley: supports (posts, braces, footings) derived. Fit ground fills under it instead.'), 1400); }
+  };
+  if (chk.join) linkedChoice(chk.join, 'shape', 'Change the building\'s shape', doit); else doit('all');
+}
+function applyWall(edges) {
+  const exp = expandAll(); const z = ui.level; let target = null; const local = [];
+  for (const ek of edges) { const [ex, ey] = P(ek); const sides = (ex & 1) ? [[ex, ey - 1], [ex, ey + 1]] : [[ex - 1, ey], [ex + 1, ey]];
+    for (const [cx, cy] of sides) { const e = whoHas(z, K(cx, cy), exp); if (e) { target = target || e; if (e === target) local.push(ek); break; } } }
+  if (!target) { toast('Walls go on a building\'s bays: draw a Room or Floor first'); return; }
+  linkedChoice(target, 'shape', 'Add a wall', () => { snapshot(); const p = target.place, st = S.defs[p.def].storeys[z];
+    for (const ek of local) { const [ex, ey] = P(ek); st.edges[K(...toLocal(p, ex, ey))] = 'wall'; } ui.sel = p.id; refresh(); toast(local.length + ' wall bay' + (local.length > 1 ? 's' : '') + ' added'); });
+}
+function edgeOwner(ek, z, exp) { const [ex, ey] = P(ek); const sides = (ex & 1) ? [[ex, ey - 1], [ex, ey + 1]] : [[ex - 1, ey], [ex + 1, ey]];
+  for (const [cx, cy] of sides) { const e = whoHas(z, K(cx, cy), exp); if (e) return e; } return null; }
+function applyOpening(ek, kind) {
+  const exp = expandAll(); const z = ui.level; const e = edgeOwner(ek, z, exp);
+  if (!e) { toast('Click a wall of a building'); return; }
+  const info = e.storeys[z].edges.get(ek);
+  if (!info && kind !== 'wall') { toast('No wall there: draw one with Wall first'); return; }
+  if (z < 0 && (kind === 'window')) { toast('A basement\'s outer walls hold the ground back: no windows'); return; }
+  linkedChoice(e, 'part', 'Add a ' + OPENINGS[kind].toLowerCase(), (scope) => {
+    snapshot(); const p = e.place; const lk = K(...toLocal(p, ...P(ek)));
+    if (scope === 'one') { p.over = p.over || {}; p.over[z + '|' + lk] = kind; mark('linked'); }
+    else { S.defs[p.def].storeys[z].edges[lk] = kind; if (placesOf(p.def).length > 1) mark('linked'); }
+    if (kind === 'door') mark('door');
+    ui.sel = p.id; refresh(); toast(OPENINGS[kind] + (scope === 'one' ? ' on this copy only' : placesOf(p.def).length > 1 ? ' on all ' + placesOf(p.def).length + ' copies' : '') + (info && info.outline ? ' · becomes a port of the building' : ''));
+  });
+}
+function applyStair(i, j) {
+  const exp = expandAll(); const z = ui.level; const e = placeAt(i, j, z, exp);
+  if (!e) { toast('A stair goes on a bay of a building'); return; }
+  if (e.storeys[z].holes.has(bayKey(i, j))) { toast('That bay is the stairwell of the stair below'); return; }
+  const long = ui.part === 'stairL'; const [dx, dy] = DIRS[ui.stairDir];
+  if (long && !e.storeys[z].bays.has(bayKey(i + dx, j + dy))) { toast('A 1×2 stair needs the next bay in its direction'); return; }
+  linkedChoice(e, 'shape', 'Add a stair', () => {
+    snapshot(); const p = e.place, def = S.defs[p.def]; const lk = K(...toLocal(p, 2 * i + 1, 2 * j + 1));
+    def.storeys[z].stairs[lk] = { dir: (ui.stairDir - p.rot + 4) % 4, long };
+    let msg = 'Stair added: the floor above opens with railings';
+    if (!def.storeys[z + 1]) { const st = ensureStorey(def, z + 1); for (const k of Object.keys(def.storeys[z].bays)) st.bays[k] = true; msg = LEVEL_NAME[z + 1] + ' added over the building · PgUp to go up'; }
+    ui.sel = p.id; mark('stair'); refresh(); toast(msg);
+  });
+}
+function applyErase(h) {
+  const exp = expandAll(); const z = ui.level;
+  if (h.edge && h.near < .18) { const e = edgeOwner(h.edge, z, exp); const info = e && e.storeys[z].edges.get(h.edge);
+    if (info && (info.kind !== 'wall' || !info.outline)) { linkedChoice(e, info.over ? 'part' : 'shape', 'Remove ' + (info.kind === 'wall' ? 'the wall' : 'the ' + (OPENINGS[info.kind] || info.kind).toLowerCase()), () => {
+      snapshot(); const p = e.place; const lk = K(...toLocal(p, ...P(h.edge)));
+      if (p.over && p.over[z + '|' + lk] !== undefined) delete p.over[z + '|' + lk]; else delete S.defs[p.def].storeys[z].edges[lk];
+      refresh(); toast(info.outline ? 'Back to a plain wall' : 'Wall removed'); }); return; } }
+  const e = placeAt(h.i, h.j, z, exp); if (!e) return;
+  linkedChoice(e, 'shape', 'Remove a bay', () => {
+    snapshot(); const p = e.place, def = S.defs[p.def]; const lk = K(...toLocal(p, 2 * h.i + 1, 2 * h.j + 1)); const st = def.storeys[z];
+    delete st.bays[lk]; delete st.stairs[lk];
+    if (!Object.keys(st.bays).length) delete def.storeys[z];
+    if (!Object.keys(def.storeys).length) { S.places = S.places.filter(x => x.def !== def.id); delete S.defs[def.id]; ui.sel = null; }
+    refresh(); toast('Bay removed: walls and roof re-derived');
+  });
+}
+function applyRoof(i, j, kind) {
+  const exp = expandAll(); let e = placeAt(i, j, ui.level, exp) || placeAt(i, j, 0, exp);
+  if (!e && ui.sel) e = exp.find(x => x.place.id === ui.sel);
+  if (!e) { toast('Click a building to give it this roof'); return; }
+  setRoof(e.def, kind);
+}
+function setRoof(def, kind) { snapshot(); def.roof = kind; if (kind !== 'flat') mark('roof'); refresh(); toast(ROOFS[kind] + ' roof on “' + def.name + '”' + (placesOf(def.id).length > 1 ? ' (all copies)' : '') + ': fitted to the footprint'); }
+function applyFitGround(i, j) {
+  const exp = expandAll(); const e = placeAt(i, j, 0, exp) || (ui.sel && exp.find(x => x.place.id === ui.sel));
+  if (!e || !e.storeys[0]) { toast('Click a building on the ground level'); return; }
+  snapshot(); for (const k of e.storeys[0].bays) { const [x, y] = P(k); const bi = (x - 1) / 2, bj = (y - 1) / 2; for (let a = -1; a <= 1; a++) for (let c = -1; c <= 1; c++) S.groundFix[bayKey(bi + a, bj + c)] = true; }
+  mark('supports'); refresh(); toast('Ground filled up to the floor under “' + e.def.name + '”: no supports needed');
+}
+function copyFootprint(defId, hi, hj) {
+  const def = S.defs[defId]; const tmp = { ox: 0, oy: 0, rot: ui.copyRot };
+  const z0 = Math.min(...Object.keys(def.storeys).map(Number)); const lb = Object.keys(def.storeys[z0 < 0 ? 0 : z0] ? def.storeys[z0 < 0 ? 0 : z0].bays : {});
+  const pts = lb.map(k => toWorld(tmp, ...P(k))); const minX = Math.min(...pts.map(q => q[0])), minY = Math.min(...pts.map(q => q[1]));
+  const ox = 2 * hi + 1 - minX, oy = 2 * hj + 1 - minY;
+  const bays = pts.map(([x, y]) => [(x + ox - 1) / 2, (y + oy - 1) / 2]);
+  const exp = expandAll(); let ok = true, why = '';
+  if (bays.some(([i, j]) => i < 0 || j < 0 || i >= N || j >= N)) { ok = false; why = 'Past the build limit'; }
+  else { const all = new Set(); for (const e of exp) for (const st of Object.values(e.storeys)) for (const k of st.bays) all.add(k);
+    if (bays.some(([i, j]) => all.has(bayKey(i, j)))) { ok = false; why = 'It overlaps a building'; } }
+  return { bays, ox, oy, ok, why };
+}
+function placeCopy(defId, i, j) {
+  const fp = copyFootprint(defId, i, j); if (!fp.ok) { toast(fp.why); return; }
+  snapshot(); const p = { id: newId('b'), def: defId, ox: fp.ox, oy: fp.oy, rot: ui.copyRot, over: {} }; S.places.push(p); ui.sel = p.id;
+  mark('copy'); refresh(); toast('Linked copy placed (' + placesOf(defId).length + ' copies) · a change to one asks before it changes all');
+}
+function makeUnique(p, quiet) {
+  if (!quiet) snapshot(); const old = S.defs[p.def]; const def = JSON.parse(JSON.stringify(old)); def.id = newId('local.building_'); def.name = old.name + ' (unique)'; def.saved = false;
+  for (const [k, v] of Object.entries(p.over || {})) { const [z, ek] = k.split('|'); def.storeys[z].edges[ek] = v; } p.over = {};
+  S.defs[def.id] = def; p.def = def.id; if (!quiet) { refresh(); toast('This copy is its own building now'); }
+}
+function rotateSel() {
+  const p = S.places.find(x => x.id === ui.sel); if (!p) return;
+  const e = expand(p); const b0 = bboxOf(e); snapshot(); p.rot = (p.rot + 1) % 4; const b1 = bboxOf(expand(p)); p.ox += b0[0] - b1[0]; p.oy += b0[1] - b1[1]; refresh(); toast('Turned a quarter (no mirror tools: a turned copy is the other side)');
+}
+function bboxOf(e) { let mx = 1e9, my = 1e9; for (const st of Object.values(e.storeys)) for (const k of st.bays) { const [x, y] = P(k); mx = Math.min(mx, x); my = Math.min(my, y); } return [mx, my]; }
+
+// ---------- pointer ----------
+function pick(ev) {
+  const r = cv.getBoundingClientRect(); const sx = ev.clientX - r.left, sy = ev.clientY - r.top;
+  const [u, v] = unproj(sx, sy, ui.level * STOREY); const i = Math.floor(u), j = Math.floor(v);
+  const du = Math.abs(u - Math.round(u)), dv = Math.abs(v - Math.round(v)); let edge, near;
+  if (dv < du) { edge = K(2 * Math.floor(u) + 1, 2 * Math.round(v)); near = dv; } else { edge = K(2 * Math.round(u), 2 * Math.floor(v) + 1); near = du; }
+  // a click on a wall's face picks that wall (front-most first), as the eye expects
+  if (isEdgeTool()) { const z = ui.level, b = z * STOREY; let best = null, bd = -1e9;
+    for (const e of expandAll()) { const st = e.storeys[z]; if (!st) continue; for (const ek of st.edges.keys()) { const [[u0, v0], [u1, v1]] = edgeEnds(ek);
+      const q = [proj(u0, v0, b), proj(u1, v1, b), proj(u1, v1, b + STOREY), proj(u0, v0, b + STOREY)];
+      const d = u0 + v0 + u1 + v1; if (inPoly(sx, sy, q) && d > bd) { bd = d; best = ek; } } }
+    if (best) { edge = best; near = 0; } }
+  return { i, j, u, v, edge, near, sx, sy };
+}
+function inPoly(x, y, q) { let c = false; for (let a = 0, b = q.length - 1; a < q.length; b = a++) { if ((q[a][1] > y) !== (q[b][1] > y) && x < (q[b][0] - q[a][0]) * (y - q[a][1]) / (q[b][1] - q[a][1]) + q[a][0]) c = !c; } return c; }
+cv.addEventListener('pointerdown', ev => {
+  cv.setPointerCapture(ev.pointerId); const h = pick(ev); ui.hover = h;
+  if (ui.tool === 'select') { const e = placeAtAny(h); if (e) { ui.sel = e.place.id; refresh(); } else { ui.sel = null; ui.drag = { pan: true, x: ev.clientX, y: ev.clientY, px: ui.panX, py: ui.panY }; refresh(); } return; }
+  if (ui.tool === 'erase') { applyErase(h); return; }
+  const part = ui.part;
+  if (part === 'room' || part === 'floor' || part === 'basement') { if (part === 'basement' && ui.level >= 0) setLevel(-1); ui.drag = { rect: { i0: h.i, j0: h.j, i1: h.i, j1: h.j } }; draw(); return; }
+  if (part === 'wall') { ui.drag = { edges: [h.edge], start: h.edge }; draw(); return; }
+  if (OPENINGS[part]) { applyOpening(h.edge, part); return; }
+  if (part === 'stair' || part === 'stairL') { applyStair(h.i, h.j); return; }
+  if (part.startsWith('roof:')) { applyRoof(h.i, h.j, part.slice(5)); return; }
+  if (part === 'fitground') { applyFitGround(h.i, h.j); return; }
+  if (part.startsWith('copy:')) { placeCopy(part.slice(5), h.i, h.j); return; }
+  if (part.startsWith('preset:')) { applyPreset(part.slice(7), h.i, h.j); return; }
+});
+cv.addEventListener('pointermove', ev => {
+  const h = pick(ev); ui.hover = h;
+  if (ui.drag && ui.drag.pan) { ui.panX = ui.drag.px + ev.clientX - ui.drag.x; ui.panY = ui.drag.py + ev.clientY - ui.drag.y; resize(); return; }
+  if (ui.drag && ui.drag.rect) { ui.drag.rect.i1 = h.i; ui.drag.rect.j1 = h.j; }
+  if (ui.drag && ui.drag.edges) { ui.drag.edges = edgeRun(ui.drag.start, h); }
+  draw(); updateStatus();
+});
+cv.addEventListener('pointerup', ev => {
+  const d = ui.drag; ui.drag = null;
+  if (d && d.rect) applyRoom(d.rect, ui.level, ui.part === 'floor');
+  else if (d && d.edges) applyWall(d.edges);
+  else draw();
+});
+cv.addEventListener('pointerleave', () => { if (!ui.drag) { ui.hover = null; draw(); } });
+cv.addEventListener('wheel', ev => { ev.preventDefault(); ui.zoom = Math.min(3, Math.max(.5, ui.zoom * (ev.deltaY < 0 ? 1.1 : .9))); resize(); }, { passive: false });
+function placeAtAny(h) { const exp = expandAll(); const order = [ui.level, ...LEVELS.filter(z => z !== ui.level)];
+  for (const z of order) { const [u, v] = unproj(h.sx, h.sy, z * STOREY); const e = placeAt(Math.floor(u), Math.floor(v), z, exp); if (e && (z <= ui.level || ui.cut === 'off')) return e; } return null; }
+function edgeRun(start, h) {
+  const [sx, sy] = P(start); const out = [start];
+  if (sx & 1) { const ey = sy; const i1 = Math.floor(h.u); const i0 = (sx - 1) / 2; for (let i = Math.min(i0, i1); i <= Math.max(i0, i1); i++) { const k = K(2 * i + 1, ey); if (!out.includes(k)) out.push(k); } }
+  else { const ex = sx; const j1 = Math.floor(h.v); const j0 = (sy - 1) / 2; for (let j = Math.min(j0, j1); j <= Math.max(j0, j1); j++) { const k = K(ex, 2 * j + 1); if (!out.includes(k)) out.push(k); } }
+  return out;
+}
+function applyPreset(id, i, j) {
+  const sizes = { small: [2, 2, 1], corridor: [1, 4, 1], tower: [2, 2, 3] }; const [w, d, storeys] = sizes[id];
+  const r = { i0: i, j0: j, i1: i + w - 1, j1: j + d - 1 }; const exp = expandAll();
+  if (rectBays(r).some(([a, c]) => a >= N || c >= N || placeAt(a, c, 0, exp))) { toast('It doesn\'t fit there'); return; }
+  snapshot(); const def = { id: newId('local.building_'), name: { small: 'Room', corridor: 'Corridor', tower: 'Tower' }[id] + ' (from a tile)', style: 'concrete', roof: id === 'tower' ? 'hip' : 'flat', storeys: {}, saved: false, storeyStyle: {} };
+  for (let z = 0; z < storeys; z++) { const st = ensureStorey(def, z); for (const [a, c] of rectBays(r)) st.bays[bayKey(a, c)] = true; }
+  if (id === 'corridor') { def.storeys[0].edges[K(2 * i + 1, 2 * j)] = 'door'; def.storeys[0].edges[K(2 * i + 1, 2 * (j + d))] = 'door'; }
+  else def.storeys[0].edges[K(2 * i + 1, 2 * (j + d))] = 'door';
+  if (id === 'tower') { def.storeys[0].stairs[bayKey(i, j)] = { dir: 2, long: false }; def.storeys[1].stairs[bayKey(i + 1, j + 1)] = { dir: 0, long: false }; }
+  S.defs[def.id] = def; const p = { id: newId('b'), def: def.id, ox: 0, oy: 0, rot: 0, over: {} }; S.places.push(p); ui.sel = p.id; refresh();
+  toast('Tile preset placed as parts: every bay, wall and opening is now editable');
+}
+
+// ---------- UI ----------
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+function toast(t) { const el = document.getElementById('toast'); el.textContent = t; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => el.hidden = true, 3200); }
+function openModal(html, onChoice) {
+  const m = document.getElementById('modal'), box = document.getElementById('modalBox'); box.innerHTML = html; m.hidden = false;
+  const close = c => { m.hidden = true; onChoice && onChoice(c); };
+  box.querySelectorAll('[data-c]').forEach(b => b.addEventListener('click', () => close(b.dataset.c === 'ok' ? box.querySelector('input') && box.querySelector('input').value : b.dataset.c)));
+  const inp = box.querySelector('input'); if (inp) { inp.focus(); inp.select(); inp.addEventListener('keydown', e => { if (e.key === 'Enter') close(inp.value); if (e.key === 'Escape') m.hidden = true; }); }
+}
+function mark(k) { if (!ui.done[k]) { ui.done[k] = true; renderTry(); } }
+function renderTry() { document.getElementById('tryList').innerHTML = TRY.map(([k, t], n) => '<li class="' + (ui.done[k] ? 'done' : '') + '">' + (n + 1) + '. ' + t + '</li>').join(''); }
+
+const ICON = {
+  room: '<svg viewBox="0 0 40 30"><path d="M4 18 20 10 36 18 20 26Z" fill="currentColor" opacity=".25"/><path d="M4 18V10L20 2V10M20 2 36 10V18" fill="none" stroke="currentColor" stroke-width="2"/></svg>',
+  floor: '<svg viewBox="0 0 40 30"><path d="M4 15 20 7 36 15 20 23Z" fill="currentColor" opacity=".45" stroke="currentColor"/></svg>',
+  wall: '<svg viewBox="0 0 40 30"><path d="M6 24V10L30 4V18Z" fill="currentColor" opacity=".45" stroke="currentColor"/></svg>',
+  opening: '<svg viewBox="0 0 40 30"><path d="M6 26V6H34V26" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15 26V14Q20 8 25 14V26" fill="currentColor" opacity=".5"/></svg>',
+  stair: '<svg viewBox="0 0 40 30"><path d="M4 26H12V20H20V14H28V8H36" fill="none" stroke="currentColor" stroke-width="2.5"/></svg>',
+  roof: '<svg viewBox="0 0 40 30"><path d="M3 20 20 5 37 20Z" fill="currentColor" opacity=".45" stroke="currentColor"/><path d="M8 20V27H32V20" fill="none" stroke="currentColor"/></svg>',
+  ground: '<svg viewBox="0 0 40 30"><path d="M2 20Q12 12 20 18T38 14V28H2Z" fill="currentColor" opacity=".45"/><path d="M12 10H28V18H12Z" fill="none" stroke="currentColor"/></svg>',
+};
+function iconFor(id) { if (id === 'room' || id === 'floor' || id === 'wall') return ICON[id]; if (OPENINGS[id]) return ICON.opening; if (id.startsWith('stair')) return ICON.stair; if (id.startsWith('roof')) return ICON.roof; return ICON.ground; }
+function renderPalette() {
+  const saved = Object.values(S.defs).filter(d => d.saved);
+  const my = saved.length ? saved.map(d => '<div class="mybuild' + (ui.part === 'copy:' + d.id ? ' on' : '') + '" data-copy="' + d.id + '"><span>' + esc(d.name) + '</span><span class="badge">' + placesOf(d.id).length + ' placed</span></div>').join('') : '<p class="note">None yet: select a building and Save as building… in the inspector.</p>';
+  document.getElementById('pane-parts').innerHTML = PARTS.map(g => '<div class="group display">' + g.group + '</div><div class="cards">' +
+    g.items.map(([id, name, sub]) => '<button class="card' + (ui.tool === 'build' && ui.part === id ? ' on' : '') + '" data-part="' + id + '">' + iconFor(id) + '<span>' + name + '</span>' + (sub ? '<small>' + sub + '</small>' : '') + '</button>').join('') + '</div>').join('') +
+    '<div class="group display">My buildings <span>' + saved.length + '</span></div>' + my;
+  document.getElementById('myBuildings2').innerHTML = my;
+  document.getElementById('presetCards').innerHTML = [['small', 'Room', '1 tile = 2×2 bays'], ['corridor', 'Corridor', '1×2 tiles'], ['tower', 'Tower', '3 storeys, stairs']].map(([id, n, s]) => '<button class="card' + (ui.part === 'preset:' + id ? ' on' : '') + '" data-part="preset:' + id + '">' + ICON.room + '<span>' + n + '</span><small>' + s + '</small></button>').join('');
+  document.querySelectorAll('[data-part]').forEach(b => b.onclick = () => pickPart(b.dataset.part));
+  document.querySelectorAll('[data-copy]').forEach(b => b.onclick = () => pickPart('copy:' + b.dataset.copy));
+}
+function pickPart(id) {
+  ui.tool = 'build'; ui.part = id;
+  if (id === 'basement') setLevel(-1);
+  if (id.startsWith('roof:') && ui.sel) { const p = S.places.find(x => x.id === ui.sel); if (p) setRoof(S.defs[p.def], id.slice(5)); }
+  refresh();
+}
+const TOOLS = [['select', '↖', 'Select', 'V'], ['build', '▦', 'Build', 'B'], ['erase', '⌫', 'Erase', 'X'], ['rotate', '↻', 'Rotate', 'R']];
+function partName() { const p = ui.part; if (p.startsWith('copy:')) return S.defs[p.slice(5)] ? S.defs[p.slice(5)].name : 'copy'; if (p.startsWith('preset:')) return 'Preset'; for (const g of PARTS) for (const it of g.items) if (it[0] === p) return it[1]; return p; }
+function renderToolbar() {
+  document.getElementById('toolbar').innerHTML = TOOLS.map(([id, ic, n, k]) => '<button class="tool' + (ui.tool === id ? ' on' : '') + '" data-tool="' + id + '"><b>' + ic + '</b>' + (id === 'build' && ui.tool === 'build' ? partName() : n) + '<kbd>' + k + '</kbd></button>').join('') +
+    '<button class="tool" data-tool="keys"><b>?</b>Keys<kbd>?</kbd></button>';
+  document.querySelectorAll('[data-tool]').forEach(b => b.onclick = () => { const t = b.dataset.tool; if (t === 'rotate') { if (ui.tool === 'build' && (ui.part.startsWith('copy:') || ui.part.startsWith('stair'))) turnGhost(); else if (ui.sel) rotateSel(); else toast('Select a building to turn it'); return; } if (t === 'keys') { showKeys(); return; } ui.tool = t; refresh(); });
+  const hints = {
+    select: '<b>Select</b> Click a building to select it (its inspector opens) · drag empty ground to pan · Del deletes it',
+    erase: '<b>Erase</b> Click a bay to remove it · click an opening or inner wall to take it back to a plain wall',
+  };
+  let h = hints[ui.tool];
+  if (ui.tool === 'build') { const p = ui.part;
+    h = p === 'room' ? '<b>Room</b> Drag a rectangle: floor, walls round it, a roof · against a building it joins it with a dividing wall'
+      : p === 'floor' ? '<b>Floor</b> Click or drag bays: extends a room with no wall between · upper storeys: a balcony'
+      : p === 'wall' ? '<b>Wall</b> Drag along the bay lines inside a building to divide rooms (outer walls are drawn for you)'
+      : OPENINGS[p] ? '<b>' + OPENINGS[p] + '</b> Click a wall (outer or inner); snaps to the bay edge\'s middle · outer ones become the building\'s ports'
+      : p.startsWith('stair') ? '<b>Stair</b> Click a bay · R turns it · the floor above opens itself, with railings; a storey above is added if there is none'
+      : p.startsWith('roof:') ? '<b>Roof</b> Click a building: the roof is fitted to its footprint (gable, hip, lean-to) · it changes all linked copies'
+      : p === 'basement' ? '<b>Basement</b> On the Basement level, drag a room under a building: the ground is dug out and turns see-through'
+      : p === 'fitground' ? '<b>Fit ground</b> Click a building: the ground is filled up to its floor (instead of supports)'
+      : p.startsWith('copy:') ? '<b>Place a copy</b> Click to place a linked copy · R turns it (a turned copy is the other side: no mirror tools)'
+      : '<b>Preset</b> Click to place this tile as parts';
+  }
+  document.getElementById('hint').innerHTML = h;
+}
+function turnGhost() { if (ui.part.startsWith('copy:')) ui.copyRot = (ui.copyRot + 1) % 4; else ui.stairDir = (ui.stairDir + 1) % 4; draw(); }
+function setLevel(z) { ui.level = Math.max(-1, Math.min(2, z)); refresh(); }
+function renderLevels() {
+  document.getElementById('levels').innerHTML = '<div class="ed display">Editing</div><div class="edname display">' + LEVEL_NAME[ui.level] + '</div>' +
+    '<div class="row"><button class="iconbtn" id="lvUp" title="PgUp">▲ Up</button></div>' +
+    LEVELS.map(z => '<button class="lv' + (z === ui.level ? ' on' : '') + '" data-lv="' + z + '">' + LEVEL_NAME[z] + '</button>').join('') +
+    '<div class="row"><button class="iconbtn" id="lvDn" title="PgDn">▼ Down</button></div>' +
+    '<div class="ed">Cutaway: ' + { ghost: 'Ghost', slice: 'Slice', off: 'Off' }[ui.cut] + (ui.level < 0 ? ' · ground see-through' : '') + '</div>';
+  document.querySelectorAll('[data-lv]').forEach(b => b.onclick = () => setLevel(+b.dataset.lv));
+  document.getElementById('lvUp').onclick = () => setLevel(ui.level + 1); document.getElementById('lvDn').onclick = () => setLevel(ui.level - 1);
+}
+function renderInspector() {
+  const el = document.getElementById('inspector'); const p = S.places.find(x => x.id === ui.sel);
+  if (!p) { el.innerHTML = '<div class="sec display">Properties</div><p class="note">Nothing selected · Map settings…</p><div class="sec display">Build tool</div><p class="note">Pick a part on the left, then click or drag on the grid. The 4 m bays are the fine lines; every second line is the 8 m tile grid. With Select, click a building to see its style, roof, storeys and copies here.</p>' + rulesHTML(); return; }
+  const def = S.defs[p.def]; const e = expand(p); const copies = placesOf(def.id).length; const overs = Object.keys(p.over || {}).length;
+  const zs = Object.keys(def.storeys).map(Number).sort((a, b) => b - a);
+  const sel = (id, val, opts) => '<select id="' + id + '">' + Object.entries(opts).map(([k, v]) => '<option value="' + k + '"' + (k === val ? ' selected' : '') + '>' + v + '</option>').join('') + '</select>';
+  const styleNames = Object.fromEntries(Object.entries(STYLES).map(([k, v]) => [k, v.name]));
+  el.innerHTML = '<div class="sec display">Building</div>' +
+    '<div class="field"><span>Name</span><input id="bName" value="' + esc(def.name) + '"></div>' +
+    (copies > 1 ? '<p><span class="badge">' + copies + ' linked copies</span> ' + (overs ? '<span class="note">this copy: ' + overs + ' change' + (overs > 1 ? 's' : '') + '<span class="dot"></span></span>' : '') + '</p>' : '') +
+    '<div class="field"><span>Style</span>' + sel('bStyle', def.style, styleNames) + '</div>' +
+    '<div class="field"><span>Roof</span>' + sel('bRoof', def.roof, ROOFS) + '</div>' +
+    '<div class="field"><span>Corners' + (def.corners ? '<span class="dot" title="override"></span>' : '') + '</span>' + sel('bCorners', def.corners || '', Object.assign({ '': 'Style\'s (' + CORNER_NAMES[STYLES[def.style].corner] + ')' }, CORNER_NAMES)) + '</div>' +
+    '<div class="sec display">Storeys</div>' + zs.map(z => '<div class="storey"><span>' + LEVEL_NAME[z] + ' · ' + Object.keys(def.storeys[z].bays).length + ' bays</span>' +
+      '<select data-sst="' + z + '">' + '<option value="">Building\'s style</option>' + Object.entries(styleNames).map(([k, v]) => '<option value="' + k + '"' + ((def.storeyStyle || {})[z] === k ? ' selected' : '') + '>' + v + '</option>').join('') + '</select></div>').join('') +
+    '<div class="btnrow">' + (def.saved ? '<button class="btn primary" id="bPlace">Place a copy</button>' : '<button class="btn primary" id="bSave">Save as building…</button>') +
+    (copies > 1 ? '<button class="btn" id="bUnique">Make unique</button>' : '') + (overs ? '<button class="btn" id="bReset">Reset this copy</button>' : '') +
+    '<button class="btn" id="bTurn">Turn ↻</button><button class="btn" id="bFit">Fit ground</button><button class="btn" id="bDel">Delete</button></div>' +
+    rulesHTML(e) +
+    '<p class="note">Stored in the map (v60) as a set piece made of parts: <code>' + esc(def.id) + '</code>, placed ' + copies + '×. Only the choices are stored; walls on the outline, corners, roof, stairwells and supports are derived.</p>';
+  document.getElementById('bName').onchange = ev => { snapshot(); def.name = ev.target.value || def.name; refresh(); };
+  document.getElementById('bStyle').onchange = ev => { snapshot(); def.style = ev.target.value; mark('style'); refresh(); toast('Style: ' + STYLES[def.style].name + (copies > 1 ? ' on all ' + copies + ' copies' : '') + ' · collision and openings unchanged'); };
+  document.getElementById('bRoof').onchange = ev => setRoof(def, ev.target.value);
+  document.getElementById('bCorners').onchange = ev => { snapshot(); def.corners = ev.target.value || null; refresh(); };
+  el.querySelectorAll('[data-sst]').forEach(s => s.onchange = () => { snapshot(); def.storeyStyle = def.storeyStyle || {}; if (s.value) def.storeyStyle[s.dataset.sst] = s.value; else delete def.storeyStyle[s.dataset.sst]; mark('style'); refresh(); });
+  const bs = document.getElementById('bSave'); if (bs) bs.onclick = () => openModal('<h3>Save as building</h3><p>It goes into My buildings (Parts and Set pieces tabs). This building becomes its first copy; copies you place stay linked.</p><input id="saveName" value="' + esc(def.name) + '"><div class="btnrow"><button class="btn primary" data-c="ok">Save</button><button class="btn" data-c="cancel">Cancel</button></div>', v => { if (v === 'cancel' || v == null) return; snapshot(); def.name = v || def.name; def.saved = true; mark('save'); ui.part = 'copy:' + def.id; ui.tool = 'build'; ui.copyRot = 2; refresh(); toast('Saved “' + def.name + '” · its copy is in hand, turned 180° (R turns it): click to place'); });
+  const bp = document.getElementById('bPlace'); if (bp) bp.onclick = () => pickPart('copy:' + def.id);
+  const bu = document.getElementById('bUnique'); if (bu) bu.onclick = () => makeUnique(p);
+  const br = document.getElementById('bReset'); if (br) br.onclick = () => { snapshot(); p.over = {}; refresh(); toast('This copy follows the others again'); };
+  document.getElementById('bTurn').onclick = rotateSel;
+  document.getElementById('bFit').onclick = () => { const k = [...(e.storeys[0] || { bays: new Set() }).bays][0]; if (k) { const [x, y] = P(k); applyFitGround((x - 1) / 2, (y - 1) / 2); } };
+  document.getElementById('bDel').onclick = deleteSel;
+}
+function deleteSel() { const p = S.places.find(x => x.id === ui.sel); if (!p) return; snapshot(); S.places = S.places.filter(x => x !== p); if (!placesOf(p.def).length && !S.defs[p.def].saved) delete S.defs[p.def]; ui.sel = null; refresh(); toast('Building deleted' + (S.defs[p.def] ? ' (its design stays in My buildings)' : '')); }
+function rulesHTML(only) {
+  const exp = only ? [only] : expandAll(); let walls = 0, corners = 0, roofs = 0, holes = 0, posts = 0, ports = 0;
+  for (const e of exp) { for (const [zs, st] of Object.entries(e.storeys)) { for (const [, i] of st.edges) { if (i.outline) walls++; if (i.outline && i.kind !== 'wall') ports++; }
+      const pts = new Map(); for (const [ek, info] of st.edges) { if (info.kind === 'railing') continue; const [ex, ey] = P(ek); const ends = (ex & 1) ? [[ex - 1, ey], [ex + 1, ey]] : [[ex, ey - 1], [ex, ey + 1]]; for (const c of ends) { const k = K(...c); const m = pts.get(k) || { h: 0, v: 0 }; (ex & 1) ? m.h++ : m.v++; pts.set(k, m); } }
+      for (const m of pts.values()) if (m.h && m.v) corners++;
+      holes += st.holes.size; const above = e.storeys[+zs + 1]; roofs += [...st.bays].filter(k => !(above && above.bays.has(k))).length; }
+    posts += supportsFor(e).length; }
+  return '<div class="sec display">Made by the rules ' + (only ? '(this building)' : '(whole map)') + '</div><div class="rules">' +
+    '<div><span>Outline walls</span><b>' + walls + '</b></div><div><span>Corner pieces</span><b>' + corners + '</b></div><div><span>Roof bays</span><b>' + roofs + '</b></div>' +
+    '<div><span>Stairwell openings</span><b>' + holes + '</b></div><div><span>Supports (posts)</span><b>' + posts + '</b></div><div><span>Ports (outer openings)</span><b>' + ports + '</b></div></div>';
+}
+function updateStatus() {
+  const n = S.places.length, defs = Object.keys(S.defs).length; const h = ui.hover;
+  let under = '';
+  if (h && h.i >= 0 && h.j >= 0 && h.i < N && h.j < N) { const e = placeAt(h.i, h.j, ui.level, expandAll()); under = 'Bay ' + h.i + ', ' + h.j + (e ? ' · ' + esc(e.def.name) : '') + (groundAt(h.i, h.j) < 0 ? ' · ground ' + groundAt(h.i, h.j).toFixed(1) + ' m' : ''); }
+  document.getElementById('status').innerHTML = '<span><b>' + LEVEL_NAME[ui.level] + '</b> · ' + ui.level * STOREY + ' m</span><span>' + n + ' building' + (n === 1 ? '' : 's') + ' · ' + defs + ' design' + (defs === 1 ? '' : 's') + '</span><span>' + (ui.sel ? 'Selected: ' + esc(S.defs[S.places.find(p => p.id === ui.sel).def].name) : 'Nothing selected') + '</span><span>' + under + '</span><span>Map format v60 (mock)</span>';
+}
+function refresh() { renderPalette(); renderToolbar(); renderLevels(); renderInspector(); updateStatus(); document.getElementById('undo').disabled = !undoStack.length; document.getElementById('redo').disabled = !redoStack.length; draw(); }
+function showKeys() { openModal('<h3>Keys</h3><div class="rules">' + [['B', 'Build tool'], ['V', 'Select'], ['X', 'Erase'], ['R', 'Turn the stair or copy in hand, or the selected building'], ['PgUp / PgDn', 'Storey up / down'], ['Del', 'Delete the selected building'], ['Ctrl+Z / Ctrl+Y', 'Undo / Redo'], ['Esc', 'Drop the part, back to Select']].map(([k, v]) => '<div><span>' + v + '</span><b>' + k + '</b></div>').join('') + '</div><div class="btnrow"><button class="btn" data-c="x">Close</button></div>'); }
+
+// top bar, tabs, view menu
+document.querySelectorAll('[data-mock]').forEach(b => b.addEventListener('click', () => toast('Not part of this mock: only Build is.')));
+document.getElementById('undo').onclick = undo; document.getElementById('redo').onclick = redo;
+document.getElementById('viewBtn').onclick = ev => { ev.stopPropagation(); const p = document.getElementById('viewPop'); p.hidden = !p.hidden; };
+document.addEventListener('click', ev => { const p = document.getElementById('viewPop'); if (!p.hidden && !p.contains(ev.target) && ev.target.id !== 'viewBtn') p.hidden = true; });
+document.querySelectorAll('input[name=cut]').forEach(r => r.onchange = () => { ui.cut = r.value; refresh(); });
+document.querySelectorAll('input[name=theme]').forEach(r => r.onchange = () => { if (r.value === 'auto') document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme', r.value); try { localStorage.setItem('mm05.theme', r.value); } catch (e) {} draw(); });
+try { const t = localStorage.getItem('mm05.theme'); if (t && t !== 'auto') { document.documentElement.setAttribute('data-theme', t); document.querySelector('input[name=theme][value=' + t + ']').checked = true; } } catch (e) {}
+document.querySelectorAll('#ptabs button').forEach(b => b.onclick = () => { document.querySelectorAll('#ptabs button').forEach(x => x.classList.toggle('on', x === b)); ['parts', 'tiles', 'sets'].forEach(t => document.getElementById('pane-' + t).hidden = t !== b.dataset.tab); });
+document.getElementById('tryFold').onclick = () => { const t = document.getElementById('try'); t.classList.toggle('fold'); document.getElementById('tryFold').textContent = t.classList.contains('fold') ? 'open' : 'fold'; };
+document.getElementById('zin').onclick = () => { ui.zoom = Math.min(3, ui.zoom * 1.2); resize(); };
+document.getElementById('zout').onclick = () => { ui.zoom = Math.max(.5, ui.zoom / 1.2); resize(); };
+document.getElementById('zhome').onclick = () => { homeView(); resize(); };
+function homeView() { const phone = innerWidth <= 760; ui.zoom = phone ? 1.9 : 1.15; ui.panX = 0; ui.panY = phone ? 50 : 60; ui.focus = phone ? [6, 6] : [7.5, 8]; }
+homeView();
+document.addEventListener('keydown', ev => {
+  if (ev.target.tagName === 'INPUT' || ev.target.tagName === 'SELECT') return;
+  if (!document.getElementById('modal').hidden) { if (ev.key === 'Escape') document.getElementById('modal').hidden = true; return; }
+  const k = ev.key.toLowerCase();
+  if ((ev.ctrlKey || ev.metaKey) && k === 'z') { ev.preventDefault(); undo(); return; }
+  if ((ev.ctrlKey || ev.metaKey) && k === 'y') { ev.preventDefault(); redo(); return; }
+  if (k === 'b') { ui.tool = 'build'; refresh(); } else if (k === 'v') { ui.tool = 'select'; refresh(); } else if (k === 'x') { ui.tool = 'erase'; refresh(); }
+  else if (k === 'r') { if (ui.tool === 'build' && (ui.part.startsWith('copy:') || ui.part.startsWith('stair'))) turnGhost(); else rotateSel(); }
+  else if (ev.key === 'PageUp') { ev.preventDefault(); setLevel(ui.level + 1); } else if (ev.key === 'PageDown') { ev.preventDefault(); setLevel(ui.level - 1); }
+  else if (ev.key === 'Delete' || ev.key === 'Backspace') deleteSel();
+  else if (ev.key === 'Escape') { ui.tool = 'select'; ui.drag = null; refresh(); } else if (ev.key === '?') showKeys();
+});
+new ResizeObserver(resize).observe(document.getElementById('viewwrap'));
+matchMedia('(prefers-color-scheme: light)').addEventListener('change', draw);
+
+// a small start: one building already on the map, so the view isn't empty
+(function seed() {
+  const def = { id: 'local.building_0', name: 'Gatehouse', style: 'gothic', roof: 'gable', storeys: {}, saved: false, storeyStyle: {} };
+  const st = ensureStorey(def, 0); for (let i = 2; i <= 4; i++) for (let j = 2; j <= 3; j++) st.bays[bayKey(i, j)] = true;
+  st.edges[K(2 * 3 + 1, 2 * 4)] = 'arch'; st.edges[K(2 * 2, 2 * 2 + 1)] = 'window'; st.edges[K(2 * 5, 2 * 3 + 1)] = 'window';
+  S.defs[def.id] = def; S.places.push({ id: 'b0', def: def.id, ox: 0, oy: 0, rot: 0, over: {} });
+})();
+renderTry(); refresh(); resize();
+window.__mock = { S, ui, proj: (u, v, h) => { const r = cv.getBoundingClientRect(); const q = proj(u, v, h || 0); return [q[0] + r.left, q[1] + r.top]; }, setLevel, pickPart, view: (z, f) => { ui.zoom = z; ui.focus = f; ui.panX = 0; ui.panY = 40; resize(); }, home: () => { homeView(); resize(); }, get state() { return S; } };
+</script>
+</body>
+</html>

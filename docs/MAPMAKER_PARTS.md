@@ -60,3 +60,7 @@ view with manual override · 11 terrain overhaul without caves · 12 quick wins 
   (the last 10 saves per map, Restore as an undoable edit), and the edit and Test-start times printed by
   `tools/perf/mapmaker-times.mjs` for phase 1's gates (docs/perf/2026-12-02-mapmaker-phase0a.md). Part B (Add supports,
   Add ceiling, the quick wins) is next.
+- **Phase 0.5 (design the Build tool): mock ready for the owner on `wip/mapmaker-05` (2026-12-02).** The spec
+  docs/MAPMAKER_BUILD_TOOL.md (the flow, what each piece grows from, format v60 as set pieces made of parts, 9 open
+  questions with recs) and the clickable mock docs/map-briefs/mapmaker/build-tool-mock.html. Phase 1 starts after the
+  owner's sign-off.
