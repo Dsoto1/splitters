@@ -3,6 +3,8 @@ import soundManifest from '../../../../content/sounds.json';
 import { SYNTH_RATE, synthesize, type SynthRecipe } from './synth.ts';
 import { versioned } from '../assetUrl.ts';
 
+import { echoShareOf, ROOM, type RoomSize } from './roomEcho.ts';
+
 export const SOUND_BASE = `${import.meta.env.BASE_URL}sounds/`;
 /** The lines themselves are listed by the announcer (audio/announcer.ts), which loads with a match: not in the menu's first JS. */
 export type VoiceLine = keyof (typeof import('../../../../content/owner-audio.json'))['announcer'];
@@ -134,20 +136,38 @@ export interface PlayOptions {
   caption?: string;
   /** A low-pass (Hz) on top of the distance's own: a far blast's rumble (audio/explosionLayers.ts). */
   lowpass?: number;
-  /** How much of it goes to the shared room echo (0-1): a blast under a roof (audio/explosionLayers.ts). */
+  /**
+   * How much of it goes to the room echo (0-1): a blast under a roof (audio/explosionLayers.ts). Absent: the
+   * `roomEcho` hook decides (every shot, step and impact under a roof; audio/roomEcho.ts). 0: none.
+   */
   echo?: number;
+  /** Which room echo `echo` goes to (default small). */
+  room?: RoomSize;
   /** Seconds into the recording to start from (a take whose hit comes a little in). */
   offset?: number;
 }
 
+/** The two room echoes' shapes (echoImpulse): a room's (the blasts' echo since 2026-11-29) and a hall's. */
+export const ECHO_SHAPES: Readonly<Record<RoomSize, { seconds: number; early: readonly (readonly [number, number])[]; onset: number; darken: number }>> = {
+  // Near walls: early reflections 11-53 ms, a 0.6 s tail.
+  small: { seconds: 0.6, early: [[11, 0.7], [23, 0.5], [37, 0.42], [53, 0.3]], onset: 0.012, darken: 0 },
+  // Far walls and a high ceiling: sparse early reflections 29-131 ms, a 1.8 s tail that loses its top end as it dies.
+  large: { seconds: 1.8, early: [[29, 0.45], [47, 0.38], [71, 0.33], [97, 0.28], [131, 0.22]], onset: 0.03, darken: 0.85 },
+};
+
+/** The energy (sum of squares, one ear) of the small echo's impulse: the large one is scaled to it, so a send means as much in either room. */
+let smallEnergy = 0;
+
 /**
- * The shared room echo's impulse (one buffer for the app, made once): a few early reflections and a 0.6 s
- * diffuse tail, stereo-decorrelated, falling 60 dB. Deterministic (a fixed seed).
+ * A room echo's impulse (one buffer per room for the app, made once): early reflections and a diffuse tail,
+ * stereo-decorrelated, falling 60 dB. Deterministic (a fixed seed). `room` small is the blasts' echo as it was; large
+ * is a hall's, carrying the same energy (ECHO_SHAPES).
  */
-export function echoImpulse(rate: number, seconds = 0.6): [Float32Array<ArrayBuffer>, Float32Array<ArrayBuffer>] {
-  const n = Math.round(rate * seconds);
+export function echoImpulse(rate: number, seconds?: number, room: RoomSize = 'small'): [Float32Array<ArrayBuffer>, Float32Array<ArrayBuffer>] {
+  const shape = ECHO_SHAPES[room];
+  const n = Math.round(rate * (seconds ?? shape.seconds));
   const out: [Float32Array<ArrayBuffer>, Float32Array<ArrayBuffer>] = [new Float32Array(n), new Float32Array(n)];
-  let seed = 0x2545f491;
+  let seed = room === 'small' ? 0x2545f491 : 0x6a09e667;
   const rnd = () => {
     seed ^= seed << 13;
     seed ^= seed >>> 17;
@@ -156,12 +176,30 @@ export function echoImpulse(rate: number, seconds = 0.6): [Float32Array<ArrayBuf
   };
   for (let c = 0; c < 2; c++) {
     const ch = out[c]!;
-    for (let i = 0; i < n; i++) ch[i] = rnd() * Math.exp((-6.9 * i) / n) * 0.35 * Math.min(1, i / (rate * 0.012));
-    // Early reflections off near walls, a little apart in each ear.
-    for (const [ms, g] of [[11, 0.7], [23, 0.5], [37, 0.42], [53, 0.3]] as const) {
+    let lp = 0;
+    for (let i = 0; i < n; i++) {
+      const v = rnd();
+      // A hall's tail darkens as it dies (air takes the top end first): a one-pole low-pass closing over the tail.
+      const k = shape.darken * (i / n);
+      lp = lp * k + v * (1 - k);
+      const s = shape.darken ? lp / Math.sqrt(Math.max(0.05, (1 - k) / (1 + k))) : v;
+      ch[i] = s * Math.exp((-6.9 * i) / n) * 0.35 * Math.min(1, i / (rate * shape.onset));
+    }
+    // Early reflections off the walls, a little apart in each ear.
+    for (const [ms, g] of shape.early) {
       const at = Math.round(((ms + c * 3) / 1000) * rate);
       if (at < n) ch[at] = ch[at]! + g * (c ? -1 : 1);
     }
+  }
+  if (room === 'large' && seconds === undefined) {
+    if (!smallEnergy) {
+      const [l] = echoImpulse(rate, undefined, 'small');
+      for (const v of l) smallEnergy += v * v;
+    }
+    let e = 0;
+    for (const v of out[0]) e += v * v;
+    const k = Math.sqrt(smallEnergy / e);
+    for (const ch of out) for (let i = 0; i < n; i++) ch[i] = ch[i]! * k;
   }
   return out;
 }
@@ -214,8 +252,15 @@ export class AudioSystem {
   private musicVolume = 0.5;
   private announcerVolume = 1;
   private musicBus: GainNode | null = null;
-  /** The shared room echo (a convolver into the master), for blasts under a roof: one for the app. */
-  private echoBus: AudioNode | null = null;
+  /** The room echoes (convolvers into the master), small and large: one each for the app (audio/roomEcho.ts). */
+  private readonly echoBus: Record<RoomSize, AudioNode | null> = { small: null, large: null };
+  /**
+   * Interiors (audio/roomEcho.ts): the echo a sound takes when its PlayOptions don't say, from its id and where it is
+   * (undefined: yours, at the listener); null for none. Set by the match (SessionAudio); null: no echo.
+   */
+  roomEcho: ((id: string, at: Vec3 | undefined) => RoomSize | null) | null = null;
+  /** Sounds sent to each room echo (tests, the e2e flow). */
+  readonly echoStats: Record<RoomSize, number> = { small: 0, large: 0 };
   private announcerBus: GainNode | null = null;
   /** The owner's announcer lines, decoded (audio/announcer.ts loads them, with a match: not in the menu's first JS). */
   readonly voice = new Map<VoiceLine, AudioBuffer>();
@@ -248,15 +293,17 @@ export class AudioSystem {
       this.announcerBus.gain.value = this.announcerVolume;
       this.announcerBus.connect(this.master);
       if (typeof this.ctx.createConvolver === 'function') {
-        const conv = this.ctx.createConvolver();
-        const [l, r] = echoImpulse(this.ctx.sampleRate);
-        const ir = this.ctx.createBuffer(2, l.length, this.ctx.sampleRate);
-        ir.copyToChannel(l, 0);
-        ir.copyToChannel(r, 1);
-        conv.normalize = false;
-        conv.buffer = ir;
-        conv.connect(this.master);
-        this.echoBus = conv;
+        for (const room of ['small', 'large'] as const) {
+          const conv = this.ctx.createConvolver();
+          const [l, r] = echoImpulse(this.ctx.sampleRate, undefined, room);
+          const ir = this.ctx.createBuffer(2, l.length, this.ctx.sampleRate);
+          ir.copyToChannel(l, 0);
+          ir.copyToChannel(r, 1);
+          conv.normalize = false;
+          conv.buffer = ir;
+          conv.connect(this.master);
+          this.echoBus[room] = conv;
+        }
       }
       void this.load();
       for (const f of this.unlockListeners.splice(0)) f();
@@ -519,11 +566,23 @@ export class AudioSystem {
     }
     tail.connect(opts.announcer && this.announcerBus ? this.announcerBus : master);
     let send: GainNode | null = null;
-    if (opts.echo && this.echoBus) {
+    let echo = opts.echo ?? 0;
+    let room: RoomSize = opts.room ?? 'small';
+    if (opts.echo === undefined && this.roomEcho && !opts.announcer) {
+      const share = echoShareOf(id);
+      const r = share > 0 ? this.roomEcho(id, at) : null;
+      if (r) {
+        room = r;
+        echo = ROOM.send[r] * share;
+      }
+    }
+    const bus = echo > 0 ? this.echoBus[room] : null;
+    if (bus) {
       send = ctx.createGain();
-      send.gain.value = Math.min(1, opts.echo);
+      send.gain.value = Math.min(1, echo);
       tail.connect(send);
-      send.connect(this.echoBus);
+      send.connect(bus);
+      this.echoStats[room]++;
     }
 
     const own = !at;

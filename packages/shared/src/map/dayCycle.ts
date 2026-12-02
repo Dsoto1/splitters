@@ -3,8 +3,11 @@ import { mapTimeOfDay, sunAt, timeOfDayApplies, wrapHours } from './timeOfDay.ts
 /**
  * The day cycle (owner, 2026-11-29: "play a long match at St. Jasper's and it go through entire day cycle in 24 mins";
  * docs/LOOK.md, "Day cycle"): the time of day moves while a match plays. A full day takes `minutes` real minutes
- * (24: one game hour a real minute). The map names a length (`MapDocument.dayCycle`, MapMaker's Map properties beside
- * Time of day; absent: off, the time fixed as before) and the host may play another or none (`MatchRules.dayCycle`).
+ * (24: one game hour a real minute). Every map cycles over 24 minutes unless its maker picks another length or Off
+ * (owner, 2026-12-01: "Maps can cycle by default to start"; `MapDocument.dayCycle`, MapMaker's Map properties beside
+ * Time of day: absent the default, 0 off, the time fixed) and the host may play another or none (`MatchRules.dayCycle`).
+ * Browser tests and other automated runs pin the default (`matchDayCycle`'s `pinDefault`), so pictures and timings
+ * don't drift; a map or a host that names a length still cycles there.
  *
  * The clock starts at the map's time of day (or, without one, the time its sky looks like) and runs on the match's own
  * tick, so every player works the same time out from the snapshots they already get: no extra traffic. The sun, the
@@ -16,8 +19,10 @@ import { mapTimeOfDay, sunAt, timeOfDayApplies, wrapHours } from './timeOfDay.ts
 
 /** The lengths MapMaker and the host offer (real minutes for a whole day). */
 export const DAY_CYCLE_LENGTHS = [12, 24, 48, 96] as const;
-/** The length offered first (the owner's 24 minutes: one game hour a real minute). */
+/** A map with no `dayCycle` cycles over this (the owner's 24 minutes: one game hour a real minute). */
 export const DEFAULT_DAY_CYCLE = 24;
+/** A map's or a host's "Off": the time fixed for the match (stored on the map, so it survives the default). */
+export const DAY_CYCLE_OFF = 0;
 /** The schema's bounds for a map's or a host's length (minutes). */
 export const DAY_CYCLE_MIN = 2;
 export const DAY_CYCLE_MAX = 240;
@@ -29,19 +34,28 @@ export function cleanDayCycle(v: unknown): number | null {
   return typeof v === 'number' && Number.isFinite(v) && v >= DAY_CYCLE_MIN && v <= DAY_CYCLE_MAX ? Math.round(v) : null;
 }
 
-/** The map's own day cycle in minutes (0: off, the time fixed for the match). */
+/** The map's own day cycle in minutes: its length, 0 for Off (the time fixed), DEFAULT_DAY_CYCLE when it names none. */
 export function mapDayCycle(map: { dayCycle?: number | undefined } | null | undefined): number {
-  return cleanDayCycle(map?.dayCycle) ?? 0;
+  const v = map?.dayCycle;
+  if (v === DAY_CYCLE_OFF) return 0;
+  return cleanDayCycle(v) ?? DEFAULT_DAY_CYCLE;
 }
 
 /**
  * The match's day cycle in minutes (0: off): the host's choice (`rules.dayCycle`: 0 off, a length) else the map's.
- * A starfield has no sun, so no cycle under it.
+ * A starfield has no sun, so no cycle under it. `pinDefault` (browser tests, perf runs, screenshot tools: the client's
+ * call) holds the time fixed when neither the host nor the map names a length, so their pictures and timings don't
+ * drift; a length the map or the host names (`&daycycle=N`) still cycles.
  */
-export function matchDayCycle(rules: { dayCycle?: number | undefined } | null | undefined, map: { dayCycle?: number | undefined; backdrop?: { sky?: string } | null } | null | undefined, sky?: string): number {
+export function matchDayCycle(rules: { dayCycle?: number | undefined } | null | undefined, map: { dayCycle?: number | undefined; backdrop?: { sky?: string } | null } | null | undefined, sky?: string, pinDefault = false): number {
   if (sky !== undefined && !timeOfDayApplies(sky)) return 0;
   const host = rules?.dayCycle;
-  if (host !== undefined) return host === 0 ? 0 : (cleanDayCycle(host) ?? mapDayCycle(map));
+  if (host !== undefined) {
+    if (host === 0) return 0;
+    const len = cleanDayCycle(host);
+    if (len !== null) return len;
+  }
+  if (pinDefault && map?.dayCycle === undefined) return 0;
   return mapDayCycle(map);
 }
 

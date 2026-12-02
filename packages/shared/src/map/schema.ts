@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { AMMO_RULES, HEADSHOT_RULES } from '../sim/combatRules.ts';
-import { AMBIENCE_IDS } from './ambience.ts';
+import { AMBIENCE_IDS, INDOOR_AMBIENCE_IDS } from './ambience.ts';
 import { BREAK_WALL_HEALTH, MAP_FORMAT, MAP_FORMAT_VERSION, MAP_MAX_ENTITIES, NPC_ROLES, SQUAD_ORDERS } from './mapKeys.ts';
 import { CEILINGS, CORNERS, EDGE_STYLES, FACADES, FLOOR_INSERTS, ROOM_LAYOUTS } from './tileOptions.ts';
 import { MAX_GROUNDS, MAX_TERRAIN_VERTS } from './terrain.ts';
@@ -1514,6 +1514,11 @@ export const MapDocument = z.object({
    * theme, sky and scenery (ambienceFor). Set in MapMaker's Map settings.
    */
   ambience: z.enum([...AMBIENCE_IDS, 'none']).optional(),
+  /**
+   * Its indoor bed (v59; map/ambience.ts): under a roof the outdoor bed fades down and this one fades in, or "none".
+   * Absent: none (the outdoor bed a third lower under a roof). Set in MapMaker's Map settings (Ambience → Indoors).
+   */
+  indoorAmbience: z.enum([...INDOOR_AMBIENCE_IDS, 'none']).optional(),
   /** Content packs this map needs, beyond the always-present core pack. */
   dependencies: z.array(z.object({ pack: ContentId, version: z.string().max(32) })).max(MAX_MAP_DEPENDENCIES).default([]),
   /**
@@ -1538,10 +1543,10 @@ export const MapDocument = z.object({
   timeOfDay: z.number().min(0).max(24).optional(),
   /**
    * The day cycle (map/dayCycle.ts): a whole day in this many real minutes, the clock starting at `timeOfDay` (or the
-   * hour the sky looks like). Absent: off, the time fixed for the match. The host may play another or none. No format
-   * bump: an older build drops it and plays the time fixed.
+   * hour the sky looks like). 0: Off, the time fixed for the match. Absent: the default, 24 minutes (owner,
+   * 2026-12-01). The host may play another or none. No format bump: an older build drops it and plays the time fixed.
    */
-  dayCycle: z.number().int().min(2).max(240).optional(),
+  dayCycle: z.union([z.literal(0), z.number().int().min(2).max(240)]).optional(),
   /** Weather (v34; map/weather.ts): rain or snow, wind, fog banks. The host may play another. Absent: clear. */
   weather: WeatherSchema.optional(),
 });
