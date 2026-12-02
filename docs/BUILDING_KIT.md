@@ -75,7 +75,7 @@ is still there; this says where each one is now.
 
 - **Camera to every build level**: the fly camera goes down to -72 m (it stopped at -12 m; levels go to -64 m).
 - **See-through ground, automatic**: the ground turns to glass on a level below it, and now also on a level whose floor
-  is under the ground where the pointer is, next to something built on that level (a storey dug into a hillside: the
+  is under the ground where the pointer is, over a cell built on that level (a storey dug into a hillside: the
   ground there over the floor by 1 m or more; open ground alone never turns it on). **View ▾ → See-through ground**: Automatic, Always or Off (MapMaker only). **[ ] ** size the clear circle round
   the pointer (2 to 30 m) whenever the ground is glass and no brush is in hand.
 - **Live stair headroom on the ghost**: a tile with a flight of steps (Stairs, Stairwell, the packs' stairs) is
