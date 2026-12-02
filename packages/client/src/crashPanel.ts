@@ -14,7 +14,7 @@ let open = false;
 const MAX_OFFERS = 3;
 
 /** The report as it would be sent (scrubbed, capped), from a break and the page's context. */
-export function buildReport(b: { kind: CrashKind; message: string; stack: string }, now = new Date(), ua = navigator.userAgent): CrashReport {
+export function buildReport(b: { kind: CrashKind; message: string; stack: string }, now = new Date(), ua = navigator.userAgent, touchPoints = navigator.maxTouchPoints ?? 0): CrashReport {
   // The player's own name (a signed-in username too) and clan tag, cut out wherever they appear.
   const front = (globalThis as unknown as { __front?: { name?: string; displayName?: string } }).__front;
   const words: string[] = [front?.name ?? '', front?.displayName ?? ''];
@@ -44,7 +44,8 @@ export function buildReport(b: { kind: CrashKind; message: string; stack: string
     mode: game ? crashContext.mode : null,
     screen: crashContext.screen,
     quality,
-    ...coarseAgent(ua),
+    // (An iPad's Safari says Macintosh: its touch points make it iPadOS.)
+    ...coarseAgent(ua, touchPoints),
     at: `${now.toISOString().slice(0, 16)}Z`,
   });
 }

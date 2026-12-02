@@ -95,7 +95,7 @@
     "core.shotgun": { "hasSight": "irons", "default": "irons", "allowed": ["irons", "reddot", "holo"] },
     "core.auto_shotgun": { "hasSight": "irons", "default": "irons", "allowed": ["irons", "reddot", "holo"] },
     "core.freeze_ray": { "hasSight": "irons", "default": "irons", "allowed": ["irons", "reddot", "holo"] },
-    "core.goo_gun": { "hasSight": "irons", "default": "irons", "allowed": ["irons", "reddot", "holo"] },
+    "core.goo_gun": { "hasSight": "irons", "default": "reddot", "allowed": ["reddot", "holo"] },
     "core.rifle": { "hasSight": "irons", "default": "irons", "allowed": ["irons", "reddot", "holo", "x2"] },
     "core.burst_rifle": { "hasSight": "irons", "default": "reddot", "allowed": ["reddot", "irons", "holo", "x2"] },
     "core.amarillo": {
@@ -109,7 +109,7 @@
     "core.laser_blaster": { "hasSight": "irons", "default": "irons", "allowed": ["irons", "reddot"] },
     "core.runebreaker": { "hasSight": "irons", "default": "irons", "allowed": ["irons", "reddot", "holo"] },
     "core.laser_rifle": { "hasSight": false, "default": "reddot", "allowed": ["reddot", "holo", "x2"] },
-    "core.bubble_blaster": { "hasSight": "irons", "default": "reddot", "allowed": ["reddot", "holo"] },
+    "core.bubble_blaster": { "hasSight": "irons", "default": "irons", "allowed": ["irons", "reddot", "holo"] },
     "core.singularity": {
       "hasSight": false,
       "default": "reddot",

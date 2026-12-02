@@ -55,9 +55,13 @@ export function buildPartsSection(app: EditorApp): HTMLElement {
   const ceiling = button('Add ceiling…', () => app.edits.addCeiling());
   ceiling.id = 'ed-add-ceiling';
   ceiling.title = 'A roof, skylight, beamed roof or vault over the selection: tiles take it as their Ceiling option, set pieces and blocks get it built at the top of their walls (one undo step)';
+  const up = button('Build up', () => app.edits.buildUp());
+  up.id = 'ed-build-up';
+  up.title = 'A storey over each selected room or tile on the level above: its walls and windows copied, doors as solid walls, its floor the ceiling below (one undo step; stairs, towers and buildings from a model can\'t take one)';
+  up.disabled = !app.selection.tiles.length;
   const buttons = document.createElement('div');
   buttons.className = 'buttons';
-  buttons.append(supports, ceiling);
+  buttons.append(supports, ceiling, up);
   box.append(small('Build'), buttons);
   return box;
 }

@@ -23,7 +23,7 @@ export const CRASH_SCREENS = ['menu', 'game', 'editor', 'designer', 'other'] as 
 export type CrashScreen = (typeof CRASH_SCREENS)[number];
 const QUALITIES = ['low', 'medium', 'high'] as const;
 const BROWSERS = ['Chrome', 'Edge', 'Firefox', 'Safari', 'Opera', 'Samsung', 'other'] as const;
-const SYSTEMS = ['Windows', 'macOS', 'Linux', 'ChromeOS', 'Android', 'iOS', 'other'] as const;
+const SYSTEMS = ['Windows', 'macOS', 'Linux', 'ChromeOS', 'Android', 'iOS', 'iPadOS', 'other'] as const;
 
 export interface CrashReport {
   v: 1;
@@ -57,8 +57,10 @@ export function scrubCrashText(text: string, privateWords: readonly string[] = [
   for (const w of privateWords) if (w && w.trim().length >= 2) s = s.split(w).join('[name]');
   return (
     s
-      // Emails first: Firefox writes frames as "fn@https://…", which isn't one.
-      .replace(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g, '[email]')
+      // Emails first: Firefox writes frames as "fn@https://…", which isn't one. Nor is a frame once its URL is cut to
+      // the file name ("fn@main-Ab12.js:3:9", Safari's and Firefox's frames; the hub scrubs the client's text again):
+      // an "address" whose last part is a script's extension is a frame, and stays.
+      .replace(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g, (m) => (/\.(?:[cm]?js|tsx?|jsx|wasm|html?)$/i.test(m) ? m : '[email]'))
       // Extension and other non-web scripts: not ours, and their IDs are per install.
       .replace(/\b(?:chrome|moz|safari|safari-web)-extension:\/\/[^\s)'"]*/gi, '[extension]')
       // URLs (any scheme with //, and blob:/data:) to their last path part: "https://x.y/assets/main-abc.js?v=1:3:9" → "main-abc.js:3:9".
@@ -83,21 +85,26 @@ function fileOf(url: string): string {
   return host + (m[2] ?? '');
 }
 
-/** The browser family and major version, and the OS family, from a user agent; nothing finer. */
-export function coarseAgent(ua: string): { browser: string; os: CrashReport['os'] } {
+/**
+ * The browser family and major version, and the OS family, from a user agent; nothing finer. An iPad's Safari says
+ * "Macintosh" (desktop mode): its touch points (`maxTouchPoints` over 1) tell it from a Mac, as iPadOS.
+ */
+export function coarseAgent(ua: string, maxTouchPoints = 0): { browser: string; os: CrashReport['os'] } {
   const os: CrashReport['os'] = /CrOS/.test(ua)
     ? 'ChromeOS'
     : /Android/.test(ua)
       ? 'Android'
-      : /iPhone|iPad|iPod/.test(ua)
-        ? 'iOS'
-        : /Windows/.test(ua)
-          ? 'Windows'
-          : /Mac OS X|Macintosh/.test(ua)
-            ? 'macOS'
-            : /Linux/.test(ua)
-              ? 'Linux'
-              : 'other';
+      : /iPad/.test(ua) || (/Macintosh/.test(ua) && maxTouchPoints > 1)
+        ? 'iPadOS'
+        : /iPhone|iPod/.test(ua)
+          ? 'iOS'
+          : /Windows/.test(ua)
+            ? 'Windows'
+            : /Mac OS X|Macintosh/.test(ua)
+              ? 'macOS'
+              : /Linux/.test(ua)
+                ? 'Linux'
+                : 'other';
   const pick: [RegExp, (typeof BROWSERS)[number]][] = [
     [/Edg(?:e|A|iOS)?\/(\d+)/, 'Edge'],
     [/OPR\/(\d+)/, 'Opera'],

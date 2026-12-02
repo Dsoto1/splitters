@@ -37,13 +37,15 @@ unless the page asks with `&crashpanel=1` (the `crashreport` flow). With no hub,
 | `map`, `mode` | in a match only: a suite map's ID, or `custom` for any other map (a player's own, a community map), and the mode |
 | `screen` | `menu`, `game`, `editor` (and `designer` from builds before the Character Designer was removed, 2026-11-25) |
 | `quality` | the graphics quality (`low`, `medium`, `high`) |
-| `browser`, `os` | the browser family and major version (`Chrome 131`) and the OS family (`Windows`): nothing finer |
+| `browser`, `os` | the browser family and major version (`Chrome 131`) and the OS family (`Windows`; `iPadOS` for an iPad, whose Safari says Macintosh but has touch points; a hub from before 2026-12-02 refuses it): nothing finer |
 | `at` | the time, to the minute |
 | `sig` | the signature: the kind, the message with numbers taken out, the first three frames' files and functions (no line numbers, no bundle hashes), FNV-1a |
 
 **Scrubbing**, on the player's machine before it is shown, and again on the hub: URLs and file paths cut to the file
 name with its line and column (`https://…/assets/session-Bx9z.js:120:44` → `session-Bx9z.js:120:44`), extension URLs to
-`[extension]`, `data:` URLs to `[data]`, emails to `[email]`, IPv4 and IPv6 addresses to `[ip]`, UUIDs (account IDs) to
+`[extension]`, `data:` URLs to `[data]`, emails to `[email]` (but not a stack frame cut to its file: `fn@main-Bx9z.js:3:9`,
+Safari's and Firefox's frames, keeps its function and file through both scrubs; an "address" ending in a script's
+extension, `.js`, `.mjs`, `.ts`, `.wasm`, `.html`, is a frame), IPv4 and IPv6 addresses to `[ip]`, UUIDs (account IDs) to
 `[id]`, runs of 32+ token-like characters (JWTs, keys) to `[token]`, and the player's own name and clan tag (the name
 shown on the menu, a signed-in username too) to `[name]`.
 

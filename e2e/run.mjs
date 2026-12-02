@@ -562,16 +562,23 @@ async function editorFlow(browser) {
   check(fromTest.id === id && fromTest.name === 'Draft Edit' && fromTest.editor && !fromTest.menu && !fromTest.test, `a reload during MapMaker's Test comes back to MapMaker with the map open (${JSON.stringify(fromTest)})`);
   // The crash-loop guard (docs/perf/2026-11-29-mapmaker-stjasper.md fix 1a): a session that ended in the middle of a
   // navigation check (Chrome's "Aw, Snap!" on St. Jasper's) reopens with the checks off and a calm notice whose button
-  // turns them back on. The mark a running check leaves is set by hand here, with no check running (a normal reload
-  // during one clears it).
-  await page.waitForFunction(() => !window.__editor.checks.navRunning, null, { timeout: T(60000) }).catch(() => {});
-  await page.evaluate((id) => localStorage.setItem('tiletrigger.editor.navCheck', JSON.stringify({ map: id, at: new Date().toISOString() })), id);
+  // turns them back on. The mark a crashed check leaves is written by hand as the reloaded page starts (a one-shot init
+  // script), not before the reload: the map's own check starts 0.9 s after it opens, and a check running as the page
+  // closes normally takes its mark away (pagehide), the hand-written one with it (docs/FLAKES.md, "Root-caused").
+  await page.addInitScript(() => {
+    const once = sessionStorage.getItem('e2e.navCrash');
+    if (!once) return;
+    sessionStorage.removeItem('e2e.navCrash');
+    localStorage.setItem('tiletrigger.editor.navCheck', JSON.stringify({ map: once, at: new Date().toISOString() }));
+  });
+  await page.evaluate((id) => sessionStorage.setItem('e2e.navCrash', id), id);
   await page.reload();
-  await page.waitForFunction((id) => window.__editor?.doc.metadata.id === id, id, { timeout: T(30000) }).catch(() => {});
+  await page.waitForFunction(() => window.__editor?.checks.navOff && !document.getElementById('ed-notice').hidden, null, { timeout: T(30000) }).catch(() => {});
   const safe = await page.evaluate(() => ({ off: window.__editor.checks.navOff, notice: !document.getElementById('ed-notice').hidden, text: document.getElementById('ed-notice-text').textContent, button: document.getElementById('ed-notice-act').textContent, issues: window.__editor.checks.navIssues.map((i) => i.code).join(), mark: localStorage.getItem('tiletrigger.editor.navCheck') }));
   check(safe.off && safe.notice && /checking navigation.*checks off/.test(safe.text) && safe.button === 'Turn navigation checks on' && safe.issues === 'nav.off' && safe.mark === null, `after a crash in a navigation check MapMaker reopens with the checks off and says so (${JSON.stringify(safe)})`);
-  await page.click('#ed-notice-act');
-  const backOn = await page.waitForFunction(() => !window.__editor.checks.navOff && document.getElementById('ed-notice').hidden && !window.__editor.checks.navIssues.some((i) => i.code === 'nav.off') && !window.__editor.checks.navRunning, null, { timeout: T(60000) }).then(() => true, () => false);
+  // (No notice: nothing to click, and the check below fails at once rather than a click waiting 90 s on a hidden button.)
+  if (safe.notice) await page.click('#ed-notice-act', { timeout: T(10000) });
+  const backOn = safe.notice && (await page.waitForFunction(() => !window.__editor.checks.navOff && document.getElementById('ed-notice').hidden && !window.__editor.checks.navIssues.some((i) => i.code === 'nav.off') && !window.__editor.checks.navRunning, null, { timeout: T(60000) }).then(() => true, () => false));
   check(backOn, "the notice's button turns navigation checks back on and the map is checked");
   // Coming in afresh (not a reload) still opens the blank starter map, the draft kept in Open….
   await page.goto(page.url());
@@ -2551,7 +2558,7 @@ async function editorLayoutChecks(browser) {
     paths: ['ed-tb-select', 'ed-tb-erase', 'ed-tb-paths', 'ed-tb-rotate', 'ed-tb-delete', 'ed-tb-keys', 'ed-tb-help', 'ed-tb-more'],
     test: ['ed-tb-select', 'ed-tb-bothints', 'ed-tb-measure', 'ed-tb-notes', 'ed-tb-plan', 'ed-maptest', 'ed-tb-keys', 'ed-tb-help', 'ed-tb-more'],
   };
-  const everyTool = ['select', 'place', 'erase', 'walls', 'paint', 'groundpaint', 'terrain', 'envbrush', 'paths', 'bothints', 'measure', 'notes', 'rotate', 'delete', 'mirror', 'mirror-dialog', 'duplicate', 'group', 'ungroup', 'supports', 'ceiling', 'history', 'plan', 'dress-all', 'settle-all', 'keys', 'help'].map((t) => `ed-tb-${t}`).concat('ed-maptest');
+  const everyTool = ['select', 'place', 'erase', 'walls', 'paint', 'groundpaint', 'terrain', 'envbrush', 'paths', 'bothints', 'measure', 'notes', 'rotate', 'delete', 'mirror', 'mirror-dialog', 'duplicate', 'group', 'ungroup', 'supports', 'ceiling', 'buildup', 'history', 'plan', 'dress-all', 'settle-all', 'keys', 'help'].map((t) => `ed-tb-${t}`).concat('ed-maptest');
   const bars = {};
   const menus = {};
   await page.keyboard.press('KeyV');
@@ -3354,6 +3361,147 @@ async function editortoolsFlow(browser) {
   await editorBuriedPickChecks(browser);
   await editorBelowGroundChecks(browser);
   await editorDoorFitChecks(browser);
+  await editorBuildUpChecks(browser);
+}
+
+/**
+ * Build up (owner's quick-fix pick 2026-12-02; shared editor/buildUp.ts): the owner's case, one Room on the ground
+ * with a door, windows and walls and no ceiling. On Level 1 the Walls tool over it says "Build up: add a storey over
+ * Room"; a click adds the storey (walls and windows copied, the door a solid wall; one undo step; the toast asks for a
+ * way up); then the Walls tool builds on the new storey's sides as on any tile: a window, then a wall.
+ * Screenshots with E2E_SHOTS (`editortools-buildup-*`): outside and inside, Level 0 and Level 1.
+ */
+async function editorBuildUpChecks(browser) {
+  const shots = process.env.E2E_SHOTS;
+  const context = await browser.newContext({ viewport: { width: 1400, height: 820 } });
+  const page = await context.newPage();
+  livePages.add(page);
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
+  const shot = (name) => (shots ? page.screenshot({ path: `${shots}/editortools-buildup-${name}.png` }).catch(() => {}) : Promise.resolve());
+  await page.goto(`${CLIENT}/?mode=editor&test=1`);
+  await page.waitForFunction(() => window.__editor, null, { timeout: T(60000) });
+  page.once('dialog', (d) => d.accept());
+  await newMap(page, 96);
+  const settle = () => frames(page, 3);
+  // The room at cell (2, 0): x 12..20, z -4..4. A doorway south, a glazed window east, twin windows west, a wall north.
+  await page.evaluate(() => {
+    const ed = window.__editor;
+    ed.history.execute('Place', {
+      kind: 'addTiles',
+      tiles: [{ id: 'bu_room', tile: 'core.room', x: 2, y: 0, z: 0, rotation: 0, edges: { '0,0,0:S': 'door', '0,0,0:E': 'window', '0,0,0:W': 'windows', '0,0,0:N': 'wall' }, glass: { '0,0,0:E': 'breakable' } }],
+    });
+    ed.setSelection({ tiles: [], entities: [] });
+  });
+  const look = (from, to) =>
+    page.evaluate(
+      ([f, t]) => {
+        const v = window.__editor.view;
+        v.camera.position.set(f[0], f[1], f[2]);
+        v.yaw = Math.atan2(t[0] - f[0], t[2] - f[2]);
+        v.pitch = Math.atan2(t[1] - f[1], Math.hypot(t[0] - f[0], t[2] - f[2]));
+        v.applyCamera();
+      },
+      [from, to],
+    );
+  const outside = () => look([34, 16, -22], [16, 3, 0]);
+  const inside = (y) => look([13, y + 1.7, -3], [19, y + 1.2, 3.5]);
+  await page.evaluate(() => window.__editor.setLevel(0, true));
+  await outside();
+  await settle();
+  await shot('level0-outside');
+  await inside(0);
+  await settle();
+  await shot('level0-inside');
+  // Level 1, the Walls tool, the pointer over the room's cell on Level 1's plane.
+  await page.evaluate(() => {
+    const ed = window.__editor;
+    ed.setLevel(1, true);
+    ed.setTool({ kind: 'edge', style: 'wall' });
+  });
+  await outside();
+  await settle();
+  const p = await page.evaluate(() => window.__editor.view.project({ x: 16, y: 4, z: 0 }));
+  const hover = async (q) => {
+    await page.mouse.move(q.x, q.y);
+    await settle();
+    return page.evaluate(() => ({ tip: document.getElementById('ed-tip')?.hidden ? '' : document.getElementById('ed-tip')?.textContent ?? '', status: document.getElementById('ed-target').textContent, up: window.__editor.buildUpHover?.below.id ?? null }));
+  };
+  const card = await hover(p);
+  await shot('level1-hover');
+  check(card.up === 'bu_room' && /Build up: add a storey over Room/.test(card.tip) && /Build up: add a storey over Room/.test(card.status), `on Level 1 the Walls tool over the room says "Build up: add a storey over Room" (${JSON.stringify(card)})`);
+  // The Place tool with a Room picked says the same there.
+  await page.evaluate(() => window.__editor.setTool({ kind: 'tile', tile: 'core.room' }));
+  const placeCard = await hover({ x: p.x + 1, y: p.y });
+  check(placeCard.up === 'bu_room' && /Build up: add a storey over Room/.test(placeCard.tip), `the Place tool with a Room says it too (${placeCard.tip})`);
+  await page.evaluate(() => window.__editor.setTool({ kind: 'edge', style: 'wall' }));
+  await hover(p);
+  const rev0 = await page.evaluate(() => window.__editor.history.revision);
+  await page.mouse.click(p.x, p.y);
+  await page.waitForFunction((r) => window.__editor.history.revision !== r, rev0, { timeout: T(5000) }).catch(() => {});
+  await settle();
+  const built = await page.evaluate(() => {
+    const ed = window.__editor;
+    const up = ed.doc.classicStructure.tiles.find((t) => t.z === 1);
+    return { up, n: ed.doc.classicStructure.tiles.filter((t) => t.x === 2 && t.y === 0).length, undo: ed.history.undoLabel, toast: document.getElementById('ed-toast')?.textContent ?? '' };
+  });
+  check(
+    built.n === 2 && built.up?.tile === 'core.room' && built.up.x === 2 && built.up.y === 0 && built.up.z === 1 && Object.entries({ '0,0,0:S': 'wall', '0,0,0:E': 'window', '0,0,0:W': 'windows', '0,0,0:N': 'wall' }).every(([k, v]) => built.up.edges?.[k] === v) && Object.keys(built.up.edges ?? {}).length === 4 && built.up.glass?.['0,0,0:E'] === 'breakable',
+    `a click builds a Room on Level 1 over it, walls and windows copied and the door a solid wall (${JSON.stringify(built.up)})`,
+  );
+  check(/Build up/.test(built.undo) && /No way up yet: add a stair or ladder \(Ways up\)/.test(built.toast), `one undo step, and the toast asks for a way up (${built.undo}; ${built.toast})`);
+  await outside();
+  await settle();
+  await shot('level1-outside');
+  // The Walls tool on the new storey's sides, from inside it: a window on the north wall, then the east window walled up.
+  await inside(4);
+  await page.evaluate(() => window.__editor.setTool({ kind: 'edge', style: 'window' }));
+  await settle();
+  const setSide = async (pt, side) => {
+    const q = await page.evaluate((pt) => window.__editor.view.project({ x: pt[0], y: pt[1], z: pt[2] }), pt);
+    await page.mouse.move(q.x, q.y);
+    await settle();
+    const edge = await page.evaluate(() => window.__editor.paint.hoverEdge);
+    await page.mouse.click(q.x, q.y);
+    await settle();
+    return { edge, now: await page.evaluate((side) => window.__editor.doc.classicStructure.tiles.find((t) => t.z === 1)?.edges?.[`0,0,0:${side}`] ?? null, side) };
+  };
+  const north = await setSide([17.5, 6.6, 3.8], 'N');
+  await shot('level1-inside-window');
+  await page.evaluate(() => window.__editor.setTool({ kind: 'edge', style: 'wall' }));
+  const east = await setSide([19.8, 7.4, 1], 'E');
+  check(north.edge?.cell?.join() === '2,0,1' && north.now === 'window', `the Walls tool builds a window on the new storey's north side (${JSON.stringify(north)})`);
+  check(east.edge?.cell?.join() === '2,0,1' && east.now === 'wall', `and walls up its east window (${JSON.stringify(east)})`);
+  await settle();
+  await shot('level1-inside');
+  await page.evaluate(() => window.__editor.setLevel(0, true));
+  await inside(0);
+  await settle();
+  await shot('level0-inside-after');
+  await outside();
+  await settle();
+  await shot('level0-outside-after');
+  // Every level shown (H): the storey on the room, and from inside the room its ceiling, the storey's floor.
+  await page.evaluate(() => window.__editor.setShowAll(true));
+  await outside();
+  await settle();
+  await shot('all-levels-outside');
+  await inside(0);
+  await settle();
+  await shot('all-levels-inside-ground');
+  // The selection menu offers Build up on the lower room; the storey above now taken, it says why.
+  await page.evaluate(() => {
+    const ed = window.__editor;
+    ed.setTool({ kind: 'select' });
+    ed.setSelection({ tiles: ['bu_room'], entities: [] }, true);
+    ed.edits.buildUp();
+  });
+  await settle();
+  const refusal = await page.evaluate(() => ({ toast: document.getElementById('ed-toast')?.textContent ?? '', n: window.__editor.doc.classicStructure.tiles.filter((t) => t.x === 2 && t.y === 0).length, button: !!document.getElementById('ed-build-up') }));
+  check(refusal.n === 2 && /Level 1 over Room is taken/.test(refusal.toast) && refusal.button, `Build up in the inspector's Build section; with Level 1 taken it says why and builds nothing (${JSON.stringify(refusal)})`);
+  check(errors.length === 0, `no page errors building up (${errors.join('; ')})`);
+  livePages.delete(page);
+  await context.close();
 }
 
 /**
@@ -6260,6 +6408,32 @@ async function offlineFlow(browser) {
     return { tile: Math.round(t[0].height), wide: Math.round(t[0].width), step: Math.round(t[perRow].top - t[0].top), gridBottom: Math.round(grid.bottom), infoTop: Math.round(info.top) };
   });
   check(Math.abs(charFit.tile - charFit.wide) <= 1 && charFit.step >= charFit.tile && charFit.gridBottom <= charFit.infoTop, `Character Select tiles are square, row under row, above the info panel (${JSON.stringify(charFit)})`);
+  // Every tile in view is what a click at its centre (and near its sides) hits, wide screens too (fix batch 2026-12-02:
+  // at 10 to a row the drag-to-turn zone, placed for the narrower panel, covered the 9th and 10th tiles).
+  const charHits = async () => {
+    await page.waitForFunction(() => { const s = document.querySelector('.char-spin'), g = document.querySelector('.char-grid'); return s && g && s.getBoundingClientRect().left >= g.getBoundingClientRect().right; }, null, { timeout: T(3000) }).catch(() => {});
+    return page.evaluate(() => {
+      const g = document.querySelector('.char-grid').getBoundingClientRect();
+      const tiles = [...document.querySelectorAll('.char-grid .char-tile')].map((t) => [t, t.getBoundingClientRect()]).filter(([, r]) => r.top >= g.top + 40 && r.bottom <= g.bottom - 4);
+      const missed = [];
+      for (const [t, r] of tiles) for (const fx of [0.1, 0.5, 0.9]) {
+        const hit = document.elementFromPoint(r.left + r.width * fx, r.top + r.height / 2);
+        if (!t.contains(hit)) missed.push(`${t.dataset.look}@${fx}:${hit?.className || hit?.tagName || 'nothing'}`);
+      }
+      return { tiles: tiles.length, missed };
+    });
+  };
+  const charsSize = page.viewportSize();
+  const hitBad = [];
+  let hitTiles = 0;
+  for (const size of [charsSize, { width: 2560, height: 1080 }, { width: 3440, height: 1440 }]) {
+    await page.setViewportSize(size);
+    const h = await charHits();
+    hitTiles += h.tiles;
+    if (h.tiles === 0 || h.missed.length) hitBad.push(`${size.width}x${size.height}: ${h.tiles} tiles, missed ${h.missed.slice(0, 4).join(', ')}`);
+  }
+  await page.setViewportSize(charsSize);
+  check(hitBad.length === 0, `every Character Select tile in view takes its click, 10-to-a-row wide screens too (${hitBad.join('; ') || `${hitTiles} tiles`})`);
   // Every built-in look ships its portrait: one drawn live blocks the page while it's read back (it held the grid for seconds).
   await page.waitForSelector('.char-grid:not(.loading)', { timeout: T(30000) });
   const liveTiles = await page.$$eval('.char-grid .char-tile.loading', (ts) => ts.map((t) => t.dataset.look));
@@ -16598,9 +16772,9 @@ async function gracefulEnd(page, end) {
 /**
  * Unlocks (owner, 2026-11-29: LittleBigPlanet-style; shared net/unlocks.ts), with the locks on (`&unlocks=1`: tests
  * have them off). A guest 25 XP short of level 3: Match Setup shows Pantry Raid as a locked card saying "Reach level
- * 3", the Armory the Bubble Blaster as a padlocked silhouette that can't go to the range, Character Select Kris
+ * 3", the Armory the Acid Blaster as a padlocked silhouette that can't go to the range, Character Select Kris
  * Kringleton with "Reach level 4" and no Choose. A Quick Play match takes them to level 3: the post-match screen's
- * Unlocked row brings in Pantry Raid and the Bubble Blaster as cards, calmly; afterwards both pickers have them open,
+ * Unlocked row brings in Pantry Raid and the Acid Blaster as cards, calmly; afterwards both pickers have them open,
  * and Kris Kringleton is still locked. The post-match screen with its cards fits a phone both ways, and so does a
  * locked card in Character Select. UNLOCKS_PICS=<dir>: pictures.
  */
@@ -16660,7 +16834,7 @@ async function unlocksFlow(browser) {
   if (pics) await page.screenshot({ path: `${pics}/unlocks-map-locked.png` });
   await menu();
   const arm0 = await armoryTile();
-  check(arm0.locked && arm0.badge === 'Reach level 3' && /brightness\(0\)/.test(arm0.silhouette) && arm0.tryDisabled && /Locked: Reach level 3/.test(arm0.tryText), `the Armory: the Bubble Blaster a padlocked silhouette, not to the range yet (${JSON.stringify(arm0)})`);
+  check(arm0.locked && arm0.badge === 'Reach level 3' && /brightness\(0\)/.test(arm0.silhouette) && arm0.tryDisabled && /Locked: Reach level 3/.test(arm0.tryText), `the Armory: the Acid Blaster a padlocked silhouette, not to the range yet (${JSON.stringify(arm0)})`);
   if (pics) await page.screenshot({ path: `${pics}/unlocks-armory-locked.png` });
   await menu();
   const ch0 = await santa();
@@ -16698,7 +16872,7 @@ async function unlocksFlow(browser) {
       return { cards: [...el.querySelectorAll('.mp-unlock')].map((c) => ({ key: c.dataset.key, text: c.textContent, shown: c.classList.contains('shown') })), calm: el.classList.contains('calm-cards'), ease: parseFloat(getComputedStyle(el.querySelector('.mp-unlock') ?? el).transitionDuration), level: el.querySelector('.mp-lvl')?.textContent };
     }, null, { timeout: T(40000) }).then((h) => h.jsonValue(), () => null);
     const keys = row?.cards.map((c) => c.key).join() ?? '';
-    check(!!row && row.level === 'Level 3' && keys === 'map:pantry_raid,weapon:core.bubble_blaster' && row.cards.every((c) => c.shown) && /New map\s*Pantry Raid/.test(row.cards[0].text), `the post-match screen's Unlocked row: Pantry Raid and the Bubble Blaster as cards (${JSON.stringify(row)})`);
+    check(!!row && row.level === 'Level 3' && keys === 'map:pantry_raid,weapon:core.bubble_blaster' && row.cards.every((c) => c.shown) && /New map\s*Pantry Raid/.test(row.cards[0].text), `the post-match screen's Unlocked row: Pantry Raid and the Acid Blaster as cards (${JSON.stringify(row)})`);
     check(!!row && row.calm && row.ease >= 1, `the cards come in calmly (Reduce flashing on by default: each eases in once over ${row?.ease} s)`);
     if (pics) await page.screenshot({ path: `${pics}/unlocks-postmatch-desktop.png` });
     for (const [w, h] of [[844, 390], [390, 844]]) {
@@ -16721,7 +16895,7 @@ async function unlocksFlow(browser) {
   check(!!card1 && !card1.locked && !card1.badge, `Match Setup: Pantry Raid is open now (${JSON.stringify(card1)})`);
   await menu();
   const arm1 = await armoryTile();
-  check(!arm1.locked && !arm1.tryDisabled && /Try it in the range/.test(arm1.tryText), `the Armory: the Bubble Blaster is open, to the range (${JSON.stringify(arm1)})`);
+  check(!arm1.locked && !arm1.tryDisabled && /Try it in the range/.test(arm1.tryText), `the Armory: the Acid Blaster is open, to the range (${JSON.stringify(arm1)})`);
   await menu();
   const ch1 = await santa();
   check(ch1.locked && ch1.badge === 'Reach level 4', `Kris Kringleton is still locked at level 3 (${JSON.stringify(ch1)})`);

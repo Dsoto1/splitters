@@ -1,4 +1,6 @@
 import {
+  buildUpPlacement,
+  buildUpTargetAt,
   checkNote,
   coreCatalog,
   coreThemes,
@@ -350,6 +352,13 @@ export class Hover {
       const point: [number, number, number] = [ray.origin.x + ray.dir.x * d, ray.origin.y + ray.dir.y * d, ray.origin.z + ray.dir.z * d];
       this.app.paint.hoverEdge = edgeTargetAt(this.app.doc, point, this.app.hoverFace.normal);
     }
+    // Build up: over an empty cell of this level whose storey below can take one, the Walls tool (when it isn't on a
+    // side of this level) and the Place tool with a Room add that storey instead.
+    this.app.buildUpHover = this.buildUpAt();
+    if (this.app.buildUpHover) {
+      this.app.paint.hoverEdge = null;
+      this.app.hoverFace = null;
+    }
     this.updateHover();
   }
 
@@ -403,6 +412,13 @@ export class Hover {
         title = g0 ? `Ground · ${groundWords(g0)}` : 'Ground';
         tone = 'pick';
         lines.push(`Click paints ${this.app.terrain.groundName(this.app.terrain.terrainMaterial)} · radius ${this.app.terrain.brushRadius} m`, 'Shift+drag: back to the base · Buildings stay as they are');
+      } else if (this.app.buildUpHover) {
+        // Build up (editor/buildUp.ts): a storey over the piece below, its walls and windows copied.
+        const { below, up } = this.app.buildUpHover;
+        const name = coreCatalog.get(below.tile)?.displayName ?? below.tile;
+        title = 'Build up';
+        tone = 'place';
+        lines.push(`Build up: add a storey over ${name}`, `${levelName(up.z)} · walls and windows copied from below, doors as walls`, 'Click to build');
       } else if (this.app.tool.kind === 'setpiece' && this.app.hoverCell && g) {
         // The set piece about to be placed: what it is, how it's turned and themed, and whether it fits (and why not).
         title = g.def.displayName;
@@ -573,6 +589,15 @@ export class Hover {
       this.app.view.setGhost(this.app.doc, null, null, 0, true);
       return;
     }
+    if (this.app.buildUpHover) {
+      const { below, up } = this.app.buildUpHover;
+      $('ed-target').textContent = `Build up: add a storey over ${coreCatalog.get(below.tile)?.displayName ?? below.tile} · click adds it on ${levelName(up.z)}, its walls and windows as below (doors become walls)`;
+      this.app.view.setFaceHighlight(null, null);
+      this.app.view.setHoverCell(this.app.doc, null);
+      this.app.view.setHeadroomMarks(null);
+      this.app.view.setGhost(this.app.doc, up.tile, [up.x, up.y, up.z], up.rotation, true, up);
+      return;
+    }
     if (this.app.tool.kind === 'edge') {
       const e = this.app.paint.hoverEdge;
       if (e) {
@@ -623,6 +648,25 @@ export class Hover {
       this.app.view.setGhost(this.app.doc, null, null, 0, true);
     }
   }
+
+  /** Build up's target under the pointer (shared editor/buildUp.ts), once per tool, cell and document version. */
+  buildUpAt(): { below: TilePlacement; up: TilePlacement } | null {
+    const tool = this.app.tool;
+    const cell = this.app.hoverCell;
+    if (!cell) return null;
+    const level = this.app.level;
+    if (tool.kind === 'edge') {
+      if (this.app.paint.hoverEdge && this.app.paint.hoverEdge.cell[2] === level) return null;
+    } else if (tool.kind !== 'tile' || coreCatalog.get(tool.tile)?.category !== 'Rooms') return null;
+    const at = `${cell[0]},${cell[1]},${level}:${this.app.history.revision}`;
+    if (this.buildUpCache?.at !== at) {
+      const below = buildUpTargetAt(this.app.doc, cell[0], cell[1], level, coreCatalog, this.app.placeLib);
+      const up = below && buildUpPlacement(this.app.doc, below, coreCatalog, this.app.placeLib);
+      this.buildUpCache = { at, value: below && up && !('error' in up) ? { below, up } : null };
+    }
+    return this.buildUpCache.value;
+  }
+  private buildUpCache: { at: string; value: { below: TilePlacement; up: TilePlacement } | null } | null = null;
 
   /**
    * Whether the tile tool's ghost fits, and why not (ghostWhy.ts): worked out once per tile, cell, turn and document

@@ -37,6 +37,9 @@ export class MapChecks {
   constructor(readonly app: EditorApp) {
     // A page closed or reloaded normally in the middle of a check is not a crash.
     window.addEventListener('pagehide', () => this.navBusy && clearNavCheck());
+    // A page kept in the back/forward cache comes back with its check still running: marked again, or a crash in it
+    // from here on would go unguarded.
+    window.addEventListener('pageshow', (e: PageTransitionEvent) => e.persisted && this.navBusy && this.navJob && markNavCheck(this.navJob.doc.metadata.id));
   }
 
   /**

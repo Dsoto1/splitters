@@ -2633,7 +2633,7 @@
    "id": "core.bubble_blaster",
    "def": {
     "id": "core.bubble_blaster",
-    "displayName": "Bubble Blaster",
+    "displayName": "Acid Blaster",
     "category": "special",
     "kind": "projectile",
     "slot": 6,
@@ -2676,16 +2676,16 @@
     "raiseTicks": 20,
     "botDesirability": 0.5,
     "view": {
-     "model": "guns/bubble_blaster_pink.glb",
+     "model": "guns/biohazard_goo_gun.glb",
      "fallback": "weapons/bubble_blaster.glb",
      "muzzleAt": [
       0,
-      0.05,
-      0.4
+      0.04,
+      0.42
      ],
      "held": {
-      "medium": "guns/bubble_blaster_pink.medium.glb",
-      "high": "guns/bubble_blaster_pink.high.glb"
+      "medium": "guns/biohazard_goo_gun.medium.glb",
+      "high": "guns/biohazard_goo_gun.high.glb"
      },
      "viewOffset": [
       0.21,
@@ -2698,17 +2698,17 @@
       "grip": [
        0,
        -0.04,
-       -0.05
+       -0.15
       ],
       "support": [
        0,
-       0.03,
-       0.2
+       -0.02,
+       0.12
       ],
       "shoulder": [
        0,
-       0.03,
-       -0.38
+       0.04,
+       -0.42
       ]
      },
      "sound": "fire.pulse.3",
@@ -2786,15 +2786,15 @@
     "spread": 0,
     "range": 120,
     "view": {
-     "model": "guns/biohazard_goo_gun.glb",
+     "model": "guns/bubble_blaster_pink.glb",
      "muzzleAt": [
       0,
-      0.04,
-      0.42
+      0.05,
+      0.4
      ],
      "held": {
-      "medium": "guns/biohazard_goo_gun.medium.glb",
-      "high": "guns/biohazard_goo_gun.high.glb"
+      "medium": "guns/bubble_blaster_pink.medium.glb",
+      "high": "guns/bubble_blaster_pink.high.glb"
      },
      "viewOffset": [
       0.21,
@@ -2807,17 +2807,17 @@
       "grip": [
        0,
        -0.04,
-       -0.15
+       -0.05
       ],
       "support": [
        0,
-       -0.02,
-       0.12
+       0.03,
+       0.2
       ],
       "shoulder": [
        0,
-       0.04,
-       -0.42
+       0.03,
+       -0.38
       ]
      },
      "fallback": "weapons/goo_gun.glb",

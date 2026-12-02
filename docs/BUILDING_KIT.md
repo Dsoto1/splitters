@@ -768,6 +768,34 @@ When a placement is refused, MapMaker says what is in the way (the piece and
 the level) and what to do instead: pick a free cell or another level, move or
 delete the piece, or, on a tall piece's empty upper storey, the floor above.
 
+### Build up: a storey over a piece (MapMaker)
+
+The owner's case (2026-12-02): one Room on the ground, its walls with windows and a door, no ceiling, no stair; on
+Level 1 the Walls tool had nothing to build on, since walls are a tile's cell sides. **Build up** adds that storey
+with the machinery there is (`editor/buildUp.ts`): on Level N, with nothing there at the pointer and a piece below
+whose top storey is Level N-1, the **Walls & Openings** tool (when the pointer isn't on a side of Level N) and the
+**Place** tool with a Room picked show the storey's ghost and "Build up: add a storey over <piece>"; a click adds it,
+one undo step. Selected pieces get the same from **Build up** in the selection menu, the inspector's Build section
+(beside Add supports… and Add ceiling…) and Ctrl+K.
+
+- **The storey** is the same tile (a plain Room over the Room variants), turned the same way, in the same family,
+  paint and corners, one level up over the piece's whole footprint. Its own floor is the room below's ceiling.
+- **Its sides** are copied from below where a side was chosen (on the piece or on its neighbour): walls and windows
+  as they are, with their glass; doorways, arches and other ways through become solid walls (a door 4 m up leads
+  nowhere); a two-storey style below (High wall, Grand arch) leaves the side open, since its wall already stands
+  there. Sides left on Auto stay Auto. Then the Walls tool edits them as on any tile.
+- **Refused**, saying why as the other refusals do: stairs, ramps, towers and lifts (their top storey is the way
+  up), pieces two or more storeys tall (their upper storeys are their own: Upper floors above), open ground (yards,
+  platforms), pieces without a floor of their own (tunnels, pits), buildings drawn from a model, and a piece whose
+  storey above is taken (the piece there named). A selection builds over the pieces that can and names the rest.
+- **No stair is built.** When no way up reaches the new storey (walking on its level through doorways to a stair's
+  top, or a ladder, jump pad, lift or zipline in or beside it) the toast says "No way up yet: add a stair or ladder
+  (Ways up)"; View ▾ → Walkable shows it cut off in orange. No map format number: it places ordinary tiles.
+
+Tested in `test/buildUp.test.ts` (the owner's room in every turn, sides as built, one undo step, a Long Room, a
+neighbour's choice, a High wall, the refusals, ways up) and the `editortools` e2e flow (the owner's case on Level 1,
+then a window and a wall on the new storey).
+
 ## City kit (Quaternius Downtown City MegaKit, 4/3 scale)
 
 The kit is scaled by 4/3 so its 3 m storeys are our 4 m levels and three of
