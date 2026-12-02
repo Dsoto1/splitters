@@ -78,7 +78,9 @@ order.** What was built, and where, is in "What's built" at the end; the open qu
    - The old localStorage library (`cs.maps.index`, `cs.map.<id>`) moves in once and is removed; if the move is
      refused it stays where it was and is tried again. Without IndexedDB, localStorage is used as before.
    - Open… lists, opens, **Duplicate**s (a new ID and a new identity), **Rename**s and deletes saved maps. Export and
-     Import (top bar) were already there. Unsaved drafts stay in localStorage (five at most).
+     Import (top bar) were already there. Unsaved drafts are in IndexedDB beside the library too since MapMaker phase 0
+     (ten maps' drafts; localStorage's `cs.editor.drafts` moved in once), and each map keeps its last ten saves
+     (Open… → **Versions…**; docs/UI.md).
 2. **Community map lobbies.**
    - Your saved maps are in Match setup under **Your maps** (`main.ts ownMaps`): host one online and it is listed as a
      Community map (that part was built before: a map outside the suite is listed with its map ID, version ID and

@@ -100,9 +100,8 @@ import { RotateRing } from './rotateRing.ts';
 import { RouteTool } from './routeTool.ts';
 import { SelectionEdits } from './selectionEdits.ts';
 import { SetPieceTools } from './setPieceTools.ts';
-import {
-  listDrafts
-} from './storage.ts';
+import { listDrafts } from './storage.ts';
+import { readDraftText as openDraftText } from '../localMaps.ts';
 import { SurfaceBoxes } from './surfaceBoxes.ts';
 import { TerrainTools } from './terrainTools.ts';
 import { TopBar } from './topBar.ts';
@@ -481,6 +480,8 @@ export class EditorApp {
     $('ed-reset-view').addEventListener('click', () => this.resetView());
     // Closing the tab mid-edit: keep the pending draft.
     window.addEventListener('pagehide', () => this.saving.autosaveTimer !== undefined && this.saving.flushDraft());
+    // The last session ended in the middle of a navigation check (a crash): open safely, checks off (navCheckGuard.ts).
+    this.checks.startGuard();
   }
 
   /**
@@ -1098,6 +1099,27 @@ export class EditorApp {
     this.host.startTest({ map: played.ok ? played.map : this.doc, botFill: fill, difficulty, ...(startAt ? { startAt } : {}), nav });
   }
 
+  /**
+   * A calm notice at the top that stays until answered (no flash, no red): its words, and a button that does `act`
+   * and closes it. One at a time; × closes it without acting.
+   */
+  notice(message: string, label: string, act: () => void): void {
+    const el = $('ed-notice');
+    $('ed-notice-text').textContent = message;
+    const b = $<HTMLButtonElement>('ed-notice-act');
+    b.textContent = label;
+    b.onclick = () => {
+      this.hideNotice();
+      act();
+    };
+    $('ed-notice-close').onclick = () => this.hideNotice();
+    el.hidden = false;
+  }
+
+  hideNotice(): void {
+    $('ed-notice').hidden = true;
+  }
+
   toast(message: string, error = false): void {
     const el = $('ed-toast');
     el.textContent = message;
@@ -1110,6 +1132,16 @@ export class EditorApp {
   // ---------------------------------------------------------------- the test surface
   // `window.__editor` (main.ts) is what the e2e flows and tools/content/build-palette-atlas.mjs drive and read; these
   // reach the parts that moved into their own modules.
+
+  /** The unsaved drafts' map ids, newest first (IndexedDB since MapMaker phase 0: the e2e flows read them here). */
+  draftIds(): string[] {
+    return listDrafts().map((d) => d.id);
+  }
+
+  /** A draft's stored text (its map document's JSON), or null. */
+  draftText(id: string): Promise<string | null> {
+    return openDraftText(id);
+  }
 
   get stroke(): TerrainTools['stroke'] {
     return this.terrain.stroke;

@@ -473,11 +473,18 @@
       <div id="ed-tip" hidden></div>
       <div id="ed-marquee" hidden></div>
       <div id="ed-toast"></div>
+      <div id="ed-notice" role="status" hidden><span id="ed-notice-text"></span><button id="ed-notice-act" type="button"></button><button id="ed-notice-close" type="button" aria-label="Dismiss">×</button></div>
       <div id="ed-logic" hidden></div>
       <dialog id="ed-open-dialog">
         <h2>Open map</h2>
         <ul id="ed-library"></ul>
         <form method="dialog"><button>Close</button></form>
+      </dialog>
+      <dialog id="ed-versions-dialog">
+        <h2 id="ed-versions-title">Versions</h2>
+        <p class="ed-note">Your last saves of this map (each Save keeps one; the oldest goes after ten). Restore brings one back as an edit: Undo takes it back, and nothing is saved until you Save.</p>
+        <ul id="ed-versions"></ul>
+        <button id="ed-versions-close" type="button">Close</button>
       </dialog>
       <dialog id="ed-new-dialog">
         <h2>New map</h2>

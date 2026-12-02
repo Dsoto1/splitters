@@ -68,6 +68,40 @@ export interface LowHeadroom {
   reach: number;
 }
 
+/** Recast's WebAssembly memory now (bytes): it grows as a build needs and never shrinks (the module's whole heap). */
+export const recastWasmBytes = (): number => {
+  try {
+    return (Raw.Module as unknown as { HEAPU8: Uint8Array }).HEAPU8.buffer.byteLength;
+  } catch {
+    return 0;
+  }
+};
+
+/**
+ * What the last generateSolo was given and what it cost (docs/perf/2026-11-29-mapmaker-stjasper.md fix 1b): the input's
+ * bounds and triangles, Recast's grid, and its WebAssembly memory before the build and after each big step.
+ */
+export interface SoloBuildReport {
+  triangles: number;
+  bbMin: [number, number, number];
+  bbMax: [number, number, number];
+  grid: { width: number; height: number };
+  /** Spans in the compact heightfield. */
+  spans: number;
+  wasm: { before: number; heightfield: number; compact: number; done: number };
+}
+let lastReport: SoloBuildReport | null = null;
+
+/**
+ * The most Recast cells (columns of the grid, x by z) one build takes: 16 M, an 800 × 800 m map at 0.2 m (the biggest
+ * shipped map, Iron Maw, is 5.8 M; St. Jasper's 3.0 M). Past it the build stops with an error instead of asking for
+ * gigabytes: a map's walls or ground reaching far outside it (a bounds bug) can't take a tab down (fix 1 of
+ * docs/perf/2026-11-29-mapmaker-stjasper.md). A heightfield costs Recast about 30 bytes a cell on St. Jasper's.
+ */
+export const MAX_NAV_CELLS = 16_000_000;
+/** The last build's report (null before any). */
+export const lastSoloReport = (): SoloBuildReport | null => lastReport;
+
 export interface SoloIntermediates {
   type: 'solo';
   buildContext: RecastBuildContext;
@@ -197,6 +231,8 @@ export function generateSolo(
   const trianglesArray = new TrianglesArray();
   trianglesArray.copy(indices as unknown as number[]);
   const { bbMin, bbMax } = boundingBox(positions, indices);
+  const report: SoloBuildReport = { triangles: numTriangles, bbMin, bbMax, grid: { width: 0, height: 0 }, spans: 0, wasm: { before: recastWasmBytes(), heightfield: 0, compact: 0, done: 0 } };
+  lastReport = report;
   const rcConfig = createRcConfig({ ...recastConfigDefaults, ...config });
   rcConfig.minRegionArea = rcConfig.minRegionArea * rcConfig.minRegionArea;
   rcConfig.mergeRegionArea = rcConfig.mergeRegionArea * rcConfig.mergeRegionArea;
@@ -205,6 +241,13 @@ export function generateSolo(
   const gridSize = calcGridSize(bbMin, bbMax, rcConfig.cs);
   rcConfig.width = gridSize.width;
   rcConfig.height = gridSize.height;
+  report.grid = { width: gridSize.width, height: gridSize.height };
+  if (gridSize.width * gridSize.height > MAX_NAV_CELLS) {
+    const m = (a: number) => Math.round(bbMax[a]! - bbMin[a]!);
+    verticesArray.destroy();
+    trianglesArray.destroy();
+    return fail(`the navmesh would be ${m(0)} × ${m(2)} m (${gridSize.width} × ${gridSize.height} cells), past the ${MAX_NAV_CELLS / 1e6} M cells one navmesh takes`);
+  }
   const heightfield = allocHeightfield();
   inter.heightfield = heightfield;
   if (!createHeightfield(buildContext, heightfield, rcConfig.width, rcConfig.height, bbMin, bbMax, rcConfig.cs, rcConfig.ch)) return fail('Could not create heightfield');
@@ -212,6 +255,7 @@ export function generateSolo(
   triangleAreasArray.resize(numTriangles);
   markWalkableTriangles(buildContext, rcConfig.walkableSlopeAngle, verticesArray, numVertices, trianglesArray, numTriangles, triangleAreasArray);
   if (!rasterizeTriangles(buildContext, verticesArray, numVertices, trianglesArray, triangleAreasArray, numTriangles, heightfield, rcConfig.walkableClimb)) return fail('Could not rasterize triangles');
+  report.wasm.heightfield = recastWasmBytes();
   triangleAreasArray.destroy();
   verticesArray.destroy();
   trianglesArray.destroy();
@@ -221,10 +265,13 @@ export function generateSolo(
   const chf = allocCompactHeightfield();
   inter.compactHeightfield = chf;
   if (!buildCompactHeightfield(buildContext, rcConfig.walkableHeight, rcConfig.walkableClimb, heightfield, chf)) return fail('Failed to build compact data');
-  if (!keepIntermediates) {
-    freeHeightfield(heightfield);
-    inter.heightfield = undefined;
-  }
+  report.wasm.compact = recastWasmBytes();
+  report.spans = chf.raw.get_spanCount();
+  // (The heightfield is done with once the compact one is made: freed now, kept or not, so the two never sit in
+  // Recast's memory beside the contours and polygons: the build's peak on a big map, fix 1 of
+  // docs/perf/2026-11-29-mapmaker-stjasper.md.)
+  freeHeightfield(heightfield);
+  inter.heightfield = undefined;
   if (!erodeWalkableArea(buildContext, rcConfig.walkableRadius, chf)) return fail('Failed to erode walkable area');
   const lowSpans = low ? markLow(chf, low) : 0;
   for (const c of carve) {
@@ -244,12 +291,11 @@ export function generateSolo(
   const polyMeshDetail = allocPolyMeshDetail();
   inter.polyMeshDetail = polyMeshDetail;
   if (!buildPolyMeshDetail(buildContext, polyMesh, chf, rcConfig.detailSampleDist, rcConfig.detailSampleMaxError, polyMeshDetail)) return fail('Failed to build detail mesh');
-  if (!keepIntermediates) {
-    freeCompactHeightfield(chf);
-    inter.compactHeightfield = undefined;
-    freeContourSet(contourSet);
-    inter.contourSet = undefined;
-  }
+  // (Only the polygon and detail meshes are kept: a build with links makes Detour's data again from them, nav/index.ts withLinks.)
+  freeCompactHeightfield(chf);
+  inter.compactHeightfield = undefined;
+  freeContourSet(contourSet);
+  inter.contourSet = undefined;
   for (let i = 0; i < polyMesh.npolys(); i++) {
     if (polyMesh.areas(i) === Recast.RC_WALKABLE_AREA) polyMesh.setAreas(i, 0);
     const a = polyMesh.areas(i);
@@ -268,6 +314,7 @@ export function generateSolo(
   const created = createNavMeshData(params);
   if (!created.success) return fail('Failed to create Detour navmesh data');
   cleanup();
+  report.wasm.done = recastWasmBytes();
   const navMesh = new NavMesh();
   if (!navMesh.initSolo(created.navMeshData)) {
     created.navMeshData.destroy();

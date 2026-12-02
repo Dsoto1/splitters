@@ -1,16 +1,28 @@
 import { SetPieceLookDef, loadMap, newId, parseSetPiece, playableModes, serializeMap, stampMapRelease, type MapDocument, type SetPieceDefinition, type ValidationIssue } from '@tiletrigger/shared';
-import { deleteLocalMap, hasLocalMap, listLocalMaps, readLocalMap, writeLocalMap, type LocalMapEntry } from '../localMaps.ts';
+import {
+  deleteDraft,
+  deleteLocalMap,
+  hasLocalMap,
+  listDraftEntries,
+  listLocalMaps,
+  listVersions,
+  readDraftText,
+  readLocalMap,
+  readVersionText,
+  writeDraftText,
+  writeLocalMap,
+  writeLocalMapVersion,
+  type DraftEntry,
+  type LocalMapEntry,
+  type VersionEntry,
+} from '../localMaps.ts';
 
 /**
- * Local map storage. Saved maps are in IndexedDB (../localMaps.ts: as many as
- * the disk allows); unsaved drafts stay in localStorage (a few). Browser storage
+ * Local map storage. Saved maps, their last saves (versions) and unsaved drafts
+ * are in IndexedDB (../localMaps.ts: as many as the disk allows). Browser storage
  * can be missing or cleared (private windows), so every call is guarded and
  * Export/Import to files stays the durable path (docs/COMMUNITY_MAPS.md).
  */
-/** The single rolling autosave used before drafts; read once and moved into the drafts. */
-const AUTOSAVE_KEY = 'cs.editor.autosave';
-const DRAFTS_KEY = 'cs.editor.drafts';
-
 /** A saved map as Open… lists it. */
 export type LibraryEntry = LocalMapEntry;
 
@@ -32,64 +44,46 @@ function set(key: string, value: string): boolean {
 }
 
 /**
- * Unsaved drafts: the rolling autosave, one per map, written only while a map
- * has unsaved changes. MapMaker always opens on a blank starter; drafts are
- * offered in Open… rather than restored automatically.
+ * Unsaved drafts: the rolling autosave, one per map, written only while a map has unsaved changes (in IndexedDB with
+ * the library: ../localMaps.ts). MapMaker always opens on a blank starter; drafts are offered in Open… rather than
+ * restored automatically. The list reads no file: a draft's map is read when it is opened.
  */
-export interface Draft {
-  map: MapDocument;
-  savedAt: string;
-}
+export type Draft = DraftEntry;
 
-const MAX_DRAFTS = 5;
-
-function storedDrafts(): { map: unknown; savedAt: string }[] {
-  try {
-    const list = JSON.parse(get(DRAFTS_KEY) ?? '[]') as { map: unknown; savedAt: string }[];
-    return Array.isArray(list) ? list : [];
-  } catch {
-    return [];
-  }
-}
-
-/** Valid drafts, newest first. The old single autosave (before drafts) is moved in as a draft once. */
+/** Drafts, newest first. */
 export function listDrafts(): Draft[] {
-  const legacy = get(AUTOSAVE_KEY);
-  if (legacy) {
-    try {
-      const parsed = JSON.parse(legacy) as { map: unknown; savedAt: string };
-      const r = loadMap(parsed.map, undefined, { forEditing: true, openWithErrors: true });
-      if (r.ok && !storedDrafts().some((d) => (d.map as MapDocument)?.metadata?.id === r.map.metadata.id)) {
-        set(DRAFTS_KEY, JSON.stringify([{ map: r.map, savedAt: parsed.savedAt }, ...storedDrafts()].slice(0, MAX_DRAFTS)));
-      }
-    } catch {
-      /* unreadable: drop it */
-    }
-    try {
-      localStorage.removeItem(AUTOSAVE_KEY);
-    } catch {
-      /* storage unavailable */
-    }
-  }
-  const out: Draft[] = [];
-  for (const d of storedDrafts()) {
-    const r = loadMap(d.map, undefined, { forEditing: true, openWithErrors: true });
-    if (r.ok) out.push({ map: r.map, savedAt: d.savedAt });
-  }
-  return out.sort((a, b) => b.savedAt.localeCompare(a.savedAt));
+  return listDraftEntries();
 }
 
-/** Keep this map's unsaved changes as its draft (replacing its older draft; the oldest drafts fall off). */
-export function writeDraft(map: MapDocument): boolean {
-  const rest = storedDrafts().filter((d) => (d.map as MapDocument)?.metadata?.id !== map.metadata.id);
-  return set(DRAFTS_KEY, JSON.stringify([{ map, savedAt: new Date().toISOString() }, ...rest].slice(0, MAX_DRAFTS)));
+/** A draft's map (read as untrusted data: one that no longer loads is null). */
+export async function openDraft(id: string): Promise<MapDocument | null> {
+  const text = await readDraftText(id);
+  if (!text) return null;
+  const r = loadMap(text, undefined, { forEditing: true, openWithErrors: true });
+  return r.ok ? r.map : null;
+}
+
+/** Keep this map's unsaved changes as its draft (replacing its older draft). Resolves false when storage refused it. */
+export function writeDraft(map: MapDocument): Promise<boolean> {
+  return writeDraftText(map.metadata.id, map.metadata.name, JSON.stringify(map));
 }
 
 /** Drop a map's draft (it was saved, or its changes were discarded on purpose). */
-export function clearDraft(id: string): void {
-  const list = storedDrafts();
-  const rest = list.filter((d) => (d.map as MapDocument)?.metadata?.id !== id);
-  if (rest.length !== list.length) set(DRAFTS_KEY, JSON.stringify(rest));
+export function clearDraft(id: string): Promise<void> {
+  return deleteDraft(id);
+}
+
+/** A saved map's kept versions (its last saves), newest first. */
+export function mapVersions(id: string): VersionEntry[] {
+  return listVersions(id);
+}
+
+/** A version's map, or null (gone, or no longer loads). */
+export async function openVersion(key: string): Promise<MapDocument | null> {
+  const text = await readVersionText(key);
+  if (!text) return null;
+  const r = loadMap(text, undefined, { forEditing: true, openWithErrors: true });
+  return r.ok ? r.map : null;
 }
 
 /** Whether this map has been saved to the local library. */
@@ -102,12 +96,15 @@ export function listLibrary(): LibraryEntry[] {
   return listLocalMaps();
 }
 
-/** Save to the local library, stamping updatedAt. Resolves to the stored document, or null if storage refused it. */
-export async function saveToLibrary(map: MapDocument): Promise<MapDocument | null> {
+/**
+ * Save to the local library, stamping updatedAt. Resolves to the stored document, or null if storage refused it.
+ * `version`: also kept as one of the map's versions (MapMaker's Save; Open… → Versions…).
+ */
+export async function saveToLibrary(map: MapDocument, version = false): Promise<MapDocument | null> {
   const stamped: MapDocument = { ...map, metadata: { ...map.metadata, updatedAt: new Date().toISOString() } };
   const m = stamped.metadata;
   const entry: LocalMapEntry = { id: m.id, name: m.name, updatedAt: m.updatedAt, description: m.description, author: m.author, recommendedPlayers: m.recommendedPlayers, modes: playableModes(stamped) };
-  return (await writeLocalMap(entry, serializeMap(stamped))) ? stamped : null;
+  return (await (version ? writeLocalMapVersion : writeLocalMap)(entry, serializeMap(stamped))) ? stamped : null;
 }
 
 /** A saved map: as played, or `forEditing` (MapMaker: paths kept out of the ground, see loadMap). */
