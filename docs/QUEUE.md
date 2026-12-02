@@ -58,6 +58,7 @@ Everything else keeps its place below these.
 
 ## Ready to land
 (`branch · green sha · run`; the next train takes them all in this order)
+- `wip/chars-1201c` · 8d63dd074 · 46790111054 (the owner's second Character Manager save of 2026-12-01: portrait framing for 233 characters, Chesta, Swisha Sweets, Fishy Fred large; the three bosses draw as themselves; framings load lazily, out of the menu's first JS)
 
 
 (Landed today and earlier: see "Done (last week)".)

@@ -11,6 +11,7 @@
   "nameTheme": "townsfolk",
   "bio": "Lit up the world on alternating current. Lights you up on the same.",
   "body": "male",
+  "portrait": { "yaw": 12, "pitch": -20.4, "distance": 1.323, "offset": [0.003, -0.03, 0], "pose": "idle" },
   "notes": "New 2026-11-28 (owner, 2026-11-28: a real person in Historical's famous-people block, by his real name; after Abraham Lincoln by birth). Drive intake (\"TeslaRigged\", as Meshy names the download; Drive 1Ko-3Jt0O-4pgkYZszVo-7JonikHUYRTO; rigged and animated on Meshy: Mixamo joint names read as Meshy's; its clips are not used, the hands are fitted by hands.mjs). Bio is ours. Licence: Meshy, owned: the owner's own Meshy model (owner, 2026-11-27: \"all made by the owner in Meshy\"; standing rule since 2026-11-22).",
   "source": {
     "license": "owned",

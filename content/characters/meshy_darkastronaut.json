@@ -11,6 +11,7 @@
   "nameTheme": "soldier",
   "bio": "Came back from the far side of the Moon with a new suit, a purple glow and no explanation.",
   "body": "male",
+  "portrait": { "yaw": 14.6, "pitch": 0.5, "distance": 1.428, "offset": [0, -0.035, 0], "pose": "idle" },
   "notes": "New model 2026-11-26 (owner: the two astronaut uploads replace the three astronauts; the future one is Starfarer's; id, name and place kept). Its model until 2026-11-26 (a Meshy Community CC0 model \"a meticulously detailed astronaut with a\") no longer ships. Drive intake of 2026-11-26 (\"Future Astronaut Rigged\", as Meshy names the download; rigged and animated on Meshy: Mixamo joint names read as Meshy's; its clips are not used, the hands are fitted by hands.mjs). Licence: Meshy, owned: the owner's own Meshy model (owner, 2026-11-26: the uploads are the owner's own Meshy creations, \"Meshy, owned\"; standing rule since 2026-11-22).",
   "source": {
     "license": "owned",

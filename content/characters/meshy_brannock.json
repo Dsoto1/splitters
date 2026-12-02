@@ -10,6 +10,7 @@
   "nameTheme": "knight",
   "bio": "Swore an oath to defend the realm. The realm is now a deathmatch arena; the oath still holds.",
   "body": "male",
+  "portrait": { "yaw": 10.5, "pitch": -10, "distance": 1.169, "offset": [0, -0.02, 0], "pose": "idle" },
   "notes": "Downloaded by hand (owner, 2026-10-29) as an unrigged textured GLB; rigged by Meshy's rigging API (source.modelUrl \"upload\", the download sent as a data URI). Queue note: knight. MapMaker only since 2026-11-26 (owner: \"npc options in map maker and not playable as characters\"; `npcOnly`): placed as a figure or a map's own bot, off Character Select, automatic picks, bot types and Roulette.",
   "source": {
     "license": "CC0",

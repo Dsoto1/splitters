@@ -12,6 +12,7 @@
   "bio": "Four score and seven rounds ago. Has never told a lie about a headshot.",
   "body": "male",
   "size": "large",
+  "portrait": { "yaw": 10.8, "pitch": -15.4, "distance": 1.259, "offset": [-0.006, -0.046, 0], "pose": "idle" },
   "notes": "New model 2026-11-26 (owner's 11-26 batch: replaced in place, id, name and place kept). Honest Abe's model until 2026-11-26 (a Meshy Community CC0 model \"Abraham Lincoln with All Animations\") no longer ships (retired characters are removed, owner 2026-11-26). Drive intake of 2026-11-26 (\"AbeLincolnRigged\", as Meshy names the download; rigged and animated on Meshy: Mixamo joint names read as Meshy's; its clips are not used, the hands are fitted by hands.mjs). Licence: Meshy, owned: the owner's own Meshy model (owner, 2026-11-26: the batch is the owner's own Meshy creations, \"Meshy, owned\"; standing rule since 2026-11-22).",
   "source": {
     "license": "owned",

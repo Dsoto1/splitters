@@ -111,7 +111,8 @@ describe('portrait framing: applying it', () => {
     expect(r.written).toEqual([]);
     expect(manifestText('meshy_abe')).toBe(before);
     // A manifest edited by hand with a bad framing is caught by the manifest check too.
-    writeFileSync(join(root, 'content/characters/meshy_abe.json'), before.replace('"bio"', '"portrait": { "yaw": 0 },\n  "bio"'));
+    // (Parsed and written back: the manifest may already carry the owner's framing.)
+    writeFileSync(join(root, 'content/characters/meshy_abe.json'), `${JSON.stringify({ ...JSON.parse(before), portrait: { yaw: 0 } }, null, 2)}\n`);
     expect(apply({ 'core.abe': { name: 'Honest Abe' } }).problems.join()).toMatch(/after the edits.*portrait/);
   });
 });

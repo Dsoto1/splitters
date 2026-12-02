@@ -10,6 +10,8 @@
   "nameTheme": "critter",
   "bio": "Walked out of the river in a brass diving suit. Nobody has told him fish can breathe down there.",
   "body": "male",
+  "size": "large",
+  "portrait": { "yaw": 5.5, "pitch": -8, "distance": 1.386, "offset": [0.012, -0.079, 0], "pose": "idle" },
   "notes": "New model 2026-11-26 (owner: \"Fishy Fred gets the scuba fish\"; id and place kept, the name and bio fitted to it). The model before no longer ships. Drive intake of 2026-11-26 (\"bass diver 3d\", as Meshy names the download; rigged and animated on Meshy: Mixamo joint names read as Meshy's; its clips are not used, the hands are fitted by hands.mjs). Licence: Meshy, owned: the owner's own Meshy model (owner, 2026-11-26; standing rule since 2026-11-22).",
   "source": {
     "license": "owned",

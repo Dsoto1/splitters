@@ -11,6 +11,7 @@
   "nameTheme": "soldier",
   "bio": "Can fly anything with wings, and a few things without.",
   "body": "female",
+  "portrait": { "yaw": 5.7, "pitch": -14.9, "distance": 1.645, "offset": [0.002, -0.047, 0], "pose": "idle" },
   "notes": "Drive intake of 2026-11-25 (\"crew pilot v2 rigged\", as Meshy names the download; rigged and animated on Meshy: Mixamo joint names read as Meshy's; its clips are not used, the hands are fitted by hands.mjs). Name and bio are ours (the owner can rename it). Chrono Crew (owner, 2026-11-25: one of the two new members that bring the team to 14). Licence: Meshy, owned: the owner's own Meshy model (standing rule: characters from the owner's Drive are their own Meshy creations, owner 2026-11-22).",
   "source": {
     "license": "owned",

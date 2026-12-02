@@ -10,6 +10,7 @@
   "nameTheme": "wizard",
   "bio": "Reads the stars, then reads you your rights.",
   "body": "male",
+  "portrait": { "yaw": 14.6, "pitch": -18, "distance": 1.006, "offset": [0, -0.075, 0], "pose": "idle" },
   "notes": "New 2026-11-26 (owner's 11-26 batch). Drive intake of 2026-11-26 (\"TS2 Wizard Rigged\", as Meshy names the download; rigged and animated on Meshy: Mixamo joint names read as Meshy's; its clips are not used, the hands are fitted by hands.mjs). Name and bio are ours (the owner can rename it). Licence: Meshy, owned: the owner's own Meshy model (owner, 2026-11-26: the batch is the owner's own Meshy creations, \"Meshy, owned\"; standing rule since 2026-11-22).",
   "source": {
     "license": "owned",

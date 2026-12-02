@@ -11,6 +11,7 @@
   "nameTheme": "barbarian",
   "bio": "Runs all day, fights all night, and still beats you back to camp.",
   "body": "male",
+  "portrait": { "yaw": 9.8, "pitch": -8.3, "distance": 1.58, "offset": [0.002, -0.038, 0], "pose": "idle" },
   "notes": "New 2026-11-26 (owner's 11-26 batch). Drive intake of 2026-11-26 (\"zulu warrior rigged\", as Meshy names the download; rigged and animated on Meshy: Mixamo joint names read as Meshy's; its clips are not used, the hands are fitted by hands.mjs). Name and bio are ours (the owner can rename it). Licence: Meshy, owned: the owner's own Meshy model (owner, 2026-11-26: the batch is the owner's own Meshy creations, \"Meshy, owned\"; standing rule since 2026-11-22).",
   "source": {
     "license": "owned",

@@ -12,6 +12,7 @@
   "bio": "What waits in the gap between seconds. Provisional name.",
   "body": "male",
   "size": "large",
+  "portrait": { "yaw": 7, "pitch": -8.5, "distance": 1.428, "offset": [0, -0.03, 0], "pose": "idle" },
   "notes": "Drive intake of 2026-11-25 (\"boss void rift entity rigged\", as Meshy names the download; rigged and animated on Meshy: Mixamo joint names read as Meshy's; its clips are not used, the hands are fitted by hands.mjs). Name and bio are ours (the owner can rename it). A Chrono Crew story boss (owner, 2026-11-25): built but out of play for now (NPC-only, and no NPC role names it, so it is never a player's, a bot's, a random or a Roulette pick); the name is provisional (docs/STORY_CAMPAIGN.md, \"Bosses\"). Licence: Meshy, owned: the owner's own Meshy model (standing rule: characters from the owner's Drive are their own Meshy creations, owner 2026-11-22).",
   "source": {
     "license": "owned",

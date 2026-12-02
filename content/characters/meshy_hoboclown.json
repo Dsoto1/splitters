@@ -10,6 +10,7 @@
   "nameTheme": "townsfolk",
   "bio": "Twenty years of birthday parties, three of them paid. Today he is working for tips.",
   "body": "male",
+  "portrait": { "yaw": 5.4, "pitch": -7.3, "distance": 1.452, "offset": [-0.003, -0.089, 0], "pose": "idle" },
   "notes": "Drive intake of 2026-11-05 (\"hobo bozo clown tpose\", 2026-11-04; rigged and animated on Meshy: an \"All Animations\" export with Mixamo joint names, read as Meshy's; its Walking and Running clips and finger joints are not used: the rig's clips and the shared clip set drive it, hands.mjs fits the hands). White gloves. Display name a placeholder for the owner (\"Bozo\" was suggested; Bozo the Clown is a trademark, so the roster says Patches until the owner picks). Licence: Meshy Community, CC0 per the owner (2026-11-05: most of this intake is community, not owned); author and post URL pending from the owner (HANDOFF.md).",
   "source": {
     "license": "CC0",

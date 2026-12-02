@@ -195,10 +195,11 @@ describe("Character Select's groups", () => {
     // The famous real people by their real names (owner, 2026-11-28).
     expect(famous.map((id) => getLook(id).name)).toEqual(['Genghis Khan', 'Julius Caesar', 'George Washington', 'Benjamin Franklin', 'Abraham Lincoln', 'Nikola Tesla', 'Theodore Roosevelt', 'Winston Churchill', 'George S. Patton', 'Albert Einstein']);
     expect(getLook('core.shaka').name).toBe('Shaka Mpande');
-    // The vikings first, Lt. Percival Thornbury (the Royal Engineers officer) last (the save of 2026-12-01); every Historical character in the row's own list.
+    // The vikings first (the save of 2026-12-01); the famous real people last, Albert Einstein at the end, Lt. Percival Thornbury after Themba Ironspear (the second save of 2026-12-01); every Historical character in the row's own list.
     const pickable = historical.filter((id) => PICKABLE_LOOKS.some((l) => l.id === id));
     expect(pickable[0]).toBe('core.vikingf');
-    expect(pickable.at(-1)).toBe('core.royalengineer');
+    expect(pickable.at(-1)).toBe('core.einstein');
+    expect(pickable[pickable.indexOf('core.zuluwarrior') + 1]).toBe('core.royalengineer');
     // Historical stays next to Legends (owner, 2026-11-27), now before it: …, Historical, Legends, Otherworldly, Horrors (2026-11-29).
     expect(sections.findIndex((s) => s.id === 'legends')).toBe(sections.findIndex((s) => s.id === 'historical') + 1);
   });
