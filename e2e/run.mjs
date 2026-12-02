@@ -6203,6 +6203,32 @@ async function offlineFlow(browser) {
     return { tile: Math.round(t[0].height), wide: Math.round(t[0].width), step: Math.round(t[perRow].top - t[0].top), gridBottom: Math.round(grid.bottom), infoTop: Math.round(info.top) };
   });
   check(Math.abs(charFit.tile - charFit.wide) <= 1 && charFit.step >= charFit.tile && charFit.gridBottom <= charFit.infoTop, `Character Select tiles are square, row under row, above the info panel (${JSON.stringify(charFit)})`);
+  // Every tile in view is what a click at its centre (and near its sides) hits, wide screens too (fix batch 2026-12-02:
+  // at 10 to a row the drag-to-turn zone, placed for the narrower panel, covered the 9th and 10th tiles).
+  const charHits = async () => {
+    await page.waitForFunction(() => { const s = document.querySelector('.char-spin'), g = document.querySelector('.char-grid'); return s && g && s.getBoundingClientRect().left >= g.getBoundingClientRect().right; }, null, { timeout: T(3000) }).catch(() => {});
+    return page.evaluate(() => {
+      const g = document.querySelector('.char-grid').getBoundingClientRect();
+      const tiles = [...document.querySelectorAll('.char-grid .char-tile')].map((t) => [t, t.getBoundingClientRect()]).filter(([, r]) => r.top >= g.top + 40 && r.bottom <= g.bottom - 4);
+      const missed = [];
+      for (const [t, r] of tiles) for (const fx of [0.1, 0.5, 0.9]) {
+        const hit = document.elementFromPoint(r.left + r.width * fx, r.top + r.height / 2);
+        if (!t.contains(hit)) missed.push(`${t.dataset.look}@${fx}:${hit?.className || hit?.tagName || 'nothing'}`);
+      }
+      return { tiles: tiles.length, missed };
+    });
+  };
+  const charsSize = page.viewportSize();
+  const hitBad = [];
+  let hitTiles = 0;
+  for (const size of [charsSize, { width: 2560, height: 1080 }, { width: 3440, height: 1440 }]) {
+    await page.setViewportSize(size);
+    const h = await charHits();
+    hitTiles += h.tiles;
+    if (h.tiles === 0 || h.missed.length) hitBad.push(`${size.width}x${size.height}: ${h.tiles} tiles, missed ${h.missed.slice(0, 4).join(', ')}`);
+  }
+  await page.setViewportSize(charsSize);
+  check(hitBad.length === 0, `every Character Select tile in view takes its click, 10-to-a-row wide screens too (${hitBad.join('; ') || `${hitTiles} tiles`})`);
   // Every built-in look ships its portrait: one drawn live blocks the page while it's read back (it held the grid for seconds).
   await page.waitForSelector('.char-grid:not(.loading)', { timeout: T(30000) });
   const liveTiles = await page.$$eval('.char-grid .char-tile.loading', (ts) => ts.map((t) => t.dataset.look));
