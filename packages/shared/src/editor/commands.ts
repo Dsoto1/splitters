@@ -63,7 +63,7 @@ export type EditCommand =
   | { kind: 'setTimeOfDay'; before: number | null; after: number | null }
   /** Weather (v34; null: clear, and no `weather` key). */
   | { kind: 'setWeather'; before: MapWeather | null; after: MapWeather | null }
-  /** The day cycle (map/dayCycle.ts, minutes a whole day; null: off, and no `dayCycle` key). */
+  /** The day cycle (map/dayCycle.ts, minutes a whole day; 0: Off, stored; null: the 24 min default, and no `dayCycle` key). */
   | { kind: 'setDayCycle'; before: number | null; after: number | null }
   | { kind: 'batch'; commands: EditCommand[] };
 

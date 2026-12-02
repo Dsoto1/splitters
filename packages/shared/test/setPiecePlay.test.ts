@@ -130,6 +130,7 @@ const OPEN_SIDED = [
   'setpiece.stair_end_bay_arched',
   'setpiece.stair_end_bay_bridge',
   'setpiece.stair_end_bay_roof',
+  'setpiece.stair_end_bay_tower',
   'setpiece.sunken_arena',
   'setpiece.temple_pylon',
   'setpiece.twin_stair_overlook',

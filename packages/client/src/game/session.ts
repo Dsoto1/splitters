@@ -2803,9 +2803,12 @@ export class GameSession {
         this.hostPanel.setMap(loaded.map);
         // The map's ambience bed and, with vehicles on it, their engines: loaded for this match only (content/sounds.json `lazy`).
         // The match's day cycle (map/dayCycle.ts: the host's, else the map's): the view builds the map ready to move.
+        // Every map cycles over 24 min by default; browser tests (`?test=1`) and automated runs (perf, screenshot tools)
+        // pin that default, so their pictures and timings don't drift: a length the map or the host names (`&daycycle=N`)
+        // still cycles (docs/LOOK.md, "Day cycle").
         {
           const sky = resolveBackdrop(loaded.map).sky;
-          const minutes = matchDayCycle(msg.rules, loaded.map, sky);
+          const minutes = matchDayCycle(msg.rules, loaded.map, sky, this.pinDayCycle);
           const start = cycleStartHours(loaded.map, sky);
           this.dayStart = minutes > 0 && start !== null ? start : null;
           this.view.setDayCycle(this.dayStart !== null ? { start: this.dayStart, minutes } : null);
@@ -3745,9 +3748,14 @@ export class GameSession {
    * The match's day cycle changed on this map (the host's rules for a restart or the next round: no new welcome).
    * Before, only the welcome set the cycle up, so a cycle the host chose for the next match never moved the sun.
    */
+  /** Browser tests and automated runs hold the default cycle still (map/dayCycle.ts matchDayCycle's pinDefault). */
+  private get pinDayCycle(): boolean {
+    return testMode() !== null || (typeof navigator !== 'undefined' && navigator.webdriver === true);
+  }
+
   private applyDayCycle(rules: MatchRules, map: MapDocument): void {
     const sky = resolveBackdrop(map).sky;
-    const minutes = matchDayCycle(rules, map, sky);
+    const minutes = matchDayCycle(rules, map, sky, this.pinDayCycle);
     const start = cycleStartHours(map, sky);
     const dayStart = minutes > 0 && start !== null ? start : null;
     this.view.changeDayCycle(dayStart !== null ? { start: dayStart, minutes } : null);
