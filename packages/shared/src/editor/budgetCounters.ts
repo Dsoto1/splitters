@@ -253,16 +253,21 @@ export class BudgetTracker {
 
   /** An edit: `command` took the document to `doc`. */
   apply(command: EditCommand, doc: MapDocument): void {
-    const touched = { pieces: false, settings: false };
+    const touched = { pieces: false, settings: false, whole: false };
     this.step(command, touched);
+    // (A whole document put in, a version restored: counted again.)
+    if (touched.whole) return this.reset(doc);
     this.doc = doc;
     if (touched.pieces) this.countParts(doc);
     // The file's settings (and its keys' order: set pieces come and go at the end) are measured again.
     if (touched.settings || touched.pieces) this.skeleton = skeletonBytes(doc);
   }
 
-  private step(c: EditCommand, touched: { pieces: boolean; settings: boolean }): void {
+  private step(c: EditCommand, touched: { pieces: boolean; settings: boolean; whole: boolean }): void {
     switch (c.kind) {
+      case 'setDocument':
+        touched.whole = true;
+        return;
       case 'addEntities':
       case 'removeEntities': {
         const sign = c.kind === 'addEntities' ? 1 : -1;

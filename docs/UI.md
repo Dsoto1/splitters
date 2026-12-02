@@ -103,9 +103,18 @@ Shared components: `.panel`/`.panel-title`, `.tabs` with `.bumper` keys,
   - **Opening and quitting:** MapMaker always opens on a blank starter map (one room and a spawn, the
     same as **New**); nothing is restored on its own. **Open…** lists, in order, unsaved drafts, saved
     maps and the templates; **Import** loads a `.cmap.json` file. While a map has unsaved changes it is
-    kept as a draft in browser storage (the five most recent maps), and Open… offers it as
-    "Unsaved draft (*name*, *time*)"; switching maps with New, Open… or Import keeps the draft rather
-    than asking. **Save** (Ctrl+S) stores the map under the name in the top bar and drops its draft.
+    kept as a draft in browser storage (IndexedDB, the ten most recent maps; one row written 0.4 s
+    after an edit, no other draft read), and Open… offers it as "Unsaved draft (*name*, *time*)";
+    switching maps with New, Open… or Import keeps the draft rather than asking. A draft the browser
+    refuses to store (a full disk) says so in a toast, once until one is stored again. **Save**
+    (Ctrl+S) stores the map under the name in the top bar, keeps that save as a **version** (the last
+    ten per map) and drops its draft. Open… → **Versions…** beside a saved map lists its versions;
+    **Restore** brings one back as an edit (one undo step; the map is opened first if another is being
+    edited), and nothing is written until you Save.
+  - **Safe open after a crash:** a navigation check leaves a mark in localStorage while it runs
+    (`editor/navCheckGuard.ts`); MapMaker started with the mark still there (the tab died in a check,
+    docs/perf/2026-11-29-mapmaker-stjasper.md) opens with navigation checks off, a calm notice at the
+    top saying so with **Turn navigation checks on**, and a line in the issues list.
     **◀ Quit** goes back to the main menu; with unsaved changes it first asks in a small dialog:
     **Save & quit** (a map that was never saved is named there first), **Quit without saving** (drops
     the draft) or **Cancel**.

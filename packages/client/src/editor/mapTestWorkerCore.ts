@@ -1,7 +1,7 @@
 // Everything MapMaker's test worker runs (mapTestWorker.ts loads it with a dynamic import, for the reason
 // game/simWorkerCore.ts gives: Safari gives a chunk imported from a module worker's entry file a second Rapier).
 import { initPhysics, mapAsPlayed, shapeChecks, validateMap, type CoplanarSpot, type MapDocument, type ValidationIssue } from '@tiletrigger/shared';
-import type { BotTestOptions, BotTestResult, ExposureResult, PrebuiltNav, validateMapNavigation } from '@tiletrigger/shared/match';
+import type { BotTestOptions, BotTestResult, ExposureResult, PrebuiltNav, SoloBuildReport, validateMapNavigation } from '@tiletrigger/shared/match';
 
 /** The navigation check's answer (MapChecks: the issues, and the bots' own spots when asked for). */
 export type NavCheck = ReturnType<typeof validateMapNavigation>;
@@ -35,7 +35,8 @@ export type FromMapTest =
   | { k: 'progress'; share: number; seconds: number }
   | { k: 'bots'; result: BotTestResult }
   | { k: 'exposure'; result: ExposureResult }
-  | { k: 'nav'; token: number; result: NavCheck }
+  /** `build`: the navmesh build's input and Recast's memory (nav/solo.ts lastSoloReport; the memory readout shows it). */
+  | { k: 'nav'; token: number; result: NavCheck; build?: SoloBuildReport | null }
   /** The jump pads flown, after `nav` (the check is over with this, or with `navFailed`). */
   | { k: 'pads'; token: number; issues: ValidationIssue[] }
   | { k: 'navFailed'; token: number; error: string }
@@ -76,7 +77,7 @@ export async function runMapTest(m: ToMapTest, post: (m: FromMapTest, transfer?:
       // built it again, 40 % of the check); Scaling 1's navCache would also hand it over, this says so outright.
       if (built && m.padNav !== false && mod.mapHasPads(map)) padNav = built;
       // (Copied, not transferred: this worker's navCache keeps it too, for the jump pads' match below.)
-      post({ k: 'nav', token: m.token, result });
+      post({ k: 'nav', token: m.token, result, build: mod.lastSoloReport() });
     } catch (e) {
       post({ k: 'navFailed', token: m.token, error: (e as Error).message });
       return;

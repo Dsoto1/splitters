@@ -52,3 +52,11 @@ view with manual override · 11 terrain overhaul without caves · 12 quick wins 
 | 4 Building blocks and repeat rules | M | set pieces gain linked copies/overrides; the queued prop groups and room fit-outs are built here |
 | 5 Editor and terrain | M–L | terrain brushes, envBrush, paths, groundGlass, Show all levels, Plan view joined |
 | 6 Agent tools, St. Jasper's from parts | M | the queued "MapMaker's actions without the browser" |
+
+## Progress
+- **Phase 0, part A (stability and safety): built on `wip/mapmaker-0a` (2026-12-02).** The navigation check's crash-loop
+  guard (a crash in a check reopens MapMaker with checks off and a notice), Recast's memory (intermediates freed early, a
+  16 M-cell cap, a big map's worker ended after its check), drafts in IndexedDB with a toast when a write fails, Versions
+  (the last 10 saves per map, Restore as an undoable edit), and the edit and Test-start times printed by
+  `tools/perf/mapmaker-times.mjs` for phase 1's gates (docs/perf/2026-12-02-mapmaker-phase0a.md). Part B (Add supports,
+  Add ceiling, the quick wins) is next.

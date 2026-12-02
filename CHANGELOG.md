@@ -8,6 +8,9 @@ made only on a commit that passed CI on a check branch.
 
 ## Unreleased
 - **Every character stands on re-seated legs.** The rest of the roster (George Washington, Elder Tomo, the animals, robots and the rest) was rebuilt with the hip and ankle joints re-seated, so their feet stand under them with the soles flat.
+- **MapMaker can't crash-loop on a big map.** If the tab closes unexpectedly while MapMaker is checking navigation, it reopens with navigation checks off and a notice with a button to turn them back on; the check also uses less memory (St. Jasper's opens again).
+- **MapMaker keeps your last ten saves of each map.** Open… → Versions… lists them; Restore brings one back as an edit you can undo.
+- **MapMaker's unsaved drafts are kept in the browser's larger map storage**, ten maps' worth, and it tells you if a draft couldn't be stored.
 - **Prize bubbles go "bloop" when you find one:** the synthesised Bubble sound.
 - **Character Select shows 10 to a row on a wide screen** (16:9 from about 1920 across, and ultrawide); smaller windows and phones are as before.
 - **Dual wielding is called Akimbo** in Match Setup, the Host tab and a dedicated server's rules.
