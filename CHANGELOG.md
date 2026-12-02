@@ -8,6 +8,7 @@ made only on a commit that passed CI on a check branch.
 
 ## Unreleased
 - **A quick tap of Tab shows the scoreboard even during a hitch;** a slow frame no longer turns the tap into a weapon-wheel hold.
+- **St. Jasper's gym and pool, second pass.** The gym and pool move south to meet the tree line by the road; the pool is joined to the gym by a locker wing (locker rooms, showers, a hall up to the deck) with a spectators' gallery over it behind a half wall; the pool gains starting blocks, backstroke flags, a pace clock, a diving board, a lifeguard chair, benches and banners; the gym's front gets a hallway, weight room, office, washroom and a mezzanine, a limestone front with an arched entrance and a round domed corner tower.
 - **MapMaker can't crash-loop on a big map.** If the tab closes unexpectedly while MapMaker is checking navigation, it reopens with navigation checks off and a notice with a button to turn them back on; the check also uses less memory (St. Jasper's opens again).
 - **MapMaker keeps your last ten saves of each map.** Open… → Versions… lists them; Restore brings one back as an edit you can undo.
 - **MapMaker's unsaved drafts are kept in the browser's larger map storage**, ten maps' worth, and it tells you if a draft couldn't be stored.
