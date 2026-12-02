@@ -10,6 +10,7 @@
   "nameTheme": "knight",
   "bio": "Took a vow of silence. His shotgun did not.",
   "body": "male",
+  "portrait": { "yaw": 8.1, "pitch": -10.5, "distance": 1.146, "offset": [-0.002, 0.002, 0.004], "pose": "idle" },
   "notes": "New model 2026-11-26 (owner's 11-26 batch: replaced in place, id, name and place kept). Brother Silencio's model until 2026-11-26 (a Meshy Community CC0 model \"Medieval Monk in Contemplation\") no longer ships (retired characters are removed, owner 2026-11-26). Drive intake of 2026-11-26 (\"Brother Silencio Rigged\", as Meshy names the download; rigged and animated on Meshy: Mixamo joint names read as Meshy's; its clips are not used, the hands are fitted by hands.mjs). Licence: Meshy, owned: the owner's own Meshy model (owner, 2026-11-26: the batch is the owner's own Meshy creations, \"Meshy, owned\"; standing rule since 2026-11-22).",
   "source": {
     "license": "owned",

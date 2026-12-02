@@ -4093,7 +4093,13 @@ async function editorSkyWeatherChecks(browser) {
   check(noon.doc === 12 && noon.y < -0.85 && Math.abs(noon.x) < 0.01, `the Noon preset puts the sun high in the south (${JSON.stringify(noon)})`);
   await page.click('.ed-tod-preset[data-hours="22"]');
   await shot('time-night');
-  // Day cycle (map/dayCycle.ts): beside the time, one undo step; off leaves no key.
+  // Day cycle (map/dayCycle.ts): beside the time, one undo step. A map with no `dayCycle` cycles over 24 min (the
+  // default chip on); Off is stored (`dayCycle: 0`); picking 24 again stores it (play under ?test=1 pins only the default).
+  const dflt = await page.evaluate(() => ({ doc: window.__editor.doc.dayCycle ?? null, on: document.querySelector('#ed-daycycle .tab.on')?.dataset.value ?? null, label: document.querySelector('#ed-daycycle [data-value="24"]')?.textContent ?? '' }));
+  check(dflt.doc === null && dflt.on === '24' && /default/.test(dflt.label), `Map properties: a new map shows the 24 min default cycle (${JSON.stringify(dflt)})`);
+  await page.click('#ed-daycycle [data-value="off"]');
+  const off = await page.evaluate(() => ({ doc: window.__editor.doc.dayCycle ?? null, undo: window.__editor.history.undoLabel ?? null }));
+  check(off.doc === 0 && /Day cycle off/.test(off.undo ?? ''), `Map properties: Day cycle Off stores a fixed time (${JSON.stringify(off)})`);
   await page.click('#ed-daycycle [data-value="24"]');
   const cyc = await page.evaluate(() => ({ doc: window.__editor.doc.dayCycle ?? null, undo: window.__editor.history.undoLabel ?? null }));
   check(cyc.doc === 24 && /Day cycle 24 min/.test(cyc.undo ?? ''), `Map properties: Day cycle 24 min sets the map's cycle (${JSON.stringify(cyc)})`);
@@ -18325,13 +18331,17 @@ async function charactermanagerFlow(browser) {
   const kept = await page.waitForFunction(() => window.__characterManager?.edits()['core.abe']?.name === 'E2E Lincoln' && window.__characterManager.rows().legends && !!document.querySelector('#cm-list .cm-card[data-look="core.abe"] .cm-badge.edited'), null, { timeout: T(60000) }).then(() => true, () => false);
   check(kept, 'the edits and the row order are still there after a reload');
 
-  // Reset to automatic takes the framing away again (Lancer Mei has none in the game).
+  // Reset to automatic, then Back to the game's (every look has the owner's framing in the game since the save of
+  // 2026-12-01, Lancer Mei included): automatic is kept as an edit, and the game's framing takes the edit away again.
   await page.click('#cm-list .cm-card[data-look="core.mei"]');
   await page.click('#cm-tabs button[data-tab="portrait"]');
   await page.waitForFunction(() => window.__portraitTab?.ready() && !document.getElementById('cmp-auto').disabled, null, { timeout: T(90000) }).catch(() => {});
   await page.click('#cmp-auto');
-  const auto = await page.waitForFunction(() => window.__characterManager.edits()['core.mei'] === undefined && /Automatic framing/.test(document.getElementById('cmp-state').textContent), null, { timeout: T(30000) }).then(() => true, () => false);
-  check(auto, 'Reset to automatic takes the portrait framing out of the edits');
+  const auto = await page.waitForFunction(() => window.__characterManager.edits()['core.mei']?.portrait === null && /Automatic framing/.test(document.getElementById('cmp-state').textContent), null, { timeout: T(30000) }).then(() => true, () => false);
+  check(auto, `Reset to automatic keeps automatic framing as the edit (${JSON.stringify(await page.evaluate(() => window.__characterManager.edits()['core.mei']))})`);
+  await page.click('#cmp-game');
+  const game = await page.waitForFunction(() => window.__characterManager.edits()['core.mei'] === undefined && /game uses a saved framing/.test(document.getElementById('cmp-state').textContent), null, { timeout: T(30000) }).then(() => true, () => false);
+  check(game, "Back to the game's takes the portrait framing out of the edits");
   await page.click('#cm-tabs button[data-tab="details"]');
 
   // A phone: the list and the view stack, nothing wider than the screen.

@@ -10,6 +10,7 @@
   "nameTheme": "critter",
   "bio": "The house always wins. He is the house.",
   "body": "male",
+  "portrait": { "yaw": 14.6, "pitch": -12.5, "distance": 1.595, "offset": [-0.003, -0.039, 0.005], "pose": "idle" },
   "notes": "Drive intake of 2026-11-25 (\"vegas dealer blobfish 15k\", as Meshy names the download; rigged and animated on Meshy: Mixamo joint names read as Meshy's; its clips are not used, the hands are fitted by hands.mjs). Name and bio are ours (the owner can rename it). Licence: Meshy, owned: the owner's own Meshy model (standing rule: characters from the owner's Drive are their own Meshy creations, owner 2026-11-22).",
   "source": {
     "license": "owned",

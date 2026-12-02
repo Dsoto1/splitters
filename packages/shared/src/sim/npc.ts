@@ -1,3 +1,4 @@
+import { WHOLE_BODY_NPC_LOOKS } from '../content/characters.generated.ts';
 import { CORE_LOOKS, DEFAULT_LOOK, RETIRED_LOOKS, decodeLook, encodeLook, getLook, type CharacterBranch, type CharacterGroup } from '../content/looks.ts';
 import { CORE_BOT_PROFILES, type BotProfile } from '../bots/profile.ts';
 import { NPC_ROLE_BOTS, NPC_ROLE_SPECS } from '../content/npcRoles.generated.ts';
@@ -172,7 +173,7 @@ export const NPC_LOOK_COLORS: Partial<Record<NpcRole, string>> = { trooper: '#56
  * an NPC skin's first-person arms, armsLookFor.)
  */
 export const validLookId = (id: string | undefined): string =>
-  id && RETIRED_LOOKS[id] ? getLook(RETIRED_LOOKS[id]).id : npcLookRole(id) ? id! : id && decodeLook(id) ? getLook(DEFAULT_LOOK).id : getLook(id).id;
+  id && RETIRED_LOOKS[id] ? getLook(RETIRED_LOOKS[id]).id : npcLookRole(id) ? id! : id && (decodeLook(id) || WHOLE_BODY_NPC_LOOKS.some((l) => l.id === id)) ? getLook(DEFAULT_LOOK).id : getLook(id).id;
 /**
  * Character Select's group for each NPC skin (what it is; CHARACTER_GROUPS). The ones not offered there
  * (gunner, heavy, …) have one too, so a saved choice of theirs still sorts. The Dummy (the trooper mannequin) sits in

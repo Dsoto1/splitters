@@ -11,6 +11,7 @@
   "bio": "No legs, no worries. Glides in on the first frost.",
   "body": "male",
   "locomotion": "roll",
+  "portrait": { "yaw": 10.5, "pitch": -7.5, "distance": 1.254, "offset": [0, -0.075, 0], "pose": "idle" },
   "notes": "New 2026-11-26 (owner, 2026-11-26 evening). Drive intake of 2026-11-26 (\"TS2 Froster Snowman 15k Remesh\", as Meshy names the download; rigged and animated on Meshy: Mixamo joint names read as Meshy's; its clips are not used, the hands are fitted by hands.mjs). Name and bio are ours (the owner can rename it). Licence: Meshy, owned: the owner's own Meshy model (owner, 2026-11-26: the uploads are the owner's own Meshy creations, \"Meshy, owned\"; standing rule since 2026-11-22).",
   "source": {
     "license": "owned",

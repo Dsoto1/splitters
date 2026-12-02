@@ -9,6 +9,7 @@ import {
   setDayCycleCommand,
   DAY_CYCLE_LENGTHS,
   DEFAULT_DAY_CYCLE,
+  DAY_CYCLE_OFF,
   setWeatherCommand,
   timeOfDayApplies,
   weatherLabel,
@@ -109,11 +110,13 @@ export function skyWeatherSection(host: SkyWeatherHost): HTMLElement {
   }
   wrap.append(presets);
   // ---- day cycle (map/dayCycle.ts): the time moves while the match plays, from the time above (or the sky's hour).
-  const cycle = doc.dayCycle ?? 0;
-  const cycleLabel = (m: number) => (m > 0 ? `${m} min` : 'Off');
-  const cycleRow = choice([['off', 'Off'], ...DAY_CYCLE_LENGTHS.map((m) => [String(m), cycleLabel(m)] as const)], cycle ? String(cycle) : 'off', (v: string) => host.run(v === 'off' ? 'Day cycle off' : `Day cycle ${v} min`, setDayCycleCommand(host.current(), v === 'off' ? null : Number(v))), 'ed-daycycle');
+  // Every map cycles over DEFAULT_DAY_CYCLE minutes unless its maker picks another length or Off (owner, 2026-12-01):
+  // the default chip is on for a map with no `dayCycle`; Off is stored (`dayCycle: 0`), so the time stays fixed.
+  const cycle = doc.dayCycle ?? DEFAULT_DAY_CYCLE;
+  const cycleLabel = (m: number) => (m === DEFAULT_DAY_CYCLE ? `${m} min (default)` : `${m} min`);
+  const cycleRow = choice([['off', 'Off (fixed time)'], ...DAY_CYCLE_LENGTHS.map((m) => [String(m), cycleLabel(m)] as const)], cycle ? String(cycle) : 'off', (v: string) => host.run(v === 'off' ? 'Day cycle off' : `Day cycle ${v} min`, setDayCycleCommand(host.current(), v === 'off' ? DAY_CYCLE_OFF : Number(v))), 'ed-daycycle');
   cycleRow.classList.add('wrap');
-  cycleRow.title = `The time of day moves while the match plays: a whole day in this many real minutes (${DEFAULT_DAY_CYCLE}: an hour a minute), starting at the time above (or, with none, the hour the sky looks like). Lit windows and outdoor lamps switch at dusk and dawn. Off: the time stays put. The host may play another.`;
+  cycleRow.title = `The time of day moves while the match plays: a whole day in this many real minutes, starting at the time above (or, with none, the hour the sky looks like). Every map cycles over ${DEFAULT_DAY_CYCLE} minutes (an hour a minute) unless you pick another length or Off. Off (fixed time): the time above stays put all match. Lit windows and outdoor lamps switch at dusk and dawn. The host may play another.`;
   wrap.append(line('Day cycle', cycleRow));
   if (!timeOfDayApplies(sky)) {
     const note = document.createElement('small');

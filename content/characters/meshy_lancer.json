@@ -11,6 +11,7 @@
   "nameTheme": "ninja",
   "bio": "Trained with the lance for twenty years. Took about twenty seconds to learn the rifle.",
   "body": "female",
+  "portrait": { "yaw": 12.6, "pitch": -12.3, "distance": 1.308, "offset": [-0.01, -0.105, 0.001], "pose": "idle" },
   "notes": "New model 2026-11-26 (owner: her new dynasty model, in Legends with the Asian dynasty; id, name and place kept). Its model until 2026-11-26 (a Meshy Community CC0 model \"Female lancer\") no longer ships. Drive intake of 2026-11-26 (\"rigged female dynasty\", as Meshy names the download; rigged and animated on Meshy: Mixamo joint names read as Meshy's; its clips are not used, the hands are fitted by hands.mjs). Licence: Meshy, owned: the owner's own Meshy model (owner, 2026-11-26: the uploads are the owner's own Meshy creations, \"Meshy, owned\"; standing rule since 2026-11-22).",
   "source": {
     "license": "owned",

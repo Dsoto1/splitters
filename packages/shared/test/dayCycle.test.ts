@@ -140,22 +140,39 @@ describe('dusk and dawn', () => {
 });
 
 describe('the setting', () => {
-  it("the map's (MapMaker: one undo step, no key when off), the host's over it, off under a starfield", () => {
+  it("the map's (MapMaker: one undo step; no key is the 24 min default, Off stored as 0), the host's over it, off under a starfield", () => {
     const map = yard();
-    expect(mapDayCycle(map)).toBe(0);
-    const on = applyCommand(map, setDayCycleCommand(map, 24));
-    expect(on.dayCycle).toBe(24);
-    expect(mapDayCycle(on)).toBe(24);
-    const off = applyCommand(on, setDayCycleCommand(on, null));
-    expect('dayCycle' in off).toBe(false);
-    expect(applyCommand(on, invertCommand(setDayCycleCommand(map, 24))).dayCycle).toBeUndefined();
-    // The schema keeps it (no format bump: an older build drops it).
-    const loaded = loadMap(JSON.parse(JSON.stringify(on)));
-    expect(loaded.ok && loaded.map.dayCycle).toBe(24);
-    expect(matchDayCycle({}, on)).toBe(24);
+    // Every map cycles over 24 min unless its maker says otherwise (owner, 2026-12-01).
+    expect('dayCycle' in map).toBe(false);
+    expect(mapDayCycle(map)).toBe(DEFAULT_DAY_CYCLE);
+    expect(matchDayCycle({}, map)).toBe(24);
+    expect(matchDayCycle(undefined, map, 'day')).toBe(24);
+    const on = applyCommand(map, setDayCycleCommand(map, 48));
+    expect(on.dayCycle).toBe(48);
+    expect(mapDayCycle(on)).toBe(48);
+    // Off is stored, so the time stays fixed whatever the default.
+    const off = applyCommand(on, setDayCycleCommand(on, 0));
+    expect(off.dayCycle).toBe(0);
+    expect(mapDayCycle(off)).toBe(0);
+    expect(matchDayCycle({}, off)).toBe(0);
+    expect(matchDayCycle({ dayCycle: 24 }, off)).toBe(24);
+    // null: back to the default, no key.
+    const back = applyCommand(off, setDayCycleCommand(off, null));
+    expect('dayCycle' in back).toBe(false);
+    expect(applyCommand(on, invertCommand(setDayCycleCommand(map, 48))).dayCycle).toBeUndefined();
+    expect(applyCommand(off, invertCommand(setDayCycleCommand(on, 0))).dayCycle).toBe(48);
+    // The schema keeps a length and Off (no format bump: an older build drops the key and plays the time fixed).
+    for (const doc of [on, off]) {
+      const loaded = loadMap(JSON.parse(JSON.stringify(doc)));
+      expect(loaded.ok && loaded.map.dayCycle).toBe(doc.dayCycle);
+    }
+    expect(loadMap(JSON.parse(JSON.stringify({ ...map, dayCycle: 1 }))).ok).toBe(false);
+    expect(matchDayCycle({}, on)).toBe(48);
     expect(matchDayCycle({ dayCycle: 0 }, on)).toBe(0);
-    expect(matchDayCycle({ dayCycle: 48 }, map)).toBe(48);
+    expect(matchDayCycle({ dayCycle: 0 }, map)).toBe(0);
+    expect(matchDayCycle({ dayCycle: 12 }, map)).toBe(12);
     expect(matchDayCycle({ dayCycle: 48 }, map, 'space')).toBe(0);
+    expect(matchDayCycle({}, map, 'space')).toBe(0);
     expect(cleanDayCycle(1)).toBeNull();
     expect(cleanDayCycle(500)).toBeNull();
     expect(cleanDayCycle(12.4)).toBe(12);
@@ -185,6 +202,35 @@ describe('the setting', () => {
     control.apply({ c: 'restart' });
     expect(match.rules.dayCycle).toBeUndefined();
     expect(matchDayCycle(match.rules, match.map)).toBe(24);
+  });
+});
+
+describe('pinned for tests', () => {
+  it('browser tests and automated runs pin only the default: a length the map or the host names still cycles', () => {
+    const map = yard();
+    expect(matchDayCycle({}, map, 'day', true)).toBe(0);
+    expect(matchDayCycle(undefined, map, undefined, true)).toBe(0);
+    expect(matchDayCycle({}, { ...map, dayCycle: 24 }, 'day', true)).toBe(24);
+    expect(matchDayCycle({}, { ...map, dayCycle: 96 }, 'day', true)).toBe(96);
+    expect(matchDayCycle({}, { ...map, dayCycle: 0 }, 'day', true)).toBe(0);
+    expect(matchDayCycle({ dayCycle: 24 }, map, 'day', true)).toBe(24);
+    expect(matchDayCycle({ dayCycle: 0 }, map, 'day', true)).toBe(0);
+  });
+});
+
+describe('every map in maps/', () => {
+  it('loads with the day cycle as its maker left it: no key is the 24 min default (none under a starfield)', async () => {
+    const { readdirSync, readFileSync } = await import('node:fs');
+    const dir = new URL('../../../maps/', import.meta.url);
+    const files = readdirSync(dir).filter((f) => f.endsWith('.json'));
+    expect(files.length).toBeGreaterThan(10);
+    for (const f of files) {
+      const raw = JSON.parse(readFileSync(new URL(f, dir), 'utf8'));
+      if (!raw || typeof raw !== 'object' || !('classicStructure' in raw || 'entities' in raw)) continue;
+      const cycle = (raw as { dayCycle?: unknown }).dayCycle;
+      expect(cycle === undefined || cycle === 0 || cleanDayCycle(cycle) === cycle, f).toBe(true);
+      expect(mapDayCycle(raw as MapDocument), f).toBe(cycle === undefined ? DEFAULT_DAY_CYCLE : (cycle as number));
+    }
   });
 });
 

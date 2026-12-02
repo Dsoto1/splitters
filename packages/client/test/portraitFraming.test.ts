@@ -38,6 +38,7 @@ describe('portrait framing in the renderer', () => {
   beforeAll(async () => {
     const m = await import('../src/frontend/portraits.ts');
     savedFraming = m.savedFraming;
+    await m.loadFramings(); // the framings load with the first live portrait (a dynamic import)
     type Place = (camera: { position: Vector3 }, base: { target: number[]; dist: number; auto: PortraitFraming }, framing: PortraitFraming) => void;
     const proto = m.PortraitRenderer.prototype as unknown as { place: Place; snap: () => Promise<string> };
     const place = proto.place;

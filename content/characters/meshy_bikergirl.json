@@ -10,6 +10,7 @@
   "nameTheme": "gangster",
   "bio": "Rides with the pack, shoots with the pack, and never once waited at a red light.",
   "body": "female",
+  "portrait": { "yaw": 2.4, "pitch": -12.7, "distance": 1.365, "offset": [0.003, -0.039, 0], "pose": "idle" },
   "notes": "New model 2026-11-26 (owner's 11-26 batch: replaced in place, id, name and place kept). Biker Gang Girl's model until 2026-11-26 (a Meshy Community CC0 model \"Biker Gang Girl\") no longer ships (retired characters are removed, owner 2026-11-26). Drive intake of 2026-11-26 (\"biker girl rigged\", as Meshy names the download; rigged and animated on Meshy: Mixamo joint names read as Meshy's; its clips are not used, the hands are fitted by hands.mjs). Licence: Meshy, owned: the owner's own Meshy model (owner, 2026-11-26: the batch is the owner's own Meshy creations, \"Meshy, owned\"; standing rule since 2026-11-22).",
   "source": {
     "license": "owned",
