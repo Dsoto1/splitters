@@ -1026,6 +1026,9 @@ export class GameView {
         this.weather.relight(sky);
       },
       sunTurned: () => this.atmosphere.sunTurned(),
+      holdShadows: (on) => this.atmosphere.holdShadowLight(on),
+      // Low has no shadows: its light keeps the 5 s steps (the cheapest); Medium and High move it every frame.
+      smooth: this.atmosphere.quality !== 'low',
       setGlow: (k) => {
         backdropVisuals.setNightGlow(k);
         border?.setNightGlow(k);
