@@ -82,6 +82,41 @@ describe('weapon wheel input', () => {
     input.dispose();
   });
 
+  it('a quick tap of Tab read a slow frame late is still a tap: judged by the keys\' own timestamps, not when the page got to them', async () => {
+    clock();
+    const input = await make();
+    const at = (type: 'keydown' | 'keyup', code: string, t: number) => {
+      const e = Object.assign(new Event(type), { code, repeat: false, metaKey: false, ctrlKey: false });
+      Object.defineProperty(e, 'timeStamp', { value: t });
+      window.dispatchEvent(e);
+    };
+    // Down at 1000 and read at once; a 1.4 s frame starts before the key-up (60 ms later) is read.
+    now = 1000;
+    at('keydown', 'Tab', 1000);
+    now = 1010;
+    input.frame(1 / 60);
+    now = 2410;
+    at('keyup', 'Tab', 1060);
+    expect(input.wheelOpen).toBe(false);
+    expect(input.scoreboardShown).toBe(true);
+    // A real hold still opens the wheel and isn't a tap, however late it is read.
+    at('keydown', 'Tab', 2420);
+    now = 2700;
+    input.frame(1 / 60);
+    expect(input.wheelOpen).toBe(true);
+    now = 4000;
+    at('keyup', 'Tab', 2900);
+    expect(input.takeWheelClose()).toBe(true);
+    expect(input.scoreboardShown).toBe(true);
+    // A long hold read on time, the wheel unable to open: not a tap either.
+    input.canOpenWheel = false;
+    at('keydown', 'Tab', 4000);
+    now = 4900;
+    at('keyup', 'Tab', 4900);
+    expect(input.scoreboardShown).toBe(true);
+    input.dispose();
+  });
+
   it('V is Dodge: sent once per press (a key held sends it no more), not in a vehicle', async () => {
     const { BUTTON_DODGE, BUTTON_ALT } = await import('@tiletrigger/shared');
     const input = await make();
