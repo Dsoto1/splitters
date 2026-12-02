@@ -3392,7 +3392,7 @@ async function editorBuildUpChecks(browser) {
         const v = window.__editor.view;
         v.camera.position.set(f[0], f[1], f[2]);
         v.yaw = Math.atan2(t[0] - f[0], t[2] - f[2]);
-        v.pitch = Math.atan2(f[1] - t[1], Math.hypot(t[0] - f[0], t[2] - f[2]));
+        v.pitch = Math.atan2(t[1] - f[1], Math.hypot(t[0] - f[0], t[2] - f[2]));
         v.applyCamera();
       },
       [from, to],
@@ -3435,8 +3435,8 @@ async function editorBuildUpChecks(browser) {
   await settle();
   const built = await page.evaluate(() => {
     const ed = window.__editor;
-    const up = ed.doc.classicStructure.tiles.find((t) => t.id !== 'bu_room');
-    return { up, n: ed.doc.classicStructure.tiles.length, undo: ed.history.undoLabel, toast: document.getElementById('ed-toast')?.textContent ?? '' };
+    const up = ed.doc.classicStructure.tiles.find((t) => t.z === 1);
+    return { up, n: ed.doc.classicStructure.tiles.filter((t) => t.x === 2 && t.y === 0).length, undo: ed.history.undoLabel, toast: document.getElementById('ed-toast')?.textContent ?? '' };
   });
   check(
     built.n === 2 && built.up?.tile === 'core.room' && built.up.x === 2 && built.up.y === 0 && built.up.z === 1 && Object.entries({ '0,0,0:S': 'wall', '0,0,0:E': 'window', '0,0,0:W': 'windows', '0,0,0:N': 'wall' }).every(([k, v]) => built.up.edges?.[k] === v) && Object.keys(built.up.edges ?? {}).length === 4 && built.up.glass?.['0,0,0:E'] === 'breakable',
@@ -3462,7 +3462,7 @@ async function editorBuildUpChecks(browser) {
   const north = await setSide([17.5, 6.6, 3.8], 'N');
   await shot('level1-inside-window');
   await page.evaluate(() => window.__editor.setTool({ kind: 'edge', style: 'wall' }));
-  const east = await setSide([19.8, 7.3, -2.6], 'E');
+  const east = await setSide([19.8, 7.4, 1], 'E');
   check(north.edge?.cell?.join() === '2,0,1' && north.now === 'window', `the Walls tool builds a window on the new storey's north side (${JSON.stringify(north)})`);
   check(east.edge?.cell?.join() === '2,0,1' && east.now === 'wall', `and walls up its east window (${JSON.stringify(east)})`);
   await settle();
@@ -3474,6 +3474,14 @@ async function editorBuildUpChecks(browser) {
   await outside();
   await settle();
   await shot('level0-outside-after');
+  // Every level shown (H): the storey on the room, and from inside the room its ceiling, the storey's floor.
+  await page.evaluate(() => window.__editor.setShowAll(true));
+  await outside();
+  await settle();
+  await shot('all-levels-outside');
+  await inside(0);
+  await settle();
+  await shot('all-levels-inside-ground');
   // The selection menu offers Build up on the lower room; the storey above now taken, it says why.
   await page.evaluate(() => {
     const ed = window.__editor;
@@ -3482,7 +3490,7 @@ async function editorBuildUpChecks(browser) {
     ed.edits.buildUp();
   });
   await settle();
-  const refusal = await page.evaluate(() => ({ toast: document.getElementById('ed-toast')?.textContent ?? '', n: window.__editor.doc.classicStructure.tiles.length, button: !!document.getElementById('ed-build-up') }));
+  const refusal = await page.evaluate(() => ({ toast: document.getElementById('ed-toast')?.textContent ?? '', n: window.__editor.doc.classicStructure.tiles.filter((t) => t.x === 2 && t.y === 0).length, button: !!document.getElementById('ed-build-up') }));
   check(refusal.n === 2 && /Level 1 over Room is taken/.test(refusal.toast) && refusal.button, `Build up in the inspector's Build section; with Level 1 taken it says why and builds nothing (${JSON.stringify(refusal)})`);
   check(errors.length === 0, `no page errors building up (${errors.join('; ')})`);
   livePages.delete(page);
