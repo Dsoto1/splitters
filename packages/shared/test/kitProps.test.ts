@@ -47,6 +47,9 @@ const NO_COLLISION = new Set([
   // St. John's steps 7-10 (tools/content/kit/campus.mjs): drawn on a wall or a floor, or hung high (the wall, floor or
   // water does the colliding).
   'kit.window.stained', 'kit.window.rose', 'kit.sign.crest_floor', 'kit.sign.crest_wall', 'kit.sign.honours', 'kit.roof.vault_bay', 'kit.sport.court_lines', 'kit.sport.hoop_wall', 'kit.sport.pool_lanes',
+  // St. Jasper's step 14: the gym and pool's fittings collide as nothing (the set pieces lay a block where a body should
+  // stop: a locker bank, the diving board).
+  'kit.sport.fittings',
   // The dome kit's ring trims: mouldings 0.2 m proud of the drum's wall, which is what collides.
   'kit.dome.trim_top', 'kit.dome.trim_middle', 'kit.dome.trim_bottom',
   // The built-in closet's front: the wall it is set in is the closet, and collides.
