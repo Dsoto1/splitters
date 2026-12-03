@@ -18,6 +18,7 @@ import {
   isMyLook,
   isBuilding,
   buildingSize,
+  buildingDefinition,
   renameBuildingCommand,
   setRoofCommand,
   type BuildingData,
@@ -580,7 +581,18 @@ export class SetPieceTools {
     const problems = $('ed-sp-save-problems');
     const ok = $<HTMLButtonElement>('ed-sp-save-ok');
     if (!name.value.trim()) name.value = 'My set piece';
-    const make = () => setPieceFromSelection(this.app.doc, sel, anchor, { displayName: name.value.trim() || 'My set piece', library: this.app.placeLib });
+    // One building alone saves as a building (its bays, edges and stairs kept, so the Build tool edits each copy);
+    // anything else as its parts.
+    const only = !sel.tiles.length && !sel.entities.length && sel.setPieces?.length === 1 ? this.app.doc.setPieces?.find((p) => p.id === sel.setPieces![0]) : undefined;
+    const bdef = only && this.app.pieceDef(only.piece);
+    const building = bdef && isBuilding(bdef) ? bdef.building : undefined;
+    if (building && name.value === 'My set piece') name.value = bdef!.displayName;
+    const make = (): ReturnType<typeof setPieceFromSelection> => {
+      const displayName = name.value.trim() || 'My set piece';
+      if (!building) return setPieceFromSelection(this.app.doc, sel, anchor, { displayName, library: this.app.placeLib });
+      const slug = displayName.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 40) || 'building';
+      return { definition: buildingDefinition(`local.${slug}`, displayName, building), pack: null, problems: [] };
+    };
     const show = () => {
       const r = make();
       problems.replaceChildren();
