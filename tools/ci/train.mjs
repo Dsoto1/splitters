@@ -92,6 +92,12 @@ export function repoSlug(url) {
   return m ? `${m[1]}/${m[2]}` : null;
 }
 
+// `branch` · sha · run, the run as a number (`44224399843`, `run 44224399843`) or as a link to it
+// (`[44224399843](https://…/runs/44224399843)`, `[run 44224399843](…)`, `run [44224399843](…)`): the lead writes links,
+// and a pattern that took only the bare number read every linked entry as malformed (QUEUE Bugs, 2026-12-02: Autoland
+// moved none of them).
+const READY_LINE = /^\s*-\s+`([^`]+)`\s*·\s*([0-9a-f]{7,40})\s*·\s*(?:run\s+)?(?:\[(?:run\s+)?(\d{6,})\]\([^)\s]*\)|(\d{6,}))/;
+
 /**
  * QUEUE's "Ready to land" entries: `- \`branch\` · sha · run (notes)`, in list order. An entry line that doesn't
  * read that way comes back with `error`.
@@ -104,13 +110,13 @@ export function readyEntries(queue) {
   for (const line of lines.slice(start + 1)) {
     if (/^##\s/.test(line)) break;
     if (!/^\s*-\s/.test(line)) continue;
-    const m = /^\s*-\s+`([^`]+)`\s*·\s*([0-9a-f]{7,40})\s*·\s*(?:run\s+)?(\d{6,})/.exec(line);
+    const m = READY_LINE.exec(line);
     if (!m) {
       out.push({ line: line.trim(), error: 'not `branch` · sha · run' });
       continue;
     }
     const branch = trainBranch(m[1]);
-    out.push(branch ? { branch, sha: m[2], run: Number(m[3]), line: line.trim() } : { line: line.trim(), error: `${m[1]}: not a wip/ or check/ branch` });
+    out.push(branch ? { branch, sha: m[2], run: Number(m[3] ?? m[4]), notes: line.slice(m[0].length).trim(), line: line.trim() } : { line: line.trim(), error: `${m[1]}: not a wip/ or check/ branch` });
   }
   return out;
 }

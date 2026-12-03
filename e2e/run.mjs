@@ -16146,6 +16146,8 @@ async function crashreportFlow(browser) {
   const thanked = await page.waitForFunction(() => /Sent\. Thank you\./.test(document.getElementById('crash-panel')?.innerText ?? ''), null, { timeout: T(10000) }).then(() => true, () => false);
   const got = kept();
   check(thanked && got.length === 1 && got[0].sig === look?.sent.sig && !/Crashy|crashy@|trigger\.example/.test(JSON.stringify(got)), `Send posts it and the hub keeps it, scrubbed (${JSON.stringify(got).slice(0, 300)})`);
+  const said = await panelText();
+  check(!!got[0]?.id && said?.includes(`#${got[0].id}`), `after Send the card shows the kept report's code, #${got[0]?.id} (${said})`);
   await page.click('#crash-panel button');
   await page.waitForFunction(() => !document.getElementById('crash-panel'), null, { timeout: T(5000) });
   // The same break again: not offered a second time.

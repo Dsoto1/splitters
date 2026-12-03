@@ -18,6 +18,8 @@
 //                                             to it lead to the replacement, one step), NPC_ONLY_PLAYS
 //   a removal also deletes the manifest, its built files (content/meshy.lock.json's entries and the files they name),
 //   its portrait (and its line in portraitIndex.ts) and its grip fit (content/grip-fit.json)
+//   a portrait framing change sets the look's shipped picture aside (its line in portraitIndex.ts, its stamp and the file): the
+//                                             menu renders it live with the saved framing until the next capture
 //   docs/QUEUE.md                             each note as a line under "Character notes from the owner"
 // keeping every untouched line of those files as it was, runs the character generator (the tables the game reads),
 // lists the files that still name a removed look (they play the replacement through RETIRED_LOOKS; tests that name it
@@ -29,7 +31,7 @@ import { existsSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync 
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { keepFormat } from './json-keep-format.mjs';
-import { BLOOD, BRANCHES, COLLECTIONS, GROUPS, NAME_THEMES, isPlayable, isQueued, listProblems, manifestProblems } from './character-manifests.mjs';
+import { BLOOD, BRANCHES, COLLECTIONS, GROUPS, NAME_THEMES, isPlayable, isQueued, listProblems, manifestProblems, staleShippedPortraits, stampsText } from './character-manifests.mjs';
 import { samePortrait, tidyPortrait } from './portrait-framing.mjs';
 import { CHANGE_SET_FORMAT, MOVEMENT_LOCOMOTION, botNames, editedInfo, movementOf, rowOf, validateChangeSet } from './character-edits-format.mjs';
 
@@ -38,6 +40,7 @@ export { botNames };
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const LOOKS_TS = 'packages/shared/src/content/looks.ts';
 const PORTRAIT_INDEX = 'packages/client/src/frontend/portraitIndex.ts';
+const PORTRAIT_STAMPS = 'content/portrait-stamps.json';
 const NOTES_HEADING = '## Character notes from the owner';
 const GROUP_LABELS = { soldiers: 'Soldiers & Spies', folk: 'Everyday Folk', space: 'Otherworldly', legends: 'Legends', historical: 'Historical', animals: 'Animalia', toys: 'Toys', holiday: 'Holiday', machines: 'Machines', horror: 'Horrors & Creatures', chrono: 'Chrono Crew', experimental: 'Experimental' };
 
@@ -84,6 +87,7 @@ export function loadRepo(root = ROOT) {
     lockText: read('content/meshy.lock.json'),
     gripText: read('content/grip-fit.json'),
     portraitIndex: read(PORTRAIT_INDEX),
+    portraitStamps: JSON.parse(read(PORTRAIT_STAMPS) ?? 'null'),
   };
 }
 
@@ -423,6 +427,17 @@ export function applyChangeSet(cs, { root = ROOT, write = true, day = new Date()
     const { del, write: w } = removalFiles(repo, repo.manifests.get(look).file);
     deleted.push(...del);
     for (const [rel, f] of w) rewrites.set(rel, [...(rewrites.get(rel) ?? []), f]);
+  }
+  // A framing saved (or set back to automatic): the look's shipped picture, captured with the old one, is set aside, so
+  // the menu renders it live with the saved framing at once; the next capture ships it again (QUEUE Bugs, 2026-12-02).
+  if (repo.portraitIndex && repo.portraitStamps) {
+    const stale = staleShippedPortraits(repo.portraitIndex, after, repo.portraitStamps).stale.filter((s) => !removed.has(s.look));
+    if (stale.length) {
+      rewrites.set(PORTRAIT_INDEX, [...(rewrites.get(PORTRAIT_INDEX) ?? []), (text) => staleShippedPortraits(text, after, repo.portraitStamps).text]);
+      files.push([PORTRAIT_STAMPS, stampsText(staleShippedPortraits(repo.portraitIndex, after, repo.portraitStamps).stamps)]);
+      deleted.push(...stale.map((s) => `packages/client/public/portraits/${s.file}`).filter((rel) => existsSync(join(root, rel))));
+      summary.push(`portraits rendered live until the next capture (their framing changed; the Capture portraits workflow ships them again): ${stale.map((s) => s.look).join(', ')}`);
+    }
   }
   for (const [rel, fs] of rewrites) files.push([rel, fs.reduce((t, f) => f(t), readFileSync(join(root, rel), 'utf8'))]);
 

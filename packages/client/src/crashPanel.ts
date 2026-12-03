@@ -13,6 +13,12 @@ const offered = new Set<string>();
 let open = false;
 const MAX_OFFERS = 3;
 
+/** What the card says once the hub kept the report: with its code (`{ id }` in the reply), so the player can quote it. */
+export function sentText(reply: unknown): string {
+  const id = (reply as { id?: unknown } | null)?.id;
+  return typeof id === 'string' && /^[0-9a-f]{8}$/.test(id) ? `Sent. Thank you. Its code is #${id}, if you tell us about it.` : 'Sent. Thank you.';
+}
+
 /** The report as it would be sent (scrubbed, capped), from a break and the page's context. */
 export function buildReport(b: { kind: CrashKind; message: string; stack: string }, now = new Date(), ua = navigator.userAgent, touchPoints = navigator.maxTouchPoints ?? 0): CrashReport {
   // The player's own name (a signed-in username too) and clan tag, cut out wherever they appear.
@@ -141,7 +147,7 @@ export function offerReport(b: { kind: CrashKind; message: string; stack: string
     send.disabled = true;
     send.textContent = 'Sending…';
     fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(report), signal: AbortSignal.timeout(10_000) })
-      .then((r) => (r.ok ? 'Sent. Thank you.' : r.status === 429 || r.status === 503 ? 'The hub is busy: not sent.' : 'The hub refused it: not sent.'))
+      .then((r) => (r.ok ? r.json().then(sentText, () => sentText(null)) : r.status === 429 || r.status === 503 ? 'The hub is busy: not sent.' : 'The hub refused it: not sent.'))
       .catch(() => 'No answer from the hub: not sent.')
       .then((said) => {
         text.textContent = said;
