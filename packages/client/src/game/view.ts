@@ -141,7 +141,7 @@ import { BloodVisuals, bloodPreference } from './bloodVisuals.ts';
 import { PosedBody, RAGDOLL_PREWARM, Ragdoll, type DeadBody } from './ragdoll.ts';
 import { RAGDOLL_BUDGET, fitBudget, screenShare, tierFor, type RagdollTier } from './ragdollBudget.ts';
 import { Atmosphere, SMALL_CASTER_REACH } from './atmosphere.ts';
-import { PropBatches, joinsPropBatch } from './propBatches.ts';
+import { PropBatches, joinsPropBatch, propLoadOrder } from './propBatches.ts';
 import { castSmall } from './shadowFlags.ts';
 import { ImpactVisuals } from './impactVisuals.ts';
 import { ThrowArc } from './throwArc.ts';
@@ -988,7 +988,8 @@ export class GameView {
     this.propBatches?.dispose();
     // With `propmerge` (docs/PERF_PROPS_2026-11-23.md) still props that can't break are merged per square and material.
     const merge = perfOn('propmerge');
-    this.propBatches = perfOn('propbatch') ? new PropBatches(this.scene, (path) => this.models.staticSources(path), SMALL_CASTER_REACH, perfOn('smallcasters') && loadGraphicsQuality() !== 'low', merge) : null;
+    // With `propfade` a copy changing its level of detail dithers from one look to the other (game/propFade.ts).
+    this.propBatches = perfOn('propbatch') ? new PropBatches(this.scene, (path) => this.models.staticSources(path), SMALL_CASTER_REACH, perfOn('smallcasters') && loadGraphicsQuality() !== 'low', merge, false, perfOn('propfade')) : null;
     const batches = this.propBatches;
     // Only models with enough copies on the map (PROP_BATCH_MIN) are batched.
     const copies = new Map<string, number>();
@@ -999,8 +1000,13 @@ export class GameView {
     // A prop that can break (the placement's own health, the catalogue's, or the map's destruction) is a copy in a batch
     // of breakables while intact, out of it once broken (setPropShown); `?perfoff=breakbatch`: its own node, as before.
     const breakBatched = perfOn('breakbatch');
-    doc.entities.forEach((e, i) => {
-      if (e.kind !== 'prop' || drawnAsEnv.has(e.id)) return;
+    // Nearest the spawns first (QUEUE point 5: models in well before the view reaches them): a model's file is asked for
+    // by its first copy, and the download order is the order asked, so on a slow line what the players see first comes
+    // first, and what the loading gate's cap leaves still loading is far away.
+    const spawns = doc.entities.filter((e) => e.kind === 'spawn').map((e) => e.position);
+    for (const i of perfOn('propfade') ? propLoadOrder(doc.entities, spawns) : doc.entities.keys()) {
+      const e = doc.entities[i]!;
+      if (e.kind !== 'prop' || drawnAsEnv.has(e.id)) continue;
       const breakable = isBreakableProp(e, !!doc.metadata.destruction);
       const n = copies.get(modelKey(e)) ?? 0;
       // A model with fewer copies goes to the batches only to be merged (they hand it back to GPU instances otherwise).
@@ -1013,7 +1019,7 @@ export class GameView {
       this.props.set(i, node);
       const flame = getProp(e.model)?.flame;
       if (flame) this.propFlames.add(e.id, node, flame, e.scale, carried.has(e.id));
-    });
+    }
     // Breakable props are the scenario's, not the effects world's: a round stopping on one is found by its boxes, and
     // its hole goes on the prop (propHoles.ts).
     {
@@ -1130,6 +1136,8 @@ export class GameView {
     // And the prop batches: their models in, their meshes made (the next frame), so their shaders are built below.
     if (this.propBatches) {
       await Promise.race([this.propBatches.settled(), new Promise((r) => setTimeout(r, 15000))]);
+      // From here a copy whose model comes in late dithers in instead of popping in (propBatches.ts `live`).
+      this.propBatches.live = true;
       await this.afterFrames(2, 1500);
     }
     const ready = () => (this.scene.isDisposed ? Promise.resolve() : Promise.race([this.scene.whenReadyAsync(), new Promise((r) => setTimeout(r, 8000))]));
