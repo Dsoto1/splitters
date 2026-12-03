@@ -64,7 +64,7 @@ function turnTo(along: readonly [number, number, number], side: readonly [number
  * swing: wind up (back over the shoulder), cut down and across to the lower left, come back.
  */
 export const BLADE_UPRIGHT: readonly [number, number, number] = [-0.2, 1, 0.1];
-const BLADE_REST: Key = { at: 0, hand: [0.32, -0.33, 0.48], ...turnTo(BLADE_UPRIGHT, [Math.sin(0.55), 0, Math.cos(0.55)]) };
+const BLADE_REST: Key = { at: 0, hand: [0.3, -0.31, 0.45], ...turnTo(BLADE_UPRIGHT, [Math.sin(0.55), 0, Math.cos(0.55)]) };
 const BLADE_SWING: readonly Key[] = [
   BLADE_REST,
   { at: 0.2, hand: [0.3, -0.24, 0.36], ...turnTo([0.15, 0.75, -0.65], [0.3, 0, 1]) },
