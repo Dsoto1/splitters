@@ -267,3 +267,38 @@ outline changes: about 200 ms of the 525 were the whole map's plants regrown. **
 level meshes rebuilt (95 ms) and every entity placed and re-bedded again (94 ms) are most of it. **The 100 ms browser
 gate needs the editor to redraw only the changed piece** (the 11-29 doc's fix 3): that is step 2 of phase 1, with the
 CI gate. **Test:** the match ready in 3.9 s after Build tool edits (phase 0a: 4.6 s), within the 5 s gate.
+
+## 9. Phase 1 step 2: the editor redraws only the changed piece (`wip/mapmaker-1b`, 2026-12-03)
+
+**The gate.** `pnpm perf:mapmaker` (`tools/perf/mapmaker-times.mjs` with `TIMES_ROUNDS=5 TIMES_MAX_EDIT_MS=100
+TIMES_MAX_TEST_MS=5000`, after `pnpm build`): on St. Jasper's, the median of five Build tool edits (an opening on a
+one-bay building, re-derived) must be drawn again within 100 ms (`EditorApp.refresh`), and Test's match ready within
+5 s, once the checks of the map as edited are back (the navigation check's navmesh is what Test takes; before it, the
+match builds its own, 4–5 s more here). It prints `MAPMAKER_TIMES_OK` or `MAPMAKER_TIMES_FAILED <why>` (exit 1).
+CI runs it as the perf job's `mapmaker` leg (the plan's `perf_checks`, `tools/ci/select.mjs`) for a change to the
+editor, the map's boxes or their drawing (`MAPMAKER_PERF_PATHS` in e2e/flowMap.mjs) or a full run.
+
+**Times (St. Jasper's, this machine's software GL, minified build).** The Build tool edit's refresh: **525 ms → 81 ms**
+(median of 7; setMap 490 → 59). A set piece's breakable walls 367 → 114 ms; a one-bay room 675 → 230 ms; a 1 m move
+883 → ~550 ms (the plants regrow when a piece's outline moves: phase 1 left that as it was). Test ready 5.6 s here on
+a busy machine (3.9 s in step 1's quieter run; the match takes the check's navmesh, 0.6 s).
+
+**How.** The document is never changed in place, so what an edit left alone is the same objects:
+- Set pieces keep their parts per placement (`map/setPieces.ts`): a piece the edit didn't touch expands to the very
+  same entities, so `editor/editRegion.ts` finds what changed (tiles and entities that are not the objects they were)
+  and where (their boxes before and after, a cell round them).
+- `buildMapGeometry`/`buildMapDecor` keep what the tiles make for the last six tile lists (the whole map and the
+  levels shown, with and without trim), and each static block's and solid prop's boxes with the entity; the result is
+  the same box for box (checked on all 90 maps).
+- The face cache (`map/facesUpdate.ts`) clips again only the boxes near a change, pairing boxes by their source, and
+  says which faces went and came; the styler (`MapStyler.patchBoxes`) rebuilds only the meshes (style and 48 m
+  square) holding them. A restyle, a full pass or a level change builds them all as before.
+- Props are re-bedded only inside the edit's region; the markers of light fixtures and hung props likewise.
+- The ports' check after each edit indexes the walls by 8 m square (each in every square it can reach), so a port
+  looks at one square's list (`editor/setPieceEdit.ts`; about 260 ms a check on St. Jasper's before).
+
+**The arched opening by a corner.** A wall along a building's z stops at the wall along x (plain corners), so an
+opening centred on its bay edge could run into the crossing wall: a round arch in an inside wall lost its jamb, half
+its ring sat in the outline wall and the outline door's trim showed in the arch. The opening now moves off the
+crossing wall just far enough for its trim (frames, the ring as turned), or to the middle of the wall that is left
+(`fitAlong` in `editor/building.ts`; test in `building.test.ts`). No map format change.
