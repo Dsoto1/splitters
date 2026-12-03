@@ -9,9 +9,10 @@ import { TICK_RATE, type ModelPoint, type WeaponDefinition, type WeaponHold } fr
  * viewmodel is placed by its grip, not by `viewOffset`. The grip goes to a fixed place in the lower right of the view,
  * where the hands show, and the weapon is turned from there: a blade, bat or axe stands raised and leaning in (a
  * ready stance), a polearm (one reaching further than POLE_REACH ahead of the hand: the Spear) points ahead along the
- * aim. Both hands hold it in first person: the support hand goes about a hand's width behind the grip (toward the pommel, inside its end),
- * a polearm's ahead of it along the shaft. The same rule for every long melee weapon, from its grip and measured
- * length, none per weapon. Third person is unchanged (the weapon rides in the right hand, `hold.style` melee).
+ * aim. A blade, bat or axe is held in the right hand alone (owner, 2026-11-30, "Melee weapons held like guns": one-handed
+ * blades and axes in a ready guard, not both hands on it); a polearm two-handed, the support hand ahead of the grip
+ * along the shaft; a weapon held as a gun first (the Battle Axe) two-handed as a gun. The same rule for every long melee
+ * weapon, from its grip and measured length, none per weapon. Third person: shieldArm3p.ts's guards.
  *
  * The swing is a pose curve over the strike (meleeSwing): a blade winds up over the shoulder and cuts down and across
  * to the left, a polearm draws back and thrusts. The draw (the match's raise) brings it up from low on the right
@@ -22,13 +23,7 @@ import { TICK_RATE, type ModelPoint, type WeaponDefinition, type WeaponHold } fr
 export const LONG_MELEE_GRIP = 0.2;
 /** Reach (model m, from the grip to the far end) past which a long melee weapon is a polearm, held level and thrust. */
 export const POLE_REACH = 1.2;
-/**
- * How far (model m) behind the grip the support hand goes on a blade, bat or axe (a hand's width and a little, so the
- * two hands read apart, as on a two-handed katana grip), kept SUPPORT_END_GAP inside the model's rear end (the pommel)
- * when that was measured; and ahead of the grip on a polearm.
- */
-export const SUPPORT_BACK = 0.1;
-export const SUPPORT_END_GAP = 0.015;
+/** How far (model m) ahead of the grip the support hand goes on a polearm (and on a weapon held as a gun first). */
 export const POLE_SUPPORT_AHEAD = 0.3;
 /** Seconds the swing's pose curve lasts at most (a slower weapon's swing still ends here; a quicker one sooner). */
 export const SWING_SECONDS = 0.5;
@@ -102,17 +97,18 @@ export function isPolearm(def: WeaponDefinition, tipZ?: number): boolean {
 }
 
 /**
- * The hold first person uses: a long melee weapon two-handed (the shooting hand on its grip, the support hand behind
- * it along the handle, held as a long gun's hands are); any other weapon its own hold.
+ * The hold first person uses: a polearm two-handed (the shooting hand on its grip, the support hand ahead of it along
+ * the shaft, held as a long gun's hands are), a long melee weapon held as a gun first two-handed the same way, a blade,
+ * bat or axe in the shooting hand alone (its own one-handed hold); any other weapon its own hold.
  */
-export function firstPersonHold(def: WeaponDefinition, tipZ?: number, rearZ?: number): WeaponHold {
+export function firstPersonHold(def: WeaponDefinition, tipZ?: number, _rearZ?: number): WeaponHold {
   const hold = def.view.hold;
   if (!isLongMelee(def)) return hold;
+  if (!isPolearm(def, tipZ) && !gunFirst(def)) return { style: 'melee', grip: hold.grip };
   const g = hold.grip;
-  // (A polearm's support hand leads, ahead of the grip along the shaft: the shooting hand drives the thrust from behind.)
-  const back = rearZ === undefined ? SUPPORT_BACK : Math.max(0, Math.min(SUPPORT_BACK, g[2] - rearZ - SUPPORT_END_GAP));
-  // (So does a weapon held as a gun first: the support hand on the haft ahead of the grip, as on a fore-end.)
-  const support: ModelPoint = isPolearm(def, tipZ) || gunFirst(def) ? [g[0], g[1], g[2] + POLE_SUPPORT_AHEAD] : [g[0], g[1], g[2] - back];
+  // (A polearm's support hand leads, ahead of the grip along the shaft: the shooting hand drives the thrust from behind.
+  // So does a weapon held as a gun first: the support hand on the haft ahead of the grip, as on a fore-end.)
+  const support: ModelPoint = [g[0], g[1], g[2] + POLE_SUPPORT_AHEAD];
   return { style: 'long', grip: g, support };
 }
 

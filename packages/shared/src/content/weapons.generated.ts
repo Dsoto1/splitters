@@ -1820,7 +1820,7 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
       viewOffset: [0.28, -0.24, 0.65],
       tracer: '#c8a46a',
       sound: 'weapon.swing.3',
-      hold: { style: 'pistol', grip: [0, 0, -0.35] },
+      hold: { style: 'melee', grip: [0, 0, -0.35], support: [0, 0, 0.07] },
       impactSound: 'impact.melee.11',
       reloadSound: 'pickup.armor',
     },
