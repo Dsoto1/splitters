@@ -62,16 +62,34 @@ export function autolandDecision({ lock, trigger = null, tip = null, run = null,
 }
 
 /** What follows the run in a Ready to land line (its notes), or ''. */
-const entryNotes = (line) => line.replace(/^-\s+`[^`]+`\s*·\s*[0-9a-f]+\s*·\s*(?:run\s+)?\d+\s*/, '').trim();
+const entryNotes = (e) => e.notes ?? '';
+
+/**
+ * Which Ready to land entries a landing takes off the list. `landed`: those whose green sha the train contains and
+ * main didn't; `stale`: those main had already (an earlier landing left them behind). `contains(sha, ref)`: git's
+ * ancestry. A green sha is the check run's commit; the train may hold the branch's later tip (docs commits after it,
+ * the Ready to land line itself among them): the green sha is then still an ancestor of the train.
+ */
+export function landedEntries(entries, { contains, train, oldMain }) {
+  const landed = [];
+  const stale = [];
+  for (const e of entries) {
+    if (!e.sha) continue;
+    if (contains(e.sha, oldMain)) stale.push(e);
+    else if (contains(e.sha, train)) landed.push(e);
+  }
+  return { landed, stale };
+}
 
 /**
  * QUEUE with `entries` (readyEntries' objects) taken off "Ready to land" and one dated line for the landing at the top
  * of "Done (last week)". `branch`, `sha`, `runId`: the check branch, its green sha and run; `holder`: the lock's.
+ * `stale`: entries already on main before this landing, taken off too but not named as landed by it.
  */
-export function moveToDone(queue, { entries, date, branch, sha, runId, holder }) {
+export function moveToDone(queue, { entries, stale = [], date, branch, sha, runId, holder }) {
   const lines = String(queue).split('\n');
   const start = lines.findIndex((l) => /^##\s+Ready to land\b/i.test(l));
-  const gone = new Set(entries.map((e) => e.line));
+  const gone = new Set([...entries, ...stale].map((e) => e.line));
   const out = [];
   let inReady = false;
   for (let i = 0; i < lines.length; i++) {
@@ -80,7 +98,7 @@ export function moveToDone(queue, { entries, date, branch, sha, runId, holder })
     if (inReady && gone.has(lines[i].trim())) continue;
     out.push(lines[i]);
   }
-  const what = entries.map((e) => `\`${e.branch}\`${entryNotes(e.line) ? ` ${entryNotes(e.line)}` : ''}`).join('; ');
+  const what = entries.map((e) => `\`${e.branch}\`${entryNotes(e) ? ` ${entryNotes(e)}` : ''}`).join('; ');
   const day = `- **${date}**`;
   const line = /^check\/train-/.test(branch)
     ? `${day} train ${branch} (${short(sha)}, run ${runId}), landed by CI (autoland) for ${holder}${what ? `: ${what}` : ''}.`
@@ -135,8 +153,9 @@ function landIt(root, { branch, sha, run, holder, landRemote, date }) {
     const queueFile = join(dir, 'docs/QUEUE.md');
     if (existsSync(queueFile)) {
       const queue = readFileSync(queueFile, 'utf8');
-      const landed = readyEntries(queue).filter((e) => e.sha && gitOk(dir, ['merge-base', '--is-ancestor', e.sha, sha]) && !gitOk(dir, ['merge-base', '--is-ancestor', e.sha, oldMain]));
-      const next = moveToDone(queue, { entries: landed, date, branch, sha, runId: run.id, holder });
+      const contains = (a, b) => gitOk(dir, ['merge-base', '--is-ancestor', a, b]);
+      const { landed, stale } = landedEntries(readyEntries(queue), { contains, train: sha, oldMain });
+      const next = moveToDone(queue, { entries: landed, stale, date, branch, sha, runId: run.id, holder });
       if (next !== queue) {
         writeFileSync(queueFile, next);
         runGit(dir, ['commit', '--quiet', '-m', `Autoland: ${branch} landed (QUEUE: Ready to land → Done)`, '--', 'docs/QUEUE.md']);

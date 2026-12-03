@@ -44,6 +44,9 @@ describe('--ready', () => {
     expect(e[0]).toMatchObject(entry);
     expect(e[1].run).toBe(44226740750);
     expect(readyEntries('# nothing')).toEqual([]);
+    // A run written as a link (how the lead writes them since 2026-12-02) reads the same.
+    const linked = readyEntries('## Ready to land\n- `wip/l` · abcdef1 · [46981823473](https://github.com/o/r/actions/runs/46981823473) (notes)\n- `wip/m` · abcdef2 · [run 46801450148](https://x.invalid/1)');
+    expect(linked.map((x) => [x.branch, x.run, x.notes])).toEqual([['wip/l', 46981823473, '(notes)'], ['wip/m', 46801450148, '']]);
   });
 
   it('confirms an entry only from a completed, successful latest run for its sha, the branch still there, not on main', () => {

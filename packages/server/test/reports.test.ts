@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { CrashReport } from '@tiletrigger/shared/crashReport';
 import { TokenError, type VerifiedUser } from '../src/auth.ts';
-import { ReportStore, reportsHandler, reportsText } from '../src/reports.ts';
+import { ReportStore, reportText, reportsHandler, reportsText } from '../src/reports.ts';
 
 const cleanup: (() => void)[] = [];
 afterEach(() => {
@@ -114,9 +114,46 @@ describe('crash reports on the hub', () => {
     writeFileSync(join(dir, '2020-01-01.jsonl'), `${JSON.stringify(report())}\n`);
     const store = new ReportStore(dir, { keepDays: 30 }, () => Date.parse('2026-11-24T12:00:00Z'));
     expect(store.summary(30000).total).toBe(1);
-    expect(store.add(report())).toBe(true);
+    expect(store.add(report())).toMatch(/^[0-9a-f]{8}$/);
     expect(readdirSync(dir)).toEqual(['2026-11-24.jsonl']);
     expect(new ReportStore(join(dir, 'missing')).summary().total).toBe(0);
     expect(reportsText(store.summary())).toContain('1 in 1 kinds');
+  });
+
+  it('gives each kept report a code the owner can look it up by (the player sees it after Send)', async () => {
+    const { dir, url } = await serve();
+    const a = (await (await post(url, report())).json()) as { ok: boolean; id: string };
+    expect(a.ok).toBe(true);
+    expect(a.id).toMatch(/^[0-9a-f]{8}$/);
+    await post(url, report({ map: 'canyon', browser: 'Firefox 133' }));
+    const other = (await (await post(url, report({ message: 'RangeError: other', kind: 'rejection', sig: 'eeeeeeee' }))).json()) as { id: string };
+    expect(other.id).not.toBe(a.id);
+
+    const store = new ReportStore(dir);
+    const f = store.find(`#${a.id.toUpperCase()}`)!;
+    expect(f.report).toMatchObject({ id: a.id, map: 'sandgate', browser: 'Chrome 131', version: '0.42.0' });
+    expect(f.same).toBe(2);
+    expect(store.find(other.id)!.same).toBe(1);
+    expect(store.find('00000000')).toBeNull();
+    expect(store.find('nope')).toBeNull();
+    const text = reportText(f);
+    for (const part of [`Report #${a.id}: error: TypeError: x is undefined`, 'build     0.42.0 (abcdef01)', 'map sandgate', 'Chrome 131 on Windows', 'same error 2 ×', 'main-abc123.js:10:5']) expect(text).toContain(part);
+
+    // The same on GET, for the owner only.
+    const owner = { headers: { Authorization: 'Bearer owner-sub' } };
+    expect((await fetch(`${url}?id=${a.id}`)).status).toBe(401);
+    expect((await fetch(`${url}?id=${a.id}`, { headers: { Authorization: 'Bearer someone' } })).status).toBe(403);
+    expect(((await (await fetch(`${url}?id=${a.id}`, owner)).json()) as { report: { id: string } }).report.id).toBe(a.id);
+    expect(await (await fetch(`${url}?id=${a.id}&format=text`, owner)).text()).toBe(text);
+    expect((await fetch(`${url}?id=00000000`, owner)).status).toBe(404);
+  });
+
+  it('reports kept before codes still read, and are not found by one', () => {
+    const dir = temp();
+    writeFileSync(join(dir, '2026-11-24.jsonl'), `${JSON.stringify(report())}\n`);
+    const store = new ReportStore(dir, {}, () => Date.parse('2026-11-24T12:00:00Z'));
+    expect(store.summary().total).toBe(1);
+    const id = store.add(report())!;
+    expect(store.find(id)!.same).toBe(2);
   });
 });

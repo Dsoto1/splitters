@@ -46,7 +46,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          git add packages/client/public/portraits packages/client/src/frontend/portraitIndex.ts packages/client/public/weapon-icons packages/client/src/frontend/weaponIconIndex.ts
+          git add packages/client/public/portraits packages/client/src/frontend/portraitIndex.ts content/portrait-stamps.json packages/client/public/weapon-icons packages/client/src/frontend/weaponIconIndex.ts
           if git diff --cached --quiet; then echo "The portraits are unchanged."; exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

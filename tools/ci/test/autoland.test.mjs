@@ -5,7 +5,8 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
-import { autoland, autolandDecision, moveToDone } from '../autoland.mjs';
+import { autoland, autolandDecision, landedEntries, moveToDone } from '../autoland.mjs';
+import { readyEntries } from '../train.mjs';
 import { heldMessage, lockMessage, parseLock, readLock, takeLock } from '../landingLock.mjs';
 
 const at = new Date('2026-12-01T10:00:00.000Z');
@@ -68,7 +69,7 @@ describe('QUEUE: Ready to land → Done', () => {
     '',
   ].join('\n');
   const entries = [
-    { branch: 'wip/a', sha: '1234567', run: 46000000001, line: '- `wip/a` · 1234567 · run 46000000001 (lane A, fix batch)' },
+    { branch: 'wip/a', sha: '1234567', run: 46000000001, notes: '(lane A, fix batch)', line: '- `wip/a` · 1234567 · run 46000000001 (lane A, fix batch)' },
     { branch: 'wip/b', sha: '89abcde', run: 46000000002, line: '- `wip/b` · 89abcde · run 46000000002' },
   ];
 
@@ -79,6 +80,34 @@ describe('QUEUE: Ready to land → Done', () => {
     const done = out.indexOf('## Done (last week)');
     expect(out[done + 1]).toBe(`- **2026-12-01** train ${train} (aaaaaaaa, run 101), landed by CI (autoland) for lead: \`wip/a\` (lane A, fix batch); \`wip/b\`.`);
     expect(out[done + 2]).toBe('- **2026-11-30** older');
+  });
+
+  it('entries written with linked runs (2026-12-02\'s trains): read, moved, notes kept; entries already on main cleared unnamed', () => {
+    const url = (n) => `https://github.com/o/r/actions/runs/${n}`;
+    const q = [
+      '## Ready to land',
+      `- \`wip/fix-ipad-flow\` · f2920765a · [46959911506](${url(46959911506)}) (the ipad flow, test-only)`,
+      `- \`wip/fix-fireteams-null\` · ab735a47b · [run 46981823473](${url(46981823473)}) (the fireteams flake)`,
+      `- \`wip/old\` · 0011223 · run [46000000009](${url(46000000009)})`,
+      '',
+      '## Done (last week)',
+    ].join('\n');
+    const e = readyEntries(q);
+    expect(e.map((x) => [x.branch, x.sha, x.run, x.notes])).toEqual([
+      ['wip/fix-ipad-flow', 'f2920765a', 46959911506, '(the ipad flow, test-only)'],
+      ['wip/fix-fireteams-null', 'ab735a47b', 46981823473, '(the fireteams flake)'],
+      ['wip/old', '0011223', 46000000009, ''],
+    ]);
+    const onMain = new Set(['0011223']);
+    const inTrain = new Set(['f2920765a', 'ab735a47b', '0011223']);
+    const contains = (a, ref) => (ref === 'main' ? onMain : inTrain).has(a);
+    const { landed, stale } = landedEntries(e, { contains, train: 'T', oldMain: 'main' });
+    expect(landed.map((x) => x.branch)).toEqual(['wip/fix-ipad-flow', 'wip/fix-fireteams-null']);
+    expect(stale.map((x) => x.branch)).toEqual(['wip/old']);
+    const out = moveToDone(q, { entries: landed, stale, date: '2026-12-02', branch: train, sha: tip, runId: 9, holder: 'lead' });
+    expect(out).not.toMatch(/^- `wip\//m);
+    expect(out).toContain(`for lead: \`wip/fix-ipad-flow\` (the ipad flow, test-only); \`wip/fix-fireteams-null\` (the fireteams flake).`);
+    expect(out).not.toContain('wip/old');
   });
 
   it('a single branch, and no entries', () => {
@@ -175,6 +204,34 @@ describe('landings (scratch repositories)', () => {
     expect(git(origin, 'show', 'main:docs/QUEUE.md')).toMatch(/train check\/train-two .*`wip\/two` \(lane A\)/);
     expect(git(origin, 'diff', '--name-only', cand, 'main').split('\n').sort()).toEqual(['HANDOFF.md', 'docs/GUIDE.md', 'docs/QUEUE.md']);
     expect(parseLock(lockMsg()).held).toBe(false);
+  });
+
+  it('today\'s case: the entry (a linked run) on the branch after its green sha, the train merging the branch tip', () => {
+    // The branch: a code commit (checked green), then a docs commit adding its own Ready to land line, as the lead
+    // asks of a fix batch; an older entry already on main sits on the list too.
+    git(lead, 'fetch', '-q', 'origin');
+    const stale = git(lead, 'rev-parse', 'origin/main~1');
+    git(lead, 'checkout', '-q', '-B', 'wip/six', 'origin/main');
+    write(lead, { 'code.ts': 'six\n' });
+    git(lead, 'commit', '-qm', 'six');
+    const greenSha = git(lead, 'rev-parse', 'HEAD');
+    const runUrl = 'https://github.com/o/r/actions/runs/46981823473';
+    const queue = git(lead, 'show', 'HEAD:docs/QUEUE.md').replace('## Ready to land\n', `## Ready to land\n- \`wip/old\` · ${stale.slice(0, 9)} · [46000000009](https://example.invalid/r/46000000009) (landed before)\n- \`wip/six\` · ${greenSha.slice(0, 9)} · [46981823473](${runUrl}) (lane A, six)\n`);
+    write(lead, { 'docs/QUEUE.md': queue, 'HANDOFF.md': '# H\n- note\n- six is green\n' });
+    git(lead, 'commit', '-qm', 'QUEUE: wip/six ready');
+    git(lead, 'push', '-q', 'origin', 'wip/six');
+    git(lead, 'checkout', '-q', '-B', 'cand', 'origin/main');
+    git(lead, 'merge', '-q', '--no-ff', '--no-edit', 'wip/six');
+    const cand = git(lead, 'rev-parse', 'HEAD');
+    const branch = 'check/train-six';
+    git(lead, 'push', '-q', 'origin', `HEAD:${branch}`);
+    takeLock(lead, { holder: 'lead', train: branch, now: at });
+    const r = autoland({ root: ci, getRun: runFor(cand), trigger: branch, ...env });
+    expect(r.act, r.why).toBe('landed');
+    const q = git(origin, 'show', 'main:docs/QUEUE.md');
+    expect(q).not.toMatch(/## Ready to land\n- /);
+    expect(q).not.toContain('wip/old');
+    expect(q).toMatch(new RegExp(`## Done \\(last week\\)\\n- \\*\\*2026-12-01\\*\\* train ${branch} \\(${cand.slice(0, 8)}, run 555\\), landed by CI \\(autoland\\) for lead: \`wip/six\` \\(lane A, six\\)\\.`));
   });
 
   it('red: main untouched, the reason in the lock once, the lock still the holder\'s', () => {

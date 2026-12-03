@@ -63,6 +63,20 @@ export function tidyPortrait(p) {
   return out;
 }
 
+/**
+ * A short stamp of a framing ('auto': none, the automatic framing). Each shipped portrait keeps the stamp of the
+ * framing it was captured with (content/portrait-stamps.json), so a picture made with another framing than the manifest's
+ * now is known stale: the generator (character-manifests.mjs) sets it aside and the menu renders that look live with
+ * the saved framing until the next capture (QUEUE Bugs, 2026-12-02: a Portrait tab save didn't show until a capture).
+ */
+export function framingStamp(p) {
+  if (!p) return 'auto';
+  const s = JSON.stringify(portraitProblems(p).length ? p : tidyPortrait(p));
+  let h = 0x811c9dc5;
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x01000193) >>> 0;
+  return h.toString(16).padStart(8, '0');
+}
+
 /** Whether two framings are the same once tidied (null: automatic). */
 export function samePortrait(a, b) {
   if (!a || !b) return !a && !b;
