@@ -73,6 +73,7 @@ Everything else keeps its place below these.
 (`branch · green sha · run`; the next train takes them all in this order)
 
 - `wip/fixes-20261203c` · 03fffca97 · [47010177650](https://github.com/Dsoto1/splitters/actions/runs/47010177650) (attempt 2: e2e classes "a Mechanic bot builds a sentry", a known flake in docs/FLAKES.md, re-run once). Fix batch: Autoland's Ready to land parser, a Portrait tab save shown at once, crash report codes.
+- `wip/menu-organised` · f616f7784 · [47026496439](https://github.com/Dsoto1/splitters/actions/runs/47026496439) (attempt 2: e2e chat "the quick-chat wheel sends the line it points at", a known flake in docs/FLAKES.md, re-run once). Main menu organised: Play / Make / Collect, Options and Profile as corner icons; Story's screen its own chunk (menu first JS 808.8 kB gzip).
 
 (Landed today and earlier: see "Done (last week)".)
 
