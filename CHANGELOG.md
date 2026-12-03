@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- **Props fade between their far and near looks.** A shelf, a chair or a crate changing its level of detail now dissolves from one look to the other over a third of a second instead of popping, a prop whose model arrives late fades in, and the props nearest the spawns load first.
 - **Crash reports keep their stack frames.** Safari's and Firefox's frames (`function@file.js:line:col`) were blanked as if they were emails; they now keep the function and file, and an iPad's reports say iPadOS instead of macOS.
 - **Shields block.** A shield on your arm stops most of a bullet, pellet, arrow or blade that hits its face from the front (Riot 90 %, Space 80 %, Gladiator 75 %, Zulu 65 %); blasts, and anything from the side or behind, still hurt.
 - **Raise your shield.** With a shield in hand, or beside a Gladius, Knife or Scimitar, right mouse (LT) holds it up over your chest and face: you walk a little slower and can't sprint, and can still swing. Others see it raised; bots raise theirs when you close in.
