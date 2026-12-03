@@ -80,6 +80,9 @@ export class EditorInput {
         return this.app.hover.updateHover();
       case 'terrain':
         return this.app.toast('Terrain: Shift-drag does the opposite (lower, or raise)');
+      case 'build':
+        // Right-click takes back what the Build tool does there (as Shift+click).
+        return this.app.build.pointerDown(true);
       case 'erase':
       case 'note':
       case 'bothint':
@@ -431,6 +434,11 @@ export class EditorInput {
         this.brushAtHover(true);
         return;
       }
+      // The Build tool (MapMaker phase 1): Room, Floor and Wall drag; Opening, Stair and Erase click; Shift erases.
+      if (this.app.tool.kind === 'build') {
+        canvas().setPointerCapture(e.pointerId);
+        return this.app.build.pointerDown(e.shiftKey);
+      }
       if (this.app.tool.kind === 'path') return this.app.paths.pointerDown(this.app.hoverPoint, e.shiftKey);
       if (this.app.tool.kind === 'route') return this.app.routes.pointerDown(this.app.hoverPoint, e.shiftKey);
       if (this.app.tool.kind === 'measure') {
@@ -520,6 +528,7 @@ export class EditorInput {
           this.app.env.strokeEnd();
         }
         if (this.marquee) this.endMarquee();
+        if (this.app.build.drag) this.app.build.pointerUp();
         this.app.terrain.endStroke();
         const clicked = !this.drag?.moved;
         this.endDrag();
@@ -587,7 +596,7 @@ export class EditorInput {
     // The left rail's collapse (\) and the right dock's three states (Shift+\): MapMaker UI spec Phase 1.
     togglePalette: () => this.app.rail.toggle(),
     toggleSidePanel: () => this.app.dock.cycle(),
-    rotate: () => this.app.edits.rotate(false),
+    rotate: () => (this.app.tool.kind === 'build' ? this.app.build.turn() : this.app.edits.rotate(false)),
     rotateFine: () => this.app.edits.rotate(true),
     mirror: () => this.app.edits.mirror(),
     // MapMaker overhaul Phase 3 part B: Mirror…, groups, copy and paste, note pins.
@@ -610,6 +619,8 @@ export class EditorInput {
     // T cycles the sculpt brushes (Ground paint has its own key).
     terrain: () => this.app.terrain.terrainTool(this.app.tool.kind === 'terrain'),
     walls: () => this.app.paint.wallsTool(this.app.tool.kind === 'edge'),
+    // Shift+O: the Build tool (MapMaker phase 1), the last part used.
+    build: () => this.app.buildTool(),
     erase: () => this.app.setTool({ kind: 'erase' }),
     // U: the measure tool (MapMaker overhaul Phase 1 item 3).
     measure: () => this.app.setTool({ kind: 'measure' }),
@@ -626,8 +637,9 @@ export class EditorInput {
     },
     select: () => this.selectTool(),
     escape: () => {
-      // Esc drops a turn by the ring mid-drag (nothing turns).
+      // Esc drops a turn by the ring mid-drag (nothing turns), and a Build tool drag.
       if (this.app.ring.cancel()) return this.app.hover.updateHover();
+      if (this.app.build.cancel()) return this.app.hover.updateHover();
       // Esc clears a measurement first (the measure tool stays in hand).
       if (this.app.measure.clear() && this.app.tool.kind === 'measure') return this.app.hover.updateHover();
       // Esc drops a jump link half placed, else lets the selected bot hint go.

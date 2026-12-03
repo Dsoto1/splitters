@@ -181,6 +181,10 @@ export const MIGRATIONS: ReadonlyMap<number, Migration> = new Map<number, Migrat
   // v58 -> v59: the map's indoor bed (map/ambience.ts, "Interiors sound like interiors"): an optional `indoorAmbience`.
   // v58 data is valid as is (absent: no indoor bed); the bump is so an older build refuses a map naming a bed it doesn't know.
   [58, (doc) => ({ ...doc })],
+  // v59 -> v60: buildings made of parts (docs/MAPMAKER_BUILD_TOOL.md section 4): a set piece's optional `building` and a
+  // placement's optional `bay`. v59 data is valid as is (no building); the bump is so an older build refuses a map
+  // with a building rather than drop its `bay` offset. Its pieces always carry `footprint`, `ports` and `parts`.
+  [59, (doc) => ({ ...doc })],
 ]);
 
 /** v50 -> v51: the `categories` pairs become one `category` (none when there were none). */

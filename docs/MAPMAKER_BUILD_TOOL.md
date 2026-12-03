@@ -201,3 +201,69 @@ Each has a recommendation (✓); "recs" takes them all. **Answered (owner, 2026-
 - E2E: a new `editorbuild` flow (drag a room, door, stair to level 1, save, place a turned copy, Test from here).
 - Perf gates (CI from phase 1): an edit on St. Jasper's within 100 ms, Test within 5 s on a big map.
 - Pictures (CLAUDE.md, "Pictures"): every part kind top-down, from inside and at each level of detail.
+
+## 8. Phase 1 as built (`wip/mapmaker-1`, 2026-12-03)
+
+**Format v60.** `setPieceDefs[].building` (`style?`, `roof` (default `flat`), `storeys[]` of `{ z, bays, edges?, stairs? }`,
+`pins?`) and `setPieces[].bay` (`[0|1, 0|1]`, 4 m east/north) as in section 4; `migrate.ts` has the identity step 59 → 60.
+Every roof kind (`flat none gable hip lean_to cone`) and stair kind (`straight l u spiral ladder ramp`) is in the
+schema now, so phases 2–4 only add rules. A building is written with its derived `footprint`, `ports` and `parts`
+(blocks, doors, ladders), so a reader that only knows parts plays it as it is (tested). Block doorways
+(`blockDoorways.ts`) take any opening style (`OPENING_STYLES`) and an optional `half` width, so a wall block holds a
+corner opening across two bays.
+
+**Code.** Shared `editor/building.ts` (the bay grid, edge keys, `deriveBuilding`, `buildingDefinition`) and
+`editor/buildTool.ts` (Room/Floor, Wall, Opening, Stair, Erase, roof, rename and Convert to parts as invertible
+commands: each is one undo step, made through `checkLayout` like any placement). Client `editor/buildTool.ts` (the
+tool: hover card, green ghost of the building as it will be, red marks where refused, drags), the Parts tab
+(`paletteBuilder.ts`), the 4 m bay lines on the grid (`buildAreaVisuals.ts`), the Building and bay inspector
+(`setPieceTools.ts`), Convert to parts (`groundFitPanel.ts`, the Build section of a tile's inspector).
+
+**Decisions taken where the spec left it open** (the spec's direction each time):
+- **Key:** B stays Structure paint (it is today's B); the Build tool is **Shift+O** (O is Walls), the last part used.
+  Section 5's B can move to it when the paint tools fold into Styles (phase 3).
+- **The Parts tab** is first on Build's palette bar; Build mode still opens on Tiles until tiles leave the palette.
+- **Walls:** an outline wall stands inside the outline (0.5 m), an inner wall centred on the bay line; 3.5 m under a
+  slab, 4 m with nothing over it. Corners are plain (walls along z stop at walls along x): phase 2 fits them.
+- **Floor is a terrace:** a Floor alone has its outline left open (no walls, no roof). A Room or Floor joining a
+  building keeps the wall between them (an opening there stays). **The roof** covers the rooms (bays joined with no
+  wall between) that have a wall or opening round them; its parapet runs round the roofed bays' outline, not where
+  the storey above goes on. The footprint's levels reach the parapet's level (the set-piece check passes); the cells
+  a building claims on the map are its bays' own (`setPieceFootprint`: moved half a cell, a bay is in one cell).
+- **Roofs and stairs drawn in phase 1:** flat with a parapet, or None (the Building inspector's choice); the other
+  roof kinds are stored and drawn flat until phase 2. Straight stairs (16 treads of 0.25 m, from the inside face of
+  the back wall over two bays) and ladders (against the bay's first walled side, N E S W; R turns either); L, U,
+  spiral and ramp are stored and drawn straight until phase 2. A stair's storey above appears with it (the bays
+  copied), and its stairwell is left open.
+- **Windows are unglazed** in phase 1 (glass per edge comes with styles, phase 3).
+- **Materials:** a building's parts use the roles stone, floor and roof, from the map's theme (the roof takes the
+  floor slot: themes have no roof slot), so set-piece looks re-theme them as any piece.
+- **No linked copies yet** (phase 4): editing a building whose definition another copy (or the library) shares gives
+  this copy its own `local.building_N`. **Save as set piece** on a building alone keeps it a building (family
+  `building`, category My buildings), so the Build tool edits every copy placed from it.
+- A Room touching two buildings joins the first; a mirrored building is not edited by the Build tool (it says so).
+- **The bay inspector** is in the building's inspector: a tab per storey, the storey's bays as a plan (north up),
+  and the picked bay's four sides, each a choice (wall, no wall / left open, an opening at the bay's middle). The
+  Tile View stays for tiles until they leave the palette.
+- **Convert to parts** (question 9a, on request): one plain room tile (no model, solids, extra floors or bores, one
+  storey) becomes a building of 2 × 2 bays with its sides as corner-anchored openings and roof None; the played
+  collision is the same (tested by sampling).
+- **Plants** in the editor regrow when a piece's ground outline changes, not on every change of its boxes.
+
+**Checks.** `packages/shared/test/building.test.ts` (bay grid, derive, every command and its undo, joining, terraces,
+ladders, the set-piece check on a building, v60 migrate and the parts-only reader, Convert to parts, a 60-building
+map's edit under 100 ms for derive and command). E2E `editorbuild` (Shift+O, a 3 × 2 room by drag with its ghost,
+undo/redo, eight opening styles and two on a bay corner, an inside wall and arch, a stair to Level 1, a sash window,
+slit and half wall up there, a bay erased, a Floor and a ladder room, the Building and bay inspectors, Save as set
+piece, a turned copy, Test from here inside it, and three more Tests for pictures).
+
+**Perf (St. Jasper's, this machine's software GL; `node tools/perf/mapmaker-times.mjs` now also times two Build tool
+edits: a one-bay room and an opening on it).** The Build tool's own work for an edit (derive one building, its
+command, the layout check) is 8–16 ms; the unit test holds it under 100 ms on a 60-building map. The editor's refresh
+after it was 525 ms (`view.setMap` 489 ms), as for any edit on this map (a set piece's breakable walls 468 ms, a 1 m
+move 601 ms). Two fixes in this step, for every edit: the ground as played is no longer worked out again when the
+tunnels' cuts are unchanged (set pieces gave the tiles a new list each edit), and the plants regrow only when a piece's
+outline changes: about 200 ms of the 525 were the whole map's plants regrown. **Now about 330 ms (setMap 300 ms)**: the
+level meshes rebuilt (95 ms) and every entity placed and re-bedded again (94 ms) are most of it. **The 100 ms browser
+gate needs the editor to redraw only the changed piece** (the 11-29 doc's fix 3): that is step 2 of phase 1, with the
+CI gate. **Test:** the match ready in 3.9 s after Build tool edits (phase 0a: 4.6 s), within the 5 s gate.

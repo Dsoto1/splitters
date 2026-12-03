@@ -17,7 +17,7 @@ import { Material } from '@babylonjs/core/Materials/material';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import type { LinesMesh } from '@babylonjs/core/Meshes/linesMesh';
 import type { FaceCache, MapDocument, MapEntity, MapWeather, PropEntity, RenderFace, Rotation, Side, TerrainData, TilePlacement, Vec3, WorldBox } from '@tiletrigger/shared';
-import { buildOccupancy, buriedOpenEnds, isOpenEdge, buriedPassageLines, groundCutAt, groundCutsKey, mapGroundBores, mapWeather, DESTRUCTIBLE_SPECS, MAX_TEAMS, placedMountDef, mountTint, PLAYER, buildMapDecor, buildMapGeometry, dynamicBlockIds, getProp, mapLiquids, terrainHeightAt, yawXZ, mapFactions, mapTeams, placementCells, viewDirection, terrainUnderFloors, withPathsLaid, hungPropLift, rebeddedY, updateVisibleFaces, propFlushLifts } from '@tiletrigger/shared';
+import { boxBounds, buildOccupancy, buriedOpenEnds, isOpenEdge, buriedPassageLines, groundCutAt, groundCutsKey, mapGroundBores, mapWeather, DESTRUCTIBLE_SPECS, MAX_TEAMS, placedMountDef, mountTint, PLAYER, buildMapDecor, buildMapGeometry, dynamicBlockIds, getProp, mapLiquids, terrainHeightAt, yawXZ, mapFactions, mapTeams, placementCells, viewDirection, terrainUnderFloors, withPathsLaid, hungPropLift, rebeddedY, updateVisibleFaces, propFlushLifts } from '@tiletrigger/shared';
 import { PROP_CONTACTS } from '@tiletrigger/shared/propContacts';
 import { ScenarioVisuals, placeScenarioNode } from '../game/scenarioVisuals.ts';
 import { applyWorldGrade } from '../game/graphicsSettings.ts';
@@ -145,7 +145,7 @@ export class EditorView {
   /** The cuts the drawn ground was built with (groundCutsKey). */
   private drawnCuts = '';
   /** The document's ground with its paths laid in (paths.ts), worked out again only when the ground or the paths change. */
-  private laid: { from: MapDocument['terrain']; paths: MapDocument['paths']; tiles: MapDocument['classicStructure']['tiles']; terrain: MapDocument['terrain'] } | null = null;
+  private laid: { from: MapDocument['terrain']; paths: MapDocument['paths']; bores: string; terrain: MapDocument['terrain'] } | null = null;
   /** The ground as played (paths laid in, kept under every floor): what the terrain, plants and roads are drawn on. */
   private shownTerrain: MapDocument['terrain'] = null;
   /** The laid ground `shownTerrain` was kept under the floors from. */
@@ -392,9 +392,12 @@ export class EditorView {
     // level -1, so it was drawn ghosted with the terrain showing through it, and the next level's
     // floor on this one). Anything else goes by its middle; pieces of a tile never go below its level.
     const tileZ = new Map(doc.classicStructure.tiles.map((t) => [t.id, t.z]));
+    // (A free block is a 'floor' box however tall: a slab goes by its top, a wall of blocks (a building's, MapMaker
+    // phase 1) or a pillar by its middle, so it is drawn on its own level, not ghosted as the level above.)
     const levelOf = (b: WorldBox) => {
-      const y = b.kind === 'floor' ? b.max[1] - 0.05 : (b.min[1] + b.max[1]) / 2;
-      const byHeight = b.kind === 'floor' ? Math.round(b.max[1] / levelHeight) : Math.floor(y / levelHeight);
+      const slab = b.kind === 'floor' && b.max[1] - b.min[1] <= 1;
+      const y = slab ? b.max[1] - 0.05 : (b.min[1] + b.max[1]) / 2;
+      const byHeight = slab ? Math.round(b.max[1] / levelHeight) : Math.floor(y / levelHeight);
       const z = tileZ.get(b.sourceId);
       return z === undefined ? byHeight : Math.max(z, byHeight);
     };
@@ -412,7 +415,11 @@ export class EditorView {
     // terrain kept under every floor (terrainUnderFloors), worked out after every edit from the document's own ground,
     // which only sculpting changes: a path or a floor that moves takes its dip with it, and the ground comes back.
     // (A road through a buried tunnel leaves the hill over it alone: the tunnels' cuts, so the tiles count too.)
-    if (doc.terrain !== this.laid?.from || doc.paths !== this.laid.paths || doc.classicStructure.tiles !== this.laid.tiles) this.laid = { from: doc.terrain, paths: doc.paths, tiles: doc.classicStructure.tiles, terrain: withPathsLaid(doc, mapGroundBores(doc).cuts).terrain };
+    // (Keyed on the tunnels' cuts, not the tiles' list: set pieces are expanded into a new list on every edit, and the
+    // ground worked out again each time took the plants with it.)
+    const bores = doc.terrain ? mapGroundBores(doc).cuts : [];
+    const boresKey = doc.terrain ? groundCutsKey(bores) : '';
+    if (doc.terrain !== this.laid?.from || doc.paths !== this.laid.paths || boresKey !== this.laid.bores) this.laid = { from: doc.terrain, paths: doc.paths, bores: boresKey, terrain: withPathsLaid(doc, bores).terrain };
     const laid = this.laid.terrain;
     const ground = laid ? terrainUnderFloors({ ...doc, terrain: laid }, all) : null;
     // The floors moved but the ground came out the same: it stays the same terrain (nothing to rebuild).
@@ -426,7 +433,7 @@ export class EditorView {
     const shown = this.shownTerrain === doc.terrain ? doc : { ...doc, terrain: this.shownTerrain };
     // Terrain, paths and the road, only when they changed (the terrain alone took most of an edit on big maps).
     // (A buried tunnel that moves under a hill changes no height, only what it cuts out of the ground: groundBore.ts.)
-    const cutsKey = this.shownTerrain ? groundCutsKey(mapGroundBores(doc).cuts) : '';
+    const cutsKey = this.shownTerrain ? boresKey : '';
     if (this.shownTerrain !== this.drawnTerrain || doc.classicStructure.theme !== this.builtTheme || cutsKey !== this.drawnCuts) {
       this.drawnCuts = cutsKey;
       this.drawnTerrain = this.shownTerrain;
@@ -453,7 +460,9 @@ export class EditorView {
     void this.city.setMap(visible);
     // Regrow plants only when the ground or what stands on it changed.
     const water = mapLiquids(doc.entities).filter((l) => l.liquid === 'water' || l.liquid === 'swamp');
-    const foliageKey = shown.terrain ? `${shown.terrain.heights.length}:${boxes.length}:${water.map((l) => `${l.min.x},${l.min.z},${l.max.x},${l.max.z},${l.max.y}`).join(';')}` : '';
+    // (Keyed on each piece's outline, not on its boxes: an opening or a wall inside a building, which changes its boxes
+    // but not where it stands, leaves the plants as they are; regrowing them was most of a Build tool edit on a big map.)
+    const foliageKey = shown.terrain ? `${shown.terrain.heights.length}:${standingKey(boxes)}:${water.map((l) => `${l.min.x},${l.min.z},${l.max.x},${l.max.z},${l.max.y}`).join(';')}` : '';
     if (shown.terrain !== this.foliageTerrain || foliageKey !== this.foliageKey) {
       this.foliageTerrain = shown.terrain;
       this.foliageKey = foliageKey;
@@ -1134,6 +1143,34 @@ export class EditorView {
     this.ghost!.position.set(cell[0] * cellSize, cell[2] * levelHeight + 0.01, cell[1] * cellSize);
   }
 
+  /** The Build tool's ghost (MapMaker phase 1): the building as the click or drag would leave it, or the part it would take out. */
+  private buildGhost?: Mesh;
+  private buildGhostKey = '';
+  setBuildGhost(key: string | null, boxes: () => readonly WorldBox[], ok: boolean): void {
+    if (!key) {
+      this.buildGhost?.setEnabled(false);
+      return;
+    }
+    if (key !== this.buildGhostKey || !this.buildGhost) {
+      this.buildGhost?.dispose();
+      const mesh = new Mesh('buildGhost', this.scene);
+      boxVertexData([...boxes()]).applyToMesh(mesh);
+      mesh.isPickable = false;
+      mesh.enableEdgesRendering();
+      mesh.edgesWidth = 3;
+      mesh.edgesColor = ok ? new Color4(0.75, 1, 0.8, 0.9) : new Color4(1, 0.6, 0.55, 0.9);
+      this.buildGhost = mesh;
+      this.buildGhostKey = key;
+    }
+    this.buildGhost.setEnabled(true);
+    this.buildGhost.material = ok ? this.mat.ghostOk : this.mat.ghostBad;
+  }
+
+  /** The 4 m bay grid over the level's (the Build tool in hand). */
+  setBayGrid(on: boolean): void {
+    this.area.setBayGrid(on);
+  }
+
   /** Outline every cell of the given tiles and set pieces (a piece with its ports), optionally offset (drag preview). */
   setOutlines(doc: MapDocument, tileIds: readonly string[], offset: [number, number, number] = [0, 0, 0], bad = false, pieces: readonly PieceOutline[] = []): void {
     for (const o of this.outlines) o.dispose();
@@ -1579,4 +1616,25 @@ function seeThrough(node: TransformNode): void {
   const scene = node.getScene();
   const each = scene.onBeforeRenderObservable.add(fade);
   node.onDisposeObservable.addOnce(() => scene.onBeforeRenderObservable.remove(each));
+}
+
+/**
+ * Where the map's pieces stand, for the plants (foliage.ts grows round boxes near the ground): each piece's ground
+ * outline, a tile or placement as one (a set piece's parts by their placement), so a change inside a piece keeps it.
+ */
+export function standingKey(boxes: readonly WorldBox[]): string {
+  const outline = new Map<string, [number, number, number, number, number]>();
+  let loose = 0;
+  for (const b of boxes) {
+    // (Trim, door frames and arch stones that stand proud of a wall leave it: the outline is to the metre.)
+    if (b.kind === 'barrier' || b.kind === 'trim') continue;
+    const id = b.sourceId ? (b.sourceId.startsWith('sp_') ? b.sourceId.replace(/_\d+$/, '') : b.sourceId) : `#${loose++}`;
+    const bb = boxBounds(b);
+    const [x0, x1, z0, z1, y0] = [bb.min[0], bb.max[0], bb.min[2], bb.max[2], bb.min[1]];
+    const o = outline.get(id);
+    if (!o) outline.set(id, [x0, x1, z0, z1, y0]);
+    else outline.set(id, [Math.min(o[0], x0), Math.max(o[1], x1), Math.min(o[2], z0), Math.max(o[3], z1), Math.min(o[4], y0)]);
+  }
+  const q = (v: number) => Math.round(v);
+  return [...outline].map(([id, o]) => `${id}=${o.map(q).join(',')}`).sort().join(';');
 }

@@ -1,0 +1,283 @@
+import {
+  BAY,
+  BUILD_PART_LABELS,
+  EDGE_STYLE_LABELS,
+  applyCommand,
+  buildMapGeometry,
+  buildingAt,
+  buildingSize,
+  eraseCommand,
+  expandSetPieces,
+  levelName,
+  mapBayAt,
+  mapBayEdgeAt,
+  openingCommand,
+  rectSize,
+  roomCommand,
+  stairCommand,
+  wallCommand,
+  type BayRect,
+  type EditCommand,
+  type EraseTarget,
+  type MapDocument,
+  type MapEdge,
+  type Side,
+  type WorldBox,
+} from '@tiletrigger/shared';
+import type { EditorApp } from './editorApp.ts';
+import type { BuildToolState } from './editorParts.ts';
+
+/** What the Build tool would do where the pointer is: its command (or why not), its label, and what it acts on. */
+interface BuildAction {
+  key: string;
+  label: string;
+  result: { command: EditCommand; placement: string } | { error: string };
+  /** The bay or edge it acts on (the red ghost of a refusal or an erase). */
+  at: { bay?: readonly [number, number]; edge?: MapEdge; rect?: BayRect };
+  lines: string[];
+}
+
+const SIDE_NAMES: Record<Side, string> = { N: 'North', E: 'East', S: 'South', W: 'West' };
+const SIDES: readonly Side[] = ['N', 'E', 'S', 'W'];
+/** Within this many metres of a bay corner, an opening goes on the corner (spanning two bays). */
+const CORNER_REACH = 1;
+
+/**
+ * MapMaker's Build tool (phase 1; docs/MAPMAKER_BUILD_TOOL.md sections 1 and 5): Room and Floor (drag a rectangle of
+ * bays), Wall (drag along bay edges), Opening (click a wall: the bay edge's middle, or a bay corner within a metre of
+ * one), Stair (click a bay; R turns it), Erase (click a part). The commands are the shared editor/buildTool.ts ones; the
+ * ghost is the building as the click or drag would leave it (green), or what is refused or erased (red).
+ */
+export class BuildTool {
+  /** A drag in progress (Room, Floor, Wall): where it started. */
+  drag: { bay: [number, number]; edge: MapEdge; level: number } | null = null;
+  /** The stair's turn (R): a map side, or undefined to let it point away from the nearest wall. */
+  stairDir: Side | undefined;
+  /** What a click (or the drag's release) would do now. */
+  action: BuildAction | null = null;
+
+  constructor(readonly app: EditorApp) {}
+
+  /** The last command worked out, by its key: the pointer moving within a bay doesn't work it out again. */
+  private memo: { key: string; result: BuildAction['result'] } | null = null;
+  private cached(key: string, make: () => BuildAction['result']): BuildAction['result'] {
+    if (this.memo?.key !== key) this.memo = { key, result: make() };
+    return this.memo.result;
+  }
+
+  private get tool(): BuildToolState | null {
+    return this.app.tool.kind === 'build' ? this.app.tool : null;
+  }
+
+  /** The point on the level being edited under the pointer. */
+  private point(): { x: number; z: number } | null {
+    const p = this.app.hoverPoint;
+    return p ? { x: p.x, z: p.z } : null;
+  }
+
+  /** The pointer moved (or the tool, level or map changed): work out the action and show its ghost. */
+  update(): void {
+    const t = this.tool;
+    this.action = t ? this.compute(t) : null;
+    this.showGhost();
+  }
+
+  private compute(t: BuildToolState): BuildAction | null {
+    const p = this.point();
+    if (!p) return null;
+    const doc = this.app.doc;
+    const lib = this.app.placeLib;
+    const level = this.app.level;
+    const bay = mapBayAt(p.x, p.z);
+    const e = mapBayEdgeAt(p.x, p.z);
+    const edge: MapEdge = { bay: e.bay, side: e.side };
+    const where = `${levelName(level)} · bay ${bay[0]}, ${bay[1]}`;
+    switch (t.part) {
+      case 'room':
+      case 'floor': {
+        const start = this.drag?.bay ?? bay;
+        const rect: BayRect = { x0: start[0], y0: start[1], x1: bay[0], y1: bay[1] };
+        const key = `${t.part}|${level}|${rect.x0},${rect.y0},${rect.x1},${rect.y1}|${this.app.history.revision}`;
+        const result = this.cached(key, () => roomCommand(doc, rect, level, t.part as 'room' | 'floor', lib));
+        const join = 'error' in result ? null : doc.setPieces?.some((s) => s.id === result.placement);
+        return { key, label: BUILD_PART_LABELS[t.part], result, at: { rect }, lines: [rectSize(rect), `${levelName(level)}${join ? ' · joins the building here' : ''}`, this.drag ? 'Release to build' : 'Drag a rectangle (a click: one bay)'] };
+      }
+      case 'wall': {
+        const edges = this.drag ? wallRun(this.drag.edge, edge) : [edge];
+        const key = `wall|${level}|${edges.map((x) => `${x.bay}:${x.side}`).join(';')}|${this.app.history.revision}`;
+        const result = this.cached(key, () => wallCommand(doc, edges, level, 'wall', lib));
+        return { key, label: 'Wall', result, at: { edge }, lines: [`${edges.length} bay edge${edges.length === 1 ? '' : 's'} · ${where}`, this.drag ? 'Release to build' : 'Drag along bay edges inside a building'] };
+      }
+      case 'opening': {
+        // Near a bay corner it goes on the corner (spanning this edge and the next one along), else the edge's middle.
+        const corner = Math.abs(e.along) > BAY / 2 - CORNER_REACH;
+        const at: MapEdge = corner && e.along < 0 ? { bay: e.side === 'N' || e.side === 'S' ? [e.bay[0] - 1, e.bay[1]] : [e.bay[0], e.bay[1] - 1], side: e.side } : edge;
+        const key = `opening|${level}|${at.bay}:${at.side}|${corner}|${t.style}|${this.app.history.revision}`;
+        const result = this.cached(key, () => openingCommand(doc, at, level, t.style, corner, lib));
+        return { key, label: EDGE_STYLE_LABELS[t.style], result, at: { edge: at }, lines: [`${SIDE_NAMES[e.side]} wall · ${corner ? 'on the bay corner (two bays)' : 'the bay’s middle'} · ${where}`, 'Click to build'] };
+      }
+      case 'stair': {
+        const key = `stair|${level}|${bay}|${t.stair}|${this.stairDir ?? ''}|${this.app.history.revision}`;
+        const result = this.cached(key, () => stairCommand(doc, bay[0], bay[1], level, t.stair, this.stairDir, lib));
+        const dir = 'error' in result ? this.stairDir : (result as unknown as { dir: Side }).dir;
+        return { key, label: t.stair === 'ladder' ? 'Ladder' : 'Stair', result, at: { bay }, lines: [`${dir ? `Climbs ${SIDE_NAMES[dir].toLowerCase()}` : 'Climbs'} to ${levelName(level + 1)} · ${where}`, 'Click to build · R turns it'] };
+      }
+      case 'erase': {
+        const target = this.eraseTarget(bay, e);
+        const key = `erase|${level}|${JSON.stringify(target)}|${this.app.history.revision}`;
+        const result = this.cached(key, () => eraseCommand(doc, target, level, lib));
+        const what = target.kind === 'edge' ? `${SIDE_NAMES[target.edge.side]} wall` : target.kind === 'stair' ? 'Stair' : 'Bay';
+        return { key, label: `Erase: ${what}`, result, at: target.kind === 'edge' ? { edge: target.edge } : { bay: target.bay }, lines: [where, 'Click takes it out (an outer wall is left open)'] };
+      }
+    }
+  }
+
+  /** What Erase acts on: a wall within a metre of the pointer, else the stair or bay under it. */
+  private eraseTarget(bay: [number, number], e: ReturnType<typeof mapBayEdgeAt>): EraseTarget {
+    const p = this.point()!;
+    const [cx, cz] = [bay[0] * BAY - BAY / 2, bay[1] * BAY - BAY / 2];
+    const nearEdge = Math.max(Math.abs(p.x - cx), Math.abs(p.z - cz)) > BAY / 2 - 0.9;
+    if (nearEdge) return { kind: 'edge', edge: { bay: e.bay, side: e.side } };
+    return { kind: 'bay', bay };
+  }
+
+  /** The ghost: the changed building as it would be (green), or the bay or edge refused or erased (red). */
+  private showGhost(): void {
+    const a = this.action;
+    if (!a || !this.tool) return this.app.view.setBuildGhost(null, () => [], true);
+    const ok = !('error' in a.result) && this.tool.part !== 'erase';
+    const level = this.app.level;
+    this.app.view.setBuildGhost(a.key + ok, () => (ok ? this.previewBoxes(a) : markBoxes(a.at, level)), ok);
+  }
+
+  private previewBoxes(a: BuildAction): WorldBox[] {
+    if ('error' in a.result) return [];
+    const after = applyCommand(this.app.doc, a.result.command);
+    const p = after.setPieces?.find((s) => s.id === (a.result as { placement: string }).placement);
+    if (!p) return [];
+    // The one building, alone, as played: its parts' boxes, a little above where they go so they show over the map's.
+    const single: MapDocument = { ...after, classicStructure: { ...after.classicStructure, tiles: [] }, entities: [], setPieces: [p], terrain: null };
+    const map = expandSetPieces(single, this.app.placeLib).map;
+    return buildMapGeometry(map).filter((b) => b.sourceId?.startsWith('sp_') && b.kind !== 'barrier');
+  }
+
+  /** The hover card's lines. */
+  card(): { title: string; lines: string[]; bad: string | null; tone: string } | null {
+    const a = this.action;
+    if (!a) return null;
+    const bad = 'error' in a.result ? a.result.error : null;
+    return { title: a.label, lines: a.lines, bad, tone: bad ? 'bad' : this.tool?.part === 'erase' ? 'erase' : 'place' };
+  }
+
+  /** A press on the view with the Build tool: Room, Floor and Wall start a drag; the others act at once. */
+  pointerDown(shift: boolean): void {
+    const t = this.tool;
+    const p = this.point();
+    if (!t || !p) return;
+    if (shift) {
+      // Shift: Erase what this part puts down, under the pointer.
+      const prev = t.part;
+      this.app.tool = { ...t, part: 'erase' };
+      this.update();
+      this.commit();
+      this.app.tool = { ...t, part: prev };
+      this.update();
+      return;
+    }
+    if (t.part === 'room' || t.part === 'floor' || t.part === 'wall') {
+      const e = mapBayEdgeAt(p.x, p.z);
+      this.drag = { bay: mapBayAt(p.x, p.z), edge: { bay: e.bay, side: e.side }, level: this.app.level };
+      this.update();
+      return;
+    }
+    this.commit();
+  }
+
+  pointerUp(): void {
+    if (!this.drag) return;
+    this.update();
+    this.commit();
+    this.drag = null;
+    this.update();
+  }
+
+  /** Esc mid-drag: the drag is dropped. */
+  cancel(): boolean {
+    if (!this.drag) return false;
+    this.drag = null;
+    this.update();
+    return true;
+  }
+
+  private commit(): void {
+    const a = this.action;
+    if (!a) return;
+    if (this.app.run(a.label, 'error' in a.result ? a.result : a.result.command)) {
+      // The new building selected? No: the Build tool stays in hand, the next part goes on.
+      this.app.hover.updateHover();
+    }
+  }
+
+  /** R with a stair in hand: the next way round. */
+  turn(): void {
+    const t = this.tool;
+    if (!t || t.part !== 'stair') return;
+    const r = this.action?.result;
+    const now: Side = this.stairDir ?? (r && !('error' in r) ? (r as unknown as { dir: Side }).dir : 'N');
+    this.stairDir = SIDES[(SIDES.indexOf(now) + 1) % 4]!;
+    this.app.toast(`Stair climbs ${SIDE_NAMES[this.stairDir].toLowerCase()}`);
+    this.update();
+    this.app.hover.updateHover();
+  }
+
+  /** A building under the pointer on this level (the inspector and hover card name it). */
+  buildingHere(): string | null {
+    const p = this.point();
+    if (!p) return null;
+    const [bx, by] = mapBayAt(p.x, p.z);
+    const hit = buildingAt(this.app.doc, bx, by, this.app.level, this.app.placeLib);
+    if (!hit) return null;
+    const s = buildingSize(hit.b.def.building);
+    return `${hit.b.def.displayName} · ${s.width} × ${s.depth} bays · ${s.storeys} storey${s.storeys === 1 ? '' : 's'}`;
+  }
+}
+
+/** The bay edges along a straight drag from one edge to another (along its line: east-west for N/S sides, else north-south). */
+export function wallRun(from: MapEdge, to: MapEdge): MapEdge[] {
+  const horizontal = from.side === 'N' || from.side === 'S';
+  const out: MapEdge[] = [];
+  if (horizontal) {
+    const [a, b] = [Math.min(from.bay[0], to.bay[0]), Math.max(from.bay[0], to.bay[0])];
+    for (let x = a; x <= b; x++) out.push({ bay: [x, from.bay[1]], side: from.side });
+  } else {
+    const [a, b] = [Math.min(from.bay[1], to.bay[1]), Math.max(from.bay[1], to.bay[1])];
+    for (let y = a; y <= b; y++) out.push({ bay: [from.bay[0], y], side: from.side });
+  }
+  return out;
+}
+
+/** A red box marking a bay, an edge or a rectangle of bays on a level (a refusal or an erase). */
+function markBoxes(at: BuildAction['at'], level: number): WorldBox[] {
+  const y = level * 4;
+  const out: WorldBox[] = [];
+  const bayBox = (bx: number, by: number, x0: number, x1: number, z0: number, z1: number, h: number) =>
+    out.push({ min: [x0, y + 0.02, z0], max: [x1, y + h, z1], kind: 'floor', sourceId: 'buildGhost' } as WorldBox);
+  if (at.rect) {
+    const r = at.rect;
+    const [x0, x1] = [Math.min(r.x0, r.x1), Math.max(r.x0, r.x1)];
+    const [y0, y1] = [Math.min(r.y0, r.y1), Math.max(r.y0, r.y1)];
+    bayBox(0, 0, (x0 - 1) * BAY, x1 * BAY, (y0 - 1) * BAY, y1 * BAY, 0.15);
+  } else if (at.edge) {
+    const { bay, side } = at.edge;
+    const [cx, cz] = [bay[0] * BAY - BAY / 2, bay[1] * BAY - BAY / 2];
+    const h = BAY / 2;
+    if (side === 'N') bayBox(0, 0, cx - h, cx + h, cz + h - 0.3, cz + h + 0.05, 3.5);
+    else if (side === 'S') bayBox(0, 0, cx - h, cx + h, cz - h - 0.05, cz - h + 0.3, 3.5);
+    else if (side === 'E') bayBox(0, 0, cx + h - 0.3, cx + h + 0.05, cz - h, cz + h, 3.5);
+    else bayBox(0, 0, cx - h - 0.05, cx - h + 0.3, cz - h, cz + h, 3.5);
+  } else if (at.bay) {
+    const [bx, by] = at.bay;
+    bayBox(bx, by, (bx - 1) * BAY, bx * BAY, (by - 1) * BAY, by * BAY, 0.15);
+  }
+  return out;
+}

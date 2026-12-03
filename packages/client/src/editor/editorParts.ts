@@ -10,6 +10,9 @@ import {
   newTerrain,
   SET_PIECE_MATERIAL_ROLES,
   type BotHintKind,
+  type BuildPart,
+  type BuildingEdgeStyle,
+  type BuildingStair,
   type EdgeStyle,
   type EditCommand,
   type MapDocument,
@@ -62,7 +65,10 @@ export function fitTopBar(top: HTMLElement): void {
 
 
 
-export type Tool = { kind: 'select' } | { kind: 'erase' } | { kind: 'npc'; key: string } | { kind: 'tile'; tile: string } | { kind: 'setpiece'; piece: string } | { kind: 'spawn' } | { kind: 'pickup'; item: string } | { kind: 'scenario'; key: ScenarioPaletteKey } | { kind: 'paint' } | { kind: 'edge'; style: EdgeStyle } | { kind: 'prop'; model: string } | { kind: 'terrain' } | { kind: 'mount'; model: MountModel } | { kind: 'path' } | { kind: 'route' } | { kind: 'measure' } | { kind: 'note' } | { kind: 'bothint'; hint: BotHintKind } | { kind: 'envbrush' };
+export type Tool = { kind: 'select' } | { kind: 'erase' } | { kind: 'npc'; key: string } | { kind: 'tile'; tile: string } | { kind: 'setpiece'; piece: string } | { kind: 'spawn' } | { kind: 'pickup'; item: string } | { kind: 'scenario'; key: ScenarioPaletteKey } | { kind: 'paint' } | { kind: 'edge'; style: EdgeStyle } | { kind: 'prop'; model: string } | { kind: 'terrain' } | { kind: 'mount'; model: MountModel } | { kind: 'path' } | { kind: 'route' } | { kind: 'measure' } | { kind: 'note' } | { kind: 'bothint'; hint: BotHintKind } | { kind: 'envbrush' } | BuildToolState;
+
+/** The Build tool (MapMaker phase 1, docs/MAPMAKER_BUILD_TOOL.md): the part in hand, the opening style and stair kind it puts down. */
+export type BuildToolState = { kind: 'build'; part: BuildPart; style: BuildingEdgeStyle; stair: BuildingStair['kind'] };
 
 /** What the pointer can pick: a tile, an entity, or a set piece (any of its parts picks the whole placement). */
 export type Hit = { kind: 'tile' | 'entity' | 'setpiece'; id: string };
@@ -235,6 +241,8 @@ export function toolKey(tool: Tool): string {
       return `npc:${tool.key}`;
     case 'bothint':
       return `bothint:${tool.hint}`;
+    case 'build':
+      return `build:${tool.part}`;
     default:
       return tool.kind;
   }

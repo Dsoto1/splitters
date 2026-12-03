@@ -140,23 +140,48 @@ export function snapYaw(yaw: number): number {
 }
 
 /** A point of the piece's frame (metres from the anchor cell's centre on its level's floor) in the map. */
-export function placePoint(p: Pose, def: Pick<SetPieceDefinition, 'footprint'>, at: readonly [number, number, number]): [number, number, number] {
+export function placePoint(p: Pose & Pick<SetPiecePlacement, 'bay'>, def: Pick<SetPieceDefinition, 'footprint'>, at: readonly [number, number, number]): [number, number, number] {
   const { cellSize, levelHeight } = SET_PIECE_GRID;
   const mx = p.mirror ? mirrorWidth(def) * cellSize - at[0] : at[0];
   const [rx, rz] = rotateXZ(mx, at[2], p.rotation);
-  return [round6(p.x * cellSize + rx), round6(p.z * levelHeight + at[1]), round6(p.y * cellSize + rz)];
+  // (v60) A building's half-cell offset: 4 m per bay, east and north, after the turn.
+  const [ox, oz] = p.bay ?? [0, 0];
+  const bay = cellSize / 2;
+  return [round6(p.x * cellSize + rx + ox * bay), round6(p.z * levelHeight + at[1]), round6(p.y * cellSize + rz + oz * bay)];
 }
 
 /** A facing of the piece's frame (radians, like an entity's yaw: local +Z toward (sin, cos)) in the map. */
 export const placeYaw = (p: Pick<SetPiecePlacement, 'rotation' | 'mirror'>, yaw: number): number => snapYaw((p.mirror ? -yaw : yaw) + p.rotation * QUARTER);
 
-/** Every grid cell a placement claims: its footprint's cells on each of its levels. */
-export function setPieceFootprint(p: Pose, def: Pick<SetPieceDefinition, 'footprint'>): [number, number, number][] {
+/**
+ * Every grid cell a placement claims: its footprint's cells on each of its levels. A building (v60) claims the cells
+ * its bays stand in, storey by storey: moved half a cell (`bay`), a bay is in one cell or the next, never both.
+ */
+export function setPieceFootprint(p: Pose & Pick<SetPiecePlacement, 'bay'>, def: Pick<SetPieceDefinition, 'footprint'> & Partial<Pick<SetPieceDefinition, 'building'>>): [number, number, number][] {
   const out: [number, number, number][] = [];
+  const seen = new Set<string>();
+  const claim = (x: number, y: number, z: number) => {
+    const k = `${x},${y},${z}`;
+    if (seen.has(k)) return;
+    seen.add(k);
+    out.push([x, y, z]);
+  };
+  if (def.building) {
+    const { cellSize } = SET_PIECE_GRID;
+    for (const s of def.building.storeys)
+      for (const key of s.bays) {
+        const [bx, by] = key.split(',').map(Number) as [number, number];
+        const [x, , z] = placePoint(p, def, [(bx - 0.5) * (cellSize / 2), 0, (by - 0.5) * (cellSize / 2)]);
+        claim(Math.round(x / cellSize), Math.round(z / cellSize), p.z + s.z);
+      }
+    if (out.length) return out;
+  }
   const [l0, l1] = def.footprint.levels;
+  // (v60) Moved half a cell east or north, a cell's bays reach into the next cell that way too: it claims both.
+  const [ox, oy] = p.bay ?? [0, 0];
   for (const [dx, dy] of def.footprint.cells) {
-    const [x, y] = placeCell(p, def, dx, dy);
-    for (let dz = Math.min(l0, l1); dz <= Math.max(l0, l1); dz++) out.push([x, y, p.z + dz]);
+    const [x0, y0] = placeCell(p, def, dx, dy);
+    for (let ix = 0; ix <= ox; ix++) for (let iy = 0; iy <= oy; iy++) for (let dz = Math.min(l0, l1); dz <= Math.max(l0, l1); dz++) claim(x0 + ix, y0 + iy, p.z + dz);
   }
   return out;
 }
@@ -352,7 +377,17 @@ export function setPieceParts(p: SetPiecePlacement, def: SetPieceDefinition, the
     const m = coreThemes.get(theme)?.slots.metal;
     return { material: m?.material ?? DEFAULT_METAL, tint: m?.tint ?? null };
   };
-  const material = (v: SurfaceStyle | { role: SetPieceMaterialRole }): SurfaceStyle | undefined => ('role' in v ? (roleValue(v.role, p, def, pack) ?? (v.role === 'metal' ? metal() : undefined)) : v);
+  // A building's parts (v60; a piece with `building`, or of the `building` family, as its parts alone say) are blocks: a role no look gives is the theme's own slot for it (stone: walls, floor: floor,
+  // roof: roof), as a tile's surfaces are, never the theme's solids every other block wears.
+  const themed = (role: SetPieceMaterialRole): SurfaceStyle | undefined => {
+    if (role === 'metal') return metal();
+    if (!def.building && def.family !== 'building') return undefined;
+    // An unpainted roof looks like the floor, as a tile's roof does (map/surfaces.ts).
+    const slot = ROLE_THEME_SLOT[role];
+    const m = coreThemes.get(theme)?.slots[slot === 'roof' ? 'floor' : slot];
+    return m ? { material: m.material, tint: m.tint ?? null } : undefined;
+  };
+  const material = (v: SurfaceStyle | { role: SetPieceMaterialRole }): SurfaceStyle | undefined => ('role' in v ? (roleValue(v.role, p, def, pack) ?? themed(v.role)) : v);
   const glass = (v: string | { role: 'glass' }): 'breakable' | 'reinforced' | undefined => {
     const k = typeof v === 'string' ? v : roleValue('glass', p, def, pack);
     return k === 'breakable' || k === 'reinforced' ? k : undefined;

@@ -64,3 +64,11 @@ view with manual override · 11 terrain overhaul without caves · 12 quick wins 
   docs/MAPMAKER_BUILD_TOOL.md (the flow, what each piece grows from, format v60 as set pieces made of parts, 9 open
   questions with recs) and the clickable mock docs/map-briefs/mapmaker/build-tool-mock.html. Phase 1 starts after the
   owner's sign-off.
+- **Phase 1 (Parts), step 1: built on `wip/mapmaker-1` (2026-12-03).** The Build tool (Shift+O, Parts tab: Room,
+  Floor, Wall, Opening, Stair, Ladder, Erase on the 4 m bay grid, levels), buildings as set pieces made of parts (map
+  format v60: `building` on a definition, `bay` on a placement; every roof and stair kind stored, flat/None roofs and
+  straight stairs and ladders drawn), plain corners, a flat roof with parapet, open stairwells, the Building and bay
+  inspector, Save as set piece keeping a building a building, Convert to parts for plain room tiles; unit tests, the
+  `editorbuild` flow. Details and the decisions taken: docs/MAPMAKER_BUILD_TOOL.md, section 8. **Step 2** (next): the
+  editor redraws only the changed piece, so an edit on St. Jasper's is within 100 ms in the browser, and that CI gate
+  (today the Build tool's own work is 10–16 ms; the editor's refresh after any edit there about 330 ms here).

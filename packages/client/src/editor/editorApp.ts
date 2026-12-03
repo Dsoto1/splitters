@@ -13,6 +13,7 @@ import {
   builtInSetPieces,
   coreCatalog,
   EDGE_STYLE_LABELS,
+  BUILD_PART_LABELS,
   EditHistory,
   emptySelection,
   expandSetPieces,
@@ -72,7 +73,8 @@ import { BudgetBar } from './budgetBar.ts';
 import { $, escapeHtml, isTyping } from './editorDom.ts';
 import { rememberShowAll } from './showAllSetting.ts';
 import { EditorInput } from './editorInput.ts';
-import { fitTopBar, FLY_SPEED, PLACING, STARTER_TERRAIN, starterMap, toolKey, type Hit, type Tool } from './editorParts.ts';
+import { fitTopBar, FLY_SPEED, PLACING, STARTER_TERRAIN, starterMap, toolKey, type BuildToolState, type Hit, type Tool } from './editorParts.ts';
+import { BuildTool } from './buildTool.ts';
 import { EditorView, type PieceOutline } from './editorView.ts';
 import { EntityInspector } from './entityInspector.ts';
 import { EnvTools } from './envTools.ts';
@@ -160,6 +162,8 @@ export class EditorApp {
   readonly edits: SelectionEdits;
   /** The Paint and Walls tools (paintTools.ts). */
   readonly paint: PaintTools;
+  /** The Build tool (MapMaker phase 1: Room, Floor, Wall, Opening, Stair, Erase on the 4 m bay grid; buildTool.ts). */
+  readonly build: BuildTool;
   /** The Terrain tool (terrainTools.ts). */
   readonly terrain: TerrainTools;
   /** Set pieces: placing, the palette, the player's own, the inspector (setPieceTools.ts). */
@@ -315,6 +319,7 @@ export class EditorApp {
     this.placing = new Placing(this);
     this.edits = new SelectionEdits(this);
     this.paint = new PaintTools(this);
+    this.build = new BuildTool(this);
     this.terrain = new TerrainTools(this);
     this.pieces = new SetPieceTools(this);
     this.palettes = new PaletteBuilder(this);
@@ -742,7 +747,11 @@ export class EditorApp {
     this.pieces.renderPieceInfo();
     if (PLACING.has(tool.kind)) this.lastPlace = tool;
     if (tool.kind === 'edge') this.paint.edgeStyle = tool.style;
-    const pane: Partial<Record<Tool['kind'], string>> = { paint: 'paint', edge: 'advanced', terrain: 'terrain', envbrush: 'plants' };
+    const pane: Partial<Record<Tool['kind'], string>> = { paint: 'paint', edge: 'advanced', terrain: 'terrain', envbrush: 'plants', build: 'parts' };
+    if (tool.kind === 'build') this.lastBuild = tool;
+    // The 4 m bay grid shows while the Build tool is in hand.
+    this.view.setBayGrid(tool.kind === 'build');
+    if (tool.kind !== 'build') this.build.drag = null;
     this.paths.setActive(tool.kind === 'path');
     this.routes.setActive(tool.kind === 'route');
     this.measure.setActive(tool.kind === 'measure');
@@ -773,6 +782,7 @@ export class EditorApp {
           (tool.kind === 'terrain' && t === `terrain:${this.terrain.terrainBrush}`) ||
           (tool.kind === 'npc' && t === `npc:${tool.key}`) ||
           (tool.kind === 'bothint' && t === `bothint:${tool.hint}`) ||
+          (tool.kind === 'build' && (tool.part === 'opening' ? t === `buildopen:${tool.style}` : tool.part === 'stair' ? t === `buildstair:${tool.stair}` : t === `build:${tool.part}`)) ||
           (t === 'place' && PLACING.has(tool.kind)) ||
           t === tool.kind,
       );
@@ -799,6 +809,7 @@ export class EditorApp {
       route: ['Route', 'Click adds a point after the selected one · right-click or Del removes one · drag a point to move it · Shift+click a stretch inserts one · Esc when done'],
       note: ['Note pins', 'Click the map to pin a note for its makers (shown in MapMaker only, never in play) · click a pin to edit or delete it · drag a pin to move it · Map properties lists every note'],
       bothint: ['Bot hints', "Click the map to mark a spot for bots (a jump link: its start, then its landing) · it faces the way you look · click a pin to edit it in the inspector · drag a pin to move it · R turns the selected one · Del deletes · What bots know shows bots' own spots"],
+      build: ['Build', 'Room and Floor: drag a rectangle of bays · Wall: drag along bay edges · Opening: click a wall (near a bay corner: on the corner) · Stair: click a bay, R turns it · Shift+click or right-click takes it out · PgUp/PgDn storey'],
       measure: ['Measure', "Click two points: distance, height and slope · a third click chains a path with its total · snaps to the grid, surfaces and objects' tops (Ctrl or Alt: no snap) · right-click takes a point back · Esc clears"],
     };
     // A zipline's ends go where you click (the Route tool's hands, two points only).
@@ -806,7 +817,7 @@ export class EditorApp {
     // Ground paint is the Terrain tool's Paint brush (Shift+B).
     if (tool.kind === 'terrain' && this.terrain.terrainBrush === 'paint') hints.terrain = ['Ground paint', 'Click or drag paints the ground only: buildings stay as they are (Structure paint, B, paints them) · [ ] brush size · the ground list in the Terrain tab'];
     const [name, hint] = hints[tool.kind];
-    const what = PLACING.has(tool.kind) ? `: ${this.toolName(tool)}` : tool.kind === 'edge' ? `: ${EDGE_STYLE_LABELS[tool.style]}` : '';
+    const what = PLACING.has(tool.kind) ? `: ${this.toolName(tool)}` : tool.kind === 'edge' ? `: ${EDGE_STYLE_LABELS[tool.style]}` : tool.kind === 'build' ? `: ${BUILD_PART_LABELS[tool.part]}${tool.part === 'opening' ? ` (${EDGE_STYLE_LABELS[tool.style]})` : tool.part === 'stair' ? ` (${tool.stair === 'ladder' ? 'Ladder' : 'Straight'})` : ''}` : '';
     const hintEl = $('ed-toolhint');
     hintEl.className = `tool-${tool.kind === 'erase' ? 'erase' : PLACING.has(tool.kind) ? 'place' : 'other'}`;
     // Three items at most on the line (MapMaker phase 0); the whole hint in its tooltip and the ? key list.
@@ -815,6 +826,13 @@ export class EditorApp {
     hintEl.title = parts.length > TOOL_HINT_ITEMS ? hint : '';
     this.toolBar.syncTool();
     this.hover.updateHover();
+  }
+
+  /** The Build tool's last part (Shift+O and the Parts tab start from it). */
+  lastBuild: BuildToolState = { kind: 'build', part: 'room', style: 'door', stair: 'straight' };
+  /** Shift+O: the Build tool, with the last part used. */
+  buildTool(): void {
+    this.setTool(this.lastBuild);
   }
 
   /** What a placing tool puts down, for the toolbar and hints. */
