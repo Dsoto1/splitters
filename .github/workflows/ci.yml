@@ -56,6 +56,7 @@ jobs:
       unit_jobs: ${{ steps.plan.outputs.unit_jobs }}
       timings_run: ${{ steps.timings.outputs.run_id }}
       perf: ${{ steps.plan.outputs.perf }}
+      perf_checks: ${{ steps.plan.outputs.perf_checks }}
       bots: ${{ steps.plan.outputs.bots }}
       docs_only: ${{ steps.plan.outputs.docs_only }}
     steps:
@@ -181,7 +182,7 @@ jobs:
   # The built site for the browser tests and the perf check (they don't build it again).
   build:
     needs: plan
-    if: needs.plan.outputs.skip != 'true' && (needs.plan.outputs.e2e == 'true' || needs.plan.outputs.perf == 'true')
+    if: needs.plan.outputs.skip != 'true' && (needs.plan.outputs.e2e == 'true' || (needs.plan.outputs.perf_checks != '[]' && needs.plan.outputs.perf_checks != ''))
     # Pinned: Playwright 1.56 has no browser builds for newer Ubuntu images.
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -550,16 +551,16 @@ jobs:
 
   # Draw-call budget (docs/PERF_96.md): 96 players clumped on Frost Basin at Medium and Low. It counts draw
   # calls, not frame times, so CPU rendering on the runner doesn't matter.
-  # The two checks run side by side (each ~3-5 min on its own runner).
+  # The checks run side by side (each ~3-5 min on its own runner; MapMaker's ~10). Which run is the plan's perf_checks.
   perf:
     needs: [plan, build]
-    if: needs.plan.outputs.skip != 'true' && needs.plan.outputs.perf == 'true'
+    if: needs.plan.outputs.skip != 'true' && needs.plan.outputs.perf_checks != '[]' && needs.plan.outputs.perf_checks != ''
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        check: [budget, mass]
+        check: ${{ fromJSON(needs.plan.outputs.perf_checks) }}
     name: perf (${{ matrix.check }})
     steps:
       - uses: actions/checkout@v4
@@ -605,6 +606,11 @@ jobs:
         run: tools/ci/stop-on-failure.sh pnpm perf:mass
         env:
           GH_TOKEN: ${{ github.token }}
+      # MapMaker's times on St. Jasper's (MapMaker phase 1, docs/MAPMAKER_BUILD_TOOL.md): a Build tool edit drawn
+      # within 100 ms (the median of 5) and Test's match ready within 5 s. A change to the editor, the map's boxes or
+      # their drawing runs it.
+      - if: matrix.check == 'mapmaker'
+        run: tools/ci/stop-on-failure.sh pnpm perf:mapmaker
 
   # Publishes the site package once everything this run needed is green (or the commit already went green on
   # a check branch: then that run's package, the very bytes it tested). Signs it with a Sigstore build-provenance

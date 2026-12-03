@@ -300,6 +300,9 @@ const RULES = [
   [/^packages\/host\//, ['dedicatedhost', 'hostpage'], ['host']],
 ];
 
+/** What MapMaker's edit and Test times hang on: the editor, the map's boxes and drawing, Test's start, and the tool itself. */
+const MAPMAKER_PERF_PATHS = /^packages\/client\/src\/(editor\/|mapMeshes\.ts|backdrop\.ts|foliage\.ts|main\.ts)|^packages\/shared\/src\/(editor|map)\/|^tools\/perf\/mapmaker-times\.mjs$/;
+
 /**
  * What a set of changed paths (repo-relative) needs.
  * Returns { full, flows (sorted, every flow when full), bots (the bot scorecard's quick check), maps (E2E_MAPS: the maps the 'maps' flow tours, [] for its
@@ -316,6 +319,7 @@ export function selectForPaths(paths, mapIds = [], { tour = false } = {}) {
   let full = false;
   let unitAll = false;
   let perf = false;
+  let mapmaker = false;
   let bots = false;
   const reasons = [];
   // The provenance list and the Meshy lock ride with a character change (CONTENT_LEDGERS).
@@ -325,6 +329,8 @@ export function selectForPaths(paths, mapIds = [], { tour = false } = {}) {
     if (!p) continue;
     if (BOT_PATHS.some((re) => re.test(p)) || BOT_CHECK_MAPS.has(/^maps\/([^/]+)\.json$/.exec(p)?.[1] ?? '')) bots = true;
     // Render-side changes get the draw-call budget check.
+    // MapMaker's edit and Test times on St. Jasper's (`pnpm perf:mapmaker`: 100 ms an edit, Test ready in 5 s).
+    if (MAPMAKER_PERF_PATHS.test(p)) mapmaker = true;
     if (/^packages\/client\/src\/(game\/(view|ragdoll|ragdollBudget|ragdollJoints|characterAnimator|propVisuals|scenarioVisuals|cityVisuals|canopyVisuals)\.ts|mapMeshes\.ts|foliage\.ts|backdrop\.ts|content\/|materials\/)|^packages\/shared\/src\/(content|map)\/|^tools\/perf\/|^content\//.test(p)) perf = true;
     const map = /^maps\/([^/]+)\.json$/.exec(p);
     if (map) {
@@ -378,7 +384,7 @@ export function selectForPaths(paths, mapIds = [], { tour = false } = {}) {
     if (units === UNIT_ALL) unitAll = true;
     else for (const u of units) unit.add(u);
   }
-  const docsOnly = !full && flows.size === 0 && unit.size === 0 && !unitAll && !perf && !changedMaps.length;
+  const docsOnly = !full && flows.size === 0 && unit.size === 0 && !unitAll && !perf && !mapmaker && !changedMaps.length;
   if (full) for (const f of FLOWS) flows.add(f);
   let maps = [];
   if (!tour) {
@@ -396,6 +402,8 @@ export function selectForPaths(paths, mapIds = [], { tour = false } = {}) {
     unit: unitAll || full ? UNIT_ALL : [...unit].sort(),
     docsOnly,
     perf: perf || full,
+    // MapMaker's times (pnpm perf:mapmaker): a change to the editor, the map's boxes or how they are drawn.
+    mapmaker: mapmaker || full,
     // The bot scorecard's quick check: a change to the bots, navigation, the simulation or its modes (or everything).
     bots: bots || full,
     reasons,
