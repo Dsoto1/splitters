@@ -269,6 +269,13 @@ held gun's Medium copy, a kit file that arrives broken coming in on its retry) a
 Still open in the QUEUE's plan: the start gate waiting for the map's structures in view of the spawn, textures by
 distance (Performance round 5).
 
+### Characters' maps by distance (2026-12-03)
+
+On every device, a match's character maps come in at 1024 px (a 2048 KTX2 drops its sharpest level before it reaches
+the card) and your own body and those within 12 m are sharpened again from the cached file, where the swap can't be seen
+(`content/characterTextures.ts`; docs/perf/2026-12-03-perf-round5.md). A first visit uploads a quarter of the
+characters' texels; devices under the cap above stay at 1024.
+
 ## The start-up loading screen
 
 `#boot` (inline in `index.html`, so it paints before any script) covers the

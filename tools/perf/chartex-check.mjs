@@ -54,6 +54,9 @@ const who = await page.evaluate(async () => {
   const v = window.__cs.view;
   const engine = v.scene.getEngine();
   engine.stopRenderLoop();
+  // The HUD (the page's elements over the canvas) hidden: the kill feed changes between pictures.
+  const canvas = engine.getRenderingCanvas();
+  for (const el of document.body.querySelectorAll('*')) if (el !== canvas && !el.contains(canvas)) el.style.visibility = 'hidden';
   // The clock held still: swaying grass and water read it, and both pictures of a pair must be the same frame.
   const t = performance.now();
   performance.now = () => t;
@@ -118,34 +121,36 @@ const shot = async (d, sharp) => {
 let lastRect = null;
 
 const { PNG } = await import('pngjs').catch(() => ({ PNG: null }));
+/** Pixels changed by more than 2 levels between two pictures, within a box (device pixels; null: all). */
+const changedIn = (x, y, box) => {
+  if (!PNG) return null;
+  const a = PNG.sync.read(x);
+  const b = PNG.sync.read(y);
+  const [x0, y0, x1, y1] = box ?? [0, 0, a.width, a.height];
+  let n = 0;
+  for (let yy = Math.max(0, y0); yy < Math.min(a.height, y1); yy++)
+    for (let xx = Math.max(0, x0); xx < Math.min(a.width, x1); xx++) {
+      const i = (yy * a.width + xx) * 4;
+      if (Math.max(Math.abs(a.data[i] - b.data[i]), Math.abs(a.data[i + 1] - b.data[i + 1]), Math.abs(a.data[i + 2] - b.data[i + 2])) > 2) n++;
+    }
+  return n;
+};
 const rows = [];
 for (const d of DISTS) {
+  // The same picture twice first: what changes from frame to frame anyway (swaying grass, the HUD) is the floor.
+  const { png: low0 } = await shot(d, false);
   const { png: low, rect } = await shot(d, false);
   const { png: hi } = await shot(d, true);
-  let changed = null;
-  let maxDiff = null;
-  if (PNG) {
-    const a = PNG.sync.read(low);
-    const b = PNG.sync.read(hi);
-    changed = 0;
-    maxDiff = 0;
-    // Only within the body's box on the screen (device pixels).
-    const x0 = Math.max(0, Math.floor(rect.x0 * DSF)), x1 = Math.min(a.width, Math.ceil(rect.x1 * DSF));
-    const y0 = Math.max(0, Math.floor(rect.y0 * DSF)), y1 = Math.min(a.height, Math.ceil(rect.y1 * DSF));
-    for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
-      const i = (y * a.width + x) * 4;
-      const m = Math.max(Math.abs(a.data[i] - b.data[i]), Math.abs(a.data[i + 1] - b.data[i + 1]), Math.abs(a.data[i + 2] - b.data[i + 2]));
-      if (m > 2) changed++;
-      if (m > maxDiff) maxDiff = m;
-    }
-  }
+  const box = [Math.floor(rect.x0 * DSF), Math.floor(rect.y0 * DSF), Math.ceil(rect.x1 * DSF), Math.ceil(rect.y1 * DSF)];
+  const floor = changedIn(low0, low, box);
+  const changed = changedIn(low, hi, box);
   if (SHOTS) {
     mkdirSync(SHOTS, { recursive: true });
     writeFileSync(`${SHOTS}/chartex-${d}m-1024.png`, low);
     writeFileSync(`${SHOTS}/chartex-${d}m-2048.png`, hi);
   }
-  rows.push({ d, changed, maxDiff });
-  console.log(`${d} m: body ${Math.round((rect.y1 - rect.y0) * DSF)} px tall; pixels changed (more than 2 levels) ${changed}, largest change ${maxDiff}`);
+  rows.push({ d, floor, changed });
+  console.log(`${d} m: body ${Math.round((rect.y1 - rect.y0) * DSF)} px tall; pixels changed by the swap (more than 2 levels) ${changed}; frame to frame without it ${floor}`);
 }
 if (process.env.CHECK_SHADOWS) {
   const frame = async (on) => {
@@ -164,20 +169,16 @@ if (process.env.CHECK_SHADOWS) {
   };
   // A look across the crowd from the player's own eyes (the body moved back out of the way).
   await page.evaluate(() => window.__check.root.position.set(1e4, -1e4, 1e4));
+  const before0 = await frame(false);
   const before = await frame(false);
   const after = await frame(true);
-  let changed = null;
-  if (PNG) {
-    const a = PNG.sync.read(before.png);
-    const b = PNG.sync.read(after.png);
-    changed = 0;
-    for (let i = 0; i < a.data.length; i += 4) if (Math.max(Math.abs(a.data[i] - b.data[i]), Math.abs(a.data[i + 1] - b.data[i + 1]), Math.abs(a.data[i + 2] - b.data[i + 2])) > 2) changed++;
-  }
+  const floor = changedIn(before0.png, before.png);
+  const changed = changedIn(before.png, after.png);
   if (SHOTS) {
     writeFileSync(`${SHOTS}/shadows-every-cascade.png`, before.png);
     writeFileSync(`${SHOTS}/shadows-by-depth.png`, after.png);
   }
-  console.log(`shadows: casters drawn ${before.casters} → ${after.casters} (every cascade → by depth); pixels changed (more than 2 levels) ${changed}`);
+  console.log(`shadows: casters drawn ${before.casters} → ${after.casters} (every cascade → by depth); pixels changed (more than 2 levels) ${changed}; frame to frame without it ${floor}`);
 }
 await browser.close();
 stop();
