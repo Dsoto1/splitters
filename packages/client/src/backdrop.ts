@@ -812,7 +812,8 @@ function playArea(doc: MapDocument, boxes: readonly WorldBox[]): PlayArea {
   };
   for (const b of boxes) {
     if (b.kind === 'barrier') continue;
-    const bb = boxBounds(b);
+    // (An upright box is its own bounds: this runs over every box after every MapMaker edit.)
+    const bb = b.yaw || b.pitch || b.roll ? boxBounds(b) : b;
     grow(bb.min[0], bb.min[2]);
     grow(bb.max[0], bb.max[2]);
     floor = Math.min(floor, bb.max[1] < 0.5 ? bb.max[1] : bb.min[1]);

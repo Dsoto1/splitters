@@ -1667,16 +1667,29 @@ function seeThrough(node: TransformNode): void {
  */
 export function standingKey(boxes: readonly WorldBox[]): string {
   const outline = new Map<string, [number, number, number, number, number]>();
+  // (A set piece's part ids to the piece's, once an id: this runs over every box after every edit.)
+  const pieceOf = new Map<string, string>();
   let loose = 0;
   for (const b of boxes) {
     // (Trim, door frames and arch stones that stand proud of a wall leave it: the outline is to the metre.)
     if (b.kind === 'barrier' || b.kind === 'trim') continue;
-    const id = b.sourceId ? (b.sourceId.startsWith('sp_') ? b.sourceId.replace(/_\d+$/, '') : b.sourceId) : `#${loose++}`;
-    const bb = boxBounds(b);
-    const [x0, x1, z0, z1, y0] = [bb.min[0], bb.max[0], bb.min[2], bb.max[2], bb.min[1]];
+    let id: string;
+    if (!b.sourceId) id = `#${loose++}`;
+    else {
+      let p = pieceOf.get(b.sourceId);
+      if (p === undefined) pieceOf.set(b.sourceId, (p = b.sourceId.startsWith('sp_') ? b.sourceId.replace(/_\d+$/, '') : b.sourceId));
+      id = p;
+    }
+    const bb = b.yaw || b.pitch || b.roll ? boxBounds(b) : b;
     const o = outline.get(id);
-    if (!o) outline.set(id, [x0, x1, z0, z1, y0]);
-    else outline.set(id, [Math.min(o[0], x0), Math.max(o[1], x1), Math.min(o[2], z0), Math.max(o[3], z1), Math.min(o[4], y0)]);
+    if (!o) outline.set(id, [bb.min[0], bb.max[0], bb.min[2], bb.max[2], bb.min[1]]);
+    else {
+      if (bb.min[0] < o[0]) o[0] = bb.min[0];
+      if (bb.max[0] > o[1]) o[1] = bb.max[0];
+      if (bb.min[2] < o[2]) o[2] = bb.min[2];
+      if (bb.max[2] > o[3]) o[3] = bb.max[2];
+      if (bb.min[1] < o[4]) o[4] = bb.min[1];
+    }
   }
   const q = (v: number) => Math.round(v);
   return [...outline].map(([id, o]) => `${id}=${o.map(q).join(',')}`).sort().join(';');

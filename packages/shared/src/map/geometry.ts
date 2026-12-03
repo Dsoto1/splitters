@@ -251,10 +251,24 @@ export function boxBounds(b: Pick<WorldBox, 'min' | 'max' | 'yaw' | 'pitch' | 'r
     return { min: [Math.min(...axis(0)), Math.min(...axis(1)), Math.min(...axis(2))], max: [Math.max(...axis(0)), Math.max(...axis(1)), Math.max(...axis(2))] };
   }
   if (!b.yaw) return { min: [...b.min], max: [...b.max] };
-  const f = boxFootprint(b);
-  const xs = f.map((p) => p[0]);
-  const zs = f.map((p) => p[1]);
-  return { min: [Math.min(...xs), b.min[1], Math.min(...zs)], max: [Math.max(...xs), b.max[1], Math.max(...zs)] };
+  // The footprint's four corners as boxCorners turns them (the same sums, without the corner lists: MapMaker takes
+  // the bounds of every box after each edit).
+  const cx = (b.min[0] + b.max[0]) / 2;
+  const cz = (b.min[2] + b.max[2]) / 2;
+  let x0 = Infinity;
+  let x1 = -Infinity;
+  let z0 = Infinity;
+  let z1 = -Infinity;
+  for (let i = 0; i < 4; i++) {
+    const [rx, rz] = yawXZ((i === 1 || i === 2 ? b.max[0] : b.min[0]) - cx, (i >= 2 ? b.max[2] : b.min[2]) - cz, b.yaw);
+    const x = cx + rx;
+    const z = cz + rz;
+    if (x < x0) x0 = x;
+    if (x > x1) x1 = x;
+    if (z < z0) z0 = z;
+    if (z > z1) z1 = z;
+  }
+  return { min: [x0, b.min[1], z0], max: [x1, b.max[1], z1] };
 }
 
 type XYZ = { x: number; y: number; z: number };

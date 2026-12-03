@@ -186,7 +186,7 @@ try {
     }, 1, spot);
     openingEdit = await edit('Build tool: an opening on the building (re-derived)', ([i, [x, z]]) => {
       const ed = window.__editor;
-      ed.setTool({ kind: 'build', part: 'opening', style: ['window', 'door', 'window_arched', 'slit', 'wide'][i % 5], stair: 'straight' });
+      ed.setTool({ kind: 'build', part: 'opening', style: ['window', 'door', 'window_arched', 'door_arched'][i % 4], stair: 'straight' });
       ed.hoverPoint = { x, y: 0, z: z - 1.7 };
       ed.build.update();
       ed.build.pointerDown(false);
