@@ -6,6 +6,7 @@ import {
   BAY,
   MAP_FORMAT_VERSION,
   applyCommand,
+  boxBounds,
   buildMapDecor,
   buildMapGeometry,
   buildingDefinition,
@@ -252,8 +253,9 @@ describe('the Build tool', () => {
     doc = run(doc, openingCommand(doc, { bay: [0, 0], side: 'S' }, 0, 'door'));
     const map = played(doc);
     const door = map.entities.find((e) => e.kind === 'door')!;
-    // The door is on the map's south side of bay (0, 0): x −2, inside the wall at z −3.75.
-    expect(door.position.map((v) => Math.round(v * 100) / 100)).toEqual([-2, 0, -3.75]);
+    // The door is on the map's south side of bay (0, 0), inside the wall at z −3.75: at x −2 but for the 0.16 m its frame
+    // is moved off the wall across the corner (a wall along the building's z stops at the one along x: fitAlong).
+    expect(door.position.map((v) => Math.round(v * 100) / 100)).toEqual([-1.84, 0, -3.75]);
   });
 });
 
@@ -320,5 +322,31 @@ describe('the 100 ms per edit gate (derive is per building)', () => {
     expect(buildingsOn(next)).toHaveLength(60);
     expect(ms).toBeLessThan(100);
     expect(BAY).toBe(4);
+  });
+});
+
+describe('an opening on a wall cut back at a corner', () => {
+  // MapMaker phase 1 step 2: a round arch in an inside wall that starts at the outline wall's face ran into that wall
+  // (its jamb gone, half its ring inside it, the outline door's trim showing in the arch).
+  it('moves off the crossing wall just far enough for its ring and frames', () => {
+    let doc = run(blank(), roomCommand(blank(), { x0: 1, y0: 1, x1: 3, y1: 2 }, 0));
+    doc = run(doc, wallCommand(doc, [{ bay: [2, 1], side: 'E' }], 0));
+    doc = run(doc, wallCommand(doc, [{ bay: [2, 2], side: 'E' }], 0));
+    doc = run(doc, openingCommand(doc, { bay: [2, 1], side: 'E' }, 0, 'arch_round'));
+    const map = played(doc);
+    const wall = map.entities.find((e) => e.kind === 'block' && e.doorways?.some((d) => d.style === 'arch_round'));
+    if (wall?.kind !== 'block') throw new Error('no arched wall');
+    // The wall runs z 0.5..4 (the outline wall takes 0..0.5); the arch's ring reaches 2 m each way, so it sits in the middle.
+    const ends = [wall.position[2] - wall.size[2] / 2, wall.position[2] + wall.size[2] / 2];
+    expect(ends).toEqual([0.5, 4]);
+    expect(wall.doorways![0]!.at).toBe(0);
+    // Its trim stays within the wall's length but for the ring's ends, which reach into the walls at either end.
+    const boxes = buildMapDecor(map).filter((b) => b.sourceId === wall.id);
+    expect(boxes.length).toBeGreaterThan(10);
+    for (const b of boxes) {
+      const { min, max } = boxBounds(b);
+      expect(min[2]).toBeGreaterThan(0.25);
+      expect(max[2]).toBeLessThan(4.25);
+    }
   });
 });

@@ -17,7 +17,7 @@
  * spiral and ramp drawn straight until phase 2's fitted stairs), and windows unglazed.
  */
 import { SIDE_DIRS, type Side } from '../map/catalog.ts';
-import { edgeSegments } from '../map/edgeShapes.ts';
+import { edgeSegments, edgeTrimBoxes } from '../map/edgeShapes.ts';
 import type { BuildingData, BuildingEdge, BuildingEdgeStyle, BuildingStorey, SetPieceDefinition, SetPiecePart, SetPiecePort } from '../map/schema.ts';
 
 /** A bay's size (m): half a cell. */
@@ -256,6 +256,20 @@ interface Run {
   h: number;
 }
 
+/**
+ * Where an opening goes on a wall run from a to b: where it is, or moved just far enough for its trim (frames, an arch's
+ * ring, as turned) to stay on the run; in the run's middle when the run is too short for it.
+ */
+function fitAlong(o: { style: BuildingEdgeStyle; at: number; half: number }, a: number, b: number, h: number): number {
+  let reach = 0;
+  for (const p of edgeTrimBoxes(o.style, o.half, h, true, 'all', { bare: true, frames: 'both' })) {
+    const t = p.tilt ?? 0;
+    reach = Math.max(reach, Math.abs((p.u0 + p.u1) / 2) + ((p.u1 - p.u0) / 2) * Math.abs(Math.cos(t)) + ((p.y1 - p.y0) / 2) * Math.abs(Math.sin(t)));
+  }
+  if (2 * reach >= b - a) return (a + b) / 2;
+  return Math.min(Math.max(o.at, a + reach), b - reach);
+}
+
 /** Edge styles whose opening is a doorway a door hangs in (a door part is added in it). */
 const DOOR_LEAF: Partial<Record<BuildingEdgeStyle, 'arched' | undefined>> = { door: undefined, door_arched: 'arched' };
 /** Openings a body passes through: the building's ports (`door` for doorways, `opening` for the rest). */
@@ -376,12 +390,17 @@ export function deriveBuilding(b: BuildingData): DerivedBuilding {
     const hRuns = runs.filter((r) => r.o === 'h');
     for (const r of runs) {
       if (r.o !== 'v') continue;
+      const [a0, b0] = [r.a, r.b];
       for (const h of hRuns) {
         // In plan, the h run covers x a..b, z c0..c1; the v run covers x c0..c1, z a..b.
         if (!(h.a < r.c1 - 1e-6 && h.b > r.c0 + 1e-6)) continue;
         if (h.c0 <= r.a + 1e-6 && h.c1 > r.a + 1e-6) r.a = Math.max(r.a, h.c1);
         if (h.c1 >= r.b - 1e-6 && h.c0 < r.b - 1e-6) r.b = Math.min(r.b, h.c0);
       }
+      // Its opening moves off the wall across it, as little as it takes: centred on the bay edge, an arch as wide as
+      // most of the bay ran into that wall (its jamb gone, half its ring in there, the crossing wall's door trim showing
+      // in the opening). As far in as the opening's own pieces reach, else in the middle of the wall that is left.
+      if (r.opening && (r.a > a0 || r.b < b0)) r.opening.at = r3(fitAlong(r.opening, r.a, r.b, r.h));
     }
     for (const r of runs) {
       const len = r.b - r.a;
