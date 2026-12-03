@@ -7867,6 +7867,8 @@ export class Match {
 
   private loadout(c: Combatant, life: number): void {
     c.weapons = new Map();
+    // (A fresh life's shield is whole: the wear of one taken back stays with that life.)
+    c.shieldWear = undefined;
     const set = this.weaponSet;
     const kit = set
       ? setLoadout(set, this.rules, { seed: this.seed, slot: c.slot, life, sniper: c.kind === 'bot' && this.director?.roleOf(c.slot) === 'sniper' })
