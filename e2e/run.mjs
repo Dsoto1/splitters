@@ -6365,8 +6365,8 @@ async function offlineFlow(browser) {
   const optionsByKey = await page.waitForSelector('.opt-nav', { timeout: T(5000) }).then(() => true, () => false);
   await page.keyboard.press('Escape');
   await page.waitForSelector('#nav-go', { timeout: T(10000) });
-  await page.keyboard.press('q');
-  check(optionsByKey && (await onNow()) === 'nav-go', `O opens Options from the main menu and Esc comes back (${optionsByKey})`);
+  const backOn = await onNow();
+  check(optionsByKey && backOn === 'nav-characters', `O opens Options from the main menu and Esc comes back to the entry it left (${optionsByKey}, ${backOn})`);
   // Hovering any entry keeps every entry readable (fix batch 2026-12-01: the lower group's quiet background outranked
   // the highlight's, so MapMaker, Characters, Armory and Options went dark text on dark under the mouse), and on a short
   // window Options stays above the bottom bar.
