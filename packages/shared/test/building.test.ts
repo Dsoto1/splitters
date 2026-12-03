@@ -11,6 +11,7 @@ import {
   buildingDefinition,
   buildingsOn,
   canonicalEdgeKey,
+  checkSetPieceDefinition,
   convertTileCommand,
   coplanarOverlaps,
   deriveBuilding,
@@ -94,8 +95,18 @@ describe('derive', () => {
     expect(walls).toHaveLength(6);
     expect(walls.filter((w) => w.kind === 'block' && w.doorways?.length)).toHaveLength(1);
     expect(d.parts.filter((p) => p.kind === 'door')).toHaveLength(1);
-    expect(d.footprint).toEqual({ cells: [[0, 0]], levels: [0, 0] });
+    // (The roof's parapet is on the level above: the levels reach it.)
+    expect(d.footprint).toEqual({ cells: [[0, 0]], levels: [0, 1] });
     expect(d.ports).toEqual([{ side: 'S', cell: [0, 0], level: 0, kind: 'door' }]);
+  });
+  it('a building is a valid set piece: every part inside its footprint and levels (parapet, stair, corner openings)', () => {
+    let doc = run(blank(), roomCommand(blank(), { x0: 1, y0: 1, x1: 3, y1: 2 }, 0));
+    doc = run(doc, openingCommand(doc, { bay: [2, 2], side: 'N' }, 0, 'wide', true));
+    doc = run(doc, openingCommand(doc, { bay: [1, 1], side: 'S' }, 0, 'door', false));
+    doc = run(doc, stairCommand(doc, 1, 2, 0, 'straight'));
+    doc = run(doc, eraseCommand(doc, { kind: 'bay', bay: [3, 1] }, 1));
+    const [b] = buildingsOn(doc);
+    expect(checkSetPieceDefinition(b!.def)).toEqual([]);
   });
   it('walls meet at plain corners: no two drawn faces share a plane (the z-fighting audit), roof and parapet included', () => {
     const doc = run(blank(), roomCommand(blank(), { x0: 2, y0: 2, x1: 4, y1: 3 }, 0));
@@ -177,7 +188,7 @@ describe('the Build tool', () => {
       [0, 4],
       [1, 2],
     ]);
-    expect(b!.def.footprint.levels).toEqual([0, 1]);
+    expect(b!.def.footprint.levels).toEqual([0, 2]);
   });
   it('Wall, Opening and Erase: an inner wall, a door in it, the door erased back to wall, the wall erased', () => {
     let doc = run(blank(), roomCommand(blank(), { x0: 0, y0: 0, x1: 2, y1: 0 }, 0, 'floor'));

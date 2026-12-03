@@ -3360,7 +3360,13 @@ async function editorbuildFlow(browser) {
   livePages.add(page);
   const errors = [];
   page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
-  const shot = (name) => (shots ? page.screenshot({ path: `${shots}/editorbuild-${name}.png` }).catch(() => {}) : Promise.resolve());
+  // (The pointer off the view first: no hover outline or ghost over the building in the picture.)
+  const shot = async (name) => {
+    if (!shots) return;
+    await page.mouse.move(1300, 300);
+    await frames(page, 4);
+    await page.screenshot({ path: `${shots}/editorbuild-${name}.png` }).catch(() => {});
+  };
   await page.goto(`${CLIENT}/?mode=editor&test=1`);
   await page.waitForFunction(() => window.__editor, null, { timeout: T(60000) });
   page.once('dialog', (d) => d.accept());
@@ -3420,6 +3426,7 @@ async function editorbuildFlow(browser) {
     await settle();
     const card = await status();
     const ghost = await page.evaluate(() => !!window.__editor.view.scene.getMeshByName('buildGhost')?.isEnabled());
+    if (shots && label.startsWith('Room')) await page.screenshot({ path: `${shots}/editorbuild-room-ghost.png` }).catch(() => {});
     await page.mouse.up();
     const ok = await changed(r0);
     await settle();

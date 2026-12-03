@@ -422,7 +422,9 @@ export function deriveBuilding(b: BuildingData): DerivedBuilding {
   const zs = b.storeys.filter((s) => s.bays.length).map((s) => s.z);
   return {
     parts,
-    footprint: { cells: [...cells.values()].sort((p, q) => p[1] - q[1] || p[0] - q[0]), levels: [Math.min(...zs), Math.max(...zs)] },
+    // (The roof's parapet stands on the level above the top storey: the levels reach it. The cells claimed on the map
+    // are the storeys' own, setPieceFootprint.)
+    footprint: { cells: [...cells.values()].sort((p, q) => p[1] - q[1] || p[0] - q[0]), levels: [Math.min(...zs), Math.max(...zs) + (b.roof === 'none' ? 0 : 1)] },
     ports: [...ports.values()].sort((p, q) => p.level - q.level || p.cell[1] - q.cell[1] || p.cell[0] - q.cell[0] || p.side.localeCompare(q.side)),
   };
 }
