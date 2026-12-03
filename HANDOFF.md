@@ -5,6 +5,9 @@ A briefing for the next Claude session or agent picking up this repo. Read
 
 History (older Landed notes, finished claims, old owner answers and the earlier sessions' "Start here" sections) lives in `docs/history/handoff-2026-11.md`; nothing was dropped. Keep this file to the current state, live claims, "Checking" lines and the last ~2 days of notes (docs/PROCESS.md, "HANDOFF stays short").
 
+## Main menu organised, `wip/menu-organised` (helper of lane A's lead, 2026-12-03; QUEUE Features "Main menu organised", owner 2026-11-30 / 2026-12-01 "Play make collect")
+- **Claim:** no map format number. Client `frontend/frontEnd.ts` (the home screen: Play / Make / Collect groups, Options and Profile as icon buttons in the top corner, keyboard and controller through the groups), `style.css` (the menu's rules); e2e `run.mjs` (the flows that read the menu's buttons), `flowMap.mjs` if needed, the menu screenshot baseline(s); docs QUEUE, CHANGELOG. In work.
+
 ## MapMaker phase 1: Parts, `wip/mapmaker-1` (helper of lane A's lead, 2026-12-03; owner "recs on all 9" 2026-12-02, start after the train 2026-12-03)
 - **Claim: map format v60** (buildings as set pieces made of parts, docs/MAPMAKER_BUILD_TOOL.md section 4). Files: shared `map/schema.ts`, `map/mapKeys.ts`, `map/migrate.ts`, set-piece expansion, new `editor/` build modules (bay grid, derive, build commands) and `editor/index.ts`; client editor palette (Parts tab), the Build tool, hover/placing, inspector (bay and building rows), level strip; e2e `run.mjs` (new `editorbuild` flow), `flowMap.mjs`; perf gates (edit on St. Jasper's within 100 ms, Test within 5 s); docs MAPMAKER_BUILD_TOOL, MAPMAKER_PARTS, MAP_FORMAT, CHANGELOG. Not maps/*.json (no map converted in phase 1). Lane B: take v61 or later for any other map format change.
 
