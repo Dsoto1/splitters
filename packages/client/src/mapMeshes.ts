@@ -5,7 +5,7 @@ import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { RawTexture } from '@babylonjs/core/Materials/Textures/rawTexture';
 import { Texture } from '@babylonjs/core/Materials/Textures/texture';
-import { TERRAIN_MATERIALS, TERRAIN_SURFACES, cellGround, groundStyle, cutGroundPolygon, mapGroundBores, type GroundCut, type P3, axisFaces, buildMapDecor, boxQuat, quatRotate, coreMaterials, coreThemes, vertexY, yawXZ, faceSlot, resolveSurface, styleKey, type MapDocument, type MaterialDefinition, type ResolvedStyle, type RenderFace, type TilePlacement, type WorldBox, visibleFaces, LEVEL_DEPTH_BIAS } from '@tiletrigger/shared';
+import { TERRAIN_MATERIALS, TERRAIN_SURFACES, cellGround, groundStyle, cutGroundPolygon, mapGroundBores, type GroundCut, type P3, axisFaces, buildMapDecor, boxQuat, quatRotate, coreMaterials, coreThemes, vertexY, yawXZ, faceSlot, resolveSurface, styleKey, type MapDocument, type MaterialDefinition, type ResolvedStyle, type RenderFace, type TilePlacement, type WorldBox, visibleFaces, facesFromHanded, LEVEL_DEPTH_BIAS } from '@tiletrigger/shared';
 import { materialPixels, patternSize } from './materials/patterns.ts';
 import { versioned } from './assetUrl.ts';
 import { jpegPixels, mergeLevel, type MergeSource } from './levelMerge.ts';
@@ -185,7 +185,9 @@ export class MapStyler {
   build(doc: MapDocument, boxes: readonly WorldBox[], name = 'map', apart?: (b: WorldBox) => boolean): Mesh[] {
     // Trim (baseboards, cornices, frames) is drawn with the structure but never collides.
     const all = [...boxes, ...buildMapDecor(doc)];
-    this.buildBoxes(doc, apart ? all.filter((b) => !apart(b)) : all, name);
+    const list = apart ? all.filter((b) => !apart(b)) : all;
+    // (A Test from MapMaker: from the faces its check worked out, facesUpdate.ts handPackedFaces.)
+    this.buildBoxes(doc, list, name, facesFromHanded(list, all));
     this.buildTerrain(doc, name);
     return this.meshes;
   }

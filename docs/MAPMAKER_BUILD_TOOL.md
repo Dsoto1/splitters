@@ -275,13 +275,22 @@ TIMES_MAX_TEST_MS=5000`, after `pnpm build`): on St. Jasper's, the median of fiv
 one-bay building, re-derived) must be drawn again within 100 ms (`EditorApp.refresh`), and Test's match ready within
 5 s, once the checks of the map as edited are back (the navigation check's navmesh is what Test takes; before it, the
 match builds its own, 4–5 s more here). It prints `MAPMAKER_TIMES_OK` or `MAPMAKER_TIMES_FAILED <why>` (exit 1).
+The budgets are the reference machine's (the dev box they were set on): the tool times a fixed piece of work in the
+page first (boxes made, sorted and clipped; ~90 ms there) and grows the budgets by how much slower this machine does
+it, never shrinks them (`TIMES_SCALE=0`: as given). GitHub's runners did everything about 2.5–3x slower (the first
+check run: 214 ms an edit, Test 14.9 s, with the same build that took 81 ms and 5.6 s here). The edits are timed with
+the navigation check held (`MapChecks.pause`, as during a Test), so a Recast build on the runner's other cores
+isn't timed with them; it runs again before Test.
 CI runs it as the perf job's `mapmaker` leg (the plan's `perf_checks`, `tools/ci/select.mjs`) for a change to the
 editor, the map's boxes or their drawing (`MAPMAKER_PERF_PATHS` in e2e/flowMap.mjs) or a full run.
 
 **Times (St. Jasper's, this machine's software GL, minified build).** The Build tool edit's refresh: **525 ms → 81 ms**
 (median of 7; setMap 490 → 59). A set piece's breakable walls 367 → 114 ms; a one-bay room 675 → 230 ms; a 1 m move
-883 → ~550 ms (the plants regrow when a piece's outline moves: phase 1 left that as it was). Test ready 5.6 s here on
-a busy machine (3.9 s in step 1's quieter run; the match takes the check's navmesh, 0.6 s).
+883 → ~550 ms (the plants regrow when a piece's outline moves: phase 1 left that as it was). Test ready **5.5 s → 3.5 s**: the
+game view's drawn faces (a whole `visibleFaces` pass, 2.3 s of the start on the page) come from the navigation check's
+worker, which works them out for the map as played after its navmesh (`packFaces`, sent as one buffer); Test hands
+them over (`handPackedFaces`) and the game view takes them when the box list is the same (`boxesPrint`), clipping
+again only what play draws apart (breakable walls): 0.2 s. Otherwise, the editor's own faces, else a full pass.
 
 **How.** The document is never changed in place, so what an edit left alone is the same objects:
 - Set pieces keep their parts per placement (`map/setPieces.ts`): a piece the edit didn't touch expands to the very

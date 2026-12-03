@@ -25,6 +25,7 @@ import {
   isTeamMode,
   levelName,
   loadMap,
+  handPackedFaces,
   mapTeams,
   MOUNT_DEFS,
   NPC_PALETTE,
@@ -1126,6 +1127,9 @@ export class EditorApp {
     const nav = perfOn('navhandoff') ? this.checks.prebuilt : null;
     // The navigation check stops while the Test builds its own navmesh and loads (back in MapMaker it runs again).
     this.checks.pause();
+    // The faces the check's worker worked out for this very map: the match draws from them (facesUpdate.ts).
+    const faces = this.checks.faces;
+    handPackedFaces(faces?.print ?? 0, faces && faces.doc === this.doc ? faces.data : null);
     this.host.startTest({ map: played.ok ? played.map : this.doc, botFill: fill, difficulty, ...(startAt ? { startAt } : {}), nav });
   }
 

@@ -9,7 +9,9 @@
 //   TIMES_QUERY=<query>  more of the page's query (`&perfoff=navend`: the check's worker kept, as before phase 0)
 //   TIMES_PORT / TIMES_URL / CHROMIUM   as tools/perf/editor-edit.mjs
 //   TIMES_MAX_EDIT_MS / TIMES_MAX_TEST_MS  the CI gates (`pnpm perf:mapmaker`): fail when the Build tool edit's refresh
-//                        (median) or Test's match ready takes longer
+//                        (median) or Test's match ready takes longer. The budgets are the reference machine's: on a
+//                        slower one (CI's 4-core runners, ~2.5x) they grow by how much slower it does a fixed piece of
+//                        work (`benchmark`); never shrink. TIMES_SCALE=0: as given.
 //
 // The last line is `MAPMAKER_TIMES map=… edit_ms=… edit_setmap_ms=… move_ms=… build_room_ms=… build_edit_ms=… build_edit_refresh_ms=… test_ready_ms=… test_loading_gone_ms=…
 // nav_check_ms=… browser_peak_mb=… browser_after_check_mb=…`. Software rendering here: the times are this machine's, compare runs on one machine.
@@ -23,6 +25,41 @@ const CLIENT = process.env.TIMES_URL ?? `http://127.0.0.1:${PORT}`;
 const MAP = process.argv[2] ?? "St. Jasper's Military Academy";
 const ROUNDS = Number(process.env.TIMES_ROUNDS ?? 3);
 const QUERY = process.env.TIMES_QUERY ?? '';
+// The reference machine's time for `benchmark` (the box the budgets were set on: 100 ms an edit, Test in 5 s), and
+// whether the budgets scale by this machine's time for it (TIMES_SCALE=0: the budgets as given).
+const REFERENCE_BENCH_MS = 90;
+const SCALE = process.env.TIMES_SCALE !== '0';
+
+/** A fixed piece of work in the page, like the editor's own: boxes made, sorted and clipped against each other. */
+function benchmark() {
+  const once = () => {
+    const t = performance.now();
+    let seed = 7;
+    const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    const boxes = [];
+    for (let i = 0; i < 20000; i++) {
+      const x = rnd() * 400, z = rnd() * 400, y = Math.floor(rnd() * 4) * 3;
+      boxes.push({ min: [x, y, z], max: [x + 0.2 + rnd() * 6, y + 3, z + 0.2 + rnd() * 6], id: `b${i % 97}` });
+    }
+    boxes.sort((a, b) => a.min[0] - b.min[0] || a.min[2] - b.min[2]);
+    let faces = 0;
+    for (let i = 0; i < boxes.length; i++) {
+      const a = boxes[i];
+      const cut = [];
+      for (let j = i + 1; j < boxes.length && boxes[j].min[0] <= a.max[0]; j++) {
+        const b = boxes[j];
+        if (b.min[2] > a.max[2] || b.max[2] < a.min[2] || b.min[1] > a.max[1] || b.max[1] < a.min[1]) continue;
+        cut.push([Math.max(a.min[0], b.min[0]), Math.max(a.min[2], b.min[2]), Math.min(a.max[0], b.max[0]), Math.min(a.max[2], b.max[2])]);
+      }
+      faces += 6 - Math.min(cut.length, 5) + new Set(cut.map((c) => c.map((v) => v.toFixed(2)).join())).size;
+    }
+    return [performance.now() - t, faces];
+  };
+  const times = [];
+  for (let k = 0; k < 7; k++) times.push(once()[0]);
+  times.sort((a, b) => a - b);
+  return times[3];
+}
 
 const server = process.env.TIMES_URL ? { pid: 0 } : spawn('pnpm', ['--filter', '@tiletrigger/client', 'exec', 'vite', 'preview', '--host', '127.0.0.1', '--port', PORT, '--strictPort'], { stdio: 'ignore', detached: true });
 const stop = () => {
@@ -126,6 +163,14 @@ try {
   const heapAfterCheck = await heap();
   console.log(`${MAP}: opened in ${openMs} ms; navigation check ${navMs} ms (grid ${build?.grid.width}×${build?.grid.height}, Recast ${build ? Math.round(build.wasm.done / 1048576) : '?'} MB); browser peak ${peak} MB, ${settled} MB after it; page heap ${heapAfterCheck} MB`);
   await page.evaluate(instrument);
+  // This machine against the reference one (the gates' budgets are its times): a fixed piece of work like the editor's
+  // own (boxes made, sorted and clipped), on the page with MapMaker open, the median of 7.
+  const speed = await page.evaluate(benchmark);
+  const factor = SCALE ? Math.max(1, speed / REFERENCE_BENCH_MS) : 1;
+  console.log(`  this machine: the reference work in ${speed.toFixed(1)} ms (${REFERENCE_BENCH_MS} on the reference machine): budgets ×${factor.toFixed(2)}`);
+  // The edits are timed with the navigation check held (as while a Test runs: mapChecks pause), so what is timed is the
+  // edit's own redraw, not a Recast build beside it on a machine with few cores. Started again before Test.
+  await page.evaluate(() => window.__editor.checks.pause());
 
   // (a) One edit that redraws the whole map (a set piece's walls made breakable and back: the owner's 2.2 s edit), and
   // one move of a set piece by a metre. Each: from the command to the map drawn (renderedRevision caught up).
@@ -203,6 +248,7 @@ try {
   // match builds its own, 4-5 s more on this map).
   await page.evaluate(() => {
     window.__navBefore = window.__editor.checks.prebuilt;
+    window.__editor.checks.resume();
   });
   await page.waitForFunction(() => !window.__editor.checks.stale, null, { timeout: 600000, polling: 250 });
   // (A map with errors gets no navigation check: said below. At most two minutes more for a check that never comes.)
@@ -242,15 +288,15 @@ try {
   // The CI gates (MapMaker phase 1, `pnpm perf:mapmaker`): a Build tool edit on the map (an opening on a building: the
   // one building derived again and the editor's refresh after it, the median of the rounds) and Test's match ready.
   const fails = [];
-  const maxEdit = Number(process.env.TIMES_MAX_EDIT_MS ?? 0);
+  const maxEdit = Math.round(Number(process.env.TIMES_MAX_EDIT_MS ?? 0) * factor);
   if (maxEdit && !(openingEdit && openingEdit.refreshMs <= maxEdit)) fails.push(`a Build tool edit took ${openingEdit?.refreshMs ?? '(not measured)'} ms (at most ${maxEdit})`);
-  const maxTest = Number(process.env.TIMES_MAX_TEST_MS ?? 0);
+  const maxTest = Math.round(Number(process.env.TIMES_MAX_TEST_MS ?? 0) * factor);
   if (maxTest && !(start.readyMs <= maxTest)) fails.push(`Test was ready in ${start.readyMs} ms (at most ${maxTest})`);
   if (fails.length) {
     console.log(`MAPMAKER_TIMES_FAILED ${fails.join('; ')}`);
     process.exitCode = 1;
   } else if (maxEdit || maxTest) console.log(`MAPMAKER_TIMES_OK edit within ${maxEdit || '-'} ms, Test within ${maxTest || '-'} ms`);
-  console.log(`MAPMAKER_TIMES map=${JSON.stringify(MAP)} edit_ms=${wallEdit.refreshMs} edit_setmap_ms=${wallEdit.setMapMs} move_ms=${moveEdit.refreshMs} build_room_ms=${roomEdit?.wallMs ?? 'na'} build_edit_ms=${openingEdit?.wallMs ?? 'na'} build_edit_refresh_ms=${openingEdit?.refreshMs ?? 'na'} test_ready_ms=${start.readyMs} test_loading_gone_ms=${start.loadingGoneMs} nav_check_ms=${navMs} browser_peak_mb=${peak} browser_after_check_mb=${settled}`);
+  console.log(`MAPMAKER_TIMES map=${JSON.stringify(MAP)} edit_ms=${wallEdit.refreshMs} edit_setmap_ms=${wallEdit.setMapMs} move_ms=${moveEdit.refreshMs} build_room_ms=${roomEdit?.wallMs ?? 'na'} build_edit_ms=${openingEdit?.wallMs ?? 'na'} build_edit_refresh_ms=${openingEdit?.refreshMs ?? 'na'} test_ready_ms=${start.readyMs} speed_factor=${factor.toFixed(2)} test_loading_gone_ms=${start.loadingGoneMs} nav_check_ms=${navMs} browser_peak_mb=${peak} browser_after_check_mb=${settled}`);
 } finally {
   stop();
 }

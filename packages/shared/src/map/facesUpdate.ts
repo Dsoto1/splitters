@@ -195,3 +195,97 @@ export function updateVisibleFaces(prev: FaceCache | null, boxes: readonly World
   }
   return { boxes, faces, byBox: index(faces, boxes.length), redone: redo.length, full: false, changed: true, removed, added };
 }
+
+/**
+ * MapMaker's faces, handed to the match it tests (Test: the game view draws the map the editor has just checked). The
+ * editor's navigation check works the faces of the map as played out on its own core after an edit (packFaces), and
+ * Test leaves them here (handFaces); the game view works its faces out from them (facesFromHanded: only the boxes near
+ * what differs, play's breakable walls drawn apart, are clipped again) instead of a whole pass over the map on the
+ * page, which on St. Jasper's took over two seconds of the match's start. Without them: the editor's own, after every
+ * edit (when it draws every level, the same map).
+ */
+let handed: FaceCache | null = null;
+/** Faces packed elsewhere (the check's worker), with the print of the list they are of (boxesPrint). */
+let packed: { print: number; data: Float64Array } | null = null;
+
+/** Leave (or with null, drop) the faces of the map last drawn, for facesFromHanded. */
+export function handFaces(cache: FaceCache | null): void {
+  handed = cache;
+}
+
+/** Leave (or with null, drop) faces packed elsewhere (packFaces) for the list `print` (boxesPrint) names. */
+export function handPackedFaces(print: number, data: Float64Array | null): void {
+  packed = data ? { print, data } : null;
+}
+
+/**
+ * The faces to draw for `boxes`, worked out from the faces handed over where there are some: those packed for
+ * `whole` (the list `boxes` was taken from: the game view's, before what play draws apart), else the editor's.
+ */
+export function facesFromHanded(boxes: readonly WorldBox[], whole: readonly WorldBox[] = boxes): RenderFace[] {
+  let from = handed;
+  if (packed && boxesPrint(whole) === packed.print) {
+    from = handed = faceCacheOf(whole, unpackFaces(packed.data));
+    packed = null;
+  }
+  return from ? updateVisibleFaces(from, boxes).faces : visibleFaces(boxes);
+}
+
+/** A face cache of `faces`, the faces visibleFaces drew for `boxes` (worked out elsewhere: unpackFaces). */
+export function faceCacheOf(boxes: readonly WorldBox[], faces: RenderFace[]): FaceCache {
+  return { boxes, faces, byBox: index(faces, boxes.length), redone: boxes.length, full: true, changed: true };
+}
+
+/**
+ * What a box list is, as a number (its length and every box's place, size and turn): a list worked out elsewhere from
+ * the same map gives the same, so faces packed there fit the list here.
+ */
+export function boxesPrint(boxes: readonly WorldBox[]): number {
+  let h = boxes.length;
+  for (let i = 0; i < boxes.length; i++) {
+    const b = boxes[i]!;
+    const k = (i % 89) + 1;
+    h += k * (b.min[0] + 3 * b.min[1] + 5 * b.min[2] + 7 * b.max[0] + 11 * b.max[1] + 13 * b.max[2] + 17 * (b.yaw ?? 0) + 19 * (b.pitch ?? 0) + 23 * (b.roll ?? 0) + (isDrawnBox(b) ? 29 : 0));
+  }
+  return h;
+}
+
+/** Faces as numbers, to send between threads (a structured copy of 100,000 faces' little arrays is slow to take in). */
+export function packFaces(faces: readonly RenderFace[]): Float64Array {
+  let n = 0;
+  for (const f of faces) n += 8 + 6 * f.corners.length;
+  const out = new Float64Array(n);
+  let o = 0;
+  const put = (v: readonly number[]) => {
+    out[o++] = v[0]!;
+    out[o++] = v[1]!;
+    out[o++] = v[2]!;
+  };
+  for (const f of faces) {
+    out[o++] = f.box;
+    out[o++] = f.corners.length;
+    for (const c of f.corners) put(c);
+    put(f.normal);
+    for (const c of f.flat) put(c);
+    put(f.flatNormal);
+  }
+  return out;
+}
+
+/** The faces packFaces packed. */
+export function unpackFaces(data: Float64Array): RenderFace[] {
+  const faces: RenderFace[] = [];
+  let o = 0;
+  const get = (): [number, number, number] => [data[o++]!, data[o++]!, data[o++]!];
+  while (o < data.length) {
+    const box = data[o++]!;
+    const n = data[o++]!;
+    const corners: [number, number, number][] = [];
+    for (let k = 0; k < n; k++) corners.push(get());
+    const normal = get();
+    const flat: [number, number, number][] = [];
+    for (let k = 0; k < n; k++) flat.push(get());
+    faces.push({ box, corners, normal, flat, flatNormal: get() });
+  }
+  return faces;
+}
