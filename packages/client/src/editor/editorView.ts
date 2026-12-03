@@ -17,7 +17,7 @@ import { Material } from '@babylonjs/core/Materials/material';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import type { LinesMesh } from '@babylonjs/core/Meshes/linesMesh';
 import type { FaceCache, MapDocument, MapEntity, MapWeather, PropEntity, RenderFace, Rotation, Side, TerrainData, TilePlacement, Vec3, WorldBox } from '@tiletrigger/shared';
-import { buildOccupancy, buriedOpenEnds, isOpenEdge, buriedPassageLines, groundCutAt, groundCutsKey, mapGroundBores, mapWeather, DESTRUCTIBLE_SPECS, MAX_TEAMS, placedMountDef, mountTint, PLAYER, buildMapDecor, buildMapGeometry, dynamicBlockIds, getProp, mapLiquids, terrainHeightAt, yawXZ, mapFactions, mapTeams, placementCells, viewDirection, terrainUnderFloors, withPathsLaid, hungPropLift, rebeddedY, updateVisibleFaces, propFlushLifts } from '@tiletrigger/shared';
+import { boxBounds, buildOccupancy, buriedOpenEnds, isOpenEdge, buriedPassageLines, groundCutAt, groundCutsKey, mapGroundBores, mapWeather, DESTRUCTIBLE_SPECS, MAX_TEAMS, placedMountDef, mountTint, PLAYER, buildMapDecor, buildMapGeometry, dynamicBlockIds, getProp, mapLiquids, terrainHeightAt, yawXZ, mapFactions, mapTeams, placementCells, viewDirection, terrainUnderFloors, withPathsLaid, hungPropLift, rebeddedY, updateVisibleFaces, propFlushLifts } from '@tiletrigger/shared';
 import { PROP_CONTACTS } from '@tiletrigger/shared/propContacts';
 import { ScenarioVisuals, placeScenarioNode } from '../game/scenarioVisuals.ts';
 import { applyWorldGrade } from '../game/graphicsSettings.ts';
@@ -453,7 +453,9 @@ export class EditorView {
     void this.city.setMap(visible);
     // Regrow plants only when the ground or what stands on it changed.
     const water = mapLiquids(doc.entities).filter((l) => l.liquid === 'water' || l.liquid === 'swamp');
-    const foliageKey = shown.terrain ? `${shown.terrain.heights.length}:${boxes.length}:${water.map((l) => `${l.min.x},${l.min.z},${l.max.x},${l.max.z},${l.max.y}`).join(';')}` : '';
+    // (Keyed on each piece's outline, not on its boxes: an opening or a wall inside a building, which changes its boxes
+    // but not where it stands, leaves the plants as they are; regrowing them was most of a Build tool edit on a big map.)
+    const foliageKey = shown.terrain ? `${shown.terrain.heights.length}:${standingKey(boxes)}:${water.map((l) => `${l.min.x},${l.min.z},${l.max.x},${l.max.z},${l.max.y}`).join(';')}` : '';
     if (shown.terrain !== this.foliageTerrain || foliageKey !== this.foliageKey) {
       this.foliageTerrain = shown.terrain;
       this.foliageKey = foliageKey;
@@ -1607,4 +1609,24 @@ function seeThrough(node: TransformNode): void {
   const scene = node.getScene();
   const each = scene.onBeforeRenderObservable.add(fade);
   node.onDisposeObservable.addOnce(() => scene.onBeforeRenderObservable.remove(each));
+}
+
+/**
+ * Where the map's pieces stand, for the plants (foliage.ts grows round boxes near the ground): each piece's ground
+ * outline, a tile or placement as one (a set piece's parts by their placement), so a change inside a piece keeps it.
+ */
+export function standingKey(boxes: readonly WorldBox[]): string {
+  const outline = new Map<string, [number, number, number, number, number]>();
+  let loose = 0;
+  for (const b of boxes) {
+    if (b.kind === 'barrier') continue;
+    const id = b.sourceId ? (b.sourceId.startsWith('sp_') ? b.sourceId.replace(/_\d+$/, '') : b.sourceId) : `#${loose++}`;
+    const bb = boxBounds(b);
+    const [x0, x1, z0, z1, y0] = [bb.min[0], bb.max[0], bb.min[2], bb.max[2], bb.min[1]];
+    const o = outline.get(id);
+    if (!o) outline.set(id, [x0, x1, z0, z1, y0]);
+    else outline.set(id, [Math.min(o[0], x0), Math.max(o[1], x1), Math.min(o[2], z0), Math.max(o[3], z1), Math.min(o[4], y0)]);
+  }
+  const q = (v: number) => Math.round(v * 10);
+  return [...outline].map(([id, o]) => `${id}=${o.map(q).join(',')}`).sort().join(';');
 }

@@ -3545,7 +3545,7 @@ async function editorbuildFlow(browser) {
   await look([11, 5.7, 1], [1, 5, 7]);
   await settle();
   await shot('level1-inside');
-  await look([2, 5.7, 1.5], [2, 1, 6]);
+  await look([7, 8, 3], [2.5, 1, 6.5]);
   await settle();
   await shot('level1-stairwell');
 
@@ -3577,6 +3577,13 @@ async function editorbuildFlow(browser) {
   await settle();
   const sb = await bld(small.id);
   check(sb.building.roof === 'none' && sb.building.storeys[0].stairs?.[0]?.kind === 'ladder' && sb.parts.some((p) => p.kind === 'ladder'), `Roof None is stored, and the ladder is a ladder part (${JSON.stringify({ roof: sb.building.roof, stairs: sb.building.storeys[0].stairs })})`);
+  // The bay inspector: its one bay's east side made a window (one undo step).
+  await page.waitForSelector('#ed-bld-side-E', { timeout: T(5000) }).catch(() => {});
+  const sides = await page.evaluate(() => ['N', 'E', 'S', 'W'].map((s) => document.getElementById(`ed-bld-side-${s}`)?.value ?? null));
+  await page.selectOption('#ed-bld-side-E', 'window');
+  await settle();
+  const east = (await bld(small.id)).building.storeys[0].edges ?? {};
+  check(sides.every((v) => v === 'wall') && Object.values(east).includes('window') && (await page.evaluate(() => /Bay side/.test(window.__editor.history.undoLabel))), `the bay inspector shows the bay's four walls and sets one side, one undo step (${JSON.stringify({ sides, east })})`);
   await look([30, 10, -18], [18, 2, -4]);
   await settle();
   await shot('floor-ladder-outside');
@@ -3613,10 +3620,13 @@ async function editorbuildFlow(browser) {
   check(copy && copy.rotation === 1, `R turns the copy a quarter, and a click places it (${JSON.stringify(copy)})`);
   const cb = copy && (await bld(copy.id));
   check(cb?.building?.storeys.length === 2 && (await doc()).setPieceDefs?.some((d) => d.id === 'local.gatehouse' && d.building), `the map carries the building's definition (${cb?.parts.length} parts)`);
+  await page.evaluate(() => {
+    window.__editor.setSelection({ tiles: [], entities: [] });
+    window.__editor.setTool({ kind: 'select' });
+  });
   await look([-4, 12, -34], [-20, 3, -18]);
   await settle();
   await shot('copy-outside');
-  await page.evaluate(() => window.__editor.setSelection({ tiles: [], entities: [] }));
   // ---- Test from here, inside the copy: on its ground floor.
   const box = await page.evaluate((cid) => {
     const bs = window.__editor.visibleBoxes.filter((b) => b.sourceId?.startsWith(`sp_${cid}_`));
@@ -3646,9 +3656,34 @@ async function editorbuildFlow(browser) {
   const me = started ? await sim(page, (m, me) => ({ x: me.move.pos.x, y: me.move.pos.y, z: me.move.pos.z })).catch((e) => String(e)) : null;
   check(started && me.x > box.lo[0] && me.x < box.hi[0] && me.z > box.lo[1] && me.z < box.hi[1] && me.y > -0.1 && me.y < 1, `Test from here starts inside the turned copy, standing on its floor (${JSON.stringify({ me, box })}, ${ms} ms)`);
   await frames(page, 10);
-  await page.addStyleTag({ content: '#pause { visibility: hidden !important; }' }).then((h) => shot('copy-play').then(() => h.evaluate((el) => el.remove())));
-  await escapeTest(page);
-  await frames(page, 2);
+  const played = async (name) => {
+    await frames(page, 10);
+    if (shots) await page.addStyleTag({ content: '#pause { visibility: hidden !important; }' }).then((h) => page.screenshot({ path: `${shots}/editorbuild-${name}.png` }).catch(() => {}).then(() => h.evaluate((el) => el.remove())));
+    await escapeTest(page);
+    await frames(page, 2);
+  };
+  await played('copy-play');
+  // As played, for the pictures: the first building from outside (near and far: the parts are boxes and doors, one
+  // level of detail) and from its Level 1.
+  const playFrom = async (name, [x, y, z], yaw, pitch, level = 0) => {
+    await page.evaluate(([x, y, z, yaw, pitch, level]) => {
+      const ed = window.__editor;
+      ed.setLevel(level, true);
+      const v = ed.view;
+      v.camera.position.set(x, y, z);
+      v.yaw = yaw;
+      v.pitch = pitch;
+      v.applyCamera();
+    }, [x, y, z, yaw, pitch, level]);
+    await settle();
+    await page.keyboard.press('Shift+F5');
+    const ok = await page.waitForFunction(() => window.__cs?.local && window.__testStartMs, null, { timeout: T(30000) }).then(() => true, () => false);
+    check(ok, `Test from here starts (${name})`);
+    if (ok) await played(name);
+  };
+  await playFrom('play-outside-near', [7, 1.8, -9], -0.05, -0.08);
+  await playFrom('play-outside-far', [30, 1.8, -32], -0.59, -0.02);
+  await playFrom('play-level1', [6.5, 5.8, 1.5], -0.79, -0.15, 1);
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
   await context.close();
 }
