@@ -328,6 +328,34 @@ describe('the 100 ms per edit gate (derive is per building)', () => {
 describe('an opening on a wall cut back at a corner', () => {
   // MapMaker phase 1 step 2: a round arch in an inside wall that starts at the outline wall's face ran into that wall
   // (its jamb gone, half its ring inside it, the outline door's trim showing in the arch).
+  it('keeps an arch\'s trim off the walls across its run when the stretch between them is too short for it', () => {
+    // An inside wall cut back at the outline wall, with a round arch (its ring 4 m across, the wall 3.5 m); an arched
+    // door in the outline wall between that inside wall and the outline corner (3.25 m between their faces).
+    let doc = run(blank(), roomCommand(blank(), { x0: 1, y0: 1, x1: 3, y1: 2 }, 0));
+    doc = run(doc, wallCommand(doc, [{ bay: [2, 1], side: 'E' }], 0));
+    doc = run(doc, openingCommand(doc, { bay: [2, 1], side: 'E' }, 0, 'arch_round'));
+    doc = run(doc, openingCommand(doc, { bay: [3, 1], side: 'S' }, 0, 'door_arched'));
+    const map = played(doc);
+    const walls = map.entities.filter((e): e is Extract<typeof e, { kind: 'block' }> => e.kind === 'block' && e.size[1] >= 3 && Math.min(e.size[0], e.size[2]) <= 0.6);
+    const arched = walls.filter((e) => e.doorways?.length);
+    expect(arched.map((e) => e.doorways![0]!.style).sort()).toEqual(['arch_round', 'door_arched']);
+    const along = (e: { size: readonly number[] }) => (e.size[0] >= e.size[2] ? 'x' : 'z');
+    const boxes = buildMapDecor(map);
+    for (const e of arched) {
+      const trim = boxes.filter((b) => b.sourceId === e.id);
+      expect(trim.length, e.doorways![0]!.style).toBeGreaterThan(5);
+      for (const w of walls) {
+        if (along(w) === along(e)) continue;
+        const [lo, hi] = [w.position.map((v, i) => v - w.size[i]! / 2), w.position.map((v, i) => v + w.size[i]! / 2)];
+        for (const b of trim) {
+          const { min, max } = boxBounds(b);
+          const into = Math.min(...[0, 1, 2].map((i) => Math.min(max[i]!, hi[i]!) - Math.max(min[i]!, lo[i]!)));
+          expect(into, `${e.doorways![0]!.style} trim into the wall across at ${w.position.join()}`).toBeLessThan(1e-3);
+        }
+      }
+    }
+  });
+
   it('moves off the crossing wall just far enough for its ring and frames', () => {
     let doc = run(blank(), roomCommand(blank(), { x0: 1, y0: 1, x1: 3, y1: 2 }, 0));
     doc = run(doc, wallCommand(doc, [{ bay: [2, 1], side: 'E' }], 0));
@@ -336,16 +364,24 @@ describe('an opening on a wall cut back at a corner', () => {
     const map = played(doc);
     const wall = map.entities.find((e) => e.kind === 'block' && e.doorways?.some((d) => d.style === 'arch_round'));
     if (wall?.kind !== 'block') throw new Error('no arched wall');
-    // The wall runs z 0.5..4 (the outline wall takes 0..0.5); the arch's ring reaches 2 m each way, so it sits in the middle.
+    // The wall runs z 0.5..4 (the outline wall takes 0..0.5); the arch's ring reaches 2 m each way, more than the
+    // wall's 3.5 m, so the arch sits in the middle and its block stops short of the ring's stones that would run into
+    // the outline wall: a plain block fills the wall from that wall's face to it.
     const ends = [wall.position[2] - wall.size[2] / 2, wall.position[2] + wall.size[2] / 2];
-    expect(ends).toEqual([0.5, 4]);
-    expect(wall.doorways![0]!.at).toBe(0);
-    // Its trim stays within the wall's length but for the ring's ends, which reach into the walls at either end.
+    expect(ends[0]).toBeGreaterThan(0.5);
+    expect(ends[1]).toBeCloseTo(4, 2);
+    expect(wall.position[2] + wall.doorways![0]!.at).toBeCloseTo(2.25, 2);
+    const stub = map.entities.find((e) => e.kind === 'block' && e !== wall && Math.abs(e.position[0] - wall.position[0]) < 1e-6 && e.position[2] < wall.position[2] && e.position[2] > 0.5);
+    if (stub?.kind !== 'block') throw new Error('no plain block before the arch');
+    expect(stub.position[2] - stub.size[2] / 2).toBeCloseTo(0.5, 3);
+    expect(stub.position[2] + stub.size[2] / 2).toBeCloseTo(ends[0]!, 3);
+    // Its trim keeps off the outline wall (no stone of the ring stands out over that wall's face); at the other end it
+    // meets the wall on along its line, inside it.
     const boxes = buildMapDecor(map).filter((b) => b.sourceId === wall.id);
     expect(boxes.length).toBeGreaterThan(10);
     for (const b of boxes) {
       const { min, max } = boxBounds(b);
-      expect(min[2]).toBeGreaterThan(0.25);
+      expect(min[2]).toBeGreaterThan(0.5 - 1e-6);
       expect(max[2]).toBeLessThan(4.25);
     }
   });
