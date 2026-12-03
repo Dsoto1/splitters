@@ -243,6 +243,20 @@ export function boxFootprint(b: Pick<WorldBox, 'min' | 'max' | 'yaw' | 'pitch' |
   return [c[0]!, c[1]!, c[5]!, c[4]!].map((p) => [p[0], p[2]] as [number, number]);
 }
 
+/** A turned or tilted box's bounds, worked out once a box (boxes are never changed in place). */
+const turnedBounds = new WeakMap<object, { readonly min: readonly [number, number, number]; readonly max: readonly [number, number, number] }>();
+
+/**
+ * A box's bounds in the world, not to be changed: an upright box is its own; a turned or tilted one's are worked out
+ * once and kept with the box (MapMaker goes over every box's bounds after each edit).
+ */
+export function worldBoxBounds(b: WorldBox): { readonly min: readonly [number, number, number]; readonly max: readonly [number, number, number] } {
+  if (!b.yaw && !b.pitch && !b.roll) return b;
+  let r = turnedBounds.get(b);
+  if (!r) turnedBounds.set(b, (r = boxBounds(b)));
+  return r;
+}
+
 /** World-axis bounds of a (possibly turned) box. */
 export function boxBounds(b: Pick<WorldBox, 'min' | 'max' | 'yaw' | 'pitch' | 'roll'>): { min: [number, number, number]; max: [number, number, number] } {
   if (isTilted(b)) {

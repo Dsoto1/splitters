@@ -6,7 +6,7 @@
  * cells beside it). Null: too much changed, or something the whole map hangs on (the grid, the theme), so redo it all.
  */
 
-import { boxBounds, type WorldBox } from '../map/geometry.ts';
+import { worldBoxBounds, type WorldBox } from '../map/geometry.ts';
 import type { MapDocument } from '../map/schema.ts';
 
 /** A rectangle on the ground: min x, min z, max x, max z (m). */
@@ -53,8 +53,8 @@ export function editRegion(prev: MapDocument | null, next: MapDocument, prevBoxe
   for (const list of [prevBoxes, nextBoxes]) {
     for (const box of list) {
       if (!ids.has(box.sourceId)) continue;
-      const { min, max } = box.yaw || box.pitch || box.roll ? boxBounds(box) : box;
-      add(box.sourceId, min[0], min[2], max[0], max[2]);
+      const { min, max } = worldBoxBounds(box);
+      add(box.sourceId, min[0]!, min[2]!, max[0]!, max[2]!);
     }
   }
   // Pieces that draw no box (a light, a spawn): where they were and are.

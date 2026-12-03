@@ -607,9 +607,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
       # MapMaker's times on St. Jasper's (MapMaker phase 1, docs/MAPMAKER_BUILD_TOOL.md): a Build tool edit drawn
-      # within 100 ms (the median of 5) and Test's match ready within 5 s, on the reference machine: the budgets grow
-      # by how much slower this runner does a fixed piece of work (printed). A change to the editor, the map's boxes or
-      # their drawing runs it.
+      # within 100 ms (the median of 5) and Test's match ready within 5 s, on this runner. A change to the editor, the
+      # map's boxes or their drawing runs it.
       - if: matrix.check == 'mapmaker'
         run: tools/ci/stop-on-failure.sh pnpm perf:mapmaker
 

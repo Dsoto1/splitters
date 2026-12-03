@@ -13,8 +13,8 @@ import type { WorldBox } from './geometry.ts';
 export interface FaceCache {
   boxes: readonly WorldBox[];
   faces: RenderFace[];
-  /** Each box's faces (indices into `faces`), by the box's index. */
-  byBox: number[][];
+  /** Each box's faces (indices into `faces`), by the box's index: box i's are `at[start[i]]` to `at[start[i + 1] - 1]`. */
+  byBox: { start: Int32Array; at: Int32Array };
   /** What the last update did: the boxes clipped again (all of them after a full pass). */
   redone: number;
   full: boolean;
@@ -33,6 +33,8 @@ export interface FaceCache {
 const REACH = 0.05;
 /** Past this share of the drawn boxes changed, clip them all (as cheap, and simpler). */
 const FULL_SHARE = 0.25;
+/** How many drawn boxes on a box is looked for as the very object, past the next in the list before. */
+const LOOK_AHEAD = 8;
 
 type Aabb = [number, number, number, number, number, number];
 
@@ -67,10 +69,14 @@ function sameBox(a: WorldBox, b: WorldBox): boolean {
   );
 }
 
-function index(faces: readonly RenderFace[], count: number): number[][] {
-  const byBox: number[][] = Array.from({ length: count }, () => []);
-  faces.forEach((f, k) => byBox[f.box]!.push(k));
-  return byBox;
+function index(faces: readonly RenderFace[], count: number): FaceCache['byBox'] {
+  const start = new Int32Array(count + 1);
+  for (const f of faces) start[f.box + 1]!++;
+  for (let i = 0; i < count; i++) start[i + 1]! += start[i]!;
+  const fill = start.slice(0, count);
+  const at = new Int32Array(faces.length);
+  for (let k = 0; k < faces.length; k++) at[fill[faces[k]!.box]!++] = k;
+  return { start, at };
 }
 
 function fullPass(boxes: readonly WorldBox[]): FaceCache {
@@ -80,58 +86,94 @@ function fullPass(boxes: readonly WorldBox[]): FaceCache {
 
 /**
  * The faces to draw for `boxes` (as visibleFaces gives them, in another order), from the faces of the list before
- * (`prev`, or null: a full pass). The same list again returns `prev` itself.
+ * (`prev`, or null: a full pass). The same list again returns `prev` itself. `take`: `prev` is not used again (the
+ * editor's own cache), so a kept face whose box moved in the list is the same object with its index moved, not a copy
+ * (an edit early in St. Jasper's list moved 160,000 faces).
  */
-export function updateVisibleFaces(prev: FaceCache | null, boxes: readonly WorldBox[]): FaceCache {
+export function updateVisibleFaces(prev: FaceCache | null, boxes: readonly WorldBox[], take = false): FaceCache {
   if (!prev) return fullPass(boxes);
   if (prev.boxes === boxes) return prev;
-  // Pair each drawn box with the same box in the list before (props and barriers draw nothing and hide nothing): by
-  // its source (the boxes of one tile or block, in the list's order), then the first not yet paired that is the same.
-  const before = new Map<string, { at: number[]; next: number }>();
+  // Pair each drawn box with the same box in the list before (props and barriers draw nothing and hide nothing): the
+  // very object, next in the list before or a few further on (the geometry keeps the boxes of everything an edit left
+  // alone, in order: most of a big map passes here, with no lookups); else by its source (the boxes of one tile or
+  // block, in the list's order), the first not yet paired that is the same.
+  const old = prev.boxes;
+  let before: Map<string, { at: number[]; next: number }> | null = null;
+  const bySource = () => {
+    if (before) return before;
+    before = new Map();
+    for (let j = 0; j < old.length; j++) {
+      const b = old[j]!;
+      if (!isDrawnBox(b)) continue;
+      const l = before.get(b.sourceId);
+      if (l) l.at.push(j);
+      else before.set(b.sourceId, { at: [j], next: 0 });
+    }
+    return before;
+  };
   let drawnBefore = 0;
-  for (let j = 0; j < prev.boxes.length; j++) {
-    const b = prev.boxes[j]!;
-    if (!isDrawnBox(b)) continue;
-    drawnBefore++;
-    const l = before.get(b.sourceId);
-    if (l) l.at.push(j);
-    else before.set(b.sourceId, { at: [j], next: 0 });
-  }
-  const taken = new Uint8Array(prev.boxes.length);
+  for (const b of old) if (isDrawnBox(b)) drawnBefore++;
+  const taken = new Uint8Array(old.length);
   const from = new Int32Array(boxes.length).fill(-1);
   const fresh: number[] = [];
   let drawn = 0;
   let last = -1;
   let reordered = false;
+  /** Where the next box is looked for by identity in the list before. */
+  let p = 0;
   for (let i = 0; i < boxes.length; i++) {
     const b = boxes[i]!;
     if (!isDrawnBox(b)) continue;
     drawn++;
-    const l = before.get(b.sourceId);
     let j: number | undefined;
-    if (l) {
-      // (Mostly the next one in order: an unchanged source's boxes come in the same order.)
-      while (l.next < l.at.length && taken[l.at[l.next]!]) l.next++;
-      const n = l.at[l.next];
-      if (n !== undefined && sameBox(prev.boxes[n]!, b)) j = n;
-      else for (let k = l.next; k < l.at.length && j === undefined; k++) if (!taken[l.at[k]!] && sameBox(prev.boxes[l.at[k]!]!, b)) j = l.at[k]!;
+    while (p < old.length && (taken[p] || !isDrawnBox(old[p]!))) p++;
+    for (let q = p, n = 0; q < old.length && n < LOOK_AHEAD; q++) {
+      if (old[q] === b) {
+        if (!taken[q]) j = q;
+        break;
+      }
+      if (isDrawnBox(old[q]!)) n++;
+    }
+    if (j === undefined) {
+      const l = bySource().get(b.sourceId);
+      if (l) {
+        // (Mostly the next one in order: an unchanged source's boxes come in the same order.)
+        while (l.next < l.at.length && taken[l.at[l.next]!]) l.next++;
+        const n = l.at[l.next];
+        if (n !== undefined && sameBox(old[n]!, b)) j = n;
+        else for (let k = l.next; k < l.at.length && j === undefined; k++) if (!taken[l.at[k]!] && sameBox(old[l.at[k]!]!, b)) j = l.at[k]!;
+      }
     }
     if (j === undefined) fresh.push(i);
     else {
       taken[j] = 1;
       from[i] = j;
+      if (j >= p) p = j + 1;
       // Ties between coplanar faces go by the order of the list: boxes that changed places are not worth following.
       if (j < last) reordered = true;
       last = j;
     }
   }
   const gone: number[] = [];
-  for (const l of before.values()) for (const j of l.at) if (!taken[j]) gone.push(j);
+  for (let j = 0; j < old.length; j++) if (!taken[j] && isDrawnBox(old[j]!)) gone.push(j);
   if (reordered || fresh.length + gone.length > Math.max(8, FULL_SHARE * Math.max(drawn, drawnBefore))) return fullPass(boxes);
+  const faces: RenderFace[] = [];
+  /** Box i's faces as they were (box from[i] in the list before), under its index now. */
+  const keep = (i: number) => {
+    const j = from[i]!;
+    const { start, at } = prev.byBox;
+    for (let n = start[j]!; n < start[j + 1]!; n++) {
+      const f = prev.faces[at[n]!]!;
+      if (j === i) faces.push(f);
+      else if (take) {
+        f.box = i;
+        faces.push(f);
+      } else faces.push({ ...f, box: i });
+    }
+  };
   if (!fresh.length && !gone.length) {
     // Nothing drawn changed (a prop moved, a spawn was added): the same faces, under the boxes' new indices.
-    const faces: RenderFace[] = [];
-    for (let i = 0; i < boxes.length; i++) if (from[i]! >= 0) for (const k of prev.byBox[from[i]!]!) faces.push(from[i] === i ? prev.faces[k]! : { ...prev.faces[k]!, box: i });
+    for (let i = 0; i < boxes.length; i++) if (from[i]! >= 0) keep(i);
     return { boxes, faces, byBox: index(faces, boxes.length), redone: 0, full: false, changed: false, removed: [], added: [] };
   }
   const changed: Aabb[] = [...fresh.map((i) => worldBounds(boxes[i]!)), ...gone.map((j) => worldBounds(prev.boxes[j]!))];
@@ -176,16 +218,17 @@ export function updateVisibleFaces(prev: FaceCache | null, boxes: readonly World
   // to the last bit), so the cut matches a full pass exactly (3.5 ms over test_coverage's 41,000 boxes).
   const turned = partBoxes.some((b) => isDrawnBox(b) && (b.yaw || b.pitch || b.roll));
   const clipped = visibleFaces(partBoxes, (k) => again[part[k]!] === 1, turned ? faceFrames(boxes) : undefined);
-  const faces: RenderFace[] = [];
   const removed: RenderFace[] = [];
-  for (const j of gone) for (const k of prev.byBox[j]!) removed.push(prev.faces[k]!);
+  const { start, at } = prev.byBox;
+  for (const j of gone) for (let n = start[j]!; n < start[j + 1]!; n++) removed.push(prev.faces[at[n]!]!);
   for (let i = 0; i < boxes.length; i++) {
-    if (from[i]! < 0) continue;
+    const j = from[i]!;
+    if (j < 0) continue;
     if (again[i]) {
-      for (const k of prev.byBox[from[i]!]!) removed.push(prev.faces[k]!);
+      for (let n = start[j]!; n < start[j + 1]!; n++) removed.push(prev.faces[at[n]!]!);
       continue;
     }
-    for (const k of prev.byBox[from[i]!]!) faces.push(from[i] === i ? prev.faces[k]! : { ...prev.faces[k]!, box: i });
+    keep(i);
   }
   const added: RenderFace[] = [];
   for (const f of clipped) {

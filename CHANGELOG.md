@@ -7,7 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
-- **MapMaker redraws only what an edit changed:** a Build tool edit on St. Jasper's is drawn again in about 80 ms (was half a second), and Test starts about two seconds sooner; an arch or door on a wall that meets another wall at a corner no longer runs into it.
+- **MapMaker redraws only what an edit changed:** a Build tool edit on St. Jasper's is drawn again in about 55 ms (was half a second), and Test starts about two seconds sooner; an arch or door on a wall that meets another wall at a corner no longer runs into it.
 - **The main menu in three groups: Play, Make, Collect.** Play (Play, Story, Quick Play, Local, Online) first and largest, Make (MapMaker), Collect (Characters, Armory); Options and Profile are icon buttons in the top corner, in view on every window size. Q / E (LB / RB) jump between the groups, O (controller Menu) opens Options.
 - **A sent crash report shows its code** (like `#1d50cff7`): mention it when you tell us about the problem, and we can find that exact report.
 - **A character's portrait framing shows on Character Select as soon as it's saved,** no longer only after the portraits are next captured.

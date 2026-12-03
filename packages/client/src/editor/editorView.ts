@@ -17,7 +17,7 @@ import { Material } from '@babylonjs/core/Materials/material';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import type { LinesMesh } from '@babylonjs/core/Meshes/linesMesh';
 import type { EditRect, FaceCache, MapDocument, MapEntity, MapWeather, PropEntity, RenderFace, Rotation, Side, TerrainData, TilePlacement, Vec3, WorldBox } from '@tiletrigger/shared';
-import { editRegion, inEditRegion, boxBounds, buildOccupancy, buriedOpenEnds, isOpenEdge, buriedPassageLines, groundCutAt, groundCutsKey, mapGroundBores, mapWeather, DESTRUCTIBLE_SPECS, MAX_TEAMS, placedMountDef, mountTint, PLAYER, buildMapDecor, buildMapGeometry, dynamicBlockIds, getProp, mapLiquids, terrainHeightAt, yawXZ, mapFactions, mapTeams, placementCells, viewDirection, terrainUnderFloors, withPathsLaid, hungPropLift, rebeddedY, updateVisibleFaces, handFaces, propFlushLifts } from '@tiletrigger/shared';
+import { editRegion, inEditRegion, boxBounds, worldBoxBounds, buildOccupancy, buriedOpenEnds, isOpenEdge, buriedPassageLines, groundCutAt, groundCutsKey, mapGroundBores, mapWeather, DESTRUCTIBLE_SPECS, MAX_TEAMS, placedMountDef, mountTint, PLAYER, buildMapDecor, buildMapGeometry, dynamicBlockIds, getProp, mapLiquids, terrainHeightAt, yawXZ, mapFactions, mapTeams, placementCells, viewDirection, terrainUnderFloors, withPathsLaid, hungPropLift, rebeddedY, updateVisibleFaces, handFaces, propFlushLifts } from '@tiletrigger/shared';
 import { PROP_CONTACTS } from '@tiletrigger/shared/propContacts';
 import { ScenarioVisuals, placeScenarioNode } from '../game/scenarioVisuals.ts';
 import { applyWorldGrade } from '../game/graphicsSettings.ts';
@@ -424,7 +424,7 @@ export class EditorView {
     // Faces clipped against every level (a wall's top still gives way to the floor above it), then drawn in two sets.
     // After an edit only the boxes near it are clipped again (facesUpdate.ts: on St. John's, 2,500 blocks, the whole
     // pass took a third of a second per edit), and where no drawn box changed (a prop moved) the meshes stay.
-    this.faceCache = updateVisibleFaces(this.faceCache, drawn);
+    this.faceCache = updateVisibleFaces(this.faceCache, drawn, true);
     handFaces(this.faceCache);
     if (restyled || this.faceCache.changed) this.buildLevelMeshes(visible, drawn, this.faceCache, onLevel, restyled);
     // The ground as played (what loadMap plays, settle.ts withGroundAsPlayed): the paths laid in (paths.ts) and the
@@ -498,10 +498,19 @@ export class EditorView {
     this.scenario.ceilings = boxes;
     this.setEntities(doc, level, showAll, this.selectedShown);
     // Glass in glazed windows (after the backdrop, whose sky it reflects).
-    this.scenario.glass.build(visible, { windowsOnly: true });
+    // (Only when a tile changed: window glass comes from the tiles alone, and an edit leaves most of them the very same.)
+    const tiles = visible.classicStructure.tiles;
+    const glassFor = this.glassFor;
+    if (!glassFor || glassFor.tiles.length !== tiles.length || glassFor.cell !== visible.classicStructure.cellSize || glassFor.level !== visible.classicStructure.levelHeight || tiles.some((t, i) => t !== glassFor.tiles[i])) {
+      this.glassFor = { tiles, cell: visible.classicStructure.cellSize, level: visible.classicStructure.levelHeight };
+      this.scenario.glass.build(visible, { windowsOnly: true });
+    }
     // Trim is pickable too, so it can be painted.
     return drawn;
   }
+
+  /** The tiles the window glass was last built from (setMap). */
+  private glassFor: { tiles: readonly TilePlacement[]; cell: number; level: number } | null = null;
 
   /** What the level meshes were last styled by (theme, painted surfaces, level), and the faces they were built from. */
   private builtStyle = '';
@@ -1704,10 +1713,13 @@ function seeThrough(node: TransformNode): void {
  * Where the map's pieces stand, for the plants (foliage.ts grows round boxes near the ground): each piece's ground
  * outline, a tile or placement as one (a set piece's parts by their placement), so a change inside a piece keeps it.
  */
+/** Part ids to their set piece's (standingKey). */
+const pieceOf = new Map<string, string>();
+
 export function standingKey(boxes: readonly WorldBox[]): string {
   const outline = new Map<string, [number, number, number, number, number]>();
-  // (A set piece's part ids to the piece's, once an id: this runs over every box after every edit.)
-  const pieceOf = new Map<string, string>();
+  // (A set piece's part ids to the piece's, kept between edits: this runs over every box after every edit.)
+  if (pieceOf.size > 200_000) pieceOf.clear();
   let loose = 0;
   for (const b of boxes) {
     // (Trim, door frames and arch stones that stand proud of a wall leave it: the outline is to the metre.)
@@ -1719,7 +1731,7 @@ export function standingKey(boxes: readonly WorldBox[]): string {
       if (p === undefined) pieceOf.set(b.sourceId, (p = b.sourceId.startsWith('sp_') ? b.sourceId.replace(/_\d+$/, '') : b.sourceId));
       id = p;
     }
-    const bb = b.yaw || b.pitch || b.roll ? boxBounds(b) : b;
+    const bb = worldBoxBounds(b);
     const o = outline.get(id);
     if (!o) outline.set(id, [bb.min[0], bb.max[0], bb.min[2], bb.max[2], bb.min[1]]);
     else {
