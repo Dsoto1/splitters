@@ -16,7 +16,8 @@ import { MultiMaterial } from '@babylonjs/core/Materials/multiMaterial';
  * - **Your own body and the bodies near you are sharpened**: the 2048 map is read again from the file (the browser's
  *   cache) and put on that body's own copy of the material; a body that goes far again gets the 1024 map back, and a
  *   sharp map nobody uses is freed a little later.
- * - **The swap never shows.** Both maps are the same picture: past SAME_MIPS metres (scaled by the view's zoom) a body
+ * - **The swap never shows.** Both maps are the same picture: past SAME_MIPS metres (scaled by the view's zoom and the
+ *   picture's height) a body
  *   is drawn from the levels both share, so a swap there changes no pixel. Nearer than that a swap waits until the
  *   body is out of view or about to be drawn for the first time. No fade is needed and nothing flickers (Reduce flashing).
  *
@@ -31,11 +32,19 @@ export const SHARP_IN = 12;
 /** …and keeps it until it is further than this. */
 export const SHARP_OUT = 20;
 /**
- * Past this (m) a body's map is sampled only from the levels the 1024 and 2048 copies share (a 2048 map's sharpest
- * level is read only within a few metres: docs/perf/2026-12-03-perf-round5.md has the measurement), so a swap there
- * changes nothing on screen.
+ * Past this (m, on a picture 1440 pixels tall) a body's map is sampled only from the levels the 1024 and 2048 copies
+ * share, so a swap there changes nothing on screen. Measured (tools/perf/chartex-check.mjs, 2560 x 1440): a swap changed
+ * 999 pixels of the body at 2.5 m, 1 pixel (by 3 levels) at 4 m, none from 5.5 m. A taller picture reads the sharp level
+ * further off, in proportion (sameMips).
  */
-export const SAME_MIPS = 7;
+export const SAME_MIPS = 6.5;
+/** The picture height SAME_MIPS was measured at. */
+export const SAME_MIPS_HEIGHT = 1440;
+
+/** Where swaps stop showing on a picture `renderHeight` pixels tall (m). */
+export function sameMips(renderHeight: number): number {
+  return SAME_MIPS * Math.max(1, renderHeight / SAME_MIPS_HEIGHT);
+}
 /** At most this many looks sharp at once (the nearest bodies first; your own always). */
 export const MAX_SHARP = 8;
 /** A sharp map no body uses is kept this long (ms) before it is freed (a body walking back in finds it ready). */
@@ -57,14 +66,16 @@ export function levelsToDrop(sizes: readonly { width: number; height: number }[]
  * Whether a body wants its sharp maps: your own always; others within SHARP_IN (at the view's zoom), kept to SHARP_OUT
  * once sharp.
  */
-export function wantsSharp(effectiveDistance: number, own: boolean, sharpNow: boolean): boolean {
+export function wantsSharp(effectiveDistance: number, own: boolean, sharpNow: boolean, same = SAME_MIPS): boolean {
   if (own) return true;
-  return effectiveDistance < (sharpNow ? SHARP_OUT : SHARP_IN);
+  // Sharpened a few metres before the sharp level starts to show (on a very tall picture, further out).
+  const into = Math.max(SHARP_IN, same + 4);
+  return effectiveDistance < (sharpNow ? into + (SHARP_OUT - SHARP_IN) : into);
 }
 
 /** Whether a swap on this body would show: it is drawn now, near enough to read the sharpest level, and not new. */
-export function swapShows(effectiveDistance: number, drawn: boolean, fresh: boolean): boolean {
-  return drawn && !fresh && effectiveDistance < SAME_MIPS;
+export function swapShows(effectiveDistance: number, drawn: boolean, fresh: boolean, same = SAME_MIPS): boolean {
+  return drawn && !fresh && effectiveDistance < same;
 }
 
 /** The glTF loader names an embedded image `data:<root><file>#image<n>`: the file and the image's index. */
@@ -167,12 +178,16 @@ export class CharacterTextures {
     (globalThis as { __charTextures?: () => unknown }).__charTextures = () => ({ capped: capped.size, sharp: [...this.sharps.values()].filter((s) => s.hi).length, bodiesSharp: [...this.bodies.values()].filter((b) => b.sharp).length, ...this.stats });
   }
 
-  /** Each frame: `bodies` are the characters this frame (any order), `zoom` the view's magnification (1 unzoomed). */
-  update(bodies: readonly BodyView[], eye: { x: number; z: number }, zoom: number): void {
+  /**
+   * Each frame: `bodies` are the characters this frame (any order), `zoom` the view's magnification (1 unzoomed),
+   * `renderHeight` the picture's height in pixels.
+   */
+  update(bodies: readonly BodyView[], eye: { x: number; z: number }, zoom: number, renderHeight = SAME_MIPS_HEIGHT): void {
     if (this.disposed) return;
     const now = performance.now();
     const k = Math.max(1, zoom);
     const allow = this.allowSharp();
+    const same = sameMips(renderHeight);
     // Nearest first: the first MAX_SHARP looks get their sharp maps.
     const ranked: { v: BodyView; d: number }[] = [];
     for (const v of bodies) {
@@ -191,7 +206,7 @@ export class CharacterTextures {
       }
       const fresh = !b.shown;
       if (v.drawn) b.shown = true;
-      let want = allow && wantsSharp(d, v.own, b.sharp);
+      let want = allow && wantsSharp(d, v.own, b.sharp, same);
       if (want) {
         for (const w of b.wrappers) {
           const low = lowOf(w, this.sharps);
@@ -205,7 +220,7 @@ export class CharacterTextures {
       }
       if (want === b.sharp) continue;
       // A body never drawn before (it appears this frame) may swap at once.
-      if (swapShows(d, v.drawn, fresh)) {
+      if (swapShows(d, v.drawn, fresh, same)) {
         this.stats.held++;
         continue;
       }
@@ -238,7 +253,7 @@ export class CharacterTextures {
         continue;
       }
       const p = root.getAbsolutePosition();
-      if (b.sharp && Math.hypot(p.x - eye.x, p.z - eye.z) / k >= SHARP_OUT) this.dull(b);
+      if (b.sharp && !wantsSharp(Math.hypot(p.x - eye.x, p.z - eye.z) / k, false, true, same)) this.dull(b);
       if (!b.sharp) this.bodies.delete(root);
     }
     // Sharp copies nobody uses for a while are freed.

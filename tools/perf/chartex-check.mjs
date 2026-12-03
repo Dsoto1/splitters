@@ -6,6 +6,9 @@
 //   node tools/perf/chartex-check.mjs            (after `pnpm build`; serves the build on CHECK_PORT, default 4893)
 //   CHECK_MAP=st_johns  CHECK_BOTS=6  CHECK_GRAPHICS=high  CHECK_SIZE=1280x720  CHECK_DSF=2 (device scale factor)
 //   CHECK_DIST=1.5,2.5,4,7,10,14 (m)  CHECK_SHOTS=<dir> (the pictures, and the differences)  CHROMIUM=<path>
+//   CHECK_SHADOWS=1  then the same for the shadows: the paused frame (every character back) drawn with moving casters in
+//                    every cascade whose square holds them and only in those read where their shadow lands
+//                    (atmosphere.casterDepthTest, `cascadedepth`); the casters drawn and the pixels changed
 import { spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -62,7 +65,8 @@ const who = await page.evaluate(async () => {
     // A body with a capped map (a Meshy look): put it on its 1024 copy first.
     if (await mgr.swapForTool(a.anim.ch.meshes, false)) {
       window.__check = a;
-      for (const b of v.avatars.values()) if (b !== a) b.root.setEnabled(false);
+      window.__hidden = [];
+      for (const b of v.avatars.values()) if (b !== a && b.root.isEnabled()) (b.root.setEnabled(false), window.__hidden.push(b.root));
       return a.anim.ch.root.name;
     }
   }
@@ -142,6 +146,38 @@ for (const d of DISTS) {
   }
   rows.push({ d, changed, maxDiff });
   console.log(`${d} m: body ${Math.round((rect.y1 - rect.y0) * DSF)} px tall; pixels changed (more than 2 levels) ${changed}, largest change ${maxDiff}`);
+}
+if (process.env.CHECK_SHADOWS) {
+  const frame = async (on) => {
+    const casters = await page.evaluate((on) => {
+      const v = window.__cs.view;
+      for (const r of window.__hidden) r.setEnabled(true);
+      v.atmosphere.casterDepthTest = on;
+      let n = 0;
+      for (let i = 0; i < 3; i++) {
+        v.scene.render();
+        n = v.atmosphere.casterCount;
+      }
+      return n;
+    }, on);
+    return { png: await page.screenshot({ type: 'png' }), casters };
+  };
+  // A look across the crowd from the player's own eyes (the body moved back out of the way).
+  await page.evaluate(() => window.__check.root.position.set(1e4, -1e4, 1e4));
+  const before = await frame(false);
+  const after = await frame(true);
+  let changed = null;
+  if (PNG) {
+    const a = PNG.sync.read(before.png);
+    const b = PNG.sync.read(after.png);
+    changed = 0;
+    for (let i = 0; i < a.data.length; i += 4) if (Math.max(Math.abs(a.data[i] - b.data[i]), Math.abs(a.data[i + 1] - b.data[i + 1]), Math.abs(a.data[i + 2] - b.data[i + 2])) > 2) changed++;
+  }
+  if (SHOTS) {
+    writeFileSync(`${SHOTS}/shadows-every-cascade.png`, before.png);
+    writeFileSync(`${SHOTS}/shadows-by-depth.png`, after.png);
+  }
+  console.log(`shadows: casters drawn ${before.casters} → ${after.casters} (every cascade → by depth); pixels changed (more than 2 levels) ${changed}`);
 }
 await browser.close();
 stop();

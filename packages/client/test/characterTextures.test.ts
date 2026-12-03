@@ -4,7 +4,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { CHARACTER_TEXTURE_FAR, SAME_MIPS, SHARP_IN, SHARP_OUT, glbImage, imageSource, levelsToDrop, swapShows, wantsSharp } from '../src/content/characterTextures.ts';
+import { CHARACTER_TEXTURE_FAR, SAME_MIPS, SHARP_IN, SHARP_OUT, sameMips, glbImage, imageSource, levelsToDrop, swapShows, wantsSharp } from '../src/content/characterTextures.ts';
 
 const mips = (top: number) => {
   const out: { width: number; height: number }[] = [];
@@ -36,6 +36,13 @@ describe('which bodies are sharp', () => {
     expect(wantsSharp(SHARP_IN + 1, false, false)).toBe(false);
     expect(wantsSharp(SHARP_IN + 1, false, true)).toBe(true);
     expect(wantsSharp(SHARP_OUT + 1, false, true)).toBe(false);
+  });
+  it('a taller picture reads the sharp level further off: swaps wait further out, and bodies sharpen sooner', () => {
+    expect(sameMips(1440)).toBe(SAME_MIPS);
+    expect(sameMips(720)).toBe(SAME_MIPS);
+    expect(sameMips(2880)).toBe(SAME_MIPS * 2);
+    expect(wantsSharp(SHARP_IN + 2, false, false, sameMips(2880))).toBe(true);
+    expect(swapShows(SAME_MIPS + 1, true, false, sameMips(2880))).toBe(true);
   });
   it('a swap waits only while the body is drawn near (inside SAME_MIPS) and was drawn before', () => {
     expect(SAME_MIPS).toBeLessThan(SHARP_IN);

@@ -3601,7 +3601,7 @@ export class GameView {
       n++;
     }
     list.length = n;
-    t.update(list, eye, characterLodZoom());
+    t.update(list, eye, characterLodZoom(), this.scene.getEngine().getRenderHeight());
   }
 
   /** The pose check (poseCheck.ts): this match's watcher and when it last looked. */

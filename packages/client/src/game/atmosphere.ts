@@ -57,6 +57,8 @@ const PREPASS_DIRTY = 32;
 export class Atmosphere {
   private shadows: ShadowGenerator | null = null;
   private pipeline: DefaultRenderingPipeline | null = null;
+  /** `cascadedepth`: moving casters only in the cascades read where their shadow lands (tools turn it off to compare). */
+  casterDepthTest = true;
   private ssao: SSAO2RenderingPipeline | null = null;
   private readonly pending: AbstractMesh[] = [];
   private readonly observers: Observer<unknown>[] = [];
@@ -139,7 +141,7 @@ export class Atmosphere {
     // `casterbounds`: the cascades' depth range from the casters' box, the still casters' part kept (shadowCasters.ts).
     if (csm && perfOn('casterbounds')) keepStillCasterBounds(csm, scene);
     // `cascadedepth` (Performance round 5): the camera's place and direction and the light's height, once a frame.
-    const byDepth = perfOn('cascadedepth');
+    this.casterDepthTest = perfOn('cascadedepth');
     const view = { frame: -1, eye: new Vector3(), fwd: new Vector3(), ahead: new Vector3(0, 0, 1), lightY: -1 };
     if (map) {
       map.getCustomRenderList = (pass, list, length) => {
@@ -255,7 +257,7 @@ export class Atmosphere {
         if (Math.abs(at.x) - r * square.kx > 1 || Math.abs(at.y) - r * square.ky > 1) return false;
         // `cascadedepth`: a moving caster (a character, a held gun, a door) is left out of a cascade the picture reads
         // only beyond where its shadow can land (shadowCasters.ts castsAtDepth); still ones keep the cache's whole square.
-        if (csm && layer > 0 && byDepth && !(cache ? cache.isStatic(m) : isStaticCaster(m))) {
+        if (csm && layer > 0 && this.casterDepthTest && !(cache ? cache.isStatic(m) : isStaticCaster(m))) {
           if (view.frame !== frame) {
             view.frame = frame;
             this.camera.getDirectionToRef(view.ahead, view.fwd);
