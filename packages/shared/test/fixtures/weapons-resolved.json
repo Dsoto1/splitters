@@ -7805,6 +7805,15 @@
      ]
     },
     "offhand": true,
+    "deploy": {
+     "half": [
+      0.8,
+      0.5,
+      0.1
+     ],
+     "health": 350,
+     "model": "guns/riot_shield_deployed.glb"
+    },
     "handling": {
      "move": 0.88
     },

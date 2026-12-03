@@ -753,7 +753,11 @@ export class GameSession {
   /** The weapons you carry (the shield arm: shared sim/offhand.ts), kept while your inventory is the same. */
   private carriedDefsOf?: { inv: unknown; defs: WeaponDefinition[] };
   private carriedDefs(inv: ReadonlyMap<number, unknown>): WeaponDefinition[] {
-    if (this.carriedDefsOf?.inv !== inv) this.carriedDefsOf = { inv, defs: [...inv.keys()].map((c) => weaponByCode(c)).filter((d): d is WeaponDefinition => !!d) };
+    if (this.carriedDefsOf?.inv !== inv) {
+      this.carriedDefsOf = { inv, defs: [...inv.keys()].map((c) => weaponByCode(c)).filter((d): d is WeaponDefinition => !!d) };
+      // A shield that plants: its planted model loaded ahead, so it stands drawn the moment it goes down.
+      for (const d of this.carriedDefsOf.defs) if (d.deploy) this.covers?.warm(d.deploy.model);
+    }
     return this.carriedDefsOf.defs;
   }
 

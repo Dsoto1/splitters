@@ -36,6 +36,7 @@ export function coverShape(kind: number | undefined): { half: readonly [number, 
 export class CoverState {
   private readonly covers = new Map<number, ClientCover>();
   private readonly takenIds = new Set<number>();
+  private readonly warmed = new Set<string>();
   private material: StandardMaterial | null = null;
 
   constructor(
@@ -75,6 +76,13 @@ export class CoverState {
       if (c.owner === slot && c.kind && Math.hypot(c.pos.x - feet.x, c.pos.z - feet.z) < COVER_TAKE_REACH && Math.abs(c.pos.y - feet.y) < 1.2) return { kind: c.kind };
     }
     return null;
+  }
+
+  /** Load a planted model ahead (the local player carries a shield that plants), once. */
+  warm(model: string): void {
+    if (!this.models || this.warmed.has(model)) return;
+    this.warmed.add(model);
+    void this.models.load(model, true).catch(() => this.warmed.delete(model));
   }
 
   /** Cover `id` was taken back by its planter (the `plant` event): it goes without breaking. */
