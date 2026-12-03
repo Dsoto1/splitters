@@ -9,11 +9,11 @@
 //   node tools/content/character-manifests.mjs --stubs [ids…]
 //       a queued stub manifest for each character or creature in content/intake/meshy-queue.json that has none
 
-import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { VOICES } from './character-edits-format.mjs';
-import { portraitProblems, tidyPortrait } from './portrait-framing.mjs';
+import { framingStamp, portraitProblems, tidyPortrait } from './portrait-framing.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 export const MANIFEST_DIR = join(ROOT, 'content/characters');
@@ -23,6 +23,9 @@ export const BLOOD_FILE = join(ROOT, 'packages/shared/src/content/characterBlood
 export const LOADOUT_FILE = join(ROOT, 'packages/shared/src/content/characterLoadouts.generated.ts');
 /** The owner's portrait framings (`portrait` in a manifest; the Character Manager's Portrait tab), for the portrait renderer. */
 export const PORTRAIT_FRAMING_FILE = join(ROOT, 'packages/client/src/frontend/portraitFraming.generated.ts');
+/** The shipped portraits' index (tools/content/capture-portraits.mjs) and the pictures. */
+export const PORTRAIT_INDEX_FILE = join(ROOT, 'packages/client/src/frontend/portraitIndex.ts');
+export const PORTRAITS_DIR = join(ROOT, 'packages/client/public/portraits');
 /** The hand-held weapons a character's default loadout may name (content/weapons, slots 1-9: not mounted guns). */
 const HAND_WEAPONS = new Set(
   readdirSync(join(ROOT, 'content/weapons'))
@@ -632,6 +635,22 @@ export const PORTRAIT_FRAMING: Readonly<Record<string, PortraitFraming>> = {${ro
 `;
 }
 
+/**
+ * The shipped portraits' index without the pictures captured with another framing than the manifests' now (each entry
+ * keeps its framing's stamp, `&f=`; one without is stale too): { text, stale: [{ look, file }] }. Those looks render
+ * live in the menu, with the saved framing, until the next capture puts them back.
+ */
+export function staleShippedPortraits(indexText, list) {
+  const framed = new Map(list.filter((m) => !isQueued(m) && m.portrait).map((m) => [m.look, m.portrait]));
+  const stale = [];
+  const text = String(indexText).replace(/^ {2}'([^']+)': '([^']+)',\n/gm, (line, look, entry) => {
+    if (/[?&]f=([0-9a-z]+)/.exec(entry)?.[1] === framingStamp(framed.get(look) ?? null)) return line;
+    stale.push({ look, file: entry.split('?')[0] });
+    return '';
+  });
+  return { text, stale };
+}
+
 /** Problems with the generated looks file (empty when it matches the manifests). */
 export function looksProblems(list = readManifests()) {
   const out = [];
@@ -640,6 +659,8 @@ export function looksProblems(list = readManifests()) {
   if (!existsSync(BLOOD_FILE) || readFileSync(BLOOD_FILE, 'utf8') !== bloodSource(list)) out.push('packages/shared/src/content/characterBlood.generated.ts is out of date with content/characters (run node tools/content/character-manifests.mjs)');
   if (!existsSync(GRIP_FIT_TS) || readFileSync(GRIP_FIT_TS, 'utf8') !== gripFitSource(list)) out.push('packages/shared/src/content/gripFit.generated.ts is out of date with content/grip-fit.json (run node tools/content/character-manifests.mjs)');
   if (!existsSync(PORTRAIT_FRAMING_FILE) || readFileSync(PORTRAIT_FRAMING_FILE, 'utf8') !== portraitFramingSource(list)) out.push('packages/client/src/frontend/portraitFraming.generated.ts is out of date with content/characters (run node tools/content/character-manifests.mjs)');
+  const stale = existsSync(PORTRAIT_INDEX_FILE) ? staleShippedPortraits(readFileSync(PORTRAIT_INDEX_FILE, 'utf8'), list).stale : [];
+  if (stale.length) out.push(`packages/client/src/frontend/portraitIndex.ts ships portraits captured with another framing than the manifests' (${stale.map((s) => s.look).join(', ')}): run node tools/content/character-manifests.mjs (they render live until the next capture)`);
   return out;
 }
 
@@ -687,6 +708,14 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     writeFileSync(LOADOUT_FILE, loadoutSource(list));
     writeFileSync(GRIP_FIT_TS, gripFitSource(list));
     writeFileSync(PORTRAIT_FRAMING_FILE, portraitFramingSource(list));
+    // A framing saved since the last capture: that look's shipped picture is set aside, so the menu shows the saved
+    // framing (rendered live) at once instead of the old picture.
+    const { text, stale } = existsSync(PORTRAIT_INDEX_FILE) ? staleShippedPortraits(readFileSync(PORTRAIT_INDEX_FILE, 'utf8'), list) : { stale: [] };
+    if (stale.length) {
+      writeFileSync(PORTRAIT_INDEX_FILE, text);
+      for (const s of stale) rmSync(join(PORTRAITS_DIR, s.file), { force: true });
+      console.log(`set aside ${stale.length} shipped portrait(s) captured with an older framing (${stale.map((s) => s.look).join(', ')}): rendered live until the next capture (the Capture portraits workflow, or node tools/content/capture-portraits.mjs <url> ${stale.map((s) => s.look).join(' ')})`);
+    }
     console.log(`wrote the looks of ${list.filter((m) => !isQueued(m)).length} characters to packages/shared/src/content/characters.generated.ts`);
   }
 }
