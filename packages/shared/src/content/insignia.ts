@@ -92,8 +92,8 @@ export const NAME_TITLES: readonly string[] = /* @__PURE__ */ (() => {
     'Emir', 'Sultan', 'Kaiser', 'Tsar', 'Pharaoh', 'Chief', 'Elder', 'Brother', 'Sister', 'Father', 'Mother', 'Abbot', 'Friar',
     'Madame', 'Mme.', 'Mister', 'Mr.', 'Mrs.', 'Ms.', 'Miss', 'Coach', 'Chef',
     // Found on the roster on 2026-12-03 (Gefr. Otto Brandt, Brigadier Fudge, Doc Seraphine Vale, Sensei Kobu, Master
-    // Bodhi, Ambassador Zed, Envoy Ix, Mayor May, Bosun Brine, Herald Hugo, Page Perrin): other ranks, offices and honorifics.
-    'Gefr.', 'Brigadier', 'Doc', 'Sensei', 'Master', 'Ambassador', 'Envoy', 'Mayor', 'Bosun', 'Herald', 'Page',
+    // Bodhi, Ambassador Zed, Envoy Ix, Mayor May, Bosun Brine, Herald Hugo, Page Perrin, Lancer Mei): other ranks, offices and honorifics.
+    'Gefr.', 'Brigadier', 'Doc', 'Sensei', 'Master', 'Ambassador', 'Envoy', 'Mayor', 'Bosun', 'Herald', 'Page', 'Lancer',
   ];
   const ranks = Object.values(RANK_TITLES).flat();
   return [...new Set([...own, ...ranks])].sort((a, b) => b.length - a.length);

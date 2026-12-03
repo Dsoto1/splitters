@@ -85,6 +85,7 @@ describe('ranks for everyone (Options → Ranks & badges)', () => {
     expect(rankedName('Master Bodhi', 'historical', 4)).toBe('Veteran Bodhi');
     expect(rankedName('Ambassador Zed', 'space', 1)).toBe('Cadet Zed');
     expect(rankedName('Bosun Brine', 'historical', 7)).toBe('Warlord Brine');
+    expect(shownRank('core.mei', 'Lancer Mei', 1).name).toBe('Commoner Mei');
     expect(shownRank('core.greenarmy', 'Pvt. Plastic', 2).name).toBe('Tin Toy Plastic');
     expect(shownRank('core.toysoldier', 'Cpl. Tinwhistle', 9).name).toBe('Toy of the Year Tinwhistle');
     expect(shownRank('core.santa', 'Kringleton', 5).name).toBe('Host Kringleton');
