@@ -929,6 +929,7 @@ function roomOptionBoxes(map: MapDocument, catalog: TileCatalog, cells: Map<stri
   const out: WorldBox[] = [];
   const noSlabs = new Set<string>();
   const ownLayout = new Set<string>();
+  let cellsOf: Map<TilePlacement, [number, number, number][]> | null = null;
   for (const placement of map.classicStructure.tiles) {
     const o = placement.options;
     const def = catalog.get(placement.tile);
@@ -942,7 +943,17 @@ function roomOptionBoxes(map: MapDocument, catalog: TileCatalog, cells: Map<stri
     const pz = placement.y * cellSize;
     const baseY = placement.z * levelHeight;
     const local = (b: LocalBox, kind: BoxKind = b.kind ?? 'solid') => out.push(rotateLocalBox(b, placement.rotation, px, baseY, pz, placement.id, kind));
-    const mine = [...cells.entries()].filter(([, occ]) => occ.placement === placement).map(([key]) => key.split(',').map(Number) as [number, number, number]);
+    // (Every placement's cells, gathered once: going through all cells for each room was a pass over the map per room.)
+    if (!cellsOf) {
+      cellsOf = new Map();
+      for (const [key, occ] of cells) {
+        const l = cellsOf.get(occ.placement);
+        const at = key.split(',').map(Number) as [number, number, number];
+        if (l) l.push(at);
+        else cellsOf.set(occ.placement, [at]);
+      }
+    }
+    const mine = cellsOf.get(placement) ?? [];
 
     let area: ReturnType<typeof floorInsertBoxes>['area'];
     if (room && o.floor && o.floor !== 'standard') {
