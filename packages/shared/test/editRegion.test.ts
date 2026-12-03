@@ -1,0 +1,76 @@
+// MapMaker phase 1 step 2 (docs/MAPMAKER_BUILD_TOOL.md section 9): an edit redraws only the changed piece. Set pieces
+// keep their parts between edits (the same objects for every piece the edit left alone), editRegion finds where an
+// edit changed the map from that, and the face cache pairs boxes with the keys it worked out last time.
+import { describe, expect, it } from 'vitest';
+import {
+  applyCommand,
+  buildMapGeometry,
+  builtInSetPieces,
+  buildingsOn,
+  editRegion,
+  expandSetPieces,
+  inEditRegion,
+  newMapDocument,
+  openingCommand,
+  roomCommand,
+  updateVisibleFaces,
+  visibleFaces,
+  type EditCommand,
+  type MapDocument,
+} from '../src/index.ts';
+
+const setPieceLibrary = builtInSetPieces();
+const ok = <T,>(r: T | { error: string }): T => {
+  if (r && typeof r === 'object' && 'error' in r) throw new Error(r.error);
+  return r as T;
+};
+const run = (doc: MapDocument, r: { command: EditCommand } | { error: string }): MapDocument => applyCommand(doc, ok(r).command);
+
+/** Twelve one-bay buildings in a row, 16 bays (64 m) apart. */
+function town(): MapDocument {
+  const d = newMapDocument('Region');
+  let doc: MapDocument = { ...d, classicStructure: { ...d.classicStructure, tiles: [] } };
+  for (let i = 0; i < 12; i++) doc = run(doc, roomCommand(doc, { x0: i * 16, y0: 0, x1: i * 16, y1: 0 }, 0));
+  return doc;
+}
+
+describe('an edit to one set piece', () => {
+  const before = town();
+  const after = run(before, openingCommand(before, { bay: [16 * 5, 0], side: 'S' }, 0, 'door'));
+  const a = expandSetPieces(before, setPieceLibrary).map;
+  const b = expandSetPieces(after, setPieceLibrary).map;
+
+  it('expands that piece again and keeps every other piece’s parts as the same objects', () => {
+    expect(buildingsOn(after)).toHaveLength(12);
+    const kept = new Set(a.entities);
+    const changed = b.entities.filter((e) => !kept.has(e));
+    expect(changed.length).toBeGreaterThan(0);
+    const edited = after.setPieces!.find((p) => !before.setPieces!.includes(p))!;
+    expect(changed.every((e) => e.id.startsWith(`sp_${edited.id}_`))).toBe(true);
+  });
+
+  it('editRegion is the edited building and a cell round it; elsewhere nothing changed', () => {
+    const region = editRegion(a, b, buildMapGeometry(a), buildMapGeometry(b))!;
+    expect(region.length).toBeGreaterThan(0);
+    expect(inEditRegion(region, 322, 2)).toBe(true);
+    expect(inEditRegion(region, 322 - 64, 2)).toBe(false);
+    expect(inEditRegion(region, 322 + 64, 2)).toBe(false);
+    expect(inEditRegion(region, 2, 2)).toBe(false);
+  });
+
+  it('editRegion: the same map is no change; another grid or theme is everything', () => {
+    expect(editRegion(a, a, [], [])).toEqual([]);
+    expect(editRegion(null, b, [], [])).toBeNull();
+    expect(editRegion(a, { ...b, classicStructure: { ...b.classicStructure, theme: 'castle' } }, [], [])).toBeNull();
+  });
+
+  it('the face cache after the edit draws what a full pass draws', () => {
+    const boxesA = buildMapGeometry(a);
+    const boxesB = buildMapGeometry(b);
+    const cache = updateVisibleFaces(updateVisibleFaces(null, boxesA), boxesB);
+    expect(cache.full).toBe(false);
+    const sig = (fs: { box: number; corners: number[][] }[]) => fs.map((f) => `${f.box}:${f.corners.map((p) => p.map((v) => v.toFixed(3)).join(',')).join(';')}`).sort();
+    expect(sig(cache.faces)).toEqual(sig(visibleFaces(boxesB)));
+    expect(cache.keys?.filter(Boolean).length).toBeGreaterThan(0);
+  });
+});

@@ -16,8 +16,8 @@ import { CreateLineSystem } from '@babylonjs/core/Meshes/Builders/linesBuilder';
 import { Material } from '@babylonjs/core/Materials/material';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import type { LinesMesh } from '@babylonjs/core/Meshes/linesMesh';
-import type { FaceCache, MapDocument, MapEntity, MapWeather, PropEntity, RenderFace, Rotation, Side, TerrainData, TilePlacement, Vec3, WorldBox } from '@tiletrigger/shared';
-import { boxBounds, buildOccupancy, buriedOpenEnds, isOpenEdge, buriedPassageLines, groundCutAt, groundCutsKey, mapGroundBores, mapWeather, DESTRUCTIBLE_SPECS, MAX_TEAMS, placedMountDef, mountTint, PLAYER, buildMapDecor, buildMapGeometry, dynamicBlockIds, getProp, mapLiquids, terrainHeightAt, yawXZ, mapFactions, mapTeams, placementCells, viewDirection, terrainUnderFloors, withPathsLaid, hungPropLift, rebeddedY, updateVisibleFaces, propFlushLifts } from '@tiletrigger/shared';
+import type { EditRect, FaceCache, MapDocument, MapEntity, MapWeather, PropEntity, RenderFace, Rotation, Side, TerrainData, TilePlacement, Vec3, WorldBox } from '@tiletrigger/shared';
+import { editRegion, inEditRegion, boxBounds, buildOccupancy, buriedOpenEnds, isOpenEdge, buriedPassageLines, groundCutAt, groundCutsKey, mapGroundBores, mapWeather, DESTRUCTIBLE_SPECS, MAX_TEAMS, placedMountDef, mountTint, PLAYER, buildMapDecor, buildMapGeometry, dynamicBlockIds, getProp, mapLiquids, terrainHeightAt, yawXZ, mapFactions, mapTeams, placementCells, viewDirection, terrainUnderFloors, withPathsLaid, hungPropLift, rebeddedY, updateVisibleFaces, propFlushLifts } from '@tiletrigger/shared';
 import { PROP_CONTACTS } from '@tiletrigger/shared/propContacts';
 import { ScenarioVisuals, placeScenarioNode } from '../game/scenarioVisuals.ts';
 import { applyWorldGrade } from '../game/graphicsSettings.ts';
@@ -154,6 +154,11 @@ export class EditorView {
   private groundMade: MapDocument['terrain'] = null;
   private groundBoxes: readonly WorldBox[] = [];
   private rebedCache = new WeakMap<PropEntity, number | null>();
+  /** The document last drawn (setMap), what the next edit's region is worked out against. */
+  private drawnDoc: MapDocument | null = null;
+  /** Where the last setMap's edit changed the boxes, for setEntities (null: everywhere; undefined: none worked out). */
+  private boxRegion: readonly EditRect[] | null | undefined = undefined;
+  private shownAll = false;
   private pathMeshes: Mesh[] = [];
   /** Routes (paths not drawn in the game), dashed. */
   private guideLines: Mesh[] = [];
@@ -427,9 +432,16 @@ export class EditorView {
     if (!same) this.shownTerrain = ground;
     this.shownLaid = laid;
     // Props bedded on the document's ground are drawn re-bedded on this one, as the game plays them.
-    if (doc.terrain !== this.groundMade || all !== this.groundBoxes || !same) this.rebedCache = new WeakMap();
+    // Where the edit changed the boxes (editRegion: the tiles and entities that are not the objects they were): only
+    // the props there are re-bedded and put again (MapMaker phase 1 step 2; on St. Jasper's every edit put all 1,000).
+    const region = all === this.groundBoxes ? [] : editRegion(this.drawnDoc, doc, this.groundBoxes, all);
+    this.drawnDoc = doc;
+    if (doc.terrain !== this.groundMade || !same || region === null) this.rebedCache = new WeakMap();
+    else if (region.length) for (const e of doc.entities) if (e.kind === 'prop' && inEditRegion(region, e.position[0], e.position[2])) this.rebedCache.delete(e);
     this.groundMade = doc.terrain;
     this.groundBoxes = all;
+    this.boxRegion = level === this.shownLevel && showAll === this.shownAll ? region : null;
+    this.shownAll = showAll;
     const shown = this.shownTerrain === doc.terrain ? doc : { ...doc, terrain: this.shownTerrain };
     // Terrain, paths and the road, only when they changed (the terrain alone took most of an edit on big maps).
     // (A buried tunnel that moves under a hill changes no height, only what it cuts out of the ground: groundBore.ts.)
@@ -485,8 +497,18 @@ export class EditorView {
   private faceCache: FaceCache | null = null;
 
   private buildLevelMeshes(visible: MapDocument, drawn: readonly WorldBox[], faces: readonly RenderFace[], onLevel: (b: WorldBox) => boolean): void {
-    this.mapMeshes = this.styler.buildBoxes(visible, drawn, 'edmap', faces.filter((f) => onLevel(drawn[f.box]!)), this.builtStyle);
-    this.dimMeshes = this.dimStyler.buildBoxes(visible, drawn, 'edmapdim', faces.filter((f) => !onLevel(drawn[f.box]!)), this.builtStyle);
+    // (Which level each box is on, once a box: a box has several faces.)
+    const on = new Int8Array(drawn.length).fill(-1);
+    const mine = (f: RenderFace) => {
+      let v = on[f.box]!;
+      if (v < 0) on[f.box] = v = onLevel(drawn[f.box]!) ? 1 : 0;
+      return v === 1;
+    };
+    const lit: RenderFace[] = [];
+    const dim: RenderFace[] = [];
+    for (const f of faces) (mine(f) ? lit : dim).push(f);
+    this.mapMeshes = this.styler.buildBoxes(visible, drawn, 'edmap', lit, this.builtStyle);
+    this.dimMeshes = this.dimStyler.buildBoxes(visible, drawn, 'edmapdim', dim, this.builtStyle);
     for (const m of this.dimMeshes) m.visibility = 0.4;
     this.applyTileLayer();
   }
@@ -665,10 +687,24 @@ export class EditorView {
   /** The lists the lifts were last worked out from: the same lists again need no second look (a click to select). */
   private flushFor: { entities: readonly MapEntity[]; ceilings: readonly WorldBox[] } | null = null;
 
+  private readonly flushKeys = new WeakMap<MapEntity, string>();
+
   private flushLifts(doc: MapDocument): Map<string, [number, number, number]> {
     if (this.flushFor?.entities === doc.entities && this.flushFor.ceilings === this.scenario.ceilings) return this.flush.lifts;
     this.flushFor = { entities: doc.entities, ceilings: this.scenario.ceilings };
-    const key = this.scenario.ceilings.length + JSON.stringify(doc.entities.filter((e) => e.kind === 'prop' || e.kind === 'mover').map((e) => (e.kind === 'prop' ? [e.id, e.model, e.position, e.yaw, e.scale] : [e.id, e.props ?? []])));
+    // (Each prop's part of the key kept with it, the entities being never changed in place; the ceilings count only
+    // through the props hung from them.)
+    let key = '';
+    for (const e of doc.entities) {
+      if (e.kind !== 'prop' && e.kind !== 'mover') continue;
+      let k = this.flushKeys.get(e);
+      if (k === undefined) this.flushKeys.set(e, (k = JSON.stringify(e.kind === 'prop' ? [e.id, e.model, e.position, e.yaw, e.scale] : [e.id, e.props ?? []])));
+      key += k;
+      if (e.kind === 'prop') {
+        const hung = hungPropLift(this.scenario.ceilings, e);
+        if (hung) key += `^${hung}`;
+      }
+    }
     if (key !== this.flush.key) this.flush = { key, lifts: propFlushLifts(doc, PROP_CONTACTS, this.scenario.ceilings) };
     return this.flush.lifts;
   }
@@ -703,9 +739,16 @@ export class EditorView {
     this.selectedShown = selected;
     const lifts = this.flushLifts(doc);
     const on = this.placedOn;
-    if (!on || on.ground !== this.shownTerrain || on.made !== this.groundMade || on.docGround !== doc.terrain || on.ceilings !== this.scenario.ceilings || on.rebed !== this.rebedCache) {
+    // An edit's new boxes (ceilings to hang from, floors to stand on) move only the entities where it changed them.
+    const region = this.boxRegion;
+    this.boxRegion = undefined;
+    let again: readonly EditRect[] | null = null;
+    if (!on || on.ground !== this.shownTerrain || on.made !== this.groundMade || on.docGround !== doc.terrain || on.rebed !== this.rebedCache || (on.ceilings !== this.scenario.ceilings && !region)) {
       this.placedOn = { ground: this.shownTerrain, made: this.groundMade, docGround: doc.terrain, ceilings: this.scenario.ceilings, rebed: this.rebedCache };
       this.placeEpoch++;
+    } else if (on.ceilings !== this.scenario.ceilings) {
+      on.ceilings = this.scenario.ceilings;
+      if (region!.length) again = region!;
     }
     const epoch = this.placeEpoch;
     const seen = new Set<string>();
@@ -752,7 +795,7 @@ export class EditorView {
       } else {
         const lift = lifts.get(e.id);
         const liftKey = lift ? lift[0] * 1e6 + lift[1] * 1e3 + lift[2] : 0;
-        if (m.placed !== e || m.placedEpoch !== epoch || m.placedLift !== liftKey) {
+        if (m.placed !== e || m.placedEpoch !== epoch || m.placedLift !== liftKey || (again && inEditRegion(again, e.position[0], e.position[2]))) {
           this.placeEntityNode(m.node as TransformNode, e, doc);
           m.placed = e;
           m.placedEpoch = epoch;

@@ -20,6 +20,8 @@ export interface FaceCache {
   full: boolean;
   /** The faces differ from the list before's (false: only what draws nothing changed, or the boxes' order in the list). */
   changed: boolean;
+  /** Each drawn box's boxKey, by the box's index (worked out once a list: the next update pairs against them). */
+  keys?: (string | undefined)[];
 }
 
 /** Touching, with room for visibleFaces' own tolerances (seams, slivers). */
@@ -52,9 +54,9 @@ function index(faces: readonly RenderFace[], count: number): number[][] {
   return byBox;
 }
 
-function fullPass(boxes: readonly WorldBox[]): FaceCache {
+function fullPass(boxes: readonly WorldBox[], keys?: (string | undefined)[]): FaceCache {
   const faces = visibleFaces(boxes);
-  return { boxes, faces, byBox: index(faces, boxes.length), redone: boxes.length, full: true, changed: true };
+  return { boxes, faces, byBox: index(faces, boxes.length), redone: boxes.length, full: true, changed: true, ...(keys ? { keys } : {}) };
 }
 
 /**
@@ -71,12 +73,13 @@ export function updateVisibleFaces(prev: FaceCache | null, boxes: readonly World
     const b = prev.boxes[j]!;
     if (!isDrawnBox(b)) continue;
     drawnBefore++;
-    const k = boxKey(b);
+    const k = prev.keys?.[j] ?? boxKey(b);
     const l = before.get(k);
     if (l) l.push(j);
     else before.set(k, [j]);
   }
   const from = new Int32Array(boxes.length).fill(-1);
+  const keys: (string | undefined)[] = new Array(boxes.length);
   const fresh: number[] = [];
   let drawn = 0;
   let last = -1;
@@ -85,7 +88,8 @@ export function updateVisibleFaces(prev: FaceCache | null, boxes: readonly World
     const b = boxes[i]!;
     if (!isDrawnBox(b)) continue;
     drawn++;
-    const j = before.get(boxKey(b))?.pop();
+    const key = (keys[i] = boxKey(b));
+    const j = before.get(key)?.pop();
     if (j === undefined) fresh.push(i);
     else {
       from[i] = j;
@@ -96,12 +100,12 @@ export function updateVisibleFaces(prev: FaceCache | null, boxes: readonly World
   }
   const gone: number[] = [];
   for (const l of before.values()) gone.push(...l);
-  if (reordered || fresh.length + gone.length > Math.max(8, FULL_SHARE * Math.max(drawn, drawnBefore))) return fullPass(boxes);
+  if (reordered || fresh.length + gone.length > Math.max(8, FULL_SHARE * Math.max(drawn, drawnBefore))) return fullPass(boxes, keys);
   if (!fresh.length && !gone.length) {
     // Nothing drawn changed (a prop moved, a spawn was added): the same faces, under the boxes' new indices.
     const faces: RenderFace[] = [];
     for (let i = 0; i < boxes.length; i++) if (from[i]! >= 0) for (const k of prev.byBox[from[i]!]!) faces.push(from[i] === i ? prev.faces[k]! : { ...prev.faces[k]!, box: i });
-    return { boxes, faces, byBox: index(faces, boxes.length), redone: 0, full: false, changed: false };
+    return { boxes, faces, byBox: index(faces, boxes.length), redone: 0, full: false, changed: false, keys };
   }
   const changed: Aabb[] = [...fresh.map((i) => worldBounds(boxes[i]!)), ...gone.map((j) => worldBounds(prev.boxes[j]!))];
   // Clipped again: the new boxes, and every box touching where something appeared, went or moved.
@@ -115,7 +119,7 @@ export function updateVisibleFaces(prev: FaceCache | null, boxes: readonly World
     if (!again[i] && changed.some((c) => touches(bb, c))) again[i] = 1;
     if (again[i]) redo.push(i);
   }
-  if (redo.length > FULL_SHARE * drawn && redo.length > 8) return fullPass(boxes);
+  if (redo.length > FULL_SHARE * drawn && redo.length > 8) return fullPass(boxes, keys);
   // Among them and everything that touches one of them (which hides and outranks, but keeps its own faces).
   let lo: Aabb = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity];
   for (const i of redo) {
@@ -140,5 +144,5 @@ export function updateVisibleFaces(prev: FaceCache | null, boxes: readonly World
     for (const k of prev.byBox[from[i]!]!) faces.push(from[i] === i ? prev.faces[k]! : { ...prev.faces[k]!, box: i });
   }
   for (const f of clipped) faces.push({ ...f, box: part[f.box]! });
-  return { boxes, faces, byBox: index(faces, boxes.length), redone: redo.length, full: false, changed: true };
+  return { boxes, faces, byBox: index(faces, boxes.length), redone: redo.length, full: false, changed: true, keys };
 }

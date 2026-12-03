@@ -354,6 +354,49 @@ function insideBox(b: WorldBox, x: number, y: number, z: number): boolean {
  * (buildMapGeometry of the map with its set pieces expanded), this placement's own parts among them (they tell whether
  * a port is closed; without them every port counts as open); trim, props and the map's edge barriers don't count.
  */
+/** Boxes by the 8 m squares they cover (a big one, past 64 squares, in a list of its own): what is near a point. */
+interface WallIndex {
+  squares: Map<number, number[]>;
+  big: number[];
+}
+
+/** The ports' boxes index, once per box list (MapMaker checks every placement's ports after each edit: 121 on St. Jasper's). */
+const wallIndexes = new WeakMap<readonly WorldBox[], WallIndex>();
+const SQUARE = 8;
+const squareKey = (i: number, j: number) => i * 65536 + j;
+
+function wallIndex(boxes: readonly WorldBox[]): WallIndex {
+  let ix = wallIndexes.get(boxes);
+  if (ix) return ix;
+  ix = { squares: new Map(), big: [] };
+  boxes.forEach((b, n) => {
+    if (b.kind === 'trim' || b.kind === 'barrier' || b.kind === 'prop') return;
+    // (The same reach as `close` below: about the box's centre, its half diagonal.)
+    const cx = (b.min[0] + b.max[0]) / 2;
+    const cz = (b.min[2] + b.max[2]) / 2;
+    const i0 = Math.floor(cx / SQUARE);
+    const j0 = Math.floor(cz / SQUARE);
+    const r = Math.hypot(b.max[0] - b.min[0], b.max[1] - b.min[1], b.max[2] - b.min[2]) / 2;
+    if (r > 4 * SQUARE) {
+      ix.big.push(n);
+      return;
+    }
+    const k = squareKey(i0, j0);
+    const l = ix.squares.get(k);
+    if (l) l.push(n);
+    else ix.squares.set(k, [n]);
+  });
+  wallIndexes.set(boxes, ix);
+  return ix;
+}
+
+/** The walls whose centre lies within `reach` of (x, z) (and every big one), in the list's order. */
+function wallsNear(ix: WallIndex, boxes: readonly WorldBox[], x: number, z: number, reach: number): WorldBox[] {
+  const out: number[] = [...ix.big];
+  for (let i = Math.floor((x - reach) / SQUARE); i <= Math.floor((x + reach) / SQUARE); i++) for (let j = Math.floor((z - reach) / SQUARE); j <= Math.floor((z + reach) / SQUARE); j++) out.push(...(ix.squares.get(squareKey(i, j)) ?? []));
+  return out.sort((a, b) => a - b).map((n) => boxes[n]!);
+}
+
 export function setPiecePortStates(
   p: Pick<SetPiecePlacement, 'id' | 'x' | 'y' | 'z' | 'rotation' | 'mirror'>,
   def: Pick<SetPieceDefinition, 'footprint' | 'ports'>,
@@ -362,9 +405,7 @@ export function setPiecePortStates(
   const { cellSize, levelHeight } = SET_PIECE_GRID;
   const own = `sp_${p.id}_`;
   const isOwn = (id: string) => id.startsWith(own) && /^\d+$/.test(id.slice(own.length));
-  const walls = boxes.filter((b) => b.kind !== 'trim' && b.kind !== 'barrier' && b.kind !== 'prop');
-  const mine = walls.filter((b) => isOwn(b.sourceId));
-  const others = walls.filter((b) => !isOwn(b.sourceId));
+  const ix = wallIndex(boxes);
   return setPiecePorts(p, def).map((port) => {
     const [dx, dy] = SIDE_DIRS[port.side];
     const floor = port.z * levelHeight;
@@ -376,8 +417,10 @@ export function setPiecePortStates(
       const r = Math.hypot(b.max[0] - b.min[0], b.max[1] - b.min[1], b.max[2] - b.min[2]) / 2 + cellSize + levelHeight;
       return Math.abs((b.min[0] + b.max[0]) / 2 - mx) <= r && Math.abs((b.min[2] + b.max[2]) / 2 - mz) <= r && Math.abs((b.min[1] + b.max[1]) / 2 - floor) <= r;
     };
-    const mineHere = mine.filter(close);
-    const othersHere = others.filter(close);
+    // (In the list's order: a probe takes the first box it is in.)
+    const near = wallsNear(ix, boxes, mx, mz, 4 * SQUARE + cellSize + levelHeight + SQUARE).filter(close);
+    const mineHere = near.filter((b) => isOwn(b.sourceId));
+    const othersHere = near.filter((b) => !isOwn(b.sourceId));
     /** What stands in the port `v` metres out from the side (in: negative), across its middle at waist to chest height. */
     const probe = (v: number, list: readonly WorldBox[]): string | null => {
       const out = cellSize / 2 + v;
