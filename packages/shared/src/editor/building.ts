@@ -261,6 +261,7 @@ interface Run {
  * ring, as turned) to stay on the run; in the run's middle when the run is too short for it.
  */
 function fitAlong(o: { style: BuildingEdgeStyle; at: number; half: number }, a: number, b: number, h: number): number {
+  if (o.style === 'open') return o.at;
   let reach = 0;
   for (const p of edgeTrimBoxes(o.style, o.half, h, true, 'all', { bare: true, frames: 'both' })) {
     const t = p.tilt ?? 0;
