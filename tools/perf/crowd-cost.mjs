@@ -9,6 +9,7 @@
 //   CROWD_SECONDS=30  CROWD_SIZE=640x360  CROWD_QUERY=perfoff=…  CROWD_RUNS=1 (runs, alternating CROWD_QUERY_B when set)
 //   CROWD_QUERY_B=…  a second build's page query, measured in turn with the first (before / after on one build)
 //   CROWD_SHOTS=<dir>  pictures at the end of each run (near, mid, far and the crowd: the camera put behind characters)
+//   CROWD_CPU=1  also a CPU profile over the measured seconds: the top functions by self time (ms a second)
 //   CROWD_JSON=<file>  the results;  CROWD_DIST=dist (the build);  CHROMIUM=<path>
 //
 // SwiftShader draws on the CPU here: the render times are the CPU drawing pixels, so compare counts, and the script's
@@ -123,11 +124,52 @@ async function run(browser, query, label) {
     p.use('profile', true);
     p.reset();
   });
+  const cdp = process.env.CROWD_CPU ? await ctx.newCDPSession(page) : null;
+  if (cdp) {
+    await cdp.send('Profiler.enable');
+    await cdp.send('Profiler.setSamplingInterval', { interval: 500 });
+    await cdp.send('Profiler.start');
+  }
   const samples = [];
   const end = Date.now() + SECONDS * 1000;
   while (Date.now() < end) {
     samples.push(await page.evaluate(sample));
     await sleep(500);
+  }
+  let cpu = null;
+  if (cdp) {
+    const { profile } = await cdp.send('Profiler.stop');
+    const dt = new Map();
+    for (let i = 0; i < profile.samples.length; i++) dt.set(profile.samples[i], (dt.get(profile.samples[i]) ?? 0) + (profile.timeDeltas[i] ?? 0));
+    const self = new Map();
+    let total = 0;
+    for (const n of profile.nodes) {
+      const t = (dt.get(n.id) ?? 0) / 1000;
+      total += t;
+      const cf = n.callFrame;
+      const k = `${cf.functionName || '(anonymous)'} ${(cf.url || '').split('/').pop()}:${cf.lineNumber + 1}`;
+      self.set(k, (self.get(k) ?? 0) + t);
+    }
+    const perS = (t) => Math.round((t / (total / 1000)) * 10) / 10;
+    cpu = [...self].filter(([k]) => !k.startsWith('(idle)')).sort((a, b) => b[1] - a[1]).slice(0, 40).map(([k, t]) => [k, perS(t)]);
+    // Who calls the top few (their self time by the calling chain, three callers up).
+    const byId = new Map(profile.nodes.map((n) => [n.id, n]));
+    const parent = new Map();
+    for (const n of profile.nodes) for (const c of n.children ?? []) parent.set(c, n.id);
+    const name = (n) => `${n.callFrame.functionName || '(anonymous)'} ${(n.callFrame.url || '').split('/').pop()}:${n.callFrame.lineNumber + 1}`;
+    const callers = {};
+    for (const [top] of cpu.slice(1, 9)) {
+      const m = new Map();
+      for (const n of profile.nodes) {
+        if (name(n) !== top) continue;
+        const chain = [];
+        for (let p = parent.get(n.id), i = 0; p !== undefined && i < 4; p = parent.get(p), i++) chain.push(name(byId.get(p)));
+        const k = chain.join(' < ');
+        m.set(k, (m.get(k) ?? 0) + (dt.get(n.id) ?? 0) / 1000);
+      }
+      callers[top] = [...m].sort((a, b) => b[1] - a[1]).slice(0, 4).map(([k, t]) => [k, perS(t)]);
+    }
+    cpu = { top: cpu, callers };
   }
   const split = await page.evaluate(() => {
     const p = window.__perf;
@@ -139,7 +181,7 @@ async function run(browser, query, label) {
   });
   const mean = (k) => samples.reduce((a, s) => a + s[k], 0) / Math.max(1, samples.length);
   const keys = ['draws', 'active', 'casters', 'characters', 'sceneMeshes', 'enabledMeshes', 'skinnedActive', 'shadowList', 'avatars', 'culled', 'shadowless', 'texMB', 'charTexMB'];
-  const out = { label, query, samples: samples.length, split, mean: Object.fromEntries(keys.map((k) => [k, Math.round(mean(k) * 10) / 10])), last: samples[samples.length - 1] };
+  const out = { label, query, samples: samples.length, split, cpu, mean: Object.fromEntries(keys.map((k) => [k, Math.round(mean(k) * 10) / 10])), last: samples[samples.length - 1] };
   if (SHOTS) {
     mkdirSync(SHOTS, { recursive: true });
     await shots(page, `${SHOTS}/${label}`);

@@ -51,6 +51,11 @@ const who = await page.evaluate(async () => {
   const v = window.__cs.view;
   const engine = v.scene.getEngine();
   engine.stopRenderLoop();
+  // The clock held still: swaying grass and water read it, and both pictures of a pair must be the same frame.
+  const t = performance.now();
+  performance.now = () => t;
+  const d0 = Date.now();
+  Date.now = () => d0;
   const mgr = window.__charTexturesMgr;
   for (const a of v.avatars.values()) {
     if (!a.anim?.ch || a.hiddenSelf) continue;
@@ -70,31 +75,49 @@ if (!who) {
 console.log(`body: ${who}`);
 
 const shot = async (d, sharp) => {
-  await page.evaluate(
+  lastRect = await page.evaluate(
     async ({ d, sharp }) => {
       const v = window.__cs.view;
       const a = window.__check;
       await window.__charTexturesMgr.swapForTool(a.anim.ch.meshes, sharp);
-      const p = a.root.getAbsolutePosition();
-      const yaw = a.root.rotation.y;
+      // The body put in front of the camera, facing it, `d` m away (the game's frame is stopped: nothing moves it back).
       const cam = v.scene.activeCamera;
-      // In front of the body, at chest height, looking at it (the camera's parent cleared: the view root follows the player).
-      cam.parent = null;
-      cam.position.set(p.x + Math.sin(yaw) * d, p.y + 1.3, p.z + Math.cos(yaw) * d);
-      cam.setTarget(new cam.position.constructor(p.x, p.y + 1.1, p.z));
+      const eye = cam.globalPosition;
+      const f = cam.getForwardRay(1).direction;
+      const len = Math.hypot(f.x, f.z) || 1;
+      a.root.position.set(eye.x + (f.x / len) * d, eye.y - 1.25, eye.z + (f.z / len) * d);
+      a.root.rotation.y = Math.atan2(-f.x, -f.z);
+      a.root.computeWorldMatrix(true);
       // The same frame drawn a few times (cascades and caches settle).
       for (let i = 0; i < 3; i++) v.scene.render();
+      // Where the body is on the screen (its meshes' boxes, projected), in CSS pixels.
+      const engine = v.scene.getEngine();
+      const w = engine.getRenderWidth();
+      const h = engine.getRenderHeight();
+      const { min, max } = a.anim.ch.root.getHierarchyBoundingVectors(true);
+      const V = min.constructor;
+      const vp = cam.viewport.toGlobal(w, h);
+      const tm = v.scene.getTransformMatrix();
+      let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+      for (const x of [min.x, max.x]) for (const y of [min.y, max.y]) for (const z of [min.z, max.z]) {
+        const q = V.Project(new V(x, y, z), a.root.getWorldMatrix().constructor.Identity(), tm, vp);
+        x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x); y0 = Math.min(y0, q.y); y1 = Math.max(y1, q.y);
+      }
+      const k = window.innerWidth / w;
+      return { x0: x0 * k, y0: y0 * k, x1: x1 * k, y1: y1 * k };
     },
     { d, sharp },
   );
-  return page.screenshot({ type: 'png' });
+  const png = await page.screenshot({ type: 'png' });
+  return { png, rect: lastRect };
 };
+let lastRect = null;
 
 const { PNG } = await import('pngjs').catch(() => ({ PNG: null }));
 const rows = [];
 for (const d of DISTS) {
-  const low = await shot(d, false);
-  const hi = await shot(d, true);
+  const { png: low, rect } = await shot(d, false);
+  const { png: hi } = await shot(d, true);
   let changed = null;
   let maxDiff = null;
   if (PNG) {
@@ -102,7 +125,11 @@ for (const d of DISTS) {
     const b = PNG.sync.read(hi);
     changed = 0;
     maxDiff = 0;
-    for (let i = 0; i < a.data.length; i += 4) {
+    // Only within the body's box on the screen (device pixels).
+    const x0 = Math.max(0, Math.floor(rect.x0 * DSF)), x1 = Math.min(a.width, Math.ceil(rect.x1 * DSF));
+    const y0 = Math.max(0, Math.floor(rect.y0 * DSF)), y1 = Math.min(a.height, Math.ceil(rect.y1 * DSF));
+    for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+      const i = (y * a.width + x) * 4;
       const m = Math.max(Math.abs(a.data[i] - b.data[i]), Math.abs(a.data[i + 1] - b.data[i + 1]), Math.abs(a.data[i + 2] - b.data[i + 2]));
       if (m > 2) changed++;
       if (m > maxDiff) maxDiff = m;
@@ -114,7 +141,7 @@ for (const d of DISTS) {
     writeFileSync(`${SHOTS}/chartex-${d}m-2048.png`, hi);
   }
   rows.push({ d, changed, maxDiff });
-  console.log(`${d} m: pixels changed (more than 2 levels) ${changed}, largest change ${maxDiff}`);
+  console.log(`${d} m: body ${Math.round((rect.y1 - rect.y0) * DSF)} px tall; pixels changed (more than 2 levels) ${changed}, largest change ${maxDiff}`);
 }
 await browser.close();
 stop();

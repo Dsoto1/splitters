@@ -21,7 +21,7 @@ import { BOX_SLACK, ShadowCache, isStaticCaster, snapAcrossLight } from './shado
 import { perfOn } from './perfSwitches.ts';
 import { highEffects, isRenderTargetFailure, thisDevice, type HighEffects } from './deviceBudget.ts';
 import { keepStillCasterBounds, stillCaster } from './shadowBounds.ts';
-import { SMALL_REACH_IN, castsInLayer, smallCasts } from './shadowCasters.ts';
+import { SMALL_REACH_IN, castsAtDepth, castsInLayer, shadowReach, smallCasts } from './shadowCasters.ts';
 
 export * from './graphicsSettings.ts';
 
@@ -138,6 +138,9 @@ export class Atmosphere {
     const split = { list: null as readonly AbstractMesh[] | null, length: -1, frame: -1, still: [] as AbstractMesh[], moving: [] as AbstractMesh[], at: new Vector3(Number.NaN, 0, 0), near: [] as AbstractMesh[], nearMoving: [] as AbstractMesh[] };
     // `casterbounds`: the cascades' depth range from the casters' box, the still casters' part kept (shadowCasters.ts).
     if (csm && perfOn('casterbounds')) keepStillCasterBounds(csm, scene);
+    // `cascadedepth` (Performance round 5): the camera's place and direction and the light's height, once a frame.
+    const byDepth = perfOn('cascadedepth');
+    const view = { frame: -1, eye: new Vector3(), fwd: new Vector3(), ahead: new Vector3(0, 0, 1), lightY: -1 };
     if (map) {
       map.getCustomRenderList = (pass, list, length) => {
         if (!list) return null;
@@ -250,6 +253,25 @@ export class Atmosphere {
         Vector3.TransformCoordinatesToRef(b.centerWorld, toMap, at);
         const r = b.radiusWorld;
         if (Math.abs(at.x) - r * square.kx > 1 || Math.abs(at.y) - r * square.ky > 1) return false;
+        // `cascadedepth`: a moving caster (a character, a held gun, a door) is left out of a cascade the picture reads
+        // only beyond where its shadow can land (shadowCasters.ts castsAtDepth); still ones keep the cache's whole square.
+        if (csm && layer > 0 && byDepth && !(cache ? cache.isStatic(m) : isStaticCaster(m))) {
+          if (view.frame !== frame) {
+            view.frame = frame;
+            this.camera.getDirectionToRef(view.ahead, view.fwd);
+            view.eye.copyFrom(this.camera.globalPosition);
+            const dir = this.shadowDir ?? sun.direction;
+            view.lightY = dir.y / (dir.length() || 1);
+          }
+          const z = (csm as unknown as { _viewSpaceFrustumsZ?: number[]; _frustumLengths?: number[] });
+          const far = z._viewSpaceFrustumsZ?.[layer - 1];
+          const len = z._frustumLengths?.[layer - 1];
+          if (far !== undefined && len !== undefined) {
+            const c = b.centerWorld;
+            const depth = (c.x - view.eye.x) * view.fwd.x + (c.y - view.eye.y) * view.fwd.y + (c.z - view.eye.z) * view.fwd.z;
+            if (!castsAtDepth(depth, r, shadowReach(r, view.lightY), far, len, csm.cascadeBlendPercentage)) return false;
+          }
+        }
         this.casterCount++;
         return true;
       };
