@@ -8,6 +8,8 @@
 //   TIMES_JSON=<file>    the numbers as JSON
 //   TIMES_QUERY=<query>  more of the page's query (`&perfoff=navend`: the check's worker kept, as before phase 0)
 //   TIMES_PORT / TIMES_URL / CHROMIUM   as tools/perf/editor-edit.mjs
+//   TIMES_MAX_EDIT_MS / TIMES_MAX_TEST_MS  the CI gates (`pnpm perf:mapmaker`): fail when the Build tool edit's refresh
+//                        (median) or Test's match ready takes longer
 //
 // The last line is `MAPMAKER_TIMES map=… edit_ms=… edit_setmap_ms=… move_ms=… build_room_ms=… build_edit_ms=… build_edit_refresh_ms=… test_ready_ms=… test_loading_gone_ms=…
 // nav_check_ms=… browser_peak_mb=… browser_after_check_mb=…`. Software rendering here: the times are this machine's, compare runs on one machine.
@@ -155,7 +157,8 @@ try {
     const ed = window.__editor;
     const p = ed.doc.setPieces[ed.doc.setPieces.length - 1];
     ed.run('Move', { kind: 'updateSetPieces', before: [p], after: [{ ...p, x: p.x + (i % 2 ? -1 : 1) }] });
-  });
+  }, ROUNDS + (ROUNDS % 2));
+  // (An even number of moves, there and back: the piece ends where it was, not overlapping its neighbour for the Test.)
   // (c) The Build tool (MapMaker phase 1): a one-bay room on open ground, then an opening on it changed (window, door,
   // …): each re-derives the one building and expands it (the phase 1 gate: 100 ms an edit on St. Jasper's).
   const spot = await page.evaluate(() => {
@@ -195,8 +198,17 @@ try {
   const heapAfterEdits = await heap();
   console.log(`  page heap ${heapBeforeEdits} → ${heapAfterEdits} MB over the edits`);
 
-  // (b) Test start: pressing Test (3 bots) to the match ready (`TEST ready`) and to the loading screen gone.
-  await page.waitForFunction(() => !window.__editor.checks.navRunning, null, { timeout: 600000, polling: 250 });
+  // (b) Test start: pressing Test (3 bots) to the match ready (`TEST ready`) and to the loading screen gone, once the
+  // checks of the map as edited are done (the navigation check's navmesh is what Test takes: before it is back, the
+  // match builds its own, 4-5 s more on this map).
+  await page.evaluate(() => {
+    window.__navBefore = window.__editor.checks.prebuilt;
+  });
+  await page.waitForFunction(() => !window.__editor.checks.stale, null, { timeout: 600000, polling: 250 });
+  // (A map with errors gets no navigation check: said below. At most two minutes more for a check that never comes.)
+  await page
+    .waitForFunction(() => window.__editor.checks.allIssues().some((i) => i.severity === 'error') || (window.__editor.checks.prebuilt !== window.__navBefore && !window.__editor.checks.navRunning), null, { timeout: 120000, polling: 250 })
+    .catch(() => console.log('  (no navigation check came back for the map as edited)'));
   await sleep(1500);
   await page.evaluate(() => {
     const f = (window.__startFrames = { loadingOff: 0 });
@@ -207,6 +219,12 @@ try {
     };
     requestAnimationFrame(tick);
   });
+  // (A Test refuses a map with errors: say which, rather than wait for a match that never starts.)
+  const blocking = await page.evaluate(() => window.__editor.checks.allIssues().filter((i) => i.severity === 'error').map((i) => i.message));
+  if (blocking.length) throw new Error(`the map has errors, so Test won't start: ${blocking.join('; ')}`);
+  // (What the match said while it started: whether it took the check's navmesh, and what it waited on.)
+  const said = [];
+  page.on('console', (m) => said.push(m.text()));
   const t0 = await page.evaluate(() => {
     const t = performance.now();
     document.getElementById('ed-bots').value = '3';
@@ -216,10 +234,22 @@ try {
   await page.waitForFunction(() => window.__testStartMs && window.__startFrames.loadingOff, null, { timeout: 300000 });
   const start = await page.evaluate((t0) => ({ readyMs: Math.round(window.__testStartMs), loadingGoneMs: Math.round(window.__startFrames.loadingOff - t0) }), t0);
   console.log(`  Test start: match ready ${start.readyMs} ms, loading screen gone ${start.loadingGoneMs} ms`);
+  for (const line of said.filter((t) => /nav|TEST|ready|took|ms/i.test(t)).slice(0, 20)) console.log(`    ${line.slice(0, 200)}`);
   await browser.close();
 
   const out = { map: MAP, openMs, navCheckMs: navMs, navBuild: build, browserPeakMB: peak, browserAfterCheckMB: settled, heapMB: { afterCheck: heapAfterCheck, beforeEdits: heapBeforeEdits, afterEdits: heapAfterEdits }, wallEdit, moveEdit, roomEdit, openingEdit, testStart: start };
   if (process.env.TIMES_JSON) writeFileSync(process.env.TIMES_JSON, JSON.stringify(out, null, 1));
+  // The CI gates (MapMaker phase 1, `pnpm perf:mapmaker`): a Build tool edit on the map (an opening on a building: the
+  // one building derived again and the editor's refresh after it, the median of the rounds) and Test's match ready.
+  const fails = [];
+  const maxEdit = Number(process.env.TIMES_MAX_EDIT_MS ?? 0);
+  if (maxEdit && !(openingEdit && openingEdit.refreshMs <= maxEdit)) fails.push(`a Build tool edit took ${openingEdit?.refreshMs ?? '(not measured)'} ms (at most ${maxEdit})`);
+  const maxTest = Number(process.env.TIMES_MAX_TEST_MS ?? 0);
+  if (maxTest && !(start.readyMs <= maxTest)) fails.push(`Test was ready in ${start.readyMs} ms (at most ${maxTest})`);
+  if (fails.length) {
+    console.log(`MAPMAKER_TIMES_FAILED ${fails.join('; ')}`);
+    process.exitCode = 1;
+  } else if (maxEdit || maxTest) console.log(`MAPMAKER_TIMES_OK edit within ${maxEdit || '-'} ms, Test within ${maxTest || '-'} ms`);
   console.log(`MAPMAKER_TIMES map=${JSON.stringify(MAP)} edit_ms=${wallEdit.refreshMs} edit_setmap_ms=${wallEdit.setMapMs} move_ms=${moveEdit.refreshMs} build_room_ms=${roomEdit?.wallMs ?? 'na'} build_edit_ms=${openingEdit?.wallMs ?? 'na'} build_edit_refresh_ms=${openingEdit?.refreshMs ?? 'na'} test_ready_ms=${start.readyMs} test_loading_gone_ms=${start.loadingGoneMs} nav_check_ms=${navMs} browser_peak_mb=${peak} browser_after_check_mb=${settled}`);
 } finally {
   stop();

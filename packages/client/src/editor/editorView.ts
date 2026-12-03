@@ -425,7 +425,7 @@ export class EditorView {
     // After an edit only the boxes near it are clipped again (facesUpdate.ts: on St. John's, 2,500 blocks, the whole
     // pass took a third of a second per edit), and where no drawn box changed (a prop moved) the meshes stay.
     this.faceCache = updateVisibleFaces(this.faceCache, drawn);
-    if (restyled || this.faceCache.changed) this.buildLevelMeshes(visible, drawn, this.faceCache.faces, onLevel);
+    if (restyled || this.faceCache.changed) this.buildLevelMeshes(visible, drawn, this.faceCache, onLevel, restyled);
     // The ground as played (what loadMap plays, settle.ts withGroundAsPlayed): the paths laid in (paths.ts) and the
     // terrain kept under every floor (terrainUnderFloors), worked out after every edit from the document's own ground,
     // which only sculpting changes: a path or a floor that moves takes its dip with it, and the ground comes back.
@@ -507,7 +507,12 @@ export class EditorView {
   private readonly surfaceKeys = new WeakMap<TilePlacement, string>();
   private faceCache: FaceCache | null = null;
 
-  private buildLevelMeshes(visible: MapDocument, drawn: readonly WorldBox[], faces: readonly RenderFace[], onLevel: (b: WorldBox) => boolean): void {
+  private buildLevelMeshes(visible: MapDocument, drawn: readonly WorldBox[], cache: FaceCache, onLevel: (b: WorldBox) => boolean, restyled: boolean): void {
+    // After an edit (styled the same, only the boxes near it clipped again): only the meshes holding a face it took
+    // away or added are built again (MapStyler.patchBoxes; MapMaker phase 1 step 2). A face taken away is in the set
+    // whose styler drew it.
+    if (!restyled && !cache.full && cache.removed && cache.added && this.patchLevelMeshes(visible, drawn, cache.removed, cache.added, onLevel)) return;
+    const faces = cache.faces;
     // (Which level each box is on, once a box: a box has several faces.)
     const on = new Int8Array(drawn.length).fill(-1);
     const mine = (f: RenderFace) => {
@@ -522,6 +527,28 @@ export class EditorView {
     this.dimMeshes = this.dimStyler.buildBoxes(visible, drawn, 'edmapdim', dim, this.builtStyle);
     for (const m of this.dimMeshes) m.visibility = 0.4;
     this.applyTileLayer();
+  }
+
+  private patchLevelMeshes(visible: MapDocument, drawn: readonly WorldBox[], removed: readonly RenderFace[], added: readonly RenderFace[], onLevel: (b: WorldBox) => boolean): boolean {
+    const litGone: RenderFace[] = [];
+    const dimGone: RenderFace[] = [];
+    for (const f of removed) {
+      if (this.styler.drew(f.corners)) litGone.push(f);
+      else if (this.dimStyler.drew(f.corners)) dimGone.push(f);
+      else return false;
+    }
+    const litNew: RenderFace[] = [];
+    const dimNew: RenderFace[] = [];
+    for (const f of added) (onLevel(drawn[f.box]!) ? litNew : dimNew).push(f);
+    const lit = this.styler.patchBoxes(visible, drawn, 'edmap', litGone, litNew, this.builtStyle);
+    if (!lit) return false;
+    this.mapMeshes = lit;
+    const dim = this.dimStyler.patchBoxes(visible, drawn, 'edmapdim', dimGone, dimNew, this.builtStyle);
+    if (!dim) return false;
+    this.dimMeshes = dim;
+    for (const m of this.dimMeshes) m.visibility = 0.4;
+    this.applyTileLayer();
+    return true;
   }
 
   /** The ground as drawn (paths laid in, kept under floors), or null on a map with no terrain. */

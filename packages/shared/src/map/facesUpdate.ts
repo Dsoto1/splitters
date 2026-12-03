@@ -20,6 +20,13 @@ export interface FaceCache {
   full: boolean;
   /** The faces differ from the list before's (false: only what draws nothing changed, or the boxes' order in the list). */
   changed: boolean;
+  /**
+   * After a partial update: the faces of the list before that are no longer drawn (those of the boxes clipped again
+   * and of the boxes gone) and the faces drawn in their place. Every other face is the very object it was (or a copy
+   * under a new box index, with the same `corners`). Undefined after a full pass.
+   */
+  removed?: RenderFace[];
+  added?: RenderFace[];
 }
 
 /** Touching, with room for visibleFaces' own tolerances (seams, slivers). */
@@ -125,7 +132,7 @@ export function updateVisibleFaces(prev: FaceCache | null, boxes: readonly World
     // Nothing drawn changed (a prop moved, a spawn was added): the same faces, under the boxes' new indices.
     const faces: RenderFace[] = [];
     for (let i = 0; i < boxes.length; i++) if (from[i]! >= 0) for (const k of prev.byBox[from[i]!]!) faces.push(from[i] === i ? prev.faces[k]! : { ...prev.faces[k]!, box: i });
-    return { boxes, faces, byBox: index(faces, boxes.length), redone: 0, full: false, changed: false };
+    return { boxes, faces, byBox: index(faces, boxes.length), redone: 0, full: false, changed: false, removed: [], added: [] };
   }
   const changed: Aabb[] = [...fresh.map((i) => worldBounds(boxes[i]!)), ...gone.map((j) => worldBounds(prev.boxes[j]!))];
   // (Everything that changed inside one box, to pass over the boxes far from it at once: most of a big map.)
@@ -170,10 +177,21 @@ export function updateVisibleFaces(prev: FaceCache | null, boxes: readonly World
   const turned = partBoxes.some((b) => isDrawnBox(b) && (b.yaw || b.pitch || b.roll));
   const clipped = visibleFaces(partBoxes, (k) => again[part[k]!] === 1, turned ? faceFrames(boxes) : undefined);
   const faces: RenderFace[] = [];
+  const removed: RenderFace[] = [];
+  for (const j of gone) for (const k of prev.byBox[j]!) removed.push(prev.faces[k]!);
   for (let i = 0; i < boxes.length; i++) {
-    if (again[i] || from[i]! < 0) continue;
+    if (from[i]! < 0) continue;
+    if (again[i]) {
+      for (const k of prev.byBox[from[i]!]!) removed.push(prev.faces[k]!);
+      continue;
+    }
     for (const k of prev.byBox[from[i]!]!) faces.push(from[i] === i ? prev.faces[k]! : { ...prev.faces[k]!, box: i });
   }
-  for (const f of clipped) faces.push({ ...f, box: part[f.box]! });
-  return { boxes, faces, byBox: index(faces, boxes.length), redone: redo.length, full: false, changed: true };
+  const added: RenderFace[] = [];
+  for (const f of clipped) {
+    const g = { ...f, box: part[f.box]! };
+    faces.push(g);
+    added.push(g);
+  }
+  return { boxes, faces, byBox: index(faces, boxes.length), redone: redo.length, full: false, changed: true, removed, added };
 }

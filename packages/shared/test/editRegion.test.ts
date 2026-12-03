@@ -72,4 +72,16 @@ describe('an edit to one set piece', () => {
     const sig = (fs: { box: number; corners: number[][] }[]) => fs.map((f) => `${f.box}:${f.corners.map((p) => p.map((v) => v.toFixed(3)).join(',')).join(';')}`).sort();
     expect(sig(cache.faces)).toEqual(sig(visibleFaces(boxesB)));
   });
+
+  it('the faces taken away and added turn the faces before into the faces after', () => {
+    const first = updateVisibleFaces(null, buildMapGeometry(a));
+    const cache = updateVisibleFaces(first, buildMapGeometry(b));
+    expect(cache.removed!.length).toBeGreaterThan(0);
+    expect(cache.added!.length).toBeGreaterThan(0);
+    const gone = new Set(cache.removed!.map((f) => f.corners));
+    const kept = first.faces.filter((f) => !gone.has(f.corners)).map((f) => f.corners);
+    const after = new Set(cache.faces.map((f) => f.corners));
+    expect(new Set([...kept, ...cache.added!.map((f) => f.corners)])).toEqual(after);
+    expect(kept.length + cache.added!.length).toBe(cache.faces.length);
+  });
 });
