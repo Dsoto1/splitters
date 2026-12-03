@@ -257,11 +257,13 @@ undo/redo, eight opening styles and two on a bay corner, an inside wall and arch
 slit and half wall up there, a bay erased, a Floor and a ladder room, the Building and bay inspectors, Save as set
 piece, a turned copy, Test from here inside it, and three more Tests for pictures).
 
-**Perf (St. Jasper's, this machine's software GL, `node tools/perf/mapmaker-times.mjs`, which now times two Build tool
-edits).** The Build tool's own work for an edit (derive one building, its command, the layout check) is 10–16 ms
-(the unit gate). The editor's refresh after it was 525 ms (`view.setMap` 489 ms), the same as any edit on this map
-(a set piece's breakable walls 468 ms, a 1 m move 601 ms): 197 ms of it regrew every plant on the map, now kept (see
-Plants above); the rest is the level meshes (86 ms), every entity placed again (85 ms; doors and props re-bedded) and
-the frame after. **The 100 ms browser gate needs the editor to redraw only the changed piece** (the 11-29 doc's fix
-3: level meshes per piece, entities and the prop bedding kept): phase 1's second step, with the CI gate. Test: the
-match ready in 4.6–7.5 s here (phase 0a's 4.6 s; the 7.5 s under a profiler).
+**Perf (St. Jasper's, this machine's software GL; `node tools/perf/mapmaker-times.mjs` now also times two Build tool
+edits: a one-bay room and an opening on it).** The Build tool's own work for an edit (derive one building, its
+command, the layout check) is 8–16 ms; the unit test holds it under 100 ms on a 60-building map. The editor's refresh
+after it was 525 ms (`view.setMap` 489 ms), as for any edit on this map (a set piece's breakable walls 468 ms, a 1 m
+move 601 ms). Two fixes in this step, for every edit: the ground as played is no longer worked out again when the
+tunnels' cuts are unchanged (set pieces gave the tiles a new list each edit), and the plants regrow only when a piece's
+outline changes: about 200 ms of the 525 were the whole map's plants regrown. **Now about 330 ms (setMap 300 ms)**: the
+level meshes rebuilt (95 ms) and every entity placed and re-bedded again (94 ms) are most of it. **The 100 ms browser
+gate needs the editor to redraw only the changed piece** (the 11-29 doc's fix 3): that is step 2 of phase 1, with the
+CI gate. **Test:** the match ready in 3.9 s after Build tool edits (phase 0a: 4.6 s), within the 5 s gate.
