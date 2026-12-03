@@ -339,7 +339,7 @@ describe('an opening on a wall cut back at a corner', () => {
     const walls = map.entities.filter((e): e is Extract<typeof e, { kind: 'block' }> => e.kind === 'block' && e.size[1] >= 3 && Math.min(e.size[0], e.size[2]) <= 0.6);
     const arched = walls.filter((e) => e.doorways?.length);
     expect(arched.map((e) => e.doorways![0]!.style).sort()).toEqual(['arch_round', 'door_arched']);
-    const along = (e: { size: readonly number[] }) => (e.size[0] >= e.size[2] ? 'x' : 'z');
+    const along = (e: { size: readonly [number, number, number] }) => (e.size[0] >= e.size[2] ? 'x' : 'z');
     const boxes = buildMapDecor(map);
     for (const e of arched) {
       const trim = boxes.filter((b) => b.sourceId === e.id);
