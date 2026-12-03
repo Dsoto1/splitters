@@ -6690,12 +6690,32 @@ async function offlineFlow(browser) {
   await page.selectOption('#opt-camera-shake', 'full');
   check(combatDefault.aim === 'hold' && combatDefault.shake === 'full' && combatSaved.aim === 'toggle' && combatSaved.shake === 'reduced' && vibration.row === vibration.can, `Accessibility: Aim (hold) and Camera shake (full) save; Controller vibration shows only where the browser can rumble (${JSON.stringify({ combatDefault, combatSaved, vibration })})`);
   await page.keyboard.press('Escape');
-  // The main menu: a Characters item (Character Select, and Back returns here: the owner wanted it kept) beside the
-  // Profile entry (top right), which shows your character, name and account state and opens Profile (Change character
-  // opens Character Select too). Sign-in lives there, not in the bottom bar.
+  // The main menu in three groups (owner, 2026-12-01: "Play make collect"): Play (Play, Story, Quick Play, Local,
+  // Online), Make (MapMaker), Collect (Characters, Armory: Character Select, and Back returns here). Options and Profile
+  // are icon buttons in the top corner (Profile names your account's state); sign-in lives there, not in the bottom bar.
   const navIds = await page.$$eval('#menu .nav button', (bs) => bs.map((b) => b.id));
-  const badge = await page.evaluate(() => ({ text: document.querySelector('#profile-badge')?.textContent ?? '', footer: !!document.querySelector('.menu-footer #sign-in, .menu-footer #profile-link, .menu-footer .menu-links') }));
-  check(navIds.join() === 'nav-go,nav-story,nav-quick,nav-play,nav-online,nav-mapmaker,nav-characters,nav-armory,nav-options' && /Profile/.test(badge.text) && /Guest/i.test(badge.text) && !badge.footer, `the main menu is Play, Story, Quick Play, Local, Online, then MapMaker, Characters, Armory, Options, beside the Profile entry, and sign-in leaves the bottom bar (${navIds.join(', ')}; "${badge.text}")`);
+  const navGroups = await page.$$eval('#menu .nav .nav-group', (gs) => gs.map((g) => `${g.querySelector('.nav-head')?.textContent}:${[...g.querySelectorAll('button')].map((b) => b.id.replace('nav-', '')).join('+')}`));
+  const badge = await page.evaluate(() => ({ text: document.querySelector('#profile-badge')?.getAttribute('aria-label') ?? '', corner: [...document.querySelectorAll('.profile-entry button')].map((b) => b.id).join(), footer: !!document.querySelector('.menu-footer #sign-in, .menu-footer #profile-link, .menu-footer .menu-links') }));
+  check(navIds.join() === 'nav-go,nav-story,nav-quick,nav-play,nav-online,nav-mapmaker,nav-characters,nav-armory' && navGroups.join() === 'Play:go+story+quick+play+online,Make:mapmaker,Collect:characters+armory' && /profile-badge,nav-options$/.test(badge.corner) && /Profile/.test(badge.text) && /Guest/i.test(badge.text) && !badge.footer, `the main menu is Play (Play, Story, Quick Play, Local, Online), Make (MapMaker), Collect (Characters, Armory), with Profile and Options in the top corner, and sign-in leaves the bottom bar (${navGroups.join(' | ')}; corner ${badge.corner}; "${badge.text}")`);
+  // The keyboard: Down walks every entry across the groups; E / Q jump to the next / previous group's first entry; O opens Options.
+  const onNow = () => page.evaluate(() => document.querySelector('#menu .nav button.on')?.id);
+  const walked = [await onNow()];
+  for (let i = 0; i < navIds.length; i++) {
+    await page.keyboard.press('ArrowDown');
+    walked.push(await onNow());
+  }
+  const jumps = [];
+  for (const k of ['e', 'e', 'e', 'q']) {
+    await page.keyboard.press(k);
+    jumps.push(await onNow());
+  }
+  check(walked.join() === [...navIds, navIds[0]].join() && jumps.join() === 'nav-mapmaker,nav-characters,nav-go,nav-characters', `the keyboard walks the menu across its groups and E / Q jump between Play, Make and Collect (${walked.join(', ')}; ${jumps.join(', ')})`);
+  await page.keyboard.press('o');
+  const optionsByKey = await page.waitForSelector('.opt-nav', { timeout: T(5000) }).then(() => true, () => false);
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('#nav-go', { timeout: T(10000) });
+  const backOn = await onNow();
+  check(optionsByKey && backOn === 'nav-characters', `O opens Options from the main menu and Esc comes back to the entry it left (${optionsByKey}, ${backOn})`);
   // Hovering any entry keeps every entry readable (fix batch 2026-12-01: the lower group's quiet background outranked
   // the highlight's, so MapMaker, Characters, Armory and Options went dark text on dark under the mouse), and on a short
   // window Options stays above the bottom bar.
@@ -6717,13 +6737,16 @@ async function offlineFlow(browser) {
     for (const n of await navLook()) if (!n.readable || !n.onTop || !n.above) navBad.push(`${id}: ${JSON.stringify(n)}`);
   }
   const fullSize = page.viewportSize();
-  for (const size of [{ width: 1024, height: 600 }, { width: 1280, height: 540 }]) {
+  for (const size of [{ width: 1024, height: 600 }, { width: 1280, height: 540 }, { width: 1280, height: 720 }, { width: 2560, height: 1080 }]) {
     await page.setViewportSize(size);
-    await page.hover('#nav-options');
+    await page.hover('#nav-armory');
     for (const n of await navLook()) if (!n.readable || !n.onTop || !n.above) navBad.push(`${size.width}x${size.height} ${n.id}: ${JSON.stringify(n)}`);
+    // Options and Profile, in the corner, in view on every window size.
+    const corner = await page.evaluate(() => ['#nav-options', '#profile-badge'].filter((q) => { const r = document.querySelector(q)?.getBoundingClientRect(); return !r || !(r.width > 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight); }));
+    if (corner.length) navBad.push(`${size.width}x${size.height} out of view: ${corner.join(', ')}`);
   }
   await page.setViewportSize(fullSize);
-  check(navBad.length === 0, `hovering each main menu entry keeps every entry readable, on top and above the bottom bar, short windows too (${navBad.join('; ') || 'all fine'})`);
+  check(navBad.length === 0, `hovering each main menu entry keeps every entry readable, on top and above the bottom bar, short windows too, with Options and Profile in view (${navBad.join('; ') || 'all fine'})`);
   await page.click('#nav-characters');
   await page.waitForSelector('.char-grid', { timeout: T(10000) }).catch(() => {});
   const charsOpen = await page.isVisible('.char-grid');
@@ -16524,8 +16547,20 @@ async function padsetupFlow(browser) {
   };
   const B = { a: 0, b: 1, x: 2, y: 3, lb: 4, rb: 5, lt: 6, rt: 7, start: 9, up: 12, down: 13, left: 14, right: 15 };
   const focus = () => page.evaluate(() => { const f = document.activeElement; return { id: f?.id ?? '', map: f?.closest('.map-card')?.dataset.map ?? null, cls: f?.className ?? '' }; });
-  // Main menu → Play, with the pad alone.
   const navAt = () => page.evaluate(() => document.querySelector('.nav .on')?.id);
+  // The main menu's groups with the pad: RB / LB jump to the next / previous group's first entry (Play, Make, Collect),
+  // Menu opens Options from the corner and B comes back.
+  const padJumps = [];
+  for (const b of [B.rb, B.rb, B.lb, B.lb]) {
+    await press(b);
+    padJumps.push(await navAt());
+  }
+  await press(B.start);
+  const padOptions = await page.waitForSelector('.opt-nav', { timeout: T(5000) }).then(() => true, () => false);
+  await press(B.b);
+  const padBack = await page.waitForSelector('#nav-go', { timeout: T(5000) }).then(() => true, () => false);
+  check(padJumps.join() === 'nav-mapmaker,nav-characters,nav-mapmaker,nav-go' && padOptions && padBack, `the pad's RB / LB jump between the main menu's groups, Menu opens Options and B comes back (${padJumps.join(', ')}; ${padOptions}, ${padBack})`);
+  // Main menu → Play, with the pad alone.
   for (let i = 0; i < 6 && (await navAt()) !== 'nav-play'; i++) await press(B.down);
   await press(B.a);
   const opened = await page.waitForFunction(() => document.querySelectorAll('#map-cards .map-card').length > 20, null, { timeout: T(30000) }).then(() => true, () => false);

@@ -172,9 +172,9 @@ import { PAD, glyphs, onPadPress, onPadScroll } from '../inputMode.ts';
 import { nextInDirection, type Dir } from './padNav.ts';
 import { BOT_SET_PRESETS, PLAYLISTS } from '../playlists.ts';
 import { joinParty, lastJoin, parseInvite } from '../game/party.ts';
-import { MODE_SHORT, modeIcon } from './modeIcons.ts';
+import { MODE_SHORT, lineIcon, modeIcon } from './modeIcons.ts';
 import { QUICK_MODES, loadQuickPrefs, pickQuickMap, quickSetup, saveQuickPrefs, type QuickMode } from './quickPlay.ts';
-import { storyScreen } from './storyScreen.ts';
+import type { StoryScreenOptions } from './storyScreen.ts';
 import { characterUnlocked, startingCharacters, unlockHint, unlockState, vacantCollectionPlaces, type UnlockKind } from '@tiletrigger/shared';
 import { storyStageSetup } from '../campaign/storyMatch.ts';
 import { CAMPAIGN, hostLockReason, myStoryProgress, syncStoryProgress } from '../campaign/storyProgress.ts';
@@ -368,6 +368,12 @@ export interface FrontEndHooks {
   playPractice(weapon?: string): void;
 }
 
+/** The main menu's groups (FrontEnd.navItems). */
+type NavGroup = 'play' | 'make' | 'collect';
+
+/** Options' cog, a small line icon (24 × 24, the text colour). Our own drawing. */
+const COG = 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z M10.3 3h3.4l.5 2.4 1.7.9 2.3-.9 1.7 2.9-1.8 1.6v2.2l1.8 1.6-1.7 2.9-2.3-.9-1.7.9-.5 2.4h-3.4l-.5-2.4-1.7-.9-2.3.9-1.7-2.9 1.8-1.6v-2.2L3.9 8.3l1.7-2.9 2.3.9 1.7-.9Z';
+
 type ScreenId = 'home' | 'story' | 'play' | 'characters' | 'online' | 'options' | 'profile' | 'armory';
 /** Profile's career tabs (player profiles, Phase 3). */
 type CareerTab = 'overview' | 'modes' | 'weapons' | 'history';
@@ -483,6 +489,19 @@ function storage(key: string, value?: string): string | null {
  */
 let controlsMod: typeof import('./controlsPage.ts') | null = null;
 const warmControls = () => import('./controlsPage.ts').then((m) => (controlsMod = m));
+/**
+ * Story's Operations Database (storyScreen.ts) is its own chunk too, out of the menu's first JS (made room for the
+ * main menu's groups, 2026-12-03): fetched with the Controls list shortly after the menu opens; until then Story
+ * shows its head and fills in place.
+ */
+let storyMod: typeof import('./storyScreen.ts') | null = null;
+const warmStory = () => import('./storyScreen.ts').then((m) => (storyMod = m));
+function storyPage(o: StoryScreenOptions): HTMLElement {
+  if (storyMod) return storyMod.storyScreen(o);
+  const page = el('div', { class: 'screen story' }, o.head, el('p', { class: 'hint', textContent: 'Loading…' }));
+  void warmStory().then((m) => page.isConnected && page.replaceWith(m.storyScreen(o)), () => page.isConnected && page.lastElementChild?.replaceWith(el('p', { class: 'hint', textContent: 'This screen did not load: check your connection and try again.' })));
+  return page;
+}
 function controlsList(): HTMLElement {
   if (controlsMod) return controlsMod.controlsPage();
   // (Filled in place, shown or not: Options builds every tab's rows at once and shows one.)
@@ -637,7 +656,7 @@ export class FrontEnd {
     });
     // Render every character's portrait in the background while the menu is up, so Character Select opens ready.
     setTimeout(() => void this.warmPortraits(), 1500);
-    setTimeout(() => void warmControls().catch(() => undefined), 500);
+    setTimeout(() => void warmControls().then(warmStory).catch(() => undefined), 500);
   }
 
   /** Every built-in look with a portrait (tools/content/capture-portraits.mjs renders these for the site). */
@@ -737,9 +756,10 @@ export class FrontEnd {
     let acts: HTMLElement[] = [];
     switch (screen) {
       case 'home':
-        moves = [hint(glyphs('↑↓', '✛'), 'Navigate')];
+        moves = [hint(glyphs('↑↓', '✛'), 'Navigate'), hintButton('hint-cycle', [...glyphs(prev, 'LB'), ...glyphs(next, 'RB')], 'Group', `Next group: Play, Make, Collect (${prev} / ${next}, controller LB / RB)`, () => this.stepNavGroup(1))];
         acts = [
           hintButton('hint-profile', glyphs('P', 'Y', 'y'), 'Profile', 'Your profile: character, name and sign-in (P, controller Y)', () => this.go('profile')),
+          hintButton('hint-options', glyphs('O', '☰'), 'Options', 'Options (O, controller Menu)', () => this.go('options')),
           main('Select', 'Open the highlighted item (Enter, controller A)', () => this.navItems[this.navIndex]!.act()),
         ];
         break;
@@ -835,6 +855,8 @@ export class FrontEnd {
       this.go('options');
     } else if (this.screen === 'characters') {
       this.stepSection(dir);
+    } else if (this.screen === 'home') {
+      if (!this.quickOpen) this.stepNavGroup(dir);
     } else this.armory?.cycle(dir);
   }
 
@@ -1025,6 +1047,7 @@ export class FrontEnd {
     if (top) return;
     if (button === PAD.lb || button === PAD.rb) return this.cycle(button === PAD.rb ? 1 : -1);
     if (this.screen === 'home' && button === PAD.y) return this.go('profile');
+    if (this.screen === 'home' && button === PAD.start) return this.go('options');
     if (this.screen === 'profile' && button === PAD.y) return this.go('characters');
     if (this.screen === 'play' && button === PAD.start) return this.start();
   }
@@ -1068,22 +1091,46 @@ export class FrontEnd {
 
   // ---------------------------------------------------------------- home
 
-  // The ways to play first (owner, 2026-11-25: Story · Quick Play · Local · Online), then the rest below them.
-  private readonly navItems: { id: string; label: string; act: () => void; minor?: boolean }[] = [
+  /**
+   * The main menu in three groups (owner, 2026-12-01: "Play make collect", after the motto): **Play** (the ways to
+   * play: one-tap Play, Story, Quick Play, Local, Online; the largest), **Make** (MapMaker; Bots once a Bot Manager
+   * page exists) and **Collect** (Characters, Armory). Options and Profile are icon buttons in the top corner
+   * (profileEntry), so they never fall off a short window. Up / down walk every entry in this order, across the
+   * groups; Q / E (LB / RB) jump to the next group's first entry.
+   */
+  private static readonly NAV_GROUPS: readonly (readonly [NavGroup, string])[] = [['play', 'Play'], ['make', 'Make'], ['collect', 'Collect']];
+  private readonly navItems: { id: string; label: string; act: () => void; group: NavGroup }[] = [
     // One tap into a match (owner's request, 2026-11-29): Quick Play's next match, picked and preloaded ahead (playNow).
-    { id: 'nav-go', label: 'Play', act: () => void this.playNow() },
-    { id: 'nav-story', label: 'Story', act: () => this.openStory() },
-    { id: 'nav-quick', label: 'Quick Play', act: () => this.openQuickPlay() },
-    { id: 'nav-play', label: 'Local', act: () => this.go('play') },
-    { id: 'nav-online', label: 'Online', act: () => this.go('online') },
-    { id: 'nav-mapmaker', label: 'MapMaker', act: () => this.hooks.openEditor(), minor: true },
-    { id: 'nav-characters', label: 'Characters', act: () => this.go('characters'), minor: true },
-    { id: 'nav-armory', label: 'Armory', act: () => this.go('armory'), minor: true },
-    { id: 'nav-options', label: 'Options', act: () => this.go('options'), minor: true },
+    { id: 'nav-go', label: 'Play', act: () => void this.playNow(), group: 'play' },
+    { id: 'nav-story', label: 'Story', act: () => this.openStory(), group: 'play' },
+    { id: 'nav-quick', label: 'Quick Play', act: () => this.openQuickPlay(), group: 'play' },
+    { id: 'nav-play', label: 'Local', act: () => this.go('play'), group: 'play' },
+    { id: 'nav-online', label: 'Online', act: () => this.go('online'), group: 'play' },
+    { id: 'nav-mapmaker', label: 'MapMaker', act: () => this.hooks.openEditor(), group: 'make' },
+    { id: 'nav-characters', label: 'Characters', act: () => this.go('characters'), group: 'collect' },
+    { id: 'nav-armory', label: 'Armory', act: () => this.go('armory'), group: 'collect' },
   ];
 
+  /** Q / E (LB / RB) on the main menu: the highlight to the first entry of the next (or previous) group. */
+  private stepNavGroup(dir: 1 | -1): void {
+    const groups = FrontEnd.NAV_GROUPS.map(([g]) => g).filter((g) => this.navItems.some((n) => n.group === g));
+    const at = groups.indexOf(this.navItems[this.navIndex]!.group);
+    const to = groups[(at + dir + groups.length) % groups.length]!;
+    this.setNav(this.navItems.findIndex((n) => n.group === to));
+  }
+
   private home(): HTMLElement {
-    const nav = el('nav', { class: 'nav' });
+    const nav = el('nav', { class: 'nav', ariaLabel: 'Main menu' });
+    const lists = new Map<NavGroup, HTMLElement>();
+    for (const [g, title] of FrontEnd.NAV_GROUPS) {
+      if (!this.navItems.some((n) => n.group === g)) continue;
+      const list = el('div', { class: 'nav-items' });
+      lists.set(g, list);
+      const head = el('h2', { class: 'nav-head', id: `nav-head-${g}`, textContent: title });
+      const box = el('section', { class: `nav-group nav-${g}` }, head, list);
+      box.setAttribute('aria-labelledby', head.id);
+      nav.append(box);
+    }
     this.navItems.forEach((item, i) => {
       const b = el('button', { id: item.id, textContent: item.label });
       if (item.id === 'nav-go') {
@@ -1095,12 +1142,10 @@ export class FrontEnd {
         }
       }
       b.classList.toggle('on', i === this.navIndex);
-      if (item.minor) b.classList.add('minor');
-      // The first of the rest starts the lower group.
-      if (item.minor && !this.navItems[i - 1]?.minor) b.classList.add('minor-first');
+      if (item.group !== 'play') b.classList.add('minor');
       b.addEventListener('mouseenter', () => this.setNav(i));
       b.addEventListener('click', item.act);
-      nav.append(b);
+      lists.get(item.group)!.append(b);
     });
     const featured = this.maps.find((m) => m.key === FEATURED_MAPS[0]) ?? this.maps[0]!;
     const featuredPic = mapThumbs(featured, isBuiltInEntry(featured));
@@ -1167,7 +1212,7 @@ export class FrontEnd {
 
   private story(): HTMLElement {
     const entry = (k: string) => this.maps.find((m) => m.key === k);
-    return storyScreen({
+    return storyPage({
       head: this.head('Operations <em>Database</em>'),
       data: CAMPAIGN,
       progress: myStoryProgress(),
@@ -1438,29 +1483,29 @@ export class FrontEnd {
   }
 
   /**
-   * The main menu's Profile entry (top right): your character's portrait and name, your player name and
-   * whether you're signed in. It opens Profile; signed out (where sign-in is offered), Sign in sits under it.
+   * The main menu's top corner (owner, 2026-11-30: Options and Profile as icon buttons, always in view on every window
+   * size): Profile (your character's portrait, a dot for the account's state: Guest, signed in, or a username to
+   * pick) and Options (a cog). Signed out, where sign-in is offered, Sign in sits beside them. Each button's
+   * tooltip is its name for screen readers.
    */
   private profileEntry(): HTMLElement {
     const img = el('img', { alt: '' });
     void this.portraits.get(this.look).then((src) => (img.src = src), () => undefined);
     const state = this.accountState();
-    const badge = el(
-      'button',
-      { type: 'button', class: 'player-badge panel', id: 'profile-badge', title: 'Your profile: character, name and sign-in (P, controller Y)' },
-      img,
-      el('div', { class: 'badge-text' }, el('small', { class: 'badge-kicker' }, 'Profile', el('i', { class: `acct ${state.cls}`, textContent: state.text })), el('b', { textContent: this.displayName }), el('small', { class: 'badge-look', textContent: this.lookName(this.look) })),
-      el('span', { class: 'badge-go', textContent: '›' }),
-    );
-    badge.lastElementChild!.setAttribute('aria-hidden', 'true');
+    const badge = el('button', { type: 'button', class: 'player-badge corner-btn panel', id: 'profile-badge', title: `Profile: ${this.displayName} (${state.text}). P, controller Y` }, img, el('i', { class: `acct-dot ${state.cls}` }));
+    badge.setAttribute('aria-label', badge.title);
     badge.addEventListener('click', () => this.go('profile'));
-    const box = el('div', { class: 'profile-entry' }, badge);
+    const options = el('button', { type: 'button', class: 'corner-btn panel', id: 'nav-options', title: 'Options. O, controller ☰' }, lineIcon(COG));
+    options.setAttribute('aria-label', options.title);
+    options.addEventListener('click', () => this.go('options'));
+    const box = el('div', { class: 'profile-entry menu-corner' });
     if (!currentAccount() && signInAvailable()) {
       const signin = el('button', { type: 'button', class: 'cta', id: 'sign-in', textContent: 'Sign in' });
       signin.dataset.tip = 'Optional: a ToshiroPlay account (Google) gets you a username. Playing never needs one.';
       signin.addEventListener('click', () => void signIn());
       box.append(signin);
     }
+    box.append(badge, options);
     return box;
   }
 
@@ -4277,6 +4322,11 @@ export class FrontEnd {
       this.navItems[this.navIndex]!.act();
     } else if (this.screen === 'home' && e.key === 'p') {
       this.go('profile');
+    } else if (this.screen === 'home' && e.key === 'o' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      this.go('options');
+    } else if (this.screen === 'home' && (isMenuKey('menuPrev', e.code) || isMenuKey('menuNext', e.code)) && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      // Q / E: the next group's first entry (Play, Make, Collect).
+      this.stepNavGroup(isMenuKey('menuNext', e.code) ? 1 : -1);
     } else if (this.screen === 'profile' && e.key === 'c' && !(e.target instanceof HTMLSelectElement)) {
       this.go('characters');
     } else if (this.screen === 'characters' && e.key.startsWith('Arrow') && this.gridMove(e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0, e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0)) {
