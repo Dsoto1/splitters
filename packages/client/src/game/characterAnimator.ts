@@ -2418,7 +2418,15 @@ export class CharacterAnimator {
       const facing = rootRot.multiply(Quaternion.RotationAxis(Vector3.Up(), this.aimYaw)).multiply(Quaternion.RotationAxis(Vector3.Right(), -this.pitch * 0.3));
       const spear = !!grip.support;
       const kind = spear ? (this.shield ? 'spearShield' : 'spear') : this.shield ? 'bladeShield' : 'blade';
+      // The hand turned onto the weapon's grip first (as on a gun's, from where the guard puts the weapon), then the arm
+      // solved to it: the fist round the handle, not the clip's gun hand beside it.
+      if (this.ik > 0) {
+        const at = shieldArm3p.guard(space, arms.r, pos(arms.r.upper), grip.grip, facing, scale, 0, kind);
+        gripHand(space, arms.r, Matrix.FromQuaternionToRef(at.rot, new Matrix()), 'grip', this.ik);
+      }
       gripped = shieldArm3p.guard(space, arms.r, pos(arms.r.upper), grip.grip, facing, scale, this.ik, kind);
+      // The handle in the middle of the hand as solved (as a pistol's grip: the arm may stop short of the guard's place).
+      if (this.ik > 0) gripped.pos = palmWorld(arms.r).add(knuckleLine(arms.r)).subtract(new Vector3(grip.grip[0], grip.grip[1], grip.grip[2]).scale(scale).applyRotationQuaternion(gripped.rot));
       if (!spear || this.shield) support = undefined;
       if (!spear && !this.shield) shieldArm3p.rest(space, arms.l, pos(arms.l.upper), facing, scale, this.ik);
     } else if (grip.style === 'long' && grip.shoulder) {
