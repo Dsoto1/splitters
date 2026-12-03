@@ -79,7 +79,7 @@ const OTHER_RANKS: Readonly<Record<string, SoldierRank>> = { 'Flt. Lt.': 'Capt.'
 /**
  * Titles a name may start with that a rank title replaces when ranks are on (owner, 2026-11-26: names "dont duplicate
  * and instead actually just rank up"): honorifics, offices and trades ("Det. Drake Montego", "Dr. Huego Boss", "Sarge
- * Tobias Crane", "Ser Godric Vale"), and every group's own rank titles ("Unit Alpha", "Captain Pell"). Longest first,
+ * Tobias Crane", "Ser Godric Vale", "Gefr. Otto Brandt"), and every group's own rank titles ("Unit Alpha", "Captain Pell"). Longest first,
  * so "Flt. Lt." and "Customs Agent" go before "Lt." and "Agent". Family words (Uncle, Granny, Grandpa) are names, not
  * titles, and stay. Off, every name keeps its title.
  */
@@ -91,6 +91,9 @@ export const NAME_TITLES: readonly string[] = /* @__PURE__ */ (() => {
     'Emperor', 'Empress', 'Imperator', 'King', 'Queen', 'Prince', 'Princess', 'Duke', 'Duchess', 'Count', 'Countess', 'Baron', 'Baroness', 'Earl', 'Lord', 'Lady', 'Sir', 'Dame', 'Ser', 'Squire', 'Knight',
     'Emir', 'Sultan', 'Kaiser', 'Tsar', 'Pharaoh', 'Chief', 'Elder', 'Brother', 'Sister', 'Father', 'Mother', 'Abbot', 'Friar',
     'Madame', 'Mme.', 'Mister', 'Mr.', 'Mrs.', 'Ms.', 'Miss', 'Coach', 'Chef',
+    // Found on the roster on 2026-12-03 (Gefr. Otto Brandt, Brigadier Fudge, Doc Seraphine Vale, Sensei Kobu, Master
+    // Bodhi, Ambassador Zed, Envoy Ix, Mayor May, Bosun Brine, Herald Hugo, Page Perrin): other ranks, offices and honorifics.
+    'Gefr.', 'Brigadier', 'Doc', 'Sensei', 'Master', 'Ambassador', 'Envoy', 'Mayor', 'Bosun', 'Herald', 'Page',
   ];
   const ranks = Object.values(RANK_TITLES).flat();
   return [...new Set([...own, ...ranks])].sort((a, b) => b.length - a.length);

@@ -77,6 +77,19 @@ describe('ranks for everyone (Options → Ranks & badges)', () => {
     // The pirates rank with Historical since their row went into it (owner, 2026-11-28).
     expect(rankGroup('core.piratecaptain')).toBe('historical');
     expect(nameWithoutTitle('Sir')).toBe('Sir');
+    // The roster's other ranks, offices and honorifics (2026-12-03), and the Toys' and Holiday's own rows.
+    expect(rankedName('Gefr. Otto Brandt', 'army', 4)).toBe('Sgt. Otto Brandt');
+    expect(rankedName('Brigadier Fudge', 'animals', 9)).toBe('Apex Fudge');
+    expect(rankedName('Doc Seraphine Vale', 'machines', 2)).toBe('Drone Seraphine Vale');
+    expect(rankedName('Sensei Kobu', 'folk', 5)).toBe('Ace Kobu');
+    expect(rankedName('Master Bodhi', 'historical', 4)).toBe('Veteran Bodhi');
+    expect(rankedName('Ambassador Zed', 'space', 1)).toBe('Cadet Zed');
+    expect(rankedName('Bosun Brine', 'historical', 7)).toBe('Warlord Brine');
+    expect(shownRank('core.greenarmy', 'Pvt. Plastic', 2).name).toBe('Tin Toy Plastic');
+    expect(shownRank('core.toysoldier', 'Cpl. Tinwhistle', 9).name).toBe('Toy of the Year Tinwhistle');
+    expect(shownRank('core.santa', 'Kringleton', 5).name).toBe('Host Kringleton');
+    expect(rankGroup('core.greenarmy')).toBe('toys');
+    expect(rankGroup('core.santa')).toBe('holiday');
     const titled = (n: string) => NAME_TITLES.some((t) => n.startsWith(`${t} `));
     const names = new Set([...CORE_LOOKS.map((l) => l.name), ...NAME_THEMES.flatMap((t) => t.names), ...BOT_NAMES]);
     const doubled: string[] = [];
@@ -88,6 +101,13 @@ describe('ranks for everyone (Options → Ranks & badges)', () => {
     expect(doubled).toEqual([]);
     // Every look's own name, ranked in its own group: one title.
     for (const l of CORE_LOOKS) expect(titled(shownRank(l.id, l.name, 5).name.slice(rankTitle(rankGroup(l.id), 5).length + 1)), l.name).toBe(false);
+  });
+
+  it('keeps every name as it is with ranks off: only an Army bot\'s own rank is left off', () => {
+    const names = new Set([...CORE_LOOKS.map((l) => l.name), ...NAME_THEMES.flatMap((t) => t.names), ...BOT_NAMES]);
+    const army = /^(Pvt|Pfc|Cpl|Sgt|SSgt|Lt|Capt|Maj|Col)\. ./;
+    for (const name of names) if (!army.test(name)) expect(nameWithoutRank(name), name).toBe(name);
+    for (const name of ['Det. Drake Montego', 'Dr. Huego Boss', 'Sarge Tobias Crane', 'Flt. Lt. Ember', 'Ser Godric Vale', 'Gefr. Otto Brandt']) expect(nameWithoutRank(name)).toBe(name);
   });
 
   it('reads rank points from the wire only in range', () => {

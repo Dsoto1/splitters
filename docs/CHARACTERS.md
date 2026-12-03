@@ -182,10 +182,13 @@ The first and last titles are the owner's ("as written is fine"); the steps betw
 the lead's, 2026-11-26). **A name's own title gives way** (owner, 2026-11-26: "so they dont duplicate and instead actually
 just rank up"): with ranks on, a title the name starts with (`NAME_TITLES` in insignia.ts: the Army's ranks and Flt. Lt.,
 Det., Dr., Prof., Sarge, Officer, Agent, Inquisitor, Emperor, Sir, Ser, Dame, Lady, Lord, Captain, Madame, Mister,
-Coach, Chef, Brother, Elder and the like, and every group's own rank titles) is replaced by the rank's: "Det. Drake
-Montego" shows as "Scout Drake Montego", "Pvt. Pete Plastic" as "Wind-Up Pete Plastic". Family words (Uncle, Granny,
-Grandpa) are names and stay; off, every name keeps its title. A unit test (ranks.test.ts) ranks every roster, theme and
-general name in every group and finds no name with two titles. **Badges**
+Coach, Chef, Brother, Elder and the like; from 2026-12-03 also Gefr., Brigadier, Doc, Sensei, Master, Ambassador, Envoy,
+Mayor, Bosun, Herald and Page, found on the roster; and every group's own rank titles) is replaced by the rank's: "Det.
+Drake Montego" shows as "Scout Drake Montego", "Pvt. Plastic" (Toys) as "Wind-Up Plastic", "Gefr. Otto Brandt" as "Sgt.
+Otto Brandt". Family words (Uncle, Granny, Grandpa, Auntie, Cousin) are names and stay; off, every name keeps its title
+(only an Army bot's own rank is left off). Unit tests (ranks.test.ts) rank every roster, theme and general name in every
+group and find no name with two titles, and check every name stays as it is with ranks off. A new title on a name goes
+into `NAME_TITLES`. **Badges**
 (`content/insignia.ts`, `INSIGNIA_SHAPES` and `INSIGNIA_CUTS`; a few flat polygons in a -1..1 box, so they read at
 kill-feed size and far off): the Army's are its military ranks (Pvt. one chevron, Pfc. one and a rocker, Cpl. two,
 Sgt. three, SSgt. three and a rocker, Lt. one bar, Capt. two bars, Maj. one star, Col. two stars). Every other group
