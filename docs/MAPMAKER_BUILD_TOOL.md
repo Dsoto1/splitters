@@ -156,7 +156,7 @@ picking things inside others works today.
 
 ## 6. Open questions for the owner
 
-Each has a recommendation (✓); "recs" takes them all.
+Each has a recommendation (✓); "recs" takes them all. **Answered (owner, 2026-12-02): "recs on all 9"**: 1a, 2a, 3a, 4a, 5a, 6a, 7a, 8a, 9a.
 
 1. **Where a building is stored.**
    a) ✓ As a set piece made of parts (section 4): saved buildings, copies, ports, Explode and the library already work.
