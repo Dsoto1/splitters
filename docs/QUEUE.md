@@ -71,6 +71,7 @@ Everything else keeps its place below these.
 
 ## Ready to land
 (`branch · green sha · run`; the next train takes them all in this order)
+- `wip/fix-perf-stjaspers` · ac26857f7 · 47012035752 (lane A helper, 2026-12-03): the perf recording's long-task / long-frame attribution (every hitch read `longTasks 0, frames []`: the browser reports a frame only after it ends; hitches are now filled a second later), and a flowMap rule for perfRecorder.ts (offline flow + client unit). The owner's St. Jasper's slowdown itself (a ~285 ms wait every frame in a long-open tab, gone after a reload) is not fixed: see the lead's report.
 
 
 (Landed today and earlier: see "Done (last week)".)
