@@ -972,3 +972,16 @@ still read).
 The host decides every block (the shield is a hit shape in the sim, rewound with the body for lag compensation);
 clients predict only the raised shield's slower walk and the dropped sprint (game/prediction.ts). **An older client**
 on a new host draws the shield at the side and an ordinary hit; a new client on an older host never sees `sb` or `bl`.
+
+## 33. A planted shield (December 2026)
+
+docs/GUNPLAY_SPEC.md, "A planted shield". **`PROTOCOL_VERSION` stays 5**: optional additions an older client ignores.
+**`SNAPSHOT_BINARY_VERSION` 6 → 7** (the `cv` rows may now be 8 numbers long; a version 6 reader refuses them).
+
+| Field | Where | |
+|---|---|---|
+| `cv` row `[id, x, y, z, yaw, health %, kind, planter]` | snapshot (public) | `kind` and `planter` only for a planted weapon: `kind` its weapon code (its `deploy` gives the box and model), `planter` the slot that planted it (the use prompt "Take back"). Sandbags keep their six numbers |
+| `{ e: 'plant', s, c, on }` | event | `s` planted cover `c` (`on` 1) or took it back (`on` 0): receivers remove it without debris and play its sound |
+
+**An older client** on a new host draws a planted shield as sandbags of the sandbags' size (the collision box it
+predicts is then wrong by a little: the host decides); a new client on an older host never sees one.
