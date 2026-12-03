@@ -19,7 +19,7 @@ import { CreatureAnimator } from '../game/creatureAnimator.ts';
 import { CharacterLibrary } from '../content/characters.ts';
 import { applyToneMapping } from '../game/graphicsSettings.ts';
 import { ModelLibrary } from '../content/models.ts';
-import { CharacterAnimator, type MotionState } from '../game/characterAnimator.ts';
+import { CharacterAnimator, useShieldArm3p, type MotionState } from '../game/characterAnimator.ts';
 import { testMode } from '../testMode.ts';
 
 /** Browser tests (?test=1) compare screenshots: the drift and the hero's idle stop this far in, whatever the machine's speed. */
@@ -256,6 +256,10 @@ export class MenuScene {
       const [node, shieldNode] = await Promise.all([
         w.offhand ? null : this.models.instantiate(w.view.model, `menuHeroRifle_${token}`).catch(() => null),
         shield ? this.models.instantiate(shield.view.model, `menuHeroShield_${token}`).catch(() => null) : null,
+        // A melee weapon is held in its guard (a blade up at the side, a spear low in both hands), not in the gun's aim
+        // pose; a blade beside a shield low at the side as in a match. The holds load on demand (shieldArm3p.ts: kept out
+        // of the menu's first load, docs/LOADING.md).
+        w.kind === 'melee' || shield ? import('../game/shieldArm3p.ts').then((m) => useShieldArm3p(m.SHIELD_ARM_3P)).catch(() => undefined) : null,
       ]);
       if (token !== this.token) {
         node?.dispose();
