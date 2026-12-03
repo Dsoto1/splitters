@@ -55,10 +55,15 @@ export function blockDoorwayPieces(e: Block): { solids: RunPiece[]; trim: RunPie
     if (!(to > from)) continue;
     const sill = Math.min(d.y ?? 0, H);
     const height = H - sill;
-    // Half a side long enough that the style's wall reaches both ends of the doorway's stretch.
-    const half = L + Math.abs(d.at) + 1;
+    // Half a side long enough that the style's wall reaches both ends of the doorway's stretch; or (v60, a building's
+    // bay edge) the side's own half, the block beyond it plain wall.
+    const half = d.half ?? L + Math.abs(d.at) + 1;
     if (sill > 0) solids.push({ u0: from, u1: to, y0: 0, y1: sill, v0: 0, v1: T });
     if (height <= 0) continue;
+    if (d.half !== undefined) {
+      if (d.at - half > from + 1e-6) solids.push({ u0: from, u1: d.at - half, y0: Math.max(0, sill), y1: H, v0: 0, v1: T });
+      if (d.at + half < to - 1e-6) solids.push({ u0: d.at + half, u1: to, y0: Math.max(0, sill), y1: H, v0: 0, v1: T });
+    }
     for (const [u0, u1, y0, y1] of edgeSegments(d.style, half, height, T)) {
       const a = Math.max(from, u0 + d.at);
       const b = Math.min(to, u1 + d.at);

@@ -335,6 +335,8 @@ export const DOOR_STYLE_LABELS: Record<DoorStyle, string> = { sliding: 'Sliding 
  */
 export const DOORWAY_STYLES = ['door', 'door_arched'] as const;
 export type DoorwayStyle = (typeof DOORWAY_STYLES)[number];
+/** Edge styles a free block's doorway can be cut in (v60): every built style but a plain wall (`auto`, `open` and `wall` cut nothing). */
+export const OPENING_STYLES = EDGE_STYLES.filter((s) => s !== 'auto' && s !== 'open' && s !== 'wall') as unknown as readonly [Exclude<(typeof EDGE_STYLES)[number], 'auto' | 'open' | 'wall'>, ...Exclude<(typeof EDGE_STYLES)[number], 'auto' | 'open' | 'wall'>[]];
 export const doorwayOf = (style: DoorStyle | undefined): DoorwayStyle => (style === 'arched' ? 'door_arched' : 'door');
 
 /** A sliding double door, sized for a Classic Grid doorway (3 m × 3 m). */
@@ -668,7 +670,20 @@ export const BlockEntity = EntityBase.extend({
    * thickness. Static solid blocks only (a breakable, moving, hidden, glass, force-field or tilted block keeps its box).
    */
   doorways: z
-    .array(z.object({ style: z.enum(DOORWAY_STYLES), at: z.number().finite(), y: z.number().min(-8).max(32).optional() }))
+    .array(
+      z.object({
+        // (v60) any edge style's opening (a building's window, arch or railing: editor/building.ts), not only a doorway's.
+        style: z.enum(OPENING_STYLES),
+        at: z.number().finite(),
+        y: z.number().min(-8).max(32).optional(),
+        /**
+         * (v60) Half the side the style is laid out on (a building's bay edge: 2 m; at a bay corner: 4 m), so styles
+         * drawn from a side's ends (repeats, piers) fit it; the block beyond is plain wall. Absent: long enough to reach
+         * both ends of the doorway's stretch (a door's doorway).
+         */
+        half: z.number().min(0.5).max(32).optional(),
+      }),
+    )
     .max(8)
     .optional(),
 });
@@ -1325,6 +1340,64 @@ export type SetPieceMarker = z.infer<typeof SetPieceMarker>;
 /** Set piece ids: `setpiece.<name>` for the shipped ones (content/setpieces/), `local.<name>` for one a map carries. */
 export const SetPieceDefId = z.string().regex(/^(setpiece|local)\.[a-z0-9_]{1,40}$/, 'set piece ids look like "setpiece.name" (shipped) or "local.name" (one a map carries)');
 
+// ---------------------------------------------------------------- buildings (v60)
+
+/**
+ * Buildings made of parts (format v60; MapMaker's Build tool, docs/MAPMAKER_BUILD_TOOL.md section 4): a set piece whose
+ * definition also carries `building`, the stored choices on the 4 m bay grid (half an 8 m cell; a storey is a 4 m level).
+ * Only choices are stored (decision 2): floor bays, the edges a player set (inner walls, openings, an outline edge left
+ * open), stairs. Outline walls, the roof, corners and ports are derived (editor/building.ts deriveBuilding), and the
+ * piece's `footprint`, `ports` and `parts` are always written from it, so a reader that knows only parts plays it.
+ * Phases 2-4 add rules (corner joins, roofs from the footprint, styles, linked copies) to this data, never a second way
+ * of storing a building.
+ */
+/** A bay in the building's own frame: "bx,by" (bay (0, 0) is the anchor cell's south-west quarter). */
+export const BayKey = z.string().regex(/^-?\d{1,2},-?\d{1,2}$/, 'bay keys look like "0,0"');
+/** A side of a bay: "bx,by:N|E|S|W" (the bay inside the building; between two of its bays, the one whose N or E side it is). */
+export const BayEdgeKey = z.string().regex(/^-?\d{1,2},-?\d{1,2}:[NESW]$/, 'bay edge keys look like "0,0:N"');
+/** What a bay edge can be: an edge style (a wall, an opening, a railing) or `open` (an outline edge left without a wall). */
+export type BuildingEdgeStyle = Exclude<(typeof EDGE_STYLES)[number], 'auto'>;
+export const BUILDING_EDGE_STYLES = EDGE_STYLES.filter((s): s is BuildingEdgeStyle => s !== 'auto') as unknown as readonly [BuildingEdgeStyle, ...BuildingEdgeStyle[]];
+/**
+ * Where an opening sits on its wall (question 2a): the middle of the bay edge (the default, a plain style id), or the
+ * bay corner at the edge's east (N and S sides) or north (E and W sides) end, so it spans this edge and the next one
+ * along (today's 8 m tiles' centred doors, windows and wide arches land where they are).
+ */
+export const BuildingEdge = z.union([z.enum(BUILDING_EDGE_STYLES), z.object({ style: z.enum(BUILDING_EDGE_STYLES), anchor: z.literal('corner') })]);
+export type BuildingEdge = z.infer<typeof BuildingEdge>;
+/** Stair kinds (phase 1 draws straight, ladder and ramp; L, U and spiral are phase 2's fitted stairs, drawn straight until then). */
+export const STAIR_KINDS = ['straight', 'l', 'u', 'spiral', 'ladder', 'ramp'] as const;
+export const BuildingStair = z.object({
+  kind: z.enum(STAIR_KINDS),
+  /** Its bottom bay; a straight stair or ramp also takes the next bay in `dir` (a 1 × 2 bay socket), a ladder only this one. */
+  bay: BayKey,
+  /** The way it climbs. */
+  dir: z.enum(['N', 'E', 'S', 'W']),
+  /** Storeys it climbs (one flight each). */
+  storeys: z.number().int().min(1).max(8).default(1),
+});
+export type BuildingStair = z.infer<typeof BuildingStair>;
+export const BuildingStorey = z.object({
+  /** Its level, from the placement's level. */
+  z: z.number().int().min(-8).max(8),
+  bays: z.array(BayKey).max(1024),
+  edges: z.record(BayEdgeKey, BuildingEdge).optional(),
+  stairs: z.array(BuildingStair).max(32).optional(),
+});
+export type BuildingStorey = z.infer<typeof BuildingStorey>;
+/** Roofs: phase 1 draws `flat` (with a parapet, question 4a) and `none`; gable, hip, lean-to and cone are phase 2's, drawn flat until then. */
+export const ROOF_KINDS = ['flat', 'none', 'gable', 'hip', 'lean_to', 'cone'] as const;
+export const BuildingData = z.object({
+  /** Phase 3's style id; phase 1 themes a building as any set piece (the map's theme, a placement's look). */
+  style: z.string().regex(/^[a-z0-9_]{2,40}$/).optional(),
+  roof: z.enum(ROOF_KINDS).default('flat'),
+  storeys: z.array(BuildingStorey).min(1).max(16),
+  /** A derived part frozen by hand (phase 2). */
+  pins: z.record(z.string().max(64), z.unknown()).optional(),
+});
+export type BuildingData = z.infer<typeof BuildingData>;
+export type BuildingDataInput = z.input<typeof BuildingData>;
+
 /** A set piece's definition (content/setpieces/<family>.json, or a map's own `setPieceDefs`). */
 export const SetPieceDefinition = z.object({
   id: SetPieceDefId,
@@ -1349,6 +1422,8 @@ export const SetPieceDefinition = z.object({
   markers: z.array(SetPieceMarker).max(64).optional(),
   /** Choices a placement makes (format v42; parts name them in `when`). */
   options: z.array(SetPieceOption).max(8).optional(),
+  /** (Format v60) a building made of parts: the choices its footprint, ports and parts are derived from (BuildingData). */
+  building: BuildingData.optional(),
 });
 export type SetPieceDefinition = z.infer<typeof SetPieceDefinition>;
 export type SetPieceDefinitionInput = z.input<typeof SetPieceDefinition>;
@@ -1369,6 +1444,11 @@ export const SetPiecePlacement = z.object({
   rotation: Rotation.default(0),
   /** East and west swapped (in the piece's own frame, before the turn), in place over the same footprint. */
   mirror: z.boolean().default(false),
+  /**
+   * (Format v60) a half-cell offset in bays, east and north on the map (after the turn), so a building sits on any 4 m
+   * bay: its parts move 4 m per bay; its footprint claims every cell they reach. Absent: [0, 0].
+   */
+  bay: z.tuple([z.number().int().min(0).max(1), z.number().int().min(0).max(1)]).optional(),
   /** The role pack that themes it (content/setpieces/roles.json); absent: the one for the map's theme, if any. */
   pack: z.string().regex(/^[a-z0-9_]{2,32}$/).optional(),
   /**
