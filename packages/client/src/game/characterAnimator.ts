@@ -1075,8 +1075,9 @@ export class CharacterAnimator {
       this.handsOff = false;
     }
     // Hands on the weapon unless an action needs them; long guns turn the shoulders into the stock.
-    // (A one-handed blade beside a shield is held in its guard by the hand, in a match: shieldArm3p. A swing lets it go.)
-    const ikTarget = this.handsOff || (this.grip?.style === 'melee' && !this.external && !(this.shield && shieldArm3p)) ? 0 : 1;
+    // (A melee weapon is held in its guard by the hand once the melee holds are loaded (shieldArm3p: a match, and
+    // Character Select with a melee hero). A swing lets it go.)
+    const ikTarget = this.handsOff || (this.grip?.style === 'melee' && !this.external && !shieldArm3p) ? 0 : 1;
     this.ik += Math.sign(ikTarget - this.ik) * Math.min(Math.abs(ikTarget - this.ik), dt * 6);
     // (A pair, a gun in each hand, is held square to the aim: no stock to turn into.)
     const bladeTarget = this.grip?.style === 'long' && !this.weapon2 && !s.celebrate ? longGunBlade(this.grip) * this.ik : 0;
@@ -2411,10 +2412,25 @@ export class CharacterAnimator {
         solveArm(space, arms.r, target, pole, this.ik);
       }
       gripped = { rot: aim, pos: palmWorld(arms.r).add(knuckleLine(arms.r)).subtract(new Vector3(at[0]!, at[1]!, at[2]!).scale(scale).applyRotationQuaternion(aim)) };
-    } else if (grip.style === 'melee' && this.shield && !this.weapon2 && shieldArm3p) {
-      // A one-handed blade beside a shield, in a match (shieldArm3p): low at the side; the shield arm is the left.
-      gripped = shieldArm3p.guard(space, arms.r, pos(arms.r.upper), grip.grip, rootRot.multiply(Quaternion.RotationAxis(Vector3.Up(), this.aimYaw)).multiply(Quaternion.RotationAxis(Vector3.Right(), -this.pitch * 0.3)), scale, this.ik);
-      support = undefined;
+    } else if (grip.style === 'melee' && !this.weapon2 && shieldArm3p) {
+      // A melee weapon in its guard (shieldArm3p; owner 2026-11-30, "Melee weapons held like guns"): a one-handed blade
+      // or axe in the right hand at the side, blade up; a spear (a hold with a `support`) two-handed and low, the left
+      // hand forward on the shaft. Beside a shield the shield arm is the left: the blade lower, the spear one-handed.
+      // Carried, not aimed: the body's facing with only a little of the aim's pitch.
+      const facing = rootRot.multiply(Quaternion.RotationAxis(Vector3.Up(), this.aimYaw)).multiply(Quaternion.RotationAxis(Vector3.Right(), -this.pitch * 0.3));
+      const spear = !!grip.support;
+      const kind = spear ? (this.shield ? 'spearShield' : 'spear') : this.shield ? 'bladeShield' : 'blade';
+      // The hand turned onto the weapon's grip first (as on a gun's, from where the guard puts the weapon), then the arm
+      // solved to it: the fist round the handle, not the clip's gun hand beside it.
+      if (this.ik > 0) {
+        const at = shieldArm3p.guard(space, arms.r, pos(arms.r.upper), grip.grip, facing, scale, 0, kind);
+        gripHand(space, arms.r, Matrix.FromQuaternionToRef(at.rot, new Matrix()), 'grip', this.ik);
+      }
+      gripped = shieldArm3p.guard(space, arms.r, pos(arms.r.upper), grip.grip, facing, scale, this.ik, kind);
+      // The handle in the middle of the hand as solved (as a pistol's grip: the arm may stop short of the guard's place).
+      if (this.ik > 0) gripped.pos = palmWorld(arms.r).add(knuckleLine(arms.r)).subtract(new Vector3(grip.grip[0], grip.grip[1], grip.grip[2]).scale(scale).applyRotationQuaternion(gripped.rot));
+      if (!spear || this.shield) support = undefined;
+      if (!spear && !this.shield) shieldArm3p.rest(space, arms.l, pos(arms.l.upper), facing, scale, this.ik);
     } else if (grip.style === 'long' && grip.shoulder) {
       const shoulder = pos(arms.r.upper);
       const inward = pos(this.spine[this.spine.length - 1]!).subtract(shoulder);
@@ -3298,14 +3314,22 @@ export const SHIELD_HOLD_3P = { ahead: 0.55, down: 0.45, out: 0.18, turn: 0.3 } 
 /**
  * The match's parts of the shield arm in third person (game/shieldArm3p.ts, installed by the match's view with
  * useShieldArm3p, so the menu's first load stays in its budget: docs/LOADING.md): the shield raised on the second
- * trigger, and a one-handed blade's guard beside a shield.
+ * trigger, and the melee weapons' guards (Character Select loads them too when its hero holds a melee weapon).
  */
 export interface ShieldArm3p {
   /** The shield's hold raised `up` (0..1) of the way, as SHIELD_HOLD_3P's numbers. */
   raised(up: number): { ahead: number; down: number; out: number; turn: number };
-  /** Puts the right hand in the blade's guard (from its `shoulder`; `facing`: the body's turn to the aim) and says where the blade goes. */
-  guard(space: SkeletonSpace, arm: Arm, shoulder: Vector3, grip: ModelPoint, facing: Quaternion, scale: number, ik: number): { pos: Vector3; rot: Quaternion };
+  /**
+   * Puts the right hand in a melee weapon's guard (from its `shoulder`; `facing`: the body's turn to the aim) and says
+   * where the weapon goes: a one-handed `blade` (or axe), alone or beside a shield, or a `spear` (two-handed low; one
+   * hand beside a shield).
+   */
+  guard(space: SkeletonSpace, arm: Arm, shoulder: Vector3, grip: ModelPoint, facing: Quaternion, scale: number, ik: number, kind: MeleeGuardKind): { pos: Vector3; rot: Quaternion };
+  /** The free left arm beside a one-handed blade with no shield: down by the side (from its `shoulder`). */
+  rest(space: SkeletonSpace, arm: Arm, shoulder: Vector3, facing: Quaternion, scale: number, ik: number): void;
 }
+/** Which melee guard (ShieldArm3p.guard). */
+export type MeleeGuardKind = 'blade' | 'bladeShield' | 'spear' | 'spearShield';
 let shieldArm3p: ShieldArm3p | null = null;
 export function useShieldArm3p(parts: ShieldArm3p): void {
   shieldArm3p = parts;
