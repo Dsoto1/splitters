@@ -302,7 +302,9 @@ export function manifestProblems(m, file = `${m?.id}.json`) {
     // This look's own skin weights (tools/content/skinfix.mjs; docs/CHARACTERS.md, "A look's own skin weights").
     const k = x.skin;
     const FINGER = ['tips', 'knuckle', 'joints', 'lanes', 'fingers'];
-    need(typeof k === 'object' && k !== null && Object.keys(k).every((q) => [...FINGER, 'hops', 'clamp', 'smooth', 'wrist', 'rigid', 'l', 'r'].includes(q)), `fixes.skin: { ${FINGER.join(', ')}, hops, clamp, smooth, wrist, rigid; or l / r for one hand's fingers }`);
+    need(typeof k === 'object' && k !== null && Object.keys(k).every((q) => [...FINGER, 'hops', 'clamp', 'smooth', 'wrist', 'rigid', 'hinge', 'l', 'r'].includes(q)), `fixes.skin: { ${FINGER.join(', ')}, hops, clamp, smooth, wrist, rigid, hinge; or l / r for one hand's fingers }`);
+    // A mechanical look's limbs skinned rigid, each plate on one bone (skinfix.mjs `hingeLimbs`; owner 2026-11-28, Botboy's shins).
+    need(k?.hinge === undefined || (Array.isArray(k.hinge) && k.hinge.length > 0 && new Set(k.hinge).size === k.hinge.length && k.hinge.every((l) => l === 'legs' || l === 'arms')), "fixes.skin.hinge: ['legs'] or ['legs', 'arms'] (a mechanical look's limbs skinned rigid: each vertex on one bone, cut at the knee, ankle, toes and elbow; no blend across them)");
     if (k?.rigid !== undefined) {
       // Hard parts bound whole to one joint in the download's own pose (skinfix.mjs `bindRigid`).
       const box = (b) => Array.isArray(b) && b.length === 6 && b.every((v) => typeof v === 'number' && Math.abs(v) <= 1.5) && b[0] < b[3] && b[1] < b[4] && b[2] < b[5];
