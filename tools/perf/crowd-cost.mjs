@@ -1,0 +1,204 @@
+// A big match's cost by counts (Performance round 5, docs/perf/2026-12-03-perf-round5.md): an offline bot match on a map
+// at a quality, the player kept alive and turning a quarter turn a second, then for CROWD_SECONDS the game's own frame
+// split (mesh evaluation, shadow maps, characters) with the counts that don't depend on the machine: draw calls, active
+// meshes, the shadow pass's casters (all, and the characters' share), characters in view, the scene's meshes, and the
+// textures on the card by family at their real bytes (characters' maps by size).
+//
+//   node tools/perf/crowd-cost.mjs                     (after `pnpm build`; serves the build on CROWD_PORT, default 4891)
+//   CROWD_MAP=st_johns  CROWD_BOTS=58  CROWD_MODE=core.tdm  CROWD_GRAPHICS=high  CROWD_WARM=40 (s before measuring)
+//   CROWD_SECONDS=30  CROWD_SIZE=640x360  CROWD_QUERY=perfoff=…  CROWD_RUNS=1 (runs, alternating CROWD_QUERY_B when set)
+//   CROWD_QUERY_B=…  a second build's page query, measured in turn with the first (before / after on one build)
+//   CROWD_SHOTS=<dir>  pictures at the end of each run (near, mid, far and the crowd: the camera put behind characters)
+//   CROWD_JSON=<file>  the results;  CROWD_DIST=dist (the build);  CHROMIUM=<path>
+//
+// SwiftShader draws on the CPU here: the render times are the CPU drawing pixels, so compare counts, and the script's
+// own parts (mesh evaluation is script), not the frame rate.
+import { spawn } from 'node:child_process';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { chromium } from 'playwright';
+
+const PORT = process.env.CROWD_PORT ?? '4891';
+const CLIENT = `http://127.0.0.1:${PORT}`;
+const MAP = process.env.CROWD_MAP ?? 'st_johns';
+const BOTS = Number(process.env.CROWD_BOTS ?? 58);
+const MODE = process.env.CROWD_MODE ?? 'core.tdm';
+const GRAPHICS = process.env.CROWD_GRAPHICS ?? 'high';
+const WARM = Number(process.env.CROWD_WARM ?? 40);
+const SECONDS = Number(process.env.CROWD_SECONDS ?? 30);
+const RUNS = Number(process.env.CROWD_RUNS ?? 1);
+const QUERIES = [process.env.CROWD_QUERY ?? '', ...(process.env.CROWD_QUERY_B !== undefined ? [process.env.CROWD_QUERY_B] : [])];
+const SHOTS = process.env.CROWD_SHOTS;
+const DIST = process.env.CROWD_DIST ?? 'dist';
+
+const server = spawn('pnpm', ['--filter', '@tiletrigger/client', 'exec', 'vite', 'preview', '--outDir', DIST, '--port', PORT, '--strictPort', '--host', '127.0.0.1'], { stdio: 'ignore', detached: true });
+const stop = () => {
+  try {
+    process.kill(-server.pid);
+  } catch {}
+};
+process.on('exit', stop);
+process.on('SIGINT', () => process.exit(130));
+
+async function waitForHttp(url) {
+  for (let i = 0; i < 240; i++) {
+    if (await fetch(url).then((r) => r.ok, () => false)) return;
+    await sleep(250);
+  }
+  throw new Error(`${url} did not come up`);
+}
+
+/** One sample of the counts, in the page. */
+const sample = () => {
+  const v = window.__cs.view;
+  const scene = v.scene;
+  const engine = scene.getEngine();
+  const c = v.perfCounts();
+  // The shadow pass's list this frame: characters' meshes are skinned.
+  const gen = v.atmosphere?.shadows;
+  const list = gen?.getShadowMap?.()?.renderList ?? [];
+  const BPT = { 0x93b0: 1, 0x93d0: 1, 0x8e8c: 1, 0x8e8d: 1, 0x83f0: 0.5, 0x83f1: 0.5, 0x83f3: 1, 0x9274: 0.5, 0x9275: 0.5, 0x9278: 1, 0x9279: 1, 0x8d64: 0.5, 0x8c00: 0.5, 0x8c02: 0.5 };
+  let charMB = 0;
+  let allMB = 0;
+  const charSizes = {};
+  for (const t of engine.getLoadedTexturesCache()) {
+    const texel = BPT[t.format] ?? (t.type === 1 ? 16 : t.type === 2 ? 8 : 4);
+    const layers = t.isCube ? 6 : t.is3D || t.is2DArray ? Math.max(1, t.depth || 1) : 1;
+    const bytes = t.width * t.height * texel * layers * (t.generateMipMaps ? 4 / 3 : 1);
+    allMB += bytes / 1048576;
+    if (/\/characters\//.test(t.url || '')) {
+      charMB += bytes / 1048576;
+      const k = Math.max(t.width, t.height);
+      charSizes[k] = (charSizes[k] ?? 0) + 1;
+    }
+  }
+  let skinnedActive = 0;
+  for (const m of scene.getActiveMeshes().data.slice(0, scene.getActiveMeshes().length)) if (m.skeleton) skinnedActive++;
+  const avatars = [...v.avatars.values()];
+  return {
+    draws: c.draws,
+    active: c.meshes,
+    casters: c.casters,
+    characters: c.characters,
+    sceneMeshes: scene.meshes.length,
+    enabledMeshes: scene.meshes.filter((m) => m.isEnabled()).length,
+    skinnedActive,
+    shadowList: list.length,
+    avatars: avatars.length,
+    culled: avatars.filter((a) => a.culled).length,
+    shadowless: v.atmosphere?.shadowless?.size ?? 0,
+    texMB: allMB,
+    charTexMB: charMB,
+    charSizes,
+    sharp: window.__charTextures?.() ?? null,
+  };
+};
+
+async function run(browser, query, label) {
+  const [vw, vh] = (process.env.CROWD_SIZE ?? '640x360').split('x').map(Number);
+  const ctx = await browser.newContext({ viewport: { width: vw, height: vh } });
+  await ctx.addInitScript((g) => {
+    try {
+      localStorage.setItem('tiletrigger.graphics', g);
+      localStorage.setItem('cs.mapVote', '0');
+      localStorage.setItem('tiletrigger.frameCap', '0');
+    } catch {}
+  }, GRAPHICS);
+  const page = await ctx.newPage();
+  page.on('pageerror', (e) => console.log(`  page error: ${e.message}`));
+  await page.goto(`${CLIENT}/?offline=${MAP}&gamemode=${MODE}&bots=${BOTS}${query ? `&${query}` : ''}`);
+  await page.waitForFunction(() => window.__cs?.local?.inventory?.size > 0 && window.__cs.phase() === 'playing', null, { timeout: 900000, polling: 1000 });
+  await page.evaluate(() => {
+    const me = window.__match?.slots[window.__cs.slot];
+    if (me) setInterval(() => (me.health = 100), 50);
+    const t0 = performance.now();
+    setInterval(() => {
+      if (window.__cs.local?.state) window.__cs.input.yaw = ((performance.now() - t0) / 1000) * (Math.PI / 2);
+    }, 16);
+  });
+  await sleep(WARM * 1000);
+  await page.evaluate(() => {
+    const p = window.__perf;
+    p.keep = 0;
+    p.use('profile', true);
+    p.reset();
+  });
+  const samples = [];
+  const end = Date.now() + SECONDS * 1000;
+  while (Date.now() < end) {
+    samples.push(await page.evaluate(sample));
+    await sleep(500);
+  }
+  const split = await page.evaluate(() => {
+    const p = window.__perf;
+    const f = p.frames.slice();
+    p.use('profile', false);
+    const avg = (get) => f.reduce((a, x) => a + get(x), 0) / Math.max(1, f.length);
+    const sys = ['avatars', 'anim', 'skin', 'fx', 'ragdoll', 'flames', 'hud', 'shadow', 'post', 'cull', 'hands'];
+    return { frames: f.length, frameMs: avg((x) => x.dt), js: avg((x) => x.js), render: avg((x) => x.render), sys: Object.fromEntries(sys.map((k, i) => [k, avg((x) => x.sys[i] ?? 0)])) };
+  });
+  const mean = (k) => samples.reduce((a, s) => a + s[k], 0) / Math.max(1, samples.length);
+  const keys = ['draws', 'active', 'casters', 'characters', 'sceneMeshes', 'enabledMeshes', 'skinnedActive', 'shadowList', 'avatars', 'culled', 'shadowless', 'texMB', 'charTexMB'];
+  const out = { label, query, samples: samples.length, split, mean: Object.fromEntries(keys.map((k) => [k, Math.round(mean(k) * 10) / 10])), last: samples[samples.length - 1] };
+  if (SHOTS) {
+    mkdirSync(SHOTS, { recursive: true });
+    await shots(page, `${SHOTS}/${label}`);
+  }
+  await ctx.close();
+  return out;
+}
+
+/** Pictures: the camera behind the nearest character at near, mid and far distances, and over the crowd. */
+async function shots(page, prefix) {
+  for (const [name, dist] of [
+    ['near', 2.2],
+    ['mid', 9],
+    ['far', 28],
+  ]) {
+    const ok = await page.evaluate((d) => {
+      const v = window.__cs.view;
+      const cam = v.scene.activeCamera;
+      const eye = cam.globalPosition;
+      let best = null;
+      for (const a of v.avatars.values()) {
+        if (a.hiddenSelf || !a.anim || !a.wasAlive) continue;
+        const dd = Math.hypot(a.root.position.x - eye.x, a.root.position.z - eye.z);
+        if (!best || dd < best.dd) best = { a, dd };
+      }
+      if (!best) return false;
+      window.__shotTarget = best.a.root.position.clone();
+      return true;
+    }, dist);
+    if (!ok) continue;
+    await page.evaluate((d) => {
+      const v = window.__cs.view;
+      const t = window.__shotTarget;
+      // Look at the character from `d` m away (an arc round it), through the game's own camera.
+      const cam = v.scene.activeCamera;
+      v.scene.onBeforeCameraRenderObservable.clear?.();
+      window.__shotHold = { x: t.x - d, y: t.y + 1.4, z: t.z, tx: t.x, ty: t.y + 1.0, tz: t.z };
+      cam.position.set(window.__shotHold.x, window.__shotHold.y, window.__shotHold.z);
+    }, dist);
+    await sleep(1500);
+    await page.screenshot({ path: `${prefix}-${name}.png` });
+  }
+  await page.screenshot({ path: `${prefix}-crowd.png` });
+}
+
+await waitForHttp(CLIENT);
+const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--enable-precise-memory-info'], ...(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {}) });
+const results = [];
+for (let r = 0; r < RUNS; r++) {
+  for (const [i, q] of QUERIES.entries()) {
+    const label = `${QUERIES.length > 1 ? (i ? 'B' : 'A') : 'run'}${r + 1}`;
+    const res = await run(browser, q, label);
+    results.push(res);
+    const s = res.split.sys;
+    console.log(`${label} ${q || '(default)'}: frame ${res.split.frameMs.toFixed(1)} ms; cull ${s.cull.toFixed(2)}, shadow ${s.shadow.toFixed(2)}, chars ${(s.avatars + s.anim + s.skin).toFixed(2)} (avatars ${s.avatars.toFixed(2)}, anim ${s.anim.toFixed(2)}, skin ${s.skin.toFixed(2)})`);
+    console.log(`   ${Object.entries(res.mean).map(([k, v]) => `${k} ${v}`).join(', ')}; char sizes ${JSON.stringify(res.last.charSizes)}; sharp ${JSON.stringify(res.last.sharp)}`);
+  }
+}
+await browser.close();
+if (process.env.CROWD_JSON) writeFileSync(process.env.CROWD_JSON, JSON.stringify(results, null, 1));
+stop();
+process.exit(0);

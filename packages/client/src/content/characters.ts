@@ -50,6 +50,11 @@ export function setCharacterLodZoom(k: number): void {
   relod();
 }
 
+/** How much the view magnifies now (1 unzoomed; setCharacterLodZoom). */
+export function characterLodZoom(): number {
+  return lodZoom;
+}
+
 /** Crowds (GameView's animation LOD crowd) switch to the low-detail meshes at this share of LOD_DISTANCE. */
 export const CROWD_LOD_SHARE = 0.7;
 let lodCrowd = 1;

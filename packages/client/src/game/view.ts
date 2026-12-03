@@ -185,7 +185,8 @@ import { DayCycleView, dayCycleChange, type DayCycleParts } from './dayCycleView
 
 import { LoadOrder, useLoadOrder } from '../content/loadOrder.ts';
 import { bodyDrawable, contextLossCount, contextLossLine, noteBodiesBack, noteContextLost, noteContextRestored } from './contextLosses.ts';
-import { CharacterLibrary, setCharacterLodCrowd, setCharacterLodZoom, type CharacterInstance } from '../content/characters.ts';
+import { CharacterLibrary, characterLodZoom, setCharacterLodCrowd, setCharacterLodZoom, type CharacterInstance } from '../content/characters.ts';
+import { CHARACTER_TEXTURE_FAR, CharacterTextures, type BodyView } from '../content/characterTextures.ts';
 import { CharacterAnimator, useShieldArm3p, type OneShot } from './characterAnimator.ts';
 import { seatDrawnYaw } from './riderPlacement.ts';
 import { ANIM_LOD_FAR, ANIM_LOD_NEAR, CROWD_KEEP, SHOT_OVERLAY_REACH, animStep, animStepByShare, byNumber, crowdStep, rankIn } from './animLod.ts';
@@ -499,6 +500,8 @@ const SHADOW_ALWAYS = 10;
 export function animStepMs(dist: number): number {
   return animStep(dist).ms;
 }
+/** Characters' maps by distance are looked at every this many frames (characterTextures.ts). */
+const CHAR_TEX_EVERY = 4;
 /** Crowds: a character is drawn while a sphere this big (m) round its middle touches the view (it covers the gun and most of a shadow). */
 const CULL_RADIUS = 2.5;
 
@@ -556,6 +559,8 @@ export class GameView {
   private weatherGround = 0;
   readonly scenario: ScenarioVisuals;
   readonly characters: CharacterLibrary;
+  /** Characters' maps by distance (content/characterTextures.ts); null with `?perfoff=chartex`. */
+  private readonly charTextures: CharacterTextures | null;
   readonly creatures: CreatureLibrary;
   /** Which downloads go first while a match loads: the characters' (content/loadOrder.ts). */
   readonly loadOrder = new LoadOrder();
@@ -790,6 +795,11 @@ export class GameView {
     this.scenario = new ScenarioVisuals(this.scene);
     this.zoneVisuals = new ZoneVisuals(this.scene);
     this.characters = new CharacterLibrary(this.scene, { atlas: true });
+    // Characters' maps at 1024 but your own body's and the near ones' (characterTextures.ts; `?perfoff=chartex`: all at full size).
+    this.charTextures = perfOn('chartex') ? new CharacterTextures(this.scene, () => {
+      const cap = currentCap();
+      return cap === null || cap > CHARACTER_TEXTURE_FAR;
+    }) : null;
     // Figures (map entities: a character standing in a pose) come from the same library as everyone else.
     this.scenario.characters = this.characters;
     // Characters are built one a frame: the host adding a dozen bots, or a full match's first wave, built them all
@@ -3563,10 +3573,35 @@ export class GameView {
       }
     }
     this.drawTags();
+    this.sharpenNear(localSlot);
     if (now - this.poseCheckAt >= POSE_CHECK_EVERY_MS) {
       this.poseCheckAt = now;
       if (poseCheckOn()) this.checkPoses(now);
     }
+  }
+
+  /** Characters' maps by distance (content/characterTextures.ts): the bodies handed to it, reused frame to frame. */
+  private readonly charTexBodies: BodyView[] = [];
+  private charTexFrame = 0;
+
+  /** Every few frames: your own body and the near ones get their sharp maps, the far ones 1024 (characterTextures.ts). */
+  private sharpenNear(localSlot: number): void {
+    const t = this.charTextures;
+    const eye = this.scene.activeCamera?.globalPosition;
+    if (!t || !eye || ++this.charTexFrame % CHAR_TEX_EVERY !== 0) return;
+    const list = this.charTexBodies;
+    let n = 0;
+    for (const a of this.avatars.values()) {
+      if (!(a.anim instanceof CharacterAnimator)) continue;
+      const v = (list[n] ??= { meshes: [], root: a.anim.ch.root, own: false, drawn: false });
+      v.meshes = a.anim.ch.meshes;
+      v.root = a.anim.ch.root;
+      v.own = a.slot === localSlot;
+      v.drawn = !a.hiddenSelf && !a.culled && a.root.isEnabled();
+      n++;
+    }
+    list.length = n;
+    t.update(list, eye, characterLodZoom());
   }
 
   /** The pose check (poseCheck.ts): this match's watcher and when it last looked. */
@@ -5995,6 +6030,7 @@ export class GameView {
     this.dayCycle = null;
     this.weather.dispose();
     setCharacterLodCrowd(false);
+    this.charTextures?.dispose();
     for (const list of this.bodyPool.values()) for (const anim of list) anim.dispose();
     this.bodyPool.clear();
     this.pooled.clear();
