@@ -251,6 +251,27 @@ pictures stand as well as or better than before (Botboy's feet flat where they t
 Coilwhisper) and stand level; DJ L-Voltage's (`core.synthwaveeel`) left ankle moved 26 cm (its download's left foot joint sat far off
 the shin) and measures better.
 
+## Robots skinned rigid (lane B, 2026-12-03; owner's photo of Botboy hovering on Character Select)
+Botboy's metal shins bent like rubber, bowed at the knees with the feet angled in. Not the pose: the skin. Meshy's
+auto-rig spread each robot plate over its neighbouring bones (Botboy's left leg: 713 vertices held by the shin, foot
+and toes at once, 434 by thigh and shin, 205 by the shin alone), so whenever a knee or ankle turned, the plate between
+them curved. A blend that hides a fold on cloth or skin reads as rubber on metal. The fix is a build option for
+mechanical looks, `fixes.skin.hinge` (docs/CHARACTERS.md, "A look's own skin weights"): each limb vertex rides one
+bone, cut at the knee, ankle, toes and elbow; the hip and shoulder still blend. After it: 772 foot, 662 shin, 367
+thigh, 78 toes, and only the hip's own blend left. Applied with `legs` and `arms` to Botboy, Slugger Boltsworth, CRT
+Robot, Crushinator 4000, Emerald Robot, Field Medic Automaton, Sully, T-350 and Tik Winderly.
+
+His thruster stance (`hoverPose: thrusters`, landed with `wip/hover-toes`) held the legs straight already, but turned
+each thigh in 0.05 rad, so seen from the front his wide boots crossed over each other. Now each thigh turns out
+0.16 rad (owner, 2026-12-03: "Botboy b good", "his stance should technically be wider"): feet a little wider than the
+hips, a clear gap between the boots, soles still flat. `thrusters` is Botboy's pose alone; the other floaters (The
+Veiled Vanguard, the faceless spirit, the sheet ghost, Mujina) hang in `dangle`, unchanged (owner: "Vanguard should be
+untouched, he good straight legged"; `docs/pictures/botboy-legs-vanguard.jpg`, Vanguard before and after).
+
+Pictures (before over after): `docs/pictures/botboy-legs-select.jpg` (Character Select, four sides),
+`docs/pictures/botboy-legs-match.jpg` (in a match: idle, walking and in the air, front, side and three-quarter),
+`docs/pictures/robots-hinge.jpg` (the other eight, Character Select and in a match).
+
 ## Table, worst first (after the fix)
 
 <!-- limb-table -->

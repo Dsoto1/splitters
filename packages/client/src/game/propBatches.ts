@@ -9,6 +9,7 @@ import '@babylonjs/core/Meshes/thinInstanceMesh';
 import { pickPropLevel, propLodEdges } from './propLod.ts';
 import { bySquare, smallCasts } from './shadowCasters.ts';
 import { mergeItems, shownIndices } from './propMerge.ts';
+import { PROP_FADE_ATTRIBUTE, PROP_FADE_MS, fadeInValue, fadeOutValue, withPropFade } from './propFade.ts';
 
 /**
  * Static props drawn in batches (docs/PERF_96.md, "Performance round 3"). Every placed prop used to be a node of
@@ -48,7 +49,23 @@ import { mergeItems, shownIndices } from './propMerge.ts';
  *   through static shadow-only batches of their model at full detail, merged into the shadow proxies, as models with
  *   levels of detail already did. Models that can't merge keep their batches, or (fewer than PROP_BATCH_MIN copies)
  *   their GPU instances.
+ *
+ * - **Fades** (`fade`, game/propFade.ts; `?perfoff=propfade`): a copy changing its level of detail, batched or merged,
+ *   leaves its batch or square for PROP_FADE_MS and draws in both levels through its model's fade meshes (thin
+ *   instances, one per level and part, made with the batches so their shaders are built at the loading gate), the new
+ *   level dithering in as the old one dithers out; then it is back in its batch or square at the new level. A copy
+ *   whose model comes in after the start (`live`: the loading gate's wait for the props is over) dithers in the same
+ *   way the first time it draws, where it popped in. A jump of the camera (a respawn) swaps at once, as before.
  */
+
+/** A fading copy's progress now (0-1): rising when its target is the level under it in the pattern, falling otherwise. */
+function fadeProgress(c: Copy, now: number): number {
+  const d = (now - c.fadeT0) / PROP_FADE_MS;
+  return Math.min(1, Math.max(0, c.fadeLowIsTarget ? c.fadeP0 + d : c.fadeP0 - d));
+}
+
+/** The camera moving more than this (m) between two updates is a jump (a respawn): levels swap at once, no fade. */
+const JUMP = 12;
 
 /** Merged copies are grouped by squares of this many metres (culled per square, a mesh per material), as wide as the batches'. */
 export const MERGE_CELL = 128;
@@ -132,6 +149,32 @@ interface Copy {
   group: Group;
   /** Its square of merged copies (null until placed in one). */
   cell: Cell | null;
+  /** Fading (`fade`): the level it is leaving (-2: none, it is coming in from nothing), or -1 when not fading. */
+  fadeFrom: number;
+  /** When its fade began or turned (ms, the update clock), and its progress then (0-1). */
+  fadeT0: number;
+  fadeP0: number;
+  /**
+   * Which level draws the pixels under the progress in the dither pattern (game/propFade.ts): the level it is going to
+   * (the progress rises to 1), or, once it turned back mid-fade, the one it is leaving (the progress falls back to 0).
+   * Each pixel so keeps its level when a fade turns back: the dissolve runs backwards.
+   */
+  fadeLowIsTarget: boolean;
+  /** It has drawn at some level (a later rebuild of its batches doesn't fade it in again). */
+  seen: boolean;
+  /** It joined after the start (`live`): its first level fades in. */
+  late: boolean;
+}
+
+/** A model's fade meshes for one level: the copies fading in or out of that level, each with its `propFade`. */
+interface FadeSet {
+  level: number;
+  meshes: Mesh[];
+  matrices: Float32Array;
+  colors: Float32Array;
+  values: Float32Array;
+  /** Copies drawn now (0: switched off). */
+  shown: number;
 }
 
 /** A square's merged copies and their meshes, one per material (each holding every level of detail). */
@@ -173,6 +216,10 @@ interface Group {
   batches: Map<string, Batch>;
   /** Static shadow-only batches at full detail (`shadowSets`, models with levels of detail; merged copies always). */
   shadows: Mesh[];
+  /** Fade meshes by level (`fade`, models with levels of detail whose materials take it; null: its copies swap). */
+  fades: FadeSet[] | null;
+  /** Its copies fading now. */
+  fading: Copy[];
 }
 
 /** Shadow-only batch of a model's small copies near the camera. */
@@ -199,6 +246,9 @@ export interface PropBatchStats {
   /** Copies drawn merged (`merge`), and the merged meshes. */
   merged?: number;
   mergedMeshes?: number;
+  /** Copies fading now, and fades begun so far (`fade`). */
+  fading?: number;
+  fades?: number;
 }
 
 /** Where a copy is drawn (tests and the e2e flows): its batch's meshes, how many copies they draw, whether it is one. */
@@ -210,6 +260,10 @@ export interface PropCopyState {
   drawn: number;
   /** Whether its own matrix is among those drawn. */
   drawnHere: boolean;
+  /** Its level of detail (-1 before its first update). */
+  level?: number;
+  /** Fading between levels (`fade`): drawn through its model's fade meshes for now. */
+  fading?: boolean;
 }
 
 /** What a static model offers for batching: its merged per-material meshes with their levels (ModelLibrary.staticSources). */
@@ -222,6 +276,10 @@ export class PropBatches {
   private lastX = Infinity;
   private lastY = Infinity;
   private lastZ = Infinity;
+  /** The camera at the last update (any frame): a jump from there swaps levels at once. */
+  private prevX = Infinity;
+  private prevY = Infinity;
+  private prevZ = Infinity;
   /** Each placed root's copy, for `shown` and `copyState`. */
   private readonly byRoot = new Map<TransformNode, { g: Group; copy: Copy }>();
   private readonly cells = new Map<string, Cell>();
@@ -229,6 +287,15 @@ export class PropBatches {
   private joining = 0;
   private seq = 0;
   private disposed = false;
+  /** Groups with copies fading now. */
+  private readonly fadingGroups = new Set<Group>();
+  /** Fades begun (tests, the e2e flows). */
+  private fadesBegun = 0;
+  /**
+   * The start is past (the loading gate's wait for the props, GameView.prewarm): a copy joining from now on (its model
+   * came in late) dithers in where it would have popped in.
+   */
+  live = false;
 
   constructor(
     private readonly scene: Scene,
@@ -241,6 +308,8 @@ export class PropBatches {
     private readonly merge = false,
     /** Keep the merged meshes' vertices in the page too (tests read them back; the game never does). */
     private readonly keepMergedData = false,
+    /** Dithered fades between levels of detail (game/propFade.ts; `?perfoff=propfade` turns it off). */
+    private readonly fade = false,
   ) {}
 
   /**
@@ -281,10 +350,10 @@ export class PropBatches {
     const s = Math.max(w.getRow(0)!.length(), w.getRow(1)!.length(), w.getRow(2)!.length());
     const color: [number, number, number, number] = tint ? [...Color3.FromHexString(tint).asArray(), 1] as [number, number, number, number] : [1, 1, 1, 1];
     let g = this.groups.get(path);
-    if (!g) this.groups.set(path, (g = { model, copies: [], tinted: false, stale: false, batches: new Map(), shadows: [] }));
+    if (!g) this.groups.set(path, (g = { model, copies: [], tinted: false, stale: false, batches: new Map(), shadows: [], fades: null, fading: [] }));
     const r = model.radius * s;
     const edges = propLodEdges(model.levels.map((l) => l.distance), r);
-    const copy: Copy = { root, matrix, color, x: c.x, y: c.y, z: c.z, r, level: -1, edges, small, indoor, nearIn: false, quiet: small || indoor, breakable, merged, group: g, cell: null };
+    const copy: Copy = { root, matrix, color, x: c.x, y: c.y, z: c.z, r, level: -1, edges, small, indoor, nearIn: false, quiet: small || indoor, breakable, merged, group: g, cell: null, fadeFrom: -1, fadeT0: 0, fadeP0: 0, fadeLowIsTarget: true, seen: false, late: this.live && this.fade };
     g.copies.push(copy);
     this.byRoot.set(root, { g, copy });
     if (tint && !merged) g.tinted = true;
@@ -312,8 +381,15 @@ export class PropBatches {
    * Each frame (cheap unless the camera moved a metre): every copy's level of detail from the camera, the batches
    * whose copies changed level rebuilt, and the small copies near the camera into the shadow-only batches.
    */
-  update(camera: Vector3): void {
-    if ((camera.x - this.lastX) ** 2 + (camera.y - this.lastY) ** 2 + (camera.z - this.lastZ) ** 2 < 1) return;
+  update(camera: Vector3, now = performance.now()): void {
+    if (this.fadingGroups.size) this.stepFades(now);
+    // A jump since the last frame (a respawn, a teleport, the first update): levels swap at once, as before.
+    const jumped = (camera.x - this.prevX) ** 2 + (camera.y - this.prevY) ** 2 + (camera.z - this.prevZ) ** 2 > JUMP * JUMP;
+    this.prevX = camera.x;
+    this.prevY = camera.y;
+    this.prevZ = camera.z;
+    const moved = (camera.x - this.lastX) ** 2 + (camera.y - this.lastY) ** 2 + (camera.z - this.lastZ) ** 2;
+    if (moved < 1) return;
     this.lastX = camera.x;
     this.lastY = camera.y;
     this.lastZ = camera.z;
@@ -337,11 +413,25 @@ export class PropBatches {
         // (a new mesh thaws its frozen material), and the loading gate builds every level's shaders.
         for (let l = 0; l < g.model.levels.length; l++) for (const k of g.copies) if (!k.merged) this.batch(g, l, k);
         this.shadowBatches(g);
+        // Its fade meshes (once: they don't depend on its copies), made now so the loading gate builds their shaders.
+        if (this.fade && !g.fades) g.fades = this.fadeSets(g);
+        // A rebuild ends the fades under way (their copies are back in their batches at the level they were going to).
+        for (const k of g.fading) k.fadeFrom = -1;
+        g.fading = [];
+        this.fadingGroups.delete(g);
+        if (g.fades) for (const f of g.fades) this.fillFade(f, g, now);
       }
       for (const c of g.copies) {
         const d = Math.hypot(c.x - camera.x, c.y - camera.y, c.z - camera.z);
         const level = pickPropLevel(d, c.edges, c.level);
         if (level === c.level) continue;
+        // Fades: between two levels it has drawn at, or in from nothing the first time a late copy draws (a merged
+        // copy: when its square is made, below). A merged copy whose square isn't drawn yet has nothing to fade.
+        if (g.fades && !jumped && !(c.breakable && !c.root.isEnabled(false))) {
+          const drawnSquare = !c.merged || (!!c.cell && !c.cell.stale && c.cell.meshes.length > 0);
+          if (c.level >= 0 ? drawnSquare : !c.merged && c.late && !c.seen) this.beginFade(g, c, c.level >= 0 ? c.level : -2, now);
+        }
+        if (!c.merged) c.seen = true;
         if (c.merged) {
           if (c.cell) c.cell.levels = true;
         } else {
@@ -353,10 +443,13 @@ export class PropBatches {
       for (const b of g.batches.values()) if (b.dirty) this.fill(b);
     }
     // Merged squares: made once every copy is in (props load in a burst), then only their index lists as levels change.
+    // After the start (`live`) a square is made as soon as a late model's copies join it: its other copies are drawn
+    // already, and the newcomers dither in (buildCell), where the whole square waited for the last model on the map.
     for (const cell of this.cells.values()) {
-      if (cell.stale && this.joining === 0) this.buildCell(cell);
+      if (cell.stale && (this.joining === 0 || this.live)) this.buildCell(cell, now);
       else if (cell.levels && !cell.stale) this.showLevels(cell);
     }
+    for (const g of this.fadingGroups) for (const f of g.fades!) this.fillFade(f, g, now);
     for (const n of this.near.values()) this.fillNear(n, camera);
   }
 
@@ -382,9 +475,14 @@ export class PropBatches {
    * A cell's meshes made again: a mesh per material (the atlas shares one between models) holding every copy at every
    * level of detail its model has, placed and tinted; its index list draws each copy at the level it is at now.
    */
-  private buildCell(cell: Cell): void {
+  private buildCell(cell: Cell, now = performance.now()): void {
     cell.stale = false;
     cell.levels = false;
+    // A late copy (its model came in after the start) drawn for the first time dithers in.
+    for (const k of cell.copies) {
+      if (!k.seen && k.late && k.level >= 0 && k.group.fades && k.fadeFrom === -1) this.beginFade(k.group, k, -2, now);
+      if (k.level >= 0) k.seen = true;
+    }
     for (const m of cell.meshes) m.mesh.dispose(false, false);
     cell.meshes = [];
     type Part = Level['parts'][number];
@@ -442,7 +540,8 @@ export class PropBatches {
   private showLevels(cell: Cell): void {
     cell.levels = false;
     for (const m of cell.meshes) {
-      const sub = shownIndices(m.indices, m.ranges, (i) => m.items[i]!.copy.level === m.items[i]!.level);
+      // (A fading copy is drawn by its model's fade meshes meanwhile.)
+      const sub = shownIndices(m.indices, m.ranges, (i) => m.items[i]!.copy.level === m.items[i]!.level && m.items[i]!.copy.fadeFrom === -1);
       m.mesh.setEnabled(sub.length > 0);
       if (sub.length) m.mesh.setIndices(sub, m.mesh.getTotalVertices());
     }
@@ -472,8 +571,8 @@ export class PropBatches {
     const { g, copy } = at;
     if (copy.merged) {
       const mine = copy.cell?.meshes.filter((q) => q.items.some((it) => it.copy === copy && it.level === copy.level)) ?? [];
-      const drawn = mine[0]?.mesh.isEnabled() ? mine[0].items.filter((it) => it.copy.level === it.level).length : 0;
-      return { breakable: false, meshes: mine.map((q) => q.mesh.name), drawn, drawnHere: drawn > 0 };
+      const drawn = mine[0]?.mesh.isEnabled() ? mine[0].items.filter((it) => it.copy.level === it.level && it.copy.fadeFrom === -1).length : 0;
+      return { breakable: false, meshes: mine.map((q) => q.mesh.name), drawn, drawnHere: drawn > 0 && copy.fadeFrom === -1, level: copy.level, fading: copy.fadeFrom !== -1 };
     }
     const b = !g.stale && copy.level >= 0 ? this.batch(g, copy.level, copy) : null;
     const mesh = b?.meshes[0];
@@ -484,7 +583,7 @@ export class PropBatches {
       for (let k = 0; k < 16 && same; k++) same = b!.matrices[16 * i + k] === copy.matrix[k];
       drawnHere = same;
     }
-    return { breakable: copy.breakable, meshes: b ? b.meshes.map((m) => m.name) : [], drawn, drawnHere };
+    return { breakable: copy.breakable, meshes: b ? b.meshes.map((m) => m.name) : [], drawn, drawnHere, level: copy.level, fading: copy.fadeFrom !== -1 };
   }
 
   /** The batch drawing copy `c` of group `g` at `level` (its square at that level's size, cast or quiet, breakable or not). */
@@ -561,8 +660,8 @@ export class PropBatches {
     b.dirty = false;
     let count = 0;
     for (const c of b.copies) {
-      // A broken prop (its root switched off) is out of the buffer until it is back.
-      if (c.level !== b.level || (c.breakable && !c.root.isEnabled(false))) continue;
+      // A broken prop (its root switched off) is out of the buffer until it is back; a fading one is in the fade meshes.
+      if (c.level !== b.level || c.fadeFrom !== -1 || (c.breakable && !c.root.isEnabled(false))) continue;
       b.matrices.set(c.matrix, 16 * count);
       b.colors?.set(c.color, 4 * count);
       count++;
@@ -576,6 +675,118 @@ export class PropBatches {
       const meta = mesh.metadata as { thinVersion?: number } | null;
       if (meta?.thinVersion !== undefined) meta.thinVersion++;
       // Bounds over the copies drawn, so the batch is culled on its own.
+      mesh.thinInstanceRefreshBoundingInfo(false);
+    }
+  }
+
+  /**
+   * A model's fade meshes, one set per level (each a mesh per part, thin-instanced, with `propFade` per copy), or null
+   * when one of its materials can't take the fade (its copies swap as before). Each keeps one copy while off, so its
+   * shaders are the thin-instanced ones from the first check on (the loading gate builds them).
+   */
+  private fadeSets(g: Group): FadeSet[] | null {
+    if (g.model.levels.length < 2) return null;
+    for (const lv of g.model.levels) for (const part of lv.parts) if (!withPropFade(part.material)) return null;
+    return g.model.levels.map((lv, level) => {
+      const set: FadeSet = { level, meshes: [], matrices: new Float32Array(16 * 4), colors: new Float32Array(4 * 4).fill(1), values: new Float32Array(4).fill(1), shown: 0 };
+      set.matrices.set([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, -10000, 0, 1]);
+      set.meshes = lv.parts.map((part, pi) => {
+        const mesh = this.partMesh(`static_fade_${this.seq++}_${g.model.path}_l${level}_p${pi}`, part);
+        // (Read by the fade plugin's defines before anything else: the dither is built for this mesh only.)
+        mesh.metadata = { propBatch: true, propFade: true, castsNoShadow: true };
+        this.fadeBuffers(set, mesh);
+        mesh.thinInstanceCount = 1;
+        mesh.setEnabled(false);
+        return mesh;
+      });
+      return set;
+    });
+  }
+
+  private fadeBuffers(set: FadeSet, mesh: Mesh): void {
+    mesh.thinInstanceSetBuffer('matrix', set.matrices, 16, false);
+    mesh.thinInstanceSetBuffer('color', set.colors, 4, false);
+    mesh.thinInstanceSetBuffer(PROP_FADE_ATTRIBUTE, set.values, 1, false);
+  }
+
+  /** Copy `c` starts fading out of level `from` (-2: from nothing) into the level it is about to take. */
+  private beginFade(g: Group, c: Copy, from: number, now: number): void {
+    if (c.fadeFrom === -1) g.fading.push(c);
+    // Turned back mid-fade (to the level it was leaving): the dissolve runs backwards from where it got to.
+    const back = c.fadeFrom !== -1 && c.fadeFrom >= 0 && from >= 0;
+    if (back) {
+      c.fadeP0 = fadeProgress(c, now);
+      c.fadeLowIsTarget = !c.fadeLowIsTarget;
+    } else {
+      c.fadeP0 = 0;
+      c.fadeLowIsTarget = true;
+    }
+    c.fadeT0 = now;
+    c.fadeFrom = from;
+    this.fadingGroups.add(g);
+    this.fadesBegun++;
+  }
+
+  /** Each frame while copies fade: their fades moved on, the finished ones back in their batch or square. */
+  private stepFades(now: number): void {
+    for (const g of this.fadingGroups) {
+      let left = 0;
+      for (const c of g.fading) {
+        const p = fadeProgress(c, now);
+        if (c.fadeLowIsTarget ? p < 1 : p > 0) {
+          g.fading[left++] = c;
+          continue;
+        }
+        c.fadeFrom = -1;
+        if (c.merged) {
+          if (c.cell) c.cell.levels = true;
+        } else if (c.level >= 0) this.batch(g, c.level, c).dirty = true;
+      }
+      g.fading.length = left;
+      if (!left) this.fadingGroups.delete(g);
+      for (const b of g.batches.values()) if (b.dirty) this.fill(b);
+      for (const f of g.fades!) this.fillFade(f, g, now);
+    }
+    for (const cell of this.cells.values()) if (cell.levels && !cell.stale) this.showLevels(cell);
+  }
+
+  /** A level's fade meshes: the group's copies fading into it (dithering in) and out of it (dithering out). */
+  private fillFade(f: FadeSet, g: Group, now: number): void {
+    let count = 0;
+    for (const c of g.fading) {
+      // (The level under the progress in the pattern, and the other.)
+      const low = c.fadeLowIsTarget ? c.level : c.fadeFrom;
+      const high = c.fadeLowIsTarget ? c.fadeFrom : c.level;
+      if (f.level !== low && f.level !== high) continue;
+      if (c.breakable && !c.root.isEnabled(false)) continue;
+      if (f.values.length <= count) {
+        const n = f.values.length * 2;
+        const grow = (a: Float32Array, k: number) => {
+          const b = new Float32Array(n * k);
+          b.set(a);
+          return b;
+        };
+        f.matrices = grow(f.matrices, 16);
+        f.colors = grow(f.colors, 4);
+        f.values = grow(f.values, 1);
+        for (const m of f.meshes) this.fadeBuffers(f, m);
+      }
+      const p = fadeProgress(c, now);
+      f.matrices.set(c.matrix, 16 * count);
+      f.colors.set(c.color, 4 * count);
+      f.values[count] = f.level === low ? fadeInValue(p) : fadeOutValue(p);
+      count++;
+    }
+    if (count === 0 && f.shown === 0) return;
+    f.shown = count;
+    for (const mesh of f.meshes) {
+      // Kept at its last count while off: an empty thin-instanced mesh would check its shaders as a plain one.
+      mesh.setEnabled(count > 0);
+      if (!count) continue;
+      mesh.thinInstanceCount = count;
+      mesh.thinInstanceBufferUpdated('matrix');
+      mesh.thinInstanceBufferUpdated('color');
+      mesh.thinInstanceBufferUpdated(PROP_FADE_ATTRIBUTE);
       mesh.thinInstanceRefreshBoundingInfo(false);
     }
   }
@@ -652,6 +863,10 @@ export class PropBatches {
     }
     const out: PropBatchStats = breakable ? { meshes, copies, models: models.size, breakable, hidden } : { meshes, copies, models: models.size };
     if (shadows) out.shadows = shadows;
+    if (this.fade) {
+      out.fading = [...this.fadingGroups].reduce((n, g) => n + g.fading.length, 0);
+      out.fades = this.fadesBegun;
+    }
     if (this.cells.size) {
       out.merged = [...this.cells.values()].reduce((n, c) => n + c.copies.length, 0);
       out.mergedMeshes = [...this.cells.values()].reduce((n, c) => n + c.meshes.length, 0);
@@ -664,7 +879,9 @@ export class PropBatches {
     for (const g of this.groups.values()) {
       for (const b of g.batches.values()) this.disposeBatch(b);
       for (const m of g.shadows) m.dispose(false, false);
+      for (const f of g.fades ?? []) for (const m of f.meshes) m.dispose(false, false);
     }
+    this.fadingGroups.clear();
     this.groups.clear();
     this.byRoot.clear();
     for (const c of this.cells.values()) for (const m of c.meshes) m.mesh.dispose(false, false);
@@ -729,4 +946,22 @@ function materialName(m: Material | null): string {
 /** A copy's square at a given size, as a key. */
 function sectorKey(c: { x: number; z: number }, size: number): string {
   return `${Math.floor(c.x / size)}:${Math.floor(c.z / size)}`;
+}
+
+/**
+ * The order to make the map's entities' props in (their indices; every entity, props or not): nearest a spawn first,
+ * by ground distance (QUEUE point 5: the models the players see first are asked for first; a map without spawns keeps
+ * its own order). Ties keep the map's order.
+ */
+export function propLoadOrder(entities: readonly { position?: readonly number[] }[], spawns: readonly (readonly number[])[]): number[] {
+  const order = entities.map((_, i) => i);
+  if (!spawns.length) return order;
+  const near = entities.map((e) => {
+    const p = e.position;
+    if (!p) return Infinity;
+    let best = Infinity;
+    for (const s of spawns) best = Math.min(best, (p[0]! - s[0]!) ** 2 + (p[2]! - s[2]!) ** 2);
+    return best;
+  });
+  return order.sort((a, b) => near[a]! - near[b]! || a - b);
 }

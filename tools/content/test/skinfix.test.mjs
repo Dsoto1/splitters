@@ -172,6 +172,54 @@ describe('a look\'s own skin weights (fixes.skin)', () => {
     expect(bodySkin({ rigid: [{ joint: 'spine_03', box: [0, 0, 0, 1, 1, 1] }] })).toBeNull();
     expect(fingerSkin({ rigid: [{ joint: 'spine_03', box: [0, 0, 0, 1, 1, 1] }] })).toEqual({});
   });
+
+  it('`hinge`: a mechanical limb\'s skin rides one bone each side of the knee, ankle, toes and elbow; the hip still blends', () => {
+    const parentOf = new Map(joints.map((j) => [j.getName(), j.getParentNode()?.getName()]));
+    const at = (a, b, k) => rig.get(a).t.map((x, i) => x + (rig.get(b).t[i] - x) * k);
+    // Vertices on the left leg and arm, each smeared over its neighbours as an auto-rig leaves a robot's plates.
+    const verts = [
+      [at('thigh_l', 'calf_l', 0.8), { thigh_l: 0.6, calf_l: 0.4 }], // 0 thigh, above the knee
+      [at('calf_l', 'foot_l', 0.2), { thigh_l: 0.3, calf_l: 0.5, calf_r: 0.2 }], // 1 shin under the knee, the other shin pressed on
+      [at('calf_l', 'foot_l', 0.7), { calf_l: 0.5, foot_l: 0.3, ball_l: 0.2 }], // 2 low shin: was bending with the foot
+      [at('foot_l', 'ball_l', 0.5), { calf_l: 0.4, foot_l: 0.35, ball_l: 0.25 }], // 3 instep: strongest the shin, but below the ankle
+      [at('thigh_l', 'calf_l', 0.05), { thigh_l: 0.5, pelvis: 0.3, thigh_r: 0.2 }], // 4 the hip: the pelvis and other thigh stay
+      [at('upperarm_l', 'lowerarm_l', 0.3), { upperarm_l: 0.6, lowerarm_l: 0.25, clavicle_l: 0.15 }], // 5 upper arm
+      [at('lowerarm_l', 'hand_l', 0.3), { upperarm_l: 0.3, lowerarm_l: 0.7 }], // 6 forearm
+      [at('lowerarm_l', 'hand_l', 0.95), { lowerarm_l: 0.6, hand_l: 0.4 }], // 7 wrist: the hand's (fitHands)
+    ];
+    const make = () => {
+      const pos = new Float32Array(verts.length * 3);
+      const Jv = new Uint16Array(verts.length * 4);
+      const Wv = new Float32Array(verts.length * 4);
+      verts.forEach(([p, w], v) => {
+        pos.set(p, v * 3);
+        Object.entries(w).forEach(([n, x], k) => {
+          Jv[v * 4 + k] = J(n);
+          Wv[v * 4 + k] = x;
+        });
+      });
+      return { pos, J: Jv, W: Wv, idx: new Uint32Array(0) };
+    };
+    const run = (hinge) => {
+      const m = make();
+      const report = fixBodySkin({ meshes: [m], jointNames, parentOf, fix: bodySkin({ hinge }), world: rig });
+      const of = (v) => Object.fromEntries([0, 1, 2, 3].filter((k) => m.W[v * 4 + k] > 1e-4).map((k) => [jointNames[m.J[v * 4 + k]], +m.W[v * 4 + k].toFixed(3)]));
+      return { report, of };
+    };
+    const legs = run(['legs']);
+    expect(legs.of(0)).toEqual({ thigh_l: 1 });
+    expect(legs.of(1)).toEqual({ calf_l: 1 });
+    expect(legs.of(2)).toEqual({ calf_l: 1 });
+    expect(legs.of(3)).toEqual({ foot_l: 1 });
+    expect(legs.of(4)).toEqual({ thigh_l: 0.5, pelvis: 0.3, thigh_r: 0.2 });
+    expect(legs.of(6)).toEqual({ upperarm_l: 0.3, lowerarm_l: 0.7 });
+    expect(legs.report.hinge).toBe(4);
+    const both = run(['legs', 'arms']);
+    expect(both.of(5)).toEqual({ upperarm_l: 0.85, clavicle_l: 0.15 });
+    expect(both.of(6)).toEqual({ lowerarm_l: 1 });
+    expect(both.of(7)).toEqual({ lowerarm_l: 0.6, hand_l: 0.4 });
+    expect(bodySkin({ hinge: ['legs'] })).toEqual({ hinge: ['legs'] });
+  });
 });
 
 describe('fixes.rejoint (moveJoints)', () => {
