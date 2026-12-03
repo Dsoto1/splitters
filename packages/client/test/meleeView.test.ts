@@ -1,6 +1,6 @@
 /**
  * Long melee weapons in first person (game/meleeView.ts; owner, 2026-11-22: the Katana, Scimitar, Baseball Bat and
- * Battle Axe showed only the blade, the hands below the frame). Every long melee weapon's two hand points land inside
+ * Battle Axe showed only the blade, the hands below the frame). Every long melee weapon's hand points land inside
  * the view at rest, for any length it could measure (a blade's and a polearm's); the swing and the draw end where they
  * started. The hands drawn on them are checked in the browser (e2e `characters2`, `__grips.handsOnScreen`).
  */
@@ -24,22 +24,20 @@ describe('long melee weapons in first person', () => {
     for (const id of ['core.knife', 'core.builder', 'core.space_shield', 'core.medkit', 'core.rifle']) expect(ids).not.toContain(id);
   });
 
-  it('keep the third-person hold, and are held two-handed in first person', () => {
+  it('keep the third-person grip; blades, bats and axes one-handed in first person, a polearm and a gun-first weapon two-handed', () => {
     for (const d of long) {
       const fp = firstPersonHold(d, 0.5);
       expect(fp.grip).toEqual(d.view.hold.grip);
-      expect(fp.support).toBeDefined();
-      expect(fp.style).toBe('long');
-      // The support hand behind a blade's grip (toward the pommel), ahead of a polearm's (and of one held as a gun first).
-      if (gunFirst(d)) expect(fp.support![2]).toBeGreaterThan(d.view.hold.grip[2]);
-      else expect(fp.support![2]).toBeLessThan(d.view.hold.grip[2]);
-      expect(firstPersonHold(d, d.view.hold.grip[2] + POLE_REACH + 0.5).support![2]).toBeGreaterThan(d.view.hold.grip[2]);
+      // (Owner, 2026-11-30, "Melee weapons held like guns": one-handed blades and axes, not both hands on it.)
+      if (gunFirst(d)) {
+        expect(fp.style).toBe('long');
+        expect(fp.support![2]).toBeGreaterThan(d.view.hold.grip[2]);
+      } else expect(fp.support).toBeUndefined();
+      // A polearm: the support hand ahead of the grip along the shaft.
+      const pole = firstPersonHold(d, d.view.hold.grip[2] + POLE_REACH + 0.5);
+      expect(pole.style).toBe('long');
+      expect(pole.support![2]).toBeGreaterThan(d.view.hold.grip[2]);
     }
-    // Kept inside the pommel: a short handle behind the grip moves the support hand in (1.5 cm from the end).
-    const bat = CORE_WEAPONS['core.baseball_bat']!;
-    const g = bat.view.hold.grip[2];
-    expect(firstPersonHold(bat, 0.4, g - 0.2).support![2]).toBeCloseTo(g - 0.1, 9);
-    expect(firstPersonHold(bat, 0.4, g - 0.08).support![2]).toBeCloseTo(g - 0.065, 9);
     const knife = CORE_WEAPONS['core.knife']!;
     expect(firstPersonHold(knife)).toBe(knife.view.hold);
   });
@@ -50,7 +48,7 @@ describe('long melee weapons in first person', () => {
         const tipZ = d.view.hold.grip[2] + reach;
         const p = meleePlacement(d, { tipZ });
         const hold = firstPersonHold(d, tipZ);
-        for (const point of [hold.grip, hold.support!]) {
+        for (const point of [hold.grip, ...(hold.support ? [hold.support] : [])]) {
           const s = ndc(placedPoint(p, point));
           expect(s.z, `${d.id} ${reach}`).toBeGreaterThan(0.2);
           expect(Math.abs(s.x), `${d.id} ${reach} x`).toBeLessThan(0.8);

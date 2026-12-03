@@ -1,0 +1,110 @@
+/**
+ * Melee weapons held like guns, and the wrong size (owner, 2026-11-30): one-handed blades and axes in a ready guard in
+ * the right hand (blade up and angled, the arm bent at the side), the spear two-handed and low (the front hand forward on
+ * the shaft, the point forward and a little up), in Character Select, third person and first person; real sizes.
+ * The poses on real bodies are checked in pictures (docs/pictures/melee-holds-*.jpg).
+ */
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
+import { CORE_LOOKS, CORE_WEAPONS, type WeaponDefinition } from '@tiletrigger/shared';
+import { thematicLoadout } from '@tiletrigger/shared/characterLoadouts';
+import { BLADE_GUARD_3P, BLADE_READY_3P, FREE_ARM_3P, SPEAR_GUARD_3P, SPEAR_SHIELD_3P, guardPlace, type MeleeGuard } from '../src/game/shieldArm3p.ts';
+import { firstPersonHold, isLongMelee } from '../src/game/meleeView.ts';
+
+const root = new URL('../../../', import.meta.url);
+const guns = JSON.parse(readFileSync(new URL('content/guns.json', root), 'utf8')) as { models: { out: string; length: number }[] };
+const melee = (Object.values(CORE_WEAPONS) as WeaponDefinition[]).filter((d) => d.category === 'melee' && !d.offhand);
+
+/** Each melee weapon's real length (m, its model's along the blade; held items then take the body's size). */
+const SIZES: Record<string, [number, number]> = {
+  'core.spear': [2.0, 2.2],
+  'core.gladius': [0.62, 0.75],
+  'core.scimitar': [0.85, 0.95],
+  'core.katana': [0.95, 1.05],
+  'core.knife': [0.25, 0.35],
+  'core.battle_axe': [0.75, 1.0],
+  'core.baseball_bat': [0.8, 0.9],
+};
+
+describe('melee weapons are their real size', () => {
+  it('every melee weapon has a pinned length, and its model is built to it', () => {
+    expect(melee.map((d) => d.id).sort()).toEqual(Object.keys(SIZES).sort());
+    for (const d of melee) {
+      const m = guns.models.find((g) => g.out === d.view.model);
+      expect(m, d.id).toBeDefined();
+      const [lo, hi] = SIZES[d.id]!;
+      expect(m!.length, d.id).toBeGreaterThanOrEqual(lo);
+      expect(m!.length, d.id).toBeLessThanOrEqual(hi);
+    }
+  });
+});
+
+/** A body facing +z, its right shoulder at the origin, an arm's reach of 0.6 m. */
+const place = (g: MeleeGuard) => {
+  const { hand, rot } = guardPlace(g, Vector3.Zero(), Quaternion.Identity(), 0.6);
+  return { hand, along: new Vector3(0, 0, 1).applyRotationQuaternion(rot) };
+};
+
+describe('melee guards in third person and Character Select', () => {
+  it('hold a one-handed blade up and angled in at the side, not along the aim like a gun', () => {
+    for (const g of [BLADE_READY_3P, BLADE_GUARD_3P]) {
+      const { hand, along } = place(g);
+      // The hand below the shoulder by the side (the arm bent), a little forward and out.
+      expect(hand.y).toBeLessThan(-0.3);
+      expect(hand.z).toBeGreaterThan(0.1);
+      expect(hand.z).toBeLessThan(0.4);
+      expect(hand.x).toBeGreaterThanOrEqual(0);
+      // The blade up (more than 40 degrees above level) and in across the body.
+      expect(Math.asin(along.y)).toBeGreaterThan(0.7);
+      expect(along.x).toBeLessThan(0);
+      // Not pointed along the aim (a gun's hold): well off the forward line.
+      expect(along.z).toBeLessThan(0.7);
+    }
+  });
+
+  it('hold the spear low, the point forward and a little up', () => {
+    for (const g of [SPEAR_GUARD_3P, SPEAR_SHIELD_3P]) {
+      const { hand, along } = place(g);
+      expect(hand.y).toBeLessThan(-0.35);
+      expect(along.z).toBeGreaterThan(0.85);
+      expect(along.y).toBeGreaterThan(0.05);
+      expect(along.y).toBeLessThan(0.35);
+    }
+    // Two-handed: the front hand ahead of the rear one on the shaft (the hold's support point).
+    const spear = CORE_WEAPONS['core.spear']!;
+    expect(spear.view.hold.style).toBe('melee');
+    expect(spear.view.hold.support![2]).toBeGreaterThan(spear.view.hold.grip[2] + 0.3);
+    // The free left hand beside a blade hangs low.
+    expect(FREE_ARM_3P.down).toBeGreaterThan(0.8);
+  });
+
+  it('every melee weapon is held as melee, never in the gun aim pose; only the spear takes both hands', () => {
+    for (const d of melee) {
+      expect(d.view.hold.style, d.id).toBe('melee');
+      expect(!!d.view.hold.support, d.id).toBe(d.id === 'core.spear');
+    }
+  });
+
+  it('Character Select holds a thematic melee weapon in its guard (the holds loaded with it), not the gun aim pose', () => {
+    // Looks whose Character Select weapon (their thematic loadout's last) is a melee weapon.
+    const shown = CORE_LOOKS.map((l) => thematicLoadout(l.id)).filter((o): o is readonly string[] => !!o?.length).map((o) => CORE_WEAPONS[o[o.length - 1]!]!);
+    const meleeShown = shown.filter((d) => d.kind === 'melee' && !d.offhand);
+    expect(meleeShown.length).toBeGreaterThan(5);
+    for (const d of meleeShown) expect(d.view.hold.style).toBe('melee');
+    // The menu loads the holds for a melee hero before it takes the weapon (else the animator keeps the clip's aim).
+    const src = readFileSync(new URL('packages/client/src/frontend/menuScene.ts', root), 'utf8');
+    expect(src).toMatch(/w\.kind === 'melee'[^\n]*import\('\.\.\/game\/shieldArm3p\.ts'\)[^\n]*useShieldArm3p/);
+  });
+});
+
+describe('melee in first person', () => {
+  it('holds blades and axes one-handed, the spear and a gun-first weapon two-handed', () => {
+    for (const d of melee.filter((x) => isLongMelee(x))) {
+      const tipZ = d.view.hold.grip[2] + (d.id === 'core.spear' ? 1.4 : 0.6);
+      const fp = firstPersonHold(d, tipZ);
+      const two = d.id === 'core.spear' || !!d.alt?.first;
+      expect(!!fp.support, d.id).toBe(two);
+    }
+  });
+});
