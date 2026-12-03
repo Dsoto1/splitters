@@ -17,7 +17,8 @@ import { CORE_LOOKS, PICKABLE_LOOKS, PLAYER, armsLookFor, getWeapon } from '@til
 import { CharacterLibrary } from '../content/characters.ts';
 import { ModelLibrary } from '../content/models.ts';
 import { gripInside } from './gripInside.ts';
-import { CharacterAnimator, PISTOL, setCurlShare, setPistolTune, setStandShare, type MotionState } from '../game/characterAnimator.ts';
+import { CharacterAnimator, PISTOL, setCurlShare, setPistolTune, setStandShare, useShieldArm3p, type MotionState } from '../game/characterAnimator.ts';
+import { SHIELD_ARM_3P } from '../game/shieldArm3p.ts';
 import { CreatureAnimator } from '../game/creatureAnimator.ts';
 import { CreatureLibrary, fitPlayerSkin } from '../content/creatures.ts';
 import type { CreatureModel } from '@tiletrigger/shared';
@@ -43,6 +44,8 @@ export type GripView = 'third' | 'first' | 'body';
  * screenshots each pose into a sheet per character.
  */
 export async function openGripSheet(engine: AbstractEngine): Promise<void> {
+  // Melee weapons in their guards and the shield arm, as a match holds them (shieldArm3p.ts).
+  useShieldArm3p(SHIELD_ARM_3P);
   const scene = new Scene(engine);
   scene.clearColor = new Color4(0.2, 0.22, 0.25, 1);
   new HemisphericLight('hemi', new Vector3(0.3, 1, 0.4), scene).intensity = 0.95;
