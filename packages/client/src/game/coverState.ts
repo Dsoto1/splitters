@@ -4,27 +4,35 @@ import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { CreateCapsule } from '@babylonjs/core/Meshes/Builders/capsuleBuilder';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
-import { THROWABLE_DEFS, weaponByCode, type CoverSnapshot, type PhysicsWorld, type Vec3 } from '@tiletrigger/shared';
+import { THROWABLE_DEFS, deployBoxes, deployExtent, weaponByCode, type CoverSnapshot, type DeployBox, type PhysicsWorld, type Vec3 } from '@tiletrigger/shared';
 
 /** Use within this of your planted shield's foot takes it back (sim/match.ts TAKE_REACH, a little less: never a prompt Use won't answer). */
 const COVER_TAKE_REACH = 1.7;
 
 interface ClientCover {
   node: TransformNode;
-  body: ReturnType<PhysicsWorld['createBox']>;
+  bodies: ReturnType<PhysicsWorld['createBox']>[];
   pos: Vec3;
-  /** Its box's half height (m). */
+  /** Half its height (m). */
   hy: number;
   /** A planted weapon's code and its planter's slot (sandbags: none). */
   kind?: number;
   owner?: number;
 }
 
-/** A cover kind's box (half extents, m) and model: sandbags (kind 0) or a planted weapon's `deploy` (the Riot Shield). */
-export function coverShape(kind: number | undefined): { half: readonly [number, number, number]; model?: string } {
+/**
+ * A cover kind's boxes and model: sandbags (kind 0: one box) or a planted weapon's `deploy` (the Riot Shield: a tall
+ * middle and two lower wings). `half` is the overall extent (the model is stretched to fill it); `stretch` says to fill
+ * it on each axis (a planted model), else evenly (the sandbag wall, built to its size).
+ */
+export function coverShape(kind: number | undefined): { boxes: readonly DeployBox[]; half: readonly [number, number, number]; model?: string; stretch: boolean } {
   const deploy = kind ? weaponByCode(kind)?.deploy : undefined;
-  if (deploy) return { half: deploy.half, model: deploy.model };
-  return { half: THROWABLE_DEFS.sandbag.projectile.cover!.half, model: THROWABLE_DEFS.sandbag.view?.cover };
+  if (deploy) {
+    const e = deployExtent(deploy.boxes);
+    return { boxes: deploy.boxes, half: [e.halfX, e.height / 2, e.halfZ], model: deploy.model, stretch: true };
+  }
+  const half = THROWABLE_DEFS.sandbag.projectile.cover!.half;
+  return { boxes: [{ half: [half[0], half[1], half[2]], at: [0, 0] }], half, model: THROWABLE_DEFS.sandbag.view?.cover, stretch: false };
 }
 
 /**
@@ -54,14 +62,13 @@ export class CoverState {
       if (this.covers.has(id)) continue;
       const pos = { x, y, z };
       const shape = coverShape(kind);
-      const [hx, hy, hz] = shape.half;
-      const body = this.physics.createBox({ x, y: y + hy, z }, { x: hx, y: hy, z: hz }, yaw);
-      this.covers.set(id, { node: this.build(id, pos, yaw, shape), body, pos, hy, kind, owner });
+      const bodies = deployBoxes(shape.boxes, pos, yaw).map((p) => this.physics.createBox(p.centre, p.half, yaw));
+      this.covers.set(id, { node: this.build(id, pos, yaw, shape), bodies, pos, hy: shape.half[1], kind, owner });
       changed = true;
     }
     for (const [id, c] of this.covers) {
       if (seen.has(id)) continue;
-      this.physics.removeCollider(c.body);
+      for (const b of c.bodies) this.physics.removeCollider(b);
       c.node.dispose();
       this.covers.delete(id);
       if (!this.takenIds.delete(id)) this.broke({ x: c.pos.x, y: c.pos.y + c.hy, z: c.pos.z });
@@ -100,12 +107,13 @@ export class CoverState {
     const wall = shape.model;
     if (wall && this.models) {
       // The owner's sandbag wall model fills the collision box (built to its size: content/guns.json); a planted
-      // shield's model is scaled to fill its box (its glass and lit lines as built).
+      // shield's model is stretched to fill its boxes' extent (measured unparented, square to the axes; its glass and
+      // lit lines as built).
       void this.models.instantiate(wall, `coverwall_${id}`).then((m) => {
         if (node.isDisposed()) return m.dispose();
+        if (shape.stretch) fitToBox(m, hx, hy, hz);
         m.parent = node;
         m.position.y = hy;
-        if (shape.model !== THROWABLE_DEFS.sandbag.view?.cover) fitToBox(m, hx, hy);
       });
       return node;
     }
@@ -132,12 +140,18 @@ export class CoverState {
   }
 }
 
-/** Scale a model (centred on its box) evenly so its width and height fill a box of half size hx × hy. */
-function fitToBox(m: TransformNode, hx: number, hy: number): void {
+/**
+ * Stretch a model (centred on its box) to fill a box of half size hx × hy × hz: across and up to the box, front to back
+ * by the across factor (never thinner than the box).
+ */
+export function fitToBox(m: TransformNode, hx: number, hy: number, hz: number): void {
   const { min, max } = m.getHierarchyBoundingVectors(true);
   const w = (max.x - min.x) / 2;
   const h = (max.y - min.y) / 2;
+  const d = (max.z - min.z) / 2;
   if (!(w > 0) || !(h > 0)) return;
-  const k = Math.min(hx / w, hy / h);
-  m.scaling.scaleInPlace(k);
+  const kx = hx / w;
+  m.scaling.x *= kx;
+  m.scaling.y *= hy / h;
+  m.scaling.z *= d > 0 ? Math.max(kx, Math.min(hz / d, kx * 2)) : kx;
 }

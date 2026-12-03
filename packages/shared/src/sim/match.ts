@@ -139,7 +139,7 @@ import {
 } from './gunplay.ts';
 import { clampFireMode, firingOf, type Firing } from './fireModes.ts';
 import { GLASS, glassAt } from './glass.ts';
-import { OIL_TRACTION, inHand, PROJECTILE_VISUALS, STREAM_VISUALS, SMOKE, THROWABLES, THROWABLE_DEFS, ZONE_KINDS, getWeapon, smokeBlocks, smokeRadius, zoneContains, rayCapsule, rayTarget, PROJECTILE_THICKNESS, weaponByCode, weaponCode, resolveHitscan, throwableWeaponId, zoneMakerCode, type HitZone, UNARMED, unarmedStrike, type AltFire, type ProjectileSpec, type SmokeCloud, type StatusHit, type ThrowableKind, type WeaponDefinition, type ZoneKind, type ZoneSpec } from './weapons.ts';
+import { OIL_TRACTION, inHand, PROJECTILE_VISUALS, STREAM_VISUALS, SMOKE, THROWABLES, THROWABLE_DEFS, ZONE_KINDS, getWeapon, smokeBlocks, smokeRadius, zoneContains, rayCapsule, rayTarget, PROJECTILE_THICKNESS, weaponByCode, weaponCode, deployBoxes, deployExtent, resolveHitscan, throwableWeaponId, zoneMakerCode, type HitZone, UNARMED, unarmedStrike, type AltFire, type ProjectileSpec, type SmokeCloud, type StatusHit, type ThrowableKind, type WeaponDefinition, type ZoneKind, type ZoneSpec } from './weapons.ts';
 import { IMPACT, blastKnockback, blastThrow, hitImpact, impactSpeed, newImpact, stepImpact, stoppingPower, type ImpactState } from './impact.ts';
 
 /** At most this many queued inputs are applied per player per tick, which caps speed hacks. */
@@ -716,10 +716,12 @@ interface Cover {
   /** Ground point under its centre. */
   pos: Vec3;
   yaw: number;
+  /** Its overall half extents (sandbags: its one box; a planted shield: around all its boxes). */
   half: Vec3;
   health: number;
   max: number;
-  body: RAPIER.Collider;
+  /** Its solid parts (sandbags: one box; a planted weapon: its `deploy.boxes`). */
+  bodies: RAPIER.Collider[];
 }
 /**
  * An ammo box (sim/resupply.ts): a placed one (a map's Ammo Box pickup, as a solid crate) or one deployed from an Ammo
@@ -5207,7 +5209,7 @@ export class Match {
       const surface = mount.def.armour?.surface;
       return surface ? (SURFACE_TYPES[surface as keyof typeof SURFACE_TYPES]?.ballistic ?? 'metal') : 'metal';
     }
-    const cv = this.covers.find((c) => c.body.handle === handle);
+    const cv = this.covers.find((c) => c.bodies.some((b) => b.handle === handle));
     // (A planted shield is armour plate and glass: nothing goes through it.)
     if (cv) return cv.kind ? 'armor' : 'soil';
     const i = this.scenario.bodies.entityAt(handle);
@@ -5342,7 +5344,7 @@ export class Match {
     }
     const body = this.physics.createBox({ x: pos.x, y: pos.y + half.y, z: pos.z }, half, yaw);
     this.physics.commit();
-    this.covers.push({ id: this.nextCoverId++, kind: 0, pos, yaw, half, health: cover.health, max: cover.health, body });
+    this.covers.push({ id: this.nextCoverId++, kind: 0, pos, yaw, half, health: cover.health, max: cover.health, bodies: [body] });
     if (this.covers.length > MAX_COVERS) this.removeCover(this.covers[0]!);
   }
 
@@ -5357,15 +5359,19 @@ export class Match {
     if (!deploy || !c.alive || c.mount || c.move.zip !== undefined || !c.move.grounded || c.raiseTicks > 0 || c.weapons.size < 2) return false;
     const yaw = c.yaw;
     const f = { x: Math.sin(yaw), y: 0, z: Math.cos(yaw) };
-    const half = { x: deploy.half[0], y: deploy.half[1], z: deploy.half[2] };
+    const ext = deployExtent(deploy.boxes);
+    const half = { x: ext.halfX, y: ext.height / 2, z: ext.halfZ };
     const feet = c.move.pos;
-    // In front, clear of the body; drawn in nearer when a wall is close, never into the body.
+    // In front, clear of the body; drawn in nearer when a wall is close (across its whole width, low and at the wings'
+    // height), never into the body.
     const near = PLAYER.radius + half.z + 0.08;
     let reach = PLANT_REACH;
-    for (const side of [-0.6, 0, 0.6]) {
-      const o = { x: feet.x + f.z * side * half.x, y: feet.y + half.y, z: feet.z - f.x * side * half.x };
-      const hit = this.physics.raycastHit(o, f, reach + half.z + 0.05);
-      if (hit) reach = Math.min(reach, hit.dist - half.z - 0.05);
+    for (const side of [-1, -0.5, 0, 0.5, 1]) {
+      for (const up of [0.5, Math.min(ext.lowest, 1) * 0.9]) {
+        const o = { x: feet.x + f.z * side * half.x, y: feet.y + up, z: feet.z - f.x * side * half.x };
+        const hit = this.physics.raycastHit(o, f, reach + half.z + 0.05);
+        if (hit) reach = Math.min(reach, hit.dist - half.z - 0.05);
+      }
     }
     if (reach < near) return false;
     const at = { x: feet.x + f.x * reach, y: feet.y + 0.4, z: feet.z + f.z * reach };
@@ -5373,19 +5379,29 @@ export class Match {
     if (!down) return false;
     const pos = { x: at.x, y: at.y - down.dist, z: at.z };
     if (Math.abs(pos.y - feet.y) > 0.45) return false;
-    const span = hypot(half.x, half.z) + PLAYER.radius;
+    const parts = deployBoxes(deploy.boxes, pos, yaw);
+    // Ground under every part (not over a ledge's edge).
+    for (const p of parts) {
+      const g = this.physics.raycastHit({ x: p.centre.x, y: pos.y + 0.4, z: p.centre.z }, { x: 0, y: -1, z: 0 }, 1.2);
+      if (!g || Math.abs(pos.y + 0.4 - g.dist - pos.y) > 0.45) return false;
+    }
+    // Nobody standing where any part would be.
+    const sn = Math.sin(yaw), cs = Math.cos(yaw);
     for (const o of this.actors()) {
-      if (o !== c && o.alive && hypot(o.move.pos.x - pos.x, o.move.pos.z - pos.z) < span && o.move.pos.y < pos.y + half.y * 2 && o.move.pos.y + PLAYER.height > pos.y) return false;
+      if (o === c || !o.alive || o.move.pos.y >= pos.y + ext.height || o.move.pos.y + PLAYER.height <= pos.y) continue;
+      const dx = o.move.pos.x - pos.x, dz = o.move.pos.z - pos.z;
+      const across = dx * cs - dz * sn, ahead = dx * sn + dz * cs;
+      if (deploy.boxes.some((b) => Math.abs(across - b.at[0]) < b.half[0] + PLAYER.radius && Math.abs(ahead - b.at[1]) < b.half[2] + PLAYER.radius && o.move.pos.y < pos.y + b.half[1] * 2)) return false;
     }
     const code = weaponCode(held.def);
     // One each: an earlier one of yours (from a life before) goes.
     for (const old of this.covers.filter((cv) => cv.owner === c.slot && cv.kind === code)) this.removeCover(old);
-    const body = this.physics.createBox({ x: pos.x, y: pos.y + half.y, z: pos.z }, half, yaw);
+    const bodies = parts.map((p) => this.physics.createBox(p.centre, p.half, yaw));
     this.physics.commit();
     const health = deploy.health * clamp(c.shieldWear ?? 1, 0.05, 1);
     c.shieldWear = undefined;
     const id = this.nextCoverId++;
-    this.covers.push({ id, kind: code, owner: c.slot, pos, yaw, half, health, max: deploy.health, body });
+    this.covers.push({ id, kind: code, owner: c.slot, pos, yaw, half, health, max: deploy.health, bodies });
     if (this.covers.length > MAX_COVERS) this.removeCover(this.covers[0]!);
     c.weapons.delete(code);
     // The best other weapon comes up (the highest slot: a gun before a blade).
@@ -5413,7 +5429,7 @@ export class Match {
 
   private removeCover(cv: Cover): void {
     this.covers = this.covers.filter((c) => c !== cv);
-    this.physics.removeCollider(cv.body);
+    for (const b of cv.bodies) this.physics.removeCollider(b);
     this.physics.commit();
   }
 
@@ -6191,7 +6207,7 @@ export class Match {
   /** Damage whatever mount owns this collider; false when it isn't one. */
   private damageMountBody(handle: number, amount: number, attacker: Combatant | null, hit: MountHit = 'other', weapon?: string): boolean {
     if (this.mode?.damageBody?.(handle, amount, attacker)) return true;
-    const cv = this.covers.find((c) => c.body.handle === handle);
+    const cv = this.covers.find((c) => c.bodies.some((b) => b.handle === handle));
     if (cv) {
       this.damageCover(cv, amount);
       return true;

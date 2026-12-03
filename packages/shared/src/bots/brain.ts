@@ -15,7 +15,7 @@ import { THROWABLE_DEFS, getWeapon, inHand, smokeBlocks, weaponCode, type AltFir
 import type { PhysicsWorld } from '../sim/physics.ts';
 import { segmentHitsAabb, type Aabb } from '../sim/scenarioDefs.ts';
 import { AimModel, type AimContext, type AimSolution, type AimTarget } from './aim.ts';
-import { findCover, stillCovered, type CoverSpot } from './cover.ts';
+import { assessSpot, findCover, stillCovered, type CoverSpot } from './cover.ts';
 import type { SightCache } from './sight.ts';
 import type { ViewGrid } from './grid.ts';
 import { MapMemory, laneWaypoint, pickExploreGoal } from './explore.ts';
@@ -3462,8 +3462,9 @@ export class BotBrain {
     const empty = !!held && held.def.magazine > 0 && held.mag === 0;
     const sniping = this.wantsProne(view, horizontalDistance(me.pos, threat)) && c.low;
     if (this.peekPhase === 'hide' || reloading || empty) {
-      // Hidden: crouch (low cover hides a crouched body; tall cover hides anyone).
-      return { moveYaw: d > 0.35 ? this.followPathTo(view, c.pos, false) : null, sprint: false, stance: 1, moveScale: 0.5, shoot: false };
+      // Hidden: crouch behind low cover (it hides a crouched body); behind tall cover (it hides a standing one: the
+      // spot was judged so) stand.
+      return { moveYaw: d > 0.35 ? this.followPathTo(view, c.pos, false) : null, sprint: false, stance: c.low ? 1 : 0, moveScale: 0.5, shoot: false };
     }
     // Peek.
     if (c.low) return { moveYaw: null, sprint: false, stance: sniping ? 1 : 0, moveScale: 1, shoot: true };
@@ -4214,14 +4215,19 @@ export class BotBrain {
   /**
    * A plant under way (plantUntil): the shield in hand, then Reload pressed (a press every few ticks: the match plants
    * on a press). Once it has left the inventory it stands in front: the bot takes the spot it planted from as its cover,
-   * low (hidden crouched, shooting over it standing).
+   * judged from the physics as any spot is (bots/cover.ts assessSpot: behind the Riot Shield's tall middle, hidden
+   * standing, stepping out to shoot; behind a wing, low cover), else low.
    */
   private plantStep(view: BotWorldView, tick: number): { weapon: number; buttons: number } | null {
     if (tick >= this.plantUntil) return null;
     const shield = view.inventory.find((w) => w.def.deploy);
     if (!shield) {
       this.plantUntil = -1;
-      if (this.plantThreat) this.cover = { pos: { ...view.self.pos }, low: true, peek: 0, threat: this.plantThreat };
+      if (this.plantThreat) {
+        const pos = { ...view.self.pos };
+        const spot = assessSpot(view.physics, pos, this.plantThreat, view.self.size ?? 1);
+        this.cover = { pos, low: spot?.low ?? true, peek: spot?.peek ?? 0, threat: this.plantThreat };
+      }
       if (this.cover) {
         this.peekPhase = 'hide';
         this.peeks = 0;

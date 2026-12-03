@@ -65,14 +65,45 @@ export function exposedTo(physics: PhysicsWorld, eye: Vec3, threat: Vec3): boole
   return physics.lineOfSight(eye, threat);
 }
 
+/**
+ * How a spot at `p` (feet) hides from `threat` (eye) behind something close by: null when a crouched body isn't hidden
+ * whole there; else `low` (standing is exposed: crouch to hide, stand to shoot over it) or tall (standing hidden too;
+ * `peek` the side to step out to shoot, 0 none) and `blocker` the cover's distance. What findCover judges each spot by.
+ */
+export function assessSpot(physics: PhysicsWorld, p: Vec3, threat: Vec3, eyeScale = 1): { low: boolean; peek: -1 | 0 | 1; blocker: number } | null {
+  const dThreat = hypot(threat.x - p.x, threat.z - p.z);
+  if (dThreat < 1) return null;
+  const crouchEye = { x: p.x, y: p.y + CROUCH_EYE * eyeScale, z: p.z };
+  const blocker = blockedNear(physics, crouchEye, threat);
+  if (blocker === null) return null;
+  // The whole body must be hidden, not just its middle (e.g. at the edge of a gap).
+  const sx = ((threat.z - p.z) / dThreat) * 0.35;
+  const sz = (-(threat.x - p.x) / dThreat) * 0.35;
+  if (blockedNear(physics, { x: crouchEye.x + sx, y: crouchEye.y, z: crouchEye.z + sz }, threat) === null) return null;
+  if (blockedNear(physics, { x: crouchEye.x - sx, y: crouchEye.y, z: crouchEye.z - sz }, threat) === null) return null;
+  // How to shoot from here.
+  const standY = STAND_EYE * eyeScale;
+  const low = exposedTo(physics, { x: p.x, y: p.y + standY, z: p.z }, threat);
+  let peek: -1 | 0 | 1 = 0;
+  if (!low) {
+    const lx = (threat.z - p.z) / dThreat;
+    const lz = -(threat.x - p.x) / dThreat;
+    for (const side of [1, -1] as const) {
+      if (exposedTo(physics, { x: p.x + lx * side * 1.1, y: p.y + standY, z: p.z + lz * side * 1.1 }, threat)) {
+        peek = side;
+        break;
+      }
+    }
+  }
+  return { low, peek, blocker };
+}
+
 export function findCover(q: CoverQuery): CoverSpot | null {
   const { physics, nav, from, threat } = q;
   const toThreat = hypot(threat.x - from.x, threat.z - from.z) || 1;
   let best: { spot: CoverSpot; score: number } | null = null;
   const tried: Vec3[] = [];
   const phase = q.rng() * Math.PI * 2;
-  const crouchY = CROUCH_EYE * (q.eyeScale ?? 1);
-  const standY = STAND_EYE * (q.eyeScale ?? 1);
   for (const r of RADII) {
     if (r > q.radius) break;
     for (let i = 0; i < DIRECTIONS; i++) {
@@ -84,29 +115,9 @@ export function findCover(q: CoverQuery): CoverSpot | null {
       tried.push(p);
       const dThreat = hypot(threat.x - p.x, threat.z - p.z);
       if (dThreat < 3) continue;
-      const crouchEye = { x: p.x, y: p.y + crouchY, z: p.z };
-      const blocker = blockedNear(physics, crouchEye, threat);
-      if (blocker === null) continue;
-      // The whole body must be hidden, not just its middle (e.g. at the edge of a gap).
-      const sx = ((threat.z - p.z) / dThreat) * 0.35;
-      const sz = (-(threat.x - p.x) / dThreat) * 0.35;
-      if (blockedNear(physics, { x: crouchEye.x + sx, y: crouchEye.y, z: crouchEye.z + sz }, threat) === null) continue;
-      if (blockedNear(physics, { x: crouchEye.x - sx, y: crouchEye.y, z: crouchEye.z - sz }, threat) === null) continue;
-      // How to shoot from here.
-      const standEye = { x: p.x, y: p.y + standY, z: p.z };
-      const low = exposedTo(physics, standEye, threat);
-      let peek: -1 | 0 | 1 = 0;
-      if (!low) {
-        const lx = (threat.z - p.z) / dThreat;
-        const lz = -(threat.x - p.x) / dThreat;
-        for (const side of [1, -1] as const) {
-          const lean = { x: p.x + lx * side * 1.1, y: p.y + standY, z: p.z + lz * side * 1.1 };
-          if (exposedTo(physics, lean, threat)) {
-            peek = side;
-            break;
-          }
-        }
-      }
+      const spot = assessSpot(physics, p, threat, q.eyeScale ?? 1);
+      if (!spot) continue;
+      const { low, peek, blocker } = spot;
       const travel = horizontalDistance(from, p);
       let score = -travel * 0.8 - Math.abs(dThreat - q.preferred) * 0.25 + (low || peek ? 3 : 0) + (blocker < 1.2 ? 1 : 0);
       // Don't run toward a close threat to reach cover.

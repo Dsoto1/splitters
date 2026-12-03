@@ -1,5 +1,6 @@
-// A planted shield (docs/GUNPLAY_SPEC.md, "A planted shield"; owner, 2026-11-28): Reload with the Riot Shield in hand
-// sets it down in front as cover of its own kind, with the sandbags' rules (it stops every round, takes the damage and
+// A planted shield (docs/GUNPLAY_SPEC.md, "A planted shield"; owner, 2026-11-28 and 2026-12-03): Reload with the Riot
+// Shield in hand sets it down in front as cover of its own kind, a tall middle (hides someone standing) between two lower
+// wings (hide someone crouched), with the sandbags' rules (it stops every round, takes the damage and
 // breaks; blasts at their plain rate); the next weapon comes up; Use beside it takes it back with the health it kept;
 // others see it with its kind and planter (CoverSnapshot); bots plant theirs and hide behind it.
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -7,6 +8,8 @@ import { BOT_DIFFICULTIES, BUTTON_FIRE, BUTTON_RELOAD, BUTTON_USE, CORE_BOT_PROF
 import { Match, initNavigation, type Combatant } from '../src/match.ts';
 import type { Vec3 } from '../src/math.ts';
 import { makeMap } from './helpers.ts';
+import { assessSpot } from '../src/bots/cover.ts';
+import type { PhysicsWorld } from '../src/sim/physics.ts';
 
 beforeAll(() => Promise.all([initPhysics(), initNavigation()]));
 
@@ -37,6 +40,7 @@ interface CoverInner {
   max: number;
 }
 interface Inner {
+  physics: PhysicsWorld;
   covers: CoverInner[];
   pendingEvents: GameEvent[];
   splash(at: Vec3, radius: number, damage: number, edge: number, owner: Combatant | null, weapon: string, selfScale: number): void;
@@ -99,9 +103,51 @@ describe('the riot shield planted as cover', () => {
     match.destroy();
   });
 
+  it('its parts: a middle taller than a standing body, wings that hide a crouched one, not a standing one', () => {
+    const { match, me } = yardWith();
+    plant(match, me);
+    const ph = inner(match).physics;
+    const cv = inner(match).covers[0]!;
+    // Rays from the west toward +x, through the middle (z 8) and through a wing (z 8.8), at heights.
+    const hits = (z: number, y: number) => ph.raycastHit({ x: 10.3, y, z }, { x: 1, y: 0, z: 0 }, 1.5) !== null;
+    expect(hits(8, 0.4)).toBe(true);
+    expect(hits(8, 1.85)).toBe(true);
+    expect(hits(8, 2.05)).toBe(false);
+    expect(hits(8.8, 0.9)).toBe(true);
+    expect(hits(8.8, 1.3)).toBe(false);
+    expect(hits(9.3, 0.5)).toBe(false);
+    const box = getWeapon(RIOT).deploy!.boxes;
+    expect(Math.max(...box.map((b) => b.half[1] * 2))).toBeGreaterThan(1.85);
+    expect(Math.min(...box.map((b) => b.half[1] * 2))).toBeGreaterThan(1.02);
+    expect(Math.min(...box.map((b) => b.half[1] * 2))).toBeLessThan(1.6);
+    // A threat 15 m out in front, at eye height: behind the middle, standing is hidden (tall cover: step out to shoot);
+    // behind a wing, crouched is hidden and standing sees over it (low cover).
+    const threat = { x: 26, y: 1.6, z: 8 };
+    const middle = assessSpot(ph, { x: 10.2, y: 0, z: 8 }, threat)!;
+    expect(middle).not.toBeNull();
+    expect(middle.low).toBe(false);
+    expect(middle.peek).not.toBe(0);
+    const wing = assessSpot(ph, { x: 10.2, y: 0, z: 8.8 }, threat)!;
+    expect(wing).not.toBeNull();
+    expect(wing.low).toBe(true);
+    void cv;
+    match.destroy();
+  });
+
+  it('the wider footprint: not where someone stands in front of a wing', () => {
+    const { match, me, foe } = yardWith();
+    at(foe, 11, 9.2);
+    plant(match, me);
+    expect(inner(match).covers.length).toBe(0);
+    at(foe, 11, 10.2);
+    plant(match, me);
+    expect(inner(match).covers.length).toBe(1);
+    match.destroy();
+  });
+
   it('sandbags keep their six-number row (kind absent)', () => {
     const { match } = yardWith();
-    const cv = { id: 99, kind: 0, pos: { x: 1, y: 0, z: 1 }, yaw: 0, half: { x: 1, y: 0.5, z: 0.3 }, health: 300, max: 300, body: { handle: -1 } };
+    const cv = { id: 99, kind: 0, pos: { x: 1, y: 0, z: 1 }, yaw: 0, half: { x: 1, y: 0.5, z: 0.3 }, health: 300, max: 300, bodies: [] };
     inner(match).covers.push(cv as unknown as CoverInner);
     expect((match.snapshot([]).cv as CoverSnapshot[])[0]!.length).toBe(6);
     inner(match).covers.length = 0;
@@ -138,7 +184,7 @@ describe('the riot shield planted as cover', () => {
     const centre = { x: cv.pos.x, y: cv.pos.y + 0.5, z: cv.pos.z };
     inner(match).splash(centre, 4, 100, 10, foe, 'core.rocket_launcher', 1);
     expect(cv.max - cv.health).toBeCloseTo(100, 0);
-    for (let i = 0; i < 3; i++) inner(match).splash(centre, 4, 100, 10, foe, 'core.rocket_launcher', 1);
+    for (let i = 0; i < 5; i++) inner(match).splash(centre, 4, 100, 10, foe, 'core.rocket_launcher', 1);
     expect(inner(match).covers.length).toBe(0);
     match.destroy();
   });
