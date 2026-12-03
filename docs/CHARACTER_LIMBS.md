@@ -264,9 +264,9 @@ Robot, Crushinator 4000, Emerald Robot, Field Medic Automaton, Sully, T-350 and 
 His thruster stance (`hoverPose: thrusters`, landed with `wip/hover-toes`) held the legs straight already, but turned
 each thigh in 0.05 rad, so seen from the front his wide boots crossed over each other; now 0.02.
 
-Pictures (before over after): `docs/pictures/botboy-legs-select.png` (Character Select, four sides),
-`docs/pictures/botboy-legs-match.png` (in a match: idle, walking and in the air, front, side and three-quarter),
-`docs/pictures/robots-hinge.png` (the other eight, Character Select and in a match).
+Pictures (before over after): `docs/pictures/botboy-legs-select.jpg` (Character Select, four sides),
+`docs/pictures/botboy-legs-match.jpg` (in a match: idle, walking and in the air, front, side and three-quarter),
+`docs/pictures/robots-hinge.jpg` (the other eight, Character Select and in a match).
 
 ## Table, worst first (after the fix)
 
