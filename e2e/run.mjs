@@ -3364,6 +3364,10 @@ async function editorbuildFlow(browser) {
   const shot = async (name) => {
     if (!shots) return;
     await page.mouse.move(1300, 300);
+    await page.evaluate(() => {
+      window.__editor.hoverPoint = null;
+      window.__editor.build.update();
+    });
     await frames(page, 4);
     await page.screenshot({ path: `${shots}/editorbuild-${name}.png` }).catch(() => {});
   };
@@ -3657,6 +3661,8 @@ async function editorbuildFlow(browser) {
   check(started && me.x > box.lo[0] && me.x < box.hi[0] && me.z > box.lo[1] && me.z < box.hi[1] && me.y > -0.1 && me.y < 1, `Test from here starts inside the turned copy, standing on its floor (${JSON.stringify({ me, box })}, ${ms} ms)`);
   await frames(page, 10);
   const played = async (name) => {
+    // (The picture once the loading screen is gone; the Test is left by Esc either way.)
+    await page.waitForFunction(() => document.getElementById('loading-screen')?.hidden !== false, null, { timeout: T(60000) }).catch(() => {});
     await frames(page, 10);
     if (shots) await page.addStyleTag({ content: '#pause { visibility: hidden !important; }' }).then((h) => page.screenshot({ path: `${shots}/editorbuild-${name}.png` }).catch(() => {}).then(() => h.evaluate((el) => el.remove())));
     await escapeTest(page);

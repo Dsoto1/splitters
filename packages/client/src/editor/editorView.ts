@@ -392,9 +392,12 @@ export class EditorView {
     // level -1, so it was drawn ghosted with the terrain showing through it, and the next level's
     // floor on this one). Anything else goes by its middle; pieces of a tile never go below its level.
     const tileZ = new Map(doc.classicStructure.tiles.map((t) => [t.id, t.z]));
+    // (A free block is a 'floor' box however tall: a slab goes by its top, a wall of blocks (a building's, MapMaker
+    // phase 1) or a pillar by its middle, so it is drawn on its own level, not ghosted as the level above.)
     const levelOf = (b: WorldBox) => {
-      const y = b.kind === 'floor' ? b.max[1] - 0.05 : (b.min[1] + b.max[1]) / 2;
-      const byHeight = b.kind === 'floor' ? Math.round(b.max[1] / levelHeight) : Math.floor(y / levelHeight);
+      const slab = b.kind === 'floor' && b.max[1] - b.min[1] <= 1;
+      const y = slab ? b.max[1] - 0.05 : (b.min[1] + b.max[1]) / 2;
+      const byHeight = slab ? Math.round(b.max[1] / levelHeight) : Math.floor(y / levelHeight);
       const z = tileZ.get(b.sourceId);
       return z === undefined ? byHeight : Math.max(z, byHeight);
     };
@@ -1619,7 +1622,8 @@ export function standingKey(boxes: readonly WorldBox[]): string {
   const outline = new Map<string, [number, number, number, number, number]>();
   let loose = 0;
   for (const b of boxes) {
-    if (b.kind === 'barrier') continue;
+    // (Trim, door frames and arch stones that stand proud of a wall leave it: the outline is to the metre.)
+    if (b.kind === 'barrier' || b.kind === 'trim') continue;
     const id = b.sourceId ? (b.sourceId.startsWith('sp_') ? b.sourceId.replace(/_\d+$/, '') : b.sourceId) : `#${loose++}`;
     const bb = boxBounds(b);
     const [x0, x1, z0, z1, y0] = [bb.min[0], bb.max[0], bb.min[2], bb.max[2], bb.min[1]];
@@ -1627,6 +1631,6 @@ export function standingKey(boxes: readonly WorldBox[]): string {
     if (!o) outline.set(id, [x0, x1, z0, z1, y0]);
     else outline.set(id, [Math.min(o[0], x0), Math.max(o[1], x1), Math.min(o[2], z0), Math.max(o[3], z1), Math.min(o[4], y0)]);
   }
-  const q = (v: number) => Math.round(v * 10);
+  const q = (v: number) => Math.round(v);
   return [...outline].map(([id, o]) => `${id}=${o.map(q).join(',')}`).sort().join(';');
 }
