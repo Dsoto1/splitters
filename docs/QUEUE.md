@@ -72,9 +72,7 @@ Everything else keeps its place below these.
 
 ## Ready to land
 (`branch · green sha · run`; the next train takes them all in this order)
-- `wip/mapmaker-1` · 417adb5b · 47026506881 (MapMaker phase 1 step 1: the Build tool, buildings as parts, map format v60; full suite green)
 
-- `wip/menu-organised` · f616f7784 · [47026496439](https://github.com/Dsoto1/splitters/actions/runs/47026496439) (attempt 2: e2e chat "the quick-chat wheel sends the line it points at", a known flake in docs/FLAKES.md, re-run once). Main menu organised: Play / Make / Collect, Options and Profile as corner icons; Story's screen its own chunk (menu first JS 808.8 kB gzip).
 
 (Landed today and earlier: see "Done (last week)".)
 
@@ -297,6 +295,7 @@ Everything else keeps its place below these.
 - L · ? · **Horde rework** (owner, 2026-11-30: "Horde ... is hardly built out at all, practically unplayable (npcs are dumb, not fun, use dummy skins, not properly set up for any map: they spawned outside the map, nobody could shoot them, they did nothing). Put that mode on backburner until we can actually flesh it out."): smart bots, real character skins, spawns set up inside each map, then bring it back (take it out of `HIDDEN_MODES` in shared sim/rules.ts; its sim, unit tests and the `horde` e2e's test-hook part stay).
 
 ## Done (last week)
+- **2026-12-03** train check/train-20261203-042912 (ead1f99c, run 47035625774), landed by CI (autoland) for splitters lead: `wip/mapmaker-1` (MapMaker phase 1 step 1: the Build tool, buildings as parts, map format v60; full suite green); `wip/menu-organised` (attempt 2: e2e chat "the quick-chat wheel sends the line it points at", a known flake in docs/FLAKES.md, re-run once). Main menu organised: Play / Make / Collect, Options and Profile as corner icons; Story's screen its own chunk (menu first JS 808.8 kB gzip)..
 - **2026-12-03** train check/train-20261203-031532 (0d58c81b, run 47026306952), landed by CI (autoland) for splitters22 (lane B).
 - **2026-12-03** train check/train-20261203-022541 (84a1893b, run 47019798219), landed by CI (autoland) for splitters lead: `wip/fix-perf-stjaspers` (lane A helper, 2026-12-03): the perf recording's long-task / long-frame attribution (every hitch read `longTasks 0, frames []`: the browser reports a frame only after it ends; hitches are now filled a second later), and a flowMap rule for perfRecorder.ts (offline flow + client unit). The owner's St. Jasper's slowdown itself (a ~285 ms wait every frame in a long-open tab, gone after a reload) is not fixed: see the lead's report..
 - **2026-12-02** train check/train-20261202-225010 (c33d7a2f, run 46988953233), landed by CI (autoland) for splitters lead.
