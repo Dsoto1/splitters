@@ -16,7 +16,10 @@
 //   of the vertices a joint pattern holds with their neighbours' (`{ joints: "<regex>", passes }`: a tabard's skin
 //   flipping from one thigh to the other between neighbouring vertices: the Iron Knight's); `wrist`
 //   (`{ until, band }`, shares of the hand's length past the wrist joint) puts the skin up to `until` on the forearm
-//   alone, easing back to the hand over `band` (a cuff or bracelet that twisted with the hand: the Wealthy Otter's).
+//   alone, easing back to the hand over `band` (a cuff or bracelet that twisted with the hand: the Wealthy Otter's);
+//   `hinge` (`['legs']`, `['legs', 'arms']`) skins a mechanical look's limbs rigid: each vertex of a leg below the hip
+//   rides one bone alone (thigh, shin, foot or toes, cut at each joint by a plane), and of an arm (upper arm or
+//   forearm, cut at the elbow), so metal plates hinge at the joints instead of bending like rubber (Botboy's shins).
 // Apart from `wrist`, vertices held by a hand chain (hand, fingers, thumb) are left to fitHands.
 //
 // The body part is not idempotent (smoothing twice smooths more), so a file records the body fixes it was given
@@ -246,7 +249,7 @@ export function moveJoints({ count, at, J, W, rest, parent, rigOf, moves }) {
 export function bodySkin(skin) {
   if (!skin) return null;
   const out = {};
-  for (const k of ['hops', 'clamp', 'smooth', 'wrist']) if (skin[k] !== undefined) out[k] = skin[k];
+  for (const k of ['hops', 'clamp', 'smooth', 'wrist', 'hinge']) if (skin[k] !== undefined) out[k] = skin[k];
   return Object.keys(out).length ? out : null;
 }
 
@@ -351,6 +354,75 @@ function wristToForearm(meshes, jointNames, world, hand, s, { until = 0.08, band
   return n;
 }
 
+/** The limbs `hinge` can skin rigid: each a chain of rig joints (per side) cut at its inner joints. */
+export const HINGE_LIMBS = { legs: ['thigh', 'calf', 'foot', 'ball'], arms: ['upperarm', 'lowerarm'] };
+
+/**
+ * A mechanical look's limbs skinned rigid (`fixes.skin.hinge`): every vertex a limb's joint holds most (and no hand
+ * joint holds) rides the one bone of that limb whose stretch it lies in, cut at each inner joint by a plane: at the
+ * knee and elbow the plane halving the bend, at the ankle square to the shin (all below it is foot), at the ball square
+ * to the foot. The weight the limb's joints had moves onto that bone; weight on joints outside the limb (the pelvis on a
+ * thigh's top, a collarbone on an upper arm's) stays, so the hip and shoulder still blend. From the knee down (and the
+ * forearm) the other side's limb lets go too (legs modelled pressed together). `world` maps joint name to its bind
+ * { t } (bind space, as the meshes). Returns the vertices changed.
+ */
+function hingeLimbs(meshes, jointNames, world, limbs, isHand) {
+  const index = new Map(jointNames.map((n, i) => [n, i]));
+  const dir = (a, b) => {
+    const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+    const l = Math.hypot(...d) || 1;
+    return d.map((x) => x / l);
+  };
+  const chains = [];
+  for (const limb of limbs) for (const s of ['l', 'r']) {
+    const names = HINGE_LIMBS[limb].map((j) => `${j}_${s}`);
+    if (!names.every((n) => index.has(n) && world.get(n)?.t)) continue;
+    const P = names.map((n) => world.get(n).t);
+    // Bone directions (the last bone, with no child here, goes on as the one before it does: the forearm toward the hand).
+    const hand = limb === 'arms' ? world.get(`hand_${s}`)?.t : null;
+    const D = P.map((p, i) => (i + 1 < P.length ? dir(p, P[i + 1]) : hand ? dir(p, hand) : null));
+    for (let i = D.length - 1; i >= 0; i--) if (!D[i]) D[i] = D[i - 1];
+    // Plane normals at the inner joints: the knee/elbow halves the bend; past it, square to the bone before.
+    const N = P.map((_, i) => {
+      if (i === 0) return null;
+      if (i > 1) return D[i - 1];
+      const h = D[0].map((x, k) => x + D[1][k]);
+      const l = Math.hypot(...h) || 1;
+      return h.map((x) => x / l);
+    });
+    const other = HINGE_LIMBS[limb].map((j) => index.get(`${j}_${s === 'l' ? 'r' : 'l'}`)).filter((x) => x !== undefined);
+    chains.push({ ids: names.map((n) => index.get(n)), P, N, other: new Set(other) });
+  }
+  const chainOf = new Map();
+  for (const c of chains) for (const id of c.ids) chainOf.set(id, c);
+  let n = 0;
+  for (const m of meshes) for (let v = 0; v < m.pos.length / 3; v++) {
+    const acc = influences(m, v);
+    if ([...acc.keys()].some((j) => isHand[j])) continue;
+    const own = strongest(acc);
+    const c = chainOf.get(own);
+    if (!c) continue;
+    const x = [m.pos[v * 3], m.pos[v * 3 + 1], m.pos[v * 3 + 2]];
+    let seg = 0;
+    for (let i = 1; i < c.P.length; i++) {
+      const d = (x[0] - c.P[i][0]) * c.N[i][0] + (x[1] - c.P[i][1]) * c.N[i][1] + (x[2] - c.P[i][2]) * c.N[i][2];
+      if (d > 0) seg = i;
+      else break;
+    }
+    const target = c.ids[seg];
+    let moved = 0;
+    for (const [j, w] of [...acc]) if (j !== target && (c.ids.includes(j) || (seg > 0 && c.other.has(j)))) {
+      moved += w;
+      acc.delete(j);
+    }
+    if (moved < 1e-4) continue;
+    acc.set(target, (acc.get(target) ?? 0) + moved);
+    put(m, v, acc);
+    n++;
+  }
+  return n;
+}
+
 /**
  * The body part of a look's skin fixes, on meshes in bind space ({ pos, J, W, idx }; J indexes `jointNames`).
  * `parentOf` maps joint name to its parent's name. Returns a short report.
@@ -358,7 +430,7 @@ function wristToForearm(meshes, jointNames, world, hand, s, { until = 0.08, band
 export function fixBodySkin({ meshes, jointNames, parentOf, fix, world = null, hands = {}, log = () => {} }) {
   if (!fix) return null;
   const isHand = jointNames.map((n) => HAND_CHAIN.test(n));
-  const report = { hops: 0, clamp: 0, smooth: 0, wrist: 0 };
+  const report = { hops: 0, clamp: 0, smooth: 0, wrist: 0, hinge: 0 };
   if (fix.wrist && world) for (const s of ['l', 'r']) report.wrist += wristToForearm(meshes, jointNames, world, hands[s], s, fix.wrist);
   const re = fix.smooth ? new RegExp(fix.smooth.joints) : null;
   const near = new Map();
@@ -421,6 +493,7 @@ export function fixBodySkin({ meshes, jointNames, parentOf, fix, world = null, h
       report.smooth += chosen.length;
     }
   }
+  if (fix.hinge && world) report.hinge = hingeLimbs(meshes, jointNames, world, fix.hinge, isHand);
   log(`skin fixes: ${Object.entries(report).filter(([k]) => fix[k] !== undefined).map(([k, x]) => `${k} ${x}`).join(', ')}`);
   return report;
 }

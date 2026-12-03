@@ -288,6 +288,9 @@ const RULES = [
   [/^packages\/client\/src\/game\/fixtureFx\.ts$/, ['offline', 'coverage', 'visual', ...FLASHING_FLOWS], ['client']],
   // The match recording (Pause → Settings → Record performance): no flow records; a match loads it.
   [/^packages\/client\/src\/game\/perfRecorder\.ts$/, ['offline'], ['client']],
+  // Placed props drawn in batches and merged squares, their levels of detail and the fades between them (the flicker
+  // check's day scene walks up to a row of shop shelves and away: flashing5's `shelves` and `shelffade`).
+  [/^packages\/client\/src\/game\/(propBatches|propFade|propLod|propMerge)\.ts$/, [...MAP_FLOWS, 'scenery', 'setpieces', 'coverage', 'visual', ...FLASHING_FLOWS], ['client']],
   [/^packages\/client\/src\/game\/(scenarioVisuals|scenarioState|pickupVisuals|propVisuals|canopyVisuals|cityVisuals|creatureAnimator|gait|torsoSurface|minimap|perfProbe|sessionAudio)\.ts$/, [...MAP_FLOWS, 'vault', 'outpost', 'sandgate', 'citadel', 'canyon', 'scenery', 'setpieces', 'zombies', ...CHARACTER_FLOWS, ...FLASHING_FLOWS], ['client']],
   [/^packages\/client\/src\/(backdrop|borderVisuals|foliage|mapMeshes|playlists)\.ts$/, [...MAP_FLOWS, 'vault', 'outpost', 'sandgate', 'citadel', 'canyon', 'scenery', 'setpieces', 'visual', ...FLASHING_FLOWS], ['client']],
 
@@ -328,10 +331,10 @@ export function selectForPaths(paths, mapIds = [], { tour = false } = {}) {
     const p = raw.replace(/^\.\//, '');
     if (!p) continue;
     if (BOT_PATHS.some((re) => re.test(p)) || BOT_CHECK_MAPS.has(/^maps\/([^/]+)\.json$/.exec(p)?.[1] ?? '')) bots = true;
-    // Render-side changes get the draw-call budget check.
     // MapMaker's edit and Test times on St. Jasper's (`pnpm perf:mapmaker`: 100 ms an edit, Test ready in 5 s).
     if (MAPMAKER_PERF_PATHS.test(p)) mapmaker = true;
-    if (/^packages\/client\/src\/(game\/(view|ragdoll|ragdollBudget|ragdollJoints|characterAnimator|propVisuals|scenarioVisuals|cityVisuals|canopyVisuals)\.ts|mapMeshes\.ts|foliage\.ts|backdrop\.ts|content\/|materials\/)|^packages\/shared\/src\/(content|map)\/|^tools\/perf\/|^content\//.test(p)) perf = true;
+    // Render-side changes get the draw-call budget check.
+    if (/^packages\/client\/src\/(game\/(view|ragdoll|ragdollBudget|ragdollJoints|characterAnimator|propVisuals|propBatches|propFade|propLod|propMerge|scenarioVisuals|cityVisuals|canopyVisuals)\.ts|mapMeshes\.ts|foliage\.ts|backdrop\.ts|content\/|materials\/)|^packages\/shared\/src\/(content|map)\/|^tools\/perf\/|^content\//.test(p)) perf = true;
     const map = /^maps\/([^/]+)\.json$/.exec(p);
     if (map) {
       const id = map[1];

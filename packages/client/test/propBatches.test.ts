@@ -7,7 +7,8 @@ import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import type { Mesh } from '@babylonjs/core/Meshes/mesh';
 import '@babylonjs/core/Meshes/meshLODLevel';
-import { PROP_BATCH_MIN, PROP_SECTOR, PropBatches, joinsPropBatch, propSectorSize } from '../src/game/propBatches.ts';
+import { PROP_BATCH_MIN, PROP_SECTOR, PropBatches, joinsPropBatch, propLoadOrder, propSectorSize } from '../src/game/propBatches.ts';
+import { PROP_FADE_MS } from '../src/game/propFade.ts';
 import { buildShadowProxies, proxyable } from '../src/game/shadowProxy.ts';
 
 const engines: NullEngine[] = [];
@@ -273,3 +274,109 @@ describe('static prop batches', () => {
     expect(near.every((m) => !m.isEnabled())).toBe(true);
   });
 });
+
+/** A fade mesh's per-copy values (`propFade`) as drawn, and its level from its name. */
+const fadeMeshes = (s: Scene) => s.meshes.filter((m) => m.name.startsWith('static_fade_')) as Mesh[];
+const fadeValues = (m: Mesh) => [...(m as unknown as { _userThinInstanceBuffersStorage: { data: Record<string, Float32Array> } })._userThinInstanceBuffersStorage.data.propFade!.slice(0, m.thinInstanceCount)];
+const shownFades = (s: Scene) =>
+  fadeMeshes(s)
+    .filter((m) => m.isEnabled())
+    .map((m) => [Number(/_l(\d+)_/.exec(m.name)![1]), fadeValues(m).map((v) => +v.toFixed(2))])
+    .sort();
+
+describe('prop fades between levels of detail (game/propFade.ts)', () => {
+  /** Two copies, near (5 m) and far (60 m); the camera walks up from the origin in 10 m steps (no jump). */
+  async function walk(merge: boolean) {
+    const s = scene();
+    const src = sources(s, 'tree', true);
+    const batches = new PropBatches(s, async () => src, 15, false, merge, merge, true);
+    const near = placed(s, 'near', 5, 0);
+    const far = placed(s, 'far', 60, 0);
+    await Promise.all([batches.add('tree', near, false, null, false, false, merge ? 2 : Infinity), batches.add('tree', far, false, null, false, false, merge ? 2 : Infinity)]);
+    let t = 0;
+    for (const x of [0, 10, 20, 30]) batches.update(new Vector3(x, 0, 0), (t += 16));
+    return { s, batches, near, far, t };
+  }
+
+  for (const merge of [false, true]) {
+    it(`a copy changing level draws in both for ${PROP_FADE_MS} ms, the new level dithering in as the old one goes, then back in its ${merge ? 'square' : 'batch'}`, async () => {
+      const { s, batches, far } = await walk(merge);
+      // Nothing fading at the start (the first update is a jump: levels set at once), fade meshes made and off.
+      expect(fadeMeshes(s).length).toBe(2);
+      expect(shownFades(s)).toEqual([]);
+      expect(batches.copyState(far)).toMatchObject({ level: 1, fading: false, drawnHere: true });
+      // 36 m: 24 m from the far copy, inside 30 m × 0.85: it comes to full detail, fading.
+      batches.update(new Vector3(36, 0, 0), 1000);
+      expect(batches.copyState(far)).toMatchObject({ level: 0, fading: true, drawnHere: false });
+      expect(shownFades(s)).toEqual([
+        [0, [0]],
+        [1, [-2]],
+      ]);
+      // Halfway: as much of each (the camera still: the fades move on every frame all the same).
+      batches.update(new Vector3(36, 0, 0), 1000 + PROP_FADE_MS / 2);
+      expect(shownFades(s)).toEqual([
+        [0, [0.5]],
+        [1, [-1.5]],
+      ]);
+      batches.update(new Vector3(36, 0, 0), 1001 + PROP_FADE_MS);
+      expect(shownFades(s)).toEqual([]);
+      expect(batches.copyState(far)).toMatchObject({ level: 0, fading: false, drawnHere: true });
+      expect(batches.stats()).toMatchObject({ fading: 0, fades: 1 });
+      // The fade meshes cast nothing and carry the dither's define switch.
+      expect(fadeMeshes(s).every((m) => (m.metadata as { castsNoShadow?: boolean; propFade?: boolean }).castsNoShadow && (m.metadata as { propFade?: boolean }).propFade)).toBe(true);
+    });
+  }
+
+  it('turned back mid-fade, it fades back from where it got to; a jump of the camera swaps at once', async () => {
+    const { s, batches, far } = await walk(false);
+    batches.update(new Vector3(36, 0, 0), 1000);
+    batches.update(new Vector3(36, 0, 0), 1000 + PROP_FADE_MS * 0.25);
+    // Back out past 30 m × 1.15: level 1 again. Each pixel keeps the level it showed (full detail still under 0.25 in
+    // the pattern, the far look over it), and the progress runs back down from 0.25.
+    batches.update(new Vector3(24, 0, 0), 1000 + PROP_FADE_MS * 0.25);
+    expect(batches.copyState(far)).toMatchObject({ level: 1, fading: true });
+    expect(shownFades(s)).toEqual([
+      [0, [0.25]],
+      [1, [-1.75]],
+    ]);
+    batches.update(new Vector3(24, 0, 0), 1000 + PROP_FADE_MS * 0.4);
+    expect(shownFades(s)).toEqual([
+      [0, [0.1]],
+      [1, [-1.9]],
+    ]);
+    batches.update(new Vector3(24, 0, 0), 1001 + PROP_FADE_MS * 0.5);
+    expect(batches.copyState(far)).toMatchObject({ level: 1, fading: false, drawnHere: true });
+    // A respawn 30 m on: straight to full detail.
+    batches.update(new Vector3(54, 0, 0), 2000);
+    expect(batches.copyState(far)).toMatchObject({ level: 0, fading: false, drawnHere: true });
+  });
+
+  it('a copy whose model comes in after the start dithers in; ?perfoff=propfade (fade off) swaps and pops as before', async () => {
+    const { s, batches } = await walk(false);
+    batches.live = true;
+    const late = placed(s, 'late', 33, 2);
+    await batches.add('tree', late, false, null);
+    batches.update(new Vector3(31, 0, 0), 500);
+    expect(batches.copyState(late)).toMatchObject({ level: 0, fading: true, drawnHere: false });
+    expect(shownFades(s)).toEqual([[0, [0]]]);
+    batches.update(new Vector3(31, 0, 0), 501 + PROP_FADE_MS);
+    expect(batches.copyState(late)).toMatchObject({ level: 0, fading: false, drawnHere: true });
+
+    const s2 = scene();
+    const src = sources(s2, 'tree', true);
+    const off = new PropBatches(s2, async () => src, 15);
+    const far = placed(s2, 'far', 60, 0);
+    await off.add('tree', far, false, null);
+    for (const x of [0, 10, 20, 30, 36]) off.update(new Vector3(x, 0, 0), x);
+    expect(off.copyState(far)).toMatchObject({ level: 0, fading: false, drawnHere: true });
+    expect(fadeMeshes(s2).length).toBe(0);
+  });
+
+  it('props are made nearest a spawn first (their models asked for in that order)', () => {
+    const at = (x: number, z: number) => ({ position: [x, 0, z] });
+    expect(propLoadOrder([at(100, 0), at(0, 50), at(5, 5), at(-40, 0), at(5, 5)], [[0, 0, 0], [100, 0, 10]])).toEqual([2, 4, 0, 3, 1]);
+    // No spawns: the map's order.
+    expect(propLoadOrder([at(100, 0), at(0, 0)], [])).toEqual([0, 1]);
+  });
+});
+
