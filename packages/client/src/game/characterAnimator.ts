@@ -214,10 +214,11 @@ const HOVER_EASE = 3;
  * turned in toward each other] (rad). `dangle` (left out): knees soft, toes pointed down. `thrusters` (jets under the
  * feet, Botboy: "like an iron man"): legs nearly straight and together, soles level under him (owner, 2026-12-01: "bot
  * boys feet are pointed upwards, we just need to level them back out": his thruster boots' soles rise toward the toes
- * some 25 degrees past the ankle-to-ball line of a flat foot, standing too, so the toes go down that much more).
+ * some 25 degrees past the ankle-to-ball line of a flat foot, standing too, so the toes go down that much more). Its
+ * thighs turn in 0.02 rad, not 0.05: at 0.05 his wide boots crossed over each other seen from the front (2026-12-03).
  * `clips` keeps the clips' legs.
  */
-export const HOVER_POSES: Readonly<Record<'dangle' | 'thrusters', readonly [number, number, number, number, number]>> = { dangle: [0.1, 0.35, 0.85, 0.06, 0], thrusters: [0, 0.06, 0.42, 0, 0.05] };
+export const HOVER_POSES: Readonly<Record<'dangle' | 'thrusters', readonly [number, number, number, number, number]>> = { dangle: [0.1, 0.35, 0.85, 0.06, 0], thrusters: [0, 0.06, 0.42, 0, 0.02] };
 /** How fast the gun follows a third-person aim point's turn (MotionState.aimYaw), per second. */
 const AIM_YAW_EASE = 18;
 /** Overlays outweigh locomotion on the upper body. */
