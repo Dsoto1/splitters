@@ -134,10 +134,10 @@ describe('floaters point their toes down (owner, 2026-11-28)', () => {
     const up = run(3);
     const down = HOVER_POSES.thrusters[2];
     // Straight but for the thighs turned out (owner, 2026-12-03: "his stance should technically be wider").
-    expect(Math.abs(up.straight)).toBeLessThan(0.12);
+    expect(Math.abs(up.straight)).toBeLessThan(0.2);
     expect(Math.abs(up.knee)).toBeLessThan(0.15);
     expect(Math.abs(up.toes - down)).toBeLessThan(0.03);
-    expect(up.feet).toBeGreaterThan(up.hips + 0.03);
+    expect(up.feet).toBeGreaterThan(up.hips + 0.08);
     // Seated, the clips' bent knees again.
     expect(Math.abs(run(3, { seated: true }).straight)).toBeGreaterThan(0.2);
     scene.dispose();

@@ -263,7 +263,7 @@ Robot, Crushinator 4000, Emerald Robot, Field Medic Automaton, Sully, T-350 and 
 
 His thruster stance (`hoverPose: thrusters`, landed with `wip/hover-toes`) held the legs straight already, but turned
 each thigh in 0.05 rad, so seen from the front his wide boots crossed over each other. Now each thigh turns out
-0.07 rad (owner, 2026-12-03: "Botboy b good", "his stance should technically be wider"): feet a little wider than the
+0.16 rad (owner, 2026-12-03: "Botboy b good", "his stance should technically be wider"): feet a little wider than the
 hips, a clear gap between the boots, soles still flat. `thrusters` is Botboy's pose alone; the other floaters (The
 Veiled Vanguard, the faceless spirit, the sheet ghost, Mujina) hang in `dangle`, unchanged (owner: "Vanguard should be
 untouched, he good straight legged"; `docs/pictures/botboy-legs-vanguard.jpg`, Vanguard before and after).
