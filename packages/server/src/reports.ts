@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { join } from 'node:path';
@@ -10,7 +11,8 @@ import { clientIp } from './clientIp.ts';
  * Crash and error reports (docs/CRASH_REPORTS.md): a player whose game broke pressed Send. The hub checks the report
  * (shared/net/crashReport.ts: known fields only, scrubbed again), keeps it in REPORTS_DIR as one JSON line in that
  * day's file, and the owner reads them grouped by signature (GET /api/v1/reports, or the `crash-reports` command on
- * the box). Nothing about the sender is kept: no address (the rate limit's keys live in memory only), no account.
+ * the box). Each kept report gets a short code (8 hex, `id`), shown to the player after Send ("#1d50cff7"), so the
+ * owner can read that one report (`crash-reports --id=<code>`, GET /api/v1/reports?id=<code>). Nothing about the sender is kept: no address (the rate limit's keys live in memory only), no account.
  * Bounded: at most `perDay` reports a day (later ones are refused) and files older than `keepDays` are deleted.
  */
 export class ReportStore {
@@ -27,8 +29,8 @@ export class ReportStore {
     return this.o.perDay ?? 300;
   }
 
-  /** Keep one report. False when today's cap is reached. */
-  add(r: CrashReport): boolean {
+  /** Keep one report: its code, or null when today's cap is reached. */
+  add(r: CrashReport): string | null {
     const day = new Date(this.now()).toISOString().slice(0, 10);
     if (day !== this.day) {
       // Made on the first report (not on start: the owner's command, run as root, must not make it root's).
@@ -37,11 +39,50 @@ export class ReportStore {
       this.today = this.count(day);
       this.prune();
     }
-    if (this.today >= this.perDay) return false;
+    if (this.today >= this.perDay) return null;
     const received = new Date(this.now()).toISOString().slice(0, 16) + 'Z';
-    appendFileSync(join(this.dir, `${day}.jsonl`), `${JSON.stringify({ ...r, received })}\n`);
+    const id = randomBytes(4).toString('hex');
+    appendFileSync(join(this.dir, `${day}.jsonl`), `${JSON.stringify({ id, ...r, received })}\n`);
     this.today++;
-    return true;
+    return id;
+  }
+
+  /** Every kept report, oldest day first (lines that don't read are skipped). */
+  private *reports(since = ''): Generator<StoredReport> {
+    for (const f of this.files()) {
+      if (f.slice(0, 10) < since) continue;
+      for (const line of readFileSync(join(this.dir, f), 'utf8').split('\n')) {
+        if (!line) continue;
+        try {
+          yield JSON.parse(line) as StoredReport;
+        } catch {
+          /* a torn line */
+        }
+      }
+    }
+  }
+
+  /**
+   * One report by its code ("1d50cff7" or "#1d50cff7"), with how many kept reports share its signature (itself
+   * included) and when the first and last of them came; null when no kept report has it.
+   */
+  find(code: string): FoundReport | null {
+    const id = String(code).trim().replace(/^#/, '').toLowerCase();
+    if (!/^[0-9a-f]{8}$/.test(id)) return null;
+    let report: StoredReport | null = null;
+    for (const r of this.reports()) if (r.id === id) report = r;
+    if (!report) return null;
+    let same = 0;
+    let first = '';
+    let last = '';
+    for (const r of this.reports()) {
+      if (r.sig !== report.sig) continue;
+      same++;
+      const when = r.received ?? r.at;
+      if (!first || when < first) first = when;
+      if (when > last) last = when;
+    }
+    return { report, same, first, last };
   }
 
   private count(day: string): number {
@@ -64,34 +105,50 @@ export class ReportStore {
     const since = new Date(this.now() - days * 86_400_000).toISOString().slice(0, 10);
     const groups = new Map<string, ReportGroup>();
     let total = 0;
-    for (const f of this.files()) {
-      if (f.slice(0, 10) < since) continue;
-      for (const line of readFileSync(join(this.dir, f), 'utf8').split('\n')) {
-        if (!line) continue;
-        let r: CrashReport & { received?: string };
-        try {
-          r = JSON.parse(line) as CrashReport & { received?: string };
-        } catch {
-          continue;
-        }
-        total++;
-        const when = r.received ?? r.at;
-        const g = groups.get(r.sig);
-        if (!g) {
-          groups.set(r.sig, { sig: r.sig, count: 1, first: when, last: when, versions: [r.version], maps: r.map ? [r.map] : [], browsers: [r.browser], sample: r });
-          continue;
-        }
-        g.count++;
-        if (when < g.first) g.first = when;
-        if (when >= g.last) {
-          g.last = when;
-          g.sample = r;
-        }
-        for (const [list, v] of [[g.versions, r.version], [g.maps, r.map], [g.browsers, r.browser]] as const) if (v && !list.includes(v) && list.length < 8) list.push(v);
+    for (const r of this.reports(since)) {
+      total++;
+      const when = r.received ?? r.at;
+      const g = groups.get(r.sig);
+      if (!g) {
+        groups.set(r.sig, { sig: r.sig, count: 1, first: when, last: when, versions: [r.version], maps: r.map ? [r.map] : [], browsers: [r.browser], sample: r });
+        continue;
       }
+      g.count++;
+      if (when < g.first) g.first = when;
+      if (when >= g.last) {
+        g.last = when;
+        g.sample = r;
+      }
+      for (const [list, v] of [[g.versions, r.version], [g.maps, r.map], [g.browsers, r.browser]] as const) if (v && !list.includes(v) && list.length < 8) list.push(v);
     }
     return { days, total, groups: [...groups.values()].sort((a, b) => b.count - a.count || (a.last < b.last ? 1 : -1)) };
   }
+}
+
+/** A report as kept: its code (none on reports kept before codes, 2026-12-03) and when the hub took it. */
+export type StoredReport = CrashReport & { id?: string; received?: string };
+
+export interface FoundReport {
+  report: StoredReport;
+  /** Kept reports with its signature (itself included), and the first and last of them. */
+  same: number;
+  first: string;
+  last: string;
+}
+
+/** One report in full, as plain text (`crash-reports --id=<code>`, `?id=<code>&format=text`). */
+export function reportText(f: FoundReport): string {
+  const r = f.report;
+  return [
+    `Report #${r.id}: ${r.kind}: ${r.message}`,
+    `  time      ${r.received ?? r.at} (the player's clock: ${r.at})`,
+    `  build     ${r.version} (${r.sha || 'no sha'})`,
+    `  screen    ${r.screen}${r.mode ? ` · mode ${r.mode}` : ''} · map ${r.map ?? 'none'} · quality ${r.quality ?? '?'}`,
+    `  device    ${r.browser} on ${r.os}`,
+    `  same error ${f.same} × kept (signature ${r.sig}; ${f.first} → ${f.last})`,
+    '  stack:',
+    ...(r.stack ? r.stack.split('\n').map((l) => `    ${l.trim()}`) : ['    (none)']),
+  ].join('\n');
 }
 
 export interface ReportGroup {
@@ -139,6 +196,7 @@ export interface ReportsOptions {
  * /api/v1/reports:
  *   POST /api/v1/reports                       anyone: one report (JSON, at most CRASH_REPORT_MAX_BYTES); 3 a minute per address
  *   GET  /api/v1/reports?days=7[&format=text]  owner: the summary
+ *   GET  /api/v1/reports?id=<code>[&format=text] owner: that one report in full (404 when none has it)
  */
 export function reportsHandler(store: ReportStore, o: ReportsOptions) {
   const posts = new KeyedLimiter({ perMinute: 3, burst: 3 });
@@ -181,8 +239,9 @@ export function reportsHandler(store: ReportStore, o: ReportsOptions) {
       }
       const r = cleanCrashReport(raw);
       if (typeof r === 'string') return send(400, { error: r });
-      if (!store.add(r)) return send(503, { error: 'enough reports for today' });
-      return send(200, { ok: true });
+      const id = store.add(r);
+      if (!id) return send(503, { error: 'enough reports for today' });
+      return send(200, { ok: true, id });
     }
     if (req.method !== 'GET') return send(405, { error: 'method not allowed' });
     if (!reads.allow(ip)) return send(429, { error: 'slow down' });
@@ -196,6 +255,11 @@ export function reportsHandler(store: ReportStore, o: ReportsOptions) {
       return send(401, { error: (e as Error).message || 'sign-in could not be checked' });
     }
     if (!o.owners.has(user.sub)) return send(403, { error: "only the game's owner reads reports" });
+    const code = url.searchParams.get('id');
+    if (code !== null) {
+      const f = store.find(code);
+      return f ? send(200, url.searchParams.get('format') === 'text' ? reportText(f) : f) : send(404, { error: 'no kept report has that code' });
+    }
     const days = Math.min(30, Math.max(1, Number(url.searchParams.get('days') ?? 7) || 7));
     const s = store.summary(days);
     return send(200, url.searchParams.get('format') === 'text' ? reportsText(s) : s);

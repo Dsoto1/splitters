@@ -8,7 +8,9 @@ Built 2026-11-24.
 
 When the game breaks, a small dark card in the bottom right corner: **Something went wrong**, one line on what a
 report holds, **What is sent** (opens to show the exact report), **Dismiss** and **Send report**. Nothing is sent
-unless the player presses Send; after Send it says "Sent. Thank you." (or why not) and closes itself.
+unless the player presses Send; after Send it says "Sent. Thank you. Its code is #1d50cff7, if you tell us about it."
+(the code the hub gave the report; or why it wasn't sent) and closes itself. A player who mentions the code lets the
+owner read that one report (below).
 
 Calm by design (Reduce flashing, docs/LOOK.md): no red, no flash, no motion; the game's own greys and blue.
 
@@ -56,7 +58,8 @@ name. At most 8 KB (`CRASH_REPORT_MAX_BYTES`): the stack is trimmed first, then 
 
 - `POST /api/v1/reports`: anyone; JSON, at most 8 KB (413 past it); checked field by field (`cleanCrashReport`: known
   fields only, types and shapes, scrubbed again, the signature recomputed); 3 a minute per address (in memory only:
-  no address is written anywhere) and at most 300 a day in all (503 after). The hub adds the minute it arrived.
+  no address is written anywhere) and at most 300 a day in all (503 after). The hub adds the minute it arrived and a
+  short code (`id`, 8 hex, random; 2026-12-03), which it answers with (`{ ok: true, id }`) and the player's card shows.
 - Kept in `REPORTS_DIR` (default: `reports` beside `PROFILES_DIR`, so `/var/lib/tiletrigger/reports` on the box with
   no new setting), one JSON line per report in that day's file (`2026-11-24.jsonl`); files older than 30 days are
   deleted. Worst case 300 × 8 KB × 30 days ≈ 72 MB on the box's disk; nothing new on AWS, no new cost. Reports are
@@ -64,6 +67,8 @@ name. At most 8 KB (`CRASH_REPORT_MAX_BYTES`): the stack is trimmed first, then 
 - `GET /api/v1/reports?days=7[&format=text]`: the owner only (a signed-in account in `OWNER_SUBS`, as for publishing
   maps): the reports grouped by signature, most frequent first, each with its count, first and last time, the builds,
   maps and browsers it was seen on, and the newest report in full.
+- `GET /api/v1/reports?id=<code>[&format=text]`: the owner only: that one report in full, with how many kept reports
+  share its error (its signature) and the first and last of them; 404 when no kept report has the code.
 
 ## For the owner: reading them
 
@@ -74,11 +79,16 @@ cd /opt/tiletrigger/packages/server
 sudo -u tiletrigger node --import tsx src/tools/crash-reports.ts /var/lib/tiletrigger/reports              # the last 7 days
 sudo -u tiletrigger node --import tsx src/tools/crash-reports.ts /var/lib/tiletrigger/reports --days=30    # all that is kept
 sudo -u tiletrigger node --import tsx src/tools/crash-reports.ts /var/lib/tiletrigger/reports --json       # as JSON
+sudo -u tiletrigger node --import tsx src/tools/crash-reports.ts /var/lib/tiletrigger/reports --id=1d50cff7  # one report, by the code the player saw
 ```
+
+`--id=<code>` (with or without the `#`) prints that report in full: the error, the whole stack, the build and commit,
+the screen, mode and map, the graphics quality, the browser and OS, when it came, and how many kept reports have the
+same error. Reports kept before 2026-12-03 have no code (they still show in the summary).
 
 (The same Node and loader the hub runs with; on a machine with the repository, `pnpm --filter @tiletrigger/server
 crash-reports <folder>`.) It only reads. Or from any machine signed in as the
-owner: `GET https://trigger.toshiroplay.com/api/v1/reports?days=7&format=text` with the access token as
+owner: `GET https://trigger.toshiroplay.com/api/v1/reports?days=7&format=text` (or `?id=<code>&format=text`) with the access token as
 `Authorization: Bearer …`.
 
 ## Deploying it
@@ -91,6 +101,6 @@ check-in; running matches carry on). The folder is made on the first report.
 
 `packages/shared/test/crashReport.test.ts` (scrubbing, size cap, signature, the user agent, the hub's check),
 `packages/server/test/reports.test.ts` (the endpoint: validation, size, rate limit, daily cap, owner-only reading,
-pruning), `packages/client/test/crashPanel.test.ts` (the report built from a break, which breaks count, once per
-signature); e2e `crashreport` (a break shows the calm panel, what it would send is scrubbed, Send reaches a real hub
-that keeps it, the same break isn't offered twice, Dismiss sends nothing).
+pruning, the code and the lookup by it), `packages/client/test/crashPanel.test.ts` (the report built from a break, which
+breaks count, once per signature, the code in the card's thanks); e2e `crashreport` (a break shows the calm panel, what
+it would send is scrubbed, Send reaches a real hub that keeps it and the card shows its code, the same break isn't offered twice, Dismiss sends nothing).

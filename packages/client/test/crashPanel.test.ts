@@ -71,4 +71,11 @@ describe('which breaks are reported', () => {
     expect(panel.breakOf('error', { filename: `${origin}/a.js`, error: null, message: 'ResizeObserver loop completed with undelivered notifications.' }, origin)).toBeNull();
     for (const name of ['AbortError', 'NotAllowedError', 'TimeoutError']) expect(panel.breakOf('rejection', Object.assign(new Error('stopped'), { name }), origin)).toBeNull();
   });
+
+  it('after Send, says the report\'s code from the hub\'s reply (so the player can quote it)', () => {
+    expect(panel.sentText({ ok: true, id: '1d50cff7' })).toBe('Sent. Thank you. Its code is #1d50cff7, if you tell us about it.');
+    expect(panel.sentText({ ok: true })).toBe('Sent. Thank you.');
+    expect(panel.sentText({ ok: true, id: '<b>x</b>' })).toBe('Sent. Thank you.');
+    expect(panel.sentText(null)).toBe('Sent. Thank you.');
+  });
 });
