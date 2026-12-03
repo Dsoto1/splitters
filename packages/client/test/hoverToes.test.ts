@@ -126,17 +126,18 @@ describe('floaters point their toes down (owner, 2026-11-28)', () => {
     }
   });
 
-  it('jets under the feet (thrusters): legs nearly straight and together, soles flat to the ground', () => {
+  it('jets under the feet (thrusters): legs nearly straight, feet a little wider than the hips, soles flat to the ground', () => {
     // Whatever the clips do with the legs (here knees bent 0.4 rad): straight down under the hips, the soles level
     // (Botboy's boots rise toward the toes past a flat foot's ankle-to-ball line, so the toes go HOVER_POSES' 0.42 rad
     // further down: owner, 2026-12-01, "level them back out").
     const { scene, run } = body('hover', 'thrusters', 0.4);
     const up = run(3);
     const down = HOVER_POSES.thrusters[2];
-    expect(Math.abs(up.straight)).toBeLessThan(0.08);
+    // Straight but for the thighs turned out (owner, 2026-12-03: "his stance should technically be wider").
+    expect(Math.abs(up.straight)).toBeLessThan(0.12);
     expect(Math.abs(up.knee)).toBeLessThan(0.15);
     expect(Math.abs(up.toes - down)).toBeLessThan(0.03);
-    expect(up.feet).toBeLessThan(up.hips - 0.01);
+    expect(up.feet).toBeGreaterThan(up.hips + 0.03);
     // Seated, the clips' bent knees again.
     expect(Math.abs(run(3, { seated: true }).straight)).toBeGreaterThan(0.2);
     scene.dispose();

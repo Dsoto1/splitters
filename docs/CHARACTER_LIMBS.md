@@ -262,7 +262,11 @@ thigh, 78 toes, and only the hip's own blend left. Applied with `legs` and `arms
 Robot, Crushinator 4000, Emerald Robot, Field Medic Automaton, Sully, T-350 and Tik Winderly.
 
 His thruster stance (`hoverPose: thrusters`, landed with `wip/hover-toes`) held the legs straight already, but turned
-each thigh in 0.05 rad, so seen from the front his wide boots crossed over each other; now 0.02.
+each thigh in 0.05 rad, so seen from the front his wide boots crossed over each other. Now each thigh turns out
+0.07 rad (owner, 2026-12-03: "Botboy b good", "his stance should technically be wider"): feet a little wider than the
+hips, a clear gap between the boots, soles still flat. `thrusters` is Botboy's pose alone; the other floaters (The
+Veiled Vanguard, the faceless spirit, the sheet ghost, Mujina) hang in `dangle`, unchanged (owner: "Vanguard should be
+untouched, he good straight legged"; `docs/pictures/botboy-legs-vanguard.jpg`, Vanguard before and after).
 
 Pictures (before over after): `docs/pictures/botboy-legs-select.jpg` (Character Select, four sides),
 `docs/pictures/botboy-legs-match.jpg` (in a match: idle, walking and in the air, front, side and three-quarter),

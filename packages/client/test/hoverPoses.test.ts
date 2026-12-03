@@ -10,10 +10,13 @@ import { HOVER_POSES } from '../src/game/characterAnimator.ts';
 
 describe('hover poses', () => {
   it('level Botboy\'s soles (thrusters: legs straight, the toes down some 24 degrees to a level sole)', () => {
-    const [thigh, shin, toes, sway] = HOVER_POSES.thrusters;
+    const [thigh, shin, toes, sway, inward] = HOVER_POSES.thrusters;
     expect(thigh).toBe(0);
     expect(shin).toBeLessThan(0.1);
     expect(sway).toBe(0);
+    // A stance a little wider than the hips, the boots clear of each other (owner, 2026-12-03).
+    expect(inward).toBeLessThan(-0.03);
+    expect(inward).toBeGreaterThan(-0.15);
     expect(toes).toBeGreaterThan(0.3);
     expect(toes).toBeLessThan(0.55);
     expect(CORE_LOOKS.find((l) => l.id === 'core.botboy')?.hoverPose).toBe('thrusters');

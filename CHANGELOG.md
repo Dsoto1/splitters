@@ -7,7 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
-- **Robots' legs are rigid metal.** Botboy, Slugger Boltsworth, CRT Robot, Crushinator 4000, Emerald Robot, Field Medic Automaton, Sully, T-350 and Tik Winderly now hinge at the knee, ankle and elbow instead of their shins bending like rubber; Botboy's hovering legs hang straight without his boots crossing.
+- **Robots' legs are rigid metal.** Botboy, Slugger Boltsworth, CRT Robot, Crushinator 4000, Emerald Robot, Field Medic Automaton, Sully, T-350 and Tik Winderly now hinge at the knee, ankle and elbow instead of their shins bending like rubber; Botboy hovers with his legs straight and a little wider than his hips, boots apart.
 - **Crash reports keep their stack frames.** Safari's and Firefox's frames (`function@file.js:line:col`) were blanked as if they were emails; they now keep the function and file, and an iPad's reports say iPadOS instead of macOS.
 - **Shields block.** A shield on your arm stops most of a bullet, pellet, arrow or blade that hits its face from the front (Riot 90 %, Space 80 %, Gladiator 75 %, Zulu 65 %); blasts, and anything from the side or behind, still hurt.
 - **Raise your shield.** With a shield in hand, or beside a Gladius, Knife or Scimitar, right mouse (LT) holds it up over your chest and face: you walk a little slower and can't sprint, and can still swing. Others see it raised; bots raise theirs when you close in.
