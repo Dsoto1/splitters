@@ -145,7 +145,7 @@ export class EditorView {
   /** The cuts the drawn ground was built with (groundCutsKey). */
   private drawnCuts = '';
   /** The document's ground with its paths laid in (paths.ts), worked out again only when the ground or the paths change. */
-  private laid: { from: MapDocument['terrain']; paths: MapDocument['paths']; tiles: MapDocument['classicStructure']['tiles']; terrain: MapDocument['terrain'] } | null = null;
+  private laid: { from: MapDocument['terrain']; paths: MapDocument['paths']; bores: string; terrain: MapDocument['terrain'] } | null = null;
   /** The ground as played (paths laid in, kept under every floor): what the terrain, plants and roads are drawn on. */
   private shownTerrain: MapDocument['terrain'] = null;
   /** The laid ground `shownTerrain` was kept under the floors from. */
@@ -415,7 +415,11 @@ export class EditorView {
     // terrain kept under every floor (terrainUnderFloors), worked out after every edit from the document's own ground,
     // which only sculpting changes: a path or a floor that moves takes its dip with it, and the ground comes back.
     // (A road through a buried tunnel leaves the hill over it alone: the tunnels' cuts, so the tiles count too.)
-    if (doc.terrain !== this.laid?.from || doc.paths !== this.laid.paths || doc.classicStructure.tiles !== this.laid.tiles) this.laid = { from: doc.terrain, paths: doc.paths, tiles: doc.classicStructure.tiles, terrain: withPathsLaid(doc, mapGroundBores(doc).cuts).terrain };
+    // (Keyed on the tunnels' cuts, not the tiles' list: set pieces are expanded into a new list on every edit, and the
+    // ground worked out again each time took the plants with it.)
+    const bores = doc.terrain ? mapGroundBores(doc).cuts : [];
+    const boresKey = doc.terrain ? groundCutsKey(bores) : '';
+    if (doc.terrain !== this.laid?.from || doc.paths !== this.laid.paths || boresKey !== this.laid.bores) this.laid = { from: doc.terrain, paths: doc.paths, bores: boresKey, terrain: withPathsLaid(doc, bores).terrain };
     const laid = this.laid.terrain;
     const ground = laid ? terrainUnderFloors({ ...doc, terrain: laid }, all) : null;
     // The floors moved but the ground came out the same: it stays the same terrain (nothing to rebuild).
@@ -429,7 +433,7 @@ export class EditorView {
     const shown = this.shownTerrain === doc.terrain ? doc : { ...doc, terrain: this.shownTerrain };
     // Terrain, paths and the road, only when they changed (the terrain alone took most of an edit on big maps).
     // (A buried tunnel that moves under a hill changes no height, only what it cuts out of the ground: groundBore.ts.)
-    const cutsKey = this.shownTerrain ? groundCutsKey(mapGroundBores(doc).cuts) : '';
+    const cutsKey = this.shownTerrain ? boresKey : '';
     if (this.shownTerrain !== this.drawnTerrain || doc.classicStructure.theme !== this.builtTheme || cutsKey !== this.drawnCuts) {
       this.drawnCuts = cutsKey;
       this.drawnTerrain = this.shownTerrain;

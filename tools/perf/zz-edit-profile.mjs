@@ -35,6 +35,12 @@ const spot = await page.evaluate(() => {
 });
 await page.waitForFunction(() => window.__editor.renderedRevision === window.__editor.history.revision);
 await sleep(3000);
+await page.evaluate(() => {
+  const v = window.__editor.view;
+  const g = v.foliage.grow.bind(v.foliage);
+  window.__grows = [];
+  v.foliage.grow = (...a) => { window.__grows.push({ key: v.foliageKey, terrainSame: a[0] === window.__lastT }); window.__lastT = a[0]; return g(...a); };
+});
 const cdp = await page.context().newCDPSession(page);
 await cdp.send('Profiler.enable');
 await cdp.send('Profiler.setSamplingInterval', { interval: 200 });
@@ -58,6 +64,8 @@ for (const [i, style] of ['door', 'window', 'slit'].entries()) {
   const { profile } = await cdp.send('Profiler.stop');
   prof.push(profile);
   console.log('round', i, JSON.stringify(r));
+  const gr = await page.evaluate(() => { const g = window.__grows; window.__grows = []; return g.map((x) => ({ t: x.terrainSame, len: x.key.length, head: x.key.slice(0, 80) })); });
+  console.log('  grows', JSON.stringify(gr));
 }
 // Self and inclusive time per function.
 const self = new Map();
