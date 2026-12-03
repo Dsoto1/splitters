@@ -89,6 +89,35 @@ Not seen in the container: SwiftShader's float depth buffer draws an exact tie t
 spots looked steady here; a phone's or a desktop GPU's 24-bit buffer breaks the tie differently pixel by pixel and
 frame by frame (the flicker).
 
+## No pop: props between their far and near looks (game/propLod.ts, game/propFade.ts)
+
+The owner's indoor shop shelf (2026-11-16): shelves of goods turned into flat blocks a step away and flickered at the
+line. Now:
+- **Where the far look comes** (propLod.ts, 2026-11-17): by the copy's size on screen (5 % / 1.5 % of the screen's
+  height), never nearer than 20 / 45 m, with a 15 % hysteresis band either way. Nothing changes within a room.
+- **Far looks baked from the real model** (2026-11-17, tools/content).
+- **A short dithered cross-fade** (propFade.ts, propBatches.ts; 2026-12-03): a copy changing level, batched or merged,
+  draws in both levels for 0.3 s through its model's fade meshes; the new look takes the pixels under the fade's
+  progress in a 4×4 ordered (Bayer) pattern on the screen, the old one keeps the rest. Every pixel shows one of the two
+  and changes once: a dissolve, never a blink, and no brightness step (the two looks are the same model). Turned back
+  mid-fade, the dissolve runs backwards from where it got to. A jump of the camera (a respawn) swaps at once. Only the
+  fade meshes carry the dither (a define per mesh): batches and merged squares keep their shaders, so a still frame
+  costs nothing; the fade meshes cast no shadow (the static shadow batches at full detail do). Props drawn as GPU
+  instances (a model with fewer than 8 copies that can't be merged: see-through or heavy) still swap, with the
+  hysteresis.
+- **Models in before the view reaches them** (point 5): the map's props are made nearest a spawn first, so their files
+  are asked for, and arrive, in that order; a copy whose model comes in after the loading gate's wait (`live`) dithers in
+  where it popped, and a merged square is made again as soon as a late model's copies join it (it used to wait for the
+  last model on the map, those props missing meanwhile).
+- `?perfoff=propfade` puts the swap and the map's load order back.
+
+The check: the flicker check's `shelffade` moment (flashing4) walks from 22 m of a row of shelves out to 50 m and back:
+fades both ways past the line, none within 20 m, no flicker; then walks in to 19, 12 and 6 m and out again, and the
+picture at each spot on the way in and on the way out must be the same within the shelves (under 0.2 % of their pixels;
+saved as `prop-fade-stills-on.png`). `E2E_PROP_FADE_STRIP=1` also saves a zoomed frame strip of the shelves coming back
+to full detail at a sprint (`prop-fade-walk-fade.png`; with `E2E_FLASH_QUERY=&perfoff=propfade`, the swap as it was:
+`prop-fade-walk-swap.png`).
+
 ## No flicker: glass and texture shimmer
 
 - **Glass** writes no depth (glassVisuals.ts `glassMaterial`). Panes are drawn in 32 m chunks sorted by distance; with
@@ -225,7 +254,7 @@ the scenes its moments need:
 | `flashing` | arc, fence, blast, cookoff, pairtp | |
 | `flashing2` | muzzle, pair, jackpot, fight, rankup, glint | |
 | `flashing3` | rain, snow, loot, fixtures, status, bolts | |
-| `flashing4` | blood, alarm | lowhealth, scope |
+| `flashing4` | blood, alarm | lowhealth, scope, frozen, shelffade |
 | `flashing5` | | shelves, tunnel, lootlight, hitkick, powerups, inside |
 
 **A new moment goes in the shortest flow** (`e2e/timings.json`): add it to the scene, then its name to that flow's
@@ -251,6 +280,8 @@ with the HUD's hurt tint (and a scope's surround and shadow) drawn over it, at 1
   (`lootlight`), where the rings must read too: WCAG contrast at least 1.3 on average over each ring with the setting
   on (`lootRingContrast`: the pickups' models hidden, the frame with the glows against the frame without).
 - by day, two launcher blasts at your feet a second apart, the camera inside their fireballs and smoke (`inside`).
+- by day, walking away from a row of ten stocked Shop Shelves, 22 m to 50 m, and back, their far looks dithering in
+  and out (`shelffade`, below: "No pop: props between their far and near looks").
 
 The measure is WCAG 2.3.1 ("Three Flashes or Below Threshold"), the way photosensitivity analysers apply it:
 - relative luminance per pixel; a frame's change is the largest change at least **a quarter of the screen** made
