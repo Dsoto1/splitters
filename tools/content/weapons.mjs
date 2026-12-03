@@ -103,6 +103,7 @@ export function schemas(root = ROOT, families = []) {
     'family?': en(families), 'fireMode?': en(['auto', 'semi', 'burst']),
     damage: num, pellets: int, spread: num, fireIntervalTicks: int, range: num, magazine: int, reserveMax: int, pickupAmmo: int,
     reloadTicks: int, raiseTicks: int, 'projectile?': projectile, 'ammo?': en(list('AMMO_TYPES')), 'heal?': num, 'guard?': obj({ block: num, arc: num, size: tup(2) }), 'offhand?': bool, 'withShield?': bool,
+    'deploy?': obj({ half: vec3, health: num, model: str }),
     'grapple?': obj({ speed: num }), 'alt?': alt, 'burst?': obj({ count: int, intervalTicks: int }), 'windupTicks?': int,
     'fireModes?': arr(fireModeSpec, 2), 'windupResets?': bool, 'heat?': obj({ perShot: num, coolPerTick: num }), 'pierce?': int,
     'chain?': obj({ jumps: int, range: num, falloff: num }), 'status?': status, 'knockback?': num, 'stoppingPower?': num, 'vehicleDamage?': num,

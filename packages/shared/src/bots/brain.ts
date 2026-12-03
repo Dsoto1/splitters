@@ -617,6 +617,10 @@ interface WatchPlan {
 
 /** A bot raises its shield (docs/GUNPLAY_SPEC.md "Shields that block") at a target this close (m); further off it runs. */
 export const SHIELD_RAISE_REACH = 25;
+/** A bot plants its shield as cover only against a threat further than this (m): closer, it fights with it. */
+const PLANT_MIN_RANGE = 8;
+/** How long a bot tries to plant its shield (ticks): bringing it up, then pressing Reload. */
+const PLANT_TICKS = Math.round(TICK_RATE * 1.5);
 
 export class BotBrain {
   state: BotState = 'roam';
@@ -869,6 +873,12 @@ export class BotBrain {
   private slideUntil = -1;
   private slidFor: CoverSpot | null = null;
   private nextCoverSearch = 0;
+  /**
+   * Planting a shield as cover (a `deploy` weapon, the Riot Shield: docs/GUNPLAY_SPEC.md, "A planted shield"): wanting
+   * cover with none found, it brings the shield up and presses Reload until `plantUntil`, then hides behind it from `plantThreat`.
+   */
+  private plantUntil = -1;
+  private plantThreat: Vec3 | null = null;
   private peekPhase: 'hide' | 'peek' = 'hide';
   private phaseUntil = 0;
   private peeks = 0;
@@ -1817,6 +1827,11 @@ export class BotBrain {
           eyeScale: me.size ?? 1,
           rng: this.rng,
         });
+        // None near, a fight at range, and a shield that plants: set it down here, facing the threat (plantStep).
+        if (!this.cover && dist > PLANT_MIN_RANGE && me.grounded !== false && !me.climbing && view.inventory.some((w) => w.def.deploy)) {
+          this.plantUntil = tick + PLANT_TICKS;
+          this.plantThreat = threatEye;
+        }
         if (this.cover) {
           this.peekPhase = 'hide';
           this.peeks = 0;
@@ -2828,7 +2843,13 @@ export class BotBrain {
       }
     }
     this.steerable = aimedTarget && wantFire && !sprint && !dodge && !throwNow && !pressNow && !this.throwPlan && !this.pressPlan && !this.holdStill && this.state !== 'mount' && !this.link && !me.holding;
-    const weapon = this.chooseWeapon(view, target);
+    const planting = this.plantStep(view, tick);
+    if (planting) {
+      // Bringing the shield up to set it down: nothing else on the trigger meanwhile.
+      buttons &= ~(BUTTON_FIRE | BUTTON_ALT | BUTTON_THROW | BUTTON_MELEE | BUTTON_SPRINT);
+      buttons |= planting.buttons;
+    }
+    const weapon = planting?.weapon ?? this.chooseWeapon(view, target);
     const input: PlayerInput = { seq, forward, right, yaw: this.yaw, pitch: this.pitch, buttons, weapon };
     // Switchable fire modes: a burst up close, single shots further out (bots/fireModePick.ts).
     const modeDef = (weapon ? view.inventory.find((w) => weaponCode(w.def) === weapon)?.def : undefined) ?? this.heldDef(view);
@@ -4190,6 +4211,29 @@ export class BotBrain {
    * damage up close. An empty gun in a close fight: draw another rather than
    * reload in the open.
    */
+  /**
+   * A plant under way (plantUntil): the shield in hand, then Reload pressed (a press every few ticks: the match plants
+   * on a press). Once it has left the inventory it stands in front: the bot takes the spot it planted from as its cover,
+   * low (hidden crouched, shooting over it standing).
+   */
+  private plantStep(view: BotWorldView, tick: number): { weapon: number; buttons: number } | null {
+    if (tick >= this.plantUntil) return null;
+    const shield = view.inventory.find((w) => w.def.deploy);
+    if (!shield) {
+      this.plantUntil = -1;
+      if (this.plantThreat) this.cover = { pos: { ...view.self.pos }, low: true, peek: 0, threat: this.plantThreat };
+      if (this.cover) {
+        this.peekPhase = 'hide';
+        this.peeks = 0;
+        this.phaseUntil = tick + Math.round(TICK_RATE * (0.4 + this.rng() * 0.6));
+      }
+      this.plantThreat = null;
+      return null;
+    }
+    const code = weaponCode(shield.def);
+    return { weapon: code, buttons: view.held === code && tick % 4 === 0 ? BUTTON_RELOAD : 0 };
+  }
+
   private chooseWeapon(view: BotWorldView, target: CombatantView | undefined): number {
     const dist = target ? distance(view.self.pos, target.pos) : this.lastKnown ? Math.min(30, distance(view.self.pos, this.lastKnown.pos)) : 15;
     const others = view.inventory.filter((w) => w.def.magazine === 0 || w.mag > 0).length;

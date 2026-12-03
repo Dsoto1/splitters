@@ -17,6 +17,7 @@
   "knockback": 10,
   "guard": { "block": 0.9, "arc": 120, "size": [0.56, 0.95] },
   "offhand": true,
+  "deploy": { "half": [0.8, 0.5, 0.1], "health": 350, "model": "guns/riot_shield_deployed.glb" },
   "handling": { "move": 0.88 },
   "botDesirability": 0.3,
   "botRange": [0, 2],
@@ -31,7 +32,7 @@
   },
   "notes": {
     "description": "A tall tactical shield with a glass peek window: blocks more from the front, slows you more.",
-    "design": "The best blocker: a hit shape 0.56 × 0.95 m on the left arm; a round, pellet, throw or strike that meets its face (within 60 degrees of straight on) loses 90 %, blasts and hits from the side or behind don't. Raised (second trigger) it covers chest and face. A bash for 25 that shoves hard (10 m/s); you move slower (0.88). Its peek window is clear glass (content/guns.json `glass`).",
-    "model": "The Meshy community Tactical Riot Shield, held (CC0; owner's Drive, 2026-11-28), 0.95 m tall, its window cut out and glazed, its cyan lines lit; the knife is the fallback. Its deployed version (guns/riot_shield_deployed.glb) is built for a deployable cover later."
+    "design": "The best blocker: a hit shape 0.56 × 0.95 m on the left arm; a round, pellet, throw or strike that meets its face (within 60 degrees of straight on) loses 90 %, blasts and hits from the side or behind don't. Raised (second trigger) it covers chest and face. A bash for 25 that shoves hard (10 m/s); you move slower (0.88). Its peek window is clear glass (content/guns.json `glass`). Reload plants it as cover in front of you (`deploy`: a waist-high wall 1.6 m wide with the sandbags' rules: it stops every round and throw, takes the damage, 350 health, breaks; blasts hurt it at their plain rate). Use beside your own takes it back with the wear it has.",
+    "model": "The Meshy community Tactical Riot Shield, held (CC0; owner's Drive, 2026-11-28), 0.95 m tall, its window cut out and glazed, its cyan lines lit; the knife is the fallback. Its deployed version (guns/riot_shield_deployed.glb, Extended Wings) is what Reload plants as cover (`deploy`), drawn to fill the cover's box."
   }
 }

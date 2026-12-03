@@ -514,6 +514,12 @@ export interface WeaponDefinition {
    * were in hand (sim/offhand.ts).
    */
   withShield?: true;
+  /**
+   * Planted as cover (docs/GUNPLAY_SPEC.md, "A planted shield"): Reload sets it down in front of you as a wall with the
+   * sandbags' rules (`half` its box, metres; `health`), drawn as `model`; it leaves your hands until Use beside it takes
+   * it back. Its weapon code is the cover's kind (protocol CoverSnapshot).
+   */
+  deploy?: { half: [number, number, number]; health: number; model: string };
   /** A grapple: fired at a surface within `range`, it yanks you toward the hook point at about `speed` m/s. */
   grapple?: { speed: number };
   alt?: AltFire;

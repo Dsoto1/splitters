@@ -772,6 +772,14 @@ export class SessionAudio {
         if (e.model === 'wall') this.audio.play('explosion.debris', { at: this.entityAt(ev.i, 1) });
         break;
       }
+      case 'plant': {
+        // A shield set down rings as plate on the ground; taken back, a weapon pickup.
+        const at = ev.s === me ? undefined : poseOf(ev.s);
+        const sound = ev.on ? 'impact.metal' : 'pickup.weapon';
+        if (ev.s === me) this.audio.play(sound);
+        else if (at) this.audio.play(sound, { at, by: ev.s });
+        break;
+      }
       case 'throw': {
         const at = ev.s === me ? undefined : poseOf(ev.s);
         if (ev.s === me) this.audio.play('throw');
