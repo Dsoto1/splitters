@@ -308,8 +308,10 @@ export function deriveBuilding(b: BuildingData): DerivedBuilding {
       parts.push(block((x0 - 1) * BAY + w / 2, y0 - BUILD_SLAB, (yy0 - 1) * BAY + d / 2, w, BUILD_SLAB, d, 'floor'));
     }
     // Walls stop under a slab (the storey above's floor, or the roof): never two faces on one plane.
-    const roofed = b.roof !== 'none';
-    const slabOver = (k: string) => (above.has(k) ? !(wells.get(st.z + 1)?.has(k) ?? false) : roofed);
+    // Roofed: the bays of the rooms (bays joined with no wall between) that have a wall or opening round them; a
+    // Floor's terrace, open all round, has none.
+    const covered = b.roof !== 'none' ? enclosedBays(st, bays) : new Set<string>();
+    const slabOver = (k: string) => (above.has(k) ? !(wells.get(st.z + 1)?.has(k) ?? false) : covered.has(k));
     // Every grid edge round or between this storey's bays, once.
     const edges = new Map<string, GridEdge>();
     for (const k of bays) {
@@ -400,15 +402,15 @@ export function deriveBuilding(b: BuildingData): DerivedBuilding {
       }
     }
     // The roof: a slab over every bay with no storey above, and (flat) its parapet round the storey's outline there.
-    if (roofed) {
-      const roof = [...bays].filter((k) => !above.has(k));
+    const roof = [...bays].filter((k) => !above.has(k) && covered.has(k));
+    if (roof.length) {
       const top = y0 + STOREY;
       for (const [x0, yy0, x1, yy1] of bayRects(roof)) {
         const w = (x1 - x0 + 1) * BAY;
         const d = (yy1 - yy0 + 1) * BAY;
         parts.push(block((x0 - 1) * BAY + w / 2, top - BUILD_SLAB, (yy0 - 1) * BAY + d / 2, w, BUILD_SLAB, d, 'roof'));
       }
-      parts.push(...parapets(roof, bays, top));
+      parts.push(...parapets(roof, above, top));
     }
     // Stairs from this storey.
     for (const s of st.stairs ?? []) parts.push(...stairParts(s, y0));
@@ -429,17 +431,56 @@ export function deriveBuilding(b: BuildingData): DerivedBuilding {
   };
 }
 
-/** The flat roof's parapet: along every outline edge of the roofed bays, runs merged, plain corners. */
-function parapets(roof: readonly string[], bays: ReadonlySet<string>, top: number): BlockPart[] {
+/**
+ * The bays a roof covers on a storey: its rooms (bays joined across edges with no wall) that have at least one wall or
+ * opening on their outline. A Floor (every outline edge left open) is a terrace, under the sky.
+ */
+function enclosedBays(st: BuildingStorey, bays: ReadonlySet<string>): Set<string> {
+  const out = new Set<string>();
+  const seen = new Set<string>();
+  for (const start of [...bays].sort()) {
+    if (seen.has(start)) continue;
+    const room: string[] = [];
+    let walled = false;
+    const todo = [start];
+    seen.add(start);
+    while (todo.length) {
+      const k = todo.pop()!;
+      room.push(k);
+      const [x, y] = parseBay(k);
+      for (const s of SIDES) {
+        const e = gridEdgeOf(x, y, s);
+        // (An edge left open reads as no wall.)
+        const style = edgeAt(st, bays, e).style;
+        if (isOutline(bays, e)) {
+          if (style !== 'none') walled = true;
+          continue;
+        }
+        if (style !== 'none') continue;
+        const n = bayKey(x + SIDE_DIRS[s][0], y + SIDE_DIRS[s][1]);
+        if (!seen.has(n)) {
+          seen.add(n);
+          todo.push(n);
+        }
+      }
+    }
+    if (walled) for (const k of room) out.add(k);
+  }
+  return out;
+}
+
+/** The flat roof's parapet: round the roofed bays' outline, but not where the storey above goes on; runs merged, plain corners. */
+function parapets(roof: readonly string[], above: ReadonlySet<string>, top: number): BlockPart[] {
   const t = PARAPET.thickness;
   const roofSet = new Set(roof);
+  const bays = roofSet;
   // Edge pieces per line: h lines keyed by y and inside side, v lines by x.
   const segs: { o: 'h' | 'v'; line: number; side: 1 | -1; from: number }[] = [];
   for (const k of roofSet) {
     const [x, y] = parseBay(k);
     for (const s of SIDES) {
       const e = gridEdgeOf(x, y, s);
-      if (!isOutline(bays, e)) continue;
+      if (!isOutline(bays, e) || above.has(bayKey(x + SIDE_DIRS[s][0], y + SIDE_DIRS[s][1]))) continue;
       const side = insideOf(bays, e) as 1 | -1;
       segs.push({ o: e.o, line: e.o === 'h' ? e.y : e.x, side, from: e.o === 'h' ? e.x : e.y });
     }

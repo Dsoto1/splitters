@@ -168,7 +168,7 @@ describe('the Build tool', () => {
     expect(buildingsOn(doc)).toHaveLength(3);
     expect(setPieceFootprint(buildingsOn(doc)[2]!.placement, buildingsOn(doc)[2]!.def)).toEqual([[2, -1, 0]]);
   });
-  it('a room dragged against a building joins it (the shared wall stays one wall); a floor joins without one', () => {
+  it('a room dragged against a building joins it (the shared wall stays one wall); a floor joins as a terrace', () => {
     let doc = run(blank(), roomCommand(blank(), { x0: 0, y0: 0, x1: 1, y1: 0 }, 0));
     doc = run(doc, roomCommand(doc, { x0: 2, y0: 0, x1: 2, y1: 0 }, 0));
     expect(buildingsOn(doc)).toHaveLength(1);
@@ -176,9 +176,27 @@ describe('the Build tool', () => {
     expect(st.bays).toHaveLength(3);
     expect(st.edges).toEqual({ '1,0:E': 'wall' });
     doc = run(doc, roomCommand(doc, { x0: 0, y0: 1, x1: 0, y1: 1 }, 0, 'floor'));
-    expect(buildingsOn(doc)[0]!.def.building.storeys[0]!.edges).toEqual({ '1,0:E': 'wall' });
+    // The room's wall stays between them; the terrace's other sides are open, and it has no roof.
+    const b = buildingsOn(doc)[0]!;
+    expect(b.def.building.storeys[0]!.edges).toEqual({ '0,0:N': 'wall', '0,1:E': 'open', '0,1:N': 'open', '0,1:W': 'open', '1,0:E': 'wall' });
+    const roofs = b.def.parts.filter((p) => p.kind === 'block' && p.material && typeof p.material === 'object' && 'role' in p.material && p.material.role === 'roof');
+    expect(roofs.map((p) => p.kind === 'block' && [p.position[2], p.size[2]])).toEqual([[-2, 4]]);
     // Into its bays: refused.
     expect(roomCommand(doc, { x0: 1, y0: 0, x1: 3, y1: 0 }, 0)).toHaveProperty('error');
+  });
+  it('a Floor alone is a terrace: a floor slab, no walls, no roof; a ladder in a one-bay room goes against a wall', () => {
+    let doc = run(blank(), roomCommand(blank(), { x0: 0, y0: 0, x1: 2, y1: 0 }, 0, 'floor'));
+    const parts = buildingsOn(doc)[0]!.def.parts;
+    expect(parts).toHaveLength(1);
+    expect(parts[0]).toMatchObject({ kind: 'block', size: [12, 0.5, 4] });
+    doc = run(doc, roomCommand(doc, { x0: 5, y0: 5, x1: 5, y1: 5 }, 0));
+    const r = ok(stairCommand(doc, 5, 5, 0, 'ladder'));
+    expect(r.dir).toBe('N');
+    doc = applyCommand(doc, r.command);
+    const lad = buildingsOn(doc)[1]!;
+    expect(lad.def.building.storeys.map((s) => [s.z, s.bays.length])).toEqual([[0, 1], [1, 1]]);
+    expect(lad.def.parts.filter((p) => p.kind === 'ladder')).toHaveLength(1);
+    expect(checkSetPieceDefinition(lad.def)).toEqual([]);
   });
   it('a room on the level above a building adds a storey to it', () => {
     let doc = run(blank(), roomCommand(blank(), { x0: 0, y0: 0, x1: 1, y1: 1 }, 0));
@@ -191,7 +209,7 @@ describe('the Build tool', () => {
     expect(b!.def.footprint.levels).toEqual([0, 2]);
   });
   it('Wall, Opening and Erase: an inner wall, a door in it, the door erased back to wall, the wall erased', () => {
-    let doc = run(blank(), roomCommand(blank(), { x0: 0, y0: 0, x1: 2, y1: 0 }, 0, 'floor'));
+    let doc = run(blank(), roomCommand(blank(), { x0: 0, y0: 0, x1: 2, y1: 0 }, 0));
     doc = run(doc, wallCommand(doc, [{ bay: [0, 0], side: 'E' }], 0));
     const edges = () => buildingsOn(doc)[0]!.def.building.storeys[0]!.edges;
     expect(edges()).toEqual({ '0,0:E': 'wall' });

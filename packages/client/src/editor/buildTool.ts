@@ -120,7 +120,7 @@ export class BuildTool {
         const key = `stair|${level}|${bay}|${t.stair}|${this.stairDir ?? ''}|${this.app.history.revision}`;
         const result = this.cached(key, () => stairCommand(doc, bay[0], bay[1], level, t.stair, this.stairDir, lib));
         const dir = 'error' in result ? this.stairDir : (result as unknown as { dir: Side }).dir;
-        return { key, label: t.stair === 'ladder' ? 'Ladder' : 'Stair', result, at: { bay }, lines: [`Climbs ${dir ? SIDE_NAMES[dir].toLowerCase() : '…'} to ${levelName(level + 1)} · ${where}`, 'Click to build · R turns it'] };
+        return { key, label: t.stair === 'ladder' ? 'Ladder' : 'Stair', result, at: { bay }, lines: [`${dir ? `Climbs ${SIDE_NAMES[dir].toLowerCase()}` : 'Climbs'} to ${levelName(level + 1)} · ${where}`, 'Click to build · R turns it'] };
       }
       case 'erase': {
         const target = this.eraseTarget(bay, e);

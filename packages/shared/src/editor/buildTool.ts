@@ -13,7 +13,7 @@ import { SIDE_DIRS, type Side } from '../map/catalog.ts';
 import { rotateSide, rotateXZ } from '../map/geometry.ts';
 import { SET_PIECE_GRID, piecesFor, type SetPieceLibrary } from '../map/setPieces.ts';
 import { builtInSetPieces } from '../map/setPieceLibrary.ts';
-import type { BuildingData, BuildingEdgeStyle, BuildingStair, BuildingStorey, MapDocument, Rotation, SetPieceDefinition, SetPiecePlacement, TilePlacement } from '../map/schema.ts';
+import type { BuildingData, BuildingEdge, BuildingEdgeStyle, BuildingStair, BuildingStorey, MapDocument, Rotation, SetPieceDefinition, SetPiecePlacement, TilePlacement } from '../map/schema.ts';
 import { coreCatalog, type TileCatalog } from '../map/catalog.ts';
 import { buildOccupancy, cellKey, resolveEdge } from '../map/geometry.ts';
 import { BAY, OPPOSITE, bayKey, buildingDefinition, canonicalEdgeKey, edgeAt, gridEdgeOf, isBuilding, isOutline, openingRefusal, parseBay, rekeyEdges, sortRecord, stairBays } from './building.ts';
@@ -219,19 +219,25 @@ export function roomCommand(doc: MapDocument, rect: BayRect, level: number, kind
     const frame = bays.map(([x, y]) => toFrame(join.placement, x, y));
     const before = new Set(st.bays);
     st.bays.push(...frame.map(([x, y]) => bayKey(x, y)));
-    if (kind === 'room') {
-      // The room is closed: where its outline meets the building's bays the shared wall stays (a stored inner wall).
+    {
+      // Where its outline meets the building's bays the wall there stays (a stored inner wall; an opening the old
+      // outline had there stays an opening, an edge it had left open stays open). A Floor's other sides are open.
       const set = new Set(st.bays);
       const mine = new Set(frame.map(([x, y]) => bayKey(x, y)));
       const edges = { ...(st.edges ?? {}) };
       for (const [x, y] of frame)
         for (const s of ['N', 'E', 'S', 'W'] as Side[]) {
           const n = bayKey(x + SIDE_DIRS[s][0], y + SIDE_DIRS[s][1]);
-          if (mine.has(n) || !before.has(n)) continue;
+          if (mine.has(n)) continue;
           const key = canonicalEdgeKey(set, gridEdgeOf(x, y, s));
-          // An opening the old outline had there stays an opening.
+          if (!key) continue;
+          if (!before.has(n)) {
+            if (kind === 'floor') edges[key] = 'open';
+            continue;
+          }
           const old = edgeAt({ edges: st.edges ?? {} }, before, gridEdgeOf(x, y, s));
-          if (key && (!old.stored || old.style === 'none')) edges[key] = 'wall';
+          if (old.stored && old.style === 'none' && kind === 'floor') continue;
+          if (!old.stored || old.style === 'none') edges[key] = 'wall';
         }
       st.edges = edges;
     }
@@ -247,11 +253,24 @@ export function roomCommand(doc: MapDocument, rect: BayRect, level: number, kind
   const ay = Math.floor(minY / 2);
   const ox = minX - 2 * ax;
   const oy = minY - 2 * ay;
-  const building: BuildingData = { roof: 'flat', storeys: [{ z: 0, bays: bays.map(([x, y]) => bayKey(x - minX, y - minY)) }] };
+  const frameBays = bays.map(([x, y]) => bayKey(x - minX, y - minY));
+  // A Floor alone: every outline edge left open (a terrace: no walls, no roof).
+  const open: Record<string, BuildingEdge> = {};
+  if (kind === 'floor') {
+    const set = new Set(frameBays);
+    for (const k of frameBays) {
+      const [x, y] = k.split(',').map(Number) as [number, number];
+      for (const s of ['N', 'E', 'S', 'W'] as Side[]) {
+        const g = gridEdgeOf(x, y, s);
+        const key = isOutline(set, g) ? canonicalEdgeKey(set, g) : null;
+        if (key) open[key] = 'open';
+      }
+    }
+  }
+  const building: BuildingData = { roof: 'flat', storeys: [{ z: 0, bays: frameBays, ...(kind === 'floor' ? { edges: sortRecord(open) } : {}) }] };
   const id = uniqueDefId(doc, 'local.building');
   const def = buildingDefinition(id, 'Building', { ...building, storeys: building.storeys.map(tidyStorey) });
   const placement: SetPiecePlacement = { id: newId('bld'), piece: id, x: ax, y: ay, z: level, rotation: 0 as Rotation, mirror: false, ...(ox || oy ? { bay: [ox, oy] as [number, number] } : {}) };
-  // Floors join, and so stay open between them and what they join; a floor alone is the same as a room of its bays.
   const r = commandFor(doc, def, null, placement, library);
   return 'error' in r ? r : { command: r.command, placement: placement.id };
 }
@@ -366,7 +385,8 @@ export function stairCommand(doc: MapDocument, bx: number, by: number, level: nu
   const { b, storey } = hit;
   const set = new Set(storey.bays);
   const [fx, fy] = hit.bay;
-  const frameDir = dir ? sideToFrame(b.placement, dir) : awayFromWall(storey, set, fx, fy);
+  // (A ladder stands in its one bay against a wall: the first walled side, N, E, S, W.)
+  const frameDir = dir ? sideToFrame(b.placement, dir) : kind === 'ladder' ? ladderWall(storey, set, fx, fy) : awayFromWall(storey, set, fx, fy);
   if (!frameDir) return { error: 'No room for a stair here: a flight needs this bay and the next one in the building' };
   const stair: BuildingStair = { kind, bay: bayKey(fx, fy), dir: frameDir, storeys: 1 };
   const taken = new Set((storey.stairs ?? []).flatMap((s) => stairBays(s).map(([x, y]) => bayKey(x, y))));
@@ -389,6 +409,11 @@ export function stairCommand(doc: MapDocument, bx: number, by: number, level: nu
   }
   const r = writeBuilding(doc, b, building, library);
   return 'error' in r ? r : { command: r.command, placement: r.placement, dir: sideToMap(b.placement, frameDir) };
+}
+
+/** The side of bay (x, y) a ladder goes against: the first with a wall (N, E, S, W), else north. */
+function ladderWall(storey: BuildingStorey, set: ReadonlySet<string>, x: number, y: number): Side {
+  return (['N', 'E', 'S', 'W'] as Side[]).find((s) => edgeAt(storey, set, gridEdgeOf(x, y, s)).style !== 'none') ?? 'N';
 }
 
 /** The way a stair from bay (x, y) climbs: away from the nearest wall, with the next bay (and the one after, to step off) in the building. */

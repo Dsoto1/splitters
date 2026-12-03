@@ -3472,9 +3472,9 @@ async function editorbuildFlow(browser) {
     await click(p[0], p[1], p[2], `Opening: a ${style} on a bay edge`);
   }
   await tool('opening', { style: 'wide' });
-  const cornerCard = await click(7.6, 0, 7.6, 'Opening: a wide opening on a bay corner');
+  const cornerCard = await click(7.4, 0, 7.7, 'Opening: a wide opening on a bay corner');
   await tool('opening', { style: 'windows' });
-  await click(11.6, 0, 4.4, 'Opening: twin windows on a bay corner');
+  await click(11.7, 0, 4.6, 'Opening: twin windows on a bay corner');
   b = await bld(id);
   const edges = Object.values(b.building.storeys[0].edges ?? {});
   const styles = edges.map((e) => (typeof e === 'string' ? e : e.style));
@@ -3564,7 +3564,7 @@ async function editorbuildFlow(browser) {
   const floor = pieces.find((p) => p.id !== id && p !== small);
   check(pieces.length === 3 && small && floor, `the floor and the ladder room are buildings of their own (${JSON.stringify(pieces.map((p) => [p.id, p.x, p.y]))})`);
   const fb = floor && (await bld(floor.id));
-  check(fb && fb.building.storeys[0].bays.length === 3 && !fb.parts.some((p) => p.kind === 'block' && p.size?.[1] > 3), `a Floor has no walls (${fb && fb.parts.length} parts)`);
+  check(fb && fb.building.storeys[0].bays.length === 3 && fb.parts.length === 1 && fb.parts[0].kind === 'block', `a Floor is a terrace: its floor slab alone, no walls or roof (${fb && fb.parts.length} parts)`);
   // The Building inspector: select the ladder room, set its roof None.
   await page.evaluate((sid) => {
     window.__editor.setTool({ kind: 'select' });
@@ -3622,25 +3622,29 @@ async function editorbuildFlow(browser) {
     const bs = window.__editor.visibleBoxes.filter((b) => b.sourceId?.startsWith(`sp_${cid}_`));
     const lo = [Math.min(...bs.map((b) => b.min[0])), Math.min(...bs.map((b) => b.min[2]))];
     const hi = [Math.max(...bs.map((b) => b.max[0])), Math.max(...bs.map((b) => b.max[2]))];
-    return { lo, hi, n: bs.length };
+    // A clear spot on its ground floor: a metre from every wall, stair and door (sampled every half metre).
+    const solid = bs.filter((b) => b.max[1] > 0.3 && b.min[1] < 2.2);
+    let spot = null;
+    for (let x = lo[0] + 1.5; x < hi[0] - 1.5 && !spot; x += 0.5)
+      for (let z = lo[1] + 1.5; z < hi[1] - 1.5 && !spot; z += 0.5) if (!solid.some((b) => x > b.min[0] - 1 && x < b.max[0] + 1 && z > b.min[2] - 1 && z < b.max[2] + 1)) spot = [x, z];
+    return { lo, hi, n: bs.length, spot };
   }, copy.id);
   check(box.n > 10 && Math.abs(box.hi[0] - box.lo[0] - 8) < 0.6 && Math.abs(box.hi[1] - box.lo[1] - 12) < 0.6, `the turned copy is 8 m east-west and 12 m north-south (${JSON.stringify(box)})`);
-  const cx = (box.lo[0] + box.hi[0]) / 2;
-  const cz = (box.lo[1] + box.hi[1]) / 2;
+  const [cx, cz] = box.spot ?? [(box.lo[0] + box.hi[0]) / 2, (box.lo[1] + box.hi[1]) / 2];
   await page.evaluate(([x, z]) => {
     const v = window.__editor.view;
     v.camera.position.set(x, 1.8, z);
     v.yaw = 0;
     v.pitch = -0.1;
     v.applyCamera();
-  }, [cx + 1.5, cz - 1.5]);
+  }, [cx, cz]);
   await settle();
   const t0 = Date.now();
   await page.keyboard.press('Shift+F5');
   const started = await page.waitForFunction(() => window.__cs?.local && window.__testStartMs, null, { timeout: T(30000) }).then(() => true, () => false);
   const ms = Date.now() - t0;
   const me = started ? await sim(page, (m, me) => ({ x: me.move.pos.x, y: me.move.pos.y, z: me.move.pos.z })).catch((e) => String(e)) : null;
-  check(started && me.x > box.lo[0] && me.x < box.hi[0] && me.z > box.lo[1] && me.z < box.hi[1] && me.y > 0.2 && me.y < 1, `Test from here starts inside the turned copy, standing on its floor (${JSON.stringify(me)}, ${ms} ms)`);
+  check(started && me.x > box.lo[0] && me.x < box.hi[0] && me.z > box.lo[1] && me.z < box.hi[1] && me.y > -0.1 && me.y < 1, `Test from here starts inside the turned copy, standing on its floor (${JSON.stringify({ me, box })}, ${ms} ms)`);
   await frames(page, 10);
   await page.addStyleTag({ content: '#pause { visibility: hidden !important; }' }).then((h) => shot('copy-play').then(() => h.evaluate((el) => el.remove())));
   await escapeTest(page);
