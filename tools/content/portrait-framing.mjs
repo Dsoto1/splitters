@@ -65,7 +65,7 @@ export function tidyPortrait(p) {
 
 /**
  * A short stamp of a framing ('auto': none, the automatic framing). Each shipped portrait keeps the stamp of the
- * framing it was captured with (portraitIndex.ts, `&f=`), so a picture made with another framing than the manifest's
+ * framing it was captured with (content/portrait-stamps.json), so a picture made with another framing than the manifest's
  * now is known stale: the generator (character-manifests.mjs) sets it aside and the menu renders that look live with
  * the saved framing until the next capture (QUEUE Bugs, 2026-12-02: a Portrait tab save didn't show until a capture).
  */

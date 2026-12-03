@@ -9,7 +9,7 @@ import { directionAngles, framingStamp, portraitCamera, portraitDirection, portr
 
 /** The owner's portrait framing (the Character Manager's Portrait tab; docs/CHARACTERS.md, "Portrait framing"). */
 
-const FILES = ['packages/client/public/portraits/core.abe.webp', 'packages/client/public/portraits/core.mei.webp', 'content/characters', 'packages/shared/src/content/looks.ts', 'packages/shared/src/content/botNames.ts', 'content/npcs.json', 'content/meshy.lock.json', 'content/grip-fit.json', 'packages/client/src/frontend/portraitIndex.ts', 'docs/QUEUE.md'];
+const FILES = ['packages/client/public/portraits/core.abe.webp', 'packages/client/public/portraits/core.mei.webp', 'content/characters', 'packages/shared/src/content/looks.ts', 'packages/shared/src/content/botNames.ts', 'content/npcs.json', 'content/meshy.lock.json', 'content/grip-fit.json', 'packages/client/src/frontend/portraitIndex.ts', 'content/portrait-stamps.json', 'docs/QUEUE.md'];
 let root;
 beforeEach(() => {
   root = mkdtempSync(join(tmpdir(), 'portrait-framing-'));
@@ -132,22 +132,28 @@ describe('portrait framing: a saved framing reaches the menu before the next cap
     const list = [{ look: 'core.a', portrait: FRAMING }, { look: 'core.b', portrait: { ...FRAMING, yaw: 3 } }, { look: 'core.c' }, { look: 'core.q', status: 'queued', portrait: FRAMING }];
     const text = [
       'export const SHIPPED_PORTRAITS = {',
-      `  'core.a': 'core.a.webp?v=1&f=${framingStamp(FRAMING)}',`,
-      `  'core.b': 'core.b.webp?v=2&f=${framingStamp(FRAMING)}',`,
-      "  'core.c': 'core.c.webp?v=3&f=auto',",
+      "  'core.a': 'core.a.webp?v=1',",
+      "  'core.b': 'core.b.webp?v=2',",
+      "  'core.c': 'core.c.webp?v=3',",
       "  'core.d': 'core.d.webp?v=4',",
-      "  'npc:soldier': 'npc_soldier.webp?v=5&f=auto',",
+      "  'npc:soldier': 'npc_soldier.webp?v=5',",
       '};',
       '',
     ].join('\n');
-    const r = staleShippedPortraits(text, list);
+    const stamps = { 'core.a': framingStamp(FRAMING), 'core.b': framingStamp(FRAMING), 'core.c': 'auto', 'npc:soldier': 'auto' };
+    const r = staleShippedPortraits(text, list, stamps);
     expect(r.stale).toEqual([{ look: 'core.b', file: 'core.b.webp' }, { look: 'core.d', file: 'core.d.webp' }]);
+    expect(r.stamps).toEqual({ 'core.a': framingStamp(FRAMING), 'core.c': 'auto', 'npc:soldier': 'auto' });
     expect(r.text).not.toMatch(/core\.b|core\.d/);
     expect(r.text).toMatch(/'core\.a'.*\n.*'core\.c'.*\n.*'npc:soldier'/);
   });
 
   it('the shipped index matches the manifests\' framings now (nothing stale)', () => {
-    expect(staleShippedPortraits(index(), [...loadRepo(root).manifests.values()].map((m) => m.file)).stale).toEqual([]);
+    const stamps = JSON.parse(readFileSync(join(root, 'content/portrait-stamps.json'), 'utf8'));
+    expect(staleShippedPortraits(index(), [...loadRepo(root).manifests.values()].map((m) => m.file), stamps).stale).toEqual([]);
+    // Every shipped picture has its stamp, and the index itself carries none (the menu's first JS stays as it was).
+    expect(Object.keys(stamps).length).toBe([...index().matchAll(/^ {2}'/gm)].length);
+    expect(index()).not.toMatch(/&f=/);
   });
 
   it('applying a framing sets that look\'s shipped picture aside (the menu renders it live); the others stay', () => {
@@ -158,6 +164,7 @@ describe('portrait framing: a saved framing reaches the menu before the next cap
     expect(index()).not.toMatch(/'core\.abe':/);
     expect(index()).toMatch(/'core\.mei':/);
     expect(shipped('core.abe')).toBe(false);
+    expect(JSON.parse(readFileSync(join(root, 'content/portrait-stamps.json'), 'utf8'))).not.toHaveProperty(['core.abe']);
     expect(shipped('core.mei')).toBe(true);
     expect(r.deleted).toContain('packages/client/public/portraits/core.abe.webp');
     expect(r.summary.join('\n')).toMatch(/rendered live until the next capture.*core\.abe/);

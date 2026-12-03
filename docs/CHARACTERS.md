@@ -1698,9 +1698,10 @@ The owner frames a character's portrait himself on the Character Manager's **Por
   otherwise the automatic one (`PORTRAIT_VIEWS` included). `capture-portraits.mjs` uses `renderLive`, so the shipped
   pictures follow the saved framing at the next capture. Left out: automatic. A player's own designs are always automatic.
 - **A saved framing shows at once** (fix, 2026-12-03): each shipped picture keeps the stamp of the framing it was captured
-  with (`portraitIndex.ts`, `&f=`; `framingStamp`, `auto` for none). A framing applied (`apply-character-edits.mjs`), or a
+  with (`content/portrait-stamps.json`, kept out of `portraitIndex.ts` so the menu's first JS doesn't grow; `framingStamp`,
+  `auto` for none). A framing applied (`apply-character-edits.mjs`), or a
   manifest whose framing no longer matches (the generator; `pnpm content:check` names them), sets that look's picture
-  aside (its index line and file), so the menu renders it live with the saved framing until the next capture (the
+  aside (its index line, stamp and file), so the menu renders it live with the saved framing until the next capture (the
   Capture portraits workflow, or `capture-portraits.mjs <url> <look>`) ships it again.
 
 ## Linktifa and Sprout retired (owner, 2026-11-24)
