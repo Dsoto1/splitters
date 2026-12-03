@@ -63,6 +63,7 @@ Until the backlog is landed, no new feature work starts in either lane: land wha
 Everything else keeps its place below these.
 
 ## In flight
+- `wip/mapmaker-1` (lane A helper, 2026-12-03): MapMaker phase 1, Parts (the Build tool on the 4 m bay grid, buildings as set pieces of parts, map format v60).
 - **Lead: lane A's "splitters" again (owner, 2026-11-28).** Lane A resets 2 pm EST 2026-11-28; lane B does limited work until its reset at 3 am EST, leaving branches on Ready to land for lane A's trains.
 - `wip/rejoint-meshy` (lane A, a helper of the splitters lead): Meshy auto-rig hips and ankles re-seated in the character build, the roster rebuilt from the owner's Drive downloads (owner 2026-12-01).
 - `wip/padsetup-flake` (lane B helper, 2026-12-02): the `padsetup` flake root-caused (the test's press held across two slow frames, so the d-pad repeated; docs/FLAKES.md "Root-caused"); checking on `check/padsetup-flake`. Takes padsetup off "Left" in the fix batch below.
