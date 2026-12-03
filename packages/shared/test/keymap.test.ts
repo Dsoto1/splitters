@@ -97,7 +97,10 @@ describe('MapMaker key table and the ? overlay (Phase 1, item 5)', () => {
                                 : // MapMaker phase 0: Ctrl+K (either Shift) is the command search.
                                   code === 'KeyK' && mod
                                   ? 'commandSearch'
-                                  : null;
+                                  : // MapMaker phase 1: Shift+O is the Build tool (O stays Walls).
+                                    code === 'KeyO' && shift && !mod
+                                    ? 'build'
+                                    : null;
           const want = added ?? (code === 'Slash' && shift && !mod ? 'keys' : before(code, shift, mod));
           expect(now, `${mod ? 'Ctrl+' : ''}${shift ? 'Shift+' : ''}${code}`).toBe(want);
           // ⌘ on a Mac is Ctrl.
