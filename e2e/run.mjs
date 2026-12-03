@@ -14017,6 +14017,51 @@ async function frameStrip(frames, every = 4, cols = 5) {
  * shard: each makes the scenes its moments need and plays just those. A new moment goes in the shortest part
  * (e2e/timings.json).
  */
+/**
+ * The view as drawn at full size on the next frame (the page's clock moved on one frame to draw it), as { px, w, h }
+ * (RGBA), and the errors the frame threw: the `shelffade` moment's stills.
+ */
+async function grabStill(page, frameMs) {
+  const { url, thrown } = await page.evaluate((ms) => {
+    const engine = window.__cs.view.scene.getEngine();
+    const canvas = engine.getRenderingCanvas();
+    const out = document.createElement('canvas');
+    [out.width, out.height] = [canvas.width, canvas.height];
+    const ctx = out.getContext('2d');
+    let done = false;
+    const o = engine.onEndFrameObservable.add(() => {
+      if (done) return;
+      ctx.drawImage(canvas, 0, 0);
+      done = true;
+    });
+    const thrown = window.__frameClock.step(ms);
+    engine.onEndFrameObservable.remove(o);
+    return { url: done ? out.toDataURL('image/png') : null, thrown };
+  }, frameMs);
+  if (!url) return { still: null, thrown };
+  const { PNG } = await import('pngjs');
+  const png = PNG.sync.read(Buffer.from(url.split(',')[1], 'base64'));
+  return { still: { px: png.data, w: png.width, h: png.height }, thrown };
+}
+
+/**
+ * The share of pixels of two stills that differ (any channel by more than `tol`), within `rect` ([x0, y0, x1, y1]:
+ * the whole still by default) but outside the bottom-right quarter (the gun in your hands, which sways).
+ */
+function stillDiff(a, b, rect = [0, 0, a.w, a.h], tol = 10) {
+  let n = 0;
+  let changed = 0;
+  for (let y = rect[1]; y < rect[3]; y++) {
+    for (let x = rect[0]; x < rect[2]; x++) {
+      if (x > a.w * 0.5 && y > a.h * 0.45) continue;
+      const i = (y * a.w + x) * 4;
+      n++;
+      if (Math.abs(a.px[i] - b.px[i]) > tol || Math.abs(a.px[i + 1] - b.px[i + 1]) > tol || Math.abs(a.px[i + 2] - b.px[i + 2]) > tol) changed++;
+    }
+  }
+  return changed / n;
+}
+
 const flashingFlow = (part) => async (browser) => {
   const { night, day } = FLASHING_PARTS[part];
   if (night) await flashingScene(browser, null, night);
@@ -14032,7 +14077,7 @@ const FLASHING_PARTS = {
   flashing: { night: ['arc', 'fence', 'blast', 'cookoff', 'pairtp'] },
   flashing2: { night: ['muzzle', 'pair', 'jackpot', 'fight', 'rankup', 'glint'] },
   flashing3: { night: ['rain', 'snow', 'loot', 'fixtures', 'status', 'bolts'] },
-  flashing4: { night: ['blood', 'alarm'], day: ['lowhealth', 'scope', 'frozen'] },
+  flashing4: { night: ['blood', 'alarm'], day: ['lowhealth', 'scope', 'frozen', 'shelffade'] },
   flashing5: { day: ['shelves', 'tunnel', 'lootlight', 'hitkick', 'powerups', 'inside', 'dusk'] },
 };
 
@@ -14099,6 +14144,199 @@ const FLASHING_DAY = {
           log.last[i] = level;
         }
       });
+    /**
+     * Walking away from the shelves and back (QUEUE "Props pop between their far and near look", points 3 and 5;
+     * game/propFade.ts): from 22 m of the row's middle out to 50 m (past where a Shop Shelf takes its far look: 40 m by
+     * its size on screen, out at 46 m, back in at 34 m) and back, in 2 s (28 m/s: a 0.3 s fade is over 8 m on, still
+     * past 20 m). Every frame each shelf's level and fade are read: within 20 m none is on its far look or fading; past
+     * the line they dither (fades begun both ways), no flicker (the check). Then the stills: walked (2 m a frame) in
+     * from 50 m to 19, 12 and 6 m of the row and out again, the view at each spot on the way
+     * in and on the way out must be the same picture (nothing visible changes in the near range; the day cycle held,
+     * the gun in your hands left out); they are saved (prop-fade-stills-<on|off>.png: the way in above, out below).
+     */
+    function shelfFade() {
+      const zAt = (f) => 16 - 28 * (f < 30 ? f / 29 : (59 - f) / 29);
+      const read = () =>
+        page.evaluate(() => {
+          const v = window.__cs.view;
+          const eye = v.cameraPosition();
+          const log = (window.__fadeLog ??= { seen: 0, near: 0, fading: 0, fades0: v.propBatches?.stats().fades ?? 0, far: 0, what: [] });
+          for (const [, n] of v.props) {
+            if (!n.name.startsWith('prop_day_shelf_')) continue;
+            const st = v.propBatches?.copyState(n);
+            if (!st || st.level === undefined || st.level < 0) continue;
+            log.seen++;
+            const d = Math.hypot(n.position.x - eye.x, n.position.y + 1 - eye.y, n.position.z - eye.z);
+            if (d < 20 && (st.level > 0 || st.fading)) {
+              log.near++;
+              if (log.what.length < 4) log.what.push(`${n.name} ${d.toFixed(1)} m level ${st.level}${st.fading ? ' fading' : ''}`);
+            }
+            if (st.fading) log.fading++;
+            log.far = Math.max(log.far, d);
+          }
+        });
+      const walk = {};
+      for (let f = 0; f < 60; f++) {
+        walk[f] = async () => {
+          await read();
+          await stage({ me: [-25, 0, zAt(f)], bots: [] });
+        };
+      }
+      let runs = 0;
+      /**
+       * Where the shelves are on the screen, in pixels: their bodies from 0.6 m up (over the grass, which sways in the
+       * wind as the trees do: only the shelves are compared), from the camera's view and projection.
+       */
+      const shelfRect = () =>
+        page.evaluate(() => {
+          const v = window.__cs.view;
+          const scene = v.scene;
+          const m = scene.getTransformMatrix().m;
+          const eng = scene.getEngine();
+          const [w, h] = [eng.getRenderWidth(), eng.getRenderHeight()];
+          let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity];
+          for (const [, n] of v.props) {
+            if (!n.name.startsWith('prop_day_shelf_')) continue;
+            for (const dx of [-0.9, 0.9]) {
+              for (const dz of [-0.8, 0.8]) {
+                for (const y of [0.6, 1.95]) {
+                  const p = [n.position.x + dx, y, n.position.z + dz];
+                  const cw = p[0] * m[3] + p[1] * m[7] + p[2] * m[11] + m[15];
+                  if (cw <= 0.1) continue;
+                  const sx = ((p[0] * m[0] + p[1] * m[4] + p[2] * m[8] + m[12]) / cw + 1) * 0.5 * w;
+                  const sy = (1 - (p[0] * m[1] + p[1] * m[5] + p[2] * m[9] + m[13]) / cw) * 0.5 * h;
+                  [x0, y0, x1, y1] = [Math.min(x0, sx), Math.min(y0, sy), Math.max(x1, sx), Math.max(y1, sy)];
+                }
+              }
+            }
+          }
+          return [Math.max(0, Math.floor(x0)), Math.max(0, Math.floor(y0)), Math.min(w, Math.ceil(x1)), Math.min(h, Math.ceil(y1))];
+        });
+      /** Walk (2 m a frame, so it is a walk and not a jump: game/propBatches.ts JUMP) from z `a` to `b`. */
+      const go = async (a, b) => {
+        const n = Math.ceil(Math.abs(b - a) / 2);
+        for (let i = 1; i <= n; i++) {
+          await stage({ me: [-25, 0, a + ((b - a) * i) / n], bots: [] });
+          await step(1);
+        }
+      };
+      const stills = async () => {
+        const spots = [19, 26, 32];
+        const thrown = [];
+        const into = [];
+        const out = [];
+        const rects = [];
+        // (Where you stand: `go` walks from it.)
+        let z = 16;
+        const to = async (b) => {
+          await go(z, b);
+          z = b;
+        };
+        await to(-12);
+        await step(15);
+        for (const s of spots) {
+          await to(s);
+          thrown.push(...(await step(12)));
+          rects.push(await shelfRect());
+          const g = await grabStill(page, frameMs);
+          thrown.push(...g.thrown);
+          into.push(g.still);
+        }
+        await to(34);
+        for (const s of [...spots].reverse()) {
+          await to(s);
+          thrown.push(...(await step(12)));
+          const g = await grabStill(page, frameMs);
+          thrown.push(...g.thrown);
+          out.unshift(g.still);
+        }
+        const ok = into.every(Boolean) && out.every(Boolean);
+        const diffs = ok ? spots.map((_, i) => +stillDiff(into[i], out[i], rects[i]).toFixed(5)) : [];
+        if (ok) {
+          const { PNG } = await import('pngjs');
+          const { w, h } = into[0];
+          const png = new PNG({ width: w * 3 + 2, height: h * 2 + 1 });
+          png.data.fill(255);
+          [into, out].forEach((row, r) =>
+            row.forEach((f, k) => {
+              for (let y = 0; y < h; y++) f.px.copy(png.data, ((r * (h + 1) + y) * png.width + k * (w + 1)) * 4, y * w * 4, (y + 1) * w * 4);
+            }),
+          );
+          writeFileSync(`${ARTIFACTS}/prop-fade-stills-${runs === 1 ? 'on' : 'off'}.png`, PNG.sync.write(png));
+        }
+        // For pictures (E2E_PROP_FADE_STRIP=1): walking in at a sprint (8 m/s) from 38 m to 30 m, across where the
+        // shelves come back to full detail (34 m), every other frame at full size, cropped to the shelves and doubled
+        // (prop-fade-walk-<on|off>.png; with E2E_FLASH_QUERY=&perfoff=propfade, the swap as it was).
+        if (process.env.E2E_PROP_FADE_STRIP && runs === 1) {
+          await to(-12);
+          await step(15);
+          await to(0);
+          // (Zoomed in, as through a scope: the levels go by distance, not by how large the view draws them.)
+          await page.evaluate(() => {
+            const sc = window.__cs.view.scene;
+            window.__zoom = sc.onBeforeCameraRenderObservable.add((cam) => (cam.fov = 0.22));
+          });
+          const frames = [];
+          for (let f = 0; f < 30; f++) {
+            await stage({ me: [-25, 0, (z = (8 * (f + 1)) / 30)], bots: [] });
+            const g = await grabStill(page, frameMs);
+            if (g.still && f % 2 === 0) frames.push(g.still);
+          }
+          const rect = [100, 20, 380, 150];
+          await page.evaluate(() => window.__cs.view.scene.onBeforeCameraRenderObservable.remove(window.__zoom));
+          const { PNG } = await import('pngjs');
+          const [x0, y0, x1, y1] = rect;
+          const [cw, ch] = [(x1 - x0) * 2, (y1 - y0) * 2];
+          const cols = 3;
+          const png = new PNG({ width: cw * cols + cols - 1, height: ch * Math.ceil(frames.length / cols) + Math.ceil(frames.length / cols) - 1 });
+          png.data.fill(255);
+          frames.forEach((f, k) => {
+            const ox = (k % cols) * (cw + 1);
+            const oy = Math.floor(k / cols) * (ch + 1);
+            for (let y = 0; y < ch; y++) {
+              for (let x = 0; x < cw; x++) {
+                const si = ((y0 + (y >> 1)) * f.w + x0 + (x >> 1)) * 4;
+                f.px.copy(png.data, ((oy + y) * png.width + ox + x) * 4, si, si + 4);
+              }
+            }
+          });
+          writeFileSync(`${ARTIFACTS}/prop-fade-walk-${process.env.E2E_FLASH_QUERY?.includes('propfade') ? 'swap' : 'fade'}.png`, PNG.sync.write(png));
+        }
+        return { diffs, rects, thrown: thrown.length };
+      };
+      return {
+        name: 'shelffade',
+        label: 'walking away from a row of stocked shop shelves, 22 m to 50 m, and back (their far looks dithering in and out)',
+        weapon: 'core.arc_caster',
+        me: [-25, 0, 16],
+        look: { yaw: 0, pitch: -0.05 },
+        bots: [],
+        before: () =>
+          page.evaluate(() => {
+            window.__fadeLog = undefined;
+            // The day cycle held still (a sun step between two stills would change their shadows).
+            const dc = window.__cs.view.dayCycle;
+            if (dc && !window.__dcHeld) [window.__dcHeld, dc.update] = [dc.update, () => {}];
+          }),
+        at: walk,
+        seen: async () => {
+          runs++;
+          await read();
+          const log = await page.evaluate(() => {
+            const l = window.__fadeLog;
+            return { seen: l.seen, near: l.near, ...(l.near ? { what: l.what } : {}), fading: l.fading, fades: (window.__cs.view.propBatches?.stats().fades ?? 0) - l.fades0, far: +l.far.toFixed(1) };
+          });
+          return { ...log, stills: await stills() };
+        },
+        // Fades both ways for the ten shelves (some 20), none near; the stills the same (under 0.2 % of the picture).
+        sees: (_on, s) => s.seen >= 300 && s.near === 0 && s.fading > 0 && s.fades >= 10 && s.stills.diffs.length === 3 && s.stills.diffs.every((d) => d < 0.002) && s.stills.thrown === 0,
+        after: () =>
+          page.evaluate(() => {
+            const dc = window.__cs.view.dayCycle;
+            if (dc && window.__dcHeld) [dc.update, window.__dcHeld] = [window.__dcHeld, undefined];
+          }),
+      };
+    }
     const shelfWalk = {};
     for (let f = 0; f < 60; f++) {
       shelfWalk[f] = async () => {
@@ -14119,6 +14357,7 @@ const FLASHING_DAY = {
         seen: () => shelfLevels().then(() => page.evaluate(() => ({ seen: window.__shelfLog.seen, near: window.__shelfLog.near, changes: window.__shelfLog.changes, far: +window.__shelfLog.far.toFixed(1) }))),
         sees: (_on, s) => s.seen >= 300 && s.near === 0 && s.changes === 0,
       },
+      shelfFade(),
       {
         name: 'tunnel',
         label: 'sprinting out of a lit tunnel into daylight, turning round and sprinting back in',
@@ -14412,7 +14651,8 @@ async function flashingScene(browser, scene, names) {
   const errors = [];
   page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
   // (&akimbo=1: dual wielding in play, for the `pair` moment; nothing else here makes a pair.)
-  await page.goto(`${CLIENT}/?mode=editor&test=1&akimbo=1`);
+  // (E2E_FLASH_QUERY adds to the page's address: `&perfoff=propfade` for the props' swap before their fades, for pictures.)
+  await page.goto(`${CLIENT}/?mode=editor&test=1&akimbo=1${process.env.E2E_FLASH_QUERY ?? ''}`);
   await page.waitForFunction(() => window.__editor, null, { timeout: T(30000) });
   page.once('dialog', (d) => d.accept());
   await newMap(page, 96);
