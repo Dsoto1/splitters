@@ -1,6 +1,6 @@
 // MapMaker phase 1 step 2 (docs/MAPMAKER_BUILD_TOOL.md section 9): an edit redraws only the changed piece. Set pieces
 // keep their parts between edits (the same objects for every piece the edit left alone), editRegion finds where an
-// edit changed the map from that, and the face cache pairs boxes with the keys it worked out last time.
+// edit changed the map from that, and the face cache pairs each box with the same one before it.
 import { describe, expect, it } from 'vitest';
 import {
   applyCommand,
@@ -71,6 +71,5 @@ describe('an edit to one set piece', () => {
     expect(cache.full).toBe(false);
     const sig = (fs: { box: number; corners: number[][] }[]) => fs.map((f) => `${f.box}:${f.corners.map((p) => p.map((v) => v.toFixed(3)).join(',')).join(';')}`).sort();
     expect(sig(cache.faces)).toEqual(sig(visibleFaces(boxesB)));
-    expect(cache.keys?.filter(Boolean).length).toBeGreaterThan(0);
   });
 });

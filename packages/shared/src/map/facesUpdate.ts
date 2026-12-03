@@ -20,8 +20,6 @@ export interface FaceCache {
   full: boolean;
   /** The faces differ from the list before's (false: only what draws nothing changed, or the boxes' order in the list). */
   changed: boolean;
-  /** Each drawn box's boxKey, by the box's index (worked out once a list: the next update pairs against them). */
-  keys?: (string | undefined)[];
 }
 
 /** Touching, with room for visibleFaces' own tolerances (seams, slivers). */
@@ -43,9 +41,23 @@ function worldBounds(b: WorldBox): Aabb {
 
 const touches = (a: Aabb, b: Aabb): boolean => a[0] <= b[3] + REACH && b[0] <= a[3] + REACH && a[1] <= b[4] + REACH && b[1] <= a[4] + REACH && a[2] <= b[5] + REACH && b[2] <= a[5] + REACH;
 
-/** Everything about a box that its faces (and how they are painted) come from. */
-function boxKey(b: WorldBox): string {
-  return `${b.min[0]},${b.min[1]},${b.min[2]},${b.max[0]},${b.max[1]},${b.max[2]},${b.kind},${b.sourceId},${b.yaw ?? 0},${b.pitch ?? 0},${b.roll ?? 0},${b.surface ? `${b.surface.material}:${b.surface.tint ?? ''}` : ''},${b.roof ? 1 : 0}`;
+/** The same box: everything its faces (and how they are painted) come from. */
+function sameBox(a: WorldBox, b: WorldBox): boolean {
+  return (
+    a.min[0] === b.min[0] &&
+    a.min[1] === b.min[1] &&
+    a.min[2] === b.min[2] &&
+    a.max[0] === b.max[0] &&
+    a.max[1] === b.max[1] &&
+    a.max[2] === b.max[2] &&
+    a.kind === b.kind &&
+    (a.yaw ?? 0) === (b.yaw ?? 0) &&
+    (a.pitch ?? 0) === (b.pitch ?? 0) &&
+    (a.roll ?? 0) === (b.roll ?? 0) &&
+    (a.surface?.material ?? '') === (b.surface?.material ?? '') &&
+    (a.surface?.tint ?? '') === (b.surface?.tint ?? '') &&
+    !a.roof === !b.roof
+  );
 }
 
 function index(faces: readonly RenderFace[], count: number): number[][] {
@@ -54,9 +66,9 @@ function index(faces: readonly RenderFace[], count: number): number[][] {
   return byBox;
 }
 
-function fullPass(boxes: readonly WorldBox[], keys?: (string | undefined)[]): FaceCache {
+function fullPass(boxes: readonly WorldBox[]): FaceCache {
   const faces = visibleFaces(boxes);
-  return { boxes, faces, byBox: index(faces, boxes.length), redone: boxes.length, full: true, changed: true, ...(keys ? { keys } : {}) };
+  return { boxes, faces, byBox: index(faces, boxes.length), redone: boxes.length, full: true, changed: true };
 }
 
 /**
@@ -66,20 +78,20 @@ function fullPass(boxes: readonly WorldBox[], keys?: (string | undefined)[]): Fa
 export function updateVisibleFaces(prev: FaceCache | null, boxes: readonly WorldBox[]): FaceCache {
   if (!prev) return fullPass(boxes);
   if (prev.boxes === boxes) return prev;
-  // Pair each drawn box with the same box in the list before (props and barriers draw nothing and hide nothing).
-  const before = new Map<string, number[]>();
+  // Pair each drawn box with the same box in the list before (props and barriers draw nothing and hide nothing): by
+  // its source (the boxes of one tile or block, in the list's order), then the first not yet paired that is the same.
+  const before = new Map<string, { at: number[]; next: number }>();
   let drawnBefore = 0;
-  for (let j = prev.boxes.length - 1; j >= 0; j--) {
+  for (let j = 0; j < prev.boxes.length; j++) {
     const b = prev.boxes[j]!;
     if (!isDrawnBox(b)) continue;
     drawnBefore++;
-    const k = prev.keys?.[j] ?? boxKey(b);
-    const l = before.get(k);
-    if (l) l.push(j);
-    else before.set(k, [j]);
+    const l = before.get(b.sourceId);
+    if (l) l.at.push(j);
+    else before.set(b.sourceId, { at: [j], next: 0 });
   }
+  const taken = new Uint8Array(prev.boxes.length);
   const from = new Int32Array(boxes.length).fill(-1);
-  const keys: (string | undefined)[] = new Array(boxes.length);
   const fresh: number[] = [];
   let drawn = 0;
   let last = -1;
@@ -88,10 +100,18 @@ export function updateVisibleFaces(prev: FaceCache | null, boxes: readonly World
     const b = boxes[i]!;
     if (!isDrawnBox(b)) continue;
     drawn++;
-    const key = (keys[i] = boxKey(b));
-    const j = before.get(key)?.pop();
+    const l = before.get(b.sourceId);
+    let j: number | undefined;
+    if (l) {
+      // (Mostly the next one in order: an unchanged source's boxes come in the same order.)
+      while (l.next < l.at.length && taken[l.at[l.next]!]) l.next++;
+      const n = l.at[l.next];
+      if (n !== undefined && sameBox(prev.boxes[n]!, b)) j = n;
+      else for (let k = l.next; k < l.at.length && j === undefined; k++) if (!taken[l.at[k]!] && sameBox(prev.boxes[l.at[k]!]!, b)) j = l.at[k]!;
+    }
     if (j === undefined) fresh.push(i);
     else {
+      taken[j] = 1;
       from[i] = j;
       // Ties between coplanar faces go by the order of the list: boxes that changed places are not worth following.
       if (j < last) reordered = true;
@@ -99,13 +119,13 @@ export function updateVisibleFaces(prev: FaceCache | null, boxes: readonly World
     }
   }
   const gone: number[] = [];
-  for (const l of before.values()) gone.push(...l);
-  if (reordered || fresh.length + gone.length > Math.max(8, FULL_SHARE * Math.max(drawn, drawnBefore))) return fullPass(boxes, keys);
+  for (const l of before.values()) for (const j of l.at) if (!taken[j]) gone.push(j);
+  if (reordered || fresh.length + gone.length > Math.max(8, FULL_SHARE * Math.max(drawn, drawnBefore))) return fullPass(boxes);
   if (!fresh.length && !gone.length) {
     // Nothing drawn changed (a prop moved, a spawn was added): the same faces, under the boxes' new indices.
     const faces: RenderFace[] = [];
     for (let i = 0; i < boxes.length; i++) if (from[i]! >= 0) for (const k of prev.byBox[from[i]!]!) faces.push(from[i] === i ? prev.faces[k]! : { ...prev.faces[k]!, box: i });
-    return { boxes, faces, byBox: index(faces, boxes.length), redone: 0, full: false, changed: false, keys };
+    return { boxes, faces, byBox: index(faces, boxes.length), redone: 0, full: false, changed: false };
   }
   const changed: Aabb[] = [...fresh.map((i) => worldBounds(boxes[i]!)), ...gone.map((j) => worldBounds(prev.boxes[j]!))];
   // (Everything that changed inside one box, to pass over the boxes far from it at once: most of a big map.)
@@ -124,7 +144,7 @@ export function updateVisibleFaces(prev: FaceCache | null, boxes: readonly World
     if (!again[i] && touches(bb, hull) && changed.some((c) => touches(bb, c))) again[i] = 1;
     if (again[i]) redo.push(i);
   }
-  if (redo.length > FULL_SHARE * drawn && redo.length > 8) return fullPass(boxes, keys);
+  if (redo.length > FULL_SHARE * drawn && redo.length > 8) return fullPass(boxes);
   // Among them and everything that touches one of them (which hides and outranks, but keeps its own faces).
   let lo: Aabb = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity];
   for (const i of redo) {
@@ -155,5 +175,5 @@ export function updateVisibleFaces(prev: FaceCache | null, boxes: readonly World
     for (const k of prev.byBox[from[i]!]!) faces.push(from[i] === i ? prev.faces[k]! : { ...prev.faces[k]!, box: i });
   }
   for (const f of clipped) faces.push({ ...f, box: part[f.box]! });
-  return { boxes, faces, byBox: index(faces, boxes.length), redone: redo.length, full: false, changed: true, keys };
+  return { boxes, faces, byBox: index(faces, boxes.length), redone: redo.length, full: false, changed: true };
 }

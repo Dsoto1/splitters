@@ -408,7 +408,17 @@ export class EditorView {
     };
     const onLevel = (b: WorldBox) => levelOf(b) === level;
     // The level meshes, only when the boxes (or how they're styled) changed.
-    const theme = JSON.stringify([doc.classicStructure.theme, doc.classicStructure.tiles.map((t) => t.surfaces ?? null), level]);
+    // (Each tile's painted surfaces as text once a tile: tiles are never changed in place.)
+    let theme = `${doc.classicStructure.theme}|${level}`;
+    for (const t of doc.classicStructure.tiles) {
+      if (!t.surfaces) {
+        theme += ',';
+        continue;
+      }
+      let k = this.surfaceKeys.get(t);
+      if (k === undefined) this.surfaceKeys.set(t, (k = JSON.stringify(t.surfaces)));
+      theme += `,${k}`;
+    }
     const restyled = theme !== this.builtStyle;
     this.builtStyle = theme;
     // Faces clipped against every level (a wall's top still gives way to the floor above it), then drawn in two sets.
@@ -494,6 +504,7 @@ export class EditorView {
 
   /** What the level meshes were last styled by (theme, painted surfaces, level), and the faces they were built from. */
   private builtStyle = '';
+  private readonly surfaceKeys = new WeakMap<TilePlacement, string>();
   private faceCache: FaceCache | null = null;
 
   private buildLevelMeshes(visible: MapDocument, drawn: readonly WorldBox[], faces: readonly RenderFace[], onLevel: (b: WorldBox) => boolean): void {
