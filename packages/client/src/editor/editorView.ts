@@ -1134,6 +1134,34 @@ export class EditorView {
     this.ghost!.position.set(cell[0] * cellSize, cell[2] * levelHeight + 0.01, cell[1] * cellSize);
   }
 
+  /** The Build tool's ghost (MapMaker phase 1): the building as the click or drag would leave it, or the part it would take out. */
+  private buildGhost?: Mesh;
+  private buildGhostKey = '';
+  setBuildGhost(key: string | null, boxes: () => readonly WorldBox[], ok: boolean): void {
+    if (!key) {
+      this.buildGhost?.setEnabled(false);
+      return;
+    }
+    if (key !== this.buildGhostKey || !this.buildGhost) {
+      this.buildGhost?.dispose();
+      const mesh = new Mesh('buildGhost', this.scene);
+      boxVertexData([...boxes()]).applyToMesh(mesh);
+      mesh.isPickable = false;
+      mesh.enableEdgesRendering();
+      mesh.edgesWidth = 3;
+      mesh.edgesColor = ok ? new Color4(0.75, 1, 0.8, 0.9) : new Color4(1, 0.6, 0.55, 0.9);
+      this.buildGhost = mesh;
+      this.buildGhostKey = key;
+    }
+    this.buildGhost.setEnabled(true);
+    this.buildGhost.material = ok ? this.mat.ghostOk : this.mat.ghostBad;
+  }
+
+  /** The 4 m bay grid over the level's (the Build tool in hand). */
+  setBayGrid(on: boolean): void {
+    this.area.setBayGrid(on);
+  }
+
   /** Outline every cell of the given tiles and set pieces (a piece with its ports), optionally offset (drag preview). */
   setOutlines(doc: MapDocument, tileIds: readonly string[], offset: [number, number, number] = [0, 0, 0], bad = false, pieces: readonly PieceOutline[] = []): void {
     for (const o of this.outlines) o.dispose();

@@ -279,6 +279,7 @@
       <aside id="ed-palette">
         <div class="ed-pal-head">
           <div class="tabs ed-pal-tabs" id="ed-pal-tabs" role="tablist" aria-label="Palette">
+            <button class="tab" data-ws="build" data-pane="parts" data-cat="structure" title="Parts: the Build tool (Shift+O): rooms, floors, walls, openings and stairs on the 4 m bay grid">Parts</button>
             <button class="tab on" data-ws="build" data-pane="tiles" data-cat="structure" title="Structure: rooms, corridors, buildings, stairs and open ground">Tiles</button>
             <button class="tab" data-ws="build" data-pane="setpieces" data-cat="structure" title="Set pieces: structures of several cells placed as one (a carriageway, a skybridge, a casemate), and your own, saved from a selection">Set pieces</button>
             <button class="tab" data-ws="build" data-pane="advanced" data-cat="structure" title="Walls &amp; openings: build any side of a room as a wall, window, doorway or gap">Walls</button>
@@ -313,6 +314,9 @@
         <div id="ed-pal-results" hidden>
           <div class="ed-results-head"></div>
           <div class="tiles"></div>
+        </div>
+        <div class="ed-pane" data-pane="parts" data-cat="structure" hidden>
+          <div id="ed-parts"></div>
         </div>
         <div class="ed-pane" data-pane="tiles" data-cat="structure">
           <div id="ed-tiles"></div>

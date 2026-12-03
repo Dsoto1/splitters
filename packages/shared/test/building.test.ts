@@ -51,7 +51,7 @@ const run = (doc: MapDocument, r: { command: EditCommand } | { error: string }):
 /** The map as played: loaded from its file (every placement expanded into its parts). */
 const played = (doc: MapDocument): MapDocument => {
   const r = loadMap(serializeMap(doc));
-  if (!r.ok) throw new Error(r.errors.map((e) => e.message).join('; '));
+  if (!r.ok) throw new Error(r.issues.map((e) => e.message).join('; '));
   return r.map;
 };
 const solids = (boxes: readonly WorldBox[]) => boxes.filter((b) => b.kind !== 'trim' && b.kind !== 'barrier');

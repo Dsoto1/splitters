@@ -321,7 +321,7 @@ export class Hover {
       // Spawns, pickups and props stand on the ground where it is nearer than the level plane (not below ground,
       // where the ground is glass and things go on the level being edited).
       // (Tiles and set pieces go on the grid: the level being edited, not the ground.)
-      if (hit && ray && !this.app.view.groundGlass && this.app.tool.kind !== 'tile' && this.app.tool.kind !== 'setpiece' && this.app.tool.kind !== 'terrain') {
+      if (hit && ray && !this.app.view.groundGlass && this.app.tool.kind !== 'tile' && this.app.tool.kind !== 'setpiece' && this.app.tool.kind !== 'terrain' && this.app.tool.kind !== 'build') {
         const dist = (p: Vec3) => Math.hypot(p.x - ray.origin.x, p.y - ray.origin.y, p.z - ray.origin.z);
         if (!this.app.hoverPoint || dist(hit) < dist(this.app.hoverPoint)) {
           this.app.hoverPoint = hit;
@@ -412,6 +412,13 @@ export class Hover {
         title = g0 ? `Ground · ${groundWords(g0)}` : 'Ground';
         tone = 'pick';
         lines.push(`Click paints ${this.app.terrain.groundName(this.app.terrain.terrainMaterial)} · radius ${this.app.terrain.brushRadius} m`, 'Shift+drag: back to the base · Buildings stay as they are');
+      } else if (this.app.tool.kind === 'build' && this.app.build.card()) {
+        // The Build tool: the part, what the click or drag does, and why not (red).
+        const card = this.app.build.card()!;
+        title = card.title;
+        tone = card.tone;
+        lines.push(...card.lines);
+        if (card.bad) marks.set(lines.push(`✗ ${card.bad}`) - 1, 'bad');
       } else if (this.app.buildUpHover) {
         // Build up (editor/buildUp.ts): a storey over the piece below, its walls and windows copied.
         const { below, up } = this.app.buildUpHover;
@@ -525,6 +532,8 @@ export class Hover {
     // Placing tools show what they'd put down, see-through, before you click (first: every other tool hides them).
     // One ghost for every kind that has a model: where it would land, facing the way it would face.
     const t = this.app.tool;
+    // The Build tool's ghost (MapMaker phase 1; hidden with any other tool).
+    this.app.build.update();
     const ghost: { kind: 'prop' | 'mount' | 'spawn' | 'pickup'; model: string; at: [number, number, number] | null; yaw: number; scale?: number; variant?: number } | null =
       this.app.looking ? null
       : t.kind === 'prop' ? { kind: 'prop', model: t.model, ...this.app.placing.propPlacement(t.model) }
@@ -560,6 +569,15 @@ export class Hover {
       return;
     }
     this.app.view.setPickHighlight(this.app.doc, null, 'pick', 0);
+    // The Build tool (MapMaker phase 1): its ghost and the status line say what the click or drag does.
+    if (this.app.tool.kind === 'build') {
+      const card = this.app.build.card();
+      $('ed-target').textContent = card ? `${card.title}: ${card.bad ? `can't build here: ${card.bad}` : card.lines.join(' · ')}` : '';
+      this.app.view.setFaceHighlight(null, null);
+      this.app.view.setHoverCell(this.app.doc, null);
+      this.app.view.setGhost(this.app.doc, null, null, 0, true);
+      return;
+    }
     if (this.app.tool.kind === 'measure') {
       $('ed-target').textContent = this.app.measure.summary();
       this.app.view.setFaceHighlight(null, null);

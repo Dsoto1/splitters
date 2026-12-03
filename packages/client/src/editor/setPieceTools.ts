@@ -16,6 +16,11 @@ import {
   FACADES,
   getProp,
   isMyLook,
+  isBuilding,
+  buildingSize,
+  renameBuildingCommand,
+  setRoofCommand,
+  type BuildingData,
   lookAsPack,
   lookIdFor,
   lookUses,
@@ -41,6 +46,7 @@ import {
   updateSetPieceCommand,
   withMapLooks,
   type DoorStyle,
+  type EditCommand,
   type GlassKind,
   type MapDocument,
   type Selection,
@@ -817,6 +823,7 @@ export class SetPieceTools {
       return;
     }
     if (def.blurb) el.append(small(def.blurb));
+    if (isBuilding(def)) this.buildingRows(el, p.id, def);
     const update = (label: string, after: SetPiecePlacement) => this.app.run(label, updateSetPieceCommand(this.app.doc, p, after, coreCatalog, this.app.placeLib));
     el.append(row('Piece', text(`${setPieceFamilyLabel(def.family)} · ${def.id.startsWith('local.') ? 'your own' : 'shipped'}`)));
     const look = this.lookSelect(def, p.pack ?? '', (v) => this.applyLook([p.id], v));
@@ -900,8 +907,19 @@ export class SetPieceTools {
         if (b) el.append(small(b));
       }
     }
+    // A building's parts are derived from it (the Build tool edits it): no list to tick.
     const partsHead = document.createElement('h3');
     partsHead.textContent = `Parts (${def.parts.length})`;
+    if (isBuilding(def)) {
+      el.append(partsHead, small('Derived from the building: its floors, walls, openings, roof and stairs. Edit them with the Build tool (Shift+O).'));
+      const saveAs = button('Save as set piece…', () => this.saveSelectionDialog());
+      saveAs.title = 'Save a copy of the building in your set pieces (My set pieces), to place again (unlinked until phase 4)';
+      const acts = document.createElement('div');
+      acts.className = 'buttons';
+      acts.append(saveAs);
+      el.append(acts, small(`ID ${p.id} · ${def.id}`));
+      return;
+    }
     el.append(partsHead, small('Untick a part to leave it out of this piece only. Explode to tiles to edit the parts one by one.'));
     const hidden = new Set(p.overrides?.hide ?? []);
     const parts = document.createElement('div');
@@ -944,6 +962,43 @@ export class SetPieceTools {
     acts.append(explode, saveAs);
     el.append(acts);
     el.append(small(`ID ${p.id} · ${def.id}`));
+  }
+
+  /**
+   * The Building rows (MapMaker phase 1; a set piece made of parts): its name, size and storeys, its roof, and the Build
+   * tool to edit it.
+   */
+  buildingRows(el: HTMLElement, id: string, def: SetPieceDefinition & { building: BuildingData }): void {
+    const b = def.building;
+    const size = buildingSize(b);
+    const head = document.createElement('h3');
+    head.textContent = 'Building';
+    el.append(head);
+    const name = document.createElement('input');
+    name.id = 'ed-bld-name';
+    name.value = def.displayName;
+    name.maxLength = 60;
+    name.addEventListener('change', () => this.app.run('Rename building', cmdOf(renameBuildingCommand(this.app.doc, id, name.value, this.app.placeLib))));
+    el.append(row('Name', name));
+    const sizeText = text(`${size.width} × ${size.depth} bays (${size.width * 4} × ${size.depth * 4} m) · ${size.bays} bay${size.bays === 1 ? '' : 's'}`);
+    sizeText.id = 'ed-bld-size';
+    el.append(row('Size', sizeText));
+    const storeys = text(b.storeys.filter((s) => s.bays.length).map((s) => `${levelName(s.z)}: ${s.bays.length}${s.stairs?.length ? `, ${s.stairs.length} stair${s.stairs.length === 1 ? '' : 's'}` : ''}`).join(' · '));
+    storeys.id = 'ed-bld-storeys';
+    el.append(row('Storeys', storeys));
+    const roof = document.createElement('select');
+    roof.id = 'ed-bld-roof';
+    roof.append(new Option('Flat, with a parapet', 'flat', false, b.roof !== 'none'), new Option('None (open top)', 'none', false, b.roof === 'none'));
+    roof.title = 'Gable, hip, lean-to and cone roofs come with phase 2 (roofs from the footprint)';
+    roof.addEventListener('change', () => this.app.run('Building roof', cmdOf(setRoofCommand(this.app.doc, id, roof.value as BuildingData['roof'], this.app.placeLib))));
+    el.append(row('Roof', roof));
+    const edit = button('Edit with the Build tool', () => this.app.buildTool());
+    edit.id = 'ed-bld-edit';
+    edit.title = 'Shift+O: Room, Floor, Wall, Opening, Stair and Erase on its bays (PgUp/PgDn: its storeys)';
+    const acts = document.createElement('div');
+    acts.className = 'buttons';
+    acts.append(edit);
+    el.append(acts);
   }
 
   /** A role's value for one placement: the look's (the default), or one of the game's materials, facades, door styles or glass. */
@@ -1013,4 +1068,9 @@ export class SetPieceTools {
         return 'Light';
     }
   }
+}
+
+/** A Build tool result as the command `app.run` takes. */
+function cmdOf<T extends { command: EditCommand }>(r: T | { error: string }): EditCommand | { error: string } {
+  return 'error' in r ? r : r.command;
 }

@@ -23,6 +23,7 @@ export type PaletteCategory = keyof typeof PALETTE_CATEGORIES;
 
 /** Palette pane (the `data-pane` of a tab) → its category. */
 export const PANE_CATEGORY: Readonly<Record<string, PaletteCategory>> = {
+  parts: 'structure',
   tiles: 'structure',
   setpieces: 'structure',
   advanced: 'structure',

@@ -14,7 +14,8 @@ export interface EditorMode {
 }
 
 export const EDITOR_MODES: readonly EditorMode[] = [
-  { ws: 'build', label: 'Build', panes: ['tiles', 'setpieces', 'advanced'], title: 'Build: tiles, set pieces, walls and openings' },
+  // Parts (MapMaker phase 1) is the first tab on the bar; Build still opens on Tiles while tiles are what most maps use.
+  { ws: 'build', label: 'Build', panes: ['tiles', 'parts', 'setpieces', 'advanced'], title: 'Build: parts, tiles, set pieces, walls and openings' },
   { ws: 'props', label: 'Props', panes: ['props', 'lights'], title: 'Props: furniture, clutter and dressing by theme; lights and liquids' },
   { ws: 'entities', label: 'Gameplay', panes: ['entities', 'npcs', 'vehicles', 'scenario'], title: 'Gameplay: spawns, objectives and pickups, NPCs, vehicles, doors, logic objects and traps' },
   { ws: 'logic', label: 'Logic', panes: [], title: 'Scenario logic: objectives, variables, timers, rules (L)' },

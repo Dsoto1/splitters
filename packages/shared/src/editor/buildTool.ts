@@ -29,7 +29,8 @@ export const BUILD_OPENINGS: readonly BuildingEdgeStyle[] = ['door', 'door_arche
 /** Stair kinds the phase 1 tool offers (L, U, spiral are phase 2's). */
 export const BUILD_STAIRS: readonly BuildingStair['kind'][] = ['straight', 'ladder'];
 
-export type Result<T = { command: EditCommand }> = T | { error: string };
+/** A Build tool command, and the building placement it writes (gone, for an edit that takes its last bay out). */
+export type Result<T = { command: EditCommand; placement: string }> = T | { error: string };
 
 /** A building on the map: its placement and definition. */
 export interface PlacedBuilding {
@@ -110,7 +111,7 @@ function commandFor(doc: MapDocument, def: SetPieceDefinition, before: SetPieceP
   if (!check.ok) return { error: check.reason };
   const commands: EditCommand[] = [{ kind: 'setSetPieceDefs', before: defsBefore, after: defsAfter }];
   commands.push(before ? { kind: 'updateSetPieces', before: [before], after: [after] } : { kind: 'addSetPieces', setPieces: [after] });
-  return { command: { kind: 'batch', commands } };
+  return { command: { kind: 'batch', commands }, placement: after.id };
 }
 
 function removeBuilding(doc: MapDocument, b: PlacedBuilding): Result {
@@ -119,7 +120,7 @@ function removeBuilding(doc: MapDocument, b: PlacedBuilding): Result {
   const defsAfter = used ? defsBefore : (defsBefore ?? []).filter((d) => d.id !== b.def.id);
   const commands: EditCommand[] = [{ kind: 'removeSetPieces', setPieces: [b.placement] }];
   if (defsAfter !== defsBefore) commands.push({ kind: 'setSetPieceDefs', before: defsBefore, after: defsAfter?.length ? defsAfter : null });
-  return { command: { kind: 'batch', commands } };
+  return { command: { kind: 'batch', commands }, placement: b.placement.id };
 }
 
 function uniqueDefId(doc: MapDocument, from: string): string {
@@ -359,7 +360,7 @@ export function openingCommand(doc: MapDocument, e: MapEdge, level: number, styl
  * this bay and the next (a ladder: this bay), one storey. The storey above appears over the building's bays if it has
  * none there, and its floor opens over the stair by itself.
  */
-export function stairCommand(doc: MapDocument, bx: number, by: number, level: number, kind: BuildingStair['kind'] = 'straight', dir?: Side, library: SetPieceLibrary = builtInSetPieces()): Result<{ command: EditCommand; dir: Side }> {
+export function stairCommand(doc: MapDocument, bx: number, by: number, level: number, kind: BuildingStair['kind'] = 'straight', dir?: Side, library: SetPieceLibrary = builtInSetPieces()): Result<{ command: EditCommand; placement: string; dir: Side }> {
   const hit = buildingAt(doc, bx, by, level, library);
   if (!hit) return { error: 'A stair goes in a building: draw a Room first' };
   const { b, storey } = hit;
@@ -387,7 +388,7 @@ export function stairCommand(doc: MapDocument, bx: number, by: number, level: nu
     up.bays = [...ups];
   }
   const r = writeBuilding(doc, b, building, library);
-  return 'error' in r ? r : { command: r.command, dir: sideToMap(b.placement, frameDir) };
+  return 'error' in r ? r : { command: r.command, placement: r.placement, dir: sideToMap(b.placement, frameDir) };
 }
 
 /** The way a stair from bay (x, y) climbs: away from the nearest wall, with the next bay (and the one after, to step off) in the building. */

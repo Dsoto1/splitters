@@ -113,6 +113,17 @@ export class BuildAreaVisuals {
     return this.full;
   }
 
+  /** The 4 m bay grid (MapMaker's Build tool, phase 1): faint lines through the cells' middles on the working level. */
+  private bays = false;
+  setBayGrid(on: boolean): void {
+    if (this.bays === on) return;
+    this.bays = on;
+    this.gridKey = '';
+  }
+  get bayGrid(): boolean {
+    return this.bays;
+  }
+
   /** Top bar Full grid: the grid over the whole build area, or back to the local one. */
   setGridFull(on: boolean): void {
     this.full = on;
@@ -140,7 +151,7 @@ export class BuildAreaVisuals {
     const snapC = (v: number) => Math.max(-lim, Math.min(lim, Math.round(v / cs / STEP) * STEP));
     const gx = snapC(cx);
     const gz = snapC(cz);
-    const key = `${this.full ? `full|${cs}|${y}|${lim}` : `${gx},${gz}|${radius}|${cs}|${y}|${lim}`}|${this.others.join(',')}`;
+    const key = `${this.full ? `full|${cs}|${y}|${lim}` : `${gx},${gz}|${radius}|${cs}|${y}|${lim}`}|${this.others.join(',')}|${this.bays}`;
     if (key === this.gridKey) return;
     this.gridKey = key;
     this.grid?.dispose();
@@ -154,6 +165,8 @@ export class BuildAreaVisuals {
     }
     if (this.full) this.fullGrid(y, GRID, 1, lines, colors);
     else this.localGrid(gx, gz, radius, y, GRID, 1, lines, colors);
+    // The bay grid: every second line (the cells' middles) faint, round where the camera looks.
+    if (this.bays) this.localGrid(gx, gz, Math.min(radius, 12), y, GRID, 0.45, lines, colors, 0.5);
     this.grid = CreateLineSystem('grid', { lines, colors, useVertexAlpha: true }, this.scene);
     this.grid.isPickable = false;
     this.grid.parent = this.gridRoot;
@@ -165,7 +178,7 @@ export class BuildAreaVisuals {
   }
 
   /** Lines at cell edges ((i - 0.5) × cellSize), every 4th a major one, alpha fading out from the centre (× `k`), in `col`. */
-  private localGrid(gx: number, gz: number, radius: number, y: number, col: Color3, k0: number, lines: Vector3[][], colors: Color4[][]): void {
+  private localGrid(gx: number, gz: number, radius: number, y: number, col: Color3, k0: number, lines: Vector3[][], colors: Color4[][], offset = 0): void {
     const cs = this.cellSize;
     const lim = this.limit.max[0] / cs + 0.5;
     const lo = (c: number) => Math.max(c - radius, -lim + 1);
@@ -181,8 +194,8 @@ export class BuildAreaVisuals {
     for (const along of [0, 1]) {
       const [a, b] = along ? [gz, gx] : [gx, gz];
       for (let i = lo(a); i <= hi(a); i++) {
-        const v = (i - 0.5) * cs;
-        const major = i % MAJOR === 0;
+        const v = (i - 0.5 + offset) * cs;
+        const major = !offset && i % MAJOR === 0;
         const pts: Vector3[] = [];
         const cols: Color4[] = [];
         for (let j = lo(b); j <= hi(b); j++) {

@@ -1,4 +1,4 @@
-import { GROUND_FIT_BLEND_RANGE } from '@tiletrigger/shared';
+import { GROUND_FIT_BLEND_RANGE, convertTileCommand, convertibleTile } from '@tiletrigger/shared';
 import type { EditorApp } from './editorApp.ts';
 import { button, row, small } from './editorDom.ts';
 
@@ -59,9 +59,20 @@ export function buildPartsSection(app: EditorApp): HTMLElement {
   up.id = 'ed-build-up';
   up.title = 'A storey over each selected room or tile on the level above: its walls and windows copied, doors as solid walls, its floor the ceiling below (one undo step; stairs, towers and buildings from a model can\'t take one)';
   up.disabled = !app.selection.tiles.length;
+  // Convert to parts (MapMaker phase 1, question 9a: on request only): one plain room tile becomes a building of parts.
+  const one = app.selection.tiles.length === 1 && !app.selection.entities.length ? app.doc.classicStructure.tiles.find((t) => t.id === app.selection.tiles[0]) : undefined;
+  const why = one ? convertibleTile(one) : 'Select one room tile';
+  const convert = button('Convert to parts', () => {
+    if (!one) return;
+    const r = convertTileCommand(app.doc, one.id, undefined, app.placeLib);
+    if (app.run('Convert to parts', 'error' in r ? r : r.command) && !('error' in r)) app.setSelection({ tiles: [], entities: [], setPieces: [r.placement] });
+  });
+  convert.id = 'ed-convert-parts';
+  convert.disabled = !!why;
+  convert.title = why ?? 'Make this room a building of parts on the 4 m bay grid (the Build tool edits it): the same walls, openings and floor, one undo step';
   const buttons = document.createElement('div');
   buttons.className = 'buttons';
-  buttons.append(supports, ceiling, up);
+  buttons.append(supports, ceiling, up, convert);
   box.append(small('Build'), buttons);
   return box;
 }

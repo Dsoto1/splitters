@@ -5,6 +5,8 @@ import {
   coreMaterials,
   coreThemes,
   EDGE_STYLE_LABELS,
+  BUILD_OPENINGS,
+  BUILD_PART_LABELS,
   EDGE_STYLES,
   ENV_SPECIES,
   envModelFile,
@@ -45,7 +47,7 @@ import type { EditorApp } from './editorApp.ts';
 import { paneMode } from './editorModes.ts';
 import { fillTestPane } from './modeInspector.ts';
 import { $, escapeHtml, small } from './editorDom.ts';
-import { edgeIcon, itemIcon, npcIcon, SCENARIO_ICONS } from './editorParts.ts';
+import { edgeIcon, itemIcon, npcIcon, SCENARIO_ICONS, type BuildToolState } from './editorParts.ts';
 import { DEFAULT_HEIGHT_GRID_SMOOTHING, HEIGHT_GRID_SMOOTHING, MAX_HEIGHT_GRID_BYTES, parseAsciiGrid, terrainFromHeightGrid } from './heightGrid.ts';
 import { Palette } from './palette.ts';
 import {
@@ -111,6 +113,7 @@ export class PaletteBuilder {
       for (const def of coreCatalog.all().filter((d) => d.category === category && !isRetiredTile(d.id) && !isTileOptionTwin(d))) this.paletteButton(grid, def, tilePack(def.id));
     }
     this.app.pieces.buildSetPiecePalette();
+    this.buildPartsPalette();
     const edges = this.app.palette.group($('ed-edges'), 'walls', 'Walls & Openings', { note: 'Pick a style, then click any side of a room or corridor to build it that way (O cycles styles, right-click resets).' });
     for (const style of EDGE_STYLES) {
       const b = document.createElement('button');
@@ -780,6 +783,46 @@ export class PaletteBuilder {
       return this.app.thumbs.getMap(id.startsWith('local.') ? `${id}:${JSON.stringify(def).length}:${this.app.pieces.myPiecesRev}` : id, doc, models, size);
     }
     return null;
+  }
+
+  /**
+   * The Parts tab (MapMaker phase 1, docs/MAPMAKER_BUILD_TOOL.md): the Build tool's parts on the 4 m bay grid. Room,
+   * Floor and Wall drag; each opening is an edge style (a bay's middle, or a bay corner for two bays); Stair and Ladder
+   * click a bay; Erase takes a part out.
+   */
+  private buildPartsPalette(): void {
+    const icon = (body: string) => `<svg viewBox="0 0 56 56">${body}</svg>`;
+    const PART_ICONS: Record<string, string> = {
+      room: icon('<rect x="10" y="14" width="36" height="28" fill="#2f3644" stroke="#cfd6e4" stroke-width="4"/>'),
+      floor: icon('<rect x="10" y="14" width="16" height="12" fill="#8fa0b8"/><rect x="28" y="14" width="16" height="12" fill="#8fa0b8"/><rect x="10" y="28" width="16" height="12" fill="#8fa0b8"/><rect x="28" y="28" width="16" height="12" fill="#8fa0b8"/>'),
+      wall: icon('<rect x="8" y="24" width="40" height="8" fill="#cfd6e4"/><circle cx="8" cy="28" r="3" fill="#58d68d"/><circle cx="48" cy="28" r="3" fill="#58d68d"/>'),
+      stair: icon('<path d="M10 44h8v-7h8v-7h8v-7h8v-7h6v28H10z" fill="#cfd6e4"/>'),
+      ladder: icon('<path d="M18 8v40M38 8v40M18 16h20M18 26h20M18 36h20" stroke="#cfd6e4" stroke-width="4" fill="none"/>'),
+      erase: icon('<path d="M14 14l28 28M42 14L14 42" stroke="#ff7a6e" stroke-width="6"/>'),
+    };
+    const card = (grid: HTMLElement, key: string, label: string, svg: string, title: string, tags: string, tool: () => BuildToolState) => {
+      const b = document.createElement('button');
+      b.className = 'tile-btn build-btn';
+      b.dataset.tool = key;
+      b.innerHTML = `${svg}${escapeHtml(label)}`;
+      b.title = title;
+      b.addEventListener('click', () => this.app.setTool(tool()));
+      grid.append(b);
+      this.app.palette.register(b, { key, name: label, tags });
+    };
+    const last = () => this.app.lastBuild;
+    const parts = this.app.palette.group($('ed-parts'), 'parts', 'Parts', { note: 'The Build tool (Shift+O) on the 4 m bay grid: drag a Room, then its walls, doors and stairs. PgUp/PgDn: the storey.' });
+    card(parts, 'build:room', BUILD_PART_LABELS.room, PART_ICONS.room!, 'Room: drag a rectangle of bays: floor, walls round it, the roof or storey above (no door yet: add an Opening)', 'room building parts bay', () => ({ ...last(), part: 'room' }));
+    card(parts, 'build:floor', BUILD_PART_LABELS.floor, PART_ICONS.floor!, 'Floor: drag bays of floor (joining a building, open to it; elsewhere a new building)', 'floor building parts bay balcony', () => ({ ...last(), part: 'floor' }));
+    card(parts, 'build:wall', BUILD_PART_LABELS.wall, PART_ICONS.wall!, 'Wall: drag along bay edges inside a building (its outer walls are drawn by themselves)', 'wall inner partition building parts', () => ({ ...last(), part: 'wall' }));
+    card(parts, 'buildstair:straight', 'Stair', PART_ICONS.stair!, 'Stair: click a bay: a straight flight over it and the next bay up one storey (R turns it); the floor above opens over it', 'stair stairs flight building parts way up', () => ({ ...last(), part: 'stair', stair: 'straight' }));
+    card(parts, 'buildstair:ladder', 'Ladder', PART_ICONS.ladder!, 'Ladder: click a bay: a ladder up one storey (R turns it); the floor above opens over it', 'ladder building parts way up', () => ({ ...last(), part: 'stair', stair: 'ladder' }));
+    card(parts, 'build:erase', BUILD_PART_LABELS.erase, PART_ICONS.erase!, 'Erase: click a bay, a stair or a wall of a building to take it out (an outer wall is left open)', 'erase delete building parts', () => ({ ...last(), part: 'erase' }));
+    const openings = this.app.palette.group($('ed-parts'), 'parts:openings', 'Openings', { note: 'Click a building’s wall: the bay’s middle, or within a metre of a bay corner, on the corner (spanning two bays).' });
+    for (const style of BUILD_OPENINGS) {
+      const label = style === 'open' ? 'Leave open' : EDGE_STYLE_LABELS[style];
+      card(openings, `buildopen:${style}`, label, edgeIcon(style === 'open' ? 'open' : style), style === 'open' ? 'Leave open: an outer wall taken out (a railing comes in phase 2 where there is a drop)' : `Opening: ${label} in a building’s wall`, 'opening door window arch building parts', () => ({ ...last(), part: 'opening', style }));
+    }
   }
 
   paletteButton(grid: HTMLElement, def: TileDefinition, pack?: StylePack): void {

@@ -6,6 +6,7 @@
 
 /** What a key does; MapMaker maps each to its handler (a Record over this type, so none can be left out). */
 export type KeyAction =
+  | 'build'
   | 'test'
   | 'playFromHere'
   | 'planView'
@@ -123,7 +124,8 @@ export const EDITOR_KEYS: readonly KeyBinding[] = [
   tool('botHints', 'Y', 'KeyY', 'Bot hints: mark chokepoints, sniper, camp and staging spots and jump links for bots'),
   { action: 'groundPaint', group: 'Tools', keys: 'Shift+B', what: 'Ground paint: the ground only (the Terrain tool\'s Paint brush); buildings stay as they are', codes: ['KeyB'], shift: true },
   { action: 'paint', group: 'Tools', keys: 'B', what: 'Structure paint: tiles, blocks, bars and set pieces (never the ground: Shift+B)', codes: ['KeyB'], shift: false },
-  tool('walls', 'O', 'KeyO', 'Walls & openings (again: the next style)'),
+  { action: 'build', group: 'Tools', keys: 'Shift+O', what: 'Build: rooms, floors, walls, openings and stairs on the 4 m bay grid (the last part used)', codes: ['KeyO'], shift: true },
+  { action: 'walls', group: 'Tools', keys: 'O', what: 'Walls & openings (again: the next style)', codes: ['KeyO'], shift: false },
   tool('terrain', 'T', 'KeyT', 'Terrain (again: the next brush)'),
   { action: 'raceTrack', group: 'Tools', keys: 'Shift+G', what: 'Paths, on the track (NPC traffic)', codes: ['KeyG'], shift: true },
   tool('paths', 'G', 'KeyG', 'Paths: roads, walks and tracks'),
