@@ -7,7 +7,7 @@
 import { describe, expect, it } from 'vitest';
 import { CORE_WEAPONS, type WeaponDefinition } from '@tiletrigger/shared';
 import { DEFAULT_FOV } from '../src/game/view.ts';
-import { POLE_REACH, firstPersonHold, gunFirst, isLongMelee, isPolearm, meleePlacement, placedPoint, swingSeconds } from '../src/game/meleeView.ts';
+import { POLE_REACH, edgeAlongY, firstPersonHold, gunFirst, isLongMelee, isPolearm, meleePlacement, placedPoint, swingSeconds } from '../src/game/meleeView.ts';
 
 const all = Object.values(CORE_WEAPONS) as WeaponDefinition[];
 const long = all.filter((d) => isLongMelee(d));
@@ -52,19 +52,65 @@ describe('long melee weapons in first person', () => {
           const s = ndc(placedPoint(p, point));
           expect(s.z, `${d.id} ${reach}`).toBeGreaterThan(0.2);
           expect(Math.abs(s.x), `${d.id} ${reach} x`).toBeLessThan(0.8);
-          expect(s.y, `${d.id} ${reach} y`).toBeGreaterThan(-0.8);
+          // (A blade's hand at the bottom edge of the view, barely shown: owner's reference, 2026-12-03.)
+          expect(s.y, `${d.id} ${reach} y`).toBeGreaterThan(-0.9);
           expect(s.y, `${d.id} ${reach} y`).toBeLessThan(0);
         }
         // The grip sits in the lower right (the middle of the view clear for the crosshair).
         const g = ndc(placedPoint(p, hold.grip));
         expect(g.x).toBeGreaterThan(0.15);
-        // A blade stands raised (its far end above the grip), a polearm (and a weapon held as a gun first) points ahead.
         const tip = placedPoint(p, [0, 0, tipZ]);
         const grip = placedPoint(p, hold.grip);
-        if (isPolearm(d, tipZ) || gunFirst(d)) expect(tip[2] - grip[2]).toBeGreaterThan(reach * 0.9);
+        if (isPolearm(d, tipZ)) expect(tip[2] - grip[2]).toBeGreaterThan(reach * 0.9);
         else expect(tip[1] - grip[1]).toBeGreaterThan(reach * 0.5);
       }
     }
+  });
+
+  it('hold a one-handed blade upright in the right hand (owner, 2026-12-03: "upright", not pointed out like a poke)', () => {
+    for (const d of long.filter((x) => !gunFirst(x))) {
+      const tipZ = d.view.hold.grip[2] + 0.7;
+      const p = meleePlacement(d, { tipZ });
+      const grip = placedPoint(p, d.view.hold.grip);
+      const tip = placedPoint(p, [0, 0, tipZ]);
+      const along = [tip[0] - grip[0], tip[1] - grip[1], tip[2] - grip[2]].map((v) => v / 0.7);
+      // Nearly upright: more than 70 degrees above level, leaning a little in toward the middle, barely away.
+      expect(Math.asin(along[1]!), d.id).toBeGreaterThan(1.2);
+      expect(along[0]!, d.id).toBeLessThan(0);
+      expect(Math.abs(along[2]!), d.id).toBeLessThan(0.2);
+      // The hand low at the right, the top of the blade high in the view, both right of the middle.
+      const g = ndc(grip);
+      const t = ndc(tip);
+      expect(g.x).toBeGreaterThan(0.3);
+      expect(g.y).toBeLessThan(-0.7);
+      expect(t.y).toBeGreaterThan(0.3);
+      expect(t.x).toBeGreaterThan(0.1);
+      // A model with its edge along y is turned a quarter about its length: the same upright line.
+      const q = meleePlacement(d, { tipZ, edgeY: true });
+      const tq = placedPoint(q, [0, 0, tipZ]);
+      for (let i = 0; i < 3; i++) expect(tq[i]).toBeCloseTo(tip[i]!, 6);
+      expect(Math.abs(q.roll - p.roll) + Math.abs(q.yaw - p.yaw) + Math.abs(q.pitch - p.pitch)).toBeGreaterThan(0.5);
+    }
+    expect(edgeAlongY({ x: 0.04, y: 0.12 })).toBe(true);
+    expect(edgeAlongY({ x: 0.12, y: 0.04 })).toBe(false);
+  });
+
+  it('hold the Spear low with both hands, the shaft forward and a little up, its head ahead in view', () => {
+    const spear = CORE_WEAPONS['core.spear']!;
+    const tipZ = spear.view.hold.grip[2] + 1.4;
+    const p = meleePlacement(spear, { tipZ });
+    const hold = firstPersonHold(spear, tipZ);
+    const rear = ndc(placedPoint(p, hold.grip));
+    const front = ndc(placedPoint(p, hold.support!));
+    const head = ndc(placedPoint(p, [0, 0, tipZ]));
+    expect(rear.x).toBeGreaterThan(front.x);
+    expect(rear.y).toBeLessThan(front.y);
+    expect(front.z - rear.z).toBeGreaterThan(0.25);
+    for (const s of [rear, front, head]) {
+      expect(Math.abs(s.x)).toBeLessThan(0.8);
+      expect(Math.abs(s.y)).toBeLessThan(0.9);
+    }
+    expect(head.y).toBeGreaterThan(front.y);
   });
 
   it('swing from rest and back, and draw up from below', () => {
@@ -87,25 +133,32 @@ describe('long melee weapons in first person', () => {
   it('come level to the aim when the barrel goes off (the Battle Axe)', () => {
     const axe = CORE_WEAPONS['core.battle_axe']!;
     const p = meleePlacement(axe, { tipZ: 0.4, level: 1 });
-    expect(p.pitch).toBe(0);
-    expect(p.yaw).toBe(0);
-    expect(p.roll).toBe(0);
+    expect(p.pitch).toBeCloseTo(0, 9);
+    expect(p.yaw).toBeCloseTo(0, 9);
+    expect(p.roll).toBeCloseTo(0, 9);
   });
 
-  it('hold the Battle Axe as a gun first (owner, 2026-11-30): level along the aim at rest, the support hand ahead; the swing comes back there', () => {
+  it('hold the Battle Axe two-handed (owner, 2026-12-03: by its end alone it read as a stick), the head shown above the hands; the swing comes back there', () => {
     const axe = CORE_WEAPONS['core.battle_axe']!;
     expect(gunFirst(axe)).toBe(true);
     expect(long.filter((d) => gunFirst(d)).map((d) => d.id)).toEqual(['core.battle_axe']);
-    const rest = meleePlacement(axe, { tipZ: 0.4 });
-    expect(Math.abs(rest.pitch)).toBeLessThan(0.1);
-    expect(Math.abs(rest.yaw)).toBeLessThan(0.15);
-    expect(Math.abs(rest.roll)).toBeLessThan(0.05);
-    const hold = firstPersonHold(axe, 0.4, -0.4);
+    const tipZ = 0.4;
+    const rest = meleePlacement(axe, { tipZ });
+    const hold = firstPersonHold(axe, tipZ, -0.4);
+    expect(hold.style).toBe('long');
     expect(hold.support![2]).toBeGreaterThan(hold.grip[2]);
-    const end = meleePlacement(axe, { tipZ: 0.4, swing: 1 });
+    const right = ndc(placedPoint(rest, hold.grip));
+    const left = ndc(placedPoint(rest, hold.support!));
+    const head = ndc(placedPoint(rest, [0, 0, tipZ]));
+    expect(left.y).toBeGreaterThan(right.y);
+    expect(head.y).toBeGreaterThan(left.y + 0.3);
+    expect(head.y).toBeLessThan(0.9);
+    expect(head.x).toBeGreaterThan(0.05);
+    // (The edge-along-y turn is a blade's only.)
+    expect(meleePlacement(axe, { tipZ, edgeY: true })).toEqual(rest);
+    const end = meleePlacement(axe, { tipZ, swing: 1 });
     expect(end.pitch).toBeCloseTo(rest.pitch, 6);
     expect(end.y).toBeCloseTo(rest.y, 6);
-    // Mid-swing it is a blade's cut, not the rest.
-    expect(Math.abs(meleePlacement(axe, { tipZ: 0.4, swing: 0.5 }).yaw - rest.yaw)).toBeGreaterThan(0.5);
+    expect(Math.abs(meleePlacement(axe, { tipZ, swing: 0.5 }).pitch - rest.pitch)).toBeGreaterThan(0.5);
   });
 });
