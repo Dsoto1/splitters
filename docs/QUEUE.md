@@ -71,7 +71,6 @@ Everything else keeps its place below these.
 
 ## Ready to land
 (`branch · green sha · run`; the next train takes them all in this order)
-- `wip/fix-perf-stjaspers` · ac26857f7 · 47012035752 (lane A helper, 2026-12-03): the perf recording's long-task / long-frame attribution (every hitch read `longTasks 0, frames []`: the browser reports a frame only after it ends; hitches are now filled a second later), and a flowMap rule for perfRecorder.ts (offline flow + client unit). The owner's St. Jasper's slowdown itself (a ~285 ms wait every frame in a long-open tab, gone after a reload) is not fixed: see the lead's report.
 
 - `wip/fixes-20261203c` · 03fffca97 · [47010177650](https://github.com/Dsoto1/splitters/actions/runs/47010177650) (attempt 2: e2e classes "a Mechanic bot builds a sentry", a known flake in docs/FLAKES.md, re-run once). Fix batch: Autoland's Ready to land parser, a Portrait tab save shown at once, crash report codes.
 
@@ -296,6 +295,7 @@ Everything else keeps its place below these.
 - L · ? · **Horde rework** (owner, 2026-11-30: "Horde ... is hardly built out at all, practically unplayable (npcs are dumb, not fun, use dummy skins, not properly set up for any map: they spawned outside the map, nobody could shoot them, they did nothing). Put that mode on backburner until we can actually flesh it out."): smart bots, real character skins, spawns set up inside each map, then bring it back (take it out of `HIDDEN_MODES` in shared sim/rules.ts; its sim, unit tests and the `horde` e2e's test-hook part stay).
 
 ## Done (last week)
+- **2026-12-03** train check/train-20261203-022541 (84a1893b, run 47019798219), landed by CI (autoland) for splitters lead: `wip/fix-perf-stjaspers` (lane A helper, 2026-12-03): the perf recording's long-task / long-frame attribution (every hitch read `longTasks 0, frames []`: the browser reports a frame only after it ends; hitches are now filled a second later), and a flowMap rule for perfRecorder.ts (offline flow + client unit). The owner's St. Jasper's slowdown itself (a ~285 ms wait every frame in a long-open tab, gone after a reload) is not fixed: see the lead's report..
 - **2026-12-02** train check/train-20261202-225010 (c33d7a2f, run 46988953233), landed by CI (autoland) for splitters lead.
 - **2026-12-02** train check/train-20261202-220113 (46af6501, run 46980624470), landed by CI (autoland) for splitters22 (lane B).
 - **2026-12-02** train check/train-20261202-202803 (f6bdbcbd, run 46963722517), landed by CI (autoland) for splitters lead.
