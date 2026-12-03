@@ -66,7 +66,7 @@ describe('change-based selection', () => {
   it('the match renderer runs every flow that plays a match, and the client unit tests', () => {
     const s = sel('packages/client/src/game/view.ts');
     expect(s.full).toBe(false);
-    expect(s.flows).toEqual(NO_TOUR.filter((f) => !['editorux', 'editorpieces', 'editortools', 'editorenv', 'hostpage', 'webgpu'].includes(f)));
+    expect(s.flows).toEqual(NO_TOUR.filter((f) => !['editorux', 'editorpieces', 'editortools', 'editorenv', 'editorbuild', 'hostpage', 'webgpu'].includes(f)));
     expect(s.unit).toEqual(['client']);
     expect(s.perf).toBe(true);
   });
@@ -150,7 +150,7 @@ describe('change-based selection', () => {
   it('MapMaker code runs the editor flows and client unit tests only', () => {
     const s = sel('packages/client/src/editor/palette.ts');
     expect(s.full).toBe(false);
-    expect(s.flows).toEqual(expect.arrayContaining(['editor', 'editorux', 'editorpieces', 'editortools', 'editorenv', 'scenery', 'coverage', 'visual']));
+    expect(s.flows).toEqual(expect.arrayContaining(['editor', 'editorux', 'editorpieces', 'editortools', 'editorenv', 'editorbuild', 'scenery', 'coverage', 'visual']));
     expect(s.flows).not.toContain('online');
     expect(s.flows.some((f) => MAP_FLOWS.includes(f))).toBe(false);
     expect(s.unit).toEqual(['client']);

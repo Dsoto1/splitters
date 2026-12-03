@@ -9,7 +9,7 @@
 //   TIMES_QUERY=<query>  more of the page's query (`&perfoff=navend`: the check's worker kept, as before phase 0)
 //   TIMES_PORT / TIMES_URL / CHROMIUM   as tools/perf/editor-edit.mjs
 //
-// The last line is `MAPMAKER_TIMES map=… edit_ms=… edit_setmap_ms=… move_ms=… test_ready_ms=… test_loading_gone_ms=…
+// The last line is `MAPMAKER_TIMES map=… edit_ms=… edit_setmap_ms=… move_ms=… build_room_ms=… build_edit_ms=… build_edit_refresh_ms=… test_ready_ms=… test_loading_gone_ms=…
 // nav_check_ms=… browser_peak_mb=… browser_after_check_mb=…`. Software rendering here: the times are this machine's, compare runs on one machine.
 import { spawn } from 'node:child_process';
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
@@ -127,14 +127,14 @@ try {
 
   // (a) One edit that redraws the whole map (a set piece's walls made breakable and back: the owner's 2.2 s edit), and
   // one move of a set piece by a metre. Each: from the command to the map drawn (renderedRevision caught up).
-  const edit = async (label, act) => {
+  const edit = async (label, act, rounds = ROUNDS, arg = null) => {
     const rows = [];
-    for (let i = 0; i < ROUNDS; i++) {
+    for (let i = 0; i < rounds; i++) {
       await sleep(3000);
       await page.evaluate(() => Object.assign(window.__times, { refresh: 0, setMap: 0 }));
       const r = await page.evaluate(() => window.__editor.history.revision);
       const t0 = Date.now();
-      await page.evaluate(act, i);
+      await page.evaluate(act, arg ? [i, arg] : i);
       await page.waitForFunction((r) => window.__editor.history.revision !== r && window.__editor.renderedRevision === window.__editor.history.revision, r, { timeout: 120000 });
       const wall = Date.now() - t0;
       const t = await page.evaluate(() => window.__times);
@@ -156,6 +156,42 @@ try {
     const p = ed.doc.setPieces[ed.doc.setPieces.length - 1];
     ed.run('Move', { kind: 'updateSetPieces', before: [p], after: [{ ...p, x: p.x + (i % 2 ? -1 : 1) }] });
   });
+  // (c) The Build tool (MapMaker phase 1): a one-bay room on open ground, then an opening on it changed (window, door,
+  // …): each re-derives the one building and expands it (the phase 1 gate: 100 ms an edit on St. Jasper's).
+  const spot = await page.evaluate(() => {
+    const ed = window.__editor;
+    ed.setLevel(0, true);
+    ed.setTool({ kind: 'build', part: 'room', style: 'window', stair: 'straight' });
+    const b = ed.doc.bounds ?? { min: [-200, -200], max: [200, 200] };
+    for (let x = b.min[0] + 20; x < b.max[0] - 20; x += 8)
+      for (let z = b.min[1] + 20; z < b.max[1] - 20; z += 8) {
+        // (A bay's centre: x and z of the bay grid, 4 m.)
+        const [cx, cz] = [Math.floor(x / 4) * 4 + 2, Math.floor(z / 4) * 4 + 2];
+        ed.hoverPoint = { x: cx, y: 0, z: cz };
+        ed.build.update();
+        if (ed.build.action && !('error' in ed.build.action.result)) return [cx, cz];
+      }
+    return null;
+  });
+  let roomEdit = null;
+  let openingEdit = null;
+  if (spot) {
+    roomEdit = await edit('Build tool: a one-bay room (a new building)', ([, [x, z]]) => {
+      const ed = window.__editor;
+      ed.setTool({ kind: 'build', part: 'room', style: 'window', stair: 'straight' });
+      ed.hoverPoint = { x, y: 0, z };
+      ed.build.update();
+      ed.build.pointerDown(false);
+      ed.build.pointerUp();
+    }, 1, spot);
+    openingEdit = await edit('Build tool: an opening on the building (re-derived)', ([i, [x, z]]) => {
+      const ed = window.__editor;
+      ed.setTool({ kind: 'build', part: 'opening', style: ['window', 'door', 'window_arched', 'slit', 'wide'][i % 5], stair: 'straight' });
+      ed.hoverPoint = { x, y: 0, z: z - 1.7 };
+      ed.build.update();
+      ed.build.pointerDown(false);
+    }, ROUNDS, spot);
+  } else console.log('  Build tool: no open ground found for a room');
   const heapAfterEdits = await heap();
   console.log(`  page heap ${heapBeforeEdits} → ${heapAfterEdits} MB over the edits`);
 
@@ -182,9 +218,9 @@ try {
   console.log(`  Test start: match ready ${start.readyMs} ms, loading screen gone ${start.loadingGoneMs} ms`);
   await browser.close();
 
-  const out = { map: MAP, openMs, navCheckMs: navMs, navBuild: build, browserPeakMB: peak, browserAfterCheckMB: settled, heapMB: { afterCheck: heapAfterCheck, beforeEdits: heapBeforeEdits, afterEdits: heapAfterEdits }, wallEdit, moveEdit, testStart: start };
+  const out = { map: MAP, openMs, navCheckMs: navMs, navBuild: build, browserPeakMB: peak, browserAfterCheckMB: settled, heapMB: { afterCheck: heapAfterCheck, beforeEdits: heapBeforeEdits, afterEdits: heapAfterEdits }, wallEdit, moveEdit, roomEdit, openingEdit, testStart: start };
   if (process.env.TIMES_JSON) writeFileSync(process.env.TIMES_JSON, JSON.stringify(out, null, 1));
-  console.log(`MAPMAKER_TIMES map=${JSON.stringify(MAP)} edit_ms=${wallEdit.refreshMs} edit_setmap_ms=${wallEdit.setMapMs} move_ms=${moveEdit.refreshMs} test_ready_ms=${start.readyMs} test_loading_gone_ms=${start.loadingGoneMs} nav_check_ms=${navMs} browser_peak_mb=${peak} browser_after_check_mb=${settled}`);
+  console.log(`MAPMAKER_TIMES map=${JSON.stringify(MAP)} edit_ms=${wallEdit.refreshMs} edit_setmap_ms=${wallEdit.setMapMs} move_ms=${moveEdit.refreshMs} build_room_ms=${roomEdit?.wallMs ?? 'na'} build_edit_ms=${openingEdit?.wallMs ?? 'na'} build_edit_refresh_ms=${openingEdit?.refreshMs ?? 'na'} test_ready_ms=${start.readyMs} test_loading_gone_ms=${start.loadingGoneMs} nav_check_ms=${navMs} browser_peak_mb=${peak} browser_after_check_mb=${settled}`);
 } finally {
   stop();
 }

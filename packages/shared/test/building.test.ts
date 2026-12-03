@@ -27,6 +27,7 @@ import {
   rekeyEdges,
   roomCommand,
   serializeMap,
+  setPieceFootprint,
   stairCommand,
   toFrame,
   toMap,
@@ -145,6 +146,16 @@ describe('the Build tool', () => {
     expect(toFrame(b!.placement, 3, 1)).toEqual([0, 0]);
     expect(toMap(b!.placement, 1, 1)).toEqual([4, 2]);
     expect(applyCommand(doc, invertCommand(r.command))).toEqual(doc0);
+  });
+  it('a building claims the cells its bays stand in (half a cell moved, never the next cell as well)', () => {
+    let doc = run(blank(), roomCommand(blank(), { x0: 1, y0: 1, x1: 3, y1: 2 }, 0));
+    doc = run(doc, roomCommand(doc, { x0: 6, y0: 1, x1: 8, y1: 1 }, 0, 'floor'));
+    const cells = buildingsOn(doc).map((b) => setPieceFootprint(b.placement, b.def).map((c) => c.join()).sort());
+    expect(cells).toEqual([['0,0,0', '0,1,0', '1,0,0', '1,1,0'], ['3,0,0', '4,0,0']]);
+    // A one-bay room in the cell south of the floor's neighbour is free ground.
+    doc = run(doc, roomCommand(doc, { x0: 5, y0: -1, x1: 5, y1: -1 }, 0));
+    expect(buildingsOn(doc)).toHaveLength(3);
+    expect(setPieceFootprint(buildingsOn(doc)[2]!.placement, buildingsOn(doc)[2]!.def)).toEqual([[2, -1, 0]]);
   });
   it('a room dragged against a building joins it (the shared wall stays one wall); a floor joins without one', () => {
     let doc = run(blank(), roomCommand(blank(), { x0: 0, y0: 0, x1: 1, y1: 0 }, 0));

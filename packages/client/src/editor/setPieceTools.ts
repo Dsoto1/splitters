@@ -925,6 +925,7 @@ export class SetPieceTools {
     if (isBuilding(def)) {
       el.append(partsHead, small('Derived from the building: its floors, walls, openings, roof and stairs. Edit them with the Build tool (Shift+O).'));
       const saveAs = button('Save as set piece…', () => this.saveSelectionDialog());
+      saveAs.id = 'ed-bld-save';
       saveAs.title = 'Save a copy of the building in your set pieces (My set pieces), to place again (unlinked until phase 4)';
       const acts = document.createElement('div');
       acts.className = 'buttons';

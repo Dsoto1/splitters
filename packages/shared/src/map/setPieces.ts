@@ -153,22 +153,35 @@ export function placePoint(p: Pose & Pick<SetPiecePlacement, 'bay'>, def: Pick<S
 /** A facing of the piece's frame (radians, like an entity's yaw: local +Z toward (sin, cos)) in the map. */
 export const placeYaw = (p: Pick<SetPiecePlacement, 'rotation' | 'mirror'>, yaw: number): number => snapYaw((p.mirror ? -yaw : yaw) + p.rotation * QUARTER);
 
-/** Every grid cell a placement claims: its footprint's cells on each of its levels. */
-export function setPieceFootprint(p: Pose & Pick<SetPiecePlacement, 'bay'>, def: Pick<SetPieceDefinition, 'footprint'>): [number, number, number][] {
+/**
+ * Every grid cell a placement claims: its footprint's cells on each of its levels. A building (v60) claims the cells
+ * its bays stand in, storey by storey: moved half a cell (`bay`), a bay is in one cell or the next, never both.
+ */
+export function setPieceFootprint(p: Pose & Pick<SetPiecePlacement, 'bay'>, def: Pick<SetPieceDefinition, 'footprint'> & Partial<Pick<SetPieceDefinition, 'building'>>): [number, number, number][] {
   const out: [number, number, number][] = [];
+  const seen = new Set<string>();
+  const claim = (x: number, y: number, z: number) => {
+    const k = `${x},${y},${z}`;
+    if (seen.has(k)) return;
+    seen.add(k);
+    out.push([x, y, z]);
+  };
+  if (def.building) {
+    const { cellSize } = SET_PIECE_GRID;
+    for (const s of def.building.storeys)
+      for (const key of s.bays) {
+        const [bx, by] = key.split(',').map(Number) as [number, number];
+        const [x, , z] = placePoint(p, def, [(bx - 0.5) * (cellSize / 2), 0, (by - 0.5) * (cellSize / 2)]);
+        claim(Math.round(x / cellSize), Math.round(z / cellSize), p.z + s.z);
+      }
+    if (out.length) return out;
+  }
   const [l0, l1] = def.footprint.levels;
   // (v60) Moved half a cell east or north, a cell's bays reach into the next cell that way too: it claims both.
   const [ox, oy] = p.bay ?? [0, 0];
-  const seen = new Set<string>();
   for (const [dx, dy] of def.footprint.cells) {
     const [x0, y0] = placeCell(p, def, dx, dy);
-    for (let ix = 0; ix <= ox; ix++)
-      for (let iy = 0; iy <= oy; iy++) {
-        const [x, y] = [x0 + ix, y0 + iy];
-        if (seen.has(`${x},${y}`)) continue;
-        seen.add(`${x},${y}`);
-        for (let dz = Math.min(l0, l1); dz <= Math.max(l0, l1); dz++) out.push([x, y, p.z + dz]);
-      }
+    for (let ix = 0; ix <= ox; ix++) for (let iy = 0; iy <= oy; iy++) for (let dz = Math.min(l0, l1); dz <= Math.max(l0, l1); dz++) claim(x0 + ix, y0 + iy, p.z + dz);
   }
   return out;
 }
