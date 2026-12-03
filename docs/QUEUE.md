@@ -72,6 +72,7 @@ Everything else keeps its place below these.
 ## Ready to land
 (`branch · green sha · run`; the next train takes them all in this order)
 
+- `wip/fixes-20261203c` · 03fffca97 · [47010177650](https://github.com/Dsoto1/splitters/actions/runs/47010177650) (attempt 2: e2e classes "a Mechanic bot builds a sentry", a known flake in docs/FLAKES.md, re-run once). Fix batch: Autoland's Ready to land parser, a Portrait tab save shown at once, crash report codes.
 
 (Landed today and earlier: see "Done (last week)".)
 
