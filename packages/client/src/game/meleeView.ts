@@ -79,11 +79,11 @@ const BLADE_DRAW: Key = { at: 0, hand: [0.3, -0.6, 0.36], ...turnTo([0.3, 0.5, -
  * hand ahead on the shaft (the hold's `support`), the shaft running forward and a little up, the head ahead in view.
  * The swing: draw back, thrust.
  */
-const POLE_REST: Key = { at: 0, hand: [0.18, -0.22, 0.32], pitch: -0.08, yaw: -0.05, roll: 0 };
+const POLE_REST: Key = { at: 0, hand: [0.24, -0.19, 0.31], pitch: -0.08, yaw: -0.18, roll: 0 };
 const POLE_SWING: readonly Key[] = [
   POLE_REST,
-  { at: 0.25, hand: [0.2, -0.21, 0.24], pitch: -0.11, yaw: -0.03, roll: 0.05 },
-  { at: 0.5, hand: [0.12, -0.19, 0.56], pitch: -0.03, yaw: -0.07, roll: 0 },
+  { at: 0.25, hand: [0.27, -0.21, 0.22], pitch: -0.11, yaw: -0.15, roll: 0.05 },
+  { at: 0.5, hand: [0.18, -0.19, 0.56], pitch: -0.03, yaw: -0.2, roll: 0 },
   { ...POLE_REST, at: 1 },
 ];
 const POLE_DRAW: Key = { at: 0, hand: [0.24, -0.5, 0.3], pitch: -0.6, yaw: 0.2, roll: 0.1 };

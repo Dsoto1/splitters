@@ -758,7 +758,8 @@ one rule for every long melee weapon, nothing per weapon:
     A blade's keys lay its edge along the model's x; a model wider in y than in x (the Scimitar's) is turned a quarter
     about its length (`edgeAlongY`, measured from the viewmodel's bounds) so its edge leads too.
   - **A polearm** (the Spear; owner 2026-12-03): low in both hands, the rear (right) hand at the lower right, the front
-    hand ahead on the shaft, both in view, the shaft forward and a little up, the head ahead near the middle.
+    hand ahead on the shaft in the lower middle, both in view, the shaft forward across the view and a little up,
+    the head ahead just below the middle.
   - **A weapon held as a gun first** (the Battle Axe; owner 2026-12-03: by the end of its haft alone it "reads as a
     stick"): both hands on the haft, the right low at the lower right, the left above it, the haft raised and leaning
     in so the head shows above the hands, right of the middle (`GUN_REST`, its bit forward); its barrel going off levels
