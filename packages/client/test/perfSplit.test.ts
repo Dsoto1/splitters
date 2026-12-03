@@ -62,3 +62,45 @@ describe("the recording's main-thread watch (performance round 4)", () => {
     w.stop();
   });
 });
+
+describe("a hitch's main-thread record (2026-12-03: every hitch said longTasks 0, frames [])", () => {
+  it('is read once the browser has reported the frame, not as the frame ends', async () => {
+    // A browser that reports a long animation frame only after it has ended, as Chrome does: queued (takeRecords) and
+    // delivered later, never while the frame that asks is still running.
+    const queued: PerformanceEntry[] = [];
+    class FakeObserver {
+      type = '';
+      constructor(readonly cb: (l: { getEntries: () => PerformanceEntry[] }) => void) {}
+      observe(o: { type: string }): void {
+        this.type = o.type;
+      }
+      takeRecords(): PerformanceEntry[] {
+        return this.type === 'long-animation-frame' ? queued.splice(0) : [];
+      }
+      disconnect(): void {}
+    }
+    const real = globalThis.PerformanceObserver;
+    globalThis.PerformanceObserver = FakeObserver as unknown as typeof PerformanceObserver;
+    try {
+      const { PerfRecorder } = await import('../src/game/perfRecorder.ts');
+      const rec = new PerfRecorder(() => ({ map: 'm', mode: 'core.tdm', players: 65, match: 'local', renderer: 'WebGL2', pos: null, server: null, shaders: 0, outsideMs: 0 }));
+      const end = performance.now();
+      perfProbe.last = frame({}, { dt: 300, js: 290, render: 5 });
+      rec.noteFrame({ draws: 700, meshes: 900, casters: 100, characters: 40, effects: 3 });
+      const hitches = (rec as unknown as { hitches: { main: unknown }[] }).hitches;
+      expect(hitches).toHaveLength(1);
+      // The frame is still running: nothing to say yet.
+      expect(hitches[0]!.main).toBeNull();
+      // Once it has ended, the browser reports it: 300 ms, 250 of them blocking, one long script.
+      queued.push({ entryType: 'long-animation-frame', name: 'long-animation-frame', startTime: end - 300, duration: 300, blockingDuration: 250, renderStart: end - 10, scripts: [{ duration: 270, invoker: 'FrameRequestCallback', sourceFunctionName: 'drawFrame', sourceURL: 'https://x/assets/matchCode.js' }] } as unknown as PerformanceEntry);
+      rec.settle(end + 500);
+      expect(hitches[0]!.main).toBeNull();
+      rec.settle(end + 1500);
+      expect(hitches[0]!.main).toEqual({ longTasks: 0, frames: [{ dur: 300, blocking: 250, render: 290, scripts: ['270 ms drawFrame matchCode.js'] }] });
+    } finally {
+      globalThis.PerformanceObserver = real;
+      perfProbe.use('record', false);
+      perfProbe.reset();
+    }
+  });
+});

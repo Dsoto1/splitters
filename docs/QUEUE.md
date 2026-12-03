@@ -71,6 +71,7 @@ Everything else keeps its place below these.
 
 ## Ready to land
 (`branch · green sha · run`; the next train takes them all in this order)
+- `wip/fix-perf-stjaspers` · ac26857f7 · 47012035752 (lane A helper, 2026-12-03): the perf recording's long-task / long-frame attribution (every hitch read `longTasks 0, frames []`: the browser reports a frame only after it ends; hitches are now filled a second later), and a flowMap rule for perfRecorder.ts (offline flow + client unit). The owner's St. Jasper's slowdown itself (a ~285 ms wait every frame in a long-open tab, gone after a reload) is not fixed: see the lead's report.
 
 - `wip/fixes-20261203c` · 03fffca97 · [47010177650](https://github.com/Dsoto1/splitters/actions/runs/47010177650) (attempt 2: e2e classes "a Mechanic bot builds a sentry", a known flake in docs/FLAKES.md, re-run once). Fix batch: Autoland's Ready to land parser, a Portrait tab save shown at once, crash report codes.
 

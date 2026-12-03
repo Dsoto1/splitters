@@ -81,23 +81,30 @@ interface MainBlock {
  * the main thread busy (a garbage collection, a long script, the browser's own work) or the main thread waiting (the
  * GPU, the compositor). A Market Town mass death's 60-140 ms frames were all "outside" and the recording couldn't say
  * which.
+ *
+ * The browser reports a long task or a long frame only once it has ended, after the frame that asks: a hitch reads them
+ * later (`PerfRecorder`'s `settle`). Read at once, as until 2026-12-03, every hitch said "longTasks 0, frames []".
  */
-export function watchMainThread(keepMs = 5000): { blocks: (from: number, to: number) => MainBlock[]; stop: () => void } {
+export function watchMainThread(keepMs = 5000): { blocks: (from: number, to: number) => MainBlock[]; flush: () => void; stop: () => void } {
   const seen: MainBlock[] = [];
   const observers: PerformanceObserver[] = [];
   const keep = () => {
     const old = performance.now() - keepMs;
     while (seen.length && seen[0]!.start + seen[0]!.dur < old) seen.shift();
   };
+  const take: (() => void)[] = [];
   const watch = (type: string, f: (e: PerformanceEntry) => MainBlock) => {
     try {
-      const o = new PerformanceObserver((list) => {
-        for (const e of list.getEntries()) seen.push(f(e));
+      const add = (entries: PerformanceEntryList) => {
+        if (!entries.length) return;
+        for (const e of entries) seen.push(f(e));
         seen.sort((a, b) => a.start - b.start);
         keep();
-      });
+      };
+      const o = new PerformanceObserver((list) => add(list.getEntries()));
       o.observe({ type, buffered: false });
       observers.push(o);
+      take.push(() => add(o.takeRecords()));
     } catch {
       // Not in this browser (Safari, Firefox have neither): hitches go without it.
     }
@@ -116,6 +123,8 @@ export function watchMainThread(keepMs = 5000): { blocks: (from: number, to: num
   });
   return {
     blocks: (from, to) => seen.filter((b) => b.start < to && b.start + b.dur > from),
+    /** Entries the browser has queued but not yet delivered, taken in now. */
+    flush: () => take.forEach((t) => t()),
     stop: () => observers.forEach((o) => o.disconnect()),
   };
 }
@@ -134,6 +143,8 @@ export class PerfRecorder {
   private shadersAt = 0;
   private header: RecorderContext | null = null;
   private readonly main = watchMainThread();
+  /** Hitches whose main-thread record is still to come (the browser reports a frame after it has ended). */
+  private pending: { hitch: { main: unknown }; from: number; to: number }[] = [];
 
   constructor(private readonly ctx: () => RecorderContext) {
     perfProbe.keep ||= 3600;
@@ -174,10 +185,9 @@ export class PerfRecorder {
     const shaders = x.shaders;
     // The browser's long tasks and long animation frames over this frame: main-thread time there (and, for the frames,
     // the longest scripts); none over a long "outside" means the main thread was waiting, not working.
+    // (Read a second later, in `settle`: the browser reports this frame only once it has ended.)
     const end = performance.now();
-    const blocks = this.main.blocks(end - f.dt, end);
-    const mainLong = blocks.filter((b) => b.blocking === undefined).reduce((t, b) => t + Math.min(end, b.start + b.dur) - Math.max(end - f.dt, b.start), 0);
-    this.hitches.push({
+    const hitch = {
       t: round((performance.now() - this.t0) / 1000, 2),
       dt: round(f.dt, 1),
       busy: round(busy, 1),
@@ -190,13 +200,36 @@ export class PerfRecorder {
       inView: { characters: c.characters, effects: c.effects, lasting: n.lasting, ragdolls: n.ragdolls, draws: c.draws, meshes: c.meshes, casters: c.casters },
       counts: n,
       shadersNew: this.shaders0 >= 0 ? shaders - this.shadersAt : 0,
-      main: { longTasks: round(mainLong, 1), frames: blocks.filter((b) => b.blocking !== undefined).map((b) => ({ dur: round(b.dur, 1), blocking: b.blocking, ...(b.render !== undefined ? { render: b.render } : {}), scripts: b.scripts })) },
+      main: null as unknown,
       quality: { graphics: loadGraphicsQuality(), renderScale: loadRenderScale(), frameCap: currentFrameCap() || null },
       server: x.server ? { tickAvg: round(x.server.tickMsAvg), tickMax: round(x.server.tickMsMax), aiAvg: round(x.server.aiMsAvg), late: x.server.lateTicks, bots: x.server.bots, ...(x.server.split ? { split: x.server.split } : {}) } : null,
-    });
+    };
+    this.hitches.push(hitch);
+    this.pending.push({ hitch, from: end - f.dt, to: end });
+  }
+
+  /**
+   * The browser's long tasks and long animation frames over each pending hitch (`all`: every one, else those that ended
+   * over a second ago, by when the browser has reported them).
+   */
+  settle(now: number, all = false): void {
+    if (!this.pending.length) return;
+    this.main.flush();
+    const left: typeof this.pending = [];
+    for (const p of this.pending) {
+      if (!all && p.to > now - 1000) {
+        left.push(p);
+        continue;
+      }
+      const blocks = this.main.blocks(p.from, p.to);
+      const mainLong = blocks.filter((b) => b.blocking === undefined).reduce((t, b) => t + Math.min(p.to, b.start + b.dur) - Math.max(p.from, b.start), 0);
+      p.hitch.main = { longTasks: round(mainLong, 1), frames: blocks.filter((b) => b.blocking !== undefined).map((b) => ({ dur: round(b.dur, 1), blocking: b.blocking, ...(b.render !== undefined ? { render: b.render } : {}), scripts: b.scripts })) };
+    }
+    this.pending = left;
   }
 
   private flushSecond(now: number): void {
+    this.settle(now);
     const rows = this.second;
     this.second = [];
     this.secondAt = now;
@@ -235,8 +268,9 @@ export class PerfRecorder {
   /** Stop: the recording as the file's object. */
   finish(): object {
     perfProbe.use('record', false);
-    this.main.stop();
     this.flushSecond(performance.now());
+    this.settle(performance.now(), true);
+    this.main.stop();
     const x = this.header ?? this.ctx();
     const nav = navigator as Navigator & { deviceMemory?: number };
     return {
