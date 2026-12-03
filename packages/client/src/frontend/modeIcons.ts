@@ -37,13 +37,18 @@ const PATHS: Record<GameMode, string> = {
 
 /** The mode's icon as an inline SVG element. */
 export function modeIcon(mode: GameMode): SVGSVGElement {
+  return lineIcon(PATHS[mode] ?? PATHS['core.deathmatch']);
+}
+
+/** A line icon from an SVG path (24 × 24, drawn in the text colour: `.mode-icon`), as an inline SVG element. */
+export function lineIcon(d: string): SVGSVGElement {
   const ns = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(ns, 'svg');
   svg.setAttribute('viewBox', '0 0 24 24');
   svg.setAttribute('class', 'mode-icon');
   svg.setAttribute('aria-hidden', 'true');
   const path = document.createElementNS(ns, 'path');
-  path.setAttribute('d', PATHS[mode] ?? PATHS['core.deathmatch']);
+  path.setAttribute('d', d);
   svg.append(path);
   return svg;
 }
