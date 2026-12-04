@@ -4,6 +4,7 @@ import type { Bone } from '@babylonjs/core/Bones/bone';
 import { VertexBuffer } from '@babylonjs/core/Buffers/buffer';
 import { Matrix, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import type { WeaponHold } from '@tiletrigger/shared';
+import { meleeFist } from './meleeFist.ts';
 
 /**
  * Where a character's hands are DRAWN, for tests and the grip tool: the skin
@@ -194,13 +195,16 @@ export function gripReport(meshes: readonly AbstractMesh[], arms: { r: { hand: T
   };
   const gripAt = at(hold.grip);
   const supportWant = hold.style === 'long' ? up : up.scale(0.95).add(right.scale(0.3)).normalize();
+  // A one-handed melee hold is a fist round its handle (meleeFist): its fingers run across the handle, its palm
+  // against the handle's side, not along it as on a gun's grip.
+  const fist = hold.style === 'melee' && !hold.support ? meleeFist({ up, ahead, right }, hold) : null;
   return {
     r: r ? Vector3.Distance(r.centre, at(hold.grip)) / s : null,
     l: l && hold.support ? Vector3.Distance(l.centre, at(hold.support)) / s : null,
     // The shooting hand's fingers run forward along the gun (round its grip), never back or out to the side.
-    aheadR: r ? Vector3.Dot(r.along, ahead) : null,
+    aheadR: r ? Vector3.Dot(r.along, fist ? fist.fingers : ahead) : null,
     // ...and its palm lies against the grip's right side, facing in across the gun (1), not out, up or down.
-    sideR: r ? facing(r, right.scale(-1)) : null,
+    sideR: r ? facing(r, fist ? fist.palm : right.scale(-1)) : null,
     palmL: l ? facing(l, supportWant) : null,
     atR: r ? inGun(r.centre, gripAt) : null,
     atL: l && hold.support ? inGun(l.centre, at(hold.support)) : null,

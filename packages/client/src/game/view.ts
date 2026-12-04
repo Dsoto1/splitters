@@ -203,7 +203,7 @@ import { WORLD_GRADE, loadFirstPersonMode, loadGraphicsQuality, loadRenderScale,
 import { takeOverViewmodel } from './viewmodelSwap.ts';
 import { gunLens } from './gunLens.ts';
 import { MIRROR_X, PAIR_AWAY_DROP, PairFlashGate, casingSide, easeUp, pairPlace, pairReloadDip, stepPairUp } from './pairView.ts';
-import { SHIELD_BASH_SECONDS, shieldBash, shieldPlace } from './shieldView.ts';
+import { SHIELD_BASH_SECONDS, addShieldInside, shieldBash, shieldHold, shieldPlace, shieldTuck } from './shieldView.ts';
 import { SHIELD_ARM_3P } from './shieldArm3p.ts';
 import { aimPlacement, blendPlacement, sightPicture, type GunPlacement } from './sightPose.ts';
 import { CLIP_NAME, attachOptic, type OpticModelLoader } from './opticHousing.ts';
@@ -2928,9 +2928,11 @@ export class GameView {
         (node) => {
           if (this.shieldModel !== made || this.scene.isDisposed) return node.dispose();
           node.parent = view;
+          // Its inside as an inside (the models are textured alike both sides: the back read as the face, mirrored).
+          addShieldInside(node, this.scene);
           for (const m of node.getChildMeshes()) m.renderingGroupId = 1;
           made.node = node;
-          this.fpArms3?.anim?.gripExternal(node, sdef.view.hold, true);
+          this.fpArms3?.anim?.gripExternal(node, shieldHold(sdef.view.hold), true);
         },
         () => {
           if (this.shieldModel === made) this.shieldModel = undefined;
@@ -2973,7 +2975,7 @@ export class GameView {
       }
       arms.anim = new CharacterAnimator(this.scene, ch);
       const node = this.shieldModel?.node;
-      if (node && this.shieldModel) arms.anim.gripExternal(node, getWeapon(this.shieldModel.id).view.hold, true);
+      if (node && this.shieldModel) arms.anim.gripExternal(node, shieldHold(getWeapon(this.shieldModel.id).view.hold), true);
     });
   }
 
@@ -3139,7 +3141,9 @@ export class GameView {
       const since = this.bashAt === null ? null : (performance.now() - this.bashAt) / 1000 / SHIELD_BASH_SECONDS;
       if (since !== null && since >= 1) this.bashAt = null;
       const bash = free && since !== null ? shieldBash(since) : undefined;
-      const s = { ...shieldPlace(this.shieldTune?.offset ?? shieldDef.view.viewOffset, easeUp(this.shieldUp), easeUp(this.shieldRaise), bash), ...this.shieldTune?.turn };
+      // A blade's swing beside it: tucked down and out of the cut's way (shieldTuck), so the blade passes in front.
+      const swing = !free && def && this.swingAt !== null && isLongMelee(def) ? (performance.now() - this.swingAt) / 1000 / swingSeconds(def) : null;
+      const s = { ...shieldPlace(this.shieldTune?.offset ?? shieldDef.view.viewOffset, easeUp(this.shieldUp), easeUp(this.shieldRaise), bash, shieldTuck(swing)), ...this.shieldTune?.turn };
       this.shieldView.position.set(
         s.x - Math.sin(this.bobPhase) * 0.012 * bob,
         s.y + Math.abs(Math.sin(this.bobPhase)) * 0.01 * bob - (free ? o.raise * 0.25 : 0) - drop * (free ? 1 : 0),

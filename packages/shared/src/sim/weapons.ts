@@ -394,6 +394,11 @@ export interface WeaponHold {
    * person the hands' knuckle lines run along it, so the fingers close round the grip, not across it.
    */
   rake?: number;
+  /**
+   * A one-handed melee hold's handle (first person): along the model's length (unset: a blade's or a haft's) or
+   * upright along its y (`'y'`: a shield's grip bar behind its face; the view sets it, not the weapon files).
+   */
+  handle?: 'y';
 }
 
 /**
