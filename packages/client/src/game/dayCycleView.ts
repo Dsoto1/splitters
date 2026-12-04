@@ -239,7 +239,7 @@ export class DayCycleView {
     if (lift === this.liftShown || (lift !== 0 && Math.abs(lift - this.liftShown) < 1e-4)) return;
     this.liftShown = lift;
     const ip = this.parts.scene.imageProcessingConfiguration;
-    ip.exposure = WORLD_GRADE.exposure * (1 + lift);
+    setExposureQuietly(ip, WORLD_GRADE.exposure * (1 + lift));
     const c = ip.colorCurves;
     if (c) {
       // A cool green-blue cast, as night eyes see: the curves' hue at 160°, its density with the lift.
@@ -256,6 +256,23 @@ export class DayCycleView {
       if (ip.colorCurves) ip.colorCurves.globalDensity = 0;
     }
   }
+}
+
+/**
+ * The world's exposure changed without telling every material (night sight easing in and out; fix of 2026-12-04, the
+ * owner's St. Jasper's lag: docs/PERF_TAB_RETURN_2026-12-04.md). Babylon's `exposure` setter notifies
+ * `onUpdateParameters`, and each material then walks every submesh of every mesh in the scene to mark its image
+ * processing dirty: materials × meshes, about 300 ms a frame on St. Jasper's (1,000 materials, 4,000 meshes), and night
+ * sight changed the exposure on every frame of each dusk and dawn (two real minutes at the default 24 min cycle) for a
+ * character that sees in the dark. Only a uniform changes while the EXPOSURE define holds (exposure other than 1 before
+ * and after), and every material binds that uniform on its first draw of each frame, so the value is written as it is;
+ * a change that would flip the define (to or from exactly 1) goes through the setter.
+ */
+export function setExposureQuietly(ip: { exposure: number }, value: number): void {
+  if (ip.exposure === value) return;
+  const raw = ip as { exposure: number; _exposure?: number };
+  if (typeof raw._exposure === 'number' && ip.exposure !== 1 && value !== 1) raw._exposure = value;
+  else ip.exposure = value;
 }
 
 /** Hours from `from` to `to` the short way round midnight (-12 to 12). */
