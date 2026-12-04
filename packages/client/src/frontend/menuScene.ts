@@ -20,6 +20,7 @@ import { CharacterLibrary } from '../content/characters.ts';
 import { applyToneMapping } from '../game/graphicsSettings.ts';
 import { ModelLibrary } from '../content/models.ts';
 import { CharacterAnimator, useShieldArm3p, type MotionState } from '../game/characterAnimator.ts';
+import { scaleWeaponModel } from '../game/weaponScale.ts';
 import { testMode } from '../testMode.ts';
 
 /** Browser tests (?test=1) compare screenshots: the drift and the hero's idle stop this far in, whatever the machine's speed. */
@@ -265,6 +266,10 @@ export class MenuScene {
         node?.dispose();
         return shieldNode?.dispose();
       }
+      // At the size a match draws them in a hand (view.modelScale, modelScale3p: the shields grown with their hit
+      // shapes, the Spear's shaft a real spear's).
+      if (node) scaleWeaponModel(node, w);
+      if (shieldNode && shield) scaleWeaponModel(shieldNode, shield);
       if (node) anim.hold(node, w.view.hold);
       if (shieldNode && shield) anim.holdShield(shieldNode, shield.view.hold);
       return this.appear([...ch.meshes, ...(node?.getChildMeshes() ?? []), ...(shieldNode?.getChildMeshes() ?? [])]);

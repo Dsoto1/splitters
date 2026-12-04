@@ -40,8 +40,12 @@ export const BLADE_READY_3P: MeleeGuard = { ahead: 0.4, down: 0.62, out: 0.12, t
  * `support`), the point ahead.
  */
 export const SPEAR_GUARD_3P: MeleeGuard = { ahead: 0.3, down: 0.72, out: 0.05, tip: 0.2, inward: 0.32 };
-/** A spear beside a shield: in the right hand alone, low at the side, the point forward and a little up (underarm). */
-export const SPEAR_SHIELD_3P: MeleeGuard = { ahead: 0.3, down: 0.78, out: 0.16, tip: 0.18, inward: 0.08 };
+/**
+ * A spear beside a shield: in the right hand alone at the side, the shaft standing nearly upright and a little forward,
+ * the point above the head and the butt by the shin (owner, 2026-12-04: held level at the hip it read as a huge spear
+ * floating across the shield, and seen from the front as a short dark stub in the hand).
+ */
+export const SPEAR_SHIELD_3P: MeleeGuard = { ahead: 0.24, down: 0.64, out: 0.2, tip: 1.3, inward: 0 };
 /**
  * The free left arm beside a one-handed blade with no shield: the hand relaxed by the left thigh, a little forward
  * (from the left shoulder, in the arm's reach: ahead, down, out to the left).

@@ -63,13 +63,24 @@ describe('melee guards in third person and Character Select', () => {
     }
   });
 
-  it('hold the spear low, the point forward and a little up', () => {
-    for (const g of [SPEAR_GUARD_3P, SPEAR_SHIELD_3P]) {
+  it('hold the spear low, the point forward and a little up; beside a shield, upright in the right hand', () => {
+    for (const g of [SPEAR_GUARD_3P]) {
       const { hand, along } = place(g);
       expect(hand.y).toBeLessThan(-0.35);
       expect(along.z).toBeGreaterThan(0.85);
       expect(along.y).toBeGreaterThan(0.05);
       expect(along.y).toBeLessThan(0.35);
+    }
+    // (Owner, 2026-12-04: level at the hip beside a shield it floated across the shield, and from the front read as a
+    // stub.) The hand at the right side, below the shoulder; the shaft nearly upright, the point up and a little forward,
+    // not across the body toward the shield.
+    {
+      const { hand, along } = place(SPEAR_SHIELD_3P);
+      expect(hand.y).toBeLessThan(-0.3);
+      expect(hand.x).toBeGreaterThan(0.08);
+      expect(Math.asin(along.y)).toBeGreaterThan(1.15);
+      expect(along.z).toBeGreaterThan(0);
+      expect(along.x).toBeGreaterThanOrEqual(-0.01);
     }
     // Two-handed: the front hand ahead of the rear one on the shaft (the hold's support point).
     const spear = CORE_WEAPONS['core.spear']!;

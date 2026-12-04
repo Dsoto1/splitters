@@ -4510,6 +4510,11 @@
       -0.24,
       0.65
      ],
+     "modelScale3p": [
+      0.45,
+      0.45,
+      0.95
+     ],
      "tracer": "#c8a46a",
      "sound": "weapon.swing.3",
      "hold": {

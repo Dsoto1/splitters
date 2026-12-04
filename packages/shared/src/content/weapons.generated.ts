@@ -1772,7 +1772,7 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
   },
   // description: Poke with it at long reach, or throw it for a one-hit kill and go pick it up.
   // design: Two ways to use it (owner, 2026-11-18): fire pokes (60, a long 2.9 m reach, two to a body) and you keep the spear; right mouse throws it, one hit kills, and it sticks where it lands until someone picks it up, back into their hands ready to poke or throw. With no spear in hand there is nothing to poke with.
-  // model: The owner's Mesoamerican Obsidian Spear (Meshy, owned; content/guns.json, 2026-11-28): 2 m long and centred, held copies a 40,000-triangle cut, held a third of the way back on the plain shaft and thrown and stuck as the same model; the boxes-in-code spear (same length and grip) as the fallback.
+  // model: The owner's Mesoamerican Obsidian Spear (Meshy, owned; content/guns.json, 2026-11-28): 2 m long and centred, held copies a 40,000-triangle cut, held a third of the way back on the plain shaft and thrown and stuck as the same model; the boxes-in-code spear (same length and grip) as the fallback. Its shaft is 6.5 cm thick as built: everywhere but first person (in a hand, Character Select, a pickup, thrown) it is drawn 0.45 as thick and 0.95 as long (`modelScale3p`: 1.9 m, a 3 cm shaft; owner 2026-12-04: "far too large"), first person as tuned.
   'core.spear': {
     id: 'core.spear',
     displayName: 'Spear',
@@ -1818,6 +1818,7 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
       held: { medium: 'guns/obsidian_spear.medium.glb', high: 'guns/obsidian_spear.high.glb' },
       fallback: 'procedural/spear',
       viewOffset: [0.28, -0.24, 0.65],
+      modelScale3p: [0.45, 0.45, 0.95],
       tracer: '#c8a46a',
       sound: 'weapon.swing.3',
       hold: { style: 'melee', grip: [0, 0, -0.35], support: [0, 0, 0.07] },
