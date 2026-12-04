@@ -154,7 +154,7 @@ export async function openGripSheet(engine: AbstractEngine): Promise<void> {
     const p = meleePlacement(def, { tipZ, edgeY, swing: fpSwingAt, raise: fpRaise });
     root.position.set(p.x, p.y, p.z);
     root.rotation.set(p.pitch, p.yaw, p.roll);
-    return firstPersonHold(def, tipZ, rearZ);
+    return firstPersonHold(def, tipZ, rearZ, edgeY);
   };
 
   /** Re-place the first-person view after a swing or draw change (`fpSwing`, `fpDraw`). */

@@ -325,6 +325,17 @@ file: the Gladiator, Riot, Zulu and Space Shields) is now worn on the **left arm
   left and the middle of the screen stays clear. The cover test (`viewmodelCover.test.ts`) measures each shield turned:
   under the 11 % budget, its inner edge at least a third of the way out from the centre, its top below the aim. While a
   shield is worn, full-body first person draws the arms.
+- **Facing out, a plain inside, the grip held, out of the swing (owner, 2026-12-04: it looked backwards, the sword's
+  swing passed over it; fix batch 2026-12-04a).** The shield models face +z as built (third person holds them so), so
+  first person has no half turn (`SHIELD_FACE_YAW` 0; the half turn of 2026-12-02 put the face toward the eye): you see
+  the shield's inside. The Meshy models are textured alike both sides (the back a mirror of the face), so the view
+  draws each opaque part again in a plain colour 6 mm nearer you (game/shieldView.ts `addShieldInside`: dark leather,
+  dark polymer behind the Riot Shield, its window kept clear); the face in front still hides it from the front. The
+  left hand closes as a fist round an upright grip bar (`shieldHold`, the WeaponHold `handle: 'y'`; the fist is
+  game/meleeFist.ts's). While a blade beside it swings, the shield tucks down, out and edge-on (`shieldTuck`,
+  `SHIELD_TUCK`: in by a fifth of the swing, back by nine tenths) so the cut passes in front of it, never through it
+  (shieldView.test.ts traces every blade beside every shield through the swing). View only: the shield's hit shape and
+  guard in the match are unchanged.
 - **In hand by itself** the right hand is free (no right-hand copy); a bash (its melee) drives the shield forward.
 - **With a one-handed blade** (`withShield`: the Gladius, Spear, Scimitar and Knife) in hand, a shield you carry is on
   the left arm at the same time and **guards as if it were in hand** (sim/offhand.ts `shieldGuard`, used by the match's

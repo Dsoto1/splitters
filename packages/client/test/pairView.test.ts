@@ -315,12 +315,12 @@ describe('the shield arm (docs/ARSENAL.md, "The shield arm")', () => {
     expect([up.yaw, up.pitch, up.roll]).toEqual([SHIELD_ARM_TURN.yaw, SHIELD_ARM_TURN.pitch, SHIELD_ARM_TURN.roll]);
     const away = shieldPlace(at, 0);
     expect(away.y).toBeCloseTo(at[1] - PAIR_AWAY_DROP, 6);
-    // Turned half round (the face to the front), so its top tips back toward you as it comes up: pitch the other way.
+    // Coming up from below, its top tipped back toward you.
     expect(away.pitch).toBeLessThan(up.pitch);
   });
 
   it('faces the front, its inner rim edge-on toward the middle (owner, 2026-11-30)', () => {
-    // The models face -z as drawn: a half turn puts the face forward; less than 90° more, so the inside shows.
+    // The models face +z as built (no half turn: shieldView.test.ts); turned less than 90° more, so the inside shows.
     expect(Math.abs(SHIELD_ARM_TURN.yaw - SHIELD_FACE_YAW)).toBeGreaterThan(0.2);
     expect(Math.abs(SHIELD_ARM_TURN.yaw - SHIELD_FACE_YAW)).toBeLessThan(Math.PI / 4);
   });
