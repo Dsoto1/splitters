@@ -70,10 +70,11 @@ Everything else keeps its place below these.
 - `wip/padsetup-flake` (lane B helper, 2026-12-02): the `padsetup` flake root-caused (the test's press held across two slow frames, so the d-pad repeated; docs/FLAKES.md "Root-caused"); checking on `check/padsetup-flake`. Takes padsetup off "Left" in the fix batch below.
 - `wip/ranks-titles` (lane B helper, 2026-12-03): the roster's other titles give way to the rank with ranks on; checking on `check/ranks-titles`.
 - `wip/british-soldier` (lane A: the Royal Engineers officer, ladder clips, indoor swing): claim only.
-- `wip/mapmaker-join` (lane A helper, 2026-12-04; the owner's Build tool report): touching or overlapping rooms, floors and presets become one building with one wall between; older maps' touching buildings drawn with one wall; an opening inside a room brings its wall (docs/MAPMAKER_BUILD_TOOL.md section 11).
+- `wip/mapmaker-join` (lane A helper, 2026-12-04; the owner's Build tool report; green, Ready to land): touching or overlapping rooms, floors and presets become one building with one wall between; older maps' touching buildings drawn with one wall; an opening inside a room brings its wall (docs/MAPMAKER_BUILD_TOOL.md section 11).
 
 ## Ready to land
 (`branch · green sha · run`; the next train takes them all in this order)
+- `wip/mapmaker-join` · 54640597f · run 47417949238
 
 
 (Landed today and earlier: see "Done (last week)".)
