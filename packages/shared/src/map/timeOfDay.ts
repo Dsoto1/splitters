@@ -1,5 +1,4 @@
 import { SKIES, type SkyDefinition, type SkyId } from './backdrop.ts';
-import { gradeOf, mixGrade, type SkyGrade } from './skyGrade.ts';
 
 /**
  * Time of day (map format v34, `MapDocument.timeOfDay`: hours, 0-24; MapMaker's Map properties). The map's sky is its
@@ -26,7 +25,7 @@ export const TIME_PRESETS: readonly (readonly [label: string, hours: number])[] 
 /** Day skies: the map's sky is its daytime look. Any other sky (sunrise, sunset, dusk, night) takes Clear day by day. */
 const DAY_SKIES: ReadonlySet<string> = new Set(['clear', 'cloudy', 'overcast', 'misty', 'storm', 'snowy', 'plain']);
 /** Grey day skies keep their own picture at sunrise and sunset (no clear-sky sunrise over a storm), with that light. */
-const GREY_SKIES: ReadonlySet<string> = new Set(['overcast', 'storm', 'snowy', 'misty']);
+export const GREY_SKIES: ReadonlySet<string> = new Set(['overcast', 'storm', 'snowy', 'misty']);
 
 /** Key times (hours) and the preset each looks like; `day` is the map's own day sky. Between two keys it blends. */
 const KEYS: readonly (readonly [hours: number, look: SkyId | 'day'])[] = [
@@ -87,7 +86,7 @@ export function daySky(sky: string): string {
 export const timeOfDayApplies = (sky: string): boolean => sky !== 'space';
 
 /** Which two keys a time falls between, and how far (0 at `a`, 1 at `b`), eased so a blend starts and ends gently. */
-function keyAt(hours: number): { a: SkyId | 'day'; b: SkyId | 'day'; t: number } {
+export function keyAt(hours: number): { a: SkyId | 'day'; b: SkyId | 'day'; t: number } {
   for (let i = 0; i < KEYS.length - 1; i++) {
     const [h0, a] = KEYS[i]!;
     const [h1, b] = KEYS[i + 1]!;
@@ -183,19 +182,6 @@ export function sunAt(hours: number, sky: string, plainColour?: string): SunStat
     light: { hemi: lerp(la.hemi, lb.hemi, t), sun: lerp(la.sun, lb.sun, t), sunColor: mixColor(la.sunColor, lb.sunColor, t), elevation: dir.elevation },
   };
   return { hours: h, sky: out, from, to, mix: from === to ? 0 : t, direction: dir.direction, elevation: dir.elevation, night: dir.night };
-}
-
-/**
- * The colour grade at a time of day under a map's sky (map/skyGrade.ts): the keys' skies' grades blended as the light
- * is (a grey day's sunrise and sunset half the preset's, half its own). Kept out of sunAt so the menu, which reads the
- * sun, doesn't carry the grades.
- */
-export function gradeAt(hours: number, sky: string): SkyGrade {
-  const day = daySky(sky);
-  const grey = GREY_SKIES.has(day);
-  const { a, b, t } = keyAt(wrapHours(hours));
-  const of = (k: SkyId | 'day'): SkyGrade => (k === 'day' ? gradeOf(day) : grey && (k === 'sunrise' || k === 'sunset') ? mixGrade(gradeOf(k), gradeOf(day), 0.5) : gradeOf(k));
-  return mixGrade(of(a), of(b), t);
 }
 
 /** The direction light travels for a sky without a time of day (the presets' fixed sun: its elevation, from the south-east). */
