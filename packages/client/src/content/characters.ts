@@ -12,6 +12,8 @@ import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { Texture } from '@babylonjs/core/Materials/Textures/texture';
 import { MultiMaterial } from '@babylonjs/core/Materials/multiMaterial';
+import { Material } from '@babylonjs/core/Materials/material';
+import { UniqueIdGenerator } from '@babylonjs/core/Misc/uniqueIdGenerator';
 import type { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
 import { retrying } from './retryLoad.ts';
 import { LoadAssetContainerAsync } from '@babylonjs/core/Loading/sceneLoader';
@@ -48,6 +50,11 @@ export function setCharacterLodZoom(k: number): void {
   if (Math.abs(z - lodZoom) < 0.01) return;
   lodZoom = z;
   relod();
+}
+
+/** How much the view magnifies now (1 unzoomed; setCharacterLodZoom). */
+export function characterLodZoom(): number {
+  return lodZoom;
 }
 
 /** Crowds (GameView's animation LOD crowd) switch to the low-detail meshes at this share of LOD_DISTANCE. */
@@ -194,7 +201,38 @@ export interface CharacterSpec {
 export const gone = <T>(): Promise<T> => new Promise<T>(() => {});
 
 /** A file's meshes cloned for a body: without Babylon's per-vertex picking points (pointCache.ts; `?perfoff=bodypoints` makes them). */
-const instance = <T>(fn: () => T): T => (perfOn('bodypoints') ? withoutPointCaches(fn) : fn());
+const instance = <T>(fn: () => T): T => freshMaterials(() => (perfOn('bodypoints') ? withoutPointCaches(fn) : fn()));
+
+/** Materials made from this id on (in freshMaterials) skip Babylon's dirty walk; Infinity outside it. */
+let freshFrom = Infinity;
+let freshPatched = false;
+
+/**
+ * Run `fn` (instancing a character's files, which clones their materials) with the new materials' dirty marks skipped
+ * (Performance round 5, docs/perf/2026-12-03-perf-round5.md): each texture and mode a clone sets walks every mesh in
+ * the scene looking for the material's submeshes (Material._markAllSubMeshesAsDirty), some 4,000 meshes in a big match,
+ * a dozen times a material: most of a body's build time on St. Jasper's. A material made inside `fn` is on no drawn mesh
+ * yet, so the walk finds nothing to mark; its first draw works its shader out afresh anyway. `?perfoff=freshmats` walks.
+ */
+function freshMaterials<T>(fn: () => T): T {
+  if (!perfOn('freshmats')) return fn();
+  if (!freshPatched) {
+    freshPatched = true;
+    const proto = Material.prototype as unknown as { _markAllSubMeshesAsDirty(f: unknown): void; uniqueId: number };
+    const mark = proto._markAllSubMeshesAsDirty;
+    proto._markAllSubMeshesAsDirty = function (this: { uniqueId: number }, f: unknown) {
+      if (this.uniqueId >= freshFrom) return;
+      mark.call(this, f);
+    };
+  }
+  const outer = freshFrom;
+  freshFrom = Math.min(outer, (UniqueIdGenerator as unknown as { _UniqueIdCounter: number })._UniqueIdCounter);
+  try {
+    return fn();
+  } finally {
+    freshFrom = outer;
+  }
+}
 
 export class CharacterLibrary {
   private readonly files = new Map<string, Promise<AssetContainer>>();

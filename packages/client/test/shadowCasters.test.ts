@@ -10,6 +10,7 @@ import '@babylonjs/core/Meshes/meshLODLevel';
 import '@babylonjs/core/Meshes/instancedMesh';
 import type { PropEntity } from '@tiletrigger/shared';
 import { ALL_CASCADES, FAR_CASCADES, NEAR_CASCADES, SMALL_REACH_IN, SMALL_REACH_OUT, bySquare, castsInLayer, envShadowSector, envShadowSets, smallCasts } from '../src/game/shadowCasters.ts';
+import { MAX_SHADOW_REACH, castsAtDepth, shadowReach } from '../src/game/shadowCasters.ts';
 import { PROP_SECTOR, PropBatches } from '../src/game/propBatches.ts';
 import { proxyable } from '../src/game/shadowProxy.ts';
 import { isStaticCaster } from '../src/game/shadowCache.ts';
@@ -281,5 +282,25 @@ describe('props with levels of detail cast at full detail through the shadow pro
     expect(casts()).toBe(true);
     batches.update(new Vector3(25 + r, 0, 0));
     expect(casts()).toBe(false);
+  });
+});
+
+describe('moving casters by view depth (cascadedepth)', () => {
+  // High's splits on a 120 m shadow range: about 6.9 and 21.6 m; blend 0.08.
+  const c0 = { far: 6.9, len: 6.8 };
+  const c1 = { far: 21.6, len: 14.7 };
+  it("a character a few metres off stays out of the far cascades; its shadow can't land there", () => {
+    expect(castsAtDepth(2, 1, shadowReach(1, -0.8), c0.far, c0.len, 0.08)).toBe(false);
+    expect(castsAtDepth(12, 1, shadowReach(1, -0.8), c1.far, c1.len, 0.08)).toBe(false);
+  });
+  it('one near the next cascade, or with a long low-sun shadow, is drawn into it too', () => {
+    expect(castsAtDepth(5.5, 1, shadowReach(1, -0.8), c0.far, c0.len, 0.08)).toBe(true);
+    expect(castsAtDepth(3, 1, shadowReach(1, -0.2), c0.far, c0.len, 0.08)).toBe(true);
+    expect(castsAtDepth(30, 1, 0, c1.far, c1.len, 0.08)).toBe(true);
+  });
+  it("a shadow's reach grows as the sun sinks, capped", () => {
+    expect(shadowReach(1, -1)).toBeCloseTo(0);
+    expect(shadowReach(1, -Math.SQRT1_2)).toBeCloseTo(2);
+    expect(shadowReach(1, -0.01)).toBe(MAX_SHADOW_REACH);
   });
 });
