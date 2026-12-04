@@ -174,7 +174,9 @@ export interface GripReport {
  * the support palm faces where it holds (a long gun's: up into the handguard;
  * a pistol's: up and in, round the shooting hand; negative: palm down or out).
  * The palm's side comes from the drawn knuckles (drawnHand); a hand without
- * them is read unsigned, as before.
+ * them is read unsigned, as before. A one-handed melee grip is a fist
+ * (meleeFist): `aheadR` is then measured along the fist's fingers (across the
+ * handle) and `sideR` against its palm, not the gun's barrel and grip side.
  */
 export function gripReport(meshes: readonly AbstractMesh[], arms: { r: { hand: TransformNode }; l: { hand: TransformNode } }, weapon: TransformNode, hold: WeaponHold, scale: number): GripReport {
   weapon.computeWorldMatrix(true);

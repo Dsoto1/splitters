@@ -780,7 +780,9 @@ one rule for every long melee weapon, nothing per weapon:
   fingers across it toward the edge and a little up it (`MELEE_DIAGONAL` 0.6 rad: the handle across the palm from the
   index's root to the heel), closed round it, the thumb laid over the front of the first two fingers (game/meleeFist.ts
   `meleeFist`, characterAnimator's gripPlaced). From the eye, behind and above, you see the back of the hand and the
-  knuckles round the handle, the blade rising from the top of the fist. The grip check (handProbe `gripReport`, the
+  knuckles round the handle, the blade rising from the top of the fist. A blade turned a quarter about its length
+  (`edgeAlongY`) gets the same fist in the view (the hold's `edge: 'y'`). The rest hand sits 5 cm higher than on
+  2026-12-03 (`BLADE_REST`), so the fist shows with its wrist at the bottom edge. The grip check (handProbe `gripReport`, the
   `characters2` flow) measures a fist's fingers and palm against meleeFist's, not a gun's.
 
 ### Melee holds (owner, 2026-11-30)
