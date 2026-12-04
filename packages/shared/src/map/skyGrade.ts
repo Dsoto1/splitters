@@ -14,7 +14,10 @@ import type { SkyId } from './backdrop.ts';
  * Retunes are data: change a sky's row here, never code for one map. Pure: unit-tested in shared/test/skyGrade.test.ts.
  */
 
-/** A tint: a hue (degrees: 0 red, 60 yellow, 120 green, 180 cyan, 240 blue) at a strength (0-100, colour curves' density). */
+/**
+ * A tint: a hue (degrees: 0 red, 60 yellow, 120 green, 180 cyan, 240 blue) at a strength (0-100, colour curves' density;
+ * Babylon squares it and halves it, so 55 tints by about 15 %, 30 by about 5 %).
+ */
 export type GradeTint = readonly [hue: number, density: number];
 
 export interface SkyGrade {
@@ -36,15 +39,15 @@ export const SKY_GRADES: Readonly<Record<string, SkyGrade>> = {
   clear: NEUTRAL_GRADE,
   cloudy: NEUTRAL_GRADE,
   plain: NEUTRAL_GRADE,
-  overcast: { saturation: -6, shadows: [210, 6], highlights: [0, 0] },
-  misty: { saturation: -4, shadows: [0, 0], highlights: [40, 6] },
-  snowy: { saturation: -8, shadows: [215, 6], highlights: [205, 6] },
-  sunrise: { saturation: 4, shadows: [225, 10], highlights: [38, 20] },
-  sunset: { saturation: 8, shadows: [245, 12], highlights: [30, 28] },
-  dusk: { saturation: -2, shadows: [235, 20], highlights: [18, 22] },
-  night: { saturation: -22, shadows: [225, 28], highlights: [215, 18] },
-  storm: { saturation: -30, shadows: [180, 12], highlights: [200, 10] },
-  space: { saturation: -6, shadows: [240, 8], highlights: [0, 0] },
+  overcast: { saturation: -8, shadows: [210, 22], highlights: [0, 0] },
+  misty: { saturation: -4, shadows: [0, 0], highlights: [40, 22] },
+  snowy: { saturation: -8, shadows: [215, 24], highlights: [205, 20] },
+  sunrise: { saturation: 4, shadows: [225, 28], highlights: [38, 45] },
+  sunset: { saturation: 8, shadows: [245, 30], highlights: [30, 55] },
+  dusk: { saturation: -4, shadows: [235, 45], highlights: [18, 42] },
+  night: { saturation: -25, shadows: [225, 55], highlights: [215, 38] },
+  storm: { saturation: -32, shadows: [180, 30], highlights: [200, 24] },
+  space: { saturation: -6, shadows: [240, 26], highlights: [0, 0] },
 };
 
 /** A sky's grade (an unknown sky: neutral). */
