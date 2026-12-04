@@ -127,6 +127,8 @@ export class EyeAdaptation {
     }
     // A camera that jumped (a respawn, a teleport, a vehicle's seat): the whole view's rays at once, so the view's
     // brightness is the new place's from this frame.
+    // (The camera's pose this frame: its world matrix is otherwise worked out only as the scene draws.)
+    camera.computeWorldMatrix();
     const at = camera.globalPosition;
     const jumped = this.lastPos !== null && Math.hypot(at.x - this.lastPos.x, at.y - this.lastPos.y, at.z - this.lastPos.z) > EYE.jump;
     this.lastPos = { x: at.x, y: at.y, z: at.z };

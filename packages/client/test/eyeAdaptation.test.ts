@@ -66,7 +66,7 @@ describe('eye adaptation: the curve', () => {
 
 describe('eye adaptation: in a view', () => {
   /** A camera at the origin looking along +z (Babylon's world matrix: identity). */
-  const camera = { globalPosition: { x: 0, y: 1.6, z: 0 }, getWorldMatrix: () => ({ m: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1] }) } as never;
+  const camera = { globalPosition: { x: 0, y: 1.6, z: 0 }, getWorldMatrix: () => ({ m: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1] }), computeWorldMatrix: () => {} } as never;
   function eye(indoors: () => boolean, calm = false) {
     const ip = { exposure: WORLD_GRADE.exposure };
     const e = new EyeAdaptation(ip, { raycast: (_f, dir) => (indoors() || dir.y > 0.9 ? (indoors() ? { dist: 3 } : null) : { dist: 10 }), dark: () => 0, calm: () => calm });
@@ -111,7 +111,7 @@ describe('eye adaptation: in a view', () => {
   it('with Reduce flashing on, a jump out of a dark room (a respawn) is never brighter than normal, from its first frame', () => {
     let inside = true;
     const { e } = eye(() => inside, true);
-    const cam = { globalPosition: { x: 0, y: 1.6, z: 0 }, getWorldMatrix: () => ({ m: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1] }) };
+    const cam = { globalPosition: { x: 0, y: 1.6, z: 0 }, getWorldMatrix: () => ({ m: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1] }), computeWorldMatrix: () => {} };
     let t = 1000;
     for (let i = 0; i < 600; i++) e.update((t += 1000 / 60), cam as never);
     expect(e.lift).toBeGreaterThan(1.1);
