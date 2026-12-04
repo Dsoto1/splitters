@@ -68,10 +68,10 @@ Everything else keeps its place below these.
 - `wip/padsetup-flake` (lane B helper, 2026-12-02): the `padsetup` flake root-caused (the test's press held across two slow frames, so the d-pad repeated; docs/FLAKES.md "Root-caused"); checking on `check/padsetup-flake`. Takes padsetup off "Left" in the fix batch below.
 - `wip/ranks-titles` (lane B helper, 2026-12-03): the roster's other titles give way to the rank with ranks on; checking on `check/ranks-titles`.
 - `wip/british-soldier` (lane A: the Royal Engineers officer, ladder clips, indoor swing): claim only.
-- `wip/shelffade-flake` (helper of lane B's lead, 2026-12-04): the `flashing4` moment `shelffade` root-caused (the walk hung 0.15 m over the ground, and the eased corrections left the camera at different heights for the two stills; docs/FLAKES.md "Root-caused"); checking on `check/shelffade-flake`.
 
 ## Ready to land
 (`branch · green sha · run`; the next train takes them all in this order)
+- `wip/shelffade-flake` · 4507095bc · [run 47375207487](https://github.com/Dsoto1/splitters/actions/runs/47375207487) (helper of lane B's lead: the `flashing4` moment `shelffade` root-caused and fixed in the test; full suite, attempt 1, no retries)
 
 (Landed today and earlier: see "Done (last week)".)
 
