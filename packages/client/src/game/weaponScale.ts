@@ -3,7 +3,8 @@ import type { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import type { WeaponDefinition } from '@tiletrigger/shared';
 
 // A weapon model's draw-time scale (view.modelScale in every view, view.modelScale3p on top of it everywhere but first
-// person). Small on purpose: Character Select loads it with its hero (docs/LOADING.md, "The budget").
+// person). Character Select loads it with the melee holds (shieldArm3p.ts), on demand: only melee weapons and shields
+// have a scale (its test keeps it so), and the menu's first JS has no room (docs/LOADING.md).
 
 /** The scale a weapon's model is drawn at (across, up, through), or null for its built size. */
 export function weaponModelScale(def: Pick<WeaponDefinition, 'view'>, firstPerson: boolean): [number, number, number] | null {

@@ -33,6 +33,15 @@ describe('weapon model scale', () => {
     const menu = src('packages/client/src/frontend/menuScene.ts');
     expect(menu).toMatch(/scaleWeaponModel\(node, w\)/);
     expect(menu).toMatch(/scaleWeaponModel\(shieldNode, shield\)/);
+    // (On demand there: not in the menu's first JS, whose gzip budget it tipped over; docs/LOADING.md.)
+    expect(menu).not.toMatch(/^import .*weaponScale/m);
+    expect(menu).toMatch(/import\('\.\.\/game\/shieldArm3p\.ts'\)[^\n]*m\.scaleWeaponModel/);
+  });
+
+  it('only melee weapons and shields have a draw-time scale (Character Select scales them with the melee holds)', () => {
+    const scaled = Object.values(CORE_WEAPONS).filter((w) => w.view.modelScale || w.view.modelScale3p);
+    expect(scaled.length).toBeGreaterThan(0);
+    for (const w of scaled) expect(w.kind === 'melee' || !!w.guard, w.id).toBe(true);
     expect(src('packages/client/src/game/pickupVisuals.ts')).toMatch(/scaleWeaponModel\(model, getWeapon\(fx\.weapon\)\)/);
     const view = src('packages/client/src/game/view.ts');
     expect(view).toMatch(/scaleWeaponModel\(model, getWeapon\('core\.spear'\)\)/);

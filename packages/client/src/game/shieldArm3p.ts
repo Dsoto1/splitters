@@ -1,5 +1,8 @@
-import { Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
-import { SHIELD_HOLD_3P, palmOnGrip, solveArm, type Arm, type ShieldArm3p, type SkeletonSpace } from './characterAnimator.ts';
+import { Matrix, Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
+import { SHIELD_HOLD_3P, gripHand, gunAxes, knuckleLine, palmOnGrip, palmWorld, solveArm, turnHand, type Arm, type ShieldArm3p, type SkeletonSpace } from './characterAnimator.ts';
+import { meleeFist } from './meleeFist.ts';
+// (Character Select takes the weapons' draw-time scale from here, with the holds: docs/LOADING.md.)
+export { scaleWeaponModel } from './weaponScale.ts';
 import { armReach } from './torsoSurface.ts';
 
 // The shield arm's and the melee holds' third-person parts (characterAnimator ShieldArm3p): the match's view installs
@@ -91,6 +94,52 @@ export const SHIELD_ARM_3P: ShieldArm3p = {
     const lo = SHIELD_HOLD_3P;
     const hi = SHIELD_RAISED_3P;
     return { ahead: lo.ahead + (hi.ahead - lo.ahead) * r, down: lo.down + (hi.down - lo.down) * r, out: lo.out + (hi.out - lo.out) * r, turn: lo.turn + (hi.turn - lo.turn) * r };
+  },
+  melee(space, r, l, rAt, lAt, grip, facing, scale, ik, shield, edgeY) {
+    // A one-handed blade or axe in the right hand at the side, blade up; a spear (a hold with a `support`) two-handed
+    // and low, the left hand forward on the shaft. Beside a shield the shield arm is the left: the blade lower, the
+    // spear one-handed.
+    const spear = !!grip.support;
+    const kind = spear ? (shield ? 'spearShield' : 'spear') : shield ? 'bladeShield' : 'blade';
+    // The hand turned onto the weapon's grip first (as on a gun's, from where the guard puts the weapon), then the arm
+    // solved to it: the fist round the handle, not the clip's gun hand beside it. A blade's edge faces the front
+    // (guardPlace), its edge along the model's y or x as measured when taken (edgeY).
+    if (ik > 0) {
+      const at = this.guard(space, r, rAt, grip.grip, facing, scale, 0, kind, edgeY);
+      const m = Matrix.FromQuaternionToRef(at.rot, new Matrix());
+      gripHand(space, r, m, 'grip', ik);
+      // A one-handed blade or axe in a fist round its handle, as in first person (meleeFist; owner, 2026-12-04: the
+      // gun hand's turn bent the wrist under a blade standing up): palm in, thumb up the handle, the wrist straight.
+      if (!spear) {
+        const f = this.fist(m, edgeY);
+        turnHand(space, r, f.fingers, f.palm, ik);
+      }
+    }
+    const gripped = this.guard(space, r, rAt, grip.grip, facing, scale, ik, kind, edgeY);
+    // The handle in the middle of the hand as solved (as a pistol's grip: the arm may stop short of the guard's place).
+    if (ik > 0) gripped.pos = palmWorld(r).add(knuckleLine(r)).subtract(new Vector3(grip.grip[0], grip.grip[1], grip.grip[2]).scale(scale).applyRotationQuaternion(gripped.rot));
+    if (!spear && !shield) this.rest(space, l, lAt, facing, scale, ik);
+    return { gripped, support: spear && !shield };
+  },
+  edgeY(weapon) {
+    // Its meshes' corners in the weapon's own frame (at its own scale), however the hand has turned it: third person
+    // turns a blade's edge to the front (guardPlace), and an edge along y (an axe's head, the Scimitar) keeps its turn.
+    const into = weapon.computeWorldMatrix(true).clone().invert().multiply(Matrix.Scaling(weapon.scaling.x, weapon.scaling.y, weapon.scaling.z));
+    const min = new Vector3(Infinity, Infinity, Infinity);
+    const max = min.scale(-1);
+    for (const m of weapon.getChildMeshes()) {
+      const to = m.computeWorldMatrix(true).multiply(into);
+      for (const v of m.getBoundingInfo().boundingBox.vectors) {
+        const p = Vector3.TransformCoordinates(v, to);
+        min.minimizeInPlace(p);
+        max.maximizeInPlace(p);
+      }
+    }
+    return max.y - min.y > max.x - min.x;
+  },
+  fist(weapon, edgeY) {
+    // (Here, loaded with the holds, not in the menu's first JS: docs/LOADING.md.)
+    return meleeFist(gunAxes(weapon), edgeY ? { edge: 'y' } : {});
   },
   guard(space, arm, shoulder, grip, facing, scale, ik, kind, edgeY = false) {
     // The right arm bent at the side, the weapon held from there. Swings let go of the hold (the ik) and play their clip.

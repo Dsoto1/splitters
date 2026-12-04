@@ -5,11 +5,17 @@
  * The poses on real bodies are checked in pictures (docs/pictures/melee-holds-*.jpg).
  */
 import { readFileSync } from 'node:fs';
+import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
+import { Scene } from '@babylonjs/core/scene';
+import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
+import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder';
 import { describe, expect, it } from 'vitest';
-import { Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
+import { Matrix, Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { CORE_LOOKS, CORE_WEAPONS, type WeaponDefinition } from '@tiletrigger/shared';
 import { thematicLoadout } from '@tiletrigger/shared/characterLoadouts';
-import { BLADE_GUARD_3P, BLADE_READY_3P, FREE_ARM_3P, SPEAR_GUARD_3P, SPEAR_SHIELD_3P, guardPlace, type MeleeGuard } from '../src/game/shieldArm3p.ts';
+import { BLADE_GUARD_3P, BLADE_READY_3P, FREE_ARM_3P, SHIELD_ARM_3P, SPEAR_GUARD_3P, SPEAR_SHIELD_3P, guardPlace, type MeleeGuard } from '../src/game/shieldArm3p.ts';
+import { gunAxes } from '../src/game/characterAnimator.ts';
+import { meleeFist } from '../src/game/meleeFist.ts';
 import { firstPersonHold, isLongMelee } from '../src/game/meleeView.ts';
 
 const root = new URL('../../../', import.meta.url);
@@ -83,8 +89,31 @@ describe('melee guards in third person and Character Select', () => {
     // The blade's direction is the same turned or not (a turn about its length).
     expect(new Vector3(0, 0, 1).applyRotationQuaternion(rot).subtract(along).length()).toBeLessThan(1e-6);
     // The third-person hand closes as a fist round a one-handed handle (meleeFist), as in first person.
-    const anim = readFileSync(new URL('packages/client/src/game/characterAnimator.ts', root), 'utf8');
-    expect(anim).toMatch(/meleeFist\(gunAxes\(m\)/);
+    // Which way the edge runs, measured in the blade's own frame however the hand has turned and scaled it.
+    const scene = new Scene(new NullEngine());
+    for (const [w, h, edgeY] of [[0.06, 0.008, false], [0.008, 0.2, true]] as const) {
+      const hand = new TransformNode('hand', scene);
+      hand.rotation.set(0.7, -1.2, 0.4);
+      hand.position.set(1, 2, 3);
+      const weapon = new TransformNode('w', scene);
+      weapon.parent = hand;
+      weapon.rotationQuaternion = Quaternion.RotationYawPitchRoll(0.3, 1.1, Math.PI / 2);
+      weapon.scaling.set(1.2, 1.2, 1.2);
+      const blade = CreateBox('blade', { width: w, height: h, depth: 0.7 }, scene);
+      blade.parent = weapon;
+      expect(SHIELD_ARM_3P.edgeY(weapon)).toBe(edgeY);
+    }
+    scene.getEngine().dispose();
+    // (The fist comes from the holds' module, loaded on demand: kept out of the menu's first JS, docs/LOADING.md.)
+    const holds = readFileSync(new URL('packages/client/src/game/shieldArm3p.ts', root), 'utf8');
+    expect(holds).toMatch(/const f = this\.fist\(m, edgeY\);\n\s*turnHand\(/);
+    expect(readFileSync(new URL('packages/client/src/game/characterAnimator.ts', root), 'utf8')).toMatch(/shieldArm3p\.melee\(/);
+    const m = Matrix.Compose(Vector3.One(), rot, Vector3.Zero());
+    for (const edgeY of [false, true]) {
+      const f = SHIELD_ARM_3P.fist(m, edgeY);
+      const want = meleeFist(gunAxes(m), edgeY ? { edge: 'y' } : {});
+      for (const k of ['fingers', 'palm', 'thumb'] as const) expect(f[k].subtract(want[k]).length()).toBeLessThan(1e-9);
+    }
   });
 
   it('hold the spear low, the point forward and a little up; beside a shield, upright in the right hand', () => {

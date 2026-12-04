@@ -784,23 +784,17 @@ export class CharacterAnimator {
     }
   }
 
-  /** Carry a weapon model, held as `grip` describes (null to empty the hands). */
-  /** Whether the held one-handed blade's edge runs along its model's y (hold measures it). */
-  private bladeEdgeY = false;
+  /** Whether the held one-handed blade's edge runs along its model's y (measured once, by its first melee hold). */
+  private bladeEdgeY: boolean | null = null;
 
+  /** Carry a weapon model, held as `grip` describes (null to empty the hands). */
   hold(weapon: TransformNode | null, grip: WeaponHold | null = null): void {
     this.weapon?.dispose();
     // (A new weapon in hand: a pair's second gun goes with the first; the view gives a new pair its own.)
     this.holdPair(null);
     this.weapon = weapon;
     this.grip = weapon ? grip : null;
-    // Which way a one-handed blade's edge runs (meleeView edgeAlongY: wider in y than in x), measured as it comes, still
-    // in its own frame (third person turns its edge to the front: shieldArm3p guardPlace).
-    this.bladeEdgeY = false;
-    if (weapon && grip?.style === 'melee' && !grip.support && !weapon.parent) {
-      const { min, max } = weapon.getHierarchyBoundingVectors(true);
-      this.bladeEdgeY = max.y - min.y > max.x - min.x;
-    }
+    this.bladeEdgeY = null;
     this.external = null;
     this.stowFreeArm(false);
     this.inHand.valid = false;
@@ -2429,28 +2423,10 @@ export class CharacterAnimator {
       // hand forward on the shaft. Beside a shield the shield arm is the left: the blade lower, the spear one-handed.
       // Carried, not aimed: the body's facing with only a little of the aim's pitch.
       const facing = rootRot.multiply(Quaternion.RotationAxis(Vector3.Up(), this.aimYaw)).multiply(Quaternion.RotationAxis(Vector3.Right(), -this.pitch * 0.3));
-      const spear = !!grip.support;
-      const kind = spear ? (this.shield ? 'spearShield' : 'spear') : this.shield ? 'bladeShield' : 'blade';
-      // The hand turned onto the weapon's grip first (as on a gun's, from where the guard puts the weapon), then the arm
-      // solved to it: the fist round the handle, not the clip's gun hand beside it.
-      // A blade's edge faces the front (guardPlace), its edge along the model's y or x as measured when taken (edgeY).
-      const edgeY = this.bladeEdgeY;
-      if (this.ik > 0) {
-        const at = shieldArm3p.guard(space, arms.r, pos(arms.r.upper), grip.grip, facing, scale, 0, kind, edgeY);
-        const m = Matrix.FromQuaternionToRef(at.rot, new Matrix());
-        gripHand(space, arms.r, m, 'grip', this.ik);
-        // A one-handed blade or axe in a fist round its handle, as in first person (meleeFist; owner, 2026-12-04: the
-        // gun hand's turn bent the wrist under a blade standing up): palm in, thumb up the handle, the wrist straight.
-        if (!spear) {
-          const f = meleeFist(gunAxes(m), { ...(edgeY ? { edge: 'y' as const } : {}) });
-          turnHand(space, arms.r, f.fingers, f.palm, this.ik);
-        }
-      }
-      gripped = shieldArm3p.guard(space, arms.r, pos(arms.r.upper), grip.grip, facing, scale, this.ik, kind, edgeY);
-      // The handle in the middle of the hand as solved (as a pistol's grip: the arm may stop short of the guard's place).
-      if (this.ik > 0) gripped.pos = palmWorld(arms.r).add(knuckleLine(arms.r)).subtract(new Vector3(grip.grip[0], grip.grip[1], grip.grip[2]).scale(scale).applyRotationQuaternion(gripped.rot));
-      if (!spear || this.shield) support = undefined;
-      if (!spear && !this.shield) shieldArm3p.rest(space, arms.l, pos(arms.l.upper), facing, scale, this.ik);
+      // (The hold itself in shieldArm3p, loaded with the holds: kept out of the menu's first JS, docs/LOADING.md.)
+      const held = shieldArm3p.melee(space, arms.r, arms.l, pos(arms.r.upper), pos(arms.l.upper), grip, facing, scale, this.ik, !!this.shield, (this.bladeEdgeY ??= !!this.weapon && shieldArm3p.edgeY(this.weapon)));
+      gripped = held.gripped;
+      if (!held.support) support = undefined;
     } else if (grip.style === 'long' && grip.shoulder) {
       const shoulder = pos(arms.r.upper);
       const inward = pos(this.spine[this.spine.length - 1]!).subtract(shoulder);
@@ -2550,7 +2526,7 @@ export class CharacterAnimator {
       if (grip.style === 'long') pointThumb(space, arms.r, gunDir(gunAxes(Matrix.FromQuaternionToRef(gripped.rot, new Matrix())), LONG_THUMB), w);
       // A one-handed blade's fist: the thumb over the front of the fingers (meleeFist), as in first person.
       else if (grip.style === 'melee' && !grip.support && shieldArm3p && !this.weapon2)
-        pointThumb(space, arms.r, meleeFist(gunAxes(Matrix.FromQuaternionToRef(gripped.rot, new Matrix())), this.bladeEdgeY ? { edge: 'y' } : {}).thumb, w);
+        pointThumb(space, arms.r, shieldArm3p.fist(Matrix.FromQuaternionToRef(gripped.rot, new Matrix()), !!this.bladeEdgeY).thumb, w);
       if (support) {
         // A long gun's support palm lies on the handguard's underside (measured off the gun below its support point),
         // the hand half its thickness below it, fingers up round the guard.
@@ -3303,7 +3279,7 @@ function palmSideWorld(arm: Arm): Vector3 {
  * grip is set by it (see gripPlaced). A measured hand's middle is its skin's (skinHandFrame `centre`: its finger
  * joints needn't lie where its skin does), the rig's its middle knuckle.
  */
-function knuckleLine(arm: Arm): Vector3 {
+export function knuckleLine(arm: Arm): Vector3 {
   const { along, palm } = handAxes(arm);
   const across = Vector3.Cross(palm, along);
   if (across.lengthSquared() < 1e-10) return Vector3.Zero();
@@ -3358,6 +3334,16 @@ export interface ShieldArm3p {
   guard(space: SkeletonSpace, arm: Arm, shoulder: Vector3, grip: ModelPoint, facing: Quaternion, scale: number, ik: number, kind: MeleeGuardKind, edgeY?: boolean): { pos: Vector3; rot: Quaternion };
   /** The free left arm beside a one-handed blade with no shield: down by the side (from its `shoulder`). */
   rest(space: SkeletonSpace, arm: Arm, shoulder: Vector3, facing: Quaternion, scale: number, ik: number): void;
+  /** A one-handed blade's fist round its handle (meleeFist) for the weapon's world matrix; `edgeY`: its edge along y. */
+  fist(weapon: Matrix, edgeY: boolean): { fingers: Vector3; palm: Vector3; thumb: Vector3 };
+  /** Whether a held blade's edge runs along its model's y (meleeView edgeAlongY: wider in y than in x, in its own frame). */
+  edgeY(weapon: TransformNode): boolean;
+  /**
+   * A melee weapon held in its guard (owner 2026-11-30, "Melee weapons held like guns"): the right arm `r` posed to it
+   * (and, for a blade with no shield, the free left arm `l` at rest), from the shoulders `rAt` and `lAt`; `shield`: one
+   * worn. Returns where the weapon goes and whether the hold keeps its support hand (a spear's, with no shield).
+   */
+  melee(space: SkeletonSpace, r: Arm, l: Arm, rAt: Vector3, lAt: Vector3, grip: WeaponHold, facing: Quaternion, scale: number, ik: number, shield: boolean, edgeY: boolean): { gripped: { pos: Vector3; rot: Quaternion }; support: boolean };
 }
 /** Which melee guard (ShieldArm3p.guard). */
 export type MeleeGuardKind = 'blade' | 'bladeShield' | 'spear' | 'spearShield';
@@ -3367,7 +3353,7 @@ export function useShieldArm3p(parts: ShieldArm3p): void {
 }
 
 /** A gun's axes in the world (left-handed): up, ahead along the barrel, and its right, whether or not its node is mirrored. */
-function gunAxes(weapon: Matrix): { up: Vector3; ahead: Vector3; right: Vector3 } {
+export function gunAxes(weapon: Matrix): { up: Vector3; ahead: Vector3; right: Vector3 } {
   const up = Vector3.TransformNormal(new Vector3(0, 1, 0), weapon).normalize();
   const ahead = Vector3.TransformNormal(new Vector3(0, 0, 1), weapon).normalize();
   const right = Vector3.Cross(up, ahead).normalize();
@@ -3375,7 +3361,7 @@ function gunAxes(weapon: Matrix): { up: Vector3; ahead: Vector3; right: Vector3 
 }
 
 /** Turn a hand (in the skeleton's space, blended by `weight`) so its fingers run along `fingers` and its palm faces `palm` (world). */
-function turnHand(space: SkeletonSpace, arm: Arm, fingers: Vector3, palm: Vector3, weight: number): void {
+export function turnHand(space: SkeletonSpace, arm: Arm, fingers: Vector3, palm: Vector3, weight: number): void {
   const now = handAxes(arm);
   if (now.palm.lengthSquared() < 1e-8) return;
   freshWorld(arm.hand);
@@ -3396,7 +3382,7 @@ function turnHand(space: SkeletonSpace, arm: Arm, fingers: Vector3, palm: Vector
  * under and to the left of it, palm up and in, fingers round the front of the shooting hand. A rig's own hand
  * keeps the clip's hold, which was made for it, unless `rigHands` (first person). `weapon`: the gun's world matrix.
  */
-function gripHand(space: SkeletonSpace, arm: Arm, weapon: Matrix, role: 'grip' | 'support' | 'cup', weight: number, rigHands = false): void {
+export function gripHand(space: SkeletonSpace, arm: Arm, weapon: Matrix, role: 'grip' | 'support' | 'cup', weight: number, rigHands = false): void {
   if ((!arm.frame && !rigHands) || weight <= 0) return;
   const { up, ahead, right } = gunAxes(weapon);
   if (role === 'grip') turnHand(space, arm, ahead.scale(0.9).subtract(up.scale(0.35)), right.scale(-1), weight);
@@ -3418,7 +3404,7 @@ function rollHand(space: SkeletonSpace, arm: Arm, angle: number, weight: number)
 }
 
 /** World position of a hand's palm centre. */
-function palmWorld(arm: Arm): Vector3 {
+export function palmWorld(arm: Arm): Vector3 {
   freshWorld(arm.hand);
   return Vector3.TransformCoordinates(arm.palm, arm.hand.getWorldMatrix());
 }
