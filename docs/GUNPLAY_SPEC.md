@@ -2771,7 +2771,7 @@ Owner's lead, 2026-11-30: "we should allow the player to actually block things (
 | Riot Shield | 90 % | 120° | 0.62 × 1.15 (was 0.56 × 0.95) | the most; slowest (move 0.88) |
 | Space Shield | 80 % | 120° | 0.74 × 0.45 | |
 | Gladiator Shield | 75 % | 120° | 0.73 × 0.73 (was 0.62 × 0.62) | |
-| Zulu Shield | 65 % | 120° | 0.43 × 1.23 (was 0.37 × 1.05) | hide; the least |
+| Zulu Shield | 65 % | 120° | 0.55 × 1.45 (was 0.43 × 1.23, first 0.37 × 1.05) | hide; the least; a real isihlangu (owner, 2026-12-04) |
 
 - **Bots** raise a worn shield when a foe is within 25 m (`SHIELD_RAISE_REACH`, bots/brain.ts) and keep swinging.
 - **Feedback.** A round on a shield sounds and sparks as metal (wood for the Zulu's hide) where it lands, no blood;
@@ -2811,7 +2811,7 @@ blocks stuff such as bullets and explosives, etc. it goes down eventually breaki
   a whole one, as does a pickup (a new weapon is whole).
 - **Larger.** The hit shapes and the drawn models grew together (`guard.size` and `view.modelScale`): the Riot Shield
   0.62 × 1.15 m (carried, it covers the body from the knees, 0.56 m up, to the top of the head), the Gladiator Shield
-  0.73 m across (+18 %), the Zulu Shield 0.43 × 1.23 m (+17 %); the Space Shield (hidden) is unchanged. The shield is a
+  0.73 m across (+18 %), the Zulu Shield 0.43 × 1.23 m (+17 %), then 0.55 × 1.45 m (owner, 2026-12-04: "too small": a real isihlangu is ~1.4–1.5 m tall and ~0.5–0.6 m wide, its top at the chin with its foot on the ground; `modelScale` [1.46, 1.38, 1.38]); the Space Shield (hidden) is unchanged. The shield is a
   hit shape, not a collider: moving through doors and the bots' cover finding (bots/cover.ts, the body's capsule) are
   unchanged. The guard arc is unchanged (120°).
 - **Numbers** (starting values; fun first, GUNPLAY_DIRECTION: a real answer up close that a focused team breaks):

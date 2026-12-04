@@ -1,0 +1,26 @@
+{
+ "list": "steps-15-coverage.json",
+ "commit": "09bf9d0bc",
+ "map": "test_coverage",
+ "base": "f32d425b70.json.br",
+ "changes": {
+  "setPieces": {
+   "added": [
+    "{\"mirror\":false,\"overrides\":{\"options\":{\"rails\":\"metal\"}},\"piece\":\"setpiece.stair_end_bay_tower\",\"rotation\":0,\"x\":-8,\"y\":-53,\"z\":0}"
+   ],
+   "removed": []
+  },
+  "entities": {
+   "added": [
+    "{\"kind\":\"prop\",\"model\":\"kit.window.rose\",\"position\":[-65.39,4.98,-417.4],\"scale\":0.7,\"solid\":true,\"tint\":null,\"variant\":2,\"yaw\":-1.57}"
+   ],
+   "removed": []
+  },
+  "tiles": {
+   "added": [],
+   "removed": []
+  },
+  "terrain": [],
+  "fields": {}
+ }
+}

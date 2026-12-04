@@ -32,6 +32,9 @@ export function atlasManifest(index: AtlasIndex): AtlasManifest {
   return { cell: index.cell, cols: index.cols, atlases: index.atlases, items };
 }
 
+/** A key's picture: a tile preset (the Parts tab, `preset:<tile>`) shows its tile's. */
+const itemOf = (m: AtlasManifest, key: string): AtlasManifest['items'][string] | undefined => m.items[key] ?? (key.startsWith('preset:') ? m.items[`tile:${key.slice(7)}`] : undefined);
+
 export const ATLAS_BASE = `${import.meta.env.BASE_URL}thumbs/`;
 
 export class PaletteAtlas {
@@ -50,14 +53,16 @@ export class PaletteAtlas {
   /** The pack a piece comes from, if the atlas knows it. */
   async pack(key: string): Promise<string | undefined> {
     const m = await this.manifest;
-    const item = m?.items[key];
+    if (!m) return undefined;
+    const item = itemOf(m, key);
     return item && m.atlases[item[0]]?.pack;
   }
 
   /** Paint the piece's picture into `slot` as a sprite from its atlas; false when the atlas hasn't got it. */
   async paint(slot: HTMLElement, key: string): Promise<boolean> {
     const m = await this.manifest;
-    const item = m?.items[key];
+    if (!m) return false;
+    const item = itemOf(m, key);
     const atlas = item && m.atlases[item[0]];
     if (!item || !atlas) return false;
     const url = await this.image(item[0], atlas.file);

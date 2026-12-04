@@ -253,18 +253,24 @@ export class MenuScene {
       const own = thematicLoadout(look);
       const w = getWeapon(own?.[own.length - 1] ?? 'core.rifle');
       const shield = offhandShield(w, (own ?? []).map((id) => getWeapon(id)));
-      const [node, shieldNode] = await Promise.all([
+      const [node, shieldNode, scaleWeaponModel] = await Promise.all([
         w.offhand ? null : this.models.instantiate(w.view.model, `menuHeroRifle_${token}`).catch(() => null),
         shield ? this.models.instantiate(shield.view.model, `menuHeroShield_${token}`).catch(() => null) : null,
         // A melee weapon is held in its guard (a blade up at the side, a spear low in both hands), not in the gun's aim
         // pose; a blade beside a shield low at the side as in a match. The holds load on demand (shieldArm3p.ts: kept out
         // of the menu's first load, docs/LOADING.md).
-        w.kind === 'melee' || shield ? import('../game/shieldArm3p.ts').then((m) => useShieldArm3p(m.SHIELD_ARM_3P)).catch(() => undefined) : null,
+        // The draw-time scale (weaponScale.ts) comes with them: only melee weapons and shields have one (weaponScale's
+        // test keeps it so).
+        w.kind === 'melee' || shield ? import('../game/shieldArm3p.ts').then((m) => (useShieldArm3p(m.SHIELD_ARM_3P), m.scaleWeaponModel)).catch(() => null) : null,
       ]);
       if (token !== this.token) {
         node?.dispose();
         return shieldNode?.dispose();
       }
+      // At the size a match draws them in a hand (view.modelScale, modelScale3p: the shields grown with their hit
+      // shapes, the Spear's shaft a real spear's).
+      if (node) scaleWeaponModel?.(node, w);
+      if (shieldNode && shield) scaleWeaponModel?.(shieldNode, shield);
       if (node) anim.hold(node, w.view.hold);
       if (shieldNode && shield) anim.holdShield(shieldNode, shield.view.hold);
       return this.appear([...ch.meshes, ...(node?.getChildMeshes() ?? []), ...(shieldNode?.getChildMeshes() ?? [])]);
