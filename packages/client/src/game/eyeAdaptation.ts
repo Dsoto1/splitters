@@ -1,7 +1,7 @@
-import type { Camera } from '@babylonjs/core/Cameras/camera';
-import { darkAt, type Vec3 } from '@tiletrigger/shared';
-import { reduceFlashing } from './reduceFlashing.ts';
-import { setWorldExposure } from './dayCycleView.ts';
+import type { Camera } from "@babylonjs/core/Cameras/camera";
+import { darkAt, type Vec3 } from "@tiletrigger/shared";
+import { reduceFlashing } from "./reduceFlashing.ts";
+import { setWorldExposure } from "./dayCycleView.ts";
 
 /**
  * Eye adaptation (Look pass 1; docs/LOOK.md, "Eye adaptation"): the world's exposure eases toward how bright the view
@@ -44,9 +44,14 @@ export const EYE = {
 } as const;
 
 /** The eye's level (log2 brightness) after `dt` s toward `target` (log2). */
-export function adaptLevel(level: number, target: number, dt: number, calm: boolean): number {
+export function adaptLevel(
+  level: number,
+  target: number,
+  dt: number,
+  calm: boolean,
+): number {
   if (!(dt > 0)) return level;
-  const k = calm ? 'calm' : 'full';
+  const k = calm ? "calm" : "full";
   const tau = target > level ? EYE.toBright[k] : EYE.toDark[k];
   let step = (target - level) * (1 - Math.exp(-dt / tau));
   const cap = EYE.maxStops[k] * dt;
@@ -61,7 +66,8 @@ export function adaptLevel(level: number, target: number, dt: number, calm: bool
  * shown brighter than normal (stepping out of a dark room: the room's lift goes as the daylight comes into view).
  */
 export function eyeLift(level: number, view: number, calm: boolean): number {
-  const lift = (l: number) => Math.pow(2, -EYE.compensation * Math.min(0, Math.max(EYE.floor, l)));
+  const lift = (l: number) =>
+    Math.pow(2, -EYE.compensation * Math.min(0, Math.max(EYE.floor, l)));
   const m = Math.min(lift(level), calm ? EYE.lift.calm : EYE.lift.full);
   return calm ? Math.min(m, lift(view)) : m;
 }
@@ -75,16 +81,18 @@ export function viewLevel(samples: readonly number[]): number {
 }
 
 /** A ray's directions across the view (camera space: x right, y up, z ahead), in the order they are cast. */
-const DIRS: readonly (readonly [number, number, number])[] = [
-  [0, 0, 1],
-  [-0.45, 0.2, 1],
-  [0.45, -0.15, 1],
-  [-0.2, -0.3, 1],
-  [0.25, 0.32, 1],
-  [-0.55, -0.1, 1],
-  [0.55, 0.12, 1],
-  [0, 0.45, 1],
-].map(([x, y, z]) => {
+const DIRS: readonly (readonly [number, number, number])[] = (
+  [
+    [0, 0, 1],
+    [-0.45, 0.2, 1],
+    [0.45, -0.15, 1],
+    [-0.2, -0.3, 1],
+    [0.25, 0.32, 1],
+    [-0.55, -0.1, 1],
+    [0.55, 0.12, 1],
+    [0, 0.45, 1],
+  ] as const
+).map(([x, y, z]) => {
   const l = Math.hypot(x, y, z);
   return [x / l, y / l, z / l] as const;
 });
@@ -118,7 +126,9 @@ export class EyeAdaptation {
 
   /** Each frame, before the scene draws. */
   update(now: number, camera: Camera): void {
-    const dt = this.lastAt ? Math.min(0.25, Math.max(0, (now - this.lastAt) / 1000)) : 0;
+    const dt = this.lastAt
+      ? Math.min(0.25, Math.max(0, (now - this.lastAt) / 1000))
+      : 0;
     this.lastAt = now;
     if (!this.enabled) {
       this.show(1);
@@ -129,7 +139,13 @@ export class EyeAdaptation {
     // (The camera's pose this frame: its world matrix is otherwise worked out only as the scene draws.)
     camera.computeWorldMatrix();
     const at = camera.globalPosition;
-    const jumped = this.lastPos !== null && Math.hypot(at.x - this.lastPos.x, at.y - this.lastPos.y, at.z - this.lastPos.z) > EYE.jump;
+    const jumped =
+      this.lastPos !== null &&
+      Math.hypot(
+        at.x - this.lastPos.x,
+        at.y - this.lastPos.y,
+        at.z - this.lastPos.z,
+      ) > EYE.jump;
     this.lastPos = { x: at.x, y: at.y, z: at.z };
     if (jumped) for (let i = 0; i < EYE.rays; i++) this.cast(camera);
     else for (let i = 0; i < this.perFrame; i++) this.cast(camera);
@@ -140,12 +156,21 @@ export class EyeAdaptation {
       this.first = false;
       this.level = this.view = target;
     }
-    if (dt > 0) this.view += (target - this.view) * (1 - Math.exp(-dt / EYE.viewSmooth));
+    if (dt > 0)
+      this.view += (target - this.view) * (1 - Math.exp(-dt / EYE.viewSmooth));
     const calm = this.world.calm();
     this.level = adaptLevel(this.level, this.view, dt, calm);
     // (With Reduce flashing on, the cap reads the view as the rays see it now, not smoothed: daylight coming into view
     // takes the lift away as it comes.)
-    this.show(this.first ? 1 : eyeLift(this.level, calm ? Math.max(this.view, target) : this.view, calm));
+    this.show(
+      this.first
+        ? 1
+        : eyeLift(
+            this.level,
+            calm ? Math.max(this.view, target) : this.view,
+            calm,
+          ),
+    );
   }
 
   /** Tests and the pictures: adapted to the view at once (the next frame's rays all cast). */
@@ -161,7 +186,11 @@ export class EyeAdaptation {
     const m = camera.getWorldMatrix().m;
     const [x, y, z] = DIRS[this.ray++ % DIRS.length]!;
     // Camera space to the world (Babylon's left-handed camera: its world matrix's rows are right, up, ahead).
-    const d = { x: x * m[0]! + y * m[4]! + z * m[8]!, y: x * m[1]! + y * m[5]! + z * m[9]!, z: x * m[2]! + y * m[6]! + z * m[10]! };
+    const d = {
+      x: x * m[0]! + y * m[4]! + z * m[8]!,
+      y: x * m[1]! + y * m[5]! + z * m[9]!,
+      z: x * m[2]! + y * m[6]! + z * m[10]!,
+    };
     const l = Math.hypot(d.x, d.y, d.z) || 1;
     d.x /= l;
     d.y /= l;
@@ -171,29 +200,45 @@ export class EyeAdaptation {
     let bright = 1;
     if (hit) {
       // Just off what it struck, a look straight up: a roof or the floor above makes it a room.
-      const p = { x: from.x + d.x * (hit.dist - 0.15), y: from.y + d.y * (hit.dist - 0.15) + 0.2, z: from.z + d.z * (hit.dist - 0.15) };
-      if (this.world.raycast(p, { x: 0, y: 1, z: 0 }, 40)) bright = EYE.indoor + (1 - EYE.indoor) * Math.min(1, Math.max(0, this.world.dark()));
+      const p = {
+        x: from.x + d.x * (hit.dist - 0.15),
+        y: from.y + d.y * (hit.dist - 0.15) + 0.2,
+        z: from.z + d.z * (hit.dist - 0.15),
+      };
+      if (this.world.raycast(p, { x: 0, y: 1, z: 0 }, 40))
+        bright =
+          EYE.indoor +
+          (1 - EYE.indoor) * Math.min(1, Math.max(0, this.world.dark()));
     }
     this.samples.push(bright);
     if (this.samples.length > EYE.rays) this.samples.shift();
   }
 
   private show(lift: number): void {
-    if (Math.abs(lift - this.lift) < 1e-4 && !(lift === 1 && this.lift !== 1)) return;
+    if (Math.abs(lift - this.lift) < 1e-4 && !(lift === 1 && this.lift !== 1))
+      return;
     this.lift = lift;
-    setWorldExposure(this.ip, 'eye', lift);
+    setWorldExposure(this.ip, "eye", lift);
   }
 
   dispose(): void {
-    setWorldExposure(this.ip, 'eye', 1);
+    setWorldExposure(this.ip, "eye", 1);
   }
 }
 
 /** The game view's parts the eye reads (view.ts makes it on its first frame with a physics world). */
 export function eyeFor(
   ip: { exposure: number },
-  world: () => { raycast(from: Vec3, dir: Vec3, max: number): { dist: number } | null } | null,
-  time: () => { cycle: { lookHours: number } | null; backdrop: { sun: { night: number } | null; sky: { id: string } | null } | null },
+  world: () => {
+    raycast(from: Vec3, dir: Vec3, max: number): { dist: number } | null;
+  } | null,
+  time: () => {
+    cycle: { lookHours: number } | null;
+    backdrop: {
+      sun: { night: number } | null;
+      sky: { id: string } | null;
+    } | null;
+  },
   quality: string,
 ): EyeAdaptation {
   return new EyeAdaptation(
@@ -203,10 +248,12 @@ export function eyeFor(
       // The day cycle's dark, else the fixed time's (night 1), else the sky's.
       dark: () => {
         const { cycle, backdrop } = time();
-        return cycle ? darkAt(cycle.lookHours) : (backdrop?.sun?.night ?? (backdrop?.sky?.id === 'night' ? 1 : 0));
+        return cycle
+          ? darkAt(cycle.lookHours)
+          : (backdrop?.sun?.night ?? (backdrop?.sky?.id === "night" ? 1 : 0));
       },
       calm: reduceFlashing,
     },
-    quality === 'low' ? 1 : 2,
+    quality === "low" ? 1 : 2,
   );
 }
