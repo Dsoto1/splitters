@@ -249,6 +249,7 @@ describe('the riot shield planted as cover', () => {
   it('a bot carrying it plants it in a fight at range with no cover about, and hides behind it', () => {
     let planted = 0;
     let near = 0;
+    let stood = 0;
     for (let s = 0; s < 4 && !planted; s++) {
       const match = new Match(yard(), { ...rules, friendlyFire: 'off' });
       const me = match.addHuman('me')!;
@@ -281,6 +282,8 @@ describe('the riot shield planted as cover', () => {
             match.queueInputs(me.slot, [{ seq: ++seq, forward: 0, right: 0, yaw: Math.PI / 2, pitch: 0, buttons: 0 }]);
             match.step();
             bot.health = 100;
+            // Behind its own shield's middle it hides standing (CoverSpot.stand).
+            if ((bot as unknown as { bot?: { cover?: { stand?: boolean } | null } }).bot?.cover?.stand) stood++;
           }
           if (Math.hypot(bot.move.pos.x - cv.pos.x, bot.move.pos.z - cv.pos.z) < 2) near++;
         }
@@ -289,5 +292,6 @@ describe('the riot shield planted as cover', () => {
     }
     expect(planted).toBeGreaterThan(0);
     expect(near).toBeGreaterThan(0);
+    expect(stood).toBeGreaterThan(0);
   });
 });

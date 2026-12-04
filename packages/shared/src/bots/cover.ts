@@ -20,6 +20,8 @@ export interface CoverSpot {
   peek: -1 | 0 | 1;
   /** Threat it was chosen against. */
   threat: Vec3;
+  /** Hide standing (behind your own planted shield's tall middle); otherwise a bot hides crouched. */
+  stand?: boolean;
 }
 
 export interface CoverQuery {

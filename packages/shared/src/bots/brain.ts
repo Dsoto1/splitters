@@ -3464,7 +3464,7 @@ export class BotBrain {
     if (this.peekPhase === 'hide' || reloading || empty) {
       // Hidden: crouch behind low cover (it hides a crouched body); behind tall cover (it hides a standing one: the
       // spot was judged so) stand.
-      return { moveYaw: d > 0.35 ? this.followPathTo(view, c.pos, false) : null, sprint: false, stance: c.low ? 1 : 0, moveScale: 0.5, shoot: false };
+      return { moveYaw: d > 0.35 ? this.followPathTo(view, c.pos, false) : null, sprint: false, stance: c.stand ? 0 : 1, moveScale: 0.5, shoot: false };
     }
     // Peek.
     if (c.low) return { moveYaw: null, sprint: false, stance: sniping ? 1 : 0, moveScale: 1, shoot: true };
@@ -4226,7 +4226,7 @@ export class BotBrain {
       if (this.plantThreat) {
         const pos = { ...view.self.pos };
         const spot = assessSpot(view.physics, pos, this.plantThreat, view.self.size ?? 1);
-        this.cover = { pos, low: spot?.low ?? true, peek: spot?.peek ?? 0, threat: this.plantThreat };
+        this.cover = { pos, low: spot?.low ?? true, peek: spot?.peek ?? 0, threat: this.plantThreat, stand: spot ? !spot.low : false };
       }
       if (this.cover) {
         this.peekPhase = 'hide';

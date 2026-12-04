@@ -2805,7 +2805,8 @@ Owner's lead, 2026-11-30: "we should allow the player to actually block things (
   says "Take back your Riot Shield"; it goes without breaking (the `plant` event, `on` 0).
 - **Bots.** Cover finding is physics-based (bots/cover.ts `assessSpot`), so the parts sort themselves: behind the middle
   a spot is tall cover (standing hidden, a side to step out to), behind a wing low cover (crouched hidden, standing sees
-  over). Hiding, a bot now stands behind tall cover and crouches behind low cover (it crouched behind both before).
+  over). Hiding behind its own planted shield's middle a bot stands (`CoverSpot.stand`); behind any other cover it
+  crouches as before (standing behind all tall cover kept bots out of Fort Wars' flag runs, forts.test.ts).
   A bot carrying a shield that wants cover at more than 8 m (`PLANT_MIN_RANGE`) and finds none brings it up and plants
   it facing the threat, then takes the spot it planted from, judged the same way (`plantStep`). Bots never take one back.
 - **Network:** the cover row gains its kind and planter (docs/MULTIPLAYER_PROTOCOL.md section 33).
