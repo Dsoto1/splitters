@@ -31,8 +31,8 @@ describe('weapon model scale', () => {
 
   it('Character Select, a pickup, a thrown spear and others\' hands draw weapons at that scale', () => {
     const menu = src('packages/client/src/frontend/menuScene.ts');
-    expect(menu).toMatch(/scaleWeaponModel\(node, w\)/);
-    expect(menu).toMatch(/scaleWeaponModel\(shieldNode, shield\)/);
+    expect(menu).toMatch(/scaleWeaponModel\?\.\(node, w\)/);
+    expect(menu).toMatch(/scaleWeaponModel\?\.\(shieldNode, shield\)/);
     // (On demand there: not in the menu's first JS, whose gzip budget it tipped over; docs/LOADING.md.)
     expect(menu).not.toMatch(/^import .*weaponScale/m);
     expect(menu).toMatch(/import\('\.\.\/game\/shieldArm3p\.ts'\)[^\n]*m\.scaleWeaponModel/);

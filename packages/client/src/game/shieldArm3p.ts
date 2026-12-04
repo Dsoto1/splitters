@@ -1,5 +1,6 @@
 import { Matrix, Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { SHIELD_HOLD_3P, gripHand, gunAxes, knuckleLine, palmOnGrip, palmWorld, solveArm, turnHand, type Arm, type ShieldArm3p, type SkeletonSpace } from './characterAnimator.ts';
+import type { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { meleeFist } from './meleeFist.ts';
 // (Character Select takes the weapons' draw-time scale from here, with the holds: docs/LOADING.md.)
 export { scaleWeaponModel } from './weaponScale.ts';
@@ -89,18 +90,26 @@ function edgeForward(rot: Quaternion, ahead: Vector3, right: Vector3, edgeY: boo
   return best;
 }
 
+/** Which way each held blade's edge runs (SHIELD_ARM_3P.edgeY), measured once per model. */
+const edgeYOf = new WeakMap<TransformNode, boolean>();
+
 export const SHIELD_ARM_3P: ShieldArm3p = {
   raised(r) {
     const lo = SHIELD_HOLD_3P;
     const hi = SHIELD_RAISED_3P;
     return { ahead: lo.ahead + (hi.ahead - lo.ahead) * r, down: lo.down + (hi.down - lo.down) * r, out: lo.out + (hi.out - lo.out) * r, turn: lo.turn + (hi.turn - lo.turn) * r };
   },
-  melee(space, r, l, rAt, lAt, grip, facing, scale, ik, shield, edgeY) {
+  melee(space, r, l, rAt, lAt, grip, facing, scale, ik, shield, weapon) {
     // A one-handed blade or axe in the right hand at the side, blade up; a spear (a hold with a `support`) two-handed
     // and low, the left hand forward on the shaft. Beside a shield the shield arm is the left: the blade lower, the
     // spear one-handed.
     const spear = !!grip.support;
     const kind = spear ? (shield ? 'spearShield' : 'spear') : shield ? 'bladeShield' : 'blade';
+    let edgeY = false;
+    if (weapon) {
+      edgeY = edgeYOf.get(weapon) ?? this.edgeY(weapon);
+      edgeYOf.set(weapon, edgeY);
+    }
     // The hand turned onto the weapon's grip first (as on a gun's, from where the guard puts the weapon), then the arm
     // solved to it: the fist round the handle, not the clip's gun hand beside it. A blade's edge faces the front
     // (guardPlace), its edge along the model's y or x as measured when taken (edgeY).
@@ -119,7 +128,7 @@ export const SHIELD_ARM_3P: ShieldArm3p = {
     // The handle in the middle of the hand as solved (as a pistol's grip: the arm may stop short of the guard's place).
     if (ik > 0) gripped.pos = palmWorld(r).add(knuckleLine(r)).subtract(new Vector3(grip.grip[0], grip.grip[1], grip.grip[2]).scale(scale).applyRotationQuaternion(gripped.rot));
     if (!spear && !shield) this.rest(space, l, lAt, facing, scale, ik);
-    return { gripped, support: spear && !shield };
+    return { gripped, support: spear && !shield, ...(spear ? {} : { thumb: this.fist(Matrix.FromQuaternionToRef(gripped.rot, new Matrix()), edgeY).thumb }) };
   },
   edgeY(weapon) {
     // Its meshes' corners in the weapon's own frame (at its own scale), however the hand has turned it: third person

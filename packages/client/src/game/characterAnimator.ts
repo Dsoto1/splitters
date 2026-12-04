@@ -784,9 +784,6 @@ export class CharacterAnimator {
     }
   }
 
-  /** Whether the held one-handed blade's edge runs along its model's y (measured once, by its first melee hold). */
-  private bladeEdgeY: boolean | null = null;
-
   /** Carry a weapon model, held as `grip` describes (null to empty the hands). */
   hold(weapon: TransformNode | null, grip: WeaponHold | null = null): void {
     this.weapon?.dispose();
@@ -794,7 +791,6 @@ export class CharacterAnimator {
     this.holdPair(null);
     this.weapon = weapon;
     this.grip = weapon ? grip : null;
-    this.bladeEdgeY = null;
     this.external = null;
     this.stowFreeArm(false);
     this.inHand.valid = false;
@@ -2390,6 +2386,8 @@ export class CharacterAnimator {
     // Where the weapon goes when gripped (world space).
     let gripped: { pos: Vector3; rot: Quaternion } | null = null;
     let support = grip.support;
+    /** A one-handed blade's thumb (shieldArm3p.melee), pointed once the fingers have curled. */
+    let thumb: Vector3 | undefined;
     // A long gun's handguard underside under the support hand (model y), when the gun's model was measured.
     let guardY: number | null = null;
     if (grip.style === 'pistol') {
@@ -2424,8 +2422,8 @@ export class CharacterAnimator {
       // Carried, not aimed: the body's facing with only a little of the aim's pitch.
       const facing = rootRot.multiply(Quaternion.RotationAxis(Vector3.Up(), this.aimYaw)).multiply(Quaternion.RotationAxis(Vector3.Right(), -this.pitch * 0.3));
       // (The hold itself in shieldArm3p, loaded with the holds: kept out of the menu's first JS, docs/LOADING.md.)
-      const held = shieldArm3p.melee(space, arms.r, arms.l, pos(arms.r.upper), pos(arms.l.upper), grip, facing, scale, this.ik, !!this.shield, (this.bladeEdgeY ??= !!this.weapon && shieldArm3p.edgeY(this.weapon)));
-      gripped = held.gripped;
+      const held = shieldArm3p.melee(space, arms.r, arms.l, pos(arms.r.upper), pos(arms.l.upper), grip, facing, scale, this.ik, !!this.shield, this.weapon);
+      ({ gripped, thumb } = held);
       if (!held.support) support = undefined;
     } else if (grip.style === 'long' && grip.shoulder) {
       const shoulder = pos(arms.r.upper);
@@ -2525,8 +2523,7 @@ export class CharacterAnimator {
       // thumbs-up beside the gun).
       if (grip.style === 'long') pointThumb(space, arms.r, gunDir(gunAxes(Matrix.FromQuaternionToRef(gripped.rot, new Matrix())), LONG_THUMB), w);
       // A one-handed blade's fist: the thumb over the front of the fingers (meleeFist), as in first person.
-      else if (grip.style === 'melee' && !grip.support && shieldArm3p && !this.weapon2)
-        pointThumb(space, arms.r, shieldArm3p.fist(Matrix.FromQuaternionToRef(gripped.rot, new Matrix()), !!this.bladeEdgeY).thumb, w);
+      else if (thumb) pointThumb(space, arms.r, thumb, w);
       if (support) {
         // A long gun's support palm lies on the handguard's underside (measured off the gun below its support point),
         // the hand half its thickness below it, fingers up round the guard.
@@ -3341,9 +3338,10 @@ export interface ShieldArm3p {
   /**
    * A melee weapon held in its guard (owner 2026-11-30, "Melee weapons held like guns"): the right arm `r` posed to it
    * (and, for a blade with no shield, the free left arm `l` at rest), from the shoulders `rAt` and `lAt`; `shield`: one
-   * worn. Returns where the weapon goes and whether the hold keeps its support hand (a spear's, with no shield).
+   * worn; `weapon`: the model held (which way a blade's edge runs: edgeY, measured once). Returns where the weapon goes, whether the hold keeps its support hand (a spear's, with no shield), and a
+   * blade's thumb (meleeFist: over the front of the fingers).
    */
-  melee(space: SkeletonSpace, r: Arm, l: Arm, rAt: Vector3, lAt: Vector3, grip: WeaponHold, facing: Quaternion, scale: number, ik: number, shield: boolean, edgeY: boolean): { gripped: { pos: Vector3; rot: Quaternion }; support: boolean };
+  melee(space: SkeletonSpace, r: Arm, l: Arm, rAt: Vector3, lAt: Vector3, grip: WeaponHold, facing: Quaternion, scale: number, ik: number, shield: boolean, weapon: TransformNode | null): { gripped: { pos: Vector3; rot: Quaternion }; support: boolean; thumb?: Vector3 };
 }
 /** Which melee guard (ShieldArm3p.guard). */
 export type MeleeGuardKind = 'blade' | 'bladeShield' | 'spear' | 'spearShield';

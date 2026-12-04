@@ -269,8 +269,8 @@ export class MenuScene {
       }
       // At the size a match draws them in a hand (view.modelScale, modelScale3p: the shields grown with their hit
       // shapes, the Spear's shaft a real spear's).
-      if (node && scaleWeaponModel) scaleWeaponModel(node, w);
-      if (shieldNode && shield && scaleWeaponModel) scaleWeaponModel(shieldNode, shield);
+      if (node) scaleWeaponModel?.(node, w);
+      if (shieldNode && shield) scaleWeaponModel?.(shieldNode, shield);
       if (node) anim.hold(node, w.view.hold);
       if (shieldNode && shield) anim.holdShield(shieldNode, shield.view.hold);
       return this.appear([...ch.meshes, ...(node?.getChildMeshes() ?? []), ...(shieldNode?.getChildMeshes() ?? [])]);
