@@ -17,7 +17,7 @@
  * spiral and ramp drawn straight until phase 2's fitted stairs), and windows unglazed.
  */
 import { SIDE_DIRS, type Side } from '../map/catalog.ts';
-import { edgeSegments } from '../map/edgeShapes.ts';
+import { edgeSegments, edgeTrimBoxes } from '../map/edgeShapes.ts';
 import type { BuildingData, BuildingEdge, BuildingEdgeStyle, BuildingStorey, SetPieceDefinition, SetPiecePart, SetPiecePort } from '../map/schema.ts';
 
 /** A bay's size (m): half a cell. */
@@ -243,6 +243,9 @@ const block = (x: number, y: number, z: number, w: number, h: number, d: number,
   }) as BlockPart;
 
 /** A wall run in plan: along x (`h`) or z (`v`), from a to b along it, its thickness from c0 to c1 across it. */
+/** How far an opening's trim stands out from its wall's faces, at most (m): a wall stopping that near is across it. */
+const TRIM_PROUD = 0.2;
+
 interface Run {
   o: 'h' | 'v';
   a: number;
@@ -251,9 +254,33 @@ interface Run {
   c1: number;
   /** Its opening (none: a plain wall): style, and its middle along the run. */
   opening?: { style: BuildingEdgeStyle; at: number; half: number };
+  /** Where its block is split (the opening's block between, plain blocks either side): its trim would run into a wall across. */
+  split?: [number, number];
   /** Bottom and height (m, from the placement's level). */
   y: number;
   h: number;
+}
+
+/** An opening's trim pieces along its run (frames, the ring as turned): each one's middle and reach either side of it, from the opening's middle. */
+function trimReaches(style: BuildingEdgeStyle, half: number, h: number, wall: number): { mid: number; reach: number }[] {
+  if (style === 'open') return [];
+  // (The pieces as the wall's block draws them: map/blockDoorways.ts, its own thickness.)
+  return edgeTrimBoxes(style, half, h, true, 'all', { wall, bare: true, frames: 'both' }).map((p) => {
+    const t = p.tilt ?? 0;
+    return { mid: (p.u0 + p.u1) / 2, reach: ((p.u1 - p.u0) / 2) * Math.abs(Math.cos(t)) + ((p.y1 - p.y0) / 2) * Math.abs(Math.sin(t)) };
+  });
+}
+
+/**
+ * Where along the stretch a..b (between the faces of the walls across its run) an opening goes: where it is, or moved
+ * just far enough for its trim to stay in the stretch; in the stretch's middle when the stretch is too short for it
+ * (the run's block is then split where its trim meets those walls: below).
+ */
+function fitAlong(o: { style: BuildingEdgeStyle; at: number; half: number }, a: number, b: number, h: number, wall: number): number {
+  if (o.style === 'open') return o.at;
+  let reach = 0;
+  for (const p of trimReaches(o.style, o.half, h, wall)) reach = Math.max(reach, Math.abs(p.mid) + p.reach);
+  return 2 * reach <= b - a ? Math.min(Math.max(o.at, a + reach), b - reach) : (a + b) / 2;
 }
 
 /** Edge styles whose opening is a doorway a door hangs in (a door part is added in it). */
@@ -374,14 +401,54 @@ export function deriveBuilding(b: BuildingData): DerivedBuilding {
     }
     // Plain corners: a wall along z stops where a wall along x is (its ends cut back to that wall's face).
     const hRuns = runs.filter((r) => r.o === 'h');
+    // (Which ends were cut back: each now meets a wall across.)
+    const cut = new Map<Run, { a: boolean; b: boolean }>();
     for (const r of runs) {
       if (r.o !== 'v') continue;
+      const [a0, b0] = [r.a, r.b];
       for (const h of hRuns) {
         // In plan, the h run covers x a..b, z c0..c1; the v run covers x c0..c1, z a..b.
         if (!(h.a < r.c1 - 1e-6 && h.b > r.c0 + 1e-6)) continue;
         if (h.c0 <= r.a + 1e-6 && h.c1 > r.a + 1e-6) r.a = Math.max(r.a, h.c1);
         if (h.c1 >= r.b - 1e-6 && h.c0 < r.b - 1e-6) r.b = Math.min(r.b, h.c0);
       }
+      if (r.a > a0 || r.b < b0) cut.set(r, { a: r.a > a0, b: r.b < b0 });
+    }
+    // An opening moves off any wall across its run, as little as it takes: centred on the bay edge, an arch as wide as
+    // most of the bay ran into that wall (its jamb gone, its ring standing out over the crossing wall's face, the
+    // crossing wall's door trim showing in the opening), and a door by an outline corner put its frame into the wall
+    // round the corner. A wall across is one that meets the run's line (or stops at its face, where the opening's trim
+    // stands out); the opening keeps to the stretch between those walls' faces: as far in as its own pieces reach
+    // (frames, the ring as turned), else in the middle of that stretch.
+    for (const r of runs) {
+      if (!r.opening) continue;
+      let lo = r.a;
+      let hi = r.b;
+      for (const p of runs) {
+        if (p.o === r.o || !(p.a < r.c1 + TRIM_PROUD && p.b > r.c0 - TRIM_PROUD)) continue;
+        if (!(p.c1 > lo + 1e-6 && p.c0 < hi - 1e-6)) continue;
+        if (r.opening.at >= (p.c0 + p.c1) / 2) lo = Math.max(lo, p.c1);
+        else hi = Math.min(hi, p.c0);
+      }
+      if (cut.has(r) || lo > r.a || hi < r.b) {
+        r.opening.at = r3(fitAlong(r.opening, lo, hi, r.h, r.c1 - r.c0));
+      }
+      // Where it still doesn't fit (an arch wider than the stretch between two walls across it), its block stops short
+      // of the trim that would run into a wall across: the run is split there into plain blocks either side, and a
+      // block draws only the trim whose middle is on it (map/blockDoorways.ts), so the ring ends at that wall's face
+      // instead of standing out over it.
+      const ends = cut.get(r);
+      const atLo = lo > r.a || !!ends?.a;
+      const atHi = hi < r.b || !!ends?.b;
+      let cutLo = r.a;
+      let cutHi = r.b;
+      for (const p of trimReaches(r.opening.style, r.opening.half, r.h, r.c1 - r.c0)) {
+        const m = r.opening.at + p.mid;
+        if (atLo && m - p.reach < lo - 1e-3 && m < r.opening.at) cutLo = Math.max(cutLo, Math.min(m + 0.01, r.opening.at));
+        if (atHi && m + p.reach > hi + 1e-3 && m > r.opening.at) cutHi = Math.min(cutHi, Math.max(m - 0.01, r.opening.at));
+      }
+      // (On a 2 mm grid, so the blocks' middles and sizes come out whole millimetres and meet with no seam.)
+      if (cutLo > r.a || cutHi < r.b) r.split = [Math.ceil(cutLo * 500 - 1e-6) / 500, Math.floor(cutHi * 500 + 1e-6) / 500];
     }
     for (const r of runs) {
       const len = r.b - r.a;
@@ -391,9 +458,20 @@ export function deriveBuilding(b: BuildingData): DerivedBuilding {
       const thick = r.c1 - r.c0;
       const [px, pz, w, d] = r.o === 'h' ? [mid, across, len, thick] : [across, mid, thick, len];
       const opening = r.opening;
+      const [s0, s1] = r.split ?? [r.a, r.b];
+      const piece = (u0: number, u1: number, extra: Partial<BlockPart> = {}) => {
+        const m = (u0 + u1) / 2;
+        const [x, z, bw, bd] = r.o === 'h' ? [m, across, u1 - u0, thick] : [across, m, thick, u1 - u0];
+        parts.push(block(x, r.y, z, bw, r.h, bd, 'stone', extra));
+        return m;
+      };
+      if (s0 > r.a + 1e-6) piece(r.a, s0);
+      const m = r.split ? (s0 + s1) / 2 : mid;
       // A block's doorway is laid out along its long side from the block's middle (blockRun): + east for h, + north for v.
-      const doorways = opening ? [{ style: opening.style, at: r3(opening.at - mid), half: opening.half }] : undefined;
-      parts.push(block(px, r.y, pz, w, r.h, d, 'stone', doorways ? { doorways } as Partial<BlockPart> : {}));
+      const doorways = opening ? [{ style: opening.style, at: r3(opening.at - m), half: opening.half }] : undefined;
+      if (r.split) piece(s0, s1, doorways ? { doorways } as Partial<BlockPart> : {});
+      else parts.push(block(px, r.y, pz, w, r.h, d, 'stone', doorways ? { doorways } as Partial<BlockPart> : {}));
+      if (s1 < r.b - 1e-6) piece(s1, r.b);
       if (opening && opening.style in DOOR_LEAF) {
         const [dx, dz] = r.o === 'h' ? [opening.at, across] : [across, opening.at];
         const style = DOOR_LEAF[opening.style];

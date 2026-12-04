@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- **MapMaker redraws only what an edit changed:** a Build tool edit on St. Jasper's is drawn again in about 55 ms (was half a second), and Test starts about two seconds sooner; an arch or door on a wall that meets another wall at a corner no longer runs into it.
 - **Melee weapons are held like melee weapons, not guns:** swords, knives and axes in one hand in a ready guard at the side, blade up, and the spear low in both hands, point forward, in Character Select, third person and first person (in first person a sword stands upright in your right hand at the edge of the view, the spear low in both hands with its head ahead, the Battle Axe in both hands with its head up).
 - **The main menu in three groups: Play, Make, Collect.** Play (Play, Story, Quick Play, Local, Online) first and largest, Make (MapMaker), Collect (Characters, Armory); Options and Profile are icon buttons in the top corner, in view on every window size. Q / E (LB / RB) jump between the groups, O (controller Menu) opens Options.
 - **A sent crash report shows its code** (like `#1d50cff7`): mention it when you tell us about the problem, and we can find that exact report.

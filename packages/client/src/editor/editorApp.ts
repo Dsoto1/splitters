@@ -25,6 +25,8 @@ import {
   isTeamMode,
   levelName,
   loadMap,
+  handPackedFaces,
+  mapAsPlayed,
   mapTeams,
   MOUNT_DEFS,
   NPC_PALETTE,
@@ -1120,13 +1122,25 @@ export class EditorApp {
     const main = this.doc.metadata.supportedModes[0] ?? '';
     const teams = isTeamMode(main) ? (main === 'core.ctf' ? (this.doc.teamSetup?.sizes.slice(0, 2) ?? [4, 4]) : this.doc.teamSetup?.sizes) : undefined;
     const fill = teams ? Math.min(32, teams.reduce((a, b) => a + b, 0)) : botCount + 1;
-    // As played: paths laid into the ground, terrain under the floors (what loadMap gives every match).
-    const played = loadMap(this.doc);
+    // As played: paths laid into the ground, terrain under the floors (what loadMap gives every match). Not loadMap
+    // itself: the checks validated the map after the edit (a map with errors isn't tested) and the match validates it
+    // again as it loads; and without its release block, whose check hashes the whole map (twice once edited): a Test
+    // plays the map as it is. (St. Jasper's: 0.6 s of the Test's start, now 0.2.)
+    const { release: _release, ...metadata } = this.doc.metadata;
+    let played: MapDocument = this.doc;
+    try {
+      played = mapAsPlayed({ ...this.doc, metadata });
+    } catch {
+      // (The match says what is wrong with it.)
+    }
     this.tour.note({ kind: 'test' });
     const nav = perfOn('navhandoff') ? this.checks.prebuilt : null;
     // The navigation check stops while the Test builds its own navmesh and loads (back in MapMaker it runs again).
     this.checks.pause();
-    this.host.startTest({ map: played.ok ? played.map : this.doc, botFill: fill, difficulty, ...(startAt ? { startAt } : {}), nav });
+    // The faces the check's worker worked out for this very map: the match draws from them (facesUpdate.ts).
+    const faces = this.checks.faces;
+    handPackedFaces(faces?.print ?? 0, faces && faces.doc === this.doc ? faces.data : null);
+    this.host.startTest({ map: played, botFill: fill, difficulty, ...(startAt ? { startAt } : {}), nav });
   }
 
   /**

@@ -247,6 +247,10 @@ export class MapChecks {
         const m = e.data;
         // (A worker stopped by `pause` says nothing more.)
         if (worker !== this.navWorker) return;
+        if (m.k === 'faces') {
+          if (m.token === this.navToken && this.navJob) this.faces = { doc: this.navJob.doc, print: m.print, data: m.data };
+          return;
+        }
         if (m.k !== 'nav' && m.k !== 'pads' && m.k !== 'navFailed' && m.k !== 'failed') return;
         const latest = m.k !== 'failed' && m.token === this.navToken;
         if (m.k === 'nav') {
@@ -356,6 +360,12 @@ export class MapChecks {
    * match, which takes it when its key is the played map's (sim/mapNav.ts navInputKey) and builds its own otherwise.
    */
   prebuilt: PrebuiltNav | null = null;
+
+  /**
+   * The drawn faces of the map as played, from the last navigation check (its worker works them out after the
+   * navmesh), and the document they are of: Test hands them to the match when it is this one (facesUpdate.ts).
+   */
+  faces: { doc: MapDocument; print: number; data: Float64Array } | null = null;
 
   /** The check on the page (no worker): the navmesh as the match builds it, the navigation audit, and the jump pads flown (`pad.flight`). */
   private async checkNavigationHere(doc: MapDocument, token: number): Promise<void> {

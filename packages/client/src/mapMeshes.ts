@@ -5,7 +5,7 @@ import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { RawTexture } from '@babylonjs/core/Materials/Textures/rawTexture';
 import { Texture } from '@babylonjs/core/Materials/Textures/texture';
-import { TERRAIN_MATERIALS, TERRAIN_SURFACES, cellGround, groundStyle, cutGroundPolygon, mapGroundBores, type GroundCut, type P3, axisFaces, buildMapDecor, boxQuat, quatRotate, coreMaterials, coreThemes, vertexY, yawXZ, faceSlot, resolveSurface, styleKey, type MapDocument, type MaterialDefinition, type ResolvedStyle, type RenderFace, type TilePlacement, type WorldBox, visibleFaces, LEVEL_DEPTH_BIAS } from '@tiletrigger/shared';
+import { TERRAIN_MATERIALS, TERRAIN_SURFACES, cellGround, groundStyle, cutGroundPolygon, mapGroundBores, type GroundCut, type P3, axisFaces, buildMapDecor, boxQuat, quatRotate, coreMaterials, coreThemes, vertexY, yawXZ, faceSlot, resolveSurface, styleKey, type MapDocument, type MaterialDefinition, type ResolvedStyle, type RenderFace, type TilePlacement, type WorldBox, visibleFaces, facesFromHanded, LEVEL_DEPTH_BIAS } from '@tiletrigger/shared';
 import { materialPixels, patternSize } from './materials/patterns.ts';
 import { versioned } from './assetUrl.ts';
 import { jpegPixels, mergeLevel, type MergeSource } from './levelMerge.ts';
@@ -146,6 +146,22 @@ const BLEND_CUTS = 3;
 /** MapMaker's level meshes are cut into ground squares this wide (m), so an edit rebuilds only the squares it touched. */
 const KEEP_SQUARE = 48;
 
+/** What a face is styled as (its mesh's key: style and ground square) and adds to its mesh's signature. */
+interface FaceInfo {
+  key: string;
+  style: ResolvedStyle;
+  a: number;
+  c: number;
+}
+
+/** One box mesh's faces, style and signature (the sums of its faces' two numbers). */
+interface BoxGroup {
+  style: ResolvedStyle;
+  faces: RenderFace[];
+  h1: number;
+  h2: number;
+}
+
 export class MapStyler {
   private readonly textures: Map<string, RawTexture>;
   private readonly materials: Map<string, StandardMaterial>;
@@ -169,7 +185,9 @@ export class MapStyler {
   build(doc: MapDocument, boxes: readonly WorldBox[], name = 'map', apart?: (b: WorldBox) => boolean): Mesh[] {
     // Trim (baseboards, cornices, frames) is drawn with the structure but never collides.
     const all = [...boxes, ...buildMapDecor(doc)];
-    this.buildBoxes(doc, apart ? all.filter((b) => !apart(b)) : all, name);
+    const list = apart ? all.filter((b) => !apart(b)) : all;
+    // (A Test from MapMaker: from the faces its check worked out, facesUpdate.ts handPackedFaces.)
+    this.buildBoxes(doc, list, name, facesFromHanded(list, all));
     this.buildTerrain(doc, name);
     return this.meshes;
   }
@@ -181,45 +199,22 @@ export class MapStyler {
    * out (MapMaker clips every level against all of them, then draws them in two sets).
    */
   buildBoxes(doc: MapDocument, boxes: readonly WorldBox[], name = 'map', faces: readonly RenderFace[] = visibleFaces(boxes), keep: string | false = false): Mesh[] {
-    const tiles = new Map<string, TilePlacement>(doc.classicStructure.tiles.map((t) => [t.id, t]));
+    // (Made only if a face is styled anew: after an edit, most are kept.)
+    let tileMap: Map<string, TilePlacement> | null = null;
+    const tiles = { get: (id: string) => (tileMap ??= new Map(doc.classicStructure.tiles.map((t) => [t.id, t]))).get(id) };
     // `keep` (MapMaker, which builds again after every edit): a mesh whose faces are the ones it was built from
     // stays; only what an edit touched is built and sent to the graphics card again. The meshes are cut by style and
     // by ground square (KEEP_SQUARE m), so an edit to one block of a town's thousand rebuilds a street's worth.
     // What each face is styled as and adds to its mesh's signature is kept with the face (faces an edit leaves alone
-    // are the same objects: map/facesUpdate.ts), for as long as the map is styled the same (`keep`: what MapMaker
+    // keep their corners: map/facesUpdate.ts), for as long as the map is styled the same (`keep`: what MapMaker
     // styles it by, its theme and painted surfaces, as text).
     if (keep !== false && this.faceInfoFor !== keep) {
       this.faceInfoFor = keep;
       this.faceInfo = new WeakMap();
     }
-    const groups = new Map<string, { style: ResolvedStyle; faces: RenderFace[]; h1: number; h2: number }>();
+    const groups = new Map<string, BoxGroup>();
     for (const f of faces) {
-      let info = keep !== false ? this.faceInfo.get(f) : undefined;
-      if (!info) {
-        const b = boxes[f.box]!;
-        const tile = tiles.get(b.sourceId);
-        // Free blocks carry their own material on every face.
-        const own = b.surface ? { material: coreMaterials.get(b.surface.material), tint: b.surface.tint } : null;
-        const style = own?.material ? (own as ResolvedStyle) : resolveSurface(doc, tile, faceSlot(b, f.normal));
-        let key = styleKey(style);
-        let a = 0x811c9dc5;
-        let c = 0x01000193;
-        if (keep !== false) {
-          key += `@${Math.floor((b.min[0] + b.max[0]) / 2 / KEEP_SQUARE)},${Math.floor((b.min[2] + b.max[2]) / 2 / KEEP_SQUARE)}`;
-          // The face as two numbers, added up over the mesh's faces (whatever order they come in).
-          const mix = (n: number) => {
-            const v = Math.round(n * 1000) | 0;
-            a = Math.imul(a ^ v, 16777619);
-            c = (Math.imul(c + v, 2246822519) ^ (c >>> 13)) | 0;
-          };
-          for (const p of f.corners) mix(p[0]), mix(p[1]), mix(p[2]);
-          for (const p of f.flat) mix(p[0]), mix(p[1]), mix(p[2]);
-          mix(f.normal[0]), mix(f.normal[1]), mix(f.normal[2]);
-          mix(f.flatNormal[0]), mix(f.flatNormal[1]), mix(f.flatNormal[2]);
-        }
-        info = { key, style, a, c };
-        if (keep !== false) this.faceInfo.set(f, info);
-      }
+      const info = this.infoOf(f, boxes, tiles, doc, keep);
       let g = groups.get(info.key);
       if (!g) groups.set(info.key, (g = { style: info.style, faces: [], h1: 0, h2: 0 }));
       g.faces.push(f);
@@ -228,33 +223,129 @@ export class MapStyler {
     }
     const kept = new Map<string, { mesh: Mesh; sig: string }>();
     const old = this.meshes;
-    this.meshes = [...groups.entries()].map(([key, g]) => {
-      const sig = `${g.faces.length}:${g.h1}:${g.h2}`;
-      const had = keep !== false ? this.boxMeshes.get(key) : undefined;
-      if (had && had.sig === sig && !had.mesh.isDisposed()) {
-        kept.set(key, had);
-        return had.mesh;
-      }
-      const buf = new FaceBuffer();
-      for (const f of g.faces) buf.add(f.corners, f.normal, 1 / g.style.material.scale, f.flat, f.flatNormal, g.style.material.wrap);
-      const mesh = new Mesh(`${name}_${key}`, this.scene);
-      buf.toVertexData().applyToMesh(mesh);
-      mesh.material = this.material(g.style);
-      mesh.isPickable = false;
-      mesh.freezeWorldMatrix();
-      this.styleOf.set(mesh, g.style);
-      kept.set(key, { mesh, sig });
-      return mesh;
-    });
+    this.meshes = [...groups.entries()].map(([key, g]) => this.groupMesh(key, g, name, keep, kept));
     const staying = new Set(this.meshes);
     for (const m of old) if (!staying.has(m)) m.dispose();
     this.boxMeshes = kept;
+    this.groups = keep !== false ? groups : null;
     return this.meshes;
   }
 
+  /**
+   * MapMaker after an edit (MapMaker phase 1 step 2): the faces the edit took away and the ones it added
+   * (map/facesUpdate.ts), in place of every face: only the meshes (style and ground square) they are in are built
+   * again. Null when this styler holds no build to patch (built without `keep`, or styled otherwise since): build it whole.
+   */
+  patchBoxes(doc: MapDocument, boxes: readonly WorldBox[], name: string, removed: readonly RenderFace[], added: readonly RenderFace[], keep: string): Mesh[] | null {
+    if (!this.groups || this.faceInfoFor !== keep) return null;
+    for (const x of this.boxMeshes.values()) if (x.mesh.isDisposed()) return null;
+    let tileMap: Map<string, TilePlacement> | null = null;
+    const tiles = { get: (id: string) => (tileMap ??= new Map(doc.classicStructure.tiles.map((t) => [t.id, t]))).get(id) };
+    const touched = new Map<string, { gone: Set<object>; plus: RenderFace[]; style: ResolvedStyle; da: number; dc: number }>();
+    const at = (info: FaceInfo) => {
+      let t = touched.get(info.key);
+      if (!t) touched.set(info.key, (t = { gone: new Set(), plus: [], style: info.style, da: 0, dc: 0 }));
+      return t;
+    };
+    for (const f of removed) {
+      const info = this.faceInfo.get(f.corners);
+      if (!info) return null;
+      const t = at(info);
+      t.gone.add(f.corners);
+      t.da = (t.da - info.a) | 0;
+      t.dc = (t.dc - info.c) | 0;
+    }
+    for (const f of added) {
+      const info = this.infoOf(f, boxes, tiles, doc, keep);
+      const t = at(info);
+      t.plus.push(f);
+      t.da = (t.da + info.a) | 0;
+      t.dc = (t.dc + info.c) | 0;
+    }
+    if (!touched.size) return this.meshes;
+    const groups = this.groups;
+    for (const [key, t] of touched) {
+      const had = groups.get(key);
+      const faces = [...(had?.faces.filter((f) => !t.gone.has(f.corners)) ?? []), ...t.plus];
+      const old = this.boxMeshes.get(key);
+      if (!faces.length) {
+        groups.delete(key);
+        old?.mesh.dispose();
+        this.boxMeshes.delete(key);
+        continue;
+      }
+      const g: BoxGroup = { style: had?.style ?? t.style, faces, h1: ((had?.h1 ?? 0) + t.da) | 0, h2: ((had?.h2 ?? 0) + t.dc) | 0 };
+      groups.set(key, g);
+      const mesh = this.groupMesh(key, g, name, keep, this.boxMeshes);
+      if (old && old.mesh !== mesh) old.mesh.dispose();
+    }
+    this.meshes = [...this.boxMeshes.values()].map((x) => x.mesh);
+    return this.meshes;
+  }
+
+  /** Whether this styler drew the face with these corners last (MapMaker's two sets: the level edited, the others). */
+  drew(corners: object): boolean {
+    return this.faceInfo.has(corners);
+  }
+
+  /** What a face is styled as and adds to its mesh's signature (kept with its corners while `keep` is the same). */
+  private infoOf(f: RenderFace, boxes: readonly WorldBox[], tiles: { get(id: string): TilePlacement | undefined }, doc: MapDocument, keep: string | false): FaceInfo {
+    let info = keep !== false ? this.faceInfo.get(f.corners) : undefined;
+    if (info) return info;
+    const b = boxes[f.box]!;
+    const tile = tiles.get(b.sourceId);
+    // Free blocks carry their own material on every face.
+    const own = b.surface ? { material: coreMaterials.get(b.surface.material), tint: b.surface.tint } : null;
+    const style = own?.material ? (own as ResolvedStyle) : resolveSurface(doc, tile, faceSlot(b, f.normal));
+    let key = styleKey(style);
+    let a = 0x811c9dc5;
+    let c = 0x01000193;
+    if (keep !== false) {
+      key += `@${Math.floor((b.min[0] + b.max[0]) / 2 / KEEP_SQUARE)},${Math.floor((b.min[2] + b.max[2]) / 2 / KEEP_SQUARE)}`;
+      // The face as two numbers, added up over the mesh's faces (whatever order they come in).
+      const mix = (n: number) => {
+        const v = Math.round(n * 1000) | 0;
+        a = Math.imul(a ^ v, 16777619);
+        c = (Math.imul(c + v, 2246822519) ^ (c >>> 13)) | 0;
+      };
+      for (const p of f.corners) mix(p[0]), mix(p[1]), mix(p[2]);
+      for (const p of f.flat) mix(p[0]), mix(p[1]), mix(p[2]);
+      mix(f.normal[0]), mix(f.normal[1]), mix(f.normal[2]);
+      mix(f.flatNormal[0]), mix(f.flatNormal[1]), mix(f.flatNormal[2]);
+    }
+    info = { key, style, a, c };
+    if (keep !== false) this.faceInfo.set(f.corners, info);
+    return info;
+  }
+
+  /** A group's mesh: the one it had when its faces are the same (`keep`), else built (and put in `into`). */
+  private groupMesh(key: string, g: BoxGroup, name: string, keep: string | false, into: Map<string, { mesh: Mesh; sig: string }>): Mesh {
+    const sig = `${g.faces.length}:${g.h1}:${g.h2}`;
+    const had = keep !== false ? this.boxMeshes.get(key) : undefined;
+    if (had && had.sig === sig && !had.mesh.isDisposed()) {
+      into.set(key, had);
+      return had.mesh;
+    }
+    const buf = new FaceBuffer();
+    for (const f of g.faces) buf.add(f.corners, f.normal, 1 / g.style.material.scale, f.flat, f.flatNormal, g.style.material.wrap);
+    const mesh = new Mesh(`${name}_${key}`, this.scene);
+    buf.toVertexData().applyToMesh(mesh);
+    mesh.material = this.material(g.style);
+    mesh.isPickable = false;
+    mesh.freezeWorldMatrix();
+    this.styleOf.set(mesh, g.style);
+    into.set(key, { mesh, sig });
+    return mesh;
+  }
+
+  /** The faces of each box mesh by its key, as last built with `keep` (what patchBoxes changes). */
+  private groups: Map<string, BoxGroup> | null = null;
+
   /** The box meshes by style (and ground square), and what each was built from (buildBoxes with `keep`). */
   private boxMeshes = new Map<string, { mesh: Mesh; sig: string }>();
-  private faceInfo = new WeakMap<RenderFace, { key: string; style: ResolvedStyle; a: number; c: number }>();
+  // (Keyed on the face's corners: a face an edit leaves alone keeps them when the boxes before it in the list change
+  // and it is copied under its box's new index, map/facesUpdate.ts.)
+  private faceInfo = new WeakMap<object, FaceInfo>();
   private faceInfoFor: string | null = null;
 
   /**
