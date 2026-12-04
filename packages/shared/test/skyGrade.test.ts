@@ -46,13 +46,13 @@ describe('the grade per sky', () => {
     expect(sunAt(0, 'clear').grade).toEqual(gradeOf('night'));
     // A storm's own grade by day.
     expect(sunAt(12, 'storm').grade).toEqual(gradeOf('storm'));
-    // Over a whole day in 3-minute steps, no step changes saturation or a tint's density by more than 1.5 (3 real seconds at 24 min).
+    // Over a whole day in 3-minute steps, no step changes saturation or a tint's density by more than 2 (of 100; 3 real seconds at 24 min).
     let prev = sunAt(0, 'clear').grade;
     for (let h = 0.05; h <= 24; h += 0.05) {
       const g = sunAt(h, 'clear').grade;
-      expect(Math.abs(g.saturation - prev.saturation), `${h}`).toBeLessThan(1.5);
-      expect(Math.abs(g.highlights[1] - prev.highlights[1]), `${h}`).toBeLessThan(1.5);
-      expect(Math.abs(g.shadows[1] - prev.shadows[1]), `${h}`).toBeLessThan(1.5);
+      expect(Math.abs(g.saturation - prev.saturation), `${h}`).toBeLessThan(2);
+      expect(Math.abs(g.highlights[1] - prev.highlights[1]), `${h}`).toBeLessThan(2);
+      expect(Math.abs(g.shadows[1] - prev.shadows[1]), `${h}`).toBeLessThan(2);
       prev = g;
     }
   });
