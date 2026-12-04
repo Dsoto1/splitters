@@ -530,6 +530,8 @@ export class ScenarioBodies {
         const hulls = b.shapes?.map((sh) => physics.createShape(sh)).filter((c): c is RAPIER.Collider => !!c);
         const cs = hulls?.length ? hulls : (b.parts ?? [b.box]).map((box) => (isGlassBlock(e) ? physics.createGlassBox(box.center, box.half, box.yaw, e.glass === 'reinforced', box.rot) : physics.createBox(box.center, box.half, box.yaw, box.rot, e.kind === 'block' && !!e.field)));
         this.solids.set(i, cs);
+        // A breakable prop's boxes: shots test them by its model's shot shape too (PhysicsWorld.usePropShots).
+        if (e.kind === 'prop' && !hulls?.length) (b.parts ?? [b.box]).forEach((box, k) => physics.registerPropCollider(cs[k]!, e, { center: box.center, half: box.half, yaw: box.yaw ?? 0 }));
         for (const c of cs) {
           this.byHandle.set(c.handle, i);
           if (e.kind === 'block' && e.startHidden) physics.setBoxEnabled(c, false);

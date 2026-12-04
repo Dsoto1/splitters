@@ -6,6 +6,8 @@ import { simProfile } from './profile.ts';
 import { hypot } from '../math.ts';
 import type { EnvWorldShape } from '../map/environment.ts';
 import type { SurfaceTypeId } from './surfaceTypes.ts';
+import type { MapDocument, MapEntity } from '../map/schema.ts';
+import { propShotFile, type PropShotShapes } from './propShotShapes.ts';
 
 /**
  * A Rapier collider for an environment shape (map/environment.ts), groups unset: a capsule turned from +Y onto its
@@ -108,8 +110,10 @@ const MAX_SLOPE_TAN = Math.tan((PLAYER.maxSlopeDegrees * Math.PI) / 180);
  * candidates for every move and sight check, and no seams between
  * neighbouring boxes for a capsule to catch on. Turned boxes stay as they are.
  */
-export function mergeBoxes(boxes: readonly WorldBox[]): WorldBox[] {
+export function mergeBoxes(boxes: readonly WorldBox[], sources?: Map<WorldBox, WorldBox[]>): WorldBox[] {
   const out: WorldBox[] = [];
+  // `sources`: for each merged box, the boxes it was made from (a box left as it was has no entry).
+  const from = (b: WorldBox): WorldBox[] => sources?.get(b) ?? [b];
   let flat: WorldBox[] = [];
   for (const b of boxes) (b.yaw || b.pitch || b.roll ? out : flat).push(b);
   const k = (n: number) => Math.round(n * 1e4);
@@ -129,9 +133,11 @@ export function mergeBoxes(boxes: readonly WorldBox[]): WorldBox[] {
       for (const b of g) {
         if (cur && b.min[axis] <= cur.max[axis] + 1e-4) {
           if (b.max[axis] > cur.max[axis]) cur.max[axis] = b.max[axis];
+          if (sources) sources.get(cur)!.push(...from(b));
         } else {
           if (cur) merged.push(cur);
           cur = { ...b, min: [...b.min], max: [...b.max] };
+          if (sources) sources.set(cur, [...from(b)]);
         }
       }
       if (cur) merged.push(cur);
@@ -184,6 +190,53 @@ const CHASSIS_TOUCH = 0.03;
  * the server (authoritative) and on the client (prediction), so both must be
  * built from the same WorldBox list.
  */
+/** One prop box that shots test by its model's shot shape (PhysicsWorld.usePropShots). */
+interface PropShotPart {
+  /** The box: centre, half sizes, the cos and sin of its yaw. */
+  cx: number; cy: number; cz: number;
+  hx: number; hy: number; hz: number;
+  bc: number; bs: number;
+  /** The placement: position, the cos and sin of its yaw, its scale. */
+  px: number; py: number; pz: number;
+  pc: number; ps: number;
+  scale: number;
+  /** Its model's shared trimesh (in the shapes' own world, at the origin). */
+  shape: RAPIER.Collider;
+}
+
+/** How many props' boxes one shot may pass through by their gaps before the next one counts as its box. */
+const MAX_PROP_PASSES = 12;
+/** A hair either side of a box's span: triangles on its very faces still count. */
+const SPAN_PAD = 1e-3;
+
+/**
+ * Where a ray (from `(ox, oy, oz)`, relative to a turned box's centre, along `d`) is inside the box: [enter, leave]
+ * in metres along it, or null if it never is. The box's yaw (cos `c`, sin `s`) is undone first.
+ */
+export function boxSpan(ox: number, oy: number, oz: number, d: Vec3, c: number, s: number, hx: number, hy: number, hz: number): [number, number] | null {
+  const lo = [ox * c - oz * s, oy, ox * s + oz * c];
+  const ld = [d.x * c - d.z * s, d.y, d.x * s + d.z * c];
+  const h = [hx, hy, hz];
+  let t0 = -Infinity;
+  let t1 = Infinity;
+  for (let i = 0; i < 3; i++) {
+    const o = lo[i]!;
+    const v = ld[i]!;
+    const e = h[i]!;
+    if (Math.abs(v) < 1e-12) {
+      if (o < -e || o > e) return null;
+      continue;
+    }
+    let a = (-e - o) / v;
+    let b = (e - o) / v;
+    if (a > b) [a, b] = [b, a];
+    if (a > t0) t0 = a;
+    if (b < t1) t1 = b;
+    if (t0 > t1) return null;
+  }
+  return t1 < 0 ? null : [t0, t1];
+}
+
 export class PhysicsWorld {
   readonly world: RAPIER.World;
   readonly controller: RAPIER.KinematicCharacterController;
@@ -206,6 +259,19 @@ export class PhysicsWorld {
   /** One ray for every cast (queries are synchronous): no allocation per sight line or shot. */
   private readonly ray = new RAPIER.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 1 });
 
+  /** Static colliders with a prop's box in them: the boxes each was made from (mergeBoxes merges neighbours). */
+  private readonly propBoxSources = new Map<number, readonly WorldBox[]>();
+  /** Breakable props' colliders (the scenario's: registerPropCollider), their placement and box. */
+  private readonly scenarioProps = new Map<number, { e: Extract<MapEntity, { kind: 'prop' }>; box: { center: Vec3; half: Vec3; yaw: number } }>();
+  /**
+   * Colliders that shots test against their props' shot shapes (usePropShots): each one's prop boxes with the
+   * placement in it. Empty without shot shapes: every shot query is then the plain box cast it always was.
+   */
+  private readonly propParts = new Map<number, PropShotPart[]>();
+  private propShapes: PropShotShapes | null = null;
+  /** The ray in a prop model's own frame (shotCast). */
+  private readonly modelRay = new RAPIER.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 1 });
+
   /** The environment shape behind each environment collider (map/environment.ts): its placement and surface. */
   private readonly staticShapes = new Map<number, { sourceId: string; surface: SurfaceTypeId }>();
 
@@ -220,7 +286,8 @@ export class PhysicsWorld {
       this.staticShapes.set(this.world.createCollider(desc).handle, { sourceId: sh.sourceId, surface: sh.surface });
     }
     // Breakable walls collide through the scenario (sim/breakWalls.ts: ScenarioBodies), so they can go.
-    for (const b of mergeBoxes(boxes.some((x) => x.breakWall !== undefined) ? boxes.filter((x) => x.breakWall === undefined) : boxes)) {
+    const sources = new Map<WorldBox, WorldBox[]>();
+    for (const b of mergeBoxes(boxes.some((x) => x.breakWall !== undefined) ? boxes.filter((x) => x.breakWall === undefined) : boxes, sources)) {
       const hx = (b.max[0] - b.min[0]) / 2;
       const hy = (b.max[1] - b.min[1]) / 2;
       const hz = (b.max[2] - b.min[2]) / 2;
@@ -229,7 +296,11 @@ export class PhysicsWorld {
         .setCollisionGroups(b.bodyOnly ? FIELD_COLLIDER_GROUPS : b.lattice ? LATTICE_COLLIDER_GROUPS : WORLD_COLLIDER_GROUPS);
       if (b.pitch || b.roll) desc.setRotation(boxQuat(b.yaw, b.pitch, b.roll));
       else if (b.yaw) desc.setRotation({ x: 0, y: Math.sin(b.yaw / 2), z: 0, w: Math.cos(b.yaw / 2) });
-      this.staticBoxes.set(this.world.createCollider(desc).handle, b);
+      const handle = this.world.createCollider(desc).handle;
+      this.staticBoxes.set(handle, b);
+      // Props' boxes (alone or merged with their neighbours): their shot shapes are looked up by these (usePropShots).
+      const from = sources.get(b) ?? [b];
+      if (from.some((x) => x.kind === 'prop')) this.propBoxSources.set(handle, from);
     }
     this.controller = this.world.createCharacterController(CONTROLLER_OFFSET);
     this.controller.enableAutostep(PLAYER.maxStepHeight, 0.15, false);
@@ -480,6 +551,8 @@ export class PhysicsWorld {
   }
 
   removeCollider(collider: RAPIER.Collider): void {
+    this.propParts.delete(collider.handle);
+    this.scenarioProps.delete(collider.handle);
     this.world.removeCollider(collider, false);
     this.structureVersion++;
   }
@@ -572,12 +645,29 @@ export class PhysicsWorld {
 
   /** Like raycastWorld, but also returns the collider handle that was hit (shots: bulletproof glass stops them too). */
   raycastHit(origin: Vec3, dir: Vec3, maxDist: number): { dist: number; handle: number } | null {
+    if (this.propParts.size) return this.shotCast(origin, dir, maxDist, SHOT_QUERY, undefined, false);
+    const hit = this.world.castRay(this.rayFrom(origin, dir), maxDist, true, undefined, SHOT_QUERY, this.shotSkip ?? undefined);
+    return hit ? { dist: hit.timeOfImpact, handle: hit.collider.handle } : null;
+  }
+
+  /**
+   * As raycastHit, but a ray that starts inside a prop's box counts as struck there (at 0), as a plain box would be:
+   * where a round comes out of what it went into (Match.exitPoint), so a prop too thick to probe through stays solid.
+   */
+  raycastHitFromInside(origin: Vec3, dir: Vec3, maxDist: number): { dist: number; handle: number } | null {
+    if (this.propParts.size) return this.shotCast(origin, dir, maxDist, SHOT_QUERY, undefined, false, true);
+    return this.raycastHit(origin, dir, maxDist);
+  }
+
+  /** As raycastHit, against the boxes alone (props as their boxes, never their shot shapes): tests, measures. */
+  raycastBoxes(origin: Vec3, dir: Vec3, maxDist: number): { dist: number; handle: number } | null {
     const hit = this.world.castRay(this.rayFrom(origin, dir), maxDist, true, undefined, SHOT_QUERY, this.shotSkip ?? undefined);
     return hit ? { dist: hit.timeOfImpact, handle: hit.collider.handle } : null;
   }
 
   /** A bot's check that a round fired along `dir` gets `maxDist` (bots/brain.ts clearShot): as raycastHit, through lattices' gaps. */
   botShotHit(origin: Vec3, dir: Vec3, maxDist: number): { dist: number; handle: number } | null {
+    if (this.propParts.size) return this.shotCast(origin, dir, maxDist, BOT_SHOT_QUERY, undefined, false);
     const hit = this.world.castRay(this.rayFrom(origin, dir), maxDist, true, undefined, BOT_SHOT_QUERY, this.shotSkip ?? undefined);
     return hit ? { dist: hit.timeOfImpact, handle: hit.collider.handle } : null;
   }
@@ -593,12 +683,14 @@ export class PhysicsWorld {
   /** Like raycastHit, passing through `through` as well (an open vehicle's hull, to the riders inside it). */
   raycastHitPast(origin: Vec3, dir: Vec3, maxDist: number, through: RAPIER.Collider): { dist: number; handle: number } | null {
     const h = through.handle;
+    if (this.propParts.size) return this.shotCast(origin, dir, maxDist, SHOT_QUERY, (c) => c.handle !== h, false);
     const hit = this.world.castRay(this.rayFrom(origin, dir), maxDist, true, undefined, SHOT_QUERY, this.shotSkip ?? undefined, undefined, (c) => c.handle !== h);
     return hit ? { dist: hit.timeOfImpact, handle: hit.collider.handle } : null;
   }
 
   /** Like raycastHit, plus the surface normal (for bouncing grenades and sticking mines). */
   raycastNormal(origin: Vec3, dir: Vec3, maxDist: number): { dist: number; handle: number; normal: Vec3 } | null {
+    if (this.propParts.size) return this.shotCast(origin, dir, maxDist, SHOT_QUERY, undefined, true) as { dist: number; handle: number; normal: Vec3 } | null;
     const hit = this.world.castRayAndGetNormal(this.rayFrom(origin, dir), maxDist, true, undefined, SHOT_QUERY, this.shotSkip ?? undefined);
     return hit ? { dist: hit.timeOfImpact, handle: hit.collider.handle, normal: { x: hit.normal.x, y: hit.normal.y, z: hit.normal.z } } : null;
   }
@@ -810,6 +902,141 @@ export class PhysicsWorld {
       if (c?.normal1) normals.push({ x: -c.normal1.x, y: -c.normal1.y, z: -c.normal1.z });
     }
     return { moved: { x: m.x, y: m.y, z: m.z }, normals };
+  }
+
+  /**
+   * Bullets hit props by their real shape (sim/propShotShapes.ts): from now on the shot queries (raycastHit,
+   * raycastNormal, raycastHitPast, shotLine, botShotHit, botShotLine) test a prop box they strike against the model's
+   * shared triangles. Movement, sight lines, the navmesh and every other query keep the boxes. A collider merged from
+   * a prop's box and something else (a wall of the same size end to end) stays a box. `map` gives the placements.
+   */
+  usePropShots(shapes: PropShotShapes, map: MapDocument): void {
+    this.propShapes = shapes;
+    this.propParts.clear();
+    const byId = new Map<string, Extract<MapEntity, { kind: 'prop' }>>();
+    for (const e of map.entities) if (e.kind === 'prop') byId.set(e.id, e);
+    for (const [handle, from] of this.propBoxSources) {
+      const parts: PropShotPart[] = [];
+      for (const b of from) {
+        const e = b.kind === 'prop' ? byId.get(b.sourceId) : undefined;
+        const part = e && !b.pitch && !b.roll ? this.shotPart(e, { center: { x: (b.min[0] + b.max[0]) / 2, y: (b.min[1] + b.max[1]) / 2, z: (b.min[2] + b.max[2]) / 2 }, half: { x: (b.max[0] - b.min[0]) / 2, y: (b.max[1] - b.min[1]) / 2, z: (b.max[2] - b.min[2]) / 2 }, yaw: b.yaw ?? 0 }) : null;
+        if (!part) {
+          parts.length = 0;
+          break;
+        }
+        parts.push(part);
+      }
+      if (parts.length) this.propParts.set(handle, parts);
+    }
+    for (const [handle, p] of this.scenarioProps) {
+      const part = this.shotPart(p.e, p.box);
+      if (part) this.propParts.set(handle, [...(this.propParts.get(handle) ?? []), part]);
+    }
+  }
+
+  /** A breakable prop's collider (the scenario's), so shots test it by its shot shape too (one call per box). */
+  registerPropCollider(collider: RAPIER.Collider, e: Extract<MapEntity, { kind: 'prop' }>, box: { center: Vec3; half: Vec3; yaw: number }): void {
+    this.scenarioProps.set(collider.handle, { e, box });
+    const part = this.propShapes ? this.shotPart(e, box) : null;
+    if (part) this.propParts.set(collider.handle, [...(this.propParts.get(collider.handle) ?? []), part]);
+  }
+
+  /** How many colliders shots test by a prop's shot shape (tests, measures). */
+  get propShotColliders(): number {
+    return this.propParts.size;
+  }
+
+  private shotPart(e: Extract<MapEntity, { kind: 'prop' }>, box: { center: Vec3; half: Vec3; yaw: number }): PropShotPart | null {
+    const file = propShotFile(e);
+    const shape = file ? this.propShapes?.get(file) : undefined;
+    if (!shape || !(e.scale > 0)) return null;
+    return {
+      cx: box.center.x, cy: box.center.y, cz: box.center.z,
+      hx: box.half.x, hy: box.half.y, hz: box.half.z,
+      bc: Math.cos(box.yaw), bs: Math.sin(box.yaw),
+      px: e.position[0], py: e.position[1], pz: e.position[2],
+      pc: Math.cos(e.yaw ?? 0), ps: Math.sin(e.yaw ?? 0),
+      scale: e.scale,
+      shape,
+    };
+  }
+
+  /**
+   * A shot query with props' shot shapes: the first collider along the ray as ever; when it is a prop's box, the ray
+   * is tested against the prop's triangles inside that box, and the cast goes on past the box (nearer hits only)
+   * until something nearer than the best triangle hit stops it, or nothing does. Ordered by distance throughout: a
+   * ray through a chair's gap reaches the wall, the player test or the next prop behind it.
+   * `fromInside`: a ray starting inside a prop's box is struck there at 0 (raycastHitFromInside).
+   */
+  private shotCast(origin: Vec3, dir: Vec3, maxDist: number, groups: number, predicate: ((c: RAPIER.Collider) => boolean) | undefined, normal: boolean, fromInside = false): { dist: number; handle: number; normal?: Vec3 } | null {
+    let limit = maxDist;
+    let best: { dist: number; handle: number; normal?: Vec3 } | null = null;
+    let passed: Set<number> | null = null;
+    const pred = predicate ? (c: RAPIER.Collider) => predicate(c) && !passed?.has(c.handle) : (c: RAPIER.Collider) => !passed!.has(c.handle);
+    for (let i = 0; i < MAX_PROP_PASSES; i++) {
+      const ray = this.rayFrom(origin, dir);
+      const p = passed || predicate ? pred : undefined;
+      const hit = normal ? this.world.castRayAndGetNormal(ray, limit, true, undefined, groups, this.shotSkip ?? undefined, undefined, p) : this.world.castRay(ray, limit, true, undefined, groups, this.shotSkip ?? undefined, undefined, p);
+      if (!hit) return best;
+      const handle = hit.collider.handle;
+      const parts = this.propParts.get(handle);
+      if (!parts) {
+        const n = normal ? (hit as RAPIER.RayColliderIntersection).normal : null;
+        return { dist: hit.timeOfImpact, handle, ...(n ? { normal: { x: n.x, y: n.y, z: n.z } } : {}) };
+      }
+      const m = this.partsHit(parts, origin, dir, limit, fromInside);
+      if (m) {
+        best = { dist: m.dist, handle, ...(normal ? { normal: m.normal } : {}) };
+        limit = m.dist;
+      }
+      (passed ??= new Set()).add(handle);
+    }
+    // A long row of props, every one missed so far: the next one stops the round as a box (the old rule).
+    const ray = this.rayFrom(origin, dir);
+    const hit = this.world.castRayAndGetNormal(ray, limit, true, undefined, groups, this.shotSkip ?? undefined, undefined, pred);
+    return hit ? { dist: hit.timeOfImpact, handle: hit.collider.handle, ...(normal ? { normal: { x: hit.normal.x, y: hit.normal.y, z: hit.normal.z } } : {}) } : best;
+  }
+
+  /** The nearest hit on any of `parts`' triangles within its box and `limit` (world distance, normal against the ray). */
+  private partsHit(parts: readonly PropShotPart[], o: Vec3, d: Vec3, limit: number, fromInside: boolean): { dist: number; normal: Vec3 } | null {
+    let best: { dist: number; normal: Vec3 } | null = null;
+    for (const p of parts) {
+      // The span of the ray inside the part's box (its own frame: the box's yaw undone about its centre).
+      const span = boxSpan(o.x - p.cx, o.y - p.cy, o.z - p.cz, d, p.bc, p.bs, p.hx, p.hy, p.hz);
+      if (!span) continue;
+      const t0 = Math.max(0, span[0] - SPAN_PAD);
+      const t1 = Math.min(best ? best.dist : limit, span[1] + SPAN_PAD);
+      if (t1 < t0) continue;
+      if (fromInside && span[0] <= 0) return { dist: 0, normal: { x: -d.x, y: -d.y, z: -d.z } };
+      // Into the model's frame: the placement's position, yaw and scale undone (model = R(-yaw)(world - pos) / scale).
+      const sx = o.x + d.x * t0 - p.px;
+      const sy = o.y + d.y * t0 - p.py;
+      const sz = o.z + d.z * t0 - p.pz;
+      const k = 1 / p.scale;
+      const r = this.modelRay;
+      r.origin.x = (sx * p.pc - sz * p.ps) * k;
+      r.origin.y = sy * k;
+      r.origin.z = (sx * p.ps + sz * p.pc) * k;
+      r.dir.x = d.x * p.pc - d.z * p.ps;
+      r.dir.y = d.y;
+      r.dir.z = d.x * p.ps + d.z * p.pc;
+      const hit = p.shape.castRayAndGetNormal(r, (t1 - t0) * k, false);
+      if (!hit) continue;
+      const dist = t0 + hit.timeOfImpact * p.scale;
+      if (best && dist >= best.dist) continue;
+      // The normal back into the world (the yaw again; a uniform scale keeps it), facing the ray.
+      const n = hit.normal;
+      let nx = n.x * p.pc + n.z * p.ps;
+      let ny = n.y;
+      let nz = -n.x * p.ps + n.z * p.pc;
+      if (nx * d.x + ny * d.y + nz * d.z > 0) {
+        nx = -nx;
+        ny = -ny;
+        nz = -nz;
+      }
+      best = { dist, normal: { x: nx, y: ny, z: nz } };
+    }
+    return best;
   }
 
   /** The shared ray, set to `origin` and `dir`. */
