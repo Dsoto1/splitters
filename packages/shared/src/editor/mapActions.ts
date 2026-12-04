@@ -1,0 +1,561 @@
+/**
+ * MapMaker's actions without the browser (QUEUE "MapMaker's actions without the browser"; MapMaker phase 1 step 3,
+ * docs/MAPMAKER_BUILD_TOOL.md section 10). An agent's step list (`docs/map-briefs/<map>/steps-*.json`) used to be
+ * replayed by a script clicking the real MapMaker in a browser (tools/maps/replay-steps.mjs): slow, brittle on ids and
+ * hit by MapMaker's memory on St. Jasper's. Here the same steps run in Node on the map document, through the very
+ * commands MapMaker's buttons run (the transform command for X / Y / Z and Face, the set piece inspector's option and
+ * part ticks, the palette's placement, the Terrain tool's brush, the Build tool's parts), so the map that comes out is
+ * the one a person clicking would make: only MapMaker's own pieces, nothing a player couldn't build
+ * (CLAUDE.md, "Maps"). `tools/maps/apply-steps.ts` runs a step list from the command line.
+ *
+ * A step finds what it acts on by what and where (`find`), so a list replays on any base: a set piece by its piece and
+ * anchor cell (`{ piece, at: [x, y, z] }` or `{ piece, x, y, z }`), a thing by its model or kind nearest a point
+ * (`{ model | kind, near: [x, z], r }`, within r m, default 1); `findAll` a list of those. Ids still work (`id`, `ids`).
+ */
+import { coreCatalog, type TileCatalog } from '../map/catalog.ts';
+import { buildMapGeometry, blockBoxes, propBoxes } from '../map/geometry.ts';
+import { mapGroundBores } from '../map/groundBore.ts';
+import { stampMapRelease } from '../map/identity.ts';
+import { withPathsLaid } from '../map/paths.ts';
+import type { AmbienceChoice, IndoorAmbienceChoice } from '../map/ambience.ts';
+import type { MapDocument, MapEntity, Rotation, SetPiecePlacement, SurfaceStyle } from '../map/schema.ts';
+import type { TerrainData } from '../map/terrain.ts';
+import { builtInSetPieces } from '../map/setPieceLibrary.ts';
+import { expandSetPieces, piecesFor, type SetPieceLibrary } from '../map/setPieces.ts';
+import { settledPropY, terrainUnderFloors } from '../map/settle.ts';
+import { applyBrush } from '../map/terrain.ts';
+import { serializeMap } from '../map/validate.ts';
+import { getEnvSpecies } from '../content/environment.ts';
+import { getKitFamily } from '../content/kitProps.ts';
+import { getProp } from '../content/props.ts';
+import { eraseCommand, openingCommand, roomCommand, setRoofCommand, stairCommand, wallCommand, type BayRect, type EraseTarget, type MapEdge } from './buildTool.ts';
+import type { BuildingData, BuildingEdgeStyle, BuildingStair } from '../map/schema.ts';
+import { applyCommand, isEmptyCommand, type EditCommand } from './commands.ts';
+import { withGroupsTidied } from './groups.ts';
+import { newId as newEntityId } from './ids.ts';
+import { deleteCommand, paintCommand, placeTileCommand, setThemeCommand, type PaintScope, type Selection } from './operations.ts';
+import { placePresetCommand } from './presets.ts';
+import { placeSetPieceCommand, deleteSetPieceCommand, placementWithOption, placementWithPart, updateSetPieceCommand } from './setPieceEdit.ts';
+import { propDrop } from './surfaceSnap.ts';
+import { transformCommand, type Transform } from './transform.ts';
+import type { SurfaceSlot } from '../map/materials.ts';
+
+/** How a step names a set piece or a thing in the map being edited. */
+export type StepFind =
+  | { piece: string; at?: readonly [number, number, number?]; x?: number; y?: number; z?: number }
+  | { model?: string; kind?: string; near: readonly [number, number]; r?: number };
+
+/** One step of a list (docs/map-briefs/<map>/steps-*.json); `what`, `why`, `group`, `search` and `$comment` are notes. */
+export type MapStep = { op: string; id?: string; ids?: string[]; find?: StepFind; findAll?: StepFind[]; skip?: boolean } & Record<string, unknown>;
+
+export interface StepLog {
+  op: string;
+  /** What the step did ("placed setpiece_… at 7, 0, 0"), or why it did nothing. */
+  note: string;
+  ok: boolean;
+}
+
+const QUARTER = Math.PI / 2;
+const r2 = (v: number) => Math.round(v * 100) / 100 + 0;
+const snapTo = (v: number, step: number) => Math.round(v / step) * step;
+
+/**
+ * The map being made, headless: the document and the editor state a step list leans on (the level being edited, the
+ * tool's turn as R left it, the prop tool's facing). Every action runs one command, as one click or one field would,
+ * and refuses with the same reason MapMaker's toast gives.
+ */
+export class MapActions {
+  doc: MapDocument;
+  /** The level being edited (the level strip): where set pieces and tiles land, which levels the pointer sees. */
+  level = 0;
+  /** R's quarter turns for the next tile or set piece (MapMaker's `rotation`). */
+  rotation: Rotation = 0;
+  /** The prop tool's facing (radians; R turns it). */
+  propYaw = 0;
+  /** The palette's snap for props (Snap: normal, 0.25 m; MapMaker's top-bar Snap). */
+  propSnap = 0.25;
+  /** Frames a second MapMaker steps a held brush at (a stroke's strength per frame follows the frame's length). */
+  brushFps = Number(globalThis.process?.env?.BRUSH_FPS ?? 30);
+  /** Labels of the steps run, as MapMaker's undo history would list them. */
+  readonly history: string[] = [];
+  readonly catalog: TileCatalog;
+  readonly library: SetPieceLibrary;
+
+  constructor(doc: MapDocument, opts: { library?: SetPieceLibrary; catalog?: TileCatalog } = {}) {
+    this.doc = doc;
+    this.library = opts.library ?? builtInSetPieces();
+    this.catalog = opts.catalog ?? coreCatalog;
+  }
+
+  // ---------------------------------------------------------------- running commands
+
+  /** Run a command as MapMaker's `run` does (groups tidied in the same step); throws with MapMaker's wording when refused. */
+  run(label: string, r: EditCommand | { error: string } | { command: EditCommand }): void {
+    const cmd = 'command' in r ? r.command : r;
+    if ('error' in cmd) throw new Error(`Can't ${label.toLowerCase()}: ${cmd.error}`);
+    if (isEmptyCommand(cmd)) return;
+    this.doc = applyCommand(this.doc, withGroupsTidied(this.doc, cmd));
+    this.history.push(label);
+  }
+
+  /** Like run, but a refusal is returned, not thrown (a field typed with the value it already has: "no move"). */
+  try(label: string, cmd: EditCommand | { error: string }): string | null {
+    if ('error' in cmd) return cmd.error;
+    this.run(label, cmd);
+    return null;
+  }
+
+  // ---------------------------------------------------------------- finding things
+
+  /** The id a `find` names in the map as it stands, or null. */
+  find(f: StepFind): string | null {
+    if ('piece' in f) {
+      const at = f.at ?? [f.x ?? 0, f.y ?? 0, f.z ?? 0];
+      return (this.doc.setPieces ?? []).find((p) => p.piece === f.piece && p.x === at[0] && p.y === at[1] && (p.z ?? 0) === (at[2] ?? 0))?.id ?? null;
+    }
+    let best: string | null = null;
+    let bd = f.r ?? 1;
+    for (const e of this.doc.entities) {
+      if (f.model && (!('model' in e) || e.model !== f.model)) continue;
+      if (f.kind && e.kind !== f.kind) continue;
+      const d = Math.hypot(e.position[0] - f.near[0], e.position[2] - f.near[1]);
+      if (d <= bd) {
+        bd = d;
+        best = e.id;
+      }
+    }
+    return best;
+  }
+
+  private findOrThrow(f: StepFind): string {
+    const id = this.find(f);
+    if (!id) throw new Error(`nothing matches ${JSON.stringify(f)}`);
+    return id;
+  }
+
+  /** The library MapMaker places from: the shipped pieces and the map's own. */
+  get placeLib(): SetPieceLibrary {
+    return { ...this.library, pieces: piecesFor(this.doc, this.library) };
+  }
+
+  // ---------------------------------------------------------------- the editor's view of the map (where a click lands)
+
+  /** The map as MapMaker draws and picks it: its set pieces expanded. */
+  viewDoc(): MapDocument {
+    return expandSetPieces(this.doc, this.library, this.catalog).map;
+  }
+
+  /** The ground as shown (paths laid in, kept under every floor): what the pointer meets (EditorApp.groundShownFor). */
+  shownGround(view = this.viewDoc()): TerrainData | null {
+    if (!this.doc.terrain) return null;
+    const doc = { ...view, terrain: this.doc.terrain };
+    return terrainUnderFloors(withPathsLaid(doc, mapGroundBores(doc).cuts), buildMapGeometry(view, this.catalog), this.catalog);
+  }
+
+  /** What a prop lands on (SurfaceBoxes): the tiles on the levels shown (not barriers), blocks and solid props below the level above. */
+  surfaceBoxes(view = this.viewDoc()) {
+    const shown = { ...view, classicStructure: { ...view.classicStructure, tiles: view.classicStructure.tiles.filter((t) => t.z <= this.level) } };
+    const top = (this.level + 1) * view.classicStructure.levelHeight;
+    const things = [...blockBoxes(view), ...blockBoxes(view, true), ...propBoxes(view), ...propBoxes(view, true)].filter((b) => b.min[1] < top);
+    return [...buildMapGeometry(shown, this.catalog).filter((b) => b.kind !== 'barrier'), ...things];
+  }
+
+  /**
+   * Where a prop of `model` lands when the palette's prop is clicked looking straight down on (x, z) (Placing.propSpot):
+   * on whatever is there (a roof, a ledge, the ground), x and z snapped; on the level's plane over nothing.
+   */
+  propSpot(model: string, x: number, z: number, yaw = this.propYaw, scale = 1): [number, number, number] {
+    const view = this.viewDoc();
+    const ground = this.shownGround(view);
+    const def = getProp(model);
+    const step = this.propSnap;
+    const snapXZ = (v: number) => snapTo(v, step);
+    const drop = propDrop({ x, y: view.classicStructure.levelHeight * this.level + 400, z }, { x: 0, y: -1, z: 0 }, this.surfaceBoxes(view), ground, { model, yaw, scale, ...(def ? { size: def.size } : {}) }, snapXZ);
+    if (drop) {
+      const p = drop.position;
+      if (drop.on === 'ground' && this.doc.terrain) p[1] = settledPropY(this.doc.terrain, { model, position: p, yaw, scale }) ?? p[1];
+      return p;
+    }
+    return [snapXZ(x), this.level * this.doc.classicStructure.levelHeight, snapXZ(z)];
+  }
+
+  // ---------------------------------------------------------------- actions (the buttons' own)
+
+  /** The inspector's X / Y / Level (a tile or set piece: cells) or X / Height / Z (a thing: metres), one field at a time; null leaves one. */
+  setPosition(id: string, to: readonly (number | null | undefined)[], label = 'Move'): void {
+    for (const axis of [0, 1, 2] as const) {
+      const v = to[axis];
+      if (v === null || v === undefined) continue;
+      const why = this.try(label, transformCommand(this.doc, this.sel(id), { set: { id, axis, value: v } } as Transform, this.catalog, this.placeLib));
+      if (why && why !== 'no move') throw new Error(`Can't ${label.toLowerCase()}: ${why}`);
+    }
+  }
+
+  /** The inspector's quick facing (or Facing field): `deg` degrees, the selection turning with it. */
+  face(id: string, deg: number): void {
+    const why = this.try(`Face ${deg}°`, transformCommand(this.doc, this.sel(id), { face: { id, deg } }, this.catalog, this.placeLib));
+    if (why && !why.startsWith('already facing')) throw new Error(`Can't face ${deg}°: ${why}`);
+  }
+
+  private sel(id: string): Selection {
+    if (this.doc.classicStructure.tiles.some((t) => t.id === id)) return { tiles: [id], entities: [] };
+    if ((this.doc.setPieces ?? []).some((p) => p.id === id)) return { tiles: [], entities: [], setPieces: [id] };
+    return { tiles: [], entities: [id] };
+  }
+
+  /** The Set pieces tab's piece, clicked on cell (x, y) of the level being edited (turned by R, the tool's look). */
+  placeSetPiece(piece: string, x: number, y: number, z = this.level, opts: { rotation?: Rotation; pack?: string; overrides?: SetPiecePlacement['overrides'] } = {}): string {
+    const r = placeSetPieceCommand(this.doc, piece, x, y, z, opts.rotation ?? this.rotation, { library: this.placeLib, ...(opts.pack ? { pack: opts.pack } : {}), ...(opts.overrides ? { overrides: opts.overrides } : {}) });
+    const name = this.placeLib.pieces.get(piece)?.displayName ?? piece;
+    if ('error' in r) throw new Error(`Can't place ${name}: ${r.error}`);
+    this.run(`Place ${name}`, r.command);
+    return r.placement.id;
+  }
+
+  /** A set piece's option in its inspector (the first choice is the default, left unset). */
+  setOption(id: string, name: string, value: string): void {
+    const p = this.placement(id);
+    const def = this.placeLib.pieces.get(p.piece);
+    if (!def) throw new Error(`unknown set piece ${p.piece}`);
+    const after = placementWithOption(p, def, name, value);
+    if (after === p) return;
+    this.run(`Set piece ${def.options?.find((o) => o.name === name)?.label.toLowerCase() ?? name}`, updateSetPieceCommand(this.doc, p, after, this.catalog, this.placeLib));
+  }
+
+  /** A set piece's part ticked off (or on again) in its inspector's Parts list: this piece only. */
+  showPart(id: string, part: number, shown: boolean): void {
+    const p = this.placement(id);
+    this.run(shown ? 'Show set piece part' : 'Hide set piece part', updateSetPieceCommand(this.doc, p, placementWithPart(p, part, shown), this.catalog, this.placeLib));
+  }
+
+  /** A material role for this piece only (the inspector's Materials). */
+  setRole(id: string, role: string, value: unknown): void {
+    const p = this.placement(id);
+    const roles = { ...(p.overrides?.roles ?? {}), [role]: value } as NonNullable<SetPiecePlacement['overrides']>['roles'];
+    this.run('Set piece material', updateSetPieceCommand(this.doc, p, { ...p, overrides: { ...(p.overrides ?? {}), roles } }, this.catalog, this.placeLib));
+  }
+
+  private placement(id: string): SetPiecePlacement {
+    const p = (this.doc.setPieces ?? []).find((x) => x.id === id);
+    if (!p) throw new Error(`no set piece ${id}`);
+    return p;
+  }
+
+  /** Delete set pieces (the inspector's Delete). */
+  deletePieces(ids: readonly string[]): void {
+    for (const id of ids) this.placement(id);
+    this.run('Delete', deleteSetPieceCommand(this.doc, ids));
+  }
+
+  /** Delete things, tiles or set pieces (the inspector's Delete on a selection). */
+  delete(sel: Selection): void {
+    this.run('Delete', deleteCommand(this.doc, sel));
+  }
+
+  /** The palette's prop clicked looking straight down on (x, z): where it lands, the prop tool's facing; returns its id. */
+  placeProp(model: string, x: number, z: number): string {
+    const def = getProp(model);
+    if (!def) throw new Error(`unknown prop ${model}`);
+    const at = this.propSpot(model, x, z);
+    const id = newEntityId('prop');
+    this.run(`Place ${def.displayName}`, { kind: 'addEntities', entities: [{ id, kind: 'prop', position: at, model, yaw: this.propYaw, scale: 1, solid: true, tint: null }] });
+    return id;
+  }
+
+  /** An entity's settings in its inspector (Scale, Variant…): one command each, as each field is. */
+  updateEntity(id: string, label: string, patch: Partial<MapEntity>): void {
+    const e = this.doc.entities.find((x) => x.id === id);
+    if (!e) throw new Error(`no thing ${id}`);
+    this.run(label, { kind: 'updateEntities', before: [e], after: [{ ...e, ...patch } as MapEntity] });
+  }
+
+  /** The prop inspector's Scale field (0.25 to 4). */
+  setScale(id: string, scale: number): void {
+    this.updateEntity(id, 'Set scale', { scale: Math.max(0.25, Math.min(4, scale)) } as Partial<MapEntity>);
+  }
+
+  /** The prop inspector's Variant, by its index or its name as the list shows it ("Deep"). */
+  setVariant(id: string, choice: string | number): void {
+    const e = this.doc.entities.find((x) => x.id === id);
+    if (!e || e.kind !== 'prop') throw new Error(`no prop ${id}`);
+    const variants = (getEnvSpecies(e.model) ?? getKitFamily(e.model))?.variants ?? [];
+    const want = String(choice).toLowerCase().replace(/ /g, '_');
+    const v = variants.find((x) => String(x.index) === want || x.name.toLowerCase() === want) ?? variants.find((x) => x.name.toLowerCase().includes(want));
+    if (!v) throw new Error(`${e.model} has no variant ${choice}`);
+    this.updateEntity(id, 'Set variant', { variant: v.index === 0 ? undefined : v.index } as Partial<MapEntity>);
+  }
+
+  /** The Terrain tool's Flatten brush held at (x, z), as MapMaker steps it at 30 frames a second (strength 1 = 100%). */
+  flatten(x: number, z: number, y: number, radius = 8, holdMs = 700, strength = 1): void {
+    const t = this.doc.terrain;
+    if (!t) throw new Error('the map has no terrain');
+    const r = Math.max(2, Math.min(40, radius));
+    let now = t;
+    // The first frame at 1/30 s as the stroke starts (TerrainTools.startStroke), then one a frame while it is held.
+    now = applyBrush(now, { brush: 'flatten', x, z, radius: r, strength: Math.min(1, (strength * 8) / 30), target: y });
+    const dt = 1 / this.brushFps;
+    for (let i = 0; i < Math.floor(holdMs / 1000 / dt); i++) now = applyBrush(now, { brush: 'flatten', x, z, radius: r, strength: Math.min(1, strength * 8 * dt), target: y });
+    if (now !== t) this.run('Terrain flatten', { kind: 'setTerrain', before: t, after: now });
+  }
+
+  /** The Tiles tab's tile clicked on cell (x, y) of the level being edited (turned by R). */
+  placeTile(tile: string, x: number, y: number, z = this.level, rotation: Rotation = this.rotation): string {
+    const r = placeTileCommand(this.doc, tile, x, y, z, rotation, this.catalog);
+    if ('error' in r) throw new Error(`Can't place: ${r.error}`);
+    this.run(`Place ${this.catalog.get(tile)?.displayName ?? tile}`, r.command);
+    return r.placement?.id ?? '';
+  }
+
+  /** A tile preset from the Parts tab (a tile the Build tool covers, placed as a building of parts). */
+  placePreset(tile: string, x: number, y: number, z = this.level, rotation: Rotation = this.rotation): string {
+    const r = placePresetCommand(this.doc, tile, x, y, z, rotation, this.catalog, this.placeLib);
+    if ('error' in r) throw new Error(`Can't place: ${r.error}`);
+    this.run(`Place ${this.catalog.get(tile)?.displayName ?? tile}`, r.command);
+    return r.placement;
+  }
+
+  /** Paint a tile's surface (the Paint tab's material on a slot, in a scope). */
+  paint(tileId: string, slot: SurfaceSlot, style: SurfaceStyle | null, scope: PaintScope = 'surface'): void {
+    this.run('Paint', paintCommand(this.doc, tileId, slot, style, scope));
+  }
+
+  // The Build tool's parts (MapMaker phase 1), on map bays (4 m) of a level.
+  room(rect: BayRect, level = this.level, kind: 'room' | 'floor' = 'room'): string {
+    const r = roomCommand(this.doc, rect, level, kind, this.placeLib);
+    if ('error' in r) throw new Error(`Can't add a ${kind}: ${r.error}`);
+    this.run(kind === 'room' ? 'Room' : 'Floor', r.command);
+    return r.placement;
+  }
+
+  wall(edges: readonly MapEdge[], level = this.level, style: 'wall' | 'none' = 'wall'): void {
+    this.run(style === 'wall' ? 'Wall' : 'No wall', wallCommand(this.doc, edges, level, style, this.placeLib));
+  }
+
+  opening(edge: MapEdge, style: BuildingEdgeStyle, level = this.level, corner = false): void {
+    this.run('Opening', openingCommand(this.doc, edge, level, style, corner, this.placeLib));
+  }
+
+  stair(bx: number, by: number, level = this.level, kind: BuildingStair['kind'] = 'straight', dir?: BuildingStair['dir']): void {
+    const r = stairCommand(this.doc, bx, by, level, kind, dir, this.placeLib);
+    if ('error' in r) throw new Error(`Can't add a stair: ${r.error}`);
+    this.run('Stair', r.command);
+  }
+
+  erase(target: EraseTarget, level = this.level): void {
+    this.run('Erase', eraseCommand(this.doc, target, level, this.placeLib));
+  }
+
+  roof(id: string, roof: BuildingData['roof']): void {
+    this.run('Building roof', setRoofCommand(this.doc, id, roof, this.placeLib));
+  }
+
+  /** The map as MapMaker's Export writes it (stamped: its map ID kept, its version ID new when the content changed). */
+  exportJson(now: Date = new Date()): string {
+    this.doc = stampMapRelease(this.doc, now);
+    return serializeMap(this.doc);
+  }
+
+  // ---------------------------------------------------------------- the step list
+
+  /** Run a step list; each step's log line. A step marked `skip` is passed over (it was left out when the list was made). */
+  runSteps(steps: readonly MapStep[], onStep?: (log: StepLog, step: MapStep) => void): StepLog[] {
+    const out: StepLog[] = [];
+    for (const s of steps) {
+      const log = s.skip ? { op: s.op, note: 'skipped (marked skip)', ok: true } : { op: s.op, note: this.step(s), ok: true };
+      out.push(log);
+      onStep?.(log, s);
+    }
+    return out;
+  }
+
+  /** One step (docs/MAPMAKER_BUILD_TOOL.md section 10 lists the ops); returns what it did. Throws when MapMaker would refuse. */
+  step(s: MapStep): string {
+    const target = (): string => (s.find ? this.findOrThrow(s.find) : need(s.id, 'id'));
+    const targets = (): string[] => (s.findAll ? s.findAll.map((f) => this.findOrThrow(f)) : s.ids ?? (s.find || s.id ? [target()] : []));
+    const facing = (v: unknown) => (v === undefined || v === null ? null : Number(v));
+    switch (s.op) {
+      case 'probe':
+      case 'note':
+        return 'nothing to do headless';
+      case 'option': {
+        const id = target();
+        this.setOption(id, need(s.name, 'name') as string, String(s.value));
+        return `${id}: ${String(s.name)} = ${String(s.value)}`;
+      }
+      case 'options': {
+        const id = target();
+        for (const [k, v] of Object.entries((s.options ?? {}) as Record<string, string>)) this.setOption(id, k, v);
+        return `${id}: options set`;
+      }
+      case 'hide':
+      case 'show': {
+        const id = target();
+        for (const part of (s.parts ?? []) as number[]) this.showPart(id, part, s.op === 'show');
+        return `${id}: parts ${s.op === 'hide' ? 'hidden' : 'shown'} ${JSON.stringify(s.parts)}`;
+      }
+      case 'role': {
+        const id = target();
+        this.setRole(id, need(s.role, 'role') as string, s.value);
+        return `${id}: ${String(s.role)}`;
+      }
+      case 'piece':
+      case 'place': {
+        if (s.op === 'place' && !s.piece && typeof s.pick === 'string' && s.pick.startsWith('prop:')) return this.placePropStep(s, facing);
+        const piece = (s.piece as string | undefined) ?? (typeof s.pick === 'string' ? s.pick.replace(/^setpiece:/, '') : undefined);
+        if (!piece) throw new Error(`${s.op}: no piece`);
+        const x = Number(s.x);
+        const y = Number(s.y);
+        const z = Number(s.z ?? s.level ?? 0);
+        if (s.rot !== undefined) {
+          // The older lists: placed straight at its cell and turn (the inspector's X / Y / Level and R), its options and roles after.
+          const id = this.placeSetPiece(piece, x, y, z, { rotation: (Number(s.rot) % 4) as Rotation });
+          for (const [k, v] of Object.entries((s.options ?? {}) as Record<string, string>)) this.setOption(id, k, v);
+          for (const [k, v] of Object.entries((s.roles ?? {}) as Record<string, unknown>)) this.setRole(id, k, v);
+          return `placed ${id} (${piece}) at ${x}, ${y}, ${z}`;
+        }
+        // The palette's piece clicked on its cell (cx, cy when the list clicked elsewhere first), then the inspector's
+        // X / Y / Level, Face and Options, in that order (as the lists were made).
+        // `turns`: R pressed that many times with the piece in hand (MapMaker keeps the turn for the next one too).
+        if (s.turns !== undefined) this.rotation = ((((this.rotation + Number(s.turns)) % 4) + 4) % 4) as Rotation;
+        const id = this.placeSetPiece(piece, Number(s.cx ?? x), Number(s.cy ?? y), this.level);
+        this.setPosition(id, [x, y, z], 'Move set piece');
+        const f = facing(s.facing);
+        if (f !== null) this.face(id, f);
+        for (const [k, v] of Object.entries((s.options ?? {}) as Record<string, string>)) this.setOption(id, k, v);
+        return `placed ${id} (${piece}) at ${x}, ${y}, ${z}${f !== null ? ` facing ${f}°` : ''}`;
+      }
+      case 'delpiece':
+      case 'spdelete': {
+        const ids = targets();
+        this.deletePieces(ids);
+        return `deleted ${ids.join(', ')}`;
+      }
+      case 'spmove': {
+        const id = target();
+        this.setPosition(id, need(s.to, 'to') as (number | null)[], 'Move set piece');
+        const f = facing(s.facing);
+        if (f !== null) this.face(id, f);
+        return `moved ${id}`;
+      }
+      case 'delete': {
+        const ids = targets();
+        const pieces = new Set((this.doc.setPieces ?? []).map((p) => p.id));
+        const tiles = new Set(this.doc.classicStructure.tiles.map((t) => t.id));
+        const missing = ids.filter((id) => !pieces.has(id) && !tiles.has(id) && !this.doc.entities.some((e) => e.id === id));
+        if (missing.length) throw new Error(`nothing to delete: ${missing.join(', ')}`);
+        this.delete({ tiles: ids.filter((id) => tiles.has(id)), entities: ids.filter((id) => !pieces.has(id) && !tiles.has(id)), setPieces: ids.filter((id) => pieces.has(id)) });
+        return `deleted ${ids.length}`;
+      }
+      case 'move':
+      case 'prop': {
+        // `prop` (the older lists): the thing of that model nearest `near` ([x, y, z]), moved to `to` and turned to `yaw`.
+        const id = s.op === 'prop' && !s.id && !s.find ? this.findOrThrow({ model: s.prop as string, near: [(s.near as number[])[0]!, (s.near as number[])[2]!], r: 100 }) : target();
+        if (s.to) this.setPosition(id, s.to as (number | null)[], 'Move');
+        const f = facing(s.facing ?? s.yaw);
+        if (f !== null) this.face(id, f);
+        this.fields(id, s);
+        return `moved ${id}`;
+      }
+      case 'flatten': {
+        let n = 0;
+        for (const [x, z] of need(s.points, 'points') as [number, number][]) {
+          this.flatten(x, z, Number(s.y), Number(s.radius ?? 8), Number(s.hold ?? 700));
+          n++;
+        }
+        return `flattened ${n} spot${n === 1 ? '' : 's'} to ${String(s.y)} m`;
+      }
+      case 'tile': {
+        const id = this.placeTile(need(s.tile, 'tile') as string, Number(s.x), Number(s.y), Number(s.z ?? s.level ?? this.level), (Number(s.rot ?? this.rotation) % 4) as Rotation);
+        return `placed ${id}`;
+      }
+      case 'preset': {
+        const id = this.placePreset(need(s.tile, 'tile') as string, Number(s.x), Number(s.y), Number(s.z ?? s.level ?? this.level), (Number(s.rot ?? this.rotation) % 4) as Rotation);
+        return `placed ${id}`;
+      }
+      case 'pathstyle': {
+        const paths = this.doc.paths ?? [];
+        const p = paths.find((x) => x.id === s.id);
+        if (!p) throw new Error(`no path ${String(s.id)}`);
+        this.run('Path style', { kind: 'setPaths', before: paths, after: paths.map((x) => (x === p ? { ...p, style: s.style as typeof p.style } : x)) });
+        return `${p.id}: ${String(s.style)}`;
+      }
+      case 'select': {
+        // A Map properties pick by its field's id (Ambience, Indoors).
+        if (s.id === 'ed-ambience') {
+          const after = (s.value || null) as AmbienceChoice | null;
+          this.run('Ambience', { kind: 'setAmbience', before: this.doc.ambience ?? null, after });
+        } else if (s.id === 'ed-ambience-indoor') {
+          const after = (s.value || null) as IndoorAmbienceChoice | null;
+          this.run('Indoors', { kind: 'setIndoorAmbience', before: this.doc.indoorAmbience ?? null, after });
+        } else throw new Error(`select: no headless field ${String(s.id)}`);
+        return `${String(s.id)} = ${String(s.value)}`;
+      }
+      case 'theme':
+        this.run('Theme', setThemeCommand(this.doc, need(s.value, 'value') as string));
+        return `theme ${String(s.value)}`;
+      case 'level':
+        this.level = Number(s.value);
+        return `level ${this.level}`;
+      case 'room':
+      case 'floor': {
+        const [x0, y0, x1, y1] = need(s.rect, 'rect') as number[];
+        const id = this.room({ x0: x0!, y0: y0!, x1: x1!, y1: y1! }, Number(s.level ?? this.level), s.op);
+        return `${s.op} in ${id}`;
+      }
+      case 'wall':
+        this.wall((need(s.edges, 'edges') as [number, number, MapEdge['side']][]).map(([x, y, side]) => ({ bay: [x, y], side })), Number(s.level ?? this.level), (s.style as 'wall' | 'none' | undefined) ?? 'wall');
+        return 'walls';
+      case 'opening': {
+        const [x, y, side] = need(s.edge, 'edge') as [number, number, MapEdge['side']];
+        this.opening({ bay: [x, y], side }, need(s.style, 'style') as BuildingEdgeStyle, Number(s.level ?? this.level), !!s.corner);
+        return `opening ${String(s.style)}`;
+      }
+      case 'stair': {
+        const [x, y] = need(s.bay, 'bay') as [number, number];
+        this.stair(x, y, Number(s.level ?? this.level), (s.kind as BuildingStair['kind'] | undefined) ?? 'straight', s.dir as BuildingStair['dir'] | undefined);
+        return 'stair';
+      }
+      case 'erase':
+        this.erase(need(s.target, 'target') as EraseTarget, Number(s.level ?? this.level));
+        return 'erased';
+      case 'roof':
+        this.roof(target(), need(s.roof, 'roof') as BuildingData['roof']);
+        return `roof ${String(s.roof)}`;
+      default:
+        throw new Error(`unknown step op "${s.op}"`);
+    }
+  }
+
+  /** The palette's prop: clicked on (x, z), its quick facing, then the inspector's X / Height / Z, Scale and Variant. */
+  private placePropStep(s: MapStep, facing: (v: unknown) => number | null): string {
+    const model = (s.pick as string).replace(/^prop:/, '');
+    const id = this.placeProp(model, Number(s.x), Number(s.z));
+    const f = facing(s.facing);
+    if (f !== null) this.face(id, f);
+    if (s.pos) this.setPosition(id, s.pos as (number | null)[], 'Move prop');
+    this.fields(id, s);
+    const e = this.doc.entities.find((x) => x.id === id)!;
+    return `placed ${id} (${model}) at ${e.position.map(r2).join(', ')}`;
+  }
+
+  /** An entity's inspector rows a step names: `fields` (Scale) and `rowSelects` / `selects` (Variant). */
+  private fields(id: string, s: MapStep): void {
+    for (const [label, value] of Object.entries((s.fields ?? {}) as Record<string, number>)) {
+      if (label === 'Scale') this.setScale(id, Number(value));
+      else throw new Error(`field ${label}: no headless field`);
+    }
+    for (const [label, value] of Object.entries({ ...((s.rowSelects ?? {}) as Record<string, string>), ...((s.selects ?? {}) as Record<string, string>) })) {
+      if (label === 'Variant' || label.endsWith('Variant')) this.setVariant(id, value);
+      else throw new Error(`select ${label}: no headless field`);
+    }
+  }
+}
+
+function need<T>(v: T | undefined | null, what: string): T {
+  if (v === undefined || v === null) throw new Error(`the step needs \`${what}\``);
+  return v;
+}
+
+
+/** Turn quarters to radians (a set piece's or tile's facing). */
+export const quarterYaw = (q: number): number => q * QUARTER;

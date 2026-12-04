@@ -3,7 +3,10 @@
 import { describe, expect, it } from 'vitest';
 import {
   EditHistory,
+  applyCommand,
   newMapDocument,
+  openingCommand,
+  roomCommand,
   skipTour,
   startTour,
   TOUR_OFF,
@@ -24,17 +27,28 @@ const addCorridor: EditCommand = { kind: 'addTiles', tiles: [tile('t2', 'core.co
 const spawn: MapEntity = { id: 's1', kind: 'spawn', position: [0, 0, 0], yaw: 0, team: null } as unknown as MapEntity;
 const pickup: MapEntity = { id: 'p1', kind: 'pickup', position: [2, 0, 0], item: 'core.health_small', respawnSeconds: null } as MapEntity;
 const edit = (command: EditCommand, undo = false): TourEvent => ({ kind: 'edit', command, undo });
+// The Build tool's Room and Opening, as MapMaker runs them (on open ground away from a new map's starter room).
+const blank = newMapDocument('t', new Date(0));
+const drawn = roomCommand(blank, { x0: 10, y0: 10, x1: 11, y1: 11 }, 0);
+if ('error' in drawn) throw new Error(drawn.error);
+const drawRoom = drawn.command;
+const door = openingCommand(applyCommand(blank, drawRoom), { bay: [10, 10], side: 'S' }, 0, 'door');
+if ('error' in door) throw new Error(door.error);
+const addDoor = door.command;
 const id = (s: TourState) => (s.step === null ? null : TOUR_STEPS[s.step]!.id);
 const run = (s: TourState, ...evs: TourEvent[]) => evs.reduce((st, ev) => tourAdvance(st, ev, ctx), s);
 
 describe('MapMaker tour: steps', () => {
-  it('has a welcome, four doing steps and a closing card, each with a short line', () => {
-    expect(TOUR_STEPS.map((s) => s.id)).toEqual(['welcome', 'room', 'spawn', 'pickup', 'test', 'done']);
+  it('has a welcome, five doing steps and a closing card, each with a short line', () => {
+    expect(TOUR_STEPS.map((s) => s.id)).toEqual(['welcome', 'room', 'door', 'spawn', 'pickup', 'test', 'done']);
     for (const s of TOUR_STEPS) {
       expect(s.title.length).toBeLessThanOrEqual(24);
       expect(s.hint.length).toBeLessThanOrEqual(80);
     }
     expect(TOUR_STEPS.find((s) => s.id === 'room')!.mode).toBe('build');
+    // The Build tool's parts: Room, then a Doorway.
+    expect(TOUR_STEPS.find((s) => s.id === 'room')!.targets).toEqual(['build:room']);
+    expect(TOUR_STEPS.find((s) => s.id === 'door')!.targets).toEqual(['buildopen:door']);
     expect(TOUR_STEPS.find((s) => s.id === 'spawn')!.mode).toBe('entities');
   });
 
@@ -43,7 +57,9 @@ describe('MapMaker tour: steps', () => {
     expect(id(s)).toBe('welcome');
     s = run(s, { kind: 'button' });
     expect(id(s)).toBe('room');
-    s = run(s, edit(addRoom));
+    s = run(s, edit(drawRoom));
+    expect(id(s)).toBe('door');
+    s = run(s, edit(addDoor));
     expect(id(s)).toBe('spawn');
     s = run(s, edit({ kind: 'addEntities', entities: [spawn] }));
     expect(id(s)).toBe('pickup');
@@ -64,8 +80,13 @@ describe('MapMaker tour: steps', () => {
     // An undo that puts a room back isn't placing one.
     s = run(s, edit(addRoom, true));
     expect(id(s)).toBe('room');
-    // A room inside a batch (placing with its dressing) counts.
+    // A room tile inside a batch (placing with its dressing) still counts.
     s = run(s, edit({ kind: 'batch', commands: [{ kind: 'addEntities', entities: [] }, addRoom] }));
+    expect(id(s)).toBe('door');
+    // The door waits for an opening: another room, or its undo, isn't one.
+    s = run(s, edit(drawRoom), edit(addDoor, true));
+    expect(id(s)).toBe('door');
+    s = run(s, edit(addDoor));
     expect(id(s)).toBe('spawn');
     // A pickup isn't a spawn.
     s = run(s, edit({ kind: 'addEntities', entities: [pickup] }));
@@ -75,7 +96,7 @@ describe('MapMaker tour: steps', () => {
   });
 
   it('the closing card goes with the next edit too', () => {
-    const s = run(startTour(), { kind: 'button' }, edit(addRoom), edit({ kind: 'addEntities', entities: [spawn] }), edit({ kind: 'addEntities', entities: [pickup] }), { kind: 'test' });
+    const s = run(startTour(), { kind: 'button' }, edit(addRoom), edit(addDoor), edit({ kind: 'addEntities', entities: [spawn] }), edit({ kind: 'addEntities', entities: [pickup] }), { kind: 'test' });
     expect(id(s)).toBe('done');
     expect(run(s, edit(addCorridor, true))).toBe(s);
     expect(run(s, edit(addCorridor))).toEqual({ step: null, ended: 'done' });
@@ -93,16 +114,16 @@ describe('MapMaker tour: steps', () => {
     s = run(s, edit(seen[1]!.command!, seen[1]!.undo));
     expect(id(s)).toBe('room');
     s = run(s, edit(seen[2]!.command!, seen[2]!.undo));
-    expect(id(s)).toBe('spawn');
+    expect(id(s)).toBe('door');
   });
 });
 
 describe('MapMaker tour: skipping and remembering', () => {
   it('Esc or Skip ends it at any step, remembered as skipped', () => {
     let s = startTour();
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < 6; i++) {
       expect(skipTour(s)).toEqual({ step: null, ended: 'skipped' });
-      s = run(s, [{ kind: 'button' }, edit(addRoom), edit({ kind: 'addEntities', entities: [spawn] }), edit({ kind: 'addEntities', entities: [pickup] }), { kind: 'test' }][i] as TourEvent);
+      s = run(s, [{ kind: 'button' }, edit(drawRoom), edit(addDoor), edit({ kind: 'addEntities', entities: [spawn] }), edit({ kind: 'addEntities', entities: [pickup] }), { kind: 'test' }][i] as TourEvent);
     }
     // At the closing card it was already done.
     expect(id(s)).toBe('done');

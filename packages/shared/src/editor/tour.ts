@@ -1,15 +1,17 @@
+import type { SetPieceDefinition } from '../map/schema.ts';
 import type { EditCommand } from './commands.ts';
 
 /**
  * MapMaker's first-time tour (MapMaker overhaul Phase 6): a short, skippable walk through making a tiny map with the
- * real tools: place a room, a spawn and a pickup, then test it. Each step waits for the person to do it, read from
+ * real tools: draw a room with the Build tool and give it a door (MapMaker phase 1 step 3: the tour rewritten for the
+ * Build tool), place a spawn and a pickup, then test it. Each step waits for the person to do it, read from
  * the editor's history (the command an edit made) and its Test / Play from here, never from a timer.
  *
  * This file is the rules: the steps, their words, what moves each on, and what is remembered. The client draws it
  * (client/editor/tour.ts).
  */
 
-export type TourStepId = 'welcome' | 'room' | 'spawn' | 'pickup' | 'test' | 'done';
+export type TourStepId = 'welcome' | 'room' | 'door' | 'spawn' | 'pickup' | 'test' | 'done';
 
 export interface TourStep {
   id: TourStepId;
@@ -27,7 +29,8 @@ export interface TourStep {
 
 export const TOUR_STEPS: readonly TourStep[] = [
   { id: 'welcome', title: 'Welcome to MapMaker', hint: "Let's make a tiny map and play it. It takes about a minute.", on: 'button' },
-  { id: 'room', title: 'Place a room', hint: 'Pick Room, then click the ground next to the first room.', mode: 'build', targets: ['tile:core.room'], on: 'edit' },
+  { id: 'room', title: 'Draw a room', hint: 'In Parts, pick Room and drag a rectangle on open ground.', mode: 'build', targets: ['build:room'], on: 'edit' },
+  { id: 'door', title: 'Add a door', hint: 'Under Openings, pick Doorway and click a wall of your room.', mode: 'build', targets: ['buildopen:door'], on: 'edit' },
   { id: 'spawn', title: 'Add a spawn', hint: 'In Gameplay, pick Player Spawn and click inside your new room.', mode: 'entities', targets: ['spawn'], on: 'edit' },
   { id: 'pickup', title: 'Add a pickup', hint: 'Pick one, say Health (Small), and drop it near the spawn.', mode: 'entities', targets: ['pickup:core.health_small'], on: 'edit' },
   { id: 'test', title: 'Try it out', hint: '▶ Here plays from where you look; ▶ PLAY TEST starts at a spawn.', targets: ['#ed-test-here', '#ed-test'], on: 'test' },
@@ -45,8 +48,20 @@ export type TourEvent =
 
 /** What the rules need to know about the map's pieces. */
 export interface TourContext {
-  /** A tile id that counts as a room (an enclosed room, hall or building tile). */
+  /** A tile id that counts as a room (an enclosed room, hall or building tile: the Tiles tab still places them). */
   isRoom(tile: string): boolean;
+}
+
+/** The bays and the openings (doors, windows, arches: any side stored but a plain wall) of the buildings in `defs`. */
+function buildingCounts(defs: readonly SetPieceDefinition[] | null): { bays: number; openings: number } {
+  let bays = 0;
+  let openings = 0;
+  for (const d of defs ?? [])
+    for (const st of d.building?.storeys ?? []) {
+      bays += st.bays.length;
+      for (const v of Object.values(st.edges ?? {})) if (v !== 'wall') openings++;
+    }
+  return { bays, openings };
 }
 
 /** Every command a command is made of (batches opened up). */
@@ -62,6 +77,12 @@ export function tourStepDone(step: TourStep, ev: TourEvent, ctx: TourContext): b
   if (ev.undo) return false;
   for (const c of parts(ev.command)) {
     if (step.id === 'room' && c.kind === 'addTiles' && c.tiles.some((t) => ctx.isRoom(t.tile))) return true;
+    // The Build tool's Room (or a preset) adds bays to a building; its Opening adds a door or another opening.
+    if ((step.id === 'room' || step.id === 'door') && c.kind === 'setSetPieceDefs') {
+      const [was, now] = [buildingCounts(c.before), buildingCounts(c.after)];
+      if (step.id === 'room' && now.bays > was.bays) return true;
+      if (step.id === 'door' && now.openings > was.openings) return true;
+    }
     if (step.id === 'spawn' && c.kind === 'addEntities' && c.entities.some((e) => e.kind === 'spawn')) return true;
     if (step.id === 'pickup' && c.kind === 'addEntities' && c.entities.some((e) => e.kind === 'pickup')) return true;
   }

@@ -752,7 +752,7 @@ export class EditorApp {
     const pane: Partial<Record<Tool['kind'], string>> = { paint: 'paint', edge: 'advanced', terrain: 'terrain', envbrush: 'plants', build: 'parts' };
     if (tool.kind === 'build') this.lastBuild = tool;
     // The 4 m bay grid shows while the Build tool is in hand.
-    this.view.setBayGrid(tool.kind === 'build');
+    this.view.setBayGrid(tool.kind === 'build' || (tool.kind === 'tile' && !!tool.preset));
     if (tool.kind !== 'build') this.build.drag = null;
     this.paths.setActive(tool.kind === 'path');
     this.routes.setActive(tool.kind === 'route');
@@ -774,7 +774,7 @@ export class EditorApp {
       const t = b.dataset.tool;
       b.classList.toggle(
         'active',
-        (tool.kind === 'tile' && t === `tile:${tool.tile}`) ||
+        (tool.kind === 'tile' && t === toolKey(tool)) ||
           (tool.kind === 'setpiece' && t === `setpiece:${tool.piece}`) ||
           (tool.kind === 'pickup' && t === `pickup:${tool.item}`) ||
           (tool.kind === 'scenario' && t === `scenario:${tool.key}`) ||
