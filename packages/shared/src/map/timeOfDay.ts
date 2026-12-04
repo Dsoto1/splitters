@@ -65,8 +65,6 @@ export interface SunState {
   elevation: number;
   /** 0 by day, 1 at night (moonlight). */
   night: number;
-  /** The colour grade at this time (map/skyGrade.ts): the keys' skies' grades blended as the light is. */
-  grade: SkyGrade;
 }
 
 /** Wrap any hour into [0, 24). */
@@ -169,8 +167,6 @@ export function sunAt(hours: number, sky: string, plainColour?: string): SunStat
     const own = lookOf('day').light;
     return { hemi: lerp(s.light.hemi, own.hemi, 0.5), sun: lerp(s.light.sun, own.sun, 0.5), sunColor: mixColor(s.light.sunColor, own.sunColor, 0.5), elevation: s.light.elevation };
   };
-  // The grade blends the same way (a grey day's sunrise and sunset half the preset's, half its own).
-  const gradeAt = (k: SkyId | 'day', s: SkyDefinition): SkyGrade => (grey && (k === 'sunrise' || k === 'sunset') ? mixGrade(gradeOf(s.id), gradeOf(day), 0.5) : gradeOf(k === 'day' ? day : s.id));
   const la = greyLight(a, A);
   const lb = greyLight(b, B);
   const dir = lightDirection(h);
@@ -186,7 +182,20 @@ export function sunAt(hours: number, sky: string, plainColour?: string): SunStat
     zenith: mixColor(A.zenith, B.zenith, t),
     light: { hemi: lerp(la.hemi, lb.hemi, t), sun: lerp(la.sun, lb.sun, t), sunColor: mixColor(la.sunColor, lb.sunColor, t), elevation: dir.elevation },
   };
-  return { hours: h, sky: out, from, to, mix: from === to ? 0 : t, direction: dir.direction, elevation: dir.elevation, night: dir.night, grade: mixGrade(gradeAt(a, A), gradeAt(b, B), t) };
+  return { hours: h, sky: out, from, to, mix: from === to ? 0 : t, direction: dir.direction, elevation: dir.elevation, night: dir.night };
+}
+
+/**
+ * The colour grade at a time of day under a map's sky (map/skyGrade.ts): the keys' skies' grades blended as the light
+ * is (a grey day's sunrise and sunset half the preset's, half its own). Kept out of sunAt so the menu, which reads the
+ * sun, doesn't carry the grades.
+ */
+export function gradeAt(hours: number, sky: string): SkyGrade {
+  const day = daySky(sky);
+  const grey = GREY_SKIES.has(day);
+  const { a, b, t } = keyAt(wrapHours(hours));
+  const of = (k: SkyId | 'day'): SkyGrade => (k === 'day' ? gradeOf(day) : grey && (k === 'sunrise' || k === 'sunset') ? mixGrade(gradeOf(k), gradeOf(day), 0.5) : gradeOf(k));
+  return mixGrade(of(a), of(b), t);
 }
 
 /** The direction light travels for a sky without a time of day (the presets' fixed sun: its elevation, from the south-east). */

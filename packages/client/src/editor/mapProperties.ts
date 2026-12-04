@@ -45,7 +45,6 @@ import {
   SCENERY_LABELS,
   setupFamily,
   SKIES,
-  SKY_GRADE_NOTES,
   SKY_IDS,
   teamLayoutLabel,
   TERRAIN_MATERIAL_LABELS,
@@ -731,6 +730,19 @@ export class MapProperties {
     el.append(testRow);
   }
 }
+
+/** What each sky's grade does (shared map/skyGrade.ts SKY_GRADES), in words. */
+const SKY_GRADE_NOTES: Readonly<Record<string, string>> = {
+  overcast: 'a little grey, cool shade',
+  misty: 'soft, faintly warm light',
+  snowy: 'cool and pale',
+  sunrise: 'warm light, cool shade',
+  sunset: 'warm, golden light',
+  dusk: 'warm light, blue shade',
+  night: 'cold and muted',
+  storm: 'grey and cold',
+  space: 'muted, blue shade',
+};
 
 /** Under the Sky choice: the colour grade that sky gives the world (shared map/skyGrade.ts; with a time of day it blends). */
 function skyGradeNote(sky: string): HTMLElement {

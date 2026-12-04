@@ -14472,7 +14472,7 @@ const FLASHING_PARTS = {
   flashing: { night: ['arc', 'fence', 'blast', 'cookoff', 'pairtp'] },
   flashing2: { night: ['muzzle', 'pair', 'jackpot', 'fight', 'rankup', 'glint'] },
   flashing3: { night: ['rain', 'snow', 'loot', 'fixtures', 'status', 'bolts'] },
-  flashing4: { night: ['blood', 'alarm'], day: ['lowhealth', 'scope', 'frozen', 'shelffade'] },
+  flashing4: { night: ['blood', 'alarm'], day: ['lowhealth', 'scope', 'frozen', 'shelffade', 'eyeout'] },
   flashing5: { day: ['shelves', 'tunnel', 'lootlight', 'hitkick', 'powerups', 'inside', 'dusk'] },
 };
 
@@ -14765,6 +14765,42 @@ const FLASHING_DAY = {
         seen: () => page.evaluate(() => ({ z: +window.__cs.local.state.pos.z.toFixed(1), y: +window.__cs.local.state.pos.y.toFixed(1) })),
         // Back inside at the end, on the tunnel's floor.
         sees: (_on, s) => s.z > -14.5 && s.z < -12.5 && Math.abs(s.y) < 0.3,
+      },
+      // Eye adaptation (game/eyeAdaptation.ts): stepping out of a dark room into daylight. Three seconds deep in the
+      // tunnel looking into it (the eye opens up to the room), then at the recording's start a turn to the portal and a
+      // walk out into the sun (8 m/s, out in a second), standing in the daylight for the second after. With the setting
+      // off the daylight is bright for a moment, then settles; on, never brighter than normal once out.
+      {
+        name: 'eyeout',
+        label: 'stepping out of a dark tunnel into daylight, adapted to the dark (eye adaptation)',
+        weapon: 'core.arc_caster',
+        me: [24, 0, -5],
+        look: { yaw: 0, pitch: 0 },
+        bots: [],
+        before: async () => {
+          await page.evaluate(() => {
+            Object.assign(window.__cs.input, { yaw: 0, pitch: 0 });
+            window.__eyeOut = { inside: 0, out: [] };
+          });
+          await stage({ me: [24, 0, -5], bots: [] });
+          await step(90);
+          await page.evaluate(() => (window.__eyeOut.inside = window.__cs.view.eye?.lift ?? 0));
+        },
+        at: Object.fromEntries(
+          Array.from({ length: 60 }, (_, f) => [
+            f,
+            async () => {
+              if (f === 0) await page.evaluate(() => Object.assign(window.__cs.input, { yaw: Math.PI, pitch: 0 }));
+              const z = -5 - Math.min(16, (8 * f) / 30);
+              await stage({ me: [24, 0, z], bots: [] });
+              // Out past the portal (3 m into the open): the lift shown there.
+              if (z < -16) await page.evaluate(() => window.__eyeOut.out.push(window.__cs.view.eye?.lift ?? 0));
+            },
+          ]),
+        ),
+        seen: () => page.evaluate(() => ({ inside: +window.__eyeOut.inside.toFixed(3), outMax: +Math.max(0, ...window.__eyeOut.out).toFixed(3), outLast: +(window.__eyeOut.out.at(-1) ?? 0).toFixed(3), outFrames: window.__eyeOut.out.length })),
+        // Adapted to the room; off: bright for a moment out in the sun; on: never above normal there.
+        sees: (on, s) => s.inside > 1.08 && s.outFrames > 20 && (on ? s.outMax <= 1.02 : s.outMax > 1.08),
       },
       // Pickups' floor glows on white tiles by day, as High graphics draws them, dropped as the recording starts (so it
       // holds them coming up, as the night `loot` moment does). Then the rings must read: each ring's WCAG contrast

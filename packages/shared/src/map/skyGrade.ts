@@ -4,7 +4,7 @@
  * (no extra pass: a few uniforms, the same on WebGPU and WebGL2). A tint sits in the shadows and the highlights only
  * (split toning), so midtone paint keeps its hue and props stay recognisable (a cool tint over everything turned beige
  * walls grey, docs/LOOK.md "The grade"). With a time of day the grade blends between the keys' skies as the light does
- * (map/timeOfDay.ts `SunState.grade`), so the day cycle carries it from day into a warm sunset and a cold night.
+ * (map/timeOfDay.ts `gradeAt`), so the day cycle carries it from day into a warm sunset and a cold night.
  *
  * Retunes are data: change a sky's row here, never code for one map. Pure: unit-tested in shared/test/skyGrade.test.ts.
  */
@@ -40,22 +40,6 @@ export const SKY_GRADES: Readonly<Record<string, SkyGrade>> = {
   night: { saturation: -18, shadows: [225, 20], highlights: [215, 12] },
   storm: { saturation: -24, shadows: [175, 8], highlights: [195, 8] },
   space: { saturation: -6, shadows: [240, 8], highlights: [0, 0] },
-};
-
-/** What MapMaker's sky picker says each grade does (a short note beside the Sky choice). */
-export const SKY_GRADE_NOTES: Readonly<Record<string, string>> = {
-  clear: 'neutral',
-  cloudy: 'neutral',
-  plain: 'neutral',
-  overcast: 'a little grey, cool shade',
-  misty: 'soft, faintly warm light',
-  snowy: 'cool and pale',
-  sunrise: 'warm light, cool shade',
-  sunset: 'warm, golden light',
-  dusk: 'warm light, blue shade',
-  night: 'cold and muted',
-  storm: 'grey and cold',
-  space: 'muted, blue shade',
 };
 
 /** A sky's grade (an unknown sky: neutral). */

@@ -1,11 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { NEUTRAL_GRADE, SKY_GRADES, SKY_GRADE_NOTES, SKY_IDS, gradeOf, mixGrade, mixTint, sunAt } from '../src/index.ts';
+import { NEUTRAL_GRADE, SKY_GRADES, SKY_IDS, gradeAt, gradeOf, mixGrade, mixTint } from '../src/index.ts';
 
 describe('the grade per sky', () => {
-  it('every sky has a grade and a note; day skies neutral, the evening warm, the night cold, the storm grey', () => {
+  it('every sky has a grade; day skies neutral, the evening warm, the night cold, the storm grey', () => {
     for (const id of SKY_IDS) {
       expect(SKY_GRADES[id], id).toBeTruthy();
-      expect(SKY_GRADE_NOTES[id], id).toBeTruthy();
     }
     expect(gradeOf('clear')).toEqual(NEUTRAL_GRADE);
     // Warm (red to yellow) highlights at sunset and dusk; blue shadows at night, less saturated.
@@ -41,15 +40,15 @@ describe('the grade per sky', () => {
   });
 
   it('the day cycle carries it: neutral at noon, warm at sunset, cold at midnight, no jump from one hour to the next', () => {
-    expect(sunAt(12, 'clear').grade).toEqual(NEUTRAL_GRADE);
-    expect(sunAt(17.75, 'clear').grade).toEqual(gradeOf('sunset'));
-    expect(sunAt(0, 'clear').grade).toEqual(gradeOf('night'));
+    expect(gradeAt(12, 'clear')).toEqual(NEUTRAL_GRADE);
+    expect(gradeAt(17.75, 'clear')).toEqual(gradeOf('sunset'));
+    expect(gradeAt(0, 'clear')).toEqual(gradeOf('night'));
     // A storm's own grade by day.
-    expect(sunAt(12, 'storm').grade).toEqual(gradeOf('storm'));
+    expect(gradeAt(12, 'storm')).toEqual(gradeOf('storm'));
     // Over a whole day in 3-minute steps, no step changes saturation or a tint's density by more than 2 (of 100; 3 real seconds at 24 min).
-    let prev = sunAt(0, 'clear').grade;
+    let prev = gradeAt(0, 'clear');
     for (let h = 0.05; h <= 24; h += 0.05) {
-      const g = sunAt(h, 'clear').grade;
+      const g = gradeAt(h, 'clear');
       expect(Math.abs(g.saturation - prev.saturation), `${h}`).toBeLessThan(2);
       expect(Math.abs(g.highlights[1] - prev.highlights[1]), `${h}`).toBeLessThan(2);
       expect(Math.abs(g.shadows[1] - prev.shadows[1]), `${h}`).toBeLessThan(2);
