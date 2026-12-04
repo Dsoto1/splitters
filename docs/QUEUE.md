@@ -71,6 +71,7 @@ Everything else keeps its place below these.
 
 ## Ready to land
 (`branch · green sha · run`; the next train takes them all in this order)
+- `wip/perf-round5` · 1871990fda · [47241852381](https://github.com/Dsoto1/splitters/actions/runs/47241852381) (Performance round 5: characters' maps by distance, moving shadow casters by depth, fresh materials skip the dirty walk)
 
 
 (Landed today and earlier: see "Done (last week)".)
