@@ -209,6 +209,42 @@ Owner, 2026-11-29 ("play a long match at St. Jasper's and it go through entire d
   one cascade (57 draws), against 5.8 ms (212 draws) for all three at once as the 5 s steps did. The flicker check's
   `dusk` moment (flashing5) glides four hours of sunset in 1.5 s.
 
+## Sky reflections (metal and glossy surfaces reflect the sky; game/skyEnvironment.ts)
+
+Look pass 1, item 1 (owner, 2026-12-03: "queue the metal reflections too"; docs/TECH_ROADMAP.md, Lighting 1). Before,
+`scene.environmentTexture` was never set: metal and glossy PBR surfaces (guns, vehicles, containers, drums, car paint,
+props) reflected nothing, and the guns' metal parts a painted gradient in the light's colours (`weaponFinish.ts`).
+
+- **The cube.** The sky as its boxes draw it (backdrop.ts `skyBoxes`: the map's picture, or at a time of day the two
+  pictures the day cycle blends, at the sky's own brightness, greyed by smoke as the sky is) is drawn into a small cube
+  (a Babylon reflection probe, the probe's own two boxes and a ground square never seen by the game's cameras), with the
+  ground's bounced light (the sky light's ground colour) below the horizon. Its mip levels are the pre-filter: a rough
+  surface reads a smaller, blurrier level. It is the scene's environment texture, so every PBR material reflects it;
+  glass and water keep the full-size sky picture (`reflections.ts`). Reflections only: its diffuse part (spherical
+  harmonics) is zero, so the sky light lights the world exactly as before and nothing is read back from the GPU.
+- **When it is drawn.** Once at the start, then only when the sky changes, checked four times a second: a new picture,
+  the day cycle's blend in steps of 1/48 (the dusk moves it about 48 times over its two game hours), the sky dimmed, the
+  light changing. A draw is 6 faces of three meshes.
+- **Strength** (`SKY_ENVIRONMENT`): 1.6 in the open (the sky pictures are plain photos; a real sky is several times
+  brighter than the ground it lights, and at 1 a steel gun read duller than its old gradient), 1.4 with Reduce flashing
+  on. **Indoors calmed**: under a roof (the indoor fill's ray up from the camera, `indoorFill.ts`) it eases to 0.35 of
+  that, at 0.9 a second each way, so a room doesn't glow with sky and metal doesn't go black.
+- **Per graphics setting:** Low none (the guns keep their gradient); Medium a 32 px cube, High 64 px; under a device
+  texture cap (iPads, iPhones, small-memory browsers: docs/LOADING.md, "Small-memory devices") 32 px. A 64 px cube with
+  its mips is about 130 kB. The same code on WebGL2 and WebGPU (Babylon's probe keeps a scene buffer per face on WebGPU).
+  `?perfoff=skyenv` turns it off (before/after measures, game/perfSwitches.ts).
+- **No flicker.** Nothing in it blinks: the cube changes in small steps, the strength eases (from nothing when the cube
+  is first drawn, and in and out of rooms), and the sun's spot in the picture is a few blurred texels, under the bloom.
+  The flicker check's `tunnel` (sprinting out of a lit tunnel into daylight and back, Medium, with the gun in view) and
+  `dusk` (four hours of sunset in 1.5 s) moments play it; no new moment.
+- **What shows most:** the guns in your hands (a cold blue-grey sheen from the sky on the receiver by day, the night
+  sky's at night, calmer under a roof), corrugated containers, steel drums. Rough paint (the buggies, the armoured truck,
+  the parked cars) and the level's own tiles (not PBR) change little. Pictures, before (top) and after (bottom):
+  `docs/pictures/look-reflections-*.jpg` (day, sunset and night guns, the gun indoors: before, after in the open, after
+  under a roof; containers, drums, the armoured truck, a jeep and parked cars at night).
+- **Cost:** docs/perf/2026-12-04-sky-reflections.md: 18 small draws on a frame that redraws the cube (the first, then
+  only when the sky changes), none otherwise; one more cube sample per PBR pixel.
+
 ## Reduce flashing (seizure safety)
 
 The owner dropped a planned flashbang ("I don't want to give people seizures", 2026-11-06) and asked for this setting.

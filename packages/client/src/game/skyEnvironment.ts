@@ -31,9 +31,13 @@ export const SKY_ENVIRONMENT = {
   size: { low: 0, medium: 32, high: 64 } as Record<GraphicsQuality, number>,
   /** Under a device texture cap (iPads, iPhones, small-memory browsers: deviceBudget.ts) at most this. */
   cappedSize: 32,
-  /** The reflections' strength in the open; with Reduce flashing on (a sun glint on a moving gun stays softer). */
-  strength: 1,
-  safeStrength: 0.8,
+  /**
+   * The reflections' strength in the open: above 1 because the sky pictures are plain photos (a real sky is several
+   * times brighter than the ground it lights; at 1 a steel gun read duller than the painted gradient it had). With
+   * Reduce flashing on a little less (a sun glint on a moving gun stays softer).
+   */
+  strength: 1.6,
+  safeStrength: 1.4,
   /** Under a roof the reflections keep this share of their strength (rooms don't glow with sky; metal isn't black). */
   indoor: 0.35,
   /** How often (s) the camera looks up for a roof and the sky is compared with what the cube holds. */
