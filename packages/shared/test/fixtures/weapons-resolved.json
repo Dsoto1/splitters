@@ -4513,11 +4513,16 @@
      "tracer": "#c8a46a",
      "sound": "weapon.swing.3",
      "hold": {
-      "style": "pistol",
+      "style": "melee",
       "grip": [
        0,
        0,
        -0.35
+      ],
+      "support": [
+       0,
+       0,
+       0.07
       ]
      },
      "impactSound": "impact.melee.11",

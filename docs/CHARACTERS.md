@@ -659,7 +659,7 @@ style and points on the model, in model space (+Z barrel, +Y up):
 |---|---|---|
 | `pistol` | Points along the aim, its `grip` in the right hand where the clip puts it (at the palm, by the middle of the hand's width) | Left palm IK'd to `support` |
 | `long` | Points along the aim, its `shoulder` point (the butt) in the right shoulder pocket; the shoulders turn into the stock | Right palm IK'd to `grip`, left to `support` |
-| `melee` | Carried in the right hand (first person: a long one is held two-handed by its grip, "Long melee in first person") | — |
+| `melee` | In a guard ("Melee holds"): a blade or axe up at the right side in one hand, a spear (a hold with `support`) low in both; first person, "Long melee in first person" | Right palm IK'd to `grip`; a spear's left palm to `support` |
 
 How the hands close on the weapon:
 - Two-bone arm IK runs in the skeleton's own space, because the glTF import
@@ -750,19 +750,54 @@ one rule for every long melee weapon, nothing per weapon:
   is 0.1, the tools' less). Its measured length (the model's front end, from the viewmodel's bounds) picks a blade, bat
   or axe, or a **polearm** (over 1.2 m ahead of the grip, `POLE_REACH`: the Spear).
 - **Placement:** by the grip, not `viewOffset`: the grip goes low in the lower right of the view and the weapon is
-  turned about it. A blade stands raised about 40 degrees and leaning in (the middle of the view stays clear); a polearm
-  points ahead along the aim.
-- **Hands:** two-handed in first person (`firstPersonHold`): the shooting hand on `grip`, the support hand a hand's
-  width and a little (10 cm, kept 1.5 cm inside the pommel) behind it toward the pommel, or 30 cm ahead of it along a polearm's shaft; held as a long gun's hands
-  are (the support hand cups from below). Both views (arms only and full body).
+  turned about it. The middle of the view stays clear.
+  - **A blade or bat** (owner 2026-12-03, "held in the right hand upright", after a reference picture he sent; it read
+    as a poke when it leaned out toward the crosshair): a ready guard, the hand at the bottom edge about four fifths
+    across (barely shown), the blade nearly upright (`BLADE_UPRIGHT`: the top leaning a little in toward the middle and
+    a little away) and reaching most of the way up the view, the edge forward and the flat turned a little toward you.
+    A blade's keys lay its edge along the model's x; a model wider in y than in x (the Scimitar's) is turned a quarter
+    about its length (`edgeAlongY`, measured from the viewmodel's bounds) so its edge leads too.
+  - **A polearm** (the Spear; owner 2026-12-03): low in both hands, the rear (right) hand at the lower right, the front
+    hand ahead on the shaft in the lower middle, both in view, the shaft forward across the view and a little up,
+    the head ahead just below the middle.
+  - **A weapon held as a gun first** (the Battle Axe; owner 2026-12-03: by the end of its haft alone it "reads as a
+    stick"): both hands on the haft, the right low at the lower right, the left above it, the haft raised and leaning
+    in so the head shows above the hands, right of the middle (`GUN_REST`, its bit forward); its barrel going off levels
+    it to the aim. Its swing keeps both hands on: the head drawn up over the right shoulder, then chopped down ahead.
+  - Poses between keys turn the shortest way (quaternions), not angle by angle.
+- **Hands** (`firstPersonHold`; owner 2026-11-30, "Melee weapons held like guns"): a blade or bat in the shooting hand
+  alone, on `grip`; a polearm two-handed, the support hand 30 cm ahead along its shaft, held as a long gun's hands are
+  (the support hand cups from below); a weapon held as a gun first (the Battle Axe) the same as a polearm. Both views
+  (arms only and full body). The knife (not long) keeps its `viewOffset`.
+- **A shield beside a blade** stays where "The shield arm" puts it (lower left, rim edge-on toward the middle); the
+  owner's reference shows it bigger and closer, face on: not changed here (it is the shields' own place and turn).
+
+### Melee holds (owner, 2026-11-30)
+
+The owner: Emir Tariq held his scimitar two-handed straight out like an aimed pistol, Lancer Mei the spear like a rifle;
+"nobody holds the sword/axe or spear properly". Third person and Character Select now hold every melee weapon in a
+guard (`game/shieldArm3p.ts`, installed by the match's view; Character Select loads it when its hero holds a melee
+weapon or wears a shield, so the menu's first load keeps its budget):
+- **Blade or axe** (`BLADE_READY_3P`): the right hand at the waist, a little forward and out (from the right shoulder,
+  in the arm's reach), the arm bent, the blade tipped up about 57 degrees and turned in across the body; the left arm
+  hangs free by the thigh (`FREE_ARM_3P`). Beside a shield the hand is lower and the blade less raised
+  (`BLADE_GUARD_3P`), the shield arm as "The shield arm" places it.
+- **Spear** (its hold's `support`: the front hand's place on the shaft, 42 cm ahead of the grip): two-handed and low
+  (`SPEAR_GUARD_3P`), the rear (right) hand by the hip, the shaft forward across the body and a little up, the point
+  ahead. Beside a shield the right hand alone, underarm (`SPEAR_SHIELD_3P`).
+- The guard follows the body's facing and a third of the aim's pitch (carried, not aimed); walking and running keep it;
+  a swing lets go of it (its clip plays, the weapon in the hand) and comes back to it.
+- **Sizes:** each melee model is built to its real length (content/guns.json `length`: Spear 2.0 m, Katana 1.0,
+  Battle Axe 0.8 (about 1 m with its head), Scimitar 0.9, Baseball Bat 0.86, Gladius 0.66, Knife 0.3; `meleeHolds.test.ts` pins
+  them) and takes the body's size as any held item does (a small body's spear is 0.78 of it).
 - **Swing** (a pose curve over the strike in `meleePlacement`, at most 0.5 s): a blade winds up over the shoulder and cuts down and
   across to the lower left, then comes back; a polearm draws back and thrusts. The old jab (the weapon nosing down,
   away from the eye) is gone for these. Nothing flashes: only the weapon moves (Reduce flashing).
 - **Draw:** the match's raise brings it up from low on the right shoulder. A switch away is instant, as for every weapon
   (no put-away pose: switching stays fast).
 - **The Battle Axe's barrel:** its shot brings it level to the aim with a gun's kick, so it fires where you look. Since
-  fix batch 2026-12-02 it is a shotgun first (`alt.first`): held level along the aim at rest, as a gun by the end of its
-  haft, the support hand ahead of the grip (`GUN_REST`); its swing winds up from there.
+  fix batch 2026-12-02 it is a shotgun first (`alt.first`): two-handed at rest, the head raised above the hands
+  (`GUN_REST`, since 2026-12-03; it was level along the aim by the end of its haft); its swing winds up from there.
 - **Third person** is unchanged: the weapon rides in the right hand (`style: melee`).
 - **Checks:** `packages/client/test/meleeView.test.ts` (both hand points inside the view at rest for any length; the
   swing and draw return to rest); the `characters2` e2e flow (`drawnHands`): for each long melee weapon, arms only and

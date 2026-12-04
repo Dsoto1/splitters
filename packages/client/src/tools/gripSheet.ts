@@ -17,7 +17,8 @@ import { CORE_LOOKS, PICKABLE_LOOKS, PLAYER, armsLookFor, getWeapon } from '@til
 import { CharacterLibrary } from '../content/characters.ts';
 import { ModelLibrary } from '../content/models.ts';
 import { gripInside } from './gripInside.ts';
-import { CharacterAnimator, PISTOL, setCurlShare, setPistolTune, setStandShare, type MotionState } from '../game/characterAnimator.ts';
+import { CharacterAnimator, PISTOL, setCurlShare, setPistolTune, setStandShare, useShieldArm3p, type MotionState } from '../game/characterAnimator.ts';
+import { SHIELD_ARM_3P } from '../game/shieldArm3p.ts';
 import { CreatureAnimator } from '../game/creatureAnimator.ts';
 import { CreatureLibrary, fitPlayerSkin } from '../content/creatures.ts';
 import type { CreatureModel } from '@tiletrigger/shared';
@@ -25,7 +26,7 @@ import { createViewCamera, poseCamera } from '../game/cameraPose.ts';
 import { fitFirstPersonArms } from '../game/firstPersonArms.ts';
 import { FirstPersonBodyRig, fitFirstPersonBody } from '../game/firstPersonBody.ts';
 import { DEFAULT_FOV } from '../game/view.ts';
-import { firstPersonHold, isLongMelee, meleePlacement } from '../game/meleeView.ts';
+import { edgeAlongY, firstPersonHold, isLongMelee, meleePlacement } from '../game/meleeView.ts';
 import { auditGrip } from './gripAudit.ts';
 import { setPalmRule, skinHandFrame } from '../game/handProbe.ts';
 import type { CharacterInstance, HandData } from '../content/characters.ts';
@@ -43,6 +44,8 @@ export type GripView = 'third' | 'first' | 'body';
  * screenshots each pose into a sheet per character.
  */
 export async function openGripSheet(engine: AbstractEngine): Promise<void> {
+  // Melee weapons in their guards and the shield arm, as a match holds them (shieldArm3p.ts).
+  useShieldArm3p(SHIELD_ARM_3P);
   const scene = new Scene(engine);
   scene.clearColor = new Color4(0.2, 0.22, 0.25, 1);
   new HemisphericLight('hemi', new Vector3(0.3, 1, 0.4), scene).intensity = 0.95;
@@ -137,18 +140,18 @@ export async function openGripSheet(engine: AbstractEngine): Promise<void> {
    * First person (arms or full body): the posed viewmodel's root and weapon, and its model's front end (a long melee
    * weapon is placed by its grip: game/meleeView.ts, as the game places it; `__grips.fpSwing` / `fpDraw` move it).
    */
-  let fpView: { root: TransformNode; weapon: string; tipZ: number; rearZ: number } | null = null;
+  let fpView: { root: TransformNode; weapon: string; tipZ: number; rearZ: number; edgeY: boolean } | null = null;
   let fpSwingAt: number | null = null;
   let fpRaise = 0;
-  const placeView = (root: TransformNode, weapon: string, tipZ: number, rearZ: number) => {
+  const placeView = (root: TransformNode, weapon: string, tipZ: number, rearZ: number, edgeY = false) => {
     const def = getWeapon(weapon);
-    fpView = { root, weapon, tipZ, rearZ };
+    fpView = { root, weapon, tipZ, rearZ, edgeY };
     if (!isLongMelee(def)) {
       const [vx, vy, vz] = def.view.viewOffset;
       root.position.set(vx, vy, vz);
       return def.view.hold;
     }
-    const p = meleePlacement(def, { tipZ, swing: fpSwingAt, raise: fpRaise });
+    const p = meleePlacement(def, { tipZ, edgeY, swing: fpSwingAt, raise: fpRaise });
     root.position.set(p.x, p.y, p.z);
     root.rotation.set(p.pitch, p.yaw, p.roll);
     return firstPersonHold(def, tipZ, rearZ);
@@ -156,7 +159,7 @@ export async function openGripSheet(engine: AbstractEngine): Promise<void> {
 
   /** Re-place the first-person view after a swing or draw change (`fpSwing`, `fpDraw`). */
   const replace = async () => {
-    if (fpView) placeView(fpView.root, fpView.weapon, fpView.tipZ, fpView.rearZ);
+    if (fpView) placeView(fpView.root, fpView.weapon, fpView.tipZ, fpView.rearZ, fpView.edgeY);
     await settle(4);
   };
 
@@ -189,7 +192,7 @@ export async function openGripSheet(engine: AbstractEngine): Promise<void> {
       viewRoot.parent = eye;
       const node = await models.instantiate(def.view.model, 'grip_viewmodel');
       const bounds = node.getHierarchyBoundingVectors(true);
-      const hold = placeView(viewRoot, weapon, bounds.max.z, bounds.min.z);
+      const hold = placeView(viewRoot, weapon, bounds.max.z, bounds.min.z, edgeAlongY(bounds.max.subtract(bounds.min)));
       node.parent = viewRoot;
       held = node;
       for (const m of node.getChildMeshes()) m.renderingGroupId = 1;
@@ -255,7 +258,7 @@ export async function openGripSheet(engine: AbstractEngine): Promise<void> {
       fitFirstPersonArms(ch, root);
       const node = await models.instantiate(def.view.model, 'grip_viewmodel');
       const bounds = node.getHierarchyBoundingVectors(true);
-      const hold = placeView(viewRoot, weapon, bounds.max.z, bounds.min.z);
+      const hold = placeView(viewRoot, weapon, bounds.max.z, bounds.min.z, edgeAlongY(bounds.max.subtract(bounds.min)));
       node.parent = viewRoot;
       const anim = new CharacterAnimator(scene, ch);
       anim.gripExternal(node, hold);
