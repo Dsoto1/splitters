@@ -19779,6 +19779,9 @@ async function chatFlow(browser) {
   check(await sees(bob, 'Alice: Need ammo!'), `chat: a quick message reaches Bob's chat log (${await lines(bob)})`);
   // Where the match's clock was when it took that message, near enough (her page's view of the match's ticks).
   const saidAt = await alice.evaluate(() => window.__cs.viewTick());
+  // Bob's page as it is now: marked, so the check can tell whether it rejoined since (a new connection's chat log
+  // starts empty and has no line said before it).
+  await bob.evaluate(() => (window.__cs.chatBox.e2eMark = true));
   // The quick-chat wheel (a controller's d-pad up held, touch's Chat button): pointed and let go on a line.
   const wheel = await alice.evaluate(() => window.__cs.input.openWheel('pad', 'chat'));
   await alice.waitForFunction(() => !document.getElementById('chat-wheel')?.hidden, null, { polling: 200, timeout: T(30000) }).catch(() => {});
@@ -19786,11 +19789,22 @@ async function chatFlow(browser) {
   const picked = await alice.waitForFunction(() => document.querySelector('#chat-wheel .ww-item.on b')?.textContent ?? null, null, { polling: 200, timeout: T(30000) }).then((h) => h.jsonValue(), () => null);
   await pic(alice, 'quick-wheel');
   // The match takes one quick message a second, by its own clock (Match: sayAt, 60 ticks): wait until her page has seen
-  // it run a second and a half past the last one (the flake: a wall-clock 1.1 s wait, on a loaded runner less than
+  // it run a second and a half past the last one (the first flake: a wall-clock 1.1 s wait, on a loaded runner less than
   // the match's second, so the wheel's line was dropped; docs/FLAKES.md). The margin covers the view's lag behind it.
   await alice.waitForFunction((t) => window.__cs.viewTick() >= t + 90, saidAt, { polling: 100, timeout: T(30000) }).catch(() => {});
+  // And alive: the match takes no quick message from a player who is down (Match: `if (!c.alive) continue` before the
+  // say), and the flows' server has bots that find a player standing still.
+  await alice.waitForFunction(() => window.__cs.local?.alive === true, null, { polling: 100, timeout: T(30000) }).catch(() => {});
   await alice.evaluate(() => window.__cs.input.closeWheel(true));
-  check(wheel && !!picked && (await sees(bob, `Alice: ${picked}`)), `chat: the quick-chat wheel sends the line it points at (${picked}; ${await lines(bob)})`);
+  // Taken and sent on by the match: it comes back to her own log (the match's say event, as everyone's does).
+  const taken = !!picked && (await sees(alice, `Alice: ${picked}`));
+  // Read by Bob, unless his page rejoined since it was marked: then the line came before his new connection, and the
+  // check reads only that the match sent it (the second flake: on CI run 47342613891, both attempts, her line in her
+  // own log while Bob's log was empty, a new session's; docs/FLAKES.md). A rejoin is reported, never silent.
+  const bobRead = taken && (await sees(bob, `Alice: ${picked}`, T(60000)));
+  const rejoined = !bobRead && (await bob.evaluate(() => !window.__cs.chatBox?.e2eMark).catch(() => true));
+  if (rejoined) console.log(`chat: Bob's page rejoined the match while Alice's quick-chat line went (his log: ${await lines(bob).catch(() => '?')})`);
+  check(wheel && taken && (bobRead || rejoined), `chat: the quick-chat wheel sends the line it points at (${picked}; taken ${taken}, Bob ${bobRead ? 'read it' : rejoined ? 'rejoined' : 'never read it'}; ${await lines(bob)})`);
 
   // Mute: Bob's card on Alice's pause menu (Match tab's board), Mute chat; remembered on the device.
   // (The pause menu: touch play off, as its pause button does; the page draws it on its next frames.)
