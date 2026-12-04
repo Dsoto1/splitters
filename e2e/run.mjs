@@ -1599,7 +1599,7 @@ async function editoruxFlow(browser) {
 
 /**
  * MapMaker overhaul Phase 6 (docs/MAPMAKER_OVERHAUL_PLAN.md): the first-time tour. Not in `?test=1` unless `&tour=1`;
- * the whole tour with the real tools (a room, a spawn, a pickup, PLAY TEST), each step moving on when it's done; not
+ * the whole tour with the real tools (the Build tool's Room and a Doorway, a spawn, a pickup, PLAY TEST), each step moving on when it's done; not
  * shown again once done; started again from the `?` key list; Skip and Esc end it; the card fits at 1280 and 1920 px.
  */
 /**
@@ -2099,7 +2099,7 @@ async function editorTourChecks(browser) {
   await page.keyboard.press('Enter');
   await frames(page, 2);
   t = await tour();
-  check(t.step === 'room' && t.count === 'Step 1 of 4' && t.lit.includes('tile:core.room'), `Let's go: place a room, the Room card lit (${JSON.stringify(t)})`);
+  check(t.step === 'room' && t.count === 'Step 1 of 5' && (t.lit.includes('build:room') || t.lit.includes('parts')), `Let's go: draw a room, the Build tool's Room card (or its Parts tab) lit (${JSON.stringify(t)})`);
   await shot('tour-2-room');
   // Editing isn't blocked: the wrong thing waits; the right one moves it on.
   await clickTool(page, '[data-tool="tile:core.corridor"]');
@@ -2107,26 +2107,32 @@ async function editorTourChecks(browser) {
   await clickAt(-8, 0, 0);
   check((await tour()).step === 'room' && (await page.evaluate(() => window.__editor.doc.classicStructure.tiles.length)) === 2, 'a corridor is placed but the tour still waits for a room');
   await page.keyboard.press('Control+KeyZ');
-  await clickTool(page, '[data-tool="tile:core.room"]');
-  await clickAt(8, 0, 0);
+  // The Build tool's Room: a click builds a one-bay room (bay 3, 0: x 12-16, z 0-4).
+  await clickTool(page, '[data-tool="build:room"]');
+  await clickAt(14, 0, 2);
   t = await tour();
-  check(t.step === 'spawn' && t.lit.includes('ed-entities-btn'), `placing a room moves on to the spawn, the Gameplay tab lit (${JSON.stringify(t)})`);
-  await shot('tour-3-spawn-mode');
+  check(t.step === 'door' && t.lit.includes('buildopen:door'), `drawing a room moves on to its door, the Doorway card lit (${JSON.stringify(t)})`);
+  await shot('tour-3-door');
+  await clickTool(page, '[data-tool="buildopen:door"]');
+  await clickAt(14, 0, 0.3);
+  t = await tour();
+  check(t.step === 'spawn' && t.lit.includes('ed-entities-btn') && (await page.evaluate(() => (window.__editor.doc.setPieceDefs ?? []).some((d) => Object.values(d.building?.storeys[0]?.edges ?? {}).includes('door')))), `a door in its south wall moves on to the spawn, the Gameplay tab lit (${JSON.stringify(t)})`);
+  await shot('tour-4-spawn-mode');
   await page.click('#ed-modes [data-ws="entities"]');
   await frames(page, 2);
   t = await tour();
   check(t.lit.includes('spawn'), `in Gameplay the Player Spawn card is lit (${JSON.stringify(t.lit)})`);
-  await shot('tour-3-spawn');
+  await shot('tour-4-spawn');
   await page.click('[data-tool="spawn"]');
-  await clickAt(8, 0, 0);
+  await clickAt(14, 0, 2.5);
   t = await tour();
   check(t.step === 'pickup' && t.lit.includes('pickup:core.health_small'), `placing a spawn moves on to the pickup, its card lit (${JSON.stringify(t)})`);
-  await shot('tour-4-pickup');
+  await shot('tour-5-pickup');
   await page.click('[data-tool="pickup:core.health_small"]');
-  await clickAt(10, 0, 2);
+  await clickAt(13, 0, 3);
   t = await tour();
   check(t.step === 'test' && t.lit.includes('ed-test') && t.lit.includes('ed-test-here'), `placing a pickup moves on to testing, ▶ Here and PLAY TEST lit (${JSON.stringify(t)})`);
-  await shot('tour-5-test');
+  await shot('tour-6-test');
   await page.click('#ed-test');
   const started = await page.waitForFunction(() => window.__cs?.local && window.__testStartMs, null, { timeout: T(30000) }).then(() => true, () => false);
   check(started && (await tour()).stored === 'done', `PLAY TEST starts the match; the tour is remembered as done (${started})`);
@@ -2135,7 +2141,7 @@ async function editorTourChecks(browser) {
   await frames(page, 2);
   t = await tour();
   check(t.shown && t.step === 'done', `back in MapMaker the closing card waits (the Esc that left the test didn't close it) (${JSON.stringify(t)})`);
-  await shot('tour-6-done');
+  await shot('tour-7-done');
   await page.click('#ed-tour-next');
   check(!(await tour()).shown, 'Done closes it');
   // Not again: another visit in the same browser.
@@ -3581,13 +3587,19 @@ async function editorbuildFlow(browser) {
   await settle();
   const sb = await bld(small.id);
   check(sb.building.roof === 'none' && sb.building.storeys[0].stairs?.[0]?.kind === 'ladder' && sb.parts.some((p) => p.kind === 'ladder'), `Roof None is stored, and the ladder is a ladder part (${JSON.stringify({ roof: sb.building.roof, stairs: sb.building.storeys[0].stairs })})`);
-  // The bay inspector: its one bay's east side made a window (one undo step).
-  await page.waitForSelector('#ed-bld-side-E', { timeout: T(5000) }).catch(() => {});
+  // The bay inspector is Tile View on the building (its button in the inspector, or Enter): its one bay's east side
+  // made a window (one undo step).
+  await page.click('#ed-bld-bays');
+  await page.waitForSelector('#ed-tileview #ed-bld-side-E', { timeout: T(5000) }).catch(() => {});
   const sides = await page.evaluate(() => ['N', 'E', 'S', 'W'].map((s) => document.getElementById(`ed-bld-side-${s}`)?.value ?? null));
   await page.selectOption('#ed-bld-side-E', 'window');
   await settle();
   const east = (await bld(small.id)).building.storeys[0].edges ?? {};
   check(sides.every((v) => v === 'wall') && Object.values(east).includes('window') && (await page.evaluate(() => /Bay side/.test(window.__editor.history.undoLabel))), `the bay inspector shows the bay's four walls and sets one side, one undo step (${JSON.stringify({ sides, east })})`);
+  check((await page.evaluate(() => document.getElementById('ed-bld-side-E')?.value)) === 'window', 'the bay inspector shows the side it set');
+  await page.mouse.move(10, 400);
+  await shot('bay-inspector');
+  await page.click('#ed-tv-back');
   await look([30, 10, -18], [18, 2, -4]);
   await settle();
   await shot('floor-ladder-outside');
@@ -3624,6 +3636,24 @@ async function editorbuildFlow(browser) {
   check(copy && copy.rotation === 1, `R turns the copy a quarter, and a click places it (${JSON.stringify(copy)})`);
   const cb = copy && (await bld(copy.id));
   check(cb?.building?.storeys.length === 2 && (await doc()).setPieceDefs?.some((d) => d.id === 'local.gatehouse' && d.building), `the map carries the building's definition (${cb?.parts.length} parts)`);
+
+  // ---- A tile preset: the Corner tile is in the Parts tab's Presets (no longer in Tiles); a click places it as a
+  // building of parts, no tile.
+  const tabs = await page.evaluate(() => ({ preset: !!document.querySelector('[data-tool="preset:core.corner"]'), tile: !!document.querySelector('[data-tool="tile:core.corner"]'), room: !!document.querySelector('[data-tool="tile:core.room"]') }));
+  check(tabs.preset && !tabs.tile && tabs.room, `the Corner tile is a parts preset, gone from Tiles; Room stays a tile (${JSON.stringify(tabs)})`);
+  await clickTool(page, '[data-tool="preset:core.corner"]');
+  await look([40, 30, -50], [40, 0, -30]);
+  await settle();
+  const before = await doc();
+  await click(40, 0, -30, 'a preset places where clicked');
+  const after = await doc();
+  const placed = (after.setPieces ?? []).filter((p) => !(before.setPieces ?? []).some((q) => q.id === p.id));
+  const pb = placed[0] && (await bld(placed[0].id));
+  check(placed.length === 1 && pb?.building?.storeys[0]?.bays.length > 0 && after.classicStructure.tiles.length === before.classicStructure.tiles.length, `the Corner preset is a building of parts, no tile (${JSON.stringify({ placed: placed.map((p) => p.piece), tiles: after.classicStructure.tiles.length })})`);
+  await page.evaluate(() => window.__editor.setTool({ kind: 'select' }));
+  await look([52, 14, -44], [40, 1, -30]);
+  await settle();
+  await shot('preset-corner');
   await page.evaluate(() => {
     window.__editor.setSelection({ tiles: [], entities: [] });
     window.__editor.setTool({ kind: 'select' });
