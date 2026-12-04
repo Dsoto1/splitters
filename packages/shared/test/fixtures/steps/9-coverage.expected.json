@@ -1,0 +1,48 @@
+{
+ "list": "steps-9-coverage.json",
+ "commit": "6e425904d",
+ "map": "test_coverage",
+ "base": "52d7692916.json.br",
+ "steps": {
+  "$comment": "The coverage map (maps/test_coverage.json: one of every shipped piece) gets St. Jasper's step 9's new pieces, placed through MapMaker (the palette's search, a click in the 3D view, the inspector's X / Y / Level; Export), on free cells.",
+  "steps": [
+   {
+    "op": "piece",
+    "search": "chapel west front",
+    "pick": "setpiece:setpiece.chapel_west_front",
+    "x": 14,
+    "y": 10,
+    "z": 0,
+    "what": "A Chapel West Front"
+   },
+   {
+    "op": "piece",
+    "search": "chapel lean-to aisle",
+    "pick": "setpiece:setpiece.chapel_aisle",
+    "x": 4,
+    "y": 14,
+    "z": 0,
+    "what": "A Chapel Lean-to Aisle"
+   }
+  ]
+ },
+ "changes": {
+  "setPieces": {
+   "added": [
+    "{\"mirror\":false,\"piece\":\"setpiece.chapel_aisle\",\"rotation\":0,\"x\":4,\"y\":14,\"z\":0}",
+    "{\"mirror\":false,\"piece\":\"setpiece.chapel_west_front\",\"rotation\":0,\"x\":14,\"y\":10,\"z\":0}"
+   ],
+   "removed": []
+  },
+  "entities": {
+   "added": [],
+   "removed": []
+  },
+  "tiles": {
+   "added": [],
+   "removed": []
+  },
+  "terrain": [],
+  "fields": {}
+ }
+}

@@ -5,6 +5,7 @@ import {
   edgeChoiceAt,
   edgeGlassAt,
   entityLabel,
+  isBuilding,
   GLASS_EDGES,
   GLASS_KIND_LABELS,
   GLASS_KINDS,
@@ -55,6 +56,7 @@ import {
   type TileViewReader,
 } from './tileViewModel.ts';
 import { planKeyAction, type PlanKeyAction } from './planKeys.ts';
+import { renderBayInspector, type BayPick } from './bayInspector.ts';
 import './tileView.css';
 
 /** The selection's colour (the view's cyan, spec §8) and the focus's outline. */
@@ -127,6 +129,8 @@ export class TileViewPanel {
   /** The thing picked in Tile View (its fields below the plan). */
   childId: string | null = null;
   private detailKey = '';
+  /** The bay picked in the bay inspector (a building's Tile View). */
+  private bayPick: BayPick | null = null;
 
   constructor(private readonly app: EditorApp, private readonly prefs: { snapCm(): number; setSnapCm(cm: number): void; frame(): 'local' | 'world'; setFrame(f: 'local' | 'world'): void; changed(open: boolean): void }) {
     this.root = document.createElement('div');
@@ -873,6 +877,19 @@ export class TileViewPanel {
     }
     if (this.part) {
       line(`Part of ${this.reader().pieceName(this.part.piece)}: made by the set piece, so it can't be moved or changed one by one here. Edit the set piece's Parts in Properties, or Explode to tiles to edit everything in it.`, 'ed-tv-note ed-tv-readonly');
+      return;
+    }
+    // A building (a set piece made of parts): Tile View is its bay inspector (MapMaker phase 1 step 3).
+    const def = f.kind === 'setpiece' && f.id ? app.pieceDef(app.placementOf(f.id)?.piece ?? '') : undefined;
+    if (f.id && isBuilding(def)) {
+      line(`${f.name}: a building of parts. Pick a storey and a bay, then set each of its sides; the Build tool (Shift+O) draws rooms, walls and stairs.`);
+      renderBayInspector(app, el, f.id, def.building, this.bayPick, (p) => (this.bayPick = p), () => {
+        this.detailKey = '';
+        this.renderDetail();
+        // A storey picked: the plan shows that level.
+        const z = (app.placementOf(f.id!)?.z ?? 0) + (this.bayPick?.z ?? 0);
+        if (z !== app.level) app.setLevel(z, true);
+      });
       return;
     }
     const n = this.built?.children.filter((c) => !c.partOf).length ?? 0;
