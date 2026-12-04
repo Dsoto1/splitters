@@ -79,7 +79,11 @@ daylight is bright for a moment and settles.
   (mean of 255) adapted, ×1.43; out in the sun, off: 105, 95, 90, 85 at 0, 0.5, 1, 2 s (settled 83); on: 83 from the
   first frame. Pictures: `docs/pictures/look-eye-out-off.jpg`, `look-eye-out-on.jpg` (top: the room before, adapted;
   then out at 0, 0.5, 1 and 2 s). The flicker check's moment: `eyeout` (flashing4).
-- Cost: two to four ray casts a frame on the effects world, and the exposure uniform (measured below).
+- Cost: two ray casts a frame (one on Low) and one more for each that lands, on the effects world, and the exposure
+  uniform. Measured (2026-12-04, SwiftShader 480x270, the eye's own update timed in the page over 8 s): Frost Basin
+  0.05 ms a frame on Low, 0.04 on Medium; St. Jasper's (st_johns) 0.07 on Low, 0.11 on Medium, 0.08 on High; at most
+  0.5 ms in a frame. No draw, no material change, no GPU work. WebGPU (`?renderer=webgpu`, SwiftShader's Vulkan) runs
+  the same lifts frame for frame (headless WebGPU frames can't be read back for pictures).
 
 ## Tuning
 
