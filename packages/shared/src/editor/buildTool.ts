@@ -16,9 +16,11 @@ import { builtInSetPieces } from '../map/setPieceLibrary.ts';
 import type { BuildingData, BuildingEdge, BuildingEdgeStyle, BuildingStair, BuildingStorey, MapDocument, Rotation, SetPieceDefinition, SetPiecePlacement, TilePlacement } from '../map/schema.ts';
 import { coreCatalog, type TileCatalog } from '../map/catalog.ts';
 import { buildOccupancy, cellKey, resolveEdge } from '../map/geometry.ts';
-import { BAY, OPPOSITE, bayKey, buildingDefinition, canonicalEdgeKey, edgeAt, gridEdgeBays, gridEdgeKey, gridEdgeOf, isBuilding, isOutline, nextAlong, openingRefusal, parseBay, parseEdgeKey, parseGridEdgeKey, rekeyEdges, sortRecord, stairBays, type GridEdge } from './building.ts';
+import { BAY, OPPOSITE, bayKey, buildingDefinition, canonicalEdgeKey, edgeAt, gridEdgeBays, gridEdgeKey, gridEdgeOf, isBuilding, isOutline, nextAlong, openingRefusal, parseBay, parseEdgeKey, parseGridEdgeKey, rekeyEdges, sortRecord, stairBays, stairwells, type GridEdge } from './building.ts';
 import { newId, type EditCommand } from './commands.ts';
 import { checkLayout } from './operations.ts';
+
+const SIDES: readonly Side[] = ['N', 'E', 'S', 'W'];
 
 /** The parts the Build tool places (the Parts tab). */
 export const BUILD_PARTS = ['room', 'floor', 'wall', 'opening', 'stair', 'erase'] as const;
@@ -241,7 +243,8 @@ export function roomCommand(doc: MapDocument, rect: BayRect, level: number, kind
   }
   const building: BuildingData = { roof: 'flat', storeys: [tidyStorey({ z: 0, bays: frameBays, ...(kind === 'floor' ? { edges: sortRecord(open) } : {}) })] };
   const joins = buildingsToJoin(doc, bays, level, library);
-  if (joins.length && bays.every(([x, y]) => buildingAt(doc, x, y, level, library))) return { error: `Already part of ${joins[0]!.b.def.displayName}: drag past its walls to make it bigger` };
+  // Drawn wholly inside a building's storey (designing a floor, 1d): a Room is a room inside it, walled round.
+  if (joins.length && bays.every(([x, y]) => buildingAt(doc, x, y, level, library))) return roomInsideCommand(doc, rect, level, kind, library);
   if (joins.length) {
     // The room as a building of its own, in map bays (an unturned placement at the rectangle's south-west bay), merged.
     const ax = Math.floor(minX / 2);
@@ -263,6 +266,69 @@ export function roomCommand(doc: MapDocument, rect: BayRect, level: number, kind
   const placement: SetPiecePlacement = { id: newId('bld'), piece: id, x: ax, y: ay, z: level, rotation: 0 as Rotation, mirror: false, ...(ox || oy ? { bay: [ox, oy] as [number, number] } : {}) };
   const r = commandFor(doc, def, null, placement, library);
   return 'error' in r ? r : { command: r.command, placement: placement.id };
+}
+
+/**
+ * The building a rectangle of bays lies wholly inside on a level (every bay one of its bays there), or null: a Room drawn
+ * there is a room inside it (roomInsideCommand), not a new building.
+ */
+export function roomInside(doc: MapDocument, rect: BayRect, level: number, library: SetPieceLibrary = builtInSetPieces()): PlacedBuilding | null {
+  let b: PlacedBuilding | null = null;
+  for (const [x, y] of rectBays(rect)) {
+    const hit = buildingAt(doc, x, y, level, library);
+    if (!hit || (b && hit.b.placement.id !== b.placement.id)) return null;
+    b ??= hit.b;
+  }
+  return b;
+}
+
+/**
+ * A Room drawn inside a building's storey (the owner, 2026-12-04: "add their own wall designs … as if they were just
+ * designing that floor"): walls round the rectangle where none stand (an inner wall; a side left open on the outline
+ * walled again), the openings and walls already there kept, one undo step. A Floor there has nothing to add. Refused
+ * where a wall would cross a stair's flight or there is nothing to wall.
+ */
+function roomInsideCommand(doc: MapDocument, rect: BayRect, level: number, kind: 'room' | 'floor', library: SetPieceLibrary): Result {
+  const b = roomInside(doc, rect, level, library);
+  if (!b) return { error: 'This spans two buildings: draw it inside one, or past their walls to join them' };
+  const name = b.def.displayName;
+  if (kind === 'floor') return { error: `There is floor here already (${name}): a Room draws walls round part of it` };
+  const building = cloneBuilding(b.def.building);
+  const st = storeyFor(building, level - b.placement.z);
+  const set = new Set(st.bays);
+  const inRect = new Set(rectBays(rect).map(([x, y]) => bayKey(x, y)));
+  const edges = { ...(st.edges ?? {}) };
+  // The stairs' flights on this storey: a wall may not cut across one (between its bays).
+  const flights = (st.stairs ?? []).filter((s) => s.kind !== 'ladder').map((s) => new Set(stairBays(s).map(([x, y]) => bayKey(x, y))));
+  let added = 0;
+  for (const k of inRect) {
+    const [x, y] = parseBay(k);
+    for (const side of SIDES) {
+      const [dx, dy] = SIDE_DIRS[side];
+      if (inRect.has(bayKey(x + dx, y + dy))) continue;
+      const [fx, fy] = toFrame(b.placement, x, y);
+      const fs = sideToFrame(b.placement, side);
+      const g = gridEdgeOf(fx, fy, fs);
+      const key = canonicalEdgeKey(set, g);
+      if (!key) continue;
+      if (isOutline(set, g)) {
+        // A side left open on the outline is walled again (an opening there stays).
+        if (edges[key] === 'open') {
+          delete edges[key];
+          added++;
+        }
+        continue;
+      }
+      if (edgeAt(st, set, g).style !== 'none') continue;
+      const [[ax, ay], [bx, by]] = gridEdgeBays(g);
+      if (flights.some((f) => f.has(bayKey(ax, ay)) && f.has(bayKey(bx, by)))) return { error: 'A wall here would cut across the stair: draw the room round the whole flight' };
+      edges[key] = 'wall';
+      added++;
+    }
+  }
+  if (!added) return { error: `Already a room of ${name}: walls stand all round it (Wall and Erase change them)` };
+  st.edges = sortRecord(edges);
+  return writeBuilding(doc, b, building, library);
 }
 
 // ---------------------------------------------------------------- joining buildings
@@ -569,9 +635,12 @@ export function stairCommand(doc: MapDocument, bx: number, by: number, level: nu
   if (!frameDir) return { error: 'No room for a stair here: a flight needs this bay and the next one in the building' };
   const stair: BuildingStair = { kind, bay: bayKey(fx, fy), dir: frameDir, storeys: 1 };
   const taken = new Set((storey.stairs ?? []).flatMap((s) => stairBays(s).map(([x, y]) => bayKey(x, y))));
+  // (The stairwell of a stair from below is open: no floor to stand a stair on.)
+  const well = stairwells(b.def.building).get(storey.z) ?? new Set<string>();
   for (const [x, y] of stairBays(stair)) {
     if (!set.has(bayKey(x, y))) return { error: 'A flight needs this bay and the next one in the building (R turns it)' };
     if (taken.has(bayKey(x, y))) return { error: 'There is a stair here already' };
+    if (well.has(bayKey(x, y))) return { error: 'This is the stairwell of the stair from below: no floor here to stand a stair on' };
   }
   const building = cloneBuilding(b.def.building);
   const st = storeyFor(building, storey.z);

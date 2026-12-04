@@ -662,6 +662,8 @@ export class EditorApp {
     if (docChanged || viewChanged) {
       // Set pieces drawn as their parts (the document keeps the placements); what the outliner hides left out.
       this.visibleBoxes = this.view.setMap(this.outliner.shown(this.viewDoc), this.level, this.showAll, this.mapBoxes());
+      // Designing a floor (1d): the stairs arriving and leaving this level, the level below's walls traced on it.
+      this.view.guides.update(this.doc, this.level, this.visibleBoxes, this.placeLib);
       this.renderedLevel = this.level;
       this.renderedShowAll = this.showAll;
       this.renderedFlags = this.outliner.flagsRev;

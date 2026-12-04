@@ -40,6 +40,7 @@ import { CreateCylinder } from '@babylonjs/core/Meshes/Builders/cylinderBuilder'
 import { CreateGround } from '@babylonjs/core/Meshes/Builders/groundBuilder';
 import { Texture } from '@babylonjs/core/Materials/Textures/texture';
 import { BuildAreaVisuals } from './buildAreaVisuals.ts';
+import { LevelGuides } from './levelGuides.ts';
 import { GroundGlass } from './groundGlass.ts';
 import { SmallIcons } from './smallIcons.ts';
 import { RenderGate } from './renderGate.ts';
@@ -110,6 +111,8 @@ export class EditorView {
   /** Buried tunnels' passages, dashed on the ground over them (they are not to be seen from above otherwise). */
   private buriedLines?: LinesMesh;
   private buriedKey = '';
+  /** On the level being edited: where stairs arrive and leave, and the level below's walls traced (levelGuides.ts). */
+  readonly guides: LevelGuides;
   /** The level grid, the playable boundary and the build limit (buildAreaVisuals.ts). */
   readonly area: BuildAreaVisuals;
   private hover?: Mesh;
@@ -200,6 +203,7 @@ export class EditorView {
     });
     this.scene.onBeforeRenderObservable.add(() => this.foliage.update(this.camera.position));
     this.area = new BuildAreaVisuals(this.scene);
+    this.guides = new LevelGuides(this.scene);
     this.scene.onBeforeRenderObservable.add(() => this.area.update(this.camera.position, viewDirection(this.yaw, this.pitch)));
     this.scenario = new ScenarioVisuals(this.scene, { editor: true });
     // A figure's character arrives after the map is drawn: show it (MapMaker draws only when something changes).
@@ -664,7 +668,7 @@ export class EditorView {
     this.photoOn = on;
     this.breakMarks.setHidden(on || this.hiddenLayers.has('tile'));
     if (!on) return;
-    const aids: (TransformNode | undefined)[] = [this.trace?.mesh, this.area.root, this.overlaps, this.brushRing, this.gizmo, this.gizmoHandle, this.ring, this.hover, this.ghost, this.faceHighlight, this.propGhost?.node, this.pieceGhost?.root, ...this.pieceMarks, ...this.outlines, ...this.pickBoxes, ...this.icons.meshes, this.scene.getMeshByName('measureLines') ?? undefined, ...this.scene.meshes.filter((m) => m.name.startsWith('edMapTest'))];
+    const aids: (TransformNode | undefined)[] = [this.trace?.mesh, this.area.root, this.guides.root, this.overlaps, this.brushRing, this.gizmo, this.gizmoHandle, this.ring, this.hover, this.ghost, this.faceHighlight, this.propGhost?.node, this.pieceGhost?.root, ...this.pieceMarks, ...this.outlines, ...this.pickBoxes, ...this.icons.meshes, this.scene.getMeshByName('measureLines') ?? undefined, ...this.scene.meshes.filter((m) => m.name.startsWith('edMapTest'))];
     for (const m of this.markers.values()) aids.push(m.ring, m.key === 'spawn' ? m.node : undefined);
     for (const n of aids) {
       if (!n || !n.isEnabled(false)) continue;

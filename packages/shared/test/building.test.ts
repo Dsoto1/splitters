@@ -184,8 +184,8 @@ describe('the Build tool', () => {
     expect(b.def.building.storeys[0]!.edges).toEqual({ '0,0:N': 'wall', '0,1:E': 'open', '0,1:N': 'open', '0,1:W': 'open', '1,0:E': 'wall' });
     const roofs = b.def.parts.filter((p) => p.kind === 'block' && p.material && typeof p.material === 'object' && 'role' in p.material && p.material.role === 'roof');
     expect(roofs.map((p) => p.kind === 'block' && [p.position[2], p.size[2]])).toEqual([[-2, 4]]);
-    // Drawn over its bays it grows it (the overlap: below); drawn inside it, refused.
-    expect(roomCommand(doc, { x0: 1, y0: 0, x1: 2, y1: 0 }, 0)).toEqual({ error: expect.stringMatching(/Already part of/) });
+    // Drawn over its bays it grows it (the overlap: below); drawn inside it, a room inside it (levelGuides.test.ts).
+    expect(buildingsOn(run(doc, roomCommand(doc, { x0: 1, y0: 0, x1: 2, y1: 0 }, 0)))).toHaveLength(1);
   });
   it('a Floor alone is a terrace: a floor slab, no walls, no roof; a ladder in a one-bay room goes against a wall', () => {
     let doc = run(blank(), roomCommand(blank(), { x0: 0, y0: 0, x1: 2, y1: 0 }, 0, 'floor'));

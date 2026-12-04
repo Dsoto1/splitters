@@ -16,6 +16,8 @@ import {
   openingCommand,
   rectSize,
   roomCommand,
+  roomInside,
+  wellAt,
   stairCommand,
   wallCommand,
   type BayRect,
@@ -81,6 +83,13 @@ export class BuildTool {
   update(): void {
     const t = this.tool;
     this.action = t ? this.compute(t) : null;
+    // Over a stairwell: whose stair rises through it (designing a floor, 1d).
+    const p = this.action && this.point();
+    if (p && this.action) {
+      const [bx, by] = mapBayAt(p.x, p.z);
+      const well = wellAt(this.app.view.guides.links, bx, by, this.app.level);
+      if (well) this.action.lines.splice(this.action.lines.length - 1, 0, `Stairwell: the stair from ${levelName(well.from)} arrives here (open, no floor)`);
+    }
     this.showGhost();
   }
 
@@ -104,7 +113,9 @@ export class BuildTool {
         // What it joins: every building it touches or is drawn over becomes one, one wall on each shared edge.
         const joins = 'error' in result ? [] : this.joinsFor(key, rect, level);
         const over = joins.some((j) => j.overlaps);
-        const join = !joins.length ? '' : joins.length > 1 ? ` · joins ${joins.length} buildings into one` : over ? ' · takes in the building’s bays (one room)' : ' · joins the building here (one wall between)';
+        // Drawn inside a building's storey: a room inside it, walls round it (designing a floor, 1d).
+        const inside = !('error' in result) && t.part === 'room' && joins.length ? this.insideFor(key, rect, level) : null;
+        const join = inside ? ` · a room inside ${inside} (walls round it)` : !joins.length ? '' : joins.length > 1 ? ` · joins ${joins.length} buildings into one` : over ? ' · takes in the building’s bays (one room)' : ' · joins the building here (one wall between)';
         return { key, label: BUILD_PART_LABELS[t.part], result, at: { rect }, lines: [rectSize(rect), `${levelName(level)}${join}`, this.drag ? 'Release to build' : 'Drag a rectangle (a click: one bay)'] };
       }
       case 'wall': {
@@ -137,6 +148,13 @@ export class BuildTool {
         return { key, label: `Erase: ${what}`, result, at: target.kind === 'edge' ? { edge: target.edge } : { bay: target.bay }, lines: [where, 'Click takes it out (an outer wall is left open)'] };
       }
     }
+  }
+
+  /** The building a room drawn on `rect` lies inside (its name), kept with the command's key. */
+  private insideMemo: { key: string; name: string | null } | null = null;
+  private insideFor(key: string, rect: BayRect, level: number): string | null {
+    if (this.insideMemo?.key !== key) this.insideMemo = { key, name: roomInside(this.app.doc, rect, level, this.app.placeLib)?.def.displayName ?? null };
+    return this.insideMemo.name;
   }
 
   /** The buildings a room or floor drawn on `rect` joins (kept with the command's key). */
