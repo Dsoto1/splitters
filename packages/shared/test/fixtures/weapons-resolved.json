@@ -7500,7 +7500,9 @@
      "size": [
       0.74,
       0.45
-     ]
+     ],
+     "health": 300,
+     "blast": 2
     },
     "offhand": true,
     "handling": {
@@ -7716,9 +7718,11 @@
      "block": 0.75,
      "arc": 120,
      "size": [
-      0.62,
-      0.62
-     ]
+      0.73,
+      0.73
+     ],
+     "health": 350,
+     "blast": 2
     },
     "offhand": true,
     "handling": {
@@ -7742,6 +7746,11 @@
       0.63,
       -0.45,
       0.72
+     ],
+     "modelScale": [
+      1.18,
+      1.18,
+      1.18
      ],
      "tracer": "#d9b25a",
      "sound": "fire.knife",
@@ -7800,9 +7809,11 @@
      "block": 0.9,
      "arc": 120,
      "size": [
-      0.56,
-      0.95
-     ]
+      0.62,
+      1.15
+     ],
+     "health": 500,
+     "blast": 2
     },
     "offhand": true,
     "deploy": {
@@ -7866,6 +7877,11 @@
       -0.5,
       0.78
      ],
+     "modelScale": [
+      1.1,
+      1.21,
+      1.1
+     ],
      "tracer": "#36d8ff",
      "sound": "fire.knife",
      "hold": {
@@ -7923,9 +7939,11 @@
      "block": 0.65,
      "arc": 120,
      "size": [
-      0.37,
-      1.05
-     ]
+      0.43,
+      1.23
+     ],
+     "health": 250,
+     "blast": 2
     },
     "offhand": true,
     "handling": {
@@ -7949,6 +7967,11 @@
       0.56,
       -0.56,
       0.72
+     ],
+     "modelScale": [
+      1.17,
+      1.17,
+      1.17
      ],
      "tracer": "#e8e0d0",
      "sound": "fire.knife",
