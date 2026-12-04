@@ -1,42 +1,57 @@
-import { glbShotMesh, propShotFiles, type MapDocument, type PropMeshReader, type ShotMesh } from '@tiletrigger/shared';
-import { versioned } from '../assetUrl.ts';
+import { PropShotShapes, propShotFiles, type MapDocument, type PhysicsWorld, type ShotMesh } from '@tiletrigger/shared';
 
 /**
- * The triangles of a map's prop models, for bullets' shot shapes (shared sim/propShotShapes.ts): fetched by the same
- * URLs the renderer loads the models by (content/models.ts), so mostly from the browser's cache, and read once for
- * both users in this tab: the browser host's match (matchHost.ts) and your shots' prediction (session.ts). Only the
- * last map's are kept.
+ * Bullets' shot shapes in the browser (shared sim/propShotShapes.ts), from the models the renderer has already loaded:
+ * no file is fetched for them, and nothing waits for them. ModelLibrary hands every prop and kit model it loads here
+ * (content/models.ts `offerPropModel` → `offerPropMesh`, level of detail 0, in the model's frame as drawn; a match in its
+ * worker gets them by message, LocalTransport); each physics world attached to a map
+ * (`attachPropShots`: the browser host's match, and your shots' prediction) adds a model's shape as it arrives and
+ * tests that model's props by it from then on. Until then, and for a model that never loads, its props are boxes.
+ *
+ * With the match on the page, the host's match and your prediction switch a model in the same call (one listener
+ * loop, between ticks). With it in its worker (the default) the host switches when the message arrives, a few
+ * milliseconds after your prediction: in that moment a predicted tracer may end on a box the host already sees past,
+ * or the other way; the host's impact events place the marks either way. A guest's prediction switches when its own
+ * renderer has the model, with the same proviso.
  */
-let kept: { key: string; meshes: Promise<Map<string, ShotMesh>> } | null = null;
+const meshes = new Map<string, ShotMesh>();
+const listeners = new Set<(file: string, mesh: ShotMesh) => void>();
 
-/** How many files are fetched at once. */
-const PARALLEL = 6;
-
-async function fetchAll(files: readonly string[]): Promise<Map<string, ShotMesh>> {
-  const out = new Map<string, ShotMesh>();
-  let next = 0;
-  const one = async (): Promise<void> => {
-    while (next < files.length) {
-      const f = files[next++]!;
-      try {
-        const r = await fetch(versioned(`${import.meta.env.BASE_URL}${f}`));
-        if (!r.ok) continue;
-        const m = glbShotMesh(new Uint8Array(await r.arrayBuffer()));
-        if (m) out.set(f, m);
-      } catch {
-        // (A file that can't be had: its props stay boxes to shots.)
-      }
-    }
-  };
-  await Promise.all(Array.from({ length: Math.min(PARALLEL, files.length) }, one));
-  return out;
+/** A prop or kit model's level-0 triangles (`file` relative to the public folder): kept, and every attached world told. */
+export function offerPropMesh(file: string, mesh: ShotMesh): void {
+  if (meshes.has(file) || !/^(props|kit)\//.test(file)) return;
+  meshes.set(file, mesh);
+  for (const l of listeners) l(file, mesh);
 }
 
-/** A reader of the map's prop model triangles (Match opts `propMeshes`, PropShotShapes.build), once they are all in. */
-export async function propShotMeshes(map: MapDocument): Promise<PropMeshReader> {
-  const files = propShotFiles(map);
-  const key = files.join('|');
-  if (kept?.key !== key) kept = { key, meshes: fetchAll(files) };
-  const meshes = await kept.meshes;
-  return (file) => meshes.get(file) ?? null;
+/** Every model offered so far, and each one offered from now on (until the returned stop): the page hands them to a match worker. */
+export function watchPropMeshes(each: (file: string, mesh: ShotMesh) => void): () => void {
+  for (const [f, m] of meshes) each(f, m);
+  listeners.add(each);
+  return () => void listeners.delete(each);
+}
+
+/**
+ * Test `physics`' props by their shot shapes as their models load (those already loaded at once). Returns the detach,
+ * which frees the shapes: call it before the physics world goes.
+ */
+export function attachPropShots(physics: PhysicsWorld, map: MapDocument): () => void {
+  const wanted = new Set(propShotFiles(map));
+  const shapes = new PropShotShapes();
+  for (const f of wanted) {
+    const m = meshes.get(f);
+    if (m) shapes.add(f, m);
+  }
+  physics.usePropShots(shapes, map);
+  const listen = (file: string, mesh: ShotMesh): void => {
+    if (!wanted.has(file) || shapes.get(file)) return;
+    shapes.add(file, mesh);
+    physics.refreshPropShots();
+  };
+  listeners.add(listen);
+  return () => {
+    listeners.delete(listen);
+    physics.clearPropShots();
+    shapes.free();
+  };
 }

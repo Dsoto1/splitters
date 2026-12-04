@@ -269,6 +269,8 @@ export class PhysicsWorld {
    */
   private readonly propParts = new Map<number, PropShotPart[]>();
   private propShapes: PropShotShapes | null = null;
+  private propMap: MapDocument | null = null;
+  private propById = new Map<string, Extract<MapEntity, { kind: 'prop' }>>();
   /** The ray in a prop model's own frame (shotCast). */
   private readonly modelRay = new RAPIER.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 1 });
 
@@ -912,9 +914,13 @@ export class PhysicsWorld {
    */
   usePropShots(shapes: PropShotShapes, map: MapDocument): void {
     this.propShapes = shapes;
+    if (this.propMap !== map) {
+      this.propMap = map;
+      this.propById = new Map();
+      for (const e of map.entities) if (e.kind === 'prop') this.propById.set(e.id, e);
+    }
     this.propParts.clear();
-    const byId = new Map<string, Extract<MapEntity, { kind: 'prop' }>>();
-    for (const e of map.entities) if (e.kind === 'prop') byId.set(e.id, e);
+    const byId = this.propById;
     for (const [handle, from] of this.propBoxSources) {
       const parts: PropShotPart[] = [];
       for (const b of from) {
@@ -932,6 +938,17 @@ export class PhysicsWorld {
       const part = this.shotPart(p.e, p.box);
       if (part) this.propParts.set(handle, [...(this.propParts.get(handle) ?? []), part]);
     }
+  }
+
+  /** Look again after shapes were added to the shapes in use (a model's shape arrived): its props are tested by it from now on. */
+  refreshPropShots(): void {
+    if (this.propShapes && this.propMap) this.usePropShots(this.propShapes, this.propMap);
+  }
+
+  /** Back to boxes for every shot (the shapes are about to be freed). */
+  clearPropShots(): void {
+    this.propShapes = null;
+    this.propParts.clear();
   }
 
   /** A breakable prop's collider (the scenario's), so shots test it by its shot shape too (one call per box). */

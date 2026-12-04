@@ -40,7 +40,7 @@ import {
   VOTE_SECONDS,
   mapPlayerCaps,
 } from '@tiletrigger/shared';
-import { propShotMeshes } from './propShotMeshes.ts';
+import { attachPropShots, offerPropMesh } from './propShotMeshes.ts';
 import { CHAT_SYSTEM, ChatRelay, chatHears, joinName } from '@tiletrigger/shared/chat';
 import { Zipper } from '@tiletrigger/shared/peerZip';
 import { openNavStore } from './navCache.ts';
@@ -244,6 +244,8 @@ export class MatchHost {
   private stopped = false;
   private timer?: ReturnType<typeof setTimeout>;
   private match?: MatchT;
+  /** Ends bullets' shot shapes for the match (game/propShotMeshes.ts). */
+  private detachShots: (() => void) | null = null;
   private me?: Combatant;
   private mod?: MatchModule;
   private control?: InstanceType<MatchModule['HostControl']>;
@@ -281,8 +283,7 @@ export class MatchHost {
   /** Load the simulation, start the match and its loop. Resolves once the welcome has gone out. */
   async start(): Promise<void> {
     // The match module pulls in Recast; load it only when a local match starts.
-    // (With the triangles of the map's props, for bullets' shot shapes: game/propShotMeshes.ts.)
-    const [mod, , propMeshes] = await Promise.all([import('@tiletrigger/shared/match'), initPhysics(), propShotMeshes(this.map)]);
+    const [mod] = await Promise.all([import('@tiletrigger/shared/match'), initPhysics()]);
     await mod.initNavigation();
     if (this.stopped) return;
     const { Match, BotFiller, HostControl } = mod;
@@ -306,8 +307,10 @@ export class MatchHost {
         from = 'the navmesh kept from an earlier match';
       }
     }
-    const match = new Match(this.map, rules, test ? test.seed : Math.floor(Math.random() * 1e6), { startGate: true, nav, propMeshes, ...(this.opts.lean ? { lean: true } : {}), ...(this.opts.drive ? { drive: this.opts.drive } : {}), ...(this.opts.akimbo ? { akimbo: true } : {}) });
+    const match = new Match(this.map, rules, test ? test.seed : Math.floor(Math.random() * 1e6), { startGate: true, nav, ...(this.opts.lean ? { lean: true } : {}), ...(this.opts.drive ? { drive: this.opts.drive } : {}), ...(this.opts.akimbo ? { akimbo: true } : {}) });
     this.loadMs = Math.round(performance.now() - t0);
+    // Bullets test the map's props by their real shape as the renderer loads their models (boxes until then; nothing waits).
+    this.detachShots = attachPropShots(match.physics, this.map);
     console.info(`match made in ${this.loadMs} ms (${match.lean ? 'lean range: no navmesh' : match.navReused ? from || 'the navmesh kept in this thread' : 'navmesh built'})`);
     // (The navmesh's data is the match's now: not kept a second time.)
     this.opts.nav = null;
@@ -1063,6 +1066,8 @@ export class MatchHost {
     if (this.stopped) return;
     this.stopped = true;
     clearTimeout(this.timer);
+    this.detachShots?.();
+    this.detachShots = null;
     this.match?.destroy();
   }
 
@@ -1145,6 +1150,8 @@ export type ToSimHost =
   | { k: 'snapbufs'; bufs: ArrayBuffer[] }
   /** The page could not read a binary snapshot: objects from now on. */
   | { k: 'snapobjects' }
+  /** A prop model the page's renderer loaded: its level-0 triangles, for bullets' shot shapes (game/propShotMeshes.ts). */
+  | { k: 'propshape'; file: string; positions: Float32Array; indices: Uint32Array }
   | { k: 'input'; inputs: PlayerInput[] }
   | { k: 'ready' }
   /** The page's own player spectates by choice (on) or joins play again. */
@@ -1281,6 +1288,8 @@ export async function warmNav(map: MapDocument, rules: MatchRules): Promise<void
 /** Act on one message from the page (everything but 'start', which makes the host). */
 export function dispatchToHost(host: MatchHost, m: Exclude<ToSimHost, { k: 'start' }>, post: (m: FromSimHost) => void): void {
   switch (m.k) {
+    case 'propshape':
+      return offerPropMesh(m.file, { positions: m.positions, indices: m.indices });
     case 'input':
       return host.input(m.inputs);
     case 'ready':

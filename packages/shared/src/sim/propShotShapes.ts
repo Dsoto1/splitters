@@ -191,6 +191,7 @@ export class PropShotShapes {
 
   /** Add one model's shape (tests, and `build`). */
   add(file: string, mesh: ShotMesh): void {
+    if (this.freed || this.byFile.has(file)) return;
     const c = this.world.createCollider(RAPIER.ColliderDesc.trimesh(mesh.positions, mesh.indices));
     this.byFile.set(file, c);
     this.triangles += mesh.indices.length / 3;

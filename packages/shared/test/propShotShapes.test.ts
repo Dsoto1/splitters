@@ -179,6 +179,24 @@ describe('shots against a prop by its shared shape', () => {
     expect(physics.raycastBoxes(from, dir, 5)!.dist).toBe(0);
   });
 
+  it('switches a model from its box to its shape when the shape arrives later (a renderer still loading)', () => {
+    const map = makeMap([]);
+    map.entities.push(bench('b', [0, 0, 0], 0, 1));
+    const physics = new PhysicsWorld(buildMapGeometry(map));
+    const shapes = new PropShotShapes();
+    physics.usePropShots(shapes, map);
+    const from = { x: 0, y: 0.4, z: -6 };
+    const dir = { x: 0, y: 0, z: 1 };
+    expect(physics.raycastHit(from, dir, 30)!.dist).toBeCloseTo(6 - 3.335 / 2, 3);
+    shapes.add(FILE, panels());
+    physics.refreshPropShots();
+    expect(physics.propShotColliders).toBe(1);
+    expect(physics.raycastHit(from, dir, 30)?.dist ?? 30).toBeGreaterThan(6 + 3.335 / 2);
+    physics.clearPropShots();
+    shapes.free();
+    expect(physics.raycastHit(from, dir, 30)!.dist).toBeCloseTo(6 - 3.335 / 2, 3);
+  });
+
   it('leaves every query as it was without shot shapes', () => {
     const map = makeMap([]);
     map.entities.push(bench('b', [0, 0, 0], 0, 1));
