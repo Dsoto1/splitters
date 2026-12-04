@@ -15,14 +15,17 @@ import type { WeaponHold } from '@tiletrigger/shared';
  * shield's grip bar (`handle: 'y'`) stands upright behind the face: the palm toward the middle (-x as a right-hand
  * item), the fingers toward the face (+z). Directions in the world, from the weapon's axes (gunAxes).
  */
-export function meleeFist(gun: { up: Vector3; ahead: Vector3; right: Vector3 }, grip: Pick<WeaponHold, 'handle'>): { fingers: Vector3; palm: Vector3; thumb: Vector3 } {
+export function meleeFist(gun: { up: Vector3; ahead: Vector3; right: Vector3 }, grip: Pick<WeaponHold, 'handle' | 'edge'>): { fingers: Vector3; palm: Vector3; thumb: Vector3 } {
   const upright = grip.handle === 'y';
   const along = upright ? gun.up : gun.ahead;
   // (Across the handle and a little up it, MELEE_DIAGONAL: the handle lies across the palm from the index's root to the
   // heel of the hand, so the forearm comes up from below instead of straight back at the eye.)
-  const across = upright ? gun.ahead : gun.right;
+  // (A blade whose edge runs along its y is turned a quarter about its length, meleeView's edgeOnY: its y stands where
+  // another blade's x does, its x where the other's -y does, so the fist is the same in the view.)
+  const edgeY = !upright && grip.edge === 'y';
+  const across = upright ? gun.ahead : edgeY ? gun.up : gun.right;
   const fingers = across.scale(Math.cos(MELEE_DIAGONAL)).add(along.scale(Math.sin(MELEE_DIAGONAL))).normalize();
-  const palm = upright ? gun.right.scale(-1) : gun.up.scale(-1);
+  const palm = upright ? gun.right.scale(-1) : edgeY ? gun.right : gun.up.scale(-1);
   // The thumb over the front of the fingers: on round past the handle from the palm, toward the fingertips' side, a
   // little down the handle (over the index and middle fingers).
   const thumb = across.scale(MELEE_THUMB[0]).add(palm.scale(MELEE_THUMB[1])).add(along.scale(MELEE_THUMB[2])).normalize();

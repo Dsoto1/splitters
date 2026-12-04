@@ -129,10 +129,11 @@ export function isPolearm(def: WeaponDefinition, tipZ?: number): boolean {
  * the shaft, held as a long gun's hands are), a long melee weapon held as a gun first two-handed the same way, a blade,
  * bat or axe in the shooting hand alone (its own one-handed hold); any other weapon its own hold.
  */
-export function firstPersonHold(def: WeaponDefinition, tipZ?: number, _rearZ?: number): WeaponHold {
+export function firstPersonHold(def: WeaponDefinition, tipZ?: number, _rearZ?: number, edgeY = false): WeaponHold {
   const hold = def.view.hold;
   if (!isLongMelee(def)) return hold;
-  if (!isPolearm(def, tipZ) && !gunFirst(def)) return { style: 'melee', grip: hold.grip };
+  // (A model whose edge runs along its y is turned a quarter about its length (edgeOnY): the fist turns with it, meleeFist.)
+  if (!isPolearm(def, tipZ) && !gunFirst(def)) return { style: 'melee', grip: hold.grip, ...(edgeY ? { edge: 'y' as const } : {}) };
   const g = hold.grip;
   // (A polearm's support hand leads, ahead of the grip along the shaft: the shooting hand drives the thrust from behind.
   // So does a weapon held as a gun first: the support hand on the haft ahead of the grip, as on a fore-end.)

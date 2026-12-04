@@ -399,6 +399,8 @@ export interface WeaponHold {
    * upright along its y (`'y'`: a shield's grip bar behind its face; the view sets it, not the weapon files).
    */
   handle?: 'y';
+  /** A one-handed blade's edge in first person: along the model's x (unset) or its y (`'y'`: meleeView edgeAlongY; the view sets it). */
+  edge?: 'y';
 }
 
 /**

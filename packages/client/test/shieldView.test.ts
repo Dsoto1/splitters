@@ -151,7 +151,7 @@ describe("the swing passes in front of the shield (owner, 2026-12-04: it passed 
 describe("the right hand's fist on a blade (owner, 2026-12-04: mangled fingers)", () => {
   const axes = { right: new Vector3(1, 0, 0), up: new Vector3(0, 1, 0), ahead: new Vector3(0, 0, 1) };
   it('a blade: palm against the handle from its side, fingers across it and a little up it, the thumb over the front', () => {
-    const f = meleeFist(axes, { handle: undefined });
+    const f = meleeFist(axes, {});
     // The palm faces the handle (square to it), from the model's +y side.
     expect(Vector3.Dot(f.palm, axes.ahead)).toBeCloseTo(0, 6);
     expect(Vector3.Dot(f.palm, axes.up)).toBeCloseTo(-1, 6);
@@ -164,6 +164,15 @@ describe("the right hand's fist on a blade (owner, 2026-12-04: mangled fingers)"
     expect(Vector3.Dot(f.thumb, f.palm)).toBeGreaterThan(0.2);
     expect(Vector3.Dot(f.thumb, axes.right)).toBeGreaterThan(0.5);
     expect(Vector3.Dot(f.thumb, axes.ahead)).toBeLessThan(0);
+  });
+
+  it('a blade whose edge runs along its y (turned a quarter about its length) gets the same fist in the view', () => {
+    // meleeView's edgeOnY: the model turned by -90° about its length, so its y stands where another blade's x does.
+    const q = Quaternion.RotationAxis(new Vector3(0, 0, 1), -Math.PI / 2);
+    const turned = { right: axes.right.applyRotationQuaternion(q), up: axes.up.applyRotationQuaternion(q), ahead: axes.ahead.applyRotationQuaternion(q) };
+    const plain = meleeFist(axes, {});
+    const edgeY = meleeFist(turned, { edge: 'y' });
+    for (const k of ['fingers', 'palm', 'thumb'] as const) expect(Vector3.Dot(plain[k], edgeY[k]), k).toBeCloseTo(1, 6);
   });
 
   it("a shield's upright bar: palm in toward the middle, fingers toward the face", () => {

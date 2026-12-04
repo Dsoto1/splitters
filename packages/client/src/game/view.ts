@@ -2246,9 +2246,9 @@ export class GameView {
     // (A foregrip takes the support hand: game/attachments.ts holdWith.)
     if (!isLongMelee(def)) return holdWith(def, def.view.hold);
     const v = this.viewmodels.get(def.id);
-    const key = `${def.id} ${v?.tipZ ?? ''} ${v?.rearZ ?? ''}`;
+    const key = `${def.id} ${v?.tipZ ?? ''} ${v?.rearZ ?? ''} ${v?.edgeY ?? ''}`;
     let hold = this.fpHolds.get(key);
-    if (!hold) this.fpHolds.set(key, (hold = firstPersonHold(def, v?.tipZ, v?.rearZ)));
+    if (!hold) this.fpHolds.set(key, (hold = firstPersonHold(def, v?.tipZ, v?.rearZ, v?.edgeY)));
     return hold;
   }
 
