@@ -10,6 +10,7 @@ import { Vector2, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { CLEAR_WEATHER, FOG_BANK_SPRITES, weatherFogDensity, weatherParticles, type MapWeather, type SkyDefinition, type Vec3 } from '@tiletrigger/shared';
 import type { GraphicsQuality } from './game/graphicsSettings.ts';
 import { reduceFlashing } from './game/reduceFlashing.ts';
+import { CloudLayer } from './game/cloudLayer.ts';
 
 /**
  * Weather in the world (map/weather.ts; map format v34): rain or snow falling round the camera, fog banks drifting low
@@ -220,13 +221,17 @@ export class WeatherVisuals {
   /** The fall's colour by the sky's light, and the fog's. */
   private tints = { fall: new Color3(0.7, 0.75, 0.8), fog: new Color3(0.7, 0.72, 0.75), light: 1 };
   readonly stats: WeatherStats = { particles: 0, fogBanks: 0, draws: 0, fogDensity: 0, shelter: 0 };
+  /** The moving clouds and their shadows (game/cloudLayer.ts; the weather's `clouds`, else from the weather). */
+  readonly clouds: CloudLayer;
 
   constructor(
     private readonly scene: Scene,
     private readonly quality: GraphicsQuality,
     /** A ray up from a point hits a roof within this many metres (play: the level's shapes); absent: always open sky. */
     private readonly roofOver?: (at: Vec3) => boolean,
-  ) {}
+  ) {
+    this.clouds = new CloudLayer(scene, quality);
+  }
 
   /** The weather in effect (clear when none). */
   get current(): MapWeather {
@@ -240,6 +245,7 @@ export class WeatherVisuals {
   set(weather: MapWeather, sky: SkyDefinition | null, groundY: number, quality: GraphicsQuality = this.quality): void {
     this.clear();
     this.weather = weather;
+    this.clouds.set(weather, quality);
     this.tint(sky);
     // The haze: the weather's fog on every setting (Low too: it's the mist, and costs nothing).
     this.addedFog = weatherFogDensity(weather);
@@ -381,6 +387,7 @@ export class WeatherVisuals {
     this.fogColorBefore = null;
     this.fogSet = null;
     this.weather = CLEAR_WEATHER;
+    this.clouds.clear();
     this.shelterLevel = 0;
     this.covered = false;
     Object.assign(this.stats, { particles: 0, fogBanks: 0, draws: 0, fogDensity: 0, shelter: 0 });

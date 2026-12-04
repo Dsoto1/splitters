@@ -21,7 +21,8 @@ export function setTimeOfDayCommand(doc: MapDocument, hours: number | null): Edi
 /** Change part of the map's weather (clear weather leaves no `weather` key). */
 export function setWeatherCommand(doc: MapDocument, patch: Partial<MapWeather>): EditCommand {
   const now = withClouds(cleanWeather(doc.weather), doc);
-  const next = withClouds(cleanWeather({ ...now, ...patch }), { weather: { clouds: patch.clouds ?? now.clouds } });
+  // Clouds: a patch naming `clouds: undefined` goes back to the weather's own (cloudAmount).
+  const next = withClouds(cleanWeather({ ...now, ...patch }), { weather: { clouds: 'clouds' in patch ? patch.clouds : now.clouds } });
   // Choosing rain or snow from nothing starts at a moderate fall.
   if (patch.fall && patch.fall !== 'none' && now.fall === 'none' && patch.amount === undefined) next.amount = 0.5;
   const round = (v: number) => Math.round(v * 100) / 100;

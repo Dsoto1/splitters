@@ -173,6 +173,9 @@ describe('the map’s clouds (format v61)', () => {
     expect(clear.weather?.clouds).toBe(0);
     expect(cloudAmount(withClouds(mapWeather(clear), clear))).toBe(0);
     // Out of range is refused by the schema.
-    expect(loadMap({ ...serializeMap(base), weather: { ...CLEAR_WEATHER, clouds: 2 } } as never).ok).toBe(false);
+    expect(loadMap({ ...(JSON.parse(serializeMap(base)) as object), weather: { ...CLEAR_WEATHER, clouds: 2 } }).ok).toBe(false);
+    // Back to the weather's own clouds.
+    const auto = applyCommand(set, setWeatherCommand(set, { clouds: undefined }));
+    expect(auto.weather?.clouds).toBeUndefined();
   });
 });
