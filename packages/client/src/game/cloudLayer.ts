@@ -33,7 +33,7 @@ import type { GraphicsQuality } from './graphicsSettings.ts';
 import { reduceFlashing } from './reduceFlashing.ts';
 import { testMode } from '../testMode.ts';
 import { perfOn, type PerfSwitch } from './perfSwitches.ts';
-import { cloudShadowMaterials, disableCloudShadows, enableCloudShadows } from './cloudShadows.ts';
+import { cloudShadowMaterials, disableCloudShadows, enableCloudShadows, watchCloudShadows } from './cloudShadows.ts';
 
 /**
  * Moving clouds and their shadows (Look pass 1, docs/LOOK.md "Moving clouds and cloud shadows"; shared map/clouds.ts
@@ -173,7 +173,10 @@ export class CloudLayer {
   constructor(
     private readonly scene: Scene,
     private quality: GraphicsQuality,
-  ) {}
+  ) {
+    // Medium and High: the materials take the shadows' plugin as they are made (off until clouds come).
+    if (quality !== 'low' && perfOn('clouds' as PerfSwitch)) watchCloudShadows(scene);
+  }
 
   /** Show the clouds a weather has (its own `clouds`, else from the weather: cloudAmount). */
   set(weather: MapWeather, quality: GraphicsQuality = this.quality): void {
@@ -205,7 +208,7 @@ export class CloudLayer {
     this.mesh.material = mat;
     const sun = this.scene.getLightByName('sun');
     if (quality !== 'low' && sun) {
-      const shade = new ProceduralTexture('cloud_shade', SHADE_SIZE, 'ttCloudShade', this.scene, null, true);
+      const shade = new ProceduralTexture('cloud_shade', SHADE_SIZE, 'ttCloudShade', this.scene, null, false);
       shade.wrapU = shade.wrapV = Texture.WRAP_ADDRESSMODE;
       shade.setTexture('noiseSampler', noise);
       shade.refreshRate = quality === 'high' ? 1 : 2;

@@ -21,6 +21,9 @@ import { CLOUD_SUN_MIN_Y, CLOUD_TILE_M } from '@tiletrigger/shared';
  * along the sun to the ground (the sun's direction comes from the light's own uniform). Frozen materials
  * (game/meshSelection.ts) keep working: the picture's contents change, not their uniforms.
  *
+ * The picture is a render target (clamped at its edges, no mip levels): the shader wraps the place itself (fract), and
+ * a 9 m texel of soft shade needs no mips.
+ *
  * The sun's place among a mesh's lights is a define (CLOUDSUN), worked out per mesh. No sun, or the plugin off (Low,
  * a clear sky): the define is off and the shader is as it was.
  */
@@ -108,7 +111,7 @@ class CloudShadowPlugin extends MaterialPluginBase {
         CUSTOM_FRAGMENT_DEFINITIONS: `#ifdef CLOUDSHADOW\nvar cloudShadowSamplerSampler: sampler;\nvar cloudShadowSampler: texture_2d<f32>;\n#endif\n`,
         CUSTOM_FRAGMENT_BEFORE_LIGHTS: `#ifdef CLOUDSHADOW
 ${sunPick(true)}let cloudSl = cloudToSun.xz / max(cloudToSun.y, ${MIN_Y});
-let cloudShadeV = textureSample(cloudShadowSampler, cloudShadowSamplerSampler, (fragmentInputs.vPositionW.xz - cloudSl * fragmentInputs.vPositionW.y) * ${INV_TILE}).r;
+let cloudShadeV = textureSample(cloudShadowSampler, cloudShadowSamplerSampler, fract((fragmentInputs.vPositionW.xz - cloudSl * fragmentInputs.vPositionW.y) * ${INV_TILE})).r;
 #endif
 `,
         '!#define CUSTOM_LIGHT(\\d+)_COLOR': `#if defined(CLOUDSHADOW) && CLOUDSUN == $1\ndiffuse$1 = vec4f(diffuse$1.rgb * cloudShadeV, diffuse$1.a);\n#endif\n`,
@@ -118,7 +121,7 @@ let cloudShadeV = textureSample(cloudShadowSampler, cloudShadowSamplerSampler, (
       CUSTOM_FRAGMENT_DEFINITIONS: `#ifdef CLOUDSHADOW\nuniform sampler2D cloudShadowSampler;\n#endif\n`,
       CUSTOM_FRAGMENT_BEFORE_LIGHTS: `#ifdef CLOUDSHADOW
 ${sunPick(false)}vec2 cloudSl = cloudToSun.xz / max(cloudToSun.y, ${MIN_Y});
-float cloudShadeV = texture2D(cloudShadowSampler, (vPositionW.xz - cloudSl * vPositionW.y) * ${INV_TILE}).r;
+float cloudShadeV = texture2D(cloudShadowSampler, fract((vPositionW.xz - cloudSl * vPositionW.y) * ${INV_TILE})).r;
 #endif
 `,
       '!#define CUSTOM_LIGHT(\\d+)_COLOR': `#if defined(CLOUDSHADOW) && CLOUDSUN == $1\ndiffuse$1.rgb *= cloudShadeV;\n#endif\n`,
@@ -154,18 +157,33 @@ function remark(scene: Scene): void {
   }
 }
 
+function stateOf(scene: Scene): SceneState {
+  let s = states.get(scene);
+  if (!s) states.set(scene, (s = { sun: null, shade: null, on: false, added: null }));
+  return s;
+}
+
+/**
+ * Give every lit material of a scene the plugin from now on (off until enableCloudShadows), so a match's materials
+ * compile once with it as they first draw, instead of again when the weather turns the clouds on. Called as the view
+ * is made, before the level is built (Medium and High).
+ */
+export function watchCloudShadows(scene: Scene): void {
+  const s = stateOf(scene);
+  for (const m of scene.materials) attach(m);
+  s.added ??= scene.onNewMaterialAddedObservable.add((m) => attach(m));
+}
+
 /**
  * Turn cloud shadows on for a scene: `shade` the picture cloudLayer.ts draws, `sun` the light they darken. Every lit
  * material there now and made later takes the plugin.
  */
 export function enableCloudShadows(scene: Scene, shade: BaseTexture, sun: Light): void {
-  let s = states.get(scene);
-  if (!s) states.set(scene, (s = { sun: null, shade: null, on: false, added: null }));
+  const s = stateOf(scene);
   s.sun = sun;
   s.shade = shade;
   s.on = true;
-  for (const m of scene.materials) attach(m);
-  s.added ??= scene.onNewMaterialAddedObservable.add((m) => attach(m));
+  watchCloudShadows(scene);
   remark(scene);
 }
 
@@ -175,8 +193,6 @@ export function disableCloudShadows(scene: Scene): void {
   if (!s?.on) return;
   s.on = false;
   s.shade = null;
-  if (s.added) scene.onNewMaterialAddedObservable.remove(s.added);
-  s.added = null;
   remark(scene);
 }
 
