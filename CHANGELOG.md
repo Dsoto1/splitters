@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- **The Zulu Shield is carried the right way round:** its stick and bindings face you, with your left fist round the stick at its middle, and the plain hide faces the enemy, in first and third person, Character Select and on the ground; it blocks and wears exactly as before.
 - **Sword and shield fighters hold the sword like a sword:** in Character Select and third person, Decimus Stonejaw and Julius Caesar stand with the elbow bent, the gladius upright at the waist with its edge to the front, the hand a fist round the grip; swords held alone (the katana) also turn their edge to the front and close the fist.
 - **The Zulu Shield is a real war shield:** 1.45 m tall and 0.55 m wide (it was 1.23 × 0.43), reaching the chin, in every view and as the hit shape that stops rounds; it turns blows over the same arc as before.
 - **Spears are spear-sized in others' hands:** in Character Select, third person, on the ground and thrown, the Spear is a 1.9 m spear with a slim shaft instead of a thick club-like pole, and a spear carried beside a shield stands upright in the right hand instead of floating level across the shield; your own first-person spear is unchanged.

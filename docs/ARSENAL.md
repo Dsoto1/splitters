@@ -347,6 +347,15 @@ file: the Gladiator, Riot, Zulu and Space Shields) is now worn on the **left arm
   `SHIELD_TUCK`: in by a fifth of the swing, back by nine tenths) so the cut passes in front of it, never through it
   (shieldView.test.ts traces every blade beside every shield through the swing). View only: the shield's hit shape and
   guard in the match are unchanged.
+- **The Zulu Shield turned round (owner, 2026-12-04).** Its model faces +z as built with its stick and cross-bindings
+  on that side; the owner wants those toward the holder and the plain hide toward the enemy (both sides are textured).
+  Its weapon file's `view.faceFlip` turns the model half round about its upright inside its own node
+  (game/weaponScale.ts `faceFlipModel`, run by `scaleWeaponModel`, which every view calls: first and third person,
+  Character Select, a pickup), so everything placed from that node (the first-person place and swing tuck, the
+  third-person hold, the hand's grip, the wear marks on the node's +z) sees it as any other shield. First person draws
+  no plain inside for it (its own stick side shows); its hold's grip is the stick's middle at the middle height, in
+  the turned frame (`[0, 0, -0.056]`), so the left fist closes round the stick. Its hit shape (sim/shieldShape.ts, an
+  oval) and guard are unchanged. Another shield can be turned the same way with `faceFlip` alone.
 - **In hand by itself** the right hand is free (no right-hand copy); a bash (its melee) drives the shield forward.
 - **With a one-handed blade** (`withShield`: the Gladius, Spear, Scimitar and Knife) in hand, a shield you carry is on
   the left arm at the same time and **guards as if it were in hand** (sim/offhand.ts `shieldGuard`, used by the match's
