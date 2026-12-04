@@ -77,6 +77,11 @@ export interface GridEdge {
 export const gridEdgeOf = (bx: number, by: number, side: Side): GridEdge =>
   side === 'N' ? { o: 'h', x: bx, y: by + 1 } : side === 'S' ? { o: 'h', x: bx, y: by } : side === 'E' ? { o: 'v', x: bx + 1, y: by } : { o: 'v', x: bx, y: by };
 export const gridEdgeKey = (e: GridEdge): string => `${e.o}${e.x},${e.y}`;
+/** A grid edge from its key (gridEdgeKey). */
+export function parseGridEdgeKey(k: string): GridEdge {
+  const [x, y] = k.slice(1).split(',').map(Number) as [number, number];
+  return { o: k[0] as 'h' | 'v', x, y };
+}
 /** The two bays an edge is between: [the one whose N or E side it is, the one whose S or W side it is]. */
 export const gridEdgeBays = (e: GridEdge): [[number, number, Side], [number, number, Side]] =>
   e.o === 'h' ? [[e.x, e.y - 1, 'N'], [e.x, e.y, 'S']] : [[e.x - 1, e.y, 'E'], [e.x, e.y, 'W']];
@@ -144,7 +149,7 @@ export const nextAlong = (e: GridEdge): GridEdge => (e.o === 'h' ? { o: 'h', x: 
 export const prevAlong = (e: GridEdge): GridEdge => (e.o === 'h' ? { o: 'h', x: e.x - 1, y: e.y } : { o: 'v', x: e.x, y: e.y - 1 });
 
 /** Which side of a grid edge is inside: +1 (the N/E bay's side, i.e. toward −y/−x... the first bay), −1 the second, 0 both. */
-function insideOf(bays: ReadonlySet<string>, e: GridEdge): 1 | -1 | 0 {
+export function insideOf(bays: ReadonlySet<string>, e: GridEdge): 1 | -1 | 0 {
   const [a, b] = gridEdgeBays(e);
   const inA = bays.has(bayKey(a[0], a[1]));
   const inB = bays.has(bayKey(b[0], b[1]));
@@ -162,15 +167,16 @@ export function styleFits(style: BuildingEdgeStyle, half: number): boolean {
  * Why an opening can't go on an edge (null: it can): the edge must have a wall (an outline edge, or an inner wall);
  * corner-anchored, the next edge along must be a wall of the same kind; the style must fit the length it gets.
  */
-export function openingRefusal(storey: BuildingStorey, e: GridEdge, style: BuildingEdgeStyle, corner: boolean): string | null {
+export function openingRefusal(storey: BuildingStorey, e: GridEdge, style: BuildingEdgeStyle, corner: boolean, buildsWall = false): string | null {
   const bays = new Set(storey.bays);
   const here = edgeAt(storey, bays, e);
   if (!canonicalEdgeKey(bays, e)) return 'Openings go in a building’s walls: draw a Room or Floor first';
-  if (here.style === 'none' && !isOutline(bays, e)) return 'No wall here: draw a Wall first, then the opening in it';
+  // (The Build tool's Opening builds the wall with it where an edge inside the building has none: `buildsWall`.)
+  if (here.style === 'none' && !isOutline(bays, e) && !buildsWall) return 'No wall here: draw a Wall first, then the opening in it';
   if (corner) {
     const n = nextAlong(e);
     const there = edgeAt(storey, bays, n);
-    if (!canonicalEdgeKey(bays, n) || insideOf(bays, n) !== insideOf(bays, e) || (there.style === 'none' && !isOutline(bays, n))) return 'At a corner the wall must go on past it: this one ends here';
+    if (!canonicalEdgeKey(bays, n) || insideOf(bays, n) !== insideOf(bays, e) || (there.style === 'none' && !isOutline(bays, n) && !buildsWall)) return 'At a corner the wall must go on past it: this one ends here';
   }
   if (!styleFits(style, corner ? BAY : BAY / 2)) return corner ? 'Too wide for two bays of wall' : 'Too wide for one bay: put it at a bay corner (it then spans two bays)';
   return null;
@@ -314,7 +320,7 @@ export interface DerivedBuilding {
  * opening is the block's doorway in that style), doors in doorways, the roof slab over every bay with no storey above
  * and its parapet, the stairs' treads (or a ladder).
  */
-export function deriveBuilding(b: BuildingData): DerivedBuilding {
+export function deriveBuilding(b: BuildingData, leave?: ReadonlyMap<number, ReadonlySet<string>>): DerivedBuilding {
   const parts: SetPiecePart[] = [];
   const wells = stairwells(b);
   const byZ = new Map(b.storeys.map((s) => [s.z, s] as const));
@@ -325,6 +331,7 @@ export function deriveBuilding(b: BuildingData): DerivedBuilding {
   for (const st of [...b.storeys].sort((p, q) => p.z - q.z)) {
     const bays = new Set(st.bays);
     if (!bays.size) continue;
+    const left = leave?.get(st.z);
     const y0 = st.z * STOREY;
     const above = baysOf(st.z + 1);
     // Floors: every bay but the stairwells over a stair below.
@@ -356,6 +363,8 @@ export function deriveBuilding(b: BuildingData): DerivedBuilding {
       if (taken.has(gk)) continue;
       const here = edgeAt(st, bays, e);
       if (here.style === 'none') continue;
+      // An outline wall another building draws on the same line (editor/buildingJoins.ts): drawn once, by that one.
+      if (left?.has(gk)) continue;
       const side = insideOf(bays, e);
       let span = [e, e];
       let opening: Run['opening'];
@@ -488,7 +497,7 @@ export function deriveBuilding(b: BuildingData): DerivedBuilding {
         const d = (yy1 - yy0 + 1) * BAY;
         parts.push(block((x0 - 1) * BAY + w / 2, top - BUILD_SLAB, (yy0 - 1) * BAY + d / 2, w, BUILD_SLAB, d, 'roof'));
       }
-      parts.push(...parapets(roof, above, top));
+      parts.push(...parapets(roof, above, top, left));
     }
     // Stairs from this storey.
     for (const s of st.stairs ?? []) parts.push(...stairParts(s, y0));
@@ -548,7 +557,7 @@ function enclosedBays(st: BuildingStorey, bays: ReadonlySet<string>): Set<string
 }
 
 /** The flat roof's parapet: round the roofed bays' outline, but not where the storey above goes on; runs merged, plain corners. */
-function parapets(roof: readonly string[], above: ReadonlySet<string>, top: number): BlockPart[] {
+function parapets(roof: readonly string[], above: ReadonlySet<string>, top: number, left?: ReadonlySet<string>): BlockPart[] {
   const t = PARAPET.thickness;
   const roofSet = new Set(roof);
   const bays = roofSet;
@@ -558,7 +567,7 @@ function parapets(roof: readonly string[], above: ReadonlySet<string>, top: numb
     const [x, y] = parseBay(k);
     for (const s of SIDES) {
       const e = gridEdgeOf(x, y, s);
-      if (!isOutline(bays, e) || above.has(bayKey(x + SIDE_DIRS[s][0], y + SIDE_DIRS[s][1]))) continue;
+      if (!isOutline(bays, e) || above.has(bayKey(x + SIDE_DIRS[s][0], y + SIDE_DIRS[s][1])) || left?.has(gridEdgeKey(e))) continue;
       const side = insideOf(bays, e) as 1 | -1;
       segs.push({ o: e.o, line: e.o === 'h' ? e.y : e.x, side, from: e.o === 'h' ? e.x : e.y });
     }

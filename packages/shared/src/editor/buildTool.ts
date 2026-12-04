@@ -16,7 +16,7 @@ import { builtInSetPieces } from '../map/setPieceLibrary.ts';
 import type { BuildingData, BuildingEdge, BuildingEdgeStyle, BuildingStair, BuildingStorey, MapDocument, Rotation, SetPieceDefinition, SetPiecePlacement, TilePlacement } from '../map/schema.ts';
 import { coreCatalog, type TileCatalog } from '../map/catalog.ts';
 import { buildOccupancy, cellKey, resolveEdge } from '../map/geometry.ts';
-import { BAY, OPPOSITE, bayKey, buildingDefinition, canonicalEdgeKey, edgeAt, gridEdgeOf, isBuilding, isOutline, openingRefusal, parseBay, rekeyEdges, sortRecord, stairBays } from './building.ts';
+import { BAY, OPPOSITE, bayKey, buildingDefinition, canonicalEdgeKey, edgeAt, gridEdgeBays, gridEdgeKey, gridEdgeOf, isBuilding, isOutline, nextAlong, openingRefusal, parseBay, parseEdgeKey, parseGridEdgeKey, rekeyEdges, sortRecord, stairBays, type GridEdge } from './building.ts';
 import { newId, type EditCommand } from './commands.ts';
 import { checkLayout } from './operations.ts';
 
@@ -178,81 +178,53 @@ export function rectSize(r: BayRect): string {
   return `${w} × ${d} bay${w * d === 1 ? '' : 's'} · ${w * BAY} × ${d * BAY} m`;
 }
 
-/** The building a new set of bays on a level would join: one with a bay on that level next to them, or straight above or below. */
-export function buildingToJoin(doc: MapDocument, bays: readonly (readonly [number, number])[], level: number, library?: SetPieceLibrary): PlacedBuilding | null {
+/**
+ * The buildings a new set of bays on a level joins: each with a bay on that level next to one of them or under one of
+ * them (overlapped), or straight above or below, in the map's order (the first is the one the others merge into).
+ */
+export function buildingsToJoin(doc: MapDocument, bays: readonly (readonly [number, number])[], level: number, library?: SetPieceLibrary, skip: ReadonlySet<string> = new Set()): { b: PlacedBuilding; overlaps: boolean }[] {
+  const out: { b: PlacedBuilding; overlaps: boolean }[] = [];
   for (const b of buildingsOn(doc, library)) {
-    if (b.placement.mirror) continue;
+    if (b.placement.mirror || skip.has(b.placement.id)) continue;
+    let touches = false;
+    let overlaps = false;
     for (const dz of [0, -1, 1]) {
       const st = storeyAt(b, level + dz);
       if (!st?.bays.length) continue;
       const set = new Set(st.bays);
       for (const [x, y] of bays) {
-        const near: [number, number][] = dz === 0 ? (['N', 'E', 'S', 'W'] as Side[]).map((s) => [x + SIDE_DIRS[s][0], y + SIDE_DIRS[s][1]]) : [[x, y]];
+        const near: [number, number][] = dz === 0 ? [[x, y], ...(['N', 'E', 'S', 'W'] as Side[]).map((s): [number, number] => [x + SIDE_DIRS[s][0], y + SIDE_DIRS[s][1]])] : [[x, y]];
         for (const [nx, ny] of near) {
           const f = toFrame(b.placement, nx, ny);
-          if (set.has(bayKey(f[0], f[1]))) return b;
+          if (!set.has(bayKey(f[0], f[1]))) continue;
+          touches = true;
+          if (dz === 0 && nx === x && ny === y) overlaps = true;
         }
       }
     }
+    if (touches) out.push({ b, overlaps });
   }
-  return null;
+  return out;
+}
+
+/** The building a new set of bays on a level would join first (buildingsToJoin), or null. */
+export function buildingToJoin(doc: MapDocument, bays: readonly (readonly [number, number])[], level: number, library?: SetPieceLibrary): PlacedBuilding | null {
+  return buildingsToJoin(doc, bays, level, library)[0]?.b ?? null;
 }
 
 /**
  * Room (drag a rectangle): floor on every bay, walls round the outline (derived), closed (question 3a: no door), the
- * roof or the storey above over it. Floor: the same bays without walls between them and what they join. Joins a building
- * it touches on its storey, or one straight below or above (a storey added to it); else a new building. Refused where
- * it would cut into a building's existing bays, a tile or another set piece.
+ * roof or the storey above over it. Floor: the same bays without walls between them and what they join. Joins every
+ * building it touches on its storey, or straight below or above (a storey added), as one building with one wall
+ * on each edge they share (editor/buildTool.ts mergeCommand; the owner, 2026-12-04: "i cant seem to join simple
+ * structures"); drawn over a building's bays it takes them in as one room, no wall across where it overlaps. Else a
+ * new building. Refused where it would cut into a tile or another set piece.
  */
 export function roomCommand(doc: MapDocument, rect: BayRect, level: number, kind: 'room' | 'floor' = 'room', library: SetPieceLibrary = builtInSetPieces()): Result<{ command: EditCommand; placement: string }> {
   const bays = rectBays(rect);
   if (bays.length > 256) return { error: 'Too big: a room is at most 256 bays (16 × 16)' };
-  for (const [x, y] of bays) {
-    const hit = buildingAt(doc, x, y, level, library);
-    if (hit) return { error: `${kind === 'room' ? 'A room' : 'A floor'} can’t cut into ${hit.b.def.displayName}: draw it beside, above or below` };
-  }
-  const join = buildingToJoin(doc, bays, level, library);
-  if (join) {
-    const b = cloneBuilding(join.def.building);
-    const z = level - join.placement.z;
-    const st = storeyFor(b, z);
-    const frame = bays.map(([x, y]) => toFrame(join.placement, x, y));
-    const before = new Set(st.bays);
-    st.bays.push(...frame.map(([x, y]) => bayKey(x, y)));
-    {
-      // Where its outline meets the building's bays the wall there stays (a stored inner wall; an opening the old
-      // outline had there stays an opening, an edge it had left open stays open). A Floor's other sides are open.
-      const set = new Set(st.bays);
-      const mine = new Set(frame.map(([x, y]) => bayKey(x, y)));
-      const edges = { ...(st.edges ?? {}) };
-      for (const [x, y] of frame)
-        for (const s of ['N', 'E', 'S', 'W'] as Side[]) {
-          const n = bayKey(x + SIDE_DIRS[s][0], y + SIDE_DIRS[s][1]);
-          if (mine.has(n)) continue;
-          const key = canonicalEdgeKey(set, gridEdgeOf(x, y, s));
-          if (!key) continue;
-          if (!before.has(n)) {
-            if (kind === 'floor') edges[key] = 'open';
-            continue;
-          }
-          const old = edgeAt({ edges: st.edges ?? {} }, before, gridEdgeOf(x, y, s));
-          if (old.stored && old.style === 'none' && kind === 'floor') continue;
-          if (!old.stored || old.style === 'none') edges[key] = 'wall';
-        }
-      st.edges = edges;
-    }
-    // Re-key the outline choices the old bays had (an edge between old and new bays changes its name).
-    st.edges = rekeyEdges(new Set(st.bays), st.edges);
-    const r = writeBuilding(doc, join, b, library);
-    return 'error' in r ? r : { command: r.command, placement: join.placement.id };
-  }
-  // A new building: anchored at the rectangle's south-west bay.
   const minX = Math.min(rect.x0, rect.x1);
   const minY = Math.min(rect.y0, rect.y1);
-  const ax = Math.floor((minX - 0) / 2);
-  const ay = Math.floor(minY / 2);
-  const ox = minX - 2 * ax;
-  const oy = minY - 2 * ay;
   const frameBays = bays.map(([x, y]) => bayKey(x - minX, y - minY));
   // A Floor alone: every outline edge left open (a terrace: no walls, no roof).
   const open: Record<string, BuildingEdge> = {};
@@ -267,12 +239,206 @@ export function roomCommand(doc: MapDocument, rect: BayRect, level: number, kind
       }
     }
   }
-  const building: BuildingData = { roof: 'flat', storeys: [{ z: 0, bays: frameBays, ...(kind === 'floor' ? { edges: sortRecord(open) } : {}) }] };
+  const building: BuildingData = { roof: 'flat', storeys: [tidyStorey({ z: 0, bays: frameBays, ...(kind === 'floor' ? { edges: sortRecord(open) } : {}) })] };
+  const joins = buildingsToJoin(doc, bays, level, library);
+  if (joins.length && bays.every(([x, y]) => buildingAt(doc, x, y, level, library))) return { error: `Already part of ${joins[0]!.b.def.displayName}: drag past its walls to make it bigger` };
+  if (joins.length) {
+    // The room as a building of its own, in map bays (an unturned placement at the rectangle's south-west bay), merged.
+    const ax = Math.floor(minX / 2);
+    const ay = Math.floor(minY / 2);
+    const room: PlacedBuilding = {
+      placement: { id: '', piece: '', x: ax, y: ay, z: level, rotation: 0 as Rotation, mirror: false, bay: [minX - 2 * ax, minY - 2 * ay] },
+      def: { ...buildingDefinition('local.room', 'Room', building), building },
+    };
+    const overlapped = new Set(joins.filter((j) => j.overlaps).map((j) => j.b.placement.id));
+    return mergeCommand(doc, joins[0]!.b, [...joins.slice(1).map((j) => j.b), room], library, overlapped);
+  }
+  // A new building: anchored at the rectangle's south-west bay.
+  const ax = Math.floor((minX - 0) / 2);
+  const ay = Math.floor(minY / 2);
+  const ox = minX - 2 * ax;
+  const oy = minY - 2 * ay;
   const id = uniqueDefId(doc, 'local.building');
-  const def = buildingDefinition(id, 'Building', { ...building, storeys: building.storeys.map(tidyStorey) });
+  const def = buildingDefinition(id, 'Building', building);
   const placement: SetPiecePlacement = { id: newId('bld'), piece: id, x: ax, y: ay, z: level, rotation: 0 as Rotation, mirror: false, ...(ox || oy ? { bay: [ox, oy] as [number, number] } : {}) };
   const r = commandFor(doc, def, null, placement, library);
   return 'error' in r ? r : { command: r.command, placement: placement.id };
+}
+
+// ---------------------------------------------------------------- joining buildings
+
+/** An edge's choice as the merge weighs it: an opening (any style but wall and open), a wall, or open. */
+const isOpeningChoice = (v: BuildingEdge | undefined): boolean => v !== undefined && v !== 'wall' && v !== 'open';
+
+/** A bay edge of one placement's frame in another's (through the map). */
+function edgeBetween(from: SetPiecePlacement, to: SetPiecePlacement, e: GridEdge): GridEdge {
+  const [x, y, side] = gridEdgeBays(e)[0];
+  const [mx, my] = toMap(from, x, y);
+  const [fx, fy] = toFrame(to, mx, my);
+  return gridEdgeOf(fx, fy, sideToFrame(to, sideToMap(from, side)));
+}
+
+/**
+ * Buildings merged into one (`target` keeps its placement, name and id; the others' placements go), one undo step:
+ * their storeys taken into the target's frame by their levels on the map, their choices (walls, openings, stairs)
+ * kept. On an edge two of them shared, one wall: an opening either had stays (the target's first), two edges left
+ * open stay open, else a wall. A source in `overlapped` (a Room drawn over a building's bays) joins that building as
+ * one room: no wall across where they meet, but an opening that stood there keeps its wall.
+ */
+export function mergeCommand(doc: MapDocument, target: PlacedBuilding, sources: readonly PlacedBuilding[], library: SetPieceLibrary = builtInSetPieces(), overlapped: ReadonlySet<string> = new Set()): Result {
+  const T = target.placement;
+  interface Work {
+    bays: Set<string>;
+    edges: Map<string, BuildingEdge>;
+    stairs: BuildingStair[];
+    /** Which placement each bay came from. */
+    from: Map<string, string>;
+  }
+  const storeys = new Map<number, Work>();
+  const work = (z: number): Work => storeys.get(z) ?? storeys.set(z, { bays: new Set(), edges: new Map(), stairs: [], from: new Map() }).get(z)!;
+  for (const s of target.def.building.storeys) {
+    const w = work(s.z);
+    for (const k of s.bays) {
+      w.bays.add(k);
+      w.from.set(k, T.id);
+    }
+    for (const [k, v] of Object.entries(s.edges ?? {})) w.edges.set(gridEdgeKey(parseEdgeKey(k)), v);
+    w.stairs.push(...(s.stairs ?? []));
+  }
+  for (const src of sources) {
+    const P = src.placement;
+    for (const s of src.def.building.storeys) {
+      const w = work(P.z + s.z - T.z);
+      const mine = new Set(
+        s.bays.map((k) => {
+          const [x, y] = parseBay(k);
+          const [mx, my] = toMap(P, x, y);
+          return bayKey(...toFrame(T, mx, my));
+        }),
+      );
+      // Its stored choices in the target's frame (a corner opening anchored on the end of the two edges that comes first).
+      const theirs = new Map<string, BuildingEdge>();
+      for (const [k, v] of Object.entries(s.edges ?? {})) {
+        const g = parseEdgeKey(k);
+        let e = edgeBetween(P, T, g);
+        if (typeof v === 'object') {
+          const e2 = edgeBetween(P, T, nextAlong(g));
+          if (gridEdgeKey(nextAlong(e)) !== gridEdgeKey(e2)) e = e2;
+        }
+        theirs.set(gridEdgeKey(e), v);
+      }
+      const before = new Set(w.bays);
+      const kept: GridEdge[] = [];
+      const cleared: GridEdge[] = [];
+      // Every edge between its bays and the building's: one choice.
+      for (const k of mine) {
+        if (before.has(k)) continue;
+        const [x, y] = parseBay(k);
+        for (const side of ['N', 'E', 'S', 'W'] as Side[]) {
+          const n = bayKey(x + SIDE_DIRS[side][0], y + SIDE_DIRS[side][1]);
+          if (!before.has(n)) continue;
+          // (Only a Room drawn over a building overlaps it: separate buildings never share a bay.)
+          const across = !P.id && overlapped.has(w.from.get(n) ?? '');
+          const g = gridEdgeOf(x, y, side);
+          const gk = gridEdgeKey(g);
+          const vT = w.edges.get(gk) ?? 'wall';
+          const vS = theirs.get(gk) ?? 'wall';
+          theirs.delete(gk);
+          if (isOpeningChoice(vT)) w.edges.set(gk, vT);
+          else if (isOpeningChoice(vS)) w.edges.set(gk, vS);
+          else if (across || (vT === 'open' && vS === 'open')) {
+            w.edges.delete(gk);
+            cleared.push(g);
+          } else w.edges.set(gk, 'wall');
+          if (isOpeningChoice(w.edges.get(gk))) kept.push(g);
+        }
+      }
+      // A corner opening kept across the join keeps its other half's wall.
+      for (const g of kept) {
+        const v = w.edges.get(gridEdgeKey(g));
+        if (typeof v === 'object') {
+          const n = gridEdgeKey(nextAlong(g));
+          if (cleared.some((c) => gridEdgeKey(c) === n)) w.edges.set(n, 'wall');
+        }
+      }
+      for (const k of mine) {
+        if (w.bays.has(k)) continue;
+        w.bays.add(k);
+        w.from.set(k, P.id);
+      }
+      // Its other choices (inner walls, its outline's openings and open sides) as they were.
+      // (Where it was drawn over the building, the building's own choices stand.)
+      for (const [gk, v] of theirs) {
+        if (gridEdgeBays(parseGridEdgeKey(gk)).some(([x, y]) => before.has(bayKey(x, y)))) continue;
+        if (!w.edges.has(gk) || isOpeningChoice(v)) w.edges.set(gk, v);
+      }
+      for (const st of s.stairs ?? []) {
+        const [x, y] = parseBay(st.bay);
+        const [mx, my] = toMap(P, x, y);
+        const [fx, fy] = toFrame(T, mx, my);
+        w.stairs.push({ ...st, bay: bayKey(fx, fy), dir: sideToFrame(T, sideToMap(P, st.dir)) });
+      }
+    }
+  }
+  const building: BuildingData = {
+    ...cloneBuilding(target.def.building),
+    storeys: [...storeys].map(([z, w]) => {
+      const edges: Record<string, BuildingEdge> = {};
+      for (const [gk, v] of w.edges) {
+        const g = parseGridEdgeKey(gk);
+        const key = canonicalEdgeKey(w.bays, g);
+        if (!key) continue;
+        // (What an edge is without a choice needs none: a wall on the outline, nothing inside.)
+        const outline = isOutline(w.bays, g);
+        if ((outline && v === 'wall') || (!outline && v === 'open')) continue;
+        edges[key] = v;
+      }
+      return { z, bays: [...w.bays], edges, stairs: w.stairs };
+    }),
+  };
+  return writeMerged(doc, target, building, sources.filter((s) => s.placement.id), library);
+}
+
+/** writeBuilding for a merge: the target re-derived, the merged placements (and definitions nothing else names) gone. */
+function writeMerged(doc: MapDocument, b: PlacedBuilding, building: BuildingData, gone: readonly PlacedBuilding[], library: SetPieceLibrary): Result {
+  if (!gone.length) return writeBuilding(doc, b, building, library);
+  const storeys = building.storeys.filter((s) => s.bays.length).sort((p, q) => p.z - q.z);
+  const next: BuildingData = { ...building, storeys: storeys.map(tidyStorey) };
+  const goneIds = new Set(gone.map((g) => g.placement.id));
+  const staying = (doc.setPieces ?? []).filter((p) => !goneIds.has(p.id) && p.id !== b.placement.id);
+  const shared = staying.some((p) => p.piece === b.def.id);
+  const id = shared || !b.def.id.startsWith('local.') ? uniqueDefId(doc, b.def.id) : b.def.id;
+  const def = { ...b.def, ...buildingDefinition(id, b.def.displayName, next), packs: b.def.packs, ...(b.def.roles ? { roles: b.def.roles } : {}) };
+  const after = { ...b.placement, piece: id };
+  const dropped = new Set([b.def.id, ...gone.map((g) => g.def.id)].filter((d) => !staying.some((p) => p.piece === d)));
+  const defsBefore = doc.setPieceDefs ?? null;
+  const defsAfter = [...(defsBefore ?? []).filter((d) => d.id !== id && !dropped.has(d.id)), def];
+  const tryDoc: MapDocument = { ...doc, setPieceDefs: defsAfter, setPieces: [...staying, b.placement] };
+  const check = checkLayout(tryDoc, { setPieces: [after] }, [b.placement.id], coreCatalog, library);
+  if (!check.ok) return { error: check.reason };
+  const commands: EditCommand[] = [
+    { kind: 'setSetPieceDefs', before: defsBefore, after: defsAfter },
+    { kind: 'removeSetPieces', setPieces: gone.map((g) => g.placement) },
+    { kind: 'updateSetPieces', before: [b.placement], after: [after] },
+  ];
+  return { command: { kind: 'batch', commands }, placement: after.id };
+}
+
+/**
+ * Join a building just placed (a preset) with every building it touches on its storeys, one step with what placed it:
+ * the first of them keeps its placement and the others (this one too) merge into it. Null when it touches none.
+ */
+export function joinTouchingCommand(doc: MapDocument, placementId: string, library: SetPieceLibrary = builtInSetPieces()): Result | null {
+  const b = buildingsOn(doc, library).find((x) => x.placement.id === placementId);
+  if (!b || b.placement.mirror) return null;
+  const found = new Map<string, PlacedBuilding>();
+  for (const s of b.def.building.storeys) {
+    const bays = s.bays.map((k) => toMap(b.placement, ...parseBay(k)));
+    for (const j of buildingsToJoin(doc, bays, b.placement.z + s.z, library, new Set([placementId]))) if (!found.has(j.b.placement.id)) found.set(j.b.placement.id, j.b);
+  }
+  const all = buildingsOn(doc, library).filter((x) => found.has(x.placement.id));
+  if (!all.length) return null;
+  return mergeCommand(doc, all[0]!, [...all.slice(1), b], library);
 }
 
 // ---------------------------------------------------------------- Wall and Opening
@@ -356,17 +522,21 @@ export function openingCommand(doc: MapDocument, e: MapEdge, level: number, styl
   if (style === 'open') {
     if (!isOutline(set, g)) return { error: 'Only an outer wall can be left open (Erase takes an inner wall out)' };
   } else {
-    const why = openingRefusal(st, g, style, corner);
+    // Inside the building where no wall stands, the opening brings its wall (one step): the hover card says so.
+    const why = openingRefusal(st, g, style, corner, true);
     if (why) return { error: why };
   }
   const key = canonicalEdgeKey(set, g);
   if (!key) return { error: 'Openings go in a building’s walls' };
   const edges = { ...(st.edges ?? {}) };
   edges[key] = corner ? { style, anchor: 'corner' } : style;
-  // The other half of a corner opening is its wall; a choice stored there before goes.
+  // The other half of a corner opening is its wall; a choice stored there before goes (inside the building, the wall
+  // is stored: there is none there by itself).
   if (corner) {
-    const n = canonicalEdgeKey(set, g.o === 'h' ? { o: 'h', x: g.x + 1, y: g.y } : { o: 'v', x: g.x, y: g.y + 1 });
-    if (n && n !== key && edges[n] !== 'wall') delete edges[n];
+    const ng = nextAlong(g);
+    const n = canonicalEdgeKey(set, ng);
+    if (n && n !== key && !isOutline(set, ng)) edges[n] = 'wall';
+    else if (n && n !== key && edges[n] !== 'wall') delete edges[n];
   }
   st.edges = sortRecord(edges);
   return writeBuilding(doc, hit.b, building, library);
