@@ -6,12 +6,13 @@ import type { StandardMaterial } from '@babylonjs/core/Materials/standardMateria
 /**
  * What shiny see-through things (glass panes, water) reflect when they don't
  * render a reflection of their own: the scene's environment texture if it has
- * one, else the map's photo sky (the backdrop's equirectangular sky, sampled
+ * one (not the sky reflections' small cube, skyEnvironment.ts: glass and water keep the whole picture), else the map's photo sky (the backdrop's equirectangular sky, sampled
  * along the reflected view ray). It shares the sky's GPU texture, so it costs
  * no memory and no render pass. Null when the map has no sky picture.
  */
 export function skyReflection(scene: Scene): BaseTexture | null {
-  if (scene.environmentTexture) return scene.environmentTexture;
+  const env = scene.environmentTexture;
+  if (env && !skyEnvironmentTextures.has(env)) return env;
   const sky = scene.getMaterialByName('backdrop_skyMat') as StandardMaterial | null;
   const src = sky?.reflectionTexture as Texture | null | undefined;
   if (!src || !(src instanceof Texture)) return null;
@@ -27,3 +28,6 @@ export function skyReflection(scene: Scene): BaseTexture | null {
 }
 
 const reflections = new WeakMap<Scene, { src: Texture; tex: Texture }>();
+
+/** The sky reflections' cubes (skyEnvironment.ts): glass and water keep the whole sky picture instead. */
+export const skyEnvironmentTextures = new WeakSet<BaseTexture>();

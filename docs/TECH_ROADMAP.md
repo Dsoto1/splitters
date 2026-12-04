@@ -36,7 +36,7 @@ Gunplay has its own spec (docs/GUNPLAY_SPEC.md, docs/GUNPLAY_GAPS.md) and is not
 | System | Status | What exists (files) | What's missing |
 |---|---|---|---|
 | Sun shadows | **Built** | Medium: one 2048 map in a box that follows you. High: 3 cascades to 120 m, soft edges (PCF), a static-shadow cache that redraws a cascade a frame as the sun moves (`game/atmosphere.ts`, `game/shadowCache.ts`, `game/shadowCasters.ts`) | Shadows from lamps; contact shadows on small detail |
-| Ambient light | **Partial** | A sky/ground light (hemispheric), raised under roofs when lamps are off (`game/indoorFill.ts`); SSAO on High | No image-based light: `scene.environmentTexture` is never set, so metal and glossy PBR surfaces reflect nothing (only glass and water reflect the sky picture, `game/reflections.ts`). No bounce light and no light probes |
+| Ambient light | **Partial** | A sky/ground light (hemispheric), raised under roofs when lamps are off (`game/indoorFill.ts`); SSAO on High; sky reflections on Medium and High: the sky picture(s) drawn into a small environment cube, blended with the day cycle, calmed indoors (`game/skyEnvironment.ts`, docs/LOOK.md "Sky reflections", 2026-12-04) | No diffuse image-based light (the cube gives reflections only). No bounce light and no light probes |
 | Lamps | **Built** | Clustered lights, 256 a map (`game/clusteredLights.ts`, `game/scenarioVisuals.ts`) | No shadows from lamps; muzzle flashes and explosions light nothing (`godotVfx.ts`: "Godot's lights are left out") |
 | Post-processing | **Partial** | ACES tone mapping, colour curves and vignette on every tier (`game/graphicsSettings.ts`, docs/LOOK.md "The grade"). High adds bloom, half-size SSAO and 4x MSAA (FXAA where there's no MSAA) | No eye adaptation, no screen-space reflections, no colour-grade lookup per map or time of day, no TAA |
 | Sky and sun | **Partial** | Photo skies (equirectangular) plus drawn starfield and plain skies (`shared/map/backdrop.ts`, `backdrop.ts`). Sun disc and sun shafts on High (`game/skyEffects.ts`) | The sky is a picture: no physical sky that changes colour with the sun, no moving clouds, no cloud shadows |
@@ -62,7 +62,7 @@ Gunplay has its own spec (docs/GUNPLAY_SPEC.md, docs/GUNPLAY_GAPS.md) and is not
    likely fixed by `content/brdf.ts`, but nobody has re-checked it on a real Mac. Our own shaders (water, fog, weather,
    VFX) are GLSL, which Babylon has to translate on WebGPU. docs/PHASE1.md and docs/TECH_ARCHITECTURE.md still say
    "WebGPU by default". They are stale.
-3. **No environment lighting on PBR materials.** This is the cheapest big visual win on the list.
+3. **No environment lighting on PBR materials.** This is the cheapest big visual win on the list. (Reflections built 2026-12-04: Lighting item 1.)
 4. **There is a desktop precedent already.** The Host Service (`packages/host`) is a packaged Node app that opens a
    Chromium app window (`appWindow.ts`). Its queued code-signing work is exactly what a desktop wrapper needs too.
 
@@ -82,7 +82,7 @@ These are polish items, each S–M, except breakable trees (L, a gameplay change
 ## Next level, per system (best payoff for cost first)
 
 **Lighting and shadows**
-1. **Environment light from the map's own sky (S–M).** Pre-filter the sky picture into a small environment map and set
+1. **Environment light from the map's own sky (S–M).** *Built 2026-12-04 (reflections only; docs/LOOK.md "Sky reflections").* Pre-filter the sky picture into a small environment map and set
    it as `scene.environmentTexture`. Metals, guns, wet rock and car paint then pick up the sky. With the day cycle,
    blend two of them as the sky pictures already blend. Biggest look-per-hour item here.
 2. **Eye adaptation plus a colour lookup per sky (S).** Walking out of a dark building should briefly dazzle (eased,
