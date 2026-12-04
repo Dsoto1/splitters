@@ -72,7 +72,7 @@ Everything else keeps its place below these.
 
 ## Ready to land
 (`branch · green sha · run`; the next train takes them all in this order)
-
+- `wip/physics-barrels-2` · 72965773d · run 47427362149 (attempt 2; attempt 1 red only on `flashing4` shelffade, a listed flake). Physics barrels. Not `wip/physics-barrels`: that branch holds a 1.2 GB build by mistake; never merge it.
 
 (Landed today and earlier: see "Done (last week)".)
 
