@@ -324,3 +324,52 @@ arch's ring is 4 m across, an inside wall cut back at the outline wall 3.5 m), t
 trim would meet such a wall: plain blocks either side, and the opening's block draws only the trim whose middle is on
 it, so the ring ends at the crossing wall's face instead of standing out over it (the same for an arched door between
 an inside wall and the outline corner). Tests in `building.test.ts`. No map format change.
+
+## 10. Phase 1 step 3: MapMaker's actions without the browser, tile presets, the bay inspector, the tour (`wip/mapmaker-1c`, 2026-12-04)
+
+**Headless actions.** `packages/shared/src/editor/mapActions.ts` (`MapActions`) runs the actions MapMaker's buttons
+call (import, place, delete, move, turn, set options and parts, scale and variants, paint, flatten, the Build tool's
+parts, export) on a map document in Node, through the same shared commands the client runs (`applyCommand` and
+`withGroupsTidied`, the inspector's X / Y / Z and facings by `transformCommand`, a prop's drop by `propDrop` on the
+ground as the editor shows it). What the client did by itself moved to shared code: a set piece's option and part
+switches (`placementWithOption`, `placementWithPart` in `editor/setPieceEdit.ts`, now what the inspector calls).
+`tools/maps/apply-steps.ts` runs a step list with it:
+
+    node --experimental-transform-types --no-warnings tools/maps/apply-steps.ts <map in> <map out | -> <steps.json> [more…]
+
+(`SEED=<n>` for repeatable ids; a step MapMaker would refuse stops the run with its reason and writes nothing.) Smythe's
+south front runs in 60 ms; the browser replay (`tools/maps/replay-steps.mjs`, kept to check a list against the real
+MapMaker) took minutes.
+
+Step ops (the lists in `docs/map-briefs/<map>/steps-*.json`): `piece` / `place` (a set piece: `turns` R presses, the
+cell, then X / Y / Level, facing, options; `pick: "prop:…"` a prop dropped at a point), `option` / `options`,
+`hide` / `show` (parts), `role`, `delpiece` / `spdelete`, `spmove`, `delete`, `move`, `prop`, `flatten`, `tile`,
+`preset`, `pathstyle`, `select` (`ed-ambience`, `ed-ambience-indoor`), `theme`, `level`, and the Build tool's `room` /
+`floor` (`rect`), `wall` (`edges`), `opening` (`edge`, `style`, `corner`), `stair` (`bay`, `kind`, `dir`), `erase`,
+`roof`; `probe` and `note` do nothing. A step finds its target by what and where: `find` {piece, at: [x, y, z]} for a
+set piece by its anchor cell, {model | kind, near: [x, z], r} for the thing nearest a point; `findAll` for a list.
+
+**Same map as the browser.** `packages/shared/test/mapActions.test.ts` runs nine St. John's and coverage-map lists,
+each on the map as it was before the commit that applied it through the browser, and compares what changed with what
+that commit changed (fixtures written by `tools/maps/step-fixtures.ts`: the base map brotli'd, the changes without
+ids). Set pieces, tiles and map fields match exactly; things too, except under a Flatten: the browser's held brush
+levels the ground per frame (about 30 a second), so headless it is run at 30 frames a second and the test allows 15 cm
+on heights and checks the ground is level at every brush point and changed only under it. Not compared: 7c-rest and
+7d-kit-coverage (they name ids an earlier run printed), fde84f38d (7d, 7e and 8b in one commit with hand edits), 13 at
+a43288961 (incremental), 10-gym (Flatten only; 14-gym-pool covers it). Thirteen lists in all match the committed maps.
+
+**Tile presets.** A tile the Build tool covers leaves the Tiles tab and is a preset in the Parts tab (Presets, before
+Openings): Corner, T-Junction, Corridor (Clear), Corridor (Windowed), Platform (Railing) (`editor/presets.ts`:
+`isCoveredTile`, `presetTiles`). A click places the tile and converts it to parts in one undo step
+(`placePresetCommand`: Convert to parts on the tile as placed), so its sides are what the tile would show there: an
+end with nothing next to it comes out walled, as the tile's does, and a room built against it with an opening opens
+it. Room and Yard (room options) and the Platform (another piece's floor on an upper level) stay in Tiles until phases
+2–3. Old maps keep their tiles; no format change.
+
+**The bay inspector is Tile View on a building.** The Building inspector's "Bay inspector…" (or Enter on the
+building) opens Tile View on it (`editor/bayInspector.ts`): a tab per storey, the storey's bays as a plan (north up),
+and the picked bay's four sides, each a choice (wall, no wall, an opening) made with the Build tool's commands, one
+undo step each. It replaced the bay rows in the Building inspector.
+
+**The tour** (`editor/tour.ts`) now goes: Draw a room (the Build tool's Room in Parts), Add a door (a Doorway on its
+wall), a spawn, a pickup, Try it out. A room tile placed from Tiles still counts for the room step.

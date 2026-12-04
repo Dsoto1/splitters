@@ -1,3 +1,5 @@
+// (Headless, in seconds: tools/maps/apply-steps.ts runs the same lists through MapMaker's own actions in Node;
+// docs/MAPMAKER_BUILD_TOOL.md section 10. This browser replay is kept to check a list against the real MapMaker.)
 // Replays a map's steps file through MapMaker's own UI (docs/map-briefs/<map>/steps-*.json), then Exports the map:
 //   node tools/maps/replay-steps.mjs <client url> <map in> <map out | -> <steps.json>
 // against a running client (`pnpm build` and `vite preview`, or `pnpm dev`). NOTEST=1 opens MapMaker without ?test=1
