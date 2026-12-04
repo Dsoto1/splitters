@@ -71,7 +71,6 @@ Everything else keeps its place below these.
 
 ## Ready to land
 (`branch · green sha · run`; the next train takes them all in this order)
-- `wip/mapmaker-1b` · 874cfa8fb · [run 47228737901](https://github.com/Dsoto1/splitters/actions/runs/47228737901) (lane A helper, 2026-12-03; attempt 1, every job green): MapMaker phase 1 step 2, the editor redraws only the changed piece (a Build tool edit on St. Jasper's 525 → 55 ms, Test ready 5.5 → 3.5 s here), the CI gate `pnpm perf:mapmaker` at 200 ms / 10 s (owner, 2026-12-03; this run: Test ready 6.0 s), the arch's ring ending at a crossing wall's face.
 
 
 (Landed today and earlier: see "Done (last week)".)
@@ -308,6 +307,7 @@ Everything else keeps its place below these.
 - L · ? · **Horde rework** (owner, 2026-11-30: "Horde ... is hardly built out at all, practically unplayable (npcs are dumb, not fun, use dummy skins, not properly set up for any map: they spawned outside the map, nobody could shoot them, they did nothing). Put that mode on backburner until we can actually flesh it out."): smart bots, real character skins, spawns set up inside each map, then bring it back (take it out of `HIDDEN_MODES` in shared sim/rules.ts; its sim, unit tests and the `horde` e2e's test-hook part stay).
 
 ## Done (last week)
+- **2026-12-04** train check/train-20261204-000737 (ee5bb8c2, run 47234131640), landed by CI (autoland) for splitters lead: `wip/mapmaker-1b` (lane A helper, 2026-12-03; attempt 1, every job green): MapMaker phase 1 step 2, the editor redraws only the changed piece (a Build tool edit on St. Jasper's 525 → 55 ms, Test ready 5.5 → 3.5 s here), the CI gate `pnpm perf:mapmaker` at 200 ms / 10 s (owner, 2026-12-03; this run: Test ready 6.0 s), the arch's ring ending at a crossing wall's face..
 - **2026-12-03** train check/train-20261203-185619 (bb0fd6e1, run 47179937753), landed by CI (autoland) for splitters22 (lane B).
 - **2026-12-03** train check/train-20261203-115519 (da4d4243, run 47100915835), landed by CI (autoland) for splitters22 (lane B).
 - **2026-12-03** train check/train-20261203-042912 (ead1f99c, run 47035625774), landed by CI (autoland) for splitters lead: `wip/mapmaker-1` (MapMaker phase 1 step 1: the Build tool, buildings as parts, map format v60; full suite green); `wip/menu-organised` (attempt 2: e2e chat "the quick-chat wheel sends the line it points at", a known flake in docs/FLAKES.md, re-run once). Main menu organised: Play / Make / Collect, Options and Profile as corner icons; Story's screen its own chunk (menu first JS 808.8 kB gzip)..
