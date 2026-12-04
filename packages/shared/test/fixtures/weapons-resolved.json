@@ -7980,12 +7980,13 @@
      ],
      "tracer": "#e8e0d0",
      "sound": "fire.knife",
+     "faceFlip": true,
      "hold": {
       "style": "melee",
       "grip": [
        0,
        0,
-       -0.05
+       -0.056
       ]
      }
     }
