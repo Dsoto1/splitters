@@ -241,7 +241,7 @@ tool: hover card, green ghost of the building as it will be, red marks where ref
 - **No linked copies yet** (phase 4): editing a building whose definition another copy (or the library) shares gives
   this copy its own `local.building_N`. **Save as set piece** on a building alone keeps it a building (family
   `building`, category My buildings), so the Build tool edits every copy placed from it.
-- A Room touching two buildings joins the first; a mirrored building is not edited by the Build tool (it says so).
+- A Room touching two buildings joins the first (since `wip/mapmaker-join`: it merges them all, section 11); a mirrored building is not edited by the Build tool (it says so).
 - **The bay inspector** is in the building's inspector: a tab per storey, the storey's bays as a plan (north up),
   and the picked bay's four sides, each a choice (wall, no wall / left open, an opening at the bay's middle). The
   Tile View stays for tiles until they leave the palette.
@@ -398,3 +398,49 @@ undo step each. It replaced the bay rows in the Building inspector.
 
 **The tour** (`editor/tour.ts`) now goes: Draw a room (the Build tool's Room in Parts), Add a door (a Doorway on its
 wall), a spawn, a pickup, Try it out. A room tile placed from Tiles still counts for the room step.
+
+## 11. Touching structures are one building (`wip/mapmaker-join`, 2026-12-04)
+
+**The owner's report (2026-12-04):** "i cant seem to join simple structures, there seems to be 2 walls i have to work
+with, the doors and windows are placed on both sides, makes no sense"; then "when i click and drag to create a large
+or small room, i should be able to click and drag elsewhere and if overlapped it joins them".
+
+**What made two walls (reproduced in the browser, `before-*.png`).** Each building draws its outline walls just inside
+its own outline (0.5 m), so two buildings side by side had two walls back to back on their shared edge (and two
+parapets on the roof, coplanar faces the validation flagged). Three ways got there: (1) **presets** (the old tiles)
+placed as their own buildings, next to a room or next to each other; (2) a **room touching two buildings** joined only
+the first (when the second's 8 m cell was the same as the room's it was refused instead, "overlaps the Building set
+piece", which read as nonsense); (3) a room drawn **over** a building's bays was refused. A door put on such a line
+went into one building's wall and the other wall still stood behind it, so it was put "on both sides". Separately, an
+**opening on an edge inside a room** (between two bays, no wall there) was refused ("No wall here: draw a Wall first").
+
+**Now:**
+- **A Room, Floor or preset joins every building it touches** on its storey (or straight above or below) and every
+  building it is drawn over: all become one building, one undo step (`mergeCommand` in `editor/buildTool.ts`; the
+  first building in the map's order keeps its placement, name and id, the others' placements and definitions go).
+  On an edge two of them shared: an opening either had stays (one opening through one wall), two edges left open stay
+  open, else one wall (an inner wall, centred on the line). A room **drawn over** a building's bays takes them in as one
+  room: no wall across where it meets them, the outline walls round the union; an opening that stood there keeps its
+  wall. A room drawn wholly inside a building says so ("Already part of …"). The hover card says what it joins
+  ("joins 2 buildings into one", "takes in the building's bays (one room)").
+- **Maps whose buildings already touch** (built before this, or a building moved against another) draw one wall on
+  each shared edge, at derive time (`editor/buildingJoins.ts`, called as set pieces expand): the side with an opening
+  draws it, else the building placed first; the other leaves its wall and its parapet there out. Nothing in the map
+  changes and nothing is drawn per map; moved apart they draw their own walls again. No format change.
+- **An opening inside a room where no wall stands brings its wall** (the wall and the opening, one undo step; on a bay
+  corner the wall goes along both edges). The hover card says so in one line: "No wall here yet: the click builds the
+  wall with the opening in it".
+- **The ghosts.** The Build tool's green ghost shows only what the click changes (a wall the map already draws there is
+  not drawn again over it). On the level being edited, a room's roof and parapet belong to the level above (they stand
+  on it), so they are drawn see-through like that level's storey; with buildings merged there is one roof and one
+  parapet, so nothing shows twice (`after-angle.png`).
+
+**Checks.** `packages/shared/test/building.test.ts` ("touching structures are one building": a room touching two
+buildings, the overlap, presets against a room and each other, an older map's touching buildings drawn with one wall and
+an opening on either side drawn once, a turned building merged; "an opening … brings its wall"). E2E `editorbuild`
+("Join": two rooms a row apart, a room touching both, a preset against them, a door inside built with its wall, undone).
+`pnpm perf:mapmaker` green (the merge and the neighbour pass run only where a map has two buildings or more).
+
+**Left for `wip/mapmaker-floors`** (QUEUE): the owner's "designing that floor" (walls, openings, stairs and props placed
+freely on the edited level) and, moving up a level, the stair from below showing where it arrives (its stairwell
+outlined, its top step, a faint ghost of the walls below), and moving down, the opening the stair needs above.

@@ -19,6 +19,7 @@
  * turned, a block's roll negated, and an untilted block turned a quarter keeps its yaw with its width and depth
  * swapped (it stays axis-aligned). Props are placed mirrored in position and facing, not in shape.
  */
+import { edgesLeftToNeighbours, withEdgesLeft } from '../editor/buildingJoins.ts';
 import { coreCatalog, type LocalBox, type Side, type TileCatalog, type TileDefinition } from './catalog.ts';
 import { boxCorners, cellKey, rotateSide, rotateXZ } from './geometry.ts';
 import {
@@ -620,8 +621,11 @@ function expand(doc: MapDocument, library: SetPieceLibrary, catalog: TileCatalog
   const grid = doc.classicStructure.cellSize === SET_PIECE_GRID.cellSize && doc.classicStructure.levelHeight === SET_PIECE_GRID.levelHeight;
   const tiles: TilePlacement[] = [];
   const entities: MapEntity[] = [];
+  // Buildings side by side: one wall on each edge they share (editor/buildingJoins.ts), derived as they expand.
+  const left = edgesLeftToNeighbours(placements, pieces);
   for (const p of placements) {
-    const def = pieces.get(p.piece);
+    const piece = pieces.get(p.piece);
+    const def = piece && withEdgesLeft(piece, left.get(p.id));
     if (!def) {
       issues.push({ severity: 'error', code: 'setpiece.unknown', message: `set piece ${p.id} names an unknown piece "${p.piece}"`, targetId: p.id });
       continue;

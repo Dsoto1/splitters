@@ -15,6 +15,7 @@ import {
   checkSetPieceDefinition,
   convertTileCommand,
   coplanarOverlaps,
+  edgesLeftToNeighbours,
   deriveBuilding,
   eraseCommand,
   gridEdgeOf,
@@ -26,6 +27,7 @@ import {
   migrateMapDocument,
   newMapDocument,
   openingCommand,
+  placePresetCommand,
   rekeyEdges,
   roomCommand,
   serializeMap,
@@ -182,8 +184,8 @@ describe('the Build tool', () => {
     expect(b.def.building.storeys[0]!.edges).toEqual({ '0,0:N': 'wall', '0,1:E': 'open', '0,1:N': 'open', '0,1:W': 'open', '1,0:E': 'wall' });
     const roofs = b.def.parts.filter((p) => p.kind === 'block' && p.material && typeof p.material === 'object' && 'role' in p.material && p.material.role === 'roof');
     expect(roofs.map((p) => p.kind === 'block' && [p.position[2], p.size[2]])).toEqual([[-2, 4]]);
-    // Into its bays: refused.
-    expect(roomCommand(doc, { x0: 1, y0: 0, x1: 3, y1: 0 }, 0)).toHaveProperty('error');
+    // Drawn over its bays it grows it (the overlap: below); drawn inside it, refused.
+    expect(roomCommand(doc, { x0: 1, y0: 0, x1: 2, y1: 0 }, 0)).toEqual({ error: expect.stringMatching(/Already part of/) });
   });
   it('a Floor alone is a terrace: a floor slab, no walls, no roof; a ladder in a one-bay room goes against a wall', () => {
     let doc = run(blank(), roomCommand(blank(), { x0: 0, y0: 0, x1: 2, y1: 0 }, 0, 'floor'));
@@ -230,6 +232,23 @@ describe('the Build tool', () => {
     expect(openingCommand(doc, { bay: [8, 8], side: 'N' }, 0, 'door')).toHaveProperty('error');
     expect(openingCommand(doc, { bay: [2, 0], side: 'S' }, 0, 'door', true)).toEqual({ error: expect.stringMatching(/wall must go on/) });
   });
+  it('an opening on an edge inside a room where no wall stands brings its wall: one undo step', () => {
+    const doc0 = run(blank(), roomCommand(blank(), { x0: 0, y0: 0, x1: 2, y1: 1 }, 0));
+    const edges = (d: MapDocument) => buildingsOn(d)[0]!.def.building.storeys[0]!.edges;
+    expect(edges(doc0)).toBeUndefined();
+    const r = ok(openingCommand(doc0, { bay: [1, 0], side: 'W' }, 0, 'door'));
+    const doc = applyCommand(doc0, r.command);
+    expect(edges(doc)).toEqual({ '0,0:E': 'door' });
+    // Drawn: a wall block on that edge with the opening in it (centred between the bays), and undo takes both away.
+    const walls = buildingsOn(doc)[0]!.def.parts.filter((p) => p.kind === 'block' && p.position[0] === 0 && p.size[0] === 0.5);
+    expect(walls).toHaveLength(1);
+    expect(walls[0]).toMatchObject({ doorways: [{ style: 'door' }] });
+    expect(applyCommand(doc, invertCommand(r.command))).toEqual(doc0);
+    // On a bay corner inside the room: the opening spans two edges and the wall is built along both.
+    const c = applyCommand(doc0, ok(openingCommand(doc0, { bay: [1, 0], side: 'W' }, 0, 'wide', true)).command);
+    expect(edges(c)).toEqual({ '0,0:E': { style: 'wide', anchor: 'corner' }, '0,1:E': 'wall' });
+    expect(buildingsOn(c)[0]!.def.parts.filter((p) => p.kind === 'block' && p.position[0] === 0 && p.size[0] === 0.5)).toHaveLength(1);
+  });
   it('Stair: it climbs away from the wall behind it, the storey above appears, its floor open over the flight; erased, the floor refills', () => {
     let doc = run(blank(), roomCommand(blank(), { x0: 0, y0: 0, x1: 2, y1: 1 }, 0));
     const s = ok(stairCommand(doc, 0, 0, 0));
@@ -256,6 +275,96 @@ describe('the Build tool', () => {
     // The door is on the map's south side of bay (0, 0), inside the wall at z −3.75: at x −2 but for the 0.16 m its frame
     // is moved off the wall across the corner (a wall along the building's z stops at the one along x: fitAlong).
     expect(door.position.map((v) => Math.round(v * 100) / 100)).toEqual([-1.84, 0, -3.75]);
+  });
+});
+
+describe('touching structures are one building (wip/mapmaker-join)', () => {
+  /** Wall blocks standing on the line x (m) of the map as played, the bays' z from z0 to z1 (an edge drawn twice shows as two). */
+  const wallsOnX = (doc: MapDocument, x: number, z0: number, z1: number) =>
+    played(doc).entities.filter((e) => e.kind === 'block' && e.size[1] > 1 && e.size[0] < 1 && Math.abs(e.position[0] - x) <= 0.5 && e.position[2] > z0 && e.position[2] < z1);
+  const doorwaysOf = (doc: MapDocument) => played(doc).entities.flatMap((e) => (e.kind === 'block' ? (e.doorways ?? []) : []));
+  it('a room touching two buildings merges them all into one, with one wall on each shared edge, as one undo step', () => {
+    let doc = run(blank(), roomCommand(blank(), { x0: 0, y0: 0, x1: 1, y1: 0 }, 0));
+    doc = run(doc, roomCommand(doc, { x0: 0, y0: 2, x1: 1, y1: 2 }, 0));
+    expect(buildingsOn(doc)).toHaveLength(2);
+    const r = ok(roomCommand(doc, { x0: 0, y0: 1, x1: 1, y1: 1 }, 0));
+    const after = applyCommand(doc, r.command);
+    const all = buildingsOn(after);
+    expect(all).toHaveLength(1);
+    expect(all[0]!.placement.id).toBe(buildingsOn(doc)[0]!.placement.id);
+    const st = all[0]!.def.building.storeys[0]!;
+    expect(st.bays).toHaveLength(6);
+    expect(st.edges).toEqual({ '0,0:N': 'wall', '0,1:N': 'wall', '1,0:N': 'wall', '1,1:N': 'wall' });
+    // The other building's definition goes with it; undo brings both back as they were.
+    expect(after.setPieceDefs?.map((d) => d.id)).toEqual(['local.building_1']);
+    expect(applyCommand(after, invertCommand(r.command))).toEqual(doc);
+    // One wall on each shared line: z = 4 and z = 8 (bay rows 0 | 1 and 1 | 2), each over two bays (merged runs: one block).
+    const lineZ = (z: number) => played(after).entities.filter((e) => e.kind === 'block' && e.size[1] > 1 && e.size[2] < 1 && Math.abs(e.position[2] - z) <= 0.5);
+    expect(lineZ(0).length + lineZ(4).length).toBeGreaterThan(0);
+    for (const z of [0, 4]) expect(lineZ(z).every((e) => e.kind === 'block' && Math.abs(e.position[2] - z) < 1e-6)).toBe(true);
+  });
+  it('a room drawn over a building’s bays joins it as one room: no wall across the overlap, an opening there keeps its wall', () => {
+    let doc = run(blank(), roomCommand(blank(), { x0: 0, y0: 0, x1: 1, y1: 0 }, 0));
+    // A door on the building's north side over bay 1; the room drawn over bay 1 and north of the whole building.
+    doc = run(doc, openingCommand(doc, { bay: [1, 0], side: 'N' }, 0, 'door'));
+    const r = ok(roomCommand(doc, { x0: 1, y0: 0, x1: 2, y1: 1 }, 0));
+    doc = applyCommand(doc, r.command);
+    const all = buildingsOn(doc);
+    expect(all).toHaveLength(1);
+    const st = all[0]!.def.building.storeys[0]!;
+    expect([...st.bays].sort()).toEqual(['0,0', '1,0', '1,1', '2,0', '2,1'].sort());
+    // The union is one open space: bay 1's east side (the old outline under the room) stands open; the door on its
+    // north side stays, standing in its wall.
+    expect(st.edges).toEqual({ '1,0:N': 'door' });
+    expect(doorwaysOf(doc)).toHaveLength(1);
+  });
+  it('a preset placed against a room, and against another preset, joins them: one building, one wall', () => {
+    let doc = run(blank(), roomCommand(blank(), { x0: 0, y0: 0, x1: 1, y1: 1 }, 0));
+    // Cell (1, 0) is bays 2 and 3 east of the room (cell 0: bays 0 and 1).
+    doc = run(doc, placePresetCommand(doc, 'core.corner', 1, 0, 0, 0));
+    expect(buildingsOn(doc)).toHaveLength(1);
+    doc = run(doc, placePresetCommand(doc, 'core.corridor_clear', 1, 1, 0, 0));
+    doc = run(doc, placePresetCommand(doc, 'core.corridor_clear', 2, 1, 0, 0));
+    expect(buildingsOn(doc)).toHaveLength(1);
+    expect(doc.setPieceDefs).toHaveLength(1);
+    // The line between the room and the corner (x = 4 m, two bay edges): one wall on each, none doubled.
+    expect(wallsOnX(doc, 4, -4, 4).length).toBe(2);
+  });
+  it('an existing map whose buildings touch: one wall drawn on each shared edge, an opening on either side drawn once', () => {
+    // Two buildings side by side as an older MapMaker left them (no merge): built apart, then put on one map.
+    const a = run(blank(), roomCommand(blank(), { x0: 0, y0: 0, x1: 1, y1: 1 }, 0));
+    const lone = run(blank(), roomCommand(blank(), { x0: 2, y0: 0, x1: 3, y1: 1 }, 0));
+    const b = { ...lone.setPieces![0]!, id: 'bld_b', piece: 'local.building_2' };
+    const bDef = { ...lone.setPieceDefs![0]!, id: 'local.building_2' };
+    let doc: MapDocument = { ...a, setPieces: [...a.setPieces!, b], setPieceDefs: [...a.setPieceDefs!, bDef] };
+    // Each draws its own outline wall on x = 4 (bays 1 | 2), so the line had two; now the first placed draws it.
+    const before = edgesLeftToNeighbours(doc.setPieces!, new Map(doc.setPieceDefs!.map((d) => [d.id, d])));
+    expect([...before.keys()]).toEqual(['bld_b']);
+    expect([...before.get('bld_b')!.get(0)!].sort()).toEqual(['v0,0', 'v0,1']);
+    expect(wallsOnX(doc, 4, -4, 4).length).toBe(2);
+    expect(coplanarOverlaps(buildMapGeometry(played(doc))).length).toBe(0);
+    // A door on the second building's side of that line: it draws the door, the first building leaves its wall.
+    doc = run(doc, openingCommand(doc, { bay: [2, 0], side: 'W' }, 0, 'door'));
+    expect(doorwaysOf(doc)).toHaveLength(1);
+    expect(wallsOnX(doc, 4, -4, 0).length).toBe(1);
+    expect(played(doc).entities.filter((e) => e.kind === 'door')).toHaveLength(1);
+    // Moved apart they draw their own walls again (derive-time: nothing was stored).
+    const apart = { ...doc, setPieces: [doc.setPieces![0]!, { ...doc.setPieces![1]!, x: 3 }] };
+    expect(edgesLeftToNeighbours(apart.setPieces!, new Map(apart.setPieceDefs!.map((d) => [d.id, d]))).size).toBe(0);
+  });
+  it('a room touching an older map’s two touching buildings merges them, the door on their line kept once', () => {
+    const a = run(blank(), roomCommand(blank(), { x0: 0, y0: 0, x1: 1, y1: 1 }, 0));
+    const lone = run(blank(), roomCommand(blank(), { x0: 2, y0: 0, x1: 3, y1: 1 }, 0));
+    let doc: MapDocument = { ...a, setPieces: [...a.setPieces!, { ...lone.setPieces![0]!, id: 'bld_b', piece: 'local.building_2', rotation: 2 as const, x: 1, y: 0 }], setPieceDefs: [...a.setPieceDefs!, { ...lone.setPieceDefs![0]!, id: 'local.building_2' }] };
+    // (Turned half round about its anchor cell, the second building still covers bays 2..3: its frame is turned.)
+    doc = run(doc, openingCommand(doc, { bay: [2, 1], side: 'W' }, 0, 'door'));
+    doc = run(doc, roomCommand(doc, { x0: 0, y0: 2, x1: 3, y1: 2 }, 0));
+    const all = buildingsOn(doc);
+    expect(all).toHaveLength(1);
+    expect(all[0]!.def.building.storeys[0]!.bays).toHaveLength(12);
+    expect(doorwaysOf(doc)).toHaveLength(1);
+    expect(wallsOnX(doc, 4, -4, 4).length).toBeGreaterThan(0);
+    expect(coplanarOverlaps(buildMapGeometry(played(doc))).length).toBe(0);
   });
 });
 
