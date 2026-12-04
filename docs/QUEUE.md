@@ -75,7 +75,6 @@ Everything else keeps its place below these.
 
 ## Ready to land
 (`branch · green sha · run`; the next train takes them all in this order)
-- `wip/mapmaker-join` · 54640597f · run 47417949238
 
 
 (Landed today and earlier: see "Done (last week)".)
@@ -324,6 +323,7 @@ Everything else keeps its place below these.
 - L · ? · **Horde rework** (owner, 2026-11-30: "Horde ... is hardly built out at all, practically unplayable (npcs are dumb, not fun, use dummy skins, not properly set up for any map: they spawned outside the map, nobody could shoot them, they did nothing). Put that mode on backburner until we can actually flesh it out."): smart bots, real character skins, spawns set up inside each map, then bring it back (take it out of `HIDDEN_MODES` in shared sim/rules.ts; its sim, unit tests and the `horde` e2e's test-hook part stay).
 
 ## Done (last week)
+- **2026-12-04** train check/train-20261204-205942 (be17315f, run 47424183250), landed by CI (autoland) for splitters lead: `wip/mapmaker-join`.
 - **2026-12-04** train check/train-20261204-174930 (e4fc6765, run 47391191749), landed by CI (autoland) for splitters lead: `wip/mapmaker-1c` (MapMaker phase 1 step 3: headless actions, tile presets, the bay inspector in Tile View, the tour for the Build tool); `wip/fixes-20261204c` (attempt 2: attempt 1 red only on e2e 8/16's listed flicker-check flake `flashing4` shelffade, also red on main's code; one re-run, green): fix batch 2026-12-04c (HANDOFF)..
 - **2026-12-04** train check/train-20261204-103851 (c747ff64, run 47318089262), landed by CI (autoland) for splitters lead: `wip/small-20261204` (night sight cue and icon, smooth small corrections, the prop trimesh check: not built); `wip/shields-hp` (attempt 2: attempt 1 red only on perf (mapmaker), Test ready 10.09 s over the 10 s gate on a slow runner; everything else green).
 - **2026-12-04** train check/train-20261204-054820 (64380e9b, run 47276714874), landed by CI (autoland) for splitters lead: `wip/fixes-20261204a` (fix batch: weapon sets fill-out; first-person shield faces out, sword fist, shield hand, swing tucks the shield).
