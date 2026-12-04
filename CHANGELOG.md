@@ -8,6 +8,10 @@ made only on a commit that passed CI on a check branch.
 
 ## Unreleased
 - **Moving clouds and cloud shadows:** clouds drift across the sky with the wind and their soft shadows slide over the ground, walls and props (Medium and High; Low draws the clouds only), warm at dusk and dark at night; MapMaker's Map properties set how much sky is cloud, clear to overcast (map format v61), else it follows the weather. Slow and soft, never a flicker.
+- **MapMaker joins what touches:** a room, floor or preset drawn against other buildings, or over one, makes one building with one wall between rooms (an opening there goes through that one wall); maps whose buildings already touch show one wall there too.
+- **Openings inside a room build their wall:** click a door or window on an edge between two bays with no wall, and the wall comes with it in one step.
+- **Shields on your arm face forward in first person:** the Gladiator, Riot, Zulu and Space Shields no longer look turned in toward the middle of the screen; each faces out ahead as if strapped to your forearm, sitting a little further out and lower so your view stays clear.
+- **The Zulu Shield is carried the right way round:** its stick and bindings face you, with your left fist round the stick at its middle, and the plain hide faces the enemy, in first and third person, Character Select and on the ground; it blocks and wears exactly as before.
 - **MapMaker's plain tiles are parts presets now:** the Corner, T-Junction, Clear and Windowed Corridors and the Platform with a railing moved from Tiles to the Parts tab's Presets; a click places one as a building of parts you can change with the Build tool.
 - **The bay inspector opens in Tile View:** select a building and press Bay inspector… (or Enter) to pick a storey and a bay on its plan and set each side: a wall, no wall, a door or a window.
 - **MapMaker's tour teaches the Build tool:** draw a room, give it a door, then a spawn, a pickup and a test.

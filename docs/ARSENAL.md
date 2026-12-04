@@ -324,7 +324,7 @@ across the shield, and from the front as a stub). Two-handed without a shield it
 
 **Since 2026-12-02 (`wip/shields-block`) a worn shield blocks as a hit shape** (docs/GUNPLAY_SPEC.md, "Shields that
 block"): only what meets its face loses the block share (riot 90 %, space 80 %, gladiator 75 %, zulu 65 %), the second
-trigger raises it, and in first person it sits face forward with its inner rim edge-on toward the middle. The guard
+trigger raises it, and in first person it sits face forward, out at the lower left. The guard
 numbers in the tables below are the earlier ones.
 
 Owner's lead, 2026-11-29: the shields covered too much of the first-person view. A shield (`offhand` in its weapon
@@ -332,10 +332,14 @@ file: the Gladiator, Riot, Zulu and Space Shields) is now worn on the **left arm
 
 - **First person:** drawn as a pair's second gun is (game/view.ts `stepShield`, game/pairView.ts `shieldPlace`): under
   its own mirror of the camera's space, your look's arms made a left arm holding it, at the shield's `viewOffset` there,
-  turned edge-on (`SHIELD_ARM_TURN` in shared sim/offhand.ts) so its rim and a strip of its inside show at the lower
-  left and the middle of the screen stays clear. The cover test (`viewmodelCover.test.ts`) measures each shield turned:
-  under the 11 % budget, its inner edge at least a third of the way out from the centre, its top below the aim. While a
-  shield is worn, full-body first person draws the arms.
+  its face forward and a little out from the body as a forearm through its straps holds it (`SHIELD_ARM_TURN` in
+  shared sim/offhand.ts: 0.1 rad outward; owner, 2026-12-04: the Roman shield read as turned in, its face toward the
+  middle, as the 0.45 rad inward edge-on turn of 2026-11-29 had it), the middle of the screen kept clear by where it
+  sits: further out to the left and lower (`viewOffset`: Gladiator 0.75, -0.49; Riot 0.74, -0.78; Zulu 0.68, -0.76;
+  Space 0.76, -0.47). The cover test (`viewmodelCover.test.ts`) measures each shield turned and at its drawn size
+  (`modelScale`, since 2026-12-04: before, the grown Riot and Zulu Shields reached above the aim unmeasured): under the
+  11 % budget, its inner edge at least a third of the way out from the centre, its top below the aim. Raised, bash and
+  the swing tuck unchanged. While a shield is worn, full-body first person draws the arms.
 - **Facing out, a plain inside, the grip held, out of the swing (owner, 2026-12-04: it looked backwards, the sword's
   swing passed over it; fix batch 2026-12-04a).** The shield models face +z as built (third person holds them so), so
   first person has no half turn (`SHIELD_FACE_YAW` 0; the half turn of 2026-12-02 put the face toward the eye): you see
@@ -347,6 +351,15 @@ file: the Gladiator, Riot, Zulu and Space Shields) is now worn on the **left arm
   `SHIELD_TUCK`: in by a fifth of the swing, back by nine tenths) so the cut passes in front of it, never through it
   (shieldView.test.ts traces every blade beside every shield through the swing). View only: the shield's hit shape and
   guard in the match are unchanged.
+- **The Zulu Shield turned round (owner, 2026-12-04).** Its model faces +z as built with its stick and cross-bindings
+  on that side; the owner wants those toward the holder and the plain hide toward the enemy (both sides are textured).
+  Its weapon file's `view.faceFlip` turns the model half round about its upright inside its own node
+  (game/weaponScale.ts `faceFlipModel`, run by `scaleWeaponModel`, which every view calls: first and third person,
+  Character Select, a pickup), so everything placed from that node (the first-person place and swing tuck, the
+  third-person hold, the hand's grip, the wear marks on the node's +z) sees it as any other shield. First person draws
+  no plain inside for it (its own stick side shows); its hold's grip is the stick's middle at the middle height, in
+  the turned frame (`[0, 0, -0.056]`), so the left fist closes round the stick. Its hit shape (sim/shieldShape.ts, an
+  oval) and guard are unchanged. Another shield can be turned the same way with `faceFlip` alone.
 - **In hand by itself** the right hand is free (no right-hand copy); a bash (its melee) drives the shield forward.
 - **With a one-handed blade** (`withShield`: the Gladius, Spear, Scimitar and Knife) in hand, a shield you carry is on
   the left arm at the same time and **guards as if it were in hand** (sim/offhand.ts `shieldGuard`, used by the match's

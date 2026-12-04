@@ -143,7 +143,7 @@ function cell(x: number, y: number, min: number[], max: number[], a: number, b: 
 }
 
 /** A point at (u, v) across the shield (-1..1 each way) on its front (`side` 1) or back (-1), or null off the shield. */
-function onSurface(s: Surface, u: number, v: number, side: 1 | -1, lift: number): Vector3 | null {
+function onSurface(s: Surface, u: number, v: number, side: 1 | -1, lift: number, lined = true): Vector3 | null {
   if (Math.abs(u) > 0.97 || Math.abs(v) > 0.97) return null;
   const x = s.min[s.a]! + ((u + 1) / 2) * (s.max[s.a]! - s.min[s.a]!);
   const y = s.min[s.b]! + ((v + 1) / 2) * (s.max[s.b]! - s.min[s.b]!);
@@ -158,7 +158,7 @@ function onSurface(s: Surface, u: number, v: number, side: 1 | -1, lift: number)
   }
   // The cell's highest point stands for it: a little proud of it so the mark never sinks into the face. On the inside,
   // proud of the plain lining first person draws there too (shieldView.ts SHIELD_INSIDE_BACK).
-  const t = d + side * (lift + (side < 0 ? SHIELD_INSIDE_BACK + 0.002 : 0));
+  const t = d + side * (lift + (side < 0 && lined ? SHIELD_INSIDE_BACK + 0.002 : 0));
   const p = [0, 0, 0];
   p[s.a] = x;
   p[s.b] = y;
@@ -236,6 +236,10 @@ export function drawShieldWear(node: TransformNode, stage: 0 | 1 | 2, seed: numb
     for (let i = 1; i + 1 < quad.length; i++) g.idx.push(base, base + i, base + i + 1);
   };
   let marks = 0;
+  // A shield turned round (`faceFlip`, the Zulu's) has no plain lining in first person: its back is its own textured
+  // side, so the marks there sit on it and look as the face's. (Its node's +z is still the side the enemy sees:
+  // weaponScale.ts faceFlipModel turns its parts inside the node.)
+  const lined = !def?.view.faceFlip;
   // Widths in -1..1 units: a crack's width in metres over the shield's span.
   const w = width / Math.max(0.05, span);
   for (const side of [1, -1] as const) {
@@ -248,27 +252,27 @@ export function drawShieldWear(node: TransformNode, stage: 0 | 1 | 2, seed: numb
         const t0 = w * (1 - (0.6 * i) / line.length), t1 = w * (1 - (0.6 * (i + 1)) / line.length);
         const nx = -(y1 - y0) / len, ny = (x1 - x0) / len;
         const q = [
-          onSurface(s, x0 + nx * t0, y0 + ny * t0, side, lift),
-          onSurface(s, x1 + nx * t1, y1 + ny * t1, side, lift),
-          onSurface(s, x1 - nx * t1, y1 - ny * t1, side, lift),
-          onSurface(s, x0 - nx * t0, y0 - ny * t0, side, lift),
+          onSurface(s, x0 + nx * t0, y0 + ny * t0, side, lift, lined),
+          onSurface(s, x1 + nx * t1, y1 + ny * t1, side, lift, lined),
+          onSurface(s, x1 - nx * t1, y1 - ny * t1, side, lift, lined),
+          onSurface(s, x0 - nx * t0, y0 - ny * t0, side, lift, lined),
         ];
         if (q.some((p) => !p)) continue;
-        put(side > 0 ? 'crack' : 'crackIn', q as Vector3[]);
+        put(side > 0 || !lined ? 'crack' : 'crackIn', q as Vector3[]);
         marks++;
       }
     }
     for (const [cx, cy, r] of dents) {
       const ring: Vector3[] = [];
-      const centre = onSurface(s, cx, cy, side, lift * 0.8);
+      const centre = onSurface(s, cx, cy, side, lift * 0.8, lined);
       if (!centre) continue;
       for (let k = 0; k <= 10; k++) {
         const a = (k / 10) * Math.PI * 2;
-        const p = onSurface(s, cx + Math.cos(a) * r, cy + Math.sin(a) * r * 0.85, side, lift * 0.8);
+        const p = onSurface(s, cx + Math.cos(a) * r, cy + Math.sin(a) * r * 0.85, side, lift * 0.8, lined);
         if (p) ring.push(p);
       }
       if (ring.length < 6) continue;
-      put(side > 0 ? 'dent' : 'dentIn', [centre, ...ring]);
+      put(side > 0 || !lined ? 'dent' : 'dentIn', [centre, ...ring]);
       marks++;
     }
   }

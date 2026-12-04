@@ -3494,13 +3494,60 @@ async function editorbuildFlow(browser) {
   check(openings.every(([s]) => styles.includes(s)) && edges.some((e) => typeof e === 'object' && e.style === 'wide' && e.anchor === 'corner') && edges.some((e) => typeof e === 'object' && e.style === 'windows') && /corner/.test(cornerCard), `each opening is stored on its edge, the wide one on the corner (${JSON.stringify(b.building.storeys[0].edges)})`);
   const doors = (await doc()).setPieceDefs?.find((d) => d.id === b.piece)?.parts.filter((p) => p.kind === 'door').length ?? 0;
   check(doors === 2, `the door and the arched door bring their doors (${doors})`);
-  // A refused opening says why: a door on the inside of the room where there is no wall.
+  // An opening inside the room where no wall stands: the card says the click builds the wall with it (wip/mapmaker-join).
   await tool('opening', { style: 'door' });
   const inner = await at(6, 0, 4);
   await page.mouse.move(inner.x, inner.y);
   await settle();
-  const refused = await status();
-  check(/can't build here/.test(refused), `an opening where no wall stands is refused, saying why (${refused})`);
+  const withWall = await status();
+  check(!/can't build here/.test(withWall) && /builds the wall with the opening/.test(withWall), `an opening where no wall stands offers to build the wall with it (${withWall})`);
+
+  // ---- Touching structures are one building (wip/mapmaker-join; the owner, 2026-12-04: "2 walls", "doors on both
+  // sides"): east of the room, two rooms a row apart, a room between them touching both, a preset against them; one
+  // building with one wall on each shared edge; an opening inside it builds its wall. Undone after, for the steps below.
+  {
+    await look([50, 40, -10], [50, 0, 10]);
+    await settle();
+    const r0 = await rev();
+    await tool('room');
+    await drag([46, 0, 2], [50, 0, 6], 'Join: room A');
+    await drag([46, 0, 14], [50, 0, 18], 'Join: room B, a row north of A');
+    const between = await drag([46, 0, 10], [50, 0, 10], 'Join: a room between A and B, touching both');
+    check(/joins 2 buildings into one/.test(between.card), `the room touching two buildings says it joins them (${between.card})`);
+    const placed = await rev();
+    await page.evaluate(() => {
+      const ed = window.__editor;
+      ed.setTool({ kind: 'tile', tile: 'core.corridor_clear', preset: true });
+      ed.hoverCell = [7, 1, 0];
+      ed.placing.placeAtHover();
+    });
+    check(await changed(placed), 'Join: a preset placed against the building');
+    const joined = await page.evaluate(() => {
+      const ed = window.__editor;
+      const ps = (ed.doc.setPieces ?? []).filter((p) => p.x >= 5);
+      const def = ps[0] && ed.pieceDef(ps[0].piece);
+      return { n: ps.length, bays: def?.building?.storeys[0]?.bays.length ?? 0, edges: def?.building?.storeys[0]?.edges ?? {} };
+    });
+    check(joined.n === 1 && joined.bays === 14 && Object.values(joined.edges).filter((v) => v === 'wall').length === 6, `rooms and the preset are one building, one wall on each shared edge (${JSON.stringify(joined)})`);
+    await tool('opening', { style: 'door' });
+    const card = await click(47.9, 0, 2, 'Join: a door inside the building, where no wall stood');
+    const door = await page.evaluate(() => {
+      const ed = window.__editor;
+      const p = (ed.doc.setPieces ?? []).find((s) => s.x >= 5);
+      return Object.values(ed.pieceDef(p.piece)?.building?.storeys[0]?.edges ?? {}).filter((v) => v === 'door').length;
+    });
+    check(door === 1 && /builds the wall/.test(card), `the door is stored once, its wall built with it (${door}, ${card})`);
+    if (shots) await shot('joined');
+    // (Five steps: rooms A and B, the room between, the preset, the door.)
+    void r0;
+    for (let i = 0; i < 5; i++) {
+      await page.keyboard.press('Control+KeyZ');
+      await settle();
+    }
+    check((await doc()).setPieces?.length === 1, 'undo takes the joined building away, step by step');
+    await above();
+    await settle();
+  }
 
   // ---- Wall: an inside wall on one bay edge, then a round arch in it.
   await tool('wall');

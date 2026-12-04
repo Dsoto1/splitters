@@ -33,7 +33,7 @@
     "model": "guns/riot_shield.glb",
     "held": { "medium": "guns/riot_shield.medium.glb", "high": "guns/riot_shield.high.glb" },
     "fallback": "weapons/knife.glb",
-    "viewOffset": [0.62, -0.5, 0.78],
+    "viewOffset": [0.74, -0.78, 0.78],
     "modelScale": [1.1, 1.21, 1.1],
     "tracer": "#36d8ff",
     "sound": "fire.knife",

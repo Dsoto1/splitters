@@ -3,6 +3,7 @@
  * 10). A tile the Build tool covers leaves the Tiles tab: the Parts tab lists it as a preset, and picking it places the
  * same room as a building of parts (format v60): the tile placed and turned to parts in one step, exactly as Convert to
  * parts would (its sides as the tile resolves them against its neighbours there, so a corridor's open end stays open).
+ * Placed against buildings (rooms or other presets) it joins them as one building, one wall on each shared edge.
  * Old maps keep their tiles (decision 4: nothing converts by itself); `setTool({ kind: 'tile' })` still places tiles.
  *
  * Covered means the parts do everything the tile does today: one plain storey of walls, openings and floor
@@ -13,7 +14,7 @@ import { coreCatalog, type TileCatalog, type TileDefinition } from '../map/catal
 import type { MapDocument, Rotation } from '../map/schema.ts';
 import type { SetPieceLibrary } from '../map/setPieces.ts';
 import { builtInSetPieces } from '../map/setPieceLibrary.ts';
-import { convertibleTile, convertTileCommand } from './buildTool.ts';
+import { convertibleTile, convertTileCommand, joinTouchingCommand } from './buildTool.ts';
 import { applyCommand, type EditCommand } from './commands.ts';
 import { placeTileCommand } from './operations.ts';
 
@@ -48,5 +49,10 @@ export function placePresetCommand(doc: MapDocument, tile: string, x: number, y:
   if ('error' in conv) return conv;
   // The tile added then taken out again: only the building is left, so the step is the building's own.
   const steps = conv.command.kind === 'batch' ? conv.command.commands.filter((c) => c.kind !== 'removeTiles') : [conv.command];
-  return { command: steps.length === 1 ? steps[0]! : { kind: 'batch', commands: steps }, placement: conv.placement };
+  const command: EditCommand = steps.length === 1 ? steps[0]! : { kind: 'batch', commands: steps };
+  // Placed against buildings, it joins them: one building, one wall on each edge they share (the same step).
+  const join = joinTouchingCommand(applyCommand(doc, command), conv.placement, library);
+  if (join && 'error' in join) return join;
+  if (join) return { command: { kind: 'batch', commands: [command, join.command] }, placement: join.placement };
+  return { command, placement: conv.placement };
 }
