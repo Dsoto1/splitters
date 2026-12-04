@@ -304,8 +304,11 @@ the page, which ran as fast on the runner as on the dev box while the editor's w
 the dev box with four busy loops on its four cores (a stand-in for a busy host): Test start 3.5 → 6.6 s, the
 navigation check 17.9 → 25.0 s, a single-threaded sort 1.2x, software GL alone 1.14x, four workers 1.6x; the
 baseline as built 1.6 → 2.4 s (1.5x). It is mostly the workers for that reason. `TIMES_USUAL_BENCH_MS` is the
-runner's own usual time (`package.json` `perf:mapmaker`), read from the check runs' printed baselines on runners
-whose open and navigation check times were usual; when GitHub changes its runners, read it again from a few runs.
+runner's own usual time (`package.json` `perf:mapmaker`, **1800 ms**), read from the check runs' printed baselines
+on runners whose navigation check and Test times were usual: the first, run 47342613891 (check/fixes-20261204c,
+navigation check 17.9 s, Test 4.9 s), measured 1626–1978 ms, median 1750 (the dev box 1550–1650: for this work the
+runner is about as fast as the dev box when it is not slowed); when GitHub changes its runners, read it again from a
+few runs (`bench_ms=` on the `MAPMAKER_TIMES` line).
 
 **Times (St. Jasper's, this machine's software GL, minified build).** The Build tool edit's refresh: **525 ms → 55 ms**
 (median of 5; setMap 490 → 37). A set piece's breakable walls 367 → ~105 ms; a one-bay room 675 → ~230 ms; a 1 m
