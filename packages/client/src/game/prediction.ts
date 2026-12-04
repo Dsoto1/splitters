@@ -148,6 +148,12 @@ export const HALT_EASE_MS = 250;
  */
 export const SMOOTH_EASE_MS = 100;
 export const SMOOTH_MAX_M = 0.8;
+/**
+ * Below this (m) a correction is too small to see and is taken as before, at once, leaving an ease under way alone: a
+ * steady train of them (standing pinned, a centimetre's settle each snapshot) would otherwise keep the drawn position
+ * easing for ever, never quite where you are.
+ */
+export const SMOOTH_MIN_M = 0.03;
 
 export class LocalPlayer {
   state: MoveState = { pos: { x: 0, y: 0, z: 0 }, velY: 0, grounded: false };
@@ -1049,7 +1055,7 @@ export class LocalPlayer {
     }
     // A small correction on foot: drawn from where you were (what is left of an ease under way, plus this step), eased
     // out over SMOOTH_EASE_MS; anything else snaps (and ends an ease under way, but the halt's).
-    if (err > 0.001) {
+    if (err >= SMOOTH_MIN_M) {
       const now = performance.now();
       const left = this.easeLeft(now);
       const off = { x: before.x - this.state.pos.x + (left?.x ?? 0), y: before.y - this.state.pos.y + (left?.y ?? 0), z: before.z - this.state.pos.z + (left?.z ?? 0) };

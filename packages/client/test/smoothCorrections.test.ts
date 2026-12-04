@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { PhysicsWorld, initPhysics, loadMap, type PlayerSnapshot } from '@tiletrigger/shared';
 import { Match, initNavigation } from '@tiletrigger/shared/match';
-import { LocalPlayer, SMOOTH_EASE_MS, SMOOTH_MAX_M, smoothable } from '../src/game/prediction.ts';
+import { LocalPlayer, SMOOTH_EASE_MS, SMOOTH_MAX_M, SMOOTH_MIN_M, smoothable } from '../src/game/prediction.ts';
 
 const arenaPath = fileURLToPath(new URL('../../../maps/phase0_arena.json', import.meta.url));
 
@@ -71,6 +71,22 @@ describe('small prediction corrections', () => {
     local.reconcile(moved(0.3), 0, match.privateState(me.slot));
     expect(local.smoothed).toBe(1);
     expect(local.drawnOffset()).toBe(0);
+    match.destroy();
+  });
+
+  it('takes a correction too small to see at once, and leaves an ease under way alone', () => {
+    const { match, me, local, moved } = setup();
+    const tiny = moved(SMOOTH_MIN_M / 2);
+    local.reconcile(tiny, 0, match.privateState(me.slot));
+    expect(local.smoothed).toBe(0);
+    expect(local.renderPos(1).x).toBeCloseTo(tiny.p[0], 6);
+    local.reconcile(moved(0.3), 0, match.privateState(me.slot));
+    const off = local.drawnOffset();
+    expect(off).toBeGreaterThan(0.2);
+    // A steady train of tiny ones (standing pinned) doesn't restart or grow the ease.
+    local.reconcile(moved(0.31), 0, match.privateState(me.slot));
+    expect(local.smoothed).toBe(1);
+    expect(local.drawnOffset()).toBeLessThanOrEqual(off + 1e-6);
     match.destroy();
   });
 
