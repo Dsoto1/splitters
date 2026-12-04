@@ -214,6 +214,18 @@ export const DESTRUCTIBLE_SPECS: Record<DestructibleModel, DestructibleSpec> = {
   generator: { label: 'Generator', half: { x: 1, y: 0.9, z: 0.7 }, health: 400, blast: { radius: 4, damage: 80, edge: 10 } },
 };
 
+/**
+ * The destructibles that are rigid bodies in play (sim/barrels.ts): explosive barrels and gas cylinders whose
+ * placement hasn't switched it off (`physical: false`). Their shape: an upright cylinder of the model's half size.
+ */
+/** A turn about the vertical axis as a quaternion. */
+export const yawRot = (yaw: number): Rot => ({ x: 0, y: Math.sin(yaw / 2), z: 0, w: Math.cos(yaw / 2) });
+
+export const PHYSICAL_MODELS: ReadonlySet<DestructibleModel> = new Set(['barrel', 'gas']);
+export function isPhysicalBarrel(e: MapEntity): e is Extract<MapEntity, { kind: 'destructible' }> {
+  return e.kind === 'destructible' && PHYSICAL_MODELS.has(e.model) && e.physical !== false;
+}
+
 export function destructibleBox(e: Extract<MapEntity, { kind: 'destructible' }>): OBox {
   const spec = DESTRUCTIBLE_SPECS[e.model];
   return { center: localToWorld(entityPos(e), e.yaw, 0, (spec.lift ?? 0) + spec.half.y, 0), half: spec.half, yaw: e.yaw };
@@ -528,7 +540,9 @@ export class ScenarioBodies {
         const b = breakableOf(e, dynamic, !!map.metadata.destruction);
         if (!b) return;
         const hulls = b.shapes?.map((sh) => physics.createShape(sh)).filter((c): c is RAPIER.Collider => !!c);
-        const cs = hulls?.length ? hulls : (b.parts ?? [b.box]).map((box) => (isGlassBlock(e) ? physics.createGlassBox(box.center, box.half, box.yaw, e.glass === 'reinforced', box.rot) : physics.createBox(box.center, box.half, box.yaw, box.rot, e.kind === 'block' && !!e.field)));
+        // A physics barrel (sim/barrels.ts): a cylinder that follows the barrel's body (setPose).
+        const loose = isPhysicalBarrel(e) ? [physics.createLooseCylinder(b.box.center, b.box.half.y, b.box.half.x, yawRot(e.yaw))] : null;
+        const cs = loose ?? (hulls?.length ? hulls : (b.parts ?? [b.box]).map((box) => (isGlassBlock(e) ? physics.createGlassBox(box.center, box.half, box.yaw, e.glass === 'reinforced', box.rot) : physics.createBox(box.center, box.half, box.yaw, box.rot, e.kind === 'block' && !!e.field))));
         this.solids.set(i, cs);
         for (const c of cs) {
           this.byHandle.set(c.handle, i);
@@ -574,6 +588,17 @@ export class ScenarioBodies {
     leaves.forEach((c, k) => this.physics.moveBox(c, boxes[k]!.center));
     // Fully open leaves sit inside the wall; disabling them keeps the doorway clean for movement and shots.
     for (const c of leaves) this.physics.setBoxEnabled(c, open < 0.999);
+  }
+
+  /** Put a physics barrel's cylinder where its body is (`center`: the cylinder's middle). */
+  setPose(index: number, center: Vec3, rot: Rot): void {
+    const c = this.solids.get(index)?.[0];
+    if (c) this.physics.setBoxTransform(c, center, rot);
+  }
+
+  /** A scenario body's first collider (a physics barrel's cylinder). */
+  colliderOf(index: number): RAPIER.Collider | undefined {
+    return this.solids.get(index)?.[0];
   }
 
   /** Move a carried block (movers). */

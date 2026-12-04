@@ -115,6 +115,7 @@ import { KothMode, onHill } from './modes/koth.ts';
 import { teamHome, type BotTripSpec } from './modes/types.ts';
 import { findCorridors, type Trip } from '../nav/corridors.ts';
 import { Scenario, teamAllows } from './scenario.ts';
+import { wishOf } from './barrels.ts';
 import { liftLinks } from './movers.ts';
 import { MatchAwards } from './awards.ts';
 import { MATCH_PLAY } from '../content/matchPlay.generated.ts';
@@ -488,6 +489,8 @@ export interface Combatant {
   optics?: OpticChoices;
   name: string;
   collider: RAPIER.Collider;
+  /** The way the last input wanted to go (m/s, level): physics barrels walked into are pushed (Match.pushBarrels). */
+  wish?: { x: number; z: number };
   move: MoveState;
   yaw: number;
   pitch: number;
@@ -2523,9 +2526,12 @@ export class Match {
       const actors = this.actors();
       this.watched = this.botBudget(actors) > 1 ? actors.filter((c) => c.alive && (c.kind === 'human' || this.watchers.has(c.slot))).map((c) => c.move.pos) : null;
       for (const c of actors) this.applyInputs(c);
+      if (this.scenario.barrels.size) this.pushBarrels(actors);
       if (prof) lap('players');
       if (this.ambient.length && this.road) this.driveAmbient(this.road);
+      const before = this.scenario.barrels.size && this.mounts.length ? this.mounts.map((m) => ({ ...m.pos })) : null;
       this.stepMounts();
+      if (before) this.vehiclesHitBarrels(before);
       if (prof) lap('mounts');
       this.stepProjectiles();
       this.stepDrops();
@@ -2535,6 +2541,7 @@ export class Match {
       this.stepStatuses();
       if (this.ices.length) this.stepIce();
       if (prof) lap('projectiles');
+      if (this.phase === 'playing' && this.scenario.barrels.size) this.scenario.stepBarrels(this.phys.gravity * PLAYER.gravity, this.barrelObstacles(actors));
       if (this.phase === 'playing') this.scenario.step();
       if (this.phase === 'playing') this.encounters.step();
       if (this.phase === 'playing') this.mode?.step();
@@ -2571,6 +2578,37 @@ export class Match {
     );
     this.classes?.events(events);
     return events;
+  }
+
+  /** Physics barrels (sim/barrels.ts): players walking into them push them along. */
+  private pushBarrels(actors: readonly Combatant[]): void {
+    const barrels = this.scenario.barrels;
+    for (const c of actors) {
+      if (!c.alive || c.mount || !c.wish) continue;
+      barrels.walkInto(c.move.pos, PLAYER.radius * c.size, bodyHeightOf(c.move, c.size), c.wish, c.kind === 'npc' ? null : c.slot);
+      c.wish = undefined;
+    }
+  }
+
+  /** Physics barrels: vehicles that moved this tick (from `before`, their positions before it) knock them aside. */
+  private vehiclesHitBarrels(before: readonly Vec3[]): void {
+    this.mounts.forEach((m, k) => {
+      const was = before[k];
+      if (!was || !m.alive || m.def.kind !== 'vehicle') return;
+      const vel = { x: (m.pos.x - was.x) * TICK_RATE, y: (m.pos.y - was.y) * TICK_RATE, z: (m.pos.z - was.z) * TICK_RATE };
+      // (A respawn or a teleport is no hit.)
+      if (hypot(vel.x, vel.z) > 80) return;
+      const driver = m.seats[0] ?? null;
+      this.scenario.barrels.vehicleHit({ x: m.pos.x, y: m.pos.y + m.def.half[1], z: m.pos.z }, { x: m.def.half[0], y: m.def.half[1], z: m.def.half[2] }, m.yaw, vel, driver);
+    });
+  }
+
+  /** The capsules a moving barrel may meet: everyone alive on foot (their colliders, where this tick's move left them). */
+  private barrelObstacles(actors: readonly Combatant[]): { pos: Vec3; collider: RAPIER.Collider }[] {
+    if (!this.scenario.barrels.awakeCount) return [];
+    const out: { pos: Vec3; collider: RAPIER.Collider }[] = [];
+    for (const c of actors) if (c.alive && !c.mount) out.push({ pos: c.move.pos, collider: c.collider });
+    return out;
   }
 
   /** Big matches: an empty vehicle (ambient traffic, a parked car rolling) more than twice RELAXED_RANGE from every player. */
@@ -2675,7 +2713,11 @@ export class Match {
     const hazards = [
       ...this.scenario.hazards(),
       ...this.cookOffs.map((k) => ({ min: { x: k.at.x - COOK_OFF.radius, y: k.at.y - 1, z: k.at.z - COOK_OFF.radius }, max: { x: k.at.x + COOK_OFF.radius, y: k.at.y + 2, z: k.at.z + COOK_OFF.radius } })),
+      // A physics barrel with its fuse lit: its blast's reach.
+      ...(this.scenario.barrels.size ? this.scenario.barrels.litAreas(5) : []),
     ];
+    // Physics barrels moved off their place (the navmesh has them where they were placed): stepped round like ice.
+    const iceAndBarrels = this.scenario.barrels.size ? [...this.ices, ...this.scenario.barrels.obstacles()] : this.ices;
     const spawnPoints = this.spawnPoints.map((s) => s.pos);
     // Team Deathmatch bots roam toward the other side's spawns, so the teams meet in the middle.
     const teamRoam = new Map<string, Vec3[]>();
@@ -2784,7 +2826,7 @@ export class Match {
         held: c.current,
         reloading: c.reloadTicks > 0,
         blockers: blockersFor(c.faction),
-        ice: this.ices.length ? this.ices : undefined,
+        ice: iceAndBarrels.length ? iceAndBarrels : undefined,
         shut: shutFor(c.faction),
         doorButtons: doorButtonsFor(c.faction),
         lifts: lifts.length ? lifts : undefined,
@@ -3626,6 +3668,8 @@ export class Match {
       // Roulette's death screen: a streak pick's card, or a reroll token spent (checked by the director).
       if (this.roulette?.input(c, input.say)) input.say = undefined;
       if (!c.alive) continue;
+      // What way they want to go (physics barrels they walk into are pushed along: pushBarrels).
+      if (this.scenario.barrels.size) c.wish = wishOf(input);
       // Firing, throwing or striking drops spawn protection at once.
       if (c.shieldUntil && input.buttons & (BUTTON_FIRE | BUTTON_ALT | BUTTON_THROW | BUTTON_MELEE)) c.shieldUntil = 0;
       // The player pulling against the recoil (the client reports how much of its mouse movement countered it).
@@ -4309,7 +4353,7 @@ export class Match {
     const to: Tuple3[] = [];
     const hits: (number | null)[] = [];
     const zones: number[] = [];
-    const bodies: { handle: number; dist: number; at: Vec3 }[] = [];
+    const bodies: { handle: number; dist: number; at: Vec3; dir: Vec3 }[] = [];
     const struck: { slot: number; dir: Vec3; zone: HitZone; dist: number; keep: number }[] = [];
     for (let p = 0; p < def.pellets; p++) {
       const dir = this.spreadDir(aim, spread);
@@ -4332,7 +4376,7 @@ export class Match {
         to.push(tuple(add(eye, scale(dir, wallAt))));
         hits.push(along[0]?.slot ?? null);
         zones.push(along[0]?.zone ?? 0);
-        if (world) bodies.push({ handle: world.handle, dist: wallAt, at: add(eye, scale(dir, wallAt)) });
+        if (world) bodies.push({ handle: world.handle, dist: wallAt, at: add(eye, scale(dir, wallAt)), dir });
         continue;
       }
       let shot = resolveHitscan(eye, dir, def.range, world?.dist ?? null, targets);
@@ -4351,7 +4395,7 @@ export class Match {
       const zone = shot.hitSlot !== null ? shot.zone : 0;
       zones.push(zone);
       if (shot.hitSlot !== null) struck.push({ slot: shot.hitSlot, dir, zone, dist: shot.distance, keep: GLASS.passDamage ** broke });
-      else if (world) bodies.push({ handle: world.handle, dist: world.dist, at: shot.end });
+      else if (world) bodies.push({ handle: world.handle, dist: world.dist, at: shot.end, dir });
     }
     this.pendingEvents.push({ e: 'shot', s: shooter.slot, w: def.id, from: tuple(eye), to, hit: hits, ...(zones.some((z) => z) ? { z: zones } : {}), ...(def.alt ? { alt: 1 as const } : {}), ...(def.off ? { off: 1 as const } : {}) });
     // A second trigger can bring its own falloff and head multiple (the Battle Axe's blunderbuss).
@@ -4367,7 +4411,7 @@ export class Match {
     }
     for (const b of bodies) {
       this.noteTargetHit(shooter, b.handle, this.boosted(shooter, def.damage) * falloffAt(falloff, b.dist), b.at, gp);
-      if (!this.damageMountBody(b.handle, this.boosted(shooter, def.damage), shooter, 'bullet', def.id)) this.scenario.damageBody(b.handle, this.boosted(shooter, def.damage), shooter.slot);
+      if (!this.damageMountBody(b.handle, this.boosted(shooter, def.damage), shooter, 'bullet', def.id)) this.scenario.damageBody(b.handle, this.boosted(shooter, def.damage), shooter.slot, { at: b.at, dir: b.dir });
     }
     if (def.chain && struck.length) this.chainLightning(shooter, def, struck[0]!.slot, eye);
   }
@@ -5219,7 +5263,7 @@ export class Match {
       const raw = owner ? this.boosted(owner, b.trig.damage * b.scale) : b.trig.damage * b.scale;
       const wgp = this.gunplayFor(owner, getWeapon(b.trig.id));
       this.noteTargetHit(owner, wall.handle, raw * this.bulletFalloff(b, wgp, wall.dist, len), at, wgp);
-      if (!this.damageMountBody(wall.handle, raw, owner, 'bullet', b.trig.id) && spec.destruction > 0) this.scenario.damageBody(wall.handle, raw * spec.destruction, b.owner);
+      if (!this.damageMountBody(wall.handle, raw, owner, 'bullet', b.trig.id) && spec.destruction > 0) this.scenario.damageBody(wall.handle, raw * spec.destruction, b.owner, { at, dir: u });
       // Ricochet: only grazing hits on hard surfaces, at most once, and the round comes off weakened.
       const n = wall.normal;
       const grazing = Math.asin(Math.min(1, Math.abs(u.x * n.x + u.y * n.y + u.z * n.z)));
@@ -8950,6 +8994,7 @@ export class Match {
 
   /** Snapshot message body shared by every recipient; hosts add the per-recipient `ack` and `me`. */
   snapshot(events: GameEvent[]): Omit<Extract<ServerMessage, { t: 'snapshot' }>, 't' | 'ack' | 'me'> {
+    const bp = this.scenario.barrels.size ? this.scenario.barrels.snapshot() : undefined;
     return {
       tick: this.tick,
       phase: this.phase,
@@ -8963,6 +9008,7 @@ export class Match {
       ...(this.drops.length ? { dw: this.dropSnapshots() } : {}),
       ...(this.mounts.length ? { mt: this.mountSnapshots() } : {}),
       ...(this.boxes.some((b) => b.body) ? { ab: this.boxSnapshots() } : {}),
+      ...(bp ? { bp } : {}),
       ...(this.mounts.some((m) => m.susp && m.alive) ? { ms: this.suspensionSnapshots() } : {}),
       ...(this.ices.length ? { ic: this.ices.map((b): IceSnapshot => [b.id, b.slot, r3(b.pos.x), r3(b.pos.y), r3(b.pos.z), r3(b.half.x), r3(b.half.y)]) } : {}),
       ...(this.covers.length ? { cv: this.covers.map((c): CoverSnapshot => [c.id, r3(c.pos.x), r3(c.pos.y), r3(c.pos.z), r3(c.yaw), Math.ceil((Math.max(0, c.health) / c.max) * 100), ...(c.kind ? [c.kind, c.owner ?? -1] : [])] as CoverSnapshot) } : {}),

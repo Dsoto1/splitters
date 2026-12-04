@@ -377,6 +377,11 @@ export const DestructibleEntity = EntityBase.extend({
   health: z.number().min(1).max(5000).nullable().default(null),
   /** Only explosions hurt it (a reinforced wall you have to blow open). */
   explosiveOnly: z.boolean().default(false),
+  /**
+   * Explosive barrels and gas cylinders (sim/barrels.ts): a rigid body in play that is pushed, tips, rolls and goes off
+   * on a hard hit. Absent means on; false keeps it standing where it was placed. Other models ignore it.
+   */
+  physical: z.boolean().optional(),
 });
 
 /** An invisible box that reports players entering and leaving. Position is the centre of its floor. */
