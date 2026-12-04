@@ -1,0 +1,81 @@
+/**
+ * The colour grade per sky (Look pass 1; docs/LOOK.md, "The grade per sky"): each sky tints the world's grade a little
+ * (warm dusk, cold night, grey storm), on top of WORLD_GRADE (game/graphicsSettings.ts), through Babylon's colour curves
+ * (no extra pass: a few uniforms, the same on WebGPU and WebGL2). A tint sits in the shadows and the highlights only
+ * (split toning), so midtone paint keeps its hue and props stay recognisable (a cool tint over everything turned beige
+ * walls grey, docs/LOOK.md "The grade"). With a time of day the grade blends between the keys' skies as the light does
+ * (map/timeOfDay.ts `SunState.grade`), so the day cycle carries it from day into a warm sunset and a cold night.
+ *
+ * Retunes are data: change a sky's row here, never code for one map. Pure: unit-tested in shared/test/skyGrade.test.ts.
+ */
+
+/** A tint: a hue (degrees: 0 red, 60 yellow, 120 green, 180 cyan, 240 blue) at a strength (0-100, colour curves' density). */
+export type GradeTint = readonly [hue: number, density: number];
+
+export interface SkyGrade {
+  /** Added to the world grade's saturation (-100..100 scale; WORLD_GRADE is -12). */
+  saturation: number;
+  /** The tint in the shadows and in the highlights. */
+  shadows: GradeTint;
+  highlights: GradeTint;
+}
+
+/** No grade of its own (a clear day: WORLD_GRADE as it is). */
+export const NEUTRAL_GRADE: SkyGrade = { saturation: 0, shadows: [0, 0], highlights: [0, 0] };
+
+/**
+ * Each sky's grade. Small on purpose: day skies stay as they were (the world grade was tuned under them), the evening
+ * skies warm the light and cool the shade, the night is cold and less saturated, the storm grey.
+ */
+export const SKY_GRADES: Readonly<Record<string, SkyGrade>> = {
+  clear: NEUTRAL_GRADE,
+  cloudy: NEUTRAL_GRADE,
+  plain: NEUTRAL_GRADE,
+  overcast: { saturation: -6, shadows: [210, 6], highlights: [0, 0] },
+  misty: { saturation: -4, shadows: [0, 0], highlights: [40, 6] },
+  snowy: { saturation: -8, shadows: [215, 6], highlights: [205, 6] },
+  sunrise: { saturation: 4, shadows: [225, 8], highlights: [38, 14] },
+  sunset: { saturation: 6, shadows: [245, 8], highlights: [30, 20] },
+  dusk: { saturation: -2, shadows: [235, 14], highlights: [18, 14] },
+  night: { saturation: -18, shadows: [225, 20], highlights: [215, 12] },
+  storm: { saturation: -24, shadows: [175, 8], highlights: [195, 8] },
+  space: { saturation: -6, shadows: [240, 8], highlights: [0, 0] },
+};
+
+/** What MapMaker's sky picker says each grade does (a short note beside the Sky choice). */
+export const SKY_GRADE_NOTES: Readonly<Record<string, string>> = {
+  clear: 'neutral',
+  cloudy: 'neutral',
+  plain: 'neutral',
+  overcast: 'a little grey, cool shade',
+  misty: 'soft, faintly warm light',
+  snowy: 'cool and pale',
+  sunrise: 'warm light, cool shade',
+  sunset: 'warm, golden light',
+  dusk: 'warm light, blue shade',
+  night: 'cold and muted',
+  storm: 'grey and cold',
+  space: 'muted, blue shade',
+};
+
+/** A sky's grade (an unknown sky: neutral). */
+export const gradeOf = (sky: string): SkyGrade => SKY_GRADES[sky] ?? NEUTRAL_GRADE;
+
+const RAD = Math.PI / 180;
+
+/** Two tints mixed as vectors (hue the angle, density the length), so a blend never sweeps through other hues. */
+export function mixTint(a: GradeTint, b: GradeTint, t: number): GradeTint {
+  if (a[0] === b[0] && a[1] === b[1]) return a;
+  const x = a[1] * Math.cos(a[0] * RAD) * (1 - t) + b[1] * Math.cos(b[0] * RAD) * t;
+  const y = a[1] * Math.sin(a[0] * RAD) * (1 - t) + b[1] * Math.sin(b[0] * RAD) * t;
+  const density = Math.hypot(x, y);
+  if (density < 1e-6) return [t < 0.5 ? a[0] : b[0], 0];
+  return [(((Math.atan2(y, x) / RAD) % 360) + 360) % 360, density];
+}
+
+/** Two grades mixed (`t` 0: `a`, 1: `b`). */
+export function mixGrade(a: SkyGrade, b: SkyGrade, t: number): SkyGrade {
+  if (t <= 0 || a === b) return a;
+  if (t >= 1) return b;
+  return { saturation: a.saturation + (b.saturation - a.saturation) * t, shadows: mixTint(a.shadows, b.shadows, t), highlights: mixTint(a.highlights, b.highlights, t) };
+}

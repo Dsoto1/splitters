@@ -1,4 +1,5 @@
 import { SKIES, type SkyDefinition, type SkyId } from './backdrop.ts';
+import { gradeOf, mixGrade, type SkyGrade } from './skyGrade.ts';
 
 /**
  * Time of day (map format v34, `MapDocument.timeOfDay`: hours, 0-24; MapMaker's Map properties). The map's sky is its
@@ -64,6 +65,8 @@ export interface SunState {
   elevation: number;
   /** 0 by day, 1 at night (moonlight). */
   night: number;
+  /** The colour grade at this time (map/skyGrade.ts): the keys' skies' grades blended as the light is. */
+  grade: SkyGrade;
 }
 
 /** Wrap any hour into [0, 24). */
@@ -166,6 +169,8 @@ export function sunAt(hours: number, sky: string, plainColour?: string): SunStat
     const own = lookOf('day').light;
     return { hemi: lerp(s.light.hemi, own.hemi, 0.5), sun: lerp(s.light.sun, own.sun, 0.5), sunColor: mixColor(s.light.sunColor, own.sunColor, 0.5), elevation: s.light.elevation };
   };
+  // The grade blends the same way (a grey day's sunrise and sunset half the preset's, half its own).
+  const gradeAt = (k: SkyId | 'day', s: SkyDefinition): SkyGrade => (grey && (k === 'sunrise' || k === 'sunset') ? mixGrade(gradeOf(s.id), gradeOf(day), 0.5) : gradeOf(k === 'day' ? day : s.id));
   const la = greyLight(a, A);
   const lb = greyLight(b, B);
   const dir = lightDirection(h);
@@ -181,7 +186,7 @@ export function sunAt(hours: number, sky: string, plainColour?: string): SunStat
     zenith: mixColor(A.zenith, B.zenith, t),
     light: { hemi: lerp(la.hemi, lb.hemi, t), sun: lerp(la.sun, lb.sun, t), sunColor: mixColor(la.sunColor, lb.sunColor, t), elevation: dir.elevation },
   };
-  return { hours: h, sky: out, from, to, mix: from === to ? 0 : t, direction: dir.direction, elevation: dir.elevation, night: dir.night };
+  return { hours: h, sky: out, from, to, mix: from === to ? 0 : t, direction: dir.direction, elevation: dir.elevation, night: dir.night, grade: mixGrade(gradeAt(a, A), gradeAt(b, B), t) };
 }
 
 /** The direction light travels for a sky without a time of day (the presets' fixed sun: its elevation, from the south-east). */
