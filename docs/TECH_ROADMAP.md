@@ -133,6 +133,32 @@ These are polish items, each S–M, except breakable trees (L, a gameplay change
 
 **WebGPU:** see Phase 1.
 
+## Ultra graphics setting, possible later (owner, 2026-12-04: "take notes for possible later Ultra graphics settings (high+)")
+
+A tier above High, for strong desktop GPUs, opt-in, never the default. Not queued: notes only, picked from when the
+owner asks. Most items need WebGPU as the default first (Phase 1).
+
+- **Screen-space reflections (M):** wet floors, polished interiors, puddles from Look pass 2's weather. Falls back to
+  the sky reflection (Look pass 1) where the screen has no answer.
+- **Screen-space bounce light (SSGI, M–L, WebGPU):** sunlit walls and floors tint the shadows near them. The cheap
+  stand-in for real-time GI.
+- **Baked light per room (L):** light worked out once when the map is saved, stored with it, near-free to play. Static
+  only (lamps switched at dusk need two bakes). Worth it only if interiors look flat after Look pass 1.
+- **Shadows from a few chosen lamps (M):** MapMaker marks which; capped.
+- **Higher everything:** 4096 shadow maps and a fourth cascade, longer grass and tree ranges, full-size SSAO, more
+  lasting effects, volumetric fog that catches the sun and lamps (M).
+- **GPU particles (M, WebGPU):** denser smoke, sparks and debris.
+- **TAA with upscaling (M):** smoother edges and foliage; render below screen size and sharpen, to pay for the rest.
+
+**Full path tracing: no** (owner agreed, 2026-12-04). Neither WebGL2 nor WebGPU gives pages the ray-tracing cores;
+WebGPU ray tracing is a proposal, not shipped. Compute-shader path tracing without those cores is far too slow for
+60 fps. Native games that do it need an RTX 4080/4090 class card plus upscaling, frame generation and denoising. A
+desktop wrapper uses the same Chromium, so it doesn't help; only a native-engine rewrite would, and that is not
+recommended. Revisit only if browsers ship ray-tracing access, and then for Ultra only.
+
+Every Ultra item follows the Reduce flashing rules below and passes the perf flows on High unchanged (Ultra is extra,
+never a cost to the tiers below).
+
 ## Phases (after or beside the owner's plan in docs/QUEUE.md)
 
 The owner's order stands: catch-up first, then MapMaker rebuilt around parts (phases 0–6), the campaign build-out,
