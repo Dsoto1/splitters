@@ -260,7 +260,7 @@ export class DayCycleView {
 
 /**
  * The world's exposure changed without telling every material (night sight easing in and out; fix of 2026-12-04, the
- * owner's St. Jasper's lag: docs/PERF_TAB_RETURN_2026-12-04.md). Babylon's `exposure` setter notifies
+ * owner's St. Jasper's lag: docs/perf/2026-12-04-night-sight-exposure.md). Babylon's `exposure` setter notifies
  * `onUpdateParameters`, and each material then walks every submesh of every mesh in the scene to mark its image
  * processing dirty: materials × meshes, about 300 ms a frame on St. Jasper's (1,000 materials, 4,000 meshes), and night
  * sight changed the exposure on every frame of each dusk and dawn (two real minutes at the default 24 min cycle) for a
