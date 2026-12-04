@@ -1454,6 +1454,14 @@ img:not([src]) { visibility: hidden; }
 #throwable:empty { display: none; }
 #ammo-alt { font: 600 10px var(--font-display); letter-spacing: 0.1em; text-transform: uppercase; color: var(--cyan); }
 #ammo-alt:empty { display: none; }
+/* A worn shield's health by the ammo readout (docs/GUNPLAY_SPEC.md, "Shields wear down and break"): steady colours, no blink. */
+#shield-wear { display: flex; align-items: center; gap: 6px; margin-top: 2px; }
+#shield-wear[hidden] { display: none; }
+#shield-wear small { font: 600 10px var(--font-display); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+#shield-wear .bar { width: 92px; height: 6px; background: rgba(255, 255, 255, 0.12); border-radius: 3px; overflow: hidden; }
+#shield-wear .bar i { display: block; height: 100%; background: var(--cyan); transition: width 0.2s ease-out; }
+#shield-wear.cracked .bar i { background: #e0a030; }
+#shield-wear.splintered .bar i { background: #c8503c; }
 #fire-mode { display: flex; align-items: center; gap: 6px; margin-top: 2px; font: 600 10px var(--font-display); letter-spacing: 0.12em; text-transform: uppercase; color: var(--text, #e8ecf4); }
 #fire-mode:empty { display: none; }
 #fire-mode .pips { display: flex; gap: 2px; }
