@@ -75,7 +75,6 @@ Everything else keeps its place below these.
 
 ## Ready to land
 (`branch · green sha · run`; the next train takes them all in this order)
-- `wip/shelffade-flake` · 4507095bc · [run 47375207487](https://github.com/Dsoto1/splitters/actions/runs/47375207487) (helper of lane B's lead: the `flashing4` moment `shelffade` root-caused and fixed in the test; full suite, attempt 1, no retries)
 
 (Landed today and earlier: see "Done (last week)".)
 
@@ -324,6 +323,7 @@ Everything else keeps its place below these.
 - L · ? · **Horde rework** (owner, 2026-11-30: "Horde ... is hardly built out at all, practically unplayable (npcs are dumb, not fun, use dummy skins, not properly set up for any map: they spawned outside the map, nobody could shoot them, they did nothing). Put that mode on backburner until we can actually flesh it out."): smart bots, real character skins, spawns set up inside each map, then bring it back (take it out of `HIDDEN_MODES` in shared sim/rules.ts; its sim, unit tests and the `horde` e2e's test-hook part stay).
 
 ## Done (last week)
+- **2026-12-04** train check/train-20261204-231257 (9d6cf5b2, run 47445059409), landed by CI (autoland) for splitters lead: `wip/shelffade-flake` (helper of lane B's lead: the `flashing4` moment `shelffade` root-caused and fixed in the test; full suite, attempt 1, no retries).
 - **2026-12-04** train check/train-20261204-221639 (ee0c651a, run 47437059455), landed by CI (autoland) for splitters lead: `wip/physics-barrels-2` (attempt 2; attempt 1 red only on `flashing4` shelffade, a listed flake). Physics barrels. Not `wip/physics-barrels`: that branch holds a 1.2 GB build by mistake; never merge it..
 - **2026-12-04** train check/train-20261204-212220 (1429ae09, run 47427996024), landed by CI (autoland) for splitters lead: `wip/fixes-20261204d` (fix batch 2026-12-04d: the Zulu Shield turned round in every view; first-person shields on the arm face forward, not turned in).
 - **2026-12-04** train check/train-20261204-205942 (be17315f, run 47424183250), landed by CI (autoland) for splitters lead: `wip/mapmaker-join`.
