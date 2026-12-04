@@ -82,7 +82,7 @@ import {
 import { dealPickup, rollPickup } from './pickupRoll.ts';
 import { AMMO_BOX_HALF, AMMO_BOX_ITEM, AMMO_BOX_REACH, AMMO_BOX_WAIT, BOT_RESUPPLY_REACH, COOK_OFF, DEPLOYED_BOX, PLACED_BOX, cookOff, isAmmoBoxPickup, resupplyLoadout, resupplyPoint, resupplyReach } from './resupply.ts';
 import { thematicLoadout, withThematic } from './characterLoadouts.ts';
-import { SHIELD_RAISE_MOVE, offhandShield, raisableShield, shieldGuard, sideShield } from './offhand.ts';
+import { SHIELD_BLAST_WEAR, SHIELD_CRACKED, SHIELD_FALLBACK, SHIELD_RAISE_MOVE, SHIELD_SPLINTERED, offhandShield, raisableShield, shieldGuard, sideShield } from './offhand.ts';
 import { rayShield, shieldShape } from './shieldShape.ts';
 import { setAllowsDrop, setLoadout, setPickupPool, setSpawnWeapons, weaponSetInPlay, type WeaponSetDef } from './weaponSets.ts';
 import { DROP_BESIDE, DROP_CLIMB, DROP_FALL_TICKS, DROP_LIE_SECONDS, DROP_REACH, DROP_SETTLE_TICKS, DROP_SHORE, MAX_DROPS, chooseDrop, dropItem, dropSpent, takeDropAmmo, type WeaponDrop } from './drops.ts';
@@ -223,6 +223,11 @@ export interface WeaponState {
   altReadyAt?: number;
   /** Mounted guns: the tick it last fired (they cool when idle, manned or not). */
   firedTick?: number;
+  /**
+   * A shield (`guard.health`): the share of its health left, absent while whole (docs/GUNPLAY_SPEC.md, "Shields wear
+   * down and break"). A planted shield starts from it and gives back what it kept.
+   */
+  wear?: number;
   /** The fire mode it is set to (index into its `fireModes`, sim/fireModes.ts; absent: its first). */
   mode?: number;
   /** A magazine is in but no round is chambered (an empty reload stopped before the bolt). */
@@ -516,8 +521,6 @@ export interface Combatant {
   reload2: ReloadRun | null;
   /** The shield on the off arm raised (the second trigger held: sim/offhand.ts raisableShield), this tick. */
   shieldUp: boolean;
-  /** A planted shield taken back (docs/GUNPLAY_SPEC.md, "A planted shield"): the share of its health it kept, for the next plant this life. */
-  shieldWear?: number;
   throwCooldown: number;
   /** Unarmed quick melee: ticks until the next strike, and the tick of the last punch (punch, then kick). */
   meleeCooldown: number;
@@ -827,6 +830,12 @@ const CHEST = PLAYER.height * 0.55;
 const chest = (p: Vec3): Vec3 => ({ x: p.x, y: p.y + CHEST, z: p.z });
 
 export const heldWeapon = (c: Combatant): WeaponState => c.weapons.get(c.current)!;
+/** The worn shield's health left in whole percent (0..99; the snapshot's `sw`), or null while whole or without one. */
+export function shieldLeftPercent(c: Combatant): number | null {
+  const def = offhandShield(c.weapons.get(c.current)?.def, carriedDefs(c));
+  const wear = def ? c.weapons.get(weaponCode(def))?.wear : undefined;
+  return wear === undefined || wear >= 0.995 ? null : Math.max(0, Math.min(99, Math.round(wear * 100)));
+}
 /** The held weapon's handling (spec §27): its running speed and sprint-exit time; full speed with nothing in hand. */
 const NO_HANDLING = { move: 1, sprintExit: 0 };
 const handlingOf = (c: Combatant): { move: number; sprintExit: number } => {
@@ -4682,6 +4691,81 @@ export class Match {
     return g ? 1 - g.block : 1;
   }
 
+  /**
+   * Whether a blast at `at` is in front of `c`'s worn shield's face (docs/GUNPLAY_SPEC.md, "Shields wear down and
+   * break"): seen across the ground from the shield's middle, within its arc of straight out from its face. A blast at
+   * their feet (under half a metre across the ground from the shield) gets round it.
+   */
+  private blastOnShield(c: Combatant, at: Vec3): boolean {
+    const box = hitboxOf(c);
+    const stance = stanceOf(c.move);
+    const sh = this.shieldOf(c, box, stance);
+    if (!sh) return false;
+    const k = c.hitScale * c.size;
+    const sin = Math.sin(c.yaw), cos = Math.cos(c.yaw);
+    // The shield's middle and the way its face looks, in the world (the body frame: +x right, +z forward).
+    const mx = c.move.pos.x + (sh.x * cos + sh.z * sin) * k;
+    const mz = c.move.pos.z + (-sh.x * sin + sh.z * cos) * k;
+    const nlx = -Math.sin(sh.turn), nlz = Math.cos(sh.turn);
+    const nx = nlx * cos + nlz * sin, nz = -nlx * sin + nlz * cos;
+    const dx = at.x - mx, dz = at.z - mz;
+    const d = Math.hypot(dx, dz);
+    if (d < 0.5) return false;
+    return (dx * nx + dz * nz) / d >= sh.face;
+  }
+
+  /**
+   * The worn shield (in hand, or on the arm beside a blade) takes `amount` it stopped (docs/GUNPLAY_SPEC.md, "Shields
+   * wear down and break"): `blast` (where the blast was) counts `guard.blast` times over. Past half it cracks, past a
+   * fifth it splinters, at none it breaks: it is gone from their hands and their best other weapon comes up (a knife if
+   * it was all they had). A shield without `guard.health` never wears.
+   */
+  private wearShield(c: Combatant, amount: number, blast?: Vec3): void {
+    const def = offhandShield(c.weapons.get(c.current)?.def, carriedDefs(c));
+    const g = def?.guard;
+    if (!def || !g?.health || !(amount > 0)) return;
+    const code = weaponCode(def);
+    const w = c.weapons.get(code);
+    if (!w) return;
+    const before = w.wear ?? 1;
+    const after = before - (amount * (blast ? (g.blast ?? SHIELD_BLAST_WEAR) : 1)) / g.health;
+    const mid = this.shieldMiddle(c);
+    const stage = (v: number) => (v <= 0 ? 3 : v < SHIELD_SPLINTERED ? 2 : v < SHIELD_CRACKED ? 1 : 0);
+    const was = stage(before), now = stage(after);
+    if (now < 3) {
+      w.wear = after;
+      if (now > was) this.pendingEvents.push({ e: 'shield', s: c.slot, w: code, k: now as 1 | 2, p: mid });
+      return;
+    }
+    // Broken: debris flies on along the blow (from the blast, else from the front), and it's gone.
+    let d: Tuple3 | undefined;
+    if (blast) {
+      const v = sub({ x: mid[0], y: mid[1], z: mid[2] }, blast);
+      const n = hypot(v.x, v.y, v.z) || 1;
+      d = [round2(v.x / n), round2(v.y / n), round2(v.z / n)];
+    }
+    this.pendingEvents.push({ e: 'shield', s: c.slot, w: code, k: 3, p: mid, ...(d ? { d } : {}) });
+    c.weapons.delete(code);
+    c.shieldUp = false;
+    if (c.weapons.has(c.current)) return;
+    // It was in hand: the best other weapon comes up (the highest slot: a gun before a blade).
+    let next: WeaponState | null = null;
+    for (const o of c.weapons.values()) if (!next || o.def.slot > next.def.slot) next = o;
+    if (!next) {
+      const knife = getWeapon(SHIELD_FALLBACK);
+      next = { def: knife, mag: knife.magazine, reserve: knife.reserveMax, alt: 0 };
+      c.weapons.set(weaponCode(knife), next);
+    }
+    this.switchTo(c, weaponCode(next.def));
+  }
+
+  /** Where a combatant's worn shield is (its middle, roughly: out on the left arm at chest height), for its events. */
+  private shieldMiddle(c: Combatant): Tuple3 {
+    const k = c.size;
+    const left = c.yaw - Math.PI / 2;
+    return [round2(c.move.pos.x + Math.sin(left) * 0.3 * k + Math.sin(c.yaw) * 0.4 * k), round2(c.move.pos.y + 1.15 * k), round2(c.move.pos.z + Math.cos(left) * 0.3 * k + Math.cos(c.yaw) * 0.4 * k)];
+  }
+
   /** How far a combatant leans (peek; sim/moves.ts), in steps: on foot and alive only (a seat takes the lean away). */
   private leanOf(c: Combatant): number {
     return c.alive && !c.mount ? (c.move.lean ?? 0) : 0;
@@ -5398,8 +5482,7 @@ export class Match {
     for (const old of this.covers.filter((cv) => cv.owner === c.slot && cv.kind === code)) this.removeCover(old);
     const bodies = parts.map((p) => this.physics.createBox(p.centre, p.half, yaw));
     this.physics.commit();
-    const health = deploy.health * clamp(c.shieldWear ?? 1, 0.05, 1);
-    c.shieldWear = undefined;
+    const health = deploy.health * clamp(held.wear ?? 1, 0.05, 1);
     const id = this.nextCoverId++;
     this.covers.push({ id, kind: code, owner: c.slot, pos, yaw, half, health, max: deploy.health, bodies });
     if (this.covers.length > MAX_COVERS) this.removeCover(this.covers[0]!);
@@ -5419,8 +5502,7 @@ export class Match {
     const cv = this.covers.find((v) => v.owner === c.slot && v.kind > 0 && hypot(v.pos.x - p.x, v.pos.z - p.z) < TAKE_REACH && Math.abs(v.pos.y - p.y) < 1.2);
     const def = cv && weaponByCode(cv.kind);
     if (!cv || !def || c.weapons.has(cv.kind)) return false;
-    c.weapons.set(cv.kind, { def, mag: 0, reserve: 0, alt: 0 });
-    c.shieldWear = cv.health / cv.max;
+    c.weapons.set(cv.kind, { def, mag: 0, reserve: 0, alt: 0, ...(cv.health < cv.max ? { wear: cv.health / cv.max } : {}) });
     this.pendingEvents.push({ e: 'plant', s: c.slot, c: cv.id, on: 0 });
     this.removeCover(cv);
     this.switchTo(c, cv.kind);
@@ -7181,7 +7263,8 @@ export class Match {
       if (owner && c === owner) dmg *= selfScale;
       // Knockback throws everyone up and out (you too: rocket and disc jumps), friends included; damage() decides who is hurt (teammates only with friendly fire on).
       if (knockback && !c.mount) this.throwBy(c, blastThrow(d > 0.01 ? scale(sub(target, at), 1 / d) : { x: 0, y: 1, z: 0 }, d, radius, knockback, c === owner));
-      if (dmg > 0) this.damage(c, dmg, owner, weapon);
+      // A blast in front of a worn shield's face (within its arc) is blocked as a round would be, and wears it hardest.
+      if (dmg > 0) this.damage(c, dmg, owner, weapon, false, this.blastOnShield(c, at), at);
       if (status && c.alive) this.applyStatus(c, status, owner, weapon);
     }
     const boost = owner && owner.damageTicks > 0 ? DAMAGE_BOOST : 1;
@@ -7248,7 +7331,7 @@ export class Match {
   }
 
   /** Apply damage through armor and the attacker's damage boost. */
-  private damage(victim: Combatant, amount: number, attacker: Combatant | null, weapon: string, head = false, shield = false): void {
+  private damage(victim: Combatant, amount: number, attacker: Combatant | null, weapon: string, head = false, shield = false, blast?: Vec3): void {
     if (!victim.alive || this.phase !== 'playing' || victim.invulnerable) return;
     // Overdrive: nothing hurts them (a fall out of the map still kills).
     if (victim.power.overdrive > 0) return;
@@ -7278,7 +7361,12 @@ export class Match {
     if (victim.stats.armor > 0) amount *= 1 - victim.stats.armor;
     // A hit that met the face of the shield on their off arm (in hand, or beside a blade: sim/offhand.ts, a hit shape of
     // its own, sim/hitbox.ts) loses the shield's block share. Blasts and what got round it don't.
-    if (shield) amount *= this.shieldKeep(victim);
+    // What it stopped comes off the shield (a blast's share `guard.blast` times over), and it may break.
+    if (shield) {
+      const keep = this.shieldKeep(victim);
+      this.wearShield(victim, amount * (1 - keep), blast);
+      amount *= keep;
+    }
     let dmg = attacker && attacker !== victim && attacker.damageTicks > 0 ? amount * DAMAGE_BOOST : amount;
     const hit = dmg;
     if (victim.armor > 0) {
@@ -7882,9 +7970,8 @@ export class Match {
   }
 
   private loadout(c: Combatant, life: number): void {
+    // (A fresh life's shield is whole: wear stays with the weapon it was on, and a new life's weapons are new.)
     c.weapons = new Map();
-    // (A fresh life's shield is whole: the wear of one taken back stays with that life.)
-    c.shieldWear = undefined;
     const set = this.weaponSet;
     const kit = set
       ? setLoadout(set, this.rules, { seed: this.seed, slot: c.slot, life, sniper: c.kind === 'bot' && this.director?.roleOf(c.slot) === 'sniper' })
@@ -8443,6 +8530,9 @@ export class Match {
         if (side) s.oh = weaponCode(side);
         // Raised (the second trigger): drawn up in front, as its hit shape is.
         if (c.shieldUp) s.sb = 1;
+        // Worn down (docs/GUNPLAY_SPEC.md, "Shields wear down and break"): what is left of it, drawn on it and as the bar.
+        const sw = shieldLeftPercent(c);
+        if (sw !== null) s.sw = sw;
       }
       if (c.move.zip !== undefined) s.zl = [c.move.zip, c.move.zs ?? 0, c.move.zv ?? 0];
       return s;

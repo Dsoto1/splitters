@@ -204,6 +204,7 @@ import { takeOverViewmodel } from './viewmodelSwap.ts';
 import { gunLens } from './gunLens.ts';
 import { MIRROR_X, PAIR_AWAY_DROP, PairFlashGate, casingSide, easeUp, pairPlace, pairReloadDip, stepPairUp } from './pairView.ts';
 import { SHIELD_BASH_SECONDS, SHIELD_WINDOW_MASK, addShieldInside, shieldBash, shieldHold, shieldPlace, shieldTuck } from './shieldView.ts';
+import { drawShieldWear, scaleShieldModel, shieldDebrisColour, wearStageOf } from './shieldWear.ts';
 import { SHIELD_ARM_3P } from './shieldArm3p.ts';
 import { aimPlacement, blendPlacement, sightPicture, type GunPlacement } from './sightPose.ts';
 import { CLIP_NAME, attachOptic, type OpticModelLoader } from './opticHousing.ts';
@@ -375,6 +376,9 @@ interface Avatar {
   pair?: AvatarPair;
   /** The shield on their left arm (the shield arm: the shield in hand, or worn beside a blade): its weapon code (setAvatarShield). */
   shieldCode?: number;
+  /** How worn that shield is drawn (0 whole, 1 cracked, 2 splintered: shieldWear.ts), and its node once loaded. */
+  shieldStage?: number;
+  shieldNode?: TransformNode;
   /** How far that shield is raised in front (0..1, eased toward the snapshot's `sb`). */
   shieldRaise?: number;
   /** Climbing out of a hatch or burrow: rises from below the floor from this time. */
@@ -644,6 +648,9 @@ export class GameView {
   private shieldUp = 0;
   /** How far your shield is raised in front (0..1, eased toward the second trigger: shared sim/offhand.ts). */
   private shieldRaise = 0;
+  /** Your shield's health left (whole percent, your snapshot's `sw`; undefined: whole) and the wear stage drawn on it (-1: not yet). */
+  private shieldLeft: number | undefined;
+  private shieldStage = -1;
   /** When your shield's bash started (performance.now(); null: none under way). */
   private bashAt: number | null = null;
   /** Pictures of the shield arm (the sight sheet's way of trying a place): a place and turn over the shield's own. */
@@ -2929,10 +2936,12 @@ export class GameView {
         (node) => {
           if (this.shieldModel !== made || this.scene.isDisposed) return node.dispose();
           node.parent = view;
+          scaleShieldModel(node, sdef);
           // Its inside as an inside (the models are textured alike both sides: the back read as the face, mirrored).
           addShieldInside(node, this.scene);
           for (const m of node.getChildMeshes()) m.renderingGroupId = 1;
           made.node = node;
+          this.shieldStage = -1;
           this.fpArms3?.anim?.gripExternal(node, shieldHold(sdef.view.hold), true);
         },
         () => {
@@ -2942,6 +2951,12 @@ export class GameView {
     }
     if (sdef) this.buildFpArms3();
     const node = this.shieldModel?.node ?? null;
+    // Its wear (shieldWear.ts): redrawn as it passes a stage, from your own snapshot's `sw`.
+    const stage = wearStageOf(this.shieldLeft);
+    if (node && sdef && this.shieldModel?.id === sdef.id && stage !== this.shieldStage) {
+      this.shieldStage = stage;
+      drawShieldWear(node, stage, 1, this.scene, sdef);
+    }
     const on = !!sdef && !!node && this.shieldModel?.id === sdef.id;
     this.shieldUp = stepPairUp(this.shieldUp, on, dt, sdef ? Math.max(0.05, sdef.raiseTicks / TICK_RATE) : 0);
     const shown = this.shieldUp > 0 && !hidden && !!node;
@@ -2993,7 +3008,7 @@ export class GameView {
    * hand (dual wielding): the second gun's raise time (s) and how far into its own reload dip it is (0..1; `reload`
    * is then the first gun's own, each gun dipping out of view by itself).
    */
-  updateViewmodel(dt: number, o: { moving: boolean; raise: number; reload: number; hidden: boolean; ads?: number; speed?: number; pair?: { raise: number; reload: number } | null; braced?: boolean; shield?: string | null; shieldUp?: boolean }): void {
+  updateViewmodel(dt: number, o: { moving: boolean; raise: number; reload: number; hidden: boolean; ads?: number; speed?: number; pair?: { raise: number; reload: number } | null; braced?: boolean; shield?: string | null; shieldUp?: boolean; shieldLeft?: number }): void {
     // A bipod's legs down crouched or prone (game/attachments.ts).
     if (this.viewmodel) setBraced(this.viewmodel.getChildTransformNodes(true).find((n) => n.name.startsWith('attachments_')), !!o.braced);
     const def = this.viewWeapon ? getWeapon(this.viewWeapon) : undefined;
@@ -3006,6 +3021,7 @@ export class GameView {
     const up = this.stepPair(dt, def, pair, o.hidden);
     // The shield arm: the shield in hand, or the one worn beside the blade in hand (sim/offhand.ts).
     const shieldDef = this.throwHold?.node ? undefined : free ? def : o.shield ? getWeapon(o.shield) : undefined;
+    this.shieldLeft = o.shieldLeft;
     this.stepShield(dt, shieldDef, o.hidden);
     const worn = !!shieldDef && !o.hidden;
     if (worn !== this.shieldWorn) {
@@ -3946,15 +3962,30 @@ export class GameView {
     const anim = a.anim instanceof CharacterAnimator ? a.anim : null;
     const inHand = p.weapon > 0 ? weaponByCode(p.weapon) : undefined;
     const want = anim && p.alive && !a.unarmed ? (inHand?.offhand ? p.weapon : p.shield ? weaponCode(p.shield) : 0) : 0;
-    if ((a.shieldCode ?? 0) === want) return;
+    // Worn down (the snapshot's `sw`): dents and cracks under half, splintered near the end.
+    const stage = want ? wearStageOf(p.shieldLeft) : 0;
+    if ((a.shieldCode ?? 0) === want) {
+      if (want && a.shieldNode && (a.shieldStage ?? 0) !== stage) {
+        a.shieldStage = stage;
+        drawShieldWear(a.shieldNode, stage, a.slot + 1, this.scene, weaponByCode(want));
+      }
+      return;
+    }
     a.shieldCode = want;
+    a.shieldNode = undefined;
+    a.shieldStage = 0;
     anim?.holdShield(null, null);
     const def = want ? weaponByCode(want) : undefined;
     if (!def || !anim) return;
     void (this.crowd ? this.models.instantiateWhole(def.view.model, `shield_${want}`) : this.models.instantiate(def.view.model, `shield_${want}`)).then((node) => {
       if (a.shieldCode !== want || a.root.isDisposed() || a.anim !== anim) return node.dispose();
       castSmall(node);
+      // Grown with its hit shape (docs/GUNPLAY_SPEC.md, "Shields wear down and break": a bit larger).
+      scaleShieldModel(node, def);
       anim.holdShield(node, def.view.hold);
+      a.shieldNode = node;
+      a.shieldStage = stage;
+      if (stage) drawShieldWear(node, stage, a.slot + 1, this.scene, def);
     });
   }
 
@@ -4984,6 +5015,16 @@ export class GameView {
       const at = { x: b.center.x + (alongX ? u : 0), y: foot + 1.2, z: b.center.z + (alongX ? 0 : u) };
       this.debris(at, color, 0.6, 7, 1.1);
     }
+  }
+
+  /**
+   * A worn shield broke (docs/GUNPLAY_SPEC.md, "Shields wear down and break"): it bursts into chunks of its own colour
+   * where it was (cosmetic bodies that bounce and settle: debris), sized to it. No flash, no light: Reduce flashing has
+   * nothing to calm.
+   */
+  shieldBreak(at: Vec3, def: WeaponDefinition | undefined): void {
+    const size = def?.guard ? Math.max(def.guard.size[0], def.guard.size[1]) * 0.45 : 0.4;
+    this.debris(at, shieldDebrisColour(def), size, 14, 1.15);
   }
 
   /** Chunks flying out of a broken crate, barrel or wall: real little bodies that bounce and settle (falls back to a canned arc without physics). */

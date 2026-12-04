@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- **Shields wear down and break, and are a bit bigger:** what a shield stops (rounds, blows, and now blasts in front of it, which wear it hardest) comes off its own health, shown as a bar under your ammo; it dents and cracks under half and splinters near the end with a crack you can hear, then breaks into pieces and your other weapon comes up (a whole one next life or from a pickup). The Riot Shield now covers you to the knees, the Gladiator and Zulu Shields are about a sixth bigger.
 - **Smoother movement online:** when the host nudges you back a little (being hit, a bad connection), you glide there over a tenth of a second instead of popping; big jumps (respawns, teleports) still happen at once, and your shots always go from where you really are.
 - **You notice night sight now:** playing a robot, alien or cat, your eyes adjust at dusk and dawn with a soft green-blue edge and a quiet whirr, purr or hum, and a small eye by your health fills as night sight comes on.
 - **Every weapon now turns up in a themed weapon set:** Military gains the ten newer real-world guns (Covert and Duty Pistol, Scorpion Evo, Micro Uzi, P90, APC9, Jungle Carbine, M1 Garand, Squad Rifle, HEAT RPG) and the Riot Shield; Medieval the Gladius and the Gladiator and Zulu Shields; Chaos the Flamethrower and Heart Taser.

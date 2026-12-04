@@ -91,6 +91,10 @@ export const STAT_FIELDS = [
   { path: 'projectile.splashRadius', label: 'Splash radius', unit: 'm', min: 0, max: 20, when: (w) => w.hasProjectile },
   { path: 'handling.move', label: 'Move speed', unit: '%', scale: 100, min: 0.85, max: 1.1, when: () => true },
   { path: 'handling.sprintExit', label: 'Sprint to fire', unit: 'ticks', min: 0, max: 18, int: true, when: () => true },
+  // A shield (docs/GUNPLAY_SPEC.md, "Shields wear down and break"): how much it stops, how much it takes, a blast's wear.
+  { path: 'guard.block', label: 'Shield blocks', unit: '%', scale: 100, min: 0.3, max: 0.95, when: (w) => w.hasGuard },
+  { path: 'guard.health', label: 'Shield health', unit: '', min: 50, max: 5000, int: true, when: (w) => w.hasGuard },
+  { path: 'guard.blast', label: 'Blast wear', unit: '× a round', min: 1, max: 5, when: (w) => w.hasGuard },
 ];
 
 export const statField = (path) => STAT_FIELDS.find((f) => f.path === path);
@@ -114,6 +118,7 @@ export function weaponInfo(def, family) {
     blowsUp: blowsUp(def.projectile) || blowsUp(def.alt?.projectile),
     hasActive: hasActive(def.projectile, def.alt?.projectile),
     category: def.category ?? null,
+    hasGuard: !!def.guard,
   };
 }
 

@@ -728,6 +728,8 @@ export class GameSession {
   private nextPingId = 1;
   private seat: [number, number, number] | [number, number, number, number] | null = null;
   private localStatus = 0;
+  /** Your worn shield's health left (whole percent, your snapshot's `sw`; undefined: whole or none): the bar and its wear. */
+  private localShieldLeft: number | undefined;
   private lastWeapon = 0;
 
   /**
@@ -3049,6 +3051,7 @@ export class GameSession {
         this.holdUse = msg.me?.hu ? { kind: HOLD_KINDS[msg.me.hu[0]] ?? 'resupply', done: msg.me.hu[1], total: msg.me.hu[2], at: performance.now() } : null;
         if (this.local) this.local.zones = this.zones;
         this.localStatus = msg.players.find((p) => p.s === this.slot)?.fx ?? 0;
+        this.localShieldLeft = msg.players.find((p) => p.s === this.slot)?.sw;
         this.shieldedSlots = new Set(msg.players.filter((p) => p.s !== this.slot && ((p.fx ?? 0) & FX_PROTECTED) !== 0).map((p) => p.s));
         if (this.classesOn) {
           // Players held back from this snapshot (far away in a big match) keep the class they had.
@@ -3438,6 +3441,10 @@ export class GameSession {
             if (ev.s !== this.slot) this.view.avatarAction(ev.s, 'throw');
           } else if (ev.e === 'plant') {
             if (ev.s !== this.slot) this.view.avatarAction(ev.s, 'interact');
+          } else if (ev.e === 'shield' && ev.k === 3) {
+            // A shield broke: its debris (no flash; docs/GUNPLAY_SPEC.md, "Shields wear down and break").
+            this.view.shieldBreak({ x: ev.p[0], y: ev.p[1], z: ev.p[2] }, weaponByCode(ev.w));
+            if (ev.s === this.slot) this.hud.showMessage('Your shield broke', 2);
           }
         }
         break;
@@ -4881,7 +4888,10 @@ export class GameSession {
       const thrownAway = !!weapon && inHand(weapon) && local.inventory.get(weaponCode(weapon))?.[0] === 0;
       // The shield arm (shared sim/offhand.ts): a shield you carry, on your left arm beside the blade in hand.
       const shield = local.alive && !this.seat ? sideShield(weapon ?? undefined, this.carriedDefs(local.inventory)) : null;
-      this.view.updateViewmodel(dt, { moving, raise: local.state.roll ? 1 : weapon && weapon.raiseTicks ? Math.min(1, local.raiseTicks / weapon.raiseTicks) : 0, reload: reloadFrac, hidden: thrownAway || zoomed || (this.thirdPerson && !ride) || this.rideView === 'chase', ads: this.adsAmount, speed: this.drawnSpeed, pair: pairView, braced: (local.state.stance ?? 0) > 0, shield: shield?.id ?? null, shieldUp: local.alive && !this.seat && local.shieldUp });
+      this.view.updateViewmodel(dt, { moving, raise: local.state.roll ? 1 : weapon && weapon.raiseTicks ? Math.min(1, local.raiseTicks / weapon.raiseTicks) : 0, reload: reloadFrac, hidden: thrownAway || zoomed || (this.thirdPerson && !ride) || this.rideView === 'chase', ads: this.adsAmount, speed: this.drawnSpeed, pair: pairView, braced: (local.state.stance ?? 0) > 0, shield: shield?.id ?? null, shieldUp: local.alive && !this.seat && local.shieldUp, shieldLeft: this.localShieldLeft });
+      // The worn shield's health by the ammo readout (docs/GUNPLAY_SPEC.md, "Shields wear down and break").
+      const worn = local.alive && !this.seat ? (weapon?.offhand ? weapon : shield) : null;
+      this.hud.setShield(worn?.guard?.health ? worn.displayName : null, this.localShieldLeft ?? 100);
       // The scope's reticle (100 units to the shorter side's edge) with its holdover marks (spec §5) at this zoom.
       this.hud.setScope(zoomed, zoomed ? holdoverFor(weapon!, local.rules, Math.tan(fov / 2) * Math.min(1, innerWidth / Math.max(1, innerHeight))) : [], (zoomed && opticFor(weapon!)?.kind.reticle) || 'fine');
       // The HUD's aim dot only for a gun with neither sights nor an optic: irons aim with the front sight, a glass carries its own mark.

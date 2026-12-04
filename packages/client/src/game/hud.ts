@@ -590,6 +590,27 @@ export class Hud {
     this.root.classList.toggle('dead', !alive);
   }
 
+  /**
+   * Your worn shield's health by the ammo readout (docs/GUNPLAY_SPEC.md, "Shields wear down and break"): `name` the
+   * shield (null: none worn, hidden), `left` whole percent. Amber once cracked (under half), red once splintered (under
+   * a fifth); steady colours, no blinking.
+   */
+  setShield(name: string | null, left: number): void {
+    const row = document.getElementById('shield-wear');
+    if (!row) return;
+    const key = name ? `${name}|${left}` : '';
+    if (row.dataset.k === key) return;
+    row.dataset.k = key;
+    row.hidden = !name;
+    if (!name) return;
+    const pct = Math.max(0, Math.min(100, left));
+    (row.querySelector('small') as HTMLElement).textContent = name;
+    (document.getElementById('shield-bar') as HTMLElement).style.width = `${pct}%`;
+    row.classList.toggle('cracked', pct < 50 && pct >= 20);
+    row.classList.toggle('splintered', pct < 20);
+    row.title = `${name}: ${pct}% left. What it blocks wears it down (blasts hardest); at none it breaks.`;
+  }
+
   /** Sprint stamina (shown while not full) and the stance you're in. */
   setStamina(stamina: number, winded: boolean, alive: boolean, stance: number): void {
     const row = document.getElementById('stamina-row');

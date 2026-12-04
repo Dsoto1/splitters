@@ -985,3 +985,17 @@ docs/GUNPLAY_SPEC.md, "A planted shield". **`PROTOCOL_VERSION` stays 5**: option
 
 **An older client** on a new host draws a planted shield as sandbags of the sandbags' size (the collision box it
 predicts is then wrong by a little: the host decides); a new client on an older host never sees one.
+
+## 34. Shields wear down and break (December 2026)
+
+docs/GUNPLAY_SPEC.md, "Shields wear down and break". **`PROTOCOL_VERSION` stays 5**: optional additions an older
+client ignores. **`SNAPSHOT_BINARY_VERSION` 7 → 8** (the binary player record's mask gains bit 4096: one byte).
+
+| Field | Where | |
+|---|---|---|
+| `sw: n` | `PlayerSnapshot` (public) | The worn shield's health left (in hand, or `oh`), whole percent 0..99. Absent while whole, without one, dead or seated. Optional key in the deltas; mask bit 4096 (u8) in the binary record. Receivers draw the wear (cracked under 50, splintered under 20) and, for your own, the bar |
+| `{ e: 'shield', s, w, k, p, d? }` | event | `s`'s shield (weapon code `w`) cracked (`k` 1), splintered (2) or broke (3) at `p`; `d` the way the blast that broke it went. Receivers play the crack or break and, at 3, the debris |
+
+The host decides all wear. `sb` (section 32) is now also an optional key in the deltas (it was missing there, so a
+raised shield's change reached receivers only in full entries).
+

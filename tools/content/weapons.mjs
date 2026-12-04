@@ -86,7 +86,7 @@ export function schemas(root = ROOT, families = []) {
   const hold = obj({ style: en(['pistol', 'long', 'melee']), grip: vec3, 'support?': vec3, 'shoulder?': vec3, 'rake?': num });
   const flash = obj({ effect: str, 'scale?': num });
   const view = obj({
-    model: str, 'fallback?': str, viewOffset: vec3, tracer: str, 'zoomFov?': num, hold, 'sound?': str, 'reloadSound?': str, 'explosionSound?': str, 'impactSound?': str, 'activeSound?': str, 'cycle?': obj({ sound: str, at: num }), 'beam?': bool,
+    model: str, 'fallback?': str, viewOffset: vec3, 'modelScale?': vec3, tracer: str, 'zoomFov?': num, hold, 'sound?': str, 'reloadSound?': str, 'explosionSound?': str, 'impactSound?': str, 'activeSound?': str, 'cycle?': obj({ sound: str, at: num }), 'beam?': bool,
     'muzzle?': flash, 'muzzleAt?': vec3, 'altShot?': obj({ sound: str, 'rate?': num, flash, 'smoke?': num }),
     'held?': obj({ medium: str, high: str }),
     'spent?': obj({ model: str, 'held?': obj({ medium: str, high: str }) }), 'hookModel?': str,
@@ -102,7 +102,7 @@ export function schemas(root = ROOT, families = []) {
     id: str, code: int, displayName: str, 'category?': en(list('WEAPON_CATEGORIES')), 'hidden?': bool, kind: en(['hitscan', 'projectile', 'melee']), slot: int,
     'family?': en(families), 'fireMode?': en(['auto', 'semi', 'burst']),
     damage: num, pellets: int, spread: num, fireIntervalTicks: int, range: num, magazine: int, reserveMax: int, pickupAmmo: int,
-    reloadTicks: int, raiseTicks: int, 'projectile?': projectile, 'ammo?': en(list('AMMO_TYPES')), 'heal?': num, 'guard?': obj({ block: num, arc: num, size: tup(2) }), 'offhand?': bool, 'withShield?': bool,
+    reloadTicks: int, raiseTicks: int, 'projectile?': projectile, 'ammo?': en(list('AMMO_TYPES')), 'heal?': num, 'guard?': obj({ block: num, arc: num, size: tup(2), 'health?': num, 'blast?': num }), 'offhand?': bool, 'withShield?': bool,
     'deploy?': obj({ boxes: arr(obj({ half: vec3, at: tup(2) }), 1), health: num, model: str }),
     'grapple?': obj({ speed: num }), 'alt?': alt, 'burst?': obj({ count: int, intervalTicks: int }), 'windupTicks?': int,
     'fireModes?': arr(fireModeSpec, 2), 'windupResets?': bool, 'heat?': obj({ perShot: num, coolPerTick: num }), 'pierce?': int,

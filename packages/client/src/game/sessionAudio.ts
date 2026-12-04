@@ -7,6 +7,7 @@ import { Announcer, loadVoiceLines } from '../audio/announcer.ts';
 import type { LocalPlayer } from './prediction.ts';
 import type { RemotePose } from './interpolation.ts';
 import { activeSoundIds } from './loopAudio.ts';
+import { shieldWearSound } from './shieldWear.ts';
 import { ExplosionVoice } from '../audio/explosionLayers.ts';
 import type { RoomSize } from '../audio/roomEcho.ts';
 
@@ -778,6 +779,15 @@ export class SessionAudio {
         const sound = ev.on ? 'impact.metal' : 'pickup.weapon';
         if (ev.s === me) this.audio.play(sound);
         else if (at) this.audio.play(sound, { at, by: ev.s });
+        break;
+      }
+      case 'shield': {
+        // A worn shield cracking as it weakens, or breaking (shieldWear.ts: approved sounds already in the game).
+        const at = ev.s === me ? undefined : poseOf(ev.s);
+        for (const snd of shieldWearSound(weaponByCode(ev.w), ev.k)) {
+          if (ev.s === me) this.audio.play(snd.id, { gain: snd.gain, ...(snd.rate ? { rate: snd.rate } : {}) });
+          else if (at) this.audio.play(snd.id, { at, by: ev.s, gain: snd.gain, ...(snd.rate ? { rate: snd.rate } : {}) });
+        }
         break;
       }
       case 'throw': {
