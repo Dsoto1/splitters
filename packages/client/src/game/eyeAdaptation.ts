@@ -37,6 +37,8 @@ export const EYE = {
   /** Rays kept (one a frame), how far they look (m). */
   rays: 8,
   reach: 60,
+  /** The camera moving more than this in a frame (m) is a jump: the whole view sampled again at once. */
+  jump: 4,
   /** The darkest the eye reads (log2): a room never counts darker than this. */
   floor: -3,
 } as const;
@@ -106,6 +108,7 @@ export class EyeAdaptation {
   private frame = 0;
   private lastAt = 0;
   private first = true;
+  private lastPos: Vec3 | null = null;
 
   constructor(
     private readonly ip: { exposure: number },
@@ -122,8 +125,15 @@ export class EyeAdaptation {
       this.show(1);
       return;
     }
-    if (this.frame++ % this.every === 0) this.cast(camera);
+    // A camera that jumped (a respawn, a teleport, a vehicle's seat): the whole view's rays at once, so the view's
+    // brightness is the new place's from this frame.
+    const at = camera.globalPosition;
+    const jumped = this.lastPos !== null && Math.hypot(at.x - this.lastPos.x, at.y - this.lastPos.y, at.z - this.lastPos.z) > EYE.jump;
+    this.lastPos = { x: at.x, y: at.y, z: at.z };
+    if (jumped) for (let i = 0; i < EYE.rays; i++) this.cast(camera);
+    else if (this.frame++ % this.every === 0) this.cast(camera);
     const target = viewLevel(this.samples);
+    if (jumped) this.view = target;
     if (this.first && this.samples.length >= EYE.rays) {
       // Joining (or the first full set of rays): adapted already.
       this.first = false;

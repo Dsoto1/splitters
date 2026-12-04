@@ -108,6 +108,19 @@ describe('eye adaptation: in a view', () => {
     expect(e.lift).toBeLessThan(1.03);
   });
 
+  it('with Reduce flashing on, a jump out of a dark room (a respawn) is never brighter than normal, from its first frame', () => {
+    let inside = true;
+    const { e } = eye(() => inside, true);
+    const cam = { globalPosition: { x: 0, y: 1.6, z: 0 }, getWorldMatrix: () => ({ m: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1] }) };
+    let t = 1000;
+    for (let i = 0; i < 600; i++) e.update((t += 1000 / 60), cam as never);
+    expect(e.lift).toBeGreaterThan(1.1);
+    inside = false;
+    cam.globalPosition = { x: 30, y: 1.6, z: 0 };
+    e.update((t += 1000 / 60), cam as never);
+    expect(e.lift).toBe(1);
+  });
+
   it('off: the exposure is the grade’s own', () => {
     const { e, ip } = eye(() => true);
     e.settle(camera);

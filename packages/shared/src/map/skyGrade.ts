@@ -39,11 +39,11 @@ export const SKY_GRADES: Readonly<Record<string, SkyGrade>> = {
   overcast: { saturation: -6, shadows: [210, 6], highlights: [0, 0] },
   misty: { saturation: -4, shadows: [0, 0], highlights: [40, 6] },
   snowy: { saturation: -8, shadows: [215, 6], highlights: [205, 6] },
-  sunrise: { saturation: 4, shadows: [225, 8], highlights: [38, 14] },
-  sunset: { saturation: 6, shadows: [245, 8], highlights: [30, 20] },
-  dusk: { saturation: -2, shadows: [235, 14], highlights: [18, 14] },
-  night: { saturation: -18, shadows: [225, 20], highlights: [215, 12] },
-  storm: { saturation: -24, shadows: [175, 8], highlights: [195, 8] },
+  sunrise: { saturation: 4, shadows: [225, 10], highlights: [38, 20] },
+  sunset: { saturation: 8, shadows: [245, 12], highlights: [30, 28] },
+  dusk: { saturation: -2, shadows: [235, 20], highlights: [18, 22] },
+  night: { saturation: -22, shadows: [225, 28], highlights: [215, 18] },
+  storm: { saturation: -30, shadows: [180, 12], highlights: [200, 10] },
   space: { saturation: -6, shadows: [240, 8], highlights: [0, 0] },
 };
 
