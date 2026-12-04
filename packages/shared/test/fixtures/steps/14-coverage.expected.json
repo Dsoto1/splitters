@@ -1,0 +1,48 @@
+{
+ "list": "steps-14-coverage.json",
+ "commit": "6c6a663cb",
+ "map": "test_coverage",
+ "base": "f32d425b70.json.br",
+ "steps": {
+  "$comment": "The coverage map (maps/test_coverage.json: one of every shipped piece) gets St. Jasper's step 14's new pieces, placed through MapMaker (the palette's search, a click in the 3D view, the inspector's X / Y / Level; Export), on free cells.",
+  "steps": [
+   {
+    "op": "piece",
+    "search": "gym front",
+    "pick": "setpiece:setpiece.gym_front",
+    "x": -18,
+    "y": -14,
+    "z": 0,
+    "what": "A Gym Front"
+   },
+   {
+    "op": "piece",
+    "search": "pool locker wing",
+    "pick": "setpiece:setpiece.pool_locker_wing",
+    "x": -19,
+    "y": -9,
+    "z": 0,
+    "what": "A Pool Locker Wing"
+   }
+  ]
+ },
+ "changes": {
+  "setPieces": {
+   "added": [
+    "{\"mirror\":false,\"piece\":\"setpiece.gym_front\",\"rotation\":0,\"x\":-18,\"y\":-14,\"z\":0}",
+    "{\"mirror\":false,\"piece\":\"setpiece.pool_locker_wing\",\"rotation\":0,\"x\":-19,\"y\":-9,\"z\":0}"
+   ],
+   "removed": []
+  },
+  "entities": {
+   "added": [],
+   "removed": []
+  },
+  "tiles": {
+   "added": [],
+   "removed": []
+  },
+  "terrain": [],
+  "fields": {}
+ }
+}

@@ -49,6 +49,8 @@ import {
   placementOptions,
   partInPlay,
   placeSetPieceCommand,
+  placementWithOption,
+  placementWithPart,
   replaceTilesWithSetPieceCommand,
   SET_PIECE_MATERIAL_ROLES,
   roleTakesGround,
@@ -915,18 +917,8 @@ export class SetPieceTools {
         for (const c of o.choices) sel.append(new Option(c.label, c.value, false, c.value === now[o.name]));
         const blurb = () => o.choices.find((c) => c.value === sel.value)?.blurb ?? '';
         sel.title = blurb();
-        sel.addEventListener('change', () => {
-          const options: Record<string, string> = { ...(p.overrides?.options ?? {}) };
-          // The first choice is the default: left unset, as every placement made before the option.
-          if (sel.value === o.choices[0]!.value) delete options[o.name];
-          else options[o.name] = sel.value;
-          const overrides: NonNullable<SetPiecePlacement['overrides']> = { ...(p.overrides ?? {}) };
-          if (Object.keys(options).length) overrides.options = options;
-          else delete overrides.options;
-          const { overrides: _old, ...rest } = p;
-          void _old;
-          update(`Set piece ${o.label.toLowerCase()}`, Object.keys(overrides).length ? { ...rest, overrides } : rest);
-        });
+        // The same function a step list's `option` runs headless (editor/setPieceEdit.ts placementWithOption).
+        sel.addEventListener('change', () => update(`Set piece ${o.label.toLowerCase()}`, placementWithOption(p, def, o.name, sel.value)));
         el.append(row(o.label, sel));
         const b = blurb();
         if (b) el.append(small(b));
@@ -955,16 +947,7 @@ export class SetPieceTools {
       box.type = 'checkbox';
       box.checked = !hidden.has(i);
       box.dataset.part = String(i);
-      box.addEventListener('change', () => {
-        const hide = new Set(p.overrides?.hide ?? []);
-        if (box.checked) hide.delete(i);
-        else hide.add(i);
-        const overrides = { ...(p.overrides ?? {}), hide: [...hide].sort((a, b) => a - b) };
-        if (!overrides.hide.length) delete (overrides as { hide?: number[] }).hide;
-        const { overrides: _old, ...rest } = p;
-        void _old;
-        update(box.checked ? 'Show set piece part' : 'Hide set piece part', Object.keys(overrides).length ? { ...rest, overrides } : rest);
-      });
+      box.addEventListener('change', () => update(box.checked ? 'Show set piece part' : 'Hide set piece part', placementWithPart(p, i, box.checked)));
       const lab = document.createElement('label');
       // A part only one choice of an option has: named with it, and greyed while that choice is off.
       const when = Object.entries(part.when ?? {}).map(([k, v]) => {

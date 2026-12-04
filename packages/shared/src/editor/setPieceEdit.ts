@@ -42,6 +42,38 @@ export function updateSetPieceCommand(doc: MapDocument, before: SetPiecePlacemen
   return { kind: 'updateSetPieces', before: [before], after: [after] };
 }
 
+/**
+ * A placement with one option chosen (the set piece inspector's Options): the first choice is the default, left unset
+ * as on every placement made before the option. The same placement when nothing changes.
+ */
+export function placementWithOption(p: SetPiecePlacement, def: Pick<SetPieceDefinition, 'options'>, name: string, value: string): SetPiecePlacement {
+  const o = def.options?.find((x) => x.name === name);
+  if (!o) throw new Error(`the piece has no option ${name}`);
+  if (!o.choices.some((c) => c.value === value)) throw new Error(`${o.label} has no choice ${value}`);
+  const options: Record<string, string> = { ...(p.overrides?.options ?? {}) };
+  if (value === o.choices[0]!.value) delete options[name];
+  else options[name] = value;
+  if (JSON.stringify(options) === JSON.stringify(p.overrides?.options ?? {})) return p;
+  const overrides: NonNullable<SetPiecePlacement['overrides']> = { ...(p.overrides ?? {}) };
+  if (Object.keys(options).length) overrides.options = options;
+  else delete overrides.options;
+  const { overrides: _old, ...rest } = p;
+  void _old;
+  return Object.keys(overrides).length ? { ...rest, overrides } : rest;
+}
+
+/** A placement with part `i` shown or left out (the set piece inspector's Parts ticks: this piece only). */
+export function placementWithPart(p: SetPiecePlacement, i: number, shown: boolean): SetPiecePlacement {
+  const hide = new Set(p.overrides?.hide ?? []);
+  if (shown) hide.delete(i);
+  else hide.add(i);
+  const overrides = { ...(p.overrides ?? {}), hide: [...hide].sort((a, b) => a - b) };
+  if (!overrides.hide.length) delete (overrides as { hide?: number[] }).hide;
+  const { overrides: _old, ...rest } = p;
+  void _old;
+  return Object.keys(overrides).length ? { ...rest, overrides } : rest;
+}
+
 const placementOf = (doc: MapDocument, id: string): SetPiecePlacement | undefined => doc.setPieces?.find((p) => p.id === id);
 
 /** Move a placement by whole cells and levels. */
