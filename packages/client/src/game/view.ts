@@ -3,7 +3,6 @@
 import { currentCap, heldQuality, installDeviceBudget } from './deviceBudget.ts';
 import { BreakWallVisuals } from './breakWallVisuals.ts';
 import { IndoorFill } from './indoorFill.ts';
-import { EyeAdaptation, eyeFor } from './eyeAdaptation.ts';
 import { probeRoom, type RoomShape } from '../audio/roomEcho.ts';
 import '@babylonjs/core/Culling/ray';
 import type { PerfCounter } from '@babylonjs/core/Misc/perfCounter';
@@ -150,6 +149,7 @@ import { createStarFlash, kickFlash } from './muzzleVisuals.ts';
 import { MuzzleFlashRig, loadMuzzleFlashes, muzzleEffectFor } from './muzzleFlash.ts';
 import { landStyle } from './projectileLand.ts';
 import { BLAST_FADE_IN, SAFE_MUZZLE, blastSize, blastStrength, ease, indicator, reduceFlashing } from './reduceFlashing.ts';
+import { EyeAdaptation, eyeFor } from './eyeAdaptation.ts';
 import { bodyGlowColor, bodyGlowScale, easePhantom, phantomShown } from './powerupGlow.ts';
 import { addKick, kickAt, type HitKick } from './hitKick.ts';
 import { shakeScale } from './combatPrefs.ts';
@@ -5944,8 +5944,6 @@ export class GameView {
 
   /** Rooms without lamp light (phones on Low): see render. */
   indoorFill: IndoorFill | null = null;
-  /** Eye adaptation (eyeAdaptation.ts; tests and the pictures read it): see render. */
-  eye: EyeAdaptation | null = null;
 
   render(): void {
     const now = performance.now();
@@ -5960,8 +5958,6 @@ export class GameView {
       });
       this.indoorFill.update(now);
     }
-    // Eye adaptation (eyeAdaptation.ts): the exposure eases toward how bright the view is.
-    if (cam && this.physics) (this.eye ??= eyeFor(this.scene.imageProcessingConfiguration, () => this.physics, () => ({ cycle: this.dayCycle, backdrop: this.backdropVisuals }), this.atmosphere.quality)).update(now, cam);
     this.effects = this.effects.filter((fx) => {
       const f = (now - fx.born) / fx.ttl;
       if (f >= 1) {
@@ -5972,6 +5968,8 @@ export class GameView {
       fx.update?.(f);
       return true;
     });
+    // Eye adaptation (eyeAdaptation.ts): the exposure eases toward how bright the view is.
+    if (cam && this.physics) (this.eye ??= eyeFor(this.scene.imageProcessingConfiguration, () => this.physics, () => ({ cycle: this.dayCycle, backdrop: this.backdropVisuals }), this.atmosphere.quality)).update(now, cam);
     try {
       this.scene.render();
     } catch (e) {
@@ -5990,6 +5988,8 @@ export class GameView {
   private dayCycleSetup: { start: number; minutes: number } | null = null;
   /** The day cycle at work (dayCycleView.ts), once the map is built under one. */
   dayCycle: DayCycleView | null = null;
+  /** Eye adaptation (eyeAdaptation.ts; tests and the pictures read it): see render. */
+  eye: EyeAdaptation | null = null;
   /** The backdrop of the map built last (the day cycle moves its sky). */
   backdropVisuals: BackdropVisuals | null = null;
 
