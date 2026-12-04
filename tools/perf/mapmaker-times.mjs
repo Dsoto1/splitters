@@ -11,19 +11,26 @@
 //   TIMES_MAX_EDIT_MS / TIMES_MAX_TEST_MS  the CI gates (`pnpm perf:mapmaker`): fail when the Build tool edit's refresh
 //                        (median) or Test's match ready takes longer. The edits are timed with the navigation check
 //                        held (as during a Test), so a Recast build on the other cores isn't timed with them.
+//   TIMES_USUAL_BENCH_MS  the runner-speed baseline's usual time on the machine the gates are set for (CI's runner):
+//                        the gates grow by how much slower this machine measures (runnerSpeed.mjs, timed in a blank
+//                        page before and after), never shrink, at most TIMES_SPEED_CAP (default 1.5) times. Unset: the
+//                        gates as given (the baseline is still measured and printed).
 //
 // The last line is `MAPMAKER_TIMES map=… edit_ms=… edit_setmap_ms=… move_ms=… build_room_ms=… build_edit_ms=… build_edit_refresh_ms=… test_ready_ms=… test_loading_gone_ms=…
-// nav_check_ms=… browser_peak_mb=… browser_after_check_mb=…`. Software rendering here: the times are this machine's, compare runs on one machine.
+// nav_check_ms=… bench_ms=…/… gate_scale=… browser_peak_mb=… browser_after_check_mb=…`. Software rendering here: the times are this machine's, compare runs on one machine.
 import { spawn } from 'node:child_process';
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { chromium } from 'playwright';
+import { measureRunnerSpeed, scaledBudget, speedScale } from './runnerSpeed.mjs';
 
 const PORT = process.env.TIMES_PORT ?? '4291';
 const CLIENT = process.env.TIMES_URL ?? `http://127.0.0.1:${PORT}`;
 const MAP = process.argv[2] ?? "St. Jasper's Military Academy";
 const ROUNDS = Number(process.env.TIMES_ROUNDS ?? 3);
 const QUERY = process.env.TIMES_QUERY ?? '';
+const USUAL_BENCH_MS = Number(process.env.TIMES_USUAL_BENCH_MS ?? 0);
+const SPEED_CAP = Number(process.env.TIMES_SPEED_CAP ?? 1.5);
 
 const server = process.env.TIMES_URL ? { pid: 0 } : spawn('pnpm', ['--filter', '@tiletrigger/client', 'exec', 'vite', 'preview', '--host', '127.0.0.1', '--port', PORT, '--strictPort'], { stdio: 'ignore', detached: true });
 const stop = () => {
@@ -96,6 +103,8 @@ try {
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'], ...(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {}) });
   // (The browser is started under this process: everything below it but this process and the preview server.)
   const pid = process.pid;
+  // This machine's speed now (a slow runner is slow at all of it): timed before MapMaker opens and again after Test.
+  const bench = await measureRunnerSpeed(browser);
   const own = () => (treeMB(process.pid) ?? 0) - (process.env.TIMES_URL ? 0 : treeMB(server.pid) ?? 0) - Math.round(process.memoryUsage().rss / 1048576);
   const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
   const page = await context.newPage();
@@ -240,22 +249,26 @@ try {
   const start = await page.evaluate((t0) => ({ readyMs: Math.round(window.__testStartMs), loadingGoneMs: Math.round(window.__startFrames.loadingOff - t0) }), t0);
   console.log(`  Test start: match ready ${start.readyMs} ms, loading screen gone ${start.loadingGoneMs} ms`);
   for (const line of said.filter((t) => /nav|TEST|ready|took|ms/i.test(t)).slice(0, 20)) console.log(`    ${line.slice(0, 200)}`);
+  await context.close();
+  bench.push(...(await measureRunnerSpeed(browser)));
+  const scale = speedScale(bench, USUAL_BENCH_MS, SPEED_CAP);
+  console.log(`  runner speed: the baseline in ${bench.join(', ')} ms${USUAL_BENCH_MS ? ` (usually ${USUAL_BENCH_MS}): gates ×${scale.toFixed(2)}` : ' (gates as given)'}`);
   await browser.close();
 
-  const out = { map: MAP, openMs, navCheckMs: navMs, navBuild: build, browserPeakMB: peak, browserAfterCheckMB: settled, heapMB: { afterCheck: heapAfterCheck, beforeEdits: heapBeforeEdits, afterEdits: heapAfterEdits }, wallEdit, moveEdit, roomEdit, openingEdit, testStart: start };
+  const out = { map: MAP, benchMs: bench, gateScale: scale, openMs, navCheckMs: navMs, navBuild: build, browserPeakMB: peak, browserAfterCheckMB: settled, heapMB: { afterCheck: heapAfterCheck, beforeEdits: heapBeforeEdits, afterEdits: heapAfterEdits }, wallEdit, moveEdit, roomEdit, openingEdit, testStart: start };
   if (process.env.TIMES_JSON) writeFileSync(process.env.TIMES_JSON, JSON.stringify(out, null, 1));
   // The CI gates (MapMaker phase 1, `pnpm perf:mapmaker`): a Build tool edit on the map (an opening on a building: the
   // one building derived again and the editor's refresh after it, the median of the rounds) and Test's match ready.
   const fails = [];
-  const maxEdit = Number(process.env.TIMES_MAX_EDIT_MS ?? 0);
+  const maxEdit = scaledBudget(Number(process.env.TIMES_MAX_EDIT_MS ?? 0), scale);
   if (maxEdit && !(openingEdit && openingEdit.refreshMs <= maxEdit)) fails.push(`a Build tool edit took ${openingEdit?.refreshMs ?? '(not measured)'} ms (at most ${maxEdit})`);
-  const maxTest = Number(process.env.TIMES_MAX_TEST_MS ?? 0);
+  const maxTest = scaledBudget(Number(process.env.TIMES_MAX_TEST_MS ?? 0), scale);
   if (maxTest && !(start.readyMs <= maxTest)) fails.push(`Test was ready in ${start.readyMs} ms (at most ${maxTest})`);
   if (fails.length) {
     console.log(`MAPMAKER_TIMES_FAILED ${fails.join('; ')}`);
     process.exitCode = 1;
   } else if (maxEdit || maxTest) console.log(`MAPMAKER_TIMES_OK edit within ${maxEdit || '-'} ms, Test within ${maxTest || '-'} ms`);
-  console.log(`MAPMAKER_TIMES map=${JSON.stringify(MAP)} edit_ms=${wallEdit.refreshMs} edit_setmap_ms=${wallEdit.setMapMs} move_ms=${moveEdit.refreshMs} build_room_ms=${roomEdit?.wallMs ?? 'na'} build_edit_ms=${openingEdit?.wallMs ?? 'na'} build_edit_refresh_ms=${openingEdit?.refreshMs ?? 'na'} test_ready_ms=${start.readyMs} test_loading_gone_ms=${start.loadingGoneMs} nav_check_ms=${navMs} browser_peak_mb=${peak} browser_after_check_mb=${settled}`);
+  console.log(`MAPMAKER_TIMES map=${JSON.stringify(MAP)} edit_ms=${wallEdit.refreshMs} edit_setmap_ms=${wallEdit.setMapMs} move_ms=${moveEdit.refreshMs} build_room_ms=${roomEdit?.wallMs ?? 'na'} build_edit_ms=${openingEdit?.wallMs ?? 'na'} build_edit_refresh_ms=${openingEdit?.refreshMs ?? 'na'} test_ready_ms=${start.readyMs} test_loading_gone_ms=${start.loadingGoneMs} nav_check_ms=${navMs} bench_ms=${bench.join('/')} gate_scale=${scale.toFixed(2)} browser_peak_mb=${peak} browser_after_check_mb=${settled}`);
 } finally {
   stop();
 }
