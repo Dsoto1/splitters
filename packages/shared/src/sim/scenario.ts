@@ -501,6 +501,20 @@ export class Scenario {
     }
   }
 
+  /** Every physics barrel whole again where it was placed (the flicker check's `barrels` moment, before each recording). */
+  resetBarrels(): void {
+    for (const b of this.barrels.list) {
+      const d = this.destructibles.get(b.i);
+      if (!d) continue;
+      d.alive = true;
+      d.health = d.max;
+      d.b = breakableOf(this.map.entities[b.i]!, undefined, !!this.map.metadata.destruction)!;
+      this.bodies.setSolid(b.i, true);
+    }
+    this.barrels.reset();
+    this.bodies.commit();
+  }
+
   /** Crumbling floors and trapdoors give way when stood on; broken blocks come back when nobody is in the way. */
   private stepBlocks(tick: number): void {
     let actors: readonly { slot: number; alive: boolean; pos: Vec3 }[] | null = null;

@@ -14504,7 +14504,7 @@ const flashingFlow = (part) => async (browser) => {
 const FLASHING_PARTS = {
   flashing: { night: ['arc', 'fence', 'blast', 'cookoff', 'pairtp'] },
   flashing2: { night: ['muzzle', 'pair', 'jackpot', 'fight', 'rankup', 'glint'] },
-  flashing3: { night: ['rain', 'snow', 'loot', 'fixtures', 'status', 'bolts'] },
+  flashing3: { night: ['rain', 'snow', 'loot', 'fixtures', 'status', 'bolts', 'barrels'] },
   flashing4: { night: ['blood', 'alarm'], day: ['lowhealth', 'scope', 'frozen', 'shelffade'] },
   flashing5: { day: ['shelves', 'tunnel', 'lootlight', 'hitkick', 'powerups', 'inside', 'dusk'] },
 };
@@ -15108,6 +15108,8 @@ async function flashingScene(browser, scene, names) {
       { id: 'gate_a', kind: 'portal', position: [32.6, 0, 5.2], yaw: Math.PI, size: [2.4, 3.2], pair: 'flick', startEnabled: true, color: '#3aa8ff' },
       { id: 'gate_b', kind: 'portal', position: [32.6, 0, 14], yaw: 0, size: [2.4, 3.2], pair: 'flick', startEnabled: true, color: '#3aa8ff' },
       { id: 'lift_pad', kind: 'pad', position: [29.4, 0, 4.4], yaw: 0, power: 14, push: 6 },
+      // Three physics barrels out in the dark (the `barrels` moment: one thrown, it bursts where it lands and sets off the others).
+      ...[['barrel', -12, 11], ['barrel', -10.4, 12.2], ['gas', -13.4, 12.4]].map(([model, x, z], i) => ({ id: `flick_barrel_${i}`, kind: 'destructible', model, position: [x, 0, z], yaw: 0, health: null, explosiveOnly: false })),
       ...[['weapon_rifle', -25.3, -24], ['health_small', -24.4, -24.7], ['armor_small', -23.5, -24], ['ammo', -24.4, -23.2], ['weapon_shotgun', -26.2, -23], ['health_large', -22.6, -23]].map(([item, x, z], i) => ({ id: `glow_pickup_${i}`, kind: 'pickup', item: `core.${item}`, position: [x, 0, z], respawnSeconds: null })),
     ];
     const before = ed.doc.backdrop ?? null;
@@ -15116,7 +15118,7 @@ async function flashingScene(browser, scene, names) {
     return { ok, entities: ed.doc.entities.length, sky: ed.doc.backdrop?.sky };
   });
   if (scene) check(scene.made(made), `MapMaker makes ${scene.what} (${JSON.stringify(made)})`);
-  else check(made.ok && made.sky === 'night', `MapMaker makes the check's night scene: two dark rooms (one with a red alarm light blinking 4 times a second), an Arc Turret, an electric fence, six pickups, a pair of portals and a jump pad (${JSON.stringify(made)})`);
+  else check(made.ok && made.sky === 'night', `MapMaker makes the check's night scene: two dark rooms (one with a red alarm light blinking 4 times a second), an Arc Turret, an electric fence, six pickups, a pair of portals, a jump pad and three physics barrels (${JSON.stringify(made)})`);
   await page.keyboard.press('F5');
   const playing = await page.waitForFunction(() => window.__cs?.local && window.__testStartMs, null, { timeout: T(60000) }).then(() => true, () => false);
   check(playing, 'the scene plays (MapMaker TEST)');
@@ -15248,6 +15250,27 @@ async function flashingScene(browser, scene, names) {
       look: aim([0, 0, 8], [0, 0.5, 13]),
       bots: [],
       at: { 6: () => blast([-1.2, 0.3, 11.5]), 14: () => blast([1, 0.3, 12.5]), 22: () => blast([0, 0.3, 11]), 30: () => blast([-0.4, 0.3, 13]) },
+    },
+    {
+      // Physics barrels (sim/barrels.ts): one thrown up 5 m in front of you lands, its fuse burns half a second, and it
+      // bursts and sets off the barrel and gas cylinder beside it (three explosions in a few frames).
+      name: 'barrels',
+      label: 'a physics barrel thrown 5 m in front of the camera, bursting where it lands and setting off the two beside it',
+      weapon: 'core.arc_caster',
+      me: [-12, 0, 6],
+      look: aim([-12, 0, 6], [-12, 0.6, 11.5]),
+      bots: [],
+      before: () => sim(page, (m) => m.scenario.resetBarrels()),
+      at: {
+        4: () =>
+          sim(page, (m) => {
+            const b = m.scenario.barrels.list.find((x) => m.scenario.map.entities[x.i].id === 'flick_barrel_0');
+            m.scenario.barrels.push(b.i, { x: 0.3, y: 5, z: 0.6 }, null, null, true);
+          }),
+      },
+      seen: () => sim(page, (m) => m.scenario.barrels.list.filter((b) => b.alive).length),
+      // All three gone by the end of the 2 s recording.
+      sees: (_on, left) => left === 0,
     },
     {
       // An ammo box cooking off (sim/resupply.ts COOK_OFF): a full one destroyed 3.5 m in front, its round of small

@@ -281,7 +281,7 @@ import { WeatherAudio } from './weatherAudio.ts';
 import { ActiveSounds, AmbienceBed, ENGINE_SOUNDS, EngineSounds } from './loopAudio.ts';
 import { ListenerRoom, ROOM, RoomCache } from '../audio/roomEcho.ts';
 import { footstepSoundId, impactSoundId, impactStyle, rangeEffects } from './fxMap.ts';
-import { ScenarioState } from './scenarioState.ts';
+import { ScenarioState, type BarrelPose } from './scenarioState.ts';
 import { VISUAL_EVENTS } from './snapshotMerge.ts';
 import type { Transport } from './transport.ts';
 import { BODIES_PREF_KEY, DEFAULT_FOV, GameView, slotColor } from './view.ts';
@@ -532,6 +532,8 @@ export class GameSession {
   private fxWatch: GameplayFxWatch | null = null;
   private map: MapDocument | null = null;
   private scenario: ScenarioState | null = null;
+  /** Physics barrels as drawn this frame (reused: ScenarioState.barrelPoses). */
+  private readonly barrelPoses = new Map<number, BarrelPose>();
   /** When each objective last changed state, for fading out finished ones on the HUD. */
   private objectiveChanged = new Map<number, number>();
   private phase: MatchPhase = 'playing';
@@ -3092,6 +3094,8 @@ export class GameSession {
         }
         // Door and crate colliders first, so reconciliation replays against the same world as the server.
         this.scenario?.apply(msg.sc);
+        // Physics barrels moved off their place (sim/barrels.ts): their colliders too, and their poses to draw.
+        this.scenario?.applyBarrels(msg.bp, msg.tick);
         const me = msg.players.find((p) => p.s === this.slot);
         if (me && this.local) {
           if (!me.alive && this.local.alive && this.classesOn) this.input.classMenu = true;
@@ -3424,7 +3428,8 @@ export class GameSession {
               const spec = DESTRUCTIBLE_SPECS[e.model];
               const h = spec.half;
               const colors: Record<string, string> = { crate: '#8a5d33', barrel: '#9c2f22', glass: '#bfe6f5', boards: '#7a5430', gas: '#d8d8d0', generator: '#5a6066' };
-              this.view.debris({ x: e.position[0], y: e.position[1] + (spec.lift ?? 0) + h.y, z: e.position[2] }, colors[e.model] ?? '#8d8c86', Math.max(h.x, h.y));
+              // (A physics barrel's where it last was.)
+              this.view.debris(this.scenario?.barrelAt(ev.i) ?? { x: e.position[0], y: e.position[1] + (spec.lift ?? 0) + h.y, z: e.position[2] }, colors[e.model] ?? '#8d8c86', Math.max(h.x, h.y));
             } else if (e?.kind === 'prop') {
               const def = getProp(e.model);
               this.view.breakProp(ev.i);
@@ -4956,6 +4961,8 @@ export class GameSession {
     }
     if (this.scenario) {
       this.view.scenario.apply(this.scenario.entities);
+      // Physics barrels drawn on the remote players' clock (between snapshots, as everyone else is).
+      if (this.scenario.barrelVersion) this.view.scenario.applyBarrels(this.scenario.barrelPoses(this.interp.renderTick(), this.barrelPoses));
       // Platforms are drawn where you are in time (your predicted tick), so what you stand on stays under your feet.
       if (this.scenario.movers.defs.length && this.local) {
         const tick = this.local.predTick - 1 + this.acc / TICK_DT;

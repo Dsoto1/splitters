@@ -17,6 +17,7 @@ import {
   coreMaterials,
   DESTRUCTIBLE_MODELS,
   DESTRUCTIBLE_SPECS,
+  PHYSICAL_MODELS,
   DOOR_STYLE_LABELS,
   blockTakesDoorways,
   fitDoor,
@@ -289,6 +290,11 @@ export class EntityInspector {
         number('Health', e.health ?? spec.health, 10, (v) => ({ health: v === spec.health ? null : clamp(v, 1, 5000) }));
         toggle('Explosives only', e.explosiveOnly, (v) => ({ explosiveOnly: v }));
         if (spec.blast) el.append(small('Explodes when destroyed.'));
+        // Physics barrels (sim/barrels.ts): on unless switched off here.
+        if (PHYSICAL_MODELS.has(e.model)) {
+          toggle('Physical', e.physical !== false, (v) => ({ physical: v }));
+          el.append(small(e.physical !== false ? 'Pushed by players, vehicles, shots and blasts; tips, rolls and goes off on a hard knock.' : 'Stays where it is placed.'));
+        }
         break;
       }
       case 'block': {

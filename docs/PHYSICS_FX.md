@@ -107,6 +107,32 @@ Every hit on a player or bot plays a fleshy impact at the victim:
 One body hit per victim per shot, so a shotgun blast is one meaty thump, not
 eight. All recordings are CC0; credits are in each `assets-src/freesound-*/License.txt`.
 
+## Physics barrels
+
+Unlike everything above, these are **in the match**: the host moves them and everyone sees them in the same place
+(`packages/shared/src/sim/barrels.ts`, `scenario.ts`; tests `packages/shared/test/barrels.test.ts`).
+
+- **Which:** MapMaker's explosive barrel and gas cylinder, unless the inspector's **Physical** switch is off for that
+  placement (`physical: false` in the map; absent means on). Nothing else moves yet (crates may follow).
+- **At rest** a barrel is a fixed cylinder in the host's Rapier world (group `LOOSE`: shots, bots' shots and players
+  walking hit it; sight lines, wheels and drops don't), so a map full of them costs nothing until one moves.
+- **Woken** by a player walking into it (it's pushed at about his speed, never faster than 7.5 m/s), a vehicle driving
+  into it (kicked ahead with a lift, "thrown" above 6 m/s), a blast it's in reach of (thrown up and out, 14 m/s at
+  the centre down to 4 at the edge), a bullet (a small nudge at the hit, with spin from the lever arm), or something it stood on
+  breaking. It then becomes a dynamic round-edged cylinder (barrel 70 kg, gas 35 kg, friction 0.6, a little bounce)
+  stepped on its own, with gravity, against the level, the other barrels and nearby players; it tips, rolls downhill
+  and goes back to sleep after half a second slower than 0.15 m/s.
+- **A hard hit lights a fuse:** a jolt of 11 m/s in one step (a long fall, a crash), or 4 m/s if it was thrown (by a
+  blast or a fast vehicle), so a thrown barrel bursts where it lands. Fuse: 0.5 s barrel, 0.35 s gas. A lit fuse
+  draws a small torch flame on top (steady with Reduce flashing on). Shot to zero health it goes off at once, as
+  before; chains and the 4.5 m blast are unchanged. One that falls 150 m below where it was placed goes off.
+- **Cap:** 24 awake at once; past that the slowest awake one sleeps where it is (the host warns once).
+- **Network:** snapshots carry `bp` rows only for barrels that have moved or are lit (docs/MULTIPLAYER_PROTOCOL.md,
+  section 35). Clients interpolate them at the render tick like players, and their prediction collider follows.
+- **Bots:** a moved barrel is an obstacle they walk round (the same path as melting ice), its old spot on the navmesh
+  is free again, and a lit one is a 5 m hazard they leave.
+- **Flicker check:** the `barrels` moment in `flashing3` throws one into two others.
+
 ## Props on slopes
 
 Props no longer float on hillsides:

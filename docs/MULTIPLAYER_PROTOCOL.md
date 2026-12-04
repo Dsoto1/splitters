@@ -999,3 +999,15 @@ client ignores. **`SNAPSHOT_BINARY_VERSION` 7 → 8** (the binary player record'
 The host decides all wear. `sb` (section 32) is now also an optional key in the deltas (it was missing there, so a
 raised shield's change reached receivers only in full entries).
 
+## 35. Physics barrels (December 2026)
+
+docs/PHYSICS_FX.md, "Physics barrels". **`PROTOCOL_VERSION` stays 5**: an optional addition an older client ignores.
+**`SNAPSHOT_BINARY_VERSION` 8 → 9** (a new row key, `bp`).
+
+| Field | Where | |
+|---|---|---|
+| `bp: [i, x, y, z, qx, qy, qz, qw, f][]` | `Snapshot` | One row per physics barrel that has left where it was placed or has a lit fuse: `i` its map entity index, `x y z` centre in cm, `qx..qw` its rotation ×1000, `f` flags (1: fuse lit). A barrel missing from the list is at its placed pose (or gone, as `sc` says). In the deltas a repeatable list (sent whole when it changes); in the binary snapshot rows of 9 numbers |
+
+The host decides every barrel; receivers buffer the last few rows of each and draw them at the render tick, and move
+their prediction collider to the newest. An older client draws barrels where they were placed (their explosions still
+arrive as events, in the right place).

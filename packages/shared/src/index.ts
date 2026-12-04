@@ -90,6 +90,7 @@ export * from './sim/powerupRules.ts';
 export * from './sim/matchSetup.ts';
 export * from './sim/setupVariants.ts';
 export * from './sim/scenarioDefs.ts';
+export * from './sim/barrels.ts';
 export * from './sim/glass.ts';
 export * from './sim/breakWalls.ts';
 export * from './sim/scenario.ts';

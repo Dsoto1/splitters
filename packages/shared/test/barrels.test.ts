@@ -164,6 +164,14 @@ describe('physics barrels (sim/barrels.ts)', () => {
     step(TICK_RATE * 2);
     expect(c.alive).toBe(false);
     expect(blasts(events).map((e) => (e as { i: number }).i)).toContain(c.i);
+    // resetBarrels (the flicker check's moment) puts all three back whole and solid where placed.
+    match.scenario.resetBarrels();
+    for (const x of [a, b, c]) {
+      expect(x.alive).toBe(true);
+      expect(x.moved).toBe(false);
+      expect(x.proxy.isEnabled()).toBe(true);
+    }
+    expect(match.snapshot([]).bp).toBeUndefined();
   });
 
   it('a vehicle running into one throws it, and it goes off where it lands', () => {

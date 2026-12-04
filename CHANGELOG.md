@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- **Explosive barrels and gas cylinders tip, roll and blow on a hard hit:** walk, drive, shoot or blast them and they move, roll downhill and settle, the same for everyone; a hard knock lights a short fuse, so a barrel thrown by a blast bursts where it lands. MapMaker's inspector can keep one fixed (Physical off).
 - **MapMaker's plain tiles are parts presets now:** the Corner, T-Junction, Clear and Windowed Corridors and the Platform with a railing moved from Tiles to the Parts tab's Presets; a click places one as a building of parts you can change with the Build tool.
 - **The bay inspector opens in Tile View:** select a building and press Bay inspector… (or Enter) to pick a storey and a bay on its plan and set each side: a wall, no wall, a door or a window.
 - **MapMaker's tour teaches the Build tool:** draw a room, give it a door, then a spawn, a pickup and a test.
