@@ -151,6 +151,7 @@ import { createStarFlash, kickFlash } from './muzzleVisuals.ts';
 import { MuzzleFlashRig, loadMuzzleFlashes, muzzleEffectFor } from './muzzleFlash.ts';
 import { landStyle } from './projectileLand.ts';
 import { BLAST_FADE_IN, SAFE_MUZZLE, blastSize, blastStrength, ease, indicator, reduceFlashing } from './reduceFlashing.ts';
+import { EyeAdaptation, eyeFor } from './eyeAdaptation.ts';
 import { bodyGlowColor, bodyGlowScale, easePhantom, phantomShown } from './powerupGlow.ts';
 import { addKick, kickAt, type HitKick } from './hitKick.ts';
 import { shakeScale } from './combatPrefs.ts';
@@ -951,6 +952,8 @@ export class GameView {
     const lookDoc = cycle ? { ...doc, timeOfDay: cycle.start } : doc;
     this.dayCycle?.dispose();
     this.dayCycle = null;
+    this.eye?.dispose();
+    this.eye = null;
     const backdropVisuals = new BackdropVisuals(this.scene, styler, this.models);
     backdropVisuals.cycling = !!cycle;
     this.backdropVisuals = backdropVisuals;
@@ -5988,6 +5991,8 @@ export class GameView {
       fx.update?.(f);
       return true;
     });
+    // Eye adaptation (eyeAdaptation.ts): the exposure eases toward how bright the view is.
+    if (cam && this.physics) (this.eye ??= eyeFor(this.scene.imageProcessingConfiguration, () => this.physics, () => ({ cycle: this.dayCycle, backdrop: this.backdropVisuals }), this.atmosphere.quality)).update(now, cam);
     try {
       this.scene.render();
     } catch (e) {
@@ -6006,6 +6011,8 @@ export class GameView {
   private dayCycleSetup: { start: number; minutes: number } | null = null;
   /** The day cycle at work (dayCycleView.ts), once the map is built under one. */
   dayCycle: DayCycleView | null = null;
+  /** Eye adaptation (eyeAdaptation.ts; tests and the pictures read it): see render. */
+  eye: EyeAdaptation | null = null;
   /** The backdrop of the map built last (the day cycle moves its sky). */
   backdropVisuals: BackdropVisuals | null = null;
 

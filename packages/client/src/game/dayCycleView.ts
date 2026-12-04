@@ -245,7 +245,7 @@ export class DayCycleView {
     if (lift === this.liftShown || (lift !== 0 && Math.abs(lift - this.liftShown) < 1e-4)) return;
     this.liftShown = lift;
     const ip = this.parts.scene.imageProcessingConfiguration;
-    setExposureQuietly(ip, WORLD_GRADE.exposure * (1 + lift));
+    setWorldExposure(ip, 'night', 1 + lift);
     const c = ip.colorCurves;
     if (c) {
       // A cool green-blue cast, as night eyes see: the curves' hue at 160°, its density with the lift.
@@ -258,7 +258,7 @@ export class DayCycleView {
     this.parts.holdShadows?.(false);
     const ip = this.parts.scene.imageProcessingConfiguration;
     if (this.liftShown > 0) {
-      ip.exposure = WORLD_GRADE.exposure;
+      setWorldExposure(ip, 'night', 1);
       if (ip.colorCurves) ip.colorCurves.globalDensity = 0;
     }
   }
@@ -279,6 +279,18 @@ export function setExposureQuietly(ip: { exposure: number }, value: number): voi
   const raw = ip as { exposure: number; _exposure?: number };
   if (typeof raw._exposure === 'number' && ip.exposure !== 1 && value !== 1) raw._exposure = value;
   else ip.exposure = value;
+}
+
+/** The world exposure's lifts: night sight's ('night', above) and the eye's (eyeAdaptation.ts), × WORLD_GRADE.exposure. */
+const EXPOSURE_PARTS = new WeakMap<object, { night: number; eye: number }>();
+
+/** One lift on the world's exposure, the other kept: the exposure is WORLD_GRADE's × both, written quietly. */
+export function setWorldExposure(ip: { exposure: number }, part: 'night' | 'eye', lift: number): void {
+  let parts = EXPOSURE_PARTS.get(ip);
+  if (!parts) EXPOSURE_PARTS.set(ip, (parts = { night: 1, eye: 1 }));
+  parts[part] = lift;
+  // (Never 1 either way, so the EXPOSURE define holds and only its uniform changes: no material made dirty.)
+  setExposureQuietly(ip, WORLD_GRADE.exposure * parts.night * parts.eye);
 }
 
 /** Hours from `from` to `to` the short way round midnight (-12 to 12). */
