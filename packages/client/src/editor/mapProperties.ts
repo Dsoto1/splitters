@@ -270,6 +270,7 @@ export class MapProperties {
     };
     el.append(
       row('Sky', select('ed-bd-sky', SKY_IDS.map((id) => [id, SKIES.get(id)?.name ?? id] as const), b.sky, (v) => patch({ sky: v as SkyId }))),
+      skyGradeNote(b.sky),
       row('Scenery', select('ed-bd-scenery', SCENERY_IDS.map((id) => [id, SCENERY_LABELS[id]] as const), b.scenery, (v) => patch({ scenery: v as SceneryId }))),
       row(
         'Ground beyond',
@@ -728,4 +729,27 @@ export class MapProperties {
     testRow.title = 'A map for the automated tests: hidden from the map lists, templates, rotations and the host picker';
     el.append(testRow);
   }
+}
+
+/** What each sky's grade does (shared map/skyGrade.ts SKY_GRADES), in words. */
+const SKY_GRADE_NOTES: Readonly<Record<string, string>> = {
+  overcast: 'a little grey, cool shade',
+  misty: 'soft, faintly warm light',
+  snowy: 'cool and pale',
+  sunrise: 'warm light, cool shade',
+  sunset: 'warm, golden light',
+  dusk: 'warm light, blue shade',
+  night: 'cold and muted',
+  storm: 'grey and cold',
+  space: 'muted, blue shade',
+};
+
+/** Under the Sky choice: the colour grade that sky gives the world (shared map/skyGrade.ts; with a time of day it blends). */
+function skyGradeNote(sky: string): HTMLElement {
+  const note = document.createElement('div');
+  note.className = 'ed-note';
+  note.id = 'ed-bd-grade';
+  note.textContent = `Colour grade: ${SKY_GRADE_NOTES[sky] ?? 'neutral'}`;
+  note.title = "Each sky tints the world's colours a little (warm dusk, cold night, grey storm). With a time of day or a day cycle the grade blends between the skies as the light does. The view shows it.";
+  return note;
 }

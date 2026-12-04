@@ -11,7 +11,8 @@ import type { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import type { HemisphericLight } from '@babylonjs/core/Lights/hemisphericLight';
 import type { DirectionalLight } from '@babylonjs/core/Lights/directionalLight';
 import '@babylonjs/core/Meshes/thinInstanceMesh';
-import { CORE_THEMES, PROP_FENCES, SKIES, mapTimeOfDay, presetDirection, sunAt, borderStyleAt, worldBoxBounds, coastHeightAt, coastSides, pathsExtent, resolveBackdrop, vertexY, backdropGroundSurface, TERRAIN_SURFACES, type Backdrop, type MapDocument, type PropEntity, type SceneryId, type SkyDefinition, type SunState, type WorldBox } from '@tiletrigger/shared';
+import { gradeAt, gradeOf, CORE_THEMES, PROP_FENCES, SKIES, mapTimeOfDay, presetDirection, sunAt, borderStyleAt, worldBoxBounds, coastHeightAt, coastSides, pathsExtent, resolveBackdrop, vertexY, backdropGroundSurface, TERRAIN_SURFACES, type Backdrop, type MapDocument, type PropEntity, type SceneryId, type SkyDefinition, type SunState, type WorldBox } from '@tiletrigger/shared';
+import { applySkyGrade } from './skyGradeView.ts';
 import type { ModelLibrary } from './content/models.ts';
 import { createPropNode } from './game/propVisuals.ts';
 import { EnvScatter, type EnvCopy } from './environment/envScatter.ts';
@@ -113,6 +114,8 @@ export class BackdropVisuals {
     this.revision++;
     const horizon = Color3.FromHexString(sky.horizon);
     this.applyLighting(sky, direction ?? (sun ? sun.direction : presetDirection(sky)));
+    // The sky's own grade (shared map/skyGrade.ts), blended with the time of day as the light is.
+    applySkyGrade(this.scene, sun ? gradeAt(sun.hours, backdrop.sky) : gradeOf(sky.id));
     this.scene.clearColor = new Color4(horizon.r * dim, horizon.g * dim, horizon.b * dim, 1);
     if (this.cycling && sun) {
       this.cycleSky(sun, dim);
