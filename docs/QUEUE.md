@@ -71,6 +71,7 @@ Everything else keeps its place below these.
 
 ## Ready to land
 (`branch · green sha · run`; the next train takes them all in this order)
+- `wip/small-20261204` · 8d38780f0 · [47292220504](https://github.com/Dsoto1/splitters/actions/runs/47292220504) (night sight cue and icon, smooth small corrections, the prop trimesh check: not built)
 
 
 (Landed today and earlier: see "Done (last week)".)
