@@ -71,6 +71,7 @@ Everything else keeps its place below these.
 
 ## Ready to land
 (`branch · green sha · run`; the next train takes them all in this order)
+- `wip/shelffade-flake` · 4507095bc · [run 47375207487](https://github.com/Dsoto1/splitters/actions/runs/47375207487) (helper of lane B's lead: the `flashing4` moment `shelffade` root-caused and fixed in the test; full suite, attempt 1, no retries)
 
 (Landed today and earlier: see "Done (last week)".)
 

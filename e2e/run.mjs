@@ -14548,9 +14548,26 @@ const FLASHING_DAY = {
      * from 50 m to 19, 12 and 6 m of the row and out again, the view at each spot on the way
      * in and on the way out must be the same picture (nothing visible changes in the near range; the day cycle held,
      * the gun in your hands left out); they are saved (prop-fade-stills-<on|off>.png: the way in above, out below).
+     *
+     * You walk on the ground (`floor`: the new map's ground is 0.15 m under y = 0, measured below). Held at y = 0 you
+     * hung over it, fell a tick or two between the pins, and each snapshot set you back up a few centimetres; since small
+     * corrections are drawn eased (game/prediction.ts SMOOTH_MIN_M) the camera then sat 0-18 cm low by an amount that
+     * hung on the phase of the match's ticks against the frames (set in real time before the page's clock stops), so
+     * the view on the way in and out was taken from different heights (docs/FLAKES.md, "shelffade"). Each still's
+     * camera is read too: the pairs must be taken from the same place, on the ground, with no correction being eased.
      */
     function shelfFade() {
       const zAt = (f) => 16 - 28 * (f < 30 ? f / 29 : (59 - f) / 29);
+      /** The ground's height under the walk (set in `before`; the same all along it, or the check says so). */
+      let floor = 0;
+      let floorSpread = 0;
+      /** Where the camera is, whether you stand on the ground, and what is left of an eased correction (m). */
+      const camAt = () =>
+        page.evaluate(() => {
+          const e = window.__cs.view.cameraPosition();
+          const l = window.__cs.local;
+          return { eye: [e.x, e.y, e.z].map((x) => +x.toFixed(4)), grounded: !!l.state.grounded, eased: +l.drawnOffset().toFixed(4) };
+        });
       const read = () =>
         page.evaluate(() => {
           const v = window.__cs.view;
@@ -14574,7 +14591,7 @@ const FLASHING_DAY = {
       for (let f = 0; f < 60; f++) {
         walk[f] = async () => {
           await read();
-          await stage({ me: [-25, 0, zAt(f)], bots: [] });
+          await stage({ me: [-25, floor, zAt(f)], bots: [] });
         };
       }
       let runs = 0;
@@ -14605,13 +14622,15 @@ const FLASHING_DAY = {
               }
             }
           }
-          return [Math.max(0, Math.floor(x0)), Math.max(0, Math.floor(y0)), Math.min(w, Math.ceil(x1)), Math.min(h, Math.ceil(y1))];
+          // (Rounded in: only pixels wholly on the shelves. Rounded out, the top row was the trees behind them, whose
+          // own levels of detail differ walking in and out.)
+          return [Math.max(0, Math.ceil(x0)), Math.max(0, Math.ceil(y0)), Math.min(w, Math.floor(x1)), Math.min(h, Math.floor(y1))];
         });
       /** Walk (2 m a frame, so it is a walk and not a jump: game/propBatches.ts JUMP) from z `a` to `b`. */
       const go = async (a, b) => {
         const n = Math.ceil(Math.abs(b - a) / 2);
         for (let i = 1; i <= n; i++) {
-          await stage({ me: [-25, 0, a + ((b - a) * i) / n], bots: [] });
+          await stage({ me: [-25, floor, a + ((b - a) * i) / n], bots: [] });
           await step(1);
         }
       };
@@ -14621,6 +14640,8 @@ const FLASHING_DAY = {
         const into = [];
         const out = [];
         const rects = [];
+        const camsIn = [];
+        const camsOut = [];
         // (Where you stand: `go` walks from it.)
         let z = 16;
         const to = async (b) => {
@@ -14633,6 +14654,7 @@ const FLASHING_DAY = {
           await to(s);
           thrown.push(...(await step(12)));
           rects.push(await shelfRect());
+          camsIn.push(await camAt());
           const g = await grabStill(page, frameMs);
           thrown.push(...g.thrown);
           into.push(g.still);
@@ -14641,6 +14663,7 @@ const FLASHING_DAY = {
         for (const s of [...spots].reverse()) {
           await to(s);
           thrown.push(...(await step(12)));
+          camsOut.unshift(await camAt());
           const g = await grabStill(page, frameMs);
           thrown.push(...g.thrown);
           out.unshift(g.still);
@@ -14673,7 +14696,7 @@ const FLASHING_DAY = {
           });
           const frames = [];
           for (let f = 0; f < 30; f++) {
-            await stage({ me: [-25, 0, (z = (8 * (f + 1)) / 30)], bots: [] });
+            await stage({ me: [-25, floor, (z = (8 * (f + 1)) / 30)], bots: [] });
             const g = await grabStill(page, frameMs);
             if (g.still && f % 2 === 0) frames.push(g.still);
           }
@@ -14697,7 +14720,10 @@ const FLASHING_DAY = {
           });
           writeFileSync(`${ARTIFACTS}/prop-fade-walk-${process.env.E2E_FLASH_QUERY?.includes('propfade') ? 'swap' : 'fade'}.png`, PNG.sync.write(png));
         }
-        return { diffs, rects, thrown: thrown.length };
+        // Each pair taken from the same place (within a millimetre), standing on the ground, nothing being eased.
+        const cams = [...camsIn, ...camsOut];
+        const placed = cams.every((c) => c.grounded && c.eased === 0) && camsIn.every((c, i) => c.eye.every((x, k) => Math.abs(x - camsOut[i].eye[k]) <= 0.001));
+        return { diffs, rects, thrown: thrown.length, placed, ...(placed ? {} : { camsIn, camsOut }) };
       };
       return {
         name: 'shelffade',
@@ -14706,13 +14732,25 @@ const FLASHING_DAY = {
         me: [-25, 0, 16],
         look: { yaw: 0, pitch: -0.05 },
         bots: [],
-        before: () =>
-          page.evaluate(() => {
+        before: async () => {
+          // The ground under the walk (z -12 to 34; the shelves stand at 38), from the prediction's own physics.
+          const g = await page.evaluate(() => {
+            const hs = [];
+            for (let z = -12; z <= 34; z += 2) {
+              const hit = window.__cs.local.physics.raycastHit({ x: -25, y: 3, z }, { x: 0, y: -1, z: 0 }, 10);
+              if (hit) hs.push(3 - hit.dist);
+            }
+            return hs.length ? { top: Math.max(...hs), spread: Math.max(...hs) - Math.min(...hs) } : null;
+          });
+          floor = g ? +g.top.toFixed(4) : 0;
+          floorSpread = g ? +g.spread.toFixed(4) : Infinity;
+          await page.evaluate(() => {
             window.__fadeLog = undefined;
             // The day cycle held still (a sun step between two stills would change their shadows).
             const dc = window.__cs.view.dayCycle;
             if (dc && !window.__dcHeld) [window.__dcHeld, dc.update] = [dc.update, () => {}];
-          }),
+          });
+        },
         at: walk,
         seen: async () => {
           runs++;
@@ -14723,10 +14761,11 @@ const FLASHING_DAY = {
             const l = window.__fadeLog;
             return { seen: l.seen, near: l.near, ...(l.near ? { what: l.what } : {}), fading: l.fading, fades: (window.__cs.view.propBatches?.stats().fades ?? 0) - l.fades0, far: +l.far.toFixed(1) };
           });
-          return { ...log, stills: await stills() };
+          return { ...log, floor, floorSpread, stills: await stills() };
         },
-        // Fades both ways for the ten shelves (some 20), none near; the stills the same (under 0.2 % of the picture).
-        sees: (_on, s) => s.seen >= 300 && s.near === 0 && s.fading > 0 && s.fades >= 10 && s.stills.diffs.length === 3 && s.stills.diffs.every((d) => d < 0.002) && s.stills.thrown === 0,
+        // On flat ground; fades both ways for the ten shelves (some 20), none near; the stills taken from the same
+        // places, standing, and the same (under 0.2 % of the picture).
+        sees: (_on, s) => s.floorSpread <= 0.01 && s.stills.placed && s.seen >= 300 && s.near === 0 && s.fading > 0 && s.fades >= 10 && s.stills.diffs.length === 3 && s.stills.diffs.every((d) => d < 0.002) && s.stills.thrown === 0,
         after: () =>
           page.evaluate(() => {
             const dc = window.__cs.view.dayCycle;
