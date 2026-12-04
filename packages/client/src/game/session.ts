@@ -276,6 +276,7 @@ import { VehiclePrediction, predictVehicles } from './vehiclePrediction.ts';
 import { SessionAudio } from './sessionAudio.ts';
 import { topScorer } from '../audio/announcer.ts';
 import { LowHealthWarning } from './lowHealth.ts';
+import { NIGHT_CUE_SOUNDS, nightCueVoice } from './nightSightCue.ts';
 import { WeatherAudio } from './weatherAudio.ts';
 import { ActiveSounds, AmbienceBed, ENGINE_SOUNDS, EngineSounds } from './loopAudio.ts';
 import { ListenerRoom, ROOM, RoomCache } from '../audio/roomEcho.ts';
@@ -3738,13 +3739,26 @@ export class GameSession {
    * no extra traffic), night sight for a character that sees in the dark, and at dusk and dawn the ambience bed for the
    * hour (the woods' crickets after dark): the old bed fades out as the new one fades in.
    */
+  /** Whether the HUD's night sight parts may be up (hidden again once the day cycle goes). */
+  private nightSightShown = false;
+
   private updateDayCycle(now: number): void {
     const dc = this.view.dayCycle;
-    if (!dc || !this.map) return;
+    if (!dc || !this.map) {
+      if (this.nightSightShown) this.hud.setNightSight(0, 0, false);
+      this.nightSightShown = false;
+      return;
+    }
     const tick = this.interp.renderTick(now);
     if (!Number.isFinite(tick)) return;
-    dc.seesInDark = dc.testSeesInDark ?? (!this.spectator && seesInDark(this.looks.get(this.slot)));
+    const look = this.looks.get(this.slot);
+    dc.seesInDark = dc.testSeesInDark ?? (!this.spectator && seesInDark(look));
     dc.update(Math.max(0, tick) / TICK_RATE, now);
+    // Night sight you notice (nightSightCue.ts): at dusk and dawn the "eyes adjusting" cue and its quiet eye sound by
+    // the character's type; the HUD's icon by the health readout while it's on. Only your own view.
+    if (dc.sightSwitched) this.opts.audio.play(NIGHT_CUE_SOUNDS[nightCueVoice(look)], dc.sightSwitched === 'off' ? { gain: 0.7, rate: 0.92 } : {});
+    this.hud.setNightSight(dc.nightSight, dc.sightCue.level, reduceFlashing());
+    this.nightSightShown = true;
     const dark = cricketsAt(dc.sunHours);
     if (this.ambienceDark !== null && dark !== this.ambienceDark) {
       this.ambienceDark = dark;

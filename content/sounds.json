@@ -1103,6 +1103,21 @@
         }
       ]
     },
+    "ui.sight.robot": {
+      "synth": "servo",
+      "gain": 0.32,
+      "variants": 1
+    },
+    "ui.sight.cat": {
+      "synth": "purr",
+      "gain": 0.36,
+      "variants": 1
+    },
+    "ui.sight.alien": {
+      "synth": "eyehum",
+      "gain": 0.3,
+      "variants": 1
+    },
     "cue.alarm": {
       "gain": 0.94,
       "variants": [

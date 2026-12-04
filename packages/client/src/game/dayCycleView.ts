@@ -1,6 +1,7 @@
 import type { Scene } from '@babylonjs/core/scene';
 import { DAY_SHADOW_STEP_SECONDS, cycleHours, cycleStep, darkAt, easeLevel, lightsOnAt, stepHours, wrapHours, type MapDocument, type SkyDefinition } from '@tiletrigger/shared';
 import { WORLD_GRADE } from './graphicsSettings.ts';
+import { NightSightCue } from './nightSightCue.ts';
 
 /**
  * The day cycle in the game view (shared map/dayCycle.ts; docs/LOOK.md, "Day cycle"): the time of day worked out from
@@ -89,6 +90,10 @@ export class DayCycleView {
   seesInDark = false;
   /** Tests and the pictures: night sight as if the character you play did (true) or didn't (false) see in the dark. */
   testSeesInDark: boolean | null = null;
+  /** Night sight's switch at dusk and dawn and its "eyes adjusting" cue (nightSightCue.ts; the HUD draws it). */
+  readonly sightCue = new NightSightCue();
+  /** This frame's switch of night sight with the dark ('on' at dusk, 'off' at dawn), else null: the session's sound. */
+  sightSwitched: 'on' | 'off' | null = null;
   /** Tests and the pictures: show the next step at once (the look, the lights, night sight), as when joining. */
   snapNext = false;
   /** A clock offset (s) tests and the pictures set: the clock reads this much later. */
@@ -137,6 +142,7 @@ export class DayCycleView {
     const want = this.seesInDark ? darkAt(this.lookHours) : 0;
     this.nightSight = easeLevel(this.nightSight, want, dt, 1 / (calm ? NIGHT_SIGHT_SECONDS.calm : NIGHT_SIGHT_SECONDS.full));
     this.applyNightSight(calm);
+    this.sightSwitched = this.sightCue.update(want, this.seesInDark, now / 1000, calm);
   }
 
   /**

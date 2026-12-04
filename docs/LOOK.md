@@ -191,6 +191,16 @@ Owner, 2026-11-29 ("play a long match at St. Jasper's and it go through entire d
   comes: the world grade's exposure up to x1.8 (x2.1 with Reduce flashing off) and a cool green-blue cast, following the
   dark (`darkAt`, 0 by day to 1 by night over two game hours) and eased in and out over 3 s (1.5 s off). Only your own
   view; bots see the same by night as by day for now (QUEUE: the bots' sight in the dark is its own step).
+- **Night sight you notice** (owner, 2026-12-04; `game/nightSightCue.ts`). When night sight switches on with the dark
+  (its level past 0.15; off again under 0.05, so it never chatters) and off at dawn, an "eyes adjusting" cue: a soft
+  green-blue edge (`NIGHT_CUE_LOOKS`: at most 0.42 alpha at the corners, from half way out; 0.3 and further out with
+  Reduce flashing on) that breathes in over 1 s, holds 0.35 s and fades over 1.4 s (1.6 / 2.2 s with Reduce flashing
+  on; smoothstep all the way, so never a step; dawn's at 0.6 strength), with a quiet eye sound by the character's type
+  from the synthesiser: `ui.sight.robot` (a servo whirring up, `servo`), `ui.sight.cat` (a purr ending in a chirp,
+  `purr`), `ui.sight.alien` (two close tones gliding up, `eyehum`); not captioned (your own). Joining at night or
+  respawning as another character switches quietly. While it's on, a small eye by the health readout (`#night-sight`)
+  fills from below with its strength; steady, no blinking. Only your own view. The flicker check's `dusk` moment plays
+  the cue (hud.ts `nightCueOverlay` drawn over its frames).
 - **Cost.** The light's CPU each frame is in `dayCycle.stats.frameMs` (the look, the light, the haze, the weather),
   a shadow step's frame in `stepMs`, the steps in `steps` and `shadowRedraws`, High's spread redraws in
   `atmosphere.cache.stats.turns`. Measured on St. Jasper's (2026-12-02, SwiftShader at 480x270, the shadow pass timed
