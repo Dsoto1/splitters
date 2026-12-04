@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- **Sword and shield fighters hold the sword like a sword:** in Character Select and third person, Decimus Stonejaw and Julius Caesar stand with the elbow bent, the gladius upright at the waist with its edge to the front, the hand a fist round the grip; swords held alone (the katana) also turn their edge to the front and close the fist.
 - **The Zulu Shield is a real war shield:** 1.45 m tall and 0.55 m wide (it was 1.23 × 0.43), reaching the chin, in every view and as the hit shape that stops rounds; it turns blows over the same arc as before.
 - **Spears are spear-sized in others' hands:** in Character Select, third person, on the ground and thrown, the Spear is a 1.9 m spear with a slim shaft instead of a thick club-like pole, and a spear carried beside a shield stands upright in the right hand instead of floating level across the shield; your own first-person spear is unchanged.
 - **Shields wear down and break, and are a bit bigger:** what a shield stops (rounds, blows, and now blasts in front of it, which wear it hardest) comes off its own health, shown as a bar under your ammo; it dents and cracks under half and splinters near the end with a crack you can hear, then breaks into pieces and your other weapon comes up (a whole one next life or from a pickup). The Riot Shield now covers you to the knees, the Gladiator and Zulu Shields are about a sixth bigger.

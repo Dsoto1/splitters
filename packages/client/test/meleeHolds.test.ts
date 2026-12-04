@@ -55,12 +55,36 @@ describe('melee guards in third person and Character Select', () => {
       expect(hand.z).toBeGreaterThan(0.1);
       expect(hand.z).toBeLessThan(0.4);
       expect(hand.x).toBeGreaterThanOrEqual(0);
-      // The blade up (more than 40 degrees above level) and in across the body.
+      // The blade up (more than 40 degrees above level), in across the body or straight up, never out.
       expect(Math.asin(along.y)).toBeGreaterThan(0.7);
-      expect(along.x).toBeLessThan(0);
+      expect(along.x).toBeLessThanOrEqual(1e-9);
       // Not pointed along the aim (a gun's hold): well off the forward line.
       expect(along.z).toBeLessThan(0.7);
     }
+  });
+
+  it('beside a shield, the sword stands up with the elbow bent, its edge to the front and the hand outside the handle (owner, 2026-12-04)', () => {
+    const { hand, along } = place(BLADE_GUARD_3P);
+    // The hand at the waist and forward: about a right angle at the elbow, not hanging (down at most 0.6 of the reach).
+    expect(BLADE_GUARD_3P.down).toBeLessThanOrEqual(0.6);
+    expect(hand.z).toBeGreaterThan(0.25);
+    // More upright than before (0.85 rad): over 65 degrees above level, a little forward, not across the body.
+    expect(Math.asin(along.y)).toBeGreaterThan(1.1);
+    expect(along.z).toBeGreaterThan(0);
+    expect(Math.abs(along.x)).toBeLessThan(0.05);
+    // Its edge (the model's x, the blade's width) to the front and back, its flat to the sides; the hand's side of the
+    // handle (meleeFist: the model's +y for an edge along x) outward, so the palm faces in, the wrist straight.
+    const { rot } = guardPlace(BLADE_GUARD_3P, Vector3.Zero(), Quaternion.Identity(), 0.6, { y: false });
+    const edge = new Vector3(1, 0, 0).applyRotationQuaternion(rot);
+    const handSide = new Vector3(0, 1, 0).applyRotationQuaternion(rot);
+    expect(Math.abs(edge.z)).toBeGreaterThan(0.9);
+    expect(Math.abs(edge.x)).toBeLessThan(0.1);
+    expect(handSide.x).toBeGreaterThan(0.9);
+    // The blade's direction is the same turned or not (a turn about its length).
+    expect(new Vector3(0, 0, 1).applyRotationQuaternion(rot).subtract(along).length()).toBeLessThan(1e-6);
+    // The third-person hand closes as a fist round a one-handed handle (meleeFist), as in first person.
+    const anim = readFileSync(new URL('packages/client/src/game/characterAnimator.ts', root), 'utf8');
+    expect(anim).toMatch(/meleeFist\(gunAxes\(m\)/);
   });
 
   it('hold the spear low, the point forward and a little up; beside a shield, upright in the right hand', () => {
