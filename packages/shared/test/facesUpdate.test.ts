@@ -90,6 +90,22 @@ describe('updateVisibleFaces', () => {
     expect(text(after.faces)).toEqual(text(visibleFaces(b)));
   });
 
+  it('leaves the faces before as they were unless told to take them over', () => {
+    const floor = box([0, 0, 0], [40, 0.5, 4], 'floor');
+    const walls = Array.from({ length: 40 }, (_, i) => box([i, 0.5, 0], [i + 0.3, 3, 4], 'wall', { sourceId: `w${i}` }));
+    const a = [floor, ...walls];
+    const before = updateVisibleFaces(null, a);
+    const was = text(before.faces);
+    // A box early in the list taken away: every later box's index moves.
+    const b = [floor, ...walls.slice(1)];
+    const copied = updateVisibleFaces(before, b);
+    expect(text(before.faces)).toEqual(was);
+    expect(text(copied.faces)).toEqual(text(visibleFaces(b)));
+    const taken = updateVisibleFaces(before, b, true);
+    expect(text(taken.faces)).toEqual(text(visibleFaces(b)));
+    expect(taken.faces.filter((f) => before.faces.includes(f)).length).toBeGreaterThan(100);
+  });
+
   it('falls back to a full pass when much changed', () => {
     const a = Array.from({ length: 30 }, (_, i) => box([i * 2, 0, 0], [i * 2 + 1, 1, 1]));
     const b = a.map((x, i) => (i % 2 ? moved(x, [0, 0, 5]) : x));
@@ -130,7 +146,8 @@ describe('updateVisibleFaces', () => {
           const j = pick();
           next[j] = { ...next[j]!, max: [next[j]!.max[0] + 0.5, next[j]!.max[1], next[j]!.max[2]] };
         }
-        cache = updateVisibleFaces(cache, next);
+        // (As the editor runs it: the faces before taken over, a kept face's box index moved in place.)
+        cache = updateVisibleFaces(cache, next, true);
         boxes = next;
         expect(cache.full, `edit ${n}`).toBe(false);
         expect(text(cache.faces), `edit ${n}`).toEqual(text(visibleFaces(boxes)));

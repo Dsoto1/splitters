@@ -753,7 +753,11 @@ export class GameSession {
   /** The weapons you carry (the shield arm: shared sim/offhand.ts), kept while your inventory is the same. */
   private carriedDefsOf?: { inv: unknown; defs: WeaponDefinition[] };
   private carriedDefs(inv: ReadonlyMap<number, unknown>): WeaponDefinition[] {
-    if (this.carriedDefsOf?.inv !== inv) this.carriedDefsOf = { inv, defs: [...inv.keys()].map((c) => weaponByCode(c)).filter((d): d is WeaponDefinition => !!d) };
+    if (this.carriedDefsOf?.inv !== inv) {
+      this.carriedDefsOf = { inv, defs: [...inv.keys()].map((c) => weaponByCode(c)).filter((d): d is WeaponDefinition => !!d) };
+      // A shield that plants: its planted model loaded ahead, so it stands drawn the moment it goes down.
+      for (const d of this.carriedDefsOf.defs) if (d.deploy) this.covers?.warm(d.deploy.model);
+    }
     return this.carriedDefsOf.defs;
   }
 
@@ -3022,6 +3026,8 @@ export class GameSession {
         this.mounts?.apply(msg.mt, msg.tick);
         for (const at of this.mounts?.takeCharges() ?? []) this.sfx.sentryCharge(at);
         this.mounts?.applySuspension(msg.ms);
+        // A shield taken back by its planter goes without breaking (the event in this message says so).
+        for (const ev of msg.ev ?? []) if (ev.e === 'plant' && !ev.on) this.covers?.taken(ev.c);
         this.covers?.apply(msg.cv);
         // Blocks of ice: one whose prisoner died breaks into shards (the event in this message says so); the rest melt.
         for (const ev of msg.ev ?? []) if (ev.e === 'ice' && !ev.on && ev.x) this.ice?.shatter(ev.s);
@@ -3429,6 +3435,8 @@ export class GameSession {
             this.hud.takeover(ev.s, ev.to, ev.from, !!ev.bot);
           } else if (ev.e === 'throw') {
             if (ev.s !== this.slot) this.view.avatarAction(ev.s, 'throw');
+          } else if (ev.e === 'plant') {
+            if (ev.s !== this.slot) this.view.avatarAction(ev.s, 'interact');
           }
         }
         break;
@@ -3915,11 +3923,13 @@ export class GameSession {
     const myTeam = this.hud.team(this.slot)?.id ?? (this.rules?.mode === 'core.coop' ? 'players' : null);
     const target = local.alive ? pickUsable(map, local.eye, this.input.yaw, this.input.pitch, (i) => sc.usable(i, myTeam)) : null;
     const e = target === null ? undefined : map.entities[target];
+    // Your planted shield beside you: Use takes it back (before the rest, as the server asks it first: Match.takeShield).
+    const shield = local.alive && !this.seat ? (this.covers?.mineInReach(this.slot, local.state.pos) ?? null) : null;
     const box = local.alive && !this.seat ? (this.ammoBoxes?.inReach(local.state.pos) ?? null) : null;
     const supply = local.alive && !this.seat && !box ? (this.mounts?.resupplyInReach(local.state.pos) ?? null) : null;
     const enter = local.alive && !this.seat && !supply && !box ? this.mounts?.enterable(local.state.pos) : null;
     // (Touch's Use button: anything Use acts on here. A full vehicle or a locked door it can't, so it stays away.)
-    this.useHere = local.alive && (!!this.seat || local.state.zip !== undefined || target !== null || !!box || !!supply || !!enter || (!this.seat && !enter && local.ziplines.length > 0 && !!grabZipline(local.ziplines, local.state.pos, this.input.yaw, local.team())));
+    this.useHere = local.alive && (!!this.seat || local.state.zip !== undefined || target !== null || !!shield || !!box || !!supply || !!enter || (!this.seat && !enter && local.ziplines.length > 0 && !!grabZipline(local.ziplines, local.state.pos, this.input.yaw, local.team())));
     let full: { def: { displayName: string } } | null = null;
     if (local.alive && this.seat) {
       const m = this.mounts?.mounts.get(this.seat[0]);
@@ -3933,6 +3943,8 @@ export class GameSession {
       this.hud.setPrompt(two ? `Zipline: ${off} to let go (sidearm or blade to shoot)` : `Zipline: ${off} to let go`);
     } else if (local.alive && !this.seat && !enter && local.ziplines.length && grabZipline(local.ziplines, local.state.pos, this.input.yaw, local.team())) {
       this.hud.setPrompt('Grab the zipline');
+    } else if (shield) {
+      this.hud.setPrompt(`Take back your ${weaponByCode(shield.kind)?.displayName ?? 'shield'}`);
     } else if (box) {
       // Beside an ammo box: Use resupplies (the server's rule, Match.resupplyAtBox).
       this.hud.setPrompt(this.holdUse ? null : `Hold to resupply from the ammo box (${box.uses} left)`);

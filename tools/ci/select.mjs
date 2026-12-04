@@ -56,6 +56,7 @@ const lines = [
   `E2E flows (${sel.flows.length}): ${sel.flows.join(', ') || 'none'}${sel.maps.length ? ` (map tour of ${sel.maps.join(', ')} only)` : ''}`,
   `Browser map tour: ${tour ? 'yes (all parts)' : sel.maps.length ? `the changed maps (${sel.maps.join(', ')})` : 'no (nightly, v* tags and Run workflow)'}`,
   `Perf budget check: ${sel.perf ? 'yes' : 'no'}`,
+  `MapMaker times check (pnpm perf:mapmaker): ${sel.mapmaker ? 'yes' : 'no'}`,
   `Bot scorecard check (pnpm bot-report --check): ${sel.bots ? 'yes' : 'no'}`,
   ...matrix.map((s) => `  shard ${s.index}/${s.of} (~${Math.round(s.seconds / 60)} min): ${s.flows}`),
 ];
@@ -73,6 +74,8 @@ if (flag('--github')) {
     // The unit-test jobs' matrix: [{ name, args }] (vitest arguments).
     unit_jobs: JSON.stringify(units),
     perf: String(sel.perf),
+    // The perf job's checks: the draw-call budget and mass casualty (render code), MapMaker's times (the editor).
+    perf_checks: JSON.stringify([...(sel.perf ? ['budget', 'mass'] : []), ...(sel.mapmaker ? ['mapmaker'] : [])]),
     // The bot scorecard's quick check (pnpm bot-report --check): a change to the bots, navigation, the sim or its modes.
     bots: String(sel.bots),
     docs_only: String(sel.docsOnly),

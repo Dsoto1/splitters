@@ -166,8 +166,14 @@ describe('the binary snapshot message', () => {
     for (const k of ['mt', 'ms', 'np', 'ab', 'fs', 'ld', 'md', 'pr', 'pw', 'dw', 'zn', 'me', 'sc', 'pk']) expect(seenTop.has(k), k).toBe(true);
   });
 
+  it('version 7: a planted shield\'s cover row carries its kind and planter (8 numbers); sandbags keep 6', () => {
+    expect(SNAPSHOT_BINARY_VERSION).toBe(7);
+    const msg = snapshot({ cv: [[1, 4, 0, 5, 1.57, 60], [2, 6, 0, 7, 0, 100, 69, 3]] });
+    const back = new SnapshotBinaryDecoder().decode(new SnapshotBinaryEncoder().encode(msg)!);
+    expect(back!.cv).toEqual([[1, 4, 0, 5, 1.57, 60], [2, 6, 0, 7, 0, 100, 69, 3]]);
+  });
+
   it('version 6: a shield raised (sb, mask 2048: a flag, no bytes), as a version 5 record otherwise', () => {
-    expect(SNAPSHOT_BINARY_VERSION).toBe(6);
     const enc = (more: Partial<PlayerSnapshot>) => new Uint8Array(new SnapshotBinaryEncoder().encode(snapshot({ players: [player(0, more)] }))!);
     const at = 32 + 2 + 2;
     const mask = (b: Uint8Array) => b[at + 2]! | (b[at + 3]! << 8);
@@ -356,14 +362,14 @@ describe('reading binary snapshots', () => {
     expect(new SnapshotBinaryDecoder().decode(padded.subarray(32, 32 + exact.length))).toEqual(expected(everything()));
   });
 
-  it('takes only its own version (6), and no player field it does not know', () => {
+  it('takes only its own version (7), and no player field it does not know', () => {
     const dec = new SnapshotBinaryDecoder();
-    // Versions 1, 2 (before sd and ln), 3 (before dg), 4 (before oh), 5 (before sb) and a later one: refused before another byte is read.
-    for (const v of [1, 2, 3, 4, 5, 7]) {
+    // Versions 1, 2 (before sd and ln), 3 (before dg), 4 (before oh), 5 (before sb), 6 (before the cover's kind) and a later one: refused before another byte is read.
+    for (const v of [1, 2, 3, 4, 5, 6, 8]) {
       const other = valid();
       new DataView(other.buffer).setUint16(4, v, true);
       expect(dec.decode(other)).toBeNull();
-      expect(dec.error).toBe(`binary snapshot version ${v} (this reads 6)`);
+      expect(dec.error).toBe(`binary snapshot version ${v} (this reads 7)`);
     }
     const u8 = new Uint8Array(new SnapshotBinaryEncoder().encode(snapshot({ players: [player(0)] }))!);
     const bitsAt = 32 + 2 + 2 + 1;

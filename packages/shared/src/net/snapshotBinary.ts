@@ -17,7 +17,7 @@ export type SnapshotMessage = Extract<ServerMessage, { t: 'snapshot' }>;
 /** The first four bytes, "TTSN" (little-endian u32). */
 export const SNAPSHOT_BINARY_MAGIC = 0x4e535454;
 /** The layout's version: a reader takes only the versions it knows (today, this one). */
-export const SNAPSHOT_BINARY_VERSION = 6;
+export const SNAPSHOT_BINARY_VERSION = 7;
 /** The most one message may be: a reader refuses anything longer before reading it, a writer doesn't make one. */
 export const SNAPSHOT_BINARY_MAX_BYTES = 4 * 1024 * 1024;
 
@@ -41,7 +41,7 @@ export const SNAPSHOT_ROW_KEYS = [
   ['mt', 9, 255],
   ['ms', 5, 255],
   ['zn', 6, 7],
-  ['cv', 6, 6],
+  ['cv', 6, 8],
   ['ab', 8, 255],
   ['fs', 10, 255],
   ['ic', 7, 7],

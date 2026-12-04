@@ -514,6 +514,15 @@ export interface WeaponDefinition {
    * were in hand (sim/offhand.ts).
    */
   withShield?: true;
+  /**
+   * Planted as cover (docs/GUNPLAY_SPEC.md, "A planted shield"): Reload sets it down in front of you as a wall with the
+   * sandbags' rules (`health` for the whole), drawn as `model` stretched to fill the boxes' overall extent; it leaves
+   * your hands until Use beside it takes it back. Its weapon code is the cover's kind (protocol CoverSnapshot).
+   * `boxes`: its solid parts standing on the ground, each `half` its half extents (m: across, up, front to back) and
+   * `at` its centre's offset [across, forward] from the cover's foot (the Riot Shield: a tall middle, two
+   * lower wings).
+   */
+  deploy?: { boxes: DeployBox[]; health: number; model: string };
   /** A grapple: fired at a surface within `range`, it yanks you toward the hook point at about `speed` m/s. */
   grapple?: { speed: number };
   alt?: AltFire;
@@ -613,6 +622,36 @@ export interface ThrowableDefinition {
 }
 /** The weapon sets a throwable can look different in (docs/WEAPON_SETS_PLAN.md). */
 export type ThrowableLookSet = 'military' | 'scifi';
+/** One solid part of a planted weapon's cover (WeaponDefinition.deploy). */
+export interface DeployBox {
+  half: [number, number, number];
+  at: [number, number];
+}
+
+/**
+ * A planted cover's parts in the world: each box's centre (its foot `pos` on the ground, turned by `yaw`) and half
+ * extents. Shared by the match and the client's prediction physics.
+ */
+export function deployBoxes(boxes: readonly DeployBox[], pos: { x: number; y: number; z: number }, yaw: number): { centre: { x: number; y: number; z: number }; half: { x: number; y: number; z: number } }[] {
+  const s = Math.sin(yaw), c = Math.cos(yaw);
+  return boxes.map((b) => ({
+    centre: { x: pos.x + b.at[0] * c + b.at[1] * s, y: pos.y + b.half[1], z: pos.z - b.at[0] * s + b.at[1] * c },
+    half: { x: b.half[0], y: b.half[1], z: b.half[2] },
+  }));
+}
+
+/** The overall extent of a planted cover's boxes around its foot: half width across, height, half depth. */
+export function deployExtent(boxes: readonly DeployBox[]): { halfX: number; height: number; halfZ: number; lowest: number } {
+  let halfX = 0, height = 0, halfZ = 0, lowest = Infinity;
+  for (const b of boxes) {
+    halfX = Math.max(halfX, Math.abs(b.at[0]) + b.half[0]);
+    halfZ = Math.max(halfZ, Math.abs(b.at[1]) + b.half[2]);
+    height = Math.max(height, b.half[1] * 2);
+    lowest = Math.min(lowest, b.half[1] * 2);
+  }
+  return { halfX, height, halfZ, lowest };
+}
+
 export interface ThrowableView {
   model: string;
   /** Drawn instead when `model` fails to load. */

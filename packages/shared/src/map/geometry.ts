@@ -243,6 +243,20 @@ export function boxFootprint(b: Pick<WorldBox, 'min' | 'max' | 'yaw' | 'pitch' |
   return [c[0]!, c[1]!, c[5]!, c[4]!].map((p) => [p[0], p[2]] as [number, number]);
 }
 
+/** A turned or tilted box's bounds, worked out once a box (boxes are never changed in place). */
+const turnedBounds = new WeakMap<object, { readonly min: readonly [number, number, number]; readonly max: readonly [number, number, number] }>();
+
+/**
+ * A box's bounds in the world, not to be changed: an upright box is its own; a turned or tilted one's are worked out
+ * once and kept with the box (MapMaker goes over every box's bounds after each edit).
+ */
+export function worldBoxBounds(b: WorldBox): { readonly min: readonly [number, number, number]; readonly max: readonly [number, number, number] } {
+  if (!b.yaw && !b.pitch && !b.roll) return b;
+  let r = turnedBounds.get(b);
+  if (!r) turnedBounds.set(b, (r = boxBounds(b)));
+  return r;
+}
+
 /** World-axis bounds of a (possibly turned) box. */
 export function boxBounds(b: Pick<WorldBox, 'min' | 'max' | 'yaw' | 'pitch' | 'roll'>): { min: [number, number, number]; max: [number, number, number] } {
   if (isTilted(b)) {
@@ -251,10 +265,24 @@ export function boxBounds(b: Pick<WorldBox, 'min' | 'max' | 'yaw' | 'pitch' | 'r
     return { min: [Math.min(...axis(0)), Math.min(...axis(1)), Math.min(...axis(2))], max: [Math.max(...axis(0)), Math.max(...axis(1)), Math.max(...axis(2))] };
   }
   if (!b.yaw) return { min: [...b.min], max: [...b.max] };
-  const f = boxFootprint(b);
-  const xs = f.map((p) => p[0]);
-  const zs = f.map((p) => p[1]);
-  return { min: [Math.min(...xs), b.min[1], Math.min(...zs)], max: [Math.max(...xs), b.max[1], Math.max(...zs)] };
+  // The footprint's four corners as boxCorners turns them (the same sums, without the corner lists: MapMaker takes
+  // the bounds of every box after each edit).
+  const cx = (b.min[0] + b.max[0]) / 2;
+  const cz = (b.min[2] + b.max[2]) / 2;
+  let x0 = Infinity;
+  let x1 = -Infinity;
+  let z0 = Infinity;
+  let z1 = -Infinity;
+  for (let i = 0; i < 4; i++) {
+    const [rx, rz] = yawXZ((i === 1 || i === 2 ? b.max[0] : b.min[0]) - cx, (i >= 2 ? b.max[2] : b.min[2]) - cz, b.yaw);
+    const x = cx + rx;
+    const z = cz + rz;
+    if (x < x0) x0 = x;
+    if (x > x1) x1 = x;
+    if (z < z0) z0 = z;
+    if (z > z1) z1 = z;
+  }
+  return { min: [x0, b.min[1], z0], max: [x1, b.max[1], z1] };
 }
 
 type XYZ = { x: number; y: number; z: number };
@@ -609,53 +637,68 @@ export function envHalfSize(e: Extract<MapEntity, { kind: 'prop' }>): [number, n
  */
 const LATTICE_KIT_KINDS: ReadonlySet<string> = new Set(['railing', 'chainlink', 'volleynet']);
 
+/** Each solid prop's boxes and whether it is breakable, kept with the prop (entities are never changed in place) for the map's `destruction` they were worked out under. */
+const propBoxCache = new WeakMap<MapEntity, { everything: boolean; breakable: boolean; boxes: readonly WorldBox[] }>();
+
 export function propBoxes(map: MapDocument, breakable = false): WorldBox[] {
   const out: WorldBox[] = [];
   // Props riding a mover are drawn only (its blocks collide).
-  const carried = new Set(map.entities.flatMap((e) => (e.kind === 'mover' ? (e.props ?? []) : [])));
+  let carried: Set<string> | null = null;
+  for (const e of map.entities) if (e.kind === 'mover' && e.props?.length) for (const id of e.props) (carried ??= new Set()).add(id);
   const everything = !!map.metadata?.destruction;
   for (const e of map.entities) {
+    if (e.kind !== 'prop' || !e.solid || carried?.has(e.id)) continue;
+    let kept = propBoxCache.get(e);
+    if (!kept || kept.everything !== everything) {
+      const own = isBreakableProp(e, everything);
+      propBoxCache.set(e, (kept = { everything, breakable: own, boxes: onePropBoxes(e, own, []) }));
+    }
     // Breakable props are not static: the scenario runtime owns their colliders (ask for them with `breakable`).
-    if (e.kind !== 'prop' || !e.solid || isBreakableProp(e, everything) !== breakable || carried.has(e.id)) continue;
-    if (isEnvModel(e.model)) {
-      // The environment's shapes collide (map/environment.ts); a breakable log is the scenario's, here as its bounds.
-      const half = breakable ? envHalfSize(e) : null;
-      if (half) out.push({ min: [e.position[0] - half[0], e.position[1], e.position[2] - half[2]], max: [e.position[0] + half[0], e.position[1] + half[1] * 2, e.position[2] + half[2]], kind: 'prop', sourceId: e.id, ...(e.yaw ? { yaw: e.yaw } : {}) });
-      continue;
-    }
-    const def = getProp(e.model);
-    if (!def?.collision) continue;
-    const [x, y, z] = e.position;
-    const c = Math.cos(e.yaw);
-    const s = Math.sin(e.yaw);
-    // Boxes turn with the prop (yaw like a mesh's rotation.y: local +Z goes to (sin, cos)), so a prop
-    // turned at an angle collides with its own shape, not the much bigger square round it.
-    const family = isKitModel(e.model) ? getKitFamily(e.model) : undefined;
-    const lattice = { ...(LATTICE_KIT_KINDS.has(family?.kind ?? '') ? ({ lattice: true } as const) : {}), ...(family?.passage ? ({ navThrough: true } as const) : {}) };
-    const turned = (px: number, pz: number, hw: number, hd: number, y0: number, y1: number): WorldBox =>
-      e.yaw ? { min: [px - hw, y0, pz - hd], max: [px + hw, y1, pz + hd], kind: 'prop', sourceId: e.id, yaw: e.yaw, ...lattice } : { min: [px - hw, y0, pz - hd], max: [px + hw, y1, pz + hd], kind: 'prop', sourceId: e.id, ...lattice };
-    if (def.boxes) {
-      for (const [x0, y0, z0, x1, y1, z1, own] of def.boxes) {
-        const cx = ((x0 + x1) / 2) * e.scale;
-        const cz = ((z0 + z1) / 2) * e.scale;
-        const b = turned(x + cx * c + cz * s, z - cx * s + cz * c, ((x1 - x0) / 2) * e.scale, ((z1 - z0) / 2) * e.scale, y + y0 * e.scale, y + y1 * e.scale);
-        // A part turned in the prop (an ajar door's leaf): its own turn on the prop's, and left out of the navmesh.
-        out.push(own ? { ...b, yaw: (e.yaw ?? 0) + own, navThrough: true } : b);
-      }
-      continue;
-    }
-    const [w, h, d] = def.collision.map((v) => v * e.scale) as [number, number, number];
-    if (isRock(def) && h > PLAYER.maxStepHeight) {
-      // Rocks are round, not crates: a wide low tier you can hop onto and a narrower top,
-      // so big rocks can be climbed over and their corners don't snag you.
-      const low = Math.min(h * 0.5, 0.7);
-      out.push(turned(x, z, (w / 2) * 0.85, (d / 2) * 0.85, y, y + low));
-      out.push(turned(x, z, (w / 2) * 0.55, (d / 2) * 0.55, y + low, y + h * 0.92));
-      continue;
-    }
-    if (isRock(def)) continue; // pebbles: walk straight over them
-    out.push(turned(x, z, w / 2, d / 2, y, y + h));
+    if (kept.breakable === breakable) for (const b of kept.boxes) out.push(b);
   }
+  return out;
+}
+
+/** One solid prop's boxes, into `out` (`breakable`: the scenario's, where an environment log is its bounds). */
+function onePropBoxes(e: Extract<MapEntity, { kind: 'prop' }>, breakable: boolean, out: WorldBox[]): WorldBox[] {
+  if (isEnvModel(e.model)) {
+    // The environment's shapes collide (map/environment.ts); a breakable log is the scenario's, here as its bounds.
+    const half = breakable ? envHalfSize(e) : null;
+    if (half) out.push({ min: [e.position[0] - half[0], e.position[1], e.position[2] - half[2]], max: [e.position[0] + half[0], e.position[1] + half[1] * 2, e.position[2] + half[2]], kind: 'prop', sourceId: e.id, ...(e.yaw ? { yaw: e.yaw } : {}) });
+    return out;
+  }
+  const def = getProp(e.model);
+  if (!def?.collision) return out;
+  const [x, y, z] = e.position;
+  const c = Math.cos(e.yaw);
+  const s = Math.sin(e.yaw);
+  // Boxes turn with the prop (yaw like a mesh's rotation.y: local +Z goes to (sin, cos)), so a prop
+  // turned at an angle collides with its own shape, not the much bigger square round it.
+  const family = isKitModel(e.model) ? getKitFamily(e.model) : undefined;
+  const lattice = { ...(LATTICE_KIT_KINDS.has(family?.kind ?? '') ? ({ lattice: true } as const) : {}), ...(family?.passage ? ({ navThrough: true } as const) : {}) };
+  const turned = (px: number, pz: number, hw: number, hd: number, y0: number, y1: number): WorldBox =>
+    e.yaw ? { min: [px - hw, y0, pz - hd], max: [px + hw, y1, pz + hd], kind: 'prop', sourceId: e.id, yaw: e.yaw, ...lattice } : { min: [px - hw, y0, pz - hd], max: [px + hw, y1, pz + hd], kind: 'prop', sourceId: e.id, ...lattice };
+  if (def.boxes) {
+    for (const [x0, y0, z0, x1, y1, z1, own] of def.boxes) {
+      const cx = ((x0 + x1) / 2) * e.scale;
+      const cz = ((z0 + z1) / 2) * e.scale;
+      const b = turned(x + cx * c + cz * s, z - cx * s + cz * c, ((x1 - x0) / 2) * e.scale, ((z1 - z0) / 2) * e.scale, y + y0 * e.scale, y + y1 * e.scale);
+      // A part turned in the prop (an ajar door's leaf): its own turn on the prop's, and left out of the navmesh.
+      out.push(own ? { ...b, yaw: (e.yaw ?? 0) + own, navThrough: true } : b);
+    }
+    return out;
+  }
+  const [w, h, d] = def.collision.map((v) => v * e.scale) as [number, number, number];
+  if (isRock(def) && h > PLAYER.maxStepHeight) {
+    // Rocks are round, not crates: a wide low tier you can hop onto and a narrower top,
+    // so big rocks can be climbed over and their corners don't snag you.
+    const low = Math.min(h * 0.5, 0.7);
+    out.push(turned(x, z, (w / 2) * 0.85, (d / 2) * 0.85, y, y + low));
+    out.push(turned(x, z, (w / 2) * 0.55, (d / 2) * 0.55, y + low, y + h * 0.92));
+    return out;
+  }
+  if (isRock(def)) return out; // pebbles: walk straight over them
+  out.push(turned(x, z, w / 2, d / 2, y, y + h));
   return out;
 }
 
@@ -684,6 +727,9 @@ export function dynamicBlockIds(map: MapDocument): Set<string> {
  * validator see them: present unless they start hidden, movers' blocks at
  * their first point).
  */
+const staticBlockBoxes = new WeakMap<MapEntity, readonly WorldBox[]>();
+const doorwayTrimBoxes = new WeakMap<MapEntity, readonly WorldBox[]>();
+
 export function blockBoxes(map: MapDocument, dynamic = false): WorldBox[] {
   const out: WorldBox[] = [];
   const dyn = dynamicBlockIds(map);
@@ -692,8 +738,14 @@ export function blockBoxes(map: MapDocument, dynamic = false): WorldBox[] {
     if (e.kind !== 'block' || dyn.has(e.id) !== dynamic) continue;
     if (dynamic && e.startHidden) continue;
     const start = starts?.get(e.id);
-    if (!dynamic && e.doorways?.length && blockTakesDoorways(e)) out.push(...blockDoorwayBoxes(e));
-    else out.push(start ? carriedBox(e, start) : blockBox(e));
+    if (dynamic) {
+      out.push(start ? carriedBox(e, start) : blockBox(e));
+      continue;
+    }
+    // (A static block's boxes are kept with it: entities are never changed in place.)
+    let own = staticBlockBoxes.get(e);
+    if (!own) staticBlockBoxes.set(e, (own = e.doorways?.length && blockTakesDoorways(e) ? blockDoorwayBoxes(e) : [blockBox(e)]));
+    for (const b of own) out.push(b);
   }
   return out;
 }
@@ -711,7 +763,9 @@ function blockDoorwayTrim(map: MapDocument): WorldBox[] {
   for (const e of map.entities) {
     if (e.kind !== 'block' || !e.doorways?.length || !blockTakesDoorways(e)) continue;
     if ((dyn ??= dynamicBlockIds(map)).has(e.id)) continue;
-    for (const p of blockDoorwayPieces(e).trim) out.push({ ...runPieceBox(e, p), kind: 'trim', sourceId: e.id, ...(p.surface ? { surface: p.surface } : {}) });
+    let own = doorwayTrimBoxes.get(e);
+    if (!own) doorwayTrimBoxes.set(e, (own = blockDoorwayPieces(e).trim.map((p) => ({ ...runPieceBox(e, p), kind: 'trim' as const, sourceId: e.id, ...(p.surface ? { surface: p.surface } : {}) }))));
+    for (const b of own) out.push(b);
   }
   return out;
 }
@@ -791,7 +845,55 @@ export function mapKillY(boxes: readonly WorldBox[], map?: MapDocument): number 
 /** Edge styles with window openings glass can fill (sim/glass.ts GLASS_EDGES). */
 const GLASS_STYLES: ReadonlySet<string> = new Set<string>(GLASS_EDGE_STYLES);
 
-function buildBoxes(map: MapDocument, catalog: TileCatalog, decor: boolean): WorldBox[] {
+/**
+ * What a map's tiles alone make (their cells' walls, slabs and trim, room options, facades, buried ends, the tiles'
+ * own solids), in the order buildBoxes lays them. It depends only on the tiles, the grid, whether there is terrain
+ * (a sunken floor) and the catalog, so it is kept for the last few tile lists seen (MapMaker phase 1 step 2: an edit
+ * to set pieces, blocks or props leaves the tiles as the same objects, and MapMaker asks for the whole map and the
+ * levels shown, with and without trim, after every edit).
+ */
+interface TilePart {
+  /** The rooms' options and the cells' walls, slabs and side trim. */
+  lead: WorldBox[];
+  /** Trim: facades' frames, pack facades, curved pieces' trim. Collision: buried ends, facade cover, tiles' solids. */
+  a: WorldBox[];
+  b: WorldBox[];
+  c: WorldBox[];
+}
+
+interface TilePartEntry {
+  tiles: readonly TilePlacement[];
+  cellSize: number;
+  levelHeight: number;
+  terrain: boolean;
+  catalog: TileCatalog;
+  decor: boolean;
+  part: TilePart;
+}
+
+/** The last tile parts made, newest last (a map, and the levels MapMaker shows of it, with and without trim). */
+const tileParts: TilePartEntry[] = [];
+const TILE_PARTS_KEPT = 6;
+
+function tilePart(map: MapDocument, catalog: TileCatalog, decor: boolean): TilePart {
+  const { tiles, cellSize, levelHeight } = map.classicStructure;
+  const terrain = !!map.terrain;
+  for (let i = tileParts.length - 1; i >= 0; i--) {
+    const e = tileParts[i]!;
+    if (e.decor !== decor || e.catalog !== catalog || e.cellSize !== cellSize || e.levelHeight !== levelHeight || e.terrain !== terrain || e.tiles.length !== tiles.length) continue;
+    let same = true;
+    for (let k = 0; k < tiles.length && same; k++) same = e.tiles[k] === tiles[k];
+    if (!same) continue;
+    if (i !== tileParts.length - 1) tileParts.push(...tileParts.splice(i, 1));
+    return e.part;
+  }
+  const part = makeTilePart(map, catalog, decor);
+  tileParts.push({ tiles: [...tiles], cellSize, levelHeight, terrain, catalog, decor, part });
+  if (tileParts.length > TILE_PARTS_KEPT) tileParts.shift();
+  return part;
+}
+
+function makeTilePart(map: MapDocument, catalog: TileCatalog, decor: boolean): TilePart {
   const { cellSize, levelHeight } = map.classicStructure;
   const { floorThickness } = TILE_DIMENSIONS;
   const { cells } = buildOccupancy(map, catalog);
@@ -848,26 +950,48 @@ function buildBoxes(map: MapDocument, catalog: TileCatalog, decor: boolean): Wor
   }
 
   if (decor) {
-    boxes.push(...facadeFrames(map, cells));
-    boxes.push(...blockDoorwayTrim(map));
-    boxes.push(...packFacadeBoxes(map, cells));
+    const curved: WorldBox[] = [];
     // Trim on curved pieces (it never collides).
     for (const placement of map.classicStructure.tiles) {
       const def = catalog.drawn(placement);
       for (const solid of def?.solids ?? []) {
-        if (solid.kind === 'trim') boxes.push(rotateLocalBox(solid, placement.rotation, placement.x * cellSize, placement.z * levelHeight, placement.y * cellSize, placement.id, 'trim'));
+        if (solid.kind === 'trim') curved.push(rotateLocalBox(solid, placement.rotation, placement.x * cellSize, placement.z * levelHeight, placement.y * cellSize, placement.id, 'trim'));
       }
     }
-    return boxes;
+    return { lead: boxes, a: facadeFrames(map, cells), b: packFacadeBoxes(map, cells), c: curved };
   }
-  // Buried passages' ends that join nothing are closed (no looking out into the ground's underside).
-  boxes.push(...buriedEndCaps(cells, cellSize, levelHeight, catalog));
-  boxes.push(...propBoxes(map));
-  boxes.push(...blockBoxes(map));
-  // Facade pieces deep enough to stand against collide (their boxes drawn as decor above).
+  // Facade pieces deep enough to stand against collide (their boxes drawn as decor).
   const cover: WorldBox[] = [];
   packFacadeBoxes(map, cells, cover);
-  boxes.push(...cover);
+  const solids: WorldBox[] = [];
+  for (const placement of map.classicStructure.tiles) {
+    const def = catalog.drawn(placement);
+    if (!def) continue;
+    const cx = placement.x * cellSize;
+    const cz = placement.y * cellSize;
+    const baseY = placement.z * levelHeight;
+    for (const f of def.extraFloors ?? []) solids.push(rotateLocalBox(f, placement.rotation, cx, baseY, cz, placement.id, 'floor'));
+    if (rooms.ownLayout.has(placement.id)) continue;
+    for (const solid of def.solids ?? []) if (solid.kind !== 'trim') solids.push(rotateLocalBox(solid, placement.rotation, cx, baseY, cz, placement.id, solid.kind ?? 'solid'));
+  }
+  // Buried passages' ends that join nothing are closed (no looking out into the ground's underside).
+  return { lead: boxes, a: buriedEndCaps(cells, cellSize, levelHeight, catalog), b: cover, c: solids };
+}
+
+function buildBoxes(map: MapDocument, catalog: TileCatalog, decor: boolean): WorldBox[] {
+  const part = tilePart(map, catalog, decor);
+  const boxes: WorldBox[] = [...part.lead];
+  if (decor) {
+    boxes.push(...part.a);
+    boxes.push(...blockDoorwayTrim(map));
+    boxes.push(...part.b);
+    boxes.push(...part.c);
+    return boxes;
+  }
+  boxes.push(...part.a);
+  boxes.push(...propBoxes(map));
+  boxes.push(...blockBoxes(map));
+  boxes.push(...part.b);
   if (map.terrain) boxes.push(...terrainBoundary(map.terrain));
   if (map.bounds) {
     let floorY = Infinity;
@@ -878,17 +1002,8 @@ function buildBoxes(map: MapDocument, catalog: TileCatalog, decor: boolean): Wor
   // Borders (cliffs, city blocks, fences…) are solid, and so are placed electric fences.
   if (hasBorder(map)) boxes.push(...borderBoxes(map, borderFloor(map, boxes)));
   boxes.push(...electricFenceBoxes(map));
-  for (const placement of map.classicStructure.tiles) {
-    const def = catalog.drawn(placement);
-    if (!def) continue;
-    const cx = placement.x * cellSize;
-    const cz = placement.y * cellSize;
-    const baseY = placement.z * levelHeight;
-    for (const f of def.extraFloors ?? []) boxes.push(rotateLocalBox(f, placement.rotation, cx, baseY, cz, placement.id, 'floor'));
-    if (rooms.ownLayout.has(placement.id)) continue;
-    for (const solid of def.solids ?? []) if (solid.kind !== 'trim') boxes.push(rotateLocalBox(solid, placement.rotation, cx, baseY, cz, placement.id, solid.kind ?? 'solid'));
-  }
-  if (!decor) boxes.push(...groundBoxes(map, boxes));
+  boxes.push(...part.c);
+  boxes.push(...groundBoxes(map, boxes));
   return boxes;
 }
 
@@ -915,6 +1030,7 @@ function roomOptionBoxes(map: MapDocument, catalog: TileCatalog, cells: Map<stri
   const out: WorldBox[] = [];
   const noSlabs = new Set<string>();
   const ownLayout = new Set<string>();
+  let cellsOf: Map<TilePlacement, [number, number, number][]> | null = null;
   for (const placement of map.classicStructure.tiles) {
     const o = placement.options;
     const def = catalog.get(placement.tile);
@@ -928,7 +1044,17 @@ function roomOptionBoxes(map: MapDocument, catalog: TileCatalog, cells: Map<stri
     const pz = placement.y * cellSize;
     const baseY = placement.z * levelHeight;
     const local = (b: LocalBox, kind: BoxKind = b.kind ?? 'solid') => out.push(rotateLocalBox(b, placement.rotation, px, baseY, pz, placement.id, kind));
-    const mine = [...cells.entries()].filter(([, occ]) => occ.placement === placement).map(([key]) => key.split(',').map(Number) as [number, number, number]);
+    // (Every placement's cells, gathered once: going through all cells for each room was a pass over the map per room.)
+    if (!cellsOf) {
+      cellsOf = new Map();
+      for (const [key, occ] of cells) {
+        const l = cellsOf.get(occ.placement);
+        const at = key.split(',').map(Number) as [number, number, number];
+        if (l) l.push(at);
+        else cellsOf.set(occ.placement, [at]);
+      }
+    }
+    const mine = cellsOf.get(placement) ?? [];
 
     let area: ReturnType<typeof floorInsertBoxes>['area'];
     if (room && o.floor && o.floor !== 'standard') {
