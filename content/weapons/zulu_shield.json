@@ -32,7 +32,7 @@
   },
   "notes": {
     "description": "A tall cowhide war shield: light, it turns blows from the front and lets you keep moving.",
-    "design": "A tall narrow cowhide shield, 0.37 × 1.05 m, as a hit shape on the left arm: what meets its face loses 65 % (the least of the shields; blasts, side and behind get through). A bash for 25 that shoves (7 m/s); you move nearly at full speed (0.95). Pairs with the Spear (which keeps its throw on the second trigger, so the shield stays at the side).",
+    "design": "A tall narrow cowhide shield, 0.43 × 1.23 m, as a hit shape on the left arm: what meets its face, or a blast in front of it, loses 65 % (the least of the shields; side and behind get through); 250 health, worn by what it stops, it breaks at none. A bash for 25 that shoves (7 m/s); you move nearly at full speed (0.95). Pairs with the Spear (which keeps its throw on the second trigger, so the shield stays at the side).",
     "model": "The Meshy community Zulu Ishlangu Shield (CC0; owner's Drive, 2026-11-28), 1.05 m tall; the knife is the fallback."
   }
 }

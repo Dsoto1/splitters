@@ -59,20 +59,22 @@ describe('the marks on the shield', () => {
     const cracked = drawShieldWear(root, 1, 1, s);
     expect(cracked).toBeGreaterThan(10);
     expect(marks().length).toBeGreaterThan(0);
-    // On both sides of the plate, just proud of it: nothing floats off it or sinks into it.
+    // On each side of the plate (face and inside), just proud of it: nothing floats off it or sinks into it.
+    const sides = new Set<number>();
     for (const m of marks()) {
       const b = m.getBoundingInfo().boundingBox;
-      expect(b.minimum.z).toBeGreaterThanOrEqual(-0.03);
-      expect(b.maximum.z).toBeLessThanOrEqual(0.03);
-      expect(b.minimum.z).toBeLessThan(-0.02);
-      expect(b.maximum.z).toBeGreaterThan(0.02);
+      expect(Math.sign(b.minimum.z)).toBe(Math.sign(b.maximum.z));
+      expect(Math.abs(b.minimum.z)).toBeGreaterThan(0.02);
+      expect(Math.abs(b.maximum.z)).toBeLessThanOrEqual(0.035);
+      sides.add(Math.sign(b.maximum.z));
       expect(Math.abs(b.minimum.x)).toBeLessThanOrEqual(0.31);
       expect(Math.abs(b.maximum.y)).toBeLessThanOrEqual(0.51);
     }
+    expect([...sides].sort()).toEqual([-1, 1]);
     const splintered = drawShieldWear(root, 2, 1, s);
     expect(splintered).toBeGreaterThan(cracked);
-    // Replaced, not added to: one crack mesh and one dent mesh.
-    expect(marks().length).toBeLessThanOrEqual(2);
+    // Replaced, not added to: a crack mesh and a dent mesh a side.
+    expect(marks().length).toBeLessThanOrEqual(4);
     drawShieldWear(root, 0, 1, s);
     expect(marks().length).toBe(0);
     // Steady and dark: unlit, not bright.

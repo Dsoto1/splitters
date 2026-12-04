@@ -2955,7 +2955,7 @@ export class GameView {
     const stage = wearStageOf(this.shieldLeft);
     if (node && sdef && this.shieldModel?.id === sdef.id && stage !== this.shieldStage) {
       this.shieldStage = stage;
-      drawShieldWear(node, stage, 1, this.scene);
+      drawShieldWear(node, stage, 1, this.scene, sdef);
     }
     const on = !!sdef && !!node && this.shieldModel?.id === sdef.id;
     this.shieldUp = stepPairUp(this.shieldUp, on, dt, sdef ? Math.max(0.05, sdef.raiseTicks / TICK_RATE) : 0);
@@ -3967,7 +3967,7 @@ export class GameView {
     if ((a.shieldCode ?? 0) === want) {
       if (want && a.shieldNode && (a.shieldStage ?? 0) !== stage) {
         a.shieldStage = stage;
-        drawShieldWear(a.shieldNode, stage, a.slot + 1, this.scene);
+        drawShieldWear(a.shieldNode, stage, a.slot + 1, this.scene, weaponByCode(want));
       }
       return;
     }
@@ -3985,7 +3985,7 @@ export class GameView {
       anim.holdShield(node, def.view.hold);
       a.shieldNode = node;
       a.shieldStage = stage;
-      if (stage) drawShieldWear(node, stage, a.slot + 1, this.scene);
+      if (stage) drawShieldWear(node, stage, a.slot + 1, this.scene, def);
     });
   }
 

@@ -9,6 +9,7 @@ import type { Scene } from '@babylonjs/core/scene';
 import { shieldWearStage, type WeaponDefinition } from '@tiletrigger/shared';
 import type { SoundId } from '../audio/audio.ts';
 import { freshWorld } from './freshWorld.ts';
+import { SHIELD_INSIDE_BACK } from './shieldView.ts';
 
 // Shields wear down and break (docs/GUNPLAY_SPEC.md, "Shields wear down and break"; owner, 2026-12-04): how a worn
 // shield looks (dents and cracks under half, splintered near the end), what it sounds like as it weakens and breaks,
@@ -42,6 +43,9 @@ export function shieldDebrisColour(def: WeaponDefinition | undefined): string {
   }
 }
 
+/** Whether a shield's face is dark (its cracks drawn pale). */
+const paleFace = (def: WeaponDefinition | undefined): boolean => !!def && !WOODEN.has(def.id);
+
 /** The name of a shield's wear marks (a child of the shield's node). */
 export const SHIELD_WEAR_MESH = 'shieldWear';
 
@@ -71,9 +75,10 @@ interface Surface {
 const GRID = 28;
 
 function surfaceOf(node: TransformNode): Surface | null {
-  const meshes = node.getChildMeshes(false).filter((m): m is Mesh => m instanceof Mesh && m.name !== SHIELD_WEAR_MESH && !m.name.endsWith('_inside') && m.getTotalVertices() > 0);
+  // (Third person's copies are often instances of a shared model: their source's vertices, at their own place.)
+  const meshes = node.getChildMeshes(false).filter((m) => m.name !== SHIELD_WEAR_MESH && !m.name.endsWith('_inside') && m.name !== 'shieldWindowMask' && m.getTotalVertices() > 0);
   const lods = new Set<unknown>();
-  for (const m of meshes) for (const l of m.getLODLevels()) if (l.mesh) lods.add(l.mesh);
+  for (const m of meshes) if (m instanceof Mesh) for (const l of m.getLODLevels()) if (l.mesh) lods.add(l.mesh);
   const toNode = freshWorld(node).clone().invert();
   // Every triangle of the shield, in the node's own space.
   const tris: number[] = [];
@@ -138,13 +143,21 @@ function cell(x: number, y: number, min: number[], max: number[], a: number, b: 
 
 /** A point at (u, v) across the shield (-1..1 each way) on its front (`side` 1) or back (-1), or null off the shield. */
 function onSurface(s: Surface, u: number, v: number, side: 1 | -1, lift: number): Vector3 | null {
+  if (Math.abs(u) > 0.97 || Math.abs(v) > 0.97) return null;
   const x = s.min[s.a]! + ((u + 1) / 2) * (s.max[s.a]! - s.min[s.a]!);
   const y = s.min[s.b]! + ((v + 1) / 2) * (s.max[s.b]! - s.min[s.b]!);
   const c = cell(x, y, s.min, s.max, s.a, s.b);
   const d = side > 0 ? s.front[c]! : s.back[c]!;
   if (!Number.isFinite(d)) return null;
-  // The cell's highest point stands for it: a little proud of it so the mark never sinks into the face.
-  const t = d + side * lift;
+  // Off the shield's outline (a cell beside an empty one is its rim): the marks stop just short of the edge.
+  const cu = c % GRID, cw = Math.floor(c / GRID);
+  for (const [du, dw] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+    const nu = cu + du, nw = cw + dw;
+    if (nu < 0 || nw < 0 || nu >= GRID || nw >= GRID || !Number.isFinite(s.front[nw * GRID + nu]!)) return null;
+  }
+  // The cell's highest point stands for it: a little proud of it so the mark never sinks into the face. On the inside,
+  // proud of the plain lining first person draws there too (shieldView.ts SHIELD_INSIDE_BACK).
+  const t = d + side * (lift + (side < 0 ? SHIELD_INSIDE_BACK + 0.002 : 0));
   const p = [0, 0, 0];
   p[s.a] = x;
   p[s.b] = y;
@@ -183,7 +196,7 @@ export function wearPattern(stage: 1 | 2, seed: number): { cracks: [number, numb
     dents.push([hx, hy, stage === 1 ? 0.07 : 0.1]);
   }
   for (let i = 0; i < (stage === 1 ? 2 : 5); i++) dents.push([(rnd() - 0.5) * 1.3, (rnd() - 0.5) * 1.4, 0.04 + rnd() * 0.04]);
-  return { cracks, dents, width: stage === 1 ? 0.012 : 0.02 };
+  return { cracks, dents, width: stage === 1 ? 0.016 : 0.022 };
 }
 
 function markMaterial(scene: Scene, name: string, colour: Color3, alpha: number): StandardMaterial {
@@ -206,7 +219,7 @@ function markMaterial(scene: Scene, name: string, colour: Color3, alpha: number)
  * face by others, the inside in first person), following its curve, as a child of the node (gone with it). Drawing
  * again replaces the earlier marks. Returns how many marks it drew. Dark, unlit and still: nothing flashes.
  */
-export function drawShieldWear(node: TransformNode, stage: 0 | 1 | 2, seed: number, scene: Scene): number {
+export function drawShieldWear(node: TransformNode, stage: 0 | 1 | 2, seed: number, scene: Scene, def?: WeaponDefinition): number {
   for (const m of node.getChildMeshes(false)) if (m.name === SHIELD_WEAR_MESH) m.dispose();
   if (!stage) return 0;
   const s = surfaceOf(node);
@@ -240,7 +253,7 @@ export function drawShieldWear(node: TransformNode, stage: 0 | 1 | 2, seed: numb
           onSurface(s, x0 - nx * t0, y0 - ny * t0, side, lift),
         ];
         if (q.some((p) => !p)) continue;
-        put('crack', q as Vector3[]);
+        put(side > 0 ? 'crack' : 'crackIn', q as Vector3[]);
         marks++;
       }
     }
@@ -254,15 +267,20 @@ export function drawShieldWear(node: TransformNode, stage: 0 | 1 | 2, seed: numb
         if (p) ring.push(p);
       }
       if (ring.length < 6) continue;
-      put('dent', [centre, ...ring]);
+      put(side > 0 ? 'dent' : 'dentIn', [centre, ...ring]);
       marks++;
     }
   }
   const look: Record<string, StandardMaterial> = {
-    crack: markMaterial(scene, 'shieldWearCrack', new Color3(0.035, 0.028, 0.022), 1),
-    dent: markMaterial(scene, 'shieldWearDent', new Color3(0.02, 0.02, 0.02), 0.4),
+    // On a dark face (the riot shield's polymer, the space shield) the cracks show pale, as stressed polymer whitens;
+    // on wood, bronze and hide, dark.
+    crack: paleFace(def) ? markMaterial(scene, 'shieldWearCrackPale', new Color3(0.62, 0.64, 0.66), 1) : markMaterial(scene, 'shieldWearCrack', new Color3(0.035, 0.028, 0.022), 1),
+    dent: paleFace(def) ? markMaterial(scene, 'shieldWearDentPale', new Color3(0.5, 0.52, 0.55), 0.35) : markMaterial(scene, 'shieldWearDent', new Color3(0.02, 0.02, 0.02), 0.4),
+    // The inside (what you see in first person) is dark: its cracks show pale, as split wood and stressed polymer do.
+    crackIn: markMaterial(scene, 'shieldWearCrackIn', new Color3(0.5, 0.46, 0.4), 1),
+    dentIn: markMaterial(scene, 'shieldWearDentIn', new Color3(0.42, 0.4, 0.37), 0.35),
   };
-  const group = node.getChildMeshes(false).find((m) => m instanceof Mesh && m.name !== SHIELD_WEAR_MESH)?.renderingGroupId ?? 0;
+  const group = node.getChildMeshes(false).find((m) => m.name !== SHIELD_WEAR_MESH)?.renderingGroupId ?? 0;
   for (const [key, g] of groups) {
     const mesh = new Mesh(SHIELD_WEAR_MESH, scene);
     const data = new VertexData();

@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- **Shields wear down and break, and are a bit bigger:** what a shield stops (rounds, blows, and now blasts in front of it, which wear it hardest) comes off its own health, shown as a bar under your ammo; it dents and cracks under half and splinters near the end with a crack you can hear, then breaks into pieces and your other weapon comes up (a whole one next life or from a pickup). The Riot Shield now covers you to the knees, the Gladiator and Zulu Shields are about a sixth bigger.
 - **Every weapon now turns up in a themed weapon set:** Military gains the ten newer real-world guns (Covert and Duty Pistol, Scorpion Evo, Micro Uzi, P90, APC9, Jungle Carbine, M1 Garand, Squad Rifle, HEAT RPG) and the Riot Shield; Medieval the Gladius and the Gladiator and Zulu Shields; Chaos the Flamethrower and Heart Taser.
 - **A shield beside a sword or spear looks right in first person:** its face points out and you see its plain inside with your hand on the grip, your sword hand closes in a fist round the handle, and the shield tucks down out of the way while you swing so the blade passes in front of it.
 - **No more lag at dusk and dawn for characters that see in the dark.** Playing a robot, alien or cat, every frame of each dusk and dawn of the day cycle took about a third of a second (around 4 fps) while night sight eased in or out, on St. Jasper's most; it now costs nothing.

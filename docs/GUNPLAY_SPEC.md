@@ -2745,7 +2745,7 @@ Owner's lead, 2026-11-30: "we should allow the player to actually block things (
   shield within 0.6 m past its reach). The hit's damage and its stagger are cut by the shield's `guard.block`.
   The face counts only within `guard.arc` (120°: up to 60° off square), so a round from the side meets the rim and
   carries on into the body, and one from behind never meets it.
-- **What it doesn't.** Splash (grenades, rockets' blasts, mines, fire and gas) is never blocked; neither is anything
+- **What it doesn't.** Splash from the side or behind (grenades, rockets' blasts, mines, fire and gas) is never blocked (a blast in front of the face is, since "Shields wear down and break"); neither is anything
   from the side or behind; neither is a gun beside a shield (only `withShield` blades wear it: a pistol and a riot
   shield stay one or the other).
 - **Raising it.** The second trigger (right mouse, LT, touch's Aim; `BUTTON_ALT`) raises a worn shield in front
@@ -2759,10 +2759,10 @@ Owner's lead, 2026-11-30: "we should allow the player to actually block things (
 
 | Shield | Blocks | Arc | Shape (w × h, m) | Notes |
 |---|---|---|---|---|
-| Riot Shield | 90 % | 120° | 0.56 × 0.95 | the most; slowest (move 0.88) |
+| Riot Shield | 90 % | 120° | 0.62 × 1.15 (was 0.56 × 0.95) | the most; slowest (move 0.88) |
 | Space Shield | 80 % | 120° | 0.74 × 0.45 | |
-| Gladiator Shield | 75 % | 120° | 0.62 × 0.62 | |
-| Zulu Shield | 65 % | 120° | 0.37 × 1.05 | hide; the least |
+| Gladiator Shield | 75 % | 120° | 0.73 × 0.73 (was 0.62 × 0.62) | |
+| Zulu Shield | 65 % | 120° | 0.43 × 1.23 (was 0.37 × 1.05) | hide; the least |
 
 - **Bots** raise a worn shield when a foe is within 25 m (`SHIELD_RAISE_REACH`, bots/brain.ts) and keep swinging.
 - **Feedback.** A round on a shield sounds and sparks as metal (wood for the Zulu's hide) where it lands, no blood;
@@ -2774,6 +2774,51 @@ Owner's lead, 2026-11-30: "we should allow the player to actually block things (
 - **Owner decisions taken with the recommended option** (2026-12-02): the shield wins whenever its face is met (no
   chance roll); blocked hits also stagger less; the Spear keeps its throw rather than a raise; raising is allowed
   beside a blade only when the blade has no alt of its own.
+
+## Shields wear down and break
+
+Owner, 2026-12-04: "shield might also need to be larger and have its own health tracker and as it takes damage or
+blocks stuff such as bullets and explosives, etc. it goes down eventually breaking and destroyed". Built on
+`wip/shields-hp`.
+
+- **Health.** Each shield has its own `guard.health` in its weapon file (editable in the Weapon Manager: Shield
+  health, Shield blocks, Blast wear). What the shield stops (the `block` share of a round, pellet, thrown or launched
+  hit, or melee blow that meets its face) comes off it; so the bigger the hit, the more it wears. The share stops
+  being on the weapon (`WeaponState.wear`, absent while whole), so a planted Riot Shield starts from it and gives
+  back what it kept (one number for both).
+- **Blasts from the front.** A blast whose centre is in front of the worn shield's face (across the ground from its
+  middle, within its 120° arc, more than half a metre out) loses the `block` share like a round, and wears the shield
+  `guard.blast` times over (2): explosives are the quick way through. A blast at the feet, beside or behind still
+  hurts in full and wears nothing (sim/match.ts `blastOnShield`).
+- **Stages.** Under half it is dented and cracked, under a fifth splintered (sim/offhand.ts `SHIELD_CRACKED`,
+  `SHIELD_SPLINTERED`): the `shield` event (`k` 1, 2) plays a crack (approved sounds already in the game: the riot and
+  space shields `glass.crack`, wood and hide `break.crate` softly), and the marks are drawn on its face and its inside
+  (client game/shieldWear.ts: dark on wood, bronze and hide, pale on the dark polymer and on every inside; still, unlit,
+  nothing flashes). Everyone sees it by the snapshot's `sw` (whole percent left; docs/MULTIPLAYER_PROTOCOL.md section 34);
+  the holder also has a bar under the ammo readout (amber cracked, red splintered; steady).
+- **Breaking.** At none it breaks (`shield` event `k` 3): it bursts into chunks of its colour (the cosmetic debris
+  bodies crates use; no flash or light, so Reduce flashing has nothing to calm), it is gone from the hands, and the
+  best other weapon comes up (the highest slot), a knife if it was all they had (`SHIELD_FALLBACK`). A new life gives
+  a whole one, as does a pickup (a new weapon is whole).
+- **Larger.** The hit shapes and the drawn models grew together (`guard.size` and `view.modelScale`): the Riot Shield
+  0.62 × 1.15 m (carried, it covers the body from the knees, 0.56 m up, to the top of the head), the Gladiator Shield
+  0.73 m across (+18 %), the Zulu Shield 0.43 × 1.23 m (+17 %); the Space Shield (hidden) is unchanged. The shield is a
+  hit shape, not a collider: moving through doors and the bots' cover finding (bots/cover.ts, the body's capsule) are
+  unchanged. The guard arc is unchanged (120°).
+- **Numbers** (starting values; fun first, GUNPLAY_DIRECTION: a real answer up close that a focused team breaks):
+
+| Shield | Health | Blocks | Blast wear | Roughly breaks after |
+|---|---|---|---|---|
+| Riot Shield | 500 | 90 % | × 2 | ~20 rifle rounds, or 3-5 rockets in front |
+| Space Shield | 300 | 80 % | × 2 | |
+| Gladiator Shield | 350 | 75 % | × 2 | ~15 rifle rounds |
+| Zulu Shield | 250 | 65 % | × 2 | ~13 rifle rounds |
+
+- **Bots** raise it as before; once it breaks they fight on with what came up (raisableShield finds none).
+- **Tests:** packages/shared/test/shieldWear.test.ts (health per shield, wear by the share stopped, stages and their
+  events, the break and what comes up, blasts in front and behind, melee, a new life, the sizes, the arc unchanged, a
+  bot after a break), shieldBlock.test.ts (a blast in front blocked), snapshotBinary.test.ts (`sw`);
+  packages/client/test/shieldWear.test.ts (the marks, sounds, debris colours, model scale).
 
 ## A planted shield
 
