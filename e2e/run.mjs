@@ -14712,12 +14712,12 @@ const FLASHING_DAY = {
             // The day cycle held still (a sun step between two stills would change their shadows).
             const dc = window.__cs.view.dayCycle;
             if (dc && !window.__dcHeld) [window.__dcHeld, dc.update] = [dc.update, () => {}];
-            // And the eye (eyeAdaptation.ts): the way in and the way out see the sky differently, so its exposure would.
-            if (window.__cs.view.eye) window.__cs.view.eye.enabled = false;
           }),
         at: walk,
         seen: async () => {
           runs++;
+          // The eye held for the stills (eyeAdaptation.ts: the way in and out could see the sky differently); `after` lets go.
+          await page.evaluate(() => window.__cs.view.eye && (window.__cs.view.eye.enabled = false));
           await read();
           const log = await page.evaluate(() => {
             const l = window.__fadeLog;
