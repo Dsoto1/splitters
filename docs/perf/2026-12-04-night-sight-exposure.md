@@ -61,3 +61,16 @@ quietly to 3 brightens the picture exactly as the setter does (mean 55.0 against
 Tests: `test/dayCycleView.test.ts` plays a whole dusk and dawn for a character that sees in the dark against Babylon's own
 `ImageProcessingConfiguration` and counts its notices (10,847 before, 0 now); the `editorenv` flow's day cycle checks count
 them while night sight eases in.
+
+## The owner's two later recordings (01:26–01:30): not every map
+
+- **Pantry Raid** (`…pantry_raid-2026-12-04-01-29-46.json`, 214 s, 54 players, High): no hidden stretch (rows every
+  ~1 s), 36 fps throughout (17–49 ms a second's average), "other game JS" 1.1–5.3 ms a frame (the worst single frame
+  88 ms). 12 frames over 100 ms, mostly outside our script (on average 110 ms outside, 30 ms our own work: the browser,
+  a garbage collection). No slowdown.
+- **Neon Galleria** (`…neon_galleria-2026-12-04-01-30-20.json`, 1.7 s): the first frame came 32 s after the one before
+  (frames stopped for 32 s: a hidden tab, or the load), then 48 frames at ~34 ms, "other game JS" 1.6–1.9 ms. Coming back
+  cost nothing.
+
+So the slowdown is not every map, and not the return from a hidden tab: it is St. Jasper's (the most materials and meshes,
+so the dearest walk) during a dusk or dawn with a character that sees in the dark.
