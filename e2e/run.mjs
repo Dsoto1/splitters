@@ -4794,10 +4794,22 @@ async function dayCycleChecks(page) {
   });
   const dark = await page.waitForFunction(() => window.__cs.view.dayCycle?.sunHours > 22.9 && window.__cs.view.dayCycle.lookHours > 22.9, null, { timeout: T(30000) }).then(() => read(), () => null);
   check(!!dark && dark.sight === 0, `no night sight for a character that doesn't see in the dark (${JSON.stringify(dark)})`);
-  await page.evaluate(() => (window.__cs.view.dayCycle.testSeesInDark = true));
+  // (Counting the image processing's notices: each one makes every material walk every mesh, ~300 ms a frame on
+  // St. Jasper's when night sight eased on every frame of a dusk; fix of 2026-12-04.)
+  await page.evaluate(() => {
+    const ip = window.__cs.view.scene.imageProcessingConfiguration;
+    window.__ipNotices = 0;
+    window.__ipObserver = ip.onUpdateParameters.add(() => window.__ipNotices++);
+    window.__cs.view.dayCycle.testSeesInDark = true;
+  });
   const rising = await page.waitForFunction(() => window.__cs.view.dayCycle?.nightSight > 0, null, { timeout: T(30000) }).then(() => read(), () => null);
   const full = await page.waitForFunction(() => window.__cs.view.dayCycle?.nightSight === 1, null, { timeout: T(30000) }).then(() => read(), () => null);
   check(!!rising && !!full && rising.sight < 1 && full.exposure > dark.exposure, `night sight eases in for a character that sees in the dark (${JSON.stringify({ rising, full })})`);
+  const notices = await page.evaluate(() => {
+    window.__cs.view.scene.imageProcessingConfiguration.onUpdateParameters.remove(window.__ipObserver);
+    return window.__ipNotices;
+  });
+  check(notices === 0, `night sight easing in marks no material dirty (image processing notices: ${notices})`);
   await page.evaluate(() => (window.__cs.view.dayCycle.testSeesInDark = null));
 }
 

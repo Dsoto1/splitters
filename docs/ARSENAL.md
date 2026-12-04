@@ -359,14 +359,14 @@ content/guns.json; built by `tools/content/prepare-guns.mjs`), given first to th
 | Weapon | Model | Guard | Notes |
 |---|---|---|---|
 | Gladiator Shield | a round Roman parma, 0.62 m | blocks 60 % within 120° | move 0.93 |
-| Riot Shield | the owner's SWAT shield, 0.95 m, its peek window cut out and glazed | blocks 70 % within 110° | move 0.88, a strong shove (knockback 10); see below |
+| Riot Shield | the owner's SWAT shield, 0.95 m, its peek window cut out and glazed | blocks 70 % within 110° | move 0.88, a strong shove (knockback 10); Reload plants it as cover; see below |
 | Zulu Shield | an Ishlangu hide shield, 1.05 m | blocks 55 % within 120° | move 0.95 |
 | Gladius | a Roman short sword, 0.66 m | — | 55 damage, quick (24 ticks), 2.3 m reach |
 
 **Glass.** A model entry's `glass` (rules of `light` and `chroma`, like `glow`) moves the triangles whose texture
 there is window-coloured into their own clear, two-sided, see-through material (`glaze` in prepare-guns.mjs): the
-Riot Shield's window shows what is behind it from both sides. The deployed SWAT shield (`guns/riot_shield_deployed.glb`)
-is built with the same glass but not yet used: placing it as cover needs a cover kind beside the sandbags.
+Riot Shield's window shows what is behind it from both sides. The deployed SWAT shield (`guns/riot_shield_deployed.glb`,
+the same glass) is what Reload plants as cover: docs/GUNPLAY_SPEC.md, "A planted shield" (2026-12-03).
 
 ## Weapon replacements of 2026-11-28 (batch 3)
 

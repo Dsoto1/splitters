@@ -16,7 +16,7 @@ import { BotDebugCollector, type BotDebugFrame } from '../bots/debugView.ts';
 import { mapBotHints } from '../map/botHints.ts';
 import { buildMapGeometry, mapKillY, mapTerrainMesh, type WorldBox } from '../map/geometry.ts';
 import { EncounterEntity as EncounterSchema, NPC_ROLES, PLAYERS_FACTION, type EncounterEntity, type Faction, type MapDocument, type NpcRole, type PickupEntity } from '../map/schema.ts';
-import { add, createRng, distance, dot, horizontalDistance, lookAngles, normalize, scale, sub, viewDirection, type Vec3, hypot } from '../math.ts';
+import { add, clamp, createRng, distance, dot, horizontalDistance, lookAngles, normalize, scale, sub, viewDirection, type Vec3, hypot } from '../math.ts';
 import {
   MOUNT_BURN_FRACTION, MOUNT_BURN_SECONDS, MOUNT_FLAG_ALIVE, MOUNT_FLAG_ARC, MOUNT_FLAG_BURNING, MOUNT_FLAG_CHARGING, MOUNT_FLAG_WRECK, MOUNT_WRECK_FADE_SECONDS, MOUNT_WRECK_SECONDS, VEHICLE_DAMAGE_SCALE,
   airCraftDef, BUILT_MOUNT_BASE, enterReach, FLOAT, MOUNT_DEFS, footprintGap, getMountDef, mountMass, mountToWorld, type MountDef, type SeatDef, type SeatRole, ammoRefillTicks, ammoRefilledBy, armourScale, firingSeat, sealedMount, type MountHit,
@@ -139,7 +139,7 @@ import {
 } from './gunplay.ts';
 import { clampFireMode, firingOf, type Firing } from './fireModes.ts';
 import { GLASS, glassAt } from './glass.ts';
-import { OIL_TRACTION, inHand, PROJECTILE_VISUALS, STREAM_VISUALS, SMOKE, THROWABLES, THROWABLE_DEFS, ZONE_KINDS, getWeapon, smokeBlocks, smokeRadius, zoneContains, rayCapsule, rayTarget, PROJECTILE_THICKNESS, weaponByCode, weaponCode, resolveHitscan, throwableWeaponId, zoneMakerCode, type HitZone, UNARMED, unarmedStrike, type AltFire, type ProjectileSpec, type SmokeCloud, type StatusHit, type ThrowableKind, type WeaponDefinition, type ZoneKind, type ZoneSpec } from './weapons.ts';
+import { OIL_TRACTION, inHand, PROJECTILE_VISUALS, STREAM_VISUALS, SMOKE, THROWABLES, THROWABLE_DEFS, ZONE_KINDS, getWeapon, smokeBlocks, smokeRadius, zoneContains, rayCapsule, rayTarget, PROJECTILE_THICKNESS, weaponByCode, weaponCode, deployBoxes, deployExtent, resolveHitscan, throwableWeaponId, zoneMakerCode, type HitZone, UNARMED, unarmedStrike, type AltFire, type ProjectileSpec, type SmokeCloud, type StatusHit, type ThrowableKind, type WeaponDefinition, type ZoneKind, type ZoneSpec } from './weapons.ts';
 import { IMPACT, blastKnockback, blastThrow, hitImpact, impactSpeed, newImpact, stepImpact, stoppingPower, type ImpactState } from './impact.ts';
 
 /** At most this many queued inputs are applied per player per tick, which caps speed hacks. */
@@ -516,6 +516,8 @@ export interface Combatant {
   reload2: ReloadRun | null;
   /** The shield on the off arm raised (the second trigger held: sim/offhand.ts raisableShield), this tick. */
   shieldUp: boolean;
+  /** A planted shield taken back (docs/GUNPLAY_SPEC.md, "A planted shield"): the share of its health it kept, for the next plant this life. */
+  shieldWear?: number;
   throwCooldown: number;
   /** Unarmed quick melee: ticks until the next strike, and the tick of the last punch (punch, then kick). */
   meleeCooldown: number;
@@ -698,18 +700,28 @@ interface Zone {
 const MAX_ZONES = 48;
 /** Fort Wars rebuilds the navmesh mid-match only on maps up to this many square metres (about 150 × 150 m). */
 const NAV_REBUILD_MAX_AREA = 22_500;
-/** Deployed sandbag walls standing at once; the oldest goes when another lands. */
+/** Deployed sandbag walls and planted shields standing at once; the oldest goes when another lands. */
 const MAX_COVERS = 16;
+/** A planted shield stands this far in front of the feet (m), nearer before a wall (Match.plantShield). */
+const PLANT_REACH = 0.8;
+/** Use within this of your planted shield's foot (m, level) takes it back. */
+const TAKE_REACH = 1.8;
 
 interface Cover {
   id: number;
+  /** What it is (protocol CoverSnapshot): 0 sandbags, else the code of the weapon planted (a `deploy` weapon: the Riot Shield). */
+  kind: number;
+  /** Who planted it (a planted weapon: only they take it back). */
+  owner?: number;
   /** Ground point under its centre. */
   pos: Vec3;
   yaw: number;
+  /** Its overall half extents (sandbags: its one box; a planted shield: around all its boxes). */
   half: Vec3;
   health: number;
   max: number;
-  body: RAPIER.Collider;
+  /** Its solid parts (sandbags: one box; a planted weapon: its `deploy.boxes`). */
+  bodies: RAPIER.Collider[];
 }
 /**
  * An ammo box (sim/resupply.ts): a placed one (a map's Ammo Box pickup, as a solid crate) or one deployed from an Ammo
@@ -3803,7 +3815,7 @@ export class Match {
         } else if (c.mount) {
           const ride = this.mounts[c.mount.index];
           if (!ride?.route || this.mayJumpOut(c, ride)) this.leaveMount(c, true);
-        } else if (!this.resupplyAtBox(c) && !this.resupplyAtMount(c) && !this.enterMount(c)) this.scenario.use(c.slot, { x: c.move.pos.x, y: c.move.pos.y + PLAYER.eyeHeight, z: c.move.pos.z }, c.yaw, c.pitch);
+        } else if (!this.takeShield(c) && !this.resupplyAtBox(c) && !this.resupplyAtMount(c) && !this.enterMount(c)) this.scenario.use(c.slot, { x: c.move.pos.x, y: c.move.pos.y + PLAYER.eyeHeight, z: c.move.pos.z }, c.yaw, c.pitch);
         if (this.phase !== 'playing') break;
       }
       // A hold to use (sim/holdUse.ts): goes on, completes, or is cancelled (firing below cancels a resupply).
@@ -3833,7 +3845,10 @@ export class Match {
       if (!(input.buttons & BUTTON_ALT)) c.semiLatch2 = false;
       // Reloads give way to emergency actions (spec §16): breaking into a sprint, using something.
       if ((c.reload || c.reload2) && ((pressed & BUTTON_SPRINT && input.forward > 0) || pressed & BUTTON_USE)) this.cancelReload(c);
-      if (input.buttons & BUTTON_RELOAD) {
+      if (!gun && def.deploy && input.buttons & BUTTON_RELOAD) {
+        // A shield that plants (a press, not a hold): set down as cover (docs/GUNPLAY_SPEC.md, "A planted shield").
+        if (pressed & BUTTON_RELOAD) this.plantShield(c, held);
+      } else if (input.buttons & BUTTON_RELOAD) {
         // A pair: both guns, one after the other (advanceReload: the emptier first).
         this.startReload(c);
         if (paired) this.startReloadOff(c);
@@ -5194,7 +5209,9 @@ export class Match {
       const surface = mount.def.armour?.surface;
       return surface ? (SURFACE_TYPES[surface as keyof typeof SURFACE_TYPES]?.ballistic ?? 'metal') : 'metal';
     }
-    if (this.covers.some((c) => c.body.handle === handle)) return 'soil';
+    const cv = this.covers.find((c) => c.bodies.some((b) => b.handle === handle));
+    // (A planted shield is armour plate and glass: nothing goes through it.)
+    if (cv) return cv.kind ? 'armor' : 'soil';
     const i = this.scenario.bodies.entityAt(handle);
     if (i !== undefined) {
       // Bulletproof glass (shots only ever strike that kind: breakable panes are shot through).
@@ -5327,13 +5344,92 @@ export class Match {
     }
     const body = this.physics.createBox({ x: pos.x, y: pos.y + half.y, z: pos.z }, half, yaw);
     this.physics.commit();
-    this.covers.push({ id: this.nextCoverId++, pos, yaw, half, health: cover.health, max: cover.health, body });
+    this.covers.push({ id: this.nextCoverId++, kind: 0, pos, yaw, half, health: cover.health, max: cover.health, bodies: [body] });
     if (this.covers.length > MAX_COVERS) this.removeCover(this.covers[0]!);
+  }
+
+  /**
+   * Plant the shield in hand as cover (docs/GUNPLAY_SPEC.md, "A planted shield"): Reload with a `deploy` weapon in hand
+   * sets it down on the ground in front, square to your facing, and it leaves your hands (the next weapon comes up). Not
+   * in the air, seated, on a zipline, while it comes up, with nothing else to hold, or where it won't stand (a wall in
+   * the way, no ground near your feet, someone standing there). True: planted.
+   */
+  private plantShield(c: Combatant, held: WeaponState): boolean {
+    const deploy = held.def.deploy;
+    if (!deploy || !c.alive || c.mount || c.move.zip !== undefined || !c.move.grounded || c.raiseTicks > 0 || c.weapons.size < 2) return false;
+    const yaw = c.yaw;
+    const f = { x: Math.sin(yaw), y: 0, z: Math.cos(yaw) };
+    const ext = deployExtent(deploy.boxes);
+    const half = { x: ext.halfX, y: ext.height / 2, z: ext.halfZ };
+    const feet = c.move.pos;
+    // In front, clear of the body; drawn in nearer when a wall is close (across its whole width, low and at the wings'
+    // height), never into the body.
+    const near = PLAYER.radius + half.z + 0.08;
+    let reach = PLANT_REACH;
+    for (const side of [-1, -0.5, 0, 0.5, 1]) {
+      for (const up of [0.5, Math.min(ext.lowest, 1) * 0.9]) {
+        const o = { x: feet.x + f.z * side * half.x, y: feet.y + up, z: feet.z - f.x * side * half.x };
+        const hit = this.physics.raycastHit(o, f, reach + half.z + 0.05);
+        if (hit) reach = Math.min(reach, hit.dist - half.z - 0.05);
+      }
+    }
+    if (reach < near) return false;
+    const at = { x: feet.x + f.x * reach, y: feet.y + 0.4, z: feet.z + f.z * reach };
+    const down = this.physics.raycastHit(at, { x: 0, y: -1, z: 0 }, 1.2);
+    if (!down) return false;
+    const pos = { x: at.x, y: at.y - down.dist, z: at.z };
+    if (Math.abs(pos.y - feet.y) > 0.45) return false;
+    const parts = deployBoxes(deploy.boxes, pos, yaw);
+    // Ground under every part (not over a ledge's edge).
+    for (const p of parts) {
+      const g = this.physics.raycastHit({ x: p.centre.x, y: pos.y + 0.4, z: p.centre.z }, { x: 0, y: -1, z: 0 }, 1.2);
+      if (!g || Math.abs(pos.y + 0.4 - g.dist - pos.y) > 0.45) return false;
+    }
+    // Nobody standing where any part would be.
+    const sn = Math.sin(yaw), cs = Math.cos(yaw);
+    for (const o of this.actors()) {
+      if (o === c || !o.alive || o.move.pos.y >= pos.y + ext.height || o.move.pos.y + PLAYER.height <= pos.y) continue;
+      const dx = o.move.pos.x - pos.x, dz = o.move.pos.z - pos.z;
+      const across = dx * cs - dz * sn, ahead = dx * sn + dz * cs;
+      if (deploy.boxes.some((b) => Math.abs(across - b.at[0]) < b.half[0] + PLAYER.radius && Math.abs(ahead - b.at[1]) < b.half[2] + PLAYER.radius && o.move.pos.y < pos.y + b.half[1] * 2)) return false;
+    }
+    const code = weaponCode(held.def);
+    // One each: an earlier one of yours (from a life before) goes.
+    for (const old of this.covers.filter((cv) => cv.owner === c.slot && cv.kind === code)) this.removeCover(old);
+    const bodies = parts.map((p) => this.physics.createBox(p.centre, p.half, yaw));
+    this.physics.commit();
+    const health = deploy.health * clamp(c.shieldWear ?? 1, 0.05, 1);
+    c.shieldWear = undefined;
+    const id = this.nextCoverId++;
+    this.covers.push({ id, kind: code, owner: c.slot, pos, yaw, half, health, max: deploy.health, bodies });
+    if (this.covers.length > MAX_COVERS) this.removeCover(this.covers[0]!);
+    c.weapons.delete(code);
+    // The best other weapon comes up (the highest slot: a gun before a blade).
+    let next: WeaponState | null = null;
+    for (const w of c.weapons.values()) if (!next || w.def.slot > next.def.slot) next = w;
+    if (next) this.switchTo(c, weaponCode(next.def));
+    this.pendingEvents.push({ e: 'plant', s: c.slot, c: id, on: 1 });
+    return true;
+  }
+
+  /** Use beside your own planted shield: it comes back to your hands with the health it kept. True: taken. */
+  private takeShield(c: Combatant): boolean {
+    if (!c.alive || c.mount) return false;
+    const p = c.move.pos;
+    const cv = this.covers.find((v) => v.owner === c.slot && v.kind > 0 && hypot(v.pos.x - p.x, v.pos.z - p.z) < TAKE_REACH && Math.abs(v.pos.y - p.y) < 1.2);
+    const def = cv && weaponByCode(cv.kind);
+    if (!cv || !def || c.weapons.has(cv.kind)) return false;
+    c.weapons.set(cv.kind, { def, mag: 0, reserve: 0, alt: 0 });
+    c.shieldWear = cv.health / cv.max;
+    this.pendingEvents.push({ e: 'plant', s: c.slot, c: cv.id, on: 0 });
+    this.removeCover(cv);
+    this.switchTo(c, cv.kind);
+    return true;
   }
 
   private removeCover(cv: Cover): void {
     this.covers = this.covers.filter((c) => c !== cv);
-    this.physics.removeCollider(cv.body);
+    for (const b of cv.bodies) this.physics.removeCollider(b);
     this.physics.commit();
   }
 
@@ -6111,7 +6207,7 @@ export class Match {
   /** Damage whatever mount owns this collider; false when it isn't one. */
   private damageMountBody(handle: number, amount: number, attacker: Combatant | null, hit: MountHit = 'other', weapon?: string): boolean {
     if (this.mode?.damageBody?.(handle, amount, attacker)) return true;
-    const cv = this.covers.find((c) => c.body.handle === handle);
+    const cv = this.covers.find((c) => c.bodies.some((b) => b.handle === handle));
     if (cv) {
       this.damageCover(cv, amount);
       return true;
@@ -7102,8 +7198,8 @@ export class Match {
     }
     for (const cv of [...this.covers]) {
       const d = Math.max(0, distance(at, { x: cv.pos.x, y: cv.pos.y + cv.half.y, z: cv.pos.z }) - cv.half.x);
-      // Bags soak blasts well: explosives are the way through, just slower than you'd like.
-      if (d <= radius) this.damageCover(cv, (damage + (edge - damage) * (d / radius)) * boost * 1.5);
+      // Bags soak blasts well: explosives are the way through, just slower than you'd like. A planted shield takes them plain.
+      if (d <= radius) this.damageCover(cv, (damage + (edge - damage) * (d / radius)) * boost * (cv.kind ? 1 : 1.5));
     }
     this.scenario.splash(at, radius, damage * boost, edge * boost, owner?.slot ?? null, this.physics);
     this.mode?.splash?.(at, radius, damage * boost, edge * boost, owner);
@@ -7787,6 +7883,8 @@ export class Match {
 
   private loadout(c: Combatant, life: number): void {
     c.weapons = new Map();
+    // (A fresh life's shield is whole: the wear of one taken back stays with that life.)
+    c.shieldWear = undefined;
     const set = this.weaponSet;
     const kit = set
       ? setLoadout(set, this.rules, { seed: this.seed, slot: c.slot, life, sniper: c.kind === 'bot' && this.director?.roleOf(c.slot) === 'sniper' })
@@ -8777,7 +8875,7 @@ export class Match {
       ...(this.boxes.some((b) => b.body) ? { ab: this.boxSnapshots() } : {}),
       ...(this.mounts.some((m) => m.susp && m.alive) ? { ms: this.suspensionSnapshots() } : {}),
       ...(this.ices.length ? { ic: this.ices.map((b): IceSnapshot => [b.id, b.slot, r3(b.pos.x), r3(b.pos.y), r3(b.pos.z), r3(b.half.x), r3(b.half.y)]) } : {}),
-      ...(this.covers.length ? { cv: this.covers.map((c): CoverSnapshot => [c.id, r3(c.pos.x), r3(c.pos.y), r3(c.pos.z), r3(c.yaw), Math.ceil((Math.max(0, c.health) / c.max) * 100)]) } : {}),
+      ...(this.covers.length ? { cv: this.covers.map((c): CoverSnapshot => [c.id, r3(c.pos.x), r3(c.pos.y), r3(c.pos.z), r3(c.yaw), Math.ceil((Math.max(0, c.health) / c.max) * 100), ...(c.kind ? [c.kind, c.owner ?? -1] : [])] as CoverSnapshot) } : {}),
       ...(this.zones.length ? { zn: this.zones.map((z): ZoneSnapshot => [ZONE_KINDS.indexOf(z.kind), r3(z.pos.x), r3(z.pos.y), r3(z.pos.z), r3(z.kind === 'smoke' ? this.smokeNow(z) : z.radius), Math.round((z.endTick - this.tick) / 6) / 10, zoneMakerCode(z.weapon)]) } : {}),
       sc: this.scenario.delta(),
       np: this.npcSnapshots(),
