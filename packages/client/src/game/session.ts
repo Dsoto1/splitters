@@ -1,5 +1,7 @@
 import { endedReaders } from './endedHooks.ts';
 import { attachPropShots } from './propShotMeshes.ts';
+import { offerPropModel } from './propShotModels.ts';
+import { setModelLoadedHook } from '../content/models.ts';
 import { thematicLoadout } from '@tiletrigger/shared/characterLoadouts';
 import { crashContext } from '../crashReport.ts';
 import { targetLabel } from './targetLabel.ts';
@@ -1028,6 +1030,9 @@ export class GameSession {
   private kibPerSec = 0;
 
   constructor(private readonly opts: SessionOptions) {
+    // The renderer hands each prop model it loads to bullets' shot shapes (game/propShotMeshes.ts): installed with the
+    // match, before its models load, never by the menu.
+    setModelLoadedHook(offerPropModel);
     this.view = new GameView(opts.engine);
     // Show hitboxes (dev and test setting): every body's hit shapes drawn over it.
     this.view.showHitboxes = loadHitboxOverlay();

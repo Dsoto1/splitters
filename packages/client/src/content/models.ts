@@ -22,7 +22,6 @@ import { loadWeaponTable } from '../weaponTableLoader.ts';
 import type { AnimationGroup } from '@babylonjs/core/Animations/animationGroup';
 import { GLB, versioned } from '../assetUrl.ts';
 import { applyPropSurfaces } from './propSurfaces.ts';
-import { offerPropMesh } from '../game/propShotMeshes.ts';
 import { lodWithHysteresis, propLodEdges } from '../game/propLod.ts';
 import { perfOn } from '../game/perfSwitches.ts';
 import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
@@ -75,8 +74,8 @@ export class ModelLibrary {
         // The scene went while the file loaded: free it now (sceneGone.ts) and make nothing more in that scene.
         if (this.scene.isDisposed) return freeIfSceneGone(this.scene)(c);
         this.lods.set(path, takeLods(c));
-        // A prop's level-0 triangles for bullets' shot shapes (game/propShotMeshes.ts): from this load, no fetch of their own.
-        offerPropModel(path, c);
+        // Bullets' shot shapes take a prop's level-0 triangles from this load (game/propShotModels.ts), no fetch of their own.
+        modelLoadedHook?.(path, c);
         // Kit props carry their surfaces (tools/content/surfaces.mjs; the generated kit families, tools/content/kitprops.mjs,
         // the same material extras): shared detail maps on their materials.
         if (path.startsWith('props/') || path.startsWith('kit/')) applyPropSurfaces(c, this.scene);
@@ -588,28 +587,12 @@ export function atlasKind(mat: Material): string | null {
   return `kind:${mat.name}|${mat.alpha}|${mat.metallic}|${mat.roughness}|${e.r},${e.g},${e.b}|${mat.backFaceCulling}|${mat.transparencyMode}|${JSON.stringify(rest)}`;
 }
 
+let modelLoadedHook: ((path: string, container: AssetContainer) => void) | null = null;
+
 /**
- * A prop or kit model just loaded (`path` relative to the public folder): its level-0 triangles in its frame as drawn
- * (Babylon's import mirrors glTF, as the game draws it), for bullets' shot shapes (game/propShotMeshes.ts). Called
- * after takeLods took the lighter levels out.
+ * Who sees each model as it loads, after its lighter levels were taken out (bullets' shot shapes: the match installs
+ * game/propShotModels.ts when it starts). A slot with no imports, so the menu's bundle carries none of it.
  */
-function offerPropModel(path: string, container: AssetContainer): void {
-  if (!/^(props|kit)\//.test(path)) return;
-  const positions: number[] = [];
-  const indices: number[] = [];
-  try {
-    for (const m of container.meshes) {
-      if (!(m instanceof Mesh) || !m.getTotalVertices() || !m.getIndices()) continue;
-      m.computeWorldMatrix(true);
-      const d = VertexData.ExtractFromMesh(m, true, true);
-      d.transform(m.getWorldMatrix());
-      if (!d.positions || !d.indices) continue;
-      const first = positions.length / 3;
-      for (const p of d.positions) positions.push(p);
-      for (const i of d.indices) indices.push(first + i);
-    }
-  } catch {
-    return;
-  }
-  if (indices.length >= 3) offerPropMesh(path, { positions: new Float32Array(positions), indices: new Uint32Array(indices) });
+export function setModelLoadedHook(hook: typeof modelLoadedHook): void {
+  modelLoadedHook = hook;
 }
