@@ -95,6 +95,10 @@ export function shieldHold(hold: WeaponHold): WeaponHold {
 
 /** How far (model m) a shield's inside lining sits behind its own back (addShieldInside). */
 export const SHIELD_INSIDE_BACK = 0.006;
+/** How far (model m) a shield window's depth-only copy sits nearer you than the shield's back (in front of its inside). */
+export const SHIELD_WINDOW_BACK = 0.014;
+/** The name of a shield window's depth-only copy (view.ts draws it first in the view's rendering group). */
+export const SHIELD_WINDOW_MASK = 'shieldWindowMask';
 /** The inside's colours: leather or hide on a wooden or bronze shield, dark polymer behind a riot shield's window. */
 const INSIDE_LEATHER = new Color3(0.13, 0.08, 0.045);
 const INSIDE_POLYMER = new Color3(0.05, 0.055, 0.06);
@@ -118,21 +122,41 @@ export function addShieldInside(node: TransformNode, scene: Scene): number {
   const source = meshes.find((m) => m.material && !m.material.needAlphaBlending())?.material;
   const mat = insideMaterial(source, `${node.name}_inside`, colour, scene);
   let lined = 0;
+  // A window (the Riot Shield's): the model's back has no hole there, so a depth-only copy of its glass, nearer you
+  // still, goes first in the view's rendering group (view.ts) and the back and the inside behind it never draw: you
+  // see out through it.
+  for (const m of meshes) {
+    if (lods.has(m) || !m.material || !(m.material.needAlphaBlending() || /glass/i.test(m.material.name))) continue;
+    const w = m.clone(SHIELD_WINDOW_MASK, m.parent, true);
+    if (!w) continue;
+    for (const l of w.getLODLevels().slice()) w.removeLODLevel(l.mesh as Mesh);
+    const mask = new StandardMaterial(`${node.name}_window`, scene);
+    mask.disableColorWrite = true;
+    mask.disableLighting = true;
+    mask.backFaceCulling = false;
+    w.material = mask;
+    nearer(w, node, SHIELD_WINDOW_BACK);
+    w.isPickable = false;
+  }
   for (const m of meshes) {
     if (lods.has(m) || m.getTotalVertices() === 0 || !m.material || m.material.needAlphaBlending() || /glass/i.test(m.material.name)) continue;
     const c = m.clone(`${m.name}_inside`, m.parent, true);
     if (!c) continue;
     for (const l of c.getLODLevels().slice()) c.removeLODLevel(l.mesh as Mesh);
     c.material = mat;
-    // Nearer the holder along the model's -z (the node's), put into the part's parent's space (a glTF root turns it).
-    const parent = c.parent as TransformNode | null;
-    const back = Vector3.TransformNormal(new Vector3(0, 0, -SHIELD_INSIDE_BACK), freshWorld(node));
-    c.position.addInPlace(parent ? Vector3.TransformNormal(back, freshWorld(parent).clone().invert()) : back);
+    nearer(c, node, SHIELD_INSIDE_BACK);
     c.isPickable = false;
     lined++;
   }
   if (!lined) mat.dispose();
   return lined;
+}
+
+/** Move a copy of a shield's part `by` (model m) nearer the holder, along the shield node's -z, in its parent's space (a glTF root turns it). */
+function nearer(c: Mesh, node: TransformNode, by: number): void {
+  const parent = c.parent as TransformNode | null;
+  const back = Vector3.TransformNormal(new Vector3(0, 0, -by), freshWorld(node));
+  c.position.addInPlace(parent ? Vector3.TransformNormal(back, freshWorld(parent).clone().invert()) : back);
 }
 
 /** A plain material for the inside: PBR, rough and not metal, as the shield's own (lit as it is), in `colour`. */

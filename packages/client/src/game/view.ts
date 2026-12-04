@@ -203,7 +203,7 @@ import { WORLD_GRADE, loadFirstPersonMode, loadGraphicsQuality, loadRenderScale,
 import { takeOverViewmodel } from './viewmodelSwap.ts';
 import { gunLens } from './gunLens.ts';
 import { MIRROR_X, PAIR_AWAY_DROP, PairFlashGate, casingSide, easeUp, pairPlace, pairReloadDip, stepPairUp } from './pairView.ts';
-import { SHIELD_BASH_SECONDS, addShieldInside, shieldBash, shieldHold, shieldPlace, shieldTuck } from './shieldView.ts';
+import { SHIELD_BASH_SECONDS, SHIELD_WINDOW_MASK, addShieldInside, shieldBash, shieldHold, shieldPlace, shieldTuck } from './shieldView.ts';
 import { SHIELD_ARM_3P } from './shieldArm3p.ts';
 import { aimPlacement, blendPlacement, sightPicture, type GunPlacement } from './sightPose.ts';
 import { CLIP_NAME, attachOptic, type OpticModelLoader } from './opticHousing.ts';
@@ -842,8 +842,9 @@ export class GameView {
     this.viewRoot.parent = this.opticRoot;
     // The optic's depth-only disc goes first in the gun's rendering group, so the tube behind the glass never draws.
     this.scene.setRenderingOrder(1, (a, b) => {
-      const ma = a.getMesh() === this.opticMask || a.getMesh().name === CLIP_NAME;
-      const mb = b.getMesh() === this.opticMask || b.getMesh().name === CLIP_NAME;
+      // (And a shield window's depth-only copy: shieldView.ts addShieldInside.)
+      const ma = a.getMesh() === this.opticMask || a.getMesh().name === CLIP_NAME || a.getMesh().name === SHIELD_WINDOW_MASK;
+      const mb = b.getMesh() === this.opticMask || b.getMesh().name === CLIP_NAME || b.getMesh().name === SHIELD_WINDOW_MASK;
       return ma === mb ? RenderingGroup.PainterSortCompare(a, b) : ma ? -1 : 1;
     });
     this.atmosphere = new Atmosphere(this.scene, this.camera, sun, this.viewRoot);
