@@ -71,7 +71,6 @@ Everything else keeps its place below these.
 
 ## Ready to land
 (`branch · green sha · run`; the next train takes them all in this order)
-- `wip/fixes-20261204a` · 2fc0d6ed8 · 47269973221 (fix batch: weapon sets fill-out; first-person shield faces out, sword fist, shield hand, swing tucks the shield)
 
 
 (Landed today and earlier: see "Done (last week)".)
@@ -314,6 +313,7 @@ Everything else keeps its place below these.
 - L · ? · **Horde rework** (owner, 2026-11-30: "Horde ... is hardly built out at all, practically unplayable (npcs are dumb, not fun, use dummy skins, not properly set up for any map: they spawned outside the map, nobody could shoot them, they did nothing). Put that mode on backburner until we can actually flesh it out."): smart bots, real character skins, spawns set up inside each map, then bring it back (take it out of `HIDDEN_MODES` in shared sim/rules.ts; its sim, unit tests and the `horde` e2e's test-hook part stay).
 
 ## Done (last week)
+- **2026-12-04** train check/train-20261204-054820 (64380e9b, run 47276714874), landed by CI (autoland) for splitters lead: `wip/fixes-20261204a` (fix batch: weapon sets fill-out; first-person shield faces out, sword fist, shield hand, swing tucks the shield).
 - **2026-12-04** train check/train-20261204-033223 (c7096fa7, run 47260057832), landed by CI (autoland) for splitters22 (lane B).
 - **2026-12-04** train check/train-20261204-023350 (99de470a, run 47252700608), landed by CI (autoland) for splitters lead: `wip/fix-tab-return` (urgent fix: St. Jasper's ~300 ms frames at dusk and dawn, night sight; may land alone).
 - **2026-12-04** train check/train-20261204-000737 (ee5bb8c2, run 47234131640), landed by CI (autoland) for splitters lead: `wip/mapmaker-1b` (lane A helper, 2026-12-03; attempt 1, every job green): MapMaker phase 1 step 2, the editor redraws only the changed piece (a Build tool edit on St. Jasper's 525 → 55 ms, Test ready 5.5 → 3.5 s here), the CI gate `pnpm perf:mapmaker` at 200 ms / 10 s (owner, 2026-12-03; this run: Test ready 6.0 s), the arch's ring ending at a crossing wall's face..
