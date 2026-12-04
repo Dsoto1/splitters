@@ -7,6 +7,8 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- **MapMaker joins what touches:** a room, floor or preset drawn against other buildings, or over one, makes one building with one wall between rooms (an opening there goes through that one wall); maps whose buildings already touch show one wall there too.
+- **Openings inside a room build their wall:** click a door or window on an edge between two bays with no wall, and the wall comes with it in one step.
 - **MapMaker's plain tiles are parts presets now:** the Corner, T-Junction, Clear and Windowed Corridors and the Platform with a railing moved from Tiles to the Parts tab's Presets; a click places one as a building of parts you can change with the Build tool.
 - **The bay inspector opens in Tile View:** select a building and press Bay inspector… (or Enter) to pick a storey and a bay on its plan and set each side: a wall, no wall, a door or a window.
 - **MapMaker's tour teaches the Build tool:** draw a room, give it a door, then a spawn, a pickup and a test.

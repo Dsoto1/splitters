@@ -6,11 +6,13 @@ import {
   buildMapGeometry,
   buildingAt,
   buildingSize,
+  buildingsToJoin,
   eraseCommand,
   expandSetPieces,
   levelName,
   mapBayAt,
   mapBayEdgeAt,
+  openingBuildsWall,
   openingCommand,
   rectSize,
   roomCommand,
@@ -99,8 +101,11 @@ export class BuildTool {
         const rect: BayRect = { x0: start[0], y0: start[1], x1: bay[0], y1: bay[1] };
         const key = `${t.part}|${level}|${rect.x0},${rect.y0},${rect.x1},${rect.y1}|${this.app.history.revision}`;
         const result = this.cached(key, () => roomCommand(doc, rect, level, t.part as 'room' | 'floor', lib));
-        const join = 'error' in result ? null : doc.setPieces?.some((s) => s.id === result.placement);
-        return { key, label: BUILD_PART_LABELS[t.part], result, at: { rect }, lines: [rectSize(rect), `${levelName(level)}${join ? ' · joins the building here' : ''}`, this.drag ? 'Release to build' : 'Drag a rectangle (a click: one bay)'] };
+        // What it joins: every building it touches or is drawn over becomes one, one wall on each shared edge.
+        const joins = 'error' in result ? [] : this.joinsFor(key, rect, level);
+        const over = joins.some((j) => j.overlaps);
+        const join = !joins.length ? '' : joins.length > 1 ? ` · joins ${joins.length} buildings into one` : over ? ' · takes in the building’s bays (one room)' : ' · joins the building here (one wall between)';
+        return { key, label: BUILD_PART_LABELS[t.part], result, at: { rect }, lines: [rectSize(rect), `${levelName(level)}${join}`, this.drag ? 'Release to build' : 'Drag a rectangle (a click: one bay)'] };
       }
       case 'wall': {
         const edges = this.drag ? wallRun(this.drag.edge, edge) : [edge];
@@ -114,7 +119,9 @@ export class BuildTool {
         const at: MapEdge = corner && e.along < 0 ? { bay: e.side === 'N' || e.side === 'S' ? [e.bay[0] - 1, e.bay[1]] : [e.bay[0], e.bay[1] - 1], side: e.side } : edge;
         const key = `opening|${level}|${at.bay}:${at.side}|${corner}|${t.style}|${this.app.history.revision}`;
         const result = this.cached(key, () => openingCommand(doc, at, level, t.style, corner, lib));
-        return { key, label: EDGE_STYLE_LABELS[t.style], result, at: { edge: at }, lines: [`${SIDE_NAMES[e.side]} wall · ${corner ? 'on the bay corner (two bays)' : 'the bay’s middle'} · ${where}`, 'Click to build'] };
+        // Inside a room where no wall stands, the opening brings its wall (one step): said in one line.
+        const withWall = !('error' in result) && openingBuildsWall(doc, at, level, lib);
+        return { key, label: EDGE_STYLE_LABELS[t.style], result, at: { edge: at }, lines: [`${SIDE_NAMES[e.side]} wall · ${corner ? 'on the bay corner (two bays)' : 'the bay’s middle'} · ${where}`, ...(withWall ? ['No wall here yet: the click builds the wall with the opening in it'] : []), 'Click to build'] };
       }
       case 'stair': {
         const key = `stair|${level}|${bay}|${t.stair}|${this.stairDir ?? ''}|${this.app.history.revision}`;
@@ -130,6 +137,17 @@ export class BuildTool {
         return { key, label: `Erase: ${what}`, result, at: target.kind === 'edge' ? { edge: target.edge } : { bay: target.bay }, lines: [where, 'Click takes it out (an outer wall is left open)'] };
       }
     }
+  }
+
+  /** The buildings a room or floor drawn on `rect` joins (kept with the command's key). */
+  private joinsMemo: { key: string; joins: ReturnType<typeof buildingsToJoin> } | null = null;
+  private joinsFor(key: string, rect: BayRect, level: number): ReturnType<typeof buildingsToJoin> {
+    if (this.joinsMemo?.key !== key) {
+      const bays: [number, number][] = [];
+      for (let y = Math.min(rect.y0, rect.y1); y <= Math.max(rect.y0, rect.y1); y++) for (let x = Math.min(rect.x0, rect.x1); x <= Math.max(rect.x0, rect.x1); x++) bays.push([x, y]);
+      this.joinsMemo = { key, joins: buildingsToJoin(this.app.doc, bays, level, this.app.placeLib) };
+    }
+    return this.joinsMemo.joins;
   }
 
   /** What Erase acts on: a wall within a metre of the pointer, else the stair or bay under it. */
@@ -152,13 +170,22 @@ export class BuildTool {
 
   private previewBoxes(a: BuildAction): WorldBox[] {
     if ('error' in a.result) return [];
-    const after = applyCommand(this.app.doc, a.result.command);
+    const doc = this.app.doc;
+    const after = applyCommand(doc, a.result.command);
     const p = after.setPieces?.find((s) => s.id === (a.result as { placement: string }).placement);
     if (!p) return [];
     // The one building, alone, as played: its parts' boxes, a little above where they go so they show over the map's.
-    const single: MapDocument = { ...after, classicStructure: { ...after.classicStructure, tiles: [] }, entities: [], setPieces: [p], terrain: null };
-    const map = expandSetPieces(single, this.app.placeLib).map;
-    return buildMapGeometry(map).filter((b) => b.sourceId?.startsWith('sp_') && b.kind !== 'barrier');
+    const boxesOf = (d: MapDocument, ids: ReadonlySet<string>) => {
+      const single: MapDocument = { ...d, classicStructure: { ...d.classicStructure, tiles: [] }, entities: [], setPieces: (d.setPieces ?? []).filter((s) => ids.has(s.id)), terrain: null };
+      return buildMapGeometry(expandSetPieces(single, this.app.placeLib).map).filter((b) => b.sourceId?.startsWith('sp_') && b.kind !== 'barrier');
+    };
+    const now = boxesOf(after, new Set([p.id]));
+    // Only what the click changes: a wall the map already draws there isn't drawn again over it (the buildings the
+    // command touches, as they stand now; a merge takes in the others).
+    const touched = new Set(commandPlacements(a.result.command));
+    const key = (b: WorldBox) => `${b.min.map((v) => v.toFixed(2))}|${b.max.map((v) => v.toFixed(2))}`;
+    const there = new Set(boxesOf(doc, touched).map(key));
+    return now.filter((b) => !there.has(key(b)));
   }
 
   /** The hover card's lines. */
@@ -280,4 +307,12 @@ function markBoxes(at: BuildAction['at'], level: number): WorldBox[] {
     bayBox(bx, by, (bx - 1) * BAY, bx * BAY, (by - 1) * BAY, by * BAY, 0.15);
   }
   return out;
+}
+
+/** The set piece placements a command changes or removes (their ids). */
+function commandPlacements(c: EditCommand): string[] {
+  if (c.kind === 'batch') return c.commands.flatMap(commandPlacements);
+  if (c.kind === 'updateSetPieces') return c.before.map((p) => p.id);
+  if (c.kind === 'removeSetPieces') return c.setPieces.map((p) => p.id);
+  return [];
 }

@@ -542,6 +542,15 @@ export function openingCommand(doc: MapDocument, e: MapEdge, level: number, styl
   return writeBuilding(doc, hit.b, building, library);
 }
 
+/** Whether an Opening on this edge builds its wall too: an edge inside a building with no wall (the hover card says so). */
+export function openingBuildsWall(doc: MapDocument, e: MapEdge, level: number, library: SetPieceLibrary = builtInSetPieces()): boolean {
+  const hit = edgeOn(doc, e, level, library);
+  if (!hit) return false;
+  const set = new Set(hit.st.bays);
+  const g = gridEdgeOf(hit.bay[0], hit.bay[1], hit.side);
+  return !isOutline(set, g) && edgeAt(hit.st, set, g).style === 'none';
+}
+
 // ---------------------------------------------------------------- Stair
 
 /**
