@@ -32,6 +32,7 @@ import {
 import type { GraphicsQuality } from './graphicsSettings.ts';
 import { reduceFlashing } from './reduceFlashing.ts';
 import { testMode } from '../testMode.ts';
+import { perfOn, type PerfSwitch } from './perfSwitches.ts';
 import { cloudShadowMaterials, disableCloudShadows, enableCloudShadows } from './cloudShadows.ts';
 
 /**
@@ -160,8 +161,13 @@ export class CloudLayer {
   private threshold = 2;
   private wind = 0;
   private readonly start = performance.now();
-  /** Seconds to show instead of the clock (pictures, tests); null: the clock (test mode: 0). */
+  /** Seconds to show instead of the clock (pictures); null: the clock (test mode: 0). */
   clock: number | null = null;
+  /** The flicker check: the clock this many times as fast, from when it is set, test mode or not (null: off). */
+  fastForward: number | null = null;
+  private fastFrom = 0;
+  /** The seconds the clouds were last drawn at. */
+  shownSeconds = 0;
   readonly stats: CloudStats = { amount: 0, shadows: false, materials: 0, draws: 0 };
 
   constructor(
@@ -174,7 +180,9 @@ export class CloudLayer {
     this.clear();
     this.quality = quality;
     const amount = cloudAmount(weather);
-    if (amount <= 0.005) return;
+    // `?perfoff=clouds`: no clouds, for measuring against (a switch of its own, not in perfSwitches.ts' list: that file is
+    // shared with the reflections' branch).
+    if (amount <= 0.005 || !perfOn('clouds' as PerfSwitch)) return;
     this.wind = weather.wind;
     this.noiseData ??= cloudNoise();
     this.threshold = cloudThreshold(this.noiseData, amount);
@@ -211,6 +219,11 @@ export class CloudLayer {
 
   private seconds(): number {
     if (this.clock !== null) return this.clock;
+    if (this.fastForward !== null) {
+      if (!this.fastFrom) this.fastFrom = performance.now();
+      return ((performance.now() - this.fastFrom) / 1000) * this.fastForward;
+    }
+    this.fastFrom = 0;
     return testMode() ? 0 : (performance.now() - this.start) / 1000;
   }
 
@@ -220,7 +233,8 @@ export class CloudLayer {
     if (!cam || !mat) return;
     const calm = reduceFlashing();
     const edge = calm ? CLOUD_EDGE_CALM : CLOUD_EDGE;
-    const [a1, b1, a2, b2] = cloudDrift(this.seconds(), this.wind);
+    this.shownSeconds = this.seconds();
+    const [a1, b1, a2, b2] = cloudDrift(this.shownSeconds, this.wind);
     const driftA = new Vector2(a1, b1);
     const driftB = new Vector2(a2, b2);
     const eye = cam.globalPosition;
