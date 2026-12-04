@@ -71,6 +71,7 @@ Everything else keeps its place below these.
 
 ## Ready to land
 (`branch · green sha · run`; the next train takes them all in this order)
+- `wip/fixes-20261204a` · 2fc0d6ed8 · 47269973221 (fix batch: weapon sets fill-out; first-person shield faces out, sword fist, shield hand, swing tucks the shield)
 
 
 (Landed today and earlier: see "Done (last week)".)
