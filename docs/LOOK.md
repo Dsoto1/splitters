@@ -230,11 +230,11 @@ soft shadows sliding by (`shared/map/clouds.ts`: the noise, drift, cover and sha
   it, redrawn on the GPU from the noise (every frame on High, every other on Medium). Every lit Standard and PBR
   material takes a small plugin that multiplies **only the sun's light** by that picture at its own point slid along
   the sun to the ground (so a wall and the ground at its foot agree, and long shadows lean with a low sun); the sky's
-  light, lamps and reflections stay. A full cloud takes 55 % of the sun's light (overcast: an even, softer light).
+  light, lamps and reflections stay. A full cloud takes 70 % of the sun's light (overcast: an even, softer light, near what a shadow gets).
   Materials need no per-frame values, so frozen materials keep working.
 - **Speed**: 2 m/s still, up to 12 m/s in a gale (`cloudSpeed`); a shadow's edge is tens of metres wide.
 - **Reduce flashing**: clouds can't strobe sunlight. A point's light changes by at most about a fifth of the sun's a
-  second in a gale (measured in the tests), a tenth with the setting on (wider edges, 42 % shadows). Its moment in the
+  second in a gale (measured in the tests), a tenth with the setting on (wider edges, 55 % shadows). Its moment in the
   flicker check: `clouds` (flow `flashing4`, by day, the clock four times as fast).
 - **Tests and pictures**: in test mode (`?test=1`) the clouds stand still so screenshots compare; `View.weather.clouds`
   has `stats`, `clock` (seconds to show, for pictures) and `fastForward`; `?perfoff=clouds` draws none (measuring against). Pictures: `docs/pictures/look-clouds-*.jpg`.
@@ -275,7 +275,7 @@ What flickered, and what the setting does to each:
 | An unlock's card on the post-match screen (`progressScreen.ts`, after the match only) | each eases in (opacity and a 6 px rise) over 0.6 s, one after another; a steady gold edge | over 1.2 s each, 0.6 s apart |
 | A scope's surround and shadow (`scopeFeel.ts`; the Sniper Rifle, Railgun, Marksman and Battle Rifle) | the black round the glass comes in at once with the zoom and fades out over 0.1 s; the shadow at the glass's edge slides up to half the glass's radius with a turn or a kick, at 0.94 darkness | it fades out over 0.22 s; the shadow moves at most 0.3 of the radius, at 0.6 darkness, through a quarter-second filter (hard turns left and right barely move it). Its moment: `scope` |
 | Power-ups on a body (`powerupGlow.ts`: Overdrive's gold, Phantom's shimmer) | Overdrive's glow swells and settles at 0.8 Hz between 0.5 and 0.8 of its colour (in twentieths, never a jump); Phantom drifts ±4 % round 12 % seen at 0.6 Hz; no colour cycling | Overdrive held at 0.65, Phantom held at 12 %. Its moment: `powerups` |
-| Cloud shadows (`cloudLayer.ts`, `cloudShadows.ts`; map format v61) | soft-edged shadows (55 % of the sun's light) sliding at 2-12 m/s: a point changes by under a fifth of the sun's light a second | wider edges, 42 %: under a tenth a second. Its moment: `clouds` |
+| Cloud shadows (`cloudLayer.ts`, `cloudShadows.ts`; map format v61) | soft-edged shadows (70 % of the sun's light) sliding at 2-12 m/s: a point changes by under a fifth of the sun's light a second | wider edges, 55 %: under a tenth a second. Its moment: `clouds` |
 | The sniper glint (`scopeGlint.ts`: a sniper scope aimed your way, seen from 18 m) | a small soft point at 0.85, up over 0.15 s; steady, under the bloom threshold | 0.5, up over half a second. Its moment: `glint` |
 
 Not changed (nothing flashes there): smoke grenades' haze (already eased), status tints (CSS transitions), the sky (no

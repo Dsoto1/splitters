@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- **Moving clouds and cloud shadows:** clouds drift across the sky with the wind and their soft shadows slide over the ground, walls and props (Medium and High; Low draws the clouds only), warm at dusk and dark at night; MapMaker's Map properties set how much sky is cloud, clear to overcast (map format v61), else it follows the weather. Slow and soft, never a flicker.
 - **MapMaker's plain tiles are parts presets now:** the Corner, T-Junction, Clear and Windowed Corridors and the Platform with a railing moved from Tiles to the Parts tab's Presets; a click places one as a building of parts you can change with the Build tool.
 - **The bay inspector opens in Tile View:** select a building and press Bay inspector… (or Enter) to pick a storey and a bay on its plan and set each side: a wall, no wall, a door or a window.
 - **MapMaker's tour teaches the Build tool:** draw a room, give it a door, then a spawn, a pickup and a test.

@@ -23,11 +23,11 @@ export const CLOUD_HEIGHT_M = 1500;
 export const CLOUD_DETAIL_SCALE = 2;
 export const CLOUD_DETAIL_SHARE = 0.35;
 /** Half the width of a cloud's edge, in noise units (the shaders' smoothstep). Wider with Reduce flashing. */
-export const CLOUD_EDGE = 0.09;
-export const CLOUD_EDGE_CALM = 0.13;
-/** How much a cloud takes off the sun's light where it covers it (the sky's light stays): 0.55 (0.42 with Reduce flashing). */
-export const CLOUD_SHADOW = 0.55;
-export const CLOUD_SHADOW_CALM = 0.42;
+export const CLOUD_EDGE = 0.11;
+export const CLOUD_EDGE_CALM = 0.15;
+/** How much a cloud takes off the sun's light where it covers it (the sky's light stays): 0.7 (0.55 with Reduce flashing). */
+export const CLOUD_SHADOW = 0.7;
+export const CLOUD_SHADOW_CALM = 0.55;
 /** The wind's direction on the ground (unit), as the rain's (weatherVisuals.ts: from the west-south-west). */
 export const CLOUD_WIND_DIR: readonly [number, number] = [9 / Math.hypot(9, 4), 4 / Math.hypot(9, 4)];
 

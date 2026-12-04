@@ -186,7 +186,7 @@ export class CloudLayer {
     this.wind = weather.wind;
     this.noiseData ??= cloudNoise();
     this.threshold = cloudThreshold(this.noiseData, amount);
-    const noise = RawTexture.CreateRTexture(this.noiseData, CLOUD_TEXTURE_SIZE, CLOUD_TEXTURE_SIZE, this.scene, true, false, Texture.TRILINEAR_SAMPLINGMODE);
+    const noise = RawTexture.CreateRTexture(this.noiseData, CLOUD_TEXTURE_SIZE, CLOUD_TEXTURE_SIZE, this.scene, true, false, Texture.TRILINEAR_SAMPLINGMODE, Constants.TEXTURETYPE_UNSIGNED_BYTE);
     noise.wrapU = noise.wrapV = Texture.WRAP_ADDRESSMODE;
     noise.name = 'cloud_noise';
     this.noise = noise;
