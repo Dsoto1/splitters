@@ -2803,7 +2803,7 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
       model: 'guns/space_shield.glb',
       held: { medium: 'guns/space_shield.medium.glb', high: 'guns/space_shield.high.glb' },
       fallback: 'weapons/knife.glb',
-      viewOffset: [0.7, -0.47, 0.74],
+      viewOffset: [0.76, -0.47, 0.74],
       tracer: '#ffd36b',
       sound: 'fire.knife',
       hold: { style: 'melee', grip: [0, 0, -0.07] },
@@ -2889,7 +2889,7 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
       model: 'guns/gladiator_shield.glb',
       held: { medium: 'guns/gladiator_shield.medium.glb', high: 'guns/gladiator_shield.high.glb' },
       fallback: 'weapons/knife.glb',
-      viewOffset: [0.63, -0.45, 0.72],
+      viewOffset: [0.75, -0.49, 0.72],
       modelScale: [1.18, 1.18, 1.18],
       tracer: '#d9b25a',
       sound: 'fire.knife',
@@ -2931,7 +2931,7 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
       model: 'guns/riot_shield.glb',
       held: { medium: 'guns/riot_shield.medium.glb', high: 'guns/riot_shield.high.glb' },
       fallback: 'weapons/knife.glb',
-      viewOffset: [0.62, -0.5, 0.78],
+      viewOffset: [0.74, -0.78, 0.78],
       modelScale: [1.1, 1.21, 1.1],
       tracer: '#36d8ff',
       sound: 'fire.knife',
@@ -2940,7 +2940,7 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
   },
   // description: A tall cowhide war shield: light, it turns blows from the front and lets you keep moving.
   // design: A tall cowhide isihlangu, 0.55 × 1.45 m (its foot on the ground, it reaches the chin; owner 2026-12-04), as a hit shape on the left arm: what meets its face, or a blast in front of it, loses 65 % (the least of the shields; side and behind get through); 250 health, worn by what it stops, it breaks at none. A bash for 25 that shoves (7 m/s); you move nearly at full speed (0.95). Pairs with the Spear (which keeps its throw on the second trigger, so the shield stays at the side).
-  // model: The Meshy community Zulu Ishlangu Shield (CC0; owner's Drive, 2026-11-28), 1.05 × 0.375 m as built, drawn 1.45 × 0.55 m (`modelScale`); the knife is the fallback.
+  // model: The Meshy community Zulu Ishlangu Shield (CC0; owner's Drive, 2026-11-28), 1.05 × 0.375 m as built, drawn 1.45 × 0.55 m (`modelScale`); drawn turned half round (`faceFlip`; owner 2026-12-04): its stick and cross-bindings toward the holder, the plain hide to the enemy, the left fist round the stick at the middle (the hold's grip, in the turned frame); the knife is the fallback.
   'core.zulu_shield': {
     id: 'core.zulu_shield',
     displayName: 'Zulu Shield',
@@ -2968,11 +2968,12 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
       model: 'guns/zulu_shield.glb',
       held: { medium: 'guns/zulu_shield.medium.glb', high: 'guns/zulu_shield.high.glb' },
       fallback: 'weapons/knife.glb',
-      viewOffset: [0.56, -0.56, 0.72],
+      viewOffset: [0.68, -0.76, 0.72],
       modelScale: [1.46, 1.38, 1.38],
       tracer: '#e8e0d0',
       sound: 'fire.knife',
-      hold: { style: 'melee', grip: [0, 0, -0.05] },
+      faceFlip: true,
+      hold: { style: 'melee', grip: [0, 0, -0.056] },
     },
   },
   // description: The Roman short sword: quick thrusts, two to a body.

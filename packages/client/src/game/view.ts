@@ -2938,8 +2938,9 @@ export class GameView {
           if (this.shieldModel !== made || this.scene.isDisposed) return node.dispose();
           node.parent = view;
           scaleShieldModel(node, sdef, true);
-          // Its inside as an inside (the models are textured alike both sides: the back read as the face, mirrored).
-          addShieldInside(node, this.scene);
+          // Its inside as an inside (the models are textured alike both sides: the back read as the face, mirrored);
+          // a shield turned round (`faceFlip`: the Zulu's stick side toward you) shows its own back instead.
+          if (!sdef.view.faceFlip) addShieldInside(node, this.scene);
           for (const m of node.getChildMeshes()) m.renderingGroupId = 1;
           made.node = node;
           this.shieldStage = -1;

@@ -308,6 +308,14 @@ export interface WeaponPresentation {
    * real spear's in others' hands while your own first-person spear stays as it was tuned (2026-12-04).
    */
   modelScale3p?: [number, number, number];
+  /**
+   * A shield whose model is drawn turned half round about its upright in every view (first and third person,
+   * Character Select, a pickup): the side it was built facing (+z) goes toward the holder, the other side to the enemy.
+   * The Zulu Shield's model faces +z with its stick and cross-bindings; the owner wants those toward the holder, the
+   * plain hide out (owner, 2026-12-04). Its `hold` points are then in the turned model's frame; the first-person plain
+   * inside is not drawn for it (its stick side shows to you).
+   */
+  faceFlip?: boolean;
   /** Tracer colour. */
   tracer: string;
   /** Vertical FOV while aiming (radians); absent = no zoom. */

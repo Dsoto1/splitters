@@ -11,11 +11,14 @@ import type { WeaponDefinition } from './weapons.ts';
  * mirror: client game/shieldView.ts shieldPlace). The shield models face +z as built (content/guns.json `forward`:
  * their boss and face bulge that way, as third person draws them), so no half turn: the face goes to the front and the
  * inside and grip come toward you (owner, 2026-12-04: it read backwards; the half turn of 2026-12-02 put the face toward
- * the eye). Then 0.45 rad about its upright, so its inner rim is edge-on toward the middle of the view and a strip of
- * its inside shows at the edge, tipped back a little and rolled outward.
+ * the eye). At rest its face points forward and a little out from the body (0.1 rad about its upright), as a forearm
+ * through its straps holds it, tipped back a little and rolled outward; the middle of the view is kept clear by where
+ * it sits (each shield's `viewOffset`: further out to the left and lower), not by turning it in. (Owner, 2026-12-04:
+ * the Roman shield read as turned in; from 2026-11-29 it was turned 0.45 rad the other way, its face toward the middle,
+ * its inner rim edge-on.)
  */
 export const SHIELD_FACE_YAW = 0;
-export const SHIELD_ARM_TURN = { yaw: SHIELD_FACE_YAW - 0.45, pitch: -0.08, roll: 0.12 } as const;
+export const SHIELD_ARM_TURN = { yaw: SHIELD_FACE_YAW + 0.1, pitch: -0.08, roll: 0.12 } as const;
 
 /** The shield on the left arm while `current` is in hand, of the weapons `carried` (in their order), or null. */
 export function offhandShield(current: WeaponDefinition | undefined, carried: Iterable<WeaponDefinition>): WeaponDefinition | null {

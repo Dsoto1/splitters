@@ -16,7 +16,7 @@ import { PAIR_AWAY_DROP } from './pairView.ts';
 /**
  * The shield arm (docs/ARSENAL.md, "The shield arm"): where a shield worn on the left arm sits, worked out as a
  * right-hand item under the mirror (x out to the side): at the shield's `viewOffset`, its face to the front as a held
- * shield's is, its inner rim edge-on toward the middle of the view (SHIELD_ARM_TURN), the middle clear; `up` (0..1)
+ * shield's is, a little out from the body (SHIELD_ARM_TURN), the middle clear by where it sits; `up` (0..1)
  * brings it from below. `raise` (0..1: the second trigger, docs/GUNPLAY_SPEC.md "Shields that block") brings it up and
  * across in front, square to the front (SHIELD_RAISED_VIEW); `bash` (shieldBash) drives it out and in toward the middle;
  * `tuck` (0..1, shieldTuck: a blade's swing beside it) takes it down and out of the cut's way, turned edge-on.

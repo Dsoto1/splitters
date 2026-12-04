@@ -319,10 +319,11 @@ describe('the shield arm (docs/ARSENAL.md, "The shield arm")', () => {
     expect(away.pitch).toBeLessThan(up.pitch);
   });
 
-  it('faces the front, its inner rim edge-on toward the middle (owner, 2026-11-30)', () => {
-    // The models face +z as built (no half turn: shieldView.test.ts); turned less than 90° more, so the inside shows.
-    expect(Math.abs(SHIELD_ARM_TURN.yaw - SHIELD_FACE_YAW)).toBeGreaterThan(0.2);
-    expect(Math.abs(SHIELD_ARM_TURN.yaw - SHIELD_FACE_YAW)).toBeLessThan(Math.PI / 4);
+  it('faces the front, a little out from the body, not turned in (owner, 2026-12-04: the Roman shield read as turned in)', () => {
+    // The models face +z as built (no half turn: shieldView.test.ts); at rest turned a little outward, never toward the
+    // middle (the middle is kept clear by where it sits: viewmodelCover.test.ts).
+    expect(SHIELD_ARM_TURN.yaw - SHIELD_FACE_YAW).toBeGreaterThanOrEqual(0);
+    expect(SHIELD_ARM_TURN.yaw - SHIELD_FACE_YAW).toBeLessThan(0.25);
   });
 
   it('raised, it comes up and across in front, square to the front', () => {
