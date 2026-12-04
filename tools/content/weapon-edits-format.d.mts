@@ -31,6 +31,7 @@ export interface WeaponInfo {
   blowsUp: boolean;
   hasActive: boolean;
   category: string | null;
+  hasGuard: boolean;
 }
 
 export interface StatField {

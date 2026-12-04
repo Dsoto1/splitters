@@ -297,6 +297,11 @@ export interface WeaponPresentation {
   fallback?: string;
   /** Viewmodel offset from the camera (right, up, forward) in metres. */
   viewOffset: [number, number, number];
+  /**
+   * The model drawn this much bigger than it was built (across, up, through; first and third person): a shield grown
+   * with its `guard.size` (docs/GUNPLAY_SPEC.md, "Shields wear down and break": larger, 2026-12-04).
+   */
+  modelScale?: [number, number, number];
   /** Tracer colour. */
   tracer: string;
   /** Vertical FOV while aiming (radians); absent = no zoom. */
@@ -508,9 +513,12 @@ export interface WeaponDefinition {
    * A shield (docs/GUNPLAY_SPEC.md, "Shields that block"): worn on the off arm (in hand, or beside a one-handed blade)
    * it is a hit shape `size` metres across and tall (sim/shieldShape.ts). A round, pellet, thrown or launched
    * hit, or melee strike that meets its face, coming within `arc` degrees of straight on, loses `block` of its damage
-   * (0..1). Blasts, and anything from the side or behind that misses its face, get through.
+   * (0..1). Anything from the side or behind that misses its face gets through; a blast from in front of its face
+   * loses `block` too.
+   * `health` (docs/GUNPLAY_SPEC.md, "Shields wear down and break"): what it blocks comes off it (a blast's share
+   * `blast` times over), and at none it breaks; absent, it never wears.
    */
-  guard?: { block: number; arc: number; size: [number, number] };
+  guard?: { block: number; arc: number; size: [number, number]; health?: number; blast?: number };
   /**
    * A shield worn on the off (left) arm (docs/ARSENAL.md, "The shield arm"): drawn there, out to the side, in first and
    * third person; in hand by itself the right hand is free. Only with `guard`.

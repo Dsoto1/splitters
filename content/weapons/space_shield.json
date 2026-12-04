@@ -16,7 +16,7 @@
   "reloadTicks": 0,
   "raiseTicks": 16,
   "knockback": 8,
-  "guard": { "block": 0.8, "arc": 120, "size": [0.74, 0.45] },
+  "guard": { "block": 0.8, "arc": 120, "size": [0.74, 0.45], "health": 300, "blast": 2 },
   "offhand": true,
   "handling": { "move": 0.92 },
   "botDesirability": 0.3,

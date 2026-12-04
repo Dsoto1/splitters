@@ -136,6 +136,15 @@ describe('apply-weapon-edits', () => {
     expect(generatorProblems()).toEqual([]);
   });
 
+  it('a shield\'s health, block and blast wear (shields wear down and break); not on a gun', () => {
+    expect(problemsOf({ 'core.smg': { stats: { 'guard.health': 300 } } }).join()).toMatch(/doesn't apply/);
+    expect(problemsOf({ 'core.riot_shield': { stats: { 'guard.health': 10 } } }).join()).toMatch(/outside 50-5000/);
+    applyChangeSet(cs({ 'core.riot_shield': { stats: { 'guard.health': 650, 'guard.blast': 3 } } }), { root });
+    const g = weapon('riot_shield').guard;
+    expect(g).toMatchObject({ block: 0.9, arc: 120, health: 650, blast: 3 });
+    expect(generatorProblems()).toEqual([]);
+  });
+
   it('round trip: back to the game\'s values gives the original file', () => {
     const before = readFileSync(join(root, 'content/weapons/shotgun.json'), 'utf8');
     const was = JSON.parse(before);

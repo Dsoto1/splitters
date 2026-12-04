@@ -15,7 +15,7 @@
   "reloadTicks": 0,
   "raiseTicks": 16,
   "knockback": 7,
-  "guard": { "block": 0.65, "arc": 120, "size": [0.37, 1.05] },
+  "guard": { "block": 0.65, "arc": 120, "size": [0.43, 1.23], "health": 250, "blast": 2 },
   "offhand": true,
   "handling": { "move": 0.95 },
   "botDesirability": 0.3,
@@ -25,6 +25,7 @@
     "held": { "medium": "guns/zulu_shield.medium.glb", "high": "guns/zulu_shield.high.glb" },
     "fallback": "weapons/knife.glb",
     "viewOffset": [0.56, -0.56, 0.72],
+    "modelScale": [1.17, 1.17, 1.17],
     "tracer": "#e8e0d0",
     "sound": "fire.knife",
     "hold": { "style": "melee", "grip": [0, 0, -0.05] }

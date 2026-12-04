@@ -49,3 +49,21 @@ export function raisableShield(current: WeaponDefinition | undefined, carried: I
   if (!current || (current.withShield && current.alt)) return null;
   return offhandShield(current, carried);
 }
+
+/**
+ * Shields wear down and break (docs/GUNPLAY_SPEC.md, "Shields wear down and break"; owner, 2026-12-04): what a shield
+ * stops comes off its `guard.health`; a blast's share counts this many times over unless the shield sets its own
+ * `guard.blast` (explosives hit a shield hardest).
+ */
+export const SHIELD_BLAST_WEAR = 2;
+/** Under this share of its health a shield is dented and cracked (a crack sounds as it passes). */
+export const SHIELD_CRACKED = 0.5;
+/** Under this share it is splintered, near the end. */
+export const SHIELD_SPLINTERED = 0.2;
+/** What comes up when a broken shield was all someone had. */
+export const SHIELD_FALLBACK = 'core.knife';
+
+/** How worn a shield looks at a share of its health left (1 whole): 0 whole, 1 dented and cracked, 2 splintered. */
+export function shieldWearStage(left: number): 0 | 1 | 2 {
+  return left < SHIELD_SPLINTERED ? 2 : left < SHIELD_CRACKED ? 1 : 0;
+}

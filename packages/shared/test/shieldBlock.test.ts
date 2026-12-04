@@ -1,6 +1,6 @@
 // Shields that block (docs/GUNPLAY_SPEC.md, "Shields that block"; owner, 2026-11-30): a shield on the off arm is a hit
-// shape of its own. Rounds, pellets, thrown things and melee that meet its face from the front lose its block share;
-// blasts and shots from the side or behind still hurt; the riot shield blocks more than the wooden ones; the second
+// shape of its own. Rounds, pellets, thrown things, melee and blasts that meet its face from the front lose its block
+// share (blasts since "Shields wear down and break", 2026-12-04); shots from the side or behind still hurt; the riot shield blocks more than the wooden ones; the second
 // trigger raises it in front (a little slower, no sprint); bots raise it; others see it raised (`sb`).
 import { beforeAll, describe, expect, it } from 'vitest';
 import { BOT_DIFFICULTIES, BUTTON_ALT, BUTTON_FIRE, BUTTON_SPRINT, CORE_BOT_PROFILES, DEFAULT_TDM_RULES, getWeapon, initPhysics, weaponCode } from '../src/index.ts';
@@ -218,22 +218,24 @@ describe('blocking in a match (server-authoritative: sim/match.ts)', () => {
     match.destroy();
   });
 
-  it('a blast still hurts in full, shield or not', () => {
-    const blast = (withShield: boolean) => {
+  it('a blast in front of the face loses the block share (shields wear down and break); one behind hurts in full', () => {
+    const blast = (withShield: boolean, x: number) => {
       const { match, me, foe } = duel();
       give(me, withShield ? 'core.riot_shield' : 'core.rifle');
       at(me, 4, 8);
       at(foe, 14, 8);
       me.yaw = Math.PI / 2;
       me.health = 1000;
-      inner(match).splash({ x: 5.2, y: 1, z: 8 }, 4, 100, 10, foe, 'core.rocket_launcher', 1);
+      inner(match).splash({ x, y: 1, z: 8 }, 4, 100, 10, foe, 'core.rocket_launcher', 1);
       const n = 1000 - me.health;
       match.destroy();
       return n;
     };
-    const bare = blast(false);
+    const bare = blast(false, 5.6);
     expect(bare).toBeGreaterThan(0);
-    expect(blast(true)).toBeCloseTo(bare, 5);
+    expect(blast(true, 5.6)).toBeCloseTo(bare * (1 - getWeapon('core.riot_shield').guard!.block), 5);
+    // Behind them (the shield faces the other way): in full.
+    expect(blast(true, 2.4)).toBeCloseTo(blast(false, 2.4), 5);
   });
 
   it('a melee strike that meets the shield face is blocked; one from behind is not', () => {
