@@ -11,7 +11,7 @@ import type { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import type { HemisphericLight } from '@babylonjs/core/Lights/hemisphericLight';
 import type { DirectionalLight } from '@babylonjs/core/Lights/directionalLight';
 import '@babylonjs/core/Meshes/thinInstanceMesh';
-import { CORE_THEMES, PROP_FENCES, SKIES, mapTimeOfDay, presetDirection, sunAt, borderStyleAt, boxBounds, coastHeightAt, coastSides, pathsExtent, resolveBackdrop, vertexY, backdropGroundSurface, TERRAIN_SURFACES, type Backdrop, type MapDocument, type PropEntity, type SceneryId, type SkyDefinition, type SunState, type WorldBox } from '@tiletrigger/shared';
+import { CORE_THEMES, PROP_FENCES, SKIES, mapTimeOfDay, presetDirection, sunAt, borderStyleAt, worldBoxBounds, coastHeightAt, coastSides, pathsExtent, resolveBackdrop, vertexY, backdropGroundSurface, TERRAIN_SURFACES, type Backdrop, type MapDocument, type PropEntity, type SceneryId, type SkyDefinition, type SunState, type WorldBox } from '@tiletrigger/shared';
 import type { ModelLibrary } from './content/models.ts';
 import { createPropNode } from './game/propVisuals.ts';
 import { EnvScatter, type EnvCopy } from './environment/envScatter.ts';
@@ -799,6 +799,18 @@ interface PlayArea {
   floor: number;
 }
 
+/** The lowest of a terrain's heights (kept with the list: MapMaker builds the backdrop after every edit). */
+const lowest = new WeakMap<object, number>();
+function lowestHeight(heights: readonly number[]): number {
+  let low = lowest.get(heights);
+  if (low === undefined) {
+    low = Infinity;
+    for (const h of heights) if (h < low) low = h;
+    lowest.set(heights, low);
+  }
+  return low;
+}
+
 /** The map's footprint: its terrain, everything built, and its boundary. */
 function playArea(doc: MapDocument, boxes: readonly WorldBox[]): PlayArea {
   const min: [number, number] = [Infinity, Infinity];
@@ -812,7 +824,8 @@ function playArea(doc: MapDocument, boxes: readonly WorldBox[]): PlayArea {
   };
   for (const b of boxes) {
     if (b.kind === 'barrier') continue;
-    const bb = boxBounds(b);
+    // (An upright box is its own bounds: this runs over every box after every MapMaker edit.)
+    const bb = worldBoxBounds(b);
     grow(bb.min[0], bb.min[2]);
     grow(bb.max[0], bb.max[2]);
     floor = Math.min(floor, bb.max[1] < 0.5 ? bb.max[1] : bb.min[1]);
@@ -821,9 +834,7 @@ function playArea(doc: MapDocument, boxes: readonly WorldBox[]): PlayArea {
   if (t) {
     grow(t.origin[0], t.origin[1]);
     grow(t.origin[0] + (t.cols - 1) * t.spacing, t.origin[1] + (t.rows - 1) * t.spacing);
-    let low = Infinity;
-    for (const h of t.heights) low = Math.min(low, h);
-    floor = Math.min(floor, t.baseY + low / 100);
+    floor = Math.min(floor, t.baseY + lowestHeight(t.heights) / 100);
   }
   if (doc.bounds) {
     grow(doc.bounds.min[0], doc.bounds.min[1]);

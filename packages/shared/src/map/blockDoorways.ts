@@ -42,6 +42,15 @@ export interface RunPiece {
  * block are each built whole. Empty when the block has none.
  */
 export function blockDoorwayPieces(e: Block): { solids: RunPiece[]; trim: RunPiece[] } {
+  // (Kept per block: an entity is never changed in place, and MapMaker builds the map's boxes after every edit.)
+  let hit = piecesOf.get(e);
+  if (!hit) piecesOf.set(e, (hit = doorwayPieces(e)));
+  return hit;
+}
+
+const piecesOf = new WeakMap<Block, { solids: RunPiece[]; trim: RunPiece[] }>();
+
+function doorwayPieces(e: Block): { solids: RunPiece[]; trim: RunPiece[] } {
   const solids: RunPiece[] = [];
   const trim: RunPiece[] = [];
   const doorways = [...(e.doorways ?? [])].sort((a, b) => a.at - b.at);

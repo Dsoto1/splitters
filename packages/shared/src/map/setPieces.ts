@@ -568,6 +568,22 @@ export interface SetPieceExpansion {
 const cache = new WeakMap<MapDocument, { library: SetPieceLibrary; catalog: TileCatalog; result: SetPieceExpansion }>();
 
 /**
+ * Each placement's parts, kept while the placement, its piece, the theme and the role packs are the same objects (the
+ * document is never changed in place): an edit to one set piece expands that one again, and every other piece's parts
+ * stay the very objects they were, so what MapMaker keeps per tile or entity between edits stays (MapMaker phase 1
+ * step 2, an edit redraws only the changed piece).
+ */
+const partsCache = new WeakMap<SetPiecePlacement, { def: SetPieceDefinition; theme: string; packs: SetPieceLibrary['packs']; catalog: TileCatalog; parts: { tiles: TilePlacement[]; entities: MapEntity[] } }>();
+
+function cachedParts(p: SetPiecePlacement, def: SetPieceDefinition, theme: string, library: SetPieceLibrary, catalog: TileCatalog): { tiles: TilePlacement[]; entities: MapEntity[] } {
+  const hit = partsCache.get(p);
+  if (hit && hit.def === def && hit.theme === theme && hit.packs === library.packs && hit.catalog === catalog) return hit.parts;
+  const parts = setPieceParts(p, def, theme, library, catalog);
+  partsCache.set(p, { def, theme, packs: library.packs, catalog, parts });
+  return parts;
+}
+
+/**
  * Every set piece of a map expanded into its parts (pure, deterministic: the same ids and parts every time). Placements
  * that can't expand (an unknown piece, a mirror the piece doesn't allow, a map not on the 8 m / 4 m grid) are left
  * out with an error; a map without set pieces comes back as it is.
@@ -637,7 +653,7 @@ function expand(doc: MapDocument, library: SetPieceLibrary, catalog: TileCatalog
       issues.push({ severity: 'error', code: 'setpiece.limit', message: `set piece ${p.id} reaches past the build limit`, targetId: p.id });
       continue;
     }
-    const parts = setPieceParts(p, def, doc.classicStructure.theme, library, catalog);
+    const parts = cachedParts(p, def, doc.classicStructure.theme, library, catalog);
     for (const t of parts.tiles) partOf.set(t.id, p.id);
     for (const e of parts.entities) partOf.set(e.id, p.id);
     tiles.push(...parts.tiles);

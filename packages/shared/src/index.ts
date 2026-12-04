@@ -145,6 +145,7 @@ export * from './editor/paintLayers.ts';
 export * from './editor/replaceMounts.ts';
 export * from './editor/setPieceEdit.ts';
 export * from './editor/building.ts';
+export * from './editor/editRegion.ts';
 export * from './editor/buildTool.ts';
 export * from './editor/myLooks.ts';
 export * from './editor/buildArea.ts';
