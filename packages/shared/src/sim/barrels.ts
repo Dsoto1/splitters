@@ -26,6 +26,9 @@ export const BARREL_PHYSICS = {
   sleepSpeed: 0.15,
   sleepSpin: 0.4,
   sleepTicks: 30,
+  /** Below this speed (m/s), rolling or sliding along the ground loses rollDrag of its speed a second. */
+  rollStop: 0.8,
+  rollDrag: 1.6,
   /** A change of speed in one tick (m/s) that lights the fuse: a fall of about 3 m at gravity 20, or a hard roll into a wall. */
   hardHit: 11,
   /** The same for a barrel a blast or a vehicle threw: any real landing (it bursts where it lands). */
@@ -462,6 +465,13 @@ export class Barrels {
         const knock = Math.hypot(b.vel.x - was.x, b.vel.y - was.y, b.vel.z - was.z);
         if (knock >= (b.thrown ? BARREL_PHYSICS.thrownHit : BARREL_PHYSICS.hardHit)) this.light(b.i, tick);
         this.bodies.setPose(b.i, b.pos, b.rot);
+        // Rolling resistance: slow and not falling, it loses speed and spin (Rapier's round body would roll on across
+        // flat ground for half a minute; on a slope of more than about 5° gravity still wins and it rolls on down).
+        if (Math.abs(b.vel.y) < 0.3 && len(b.vel) < BARREL_PHYSICS.rollStop) {
+          const k = Math.max(0, 1 - BARREL_PHYSICS.rollDrag * dt);
+          b.vel = { x: b.vel.x * k, y: b.vel.y, z: b.vel.z * k };
+          b.spin = { x: b.spin.x * k, y: b.spin.y * k, z: b.spin.z * k };
+        }
         if (len(b.vel) < BARREL_PHYSICS.sleepSpeed && len(b.spin) < BARREL_PHYSICS.sleepSpin) b.quiet++;
         else b.quiet = 0;
         if (b.quiet >= BARREL_PHYSICS.sleepTicks) this.sleep(b);
