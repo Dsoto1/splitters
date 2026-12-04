@@ -362,6 +362,12 @@ export class CharacterTextures {
     this.bodies.clear();
     // (The capped copies go with the scene; nothing else keeps them.)
     if (matches === 0) capped.clear();
+    // The tools' hooks would keep this manager, and through it the ended match's scene (MapMaker's Test leak check).
+    const g = globalThis as { __charTexturesMgr?: unknown; __charTextures?: unknown };
+    if (g.__charTexturesMgr === this) {
+      delete g.__charTexturesMgr;
+      delete g.__charTextures;
+    }
   }
 }
 
