@@ -8,7 +8,7 @@ import { setWorldExposure } from './dayCycleView.ts';
  * is. A dark room opens up after a second; stepping out into daylight is bright for a moment, then settles. Slow and
  * capped; with Reduce flashing on, slower still and never above the normal brightness of what you see.
  *
- * How bright the view is comes from a few rays, one a frame (every other frame on Low), from the eye across the view: a
+ * How bright the view is comes from a few rays, two a frame (one on Low), from the eye across the view: a
  * ray that reaches the open or lands on something with open sky over it sees daylight (1); one that lands under a roof
  * sees a room (EYE.indoor by day; as bright as outside at night, when the lamps light rooms and the dark is outside).
  * The last EYE.rays rays make the view's brightness. The eye's level (log2 of brightness, 0 the open) eases toward it,
@@ -105,7 +105,6 @@ export class EyeAdaptation {
   enabled = true;
   private readonly samples: number[] = [];
   private ray = 0;
-  private frame = 0;
   private lastAt = 0;
   private first = true;
   private lastPos: Vec3 | null = null;
@@ -113,8 +112,8 @@ export class EyeAdaptation {
   constructor(
     private readonly ip: { exposure: number },
     private readonly world: EyeWorld,
-    /** Cast a ray every this many frames (Low: 2). */
-    private readonly every = 1,
+    /** Rays cast a frame (Low: 1). */
+    private readonly perFrame = 2,
   ) {}
 
   /** Each frame, before the scene draws. */
@@ -133,7 +132,7 @@ export class EyeAdaptation {
     const jumped = this.lastPos !== null && Math.hypot(at.x - this.lastPos.x, at.y - this.lastPos.y, at.z - this.lastPos.z) > EYE.jump;
     this.lastPos = { x: at.x, y: at.y, z: at.z };
     if (jumped) for (let i = 0; i < EYE.rays; i++) this.cast(camera);
-    else if (this.frame++ % this.every === 0) this.cast(camera);
+    else for (let i = 0; i < this.perFrame; i++) this.cast(camera);
     const target = viewLevel(this.samples);
     if (jumped) this.view = target;
     if (this.first && this.samples.length >= EYE.rays) {
@@ -144,7 +143,9 @@ export class EyeAdaptation {
     if (dt > 0) this.view += (target - this.view) * (1 - Math.exp(-dt / EYE.viewSmooth));
     const calm = this.world.calm();
     this.level = adaptLevel(this.level, this.view, dt, calm);
-    this.show(this.first ? 1 : eyeLift(this.level, this.view, calm));
+    // (With Reduce flashing on, the cap reads the view as the rays see it now, not smoothed: daylight coming into view
+    // takes the lift away as it comes.)
+    this.show(this.first ? 1 : eyeLift(this.level, calm ? Math.max(this.view, target) : this.view, calm));
   }
 
   /** Tests and the pictures: adapted to the view at once (the next frame's rays all cast). */
@@ -206,6 +207,6 @@ export function eyeFor(
       },
       calm: reduceFlashing,
     },
-    quality === 'low' ? 2 : 1,
+    quality === 'low' ? 1 : 2,
   );
 }

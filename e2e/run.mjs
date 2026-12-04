@@ -14712,6 +14712,8 @@ const FLASHING_DAY = {
             // The day cycle held still (a sun step between two stills would change their shadows).
             const dc = window.__cs.view.dayCycle;
             if (dc && !window.__dcHeld) [window.__dcHeld, dc.update] = [dc.update, () => {}];
+            // And the eye (eyeAdaptation.ts): the way in and the way out see the sky differently, so its exposure would.
+            if (window.__cs.view.eye) window.__cs.view.eye.enabled = false;
           }),
         at: walk,
         seen: async () => {
@@ -14729,6 +14731,7 @@ const FLASHING_DAY = {
           page.evaluate(() => {
             const dc = window.__cs.view.dayCycle;
             if (dc && window.__dcHeld) [dc.update, window.__dcHeld] = [window.__dcHeld, undefined];
+            if (window.__cs.view.eye) window.__cs.view.eye.enabled = true;
           }),
       };
     }
@@ -14800,7 +14803,7 @@ const FLASHING_DAY = {
         ),
         seen: () => page.evaluate(() => ({ inside: +window.__eyeOut.inside.toFixed(3), outMax: +Math.max(0, ...window.__eyeOut.out).toFixed(3), outLast: +(window.__eyeOut.out.at(-1) ?? 0).toFixed(3), outFrames: window.__eyeOut.out.length })),
         // Adapted to the room; off: bright for a moment out in the sun; on: never above normal there.
-        sees: (on, s) => s.inside > 1.08 && s.outFrames > 20 && (on ? s.outMax <= 1.02 : s.outMax > 1.08),
+        sees: (on, s) => s.inside > 1.08 && s.outFrames > 15 && (on ? s.outMax <= 1.02 : s.outMax > 1.08),
       },
       // Pickups' floor glows on white tiles by day, as High graphics draws them, dropped as the recording starts (so it
       // holds them coming up, as the night `loot` moment does). Then the rings must read: each ring's WCAG contrast

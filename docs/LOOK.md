@@ -62,15 +62,15 @@ before, right after).
 The world's exposure eases toward how bright the view is: a dark room opens up after a second, stepping out into
 daylight is bright for a moment and settles.
 
-- **The view's brightness**: one ray a frame (every other frame on Low) from the eye across the view, eight directions
-  in turn, the last eight kept: a ray that reaches the open, or lands on something with open sky over it, sees daylight
+- **The view's brightness**: two rays a frame (one on Low) from the eye across the view, eight directions in turn,
+  the last eight kept: a ray that reaches the open, or lands on something with open sky over it, sees daylight
   (1); one that lands under a roof (a look straight up from where it struck) sees a room (`EYE.indoor` 0.3 by day, as
   bright as outside at night, when the lamps light rooms and the dark is outside: `darkAt`). Smoothed over 0.25 s. A
   camera that jumps more than 4 m in a frame (a respawn, a vehicle's seat) casts all eight at once.
 - **The eye** (log2 of brightness) eases toward it: time constant 0.9 s to more light, 1.1 s to less, at most 2 stops a
   second; **Reduce flashing on: 1.8 s and 2.4 s, at most 1 stop a second**.
 - **The lift**: exposure × brightness^-0.3 of the eye's level, at most **×1.45** (a room: about ×1.43); **Reduce flashing
-  on: at most ×1.25, and never above the lift of what is in view now**, so a view of daylight is never shown brighter
+  on: at most ×1.25, and never above the lift of what the rays see now** (unsmoothed), so a view of daylight is never shown brighter
   than normal (stepping out, the room's lift goes as the daylight comes into view, never a dazzle).
 - Only a uniform changes: the exposure is written quietly (`setWorldExposure`, dayCycleView.ts: night sight's lift and
   the eye's multiply; the EXPOSURE define never flips, so no material is made dirty: the 2026-12-04 St. Jasper's lag
@@ -79,7 +79,7 @@ daylight is bright for a moment and settles.
   (mean of 255) adapted, ×1.43; out in the sun, off: 105, 95, 90, 85 at 0, 0.5, 1, 2 s (settled 83); on: 83 from the
   first frame. Pictures: `docs/pictures/look-eye-out-off.jpg`, `look-eye-out-on.jpg` (top: the room before, adapted;
   then out at 0, 0.5, 1 and 2 s). The flicker check's moment: `eyeout` (flashing4).
-- Cost: one or two ray casts a frame on the effects world (about 0.01 ms), and the exposure uniform.
+- Cost: two to four ray casts a frame on the effects world, and the exposure uniform (measured below).
 
 ## Tuning
 
