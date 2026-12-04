@@ -71,8 +71,6 @@ Everything else keeps its place below these.
 
 ## Ready to land
 (`branch · green sha · run`; the next train takes them all in this order)
-- `wip/small-20261204` · 8d38780f0 · [47292220504](https://github.com/Dsoto1/splitters/actions/runs/47292220504) (night sight cue and icon, smooth small corrections, the prop trimesh check: not built)
-- `wip/shields-hp` · c50f786e8 · [run 47296317688](https://github.com/Dsoto1/splitters/actions/runs/47296317688) (attempt 2: attempt 1 red only on perf (mapmaker), Test ready 10.09 s over the 10 s gate on a slow runner; everything else green)
 
 (Landed today and earlier: see "Done (last week)".)
 
@@ -314,6 +312,7 @@ Everything else keeps its place below these.
 - L · ? · **Horde rework** (owner, 2026-11-30: "Horde ... is hardly built out at all, practically unplayable (npcs are dumb, not fun, use dummy skins, not properly set up for any map: they spawned outside the map, nobody could shoot them, they did nothing). Put that mode on backburner until we can actually flesh it out."): smart bots, real character skins, spawns set up inside each map, then bring it back (take it out of `HIDDEN_MODES` in shared sim/rules.ts; its sim, unit tests and the `horde` e2e's test-hook part stay).
 
 ## Done (last week)
+- **2026-12-04** train check/train-20261204-103851 (c747ff64, run 47318089262), landed by CI (autoland) for splitters lead: `wip/small-20261204` (night sight cue and icon, smooth small corrections, the prop trimesh check: not built); `wip/shields-hp` (attempt 2: attempt 1 red only on perf (mapmaker), Test ready 10.09 s over the 10 s gate on a slow runner; everything else green).
 - **2026-12-04** train check/train-20261204-054820 (64380e9b, run 47276714874), landed by CI (autoland) for splitters lead: `wip/fixes-20261204a` (fix batch: weapon sets fill-out; first-person shield faces out, sword fist, shield hand, swing tucks the shield).
 - **2026-12-04** train check/train-20261204-033223 (c7096fa7, run 47260057832), landed by CI (autoland) for splitters22 (lane B).
 - **2026-12-04** train check/train-20261204-023350 (99de470a, run 47252700608), landed by CI (autoland) for splitters lead: `wip/fix-tab-return` (urgent fix: St. Jasper's ~300 ms frames at dusk and dawn, night sight; may land alone).
