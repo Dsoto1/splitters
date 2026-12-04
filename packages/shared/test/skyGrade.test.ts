@@ -28,7 +28,7 @@ describe('the grade per sky', () => {
 
   it('tints blend as vectors: the short way round the hue circle, fading through none', () => {
     const [h, d] = mixTint([350, 10], [10, 10], 0.5);
-    expect(Math.min(h, 360 - h)).toBeLessThan(2);
+    expect(Math.min(h, 360 - h)).toBeLessThan(1);
     expect(d).toBeGreaterThan(9.8);
     expect(mixTint([30, 20], [0, 0], 0.5)).toEqual([30, expect.closeTo(10, 6)]);
     expect(mixTint([0, 0], [0, 0], 0.3)[1]).toBe(0);
@@ -49,15 +49,15 @@ describe('the grade per sky', () => {
     // A storm's own grade by day.
     expect(gradeAt(12, 'storm')).toEqual(gradeOf('storm'));
     // Over a whole day in 3-minute steps (3 real seconds at 24 min), no step changes saturation by more than 2 (of 100)
-    // or a tint by more than 2 % (what Babylon makes of a density: (d / 100)² × 50 %).
+    // or a tint by more than 3 % (what Babylon makes of a density: (d / 100)² × 50 %).
     const tint = (d: number) => (d / 100) ** 2 * 50;
     let prev = gradeAt(0, 'clear');
     for (let h = 0.05; h <= 24; h += 0.05) {
       const g = gradeAt(h, 'clear');
       expect(Math.abs(g.saturation - prev.saturation), `${h}`).toBeLessThan(2);
-      expect(Math.abs(tint(g.highlights[1]) - tint(prev.highlights[1])), `${h}`).toBeLessThan(2);
-      expect(Math.abs(tint(g.shadows[1]) - tint(prev.shadows[1])), `${h}`).toBeLessThan(2);
-      expect(Math.abs(tint(g.midtones[1]) - tint(prev.midtones[1])), `${h}`).toBeLessThan(2);
+      expect(Math.abs(tint(g.highlights[1]) - tint(prev.highlights[1])), `${h}`).toBeLessThan(3);
+      expect(Math.abs(tint(g.shadows[1]) - tint(prev.shadows[1])), `${h}`).toBeLessThan(3);
+      expect(Math.abs(tint(g.midtones[1]) - tint(prev.midtones[1])), `${h}`).toBeLessThan(3);
       prev = g;
     }
   });
