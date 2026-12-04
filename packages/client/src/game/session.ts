@@ -1,4 +1,5 @@
 import { endedReaders } from './endedHooks.ts';
+import { propShotMeshes } from './propShotMeshes.ts';
 import { thematicLoadout } from '@tiletrigger/shared/characterLoadouts';
 import { crashContext } from '../crashReport.ts';
 import { targetLabel } from './targetLabel.ts';
@@ -73,6 +74,7 @@ import {
   BUTTON_THIRD_PERSON,
   BUTTON_AUTO_RELOAD,
   PhysicsWorld,
+  PropShotShapes,
   SPEED_BOOST,
   TICK_DT,
   rigidOf,
@@ -526,6 +528,8 @@ export class GameSession {
   private readonly abort = new AbortController();
   private slot = -1;
   private local: LocalPlayer | null = null;
+  /** Bullets' shot shapes for the props of the map in play (your shots' prediction: game/propShotMeshes.ts). */
+  private propShots: PropShotShapes | null = null;
   /** This player has had a life in this match (the first one may start looking up or down: Play from here). */
   private livedBefore = false;
   /** Spawns, portals, jump pads and ziplines read off movement, for their effects (gameplayFxWatch.ts). */
@@ -2916,6 +2920,14 @@ export class GameSession {
         this.sfx.joined();
         const physics = new PhysicsWorld(geometry, mapTerrainMesh(loaded.map), environmentShapes(loaded.map));
         this.local = new LocalPlayer(physics);
+        // Your shots' prediction tests props by their real shape as the host does (bullets' shot shapes), once read.
+        void propShotMeshes(loaded.map).then((read) => {
+          if (this.local?.physics !== physics) return;
+          // (The last map's go: one map's shapes kept at a time.)
+          this.propShots?.free();
+          this.propShots = PropShotShapes.build(loaded.map, read);
+          physics.usePropShots(this.propShots, loaded.map);
+        });
         this.local.pads = mapPads(loaded.map.entities, msg.rules.lunar ? LUNAR_PAD_BOOST : 1);
         this.local.ladders = mapLadders(loaded.map.entities);
         this.local.ziplines = mapZiplines(loaded.map.entities);

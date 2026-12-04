@@ -40,6 +40,7 @@ import {
   VOTE_SECONDS,
   mapPlayerCaps,
 } from '@tiletrigger/shared';
+import { propShotMeshes } from './propShotMeshes.ts';
 import { CHAT_SYSTEM, ChatRelay, chatHears, joinName } from '@tiletrigger/shared/chat';
 import { Zipper } from '@tiletrigger/shared/peerZip';
 import { openNavStore } from './navCache.ts';
@@ -280,7 +281,8 @@ export class MatchHost {
   /** Load the simulation, start the match and its loop. Resolves once the welcome has gone out. */
   async start(): Promise<void> {
     // The match module pulls in Recast; load it only when a local match starts.
-    const [mod] = await Promise.all([import('@tiletrigger/shared/match'), initPhysics()]);
+    // (With the triangles of the map's props, for bullets' shot shapes: game/propShotMeshes.ts.)
+    const [mod, , propMeshes] = await Promise.all([import('@tiletrigger/shared/match'), initPhysics(), propShotMeshes(this.map)]);
     await mod.initNavigation();
     if (this.stopped) return;
     const { Match, BotFiller, HostControl } = mod;
@@ -304,7 +306,7 @@ export class MatchHost {
         from = 'the navmesh kept from an earlier match';
       }
     }
-    const match = new Match(this.map, rules, test ? test.seed : Math.floor(Math.random() * 1e6), { startGate: true, nav, ...(this.opts.lean ? { lean: true } : {}), ...(this.opts.drive ? { drive: this.opts.drive } : {}), ...(this.opts.akimbo ? { akimbo: true } : {}) });
+    const match = new Match(this.map, rules, test ? test.seed : Math.floor(Math.random() * 1e6), { startGate: true, nav, propMeshes, ...(this.opts.lean ? { lean: true } : {}), ...(this.opts.drive ? { drive: this.opts.drive } : {}), ...(this.opts.akimbo ? { akimbo: true } : {}) });
     this.loadMs = Math.round(performance.now() - t0);
     console.info(`match made in ${this.loadMs} ms (${match.lean ? 'lean range: no navmesh' : match.navReused ? from || 'the navmesh kept in this thread' : 'navmesh built'})`);
     // (The navmesh's data is the match's now: not kept a second time.)

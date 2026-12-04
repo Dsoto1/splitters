@@ -98,7 +98,7 @@ import { ZIP, leaveZipline, mapZiplines, oneHanded, ziplineLinks, type Zipline }
 import { BUTTON_AUTO_RELOAD, BUTTON_THIRD_PERSON, BUTTON_STEER_LOOK, BUTTON_ALT, BUTTON_MELEE, BUTTON_JUMP, BUTTON_CROUCH, BUTTON_PRONE, BUTTON_SPRINT, EMOTE_DANCE, PING, QUICK_MESSAGES, SAY_FOLLOW, SAY_HOLD, pingKindOf, type PingKind, BUTTON_RESPAWN, BUTTON_FIRE, BUTTON_RELOAD, BUTTON_ZOOM, BUTTON_THROW, BUTTON_USE, BUTTON_DODGE, applyPads, mapLadders, mapPads, LUNAR_PAD_BOOST,
   padLandings, sanitizeInput, stepMovement, gravityAt, mapGravityZones, type GravityZone, type JumpPad, type Ladder, type MoveEnv, type MoveState, type PlayerInput } from './movement.ts';
 import { PhysicsWorld, type ChassisBody, type GroundHeight } from './physics.ts';
-import { PropShotShapes } from './propShotShapes.ts';
+import { PropShotShapes, type PropMeshReader } from './propShotShapes.ts';
 import { newSuspension, stepSuspension, suspensionOf, suspensionSnapshot, type SuspensionSetup, type SuspensionState } from './suspension.ts';
 import { newRigid, rigidOf, rigidSpeeds, rigidWire, rotate as rotateQ, stepRigid, yawPitchRoll, type RigidSetup, type RigidState } from './wheelPhysics.ts';
 import { terrainHeightAt } from '../map/terrain.ts';
@@ -1066,7 +1066,7 @@ export class Match {
        * Bullets hit props by their real shape (sim/propShotShapes.ts): reads a prop model file (relative to the client's
        * public folder) for its shot shape, built once for the map. Unset: props are their boxes to shots, as before.
        */
-      propMeshes?: (file: string) => Uint8Array | null;
+      propMeshes?: PropMeshReader;
     } = {},
   ) {
     this.pairs = opts.akimbo ?? akimboReady();

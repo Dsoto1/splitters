@@ -24,6 +24,9 @@ export interface ShotMesh {
   indices: Uint32Array;
 }
 
+/** A model file's bytes (relative to the client's public folder), its triangles already read, or null (no shape). */
+export type PropMeshReader = (file: string) => Uint8Array | ShotMesh | null;
+
 /** The model file a solid prop placement is drawn with, or null when it has no shot shape (no collision, environment). */
 export function propShotFile(e: Extract<MapEntity, { kind: 'prop' }>): string | null {
   if (!e.solid || isEnvModel(e.model)) return null;
@@ -168,15 +171,15 @@ export class PropShotShapes {
 
   /**
    * The shapes for every model the map's solid props are drawn with. `read` gives a model file's bytes (relative to
-   * the client's public folder), or null when it can't (those props stay boxes).
+   * the client's public folder) or its triangles already read, or null when it can't (those props stay boxes).
    */
-  static build(map: MapDocument, read: (file: string) => Uint8Array | null): PropShotShapes {
+  static build(map: MapDocument, read: PropMeshReader): PropShotShapes {
     const s = new PropShotShapes();
     for (const f of propShotFiles(map)) {
       let mesh: ShotMesh | null = null;
       try {
-        const bytes = read(f);
-        mesh = bytes ? glbShotMesh(bytes) : null;
+        const got = read(f);
+        mesh = !got ? null : got instanceof Uint8Array ? glbShotMesh(got) : got;
       } catch {
         mesh = null;
       }
