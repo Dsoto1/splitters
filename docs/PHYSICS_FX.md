@@ -132,6 +132,10 @@ Unlike everything above, these are **in the match**: the host moves them and eve
 - **Bots:** a moved barrel is an obstacle they walk round (the same path as melting ice), its old spot on the navmesh
   is free again, and a lit one is a 5 m hazard they leave.
 - **Flicker check:** the `barrels` moment in `flashing3` throws one into two others.
+- **Cost** (2026-12-04, cinder_foundry's 20 barrels, 24 bots, headless host sim): asleep, nothing; a tick with barrels
+  awake costs 0.3 ms at the median (2–2.6 ms at the 95th percentile with all 20 thrown at once); over a minute with
+  all 20 kicked every 10 s, 0.46 ms a tick on average. Host heap +0.5 MB. A moving barrel is about 30 bytes in a
+  snapshot (JSON 564 B with all 20 moved).
 
 ## Props on slopes
 
