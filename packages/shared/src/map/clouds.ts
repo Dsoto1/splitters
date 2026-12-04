@@ -16,24 +16,24 @@ import type { MapWeather } from './weather.ts';
 /** The noise picture's side (texels): 256² bytes, one channel. */
 export const CLOUD_TEXTURE_SIZE = 256;
 /** Metres of the cloud layer one repeat of the picture covers. */
-export const CLOUD_TILE_M = 2400;
+export const CLOUD_TILE_M = 700;
 /** The cloud layer's height (m) over the world's zero: the shadows are the layer seen along the sun from each point. */
-export const CLOUD_HEIGHT_M = 1500;
+export const CLOUD_HEIGHT_M = 1000;
 /** The second, finer sample: its scale against the first, and its share of the sum (it drifts a little faster and to one side, so shapes change as they go). */
 export const CLOUD_DETAIL_SCALE = 2;
 export const CLOUD_DETAIL_SHARE = 0.35;
 /** Half the width of a cloud's edge, in noise units (the shaders' smoothstep). Wider with Reduce flashing. */
-export const CLOUD_EDGE = 0.11;
-export const CLOUD_EDGE_CALM = 0.15;
-/** How much a cloud takes off the sun's light where it covers it (the sky's light stays): 0.7 (0.55 with Reduce flashing). */
-export const CLOUD_SHADOW = 0.7;
-export const CLOUD_SHADOW_CALM = 0.55;
+export const CLOUD_EDGE = 0.17;
+export const CLOUD_EDGE_CALM = 0.3;
+/** How much a cloud takes off the sun's light where it covers it (the sky's light stays): 0.8 (0.65 with Reduce flashing). */
+export const CLOUD_SHADOW = 0.8;
+export const CLOUD_SHADOW_CALM = 0.65;
 /** The wind's direction on the ground (unit), as the rain's (weatherVisuals.ts: from the west-south-west). */
 export const CLOUD_WIND_DIR: readonly [number, number] = [9 / Math.hypot(9, 4), 4 / Math.hypot(9, 4)];
 
 /** The layer's drift (m/s) at a wind (0-1): clouds always move a little, faster in a gale. */
 export function cloudSpeed(wind: number): number {
-  return 2 + 10 * Math.max(0, Math.min(1, wind));
+  return 1 + 4 * Math.max(0, Math.min(1, wind));
 }
 
 /**

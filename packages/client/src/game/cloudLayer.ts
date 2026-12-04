@@ -47,7 +47,7 @@ import { cloudShadowMaterials, disableCloudShadows, enableCloudShadows, watchClo
  *   sun sees it, redrawn on the GPU as the clouds drift (every frame on High, every other on Medium), read by every
  *   lit material through game/cloudShadows.ts.
  *
- * Slow and soft (Reduce flashing, CLAUDE.md "Accessibility"): edges tens of metres wide moving at 2-12 m/s; with the
+ * Slow and soft (Reduce flashing, CLAUDE.md "Accessibility"): edges tens of metres wide moving at 1-5 m/s; with the
  * setting on the edges are wider and the shadows lighter. In test mode (`?test=1`) the clouds stand still, so
  * pictures compare.
  */
