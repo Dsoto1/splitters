@@ -2099,7 +2099,7 @@ async function editorTourChecks(browser) {
   await page.keyboard.press('Enter');
   await frames(page, 2);
   t = await tour();
-  check(t.step === 'room' && t.count === 'Step 1 of 5' && (t.lit.includes('build:room') || t.lit.includes('parts')), `Let's go: draw a room, the Build tool's Room card (or its Parts tab) lit (${JSON.stringify(t)})`);
+  check(t.step === 'room' && t.count === 'Step 1 of 5' && (t.lit.includes('build:room') || t.lit.includes('build')), `Let's go: draw a room, the Build tool's Room card (or its Parts tab) lit (${JSON.stringify(t)})`);
   await shot('tour-2-room');
   // Editing isn't blocked: the wrong thing waits; the right one moves it on.
   await clickTool(page, '[data-tool="tile:core.corridor"]');
@@ -2114,6 +2114,9 @@ async function editorTourChecks(browser) {
   check(t.step === 'door' && t.lit.includes('buildopen:door'), `drawing a room moves on to its door, the Doorway card lit (${JSON.stringify(t)})`);
   await shot('tour-3-door');
   await clickTool(page, '[data-tool="buildopen:door"]');
+  // The room in the middle of the view (the tour's card sits low in it), then its south wall's middle.
+  await page.evaluate(() => window.__editor.view.focus({ x: 14, y: 0, z: 2 }));
+  await frames(page, 3);
   await clickAt(14, 0, 0.3);
   t = await tour();
   check(t.step === 'spawn' && t.lit.includes('ed-entities-btn') && (await page.evaluate(() => (window.__editor.doc.setPieceDefs ?? []).some((d) => Object.values(d.building?.storeys[0]?.edges ?? {}).includes('door')))), `a door in its south wall moves on to the spawn, the Gameplay tab lit (${JSON.stringify(t)})`);
