@@ -38,7 +38,7 @@ Gunplay has its own spec (docs/GUNPLAY_SPEC.md, docs/GUNPLAY_GAPS.md) and is not
 | Sun shadows | **Built** | Medium: one 2048 map in a box that follows you. High: 3 cascades to 120 m, soft edges (PCF), a static-shadow cache that redraws a cascade a frame as the sun moves (`game/atmosphere.ts`, `game/shadowCache.ts`, `game/shadowCasters.ts`) | Shadows from lamps; contact shadows on small detail |
 | Ambient light | **Partial** | A sky/ground light (hemispheric), raised under roofs when lamps are off (`game/indoorFill.ts`); SSAO on High | No image-based light: `scene.environmentTexture` is never set, so metal and glossy PBR surfaces reflect nothing (only glass and water reflect the sky picture, `game/reflections.ts`). No bounce light and no light probes |
 | Lamps | **Built** | Clustered lights, 256 a map (`game/clusteredLights.ts`, `game/scenarioVisuals.ts`) | No shadows from lamps; muzzle flashes and explosions light nothing (`godotVfx.ts`: "Godot's lights are left out") |
-| Post-processing | **Partial** | ACES tone mapping, colour curves and vignette on every tier (`game/graphicsSettings.ts`, docs/LOOK.md "The grade"). High adds bloom, half-size SSAO and 4x MSAA (FXAA where there's no MSAA) | No eye adaptation, no screen-space reflections, no colour-grade lookup per map or time of day, no TAA |
+| Post-processing | **Partial** | ACES tone mapping, colour curves and vignette on every tier (`game/graphicsSettings.ts`, docs/LOOK.md "The grade"). High adds bloom, half-size SSAO and 4x MSAA (FXAA where there's no MSAA) | No screen-space reflections, no TAA (eye adaptation and a grade per sky, blended with the time of day: Look pass 1, docs/LOOK.md) |
 | Sky and sun | **Partial** | Photo skies (equirectangular) plus drawn starfield and plain skies (`shared/map/backdrop.ts`, `backdrop.ts`). Sun disc and sun shafts on High (`game/skyEffects.ts`) | The sky is a picture: no physical sky that changes colour with the sun, no moving clouds, no cloud shadows |
 | Day cycle | **Built** | 24 min by default. Light, sky blend and haze move every frame, shadows follow each second, lamps and windows switch at dusk, night sight (`shared/map/dayCycle.ts`, `game/dayCycleView.ts`) | Night skies with moonlit clouds; stars that fade in |
 | Fog and atmosphere | **Built** | Height fog as a screen pass (mist pools in valleys), weather haze (`game/skyEffects.ts`) | Light-scattering fog (sun glow in the mist) |
@@ -85,7 +85,7 @@ These are polish items, each S–M, except breakable trees (L, a gameplay change
 1. **Environment light from the map's own sky (S–M).** Pre-filter the sky picture into a small environment map and set
    it as `scene.environmentTexture`. Metals, guns, wet rock and car paint then pick up the sky. With the day cycle,
    blend two of them as the sky pictures already blend. Biggest look-per-hour item here.
-2. **Eye adaptation plus a colour lookup per sky (S).** Walking out of a dark building should briefly dazzle (eased,
+2. **Eye adaptation plus a colour lookup per sky (S).** Built (Look pass 1, 2026-12-04: `game/eyeAdaptation.ts`, shared `map/skyGrade.ts`; docs/LOOK.md). Walking out of a dark building should briefly dazzle (eased,
    see Reduce flashing). Each sky can get its own grade (warm dusk, cold night).
 3. **Light from muzzle flashes and explosions (S–M).** A few short-lived clustered lamps. The cluster system already
    prices them per pixel. Cap them at 4–8 at once.

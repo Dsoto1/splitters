@@ -27,6 +27,60 @@ Cost: none on low and medium. The grade is Babylon's image-processing step, whic
 on high, the post-process) already runs; colour curves add a few instructions to it. Shadow bias and
 light levels are numbers. The same code runs on WebGPU and WebGL2.
 
+## The grade per sky (`SKY_GRADES`, shared map/skyGrade.ts; Look pass 1)
+
+Each sky tints the world grade a little (owner's Look pass 1, TECH_ROADMAP Lighting 2): warm dusk, cold night, grey
+storm. Through the same colour curves as the grade (`skyGradeView.ts applySkyGrade`, called with the sky's light in
+backdrop.ts), so no extra pass and the same on WebGL2 and WebGPU, every tier:
+
+| Sky | Saturation | Shadows | Midtones | Highlights | Brightness back |
+|---|---|---|---|---|---|
+| Clear, Partly cloudy, Plain colour | - | - | - | - | - |
+| Overcast | -8 | blue 35 | blue 20 | - | 6 |
+| Misty | -4 | - | warm 20 | warm 35 | - |
+| Snowy | -8 | blue 35 | blue 25 | blue 25 | 6 |
+| Sunrise | +4 | blue 30 | warm 40 | warm 50 | 10 |
+| Sunset | +6 | violet 35 | orange 55 | orange 60 | 20 |
+| Dusk | -4 | blue 60 | rose 42 | warm 50 | 30 |
+| Night | -25 | blue 70 | blue 60 | blue 45 | 50 |
+| Storm | -35 | teal 45 | teal 40 | cyan 30 | 25 |
+| Starfield | -6 | blue 35 | - | - | 6 |
+
+Densities are the curves' own (Babylon squares and halves them: 70 tints about 25 %, 55 about 15 %, 30 about 5 %); a
+tint darkens a little, so "brightness back" (the curves' global exposure, 50 about +12 %) returns it. Day skies stay
+neutral (the world grade was tuned under them; a cool tint by day turned beige walls grey). With a time of day or the day
+cycle the grade blends between the keys' skies as the light does (`gradeAt`: tints as vectors, so a blend never sweeps
+through other hues; a grey day's sunrise and sunset half the preset's, half its own). Night sight keeps the curves'
+global hue and density, the sky grade never touches them. MapMaker shows it live in the view and says it under the Sky
+choice (Map properties → Backdrop, `ed-bd-grade`). Retunes are data: a sky's row in `SKY_GRADES`.
+
+Pictures: `docs/pictures/look-eye-skies.jpg` (Bunker Cross out of a doorway, clear, sunset, dusk, night and storm; left
+before, right after).
+
+## Eye adaptation (`game/eyeAdaptation.ts`; Look pass 1)
+
+The world's exposure eases toward how bright the view is: a dark room opens up after a second, stepping out into
+daylight is bright for a moment and settles.
+
+- **The view's brightness**: one ray a frame (every other frame on Low) from the eye across the view, eight directions
+  in turn, the last eight kept: a ray that reaches the open, or lands on something with open sky over it, sees daylight
+  (1); one that lands under a roof (a look straight up from where it struck) sees a room (`EYE.indoor` 0.3 by day, as
+  bright as outside at night, when the lamps light rooms and the dark is outside: `darkAt`). Smoothed over 0.25 s. A
+  camera that jumps more than 4 m in a frame (a respawn, a vehicle's seat) casts all eight at once.
+- **The eye** (log2 of brightness) eases toward it: time constant 0.9 s to more light, 1.1 s to less, at most 2 stops a
+  second; **Reduce flashing on: 1.8 s and 2.4 s, at most 1 stop a second**.
+- **The lift**: exposure × brightness^-0.3 of the eye's level, at most **×1.45** (a room: about ×1.43); **Reduce flashing
+  on: at most ×1.25, and never above the lift of what is in view now**, so a view of daylight is never shown brighter
+  than normal (stepping out, the room's lift goes as the daylight comes into view, never a dazzle).
+- Only a uniform changes: the exposure is written quietly (`setWorldExposure`, dayCycleView.ts: night sight's lift and
+  the eye's multiply; the EXPOSURE define never flips, so no material is made dirty: the 2026-12-04 St. Jasper's lag
+  fix holds). The same on every tier, WebGL2 and WebGPU.
+- Measured on Bunker Cross (out of the barracks' door into the sun, SwiftShader 640x360): the room's picture 97 → 118
+  (mean of 255) adapted, ×1.43; out in the sun, off: 105, 95, 90, 85 at 0, 0.5, 1, 2 s (settled 83); on: 83 from the
+  first frame. Pictures: `docs/pictures/look-eye-out-off.jpg`, `look-eye-out-on.jpg` (top: the room before, adapted;
+  then out at 0, 0.5, 1 and 2 s). The flicker check's moment: `eyeout` (flashing4).
+- Cost: one or two ray casts a frame on the effects world (about 0.01 ms), and the exposure uniform.
+
 ## Tuning
 
 Change the grade in `WORLD_GRADE`, the light balance in `LIGHT_BALANCE`, a sky's light in
@@ -246,6 +300,7 @@ What flickered, and what the setting does to each:
 | A scope's surround and shadow (`scopeFeel.ts`; the Sniper Rifle, Railgun, Marksman and Battle Rifle) | the black round the glass comes in at once with the zoom and fades out over 0.1 s; the shadow at the glass's edge slides up to half the glass's radius with a turn or a kick, at 0.94 darkness | it fades out over 0.22 s; the shadow moves at most 0.3 of the radius, at 0.6 darkness, through a quarter-second filter (hard turns left and right barely move it). Its moment: `scope` |
 | Power-ups on a body (`powerupGlow.ts`: Overdrive's gold, Phantom's shimmer) | Overdrive's glow swells and settles at 0.8 Hz between 0.5 and 0.8 of its colour (in twentieths, never a jump); Phantom drifts ±4 % round 12 % seen at 0.6 Hz; no colour cycling | Overdrive held at 0.65, Phantom held at 12 %. Its moment: `powerups` |
 | The sniper glint (`scopeGlint.ts`: a sniper scope aimed your way, seen from 18 m) | a small soft point at 0.85, up over 0.15 s; steady, under the bloom threshold | 0.5, up over half a second. Its moment: `glint` |
+| Eye adaptation (`eyeAdaptation.ts`: stepping out of a dark room, a dark room opening up) | the exposure eases toward the view's brightness over about a second (0.9 s to light, 1.1 s to dark, at most 2 stops a second), a room lifted up to ×1.45, so the daylight is bright for a moment after a dark room | slower (1.8 s / 2.4 s, at most 1 stop a second), lifted at most ×1.25, and never above the lift of what is in view: daylight is never shown brighter than normal, from the first frame out. Its moment: `eyeout` |
 
 Not changed (nothing flashes there): smoke grenades' haze (already eased), status tints (CSS transitions), the sky (no
 storm lightning exists; a storm flash would have to be capped and eased the same way).
@@ -264,7 +319,7 @@ the scenes its moments need:
 | `flashing` | arc, fence, blast, cookoff, pairtp | |
 | `flashing2` | muzzle, pair, jackpot, fight, rankup, glint | |
 | `flashing3` | rain, snow, loot, fixtures, status, bolts | |
-| `flashing4` | blood, alarm | lowhealth, scope, frozen, shelffade |
+| `flashing4` | blood, alarm | lowhealth, scope, frozen, shelffade, eyeout |
 | `flashing5` | | shelves, tunnel, lootlight, hitkick, powerups, inside |
 
 **A new moment goes in the shortest flow** (`e2e/timings.json`): add it to the scene, then its name to that flow's
@@ -290,6 +345,8 @@ with the HUD's hurt tint (and a scope's surround and shadow) drawn over it, at 1
   (`lootlight`), where the rings must read too: WCAG contrast at least 1.3 on average over each ring with the setting
   on (`lootRingContrast`: the pickups' models hidden, the frame with the glows against the frame without).
 - by day, two launcher blasts at your feet a second apart, the camera inside their fireballs and smoke (`inside`).
+- by day, three seconds deep in the tunnel (the eye opens up to it), then a turn and a walk out into the sun, standing
+  in the daylight for the second after (`eyeout`; eye adaptation: off, bright for a moment; on, never above normal).
 - by day, walking away from a row of ten stocked Shop Shelves, 22 m to 50 m, and back, their far looks dithering in
   and out (`shelffade`, below: "No pop: props between their far and near looks").
 
