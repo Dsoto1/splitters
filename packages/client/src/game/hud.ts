@@ -10,6 +10,7 @@ import { ScoreBoard, type BoardData, type BoardRow } from './scoreBoard.ts';
 import { readSquads, squadGroups, squadHonours, type SquadHonours } from './squadBoard.ts';
 import { HEAVY_LOOK, HURT_LOOKS, HeavyFade, HurtFade, paintVignette } from './hurtVignette.ts';
 import { LOW_HEALTH_LOOK } from './lowHealth.ts';
+import { NIGHT_CUE_LOOKS } from './nightSightCue.ts';
 
 /** The hold ring's radius and length (viewBox units). */
 const HOLD_RING_R = 26;
@@ -1409,6 +1410,59 @@ export class Hud {
   /** The hurt vignette as drawn now (the flicker check draws it over its frames). */
   hurtOverlay(): { image: HTMLCanvasElement; opacity: number } {
     return { image: this.hurtPicture(this.hurtLook ?? 'classic'), opacity: this.hurtFade.level };
+  }
+
+  /**
+   * Night sight (game/nightSightCue.ts; docs/LOOK.md, "Night sight"): the "eyes adjusting" cue, a soft green-blue
+   * vignette (`cue` 0..1, eased by the cue itself: never a flash), and the night-sight icon by the health readout while
+   * it's on, its eye filling with the strength (`strength` 0..1). Both steady: nothing blinks.
+   */
+  setNightSight(strength: number, cue: number, calm: boolean): void {
+    const look = calm ? 'calm' : 'full';
+    const shown = cue > 0.002 ? cue.toFixed(3) : '0';
+    if (!this.nightCueEl && cue > 0.002) {
+      this.nightCueEl = document.createElement('div');
+      this.nightCueEl.id = 'night-cue';
+      (document.getElementById('hud') ?? document.body).prepend(this.nightCueEl);
+    }
+    if (this.nightCueEl && look !== this.nightCueLook) {
+      this.nightCueLook = look;
+      this.nightCueEl.style.backgroundImage = `url(${this.nightCuePicture(look).toDataURL()})`;
+    }
+    if (this.nightCueEl && shown !== this.nightCueShown) this.nightCueEl.style.opacity = this.nightCueShown = shown;
+    const fill = strength > 0.02 ? Math.round(Math.min(1, strength) * 20) / 20 : 0;
+    if (fill === this.nightIconFill) return;
+    this.nightIconFill = fill;
+    if (!this.nightIconEl && fill > 0) {
+      const el = document.createElement('span');
+      el.id = 'night-sight';
+      el.title = 'Night sight';
+      el.setAttribute('role', 'img');
+      // An eye: its outline, and an iris that fills from below with night sight's strength (a clip rect).
+      el.innerHTML = `<svg viewBox="0 0 24 16" aria-hidden="true"><defs><clipPath id="ns-fill"><rect x="0" y="16" width="24" height="0"/></clipPath></defs><path class="lid" d="M1 8 C5 1.5 19 1.5 23 8 C19 14.5 5 14.5 1 8 Z"/><circle class="iris" cx="12" cy="8" r="4.6"/><circle class="full" cx="12" cy="8" r="4.6" clip-path="url(#ns-fill)"/><circle class="pupil" cx="12" cy="8" r="1.6"/></svg>`;
+      (this.healthBar.closest('.vit-row') ?? document.getElementById('vitals') ?? document.body).append(el);
+      this.nightIconEl = el;
+    }
+    if (!this.nightIconEl) return;
+    this.nightIconEl.hidden = fill === 0;
+    this.nightIconEl.setAttribute('aria-label', `Night sight ${Math.round(fill * 100)} %`);
+    const rect = this.nightIconEl.querySelector('rect')!;
+    rect.setAttribute('y', (16 - 16 * fill).toFixed(1));
+    rect.setAttribute('height', (16 * fill).toFixed(1));
+  }
+  private nightCueEl: HTMLElement | null = null;
+  private nightCueLook: 'full' | 'calm' | null = null;
+  private nightCueShown = '';
+  private nightIconEl: HTMLElement | null = null;
+  private nightIconFill = -1;
+  private readonly nightCuePictures: Partial<Record<'full' | 'calm', HTMLCanvasElement>> = {};
+  private nightCuePicture(look: 'full' | 'calm'): HTMLCanvasElement {
+    return (this.nightCuePictures[look] ??= paintVignette(NIGHT_CUE_LOOKS[look]));
+  }
+
+  /** Night sight's cue as drawn now (the flicker check draws it over its frames). */
+  nightCueOverlay(): { image: HTMLCanvasElement; opacity: number } {
+    return { image: this.nightCuePicture(this.nightCueLook ?? (reduceFlashing() ? 'calm' : 'full')), opacity: Number(this.nightCueShown || 0) };
   }
 
   /** "HEADSHOT" call-out for a kill you made with a head hit. */

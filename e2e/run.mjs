@@ -4810,6 +4810,10 @@ async function dayCycleChecks(page) {
     return window.__ipNotices;
   });
   check(notices === 0, `night sight easing in marks no material dirty (image processing notices: ${notices})`);
+  // Night sight you notice (nightSightCue.ts): the HUD's icon by the health readout shows it, filled to its strength
+  // (the cue itself is the flicker check's dusk moment: here the character changed, which switches quietly).
+  const cue = await page.waitForFunction(() => window.__cs.view.dayCycle?.sightCue.on === true && window.__cs.view.dayCycle.sightCue.level < 0.01, null, { timeout: T(30000) }).then(() => page.evaluate(() => { const el = document.getElementById('night-sight'); return { on: window.__cs.view.dayCycle.sightCue.on, icon: !!el && !el.hidden, fill: Number(el?.querySelector('rect')?.getAttribute('height') ?? 0) / 16 }; }), () => null);
+  check(!!cue && cue.icon && cue.fill > 0.9, `night sight on, its HUD icon up and full (${JSON.stringify(cue)})`);
   await page.evaluate(() => (window.__cs.view.dayCycle.testSeesInDark = null));
 }
 
@@ -14321,6 +14325,13 @@ function installFrameGrab(size) {
         ctx.drawImage(low.image, 0, 0, out.width, out.height);
         ctx.globalAlpha = 1;
       }
+      // Night sight's "eyes adjusting" cue at dusk and dawn (HTML too: hud.ts nightCueOverlay).
+      const night = window.__cs.hud.nightCueOverlay?.();
+      if (night && night.opacity > 0.002) {
+        ctx.globalAlpha = Math.min(1, night.opacity);
+        ctx.drawImage(night.image, 0, 0, out.width, out.height);
+        ctx.globalAlpha = 1;
+      }
       // A scope's surround and shadow (HTML too: hud.ts scopeOverlay).
       const scope = window.__cs.hud.scopeOverlay?.();
       if (scope && scope.opacity > 0.002) {
@@ -14902,7 +14913,7 @@ const FLASHING_DAY = {
       // a character that sees in the dark). Out on the white tiles looking at the tunnel mouth and the open sky.
       {
         name: 'dusk',
-        label: 'dusk under the day cycle: four hours of sunset gliding by in 1.5 s, lamps easing on, night sight easing in',
+        label: 'dusk under the day cycle: four hours of sunset gliding by in 1.5 s, lamps easing on, night sight easing in with its eyes-adjusting cue',
         weapon: 'core.arc_caster',
         me: [-24.4, 0, -20.7],
         look: { yaw: Math.PI * 0.75, pitch: 0.05 },
@@ -14915,8 +14926,9 @@ const FLASHING_DAY = {
             dc.offsetSeconds += ((((17.5 - dc.sunHours) % 24) + 24) % 24) * 4 * 60;
           }),
         at: { 2: () => page.evaluate(() => (window.__cs.view.dayCycle.offsetSeconds += 4 * 4 * 60)) },
-        seen: () => page.evaluate(() => ({ sun: +window.__cs.view.dayCycle.sunHours.toFixed(2), look: +window.__cs.view.dayCycle.lookHours.toFixed(2), lights: window.__cs.view.dayCycle.lights, glow: +window.__cs.view.dayCycle.glow.toFixed(2), sight: +window.__cs.view.dayCycle.nightSight.toFixed(2) })),
-        sees: (_on, s) => s.sun > 21 && s.sun < 22 && s.lights && s.glow > 0 && s.sight > 0,
+        seen: () => page.evaluate(() => ({ sun: +window.__cs.view.dayCycle.sunHours.toFixed(2), look: +window.__cs.view.dayCycle.lookHours.toFixed(2), lights: window.__cs.view.dayCycle.lights, glow: +window.__cs.view.dayCycle.glow.toFixed(2), sight: +window.__cs.view.dayCycle.nightSight.toFixed(2), cueOn: window.__cs.view.dayCycle.sightCue.on })),
+        // (Night sight switched on with the dark: its "eyes adjusting" cue, nightSightCue.ts, breathed in over the frames.)
+        sees: (_on, s) => s.sun > 21 && s.sun < 22 && s.lights && s.glow > 0 && s.sight > 0 && s.cueOn === true,
         after: () => page.evaluate(() => (window.__cs.view.dayCycle.testSeesInDark = null)),
       },
     ];
