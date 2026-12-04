@@ -72,6 +72,7 @@ Everything else keeps its place below these.
 
 ## Ready to land
 (`branch · green sha · run`; the next train takes them all in this order)
+- `wip/fixes-20261204d` · b58b2c269 · 47422372969 (fix batch 2026-12-04d: the Zulu Shield turned round in every view; first-person shields on the arm face forward, not turned in)
 
 
 (Landed today and earlier: see "Done (last week)".)
