@@ -17,7 +17,9 @@ import {
   getStylePack,
   GLASS_KIND_LABELS,
   GLASS_KINDS,
+  isCoveredTile,
   isTileOptionTwin,
+  presetTiles,
   MOUNT_DEFS,
   MOUNT_MODELS,
   newMapDocument,
@@ -109,8 +111,9 @@ export class PaletteBuilder {
     const waysUp = this.app.palette.group($('ed-tiles'), 'tiles:waysup', 'Ways up', { note: 'Stairs, ramps, ladders and lifts together (each also in its own group).' });
     for (const category of TILE_CATEGORIES) {
       const grid = this.app.palette.group($('ed-tiles'), `tiles:${category}`, category);
-      // Retired tiles (a set piece replaced them) stay out of the palette: maps that place one still load.
-      for (const def of coreCatalog.all().filter((d) => d.category === category && !isRetiredTile(d.id) && !isTileOptionTwin(d))) this.paletteButton(grid, def, tilePack(def.id));
+      // Retired tiles (a set piece replaced them) stay out of the palette: maps that place one still load. So do the
+      // tiles the Build tool covers: the Parts tab's Presets place them as parts (editor/presets.ts).
+      for (const def of coreCatalog.all().filter((d) => d.category === category && !isRetiredTile(d.id) && !isTileOptionTwin(d) && !isCoveredTile(d))) this.paletteButton(grid, def, tilePack(def.id));
     }
     this.app.pieces.buildSetPiecePalette();
     this.buildPartsPalette();
@@ -761,7 +764,7 @@ export class PaletteBuilder {
     const at = key.indexOf(':');
     const kind = key.slice(0, at);
     const id = key.slice(at + 1);
-    if (kind === 'tile') {
+    if (kind === 'tile' || kind === 'preset') {
       const def = coreCatalog.get(id);
       return def ? this.app.thumbs.getTile(def, size) : null;
     }
@@ -818,6 +821,10 @@ export class PaletteBuilder {
     card(parts, 'buildstair:straight', 'Stair', PART_ICONS.stair!, 'Stair: click a bay: a straight flight over it and the next bay up one storey (R turns it); the floor above opens over it', 'stair stairs flight building parts way up', () => ({ ...last(), part: 'stair', stair: 'straight' }));
     card(parts, 'buildstair:ladder', 'Ladder', PART_ICONS.ladder!, 'Ladder: click a bay: a ladder up one storey (R turns it); the floor above opens over it', 'ladder building parts way up', () => ({ ...last(), part: 'stair', stair: 'ladder' }));
     card(parts, 'build:erase', BUILD_PART_LABELS.erase, PART_ICONS.erase!, 'Erase: click a bay, a stair or a wall of a building to take it out (an outer wall is left open)', 'erase delete building parts', () => ({ ...last(), part: 'erase' }));
+    // Presets (MapMaker phase 1 step 3): the tiles the Build tool covers, placed as a building of parts (R turns it),
+    // then edited with the Build tool like any building. They left the Tiles tab; maps that have them keep their tiles.
+    const presets = this.app.palette.group($('ed-parts'), 'parts:presets', 'Presets', { note: 'Old tiles as parts: click a cell to place the room as a building (R turns it), then change it with the Build tool.' });
+    for (const def of presetTiles()) this.paletteButton(presets, def, undefined, true);
     const openings = this.app.palette.group($('ed-parts'), 'parts:openings', 'Openings', { note: 'Click a building’s wall: the bay’s middle, or within a metre of a bay corner, on the corner (spanning two bays).' });
     for (const style of BUILD_OPENINGS) {
       const label = style === 'open' ? 'Leave open' : EDGE_STYLE_LABELS[style];
@@ -825,23 +832,23 @@ export class PaletteBuilder {
     }
   }
 
-  paletteButton(grid: HTMLElement, def: TileDefinition, pack?: StylePack): void {
+  paletteButton(grid: HTMLElement, def: TileDefinition, pack?: StylePack, preset = false): void {
     const b = document.createElement('button');
     b.className = 'tile-btn';
-    b.dataset.tool = `tile:${def.id}`;
+    b.dataset.tool = `${preset ? 'preset' : 'tile'}:${def.id}`;
     // The top-down icon stands in until the picture from the atlas has loaded.
     b.innerHTML = `<span class="thumb">${tileIcon(def)}</span><span class="lbl">${escapeHtml(def.displayName)}</span>`;
     const size = (() => {
       const span = (i: 0 | 1 | 2) => Math.max(...def.cells.map((c) => c[i])) - Math.min(...def.cells.map((c) => c[i])) + 1;
       return `${span(0)} × ${span(1)} × ${span(2)}`;
     })();
-    b.title = `${def.displayName}\n${def.blurb ?? ''}\nSize ${size} cells · ${def.ports.length} connectors`.trim();
-    b.addEventListener('click', () => this.app.setTool({ kind: 'tile', tile: def.id }));
+    b.title = preset ? `${def.displayName} (preset)\nPlaced as a building of parts: its floor, walls and openings on the 4 m bays, edited with the Build tool\nSize ${size} cells` : `${def.displayName}\n${def.blurb ?? ''}\nSize ${size} cells · ${def.ports.length} connectors`.trim();
+    b.addEventListener('click', () => this.app.setTool({ kind: 'tile', tile: def.id, ...(preset ? { preset: true } : {}) }));
     grid.append(b);
     this.app.palette.register(b, {
       key: b.dataset.tool,
       name: def.displayName,
-      tags: `${def.id} ${def.category} tile structure ${def.blurb ?? ''} ${pack ? pack.style : ''}`,
+      tags: `${def.id} ${def.category} ${preset ? 'preset parts building' : 'tile'} structure ${def.blurb ?? ''} ${pack ? pack.style : ''}`,
       pack: pack?.displayName,
       picture: true,
     });
