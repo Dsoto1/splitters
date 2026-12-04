@@ -14,6 +14,7 @@ import {
   newId,
   newScenarioEntities,
   placeNpcCommand,
+  placePresetCommand,
   placeTileCommand,
   propDrop,
   SCENARIO_PALETTE,
@@ -53,6 +54,13 @@ export class Placing {
     if (this.app.tool.kind === 'setpiece' && this.app.hoverCell) {
       const [x, y, z] = this.app.hoverCell;
       this.app.pieces.placeSetPiece(this.app.tool.piece, x, y, z);
+    } else if (this.app.tool.kind === 'tile' && this.app.tool.preset && this.app.hoverCell) {
+      // A tile preset (the Parts tab): the tile's room as a building of parts, one undo step (editor/presets.ts).
+      const [x, y, z] = this.app.hoverCell;
+      const r = placePresetCommand(this.app.doc, this.app.tool.tile, x, y, z, this.app.rotation, coreCatalog, this.app.placeLib);
+      if ('error' in r) return this.app.toast(`Can't place: ${r.error}`, true);
+      const name = coreCatalog.get(this.app.tool.tile)?.displayName ?? this.app.tool.tile;
+      if (this.app.run(`Place ${name}`, r.command)) this.app.toast(`${name}: placed as a building of parts (the Build tool edits it: Shift+O)`);
     } else if (this.app.tool.kind === 'tile' && this.app.buildUpHover) {
       // Build up (a Room picked, over a piece that can take a storey): that storey, its sides copied from below.
       this.app.edits.buildUp([this.app.buildUpHover.below.id]);

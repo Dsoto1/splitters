@@ -608,7 +608,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
       # MapMaker's times on St. Jasper's (MapMaker phase 1, docs/MAPMAKER_BUILD_TOOL.md): a Build tool edit drawn
       # within 200 ms (the median of 5) and Test's match ready within 10 s on this runner, about 2x slower than a dev
-      # box (whose target is 100 ms and 5 s). A change to the editor, the map's boxes or their drawing runs it.
+      # box (whose target is 100 ms and 5 s); on a runner measured slower than usual (a runner-speed baseline timed in
+      # the same job, tools/perf/runnerSpeed.mjs) the gates grow by as much, at most 1.5x. A change to the editor, the
+      # map's boxes or their drawing runs it.
       - if: matrix.check == 'mapmaker'
         run: tools/ci/stop-on-failure.sh pnpm perf:mapmaker
 

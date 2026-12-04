@@ -33,3 +33,12 @@
 .ed-tv-note { margin: 4px 0 0; color: var(--muted); line-height: 1.35; }
 .ed-tv-readonly { color: #ffd666; }
 @media (pointer: coarse) { .ed-tv-head button, .ed-tv-bar button, .ed-tv-bar select { min-height: 30px; } }
+
+/* The bay inspector (a building's Tile View, MapMaker phase 1 step 3): storeys as tabs, bays as a plan, north up. */
+.ed-bays .buttons button.on { outline: 2px solid var(--cyan, #00d1ff); }
+.ed-bays-plan { display: grid; gap: 3px; margin: 6px 0 8px; --bay: 26px; }
+.ed-bays-plan .ed-bay { width: var(--bay); height: var(--bay); padding: 0; border-radius: 3px; }
+.ed-bays-plan button.ed-bay { border: 1px solid var(--cyan, #00d1ff); background: transparent; cursor: pointer; }
+.ed-bays-plan button.ed-bay.stair { background: repeating-linear-gradient(0deg, transparent 0 4px, rgba(0, 209, 255, 0.35) 4px 6px); }
+.ed-bays-plan button.ed-bay.on { background: var(--cyan, #00d1ff); }
+.ed-bays-plan button.ed-bay:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }

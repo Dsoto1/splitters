@@ -1,0 +1,29 @@
+{
+ "list": "steps-11-cairn.json",
+ "commit": "e90a99108",
+ "map": "st_johns",
+ "base": "4ea5f48f2e.json.br",
+ "changes": {
+  "setPieces": {
+   "added": [],
+   "removed": []
+  },
+  "entities": {
+   "added": [
+    "{\"kind\":\"prop\",\"model\":\"kit.monument.cairn_arch\",\"position\":[47,0.39,-13.5],\"scale\":1,\"solid\":true,\"tint\":null,\"yaw\":1.57}",
+    "{\"kind\":\"prop\",\"model\":\"kit.monument.chain_posts\",\"position\":[42.5,-0.03,-5.2],\"scale\":1,\"solid\":true,\"tint\":null,\"yaw\":0}",
+    "{\"kind\":\"prop\",\"model\":\"kit.monument.chain_posts\",\"position\":[53.5,-0.08,-5.2],\"scale\":1,\"solid\":true,\"tint\":null,\"yaw\":0}",
+    "{\"kind\":\"prop\",\"model\":\"kit.window.rose\",\"position\":[56.4,6.1,-4.2],\"scale\":0.45,\"solid\":true,\"tint\":null,\"yaw\":3.14}"
+   ],
+   "removed": [
+    "{\"kind\":\"prop\",\"model\":\"kit.monument.cairn\",\"position\":[47,0.39,-13.5],\"scale\":1,\"solid\":true,\"tint\":null,\"yaw\":1.57}"
+   ]
+  },
+  "tiles": {
+   "added": [],
+   "removed": []
+  },
+  "terrain": [],
+  "fields": {}
+ }
+}

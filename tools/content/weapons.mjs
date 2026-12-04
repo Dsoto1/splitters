@@ -86,7 +86,7 @@ export function schemas(root = ROOT, families = []) {
   const hold = obj({ style: en(['pistol', 'long', 'melee']), grip: vec3, 'support?': vec3, 'shoulder?': vec3, 'rake?': num });
   const flash = obj({ effect: str, 'scale?': num });
   const view = obj({
-    model: str, 'fallback?': str, viewOffset: vec3, 'modelScale?': vec3, tracer: str, 'zoomFov?': num, hold, 'sound?': str, 'reloadSound?': str, 'explosionSound?': str, 'impactSound?': str, 'activeSound?': str, 'cycle?': obj({ sound: str, at: num }), 'beam?': bool,
+    model: str, 'fallback?': str, viewOffset: vec3, 'modelScale?': vec3, 'modelScale3p?': vec3, tracer: str, 'zoomFov?': num, hold, 'sound?': str, 'reloadSound?': str, 'explosionSound?': str, 'impactSound?': str, 'activeSound?': str, 'cycle?': obj({ sound: str, at: num }), 'beam?': bool,
     'muzzle?': flash, 'muzzleAt?': vec3, 'altShot?': obj({ sound: str, 'rate?': num, flash, 'smoke?': num }),
     'held?': obj({ medium: str, high: str }),
     'spent?': obj({ model: str, 'held?': obj({ medium: str, high: str }) }), 'hookModel?': str,

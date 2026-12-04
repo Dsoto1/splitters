@@ -308,7 +308,7 @@ const RULES = [
 ];
 
 /** What MapMaker's edit and Test times hang on: the editor, the map's boxes and drawing, Test's start, and the tool itself. */
-const MAPMAKER_PERF_PATHS = /^packages\/client\/src\/(editor\/|mapMeshes\.ts|backdrop\.ts|foliage\.ts|main\.ts)|^packages\/shared\/src\/(editor|map)\/|^tools\/perf\/mapmaker-times\.mjs$/;
+const MAPMAKER_PERF_PATHS = /^packages\/client\/src\/(editor\/|mapMeshes\.ts|backdrop\.ts|foliage\.ts|main\.ts)|^packages\/shared\/src\/(editor|map)\/|^tools\/perf\/(mapmaker-times|runnerSpeed)\.mjs$/;
 
 /**
  * What a set of changed paths (repo-relative) needs.

@@ -10,6 +10,7 @@ import { shieldWearStage, type WeaponDefinition } from '@tiletrigger/shared';
 import type { SoundId } from '../audio/audio.ts';
 import { freshWorld } from './freshWorld.ts';
 import { SHIELD_INSIDE_BACK } from './shieldView.ts';
+import { scaleWeaponModel } from './weaponScale.ts';
 
 // Shields wear down and break (docs/GUNPLAY_SPEC.md, "Shields wear down and break"; owner, 2026-12-04): how a worn
 // shield looks (dents and cracks under half, splintered near the end), what it sounds like as it weakens and breaks,
@@ -301,9 +302,6 @@ export function drawShieldWear(node: TransformNode, stage: 0 | 1 | 2, seed: numb
 }
 
 /** Scale a shield's model as its weapon says (`view.modelScale`: grown with its `guard.size`), once per node. */
-export function scaleShieldModel(node: TransformNode, def: WeaponDefinition): void {
-  const k = def.view.modelScale;
-  if (!k || node.metadata?.shieldScaled) return;
-  node.scaling.multiplyInPlace(new Vector3(k[0], k[1], k[2]));
-  node.metadata = { ...(node.metadata ?? {}), shieldScaled: true };
+export function scaleShieldModel(node: TransformNode, def: WeaponDefinition, firstPerson = false): void {
+  scaleWeaponModel(node, def, firstPerson);
 }

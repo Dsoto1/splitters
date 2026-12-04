@@ -1,0 +1,32 @@
+{
+ "list": "steps-15-smythe-south.json",
+ "commit": "017f6c79f",
+ "map": "st_johns",
+ "base": "3792cf9c42.json.br",
+ "changes": {
+  "setPieces": {
+   "added": [
+    "{\"mirror\":false,\"overrides\":{\"options\":{\"rails\":\"metal\"}},\"piece\":\"setpiece.stair_end_bay_tower\",\"rotation\":3,\"x\":7,\"y\":0,\"z\":0}"
+   ],
+   "removed": [
+    "{\"mirror\":false,\"overrides\":{\"options\":{\"rails\":\"metal\"}},\"pack\":\"collegiate\",\"piece\":\"setpiece.stair_end_bay\",\"rotation\":3,\"x\":7,\"y\":0,\"z\":0}"
+   ]
+  },
+  "entities": {
+   "added": [
+    "{\"kind\":\"prop\",\"model\":\"kit.monument.chain_posts\",\"position\":[55.5,-0.1,-5.2],\"scale\":1,\"solid\":true,\"tint\":null,\"yaw\":0}",
+    "{\"kind\":\"prop\",\"model\":\"kit.window.rose\",\"position\":[49.6,4.98,-1.39],\"scale\":0.7,\"solid\":true,\"tint\":null,\"variant\":2,\"yaw\":3.14}"
+   ],
+   "removed": [
+    "{\"kind\":\"prop\",\"model\":\"kit.monument.chain_posts\",\"position\":[53.5,-0.08,-5.2],\"scale\":1,\"solid\":true,\"tint\":null,\"yaw\":0}",
+    "{\"kind\":\"prop\",\"model\":\"kit.window.rose\",\"position\":[56.4,6.1,-4.2],\"scale\":0.45,\"solid\":true,\"tint\":null,\"yaw\":3.14}"
+   ]
+  },
+  "tiles": {
+   "added": [],
+   "removed": []
+  },
+  "terrain": [],
+  "fields": {}
+ }
+}

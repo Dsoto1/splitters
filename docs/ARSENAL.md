@@ -309,6 +309,17 @@ zoom unchanged; the Brass Sentinel kind stays built but no gun carries it (its o
 before/after inspect views, first person hip and aimed (melee: swing frames), third person (`before/`, `after/`), the
 after side views on one sheet (`sheet.png`), grip sheets (`grips-before/`, `grips-after/`) and the scopes (`scopes/`).
 
+## Drawn size and the spear's hold (2026-12-04)
+
+A weapon's model can be drawn at another size than it was built: `view.modelScale` in every view (the shields, grown
+with their `guard.size`), `view.modelScale3p` on top of it everywhere but first person (`game/weaponScale.ts`:
+others' hands, your own third person, Character Select, pickups, a thrown spear). Character Select used neither
+before, so it drew the shields at their old size. The Spear's model (the owner's Obsidian Spear, 2 m) has a 6.5 cm
+shaft and a 13 × 26 cm feathered head, a ceremonial piece: `modelScale3p` [0.45, 0.45, 0.95] draws a 1.9 m spear
+with a 3 cm shaft; first person keeps the model as tuned. Beside a shield the spear stands nearly upright in the right
+hand, the point above the head (`SPEAR_SHIELD_3P`; owner, 2026-12-04: held level at the hip it read as a huge pole
+across the shield, and from the front as a stub). Two-handed without a shield it keeps the low guard.
+
 ## The shield arm (2026-11-29)
 
 **Since 2026-12-02 (`wip/shields-block`) a worn shield blocks as a hit shape** (docs/GUNPLAY_SPEC.md, "Shields that

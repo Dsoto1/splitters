@@ -18,19 +18,6 @@ import {
   isMyLook,
   isBuilding,
   buildingSize,
-  BAY,
-  BUILD_OPENINGS,
-  EDGE_STYLE_LABELS,
-  edgeAt,
-  gridEdgeOf,
-  isOutline,
-  openingCommand,
-  parseBay,
-  sideToMap,
-  styleFits,
-  toMap,
-  wallCommand,
-  type BuildingEdgeStyle,
   buildingDefinition,
   renameBuildingCommand,
   setRoofCommand,
@@ -49,6 +36,8 @@ import {
   placementOptions,
   partInPlay,
   placeSetPieceCommand,
+  placementWithOption,
+  placementWithPart,
   replaceTilesWithSetPieceCommand,
   SET_PIECE_MATERIAL_ROLES,
   roleTakesGround,
@@ -915,18 +904,8 @@ export class SetPieceTools {
         for (const c of o.choices) sel.append(new Option(c.label, c.value, false, c.value === now[o.name]));
         const blurb = () => o.choices.find((c) => c.value === sel.value)?.blurb ?? '';
         sel.title = blurb();
-        sel.addEventListener('change', () => {
-          const options: Record<string, string> = { ...(p.overrides?.options ?? {}) };
-          // The first choice is the default: left unset, as every placement made before the option.
-          if (sel.value === o.choices[0]!.value) delete options[o.name];
-          else options[o.name] = sel.value;
-          const overrides: NonNullable<SetPiecePlacement['overrides']> = { ...(p.overrides ?? {}) };
-          if (Object.keys(options).length) overrides.options = options;
-          else delete overrides.options;
-          const { overrides: _old, ...rest } = p;
-          void _old;
-          update(`Set piece ${o.label.toLowerCase()}`, Object.keys(overrides).length ? { ...rest, overrides } : rest);
-        });
+        // The same function a step list's `option` runs headless (editor/setPieceEdit.ts placementWithOption).
+        sel.addEventListener('change', () => update(`Set piece ${o.label.toLowerCase()}`, placementWithOption(p, def, o.name, sel.value)));
         el.append(row(o.label, sel));
         const b = blurb();
         if (b) el.append(small(b));
@@ -955,16 +934,7 @@ export class SetPieceTools {
       box.type = 'checkbox';
       box.checked = !hidden.has(i);
       box.dataset.part = String(i);
-      box.addEventListener('change', () => {
-        const hide = new Set(p.overrides?.hide ?? []);
-        if (box.checked) hide.delete(i);
-        else hide.add(i);
-        const overrides = { ...(p.overrides ?? {}), hide: [...hide].sort((a, b) => a - b) };
-        if (!overrides.hide.length) delete (overrides as { hide?: number[] }).hide;
-        const { overrides: _old, ...rest } = p;
-        void _old;
-        update(box.checked ? 'Show set piece part' : 'Hide set piece part', Object.keys(overrides).length ? { ...rest, overrides } : rest);
-      });
+      box.addEventListener('change', () => update(box.checked ? 'Show set piece part' : 'Hide set piece part', placementWithPart(p, i, box.checked)));
       const lab = document.createElement('label');
       // A part only one choice of an option has: named with it, and greyed while that choice is off.
       const when = Object.entries(part.when ?? {}).map(([k, v]) => {
@@ -1018,93 +988,17 @@ export class SetPieceTools {
     roof.title = 'Gable, hip, lean-to and cone roofs come with phase 2 (roofs from the footprint)';
     roof.addEventListener('change', () => this.app.run('Building roof', cmdOf(setRoofCommand(this.app.doc, id, roof.value as BuildingData['roof'], this.app.placeLib))));
     el.append(row('Roof', roof));
-    this.bayRows(el, id, b);
+    // The bay inspector is Tile View on the building (MapMaker phase 1 step 3): Enter, a double-click, or this button.
+    const bays = button('Bay inspector…', () => this.app.openTileView({ kind: 'setpiece', id }));
+    bays.id = 'ed-bld-bays';
+    bays.title = 'Its storeys as tabs, its bays as a plan, each bay’s four sides (Enter, or double-click the building)';
     const edit = button('Edit with the Build tool', () => this.app.buildTool());
     edit.id = 'ed-bld-edit';
     edit.title = 'Shift+O: Room, Floor, Wall, Opening, Stair and Erase on its bays (PgUp/PgDn: its storeys)';
     const acts = document.createElement('div');
     acts.className = 'buttons';
-    acts.append(edit);
+    acts.append(bays, edit);
     el.append(acts);
-  }
-
-  /** The bay picked in the bay inspector: the building's placement, its storey and the bay (building frame). */
-  bayPick: { id: string; z: number; bay: string } | null = null;
-
-  /**
-   * The bay inspector (MapMaker phase 1): a storey's bays as a little plan, north up (a tab per storey); the bay picked
-   * shows its four sides, each a choice (a wall, no wall, or an opening at the bay's middle) made with the Build tool's
-   * own commands, so each is one undo step.
-   */
-  bayRows(el: HTMLElement, id: string, b: BuildingData): void {
-    const p = this.app.doc.setPieces?.find((x) => x.id === id);
-    const storeys = b.storeys.filter((s) => s.bays.length).sort((s, t) => s.z - t.z);
-    if (!p || !storeys.length) return;
-    const pick = this.bayPick?.id === id ? this.bayPick : null;
-    const st = storeys.find((s) => s.z === pick?.z) ?? storeys[0]!;
-    const bay = pick && st.bays.includes(pick.bay) ? pick.bay : [...st.bays].sort()[0]!;
-    const redraw = (z: number, k: string) => {
-      this.bayPick = { id, z, bay: k };
-      this.app.inspector.renderInspector();
-    };
-    const tabs = document.createElement('div');
-    tabs.className = 'buttons';
-    for (const s of storeys) {
-      const t = button(levelName(p.z + s.z), () => redraw(s.z, [...s.bays].sort()[0]!));
-      t.id = `ed-bld-storey-${s.z}`;
-      t.classList.toggle('on', s.z === st.z);
-      tabs.append(t);
-    }
-    el.append(small('Bays: pick one to set its sides (north is up)'), tabs);
-    const keys = st.bays.map(parseBay);
-    const [x0, x1] = [Math.min(...keys.map((k) => k[0])), Math.max(...keys.map((k) => k[0]))];
-    const [y0, y1] = [Math.min(...keys.map((k) => k[1])), Math.max(...keys.map((k) => k[1]))];
-    const plan = document.createElement('div');
-    plan.id = 'ed-bld-plan';
-    plan.style.cssText = `display:grid;grid-template-columns:repeat(${x1 - x0 + 1},22px);gap:2px;margin:4px 0 6px`;
-    const set = new Set(st.bays);
-    for (let y = y1; y >= y0; y--)
-      for (let x = x0; x <= x1; x++) {
-        const k = `${x},${y}`;
-        const cell = document.createElement(set.has(k) ? 'button' : 'span');
-        cell.style.cssText = `width:22px;height:22px;padding:0;border-radius:2px;${set.has(k) ? `border:1px solid var(--cyan, #0cf);background:${k === bay ? 'var(--cyan, #0cf)' : 'transparent'}` : ''}`;
-        if (set.has(k)) {
-          cell.dataset.bay = k;
-          cell.title = `Bay ${k}${(st.stairs ?? []).some((s) => s.bay === k) ? ' (a stair)' : ''}`;
-          cell.addEventListener('click', () => redraw(st.z, k));
-        }
-        plan.append(cell);
-      }
-    el.append(plan);
-    const [bx, by] = parseBay(bay);
-    const level = p.z + st.z;
-    const [mx, my] = toMap(p, bx, by);
-    for (const side of ['N', 'E', 'S', 'W'] as const) {
-      const g = gridEdgeOf(bx, by, side);
-      const outline = isOutline(set, g);
-      const now = edgeAt(st, set, g);
-      const sel = document.createElement('select');
-      sel.id = `ed-bld-side-${side}`;
-      sel.append(new Option('Wall', 'wall'), new Option(outline ? 'Left open' : 'No wall', 'none'));
-      for (const style of BUILD_OPENINGS) {
-        if (style === 'open') continue;
-        const o = new Option(EDGE_STYLE_LABELS[style], style);
-        // Wider ones go on a bay corner (the Build tool's Opening near a corner).
-        o.disabled = !styleFits(style, BAY / 2);
-        sel.append(o);
-      }
-      if (now.corner && now.style !== 'none') sel.append(new Option(`${EDGE_STYLE_LABELS[now.style as BuildingEdgeStyle]} (on the corner)`, `corner:${now.style}`));
-      sel.value = now.corner && now.style !== 'none' ? `corner:${now.style}` : now.style;
-      sel.addEventListener('change', () => {
-        const edge = { bay: [mx, my] as [number, number], side: sideToMap(p, side) };
-        const v = sel.value;
-        if (v.startsWith('corner:')) return;
-        const r = v === 'wall' || v === 'none' ? wallCommand(this.app.doc, [edge], level, v, this.app.placeLib) : openingCommand(this.app.doc, edge, level, v as BuildingEdgeStyle, false, this.app.placeLib);
-        this.bayPick = { id, z: st.z, bay };
-        this.app.run(`Bay side: ${sel.selectedOptions[0]?.text ?? v}`, cmdOf(r));
-      });
-      el.append(row({ N: 'North', E: 'East', S: 'South', W: 'West' }[side], sel));
-    }
   }
 
   /** A role's value for one placement: the look's (the default), or one of the game's materials, facades, door styles or glass. */

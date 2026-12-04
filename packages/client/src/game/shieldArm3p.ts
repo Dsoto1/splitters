@@ -1,5 +1,9 @@
-import { Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
-import { SHIELD_HOLD_3P, palmOnGrip, solveArm, type Arm, type ShieldArm3p, type SkeletonSpace } from './characterAnimator.ts';
+import { Matrix, Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
+import { SHIELD_HOLD_3P, gripHand, gunAxes, knuckleLine, palmOnGrip, palmWorld, solveArm, turnHand, type Arm, type ShieldArm3p, type SkeletonSpace } from './characterAnimator.ts';
+import type { TransformNode } from '@babylonjs/core/Meshes/transformNode';
+import { meleeFist } from './meleeFist.ts';
+// (Character Select takes the weapons' draw-time scale from here, with the holds: docs/LOADING.md.)
+export { scaleWeaponModel } from './weaponScale.ts';
 import { armReach } from './torsoSurface.ts';
 
 // The shield arm's and the melee holds' third-person parts (characterAnimator ShieldArm3p): the match's view installs
@@ -24,14 +28,16 @@ export interface MeleeGuard {
 
 /**
  * A one-handed blade or axe beside a shield, third person (owner's lead, 2026-11-30: not held at face height like an
- * aimed gun): the right hand low at the side and a little forward, the blade tipped up from level and turned a little
- * in across the body.
+ * aimed gun; owner, 2026-12-04, Decimus Stonejaw: "his elbow isn't bent enough and the wrist is awkward", the blade
+ * "more upright"): the right hand at the waist and forward, the elbow bent near square, the blade standing up and a
+ * little forward, not across the body; its edge to the front (guardPlace's `edge`).
  */
-export const BLADE_GUARD_3P: MeleeGuard = { ahead: 0.42, down: 0.7, out: 0.1, tip: 0.85, inward: 0.25 };
+export const BLADE_GUARD_3P: MeleeGuard = { ahead: 0.46, down: 0.58, out: 0.16, tip: 1.25, inward: 0 };
 /**
  * A one-handed blade or axe on its own (owner, 2026-11-30, "Melee weapons held like guns"): a ready guard in the right
  * hand, the arm bent at the side, the hand at the waist a little forward, the blade up and angled in across the body
- * (never both hands on it, never pointed along the aim like a pistol).
+ * (never both hands on it, never pointed along the aim like a pistol); its edge to the front and the hand a fist round
+ * the handle (2026-12-04). (Not stood up as beside a shield: an axe's head then sat by the face.)
  */
 export const BLADE_READY_3P: MeleeGuard = { ahead: 0.4, down: 0.62, out: 0.12, tip: 1.0, inward: 0.35 };
 /**
@@ -40,24 +46,52 @@ export const BLADE_READY_3P: MeleeGuard = { ahead: 0.4, down: 0.62, out: 0.12, t
  * `support`), the point ahead.
  */
 export const SPEAR_GUARD_3P: MeleeGuard = { ahead: 0.3, down: 0.72, out: 0.05, tip: 0.2, inward: 0.32 };
-/** A spear beside a shield: in the right hand alone, low at the side, the point forward and a little up (underarm). */
-export const SPEAR_SHIELD_3P: MeleeGuard = { ahead: 0.3, down: 0.78, out: 0.16, tip: 0.18, inward: 0.08 };
+/**
+ * A spear beside a shield: in the right hand alone at the side, the shaft standing nearly upright and a little forward,
+ * the point above the head and the butt by the shin (owner, 2026-12-04: held level at the hip it read as a huge spear
+ * floating across the shield, and seen from the front as a short dark stub in the hand).
+ */
+export const SPEAR_SHIELD_3P: MeleeGuard = { ahead: 0.24, down: 0.64, out: 0.2, tip: 1.3, inward: 0 };
 /**
  * The free left arm beside a one-handed blade with no shield: the hand relaxed by the left thigh, a little forward
  * (from the left shoulder, in the arm's reach: ahead, down, out to the left).
  */
 export const FREE_ARM_3P = { ahead: 0.16, down: 0.9, out: 0.14 } as const;
 
-/** The hand's place (world) for `g` from `shoulder`, and the weapon's turn there, about the body's `facing`. */
-export function guardPlace(g: MeleeGuard, shoulder: Vector3, facing: Quaternion, reach: number): { hand: Vector3; rot: Quaternion } {
+/**
+ * The hand's place (world) for `g` from `shoulder`, and the weapon's turn there, about the body's `facing`. A blade
+ * (`edge` given: its edge along the model's y, else its x) is turned about its length so its edge faces the front and
+ * the back, its flat to the sides (owner, 2026-12-04: the gladius was held "sideways", its flat to the front), with
+ * the hand's side of the handle (meleeFist: +y for an edge along x, -x for one along y) outward, so the right hand's
+ * palm faces in and its thumb is up the handle: the wrist straight under a blade standing up.
+ */
+export function guardPlace(g: MeleeGuard, shoulder: Vector3, facing: Quaternion, reach: number, edge?: { y: boolean }): { hand: Vector3; rot: Quaternion } {
   const ahead = new Vector3(0, 0, 1).applyRotationQuaternion(facing);
   const up = new Vector3(0, 1, 0).applyRotationQuaternion(facing);
   const right = new Vector3(1, 0, 0).applyRotationQuaternion(facing);
   const hand = shoulder.add(ahead.scale(g.ahead * reach)).add(up.scale(-g.down * reach)).add(right.scale(g.out * reach));
   let rot = facing.multiply(Quaternion.RotationAxis(Vector3.Up(), -g.inward)).multiply(Quaternion.RotationAxis(Vector3.Right(), -g.tip));
   if (g.roll) rot = rot.multiply(Quaternion.RotationAxis(Vector3.Forward(), g.roll));
+  if (edge) rot = edgeForward(rot, ahead, right, edge.y);
   return { hand, rot };
 }
+
+/** `rot` turned about the weapon's length by a quarter turn or more, so its edge faces `ahead` and the hand's side `right`. */
+function edgeForward(rot: Quaternion, ahead: Vector3, right: Vector3, edgeY: boolean): Quaternion {
+  let best = rot;
+  let score = -Infinity;
+  for (let k = 0; k < 4; k++) {
+    const q = rot.multiply(Quaternion.RotationAxis(Vector3.Forward(), (k * Math.PI) / 2));
+    const edgeAxis = (edgeY ? new Vector3(0, 1, 0) : new Vector3(1, 0, 0)).applyRotationQuaternion(q);
+    const handSide = (edgeY ? new Vector3(-1, 0, 0) : new Vector3(0, 1, 0)).applyRotationQuaternion(q);
+    const s = Math.abs(Vector3.Dot(edgeAxis, ahead)) + Vector3.Dot(handSide, right);
+    if (s > score) [best, score] = [q, s];
+  }
+  return best;
+}
+
+/** Which way each held blade's edge runs (SHIELD_ARM_3P.edgeY), measured once per model. */
+const edgeYOf = new WeakMap<TransformNode, boolean>();
 
 export const SHIELD_ARM_3P: ShieldArm3p = {
   raised(r) {
@@ -65,11 +99,66 @@ export const SHIELD_ARM_3P: ShieldArm3p = {
     const hi = SHIELD_RAISED_3P;
     return { ahead: lo.ahead + (hi.ahead - lo.ahead) * r, down: lo.down + (hi.down - lo.down) * r, out: lo.out + (hi.out - lo.out) * r, turn: lo.turn + (hi.turn - lo.turn) * r };
   },
-  guard(space, arm, shoulder, grip, facing, scale, ik, kind) {
+  melee(space, r, l, rAt, lAt, grip, facing, scale, ik, shield, weapon) {
+    // A one-handed blade or axe in the right hand at the side, blade up; a spear (a hold with a `support`) two-handed
+    // and low, the left hand forward on the shaft. Beside a shield the shield arm is the left: the blade lower, the
+    // spear one-handed.
+    const spear = !!grip.support;
+    const kind = spear ? (shield ? 'spearShield' : 'spear') : shield ? 'bladeShield' : 'blade';
+    let edgeY = false;
+    if (weapon) {
+      edgeY = edgeYOf.get(weapon) ?? this.edgeY(weapon);
+      edgeYOf.set(weapon, edgeY);
+    }
+    // The hand turned onto the weapon's grip first (as on a gun's, from where the guard puts the weapon), then the arm
+    // solved to it: the fist round the handle, not the clip's gun hand beside it. A blade's edge faces the front
+    // (guardPlace), its edge along the model's y or x as measured when taken (edgeY).
+    if (ik > 0) {
+      const at = this.guard(space, r, rAt, grip.grip, facing, scale, 0, kind, edgeY);
+      const m = Matrix.FromQuaternionToRef(at.rot, new Matrix());
+      gripHand(space, r, m, 'grip', ik);
+      // A one-handed blade or axe in a fist round its handle, as in first person (meleeFist; owner, 2026-12-04: the
+      // gun hand's turn bent the wrist under a blade standing up): palm in, thumb up the handle, the wrist straight.
+      if (!spear) {
+        const f = this.fist(m, edgeY);
+        turnHand(space, r, f.fingers, f.palm, ik);
+      }
+    }
+    const gripped = this.guard(space, r, rAt, grip.grip, facing, scale, ik, kind, edgeY);
+    // The handle in the middle of the hand as solved (as a pistol's grip: the arm may stop short of the guard's place).
+    if (ik > 0) gripped.pos = palmWorld(r).add(knuckleLine(r)).subtract(new Vector3(grip.grip[0], grip.grip[1], grip.grip[2]).scale(scale).applyRotationQuaternion(gripped.rot));
+    if (!spear && !shield) this.rest(space, l, lAt, facing, scale, ik);
+    return { gripped, support: spear && !shield, ...(spear ? {} : { thumb: this.fist(Matrix.FromQuaternionToRef(gripped.rot, new Matrix()), edgeY).thumb }) };
+  },
+  edgeY(weapon) {
+    // Its meshes' corners in the weapon's own frame (at its own scale), however the hand has turned it: third person
+    // turns a blade's edge to the front (guardPlace), and an edge along y (an axe's head, the Scimitar) keeps its turn.
+    const into = weapon.computeWorldMatrix(true).clone().invert().multiply(Matrix.Scaling(weapon.scaling.x, weapon.scaling.y, weapon.scaling.z));
+    const min = new Vector3(Infinity, Infinity, Infinity);
+    const max = min.scale(-1);
+    for (const m of weapon.getChildMeshes()) {
+      const to = m.computeWorldMatrix(true).multiply(into);
+      for (const v of m.getBoundingInfo().boundingBox.vectors) {
+        const p = Vector3.TransformCoordinates(v, to);
+        min.minimizeInPlace(p);
+        max.maximizeInPlace(p);
+      }
+    }
+    return max.y - min.y > max.x - min.x;
+  },
+  fist(weapon, edgeY) {
+    // (Here, loaded with the holds, not in the menu's first JS: docs/LOADING.md.)
+    return meleeFist(gunAxes(weapon), edgeY ? { edge: 'y' } : {});
+  },
+  guard(space, arm, shoulder, grip, facing, scale, ik, kind, edgeY = false) {
     // The right arm bent at the side, the weapon held from there. Swings let go of the hold (the ik) and play their clip.
     const reach = armReach(arm.upper, arm.lower, arm.hand, arm.palm);
+    // (A sword: its edge along the model's x, the blade's width. A model whose edge runs along its y is an axe's head
+    // or a blade stood on its edge (the Scimitar): turned edge-forward, an axe's head stood in front of the face, so
+    // those keep their turn.)
+    const blade = (kind === 'blade' || kind === 'bladeShield') && !edgeY;
     const g = kind === 'spear' ? SPEAR_GUARD_3P : kind === 'spearShield' ? SPEAR_SHIELD_3P : kind === 'bladeShield' ? BLADE_GUARD_3P : BLADE_READY_3P;
-    const { hand, rot } = guardPlace(g, shoulder, facing, reach);
+    const { hand, rot } = guardPlace(g, shoulder, facing, reach, blade ? { y: edgeY } : undefined);
     if (ik > 0) {
       const ahead = new Vector3(0, 0, 1).applyRotationQuaternion(facing);
       const right = new Vector3(1, 0, 0).applyRotationQuaternion(facing);
