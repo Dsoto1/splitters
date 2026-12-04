@@ -2782,27 +2782,36 @@ Owner's lead, 2026-11-30: "we should allow the player to actually block things (
 0 sandbags, else the planted weapon's code), so any later deployable is data, not code.
 
 - **Planting.** Reload (a press) with it in hand, standing on the ground, not seated, on a zipline or while it comes
-  up, and with another weapon to hold: it stands 0.8 m in front (`PLANT_REACH`; nearer before a wall, refused when
-  even that won't fit, over no ground near your feet, or where someone stands), square to your facing, a box
-  `deploy.half` 1.6 × 1.0 × 0.2 m, drawn as `guns/riot_shield_deployed.glb` (the Extended Wings model scaled to fill
-  it). It leaves your hands and your highest-slot weapon comes up (Sgt. Mackie: his pistol). One each: planting
-  again (after a respawn) takes your earlier one away.
+  up, and with another weapon to hold: it stands 0.8 m in front (`PLANT_REACH`; nearer before a wall across its whole
+  width, refused when even that won't fit, without ground under every part, or where someone stands in any part),
+  square to your facing. It leaves your hands and your highest-slot weapon comes up (Sgt. Mackie: his pistol). One
+  each: planting again (after a respawn) takes your earlier one away.
+- **Its shape (owner, 2026-12-03: "bigger").** `deploy.boxes`, a list of boxes standing on the ground (half extents and
+  an offset across and forward; sim/weapons.ts `deployBoxes`), so a later deployable is data: the Riot Shield's middle
+  is 0.98 m wide and **1.95 m** tall (a standard body standing behind it is hidden, head included), its two wings 0.63 m
+  wide and **1.09 m** tall (crouch cover, like sandbags), 2.2 m across in all, 0.16 m thick. The model
+  (`guns/riot_shield_deployed.glb`, Extended Wings) already has a tall middle and wings about half as tall, so it is
+  stretched to fill the boxes' extent (1.4 × across, 2.05 × up: client coverState.ts `fitToBox`); its middle and wings
+  line up with the boxes.
 - **What it does: the sandbags' rules, not the worn shield's 90 %.** Chosen for readability (GUNPLAY_DIRECTION
   "Readability > visual spectacle"): a planted wall that lets a tenth of a round through would look like cover and
   not be it, with nothing on screen to say so. It stops every round, pellet and throw that meets it (ballistic
-  material `armor`: nothing goes through; sandbags are `soil`), takes their damage, and breaks at 350 health (sandbags
-  300). Blasts hurt it at their plain rate (sandbags soak them, 1.5 ×), so explosives are the quick way through.
-  Waist high: hidden crouched behind it, shooting over it standing, like sandbags.
+  material `armor`: nothing goes through; sandbags are `soil`), takes their damage, and breaks at 500 health (sandbags
+  300; about twice the face it had at 350, so a little less per square metre). Blasts hurt it at their plain rate
+  (sandbags soak them, 1.5 ×), so explosives are the quick way through. Behind the middle you stand hidden and step
+  out to shoot; behind a wing you crouch hidden and stand to shoot over it. The owner kept this rule (2026-12-03).
 - **Taking it back.** Use within 1.8 m of its foot (`TAKE_REACH`) by its planter only: it comes back to your hands
   (and up) with the health it kept, which the next plant this life starts from (`Combatant.shieldWear`). The use prompt
   says "Take back your Riot Shield"; it goes without breaking (the `plant` event, `on` 0).
-- **Bots.** Cover finding is physics-based (bots/cover.ts), so bots hide behind and shoot over planted shields as over
-  sandbags with no extra code. A bot carrying one that wants cover at more than 8 m (`PLANT_MIN_RANGE`) and finds none
-  brings it up and plants it facing the threat, then takes the spot behind it as its low cover (`plantStep`). Bots never
-  take one back.
+- **Bots.** Cover finding is physics-based (bots/cover.ts `assessSpot`), so the parts sort themselves: behind the middle
+  a spot is tall cover (standing hidden, a side to step out to), behind a wing low cover (crouched hidden, standing sees
+  over). Hiding, a bot now stands behind tall cover and crouches behind low cover (it crouched behind both before).
+  A bot carrying a shield that wants cover at more than 8 m (`PLANT_MIN_RANGE`) and finds none brings it up and plants
+  it facing the threat, then takes the spot it planted from, judged the same way (`plantStep`). Bots never take one back.
 - **Network:** the cover row gains its kind and planter (docs/MULTIPLAYER_PROTOCOL.md section 33).
-- **Tests:** packages/shared/test/riotCover.test.ts (planting and its snapshot, sandbag rows unchanged, rounds stopped,
-  breaking, blasts, taking back with the wear, only the planter, refusals, a bot planting and hiding behind it).
+- **Tests:** packages/shared/test/riotCover.test.ts (planting and its snapshot, the parts' heights and what a spot
+  behind each hides, the wider footprint, sandbag rows unchanged, rounds stopped, breaking, blasts, taking back with
+  the wear, only the planter, refusals, a bot planting and hiding behind it).
   Pictures: docs/pictures/riot-cover-*.jpg.
 
 ## Underbarrel Attachments
