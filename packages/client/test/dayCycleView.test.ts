@@ -2,13 +2,14 @@ import { describe, expect, it } from 'vitest';
 import type { Scene } from '@babylonjs/core/scene';
 import type { MapDocument, SkyDefinition } from '@tiletrigger/shared';
 import { DAY_SHADOW_STEP_SECONDS } from '@tiletrigger/shared';
-import { DayCycleView, dayCycleChange, GLIDE_SECONDS, JUMP_SECONDS, NIGHT_SIGHT_LIFT, SWITCH_SECONDS } from '../src/game/dayCycleView.ts';
+import { ColorCurves } from '@babylonjs/core/Materials/colorCurves';
+import { ImageProcessingConfiguration } from '@babylonjs/core/Materials/imageProcessingConfiguration';
+import { DayCycleView, dayCycleChange, GLIDE_SECONDS, JUMP_SECONDS, NIGHT_SIGHT_LIFT, SWITCH_SECONDS, setExposureQuietly } from '../src/game/dayCycleView.ts';
 import { WORLD_GRADE } from '../src/game/graphicsSettings.ts';
 
 /** A cycle over fake parts: what each was asked, frame by frame. */
-function rig(start: number, minutes = 24, calm = true, smooth = true) {
+function rig(start: number, minutes = 24, calm = true, smooth = true, ip: { exposure: number; colorCurves: unknown } = { exposure: WORLD_GRADE.exposure, colorCurves: { globalHue: 0, globalDensity: 0 } }) {
   const log = { setTime: [] as [number, number][], turned: 0, glow: [] as number[], held: [] as boolean[] };
-  const ip = { exposure: WORLD_GRADE.exposure, colorCurves: { globalHue: 0, globalDensity: 0 } };
   let reduce = calm;
   const view = new DayCycleView(
     {
@@ -192,5 +193,51 @@ describe('a day cycle the host changes on the same map (owner, 2026-12-01: "set 
     expect(view.sunHours).toBeGreaterThan(22);
     const first = log.setTime[0]![1];
     expect(log.setTime[log.setTime.length - 1]![1]).toBeGreaterThan(first);
+  });
+});
+
+describe("night sight doesn't mark every material dirty (fix of 2026-12-04: the owner's St. Jasper's lag, ~300 ms a frame at dusk)", () => {
+  /** Babylon's own image processing, counting the notices that make every material walk every mesh. */
+  function realConfig() {
+    const ip = new ImageProcessingConfiguration();
+    ip.exposure = WORLD_GRADE.exposure;
+    ip.colorCurves = new ColorCurves();
+    ip.colorCurvesEnabled = true;
+    const notices = { n: 0 };
+    ip.onUpdateParameters.add(() => void notices.n++);
+    return { ip, notices };
+  }
+
+  it('setExposureQuietly changes the value the materials bind, without a notice, unless the EXPOSURE define would flip', () => {
+    const { ip, notices } = realConfig();
+    setExposureQuietly(ip, 1.4);
+    expect(ip.exposure).toBe(1.4);
+    expect(notices.n).toBe(0);
+    // The shaders' EXPOSURE define is `exposure !== 1`: to or from 1 the materials must hear of it.
+    setExposureQuietly(ip, 1);
+    expect(ip.exposure).toBe(1);
+    expect(notices.n).toBe(1);
+    setExposureQuietly(ip, 1.2);
+    expect(notices.n).toBe(2);
+    setExposureQuietly(ip, 1.2);
+    expect(notices.n).toBe(2);
+  });
+
+  it('a whole dusk and dawn for a character that sees in the dark: night sight lifts the view, no material is told', () => {
+    for (const smooth of [true, false]) {
+      const { ip, notices } = realConfig();
+      // 18:00 to 21:30 and then 04:00 to 06:30 at 24 min a day: every frame of both ramps (darkAt moves on each).
+      const { view, play } = rig(18, 24, false, smooth, ip);
+      view.seesInDark = true;
+      play(0, 3.5 * 60);
+      expect(view.nightSight).toBeGreaterThan(0.999);
+      expect(ip.exposure).toBeCloseTo(WORLD_GRADE.exposure * (1 + NIGHT_SIGHT_LIFT.full), 3);
+      view.offsetSeconds = (4 - 21.5) * 60 + 24 * 60;
+      play(3.5 * 60, 2.5 * 60);
+      expect(view.nightSight).toBe(0);
+      expect(ip.exposure).toBe(WORLD_GRADE.exposure);
+      expect(notices.n).toBe(0);
+      view.dispose();
+    }
   });
 });

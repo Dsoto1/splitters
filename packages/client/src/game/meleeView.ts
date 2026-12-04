@@ -58,13 +58,14 @@ function turnTo(along: readonly [number, number, number], side: readonly [number
 
 /**
  * Blade, bat (one-handed). Rest (owner, 2026-12-03, "held in the right hand upright", from a reference he sent): a
- * ready guard, the hand low at the right, at the bottom edge of the view (about four fifths across), the blade
+ * ready guard, the hand low at the right, at the bottom edge of the view (about four fifths across; since 2026-12-04 a
+ * little higher, 5 cm, so the closed fist (meleeFist) shows with its wrist), the blade
  * standing nearly upright from there toward the top of the view, the top leaning a little in toward the middle and
  * a little away, the edge forward and the flat turned a little toward you; the middle of the view stays clear. The
  * swing: wind up (back over the shoulder), cut down and across to the lower left, come back.
  */
 export const BLADE_UPRIGHT: readonly [number, number, number] = [-0.2, 1, 0.1];
-const BLADE_REST: Key = { at: 0, hand: [0.3, -0.31, 0.45], ...turnTo(BLADE_UPRIGHT, [Math.sin(0.55), 0, Math.cos(0.55)]) };
+const BLADE_REST: Key = { at: 0, hand: [0.3, -0.26, 0.45], ...turnTo(BLADE_UPRIGHT, [Math.sin(0.55), 0, Math.cos(0.55)]) };
 const BLADE_SWING: readonly Key[] = [
   BLADE_REST,
   { at: 0.2, hand: [0.3, -0.24, 0.36], ...turnTo([0.15, 0.75, -0.65], [0.3, 0, 1]) },
@@ -129,10 +130,11 @@ export function isPolearm(def: WeaponDefinition, tipZ?: number): boolean {
  * the shaft, held as a long gun's hands are), a long melee weapon held as a gun first two-handed the same way, a blade,
  * bat or axe in the shooting hand alone (its own one-handed hold); any other weapon its own hold.
  */
-export function firstPersonHold(def: WeaponDefinition, tipZ?: number, _rearZ?: number): WeaponHold {
+export function firstPersonHold(def: WeaponDefinition, tipZ?: number, _rearZ?: number, edgeY = false): WeaponHold {
   const hold = def.view.hold;
   if (!isLongMelee(def)) return hold;
-  if (!isPolearm(def, tipZ) && !gunFirst(def)) return { style: 'melee', grip: hold.grip };
+  // (A model whose edge runs along its y is turned a quarter about its length (edgeOnY): the fist turns with it, meleeFist.)
+  if (!isPolearm(def, tipZ) && !gunFirst(def)) return { style: 'melee', grip: hold.grip, ...(edgeY ? { edge: 'y' as const } : {}) };
   const g = hold.grip;
   // (A polearm's support hand leads, ahead of the grip along the shaft: the shooting hand drives the thrust from behind.
   // So does a weapon held as a gun first: the support hand on the haft ahead of the grip, as on a fore-end.)

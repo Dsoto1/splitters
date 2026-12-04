@@ -194,6 +194,21 @@ Same tool and settings, 25 s, before → after:
    - 16-32 players. Run `--clients=16` for a quick look; the one process then stalls more. Bandwidth and load at 96
      players are host96's.
 
+### Smoothing small corrections (2026-12-04)
+
+The owner asked for correction smoothing "where appropriate" (QUEUE Easy wins). The net report on 2026-12-04 (`pnpm net-report --seconds=20`, 8 players, the standard conditions) sets the threshold:
+
+| Round trip / jitter / loss | Corrections /min, p95 / max (not from hits) | Hit shoves /min, p95 |
+|---|---|---|
+| 0 / 0 / 0 % | 0 | 48, 7 cm |
+| 50 / 10 / 1 % | 0 | 74.3, 19 cm |
+| 100 / 20 / 2 % | 0 | 72, 32 cm |
+| 150 / 30 / 3 % | 0.4, 44 / 44 cm | 64.1, 49 cm |
+| 150 / 30 / 5 % | 0 | 58.1, 77 cm |
+| 250 / 30 / 2 % | 1.1, 36 / 36 cm | 57.8, 72 cm |
+
+Prediction is still exact apart from hits: nearly every correction comes within half a second of being hit (the shove), and every condition's p95 is under 80 cm. So `game/prediction.ts` eases a correction under `SMOOTH_MAX_M` = 0.8 m while you're alive and on foot. It's drawn from where you were and eased out over `SMOOTH_EASE_MS` = 100 ms, using the halt's ease (smoothstep). A correction that lands during an ease adds what's left of it, and the eased step stays under 1.6 m. Corrections under `SMOOTH_MIN_M` = 3 cm are too small to see, and are taken at once as before, leaving an ease under way alone. Without that floor, a steady train of them (standing pinned, a centimetre's settle each snapshot: the flicker check's `shelffade` stills caught it) kept the drawn position easing and never quite still. Bigger corrections, respawns, teleports and portals, ladders, ziplines, canopies, the drop, mounts and vehicles still snap. Only the drawn position (camera and your body) is eased: the true position, your eye, your aim and your shots move at once (test: `client/test/smoothCorrections.test.ts`). Vehicles' own reconcile (`vehiclePrediction.ts`) is unchanged: no vehicle pops were measured here.
+
 ## G4: bots' weapon ranges from the measured TTK (candidate 8, 2026-11-09)
 
 `wip/gunplay-3`. Bots used to choose and place their guns by hand-set `botRange` values. Some of those were well

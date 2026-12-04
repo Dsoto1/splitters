@@ -276,6 +276,7 @@ import { VehiclePrediction, predictVehicles } from './vehiclePrediction.ts';
 import { SessionAudio } from './sessionAudio.ts';
 import { topScorer } from '../audio/announcer.ts';
 import { LowHealthWarning } from './lowHealth.ts';
+import { NIGHT_CUE_SOUNDS, nightCueVoice } from './nightSightCue.ts';
 import { WeatherAudio } from './weatherAudio.ts';
 import { ActiveSounds, AmbienceBed, ENGINE_SOUNDS, EngineSounds } from './loopAudio.ts';
 import { ListenerRoom, ROOM, RoomCache } from '../audio/roomEcho.ts';
@@ -727,6 +728,8 @@ export class GameSession {
   private nextPingId = 1;
   private seat: [number, number, number] | [number, number, number, number] | null = null;
   private localStatus = 0;
+  /** Your worn shield's health left (whole percent, your snapshot's `sw`; undefined: whole or none): the bar and its wear. */
+  private localShieldLeft: number | undefined;
   private lastWeapon = 0;
 
   /**
@@ -753,7 +756,11 @@ export class GameSession {
   /** The weapons you carry (the shield arm: shared sim/offhand.ts), kept while your inventory is the same. */
   private carriedDefsOf?: { inv: unknown; defs: WeaponDefinition[] };
   private carriedDefs(inv: ReadonlyMap<number, unknown>): WeaponDefinition[] {
-    if (this.carriedDefsOf?.inv !== inv) this.carriedDefsOf = { inv, defs: [...inv.keys()].map((c) => weaponByCode(c)).filter((d): d is WeaponDefinition => !!d) };
+    if (this.carriedDefsOf?.inv !== inv) {
+      this.carriedDefsOf = { inv, defs: [...inv.keys()].map((c) => weaponByCode(c)).filter((d): d is WeaponDefinition => !!d) };
+      // A shield that plants: its planted model loaded ahead, so it stands drawn the moment it goes down.
+      for (const d of this.carriedDefsOf.defs) if (d.deploy) this.covers?.warm(d.deploy.model);
+    }
     return this.carriedDefsOf.defs;
   }
 
@@ -3022,6 +3029,8 @@ export class GameSession {
         this.mounts?.apply(msg.mt, msg.tick);
         for (const at of this.mounts?.takeCharges() ?? []) this.sfx.sentryCharge(at);
         this.mounts?.applySuspension(msg.ms);
+        // A shield taken back by its planter goes without breaking (the event in this message says so).
+        for (const ev of msg.ev ?? []) if (ev.e === 'plant' && !ev.on) this.covers?.taken(ev.c);
         this.covers?.apply(msg.cv);
         // Blocks of ice: one whose prisoner died breaks into shards (the event in this message says so); the rest melt.
         for (const ev of msg.ev ?? []) if (ev.e === 'ice' && !ev.on && ev.x) this.ice?.shatter(ev.s);
@@ -3042,6 +3051,7 @@ export class GameSession {
         this.holdUse = msg.me?.hu ? { kind: HOLD_KINDS[msg.me.hu[0]] ?? 'resupply', done: msg.me.hu[1], total: msg.me.hu[2], at: performance.now() } : null;
         if (this.local) this.local.zones = this.zones;
         this.localStatus = msg.players.find((p) => p.s === this.slot)?.fx ?? 0;
+        this.localShieldLeft = msg.players.find((p) => p.s === this.slot)?.sw;
         this.shieldedSlots = new Set(msg.players.filter((p) => p.s !== this.slot && ((p.fx ?? 0) & FX_PROTECTED) !== 0).map((p) => p.s));
         if (this.classesOn) {
           // Players held back from this snapshot (far away in a big match) keep the class they had.
@@ -3429,6 +3439,12 @@ export class GameSession {
             this.hud.takeover(ev.s, ev.to, ev.from, !!ev.bot);
           } else if (ev.e === 'throw') {
             if (ev.s !== this.slot) this.view.avatarAction(ev.s, 'throw');
+          } else if (ev.e === 'plant') {
+            if (ev.s !== this.slot) this.view.avatarAction(ev.s, 'interact');
+          } else if (ev.e === 'shield' && ev.k === 3) {
+            // A shield broke: its debris (no flash; docs/GUNPLAY_SPEC.md, "Shields wear down and break").
+            this.view.shieldBreak({ x: ev.p[0], y: ev.p[1], z: ev.p[2] }, weaponByCode(ev.w));
+            if (ev.s === this.slot) this.hud.showMessage('Your shield broke', 2);
           }
         }
         break;
@@ -3730,13 +3746,26 @@ export class GameSession {
    * no extra traffic), night sight for a character that sees in the dark, and at dusk and dawn the ambience bed for the
    * hour (the woods' crickets after dark): the old bed fades out as the new one fades in.
    */
+  /** Whether the HUD's night sight parts may be up (hidden again once the day cycle goes). */
+  private nightSightShown = false;
+
   private updateDayCycle(now: number): void {
     const dc = this.view.dayCycle;
-    if (!dc || !this.map) return;
+    if (!dc || !this.map) {
+      if (this.nightSightShown) this.hud.setNightSight(0, 0, false);
+      this.nightSightShown = false;
+      return;
+    }
     const tick = this.interp.renderTick(now);
     if (!Number.isFinite(tick)) return;
-    dc.seesInDark = dc.testSeesInDark ?? (!this.spectator && seesInDark(this.looks.get(this.slot)));
+    const look = this.looks.get(this.slot);
+    dc.seesInDark = dc.testSeesInDark ?? (!this.spectator && seesInDark(look));
     dc.update(Math.max(0, tick) / TICK_RATE, now);
+    // Night sight you notice (nightSightCue.ts): at dusk and dawn the "eyes adjusting" cue and its quiet eye sound by
+    // the character's type; the HUD's icon by the health readout while it's on. Only your own view.
+    if (dc.sightSwitched) this.opts.audio.play(NIGHT_CUE_SOUNDS[nightCueVoice(look)], dc.sightSwitched === 'off' ? { gain: 0.7, rate: 0.92 } : {});
+    this.hud.setNightSight(dc.nightSight, dc.sightCue.level, reduceFlashing());
+    this.nightSightShown = true;
     const dark = cricketsAt(dc.sunHours);
     if (this.ambienceDark !== null && dark !== this.ambienceDark) {
       this.ambienceDark = dark;
@@ -3915,11 +3944,13 @@ export class GameSession {
     const myTeam = this.hud.team(this.slot)?.id ?? (this.rules?.mode === 'core.coop' ? 'players' : null);
     const target = local.alive ? pickUsable(map, local.eye, this.input.yaw, this.input.pitch, (i) => sc.usable(i, myTeam)) : null;
     const e = target === null ? undefined : map.entities[target];
+    // Your planted shield beside you: Use takes it back (before the rest, as the server asks it first: Match.takeShield).
+    const shield = local.alive && !this.seat ? (this.covers?.mineInReach(this.slot, local.state.pos) ?? null) : null;
     const box = local.alive && !this.seat ? (this.ammoBoxes?.inReach(local.state.pos) ?? null) : null;
     const supply = local.alive && !this.seat && !box ? (this.mounts?.resupplyInReach(local.state.pos) ?? null) : null;
     const enter = local.alive && !this.seat && !supply && !box ? this.mounts?.enterable(local.state.pos) : null;
     // (Touch's Use button: anything Use acts on here. A full vehicle or a locked door it can't, so it stays away.)
-    this.useHere = local.alive && (!!this.seat || local.state.zip !== undefined || target !== null || !!box || !!supply || !!enter || (!this.seat && !enter && local.ziplines.length > 0 && !!grabZipline(local.ziplines, local.state.pos, this.input.yaw, local.team())));
+    this.useHere = local.alive && (!!this.seat || local.state.zip !== undefined || target !== null || !!shield || !!box || !!supply || !!enter || (!this.seat && !enter && local.ziplines.length > 0 && !!grabZipline(local.ziplines, local.state.pos, this.input.yaw, local.team())));
     let full: { def: { displayName: string } } | null = null;
     if (local.alive && this.seat) {
       const m = this.mounts?.mounts.get(this.seat[0]);
@@ -3933,6 +3964,8 @@ export class GameSession {
       this.hud.setPrompt(two ? `Zipline: ${off} to let go (sidearm or blade to shoot)` : `Zipline: ${off} to let go`);
     } else if (local.alive && !this.seat && !enter && local.ziplines.length && grabZipline(local.ziplines, local.state.pos, this.input.yaw, local.team())) {
       this.hud.setPrompt('Grab the zipline');
+    } else if (shield) {
+      this.hud.setPrompt(`Take back your ${weaponByCode(shield.kind)?.displayName ?? 'shield'}`);
     } else if (box) {
       // Beside an ammo box: Use resupplies (the server's rule, Match.resupplyAtBox).
       this.hud.setPrompt(this.holdUse ? null : `Hold to resupply from the ammo box (${box.uses} left)`);
@@ -4855,7 +4888,10 @@ export class GameSession {
       const thrownAway = !!weapon && inHand(weapon) && local.inventory.get(weaponCode(weapon))?.[0] === 0;
       // The shield arm (shared sim/offhand.ts): a shield you carry, on your left arm beside the blade in hand.
       const shield = local.alive && !this.seat ? sideShield(weapon ?? undefined, this.carriedDefs(local.inventory)) : null;
-      this.view.updateViewmodel(dt, { moving, raise: local.state.roll ? 1 : weapon && weapon.raiseTicks ? Math.min(1, local.raiseTicks / weapon.raiseTicks) : 0, reload: reloadFrac, hidden: thrownAway || zoomed || (this.thirdPerson && !ride) || this.rideView === 'chase', ads: this.adsAmount, speed: this.drawnSpeed, pair: pairView, braced: (local.state.stance ?? 0) > 0, shield: shield?.id ?? null, shieldUp: local.alive && !this.seat && local.shieldUp });
+      this.view.updateViewmodel(dt, { moving, raise: local.state.roll ? 1 : weapon && weapon.raiseTicks ? Math.min(1, local.raiseTicks / weapon.raiseTicks) : 0, reload: reloadFrac, hidden: thrownAway || zoomed || (this.thirdPerson && !ride) || this.rideView === 'chase', ads: this.adsAmount, speed: this.drawnSpeed, pair: pairView, braced: (local.state.stance ?? 0) > 0, shield: shield?.id ?? null, shieldUp: local.alive && !this.seat && local.shieldUp, shieldLeft: this.localShieldLeft });
+      // The worn shield's health by the ammo readout (docs/GUNPLAY_SPEC.md, "Shields wear down and break").
+      const worn = local.alive && !this.seat ? (weapon?.offhand ? weapon : shield) : null;
+      this.hud.setShield(worn?.guard?.health ? worn.displayName : null, this.localShieldLeft ?? 100);
       // The scope's reticle (100 units to the shorter side's edge) with its holdover marks (spec §5) at this zoom.
       this.hud.setScope(zoomed, zoomed ? holdoverFor(weapon!, local.rules, Math.tan(fov / 2) * Math.min(1, innerWidth / Math.max(1, innerHeight))) : [], (zoomed && opticFor(weapon!)?.kind.reticle) || 'fine');
       // The HUD's aim dot only for a gun with neither sights nor an optic: irons aim with the front sight, a glass carries its own mark.

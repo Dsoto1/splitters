@@ -297,6 +297,11 @@ export interface WeaponPresentation {
   fallback?: string;
   /** Viewmodel offset from the camera (right, up, forward) in metres. */
   viewOffset: [number, number, number];
+  /**
+   * The model drawn this much bigger than it was built (across, up, through; first and third person): a shield grown
+   * with its `guard.size` (docs/GUNPLAY_SPEC.md, "Shields wear down and break": larger, 2026-12-04).
+   */
+  modelScale?: [number, number, number];
   /** Tracer colour. */
   tracer: string;
   /** Vertical FOV while aiming (radians); absent = no zoom. */
@@ -394,6 +399,13 @@ export interface WeaponHold {
    * person the hands' knuckle lines run along it, so the fingers close round the grip, not across it.
    */
   rake?: number;
+  /**
+   * A one-handed melee hold's handle (first person): along the model's length (unset: a blade's or a haft's) or
+   * upright along its y (`'y'`: a shield's grip bar behind its face; the view sets it, not the weapon files).
+   */
+  handle?: 'y';
+  /** A one-handed blade's edge in first person: along the model's x (unset) or its y (`'y'`: meleeView edgeAlongY; the view sets it). */
+  edge?: 'y';
 }
 
 /**
@@ -501,9 +513,12 @@ export interface WeaponDefinition {
    * A shield (docs/GUNPLAY_SPEC.md, "Shields that block"): worn on the off arm (in hand, or beside a one-handed blade)
    * it is a hit shape `size` metres across and tall (sim/shieldShape.ts). A round, pellet, thrown or launched
    * hit, or melee strike that meets its face, coming within `arc` degrees of straight on, loses `block` of its damage
-   * (0..1). Blasts, and anything from the side or behind that misses its face, get through.
+   * (0..1). Anything from the side or behind that misses its face gets through; a blast from in front of its face
+   * loses `block` too.
+   * `health` (docs/GUNPLAY_SPEC.md, "Shields wear down and break"): what it blocks comes off it (a blast's share
+   * `blast` times over), and at none it breaks; absent, it never wears.
    */
-  guard?: { block: number; arc: number; size: [number, number] };
+  guard?: { block: number; arc: number; size: [number, number]; health?: number; blast?: number };
   /**
    * A shield worn on the off (left) arm (docs/ARSENAL.md, "The shield arm"): drawn there, out to the side, in first and
    * third person; in hand by itself the right hand is free. Only with `guard`.
@@ -514,6 +529,15 @@ export interface WeaponDefinition {
    * were in hand (sim/offhand.ts).
    */
   withShield?: true;
+  /**
+   * Planted as cover (docs/GUNPLAY_SPEC.md, "A planted shield"): Reload sets it down in front of you as a wall with the
+   * sandbags' rules (`health` for the whole), drawn as `model` stretched to fill the boxes' overall extent; it leaves
+   * your hands until Use beside it takes it back. Its weapon code is the cover's kind (protocol CoverSnapshot).
+   * `boxes`: its solid parts standing on the ground, each `half` its half extents (m: across, up, front to back) and
+   * `at` its centre's offset [across, forward] from the cover's foot (the Riot Shield: a tall middle, two
+   * lower wings).
+   */
+  deploy?: { boxes: DeployBox[]; health: number; model: string };
   /** A grapple: fired at a surface within `range`, it yanks you toward the hook point at about `speed` m/s. */
   grapple?: { speed: number };
   alt?: AltFire;
@@ -613,6 +637,36 @@ export interface ThrowableDefinition {
 }
 /** The weapon sets a throwable can look different in (docs/WEAPON_SETS_PLAN.md). */
 export type ThrowableLookSet = 'military' | 'scifi';
+/** One solid part of a planted weapon's cover (WeaponDefinition.deploy). */
+export interface DeployBox {
+  half: [number, number, number];
+  at: [number, number];
+}
+
+/**
+ * A planted cover's parts in the world: each box's centre (its foot `pos` on the ground, turned by `yaw`) and half
+ * extents. Shared by the match and the client's prediction physics.
+ */
+export function deployBoxes(boxes: readonly DeployBox[], pos: { x: number; y: number; z: number }, yaw: number): { centre: { x: number; y: number; z: number }; half: { x: number; y: number; z: number } }[] {
+  const s = Math.sin(yaw), c = Math.cos(yaw);
+  return boxes.map((b) => ({
+    centre: { x: pos.x + b.at[0] * c + b.at[1] * s, y: pos.y + b.half[1], z: pos.z - b.at[0] * s + b.at[1] * c },
+    half: { x: b.half[0], y: b.half[1], z: b.half[2] },
+  }));
+}
+
+/** The overall extent of a planted cover's boxes around its foot: half width across, height, half depth. */
+export function deployExtent(boxes: readonly DeployBox[]): { halfX: number; height: number; halfZ: number; lowest: number } {
+  let halfX = 0, height = 0, halfZ = 0, lowest = Infinity;
+  for (const b of boxes) {
+    halfX = Math.max(halfX, Math.abs(b.at[0]) + b.half[0]);
+    halfZ = Math.max(halfZ, Math.abs(b.at[1]) + b.half[2]);
+    height = Math.max(height, b.half[1] * 2);
+    lowest = Math.min(lowest, b.half[1] * 2);
+  }
+  return { halfX, height, halfZ, lowest };
+}
+
 export interface ThrowableView {
   model: string;
   /** Drawn instead when `model` fails to load. */

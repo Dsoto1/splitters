@@ -325,6 +325,17 @@ file: the Gladiator, Riot, Zulu and Space Shields) is now worn on the **left arm
   left and the middle of the screen stays clear. The cover test (`viewmodelCover.test.ts`) measures each shield turned:
   under the 11 % budget, its inner edge at least a third of the way out from the centre, its top below the aim. While a
   shield is worn, full-body first person draws the arms.
+- **Facing out, a plain inside, the grip held, out of the swing (owner, 2026-12-04: it looked backwards, the sword's
+  swing passed over it; fix batch 2026-12-04a).** The shield models face +z as built (third person holds them so), so
+  first person has no half turn (`SHIELD_FACE_YAW` 0; the half turn of 2026-12-02 put the face toward the eye): you see
+  the shield's inside. The Meshy models are textured alike both sides (the back a mirror of the face), so the view
+  draws each opaque part again in a plain colour 6 mm nearer you (game/shieldView.ts `addShieldInside`: dark leather,
+  dark polymer behind the Riot Shield, its window kept clear); the face in front still hides it from the front. The
+  left hand closes as a fist round an upright grip bar (`shieldHold`, the WeaponHold `handle: 'y'`; the fist is
+  game/meleeFist.ts's). While a blade beside it swings, the shield tucks down, out and edge-on (`shieldTuck`,
+  `SHIELD_TUCK`: in by a fifth of the swing, back by nine tenths) so the cut passes in front of it, never through it
+  (shieldView.test.ts traces every blade beside every shield through the swing). View only: the shield's hit shape and
+  guard in the match are unchanged.
 - **In hand by itself** the right hand is free (no right-hand copy); a bash (its melee) drives the shield forward.
 - **With a one-handed blade** (`withShield`: the Gladius, Spear, Scimitar and Knife) in hand, a shield you carry is on
   the left arm at the same time and **guards as if it were in hand** (sim/offhand.ts `shieldGuard`, used by the match's
@@ -348,14 +359,14 @@ content/guns.json; built by `tools/content/prepare-guns.mjs`), given first to th
 | Weapon | Model | Guard | Notes |
 |---|---|---|---|
 | Gladiator Shield | a round Roman parma, 0.62 m | blocks 60 % within 120° | move 0.93 |
-| Riot Shield | the owner's SWAT shield, 0.95 m, its peek window cut out and glazed | blocks 70 % within 110° | move 0.88, a strong shove (knockback 10); see below |
+| Riot Shield | the owner's SWAT shield, 0.95 m, its peek window cut out and glazed | blocks 70 % within 110° | move 0.88, a strong shove (knockback 10); Reload plants it as cover; see below |
 | Zulu Shield | an Ishlangu hide shield, 1.05 m | blocks 55 % within 120° | move 0.95 |
 | Gladius | a Roman short sword, 0.66 m | — | 55 damage, quick (24 ticks), 2.3 m reach |
 
 **Glass.** A model entry's `glass` (rules of `light` and `chroma`, like `glow`) moves the triangles whose texture
 there is window-coloured into their own clear, two-sided, see-through material (`glaze` in prepare-guns.mjs): the
-Riot Shield's window shows what is behind it from both sides. The deployed SWAT shield (`guns/riot_shield_deployed.glb`)
-is built with the same glass but not yet used: placing it as cover needs a cover kind beside the sandbags.
+Riot Shield's window shows what is behind it from both sides. The deployed SWAT shield (`guns/riot_shield_deployed.glb`,
+the same glass) is what Reload plants as cover: docs/GUNPLAY_SPEC.md, "A planted shield" (2026-12-03).
 
 ## Weapon replacements of 2026-11-28 (batch 3)
 

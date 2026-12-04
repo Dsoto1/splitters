@@ -15,7 +15,7 @@
   "reloadTicks": 0,
   "raiseTicks": 16,
   "knockback": 8,
-  "guard": { "block": 0.75, "arc": 120, "size": [0.62, 0.62] },
+  "guard": { "block": 0.75, "arc": 120, "size": [0.73, 0.73], "health": 350, "blast": 2 },
   "offhand": true,
   "handling": { "move": 0.93 },
   "botDesirability": 0.3,
@@ -25,13 +25,14 @@
     "held": { "medium": "guns/gladiator_shield.medium.glb", "high": "guns/gladiator_shield.high.glb" },
     "fallback": "weapons/knife.glb",
     "viewOffset": [0.63, -0.45, 0.72],
+    "modelScale": [1.18, 1.18, 1.18],
     "tracer": "#d9b25a",
     "sound": "fire.knife",
     "hold": { "style": "melee", "grip": [0, 0, -0.05] }
   },
   "notes": {
     "description": "A round bronze arena shield: hold it up to turn blows from the front, bash to shove.",
-    "design": "A round wooden-and-bronze shield, 0.62 m across, as a hit shape on the left arm: what meets its face loses 75 % (blasts, side and behind get through). Raised with the Gladius (second trigger) it covers chest and face, the top of the head above it. A bash for 30 that shoves (8 m/s); you move a little slower (0.93). Pairs with the Gladius.",
+    "design": "A round wooden-and-bronze shield, 0.73 m across, as a hit shape on the left arm: what meets its face, or a blast in front of it, loses 75 % (side and behind get through); 350 health, worn by what it stops, it breaks at none. Raised with the Gladius (second trigger) it covers chest and face, the top of the head above it. A bash for 30 that shoves (8 m/s); you move a little slower (0.93). Pairs with the Gladius.",
     "model": "The Meshy community Ornate Gladiator Shield (CC0; owner's Drive, 2026-11-28), 0.62 m across; the knife is the fallback."
   }
 }

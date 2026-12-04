@@ -771,6 +771,19 @@ one rule for every long melee weapon, nothing per weapon:
   (arms only and full body). The knife (not long) keeps its `viewOffset`.
 - **A shield beside a blade** stays where "The shield arm" puts it (lower left, rim edge-on toward the middle); the
   owner's reference shows it bigger and closer, face on: not changed here (it is the shields' own place and turn).
+  Since 2026-12-04 it faces out (its inside toward you) and tucks out of the blade's swing (docs/ARSENAL.md).
+- **The fist on a one-handed handle** (owner, 2026-12-04: the right hand's fingers were mangled on the sword; his
+  references, a gloved hand closed round a sword's handle and a hand drawn as a box with the four fingers stacked round
+  the handle, the thumb over them): a one-handed melee hold (`melee` with no `support`: blades, the bat, a shield's grip
+  bar) is no longer turned as a gun's grip (fingers along the barrel, which laid them straight up the handle). The hand
+  goes beside the handle, palm toward it (a blade's: from the model's +y side, outward as the blade is turned), the
+  fingers across it toward the edge and a little up it (`MELEE_DIAGONAL` 0.6 rad: the handle across the palm from the
+  index's root to the heel), closed round it, the thumb laid over the front of the first two fingers (game/meleeFist.ts
+  `meleeFist`, characterAnimator's gripPlaced). From the eye, behind and above, you see the back of the hand and the
+  knuckles round the handle, the blade rising from the top of the fist. A blade turned a quarter about its length
+  (`edgeAlongY`) gets the same fist in the view (the hold's `edge: 'y'`). The rest hand sits 5 cm higher than on
+  2026-12-03 (`BLADE_REST`), so the fist shows with its wrist at the bottom edge. The grip check (handProbe `gripReport`, the
+  `characters2` flow) measures a fist's fingers and palm against meleeFist's, not a gun's.
 
 ### Melee holds (owner, 2026-11-30)
 

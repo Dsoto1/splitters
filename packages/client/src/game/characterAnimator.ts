@@ -11,6 +11,7 @@ import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
 import type { GripTune, ModelPoint, WeaponHold } from '@tiletrigger/shared';
 import type { CharacterInstance, Clip } from '../content/characters.ts';
 import { gripReport, skinHandFrame, type PalmCues } from './handProbe.ts';
+import { meleeFist } from './meleeFist.ts';
 import { pairHold3p } from './pairView.ts';
 import { EVERY_FRAME, StepClock, blendAt, torsoMeasures, type AnimStep } from './animLod.ts';
 import { perfOn } from './perfSwitches.ts';
@@ -2828,6 +2829,13 @@ export class CharacterAnimator {
     // In first person the shooting hand is turned onto the grip whatever its rig: the clips' hold is made for a
     // body aiming level, and the view's gun points where you look (a rig's hand looking down lay across the grip).
     gripHand(space, arms.r, world, 'grip', w, true);
+    // A one-handed melee hold (a blade, a bat, a shield's grip bar) is a fist round its handle: the knuckle line along
+    // the handle, not along it as on a gun's (meleeFist).
+    const fist = grip.style === 'melee' && !grip.support;
+    if (fist) {
+      const f = meleeFist(gunAxes(world), grip);
+      turnHand(space, arms.r, f.fingers, f.palm, w);
+    }
     // ...and a pistol's support hand, whatever its rig: it wraps the shooting hand. (The pistol hold below is a
     // two-handed one, for a gun's pistol grip: a one-handed hold, the Spear's shaft or the Medkit's handle, keeps the
     // close it had before it; turned and closed as a raked grip, their fingers stood straight off the shaft and the
@@ -2933,6 +2941,7 @@ export class CharacterAnimator {
     // A pistol's fingers close round its grip to its far side, no further; the thumb lies along the frame.
     closeHand(space, arms.r, w, point(grip.grip), pistol ? { at: off(grip.grip, PISTOL.wrap), out: gun.right.scale(-1) } : undefined);
     if (pistol) pointThumb(space, arms.r, gunDir(gun, PISTOL.thumbR), w);
+    if (fist) pointThumb(space, arms.r, meleeFist(gun, grip).thumb, w);
     if (supportAt && grip.support) {
       solveArm(space, arms.l, supportAt, pos(arms.l.upper).subtract(outward.scale(0.1 * scale)).add(down.scale(0.4 * scale)), w);
       if (grip.style === 'long') shareTwist(arms.l, w);

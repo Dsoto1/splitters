@@ -8,13 +8,14 @@ import type { WeaponDefinition } from './weapons.ts';
 
 /**
  * How a shield on the left arm is turned in first person (rad, worked out as a right-hand item under the view's
- * mirror: client game/pairView.ts shieldPlace). The shield models face -z as drawn there, so a half turn
- * (`SHIELD_FACE_YAW`) puts the face to the front, its inside and grip toward you (owner, 2026-11-30: it read turned the
- * wrong way); then 0.45 rad about its upright, so its inner rim is edge-on toward the middle of the view and a strip of
+ * mirror: client game/shieldView.ts shieldPlace). The shield models face +z as built (content/guns.json `forward`:
+ * their boss and face bulge that way, as third person draws them), so no half turn: the face goes to the front and the
+ * inside and grip come toward you (owner, 2026-12-04: it read backwards; the half turn of 2026-12-02 put the face toward
+ * the eye). Then 0.45 rad about its upright, so its inner rim is edge-on toward the middle of the view and a strip of
  * its inside shows at the edge, tipped back a little and rolled outward.
  */
-export const SHIELD_FACE_YAW = Math.PI;
-export const SHIELD_ARM_TURN = { yaw: SHIELD_FACE_YAW - 0.45, pitch: 0.08, roll: -0.12 } as const;
+export const SHIELD_FACE_YAW = 0;
+export const SHIELD_ARM_TURN = { yaw: SHIELD_FACE_YAW - 0.45, pitch: -0.08, roll: 0.12 } as const;
 
 /** The shield on the left arm while `current` is in hand, of the weapons `carried` (in their order), or null. */
 export function offhandShield(current: WeaponDefinition | undefined, carried: Iterable<WeaponDefinition>): WeaponDefinition | null {
@@ -47,4 +48,22 @@ export const SHIELD_RAISE_MOVE = 0.8;
 export function raisableShield(current: WeaponDefinition | undefined, carried: Iterable<WeaponDefinition>): WeaponDefinition | null {
   if (!current || (current.withShield && current.alt)) return null;
   return offhandShield(current, carried);
+}
+
+/**
+ * Shields wear down and break (docs/GUNPLAY_SPEC.md, "Shields wear down and break"; owner, 2026-12-04): what a shield
+ * stops comes off its `guard.health`; a blast's share counts this many times over unless the shield sets its own
+ * `guard.blast` (explosives hit a shield hardest).
+ */
+export const SHIELD_BLAST_WEAR = 2;
+/** Under this share of its health a shield is dented and cracked (a crack sounds as it passes). */
+export const SHIELD_CRACKED = 0.5;
+/** Under this share it is splintered, near the end. */
+export const SHIELD_SPLINTERED = 0.2;
+/** What comes up when a broken shield was all someone had. */
+export const SHIELD_FALLBACK = 'core.knife';
+
+/** How worn a shield looks at a share of its health left (1 whole): 0 whole, 1 dented and cracked, 2 splintered. */
+export function shieldWearStage(left: number): 0 | 1 | 2 {
+  return left < SHIELD_SPLINTERED ? 2 : left < SHIELD_CRACKED ? 1 : 0;
 }

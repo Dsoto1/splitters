@@ -1,6 +1,7 @@
 import type { Scene } from '@babylonjs/core/scene';
 import { DAY_SHADOW_STEP_SECONDS, cycleHours, cycleStep, darkAt, easeLevel, lightsOnAt, stepHours, wrapHours, type MapDocument, type SkyDefinition } from '@tiletrigger/shared';
 import { WORLD_GRADE } from './graphicsSettings.ts';
+import { NightSightCue } from './nightSightCue.ts';
 
 /**
  * The day cycle in the game view (shared map/dayCycle.ts; docs/LOOK.md, "Day cycle"): the time of day worked out from
@@ -89,6 +90,10 @@ export class DayCycleView {
   seesInDark = false;
   /** Tests and the pictures: night sight as if the character you play did (true) or didn't (false) see in the dark. */
   testSeesInDark: boolean | null = null;
+  /** Night sight's switch at dusk and dawn and its "eyes adjusting" cue (nightSightCue.ts; the HUD draws it). */
+  readonly sightCue = new NightSightCue();
+  /** This frame's switch of night sight with the dark ('on' at dusk, 'off' at dawn), else null: the session's sound. */
+  sightSwitched: 'on' | 'off' | null = null;
   /** Tests and the pictures: show the next step at once (the look, the lights, night sight), as when joining. */
   snapNext = false;
   /** A clock offset (s) tests and the pictures set: the clock reads this much later. */
@@ -137,6 +142,7 @@ export class DayCycleView {
     const want = this.seesInDark ? darkAt(this.lookHours) : 0;
     this.nightSight = easeLevel(this.nightSight, want, dt, 1 / (calm ? NIGHT_SIGHT_SECONDS.calm : NIGHT_SIGHT_SECONDS.full));
     this.applyNightSight(calm);
+    this.sightSwitched = this.sightCue.update(want, this.seesInDark, now / 1000, calm);
   }
 
   /**
@@ -239,7 +245,7 @@ export class DayCycleView {
     if (lift === this.liftShown || (lift !== 0 && Math.abs(lift - this.liftShown) < 1e-4)) return;
     this.liftShown = lift;
     const ip = this.parts.scene.imageProcessingConfiguration;
-    ip.exposure = WORLD_GRADE.exposure * (1 + lift);
+    setExposureQuietly(ip, WORLD_GRADE.exposure * (1 + lift));
     const c = ip.colorCurves;
     if (c) {
       // A cool green-blue cast, as night eyes see: the curves' hue at 160°, its density with the lift.
@@ -256,6 +262,23 @@ export class DayCycleView {
       if (ip.colorCurves) ip.colorCurves.globalDensity = 0;
     }
   }
+}
+
+/**
+ * The world's exposure changed without telling every material (night sight easing in and out; fix of 2026-12-04, the
+ * owner's St. Jasper's lag: docs/perf/2026-12-04-night-sight-exposure.md). Babylon's `exposure` setter notifies
+ * `onUpdateParameters`, and each material then walks every submesh of every mesh in the scene to mark its image
+ * processing dirty: materials × meshes, about 300 ms a frame on St. Jasper's (1,000 materials, 4,000 meshes), and night
+ * sight changed the exposure on every frame of each dusk and dawn (two real minutes at the default 24 min cycle) for a
+ * character that sees in the dark. Only a uniform changes while the EXPOSURE define holds (exposure other than 1 before
+ * and after), and every material binds that uniform on its first draw of each frame, so the value is written as it is;
+ * a change that would flip the define (to or from exactly 1) goes through the setter.
+ */
+export function setExposureQuietly(ip: { exposure: number }, value: number): void {
+  if (ip.exposure === value) return;
+  const raw = ip as { exposure: number; _exposure?: number };
+  if (typeof raw._exposure === 'number' && ip.exposure !== 1 && value !== 1) raw._exposure = value;
+  else ip.exposure = value;
 }
 
 /** Hours from `from` to `to` the short way round midnight (-12 to 12). */

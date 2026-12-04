@@ -268,6 +268,12 @@ export interface PlayerSnapshot {
    * (docs/MULTIPLAYER_PROTOCOL.md section 32).
    */
   sb?: 1;
+  /**
+   * The worn shield's health left (on the off arm, in hand or `oh`), in whole percent 0..99 (docs/GUNPLAY_SPEC.md,
+   * "Shields wear down and break"): drawn dented and cracked under 50, splintered under 20, and as the holder's bar.
+   * Absent while it is whole, without one, and from older hosts (docs/MULTIPLAYER_PROTOCOL.md section 34).
+   */
+  sw?: number;
 }
 
 /** State only the owning player receives: inventory and timers for HUD and prediction. */
@@ -376,8 +382,12 @@ export const FX_PHANTOM = 2048;
  * sentry a player built (Classes) has index BUILT_MOUNT_BASE + their slot.
  */
 export type MountSnapshot = number[];
-/** Deployed cover (sandbags): [id, x, y (ground), z, yaw, health %]. */
-export type CoverSnapshot = [number, number, number, number, number, number];
+/**
+ * Deployed cover: [id, x, y (ground), z, yaw, health %, kind, planter]. `kind` absent: sandbags; else the code of the
+ * weapon planted (a `deploy` weapon, the Riot Shield: docs/GUNPLAY_SPEC.md, "A planted shield"), drawn and sized as its
+ * `deploy`, and `planter` the slot that planted it (only they take it back).
+ */
+export type CoverSnapshot = [number, number, number, number, number, number] | [number, number, number, number, number, number, number, number];
 /** A freeze blast's block of ice (sim/match.ts IceBlock): [id, the slot it holds, x, y (ground), z, half width, half height]. */
 export type IceSnapshot = [number, number, number, number, number, number, number];
 
@@ -421,6 +431,14 @@ export type GameEvent =
   | { e: 'mount'; s: number; m: number; seat: number }
   /** Someone threw a grenade or mine. */
   | { e: 'throw'; s: number }
+  /** `s` planted their shield as cover `c` (`on` 1), or took it back (`on` 0: it goes without breaking). */
+  | { e: 'plant'; s: number; c: number; on: 0 | 1 }
+  /**
+   * `s`'s worn shield (weapon code `w`) wore past a stage (docs/GUNPLAY_SPEC.md, "Shields wear down and break"): `k` 1
+   * cracked (under half), 2 splintered (under a fifth), 3 broke (it is gone: debris at `p`, the shield's middle, flying
+   * along `d`, the way the hit that broke it went).
+   */
+  | { e: 'shield'; s: number; w: number; k: 1 | 2 | 3; p: Tuple3; d?: Tuple3 }
   | { e: 'melee'; s: number; hit: number | null; /** Unarmed: 1 punch, 2 kick. */ u?: 1 | 2; /** The strike met the face of the target's shield (docs/GUNPLAY_SPEC.md, "Shields that block"). */ bl?: 1 }
   /** `m`: a mount (map entity index) blowing up, drawn as a bigger, layered vehicle explosion. `w`: what blew (a weapon id, `core.barrel`, `core.trap_<type>`, `core.bomb`), for its look (content/vfx.json map.explosions). */
   | { e: 'explode'; s: number; p: Tuple3; r: number; m?: number; w?: string }

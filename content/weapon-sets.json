@@ -12,7 +12,7 @@
       "blurb": "Real-world guns: everyone spawns with a knife, a pistol and an assault rifle; sniper-role bots carry a marksman rifle.",
       "spawn": ["core.knife", "core.pistol", "core.rifle"],
       "sniper": "core.marksman",
-      "weapons": ["core.rifle", "core.burst_rifle", "core.battle_rifle", "core.desert_carbine", "core.twin_rifle", "core.smg", "core.machine_pistol", "core.compact_carbine", "core.woodland_smg", "core.amarillo", "core.lmg", "core.shotgun", "core.auto_shotgun", "core.sawed_off", "core.sniper", "core.marksman", "core.lever_action", "core.launcher", "core.rockets", "core.pistol", "core.revolver", "core.hand_cannon"],
+      "weapons": ["core.rifle", "core.burst_rifle", "core.battle_rifle", "core.desert_carbine", "core.twin_rifle", "core.smg", "core.machine_pistol", "core.compact_carbine", "core.woodland_smg", "core.amarillo", "core.lmg", "core.shotgun", "core.auto_shotgun", "core.sawed_off", "core.sniper", "core.marksman", "core.lever_action", "core.launcher", "core.rockets", "core.pistol", "core.revolver", "core.hand_cannon", "core.covert_pistol", "core.duty_pistol", "core.scorpion_evo", "core.micro_uzi", "core.p90", "core.apc9", "core.jungle_carbine", "core.m1_garand", "core.squad_rifle", "core.heat_rpg", "core.riot_shield"],
       "throwables": ["frag", "mine", "smoke"]
     },
     {
@@ -27,9 +27,9 @@
     {
       "id": "medieval",
       "name": "Medieval",
-      "blurb": "Blades, spears and bolts: everyone spawns with a knife and a spear; weapon pickups are spears, battle axes, katanas, scimitars, crossbows and flintlock pistols.",
+      "blurb": "Blades, spears and bolts: everyone spawns with a knife and a spear; weapon pickups are spears, battle axes, katanas, scimitars, gladii, shields, crossbows and flintlock pistols.",
       "spawn": ["core.knife", "core.spear"],
-      "weapons": ["core.spear", "core.battle_axe", "core.katana", "core.scimitar", "core.crossbow", "core.flintlock_pistol", "core.knife"],
+      "weapons": ["core.spear", "core.battle_axe", "core.katana", "core.scimitar", "core.crossbow", "core.flintlock_pistol", "core.knife", "core.gladius", "core.gladiator_shield", "core.zulu_shield"],
       "throwables": ["incendiary", "holy"]
     },
     {
@@ -38,7 +38,7 @@
       "blurb": "The oddballs: a knife, a pistol and a random oddball every life, a sheep to throw, and every pickup something strange.",
       "spawn": ["core.knife", "core.pistol"],
       "randomGun": true,
-      "weapons": ["core.swarm", "core.singularity", "core.freeze_ray", "core.goo_gun", "core.bubble_blaster", "core.oil_slicker", "core.flare_gun", "core.nailgun", "core.flak", "core.blast_rockets", "core.gilded_pistol", "core.hornet", "core.runebreaker", "core.baseball_bat"],
+      "weapons": ["core.swarm", "core.singularity", "core.freeze_ray", "core.goo_gun", "core.bubble_blaster", "core.oil_slicker", "core.flare_gun", "core.nailgun", "core.flak", "core.blast_rockets", "core.gilded_pistol", "core.hornet", "core.runebreaker", "core.baseball_bat", "core.flamethrower", "core.heart_taser"],
       "throwables": ["sheep", "holy", "cluster"]
     },
     {

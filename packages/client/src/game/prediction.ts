@@ -137,6 +137,23 @@ const STANCE_SPREAD = [1, 0.7, 0.5] as const;
  */
 /** How long (ms) the step back to where the host ended the match is eased over (LocalPlayer.halt). */
 export const HALT_EASE_MS = 250;
+/**
+ * Smooth small prediction corrections (owner, 2026-12-04: "queue the correction smoothing where appropriate"): a
+ * mid-match correction (reconcile moving you to the host's answer) under SMOOTH_MAX_M while alive and on foot is drawn
+ * eased out over SMOOTH_EASE_MS from where you were drawn, with the halt's ease; bigger ones, respawns, teleports and portals, ladders, ziplines, canopies and vehicles still snap.
+ * Only the drawn position (camera and your body) eases: the sim, your aim and your shots use the true position. The
+ * threshold from the net report of 2026-12-04 (docs/GUNPLAY_AUDIT.md, G3 "Smoothing small corrections"): corrections
+ * come almost all within half a second of being hit (58-74 a minute, p95 7-77 cm from 0 to 250 ms round trips); the
+ * others are rare (at most 1 a minute, up to 44 cm). 0.8 m covers the p95 of every condition, well short of 2 m.
+ */
+export const SMOOTH_EASE_MS = 100;
+export const SMOOTH_MAX_M = 0.8;
+/**
+ * Below this (m) a correction is too small to see and is taken as before, at once, leaving an ease under way alone: a
+ * steady train of them (standing pinned, a centimetre's settle each snapshot) would otherwise keep the drawn position
+ * easing for ever, never quite where you are.
+ */
+export const SMOOTH_MIN_M = 0.03;
 
 export class LocalPlayer {
   state: MoveState = { pos: { x: 0, y: 0, z: 0 }, velY: 0, grounded: false };
@@ -371,19 +388,33 @@ export class LocalPlayer {
   private halted = false;
   /** Where prediction had you when it halted, until the first reconcile after it eases from there (`halt0`). */
   private haltFrom: Vec3 | null = null;
-  private halt0: { off: Vec3; at: number } | null = null;
+  private halt0: { off: Vec3; at: number; ms: number } | null = null;
+  /** Small corrections eased (SMOOTH_MAX_M): how many, for tests and the net report. */
+  smoothed = 0;
 
-  /** `pos` plus what is left of the halt's ease (the predicted overshoot, fading out). */
-  private eased(pos: Vec3, now: number): Vec3 {
+  /** What is left of the ease at `now` (the offset still drawn), or null. */
+  private easeLeft(now: number): Vec3 | null {
     const e = this.halt0;
-    if (!e) return pos;
-    const t = (now - e.at) / HALT_EASE_MS;
+    if (!e) return null;
+    const t = (now - e.at) / e.ms;
     if (t >= 1) {
       this.halt0 = null;
-      return pos;
+      return null;
     }
     const k = 1 - t * t * (3 - 2 * t);
-    return { x: pos.x + e.off.x * k, y: pos.y + e.off.y * k, z: pos.z + e.off.z * k };
+    return { x: e.off.x * k, y: e.off.y * k, z: e.off.z * k };
+  }
+
+  /** `pos` plus what is left of the ease (the halt's overshoot, or a small correction's step, fading out). */
+  private eased(pos: Vec3, now: number): Vec3 {
+    const off = this.easeLeft(now);
+    return off ? { x: pos.x + off.x, y: pos.y + off.y, z: pos.z + off.z } : pos;
+  }
+
+  /** The drawn offset from the true position now (0 when none): tests and the readouts. */
+  drawnOffset(now = performance.now()): number {
+    const off = this.easeLeft(now);
+    return off ? Math.hypot(off.x, off.y, off.z) : 0;
   }
 
   /** Where your eyes are (they drop when you crouch or go prone, and lean out with a peek, as the host has them: eyePoint). */
@@ -956,6 +987,7 @@ export class LocalPlayer {
     this.held = pendingSwitch ?? server.w;
 
     const before = this.state.pos;
+    const beforeState = this.state;
     const sta = me?.sta;
     this.state = {
       pos: { x: server.p[0], y: server.p[1], z: server.p[2] },
@@ -1013,13 +1045,24 @@ export class LocalPlayer {
       this.haltFrom = null;
       const off = { x: from.x - this.state.pos.x, y: from.y - this.state.pos.y, z: from.z - this.state.pos.z };
       const far = Math.hypot(off.x, off.y, off.z);
-      this.halt0 = this.alive && far > 0.001 && far < 2 ? { off, at: performance.now() } : null;
+      this.halt0 = this.alive && far > 0.001 && far < 2 ? { off, at: performance.now(), ms: HALT_EASE_MS } : null;
       this.prevPos = null;
       return;
     }
     if (wasAlive && this.alive && err > 0.01) {
       this.corrections++;
       this.lastCorrection = err;
+    }
+    // A small correction on foot: drawn from where you were (what is left of an ease under way, plus this step), eased
+    // out over SMOOTH_EASE_MS; anything else snaps (and ends an ease under way, but the halt's).
+    if (err >= SMOOTH_MIN_M) {
+      const now = performance.now();
+      const left = this.easeLeft(now);
+      const off = { x: before.x - this.state.pos.x + (left?.x ?? 0), y: before.y - this.state.pos.y + (left?.y ?? 0), z: before.z - this.state.pos.z + (left?.z ?? 0) };
+      if (wasAlive && smoothable(this, beforeState, err, Math.hypot(off.x, off.y, off.z))) {
+        this.halt0 = { off, at: now, ms: SMOOTH_EASE_MS };
+        this.smoothed++;
+      } else if (this.halt0 && this.halt0.ms !== HALT_EASE_MS) this.halt0 = null;
     }
   }
 
@@ -1098,4 +1141,16 @@ export class LocalPlayer {
   get pendingCount(): number {
     return this.pending.length;
   }
+}
+
+/**
+ * Whether a correction of `err` (m) may be eased (SMOOTH_MAX_M; the drawn step `drawn`, what is left of an ease under
+ * way included, under twice that): alive and on foot before and after (no vehicle or seat, ladder, zipline, canopy or
+ * drop), not halted. Respawns are the caller's (`wasAlive`); teleports and portals are far beyond the threshold.
+ */
+export function smoothable(p: { alive: boolean; mounted: boolean; stopped: boolean; vehicle: unknown; state: MoveState }, before: MoveState, err: number, drawn: number): boolean {
+  if (!p.alive || p.mounted || p.stopped || p.vehicle) return false;
+  if (err >= SMOOTH_MAX_M || drawn >= SMOOTH_MAX_M * 2) return false;
+  for (const s of [before, p.state]) if (s.climb || s.zip !== undefined || s.chute || s.drop) return false;
+  return true;
 }
