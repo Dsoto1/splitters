@@ -969,6 +969,13 @@ export class PhysicsWorld {
    * `fromInside`: a ray starting inside a prop's box is struck there at 0 (raycastHitFromInside).
    */
   private shotCast(origin: Vec3, dir: Vec3, maxDist: number, groups: number, predicate: ((c: RAPIER.Collider) => boolean) | undefined, normal: boolean, fromInside = false): { dist: number; handle: number; normal?: Vec3 } | null {
+    // The usual case first, as the plain cast: nothing struck, or something that is not a prop's box.
+    const first = normal ? this.world.castRayAndGetNormal(this.rayFrom(origin, dir), maxDist, true, undefined, groups, this.shotSkip ?? undefined, undefined, predicate) : this.world.castRay(this.rayFrom(origin, dir), maxDist, true, undefined, groups, this.shotSkip ?? undefined, undefined, predicate);
+    if (!first) return null;
+    if (!this.propParts.has(first.collider.handle)) {
+      const n = normal ? (first as RAPIER.RayColliderIntersection).normal : null;
+      return { dist: first.timeOfImpact, handle: first.collider.handle, ...(n ? { normal: { x: n.x, y: n.y, z: n.z } } : {}) };
+    }
     let limit = maxDist;
     let best: { dist: number; handle: number; normal?: Vec3 } | null = null;
     let passed: Set<number> | null = null;

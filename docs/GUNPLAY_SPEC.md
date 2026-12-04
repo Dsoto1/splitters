@@ -485,6 +485,15 @@ override, so nothing changed then. Most were regex accidents. The owner's fixes,
 `packages/shared/test/surfaceTypes.test.ts` (`INTENDED_MATERIALS`) lists each change by id;
 `packages/shared/test/materialBallistics.test.ts` shoots each through the server's rules.
 
+### Implementation note: bullets hit props by their real shape (2026-12-04)
+
+Solid props still collide as their boxes for movement, sight lines and the navmesh, but shots (hitscan rays, bullets
+in flight, thrown things, the bots' "would my round get there") test a prop box they strike against the triangles the
+prop is drawn with: one shared query-only trimesh per model (level of detail 0), the ray moved into the placement's
+frame. A round through a chair's back, under a table or between a desk's legs goes on to whatever is behind; one that
+meets a leg stops there, and its penetration measures the leg, not the box. Hits never land outside the box. The host
+and your own shots' prediction both use it. Details and measures: docs/perf/2026-12-04-prop-shot-shapes.md.
+
 ---
 
 # 9. Environmental Damage
