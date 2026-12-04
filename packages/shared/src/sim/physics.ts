@@ -54,6 +54,8 @@ const GROUP_TERRAIN = 0x0008;
 const groups = (membership: number, filter: number): number => ((membership << 16) | filter) >>> 0;
 /** Lattices: see below (SHOT_QUERY, SIGHT_QUERY). */
 const GROUP_LATTICE = 0x0080;
+/** Loose objects: see GROUP_LOOSE_BODY below. */
+const GROUP_LOOSE = 0x0200;
 const LATTICE_COLLIDER_GROUPS = groups(GROUP_LATTICE, 0xffff);
 const WORLD_COLLIDER_GROUPS = groups(GROUP_WORLD, 0xffff);
 const TERRAIN_COLLIDER_GROUPS = groups(GROUP_TERRAIN, 0xffff);
@@ -82,10 +84,10 @@ const SHOTS_ONLY_COLLIDER_GROUPS = groups(GROUP_SHOTS_ONLY, 0xffff);
 const MOVE_QUERY = groups(0xffff, GROUP_WORLD | GROUP_FIELD | GROUP_TERRAIN | GROUP_GLASS | GROUP_ARMOR_GLASS | GROUP_LATTICE);
 /** Coarse moves (moveCharacter with a ground function): everything but the terrain, which the function stands in for. */
 const MOVE_NO_TERRAIN_QUERY = groups(0xffff, GROUP_WORLD | GROUP_FIELD | GROUP_GLASS | GROUP_ARMOR_GLASS | GROUP_LATTICE);
-/** Shots and thrown things: static geometry, bulletproof glass, lattices and shots-only environment shapes. */
-const SHOT_QUERY = groups(0xffff, GROUP_WORLD | GROUP_TERRAIN | GROUP_ARMOR_GLASS | GROUP_SHOTS_ONLY | GROUP_LATTICE);
+/** Shots and thrown things: static geometry, bulletproof glass, lattices, shots-only environment shapes and loose objects. */
+const SHOT_QUERY = groups(0xffff, GROUP_WORLD | GROUP_TERRAIN | GROUP_ARMOR_GLASS | GROUP_SHOTS_ONLY | GROUP_LATTICE | GROUP_LOOSE);
 /** A bot's "would my round get there" check (botShotHit): a shot, through a lattice's gaps. */
-const BOT_SHOT_QUERY = groups(0xffff, GROUP_WORLD | GROUP_TERRAIN | GROUP_ARMOR_GLASS | GROUP_SHOTS_ONLY);
+const BOT_SHOT_QUERY = groups(0xffff, GROUP_WORLD | GROUP_TERRAIN | GROUP_ARMOR_GLASS | GROUP_SHOTS_ONLY | GROUP_LOOSE);
 /** Sight lines and world rays: static geometry and shots-only environment shapes (a thick limb hides you too); not lattices. */
 const SIGHT_QUERY = groups(0xffff, GROUP_WORLD | GROUP_TERRAIN | GROUP_SHOTS_ONLY);
 /** What wheels stand on (PhysicsWorld.groundBelow): everything solid but players and force fields. */
@@ -98,6 +100,22 @@ const DROP_QUERY = groups(0xffff, GROUP_WORLD | GROUP_TERRAIN | GROUP_GLASS | GR
  */
 const GROUP_HULL = 0x0100;
 const HULL_COLLIDER_GROUPS = groups(GROUP_HULL, GROUP_WORLD | GROUP_FIELD | GROUP_TERRAIN | GROUP_GLASS | GROUP_ARMOR_GLASS | GROUP_LATTICE);
+/**
+ * Loose objects (physics barrels, sim/barrels.ts): the collider that stands for one where it lies stops players, shots
+ * and thrown things, and other loose bodies; never vehicles (their hulls, probes and wheels pass, and the match kicks
+ * the barrel aside), sight lines, dropped weapons or the level-only queries. Moving one never bumps structureVersion.
+ */
+const LOOSE_COLLIDER_GROUPS = groups(GROUP_LOOSE, 0xffff);
+/**
+ * A loose object's own body (PhysicsWorld.createLooseBody), on only while stepLoose steps it: it meets the level,
+ * terrain, built pieces and vehicles' boxes, glass, lattices, fields, other loose objects and the players stepLoose
+ * is given; never hulls or shots-only shapes.
+ */
+const GROUP_LOOSE_BODY = 0x0400;
+const LOOSE_BODY_GROUPS = groups(GROUP_LOOSE_BODY, GROUP_WORLD | GROUP_FIELD | GROUP_TERRAIN | GROUP_GLASS | GROUP_ARMOR_GLASS | GROUP_LATTICE | GROUP_LOOSE | GROUP_LOOSE_BODY | GROUP_PLAYER);
+/** A player's movement (moveCharacter, headroom): what MOVE_QUERY has, and loose objects. */
+const PLAYER_MOVE_QUERY = groups(0xffff, GROUP_WORLD | GROUP_FIELD | GROUP_TERRAIN | GROUP_GLASS | GROUP_ARMOR_GLASS | GROUP_LATTICE | GROUP_LOOSE);
+const PLAYER_MOVE_NO_TERRAIN_QUERY = groups(0xffff, GROUP_WORLD | GROUP_FIELD | GROUP_GLASS | GROUP_ARMOR_GLASS | GROUP_LATTICE | GROUP_LOOSE);
 const DOWN = { x: 0, y: -1, z: 0 };
 const MAX_SLOPE_TAN = Math.tan((PLAYER.maxSlopeDegrees * Math.PI) / 180);
 
@@ -506,7 +524,7 @@ export class PhysicsWorld {
    * steep to climb stop the move.
    */
   private moveCharacterNow(collider: RAPIER.Collider, feet: Vec3, delta: Vec3, height: number, radius: number, ground?: GroundHeight): { feet: Vec3; grounded: boolean; movedY: number } {
-    const query = ground ? MOVE_NO_TERRAIN_QUERY : MOVE_QUERY;
+    const query = ground ? PLAYER_MOVE_NO_TERRAIN_QUERY : PLAYER_MOVE_QUERY;
     // Crouching and prone shrink the capsule; small and large characters have their own.
     const half = Math.max(0.01, (height - radius * 2) / 2);
     const shape = collider.shape as RAPIER.Capsule;
@@ -548,7 +566,7 @@ export class PhysicsWorld {
   }
 
   /** Whether a player body `height` tall fits standing at `feet` (room to stand or crouch up). */
-  headroom(feet: Vec3, height: number, radius: number = PLAYER.radius, query = MOVE_QUERY): boolean {
+  headroom(feet: Vec3, height: number, radius: number = PLAYER.radius, query = PLAYER_MOVE_QUERY): boolean {
     const r = radius - 0.03;
     const half = Math.max(0.01, height / 2 - r);
     const hit = this.world.intersectionWithShape({ x: feet.x, y: feet.y + height / 2 + 0.03, z: feet.z }, { x: 0, y: 0, z: 0, w: 1 }, new RAPIER.Capsule(half, r), undefined, query);
@@ -782,6 +800,76 @@ export class PhysicsWorld {
     body.setEnabled(false);
     if (simProfile.on) simProfile.add('chassis', performance.now() - t0);
     return out;
+  }
+
+  /**
+   * A loose object's stand-in where it lies (sim/barrels.ts): an upright cylinder (`halfHeight`, `radius`) centred at
+   * `center`, turned by `rotation`. It stops players, shots and thrown things and other loose bodies (GROUP_LOOSE);
+   * the scenario switches it on and off like a box (setBoxEnabled) and moves it with setBoxTransform.
+   */
+  createLooseCylinder(center: Vec3, halfHeight: number, radius: number, rotation: Rot): RAPIER.Collider {
+    const desc = RAPIER.ColliderDesc.cylinder(halfHeight, radius).setTranslation(center.x, center.y, center.z).setRotation(rotation).setCollisionGroups(LOOSE_COLLIDER_GROUPS);
+    this.dirty = true;
+    this.structureVersion++;
+    return this.world.createCollider(desc);
+  }
+
+  /**
+   * A loose object's body (sim/barrels.ts): a rounded cylinder of `mass` kg, off (disabled) except while stepLoose
+   * steps it, so the chassis steps, commits and queries never move or see it. Its own damping; gravity is added by
+   * stepLoose (the world has none).
+   */
+  createLooseBody(halfHeight: number, radius: number, mass: number, friction: number, restitution: number): { body: RAPIER.RigidBody; collider: RAPIER.Collider } {
+    const body = this.world.createRigidBody(
+      RAPIER.RigidBodyDesc.dynamic().setCanSleep(false).setLinearDamping(0.05).setAngularDamping(0.25).setGravityScale(0).setCcdEnabled(true).setEnabled(false),
+    );
+    const border = Math.min(0.04, radius * 0.2);
+    const collider = this.world.createCollider(
+      RAPIER.ColliderDesc.roundCylinder(halfHeight - border, radius - border, border).setMass(mass).setFriction(friction).setRestitution(restitution).setCollisionGroups(LOOSE_BODY_GROUPS),
+      body,
+    );
+    return { body, collider };
+  }
+
+  /**
+   * Step loose bodies one tick (sim/barrels.ts): each `step` body switched on at its pose and speed (its own stand-in
+   * `proxy` switched off, so it doesn't meet itself), `players` (their capsules, where the last move left them) on as
+   * obstacles, the pipeline stepped by `dt`, and everything switched back. Reads nothing back: the caller reads the
+   * bodies. No structureVersion bump (loose objects aren't in sight lines).
+   */
+  stepLoose(step: readonly { body: RAPIER.RigidBody; proxy: RAPIER.Collider }[], players: readonly RAPIER.Collider[], dt: number, contacts: (body: RAPIER.RigidBody, other: RAPIER.Collider, normal: Vec3) => void): void {
+    const t0 = simProfile.on ? performance.now() : 0;
+    for (const s of step) {
+      s.proxy.setEnabled(false);
+      s.body.setEnabled(true);
+    }
+    for (const p of players) p.setEnabled(true);
+    const w = this.world as unknown as Record<string, unknown> & { physicsPipeline: { step: (...a: unknown[]) => void }; integrationParameters: RAPIER.IntegrationParameters };
+    const ip = w.integrationParameters;
+    const dt0 = ip.dt;
+    ip.dt = dt;
+    w.physicsPipeline.step(w.gravity, ip, w.islands, w.broadPhase, w.narrowPhase, w.bodies, w.colliders, w.softBodies, w.impulseJoints, w.multibodyJoints, w.ccdSolver);
+    ip.dt = dt0;
+    for (const s of step) {
+      const c = s.body.collider(0);
+      this.world.contactPairsWith(c, (other) => {
+        this.world.contactPair(c, other, (m, flipped) => {
+          let near = false;
+          for (let i = 0, n = m.numContacts(); i < n && !near; i++) near = m.contactDist(i) < 0.03;
+          if (!near) return;
+          const n = m.normal();
+          const k = flipped ? -1 : 1;
+          contacts(s.body, other, { x: n.x * k, y: n.y * k, z: n.z * k });
+        });
+      });
+    }
+    for (const p of players) p.setEnabled(false);
+    for (const s of step) {
+      s.body.setEnabled(false);
+      s.proxy.setEnabled(true);
+    }
+    this.dirty = true;
+    if (simProfile.on) simProfile.add('loose', performance.now() - t0);
   }
 
   /** A rigid vehicle's hull for sweeps (sweepChassis): a capsule along its length (local +Z), out of the broad phase. */

@@ -807,6 +807,12 @@ export type ServerMessage =
        * a map's Ammo Box)]. Absent: none stands. Older clients ignore it.
        */
       ab?: number[][];
+      /**
+       * Physics barrels moved from where they were placed (sim/barrels.ts barrelSnapshot; MULTIPLAYER_PROTOCOL section
+       * 35): [entity index, x, y, z (cm; the barrel's middle), qx, qy, qz, qw (× 1000), flags (BARREL_LIT: its fuse
+       * burns)]. Absent: none has moved. Older clients ignore it (they draw them where they were placed).
+       */
+      bp?: number[][];
       /** Receiving player's private state (absent while not in the match). */
       me?: PrivateState;
       /** Scenario state changes (absent when nothing changed). */

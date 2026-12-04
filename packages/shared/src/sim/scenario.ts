@@ -8,6 +8,7 @@ import { distance, viewDirection, type Vec3, hypot } from '../math.ts';
 import { TRAP_ACTIVE, TRAP_ENABLED, TRAP_SPENT, TRAP_WARNING, type GameEvent, type ScenarioSnapshot } from '../protocol.ts';
 import { OPENING_BITS, PLAYER, TICK_RATE } from './constants.ts';
 import { RESOURCE_BUDGETS } from '../map/budgets.ts';
+import type RAPIER from '@dimforge/rapier3d-compat';
 import type { PhysicsWorld } from './physics.ts';
 import { rayOBox, windowPanes, type GlassPane } from './glass.ts';
 import { cachedWallSections, wallSectionIndex } from './breakWalls.ts';
@@ -40,6 +41,7 @@ import {
 } from './scenarioDefs.ts';
 import { ELECTRIC_FENCE, borderFloor, borderRect, borderShockLines, borderStyles, fenceRun, shockLineNearest, type ShockLine } from '../map/border.ts';
 import { buildMapGeometry } from '../map/geometry.ts';
+import { BARREL_PHYSICS, Barrels } from './barrels.ts';
 
 /** Someone the scenario reacts to; `team` (their team or faction) matters to team-only buttons, doors and zones. */
 export interface ScenarioActor {
@@ -212,6 +214,8 @@ export const BARREL_WEAPON_ID = 'core.barrel';
  */
 export class Scenario {
   readonly bodies: ScenarioBodies;
+  /** Physics barrels (sim/barrels.ts): the explosive barrels and gas cylinders that are rigid bodies in play. */
+  readonly barrels: Barrels;
   private readonly doors = new Map<number, DoorRt>();
   private readonly buttons = new Map<number, ButtonRt>();
   private readonly destructibles = new Map<number, DestructibleRt>();
@@ -263,6 +267,8 @@ export class Scenario {
     private readonly host: ScenarioHost,
   ) {
     this.bodies = new ScenarioBodies(physics, map);
+    this.barrels = new Barrels(physics, map, this.bodies);
+    this.physics = physics;
     this.borderShocks = Object.values(borderStyles(map)).includes('fence') ? borderShockLines(map, borderFloor(map, buildMapGeometry(map))) : [];
     this.dynamic = dynamicBlockIds(map);
     this.movers = new Movers(map);
@@ -277,9 +283,12 @@ export class Scenario {
     this.reset();
   }
 
+  private readonly physics: PhysicsWorld;
+
   /** Back to the map's starting state (new round). match_start fires on the next step. */
   reset(): void {
     const tick = this.host.tick;
+    this.barrels.reset();
     this.map.entities.forEach((e, i) => {
       switch (e.kind) {
         case 'door':
@@ -466,6 +475,43 @@ export class Scenario {
     this.stepTimers(tick);
     this.stepDeferred();
     this.stepSequences(tick);
+    this.bodies.commit();
+  }
+
+  /**
+   * Physics barrels' tick (sim/barrels.ts), before step(): the awake ones move (`gravity` m/s²; `players` the capsules
+   * that may be in their way), their blast reach follows them, and those whose fuse ran out go off.
+   */
+  stepBarrels(gravity: number, players: readonly { pos: Vec3; collider: RAPIER.Collider }[]): void {
+    if (!this.barrels.size) return;
+    const due = this.barrels.step(this.host.tick, gravity, players);
+    if (this.barrels.capped && !this.budgetWarned.has('barrels')) {
+      this.budgetWarned.add('barrels');
+      this.host.budgetWarning?.(`More than ${BARREL_PHYSICS.maxAwake} physics barrels moving at once: the slowest are put to rest`);
+    }
+    for (const b of this.barrels.list) {
+      if (!b.moved) continue;
+      const d = this.destructibles.get(b.i);
+      if (d) d.b.box = { ...d.b.box, center: { ...b.pos } };
+    }
+    for (const b of due) {
+      const d = this.destructibles.get(b.i);
+      if (d) this.destroy(d, b.by);
+      else this.barrels.gone(b.i);
+    }
+  }
+
+  /** Every physics barrel whole again where it was placed (the flicker check's `barrels` moment, before each recording). */
+  resetBarrels(): void {
+    for (const b of this.barrels.list) {
+      const d = this.destructibles.get(b.i);
+      if (!d) continue;
+      d.alive = true;
+      d.health = d.max;
+      d.b = breakableOf(this.map.entities[b.i]!, undefined, !!this.map.metadata.destruction)!;
+      this.bodies.setSolid(b.i, true);
+    }
+    this.barrels.reset();
     this.bodies.commit();
   }
 
@@ -848,10 +894,12 @@ export class Scenario {
   }
 
   /** Damage to a door/crate/wall collider hit by a shot or blade. Returns true if it was a scenario body. */
-  damageBody(handle: number, amount: number, instigator: number | null): boolean {
+  damageBody(handle: number, amount: number, instigator: number | null, hit?: { at: Vec3; dir: Vec3 }): boolean {
     const i = this.bodies.entityAt(handle);
     if (i === undefined) return false;
     const d = this.destructibles.get(i);
+    // A round (or blade) nudges a physics barrel the way it struck.
+    if (hit && d?.alive && this.barrels.get(i)) this.barrels.shot(i, hit.at, hit.dir, amount, instigator);
     if (d) this.damageDestructible(d, amount, false, instigator);
     return true;
   }
@@ -868,6 +916,8 @@ export class Scenario {
 
   /** Explosion damage to destructibles in range. */
   splash(at: Vec3, radius: number, damage: number, edge: number, owner: number | null, physics: PhysicsWorld): void {
+    // Physics barrels in reach are thrown first (those it breaks go off where they are; the rest burst where they land).
+    if (this.barrels.size && damage > 0) this.barrels.blast(at, radius, owner, (a, b) => physics.lineOfSight(a, b));
     for (const d of this.destructibles.values()) {
       if (!d.alive) continue;
       const box = oboxAabb(d.b.box);
@@ -916,6 +966,9 @@ export class Scenario {
     }
     this.bodies.setSolid(d.i, false);
     this.bodies.commit();
+    if (this.barrels.get(d.i)) this.barrels.gone(d.i);
+    // Physics barrels standing on or against what broke (a crate, a floor, a wall) wake and fall.
+    else if (this.barrels.size) this.barrels.wakeNear(d.b.box);
     this.host.emit({ e: 'broken', i: d.i });
     const blast = d.b.blast;
     if (blast) this.host.blast(d.b.box.center, blast.radius, blast.damage, blast.edge, instigator, BARREL_WEAPON_ID);
@@ -1320,7 +1373,7 @@ export class Scenario {
     let mask = 0;
     for (const s of this.surfaceList()) {
       if (k >= OPENING_BITS) break;
-      const gone = s.d ? !s.d.alive : s.mover !== undefined && !this.moverParked(s.mover);
+      const gone = s.d ? !s.d.alive || !!this.barrels.get(s.d.i)?.moved : s.mover !== undefined && !this.moverParked(s.mover);
       if (gone) mask |= 1 << (k + 1);
       k++;
     }

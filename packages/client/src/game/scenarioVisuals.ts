@@ -67,6 +67,7 @@ import {
   getLook,
   type FigurePose,
   TARGET_PARTS,
+  isPhysicalBarrel,
 } from '@tiletrigger/shared';
 import { BT_COLORS, createBombsiteModel, createFlagBase, createFlagModel, createHillModel, createSectorModel, createTargetModel } from './flagVisuals.ts';
 import { buildFence } from '../borderVisuals.ts';
@@ -135,6 +136,10 @@ interface Visual {
   batch?: { base: string };
   /** A Practice Target took a round (ScenarioVisuals.targetHit): it rocks on its hinge. */
   hit?: (zone: number) => void;
+  /** A physics barrel (sim/barrels.ts): half its height (its root is its base, its pose its middle). */
+  barrel?: number;
+  /** A batched physics barrel's parts follow a pose (its middle and turn), or go back where placed (null). */
+  pose?: (pos: Vec3 | null, rot?: Quaternion) => void;
 }
 
 /** One shape and material that destructibles share: every copy is a thin instance of `mesh`. */
@@ -330,14 +335,44 @@ export class ScenarioVisuals {
     for (const [v, parts] of slots) {
       let last = 100;
       const dirty = new Set<DestructibleBatch>();
+      // Where each part is drawn while whole: where it was placed, or where its physics barrel's pose puts it.
+      const now = parts.map((p) => p.matrix);
+      if (v.barrel !== undefined) {
+        // Each part in the barrel's own frame (its root: the base), so a pose can carry it.
+        const rootInv = v.root.getWorldMatrix().clone().invert();
+        const local = parts.map((p) => Matrix.FromArray(p.matrix).multiply(rootInv));
+        const world = new Matrix();
+        const out = new Matrix();
+        const half = v.barrel;
+        for (const p of parts) p.batch.mesh.alwaysSelectAsActiveMesh = true;
+        v.pose = (pos, rot) => {
+          if (!pos || !rot) parts.forEach((p, k) => (now[k] = p.matrix));
+          else {
+            const up = new Vector3(0, half, 0).applyRotationQuaternion(rot);
+            Matrix.ComposeToRef(Vector3.OneReadOnly, rot, new Vector3(pos.x - up.x, pos.y - up.y, pos.z - up.z), world);
+            parts.forEach((p, k) => {
+              local[k]!.multiplyToRef(world, out);
+              const m = (now[k] = now[k] === p.matrix ? new Float32Array(16) : now[k]!);
+              out.copyToArray(m);
+            });
+          }
+          if (last <= 0) return;
+          parts.forEach((p, k) => {
+            p.batch.matrices.set(now[k]!, p.index * 16);
+            dirty.add(p.batch);
+          });
+          for (const b of dirty) b.mesh.thinInstanceBufferUpdated('matrix');
+          dirty.clear();
+        };
+      }
       v.update = (health) => {
         if (health === last) return;
         const was = last;
         last = health;
         const shade = 0.45 + 0.55 * (health / 100);
-        for (const p of parts) {
+        for (const [k, p] of parts.entries()) {
           if ((health > 0) !== (was > 0)) {
-            p.batch.matrices.set(health > 0 ? p.matrix : zero, p.index * 16);
+            p.batch.matrices.set(health > 0 ? now[k]! : zero, p.index * 16);
             dirty.add(p.batch);
           }
           if (p.body && p.batch.colors) {
@@ -491,7 +526,35 @@ export class ScenarioVisuals {
     this.glass.apply(states);
   }
 
+  /** Physics barrels posed last frame (entity indices): one missing now goes back where it was placed. */
+  private posedBarrels = new Set<number>();
+
+  /**
+   * Physics barrels off their place (ScenarioState.barrelPoses: entity index → middle, turn, lit fuse): their parts
+   * follow, and a lit fuse burns on top (a small torch flame; held still with Reduce flashing on).
+   */
+  applyBarrels(poses: ReadonlyMap<number, { pos: Vec3; rot: { x: number; y: number; z: number; w: number }; lit: boolean }>): void {
+    const q = (this.barrelRot ??= new Quaternion());
+    for (const i of this.posedBarrels) if (!poses.has(i)) this.visuals.get(i)?.pose?.(null);
+    this.posedBarrels.clear();
+    const calm = reduceFlashing();
+    for (const [i, p] of poses) {
+      const v = this.visuals.get(i);
+      if (!v?.pose) continue;
+      q.set(p.rot.x, p.rot.y, p.rot.z, p.rot.w);
+      v.pose(p.pos, q);
+      this.posedBarrels.add(i);
+      if (p.lit && this.lasting && v.barrel !== undefined) {
+        const up = new Vector3(0, v.barrel + 0.08, 0).applyRotationQuaternion(q);
+        this.lasting.want(`barrel_fuse_${i}`, 'flame.torch', { x: p.pos.x + up.x, y: p.pos.y + up.y, z: p.pos.z + up.z }, { size: 0.8, steady: calm });
+      }
+    }
+  }
+
+  private barrelRot: Quaternion | null = null;
+
   clear(): void {
+    this.posedBarrels.clear();
     this.holeTargets = [];
     for (const v of this.visuals.values()) v.root.dispose(false, false);
     this.visuals.clear();
@@ -2257,7 +2320,7 @@ export class ScenarioVisuals {
       }
       if (e.explosiveOnly) this.box(`${name}_mark`, root, [0.9, 0.9, h.z * 2 + 0.03], [0, 1.5, 0], this.mat('reinforced', '#e3b021'));
     }
-    if (batched) return { root, batch: { base } };
+    if (batched) return { root, batch: { base }, ...(isPhysicalBarrel(e) ? { barrel: h.y } : {}) };
     return {
       root,
       update: (health) => {
