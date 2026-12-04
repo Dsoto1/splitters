@@ -241,7 +241,7 @@ tool: hover card, green ghost of the building as it will be, red marks where ref
 - **No linked copies yet** (phase 4): editing a building whose definition another copy (or the library) shares gives
   this copy its own `local.building_N`. **Save as set piece** on a building alone keeps it a building (family
   `building`, category My buildings), so the Build tool edits every copy placed from it.
-- A Room touching two buildings joins the first; a mirrored building is not edited by the Build tool (it says so).
+- A Room touching two buildings joins the first (since `wip/mapmaker-join`: it merges them all, section 11); a mirrored building is not edited by the Build tool (it says so).
 - **The bay inspector** is in the building's inspector: a tab per storey, the storey's bays as a plan (north up),
   and the picked bay's four sides, each a choice (wall, no wall / left open, an opening at the bay's middle). The
   Tile View stays for tiles until they leave the palette.
