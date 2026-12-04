@@ -72,6 +72,8 @@ Everything else keeps its place below these.
 ## Ready to land
 (`branch · green sha · run`; the next train takes them all in this order)
 
+- `wip/fixes-20261204c` · 2cb128876 · run 47375410280 (attempt 2: attempt 1 red only on e2e 8/16's listed flicker-check flake `flashing4` shelffade, also red on main's code; one re-run, green): fix batch 2026-12-04c (HANDOFF).
+
 (Landed today and earlier: see "Done (last week)".)
 
 ## Maps (rebuilds and map work, kept apart: owner, 2026-11-16)
