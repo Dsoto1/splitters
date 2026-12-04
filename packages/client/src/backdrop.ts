@@ -161,6 +161,11 @@ export class BackdropVisuals {
     for (const m of this.glowMats) m.emissiveColor.set(1 * k, 0.85 * k, 0.6 * k);
   }
 
+  /** The sky boxes drawn now, in drawing order (the picture, then one blended over it): game/skyEnvironment.ts copies them. */
+  skyBoxes(): readonly Mesh[] {
+    return this.skyParts.meshes;
+  }
+
   /** Day cycle: a sky picture, loaded once and kept. */
   private skyTexture(sky: SkyDefinition): Texture | null {
     if (!sky.file) return null;
