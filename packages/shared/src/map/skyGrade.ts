@@ -4,9 +4,9 @@ import type { SkyId } from './backdrop.ts';
 /**
  * The colour grade per sky (Look pass 1; docs/LOOK.md, "The grade per sky"): each sky tints the world's grade a little
  * (warm dusk, cold night, grey storm), on top of WORLD_GRADE (game/graphicsSettings.ts), through Babylon's colour curves
- * (no extra pass: a few uniforms, the same on WebGPU and WebGL2). A tint sits in the shadows and the highlights only
- * (split toning), so midtone paint keeps its hue and props stay recognisable (a cool tint over everything turned beige
- * walls grey, docs/LOOK.md "The grade"). With a time of day the grade blends between the keys' skies as the light does
+ * (no extra pass: a few uniforms, the same on WebGPU and WebGL2): a tint in the shadows, the midtones and the highlights,
+ * a little brightness back for what the tint takes, a change of saturation. Day skies stay neutral or nearly (a cool
+ * tint over everything by day turned beige walls grey, docs/LOOK.md "The grade"); the evening and night ones carry it. With a time of day the grade blends between the keys' skies as the light does
  * (`gradeAt`, by map/timeOfDay.ts's keys), so the day cycle carries it from day into a warm sunset and a cold night.
  *
  * (Its own module, which only the match and MapMaker import, so the menu's first bundle doesn't carry it.)
@@ -16,38 +16,41 @@ import type { SkyId } from './backdrop.ts';
 
 /**
  * A tint: a hue (degrees: 0 red, 60 yellow, 120 green, 180 cyan, 240 blue) at a strength (0-100, colour curves' density;
- * Babylon squares it and halves it, so 55 tints by about 15 %, 30 by about 5 %).
+ * Babylon squares it and halves it, so 70 tints by about 25 %, 55 by about 15 %, 30 by about 5 %).
  */
 export type GradeTint = readonly [hue: number, density: number];
 
 export interface SkyGrade {
   /** Added to the world grade's saturation (-100..100 scale; WORLD_GRADE is -12). */
   saturation: number;
-  /** The tint in the shadows and in the highlights. */
+  /** The colour curves' brightness (-100..100; Babylon squares it: 50 is about +12 %), making up for what a tint takes. */
+  exposure: number;
+  /** The tint in the shadows, the midtones and the highlights. */
   shadows: GradeTint;
+  midtones: GradeTint;
   highlights: GradeTint;
 }
 
 /** No grade of its own (a clear day: WORLD_GRADE as it is). */
-export const NEUTRAL_GRADE: SkyGrade = { saturation: 0, shadows: [0, 0], highlights: [0, 0] };
+export const NEUTRAL_GRADE: SkyGrade = { saturation: 0, exposure: 0, shadows: [0, 0], midtones: [0, 0], highlights: [0, 0] };
 
 /**
- * Each sky's grade. Small on purpose: day skies stay as they were (the world grade was tuned under them), the evening
- * skies warm the light and cool the shade, the night is cold and less saturated, the storm grey.
+ * Each sky's grade: day skies as they were or nearly (the world grade was tuned under them), the evening skies warm the
+ * light and cool the shade, the night cold and less saturated, the storm grey.
  */
 export const SKY_GRADES: Readonly<Record<string, SkyGrade>> = {
   clear: NEUTRAL_GRADE,
   cloudy: NEUTRAL_GRADE,
   plain: NEUTRAL_GRADE,
-  overcast: { saturation: -8, shadows: [210, 22], highlights: [0, 0] },
-  misty: { saturation: -4, shadows: [0, 0], highlights: [40, 22] },
-  snowy: { saturation: -8, shadows: [215, 24], highlights: [205, 20] },
-  sunrise: { saturation: 4, shadows: [225, 28], highlights: [38, 45] },
-  sunset: { saturation: 8, shadows: [245, 30], highlights: [30, 55] },
-  dusk: { saturation: -4, shadows: [235, 45], highlights: [18, 42] },
-  night: { saturation: -25, shadows: [225, 55], highlights: [215, 38] },
-  storm: { saturation: -32, shadows: [180, 30], highlights: [200, 24] },
-  space: { saturation: -6, shadows: [240, 26], highlights: [0, 0] },
+  overcast: { saturation: -8, exposure: 6, shadows: [210, 35], midtones: [210, 20], highlights: [0, 0] },
+  misty: { saturation: -4, exposure: 0, shadows: [0, 0], midtones: [40, 20], highlights: [40, 35] },
+  snowy: { saturation: -8, exposure: 6, shadows: [215, 35], midtones: [210, 25], highlights: [205, 25] },
+  sunrise: { saturation: 4, exposure: 10, shadows: [225, 30], midtones: [38, 40], highlights: [40, 50] },
+  sunset: { saturation: 6, exposure: 20, shadows: [245, 35], midtones: [32, 55], highlights: [38, 60] },
+  dusk: { saturation: -4, exposure: 30, shadows: [235, 60], midtones: [15, 42], highlights: [22, 50] },
+  night: { saturation: -25, exposure: 50, shadows: [225, 70], midtones: [220, 60], highlights: [215, 45] },
+  storm: { saturation: -35, exposure: 25, shadows: [185, 45], midtones: [195, 40], highlights: [200, 30] },
+  space: { saturation: -6, exposure: 6, shadows: [240, 35], midtones: [0, 0], highlights: [0, 0] },
 };
 
 /** A sky's grade (an unknown sky: neutral). */
@@ -69,7 +72,13 @@ export function mixTint(a: GradeTint, b: GradeTint, t: number): GradeTint {
 export function mixGrade(a: SkyGrade, b: SkyGrade, t: number): SkyGrade {
   if (t <= 0 || a === b) return a;
   if (t >= 1) return b;
-  return { saturation: a.saturation + (b.saturation - a.saturation) * t, shadows: mixTint(a.shadows, b.shadows, t), highlights: mixTint(a.highlights, b.highlights, t) };
+  return {
+    saturation: a.saturation + (b.saturation - a.saturation) * t,
+    exposure: a.exposure + (b.exposure - a.exposure) * t,
+    shadows: mixTint(a.shadows, b.shadows, t),
+    midtones: mixTint(a.midtones, b.midtones, t),
+    highlights: mixTint(a.highlights, b.highlights, t),
+  };
 }
 
 /**

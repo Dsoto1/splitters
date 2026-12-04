@@ -4,7 +4,8 @@ import { WORLD_GRADE } from './game/graphicsSettings.ts';
 
 /**
  * The sky's grade on the world's (shared map/skyGrade.ts; docs/LOOK.md, "The grade per sky"): its tints into the
- * colour curves' shadows and highlights and its saturation onto WORLD_GRADE's. Only a scene with the world grade (its
+ * colour curves' shadows, midtones and highlights, its brightness into their exposure and its saturation onto
+ * WORLD_GRADE's. Only a scene with the world grade (its
  * colour curves on: matches, MapMaker) takes it; the menu's scenes keep theirs. Colour curves' fields only mark the
  * curves to be worked out again at the next bind (no material is made dirty), so this may run every frame of a day
  * cycle. Night sight (dayCycleView.ts) has the curves' global hue and density: the two never touch the same field.
@@ -23,4 +24,7 @@ export function applySkyGrade(scene: Scene, grade: SkyGrade): void {
   if (c.shadowsDensity !== g.shadows[1]) c.shadowsDensity = g.shadows[1];
   if (c.highlightsHue !== g.highlights[0]) c.highlightsHue = g.highlights[0];
   if (c.highlightsDensity !== g.highlights[1]) c.highlightsDensity = g.highlights[1];
+  if (c.midtonesHue !== g.midtones[0]) c.midtonesHue = g.midtones[0];
+  if (c.midtonesDensity !== g.midtones[1]) c.midtonesDensity = g.midtones[1];
+  if (c.globalExposure !== g.exposure) c.globalExposure = g.exposure;
 }
