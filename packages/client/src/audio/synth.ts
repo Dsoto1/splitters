@@ -11,9 +11,9 @@
 
 export const SYNTH_RATE = 44100;
 
-export type SynthRecipe = 'pistol' | 'rifle' | 'smg' | 'shotgun' | 'sniper' | 'launcher' | 'plasma' | 'swing' | 'dryfire' | 'flame' | 'beep' | 'alarm' | 'laser' | 'railgun' | 'arc' | 'bubble' | 'splat' | 'disc' | 'nail' | 'vortex' | 'freeze' | 'flamelet' | 'hitmark' | 'hum' | 'hithead' | 'hitarmor' | 'killconfirm' | 'splash' | 'crack' | 'engine' | 'rain' | 'wind' | 'heartbeat';
+export type SynthRecipe = 'pistol' | 'rifle' | 'smg' | 'shotgun' | 'sniper' | 'launcher' | 'plasma' | 'swing' | 'dryfire' | 'flame' | 'beep' | 'alarm' | 'laser' | 'railgun' | 'arc' | 'bubble' | 'splat' | 'disc' | 'nail' | 'vortex' | 'freeze' | 'flamelet' | 'hitmark' | 'hum' | 'hithead' | 'hitarmor' | 'killconfirm' | 'splash' | 'crack' | 'engine' | 'rain' | 'wind' | 'heartbeat' | 'servo' | 'purr' | 'eyehum';
 
-export const SYNTH_RECIPES: readonly SynthRecipe[] = ['pistol', 'rifle', 'smg', 'shotgun', 'sniper', 'launcher', 'plasma', 'swing', 'dryfire', 'flame', 'beep', 'alarm', 'laser', 'railgun', 'arc', 'bubble', 'splat', 'disc', 'nail', 'vortex', 'freeze', 'flamelet', 'hitmark', 'hum', 'hithead', 'hitarmor', 'killconfirm', 'splash', 'crack', 'engine', 'rain', 'wind', 'heartbeat'];
+export const SYNTH_RECIPES: readonly SynthRecipe[] = ['pistol', 'rifle', 'smg', 'shotgun', 'sniper', 'launcher', 'plasma', 'swing', 'dryfire', 'flame', 'beep', 'alarm', 'laser', 'railgun', 'arc', 'bubble', 'splat', 'disc', 'nail', 'vortex', 'freeze', 'flamelet', 'hitmark', 'hum', 'hithead', 'hitarmor', 'killconfirm', 'splash', 'crack', 'engine', 'rain', 'wind', 'heartbeat', 'servo', 'purr', 'eyehum'];
 
 /** Small seeded PRNG (mulberry32) returning [-1, 1). */
 function noiseSource(seed: number): () => number {
@@ -593,6 +593,47 @@ function renderFlamelet(seed: number): Float32Array<ArrayBuffer> {
   return render(0.16, seed, (t, u, rnd) => lp.run(rnd()) * 3 * Math.min(1, t / 0.02) * (1 - u));
 }
 
+/**
+ * Night sight's cue (game/nightSightCue.ts), a quiet eye sound by the character's type. Servo: a robot's eye focusing,
+ * a small motor whirring up and settling, with a couple of soft gear ticks.
+ */
+function renderServo(seed: number): Float32Array<ArrayBuffer> {
+  const o = osc();
+  const o2 = osc();
+  const bp = new Biquad('bandpass').set(2400, 4);
+  return render(0.55, seed, (t, u, rnd) => {
+    const f = 520 + 380 * Math.sin(Math.PI * Math.min(1, u * 1.4));
+    const motor = Math.tanh(o(f) * 1.6) * 0.35 + o2(f * 2.01) * 0.12;
+    const tick = (Math.abs(t - 0.08) < 0.004 || Math.abs(t - 0.42) < 0.004 ? 1 : 0) * bp.run(rnd()) * 1.2;
+    return (motor + tick) * Math.sin(Math.PI * u) ** 0.7;
+  });
+}
+
+/** Purr: a cat's soft purr (low noise pulsing about 25 times a second), ending in a short rising chirp. */
+function renderPurr(seed: number): Float32Array<ArrayBuffer> {
+  const lp = new Biquad('lowpass').set(380, 0.9);
+  const chirp = osc();
+  return render(0.8, seed, (t, u, rnd) => {
+    const purr = lp.run(rnd()) * 2.6 * (0.55 + 0.45 * Math.sin(2 * Math.PI * 25 * t)) * (u < 0.7 ? Math.sin((Math.PI * u) / 0.7) ** 0.5 : 0);
+    const c = u >= 0.72 ? (u - 0.72) / 0.28 : -1;
+    const ch = c >= 0 ? chirp(900 + 900 * c) * Math.sin(Math.PI * c) * 0.45 : 0;
+    return purr + ch;
+  });
+}
+
+/** Eye hum: an alien's eyes adjusting, two close tones beating slowly and gliding up a little, soft at both ends. */
+function renderEyeHum(seed: number): Float32Array<ArrayBuffer> {
+  const a = osc();
+  const b = osc();
+  const c = osc();
+  let shift: number | null = null;
+  return render(0.9, seed, (t, u, rnd) => {
+    shift ??= 1 + rnd() * 0.04;
+    const f = (300 + 120 * u) * shift;
+    return (a(f) * 0.5 + b(f * 1.012) * 0.4 + c(f * 2.5 + 6 * Math.sin(t * 30)) * 0.12) * Math.sin(Math.PI * u) ** 1.2;
+  });
+}
+
 /** Soft-clip, normalise to a fixed peak and fade the last few ms to avoid a pop. */
 function finish(buf: Float32Array<ArrayBuffer>): Float32Array<ArrayBuffer> {
   let peak = 0;
@@ -675,5 +716,11 @@ export function synthesize(recipe: SynthRecipe, variant: number): Float32Array<A
       return renderRain(seed);
     case 'wind':
       return renderWind(seed);
+    case 'servo':
+      return renderServo(seed);
+    case 'purr':
+      return renderPurr(seed);
+    case 'eyehum':
+      return renderEyeHum(seed);
   }
 }

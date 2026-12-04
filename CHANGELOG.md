@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- **You notice night sight now:** playing a robot, alien or cat, your eyes adjust at dusk and dawn with a soft green-blue edge and a quiet whirr, purr or hum, and a small eye by your health fills as night sight comes on.
 - **Every weapon now turns up in a themed weapon set:** Military gains the ten newer real-world guns (Covert and Duty Pistol, Scorpion Evo, Micro Uzi, P90, APC9, Jungle Carbine, M1 Garand, Squad Rifle, HEAT RPG) and the Riot Shield; Medieval the Gladius and the Gladiator and Zulu Shields; Chaos the Flamethrower and Heart Taser.
 - **A shield beside a sword or spear looks right in first person:** its face points out and you see its plain inside with your hand on the grip, your sword hand closes in a fist round the handle, and the shield tucks down out of the way while you swing so the blade passes in front of it.
 - **No more lag at dusk and dawn for characters that see in the dark.** Playing a robot, alien or cat, every frame of each dusk and dawn of the day cycle took about a third of a second (around 4 fps) while night sight eased in or out, on St. Jasper's most; it now costs nothing.
