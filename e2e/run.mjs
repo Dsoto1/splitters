@@ -8678,7 +8678,7 @@ async function setpiecesFlow(browser) {
   const pond = await page.evaluate(() => {
     const v = window.__cs.view;
     v.scenario.liquids.fx.shot({ x: 0, y: 4, z: -3 }, { x: 0, y: -2, z: 3 });
-    return { quality: v.scenario.liquids.quality, shaded: v.scenario.liquids.surfaces().length, mirror: v.scenario.liquids.mirrored, fx: v.scenario.liquids.fx.active, targets: v.scene.customRenderTargets.length };
+    return { quality: v.scenario.liquids.quality, shaded: v.scenario.liquids.surfaces().length, mirror: v.scenario.liquids.mirrored, fx: v.scenario.liquids.fx.active, targets: v.scene.customRenderTargets.filter((t) => t.name !== 'skyEnvironment').length };
   });
   check(pond.quality !== 'low' || (pond.shaded === 0 && !pond.mirror && pond.targets === 0), `low graphics keep the plain water and no render target (${JSON.stringify(pond)})`);
   check(pond.fx > 0, `a shot across the pond splashes (${pond.fx} rings and drops)`);
@@ -9781,9 +9781,14 @@ async function glassChecks(browser) {
   check(drawn.panes >= 5 && drawn.meshes <= 3, `the range's glass is instanced (${drawn.panes} panes in ${drawn.meshes} meshes)`);
   const tank = await page.evaluate(() => {
     const l = window.__cs.view.scenario.liquids;
-    return { quality: l.quality, water: l.surfaces().filter((m) => m.material.name.startsWith('liquid_water')).length, mirror: l.mirrored, targets: window.__cs.view.scene.customRenderTargets.length };
+    // The sky reflections' cube (game/skyEnvironment.ts, Medium and High) is not counted: it is drawn once, then only
+    // when the sky changes (refresh rate 0, Babylon's "render once"), never every frame. The count is about the
+    // water's mirror, a render target drawn every frame; `skyOnce` holds the cube to its rate.
+    const all = window.__cs.view.scene.customRenderTargets;
+    const sky = all.filter((t) => t.name === 'skyEnvironment');
+    return { quality: l.quality, water: l.surfaces().filter((m) => m.material.name.startsWith('liquid_water')).length, mirror: l.mirrored, targets: all.length - sky.length, skyOnce: sky.every((t) => t.refreshRate === 0) };
   });
-  check(tank.quality === 'medium' && tank.water === 1 && !tank.mirror && tank.targets === 0, `on medium the tank's water has the water shader and no render target (${JSON.stringify(tank)})`);
+  check(tank.quality === 'medium' && tank.water === 1 && !tank.mirror && tank.targets === 0 && tank.skyOnce, `on medium the tank's water has the water shader and no per-frame render target (${JSON.stringify(tank)})`);
   // Stand 4 m in front of a panel (x 15, z of panel i) and fire `n` times at it (or until `done` holds).
   const fireAt = async (z, n, done = () => false) => {
     await page.evaluate((z) => {
