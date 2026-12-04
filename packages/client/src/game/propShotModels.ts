@@ -2,14 +2,32 @@ import type { AssetContainer } from '@babylonjs/core/assetContainer';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import { offerPropMesh } from './propShotMeshes.ts';
+import type { ModelLibrary } from '../content/models.ts';
 
 /**
- * A prop or kit model the renderer just loaded (content/models.ts setModelLoadedHook; `path` relative to the public
- * folder): its level-0 triangles in its frame as drawn (Babylon's import mirrors glTF, as the game draws it; the
- * lighter levels already taken out), for bullets' shot shapes (game/propShotMeshes.ts). The match installs it
- * (session.ts), so the menu's bundle carries none of this.
+ * Bullets' shot shapes take each prop and kit model the match's renderer loads, from that load (no fetch of their
+ * own): the session taps its ModelLibrary's `load` here, so the menu's bundle carries none of this. The model is
+ * offered once its load is done (its lighter levels already taken out by takeLods), before any copy is made of it.
  */
-export function offerPropModel(path: string, container: AssetContainer): void {
+export function tapPropModels(models: ModelLibrary): void {
+  const load = models.load.bind(models);
+  const seen = new Set<string>();
+  models.load = (path: string, soon = false) => {
+    const p = load(path, soon);
+    if (!seen.has(path) && /^(props|kit)\//.test(path)) {
+      seen.add(path);
+      // (A failed load is forgotten, as ModelLibrary forgets it: the next ask's load is tapped again.)
+      p.then((c) => offerPropModel(path, c), () => seen.delete(path));
+    }
+    return p;
+  };
+}
+
+/**
+ * A prop or kit model the renderer loaded (`path` relative to the public folder): its level-0 triangles in its frame
+ * as drawn (Babylon's import mirrors glTF, as the game draws it), for bullets' shot shapes (game/propShotMeshes.ts).
+ */
+function offerPropModel(path: string, container: AssetContainer): void {
   if (!/^(props|kit)\//.test(path)) return;
   const positions: number[] = [];
   const indices: number[] = [];

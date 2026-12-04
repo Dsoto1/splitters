@@ -27,14 +27,15 @@ tick and about 50 MB of host memory.
   prop's box counts as struck there, so a prop too thick to probe through stays solid as before.
 - Who builds them: the dedicated server and the bench read the files from `packages/client/dist` or `public`
   (`packages/server/src/propMeshes.ts`) as the match is made (about 0.2 s on St. Jasper's). In the browser nothing is
-  fetched and nothing waits: ModelLibrary hands each prop and kit model it loads for drawing (level 0, as drawn) to
-  `game/propShotMeshes.ts`; the host's match (in its worker, by a `propshape` message from LocalTransport; or on the
+  fetched and nothing waits: the match session taps its ModelLibrary's loads (`game/propShotModels.ts`) and hands each
+  prop and kit model it loads for drawing (level 0, as drawn) to `game/propShotMeshes.ts`; the host's match (in its worker, by a `propshape` message from LocalTransport; or on the
   page) and your shots' prediction add each model's shape as it arrives (`PhysicsWorld.refreshPropShots`), boxes until
   then. A model that never loads stays a box. On the page both switch in the same call; with the match in its worker
   the host switches a few milliseconds after your prediction, and the host's impact events place the marks either way.
   (The first build fetched the files before the match started: the `ipad` flow's deliberately broken first request
   went to that fetch instead of the renderer, and MapMaker's Test was ready 10.4 s on CI, over its 10 s gate. Now the
-  `ipad` flow passes and Test is ready in 4.6 s here, `pnpm perf:mapmaker` on St. Jasper's.)
+  `ipad` flow passes and Test is ready in 4.6 s here, `pnpm perf:mapmaker` on St. Jasper's. The second build hooked `content/models.ts`, which the menu loads, and pulled
+  the physics onto the menu bundle; now `content/models.ts` is untouched and the menu bundle is 809.9 kB gzip, as on main.)
 - "Lag-compensated" shots: props never move, so rewinding (players only) is unaffected; `raycastHitPast` (the round
   going on through an open vehicle's hull) tests props by shape like the rest.
 

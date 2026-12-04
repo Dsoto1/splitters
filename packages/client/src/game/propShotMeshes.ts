@@ -3,7 +3,7 @@ import { PropShotShapes, propShotFiles, type MapDocument, type PhysicsWorld, typ
 /**
  * Bullets' shot shapes in the browser (shared sim/propShotShapes.ts), from the models the renderer has already loaded:
  * no file is fetched for them, and nothing waits for them. ModelLibrary hands every prop and kit model it loads here
- * (game/propShotModels.ts `offerPropModel`, hooked into content/models.ts by the session, → `offerPropMesh`, level of detail 0, in the model's frame as drawn; a match in its
+ * (game/propShotModels.ts: the session taps the match's ModelLibrary, → `offerPropMesh`, level of detail 0, in the model's frame as drawn; a match in its
  * worker gets them by message, LocalTransport); each physics world attached to a map
  * (`attachPropShots`: the browser host's match, and your shots' prediction) adds a model's shape as it arrives and
  * tests that model's props by it from then on. Until then, and for a model that never loads, its props are boxes.

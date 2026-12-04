@@ -74,8 +74,6 @@ export class ModelLibrary {
         // The scene went while the file loaded: free it now (sceneGone.ts) and make nothing more in that scene.
         if (this.scene.isDisposed) return freeIfSceneGone(this.scene)(c);
         this.lods.set(path, takeLods(c));
-        // Bullets' shot shapes take a prop's level-0 triangles from this load (game/propShotModels.ts), no fetch of their own.
-        modelLoadedHook?.(path, c);
         // Kit props carry their surfaces (tools/content/surfaces.mjs; the generated kit families, tools/content/kitprops.mjs,
         // the same material extras): shared detail maps on their materials.
         if (path.startsWith('props/') || path.startsWith('kit/')) applyPropSurfaces(c, this.scene);
@@ -585,14 +583,4 @@ export function atlasKind(mat: Material): string | null {
   const e = mat.emissiveColor;
   const { atlas: _atlas, ...rest } = extras ?? {};
   return `kind:${mat.name}|${mat.alpha}|${mat.metallic}|${mat.roughness}|${e.r},${e.g},${e.b}|${mat.backFaceCulling}|${mat.transparencyMode}|${JSON.stringify(rest)}`;
-}
-
-let modelLoadedHook: ((path: string, container: AssetContainer) => void) | null = null;
-
-/**
- * Who sees each model as it loads, after its lighter levels were taken out (bullets' shot shapes: the match installs
- * game/propShotModels.ts when it starts). A slot with no imports, so the menu's bundle carries none of it.
- */
-export function setModelLoadedHook(hook: typeof modelLoadedHook): void {
-  modelLoadedHook = hook;
 }
