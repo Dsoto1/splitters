@@ -185,7 +185,8 @@ import { DayCycleView, dayCycleChange, type DayCycleParts } from './dayCycleView
 
 import { LoadOrder, useLoadOrder } from '../content/loadOrder.ts';
 import { bodyDrawable, contextLossCount, contextLossLine, noteBodiesBack, noteContextLost, noteContextRestored } from './contextLosses.ts';
-import { CharacterLibrary, characterLodZoom, setCharacterLodCrowd, setCharacterLodZoom, type CharacterInstance } from '../content/characters.ts';
+import { CharacterLibrary, setCharacterLodCrowd, setInstanceWrap, setCharacterLodZoom, type CharacterInstance } from '../content/characters.ts';
+import { freshMaterials } from '../content/freshMaterials.ts';
 import { CHARACTER_TEXTURE_FAR, CharacterTextures, type BodyView } from '../content/characterTextures.ts';
 import { CharacterAnimator, useShieldArm3p, type OneShot } from './characterAnimator.ts';
 import { seatDrawnYaw } from './riderPlacement.ts';
@@ -802,6 +803,8 @@ export class GameView {
     this.scenario = new ScenarioVisuals(this.scene);
     this.zoneVisuals = new ZoneVisuals(this.scene);
     this.characters = new CharacterLibrary(this.scene, { atlas: true });
+    // A body's fresh materials skip Babylon's scene-wide dirty walk (content/freshMaterials.ts; `?perfoff=freshmats`).
+    setInstanceWrap(freshMaterials);
     // Characters' maps at 1024 but your own body's and the near ones' (characterTextures.ts; `?perfoff=chartex`: all at full size).
     this.charTextures = perfOn('chartex') ? new CharacterTextures(this.scene, () => {
       const cap = currentCap();
@@ -2237,7 +2240,8 @@ export class GameView {
     } else poseCamera(this.camera, yaw, pitch, roll);
     this.camera.fov = fov;
     // Through a scope characters keep their full detail as far as they look as big as at the switch distance unzoomed.
-    setCharacterLodZoom(Math.tan(DEFAULT_FOV / 2) / Math.tan(fov / 2));
+    this.lodZoom = Math.tan(DEFAULT_FOV / 2) / Math.tan(fov / 2);
+    setCharacterLodZoom(this.lodZoom);
     this.foliage.update(this.camera.position);
     this.environment?.update(this.camera.position);
     this.updateUnderwater();
@@ -3604,6 +3608,8 @@ export class GameView {
   /** Characters' maps by distance (content/characterTextures.ts): the bodies handed to it, reused frame to frame. */
   private readonly charTexBodies: BodyView[] = [];
   private charTexFrame = 0;
+  /** How much the view magnifies now (1 unzoomed), as given to setCharacterLodZoom. */
+  private lodZoom = 1;
 
   /** Every few frames: your own body and the near ones get their sharp maps, the far ones 1024 (characterTextures.ts). */
   private sharpenNear(localSlot: number): void {
@@ -3622,7 +3628,7 @@ export class GameView {
       n++;
     }
     list.length = n;
-    t.update(list, eye, characterLodZoom(), this.scene.getEngine().getRenderHeight());
+    t.update(list, eye, this.lodZoom, this.scene.getEngine().getRenderHeight());
   }
 
   /** The pose check (poseCheck.ts): this match's watcher and when it last looked. */
