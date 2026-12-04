@@ -18,6 +18,7 @@ import { castSmall } from './shadowFlags.ts';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import { LOOT_OUTLINE } from './lootGlow.ts';
 import type { PickupBatch } from './pickupBatch.ts';
+import { scaleWeaponModel } from './weaponScale.ts';
 
 /** The small health pickup's model: the medkit (it falls back to the boxes-in-code case when it can't load). */
 const HEALTH_MODEL = 'guns/medkit.glb';
@@ -166,6 +167,8 @@ export function createPickupVisual(scene: Scene, models: ModelLibrary, itemId: s
       if (lying) model.rotation.z = Math.PI / 2;
       // Waiting on the map, drawn bigger so it reads at a distance (dropped ones lie at their own size).
       else model.scaling.setAll(pickupGunScale(length, room));
+      // At its drawn size in a hand (view.modelScale / modelScale3p: a shield grown with its hit shape, the Spear's shaft thinned).
+      scaleWeaponModel(model, getWeapon(fx.weapon));
     });
     if (lying) part(CreateCylinder(`${name}_ring`, { diameter: 0.6, height: 0.02, tessellation: 20 }, scene), mat(scene, '#ffb03b', 0.5)).position.y = -DROP_LIE_HEIGHT + 0.01;
     else part(CreateCylinder(`${name}_ring`, { diameter: 0.9, height: 0.03, tessellation: 24 }, scene), mat(scene, '#ffb03b', 0.5)).position.y = -0.5;

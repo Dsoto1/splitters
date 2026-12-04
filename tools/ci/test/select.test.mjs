@@ -214,7 +214,7 @@ describe('change-based selection', () => {
   });
 
   it('the editor, the map\'s boxes and their drawing get MapMaker\'s times check (pnpm perf:mapmaker); docs and the game alone do not', () => {
-    for (const p of ['packages/client/src/editor/editorView.ts', 'packages/shared/src/editor/building.ts', 'packages/shared/src/map/geometry.ts', 'packages/client/src/mapMeshes.ts', 'tools/perf/mapmaker-times.mjs']) expect(sel(p).mapmaker, p).toBe(true);
+    for (const p of ['packages/client/src/editor/editorView.ts', 'packages/shared/src/editor/building.ts', 'packages/shared/src/map/geometry.ts', 'packages/client/src/mapMeshes.ts', 'tools/perf/mapmaker-times.mjs', 'tools/perf/runnerSpeed.mjs']) expect(sel(p).mapmaker, p).toBe(true);
     for (const p of ['docs/MAPMAKER_BUILD_TOOL.md', 'packages/client/src/game/view.ts', 'packages/client/src/game/perfRecorder.ts']) expect(sel(p).mapmaker, p).toBe(false);
     expect(sel('package.json').mapmaker).toBe(true);
     expect(sel('packages/client/src/editor/palette.ts')).toMatchObject({ perf: false, mapmaker: true, docsOnly: false });

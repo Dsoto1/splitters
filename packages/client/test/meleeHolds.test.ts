@@ -5,11 +5,17 @@
  * The poses on real bodies are checked in pictures (docs/pictures/melee-holds-*.jpg).
  */
 import { readFileSync } from 'node:fs';
+import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
+import { Scene } from '@babylonjs/core/scene';
+import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
+import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder';
 import { describe, expect, it } from 'vitest';
-import { Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
+import { Matrix, Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { CORE_LOOKS, CORE_WEAPONS, type WeaponDefinition } from '@tiletrigger/shared';
 import { thematicLoadout } from '@tiletrigger/shared/characterLoadouts';
-import { BLADE_GUARD_3P, BLADE_READY_3P, FREE_ARM_3P, SPEAR_GUARD_3P, SPEAR_SHIELD_3P, guardPlace, type MeleeGuard } from '../src/game/shieldArm3p.ts';
+import { BLADE_GUARD_3P, BLADE_READY_3P, FREE_ARM_3P, SHIELD_ARM_3P, SPEAR_GUARD_3P, SPEAR_SHIELD_3P, guardPlace, type MeleeGuard } from '../src/game/shieldArm3p.ts';
+import { gunAxes } from '../src/game/characterAnimator.ts';
+import { meleeFist } from '../src/game/meleeFist.ts';
 import { firstPersonHold, isLongMelee } from '../src/game/meleeView.ts';
 
 const root = new URL('../../../', import.meta.url);
@@ -55,21 +61,79 @@ describe('melee guards in third person and Character Select', () => {
       expect(hand.z).toBeGreaterThan(0.1);
       expect(hand.z).toBeLessThan(0.4);
       expect(hand.x).toBeGreaterThanOrEqual(0);
-      // The blade up (more than 40 degrees above level) and in across the body.
+      // The blade up (more than 40 degrees above level), in across the body or straight up, never out.
       expect(Math.asin(along.y)).toBeGreaterThan(0.7);
-      expect(along.x).toBeLessThan(0);
+      expect(along.x).toBeLessThanOrEqual(1e-9);
       // Not pointed along the aim (a gun's hold): well off the forward line.
       expect(along.z).toBeLessThan(0.7);
     }
   });
 
-  it('hold the spear low, the point forward and a little up', () => {
-    for (const g of [SPEAR_GUARD_3P, SPEAR_SHIELD_3P]) {
+  it('beside a shield, the sword stands up with the elbow bent, its edge to the front and the hand outside the handle (owner, 2026-12-04)', () => {
+    const { hand, along } = place(BLADE_GUARD_3P);
+    // The hand at the waist and forward: about a right angle at the elbow, not hanging (down at most 0.6 of the reach).
+    expect(BLADE_GUARD_3P.down).toBeLessThanOrEqual(0.6);
+    expect(hand.z).toBeGreaterThan(0.25);
+    // More upright than before (0.85 rad): over 65 degrees above level, a little forward, not across the body.
+    expect(Math.asin(along.y)).toBeGreaterThan(1.1);
+    expect(along.z).toBeGreaterThan(0);
+    expect(Math.abs(along.x)).toBeLessThan(0.05);
+    // Its edge (the model's x, the blade's width) to the front and back, its flat to the sides; the hand's side of the
+    // handle (meleeFist: the model's +y for an edge along x) outward, so the palm faces in, the wrist straight.
+    const { rot } = guardPlace(BLADE_GUARD_3P, Vector3.Zero(), Quaternion.Identity(), 0.6, { y: false });
+    const edge = new Vector3(1, 0, 0).applyRotationQuaternion(rot);
+    const handSide = new Vector3(0, 1, 0).applyRotationQuaternion(rot);
+    expect(Math.abs(edge.z)).toBeGreaterThan(0.9);
+    expect(Math.abs(edge.x)).toBeLessThan(0.1);
+    expect(handSide.x).toBeGreaterThan(0.9);
+    // The blade's direction is the same turned or not (a turn about its length).
+    expect(new Vector3(0, 0, 1).applyRotationQuaternion(rot).subtract(along).length()).toBeLessThan(1e-6);
+    // The third-person hand closes as a fist round a one-handed handle (meleeFist), as in first person.
+    // Which way the edge runs, measured in the blade's own frame however the hand has turned and scaled it.
+    const scene = new Scene(new NullEngine());
+    for (const [w, h, edgeY] of [[0.06, 0.008, false], [0.008, 0.2, true]] as const) {
+      const hand = new TransformNode('hand', scene);
+      hand.rotation.set(0.7, -1.2, 0.4);
+      hand.position.set(1, 2, 3);
+      const weapon = new TransformNode('w', scene);
+      weapon.parent = hand;
+      weapon.rotationQuaternion = Quaternion.RotationYawPitchRoll(0.3, 1.1, Math.PI / 2);
+      weapon.scaling.set(1.2, 1.2, 1.2);
+      const blade = CreateBox('blade', { width: w, height: h, depth: 0.7 }, scene);
+      blade.parent = weapon;
+      expect(SHIELD_ARM_3P.edgeY(weapon)).toBe(edgeY);
+    }
+    scene.getEngine().dispose();
+    // (The fist comes from the holds' module, loaded on demand: kept out of the menu's first JS, docs/LOADING.md.)
+    const holds = readFileSync(new URL('packages/client/src/game/shieldArm3p.ts', root), 'utf8');
+    expect(holds).toMatch(/const f = this\.fist\(m, edgeY\);\n\s*turnHand\(/);
+    expect(readFileSync(new URL('packages/client/src/game/characterAnimator.ts', root), 'utf8')).toMatch(/shieldArm3p\.melee\(/);
+    const m = Matrix.Compose(Vector3.One(), rot, Vector3.Zero());
+    for (const edgeY of [false, true]) {
+      const f = SHIELD_ARM_3P.fist(m, edgeY);
+      const want = meleeFist(gunAxes(m), edgeY ? { edge: 'y' } : {});
+      for (const k of ['fingers', 'palm', 'thumb'] as const) expect(f[k].subtract(want[k]).length()).toBeLessThan(1e-9);
+    }
+  });
+
+  it('hold the spear low, the point forward and a little up; beside a shield, upright in the right hand', () => {
+    for (const g of [SPEAR_GUARD_3P]) {
       const { hand, along } = place(g);
       expect(hand.y).toBeLessThan(-0.35);
       expect(along.z).toBeGreaterThan(0.85);
       expect(along.y).toBeGreaterThan(0.05);
       expect(along.y).toBeLessThan(0.35);
+    }
+    // (Owner, 2026-12-04: level at the hip beside a shield it floated across the shield, and from the front read as a
+    // stub.) The hand at the right side, below the shoulder; the shaft nearly upright, the point up and a little forward,
+    // not across the body toward the shield.
+    {
+      const { hand, along } = place(SPEAR_SHIELD_3P);
+      expect(hand.y).toBeLessThan(-0.3);
+      expect(hand.x).toBeGreaterThan(0.08);
+      expect(Math.asin(along.y)).toBeGreaterThan(1.15);
+      expect(along.z).toBeGreaterThan(0);
+      expect(along.x).toBeGreaterThanOrEqual(-0.01);
     }
     // Two-handed: the front hand ahead of the rear one on the shaft (the hold's support point).
     const spear = CORE_WEAPONS['core.spear']!;

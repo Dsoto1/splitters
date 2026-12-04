@@ -105,12 +105,12 @@ describe('shield health in the weapon files (content/weapons, guard.health)', ()
 describe('a bit larger, the guard arc unchanged', () => {
   const { box } = lookHitbox(undefined);
   const stand = shapesFor(box, 0);
-  it('the riot shield covers the body to the knees; the gladiator and Zulu shields are 15-20 % bigger than before', () => {
+  it('the riot shield covers the body to the knees; the gladiator shield is 15-20 % bigger than before', () => {
     const riot = shieldShape(getWeapon('core.riot_shield'), false, stand)!;
     // Its bottom edge at the knees (a standard body's knees are about half a metre up), its top by the head.
     expect(riot.y - riot.hh).toBeLessThan(0.62);
     expect(riot.y + riot.hh).toBeGreaterThan(1.6);
-    const before: Record<string, [number, number]> = { 'core.gladiator_shield': [0.62, 0.62], 'core.zulu_shield': [0.37, 1.05] };
+    const before: Record<string, [number, number]> = { 'core.gladiator_shield': [0.62, 0.62] };
     for (const [id, [w, h]] of Object.entries(before)) {
       const s = getWeapon(id).guard!.size;
       const k = (s[0] * s[1]) / (w * h);
@@ -121,6 +121,24 @@ describe('a bit larger, the guard arc unchanged', () => {
       const m = getWeapon(id).view.modelScale!;
       expect(m[0], id).toBeCloseTo(s[0] / w, 1);
     }
+  });
+
+  it('the Zulu shield is a real isihlangu (owner, 2026-12-04): about 1.45 x 0.55 m, to the chin from the knee, drawn as its hit shape', () => {
+    const def = getWeapon('core.zulu_shield');
+    const [w, h] = def.guard!.size;
+    expect(h).toBeGreaterThanOrEqual(1.4);
+    expect(h).toBeLessThanOrEqual(1.5);
+    expect(w).toBeGreaterThanOrEqual(0.5);
+    expect(w).toBeLessThanOrEqual(0.6);
+    // The model as built (0.375 x 1.05 m, content/guns.json's Zulu Ishlangu) drawn at the hit shape's size, each way.
+    const m = def.view.modelScale!;
+    expect(0.375 * m[0]).toBeCloseTo(w, 1);
+    expect(1.05 * m[1]).toBeCloseTo(h, 1);
+    // Carried, its top by the chin and its foot below the knees of a standard body.
+    const zulu = shieldShape(def, false, stand)!;
+    expect(zulu.y + zulu.hh).toBeGreaterThan(1.45);
+    expect(zulu.y - zulu.hh).toBeLessThan(0.55);
+    expect(def.guard!.arc).toBe(120);
   });
 
   it('the guard arc is still 120 degrees (60 off square) for every shield', () => {

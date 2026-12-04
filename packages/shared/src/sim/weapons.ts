@@ -302,6 +302,12 @@ export interface WeaponPresentation {
    * with its `guard.size` (docs/GUNPLAY_SPEC.md, "Shields wear down and break": larger, 2026-12-04).
    */
   modelScale?: [number, number, number];
+  /**
+   * The model drawn this much bigger or smaller everywhere but first person (third person, Character Select, a pickup,
+   * a thrown one), on top of `modelScale`: the Spear's Meshy model is a thick ceremonial piece, its shaft thinned to a
+   * real spear's in others' hands while your own first-person spear stays as it was tuned (2026-12-04).
+   */
+  modelScale3p?: [number, number, number];
   /** Tracer colour. */
   tracer: string;
   /** Vertical FOV while aiming (radians); absent = no zoom. */

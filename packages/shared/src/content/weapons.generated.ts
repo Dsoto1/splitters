@@ -1772,7 +1772,7 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
   },
   // description: Poke with it at long reach, or throw it for a one-hit kill and go pick it up.
   // design: Two ways to use it (owner, 2026-11-18): fire pokes (60, a long 2.9 m reach, two to a body) and you keep the spear; right mouse throws it, one hit kills, and it sticks where it lands until someone picks it up, back into their hands ready to poke or throw. With no spear in hand there is nothing to poke with.
-  // model: The owner's Mesoamerican Obsidian Spear (Meshy, owned; content/guns.json, 2026-11-28): 2 m long and centred, held copies a 40,000-triangle cut, held a third of the way back on the plain shaft and thrown and stuck as the same model; the boxes-in-code spear (same length and grip) as the fallback.
+  // model: The owner's Mesoamerican Obsidian Spear (Meshy, owned; content/guns.json, 2026-11-28): 2 m long and centred, held copies a 40,000-triangle cut, held a third of the way back on the plain shaft and thrown and stuck as the same model; the boxes-in-code spear (same length and grip) as the fallback. Its shaft is 6.5 cm thick as built: everywhere but first person (in a hand, Character Select, a pickup, thrown) it is drawn 0.45 as thick and 0.95 as long (`modelScale3p`: 1.9 m, a 3 cm shaft; owner 2026-12-04: "far too large"), first person as tuned.
   'core.spear': {
     id: 'core.spear',
     displayName: 'Spear',
@@ -1818,6 +1818,7 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
       held: { medium: 'guns/obsidian_spear.medium.glb', high: 'guns/obsidian_spear.high.glb' },
       fallback: 'procedural/spear',
       viewOffset: [0.28, -0.24, 0.65],
+      modelScale3p: [0.45, 0.45, 0.95],
       tracer: '#c8a46a',
       sound: 'weapon.swing.3',
       hold: { style: 'melee', grip: [0, 0, -0.35], support: [0, 0, 0.07] },
@@ -2938,8 +2939,8 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     },
   },
   // description: A tall cowhide war shield: light, it turns blows from the front and lets you keep moving.
-  // design: A tall narrow cowhide shield, 0.43 × 1.23 m, as a hit shape on the left arm: what meets its face, or a blast in front of it, loses 65 % (the least of the shields; side and behind get through); 250 health, worn by what it stops, it breaks at none. A bash for 25 that shoves (7 m/s); you move nearly at full speed (0.95). Pairs with the Spear (which keeps its throw on the second trigger, so the shield stays at the side).
-  // model: The Meshy community Zulu Ishlangu Shield (CC0; owner's Drive, 2026-11-28), 1.05 m tall; the knife is the fallback.
+  // design: A tall cowhide isihlangu, 0.55 × 1.45 m (its foot on the ground, it reaches the chin; owner 2026-12-04), as a hit shape on the left arm: what meets its face, or a blast in front of it, loses 65 % (the least of the shields; side and behind get through); 250 health, worn by what it stops, it breaks at none. A bash for 25 that shoves (7 m/s); you move nearly at full speed (0.95). Pairs with the Spear (which keeps its throw on the second trigger, so the shield stays at the side).
+  // model: The Meshy community Zulu Ishlangu Shield (CC0; owner's Drive, 2026-11-28), 1.05 × 0.375 m as built, drawn 1.45 × 0.55 m (`modelScale`); the knife is the fallback.
   'core.zulu_shield': {
     id: 'core.zulu_shield',
     displayName: 'Zulu Shield',
@@ -2956,7 +2957,7 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
     reloadTicks: 0,
     raiseTicks: 16,
     knockback: 7,
-    guard: { block: 0.65, arc: 120, size: [0.43, 1.23], health: 250, blast: 2 },
+    guard: { block: 0.65, arc: 120, size: [0.55, 1.45], health: 250, blast: 2 },
     offhand: true,
     handling: { move: 0.95 },
     botDesirability: 0.3,
@@ -2968,7 +2969,7 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
       held: { medium: 'guns/zulu_shield.medium.glb', high: 'guns/zulu_shield.high.glb' },
       fallback: 'weapons/knife.glb',
       viewOffset: [0.56, -0.56, 0.72],
-      modelScale: [1.17, 1.17, 1.17],
+      modelScale: [1.46, 1.38, 1.38],
       tracer: '#e8e0d0',
       sound: 'fire.knife',
       hold: { style: 'melee', grip: [0, 0, -0.05] },

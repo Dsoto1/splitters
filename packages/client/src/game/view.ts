@@ -205,6 +205,7 @@ import { gunLens } from './gunLens.ts';
 import { MIRROR_X, PAIR_AWAY_DROP, PairFlashGate, casingSide, easeUp, pairPlace, pairReloadDip, stepPairUp } from './pairView.ts';
 import { SHIELD_BASH_SECONDS, SHIELD_WINDOW_MASK, addShieldInside, shieldBash, shieldHold, shieldPlace, shieldTuck } from './shieldView.ts';
 import { drawShieldWear, scaleShieldModel, shieldDebrisColour, wearStageOf } from './shieldWear.ts';
+import { scaleWeaponModel } from './weaponScale.ts';
 import { SHIELD_ARM_3P } from './shieldArm3p.ts';
 import { aimPlacement, blendPlacement, sightPicture, type GunPlacement } from './sightPose.ts';
 import { CLIP_NAME, attachOptic, type OpticModelLoader } from './opticHousing.ts';
@@ -2936,7 +2937,7 @@ export class GameView {
         (node) => {
           if (this.shieldModel !== made || this.scene.isDisposed) return node.dispose();
           node.parent = view;
-          scaleShieldModel(node, sdef);
+          scaleShieldModel(node, sdef, true);
           // Its inside as an inside (the models are textured alike both sides: the back read as the face, mirrored).
           addShieldInside(node, this.scene);
           for (const m of node.getChildMeshes()) m.renderingGroupId = 1;
@@ -4023,6 +4024,8 @@ export class GameView {
     // docs/PERF_96.md).
     void (this.crowd ? this.models.instantiateWhole(def.view.model, `held_${slot}`) : this.models.instantiate(def.view.model, `held_${slot}`)).then((node) => {
       if (a.weaponSlot !== slot || a.root.isDisposed()) return node.dispose();
+      // At its drawn size in others' hands (view.modelScale3p: the Spear's shaft a real spear's), before its muzzle is measured.
+      scaleWeaponModel(node, def);
       // A held gun's shadow is a speck past a few metres: it casts only near the camera.
       castSmall(node);
       // The muzzle as drawn (muzzlePoint.ts), measured before it's put in a hand: the same point as your own copy's.
@@ -4783,6 +4786,8 @@ export class GameView {
     const shapes = node.getChildMeshes();
     void this.models.instantiate(getWeapon('core.spear').view.model, `spearModel_${id}`, true).then((model) => {
       if (node.isDisposed()) return model.dispose();
+      // (At its size in a hand, view.modelScale3p, the tip measured as drawn.)
+      scaleWeaponModel(model, getWeapon('core.spear'));
       const tip = model.getHierarchyBoundingVectors(true).max.z;
       model.parent = node;
       model.position.z = SPEAR_TIP_AHEAD - tip;

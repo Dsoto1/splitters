@@ -285,6 +285,31 @@ the cuts below, CI measured 135 ms and 6.95 s against 55 ms and 3.5–3.9 s here
 CI runs it as the perf job's `mapmaker` leg (the plan's `perf_checks`, `tools/ci/select.mjs`) for a change to the
 editor, the map's boxes or their drawing (`MAPMAKER_PERF_PATHS` in e2e/flowMap.mjs) or a full run.
 
+**A slow runner (2026-12-04, `wip/fixes-20261204c`).** Twice on 2026-12-04 the gate failed on Test alone, 10.09 s
+and 10.32 s (check/shields-hp, check/small-20261204; both green on a re-run): the whole runner was slow, not
+MapMaker. Those runs opened St. Jasper's in 10.1 and 12.7 s and took 35 and 31 s for its navigation check, against
+4.6–6.5 s and 18–25 s on the ten other runs since the 3rd (Test 4.7–7.2 s there), while the edits stayed in budget
+(132 and 156 ms). A re-run took a new VM, which is why it went green. So the gate now measures **a runner-speed
+baseline in the same job** and scales by it (`tools/perf/runnerSpeed.mjs`): a fixed piece of work in a blank page of
+the same browser, before MapMaker opens and again after Test (three rounds each, the median of the six): four
+workers sorting a fixed array while the page draws 20 frames of a fragment-heavy shader in software GL, the two
+things Test start leans on. It runs none of the game's code, so a regression can't loosen its own gate. The gates
+grow by how much slower than usual the baseline measured, `max(1, median / TIMES_USUAL_BENCH_MS)`, **at most 1.5x**
+(`TIMES_SPEED_CAP`): a runner at its usual speed or faster keeps 200 ms and 10 s exactly; a runner 1.3x slow gets
+260 ms and 13 s; the most any runner gets is 300 ms and 15 s. Without `TIMES_USUAL_BENCH_MS` (a dev box run, with
+`TIMES_MAX_EDIT_MS=100 TIMES_MAX_TEST_MS=5000`) nothing scales: the dev-box target stays 100 ms and 5 s. The output
+prints `runner speed: the baseline in … ms (usually …): gates ×…` and `bench_ms=… gate_scale=…` on the last line.
+Why this work and not a JS loop: the first try (`wip/mapmaker-1b`, 2026-12-03) timed a single-threaded box sort in
+the page, which ran as fast on the runner as on the dev box while the editor's work was 2x slower there. Measured on
+the dev box with four busy loops on its four cores (a stand-in for a busy host): Test start 3.5 → 6.6 s, the
+navigation check 17.9 → 25.0 s, a single-threaded sort 1.2x, software GL alone 1.14x, four workers 1.6x; the
+baseline as built 1.6 → 2.4 s (1.5x). It is mostly the workers for that reason. `TIMES_USUAL_BENCH_MS` is the
+runner's own usual time (`package.json` `perf:mapmaker`, **1800 ms**), read from the check runs' printed baselines
+on runners whose navigation check and Test times were usual: the first, run 47342613891 (check/fixes-20261204c,
+navigation check 17.9 s, Test 4.9 s), measured 1626–1978 ms, median 1750 (the dev box 1550–1650: for this work the
+runner is about as fast as the dev box when it is not slowed); when GitHub changes its runners, read it again from a
+few runs (`bench_ms=` on the `MAPMAKER_TIMES` line).
+
 **Times (St. Jasper's, this machine's software GL, minified build).** The Build tool edit's refresh: **525 ms → 55 ms**
 (median of 5; setMap 490 → 37). A set piece's breakable walls 367 → ~105 ms; a one-bay room 675 → ~230 ms; a 1 m
 move 883 → ~510 ms (the plants regrow when a piece's outline moves: phase 1 left that as it was). Test ready **5.5 s →
