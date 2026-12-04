@@ -324,7 +324,7 @@ across the shield, and from the front as a stub). Two-handed without a shield it
 
 **Since 2026-12-02 (`wip/shields-block`) a worn shield blocks as a hit shape** (docs/GUNPLAY_SPEC.md, "Shields that
 block"): only what meets its face loses the block share (riot 90 %, space 80 %, gladiator 75 %, zulu 65 %), the second
-trigger raises it, and in first person it sits face forward with its inner rim edge-on toward the middle. The guard
+trigger raises it, and in first person it sits face forward, out at the lower left. The guard
 numbers in the tables below are the earlier ones.
 
 Owner's lead, 2026-11-29: the shields covered too much of the first-person view. A shield (`offhand` in its weapon
@@ -332,10 +332,14 @@ file: the Gladiator, Riot, Zulu and Space Shields) is now worn on the **left arm
 
 - **First person:** drawn as a pair's second gun is (game/view.ts `stepShield`, game/pairView.ts `shieldPlace`): under
   its own mirror of the camera's space, your look's arms made a left arm holding it, at the shield's `viewOffset` there,
-  turned edge-on (`SHIELD_ARM_TURN` in shared sim/offhand.ts) so its rim and a strip of its inside show at the lower
-  left and the middle of the screen stays clear. The cover test (`viewmodelCover.test.ts`) measures each shield turned:
-  under the 11 % budget, its inner edge at least a third of the way out from the centre, its top below the aim. While a
-  shield is worn, full-body first person draws the arms.
+  its face forward and a little out from the body as a forearm through its straps holds it (`SHIELD_ARM_TURN` in
+  shared sim/offhand.ts: 0.1 rad outward; owner, 2026-12-04: the Roman shield read as turned in, its face toward the
+  middle, as the 0.45 rad inward edge-on turn of 2026-11-29 had it), the middle of the screen kept clear by where it
+  sits: further out to the left and lower (`viewOffset`: Gladiator 0.75, -0.49; Riot 0.74, -0.78; Zulu 0.68, -0.76;
+  Space 0.76, -0.47). The cover test (`viewmodelCover.test.ts`) measures each shield turned and at its drawn size
+  (`modelScale`, since 2026-12-04: before, the grown Riot and Zulu Shields reached above the aim unmeasured): under the
+  11 % budget, its inner edge at least a third of the way out from the centre, its top below the aim. Raised, bash and
+  the swing tuck unchanged. While a shield is worn, full-body first person draws the arms.
 - **Facing out, a plain inside, the grip held, out of the swing (owner, 2026-12-04: it looked backwards, the sword's
   swing passed over it; fix batch 2026-12-04a).** The shield models face +z as built (third person holds them so), so
   first person has no half turn (`SHIELD_FACE_YAW` 0; the half turn of 2026-12-02 put the face toward the eye): you see

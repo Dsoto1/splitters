@@ -96,9 +96,17 @@ describe('the shield faces out (owner, 2026-12-04: it looked backwards)', () => 
     }
     // Raised it is square to the front.
     expect(SHIELD_RAISED_VIEW.yaw).toBe(SHIELD_FACE_YAW);
-    // At rest, turned a little toward the middle (its inner rim edge-on, a strip of its inside showing at the edge).
-    expect(Math.abs(SHIELD_ARM_TURN.yaw - SHIELD_FACE_YAW)).toBeGreaterThan(0.2);
-    expect(Math.abs(SHIELD_ARM_TURN.yaw - SHIELD_FACE_YAW)).toBeLessThan(Math.PI / 4);
+    // At rest, face forward and a little out from the body, never turned in toward the middle (owner, 2026-12-04: the
+    // Roman shield read as turned in): as a right-hand item under the mirror, +yaw turns the face out to the side.
+    expect(SHIELD_ARM_TURN.yaw).toBeGreaterThanOrEqual(SHIELD_FACE_YAW);
+    expect(SHIELD_ARM_TURN.yaw - SHIELD_FACE_YAW).toBeLessThan(0.25);
+    for (const s of SHIELDS) {
+      const f = shieldFrame(shieldPlace(s.view.viewOffset, 1));
+      // Its face points forward (along the view) and not across toward the middle: in the drawn (mirrored) frame the
+      // middle of the screen is +x from a shield on the left.
+      expect(f.face.z, s.id).toBeGreaterThan(0.95);
+      expect(f.face.x, s.id).toBeLessThanOrEqual(0.01);
+    }
   });
 
   it("the Gladiator Shield's measured dome bulges toward +z: +z is its face", async () => {

@@ -102,13 +102,17 @@ describe('first-person guns', () => {
     expect(over).toEqual([]);
     // The shield arm (docs/ARSENAL.md): a shield is drawn on the left arm at its `viewOffset` (mirrored), its inner edge
     // well out of the middle of the screen (at least a third of the way out from the centre) and its top below the aim,
-    // as turned (SHIELD_ARM_TURN).
+    // as turned (SHIELD_ARM_TURN) and at its drawn size (`modelScale`: the shields grew with their hit shapes).
     const t = Math.tan(FOV / 2);
     for (const w of held.filter((d) => d.offhand)) {
       // Turned as drawn (SHIELD_ARM_TURN's yaw about its upright; the view's left-handed turn: +z toward +x).
       const c = Math.cos(SHIELD_ARM_TURN.yaw);
       const sn = Math.sin(SHIELD_ARM_TURN.yaw);
-      const tris = cache.get(w.view.model)!.map((tri) => tri.map(([x, y, z]) => [x * c + z * sn, y, -x * sn + z * c] as [number, number, number]));
+      const [kx, ky, kz] = w.view.modelScale ?? [1, 1, 1];
+      const tris = cache.get(w.view.model)!.map((tri) => tri.map(([x0, y0, z0]) => {
+        const [x, y, z] = [x0 * kx, y0 * ky, z0 * kz];
+        return [x * c + z * sn, y, -x * sn + z * c] as [number, number, number];
+      }));
       covers[w.id] = screenCover(tris, w.view.viewOffset);
       const [vx, vy, vz] = w.view.viewOffset;
       let inner = Infinity;

@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- **Shields on your arm face forward in first person:** the Gladiator, Riot, Zulu and Space Shields no longer look turned in toward the middle of the screen; each faces out ahead as if strapped to your forearm, sitting a little further out and lower so your view stays clear.
 - **The Zulu Shield is carried the right way round:** its stick and bindings face you, with your left fist round the stick at its middle, and the plain hide faces the enemy, in first and third person, Character Select and on the ground; it blocks and wears exactly as before.
 - **MapMaker's plain tiles are parts presets now:** the Corner, T-Junction, Clear and Windowed Corridors and the Platform with a railing moved from Tiles to the Parts tab's Presets; a click places one as a building of parts you can change with the Build tool.
 - **The bay inspector opens in Tile View:** select a building and press Bay inspector… (or Enter) to pick a storey and a bay on its plan and set each side: a wall, no wall, a door or a window.
