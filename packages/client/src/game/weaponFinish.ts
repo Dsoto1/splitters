@@ -55,10 +55,25 @@ function paint(tex: DynamicTexture, scene: Scene): void {
   tex.update();
 }
 
-/** A loaded weapon model's metal materials reflect the weapon environment (see weaponEnvironment). */
+/**
+ * A loaded weapon model's metal materials reflect the weapon environment (see weaponEnvironment), or, in a scene with
+ * sky reflections (skyEnvironment.ts, Medium and High in play), the sky itself: no texture of their own, so they read
+ * the scene's environment like every other PBR material.
+ */
 export function finishWeapons(container: AssetContainer, scene: Scene): void {
+  const sky = skyLit.has(scene);
   for (const m of container.materials) {
     if (!(m instanceof PBRMaterial) || !m.metallicTexture) continue;
-    m.reflectionTexture = weaponEnvironment(scene);
+    m.reflectionTexture = sky ? null : weaponEnvironment(scene);
   }
+}
+
+const skyLit = new WeakSet<Scene>();
+
+/** The scene has sky reflections from now on: weapons loaded already and later reflect the sky instead of the gradient. */
+export function weaponsReflectSky(scene: Scene): void {
+  skyLit.add(scene);
+  const own = environments.get(scene)?.tex;
+  if (!own) return;
+  for (const m of scene.materials) if (m instanceof PBRMaterial && m.reflectionTexture === own) m.reflectionTexture = null;
 }

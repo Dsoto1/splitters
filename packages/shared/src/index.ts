@@ -20,6 +20,7 @@ export * from './map/groundBore.ts';
 export * from './map/paths.ts';
 export * from './map/backdrop.ts';
 export * from './map/timeOfDay.ts';
+export * from './map/skyGrade.ts';
 export * from './map/dayCycle.ts';
 export * from './map/weather.ts';
 export * from './map/dressing.ts';

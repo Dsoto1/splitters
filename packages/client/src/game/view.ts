@@ -3,6 +3,8 @@
 import { currentCap, heldQuality, installDeviceBudget } from './deviceBudget.ts';
 import { BreakWallVisuals } from './breakWallVisuals.ts';
 import { IndoorFill } from './indoorFill.ts';
+import { SkyEnvironment, environmentSize } from './skyEnvironment.ts';
+import { weaponsReflectSky } from './weaponFinish.ts';
 import { probeRoom, type RoomShape } from '../audio/roomEcho.ts';
 import '@babylonjs/core/Culling/ray';
 import type { PerfCounter } from '@babylonjs/core/Misc/perfCounter';
@@ -149,6 +151,7 @@ import { createStarFlash, kickFlash } from './muzzleVisuals.ts';
 import { MuzzleFlashRig, loadMuzzleFlashes, muzzleEffectFor } from './muzzleFlash.ts';
 import { landStyle } from './projectileLand.ts';
 import { BLAST_FADE_IN, SAFE_MUZZLE, blastSize, blastStrength, ease, indicator, reduceFlashing } from './reduceFlashing.ts';
+import { EyeAdaptation, eyeFor } from './eyeAdaptation.ts';
 import { bodyGlowColor, bodyGlowScale, easePhantom, phantomShown } from './powerupGlow.ts';
 import { addKick, kickAt, type HitKick } from './hitKick.ts';
 import { shakeScale } from './combatPrefs.ts';
@@ -857,6 +860,18 @@ export class GameView {
     });
     this.atmosphere = new Atmosphere(this.scene, this.camera, sun, this.viewRoot);
     this.skyEffects = new SkyEffects(this.scene, this.camera, this.atmosphere.quality);
+    // Metal and glossy surfaces reflect the sky (skyEnvironment.ts; Medium and High): set before any material compiles.
+    const envSize = perfOn('skyenv') ? environmentSize(this.atmosphere.quality, currentCap()) : 0;
+    if (envSize > 0) {
+      this.skyEnvironment = new SkyEnvironment(
+        this.scene,
+        envSize,
+        () => this.backdropVisuals?.skyBoxes() ?? [],
+        () => this.roofOver(this.camera.globalPosition),
+        reduceFlashing,
+      );
+      weaponsReflectSky(this.scene);
+    }
     // Rain and snow fade out under a roof: a ray up from the camera against the level's shapes.
     this.weather = new WeatherVisuals(this.scene, this.atmosphere.quality, (at) => !!this.physics?.raycast({ x: at.x, y: at.y + 0.2, z: at.z }, { x: 0, y: 1, z: 0 }, 40));
     this.flash = createStarFlash(this.scene, 'muzzleFlash', 0.32);
@@ -937,6 +952,8 @@ export class GameView {
     const lookDoc = cycle ? { ...doc, timeOfDay: cycle.start } : doc;
     this.dayCycle?.dispose();
     this.dayCycle = null;
+    this.eye?.dispose();
+    this.eye = null;
     const backdropVisuals = new BackdropVisuals(this.scene, styler, this.models);
     backdropVisuals.cycling = !!cycle;
     this.backdropVisuals = backdropVisuals;
@@ -5947,6 +5964,8 @@ export class GameView {
 
   /** Rooms without lamp light (phones on Low): see render. */
   indoorFill: IndoorFill | null = null;
+  /** The sky's reflections on metal and glossy surfaces (Medium and High; skyEnvironment.ts). */
+  skyEnvironment: SkyEnvironment | null = null;
 
   render(): void {
     const now = performance.now();
@@ -5961,6 +5980,7 @@ export class GameView {
       });
       this.indoorFill.update(now);
     }
+    this.skyEnvironment?.update(now);
     this.effects = this.effects.filter((fx) => {
       const f = (now - fx.born) / fx.ttl;
       if (f >= 1) {
@@ -5971,6 +5991,8 @@ export class GameView {
       fx.update?.(f);
       return true;
     });
+    // Eye adaptation (eyeAdaptation.ts): the exposure eases toward how bright the view is.
+    if (cam && this.physics) (this.eye ??= eyeFor(this.scene.imageProcessingConfiguration, () => this.physics, () => ({ cycle: this.dayCycle, backdrop: this.backdropVisuals }), this.atmosphere.quality)).update(now, cam);
     try {
       this.scene.render();
     } catch (e) {
@@ -5989,6 +6011,8 @@ export class GameView {
   private dayCycleSetup: { start: number; minutes: number } | null = null;
   /** The day cycle at work (dayCycleView.ts), once the map is built under one. */
   dayCycle: DayCycleView | null = null;
+  /** Eye adaptation (eyeAdaptation.ts; tests and the pictures read it): see render. */
+  eye: EyeAdaptation | null = null;
   /** The backdrop of the map built last (the day cycle moves its sky). */
   backdropVisuals: BackdropVisuals | null = null;
 
@@ -6051,6 +6075,8 @@ export class GameView {
     this.bodyPool.clear();
     this.pooled.clear();
     this.atmosphere.dispose();
+    this.skyEnvironment?.dispose();
+    this.skyEnvironment = null;
     this.propBatches?.dispose();
     this.pickupBatch?.dispose();
     this.blood.dispose();
