@@ -923,7 +923,7 @@ spectating) goes out as all chat, without `tm`.
 **Quick messages** are unchanged on the wire: `PlayerInput.say` 1..`QUICK_MESSAGES.length` and the `say` event (team
 modes: the client shows it to the sender's team only). The list grew from 7 to 12 (`Need ammo!`, `Defend A!`,
 `Defend B!`, `Fall back!`, `Sorry!`, added at the end); an older host drops numbers past its own 7, an older client
-shows nothing for them. The match still takes one a second per player (`sayAt`). Bots send none.
+shows nothing for them. The match still takes one a second per player (`sayAt`). Bots send none. A player who is down (waiting to respawn) can still say one (2026-12-05: the match dropped them before, while the menu and the wheel were offered); while down, Follow me and Hold here order no bots and the dance doesn't play (`Match.quickMessage`).
 
 **Mute** is the receiver's alone (`game/chatMute.ts`): names kept on the device (`cs.chatMuted`, at most 200); a muted
 player's text and quick messages are not shown. Nothing is sent: the host and the muted player don't know. **Kick**

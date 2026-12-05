@@ -3657,6 +3657,26 @@ export class Match {
     return this.besideMate(l);
   }
 
+  /**
+   * A quick message (QUICK_MESSAGES' number) or the dance emote, one a second by the match's clock. `alive`: Follow me
+   * and Hold here also order your team's bots (or a Fireteams leader's squad), and the dance plays; from a player who
+   * is down only the line goes out.
+   */
+  private quickMessage(c: Combatant, say: number, alive: boolean): void {
+    if (c.npc || this.tick < (c.sayAt ?? 0)) return;
+    c.sayAt = this.tick + TICK_RATE;
+    // Follow / hold orders reach your team's bots even with the pop-ups turned off.
+    // (Fireteams: they order the leader's own squad.)
+    if (alive && (say === SAY_FOLLOW || say === SAY_HOLD)) {
+      if (this.fireteams?.ledBy(c.slot)) this.squadOrder(c, say === SAY_FOLLOW ? 'follow' : 'hold');
+      else this.orderBots(c, say === SAY_FOLLOW ? 'follow' : 'hold');
+    }
+    if (this.rules.emotes === false) return;
+    if (say === EMOTE_DANCE) {
+      if (alive) c.emoteUntil = this.tick + TICK_RATE * 3;
+    } else if (say <= QUICK_MESSAGES.length) this.pendingEvents.push({ e: 'say', s: c.slot, m: say, ...(this.teams && c.faction ? { team: c.faction } : {}) });
+  }
+
   /** Take a combatant's queued inputs without applying them (the match's end): acknowledged as seen. */
   private dropInputs(c: Combatant): void {
     if (!c.queue.length) return;
@@ -3679,7 +3699,12 @@ export class Match {
       }
       // Roulette's death screen: a streak pick's card, or a reroll token spent (checked by the director).
       if (this.roulette?.input(c, input.say)) input.say = undefined;
-      if (!c.alive) continue;
+      if (!c.alive) {
+        // Down (waiting to respawn): a quick message still goes out, as a line of text chat does (the menu and the
+        // quick-chat wheel are offered while you watch); no order to the bots, no dance, no ping.
+        if (input.say && input.say <= QUICK_MESSAGES.length) this.quickMessage(c, input.say, false);
+        continue;
+      }
       // What way they want to go (physics barrels they walk into are pushed along: pushBarrels).
       if (this.scenario.barrels.size) c.wish = wishOf(input);
       // Firing, throwing or striking drops spawn protection at once.
@@ -3701,19 +3726,7 @@ export class Match {
         this.ping(c, pingKind);
       } else if (pingKind !== undefined) {
         // (A ping too soon after the last: dropped, not read as a quick message.)
-      } else if (input.say && !c.npc && this.tick >= (c.sayAt ?? 0)) {
-        c.sayAt = this.tick + TICK_RATE;
-        // Follow / hold orders reach your team's bots even with the pop-ups turned off.
-        // (Fireteams: they order the leader's own squad.)
-        if (input.say === SAY_FOLLOW || input.say === SAY_HOLD) {
-          if (this.fireteams?.ledBy(c.slot)) this.squadOrder(c, input.say === SAY_FOLLOW ? 'follow' : 'hold');
-          else this.orderBots(c, input.say === SAY_FOLLOW ? 'follow' : 'hold');
-        }
-        if (this.rules.emotes !== false) {
-          if (input.say === EMOTE_DANCE) c.emoteUntil = this.tick + TICK_RATE * 3;
-          else if (input.say <= QUICK_MESSAGES.length) this.pendingEvents.push({ e: 'say', s: c.slot, m: input.say, ...(this.teams && c.faction ? { team: c.faction } : {}) });
-        }
-      }
+      } else if (input.say) this.quickMessage(c, input.say, true);
       // Moving or shooting ends a dance.
       if (c.emoteUntil && (input.forward || input.right || input.buttons & BUTTON_FIRE)) c.emoteUntil = undefined;
       // Stuck (or just wants out): die here and respawn like any other death.

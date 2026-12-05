@@ -2,6 +2,8 @@
 
 The owner's process improvements of 2026-11-18 ("a" to all). The rules themselves are in CLAUDE.md, "Git workflow"; this page says how each tool works.
 
+CI never runs on pull requests (public repo; owner, 2026-12-05): `.github/workflows/ci.yml` has no `pull_request` trigger and no workflow uses `pull_request` or `pull_request_target`; checks run on pushes to `check/*`, `main` and `v*` tags, nightly and from Run workflow.
+
 ## HANDOFF stays short
 
 HANDOFF.md keeps the current state: the notes for each lane, live claims, the "Checking" lines and the last couple of days of Landed notes and owner answers. History (older Landed notes, finished claims, old owner-answer blocks, the earlier sessions' "Start here" sections) moves to `docs/history/handoff-<YYYY-MM>.md`, every line kept. Move a block there once its work has landed and it is more than about two days old; the slimming is a docs-only commit straight to `main`.

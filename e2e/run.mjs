@@ -9484,6 +9484,9 @@ async function physicsfxFlow(browser) {
  * 17. One flow that long can't be packed and a retry of it (the whole flow again) ran past the e2e job's 45-minute
  * limit. Now four flows of 5-7 minutes: the beams, and the tracers by build (each its own page load).
  */
+/** The seed of the blastview flow's blasts (GodotVfx.seedDraws): the same pieces in the same places every run. */
+const BLASTVIEW_SEED = 1;
+
 /**
  * Inside a blast (owner, 2026-11-27: a first-person screenshot, haze and gaps where the room's walls and floor should
  * be while the camera was inside an explosion; QUEUE "Bugs"). A room of light walls made in MapMaker; you stand in it
@@ -9572,20 +9575,25 @@ async function blastviewFlow(browser) {
   mkdirSync(dir, { recursive: true });
   const save = (name, png) => writeFileSync(`${dir}/${name}.png`, Buffer.from(png.split(',')[1], 'base64'));
   await page.evaluate(() => window.__frameClock.freeze());
+  // The blast's pieces are scattered at random (godotVfx.ts: where each smoke ball and flame card starts, its way and
+  // size), so how much of the room showed through at 0.43 s varied blast to blast: 0.18-0.42 of the picture over 24
+  // blasts here, 0.12-0.19 on the CI runs that failed (the flake, docs/FLAKES.md). Each blast is drawn from the same
+  // seeded draws (GodotVfx.seedDraws, put back after), so its pictures are the same every run.
   const results = {};
   for (const on of [true, false]) {
     await setFlashing(on);
     const ref = await grab(2);
     save(`blastview-${on ? 'on' : 'off'}-ref`, ref.png);
     // A launcher's blast at your feet, half a metre ahead: you are inside its fireball and smoke.
-    const played = await page.evaluate(() => {
+    const played = await page.evaluate((seed) => {
       const v = window.__cs.view;
       const e = v.cameraPosition();
       const before = v.vfx.count;
       const oneShots = before - v.vfx.loopCount;
+      v.vfx.seedDraws(seed);
       v.explosion({ x: e.x, y: e.y - 1.3, z: e.z - 0.5 }, 4.5, 'core.launcher');
       return { ok: v.vfx.count > before, oneShots };
-    });
+    }, BLASTVIEW_SEED);
     check(played.ok, `the launcher's explosion effect plays (Reduce flashing ${on ? 'on' : 'off'}; one-shot effects already playing: ${played.oneShots})`);
     const rows = [];
     for (const f of [1, 2, 3, 4, 6, 8, 10, 13, 16, 20, 25, 30, 40, 50]) {
@@ -9601,6 +9609,7 @@ async function blastviewFlow(browser) {
     results[on ? 'on' : 'off'] = rows;
     // (The blast over before the next.)
     await grab(90);
+    await page.evaluate(() => window.__cs.view.vfx.seedDraws(null));
   }
   console.log(`blastview ${JSON.stringify(results)}`);
   const worst = (rows) => Math.min(...rows.map((r) => r.same));
@@ -20163,9 +20172,8 @@ async function chatFlow(browser) {
   // it run a second and a half past the last one (the first flake: a wall-clock 1.1 s wait, on a loaded runner less than
   // the match's second, so the wheel's line was dropped; docs/FLAKES.md). The margin covers the view's lag behind it.
   await alice.waitForFunction((t) => window.__cs.viewTick() >= t + 90, saidAt, { polling: 100, timeout: T(30000) }).catch(() => {});
-  // And alive: the match takes no quick message from a player who is down (Match: `if (!c.alive) continue` before the
-  // say), and the flows' server has bots that find a player standing still.
-  await alice.waitForFunction(() => window.__cs.local?.alive === true, null, { polling: 100, timeout: T(30000) }).catch(() => {});
+  // (Alive or not: the flows' server has bots that find a player standing still, and the match takes a quick message
+  // from a player who is down too; until 2026-12-05 it dropped it, the "a quick message reaches Bob" flake.)
   await alice.evaluate(() => window.__cs.input.closeWheel(true));
   // Taken and sent on by the match: it comes back to her own log (the match's say event, as everyone's does).
   const taken = !!picked && (await sees(alice, `Alice: ${picked}`));
@@ -20815,8 +20823,31 @@ async function hostcontrolsFlow(browser) {
   const voteBox = await solo.evaluate(() => document.getElementById('hc-rot-vote')?.checked ?? null);
   check(voteBox === false, `the Rotation card's "Vote on the next map" shows the host's setting (off here: ${voteBox})`);
   check(await queueMap(solo, 'void_yard', 'Void Yard'), 'Add map… queues a map: "Next up: Void Yard · Deathmatch"');
+  // What the page showed from the end on, so a failure says it (not root-caused: 3 in a week, e.g. run 47479097987, the
+  // match ended and travelled while the check never saw the note; locally only a 7 s stall of the page right after End
+  // match did that, the intermission over before its next frame; docs/FLAKES.md): each change of phase, board,
+  // post-match screen, the HUD's next map and the board's notes, with its time, and the longest gap between frames.
+  await solo.evaluate(() => {
+    const t0 = performance.now();
+    const seen = (window.__endSeen = { log: [], gap: 0 });
+    let last = '';
+    let at = t0;
+    const look = () => {
+      const now = performance.now();
+      seen.gap = Math.max(seen.gap, Math.round(now - at));
+      at = now;
+      const notes = [...document.querySelectorAll('#scoreboard .sb-note, #pause-scores .sb-note')].map((n) => n.textContent).join('|');
+      const st = `${window.__cs?.phase?.()} board ${!document.getElementById('scoreboard')?.hidden} after ${document.getElementById('match-progress')?.hidden === false} next "${window.__cs?.hud?.nextMap ?? ''}" notes "${notes}"`;
+      if (st !== last && seen.log.length < 30) seen.log.push(`${Math.round(now - t0)} ms ${st}`);
+      last = st;
+      if (window.__cs && !window.__cs.ended) requestAnimationFrame(look);
+    };
+    requestAnimationFrame(look);
+  });
   await endMatch(solo);
-  check(await boardNote(solo, /Next map: Void Yard \(Deathmatch\)/), 'the end-of-match scoreboard says where the match goes next');
+  const noted = await boardNote(solo, /Next map: Void Yard \(Deathmatch\)/);
+  const endSeen = noted ? '' : await solo.evaluate(() => JSON.stringify(window.__endSeen)).catch((e) => e.message.split('\n')[0]);
+  check(noted, `the end-of-match scoreboard says where the match goes next${endSeen ? ` (${endSeen})` : ''}`);
   const rotated = await simWait(solo, (m) => m.map.metadata.id === 'void_yard', null, T(60000));
   await solo.waitForFunction(playing, null, { timeout: T(60000) }).catch(() => {});
   const kept = await solo.evaluate(() => document.getElementById('hc-rot-next')?.textContent ?? '');
