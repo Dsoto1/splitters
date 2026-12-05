@@ -78,6 +78,7 @@ Everything else keeps its place below these.
 ## Ready to land
 (`branch · green sha · run`; the next train takes them all in this order)
 
+- `wip/structure-designer-b1` · 6688a61dd · [run 47577467353](https://github.com/Dsoto1/splitters/actions/runs/47577467353) (MapMaker 1.5 part B1, the Structure Designer mode; attempt 2: attempt 1's shard 12 (breakthrough, arsenal, characters3, online, newplayer, chathost) hung to its 45-minute limit, no log; re-run once, green).
 
 (Landed today and earlier: see "Done (last week)".)
 
