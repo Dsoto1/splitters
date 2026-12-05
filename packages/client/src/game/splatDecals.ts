@@ -81,14 +81,16 @@ interface Piece {
   variant: number;
   /** A piece of the splat's own placement (not the drip a splash left on a wall). */
   main: boolean;
+  /** On fire: its ember glow, an additive copy of it over it (its own shape's alpha, the glow's mask). */
+  glow?: Mesh | null;
 }
 
 /** A splat on fire (patchFire.ts): its ember glow over its shape and how far it has charred. */
 export interface SplatBurn {
-  /** The glow's texels over the splat's shape (grey levels; the colour is `glow`), or null for none. */
+  /** The glow's texels over the splat's shape (in its colour), or null for none. */
   mask: Texture | null;
-  /** The glow's colour and strength (emissive). */
-  glow: Color3;
+  /** The glow's strength (its mask's level). */
+  glow: number;
   /** 0 as it was .. 1 charred dark and matte. */
   char: number;
 }
@@ -215,7 +217,21 @@ export class Splats {
       shape: this.shape(main[0]!.form, main[0]!.variant),
       at: s.at,
       size: s.size,
-      pieces: main.map((p) => ({ positions: Float32Array.from(p.mesh.getVerticesData(VertexBuffer.PositionKind) ?? []), uvs: p.uv, indices: Array.from(p.mesh.getIndices() ?? []) })),
+      pieces: main.map((p) => {
+        // (A decal's vertices are its own; its world matrix places them.)
+        const local = p.mesh.getVerticesData(VertexBuffer.PositionKind) ?? [];
+        const w = p.mesh.computeWorldMatrix(true).m;
+        const positions = new Float32Array(local.length);
+        for (let i = 0; i < local.length; i += 3) {
+          const x = local[i]!;
+          const y = local[i + 1]!;
+          const z = local[i + 2]!;
+          positions[i] = w[0]! * x + w[4]! * y + w[8]! * z + w[12]!;
+          positions[i + 1] = w[1]! * x + w[5]! * y + w[9]! * z + w[13]!;
+          positions[i + 2] = w[2]! * x + w[6]! * y + w[10]! * z + w[14]!;
+        }
+        return { positions, uvs: p.uv, indices: Array.from(p.mesh.getIndices() ?? []) };
+      }),
     };
   }
 
@@ -223,7 +239,7 @@ export class Splats {
   burn(id: number, b: SplatBurn | null): void {
     const s = this.list.find((x) => x.id === id);
     if (!s) return;
-    if (!b && s.burn) for (const p of s.pieces) p.mat.emissiveTexture = null;
+    if (!b) for (const p of s.pieces) this.unglow(p);
     s.burn = b;
     s.last = '';
   }
@@ -299,14 +315,14 @@ export class Splats {
       for (const form of ['pool', 'drip'] as const) for (let v = 0; v < SPLATS.variants; v++) this.textures(look, SPLATS.looks[look], form, v);
     }
     const plane = new Mesh('splatWarm', this.scene);
-    for (const look of ['oil', 'blood', 'oilBurning', 'scorchBurning'] as const) {
-      // (A burning patch's glow is an emissive texture over the oil's or the scorch's own: its shader too.)
-      const base = look === 'oilBurning' ? 'oil' : look === 'scorchBurning' ? 'scorch' : look;
-      const data = SPLATS.looks[base];
-      const mat = freshMaterials(() => this.material(base, hexColor(data.color ?? '#6a0a0a'), data, 'pool', 0, BIAS));
-      if (base !== look) mat.emissiveTexture = this.textures(base, data, 'pool', 0).normal;
+    for (const look of ['oil', 'blood'] as const) {
+      const mat = freshMaterials(() => this.material(look, hexColor(SPLATS.looks[look].color ?? '#6a0a0a'), SPLATS.looks[look], 'pool', 0, BIAS));
       void mat.forceCompilationAsync(plane).finally(() => mat.dispose());
     }
+    // A burning patch's glow over it (its shader, so the first fire doesn't build it).
+    const glow = freshMaterials(() => this.glowMaterial(this.textures('oil', SPLATS.looks.oil, 'pool', 0).colour, BIAS));
+    glow.emissiveTexture = this.textures('oil', SPLATS.looks.oil, 'pool', 0).normal;
+    void glow.forceCompilationAsync(plane).finally(() => glow.dispose());
     plane.dispose();
     this.prepare();
   }
@@ -343,7 +359,7 @@ export class Splats {
 
   private drop(s: Splat): void {
     for (const p of s.pieces) {
-      p.mat.emissiveTexture = null;
+      this.unglow(p);
       p.mesh.dispose();
       let list = this.spare.get(p.kind);
       if (!list) this.spare.set(p.kind, (list = []));
@@ -395,6 +411,8 @@ export class Splats {
       mesh.isPickable = false;
       mesh.receiveShadows = true;
       mesh.metadata = { splat: true, castsNoShadow: true };
+      // Lying on what is drawn opaque, a splat goes first among the see-through (smoke and flames over it after).
+      mesh.alphaIndex = 0;
       mesh.freezeWorldMatrix();
       this.stats.decalMs += performance.now() - t;
       t = performance.now();
@@ -581,11 +599,8 @@ export class Splats {
     const dark = (1 - d.darken * (1 - wet)) * (1 - 0.55 * char);
     const base = d.color ? Color3.White() : s.color;
     mat.diffuseColor.set(base.r * dark, base.g * dark, base.b * dark);
-    if (s.burn) {
-      // Its ember glow, in its own shape (the colour texture's alpha clips it; the mask is the glow over the shape).
-      if (mat.emissiveTexture !== s.burn.mask) mat.emissiveTexture = s.burn.mask;
-      mat.emissiveColor.copyFrom(s.burn.glow);
-    } else mat.emissiveColor.set(s.color.r * d.glow * dark, s.color.g * d.glow * dark, s.color.b * d.glow * dark);
+    mat.emissiveColor.set(s.color.r * d.glow * dark, s.color.g * d.glow * dark, s.color.b * d.glow * dark);
+    if (s.burn) this.glowOver(p, s.burn, alpha);
     const f = mat.reflectionFresnelParameters;
     if (f) {
       const r = d.reflect * wet * (1 - (s.burn?.char ?? 0));
@@ -594,6 +609,56 @@ export class Splats {
     }
     // Its fade is the mesh's (a material's alpha marks every mesh in the scene dirty each time it changes).
     p.mesh.visibility = alpha;
+  }
+
+  /** A glow's material: unlit, added over what is under it, in the shape's own alpha (its colour texture's). */
+  private glowMaterial(shapeTex: Texture, bias: { factor: number; units: number }): StandardMaterial {
+    const m = new StandardMaterial('splatGlow', this.scene);
+    m.disableLighting = true;
+    m.emissiveColor = Color3.Black();
+    m.ambientColor = Color3.Black();
+    m.diffuseColor = Color3.Black();
+    m.specularColor = Color3.Black();
+    m.opacityTexture = shapeTex;
+    m.alphaMode = Constants.ALPHA_ADD;
+    m.transparencyMode = 2;
+    m.backFaceCulling = true;
+    m.disableDepthWrite = true;
+    // (One step over the splat it glows on.)
+    m.zOffset = bias.factor - 1;
+    m.zOffsetUnits = bias.units - 2;
+    // (Fog added to an additive glow would brighten it.)
+    m.fogEnabled = false;
+    return m;
+  }
+
+  /** A burning piece's glow over it: an additive copy (its triangles shared), the glow's mask and colour. */
+  private glowOver(p: Piece, b: SplatBurn, alpha: number): void {
+    if (!b.mask) return;
+    let g = p.glow;
+    if (!g) {
+      g = p.mesh.clone(`${p.mesh.name}_glow`, null, true, false) as Mesh;
+      g.isPickable = false;
+      g.receiveShadows = false;
+      g.metadata = { splat: true, castsNoShadow: true, effect: true };
+      g.alphaIndex = 1;
+      const m = freshMaterials(() => this.glowMaterial(p.mat.diffuseTexture as Texture, { factor: p.mat.zOffset, units: p.mat.zOffsetUnits }));
+      g.material = m;
+      g.freezeWorldMatrix();
+      p.glow = g;
+    }
+    const m = g.material as StandardMaterial;
+    if (m.emissiveTexture !== b.mask) m.emissiveTexture = b.mask;
+    // (A material's emissive colour is added to its texture's, not multiplied: black, the mask carries it all.)
+    b.mask.level = b.glow;
+    g.visibility = alpha;
+  }
+
+  private unglow(p: Piece): void {
+    if (!p.glow) return;
+    p.glow.material?.dispose();
+    p.glow.dispose();
+    p.glow = null;
   }
 
   /** A piece spread to `k` of its size (its texture coordinates scaled about its middle; at 1, as built). */

@@ -682,20 +682,20 @@ export const FX_MAP = {
       "max": 40
     },
     "glow": {
-      "color": "#ff6a1e",
-      "strength": 0.85,
-      "calm": 0.6,
+      "color": "#ff4a10",
+      "strength": 1.3,
+      "calm": 0.9,
       "vary": 0.12,
       "char": 3
     },
     "flames": {
-      "max": 34,
+      "max": 30,
       "height": [
-        0.45,
-        1.1
+        0.7,
+        1.5
       ],
       "tall": 1.6,
-      "width": 0.55,
+      "width": 0.48,
       "life": [
         0.45,
         0.85
@@ -706,19 +706,19 @@ export const FX_MAP = {
       }
     },
     "smoke": {
-      "count": 12,
+      "count": 18,
       "rise": 0.9,
       "life": [
         2.6,
         3.8
       ],
       "size": [
-        0.7,
-        2.4
+        0.8,
+        2.6
       ],
-      "alpha": 0.55,
-      "color": "#1d1a18",
-      "lit": "#7a3a14",
+      "alpha": 0.6,
+      "color": "#1a1816",
+      "lit": "#4a2612",
       "wind": [
         0.35,
         0.12

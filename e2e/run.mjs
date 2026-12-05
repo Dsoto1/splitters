@@ -14757,7 +14757,7 @@ const flashingFlow = (part) => async (browser) => {
 const FLASHING_PARTS = {
   flashing: { night: ['arc', 'fence', 'blast', 'cookoff', 'pairtp'] },
   flashing2: { night: ['muzzle', 'pair', 'jackpot', 'fight', 'rankup', 'glint'] },
-  flashing3: { night: ['rain', 'snow', 'loot', 'fixtures', 'status', 'bolts', 'barrels'] },
+  flashing3: { night: ['rain', 'snow', 'loot', 'fixtures', 'status', 'bolts', 'barrels', 'oilfire'] },
   flashing4: { night: ['blood', 'alarm'], day: ['lowhealth', 'scope', 'frozen', 'shelffade', 'eyeout'] },
   flashing5: { day: ['shelves', 'tunnel', 'lootlight', 'hitkick', 'powerups', 'inside', 'dusk'] },
 };
@@ -15605,6 +15605,35 @@ async function flashingScene(browser, scene, names) {
       seen: () => sim(page, (m) => m.scenario.barrels.list.filter((b) => b.alive).length),
       // All three gone by the end of the 2 s recording.
       sees: (_on, left) => left === 0,
+    },
+    {
+      // A burning oil patch (game/patchFire.ts; docs/LOOK.md, "Burning patches"): an oil slick 3.5 m in front of you at
+      // night lit at its edge, the fire running across it, its ember glow, flames, smoke and warm light coming up, then
+      // dying down unevenly over its last 1.4 s (its end brought forward), left a scorch.
+      name: 'oilfire',
+      label: 'an oil patch 3.5 m in front of the camera at night catching fire at its edge, burning and dying down',
+      weapon: 'core.arc_caster',
+      me: [-12, 0, -8],
+      look: aim([-12, 0, -8], [-12, 0.4, -4.5]),
+      bots: [],
+      before: () =>
+        sim(page, (m, me) => {
+          m.zones = m.zones.filter((z) => Math.hypot(z.pos.x + 12, z.pos.z + 4.5) > 4);
+          m.spawnZone({ kind: 'oil', radius: 1.4, seconds: 60 }, { x: -12, y: 0.3, z: -4.5 }, me.slot, 'core.oil_slicker');
+          self.__fireSeen = 0;
+        }),
+      at: {
+        4: async () => {
+          await page.evaluate(() => window.__cs.view.zoneVisuals.hint({ x: -13.3, y: 0, z: -4.5 }));
+          await sim(page, (m) => m.ignite({ x: -13.3, y: 0.2, z: -4.5 }, 0.2));
+        },
+        // Its last 1.4 s from here: the whole dying recorded.
+        18: () => sim(page, (m) => m.zones.filter((z) => z.kind === 'fire' && Math.hypot(z.pos.x + 12, z.pos.z + 4.5) < 1).forEach((z) => (z.endTick = m.tick + 84))),
+        14: () => page.evaluate(() => (window.__fireSeen = { flames: window.__cs.view.fires.stats.flames, burning: window.__cs.view.fires.burning, lights: window.__cs.view.fires.stats.lights })),
+      },
+      seen: () => page.evaluate(() => ({ ...window.__fireSeen, after: window.__cs.view.fires.burning })),
+      // Burning with flames and its light at its height; out by the end.
+      sees: (_on, s) => s.burning === 1 && s.flames >= 8 && s.after === 0,
     },
     {
       // An ammo box cooking off (sim/resupply.ts COOK_OFF): a full one destroyed 3.5 m in front, its round of small

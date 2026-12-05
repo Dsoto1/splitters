@@ -201,6 +201,7 @@ export function emberHeat(shape: SplatShape, size: number, seed: number): { a: F
   const n1 = valueNoise(seed, 6);
   const n2 = valueNoise(seed + 17, 9);
   const n3 = valueNoise(seed + 41, 4);
+  const n4 = valueNoise(seed + 77, 15);
   for (let row = 0; row < size; row++) {
     for (let col = 0; col < size; col++) {
       const sr = Math.min(shape.size - 1, Math.floor(((row + 0.5) / size) * shape.size));
@@ -208,13 +209,16 @@ export function emberHeat(shape: SplatShape, size: number, seed: number): { a: F
       const t = shape.thick[sr * shape.size + sc]!;
       const x = col / size;
       const y = row / size;
-      const body = smooth(0.05, 0.5, t);
-      // Glowing cracks: the noise's ridges (where it crosses its middle) run hotter.
-      const r1 = 1 - Math.abs(n1(x, y) * 2 - 1);
-      const r2 = 1 - Math.abs(n2(x, y) * 2 - 1);
+      const body = smooth(0.2, 0.75, t);
+      // Glowing cracks in a dark crust: the noise's ridges (where it crosses its middle) glow, the rest barely.
+      // (Two scales mixed and the lookup warped by a third, so the cracks wander, not a grid of cells.)
+      const wx = x + (n3(x, y) - 0.5) * 0.12;
+      const wy = y + (n3(y, x) - 0.5) * 0.12;
+      const r1 = 1 - Math.abs((n1(wx, wy) * 0.6 + n4(wx, wy) * 0.4) * 2 - 1);
+      const r2 = 1 - Math.abs((n2(wx, wy) * 0.6 + n4(wy, wx) * 0.4) * 2 - 1);
       const i = row * size + col;
-      a[i] = body * (0.35 + 0.65 * r1 * r1);
-      b[i] = body * (0.35 + 0.65 * r2 * r2);
+      a[i] = body * (0.06 + 0.94 * r1 ** 5);
+      b[i] = body * (0.06 + 0.94 * r2 ** 5);
       noise[i] = n3(x, y);
     }
   }
@@ -243,8 +247,8 @@ function valueNoise(seed: number, cells: number): (x: number, y: number) => numb
 }
 
 /**
- * The ember glow's texels now (RGBA bytes, rows from the bottom as a texture is uploaded; its colour is the
- * material's, so these are grey levels): each texel's heat times how far the front has reached it (`front`: the age
+ * The ember glow's texels now (RGBA bytes, rows from the bottom as a texture is uploaded, in `color` (0..1 each), or
+ * grey without): each texel's heat times how far the front has reached it (`front`: the age
  * since it caught, against its distance in texture space from `from` (u, v) over `spread` s) and how far it has gone
  * out (`dying`: 0 burning .. 1 out, each texel at its own moment, `outAt`).
  */
@@ -252,7 +256,7 @@ export function emberTexels(
   heat: { a: Float32Array; b: Float32Array; noise: Float32Array },
   thick: (i: number) => number,
   size: number,
-  o: { age: number; spread: number; from: { u: number; v: number }; mix: number; dying: number },
+  o: { age: number; spread: number; from: { u: number; v: number }; mix: number; dying: number; color?: readonly [number, number, number] },
   out: Uint8Array,
 ): void {
   const far = Math.max(
@@ -274,8 +278,11 @@ export function emberTexels(
         if (o.dying > 0) k *= Math.max(0, Math.min(1, (outAt(thick(i), heat.noise[i]!) - o.dying) / 0.18));
       }
       const j = ((size - 1 - row) * size + col) * 4;
-      const g = Math.round(Math.max(0, Math.min(1, k)) * 255);
-      out[j] = out[j + 1] = out[j + 2] = g;
+      const g = Math.max(0, Math.min(1, k)) * 255;
+      const c = o.color ?? [1, 1, 1];
+      out[j] = Math.round(g * c[0]);
+      out[j + 1] = Math.round(g * c[1]);
+      out[j + 2] = Math.round(g * c[2]);
       out[j + 3] = 255;
     }
   }

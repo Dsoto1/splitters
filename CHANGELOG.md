@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- **Burning oil looks like fire:** a lit patch catches from where the flame reached it and runs across in under half a second, glows like embers in its own shape and chars dark, with licking flames, a dark smoke column, rising embers and a warm light; it dies down unevenly and leaves a scorch (calmer with Reduce flashing).
 - **Pistols and revolvers sit in your hands in first person:** the grip goes deep in the shooting hand with the fingers wrapped round it and the index along the frame as a trigger finger, the support hand snug round it; big or thick hands (George S. Patton's) no longer hold the gun over flat fingers.
 - **Splats wrap over what they land on:** oil, goo, blood and scorch lie on a road or path's top (not under it), follow slopes, bend over kerbs and props, and a splash beside a wall runs down the wall; each has its own irregular shape that spreads in from the hit, a darker rim, oil's faint rainbow sheen, goo's wet pink and blood that darkens and dulls as it dries.
 - **Quick messages go out while you're down:** a line from the quick-message menu or the quick-chat wheel sent while you wait to respawn now reaches everyone (it was dropped without a word); Follow me and Hold here order your bots only while you're up.

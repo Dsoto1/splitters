@@ -347,7 +347,7 @@ export class PatchFires {
     if (f.heat && (changing || now - f.maskAt > 120)) {
       f.maskAt = now;
       const mix = 0.5 + 0.5 * Math.sin(now / 1000 * 0.35 + f.phase);
-      emberTexels(f.heat, f.thick, MASK, { age, spread: FIRE.spread, from: f.from, mix, dying: dyingK }, f.bytes);
+      emberTexels(f.heat, f.thick, MASK, { age, spread: FIRE.spread, from: f.from, mix, dying: dyingK, color: [col.r, col.g, col.b] }, f.bytes);
       if (!f.mask) {
         f.mask = new RawTexture(f.bytes, MASK, MASK, Constants.TEXTUREFORMAT_RGBA, this.scene, false, false, Texture.BILINEAR_SAMPLINGMODE);
         f.mask.wrapU = f.mask.wrapV = Texture.CLAMP_ADDRESSMODE;
@@ -356,7 +356,7 @@ export class PatchFires {
     const strength = (calm ? FIRE.glow.calm : FIRE.glow.strength) * swell(now / 1000, f.phase, calm ? FIRE.glow.vary * 0.35 : FIRE.glow.vary, calm);
     // (Eased in over the spread: the mask's front brings it up spot by spot; this caps it as a whole.)
     const k = strength * Math.min(1, age / (FIRE.spread + 0.25));
-    this.splats.burn(f.splat, { mask: f.mask, glow: col.scale(k), char: Math.min(1, age / FIRE.glow.char) });
+    this.splats.burn(f.splat, { mask: f.mask, glow: k, char: Math.min(1, age / FIRE.glow.char) });
   }
 
   private pickSite(f: Fire, levels: readonly number[]): number {
@@ -434,7 +434,7 @@ export class PatchFires {
       const size = (s0 + (s1 - s0) * Math.sqrt(p.age)) * p.size * (0.7 + 0.3 * f.k);
       const a = FIRE.smoke.alpha * Math.min(1, p.age / 0.2) * (1 - p.age) ** 1.3;
       // Warm low down, over the fire; its own dark grey higher up.
-      const warm = Math.max(0, 1 - (p.y - p.ground) / (1.6 * f.k)) * f.level;
+      const warm = Math.max(0, 1 - (p.y - p.ground) / (1.1 * f.k)) * f.level;
       out.push(p.x, p.y, p.z, size, size, a, p.rot, warm);
     }
     return on ? f.puffs.length : 0;
@@ -557,8 +557,9 @@ export class PatchFires {
     mesh.alwaysSelectAsActiveMesh = true;
     const md: CardBuffers = { effect: true, castsNoShadow: true, cap: 64, matrix: new Float32Array(0), color: new Float32Array(0), extra: new Float32Array(0) };
     mesh.metadata = md;
-    // Smoke over the flames it rises from, embers over both.
-    mesh.alphaIndex = kind === 'smoke' ? 1 : kind === 'flame' ? 0 : 2;
+    // After the splats on the ground (alphaIndex 0-1), so the patch never covers its own flames; smoke over the
+    // flames it rises from, embers over both.
+    mesh.alphaIndex = kind === 'flame' ? 10 : kind === 'smoke' ? 11 : 12;
     setBuffers(mesh, md);
     mesh.thinInstanceCount = 0;
     mesh.isVisible = false;
@@ -712,12 +713,12 @@ void main(void) {
   float w = mix(0.9, 0.08, pow(y, 0.75));
   float body = 1.0 - smoothstep(w * 0.35, w, abs(x));
   float top = 1.0 - smoothstep(0.3 + 0.35 * n, 1.0, y);
-  float foot = smoothstep(0.0, 0.1, y);
+  float foot = smoothstep(0.0, 0.22, y);
   float a = body * top * foot;
   float h = clamp(y * 1.1 + (1.0 - body) * 0.35, 0.0, 1.0);
-  vec3 col = mix(vec3(1.0, 0.78, 0.42), vec3(1.0, 0.4, 0.08), smoothstep(0.0, 0.45, h));
-  col = mix(col, vec3(0.5, 0.07, 0.02), smoothstep(0.45, 1.0, h));
-  gl_FragColor = vec4(col * 0.8 * u_gain, a * vColor.a * vNear);
+  vec3 col = mix(vec3(1.0, 0.66, 0.3), vec3(1.0, 0.36, 0.06), smoothstep(0.05, 0.45, h));
+  col = mix(col, vec3(0.45, 0.06, 0.02), smoothstep(0.45, 1.0, h));
+  gl_FragColor = vec4(col * 0.9 * u_gain, a * vColor.a * vNear);
 #endif
 #ifdef SMOKE
   vec2 p = vUV * 2.0 - 1.0;

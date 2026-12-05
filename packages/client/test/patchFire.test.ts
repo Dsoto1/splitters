@@ -212,8 +212,8 @@ describe('Reduce flashing and cost', () => {
   });
 
   it('caps the fires drawn with flames (the nearest) and thins them with distance', () => {
-    expect(FIRE.cap.low).toBeLessThanOrEqual(FIRE.cap.medium);
-    expect(FIRE.cap.medium).toBeLessThanOrEqual(FIRE.cap.high);
+    expect(FIRE.cap.low!).toBeLessThanOrEqual(FIRE.cap.medium!);
+    expect(FIRE.cap.medium!).toBeLessThanOrEqual(FIRE.cap.high!);
     expect(FIRE.light.pool.low).toBe(0);
     expect(firesDrawn([30, 5, 80, 12, 9], 2, FIRE.lod.range)).toEqual([1, 4]);
     expect(firesDrawn([90, 100], 4, FIRE.lod.range)).toEqual([]);
