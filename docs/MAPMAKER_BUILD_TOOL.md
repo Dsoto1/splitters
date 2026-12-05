@@ -444,3 +444,55 @@ an opening on either side drawn once, a turned building merged; "an opening … 
 **Left for `wip/mapmaker-floors`** (QUEUE): the owner's "designing that floor" (walls, openings, stairs and props placed
 freely on the edited level) and, moving up a level, the stair from below showing where it arrives (its stairwell
 outlined, its top step, a faint ghost of the walls below), and moving down, the opening the stair needs above.
+
+## 12. Designing a floor (`wip/mapmaker-floors`, 2026-12-04; QUEUE plan item 1d)
+
+**The owner's words (2026-12-04):** "The user should be able to add their own wall designs and stairs, props etc. as if
+they were just designing that floor, then they can simply move to the next floor, easily see where stairs meet that
+floor etc."
+
+**What refused or surprised on the edited level (found by the owner's flow in a browser: two rooms, a third over both,
+doors, a stair, PgUp, build, PgDn), and what it does now:**
+- **A Room drawn inside a storey was refused** ("Already part of …: drag past its walls"), and the storey a stair
+  brings covers the whole building, so on Level 1 every Room was refused. Now a Room drawn wholly inside a building's
+  storey is a **room inside it**: walls round the rectangle where none stand (a side left open on the outline is walled
+  again), the openings and walls already there kept, one undo step (`roomInside`, `roomInsideCommand` in shared
+  `editor/buildTool.ts`). The hover card says "a room inside Building (walls round it)". Drawn again: "Already a room
+  … (Wall and Erase change them)"; a wall that would cut across a flight is refused; a Floor there says there is floor
+  already.
+- **Props landed on the roof**: on a building's storey a prop went onto the storey above or its roof (drawn
+  see-through, but still in what props land on), or off a parapet to the ground outside. What props land on now leaves
+  out a set piece's parts on the levels above the one being edited, as the tiles there are left out
+  (`SurfaceBoxes`, client `editor/surfaceBoxes.ts`, `boxLevel` as the view draws levels); with every level shown they
+  count again.
+- **A stair in the stairwell** of the stair from below was allowed (a flight standing in the hole): refused, "This is
+  the stairwell of the stair from below".
+- **The hover card** names a stairwell ("Stairwell: the stair from Ground arrives here (open, no floor)"), a room on
+  the level above a building ("a storey on Building, over its roof", not "one wall between"), and a room on an upper
+  level with no building under it ("no building under it: a storey standing in the air").
+
+**Guides between levels** (shared `editor/levelGuides.ts`: `stairLinks`, `stairsArriving`, `stairsLeaving`, `wellAt`,
+`wallTraces`; client `editor/levelGuides.ts`, built again only when the map's boxes or the level change, hidden in a
+map picture):
+- **PgUp onto a level:** each stair from below shows where it arrives: its stairwell outlined in cyan and its top step
+  (the last tread, flush with this floor; a ladder's top) in yellow, drawn over the walls so a wall in front doesn't
+  hide them; and the level below's walls traced faintly in blue on this floor (walls and the jambs of openings, so a
+  doorway below shows as a gap; not floors, lintels or the flight in its stairwell), so this floor's walls can go
+  over them.
+- **PgDn onto a level:** each stair leaving it shows the opening it needs in the floor above: an amber outline under
+  the ceiling with posts at its corners (the opening itself is cut by the building, as before).
+
+Nothing is stored: no map format change; maps stay data. **For 1.5 (the Structure Designer):** its floors "designed on
+their own with the floors above and below ghosted" are these guides and these rules; nothing here is tied to the map's
+level strip beyond the level number.
+
+**Checks.** `packages/shared/test/levelGuides.test.ts` (a room inside a storey and its undo, on the storey a stair
+brought, across a flight refused, a terrace walled in; no stair in a stairwell; a stair's links, well and top step
+against the drawn top tread, turned; the traces), `packages/client/test/surfaceBoxes.test.ts` (a prop dropped on Ground,
+Level 1, every level shown). E2E `editorbuild` ("Designing a floor": the guides on Level 1 and on the ground floor, the
+stairwell card, a room inside Level 1, a drum on Level 1's floor, undone). `pnpm perf:mapmaker` green.
+
+**Left (QUEUE):** the storey a stair brings still copies the whole storey below (walls round all of it and its roof);
+a room standing in the air has no supports until phase 2; old tiles' stairs get no guides (buildings only); a prop
+dropped over a stairwell stands at the level's height over the hole.
+

@@ -151,6 +151,7 @@ export * from './editor/building.ts';
 export * from './editor/editRegion.ts';
 export * from './editor/buildTool.ts';
 export * from './editor/buildingJoins.ts';
+export * from './editor/levelGuides.ts';
 export * from './editor/presets.ts';
 export * from './editor/mapActions.ts';
 export * from './editor/myLooks.ts';
