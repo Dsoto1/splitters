@@ -79,7 +79,6 @@ Everything else keeps its place below these.
 (`branch · green sha · run`; the next train takes them all in this order)
 
 - `wip/structure-designer-spec` (docs only): the Structure Designer spec and mock (QUEUE plan item 1.5); no check run needed.
-- `wip/fixes-20261205c` · b333ee2c6 · 47487889734 (fix batch: a quick tap of Tab shows the scoreboard on a slow frame; e2e `offline`)
 
 (Landed today and earlier: see "Done (last week)".)
 
@@ -329,6 +328,7 @@ Everything else keeps its place below these.
 - L · ? · **Horde rework** (owner, 2026-11-30: "Horde ... is hardly built out at all, practically unplayable (npcs are dumb, not fun, use dummy skins, not properly set up for any map: they spawned outside the map, nobody could shoot them, they did nothing). Put that mode on backburner until we can actually flesh it out."): smart bots, real character skins, spawns set up inside each map, then bring it back (take it out of `HIDDEN_MODES` in shared sim/rules.ts; its sim, unit tests and the `horde` e2e's test-hook part stay).
 
 ## Done (last week)
+- **2026-12-05** train check/train-20261205-065121 (9d7e8347, run 47491156284), landed by CI (autoland) for splitters lead: `wip/fixes-20261205c` (fix batch: a quick tap of Tab shows the scoreboard on a slow frame; e2e `offline`).
 - **2026-12-05** train check/train-20261205-051907 (12f80e50, run 47483224969), landed by CI (autoland) for splitters lead.
 - **2026-12-05** train check/train-20261205-040638 (7fb47597, run 47476876258), landed by CI (autoland) for splitters lead: `wip/mapmaker-landing`.
 - **2026-12-05** train check/train-20261205-021732 (3cebd2bf, run 47466657023), landed by CI (autoland) for splitters lead: `wip/fixes-20261205a` (fix batch 2026-12-05a: your shadow in first person; the `teams` flake).
