@@ -170,6 +170,8 @@ const HIP_HEIGHT = 0.95;
  */
 const SIT_THIGH = 1.5;
 const SIT_CLEAR = 0.09;
+/** Seated, a hip height this far (model m) from the one the drop was worked out with is taken (applySit). */
+const HIP_REMEASURE = 0.004;
 const SIT_ANKLE = 0.08;
 const SIT_KNEE_MIN = 0.3;
 const SIT_KNEE_MAX = 1.5;
@@ -1927,11 +1929,21 @@ export class CharacterAnimator {
     const foot = this.ch.joints.get('foot_l');
     const root = this.ch.root;
     const parentScale = (root.parent as TransformNode | null)?.absoluteScaling.y || 1;
-    if (this.hipHeight === null && this.prone === 0 && this.sit === 0 && thigh) {
+    // Measured standing (once), and again seated, from the pose it sits in: the seat only lowers the root and turns
+    // the thighs about their own joints, so the hip joint's height over the root there is the sitting clip's own. Kept
+    // from whatever pose it was first measured in, a body measured mid-stride sat 5-7 cm low; one whose first evaluation
+    // came already seated (a bot far off, its animation asleep, put straight into a seat) kept HIP_HEIGHT, so a shorter
+    // rig sank into the cushion and a taller one floated over it (e2e vehicles, "riders are drawn sitting on their
+    // seats": hips 0 to -0.31 m on CI; docs/FLAKES.md).
+    if ((this.hipHeight === null || this.sit >= 1) && this.prone === 0 && !this.lying && !this.tumble && !this.slideTip && thigh) {
       freshWorld(root);
       freshWorld(thigh);
       const h = (thigh.getAbsolutePosition().y - root.getAbsolutePosition().y) / parentScale;
-      if (h > 0.2 && h < 3) this.hipHeight = h;
+      if (h > 0.2 && h < 3 && (this.hipHeight === null || Math.abs(h - this.hipHeight) > HIP_REMEASURE)) {
+        this.hipHeight = h;
+        // The seat's drop worked out again with it (applyProne), from the next frame.
+        if (this.sit > 0) this.appliedSit = -1;
+      }
     }
     if (this.shin === null && calf && foot) {
       freshWorld(calf);

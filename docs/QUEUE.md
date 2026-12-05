@@ -78,6 +78,7 @@ Everything else keeps its place below these.
 ## Ready to land
 (`branch · green sha · run`; the next train takes them all in this order)
 
+- `wip/fixes-20261205d` · bc24cd7ad · run 47503719672 (fix batch 2026-12-05d: flashing4 `eyeout` and two `vehicles` flakes root-caused; full CI green, attempt 1)
 - `wip/structure-designer-spec` (docs only): the Structure Designer spec and mock (QUEUE plan item 1.5); no check run needed.
 
 (Landed today and earlier: see "Done (last week)".)
