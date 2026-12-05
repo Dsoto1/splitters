@@ -10037,6 +10037,7 @@ async function ownholesFlow(browser) {
       window.__ownShots = [];
       window.__ownPn = 0;
       window.__matchRounds = 0;
+      window.__matchShots = 0;
       const own = window.__cs.ownRounds;
       if (!window.__ownTap) {
         window.__ownTap = true;
@@ -10044,16 +10045,25 @@ async function ownholesFlow(browser) {
         own.fired = (seq, trig, ends, now) => (window.__ownShots.push(ends.length), fired(seq, trig, ends, now));
         const shot = own.shot.bind(own);
         // The match's shots of yours: how many rounds it fired, and the surfaces they went through.
-        own.shot = (q, trig, stops, marks, now) => ((window.__ownPn += marks.length), (window.__matchRounds += stops.length), shot(q, trig, stops, marks, now));
+        own.shot = (q, trig, stops, marks, now) => ((window.__matchShots++), (window.__ownPn += marks.length), (window.__matchRounds += stops.length), shot(q, trig, stops, marks, now));
       }
       return { holes: fx.holesInLevel - fx.holesRemoved, removed: fx.holesRemoved, tally: { ...own.tally } };
     });
-    // Pull, let go once it fired, pull again the moment the gun can fire (fanning: the spray never settles).
+    // Pull, let go once it fired, pull again the moment the gun can fire (fanning: the spray never settles). Ready on
+    // both sides: the page's prediction and the match (120 ms behind) have each seen the trigger up (a semi-automatic's
+    // latch; a short-cooldown pistol was ready again before a slow runner's tick carried the let-go, and its next
+    // pull was the same pull) and the gun ready.
     for (let i = 0; i < shots; i++) {
-      await page.waitForFunction(() => window.__cs.local.fireCooldown === 0 && window.__cs.local.reloadTicks === 0, null, { timeout: T(15000) }).catch(() => {});
+      await page.waitForFunction(() => {
+        const l = window.__cs.local;
+        const c = window.__match.slots[window.__cs.slot];
+        return l.fireCooldown === 0 && l.reloadTicks === 0 && !l.semiLatch && (!c || (c.fireCooldown === 0 && c.reloadTicks === 0 && !c.semiLatch));
+      }, null, { timeout: T(15000) }).catch(() => {});
       const had = await page.evaluate(() => ((window.__autoInput = { forward: 0, right: 0, buttons: 2 }), window.__ownShots.length));
       await page.waitForFunction((n) => window.__ownShots.length > n, had, { timeout: T(5000) }).catch(() => {});
       await page.evaluate(() => (window.__autoInput = { forward: 0, right: 0, buttons: 0 }));
+      // The match's word on that pull before the next (a pump the match still works on would take the next pull).
+      await page.waitForFunction((n) => window.__matchShots > n, i, { timeout: T(3000) }).catch(() => {});
     }
     // Every shot's word back from the match, and every round landed (its hole made, or dropped for the match's).
     await page.waitForFunction((b) => {
