@@ -1,7 +1,9 @@
 import type { Scene } from '@babylonjs/core/scene';
 import { Texture } from '@babylonjs/core/Materials/Textures/texture';
-// Babylon.js's own environment BRDF lookup table, RGBD-encoded (tools/content/extract-brdf-lut.mjs).
-import envBrdfRgbd from './envBrdfRgbd.png?inline';
+// Babylon.js's own environment BRDF lookup table, RGBD-encoded (tools/content/extract-brdf-lut.mjs). A file of its
+// own (Vite's hashed asset), not inlined: inline it was 23.5 kB of base64 in the menu's first JS (docs/LOADING.md,
+// "The budget"). A data URL loads asynchronously too, so materials wait for it either way (isReady).
+import envBrdfRgbd from './envBrdfRgbd.png?url';
 
 /**
  * Give a scene an environment BRDF lookup table that PBR materials can use

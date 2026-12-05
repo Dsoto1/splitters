@@ -4,50 +4,11 @@ import { CATEGORY_ACTIONS, bindAction, bindings as loadBindings, onBindingsChang
 import { CLASS_SAY_BASE, ROULETTE_SAY_PICK, ROULETTE_SAY_REROLL, EMOTE_DANCE, PING, QUICK_MESSAGES, QUICK_MESSAGE_KEYS, BUTTON_ALT, BUTTON_CROUCH, BUTTON_FIRE, BUTTON_JUMP, BUTTON_MELEE, BUTTON_PRONE, BUTTON_RELOAD, BUTTON_RESPAWN, BUTTON_SPRINT, BUTTON_THROW, BUTTON_USE, BUTTON_USE_HOLD, BUTTON_ZOOM, BUTTON_LEAN_LEFT, BUTTON_LEAN_RIGHT, BUTTON_DODGE } from '@tiletrigger/shared';
 
 const MOUSE_SENSITIVITY = 0.0022;
-const MOUSE_PREF_KEY = 'tiletrigger.mouse';
 const HAS_COALESCED = typeof PointerEvent !== 'undefined' && typeof PointerEvent.prototype.getCoalescedEvents === 'function';
 
-/** The player's mouse settings, kept between sessions. */
-export interface MousePrefs {
-  /** Multiplier on look speed (0.2–4). */
-  sensitivity: number;
-  /** Multiplier on look speed while aiming down the sights or scoped (0.2–3), on top of the zoom's own 1:1 scaling. */
-  zoomSensitivity: number;
-  /** The right stick's look speed (0.2–3), apart from the mouse's: it does not follow `sensitivity`. */
-  padLook: number;
-  /** The right stick's look speed while aiming (0.2–3), as `zoomSensitivity` is the mouse's. */
-  padZoom: number;
-  /** How far a stick must move before it counts (0.05–0.3). */
-  padDeadzone: number;
-  invertY: boolean;
-  /** Gently pulls the sights onto enemies near the crosshair (touchpads, controllers). */
-  aimAssist: boolean;
-}
-
-export function loadMousePrefs(): MousePrefs {
-  try {
-    const p = JSON.parse(localStorage.getItem(MOUSE_PREF_KEY) ?? '{}') as Partial<MousePrefs>;
-    return {
-      sensitivity: Math.min(4, Math.max(0.2, Number(p.sensitivity) || 1)),
-      zoomSensitivity: Math.min(3, Math.max(0.2, Number(p.zoomSensitivity) || 1)),
-      padLook: Math.min(3, Math.max(0.2, Number(p.padLook) || 1)),
-      padZoom: Math.min(3, Math.max(0.2, Number(p.padZoom) || 1)),
-      padDeadzone: Math.min(0.3, Math.max(0.05, Number(p.padDeadzone) || STICK_DEADZONE)),
-      invertY: p.invertY === true,
-      aimAssist: p.aimAssist === true,
-    };
-  } catch {
-    return { sensitivity: 1, zoomSensitivity: 1, padLook: 1, padZoom: 1, padDeadzone: STICK_DEADZONE, invertY: false, aimAssist: false };
-  }
-}
-
-export function saveMousePrefs(p: MousePrefs): void {
-  try {
-    localStorage.setItem(MOUSE_PREF_KEY, JSON.stringify(p));
-  } catch {
-    // Private windows: the setting lasts for this session.
-  }
-}
+// The mouse and stick settings live in mousePrefs.ts, which the menu's Options read without this module (docs/LOADING.md).
+export { loadMousePrefs, saveMousePrefs, type MousePrefs } from './mousePrefs.ts';
+import { STICK_DEADZONE, loadMousePrefs, type MousePrefs } from './mousePrefs.ts';
 /**
  * The keys come from the bindings table (keyBindings.ts; Options → Controls rebinds every action). Fire mode's key,
  * for the HUD's hints.
@@ -79,7 +40,6 @@ const PITCH_LIMIT = 1.5;
 const KEY_TURN = 2.4;
 /** Right-stick turning at full tilt, radians per second at sensitivity 1. */
 const STICK_TURN = 3.4;
-const STICK_DEADZONE = 0.15;
 
 /** How long B is held for prone (a tap is the crouch), ms. */
 const PAD_PRONE_MS = 400;

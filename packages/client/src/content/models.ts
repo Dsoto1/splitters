@@ -17,7 +17,7 @@ import { freeIfSceneGone } from './sceneGone.ts';
 import { retrying } from './retryLoad.ts';
 // Side-effect import: registers the glTF 2.0 loader plugin.
 import './gltf.ts';
-import { MOUNT_DEFS, THROWABLE_DEFS } from '@tiletrigger/shared';
+import { THROWABLE_DEFS } from '@tiletrigger/shared';
 import { loadWeaponTable } from '../weaponTableLoader.ts';
 import type { AnimationGroup } from '@babylonjs/core/Animations/animationGroup';
 import { GLB, versioned } from '../assetUrl.ts';
@@ -26,8 +26,16 @@ import { lodWithHysteresis, propLodEdges } from '../game/propLod.ts';
 import { perfOn } from '../game/perfSwitches.ts';
 import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
 
-/** Mount models (content/vehicles `fallback`) fall back to the ones they replaced when they fail to load. */
-const MOUNT_MODEL_FALLBACKS: Readonly<Record<string, string>> = Object.fromEntries(Object.values(MOUNT_DEFS).flatMap((d) => (d.fallback ? [[d.model, d.fallback]] : [])));
+/**
+ * Mount models (content/vehicles `fallback`) fall back to the ones they replaced when they fail to load. The vehicle
+ * table loads only then (or with the match): it is not in the menu's first JS (docs/LOADING.md, "The budget").
+ */
+let mountFallbacks: Promise<Readonly<Record<string, string>>> | undefined;
+export const mountModelFallbacks = (): Promise<Readonly<Record<string, string>>> =>
+  (mountFallbacks ??= import('@tiletrigger/shared/mountTable').then(({ MOUNT_DEFS }) => Object.fromEntries(Object.values(MOUNT_DEFS).flatMap((d) => (d.fallback ? [[d.model, d.fallback]] : []))))).catch((e: unknown) => {
+    mountFallbacks = undefined;
+    throw e;
+  });
 
 /** Base URL of built content (packages/client/public/models). */
 /** Skinned throwable models drawn at a set height (content/throwables.json `view.fit`), by path. */
@@ -87,7 +95,7 @@ export class ModelLibrary {
       // Models from pack downloads (content/guns.json) fall back to the ones they replaced (a weapon's: from the
       // weapon table, which the menu loads apart: weaponTableLoader.ts).
       p = p.catch(async (e: unknown) => {
-        const fallback = (await loadWeaponTable().catch(() => null))?.MODEL_FALLBACKS[path] ?? MOUNT_MODEL_FALLBACKS[path];
+        const fallback = (await loadWeaponTable().catch(() => null))?.MODEL_FALLBACKS[path] ?? (await mountModelFallbacks().catch(() => null))?.[path];
         if (!fallback) throw e;
         return this.load(fallback);
       });
