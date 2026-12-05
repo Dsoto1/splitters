@@ -267,6 +267,32 @@ Owner, 2026-11-29 ("play a long match at St. Jasper's and it go through entire d
   one cascade (57 draws), against 5.8 ms (212 draws) for all three at once as the 5 s steps did. The flicker check's
   `dusk` moment (flashing5) glides four hours of sunset in 1.5 s.
 
+## Your shadow in first person (game/shadowSelf.ts)
+
+Full body first person draws your own character from its eyes, and a ball drawn into the shadow map only casts the
+head's shadow (game/firstPersonBody.ts). The other first-person views hide your body: Arms only, a shield worn on the
+arm, a character whose hat or cape would fill the view (its look's `whole.body: false`), seated in a vehicle (cockpit
+and seat views), and the third-person camera squeezed against a wall. Until 2026-12-05 the hidden body was taken out of
+the scene (`root.setEnabled(false)`) and cast no shadow at all (owner, 2026-12-04: "yes" to always having one).
+
+Now, wherever the world has shadows (Medium and High), the hidden body stays in the scene, placed where prediction has
+you and animated as anyone's is (walking, crouching, jumping, sitting in its seat, the gun or blade in its hands and the
+shield on its arm: `GameView.showShadowSelf`), with every mesh under it on layer mask 0 (`shadowOnly`). No camera draws
+a mesh on mask 0 (the scene and every render target without a list of its own test the mask: the fog's depth, the
+pre-pass), while the shadow map draws its own list of casters without testing it, so the body casts its shadow and is
+seen nowhere. A gun or shield that comes into its hands later is masked the frame it appears (`shadowOnly` runs every
+frame). Full body, third person and Low (no shadows: the body leaves the scene and its animation sleeps, as before) put
+every mesh back on its own mask (`shadowOnlyEnd`). Full body keeps its look and its head ball.
+
+Cost (2026-12-05, Medium, canyon, Arms only, SwiftShader on the shared box, three matches each, `?perfoff=selfshadow`
+for without): two more shadow-map draws (27 to 29: the body and its gun), the scene's render on the CPU 17.4 ms without
+and 17.8 ms with (within its ±2 ms from run to run), the avatars' update unchanged (0.4 to 0.5 ms a frame, median).
+
+Tests: `packages/client/test/shadowSelf.test.ts` (the camera draws none of it, the shadow map all of it; a gun added
+later; the masks given back), e2e `firstperson` (Low: out of the scene; Medium: Arms only casts, every mesh shadow-only;
+Full body: none). Pictures: the shadow on the ground with Arms only, a shield worn (Decimus Stonejaw's crest and the
+round shield) and at the wheel of the Troop Buggy, before and after, from your eyes and from above.
+
 ## Sky reflections (metal and glossy surfaces reflect the sky; game/skyEnvironment.ts)
 
 Look pass 1, item 1 (owner, 2026-12-03: "queue the metal reflections too"; docs/TECH_ROADMAP.md, Lighting 1). Before,
