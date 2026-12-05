@@ -5,6 +5,10 @@ A briefing for the next Claude session or agent picking up this repo. Read
 
 History (older Landed notes, finished claims, old owner answers and the earlier sessions' "Start here" sections) lives in `docs/history/handoff-2026-11.md`; nothing was dropped. Keep this file to the current state, live claims, "Checking" lines and the last ~2 days of notes (docs/PROCESS.md, "HANDOFF stays short").
 
+## Fix batch 2026-12-05d, `wip/fixes-20261205d` (helper of lane A's lead, 2026-12-05; the two most frequent flakes in `flakes.mjs --days 2`: flashing4 `eyeout`, `vehicles`)
+- **Claim:** fix 1: the flashing4 `eyeout` moment (`e2e/run.mjs`) and the eye adaptation code it finds at fault (client look/post-processing), their tests; the flicker threshold is not touched. Fix 2: the `vehicles` flow (`e2e/run.mjs`) and the vehicle code it finds at fault (shared sim / client vehicle drawing), their tests. docs/FLAKES.md regenerated with "Root-caused" notes. No map format numbers, no snapshot change.
+- **Status (2026-12-05):** in work.
+
 ## Fix batch 2026-12-05c, `wip/fixes-20261205c` (helper of lane A's lead, 2026-12-05; the `offline` flow's Tab scoreboard check red locally on main, then docs/FLAKES.md's top root-causable entry)
 - **Claim:** fix 1: the `offline` e2e flow (`e2e/run.mjs`) and the client code that reads Tab for the scoreboard (input / HUD), their tests. Fix 2: the flow docs/FLAKES.md's top open entry names and the code it finds at fault; docs FLAKES "Root-caused". No map format numbers, no snapshot change.
 - **Green (2026-12-05), on QUEUE's Ready to land:** `check/fixes-20261205c` at b333ee2c6, run 47487889734 (attempt 1, full suite, every job green; origin/main 20692902 merged, `pnpm prepush` passed). Local: `inputWheel.test.ts`, `padInput.test.ts`, typecheck, e2e `offline` passed twice (red twice before on main).
