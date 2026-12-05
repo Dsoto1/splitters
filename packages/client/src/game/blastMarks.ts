@@ -71,7 +71,8 @@ export interface BlastHost {
   raycast(from: V3, dir: V3, max: number): { dist: number; normal: V3 } | null;
   /** The struck surface's chip and dust colours under `at` (null: nothing known). */
   surface(at: V3): { chip: string; dust: string | null; glass: boolean } | null;
-  scorch(at: V3, normal: V3, size: number, from: V3): number;
+  /** `optional`: skipped when this frame already built a few splats (a wall's scorch; Splats.land). */
+  scorch(at: V3, normal: V3, size: number, from: V3, optional?: boolean): number;
   burn(key: string, splat: number, middle: V3, radius: number, from: { x: number; z: number }, seconds: number): void;
   drift(key: string, o: Parameters<import('./patchFire.ts').PatchFires['drift']>[1]): void;
   debris(at: V3, color: string, size: number, count: number, speed: number): void;
@@ -118,7 +119,7 @@ export class BlastMarks {
       if (!hit || Math.abs(hit.normal.y) > 0.6) continue;
       const p = { x: mid.x + d.x * hit.dist, y: mid.y, z: mid.z + d.z * hit.dist };
       const near = 1 - hit.dist / Math.max(0.1, reach);
-      if (h.scorch(p, hit.normal, scorchSize(radius) * BLAST.scorch.wallSize * (0.5 + 0.5 * near), at)) walls++;
+      if (h.scorch(p, hit.normal, scorchSize(radius) * BLAST.scorch.wallSize * (0.5 + 0.5 * near), at, true)) walls++;
     }
     // Small burning patches: an incendiary's, or by oil or a fire.
     const n = ground ? patchCount(o.incendiary, h.oilNear(at, radius + 1.5)) : 0;
