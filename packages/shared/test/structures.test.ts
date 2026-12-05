@@ -333,3 +333,15 @@ describe('linked copies', () => {
     expect(isStructureCopy(placed.doc, buildingsOn(placed.doc, lib)[0]!)).toBe(true);
   });
 });
+
+describe('Snap on flat ground', () => {
+  it('a datum within LEVEL_CATCH of a whole level is caught on it (a new map’s ground lies 0.15 m under Ground)', () => {
+    const t = newTerrain(128, 2);
+    const flat: TerrainData = { ...t, heights: t.heights.map(() => -15) };
+    const def = gatehouse() as SetPieceDefinition & { building: BuildingData };
+    const at: SetPiecePlacement = { id: 'g1', piece: def.id, x: 0, y: 0, z: 0, rotation: 0, mirror: false };
+    expect(snapHeight(flat, at, def, 'average')!.datum).toBe(0);
+    const low: TerrainData = { ...t, heights: t.heights.map(() => -30) };
+    expect(snapHeight(low, at, def, 'average')!.datum).toBeCloseTo(-0.3, 5);
+  });
+});

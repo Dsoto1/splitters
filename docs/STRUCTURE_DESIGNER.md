@@ -336,7 +336,8 @@ appended to the parts by `deriveBuilding`), so a reader that knows only parts pl
 
 **Where things live:**
 - `map/structureGround.ts`: the datum (`z * 4 + lift`) and `seatAt` (a whole level and a lift; a lift of 4 rolls
-  over), Snap (`snapHeight`: the ground storey's bay corners, as made), `reseated`, each copy's pad (Fit: footprint and
+  over), Snap (`snapHeight`: the ground storey's bay corners, as made; a datum within 0.16 m of a whole level is caught
+  on it, `LEVEL_CATCH`, since a new map's flat ground lies 0.15 m under Ground), `reseated`, each copy's pad (Fit: footprint and
   basements to 0.05 m under the datum, eased back over `max(6, 2 × |rise|)` m, at most 40; Cut: only lowered inside
   the footprint) and its basement cuts (the bores' exact clip, from 0.55 m under the basement's floor to just under
   the datum), `withStructureGround`, `bakedTerrain`, and the issues (`structure.ground`: the ground comes up through

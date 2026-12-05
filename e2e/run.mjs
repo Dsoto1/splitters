@@ -4000,7 +4000,7 @@ async function editorstructureFlow(browser) {
   await page.evaluate(() => {
     const ed = window.__editor;
     const t = ed.doc.terrain;
-    const heights = t.heights.map((_, i) => Math.round(25 * (t.origin[0] + (i % t.cols) * t.spacing)));
+    const heights = t.heights.map((_, i) => Math.round(25 * (t.origin[0] + (i % t.cols) * t.spacing) - t.baseY * 100));
     ed.run('Hillside', { kind: 'setTerrain', before: t, after: { ...t, heights } });
   });
   await settle();
@@ -4017,8 +4017,7 @@ async function editorstructureFlow(browser) {
   await choose('#ed-struct-insp-seat', 'average', 'Placing: Snap · average');
   cs = await copies();
   const avg = cs[0].datum;
-  // (Its corners 3 m apart on the hill: the mean 1.5 m over the lowest, whatever the ground's base.)
-  check(Math.abs(avg - low - 1.5) < 0.11 && cs[0].seat?.mode === 'snap', `Snap · average sits it at the mean of its corners (${avg} m), lowest at the lowest (${low} m)`);
+  check(Math.abs(avg - 1.5) < 0.11 && Math.abs(low) < 0.11 && cs[0].seat?.mode === 'snap', `Snap · average sits it at the mean of its corners (${avg} m), lowest at the lowest (${low} m)`);
   await choose('#ed-struct-insp-ground', 'fit', 'Ground: Fit');
   // The ground as shown (the expansion's: the copy's pad worked in at load), 2 m west of it and 2 m east of it.
   const groundAt = (x, z) =>

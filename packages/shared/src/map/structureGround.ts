@@ -32,6 +32,9 @@ const BANK_MAX = 40;
 export const STRUCTURE_UNDER = 0.05;
 /** A lift's step (m). */
 export const LIFT_STEP = 0.05;
+/** Snap catches a datum this close to a whole level on the level (m): a new map's flat ground is 0.15 m under Ground. */
+export const LEVEL_CATCH = 0.16;
+const LEVEL = SET_PIECE_GRID.levelHeight;
 
 type Placed = Pick<SetPiecePlacement, 'x' | 'y' | 'z' | 'rotation' | 'mirror' | 'bay' | 'lift'>;
 type Built = Pick<SetPieceDefinition, 'footprint'> & { building: NonNullable<SetPieceDefinition['building']> };
@@ -117,7 +120,11 @@ export function snapHeight(t: TerrainData, p: Placed, def: Built, at: 'average' 
     high = Math.max(high, h);
   }
   if (!n) return null;
-  return { datum: at === 'lowest' ? low : sum / n, low, high };
+  const datum = at === 'lowest' ? low : sum / n;
+  // A datum just off a whole level is caught on it: a new map's flat ground lies 0.15 m under Ground (its floors stand
+  // on it), and a copy Snapped there belongs on Ground, level with the buildings drawn there (its Fit pad closes the gap).
+  const level = Math.round(datum / LEVEL) * LEVEL;
+  return { datum: Math.abs(datum - level) <= LEVEL_CATCH ? level + 0 : datum, low, high };
 }
 
 /** A Snap copy seated on the ground as made (its `seat` kept): the same object when it already sits there. */
