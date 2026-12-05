@@ -27,3 +27,26 @@ describe('the environment BRDF table', () => {
     expect(code).not.toContain('?inline');
   });
 });
+
+describe('mouse and stick settings (game/mousePrefs.ts)', () => {
+  it("Options reads them without the match's input code", () => {
+    expect(staticNames(src('frontend/frontEnd.ts'), '../game/input.ts')).toEqual([]);
+  });
+
+  it('input.ts re-exports the same functions, and they keep and clamp the settings', async () => {
+    const prefs = await import('../src/game/mousePrefs.ts');
+    const input = await import('../src/game/input.ts');
+    expect(input.loadMousePrefs).toBe(prefs.loadMousePrefs);
+    expect(input.saveMousePrefs).toBe(prefs.saveMousePrefs);
+    const store = new Map<string, string>();
+    const was = globalThis.localStorage;
+    Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => store.set(k, v) } });
+    try {
+      expect(prefs.loadMousePrefs().padDeadzone).toBe(prefs.STICK_DEADZONE);
+      prefs.saveMousePrefs({ ...prefs.loadMousePrefs(), sensitivity: 9, invertY: true });
+      expect(prefs.loadMousePrefs()).toMatchObject({ sensitivity: 4, invertY: true });
+    } finally {
+      Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: was });
+    }
+  });
+});
