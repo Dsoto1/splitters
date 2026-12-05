@@ -624,9 +624,9 @@ export function openingBuildsWall(doc: MapDocument, e: MapEdge, level: number, l
 
 /**
  * Stair (click a bay; question 8a): it climbs away from the nearest wall (or `dir`, R turns it), a straight flight over
- * this bay and the next (a ladder: this bay), one storey. With no storey above there, it brings a small landing room
- * (owner, 2026-12-05 "Small landing"; `stairLanding`): the stairwell and the bay it arrives in, walled, with an opening
- * toward the rest of the level and a roof over just that; the rest of that level is drawn with Room or Floor, which
+ * this bay and the next (a ladder: this bay), one storey. With no storey above there, it brings a small landing floor
+ * (owner, 2026-12-05 "Small landing", then "shouldn't have walls or ceiling unless user adds it"; `stairLanding`): the
+ * stairwell and the bay it arrives in, no walls, no roof; the rest of that level is drawn with Room or Floor, which
  * joins it. Where the storey above is there already, the stairwell and the arrival bay join it.
  */
 export function stairCommand(doc: MapDocument, bx: number, by: number, level: number, kind: BuildingStair['kind'] = 'straight', dir?: Side, library: SetPieceLibrary = builtInSetPieces()): Result<{ command: EditCommand; placement: string; dir: Side; landing: 'new' | 'joins' }> {
@@ -654,9 +654,9 @@ export function stairCommand(doc: MapDocument, bx: number, by: number, level: nu
   const landing = stairLanding(storey, stair, stairwells(building).get(storey.z + 1) ?? new Set<string>());
   const fresh = !up.bays.length;
   if (fresh) {
-    // A landing room appears above: the stairwell (its floor open over the flight) and the bay the stair arrives in.
+    // A landing floor appears above: the stairwell (open over the flight) and the bay the stair arrives in; no walls.
     up.bays = landing.bays;
-    if (landing.edges) up.edges = landing.edges;
+    up.edges = landing.edges;
   } else {
     // The top of the flight must land on a floor: the stairwell and the arrival bay join the storey above.
     up.bays = [...new Set([...up.bays, ...landing.bays])];
@@ -665,25 +665,23 @@ export function stairCommand(doc: MapDocument, bx: number, by: number, level: nu
   return 'error' in r ? r : { command: r.command, placement: r.placement, dir: sideToMap(b.placement, frameDir), landing: fresh ? 'new' : 'joins' };
 }
 
-/** The style of the opening a stair's landing has toward the rest of its level (a doorway with no door). */
-export const LANDING_OPENING: BuildingEdgeStyle = 'door_room';
-
 /**
- * The small landing a stair brings on the storey above (frame bays): its stairwell bays and the bay it arrives in (a
+ * The landing a stair brings on the storey above (frame bays; owner, 2026-12-05: "The landing at the top shouldn't have
+ * walls or ceiling unless user adds it as design"): its stairwell bays (open, no floor) and the bay it arrives in (a
  * flight: the bay past its top; a ladder: the bay over the wall it stands against), when that bay is over the storey
- * below and not another stairwell, else a bay beside the top of the stairwell that is. Its outline is walled, with one
- * opening (`LANDING_OPENING`) toward the rest of the level: on the arrival bay's far side, else another of its sides,
- * else any side of the landing, that looks over the storey below (where the rest of the level will be drawn).
+ * below and not another stairwell, else a bay beside the top of the stairwell (either hand), else beside its bottom.
+ * Its floor only: every outline edge left open, as a Floor's (no walls, so no roof either); walls, a roof or a Room
+ * joining it are the user's to add.
  */
-export function stairLanding(below: Pick<BuildingStorey, 'bays'>, stair: BuildingStair, wellsAbove: ReadonlySet<string> = new Set()): { bays: string[]; edges?: Record<string, BuildingEdge> } {
+export function stairLanding(below: Pick<BuildingStorey, 'bays'>, stair: BuildingStair, wellsAbove: ReadonlySet<string> = new Set()): { bays: string[]; edges: Record<string, BuildingEdge> } {
   const under = new Set(below.bays);
   const wellBays = stairBays(stair);
   const wellKeys = new Set(wellBays.map(([x, y]) => bayKey(x, y)));
   const free = (x: number, y: number) => under.has(bayKey(x, y)) && !wellKeys.has(bayKey(x, y)) && !wellsAbove.has(bayKey(x, y));
   const [dx, dy] = SIDE_DIRS[stair.dir];
   const [tx, ty] = wellBays[wellBays.length - 1]!;
-  // Where it arrives: straight on past the top, else beside the top (either hand), else beside the bottom.
   const [bx0, by0] = wellBays[0]!;
+  // Where it arrives: straight on past the top, else beside the top (either hand), else beside the bottom.
   const tries: [number, number][] = [
     [tx + dx, ty + dy],
     [tx - dy, ty + dx],
@@ -694,22 +692,16 @@ export function stairLanding(below: Pick<BuildingStorey, 'bays'>, stair: Buildin
   const arrival = tries.find(([x, y]) => free(x, y));
   const bays = [...wellKeys, ...(arrival ? [bayKey(arrival[0], arrival[1])] : [])];
   const set = new Set(bays);
-  // The opening: a side of the arrival bay facing away from the stairwell (straight on first), else any landing side,
-  // with the storey below beyond it.
-  const candidates: [number, number, Side][] = [];
-  if (arrival) {
-    // (Straight on from the top of the stairwell first, when the arrival bay is next to it.)
-    const ahead = SIDES.find((s) => SIDE_DIRS[s][0] === arrival[0] - tx && SIDE_DIRS[s][1] === arrival[1] - ty);
-    for (const s of ahead ? [ahead, ...SIDES.filter((s) => s !== ahead)] : SIDES) candidates.push([arrival[0], arrival[1], s]);
+  const edges: Record<string, BuildingEdge> = {};
+  for (const k of bays) {
+    const [x, y] = parseBay(k);
+    for (const s of SIDES) {
+      const g = gridEdgeOf(x, y, s);
+      const key = isOutline(set, g) ? canonicalEdgeKey(set, g) : null;
+      if (key) edges[key] = 'open';
+    }
   }
-  for (const [x, y] of wellBays) for (const s of SIDES) candidates.push([x, y, s]);
-  for (const [x, y, s] of candidates) {
-    const [ox, oy] = SIDE_DIRS[s];
-    if (set.has(bayKey(x + ox, y + oy)) || !free(x + ox, y + oy)) continue;
-    const key = canonicalEdgeKey(set, gridEdgeOf(x, y, s));
-    if (key) return { bays, edges: { [key]: LANDING_OPENING } };
-  }
-  return { bays };
+  return { bays, edges: sortRecord(edges) };
 }
 
 /** The side of bay (x, y) a ladder goes against: the first with a wall (N, E, S, W), else north. */

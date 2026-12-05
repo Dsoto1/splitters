@@ -16,11 +16,13 @@ describe('what props land on, level by level', () => {
     let doc: MapDocument = { ...blank, classicStructure: { ...blank.classicStructure, tiles: [] }, terrain: null };
     doc = run(doc, roomCommand(doc, { x0: 0, y0: 0, x1: 3, y1: 2 }, 0));
     doc = run(doc, stairCommand(doc, 0, 0, 0, 'straight', 'E'));
+    // Level 1: a room drawn over the stair's landing floor (a roof over it at 8 m).
+    doc = run(doc, roomCommand(doc, { x0: 2, y0: 0, x1: 3, y1: 2 }, 1));
     const view = expandSetPieces(doc, builtInSetPieces()).map;
     const boxes = buildMapGeometry(view);
     const drop = (level: number, all = false) => {
       const s = new SurfaceBoxes().get(view, boxes, level, all);
-      // From high over the middle of bay (2, 0), straight down: where the stair arrives (its landing on Level 1).
+      // From high over the middle of bay (2, 0), straight down: where the stair arrives (its landing, in the room on Level 1).
       return propDrop({ x: 6, y: 40, z: -2 }, { x: 0, y: -1, z: 0 }, s, null, { model: 'kit.drum.steel', yaw: 0, scale: 1 })?.position[1];
     };
     expect(drop(0)).toBe(0);

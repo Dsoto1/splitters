@@ -7,7 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
-- **MapMaker: a stair brings a small landing:** a stair now adds only a landing room on the level above (its stairwell and the bay it arrives in, walled, with a doorway on and its own roof) instead of a copy of the whole storey below; draw the rest of that level with Room or Floor and it joins the landing.
+- **MapMaker: a stair brings a small landing:** a stair now adds only a landing floor on the level above (its stairwell and the spot where it arrives, no walls or roof) instead of a copy of the whole storey below; add walls and a roof yourself, or draw the rest of that level with Room or Floor and it joins the landing.
 - **MapMaker: design each floor:** a room drawn inside a building walls a room in it (on any storey), props land on the floor you're editing instead of the roof above, and going up a level shows where each stair arrives (its stairwell and top step) over a faint trace of the walls below; going down shows the opening each stair needs above.
 - **MapMaker joins what touches:** a room, floor or preset drawn against other buildings, or over one, makes one building with one wall between rooms (an opening there goes through that one wall); maps whose buildings already touch show one wall there too.
 - **Openings inside a room build their wall:** click a door or window on an edge between two bays with no wall, and the wall comes with it in one step.

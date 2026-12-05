@@ -3357,8 +3357,8 @@ async function editorMyLooksChecks(browser) {
 /**
  * MapMaker phase 1, Parts (docs/MAPMAKER_BUILD_TOOL.md; shared editor/building.ts and buildTool.ts, the client's
  * editor/buildTool.ts): the Build tool (Shift+O) on the 4 m bay grid. Drag a room (3 × 2 bays), put a door and the
- * other openings on its bay edges (one on a bay corner), an inside wall, a stair to Level 1 (a small landing comes
- * with it; the rest of Level 1 drawn with Room joins it), an opening up there and a bay erased; a Floor and a ladder room beside it (its roof None in the Building
+ * other openings on its bay edges (one on a bay corner), an inside wall, a stair to Level 1 (a small landing floor
+ * comes with it; the rest of Level 1 drawn with Room joins it), an opening up there and a bay erased; a Floor and a ladder room beside it (its roof None in the Building
  * inspector); undo and redo; Save as set piece keeps it a building; a turned copy placed from My set pieces; Test from
  * here inside the copy. Screenshots with E2E_SHOTS (`editorbuild-*`): top-down, outside and inside, both levels.
  */
@@ -3560,13 +3560,13 @@ async function editorbuildFlow(browser) {
   const insideStyles = Object.entries(b.building.storeys[0].edges ?? {}).map(([k, v]) => `${k}=${typeof v === 'string' ? v : v.style}`);
   check(insideStyles.some((s) => /=wall$/.test(s)) && insideStyles.some((s) => /=arch_round$/.test(s)), `the inside wall and its arch are stored (${insideStyles.join(' ')})`);
 
-  // ---- Stair: in the north-west bay, climbing east to Level 1; a small landing comes with it (owner, 2026-12-05 "Small
-  // landing"): its stairwell and the bay it arrives in (the north row, x 0..12, z 4..8), walled, a doorway south.
+  // ---- Stair: in the north-west bay, climbing east to Level 1; a small landing floor comes with it (owner, 2026-12-05
+  // "Small landing", no walls or roof): its stairwell and the bay it arrives in (the north row, x 0..12, z 4..8).
   await tool('stair');
   const stairCard = await click(2, 0, 6, 'Stair: a click builds a stair');
   b = await bld(id);
   const landing = b.building.storeys.find((s) => s.z === 1);
-  check(b.building.storeys.length === 2 && b.building.storeys[0].stairs?.length === 1 && landing?.bays.length === 3 && Object.values(landing.edges ?? {}).includes('door_room') && /to Level 1/.test(stairCard) && /A landing on Level 1/.test(stairCard), `the stair climbs to Level 1 and brings a landing there: the stairwell and the arrival bay, a doorway on (${JSON.stringify({ stairCard, storeys: b.building.storeys.map((s) => [s.z, s.bays, s.edges ?? {}]) })})`);
+  check(b.building.storeys.length === 2 && b.building.storeys[0].stairs?.length === 1 && landing?.bays.length === 3 && Object.values(landing.edges ?? {}).every((v) => v === 'open') && /to Level 1/.test(stairCard) && /A landing floor on Level 1/.test(stairCard), `the stair climbs to Level 1 and brings a landing floor there: the stairwell and the arrival bay, no walls (${JSON.stringify({ stairCard, storeys: b.building.storeys.map((s) => [s.z, s.bays, s.edges ?? {}]) })})`);
   await above();
   await settle();
   await shot('level0-above');
@@ -3583,7 +3583,7 @@ async function editorbuildFlow(browser) {
   await settle();
   await shot('level0-inside-stair');
 
-  // ---- Level 1: the rest of it drawn with Room (the south row), joining the landing (one wall between, its doorway kept);
+  // ---- Level 1: the rest of it drawn with Room (the south row), joining the landing (the room's wall between);
   // a sash window, one bay erased (the room below keeps its roof there), a railing over the stairwell side.
   await page.evaluate(() => window.__editor.setLevel(1, true));
   await above();
@@ -3593,7 +3593,7 @@ async function editorbuildFlow(browser) {
   const rest = await drag([2, 4, 2], [10, 4, 2], 'Room: the rest of Level 1, joining the landing');
   b = await bld(id);
   const joinedUp = b.building.storeys.find((s) => s.z === 1);
-  check((await doc()).setPieces.length === 1 && joinedUp.bays.length === 6 && Object.values(joinedUp.edges ?? {}).filter((v) => v === 'wall').length === 2 && Object.values(joinedUp.edges ?? {}).includes('door_room'), `a Room drawn beside the landing joins it: one building, a wall between, the landing's doorway kept (${JSON.stringify({ card: rest.card, up: joinedUp })})`);
+  check((await doc()).setPieces.length === 1 && joinedUp.bays.length === 6 && Object.values(joinedUp.edges ?? {}).filter((v) => v === 'wall').length === 3, `a Room drawn beside the landing joins it: one building, the room's wall between (${JSON.stringify({ card: rest.card, up: joinedUp })})`);
   await tool('opening', { style: 'window_sash' });
   await click(6, 4, 0.4, 'Opening: a sash window on Level 1');
   await tool('opening', { style: 'slit' });
@@ -3675,8 +3675,8 @@ async function editorbuildFlow(browser) {
   }
 
   // ---- Pictures only (E2E_SHOTS, `editorbuild-landing-*`; owner, 2026-12-05 "Small landing"): a big hall (6 × 4 bays)
-  // with a stair climbing east, Level 1 showing just its landing, then a room drawn on Level 1 joining it at its
-  // doorway. Undone after (three steps).
+  // with a stair climbing east, Level 1 showing just its landing floor, then a room drawn on Level 1 over its arrival
+  // bay, taking it in. Undone after (three steps).
   if (shots) {
     await page.evaluate(() => window.__editor.setLevel(0, true));
     const hallView = () => look([74, 26, 8], [52, 2, 28]);
@@ -3703,7 +3703,7 @@ async function editorbuildFlow(browser) {
     await tool('room');
     await hallView();
     await settle();
-    await drag([54, 4, 22], [62, 4, 34], 'Room: Level 1 drawn beside the landing, joining it at its doorway');
+    await drag([50, 4, 22], [62, 4, 34], 'Room: Level 1 drawn over the landing\'s arrival bay, taking it in');
     await shot('landing-joined');
     await look([52, 40, 14], [52, 0, 28]);
     await settle();
