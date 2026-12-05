@@ -390,6 +390,13 @@ export class EditorView {
     this.weatherKey = '';
   }
 
+  /**
+   * Boxes drawn half see-through whatever their level (Edit in place: the other copies and buildings round the copy
+   * being edited, docs/STRUCTURE_DESIGNER.md section 5), and what they are for (the meshes are styled again when it changes).
+   */
+  seeThrough: ((b: WorldBox) => boolean) | null = null;
+  seeThroughKey = '';
+
   setMap(doc: MapDocument, level: number, showAll: boolean, all: readonly WorldBox[] = buildMapGeometry(doc)): WorldBox[] {
     const visibleTiles = showAll ? doc.classicStructure.tiles : doc.classicStructure.tiles.filter((t) => t.z <= level);
     const visible = { ...doc, classicStructure: { ...doc.classicStructure, tiles: visibleTiles } };
@@ -410,10 +417,12 @@ export class EditorView {
       const z = tileZ.get(b.sourceId);
       return z === undefined ? byHeight : Math.max(z, byHeight);
     };
-    const onLevel = (b: WorldBox) => levelOf(b) === level;
+    // (Editing a structure in place: everything but that copy drawn half see-through, as the levels not edited are.)
+    const see = this.seeThrough;
+    const onLevel = (b: WorldBox) => levelOf(b) === level && !see?.(b);
     // The level meshes, only when the boxes (or how they're styled) changed.
     // (Each tile's painted surfaces as text once a tile: tiles are never changed in place.)
-    let theme = `${doc.classicStructure.theme}|${level}`;
+    let theme = `${doc.classicStructure.theme}|${level}|${this.seeThroughKey}`;
     for (const t of doc.classicStructure.tiles) {
       if (!t.surfaces) {
         theme += ',';

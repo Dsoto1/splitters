@@ -100,11 +100,11 @@ export class ModelThumbnails {
    * A thumbnail of a small map (a set piece in MapMaker's Set pieces tab, its parts expanded): its tiles, blocks and
    * trim as the game draws them, and `models` (its props) standing in it; cached by `key`.
    */
-  getMap(key: string, doc: MapDocument, models: readonly ThumbModel[], size = SIZE): Promise<string> {
-    const k = `map:${size}:${key}`;
+  getMap(key: string, doc: MapDocument, models: readonly ThumbModel[], size = SIZE, dir?: readonly [number, number, number]): Promise<string> {
+    const k = `map:${size}:${dir ? `${dir.join(',')}:` : ''}${key}`;
     let p = this.cache.get(k);
     if (!p) {
-      p = (this.queue = this.queue.then(() => this.renderMap(doc, models, size))) as Promise<string>;
+      p = (this.queue = this.queue.then(() => this.renderMap(doc, models, size, dir))) as Promise<string>;
       p.catch(() => this.cache.delete(k));
       this.cache.set(k, p);
     }
@@ -132,7 +132,7 @@ export class ModelThumbnails {
     return this.cache.size;
   }
 
-  private async renderMap(doc: MapDocument, models: readonly ThumbModel[], size: number): Promise<string> {
+  private async renderMap(doc: MapDocument, models: readonly ThumbModel[], size: number, dir?: readonly [number, number, number]): Promise<string> {
     const [{ MapStyler }, { buildMapGeometry }] = await Promise.all([import('../mapMeshes.ts'), loadMapContent()]);
     this.styler ??= new MapStyler(this.scene);
     const meshes = this.styler.build(doc, buildMapGeometry(doc), 'thumbmap');
@@ -151,7 +151,7 @@ export class ModelThumbnails {
       }),
     );
     try {
-      return await this.renderMeshes([...meshes, ...nodes.flatMap((n) => n?.getChildMeshes() ?? [])], 'piece', size, 30000);
+      return await this.renderMeshes([...meshes, ...nodes.flatMap((n) => n?.getChildMeshes() ?? [])], 'piece', size, 30000, 'box', dir);
     } finally {
       for (const m of meshes) m.setEnabled(false);
       for (const n of nodes) n?.dispose();
@@ -215,8 +215,9 @@ export class ModelThumbnails {
     }
   }
 
-  private async renderMeshes(meshes: AbstractMesh[], view: AnyThumbView, size: number, readyMs = 8000, fit: ThumbFit = 'box'): Promise<string> {
-    const { dir: d } = VIEWS[view];
+  private async renderMeshes(meshes: AbstractMesh[], view: AnyThumbView, size: number, readyMs = 8000, fit: ThumbFit = 'box', from?: readonly [number, number, number]): Promise<string> {
+    // `from`: the camera's direction from what it looks at (a structure's saved thumbnail angle), else the view's.
+    const d = from ?? VIEWS[view].dir;
     const W = view === 'side' ? VIEWS.side.width : size;
     const H = view === 'side' ? VIEWS.side.height : size;
     const aspect = W / H;
