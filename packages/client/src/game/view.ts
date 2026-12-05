@@ -846,6 +846,7 @@ export class GameView {
     this.splats.layerMask = this.camera.layerMask;
     this.zoneVisuals.splats = this.splats;
     this.fires = new PatchFires(this.scene, this.splats);
+    this.fires.lightHost = () => this.scenario.lightContainer;
     this.zoneVisuals.fires = this.fires;
     this.blood = new BloodVisuals(this.scene, () => this.physics, this.splats);
     this.impacts = new ImpactVisuals(this.scene, () => this.physics);
@@ -1136,6 +1137,7 @@ export class GameView {
     });
     this.blood.warm();
     this.splats.warm();
+    this.fires.warm();
     this.impacts.warm();
     void GodotVfx.preload(...mappedPacks()).then(() => {
       if (this.scene.isDisposed) return;

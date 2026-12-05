@@ -6,6 +6,7 @@ import { Effect } from '@babylonjs/core/Materials/effect';
 import { RawTexture } from '@babylonjs/core/Materials/Textures/rawTexture';
 import { Texture } from '@babylonjs/core/Materials/Textures/texture';
 import { PointLight } from '@babylonjs/core/Lights/pointLight';
+import { ClusteredLightContainer } from '@babylonjs/core/Lights/Clustered/clusteredLightContainer';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { Constants } from '@babylonjs/core/Engines/constants';
@@ -42,7 +43,8 @@ import {
  *   tops; a dark smoke column drifts with the wind, lit warm low down; small embers rise;
  * - **it catches** from where the flame or blast reached it, running across the patch over `spread` s, and **dies down
  *   unevenly** over its last `die` s;
- * - **a warm light**: a few pooled point lights (by graphics quality) on the nearest fires, swelling slowly.
+ * - **a warm light**: a few pooled point lights (by graphics quality) on the nearest fires, swelling slowly, in the
+ *   map's clustered light container (`lightHost`), so no material recompiles when the first fire starts.
  * Reduce flashing: no full-screen brightening (cards fade out near the camera, flames dimmer and slower), the glow and
  * light capped and eased in, their variation under 1 Hz and a few per cent. Cost: one draw per kind of card for every
  * fire together (thin instances), a cap on fires with flames and fewer flames with distance (docs/perf).
@@ -156,13 +158,23 @@ export interface FireStats {
 const hex = (h: string) => Color3.FromHexString(h);
 
 /** Every burning patch in the match: started and ended by ZoneVisuals, drawn together every frame. */
+/** The most fire lights a map's light container holds (its tile mask is sized with room for them: scenarioVisuals.ts). */
+export const FIRE_LIGHTS_MAX = Math.max(0, ...Object.values(FIRE.light.pool));
+
 export class PatchFires {
   private readonly fires = new Map<string, Fire>();
   private flameMesh: Mesh | null = null;
   private smokeMesh: Mesh | null = null;
   private emberMesh: Mesh | null = null;
   private readonly lights: { light: PointLight; level: number; fire: string | null }[] = [];
-  private lightsMade = false;
+  private lightHostUsed: ClusteredLightContainer | null = null;
+  /**
+   * The map's clustered light container (scenarioVisuals.ts), where the fire lights go: a light in it changes no
+   * material's shader (frozen static materials see it too), where a new scene light recompiles every lit material
+   * (a hitch of several frames at the first fire) and a frozen one never sees it. No container (a map without lamps,
+   * phones on Low, old GPUs): no fire light; the glow and the lit smoke carry it.
+   */
+  lightHost: (() => ClusteredLightContainer | null) | null = null;
   private last = 0;
   readonly stats: FireStats = { fires: 0, drawn: 0, flames: 0, puffs: 0, embers: 0, lights: 0, ms: 0, maxMs: 0, frames: 0 };
   /** The quality (tests and pictures may set it; else the saved setting). */
@@ -287,6 +299,19 @@ export class PatchFires {
     f.mask = null;
   }
 
+  /** While the match loads: make the cards and build their shaders, so the first fire of a fight doesn't. */
+  warm(): void {
+    if (this.flameMesh) return;
+    this.flameMesh = this.cards('patchFlame', true, 'flame');
+    this.smokeMesh = this.cards('patchSmoke', false, 'smoke');
+    this.emberMesh = this.cards('patchEmber', false, 'ember');
+    for (const m of [this.flameMesh, this.smokeMesh, this.emberMesh]) {
+      // (One empty card, still hidden, so the shader built is the thin-instanced one the fires draw with.)
+      m.thinInstanceCount = 1;
+      void m.material!.forceCompilationAsync(m, { useInstances: true }).catch(() => {});
+    }
+  }
+
   /** Every fire gone at once (a new map). */
   clear(): void {
     for (const f of this.fires.values()) f.mask?.dispose();
@@ -296,8 +321,13 @@ export class PatchFires {
   dispose(): void {
     this.clear();
     for (const m of [this.flameMesh, this.smokeMesh, this.emberMesh]) m?.dispose();
-    for (const l of this.lights) l.light.dispose();
+    const host = this.lightHostUsed;
+    for (const l of this.lights) {
+      if (host && !host.isDisposed()) host.removeLight(l.light);
+      l.light.dispose();
+    }
     this.lights.length = 0;
+    this.lightHostUsed = null;
   }
 
   /** Draw every fire this frame: `cam` the camera's position. */
@@ -571,15 +601,27 @@ export class PatchFires {
     const pool = FIRE.light.pool[quality];
     if (!pool) return;
     const lit = list.map((f, i) => ({ f, d: dist[i]! })).filter((x) => x.f.ended === null && x.d < FIRE.lod.range).sort((a, b) => a.d - b.d).slice(0, pool);
-    if (!this.lightsMade && lit.length) {
-      // Made once, at the first fire, then kept (a light come or gone changes every lit material's shader).
-      this.lightsMade = true;
+    const host = this.lightHost?.() ?? null;
+    if (host !== this.lightHostUsed && this.lightHostUsed) {
+      // The container went (a new view): its lights with it.
+      for (const l of this.lights) l.light.dispose();
+      this.lights.length = 0;
+      this.lightHostUsed = null;
+    }
+    if (!this.lights.length && lit.length && host && !host.isDisposed()) {
+      // Made once, at the first fire, then kept in the container (intensity 0 when idle).
+      this.lightHostUsed = host;
       for (let i = 0; i < pool; i++) {
-        const light = new PointLight(`patchFireLight${i}`, new Vector3(0, -1000, 0), this.scene);
+        const light = new PointLight(`patchFireLight${i}`, new Vector3(0, -1000, 0), this.scene, true);
         light.diffuse = hex(FIRE.light.color);
         light.specular = hex(FIRE.light.color).scale(0.2);
         light.intensity = 0;
         light.range = FIRE.light.reach;
+        if (!ClusteredLightContainer.IsLightSupported(light)) {
+          light.dispose();
+          break;
+        }
+        host.addLight(light);
         this.lights.push({ light, level: 0, fire: null });
       }
     }
