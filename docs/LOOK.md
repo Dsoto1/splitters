@@ -414,6 +414,35 @@ and a new scorch laid under the disc.
   cap and distances. Unit tests: client/test/patchFire.test.ts (sites in the shape, flames on the decal, the spread from
   where it caught, the uneven dying, the glow following the shape and the front, the slow swell, the cap and distances).
 
+## Blasts leave their mark (game/blastMarks.ts)
+
+Owner, 2026-12-05, "Blast pass": explosions reuse the burning patches' effects. Everything here is cosmetic and on
+this machine only (nothing in the sim, no snapshot change); the sim already throws barrels and lights oil a blast
+reaches (sim/barrels.ts, `match.ignite`). Shared look data: content/vfx.json `map.blast`.
+
+- **A wrapped scorch** (Splats, the scorch look) sized to the blast (`scorchSize`: 0.9 of its width, 1.2-7 m) on
+  whatever it went off over: the ground, a road, the top of a prop. Rays sent level all round it (`walls`, 6) put a
+  smaller one on each wall or prop face within 1.1 of its radius. It is larger the nearer the face is. An air burst
+  leaves none.
+- **Small burning patches.** An incendiary leaves 3 (a weapon whose projectile `ignites`: the oil slicker's igniter,
+  the flare, an incendiary). A blast within reach of oil or a fire leaves 2. Each is a scorch with a burning patch
+  over it (PatchFires, `timed`: it counts its own 4-7 s down and goes out unevenly). They spread from the blast's side,
+  placed apart and seeded by where it went off.
+- **A smoke plume** rises off the blast for 5 s and drifts with the wind. Its puffs live 4.5-7 s. It is warm from
+  below for its first 1.1 s, and the burning patches' warm light comes to it, eased in and out. It draws with the
+  burning patches' smoke cards, so all their smoke is still three draws.
+- **Debris** in the struck surface's chip colour (impact data: dirt, concrete, wood, glass) on the effects physics,
+  with puffs of its dust colour.
+- **A low ring of dust** rolls out at 6 m/s and slows, in the surface's dust colour.
+- **Plants bend away.** Grass, shrubs and trees within 2.4 of the blast's radius bend away as the ring's front passes
+  (7 m/s), up to 0.45 m at their tips, then spring back. This is the environment wind shader's `envBlastParams`: one
+  blast at a time (the latest), with nothing on the CPU per plant.
+- **Reduce flashing.** Nothing new is bright. The scorch, smoke, debris and dust are dark or dull. The patches and the
+  light are the burning patches' own (capped, eased in, slow), and the plume's warmth eases in over a third of a
+  second. The fireball keeps its own capped, eased-in calm (view.ts `blastFx`, `vehicleExplosion`). The flicker
+  check's `blast` and `barrels` moments record it.
+- **Cost:** docs/perf/2026-12-05-blast-pass.md.
+
 ## Reduce flashing (seizure safety)
 
 The owner dropped a planned flashbang ("I don't want to give people seizures", 2026-11-06) and asked for this setting.

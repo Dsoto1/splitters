@@ -86,10 +86,21 @@ export class BlastMarks {
   private n = 0;
   /** What the last blast left (tests and pictures). */
   last: { scorch: number; walls: number; patches: number; debris: number } | null = null;
+  /** What blasts cost here (JS ms laying their marks; the perf note). */
+  readonly stats = { blasts: 0, ms: 0, maxMs: 0 };
 
   constructor(private readonly host: BlastHost) {}
 
   blast(at: V3, radius: number, o: { incendiary: boolean; airborne?: boolean }): void {
+    const t0 = performance.now();
+    this.lay(at, radius, o);
+    const ms = performance.now() - t0;
+    this.stats.blasts++;
+    this.stats.ms += ms;
+    this.stats.maxMs = Math.max(this.stats.maxMs, ms);
+  }
+
+  private lay(at: V3, radius: number, o: { incendiary: boolean; airborne?: boolean }): void {
     const h = this.host;
     const key = `blast${++this.n}`;
     const seed = Math.floor(Math.abs(at.x * 91.3 + at.z * 37.9 + at.y * 5.1) * 100) % 100000;
