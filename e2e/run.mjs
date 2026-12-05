@@ -10220,6 +10220,25 @@ async function friendlyFireChecks(browser) {
       mate.invulnerable = false;
       mate.shieldUntil = 0;
       globalThis.__ffMate = mate;
+      // Nobody else on the line of fire: bots held a moment after the start stand where they were walking out of the
+      // spawn, a teammate of yours sometimes just in front of you, and with friendly fire on it took the three rounds
+      // meant for the teammate placed behind it (hurt 0; docs/FLAKES.md, "Root-caused"). Anyone within 1.5 m of the
+      // line from you to 1.5 m past them is moved 3 m aside (the teamKillCheck after does the same).
+      globalThis.__ffClearLine = (m, me) => {
+        const fx = Math.sin(me.yaw), fz = Math.cos(me.yaw);
+        const moved = [];
+        for (const o of m.actors()) {
+          if (o === me || o === globalThis.__ffMate || !o.alive) continue;
+          const dx = o.move.pos.x - me.move.pos.x, dz = o.move.pos.z - me.move.pos.z;
+          const along = dx * fx + dz * fz, side = dx * fz - dz * fx;
+          if (along < -1 || along > 5.5 || Math.abs(side) > 1.5) continue;
+          const s = side >= 0 ? 3 : -3;
+          o.move = { ...o.move, pos: { x: o.move.pos.x + fz * s, y: o.move.pos.y, z: o.move.pos.z - fx * s }, velY: 0, vx: 0, vz: 0 };
+          moved.push(o.slot);
+        }
+        return moved;
+      };
+      const cleared = globalThis.__ffClearLine(m, me);
       // Who took how much health off the teammate: your rounds, and anything else (that should be nothing).
       const hits = (globalThis.__ffHits = []);
       if (!m.__ffLogged) {
@@ -10237,8 +10256,11 @@ async function friendlyFireChecks(browser) {
       const clear = m.physics.lineOfSight(eye, chest);
       me.pitch = Math.atan2(chest.y - eye.y, 4);
       const gun = [...me.weapons.values()].map((w) => w.def).find((d) => d.kind === 'hitscan' && d.damage > 0);
+      const ev0 = m.pendingEvents.length;
       for (let i = 0; i < 3; i++) m.fireNow(me, { ...gun, alt: undefined }, 0);
-      return { rule: m.rules.friendlyFire ?? 'off', mate: true, gun: gun?.id, clear, tick: m.tick };
+      // Who each round struck (the shot events), to tell a miss from a round someone else took.
+      const struck = m.pendingEvents.slice(ev0).filter((e) => e.e === 'shot').flatMap((e) => e.hit);
+      return { rule: m.rules.friendlyFire ?? 'off', mate: true, gun: gun?.id, clear, tick: m.tick, slot: mate.slot, cleared, struck };
     });
     // Ballistic rounds fly a tick or two: a third of a second of match time is plenty.
     await simWait(page, (m, me, t) => m.tick > t + 20, shot.tick, T(10000));
@@ -10293,6 +10315,7 @@ async function teamKillCheck(page) {
     if (!mate?.alive) return null;
     const at = { x: me.move.pos.x + Math.sin(me.yaw) * 4, y: me.move.pos.y, z: me.move.pos.z + Math.cos(me.yaw) * 4 };
     mate.move = { ...mate.move, pos: at, velY: 0, vx: 0, vz: 0, grounded: true };
+    globalThis.__ffClearLine?.(m, me);
     mate.health = 1;
     mate.armor = 0;
     mate.invulnerable = false;
