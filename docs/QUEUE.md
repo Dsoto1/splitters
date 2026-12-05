@@ -79,6 +79,7 @@ Everything else keeps its place below these.
 (`branch · green sha · run`; the next train takes them all in this order)
 
 - `wip/structure-designer-spec` (docs only): the Structure Designer spec and mock (QUEUE plan item 1.5); no check run needed.
+- `wip/fixes-20261205e` · c6206fb84 · 47523453581 (fix batch: quick messages while down (chat flake), blastview seeded blasts, hostcontrols end-note report; CI no longer runs on pull requests)
 
 (Landed today and earlier: see "Done (last week)".)
 
