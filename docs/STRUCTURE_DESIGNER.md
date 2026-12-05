@@ -427,7 +427,7 @@ the map's file, test and mode controls hide (only Build and Props stay).
 - The scratch map's spawn shows a validation warning in the designer's panel (harmless).
 - A basement level is named "Basement" (one basement level), not "Basement 1".
 - Back to map draws the whole map again in place of the scratch one (the view keeps no meshes of the map while
-  designing): on St. Jasper's that is a map's full redraw, 1.4 s of work on the perf box. The gate (section 9, "Save … redrawn") is timed on
+  designing): on St. Jasper's that is a map's full redraw, 0.8 s of work on the perf box. The gate (section 9, "Save … redrawn") is timed on
   the map as the Save's own step (undone and done again: every copy re-expanded, the ground worked out again near
   them, redrawn); Back to map's time is reported (`design_back_ms`). Keeping the map's meshes parked while designing
   would make Back to map a small redraw: a follow-up (QUEUE).
@@ -443,7 +443,16 @@ designer steps (new structure, rooms joined, door, stair and landing, Level 1, b
 copies updated, edit in place see-through, outliner groups; pictures `editorstructure-designer-*`), and
 `pnpm perf:mapmaker`'s designer rows (section 9: opening on a 200-bay structure, an edit, Save with 10 copies),
 timed as the page's work (the call and the redraw after it, not SwiftShader's frames). On this container (2026-12-05,
-St. Jasper's, runner baseline ×1.00, CI's speed): opening the designer on a 206-bay, 4-level structure 211 ms (gate
-600 on CI), an edit in it 30 ms (gate 200), Save of a structure with 10 linked copies redrawn on the map 536 ms (gate
-600; the median of 6, from 375 to 903: the copies grew a basement bay, so their pads and the ground near them are
-worked out again), Back to map 1,393 ms (reported).
+St. Jasper's, runner baseline ×1.05): opening the designer on a 206-bay, 4-level structure 177 ms (gate 600 on CI),
+an edit in it 18 ms (gate 200), Save of a structure with 10 linked copies redrawn on the map 313 ms (gate 600; the
+median of 6, from 263 to 397), Back to map 823 ms (reported).
+
+**Plants placed again only where they change (2026-12-05).** The first check run (47566520276) measured the Save at
+740 ms on CI's runner (gate 635 there): the copies grew a basement bay, so Snap seated them again, their Fit pads and
+the ground round them changed, and the editor placed every plant on the map again (half the Save's redraw). Foliage
+placement draws every random number before a plant is kept or skipped, so a 32 m chunk whose heights, floors and
+ground cuts are unchanged keeps the plants it had: `FoliageVisuals.grow` places only the chunks that changed
+(`changedChunks` in `packages/client/src/foliage.ts`; everything again for another seed, grid, paint, other water,
+or a height changed under water), the same plants as placing it all (`packages/client/test/foliage.test.ts`). The
+same run's `editorstructure` failed on the runner (a drag right after the designer opened went where the pointer had
+been): the flow now holds the pointer until MapMaker's hover is under it.
