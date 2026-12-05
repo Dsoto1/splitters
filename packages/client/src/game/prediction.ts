@@ -1,6 +1,10 @@
 import { attachmentMods, bracedMods, fittedWeapon } from '@tiletrigger/shared/attachments';
 import { myOpticsNow } from '../opticPrefs.ts';
 import {
+  noScopeSpread,
+  shotRoll,
+  shotSpreadDir,
+  SHOT_TRIGGER,
   inHand,
   SHIELD_RAISE_MOVE,
   raisableShield,
@@ -112,6 +116,8 @@ export interface PredictedShot {
   def: WeaponDefinition;
   /** Predicted tracer end points (one per pellet; empty for melee/projectiles). */
   ends: Vec3[];
+  /** The input that fired it (a hitscan round's: the host's shot event names it as `q`). */
+  seq?: number;
   /** The second trigger. */
   alt?: boolean;
   /** Dual wielding: the second gun of a pair fired it. */
@@ -771,7 +777,7 @@ export class LocalPlayer {
           off.mag--;
           this.fireCooldown2 = firing.interval;
           this.semiLatch2 = firing.mode !== 'auto';
-          shot2 = this.primaryShot(def, input, [off.mag, ammo[1], 0, 0], firing, paired);
+          shot2 = this.primaryShot(def, input, [off.mag, ammo[1], 0, 0], firing, paired, true);
           shot2.off = true;
           fired = true;
         }
@@ -893,44 +899,47 @@ export class LocalPlayer {
       const aim = this.shotAim(input);
       if (a.kick) recoilShot(this.gun, a.kick);
       if (a.kind !== 'hitscan') return { shot: { def, ends: [], alt: true }, fired: false };
-      return { shot: this.hitscanShot(def, aim, a.pellets ?? def.pellets, a.spread ?? def.spread, true, a.range), fired: false };
+      return { shot: this.hitscanShot(def, aim, a.pellets ?? def.pellets, a.spread ?? def.spread, true, input.seq, SHOT_TRIGGER.alt, a.range), fired: false };
     }
     return none;
   }
 
   /** A primary round: spread from the gunplay model, then the recoil kick (as the server does in Match.fire). */
-  private primaryShot(def: WeaponDefinition, input: PlayerInput, ammo: [number, number, number, number], firing?: Firing, paired: AkimboSpec | null = null): PredictedShot {
+  private primaryShot(def: WeaponDefinition, input: PlayerInput, ammo: [number, number, number, number], firing?: Firing, paired: AkimboSpec | null = null, off = false): PredictedShot {
     // With your attachments on it, as the host has them (your loadout's picks: sim/attachments.ts).
     const gp = gunplayWith(def, bracedMods(attachmentMods(def.id, myOpticsNow()), this.state.stance ?? 0));
     const aim = this.shotAim(input);
     const run = this.prevPos ? Math.hypot(this.state.pos.x - this.prevPos.x, this.state.pos.z - this.prevPos.z) / TICK_DT / PLAYER.runSpeed : 0;
     const ctx = { run, airborne: !this.state.grounded, stance: STANCE_SPREAD[this.state.stance ?? 0] ?? 1 };
     // One of a pair (Match.fireNow): a wider aim cone and pellet pattern, a harder kick.
-    const spread = !gp.accuracy
+    let spread = !gp.accuracy
       ? def.spread * (paired ? (def.pellets > 1 ? paired.pattern : paired.cone) : 1)
       : paired
         ? akimboCone(paired, spreadOf(gp.accuracy, this.gun, ctx), def.pellets > 1 ? def.spread : 0)
         : shotCone(def, gp.accuracy, this.gun, ctx);
+    // A scoped rifle from the hip (as the host).
+    if (gp.accuracy) spread += noScopeSpread(def.view.zoomFov, this.gun.ads);
     if (paired) recoilShot(this.gun, akimboKick(gp.kick, paired.kick));
     else if (def.kind !== 'melee') recoilShot(this.gun, firing && firing.index > 0 ? firing.kick : gp.kick);
     if (def.kind !== 'hitscan') return { def, ends: [] };
-    const shot = this.hitscanShot(def, aim, def.pellets, spread, false);
+    const shot = this.hitscanShot(def, aim, def.pellets, spread, false, input.seq, off ? SHOT_TRIGGER.off : SHOT_TRIGGER.primary);
     if (gp.ballistic) shot.tracer = isTracer(gp.ballistic, this.rounds, ammo[0]);
     this.rounds++;
     return shot;
   }
 
-  private hitscanShot(def: WeaponDefinition, aim: { yaw: number; pitch: number }, pellets: number, spread: number, alt: boolean, reach = def.range): PredictedShot {
+  private hitscanShot(def: WeaponDefinition, aim: { yaw: number; pitch: number }, pellets: number, spread: number, alt: boolean, seq: number, trigger: number, reach = def.range): PredictedShot {
     const eye = this.eye;
     const ends: Vec3[] = [];
     const times: number[] = [];
     const bal = alt ? null : gunplayOf(def).ballistic;
     const phys = bal ? bulletPhysics(bal, this.rules) : null;
+    const along = viewDirection(aim.yaw, aim.pitch);
     for (let i = 0; i < pellets; i++) {
-      // Cosmetic spread; the server rolls its own.
-      const yaw = aim.yaw + (Math.random() - 0.5) * 2 * spread;
-      const pitch = aim.pitch + (Math.random() - 0.5) * 2 * spread;
-      const dir = viewDirection(yaw, pitch);
+      // The host's own roll for this round (shotRoll: seeded by the input that fired it), so the round drawn lands
+      // where the match says it went (before 2026-12-05 a cosmetic roll here, and a second hole where the match's
+      // round went through the wall: the Heavy Revolver's two holes for one shot).
+      const dir = shotSpreadDir(along, spread, shotRoll(seq, i, trigger));
       if (phys) {
         // A bullet: it flies (and drops) until it meets the level.
         // Shot rays: bulletproof glass stops them where sight goes on.
@@ -942,7 +951,7 @@ export class LocalPlayer {
       const d = this.physics.raycastHit(eye, dir, reach)?.dist ?? reach;
       ends.push({ x: eye.x + dir.x * d, y: eye.y + dir.y * d, z: eye.z + dir.z * d });
     }
-    return { def, ends, ...(alt ? { alt } : {}), ...(phys ? { speed: phys.speed, times } : {}) };
+    return { def, ends, seq, ...(alt ? { alt } : {}), ...(phys ? { speed: phys.speed, times } : {}) };
   }
 
   /** Server reconciliation. */

@@ -136,7 +136,7 @@ import { castLooks, castVariants, validBotCast } from '../content/botThemes.ts';
 import { NPC_DAMAGE_TO_PLAYERS, NPC_ID_BASE, NPC_ROLE_PROFILES, NPC_ROLE_SPECS, mapFactions, mapTeams, matchTeams, relation, validLookId } from './npc.ts';
 import {
   BULLET_LIFETIME, BULLET_SUBSTEPS, MATERIAL_BALLISTICS, MAX_PENETRATIONS, PENETRATION_MIN_ENERGY, penetrationLoss, MAX_RICOCHETS, NEAR_INSTANT_M,
-  RELOAD_KINDS, RICOCHET_MAX_ANGLE, akimboCone, akimboKick, akimboLoader, akimboMove, akimboOf, akimboRaise, autoReloadDue, beginReload, bulletPhysics, counterRecoil, entityMaterial, falloffAt, flyBullet, gunplayOf, gunplayWith, impactFalloff, lethalityScale, newGunState, penetrate, recoilIdle, recoilShot, ricochets, roundsReady, offBox, pairReloadTurn, shotCone, spreadOf, stepAds, stepReload, storeOff, surfaceMaterial,
+  RELOAD_KINDS, RICOCHET_MAX_ANGLE, akimboCone, akimboKick, akimboLoader, akimboMove, akimboOf, akimboRaise, autoReloadDue, beginReload, bulletPhysics, counterRecoil, entityMaterial, falloffAt, flyBullet, gunplayOf, gunplayWith, impactFalloff, lethalityScale, newGunState, penetrate, recoilIdle, recoilShot, ricochets, roundsReady, offBox, pairReloadTurn, NO_SCOPE_SPREAD, SCOPE_UP_ADS, SHOT_TRIGGER, noScopeSpread, shotCone, shotRoll, shotSpreadDir, spreadOf, stepAds, stepReload, storeOff, surfaceMaterial,
   type AkimboSpec, type BallisticMaterial, type FalloffSpec, type GunState, type Gunplay, type KickSpec, type ReloadRun,
 } from './gunplay.ts';
 import { clampFireMode, firingOf, type Firing } from './fireModes.ts';
@@ -672,6 +672,8 @@ interface Bullet {
   marks: Tuple3[];
   /** Tick it was fired (it already flew that tick). */
   born: number;
+  /** A person's round: the input that fired it (the `impact` event's `q`). */
+  q?: number;
 }
 
 /** Where a bullet ended up: a player (with damage to apply), a surface, or nowhere. */
@@ -4312,8 +4314,7 @@ export class Match {
       // (One of a pair: a wider aim cone, a wider pellet pattern.)
       spread = def.pair ? akimboCone(def.pair, spreadOf(gp.accuracy, shooter.gun, ctx), def.pellets > 1 ? def.spread : 0) : shotCone(def, gp.accuracy, shooter.gun, ctx);
       // A scoped rifle fired from the hip is a gamble: fine across a room, a guess further out (not a lottery: ADS is never mandatory).
-      const zoom = getWeapon(def.id).view.zoomFov;
-      if (zoom && !shooter.npc && shooter.gun.ads < SCOPE_UP_ADS) spread += zoom < 0.5 ? NO_SCOPE_SPREAD : 0.012;
+      if (!shooter.npc) spread += noScopeSpread(getWeapon(def.id).view.zoomFov, shooter.gun.ads);
     } else {
       // Bloom from sustained fire widens the spread; each shot adds more. So does
       // shooting on the run or in the air; aiming down a scope tightens it, and a
@@ -4381,7 +4382,7 @@ export class Match {
     const bodies: { handle: number; dist: number; at: Vec3; dir: Vec3 }[] = [];
     const struck: { slot: number; dir: Vec3; zone: HitZone; dist: number; keep: number }[] = [];
     for (let p = 0; p < def.pellets; p++) {
-      const dir = this.spreadDir(aim, spread);
+      const dir = this.roundDir(shooter, def, aim, spread, p);
       const world = this.physics.raycastHit(eye, dir, def.range);
       if (def.pierce) {
         // Piercing rounds go through players (not walls): everyone along the line, nearest first.
@@ -4422,7 +4423,7 @@ export class Match {
       if (shot.hitSlot !== null) struck.push({ slot: shot.hitSlot, dir, zone, dist: shot.distance, keep: GLASS.passDamage ** broke });
       else if (world) bodies.push({ handle: world.handle, dist: world.dist, at: shot.end, dir });
     }
-    this.pendingEvents.push({ e: 'shot', s: shooter.slot, w: def.id, from: tuple(eye), to, hit: hits, ...(zones.some((z) => z) ? { z: zones } : {}), ...(def.alt ? { alt: 1 as const } : {}), ...(def.off ? { off: 1 as const } : {}) });
+    this.pendingEvents.push({ e: 'shot', s: shooter.slot, w: def.id, from: tuple(eye), to, hit: hits, ...(zones.some((z) => z) ? { z: zones } : {}), ...(def.alt ? { alt: 1 as const } : {}), ...(def.off ? { off: 1 as const } : {}), ...this.shotSeq(shooter) });
     // A second trigger can bring its own falloff and head multiple (the Battle Axe's blunderbuss).
     const falloff = def.falloff ?? gp.falloff;
     for (const { slot, dir, zone, dist, keep } of struck) {
@@ -4700,17 +4701,27 @@ export class Match {
     return 1;
   }
 
+  /**
+   * A round's direction within its cone: a person's rolled from the input that fired it (shotRoll: their own
+   * prediction rolls the same, so the round they see land is where it went); a bot's or an NPC's from the match's stream.
+   */
+  private roundDir(c: Combatant, def: Trigger, aim: Vec3, spread: number, pellet: number): Vec3 {
+    if (c.kind !== 'human') return this.spreadDir(aim, spread);
+    return shotSpreadDir(aim, spread, shotRoll(c.lastSeq, pellet, def.alt ? SHOT_TRIGGER.alt : def.off ? SHOT_TRIGGER.off : SHOT_TRIGGER.primary));
+  }
+
+  /** A person's shot event names the input that fired it (`q`): their page pairs it with the round it drew. */
+  private shotSeq(c: Combatant): { q?: number } {
+    return c.kind === 'human' ? { q: c.lastSeq } : {};
+  }
+
   /** Uniform random direction within a cone around `dir`. */
   private spreadDir(dir: Vec3, spread: number): Vec3 {
     if (spread <= 0) return dir;
-    const a = this.rng() * Math.PI * 2;
-    const r = Math.sqrt(this.rng()) * spread;
-    // Build a basis around dir.
-    const up = Math.abs(dir.y) < 0.99 ? { x: 0, y: 1, z: 0 } : { x: 1, y: 0, z: 0 };
-    const right = normalize({ x: up.y * dir.z - up.z * dir.y, y: up.z * dir.x - up.x * dir.z, z: up.x * dir.y - up.y * dir.x });
-    const up2 = { x: dir.y * right.z - dir.z * right.y, y: dir.z * right.x - dir.x * right.z, z: dir.x * right.y - dir.y * right.x };
-    return normalize(add(dir, add(scale(right, Math.cos(a) * r), scale(up2, Math.sin(a) * r))));
+    const a = this.rng();
+    return shotSpreadDir(dir, spread, [a, this.rng()]);
   }
+
 
   /**
    * Hit targets as the shooter saw them. Humans see remote players about one
@@ -5110,8 +5121,8 @@ export class Match {
     const ends: BulletEnd[] = [];
     let armored = false;
     for (let p = 0; p < Math.max(1, def.pellets); p++) {
-      const dir = this.spreadDir(aim, spread);
-      const b: Bullet = { owner: shooter.slot, trig: def, origin: eye, pos: { ...eye }, vel: scale(dir, phys.speed), gravity: phys.gravity, drag: phys.drag, travelled: 0, age: 0, energy: bal.energy, scale: 1, ref: phys.speed, seg: phys.speed, pens: 0, rics: 0, marks: [], born: this.tick };
+      const dir = this.roundDir(shooter, def, aim, spread, p);
+      const b: Bullet = { owner: shooter.slot, trig: def, origin: eye, pos: { ...eye }, vel: scale(dir, phys.speed), gravity: phys.gravity, drag: phys.drag, travelled: 0, age: 0, energy: bal.energy, scale: 1, ref: phys.speed, seg: phys.speed, pens: 0, rics: 0, marks: [], born: this.tick, ...(shooter.kind === 'human' ? { q: shooter.lastSeq } : {}) };
       // Near range: one straight ray, no time taken.
       const near = add(eye, scale(dir, Math.min(NEAR_INSTANT_M, def.range)));
       b.pos = near;
@@ -5144,6 +5155,7 @@ export class Match {
       ...(armored ? { ar: 1 as const } : {}),
       ...(marks.length ? { pn: marks } : {}),
       ...(def.off ? { off: 1 as const } : {}),
+      ...this.shotSeq(shooter),
     });
     for (const end of ends) this.bulletHit(shooter, def, end);
   }
@@ -5176,6 +5188,7 @@ export class Match {
         ...(end.victim && end.victim.armor > 0 ? { ar: 1 as const } : {}),
         ...(b.marks.length ? { pn: b.marks } : {}),
         ...(end.gone ? { gone: 1 as const } : {}),
+        ...(b.q !== undefined ? { q: b.q } : {}),
       });
       this.bulletHit(owner, b.trig, end);
     }
@@ -9670,10 +9683,8 @@ const SEARCH_BUDGET = 24;
 
 /** Crouching steadies your aim; lying prone steadies it more. */
 const STANCE_SPREAD = [1, 0.7, 0.5] as const;
-/** Extra cone (radians) of a scoped rifle fired before the scope is half up: 30 cm at 10 m. */
-export const NO_SCOPE_SPREAD = 0.03;
-/** GunState.ads from which a scoped weapon's shot counts as scoped (below it: the no-scope penalty), and PlayerSnapshot.zm is set. */
-export const SCOPE_UP_ADS = 0.5;
+/** (In sim/gunplay.ts, shared with client prediction.) */
+export { NO_SCOPE_SPREAD, SCOPE_UP_ADS };
 
 /** Extra spread from moving and jumping (radians); multi-pellet guns already spray, so they care less. */
 function movementSpread(c: Combatant, def: Trigger): number {

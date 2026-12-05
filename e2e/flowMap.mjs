@@ -29,7 +29,7 @@ export const EDITOR_UX_FLOWS = ['editorux', 'editorpieces', 'editortools', 'edit
 
 /** Every flow in e2e/run.mjs (run.mjs refuses to start if they differ). */
 export const FLOWS = [
-  'editor', ...EDITOR_UX_FLOWS, 'offline', 'mobile', 'iphone', 'ipad', 'vault', 'outpost', 'sandgate', 'citadel', 'canyon', 'scenery', 'setpieces', 'physicsfx', 'blastview', 'beams', 'tracers', 'tracers2', 'tracers3',
+  'editor', ...EDITOR_UX_FLOWS, 'offline', 'mobile', 'iphone', 'ipad', 'vault', 'outpost', 'sandgate', 'citadel', 'canyon', 'scenery', 'setpieces', 'physicsfx', 'blastview', 'beams', 'tracers', 'tracers2', 'tracers3', 'ownholes',
   'teams', 'colourvision', 'weaponsets', 'ctf', 'forts', 'breakthrough', 'roulette', 'arsenal', 'vehicles', 'traffic', 'zombies', 'classes', 'coverage', ...MAP_FLOWS,
   'firstperson', ...CHARACTER_FLOWS, 'online', 'hostgame', 'hostcontrols', 'party', 'lobby', 'community', 'handoff', 'dedicatedhost', 'hostpage', 'webgpu', 'visual', 'environment', ...FLASHING_FLOWS, 'newplayer', 'story', 'fireteams', 'slidepeek', 'dodgeroll', 'weaponmanager', 'charactermanager', 'profiles', 'padsetup', 'testrange', 'progression', 'unlocks', 'pingrecap', 'firstlaunch', 'practicerange', 'armory', 'crashreport', 'captions', 'chat', 'chathost', 'horde', 'oneplay',
 ];
@@ -54,7 +54,7 @@ const MAP_USERS = {
   skyward: ['scenery'],
   sky_islands: ['setpieces'],
   practice_range: ['practicerange'],
-  training_range: ['physicsfx', 'beams', 'tracers', 'tracers2', 'tracers3', 'newplayer', 'testrange'],
+  training_range: ['physicsfx', 'beams', 'tracers', 'tracers2', 'tracers3', 'ownholes', 'newplayer', 'testrange'],
   breakyard: ['physicsfx'],
   bunker_cross: ['ctf'],
   fort_meadow: ['forts'],
@@ -190,6 +190,7 @@ const RULES = [
 
   // The match renderer: every flow that plays a match (all but the MapMaker UI, the host page and the WebGPU
   // menu check, which never load it: main.ts imports the session on demand).
+  [/^packages\/client\/src\/game\/ownRounds\.ts$/, ['ownholes', 'physicsfx', 'tracers'], ['client']],
   [/^packages\/client\/src\/game\/view\.ts$/, FLOWS.filter((f) => ![...EDITOR_UX_FLOWS, 'hostpage', 'webgpu'].includes(f)), ['client']],
 
   // The rest of the client, by area.
@@ -260,7 +261,7 @@ const RULES = [
   [/^packages\/client\/src\/game\/scoreBoard\.ts$/, ['colourvision', 'teams', 'ctf', 'zombies', 'classes', 'hostcontrols', 'party', 'profiles'], ['client']],
   // Player profiles (docs/PLAYER_PROFILES_PLAN.md): cards, emblems, your career on Profile.
   [/^packages\/client\/src\/(careerStats|profile|game\/(playerCard|profileCard|emblemSvg|careerTally|progressScreen)|frontend\/lockBadge)\.ts$/, ['profiles', 'fireteams', 'progression', 'unlocks'], ['client']],
-  [/^packages\/client\/src\/game\/(glassVisuals|waterVisuals|ragdoll|ragdollBudget|ragdollJoints|bloodVisuals|splatDecals|splatPlace|splatShapes|splatSurfaces|impactVisuals|blockHoles|propHoles|reflections|skyEffects)\.ts$/, ['physicsfx', 'setpieces', 'testrange', ...FLASHING_FLOWS], ['client']],
+  [/^packages\/client\/src\/game\/(glassVisuals|waterVisuals|ragdoll|ragdollBudget|ragdollJoints|bloodVisuals|splatDecals|splatPlace|splatShapes|splatSurfaces|impactVisuals|blockHoles|propHoles|reflections|skyEffects)\.ts$/, ['physicsfx', 'setpieces', 'testrange', 'ownholes', ...FLASHING_FLOWS], ['client']],
   // Where the first-person gun sits aiming down its sights (the sight fit).
   [/^packages\/client\/src\/game\/sightPose\.ts$/, ['arsenal', 'offline', 'weaponsets', 'physicsfx', 'beams', 'tracers', 'tracers2', 'tracers3', 'visual'], ['client']],
   // The optics on the guns: their housings and glass, the reticles (steady: the flicker check).
