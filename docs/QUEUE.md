@@ -79,6 +79,7 @@ Everything else keeps its place below these.
 (`branch · green sha · run`; the next train takes them all in this order)
 
 - `wip/structure-designer-spec` (docs only): the Structure Designer spec and mock (QUEUE plan item 1.5); no check run needed.
+- `wip/fixes-20261205c` · b333ee2c6 · 47487889734 (fix batch: a quick tap of Tab shows the scoreboard on a slow frame; e2e `offline`)
 
 (Landed today and earlier: see "Done (last week)".)
 
