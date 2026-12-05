@@ -463,7 +463,7 @@ export class PatchFires {
     }
     for (const d of this.drifts.values()) {
       const dd = Math.hypot(d.middle.x - cam.x, d.middle.y - cam.y, d.middle.z - cam.z);
-      np += this.drifted(d, dd < FIRE.lod.range ? 1 : 0, dt, now, calm, sm);
+      np += this.drifted(d, dd < FIRE.lod.range ? 1 : 0, dt, now, calm, sm, cam);
       if (!d.puffs.length && (now - d.born) / 1000 > Math.max(d.seconds, d.heat)) this.drifts.delete(d.key);
     }
     this.draw(fl, sm, em, calm);
@@ -540,7 +540,7 @@ export class PatchFires {
   }
 
   /** A blast's plume or dust ring this frame (puffs into the smoke cards); `on` 0 past the distance drawn. */
-  private drifted(d: Drift, on: number, dt: number, now: number, calm: boolean, out: number[]): number {
+  private drifted(d: Drift, on: number, dt: number, now: number, calm: boolean, out: number[], cam: { x: number; y: number; z: number }): number {
     const age = (now - d.born) / 1000;
     // Its fire under it: up over a few frames (calm: eased over 0.4 s), down over its `heat` s.
     const want = d.heat > 0 && age < d.heat ? 1 - age / d.heat : 0;
@@ -582,8 +582,14 @@ export class PatchFires {
       if (!on) continue;
       const size = (d.size[0] + (d.size[1] - d.size[0]) * Math.sqrt(p.age)) * p.size;
       const a = d.alpha * Math.min(1, p.age / (d.kind === 'ring' ? 0.08 : 0.15)) * (1 - p.age) ** 1.4;
+      // A big puff thins out as the camera comes into it (the shader's own near fade is for small cards): from inside
+      // a blast's smoke the view stays clear (the view's haze darkens it a little instead: blastHaze.ts).
+      const dc = Math.hypot(p.x - cam.x, p.y - cam.y, p.z - cam.z);
+      const k = Math.max(0, Math.min(1, (dc - size * 0.5) / (size * 0.7 + 1.5)));
+      const a2 = a * k * k * (3 - 2 * k);
+      if (a2 < 0.004) continue;
       const warm = d.kind === 'plume' ? Math.max(0, 1 - (p.y - p.ground) / (1.6 * d.k)) * d.level : 0;
-      out.push(p.x, p.y, p.z, size, size * (d.kind === 'ring' ? 0.6 : 1), a, p.rot, warm, d.color.r, d.color.g, d.color.b);
+      out.push(p.x, p.y, p.z, size, size * (d.kind === 'ring' ? 0.6 : 1), a2, p.rot, warm, d.color.r, d.color.g, d.color.b);
     }
     return on ? d.puffs.length : 0;
   }

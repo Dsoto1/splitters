@@ -798,7 +798,7 @@ export const FX_MAP = {
     },
     "debris": {
       "count": 9,
-      "size": 0.5,
+      "size": 0.32,
       "speed": 1.2,
       "dust": 5
     },
