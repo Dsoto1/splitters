@@ -194,7 +194,16 @@ export interface CharacterSpec {
 export const gone = <T>(): Promise<T> => new Promise<T>(() => {});
 
 /** A file's meshes cloned for a body: without Babylon's per-vertex picking points (pointCache.ts; `?perfoff=bodypoints` makes them). */
-const instance = <T>(fn: () => T): T => (perfOn('bodypoints') ? withoutPointCaches(fn) : fn());
+const instance = <T>(fn: () => T): T => {
+  const run = perfOn('bodypoints') ? () => withoutPointCaches(fn) : fn;
+  return instanceWrap ? instanceWrap(run) : run();
+};
+
+/** Wraps every instancing (a match installs content/freshMaterials.ts: kept off the menu's first load). */
+let instanceWrap: (<T>(fn: () => T) => T) | null = null;
+export function setInstanceWrap(wrap: (<T>(fn: () => T) => T) | null): void {
+  instanceWrap = wrap;
+}
 
 export class CharacterLibrary {
   private readonly files = new Map<string, Promise<AssetContainer>>();
