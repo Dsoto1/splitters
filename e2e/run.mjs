@@ -9484,6 +9484,9 @@ async function physicsfxFlow(browser) {
  * 17. One flow that long can't be packed and a retry of it (the whole flow again) ran past the e2e job's 45-minute
  * limit. Now four flows of 5-7 minutes: the beams, and the tracers by build (each its own page load).
  */
+/** The seed of the blastview flow's blasts (GodotVfx.seedDraws): the same pieces in the same places every run. */
+const BLASTVIEW_SEED = 1;
+
 /**
  * Inside a blast (owner, 2026-11-27: a first-person screenshot, haze and gaps where the room's walls and floor should
  * be while the camera was inside an explosion; QUEUE "Bugs"). A room of light walls made in MapMaker; you stand in it
@@ -9572,20 +9575,25 @@ async function blastviewFlow(browser) {
   mkdirSync(dir, { recursive: true });
   const save = (name, png) => writeFileSync(`${dir}/${name}.png`, Buffer.from(png.split(',')[1], 'base64'));
   await page.evaluate(() => window.__frameClock.freeze());
+  // The blast's pieces are scattered at random (godotVfx.ts: where each smoke ball and flame card starts, its way and
+  // size), so how much of the room showed through at 0.43 s varied blast to blast: 0.18-0.42 of the picture over 24
+  // blasts here, 0.12-0.19 on the CI runs that failed (the flake, docs/FLAKES.md). Each blast is drawn from the same
+  // seeded draws (GodotVfx.seedDraws, put back after), so its pictures are the same every run.
   const results = {};
   for (const on of [true, false]) {
     await setFlashing(on);
     const ref = await grab(2);
     save(`blastview-${on ? 'on' : 'off'}-ref`, ref.png);
     // A launcher's blast at your feet, half a metre ahead: you are inside its fireball and smoke.
-    const played = await page.evaluate(() => {
+    const played = await page.evaluate((seed) => {
       const v = window.__cs.view;
       const e = v.cameraPosition();
       const before = v.vfx.count;
       const oneShots = before - v.vfx.loopCount;
+      v.vfx.seedDraws(seed);
       v.explosion({ x: e.x, y: e.y - 1.3, z: e.z - 0.5 }, 4.5, 'core.launcher');
       return { ok: v.vfx.count > before, oneShots };
-    });
+    }, BLASTVIEW_SEED);
     check(played.ok, `the launcher's explosion effect plays (Reduce flashing ${on ? 'on' : 'off'}; one-shot effects already playing: ${played.oneShots})`);
     const rows = [];
     for (const f of [1, 2, 3, 4, 6, 8, 10, 13, 16, 20, 25, 30, 40, 50]) {
@@ -9601,6 +9609,7 @@ async function blastviewFlow(browser) {
     results[on ? 'on' : 'off'] = rows;
     // (The blast over before the next.)
     await grab(90);
+    await page.evaluate(() => window.__cs.view.vfx.seedDraws(null));
   }
   console.log(`blastview ${JSON.stringify(results)}`);
   const worst = (rows) => Math.min(...rows.map((r) => r.same));
