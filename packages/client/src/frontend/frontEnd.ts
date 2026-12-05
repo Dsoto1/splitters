@@ -163,7 +163,7 @@ import { deleteSetup, lastSetup, listSetups, saveSetupAs, setLastSetup } from '.
 import type { MenuScene } from './menuScene.ts';
 import type { ArmoryPage } from './armory.ts';
 import { weaponIcon } from './weaponIcons.ts';
-import { autoReloadOn, damageNumbersOn, saveAutoReload, saveDamageNumbers, saveSprayReadout, sprayReadoutOn } from '../game/combatReadouts.ts';
+import { autoReloadOn, damageNumbersOn, saveAutoReload, saveDamageNumbers, saveSprayReadout, sprayReadoutOn } from '../game/combatReadoutPrefs.ts';
 import { ALLY_MARKER_COLOURS, CROSSHAIR_COLOURS, CROSSHAIR_STYLES, HITMARKER_STYLES, markerSetting, saveMarkers, crosshairSetting, hitmarkerSetting, saveCrosshair, saveHitmarker, type HitmarkerStyle } from '../game/crosshair.ts';
 import type { PortraitRenderer } from './portraits.ts';
 import { SHIPPED_PORTRAITS } from './portraitIndex.ts';
