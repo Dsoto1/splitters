@@ -411,8 +411,10 @@ with the HUD's hurt tint (and a scope's surround and shadow) drawn over it, at 1
   (`lootlight`), where the rings must read too: WCAG contrast at least 1.3 on average over each ring with the setting
   on (`lootRingContrast`: the pickups' models hidden, the frame with the glows against the frame without).
 - by day, two launcher blasts at your feet a second apart, the camera inside their fireballs and smoke (`inside`).
-- by day, three seconds deep in the tunnel (the eye opens up to it), then a turn and a walk out into the sun, standing
-  in the daylight for the second after (`eyeout`; eye adaptation: off, bright for a moment; on, never above normal).
+- by day, three seconds deep in the tunnel (the eye opens up to it), then a turn and a sprint out past the portal's
+  headwall into the sun, standing in the daylight at the end (`eyeout`; eye adaptation: off, bright for a moment; on,
+  never above normal). "Out" is where the camera is, read with the lift that frame drew (not where the walk puts you:
+  the camera trails that by some 0.75 m, a frame more or less with the match's timing).
 - by day, walking away from a row of ten stocked Shop Shelves, 22 m to 50 m, and back, their far looks dithering in
   and out (`shelffade`, below: "No pop: props between their far and near looks").
 

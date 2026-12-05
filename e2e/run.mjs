@@ -15031,13 +15031,17 @@ const FLASHING_DAY = {
       },
       // Eye adaptation (game/eyeAdaptation.ts): stepping out of a dark room into daylight. Three seconds deep in the
       // tunnel looking into it (the eye opens up to the room), then at the recording's start a turn to the portal and a
-      // walk out into the sun (8 m/s, out in a second), standing in the daylight for the second after. With the setting
-      // off the daylight is bright for a moment, then settles; on, never brighter than normal once out.
+      // sprint out past its headwall (z -16) into the sun (8 m/s), standing in the daylight at the end. With the setting
+      // off the daylight is bright for a moment, then settles; on, never brighter than normal once out. "Out" is where
+      // the camera is, read with the lift it drew (the eye casts its rays from the camera): the camera trails the place
+      // the walk sets by some 0.75 m (a frame for your prediction to take it, then the camera's own easing), a frame more
+      // when the match's update reaches the page late, and the walk's place 3 m past the portal mouth was only a frame
+      // past the eye's last ray from under the roof: on CI the first "out" frame drew 1.028 (docs/FLAKES.md, "eyeout").
       {
         name: 'eyeout',
         label: 'stepping out of a dark tunnel into daylight, adapted to the dark (eye adaptation)',
         weapon: 'core.arc_caster',
-        me: [24, 0, -5],
+        me: [24, 0, -6],
         look: { yaw: 0, pitch: 0 },
         bots: [],
         before: async () => {
@@ -15045,7 +15049,7 @@ const FLASHING_DAY = {
             Object.assign(window.__cs.input, { yaw: 0, pitch: 0 });
             window.__eyeOut = { inside: 0, out: [] };
           });
-          await stage({ me: [24, 0, -5], bots: [] });
+          await stage({ me: [24, 0, -6], bots: [] });
           await step(90);
           await page.evaluate(() => (window.__eyeOut.inside = window.__cs.view.eye?.lift ?? 0));
         },
@@ -15054,10 +15058,9 @@ const FLASHING_DAY = {
             f,
             async () => {
               if (f === 0) await page.evaluate(() => Object.assign(window.__cs.input, { yaw: Math.PI, pitch: 0 }));
-              const z = -5 - Math.min(16, (8 * f) / 30);
-              await stage({ me: [24, 0, z], bots: [] });
-              // Out past the portal (3 m into the open): the lift shown there.
-              if (z < -16) await page.evaluate(() => window.__eyeOut.out.push(window.__cs.view.eye?.lift ?? 0));
+              await stage({ me: [24, 0, -6 - Math.min(15, (8 * f) / 30)], bots: [] });
+              // The frame just drawn: its camera out past the headwall, the lift it drew there.
+              await page.evaluate(() => window.__cs.view.cameraPosition().z < -16 && window.__eyeOut.out.push(window.__cs.view.eye?.lift ?? 0));
             },
           ]),
         ),
