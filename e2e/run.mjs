@@ -12464,6 +12464,12 @@ async function vehiclesFlow(browser) {
   check(rigid.rigid && rigid.predicted && rigid.off !== null && rigid.off < rigid.ahead && rigid.worst < 1.5, `the buggy drives as a rigid body and your own is predicted, with the host's (${JSON.stringify(rigid)})`);
   // Dropped from 8 m leaning half a radian: it falls, lands (on its wheels, or tips and rights itself) and ends up
   // on four wheels; the drawn body leans with the sim's roll (the snapshot's ms) on the way. Logged every tick.
+  // You step out first (and back in after): your own buggy is drawn where your prediction has it, which runs ahead of
+  // the match by the inputs it hasn't taken yet. On a loaded runner the page's own match falls behind your inputs (its
+  // timer wakes once a slow frame, MAX_CATCH_UP_TICKS a wake), so the prediction first heard of the lift with most of
+  // the fall already replayed: it was drawn in the air for one frame or none, landed and level (drawn roll 0.03 on CI,
+  // runs 47445059409, 47012035752; logged locally: the prediction at 5.5 m, 2.7 m, then on the ground within two
+  // frames, while the match had it at 7 m). Empty, the buggy is drawn from the snapshots: the match's own fall.
   // The throttle is let go first, and the drop waits until the match has driven the buggy on a released input: air
   // control works on what changed since take-off (wheelPhysics.ts `airIn`), so a throttle input of the drive above
   // still on its way when it left the ground made the fall "let go of W in the air", a 12 rad/s² nose-up for the whole
@@ -12474,10 +12480,14 @@ async function vehiclesFlow(browser) {
     const m = me.mount ? window.__match.mounts[me.mount.index] : null;
     return !!m && m.drive.forward === 0 && m.drive.right === 0 && !m.driveQueue?.length;
   }, null, { timeout: T(20000) }).catch(() => {});
-  await page.evaluate(() => {
+  const dropIdx = await page.evaluate(() => {
     const match = window.__match;
     const me = match.slots[window.__cs.slot];
-    const m = match.mounts[me.mount.index];
+    const at = me.mount.index;
+    const m = match.mounts[at];
+    match.leaveMount(me, true);
+    // (Out of its way: 6 m to the side of where it comes down.)
+    me.move = { ...me.move, pos: { x: m.home.pos.x + Math.cos(m.home.yaw) * 6, y: m.home.pos.y + 0.3, z: m.home.pos.z - Math.sin(m.home.yaw) * 6 }, velY: 0, grounded: false };
     m.pos = { x: m.home.pos.x, y: m.home.pos.y + 8, z: m.home.pos.z };
     m.yaw = m.home.yaw;
     m.speed = 0;
@@ -12498,21 +12508,31 @@ async function vehiclesFlow(browser) {
       log.roll = Math.max(log.roll, Math.abs(m.susp.r));
       return out;
     };
+    return at;
   });
   const landed = await page
-    .waitForFunction(() => {
-      const me = window.__match.slots[window.__cs.slot];
-      const m = me.mount ? window.__match.mounts[me.mount.index] : null;
+    .waitForFunction((idx) => {
+      const m = window.__match.mounts[idx];
       if (!m?.rigid) return null;
       const log = window.__dropLog;
       const node = window.__cs.view.scene.transformNodes.find((n) => n.name === `mount_${m.index}`);
       if (node) log.drawnRoll = Math.max(log.drawnRoll, Math.abs(node.rotation.z));
       const up = 1 - 2 * (m.rigid.q.x * m.rigid.q.x + m.rigid.q.z * m.rigid.q.z);
       return log.air > 20 && !m.airborne && m.rigid.contact === 4 && up > 0.95 && Math.abs(m.pos.y - m.home.pos.y) < 0.3 ? { ...log, up: +up.toFixed(3) } : null;
-    }, null, { timeout: T(20000), polling: 'raf' })
+    }, dropIdx, { timeout: T(20000), polling: 'raf' })
     .then((h) => h.jsonValue(), () => page.evaluate(() => window.__dropLog));
   await page.evaluate(() => (window.__match.step = window.__dropStep));
   check(landed?.up > 0.95 && landed.air > 20 && landed.roll > 0.3 && landed.drawnRoll > 0.04, `dropped from 8 m leaning, it falls, lands and ends up on its wheels, drawn leaning as it fell (${JSON.stringify(landed)})`);
+  // Back in its driver's seat, your prediction of it running again.
+  await page.evaluate((idx) => {
+    const match = window.__match;
+    const me = match.slots[window.__cs.slot];
+    const m = match.mounts[idx];
+    me.move = { ...me.move, pos: { x: m.pos.x, y: m.pos.y + 0.3, z: m.pos.z }, velY: 0, grounded: true };
+    match.enterMount(me);
+  }, dropIdx);
+  const back = await page.waitForFunction((at) => window.__match.slots[window.__cs.slot].mount?.index === at && window.__match.slots[window.__cs.slot].mount.seat === 0 && window.__cs.local?.vehicle?.mount === window.__match.mounts[at].index, dropIdx, { timeout: T(15000) }).then(() => true, () => false);
+  check(back, 'back in the driver\'s seat after the drop, your own buggy predicted again');
   // On its roof it stays there (owner, 2026-11-15: "2b"): the prompt offers Space to flip back, and jump does.
   await page.evaluate(() => {
     const match = window.__match;
