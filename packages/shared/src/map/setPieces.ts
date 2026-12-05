@@ -41,7 +41,7 @@ import {
 import { RESOURCE_BUDGETS } from './budgets.ts';
 import { DEFAULT_METAL, coreThemes } from './materials.ts';
 import type { ValidationIssue } from './validate.ts';
-import { rememberStructureCuts, structureIssues, withStructureGround } from './structureGround.ts';
+import { rememberStructureCuts, shapesGround, structureIssues, withStructureGround } from './structureGround.ts';
 
 export type { SetPieceDefinition, SetPiecePlacement };
 
@@ -675,10 +675,11 @@ function expand(doc: MapDocument, library: SetPieceLibrary, catalog: TileCatalog
     });
   }
   const map: MapDocument = { ...rest, classicStructure: { ...doc.classicStructure, tiles: [...doc.classicStructure.tiles, ...tiles] }, entities: [...doc.entities, ...entities] };
-  // (v61) The ground step (map/structureGround.ts): structure copies' pads and cuts worked into the ground as made, so
-  // everything that reads the map as played (the ground kept under floors, the bores' cuts, navigation, the server)
-  // sees the same ground. Never stored: the document keeps the terrain as made.
-  if (doc.terrain && placements.some((p) => p.ground === 'fit' || p.ground === 'cut')) {
+  // (v61) The ground step (map/structureGround.ts): structure copies' pads and cuts worked into the ground as made, and
+  // every basement's cut (whatever its copy's ground), so everything that reads the map as played (the ground kept
+  // under floors, the bores' cuts, navigation, the server) sees the same ground. Never stored: the document keeps the
+  // terrain as made.
+  if (doc.terrain && placements.some((p) => shapesGround(p, pieces.get(p.piece)))) {
     const shaped = withStructureGround(doc.terrain, placements, pieces);
     map.terrain = shaped.terrain;
     rememberStructureCuts(map.classicStructure.tiles, shaped.cuts);

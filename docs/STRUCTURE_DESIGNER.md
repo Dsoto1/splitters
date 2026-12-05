@@ -120,9 +120,11 @@ placement choices while placing and for a selected copy (the same controls chang
     its plinth.
   - **Leave the terrain**: nothing changes. Where the ground as made comes up through the ground floor, MapMaker shows
     it red and the issues list says so, with the fixes "Cut" and "Fit".
-  - **Basements always sink.** Under every option except Leave, the ground's surface over a basement's footprint is
-    taken out (the exact clip ground bores make, `groundBore.ts` `bore.cut`), so the basement is in the earth and the
-    ground storey's slab covers it. The earth meets the basement's outline walls (bores' `bore.rim`); a basement
+  - **Basements always sink.** Under every option, Leave and a baked copy included (and a building drawn by hand with a
+    basement), the ground's surface over a basement's footprint is taken out (the exact clip ground bores make,
+    `groundBore.ts` `bore.cut`), so the basement is in the earth and the ground storey's slab covers it. (Part A cut
+    them under Fit and Cut only; the lead's review, 2026-12-05: a Leave or baked copy kept a ground sheet across its
+    basement, and a bot moving coarsely in a big match was stood up on it, in the ground storey's slab.) The earth meets the basement's outline walls (bores' `bore.rim`); a basement
     opening whose outside is earth: question 3.
   - **Bake into the ground** (a button under Ground) writes what Fit made into the map's terrain (today's Fit ground,
     stored, one undo step) and sets the copy to Leave, for a map maker who wants to sculpt it by hand afterwards.
@@ -344,8 +346,9 @@ appended to the parts by `deriveBuilding`), so a reader that knows only parts pl
   the ground floor under Leave; `structure.lift_tiles`: a lifted copy's tile parts stay on whole levels).
 - The ground step runs inside set-piece expansion (`setPieces.ts` `expand`): the expanded map's terrain is the shaped
   one and its basement cuts join `mapGroundBores`, so MapMaker's view, Test, the navigation check, bots, the host and
-  the server all play the same ground with no code of their own. Old maps (no `ground`) are unchanged; Leave changes
-  nothing.
+  the server all play the same ground with no code of their own. Old maps (no `ground`) keep their heights; Leave
+  changes no heights. Every basement is cut, whatever its copy's ground (`shapesGround`; since part B1: before, Leave
+  and baked copies had none).
 - `editor/structures.ts`: placing (`placeStructureCommand`), seat, ground and Bake commands, `withStructuresReseated`
   (MapMaker's `run` wraps every command: a terrain edit, move or turn re-seats the Snap copies in the same undo step),
   the inspector's copy rows.
