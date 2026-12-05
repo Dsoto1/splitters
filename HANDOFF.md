@@ -5,6 +5,10 @@ A briefing for the next Claude session or agent picking up this repo. Read
 
 History (older Landed notes, finished claims, old owner answers and the earlier sessions' "Start here" sections) lives in `docs/history/handoff-2026-11.md`; nothing was dropped. Keep this file to the current state, live claims, "Checking" lines and the last ~2 days of notes (docs/PROCESS.md, "HANDOFF stays short").
 
+## Burning patches, `wip/oil-fire` (helper of lane A's lead, 2026-12-05; owner 2026-12-05: "oil drops look good, but the fire/ignite part doesnt, can we update that to look better too?")
+
+- **Claim:** client `game/arsenalVisuals.ts` (ZoneVisuals' fire), new `game/patchFire.ts` (the burning patch: flames, smoke, embers, light) and `game/fireSpread.ts` (pure: sites in the decal's shape, the spread from the ignition point, the uneven dying), `game/splatDecals.ts` (a splat's surface and shape for the fire; its ember glow and char), `game/view.ts` (wiring, ignition hints), `content/vfx.json` `map.fire` and the generated fx map, tests `client/test/patchFire.test.ts`, `e2e/run.mjs` (a flicker-check moment `oilfire` in `flashing3`), `e2e/flowMap.mjs`, docs LOOK.md, docs/perf, CHANGELOG, QUEUE. No sim or protocol change.
+
 ## Fix batch 2026-12-05f, `wip/fixes-20261205f` (helper of lane A's lead, 2026-12-05; QUEUE Bugs "Patton's sidearm hold in first person")
 - **Claim:** client `game/characterAnimator.ts`, `tools/gripSheet.ts`, tests, docs CHARACTERS, CHANGELOG, QUEUE. The ground-splats fix moved to its own branch `wip/splats-wrap` (owner, 2026-12-05: wrapped splats); the QUEUE Bugs entry "Oil and other ground splats hidden under roads and paths" stays open for it.
 - **Green (2026-12-05), on QUEUE's Ready to land:** `check/fixes-20261205f` at 1f8f1a477, run 47527701729 (every job green; origin/main b191fb1c merged, `pnpm prepush` passed; the plan ran the full suite, characterAnimator being shared: characters to characters5 and firstperson among them).
