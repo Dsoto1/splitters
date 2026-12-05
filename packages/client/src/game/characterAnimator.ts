@@ -2726,8 +2726,9 @@ export class CharacterAnimator {
       gripAt = seated(arm, gripAt, off(grip.grip, [PISTOL.knuckles[0]!, PISTOL.knuckles[1]!, PISTOL.knuckles[2]! + lead]));
     }
     solveArm(space, arm, gripAt, pole, w);
-    closeHand(space, arm, w, point(grip.grip), pistol ? { at: off(grip.grip, PISTOL.wrap), out: gun.right.scale(-1) } : undefined);
+    closeHand(space, arm, w, point(grip.grip), pistol ? { at: off(grip.grip, PISTOL.wrap), out: gun.right.scale(-1), front: { at: off(grip.grip, PISTOL.wrapFront), dir: gun.ahead } } : undefined);
     if (pistol) pointThumb(space, arm, gunDir(gun, PISTOL.thumbR), w);
+    if (pistol && grip.support && arm.fingers[0]) layChain(space, arm.fingers[0], gunDir(gun, PISTOL.triggerFinger), w);
   }
 
   /** The arms' joints as the last full grip left them (animation LOD's `coarse` detail), for this grip. */
@@ -2873,6 +2874,8 @@ export class CharacterAnimator {
     if (pistol) {
       const lead = Math.max(0, handLength(arms.r) / unit - PISTOL.handRef) * PISTOL.handLead;
       gripAt = seated(arms.r, gripAt, off(grip.grip, [PISTOL.knuckles[0]!, PISTOL.knuckles[1]!, PISTOL.knuckles[2]! + lead]));
+      // No further out from the grip's middle than PISTOL.knucklesOut (a two-handed hold's hand, round its grip).
+      if (grip.support) gripAt = seated(arms.r, gripAt, off(grip.grip, [PISTOL.knucklesOut, PISTOL.knuckles[1]!, PISTOL.knuckles[2]! + lead]), true);
     }
     // A support hand round the shooting hand presses on its fingers from the grip's left (PISTOL.supportShift: the
     // support point is third person's too) and is set by its knuckles, at the front of the grip below the shooting
@@ -2946,15 +2949,18 @@ export class CharacterAnimator {
     const down = Vector3.TransformNormal(new Vector3(0, -1, 0), world).normalize();
     solveArm(space, arms.r, gripAt, pos(arms.r.upper).add(outward.scale(0.35 * scale)).add(down.scale(0.3 * scale)), w);
     // A pistol's fingers close round its grip to its far side, no further; the thumb lies along the frame.
-    closeHand(space, arms.r, w, point(grip.grip), pistol ? { at: off(grip.grip, PISTOL.wrap), out: gun.right.scale(-1) } : undefined);
+    closeHand(space, arms.r, w, point(grip.grip), pistol ? { at: off(grip.grip, PISTOL.wrap), out: gun.right.scale(-1), front: { at: off(grip.grip, PISTOL.wrapFront), dir: gun.ahead } } : undefined);
     if (pistol) pointThumb(space, arms.r, gunDir(gun, PISTOL.thumbR), w);
+    // The trigger finger: the index laid along the frame over the trigger guard, not closed round the grip with the
+    // others (owner, 2026-12-05: "no trigger finger"). Two-handed pistol holds only (as the rest of PISTOL).
+    if (pistol && grip.support && arms.r.fingers[0]) layChain(space, arms.r.fingers[0], gunDir(gun, PISTOL.triggerFinger), w);
     if (fist) pointThumb(space, arms.r, meleeFist(gun, grip).thumb, w);
     if (supportAt && grip.support) {
       solveArm(space, arms.l, supportAt, pos(arms.l.upper).subtract(outward.scale(0.1 * scale)).add(down.scale(0.4 * scale)), w);
       if (grip.style === 'long') shareTwist(arms.l, w);
       // A pistol's support fingers close round the front of the shooting hand's, no further, its thumb forward along
       // the frame.
-      const cupAt = pistol ? { at: off(grip.support, PISTOL.supportWrap), out: gun.right } : undefined;
+      const cupAt = pistol ? { at: off(grip.support, PISTOL.supportWrap), out: gun.right, front: { at: off(grip.support, PISTOL.supportFront), dir: gun.ahead } } : undefined;
       closeHand(space, arms.l, cupAt ? w : w * supportCurl(grip), supportAt.add(palmSideWorld(arms.l).scale(arms.l.gripOffset * scale)), cupAt);
       if (pistol) pointThumb(space, arms.l, gunDir(gun, PISTOL.thumbL), w);
     } else if (this.fp && solo) {
@@ -3069,7 +3075,9 @@ const CUP_BACK = 0.22;
  */
 export const PISTOL = {
   /** Where the middle of the shooting hand's knuckle line goes from the grip point (on the front strap: right, up, ahead). */
-  knuckles: [0, 0, 0.02] as number[],
+  knuckles: [0, 0.014, 0.02] as number[],
+  /** ...and its knuckles no further out than this from the grip's middle (m, toward the gun's right: half a grip and a finger's half thickness). */
+  knucklesOut: 0.024,
   /** A hand longer than this from its wrist to its knuckles (as drawn)... */
   handRef: 0.09,
   /** ...has its knuckles this share of the difference further ahead (round the grip). */
@@ -3080,17 +3088,23 @@ export const PISTOL = {
   supportCant: 18,
   /** The shooting fingers close round the grip until the middle fingertip is past this far side (from the grip point; a plane square to the gun's right), no further. */
   wrap: [-0.022, 0, 0] as number[],
+  /** ...and is no further ahead than this (from the grip point: the front strap, about 3 cm ahead of it): round the grip, not across ahead of it. */
+  wrapFront: [0, 0, 0.03] as number[],
+  /** The trigger finger's way (gun axes; [] closes it with the others): along the frame's right side, a little down, over the trigger guard. */
+  triggerFinger: [-0.12, -0.18, 1] as number[],
   /** The shooting thumb's way (gun axes; [] leaves it as the clip has it). */
   thumbR: [0, -0.1, 1] as number[],
   /** The support hand's fingers' and palm's ways (gun axes). */
   supportFingers: [0.1, 0.25, 0.8] as number[],
   supportPalm: [1, 0.15, 0] as number[],
   /** The support point moved by this in first person (the content's is third person's too). */
-  supportShift: [0.011, 0, 0] as number[],
+  supportShift: [0.006, 0, 0] as number[],
   /** Where the middle of the support hand's knuckle line goes from the support point. */
-  supportKnuckles: [0, -0.01, 0.015] as number[],
+  supportKnuckles: [0, 0.006, 0.012] as number[],
   /** The support fingers close round the front of the shooting hand's until the middle fingertip is past this (from the support point; a plane square to the gun's right). */
   supportWrap: [0.035, 0, 0] as number[],
+  /** ...and no further ahead than this (from the support point): round the shooting hand's fingers, not out ahead of them. */
+  supportFront: [0, 0, 0.035] as number[],
   /** How far a laid thumb's joints are straightened (1: straight on from the joint before). */
   thumbStraight: 0.8,
   /** The support thumb's way (gun axes; [] leaves it as the clip has it). */
@@ -3130,7 +3144,11 @@ function gunDir(gun: { up: Vector3; ahead: Vector3; right: Vector3 }, v: readonl
  * clips leave a thumb standing up off the hand, made for a handguard). Blended by `weight`; zero `dir` leaves it.
  */
 function pointThumb(space: SkeletonSpace, arm: Arm, dir: Vector3, weight: number): void {
-  const chain = arm.thumbs;
+  layChain(space, arm.thumbs, dir, weight);
+}
+
+/** Lay a finger's or thumb's chain (base first) along `dir` (world, unit), its joints straightened most of the way first (pointThumb). */
+function layChain(space: SkeletonSpace, chain: readonly TransformNode[], dir: Vector3, weight: number): void {
   if (chain.length < 2 || weight <= 0 || dir.lengthSquared() < 1e-8) return;
   // Its joints straightened first (most of the way: the clips bend a thumb round a handguard, its tip down).
   for (let i = 1; i < chain.length - 1; i++) {
@@ -3184,12 +3202,16 @@ function knuckleCentre(arm: Arm): Vector3 | null {
  * line) moved in the palm's own plane until the middle of its knuckle line is at `knuckles` (or as near as that plane
  * allows). The fingers bend at their knuckles, so this is what decides where they wrap.
  */
-function seated(arm: Arm, palmAt: Vector3, knuckles: Vector3): Vector3 {
+function seated(arm: Arm, palmAt: Vector3, knuckles: Vector3, inward = false): Vector3 {
   const k = knuckleCentre(arm);
   const n = palmNormal(arm);
   if (!k || !n) return palmAt;
   const d = knuckles.subtract(k.add(palmAt.subtract(palmWorld(arm))));
-  return palmAt.add(d.subtract(n.scale(Vector3.Dot(d, n))));
+  const across = Vector3.Dot(d, n);
+  // `inward`: also toward the grip (along the palm's normal, never away from it) where the knuckles stand further out
+  // than `knuckles`: a thick hand's palm offset (half its measured thickness) left them too far from a pistol's grip
+  // for the fingers to reach round it (George S. Patton's, 2 cm off the grip's side: owner, 2026-12-05).
+  return palmAt.add(d.subtract(n.scale(inward ? Math.min(0, across) : across)));
 }
 
 /**
@@ -3540,7 +3562,7 @@ export function setCurlShare(share: number): void {
  * shooting hands curled their fingers up off the grip: an open palm on the gun); closing onto the gun is right
  * either way.
  */
-function closeHand(space: SkeletonSpace, arm: Arm, weight: number, onto?: Vector3, wrap?: { at: Vector3; out: Vector3 }): void {
+function closeHand(space: SkeletonSpace, arm: Arm, weight: number, onto?: Vector3, wrap?: { at: Vector3; out: Vector3; front?: { at: Vector3; dir: Vector3 } }): void {
   // A measured hand closes as far as it was found able to (not at all if it is rigid or already a fist).
   weight *= arm.curl * curlShare;
   if (weight <= 0) return;
@@ -3564,32 +3586,12 @@ function closeHand(space: SkeletonSpace, arm: Arm, weight: number, onto?: Vector
     // fingers rising as they close round it.
     const at = space.point(wrap.at);
     const out = space.point(wrap.at.add(wrap.out)).subtract(at).normalize();
-    const joints = middle.map((j) => space.pos(j));
-    const last = joints[joints.length - 1]!.subtract(joints[joints.length - 2]!);
-    const chain = [...joints, joints[joints.length - 1]!.add(last.scale(0.8))];
-    const past = (s: number, t: number) => {
-      const p = chain.map((v) => v.clone());
-      for (let i = 0; i < Math.min(curl.length, p.length - 1); i++) {
-        const q = Quaternion.RotationAxis(across, s * curl[i]! * t);
-        for (let k = i + 1; k < p.length; k++) p[k] = p[i]!.add(p[k]!.subtract(p[i]!).applyRotationQuaternion(q));
-      }
-      return Vector3.Dot(p[p.length - 1]!.subtract(at), out);
-    };
-    let best = { d: past(sign, 0), s: sign, t: 0 };
-    if (best.d < 0) {
-      for (const s of [1, -1]) {
-        for (let step = 1; step <= 20; step++) {
-          const t = (weight * step) / 20;
-          const d = past(s, t);
-          // The least close that reaches the far side; else the one that comes nearest it.
-          if (d >= 0) {
-            if (best.d < 0 || t < best.t) best = { d, s, t };
-            break;
-          }
-          if (best.d < 0 && d > best.d + 1e-4) best = { d, s, t };
-        }
-      }
-    }
+    // ...and, with `front` (a point on the grip and the gun's ahead), no further ahead than it: round the grip, not
+    // reaching across ahead of it. A big or thick hand (George S. Patton's) sits further out from the grip, and its
+    // fingers stood straight out past the far side ahead of the grip, a hair closed: flat under the gun (owner,
+    // 2026-12-05). The universal arms' fingers, bent by the clip, did the same: "past the far side" already, not round it.
+    const front = wrap.front ? { at: space.point(wrap.front.at), dir: space.point(wrap.front.at.add(wrap.front.dir)).subtract(space.point(wrap.front.at)).normalize() } : null;
+    const best = wrapClose(middle.map((j) => space.pos(j)), across, curl, { at, out, front }, sign, weight);
     sign = best.s;
     weight = best.t;
     if (weight <= 0) return;
@@ -3639,6 +3641,49 @@ function closeHand(space: SkeletonSpace, arm: Arm, weight: number, onto?: Vector
       space.setRot(joint, Quaternion.RotationAxis(across, sign * by).multiply(space.rot(joint)), 1);
     });
   }
+}
+
+/**
+ * How far a finger closes round a pistol's grip (closeHand's `wrap`): `joints` its chain (knuckle first), turned about
+ * `across` by `curl` per joint times t (either way, `sign` first). The least close (t up to `weight`, in twentieths)
+ * that brings its tip round to the grip's far side (past the plane through `at` facing `out`) and, with `front`, no
+ * further ahead than `front.at` along `front.dir` (round the grip, not out ahead of it); else the one that comes nearest.
+ * A big or thick hand (George S. Patton's) sits further out from the grip, and its fingers reached past the far side
+ * ahead of the grip with a hair of close: flat under the gun from the eye (owner, 2026-12-05).
+ */
+export function wrapClose(joints: readonly Vector3[], across: Vector3, curl: readonly number[], wrap: { at: Vector3; out: Vector3; front: { at: Vector3; dir: Vector3 } | null }, sign: number, weight: number): { s: number; t: number; e: number } {
+  const last = joints[joints.length - 1]!.subtract(joints[joints.length - 2]!);
+  const chain = [...joints, joints[joints.length - 1]!.add(last.scale(0.8))];
+  const tipAt = (s: number, t: number) => {
+    const p = chain.map((v) => v.clone());
+    for (let i = 0; i < Math.min(curl.length, p.length - 1); i++) {
+      const q = Quaternion.RotationAxis(across, s * curl[i]! * t);
+      for (let k = i + 1; k < p.length; k++) p[k] = p[i]!.add(p[k]!.subtract(p[i]!).applyRotationQuaternion(q));
+    }
+    return p[p.length - 1]!;
+  };
+  // How far short of round the grip the tip is (0: there): short of the far side, and ahead of the front.
+  const short = (s: number, t: number) => {
+    const tip = tipAt(s, t);
+    const d = Vector3.Dot(tip.subtract(wrap.at), wrap.out);
+    const ahead = wrap.front ? Vector3.Dot(tip.subtract(wrap.front.at), wrap.front.dir) : 0;
+    return Math.max(0, -d) + Math.max(0, ahead);
+  };
+  let best = { e: short(sign, 0), s: sign, t: 0 };
+  if (best.e > 0) {
+    for (const s of [1, -1]) {
+      for (let step = 1; step <= 20; step++) {
+        const t = (weight * step) / 20;
+        const e = short(s, t);
+        if (e <= 0) {
+          if (best.e > 0 || t < best.t) best = { e, s, t };
+          break;
+        }
+        if (best.e > 0 && e < best.e - 1e-4) best = { e, s, t };
+      }
+    }
+  }
+  return best;
 }
 
 /**
