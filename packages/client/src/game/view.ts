@@ -166,6 +166,8 @@ import { GodotVfx, type VfxHandle } from './godotVfx.ts';
 import { LastingFx } from './lastingFx.ts';
 import { PropFlames } from './propFlames.ts';
 import { isRoundProp, propHoleTargets, strikeProp, type PropHoleTarget } from './propHoles.ts';
+import { landed, type OwnRound } from './ownRounds.ts';
+import type { HoleRef } from './impactVisuals.ts';
 import { ACCENT_RANGE, arcFx, explosionFor, farFxSize, gameplayFx, impactStyle, lastingFx, lastingKeys, mappedEffects, mappedPacks, meleeImpact, surfaceMap, surfaceOfFace, weaponImpact, type FxRef, type Surface, type SurfaceMap } from './fxMap.ts';
 import { buildPathMeshes, mergePathMeshes } from '../pathMeshes.ts';
 
@@ -1735,7 +1737,7 @@ export class GameView {
    * damage, more on a head), or a hole, sparks and dust on a wall. Bodies
    * lying in the way take the hit too and are knocked about.
    */
-  shotVisual(o: { eye: Vec3; muzzle: Vec3 | null; to: Vec3; color: string; victim: number | null; zone: number; strength: number; def?: WeaponDefinition; local?: boolean; slot?: number; speed?: number; time?: number; tracer?: boolean; land?: boolean; off?: boolean }): void {
+  shotVisual(o: { eye: Vec3; muzzle: Vec3 | null; to: Vec3; color: string; victim: number | null; zone: number; strength: number; def?: WeaponDefinition; local?: boolean; slot?: number; speed?: number; time?: number; tracer?: boolean; land?: boolean; off?: boolean; round?: OwnRound }): void {
     if (o.def?.view.beam) {
       // A beam stays on the gun's muzzle while it shows, however you move (muzzleAnchor.ts); with no gun drawn it
       // starts just under the eye. Its far end stays where the shot landed.
@@ -1744,7 +1746,7 @@ export class GameView {
       // Reduce flashing: a fast-firing beam (the Arc Caster, lasers) holds one steady beam instead of one per shot.
       if (reduceFlashing() && o.def.fireIntervalTicks <= 15) this.steadyArcs.hit(`beam:${o.local ? (o.off ? 'me2' : 'me') : `${o.slot ?? 'other'}${o.off ? ':2' : ''}`}`, [from, o.to], o.def.view.tracer, undefined, anchor);
       else this.addShot(o.def, from, o.to, o.color, undefined, anchor);
-      this.landRound(o);
+      this.landOwn(o);
       return;
     }
     // Bullets fly at their real speed (and only tracer rounds draw); `land: false` when the server's impact will land it.
@@ -1753,11 +1755,21 @@ export class GameView {
     // (ImpactVisuals.settleStarts). With no gun drawn it starts just under the eye.
     const anchor = this.muzzleAnchor(o);
     const from = o.muzzle ?? anchor?.() ?? { x: o.eye.x, y: o.eye.y - 0.1, z: o.eye.z };
-    this.impacts.fire(from, o.to, o.color, o.land === false ? undefined : () => this.landRound(o), o.local ? 1.5 : 0, { ...(o.speed ? { speed: o.speed } : {}), ...(o.tracer === false ? { tracer: false } : {}), start: anchor });
+    this.impacts.fire(from, o.to, o.color, o.land === false ? undefined : () => this.landOwn(o), o.local ? 1.5 : 0, { ...(o.speed ? { speed: o.speed } : {}), ...(o.tracer === false ? { tracer: false } : {}), start: anchor });
   }
 
-  /** What happens where a round lands (see shotVisual). */
-  landRound(o: { eye: Vec3; to: Vec3; victim: number | null; zone: number; strength: number }): void {
+  /**
+   * A round lands as shotVisual drew it. Your own (`round`, ownRounds.ts): nothing when the match has already said it
+   * went elsewhere, else its hole is kept with it for the match's word.
+   */
+  private landOwn(o: { eye: Vec3; to: Vec3; victim: number | null; zone: number; strength: number; round?: OwnRound }): void {
+    if (o.round?.dropped) return;
+    const hole = this.landRound(o);
+    if (o.round) landed(o.round, hole);
+  }
+
+  /** What happens where a round lands (see shotVisual): the hole it left, if any. */
+  landRound(o: { eye: Vec3; to: Vec3; victim: number | null; zone: number; strength: number }): HoleRef | null {
     const d = { x: o.to.x - o.eye.x, y: o.to.y - o.eye.y, z: o.to.z - o.eye.z };
     const len = Math.hypot(d.x, d.y, d.z) || 1;
     const dir = { x: d.x / len, y: d.y / len, z: d.z / len };
@@ -1787,18 +1799,18 @@ export class GameView {
       const style = impactStyle(code && weaponByCode(code)?.id === 'core.zulu_shield' ? 'wood' : 'metal');
       this.impacts.wallImpact(o.to, { x: -dir.x, y: -dir.y, z: -dir.z }, Math.min(1.2, 0.6 + o.strength * 0.3), { ...style, hole: false, calm });
       if (!calm || style.sparks === 0) this.accent(style.accent, o.to, { x: -dir.x, y: -dir.y, z: -dir.z });
-      return;
+      return null;
     }
     if (o.victim !== null) {
       this.blood.hit(o.to, dir, o.zone === 1 ? o.strength * 1.8 : o.strength, this.bloodKind(o.victim));
       this.accent(impactStyle('flesh').accent, o.to);
-      return;
+      return null;
     }
     // A round stopped by a pane (bulletproof glass, a pane about to break): a star crack and a few pale shards, no dust.
     const pane = this.scenario.glass.strike(o.eye, o.to);
     if (pane) {
       this.impacts.glassChips(pane.point, pane.normal, 4);
-      return;
+      return null;
     }
     // Reduce flashing: a third of the sparks, smaller and shorter-lived, and no bright strike accent on metal.
     const calm = reduceFlashing();
@@ -1808,9 +1820,9 @@ export class GameView {
       const style = impactStyle(materialSurface(block.material ?? ''));
       const size = Math.min(1.6, 0.7 + o.strength * 0.4);
       this.impacts.wallImpact(block.point, block.normal, size, { ...style, hole: false, calm });
-      if (style.hole !== false) this.impacts.holeOn(block.body, block.local.point, block.local.normal, size, style.surface);
+      const hole = style.hole !== false ? this.impacts.holeOn(block.body, block.local.point, block.local.normal, size, style.surface) : null;
       if (!calm || style.sparks === 0) this.accent(style.accent, block.point, block.normal);
-      return;
+      return hole;
     }
     // A breakable prop (a crate, a barrel, any solid prop on an 'Everything breaks' map): its hole goes on the prop.
     const prop = strikeProp(this.propHoleTargets, o.eye, o.to);
@@ -1818,18 +1830,20 @@ export class GameView {
       const style = impactStyle(prop.surface ?? 'concrete');
       const size = Math.min(1.6, 0.7 + o.strength * 0.4);
       this.impacts.wallImpact(prop.point, prop.normal, size, { ...style, hole: false, calm });
-      if (style.hole !== false) this.impacts.holeOnProp(prop.node, prop.local.point, prop.local.normal, size, prop.surface);
+      const hole = style.hole !== false ? this.impacts.holeOnProp(prop.node, prop.local.point, prop.local.normal, size, prop.surface) : null;
       if (!calm || style.sparks === 0) this.accent(style.accent, prop.point, prop.normal);
-      return;
+      return hole;
     }
     const wall = this.impacts.surfaceHit(o.eye, o.to);
     if (wall) {
       // The surface type it hit (content/surface-types.json, the same one the server's ballistic class comes from;
       // drawn as content/vfx.json map.impacts says): metal sparks, bark and wood splinters, foliage leaves.
       const style = impactStyle(wall.surface ?? surfaceOfFace(wall.box, wall.normal, wall.point, this.surfaces));
-      this.impacts.wallImpact(wall.point, wall.normal, Math.min(1.6, 0.7 + o.strength * 0.4), { ...style, calm });
+      const hole = this.impacts.wallImpact(wall.point, wall.normal, Math.min(1.6, 0.7 + o.strength * 0.4), { ...style, calm });
       if (!calm || style.sparks === 0) this.accent(style.accent, wall.point, wall.normal);
+      return hole;
     }
+    return null;
   }
 
   /**

@@ -238,12 +238,29 @@ describe('each gun owns its range (GUNPLAY_AUDIT.md, the tuning of 2026-11-08)',
     expect(ttk(BENCH.precision, 100)).toBeLessThan(ttk('core.marksman', 100));
   });
 
-  it('a pump shell kills across a room: one shell on a body at 8 m', () => {
-    const { a, others, step } = setup(BENCH.shotgun, [[8, 0, 0]]);
-    const aim = lookAngles(eye(a.move.pos), chest(others[0]!.move.pos));
-    step({ ...aim, buttons: BUTTON_FIRE });
-    step(aim);
-    expect(others[0]!.alive).toBe(false);
+  it('a pump shell kills across a room: one shell on a body kills at 5 m, most at 8 m, and nearly kills every time', () => {
+    // A person's pellets are rolled from the input that fired them (sim/gunplay.ts shotRoll), so each shell here is
+    // a different pattern: 40 shells, each after a different number of idle inputs. (Before 2026-12-05 every new
+    // match rolled the same pattern from its seed, one where all ten pellets hit: the test saw one shell, 40 times.)
+    const shells = (dist: number) => {
+      let kills = 0;
+      let left = 0;
+      for (let skip = 0; skip < 40; skip++) {
+        const { a, others, step } = setup(BENCH.shotgun, [[dist, 0, 0]]);
+        const aim = lookAngles(eye(a.move.pos), chest(others[0]!.move.pos));
+        for (let k = 0; k < skip; k++) step(aim);
+        step({ ...aim, buttons: BUTTON_FIRE });
+        step(aim);
+        if (!others[0]!.alive) kills++;
+        else left = Math.max(left, others[0]!.health);
+      }
+      return { kills, left };
+    };
+    const near = shells(5);
+    expect(near.kills).toBeGreaterThanOrEqual(36);
+    const room = shells(8);
+    expect(room.kills).toBeGreaterThanOrEqual(20);
+    expect(room.left).toBeLessThanOrEqual(25);
   });
 });
 
