@@ -363,13 +363,36 @@ export class EditorView {
     return this.project(p);
   }
 
-  /** Like projectInView, but null too when the point is outside the 3D view (a label there would sit over the panels). */
-  /** `mx`, `my`: the room the label needs to each side and above (px), so none of it reaches over a panel. */
+  /**
+   * Like projectInView, but null too when the point is outside the open part of the view (the canvas runs under the
+   * side panels: a label there would sit over the palette or the inspector). `mx`, `my`: the room the label needs to
+   * each side and above (px), so none of it reaches over a panel.
+   */
   projectOnView(p: Vec3, mx = 0, my = 0): { x: number; y: number } | null {
     const s = this.projectInView(p);
-    const r = this.viewRect();
+    const r = s && this.openArea();
     if (!s || !r) return null;
     return s.x - mx >= r.left && s.x + mx <= r.right && s.y - my >= r.top && s.y <= r.bottom ? s : null;
+  }
+
+  private areaKept: { frame: number; area: { left: number; right: number; top: number; bottom: number } } | null = null;
+  /** The canvas less the side panels shown over it (the palette, the inspector), read once a frame. */
+  private openArea(): { left: number; right: number; top: number; bottom: number } | null {
+    const r = this.viewRect();
+    if (!r) return null;
+    const frame = this.scene.getEngine().frameId;
+    if (this.areaKept?.frame === frame) return this.areaKept.area;
+    let left = r.left;
+    let right = r.right;
+    if (typeof document !== 'undefined') {
+      const pal = document.getElementById('ed-palette');
+      const side = document.getElementById('ed-right');
+      if (pal && pal.offsetParent !== null) left = Math.max(left, pal.getBoundingClientRect().right);
+      if (side && side.offsetParent !== null) right = Math.min(right, side.getBoundingClientRect().left);
+    }
+    const area = { left, right, top: r.top, bottom: r.bottom };
+    this.areaKept = { frame, area };
+    return area;
   }
 
   // ---------- content ----------
