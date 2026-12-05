@@ -140,6 +140,7 @@ import { rankGlow } from './rankGlow.ts';
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
 import type { Material } from '@babylonjs/core/Materials/material';
 import { BloodVisuals, bloodPreference } from './bloodVisuals.ts';
+import { Splats } from './splatDecals.ts';
 import { PosedBody, RAGDOLL_PREWARM, Ragdoll, type DeadBody } from './ragdoll.ts';
 import { RAGDOLL_BUDGET, fitBudget, screenShare, tierFor, type RagdollTier } from './ragdollBudget.ts';
 import { Atmosphere, SMALL_CASTER_REACH } from './atmosphere.ts';
@@ -840,7 +841,10 @@ export class GameView {
     this.characters.order = this.creatures.order = this.models.order = this.loadOrder;
     useLoadOrder(this.scene, this.loadOrder);
     this.foliage = new FoliageVisuals(this.scene, this.models);
-    this.blood = new BloodVisuals(this.scene, () => this.physics);
+    this.splats = new Splats(this.scene, () => this.physics);
+    this.splats.layerMask = this.camera.layerMask;
+    this.zoneVisuals.splats = this.splats;
+    this.blood = new BloodVisuals(this.scene, () => this.physics, this.splats);
     this.impacts = new ImpactVisuals(this.scene, () => this.physics);
     // A lost WebGL context (a GPU reset, or out of video memory) and its return (contextRestored).
     const lost = engine.onContextLostObservable.add(() => noteContextLost());
@@ -866,6 +870,8 @@ export class GameView {
     this.opticRoot = new TransformNode('opticRoot', this.scene);
     this.opticRoot.parent = this.camera;
     this.viewRoot = new TransformNode('viewRoot', this.scene);
+    // Splats aren't laid on what you hold.
+    this.splats.exclude = [this.viewRoot];
     this.viewRoot.parent = this.opticRoot;
     // The optic's depth-only disc goes first in the gun's rendering group, so the tube behind the glass never draws.
     this.scene.setRenderingOrder(1, (a, b) => {
@@ -987,6 +993,8 @@ export class GameView {
     this.liquids = mapLiquids(doc.entities);
     this.surfaces = surfaceMap(doc);
     this.physics?.free();
+    // A new map: the last one's splats go with it.
+    this.splats.clear();
     try {
       this.physics = new EffectsWorld(boxes, mapTerrainMesh(doc), environmentShapes(doc));
       for (const w of walls) this.physics.addWallRemains(w.k, w.remains);
@@ -1123,6 +1131,7 @@ export class GameView {
       MuzzleFlashRig.warm(this.scene, [...ids]);
     });
     this.blood.warm();
+    this.splats.warm();
     this.impacts.warm();
     void GodotVfx.preload(...mappedPacks()).then(() => {
       if (this.scene.isDisposed) return;
@@ -1340,6 +1349,8 @@ export class GameView {
   /** Client-only physics for ragdolls, debris and blood (built with the map). */
   private physics: EffectsWorld | null = null;
   readonly blood: BloodVisuals;
+  /** Wrapped splats (blood, oil, goo, scorch), laid over what they land on (splatDecals.ts). */
+  readonly splats: Splats;
   /** How hard each recently hit player was pushed (shots and blasts), for the ragdoll's throw. */
   private readonly pushes = new Map<number, { v: Vec3; t: number; f: number }>();
   private lastFrame = performance.now();
@@ -2105,6 +2116,7 @@ export class GameView {
     }
     if (prof) t = perfProbe.add(SYS.ragdoll, t);
     this.blood.update(wall);
+    this.splats.update();
     if (prof) {
       perfProbe.add(SYS.fx, t);
       perfProbe.n[COUNT.lasting] = this.lasting.count;
@@ -6204,6 +6216,7 @@ export class GameView {
     this.propBatches?.dispose();
     this.pickupBatch?.dispose();
     this.blood.dispose();
+    this.splats.dispose();
     this.impacts.dispose();
     this.environment?.dispose();
     const engine = this.scene.getEngine();

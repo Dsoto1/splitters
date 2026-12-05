@@ -1,0 +1,531 @@
+import type { Scene } from '@babylonjs/core/scene';
+import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
+import { Mesh } from '@babylonjs/core/Meshes/mesh';
+import { CreateDecal } from '@babylonjs/core/Meshes/Builders/decalBuilder';
+import { VertexBuffer } from '@babylonjs/core/Buffers/buffer';
+import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
+import { Texture } from '@babylonjs/core/Materials/Textures/texture';
+import { RawTexture } from '@babylonjs/core/Materials/Textures/rawTexture';
+import { Color3 } from '@babylonjs/core/Maths/math.color';
+import { Matrix, Vector3 } from '@babylonjs/core/Maths/math.vector';
+import { Constants } from '@babylonjs/core/Engines/constants';
+import { FresnelParameters } from '@babylonjs/core/Materials/fresnelParameters';
+import type { Node } from '@babylonjs/core/node';
+import type { EffectsWorld } from '@tiletrigger/shared';
+import { FX_MAP } from './fxMap.generated.ts';
+import { skyReflection } from './reflections.ts';
+import { freshMaterials } from '../content/freshMaterials.ts';
+import { shapeColours, shapeNormals, splatShape, type SplatForm, type SplatShape } from './splatShapes.ts';
+import { GRID_FROM, boxInto, gatherTriangles, splatBox, triangleGrid, type Box3, type Gathered, type TriangleGrid } from './splatSurfaces.ts';
+import { formFor, overCap, receives, splatGone, splatState, wallSplash, type Placement, type SplatLife, type V3 } from './splatPlace.ts';
+
+/**
+ * Wrapped splats (owner, 2026-12-05; docs/LOOK.md, "Splats"): oil, goo, blood and scorch laid over what they land on as
+ * mesh decals (Babylon's CreateDecal), so a splat follows the ground's slope, lies on a road or path's visible top
+ * (not under it, as the flat discs did), bends over a kerb, and a splash beside a wall leaves a drip on the wall.
+ *
+ * Each is built once, when it lands: the drawn triangles near it are gathered (splatSurfaces.ts: a big mesh keeps a
+ * grid of its triangles, so a terrain or merged level isn't walked whole) and the decal is clipped from those. After
+ * that it only changes its material's numbers as it spreads in, dries and fades. At most `cap` lie at once (the
+ * oldest fades out). The look (colour, rim, gloss, sheen, life) is shared data: content/vfx.json map.splats.
+ */
+
+export type SplatLook = 'oil' | 'goo' | 'blood' | 'scorch';
+
+interface LookData {
+  color: string | null;
+  rim: number;
+  gloss: number;
+  sheen: number;
+  reflect: number;
+  alpha: number;
+  glow: number;
+  darken: number;
+  /** Blood: its share of the bleeder's colour (a pool reads a little darker than the drops). */
+  shade?: number;
+}
+
+interface SplatsData {
+  cap: number;
+  spread: number;
+  variants: number;
+  life: { stay: number; dry: number; fade: number };
+  looks: Record<SplatLook, LookData>;
+}
+
+export const SPLATS = (FX_MAP as unknown as { splats: SplatsData }).splats;
+
+export interface LandOptions {
+  /** Its colour, for blood (the bleeder's); null: the look's own. */
+  color?: string | null;
+  /** The way the fluid was going (a splash runs on to a wall that way first). */
+  from?: V3 | null;
+  /** Stays until released (a hazard's patch), and goes out last when the cap is full. */
+  pinned?: boolean;
+  /** Skipped when this frame already built a few, or a like splat lies right there (a spray's small drops). */
+  optional?: boolean;
+  /** Leave a second decal on a wall it reaches (true by default; a drop's speck doesn't). */
+  wall?: boolean;
+}
+
+interface Piece {
+  mesh: Mesh;
+  mat: StandardMaterial;
+  /** Its material's kind, for the spares. */
+  kind: string;
+  /** Its texture coordinates as built (the spread scales them about the middle). */
+  uv: Float32Array;
+  scratch: Float32Array | null;
+}
+
+interface Splat {
+  id: number;
+  look: SplatLook;
+  color: Color3;
+  data: LookData;
+  at: V3;
+  size: number;
+  born: number;
+  pinned: boolean;
+  /** When it began to go (ms), or null. */
+  outAt: number | null;
+  pieces: Piece[];
+  /** The last look written (so a resting splat writes nothing). */
+  last: string;
+}
+
+/** How deep a splat reaches into and out of its surface (m): enough to wrap a kerb or a road's lift over the ground. */
+export const splatDepth = (size: number): number => Math.max(0.35, Math.min(2.5, size * 0.4));
+
+/** A decal only takes triangles facing within this of its surface (a pool doesn't smear down walls). */
+const FACING = 0.3;
+/** At most this many optional splats built in a frame (a spray's drops). */
+const OPTIONAL_PER_FRAME = 3;
+/** Draws over its receiver: one step past its receiver's own depth offset (a road over the ground, a decal over the road). */
+const BIAS = { factor: -2, units: -8 };
+
+const hexColor = (hex: string): Color3 => Color3.FromHexString(hex);
+
+/** The splats a view draws: one for the whole match, shared by blood and the hazards. */
+export class Splats {
+  private list: Splat[] = [];
+  private nextId = 1;
+  private readonly grids = new WeakMap<object, TriangleGrid | null>();
+  private readonly bounds = new WeakMap<object, { c: [number, number, number]; r: number }>();
+  private readonly shapes = new Map<string, SplatShape>();
+  private readonly colourTex = new Map<string, Texture>();
+  private readonly normalTex = new Map<string, Texture>();
+  /** Materials of splats gone, kept for the next of their kind (a new one costs more than its numbers). */
+  private readonly spare = new Map<string, StandardMaterial[]>();
+  private builtThisFrame = 0;
+  /** Build costs (the perf note: docs/perf/SPLATS.md). */
+  readonly stats = { built: 0, skipped: 0, ms: 0, maxMs: 0, triangles: 0, maxTriangles: 0, pieces: 0, gatherMs: 0, decalMs: 0, materialMs: 0, meshes: 0 };
+  /** The shared look data (content/vfx.json map.splats), for tests and tools. */
+  readonly looks = SPLATS;
+  /** The camera's layers: a receiver must be drawn by it. */
+  layerMask = 0x0fffffff;
+  /** Under these nothing is a receiver (the first-person view). */
+  exclude: readonly Node[] = [];
+
+  constructor(
+    private readonly scene: Scene,
+    private readonly physics: () => EffectsWorld | null,
+  ) {}
+
+  /** Splats lying now (not already going). */
+  get count(): number {
+    let n = 0;
+    for (const s of this.list) if (s.outAt === null) n++;
+    return n;
+  }
+
+  /** Every splat drawn now, going ones too (tests). */
+  get drawn(): number {
+    return this.list.length;
+  }
+
+  /**
+   * A splat of `look` landing at `at` on a surface facing `normal`, `size` across (m). Builds its decal (and a wall's
+   * drip beside it, when a splash reaches one) now, once. Returns its id (to release a pinned one), or 0 when it was
+   * skipped or nothing drawn was there to lay it on.
+   */
+  land(look: SplatLook, at: V3, normal: V3, size: number, o: LandOptions = {}): number {
+    if (o.optional) {
+      if (this.builtThisFrame >= OPTIONAL_PER_FRAME || this.list.some((s) => s.look === look && s.outAt === null && Math.hypot(s.at.x - at.x, s.at.y - at.y, s.at.z - at.z) < s.size * 0.3)) {
+        this.stats.skipped++;
+        return 0;
+      }
+    }
+    const t0 = performance.now();
+    const nl = Math.hypot(normal.x, normal.y, normal.z) || 1;
+    const n = { x: normal.x / nl, y: normal.y / nl, z: normal.z / nl };
+    const main: Placement = { at, normal: n, size, form: formFor(n) };
+    const physics = this.physics();
+    const wall = o.wall !== false && physics ? wallSplash(main, (f, d, m) => physics.raycast(f, d, m), o.from ?? null) : null;
+    const data = SPLATS.looks[look];
+    const color = hexColor(o.color ?? data.color ?? '#6a0a0a').scale(data.shade ?? 1);
+    const pieces = [...this.build(main, look, color, data), ...(wall ? this.build(wall, look, color, data) : [])];
+    const ms = performance.now() - t0;
+    this.builtThisFrame++;
+    if (!pieces.length) return 0;
+    this.stats.built++;
+    this.stats.ms += ms;
+    this.stats.maxMs = Math.max(this.stats.maxMs, ms);
+    this.stats.pieces += pieces.length;
+    const id = this.nextId++;
+    this.list.push({ id, look, color, data, at, size, born: performance.now(), pinned: !!o.pinned, outAt: null, pieces, last: '' });
+    const now = performance.now();
+    for (const i of overCap(this.list.map((s) => ({ pinned: s.pinned, going: s.outAt !== null })), SPLATS.cap)) this.list[i]!.outAt = now;
+    this.refresh();
+    return id;
+  }
+
+  /** A pinned splat's hazard is over: it fades out (gloss first, then colour). */
+  release(id: number): void {
+    const s = this.list.find((x) => x.id === id);
+    if (s && s.outAt === null) s.outAt = performance.now();
+  }
+
+  /** Spread, dry and fade them (only the ones changing write anything). Call every frame. */
+  update(): void {
+    this.builtThisFrame = 0;
+    this.refresh();
+  }
+
+  private refresh(): void {
+    const now = performance.now();
+    const life: SplatLife = { spread: SPLATS.spread, ...SPLATS.life };
+    this.list = this.list.filter((s) => {
+      const age = (now - s.born) / 1000;
+      const out = s.outAt === null ? null : (now - s.outAt) / 1000;
+      if (splatGone(age, life, s.pinned, out)) {
+        this.drop(s);
+        return false;
+      }
+      const st = splatState(age, life, s.pinned, out);
+      const key = `${st.spread.toFixed(3)}|${st.wet.toFixed(2)}|${st.alpha.toFixed(2)}`;
+      if (key === s.last) return true;
+      const spreadChanged = !s.last.startsWith(`${st.spread.toFixed(3)}|`);
+      s.last = key;
+      for (const p of s.pieces) {
+        if (spreadChanged) this.spread(p, st.spread);
+        this.paint(p, s, st.wet, st.alpha);
+      }
+      return true;
+    });
+  }
+
+  /** Every splat gone at once (a new map). */
+  clear(): void {
+    for (const s of this.list) this.drop(s);
+    this.list = [];
+  }
+
+  /**
+   * While the match loads: draw every look's shapes and textures, and build the shaders (a splat's material with a sky
+   * reflection and without), so the first splats of a fight cost only their decal.
+   */
+  warm(): void {
+    for (const look of Object.keys(SPLATS.looks) as SplatLook[]) {
+      for (const form of ['pool', 'drip'] as const) for (let v = 0; v < SPLATS.variants; v++) this.textures(look, SPLATS.looks[look], form, v);
+    }
+    const plane = new Mesh('splatWarm', this.scene);
+    for (const look of ['oil', 'blood'] as const) {
+      const mat = freshMaterials(() => this.material(look, hexColor(SPLATS.looks[look].color ?? '#6a0a0a'), SPLATS.looks[look], 'pool', 0, BIAS));
+      void mat.forceCompilationAsync(plane).finally(() => mat.dispose());
+    }
+    plane.dispose();
+    this.prepare();
+  }
+
+  /**
+   * The big meshes' triangle grids, made ahead in idle moments (one mesh a tick, a few seconds after loading, when the
+   * map's models are in), so a fight's first splat on the terrain or a merged level doesn't pay for its grid.
+   */
+  private prepare(): void {
+    let queue: AbstractMesh[] | null = null;
+    const step = () => {
+      if (this.scene.isDisposed) return;
+      queue ??= this.scene.meshes.filter((m) => m.getTotalIndices() / 3 > GRID_FROM && receives(this.info(m)));
+      const m = queue.pop();
+      if (!m) return;
+      const src = (m as { sourceMesh?: Mesh }).sourceMesh ?? (m as Mesh);
+      const g = src.geometry;
+      const positions = g?.getVerticesData(VertexBuffer.PositionKind);
+      const indices = g?.getIndices();
+      if (g && positions && indices && !m.isDisposed()) this.gridOf(g, positions, indices);
+      setTimeout(step, 30);
+    };
+    setTimeout(step, 4000);
+  }
+
+  dispose(): void {
+    this.clear();
+    for (const list of this.spare.values()) for (const m of list) m.dispose();
+    this.spare.clear();
+    for (const t of [...this.colourTex.values(), ...this.normalTex.values()]) t.dispose();
+    this.colourTex.clear();
+    this.normalTex.clear();
+  }
+
+  private drop(s: Splat): void {
+    for (const p of s.pieces) {
+      p.mesh.dispose();
+      let list = this.spare.get(p.kind);
+      if (!list) this.spare.set(p.kind, (list = []));
+      if (list.length < 8) list.push(p.mat);
+      else p.mat.dispose();
+    }
+    s.pieces = [];
+  }
+
+  /** The decal pieces of one placement: one per depth offset among what it lies on (usually one; a road and the ground under it two). */
+  private build(pl: Placement, look: SplatLook, color: Color3, data: LookData): Piece[] {
+    const depth = splatDepth(pl.size);
+    let t = performance.now();
+    const groups = this.gather(pl, depth);
+    this.stats.gatherMs += performance.now() - t;
+    const variant = Math.floor(Math.random() * SPLATS.variants);
+    // A pool turns any way; a drip hangs down (its runs go down the wall).
+    const angle = pl.form === 'drip' ? 0 : Math.random() * Math.PI * 2;
+    const size = pl.size * (pl.form === 'drip' ? 1 : 0.85 + Math.random() * 0.3);
+    const out: Piece[] = [];
+    for (const [bias, g] of groups) {
+      if (!g.indices.length) continue;
+      const tris = g.indices.length / 3;
+      this.stats.triangles += tris;
+      this.stats.maxTriangles = Math.max(this.stats.maxTriangles, tris);
+      const source = {
+        skeleton: null,
+        morphTargetManager: null,
+        getIndices: () => g.indices,
+        getVerticesData: (kind: string) => (kind === VertexBuffer.PositionKind ? g.positions : kind === VertexBuffer.NormalKind ? g.normals : null),
+        getWorldMatrix: () => Matrix.IdentityReadOnly,
+        getScene: () => this.scene,
+      };
+      t = performance.now();
+      const mesh = CreateDecal(`splat_${look}`, source as unknown as Mesh, {
+        position: new Vector3(pl.at.x, pl.at.y, pl.at.z),
+        normal: new Vector3(pl.normal.x, pl.normal.y, pl.normal.z),
+        size: new Vector3(size, pl.form === 'drip' ? size * 1.25 : size, depth),
+        angle,
+        cullBackFaces: true,
+      });
+      if (!mesh.getTotalIndices()) {
+        mesh.dispose();
+        continue;
+      }
+      const uv = Float32Array.from(mesh.getVerticesData(VertexBuffer.UVKind) ?? []);
+      // Its texture coordinates change as it spreads in (only then): an updatable buffer.
+      mesh.setVerticesData(VertexBuffer.UVKind, uv.slice(), true);
+      mesh.isPickable = false;
+      mesh.receiveShadows = true;
+      mesh.metadata = { splat: true, castsNoShadow: true };
+      mesh.freezeWorldMatrix();
+      this.stats.decalMs += performance.now() - t;
+      t = performance.now();
+      const kind = `${look}|${pl.form}${variant}|${bias.factor}|${bias.units}`;
+      // (Made with Babylon's scene-wide dirty walk skipped: content/freshMaterials.ts; it is on no mesh yet.)
+      const mat = this.spare.get(kind)?.pop() ?? freshMaterials(() => this.material(look, color, data, pl.form, variant, bias));
+      mesh.material = mat;
+      this.stats.materialMs += performance.now() - t;
+      out.push({ mesh, mat, kind, uv, scratch: null });
+    }
+    return out;
+  }
+
+  /** The drawn triangles near a placement, by their mesh's depth offset. */
+  private gather(pl: Placement, depth: number): Map<{ factor: number; units: number }, Gathered> {
+    const box = splatBox(pl.at, pl.size * 1.3, depth);
+    const byBias = new Map<string, { bias: { factor: number; units: number }; g: Gathered }>();
+    const facing = { n: [pl.normal.x, pl.normal.y, pl.normal.z] as const, min: FACING };
+    let total = 0;
+    for (const m of this.scene.meshes) {
+      if (total >= 4000) break;
+      if (!this.meets(m, box) || !receives(this.info(m))) continue;
+      this.stats.meshes++;
+      const src = (m as { sourceMesh?: Mesh }).sourceMesh ?? (m as Mesh);
+      const geometry = src.geometry;
+      if (!geometry) continue;
+      const positions = geometry.getVerticesData(VertexBuffer.PositionKind);
+      const indices = geometry.getIndices();
+      if (!positions || !indices || !indices.length) continue;
+      const normals = geometry.getVerticesData(VertexBuffer.NormalKind);
+      const mat = m.material as { zOffset?: number; zOffsetUnits?: number } | null;
+      const bias = { factor: (mat?.zOffset ?? 0) + BIAS.factor, units: (mat?.zOffsetUnits ?? 0) + BIAS.units };
+      const key = `${bias.factor}|${bias.units}`;
+      let group = byBias.get(key);
+      if (!group) byBias.set(key, (group = { bias, g: { positions: [], normals: [], indices: [] } }));
+      const grid = this.gridOf(geometry, positions, indices);
+      const meshWorld = m.getWorldMatrix();
+      const thin = (m as Mesh).thinInstanceCount > 0 && !(m as { sourceMesh?: Mesh }).sourceMesh ? (m as unknown as { _thinInstanceDataStorage: { matrixData: Float32Array | null } })._thinInstanceDataStorage.matrixData : null;
+      if (thin) {
+        const b = this.localBounds(geometry, positions);
+        const inst = Matrix.Identity();
+        const count = (m as Mesh).thinInstanceCount;
+        for (let i = 0; i < count && total < 4000; i++) {
+          Matrix.FromArrayToRef(thin, i * 16, inst);
+          const world = inst.multiply(meshWorld);
+          const c = Vector3.TransformCoordinates(new Vector3(b.c[0], b.c[1], b.c[2]), world);
+          const sc = Math.max(Math.hypot(world.m[0]!, world.m[1]!, world.m[2]!), Math.hypot(world.m[4]!, world.m[5]!, world.m[6]!), Math.hypot(world.m[8]!, world.m[9]!, world.m[10]!));
+          const r = b.r * sc;
+          if (c.x + r < box.min[0] || c.x - r > box.max[0] || c.y + r < box.min[1] || c.y - r > box.max[1] || c.z + r < box.min[2] || c.z - r > box.max[2]) continue;
+          total += gatherTriangles(group.g, { positions, normals, indices, world: world.m, grid }, boxInto(box, Matrix.Invert(world).m), 4000 - total, facing);
+        }
+      } else {
+        total += gatherTriangles(group.g, { positions, normals, indices, world: meshWorld.m, grid }, boxInto(box, Matrix.Invert(meshWorld).m), 4000 - total, facing);
+      }
+    }
+    return new Map([...byBias.values()].map((x) => [x.bias, x.g]));
+  }
+
+  /** Does a mesh's drawn box meet the splat's? */
+  private meets(m: AbstractMesh, box: Box3): boolean {
+    if (!m.isEnabled() || !m.isVisible || m.isDisposed()) return false;
+    const bb = m.getBoundingInfo().boundingBox;
+    const lo = bb.minimumWorld;
+    const hi = bb.maximumWorld;
+    return lo.x <= box.max[0] && hi.x >= box.min[0] && lo.y <= box.max[1] && hi.y >= box.min[1] && lo.z <= box.max[2] && hi.z >= box.min[2];
+  }
+
+  private info(m: AbstractMesh) {
+    const mat = m.material as { alpha?: number; disableLighting?: boolean } | null;
+    let outside = false;
+    for (let p: { name: string; parent: unknown } | null = m; p; p = p.parent as typeof p) if (p.name.startsWith('backdrop_')) outside = true;
+    for (const e of this.exclude) if (m.isDescendantOf(e)) outside = true;
+    return {
+      name: m.name,
+      enabled: true,
+      visible: m.visibility > 0,
+      drawn: (m.layerMask & this.layerMask) !== 0,
+      skinned: !!m.skeleton,
+      alpha: mat?.disableLighting ? 0 : (mat?.alpha ?? 1),
+      renderingGroupId: m.renderingGroupId,
+      outside: outside || m.infiniteDistance,
+      metadata: (m.metadata as Record<string, unknown> | null) ?? null,
+    };
+  }
+
+  /** A big mesh's triangle grid (built the first time a splat lands near it; the world doesn't move), null for a small one. */
+  private gridOf(key: object, positions: ArrayLike<number>, indices: ArrayLike<number>): TriangleGrid | null {
+    let grid = this.grids.get(key);
+    if (grid === undefined) this.grids.set(key, (grid = indices.length / 3 > GRID_FROM ? triangleGrid(positions, indices) : null));
+    return grid;
+  }
+
+  /** A geometry's own middle and radius (its thin instances are culled by them). */
+  private localBounds(key: object, positions: ArrayLike<number>): { c: [number, number, number]; r: number } {
+    let b = this.bounds.get(key);
+    if (!b) {
+      const lo = [Infinity, Infinity, Infinity];
+      const hi = [-Infinity, -Infinity, -Infinity];
+      for (let i = 0; i < positions.length; i += 3) {
+        for (let k = 0; k < 3; k++) {
+          lo[k] = Math.min(lo[k]!, positions[i + k]!);
+          hi[k] = Math.max(hi[k]!, positions[i + k]!);
+        }
+      }
+      const c: [number, number, number] = [(lo[0]! + hi[0]!) / 2, (lo[1]! + hi[1]!) / 2, (lo[2]! + hi[2]!) / 2];
+      b = { c, r: Math.hypot(hi[0]! - c[0], hi[1]! - c[1], hi[2]! - c[2]) };
+      this.bounds.set(key, b);
+    }
+    return b;
+  }
+
+  /** A splat's shape, by form and variant (drawn once). */
+  private shape(form: SplatForm, variant: number): SplatShape {
+    const key = `${form}${variant}`;
+    let s = this.shapes.get(key);
+    if (!s) this.shapes.set(key, (s = splatShape(form, variant)));
+    return s;
+  }
+
+  private texture(bytes: Uint8Array, size: number, name: string): Texture {
+    const t = new RawTexture(bytes, size, size, Constants.TEXTUREFORMAT_RGBA, this.scene, true, false, Texture.TRILINEAR_SAMPLINGMODE);
+    t.name = name;
+    // Clamped: a splat spreading in samples past its square, where the shape is clear.
+    t.wrapU = t.wrapV = Texture.CLAMP_ADDRESSMODE;
+    return t;
+  }
+
+  /** A look's colour texture and a shape's normal map (drawn once). */
+  private textures(look: SplatLook, data: LookData, form: SplatForm, variant: number): { colour: Texture; normal: Texture } {
+    const shape = this.shape(form, variant);
+    // A look's own colour is in its texture (oil's sheen is added on, so it shows on near-black); blood's texture is
+    // white, its colour the material's (it differs by who bled).
+    const ck = `${look}|${form}${variant}`;
+    let colour = this.colourTex.get(ck);
+    if (!colour) {
+      const base = data.color ? hexColor(data.color) : Color3.White();
+      colour = this.texture(shapeColours(shape, { color: [base.r, base.g, base.b], rim: data.rim, sheen: data.sheen }), shape.size, `splatColour_${ck}`);
+      this.colourTex.set(ck, colour);
+    }
+    const nk = `${form}${variant}`;
+    let normal = this.normalTex.get(nk);
+    if (!normal) this.normalTex.set(nk, (normal = this.texture(shapeNormals(shape), shape.size, `splatNormal_${nk}`)));
+    return { colour, normal };
+  }
+
+  private material(look: SplatLook, color: Color3, data: LookData, form: SplatForm, variant: number, bias: { factor: number; units: number }): StandardMaterial {
+    const { colour, normal } = this.textures(look, data, form, variant);
+    const mat = new StandardMaterial(`splat_${look}`, this.scene);
+    mat.diffuseTexture = colour;
+    mat.diffuseTexture.hasAlpha = true;
+    mat.useAlphaFromDiffuseTexture = true;
+    mat.bumpTexture = normal;
+    mat.transparencyMode = 2; // ALPHABLEND
+    mat.alpha = data.alpha;
+    mat.zOffset = bias.factor;
+    mat.zOffsetUnits = bias.units;
+    mat.backFaceCulling = true;
+    mat.diffuseColor = data.color ? Color3.White() : color.clone();
+    mat.emissiveColor = color.scale(data.glow);
+    mat.specularPower = 96;
+    if (data.reflect > 0) {
+      const sky = skyReflection(this.scene);
+      if (sky) {
+        mat.reflectionTexture = sky;
+        // How much sky it shows (more at a grazing look), scaled by how wet it is (paint).
+        mat.reflectionFresnelParameters = new FresnelParameters({ bias: 0.05, power: 4, leftColor: Color3.White(), rightColor: Color3.Black() });
+      }
+    }
+    return mat;
+  }
+
+  /** A piece's look now: `wet` 1 glossy .. 0 dry (gloss goes first), `alpha` its colour's share. */
+  private paint(p: Piece, s: Splat, wet: number, alpha: number): void {
+    const mat = p.mat;
+    const d = s.data;
+    const gloss = d.gloss * wet;
+    // A tight, modest highlight: a flat wet patch catches the sun all over at once (its normals all alike), so the
+    // shine is mostly the normal map's rim and the sky it reflects, not a white sheet.
+    mat.specularColor.set(gloss * 0.3, gloss * 0.3, gloss * 0.3);
+    mat.specularPower = 32 + 224 * wet;
+    // Blood darkens as it dries (and goo a little); oil stays as it is.
+    const dark = 1 - d.darken * (1 - wet);
+    const base = d.color ? Color3.White() : s.color;
+    mat.diffuseColor.set(base.r * dark, base.g * dark, base.b * dark);
+    mat.emissiveColor.set(s.color.r * d.glow * dark, s.color.g * d.glow * dark, s.color.b * d.glow * dark);
+    const f = mat.reflectionFresnelParameters;
+    if (f) {
+      const r = d.reflect * wet;
+      f.leftColor.set(r, r, r);
+      f.rightColor.set(r * 0.25, r * 0.25, r * 0.25);
+    }
+    // Its fade is the mesh's (a material's alpha marks every mesh in the scene dirty each time it changes).
+    p.mesh.visibility = alpha;
+  }
+
+  /** A piece spread to `k` of its size (its texture coordinates scaled about its middle; at 1, as built). */
+  private spread(p: Piece, k: number): void {
+    const s = 0.3 + 0.7 * k;
+    if (s >= 0.999) {
+      p.mesh.updateVerticesData(VertexBuffer.UVKind, p.uv);
+      p.scratch = null;
+      return;
+    }
+    const out = (p.scratch ??= new Float32Array(p.uv.length));
+    for (let i = 0; i < p.uv.length; i++) out[i] = 0.5 + (p.uv[i]! - 0.5) / s;
+    p.mesh.updateVerticesData(VertexBuffer.UVKind, out);
+  }
+}

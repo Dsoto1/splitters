@@ -840,6 +840,21 @@ Your own view shows your look's arms holding the viewmodel:
     past 2.2 cm left of the grip's middle, the support hand's past 1.5 cm right of it); a full close on
     top of the clips' bend folded them back into the palm.
   - The thumbs lie along the frame (each straightened most of the way, the support thumb forward along the left side).
+  - **Patton's sidearm (owner, 2026-12-05: "the gun floats over a flat hand"; fix batch 2026-12-05f), for every
+    two-handed pistol and revolver in both views:** the fingers close until the middle fingertip is round the far side
+    *and no further ahead than the front strap* (`wrapFront`, `supportFront`; `wrapClose`): by the far side alone a long
+    or thick hand's fingers counted as round the grip while they reached across ahead of it, a hair closed (Patton's
+    shooting hand closed 0.15 of its curl, the universal arms' none), so from the eye they lay flat under the gun. A
+    thick hand's palm offset (half its measured thickness) left its knuckles 3.4 cm out from the grip's middle, too far
+    for its fingers to reach round: the shooting hand now comes in until its knuckle line is no more than
+    `knucklesOut` (2.4 cm) out. The hand sits 1.4 cm higher (`knuckles` up: the web of the thumb under the slide, the
+    grip in the palm), the support hand up and in round the shooting fingers (`supportKnuckles`, `supportShift`), and
+    the index is a trigger finger laid along the frame over the trigger guard (`triggerFinger`), not closed round
+    the grip with the others. Measured on the grip page (`__grips.drawn().wrapR`, the share of the shooting hand's
+    skin past the grip's middle): Patton full body 0.39 to 0.54; the nine worst pistol support grips of
+    content/grip-fit.json (Axolotl, Magma Juggernaut, Wacky Shark, Octobuddy, Penguin King, Gargoyle, Baseball Bot,
+    Wind-up Bot, Gym Frog) 0-0.59 to 0.32-0.66. Third person and Character Select unchanged. `__grips.fingers()`
+    lists each finger joint in the gun's axes; `__grips.outside(alpha, { radius })` looks at the hands close up.
   - Tune it live on the grip page: `__grips.pistol({ knuckles: [right, up, ahead], wrap, supportShift, ... })` (model
     m, the gun's axes; returns the whole tune), then `__grips.pose(...)`. Third person keeps the clips' hold.
   - Only a two-handed pistol grip (a `support` point) is held this way. A one-handed `pistol`-style hold, the Spear's
