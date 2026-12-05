@@ -72,11 +72,12 @@ Everything else keeps its place below these.
 - `wip/ranks-titles` (lane B helper, 2026-12-03): the roster's other titles give way to the rank with ranks on; checking on `check/ranks-titles`.
 - `wip/british-soldier` (lane A: the Royal Engineers officer, ladder clips, indoor swing): claim only.
 - `wip/mapmaker-floors` (lane A helper, 2026-12-04; plan item 1d Designing a floor): green, Ready to land.
-- `wip/mapmaker-landing` (lane A helper, 2026-12-05; plan item 1d point a, the owner's "Small landing"): a stair brings a small landing floor (no walls or roof), not a copy of the storey; checking.
+- `wip/mapmaker-landing` (lane A helper, 2026-12-05; plan item 1d point a, the owner's "Small landing"): a stair brings a small landing floor (no walls or roof), not a copy of the storey; green, Ready to land.
 - `wip/mapmaker-join` (lane A helper, 2026-12-04; the owner's Build tool report; green, Ready to land): touching or overlapping rooms, floors and presets become one building with one wall between; older maps' touching buildings drawn with one wall; an opening inside a room brings its wall (docs/MAPMAKER_BUILD_TOOL.md section 11).
 
 ## Ready to land
 (`branch · green sha · run`; the next train takes them all in this order)
+- `wip/mapmaker-landing` · f7c82212f · 47473927801
 
 (Landed today and earlier: see "Done (last week)".)
 
