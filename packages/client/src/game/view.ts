@@ -142,6 +142,7 @@ import type { Material } from '@babylonjs/core/Materials/material';
 import { BloodVisuals, bloodPreference } from './bloodVisuals.ts';
 import { Splats } from './splatDecals.ts';
 import { PatchFires } from './patchFire.ts';
+import { BlastMarks } from './blastMarks.ts';
 import { PosedBody, RAGDOLL_PREWARM, Ragdoll, type DeadBody } from './ragdoll.ts';
 import { RAGDOLL_BUDGET, fitBudget, screenShare, tierFor, type RagdollTier } from './ragdollBudget.ts';
 import { Atmosphere, SMALL_CASTER_REACH } from './atmosphere.ts';
@@ -848,6 +849,22 @@ export class GameView {
     this.fires = new PatchFires(this.scene, this.splats);
     this.fires.lightHost = () => this.scenario.lightContainer;
     this.zoneVisuals.fires = this.fires;
+    this.blastMarks = new BlastMarks({
+      raycast: (from, dir, max) => this.physics?.raycast(from, dir, max) ?? null,
+      surface: (at) => {
+        const s = this.surfaceUnder({ x: at.x, y: at.y + 0.2, z: at.z });
+        if (!s) return null;
+        const st = impactStyle(s);
+        return { chip: st.chip, dust: st.dust, glass: st.surface === 'glass' };
+      },
+      scorch: (at, normal, size, from) => this.splats.land('scorch', at, normal, size, { from, wall: false }),
+      burn: (key, splat, middle, radius, from, seconds) => this.fires.start(key, { splat, middle, radius, from, left: seconds, timed: true }),
+      drift: (key, o) => this.fires.drift(key, o),
+      debris: (at, color, size, count, speed) => this.debris(at, color, size, count, speed),
+      puff: (at, color, size) => this.impacts.puff(at, color, size, 1.4, 0.5),
+      grass: (x, z, reach, strength) => this.environment?.materials.blast(x, z, reach, strength),
+      oilNear: (at, reach) => this.zoneVisuals.oilNear(at, reach),
+    });
     this.blood = new BloodVisuals(this.scene, () => this.physics, this.splats);
     this.impacts = new ImpactVisuals(this.scene, () => this.physics);
     // A lost WebGL context (a GPU reset, or out of video memory) and its return (contextRestored).
@@ -5034,9 +5051,22 @@ export class GameView {
 
   /** Blasts whose smoke hazes the view from inside (updateSmokeFog, blastHaze.ts), newest last. */
   private blastHaze: BlastSmoke[] = [];
+  /** What blasts leave: scorch, small fires, smoke, debris, dust, bent grass (blastMarks.ts). */
+  blastMarks!: BlastMarks;
+
+  /** A blast's weapon sets fire (an incendiary, a molotov, a flare). */
+  private incendiary(weapon: string | undefined): boolean {
+    if (!weapon) return false;
+    const def = CORE_WEAPONS[weapon];
+    if (def?.projectile?.ignites || def?.alt?.projectile?.ignites) return true;
+    const t = Object.values(THROWABLE_DEFS).find((x) => weapon === x.kind || weapon.endsWith(`.${x.kind}`) || weapon.endsWith(`:${x.kind}`));
+    return !!t?.projectile?.ignites;
+  }
 
   explosion(at: Vec3, radius: number, weapon?: string): void {
     this.zoneVisuals.hint(at);
+    const airborne = !this.physics?.raycast({ x: at.x, y: at.y + 0.2, z: at.z }, { x: 0, y: -1, z: 0 }, 2.2);
+    this.blastMarks.blast(at, radius, { incendiary: this.incendiary(weapon), airborne });
     // Binbun's explosion for this blast (godotVfx.ts), sized to it; the plain fireball until its pack is in.
     if (this.blastFx(at, radius, weapon, null, 0.5)) return;
     // The plain fireball: also what a big fight gets once the one-shot effects are at their cap (GodotVfx.play), so it
@@ -5087,6 +5117,8 @@ export class GameView {
   vehicleExplosion(at: Vec3, radius: number): void {
     const now = performance.now();
     this.blastFx(at, radius, undefined, 'vehicle', 0.8);
+    // What it leaves: a big scorch, its wreck's small fires, smoke, debris and dust (blastMarks.ts).
+    this.blastMarks.blast(at, radius, { incendiary: true });
     // Reduce flashing: no white-hot flash, the fireballs dimmed near the camera and faded in.
     const calm = reduceFlashing();
     const strength = this.blastStrength(at, radius);

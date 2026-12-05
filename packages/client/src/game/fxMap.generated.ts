@@ -758,5 +758,63 @@ export const FX_MAP = {
       "far": 0.35,
       "range": 70
     }
+  },
+  "blast": {
+    "scorch": {
+      "perRadius": 0.9,
+      "min": 1.2,
+      "max": 7,
+      "walls": 6,
+      "wallReach": 1.1,
+      "wallSize": 0.75
+    },
+    "patches": {
+      "incendiary": 3,
+      "nearOil": 2,
+      "radius": [
+        0.35,
+        0.6
+      ],
+      "seconds": [
+        4,
+        7
+      ],
+      "spread": 0.6
+    },
+    "smoke": {
+      "seconds": 5,
+      "puffs": 22,
+      "life": [
+        4.5,
+        7
+      ],
+      "size": [
+        1,
+        3.4
+      ],
+      "alpha": 0.5,
+      "color": "#24211e",
+      "heat": 1.1
+    },
+    "debris": {
+      "count": 9,
+      "size": 0.5,
+      "speed": 1.2,
+      "dust": 5
+    },
+    "ring": {
+      "puffs": 18,
+      "speed": 6,
+      "life": 1.1,
+      "alpha": 0.32,
+      "size": [
+        0.6,
+        1.6
+      ]
+    },
+    "grass": {
+      "reach": 2.4,
+      "strength": 0.45
+    }
   }
 } as const;

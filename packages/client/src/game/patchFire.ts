@@ -98,6 +98,47 @@ interface Puff {
   seed: number;
 }
 
+/**
+ * Smoke or dust that isn't a burning patch's (a blast's: blastMarks.ts): a plume rising off where it went up, warm
+ * from below while its fire lasts, or a low ring of dust rolling out. Drawn with the patches' smoke cards.
+ */
+interface Drift {
+  key: string;
+  kind: 'plume' | 'ring';
+  middle: { x: number; y: number; z: number };
+  radius: number;
+  k: number;
+  born: number;
+  /** Seconds it gives off puffs (a plume), or the ring's life. */
+  seconds: number;
+  /** Seconds its fire lights it from below (and holds a warm light). */
+  heat: number;
+  count: number;
+  size: [number, number];
+  life: [number, number];
+  alpha: number;
+  color: Color3;
+  /** A ring's speed out (m/s). */
+  speed: number;
+  puffs: (Puff & { vx: number; vz: number })[];
+  debt: number;
+  rnd: () => number;
+  phase: number;
+  level: number;
+  ended: number | null;
+}
+
+/** What the lights go to: a burning patch, or a blast's fire under its smoke. */
+interface Lit {
+  key: string;
+  middle: { x: number; y: number; z: number };
+  radius: number;
+  k: number;
+  level: number;
+  phase: number;
+  ended: number | null;
+}
+
 interface Ember {
   x: number;
   y: number;
@@ -140,6 +181,8 @@ interface Fire {
   level: number;
   /** Turns its patch to scorch when it is out (its patch was oil, or a scorch it keeps). */
   scorch: boolean;
+  /** Counts its own seconds down and goes out by itself (a blast's small patches: no zone in the match). */
+  timed: boolean;
 }
 
 /** What it costs (the perf note). */
@@ -165,6 +208,8 @@ export class PatchFires {
   private readonly fires = new Map<string, Fire>();
   private flameMesh: Mesh | null = null;
   private smokeMesh: Mesh | null = null;
+  private readonly drifts = new Map<string, Drift>();
+  private readonly smokeColor = hex(FIRE.smoke.color);
   private emberMesh: Mesh | null = null;
   private readonly lights: { light: PointLight; level: number; fire: string | null }[] = [];
   private lightHostUsed: ClusteredLightContainer | null = null;
@@ -201,7 +246,7 @@ export class PatchFires {
    * A patch catches fire: `splat` its patch's decal (or 0: a disc of `radius` stands in), `from` where it caught.
    * `scorch`: when it goes out, its patch stays as a scorch.
    */
-  start(key: string, o: { splat: number; middle: { x: number; y: number; z: number }; radius: number; from: { x: number; z: number }; left: number }): void {
+  start(key: string, o: { splat: number; middle: { x: number; y: number; z: number }; radius: number; from: { x: number; z: number }; left: number; timed?: boolean }): void {
     this.end(key, false);
     const seed = Math.floor(Math.abs(o.middle.x * 73.1 + o.middle.z * 19.7 + o.middle.y * 7.3) * 1000) % 100000;
     const rnd = seeded(seed + 11);
@@ -272,6 +317,7 @@ export class PatchFires {
       maskAt: -1e9,
       level: 0,
       scorch: true,
+      timed: !!o.timed,
     });
   }
 
@@ -312,10 +358,58 @@ export class PatchFires {
     }
   }
 
+  /**
+   * A blast's smoke (blastMarks.ts): a plume `radius` across rising off `at` for `seconds`, drifting with the wind,
+   * lit warm from below for its first `heat` s (with a light while it lasts); or (`kind` 'ring') a low ring of dust
+   * rolling out from `at` at `speed` m/s for `seconds`.
+   */
+  drift(key: string, o: { kind: 'plume' | 'ring'; at: { x: number; y: number; z: number }; radius: number; seconds: number; heat?: number; count: number; size: [number, number]; life: [number, number]; alpha: number; color: string; speed?: number }): void {
+    const seed = Math.floor(Math.abs(o.at.x * 31.7 + o.at.z * 57.1 + o.at.y * 3.1) * 1000) % 100000;
+    const rnd = seeded(seed + 5);
+    const d: Drift = {
+      key,
+      kind: o.kind,
+      middle: { ...o.at },
+      radius: o.radius,
+      k: Math.max(0.6, Math.min(2, o.radius / 1.4)),
+      born: performance.now(),
+      seconds: o.seconds,
+      heat: o.heat ?? 0,
+      count: o.count,
+      size: o.size,
+      life: o.life,
+      alpha: o.alpha,
+      color: hex(o.color),
+      speed: o.speed ?? 0,
+      puffs: [],
+      debt: 0,
+      rnd,
+      phase: rnd() * 6.28,
+      level: 0,
+      ended: null,
+    };
+    if (o.kind === 'ring') {
+      // The whole ring at once, round the blast, each puff rolling out and slowing.
+      for (let i = 0; i < o.count; i++) {
+        const a = (i / o.count) * Math.PI * 2 + rnd() * 0.3;
+        const r = o.radius * (0.3 + rnd() * 0.2);
+        const v = d.speed * (0.8 + rnd() * 0.4);
+        d.puffs.push({ x: o.at.x + Math.sin(a) * r, y: o.at.y + 0.15, z: o.at.z + Math.cos(a) * r, ground: o.at.y, age: 0, life: o.seconds * (0.7 + rnd() * 0.3), size: 0.8 + rnd() * 0.4, rot: rnd() * 6.28, seed: rnd() * 100, vx: Math.sin(a) * v, vz: Math.cos(a) * v });
+      }
+    }
+    this.drifts.set(key, d);
+  }
+
+  /** Blasts' smoke and dust drifting now (tests). */
+  get drifting(): number {
+    return this.drifts.size;
+  }
+
   /** Every fire gone at once (a new map). */
   clear(): void {
     for (const f of this.fires.values()) f.mask?.dispose();
     this.fires.clear();
+    this.drifts.clear();
   }
 
   dispose(): void {
@@ -332,7 +426,7 @@ export class PatchFires {
 
   /** Draw every fire this frame: `cam` the camera's position. */
   update(cam: { x: number; y: number; z: number }): void {
-    if (!this.fires.size && !this.lights.some((l) => l.level > 0.001)) return;
+    if (!this.fires.size && !this.drifts.size && !this.lights.some((l) => l.level > 0.001)) return;
     const t0 = performance.now();
     const now = t0;
     const dt = Math.min(0.1, Math.max(0, (now - (this.last || now)) / 1000));
@@ -350,6 +444,7 @@ export class PatchFires {
     let np = 0;
     let ne = 0;
     for (const [i, f] of list.entries()) {
+      if (f.timed && f.ended === null && (f.left -= dt) <= 0) this.end(f.key, true);
       const age = (now - f.born) / 1000;
       const dying = f.ended === null && f.left < FIRE.die;
       // Its overall level: up as it catches, down as it dies (each spot by its own moment, below).
@@ -363,8 +458,14 @@ export class PatchFires {
       ne += this.embers(f, levels, drawn.has(f.key) && dist[i]! <= FIRE.embers.near ? (calm ? FIRE.embers.calm : 1) : 0, dt, calm, em);
       if (f.ended !== null && !f.puffs.length && !f.embers.length && (now - f.ended) / 1000 > 0.5) this.fires.delete(f.key);
     }
+    for (const d of this.drifts.values()) {
+      const dd = Math.hypot(d.middle.x - cam.x, d.middle.y - cam.y, d.middle.z - cam.z);
+      np += this.drifted(d, dd < FIRE.lod.range ? 1 : 0, dt, now, calm, sm);
+      if (!d.puffs.length && (now - d.born) / 1000 > Math.max(d.seconds, d.heat)) this.drifts.delete(d.key);
+    }
     this.draw(fl, sm, em, calm);
-    this.light(list, dist, quality, calm, dt, now);
+    const lits: Lit[] = [...list, ...[...this.drifts.values()].filter((d) => d.heat > 0)];
+    this.light(lits, lits.map((f) => Math.hypot(f.middle.x - cam.x, f.middle.y - cam.y, f.middle.z - cam.z)), quality, calm, dt, now);
     const ms = performance.now() - t0;
     Object.assign(this.stats, { fires: this.fires.size, drawn: drawn.size, flames: nf, puffs: np, embers: ne, ms: this.stats.ms + ms, maxMs: Math.max(this.stats.maxMs, ms), frames: this.stats.frames + 1 });
   }
@@ -435,6 +536,49 @@ export class PatchFires {
     return n;
   }
 
+  /** A blast's plume or dust ring this frame (puffs into the smoke cards); `on` 0 past the distance drawn. */
+  private drifted(d: Drift, on: number, dt: number, now: number, calm: boolean, out: number[]): number {
+    const age = (now - d.born) / 1000;
+    // Its fire under it: up over a few frames (calm: eased over 0.4 s), down over its `heat` s.
+    const want = d.heat > 0 && age < d.heat ? 1 - age / d.heat : 0;
+    d.level = ease(d.level, want, dt, calm ? 6 : 14);
+    if (d.kind === 'plume' && age < d.seconds && on) {
+      // Puffs given off fast at first, tailing away.
+      const rate = d.count / Math.max(0.5, d.seconds * 0.5);
+      d.debt += dt * rate * Math.max(0, 1 - age / d.seconds) * 2;
+      while (d.debt >= 1) {
+        d.debt -= 1;
+        const a = d.rnd() * 6.28;
+        const r = d.radius * 0.35 * Math.sqrt(d.rnd());
+        d.puffs.push({ x: d.middle.x + Math.sin(a) * r, y: d.middle.y + 0.3 + d.rnd() * d.radius * 0.4, z: d.middle.z + Math.cos(a) * r, ground: d.middle.y, age: 0, life: d.life[0] + d.rnd() * (d.life[1] - d.life[0]), size: 0.8 + d.rnd() * 0.4, rot: d.rnd() * 6.28, seed: d.rnd() * 100, vx: 0, vz: 0 });
+      }
+    }
+    const [wx, wz] = FIRE.smoke.wind;
+    d.puffs = d.puffs.filter((p) => (p.age += dt / p.life) < 1);
+    for (const p of d.puffs) {
+      if (d.kind === 'ring') {
+        // Rolling out low, slowing, lifting a little.
+        const slow = Math.exp(-p.age * 2.2);
+        p.x += p.vx * slow * dt;
+        p.z += p.vz * slow * dt;
+        p.y += 0.25 * dt;
+      } else {
+        const up = FIRE.smoke.rise * 1.2 * (1 - p.age * 0.5);
+        const curl = Math.sin(p.seed + p.age * 3) * 0.2;
+        p.x += (wx * (0.6 + 1.6 * p.age) + curl) * dt;
+        p.z += (wz * (0.6 + 1.6 * p.age) - curl * 0.5) * dt;
+        p.y += up * dt;
+      }
+      p.rot += dt * 0.12 * (p.seed > 50 ? 1 : -1);
+      if (!on) continue;
+      const size = (d.size[0] + (d.size[1] - d.size[0]) * Math.sqrt(p.age)) * p.size;
+      const a = d.alpha * Math.min(1, p.age / (d.kind === 'ring' ? 0.08 : 0.15)) * (1 - p.age) ** 1.4;
+      const warm = d.kind === 'plume' ? Math.max(0, 1 - (p.y - p.ground) / (1.6 * d.k)) * d.level : 0;
+      out.push(p.x, p.y, p.z, size, size * (d.kind === 'ring' ? 0.6 : 1), a, p.rot, warm, d.color.r, d.color.g, d.color.b);
+    }
+    return on ? d.puffs.length : 0;
+  }
+
   /** Its smoke: puffs off the flames' tops rising and drifting with the wind, growing and thinning. */
   private smoke(f: Fire, levels: readonly number[], on: number, dt: number, out: number[]): number {
     const [l0, l1] = FIRE.smoke.life;
@@ -465,7 +609,7 @@ export class PatchFires {
       const a = FIRE.smoke.alpha * Math.min(1, p.age / 0.2) * (1 - p.age) ** 1.3;
       // Warm low down, over the fire; its own dark grey higher up.
       const warm = Math.max(0, 1 - (p.y - p.ground) / (1.1 * f.k)) * f.level;
-      out.push(p.x, p.y, p.z, size, size, a, p.rot, warm);
+      out.push(p.x, p.y, p.z, size, size, a, p.rot, warm, this.smokeColor.r, this.smokeColor.g, this.smokeColor.b);
     }
     return on ? f.puffs.length : 0;
   }
@@ -514,18 +658,19 @@ export class PatchFires {
       mat.setFloat('u_gain', calm ? FIRE.flames.calm.bright : 1);
       mat.setFloat('u_speed', calm ? FIRE.flames.calm.speed : 1);
     }
-    const smoke = hex(FIRE.smoke.color);
     const lit = hex(FIRE.smoke.lit);
-    // flames: x y z w h a seed; smoke: x y z w h a rot warm; embers: x y z w h a 0 0
+    // flames: x y z w h a seed; smoke: x y z w h a rot warm r g b; embers: x y z w h a 0 0
     this.fill(this.flameMesh!, fl, 7, (o, i, m, c, e) => {
       card(m, o[i]!, o[i + 1]!, o[i + 2]!, o[i + 3]!, o[i + 4]!);
       c.push(1, 1, 1, o[i + 5]!);
       e.push(o[i + 6]!, 0, 0, 0);
     });
-    this.fill(this.smokeMesh!, sm, 8, (o, i, m, c, e) => {
+    // (Each puff's own base colour: a fire's smoke, or a blast's dust.)
+    this.fill(this.smokeMesh!, sm, 11, (o, i, m, c, e) => {
       card(m, o[i]!, o[i + 1]!, o[i + 2]!, o[i + 3]!, o[i + 4]!);
       const w = o[i + 7]!;
-      c.push(smoke.r + (lit.r - smoke.r) * w, smoke.g + (lit.g - smoke.g) * w, smoke.b + (lit.b - smoke.b) * w, o[i + 5]!);
+      const [r, g, b] = [o[i + 8]!, o[i + 9]!, o[i + 10]!];
+      c.push(r + (lit.r - r) * w, g + (lit.g - g) * w, b + (lit.b - b) * w, o[i + 5]!);
       e.push(i * 0.37, o[i + 6]!, 0, 0);
     });
     this.fill(this.emberMesh!, em, 8, (o, i, m, c, e) => {
@@ -597,7 +742,7 @@ export class PatchFires {
   }
 
   /** The warm lights: the pool (by graphics quality) on the nearest fires, each swelling slowly, eased in and out. */
-  private light(list: readonly Fire[], dist: readonly number[], quality: GraphicsQuality, calm: boolean, dt: number, now: number): void {
+  private light(list: readonly Lit[], dist: readonly number[], quality: GraphicsQuality, calm: boolean, dt: number, now: number): void {
     const pool = FIRE.light.pool[quality];
     if (!pool) return;
     const lit = list.map((f, i) => ({ f, d: dist[i]! })).filter((x) => x.f.ended === null && x.d < FIRE.lod.range).sort((a, b) => a.d - b.d).slice(0, pool);
@@ -641,7 +786,7 @@ export class PatchFires {
     }
     let n = 0;
     for (const l of this.lights) {
-      const f = l.fire ? this.fires.get(l.fire) : null;
+      const f = l.fire ? list.find((x) => x.key === l.fire) : null;
       const want = f ? f.level : 0;
       // Up over `ease` s; never a jump.
       l.level = ease(l.level, want, dt, 3 / FIRE.light.ease);

@@ -524,6 +524,16 @@ export class ZoneVisuals {
     if (this.hints.length < 32) this.hints.push({ x: at.x, z: at.z, t });
   }
 
+  /** Oil or a fire lying within `reach` of `at` (its edge): a blast there leaves small burning patches (blastMarks.ts). */
+  oilNear(at: { x: number; y: number; z: number }, reach: number): boolean {
+    for (const z of this.zones.values()) {
+      if (z.kind !== 'oil' && z.kind !== 'fire') continue;
+      const p = z.root.position;
+      if (Math.hypot(p.x - at.x, p.z - at.z) <= reach + z.radius && Math.abs(p.y - at.y) < 3) return true;
+    }
+    return false;
+  }
+
   /** Where a patch at `p` of `radius` caught: the latest hints near it and the patches already burning beside it. */
   private caught(p: { x: number; z: number }, radius: number): { x: number; z: number } {
     const t = performance.now();
