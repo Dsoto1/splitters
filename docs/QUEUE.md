@@ -80,9 +80,7 @@ Everything else keeps its place below these.
 ## Ready to land
 (`branch · green sha · run`; the next train takes them all in this order)
 
-- `wip/splats-wrap` · 2a5f4fc31 · [47534269480](https://github.com/Dsoto1/splitters/actions/runs/47534269480): wrapped splats (oil, goo, blood, scorch as mesh decals over what they land on; owner 2026-12-05).
 - `wip/structure-designer-spec` (docs only): the Structure Designer spec and mock (QUEUE plan item 1.5); no check run needed.
-- `wip/fixes-20261205f` · 1f8f1a477 · [47527701729](https://github.com/Dsoto1/splitters/actions/runs/47527701729): fix batch 2026-12-05f, pistols and revolvers sit in the hands in first person (Patton's sidearm hold).
 
 (Landed today and earlier: see "Done (last week)".)
 
@@ -336,6 +334,7 @@ Everything else keeps its place below these.
 - L · ? · **Horde rework** (owner, 2026-11-30: "Horde ... is hardly built out at all, practically unplayable (npcs are dumb, not fun, use dummy skins, not properly set up for any map: they spawned outside the map, nobody could shoot them, they did nothing). Put that mode on backburner until we can actually flesh it out."): smart bots, real character skins, spawns set up inside each map, then bring it back (take it out of `HIDDEN_MODES` in shared sim/rules.ts; its sim, unit tests and the `horde` e2e's test-hook part stay).
 
 ## Done (last week)
+- **2026-12-05** train check/train-20261205-154529 (8ce31f8b, run 47538066939), landed by CI (autoland) for splitters lead: `wip/splats-wrap` : wrapped splats (oil, goo, blood, scorch as mesh decals over what they land on; owner 2026-12-05).; `wip/fixes-20261205f` : fix batch 2026-12-05f, pistols and revolvers sit in the hands in first person (Patton's sidearm hold)..
 - **2026-12-05** train check/train-20261205-134338 (68ed47c3, run 47526581695), landed by CI (autoland) for splitters lead: `wip/fixes-20261205e` (fix batch: quick messages while down (chat flake), blastview seeded blasts, hostcontrols end-note report; CI no longer runs on pull requests).
 - **2026-12-05** train check/train-20261205-095400 (c5f2577b, run 47506632678), landed by CI (autoland) for splitters lead: `wip/fixes-20261205d` (fix batch 2026-12-05d: flashing4 `eyeout` and two `vehicles` flakes root-caused; full CI green, attempt 1).
 - **2026-12-05** train check/train-20261205-065121 (9d7e8347, run 47491156284), landed by CI (autoland) for splitters lead: `wip/fixes-20261205c` (fix batch: a quick tap of Tab shows the scoreboard on a slow frame; e2e `offline`).
