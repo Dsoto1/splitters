@@ -619,5 +619,57 @@ export const FX_MAP = {
       "effect": "vfx_status_ice",
       "scale": 0.9
     }
+  },
+  "splats": {
+    "cap": 48,
+    "spread": 0.25,
+    "variants": 4,
+    "life": {
+      "stay": 8,
+      "dry": 5,
+      "fade": 2
+    },
+    "looks": {
+      "oil": {
+        "color": "#0f0e0d",
+        "rim": 0.45,
+        "gloss": 1,
+        "sheen": 0.5,
+        "reflect": 0.3,
+        "alpha": 0.97,
+        "glow": 0,
+        "darken": 0
+      },
+      "goo": {
+        "color": "#d23fa4",
+        "rim": 0.55,
+        "gloss": 0.85,
+        "sheen": 0,
+        "reflect": 0.25,
+        "alpha": 0.8,
+        "glow": 0.2,
+        "darken": 0.1
+      },
+      "blood": {
+        "color": null,
+        "rim": 0.5,
+        "gloss": 0.7,
+        "sheen": 0,
+        "reflect": 0.15,
+        "alpha": 0.96,
+        "glow": 0,
+        "darken": 0.45
+      },
+      "scorch": {
+        "color": "#22140a",
+        "rim": 0.7,
+        "gloss": 0,
+        "sheen": 0,
+        "reflect": 0,
+        "alpha": 0.85,
+        "glow": 0,
+        "darken": 0
+      }
+    }
   }
 } as const;

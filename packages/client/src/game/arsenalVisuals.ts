@@ -18,6 +18,7 @@ import { CreatePlane } from '@babylonjs/core/Meshes/Builders/planeBuilder';
 import { SMOKE, STATUS_BURN, STATUS_CHILL, STATUS_FROZEN, STATUS_POISON, STATUS_SLOW, ZONE_KINDS, type ProjectileVisual, type SmokeCloud, type Vec3, type ZoneSnapshot } from '@tiletrigger/shared';
 import { indicator, reduceFlashing } from './reduceFlashing.ts';
 import { perfOn } from './perfSwitches.ts';
+import type { SplatLook, Splats } from './splatDecals.ts';
 
 /**
  * Looks for the extended arsenal, all built from simple shapes and glowing
@@ -413,7 +414,17 @@ interface ZoneMesh {
   phase: number;
   /** Seconds left (smoke fades out over its last ones). */
   left?: number;
+  /** Its patch on the ground (oil, goo, a burn's scorch): a wrapped splat's id (splatDecals.ts), 0 for none. */
+  splat?: number;
 }
+
+/** The splat a hazard leaves on what it lies on, by kind (content/vfx.json map.splats looks). */
+const ZONE_SPLATS: Partial<Record<(typeof ZONE_KINDS)[number], SplatLook>> = { oil: 'oil', goo: 'goo', fire: 'scorch' };
+/**
+ * A patch's splat across (m) per metre of the hazard's radius: the splat's main blob reaches about 0.55 of its half
+ * width (its droplets beyond), so the blob is about as wide as the hazard.
+ */
+export const ZONE_SPLAT_SIZE = 3.4;
 
 /**
  * A smoke cloud's puffs in a cloud of radius 1 (x, y, z, size): soft camera-facing cards scattered through it (a
@@ -491,6 +502,8 @@ export class ZoneVisuals {
   private readonly zones = new Map<string, ZoneMesh>();
   /** Pack fires on burning patches (content/vfx.json map.lasting `fire.zone`); the plain tongues show where none is drawn. */
   lasting: LastingFx | null = null;
+  /** Where oil, goo and scorch patches are laid (wrapped decals: splatDecals.ts); none, no patch. */
+  splats: Splats | null = null;
 
   constructor(private readonly scene: Scene) {}
 
@@ -503,13 +516,21 @@ export class ZoneVisuals {
       seen.add(key);
       let m = this.zones.get(key);
       if (m && m.kind !== kind) {
-        m.root.dispose();
+        this.drop(m);
         m = undefined;
       }
       if (!m) {
         m = this.create(kind, z[4]);
         m.root.position.set(z[1], z[2], z[3]);
+        // Its patch, laid once over what it lies on; it stays while the hazard does.
+        const look = ZONE_SPLATS[kind];
+        if (look && this.splats) m.splat = this.splats.land(look, { x: z[1], y: z[2], z: z[3] }, { x: 0, y: 1, z: 0 }, z[4] * ZONE_SPLAT_SIZE, { pinned: true });
         this.zones.set(key, m);
+      }
+      // Its last second: the patch fades out (gloss first, then colour) as the hazard goes.
+      if (m.splat && z[5] < 1) {
+        this.splats?.release(m.splat);
+        m.splat = 0;
       }
       // Smoke billows out and thins (the match sends its radius now; 0 over its last moment, when it is fading out).
       if (m.kind === 'smoke') {
@@ -530,10 +551,16 @@ export class ZoneVisuals {
     }
     for (const [key, m] of this.zones) {
       if (!seen.has(key)) {
-        m.root.dispose();
+        this.drop(m);
         this.zones.delete(key);
       }
     }
+  }
+
+  /** A hazard gone: its meshes, and its patch fading out. */
+  private drop(m: ZoneMesh): void {
+    m.root.dispose();
+    if (m.splat) this.splats?.release(m.splat);
   }
 
   private create(kind: ZoneMesh['kind'], radius: number): ZoneMesh {
@@ -549,15 +576,11 @@ export class ZoneVisuals {
       return d;
     };
     switch (kind) {
+      // Oil and goo are their patch alone (a wrapped splat, laid in apply); a burn's scorch is one too, under its glow.
       case 'oil':
-        disc('oil', radius, mat(scene, '#1c1810', 0.02, 0.9));
-        disc('oilSheen', radius * 0.6, mat(scene, '#4a3a6a', 0.15, 0.35), 0.05);
-        break;
       case 'goo':
-        disc('goo', radius, mat(scene, '#e04ab0', 0.35, 0.8));
         break;
       case 'fire': {
-        disc('scorch', radius, mat(scene, '#2a1408', 0, 0.85));
         disc('fire', radius * 0.9, mat(scene, '#ff6a1a', 1, 0.55), 0.06);
         const tongues = Math.round(6 + radius * 3);
         for (let i = 0; i < tongues; i++) {
@@ -622,8 +645,9 @@ export class ZoneVisuals {
       this.lasting!.want(id, 'fire.zone', { x: p.x + Math.cos(a) * r, y: p.y + 0.05, z: p.z + Math.sin(a) * r }, { size: Math.max(0.8, m.radius * 0.6), level: fade });
       all &&= this.lasting!.drawn(id);
     }
+    // (Its first child is the glow; the plain tongues after it.)
     m.root.getChildMeshes().forEach((c, i) => {
-      if (i >= 2) c.setEnabled(!all);
+      if (i >= 1) c.setEnabled(!all);
     });
   }
 
@@ -656,7 +680,7 @@ export class ZoneVisuals {
     m.root.scaling.setAll(m.kind === 'singularity' ? 1 : 0.5 + 0.5 * fade);
     if (m.kind === 'fire') {
       m.root.getChildMeshes().forEach((c, i) => {
-        if (i < 2) return;
+        if (i < 1) return;
         c.scaling.y = 0.7 + Math.abs(Math.sin(t * 9 + i * 1.7)) * 0.9;
         c.position.y = 0.45 * c.scaling.y;
       });

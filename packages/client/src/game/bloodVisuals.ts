@@ -1,14 +1,13 @@
 import type { Scene } from '@babylonjs/core/scene';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { CreateSphere } from '@babylonjs/core/Meshes/Builders/sphereBuilder';
-import { CreateDisc } from '@babylonjs/core/Meshes/Builders/discBuilder';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { Color3, Color4 } from '@babylonjs/core/Maths/math.color';
 import type { InstancedMesh } from '@babylonjs/core/Meshes/instancedMesh';
-import { Matrix, Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
-import '@babylonjs/core/Meshes/thinInstanceMesh';
+import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { DEFAULT_BLOOD, type BloodAmount, type BloodKind, type EffectsWorld, type Vec3 } from '@tiletrigger/shared';
 import { MeshPool } from './meshPool.ts';
+import type { SplatLook, Splats } from './splatDecals.ts';
 
 /** The player's own switch (pause menu); the map's setting decides the rest. */
 export const BLOOD_PREF_KEY = 'cs.blood';
@@ -60,90 +59,19 @@ const PUFFS: Readonly<Record<PuffKind, { size: number; grow: number; rise: numbe
   wisp: { size: 0.18, grow: 0.8, rise: 0.8, life: 0.9, count: 2, easeIn: 0.2 },
 };
 
+/** What a drop's landing leaves: a splat look and its colour. */
+interface SplatKind {
+  look: SplatLook;
+  color: string;
+}
+
 interface Drop {
   mesh: Mesh;
   pos: Vector3;
   vel: Vector3;
   age: number;
-  /** The splats its landing leaves (its kind's colour); null: none (bone chips). */
-  splats: SplatSet | null;
-}
-
-interface Splat {
-  /** Its world matrix (a row in the splats' thin-instance buffer). */
-  matrix: Float32Array;
-  born: number;
-}
-
-/**
- * Splats of one colour: thin instances of one unit disc, scaled to their size and faded by their instance colour's
- * alpha (one draw and one mesh for them all; each was a mesh and a draw of its own, 50 in a busy fight's frame, then a
- * GPU instance: one draw, but still 50 meshes Babylon looked at every frame). The colour is the material's (a set per
- * colour in use: the map's, and each character kind's that has bled), a fifth darker than the drops.
- */
-class SplatSet {
-  splats: Splat[] = [];
-  dirty = false;
-  private readonly base: Mesh;
-  private readonly mat: StandardMaterial;
-  private readonly matrices = new Float32Array(MAX_SPLATS * 16);
-  private readonly colors = new Float32Array(MAX_SPLATS * 4).fill(1);
-
-  constructor(scene: Scene, name: string, color: Color3) {
-    this.mat = new StandardMaterial(`bloodSplat_${name}`, scene);
-    this.mat.zOffset = -2;
-    this.mat.specularColor = new Color3(0.25, 0.25, 0.25);
-    this.setColor(color);
-    this.base = CreateDisc(`bloodSplatBase_${name}`, { radius: 1, tessellation: 9 }, scene);
-    this.base.material = this.mat;
-    this.base.isPickable = false;
-    // Flat on a surface: it catches shadows but casts none.
-    this.base.metadata = { castsNoShadow: true };
-    this.base.thinInstanceSetBuffer('matrix', this.matrices, 16, false);
-    this.base.thinInstanceSetBuffer('color', this.colors, 4, false);
-    this.base.thinInstanceCount = 0;
-    this.base.hasVertexAlpha = true;
-    this.base.alwaysSelectAsActiveMesh = true;
-    this.base.doNotSyncBoundingInfo = true;
-    this.base.freezeWorldMatrix();
-  }
-
-  setColor(color: Color3): void {
-    this.mat.diffuseColor = color.scale(0.8);
-  }
-
-  add(matrix: Float32Array, born: number, cap: number): void {
-    this.splats.push({ matrix, born });
-    while (this.splats.length > cap) this.splats.shift();
-    this.dirty = true;
-  }
-
-  /** Old ones gone, fading ones faded, into the thin-instance buffers (when one came, went or is fading). */
-  update(now: number): void {
-    const before = this.splats.length;
-    this.splats = this.splats.filter((s) => (now - s.born) / 1000 <= SPLAT_STAY + SPLAT_FADE);
-    if (this.splats.length !== before || this.splats.some((s) => (now - s.born) / 1000 > SPLAT_STAY)) this.dirty = true;
-    if (!this.dirty) return;
-    this.dirty = false;
-    let i = 0;
-    for (const s of this.splats) {
-      const age = (now - s.born) / 1000;
-      this.matrices.set(s.matrix, i * 16);
-      this.colors[i * 4 + 3] = age > SPLAT_STAY ? Math.max(0, 1 - (age - SPLAT_STAY) / SPLAT_FADE) : 1;
-      i++;
-    }
-    this.base.thinInstanceCount = i;
-    this.base.thinInstanceBufferUpdated('matrix');
-    this.base.thinInstanceBufferUpdated('color');
-    // Always drawn when any are there (alwaysSelectAsActiveMesh): no bounds to keep.
-    this.base.setEnabled(i > 0);
-  }
-
-  dispose(): void {
-    this.splats = [];
-    this.base.dispose();
-    this.mat.dispose();
-  }
+  /** The splat its landing leaves (its kind's look and colour); null: none (bone chips). */
+  splats: SplatKind | null;
 }
 
 interface Puff {
@@ -159,14 +87,8 @@ export function puffAlpha(kind: PuffKind, age: number): number {
   return p.easeIn > 0 ? Math.min(1, age / p.easeIn) * fade : fade;
 }
 
-/** Splats at once at most (heavy blood's cap). */
-const MAX_SPLATS = 120;
-
 const GRAVITY = 16;
 const DROP_LIFE = 0.9;
-/** Splats stay this long, then fade over SPLAT_FADE. */
-const SPLAT_STAY = 7;
-const SPLAT_FADE = 2;
 /** Drops in the air at once at most (a 96-player brawl threw more than its pool held; past this nobody sees more). */
 const MAX_DROPS = 500;
 const MAX_MIST = 64;
@@ -181,8 +103,6 @@ const EFFECT = { effect: true };
  */
 export class BloodVisuals {
   private drops: Drop[] = [];
-  /** Splats by colour: `map` (the map's colour) and each kind's hex. */
-  private readonly splatSets = new Map<string, SplatSet>();
   private mist: Puff[] = [];
   private readonly dropBase: Mesh;
   private readonly dropPool: MeshPool<Mesh>;
@@ -194,6 +114,7 @@ export class BloodVisuals {
   private amount: BloodAmount = DEFAULT_BLOOD.amount;
   /** The map's colour: blood for anyone whose character has no `blood` of its own. */
   private mapColor = Color3.FromHexString(DEFAULT_BLOOD.color);
+  private mapHex = DEFAULT_BLOOD.color;
   private readonly kindColors = new Map<string, Color3>();
   enabled = true;
   /** Plays a pack effect at a hit (content/vfx.json map.gameplay `blood.oil`, `blood.spirit`); View sets it (and calms it with Reduce flashing). */
@@ -202,6 +123,8 @@ export class BloodVisuals {
   constructor(
     private readonly scene: Scene,
     private readonly physics: () => EffectsWorld | null,
+    /** Where its splats are laid (wrapped decals, shared with the hazards' patches: splatDecals.ts). */
+    private readonly splats: Splats | null = null,
   ) {
     this.dropMat = new StandardMaterial('bloodDrop', scene);
     this.mistMat = new StandardMaterial('bloodMist', scene);
@@ -248,29 +171,21 @@ export class BloodVisuals {
     this.setLook(DEFAULT_BLOOD.color, DEFAULT_BLOOD.amount);
   }
 
-  /** Build blood's shaders while the match loads (see MeshPool.warm): a drop, mist, a splat and a fading splat. */
+  /** Build blood's shaders while the match loads (see MeshPool.warm): a drop and mist (the splats' are Splats.warm's). */
   warm(): void {
     this.dropPool.warm((m) => m.scaling.setAll(0.05));
     this.mistPool.warm((m) => m.scaling.setAll(0.3));
-    // A splat out of sight (its shader, with the thin instances' colours, is built with the rest): gone in a frame.
-    // (Another colour's set builds the same shader: Babylon reuses it.)
-    const set = this.setFor(null);
-    set.add(Float32Array.from(Matrix.Compose(new Vector3(0.3, 0.25, 0.3), Quaternion.Identity(), new Vector3(0, -10000, 0)).m), performance.now() - (SPLAT_STAY + SPLAT_FADE) * 1000 + 50, MAX_SPLATS);
-    set.update(performance.now());
   }
 
   setLook(color: string, amount: BloodAmount): void {
     this.amount = amount;
     this.mapColor = Color3.FromHexString(color);
-    this.splatSets.get('map')?.setColor(this.mapColor);
+    this.mapHex = color;
   }
 
-  /** The splats of a style's colour (made the first time it bleeds). */
-  private setFor(color: string | null): SplatSet {
-    const key = color ?? 'map';
-    let set = this.splatSets.get(key);
-    if (!set) this.splatSets.set(key, (set = new SplatSet(this.scene, key.replace('#', ''), color ? Color3.FromHexString(color) : this.mapColor)));
-    return set;
+  /** The splat a style leaves: oil's own look for oil, else blood in its colour (the map's when it has none). */
+  private splatOf(style: BloodStyle, kind: BloodKind | null): SplatKind {
+    return { look: kind === 'oil' ? 'oil' : 'blood', color: style.color ?? this.mapHex };
   }
 
   /** Blood is drawn (the map allows it and the player hasn't switched it off). */
@@ -300,7 +215,7 @@ export class BloodVisuals {
     const color = this.colorOf(style);
     const heavy = this.amount === 'heavy';
     const n = Math.round((heavy ? 14 : 6) * Math.min(2.5, strength) * style.drops);
-    const splats = style.splats ? this.setFor(style.color) : null;
+    const splats = style.splats ? this.splatOf(style, kind) : null;
     const d = new Vector3(dir.x, dir.y, dir.z).normalize();
     for (let i = 0; i < n; i++) {
       const v = d.scale(2 + Math.random() * 3 * strength).add(new Vector3((Math.random() - 0.5) * 3, Math.random() * 2.2, (Math.random() - 0.5) * 3));
@@ -321,7 +236,7 @@ export class BloodVisuals {
     if (!splats) return;
     // A splat on whatever is right behind the target, along the shot.
     const wall = this.physics()?.raycast(at, { x: d.x, y: d.y, z: d.z }, heavy ? 3 : 1.8);
-    if (wall) this.splat(new Vector3(at.x + d.x * wall.dist, at.y + d.y * wall.dist, at.z + d.z * wall.dist), wall.normal, 0.25 + Math.random() * 0.2 * strength, splats);
+    if (wall) this.splat(new Vector3(at.x + d.x * wall.dist, at.y + d.y * wall.dist, at.z + d.z * wall.dist), wall.normal, 0.25 + Math.random() * 0.2 * strength, splats, d);
   }
 
   /** A kill: a bigger burst, and a small pool on the ground under the body (liquids only). */
@@ -331,10 +246,10 @@ export class BloodVisuals {
     const style = bloodStyle(kind);
     if (!style.splats) return;
     const ground = this.physics()?.raycast(at, { x: 0, y: -1, z: 0 }, 3);
-    if (ground) this.splat(new Vector3(at.x, at.y - ground.dist, at.z), ground.normal, this.amount === 'heavy' ? 0.9 : 0.55, this.setFor(style.color));
+    if (ground) this.splat(new Vector3(at.x, at.y - ground.dist, at.z), ground.normal, this.amount === 'heavy' ? 0.9 : 0.55, this.splatOf(style, kind), null, true);
   }
 
-  private drop(pos: Vector3, vel: Vector3, color: Color3, splats: SplatSet | null): void {
+  private drop(pos: Vector3, vel: Vector3, color: Color3, splats: SplatKind | null): void {
     if (this.drops.length >= MAX_DROPS) return;
     const mesh = this.dropPool.take();
     mesh.scaling.setAll(0.03 + Math.random() * 0.05);
@@ -343,22 +258,19 @@ export class BloodVisuals {
     this.drops.push({ mesh, pos, vel, age: 0, splats });
   }
 
-  private splat(at: Vector3, normal: Vec3, radius: number, set: SplatSet): void {
-    const n = new Vector3(normal.x, normal.y, normal.z).normalize();
-    // Discs face -Z; turn them to face out of the surface, with a random twist.
-    const q = new Quaternion();
-    const turn = new Quaternion();
-    Quaternion.FromUnitVectorsToRef(new Vector3(0, 0, -1), n, q);
-    q.multiplyToRef(Quaternion.RotationAxis(new Vector3(0, 0, 1), Math.random() * Math.PI * 2), turn);
-    const m = Matrix.Compose(new Vector3(radius, radius * (0.6 + Math.random() * 0.5), radius), turn, at.add(n.scale(0.015)));
-    set.add(Float32Array.from(m.m), performance.now(), this.amount === 'heavy' ? MAX_SPLATS : 50);
+  /**
+   * A splat (a wrapped decal: splatDecals.ts) of `radius` at `at` on a surface facing `normal`; `from` the way the
+   * fluid was going (a splash runs on to a wall that way first). A kill's pool always lands; a hit's splats and the
+   * drops' specks are skipped when the frame already built a few (a spray throws many).
+   */
+  private splat(at: Vector3, normal: Vec3, radius: number, kind: SplatKind, from: Vec3 | null = null, pool = false): void {
+    // A decal's square is about 2.6 radii across for the old disc's spread (its blob and droplets inside).
+    this.splats?.land(kind.look, at, normal, radius * 2.6, { color: kind.color, from, optional: !pool, wall: radius > 0.2 });
   }
 
   /** Splats lying now (tests). */
   get splatCount(): number {
-    let n = 0;
-    for (const set of this.splatSets.values()) n += set.splats.length;
-    return n;
+    return this.splats?.count ?? 0;
   }
 
   /** Move drops, fade mist and old splats. Call every frame. */
@@ -371,7 +283,7 @@ export class BloodVisuals {
       const len = step.length();
       const hit = len > 0 && physics ? physics.raycast(d.pos, { x: step.x / len, y: step.y / len, z: step.z / len }, len) : null;
       if (hit || d.age > DROP_LIFE) {
-        if (hit && d.splats && Math.random() < 0.6) this.splat(d.pos.add(step.scale(hit.dist / len)), hit.normal, 0.05 + Math.random() * 0.09, d.splats);
+        if (hit && d.splats && Math.random() < 0.6) this.splat(d.pos.add(step.scale(hit.dist / len)), hit.normal, 0.05 + Math.random() * 0.09, d.splats, step);
         this.dropPool.give(d.mesh);
         return false;
       }
@@ -389,14 +301,10 @@ export class BloodVisuals {
       this.mistPool.give(m.mesh);
       return false;
     });
-    const now = performance.now();
-    for (const set of this.splatSets.values()) set.update(now);
   }
 
   dispose(): void {
     for (const d of this.drops) d.mesh.dispose();
-    for (const set of this.splatSets.values()) set.dispose();
-    this.splatSets.clear();
     for (const m of this.mist) m.mesh.dispose();
     for (const p of [this.dropPool, this.mistPool]) p.dispose();
     this.mistBase.dispose();
