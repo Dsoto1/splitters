@@ -20163,9 +20163,8 @@ async function chatFlow(browser) {
   // it run a second and a half past the last one (the first flake: a wall-clock 1.1 s wait, on a loaded runner less than
   // the match's second, so the wheel's line was dropped; docs/FLAKES.md). The margin covers the view's lag behind it.
   await alice.waitForFunction((t) => window.__cs.viewTick() >= t + 90, saidAt, { polling: 100, timeout: T(30000) }).catch(() => {});
-  // And alive: the match takes no quick message from a player who is down (Match: `if (!c.alive) continue` before the
-  // say), and the flows' server has bots that find a player standing still.
-  await alice.waitForFunction(() => window.__cs.local?.alive === true, null, { polling: 100, timeout: T(30000) }).catch(() => {});
+  // (Alive or not: the flows' server has bots that find a player standing still, and the match takes a quick message
+  // from a player who is down too; until 2026-12-05 it dropped it, the "a quick message reaches Bob" flake.)
   await alice.evaluate(() => window.__cs.input.closeWheel(true));
   // Taken and sent on by the match: it comes back to her own log (the match's say event, as everyone's does).
   const taken = !!picked && (await sees(alice, `Alice: ${picked}`));
