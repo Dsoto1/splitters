@@ -1,4 +1,4 @@
-# MapMaker's Structure Designer (step 1.5 spec, for the owner's sign-off before building)
+# MapMaker's Structure Designer (step 1.5 spec; signed off by the owner 2026-12-05; part A built, section 14)
 
 **The owner's words (2026-12-04):** "we need a structure designer that isolates these builds so someone can create and
 drop them in any terrain height (the structure might have underground portions but the user should be able to snap or
@@ -9,7 +9,9 @@ styles and the rest of linked-copy work (QUEUE, plan item "1.5 Structure Designe
 
 This doc is how a player uses it and what it is made of; docs/MAPMAKER_BUILD_TOOL.md is the Build tool it builds on
 (phase 1, the joins of section 11, the floors of section 12, the landing of section 13 on `wip/mapmaker-landing`).
-The owner tries the mock and answers the open questions at the end (section 12); building starts after "go".
+The owner tried the mock and took every recommendation (2026-12-05, "Recs are ok": section 12). **Part A** (the data
+and placing: sections 4, 5's Edit in place, 6 to 9) is built, section 14; **part B** (the designer itself: the design
+space, Save, name and thumbnail, Open in designer) follows on its own branch.
 
 **The mock:** `docs/map-briefs/mapmaker/structure-designer-mock.html`, one self-contained page (open it in a browser;
 fake isometric geometry, the real flow, light and dark, phone width). Its "What to try" panel walks the flow and ticks
@@ -272,7 +274,8 @@ The phase 1 gates stay and cover the designer and placing (`pnpm perf:mapmaker`,
 
 ## 12. Open questions for the owner
 
-Each has a recommendation (✓); "recs" takes them all.
+Each has a recommendation (✓); "recs" takes them all. **Decided (owner, 2026-12-05): recommended** ("Recs are ok"):
+1a, 2a, 3a, 4a, 5a, 6a, 7a and 8a.
 
 1. **Snap's defaults.**
    a) ✓ Snap · Average with Ground: Fit (a level pad eased into the hill; nothing hangs, nothing buried above the floor).
@@ -322,3 +325,55 @@ Each has a recommendation (✓); "recs" takes them all.
 - Perf: section 9's rows added to `pnpm perf:mapmaker`.
 - Pictures (CLAUDE.md, "Pictures"): a structure in the designer on every level, and copies on a slope with each Ground
   choice, top-down, from inside (the basement), and at each level of detail.
+
+## 14. As built: part A (the data and placing, `wip/structure-designer-a`)
+
+**Map format v61** (shared `map/schema.ts`, `migrate.ts` identity step 60 → 61, all fields optional): `lift` (0 to
+3.95 m, 0.05 m steps), `seat` (`{ mode: 'snap', at: 'average' | 'lowest' }` or `{ mode: 'free' }`) and `ground`
+(`fit` / `cut` / `none`) on `setPieces[]`; `things` (up to 256 props and lights without ids, in the structure's frame),
+`rev` and `thumb` on `setPieceDefs[].building`. Derived `footprint`, `ports` and `parts` are still written (`things`
+appended to the parts by `deriveBuilding`), so a reader that knows only parts plays a copy the same (unit-tested).
+
+**Where things live:**
+- `map/structureGround.ts`: the datum (`z * 4 + lift`) and `seatAt` (a whole level and a lift; a lift of 4 rolls
+  over), Snap (`snapHeight`: the ground storey's bay corners, as made), `reseated`, each copy's pad (Fit: footprint and
+  basements to 0.05 m under the datum, eased back over `max(6, 2 × |rise|)` m, at most 40; Cut: only lowered inside
+  the footprint) and its basement cuts (the bores' exact clip, from 0.55 m under the basement's floor to just under
+  the datum), `withStructureGround`, `bakedTerrain`, and the issues (`structure.ground`: the ground comes up through
+  the ground floor under Leave; `structure.lift_tiles`: a lifted copy's tile parts stay on whole levels).
+- The ground step runs inside set-piece expansion (`setPieces.ts` `expand`): the expanded map's terrain is the shaped
+  one and its basement cuts join `mapGroundBores`, so MapMaker's view, Test, the navigation check, bots, the host and
+  the server all play the same ground with no code of their own. Old maps (no `ground`) are unchanged; Leave changes
+  nothing.
+- `editor/structures.ts`: placing (`placeStructureCommand`), seat, ground and Bake commands, `withStructuresReseated`
+  (MapMaker's `run` wraps every command: a terrain edit, move or turn re-seats the Snap copies in the same undo step),
+  the inspector's copy rows.
+- `editor/buildTool.ts`: linked edits. Every Build tool edit on a copy (`writeBuilding`, `writeMerged`) changes the
+  one definition all its copies share; the `local.building_N` split-off is gone (a shipped `setpiece.*` structure is
+  copied once to a free `local.*` id and every copy moves to it). A copy is a **structure** (`isStructureCopy`) when it
+  has a seat or lift, its building has a `rev`, it is a shipped piece, or two placements share it; a Room or Floor
+  drawn against one stays its own building (`buildingsToJoin` skips it), unless it is the copy being edited in place.
+  Hand-drawn single buildings still join as in phase 1. Erasing a structure's last bay removes every copy.
+- The client: My structures (Set pieces tab), the placing ghost and card, the inspector's rows (`setPieceTools.ts`),
+  the copies' outlines and tags and the changed-copies glow (`structureOutlines.ts`: thin lines easing out over 1.5 s;
+  with Reduce flashing on, dimmer, capped at 0.55 and eased in; never a step up), Edit in place (`editorApp.ts`
+  `editInPlace`, Esc ends it).
+- `officialSetPiece` (the owner's export) keeps `building` and `options` now.
+
+**Deviations from sections 4 to 6, for part B or phase 4:**
+- `lift` moves a copy's entity parts (walls, floors, things); tile parts stay on whole levels (an issue says so). The
+  Build tool makes no tiles, so only old presets placed lifted show it.
+- Double-click a copy still opens the bay inspector; Edit in place is the inspector's button.
+- While editing in place the other copies are not drawn half see-through, and the level strip stays the map's.
+- The placing ghost shows the structure and its card, not the pad (the pad shows once placed).
+- Basement openings to earth (question 3's "Cut a trench") are not built yet: such an opening is not flagged.
+- The outliner does not group copies under the structure, and the library's "Update to rev N" (question 4) waits for
+  part B's Save.
+- A basement's cut is found by the expanded tiles list it was made for (a WeakMap); a reader that filters the tiles
+  into a new list (the editor's per-level views) loses it and sees the pad only.
+
+**Checks:** `packages/shared/test/structures.test.ts` (v61, Snap and Free, the ground step, linked copies, joins),
+`packages/client/test/setPieceLibrary.test.ts` (the owner's export), the `editorstructure` e2e flow (pictures with
+E2E_SHOTS, `editorstructure-*`), and `pnpm perf:mapmaker`'s structure rows: an edit to a structure with 10 linked
+copies (gate 600 ms on CI), the placing ghost's move (reported, target 16 ms) and the ground step for 30 Fit copies
+(gate 40 ms on CI). PERF_NUMBERS
