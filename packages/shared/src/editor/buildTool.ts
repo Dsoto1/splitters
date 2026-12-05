@@ -210,12 +210,13 @@ export function rectSize(r: BayRect): string {
  * The buildings a new set of bays on a level joins: each with a bay on that level next to one of them or under one of
  * them (overlapped), or straight above or below, in the map's order (the first is the one the others merge into).
  */
-export function buildingsToJoin(doc: MapDocument, bays: readonly (readonly [number, number])[], level: number, library?: SetPieceLibrary, skip: ReadonlySet<string> = new Set(), inPlace?: string): { b: PlacedBuilding; overlaps: boolean; onTop: boolean }[] {
+export function buildingsToJoin(doc: MapDocument, bays: readonly (readonly [number, number])[], level: number, library?: SetPieceLibrary, skip: ReadonlySet<string> = new Set(), inPlace?: string, structures = false): { b: PlacedBuilding; overlaps: boolean; onTop: boolean }[] {
   const out: { b: PlacedBuilding; overlaps: boolean; onTop: boolean }[] = [];
   for (const b of buildingsOn(doc, library)) {
     if (b.placement.mirror || skip.has(b.placement.id)) continue;
-    // A structure's copy is joined only while it is edited in place (question 5a).
-    if (b.placement.id !== inPlace && isStructureCopy(doc, b)) continue;
+    // A structure's copy is joined only while it is edited in place (question 5a). `structures`: only the copies it
+    // touches and doesn't join (MapMaker's hover card names them).
+    if ((b.placement.id !== inPlace && isStructureCopy(doc, b)) !== structures) continue;
     let touches = false;
     let overlaps = false;
     // (Only over the storey below: the new bays are a storey built on it.)

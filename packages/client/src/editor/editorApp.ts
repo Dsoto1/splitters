@@ -47,6 +47,8 @@ import {
   wholeSelection,
   type Transform,
   withGroupsTidied,
+  withStructuresReseated,
+  withStructureGround,
   withPathsLaid,
   mapGroundBores,
   type BotHintKind,
@@ -78,6 +80,7 @@ import { EditorInput } from './editorInput.ts';
 import { fitTopBar, FLY_SPEED, PLACING, STARTER_TERRAIN, starterMap, toolKey, type BuildToolState, type Hit, type Tool } from './editorParts.ts';
 import { BuildTool } from './buildTool.ts';
 import { EditorView, type PieceOutline } from './editorView.ts';
+import { StructureOutlines } from './structureOutlines.ts';
 import { EntityInspector } from './entityInspector.ts';
 import { EnvTools } from './envTools.ts';
 import { Hover } from './hover.ts';
@@ -207,7 +210,9 @@ export class EditorApp {
   /** The set piece tool: mirrored (M); its look is SetPieceTools.pieceLook. */
   pieceMirror = false;
   /** What the set piece tool's ghost shows now: the placement it would make, whether it fits (and why not), its ports. */
-  pieceHover: { def: SetPieceDefinition; placement: SetPiecePlacement; ok: boolean; reason: string; short: string; blocked: number } | null = null;
+  pieceHover: { def: SetPieceDefinition; placement: SetPiecePlacement; ok: boolean; reason: string; short: string; blocked: number; card?: string } | null = null;
+  /** The structure copy being edited in place (docs/STRUCTURE_DESIGNER.md section 5): a Room drawn against it joins it. */
+  inPlace: string | null = null;
   /** Facing for the next prop placed. */
   propYaw = 0;
   readonly thumbs: ModelThumbnails;
@@ -237,6 +242,8 @@ export class EditorApp {
   readonly notes: NoteTool;
   /** Bot hints (Y; botHintTool.ts, MapMaker overhaul Phase 4 item 3): drawn over the view, edited in the inspector. */
   readonly hints: BotHintTool;
+  /** Linked copies outlined and tagged, a changed copy's outline easing out (structureOutlines.ts). */
+  readonly structOutlines = new StructureOutlines(this);
   lastHint: BotHintKind = 'choke';
   /** The first-time tour (MapMaker overhaul Phase 6; tour.ts). */
   readonly tour: EditorTour;
@@ -566,7 +573,9 @@ export class EditorApp {
 
   /** `terrain` as it would be shown: kept under the map's floors, with the paths laid in first unless `laid` is false (a brush's live preview). */
   groundShownFor(terrain: TerrainData, laid = true): TerrainData {
-    const doc = { ...this.viewDoc, terrain };
+    // (v61) Structures' pads and cuts worked in, as the expansion does for the document's own ground.
+    const shaped = this.doc.setPieces?.some((p) => p.ground === 'fit' || p.ground === 'cut') ? withStructureGround(terrain, this.doc.setPieces, piecesFor(this.doc, this.setPieceLib)).terrain : terrain;
+    const doc = { ...this.viewDoc, terrain: shaped };
     return terrainUnderFloors(laid ? withPathsLaid(doc, mapGroundBores(doc).cuts) : doc, this.mapBoxes())!;
   }
 
@@ -644,12 +653,13 @@ export class EditorApp {
     this.mapTest.frame();
     this.notes.frame();
     this.hints.frame();
+    this.structOutlines.frame();
     this.plan.update();
     this.minimap.frame();
     this.tileView.frame();
     this.statusBar.memoryTick();
     // Every frame while something moves or changes; at rest a few a second (renderGate.ts).
-    this.view.renderIfNeeded(!!this.terrain.stroke || !!this.input.drag || !!this.looking || this.keys.size > 0, [this.history.revision, this.selectionRev, this.level, this.showAll ? 1 : 0, this.outliner.flagsRev]);
+    this.view.renderIfNeeded(this.structOutlines.animating || !!this.terrain.stroke || !!this.input.drag || !!this.looking || this.keys.size > 0, [this.history.revision, this.selectionRev, this.level, this.showAll ? 1 : 0, this.outliner.flagsRev]);
   }
 
   /** Bring meshes and panels up to date with the document and view settings. */
@@ -718,7 +728,8 @@ export class EditorApp {
       // The document keeps its own ground: MapMaker draws it kept under the floors (EditorView.setMap), as loading
       // plays it, so a floor an edit moves or deletes gives the ground under it back.
       // Groups stay tidy: members an edit removes leave their group in the same undo step (groups.ts).
-      this.history.execute(label, withGroupsTidied(this.doc, cmd));
+      // Snap copies follow the terrain (and their own moves and turns): re-seated in the same undo step (shared editor/structures.ts).
+      this.history.execute(label, withGroupsTidied(this.doc, withStructuresReseated(this.doc, cmd, this.placeLib)));
       return true;
     } catch (e) {
       this.toast(`Can't ${label.toLowerCase()}: ${(e as Error).message}`, true);
@@ -830,6 +841,37 @@ export class EditorApp {
     hintEl.title = parts.length > TOOL_HINT_ITEMS ? hint : '';
     this.toolBar.syncTool();
     this.hover.updateHover();
+  }
+
+  /**
+   * Edit in place (docs/STRUCTURE_DESIGNER.md section 5): the Build tool on one structure copy, with the map round it;
+   * a Room drawn against it joins it, and every change goes to all its linked copies (each one undo step). Null ends it.
+   */
+  editInPlace(id: string | null): void {
+    const p = id ? this.placementOf(id) : undefined;
+    const def = p && this.pieceDef(p.piece);
+    if (!id || !p || !def) {
+      if (this.inPlace) this.toast('Done editing in place');
+      this.inPlace = null;
+      this.inspector.renderInspector();
+      return;
+    }
+    this.inPlace = id;
+    const n = (this.doc.setPieces ?? []).filter((q) => q.piece === p.piece).length;
+    this.setSelection({ tiles: [], entities: [], setPieces: [id] });
+    this.setLevel(p.z, true);
+    this.buildTool();
+    this.toast(`Editing in place: ${def.displayName} · every change goes to all ${n} linked cop${n === 1 ? 'y' : 'ies'} · Done (Esc)`);
+    this.inspector.renderInspector();
+  }
+
+  /** "Editing in place: Gatehouse · every change goes to all 3 linked copies · Done (Esc)", or '' when not. */
+  inPlaceHint(): string {
+    const p = this.inPlace ? this.placementOf(this.inPlace) : undefined;
+    const def = p && this.pieceDef(p.piece);
+    if (!p || !def) return '';
+    const n = (this.doc.setPieces ?? []).filter((q) => q.piece === p.piece).length;
+    return `Editing in place: ${def.displayName} · every change goes to all ${n} linked cop${n === 1 ? 'y' : 'ies'} · Done (Esc)`;
   }
 
   /** The Build tool's last part (Shift+O and the Parts tab start from it). */
