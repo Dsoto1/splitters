@@ -5,6 +5,24 @@ A briefing for the next Claude session or agent picking up this repo. Read
 
 History (older Landed notes, finished claims, old owner answers and the earlier sessions' "Start here" sections) lives in `docs/history/handoff-2026-11.md`; nothing was dropped. Keep this file to the current state, live claims, "Checking" lines and the last ~2 days of notes (docs/PROCESS.md, "HANDOFF stays short").
 
+## Blast pass, `wip/blast-pass` (helper of lane A's lead, 2026-12-05; owner 2026-12-05, "Blast pass")
+
+- **Claimed:** explosions reuse the burning-patch effects. (1) A wrapped scorch sized to the blast, on the ground and on
+  walls and props near it (Splats). (2) Incendiary blasts, and blasts near oil, leave small burning patches (PatchFires;
+  cosmetic, nothing in the sim). (3) Longer smoke drifting with the wind, lit orange from below by the fire's light.
+  (4) Debris chunks matching the surface hit (dirt, concrete, wood, glass) with dust puffs. Barrels are already pushed
+  by the sim's blasts (sim/barrels.ts); no sim change is planned. (5) A low dust ring rolling out, with nearby grass
+  bending (the environment wind shader gets a blast push).
+- Reduce flashing: no white flash and no screen brightening; the fireball's brightness is capped and eased in; the
+  flicker check (blastview and flashing flows) passes. Perf goes in docs/perf; pictures go in the helper's scratchpad
+  `blast/`.
+- **Branched from `wip/oil-fire`, which has not landed yet** (green check pending, run 47567479124). The two land in
+  that order, or together in one train.
+- Files: client `game/blastMarks.ts` (new), `game/view.ts` (explosion), `game/patchFire.ts` (smoke-only plumes),
+  `environment/envMaterials.ts` (the blast push on the wind plugin), content/vfx.json `map.blast` and its generated
+  table, tests, e2e (blastview, flashing moments), docs/LOOK.md, docs/perf, CHANGELOG.
+- No map, no sim, no map format.
+
 ## Burning patches, `wip/oil-fire` (helper of lane A's lead, 2026-12-05; owner 2026-12-05: "oil drops look good, but the fire/ignite part doesnt, can we update that to look better too?")
 
 - **Claim:** client `game/arsenalVisuals.ts` (ZoneVisuals' fire), new `game/patchFire.ts` (the burning patch: flames, smoke, embers, light) and `game/fireSpread.ts` (pure: sites in the decal's shape, the spread from the ignition point, the uneven dying), `game/splatDecals.ts` (a splat's surface and shape for the fire; its ember glow and char), `game/view.ts` (wiring, ignition hints), `content/vfx.json` `map.fire` and the generated fx map, tests `client/test/patchFire.test.ts`, `e2e/run.mjs` (a flicker-check moment `oilfire` in `flashing3`), `e2e/flowMap.mjs`, docs LOOK.md, docs/perf, CHANGELOG, QUEUE. No sim or protocol change.
