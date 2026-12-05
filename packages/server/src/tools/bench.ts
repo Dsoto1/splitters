@@ -11,6 +11,7 @@ import { BOT_SWITCHES, Match, clumpArea, clumpInto, initNavigation, simProfile }
 // Ablations, as bot-report: BOT_OFF=sideCorridors,hulls (brain.ts BOT_SWITCHES).
 for (const k of (process.env.BOT_OFF ?? '').split(',')) if (k in BOT_SWITCHES) BOT_SWITCHES[k as keyof typeof BOT_SWITCHES] = false;
 import { Behaviour } from './botMeasures.ts';
+import { readPropMesh } from '../propMeshes.ts';
 
 /**
  * Headless load harness: runs a full match with N Player Bots as fast as
@@ -33,6 +34,7 @@ import { Behaviour } from './botMeasures.ts';
  * modes split the bots evenly) and reports its objective events: flag takes and
  * captures, hill holds, rounds, Breakthrough's sectors.
  *
+ * --prop-boxes: props are their boxes to shots (no shot shapes), the old way, to compare.
  * --fireteams=N (with --mode) plays the Fireteams variant: every bot in a fixed squad of N, bot-led.
  * --warmup=S plays S seconds before measuring. --clump[=R] (two-team modes)
  * then puts every bot on a patch of open ground R m across (default 40) in
@@ -117,7 +119,8 @@ function benchMap(mapPath: string, clump: boolean): { row: string; cpuRow: strin
   const rules = mode ? { ...rulesForMode(map, mode), scoreLimit: 0, timeLimitSeconds: 0, ...(fireteams ? { fireteams } : {}) } : undefined;
   // Two-team modes: an even split of the bots (48 v 48 for 96).
   if (rules?.teamSizes?.length === 2) rules.teamSizes = [Math.ceil(bots / 2), Math.floor(bots / 2)];
-  const match = new Match(map, rules, 42);
+  // Bullets test props by their shot shapes, as a server's matches do (--prop-boxes: by their boxes, as before).
+  const match = new Match(map, rules, 42, flags.includes('--prop-boxes') ? {} : { propMeshes: readPropMesh });
   for (let i = 0; i < bots; i++) match.addBot(`bot${i}`, CORE_BOT_PROFILES[i % CORE_BOT_PROFILES.length]!, BOT_DIFFICULTIES[mixedSkills ? SKILLS[i % 3]! : 'normal']);
   // The first --viewers bots stand in for players: snapshots are encoded for them, and bots near them move at full detail.
   for (const c of match.combatants().slice(0, viewers)) match.watchers.add(c.slot);

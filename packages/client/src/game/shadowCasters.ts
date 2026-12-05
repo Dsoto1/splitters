@@ -94,3 +94,29 @@ export function bySquare<T extends { x: number; z: number }>(copies: readonly T[
   }
   return out;
 }
+
+/**
+ * Moving casters by view depth (Performance round 5, docs/perf/2026-12-03-perf-round5.md). High's cascades nest: every
+ * cascade's square holds the camera, so a character a few metres off was drawn into all three maps, though the picture
+ * reads only the first one there. The shader picks a pixel's cascade by its view depth, so a caster whose shadow can
+ * only land nearer than where cascade `layer` starts being read is left out of it. Static casters are not asked (the
+ * static cache keeps a cascade's whole square while the camera moves inside it).
+ *
+ * `depth`: the caster's middle along the view; `radius`: its bounding sphere; `shadowLength`: how far its shadow can
+ * reach past it along the ground; `prevFar`: where the cascade before ends (view depth); `prevLength`: that cascade's
+ * depth span; `blend`: the share of it over which the two are blended (cascadeBlendPercentage).
+ */
+export function castsAtDepth(depth: number, radius: number, shadowLength: number, prevFar: number, prevLength: number, blend: number): boolean {
+  // Read from cascade `layer` beyond where the blend into it begins; a margin of a metre more.
+  const startsAt = prevFar - prevLength * blend - 1;
+  return depth + radius + shadowLength >= startsAt;
+}
+
+/** How far (m) past itself a caster `radius` big can throw its shadow with the sun this high (unit light direction's y), at most MAX_SHADOW_REACH. */
+export const MAX_SHADOW_REACH = 16;
+export function shadowReach(radius: number, lightY: number): number {
+  const up = Math.abs(lightY);
+  const flat = Math.sqrt(Math.max(0, 1 - up * up));
+  // The caster's top (its sphere's diameter above the ground at most) along the light to the ground.
+  return Math.min(MAX_SHADOW_REACH, up < 1e-3 ? MAX_SHADOW_REACH : (2 * radius * flat) / up);
+}
