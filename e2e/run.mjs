@@ -9073,10 +9073,14 @@ async function physicsfxFlow(browser) {
   const wrap = await page.evaluate(async () => {
     const v = window.__cs.view;
     const P = v.physics;
-    const c = v.camera.position;
-    const h = P?.raycast({ x: c.x + 2, y: c.y + 1, z: c.z }, { x: 0, y: -1, z: 0 }, 40);
+    // 3 m ahead of you, level (in view for the picture).
+    const t = v.camera.getTarget();
+    const f = { x: t.x - v.camera.position.x, z: t.z - v.camera.position.z };
+    const fl = Math.hypot(f.x, f.z) || 1;
+    const c = { x: v.camera.position.x + (f.x / fl) * 3, y: v.camera.position.y, z: v.camera.position.z + (f.z / fl) * 3 };
+    const h = P?.raycast({ x: c.x, y: c.y + 1, z: c.z }, { x: 0, y: -1, z: 0 }, 40);
     if (!h) return { none: true };
-    const id = v.splats.land('oil', { x: c.x + 2, y: c.y + 1 - h.dist, z: c.z }, h.normal, 1.6, { pinned: true, wall: false });
+    const id = v.splats.land('oil', { x: c.x, y: c.y + 1 - h.dist, z: c.z }, h.normal, 1.6, { pinned: true, wall: false });
     const pieces = v.scene.meshes.filter((m) => m.name === 'splat_oil' && !m.isDisposed());
     let on = 0;
     let all = 0;
