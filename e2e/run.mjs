@@ -9058,7 +9058,7 @@ async function physicsfxFlow(browser) {
   }
   if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/physicsfx-ragdoll.png` });
   // The sampling above stops once the body is down: give the blood time to land.
-  // Splats are thin instances of one disc (bloodVisuals.ts): count them.
+  // Splats are wrapped decals (splatDecals.ts): count them.
   await page.waitForFunction(() => window.__cs.view.blood.splatCount > 0, null, { timeout: T(2500) }).catch(() => {});
   const dead = await page.evaluate(() => {
     const v = window.__cs.view;
@@ -9067,6 +9067,38 @@ async function physicsfxFlow(browser) {
   });
   check(ragdolled && fell() > 0.5, `the killed bot drops as a ragdoll (${ragdolled ? 'ragdoll' : `no ragdoll: ${JSON.stringify(dead.why)}`}, head ${track.slice(0, 12).map((y) => y.toFixed(2)).join(' → ')}${track.length > 12 ? ` … ${track.at(-1).toFixed(2)}` : ''})`);
   check(dead.splats > 0, `blood splats where it fell (${dead.splats})`);
+  // A splat is wrapped over what it lands on (owner, 2026-12-05; docs/LOOK.md, "Splats"): an oil patch laid on the
+  // canyon floor 2 m from you is a decal clipped from the drawn ground, its corners on the ground (the physics ground
+  // under each, within a road's lift), not a flat disc floating over a slope or cut into it; built once, it spreads in.
+  const wrap = await page.evaluate(async () => {
+    const v = window.__cs.view;
+    const P = v.physics;
+    const c = v.camera.position;
+    const h = P?.raycast({ x: c.x + 2, y: c.y + 1, z: c.z }, { x: 0, y: -1, z: 0 }, 40);
+    if (!h) return { none: true };
+    const id = v.splats.land('oil', { x: c.x + 2, y: c.y + 1 - h.dist, z: c.z }, h.normal, 1.6, { pinned: true, wall: false });
+    const pieces = v.scene.meshes.filter((m) => m.name === 'splat_oil' && !m.isDisposed());
+    let on = 0;
+    let all = 0;
+    let verts = 0;
+    for (const m of pieces) {
+      const p = m.getVerticesData('position');
+      const w = m.getWorldMatrix().m;
+      verts += p.length / 3;
+      for (let i = 0; i < p.length; i += 3) {
+        const x = w[0] * p[i] + w[4] * p[i + 1] + w[8] * p[i + 2] + w[12];
+        const y = w[1] * p[i] + w[5] * p[i + 1] + w[9] * p[i + 2] + w[13];
+        const z = w[2] * p[i] + w[6] * p[i + 1] + w[10] * p[i + 2] + w[14];
+        const g = P.raycast({ x, y: y + 1, z }, { x: 0, y: -1, z: 0 }, 3);
+        all++;
+        if (g && Math.abs(y - (y + 1 - g.dist)) < 0.2) on++;
+      }
+    }
+    return { id, pieces: pieces.length, verts, on, all, built: v.splats.stats.built };
+  });
+  if (process.env.E2E_SHOTS && wrap.id) await page.screenshot({ path: `${process.env.E2E_SHOTS}/physicsfx-splat.png` });
+  if (wrap.id) await page.evaluate((id) => window.__cs.view.splats.release(id), wrap.id);
+  check(!!wrap.none || (wrap.id > 0 && wrap.pieces > 0 && wrap.verts > 4 && wrap.on / wrap.all > 0.9), `an oil patch is a decal wrapped over the ground it lands on (${JSON.stringify(wrap)})`);
   // A body that has come to rest (its capsules back in the pool) is a ragdoll again when a round hits it,
   // rather than staying a stiff pose that rounds pass through (owner, 3 Nov).
   // Its time is simulated time (steps at 60 a second), which on a 1-2 fps CI page takes minutes: stop it the way
