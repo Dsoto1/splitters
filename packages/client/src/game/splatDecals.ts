@@ -41,6 +41,8 @@ interface LookData {
   alpha: number;
   glow: number;
   darken: number;
+  /** Blood: its share of the bleeder's colour (a pool reads a little darker than the drops). */
+  shade?: number;
 }
 
 interface SplatsData {
@@ -161,7 +163,7 @@ export class Splats {
     const physics = this.physics();
     const wall = o.wall !== false && physics ? wallSplash(main, (f, d, m) => physics.raycast(f, d, m), o.from ?? null) : null;
     const data = SPLATS.looks[look];
-    const color = hexColor(o.color ?? data.color ?? '#6a0a0a');
+    const color = hexColor(o.color ?? data.color ?? '#6a0a0a').scale(data.shade ?? 1);
     const pieces = [...this.build(main, look, color, data), ...(wall ? this.build(wall, look, color, data) : [])];
     const ms = performance.now() - t0;
     this.builtThisFrame++;

@@ -641,17 +641,18 @@ export const FX_MAP = {
         "darken": 0
       },
       "goo": {
-        "color": "#d23fa4",
-        "rim": 0.55,
+        "color": "#b02c88",
+        "rim": 0.5,
         "gloss": 0.85,
         "sheen": 0,
         "reflect": 0.25,
-        "alpha": 0.8,
+        "alpha": 0.78,
         "glow": 0.2,
         "darken": 0.1
       },
       "blood": {
         "color": null,
+        "shade": 0.7,
         "rim": 0.5,
         "gloss": 0.7,
         "sheen": 0,

@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- **Splats wrap over what they land on:** oil, goo, blood and scorch lie on a road or path's top (not under it), follow slopes, bend over kerbs and props, and a splash beside a wall runs down the wall; each has its own irregular shape that spreads in from the hit, a darker rim, oil's faint rainbow sheen, goo's wet pink and blood that darkens and dulls as it dries.
 - **Riders sit on their seats, whatever their size:** a vehicle's riders no longer sink into the cushions or float over them when they got in from afar or mid-stride; each body's hips rest on its seat.
 - **A quick tap of Tab shows the scoreboard, even on a hitch:** a tap during a slow frame no longer flicks the weapon wheel open and shut (picking from it) instead of showing the board.
 - **MapMaker: a stair brings a small landing:** a stair now adds only a landing floor on the level above (its stairwell and the spot where it arrives, no walls or roof) instead of a copy of the whole storey below; add walls and a roof yourself, or draw the rest of that level with Room or Floor and it joins the landing.

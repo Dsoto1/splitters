@@ -114,7 +114,7 @@ export class BloodVisuals {
   private amount: BloodAmount = DEFAULT_BLOOD.amount;
   /** The map's colour: blood for anyone whose character has no `blood` of its own. */
   private mapColor = Color3.FromHexString(DEFAULT_BLOOD.color);
-  private mapHex = DEFAULT_BLOOD.color;
+  private mapHex: string = DEFAULT_BLOOD.color;
   private readonly kindColors = new Map<string, Color3>();
   enabled = true;
   /** Plays a pack effect at a hit (content/vfx.json map.gameplay `blood.oil`, `blood.spirit`); View sets it (and calms it with Reduce flashing). */

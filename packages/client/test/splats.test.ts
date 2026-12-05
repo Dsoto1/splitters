@@ -124,6 +124,13 @@ describe('a splash beside a wall', () => {
     expect(drip!.size).toBeLessThan(main.size);
   });
 
+  it('takes a kerb or a step for no wall', () => {
+    const main = { at: { x: 0, y: 0, z: 0 }, normal: { x: 0, y: 1, z: 0 }, size: 2, form: 'pool' as const };
+    // A kerb 15 cm high at x = 0.6: the level ray at the splat's lift hits it only below its top.
+    const kerb: Raycast = (from, dir, max) => (from.y <= 0.15 ? room(0.6)(from, dir, max) : null);
+    expect(wallSplash(main, kerb)).toBeNull();
+  });
+
   it('leaves none with no wall in reach, and none from a wall splat', () => {
     const main = { at: { x: 0, y: 0, z: 0 }, normal: { x: 0, y: 1, z: 0 }, size: 1, form: 'pool' as const };
     expect(wallSplash(main, room(5))).toBeNull();

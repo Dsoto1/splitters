@@ -329,6 +329,49 @@ props) reflected nothing, and the guns' metal parts a painted gradient in the li
 - **Cost:** docs/perf/2026-12-04-sky-reflections.md: 18 small draws on a frame that redraws the cube (the first, then
   only when the sky changes), none otherwise; one more cube sample per PBR pixel.
 
+## Splats (oil, goo, blood and scorch wrapped over what they land on; game/splatDecals.ts)
+
+Owner, 2026-12-05 (picture: an oil slick and a purple splat on a road at St. John's, only their edges showing on the
+grass beside it): "ground splats become wrapped splats, with a better look". Before, a splat was a flat disc (blood's
+thin instances in bloodVisuals.ts, the hazards' discs in arsenalVisuals.ts) laid at the physics ground's height: roads
+and paths are drawn a few centimetres over the terrain (their ribbons, `pathDrawLevels`), so a splat on a road lay under
+it, and on a slope or over a kerb a disc floated or cut in.
+
+- **One API** (`Splats.land(look, at, normal, size, options)`; `release(id)` for a hazard's patch): blood (a hit's
+  splat on what is behind, the drops' specks, a kill's pool; a robot's oil blood takes oil's look), oil and goo patches,
+  and a burn's scorch under its glow. The discs are gone.
+- **Wrapped.** Each is a mesh decal (Babylon's `CreateDecal`) clipped from the drawn triangles near it: terrain, road
+  and path ribbons (their visible top), floors, kerbs, props and trees (thin instances and instances, each placed), not
+  characters, effects, glass and water, shadow-only copies, the backdrop, the gun in your hands, or things that break or
+  fade away (`receives`, splatPlace.ts). A decal takes only triangles facing within ~73° of its surface, so a pool
+  doesn't smear down a wall it touches; a splash beside a wall leaves a **second decal on the wall**: rays out level from
+  just above the pool (the splash's own way first) find the nearest wall within reach, and a drip (the stretched
+  variant, its runs going down to the floor) goes there (`wallSplash`, at most 1 m across). A shot's splat on a wall is
+  a drip too. On a road, the decal lies on the ribbon and on the ground under it; the ribbon's is what shows. Its depth
+  offset is one step past its receiver's own (`BIAS`), so it draws over a road as a road draws over the ground.
+- **Built once.** On landing: the triangles near it are gathered (a big mesh, a terrain or a merged level, keeps a grid
+  of its triangles by 4 m cell in its own space, made once, ahead in idle moments after loading), and the decal is
+  clipped from those few hundred triangles, not the whole mesh. After that a splat changes only its material's numbers
+  (and its texture coordinates while it spreads in). Cost: docs/perf/2026-12-05-wrapped-splats.md.
+- **Cap.** 48 lying at once (content/vfx.json `map.splats.cap`); past that the oldest fades out (a hazard's patch last).
+  A spray's small specks are skipped when a frame already built three, or one of its kind lies right there.
+- **The look** (shared data, content/vfx.json `map.splats`; shapes drawn in code, splatShapes.ts): four irregular
+  variants per form (a main blob whose edge wobbles by a few seeded harmonics, droplets thrown round it; on walls the
+  blob high with runs and beads below), each turned at random and a little bigger or smaller; it **spreads in over
+  0.25 s** from the hit. A **thicker, darker rim** (the colour darkens in a band in from the edge) and a **normal map**
+  from the thickness (the rim's slope catches the light). **Oil** near-black and glossy with a faint thin-film rainbow
+  wandering over its middle, showing the sky (the map's sky picture, `skyReflection`, more at a grazing look). **Goo**
+  wet and a little see-through in its pink (a 0.2 glow, under the old disc's 0.35). **Blood** in the bleeder's colour,
+  wet at first, then **darker and matte as it dries**. **Scorch** matte. They **receive shadows** (cast none). Over their
+  life (8 s; a hazard's patch while it lasts) they lose their **gloss first** (the last 5 s), **then their colour**
+  (2 s); a patch whose hazard ends does the same, quicker.
+- **Reduce flashing.** Nothing bright or flickering: no emissive above the old discs', the spread is a quick grow (no
+  flash), the highlight is a modest one (a flat wet patch's normals all alike would otherwise catch the sun all at once,
+  as a white sheet), and the fades are slow. No new kind of bright moment, so no new flicker-check moment.
+- **Pictures**, before (the discs) and after, close and from 10 m: oil, goo and blood on a grass slope and a paved floor
+  (St. John's), on a road beside a kerb and against a wall corner (Crossroads). Unit tests: client/test/splats.test.ts
+  (surface picking, the wall's second decal, the cap, the life, the shapes and the shared data).
+
 ## Reduce flashing (seizure safety)
 
 The owner dropped a planned flashbang ("I don't want to give people seizures", 2026-11-06) and asked for this setting.

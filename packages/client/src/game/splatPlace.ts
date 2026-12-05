@@ -27,6 +27,9 @@ export const WALL_NORMAL_Y = 0.5;
 /** The form a splat takes on a surface with this normal: a pool on a floor or slope, a drip down a wall. */
 export const formFor = (normal: V3): 'pool' | 'drip' => (Math.abs(normal.y) < WALL_NORMAL_Y ? 'drip' : 'pool');
 
+/** A wall a splash runs down stands at least this high over the splat (m): a kerb or a step isn't one. */
+export const WALL_HIGH = 0.5;
+
 /** The most a splash's drip on a wall is across (m). */
 export const DRIP_MAX = 1;
 
@@ -52,6 +55,9 @@ export function wallSplash(main: Placement, raycast: Raycast, from?: V3 | null, 
   for (const d of dirs) {
     const hit = raycast(start, d, max);
     if (!hit || Math.abs(hit.normal.y) >= WALL_NORMAL_Y) continue;
+    // A wall, not a kerb or a step: it stands as high as the drip would hang.
+    const high = raycast({ x: start.x, y: start.y + WALL_HIGH, z: start.z }, d, hit.dist + 0.15);
+    if (!high || Math.abs(high.normal.y) >= WALL_NORMAL_Y) continue;
     // The splash's own direction wins a near tie (it is where the fluid was going).
     if (!best || hit.dist < best.dist - 0.05) best = { d, dist: hit.dist, normal: hit.normal };
   }
