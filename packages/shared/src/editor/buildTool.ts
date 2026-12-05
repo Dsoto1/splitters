@@ -184,12 +184,14 @@ export function rectSize(r: BayRect): string {
  * The buildings a new set of bays on a level joins: each with a bay on that level next to one of them or under one of
  * them (overlapped), or straight above or below, in the map's order (the first is the one the others merge into).
  */
-export function buildingsToJoin(doc: MapDocument, bays: readonly (readonly [number, number])[], level: number, library?: SetPieceLibrary, skip: ReadonlySet<string> = new Set()): { b: PlacedBuilding; overlaps: boolean }[] {
-  const out: { b: PlacedBuilding; overlaps: boolean }[] = [];
+export function buildingsToJoin(doc: MapDocument, bays: readonly (readonly [number, number])[], level: number, library?: SetPieceLibrary, skip: ReadonlySet<string> = new Set()): { b: PlacedBuilding; overlaps: boolean; onTop: boolean }[] {
+  const out: { b: PlacedBuilding; overlaps: boolean; onTop: boolean }[] = [];
   for (const b of buildingsOn(doc, library)) {
     if (b.placement.mirror || skip.has(b.placement.id)) continue;
     let touches = false;
     let overlaps = false;
+    // (Only over the storey below: the new bays are a storey built on it.)
+    let beside = false;
     for (const dz of [0, -1, 1]) {
       const st = storeyAt(b, level + dz);
       if (!st?.bays.length) continue;
@@ -200,11 +202,12 @@ export function buildingsToJoin(doc: MapDocument, bays: readonly (readonly [numb
           const f = toFrame(b.placement, nx, ny);
           if (!set.has(bayKey(f[0], f[1]))) continue;
           touches = true;
+          if (dz !== -1) beside = true;
           if (dz === 0 && nx === x && ny === y) overlaps = true;
         }
       }
     }
-    if (touches) out.push({ b, overlaps });
+    if (touches) out.push({ b, overlaps, onTop: !beside });
   }
   return out;
 }

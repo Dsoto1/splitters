@@ -115,7 +115,13 @@ export class BuildTool {
         const over = joins.some((j) => j.overlaps);
         // Drawn inside a building's storey: a room inside it, walls round it (designing a floor, 1d).
         const inside = !('error' in result) && t.part === 'room' && joins.length ? this.insideFor(key, rect, level) : null;
-        const join = inside ? ` · a room inside ${inside} (walls round it)` : !joins.length ? '' : joins.length > 1 ? ` · joins ${joins.length} buildings into one` : over ? ' · takes in the building’s bays (one room)' : ' · joins the building here (one wall between)';
+        const join = inside
+          ? ` · a room inside ${inside} (walls round it)`
+          : joins.length === 1 && joins[0]!.onTop
+            ? ` · a storey on ${joins[0]!.b.def.displayName}, over its roof`
+            : !joins.length && level > 0 && !('error' in result)
+              ? ' · no building under it: a storey standing in the air'
+              : !joins.length ? '' : joins.length > 1 ? ` · joins ${joins.length} buildings into one` : over ? ' · takes in the building’s bays (one room)' : ' · joins the building here (one wall between)';
         return { key, label: BUILD_PART_LABELS[t.part], result, at: { rect }, lines: [rectSize(rect), `${levelName(level)}${join}`, this.drag ? 'Release to build' : 'Drag a rectangle (a click: one bay)'] };
       }
       case 'wall': {

@@ -3609,6 +3609,62 @@ async function editorbuildFlow(browser) {
   await settle();
   await shot('level1-stairwell');
 
+  // ---- Designing a floor (MapMaker 1d; shared editor/levelGuides.ts, the client's editor/levelGuides.ts): on Level 1
+  // the stair from below shows where it arrives (its stairwell outlined, its top step) over a trace of the ground
+  // floor's walls; the hover card names the stairwell; a Room drawn inside the storey walls a room in it; a prop lands
+  // on Level 1's floor (not on the roof over it); back on the ground floor, the opening the stair needs above shows.
+  {
+    await above();
+    await settle();
+    const guides = () => page.evaluate(() => {
+      const v = window.__editor.view;
+      const on = (n) => !!v.scene.getMeshByName(n)?.isEnabled();
+      return { arrive: on('lgArrive'), top: on('lgTop'), above: on('lgAbove'), traces: on('lgTraces'), links: v.guides.links.map((l) => ({ from: l.from, to: l.to, well: l.well })) };
+    });
+    const g1 = await guides();
+    check(g1.arrive && g1.top && g1.traces && !g1.above && g1.links.length === 1 && g1.links[0].to === 1, `Level 1 shows the stair from below arriving (its stairwell, its top step) over the ground floor's walls traced (${JSON.stringify(g1)})`);
+    const w = g1.links[0].well;
+    await tool('room');
+    const q = await at((w.x0 + w.x1) / 2, 4, (w.z0 + w.z1) / 2);
+    await page.mouse.move(q.x, q.y);
+    await settle();
+    const wellCard = await status();
+    check(/Stairwell: the stair from Ground arrives here/.test(wellCard), `the hover card over the stairwell says where the stair arrives (${wellCard})`);
+    const before = (await bld(id)).building.storeys.find((s) => s.z === 1);
+    const inside = await click(10, 4, 6, 'Room: a room drawn inside Level 1');
+    const after = (await bld(id)).building.storeys.find((s) => s.z === 1);
+    const walls = (st) => Object.values(st.edges ?? {}).filter((v) => v === 'wall').length;
+    check(/a room inside/.test(inside) && walls(after) > walls(before) && after.bays.length === before.bays.length && (await doc()).setPieces.length === 1, `a Room inside the storey walls a room in it, no new building (${JSON.stringify({ inside, before: before.edges, after: after.edges })})`);
+    await page.evaluate(() => window.__editor.setTool({ kind: 'prop', model: 'kit.drum.steel' }));
+    await click(6, 4, 2, 'Prop: a drum on Level 1');
+    const drum = await page.evaluate(() => window.__editor.doc.entities.filter((e) => e.kind === 'prop').at(-1)?.position);
+    check(drum && Math.abs(drum[1] - 4) < 0.01 && Math.abs(drum[0] - 6) < 0.6 && Math.abs(drum[2] - 2) < 0.6, `a prop placed on Level 1 stands on its floor, not on the roof over it (${JSON.stringify(drum)})`);
+    if (shots) {
+      await page.evaluate(() => window.__editor.setSelection({ tiles: [], entities: [] }));
+      await tool('room');
+      await shot('floors-ghost-below');
+      await look([w.x1 + 8, 13, w.z0 - 8], [(w.x0 + w.x1) / 2, 4, (w.z0 + w.z1) / 2]);
+      await settle();
+      await shot('floors-stair-arriving');
+    }
+    await page.evaluate(() => window.__editor.setLevel(0, true));
+    await above();
+    await settle();
+    const g0 = await guides();
+    check(g0.above && !g0.arrive && !g0.top, `the ground floor shows the opening the stair needs in the floor above (${JSON.stringify(g0)})`);
+    if (shots) {
+      await look([(w.x0 + w.x1) / 2, 1.7, w.z0 - 2.5], [(w.x0 + w.x1) / 2, 3.6, (w.z0 + w.z1) / 2]);
+      await settle();
+      await shot('floors-opening-from-below');
+    }
+    // (The prop and the room inside undone, for the steps below.)
+    for (let i = 0; i < 2; i++) {
+      await page.keyboard.press('Control+KeyZ');
+      await settle();
+    }
+    check(walls((await bld(id)).building.storeys.find((s) => s.z === 1)) === walls(before) && !(await doc()).entities.some((e) => e.kind === 'prop'), 'undo takes the drum and the room inside away');
+  }
+
   // ---- A Floor (no walls) and a ladder room beside the building; the ladder room's roof None.
   await page.evaluate(() => window.__editor.setLevel(0, true));
   await look([22, 30, -14], [22, 0, 2]);
