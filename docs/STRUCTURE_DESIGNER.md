@@ -345,7 +345,7 @@ appended to the parts by `deriveBuilding`), so a reader that knows only parts pl
   the datum), `withStructureGround`, `bakedTerrain`, and the issues (`structure.ground`: the ground comes up through
   the ground floor under Leave; `structure.lift_tiles`: a lifted copy's tile parts stay on whole levels).
 - The ground step runs inside set-piece expansion (`setPieces.ts` `expand`): the expanded map's terrain is the shaped
-  one and its basement cuts join `mapGroundBores`, so MapMaker's view, Test, the navigation check, bots, the host and
+  one and its basement cuts (on the expanded map, `basementCuts`) join `mapGroundBores`, so MapMaker's view, Test, the navigation check, bots, the host and
   the server all play the same ground with no code of their own. Old maps (no `ground`) keep their heights; Leave
   changes no heights. Every basement is cut, whatever its copy's ground (`shapesGround`; since part B1: before, Leave
   and baked copies had none).
@@ -373,8 +373,11 @@ appended to the parts by `deriveBuilding`), so a reader that knows only parts pl
 - Basement openings to earth (question 3's "Cut a trench") are not built yet: such an opening is not flagged.
 - The outliner does not group copies under the structure, and the library's "Update to rev N" (question 4) waits for
   part B's Save.
-- A basement's cut is found by the expanded tiles list it was made for (a WeakMap); a reader that filters the tiles
-  into a new list (the editor's per-level views) loses it and sees the pad only.
+- ~~A basement's cut is found by the expanded tiles list it was made for (a WeakMap); a reader that filters the tiles
+  into a new list (the editor's per-level views) loses it and sees the pad only.~~ Fixed in part B1 (the lead's review,
+  2026-12-05): the map as played carries its basements' cuts itself (`basementCuts`, `terrainCuts.ts`
+  `StructureGroundCuts`, set by the expansion, read by `mapGroundBores`), so a spread, a filtered tile list, a
+  structured clone to a worker and JSON keep them; never in a file (the schema drops it; expanding sets it again).
 
 **Checks:** `packages/shared/test/structures.test.ts` (v61, Snap and Free, the ground step, linked copies, joins),
 `packages/client/test/setPieceLibrary.test.ts` (the owner's export), the `editorstructure` e2e flow (pictures with

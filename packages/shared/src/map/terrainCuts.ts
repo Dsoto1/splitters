@@ -10,6 +10,17 @@ export interface GroundCut {
   max: [number, number, number];
 }
 
+/**
+ * What a map as played carries beside its schema's fields: the ground cuts its structures' basements make
+ * (structureGround.ts), set by the set-piece expansion (setPieces.ts expand) on the expanded map itself, so every copy
+ * of it keeps them: a spread, a tile list filtered into a new one (MapMaker's per-level views), a structured clone to a
+ * worker (MapMaker's Test and navigation check, a browser host's match), JSON. groundBore.ts mapGroundBores reads them.
+ * Never in a map file: a map as made keeps its set pieces, and expanding them sets this again (loadMap's schema drops it).
+ */
+export interface StructureGroundCuts {
+  readonly basementCuts?: readonly GroundCut[];
+}
+
 /** Whether the ground's surface at (x, z), `y` high, has been cut away there (or within `margin` of where it has). */
 export function groundCutAt(cuts: readonly GroundCut[], x: number, y: number, z: number, margin = 0): boolean {
   for (const c of cuts) if (x > c.min[0] - margin && x < c.max[0] + margin && z > c.min[2] - margin && z < c.max[2] + margin && y > c.min[1] && y < c.max[1]) return true;

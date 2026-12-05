@@ -18,7 +18,7 @@
  *   surface crosses a basement room, nothing (the terrain's collision, a bot's coarse move over its height) stands
  *   anyone in a basement up on the ground over it, and the navmesh has no floor there.
  */
-import type { MapDocument, SetPieceDefinition, SetPiecePlacement, TilePlacement } from './schema.ts';
+import type { MapDocument, SetPieceDefinition, SetPiecePlacement } from './schema.ts';
 import type { ValidationIssue } from './validate.ts';
 import { terrainHeightAt, type TerrainData } from './terrain.ts';
 import type { GroundCut } from './terrainCuts.ts';
@@ -37,7 +37,6 @@ export const STRUCTURE_UNDER = 0.05;
 export const LIFT_STEP = 0.05;
 /** Snap catches a datum this close to a whole level on the level (m): a new map's flat ground is 0.15 m under Ground. */
 export const LEVEL_CATCH = 0.16;
-const LEVEL = SET_PIECE_GRID.levelHeight;
 
 type Placed = Pick<SetPiecePlacement, 'x' | 'y' | 'z' | 'rotation' | 'mirror' | 'bay' | 'lift'>;
 type Built = Pick<SetPieceDefinition, 'footprint'> & { building: NonNullable<SetPieceDefinition['building']> };
@@ -131,7 +130,9 @@ export function snapHeight(t: TerrainData, p: Placed, def: Built, at: 'average' 
   const datum = at === 'lowest' ? low : sum / n;
   // A datum just off a whole level is caught on it: a new map's flat ground lies 0.15 m under Ground (its floors stand
   // on it), and a copy Snapped there belongs on Ground, level with the buildings drawn there (its Fit pad closes the gap).
-  const level = Math.round(datum / LEVEL) * LEVEL;
+  // (SET_PIECE_GRID read here, not at load: setPieces.ts and this module import each other.)
+  const L = SET_PIECE_GRID.levelHeight;
+  const level = Math.round(datum / L) * L;
   return { datum: Math.abs(datum - level) <= LEVEL_CATCH ? level + 0 : datum, low, high };
 }
 
@@ -219,13 +220,6 @@ function cachedPad(t: TerrainData, p: SetPiecePlacement, def: SetPieceDefinition
   padCache.set(p, { def, t, pad });
   return pad;
 }
-
-/** The cuts structures add to a map as played, by its tile list (groundBore.ts mapGroundBores reads them). */
-const cutsByTiles = new WeakMap<readonly TilePlacement[], readonly GroundCut[]>();
-export function rememberStructureCuts(tiles: readonly TilePlacement[], cuts: readonly GroundCut[]): void {
-  if (cuts.length) cutsByTiles.set(tiles, cuts);
-}
-export const structureCuts = (tiles: readonly TilePlacement[]): readonly GroundCut[] | undefined => cutsByTiles.get(tiles);
 
 /** The last ground worked out, by the ground as made: the same terrain object while no pad changed (MapMaker keeps its ground mesh). */
 const shapedCache = new WeakMap<TerrainData, { key: string; terrain: TerrainData; cuts: GroundCut[] }>();
