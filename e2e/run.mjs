@@ -3948,16 +3948,30 @@ async function editorstructureFlow(browser) {
       return (ed.doc.setPieces ?? []).map((p) => ({ id: p.id, piece: p.piece, x: p.x, y: p.y, z: p.z, lift: p.lift ?? 0, datum: p.z * 4 + (p.lift ?? 0), rotation: p.rotation, seat: p.seat ?? null, ground: p.ground ?? null }));
     });
   const def = (id) => page.evaluate((id) => JSON.parse(JSON.stringify(window.__editor.doc.setPieceDefs?.find((d) => d.id === id) ?? null)), id);
+  // The pointer moved to a point (world, and its screen position `q`), and held until MapMaker's hover is there: right
+  // after the map is drawn again (the designer opened, Back to map) a slow runner can take the move before the new
+  // meshes are drawn, and the press then goes where the pointer was (a bay short, or no drag at all). A pixel's nudge
+  // makes it pick again.
+  const pointAt = async (p, q) => {
+    for (let i = 0; i < 12; i++) {
+      await page.mouse.move(q.x + (i % 2), q.y);
+      await settle();
+      const near = await page.evaluate(([x, z]) => {
+        const h = window.__editor.hoverPoint;
+        return !!h && Math.abs(h.x - x) < 2.1 && Math.abs(h.z - z) < 2.1;
+      }, [p[0], p[2]]);
+      if (near) return;
+    }
+  };
   const drag = async (from, to, label) => {
     const a = await at(...from);
     const b = await at(...to);
-    await page.mouse.move(a.x, a.y);
-    await settle();
+    await pointAt(from, a);
     const r0 = await rev();
     await page.mouse.down();
     await page.mouse.move((a.x + b.x) / 2, (a.y + b.y) / 2, { steps: 4 });
     await page.mouse.move(b.x, b.y, { steps: 4 });
-    await settle();
+    await pointAt(to, b);
     const card = await status();
     await page.mouse.up();
     const ok = await changed(r0);
@@ -4108,8 +4122,7 @@ async function editorstructureFlow(browser) {
   await settle();
   const placeAt = async (x, z, label) => {
     const q = await at(x, x * 0.25, z);
-    await page.mouse.move(q.x, q.y);
-    await settle();
+    await pointAt([x, x * 0.25, z], q);
     const card = await status();
     const r0 = await rev();
     await page.mouse.click(q.x, q.y);
@@ -4223,8 +4236,7 @@ async function editorstructureFlow(browser) {
   const storey = (sc, z) => sc.storeys.find((x) => x.z === z);
   const click = async (p, label) => {
     const q = await at(...p);
-    await page.mouse.move(q.x, q.y);
-    await settle();
+    await pointAt(p, q);
     const card = await status();
     const r0 = await rev();
     await page.mouse.click(q.x, q.y);
