@@ -79,6 +79,7 @@ Everything else keeps its place below these.
 (`branch · green sha · run`; the next train takes them all in this order)
 
 - `wip/structure-designer-spec` (docs only): the Structure Designer spec and mock (QUEUE plan item 1.5); no check run needed.
+- `wip/structure-designer-a` · 25fb0b7aa · [47543355313](https://github.com/Dsoto1/splitters/actions/runs/47543355313): MapMaker 1.5 part A, structures' data and placing (map format v61); green on attempt 2 (perf (mass), a listed flake, re-run once).
 
 (Landed today and earlier: see "Done (last week)".)
 
