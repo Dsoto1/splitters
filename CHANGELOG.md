@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- **Your shadow in first person, always:** with Arms only, a shield on your arm, a hat or cape that would fill the view, or seated in a vehicle, your body still casts its shadow on the ground (it was hidden and cast none); Full body is unchanged.
 - **MapMaker joins what touches:** a room, floor or preset drawn against other buildings, or over one, makes one building with one wall between rooms (an opening there goes through that one wall); maps whose buildings already touch show one wall there too.
 - **Openings inside a room build their wall:** click a door or window on an edge between two bays with no wall, and the wall comes with it in one step.
 - **Shields on your arm face forward in first person:** the Gladiator, Riot, Zulu and Space Shields no longer look turned in toward the middle of the screen; each faces out ahead as if strapped to your forearm, sitting a little further out and lower so your view stays clear.

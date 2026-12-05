@@ -15774,9 +15774,35 @@ async function firstpersonFlow(browser) {
   }, mode);
   await setFp('arms');
   const armsOnly = await page.waitForFunction(() => !window.__cs.view.hasFirstPersonBody() && window.__cs.view.hasFirstPersonArms(), null, { timeout: T(20000) }).then(() => true, () => false);
+  // Low graphics (the flows' default) draw no shadows: your hidden body stays out of the scene, as before.
+  const low = await page.evaluate(() => window.__cs.view.selfShadow());
+  check(!!low && !low.on && !low.enabled, `Arms only on Low: your hidden body is out of the scene, no shadow to cast (${JSON.stringify(low)})`);
   await setFp('body');
   const bodyAgain = await page.waitForFunction(() => window.__cs.view.hasFirstPersonBody(), null, { timeout: T(20000) }).then(() => true, () => false);
   check(armsOnly && bodyAgain, `First person: Arms only and back to Full body apply in the match (${armsOnly}, ${bodyAgain})`);
+  // Medium (shadows): Arms only, your hidden body still casts its shadow, drawn into the shadow map only (docs/LOOK.md,
+  // "Your shadow in first person"); back on Full body it is drawn as before.
+  await page.evaluate(() => {
+    localStorage.setItem('tiletrigger.graphics', 'medium');
+    localStorage.setItem('tiletrigger.firstPerson', 'arms');
+  });
+  await page.goto(`${CLIENT}/?offline`);
+  await page.waitForFunction(() => window.__cs?.local?.inventory?.size > 0 && window.__cs.phase() !== 'waiting' && window.__cs.phase() !== 'countdown', null, { timeout: T(60000) });
+  const shadowed = await page
+    .waitForFunction(() => {
+      const s = window.__cs.view.selfShadow();
+      return s && s.on && s.enabled && s.meshes > 0 && s.masked === s.meshes && s.posed ? s : null;
+    }, null, { timeout: T(20000) })
+    .then((h) => h.jsonValue(), async () => ({ failed: await page.evaluate(() => window.__cs.view.selfShadow()) }));
+  check(!shadowed.failed, `Arms only: your hidden body casts its shadow, posed, every mesh of it shadow-only (${JSON.stringify(shadowed)})`);
+  await setFp('body');
+  const bodyMasks = await page
+    .waitForFunction(() => {
+      const s = window.__cs.view.hasFirstPersonBody() && window.__cs.view.selfShadow();
+      return s && !s.on && s.masked === 0 ? s : null;
+    }, null, { timeout: T(20000) })
+    .then((h) => h.jsonValue(), async () => ({ failed: await page.evaluate(() => window.__cs.view.selfShadow()) }));
+  check(!bodyMasks.failed, `Full body: your body drawn as before, none of it shadow-only (${JSON.stringify(bodyMasks)})`);
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
   await page.context().close();
 }

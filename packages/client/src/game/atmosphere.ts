@@ -514,6 +514,11 @@ export class Atmosphere {
   }
 
   /** The shadows' light direction now (tests and the perf probe): the held one, else the light's. */
+  /** Whether the world casts shadows (not on Low). */
+  get castsShadows(): boolean {
+    return !!this.shadows;
+  }
+
   get shadowLight(): Vector3 {
     return this.shadowDir ?? this.sun.direction;
   }

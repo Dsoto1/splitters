@@ -143,6 +143,7 @@ import { RAGDOLL_BUDGET, fitBudget, screenShare, tierFor, type RagdollTier } fro
 import { Atmosphere, SMALL_CASTER_REACH } from './atmosphere.ts';
 import { PropBatches, joinsPropBatch, propLoadOrder } from './propBatches.ts';
 import { castSmall } from './shadowFlags.ts';
+import { shadowOnly, shadowOnlyEnd, wantsShadowSelf } from './shadowSelf.ts';
 import { ImpactVisuals } from './impactVisuals.ts';
 import { ThrowArc } from './throwArc.ts';
 import { createStarFlash, kickFlash } from './muzzleVisuals.ts';
@@ -399,6 +400,8 @@ interface Avatar {
   culled?: boolean;
   /** Your own body while you look through your own eyes: kept loaded, not drawn. */
   hiddenSelf?: boolean;
+  /** Your own hidden body drawn into the shadow map only, animated (shadowSelf.ts; showShadowSelf). */
+  shadowSelf?: boolean;
   /** Its hit shapes drawn over it (the Show hitboxes dev setting). */
   hitbox?: BodyHitbox;
   /** The pose check (poseCheck.ts): its body was taken from the body pool; when it was last seen spawn; alive then. */
@@ -3244,20 +3247,29 @@ export class GameView {
         if (!a) this.avatars.set(p.slot, (a = this.createAvatar(p.slot, want, key)));
         a.hiddenSelf = true;
         a.wasAlive = true;
-        a.last = undefined;
-        a.vel = { x: 0, z: 0 };
         // Full-body first person (from your own eyes; in a vehicle its view keeps the arms): your own character,
         // seen from its eyes, holding the gun.
         // (A character whose hat or cape would fill the view from its own eyes keeps the arms: its look's whole.body.)
         // (And while a shield is worn on the left arm: the shield arm is drawn with the arms.)
         const bodyOk = (!want.look || getLook(want.look).whole?.body !== false) && !this.shieldWorn;
         if (this.fpMode === 'body' && bodyOk && this.firstPersonEye && !seated.has(p.slot) && a.anim instanceof CharacterAnimator) {
+          this.endShadowSelf(a);
+          a.last = undefined;
+          a.vel = { x: 0, z: 0 };
           this.showFpBody(a, p, now);
           continue;
         }
         if (this.fpBody) this.dropFpBody();
         // Arms only, or before your character has loaded.
         if (this.fpMode === 'arms' || !bodyOk || !this.firstPersonEye || seated.has(p.slot)) this.buildFpArms();
+        // Not drawn, but its shadow is: your body in the shadow map only, moving with you (shadowSelf.ts).
+        if (wantsShadowSelf({ shadows: this.atmosphere.castsShadows, switchOn: perfOn('selfshadow') })) {
+          this.showShadowSelf(a, p, now, seated.has(p.slot), sitting.get(p.slot));
+          continue;
+        }
+        this.endShadowSelf(a);
+        a.last = undefined;
+        a.vel = { x: 0, z: 0 };
         a.root.setEnabled(false);
         a.root.position.set(p.x, p.y, p.z);
         a.root.rotation.y = p.yaw;
@@ -3304,6 +3316,7 @@ export class GameView {
       if (a.hiddenSelf) {
         // Back to third person: draw it again (it was kept loaded while hidden).
         if (this.fpBody?.a === a) this.dropFpBody();
+        this.endShadowSelf(a);
         a.hiddenSelf = false;
         a.root.setEnabled(!a.culled);
         if (a.anim instanceof CharacterAnimator) {
@@ -3836,6 +3849,14 @@ export class GameView {
     return { local, remote, creatures };
   }
 
+  /** Your hidden body's shadow (for tests): drawn into the shadow map only, and how many of its meshes are masked from the camera. */
+  selfShadow(): { on: boolean; enabled: boolean; meshes: number; masked: number; posed: boolean } | null {
+    const a = [...this.avatars.values()].find((x) => x.hiddenSelf);
+    if (!a) return null;
+    const meshes = a.root.getChildMeshes(false).filter((m) => m.isEnabled() && m.getTotalVertices() > 0);
+    return { on: !!a.shadowSelf, enabled: a.root.isEnabled(), meshes: meshes.length, masked: meshes.filter((m) => m.layerMask === 0).length, posed: a.anim instanceof CharacterAnimator ? a.anim.posed : false };
+  }
+
   /** Whether your own first-person arms (or full body) have loaded and hold the gun (for tests). */
   hasFirstPersonArms(): boolean {
     return !!this.fpArms?.anim || !!this.fpBody;
@@ -3894,6 +3915,67 @@ export class GameView {
       stance: p.stance ?? 0,
       sprinting: !!p.sprinting,
     });
+  }
+
+  /**
+   * Your hidden body's shadow (Arms only, a shield worn, a hat or cape that fills the view, seated; docs/LOOK.md, "Your
+   * shadow in first person"), each frame: the body stays in the scene where prediction has you, animated as anyone's
+   * (walking, crouching, jumping, seated in its seat, the gun and the shield in its hands), every mesh of it drawn into
+   * the shadow map only (shadowOnly: no camera draws it). Full body's head ball does the same for its head.
+   */
+  private showShadowSelf(a: Avatar, p: RemotePose, now: number, seated: boolean, sit: { yaw: number; legDrop: number; straddle?: number } | undefined): void {
+    const anim = a.anim;
+    const first = !a.shadowSelf;
+    a.shadowSelf = true;
+    a.root.setEnabled(true);
+    if (anim instanceof CharacterAnimator) {
+      anim.setDormant(false);
+      if (first) anim.settleSeat(!!sit);
+    }
+    const dt = a.last ? Math.min(0.1, Math.max(0, (now - a.last.t) / 1000)) : 0;
+    if (a.last && dt > 0) {
+      const k = Math.min(1, dt * 12);
+      a.vel.x += ((p.x - a.last.x) / dt - a.vel.x) * k;
+      a.vel.z += ((p.z - a.last.z) / dt - a.vel.z) * k;
+      if (Math.hypot(p.x - a.last.x, p.z - a.last.z) > 4) a.vel = { x: 0, z: 0 };
+    }
+    if (first) a.vel = { x: 0, z: 0 };
+    a.last = { x: p.x, y: p.y, z: p.z, t: now };
+    a.root.position.set(p.x, p.y, p.z);
+    a.root.rotation.set(0, sit ? seatDrawnYaw(p.yaw, sit.yaw) : p.yaw, 0);
+    a.placeholder.setEnabled(!anim);
+    if (anim) {
+      const speed = seated ? 0 : Math.hypot(a.vel.x, a.vel.z);
+      if (anim instanceof CharacterAnimator) anim.stepAt(now);
+      anim.update(dt, {
+        speed,
+        moveAngle: speed > 0.3 ? angleDelta(p.yaw, Math.atan2(a.vel.x, a.vel.z)) : 0,
+        airborne: !p.grounded && !seated,
+        alive: true,
+        pitch: p.pitch,
+        celebrate: false,
+        stance: p.stance ?? 0,
+        sprinting: !!p.sprinting,
+        ...(p.sliding ? { sliding: true } : {}),
+        ...(p.lean ? { lean: p.lean } : {}),
+        ...(sit ? { seated: true, legDrop: sit.legDrop, straddle: sit.straddle ?? 0, seatFacing: angleDelta(seatDrawnYaw(p.yaw, sit.yaw), sit.yaw) } : {}),
+      });
+    }
+    if (p.weapon !== a.weaponSlot) this.setAvatarWeapon(a, p.weapon);
+    this.setAvatarShield(a, p);
+    if (a.shieldCode && anim instanceof CharacterAnimator) {
+      a.shieldRaise = ease(a.shieldRaise ?? 0, p.shieldUp ? 1 : 0, dt, SHIELD_RAISE_RATE, SHIELD_LOWER_RATE);
+      anim.shieldPose(easeUp(a.shieldRaise));
+    }
+    // Every frame: a gun or shield that has just come into its hands is masked before it is ever drawn.
+    shadowOnly(a.root);
+  }
+
+  /** Your hidden body leaves the shadow map (full body, third person, no shadows): its meshes back on their masks. */
+  private endShadowSelf(a: Avatar): void {
+    if (!a.shadowSelf) return;
+    a.shadowSelf = false;
+    shadowOnlyEnd(a.root);
   }
 
   /** Leave full-body first person: the head comes back and the body is hidden or drawn as anyone's. */
