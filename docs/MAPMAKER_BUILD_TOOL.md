@@ -22,7 +22,7 @@ building, a linked copy turned 180°, a window on one copy (All copies / Only th
 | Buildings saved in the map (format v60) as set pieces made of parts | **1** | yes |
 | Corner joins, ceilings, the roof from the footprint, stairwell openings, supports | 2 (phase 1 draws plain corners, a flat roof and open stairwells) | yes (as phase 2 will look) |
 | Styles for a whole building, a storey, a part | 3 (phase 1 offers the map's theme and the set-piece looks already shipped) | yes |
-| Save building, place a linked copy, Make unique, per-copy changes | 4 (phase 1: Save as set piece already works on a building, unlinked) | yes |
+| Save building, place a linked copy, Make unique, per-copy changes | 4 (phase 1: Save as set piece already works on a building, unlinked; step 1.5 part A places linked copies from My structures, Snap or Free, with Fit / Cut / Leave ground, and edits them in place: map format v61, docs/STRUCTURE_DESIGNER.md section 14) | yes |
 | Ground: Fit ground and Dig basement in Build; brushes stay in Environment | 2 (dig) and 5 (brushes) | yes |
 
 The data format is settled in phase 1 so that phases 2–4 add rules, never a second way of storing a building.
@@ -135,6 +135,8 @@ an offset to `SetPiecePlacement`; nothing new at the top level:
   `.setpiece.json`, as today. The owner's Export for content/setpieces/ ships one.
 - `migrate.ts` gets an identity step to v60 (old maps have no `building`); a reader that only knows `parts` still plays
   a v60 map, because `footprint`, `ports` and `parts` are always written.
+- (v61, step 1.5 part A) a copy also stores `lift`, `seat` and `ground`, a building `things`, `rev` and `thumb`
+  (docs/STRUCTURE_DESIGNER.md sections 7 and 14); an edit to a copy now changes every copy (no `local.building_N` split-off).
 - Derived per building, never per map: an edit re-derives one building (the **100 ms per edit on St. Jasper's** gate)
   and its expansion; Test still starts within 5 s on a big map.
 

@@ -472,7 +472,7 @@ describe('format v60', () => {
     const { doc: out, fromVersion } = migrateMapDocument(doc);
     expect(fromVersion).toBe(59);
     expect(out.formatVersion).toBe(MAP_FORMAT_VERSION);
-    expect(MAP_FORMAT_VERSION).toBe(60);
+    expect(MAP_FORMAT_VERSION).toBeGreaterThanOrEqual(60);
     expect({ ...out, formatVersion: 59 }).toEqual(doc);
   });
   it('a reader that knows only parts plays a building: the expansion of its parts, the `building` choices ignored', () => {

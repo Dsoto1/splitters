@@ -75,6 +75,12 @@ describe('your set pieces as files', () => {
     expect(back.defs.map((d) => [d.id, d.family])).toEqual([['local.gate_house', 'gates']]);
   });
 
+  it("the owner's export keeps a building's own data (a structure stays a structure when shipped)", () => {
+    const building = { roof: 'flat' as const, storeys: [{ z: 0, bays: ['0,0', '1,0'] }], rev: 2 };
+    const shipped = officialSetPiece({ ...saved(), building });
+    expect(shipped.building).toEqual(building);
+  });
+
   it('a list of pieces; untrusted data is checked and what is wrong is named', async () => {
     const def = saved();
     const r = await importSetPieceFile(file([def, { ...def, id: 'local.Bad Name' }, { nonsense: true }]));

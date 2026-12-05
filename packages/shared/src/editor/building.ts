@@ -502,6 +502,9 @@ export function deriveBuilding(b: BuildingData, leave?: ReadonlyMap<number, Read
     // Stairs from this storey.
     for (const s of st.stairs ?? []) parts.push(...stairParts(s, y0));
   }
+  // (v61) Its props and lights (docs/STRUCTURE_DESIGNER.md section 7): already in the parts' frame, y from the datum;
+  // appended after the derived parts, so every copy has them and a parts-only reader plays them.
+  for (const t of b.things ?? []) parts.push(structuredClone(t) as SetPiecePart);
   const cells = new Map<string, [number, number]>();
   for (const st of b.storeys) for (const k of st.bays) {
     const [x, y] = parseBay(k);
