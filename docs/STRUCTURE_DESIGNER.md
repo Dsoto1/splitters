@@ -376,4 +376,6 @@ appended to the parts by `deriveBuilding`), so a reader that knows only parts pl
 `packages/client/test/setPieceLibrary.test.ts` (the owner's export), the `editorstructure` e2e flow (pictures with
 E2E_SHOTS, `editorstructure-*`), and `pnpm perf:mapmaker`'s structure rows: an edit to a structure with 10 linked
 copies (gate 600 ms on CI), the placing ghost's move (reported, target 16 ms) and the ground step for 30 Fit copies
-(gate 40 ms on CI). PERF_NUMBERS
+(gate 40 ms on CI). On this dev box (2026-12-05, St. Jasper's, runner baseline ×1.30): a structure edit with 10
+copies redrawn in 162 ms (the median of 5; target 300), the ghost 0.4 ms a move, the ground step for 30 Fit copies
+3 ms, Test ready in 5.1 s with the 10 copies on the map; the unit gate (30 copies on a hill) about 5 ms.
