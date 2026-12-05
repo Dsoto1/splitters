@@ -87,7 +87,7 @@ function shots(mode: number, ticks: number, press: (t: number, a: Combatant) => 
  * (pressing whenever the gun is ready), `counter` share of the recoil pulled back down each input (0: none). Null: no
  * kill in 3 s.
  */
-function ttk(mode: number, dist: number, aimY = 1.25, counter = 0): number | null {
+function ttk(mode: number, dist: number, aimY = 1.25, counter = 0, from = 0): number | null {
   const { match, a, b } = duel(dist);
   const look = lookAngles(eye(a.move.pos), { x: dist, y: aimY, z: 0 });
   let first: number | null = null;
@@ -95,7 +95,7 @@ function ttk(mode: number, dist: number, aimY = 1.25, counter = 0): number | nul
   for (let t = 0; t < 180 && kill === null; t++) {
     const press = a.fireCooldown <= 1 && a.burstLeft === 0;
     const rc: [number, number] | undefined = counter ? [a.gun.rp * counter, a.gun.ry * counter] : undefined;
-    match.queueInputs(a.slot, [{ seq: t + 1, forward: 0, right: 0, buttons: press ? BUTTON_FIRE : 0, ...look, fireMode: mode, ...(rc ? { rc } : {}) }]);
+    match.queueInputs(a.slot, [{ seq: from + t + 1, forward: 0, right: 0, buttons: press ? BUTTON_FIRE : 0, ...look, fireMode: mode, ...(rc ? { rc } : {}) }]);
     match.queueInputs(b.slot, [{ seq: t + 1, forward: 0, right: 0, buttons: 0, yaw: 0, pitch: 0 }]);
     const ev: GameEvent[] = match.step();
     if (first === null && ev.some((e) => e.e === 'shot' && e.s === a.slot)) first = t;
@@ -103,6 +103,16 @@ function ttk(mode: number, dist: number, aimY = 1.25, counter = 0): number | nul
   }
   match.destroy();
   return kill === null || first === null ? null : Math.round(((kill - first) * 1000) / 60);
+}
+
+/**
+ * The median time to kill over 15 runs, each from another input number (a person's rounds are rolled from the input
+ * that fired them, sim/gunplay.ts shotRoll; null, no kill, counts as the slowest).
+ */
+function ttkMedian(mode: number, dist: number, aimY = 1.25): number | null {
+  const runs = Array.from({ length: 15 }, (_, k) => ttk(mode, dist, aimY, 0, k * 1000)).map((x) => x ?? Infinity).sort((p, q) => p - q);
+  const m = runs[7]!;
+  return m === Infinity ? null : m;
 }
 
 describe('fire modes (spec §36)', () => {
@@ -172,20 +182,24 @@ describe('fire modes (spec §36)', () => {
     expect(ttk(BURST, 10, 1.62, 1)).toBe(83);
   });
 
-  it('the burst kicks off target: two heads in one burst only up close, and past 35 m it misses where Single kills', () => {
-    // No recoil control at all (the burst's rounds come 83 ms apart: too quick to pull against).
-    const chest = [10, 20, 30, 40].map((d) => ({ d, single: ttk(SINGLE, d, 1.2), burst: ttk(BURST, d, 1.2) }));
-    const head = [10, 20, 30].map((d) => ({ d, single: ttk(SINGLE, d, 1.6), burst: ttk(BURST, d, 1.6) }));
-    // (Measured 2026-11-16: chest 10 m 600/550, 20 m 400/167, 30 m 417/567, 40 m 2833/none; head 10 m 200/83, 20 m 200/550, 30 m 217/567.
-    // 2026-11-17, arms their own zone at 0.9x: uncontrolled, the climb puts rounds on the forearms held in front of the chest, 22.5
-    // each, so a fifth round: chest 10 m 800/633, 20 m 400/167, 30 m 2817/733, 40 m 2833/none; heads unchanged. With the recoil
-    // pulled down (the test above) it is still 600/550.)
-    expect(chest[0]).toEqual({ d: 10, single: 800, burst: 633 });
+  it('the burst kicks off target: two heads in one burst only up close, and by 30 m Single is the quicker head kill', () => {
+    // No recoil control at all (the burst's rounds come 83 ms apart: too quick to pull against). Medians over 15 runs:
+    // a person's rounds are rolled from the input that fired them (sim/gunplay.ts shotRoll, 2026-12-05), so one run is
+    // one roll. (Before, every run drew the same rolls from the match's seed, and the measures here were that one roll's:
+    // chest 10 m 800/633, 20 m 400/167, 30 m 2817/733, 40 m 2833/none; head 10 m 200/83, 20 m 200/550, 30 m 217/567.
+    // Medians 2026-12-05: chest 10 m 600/633, 20 m 400/633, 30 m 817/567, 40 m 2033/1300; head 10 m 200/83, 20 m 200/167,
+    // 30 m 217/567. Past 35 m the burst no longer misses where Single kills, nor is a 20 m head pair Single's: those were
+    // the one roll's.)
+    const chest = [10, 40].map((d) => ({ d, single: ttkMedian(SINGLE, d, 1.2), burst: ttkMedian(BURST, d, 1.2) }));
+    const head = [10, 30].map((d) => ({ d, single: ttkMedian(SINGLE, d, 1.6), burst: ttkMedian(BURST, d, 1.6) }));
+    expect(chest[0]).toEqual({ d: 10, single: 600, burst: 633 });
     expect(head[0]!.burst).toBe(83);
-    // The second round's sideways kick takes it off a head 20 m away.
+    expect(head[0]!.burst!).toBeLessThan(head[0]!.single!);
+    // The second round's kick takes it off a head 30 m away.
     expect(head[1]!.burst!).toBeGreaterThan(head[1]!.single!);
-    expect(chest[3]!.single).not.toBeNull();
-    expect(chest[3]!.burst === null || chest[3]!.burst > chest[3]!.single!).toBe(true);
+    // Far off both still get there, slowly.
+    expect(chest[1]!.single).not.toBeNull();
+    expect(chest[1]!.burst).not.toBeNull();
   });
 
   it('client prediction reproduces the host in both modes, switches included, input for input', () => {
