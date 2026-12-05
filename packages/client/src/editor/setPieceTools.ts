@@ -48,6 +48,26 @@ import {
   setPiecePortStates,
   updateSetPieceCommand,
   withMapLooks,
+  DEFAULT_GROUND,
+  DEFAULT_SEAT,
+  GROUND_LABELS,
+  bakeGroundCommand,
+  copyRowText,
+  groundCommand,
+  isStructureCopy,
+  placeStructureCommand,
+  rotateXZ,
+  seatCommand,
+  seatLabel,
+  snapHeight,
+  structureCopyRows,
+  structureDatum,
+  structureIssues,
+  structurePlacement,
+  piecesFor,
+  parseBay,
+  type StructureGround,
+  type StructureSeat,
   type DoorStyle,
   type EditCommand,
   type GlassKind,
@@ -92,6 +112,13 @@ export class SetPieceTools {
   myPiecesRev = 0;
   /** The look the set piece tool places in (a role pack id; '' the map theme's). */
   pieceLook = '';
+
+  /** How a structure is placed (docs/STRUCTURE_DESIGNER.md section 4): Snap · average (default) or lowest, or Free at `freeDatum`. */
+  structSeat: StructureSeat = DEFAULT_SEAT;
+  /** How the ground meets a structure placed: Fit (default), Cut or Leave. */
+  structGround: StructureGround = DEFAULT_GROUND;
+  /** Free: the datum's height (m). */
+  freeDatum = 0;
 
   /** The pieces MapMaker can place: the shipped ones and the player's own (their library), with the role packs. */
   placeLibCache: { rev: number; lib: SetPieceLibrary } | null = null;
@@ -196,6 +223,7 @@ export class SetPieceTools {
   placeSetPiece(piece: string, x: number, y: number, z: number): void {
     const def = this.app.pieceDef(piece);
     if (!def) return this.app.toast(`Unknown set piece ${piece}`, true);
+    if (isBuilding(def)) return this.placeStructure(def);
     const look = this.lookFor();
     const r = placeSetPieceCommand(this.app.doc, piece, x, y, z, this.app.rotation, { mirror: this.app.pieceMirror, ...(look ? { pack: look } : {}), library: this.app.placeLib });
     if ('error' in r) return this.app.toast(`Can't place ${def.displayName}: ${r.error}`, true);
@@ -211,6 +239,68 @@ export class SetPieceTools {
     if (this.app.run(`Place ${def.displayName}`, commands.length > 1 ? { kind: 'batch', commands } : r.command)) {
       this.app.setSelection({ tiles: [], entities: [], setPieces: [r.placement.id] });
       if (inMap && defCmd) this.app.toast(`Placed ${def.displayName}; this map's copy of it now matches your library's`);
+    }
+  }
+
+  /**
+   * Where a structure would go under the pointer (docs/STRUCTURE_DESIGNER.md section 4): its ground storey's middle
+   * under it, on the 4 m bay grid, turned (R), seated by the placing choice (Snap from the ground as made, or Free).
+   */
+  structureHere(def: SetPieceDefinition & { building: BuildingData }): SetPiecePlacement | null {
+    const cell = this.app.hoverCell;
+    if (!cell) return null;
+    const cs = this.app.doc.classicStructure.cellSize;
+    const B = cs / 2;
+    const pt = this.app.hoverPoint ?? { x: cell[0] * cs, z: cell[1] * cs };
+    const ground = def.building.storeys.find((s) => s.z === 0 && s.bays.length) ?? def.building.storeys.find((s) => s.bays.length)!;
+    const bays = ground.bays.map(parseBay);
+    const cx = ((Math.min(...bays.map((b) => b[0])) - 1) * B + Math.max(...bays.map((b) => b[0])) * B) / 2;
+    const cz = ((Math.min(...bays.map((b) => b[1])) - 1) * B + Math.max(...bays.map((b) => b[1])) * B) / 2;
+    const [rx, rz] = rotateXZ(cx, cz, this.app.rotation);
+    const nx = Math.round((pt.x - rx) / B);
+    const nz = Math.round((pt.z - rz) / B);
+    const x = Math.floor(nx / 2);
+    const y = Math.floor(nz / 2);
+    const look = this.lookFor();
+    return structurePlacement(this.app.doc, def, { x, y, bay: [nx - 2 * x, nz - 2 * y], rotation: this.app.rotation, seat: this.structSeat, ground: this.structGround, datum: this.structSeat.mode === 'free' ? this.freeDatum : this.app.level * 4, ...(look ? { pack: look } : {}) }, 'ghost_piece');
+  }
+
+  /** The placing card's line: "Snap · average · ground level 7.40 m (ground here 5.9–8.8 m) · Ground: Fit". */
+  structureCard(def: SetPieceDefinition & { building: BuildingData }, p: SetPiecePlacement): string {
+    const t = this.app.doc.terrain;
+    const h = t ? snapHeight(t, p, def, 'average') : null;
+    const here = h ? ` (ground here ${h.low.toFixed(1)}–${h.high.toFixed(1)} m)` : '';
+    return `${seatLabel(p.seat)} · ground level ${structureDatum(p).toFixed(2)} m${here} · Ground: ${GROUND_LABELS[p.ground ?? 'none']}`;
+  }
+
+  /** PgUp/PgDn while placing a structure Free: its height ±4 m. False when not placing one Free. */
+  freeStep(by: number): boolean {
+    const t = this.app.tool;
+    const def = t.kind === 'setpiece' ? this.app.pieceDef(t.piece) : undefined;
+    if (!def || !isBuilding(def) || this.structSeat.mode !== 'free') return false;
+    this.freeDatum = Math.round((this.freeDatum + by) * 100) / 100;
+    this.renderPieceInfo();
+    this.app.hover.updateHover();
+    return true;
+  }
+
+  /** Place a linked copy of a structure where the ghost is (keep clicking for more; Esc stops): one undo step, its definition into the map with it. */
+  placeStructure(def: SetPieceDefinition & { building: BuildingData }): void {
+    const at = this.structureHere(def);
+    if (!at) return;
+    const { id: _ghost, ...where } = at;
+    void _ghost;
+    const r = placeStructureCommand(this.app.doc, def, { x: where.x, y: where.y, bay: where.bay, rotation: where.rotation, seat: this.structSeat, ground: this.structGround, datum: structureDatum(at), ...(where.pack ? { pack: where.pack } : {}) }, this.app.placeLib);
+    if ('error' in r) return this.app.toast(`Can't place ${def.displayName}: ${r.error}`, true);
+    const own = this.myPieces.get(def.id);
+    const inMap = this.app.doc.setPieceDefs?.find((d) => d.id === def.id);
+    // A structure from your library goes into the map with it (the map plays anywhere); the map's own copy stays as it is (question 4a).
+    const defCmd = own && !inMap ? addSetPieceDefCommand(this.app.doc, own) : null;
+    if (defCmd && 'error' in defCmd) return this.app.toast(defCmd.error, true);
+    const n = (this.app.doc.setPieces ?? []).filter((p) => p.piece === def.id).length + 1;
+    if (this.app.run(`Place ${def.displayName}`, defCmd ? { kind: 'batch', commands: [defCmd, r.command] } : r.command)) {
+      this.app.setSelection({ tiles: [], entities: [], setPieces: [r.placement.id] });
+      this.app.toast(`Placed ${def.displayName} (copy ${n}, linked) · ${seatLabel(r.placement.seat)} at ${structureDatum(r.placement).toFixed(2)} m · Ground: ${GROUND_LABELS[r.placement.ground ?? 'none']}`);
     }
   }
 
@@ -239,6 +329,7 @@ export class SetPieceTools {
       this.app.view.setPieceGhost(this.app.doc, null, () => ({ tiles: [], entities: [] }), null, true, null);
       return;
     }
+    if (isBuilding(def)) return this.updateStructureGhost(def);
     const look = this.lookFor();
     const placement: SetPiecePlacement = { id: 'ghost_piece', piece: t.piece, x: cell[0], y: cell[1], z: this.app.level, rotation: this.app.rotation, mirror: this.app.pieceMirror, ...(look ? { pack: look } : {}) };
     const check = checkSetPiecePlacement(this.app.doc, [placement], [], coreCatalog, this.app.placeLib);
@@ -254,6 +345,34 @@ export class SetPieceTools {
     this.app.view.setPieceGhost(this.app.doc, key, () => setPieceParts(atOrigin, def, theme, this.pickLib), [cell[0], cell[1], this.app.level], check.ok, {
       cells: setPieceFootprint(placement, def),
       ports: ports.map((s) => ({ x: s.x, y: s.y, z: s.z, side: s.side, kind: s.kind, closed: s.closed, blocked: !!s.blockedBy })),
+    });
+  }
+
+  /**
+   * A structure's ghost (section 4): the whole structure see-through, its ground storey's middle under the pointer,
+   * standing where it would land (Snap's height from the corners only: no terrain work per move), with its height card.
+   * Built once per structure, turn and look, and moved (its bay offset and lift too) with the pointer.
+   */
+  updateStructureGhost(def: SetPieceDefinition & { building: BuildingData }): void {
+    const placement = this.structureHere(def);
+    if (!placement) {
+      this.app.pieceHover = null;
+      this.app.view.setPieceGhost(this.app.doc, null, () => ({ tiles: [], entities: [] }), null, true, null);
+      return;
+    }
+    const check = checkSetPiecePlacement(this.app.doc, [placement], [], coreCatalog, this.app.placeLib);
+    this.app.pieceHover = { def, placement, ok: check.ok, reason: check.ok ? '' : check.reason, short: check.ok ? '' : check.short, blocked: 0, card: this.structureCard(def, placement) };
+    const theme = this.app.doc.classicStructure.theme;
+    const look = placement.pack ?? '';
+    const key = `${def.id}:${this.app.rotation}:${look}:${theme}:${this.myPiecesRev}:${this.myLooksRev}:${JSON.stringify(def.building).length}`;
+    const { bay: _b, lift: _l, ...rest } = placement;
+    void _b;
+    void _l;
+    const atOrigin = { ...rest, x: 0, y: 0, z: 0 };
+    const [ox, oy] = placement.bay ?? [0, 0];
+    this.app.view.setPieceGhost(this.app.doc, key, () => setPieceParts(atOrigin, def, theme, this.pickLib), [placement.x + ox / 2, placement.y + oy / 2, placement.z + (placement.lift ?? 0) / 4], check.ok, {
+      cells: setPieceFootprint(placement, def),
+      ports: [],
     });
   }
 
@@ -278,6 +397,13 @@ export class SetPieceTools {
     info.id = 'ed-sp-info';
     info.className = 'ed-sp-info';
     pane.append(info);
+    // My structures (docs/STRUCTURE_DESIGNER.md section 4): every building this map or your library has, to place
+    // linked copies of (Snap or Free, the ground Fit, Cut or Left). Every building already is a structure (question 8a).
+    this.structGrid = this.app.palette.group(pane, 'setpieces:structures', 'My structures', {
+      open: true,
+      note: "Buildings made with the Build tool (this map's and your saved ones). Pick one and click the map: a linked copy, snapped to the ground (R turns it). Every copy changes together.",
+    });
+    this.structGrid.id = 'ed-structures';
     const families = new Map<string, SetPieceDefinition[]>();
     for (const def of this.app.setPieceLib.pieces.values()) families.set(def.family, [...(families.get(def.family) ?? []), def]);
     const order = [...families].sort(([a], [b]) => setPieceFamilyOrder(a) - setPieceFamilyOrder(b) || (a < b ? -1 : a > b ? 1 : 0));
@@ -344,9 +470,56 @@ export class SetPieceTools {
     this.renderMyPieces(true);
   }
 
+  /** "My structures": the grid and what it was drawn for. */
+  structGrid?: HTMLElement;
+  structKey = '';
+
+  /** My structures: the map's own buildings, then your library's and the shipped ones not in the map; each card says how many copies the map has. */
+  renderStructures(force = false): void {
+    const grid = this.structGrid;
+    if (!grid) return;
+    const seen = new Set<string>();
+    const defs: SetPieceDefinition[] = [];
+    for (const d of [...(this.app.doc.setPieceDefs ?? []), ...this.myPieces.values(), ...this.app.setPieceLib.pieces.values()]) {
+      if (!isBuilding(d) || seen.has(d.id)) continue;
+      seen.add(d.id);
+      defs.push(d);
+    }
+    const counts = new Map<string, number>();
+    for (const p of this.app.doc.setPieces ?? []) counts.set(p.piece, (counts.get(p.piece) ?? 0) + 1);
+    const key = `${this.myPiecesRev}|${defs.map((d) => `${d.id}:${d.displayName}:${counts.get(d.id) ?? 0}:${d.building?.rev ?? 0}`).join(',')}|${this.app.tool.kind === 'setpiece' ? this.app.tool.piece : ''}`;
+    if (!force && key === this.structKey) return;
+    this.structKey = key;
+    grid.replaceChildren();
+    if (!defs.length) {
+      const none = document.createElement('p');
+      none.className = 'ed-note';
+      none.textContent = 'None yet: draw a building with the Build tool (Shift+O), or Save one as a set piece.';
+      grid.append(none);
+    }
+    for (const def of defs) {
+      const b = document.createElement('button');
+      b.className = 'tile-btn sp-btn ed-struct-card';
+      b.dataset.tool = `setpiece:${def.id}`;
+      b.dataset.structure = def.id;
+      const n = counts.get(def.id) ?? 0;
+      const size = buildingSize(def.building!);
+      b.title = `${def.displayName}\n${size.width} × ${size.depth} bays · ${size.storeys} storey${size.storeys === 1 ? '' : 's'}${def.building!.storeys.some((s) => s.z < 0) ? ' · with a basement' : ''}\n${n ? `${n} on this map` : 'not on this map yet'}${def.building!.rev ? ` · rev ${def.building!.rev}` : ''}`;
+      const name = document.createElement('span');
+      name.textContent = def.displayName;
+      const tag = document.createElement('small');
+      tag.textContent = n ? `⛓ ${n} on this map` : 'new';
+      b.append(name, tag);
+      b.classList.toggle('active', this.app.tool.kind === 'setpiece' && this.app.tool.piece === def.id);
+      b.addEventListener('click', () => this.app.setTool({ kind: 'setpiece', piece: def.id }));
+      grid.append(b);
+    }
+  }
+
   /** "My set pieces": your library, then the map's own pieces that aren't in it (they came with the map). */
   renderMyPieces(force = false): void {
     this.renderMyLooks();
+    this.renderStructures(force);
     const grid = this.mineGrid;
     if (!grid) return;
     const inMap = (this.app.doc.setPieceDefs ?? []).filter((d) => !this.myPieces.has(d.id));
@@ -449,6 +622,29 @@ export class SetPieceTools {
     head.querySelector('b')!.textContent = def.displayName;
     head.querySelector('small')!.textContent = `${setPieceFamilyLabel(def.family)} · ${def.category}`;
     el.append(head);
+    if (isBuilding(def)) {
+      // Placing a structure (section 4): Snap or Free, and how the ground meets it; R turns it.
+      el.append(small('Click the map to place a linked copy (keep clicking for more; Esc stops). Every copy changes together.'));
+      this.placeControls(el, 'ed-struct', { seat: this.structSeat, ground: this.structGround, datum: this.freeDatum }, {
+        seat: (seat) => {
+          if (seat.mode === 'free' && this.structSeat.mode !== 'free') {
+            const g = this.app.pieceHover?.placement;
+            this.freeDatum = g ? structureDatum(g) : this.app.level * 4;
+          }
+          this.structSeat = seat;
+          this.renderPieceInfo();
+          this.app.hover.updateHover();
+        },
+        datum: (v) => {
+          this.freeDatum = v;
+          this.app.hover.updateHover();
+        },
+        ground: (g) => {
+          this.structGround = g;
+          this.app.hover.updateHover();
+        },
+      });
+    }
     const look = this.lookFor();
     for (const l of this.pieceLines(def, { rotation: this.app.rotation, mirror: this.app.pieceMirror, ...(look ? { pack: look } : {}) })) el.append(small(l));
     const lookSel = this.lookSelect(def, look, (v) => {
@@ -523,6 +719,126 @@ export class SetPieceTools {
       official.append(family, ship);
       el.append(official);
     }
+  }
+
+  /**
+   * A structure's placing choices (section 4; the same controls while placing and for a selected copy): Placing
+   * (Snap · average, Snap · lowest, Free), Free's height as a number field and a slider (0.25 m steps, Shift for 0.05),
+   * and Ground (Fit, Cut, Leave). Ids `<prefix>-seat`, `-height`, `-slider`, `-ground`.
+   */
+  placeControls(el: HTMLElement, prefix: string, now: { seat: StructureSeat; ground: StructureGround; datum: number }, on: { seat: (s: StructureSeat) => void; datum: (v: number) => void; ground: (g: StructureGround) => void }): void {
+    const seat = document.createElement('select');
+    seat.id = `${prefix}-seat`;
+    const cur = now.seat.mode === 'free' ? 'free' : now.seat.at;
+    seat.append(new Option('Snap · average', 'average', false, cur === 'average'), new Option('Snap · lowest', 'lowest', false, cur === 'lowest'), new Option('Free (a height)', 'free', false, cur === 'free'));
+    seat.title = 'Snap sits its ground level on the terrain under it (the mean of its corners, or the lowest) and follows the terrain when it is edited; Free stays at the height you set';
+    seat.addEventListener('change', () => on.seat(seat.value === 'free' ? { mode: 'free' } : { mode: 'snap', at: seat.value as 'average' | 'lowest' }));
+    el.append(row('Placing', seat));
+    if (now.seat.mode === 'free') {
+      let slider!: HTMLInputElement;
+      const field = numberInput(Math.round(now.datum * 100) / 100, 0.05, (v) => {
+        const r = Math.round(Math.round(v / 0.05) * 5) / 100;
+        slider.value = String(r);
+        on.datum(r);
+      });
+      field.id = `${prefix}-height`;
+      field.title = 'Its ground level (the datum), metres';
+      slider = document.createElement('input');
+      slider.type = 'range';
+      slider.id = `${prefix}-slider`;
+      slider.min = String(Math.floor(now.datum / 4) * 4 - 8);
+      slider.max = String(Math.floor(now.datum / 4) * 4 + 12);
+      slider.step = '0.25';
+      slider.value = String(now.datum);
+      slider.title = '0.25 m steps; hold Shift for 0.05 m; PgUp/PgDn ±4 m while placing';
+      let fine = false;
+      slider.addEventListener('pointerdown', (e) => (fine = e.shiftKey));
+      slider.addEventListener('keydown', (e) => (fine = e.shiftKey));
+      slider.addEventListener('pointerup', () => (fine = false));
+      slider.addEventListener('input', () => {
+        slider.step = fine ? '0.05' : '0.25';
+        field.value = slider.value;
+      });
+      // One step a drag (a change on release), not one per pixel.
+      slider.addEventListener('change', () => on.datum(Number(slider.value)));
+      el.append(row('Height (m)', field), row('', slider));
+    }
+    const ground = document.createElement('select');
+    ground.id = `${prefix}-ground`;
+    ground.append(new Option('Fit (a pad eased into the hill)', 'fit', false, now.ground === 'fit'), new Option('Cut (only lowered under it)', 'cut', false, now.ground === 'cut'), new Option('Leave the terrain', 'none', false, now.ground === 'none'));
+    ground.title = 'Worked out when the map loads, never stored in the terrain: a copy moved takes its ground with it. Basements always sink under Fit and Cut';
+    ground.addEventListener('change', () => on.ground(ground.value as StructureGround));
+    el.append(row('Ground', ground));
+  }
+
+  /**
+   * A structure copy's rows (sections 4 to 6): ⛓ Linked · N copies and its revision, the copies (each a click selects
+   * it), its placing and ground (each change one undo step), Bake into the ground, the ground-through-floor issue with
+   * its fixes, Edit in place, and phase 4's per-copy buttons, disabled until then.
+   */
+  structureRows(el: HTMLElement, p: SetPiecePlacement, def: SetPieceDefinition & { building: BuildingData }): void {
+    const rows = structureCopyRows(this.app.doc, def.id);
+    const linked = document.createElement('div');
+    linked.id = 'ed-struct-linked';
+    linked.className = 'ed-struct-linked';
+    linked.textContent = `⛓ Linked · ${rows.length} cop${rows.length === 1 ? 'y' : 'ies'}${def.building.rev ? ` · rev ${def.building.rev}` : ''}`;
+    linked.title = 'Every copy shares one structure: a change to one (in place, or in the designer) changes them all';
+    el.append(linked);
+    const list = document.createElement('ul');
+    list.id = 'ed-struct-copies';
+    list.className = 'ed-struct-copies';
+    for (const r of rows) {
+      const li = document.createElement('li');
+      const b = button(copyRowText(r), () => this.app.setSelection({ tiles: [], entities: [], setPieces: [r.id] }));
+      b.dataset.copy = r.id;
+      b.classList.toggle('on', r.id === p.id);
+      li.append(b);
+      list.append(li);
+    }
+    el.append(list);
+    const label = `${def.displayName} copy`;
+    this.placeControls(el, 'ed-struct-insp', { seat: p.seat ?? { mode: 'free' }, ground: p.ground ?? 'none', datum: structureDatum(p) }, {
+      seat: (seat) => this.app.run(`${label}: ${seatLabel(seat)}`, seatCommand(this.app.doc, p.id, seat, undefined, this.app.placeLib)),
+      datum: (v) => this.app.run(`${label} height`, seatCommand(this.app.doc, p.id, { mode: 'free' }, v, this.app.placeLib)),
+      ground: (g) => this.app.run(`${label} ground: ${GROUND_LABELS[g]}`, groundCommand(this.app.doc, p.id, g, this.app.placeLib)),
+    });
+    const issue = structureIssues({ terrain: this.app.doc.terrain, setPieces: [p] }, piecesFor(this.app.doc, this.app.placeLib)).find((i) => i.code === 'structure.ground');
+    if (issue) {
+      const warn = small(`⚠ ${issue.message.slice(issue.message.indexOf(':') + 2)}`);
+      warn.id = 'ed-struct-issue';
+      warn.className = 'warning';
+      const fixes = document.createElement('div');
+      fixes.className = 'buttons';
+      for (const g of ['cut', 'fit'] as const) {
+        const fix = button(GROUND_LABELS[g], () => this.app.run(`${label} ground: ${GROUND_LABELS[g]}`, groundCommand(this.app.doc, p.id, g, this.app.placeLib)));
+        fix.id = `ed-struct-fix-${g}`;
+        fixes.append(fix);
+      }
+      el.append(warn, fixes);
+    }
+    const acts = document.createElement('div');
+    acts.className = 'buttons';
+    const bake = button('Bake into the ground', () => this.app.run(`Bake ${def.displayName}'s ground`, bakeGroundCommand(this.app.doc, p.id, this.app.placeLib)));
+    bake.id = 'ed-struct-bake';
+    bake.disabled = !this.app.doc.terrain;
+    bake.title = 'Write what Fit makes round this copy into the terrain (one undo step) and set it to Leave, to sculpt by hand';
+    const inPlace = this.app.inPlace === p.id;
+    const edit = button(inPlace ? 'Done editing in place (Esc)' : 'Edit in place', () => this.app.editInPlace(inPlace ? null : p.id));
+    edit.id = 'ed-struct-inplace';
+    edit.classList.toggle('on', inPlace);
+    edit.title = 'The Build tool on this copy, with the map round it: every change goes to all its linked copies';
+    acts.append(edit, bake);
+    el.append(acts);
+    const later = document.createElement('div');
+    later.className = 'buttons';
+    for (const [id, text] of [['ed-struct-unique', 'Make unique'], ['ed-struct-only', 'Only this copy']] as const) {
+      const b = button(text, () => {});
+      b.id = id;
+      b.disabled = true;
+      b.title = 'Phase 4: one copy different from the rest';
+      later.append(b);
+    }
+    el.append(later, small(`A change to one copy only comes with phase 4: every edit changes all ${rows.length} cop${rows.length === 1 ? 'y' : 'ies'}.`));
   }
 
   /** Add set pieces from a file (Import): each checked first; one naming tiles, props or materials the game hasn't got is refused. */
@@ -837,7 +1153,10 @@ export class SetPieceTools {
       return;
     }
     if (def.blurb) el.append(small(def.blurb));
-    if (isBuilding(def)) this.buildingRows(el, p.id, def);
+    if (isBuilding(def)) {
+      this.structureRows(el, p, def);
+      this.buildingRows(el, p.id, def);
+    }
     const update = (label: string, after: SetPiecePlacement) => this.app.run(label, updateSetPieceCommand(this.app.doc, p, after, coreCatalog, this.app.placeLib));
     el.append(row('Piece', text(`${setPieceFamilyLabel(def.family)} · ${def.id.startsWith('local.') ? 'your own' : 'shipped'}`)));
     const look = this.lookSelect(def, p.pack ?? '', (v) => this.applyLook([p.id], v));
@@ -918,7 +1237,7 @@ export class SetPieceTools {
       el.append(partsHead, small('Derived from the building: its floors, walls, openings, roof and stairs. Edit them with the Build tool (Shift+O).'));
       const saveAs = button('Save as set piece…', () => this.saveSelectionDialog());
       saveAs.id = 'ed-bld-save';
-      saveAs.title = 'Save a copy of the building in your set pieces (My set pieces), to place again (unlinked until phase 4)';
+      saveAs.title = 'Save a copy of the building in your set pieces (My set pieces, and My structures), to place again';
       const acts = document.createElement('div');
       acts.className = 'buttons';
       acts.append(saveAs);

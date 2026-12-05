@@ -1064,3 +1064,15 @@ dialog.ed-keys { pointer-events: auto; width: min(1040px, 94vw); max-height: 86v
 #ed-levels .lv-fold { padding: 0 4px; min-width: 0; font-size: 11px; line-height: 1.2; background: transparent; border-color: transparent; color: var(--muted); }
 #ed-levels.folded > :not(.lv-head):not(.lv-current) { display: none; }
 #ed-toolhint .more { opacity: 0.6; }
+
+/* Structures (docs/STRUCTURE_DESIGNER.md section 6): each linked copy's tag over it, the inspector's linked row and copy list. */
+#editor > .ed-struct-tag {
+  position: absolute; left: 0; top: 0; z-index: 3; pointer-events: none; white-space: nowrap;
+  padding: 2px 7px; border-radius: 9px; font-size: 12px; color: #ffd27a; background: rgba(11, 15, 26, 0.85); border: 1px dashed rgba(255, 199, 77, 0.7);
+}
+#editor > .ed-struct-tag.sel { border-style: solid; color: #ffe2a3; }
+.ed-struct-linked { font-weight: 600; color: #ffc74d; margin: 6px 0 2px; }
+.ed-struct-copies { list-style: none; margin: 0 0 6px; padding: 0; }
+.ed-struct-copies li button { width: 100%; text-align: left; font-size: 12px; padding: 2px 6px; }
+.ed-struct-copies li button.on { outline: 1px solid #ffc74d; }
+.ed-struct-card small { display: block; font-size: 10px; opacity: 0.8; }

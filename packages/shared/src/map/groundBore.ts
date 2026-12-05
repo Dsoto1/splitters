@@ -4,6 +4,7 @@ import { SIDE_DIRS } from './tileOptions.ts';
 import type { MapDocument } from './schema.ts';
 import { terrainHeightAt, terrainTriangles, vertexY, type TerrainData } from './terrain.ts';
 import { groundCutAt, type GroundCut } from './terrainCuts.ts';
+import { structureCuts } from './structureGround.ts';
 
 // (The cuts' own small helpers live in terrainCuts.ts, which roads and paths import without the tile catalogue.)
 export { groundCutAt, rememberTerrainCuts, terrainCuts, type GroundCut } from './terrainCuts.ts';
@@ -152,6 +153,9 @@ export function mapGroundBores(map: Pick<MapDocument, 'classicStructure'>, catal
   const hit = cache.get(tiles);
   if (hit && hit.catalog === catalog && hit.cellSize === cellSize && hit.levelHeight === levelHeight) return hit.bores;
   let bores = NONE;
+  // (v61) Structures' basements: the cuts the ground step made when the set pieces were expanded (map/structureGround.ts).
+  const basements = structureCuts(tiles);
+  if (basements?.length) bores = { cuts: [...basements], openings: [], rims: [], covers: [], tiles: new Set() };
   for (const p of tiles) {
     const bore = catalog.get(p.tile)?.bore;
     if (!bore) continue;
