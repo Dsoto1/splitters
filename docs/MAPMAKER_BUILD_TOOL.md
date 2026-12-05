@@ -234,7 +234,7 @@ tool: hover card, green ghost of the building as it will be, red marks where ref
   roof kinds are stored and drawn flat until phase 2. Straight stairs (16 treads of 0.25 m, from the inside face of
   the back wall over two bays) and ladders (against the bay's first walled side, N E S W; R turns either); L, U,
   spiral and ramp are stored and drawn straight until phase 2. A stair's storey above appears with it (the bays
-  copied), and its stairwell is left open.
+  copied; since `wip/mapmaker-landing`, a small landing: section 13), and its stairwell is left open.
 - **Windows are unglazed** in phase 1 (glass per edge comes with styles, phase 3).
 - **Materials:** a building's parts use the roles stone, floor and roof, from the map's theme (the roof takes the
   floor slot: themes have no roof slot), so set-piece looks re-theme them as any piece.
@@ -492,7 +492,49 @@ against the drawn top tread, turned; the traces), `packages/client/test/surfaceB
 Level 1, every level shown). E2E `editorbuild` ("Designing a floor": the guides on Level 1 and on the ground floor, the
 stairwell card, a room inside Level 1, a drum on Level 1's floor, undone). `pnpm perf:mapmaker` green.
 
-**Left (QUEUE):** the storey a stair brings still copies the whole storey below (walls round all of it and its roof);
-a room standing in the air has no supports until phase 2; old tiles' stairs get no guides (buildings only); a prop
+**Left (QUEUE):** ~~the storey a stair brings still copies the whole storey below (walls round all of it and its roof)~~
+(section 13); a room standing in the air has no supports until phase 2; old tiles' stairs get no guides (buildings only); a prop
 dropped over a stairwell stands at the level's height over the hole.
 
+## 13. A stair brings a small landing (`wip/mapmaker-landing`, 2026-12-05; QUEUE plan item 1d, point a)
+
+**The owner's decision (2026-12-05): "Small landing".** Until now a stair copied the whole storey below to the next
+level, walls and roof round all of it, so a stair from a big hall gave a big upper floor to carve up. Now a stair adds
+only a **landing room** on the level above, and the rest of that level is drawn with Room or Floor.
+
+**The landing** (`stairLanding` in shared `editor/buildTool.ts`, used by `stairCommand`; frame bays):
+- **Its bays:** the stairwell (the stair's bays: a flight's two, a ladder's one; open, no floor) and the bay it arrives
+  in: a flight's bay straight on past its top, a ladder's the bay over the wall it stands against. That bay must be over
+  the storey below and not another stairwell; else a bay beside the top of the stairwell (either hand), else beside its
+  bottom. With none (a one-bay ladder room, say), the landing is the stairwell alone.
+- **Walled, with one opening on:** its outline is walled (as any room), with a doorway (`door_room`, Room doorway, no
+  door leaf; `LANDING_OPENING`) on the first side, in this order, that looks over the storey below: the arrival bay's
+  side straight on, its other sides, then the stairwell's sides. A landing over the whole storey below (nothing more to
+  draw) has no opening.
+- **Its roof** is the building's roof over just those bays (the roof covers the rooms of each storey, section 8); the
+  rest of the storey below keeps its own roof, with its parapet round it, which is what you walk out onto through the
+  landing's doorway until the level is drawn.
+- **Where the storey above is there already** (a second stair, or a level drawn first), the stairwell and the arrival bay
+  join it (no new walls); the hover card then says "Arrives on Level N's floor (its stairwell opened)".
+- Erasing the stair refills the floor over it, as before; the landing stays (Erase takes its bays, undo the whole step).
+
+**Drawing the rest of the level.** A Room drawn on that level beside the landing joins it (section 11: one building,
+one wall on each shared edge, the landing's doorway kept on its edge); drawn over it, it takes the landing in as one room
+(the doorway keeps its wall); drawn inside the joined storey, a room inside it (section 12).
+
+**The hover card** over a bay with Stair in hand: "Climbs east to Level 1 · …", then "A landing on Level 1, walled, a
+doorway on: draw the rest with Room" (or the line above when the storey is there), then "Click to build · R turns it".
+
+**Maps made before.** A building's storeys are stored data (`building.storeys`), never worked out from its stairs, so a
+map whose stair brought a whole storey keeps it, drawn as before (tested: the stored building and its parts unchanged).
+No map in `maps/` has a building with storeys above the ground yet. **No map format change** (still v60).
+
+**The level guides** (section 12) work from the stairs and the boxes as drawn: PgUp onto Level 1 shows the stairwell
+and the top step on the landing, PgDn the opening above; unchanged.
+
+**Checks.** `packages/shared/test/building.test.ts` ("a stair brings a small landing": the landing's bays, its doorway,
+walls only round it, the two roofs, one undo step; Room beside it and at its doorway joining; a flight against the far
+wall, a ladder, a second stair onto a storey already there; an older map's whole storey kept), `levelGuides.test.ts`
+and client `surfaceBoxes.test.ts` (the rest of Level 1 drawn before designing it). E2E `editorbuild` (the stair's card
+and its landing; the rest of Level 1 drawn with Room, joining it; with `E2E_SHOTS`, `editorbuild-landing-*` pictures of a
+6 × 4-bay hall: its stair, Level 1 with just the landing, a room drawn joining it at its doorway).
