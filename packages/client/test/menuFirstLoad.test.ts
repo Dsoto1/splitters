@@ -19,3 +19,11 @@ describe("the menu's first load", () => {
     expect(code).toContain("from '../weaponTableLoader.ts'");
   });
 });
+
+describe('the environment BRDF table', () => {
+  it('is a file of its own, not base64 in the menu chunk (content/brdf.ts)', () => {
+    const code = src('content/brdf.ts');
+    expect(code).toMatch(/from '\.\/envBrdfRgbd\.png\?url'/);
+    expect(code).not.toContain('?inline');
+  });
+});
