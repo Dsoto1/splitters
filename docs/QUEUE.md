@@ -80,6 +80,7 @@ Everything else keeps its place below these.
 ## Ready to land
 (`branch · green sha · run`; the next train takes them all in this order)
 
+- `wip/oil-fire` · d11b7ed2 · 47567479124 (burning patches: fire over the patch's own decal; the owner's "fire/ignite part" note of 2026-12-05).
 - `wip/structure-designer-spec` (docs only): the Structure Designer spec and mock (QUEUE plan item 1.5); no check run needed.
 
 (Landed today and earlier: see "Done (last week)".)
