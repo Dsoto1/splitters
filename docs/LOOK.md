@@ -429,7 +429,8 @@ reaches (sim/barrels.ts, `match.ignite`). Shared look data: content/vfx.json `ma
   over it (PatchFires, `timed`: it counts its own 4-7 s down and goes out unevenly). They spread from the blast's side,
   placed apart and seeded by where it went off.
 - **A smoke plume** rises off the blast for 5 s and drifts with the wind. Its puffs live 4.5-7 s. It is warm from
-  below for its first 1.1 s, and the burning patches' warm light comes to it, eased in and out. It draws with the
+  below for its first 1.1 s, and the burning patches' warm light comes to it, eased in and out. Under a roof (one within 8 m above) it spreads along the ceiling instead of rising
+  through it. It draws with the
   burning patches' smoke cards, so all their smoke is still three draws.
 - **Debris** in the struck surface's chip colour (impact data: dirt, concrete, wood, glass) on the effects physics,
   with puffs of its dust colour.

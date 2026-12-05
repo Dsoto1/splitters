@@ -120,6 +120,8 @@ interface Drift {
   color: Color3;
   /** A ring's speed out (m/s). */
   speed: number;
+  /** A roof over it (m, world): a plume spreads under it instead of rising through. */
+  ceiling: number | null;
   puffs: (Puff & { vx: number; vz: number })[];
   debt: number;
   rnd: () => number;
@@ -363,7 +365,7 @@ export class PatchFires {
    * lit warm from below for its first `heat` s (with a light while it lasts); or (`kind` 'ring') a low ring of dust
    * rolling out from `at` at `speed` m/s for `seconds`.
    */
-  drift(key: string, o: { kind: 'plume' | 'ring'; at: { x: number; y: number; z: number }; radius: number; seconds: number; heat?: number; count: number; size: [number, number]; life: [number, number]; alpha: number; color: string; speed?: number }): void {
+  drift(key: string, o: { kind: 'plume' | 'ring'; at: { x: number; y: number; z: number }; radius: number; seconds: number; heat?: number; count: number; size: [number, number]; life: [number, number]; alpha: number; color: string; speed?: number; ceiling?: number | null }): void {
     const seed = Math.floor(Math.abs(o.at.x * 31.7 + o.at.z * 57.1 + o.at.y * 3.1) * 1000) % 100000;
     const rnd = seeded(seed + 5);
     const d: Drift = {
@@ -381,6 +383,7 @@ export class PatchFires {
       alpha: o.alpha,
       color: hex(o.color),
       speed: o.speed ?? 0,
+      ceiling: o.ceiling ?? null,
       puffs: [],
       debt: 0,
       rnd,
@@ -568,6 +571,12 @@ export class PatchFires {
         p.x += (wx * (0.6 + 1.6 * p.age) + curl) * dt;
         p.z += (wz * (0.6 + 1.6 * p.age) - curl * 0.5) * dt;
         p.y += up * dt;
+        if (d.ceiling !== null && p.y > d.ceiling - 0.4) {
+          // Under a roof: it spreads along the ceiling.
+          p.y = d.ceiling - 0.4;
+          p.x += (p.x - d.middle.x) * 0.5 * dt;
+          p.z += (p.z - d.middle.z) * 0.5 * dt;
+        }
       }
       p.rot += dt * 0.12 * (p.seed > 50 ? 1 : -1);
       if (!on) continue;

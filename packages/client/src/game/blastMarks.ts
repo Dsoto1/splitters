@@ -133,7 +133,10 @@ export class BlastMarks {
     // The smoke plume, warm from below while its fire lasts; the dust ring rolling out low.
     const base = ground ?? at;
     const sm = BLAST.smoke;
-    h.drift(`${key}s`, { kind: 'plume', at: base, radius: Math.max(1, radius * 0.8), seconds: sm.seconds, heat: sm.heat, count: sm.puffs, size: [sm.size[0] * Math.max(0.7, radius / 3), sm.size[1] * Math.max(0.7, radius / 3)], life: sm.life, alpha: sm.alpha, color: sm.color });
+    // Indoors (a roof within 8 m): the plume spreads under it.
+    const up = h.raycast({ x: at.x, y: at.y + 0.3, z: at.z }, { x: 0, y: 1, z: 0 }, 8);
+    const ceiling = up ? at.y + 0.3 + up.dist : null;
+    h.drift(`${key}s`, { kind: 'plume', at: base, radius: Math.max(1, radius * 0.8), seconds: sm.seconds, heat: sm.heat, count: sm.puffs, size: [sm.size[0] * Math.max(0.7, radius / 3), sm.size[1] * Math.max(0.7, radius / 3)], life: sm.life, alpha: sm.alpha, color: sm.color, ceiling });
     const surf = ground ? h.surface(ground) : null;
     const dust = surf?.dust ?? null;
     if (ground && !o.airborne) {
