@@ -672,5 +672,91 @@ export const FX_MAP = {
         "darken": 0
       }
     }
+  },
+  "fire": {
+    "spread": 0.42,
+    "die": 1.4,
+    "sites": {
+      "perM2": 5,
+      "min": 10,
+      "max": 40
+    },
+    "glow": {
+      "color": "#ff6a1e",
+      "strength": 0.85,
+      "calm": 0.6,
+      "vary": 0.12,
+      "char": 3
+    },
+    "flames": {
+      "max": 34,
+      "height": [
+        0.45,
+        1.1
+      ],
+      "tall": 1.6,
+      "width": 0.55,
+      "life": [
+        0.45,
+        0.85
+      ],
+      "calm": {
+        "bright": 0.75,
+        "speed": 0.6
+      }
+    },
+    "smoke": {
+      "count": 12,
+      "rise": 0.9,
+      "life": [
+        2.6,
+        3.8
+      ],
+      "size": [
+        0.7,
+        2.4
+      ],
+      "alpha": 0.55,
+      "color": "#1d1a18",
+      "lit": "#7a3a14",
+      "wind": [
+        0.35,
+        0.12
+      ]
+    },
+    "embers": {
+      "count": 14,
+      "life": [
+        0.9,
+        1.8
+      ],
+      "near": 25,
+      "calm": 0.5
+    },
+    "light": {
+      "pool": {
+        "low": 0,
+        "medium": 1,
+        "high": 2
+      },
+      "color": "#ff8a3a",
+      "intensity": 1.4,
+      "reach": 4,
+      "perRadius": 2,
+      "vary": 0.12,
+      "calm": 0.04,
+      "ease": 0.5
+    },
+    "cap": {
+      "low": 2,
+      "medium": 4,
+      "high": 6
+    },
+    "lod": {
+      "full": 15,
+      "thin": 50,
+      "far": 0.35,
+      "range": 70
+    }
   }
 } as const;

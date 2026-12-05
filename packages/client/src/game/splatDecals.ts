@@ -76,6 +76,21 @@ interface Piece {
   /** Its texture coordinates as built (the spread scales them about the middle). */
   uv: Float32Array;
   scratch: Float32Array | null;
+  /** Its placement's form and shape variant (a burning patch's flames stand in its shape). */
+  form: SplatForm;
+  variant: number;
+  /** A piece of the splat's own placement (not the drip a splash left on a wall). */
+  main: boolean;
+}
+
+/** A splat on fire (patchFire.ts): its ember glow over its shape and how far it has charred. */
+export interface SplatBurn {
+  /** The glow's texels over the splat's shape (grey levels; the colour is `glow`), or null for none. */
+  mask: Texture | null;
+  /** The glow's colour and strength (emissive). */
+  glow: Color3;
+  /** 0 as it was .. 1 charred dark and matte. */
+  char: number;
 }
 
 interface Splat {
@@ -92,6 +107,8 @@ interface Splat {
   pieces: Piece[];
   /** The last look written (so a resting splat writes nothing). */
   last: string;
+  /** On fire (a burning patch), or null. */
+  burn: SplatBurn | null;
 }
 
 /** How deep a splat reaches into and out of its surface (m): enough to wrap a kerb or a road's lift over the ground. */
@@ -164,7 +181,7 @@ export class Splats {
     const wall = o.wall !== false && physics ? wallSplash(main, (f, d, m) => physics.raycast(f, d, m), o.from ?? null) : null;
     const data = SPLATS.looks[look];
     const color = hexColor(o.color ?? data.color ?? '#6a0a0a').scale(data.shade ?? 1);
-    const pieces = [...this.build(main, look, color, data), ...(wall ? this.build(wall, look, color, data) : [])];
+    const pieces = [...this.build(main, look, color, data, true), ...(wall ? this.build(wall, look, color, data, false) : [])];
     const ms = performance.now() - t0;
     this.builtThisFrame++;
     if (!pieces.length) return 0;
@@ -173,7 +190,7 @@ export class Splats {
     this.stats.maxMs = Math.max(this.stats.maxMs, ms);
     this.stats.pieces += pieces.length;
     const id = this.nextId++;
-    this.list.push({ id, look, color, data, at, size, born: performance.now(), pinned: !!o.pinned, outAt: null, pieces, last: '' });
+    this.list.push({ id, look, color, data, at, size, born: performance.now(), pinned: !!o.pinned, outAt: null, pieces, last: '', burn: null });
     const now = performance.now();
     for (const i of overCap(this.list.map((s) => ({ pinned: s.pinned, going: s.outAt !== null })), SPLATS.cap)) this.list[i]!.outAt = now;
     this.refresh();
@@ -184,6 +201,58 @@ export class Splats {
   release(id: number): void {
     const s = this.list.find((x) => x.id === id);
     if (s && s.outAt === null) s.outAt = performance.now();
+  }
+
+  /**
+   * A splat's own placement as drawn (a burning patch stands its flames in it): its shape (form and variant) and its
+   * pieces' triangles (world positions, texture coordinates as built, indices). Null when it is gone.
+   */
+  surface(id: number): { shape: SplatShape; at: V3; size: number; pieces: { positions: Float32Array; uvs: Float32Array; indices: Uint32Array | number[] }[] } | null {
+    const s = this.list.find((x) => x.id === id);
+    const main = s?.pieces.filter((p) => p.main) ?? [];
+    if (!s || !main.length) return null;
+    return {
+      shape: this.shape(main[0]!.form, main[0]!.variant),
+      at: s.at,
+      size: s.size,
+      pieces: main.map((p) => ({ positions: Float32Array.from(p.mesh.getVerticesData(VertexBuffer.PositionKind) ?? []), uvs: p.uv, indices: Array.from(p.mesh.getIndices() ?? []) })),
+    };
+  }
+
+  /** A splat on fire (patchFire.ts sets it every frame it changes): its ember glow and char; null puts the fire out. */
+  burn(id: number, b: SplatBurn | null): void {
+    const s = this.list.find((x) => x.id === id);
+    if (!s) return;
+    if (!b && s.burn) for (const p of s.pieces) p.mat.emissiveTexture = null;
+    s.burn = b;
+    s.last = '';
+  }
+
+  /**
+   * A burnt patch's fire is out: it becomes a scorch of its own shape (the look content/vfx.json map.splats gives
+   * scorch), no longer pinned, so it lies its life and fades like any other splat.
+   */
+  toScorch(id: number): void {
+    const s = this.list.find((x) => x.id === id);
+    if (!s) return;
+    this.burn(id, null);
+    const data = SPLATS.looks.scorch;
+    s.look = 'scorch';
+    s.data = data;
+    s.color = hexColor(data.color ?? '#22140a');
+    s.pinned = false;
+    s.outAt = null;
+    // (Already spread: its life starts from there.)
+    s.born = performance.now() - SPLATS.spread * 1000;
+    for (const p of s.pieces) {
+      p.mat.diffuseTexture = this.textures('scorch', data, p.form, p.variant).colour;
+      p.mat.diffuseTexture.hasAlpha = true;
+      p.mat.alpha = data.alpha;
+      p.mat.reflectionTexture = null;
+      p.mat.reflectionFresnelParameters = null as unknown as FresnelParameters;
+      p.kind = p.kind.replace(/^[a-z]+\|/, 'scorch|');
+    }
+    s.last = '';
   }
 
   /** Spread, dry and fade them (only the ones changing write anything). Call every frame. */
@@ -203,9 +272,9 @@ export class Splats {
         return false;
       }
       const st = splatState(age, life, s.pinned, out);
-      const key = `${st.spread.toFixed(3)}|${st.wet.toFixed(2)}|${st.alpha.toFixed(2)}`;
+      const key = s.burn ? `burn${now}` : `${st.spread.toFixed(3)}|${st.wet.toFixed(2)}|${st.alpha.toFixed(2)}`;
       if (key === s.last) return true;
-      const spreadChanged = !s.last.startsWith(`${st.spread.toFixed(3)}|`);
+      const spreadChanged = s.burn ? st.spread < 1 || !s.last.startsWith('burn') : !s.last.startsWith(`${st.spread.toFixed(3)}|`);
       s.last = key;
       for (const p of s.pieces) {
         if (spreadChanged) this.spread(p, st.spread);
@@ -230,8 +299,12 @@ export class Splats {
       for (const form of ['pool', 'drip'] as const) for (let v = 0; v < SPLATS.variants; v++) this.textures(look, SPLATS.looks[look], form, v);
     }
     const plane = new Mesh('splatWarm', this.scene);
-    for (const look of ['oil', 'blood'] as const) {
-      const mat = freshMaterials(() => this.material(look, hexColor(SPLATS.looks[look].color ?? '#6a0a0a'), SPLATS.looks[look], 'pool', 0, BIAS));
+    for (const look of ['oil', 'blood', 'oilBurning', 'scorchBurning'] as const) {
+      // (A burning patch's glow is an emissive texture over the oil's or the scorch's own: its shader too.)
+      const base = look === 'oilBurning' ? 'oil' : look === 'scorchBurning' ? 'scorch' : look;
+      const data = SPLATS.looks[base];
+      const mat = freshMaterials(() => this.material(base, hexColor(data.color ?? '#6a0a0a'), data, 'pool', 0, BIAS));
+      if (base !== look) mat.emissiveTexture = this.textures(base, data, 'pool', 0).normal;
       void mat.forceCompilationAsync(plane).finally(() => mat.dispose());
     }
     plane.dispose();
@@ -270,6 +343,7 @@ export class Splats {
 
   private drop(s: Splat): void {
     for (const p of s.pieces) {
+      p.mat.emissiveTexture = null;
       p.mesh.dispose();
       let list = this.spare.get(p.kind);
       if (!list) this.spare.set(p.kind, (list = []));
@@ -280,7 +354,7 @@ export class Splats {
   }
 
   /** The decal pieces of one placement: one per depth offset among what it lies on (usually one; a road and the ground under it two). */
-  private build(pl: Placement, look: SplatLook, color: Color3, data: LookData): Piece[] {
+  private build(pl: Placement, look: SplatLook, color: Color3, data: LookData, main: boolean): Piece[] {
     const depth = splatDepth(pl.size);
     let t = performance.now();
     const groups = this.gather(pl, depth);
@@ -329,7 +403,7 @@ export class Splats {
       const mat = this.spare.get(kind)?.pop() ?? freshMaterials(() => this.material(look, color, data, pl.form, variant, bias));
       mesh.material = mat;
       this.stats.materialMs += performance.now() - t;
-      out.push({ mesh, mat, kind, uv, scratch: null });
+      out.push({ mesh, mat, kind, uv, scratch: null, form: pl.form, variant, main });
     }
     return out;
   }
@@ -496,19 +570,25 @@ export class Splats {
   private paint(p: Piece, s: Splat, wet: number, alpha: number): void {
     const mat = p.mat;
     const d = s.data;
-    const gloss = d.gloss * wet;
+    // (Charring on fire takes its gloss: burnt oil is matte.)
+    const gloss = d.gloss * wet * (1 - (s.burn?.char ?? 0));
     // A tight, modest highlight: a flat wet patch catches the sun all over at once (its normals all alike), so the
     // shine is mostly the normal map's rim and the sky it reflects, not a white sheet.
     mat.specularColor.set(gloss * 0.3, gloss * 0.3, gloss * 0.3);
     mat.specularPower = 32 + 224 * wet;
-    // Blood darkens as it dries (and goo a little); oil stays as it is.
-    const dark = 1 - d.darken * (1 - wet);
+    // Blood darkens as it dries (and goo a little); oil stays as it is. On fire it chars darker still.
+    const char = s.burn?.char ?? 0;
+    const dark = (1 - d.darken * (1 - wet)) * (1 - 0.55 * char);
     const base = d.color ? Color3.White() : s.color;
     mat.diffuseColor.set(base.r * dark, base.g * dark, base.b * dark);
-    mat.emissiveColor.set(s.color.r * d.glow * dark, s.color.g * d.glow * dark, s.color.b * d.glow * dark);
+    if (s.burn) {
+      // Its ember glow, in its own shape (the colour texture's alpha clips it; the mask is the glow over the shape).
+      if (mat.emissiveTexture !== s.burn.mask) mat.emissiveTexture = s.burn.mask;
+      mat.emissiveColor.copyFrom(s.burn.glow);
+    } else mat.emissiveColor.set(s.color.r * d.glow * dark, s.color.g * d.glow * dark, s.color.b * d.glow * dark);
     const f = mat.reflectionFresnelParameters;
     if (f) {
-      const r = d.reflect * wet;
+      const r = d.reflect * wet * (1 - (s.burn?.char ?? 0));
       f.leftColor.set(r, r, r);
       f.rightColor.set(r * 0.25, r * 0.25, r * 0.25);
     }

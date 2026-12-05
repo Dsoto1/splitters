@@ -7,7 +7,6 @@ import { Mesh as MeshClass, type Mesh } from '@babylonjs/core/Meshes/mesh';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { CreateCylinder } from '@babylonjs/core/Meshes/Builders/cylinderBuilder';
 import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder';
-import { CreateDisc } from '@babylonjs/core/Meshes/Builders/discBuilder';
 import { CreateLines } from '@babylonjs/core/Meshes/Builders/linesBuilder';
 import { CreateSphere } from '@babylonjs/core/Meshes/Builders/sphereBuilder';
 import { CreateTorus } from '@babylonjs/core/Meshes/Builders/torusBuilder';
@@ -19,6 +18,8 @@ import { SMOKE, STATUS_BURN, STATUS_CHILL, STATUS_FROZEN, STATUS_POISON, STATUS_
 import { indicator, reduceFlashing } from './reduceFlashing.ts';
 import { perfOn } from './perfSwitches.ts';
 import type { SplatLook, Splats } from './splatDecals.ts';
+import type { PatchFires } from './patchFire.ts';
+import { ignitionPoint } from './fireSpread.ts';
 
 /**
  * Looks for the extended arsenal, all built from simple shapes and glowing
@@ -408,6 +409,8 @@ export function animateArsenalProjectile(node: TransformNode, look: ProjectileVi
 }
 
 interface ZoneMesh {
+  /** Its key (its kind's spot): a burning patch's fire goes by it. */
+  key?: string;
   root: TransformNode;
   kind: (typeof ZONE_KINDS)[number];
   radius: number;
@@ -417,6 +420,9 @@ interface ZoneMesh {
   /** Its patch on the ground (oil, goo, a burn's scorch): a wrapped splat's id (splatDecals.ts), 0 for none. */
   splat?: number;
 }
+
+/** A hint of where a patch caught counts this long (ms). */
+const HINT_MS = 1500;
 
 /** The splat a hazard leaves on what it lies on, by kind (content/vfx.json map.splats looks). */
 const ZONE_SPLATS: Partial<Record<(typeof ZONE_KINDS)[number], SplatLook>> = { oil: 'oil', goo: 'goo', fire: 'scorch' };
@@ -500,12 +506,36 @@ function smokeMaterial(scene: Scene): StandardMaterial {
 /** Ground hazards and fields from the snapshot, kept in step every frame. */
 export class ZoneVisuals {
   private readonly zones = new Map<string, ZoneMesh>();
-  /** Pack fires on burning patches (content/vfx.json map.lasting `fire.zone`); the plain tongues show where none is drawn. */
+  /** Poison clouds over toxic patches (content/vfx.json map.lasting `cloud.toxic`). */
   lasting: LastingFx | null = null;
+  /** Burning patches: their fire over the patch's decal (patchFire.ts). */
+  fires: PatchFires | null = null;
+  /** Where something that sets oil alight was lately (a blast, a shot's end): where a patch caught, for its spread. */
+  private hints: { x: number; z: number; t: number }[] = [];
   /** Where oil, goo and scorch patches are laid (wrapped decals: splatDecals.ts); none, no patch. */
   splats: Splats | null = null;
 
   constructor(private readonly scene: Scene) {}
+
+  /** A flame, a blast or a shot ended at `at`: a patch catching fire near it now caught there. */
+  hint(at: { x: number; y: number; z: number }): void {
+    const t = performance.now();
+    this.hints = this.hints.filter((h) => t - h.t < HINT_MS);
+    if (this.hints.length < 32) this.hints.push({ x: at.x, z: at.z, t });
+  }
+
+  /** Where a patch at `p` of `radius` caught: the latest hints near it and the patches already burning beside it. */
+  private caught(p: { x: number; z: number }, radius: number): { x: number; z: number } {
+    const t = performance.now();
+    const near = this.hints.filter((h) => t - h.t < HINT_MS && Math.hypot(h.x - p.x, h.z - p.z) < radius + 3);
+    if (!near.length) {
+      for (const z of this.zones.values()) {
+        const q = z.root.position;
+        if (z.kind === 'fire' && Math.hypot(q.x - p.x, q.z - p.z) < radius + z.radius * 1.5) near.push({ x: q.x, z: q.z, t });
+      }
+    }
+    return ignitionPoint(p, radius, near);
+  }
 
   apply(list: readonly ZoneSnapshot[] | undefined, now: number): void {
     const seen = new Set<string>();
@@ -515,20 +545,31 @@ export class ZoneVisuals {
       const key = `${z[1].toFixed(1)}:${z[2].toFixed(1)}:${z[3].toFixed(1)}`;
       seen.add(key);
       let m = this.zones.get(key);
+      // Oil catching fire: the oil's own patch burns (its shape), no new one laid.
+      let carried = 0;
       if (m && m.kind !== kind) {
+        if (m.kind === 'oil' && kind === 'fire' && this.fires && m.splat) {
+          carried = m.splat;
+          m.splat = 0;
+        }
         this.drop(m);
         m = undefined;
       }
       if (!m) {
         m = this.create(kind, z[4]);
+        m.key = key;
         m.root.position.set(z[1], z[2], z[3]);
         // Its patch, laid once over what it lies on; it stays while the hazard does.
         const look = ZONE_SPLATS[kind];
-        if (look && this.splats) m.splat = this.splats.land(look, { x: z[1], y: z[2], z: z[3] }, { x: 0, y: 1, z: 0 }, z[4] * ZONE_SPLAT_SIZE, { pinned: true });
+        if (carried) m.splat = carried;
+        else if (look && this.splats) m.splat = this.splats.land(look, { x: z[1], y: z[2], z: z[3] }, { x: 0, y: 1, z: 0 }, z[4] * ZONE_SPLAT_SIZE, { pinned: true });
+        // A burning patch: its fire, catching from where the flame or blast reached it.
+        if (kind === 'fire' && this.fires) this.fires.start(key, { splat: m.splat ?? 0, middle: { x: z[1], y: z[2], z: z[3] }, radius: z[4], from: this.caught({ x: z[1], z: z[3] }, z[4]), left: z[5] });
         this.zones.set(key, m);
       }
-      // Its last second: the patch fades out (gloss first, then colour) as the hazard goes.
-      if (m.splat && z[5] < 1) {
+      if (m.kind === 'fire' && this.fires) this.fires.set(key, z[5]);
+      // Its last second: the patch fades out (gloss first, then colour) as the hazard goes (a fire's is left a scorch when it goes out).
+      else if (m.splat && z[5] < 1) {
         this.splats?.release(m.splat);
         m.splat = 0;
       }
@@ -539,7 +580,6 @@ export class ZoneVisuals {
       }
       // Fade out over the last second.
       const fade = Math.min(1, z[5]);
-      if (m.kind === 'fire' && this.lasting) this.burn(key, m, fade);
       if (m.kind === 'toxic' && this.lasting) {
         // Poison VFX's cloud rolling over the patch; the plain dome stays, fainter, to show how far it reaches.
         const id = `zone:${key}`;
@@ -560,40 +600,25 @@ export class ZoneVisuals {
   /** A hazard gone: its meshes, and its patch fading out. */
   private drop(m: ZoneMesh): void {
     m.root.dispose();
+    // A burning patch's fire goes out (its patch left a scorch, a pinned splat no more).
+    if (m.kind === 'fire' && this.fires && m.key) {
+      this.fires.end(m.key, true);
+      return;
+    }
     if (m.splat) this.splats?.release(m.splat);
   }
 
   private create(kind: ZoneMesh['kind'], radius: number): ZoneMesh {
     const scene = this.scene;
     const root = new TransformNode(`zone_${kind}`, scene);
-    const disc = (name: string, r: number, m: StandardMaterial, y = 0.04) => {
-      const d = CreateDisc(name, { radius: r, tessellation: 32 }, scene);
-      d.rotation.x = Math.PI / 2;
-      d.position.y = y;
-      d.material = m;
-      d.parent = root;
-      d.isPickable = false;
-      return d;
-    };
     switch (kind) {
       // Oil and goo are their patch alone (a wrapped splat, laid in apply); a burn's scorch is one too, under its glow.
       case 'oil':
       case 'goo':
         break;
-      case 'fire': {
-        disc('fire', radius * 0.9, mat(scene, '#ff6a1a', 1, 0.55), 0.06);
-        const tongues = Math.round(6 + radius * 3);
-        for (let i = 0; i < tongues; i++) {
-          const a = (i / tongues) * Math.PI * 2 + i;
-          const r = radius * (0.15 + 0.75 * ((i * 37) % 10) / 10);
-          const tongue = CreateCylinder(`flame${i}`, { diameterTop: 0, diameterBottom: 0.35, height: 0.9, tessellation: 5 }, scene);
-          tongue.position.set(Math.cos(a) * r, 0.4, Math.sin(a) * r);
-          tongue.material = mat(scene, i % 3 === 0 ? '#ffd24a' : '#ff6a1a', 1.1, 0.55);
-          tongue.parent = root;
-          tongue.isPickable = false;
-        }
+      // A burning patch is its patch's glow and its fire (patchFire.ts), laid in apply.
+      case 'fire':
         break;
-      }
       case 'toxic': {
         const cloud = CreateSphere('toxic', { diameter: radius * 2, segments: 12 }, scene);
         cloud.scaling.y = 0.55;
@@ -633,24 +658,6 @@ export class ZoneVisuals {
     return { root, kind, radius, phase: Math.random() * 10 };
   }
 
-  /** A burning patch's pack fires: three or four overlapping, round its middle, so the whole patch reads as burning. */
-  private burn(key: string, m: ZoneMesh, fade: number): void {
-    const n = Math.max(3, Math.min(4, Math.round(m.radius * 1.2)));
-    const p = m.root.position;
-    let all = true;
-    for (let j = 0; j < n; j++) {
-      const a = (j / n) * Math.PI * 2 + m.phase;
-      const r = m.radius * 0.5;
-      const id = `zone:${key}:${j}`;
-      this.lasting!.want(id, 'fire.zone', { x: p.x + Math.cos(a) * r, y: p.y + 0.05, z: p.z + Math.sin(a) * r }, { size: Math.max(0.8, m.radius * 0.6), level: fade });
-      all &&= this.lasting!.drawn(id);
-    }
-    // (Its first child is the glow; the plain tongues after it.)
-    m.root.getChildMeshes().forEach((c, i) => {
-      if (i >= 1) c.setEnabled(!all);
-    });
-  }
-
   /** The smoke clouds drawn now (their middles and radii), for what smoke hides on this screen (enemy markers). */
   smokeClouds(): SmokeCloud[] {
     const out: SmokeCloud[] = [];
@@ -678,13 +685,7 @@ export class ZoneVisuals {
       return;
     }
     m.root.scaling.setAll(m.kind === 'singularity' ? 1 : 0.5 + 0.5 * fade);
-    if (m.kind === 'fire') {
-      m.root.getChildMeshes().forEach((c, i) => {
-        if (i < 1) return;
-        c.scaling.y = 0.7 + Math.abs(Math.sin(t * 9 + i * 1.7)) * 0.9;
-        c.position.y = 0.45 * c.scaling.y;
-      });
-    } else if (m.kind === 'toxic') {
+    if (m.kind === 'toxic') {
       m.root.rotation.y = t * 0.3;
       m.root.scaling.y = (0.5 + 0.5 * fade) * (1 + Math.sin(t * 2) * 0.06);
     } else if (m.kind === 'singularity') {

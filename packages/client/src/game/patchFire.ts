@@ -1,0 +1,734 @@
+import type { Scene } from '@babylonjs/core/scene';
+import { Mesh } from '@babylonjs/core/Meshes/mesh';
+import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
+import { ShaderMaterial } from '@babylonjs/core/Materials/shaderMaterial';
+import { Effect } from '@babylonjs/core/Materials/effect';
+import { RawTexture } from '@babylonjs/core/Materials/Textures/rawTexture';
+import { Texture } from '@babylonjs/core/Materials/Textures/texture';
+import { PointLight } from '@babylonjs/core/Lights/pointLight';
+import { Color3 } from '@babylonjs/core/Maths/math.color';
+import { Vector3 } from '@babylonjs/core/Maths/math.vector';
+import { Constants } from '@babylonjs/core/Engines/constants';
+import '@babylonjs/core/Meshes/thinInstanceMesh';
+import { FX_MAP } from './fxMap.generated.ts';
+import { reduceFlashing } from './reduceFlashing.ts';
+import { loadGraphicsQuality, type GraphicsQuality } from './graphicsSettings.ts';
+import { seeded } from './splatShapes.ts';
+import type { Splats } from './splatDecals.ts';
+import {
+  burningShare,
+  catchLevel,
+  dyingLevel,
+  ease,
+  emberHeat,
+  emberTexels,
+  firesDrawn,
+  flameShare,
+  ignitionDelays,
+  outAt,
+  shapeSites,
+  surfacePoint,
+  swell,
+} from './fireSpread.ts';
+
+/**
+ * Burning patches (owner, 2026-12-05: "oil drops look good, but the fire/ignite part doesnt, can we update that to
+ * look better too?"; docs/LOOK.md, "Burning patches"). A fire zone burns over its patch's wrapped decal (the oil's own
+ * splat, or the scorch laid under a molotov's fire):
+ * - **the glow on the ground** is the decal's own: an ember glow over its shape (Splats.burn: an emissive mask, hot
+ *   cracks in the thick middle, wandering slowly), the patch charring dark and matte as it burns, left as a scorch
+ *   (Splats.toScorch) when it goes out;
+ * - **flames** stand on sites in the patch's shape (fireSpread.ts), licking cards of varied height with soft additive
+ *   tops; a dark smoke column drifts with the wind, lit warm low down; small embers rise;
+ * - **it catches** from where the flame or blast reached it, running across the patch over `spread` s, and **dies down
+ *   unevenly** over its last `die` s;
+ * - **a warm light**: a few pooled point lights (by graphics quality) on the nearest fires, swelling slowly.
+ * Reduce flashing: no full-screen brightening (cards fade out near the camera, flames dimmer and slower), the glow and
+ * light capped and eased in, their variation under 1 Hz and a few per cent. Cost: one draw per kind of card for every
+ * fire together (thin instances), a cap on fires with flames and fewer flames with distance (docs/perf).
+ */
+
+interface FireData {
+  spread: number;
+  die: number;
+  sites: { perM2: number; min: number; max: number };
+  glow: { color: string; strength: number; calm: number; vary: number; char: number };
+  flames: { max: number; height: [number, number]; tall: number; width: number; life: [number, number]; calm: { bright: number; speed: number } };
+  smoke: { count: number; rise: number; life: [number, number]; size: [number, number]; alpha: number; color: string; lit: string; wind: [number, number] };
+  embers: { count: number; life: [number, number]; near: number; calm: number };
+  light: { pool: Record<GraphicsQuality, number>; color: string; intensity: number; reach: number; perRadius: number; vary: number; calm: number; ease: number };
+  cap: Record<GraphicsQuality, number>;
+  lod: { full: number; thin: number; far: number; range: number };
+}
+
+export const FIRE = (FX_MAP as unknown as { fire: FireData }).fire;
+
+/** The ember glow's mask, texels across. */
+const MASK = 48;
+
+interface Site {
+  x: number;
+  y: number;
+  z: number;
+  thick: number;
+  delay: number;
+  out: number;
+}
+
+interface Flame {
+  site: number;
+  age: number;
+  life: number;
+  h: number;
+  w: number;
+  seed: number;
+}
+
+interface Puff {
+  x: number;
+  y: number;
+  z: number;
+  ground: number;
+  age: number;
+  life: number;
+  size: number;
+  rot: number;
+  seed: number;
+}
+
+interface Ember {
+  x: number;
+  y: number;
+  z: number;
+  vx: number;
+  vy: number;
+  vz: number;
+  age: number;
+  life: number;
+}
+
+interface Fire {
+  key: string;
+  splat: number;
+  middle: { x: number; y: number; z: number };
+  radius: number;
+  /** Flames' height scale for its size. */
+  k: number;
+  born: number;
+  /** Seconds left as the match last said. */
+  left: number;
+  /** When the zone went (ms), or null while it burns. */
+  ended: number | null;
+  sites: Site[];
+  flames: Flame[];
+  puffs: Puff[];
+  embers: Ember[];
+  smokeDebt: number;
+  emberDebt: number;
+  rnd: () => number;
+  phase: number;
+  /** Its glow over its shape, the texels uploaded, the time they last were. */
+  heat: ReturnType<typeof emberHeat> | null;
+  thick: (i: number) => number;
+  from: { u: number; v: number };
+  mask: RawTexture | null;
+  bytes: Uint8Array;
+  maskAt: number;
+  /** Its overall level shown (eased in as it catches, out as it dies). */
+  level: number;
+  /** Turns its patch to scorch when it is out (its patch was oil, or a scorch it keeps). */
+  scorch: boolean;
+}
+
+/** What it costs (the perf note). */
+export interface FireStats {
+  fires: number;
+  drawn: number;
+  flames: number;
+  puffs: number;
+  embers: number;
+  lights: number;
+  ms: number;
+  maxMs: number;
+  frames: number;
+}
+
+const hex = (h: string) => Color3.FromHexString(h);
+
+/** Every burning patch in the match: started and ended by ZoneVisuals, drawn together every frame. */
+export class PatchFires {
+  private readonly fires = new Map<string, Fire>();
+  private flameMesh: Mesh | null = null;
+  private smokeMesh: Mesh | null = null;
+  private emberMesh: Mesh | null = null;
+  private readonly lights: { light: PointLight; level: number; fire: string | null }[] = [];
+  private lightsMade = false;
+  private last = 0;
+  readonly stats: FireStats = { fires: 0, drawn: 0, flames: 0, puffs: 0, embers: 0, lights: 0, ms: 0, maxMs: 0, frames: 0 };
+  /** The quality (tests and pictures may set it; else the saved setting). */
+  quality: GraphicsQuality | null = null;
+
+  constructor(
+    private readonly scene: Scene,
+    private readonly splats: Splats | null,
+  ) {}
+
+  /** Fires burning now (going out ones too, until their smoke is gone). */
+  get count(): number {
+    return this.fires.size;
+  }
+
+  /** Burning, not yet out (tests). */
+  get burning(): number {
+    let n = 0;
+    for (const f of this.fires.values()) if (f.ended === null) n++;
+    return n;
+  }
+
+  /**
+   * A patch catches fire: `splat` its patch's decal (or 0: a disc of `radius` stands in), `from` where it caught.
+   * `scorch`: when it goes out, its patch stays as a scorch.
+   */
+  start(key: string, o: { splat: number; middle: { x: number; y: number; z: number }; radius: number; from: { x: number; z: number }; left: number }): void {
+    this.end(key, false);
+    const seed = Math.floor(Math.abs(o.middle.x * 73.1 + o.middle.z * 19.7 + o.middle.y * 7.3) * 1000) % 100000;
+    const rnd = seeded(seed + 11);
+    const surf = o.splat && this.splats ? this.splats.surface(o.splat) : null;
+    const size = surf?.size ?? o.radius * 3.4;
+    const shape = surf?.shape ?? null;
+    // Its sites: inside its shape, on its decal (the road's top, the slope); a plain disc's without one.
+    const area = shape ? size * size * burningShare(shape) : Math.PI * o.radius * o.radius;
+    const n = Math.round(Math.max(FIRE.sites.min, Math.min(FIRE.sites.max, area * FIRE.sites.perM2)));
+    const raw: { x: number; y: number; z: number; thick: number; u: number; v: number }[] = [];
+    if (shape && surf) {
+      for (const s of shapeSites(shape, n, seed)) {
+        const p = surfacePoint(surf.pieces, s.u, s.v);
+        if (p) raw.push({ ...p, thick: s.thick, u: s.u, v: s.v });
+      }
+    }
+    if (!raw.length) {
+      for (let i = 0; i < n; i++) {
+        const a = rnd() * Math.PI * 2;
+        const r = Math.sqrt(rnd()) * o.radius * 0.85;
+        raw.push({ x: o.middle.x + Math.cos(a) * r, y: o.middle.y + 0.02, z: o.middle.z + Math.sin(a) * r, thick: 0.5 + 0.5 * (1 - r / o.radius), u: 0.5, v: 0.5 });
+      }
+    }
+    const delays = ignitionDelays(raw, o.from, FIRE.spread, seed);
+    const sites = raw.map((p, i) => ({ x: p.x, y: p.y, z: p.z, thick: p.thick, delay: delays[i]!, out: outAt(p.thick, rnd()) }));
+    // Where it caught, in its decal's texture space (the glow's front runs from there): the nearest site's.
+    let from = { u: 0.5, v: 0.5 };
+    let bd = Infinity;
+    for (const p of raw) {
+      const d = Math.hypot(p.x - o.from.x, p.z - o.from.z);
+      if (d < bd) {
+        bd = d;
+        from = { u: p.u, v: p.v };
+      }
+    }
+    const heat = shape ? emberHeat(shape, MASK, seed) : null;
+    const thick = shape
+      ? (i: number) => {
+          const row = Math.floor(i / MASK);
+          const col = i % MASK;
+          return shape.thick[Math.min(shape.size - 1, Math.floor(((row + 0.5) / MASK) * shape.size)) * shape.size + Math.min(shape.size - 1, Math.floor(((col + 0.5) / MASK) * shape.size))]!;
+        }
+      : () => 0;
+    const flames: Flame[] = Array.from({ length: Math.min(FIRE.flames.max, sites.length) }, () => ({ site: -1, age: 1, life: 0, h: 0, w: 0, seed: rnd() * 100 }));
+    const k = Math.max(0.7, Math.min(FIRE.flames.tall, o.radius / 1.2));
+    this.fires.set(key, {
+      key,
+      splat: o.splat,
+      middle: o.middle,
+      radius: o.radius,
+      k,
+      born: performance.now(),
+      left: o.left,
+      ended: null,
+      sites,
+      flames,
+      puffs: [],
+      embers: [],
+      smokeDebt: 0,
+      emberDebt: 0,
+      rnd,
+      phase: rnd() * 10,
+      heat,
+      thick,
+      from,
+      mask: null,
+      bytes: new Uint8Array(MASK * MASK * 4),
+      maskAt: -1e9,
+      level: 0,
+      scorch: true,
+    });
+  }
+
+  /** The match's seconds left for a fire (its dying starts `die` s before the end). */
+  set(key: string, left: number): void {
+    const f = this.fires.get(key);
+    if (f && f.ended === null) f.left = left;
+  }
+
+  /**
+   * A fire's zone is gone: its flames stop, its smoke and embers finish, and its patch is left a scorch (`scorch`) or
+   * let go (a new fire took its place).
+   */
+  end(key: string, scorch = true): void {
+    const f = this.fires.get(key);
+    if (!f || f.ended !== null) return;
+    f.ended = performance.now();
+    f.left = 0;
+    f.scorch = scorch;
+    if (f.splat && this.splats) {
+      if (scorch) this.splats.toScorch(f.splat);
+      else this.splats.burn(f.splat, null);
+    }
+    f.mask?.dispose();
+    f.mask = null;
+  }
+
+  /** Every fire gone at once (a new map). */
+  clear(): void {
+    for (const f of this.fires.values()) f.mask?.dispose();
+    this.fires.clear();
+  }
+
+  dispose(): void {
+    this.clear();
+    for (const m of [this.flameMesh, this.smokeMesh, this.emberMesh]) m?.dispose();
+    for (const l of this.lights) l.light.dispose();
+    this.lights.length = 0;
+  }
+
+  /** Draw every fire this frame: `cam` the camera's position. */
+  update(cam: { x: number; y: number; z: number }): void {
+    if (!this.fires.size && !this.lights.some((l) => l.level > 0.001)) return;
+    const t0 = performance.now();
+    const now = t0;
+    const dt = Math.min(0.1, Math.max(0, (now - (this.last || now)) / 1000));
+    this.last = now;
+    const calm = reduceFlashing();
+    const quality = this.quality ?? loadGraphicsQuality();
+    const list = [...this.fires.values()];
+    const dist = list.map((f) => Math.hypot(f.middle.x - cam.x, f.middle.y - cam.y, f.middle.z - cam.z));
+    const drawn = new Set(firesDrawn(dist.map((d, i) => (list[i]!.ended === null ? d : d + 1e-3)), FIRE.cap[quality], FIRE.lod.range).map((i) => list[i]!.key));
+    const fl: number[] = [];
+    const sm: number[] = [];
+    const em: number[] = [];
+    const glowCol = hex(FIRE.glow.color);
+    let nf = 0;
+    let np = 0;
+    let ne = 0;
+    for (const [i, f] of list.entries()) {
+      const age = (now - f.born) / 1000;
+      const dying = f.ended === null && f.left < FIRE.die;
+      // Its overall level: up as it catches, down as it dies (each spot by its own moment, below).
+      const want = f.ended !== null ? 0 : Math.min(1, catchLevel(age, 0, FIRE.spread + 0.2)) * (dying ? Math.max(0, f.left / FIRE.die) : 1);
+      f.level = ease(f.level, want, dt, calm ? 4 : 8);
+      if (f.ended === null) this.glow(f, age, now, calm, glowCol);
+      const levels = f.sites.map((s) => (f.ended !== null ? 0 : catchLevel(age, s.delay) * dyingLevel(f.left, FIRE.die, s.out)));
+      const share = drawn.has(f.key) ? flameShare(dist[i]!, FIRE.lod) : 0;
+      nf += this.flames(f, levels, share, dt, calm, fl);
+      np += this.smoke(f, levels, drawn.has(f.key) ? 1 : 0, dt, sm);
+      ne += this.embers(f, levels, drawn.has(f.key) && dist[i]! <= FIRE.embers.near ? (calm ? FIRE.embers.calm : 1) : 0, dt, calm, em);
+      if (f.ended !== null && !f.puffs.length && !f.embers.length && (now - f.ended) / 1000 > 0.5) this.fires.delete(f.key);
+    }
+    this.draw(fl, sm, em, calm);
+    this.light(list, dist, quality, calm, dt, now);
+    const ms = performance.now() - t0;
+    Object.assign(this.stats, { fires: this.fires.size, drawn: drawn.size, flames: nf, puffs: np, embers: ne, ms: this.stats.ms + ms, maxMs: Math.max(this.stats.maxMs, ms), frames: this.stats.frames + 1 });
+  }
+
+  /** Its ember glow on its decal: the mask over its shape (the front running from where it caught, then out spot by spot), its colour swelling slowly. */
+  private glow(f: Fire, age: number, now: number, calm: boolean, col: Color3): void {
+    if (!f.splat || !this.splats) return;
+    const dyingK = f.left < FIRE.die ? 1 - f.left / FIRE.die : 0;
+    const changing = age < FIRE.spread + 0.4 || dyingK > 0;
+    if (f.heat && (changing || now - f.maskAt > 120)) {
+      f.maskAt = now;
+      const mix = 0.5 + 0.5 * Math.sin(now / 1000 * 0.35 + f.phase);
+      emberTexels(f.heat, f.thick, MASK, { age, spread: FIRE.spread, from: f.from, mix, dying: dyingK }, f.bytes);
+      if (!f.mask) {
+        f.mask = new RawTexture(f.bytes, MASK, MASK, Constants.TEXTUREFORMAT_RGBA, this.scene, false, false, Texture.BILINEAR_SAMPLINGMODE);
+        f.mask.wrapU = f.mask.wrapV = Texture.CLAMP_ADDRESSMODE;
+      } else f.mask.update(f.bytes);
+    }
+    const strength = (calm ? FIRE.glow.calm : FIRE.glow.strength) * swell(now / 1000, f.phase, calm ? FIRE.glow.vary * 0.35 : FIRE.glow.vary, calm);
+    // (Eased in over the spread: the mask's front brings it up spot by spot; this caps it as a whole.)
+    const k = strength * Math.min(1, age / (FIRE.spread + 0.25));
+    this.splats.burn(f.splat, { mask: f.mask, glow: col.scale(k), char: Math.min(1, age / FIRE.glow.char) });
+  }
+
+  private pickSite(f: Fire, levels: readonly number[]): number {
+    let total = 0;
+    for (let i = 0; i < levels.length; i++) total += levels[i]! * f.sites[i]!.thick;
+    if (total <= 1e-3) return -1;
+    let r = f.rnd() * total;
+    for (let i = 0; i < levels.length; i++) {
+      r -= levels[i]! * f.sites[i]!.thick;
+      if (r <= 0) return i;
+    }
+    return levels.length - 1;
+  }
+
+  /** Its flames: each lives a short while on a lit site, then moves to another; fewer with distance. */
+  private flames(f: Fire, levels: readonly number[], share: number, dt: number, calm: boolean, out: number[]): number {
+    const want = Math.round(f.flames.length * share);
+    const speed = calm ? FIRE.flames.calm.speed : 1;
+    const bright = calm ? FIRE.flames.calm.bright : 1;
+    let n = 0;
+    for (let j = 0; j < f.flames.length; j++) {
+      const fl = f.flames[j]!;
+      fl.age += (dt * speed) / Math.max(0.05, fl.life);
+      if (fl.age >= 1) {
+        fl.site = f.ended === null ? this.pickSite(f, levels) : -1;
+        fl.age = fl.site < 0 ? 1 : 0;
+        const [h0, h1] = FIRE.flames.height;
+        const [l0, l1] = FIRE.flames.life;
+        fl.life = l0 + f.rnd() * (l1 - l0);
+        const thick = fl.site >= 0 ? f.sites[fl.site]!.thick : 0.5;
+        fl.h = (h0 + f.rnd() * (h1 - h0)) * f.k * (0.55 + 0.45 * thick);
+        fl.w = fl.h * FIRE.flames.width * (0.8 + f.rnd() * 0.4);
+        fl.seed = f.rnd() * 100;
+      }
+      if (j >= want || fl.site < 0) continue;
+      const s = f.sites[fl.site]!;
+      const lv = levels[fl.site]!;
+      if (lv <= 0.01) continue;
+      // Grows up, then shrinks and lifts off (its top soft, the shader's).
+      const env = Math.sin(Math.PI * Math.min(1, fl.age)) ** 0.6;
+      const h = fl.h * (0.55 + 0.45 * env) * (0.5 + 0.5 * lv);
+      const a = env * lv * bright;
+      out.push(s.x, s.y + fl.age * 0.08 * fl.h, s.z, fl.w * (0.7 + 0.3 * lv), h, a, fl.seed);
+      n++;
+    }
+    return n;
+  }
+
+  /** Its smoke: puffs off the flames' tops rising and drifting with the wind, growing and thinning. */
+  private smoke(f: Fire, levels: readonly number[], on: number, dt: number, out: number[]): number {
+    const [l0, l1] = FIRE.smoke.life;
+    if (f.ended === null && on) {
+      const lit = levels.reduce((s, x) => s + x, 0) / Math.max(1, levels.length);
+      f.smokeDebt += (dt * FIRE.smoke.count * lit) / ((l0 + l1) / 2);
+      while (f.smokeDebt >= 1) {
+        f.smokeDebt -= 1;
+        const si = this.pickSite(f, levels);
+        if (si < 0) break;
+        const s = f.sites[si]!;
+        f.puffs.push({ x: s.x, y: s.y + 0.55 * f.k, z: s.z, ground: s.y, age: 0, life: l0 + f.rnd() * (l1 - l0), size: 0.8 + f.rnd() * 0.4, rot: f.rnd() * 6.28, seed: f.rnd() * 100 });
+      }
+    }
+    const [wx, wz] = FIRE.smoke.wind;
+    const [s0, s1] = FIRE.smoke.size;
+    f.puffs = f.puffs.filter((p) => (p.age += dt / p.life) < 1);
+    for (const p of f.puffs) {
+      // Rising, slowing as it goes; the wind takes it more the higher it is; a slow curl.
+      const up = FIRE.smoke.rise * (1 - p.age * 0.4);
+      const curl = Math.sin(p.seed + p.age * 3) * 0.15;
+      p.x += (wx * (0.4 + p.age) + curl) * dt;
+      p.z += (wz * (0.4 + p.age) - curl * 0.5) * dt;
+      p.y += up * dt;
+      p.rot += dt * 0.15 * (p.seed > 50 ? 1 : -1);
+      if (!on) continue;
+      const size = (s0 + (s1 - s0) * Math.sqrt(p.age)) * p.size * (0.7 + 0.3 * f.k);
+      const a = FIRE.smoke.alpha * Math.min(1, p.age / 0.2) * (1 - p.age) ** 1.3;
+      // Warm low down, over the fire; its own dark grey higher up.
+      const warm = Math.max(0, 1 - (p.y - p.ground) / (1.6 * f.k)) * f.level;
+      out.push(p.x, p.y, p.z, size, size, a, p.rot, warm);
+    }
+    return on ? f.puffs.length : 0;
+  }
+
+  /** Its embers: small sparks rising off lit sites, wobbling, fading. */
+  private embers(f: Fire, levels: readonly number[], share: number, dt: number, calm: boolean, out: number[]): number {
+    const [l0, l1] = FIRE.embers.life;
+    if (f.ended === null && share > 0) {
+      const lit = levels.reduce((s, x) => s + x, 0) / Math.max(1, levels.length);
+      f.emberDebt += (dt * FIRE.embers.count * share * lit) / ((l0 + l1) / 2);
+      while (f.emberDebt >= 1) {
+        f.emberDebt -= 1;
+        const si = this.pickSite(f, levels);
+        if (si < 0) break;
+        const s = f.sites[si]!;
+        f.embers.push({ x: s.x, y: s.y + 0.2 + f.rnd() * 0.4 * f.k, z: s.z, vx: (f.rnd() - 0.5) * 0.5, vy: 1 + f.rnd() * 1.2, vz: (f.rnd() - 0.5) * 0.5, age: 0, life: l0 + f.rnd() * (l1 - l0) });
+      }
+    }
+    const [wx, wz] = FIRE.smoke.wind;
+    f.embers = f.embers.filter((e) => (e.age += dt / e.life) < 1);
+    let n = 0;
+    for (const e of f.embers) {
+      e.vy *= 1 - dt * 0.5;
+      e.x += (e.vx + wx * 0.6 + Math.sin(e.age * 9 + e.life * 7) * 0.25) * dt;
+      e.y += e.vy * dt;
+      e.z += (e.vz + wz * 0.6 + Math.cos(e.age * 8 + e.life * 5) * 0.25) * dt;
+      if (share <= 0) continue;
+      out.push(e.x, e.y, e.z, 0.045, 0.045, (1 - e.age) * (calm ? 0.6 : 1), 0, 0);
+      n++;
+    }
+    return n;
+  }
+
+  /** The cards of every fire, one draw for each kind. */
+  private draw(fl: number[], sm: number[], em: number[], calm: boolean): void {
+    if (!this.flameMesh) {
+      if (!fl.length && !sm.length && !em.length) return;
+      this.flameMesh = this.cards('patchFlame', true, 'flame');
+      this.smokeMesh = this.cards('patchSmoke', false, 'smoke');
+      this.emberMesh = this.cards('patchEmber', false, 'ember');
+    }
+    const t = performance.now() / 1000;
+    for (const m of [this.flameMesh, this.smokeMesh, this.emberMesh]) {
+      const mat = m!.material as ShaderMaterial;
+      mat.setFloat('u_time', t);
+      mat.setFloat('u_gain', calm ? FIRE.flames.calm.bright : 1);
+      mat.setFloat('u_speed', calm ? FIRE.flames.calm.speed : 1);
+    }
+    const smoke = hex(FIRE.smoke.color);
+    const lit = hex(FIRE.smoke.lit);
+    // flames: x y z w h a seed; smoke: x y z w h a rot warm; embers: x y z w h a 0 0
+    this.fill(this.flameMesh!, fl, 7, (o, i, m, c, e) => {
+      card(m, o[i]!, o[i + 1]!, o[i + 2]!, o[i + 3]!, o[i + 4]!);
+      c.push(1, 1, 1, o[i + 5]!);
+      e.push(o[i + 6]!, 0, 0, 0);
+    });
+    this.fill(this.smokeMesh!, sm, 8, (o, i, m, c, e) => {
+      card(m, o[i]!, o[i + 1]!, o[i + 2]!, o[i + 3]!, o[i + 4]!);
+      const w = o[i + 7]!;
+      c.push(smoke.r + (lit.r - smoke.r) * w, smoke.g + (lit.g - smoke.g) * w, smoke.b + (lit.b - smoke.b) * w, o[i + 5]!);
+      e.push(i * 0.37, o[i + 6]!, 0, 0);
+    });
+    this.fill(this.emberMesh!, em, 8, (o, i, m, c, e) => {
+      card(m, o[i]!, o[i + 1]!, o[i + 2]!, o[i + 3]!, o[i + 4]!);
+      c.push(1, 0.55, 0.2, o[i + 5]!);
+      e.push(0, 0, 0, 0);
+    });
+  }
+
+  private fill(mesh: Mesh, src: number[], stride: number, put: (o: number[], i: number, m: number[], c: number[], e: number[]) => void): void {
+    const n = src.length / stride;
+    const m: number[] = [];
+    const c: number[] = [];
+    const e: number[] = [];
+    for (let i = 0; i < src.length; i += stride) put(src, i, m, c, e);
+    const md = mesh.metadata as CardBuffers;
+    if (n > md.cap) {
+      md.cap = Math.max(n, md.cap * 2);
+      setBuffers(mesh, md);
+    }
+    md.matrix.set(m);
+    md.color.set(c);
+    md.extra.set(e);
+    mesh.thinInstanceCount = n;
+    mesh.isVisible = n > 0;
+    if (n) {
+      mesh.thinInstanceBufferUpdated('matrix');
+      mesh.thinInstanceBufferUpdated('pcolor');
+      mesh.thinInstanceBufferUpdated('pextra');
+    }
+  }
+
+  private cards(name: string, flame: boolean, kind: 'flame' | 'smoke' | 'ember'): Mesh {
+    registerShaders();
+    const mesh = new Mesh(name, this.scene);
+    const vd = new VertexData();
+    // A flame card stands on its foot; smoke and embers are centred.
+    const y0 = flame ? 0 : -0.5;
+    vd.positions = [-0.5, y0, 0, 0.5, y0, 0, 0.5, y0 + 1, 0, -0.5, y0 + 1, 0];
+    vd.uvs = [0, 0, 1, 0, 1, 1, 0, 1];
+    vd.normals = [0, 0, -1, 0, 0, -1, 0, 0, -1, 0, 0, -1];
+    vd.indices = [0, 2, 1, 0, 3, 2];
+    vd.applyToMesh(mesh);
+    const mat = new ShaderMaterial(`${name}Mat`, this.scene, { vertex: 'patchFire', fragment: 'patchFire' }, {
+      attributes: ['position', 'uv', 'pcolor', 'pextra'],
+      uniforms: ['world', 'view', 'viewProjection', 'eye', 'u_time', 'u_gain', 'u_speed'],
+      defines: [`#define ${kind.toUpperCase()}`],
+      needAlphaBlending: true,
+    });
+    mat.backFaceCulling = false;
+    mat.disableDepthWrite = true;
+    mat.alphaMode = kind === 'smoke' ? Constants.ALPHA_COMBINE : Constants.ALPHA_ADD;
+    mat.onBindObservable.add(() => {
+      const cam = this.scene.activeCamera;
+      if (cam) mat.getEffect()?.setVector3('eye', cam.globalPosition);
+    });
+    mesh.material = mat;
+    mesh.isPickable = false;
+    mesh.alwaysSelectAsActiveMesh = true;
+    const md: CardBuffers = { effect: true, castsNoShadow: true, cap: 64, matrix: new Float32Array(0), color: new Float32Array(0), extra: new Float32Array(0) };
+    mesh.metadata = md;
+    // Smoke over the flames it rises from, embers over both.
+    mesh.alphaIndex = kind === 'smoke' ? 1 : kind === 'flame' ? 0 : 2;
+    setBuffers(mesh, md);
+    mesh.thinInstanceCount = 0;
+    mesh.isVisible = false;
+    return mesh;
+  }
+
+  /** The warm lights: the pool (by graphics quality) on the nearest fires, each swelling slowly, eased in and out. */
+  private light(list: readonly Fire[], dist: readonly number[], quality: GraphicsQuality, calm: boolean, dt: number, now: number): void {
+    const pool = FIRE.light.pool[quality];
+    if (!pool) return;
+    const lit = list.map((f, i) => ({ f, d: dist[i]! })).filter((x) => x.f.ended === null && x.d < FIRE.lod.range).sort((a, b) => a.d - b.d).slice(0, pool);
+    if (!this.lightsMade && lit.length) {
+      // Made once, at the first fire, then kept (a light come or gone changes every lit material's shader).
+      this.lightsMade = true;
+      for (let i = 0; i < pool; i++) {
+        const light = new PointLight(`patchFireLight${i}`, new Vector3(0, -1000, 0), this.scene);
+        light.diffuse = hex(FIRE.light.color);
+        light.specular = hex(FIRE.light.color).scale(0.2);
+        light.intensity = 0;
+        light.range = FIRE.light.reach;
+        this.lights.push({ light, level: 0, fire: null });
+      }
+    }
+    for (const l of this.lights) {
+      const keep = lit.find((x) => x.f.key === l.fire);
+      if (!keep) l.fire = null;
+    }
+    for (const x of lit) {
+      if (this.lights.some((l) => l.fire === x.f.key)) continue;
+      // A free light, or one that has faded out.
+      const free = this.lights.find((l) => l.fire === null && l.level < 0.05);
+      if (free) {
+        free.fire = x.f.key;
+        free.light.position.set(x.f.middle.x, x.f.middle.y + 0.7 + 0.3 * x.f.k, x.f.middle.z);
+        free.light.range = FIRE.light.reach + FIRE.light.perRadius * x.f.radius;
+      }
+    }
+    let n = 0;
+    for (const l of this.lights) {
+      const f = l.fire ? this.fires.get(l.fire) : null;
+      const want = f ? f.level : 0;
+      // Up over `ease` s; never a jump.
+      l.level = ease(l.level, want, dt, 3 / FIRE.light.ease);
+      const v = swell(now / 1000, f?.phase ?? 0, calm ? FIRE.light.calm : FIRE.light.vary, calm);
+      l.light.intensity = FIRE.light.intensity * l.level * v;
+      if (l.level > 0.01) n++;
+    }
+    this.stats.lights = n;
+  }
+}
+
+interface CardBuffers {
+  effect: true;
+  castsNoShadow: true;
+  cap: number;
+  matrix: Float32Array;
+  color: Float32Array;
+  extra: Float32Array;
+}
+
+/** A card kind's instance buffers, `cap` of them (grown as more are drawn). */
+function setBuffers(mesh: Mesh, md: CardBuffers): void {
+  md.matrix = new Float32Array(md.cap * 16);
+  md.color = new Float32Array(md.cap * 4);
+  md.extra = new Float32Array(md.cap * 4);
+  mesh.thinInstanceSetBuffer('matrix', md.matrix, 16, false);
+  mesh.thinInstanceSetBuffer('pcolor', md.color, 4, false);
+  mesh.thinInstanceSetBuffer('pextra', md.extra, 4, false);
+}
+
+/** A card's instance matrix: its scale and where it stands (the shader turns it to the camera). */
+function card(out: number[], x: number, y: number, z: number, w: number, h: number): void {
+  out.push(w, 0, 0, 0, 0, h, 0, 0, 0, 0, 1, 0, x, y, z, 1);
+}
+
+let registered = false;
+function registerShaders(): void {
+  if (registered) return;
+  registered = true;
+  Effect.ShadersStore.patchFireVertexShader = `
+precision highp float;
+attribute vec3 position;
+attribute vec2 uv;
+#ifdef INSTANCES
+attribute vec4 world0;
+attribute vec4 world1;
+attribute vec4 world2;
+attribute vec4 world3;
+#endif
+attribute vec4 pcolor;
+attribute vec4 pextra;
+uniform mat4 world;
+uniform mat4 view;
+uniform mat4 viewProjection;
+uniform vec3 eye;
+varying vec2 vUV;
+varying vec4 vColor;
+varying vec4 vExtra;
+varying float vNear;
+void main(void) {
+  mat4 fw = world;
+#ifdef INSTANCES
+  fw = world * mat4(world0, world1, world2, world3);
+#endif
+  vec3 centre = (fw * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+  float sx = length(fw[0].xyz);
+  float sy = length(fw[1].xyz);
+#ifdef FLAME
+  // Upright, turned to the camera about the vertical.
+  vec3 to = eye - centre;
+  vec3 right = normalize(vec3(to.z, 0.0, -to.x) + vec3(1e-4, 0.0, 0.0));
+  vec3 wp = centre + right * position.x * sx + vec3(0.0, 1.0, 0.0) * position.y * sy;
+#else
+  vec3 right = vec3(view[0][0], view[1][0], view[2][0]);
+  vec3 up = vec3(view[0][1], view[1][1], view[2][1]);
+  float ca = cos(pextra.y);
+  float sa = sin(pextra.y);
+  vec2 q = vec2(position.x * ca - position.y * sa, position.x * sa + position.y * ca);
+  vec3 wp = centre + right * q.x * sx + up * q.y * sy;
+#endif
+  vUV = uv;
+  vColor = pcolor;
+  vExtra = pextra;
+  // Cards near the camera fade out (never a sheet of fire or smoke across the view).
+  vNear = smoothstep(0.6, 2.2, distance(eye, wp));
+  gl_Position = viewProjection * vec4(wp, 1.0);
+}`;
+  Effect.ShadersStore.patchFireFragmentShader = `
+precision highp float;
+varying vec2 vUV;
+varying vec4 vColor;
+varying vec4 vExtra;
+varying float vNear;
+uniform float u_time;
+uniform float u_gain;
+uniform float u_speed;
+float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float noise(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  vec2 u = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y);
+}
+void main(void) {
+#ifdef FLAME
+  float t = u_time * u_speed;
+  float y = vUV.y;
+  float n = noise(vec2(vUV.x * 3.0 + vExtra.x, y * 2.6 - t * 1.6)) * 0.65 + noise(vec2(vUV.x * 6.0 - vExtra.x, y * 5.0 - t * 2.4)) * 0.35;
+  // A tongue: wide at its foot, narrowing up, swaying more the higher it is; its top torn by the noise and soft.
+  float x = (vUV.x - 0.5) * 2.0 + (n - 0.5) * 0.7 * y;
+  float w = mix(0.9, 0.08, pow(y, 0.75));
+  float body = 1.0 - smoothstep(w * 0.35, w, abs(x));
+  float top = 1.0 - smoothstep(0.3 + 0.35 * n, 1.0, y);
+  float foot = smoothstep(0.0, 0.1, y);
+  float a = body * top * foot;
+  float h = clamp(y * 1.1 + (1.0 - body) * 0.35, 0.0, 1.0);
+  vec3 col = mix(vec3(1.0, 0.78, 0.42), vec3(1.0, 0.4, 0.08), smoothstep(0.0, 0.45, h));
+  col = mix(col, vec3(0.5, 0.07, 0.02), smoothstep(0.45, 1.0, h));
+  gl_FragColor = vec4(col * 0.8 * u_gain, a * vColor.a * vNear);
+#endif
+#ifdef SMOKE
+  vec2 p = vUV * 2.0 - 1.0;
+  float n = noise(p * 2.2 + vExtra.x) * 0.6 + noise(p * 4.5 - vExtra.x) * 0.4;
+  float a = 1.0 - smoothstep(0.25, 1.0, length(p) + (n - 0.5) * 0.55);
+  gl_FragColor = vec4(vColor.rgb, a * vColor.a * vNear);
+#endif
+#ifdef EMBER
+  vec2 p = vUV * 2.0 - 1.0;
+  float a = max(0.0, 1.0 - length(p));
+  gl_FragColor = vec4(vColor.rgb * u_gain, a * a * vColor.a * vNear);
+#endif
+}`;
+}
