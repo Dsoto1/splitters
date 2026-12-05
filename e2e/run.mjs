@@ -3883,6 +3883,331 @@ async function editorbuildFlow(browser) {
   await context.close();
 }
 
+/**
+ * MapMaker step 1.5 part A, structures on a map (docs/STRUCTURE_DESIGNER.md sections 4 to 9, section 13's
+ * `editorstructure` placing and linking parts): a building drawn with the Build tool (a 3 × 2-bay ground storey and a
+ * 2 × 2-bay basement) is a structure (⛓ Linked · 1 copy); on a hillside its copy Snaps (average, lowest) and its
+ * ground Fits, Cuts or is Left (the issue and its fixes); Bake into the ground; a terrain edit re-seats it; the ground
+ * as glass on its basement's level; two more linked copies placed from My structures (one turned with R, one Snap ·
+ * lowest; Free's height card and PgUp); the copies outlined and tagged; Edit in place changes every copy (their
+ * outlines lit, easing out); a Room drawn next to a copy stays its own building. Pictures with E2E_SHOTS
+ * (`editorstructure-*`).
+ */
+async function editorstructureFlow(browser) {
+  const shots = process.env.E2E_SHOTS;
+  const context = await browser.newContext({ viewport: { width: 1400, height: 820 }, deviceScaleFactor: 1 });
+  const page = await context.newPage();
+  livePages.add(page);
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
+  const settle = () => frames(page, 3);
+  const look = (from, to) =>
+    page.evaluate(
+      ([f, t]) => {
+        const v = window.__editor.view;
+        v.camera.position.set(f[0], f[1], f[2]);
+        v.yaw = Math.atan2(t[0] - f[0], t[2] - f[2]);
+        v.pitch = Math.atan2(t[1] - f[1], Math.hypot(t[0] - f[0], t[2] - f[2]));
+        v.applyCamera();
+      },
+      [from, to],
+    );
+  // (The pointer off the view first unless `keep`: no hover outline or ghost in the picture.)
+  const shot = async (name, keep = false) => {
+    if (!shots) return;
+    if (!keep) {
+      await page.mouse.move(1300, 300);
+      await page.evaluate(() => {
+        window.__editor.hoverPoint = null;
+        window.__editor.build.update();
+      });
+    }
+    await frames(page, 4);
+    await page.screenshot({ path: `${shots}/editorstructure-${name}.png` }).catch(() => {});
+  };
+  await page.goto(`${CLIENT}/?mode=editor&test=1`);
+  await page.waitForFunction(() => window.__editor, null, { timeout: T(60000) });
+  page.once('dialog', (d) => d.accept());
+  await newMap(page, 96);
+  await page.evaluate(() => {
+    const ed = window.__editor;
+    if (ed.doc.classicStructure.tiles.length) ed.history.execute('Clear', { kind: 'removeTiles', tiles: ed.doc.classicStructure.tiles });
+  });
+  const at = (x, y, z) => page.evaluate(([x, y, z]) => window.__editor.view.project({ x, y, z }), [x, y, z]);
+  const tool = (part, extra = {}) => page.evaluate(([part, extra]) => window.__editor.setTool({ kind: 'build', part, style: 'door', stair: 'straight', ...extra }), [part, extra]);
+  const rev = () => page.evaluate(() => window.__editor.history.revision);
+  const changed = (r) => page.waitForFunction((r) => window.__editor.history.revision !== r, r, { timeout: T(5000) }).then(() => true, () => false);
+  const status = () => page.evaluate(() => document.getElementById('ed-target').textContent);
+  const copies = () =>
+    page.evaluate(() => {
+      const ed = window.__editor;
+      return (ed.doc.setPieces ?? []).map((p) => ({ id: p.id, piece: p.piece, x: p.x, y: p.y, z: p.z, lift: p.lift ?? 0, datum: p.z * 4 + (p.lift ?? 0), rotation: p.rotation, seat: p.seat ?? null, ground: p.ground ?? null }));
+    });
+  const def = (id) => page.evaluate((id) => JSON.parse(JSON.stringify(window.__editor.doc.setPieceDefs?.find((d) => d.id === id) ?? null)), id);
+  const drag = async (from, to, label) => {
+    const a = await at(...from);
+    const b = await at(...to);
+    await page.mouse.move(a.x, a.y);
+    await settle();
+    const r0 = await rev();
+    await page.mouse.down();
+    await page.mouse.move((a.x + b.x) / 2, (a.y + b.y) / 2, { steps: 4 });
+    await page.mouse.move(b.x, b.y, { steps: 4 });
+    await settle();
+    const card = await status();
+    await page.mouse.up();
+    const ok = await changed(r0);
+    await settle();
+    check(ok, `${label} (${card})`);
+  };
+  const select = async (id) => {
+    await page.evaluate((id) => window.__editor.setSelection({ tiles: [], entities: [], setPieces: [id] }), id);
+    await settle();
+  };
+  // An inspector choice, checked to change the map (one undo step).
+  const choose = async (sel, value, label) => {
+    const r0 = await rev();
+    await page.selectOption(sel, value);
+    const ok = await changed(r0);
+    await settle();
+    check(ok, label);
+  };
+  const press = async (sel, label) => {
+    const r0 = await rev();
+    await page.click(sel);
+    const ok = await changed(r0);
+    await settle();
+    check(ok, label);
+  };
+
+  // ---- A building with a basement, drawn on flat ground: a 3 × 2-bay room (x 0..12, z 0..8), and a 2 × 2-bay room
+  // on Level -1 under its west end, which joins it as its basement.
+  await page.evaluate(() => window.__editor.setLevel(0, true));
+  await look([6, 34, -10], [6, 0, 4]);
+  await settle();
+  await tool('room');
+  await drag([2, 0, 2], [10, 0, 6], 'Room: the ground storey');
+  await page.evaluate(() => window.__editor.setLevel(-1, true));
+  await drag([2, -4, 2], [6, -4, 6], 'Room on Level -1: the basement');
+  await page.evaluate(() => window.__editor.setLevel(0, true));
+  let cs = await copies();
+  const sid = cs[0]?.piece;
+  const first = cs[0]?.id;
+  let d = await def(sid);
+  check(cs.length === 1 && d?.building?.storeys.some((s) => s.z === -1 && s.bays.length === 4) && d.building.storeys.some((s) => s.z === 0 && s.bays.length === 6), `the two rooms are one building with a basement (${JSON.stringify({ cs, storeys: d?.building?.storeys })})`);
+
+  // ---- A hillside: the ground rising 1 m every 4 m eastward (0 at x = 0).
+  await page.evaluate(() => {
+    const ed = window.__editor;
+    const t = ed.doc.terrain;
+    const heights = t.heights.map((_, i) => Math.round(25 * (t.origin[0] + (i % t.cols) * t.spacing)));
+    ed.run('Hillside', { kind: 'setTerrain', before: t, after: { ...t, heights } });
+  });
+  await settle();
+  // An existing building is a structure: its inspector says so.
+  await page.evaluate(() => window.__editor.setTool({ kind: 'select' }));
+  await select(first);
+  const linked1 = await page.evaluate(() => document.getElementById('ed-struct-linked')?.textContent ?? '');
+  check(/Linked · 1 copy/.test(linked1) && (await page.$('#ed-struct-insp-seat')) && (await page.$('#ed-struct-inplace')) && (await page.$('#ed-struct-bake')), `a drawn building's inspector shows it as a structure: ${linked1}`);
+
+  // ---- Snap: average (the mean of its ground storey's corners: 0 and 3 m, so 1.5 m), lowest (0 m); then Fit.
+  await choose('#ed-struct-insp-seat', 'lowest', 'Placing: Snap · lowest');
+  cs = await copies();
+  const low = cs[0].datum;
+  await choose('#ed-struct-insp-seat', 'average', 'Placing: Snap · average');
+  cs = await copies();
+  const avg = cs[0].datum;
+  // (Its corners 3 m apart on the hill: the mean 1.5 m over the lowest, whatever the ground's base.)
+  check(Math.abs(avg - low - 1.5) < 0.11 && cs[0].seat?.mode === 'snap', `Snap · average sits it at the mean of its corners (${avg} m), lowest at the lowest (${low} m)`);
+  await choose('#ed-struct-insp-ground', 'fit', 'Ground: Fit');
+  // The ground as shown (the expansion's: the copy's pad worked in at load), 2 m west of it and 2 m east of it.
+  const groundAt = (x, z) =>
+    page.evaluate(([x, z]) => {
+      const t = window.__editor.shownGround;
+      const fx = Math.round((x - t.origin[0]) / t.spacing);
+      const fz = Math.round((z - t.origin[1]) / t.spacing);
+      return Math.round((t.baseY + t.heights[fz * t.cols + fx] / 100) * 100) / 100;
+    }, [x, z]);
+  const sides = async () => [await groundAt(-2, 4), await groundAt(14, 4)];
+  const fitSides = await sides();
+  // (Its pictures from low on the hill's south side, nothing selected: the hill rising to the right.)
+  const slopeShot = async (name) => {
+    if (!shots) return;
+    await page.evaluate(() => window.__editor.setSelection({ tiles: [], entities: [], setPieces: [] }));
+    await look([24, 9, -20], [5, 1, 4]);
+    await shot(name);
+    await select(first);
+  };
+  await slopeShot('slope-snap-fit');
+  await choose('#ed-struct-insp-seat', 'lowest', 'Placing: Snap · lowest (for its picture)');
+  await slopeShot('slope-snap-lowest-fit');
+  await choose('#ed-struct-insp-seat', 'average', 'Placing: Snap · average again');
+  await choose('#ed-struct-insp-ground', 'cut', 'Ground: Cut');
+  const cutSides = await sides();
+  await slopeShot('slope-cut');
+  await choose('#ed-struct-insp-ground', 'none', 'Ground: Leave');
+  const leaveSides = await sides();
+  // Fit eases the hill to its ground level round it (raised on the low side, lowered on the high); Cut and Leave keep the hill outside it.
+  check(Math.abs(fitSides[0] - avg) < Math.abs(leaveSides[0] - avg) - 0.3 && Math.abs(fitSides[1] - avg) < Math.abs(leaveSides[1] - avg) - 0.3 && Math.abs(cutSides[0] - leaveSides[0]) < 0.05, `Fit eases the ground to the copy round it; Cut and Leave keep the hill outside it (west, east: Fit ${fitSides}, Cut ${cutSides}, Leave ${leaveSides}; its ground level ${avg} m)`);
+  const issue = await page.evaluate(() => document.getElementById('ed-struct-issue')?.textContent ?? '');
+  check(/ground/i.test(issue) && (await page.$('#ed-struct-fix-fit')) && (await page.$('#ed-struct-fix-cut')), `Leave on a slope shows the ground-through-floor issue with its fixes (${issue})`);
+  await slopeShot('slope-leave');
+  await press('#ed-struct-fix-fit', 'the issue\'s Fit fix');
+  cs = await copies();
+  check(cs[0].ground === 'fit' && !(await page.$('#ed-struct-issue')), `the Fit fix sets Ground: Fit and the issue goes (${cs[0].ground})`);
+
+  // ---- Bake into the ground: the pad written into the terrain, the copy set to Leave, one undo step.
+  const terrainKey = () => page.evaluate(() => window.__editor.doc.terrain.heights.join(','));
+  const t0 = await terrainKey();
+  await press('#ed-struct-bake', 'Bake into the ground');
+  cs = await copies();
+  const baked = (await terrainKey()) !== t0 && cs[0].ground === 'none' && !(await page.$('#ed-struct-issue'));
+  check(baked, `Bake writes the pad into the terrain and sets the copy to Leave, with no issue left (${cs[0].ground})`);
+  await page.keyboard.press('Control+KeyZ');
+  await settle();
+  cs = await copies();
+  check((await terrainKey()) === t0 && cs[0].ground === 'fit', `one undo takes the Bake back (${cs[0].ground})`);
+
+  // ---- Snap follows the terrain: the hillside raised 1 m, the copy re-seated 1 m up in the same step; undone.
+  const r1 = await rev();
+  await page.evaluate(() => {
+    const ed = window.__editor;
+    const t = ed.doc.terrain;
+    ed.run('Raise', { kind: 'setTerrain', before: t, after: { ...t, heights: t.heights.map((h) => h + 100) } });
+  });
+  await changed(r1);
+  cs = await copies();
+  check(Math.abs(cs[0].datum - avg - 1) < 0.06, `a terrain edit re-seats a Snap copy (${avg} → ${cs[0].datum} m)`);
+  await page.keyboard.press('Control+KeyZ');
+  await settle();
+
+  // ---- The ground as glass over the basement while its level is edited; from inside the basement.
+  await page.evaluate(() => window.__editor.setLevel(-1, true));
+  await look([-6, 14, -12], [4, -2, 4]);
+  const g = await at(4, -2.5, 4);
+  await page.mouse.move(g.x, g.y);
+  await settle();
+  const glass = await page.evaluate(() => window.__editor.view.groundGlass);
+  check(glass, 'the ground turns to glass over the basement on its level');
+  await shot('basement-seethrough', true);
+  await page.evaluate(() => window.__editor.setSelection({ tiles: [], entities: [], setPieces: [] }));
+  await look([0.8, avg - 4 + 1.7, 0.8], [7, avg - 4 + 1, 7]);
+  await shot('basement-inside');
+  await select(first);
+  await page.evaluate(() => window.__editor.setLevel(0, true));
+
+  // ---- Two more linked copies from My structures: one turned (R) Snap · average, one Snap · lowest; Free's height card.
+  await page.evaluate((sid) => window.__editor.setTool({ kind: 'setpiece', piece: sid }), sid);
+  await settle();
+  const cardText = await page.evaluate((sid) => document.querySelector(`.ed-struct-card[data-structure="${sid}"]`)?.textContent ?? '', sid);
+  check(/1 on this map/.test(cardText), `My structures lists it with its copies on this map (${cardText})`);
+  await look([6, 70, -40], [6, 0, 12]);
+  await settle();
+  const placeAt = async (x, z, label) => {
+    const q = await at(x, x * 0.25, z);
+    await page.mouse.move(q.x, q.y);
+    await settle();
+    const card = await status();
+    const r0 = await rev();
+    await page.mouse.click(q.x, q.y);
+    const ok = await changed(r0);
+    await settle();
+    check(ok, `${label} (${card})`);
+    return card;
+  };
+  await page.mouse.move(700, 400);
+  await page.keyboard.press('KeyR');
+  const card2 = await placeAt(30, 6, 'a turned copy placed (Snap · average)');
+  check(/Snap · average/.test(card2) && /Ground: Fit/.test(card2), `the placing card says how it seats and meets the ground (${card2})`);
+  await page.selectOption('#ed-struct-seat', 'lowest');
+  await page.keyboard.press('KeyR');
+  await page.keyboard.press('KeyR');
+  await page.keyboard.press('KeyR');
+  await placeAt(-22, 22, 'a copy placed Snap · lowest');
+  cs = await copies();
+  check(cs.length === 3 && cs.every((c) => c.piece === sid) && cs[1].rotation === 1 && cs[1].seat?.at === 'average' && cs[1].ground === 'fit' && cs[2].seat?.at === 'lowest', `three linked copies, one definition: the second turned (${JSON.stringify(cs.map((c) => [c.rotation, c.seat, c.ground, c.datum]))})`);
+  // Free: a height field and slider; PgUp lifts the ghost 4 m.
+  await page.selectOption('#ed-struct-seat', 'free').catch(() => {});
+  await settle();
+  const f0 = await page.evaluate(() => window.__editor.pieces.freeDatum);
+  await page.mouse.move(700, 400);
+  await page.keyboard.press('PageUp');
+  await settle();
+  const free = await page.evaluate(() => ({ datum: window.__editor.pieces.freeDatum, field: !!document.getElementById('ed-struct-height'), slider: !!document.getElementById('ed-struct-slider') }));
+  check(free.field && free.slider && Math.abs(free.datum - f0 - 4) < 1e-6, `Free has a height field and slider, and PgUp lifts it 4 m (${JSON.stringify({ f0, ...free })})`);
+  await page.selectOption('#ed-struct-seat', 'average').catch(() => {});
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => window.__editor.setTool({ kind: 'select' }));
+
+  // ---- Linked copies: selecting one outlines every copy (it solid, the others dashed) with a tag over each.
+  await select(first);
+  await frames(page, 4);
+  const outl = await page.evaluate(() => ({ tags: [...document.querySelectorAll('.ed-struct-tag')].map((t) => t.textContent), lines: !!window.__editor.view.scene.getMeshByName('structCopies'), linked: document.getElementById('ed-struct-linked')?.textContent ?? '', rows: document.querySelectorAll('#ed-struct-copies [data-copy]').length }));
+  check(outl.tags.length === 3 && outl.lines && /3 copies/.test(outl.linked) && outl.rows === 3, `selecting a copy outlines and tags all three, and lists them (${JSON.stringify(outl)})`);
+  await look([4, 62, -46], [4, 0, 10]);
+  await shot('linked-3');
+
+  // ---- Edit in place: a window on the first copy's south wall changes every copy; their outlines light and ease out.
+  await page.click('#ed-struct-inplace');
+  await settle();
+  const ip = await page.evaluate(() => ({ inPlace: window.__editor.inPlace, tool: window.__editor.tool.kind, hint: window.__editor.inPlaceHint() }));
+  check(ip.inPlace === first && ip.tool === 'build' && /in place/i.test(ip.hint), `Edit in place picks the Build tool on that copy (${JSON.stringify(ip)})`);
+  const before = JSON.stringify((await def(sid)).building);
+  await tool('opening', { style: 'window' });
+  cs = await copies();
+  await look([6, 16, -16], [6, 0, 4]);
+  await settle();
+  const w = await at(6, cs[0].datum, 0.4);
+  await page.mouse.move(w.x, w.y);
+  await settle();
+  const r2 = await rev();
+  await page.mouse.click(w.x, w.y);
+  const edited = await changed(r2);
+  await frames(page, 2);
+  const lit = await page.evaluate(() => !!window.__editor.view.scene.getMeshByName('structGlow'));
+  d = await def(sid);
+  cs = await copies();
+  check(edited && JSON.stringify(d.building) !== before && cs.length === 3 && cs.every((c) => c.piece === sid) && JSON.stringify(d.building.storeys).includes('window'), `an edit in place changes the one definition every copy shares (${JSON.stringify(d.building.storeys.find((s) => s.z === 0)?.edges)})`);
+  check(lit, 'the changed copies\' outlines light up');
+  await look([4, 62, -46], [4, 0, 10]);
+  await shot('inplace-all-copies');
+  await look([0, 6, -12], [6, cs[0].datum + 1, 0]);
+  await shot('inplace-window');
+  const faded = await page.waitForFunction(() => !window.__editor.view.scene.getMeshByName('structGlow'), null, { timeout: T(5000) }).then(() => true, () => false);
+  check(faded, 'the lit outlines ease out within a couple of seconds');
+  await page.mouse.move(1300, 300);
+  await page.keyboard.press('Escape');
+  await settle();
+  check((await page.evaluate(() => window.__editor.inPlace)) === null, 'Esc ends editing in place');
+
+  // ---- A Room drawn next to a copy stays its own building (not merged into the structure).
+  await page.evaluate(() => window.__editor.setLevel(0, true));
+  await look([6, 34, -10], [6, 0, 8]);
+  await tool('room');
+  // Right against it (its 8 m cells): not joined into it (the set piece's cells are its own); a bay further on, a building of its own.
+  {
+    const a = await at(2, 0, 10);
+    const b = await at(6, 0, 10);
+    await page.mouse.move(a.x, a.y);
+    await settle();
+    const r0 = await rev();
+    await page.mouse.down();
+    await page.mouse.move(b.x, b.y, { steps: 4 });
+    await settle();
+    const card = await status();
+    await page.mouse.up();
+    await settle();
+    check((await rev()) === r0 && !/joins/.test(card), `a Room drawn against a copy doesn't join it (${card})`);
+  }
+  await drag([2, 0, 14], [6, 0, 14], 'Room a bay on from the first copy');
+  cs = await copies();
+  const d2 = await def(sid);
+  check(cs.length === 4 && cs[3].piece !== sid && JSON.stringify(d2.building.storeys) === JSON.stringify(d.building.storeys), `a Room next to a copy is its own building; the structure keeps its bays (${JSON.stringify(cs.map((c) => c.piece))})`);
+
+  check(errors.length === 0, `no page errors (${errors.join('; ')})`);
+  await context.close();
+}
+
 async function editortoolsFlow(browser) {
   await editorPaintChecks(browser);
   await editorThemeWarningChecks(browser);
@@ -21223,7 +21548,7 @@ try {
   const open = instrumentBrowser(browser);
   // E2E_ONLY=editor,characters runs a subset; E2E_SHARD=2/8 one of CI's parallel groups (balanced by e2e/timings.json;
   // CI's plan job passes each shard's flows in E2E_ONLY itself).
-  const flows = { editor: editorFlow, editorux: editoruxFlow, editorpieces: editorpiecesFlow, editortools: editortoolsFlow, editorbuild: editorbuildFlow, editorenv: editorenvFlow, offline: offlineFlow, mobile: mobileFlow, iphone: iphoneFlow, ipad: ipadFlow, vault: vaultFlow, outpost: outpostFlow, sandgate: sandgateFlow, citadel: citadelFlow, canyon: canyonFlow, scenery: sceneryFlow, setpieces: setpiecesFlow, physicsfx: physicsfxFlow, blastview: blastviewFlow, beams: beamsFlow, tracers: tracersFlow, tracers2: tracers2Flow, tracers3: tracers3Flow, teams: teamsFlow, colourvision: colourvisionFlow, weaponsets: weaponsetsFlow, ctf: ctfFlow, forts: fortsFlow, breakthrough: breakthroughFlow, roulette: rouletteFlow, arsenal: arsenalFlow, vehicles: vehiclesFlow, traffic: trafficFlow, zombies: zombiesFlow, classes: classesFlow, coverage: coverageFlow, ...Object.fromEntries(MAP_FLOWS.map((name, part) => [name, (b) => mapsFlow(b, part)])), firstperson: firstpersonFlow, ...Object.fromEntries(CHARACTER_FLOWS.map((name, part) => [name, (b) => charactersFlow(b, part)])), online: onlineFlow, hostgame: hostgameFlow, hostcontrols: hostcontrolsFlow, party: partyFlow, lobby: lobbyFlow, community: communityFlow, handoff: handoffFlow, dedicatedhost: dedicatedhostFlow, hostpage: hostpageFlow, webgpu: webgpuFlow, visual: visualFlow, environment: environmentFlow, ...Object.fromEntries(FLASHING_FLOWS.map((name) => [name, flashingFlow(name)])), newplayer: newplayerFlow, story: storyFlow, fireteams: fireteamsFlow, slidepeek: slidepeekFlow, dodgeroll: dodgerollFlow, weaponmanager: weaponmanagerFlow, charactermanager: charactermanagerFlow, profiles: profilesFlow, padsetup: padsetupFlow, testrange: testrangeFlow, progression: progressionFlow, unlocks: unlocksFlow, pingrecap: pingrecapFlow, firstlaunch: firstlaunchFlow, practicerange: practicerangeFlow, armory: armoryFlow, crashreport: crashreportFlow, captions: captionsFlow, chat: chatFlow, chathost: chathostFlow, horde: hordeFlow , oneplay: oneplayFlow};
+  const flows = { editor: editorFlow, editorux: editoruxFlow, editorpieces: editorpiecesFlow, editortools: editortoolsFlow, editorbuild: editorbuildFlow, editorstructure: editorstructureFlow, editorenv: editorenvFlow, offline: offlineFlow, mobile: mobileFlow, iphone: iphoneFlow, ipad: ipadFlow, vault: vaultFlow, outpost: outpostFlow, sandgate: sandgateFlow, citadel: citadelFlow, canyon: canyonFlow, scenery: sceneryFlow, setpieces: setpiecesFlow, physicsfx: physicsfxFlow, blastview: blastviewFlow, beams: beamsFlow, tracers: tracersFlow, tracers2: tracers2Flow, tracers3: tracers3Flow, teams: teamsFlow, colourvision: colourvisionFlow, weaponsets: weaponsetsFlow, ctf: ctfFlow, forts: fortsFlow, breakthrough: breakthroughFlow, roulette: rouletteFlow, arsenal: arsenalFlow, vehicles: vehiclesFlow, traffic: trafficFlow, zombies: zombiesFlow, classes: classesFlow, coverage: coverageFlow, ...Object.fromEntries(MAP_FLOWS.map((name, part) => [name, (b) => mapsFlow(b, part)])), firstperson: firstpersonFlow, ...Object.fromEntries(CHARACTER_FLOWS.map((name, part) => [name, (b) => charactersFlow(b, part)])), online: onlineFlow, hostgame: hostgameFlow, hostcontrols: hostcontrolsFlow, party: partyFlow, lobby: lobbyFlow, community: communityFlow, handoff: handoffFlow, dedicatedhost: dedicatedhostFlow, hostpage: hostpageFlow, webgpu: webgpuFlow, visual: visualFlow, environment: environmentFlow, ...Object.fromEntries(FLASHING_FLOWS.map((name) => [name, flashingFlow(name)])), newplayer: newplayerFlow, story: storyFlow, fireteams: fireteamsFlow, slidepeek: slidepeekFlow, dodgeroll: dodgerollFlow, weaponmanager: weaponmanagerFlow, charactermanager: charactermanagerFlow, profiles: profilesFlow, padsetup: padsetupFlow, testrange: testrangeFlow, progression: progressionFlow, unlocks: unlocksFlow, pingrecap: pingrecapFlow, firstlaunch: firstlaunchFlow, practicerange: practicerangeFlow, armory: armoryFlow, crashreport: crashreportFlow, captions: captionsFlow, chat: chatFlow, chathost: chathostFlow, horde: hordeFlow , oneplay: oneplayFlow};
   // e2e/flowMap.mjs (change-based selection, shards) must know every flow, and only those.
   const known = new Set(FLOWS);
   const drift = [...Object.keys(flows).filter((f) => !known.has(f)), ...FLOWS.filter((f) => !(f in flows))];
