@@ -8,6 +8,7 @@ made only on a commit that passed CI on a check branch.
 
 ## Unreleased
 - **MapMaker: design each floor:** a room drawn inside a building walls a room in it (on any storey), props land on the floor you're editing instead of the roof above, and going up a level shows where each stair arrives (its stairwell and top step) over a faint trace of the walls below; going down shows the opening each stair needs above.
+- **Your shadow in first person, always:** with Arms only, a shield on your arm, a hat or cape that would fill the view, or seated in a vehicle, your body still casts its shadow on the ground (it was hidden and cast none); Full body is unchanged.
 - **MapMaker joins what touches:** a room, floor or preset drawn against other buildings, or over one, makes one building with one wall between rooms (an opening there goes through that one wall); maps whose buildings already touch show one wall there too.
 - **Openings inside a room build their wall:** click a door or window on an edge between two bays with no wall, and the wall comes with it in one step.
 - **Shields on your arm face forward in first person:** the Gladiator, Riot, Zulu and Space Shields no longer look turned in toward the middle of the screen; each faces out ahead as if strapped to your forearm, sitting a little further out and lower so your view stays clear.
