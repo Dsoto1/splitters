@@ -60,10 +60,13 @@ describe('a Room drawn inside a storey (designing a floor)', () => {
 
   it('on the storey a stair brought: the floor designed there, a wall never across the flight below’s top or a flight', () => {
     let doc = withStair();
-    // Level 1 (the storey the stair brought): a room in its east half.
-    doc = run(doc, roomCommand(doc, { x0: 2, y0: 0, x1: 3, y1: 2 }, 1));
-    const up = buildingsOn(doc)[0]!.def.building.storeys.find((s) => s.z === 1)!;
-    expect(Object.values(up.edges ?? {}).filter((v) => v === 'wall')).toHaveLength(3);
+    // Level 1: the stair's landing (bays (0..2, 0)); the rest of the level drawn as a room joining it (a wall between, 3 bay edges).
+    doc = run(doc, roomCommand(doc, { x0: 0, y0: 1, x1: 3, y1: 2 }, 1));
+    const walls = () => Object.values(buildingsOn(doc)[0]!.def.building.storeys.find((s) => s.z === 1)!.edges ?? {}).filter((v) => v === 'wall');
+    expect(walls()).toHaveLength(3);
+    // A room inside it, in its east half: walled on its west (two bay edges); its south is the landing's wall and the outline.
+    doc = run(doc, roomCommand(doc, { x0: 2, y0: 1, x1: 3, y1: 2 }, 1));
+    expect(walls()).toHaveLength(5);
     // On the ground floor a room across the stair's two bays would cut the flight.
     expect(err(roomCommand(doc, { x0: 1, y0: 0, x1: 3, y1: 2 }, 0))).toMatch(/across the stair/);
   });
@@ -77,10 +80,11 @@ describe('a Room drawn inside a storey (designing a floor)', () => {
 
 describe('stairs and the storeys they join', () => {
   it('no stair in the stairwell of the stair from below; next to it, one climbs on', () => {
-    const doc = withStair();
+    let doc = withStair();
+    doc = run(doc, roomCommand(doc, { x0: 0, y0: 1, x1: 3, y1: 2 }, 1));
     expect(err(stairCommand(doc, 0, 0, 1, 'straight', 'N'))).toMatch(/stairwell/);
     expect(err(stairCommand(doc, 1, 0, 1, 'straight', 'N'))).toMatch(/stairwell/);
-    expect('error' in stairCommand(doc, 2, 0, 1, 'straight', 'N')).toBe(false);
+    expect('error' in stairCommand(doc, 2, 1, 1, 'straight', 'N')).toBe(false);
   });
 
   it('a stair links its levels: its stairwell, its top step level with the floor it arrives on; turned buildings too', () => {
