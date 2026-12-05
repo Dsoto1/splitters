@@ -20,8 +20,8 @@ describe('what props land on, level by level', () => {
     const boxes = buildMapGeometry(view);
     const drop = (level: number, all = false) => {
       const s = new SurfaceBoxes().get(view, boxes, level, all);
-      // From high over the middle of bay (2, 1), straight down.
-      return propDrop({ x: 6, y: 40, z: 2 }, { x: 0, y: -1, z: 0 }, s, null, { model: 'kit.drum.steel', yaw: 0, scale: 1 })?.position[1];
+      // From high over the middle of bay (2, 0), straight down: where the stair arrives (its landing on Level 1).
+      return propDrop({ x: 6, y: 40, z: -2 }, { x: 0, y: -1, z: 0 }, s, null, { model: 'kit.drum.steel', yaw: 0, scale: 1 })?.position[1];
     };
     expect(drop(0)).toBe(0);
     expect(drop(1)).toBe(4);

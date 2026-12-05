@@ -143,8 +143,11 @@ export class BuildTool {
       case 'stair': {
         const key = `stair|${level}|${bay}|${t.stair}|${this.stairDir ?? ''}|${this.app.history.revision}`;
         const result = this.cached(key, () => stairCommand(doc, bay[0], bay[1], level, t.stair, this.stairDir, lib));
-        const dir = 'error' in result ? this.stairDir : (result as unknown as { dir: Side }).dir;
-        return { key, label: t.stair === 'ladder' ? 'Ladder' : 'Stair', result, at: { bay }, lines: [`${dir ? `Climbs ${SIDE_NAMES[dir].toLowerCase()}` : 'Climbs'} to ${levelName(level + 1)} · ${where}`, 'Click to build · R turns it'] };
+        const done = 'error' in result ? null : (result as unknown as { dir: Side; landing: 'new' | 'joins' });
+        const dir = done ? done.dir : this.stairDir;
+        // What it brings above (owner, 2026-12-05 "Small landing"): a landing room, or the storey already there.
+        const above = !done ? [] : done.landing === 'new' ? [`A landing on ${levelName(level + 1)}, walled, a doorway on: draw the rest with Room`] : [`Arrives on ${levelName(level + 1)}’s floor (its stairwell opened)`];
+        return { key, label: t.stair === 'ladder' ? 'Ladder' : 'Stair', result, at: { bay }, lines: [`${dir ? `Climbs ${SIDE_NAMES[dir].toLowerCase()}` : 'Climbs'} to ${levelName(level + 1)} · ${where}`, ...above, 'Click to build · R turns it'] };
       }
       case 'erase': {
         const target = this.eraseTarget(bay, e);

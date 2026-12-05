@@ -107,7 +107,8 @@ describe('derive', () => {
     doc = run(doc, openingCommand(doc, { bay: [2, 2], side: 'N' }, 0, 'wide', true));
     doc = run(doc, openingCommand(doc, { bay: [1, 1], side: 'S' }, 0, 'door', false));
     doc = run(doc, stairCommand(doc, 1, 2, 0, 'straight'));
-    doc = run(doc, eraseCommand(doc, { kind: 'bay', bay: [3, 1] }, 1));
+    // (The stair's landing on Level 1: bays (1, 2), (2, 2) and (3, 2), its doorway on the south; one bay erased.)
+    doc = run(doc, eraseCommand(doc, { kind: 'bay', bay: [3, 2] }, 1));
     const [b] = buildingsOn(doc);
     expect(checkSetPieceDefinition(b!.def)).toEqual([]);
   });
@@ -249,18 +250,20 @@ describe('the Build tool', () => {
     expect(edges(c)).toEqual({ '0,0:E': { style: 'wide', anchor: 'corner' }, '0,1:E': 'wall' });
     expect(buildingsOn(c)[0]!.def.parts.filter((p) => p.kind === 'block' && p.position[0] === 0 && p.size[0] === 0.5)).toHaveLength(1);
   });
-  it('Stair: it climbs away from the wall behind it, the storey above appears, its floor open over the flight; erased, the floor refills', () => {
+  it('Stair: it climbs away from the wall behind it, a landing appears above, its floor open over the flight; erased, the floor refills', () => {
     let doc = run(blank(), roomCommand(blank(), { x0: 0, y0: 0, x1: 2, y1: 1 }, 0));
     const s = ok(stairCommand(doc, 0, 0, 0));
+    expect(s.landing).toBe('new');
     doc = applyCommand(doc, s.command);
     const b = buildingsOn(doc)[0]!;
     expect(b.def.building.storeys.map((x) => x.z)).toEqual([0, 1]);
     expect(b.def.building.storeys[0]!.stairs).toEqual([{ kind: 'straight', bay: '0,0', dir: 'E', storeys: 1 }]);
     const floorsAt1 = (d: MapDocument) => buildingsOn(d)[0]!.def.parts.filter((p) => p.kind === 'block' && p.position[1] === 3.5 && p.material && typeof p.material === 'object' && 'role' in p.material && p.material.role === 'floor');
     const area = (d: MapDocument) => floorsAt1(d).reduce((a, p) => a + (p.kind === 'block' ? p.size[0] * p.size[2] : 0), 0);
-    expect(area(doc)).toBe(4 * 16);
+    // The landing: the stairwell (open) and the bay the flight arrives in.
+    expect(area(doc)).toBe(16);
     doc = run(doc, eraseCommand(doc, { kind: 'stair', bay: [0, 0] }, 0));
-    expect(area(doc)).toBe(6 * 16);
+    expect(area(doc)).toBe(3 * 16);
   });
   it('works the same on a building turned a quarter (its frame is turned, the map bays are not)', () => {
     let doc = run(blank(), roomCommand(blank(), { x0: 0, y0: 0, x1: 1, y1: 1 }, 0));
@@ -365,6 +368,85 @@ describe('touching structures are one building (wip/mapmaker-join)', () => {
     expect(doorwaysOf(doc)).toHaveLength(1);
     expect(wallsOnX(doc, 4, -4, 4).length).toBeGreaterThan(0);
     expect(coplanarOverlaps(buildMapGeometry(played(doc))).length).toBe(0);
+  });
+});
+
+describe('a stair brings a small landing (owner 2026-12-05, "Small landing")', () => {
+  /** A big hall, 4 × 3 bays (map bays 0..3, 0..2), with a stair in its south-west bay climbing east. */
+  const hall = () => {
+    const before = run(blank(), roomCommand(blank(), { x0: 0, y0: 0, x1: 3, y1: 2 }, 0));
+    const r = ok(stairCommand(before, 0, 0, 0, 'straight', 'E'));
+    return { doc: applyCommand(before, r.command), r, before };
+  };
+  type Part = ReturnType<typeof buildingsOn>[number]['def']['parts'][number];
+  type Block = Extract<Part, { kind: 'block' }>;
+  const role = (d: MapDocument, name: string): Block[] => buildingsOn(d)[0]!.def.parts.filter((p): p is Block => p.kind === 'block' && !!p.material && typeof p.material === 'object' && 'role' in p.material && p.material.role === name);
+  it('the storey above is the stairwell and the bay it arrives in, walled, a doorway on toward the rest of the level, a roof over just that', () => {
+    const { doc, r, before } = hall();
+    expect(r.landing).toBe('new');
+    const up = buildingsOn(doc)[0]!.def.building.storeys.find((s) => s.z === 1)!;
+    expect(up).toEqual({ z: 1, bays: ['0,0', '1,0', '2,0'], edges: { '2,0:E': 'door_room' } });
+    // Level 1's walls stand round the landing only (x −4 … 8, z −4 … 0).
+    const walls = role(doc, 'stone').filter((p) => p.position[1] === 4 && p.size[1] >= 3.5);
+    expect(walls.length).toBeGreaterThan(0);
+    for (const w of walls) {
+      expect(w.position[0] - w.size[0] / 2).toBeGreaterThanOrEqual(-4 - 1e-6);
+      expect(w.position[0] + w.size[0] / 2).toBeLessThanOrEqual(8 + 1e-6);
+      expect(w.position[2] + w.size[2] / 2).toBeLessThanOrEqual(0 + 1e-6);
+    }
+    expect(walls.filter((w) => w.doorways?.length)).toHaveLength(1);
+    // The roof over the landing (3 bays, at Level 2), the hall's roof over the rest (9 bays, at Level 1).
+    const area = (ps: Block[]) => ps.reduce((a, p) => a + p.size[0] * p.size[2], 0);
+    expect(area(role(doc, 'roof').filter((p) => p.position[1] > 7))).toBe(3 * 16);
+    expect(area(role(doc, 'roof').filter((p) => p.position[1] < 4))).toBe(9 * 16);
+    expect(checkSetPieceDefinition(buildingsOn(doc)[0]!.def)).toEqual([]);
+    // One undo step.
+    expect(applyCommand(doc, invertCommand(r.command))).toEqual(before);
+  });
+  it('the rest of the level drawn with Room joins the landing: touching (a wall between), or at its doorway (the doorway between)', () => {
+    const { doc } = hall();
+    const north = run(doc, roomCommand(doc, { x0: 0, y0: 1, x1: 3, y1: 2 }, 1));
+    expect(buildingsOn(north)).toHaveLength(1);
+    expect(buildingsOn(north)[0]!.def.building.storeys.find((s) => s.z === 1)).toMatchObject({ edges: { '0,0:N': 'wall', '1,0:N': 'wall', '2,0:N': 'wall', '2,0:E': 'door_room' } });
+    const east = run(doc, roomCommand(doc, { x0: 3, y0: 0, x1: 3, y1: 2 }, 1));
+    const up = buildingsOn(east)[0]!.def.building.storeys.find((s) => s.z === 1)!;
+    expect(up.bays).toHaveLength(6);
+    expect(up.edges).toEqual({ '2,0:E': 'door_room' });
+  });
+  it('a flight against the far wall arrives beside its top; a ladder over its wall, else beside it; a storey there already is joined', () => {
+    // A 3 × 2 hall, the flight from (1, 0) climbing east to the outline: it arrives in (2, 1), beside its top.
+    let doc = run(blank(), roomCommand(blank(), { x0: 0, y0: 0, x1: 2, y1: 1 }, 0));
+    doc = run(doc, stairCommand(doc, 1, 0, 0, 'straight', 'E'));
+    expect(buildingsOn(doc)[0]!.def.building.storeys[1]).toEqual({ z: 1, bays: ['1,0', '2,0', '2,1'], edges: { '2,1:W': 'door_room' } });
+    // A ladder in a two-bay room against its north wall: no bay over the wall, so the bay beside it; nothing more below, no doorway.
+    let lad = run(blank(), roomCommand(blank(), { x0: 0, y0: 0, x1: 1, y1: 0 }, 0));
+    lad = run(lad, stairCommand(lad, 0, 0, 0, 'ladder'));
+    expect(buildingsOn(lad)[0]!.def.building.storeys[1]).toEqual({ z: 1, bays: ['0,0', '1,0'] });
+    // A second stair onto a storey already there: its stairwell and arrival bay join it (no new walls).
+    const { doc: h } = hall();
+    const second = ok(stairCommand(h, 0, 2, 0, 'straight', 'E'));
+    expect(second.landing).toBe('joins');
+    const up = buildingsOn(applyCommand(h, second.command))[0]!.def.building.storeys.find((s) => s.z === 1)!;
+    expect(up.bays).toEqual(['0,0', '1,0', '2,0', '0,2', '1,2', '2,2']);
+    expect(up.edges).toEqual({ '2,0:E': 'door_room' });
+  });
+  it('maps made before keep their upper storeys: they are stored, derived as they were (a whole storey copied by an older stair)', () => {
+    const old: BuildingData = {
+      roof: 'flat',
+      storeys: [
+        { z: 0, bays: ['0,0', '1,0', '2,0', '0,1', '1,1', '2,1'], stairs: [{ kind: 'straight', bay: '0,0', dir: 'E', storeys: 1 }] },
+        { z: 1, bays: ['0,0', '1,0', '2,0', '0,1', '1,1', '2,1'] },
+      ],
+    };
+    const def = buildingDefinition('local.old_hall', 'Old hall', old);
+    const doc: MapDocument = { ...blank(), setPieceDefs: [def], setPieces: [{ id: 'bld_old', piece: def.id, x: 0, y: 0, z: 0, rotation: 0, mirror: false }] };
+    const { doc: back } = migrateMapDocument(JSON.parse(serializeMap(doc)));
+    expect((back as MapDocument).setPieceDefs![0]!.building).toEqual(old);
+    expect(played(doc).setPieces ?? []).toBeDefined();
+    expect(deriveBuilding(old).parts).toEqual(def.parts);
+    // Level 1's floor: all six bays but the stairwell.
+    const floors = deriveBuilding(old).parts.filter((p) => p.kind === 'block' && p.position[1] === 3.5 && p.size[1] === 0.5);
+    expect(floors.reduce((a, p) => a + (p.kind === 'block' ? p.size[0] * p.size[2] : 0), 0)).toBe(4 * 16);
   });
 });
 
