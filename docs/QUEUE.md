@@ -79,6 +79,7 @@ Everything else keeps its place below these.
 (`branch · green sha · run`; the next train takes them all in this order)
 
 - `wip/structure-designer-spec` (docs only): the Structure Designer spec and mock (QUEUE plan item 1.5); no check run needed.
+- `wip/fixes-20261205f` · 1f8f1a477 · [47527701729](https://github.com/Dsoto1/splitters/actions/runs/47527701729): fix batch 2026-12-05f, pistols and revolvers sit in the hands in first person (Patton's sidearm hold).
 
 (Landed today and earlier: see "Done (last week)".)
 
