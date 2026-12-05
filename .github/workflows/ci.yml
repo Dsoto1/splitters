@@ -11,7 +11,7 @@ on:
   push:
     branches: [main, 'check/**']
     tags: ['v*']
-  pull_request:
+  # No pull_request trigger: the repo is public and CI never runs code from outside (owner, 2026-12-05; docs/PROCESS.md).
   schedule:
     # Nightly, full suite on main (03:17 UTC).
     - cron: '17 3 * * *'
@@ -39,7 +39,7 @@ permissions:
 # push shows every failure instead of the first (each shard still fails by its own result, so the run reads "failure").
 # Perf and the bots check stop as before, and so does everything on main, nightly, tags and Run workflow.
 concurrency:
-  group: ci-${{ github.event.pull_request.number || github.ref }}-${{ github.event_name == 'schedule' && 'nightly' || 'push' }}
+  group: ci-${{ github.ref }}-${{ github.event_name == 'schedule' && 'nightly' || 'push' }}
   cancel-in-progress: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/heads/check/') }}
 
 jobs:
@@ -152,7 +152,6 @@ jobs:
         env:
           EVENT: ${{ github.event_name }}
           REF: ${{ github.ref }}
-          BASE_REF: ${{ github.base_ref }}
           DISPATCH_FULL: ${{ github.event_name == 'workflow_dispatch' && inputs.full }}
           GREEN: ${{ steps.prior.outputs.green }}
           GREEN_BASE: ${{ steps.prior.outputs.green_base }}
@@ -164,7 +163,6 @@ jobs:
           fi
           echo "skip=false" >> "$GITHUB_OUTPUT"
           base=origin/main
-          [ "$EVENT" = "pull_request" ] && base="origin/$BASE_REF"
           full=""
           # The browser map tour (every map in a browser) only nightly, for v* tags and from Run workflow.
           case "$EVENT" in
