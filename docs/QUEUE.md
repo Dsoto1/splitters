@@ -80,6 +80,7 @@ Everything else keeps its place below these.
 ## Ready to land
 (`branch · green sha · run`; the next train takes them all in this order)
 
+- `wip/fixes-20261205g` · 63e47560e · 47566354203 (fix batch: the Heavy Revolver's two holes, one shot one hole)
 - `wip/structure-designer-spec` (docs only): the Structure Designer spec and mock (QUEUE plan item 1.5); no check run needed.
 
 (Landed today and earlier: see "Done (last week)".)
