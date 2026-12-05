@@ -5,6 +5,8 @@ A briefing for the next Claude session or agent picking up this repo. Read
 
 History (older Landed notes, finished claims, old owner answers and the earlier sessions' "Start here" sections) lives in `docs/history/handoff-2026-11.md`; nothing was dropped. Keep this file to the current state, live claims, "Checking" lines and the last ~2 days of notes (docs/PROCESS.md, "HANDOFF stays short").
 
+## Fix batch 2026-12-05g, `wip/fixes-20261205g` (helper of lane A's lead, 2026-12-05; QUEUE Bugs "Heavy Revolver sometimes leaves two bullet holes for one shot")
+- **Claim:** shared `sim/gunplay.ts` (shotRoll, shotSpreadDir, noScopeSpread), `sim/match.ts` (fireNow/fireBullets spread, `q` on shot and impact events), `protocol.ts`; client `game/prediction.ts`, `game/session.ts` (shot and impact drawing), `game/view.ts` (landRound), `game/impactVisuals.ts` (hole refs), new `game/ownRounds.ts`; tests, docs GUNPLAY_SPEC, CHANGELOG, QUEUE.
 ## Fix batch 2026-12-05f, `wip/fixes-20261205f` (helper of lane A's lead, 2026-12-05; QUEUE Bugs "Patton's sidearm hold in first person")
 - **Claim:** client `game/characterAnimator.ts`, `tools/gripSheet.ts`, tests, docs CHARACTERS, CHANGELOG, QUEUE. The ground-splats fix moved to its own branch `wip/splats-wrap` (owner, 2026-12-05: wrapped splats); the QUEUE Bugs entry "Oil and other ground splats hidden under roads and paths" stays open for it.
 - **Green (2026-12-05), on QUEUE's Ready to land:** `check/fixes-20261205f` at 1f8f1a477, run 47527701729 (every job green; origin/main b191fb1c merged, `pnpm prepush` passed; the plan ran the full suite, characterAnimator being shared: characters to characters5 and firstperson among them).
