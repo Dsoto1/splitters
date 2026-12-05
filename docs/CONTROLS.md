@@ -99,7 +99,9 @@ fire), hold R3 (fire mode). Menu and View are taken (above).
   lean) give way to the vehicle's keys, and its down key is held, not a toggle.
 - **The wheel's key** may share its key with one **tap** job (`tap: true`): held past 180 ms the wheel opens; a shorter
   press does the tap job. By default that is the scoreboard (a tap shows it, another hides it; while the wheel can't open,
-  dead or in a vehicle, Tab held shows it too). On a key of its own the scoreboard shows while held.
+  dead or in a vehicle, Tab held shows it too). On a key of its own the scoreboard shows while held. How long the key was
+  down is read from the key events' own timestamps: a press under 180 ms is a tap even when a slow frame drawn between
+  its key-down and key-up opened the wheel (it shuts with no pick, and the tap job runs).
 - **Options → Controls** (`frontend/controlsPage.ts`): the groups in order; click a key (or Enter / Space on it), then
   press the new key or mouse button or roll the wheel. Esc keeps the old key, Delete clears it. A key another action
   uses in the same place warns and offers **Swap** (the other action takes the old key), **Take it** (the other loses

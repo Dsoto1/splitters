@@ -7508,9 +7508,13 @@ async function weaponKeysChecks(browser) {
   await page.waitForFunction((c) => window.__cs.local.held === c, other?.code, { timeout: T(4000) }).catch(() => {});
   check(!!other && pickedOut !== other.code && (await page.evaluate(() => window.__cs.local.held)) === other.code, `round the arc and let go: that rifle (${other?.name})`);
   // The owner's keys (2026-11-23): a tap of Tab shows the scoreboard and another hides it; Q and E, held, lean.
-  await page.keyboard.press('Tab');
+  // The tap's key down and up go in one task, as tapB does in the fireteams flow: Playwright sends the key-up only once
+  // the page has handled the key-down, so on a slow page (frames of 270 ms locally) its press is a 270 ms hold by the
+  // keys' own timestamps, past WHEEL_HOLD_MS: the wheel, not the board (the check's (false, true)).
+  const tapTab = () => page.evaluate(() => ['keydown', 'keyup'].forEach((type) => window.dispatchEvent(new KeyboardEvent(type, { code: 'Tab', key: 'Tab', bubbles: true }))));
+  await tapTab();
   const board = await page.waitForFunction(() => !document.getElementById('scoreboard').hidden && document.getElementById('weapon-wheel').hidden, null, { timeout: T(4000) }).then(() => true, () => false);
-  await page.keyboard.press('Tab');
+  await tapTab();
   const boardGone = await page.waitForFunction(() => document.getElementById('scoreboard').hidden, null, { timeout: T(4000) }).then(() => true, () => false);
   check(board && boardGone, `a tap of Tab shows the scoreboard, another hides it, and the wheel stays shut (${board}, ${boardGone})`);
   const leanOf = () => page.evaluate(() => window.__cs.local.state.lean ?? 0);

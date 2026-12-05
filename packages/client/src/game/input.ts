@@ -496,9 +496,16 @@ export class InputState {
       const held = this.wheelKeyAt;
       this.wheelKeyAt = 0;
       this.wheelCode = '';
-      if (this.wheelOpen && this.wheelBy === 'key' && this.wheelKind === 'weapon') this.closeWheel(true);
+      const taps = (this.byCode.get(code) ?? []).filter((t) => bindAction(t)?.tap);
+      if (this.wheelOpen && this.wheelBy === 'key' && this.wheelKind === 'weapon') {
+        // Down and up closer than a hold by their own timestamps: a tap, though a frame drawn between the two events
+        // opened the wheel (a slow frame: the key-down read late, the key-up not yet). Shut it with no pick; tap.
+        const quick = held > 0 && taps.length > 0 && at - held < WHEEL_HOLD_MS;
+        this.closeWheel(!quick);
+        if (quick) for (const t of taps) this.tap(t);
+      }
       // A tap: the jobs that share the key (the scoreboard, the last weapon). A long hold where the wheel couldn't open isn't one.
-      else if (held && !this.wheelOpen && at - held < TAP_MS) for (const t of this.byCode.get(code) ?? []) if (bindAction(t)?.tap) this.tap(t);
+      else if (held && !this.wheelOpen && at - held < TAP_MS) for (const t of taps) this.tap(t);
     } else if (a === 'throw' && this.throwAiming && !this.active(a)) {
       this.throwAiming = false;
       this.throwQueued = true;
