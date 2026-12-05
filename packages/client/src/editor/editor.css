@@ -1098,12 +1098,12 @@ dialog.ed-keys { pointer-events: auto; width: min(1040px, 94vw); max-height: 86v
 .ed-design-issues { list-style: none; margin: 6px 0; padding: 0; font-size: 12px; }
 .ed-design-issues li { padding: 2px 0 2px 16px; position: relative; }
 .ed-design-issues li::before { position: absolute; left: 0; }
-.ed-design-issues li.error { color: #ff8a80; }
-.ed-design-issues li.error::before { content: '✖'; }
-.ed-design-issues li.warning { color: #ffd27a; }
-.ed-design-issues li.warning::before { content: '⚠'; }
-.ed-design-issues li.info::before { content: 'ℹ'; color: var(--muted); }
-.ed-design-issues li.ok::before { content: '✓'; color: #58d68d; }
+.ed-design-issues li.is-error { color: #ff8a80; }
+.ed-design-issues li.is-error::before { content: '✖'; }
+.ed-design-issues li.is-warning { color: #ffd27a; }
+.ed-design-issues li.is-warning::before { content: '⚠'; }
+.ed-design-issues li.is-info::before { content: 'ℹ'; color: var(--muted); }
+.ed-design-issues li.is-ok::before { content: '✓'; color: #58d68d; }
 .ed-struct-card img { display: block; width: 100%; aspect-ratio: 1; object-fit: contain; }
 .ed-struct-card.ed-struct-new { border-style: dashed; color: #ffd27a; }
 .ed-struct-card .ed-struct-update { color: #8fd3ff; }

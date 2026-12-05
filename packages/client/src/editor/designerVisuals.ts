@@ -83,7 +83,7 @@ export class DesignerVisuals {
     const t = this.app.doc.terrain;
     const size = t ? designGroundSize(this.app.doc) : 0;
     if (size && size !== this.size) this.show(this.app.doc);
-    const s = this.app.view.projectInView(this.at) ?? this.app.view.projectInView(new Vector3(0, 0, this.at.z));
+    const s = this.app.view.projectOnView(this.at) ?? this.app.view.projectOnView(new Vector3(0, 0, this.at.z));
     this.label!.hidden = !s;
     if (s) this.label!.style.transform = `translate(${Math.round(s.x)}px, ${Math.round(s.y)}px) translate(4px, -100%)`;
   }

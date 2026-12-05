@@ -380,3 +380,48 @@ copies (gate 600 ms on CI), the placing ghost's move (reported, target 16 ms) an
 (gate 40 ms on CI). On this dev box (2026-12-05, St. Jasper's, runner baseline ×1.30): a structure edit with 10
 copies redrawn in 162 ms (the median of 5; target 300), the ghost 0.4 ms a move, the ground step for 30 Fit copies
 3 ms, Test ready in 5.1 s with the 10 copies on the map; the unit gate (30 copies on a hill) about 5 ms.
+
+## 15. As built: part B1 (the designer mode, `wip/structure-designer-b1`)
+
+No new map format: the designer writes v61's `building.things`, `rev` and `thumb` (section 7).
+
+**Opening it:** "+ New structure" (the My structures card, the Parts tab's button and Ctrl+K "New structure"); "Open
+in designer" on a selected copy (the inspector's structure rows); "Edit in designer" on a My structures card (its
+right-click menu). The top bar turns amber with the structure's name and rev, Save, Test structure and Back to map;
+the map's file, test and mode controls hide (only Build and Props stay).
+
+**Where things live:**
+- `shared/editor/structureDesign.ts`: the scratch map (`designerMap`: flat ground at the datum, 64 m or the
+  structure's span + 64, a spawn on its south edge, the structure unturned at level 0 round the middle, its things as
+  the scratch map's props and lights), `withDesignJoined` (every designer command: a part drawn apart or a basement
+  under the structure joins it in the same step, and the ground grows when the structure nears its edge),
+  `designedStructure` (storeys back to level 0, the origin at the ground storey's south-west bay, things in its frame),
+  `saveStructureCommand` (rev + 1, category My structures, every linked copy updated and moved by how far the origin
+  moved, turned with the copy, so a structure grown west or south doesn't jump; one undo step "X changed: N copies"
+  or "X saved"), `updateStructureCommand` / `newerInLibrary` (Update to rev N), `designIssues`, `designTestStart`
+  (just outside the first outer door, facing in), `structureGroups` (the outliner's groups).
+- The client: `structureDesigner.ts` (the mode: its own EditHistory while the map's waits; Save runs on the map's
+  history and the browser library; Back to map asks Keep designing / Discard / Save and go back when unsaved; the
+  inspector's panel with the issues list, Save, Test structure, "Use this view for the picture" and Back),
+  `designerVisuals.ts` (the earth cutaway: brown sides down to 12 m, the dashed amber datum line and its label;
+  steady, nothing blinks), `setPieceTools.ts` (My structures cards with pictures rendered from the structure, at the
+  saved camera angle when one was set; "Update to rev N" on a card and a copy when the browser library holds a newer
+  rev; nothing updates by itself).
+- Levels: the shared Build tool and level strip from Basement up; on basement levels the ground is see-through
+  (part A's ground glass); the level being edited solid, the others ghosted (the Build tool's level view).
+- Part A's deviations fixed: Edit in place draws the other copies half see-through (`EditorView.seeThrough`) and the
+  level strip names the copy's levels from its own ground level; the outliner groups copies under "⛓ Name (N)".
+
+**Deviations:**
+- The mode tabs narrow to Build and Props (Terrain, Logic and the rest belong to a map).
+- Test structure starts you outside the first door with no bot option.
+- Update to rev N replaces the definition; anchors don't move (a copy of a structure that grew west or south since is
+  updated where it stands, so it can shift by the growth; Save on the same map moves them).
+- Double-click on a copy is still the bay inspector (part A).
+- The scratch map's spawn shows a validation warning in the designer's panel (harmless).
+- A basement level is named "Basement" (one basement level), not "Basement 1".
+
+**Checks:** `packages/shared/test/structureDesign.test.ts`, the outliner tests, the `editorstructure` e2e flow's
+designer steps (new structure, rooms joined, door, stair and landing, Level 1, basement, props, save, back to map,
+copies updated, edit in place see-through, outliner groups; pictures `editorstructure-designer-*`), and
+`pnpm perf:mapmaker`'s designer rows (section 9: opening on a 200-bay structure, an edit, Save with 10 copies).

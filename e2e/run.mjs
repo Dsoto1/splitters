@@ -4312,7 +4312,8 @@ async function editorstructureFlow(browser) {
   await settle();
   check(undone === 0 && (await scratch()).things === 3 && (await page.evaluate(() => window.__editor.designer.mapHistory.revision)) === mapRev0, `the designer has its own undo; the map is untouched until Save (${undone})`);
   await page.evaluate(() => window.__editor.setSelection({ tiles: [], entities: [], setPieces: [] }));
-  await look([-14, 6, -14], [-4, 1, -1]);
+  // From above the ground floor (Level 1 cut away above it), the crate and lamp in Room A, the drum in Room B.
+  await look([-3, 17, -13], [-3, 0, -1]);
   await shot('designer-props');
 
   // The designer's buttons, pressed in the page: under SwiftShader a frame of the designer can take ~0.4 s, and
@@ -4359,7 +4360,8 @@ async function editorstructureFlow(browser) {
     page.evaluate(() => {
       const ed = window.__editor;
       const out = {};
-      for (const p of ed.doc.setPieces ?? []) out[p.id] = ed.viewDoc.entities.filter((e) => e.id.startsWith(`sp_${p.id}_`) && e.kind === 'block').map((e) => e.position.map((v) => v.toFixed(2)).join(','));
+      // Across the ground only: a Snap copy re-seats up or down when its footprint grows over the slope (as it should).
+      for (const p of ed.doc.setPieces ?? []) out[p.id] = ed.viewDoc.entities.filter((e) => e.id.startsWith(`sp_${p.id}_`) && e.kind === 'block').map((e) => [e.position[0], e.position[2]].map((v) => v.toFixed(2)).join(','));
       return out;
     });
   const before3 = await blocks();

@@ -324,13 +324,13 @@ export class StructureDesigner {
     list.className = 'ed-design-issues';
     for (const i of issues) {
       const li = document.createElement('li');
-      li.className = i.severity;
+      li.className = `is-${i.severity}`;
       li.textContent = i.message;
       list.append(li);
     }
     if (!issues.length) {
       const li = document.createElement('li');
-      li.className = 'ok';
+      li.className = 'is-ok';
       li.textContent = 'No issues';
       list.append(li);
     }

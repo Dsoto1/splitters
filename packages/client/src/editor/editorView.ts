@@ -363,6 +363,15 @@ export class EditorView {
     return this.project(p);
   }
 
+  /** Like projectInView, but null too when the point is outside the 3D view (a label there would sit over the panels). */
+  /** `mx`, `my`: the room the label needs to each side and above (px), so none of it reaches over a panel. */
+  projectOnView(p: Vec3, mx = 0, my = 0): { x: number; y: number } | null {
+    const s = this.projectInView(p);
+    const r = this.viewRect();
+    if (!s || !r) return null;
+    return s.x - mx >= r.left && s.x + mx <= r.right && s.y - my >= r.top && s.y <= r.bottom ? s : null;
+  }
+
   // ---------- content ----------
 
   /**
