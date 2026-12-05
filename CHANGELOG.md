@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- **Pistols and revolvers sit in your hands in first person:** the grip goes deep in the shooting hand with the fingers wrapped round it and the index along the frame as a trigger finger, the support hand snug round it; big or thick hands (George S. Patton's) no longer hold the gun over flat fingers.
 - **Quick messages go out while you're down:** a line from the quick-message menu or the quick-chat wheel sent while you wait to respawn now reaches everyone (it was dropped without a word); Follow me and Hold here order your bots only while you're up.
 - **Riders sit on their seats, whatever their size:** a vehicle's riders no longer sink into the cushions or float over them when they got in from afar or mid-stride; each body's hips rest on its seat.
 - **A quick tap of Tab shows the scoreboard, even on a hitch:** a tap during a slow frame no longer flicks the weapon wheel open and shut (picking from it) instead of showing the board.

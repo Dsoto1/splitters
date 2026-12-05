@@ -449,6 +449,24 @@ export async function openGripSheet(engine: AbstractEngine): Promise<void> {
      * First person: where each hand joint is on screen (normalised device coordinates: -1..1 across and up, inside the
      * view when both are within) and how far ahead of the eye (m); the e2e checks that both hands show.
      */
+    /**
+     * Where each hand's finger and thumb joints are, in the held gun's axes (model m from its hold's grip point: right,
+     * up, ahead), knuckle first: how the fingers lie on the grip (first person's pistol hold, characterAnimator PISTOL).
+     */
+    fingers: () => {
+      const arms = (current?.anim as unknown as { arms?: Record<'r' | 'l', { hand: TransformNode; fingers: TransformNode[][]; thumbs: TransformNode[] }> } | undefined)?.arms;
+      if (!arms || !held || !heldWeapon) return null;
+      const grip = getWeapon(heldWeapon).view.hold.grip;
+      held.computeWorldMatrix(true);
+      const inv = held.getWorldMatrix().clone().invert();
+      const at = (n: TransformNode) => {
+        n.computeWorldMatrix(true);
+        const p = Vector3.TransformCoordinates(n.getAbsolutePosition(), inv);
+        return [p.x - grip[0], p.y - grip[1], p.z - grip[2]].map((v) => Math.round(v * 1000) / 1000);
+      };
+      const hand = (a: { hand: TransformNode; fingers: TransformNode[][]; thumbs: TransformNode[] }) => ({ wrist: at(a.hand), fingers: a.fingers.map((c) => c.map(at)), thumb: a.thumbs.map(at) });
+      return { r: hand(arms.r), l: hand(arms.l) };
+    },
     handsOnScreen: () => {
       const arms = (current?.anim as unknown as { arms?: { r: { hand: TransformNode }; l: { hand: TransformNode } } } | undefined)?.arms;
       const cam = scene.activeCamera;
@@ -487,14 +505,20 @@ export async function openGripSheet(engine: AbstractEngine): Promise<void> {
      * Full-body first person (`pose(look, weapon, 'body')`): the view's pitch (radians, the game's: + looks up), and the
      * body's motion (speed m/s, stance 0 standing / 1 crouched, airborne); `drop` lowers the eye (m, a crouch).
      */
-    /** Full body: look at the posed body from outside (from its right side, `alpha` round), or back through its eyes (null). */
-    outside: async (alpha: number | null) => {
+    /**
+     * Full body: look at the posed body from outside (from its right side, `alpha` round), or back through its eyes (null).
+     * `near`: close on the held gun instead (`radius` m off, `beta` from above), to see how the hands hold it.
+     */
+    outside: async (alpha: number | null, near?: { radius?: number; beta?: number }) => {
       if (alpha === null) scene.activeCamera = eye;
       else {
-        orbit.target.set(0, 1.2, 0);
+        if (near && held) {
+          held.computeWorldMatrix(true);
+          orbit.target.copyFrom(held.getAbsolutePosition());
+        } else orbit.target.set(0, 1.2, 0);
         orbit.alpha = alpha;
-        orbit.beta = 1.3;
-        orbit.radius = 2.4;
+        orbit.beta = near?.beta ?? 1.3;
+        orbit.radius = near ? (near.radius ?? 0.45) : 2.4;
         scene.activeCamera = orbit;
       }
       await settle(4);
