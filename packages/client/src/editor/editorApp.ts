@@ -865,6 +865,26 @@ export class EditorApp {
     this.inspector.renderInspector();
   }
 
+  /**
+   * The ground step's share of a load (docs/STRUCTURE_DESIGNER.md section 9; `pnpm perf:mapmaker`): `n` fresh copies
+   * of the map's first Fit copy, 24 m apart, their pads worked into the ground as made; the median of three (ms). Null
+   * without terrain or a Fit copy. Nothing is changed.
+   */
+  structureGroundMs(n = 30): number | null {
+    const t = this.doc.terrain;
+    const base = this.doc.setPieces?.find((p) => p.ground === 'fit');
+    if (!t || !base) return null;
+    const pieces = piecesFor(this.doc, this.setPieceLib);
+    const times: number[] = [];
+    for (let k = 0; k < 3; k++) {
+      const ps = Array.from({ length: n }, (_, i) => ({ ...base, id: `perf_${k}_${i}`, x: base.x + (i % 6) * 3, y: base.y + Math.floor(i / 6) * 3 }));
+      const t0 = performance.now();
+      withStructureGround(t, ps, pieces);
+      times.push(performance.now() - t0);
+    }
+    return Math.round(times.sort((a, b) => a - b)[1]! * 10) / 10;
+  }
+
   /** "Editing in place: Gatehouse · every change goes to all 3 linked copies · Done (Esc)", or '' when not. */
   inPlaceHint(): string {
     const p = this.inPlace ? this.placementOf(this.inPlace) : undefined;
