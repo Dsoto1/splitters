@@ -398,9 +398,12 @@ and a new scorch laid under the disc.
   a burning neighbour, brought inside the patch; else its middle) and runs across in `spread` (0.42) s: each site lights
   after a delay by its distance (`ignitionDelays`), the glow's front the same. **It dies down unevenly** over its last
   `die` (1.4) s: each spot goes out at its own moment, thin edges first, with noise (`outAt`, `dyingLevel`).
-- **A warm light.** A pool of point lights (Low none, Medium 1, High 2) goes to the nearest burning patches: made at the
-  first fire of a match and kept (a light added or taken away rebuilds every lit material's shader), eased up over half a
-  second, its intensity swelling slowly (`swell`: sines under 2.1 Hz, ±12 %).
+- **A warm light.** A pool of point lights (Low none, Medium 1, High 2) goes to the nearest burning patches, eased up over
+  half a second, its intensity swelling slowly (`swell`: sines under 2.1 Hz, ±12 %). They live in the map's clustered
+  light container with its lamps (made at the first fire and kept, the lamps' tile mask sized with room for them): a
+  scene light added would rebuild every lit material's shader at the first fire (a stall of several frames) and the
+  frozen static materials would never see it. A map with no lamps (so no container), phones on Low and old GPUs get no
+  fire light; the glow and the warm-lit smoke carry it.
 - **Reduce flashing.** No full-screen brightening: cards fade out within 2.2 m of the camera (never a sheet of fire across
   the view), the flames are 0.75 as bright and move at 0.6 of their speed, the glow is capped (0.9 of 1.3) and eased in
   over the spread, the light swells under 0.53 Hz by ±4 %, half the embers. Its moment in the flicker check: `oilfire`.
