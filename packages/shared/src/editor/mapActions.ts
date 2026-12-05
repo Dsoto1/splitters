@@ -32,6 +32,7 @@ import { eraseCommand, openingCommand, roomCommand, setRoofCommand, stairCommand
 import type { BuildingData, BuildingEdgeStyle, BuildingStair } from '../map/schema.ts';
 import { applyCommand, isEmptyCommand, type EditCommand } from './commands.ts';
 import { withGroupsTidied } from './groups.ts';
+import { withStructuresReseated } from './structures.ts';
 import { newId as newEntityId } from './ids.ts';
 import { deleteCommand, paintCommand, placeTileCommand, setThemeCommand, type PaintScope, type Selection } from './operations.ts';
 import { placePresetCommand } from './presets.ts';
@@ -94,7 +95,7 @@ export class MapActions {
     const cmd = 'command' in r ? r.command : r;
     if ('error' in cmd) throw new Error(`Can't ${label.toLowerCase()}: ${cmd.error}`);
     if (isEmptyCommand(cmd)) return;
-    this.doc = applyCommand(this.doc, withGroupsTidied(this.doc, cmd));
+    this.doc = applyCommand(this.doc, withGroupsTidied(this.doc, withStructuresReseated(this.doc, cmd, this.library)));
     this.history.push(label);
   }
 

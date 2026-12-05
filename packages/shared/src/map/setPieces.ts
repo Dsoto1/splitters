@@ -41,6 +41,7 @@ import {
 import { RESOURCE_BUDGETS } from './budgets.ts';
 import { DEFAULT_METAL, coreThemes } from './materials.ts';
 import type { ValidationIssue } from './validate.ts';
+import { rememberStructureCuts, structureIssues, withStructureGround } from './structureGround.ts';
 
 export type { SetPieceDefinition, SetPiecePlacement };
 
@@ -141,14 +142,15 @@ export function snapYaw(yaw: number): number {
 }
 
 /** A point of the piece's frame (metres from the anchor cell's centre on its level's floor) in the map. */
-export function placePoint(p: Pose & Pick<SetPiecePlacement, 'bay'>, def: Pick<SetPieceDefinition, 'footprint'>, at: readonly [number, number, number]): [number, number, number] {
+export function placePoint(p: Pose & Pick<SetPiecePlacement, 'bay'> & Partial<Pick<SetPiecePlacement, 'lift'>>, def: Pick<SetPieceDefinition, 'footprint'>, at: readonly [number, number, number]): [number, number, number] {
   const { cellSize, levelHeight } = SET_PIECE_GRID;
   const mx = p.mirror ? mirrorWidth(def) * cellSize - at[0] : at[0];
   const [rx, rz] = rotateXZ(mx, at[2], p.rotation);
   // (v60) A building's half-cell offset: 4 m per bay, east and north, after the turn.
   const [ox, oz] = p.bay ?? [0, 0];
   const bay = cellSize / 2;
-  return [round6(p.x * cellSize + rx + ox * bay), round6(p.z * levelHeight + at[1]), round6(p.y * cellSize + rz + oz * bay)];
+  // (v61) A structure's datum stands `lift` metres over its level (docs/STRUCTURE_DESIGNER.md section 7).
+  return [round6(p.x * cellSize + rx + ox * bay), round6(p.z * levelHeight + (p.lift ?? 0) + at[1]), round6(p.y * cellSize + rz + oz * bay)];
 }
 
 /** A facing of the piece's frame (radians, like an entity's yaw: local +Z toward (sin, cos)) in the map. */
@@ -673,6 +675,15 @@ function expand(doc: MapDocument, library: SetPieceLibrary, catalog: TileCatalog
     });
   }
   const map: MapDocument = { ...rest, classicStructure: { ...doc.classicStructure, tiles: [...doc.classicStructure.tiles, ...tiles] }, entities: [...doc.entities, ...entities] };
+  // (v61) The ground step (map/structureGround.ts): structure copies' pads and cuts worked into the ground as made, so
+  // everything that reads the map as played (the ground kept under floors, the bores' cuts, navigation, the server)
+  // sees the same ground. Never stored: the document keeps the terrain as made.
+  if (doc.terrain && placements.some((p) => p.ground === 'fit' || p.ground === 'cut')) {
+    const shaped = withStructureGround(doc.terrain, placements, pieces);
+    map.terrain = shaped.terrain;
+    rememberStructureCuts(map.classicStructure.tiles, shaped.cuts);
+  }
+  issues.push(...structureIssues(doc, pieces));
   return { map, issues, partOf, footprints };
 }
 

@@ -8,6 +8,8 @@
 //   TIMES_JSON=<file>    the numbers as JSON
 //   TIMES_QUERY=<query>  more of the page's query (`&perfoff=navend`: the check's worker kept, as before phase 0)
 //   TIMES_PORT / TIMES_URL / CHROMIUM   as tools/perf/editor-edit.mjs
+//   TIMES_MAX_STRUCT_MS / TIMES_MAX_GROUND_MS  structures' gates (docs/STRUCTURE_DESIGNER.md section 9): an edit to a
+//                        structure with its 10 linked copies redrawn, and the ground step for 30 Fit copies (ms)
 //   TIMES_MAX_EDIT_MS / TIMES_MAX_TEST_MS  the CI gates (`pnpm perf:mapmaker`): fail when the Build tool edit's refresh
 //                        (median) or Test's match ready takes longer. The edits are timed with the navigation check
 //                        held (as during a Test), so a Recast build on the other cores isn't timed with them.
@@ -208,6 +210,78 @@ try {
       ed.build.pointerDown(false);
     }, ROUNDS, spot);
   } else console.log('  Build tool: no open ground found for a room');
+
+  // (d) Structures (MapMaker step 1.5, docs/STRUCTURE_DESIGNER.md section 9): the room's building placed as 10 linked
+  // copies (Snap · average, Ground: Fit) on open ground round the map; then an edit to the structure (an opening, as a
+  // Save does: every copy re-expanded, the ground worked out again near them, redrawn), the placing ghost moved, and
+  // the ground step's share of a load with 30 Fit copies. Test below then starts with the 10 copies on the map.
+  let structEdit = null;
+  let ghostMs = null;
+  let groundMs = null;
+  if (spot) {
+    const placed = await page.evaluate(([sx, sz]) => {
+      const ed = window.__editor;
+      const doc = ed.doc;
+      const first = doc.setPieces[doc.setPieces.length - 1];
+      const def = ed.pieceDef(first.piece);
+      if (!def?.building) return 0;
+      const b = doc.bounds ?? { min: [-200, -200], max: [200, 200] };
+      const spots = [];
+      ed.setTool({ kind: 'build', part: 'room', style: 'window', stair: 'straight' });
+      for (let x = b.min[0] + 24; x < b.max[0] - 24 && spots.length < 9; x += 24)
+        for (let z = b.min[1] + 24; z < b.max[1] - 24 && spots.length < 9; z += 24) {
+          const [cx, cz] = [Math.floor(x / 4) * 4 + 2, Math.floor(z / 4) * 4 + 2];
+          if (Math.hypot(cx - sx, cz - sz) < 24) continue;
+          ed.hoverPoint = { x: cx, y: 0, z: cz };
+          ed.build.update();
+          if (ed.build.action && !('error' in ed.build.action.result)) spots.push([cx, cz]);
+        }
+      ed.setTool({ kind: 'setpiece', piece: def.id });
+      ed.pieces.structSeat = { mode: 'snap', at: 'average' };
+      ed.pieces.structGround = 'fit';
+      let n = 0;
+      for (const [x, z] of spots) {
+        ed.hoverPoint = { x, y: 0, z };
+        ed.hoverCell = [Math.round(x / 8), Math.round(z / 8), 0];
+        const before = ed.history.revision;
+        ed.pieces.placeStructure(def);
+        if (ed.history.revision !== before) n++;
+      }
+      // The first copy (the room's building) seated and fitted too.
+      ed.run('Seat', { kind: 'updateSetPieces', before: [first], after: [{ ...first, seat: { mode: 'snap', at: 'average' }, ground: 'fit' }] });
+      ed.setTool({ kind: 'select' });
+      return n + 1;
+    }, spot);
+    console.log(`  structures: ${placed} linked copies placed (Snap · average, Ground: Fit)`);
+    structEdit = await edit(`structure edit with ${placed} linked copies (every copy re-expanded, the ground worked out again, redrawn)`, ([i, [x, z]]) => {
+      const ed = window.__editor;
+      ed.setTool({ kind: 'build', part: 'opening', style: ['door', 'window', 'door_arched', 'window_arched'][i % 4], stair: 'straight' });
+      ed.hoverPoint = { x, y: 0, z: z - 1.7 };
+      ed.setLevel(ed.placementOf(ed.doc.setPieces.find((p) => p.seat && p.ground === 'fit').id).z, true);
+      ed.build.update();
+      ed.build.pointerDown(false);
+    }, ROUNDS, spot);
+    ghostMs = await page.evaluate(([sx, sz]) => {
+      const ed = window.__editor;
+      const p = ed.doc.setPieces.find((q) => q.seat);
+      ed.setTool({ kind: 'setpiece', piece: p.piece });
+      const times = [];
+      for (let i = 0; i < 40; i++) {
+        const x = sx + 30 + (i % 10) * 1.3;
+        const z = sz + 30 + Math.floor(i / 10) * 1.3;
+        ed.hoverPoint = { x, y: 0, z };
+        ed.hoverCell = [Math.round(x / 8), Math.round(z / 8), 0];
+        const t0 = performance.now();
+        ed.pieces.updatePieceGhost();
+        times.push(performance.now() - t0);
+      }
+      ed.setTool({ kind: 'select' });
+      times.sort((a, b) => a - b);
+      return Math.round(times[times.length >> 1] * 10) / 10;
+    }, spot);
+    groundMs = await page.evaluate(() => window.__editor.structureGroundMs(30));
+    console.log(`  structures: the placing ghost moved ${ghostMs} ms a move (median of 40; target 16 ms); the ground step for 30 Fit copies ${groundMs} ms`);
+  }
   const heapAfterEdits = await heap();
   console.log(`  page heap ${heapBeforeEdits} → ${heapAfterEdits} MB over the edits`);
 
@@ -255,7 +329,7 @@ try {
   console.log(`  runner speed: the baseline in ${bench.join(', ')} ms${USUAL_BENCH_MS ? ` (usually ${USUAL_BENCH_MS}): gates ×${scale.toFixed(2)}` : ' (gates as given)'}`);
   await browser.close();
 
-  const out = { map: MAP, benchMs: bench, gateScale: scale, openMs, navCheckMs: navMs, navBuild: build, browserPeakMB: peak, browserAfterCheckMB: settled, heapMB: { afterCheck: heapAfterCheck, beforeEdits: heapBeforeEdits, afterEdits: heapAfterEdits }, wallEdit, moveEdit, roomEdit, openingEdit, testStart: start };
+  const out = { map: MAP, benchMs: bench, gateScale: scale, openMs, navCheckMs: navMs, navBuild: build, browserPeakMB: peak, browserAfterCheckMB: settled, heapMB: { afterCheck: heapAfterCheck, beforeEdits: heapBeforeEdits, afterEdits: heapAfterEdits }, wallEdit, moveEdit, roomEdit, openingEdit, structEdit, structGhostMs: ghostMs, structGroundMs: groundMs, testStart: start };
   if (process.env.TIMES_JSON) writeFileSync(process.env.TIMES_JSON, JSON.stringify(out, null, 1));
   // The CI gates (MapMaker phase 1, `pnpm perf:mapmaker`): a Build tool edit on the map (an opening on a building: the
   // one building derived again and the editor's refresh after it, the median of the rounds) and Test's match ready.
@@ -264,11 +338,16 @@ try {
   if (maxEdit && !(openingEdit && openingEdit.refreshMs <= maxEdit)) fails.push(`a Build tool edit took ${openingEdit?.refreshMs ?? '(not measured)'} ms (at most ${maxEdit})`);
   const maxTest = scaledBudget(Number(process.env.TIMES_MAX_TEST_MS ?? 0), scale);
   if (maxTest && !(start.readyMs <= maxTest)) fails.push(`Test was ready in ${start.readyMs} ms (at most ${maxTest})`);
+  // Structures (docs/STRUCTURE_DESIGNER.md section 9): an edit to a structure with its linked copies, and the ground step's share.
+  const maxStruct = scaledBudget(Number(process.env.TIMES_MAX_STRUCT_MS ?? 0), scale);
+  if (maxStruct && !(structEdit && structEdit.refreshMs <= maxStruct)) fails.push(`a structure edit with its copies took ${structEdit?.refreshMs ?? '(not measured)'} ms (at most ${maxStruct})`);
+  const maxGround = scaledBudget(Number(process.env.TIMES_MAX_GROUND_MS ?? 0), scale);
+  if (maxGround && !(groundMs !== null && groundMs <= maxGround)) fails.push(`the ground step for 30 copies took ${groundMs ?? '(not measured)'} ms (at most ${maxGround})`);
   if (fails.length) {
     console.log(`MAPMAKER_TIMES_FAILED ${fails.join('; ')}`);
     process.exitCode = 1;
-  } else if (maxEdit || maxTest) console.log(`MAPMAKER_TIMES_OK edit within ${maxEdit || '-'} ms, Test within ${maxTest || '-'} ms`);
-  console.log(`MAPMAKER_TIMES map=${JSON.stringify(MAP)} edit_ms=${wallEdit.refreshMs} edit_setmap_ms=${wallEdit.setMapMs} move_ms=${moveEdit.refreshMs} build_room_ms=${roomEdit?.wallMs ?? 'na'} build_edit_ms=${openingEdit?.wallMs ?? 'na'} build_edit_refresh_ms=${openingEdit?.refreshMs ?? 'na'} test_ready_ms=${start.readyMs} test_loading_gone_ms=${start.loadingGoneMs} nav_check_ms=${navMs} bench_ms=${bench.join('/')} gate_scale=${scale.toFixed(2)} browser_peak_mb=${peak} browser_after_check_mb=${settled}`);
+  } else if (maxEdit || maxTest) console.log(`MAPMAKER_TIMES_OK edit within ${maxEdit || '-'} ms, Test within ${maxTest || '-'} ms, a structure edit within ${maxStruct || '-'} ms, the ground step within ${maxGround || '-'} ms`);
+  console.log(`MAPMAKER_TIMES map=${JSON.stringify(MAP)} edit_ms=${wallEdit.refreshMs} edit_setmap_ms=${wallEdit.setMapMs} move_ms=${moveEdit.refreshMs} build_room_ms=${roomEdit?.wallMs ?? 'na'} build_edit_ms=${openingEdit?.wallMs ?? 'na'} build_edit_refresh_ms=${openingEdit?.refreshMs ?? 'na'} struct_edit_ms=${structEdit?.refreshMs ?? 'na'} struct_ghost_ms=${ghostMs ?? 'na'} struct_ground_ms=${groundMs ?? 'na'} test_ready_ms=${start.readyMs} test_loading_gone_ms=${start.loadingGoneMs} nav_check_ms=${navMs} bench_ms=${bench.join('/')} gate_scale=${scale.toFixed(2)} browser_peak_mb=${peak} browser_after_check_mb=${settled}`);
 } finally {
   stop();
 }

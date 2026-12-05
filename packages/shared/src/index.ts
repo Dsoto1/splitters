@@ -150,6 +150,8 @@ export * from './editor/setPieceEdit.ts';
 export * from './editor/building.ts';
 export * from './editor/editRegion.ts';
 export * from './editor/buildTool.ts';
+export * from './editor/structures.ts';
+export * from './map/structureGround.ts';
 export * from './editor/buildingJoins.ts';
 export * from './editor/levelGuides.ts';
 export * from './editor/presets.ts';
