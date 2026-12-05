@@ -3890,7 +3890,11 @@ async function editorbuildFlow(browser) {
  * ground Fits, Cuts or is Left (the issue and its fixes); Bake into the ground; a terrain edit re-seats it; the ground
  * as glass on its basement's level; two more linked copies placed from My structures (one turned with R, one Snap ·
  * lowest; Free's height card and PgUp); the copies outlined and tagged; Edit in place changes every copy (their
- * outlines lit, easing out); a Room drawn next to a copy stays its own building. Pictures with E2E_SHOTS
+ * outlines lit, easing out); a Room drawn next to a copy stays its own building. Part B1, the Structure Designer:
+ * + New structure (Ctrl+K) on its own ground, rooms joined, a door, a stair and its landing, Level 1, a basement (its
+ * issue, its stair, the ground see-through), props, its own undo, Save (the name), Back to map, My structures' picture,
+ * Open in designer on a copy (it grows west; Back asks first), Save updates all three copies (none jumps, one undo
+ * step), edit in place with the others see-through, the outliner's groups. Pictures with E2E_SHOTS
  * (`editorstructure-*`).
  */
 async function editorstructureFlow(browser) {
@@ -4204,6 +4208,236 @@ async function editorstructureFlow(browser) {
   cs = await copies();
   const d2 = await def(sid);
   check(cs.length === 4 && cs[3].piece !== sid && JSON.stringify(d2.building.storeys) === JSON.stringify(d.building.storeys), `a Room next to a copy is its own building; the structure keeps its bays (${JSON.stringify(cs.map((c) => c.piece))})`);
+
+  // ==== Part B1: the Structure Designer (docs/STRUCTURE_DESIGNER.md sections 1 to 3, 15).
+  const designing = () => page.evaluate(() => ({ on: window.__editor.designer.on, cls: document.getElementById('editor').classList.contains('designing'), name: document.getElementById('ed-design-name')?.textContent ?? '' }));
+  const scratch = () =>
+    page.evaluate(() => {
+      const ed = window.__editor;
+      const p = ed.doc.setPieces?.[0];
+      const def = p && ed.pieceDef(p.piece);
+      const b = def?.building;
+      return { pieces: ed.doc.setPieces?.length ?? 0, z: p?.z ?? 0, storeys: b ? b.storeys.filter((s) => s.bays.length).map((s) => ({ z: s.z + p.z, bays: s.bays.length, stairs: s.stairs?.length ?? 0, edges: Object.values(s.edges ?? {}).map((v) => (typeof v === 'string' ? v : v.style)) })) : [], size: ed.doc.terrain ? (ed.doc.terrain.cols - 1) * ed.doc.terrain.spacing : 0, things: ed.doc.entities.filter((e) => e.kind === 'prop' || e.kind === 'light').length };
+    });
+  const issues = () => page.evaluate(() => [...document.querySelectorAll('#ed-design-issues li')].map((li) => li.textContent));
+  const storey = (sc, z) => sc.storeys.find((x) => x.z === z);
+  const click = async (p, label) => {
+    const q = await at(...p);
+    await page.mouse.move(q.x, q.y);
+    await settle();
+    const card = await status();
+    const r0 = await rev();
+    await page.mouse.click(q.x, q.y);
+    const ok = await changed(r0);
+    await settle();
+    check(ok, `${label} (${card})`);
+  };
+  const mapRev0 = await page.evaluate(() => window.__editor.history.revision);
+  const mapCopies0 = (await copies()).length;
+
+  // ---- + New structure from Ctrl+K: the designer on its own flat ground, the top bar amber, the datum shown.
+  await page.mouse.move(700, 400);
+  await page.keyboard.press('Control+KeyK');
+  await page.keyboard.type('New structure');
+  await settle();
+  await page.keyboard.press('Enter');
+  await settle();
+  let dz = await designing();
+  let sc = await scratch();
+  check(dz.on && dz.cls && dz.name === 'New structure' && sc.pieces === 0 && sc.size === 64 && !!(await page.$('#ed-design-datum')), `Ctrl+K New structure opens the designer on its own 64 m ground (${JSON.stringify({ dz, sc })})`);
+  check((await issues()).some((t) => /Empty/.test(t)), 'the designer says it is empty');
+  await look([18, 30, -34], [0, 0, 0]);
+  await shot('designer-empty');
+
+  // ---- Two touching rooms join; a door on the south wall; a stair brings a landing on Level 1.
+  await look([-2, 34, -22], [-2, 0, -1]);
+  await settle();
+  await tool('room');
+  await drag([-10, 0, -6], [-2, 0, 2], 'designer: Room A');
+  await drag([2, 0, -6], [6, 0, 2], 'designer: Room B against it');
+  sc = await scratch();
+  check(sc.pieces === 1 && storey(sc, 0)?.bays === 15, `touching rooms are one structure (${JSON.stringify(sc.storeys)})`);
+  await tool('opening', { style: 'door' });
+  await click([-6, 0, -7.6], 'designer: a door on the south wall');
+  await tool('stair');
+  await click([2, 0, -2], 'designer: a stair');
+  sc = await scratch();
+  check(storey(sc, 0)?.edges.includes('door') && storey(sc, 0)?.stairs === 1 && (storey(sc, 1)?.bays ?? 0) >= 2 && !(await issues()).some((t) => /no way in/.test(t)), `a door, and a stair that brings a landing on Level 1 (${JSON.stringify(sc.storeys)})`);
+  await shot('designer-ground');
+
+  // ---- Level 1: a room over the landing takes it in (Ground ghosted under it).
+  await page.evaluate(() => window.__editor.setLevel(1, true));
+  await look([-2, 38, -22], [-2, 4, -1]);
+  await tool('room');
+  await drag([-2, 4, -6], [6, 4, 2], 'designer: a room on Level 1 over the landing');
+  sc = await scratch();
+  check((storey(sc, 1)?.bays ?? 0) >= 9 && sc.pieces === 1, `the Level 1 room takes the landing in (${JSON.stringify(storey(sc, 1))})`);
+  await shot('designer-level1');
+
+  // ---- A basement below the datum joins the structure; "no way down" until it has a stair; the ground see-through.
+  await page.evaluate(() => window.__editor.setLevel(-1, true));
+  await look([-14, 20, -26], [-6, -4, -2]);
+  await drag([-10, -4, -6], [-2, -4, 2], 'designer: a basement room');
+  sc = await scratch();
+  const noWay = (await issues()).some((t) => /Basement: no way down/.test(t));
+  check(sc.pieces === 1 && storey(sc, -1)?.bays === 9 && noWay, `the basement joins the structure; its issue says it has no way down (${JSON.stringify(storey(sc, -1))}, ${noWay})`);
+  await tool('stair', { stair: 'straight' });
+  await click([-6, -4, -2], 'designer: a stair up from the basement');
+  check(!(await issues()).some((t) => /no way down/.test(t)), 'the basement stair answers "no way down"');
+  const g2 = await at(-6, -4, -2);
+  await page.mouse.move(g2.x, g2.y);
+  await settle();
+  check(await page.evaluate(() => window.__editor.view.groundGlass), 'the ground turns see-through on the basement level');
+  await shot('designer-basement', true);
+
+  // ---- Props and a light inside (they belong to the structure); its own undo history.
+  await page.evaluate(() => window.__editor.setLevel(0, true));
+  await page.evaluate(() =>
+    window.__editor.run('Place props', {
+      kind: 'addEntities',
+      entities: [
+        { id: 'sd_crate', kind: 'prop', model: 'kit.crate.wood', position: [-8, 0, 0], yaw: 0.4, scale: 1, solid: true, tint: null },
+        { id: 'sd_drum', kind: 'prop', model: 'kit.drum.steel', position: [4, 0, 0], yaw: 0, scale: 1, solid: true, tint: null },
+        { id: 'sd_lamp', kind: 'light', position: [-6, 3.2, -2], yaw: 0, color: '#ffd98a', range: 8, intensity: 1 },
+      ],
+    }),
+  );
+  await settle();
+  sc = await scratch();
+  check(sc.things === 3, `props and a light inside the structure (${sc.things})`);
+  await page.keyboard.press('Control+KeyZ');
+  await settle();
+  const undone = (await scratch()).things;
+  await page.keyboard.press('Control+KeyY');
+  await settle();
+  check(undone === 0 && (await scratch()).things === 3 && (await page.evaluate(() => window.__editor.designer.mapHistory.revision)) === mapRev0, `the designer has its own undo; the map is untouched until Save (${undone})`);
+  await page.evaluate(() => window.__editor.setSelection({ tiles: [], entities: [], setPieces: [] }));
+  await look([-14, 6, -14], [-4, 1, -1]);
+  await shot('designer-props');
+
+  // The designer's buttons, pressed in the page: under SwiftShader a frame of the designer can take ~0.4 s, and
+  // Playwright's "stable" wait on a click then runs past its timeout although the button never moves.
+  const tap = (sel) => page.$eval(sel, (el) => el.click());
+  // ---- Save: the first time it asks a name; the structure goes into the map and My structures (rev 1).
+  await tap('#ed-design-save');
+  await page.waitForSelector('#ed-design-name-dialog[open]', { timeout: T(5000) });
+  await page.fill('#ed-design-name-input', 'Watch House');
+  await shot('designer-save-dialog', true);
+  await tap('#ed-design-name-ok');
+  await settle();
+  const saved = await page.evaluate(() => {
+    const ed = window.__editor;
+    const d = ed.designer.mapDoc.setPieceDefs?.find((x) => x.id === 'local.watch_house');
+    return { inMap: !!d, rev: d?.building?.rev ?? null, things: d?.building?.things?.length ?? 0, storeys: d?.building?.storeys.map((x) => x.z) ?? [], lib: ed.pieces.myPieces.get('local.watch_house')?.building?.rev ?? null, dirty: ed.designer.dirty, on: ed.designer.on, undo: ed.designer.mapHistory.undoLabel ?? '' };
+  });
+  check(saved.inMap && saved.rev === 1 && saved.lib === 1 && saved.things === 3 && saved.storeys.join() === '-1,0,1' && !saved.dirty && saved.on && /Watch House saved/.test(saved.undo), `Save names it, puts it in the map and the library at rev 1, as one step on the map (${JSON.stringify(saved)})`);
+  check((await designing()).name === 'Watch House', 'the top bar takes its name');
+
+  // ---- Back to map: the map as it was, the structure in My structures with its picture.
+  await tap('#ed-design-back');
+  await settle();
+  dz = await designing();
+  const back1 = await page.evaluate(() => ({ copies: window.__editor.doc.setPieces?.length ?? 0, dialog: !!document.querySelector('#ed-design-back-dialog') }));
+  check(!dz.on && !dz.cls && back1.copies === mapCopies0 && !back1.dialog, `Back to map (nothing unsaved: no question) shows the map as it was (${JSON.stringify(back1)})`);
+  await page.evaluate(() => window.__editor.showPane('setpieces'));
+  const thumb = await page
+    .waitForFunction(() => document.querySelector('.ed-struct-card[data-structure="local.watch_house"] img')?.getAttribute('src')?.startsWith('data:image'), null, { timeout: T(20000) })
+    .then(() => true, () => false);
+  const wcard = await page.evaluate(() => document.querySelector('.ed-struct-card[data-structure="local.watch_house"]')?.textContent ?? '');
+  check(thumb && /Watch House/.test(wcard) && /rev 1/.test(wcard), `My structures has it, with a picture drawn from it (${wcard})`);
+  if (shots) {
+    await page.mouse.move(1300, 300);
+    await frames(page, 4);
+    await page.locator('#ed-palette').screenshot({ path: `${shots}/editorstructure-mystructures.png` }).catch(() => {});
+  }
+  await page.evaluate(() => window.__editor.showPane('parts'));
+
+  // ---- Open in designer on a copy of the three-copy structure: it grows west; Back asks first; Save updates all 3.
+  await page.evaluate(() => window.__editor.setTool({ kind: 'select' }));
+  await select(first);
+  const blocks = () =>
+    page.evaluate(() => {
+      const ed = window.__editor;
+      const out = {};
+      for (const p of ed.doc.setPieces ?? []) out[p.id] = ed.viewDoc.entities.filter((e) => e.id.startsWith(`sp_${p.id}_`) && e.kind === 'block').map((e) => e.position.map((v) => v.toFixed(2)).join(','));
+      return out;
+    });
+  const before3 = await blocks();
+  const lit1 = await page.evaluate(() => window.__editor.structOutlines.litCount);
+  await tap('#ed-struct-designer');
+  await settle();
+  dz = await designing();
+  sc = await scratch();
+  check(dz.on && sc.pieces === 1 && storey(sc, 0)?.bays === 6 && storey(sc, -1)?.bays === 4, `Open in designer on a copy opens its structure (${JSON.stringify({ dz, st: sc.storeys })})`);
+  const anchor = await page.evaluate(() => {
+    const p = window.__editor.doc.setPieces[0];
+    return [p.x * 8 + (p.bay?.[0] ?? 0) * 4, p.y * 8 + (p.bay?.[1] ?? 0) * 4];
+  });
+  await page.evaluate(() => window.__editor.setLevel(0, true));
+  await look([anchor[0] + 4, 30, anchor[1] - 20], [anchor[0] + 2, 0, anchor[1]]);
+  await tool('room');
+  // Two bays west of its south-west bay (frame bay 0 spans [-4, 0] m from its anchor).
+  await drag([anchor[0] - 10, 0, anchor[1] - 2], [anchor[0] - 6, 0, anchor[1] - 2], 'designer: a room west of the structure');
+  sc = await scratch();
+  check(storey(sc, 0)?.bays === 8, `the structure grew west (${JSON.stringify(storey(sc, 0))})`);
+  await tap('#ed-design-back');
+  await page.waitForSelector('#ed-design-back-dialog[open]', { timeout: T(5000) });
+  await tap('#ed-design-keep');
+  await settle();
+  check((await designing()).on, 'Back to map with unsaved changes asks first; Keep designing stays');
+  await page.keyboard.press('Control+KeyS');
+  await page.waitForSelector('#ed-design-name-dialog[open]', { timeout: T(5000) });
+  await page.fill('#ed-design-name-input', 'Gatehouse');
+  await tap('#ed-design-name-ok');
+  await settle();
+  const mapUndo = await page.evaluate(() => window.__editor.designer.mapHistory.undoLabel ?? '');
+  check(/Gatehouse changed: 3 copies/.test(mapUndo), `Save is one step on the map: "${mapUndo}"`);
+  await tap('#ed-design-back');
+  await settle();
+  cs = await copies();
+  const gid = cs[0].piece;
+  const gdef = await def(gid);
+  const after3 = await blocks();
+  const kept = cs.slice(0, 3).map((c) => {
+    const now = new Set(after3[c.id] ?? []);
+    const was = before3[c.id] ?? [];
+    return was.filter((b) => now.has(b)).length / Math.max(1, was.length);
+  });
+  const lit2 = await page.waitForFunction((n) => window.__editor.structOutlines.litCount > n, lit1, { timeout: T(5000) }).then(() => true, () => false);
+  check(!(await designing()).on && cs.slice(0, 3).every((c) => c.piece === gid) && gid === 'local.gatehouse' && gdef?.building?.rev === 1 && gdef.building.storeys.find((x) => x.z === 0)?.bays.length === 8 && kept.every((k) => k > 0.6) && lit2, `Back to map: every linked copy took the change, none jumped (parts kept in place: ${kept.map((k) => k.toFixed(2))}) and they light up (${JSON.stringify({ gid, rev: gdef?.building?.rev })})`);
+  await page.evaluate(() => window.__editor.setSelection({ tiles: [], entities: [], setPieces: [] }));
+  await look([4, 62, -46], [4, 0, 10]);
+  await shot('back-3-copies');
+  // One undo on the map takes the whole Save back.
+  await page.keyboard.press('Control+KeyZ');
+  await settle();
+  const undoneDef = await def('local.gatehouse');
+  cs = await copies();
+  check(!undoneDef && cs[0].piece === sid, `one undo on the map takes the Save back (${cs[0].piece})`);
+  await page.keyboard.press('Control+KeyY');
+  await settle();
+
+  // ---- Edit in place: the other copies and buildings half see-through, the level strip the structure's.
+  await select(first);
+  await page.click('#ed-struct-inplace');
+  await settle();
+  const ipv = await page.evaluate(() => ({ key: window.__editor.view.seeThroughKey, levels: [...document.querySelectorAll('#ed-level-list .lv-btn span')].map((s) => s.textContent) }));
+  check(ipv.key === first && ipv.levels.includes('Ground') && ipv.levels.includes('Basement'), `editing in place draws the others see-through and lists the structure's levels (${JSON.stringify(ipv)})`);
+  await page.evaluate(() => window.__editor.setSelection({ tiles: [], entities: [], setPieces: [] }));
+  await look([4, 62, -46], [4, 0, 10]);
+  await shot('inplace-seethrough');
+  await page.keyboard.press('Escape');
+  await settle();
+  check((await page.evaluate(() => window.__editor.view.seeThroughKey)) === '', 'Done editing in place draws everything solid again');
+
+  // ---- The outliner groups the copies under their structure.
+  const groupRows = await page.evaluate(() => {
+    const ed = window.__editor;
+    ed.outliner.setOpen(true);
+    ed.outliner.update(true);
+    return ed.outliner.rows.filter((r) => r.type === 'level' && r.label.startsWith('⛓')).map((r) => `${r.label} (${r.count})`);
+  });
+  check(groupRows.includes('⛓ Gatehouse (3)'), `the outliner groups the copies under the structure (${groupRows.join(', ')})`);
 
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
   await context.close();

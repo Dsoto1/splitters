@@ -160,14 +160,16 @@ export class StructureDesigner {
    * step on the map, "Gatehouse changed: 3 copies") and in this browser's library; every linked copy updates, moved
    * where it grew west or south so none jumps. `then` runs once saved (Save and go back).
    */
-  save(then?: () => void): void {
+  save(then?: () => void, name?: string): void {
     const s = this.session;
     if (!this.on || !s) return;
     const d = designedStructure(this.app.doc, this.app.placeLib);
     if (!d) return this.app.toast("Nothing to save yet: draw a Room (Parts tab, Shift+O)", true);
     const errors = designIssues(this.app.doc, this.app.placeLib).filter((i) => i.severity === 'error');
     if (errors.length) return this.app.toast(`Can't save: ${errors[0]!.message}`, true);
-    if (!s.name) return this.nameDialog(s.prev?.displayName ?? 'My structure', (name) => this.commit(name, then));
+    // (`name`: the first Save's name given, no dialog: `pnpm perf:mapmaker` and the flows' own steps.)
+    if (!s.name && name) return this.commit(name.trim().slice(0, 60), then);
+    if (!s.name) return this.nameDialog(s.prev?.displayName ?? 'My structure', (n) => this.commit(n, then));
     this.commit(s.name, then);
   }
 
