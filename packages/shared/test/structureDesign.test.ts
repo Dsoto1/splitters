@@ -43,7 +43,7 @@ type Built = SetPieceDefinition & { building: BuildingData };
 const GATEHOUSE: BuildingData = {
   roof: 'flat',
   storeys: [
-    { z: -1, bays: ['0,0', '1,0'], stairs: [{ kind: 'straight', bay: '0,0', dir: 'E' }] },
+    { z: -1, bays: ['0,0', '1,0'], stairs: [{ kind: 'straight', bay: '0,0', dir: 'E', storeys: 1 }] },
     { z: 0, bays: ['0,0', '1,0', '2,0', '0,1', '1,1', '2,1'], edges: { '1,0:S': 'door' } },
   ],
   things: [{ kind: 'prop', model: 'prop.cargo_wooden_crate', position: [2, 0, -2], yaw: 0, scale: 1 } as never],
