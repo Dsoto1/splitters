@@ -20823,8 +20823,31 @@ async function hostcontrolsFlow(browser) {
   const voteBox = await solo.evaluate(() => document.getElementById('hc-rot-vote')?.checked ?? null);
   check(voteBox === false, `the Rotation card's "Vote on the next map" shows the host's setting (off here: ${voteBox})`);
   check(await queueMap(solo, 'void_yard', 'Void Yard'), 'Add map… queues a map: "Next up: Void Yard · Deathmatch"');
+  // What the page showed from the end on, so a failure says it (not root-caused: 3 in a week, e.g. run 47479097987, the
+  // match ended and travelled while the check never saw the note; locally only a 7 s stall of the page right after End
+  // match did that, the intermission over before its next frame; docs/FLAKES.md): each change of phase, board,
+  // post-match screen, the HUD's next map and the board's notes, with its time, and the longest gap between frames.
+  await solo.evaluate(() => {
+    const t0 = performance.now();
+    const seen = (window.__endSeen = { log: [], gap: 0 });
+    let last = '';
+    let at = t0;
+    const look = () => {
+      const now = performance.now();
+      seen.gap = Math.max(seen.gap, Math.round(now - at));
+      at = now;
+      const notes = [...document.querySelectorAll('#scoreboard .sb-note, #pause-scores .sb-note')].map((n) => n.textContent).join('|');
+      const st = `${window.__cs?.phase?.()} board ${!document.getElementById('scoreboard')?.hidden} after ${document.getElementById('match-progress')?.hidden === false} next "${window.__cs?.hud?.nextMap ?? ''}" notes "${notes}"`;
+      if (st !== last && seen.log.length < 30) seen.log.push(`${Math.round(now - t0)} ms ${st}`);
+      last = st;
+      if (window.__cs && !window.__cs.ended) requestAnimationFrame(look);
+    };
+    requestAnimationFrame(look);
+  });
   await endMatch(solo);
-  check(await boardNote(solo, /Next map: Void Yard \(Deathmatch\)/), 'the end-of-match scoreboard says where the match goes next');
+  const noted = await boardNote(solo, /Next map: Void Yard \(Deathmatch\)/);
+  const endSeen = noted ? '' : await solo.evaluate(() => JSON.stringify(window.__endSeen)).catch((e) => e.message.split('\n')[0]);
+  check(noted, `the end-of-match scoreboard says where the match goes next${endSeen ? ` (${endSeen})` : ''}`);
   const rotated = await simWait(solo, (m) => m.map.metadata.id === 'void_yard', null, T(60000));
   await solo.waitForFunction(playing, null, { timeout: T(60000) }).catch(() => {});
   const kept = await solo.evaluate(() => document.getElementById('hc-rot-next')?.textContent ?? '');
