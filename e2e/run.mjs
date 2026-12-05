@@ -4152,6 +4152,7 @@ async function editorstructureFlow(browser) {
   const ip = await page.evaluate(() => ({ inPlace: window.__editor.inPlace, tool: window.__editor.tool.kind, hint: window.__editor.inPlaceHint() }));
   check(ip.inPlace === first && ip.tool === 'build' && /in place/i.test(ip.hint), `Edit in place picks the Build tool on that copy (${JSON.stringify(ip)})`);
   const before = JSON.stringify((await def(sid)).building);
+  const lit0 = await page.evaluate(() => window.__editor.structOutlines.litCount);
   await tool('opening', { style: 'window' });
   cs = await copies();
   await look([6, 16, -16], [6, 0, 4]);
@@ -4163,7 +4164,8 @@ async function editorstructureFlow(browser) {
   await page.mouse.click(w.x, w.y);
   const edited = await changed(r2);
   await frames(page, 2);
-  const lit = await page.evaluate(() => !!window.__editor.view.scene.getMeshByName('structGlow'));
+  // (Lit once, then easing out over 1.5 s: on a slow runner it may be gone already, so the count says it lit.)
+  const lit = await page.waitForFunction((n) => window.__editor.structOutlines.litCount > n, lit0, { timeout: T(5000) }).then(() => true, () => false);
   d = await def(sid);
   cs = await copies();
   check(edited && JSON.stringify(d.building) !== before && cs.length === 3 && cs.every((c) => c.piece === sid) && JSON.stringify(d.building.storeys).includes('window'), `an edit in place changes the one definition every copy shares (${JSON.stringify(d.building.storeys.find((s) => s.z === 0)?.edges)})`);

@@ -32,6 +32,8 @@ export class StructureOutlines {
   private seen = new Map<string, SetPieceDefinition>();
   /** Copies lit after a change: when, and their outline. */
   private lit: { at: number; segs: Seg[] } | null = null;
+  /** How many times changed copies have lit up (the e2e flow reads it: on a slow runner the glow is gone before a check). */
+  litCount = 0;
 
   constructor(readonly app: EditorApp) {}
 
@@ -118,6 +120,7 @@ export class StructureOutlines {
         return isBuilding(def) ? this.outline(p, def).segs : [];
       });
       this.lit = { at: now, segs };
+      this.litCount++;
       this.glow?.dispose();
       this.glow = CreateLineSystem('structGlow', { lines: segs.map(([a, b]) => [a, b]), updatable: false }, this.app.view.scene);
       this.glow.isPickable = false;
