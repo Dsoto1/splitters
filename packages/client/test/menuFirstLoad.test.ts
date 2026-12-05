@@ -50,3 +50,18 @@ describe('mouse and stick settings (game/mousePrefs.ts)', () => {
     }
   });
 });
+
+describe('the vehicle table', () => {
+  it('models.ts reads it only on demand, for a failed mount model', () => {
+    const code = src('content/models.ts');
+    expect(staticNames(code, '@tiletrigger/shared')).not.toContain('MOUNT_DEFS');
+    expect(code).toContain("import('@tiletrigger/shared/mountTable')");
+  });
+
+  it('the fallbacks loaded on demand are each mount model and the one it replaced', async () => {
+    const { mountModelFallbacks } = await import('../src/content/models.ts');
+    const { MOUNT_DEFS } = await import('@tiletrigger/shared');
+    const want = Object.fromEntries(Object.values(MOUNT_DEFS).flatMap((d) => (d.fallback ? [[d.model, d.fallback]] : [])));
+    expect(await mountModelFallbacks()).toEqual(want);
+  });
+});

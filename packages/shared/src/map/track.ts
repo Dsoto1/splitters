@@ -4,7 +4,7 @@ import { terrainHeightAt, type TerrainData } from './terrain.ts';
 import { groundCutAt, terrainCuts } from './terrainCuts.ts';
 import { hypot } from '../math.ts';
 import { pathUses, racePath } from './racePath.ts';
-import { liveMount } from '../sim/mounts.ts';
+import { liveMount } from '../sim/mountIds.ts';
 
 /**
  * Path curves and race tracks. Every path (schema.ts MapPath: roads, the
