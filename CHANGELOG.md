@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- **Riders sit on their seats, whatever their size:** a vehicle's riders no longer sink into the cushions or float over them when they got in from afar or mid-stride; each body's hips rest on its seat.
 - **A quick tap of Tab shows the scoreboard, even on a hitch:** a tap during a slow frame no longer flicks the weapon wheel open and shut (picking from it) instead of showing the board.
 - **MapMaker: a stair brings a small landing:** a stair now adds only a landing floor on the level above (its stairwell and the spot where it arrives, no walls or roof) instead of a copy of the whole storey below; add walls and a roof yourself, or draw the rest of that level with Room or Floor and it joins the landing.
 - **The menu's first download is 49 kB smaller** (808.6 → 759.5 kB gzip): the weapon and vehicle tables, the match's input code and a lighting table load when they are needed, not before the menu.
