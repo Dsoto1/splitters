@@ -20,6 +20,24 @@ const MAX_BLOCK_HOLES = 48;
 
 /** Bullet holes kept per match (oldest reused first). */
 const MAX_HOLES = 700;
+
+/**
+ * One bullet hole as made (wallImpact, holeOn, holeOnProp), to take it away again or move it along its face (your own
+ * round's predicted hole once the match has said where the round went: ownRounds.ts). Stale once its slot is reused or
+ * its block or prop loses its holes: then removing or moving it does nothing.
+ */
+export interface HoleRef {
+  readonly mesh: Mesh;
+  readonly buf: Float32Array;
+  readonly stamps: Uint32Array;
+  readonly slot: number;
+  readonly stamp: number;
+  /** The level's holes (in world space, uploaded once a frame); else a block's or a prop's (in its own frame). */
+  readonly level: boolean;
+  /** The face's normal, world space (level holes) or the owner's frame. */
+  readonly normal: Vec3;
+}
+let holeStamp = 0;
 const STREAK_LENGTH = 2.2;
 /** Dust with no surface given: the grey-brown it always was. */
 const DUST = new Color3(0.55, 0.52, 0.47);
@@ -165,14 +183,18 @@ export class ImpactVisuals {
   private readonly holeMatrices = new Float32Array(MAX_HOLES * 16);
   /** Each level hole's tint (its surface's look, propHoles.ts holeLook): wood warm, metal bright, glass and ice frosted, soft ground dark. */
   private readonly holeColors = new Float32Array(MAX_HOLES * 4).fill(1);
+  /** Which hole each level slot holds now (HoleRef.stamp). */
+  private readonly holeStamps = new Uint32Array(MAX_HOLES);
+  /** Holes taken away again (removeHole; tests). */
+  holesRemoved = 0;
   /** Spent spark and chip records, reused (automatic fire into a wall would otherwise make objects every round). */
   private readonly sparkFree: Spark[] = [];
   private readonly dustFree: Dust[] = [];
   /** Holes on blocks the scenario drives, by the block's body (holeOn); they go with the block's meshes. */
-  private readonly blockHoles = new WeakMap<Mesh, { mesh: Mesh; buf: Float32Array; count: number; next: number }>();
+  private readonly blockHoles = new WeakMap<Mesh, { mesh: Mesh; buf: Float32Array; stamps: Uint32Array; count: number; next: number }>();
   /** Holes on breakable props (propHoles.ts): which props have how many (a cap each, a budget of props), and their meshes. */
   private readonly propBook = new HoleBook<TransformNode>(PROP_HOLE_CAP, PROP_HOLED_MAX);
-  private readonly propHoleMeshes = new Map<TransformNode, { mesh: Mesh; buf: Float32Array }>();
+  private readonly propHoleMeshes = new Map<TransformNode, { mesh: Mesh; buf: Float32Array; stamps: Uint32Array }>();
   /** The hole decal tinted for a surface (wood, metal, stone), made once each. */
   private readonly holeLookMats = new Map<string, StandardMaterial>();
 
@@ -372,9 +394,15 @@ export class ImpactVisuals {
    * its own dust; the hole tinted and sized for the surface, propHoles.ts holeLook). `calm` (Reduce flashing) thins the
    * sparks to a third, smaller and shorter-lived. No allocation per hit: records and meshes come from pools.
    */
-  wallImpact(point: Vec3, normal: Vec3, size = 1, style?: { surface?: SurfaceTypeId; sparks: number; dust: string | null; dustSize: number; chips?: number; chip?: string; hole?: boolean; calm?: boolean }): void {
+  wallImpact(point: Vec3, normal: Vec3, size = 1, style?: { surface?: SurfaceTypeId; sparks: number; dust: string | null; dustSize: number; chips?: number; chip?: string; hole?: boolean; calm?: boolean }): HoleRef | null {
     const n = scratchA.set(normal.x, normal.y, normal.z).normalize();
-    if (style?.hole !== false) this.hole(point, n, size, style?.surface);
+    const made = style?.hole !== false ? this.hole(point, n, size, style?.surface) : null;
+    this.impactBits(point, n, size, style);
+    return made;
+  }
+
+  /** A wall impact's sparks, chips and dust (wallImpact). */
+  private impactBits(point: Vec3, n: Vector3, size: number, style?: { surface?: SurfaceTypeId; sparks: number; dust: string | null; dustSize: number; chips?: number; chip?: string; calm?: boolean }): void {
     const calm = !!style?.calm;
     const sparks = calm ? calmSparks(style?.sparks ?? 5) : (style?.sparks ?? 5);
     for (let i = 0; i < sparks && this.sparks.length < MAX_SPARKS; i++) {
@@ -443,9 +471,11 @@ export class ImpactVisuals {
   }
 
   /** A bullet hole that stays for the match (the oldest reused past MAX_HOLES), tinted and sized for its surface. */
-  private hole(point: Vec3, n: Vector3, size: number, surface?: SurfaceTypeId): void {
+  private hole(point: Vec3, n: Vector3, size: number, surface?: SurfaceTypeId): HoleRef {
     const look = holeLook(surface);
+    const slot = this.holeNext;
     holeMatrix(point, n, size * look.scale).copyToArray(this.holeMatrices, this.holeNext * 16);
+    const stamp = (this.holeStamps[slot] = ++holeStamp);
     const o = this.holeNext * 4;
     this.holeColors[o] = look.tint[0];
     this.holeColors[o + 1] = look.tint[1];
@@ -455,6 +485,46 @@ export class ImpactVisuals {
     this.holeNext = (this.holeNext + 1) % MAX_HOLES;
     this.holeCount = Math.min(MAX_HOLES, this.holeCount + 1);
     this.holes.thinInstanceCount = this.holeCount;
+    return { mesh: this.holes, buf: this.holeMatrices, stamps: this.holeStamps, slot, stamp, level: true, normal: { x: n.x, y: n.y, z: n.z } };
+  }
+
+  /** Whether a hole is still the one made (its slot not reused, its block or prop still holed). */
+  holeLive(ref: HoleRef): boolean {
+    return !ref.mesh.isDisposed() && ref.stamps[ref.slot] === ref.stamp;
+  }
+
+  /** Take a hole away (nothing if it is gone already). */
+  removeHole(ref: HoleRef): void {
+    if (!this.holeLive(ref)) return;
+    ref.buf.fill(0, ref.slot * 16, ref.slot * 16 + 16);
+    ref.stamps[ref.slot] = 0;
+    this.holesRemoved++;
+    this.holeUpdated(ref);
+  }
+
+  /** Slide a level hole along its face by `by` (world metres); false when it can't (gone, not the level's, or off its face). */
+  moveHole(ref: HoleRef, by: Vec3): boolean {
+    if (!ref.level || !this.holeLive(ref)) return false;
+    const n = ref.normal;
+    if (Math.abs(by.x * n.x + by.y * n.y + by.z * n.z) > 0.02) return false;
+    const o = ref.slot * 16;
+    ref.buf[o + 12]! += by.x;
+    ref.buf[o + 13]! += by.y;
+    ref.buf[o + 14]! += by.z;
+    this.holeUpdated(ref);
+    return true;
+  }
+
+  /** Where a hole is now (its matrix's translation: in its owner's frame for a block's or prop's), for tests. */
+  holeAt(ref: HoleRef): Vec3 | null {
+    if (!this.holeLive(ref)) return null;
+    const o = ref.slot * 16;
+    return { x: ref.buf[o + 12]!, y: ref.buf[o + 13]!, z: ref.buf[o + 14]! };
+  }
+
+  private holeUpdated(ref: HoleRef): void {
+    if (ref.level) this.holeDirty = this.holeDirty ? [Math.min(this.holeDirty[0], ref.slot), Math.max(this.holeDirty[1], ref.slot)] : [ref.slot, ref.slot];
+    else ref.mesh.thinInstanceBufferUpdated('matrix');
   }
 
   /**
@@ -462,7 +532,7 @@ export class ImpactVisuals {
    * The holes are thin instances of a disc parented to the body, so they ride a mover and break away with the block;
    * up to MAX_BLOCK_HOLES a block (the oldest reused). Cleared when the block comes back (clearHolesOn).
    */
-  holeOn(body: Mesh, point: Vec3, normal: Vec3, size: number, surface?: SurfaceTypeId | null): void {
+  holeOn(body: Mesh, point: Vec3, normal: Vec3, size: number, surface?: SurfaceTypeId | null): HoleRef {
     let h = this.blockHoles.get(body);
     const look = holeLook(surface);
     if (!h || h.mesh.isDisposed()) {
@@ -473,15 +543,18 @@ export class ImpactVisuals {
       const buf = new Float32Array(MAX_BLOCK_HOLES * 16);
       mesh.thinInstanceSetBuffer('matrix', buf, 16, false);
       mesh.thinInstanceCount = 0;
-      h = { mesh, buf, count: 0, next: 0 };
+      h = { mesh, buf, stamps: new Uint32Array(MAX_BLOCK_HOLES), count: 0, next: 0 };
       this.blockHoles.set(body, h);
     }
     const n = new Vector3(normal.x, normal.y, normal.z).normalize();
     holeMatrix(point, n, size * look.scale).copyToArray(h.buf, h.next * 16);
+    const slot = h.next;
+    const stamp = (h.stamps[slot] = ++holeStamp);
     h.next = (h.next + 1) % MAX_BLOCK_HOLES;
     h.count = Math.min(MAX_BLOCK_HOLES, h.count + 1);
     h.mesh.thinInstanceCount = h.count;
     h.mesh.thinInstanceBufferUpdated('matrix');
+    return { mesh: h.mesh, buf: h.buf, stamps: h.stamps, slot, stamp, level: false, normal: { x: n.x, y: n.y, z: n.z } };
   }
 
   /** A block came back (respawned, shown again): it is whole, with no holes. */
@@ -490,6 +563,7 @@ export class ImpactVisuals {
     if (!h || h.count === 0) return;
     h.count = 0;
     h.next = 0;
+    h.stamps.fill(0);
     if (!h.mesh.isDisposed()) h.mesh.thinInstanceCount = 0;
   }
 
@@ -504,7 +578,7 @@ export class ImpactVisuals {
    * PROP_HOLE_CAP a prop (the oldest reused) and PROP_HOLED_MAX props holed at once (the one holed longest ago gives
    * its holes up). The decal is tinted and sized by the prop's surface where it is known (holeLook).
    */
-  holeOnProp(node: TransformNode, point: Vec3, normal: Vec3, size: number, surface: SurfaceTypeId | null): void {
+  holeOnProp(node: TransformNode, point: Vec3, normal: Vec3, size: number, surface: SurfaceTypeId | null): HoleRef {
     const { slot, count, evicted } = this.propBook.add(node);
     if (evicted) this.dropPropHoles(evicted);
     let h = this.propHoleMeshes.get(node);
@@ -522,15 +596,17 @@ export class ImpactVisuals {
       mesh.metadata = { castsNoShadow: true, breakable: true };
       const buf = new Float32Array(PROP_HOLE_CAP * 16);
       mesh.thinInstanceSetBuffer('matrix', buf, 16, false);
-      h = { mesh, buf };
+      h = { mesh, buf, stamps: new Uint32Array(PROP_HOLE_CAP) };
       this.propHoleMeshes.set(node, h);
     }
     // The root is scaled with the prop: the hole is drawn its own size, a touch off the face, whatever the prop's scale.
     const k = 1 / (Math.abs(node.scaling.x) || 1);
     const n = new Vector3(normal.x, normal.y, normal.z).normalize();
     holeMatrix(point, n, size * look.scale * k, 0.01 * k).copyToArray(h.buf, slot * 16);
+    const stamp = (h.stamps[slot] = ++holeStamp);
     h.mesh.thinInstanceCount = count;
     h.mesh.thinInstanceBufferUpdated('matrix');
+    return { mesh: h.mesh, buf: h.buf, stamps: h.stamps, slot, stamp, level: false, normal: { x: n.x, y: n.y, z: n.z } };
   }
 
   /** A breakable prop broke or came back: no holes on it (its decal mesh goes, so the budget is free). */

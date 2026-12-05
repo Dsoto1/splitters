@@ -2190,6 +2190,34 @@ The client should predict presentation aggressively enough that firing never fee
 
 Server reconciles authoritative results.
 
+### Implementation note: one shot, one hole (2026-12-05)
+
+The owner's report (2026-12-05, a picture: two holes 3 cm apart on a wall from one Heavy Revolver shot). The cause:
+the shooter's page drew each round from its prediction, whose spread was a cosmetic roll of its own (square, from
+`Math.random`), and kept that hole; the match rolled its own cone (`Match.spreadDir`, the match's stream) and its event
+named the surfaces its round went through (`pn`), which the page drew as well, yours included. A revolver round (1800
+energy) goes through most walls (0.2 m of concrete costs 1400), and fired before the last one's spray settled its cone
+is about 0.02 rad, so the two holes landed centimetres apart; a first shot (0.0005 rad) put them on top of each other.
+
+- **Agreement.** A person's round is rolled from the input that fired it: `shotRoll(seq, pellet, trigger)` and
+  `shotSpreadDir` (`sim/gunplay.ts`), in `Match.fireNow`/`fireBullets` (`roundDir`; bots and NPCs keep the match's
+  stream) and in the prediction (`LocalPlayer.hitscanShot`), the same disc-shaped cone; the prediction also adds the
+  scoped rifle's hip-fire cone as the match does (`noScopeSpread`). Same eye, aim, recoil and cone give the same
+  round to the bit (`packages/client/test/ownRounds.test.ts`: revolver, pistol, rifle, SMG and shotgun under 6 ticks
+  of lag, every round's first surface within 1 cm of where the prediction drew it). The seed is the input's sequence
+  number, so a modified client could pick its rolls by skipping numbers (as in other shooters that seed by command
+  number); the cones are small and the direction is arcade (GUNPLAY_DIRECTION), so agreement wins.
+- **Drawing.** The `shot` and `impact` events carry `q` (the input that fired) for a person's rounds. Your page keeps
+  your drawn rounds by `q` and trigger (`game/ownRounds.ts`) and settles them with the match's word: a surface the
+  match names within 0.3 m of where your round landed is that round's hole (kept; a level hole a little off slides
+  onto the match's point), a surface no round of yours reached is drawn, and a round the match put elsewhere or into a
+  body loses its hole (or lands with nothing if still in the air). When the two disagree on when the gun was ready
+  (a raise, a reload, a correction) the match fires on another input: within 30 inputs it is the same shot (its
+  round rolled differently, so replaced); a shot the match never fired (unanswered after 2 s, or skipped by a later
+  one) loses its hole. One shot, one hole; a shotgun one a pellet. Hole
+  refs: `ImpactVisuals.removeHole`/`moveHole`. E2E `ownholes`: inputs held back 120 ms, the revolver fanned at a wall,
+  then a pistol and a shotgun.
+
 ### Lag Compensation
 
 Use bounded historical state / rewind for appropriate weapon classes so a player does not need to aim at where an opponent will be **because of network latency in addition to projectile travel**.

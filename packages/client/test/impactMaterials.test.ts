@@ -49,6 +49,25 @@ describe('impact effects by material', () => {
     v.dispose();
   });
 
+  it('a hole made can be slid along its face or taken away again (your own round settled by the match: ownRounds.ts)', () => {
+    const v = fx();
+    const ref = v.wallImpact(at, wall, 1, impactStyle('stone'))!;
+    expect(v.holeLive(ref)).toBe(true);
+    const was = v.holeAt(ref)!;
+    // Along the wall (normal -x): slides; off it: refused.
+    expect(v.moveHole(ref, { x: 0, y: 0.03, z: 0 })).toBe(true);
+    expect(v.holeAt(ref)!.y).toBeCloseTo(was.y + 0.03, 5);
+    expect(v.moveHole(ref, { x: 0.2, y: 0, z: 0 })).toBe(false);
+    v.removeHole(ref);
+    expect(v.holeLive(ref)).toBe(false);
+    expect(v.holesRemoved).toBe(1);
+    // A stale ref (its slot reused, or already gone) does nothing.
+    v.removeHole(ref);
+    expect(v.holesRemoved).toBe(1);
+    expect(v.wallImpact(at, wall, 1, { ...impactStyle('stone'), hole: false })).toBeNull();
+    v.dispose();
+  });
+
   it('shapes chips by debris: long splinters on wood, flat slow leaves, chunky grit on brick', () => {
     const v = fx();
     v.wallImpact(at, wall, 1, impactStyle('wood'));
