@@ -1,0 +1,324 @@
+# MapMaker's Structure Designer (step 1.5 spec, for the owner's sign-off before building)
+
+**The owner's words (2026-12-04):** "we need a structure designer that isolates these builds so someone can create and
+drop them in any terrain height (the structure might have underground portions but the user should be able to snap or
+free place that in the terrain)". **The owner's split (2026-12-04, "ok"):** step 1.5 takes the isolated design space,
+saving a structure, Snap / Free placement with basements sinking into the terrain (the terrain cut or flattened round
+the footprint, as an option) and linked copies that all update; phase 4 keeps per-copy changes, Make unique, per-copy
+styles and the rest of linked-copy work (QUEUE, plan item "1.5 Structure Designer").
+
+This doc is how a player uses it and what it is made of; docs/MAPMAKER_BUILD_TOOL.md is the Build tool it builds on
+(phase 1, the joins of section 11, the floors of section 12, the landing of section 13 on `wip/mapmaker-landing`).
+The owner tries the mock and answers the open questions at the end (section 12); building starts after "go".
+
+**The mock:** `docs/map-briefs/mapmaker/structure-designer-mock.html`, one self-contained page (open it in a browser;
+fake isometric geometry, the real flow, light and dark, phone width). Its "What to try" panel walks the flow and ticks
+each step: **+ New structure** opens the designer on its own flat ground; two touching rooms join; a door; a stair
+brings only a landing on Level 1; a room drawn over the landing on Level 1 (Ground ghosted under it, the stairwell
+outlined); a basement room below the datum, in the earth; props inside; **Save** (name, thumbnail); back on the
+hillside map, a copy placed with **Snap · Average**, another with **Snap · Lowest** turned 90°, a third at a **Free**
+height; a copy selected shows all its linked copies; see-through ground shows the basement in the earth; **Ground:
+Fit / Cut / Leave** on a copy; **Edit in place** (a window on one copy appears on all three); **Open in designer**,
+change, **Save**: every copy updates.
+
+**The owner's rule** holds: it grows out of what MapMaker has (set pieces, `setPieceDefs` / `local.*`, v60 buildings,
+the Build tool, levels and 1d's guides, Fit ground, ground bores, the set-piece library, Test). No second way of storing
+a building, nothing per map: a structure is data in the map, its copies are placements, the ground round it is worked
+out when the map loads.
+
+## 1. What it is, and how it's opened
+
+A **structure** is a v60 building (a set piece made of parts, MAPMAKER_BUILD_TOOL section 4) that has a name, a
+**datum** (its ground level) and may hold props and lights. Every building MapMaker makes is one; the designer is where
+one is made or changed on its own, away from the map.
+
+The **Structure Designer** is a mode of MapMaker, not a separate app: the map is put away (kept, with its undo history),
+the top bar turns amber and says "Structure Designer · Gatehouse", and **◀ Back to map** and **Save** take the place of
+the mode tabs. It opens:
+
+1. **From the palette:** Set pieces → **My structures** → **+ New structure** (also a button on the Parts tab, and
+   "New structure" in Ctrl+K). An empty structure on its own ground.
+2. **From a placed building:** select it, **Open in designer** in the inspector (or the right-click menu). A building
+   never saved (phase 1's `local.building_N`) opens too; its first Save names it and puts it in My structures (question 8).
+3. **From the library:** right-click a card in My structures → **Edit in designer**. If this map has copies, Save
+   updates them.
+
+## 2. The design space
+
+- **The datum.** Flat ground at height 0, the structure's ground level: the top of the ground storey's floor
+  (level 0). A dashed amber line marks it on the cutaway earth under the ground, labelled "datum 0.00 m". Everything is
+  measured from it; on a map the datum is what Snap and Free set (section 4).
+- **The ground.** A scratch map of 64 × 64 m (16 bays; it grows when the structure nears an edge), grass on top, the
+  earth below shown as a cut block. Nothing else from the map is there. It uses the map's theme (or the default) so the
+  structure looks as it will; time of day from View.
+- **Levels.** The level strip as on a map, from the deepest basement to the top storey and one past each (the schema
+  allows −8 to +8). Levels below 0 are **basements**: Basement 1, Basement 2. On a basement level the ground turns
+  see-through by itself (phase 0's see-through ground) and the basement is drawn over it.
+- **One floor at a time (1d).** The level being edited is solid; the levels above and below are ghosted. PgUp onto a
+  level shows each stair from below arriving (its stairwell outlined, its top step) over a faint trace of the walls
+  below; PgDn shows the opening each stair needs above (MAPMAKER_BUILD_TOOL section 12). Nothing new: the same guides.
+- **Tools.** The Build tool's Parts tab as on a map (Room, Floor, Wall, Openings, Stair, Ladder, Erase, the presets;
+  Shift+O), the Props palette (props and lights), Select inside the structure, Ctrl+K. The same shared commands
+  (`editor/buildTool.ts`) on the structure's definition, so every rule holds here as on a map:
+  - **Touching or overlapping rooms join** (one wall between touching rooms; an overlap is one room; section 11).
+  - **A stair adds only a landing** on the level above: its stairwell and the bay it arrives in, no walls, no roof
+    (owner; `wip/mapmaker-landing`). A room drawn over the landing takes it in.
+  - **Basement walls.** A basement storey's outline walls are walls against the earth: drawn in the style's base
+    material (stone courses) with the earth line on them; same collision as any wall. Openings in them: question 3.
+- **Props and lights inside** belong to the structure: every copy has them, at the same place in the structure's frame.
+  They land on the edited level's floor (1d's rule), never on the roof above.
+- **Issues** (the inspector, as the map's issues list): "Ground has no way in (a Door on an outer wall)", "Basement:
+  no way down", a stair's headroom, a room no stair reaches, the part count near the limit (section 9).
+- **Test structure** (inspector): plays the structure alone on flat ground at the datum, you at its first door, through
+  the map's Test (section 8). Bots on request.
+- **Undo.** The designer has its own undo history while it is open; **Save** is one undo step on the map
+  ("Gatehouse changed: 3 copies"), so Ctrl+Z on the map takes a whole save back.
+
+## 3. Save, name and thumbnail
+
+- **Save** (Ctrl+S, top bar or inspector). The first time it asks a **name** (1–60 characters, the set piece's
+  `displayName`); the id is `local.<name>` (made unique), the category **My structures**. It goes in the map's
+  `setPieceDefs` (the map plays anywhere) and in this browser's library (`cs.setpieces`, as Save as set piece today,
+  64 at most). Export / Import move it between browsers as `.setpiece.json`; the owner's Export for content/setpieces
+  ships one (that export must keep `building`: `officialSetPiece` drops it today).
+- **Revision.** Each Save adds 1 to the structure's `rev`; the library card and the inspector show it (question 4).
+- **Thumbnail.** Drawn from the structure itself, as the palette draws every set piece today (`paletteBuilder.ts`: the
+  piece alone on an empty map): a three-quarter view from the south-east over the datum, the ground cut at the datum so
+  a basement shows under it. **Use this view for the thumbnail** (inspector) keeps the designer's camera angle
+  (`building.thumb`: yaw and pitch only). No image is stored or uploaded (docs/MULTIPLAYER_DIRECTION.md).
+- **Back to map** with unsaved changes asks: Save and go back, Discard, Keep designing. The map's copies change only
+  on Save.
+- **The structure's origin** is its ground storey's south-west bay. If a change grows it west or south, Save moves each
+  copy's anchor so the copies stay where they stand (none jumps).
+
+## 4. Placing it on a map
+
+Pick it under **My structures** and move over the map: a see-through ghost of the whole structure follows the pointer,
+its footprint's middle under it, sitting where it would land, with a card: "Snap · average · ground level 7.40 m
+(ground here 5.9–8.8 m)". Click places a **linked copy**; keep clicking for more; Esc stops. The inspector shows the
+placement choices while placing and for a selected copy (the same controls change it later, one undo step each):
+
+- **Snap** (default) sits the structure's datum on the terrain under its ground storey's footprint, worked out from the
+  ground as made at the footprint's corners:
+  - **Average** (default, question 1): the mean height. On a slope the uphill side is partly in the earth, the downhill
+    side on a plinth (until Fit fills it).
+  - **Lowest**: the lowest corner. Nothing hangs; the uphill side is in the earth, as a basement's would be.
+  A Snap copy **follows the terrain**: when the terrain under it is edited (Flatten, the brushes, Fit ground), MapMaker
+  re-seats it in the same undo step. The height is stored as a number (`lift`, section 7), so play never works it out.
+- **Free** sets the datum's height directly: a number field and a slider (0.25 m steps, Shift for 0.05 m), PgUp/PgDn
+  for 4 m. It stays at that height whatever the terrain does. Parts below the terrain sink into it; parts above it
+  stand on the plinth or float (phase 2's supports fill under them; until then the issues list says "hangs 2.1 m").
+- **Turn:** R, quarter turns on the 4 m bay grid (question 6). Position snaps to bays (v60's `bay` offset).
+- **Ground** (per copy, question 2), worked out when the map loads, never stored in the terrain:
+  - **Fit** (default): the terrain inside the footprint comes to just under the datum, and round it is eased back into
+    the hill over Fit ground's blend (6 m, `GROUND_FIT_BLEND`, with its bank rule: 2 m out for every metre up or
+    down), raising and lowering. A pad with banks; nothing hangs, nothing is buried above the floor.
+  - **Cut**: only lowers: the terrain inside the footprint comes to just under the datum; outside, the hill stays, so
+    it stands against the uphill walls as earth (the walls below it are earth-side walls) and the downhill side keeps
+    its plinth.
+  - **Leave the terrain**: nothing changes. Where the ground as made comes up through the ground floor, MapMaker shows
+    it red and the issues list says so, with the fixes "Cut" and "Fit".
+  - **Basements always sink.** Under every option except Leave, the ground's surface over a basement's footprint is
+    taken out (the exact clip ground bores make, `groundBore.ts` `bore.cut`), so the basement is in the earth and the
+    ground storey's slab covers it. The earth meets the basement's outline walls (bores' `bore.rim`); a basement
+    opening whose outside is earth: question 3.
+  - **Bake into the ground** (a button under Ground) writes what Fit made into the map's terrain (today's Fit ground,
+    stored, one undo step) and sets the copy to Leave, for a map maker who wants to sculpt it by hand afterwards.
+- **What it can't do:** overlap another structure's footprint on the same levels (the ghost goes red, "Overlaps
+  Gatehouse"), or go past the map's edge.
+
+**On the map, beside other buildings.** A copy is a set piece like any other: it can be moved (its Snap re-seats),
+turned, deleted ("Delete copy": the structure stays in My structures). A Room or Floor drawn against a copy on the map
+does not join it (question 5): touching buildings draw one wall between them at derive time, as they do today
+(`editor/buildingJoins.ts`), and the hover card says "next to Gatehouse (linked): Edit in place to change it".
+
+## 5. Edit in place, or open in the designer
+
+Both edit the structure itself, so both change **every linked copy**; they differ in what is around you.
+
+- **Edit in place** (inspector, or double-click a copy): the Build tool works on that copy, in its frame (turn and
+  height), with the map round it: the terrain, the neighbours, the view. The other copies and buildings are drawn
+  half see-through; the level strip is the structure's (its Ground is the datum, wherever it stands). The hint bar
+  says "Editing in place: Gatehouse · every change goes to all 3 linked copies · Done (Esc)". Each change is live and
+  one undo step on the map. Good for a window that should face the square, or a door at the path's end.
+- **Open in designer**: the structure on its own (section 2). Changes are a draft until Save. Good for anything
+  bigger: storeys, basements, the inside.
+
+Today (phase 1) editing a building whose definition another copy shares gives that copy its own `local.building_N`;
+1.5 replaces that with linked edits. Making one copy different is phase 4 (Make unique, Only this copy), shown in the
+inspector as disabled buttons until then.
+
+## 6. Linked copies, and how a copy shows it's linked
+
+- **Linked by default:** every copy placed from My structures shares one definition in the map (`setPieces[].piece`
+  is the same `local.*` id). An edit to the structure, in place or by Save, re-derives it once and re-expands each copy.
+- **How a copy shows it:**
+  - The inspector's first row: **⛓ Linked · 3 copies** and the revision, then the list of copies (Copy 1 · Snap avg ·
+    1.70 m · 0°…), each a click to select it.
+  - Selecting or hovering a copy outlines **every** copy of the structure on the map (the selected one solid, the
+    others dashed) with a tag over each: "⛓ Gatehouse 2/3".
+  - After an edit or a Save, the changed copies' outlines stay lit for about 1.5 s and fade: a steady outline, no
+    flash, under Reduce flashing as without it (CLAUDE.md, "Accessibility").
+  - The outliner groups the copies under the structure's name; the library card says "3 on this map · rev 3".
+- **A change to one copy only** is phase 4 (section 10). Until then the inspector says so in one line.
+
+## 7. Map data (format v61)
+
+v60 stores a building as a set piece made of parts (`setPieceDefs[].building`, its storeys from level −8 to +8 of its
+placement, derived `footprint`, `ports`, `parts` always written) and places it with `setPieces[]` (`x`, `y`, level
+`z`, `rotation`, `bay`). 1.5 needs three things v60 can't say: a height that isn't a whole 4 m level, how the ground
+meets a copy, and props inside a building. So **one bump, v61**, all optional fields, nothing new at the top level:
+
+```jsonc
+// setPieceDefs[]: one per structure
+{ "id": "local.gatehouse", "displayName": "Gatehouse", "family": "building", "category": "My structures",
+  "building": {
+    "roof": "flat",
+    "storeys": [                                   // as v60; z < 0 are basements (below the datum)
+      { "z": -1, "bays": ["0,0", "1,0", "2,0", "3,0", "0,1", "1,1", "2,1", "3,1"], "stairs": [{ "kind": "straight", "bay": "3,0", "dir": "S" }] },
+      { "z": 0, "bays": ["0,0", "1,0", "2,0", "3,0", "4,0", "0,1", "1,1", "2,1", "3,1", "4,1", "3,2", "4,2"],
+        "edges": { "1,1:S": "door", "4,1:E": "window" }, "stairs": [{ "kind": "straight", "bay": "1,0", "dir": "S" }] },
+      { "z": 1, "bays": ["0,0", "1,0", "2,0", "0,1", "1,1", "2,1"] }
+    ],
+    "things": [                                    // new (v61): props and lights, as set-piece parts carry them (no id),
+      { "kind": "prop", "model": "kit.crate_a", "position": [13.2, 0, 6.1], "yaw": 0 },    // `position` in the structure's
+      { "kind": "light", "position": [2, 3.2, 6], "yaw": 0, "color": "#ffd98a", "range": 8 } // frame, y from the datum
+    ],
+    "rev": 3,                                      // new (v61): Save count (question 4)
+    "thumb": { "yaw": 0.6, "pitch": -0.5 }         // new (v61), optional: the thumbnail's camera angle
+  },
+  "footprint": { ... }, "ports": [ ... ], "parts": [ ... ] }   // derived, things included: a parts-only reader plays it
+// setPieces[]: one per copy
+{ "id": "gate2", "piece": "local.gatehouse", "x": 7, "y": 1, "z": 1, "rotation": 1, "bay": [0, 0],
+  "lift": 1.15,                                    // new (v61): metres over level z; the datum is z * 4 + lift
+  "seat": { "mode": "snap", "at": "lowest" },      // new (v61): MapMaker's choice; play reads only z and lift
+  "ground": "fit" }                                // new (v61): "fit" | "cut" | "none"; absent: "none"
+```
+
+- **`lift`** (0 ≤ lift < 4, written to 0.05 m) keeps `z` a whole level, so the level strip, the cells a copy claims
+  (`setPieceFootprint`) and every reader that knows levels still work; MapMaker writes `z = floor(datum / 4)`.
+  Expansion adds `lift` to every part's height. Placements without it are where they are today.
+- **`seat`** is for MapMaker only (re-seating when the terrain changes; the inspector's choice). Free: `{ "mode": "free" }`.
+- **`ground`** feeds the ground as played (section 8). Absent is "none", so every v60 map plays as it did.
+- **`things`** are `PropEntity` / `LightEntity` without ids, as set-piece parts already are (`SetPiecePart`), their
+  `position` in the structure's frame (metres from its origin, y from the datum); expansion appends them to the derived parts (ids `sp_<copy>_<n>` as now). The
+  shipped `SetPiecePart` kinds already include props and lights, so the parts-only reader needs nothing new.
+- **No new top level, no per-map code.** `migrate.ts` gets the identity step 60 → 61 (old maps have none of these).
+  The build's branch claims v61 in HANDOFF (lane B keeps v61 free today; this spec takes no number).
+- **Limits** stay the schema's: 64 `setPieceDefs` a map, 1024 parts a definition (the designer warns at 900),
+  16 storeys.
+
+## 8. What bots, the navmesh and Test need
+
+- **The ground as played** gains one step, beside the bores and the ground kept under floors (`settle.ts`
+  `terrainUnderFloors`, `groundBore.ts` `shapeGroundAtBores`): for each copy with `ground`, its pad (Fit) or cut (Cut)
+  shapes the terrain's heights near it, and each basement's footprint below the datum is a ground cut (the exact clip).
+  Worked out from the ground as made every time the map loads or MapMaker shows it, never stored, in shared code, so
+  the client, Test, the navigation check, the host and the dedicated server see the same ground.
+- **Navmesh:** built from the map as played as today: the copy's expanded boxes and the ground as played (cuts
+  included, as tunnels' are). A basement is reached by its stair; the landing and stairwell are parts like any other.
+  No new nav code. The designer's issues list runs the same walkable check on its scratch map ("a room no stair
+  reaches", "Basement: no way down").
+- **Bots:** they read the expanded parts and the navmesh as today, so each copy is just geometry to them. Bot hints
+  (`map.botHints`) stay on the map (question 7). Cover and the shot checks of phase 2 apply per part kind, so a copy
+  needs nothing per structure.
+- **Test on a map:** unchanged (the checks' navmesh and faces handed to Test, MAPMAKER_BUILD_TOOL section 9). A
+  structure edited in place is one more changed region.
+- **Test structure (designer):** the same Test on a scratch map: the structure on flat ground at the datum with a
+  border, a spawn at its first outer door (else at the edge), optionally 4 bots; nothing of it is saved.
+- **The server:** it already expands set pieces and works out the ground as played; v61 adds the `lift` and the
+  ground step, both in shared code.
+
+## 9. Perf gates
+
+The phase 1 gates stay and cover the designer and placing (`pnpm perf:mapmaker`, St. Jasper's; dev box / CI runner):
+
+| What | Dev box | CI |
+| --- | --- | --- |
+| An edit in the designer (a room on a 3-storey structure with a basement), redrawn | 100 ms | 200 ms |
+| Opening the designer on a 200-bay structure | 300 ms | 600 ms |
+| Save of a structure with 10 copies on St. Jasper's: every copy re-expanded, the ground worked out again near them, redrawn | 300 ms | 600 ms |
+| Moving the placing ghost: Snap height, the ghost and its pad redrawn | 16 ms a move (60 a second) | (not gated) |
+| Loading a map with 30 copies with Fit: the ground step's share | 20 ms | 40 ms |
+| Test ready on a big map with 10 copies | 5 s | 10 s |
+
+- Snap reads the footprint's terrain corners only (a 6 × 4 bay footprint is 35 heights): no full-terrain work per move.
+- The pad and cut are worked out only in the squares round each copy, and only for copies that moved, changed or whose
+  ground changed (the editor's changed-region redraw, section 9 of the Build tool doc); a structure's Save redraws the
+  union of its copies' regions.
+- The runner-speed baseline scales the CI gates as today (`tools/perf/runnerSpeed.mjs`).
+
+## 10. What phase 4 still adds
+
+- **Per-copy changes:** an opening, a style or material, a prop on one copy only, kept with the copy as overrides on its
+  placement (v60's `overrides` gains `edges` and `things`), with the change-all-or-only-this prompt once per edit and a
+  dot plus Reset on what differs.
+- **Make unique** (cuts a copy loose to its own `local.*` id) and **Explode** (a copy back into loose parts).
+- **Per-copy styles** (with phase 3's styles), repeat rules (the chapel's matching sides), MapMaker prop groups and
+  room fit-outs, the linked-copies badge on the palette card, a structure inside a structure.
+
+## 11. Inputs
+
+| Input | Does |
+| --- | --- |
+| + New structure / Open in designer / Edit in designer | open the designer |
+| Ctrl+S, Save | save the structure (the first time: name it) |
+| Esc in the designer | drop the part; ◀ Back to map leaves |
+| Click a My structures card, then click the map | place a linked copy (keep clicking for more) |
+| R | turn the copy being placed or the selected copy; turn a stair in hand |
+| PgUp / PgDn | level up / down (in the designer and in place); while placing Free, the height ±4 m |
+| G | see-through ground |
+| Double-click a copy | Edit in place; Esc or Done ends it |
+
+## 12. Open questions for the owner
+
+Each has a recommendation (✓); "recs" takes them all.
+
+1. **Snap's defaults.**
+   a) ✓ Snap · Average with Ground: Fit (a level pad eased into the hill; nothing hangs, nothing buried above the floor).
+   b) Snap · Lowest with Fit (more of the uphill side in the earth, less fill downhill).
+   c) Snap · Lowest with Cut (the hill left as it is round the walls; plinths downhill).
+2. **The ground round a copy.**
+   a) ✓ Worked out when the map loads, from each copy's Ground choice (it moves with the copy, nothing stored, undo
+   is free); **Bake into the ground** writes it into the terrain when a map maker wants to sculpt it by hand.
+   b) Written into the terrain when the copy is placed (as Fit ground today; a moved copy leaves its pad behind).
+3. **Openings in basement walls.**
+   a) ✓ Allowed; on a map, one whose outside is earth is an issue with the fixes "Cut a trench" (a cut in front of it,
+   worked out like the rest) and "Make it a wall"; a basement on a hillside can walk out on its low side.
+   b) Never: basement outer walls are earth-side walls only.
+   c) Only on walls the designer marks "exposed".
+4. **A structure in the library and the maps that use it.**
+   a) ✓ Each map carries its own copy of the structure (it plays anywhere). Saving updates this map's copies and the
+   library. Another map using an older revision says "Gatehouse rev 3 in your library (this map: rev 2): Update" and
+   never changes by itself.
+   b) Every map updates to the library's revision when opened.
+   c) Maps never update from the library.
+5. **A Room or Floor drawn on the map against a placed copy.**
+   a) ✓ It stays its own building (one wall between them, as touching buildings are drawn today; the hover card says
+   "Edit in place to change Gatehouse"). The join rule still holds inside the designer and in place.
+   b) It joins the structure, changing every copy.
+   c) Refused.
+6. **Turning a copy.**
+   a) ✓ Quarter turns on the 4 m bay grid (joins, ports and the bay grid stay true).
+   b) Any angle in 15° steps (off the grid: no joins or ports with neighbours).
+7. **What a structure can hold.**
+   a) ✓ Its parts, props and lights (doors come from its openings). Spawns, pickups, flags, logic, NPCs and bot hints
+   stay on the map.
+   b) Everything, gameplay pieces too (each copy brings its own spawns and pickups).
+8. **The buildings already on maps** (phase 1's `local.building_N`, joined buildings, presets).
+   a) ✓ Each already is a structure: Open in designer works on any; its first Save names it and puts it in My
+   structures; nothing converts by itself, and one that two placements share becomes linked only when saved.
+   b) Only structures made in the designer are structures; a map's buildings stay as they are.
+
+## 13. Checks for the build
+
+- Unit: `lift` and `seat` (Snap average and lowest from the ground as made, re-seat on a terrain edit, Free kept),
+  the ground step (Fit, Cut, None; basement cuts; a copy moved takes its pad), `things` expanded with the copy (turned,
+  lifted), v61 migrate and the parts-only reader, Save moving copies' anchors when the structure grows west or south,
+  linked edits (in place and by Save) re-expanding every copy, a Room on the map against a copy not joining it.
+- E2E: a new `editorstructure` flow (the mock's steps: new structure, rooms joined, door, stair and landing, Level 1,
+  basement, a prop, Save, three copies by Snap average, Snap lowest turned and Free, see-through, Ground options, edit
+  in place, open in designer and Save, Test from here inside a copy's basement).
+- Perf: section 9's rows added to `pnpm perf:mapmaker`.
+- Pictures (CLAUDE.md, "Pictures"): a structure in the designer on every level, and copies on a slope with each Ground
+  choice, top-down, from inside (the basement), and at each level of detail.
