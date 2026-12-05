@@ -22,6 +22,18 @@ History (older Landed notes, finished claims, old owner answers and the earlier 
   `environment/envMaterials.ts` (the blast push on the wind plugin), content/vfx.json `map.blast` and its generated
   table, tests, e2e (blastview, flashing moments), docs/LOOK.md, docs/perf, CHANGELOG.
 - No map, no sim, no map format.
+- **Status (2026-12-05): green on `check/blast-pass` at e43bfa0b, run 47578663070 (attempt 2); on QUEUE's Ready to land,
+  after `wip/oil-fire` (it contains it).** Attempt 1: every unit and e2e shard green, perf (mass) red at 784 ms of
+  ragdoll work in one frame while that runner drew 0.2 frames a second; the same check here, each part timed, read
+  25.5 ms (the blast's marks 22.5 ms, laid in the explosion outside that measure; debris bodies 1.4 ms), and attempt 2
+  read 63.5 ms (budget 120; earlier branches 9-36 ms in CI, so watch it). Done: `game/blastMarks.ts` (scorch on the
+  ground sized to the blast plus smaller optional ones on walls and props within reach; 3 burning patches round an
+  incendiary blast, 2 by oil or fire, timed 4-7 s; a smoke plume drifting with the wind, warm from below through the
+  patches' pooled light and spreading under a roof indoors; a dust ring rolling out; plants bending through one more
+  uniform in the wind shader; debris boxes in the struck surface's chip colour with dust puffs), data in content/vfx.json
+  `map.blast`, 7 unit tests, the blast's smoke fades near the camera (blastview's Reduce-flashing share passes). Barrels
+  were already pushed by the sim; light props are not pushed (left out: it'd be a sim change). Perf:
+  docs/perf/2026-12-05-blast-pass.md. Pictures: the helper's scratchpad `blast/`.
 
 ## Burning patches, `wip/oil-fire` (helper of lane A's lead, 2026-12-05; owner 2026-12-05: "oil drops look good, but the fire/ignite part doesnt, can we update that to look better too?")
 
@@ -1208,7 +1220,6 @@ The owner asked to switch both teams to this; CLAUDE.md, "Landing", has the full
 - **Claimed (a helper of lane B's splitters22, 2026-11-19): MapMaker: building below ground, and picking things inside others** (`wip/mapmaker-below-pick`; QUEUE Features, both lines; owner 2026-11-19: "unable to see the actual tunnel layout under terrain"). (1) See-through ground while editing a level below ground (terrain fades to glass with a cut-away circle at the cursor, buried pieces outlined, ends marked), open tunnel ends capped in play and MapMaker with a validation warning; (2) small things' icons drawn through walls, a repeated click cycles through what's under the pointer, the move gizmo drawn on top. **No map format change** (v49 not taken). **Status (2026-11-19): green on `check/mapmaker-below-pick` at 4b5deab3, run 44506790031 (attempt 2: attempt 1 red only on the perf job's 30 min timeout during setup); on QUEUE's Ready to land.** Pictures: the helper's scratchpad `mapmaker-below-shots`. Files: client `packages/client/src/editor/` (terrain view, picking, gizmo, icons), shared `map/` tunnel end caps and `map/validate.ts` (a warning), tests, e2e editor flows, docs (BUILDING_KIT / MAPMAKER docs), CHANGELOG, QUEUE. No shipped map edited.
 
 **Checking** (branch · run; remove the line when it turns green or red):
-- `check/blast-pass` at e43bfa0b, run 47578663070 (a helper: the blast pass, `wip/blast-pass`; includes `wip/oil-fire`).
 - `check/stjohns-15-smythe-south` at 9c2c4df5, run 46761441879 (lane B's St. Jasper's helper: Smythe's south front, the stair tower).
 - `check/stjohns-12-chapel-front` at 69a37d4a, run 46654743663 (lane B's St. Jasper's helper: the chapel's front symmetric).
 - `check/stjohns-11-cairn` at 93af5fab, run 46639386070 (lane B's St. Jasper's helper: the cairn step).

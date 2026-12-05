@@ -79,6 +79,7 @@ Everything else keeps its place below these.
 (`branch · green sha · run`; the next train takes them all in this order)
 
 - `wip/oil-fire` · d11b7ed2 · 47567479124 (burning patches: fire over the patch's own decal; the owner's "fire/ignite part" note of 2026-12-05).
+- `wip/blast-pass` · e43bfa0b · 47578663070 (blast pass: scorch, burning patches, drifting smoke, debris, dust ring, bending grass; contains `wip/oil-fire`, lands after it).
 
 (Landed today and earlier: see "Done (last week)".)
 
