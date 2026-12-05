@@ -1,4 +1,5 @@
 import { BROWSER_HOST_MAX_GUESTS, MAX_PLAYER_SLOTS, SNAPSHOT_BINARY_VERSION, SnapshotBinaryDecoder, type CarryOver, type GameMode, type HostCommand, type HostState, type MapDocument, type MatchRules, type PlayerInput, type RotationCommand, type ServerMessage, type VoteOption } from '@tiletrigger/shared';
+import { watchPropMeshes } from './propShotMeshes.ts';
 import { deviceMaxPlayers } from '../touchDevice.ts';
 import { MatchHost, dispatchToHost, sinkTo, type FromSimHost, type HostFacts, type HostListing, type LocalMatchOptions, type ToSimHost } from './matchHost.ts';
 import { allowedHere } from '../testMode.ts';
@@ -111,6 +112,8 @@ export class LocalTransport implements Transport {
   thread: SimThread | null = null;
   private stopped = false;
   private worker?: Worker;
+  /** Stops handing the match's worker prop models' triangles (bullets' shot shapes). */
+  private stopShapeFeed: (() => void) | null = null;
   private inThread?: MatchHost;
   /** What we've told the host before it existed (and, with a worker, until it welcomed us: replayed if it fails). */
   private early: ToSimHost[] = [];
@@ -278,6 +281,9 @@ export class LocalTransport implements Transport {
     const start: ToSimHost = { k: 'start', map: this.map, opts: { selfKey: `pk:${playerKey()}`, maxPlayers: deviceMaxPlayers(), ...(opticsHello().op ? { optics: opticsHello().op } : {}), ...(drive === 'classic' || drive === 'rigid' || drive === 'own' ? { drive } : {}), ...(akimbo ? { akimbo: true } : {}), ...this.opts }, hidden: document.hidden };
     if (!(simThreadWanted() === 'worker' && this.startWorker(start))) this.startHere(start);
     if (this.onBotDebug) this.toHost({ k: 'botdebug', on: true });
+    // Bullets' shot shapes: the prop models this page's renderer has loaded, and loads from now on, to the match's
+    // worker (copies: the page keeps its own for your prediction). With the match on the page it reads them itself.
+    if (this.worker) this.stopShapeFeed = watchPropMeshes((file, m) => this.worker?.postMessage({ k: 'propshape', file, positions: m.positions, indices: m.indices } satisfies ToSimHost));
   }
 
   /** The match in a module worker. False when one can't be made here. */
@@ -548,6 +554,8 @@ export class LocalTransport implements Transport {
   private readonly onPageHide = () => this.sayGoodbye();
 
   close(): void {
+    this.stopShapeFeed?.();
+    this.stopShapeFeed = null;
     if (this.stopped) return;
     // Leaving with friends in the match (not a map change): they're told first.
     this.sayGoodbye();

@@ -98,6 +98,7 @@ import { ZIP, leaveZipline, mapZiplines, oneHanded, ziplineLinks, type Zipline }
 import { BUTTON_AUTO_RELOAD, BUTTON_THIRD_PERSON, BUTTON_STEER_LOOK, BUTTON_ALT, BUTTON_MELEE, BUTTON_JUMP, BUTTON_CROUCH, BUTTON_PRONE, BUTTON_SPRINT, EMOTE_DANCE, PING, QUICK_MESSAGES, SAY_FOLLOW, SAY_HOLD, pingKindOf, type PingKind, BUTTON_RESPAWN, BUTTON_FIRE, BUTTON_RELOAD, BUTTON_ZOOM, BUTTON_THROW, BUTTON_USE, BUTTON_DODGE, applyPads, mapLadders, mapPads, LUNAR_PAD_BOOST,
   padLandings, sanitizeInput, stepMovement, gravityAt, mapGravityZones, type GravityZone, type JumpPad, type Ladder, type MoveEnv, type MoveState, type PlayerInput } from './movement.ts';
 import { PhysicsWorld, type ChassisBody, type GroundHeight } from './physics.ts';
+import { PropShotShapes, type PropMeshReader } from './propShotShapes.ts';
 import { newSuspension, stepSuspension, suspensionOf, suspensionSnapshot, type SuspensionSetup, type SuspensionState } from './suspension.ts';
 import { newRigid, rigidOf, rigidSpeeds, rigidWire, rotate as rotateQ, stepRigid, yawPitchRoll, type RigidSetup, type RigidState } from './wheelPhysics.ts';
 import { terrainHeightAt } from '../map/terrain.ts';
@@ -870,6 +871,8 @@ export class Match {
   /** Gravity multiple and fall damage in force (match rules over the map's own). */
   readonly phys: { gravity: number; fallDamage: boolean };
   readonly physics: PhysicsWorld;
+  /** The map's prop shot shapes (Match opts `propMeshes`), or null: props are their boxes to shots. */
+  readonly propShots: PropShotShapes | null = null;
   /** Bots' shared, briefly cached sight lines between actors (see SightCache). */
   readonly sight: SightCache;
   /**
@@ -1062,6 +1065,11 @@ export class Match {
        * as in any match.
        */
       lean?: boolean;
+      /**
+       * Bullets hit props by their real shape (sim/propShotShapes.ts): reads a prop model file (relative to the client's
+       * public folder) for its shot shape, built once for the map. Unset: props are their boxes to shots, as before.
+       */
+      propMeshes?: PropMeshReader;
     } = {},
   ) {
     this.pairs = opts.akimbo ?? akimboReady();
@@ -1071,6 +1079,10 @@ export class Match {
     this.combat = combatRulesOf(rules, map);
     this.envShapes = environmentShapes(map);
     this.physics = new PhysicsWorld(this.geometry, mapTerrainMesh(map), this.envShapes);
+    if (opts.propMeshes) {
+      this.propShots = PropShotShapes.build(map, opts.propMeshes);
+      this.physics.usePropShots(this.propShots, map);
+    }
     this.sight = new SightCache(this.physics);
     // Bots plan around breakable props too (they are scenario colliders, not static geometry).
     this.lean = !!opts.lean;
@@ -5325,7 +5337,8 @@ export class Match {
   private exitPoint(at: Vec3, u: Vec3): Vec3 | null {
     const probe = 1.2;
     const start = add(at, scale(u, probe));
-    const back = this.physics.raycastHit(start, scale(u, -1), probe - 0.005);
+    // (From inside a prop's box the round counts as still in it: a prop too thick to probe through stays solid.)
+    const back = this.physics.raycastHitFromInside(start, scale(u, -1), probe - 0.005);
     if (!back || back.dist <= 0.001) return null;
     return add(start, scale(u, -back.dist));
   }
@@ -9032,6 +9045,7 @@ export class Match {
   destroy(): void {
     this.navNow?.destroy();
     this.physics.free();
+    this.propShots?.free();
   }
 }
 

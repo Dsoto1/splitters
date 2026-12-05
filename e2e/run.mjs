@@ -8758,7 +8758,7 @@ async function setpiecesFlow(browser) {
   const pond = await page.evaluate(() => {
     const v = window.__cs.view;
     v.scenario.liquids.fx.shot({ x: 0, y: 4, z: -3 }, { x: 0, y: -2, z: 3 });
-    return { quality: v.scenario.liquids.quality, shaded: v.scenario.liquids.surfaces().length, mirror: v.scenario.liquids.mirrored, fx: v.scenario.liquids.fx.active, targets: v.scene.customRenderTargets.length };
+    return { quality: v.scenario.liquids.quality, shaded: v.scenario.liquids.surfaces().length, mirror: v.scenario.liquids.mirrored, fx: v.scenario.liquids.fx.active, targets: v.scene.customRenderTargets.filter((t) => t.name !== 'skyEnvironment').length };
   });
   check(pond.quality !== 'low' || (pond.shaded === 0 && !pond.mirror && pond.targets === 0), `low graphics keep the plain water and no render target (${JSON.stringify(pond)})`);
   check(pond.fx > 0, `a shot across the pond splashes (${pond.fx} rings and drops)`);
@@ -9861,9 +9861,14 @@ async function glassChecks(browser) {
   check(drawn.panes >= 5 && drawn.meshes <= 3, `the range's glass is instanced (${drawn.panes} panes in ${drawn.meshes} meshes)`);
   const tank = await page.evaluate(() => {
     const l = window.__cs.view.scenario.liquids;
-    return { quality: l.quality, water: l.surfaces().filter((m) => m.material.name.startsWith('liquid_water')).length, mirror: l.mirrored, targets: window.__cs.view.scene.customRenderTargets.length };
+    // The sky reflections' cube (game/skyEnvironment.ts, Medium and High) is not counted: it is drawn once, then only
+    // when the sky changes (refresh rate 0, Babylon's "render once"), never every frame. The count is about the
+    // water's mirror, a render target drawn every frame; `skyOnce` holds the cube to its rate.
+    const all = window.__cs.view.scene.customRenderTargets;
+    const sky = all.filter((t) => t.name === 'skyEnvironment');
+    return { quality: l.quality, water: l.surfaces().filter((m) => m.material.name.startsWith('liquid_water')).length, mirror: l.mirrored, targets: all.length - sky.length, skyOnce: sky.every((t) => t.refreshRate === 0) };
   });
-  check(tank.quality === 'medium' && tank.water === 1 && !tank.mirror && tank.targets === 0, `on medium the tank's water has the water shader and no render target (${JSON.stringify(tank)})`);
+  check(tank.quality === 'medium' && tank.water === 1 && !tank.mirror && tank.targets === 0 && tank.skyOnce, `on medium the tank's water has the water shader and no per-frame render target (${JSON.stringify(tank)})`);
   // Stand 4 m in front of a panel (x 15, z of panel i) and fire `n` times at it (or until `done` holds).
   const fireAt = async (z, n, done = () => false) => {
     await page.evaluate((z) => {
@@ -14575,7 +14580,7 @@ const FLASHING_PARTS = {
   flashing: { night: ['arc', 'fence', 'blast', 'cookoff', 'pairtp'] },
   flashing2: { night: ['muzzle', 'pair', 'jackpot', 'fight', 'rankup', 'glint'] },
   flashing3: { night: ['rain', 'snow', 'loot', 'fixtures', 'status', 'bolts', 'barrels'] },
-  flashing4: { night: ['blood', 'alarm'], day: ['lowhealth', 'scope', 'frozen', 'shelffade'] },
+  flashing4: { night: ['blood', 'alarm'], day: ['lowhealth', 'scope', 'frozen', 'shelffade', 'eyeout'] },
   flashing5: { day: ['shelves', 'tunnel', 'lootlight', 'hitkick', 'powerups', 'inside', 'dusk'] },
 };
 
@@ -14651,9 +14656,26 @@ const FLASHING_DAY = {
      * from 50 m to 19, 12 and 6 m of the row and out again, the view at each spot on the way
      * in and on the way out must be the same picture (nothing visible changes in the near range; the day cycle held,
      * the gun in your hands left out); they are saved (prop-fade-stills-<on|off>.png: the way in above, out below).
+     *
+     * You walk on the ground (`floor`: the new map's ground is 0.15 m under y = 0, measured below). Held at y = 0 you
+     * hung over it, fell a tick or two between the pins, and each snapshot set you back up a few centimetres; since small
+     * corrections are drawn eased (game/prediction.ts SMOOTH_MIN_M) the camera then sat 0-18 cm low by an amount that
+     * hung on the phase of the match's ticks against the frames (set in real time before the page's clock stops), so
+     * the view on the way in and out was taken from different heights (docs/FLAKES.md, "shelffade"). Each still's
+     * camera is read too: the pairs must be taken from the same place, on the ground, with no correction being eased.
      */
     function shelfFade() {
       const zAt = (f) => 16 - 28 * (f < 30 ? f / 29 : (59 - f) / 29);
+      /** The ground's height under the walk (set in `before`; the same all along it, or the check says so). */
+      let floor = 0;
+      let floorSpread = 0;
+      /** Where the camera is, whether you stand on the ground, and what is left of an eased correction (m). */
+      const camAt = () =>
+        page.evaluate(() => {
+          const e = window.__cs.view.cameraPosition();
+          const l = window.__cs.local;
+          return { eye: [e.x, e.y, e.z].map((x) => +x.toFixed(4)), grounded: !!l.state.grounded, eased: +l.drawnOffset().toFixed(4) };
+        });
       const read = () =>
         page.evaluate(() => {
           const v = window.__cs.view;
@@ -14677,7 +14699,7 @@ const FLASHING_DAY = {
       for (let f = 0; f < 60; f++) {
         walk[f] = async () => {
           await read();
-          await stage({ me: [-25, 0, zAt(f)], bots: [] });
+          await stage({ me: [-25, floor, zAt(f)], bots: [] });
         };
       }
       let runs = 0;
@@ -14708,13 +14730,15 @@ const FLASHING_DAY = {
               }
             }
           }
-          return [Math.max(0, Math.floor(x0)), Math.max(0, Math.floor(y0)), Math.min(w, Math.ceil(x1)), Math.min(h, Math.ceil(y1))];
+          // (Rounded in: only pixels wholly on the shelves. Rounded out, the top row was the trees behind them, whose
+          // own levels of detail differ walking in and out.)
+          return [Math.max(0, Math.ceil(x0)), Math.max(0, Math.ceil(y0)), Math.min(w, Math.floor(x1)), Math.min(h, Math.floor(y1))];
         });
       /** Walk (2 m a frame, so it is a walk and not a jump: game/propBatches.ts JUMP) from z `a` to `b`. */
       const go = async (a, b) => {
         const n = Math.ceil(Math.abs(b - a) / 2);
         for (let i = 1; i <= n; i++) {
-          await stage({ me: [-25, 0, a + ((b - a) * i) / n], bots: [] });
+          await stage({ me: [-25, floor, a + ((b - a) * i) / n], bots: [] });
           await step(1);
         }
       };
@@ -14724,6 +14748,8 @@ const FLASHING_DAY = {
         const into = [];
         const out = [];
         const rects = [];
+        const camsIn = [];
+        const camsOut = [];
         // (Where you stand: `go` walks from it.)
         let z = 16;
         const to = async (b) => {
@@ -14736,6 +14762,7 @@ const FLASHING_DAY = {
           await to(s);
           thrown.push(...(await step(12)));
           rects.push(await shelfRect());
+          camsIn.push(await camAt());
           const g = await grabStill(page, frameMs);
           thrown.push(...g.thrown);
           into.push(g.still);
@@ -14744,6 +14771,7 @@ const FLASHING_DAY = {
         for (const s of [...spots].reverse()) {
           await to(s);
           thrown.push(...(await step(12)));
+          camsOut.unshift(await camAt());
           const g = await grabStill(page, frameMs);
           thrown.push(...g.thrown);
           out.unshift(g.still);
@@ -14776,7 +14804,7 @@ const FLASHING_DAY = {
           });
           const frames = [];
           for (let f = 0; f < 30; f++) {
-            await stage({ me: [-25, 0, (z = (8 * (f + 1)) / 30)], bots: [] });
+            await stage({ me: [-25, floor, (z = (8 * (f + 1)) / 30)], bots: [] });
             const g = await grabStill(page, frameMs);
             if (g.still && f % 2 === 0) frames.push(g.still);
           }
@@ -14800,7 +14828,10 @@ const FLASHING_DAY = {
           });
           writeFileSync(`${ARTIFACTS}/prop-fade-walk-${process.env.E2E_FLASH_QUERY?.includes('propfade') ? 'swap' : 'fade'}.png`, PNG.sync.write(png));
         }
-        return { diffs, rects, thrown: thrown.length };
+        // Each pair taken from the same place (within a millimetre), standing on the ground, nothing being eased.
+        const cams = [...camsIn, ...camsOut];
+        const placed = cams.every((c) => c.grounded && c.eased === 0) && camsIn.every((c, i) => c.eye.every((x, k) => Math.abs(x - camsOut[i].eye[k]) <= 0.001));
+        return { diffs, rects, thrown: thrown.length, placed, ...(placed ? {} : { camsIn, camsOut }) };
       };
       return {
         name: 'shelffade',
@@ -14809,29 +14840,45 @@ const FLASHING_DAY = {
         me: [-25, 0, 16],
         look: { yaw: 0, pitch: -0.05 },
         bots: [],
-        before: () =>
-          page.evaluate(() => {
+        before: async () => {
+          // The ground under the walk (z -12 to 34; the shelves stand at 38), from the prediction's own physics.
+          const g = await page.evaluate(() => {
+            const hs = [];
+            for (let z = -12; z <= 34; z += 2) {
+              const hit = window.__cs.local.physics.raycastHit({ x: -25, y: 3, z }, { x: 0, y: -1, z: 0 }, 10);
+              if (hit) hs.push(3 - hit.dist);
+            }
+            return hs.length ? { top: Math.max(...hs), spread: Math.max(...hs) - Math.min(...hs) } : null;
+          });
+          floor = g ? +g.top.toFixed(4) : 0;
+          floorSpread = g ? +g.spread.toFixed(4) : Infinity;
+          await page.evaluate(() => {
             window.__fadeLog = undefined;
             // The day cycle held still (a sun step between two stills would change their shadows).
             const dc = window.__cs.view.dayCycle;
             if (dc && !window.__dcHeld) [window.__dcHeld, dc.update] = [dc.update, () => {}];
-          }),
+          });
+        },
         at: walk,
         seen: async () => {
           runs++;
+          // The eye held for the stills (eyeAdaptation.ts: the way in and out could see the sky differently); `after` lets go.
+          await page.evaluate(() => window.__cs.view.eye && (window.__cs.view.eye.enabled = false));
           await read();
           const log = await page.evaluate(() => {
             const l = window.__fadeLog;
             return { seen: l.seen, near: l.near, ...(l.near ? { what: l.what } : {}), fading: l.fading, fades: (window.__cs.view.propBatches?.stats().fades ?? 0) - l.fades0, far: +l.far.toFixed(1) };
           });
-          return { ...log, stills: await stills() };
+          return { ...log, floor, floorSpread, stills: await stills() };
         },
-        // Fades both ways for the ten shelves (some 20), none near; the stills the same (under 0.2 % of the picture).
-        sees: (_on, s) => s.seen >= 300 && s.near === 0 && s.fading > 0 && s.fades >= 10 && s.stills.diffs.length === 3 && s.stills.diffs.every((d) => d < 0.002) && s.stills.thrown === 0,
+        // On flat ground; fades both ways for the ten shelves (some 20), none near; the stills taken from the same
+        // places, standing, and the same (under 0.2 % of the picture).
+        sees: (_on, s) => s.floorSpread <= 0.01 && s.stills.placed && s.seen >= 300 && s.near === 0 && s.fading > 0 && s.fades >= 10 && s.stills.diffs.length === 3 && s.stills.diffs.every((d) => d < 0.002) && s.stills.thrown === 0,
         after: () =>
           page.evaluate(() => {
             const dc = window.__cs.view.dayCycle;
             if (dc && window.__dcHeld) [dc.update, window.__dcHeld] = [window.__dcHeld, undefined];
+            if (window.__cs.view.eye) window.__cs.view.eye.enabled = true;
           }),
       };
     }
@@ -14868,6 +14915,42 @@ const FLASHING_DAY = {
         seen: () => page.evaluate(() => ({ z: +window.__cs.local.state.pos.z.toFixed(1), y: +window.__cs.local.state.pos.y.toFixed(1) })),
         // Back inside at the end, on the tunnel's floor.
         sees: (_on, s) => s.z > -14.5 && s.z < -12.5 && Math.abs(s.y) < 0.3,
+      },
+      // Eye adaptation (game/eyeAdaptation.ts): stepping out of a dark room into daylight. Three seconds deep in the
+      // tunnel looking into it (the eye opens up to the room), then at the recording's start a turn to the portal and a
+      // walk out into the sun (8 m/s, out in a second), standing in the daylight for the second after. With the setting
+      // off the daylight is bright for a moment, then settles; on, never brighter than normal once out.
+      {
+        name: 'eyeout',
+        label: 'stepping out of a dark tunnel into daylight, adapted to the dark (eye adaptation)',
+        weapon: 'core.arc_caster',
+        me: [24, 0, -5],
+        look: { yaw: 0, pitch: 0 },
+        bots: [],
+        before: async () => {
+          await page.evaluate(() => {
+            Object.assign(window.__cs.input, { yaw: 0, pitch: 0 });
+            window.__eyeOut = { inside: 0, out: [] };
+          });
+          await stage({ me: [24, 0, -5], bots: [] });
+          await step(90);
+          await page.evaluate(() => (window.__eyeOut.inside = window.__cs.view.eye?.lift ?? 0));
+        },
+        at: Object.fromEntries(
+          Array.from({ length: 60 }, (_, f) => [
+            f,
+            async () => {
+              if (f === 0) await page.evaluate(() => Object.assign(window.__cs.input, { yaw: Math.PI, pitch: 0 }));
+              const z = -5 - Math.min(16, (8 * f) / 30);
+              await stage({ me: [24, 0, z], bots: [] });
+              // Out past the portal (3 m into the open): the lift shown there.
+              if (z < -16) await page.evaluate(() => window.__eyeOut.out.push(window.__cs.view.eye?.lift ?? 0));
+            },
+          ]),
+        ),
+        seen: () => page.evaluate(() => ({ inside: +window.__eyeOut.inside.toFixed(3), outMax: +Math.max(0, ...window.__eyeOut.out).toFixed(3), outLast: +(window.__eyeOut.out.at(-1) ?? 0).toFixed(3), outFrames: window.__eyeOut.out.length })),
+        // Adapted to the room; off: bright for a moment out in the sun; on: never above normal there.
+        sees: (on, s) => s.inside > 1.08 && s.outFrames > 15 && (on ? s.outMax <= 1.02 : s.outMax > 1.08),
       },
       // Pickups' floor glows on white tiles by day, as High graphics draws them, dropped as the recording starts (so it
       // holds them coming up, as the night `loot` moment does). Then the rings must read: each ring's WCAG contrast

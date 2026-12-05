@@ -37,11 +37,18 @@
  * Props fading between their far and near looks (game/propFade.ts) adds `propfade`: a copy changing its level of detail
  * swaps at once, as before, instead of a 0.3 s dither, and the props are made in the map's order instead of nearest the
  * spawns first (game/propBatches.ts).
+ * Metal and glossy surfaces reflect the sky (docs/LOOK.md, "Sky reflections") adds `skyenv`: off, no sky environment cube
+ * (scene.environmentTexture unset, the guns' painted gradient as before), game/skyEnvironment.ts.
+ * Performance round 5 (docs/perf/2026-12-03-perf-round5.md) adds `chartex`: characters' maps at their full size in a
+ * match, instead of 1024 but for your own body and the near ones (content/characterTextures.ts), and `cascadedepth`: moving
+ * shadow casters drawn into every High cascade whose square holds them, instead of only those the picture reads where
+ * their shadow can land (shadowCasters.ts castsAtDepth), and `freshmats`: a character's freshly cloned materials walking
+ * every mesh in the scene on each property their clone sets (content/characters.ts freshMaterials).
  * Your shadow in first person (game/shadowSelf.ts) adds `selfshadow`: your hidden body left out of the scene and unanimated,
  * as before, instead of drawn into the shadow map only (the cost of a shadow from Arms only, a shield, a seat).
  * Players never set it; everything is on by default.
  */
-export type PerfSwitch = 'shadowcache' | 'levelmerge' | 'meshsel' | 'animlod2' | 'propbatch' | 'fogprepass' | 'animlod4' | 'animlinger' | 'indoorshadow' | 'bodyspread' | 'glcache' | 'breakbatch' | 'navhandoff' | 'startslices' | 'navcache' | 'padnav' | 'navstop' | 'editlight' | 'bodyclones' | 'proxydata' | 'bodypoints' | 'animcrowd' | 'leveldata' | 'netgarbage' | 'aurashare' | 'smallcasters' | 'bodypool' | 'pickupbatch' | 'glowinplace' | 'reconcileframe' | 'snapbin' | 'gripfit' | 'doorinst' | 'lightready' | 'casterlist' | 'casterbounds' | 'fxlight' | 'propatlas' | 'propmerge' | 'editoridle' | 'rangelean' | 'playpreload' | 'navend' | 'propfade' | 'selfshadow';
+export type PerfSwitch = 'shadowcache' | 'levelmerge' | 'meshsel' | 'animlod2' | 'propbatch' | 'fogprepass' | 'animlod4' | 'animlinger' | 'indoorshadow' | 'bodyspread' | 'glcache' | 'breakbatch' | 'navhandoff' | 'startslices' | 'navcache' | 'padnav' | 'navstop' | 'editlight' | 'bodyclones' | 'proxydata' | 'bodypoints' | 'animcrowd' | 'leveldata' | 'netgarbage' | 'aurashare' | 'smallcasters' | 'bodypool' | 'pickupbatch' | 'glowinplace' | 'reconcileframe' | 'snapbin' | 'gripfit' | 'doorinst' | 'lightready' | 'casterlist' | 'casterbounds' | 'fxlight' | 'propatlas' | 'propmerge' | 'editoridle' | 'rangelean' | 'playpreload' | 'navend' | 'propfade' | 'skyenv' | 'chartex' | 'cascadedepth' | 'freshmats' | 'selfshadow';
 
 let off: Set<string> | null = null;
 

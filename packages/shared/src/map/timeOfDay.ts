@@ -25,7 +25,7 @@ export const TIME_PRESETS: readonly (readonly [label: string, hours: number])[] 
 /** Day skies: the map's sky is its daytime look. Any other sky (sunrise, sunset, dusk, night) takes Clear day by day. */
 const DAY_SKIES: ReadonlySet<string> = new Set(['clear', 'cloudy', 'overcast', 'misty', 'storm', 'snowy', 'plain']);
 /** Grey day skies keep their own picture at sunrise and sunset (no clear-sky sunrise over a storm), with that light. */
-const GREY_SKIES: ReadonlySet<string> = new Set(['overcast', 'storm', 'snowy', 'misty']);
+export const GREY_SKIES: ReadonlySet<string> = new Set(['overcast', 'storm', 'snowy', 'misty']);
 
 /** Key times (hours) and the preset each looks like; `day` is the map's own day sky. Between two keys it blends. */
 const KEYS: readonly (readonly [hours: number, look: SkyId | 'day'])[] = [
@@ -86,7 +86,7 @@ export function daySky(sky: string): string {
 export const timeOfDayApplies = (sky: string): boolean => sky !== 'space';
 
 /** Which two keys a time falls between, and how far (0 at `a`, 1 at `b`), eased so a blend starts and ends gently. */
-function keyAt(hours: number): { a: SkyId | 'day'; b: SkyId | 'day'; t: number } {
+export function keyAt(hours: number): { a: SkyId | 'day'; b: SkyId | 'day'; t: number } {
   for (let i = 0; i < KEYS.length - 1; i++) {
     const [h0, a] = KEYS[i]!;
     const [h1, b] = KEYS[i + 1]!;
