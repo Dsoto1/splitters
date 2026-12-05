@@ -1691,7 +1691,30 @@ interface Particle {
   nextSub: number;
 }
 
-const rnd = (a: number, b: number) => a + Math.random() * (b - a);
+/**
+ * The effects' random draws (where each piece starts, its way and size, its colour along a ramp): Math.random, or a
+ * seeded run (mulberry32) while a check takes pictures of one effect (GodotVfx.seedDraws; the e2e flow blastview: how
+ * much of a room shows through a blast hung on where its smoke balls happened to start).
+ */
+let vfxDraw: () => number = Math.random;
+
+/** Seed the effects' draws (the same pieces every run), or back to Math.random (null). */
+export function seedVfxDraws(seed: number | null): void {
+  if (seed === null) {
+    vfxDraw = Math.random;
+    return;
+  }
+  let a = seed >>> 0;
+  vfxDraw = () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const rnd = (a: number, b: number) => a + vfxDraw() * (b - a);
 const DEG = Math.PI / 180;
 
 function spawnPosition(pr: Proc): Vector3 {
@@ -1700,10 +1723,10 @@ function spawnPosition(pr: Proc): Vector3 {
   let z = 0;
   if (pr.shape === 1 || pr.shape === 2) {
     // Sphere (volume) or its surface.
-    const u = Math.random() * 2 - 1;
-    const a = Math.random() * Math.PI * 2;
+    const u = vfxDraw() * 2 - 1;
+    const a = vfxDraw() * Math.PI * 2;
     const s = Math.sqrt(1 - u * u);
-    const r = pr.radius * (pr.shape === 2 ? 1 : Math.cbrt(Math.random()));
+    const r = pr.radius * (pr.shape === 2 ? 1 : Math.cbrt(vfxDraw()));
     x = s * Math.cos(a) * r;
     y = u * r;
     z = s * Math.sin(a) * r;
@@ -1712,7 +1735,7 @@ function spawnPosition(pr: Proc): Vector3 {
     y = rnd(-1, 1) * pr.box[1];
     z = rnd(-1, 1) * pr.box[2];
   } else if (pr.shape === 6 && pr.ring) {
-    const a = Math.random() * Math.PI * 2;
+    const a = vfxDraw() * Math.PI * 2;
     const r = rnd(pr.ring.inner, pr.ring.radius);
     const h = rnd(-0.5, 0.5) * pr.ring.height;
     // Ring around its axis (Godot's default axis is Z).
@@ -1733,9 +1756,9 @@ function spawnVelocity(pr: Proc): Vector3 {
   d.normalize();
   const spread = pr.spread * DEG;
   // A random direction within the spread cone around `dir`.
-  const cosT = 1 - Math.random() * (1 - Math.cos(spread));
+  const cosT = 1 - vfxDraw() * (1 - Math.cos(spread));
   const sinT = Math.sqrt(Math.max(0, 1 - cosT * cosT));
-  const phi = Math.random() * Math.PI * 2;
+  const phi = vfxDraw() * Math.PI * 2;
   const t1 = Math.abs(d.y) < 0.9 ? Vector3.Cross(d, Vector3.Up()).normalize() : Vector3.Cross(d, Vector3.Right()).normalize();
   const t2 = Vector3.Cross(d, t1);
   const dir = d.scale(cosT).add(t1.scale(sinT * Math.cos(phi))).add(t2.scale(sinT * Math.sin(phi)));
@@ -1806,7 +1829,7 @@ class Emitter {
     this.spawned = 0;
     if (this.prefill && !this.oneShot) {
       const n = Math.floor(this.amount * 0.7);
-      for (let i = 0; i < n; i++) this.spawnAt(t - ((i + Math.random()) / n) * this.lifetime * 0.9, null);
+      for (let i = 0; i < n; i++) this.spawnAt(t - ((i + vfxDraw()) / n) * this.lifetime * 0.9, null);
       // (The count is what the emission loop compares with the time passed: these are extra.)
       this.spawned = 0;
     }
@@ -1853,7 +1876,7 @@ class Emitter {
       radial: rnd(pr.radial[0], pr.radial[1]),
       radialVel: rnd(pr.radialVel[0], pr.radialVel[1]),
       orbit: pr.orbitVel ? rnd(pr.orbitVel[0], pr.orbitVel[1]) : 1,
-      init: pr.initRamp ? sampleGradient(pr.initRamp, Math.random(), [1, 1, 1, 1]) : [1, 1, 1, 1],
+      init: pr.initRamp ? sampleGradient(pr.initRamp, vfxDraw(), [1, 1, 1, 1]) : [1, 1, 1, 1],
       id: this.spawned++,
       nextSub: t,
     };
@@ -2259,6 +2282,11 @@ export class GodotVfx {
     let n = 0;
     for (const p of this.playing) if (p.loop && p.stopAt === null) n++;
     return n;
+  }
+
+  /** Seed the effects' random draws (seedVfxDraws), or back to Math.random (null): for checks that take pictures. */
+  seedDraws(seed: number | null): void {
+    seedVfxDraws(seed);
   }
 
   /** Lasting effects playing now. */
