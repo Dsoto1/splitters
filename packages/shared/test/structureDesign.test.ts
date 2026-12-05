@@ -1,0 +1,204 @@
+// MapMaker step 1.5 part B1, the Structure Designer (docs/STRUCTURE_DESIGNER.md sections 1 to 3 and 15): the scratch
+// map (the structure unturned at the datum, its things as the scratch map's props and lights), the designer's joins (a
+// part drawn apart or a basement under it joins the structure in the same step), Save (rev + 1, things in its frame,
+// the origin at the ground storey's south-west bay, every copy updated and moved so none jumps when it grows west or
+// south), Update to rev N, and the designer's issues.
+import { describe, expect, it } from 'vitest';
+import {
+  applyCommand,
+  buildingDefinition,
+  builtInSetPieces,
+  designIssues,
+  designTestStart,
+  designedBuilding,
+  designedStructure,
+  designerMap,
+  expandSetPieces,
+  newMapDocument,
+  newTerrain,
+  newerInLibrary,
+  openingCommand,
+  placeStructureCommand,
+  roomCommand,
+  saveStructureCommand,
+  stairCommand,
+  structureDatum,
+  structureGroups,
+  structureIdFor,
+  updateStructureCommand,
+  withDesignJoined,
+  type BuildingData,
+  type EditCommand,
+  type MapDocument,
+  type SetPieceDefinition,
+} from '../src/index.ts';
+
+const lib = builtInSetPieces();
+const ok = <T,>(r: T | { error: string }): T => {
+  if (r && typeof r === 'object' && 'error' in r) throw new Error(r.error);
+  return r as T;
+};
+type Built = SetPieceDefinition & { building: BuildingData };
+
+const GATEHOUSE: BuildingData = {
+  roof: 'flat',
+  storeys: [
+    { z: -1, bays: ['0,0', '1,0'], stairs: [{ kind: 'straight', bay: '0,0', dir: 'E' }] },
+    { z: 0, bays: ['0,0', '1,0', '2,0', '0,1', '1,1', '2,1'], edges: { '1,0:S': 'door' } },
+  ],
+  things: [{ kind: 'prop', model: 'prop.cargo_wooden_crate', position: [2, 0, -2], yaw: 0, scale: 1 } as never],
+  rev: 2,
+};
+const gatehouse = (): Built => ({ ...buildingDefinition('local.gatehouse', 'Gatehouse', GATEHOUSE), category: 'My structures' }) as Built;
+
+/** The designer's way of running a command: the shared command, then everything built joined into one structure. */
+const run = (doc: MapDocument, r: EditCommand | { command: EditCommand } | { error: string }): MapDocument => {
+  const v = ok(r);
+  return applyCommand(doc, withDesignJoined(doc, 'command' in v ? v.command : v, lib));
+};
+const cmdOf = (r: { command: EditCommand } | { error: string }) => ok(r).command;
+
+/** A flat map with three copies of the Gatehouse, turned 0, 1 and 2 quarters. */
+function mapWithCopies(): MapDocument {
+  const d = newMapDocument('Town');
+  let doc: MapDocument = { ...d, classicStructure: { ...d.classicStructure, tiles: [] }, entities: [], terrain: { ...newTerrain(160, 2), baseY: -0.15 }, setPieceDefs: [gatehouse()] };
+  for (const [x, rotation] of [[-6, 0], [0, 1], [6, 2]] as const) {
+    const r = ok(placeStructureCommand(doc, doc.setPieceDefs![0]!, { x, y: 0, rotation, seat: { mode: 'free' }, ground: 'none', datum: 0 }, lib));
+    doc = applyCommand(doc, r.command);
+  }
+  return doc;
+}
+
+/** Where a copy's parts stand in the world (sorted box corners of its blocks), to check a copy didn't move. */
+const blocksOf = (doc: MapDocument, id: string): string[] =>
+  expandSetPieces(doc, lib)
+    .map.entities.filter((e) => e.id.startsWith(`sp_${id}_`) && e.kind === 'block')
+    .map((e) => e.position.map((v) => v.toFixed(2)).join(','))
+    .sort();
+
+describe('the scratch map', () => {
+  it('a new structure: flat ground at the datum (64 m), nothing built, a spawn for Test structure', () => {
+    const { doc } = designerMap(null, { theme: 'core.prototype' });
+    expect((doc.terrain!.cols - 1) * doc.terrain!.spacing).toBe(64);
+    expect(doc.terrain!.baseY).toBe(-0.15);
+    expect(doc.setPieces ?? []).toEqual([]);
+    expect(doc.classicStructure.tiles).toEqual([]);
+    expect(doc.entities.map((e) => e.kind)).toEqual(['spawn']);
+    expect(designIssues(doc, lib)[0]!.message).toMatch(/Empty: draw a Room/);
+  });
+
+  it('an existing structure unturned at level 0 with its things as props, round the middle; nothing moves on the way through', () => {
+    const def = gatehouse();
+    const { doc, origin } = designerMap(def);
+    const p = doc.setPieces![0]!;
+    expect([p.rotation, p.z, p.lift ?? 0]).toEqual([0, 0, 0]);
+    expect(doc.setPieceDefs![0]!.building!.things).toBeUndefined();
+    const crate = doc.entities.find((e) => e.kind === 'prop')!;
+    expect(crate.position).toEqual([2 + origin[0], 0, -2 + origin[1]]);
+    expect(Math.abs(origin[0]) + Math.abs(origin[1])).toBeLessThanOrEqual(16);
+    // Saved straight back: the same building, things in the frame, origin where it was.
+    const d = designedStructure(doc, lib)!;
+    expect(d.origin).toEqual(origin);
+    expect(d.building.storeys).toEqual(GATEHOUSE.storeys);
+    expect(d.building.things).toEqual(GATEHOUSE.things);
+  });
+});
+
+describe('designing', () => {
+  it('touching rooms join, a door, a stair brings a landing on Level 1, a basement joins the structure, props come along', () => {
+    let { doc } = designerMap(null);
+    doc = run(doc, roomCommand(doc, { x0: 1, y0: 1, x1: 3, y1: 2 }, 0, 'room', lib));
+    doc = run(doc, roomCommand(doc, { x0: 4, y0: 1, x1: 5, y1: 2 }, 0, 'room', lib));
+    expect(designedBuilding(doc, lib)!.def.building.storeys.find((s) => s.z === 0)!.bays).toHaveLength(10);
+    doc = run(doc, cmdOf(openingCommand(doc, { bay: [2, 1], side: 'S' }, 0, 'door', false, lib)));
+    doc = run(doc, cmdOf(stairCommand(doc, 1, 2, 0, 'straight', 'E', lib)));
+    // A basement drawn under it: its own building at first, joined by the designer.
+    doc = run(doc, roomCommand(doc, { x0: 1, y0: 1, x1: 2, y1: 2 }, -1, 'room', lib));
+    expect((doc.setPieces ?? []).length).toBe(1);
+    const b = designedBuilding(doc, lib)!;
+    expect(b.def.building.storeys.map((s) => s.z + b.placement.z).sort()).toEqual([-1, 0, 1]);
+    doc = applyCommand(doc, { kind: 'addEntities', entities: [{ id: 'crate1', kind: 'prop', model: 'prop.cargo_wooden_crate', position: [1, 0, 1], yaw: 0, scale: 1, solid: true, tint: null } as never] });
+    const d = designedStructure(doc, lib)!;
+    expect(d.building.things).toHaveLength(1);
+    const issues = designIssues(doc, lib).map((i) => i.message);
+    expect(issues.some((m) => /no way in/.test(m))).toBe(false);
+    expect(issues).toContain('Basement: no way down (a Stair on Basement up to the level above)');
+  });
+
+  it('the scratch ground grows when the structure nears its edge', () => {
+    let { doc } = designerMap(null);
+    const before = doc.terrain!.cols;
+    doc = run(doc, roomCommand(doc, { x0: 1, y0: 1, x1: 7, y1: 2 }, 0, 'room', lib));
+    expect(doc.terrain!.cols).toBeGreaterThan(before);
+  });
+});
+
+describe('Save', () => {
+  it('the first save: rev 1, the id from the name, category My structures', () => {
+    let { doc } = designerMap(null);
+    doc = run(doc, roomCommand(doc, { x0: 0, y0: 0, x1: 1, y1: 1 }, 0, 'room', lib));
+    const map = mapWithCopies();
+    const s = saveStructureCommand(map, designedStructure(doc, lib)!, { id: structureIdFor('Watch Tower!'), displayName: 'Watch Tower!', prev: null, moved: [0, 0] });
+    expect(s.def.id).toBe('local.watch_tower');
+    expect([s.def.building.rev, s.def.category, s.copies, s.label]).toEqual([1, 'My structures', 0, 'Watch Tower! saved']);
+    const after = applyCommand(map, s.command);
+    expect(after.setPieceDefs!.map((d) => d.id)).toContain('local.watch_tower');
+  });
+
+  it('every linked copy updates, one step; growing west and south moves each copy so none jumps (turned copies too)', () => {
+    const map = mapWithCopies();
+    const def = gatehouse();
+    const { doc: start, origin } = designerMap(def);
+    // A room west of the ground storey and south of it: the origin moves 2 bays west and 1 south.
+    const p = start.setPieces![0]!;
+    const ax = p.x * 2 + (p.bay?.[0] ?? 0);
+    const ay = p.y * 2 + (p.bay?.[1] ?? 0);
+    let doc = run(start, roomCommand(start, { x0: ax - 2, y0: ay, x1: ax - 1, y1: ay }, 0, 'room', lib));
+    doc = run(doc, roomCommand(doc, { x0: ax + 1, y0: ay - 1, x1: ax + 1, y1: ay - 1 }, 0, 'room', lib));
+    const d = designedStructure(doc, lib)!;
+    const moved: [number, number] = [(d.origin[0] - origin[0]) / 4, (d.origin[1] - origin[1]) / 4];
+    expect(moved).toEqual([-2, -1]);
+    const before = map.setPieces!.map((c) => blocksOf(map, c.id));
+    const s = saveStructureCommand(map, d, { id: def.id, displayName: def.displayName, prev: def, moved });
+    expect([s.copies, s.label, s.def.building.rev]).toEqual([3, 'Gatehouse changed: 3 copies', 3]);
+    const after = applyCommand(map, s.command);
+    // Its origin is the ground storey's south-west bay again.
+    const ground = s.def.building.storeys.find((x) => x.z === 0)!;
+    expect(Math.min(...ground.bays.map((k) => Number(k.split(',')[0])))).toBe(0);
+    expect(Math.min(...ground.bays.map((k) => Number(k.split(',')[1])))).toBe(0);
+    // The old parts of every copy are where they were (the new ones added round them).
+    after.setPieces!.forEach((c, i) => {
+      const now = new Set(blocksOf(after, c.id));
+      const kept = before[i]!.filter((b) => now.has(b)).length;
+      expect(kept / before[i]!.length).toBeGreaterThan(0.6);
+      expect(structureDatum(c)).toBe(0);
+    });
+    // The crate stayed at its place in the structure (its frame moved with the origin).
+    expect(s.def.building.things![0]!.position).toEqual([2 + 8, 0, -2 + 4]);
+  });
+
+  it('Update to rev N: a map with an older copy is told, and updates only when asked', () => {
+    const map = mapWithCopies();
+    const newer = { ...gatehouse(), building: { ...GATEHOUSE, rev: 5 } } as Built;
+    expect(newerInLibrary(map, new Map([[newer.id, newer]]))).toEqual(new Map([['local.gatehouse', 5]]));
+    const after = applyCommand(map, ok(updateStructureCommand(map, newer)));
+    expect(after.setPieceDefs![0]!.building!.rev).toBe(5);
+    expect(newerInLibrary(after, new Map([[newer.id, newer]])).size).toBe(0);
+  });
+
+  it('the outliner groups copies under their structure', () => {
+    const g = structureGroups(mapWithCopies(), lib);
+    expect([...g.values()]).toEqual(['Gatehouse', 'Gatehouse', 'Gatehouse']);
+  });
+});
+
+describe('Test structure', () => {
+  it('starts you just outside the first outer door, facing in', () => {
+    const { doc, origin } = designerMap(gatehouse());
+    const s = designTestStart(doc, lib);
+    // The door is on bay 1,0's south side: the bay's middle at frame x 2, z -2; 5 m south of it.
+    expect(s.pos[0]).toBeCloseTo(origin[0] + 2, 5);
+    expect(s.pos[2]).toBeCloseTo(origin[1] - 2 - 5, 5);
+    expect(s.yaw).toBeCloseTo(0, 5);
+  });
+});
