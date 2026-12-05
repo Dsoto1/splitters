@@ -1,4 +1,6 @@
 import { endedReaders } from './endedHooks.ts';
+import { attachPropShots } from './propShotMeshes.ts';
+import { tapPropModels } from './propShotModels.ts';
 import { thematicLoadout } from '@tiletrigger/shared/characterLoadouts';
 import { crashContext } from '../crashReport.ts';
 import { targetLabel } from './targetLabel.ts';
@@ -526,6 +528,8 @@ export class GameSession {
   private readonly abort = new AbortController();
   private slot = -1;
   private local: LocalPlayer | null = null;
+  /** Ends bullets' shot shapes for your prediction's physics (game/propShotMeshes.ts). */
+  private detachShots: (() => void) | null = null;
   /** This player has had a life in this match (the first one may start looking up or down: Play from here). */
   private livedBefore = false;
   /** Spawns, portals, jump pads and ziplines read off movement, for their effects (gameplayFxWatch.ts). */
@@ -1028,6 +1032,8 @@ export class GameSession {
 
   constructor(private readonly opts: SessionOptions) {
     this.view = new GameView(opts.engine);
+    // Each prop model the match's renderer loads goes to bullets' shot shapes (game/propShotModels.ts), never the menu's.
+    tapPropModels(this.view.models);
     // Show hitboxes (dev and test setting): every body's hit shapes drawn over it.
     this.view.showHitboxes = loadHitboxOverlay();
     // A soldier's marker is their rank badge (insignia.ts), players only (the roster has their look and name).
@@ -2918,6 +2924,10 @@ export class GameSession {
         this.sfx.joined();
         const physics = new PhysicsWorld(geometry, mapTerrainMesh(loaded.map), environmentShapes(loaded.map));
         this.local = new LocalPlayer(physics);
+        // Your shots' prediction tests props by their real shape as the host does, model by model as they load
+        // (game/propShotMeshes.ts); the last map's go.
+        this.detachShots?.();
+        this.detachShots = attachPropShots(physics, loaded.map);
         this.local.pads = mapPads(loaded.map.entities, msg.rules.lunar ? LUNAR_PAD_BOOST : 1);
         this.local.ladders = mapLadders(loaded.map.entities);
         this.local.ziplines = mapZiplines(loaded.map.entities);
