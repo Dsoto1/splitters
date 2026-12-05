@@ -215,9 +215,10 @@ export function deleteSetPiece(id: string): void {
  * its id `setpiece.<name>`, no `family` (the file's), its fields in the content files' order.
  */
 export function officialSetPiece(def: SetPieceDefinition): Record<string, unknown> {
-  const { id, displayName, category, blurb, packs, footprint, mirror, roles, ports, parts, markers } = def;
+  // (Format v60) a building keeps its `building` (its choices: the Build tool edits it; footprint, ports and parts are derived).
+  const { id, displayName, category, blurb, packs, footprint, mirror, roles, ports, parts, markers, options, building } = def;
   return Object.fromEntries(
-    Object.entries({ id: `setpiece.${id.slice(id.indexOf('.') + 1)}`, displayName, category, blurb, packs, footprint, mirror, roles, ports, parts, markers }).filter(([, v]) => v !== undefined),
+    Object.entries({ id: `setpiece.${id.slice(id.indexOf('.') + 1)}`, displayName, category, blurb, packs, footprint, mirror, roles, ports, parts, markers, options, building }).filter(([, v]) => v !== undefined),
   );
 }
 
