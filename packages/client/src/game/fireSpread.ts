@@ -211,11 +211,12 @@ export function emberHeat(shape: SplatShape, size: number, seed: number): { a: F
       const y = row / size;
       const body = smooth(0.2, 0.75, t);
       // Glowing cracks in a dark crust: the noise's ridges (where it crosses its middle) glow, the rest barely.
-      // (Two scales mixed and the lookup warped by a third, so the cracks wander, not a grid of cells.)
-      const wx = x + (n3(x, y) - 0.5) * 0.12;
-      const wy = y + (n3(y, x) - 0.5) * 0.12;
-      const r1 = 1 - Math.abs((n1(wx, wy) * 0.6 + n4(wx, wy) * 0.4) * 2 - 1);
-      const r2 = 1 - Math.abs((n2(wx, wy) * 0.6 + n4(wy, wx) * 0.4) * 2 - 1);
+      // (Two scales mixed, each looked up turned by its own angle and warped by a third, so the cracks wander: value
+      // noise's ridges unturned run along its cells' edges, straight lines and crosses square to the texture.)
+      const wx = x + (n3(x, y) - 0.5) * 0.22;
+      const wy = y + (n3(y + 0.37, x + 0.61) - 0.5) * 0.22;
+      const r1 = 1 - Math.abs((at(n1, wx, wy, 0.62) * 0.6 + at(n4, wx, wy, -0.94) * 0.4) * 2 - 1);
+      const r2 = 1 - Math.abs((at(n2, wx, wy, -0.41) * 0.6 + at(n4, wx, wy, 1.27) * 0.4) * 2 - 1);
       const i = row * size + col;
       a[i] = body * (0.06 + 0.94 * r1 ** 5);
       b[i] = body * (0.06 + 0.94 * r2 ** 5);
@@ -224,6 +225,15 @@ export function emberHeat(shape: SplatShape, size: number, seed: number): { a: F
   }
   return { a, b, noise };
 }
+
+/** Noise `n` looked up at (x, y) turned by `angle` about the texture's middle. */
+const at = (n: (x: number, y: number) => number, x: number, y: number, angle: number): number => {
+  const c = Math.cos(angle);
+  const s = Math.sin(angle);
+  const dx = x - 0.5;
+  const dy = y - 0.5;
+  return n(0.5 + dx * c - dy * s, 0.5 + dx * s + dy * c);
+};
 
 const smooth = (e0: number, e1: number, x: number): number => {
   const k = Math.max(0, Math.min(1, (x - e0) / (e1 - e0)));
