@@ -265,9 +265,9 @@
       "$comment": "What a blast leaves (game/blastMarks.ts; docs/LOOK.md, \"Blasts\"), all cosmetic, nothing in the sim. scorch: a wrapped scorch (map.splats scorch) sized perRadius times the blast's radius (min..max m), and on each wall or prop within the blast's radius times wallReach (rays round it, at most `walls`) one wallSize times as wide. patches: small burning patches (map.fire) round an incendiary blast (`incendiary` of them) or one that went off by a lit or oil patch (`nearOil`), radius m, burning seconds (from..to), laid within `spread` of the blast's radius. smoke: a plume rising off it for `seconds` s, puffs, life s, size m, alpha, colour; heat: seconds its fire lights it warm from below (with a light). debris: chunks in the struck surface's chip colour (count, size m, speed), dust: puffs of its dust colour. ring: a low ring of dust rolling out (puffs, speed m/s, life s, alpha, size m). grass: plants within reach times the radius bend away as the ring passes (strength m).",
       "scorch": { "perRadius": 0.9, "min": 1.2, "max": 7, "walls": 6, "wallReach": 1.1, "wallSize": 0.75 },
       "patches": { "incendiary": 3, "nearOil": 2, "radius": [0.35, 0.6], "seconds": [4, 7], "spread": 0.6 },
-      "smoke": { "seconds": 5, "puffs": 22, "life": [4.5, 7], "size": [1, 3.4], "alpha": 0.5, "color": "#24211e", "heat": 1.1 },
+      "smoke": { "seconds": 5, "puffs": 32, "life": [4.5, 7], "size": [1.2, 4], "alpha": 0.55, "color": "#24211e", "heat": 1.1 },
       "debris": { "count": 9, "size": 0.5, "speed": 1.2, "dust": 5 },
-      "ring": { "puffs": 18, "speed": 6, "life": 1.1, "alpha": 0.32, "size": [0.6, 1.6] },
+      "ring": { "puffs": 22, "speed": 6, "life": 1.3, "alpha": 0.45, "size": [0.8, 2.2] },
       "grass": { "reach": 2.4, "strength": 0.45 }
     }
   }

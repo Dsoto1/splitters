@@ -783,16 +783,16 @@ export const FX_MAP = {
     },
     "smoke": {
       "seconds": 5,
-      "puffs": 22,
+      "puffs": 32,
       "life": [
         4.5,
         7
       ],
       "size": [
-        1,
-        3.4
+        1.2,
+        4
       ],
-      "alpha": 0.5,
+      "alpha": 0.55,
       "color": "#24211e",
       "heat": 1.1
     },
@@ -803,13 +803,13 @@ export const FX_MAP = {
       "dust": 5
     },
     "ring": {
-      "puffs": 18,
+      "puffs": 22,
       "speed": 6,
-      "life": 1.1,
-      "alpha": 0.32,
+      "life": 1.3,
+      "alpha": 0.45,
       "size": [
-        0.6,
-        1.6
+        0.8,
+        2.2
       ]
     },
     "grass": {
