@@ -15,7 +15,8 @@ import { CharacterLibrary } from '../content/characters.ts';
 import { CharacterAnimator } from '../game/characterAnimator.ts';
 import { CreatureLibrary } from '../content/creatures.ts';
 import { CreatureAnimator } from '../game/creatureAnimator.ts';
-import { getWeapon, isCreature, npcLookRole } from '@tiletrigger/shared';
+import { isCreature, npcLookRole } from '@tiletrigger/shared';
+import { loadWeaponTable } from '../weaponTableLoader.ts';
 import { thematicLoadout } from '@tiletrigger/shared/characterLoadouts';
 import type { CharacterInstance, Clip } from '../content/characters.ts';
 import type { ModelLibrary } from '../content/models.ts';
@@ -214,6 +215,8 @@ export class PortraitRenderer {
     try {
       if (pose === 'menu') {
         const own = thematicLoadout(look);
+        // The weapon table loads apart from the menu's first JS (weaponTableLoader.ts, docs/LOADING.md).
+        const { getWeapon } = await loadWeaponTable();
         const w = getWeapon(own?.[own.length - 1] ?? 'core.rifle');
         if (!w.offhand) {
           this.models ??= import('../content/models.ts').then((m) => new m.ModelLibrary(this.scene));

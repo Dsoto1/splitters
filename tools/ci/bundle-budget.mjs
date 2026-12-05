@@ -17,6 +17,7 @@ import { gzipSync } from 'node:zlib';
  * moved the map content out (649 kB); it had grown back to 746 kB by 2026-11-09, when the measured hit-shape table
  * left the menu (sim/lookHitbox.ts: 714 kB gzip, 2513 kB raw) and these went back down to 800 / 2800. Raised to
  * 810 / 2835 by the owner on 2026-11-28 (the menu at 799.7 kB with the Armory's entry hook; docs/LOADING.md).
+ * At 808.6 kB on 2026-12-05, four things the menu doesn't draw left it (759.5 kB; docs/LOADING.md, "Headroom again").
  */
 const BUDGET_GZIP_KB = Number(process.env.BUDGET_GZIP_KB ?? 810);
 const BUDGET_RAW_KB = Number(process.env.BUDGET_RAW_KB ?? 2835);

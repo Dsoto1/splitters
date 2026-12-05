@@ -1,0 +1,67 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+
+// The menu's first JS has a budget (tools/ci/bundle-budget.mjs, docs/LOADING.md "The budget"). These modules are on
+// the menu's path; each keeps something the first menu screen doesn't need out of it. A static import that brings it
+// back passes every other test and only shows as a red bundle budget in CI, so it is checked here, by the source.
+const src = (path: string): string => readFileSync(new URL(`../src/${path}`, import.meta.url), 'utf8');
+/** The names a module imports statically from a specifier (`import { a, b as c } from '<from>'`). */
+const staticNames = (code: string, from: string): string[] =>
+  [...code.matchAll(/^import\s+(?!type\b)\{([^}]*)\}\s+from\s+'([^']+)';/gm)]
+    .filter((m) => m[2] === from)
+    .flatMap((m) => m[1]!.split(',').map((n) => n.trim().replace(/\s+as\s+.*/, '')))
+    .filter((n) => n && !n.startsWith('type '));
+
+describe("the menu's first load", () => {
+  it('portraits read the weapon table through its loader (the table loads apart: weaponTableLoader.ts)', () => {
+    const code = src('frontend/portraits.ts');
+    expect(staticNames(code, '@tiletrigger/shared')).not.toContain('getWeapon');
+    expect(code).toContain("from '../weaponTableLoader.ts'");
+  });
+});
+
+describe('the environment BRDF table', () => {
+  it('is a file of its own, not base64 in the menu chunk (content/brdf.ts)', () => {
+    const code = src('content/brdf.ts');
+    expect(code).toMatch(/from '\.\/envBrdfRgbd\.png\?url'/);
+    expect(code).not.toContain('?inline');
+  });
+});
+
+describe('mouse and stick settings (game/mousePrefs.ts)', () => {
+  it("Options reads them without the match's input code", () => {
+    expect(staticNames(src('frontend/frontEnd.ts'), '../game/input.ts')).toEqual([]);
+  });
+
+  it('input.ts re-exports the same functions, and they keep and clamp the settings', async () => {
+    const prefs = await import('../src/game/mousePrefs.ts');
+    const input = await import('../src/game/input.ts');
+    expect(input.loadMousePrefs).toBe(prefs.loadMousePrefs);
+    expect(input.saveMousePrefs).toBe(prefs.saveMousePrefs);
+    const store = new Map<string, string>();
+    const was = globalThis.localStorage;
+    Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => store.set(k, v) } });
+    try {
+      expect(prefs.loadMousePrefs().padDeadzone).toBe(prefs.STICK_DEADZONE);
+      prefs.saveMousePrefs({ ...prefs.loadMousePrefs(), sensitivity: 9, invertY: true });
+      expect(prefs.loadMousePrefs()).toMatchObject({ sensitivity: 4, invertY: true });
+    } finally {
+      Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: was });
+    }
+  });
+});
+
+describe('the vehicle table', () => {
+  it('models.ts reads it only on demand, for a failed mount model', () => {
+    const code = src('content/models.ts');
+    expect(staticNames(code, '@tiletrigger/shared')).not.toContain('MOUNT_DEFS');
+    expect(code).toContain("import('@tiletrigger/shared/mountTable')");
+  });
+
+  it('the fallbacks loaded on demand are each mount model and the one it replaced', async () => {
+    const { mountModelFallbacks } = await import('../src/content/models.ts');
+    const { MOUNT_DEFS } = await import('@tiletrigger/shared');
+    const want = Object.fromEntries(Object.values(MOUNT_DEFS).flatMap((d) => (d.fallback ? [[d.model, d.fallback]] : [])));
+    expect(await mountModelFallbacks()).toEqual(want);
+  });
+});
