@@ -75,6 +75,7 @@ Everything else keeps its place below these.
 
 ## Ready to land
 (`branch · green sha · run`; the next train takes them all in this order)
+- `wip/fixes-20261205a` · cebe7597a · [run 47460689174](https://github.com/Dsoto1/splitters/actions/runs/47460689174) (fix batch 2026-12-05a: your shadow in first person; the `teams` flake)
 
 (Landed today and earlier: see "Done (last week)".)
 
