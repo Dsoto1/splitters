@@ -156,8 +156,12 @@ describe('terrain plants', () => {
     const keep = box(-40, -40);
     const gone = box(50, 20);
     const boxes1 = [keep, gone];
-    const out1 = place(t1, boxes1, 'seed');
-    const prev: Placing = { t: t1, boxes: boxes1, seed: 'seed', water: '', cuts: terrainCuts(t1), out: out1 };
+    const marks1 = new Map<number, number>();
+    const out1 = place(t1, boxes1, 'seed', [], undefined, marks1);
+    const prev: Placing = { t: t1, boxes: boxes1, seed: 'seed', water: '', cuts: terrainCuts(t1), out: out1, marks: marks1 };
+    // (The random stream kept where each run of cells in one chunk column starts, and after the last: 6 runs a row here.)
+    expect(marks1.has(0) && marks1.has(-1)).toBe(true);
+    expect(marks1.size).toBe(80 * 6 + 1);
     // A pad levelled round (10, 10), a floor added, one taken away, a basement cut out of the ground.
     const t2 = { ...hilly(), heights: [...t1.heights] };
     for (let r = 42; r <= 48; r++) for (let c = 42; c <= 48; c++) t2.heights[r * cols + c] = -15;
@@ -169,8 +173,10 @@ describe('terrain plants', () => {
     expect(dirty!.size).toBeGreaterThan(2);
     expect(dirty!.size).toBeLessThan(12);
     expect(dirty!.has('0:0') && dirty!.has('1:0') && dirty!.has('-1:1') && dirty!.has('-2:1')).toBe(true);
-    const again = place(t2, boxes2, 'seed', [], { dirty: dirty!, prev: out1 });
+    // Runs with no changed chunk skipped to the next run's stream, or walked through: the same plants either way.
+    const again = place(t2, boxes2, 'seed', [], { dirty: dirty!, prev: out1, marks: marks1 });
     expect(sorted(again)).toEqual(sorted(place(t2, boxes2, 'seed')));
+    expect(sorted(place(t2, boxes2, 'seed', [], { dirty: dirty!, prev: out1 }))).toEqual(sorted(again));
     // Nothing changed: nothing placed again. Another seed, paint or water: all of it.
     expect(changedChunks(prev, t1, boxes1, 'seed', [])!.size).toBe(0);
     expect(changedChunks(prev, t1, boxes1, 'other', [])).toBeNull();

@@ -17,7 +17,7 @@ import { Material } from '@babylonjs/core/Materials/material';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import type { LinesMesh } from '@babylonjs/core/Meshes/linesMesh';
 import type { EditRect, FaceCache, MapDocument, MapEntity, MapWeather, PropEntity, RenderFace, Rotation, Side, TerrainData, TilePlacement, Vec3, WorldBox } from '@tiletrigger/shared';
-import { editRegion, inEditRegion, boxBounds, worldBoxBounds, buildOccupancy, buriedOpenEnds, isOpenEdge, buriedPassageLines, groundCutAt, groundCutsKey, mapGroundBores, mapWeather, DESTRUCTIBLE_SPECS, MAX_TEAMS, placedMountDef, mountTint, PLAYER, buildMapDecor, buildMapGeometry, dynamicBlockIds, getProp, mapLiquids, terrainHeightAt, yawXZ, mapFactions, mapTeams, placementCells, viewDirection, terrainUnderFloors, withPathsLaid, hungPropLift, rebeddedY, updateVisibleFaces, handFaces, propFlushLifts } from '@tiletrigger/shared';
+import { editRegion, groundRegion, inEditRegion, boxBounds, worldBoxBounds, buildOccupancy, buriedOpenEnds, isOpenEdge, buriedPassageLines, groundCutAt, groundCutsKey, mapGroundBores, mapWeather, DESTRUCTIBLE_SPECS, MAX_TEAMS, placedMountDef, mountTint, PLAYER, buildMapDecor, buildMapGeometry, dynamicBlockIds, getProp, mapLiquids, terrainHeightAt, yawXZ, mapFactions, mapTeams, placementCells, viewDirection, terrainUnderFloors, withPathsLaid, pathsExtent, hungPropLift, rebeddedY, updateVisibleFaces, handFaces, propFlushLifts } from '@tiletrigger/shared';
 import { PROP_CONTACTS } from '@tiletrigger/shared/propContacts';
 import { ScenarioVisuals, placeScenarioNode } from '../game/scenarioVisuals.ts';
 import { applyWorldGrade } from '../game/graphicsSettings.ts';
@@ -148,7 +148,7 @@ export class EditorView {
   /** The cuts the drawn ground was built with (groundCutsKey). */
   private drawnCuts = '';
   /** The document's ground with its paths laid in (paths.ts), worked out again only when the ground or the paths change. */
-  private laid: { from: MapDocument['terrain']; paths: MapDocument['paths']; bores: string; terrain: MapDocument['terrain'] } | null = null;
+  private laid: { from: MapDocument['terrain']; paths: MapDocument['paths']; bores: string; reach: ReturnType<typeof pathsExtent>; terrain: MapDocument['terrain'] } | null = null;
   /** The ground as played (paths laid in, kept under every floor): what the terrain, plants and roads are drawn on. */
   private shownTerrain: MapDocument['terrain'] = null;
   /** The laid ground `shownTerrain` was kept under the floors from. */
@@ -480,11 +480,15 @@ export class EditorView {
     // ground worked out again each time took the plants with it.)
     const bores = doc.terrain ? mapGroundBores(doc).cuts : [];
     const boresKey = doc.terrain ? groundCutsKey(bores) : '';
-    if (doc.terrain !== this.laid?.from || doc.paths !== this.laid.paths || boresKey !== this.laid.bores) this.laid = { from: doc.terrain, paths: doc.paths, bores: boresKey, terrain: withPathsLaid(doc, bores).terrain };
+    // (Only the cuts the laid roads reach decide how they lie: a basement dug away from every road doesn't lay them again.)
+    const reach = doc.paths !== this.laid?.paths || !this.laid ? pathsExtent(doc.paths) : this.laid.reach;
+    const roadCuts = reach ? groundCutsKey(bores.filter((c) => c.max[0] > reach.min[0] && c.min[0] < reach.max[0] && c.max[2] > reach.min[1] && c.min[2] < reach.max[1])) : '';
+    if (doc.terrain !== this.laid?.from || doc.paths !== this.laid.paths || roadCuts !== this.laid.bores) this.laid = { from: doc.terrain, paths: doc.paths, bores: roadCuts, reach, terrain: withPathsLaid(doc, bores).terrain };
     const laid = this.laid.terrain;
     const ground = laid ? terrainUnderFloors({ ...doc, terrain: laid }, all) : null;
     // The floors moved but the ground came out the same: it stays the same terrain (nothing to rebuild).
     const same = !!ground && ground !== laid && this.shownLaid === laid && !!this.shownTerrain && this.shownTerrain !== laid && sameHeights(ground, this.shownTerrain);
+    const was = this.shownTerrain;
     if (!same) this.shownTerrain = ground;
     this.shownLaid = laid;
     // Props bedded on the document's ground are drawn re-bedded on this one, as the game plays them.
@@ -492,8 +496,14 @@ export class EditorView {
     // the props there are re-bedded and put again (MapMaker phase 1 step 2; on St. Jasper's every edit put all 1,000).
     const region = all === this.groundBoxes ? [] : editRegion(this.drawnDoc, doc, this.groundBoxes, all);
     this.drawnDoc = doc;
-    if (doc.terrain !== this.groundMade || !same || region === null) this.rebedCache = new WeakMap();
-    else if (region.length) for (const e of doc.entities) if (e.kind === 'prop' && inEditRegion(region, e.position[0], e.position[2])) this.rebedCache.delete(e);
+    // (Where the ground as played moved (a structure's Fit pad after a Save: some hundred heights), the props over it are
+    // re-bedded too, not all of them.)
+    const moved = same ? [] : groundRegion(was, this.shownTerrain, PROP_REACH);
+    if (doc.terrain !== this.groundMade || moved === null || region === null) this.rebedCache = new WeakMap();
+    else if (region.length || moved.length) {
+      const where = [...region, ...moved];
+      for (const e of doc.entities) if (e.kind === 'prop' && inEditRegion(where, e.position[0], e.position[2])) this.rebedCache.delete(e);
+    }
     this.groundMade = doc.terrain;
     this.groundBoxes = all;
     this.boxRegion = level === this.shownLevel && showAll === this.shownAll ? region : null;
@@ -1691,6 +1701,14 @@ function selectionSize(e: MapEntity): number {
 }
 
 /** Two grounds with the same heights, vertex for vertex. */
+/**
+ * Where the heights of `b` differ from `a`'s (each run of changed vertices along a row, a cell and a big prop's reach
+ * wider all round: a prop is bedded on the ground under its footprint), or null when they can't be compared (no
+ * ground before, another grid).
+ */
+/** How far from its middle a prop's footprint reads the ground it is bedded on (m; the biggest props, a truck's). */
+const PROP_REACH = 6;
+
 function sameHeights(a: TerrainData, b: TerrainData): boolean {
   if (a.heights.length !== b.heights.length) return false;
   for (let i = 0; i < a.heights.length; i++) if (a.heights[i] !== b.heights[i]) return false;
