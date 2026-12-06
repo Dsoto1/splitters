@@ -3,11 +3,10 @@ import { rotateSide, rotateXZ } from './geometry.ts';
 import { SIDE_DIRS } from './tileOptions.ts';
 import type { MapDocument } from './schema.ts';
 import { terrainHeightAt, terrainTriangles, vertexY, type TerrainData } from './terrain.ts';
-import { groundCutAt, type GroundCut } from './terrainCuts.ts';
-import { structureCuts } from './structureGround.ts';
+import { groundCutAt, type GroundCut, type StructureGroundCuts } from './terrainCuts.ts';
 
 // (The cuts' own small helpers live in terrainCuts.ts, which roads and paths import without the tile catalogue.)
-export { groundCutAt, rememberTerrainCuts, terrainCuts, type GroundCut } from './terrainCuts.ts';
+export { groundCutAt, rememberTerrainCuts, terrainCuts, type GroundCut, type StructureGroundCuts } from './terrainCuts.ts';
 
 /**
  * Ground over a tunnel (Tileset 04 step 1; docs/map-briefs/tunnels/PLAN_2026-11-13.md).
@@ -145,16 +144,19 @@ function toDaylight(t: TerrainData, o: GroundOpening): GroundOpening {
 }
 
 const NONE: GroundBores = { cuts: [], openings: [], rims: [], covers: [], tiles: new Set() };
-const cache = new WeakMap<readonly unknown[], { catalog: TileCatalog; cellSize: number; levelHeight: number; bores: GroundBores }>();
+const cache = new WeakMap<readonly unknown[], { catalog: TileCatalog; cellSize: number; levelHeight: number; basements: readonly GroundCut[] | undefined; bores: GroundBores }>();
 
-/** The cuts and openings of a map's tiles (its set pieces expanded), cached on its tile list. */
-export function mapGroundBores(map: Pick<MapDocument, 'classicStructure'>, catalog: TileCatalog = coreCatalog): GroundBores {
+/**
+ * The cuts and openings of a map's tiles (its set pieces expanded), cached on its tile list; and (v61) its structures'
+ * basement cuts, which the map as played carries itself (`basementCuts`, terrainCuts.ts StructureGroundCuts).
+ */
+export function mapGroundBores(map: Pick<MapDocument, 'classicStructure'> & StructureGroundCuts, catalog: TileCatalog = coreCatalog): GroundBores {
   const { tiles, cellSize, levelHeight } = map.classicStructure;
+  const basements = map.basementCuts;
   const hit = cache.get(tiles);
-  if (hit && hit.catalog === catalog && hit.cellSize === cellSize && hit.levelHeight === levelHeight) return hit.bores;
+  if (hit && hit.catalog === catalog && hit.cellSize === cellSize && hit.levelHeight === levelHeight && hit.basements === basements) return hit.bores;
   let bores = NONE;
   // (v61) Structures' basements: the cuts the ground step made when the set pieces were expanded (map/structureGround.ts).
-  const basements = structureCuts(tiles);
   if (basements?.length) bores = { cuts: [...basements], openings: [], rims: [], covers: [], tiles: new Set() };
   for (const p of tiles) {
     const bore = catalog.get(p.tile)?.bore;
@@ -189,7 +191,7 @@ export function mapGroundBores(map: Pick<MapDocument, 'classicStructure'>, catal
       bores.covers.push({ x0: cx + Math.min(ax, bx), z0: cz + Math.min(az, bz), x1: cx + Math.max(ax, bx), z1: cz + Math.max(az, bz), y: baseY + c[4]!, floor: baseY });
     }
   }
-  cache.set(tiles, { catalog, cellSize, levelHeight, bores });
+  cache.set(tiles, { catalog, cellSize, levelHeight, basements, bores });
   return bores;
 }
 

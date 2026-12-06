@@ -61,6 +61,8 @@ import {
   seatLabel,
   snapHeight,
   structureCopyRows,
+  newerInLibrary,
+  updateStructureCommand,
   structureDatum,
   structureIssues,
   structurePlacement,
@@ -474,27 +476,43 @@ export class SetPieceTools {
   structGrid?: HTMLElement;
   structKey = '';
 
-  /** My structures: the map's own buildings, then your library's and the shipped ones not in the map; each card says how many copies the map has. */
+  /**
+   * My structures: + New structure (the Structure Designer), then the map's own buildings, your library's and the
+   * shipped ones not in the map, each with its picture (drawn from the structure itself, at its saved thumbnail angle)
+   * and how many copies the map has; "Update to rev N" where your library's copy is newer (it never changes by itself).
+   * Right-click a card: Edit in designer, Update.
+   */
   renderStructures(force = false): void {
     const grid = this.structGrid;
     if (!grid) return;
+    // (While the designer is open, the map's: the designer's scratch map is not the map.)
+    const map = this.app.designer.mapDoc;
     const seen = new Set<string>();
     const defs: SetPieceDefinition[] = [];
-    for (const d of [...(this.app.doc.setPieceDefs ?? []), ...this.myPieces.values(), ...this.app.setPieceLib.pieces.values()]) {
+    for (const d of [...(map.setPieceDefs ?? []), ...this.myPieces.values(), ...this.app.setPieceLib.pieces.values()]) {
       if (!isBuilding(d) || seen.has(d.id)) continue;
       seen.add(d.id);
       defs.push(d);
     }
     const counts = new Map<string, number>();
-    for (const p of this.app.doc.setPieces ?? []) counts.set(p.piece, (counts.get(p.piece) ?? 0) + 1);
-    const key = `${this.myPiecesRev}|${defs.map((d) => `${d.id}:${d.displayName}:${counts.get(d.id) ?? 0}:${d.building?.rev ?? 0}`).join(',')}|${this.app.tool.kind === 'setpiece' ? this.app.tool.piece : ''}`;
+    for (const p of map.setPieces ?? []) counts.set(p.piece, (counts.get(p.piece) ?? 0) + 1);
+    const newer = newerInLibrary(map, this.myPieces);
+    const key = `${this.myPiecesRev}|${defs.map((d) => `${d.id}:${d.displayName}:${counts.get(d.id) ?? 0}:${d.building?.rev ?? 0}:${newer.get(d.id) ?? ''}`).join(',')}|${this.app.tool.kind === 'setpiece' ? this.app.tool.piece : ''}`;
     if (!force && key === this.structKey) return;
     this.structKey = key;
     grid.replaceChildren();
+    const add = document.createElement('button');
+    add.className = 'tile-btn sp-btn ed-struct-card ed-struct-new';
+    add.id = 'ed-struct-new';
+    add.type = 'button';
+    add.title = 'The Structure Designer: a new structure on its own ground (every level, basements too); Save puts it here';
+    add.innerHTML = '<span>+ New structure</span><small>Structure Designer</small>';
+    add.addEventListener('click', () => this.app.designer.open(null));
+    grid.append(add);
     if (!defs.length) {
       const none = document.createElement('p');
       none.className = 'ed-note';
-      none.textContent = 'None yet: draw a building with the Build tool (Shift+O), or Save one as a set piece.';
+      none.textContent = 'None yet: + New structure, or draw a building with the Build tool (Shift+O).';
       grid.append(none);
     }
     for (const def of defs) {
@@ -504,16 +522,81 @@ export class SetPieceTools {
       b.dataset.structure = def.id;
       const n = counts.get(def.id) ?? 0;
       const size = buildingSize(def.building!);
-      b.title = `${def.displayName}\n${size.width} × ${size.depth} bays · ${size.storeys} storey${size.storeys === 1 ? '' : 's'}${def.building!.storeys.some((s) => s.z < 0) ? ' · with a basement' : ''}\n${n ? `${n} on this map` : 'not on this map yet'}${def.building!.rev ? ` · rev ${def.building!.rev}` : ''}`;
+      const up = newer.get(def.id);
+      b.title = `${def.displayName}\n${size.width} × ${size.depth} bays · ${size.storeys} storey${size.storeys === 1 ? '' : 's'}${def.building!.storeys.some((s) => s.z < 0) ? ' · with a basement' : ''}\n${n ? `${n} on this map` : 'not on this map yet'}${def.building!.rev ? ` · rev ${def.building!.rev}` : ''}${up ? `\nrev ${up} in your library: right-click, Update` : ''}\nRight-click: Edit in designer`;
+      const pic = document.createElement('img');
+      pic.alt = '';
+      pic.dataset.thumb = def.id;
+      const shot = this.app.thumbFor(`setpiece:${def.id}`);
+      if (shot) void shot.then((url) => (pic.src = url)).catch(() => pic.remove());
+      else pic.remove();
       const name = document.createElement('span');
       name.textContent = def.displayName;
       const tag = document.createElement('small');
-      tag.textContent = n ? `⛓ ${n} on this map` : 'new';
-      b.append(name, tag);
+      tag.textContent = `${n ? `⛓ ${n} on this map` : 'new'}${def.building!.rev ? ` · rev ${def.building!.rev}` : ''}`;
+      b.append(pic, name, tag);
+      if (up) {
+        const u = document.createElement('small');
+        u.className = 'ed-struct-update';
+        u.textContent = `Update to rev ${up}`;
+        b.append(u);
+      }
       b.classList.toggle('active', this.app.tool.kind === 'setpiece' && this.app.tool.piece === def.id);
-      b.addEventListener('click', () => this.app.setTool({ kind: 'setpiece', piece: def.id }));
+      b.addEventListener('click', () => {
+        if (this.app.designer.on) return this.app.toast('Back to map first: a structure is placed on the map (a structure inside a structure comes with phase 4)', true);
+        this.app.setTool({ kind: 'setpiece', piece: def.id });
+      });
+      b.addEventListener('contextmenu', (e) => {
+        e.preventDefault();
+        this.structureMenu(def, e.clientX, e.clientY);
+      });
       grid.append(b);
     }
+  }
+
+  /** A My structures card's right-click menu: Edit in designer; Update to rev N where the library's is newer. */
+  structureMenu(def: SetPieceDefinition, x: number, y: number): void {
+    document.getElementById('ed-struct-menu')?.remove();
+    const menu = document.createElement('div');
+    menu.id = 'ed-struct-menu';
+    menu.className = 'ed-ctx';
+    menu.setAttribute('role', 'menu');
+    const close = () => {
+      menu.remove();
+      window.removeEventListener('pointerdown', outside, true);
+    };
+    const outside = (ev: PointerEvent) => {
+      if (!menu.contains(ev.target as Node)) close();
+    };
+    const item = (label: string, run: () => void, enabled = true) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.setAttribute('role', 'menuitem');
+      b.disabled = !enabled;
+      b.innerHTML = `<span></span>`;
+      b.querySelector('span')!.textContent = label;
+      b.addEventListener('click', () => {
+        close();
+        run();
+      });
+      menu.append(b);
+    };
+    item('Edit in designer', () => this.app.designer.open(this.app.designer.mapDoc.setPieceDefs?.find((d) => d.id === def.id) ?? def), !this.app.designer.on);
+    const up = newerInLibrary(this.app.designer.mapDoc, this.myPieces).get(def.id);
+    if (up) item(`Update to rev ${up}`, () => this.updateFromLibrary(def.id), !this.app.designer.on);
+    $('editor').append(menu);
+    const r = menu.getBoundingClientRect();
+    menu.style.left = `${Math.min(x, innerWidth - r.width - 8)}px`;
+    menu.style.top = `${Math.min(y, innerHeight - r.height - 8)}px`;
+    window.addEventListener('pointerdown', outside, true);
+  }
+
+  /** Update to rev N (question 4a): the map's copy of a structure replaced by your library's newer one, one undo step. */
+  updateFromLibrary(id: string): void {
+    const lib = this.myPieces.get(id);
+    if (!isBuilding(lib)) return;
+    const n = (this.app.doc.setPieces ?? []).filter((p) => p.piece === id).length;
+    this.app.run(`${lib.displayName}: update to rev ${lib.building.rev ?? 0}${n ? ` (${n} cop${n === 1 ? 'y' : 'ies'})` : ''}`, updateStructureCommand(this.app.doc, lib));
   }
 
   /** "My set pieces": your library, then the map's own pieces that aren't in it (they came with the map). */
@@ -827,8 +910,18 @@ export class SetPieceTools {
     edit.id = 'ed-struct-inplace';
     edit.classList.toggle('on', inPlace);
     edit.title = 'The Build tool on this copy, with the map round it: every change goes to all its linked copies';
-    acts.append(edit, bake);
+    const design = button('Open in designer', () => this.app.designer.open(def));
+    design.id = 'ed-struct-designer';
+    design.title = 'The structure on its own in the Structure Designer: storeys, basements, the inside; Save updates every copy';
+    acts.append(edit, design, bake);
     el.append(acts);
+    const up = newerInLibrary(this.app.doc, this.myPieces).get(def.id);
+    if (up) {
+      const u = button(`Update to rev ${up}`, () => this.updateFromLibrary(def.id));
+      u.id = 'ed-struct-update';
+      u.title = `Your library has ${def.displayName} rev ${up} (this map: rev ${def.building.rev ?? 0}): every copy here takes it`;
+      el.append(u);
+    }
     const later = document.createElement('div');
     later.className = 'buttons';
     for (const [id, text] of [['ed-struct-unique', 'Make unique'], ['ed-struct-only', 'Only this copy']] as const) {

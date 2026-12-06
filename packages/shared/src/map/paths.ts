@@ -91,8 +91,25 @@ export function layPathsIntoTerrain(t: TerrainData, paths: readonly MapPath[], c
     const c1 = Math.min(t.cols - 1, Math.ceil((x1 + reach - t.origin[0]) / t.spacing));
     const r0 = Math.max(0, Math.floor((z0 - reach - t.origin[1]) / t.spacing));
     const r1 = Math.min(t.rows - 1, Math.ceil((z1 + reach - t.origin[1]) / t.spacing));
+    // The points within `reach + 1` of a point of the line (the rest find none: off the line, nearest scans every
+    // point of it, and a ring road's box is the whole map).
+    const within = (rad: number, cell: number) => {
+      const cols = c1 - c0 + 1;
+      const mask = new Uint8Array(cols * (r1 - r0 + 1));
+      const o = cell ? 0.5 : 0;
+      for (const q of g.samples) {
+        const a0 = Math.max(c0, Math.floor((q.x - rad - t.origin[0]) / t.spacing - o));
+        const a1 = Math.min(c1, Math.ceil((q.x + rad - t.origin[0]) / t.spacing - o));
+        const b0 = Math.max(r0, Math.floor((q.z - rad - t.origin[1]) / t.spacing - o));
+        const b1 = Math.min(r1, Math.ceil((q.z + rad - t.origin[1]) / t.spacing - o));
+        for (let r = b0; r <= b1; r++) mask.fill(1, (r - r0) * cols + a0 - c0, (r - r0) * cols + a1 - c0 + 1);
+      }
+      return (c: number, r: number) => mask[(r - r0) * cols + c - c0] === 1;
+    };
+    const lays = within(reach + 1, 0);
     for (let r = r0; r <= r1; r++) {
       for (let c = c0; c <= c1; c++) {
+        if (!lays(c, r)) continue;
         const x = t.origin[0] + c * t.spacing;
         const z = t.origin[1] + r * t.spacing;
         const near = g.nearest(x, z, reach + 1);
@@ -111,8 +128,10 @@ export function layPathsIntoTerrain(t: TerrainData, paths: readonly MapPath[], c
       grounds = slot.terrain.grounds;
     }
     const paint = slot ? slot.value : -1;
+    const paints = within(half + 2, 1);
     for (let r = r0; r < Math.min(r1, t.rows - 1); r++) {
       for (let c = c0; c < Math.min(c1, t.cols - 1); c++) {
+        if (!paints(c, r)) continue;
         const x = t.origin[0] + (c + 0.5) * t.spacing;
         const z = t.origin[1] + (r + 0.5) * t.spacing;
         const near = g.nearest(x, z, half + 2);
@@ -145,6 +164,98 @@ export function withPathsLaid(map: MapDocument, cuts: readonly GroundCut[] = [])
   if (!map.terrain || !map.paths?.some((p) => p.lay && pathDrawn(p))) return map;
   return { ...map, terrain: layPathsIntoTerrain(map.terrain, map.paths, cuts), paths: map.paths.map((p) => (p.lay && pathDrawn(p) ? { ...p, lay: false } : p)) };
 }
+
+/**
+ * The paths laid into ground `next` (layPathsIntoTerrain with `cuts`), from the last laying (`prevFrom` laid to
+ * `prevLaid`, the same paths and the same cuts under them: cutsUnderPaths), when `next` differs from `prevFrom` only away
+ * from every laid path: their heights, paint and plants copied over the old laying. Null when a change is near a path
+ * (or the grid, its grounds or its other fields changed): lay them again. MapMaker uses it after an edit that moved the
+ * ground elsewhere (a structure's Fit pad), where laying every road again took a tenth of the redraw.
+ */
+export function relaidPaths(prevFrom: TerrainData, prevLaid: TerrainData, next: TerrainData, paths: readonly MapPath[]): TerrainData | null {
+  if (next === prevFrom) return prevLaid;
+  // (No path lays: the ground as it is.)
+  if (prevLaid === prevFrom) return paths.some((p) => p.lay && pathDrawn(p) && p.points.length >= 2) ? null : next;
+  for (const k of Object.keys(next) as (keyof TerrainData)[]) {
+    if (k === 'heights' || k === 'materials' || k === 'foliage') continue;
+    const a = next[k];
+    const b = prevFrom[k];
+    if (a !== b && JSON.stringify(a) !== JSON.stringify(b)) return null;
+  }
+  if (Object.keys(prevFrom).length !== Object.keys(next).length) return null;
+  if (next.heights.length !== prevFrom.heights.length || next.materials.length !== prevFrom.materials.length || next.foliage.length !== prevFrom.foliage.length) return null;
+  const sp = next.spacing;
+  // Each laid path's reach round its line (layPathsIntoTerrain): the heights it lays (to its width and shoulders, a
+  // metre on) and the ground it reads (the corners of the cell under each point of its line). A point outside its line's
+  // box is clear at once; inside it, clear when no point of the line is that near.
+  const near: { box: number[]; g: ReturnType<typeof pathGeometry>; m: number }[] = [];
+  for (const p of paths) {
+    if (!p.lay || !pathDrawn(p) || p.points.length < 2) continue;
+    const m = Math.max(p.width / 2 + Math.min(4, Math.max(1, p.width * 0.6)) + 1, sp * Math.SQRT2) + 0.01;
+    const g = pathGeometry(p);
+    let [x0, z0, x1, z1] = [Infinity, Infinity, -Infinity, -Infinity];
+    for (const q of g.samples) {
+      x0 = Math.min(x0, q.x);
+      z0 = Math.min(z0, q.z);
+      x1 = Math.max(x1, q.x);
+      z1 = Math.max(z1, q.z);
+    }
+    near.push({ box: [x0 - m, z0 - m, x1 + m, z1 + m], g, m });
+  }
+  const clear = (x: number, z: number) => !near.some((n) => x >= n.box[0]! && x <= n.box[2]! && z >= n.box[1]! && z <= n.box[3]! && !!n.g.nearest(x, z, n.m));
+  let heights: number[] | null = null;
+  for (let i = 0; i < next.heights.length; i++) {
+    if (next.heights[i] === prevFrom.heights[i]) continue;
+    if (!clear(next.origin[0] + (i % next.cols) * sp, next.origin[1] + Math.floor(i / next.cols) * sp)) return null;
+    (heights ??= prevLaid.heights.slice())[i] = next.heights[i]!;
+  }
+  const w = next.cols - 1;
+  const cells = (a: number[], b: number[], laid: number[]): number[] | null | undefined => {
+    let out: number[] | undefined;
+    for (let i = 0; i < a.length; i++) {
+      if (a[i] === b[i]) continue;
+      if (!clear(next.origin[0] + ((i % w) + 0.5) * sp, next.origin[1] + (Math.floor(i / w) + 0.5) * sp)) return null;
+      (out ??= laid.slice())[i] = a[i]!;
+    }
+    return out;
+  };
+  const materials = cells(next.materials, prevFrom.materials, prevLaid.materials);
+  if (materials === null) return null;
+  const foliage = cells(next.foliage, prevFrom.foliage, prevLaid.foliage);
+  if (foliage === null) return null;
+  return { ...next, grounds: prevLaid.grounds, heights: heights ?? prevLaid.heights, materials: materials ?? prevLaid.materials, foliage: foliage ?? prevLaid.foliage };
+}
+
+/**
+ * The cuts that decide how the paths lie on ground `t` (layPathsIntoTerrain): those a laid path's line passes through
+ * where it runs well under the ground (a tunnel's floor). Laying with these alone comes out the same as with all of
+ * them, so MapMaker lays the paths again only when these change (a basement dug beside or under a road at the surface
+ * doesn't). The deep points are kept per ground and path list.
+ */
+export function cutsUnderPaths(t: TerrainData | null | undefined, paths: readonly MapPath[] | null | undefined, cuts: readonly GroundCut[]): GroundCut[] {
+  if (!t || !cuts.length || !paths?.length) return [];
+  let byPaths = deepPoints.get(t);
+  if (!byPaths) deepPoints.set(t, (byPaths = new WeakMap()));
+  let deep = byPaths.get(paths);
+  if (!deep) {
+    deep = [];
+    for (const p of paths) {
+      if (!p.lay || !pathDrawn(p) || p.points.length < 2) continue;
+      for (const q of pathGeometry(p).samples) if ((terrainHeightAt(t, q.x, q.z) ?? q.y) - q.y > 2) deep.push(q.x, q.y + 0.5, q.z);
+    }
+    byPaths.set(paths, deep);
+  }
+  const out: GroundCut[] = [];
+  for (const c of cuts) {
+    for (let i = 0; i < deep.length; i += 3)
+      if (groundCutAt([c], deep[i]!, deep[i + 1]!, deep[i + 2]!)) {
+        out.push(c);
+        break;
+      }
+  }
+  return out;
+}
+const deepPoints = new WeakMap<TerrainData, WeakMap<readonly MapPath[], number[]>>();
 
 /**
  * The ground the laid roads cover (x/z, each one's centre line plus half its

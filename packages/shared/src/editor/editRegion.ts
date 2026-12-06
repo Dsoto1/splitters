@@ -8,6 +8,7 @@
 
 import { worldBoxBounds, type WorldBox } from '../map/geometry.ts';
 import type { MapDocument } from '../map/schema.ts';
+import type { TerrainData } from '../map/terrain.ts';
 
 /** A rectangle on the ground: min x, min z, max x, max z (m). */
 export type EditRect = readonly [number, number, number, number];
@@ -71,4 +72,29 @@ export function inEditRegion(region: readonly EditRect[] | null, x: number, z: n
   if (!region) return true;
   for (const r of region) if (x >= r[0] && x <= r[2] && z >= r[1] && z <= r[3]) return true;
   return false;
+}
+
+/**
+ * Where the heights of ground `b` differ from `a`'s: each run of changed vertices along a row, a cell and `reach` (m)
+ * wider all round (what stands on the ground reads it round itself: a prop under its footprint). Null when they can't
+ * be compared (no ground before, another grid).
+ */
+export function groundRegion(a: TerrainData | null, b: TerrainData | null, reach = 0): EditRect[] | null {
+  if (!a || !b || a.cols !== b.cols || a.rows !== b.rows || a.spacing !== b.spacing || a.baseY !== b.baseY || a.origin[0] !== b.origin[0] || a.origin[1] !== b.origin[1]) return null;
+  const out: EditRect[] = [];
+  const s = b.spacing;
+  for (let r = 0; r < b.rows; r++) {
+    let from = -1;
+    for (let c = 0; c <= b.cols; c++) {
+      const i = r * b.cols + c;
+      const changed = c < b.cols && a.heights[i] !== b.heights[i];
+      if (changed && from < 0) from = c;
+      if (!changed && from >= 0) {
+        const z = b.origin[1] + r * s;
+        out.push([b.origin[0] + (from - 1) * s - reach, z - s - reach, b.origin[0] + c * s + reach, z + s + reach]);
+        from = -1;
+      }
+    }
+  }
+  return out;
 }

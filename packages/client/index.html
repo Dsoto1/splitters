@@ -260,6 +260,12 @@
           <button id="ed-paths-btn" class="tab" data-ws="paths" title="Paths: roads, streets and trails, the track for NPC traffic, AI routes and drop routes">Paths</button>
           <button id="ed-testmode-btn" class="tab" data-ws="test" title="Test: play the map, play from here, the bot test and the plan view">Test</button>
         </div>
+        <div id="ed-design-bar" class="ed-design-bar" role="group" aria-label="Structure Designer">
+          <button id="ed-design-back" type="button" title="Back to the map (asks first if there are unsaved changes; the map's copies change only on Save)">◀ <span class="wide">Back to map</span><span class="narrow">Map</span></button>
+          <span class="ed-design-title"><span class="wide">Structure Designer · </span><b id="ed-design-name">New structure</b> <small id="ed-design-rev"></small></span>
+          <button id="ed-design-save" type="button" class="primary" title="Save the structure (Ctrl+S): every copy on the map updates; the first Save names it">Save</button>
+          <button id="ed-design-test" type="button" title="Test structure: play it alone on its ground, starting at its first outer door">▶ <span class="wide">Test structure</span></button>
+        </div>
         <div class="spacer"></div>
         <button id="ed-view-btn" type="button" title="View: grid, full grid, overlaps, the plan view and the map layers (MapMaker only, not saved)"><span>View</span> <span aria-hidden="true">▾</span></button>
         <select id="ed-snap" title="Snap for spawns, items, objects and props (hold Ctrl while placing for none)"><option value="fine">Snap 25 cm</option><option value="normal" selected>Snap 50 cm</option><option value="coarse">Snap 1 m</option><option value="off">Snap off</option></select>

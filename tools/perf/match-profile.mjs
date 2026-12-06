@@ -75,8 +75,12 @@ async function split(page, seconds) {
     p.keep = 0;
     p.use('profile', true);
     p.reset();
+    const splats = window.__cs.view.splats?.stats;
+    const s0 = splats ? { ...splats } : null;
     await new Promise((r) => setTimeout(r, s * 1000));
     const f = p.frames.slice();
+    // Splats built over the measure (game/splatDecals.ts stats): how many, and their build time (effects, JS).
+    const built = s0 ? { built: splats.built - s0.built, skipped: splats.skipped - s0.skipped, ms: splats.ms - s0.ms, maxMs: splats.maxMs, lying: window.__cs.view.splats.count } : null;
     p.use('profile', false);
     const avg = (get) => f.reduce((a, x) => a + get(x), 0) / Math.max(1, f.length);
     const sys = ['avatars', 'anim', 'skin', 'fx', 'ragdoll', 'flames', 'hud', 'shadow', 'post', 'cull'];
@@ -93,6 +97,7 @@ async function split(page, seconds) {
       sys: Object.fromEntries(sys.map((k, i) => [k, avg((x) => x.sys[i])])),
       n: Object.fromEntries(counts.map((k, i) => [k, avg((x) => x.n[i])])),
       characters: window.__cs.view.avatars?.size ?? null,
+      splats: built,
     };
   }, seconds);
 }

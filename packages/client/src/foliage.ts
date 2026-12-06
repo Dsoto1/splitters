@@ -6,7 +6,7 @@ import type { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import type { BaseTexture } from '@babylonjs/core/Materials/Textures/baseTexture';
 import '@babylonjs/core/Meshes/thinInstanceMesh';
-import { cellKind, groundCutAt, terrainCuts, boxBounds, cellFoliage, envModelFile, getProp, plantShare, terrainHeightAt, type TerrainData, type TerrainMaterial, type WorldBox } from '@tiletrigger/shared';
+import { cellKind, groundCutAt, terrainCuts, boxBounds, type GroundCut, cellFoliage, envModelFile, getProp, plantShare, terrainHeightAt, type TerrainData, type TerrainMaterial, type WorldBox } from '@tiletrigger/shared';
 import type { ModelLibrary } from './content/models.ts';
 import { loadGraphicsQuality } from './game/graphicsSettings.ts';
 import { envMaterialsFor } from './environment/envMaterials.ts';
@@ -130,6 +130,8 @@ export class FoliageVisuals {
   private bases: Mesh[] = [];
   private materials: StandardMaterial[] = [];
   private build = 0;
+  /** What the last growth was placed from (the next places only the chunks that changed). */
+  private placed: Placing | null = null;
   private readonly detail = DETAIL[loadGraphicsQuality()] ?? DETAIL.high!;
   /** Where the camera was at the last update (chunks are only looked at again after it moves a metre). */
   private lastX = Infinity;
@@ -144,8 +146,17 @@ export class FoliageVisuals {
   async grow(t: TerrainData | null, boxes: readonly WorldBox[], seed: string, water: readonly FoliageWater[] = []): Promise<void> {
     const build = ++this.build;
     this.clear();
-    if (!t) return;
-    const placements = place(t, boxes, seed, water);
+    if (!t) {
+      this.placed = null;
+      return;
+    }
+    // After an edit only the chunks whose ground, floors or ground cuts changed are placed again (a structure's Save
+    // reshapes the ground round its copies: on St. Jasper's placing the whole map again was half the edit).
+    const prev = this.placed;
+    const dirty = prev ? changedChunks(prev, t, boxes, seed, water) : null;
+    const marks = new Map<number, number>();
+    const placements = place(t, boxes, seed, water, dirty && prev ? { dirty, prev: prev.out, marks: prev.marks } : undefined, marks);
+    this.placed = { t, boxes, seed, water: waterKey(water), cuts: terrainCuts(t), out: placements, marks };
     if (!placements.size) return;
     const geometry = new Map<string, Mesh[]>();
     await Promise.all(
@@ -348,10 +359,26 @@ export class FoliageVisuals {
 }
 
 /** Every plant's model and matrix, grouped by `kind:chunkX:chunkZ`. Deterministic for a given terrain and seed. */
-export function place(t: TerrainData, boxes: readonly WorldBox[], seed: string, water: readonly FoliageWater[] = []): Map<string, Map<string, number[]>> {
+export function place(
+  t: TerrainData,
+  boxes: readonly WorldBox[],
+  seed: string,
+  water: readonly FoliageWater[] = [],
+  reuse?: { dirty: ReadonlySet<string>; prev: ReadonlyMap<string, ReadonlyMap<string, number[]>>; marks?: ReadonlyMap<number, number> },
+  marksOut?: Map<number, number>,
+): Map<string, Map<string, number[]>> {
   const out = new Map<string, Map<string, number[]>>();
-  const rand = seeded(seed);
-  const covered = coverage(boxes);
+  const random = stream(seed);
+  const rand = () => random.next();
+  // Placing again (`reuse`): only the floors near a changed chunk can keep a plant out of one.
+  const near = (b: WorldBox) => {
+    if (b.kind === 'barrier') return false;
+    const bb = boxBounds(b);
+    for (let cx = Math.floor((bb.min[0] - 0.3) / CHUNK); cx <= Math.floor((bb.max[0] + 0.3) / CHUNK); cx++)
+      for (let cz = Math.floor((bb.min[2] - 0.3) / CHUNK); cz <= Math.floor((bb.max[2] + 0.3) / CHUNK); cz++) if (reuse!.dirty.has(`${cx}:${cz}`)) return true;
+    return false;
+  };
+  const covered = coverage(reuse ? boxes.filter(near) : boxes);
   const cuts = terrainCuts(t);
   const w = t.cols - 1;
   const m = new Matrix();
@@ -368,9 +395,33 @@ export function place(t: TerrainData, boxes: readonly WorldBox[], seed: string, 
   // as many plants to the square metre as a 2.5 m grid (terrain.ts plantShare; coarser grids grow as they always have).
   const share = plantShare(t.spacing);
   for (let i = 0; i < t.materials.length; i++) {
-    const level = cellFoliage(t, i);
     const c = i % w;
     const r = Math.floor(i / w);
+    // A run of cells in one chunk column starts here (its plants land in that chunk or the next): the stream as it
+    // starts is kept (`marksOut`); placing again, a run whose chunks didn't change is skipped to the next run's start
+    // (its plants come from `reuse.prev`).
+    const x0 = t.origin[0] + c * t.spacing;
+    const k = Math.floor(x0 / CHUNK);
+    if (c === 0 || k !== Math.floor((x0 - t.spacing) / CHUNK)) {
+      if (marksOut) marksOut.set(i, random.h);
+      if (reuse?.marks) {
+        let end = i + 1;
+        while (end % w !== 0 && Math.floor((t.origin[0] + (end % w) * t.spacing) / CHUNK) === k) end++;
+        const next = reuse.marks.get(end === t.materials.length ? -1 : end);
+        if (next !== undefined) {
+          const z0 = t.origin[1] + r * t.spacing;
+          const kx1 = Math.floor((t.origin[0] + (end - i + c) * t.spacing) / CHUNK);
+          let any = false;
+          for (let cz = Math.floor(z0 / CHUNK); cz <= Math.floor((z0 + t.spacing) / CHUNK) && !any; cz++) for (let cx = k; cx <= kx1 && !any; cx++) any = reuse.dirty.has(`${cx}:${cz}`);
+          if (!any) {
+            random.h = next;
+            i = end - 1;
+            continue;
+          }
+        }
+      }
+    }
+    const level = cellFoliage(t, i);
     // Shallow water grows eelgrass, unless the map painted this cell bare.
     let wet: Partial<Record<Kind, number>> | null = null;
     if (water.length && (level || !t.foliage.length)) {
@@ -391,12 +442,15 @@ export function place(t: TerrainData, boxes: readonly WorldBox[], seed: string, 
       while (n-- > 0) {
         const x = t.origin[0] + (c + rand()) * t.spacing;
         const z = t.origin[1] + (r + rand()) * t.spacing;
-        const y = terrainHeightAt(t, x, z);
         const models: readonly string[] = kind === 'pebbles' && material === 'sand' ? SAND_PEBBLES : KINDS[kind];
         const model = models[Math.floor(rand() * models.length)]!;
         const yaw = rand() * Math.PI * 2;
         // Kept low (ankle to shin height; bushes to the waist) so plants never hide a player.
         const size = grassy ? 0.8 + rand() * 0.55 : kind === 'bush' ? 0.5 + rand() * 0.3 : kind === 'reed' ? 0.85 + rand() * 0.45 : kind === 'flower' ? 0.8 + rand() * 0.35 : kind === 'shrub' ? 0.75 + rand() * 0.35 : 0.6 + rand() * 0.3;
+        // (Every random number is drawn before a plant is kept or skipped, so a chunk not placed again here keeps the
+        // plants it had: the same stream, whatever the ground or the floors elsewhere.)
+        if (reuse && !reuse.dirty.has(`${Math.floor(x / CHUNK)}:${Math.floor(z / CHUNK)}`)) continue;
+        const y = terrainHeightAt(t, x, z);
         // (Nor where a buried tunnel cut the ground away: its apron, its passage. Shared map/groundBore.ts.)
         if (y === null || covered(x, y, z) || (cuts.length && groundCutAt(cuts, x, y, z, 0.25))) continue;
         // Steep slopes (cliff faces) stay bare.
@@ -415,7 +469,87 @@ export function place(t: TerrainData, boxes: readonly WorldBox[], seed: string, 
       }
     }
   }
+  if (marksOut) marksOut.set(-1, random.h);
+  if (reuse)
+    for (const [key, byModel] of reuse.prev) {
+      const [, cx, cz] = key.split(':');
+      if (!reuse.dirty.has(`${cx}:${cz}`)) out.set(key, byModel as Map<string, number[]>);
+    }
   return out;
+}
+
+/** What a growth was placed from: `changedChunks` compares the next one with it. */
+export interface Placing {
+  t: TerrainData;
+  boxes: readonly WorldBox[];
+  seed: string;
+  /** The water areas (a cell's depth decides how many plants it draws: where it changes, everything is placed again). */
+  water: string;
+  cuts: readonly GroundCut[];
+  out: Map<string, Map<string, number[]>>;
+  /** The random stream as each run of cells in one chunk column started (by its first cell; -1: after the last): a run with nothing changed is skipped. */
+  marks?: ReadonlyMap<number, number>;
+}
+
+/**
+ * The 32 m chunks (`cx:cz`) whose plants can come out differently on `t` with `boxes` than they did for `prev`: where
+ * a height changed (with the cell round it and the slope test's half metre), a floor, wall or block came or went, or a
+ * ground cut changed. Null when everything must be placed again: another seed or grid, other paint or plant cover,
+ * other water, or a height changed under water (a cell's depth decides how many random numbers it draws, so the
+ * plants everywhere after it would change).
+ */
+export function changedChunks(prev: Placing, t: TerrainData, boxes: readonly WorldBox[], seed: string, water: readonly FoliageWater[]): Set<string> | null {
+  if (seed !== prev.seed || waterKey(water) !== prev.water) return null;
+  const a = prev.t;
+  if (a.cols !== t.cols || a.rows !== t.rows || a.spacing !== t.spacing || a.baseY !== t.baseY || a.origin[0] !== t.origin[0] || a.origin[1] !== t.origin[1]) return null;
+  if (a.groundTheme !== t.groundTheme || !sameList(a.grounds ?? [], t.grounds ?? []) || !sameList(a.materials, t.materials) || !sameList(a.foliage, t.foliage)) return null;
+  const dirty = new Set<string>();
+  const mark = (x0: number, z0: number, x1: number, z1: number) => {
+    for (let cx = Math.floor(x0 / CHUNK); cx <= Math.floor(x1 / CHUNK); cx++) for (let cz = Math.floor(z0 / CHUNK); cz <= Math.floor(z1 / CHUNK); cz++) dirty.add(`${cx}:${cz}`);
+  };
+  // A plant reads the heights round it, and half a metre on for its slope.
+  const s = t.spacing;
+  if (a.heights !== t.heights)
+    for (let i = 0; i < t.heights.length; i++) {
+      if (a.heights[i] === t.heights[i]) continue;
+      const x = t.origin[0] + (i % t.cols) * s;
+      const z = t.origin[1] + Math.floor(i / t.cols) * s;
+      for (const w of water) if (x + s > w.min.x && x - s < w.max.x && z + s > w.min.z && z - s < w.max.z) return null;
+      mark(x - s - 0.5, z - s - 0.5, x + s, z + s);
+    }
+  // Floors, walls and blocks keep plants 0.3 m off (coverage); the same box objects are the same boxes.
+  const markBox = (b: WorldBox) => {
+    if (b.kind === 'barrier') return;
+    const bb = boxBounds(b);
+    mark(bb.min[0] - 0.31, bb.min[2] - 0.31, bb.max[0] + 0.31, bb.max[2] + 0.31);
+  };
+  if (prev.boxes !== boxes) {
+    const before = new Set(prev.boxes);
+    const now = new Set(boxes);
+    for (const b of boxes) if (!before.has(b)) markBox(b);
+    for (const b of prev.boxes) if (!now.has(b)) markBox(b);
+  }
+  // Ground cuts (buried tunnels, basements) leave plants out where they cut.
+  const cuts = terrainCuts(t);
+  if (cuts !== prev.cuts) {
+    const key = (c: GroundCut) => `${c.min.join(',')}|${c.max.join(',')}`;
+    const before = new Set(prev.cuts.map(key));
+    const now = new Set(cuts.map(key));
+    for (const c of cuts) if (!before.has(key(c))) mark(c.min[0] - 0.26, c.min[2] - 0.26, c.max[0] + 0.26, c.max[2] + 0.26);
+    for (const c of prev.cuts) if (!now.has(key(c))) mark(c.min[0] - 0.26, c.min[2] - 0.26, c.max[0] + 0.26, c.max[2] + 0.26);
+  }
+  return dirty;
+}
+
+function waterKey(water: readonly FoliageWater[]): string {
+  return water.map((w) => `${w.min.x},${w.min.y},${w.min.z},${w.max.x},${w.max.y},${w.max.z}`).join(';');
+}
+
+function sameList<T>(a: readonly T[], b: readonly T[]): boolean {
+  if (a === b) return true;
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+  return true;
 }
 
 /** A chunk's plant matrices in a seeded random order, so drawing only the first n thins them evenly. */
@@ -459,12 +593,23 @@ function coverage(boxes: readonly WorldBox[]): (x: number, y: number, z: number)
 }
 
 function seeded(text: string): () => number {
+  const s = stream(text);
+  return () => s.next();
+}
+
+/** A seeded random stream whose state can be read and set (place() keeps it where each run of cells starts, to skip runs). */
+function stream(text: string): { h: number; next(): number } {
   let h = 2166136261;
   for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
-  return () => {
-    h = Math.imul(h ^ (h >>> 15), 2246822507);
-    h = Math.imul(h ^ (h >>> 13), 3266489909);
-    h ^= h >>> 16;
-    return (h >>> 0) / 4294967296;
+  return {
+    h,
+    next() {
+      let v = this.h;
+      v = Math.imul(v ^ (v >>> 15), 2246822507);
+      v = Math.imul(v ^ (v >>> 13), 3266489909);
+      v ^= v >>> 16;
+      this.h = v;
+      return (v >>> 0) / 4294967296;
+    },
   };
 }

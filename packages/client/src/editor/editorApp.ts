@@ -48,6 +48,7 @@ import {
   type Transform,
   withGroupsTidied,
   withStructuresReseated,
+  withDesignJoined,
   withStructureGround,
   withPathsLaid,
   mapGroundBores,
@@ -74,13 +75,14 @@ import { ModelThumbnails } from '../frontend/modelThumbs.ts';
 import { testMode } from '../testMode.ts';
 import { BotHintTool } from './botHintTool.ts';
 import { BudgetBar } from './budgetBar.ts';
-import { $, escapeHtml, isTyping } from './editorDom.ts';
+import { $, escapeHtml, isTyping, parkEditor, unparkEditor } from './editorDom.ts';
 import { rememberShowAll } from './showAllSetting.ts';
 import { EditorInput } from './editorInput.ts';
 import { fitTopBar, FLY_SPEED, PLACING, STARTER_TERRAIN, starterMap, toolKey, type BuildToolState, type Hit, type Tool } from './editorParts.ts';
 import { BuildTool } from './buildTool.ts';
 import { EditorView, type PieceOutline } from './editorView.ts';
 import { StructureOutlines } from './structureOutlines.ts';
+import { StructureDesigner } from './structureDesigner.ts';
 import { EntityInspector } from './entityInspector.ts';
 import { EnvTools } from './envTools.ts';
 import { Hover } from './hover.ts';
@@ -126,6 +128,9 @@ import { ViewMenu } from './viewMenu.ts';
 import { EditorTour } from './tour.ts';
 import type { PrebuiltNav } from '@tiletrigger/shared/match';
 import { perfOn } from '../game/perfSwitches.ts';
+
+/** A level's name as the map counts it (renderLevels names the levels of a structure edited in place from its datum). */
+const baseLevelName = levelName;
 
 export interface TestRequest {
   map: MapDocument;
@@ -202,7 +207,10 @@ export class EditorApp {
   // ---------------------------------------------------------------- the editor's state
 
   readonly view: EditorView;
-  readonly history: EditHistory;
+  /** The edit history: the map's, or the Structure Designer's own while it is open (structureDesigner.ts). */
+  history: EditHistory;
+  /** The Structure Designer (MapMaker step 1.5 part B1): a mode with its own scratch map and history. */
+  readonly designer: StructureDesigner;
   tool: Tool = { kind: 'select' };
   rotation: Rotation = 0;
   /** The shipped set pieces and role packs. MapMaker's document keeps placements; it draws them expanded (viewDoc). */
@@ -487,6 +495,7 @@ export class EditorApp {
       this.setSelection({ tiles: [], entities: ids });
       this.toast(`Selected ${ids.length} counted as ${row.label.toLowerCase()} (${row.what})`);
     }, $('ed-target'));
+    this.designer = new StructureDesigner(this);
     this.tour = new EditorTour(this);
     this.keyOverlay.onTour = () => this.tour.start();
     this.logic = new LogicPanel({
@@ -605,6 +614,7 @@ export class EditorApp {
 
   show(): void {
     this.active = true;
+    unparkEditor();
     $('editor').hidden = false;
     this.refresh(true);
     // A navigation check stopped (or held) while a Test ran.
@@ -624,12 +634,14 @@ export class EditorApp {
   /** Signed in as an owner of the game (ownerPublish.ts): official maps open as they are, and Publish shows. */
   owner = false;
 
-  hide(): void {
+  /** `park`: a Test starts, and the page leaves the document until MapMaker shows again (editorDom.ts parkEditor). */
+  hide(park = false): void {
     this.active = false;
     this.keys.clear();
     this.input.drag = null;
     this.looking = null;
     $('editor').hidden = true;
+    if (park) parkEditor($('editor'));
   }
 
   // ---------------------------------------------------------------- frame
@@ -654,6 +666,7 @@ export class EditorApp {
     this.notes.frame();
     this.hints.frame();
     this.structOutlines.frame();
+    this.designer.frame();
     this.plan.update();
     this.minimap.frame();
     this.tileView.frame();
@@ -705,7 +718,8 @@ export class EditorApp {
       this.paths.renderPane($('ed-paths'));
       this.env.refresh();
       this.env.updateStatus();
-      if (!force) this.saving.scheduleAutosave();
+      // (The designer's scratch map is never kept as a draft: its Save writes the map, kept on Back to map.)
+      if (!force && !this.designer.on) this.saving.scheduleAutosave();
     }
   }
 
@@ -729,7 +743,9 @@ export class EditorApp {
       // plays it, so a floor an edit moves or deletes gives the ground under it back.
       // Groups stay tidy: members an edit removes leave their group in the same undo step (groups.ts).
       // Snap copies follow the terrain (and their own moves and turns): re-seated in the same undo step (shared editor/structures.ts).
-      this.history.execute(label, withGroupsTidied(this.doc, withStructuresReseated(this.doc, cmd, this.placeLib)));
+      // In the Structure Designer everything built is one structure: a part drawn apart joins it (structureDesign.ts).
+      const c = withStructuresReseated(this.doc, cmd, this.placeLib);
+      this.history.execute(label, withGroupsTidied(this.doc, this.designer.on ? withDesignJoined(this.doc, c, this.placeLib) : c));
       return true;
     } catch (e) {
       this.toast(`Can't ${label.toLowerCase()}: ${(e as Error).message}`, true);
@@ -853,10 +869,20 @@ export class EditorApp {
     if (!id || !p || !def) {
       if (this.inPlace) this.toast('Done editing in place');
       this.inPlace = null;
+      this.view.seeThrough = null;
+      this.view.seeThroughKey = '';
+      this.levelsShown = '';
+      this.refresh(true);
       this.inspector.renderInspector();
       return;
     }
     this.inPlace = id;
+    // The other copies and buildings drawn half see-through (section 5); the level strip is the structure's.
+    const mine = `sp_${id}_`;
+    this.view.seeThrough = (b) => !b.sourceId.startsWith(mine);
+    this.view.seeThroughKey = id;
+    this.levelsShown = '';
+    this.refresh(true);
     const n = (this.doc.setPieces ?? []).filter((q) => q.piece === p.piece).length;
     this.setSelection({ tiles: [], entities: [], setPieces: [id] });
     this.setLevel(p.z, true);
@@ -1055,18 +1081,24 @@ export class EditorApp {
   }
 
   /** What the level strip last showed (renderLevels). */
-  private levelsShown = '';
+  levelsShown = '';
 
   /** The level strip: every level in use plus the ones either side of the current one, top first. */
   private renderLevels(): void {
-    const counts = this.levelContents();
-    this.drawOtherGrids(counts);
-    const used = [...counts.keys(), this.level - 1, this.level, this.level + 1, 0];
+    const all = this.levelContents();
+    // Editing a structure in place: the structure's levels only, named from its datum (its Ground wherever it stands).
+    const copy = this.inPlace ? this.placementOf(this.inPlace) : undefined;
+    const copyDef = copy && this.pieceDef(copy.piece);
+    const own = copy && copyDef ? new Set(setPieceFootprint(copy, copyDef).map((c) => c[2])) : null;
+    const counts = own ? new Map([...all].filter(([l]) => own.has(l))) : all;
+    const levelName = (l: number) => baseLevelName(copy ? l - copy.z : l);
+    this.drawOtherGrids(all);
+    const used = [...counts.keys(), this.level - 1, this.level, this.level + 1, copy ? copy.z : 0];
     const hi = Math.min(16, Math.max(...used));
     const lo = Math.max(-16, Math.min(...used));
     // Made again only when what it shows changed (fix 6 of docs/PERF_MAPMAKER_TRACE_2026-11-15.md: every edit made
     // the strip again, 4.2 ms of the owner's 46 ms edit; most edits change no level's count).
-    const shows = `${hi}:${lo}:${this.level}:${this.doc.classicStructure.levelHeight}:${[...counts].sort((a, b) => a[0] - b[0]).join(';')}`;
+    const shows = `${this.inPlace ?? ''}:${hi}:${lo}:${this.level}:${this.doc.classicStructure.levelHeight}:${[...counts].sort((a, b) => a[0] - b[0]).join(';')}`;
     if (perfOn('editlight') && shows === this.levelsShown) return;
     this.levelsShown = shows;
     const list = $('ed-level-list');

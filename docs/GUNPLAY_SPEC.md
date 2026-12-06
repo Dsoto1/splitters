@@ -2218,6 +2218,19 @@ is about 0.02 rad, so the two holes landed centimetres apart; a first shot (0.00
   refs: `ImpactVisuals.removeHole`/`moveHole`. E2E `ownholes`: inputs held back 120 ms, the revolver fanned at a wall,
   then a pistol and a shotgun.
 
+### Implementation note: the ready tick, the same on both sides (2026-12-06)
+
+Fix batch 2026-12-05g found the prediction and the match a tick or more apart on when the gun is ready after a reload
+or a switch (the SMG after a reload fired two inputs late in the match's eyes), so the match fired on another input or
+not at all. The cause was reconciling: the host's reload (`rl`, `rd`) was only moved on by the count of inputs it
+hadn't seen, so a reload that ended within them never chambered (an empty reload then started a fresh chamber), a
+reload they started was dropped, and the rounds they spent came back to the magazine. Now each predicted input logs
+what it did to the gun in hand, in the host's order (`LocalPlayer.gunLog`: a switch, a reload step, a reload started
+or stopped, rounds spent, a magazine fed or filled), and reconciling replays those ops on the host's reload and
+magazines (`replayGun`), the same functions the match runs (`beginReload`, `stepReload`). The raise timer was already
+replayed. Pairs keep their own (`reconcilePair`). Test: `packages/client/test/readyTick.test.ts` (SMG, rifle, pistol,
+shotgun, revolver at 0, 1, 3 and 6 ticks of lag, through a reload and a switch: the same inputs fire on both sides).
+
 ### Lag Compensation
 
 Use bounded historical state / rewind for appropriate weapon classes so a player does not need to aim at where an opponent will be **because of network latency in addition to projectile travel**.

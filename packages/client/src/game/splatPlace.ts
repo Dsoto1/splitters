@@ -166,3 +166,39 @@ export function overCap(list: readonly { pinned: boolean; going: boolean }[], ca
   }
   return out;
 }
+
+/**
+ * Which optional splats (a hit's splash, a spray's specks) are built, whatever the frame rate (fix batch 2026-12-05h:
+ * St. Jasper's at 57 players went from ~38 to ~26 fps once splats became wrapped decals, effects 5.9 ms a frame). A
+ * decal costs a millisecond or more to build, and the old rule (three a frame) let a fast frame rate build ninety a
+ * second in a big fight. Now: a bucket of `perSecond` refilled with time (at most `burst` at once), no more once this
+ * frame's splat building took `frameMs`, and none farther than `reach` (m) from the camera (a speck there is a pixel
+ * or two). A kill's pool is not optional and always lands; it still counts toward the frame's time.
+ */
+export class SplatBudget {
+  private tokens: number;
+  private frameMs = 0;
+  constructor(readonly o: { perSecond: number; burst: number; frameMs: number; reach: number } = SPLAT_BUDGET) {
+    this.tokens = o.burst;
+  }
+
+  /** A new frame, `dt` seconds after the last. */
+  frame(dt: number): void {
+    this.tokens = Math.min(this.o.burst, this.tokens + Math.max(0, dt) * this.o.perSecond);
+    this.frameMs = 0;
+  }
+
+  /** Whether an optional splat `dist` metres from the camera may be built now. */
+  allows(dist: number): boolean {
+    return this.tokens >= 1 && this.frameMs < this.o.frameMs && dist <= this.o.reach;
+  }
+
+  /** A splat was built, taking `ms` (`optional`: it spends a token). */
+  spent(ms: number, optional: boolean): void {
+    this.frameMs += ms;
+    if (optional) this.tokens -= 1;
+  }
+}
+
+/** The optional splats' budget (SplatBudget): 8 a second, 3 at once, 1.5 ms of building a frame, 30 m from the camera. */
+export const SPLAT_BUDGET = { perSecond: 8, burst: 3, frameMs: 1.5, reach: 30 };

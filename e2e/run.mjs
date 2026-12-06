@@ -485,6 +485,8 @@ async function editorFlow(browser) {
   await page.waitForFunction(() => window.__cs?.local && window.__testStartMs, null, { timeout: T(20000) });
   const ms = await page.evaluate(() => window.__testStartMs);
   check(ms < 3000, `TEST starts within the 3 s budget (${ms.toFixed(0)} ms)`);
+  // MapMaker's page leaves the document while the Test plays (editorDom.ts parkEditor), and comes back with it.
+  check(await page.evaluate(() => document.getElementById('editor').hidden && !document.getElementById('editor').childElementCount && document.getElementsByTagName('*').length < 5000), 'MapMaker\'s page is out of the document while TEST plays');
   // In play, the random pickup holds a sniper of the match's roll, and that is what's drawn.
   const rolled = randomPickup ? await sim(page, (m, _me, id) => m.pickups.find((p) => p.id === id)?.item.id, randomPickup.id).catch(() => null) : null;
   const shown = rolled ? await page.waitForFunction((r) => window.__cs.view.pickupItem(r[0]) === r[1], [randomPickup.id, rolled], { timeout: T(10000) }).then(() => true, () => false) : false;
@@ -494,6 +496,7 @@ async function editorFlow(browser) {
   // menu, and F5 goes back.
   await escapeTest(page);
   check(await page.evaluate(() => window.__editor.history.canUndo), 'returns to the editor with history intact');
+  check(await page.evaluate(() => { const e = document.getElementById('editor'); return !!e && !e.hidden && !!document.getElementById('ed-test'); }), 'MapMaker\'s page is back in the document after TEST');
   // A navigation check still running when Test starts is stopped (it built a navmesh beside the Test's own: trace fix
   // 2, docs/PERF_MAPMAKER_TRACE_2026-11-15.md), and runs again back in MapMaker. Test is pressed the moment the check
   // goes to its worker (a worker can't answer within that task, so the check is caught running).
@@ -2138,7 +2141,8 @@ async function editorTourChecks(browser) {
   await shot('tour-6-test');
   await page.click('#ed-test');
   const started = await page.waitForFunction(() => window.__cs?.local && window.__testStartMs, null, { timeout: T(30000) }).then(() => true, () => false);
-  check(started && (await tour()).stored === 'done', `PLAY TEST starts the match; the tour is remembered as done (${started})`);
+  // (While the Test plays MapMaker's page is out of the document: editorDom.ts parkEditor; the stored state is read.)
+  check(started && (await page.evaluate(() => localStorage.getItem('tiletrigger.editor.tour'))) === 'done', `PLAY TEST starts the match; the tour is remembered as done (${started})`);
   // Esc in a Test already in play opens the pause menu; F5 goes back then.
   await escapeTest(page);
   await frames(page, 2);
@@ -3890,7 +3894,11 @@ async function editorbuildFlow(browser) {
  * ground Fits, Cuts or is Left (the issue and its fixes); Bake into the ground; a terrain edit re-seats it; the ground
  * as glass on its basement's level; two more linked copies placed from My structures (one turned with R, one Snap ·
  * lowest; Free's height card and PgUp); the copies outlined and tagged; Edit in place changes every copy (their
- * outlines lit, easing out); a Room drawn next to a copy stays its own building. Pictures with E2E_SHOTS
+ * outlines lit, easing out); a Room drawn next to a copy stays its own building. Part B1, the Structure Designer:
+ * + New structure (Ctrl+K) on its own ground, rooms joined, a door, a stair and its landing, Level 1, a basement (its
+ * issue, its stair, the ground see-through), props, its own undo, Save (the name), Back to map, My structures' picture,
+ * Open in designer on a copy (it grows west; Back asks first), Save updates all three copies (none jumps, one undo
+ * step), edit in place with the others see-through, the outliner's groups. Pictures with E2E_SHOTS
  * (`editorstructure-*`).
  */
 async function editorstructureFlow(browser) {
@@ -3901,8 +3909,10 @@ async function editorstructureFlow(browser) {
   const errors = [];
   page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
   const settle = () => frames(page, 3);
-  const look = (from, to) =>
-    page.evaluate(
+  // (Then frames drawn: the view projects points (`at`) with the matrices of the last frame drawn, so on a slow runner a
+  // point projected straight after the move came out where it was under the old camera, and a drag went astray.)
+  const look = async (from, to) => {
+    await page.evaluate(
       ([f, t]) => {
         const v = window.__editor.view;
         v.camera.position.set(f[0], f[1], f[2]);
@@ -3912,6 +3922,8 @@ async function editorstructureFlow(browser) {
       },
       [from, to],
     );
+    await settle();
+  };
   // (The pointer off the view first unless `keep`: no hover outline or ghost in the picture.)
   const shot = async (name, keep = false) => {
     if (!shots) return;
@@ -3933,7 +3945,13 @@ async function editorstructureFlow(browser) {
     const ed = window.__editor;
     if (ed.doc.classicStructure.tiles.length) ed.history.execute('Clear', { kind: 'removeTiles', tiles: ed.doc.classicStructure.tiles });
   });
-  const at = (x, y, z) => page.evaluate(([x, y, z]) => window.__editor.view.project({ x, y, z }), [x, y, z]);
+  // (The scene's matrices brought up to date with the camera first, whatever frame was drawn last.)
+  const at = (x, y, z) =>
+    page.evaluate(([x, y, z]) => {
+      const v = window.__editor.view;
+      v.scene?.updateTransformMatrix?.(true);
+      return v.project({ x, y, z });
+    }, [x, y, z]);
   const tool = (part, extra = {}) => page.evaluate(([part, extra]) => window.__editor.setTool({ kind: 'build', part, style: 'door', stair: 'straight', ...extra }), [part, extra]);
   const rev = () => page.evaluate(() => window.__editor.history.revision);
   const changed = (r) => page.waitForFunction((r) => window.__editor.history.revision !== r, r, { timeout: T(5000) }).then(() => true, () => false);
@@ -3944,21 +3962,40 @@ async function editorstructureFlow(browser) {
       return (ed.doc.setPieces ?? []).map((p) => ({ id: p.id, piece: p.piece, x: p.x, y: p.y, z: p.z, lift: p.lift ?? 0, datum: p.z * 4 + (p.lift ?? 0), rotation: p.rotation, seat: p.seat ?? null, ground: p.ground ?? null }));
     });
   const def = (id) => page.evaluate((id) => JSON.parse(JSON.stringify(window.__editor.doc.setPieceDefs?.find((d) => d.id === id) ?? null)), id);
+  // The pointer moved to a point (world, and its screen position `q`), and held until MapMaker's hover is there: right
+  // after the map is drawn again (the designer opened, Back to map) a slow runner can take the move before the new
+  // meshes are drawn, and the press then goes where the pointer was (a bay short, or no drag at all). A pixel's nudge
+  // makes it pick again.
+  // (When it never gets there: what is under the pointer, for the check's message.)
+  const pointAt = async (p, q) => {
+    let under = '';
+    for (let i = 0; i < 12; i++) {
+      await page.mouse.move(q.x + (i % 2), q.y);
+      await settle();
+      const r = await page.evaluate(([x, z, sx, sy]) => {
+        const h = window.__editor.hoverPoint;
+        const el = document.elementFromPoint(sx, sy);
+        return { near: !!h && Math.abs(h.x - x) < 2.1 && Math.abs(h.z - z) < 2.1, under: el ? `${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ''}` : 'nothing', hover: h ? [h.x, h.z].map((v) => v.toFixed(1)).join(',') : null };
+      }, [p[0], p[2], q.x, q.y]);
+      if (r.near) return '';
+      under = `; pointer at ${Math.round(q.x)},${Math.round(q.y)} over ${r.under}, hover ${r.hover}`;
+    }
+    return under;
+  };
   const drag = async (from, to, label) => {
     const a = await at(...from);
     const b = await at(...to);
-    await page.mouse.move(a.x, a.y);
-    await settle();
+    const offA = await pointAt(from, a);
     const r0 = await rev();
     await page.mouse.down();
     await page.mouse.move((a.x + b.x) / 2, (a.y + b.y) / 2, { steps: 4 });
     await page.mouse.move(b.x, b.y, { steps: 4 });
-    await settle();
+    const offB = await pointAt(to, b);
     const card = await status();
     await page.mouse.up();
     const ok = await changed(r0);
     await settle();
-    check(ok, `${label} (${card})`);
+    check(ok, `${label} (${card}${offA}${offB})`);
   };
   const select = async (id) => {
     await page.evaluate((id) => window.__editor.setSelection({ tiles: [], entities: [], setPieces: [id] }), id);
@@ -4104,8 +4141,7 @@ async function editorstructureFlow(browser) {
   await settle();
   const placeAt = async (x, z, label) => {
     const q = await at(x, x * 0.25, z);
-    await page.mouse.move(q.x, q.y);
-    await settle();
+    await pointAt([x, x * 0.25, z], q);
     const card = await status();
     const r0 = await rev();
     await page.mouse.click(q.x, q.y);
@@ -4204,6 +4240,239 @@ async function editorstructureFlow(browser) {
   cs = await copies();
   const d2 = await def(sid);
   check(cs.length === 4 && cs[3].piece !== sid && JSON.stringify(d2.building.storeys) === JSON.stringify(d.building.storeys), `a Room next to a copy is its own building; the structure keeps its bays (${JSON.stringify(cs.map((c) => c.piece))})`);
+
+  // ==== Part B1: the Structure Designer (docs/STRUCTURE_DESIGNER.md sections 1 to 3, 15).
+  const designing = () => page.evaluate(() => ({ on: window.__editor.designer.on, cls: document.getElementById('editor').classList.contains('designing'), name: document.getElementById('ed-design-name')?.textContent ?? '' }));
+  const scratch = () =>
+    page.evaluate(() => {
+      const ed = window.__editor;
+      const p = ed.doc.setPieces?.[0];
+      const def = p && ed.pieceDef(p.piece);
+      const b = def?.building;
+      return { pieces: ed.doc.setPieces?.length ?? 0, z: p?.z ?? 0, storeys: b ? b.storeys.filter((s) => s.bays.length).map((s) => ({ z: s.z + p.z, bays: s.bays.length, stairs: s.stairs?.length ?? 0, edges: Object.values(s.edges ?? {}).map((v) => (typeof v === 'string' ? v : v.style)) })) : [], size: ed.doc.terrain ? (ed.doc.terrain.cols - 1) * ed.doc.terrain.spacing : 0, things: ed.doc.entities.filter((e) => e.kind === 'prop' || e.kind === 'light').length };
+    });
+  const issues = () => page.evaluate(() => [...document.querySelectorAll('#ed-design-issues li')].map((li) => li.textContent));
+  const storey = (sc, z) => sc.storeys.find((x) => x.z === z);
+  const click = async (p, label) => {
+    const q = await at(...p);
+    await pointAt(p, q);
+    const card = await status();
+    const r0 = await rev();
+    await page.mouse.click(q.x, q.y);
+    const ok = await changed(r0);
+    await settle();
+    check(ok, `${label} (${card})`);
+  };
+  const mapRev0 = await page.evaluate(() => window.__editor.history.revision);
+  const mapCopies0 = (await copies()).length;
+
+  // ---- + New structure from Ctrl+K: the designer on its own flat ground, the top bar amber, the datum shown.
+  await page.mouse.move(700, 400);
+  await page.keyboard.press('Control+KeyK');
+  await page.keyboard.type('New structure');
+  await settle();
+  await page.keyboard.press('Enter');
+  await settle();
+  let dz = await designing();
+  let sc = await scratch();
+  check(dz.on && dz.cls && dz.name === 'New structure' && sc.pieces === 0 && sc.size === 64 && !!(await page.$('#ed-design-datum')), `Ctrl+K New structure opens the designer on its own 64 m ground (${JSON.stringify({ dz, sc })})`);
+  check((await issues()).some((t) => /Empty/.test(t)), 'the designer says it is empty');
+  await look([18, 30, -34], [0, 0, 0]);
+  await shot('designer-empty');
+
+  // ---- Two touching rooms join; a door on the south wall; a stair brings a landing on Level 1.
+  await look([-2, 34, -22], [-2, 0, -1]);
+  await settle();
+  await tool('room');
+  await drag([-10, 0, -6], [-2, 0, 2], 'designer: Room A');
+  await drag([2, 0, -6], [6, 0, 2], 'designer: Room B against it');
+  sc = await scratch();
+  check(sc.pieces === 1 && storey(sc, 0)?.bays === 15, `touching rooms are one structure (${JSON.stringify(sc.storeys)})`);
+  await tool('opening', { style: 'door' });
+  await click([-6, 0, -7.6], 'designer: a door on the south wall');
+  await tool('stair');
+  await click([2, 0, -2], 'designer: a stair');
+  sc = await scratch();
+  check(storey(sc, 0)?.edges.includes('door') && storey(sc, 0)?.stairs === 1 && (storey(sc, 1)?.bays ?? 0) >= 2 && !(await issues()).some((t) => /no way in/.test(t)), `a door, and a stair that brings a landing on Level 1 (${JSON.stringify(sc.storeys)})`);
+  await shot('designer-ground');
+
+  // ---- Level 1: a room over the landing takes it in (Ground ghosted under it).
+  await page.evaluate(() => window.__editor.setLevel(1, true));
+  await look([-2, 38, -22], [-2, 4, -1]);
+  await tool('room');
+  await drag([-2, 4, -6], [6, 4, 2], 'designer: a room on Level 1 over the landing');
+  sc = await scratch();
+  check((storey(sc, 1)?.bays ?? 0) >= 9 && sc.pieces === 1, `the Level 1 room takes the landing in (${JSON.stringify(storey(sc, 1))})`);
+  await shot('designer-level1');
+
+  // ---- A basement below the datum joins the structure; "no way down" until it has a stair; the ground see-through.
+  await page.evaluate(() => window.__editor.setLevel(-1, true));
+  await look([-14, 20, -26], [-6, -4, -2]);
+  await drag([-10, -4, -6], [-2, -4, 2], 'designer: a basement room');
+  sc = await scratch();
+  const noWay = (await issues()).some((t) => /Basement: no way down/.test(t));
+  check(sc.pieces === 1 && storey(sc, -1)?.bays === 9 && noWay, `the basement joins the structure; its issue says it has no way down (${JSON.stringify(storey(sc, -1))}, ${noWay})`);
+  await tool('stair', { stair: 'straight' });
+  await click([-6, -4, -2], 'designer: a stair up from the basement');
+  check(!(await issues()).some((t) => /no way down/.test(t)), 'the basement stair answers "no way down"');
+  const g2 = await at(-6, -4, -2);
+  await page.mouse.move(g2.x, g2.y);
+  await settle();
+  check(await page.evaluate(() => window.__editor.view.groundGlass), 'the ground turns see-through on the basement level');
+  await shot('designer-basement', true);
+
+  // ---- Props and a light inside (they belong to the structure); its own undo history.
+  await page.evaluate(() => window.__editor.setLevel(0, true));
+  await page.evaluate(() =>
+    window.__editor.run('Place props', {
+      kind: 'addEntities',
+      entities: [
+        { id: 'sd_crate', kind: 'prop', model: 'kit.crate.wood', position: [-8, 0, 0], yaw: 0.4, scale: 1, solid: true, tint: null },
+        { id: 'sd_drum', kind: 'prop', model: 'kit.drum.steel', position: [4, 0, 0], yaw: 0, scale: 1, solid: true, tint: null },
+        { id: 'sd_lamp', kind: 'light', position: [-6, 3.2, -2], yaw: 0, color: '#ffd98a', range: 8, intensity: 1 },
+      ],
+    }),
+  );
+  await settle();
+  sc = await scratch();
+  check(sc.things === 3, `props and a light inside the structure (${sc.things})`);
+  await page.keyboard.press('Control+KeyZ');
+  await settle();
+  const undone = (await scratch()).things;
+  await page.keyboard.press('Control+KeyY');
+  await settle();
+  check(undone === 0 && (await scratch()).things === 3 && (await page.evaluate(() => window.__editor.designer.mapHistory.revision)) === mapRev0, `the designer has its own undo; the map is untouched until Save (${undone})`);
+  await page.evaluate(() => window.__editor.setSelection({ tiles: [], entities: [], setPieces: [] }));
+  // From above the ground floor (Level 1 cut away above it), the crate and lamp in Room A, the drum in Room B.
+  await look([-3, 17, -13], [-3, 0, -1]);
+  await shot('designer-props');
+
+  // The designer's buttons, pressed in the page: under SwiftShader a frame of the designer can take ~0.4 s, and
+  // Playwright's "stable" wait on a click then runs past its timeout although the button never moves.
+  const tap = (sel) => page.$eval(sel, (el) => el.click());
+  // ---- Save: the first time it asks a name; the structure goes into the map and My structures (rev 1).
+  await tap('#ed-design-save');
+  await page.waitForSelector('#ed-design-name-dialog[open]', { timeout: T(5000) });
+  await page.fill('#ed-design-name-input', 'Watch House');
+  await shot('designer-save-dialog', true);
+  await tap('#ed-design-name-ok');
+  await settle();
+  const saved = await page.evaluate(() => {
+    const ed = window.__editor;
+    const d = ed.designer.mapDoc.setPieceDefs?.find((x) => x.id === 'local.watch_house');
+    return { inMap: !!d, rev: d?.building?.rev ?? null, things: d?.building?.things?.length ?? 0, storeys: d?.building?.storeys.map((x) => x.z) ?? [], lib: ed.pieces.myPieces.get('local.watch_house')?.building?.rev ?? null, dirty: ed.designer.dirty, on: ed.designer.on, undo: ed.designer.mapHistory.undoLabel ?? '' };
+  });
+  check(saved.inMap && saved.rev === 1 && saved.lib === 1 && saved.things === 3 && saved.storeys.join() === '-1,0,1' && !saved.dirty && saved.on && /Watch House saved/.test(saved.undo), `Save names it, puts it in the map and the library at rev 1, as one step on the map (${JSON.stringify(saved)})`);
+  check((await designing()).name === 'Watch House', 'the top bar takes its name');
+
+  // ---- Back to map: the map as it was, the structure in My structures with its picture.
+  await tap('#ed-design-back');
+  await settle();
+  dz = await designing();
+  const back1 = await page.evaluate(() => ({ copies: window.__editor.doc.setPieces?.length ?? 0, dialog: !!document.querySelector('#ed-design-back-dialog') }));
+  check(!dz.on && !dz.cls && back1.copies === mapCopies0 && !back1.dialog, `Back to map (nothing unsaved: no question) shows the map as it was (${JSON.stringify(back1)})`);
+  await page.evaluate(() => window.__editor.showPane('setpieces'));
+  const thumb = await page
+    .waitForFunction(() => document.querySelector('.ed-struct-card[data-structure="local.watch_house"] img')?.getAttribute('src')?.startsWith('data:image'), null, { timeout: T(20000) })
+    .then(() => true, () => false);
+  const wcard = await page.evaluate(() => document.querySelector('.ed-struct-card[data-structure="local.watch_house"]')?.textContent ?? '');
+  check(thumb && /Watch House/.test(wcard) && /rev 1/.test(wcard), `My structures has it, with a picture drawn from it (${wcard})`);
+  if (shots) {
+    await page.mouse.move(1300, 300);
+    await frames(page, 4);
+    await page.locator('#ed-palette').screenshot({ path: `${shots}/editorstructure-mystructures.png` }).catch(() => {});
+  }
+  await page.evaluate(() => window.__editor.showPane('parts'));
+
+  // ---- Open in designer on a copy of the three-copy structure: it grows west; Back asks first; Save updates all 3.
+  await page.evaluate(() => window.__editor.setTool({ kind: 'select' }));
+  await select(first);
+  const blocks = () =>
+    page.evaluate(() => {
+      const ed = window.__editor;
+      const out = {};
+      // Across the ground only: a Snap copy re-seats up or down when its footprint grows over the slope (as it should).
+      for (const p of ed.doc.setPieces ?? []) out[p.id] = ed.viewDoc.entities.filter((e) => e.id.startsWith(`sp_${p.id}_`) && e.kind === 'block').map((e) => [e.position[0], e.position[2]].map((v) => v.toFixed(2)).join(','));
+      return out;
+    });
+  const before3 = await blocks();
+  const lit1 = await page.evaluate(() => window.__editor.structOutlines.litCount);
+  await tap('#ed-struct-designer');
+  await settle();
+  dz = await designing();
+  sc = await scratch();
+  check(dz.on && sc.pieces === 1 && storey(sc, 0)?.bays === 6 && storey(sc, -1)?.bays === 4, `Open in designer on a copy opens its structure (${JSON.stringify({ dz, st: sc.storeys })})`);
+  const anchor = await page.evaluate(() => {
+    const p = window.__editor.doc.setPieces[0];
+    return [p.x * 8 + (p.bay?.[0] ?? 0) * 4, p.y * 8 + (p.bay?.[1] ?? 0) * 4];
+  });
+  await page.evaluate(() => window.__editor.setLevel(0, true));
+  // Looking at the new room itself, in the middle of the view: off to the side its corner sat under the level strip
+  // (bottom left, taller with the structure's three levels and a runner's fonts), and the press never reached the view.
+  await look([anchor[0] - 6, 26, anchor[1] - 20], [anchor[0] - 6, 0, anchor[1] - 2]);
+  await tool('room');
+  // Two bays west of its south-west bay (frame bay 0 spans [-4, 0] m from its anchor).
+  await drag([anchor[0] - 10, 0, anchor[1] - 2], [anchor[0] - 6, 0, anchor[1] - 2], 'designer: a room west of the structure');
+  sc = await scratch();
+  check(storey(sc, 0)?.bays === 8, `the structure grew west (${JSON.stringify(storey(sc, 0))})`);
+  await tap('#ed-design-back');
+  await page.waitForSelector('#ed-design-back-dialog[open]', { timeout: T(5000) });
+  await tap('#ed-design-keep');
+  await settle();
+  check((await designing()).on, 'Back to map with unsaved changes asks first; Keep designing stays');
+  await page.keyboard.press('Control+KeyS');
+  await page.waitForSelector('#ed-design-name-dialog[open]', { timeout: T(5000) });
+  await page.fill('#ed-design-name-input', 'Gatehouse');
+  await tap('#ed-design-name-ok');
+  await settle();
+  const mapUndo = await page.evaluate(() => window.__editor.designer.mapHistory.undoLabel ?? '');
+  check(/Gatehouse changed: 3 copies/.test(mapUndo), `Save is one step on the map: "${mapUndo}"`);
+  await tap('#ed-design-back');
+  await settle();
+  cs = await copies();
+  const gid = cs[0].piece;
+  const gdef = await def(gid);
+  const after3 = await blocks();
+  const kept = cs.slice(0, 3).map((c) => {
+    const now = new Set(after3[c.id] ?? []);
+    const was = before3[c.id] ?? [];
+    return was.filter((b) => now.has(b)).length / Math.max(1, was.length);
+  });
+  const lit2 = await page.waitForFunction((n) => window.__editor.structOutlines.litCount > n, lit1, { timeout: T(5000) }).then(() => true, () => false);
+  check(!(await designing()).on && cs.slice(0, 3).every((c) => c.piece === gid) && gid === 'local.gatehouse' && gdef?.building?.rev === 1 && gdef.building.storeys.find((x) => x.z === 0)?.bays.length === 8 && kept.every((k) => k > 0.6) && lit2, `Back to map: every linked copy took the change, none jumped (parts kept in place: ${kept.map((k) => k.toFixed(2))}) and they light up (${JSON.stringify({ gid, rev: gdef?.building?.rev })})`);
+  await page.evaluate(() => window.__editor.setSelection({ tiles: [], entities: [], setPieces: [] }));
+  await look([4, 62, -46], [4, 0, 10]);
+  await shot('back-3-copies');
+  // One undo on the map takes the whole Save back.
+  await page.keyboard.press('Control+KeyZ');
+  await settle();
+  const undoneDef = await def('local.gatehouse');
+  cs = await copies();
+  check(!undoneDef && cs[0].piece === sid, `one undo on the map takes the Save back (${cs[0].piece})`);
+  await page.keyboard.press('Control+KeyY');
+  await settle();
+
+  // ---- Edit in place: the other copies and buildings half see-through, the level strip the structure's.
+  await select(first);
+  await page.click('#ed-struct-inplace');
+  await settle();
+  const ipv = await page.evaluate(() => ({ key: window.__editor.view.seeThroughKey, levels: [...document.querySelectorAll('#ed-level-list .lv-btn span')].map((s) => s.textContent) }));
+  check(ipv.key === first && ipv.levels.includes('Ground') && ipv.levels.includes('Basement'), `editing in place draws the others see-through and lists the structure's levels (${JSON.stringify(ipv)})`);
+  await page.evaluate(() => window.__editor.setSelection({ tiles: [], entities: [], setPieces: [] }));
+  await look([4, 62, -46], [4, 0, 10]);
+  await shot('inplace-seethrough');
+  await page.keyboard.press('Escape');
+  await settle();
+  check((await page.evaluate(() => window.__editor.view.seeThroughKey)) === '', 'Done editing in place draws everything solid again');
+
+  // ---- The outliner groups the copies under their structure.
+  const groupRows = await page.evaluate(() => {
+    const ed = window.__editor;
+    ed.outliner.setOpen(true);
+    ed.outliner.update(true);
+    return ed.outliner.rows.filter((r) => r.type === 'level' && r.label.startsWith('⛓')).map((r) => `${r.label} (${r.count})`);
+  });
+  check(groupRows.includes('⛓ Gatehouse (3)'), `the outliner groups the copies under the structure (${groupRows.join(', ')})`);
 
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
   await context.close();
@@ -16034,7 +16303,7 @@ async function flashingScene(browser, scene, names) {
     {
       // A burning oil patch (game/patchFire.ts; docs/LOOK.md, "Burning patches"): an oil slick 3.5 m in front of you at
       // night lit at its edge, the fire running across it, its ember glow, flames, smoke and warm light coming up, then
-      // dying down unevenly over its last 1.4 s (its end brought forward), left a scorch.
+      // dying down unevenly over its last 1.3 s (its end brought forward), left a scorch.
       name: 'oilfire',
       label: 'an oil patch 3.5 m in front of the camera at night catching fire at its edge, burning and dying down',
       weapon: 'core.arc_caster',
@@ -16052,8 +16321,10 @@ async function flashingScene(browser, scene, names) {
           await page.evaluate(() => window.__cs.view.zoneVisuals.hint({ x: -13.3, y: 0, z: -4.5 }));
           await sim(page, (m) => m.ignite({ x: -13.3, y: 0.2, z: -4.5 }, 0.2));
         },
-        // Its last 1.4 s from here: the whole dying recorded.
-        18: () => sim(page, (m) => m.zones.filter((z) => z.kind === 'fire' && Math.hypot(z.pos.x + 12, z.pos.z + 4.5) < 1).forEach((z) => (z.endTick = m.tick + 84))),
+        // Its last 1.3 s from here: the whole dying recorded, out three frames before the recording ends. (Ending on its
+        // very last frame, 1.4 s, the fire was still burning when the check read it whenever the page's snapshot of
+        // the match came a frame late.)
+        18: () => sim(page, (m) => m.zones.filter((z) => z.kind === 'fire' && Math.hypot(z.pos.x + 12, z.pos.z + 4.5) < 1).forEach((z) => (z.endTick = m.tick + 78))),
         14: () => page.evaluate(() => (window.__fireSeen = { flames: window.__cs.view.fires.stats.flames, burning: window.__cs.view.fires.burning, lights: window.__cs.view.fires.stats.lights })),
       },
       seen: () => page.evaluate(() => ({ ...window.__fireSeen, after: window.__cs.view.fires.burning })),

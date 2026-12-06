@@ -1,7 +1,37 @@
 
 /** MapMaker's tiny DOM helpers (split out of editorApp.ts, MapMaker overhaul Phase 2 item 5). */
 
-export const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
+/**
+ * MapMaker's page set aside while a Test plays (parkEditor): its ~23,000 elements out of the document (the hidden
+ * #editor stays, empty), so the match's style passes, document-wide lookups and the pointer-lock change's forced style
+ * pass don't walk them (fix batch 2026-12-05h, "MapMaker playtest runs at 30 fps"). `$` still finds them there.
+ */
+let parked: { el: HTMLElement; holder: HTMLElement } | null = null;
+
+export const $ = <T extends HTMLElement = HTMLElement>(id: string) => {
+  const found = document.getElementById(id);
+  if (found || !parked) return found as T;
+  return parked.holder.querySelector(`#${CSS.escape(id)}`) as T;
+};
+
+/** Take what MapMaker's page (`el`, the hidden #editor) holds out of the document while a Test plays. */
+export function parkEditor(el: HTMLElement | null): void {
+  if (parked || !el) return;
+  const holder = document.createElement('div');
+  holder.append(...el.childNodes);
+  parked = { el, holder };
+}
+
+/** Put MapMaker's page back (before it shows again). */
+export function unparkEditor(): void {
+  if (!parked) return;
+  const { el, holder } = parked;
+  parked = null;
+  el.append(...holder.childNodes);
+}
+
+/** Whether MapMaker's page is set aside (a Test plays). */
+export const editorParked = (): boolean => parked !== null;
 
 // ---------------------------------------------------------------- tiny DOM helpers
 
