@@ -462,12 +462,22 @@ been): the flow now holds the pointer until MapMaker's hover is under it.
   plants are skipped by run (the random stream kept where each run of cells in one 32 m chunk column starts, so a
   run with no changed chunk jumps to the next run's stream, where it used to walk every cell drawing numbers), and only
   floors near a changed chunk are covered; props are re-bedded only where the boxes or the ground as played moved
-  (`groundRegion` in `shared/editor/editRegion.ts`, 6 m round the moved heights), not all of them; the paths are
-  laid again only when a ground cut the laid roads reach changes (a basement far from every road doesn't). Local, the
-  same container: 313 → 254 ms (median of 6, 202 to 391).
+  (`groundRegion` in `shared/editor/editRegion.ts`, 6 m round the moved heights), not all of them; laying the paths
+  looks for a road's nearest point only within its reach (`layPathsIntoTerrain`: off the road `nearest` scanned every
+  point of it, and a ring road's box is the whole map; the same ground on every map in maps/); MapMaker keeps the last
+  laying when the ground moved only away from every road (`relaidPaths`) and lays again for a cut only when a road runs
+  through it deep under the ground (`cutsUnderPaths`); the ground's glass twins (a level below ground) are made with the
+  scene's dirty marking held, where each setting walked every mesh. Local, the same container: 313 → 225 ms (median of
+  6, 194 to 287). Seen, not fixed: the glass keeps a twin for every ground material it ever saw (the ground rebuilt
+  makes new ones), a small leak from part A.
+- *A second check (run 47610024173) on a slow runner (×1.24):* Save 790 ms against 746, with perf (mass), community and
+  progression red too (listed flakes); and `editorstructure` again, see below.
 - *`editorstructure`, "a room west of the structure".* The drag began under the level strip at the view's bottom left
   (`#ed-levels`), so it never reached the map; the flow now aims the camera so the drag lies clear of it, and says
-  where the pointer was and what it was over when the hover never comes.
+  where the pointer was and what it was over when the hover never comes. That message then showed the real cause: the
+  view's `project()` reads the scene's transform matrix, updated only when a frame is drawn, so on a slow runner the
+  drag's points were projected with the camera from before the flow's `look`. `look` now waits for frames and `at`
+  brings the matrix up to date first.
 - *`flashing3`, the oil fire.* The failure was `after: 1`, not the light (`lights` is always 0 and isn't checked): the
   fire's end fell on the recording's last frame, a race. It now ends 78 ticks after it starts (1.3 s), three frames
   before the recording ends.
