@@ -137,6 +137,9 @@ an offset to `SetPiecePlacement`; nothing new at the top level:
   a v60 map, because `footprint`, `ports` and `parts` are always written.
 - (v61, step 1.5 part A) a copy also stores `lift`, `seat` and `ground`, a building `things`, `rev` and `thumb`
   (docs/STRUCTURE_DESIGNER.md sections 7 and 14); an edit to a copy now changes every copy (no `local.building_N` split-off).
+- (v62, step 1.5 part B2, free building) a storey also stores `noFloor`, `ceiling` and `noCeiling` bay lists: a wall,
+  opening, stair or ceiling stands on open ground, and a room's floor and ceiling come out on their own
+  (docs/STRUCTURE_DESIGNER.md section 16).
 - Derived per building, never per map: an edit re-derives one building (the **100 ms per edit on St. Jasper's** gate)
   and its expansion; Test still starts within 5 s on a big map.
 
