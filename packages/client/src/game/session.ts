@@ -271,6 +271,7 @@ import { OPTIC_IN, OPTIC_OUT, opticFrame } from './opticView.ts';
 import { holdoverFor } from './holdover.ts';
 import { EYE_BOX, SCOPE_FEEL, type EyeBox, freshBreath, freshEyeBox, stepBreath, stepEyeBox, stepZoom, swayAt, zoomSteps } from './scopeFeel.ts';
 import type { GlintSource } from './scopeGlint.ts';
+import { plantHintFor } from './plantHint.ts';
 import { markerSetting } from './crosshair.ts';
 import { Interpolator, type RemotePose } from './interpolation.ts';
 import { LocalPlayer } from './prediction.ts';
@@ -3946,8 +3947,10 @@ export class GameSession {
     const notFull = !!def && !!ammo && def.magazine > 0 && (ammo[0] < def.magazine || (!!second && second.mag < def.magazine));
     // A melee weapon's barrel loaded from a reserve (the Battle Axe) reloads too.
     const barrel = !!def && def.magazine === 0 && !!def.alt?.reload;
-    const reload = alive && !!def && (local.reloadTicks > 0 || (!!ammo && ammo[1] > 0 && (notFull || barrel)));
-    return { use: alive && (this.useHere || !!this.holdUse), reload, throw: alive && !this.seat && (local.throwable?.count ?? 0) > 0 };
+    // A shield that plants, with another weapon to hold (the match's plantShield): Reload sets it down.
+    const plant = alive && !!def?.deploy && local.inventory.size > 1;
+    const reload = plant || (alive && !!def && (local.reloadTicks > 0 || (!!ammo && ammo[1] > 0 && (notFull || barrel))));
+    return { use: alive && (this.useHere || !!this.holdUse), reload, throw: alive && !this.seat && (local.throwable?.count ?? 0) > 0, plant };
   }
 
   private updateScenarioHud(local: LocalPlayer, now: number): void {
@@ -4923,6 +4926,8 @@ export class GameSession {
       // The worn shield's health by the ammo readout (docs/GUNPLAY_SPEC.md, "Shields wear down and break").
       const worn = local.alive && !this.seat ? (weapon?.offhand ? weapon : shield) : null;
       this.hud.setShield(worn?.guard?.health ? worn.displayName : null, this.localShieldLeft ?? 100);
+      // Planting the shield in hand as cover (Reload; the match's plantShield needs another weapon to hold).
+      this.hud.setPlantHint(plantHintFor(weapon, { alive: local.alive, seated: !!this.seat, carried: local.inventory.size }));
       // The scope's reticle (100 units to the shorter side's edge) with its holdover marks (spec §5) at this zoom.
       this.hud.setScope(zoomed, zoomed ? holdoverFor(weapon!, local.rules, Math.tan(fov / 2) * Math.min(1, innerWidth / Math.max(1, innerHeight))) : [], (zoomed && opticFor(weapon!)?.kind.reticle) || 'fine');
       // The HUD's aim dot only for a gun with neither sights nor an optic: irons aim with the front sight, a glass carries its own mark.

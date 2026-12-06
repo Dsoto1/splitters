@@ -21,7 +21,7 @@ from it, and **Options → Controls** rebinds them.
 | | Aim down sights / scope | Right mouse · **`** (was X) |
 | | Second trigger | Middle mouse (its V went to Dodge, 2026-11-25) |
 | | Quick melee | Side mouse button · Y |
-| | Reload | R |
+| | Reload (with the Riot Shield in hand: plant it as cover; the ammo panel shows the key) | R |
 | | Throw grenade or mine (hold to aim) | G (also the class ability) |
 | | Fire mode | U |
 | | Use, doors, get in or out (hold: resupply) | **F** (was E) |
@@ -49,7 +49,7 @@ from it, and **Options → Controls** rebinds them.
 | Jump (stands you up) | A |
 | Crouch (toggle) | Tap B |
 | Prone (toggle) | **Hold B** (0.4 s) |
-| Reload | X |
+| Reload (Riot Shield in hand: plant it) | X |
 | Next weapon / weapon wheel (right stick points) | Tap Y / hold Y |
 | Previous / next weapon | D-pad left / right (not aiming) |
 | **Lean left / right (held)** | **D-pad left / right while LT aims** (held or toggled) |

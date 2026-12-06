@@ -2659,6 +2659,12 @@ export class GameView {
     return !!this.fpBody;
   }
 
+  /** The shield on your own body's left arm in full-body first person (tests): its weapon id, or null. */
+  fpBodyShield(): string | null {
+    const code = this.fpBody?.a.shieldCode;
+    return (code && weaponByCode(code)?.id) || null;
+  }
+
   /** Build your look's first-person arms (arms-only first person, and full body's fallback in a seat). */
   private buildFpArms(): void {
     const look = this.localLook;
@@ -3993,6 +3999,10 @@ export class GameView {
       // Your own arms aren't needed while the body holds the gun.
       this.fpArms?.root.setEnabled(false);
     }
+    // Its shield follows the hand as anyone's does: a shield put away (the pistol drawn after the Riot Shield) leaves
+    // the left arm. The body kept the one it wore while hidden (its shadow, or not drawn), and in full body it stood
+    // in front of the camera across the crosshair (owner, 2026-12-06).
+    this.setAvatarShield(a, p);
     const shown = !this.viewHidden && this.opticBlend === 0;
     a.root.setEnabled(shown);
     fp.rig.setEnabled(shown);

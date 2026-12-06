@@ -16815,6 +16815,18 @@ async function firstpersonFlow(browser) {
     }, null, { timeout: T(20000) })
     .then((h) => h.jsonValue(), async () => ({ failed: await page.evaluate(() => window.__cs.view.selfShadow()) }));
   check(!bodyMasks.failed, `Full body: your body drawn as before, none of it shadow-only (${JSON.stringify(bodyMasks)})`);
+  // The Riot Shield, then the pistol (owner, 2026-12-06): the shield arm keeps the arms while the shield is in hand,
+  // and with the pistol back in full body your own body wears no shield (it stood in front of the camera, across the
+  // crosshair, when the body kept the one it wore while hidden).
+  await page.evaluate(() => window.__give('core.riot_shield'));
+  const worn = await page
+    .waitForFunction(() => window.__cs.view.shieldShown() === 'core.riot_shield' && !window.__cs.view.hasFirstPersonBody(), null, { timeout: T(60000) })
+    .then(() => true, () => page.evaluate(() => ({ held: window.__cs.local.weapon?.id, shown: window.__cs.view.shieldShown(), body: window.__cs.view.hasFirstPersonBody() })));
+  await page.evaluate(() => window.__give('core.pistol'));
+  const putAway = await page
+    .waitForFunction(() => (window.__cs.local.weapon?.id === 'core.pistol' && window.__cs.view.hasFirstPersonBody() ? { shield: window.__cs.view.fpBodyShield() } : null), null, { timeout: T(30000) })
+    .then((h) => h.jsonValue(), async () => ({ failed: await page.evaluate(() => ({ held: window.__cs.local.weapon?.id, body: window.__cs.view.hasFirstPersonBody(), shield: window.__cs.view.fpBodyShield() })) }));
+  check(worn === true && !putAway.failed && putAway.shield === null, `the Riot Shield in hand keeps the arms; with the pistol drawn after it your own body in full body wears no shield (${JSON.stringify(worn)}, ${JSON.stringify(putAway)})`);
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
   await page.context().close();
 }

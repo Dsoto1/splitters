@@ -2881,6 +2881,11 @@ blocks stuff such as bullets and explosives, etc. it goes down eventually breaki
   width, refused when even that won't fit, without ground under every part, or where someone stands in any part),
   square to your facing. It leaves your hands and your highest-slot weapon comes up (Sgt. Mackie: his pistol). One
   each: planting again (after a respawn) takes your earlier one away.
+- **The hint (owner, 2026-12-06: nothing said how to plant it).** While it is in hand the ammo panel reads "Plant as
+  cover" with the Reload key from your own binding (a controller's X after a controller press; client
+  game/plantHint.ts, hud.ts `setPlantHint`); with nothing else to hold it is dimmed and says to carry another weapon.
+  Touch's Reload button reads Plant meanwhile and shows whenever it can plant. Options → Controls lists Reload as
+  "Reload · plant a shield as cover" (keyboard and controller).
 - **Its shape (owner, 2026-12-03: "bigger").** `deploy.boxes`, a list of boxes standing on the ground (half extents and
   an offset across and forward; sim/weapons.ts `deployBoxes`), so a later deployable is data: the Riot Shield's middle
   is 0.98 m wide and **1.95 m** tall (a standard body standing behind it is hidden, head included), its two wings 0.63 m
