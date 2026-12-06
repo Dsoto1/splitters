@@ -5,6 +5,10 @@ A briefing for the next Claude session or agent picking up this repo. Read
 
 History (older Landed notes, finished claims, old owner answers and the earlier sessions' "Start here" sections) lives in `docs/history/handoff-2026-11.md`; nothing was dropped. Keep this file to the current state, live claims, "Checking" lines and the last ~2 days of notes (docs/PROCESS.md, "HANDOFF stays short").
 
+## Muzzle flashes and explosions light the world, `wip/look-flash-lights` (helper of lane B's lead, 2026-12-06; QUEUE Look pass 1 item 4)
+- **Claim:** no map format number, no snapshot change, no content change. New `game/flashLights.ts` (a small pool of short-lived point lights for muzzle flashes and blasts, nearest first, cap by graphics tier, Reduce flashing calm) and its test `packages/client/test/flashLights.test.ts`; `game/view.ts` (a few lines: the pool made beside the fires, a call in `kick`, `remoteFlash`, `explosion`, `vehicleExplosion`, its update beside `fires.update`; kept minimal, lane A's Blast and fire polish works there too); e2e `run.mjs` (a flicker-check moment, a firefight in a dark room, in the shortest flow per FLASHING_PARTS), `flowMap.mjs` if needed; docs LOOK ("Lights from shots and blasts", the Reduce flashing table), TECH_ROADMAP, CHANGELOG, QUEUE, a docs/perf note; pictures `docs/pictures/look-flash-lights-*.jpg`. **Not touched** (lane A's lead, 2026-12-06): how the clustered light container stores or rebuilds lights (`clusteredLights.ts`, `scenarioVisuals.ts`), `game/blastMarks.ts`, `content/vfx.json`, `game/patchFire.ts`. The lamps go in through the container's own add/remove, as the fire's light does, and only into room the container's tile mask already has (beyond the map's lamps and the fire's reserve); a shared cap would be reported to lane A's lead first.
+- **Status (2026-12-06): building.**
+
 ## Blast pass, `wip/blast-pass` (helper of lane A's lead, 2026-12-05; owner 2026-12-05, "Blast pass")
 
 - **Claimed:** explosions reuse the burning-patch effects. (1) A wrapped scorch sized to the blast, on the ground and on
