@@ -346,8 +346,8 @@ vehicle's exhaust ripples: what is behind it bends a few pixels, the ripples ris
   (`LastingFx.forEachWanted`: fire props' flames (torches, braziers, campfires; candles none), burning and smouldering
   wrecks, flares, flame traps, a burning player); blasts as they go off (`View.blastFx`: hot at once, held 0.5 s, cooling
   away by 2.6 s, the column rising 0.8 m a second); driven vehicles' exhausts (`View.updateMounts`: low at the back,
-  0.5 idling up to full at 9 m/s; parked vehicles none).
-- **Size on the screen.** A column bends 0.012 of its height in pixels, between 0.6 and 3.2 px; its ripples are 2.2 a
+  0.7 idling up to full at 9 m/s; parked vehicles none).
+- **Size on the screen.** A column bends 0.018 of its height in pixels, between 1 and 3.2 px (times its strength); its ripples are 2.2 a
   metre but never finer than 16 px each, so far heat doesn't shimmer as grain. Past 60 m none (faded from 48 m). Within
   its hot air (the camera inside the column) none, full a few metres off: the whole view would swim.
 - **Behind walls none.** A ray from the camera to each column's middle (the effects physics, every 160 ms, staggered),

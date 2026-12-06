@@ -13,6 +13,7 @@ import { spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { chromium } from 'playwright';
+import { installFrameClock } from '../../e2e/frameClock.mjs';
 
 const PORT = process.env.PICS_PORT ?? '4895';
 const CLIENT = `http://127.0.0.1:${PORT}`;
@@ -52,12 +53,13 @@ for (const quality of QUALITIES) {
           localStorage.setItem('tiletrigger.graphics', g);
         } catch {}
       }, quality);
+      await ctx.addInitScript(installFrameClock);
       const page = await ctx.newPage();
       page.on('pageerror', (e) => console.log(`page error: ${e.message}`));
+      page.on('dialog', (d) => void d.accept().catch(() => {}));
       page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') console.log('console', m.text().slice(0, 200)); });
       await page.goto(`${CLIENT}/?mode=editor&test=1${RENDERER}`);
       await page.waitForFunction(() => window.__editor, null, { timeout: 120000 });
-      page.once('dialog', (d) => d.accept());
       await page.click('#ed-new');
       await page.click('#ed-new-sizes [data-size="96"]');
       await page.click('#ed-new-create');
@@ -81,10 +83,7 @@ for (const quality of QUALITIES) {
         return { ok, n: ed.doc.entities.length };
       }, [time, place]);
       if (!made.ok) console.log('room not made', made);
-      page.on('dialog', (d) => { console.log('dialog', d.message()); d.accept().catch(() => {}); });
       await page.evaluate(() => document.getElementById('ed-test').click());
-      await sleep(3000);
-      console.log('issues', await page.evaluate(() => JSON.stringify((window.__editor.checks?.allIssues?.() ?? []).filter((i) => i.severity === 'error').map((i) => i.message))));
       const playing = await page.waitForFunction(() => window.__cs?.local && window.__testStartMs, null, { timeout: 240000 }).then(() => true, () => false);
       if (!playing) {
         console.log(await page.evaluate(() => JSON.stringify({ toast: document.querySelector('.toast, #ed-toast')?.textContent, cs: !!window.__cs, local: !!window.__cs?.local, t: window.__testStartMs ?? null, ed: !document.getElementById('editor')?.hidden })));
@@ -111,12 +110,28 @@ for (const quality of QUALITIES) {
       await page.evaluate(() => Object.assign(window.__cs.input, { yaw: Math.PI, pitch: -0.05 }));
       await page.waitForFunction(() => Math.abs(window.__cs.view.cameraPosition().z + 12.5) < 0.3 && !!window.__cs.view.prewarmed, null, { timeout: 120000 }).catch(() => console.log('not placed'));
       await sleep(3000);
-      console.log('wall ahead at', await page.evaluate(() => { const v = window.__cs.view; const e = v.cameraPosition(); return v.physics?.raycast({ x: e.x, y: e.y, z: e.z }, { x: 0, y: 0, z: -1 }, 40)?.dist; }));
       // The HUD hidden.
       await page.evaluate(() => {
         const canvas = window.__cs.view.scene.getEngine().getRenderingCanvas();
         for (const el of document.body.querySelectorAll('body > *')) if (!el.contains(canvas)) el.style.visibility = 'hidden';
       });
+      // From here the page's clock moves only when stepped (e2e/frameClock.mjs), 30 frames a second, however slowly
+      // the frames are drawn: the blast is pictured at the same age every run, and each before/after pair is two
+      // frames 1/30 s apart.
+      await page.evaluate(() => window.__frameClock.freeze());
+      const step = (n) => page.evaluate((n) => { for (let i = 0; i < n; i++) window.__frameClock.step(1000 / 30); }, n);
+      /** The haze held off (before) or on (after), a frame drawn, the canvas saved; what the haze drew. */
+      const grab = async (path, on) => {
+        const r = await page.evaluate((on) => {
+          const v = window.__cs.view;
+          if (v.heatHaze) v.heatHaze.hold = !on;
+          window.__frameClock.step(1000 / 30);
+          const png = v.scene.getEngine().getRenderingCanvas().toDataURL('image/png');
+          return { png, stats: { ...(v.heatHaze?.stats ?? {}), shown: v.heatHaze?.shown ?? [] } };
+        }, on);
+        writeFileSync(path, Buffer.from(r.png.split(',')[1], 'base64'));
+        return r.stats;
+      };
       for (const flash of FLASHES) {
         await page.evaluate((on) => {
           const box = document.getElementById('reduce-flashing');
@@ -131,50 +146,41 @@ for (const quality of QUALITIES) {
           const started = await page.evaluate((scene) => {
             const v = window.__cs.view;
             const h = v.heatHaze;
-            if (h) h.exhaustAll = scene === 'exhaust';
+            if (h) {
+              h.exhaustAll = scene === 'exhaust';
+              h.hold = false;
+            }
             if (scene === 'fire') v.fires.start('hzfire', { splat: 0, middle: { x: -2, y: 0, z: -19.8 }, radius: 1.2, from: { x: -2, z: -19.8 }, left: 60 });
             if (scene === 'blast') v.explosion({ x: -1.5, y: 0.3, z: -20 }, 3);
             return { haze: !!h };
           }, scene);
-          // The fire caught and spread, the blast at its fireball's end (heat still near full), the exhaust idling.
-          await sleep(scene === 'fire' ? 4000 : scene === 'blast' ? 300 : 1500);
-          const shot = async (on) => {
-            await page.evaluate((on) => {
-              const h = window.__cs.view.heatHaze;
-              if (h) h.hold = !on;
-            }, on);
-            // Two frames so the pass is attached or let go.
-            const stats = await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r({ ...(window.__cs.view.heatHaze?.stats ?? {}), shown: window.__cs.view.heatHaze?.shown ?? [] })))));
-            await page.screenshot({ path: `${OUT}/${name}-${on ? 'on' : 'off'}.png` });
-            return stats;
-          };
-          // The blast changes fast: after first (the heat is the thing), then before.
-          const stats = await shot(true);
-          await shot(false);
-          // PICS_PERF: frames timed with the pass held off (as before) and on, alternating, on the same scene.
+          // The fire caught and spread (3 s), the blast 0.4 s on (its heat full, its fireball thinning), the exhaust idling.
+          await step(scene === 'fire' ? 90 : scene === 'blast' ? 12 : 30);
+          const stats = await grab(`${OUT}/${name}-on.png`, true);
+          await grab(`${OUT}/${name}-off.png`, false);
+          // PICS_PERF: frames timed (real time, the page clock stepped) with the pass held off (as before) and on.
           let perf = null;
           if (PERF && scene !== 'blast') {
-            perf = await page.evaluate(async (rounds) => {
-              const h = window.__cs.view.heatHaze;
-              const engine = window.__cs.view.scene.getEngine();
-              const frame = () => new Promise((r) => requestAnimationFrame(r));
-              const time = async (on, n) => {
+            perf = await page.evaluate((rounds) => {
+              const v = window.__cs.view;
+              const h = v.heatHaze;
+              // (Date.now and performance.now are the frozen page clock; a new Date reads the real one.)
+              const time = (on, n) => {
                 if (h) h.hold = !on;
-                await frame();
-                await frame();
-                const t0 = performance.now();
-                for (let i = 0; i < n; i++) await frame();
-                return (performance.now() - t0) / n;
+                window.__frameClock.step(1000 / 30);
+                const a = new Date().getTime();
+                for (let i = 0; i < n; i++) window.__frameClock.step(1000 / 30);
+                return (new Date().getTime() - a) / n;
               };
               const off = [];
               const on = [];
               for (let i = 0; i < rounds; i++) {
-                off.push(await time(false, 8));
-                on.push(await time(true, 8));
+                off.push(time(false, 6));
+                on.push(time(true, 6));
               }
               if (h) h.hold = false;
-              const mean = (a) => a.reduce((x, y) => x + y, 0) / a.length;
-              return { offMs: mean(off), onMs: mean(on), size: [engine.getRenderWidth(), engine.getRenderHeight()], scriptMs: h ? h.stats.ms / Math.max(1, h.stats.frames) : 0 };
+              const mean = (x) => x.reduce((p, q) => p + q, 0) / x.length;
+              return { offMs: mean(off), onMs: mean(on), scriptMs: h ? h.stats.ms / Math.max(1, h.stats.frames) : 0 };
             }, 4);
             console.log('perf', name, JSON.stringify(perf));
           }
@@ -182,15 +188,14 @@ for (const quality of QUALITIES) {
           console.log(name, JSON.stringify(stats));
           await page.evaluate(() => {
             const v = window.__cs.view;
-            v.fires.end('hzfire', false);
-            if (v.heatHaze) {
-              v.heatHaze.exhaustAll = false;
-              v.heatHaze.hold = false;
-            }
+            v.fires.clear();
+            if (v.heatHaze) v.heatHaze.exhaustAll = false;
           });
-          await sleep(scene === 'fire' ? 4000 : 2500);
+          // The blast's heat gone (2.6 s) before the next picture.
+          await step(scene === 'blast' ? 90 : 3);
         }
       }
+      await ctx.close();
       await ctx.close();
     }
   }
