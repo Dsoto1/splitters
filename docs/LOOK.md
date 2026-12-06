@@ -372,6 +372,79 @@ it, and on a slope or over a kerb a disc floated or cut in.
   (St. John's), on a road beside a kerb and against a wall corner (Crossroads). Unit tests: client/test/splats.test.ts
   (surface picking, the wall's second decal, the cap, the life, the shapes and the shared data).
 
+## Burning patches (lit oil, a molotov's fire; game/patchFire.ts, game/fireSpread.ts)
+
+Owner, 2026-12-05, after the wrapped splats: "oil drops look good, but the fire/ignite part doesnt, can we update that to
+look better too?" Before, a burning patch was an orange disc glowing over the ground, a ring of plain cones, and three or
+four of Binbun's fire effects round its middle (`fire.zone`), whatever the patch's shape; oil catching fire was dropped
+and a new scorch laid under the disc.
+
+- **The glow on the ground follows the patch.** The fire burns over the patch's own wrapped decal: lit oil keeps its
+  slick (no new splat), a molotov's or flamethrower's fire burns over the scorch laid under it. The glow is an additive
+  copy of the decal's pieces (`Splats.burn`; the same triangles, the shape's own alpha), its texture an ember pattern
+  drawn for the shape (`emberHeat`: glowing cracks in a dark crust, hot where the patch is thick, none outside it), two
+  patterns blended slowly so it wanders. Under it the patch **chars**: darker, its gloss and sky reflection gone over
+  `glow.char` s. When the fire goes out the patch becomes a **scorch** of its own shape (`Splats.toScorch`: the scorch
+  look of map.splats, lying its life, then fading).
+- **Flames stand where the patch is.** Flame sites are picked in the patch's shape (`shapeSites`: a texel by its
+  thickness, more in the thick middle, none on bare ground) and put on the decal's own triangles by their texture
+  coordinates (`surfacePoint`: the road's top over the ground under it, a slope's height). Each flame is an upright card
+  turned to the camera, a tongue drawn in its shader (wide foot, narrowing, swaying more the higher it is, its top torn by
+  scrolling noise and soft), additive, hot yellow at the foot through orange to a deep red tip; flames live 0.45-0.85 s
+  each on a lit site, of varied heights (by the patch's size and the site's thickness). A **dark smoke column** rises off
+  the flames' tops, puffs growing and thinning as they drift with the wind (warm low down over the fire, its own dark
+  grey above); **embers** rise and wobble.
+- **It catches** from where the flame or blast reached it (`ignitionPoint`: the latest blast or shot's end near it, else
+  a burning neighbour, brought inside the patch; else its middle) and runs across in `spread` (0.42) s: each site lights
+  after a delay by its distance (`ignitionDelays`), the glow's front the same. **It dies down unevenly** over its last
+  `die` (1.4) s: each spot goes out at its own moment, thin edges first, with noise (`outAt`, `dyingLevel`).
+- **A warm light.** A pool of point lights (Low none, Medium 1, High 2) goes to the nearest burning patches, eased up over
+  half a second, its intensity swelling slowly (`swell`: sines under 2.1 Hz, ±12 %). They live in the map's clustered
+  light container with its lamps (made at the first fire and kept, the lamps' tile mask sized with room for them): a
+  scene light added would rebuild every lit material's shader at the first fire (a stall of several frames) and the
+  frozen static materials would never see it. A map with no lamps (so no container), phones on Low and old GPUs get no
+  fire light; the glow and the warm-lit smoke carry it.
+- **Reduce flashing.** No full-screen brightening: cards fade out within 2.2 m of the camera (never a sheet of fire across
+  the view), the flames are 0.75 as bright and move at 0.6 of their speed, the glow is capped (0.9 of 1.3) and eased in
+  over the spread, the light swells under 0.53 Hz by ±4 %, half the embers. Its moment in the flicker check: `oilfire`.
+- **Cost.** All fires' cards in three draws (flames, smoke, embers: thin instances, one buffer each), one glow draw per
+  decal piece; flames on the nearest few fires only (`cap`: Low 2, Medium 4, High 6; the rest glow), thinning from 15 m
+  to 0.35 of them at 50 m, none past 70 m, embers within 25 m. docs/perf/2026-12-05-burning-patches.md.
+- **The look is shared data** (content/vfx.json `map.fire`): spread, dying, sites, glow, flames, smoke, embers, light,
+  cap and distances. Unit tests: client/test/patchFire.test.ts (sites in the shape, flames on the decal, the spread from
+  where it caught, the uneven dying, the glow following the shape and the front, the slow swell, the cap and distances).
+
+## Blasts leave their mark (game/blastMarks.ts)
+
+Owner, 2026-12-05, "Blast pass": explosions reuse the burning patches' effects. Everything here is cosmetic and on
+this machine only (nothing in the sim, no snapshot change); the sim already throws barrels and lights oil a blast
+reaches (sim/barrels.ts, `match.ignite`). Shared look data: content/vfx.json `map.blast`.
+
+- **A wrapped scorch** (Splats, the scorch look) sized to the blast (`scorchSize`: 0.9 of its width, 1.2-7 m) on
+  whatever it went off over: the ground, a road, the top of a prop. Rays sent level all round it (`walls`, 6) put a
+  smaller one on each wall or prop face within 1.1 of its radius. It is larger the nearer the face is. An air burst
+  leaves none.
+- **Small burning patches.** An incendiary leaves 3 (a weapon whose projectile `ignites`: the oil slicker's igniter,
+  the flare, an incendiary). A blast within reach of oil or a fire leaves 2. Each is a scorch with a burning patch
+  over it (PatchFires, `timed`: it counts its own 4-7 s down and goes out unevenly). They spread from the blast's side,
+  placed apart and seeded by where it went off.
+- **A smoke plume** rises off the blast for 5 s and drifts with the wind. Its puffs live 4.5-7 s. It is warm from
+  below for its first 1.1 s, and the burning patches' warm light comes to it, eased in and out. Under a roof (one within 8 m above) it spreads along the ceiling instead of rising
+  through it. A big puff thins out as the camera comes into it, so from inside the blast the view stays clear (the
+  blast haze darkens it a little instead). It draws with the
+  burning patches' smoke cards, so all their smoke is still three draws.
+- **Debris** in the struck surface's chip colour (impact data: dirt, concrete, wood, glass) on the effects physics,
+  with puffs of its dust colour.
+- **A low ring of dust** rolls out at 6 m/s and slows, in the surface's dust colour.
+- **Plants bend away.** Grass, shrubs and trees within 2.4 of the blast's radius bend away as the ring's front passes
+  (7 m/s), up to 0.45 m at their tips, then spring back. This is the environment wind shader's `envBlastParams`: one
+  blast at a time (the latest), with nothing on the CPU per plant.
+- **Reduce flashing.** Nothing new is bright. The scorch, smoke, debris and dust are dark or dull. The patches and the
+  light are the burning patches' own (capped, eased in, slow), and the plume's warmth eases in over a third of a
+  second. The fireball keeps its own capped, eased-in calm (view.ts `blastFx`, `vehicleExplosion`). The flicker
+  check's `blast` and `barrels` moments record it.
+- **Cost:** docs/perf/2026-12-05-blast-pass.md.
+
 ## Reduce flashing (seizure safety)
 
 The owner dropped a planned flashbang ("I don't want to give people seizures", 2026-11-06) and asked for this setting.
@@ -399,6 +472,7 @@ What flickered, and what the setting does to each:
 | The hurt vignette (HUD) | saturated red edge, snapping on with each hit | a duller red (not a saturated red by WCAG's test), reaching less far in, eased in over 0.15 s, held steady under fire, gone over 0.8 s (`hurtVignette.ts`) |
 | Diving into water or another liquid | the haze snaps on and off at the surface | eased over a third of a second |
 | Pickups' floor glows (`lootGlow.ts`, Binbun's Loot VFX) | streaks turning slowly, a slow bob, sparkles drifting up; eased in over a second | held still, no sparkles, 0.5 of its strength instead of 0.8, eased in over two seconds; its dark outline as dark as with the setting off (it adds no light) |
+| Burning patches (`patchFire.ts`: lit oil, a molotov's or flamethrower's fire) | flames at full brightness and speed; ember glow at 1.3; the light swelling ±12 % under 2.1 Hz | flames 0.75 as bright, 0.6 the speed; glow 0.9, eased in; the light ±4 % under 0.53 Hz; half the embers. Either way cards fade out near the camera. Its moment: `oilfire` |
 | Status auras on other characters (`statusFx.ts`, Binbun's Stylized Status FX: burning, poisoned, slowed by goo, chilled or frozen) and the plain shell | flames, bubbles and ice crystals drifting at the pack's speed, eased in over a quarter second; the plain shell pulses about twice a second | half speed, 0.65 of its strength instead of 0.8, eased in over about 0.8 s; the plain shell holds still |
 | The low-health warning (`lowHealth.ts`, below 35 % health) | the screen's edges darken toward near-black and the world loses colour, eased in over 0.6 s and out over 1 s; a heartbeat every 1.35 s at 35 % to every 1 s near death; the health bar brightens 25 % with each beat (a soft sin² bump over 0.4 s) | the same darkening and grey, eased in over 1.2 s; the bar's bump at 0.6 of that. Never a red, never brighter than the scene, never more than once a second. Its moment in the flicker check: `lowhealth` |
 | A portal's swirl and a jump pad's lift (`fixtureFx.ts`, Binbun's Portal VFX and Magic Area VFX) | the swirl turns slowly and draws inward, the lift's streaks rise slowly; eased in over about a second | held still, dimmer (portal 0.7 of its strength, pad 0.6), eased in over about two seconds |
@@ -427,7 +501,7 @@ the scenes its moments need:
 |---|---|---|
 | `flashing` | arc, fence, blast, cookoff, pairtp | |
 | `flashing2` | muzzle, pair, jackpot, fight, rankup, glint | |
-| `flashing3` | rain, snow, loot, fixtures, status, bolts | |
+| `flashing3` | rain, snow, loot, fixtures, status, bolts, barrels, oilfire | |
 | `flashing4` | blood, alarm | lowhealth, scope, frozen, shelffade, eyeout |
 | `flashing5` | | shelves, tunnel, lootlight, hitkick, powerups, inside |
 
@@ -445,6 +519,7 @@ with the HUD's hurt tint (and a scope's surround and shadow) drawn over it, at 1
 - four grenade blasts 3-5 m in front of the camera in 0.8 s;
 - a machine gun firing at a wall 3.5 m off in the dark room;
 - six pickups' floor glows coming up 2-4 m in front of you at night, as High graphics draws them;
+- an oil patch 3.5 m in front of you at night catching fire at its edge, burning and dying down over its last 1.4 s (`oilfire`);
 - a rank-up twice, a second apart: a bot's badge 3 m in front swelling and glowing over its head and in the kill feed (`rankup`);
 - by day, the low-health warning coming up over white tiles as your health drops to 10 % (`lowhealth`);
 - a sniper's glint coming up twice 32 m off at night, the second time through your own scope coming up (`glint`);

@@ -48,6 +48,10 @@ const ENV_ROCK_SCALE: [number, number, number] = [1 / 2.6, 1 / 13.8, 1.4];
 /** The rock picture is a detail layer round mid grey: this brings its linear mean (about 0.22) back to about 1, so the vertex colour sets the tone. */
 const ROCK_GAIN = (3.1).toFixed(2);
 
+/** A blast's push on swaying plants: its front's speed (m/s) and how fast the bend springs back (1/s). */
+const BLAST_FRONT = 7;
+const BLAST_EASE = 2.5;
+
 /** The vertex attribute carrying wind weights (x: sway, 0 at the ground to 1 at branch tips; y: leaf flutter). */
 export const ENV_WIND_KIND = 'envWind';
 
@@ -59,6 +63,8 @@ class EnvWindPlugin extends MaterialPluginBase {
     material: Material,
     // A copy Babylon makes (material.clone, e.g. MapMaker's see-through ghost) comes without the shared wind: it stands still.
     private readonly params: { time: number; strength: number } = { time: 0, strength: 0 },
+    /** The latest blast's push (EnvMaterials.blast): where (x, z), when (the wind's clock), how hard (0: none), how far (m). */
+    private readonly push: { x: number; z: number; at: number; strength: number; reach: number } = { x: 0, z: 0, at: -100, strength: 0, reach: 1 },
   ) {
     super(material, 'EnvWind', 200, { ENVWIND: false });
     this._enable(true);
@@ -81,11 +87,18 @@ class EnvWindPlugin extends MaterialPluginBase {
   }
 
   override getUniforms(): { ubo: { name: string; size: number; type: string }[]; vertex: string } {
-    return { ubo: [{ name: 'envWindParams', size: 4, type: 'vec4' }], vertex: '#ifdef ENVWIND\nuniform vec4 envWindParams;\n#endif\n' };
+    return {
+      ubo: [
+        { name: 'envWindParams', size: 4, type: 'vec4' },
+        { name: 'envBlastParams', size: 4, type: 'vec4' },
+      ],
+      vertex: '#ifdef ENVWIND\nuniform vec4 envWindParams;\nuniform vec4 envBlastParams;\n#endif\n',
+    };
   }
 
   override bindForSubMesh(ubo: UniformBuffer, _scene: Scene, _engine: AbstractEngine, _subMesh: SubMesh): void {
-    ubo.updateFloat4('envWindParams', this.params.time, this.params.strength, 0, 0);
+    ubo.updateFloat4('envWindParams', this.params.time, this.params.strength, this.push.reach, 0);
+    ubo.updateFloat4('envBlastParams', this.push.x, this.push.z, this.params.time - this.push.at, this.push.strength);
   }
 
   override getCustomCode(shaderType: string, shaderLanguage: ShaderLanguage = ShaderLanguage.GLSL): Nullable<{ [pointName: string]: string }> {
@@ -102,6 +115,12 @@ class EnvWindPlugin extends MaterialPluginBase {
   let envS = (sin(envP.x * 1.1 + envPh) * 0.6 + sin(envP.x * 2.3 + envPh * 1.7) * 0.25) * envP.y * envW.x;
   worldPos = vec4f(worldPos.xyz + vec3f(0.94, 0.0, 0.33) * envS * 0.35 + vec3f(0.0, -abs(envS) * 0.05, 0.0)
     + envW.y * envP.y * 0.035 * vec3f(sin(envP.x * 7.0 + worldPos.y * 3.0 + envPh), sin(envP.x * 6.0 + worldPos.x * 2.0), cos(envP.x * 7.5 + worldPos.z * 3.0)), worldPos.w);
+  let envB = uniforms.envBlastParams;
+  let envD = envBase.xz - envB.xy;
+  let envL = max(length(envD), 0.001);
+  let envF = envB.z * ${BLAST_FRONT.toFixed(1)};
+  let envK = envB.w * envW.x * exp(-envB.z * ${BLAST_EASE.toFixed(1)}) * (1.0 - smoothstep(0.0, envP.z, envL)) * smoothstep(envL - 1.5, envL, envF);
+  worldPos = vec4f(worldPos.xyz + vec3f(envD.x / envL, -0.3, envD.y / envL) * envK, worldPos.w);
 }
 `,
       };
@@ -115,6 +134,12 @@ class EnvWindPlugin extends MaterialPluginBase {
   float envS = (sin(envWindParams.x * 1.1 + envPh) * 0.6 + sin(envWindParams.x * 2.3 + envPh * 1.7) * 0.25) * envWindParams.y * envWind.x;
   worldPos.xyz += vec3(0.94, 0.0, 0.33) * envS * 0.35 + vec3(0.0, -abs(envS) * 0.05, 0.0);
   worldPos.xyz += envWind.y * envWindParams.y * 0.035 * vec3(sin(envWindParams.x * 7.0 + worldPos.y * 3.0 + envPh), sin(envWindParams.x * 6.0 + worldPos.x * 2.0), cos(envWindParams.x * 7.5 + worldPos.z * 3.0));
+  // A blast's push (EnvMaterials.blast): bent away from it as its front rolls past, then springing back.
+  vec2 envD = envBase.xz - envBlastParams.xy;
+  float envL = max(length(envD), 0.001);
+  float envF = envBlastParams.z * ${BLAST_FRONT.toFixed(1)};
+  float envK = envBlastParams.w * envWind.x * exp(-envBlastParams.z * ${BLAST_EASE.toFixed(1)}) * (1.0 - smoothstep(0.0, envWindParams.z, envL)) * smoothstep(envL - 1.5, envL, envF);
+  worldPos.xyz += vec3(envD.x / envL, -0.3, envD.y / envL) * envK;
 }
 `,
     };
@@ -375,6 +400,7 @@ export function applyEnvMaterials(container: AssetContainer, scene: Scene): void
 /** The environment's shared materials for one scene. */
 export class EnvMaterials {
   private readonly wind = { time: 0, strength: 1 };
+  private readonly push = { x: 0, z: 0, at: -100, strength: 0, reach: 1 };
   private readonly cache = new Map<string, PBRMaterial>();
   private readonly textures = new Map<string, Texture>();
   private wireframe = false;
@@ -388,6 +414,14 @@ export class EnvMaterials {
       this.wind.time += Math.min(0.1, scene.getEngine().getDeltaTime() / 1000);
     });
     scene.onDisposeObservable.addOnce(() => scene.onBeforeRenderObservable.remove(tick));
+  }
+
+  /**
+   * A blast at (x, z): plants within `reach` m bend away from it as its front rolls out (BLAST_FRONT m/s), up to
+   * `strength` m at their tips, and spring back. One blast at a time (the latest); nothing on the CPU per plant.
+   */
+  blast(x: number, z: number, reach: number, strength: number): void {
+    Object.assign(this.push, { x, z, at: this.wind.time, strength, reach: Math.max(0.5, reach) });
   }
 
   /** Wind strength, 0–1 (the tier's by default; the envlab's toggle sets it). */
@@ -454,7 +488,7 @@ export class EnvMaterials {
       m.roughness = 0.8;
     }
     // Everything sways but rock.
-    if (name !== 'env.rock') new EnvWindPlugin(m, this.wind);
+    if (name !== 'env.rock') new EnvWindPlugin(m, this.wind, this.push);
     // Several looks in one mesh (environment/envLooks.ts): the copy's own colours.
     if (looks > 0) new EnvLooksPlugin(m, looks);
     this.cache.set(key, m);
