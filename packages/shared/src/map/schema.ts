@@ -1388,6 +1388,15 @@ export const BuildingStorey = z.object({
   bays: z.array(BayKey).max(1024),
   edges: z.record(BayEdgeKey, BuildingEdge).optional(),
   stairs: z.array(BuildingStair).max(32).optional(),
+  /**
+   * (Format v62, free building: docs/STRUCTURE_DESIGNER.md section 16) bays with no floor slab: a wall, an opening or a
+   * ceiling standing on open ground, or a room's floor taken out with its walls and ceiling kept.
+   */
+  noFloor: z.array(BayKey).max(1024).optional(),
+  /** (Format v62) bays with a ceiling put there by hand (the Ceiling or Roof part), where the derived rule gives none. */
+  ceiling: z.array(BayKey).max(1024).optional(),
+  /** (Format v62) bays whose derived ceiling (a room's, or the roof over it) is taken out. */
+  noCeiling: z.array(BayKey).max(1024).optional(),
 });
 export type BuildingStorey = z.infer<typeof BuildingStorey>;
 /** Roofs: phase 1 draws `flat` (with a parapet, question 4a) and `none`; gable, hip, lean-to and cone are phase 2's, drawn flat until then. */

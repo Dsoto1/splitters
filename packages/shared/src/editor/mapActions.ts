@@ -28,7 +28,7 @@ import { serializeMap } from '../map/validate.ts';
 import { getEnvSpecies } from '../content/environment.ts';
 import { getKitFamily } from '../content/kitProps.ts';
 import { getProp } from '../content/props.ts';
-import { eraseCommand, openingCommand, roomCommand, setRoofCommand, stairCommand, wallCommand, type BayRect, type EraseTarget, type MapEdge } from './buildTool.ts';
+import { ceilingCommand, eraseCommand, openingCommand, roomCommand, setRoofCommand, stairCommand, wallCommand, type BayRect, type EraseTarget, type MapEdge } from './buildTool.ts';
 import type { BuildingData, BuildingEdgeStyle, BuildingStair } from '../map/schema.ts';
 import { applyCommand, isEmptyCommand, type EditCommand } from './commands.ts';
 import { withGroupsTidied } from './groups.ts';
@@ -342,6 +342,11 @@ export class MapActions {
     this.run('Stair', r.command);
   }
 
+  /** (Free building, v62) a ceiling, or a roof, over a rectangle of bays: in a building, or standing on open ground. */
+  ceiling(rect: BayRect, level = this.level, part: 'ceiling' | 'roof' = 'ceiling'): void {
+    this.run(part === 'roof' ? 'Roof' : 'Ceiling', ceilingCommand(this.doc, rect, level, part, this.placeLib));
+  }
+
   erase(target: EraseTarget, level = this.level): void {
     this.run('Erase', eraseCommand(this.doc, target, level, this.placeLib));
   }
@@ -515,6 +520,12 @@ export class MapActions {
         const [x, y] = need(s.bay, 'bay') as [number, number];
         this.stair(x, y, Number(s.level ?? this.level), (s.kind as BuildingStair['kind'] | undefined) ?? 'straight', s.dir as BuildingStair['dir'] | undefined);
         return 'stair';
+      }
+      case 'ceiling':
+      case 'roofpart': {
+        const [x0, y0, x1, y1] = need(s.rect, 'rect') as number[];
+        this.ceiling({ x0: x0!, y0: y0!, x1: x1!, y1: y1! }, Number(s.level ?? this.level), s.op === 'roofpart' ? 'roof' : 'ceiling');
+        return s.op === 'roofpart' ? 'roof' : 'ceiling';
       }
       case 'erase':
         this.erase(need(s.target, 'target') as EraseTarget, Number(s.level ?? this.level));

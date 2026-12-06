@@ -53,6 +53,10 @@ export function shiftBuilding(b: BuildingData, dx: number, dy: number, dz = 0): 
       bays: s.bays.map(bay),
       ...(s.edges ? { edges } : {}),
       ...(s.stairs ? { stairs: s.stairs.map((st) => ({ ...st, bay: bay(st.bay) })) } : {}),
+      // (v62, free building) the bays with no floor, a ceiling by hand, a ceiling taken out.
+      ...(s.noFloor ? { noFloor: s.noFloor.map(bay) } : {}),
+      ...(s.ceiling ? { ceiling: s.ceiling.map(bay) } : {}),
+      ...(s.noCeiling ? { noCeiling: s.noCeiling.map(bay) } : {}),
     };
   });
   return { ...b, storeys };
