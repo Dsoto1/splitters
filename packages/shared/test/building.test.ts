@@ -229,8 +229,8 @@ describe('the Build tool', () => {
     // An outer wall erased is left open.
     doc = run(doc, eraseCommand(doc, { kind: 'edge', edge: { bay: [2, 0], side: 'E' } }, 0));
     expect(edges()?.['2,0:E']).toBe('open');
-    // Openings off a building, and at a corner where the wall ends, are refused.
-    expect(openingCommand(doc, { bay: [8, 8], side: 'N' }, 0, 'door')).toHaveProperty('error');
+    // At a corner where the wall ends it is refused. (Off a building it stands on its own since free building, v62:
+    // freeBuilding.test.ts.)
     expect(openingCommand(doc, { bay: [2, 0], side: 'S' }, 0, 'door', true)).toEqual({ error: expect.stringMatching(/wall must go on/) });
   });
   it('an opening on an edge inside a room where no wall stands brings its wall: one undo step', () => {

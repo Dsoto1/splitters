@@ -481,3 +481,76 @@ been): the flow now holds the pointer until MapMaker's hover is under it.
 - *`flashing3`, the oil fire.* The failure was `after: 1`, not the light (`lights` is always 0 and isn't checked): the
   fire's end fell on the recording's last frame, a race. It now ends 78 ticks after it starts (1.3 s), three frames
   before the recording ends.
+
+## 16. As built: part B2 (free building, `wip/structure-designer-b2`)
+
+QUEUE plan item 1.5, "Part B scope" (2), the owner's words (2026-12-05): "every part anywhere, on open ground or in a
+building (wall, floor, ceiling, roof, stair, opening, room); a part on open ground starts its own small structure,
+touching a building joins it with the one-wall rule; a Room is a shortcut for floor + walls + ceiling, each then
+changed on its own". Neither this spec nor the mock draws it (they predate the scope), so it is built on the Build
+tool's rules as they are: no second way of storing a building, one undo step a part, in MapMaker and the designer alike.
+"Part B also" (5) to (7), automatic posts, mitred wall caps and the Post part, are not in this part (QUEUE: next, B2b);
+B3 is the level view and Plan view.
+
+**Map format v62** (shared `map/schema.ts`, `migrate.ts` identity step 61 → 62): a building storey's optional bay lists
+`noFloor` (bays with no floor slab), `ceiling` (a ceiling put there by hand) and `noCeiling` (a ceiling taken out). A
+bay is still a bay of the storey (it claims its cell, holds its edges and stairs); what stands on it is now its own:
+- **Floor:** every bay but stairwells and `noFloor`.
+- **Ceiling:** the bays the roof rule covers (a room's: bays joined with no wall between, with a wall or opening round
+  them), but not floorless ones; then `ceiling`, less `noCeiling` (`ceilingBays` in `editor/building.ts`). Under the
+  storey above's floor the ceiling is that floor; elsewhere it is the roof slab, with its parapet unless the building's
+  roof is None. Walls stop under it as before.
+- **Walls** as before: an outline edge is a wall unless stored otherwise.
+- A bay with nothing left on it (no floor, no ceiling by hand, no wall or opening round it, no stair) goes when the
+  building is written; its neighbours' sides toward it are left open, so taking out a free-standing wall never stands
+  a wall up beside it. Maps without the lists derive exactly as before (every test of the Build tool unchanged).
+
+**The parts** (shared `editor/buildTool.ts`; the Parts tab gains **Ceiling** and **Roof**):
+- **On open ground** a part starts a small structure of its own (`freePiece`, placed like a Room by `placePiece`:
+  touching or over a building, it joins it with `mergeCommand`'s one-wall rule; in the designer `withDesignJoined`
+  joins it to the structure as any part):
+  - **Wall** (a drag of bay edges): the bays on the pointer's side of the line (each edge's own bay), no floor, no
+    ceiling, their other sides open. A run partly along a building and partly on open ground is both, one undo step.
+  - **Opening:** its wall stands with it (a corner opening: its two bays along); "Leave open" says there is no wall.
+  - **Stair:** a small floor of its own (the flight's two bays and the bay it steps off at the top; a ladder: its bay
+    and the one past the wall it stands against, that wall between them), every side open, then the stair and its
+    landing above (section 13), one undo step. It climbs north until R turns it.
+  - **Ceiling** and **Roof** (a drag): floorless bays with a ceiling: a slab at the storey's top, with its parapet (a
+    canopy).
+- **In a building:** **Ceiling** puts a ceiling over the bays (one taken out comes back); **Roof** too, and turns a
+  building whose roof is None Flat for these bays only (its other rooms are marked `noCeiling`, so they stay unroofed).
+  A **Room** drawn over bays brings back their floor and ceiling (Room = floor + walls + ceiling); a **Floor** brings
+  back a floor.
+- **Erase by part** (Shift+click with the part in hand, or right-click): with **Floor** the bay's floor only (its walls
+  and ceiling stay; a ceiling the room rule gave it is kept by hand), with **Ceiling** or **Roof** its ceiling only
+  (where the storey above has floor there, the hover card says to erase that floor), with **Wall** or an opening the
+  edge. The Erase part works as before (a wall within a metre, else the stair, else the whole bay). A stairwell and a
+  stair's bays keep their floor rules (refused, with the reason).
+- The hover card says what a part on open ground does: "A wall standing on its own · a small structure of its own", or
+  "· joins Building".
+- Headless steps (`editor/mapActions.ts`): `ceiling` and `roofpart` (`rect`), and `erase` with `target.kind` `floor` or
+  `ceiling`.
+
+**Decisions taken where nothing was marked** (the simplest each time):
+- A free part's bays are on the **pointer's side** of the edge drawn (no choosing a side).
+- A ceiling on open ground, or on a storey with nothing over it, **is a roof**: Flat with its parapet (one roof rule;
+  phase 2's roofs change it). Ceiling and Roof differ only where a building's roof is None.
+- A stair on open ground stands on a **floor** of its own (the landing above needs a bay to arrive over); floating
+  parts on upper levels stand in the air until phase 2's supports, as rooms there do now.
+- Shift with a part erases **that part** (the Build tool's section 5 input: "Shift + drag: erase parts of that kind");
+  the hover card shows the part's own action until the click.
+
+**Checks:** `packages/shared/test/freeBuilding.test.ts` (each part on open ground, joining, Erase by part and putting
+back, the bay that goes, stairwell rules, Roof on a None building, v62 migrate and the parts-only reader, the lists
+through a merge with a turned building and the designer's shift), the new e2e flow **`editorfree`** (a free wall run, a
+Room joining it with one wall, a door, a ceiling and a stair on open ground, a room's floor and ceiling taken out and
+put back with Shift, a Roof over a terrace and its undo, Tests from inside and outside near and far, a wall drawn apart
+in the designer joining the structure; pictures `editorfree-*` with E2E_SHOTS).
+
+**Perf** (`pnpm perf:mapmaker`, St. Jasper's, the helper's box, gates ×1.00): edit 88 ms (gate 200), a structure edit
+with 10 copies 109 ms (600), the designer opened on a 206-bay structure 138 ms (600), an edit there 13 ms (200), Save
+with 10 copies 269 ms (600; B1's run on this box 225 ms, on CI 423 ms), Back to map 762 ms (reported), Build tool room
+966 / opening 974 ms command to drawn (refresh 83 / 52 ms). Derive work grew by three set lookups per bay; no gate moved.
+
+**Not in B2** (B2b, its own branch): posts, wall caps and the Post part ("Part B also" 5-7). B3, the level view and Plan
+view, as planned.

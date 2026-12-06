@@ -334,9 +334,13 @@ export function deriveBuilding(b: BuildingData, leave?: ReadonlyMap<number, Read
     const left = leave?.get(st.z);
     const y0 = st.z * STOREY;
     const above = baysOf(st.z + 1);
-    // Floors: every bay but the stairwells over a stair below.
+    // (v62, free building) the storey above's bays with no floor: no slab of theirs over this storey there.
+    const aboveBare = new Set(byZ.get(st.z + 1)?.noFloor ?? []);
+    const aboveFloored = (k: string) => above.has(k) && !aboveBare.has(k);
+    // Floors: every bay but the stairwells over a stair below and the bays whose floor is taken out (v62).
     const well = wells.get(st.z) ?? new Set<string>();
-    for (const [x0, yy0, x1, yy1] of bayRects([...bays].filter((k) => !well.has(k)))) {
+    const bare = new Set(st.noFloor ?? []);
+    for (const [x0, yy0, x1, yy1] of bayRects([...bays].filter((k) => !well.has(k) && !bare.has(k)))) {
       const w = (x1 - x0 + 1) * BAY;
       const d = (yy1 - yy0 + 1) * BAY;
       parts.push(block((x0 - 1) * BAY + w / 2, y0 - BUILD_SLAB, (yy0 - 1) * BAY + d / 2, w, BUILD_SLAB, d, 'floor'));
@@ -344,8 +348,9 @@ export function deriveBuilding(b: BuildingData, leave?: ReadonlyMap<number, Read
     // Walls stop under a slab (the storey above's floor, or the roof): never two faces on one plane.
     // Roofed: the bays of the rooms (bays joined with no wall between) that have a wall or opening round them; a
     // Floor's terrace, open all round, has none.
-    const covered = b.roof !== 'none' ? enclosedBays(st, bays) : new Set<string>();
-    const slabOver = (k: string) => (above.has(k) ? !(wells.get(st.z + 1)?.has(k) ?? false) : covered.has(k));
+    // (v62) Ceilings per bay: a room's (its floored bays), the ones put there by hand, less the ones taken out.
+    const covered = ceilingBays(st, bays, b.roof !== 'none');
+    const slabOver = (k: string) => (aboveFloored(k) ? !(wells.get(st.z + 1)?.has(k) ?? false) : covered.has(k));
     // Every grid edge round or between this storey's bays, once.
     const edges = new Map<string, GridEdge>();
     for (const k of bays) {
@@ -489,7 +494,7 @@ export function deriveBuilding(b: BuildingData, leave?: ReadonlyMap<number, Read
       }
     }
     // The roof: a slab over every bay with no storey above, and (flat) its parapet round the storey's outline there.
-    const roof = [...bays].filter((k) => !above.has(k) && covered.has(k));
+    const roof = [...bays].filter((k) => !aboveFloored(k) && covered.has(k));
     if (roof.length) {
       const top = y0 + STOREY;
       for (const [x0, yy0, x1, yy1] of bayRects(roof)) {
@@ -497,7 +502,8 @@ export function deriveBuilding(b: BuildingData, leave?: ReadonlyMap<number, Read
         const d = (yy1 - yy0 + 1) * BAY;
         parts.push(block((x0 - 1) * BAY + w / 2, top - BUILD_SLAB, (yy0 - 1) * BAY + d / 2, w, BUILD_SLAB, d, 'roof'));
       }
-      parts.push(...parapets(roof, above, top, left));
+      // (A ceiling put on a building whose roof is None is a plain slab: no parapet.)
+      if (b.roof !== 'none') parts.push(...parapets(roof, above, top, left));
     }
     // Stairs from this storey.
     for (const s of st.stairs ?? []) parts.push(...stairParts(s, y0));
@@ -522,10 +528,24 @@ export function deriveBuilding(b: BuildingData, leave?: ReadonlyMap<number, Read
 }
 
 /**
+ * The bays with a ceiling over them on a storey (v62, free building; docs/STRUCTURE_DESIGNER.md section 16): a room's
+ * bays as the roof rule covers them (`rooms`: the building's roof isn't None), except bays with no floor (a wall or a
+ * ceiling standing on open ground); then the bays given a ceiling by hand, less the ones whose ceiling is taken out.
+ * Under the storey above's floor the ceiling is that floor; elsewhere it is the roof slab.
+ */
+export function ceilingBays(st: Pick<BuildingStorey, 'edges' | 'noFloor' | 'ceiling' | 'noCeiling'>, bays: ReadonlySet<string>, rooms = true): Set<string> {
+  const out = rooms ? enclosedBays(st, bays) : new Set<string>();
+  for (const k of st.noFloor ?? []) out.delete(k);
+  for (const k of st.ceiling ?? []) if (bays.has(k)) out.add(k);
+  for (const k of st.noCeiling ?? []) out.delete(k);
+  return out;
+}
+
+/**
  * The bays a roof covers on a storey: its rooms (bays joined across edges with no wall) that have at least one wall or
  * opening on their outline. A Floor (every outline edge left open) is a terrace, under the sky.
  */
-function enclosedBays(st: BuildingStorey, bays: ReadonlySet<string>): Set<string> {
+function enclosedBays(st: Pick<BuildingStorey, 'edges'>, bays: ReadonlySet<string>): Set<string> {
   const out = new Set<string>();
   const seen = new Set<string>();
   for (const start of [...bays].sort()) {
