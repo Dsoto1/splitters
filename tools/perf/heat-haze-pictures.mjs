@@ -1,8 +1,7 @@
 // Heat haze pictures (docs/LOOK.md, "Heat haze"; game/heatHaze.ts): a room made in MapMaker (a striped wall, so a bend
 // shows as wavy lines, a parked buggy, a roof for "inside"), played with MapMaker's Test; a burning patch, a fresh blast
 // and the buggy's exhaust each framed against the stripes, by day and night, inside and out, at each graphics setting,
-// Reduce flashing on and off. Each shot is taken twice on the same frame-clock step: the haze held off (before), then on
-// (after). Writes PNGs to PICS_OUT (default the scratchpad given), named <scene>-<time>-<place>-<quality>-<flash>-<off|on>.png,
+// Reduce flashing on and off. Each shot is the same frame drawn twice: the haze held off (before), then on (after). Writes PNGs to PICS_OUT (default the scratchpad given), named <scene>-<time>-<place>-<quality>-<flash>-<off|on>.png,
 // and a JSON of what each shot drew.
 //
 //   node tools/perf/heat-haze-pictures.mjs    (after `pnpm build`; serves the build on PICS_PORT, default 4895)
@@ -116,8 +115,8 @@ for (const quality of QUALITIES) {
         for (const el of document.body.querySelectorAll('body > *')) if (!el.contains(canvas)) el.style.visibility = 'hidden';
       });
       // From here the page's clock moves only when stepped (e2e/frameClock.mjs), 30 frames a second, however slowly
-      // the frames are drawn: the blast is pictured at the same age every run, and each before/after pair is two
-      // frames 1/30 s apart.
+      // the frames are drawn: the blast is pictured at the same age every run, and each before/after pair is one
+      // frame drawn twice.
       await page.evaluate(() => window.__frameClock.freeze());
       const step = (n) => page.evaluate((n) => { for (let i = 0; i < n; i++) window.__frameClock.step(1000 / 30); }, n);
       /** The haze held off (before) or on (after), a frame drawn, the canvas saved; what the haze drew. */
@@ -125,7 +124,10 @@ for (const quality of QUALITIES) {
         const r = await page.evaluate((on) => {
           const v = window.__cs.view;
           if (v.heatHaze) v.heatHaze.hold = !on;
-          window.__frameClock.step(1000 / 30);
+          // Before: a frame stepped. After: the same frame drawn again with the haze on (no clock step, so the camera,
+          // which sways a little frame to frame, and everything else stand exactly as in the before shot).
+          if (on) v.render();
+          else window.__frameClock.step(1000 / 30);
           const png = v.scene.getEngine().getRenderingCanvas().toDataURL('image/png');
           return { png, stats: { ...(v.heatHaze?.stats ?? {}), shown: v.heatHaze?.shown ?? [] } };
         }, on);
@@ -156,8 +158,8 @@ for (const quality of QUALITIES) {
           }, scene);
           // The fire caught and spread (3 s), the blast 0.4 s on (its heat full, its fireball thinning), the exhaust idling.
           await step(scene === 'fire' ? 90 : scene === 'blast' ? 12 : 30);
-          const stats = await grab(`${OUT}/${name}-on.png`, true);
           await grab(`${OUT}/${name}-off.png`, false);
+          const stats = await grab(`${OUT}/${name}-on.png`, true);
           // PICS_PERF: frames timed (real time, the page clock stepped) with the pass held off (as before) and on.
           let perf = null;
           if (PERF && scene !== 'blast') {
