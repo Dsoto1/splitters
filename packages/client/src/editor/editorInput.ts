@@ -397,6 +397,7 @@ export class EditorInput {
         if (this.app.pointerAt) {
           this.app.pointerAt = null;
           $('ed-tip').hidden = true;
+          this.app.view.levelPointer(null, 0, 0, this.app.level);
         }
         return;
       }
