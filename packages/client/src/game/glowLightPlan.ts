@@ -170,7 +170,7 @@ export function glowPieces(
       const cw = w / nx;
       const cl = l / nz;
       const area = cw * cl;
-      const s = (e.glowLight ?? 1) * look.glow * col.v * Math.min(2.4, Math.sqrt(area) * 0.4 + 0.4);
+      const s = (e.glowLight ?? 1) * look.glow * col.v * Math.min(1.3, Math.sqrt(area) * 0.25 + 0.3);
       const y = e.position[1] + depth + 0.5;
       for (let i = 0; i < nx; i++)
         for (let k = 0; k < nz; k++) {
