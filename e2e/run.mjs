@@ -3905,8 +3905,10 @@ async function editorstructureFlow(browser) {
   const errors = [];
   page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
   const settle = () => frames(page, 3);
-  const look = (from, to) =>
-    page.evaluate(
+  // (Then frames drawn: the view projects points (`at`) with the matrices of the last frame drawn, so on a slow runner a
+  // point projected straight after the move came out where it was under the old camera, and a drag went astray.)
+  const look = async (from, to) => {
+    await page.evaluate(
       ([f, t]) => {
         const v = window.__editor.view;
         v.camera.position.set(f[0], f[1], f[2]);
@@ -3916,6 +3918,8 @@ async function editorstructureFlow(browser) {
       },
       [from, to],
     );
+    await settle();
+  };
   // (The pointer off the view first unless `keep`: no hover outline or ghost in the picture.)
   const shot = async (name, keep = false) => {
     if (!shots) return;
@@ -3937,7 +3941,13 @@ async function editorstructureFlow(browser) {
     const ed = window.__editor;
     if (ed.doc.classicStructure.tiles.length) ed.history.execute('Clear', { kind: 'removeTiles', tiles: ed.doc.classicStructure.tiles });
   });
-  const at = (x, y, z) => page.evaluate(([x, y, z]) => window.__editor.view.project({ x, y, z }), [x, y, z]);
+  // (The scene's matrices brought up to date with the camera first, whatever frame was drawn last.)
+  const at = (x, y, z) =>
+    page.evaluate(([x, y, z]) => {
+      const v = window.__editor.view;
+      v.scene?.updateTransformMatrix?.(true);
+      return v.project({ x, y, z });
+    }, [x, y, z]);
   const tool = (part, extra = {}) => page.evaluate(([part, extra]) => window.__editor.setTool({ kind: 'build', part, style: 'door', stair: 'straight', ...extra }), [part, extra]);
   const rev = () => page.evaluate(() => window.__editor.history.revision);
   const changed = (r) => page.waitForFunction((r) => window.__editor.history.revision !== r, r, { timeout: T(5000) }).then(() => true, () => false);
