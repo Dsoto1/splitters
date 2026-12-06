@@ -485,6 +485,8 @@ async function editorFlow(browser) {
   await page.waitForFunction(() => window.__cs?.local && window.__testStartMs, null, { timeout: T(20000) });
   const ms = await page.evaluate(() => window.__testStartMs);
   check(ms < 3000, `TEST starts within the 3 s budget (${ms.toFixed(0)} ms)`);
+  // MapMaker's page leaves the document while the Test plays (editorDom.ts parkEditor), and comes back with it.
+  check(await page.evaluate(() => document.getElementById('editor').hidden && !document.getElementById('editor').childElementCount && document.getElementsByTagName('*').length < 5000), 'MapMaker\'s page is out of the document while TEST plays');
   // In play, the random pickup holds a sniper of the match's roll, and that is what's drawn.
   const rolled = randomPickup ? await sim(page, (m, _me, id) => m.pickups.find((p) => p.id === id)?.item.id, randomPickup.id).catch(() => null) : null;
   const shown = rolled ? await page.waitForFunction((r) => window.__cs.view.pickupItem(r[0]) === r[1], [randomPickup.id, rolled], { timeout: T(10000) }).then(() => true, () => false) : false;
@@ -494,6 +496,7 @@ async function editorFlow(browser) {
   // menu, and F5 goes back.
   await escapeTest(page);
   check(await page.evaluate(() => window.__editor.history.canUndo), 'returns to the editor with history intact');
+  check(await page.evaluate(() => { const e = document.getElementById('editor'); return !!e && !e.hidden && !!document.getElementById('ed-test'); }), 'MapMaker\'s page is back in the document after TEST');
   // A navigation check still running when Test starts is stopped (it built a navmesh beside the Test's own: trace fix
   // 2, docs/PERF_MAPMAKER_TRACE_2026-11-15.md), and runs again back in MapMaker. Test is pressed the moment the check
   // goes to its worker (a worker can't answer within that task, so the check is caught running).
