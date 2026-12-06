@@ -296,6 +296,9 @@ soft shadows sliding by (`shared/map/clouds.ts`: the noise, drift, cover and sha
   flicker check: `clouds` (flow `flashing4`, by day, the clock four times as fast).
 - **Tests and pictures**: in test mode (`?test=1`) the clouds stand still so screenshots compare; `View.weather.clouds`
   has `stats`, `clock` (seconds to show, for pictures) and `fastForward`; `?perfoff=clouds` draws none (measuring against). Pictures: `docs/pictures/look-clouds-*.jpg`.
+- **WebGPU**: the shadow plugin carries both GLSL and WGSL. Run once on WebGPU (`?renderer=webgpu`, SwiftShader's Vulkan,
+  as the `webgpu` flow launches it; 2026-12-06) on canyon, High and Medium, half cloud in a gale: the layer draws, 42
+  materials take the shadows, no WebGPU or shader errors.
 
 ## Your shadow in first person (game/shadowSelf.ts)
 
