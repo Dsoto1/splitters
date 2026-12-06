@@ -445,7 +445,10 @@ shaders; particles take their material from their draw pass's mesh, and the pack
 smoke puff with each flame). The pack leans on Godot's glow for its heat, so the ports grade it: a yellow base only while
 a flame is very young, a saturated orange body, deep red tips, then the pack's smoke colour (`FIRE_FLAME_GLSL`
 `fireHeat`, the colour shown: the ports undo the effect player's tone map for it, `fireShown`, which had rolled a yellow
-body off to a pale tan), and a burning flame is denser than the pack's life² (Godot's glow filled it in).
+body off to a pale tan), and a burning flame is denser than the pack's life² (Godot's glow filled it in). On the burning
+patches the flame cards stand 1.8 times taller than wide (`flames.stretch`) and their round mask's edge wobbles with
+noise climbing through it, more toward the tip (the pack's square cards alone read as eggs on a small patch); cores
+are smaller and harder-edged. Pictures, before and after: docs/pictures/fire-smoke-*.jpg (St. Jasper's).
 
 Which pack effect goes where (content/vfx.json): burning patches draw fire_05's Flame and Flame Core look on their own
 cards (`map.fire.look`); fire zones, flame traps and braziers burn **fire_05** (the wide fire, its own smoke left out:

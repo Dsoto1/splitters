@@ -58,7 +58,7 @@ interface FireData {
   glow: { color: string; strength: number; calm: number; vary: number; char: number };
   /** The flames' look: a Fire VFX effect's flame and core materials (their noise and mask settings). */
   look: { pack: string; effect: string; flame: string; core: string };
-  flames: { max: number; size: [number, number]; rise: [number, number]; tall: number; life: [number, number]; cores: number; core: number; fade: number; calm: { bright: number; speed: number } };
+  flames: { max: number; size: [number, number]; stretch: number; rise: [number, number]; tall: number; life: [number, number]; cores: number; core: number; fade: number; calm: { bright: number; speed: number } };
   smoke: { count: number; rise: number; life: [number, number]; size: [number, number]; alpha: number; color: string; lit: string; wind: [number, number] };
   embers: { count: number; life: [number, number]; near: number; calm: number };
   light: { pool: Record<GraphicsQuality, number>; color: string; intensity: number; reach: number; perRadius: number; vary: number; calm: number; ease: number };
@@ -745,12 +745,14 @@ export class PatchFires {
     const lit = hex(FIRE.smoke.lit);
     // flames: x y z size heat seed w; cores: x y z size w seed; smoke: x y z w h a rot warm r g b seed; embers: x y z w h a 0 0
     this.fill(this.flameMesh!, fl, 7, (o, i, m, c, e) => {
-      card(m, o[i]!, o[i + 1]!, o[i + 2]!, o[i + 3]!, o[i + 3]!);
+      // Taller than wide: a tongue of flame, not a ball (the pack's square cards read as round puffs on their own).
+      card(m, o[i]!, o[i + 1]! + o[i + 3]! * (FIRE.flames.stretch - 1) * 0.4, o[i + 2]!, o[i + 3]!, o[i + 3]! * FIRE.flames.stretch);
       c.push(o[i + 5]!, 0, 0, o[i + 4]!);
       e.push(0, 0, o[i + 6]!, 0);
     });
     this.fill(this.coreMesh!, co, 6, (o, i, m, c, e) => {
-      card(m, o[i]!, o[i + 1]!, o[i + 2]!, o[i + 3]!, o[i + 3]!);
+      // Taller than wide: a tongue of flame, not a ball (the pack's square cards read as round puffs on their own).
+      card(m, o[i]!, o[i + 1]! + o[i + 3]! * (FIRE.flames.stretch - 1) * 0.4, o[i + 2]!, o[i + 3]!, o[i + 3]! * FIRE.flames.stretch);
       c.push(o[i + 5]!, 0, 0, o[i + 4]!);
       e.push(0, 0, 1, 0);
     });
@@ -1044,15 +1046,20 @@ void main(void) {
   float mask = smoothstep(1.0 - u_mask, 1.0, 1.0 - distance(vec2(0.5), vUV));
   float warp = 1.0 - texture2D(noise2, vUV + vec2(-t * 0.5, 0.0)).r * 0.0003;
 #endif
+#if defined(FLAME) || defined(CORE)
+  // A tongue, not an oval: the round mask's edge wobbles sideways with noise climbing through it, more toward the tip.
+  float wob = texture2D(noise2, vUV * vec2(0.6, 0.35) + vec2(vColor.r, -t * 0.7)).r - 0.5;
+  mask = smoothstep(1.0 - u_mask, 1.0, 1.0 - distance(vec2(0.5), vUV + vec2(wob * (0.15 + 0.35 * abs(vUV.y - 0.5) * 2.0), 0.0)));
+#endif
 #ifdef FLAME
   float life = vColor.a;
   vec2 off = vec2(vColor.r * 2.0) + vec2(sin(t) * 0.1, life * 0.1) * warp;
-  float n = texture2D(noise1, vUV * 0.3 * vec2(u_tsx, u_tsy) + off).r;
+  float n = texture2D(noise1, vUV * 0.55 * vec2(u_tsx, u_tsy) + off).r;
   float mn = mask * n;
   float fire = smoothstep(0.42, 0.85, life);
   vec3 col = mix(u_smokeCol * 0.22, fireHeat(life), fire);
   // Denser while it burns than the pack's life^2 (Godot's glow pass filled the pack's flames in), its smoke as the pack's.
-  float a = smoothstep(0.3, max(0.31, u_edge), mn) * mix(life * life, min(1.0, life * 1.5), fire);
+  float a = smoothstep(0.3, max(0.31, min(u_edge, 0.62)), mn) * mix(life * life, min(1.0, life * 1.2), fire);
   gl_FragColor = vec4(col * mix(1.0, u_gain, fire), a * vExtra.z * vNear);
 #endif
 #ifdef CORE
@@ -1060,7 +1067,7 @@ void main(void) {
   float n = texture2D(noise1, vUV * 0.4 + vec2(0.0, t * 0.2) + off).r;
   float mn = mask * n;
   vec3 col = fireHeat(0.55 + 0.45 * pow(clamp(mn * 1.6, 0.0, 1.0), 0.8)) * u_gain;
-  gl_FragColor = vec4(col, smoothstep(0.05, max(0.06, u_edge), mn) * vColor.a * vNear);
+  gl_FragColor = vec4(col, smoothstep(0.2, max(0.21, min(u_edge, 0.6)), mn) * vColor.a * vNear);
 #endif
 #ifdef SMOKE
   vec2 p = vUV * 2.0 - 1.0;

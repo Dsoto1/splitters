@@ -483,12 +483,12 @@ export const FX_MAP = {
     "fire.vehicle": {
       "pack": "fire_vfx",
       "effect": "fire_09",
-      "scale": 1.1
+      "scale": 0.7
     },
     "fire.wreck": {
       "pack": "fire_vfx",
       "effect": "fire_09",
-      "scale": 0.5
+      "scale": 0.35
     },
     "fire.flare": {
       "pack": "flame_fx",
@@ -531,7 +531,7 @@ export const FX_MAP = {
     "flame.torch": {
       "pack": "fire_vfx",
       "effect": "fire_09",
-      "scale": 0.6,
+      "scale": 0.4,
       "decor": true
     },
     "flame.candle": {
@@ -706,9 +706,10 @@ export const FX_MAP = {
     "flames": {
       "max": 44,
       "size": [
-        0.75,
-        1.25
+        0.5,
+        0.85
       ],
+      "stretch": 1.8,
       "rise": [
         0.9,
         1.6
@@ -719,7 +720,7 @@ export const FX_MAP = {
         1.15
       ],
       "cores": 4,
-      "core": 1.3,
+      "core": 0.8,
       "fade": 0.5,
       "calm": {
         "bright": 0.75,

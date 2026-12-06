@@ -1413,8 +1413,8 @@ export const FIRE_FLAME_GLSL = `
 vec3 fireHeat(float life) {
   // The colour shown, life 1 (just born, hottest) to 0: a yellow core only while very young, a saturated orange body,
   // deep red tips. (A yellow body read pale tan once the scene's tone map rolled it off.)
-  vec3 c = mix(vec3(0.62, 0.12, 0.03), vec3(0.98, 0.42, 0.06), smoothstep(0.2, 0.55, life));
-  return mix(c, vec3(1.0, 0.7, 0.26), smoothstep(0.75, 1.0, life));
+  vec3 c = mix(vec3(0.5, 0.08, 0.02), vec3(0.92, 0.3, 0.04), smoothstep(0.2, 0.55, life));
+  return mix(c, vec3(1.0, 0.56, 0.12), smoothstep(0.75, 1.0, life));
 }`;
 // The ports' outColor goes through a tone map (1 - exp(-c * u_bright)); this undoes it, so a port shows fireHeat's colour.
 const FIRE_PORT_GLSL = `${FIRE_FLAME_GLSL}

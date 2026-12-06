@@ -27,7 +27,7 @@ branch. Tool: the helper's `measure.mjs` (kept with the session, not in the repo
 ## Cost
 
 - **Burning patches:** four thin-instanced draws for every patch together (flames, cores, smoke, embers), against three
-  before (the cores are new). Flames per fire: at most `map.fire.flames.max` 44 slots (2 per site), 4 cores; the cap of
+  before (the cores are new). Flames per fire: at most `map.fire.flames.max` 44 slots (2 per site), 4 cores (the near picture's patch drew 41 flames, 8 puffs, 7 embers); the cap of
   drawn fires per quality is unchanged. JS per frame: the same loops as before over a few more cards (each flame is
   7 floats, each puff 12); `PatchFires.update` stayed inside the blast pass's figures (docs/perf/2026-12-05-blast-pass.md:
   1.8-3.3 ms a frame for 10 blasts' smoke on this machine).
@@ -40,3 +40,10 @@ branch. Tool: the helper's `measure.mjs` (kept with the session, not in the repo
 - **Explosion start (its 40 ms gate):** unchanged: no blast effect, layer or explosion-start code changed, and Impact VFX
   was not brought in.
 - Pack size: `vfx/fire_vfx.json` 11.6 KB (2 of 32 effects).
+
+## Pictures
+
+docs/pictures/fire-smoke-{before,after}-*.jpg: St. Jasper's (`st_johns`) at (-110, -128), deviceScaleFactor 2, Reduce
+flashing on: an oil patch 1.6 s after it was lit, near (4.5 m) and mid (12 m), its smoke; the troop buggy burning and
+its wreck; after only, a grenade's smoke 2.5 s on. (The dark disc above the vehicle in both is the wreck smoke's far
+puffs against the sky, there before this pass.)
