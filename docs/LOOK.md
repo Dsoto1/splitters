@@ -338,7 +338,9 @@ vehicle's exhaust ripples: what is behind it bends a few pixels, the ripples ris
   little inside small columns standing over the heat (`heatHaze` fragment shader): up to 8 columns at once, the heaviest
   (strength times size on the screen), each its foot and top on the screen, half its width, how far it bends and how
   many ripples it has. No second draw of the scene, no depth read. With no heat in view the pass is taken off the camera
-  (0.6 s after the last column goes) and the frame goes straight to the screen as before. Alone on the camera (Medium,
+  (0.6 s after the last column goes) and the frame goes straight to the screen as before. The pass is made (its shader
+  compiling) on the match's first frame and attached only once it is ready: a pass attached before it can draw would
+  leave the screen blank for a frame. Alone on the camera (Medium,
   which has no other pass) it draws with the canvas's 4x multisampling, so edges stay smooth while it shows.
 - **Where the heat comes from** (all things the game already draws; the fire and blast modules unchanged): burning
   patches (`PatchFires`' start / set / end / clear, read from heatHaze.ts; a column 0.4-4 m wide, 1.5-6 m tall by the
@@ -346,8 +348,8 @@ vehicle's exhaust ripples: what is behind it bends a few pixels, the ripples ris
   (`LastingFx.forEachWanted`: fire props' flames (torches, braziers, campfires; candles none), burning and smouldering
   wrecks, flares, flame traps, a burning player); blasts as they go off (`View.blastFx`: hot at once, held 0.5 s, cooling
   away by 2.6 s, the column rising 0.8 m a second); driven vehicles' exhausts (`View.updateMounts`: low at the back,
-  0.7 idling up to full at 9 m/s; parked vehicles none).
-- **Size on the screen.** A column bends 0.018 of its height in pixels, between 1 and 3.2 px (times its strength); its ripples are 2.2 a
+  a strength of 1 idling up to 1.4 at 9 m/s (a small column); parked vehicles none).
+- **Size on the screen.** A column bends 0.018 of its height in pixels, at least 1 px, times its strength, never over 3.2 px; its ripples are 2.2 a
   metre but never finer than 16 px each, so far heat doesn't shimmer as grain. Past 60 m none (faded from 48 m). Within
   its hot air (the camera inside the column) none, full a few metres off: the whole view would swim.
 - **Behind walls none.** A ray from the camera to each column's middle (the effects physics, every 160 ms, staggered),

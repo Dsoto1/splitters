@@ -42,8 +42,8 @@ export const HEAT_HAZE = {
   blast: { rise: 0.12, hold: 0.5, life: 2.6, lift: 0.8 },
   /** A fire eases in over this many seconds (it spreads as it catches) and out over `fade`. */
   fire: { rise: 1.5, fade: 3 },
-  /** A driven vehicle's exhaust: strength idling and at full speed (m/s for full). */
-  exhaust: { idle: 0.7, full: 1, fullSpeed: 9, w: 0.35, h: 1.4 },
+  /** A driven vehicle's exhaust: strength idling and at full speed (m/s for full; a small column, so over 1). */
+  exhaust: { idle: 1, full: 1.4, fullSpeed: 9, w: 0.35, h: 1.4 },
   /** The occlusion test: each column looked at again this often (ms), its visibility eased over `ease` s. */
   occlusionMs: 160,
   ease: 0.25,
@@ -183,7 +183,7 @@ export function screenColumn(c: HeatColumn, vp: ArrayLike<number>, p5: number, a
   if (Math.max(bx, tx) < -m || Math.min(bx, tx) > 1 + m || Math.max(by, ty) < -halfW || Math.min(by, ty) > 1 + halfW) return null;
   const lenPx = Math.hypot((tx - bx) * aspect, ty - by) * heightPx;
   if (lenPx < 4) return null;
-  const ampPx = Math.max(HEAT_HAZE.minAmpPx, Math.min(HEAT_HAZE.ampPx, lenPx * HEAT_HAZE.ampPerPx)) * c.s;
+  const ampPx = Math.min(HEAT_HAZE.ampPx, Math.max(HEAT_HAZE.minAmpPx, lenPx * HEAT_HAZE.ampPerPx) * c.s);
   const waves = Math.max(1, Math.min(c.h * HEAT_HAZE.wavesPerM, lenPx / HEAT_HAZE.minWavePx));
   return { bx: bx * aspect, by, tx: tx * aspect, ty, halfW, ampPx, k: waves * 2 * Math.PI, seed, weight: c.s * (lenPx + halfW * heightPx) };
 }
