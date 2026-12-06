@@ -13,6 +13,7 @@ import {
   type OutlineRow,
   type OutlinerFlags,
   type Selection,
+  structureGroups,
 } from '@tiletrigger/shared';
 import type { EditorApp } from './editorApp.ts';
 import { perfOn } from '../game/perfSwitches.ts';
@@ -161,7 +162,9 @@ export class OutlinerPanel {
   private rebuild(): void {
     const t0 = performance.now();
     this.entriesFor = this.app.doc;
-    this.entries = outlineEntries(this.app.doc, (p) => this.app.pieceDef(p)?.displayName ?? p);
+    // Structures' copies grouped under the structure's name (docs/STRUCTURE_DESIGNER.md section 6).
+    const groups = structureGroups(this.app.doc, this.app.placeLib);
+    this.entries = outlineEntries(this.app.doc, (p) => this.app.pieceDef(p)?.displayName ?? p, (id) => groups.get(id));
     this.rebuildRows();
     this.lastBuildMs = performance.now() - t0;
   }

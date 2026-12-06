@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- **MapMaker: the Structure Designer:** + New structure (My structures, the Parts tab, Ctrl+K) or Open in designer on a copy opens a design space of its own: flat ground with the earth cut away under a datum line, every level from the basement up, the Build tool, props and lights that belong to the structure, an issues list, Test structure and its own undo; Save names it, draws its picture and updates every linked copy on the map in one step (growing it west or south moves none of them), and a map with an older copy offers Update to rev N.
 - **Burning oil looks like fire:** a lit patch catches from where the flame reached it and runs across in under half a second, glows like embers in its own shape and chars dark, with licking flames, a dark smoke column, rising embers and a warm light; it dies down unevenly and leaves a scorch (calmer with Reduce flashing).
 - **Blasts leave their mark:** a scorch on the ground and nearby walls, small fires from incendiaries or oil, a smoke plume lit warm from below, debris and dust of what was hit, a low dust ring, and plants bending away.
 - **MapMaker's Test carries less:** while you playtest, MapMaker's own page (its panels and lists) steps out of the way and comes back when you return.

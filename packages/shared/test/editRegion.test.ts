@@ -8,6 +8,8 @@ import {
   builtInSetPieces,
   buildingsOn,
   editRegion,
+  groundRegion,
+  newTerrain,
   boxesPrint,
   buildMapDecor,
   facesFromHanded,
@@ -115,3 +117,26 @@ describe('an edit to one set piece', () => {
     expect(boxesPrint(played)).not.toBe(boxesPrint(boxes));
   });
 });
+
+// A structure's Save (docs/STRUCTURE_DESIGNER.md section 15): its copies' Fit pads move some heights, and only the
+// props near them are bedded again.
+describe('where the ground moved', () => {
+  it('each run of changed heights, a cell and the reach wider; null for another grid', () => {
+    const a = newTerrain(20, 2);
+    const b = { ...a, heights: [...a.heights] };
+    const cols = a.cols;
+    for (const c of [5, 6, 7]) b.heights[4 * cols + c] = 50;
+    const region = groundRegion(a, b, 6)!;
+    expect(region).toHaveLength(1);
+    const [x0, z0, x1, z1] = region[0]!;
+    const at = (c: number) => a.origin[0] + c * a.spacing;
+    expect([x0, x1]).toEqual([at(4) - 6, at(8) + 6]);
+    expect([z0, z1]).toEqual([a.origin[1] + 3 * 2 - 6, a.origin[1] + 5 * 2 + 6]);
+    expect(inEditRegion(region, at(6), a.origin[1] + 8)).toBe(true);
+    expect(inEditRegion(region, at(6) + 20, a.origin[1] + 8)).toBe(false);
+    expect(groundRegion(a, a)).toEqual([]);
+    expect(groundRegion(a, newTerrain(24, 2))).toBeNull();
+    expect(groundRegion(null, a)).toBeNull();
+  });
+});
+

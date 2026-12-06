@@ -585,13 +585,14 @@ export class EditorInput {
 
   /** What each key in the table does (one handler per action: a Record, so none is left out). */
   readonly keyActions: Record<KeyAction, (e: KeyboardEvent) => void> = {
-    test: () => this.app.test(),
+    test: () => (this.app.designer.on ? this.app.designer.test() : this.app.test()),
     // MapMaker overhaul Phase 3 items 1 and 2.
     playFromHere: () => this.app.playFromHere(),
     planView: () => this.app.plan.toggle(),
     undo: () => this.app.undo(),
     redo: () => this.app.redo(),
-    save: () => this.app.saving.save(),
+    // Ctrl+S in the Structure Designer saves the structure (docs/STRUCTURE_DESIGNER.md section 3).
+    save: () => (this.app.designer.on ? this.app.designer.save() : this.app.saving.save()),
     duplicate: () => this.app.edits.duplicate(),
     // The left rail's collapse (\) and the right dock's three states (Shift+\): MapMaker UI spec Phase 1.
     togglePalette: () => this.app.rail.toggle(),

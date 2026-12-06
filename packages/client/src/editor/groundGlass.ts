@@ -219,13 +219,23 @@ export class GroundGlass {
     if (!(mat instanceof StandardMaterial)) return null;
     let twin = this.twins.get(mat);
     if (twin) return twin;
-    twin = mat.clone(`${mat.name}_glass`);
-    twin.alpha = mat.alpha * GLASS_ALPHA;
-    twin.backFaceCulling = false;
-    twin.disableDepthWrite = true;
-    // Never cut: the glass ground stays whole over the section (and the plan view's cut).
-    twin.clipPlane = NO_CLIP;
-    new GroundGlassPlugin(twin);
+    // (Made with the scene's dirty marking held: no mesh uses the twin yet, and each setting, the clone's included,
+    // walked every mesh in the scene (a tenth of a redraw below ground on a big map). The field, not the setter: the
+    // setter marks every material dirty when it lets go.)
+    const scene = this.scene as unknown as { _blockMaterialDirtyMechanism: boolean };
+    const held = scene._blockMaterialDirtyMechanism;
+    scene._blockMaterialDirtyMechanism = true;
+    try {
+      twin = mat.clone(`${mat.name}_glass`);
+      twin.alpha = mat.alpha * GLASS_ALPHA;
+      twin.backFaceCulling = false;
+      twin.disableDepthWrite = true;
+      // Never cut: the glass ground stays whole over the section (and the plan view's cut).
+      twin.clipPlane = NO_CLIP;
+      new GroundGlassPlugin(twin);
+    } finally {
+      scene._blockMaterialDirtyMechanism = held;
+    }
     this.twins.set(mat, twin);
     return twin;
   }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { TERRAIN_SURFACES, buildMapDecor, buildMapGeometry, mapGroundBores, terrainCuts, withGroundAsPlayed, type TerrainData } from '@tiletrigger/shared';
+import { TERRAIN_SURFACES, buildMapDecor, buildMapGeometry, mapGroundBores, rememberTerrainCuts, terrainCuts, withGroundAsPlayed, type TerrainData, type WorldBox } from '@tiletrigger/shared';
 import { makeMap } from '../../shared/test/helpers.ts';
-import { place } from '../src/foliage.ts';
+import { changedChunks, place, type Placing } from '../src/foliage.ts';
 
 /** A flat 40 m square of grass at y = 0. */
 function flat(): TerrainData {
@@ -134,4 +134,63 @@ describe('terrain plants', () => {
     for (const byModel of raw.values()) for (const m of byModel.values()) for (let i = 0; i < m.length; i += 16) if (Math.abs(m[i + 12]!) < 3.3 && m[i + 14]! > -3.8 && m[i + 14]! < -0.7) onApron++;
     expect(onApron).toBeGreaterThan(0);
   });
+
+  // MapMaker (docs/STRUCTURE_DESIGNER.md section 9, Save with linked copies): after an edit only the chunks whose
+  // ground, floors or ground cuts changed are placed again, and the plants come out exactly as a full placing.
+  it('placed again only where the ground, the floors or the cuts changed, the same plants as placing it all', () => {
+    const cols = 81;
+    const hilly = (): TerrainData => ({
+      origin: [-80, -80],
+      spacing: 2,
+      cols,
+      rows: cols,
+      baseY: 0,
+      heights: Array.from({ length: cols * cols }, (_, i) => Math.round(40 * Math.sin((i % cols) / 7) + 30 * Math.cos(Math.floor(i / cols) / 9))),
+      materials: new Array((cols - 1) * (cols - 1)).fill(0),
+      boundary: false,
+      foliage: new Array((cols - 1) * (cols - 1)).fill(3),
+    });
+    const box = (x: number, z: number, y = 0): WorldBox => ({ min: [x - 3, y - 0.5, z - 3], max: [x + 3, y + 3, z + 3], kind: 'wall', sourceId: `b${x},${z}` });
+    const sorted = (out: Map<string, Map<string, number[]>>) => [...out].map(([k, m]) => [k, [...m].sort(([a], [b]) => a.localeCompare(b))] as const).sort(([a], [b]) => a.localeCompare(b));
+    const t1 = hilly();
+    const keep = box(-40, -40);
+    const gone = box(50, 20);
+    const boxes1 = [keep, gone];
+    const marks1 = new Map<number, number>();
+    const out1 = place(t1, boxes1, 'seed', [], undefined, marks1);
+    const prev: Placing = { t: t1, boxes: boxes1, seed: 'seed', water: '', cuts: terrainCuts(t1), out: out1, marks: marks1 };
+    // (The random stream kept where each run of cells in one chunk column starts, and after the last: 6 runs a row here.)
+    expect(marks1.has(0) && marks1.has(-1)).toBe(true);
+    expect(marks1.size).toBe(80 * 6 + 1);
+    // A pad levelled round (10, 10), a floor added, one taken away, a basement cut out of the ground.
+    const t2 = { ...hilly(), heights: [...t1.heights] };
+    for (let r = 42; r <= 48; r++) for (let c = 42; c <= 48; c++) t2.heights[r * cols + c] = -15;
+    rememberTerrainCuts(t2, [{ min: [-60, -5, 40], max: [-52, -0.01, 48] }]);
+    const boxes2 = [keep, box(-10, 60)];
+    const dirty = changedChunks(prev, t2, boxes2, 'seed', []);
+    expect(dirty).not.toBeNull();
+    // Only a few of the map's 25 chunks.
+    expect(dirty!.size).toBeGreaterThan(2);
+    expect(dirty!.size).toBeLessThan(12);
+    expect(dirty!.has('0:0') && dirty!.has('1:0') && dirty!.has('-1:1') && dirty!.has('-2:1')).toBe(true);
+    // Runs with no changed chunk skipped to the next run's stream, or walked through: the same plants either way.
+    const again = place(t2, boxes2, 'seed', [], { dirty: dirty!, prev: out1, marks: marks1 });
+    expect(sorted(again)).toEqual(sorted(place(t2, boxes2, 'seed')));
+    expect(sorted(place(t2, boxes2, 'seed', [], { dirty: dirty!, prev: out1 }))).toEqual(sorted(again));
+    // Nothing changed: nothing placed again. Another seed, paint or water: all of it.
+    expect(changedChunks(prev, t1, boxes1, 'seed', [])!.size).toBe(0);
+    expect(changedChunks(prev, t1, boxes1, 'other', [])).toBeNull();
+    expect(changedChunks(prev, { ...t1, foliage: new Array(t1.foliage.length).fill(1) }, boxes1, 'seed', [])).toBeNull();
+    expect(changedChunks(prev, t1, boxes1, 'seed', [{ liquid: 'water', min: { x: 0, y: -1, z: 0 }, max: { x: 4, y: 0, z: 4 } } as never])).toBeNull();
+    // Water far from the change keeps the rest; a height changed under it places everything again.
+    const pond = [{ liquid: 'water', min: { x: -70, y: -1, z: -70 }, max: { x: -64, y: 2, z: -64 } }] as never[];
+    const wet: Placing = { ...prev, water: '-70,-1,-70,-64,2,-64', out: place(t1, boxes1, 'seed', pond) };
+    const near = changedChunks(wet, t2, boxes2, 'seed', pond);
+    expect(near).not.toBeNull();
+    expect(sorted(place(t2, boxes2, 'seed', pond, { dirty: near!, prev: wet.out }))).toEqual(sorted(place(t2, boxes2, 'seed', pond)));
+    const t3 = { ...t1, heights: [...t1.heights] };
+    t3.heights[(8 * cols) + 8] = -60;
+    expect(changedChunks(wet, t3, boxes1, 'seed', pond)).toBeNull();
+  });
 });
+

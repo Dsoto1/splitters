@@ -27,6 +27,11 @@ export interface CommandHit {
 }
 
 const MAX_HITS = 30;
+
+/** Ctrl+K's own commands (besides the bar's tools). */
+const COMMANDS: readonly { label: string; detail: string; tags: string; run: (app: EditorApp) => void }[] = [
+  { label: 'New structure', detail: 'Structure Designer', tags: 'structure designer building design new my structures', run: (app) => app.designer.open(null) },
+];
 /** Tools come first, then Map settings, then pieces (there are thousands of pieces, a few dozen tools). */
 const TOOL_BONUS = 100;
 
@@ -43,6 +48,11 @@ export function commandHits(app: EditorApp, query: string): CommandHit[] {
   for (const t of BAR_TOOLS) {
     const s = score(t.label, `${t.title} ${t.group}`);
     if (s > 0) out.push({ kind: 'tool', label: t.label, detail: t.group, key: t.key, score: s + TOOL_BONUS, run: () => t.run(app) });
+  }
+  // Commands that aren't tools on the bar: + New structure (the Structure Designer, docs/STRUCTURE_DESIGNER.md section 1).
+  for (const c of COMMANDS) {
+    const s = score(c.label, c.tags);
+    if (s > 0) out.push({ kind: 'tool', label: c.label, detail: c.detail, score: s + TOOL_BONUS, run: () => c.run(app) });
   }
   for (const f of MAP_SETTING_FIELDS) {
     const s = score(f, 'map settings');

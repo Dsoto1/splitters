@@ -41,7 +41,8 @@ import {
 import { RESOURCE_BUDGETS } from './budgets.ts';
 import { DEFAULT_METAL, coreThemes } from './materials.ts';
 import type { ValidationIssue } from './validate.ts';
-import { rememberStructureCuts, structureIssues, withStructureGround } from './structureGround.ts';
+import { shapesGround, structureIssues, withStructureGround } from './structureGround.ts';
+import type { StructureGroundCuts } from './terrainCuts.ts';
 
 export type { SetPieceDefinition, SetPiecePlacement };
 
@@ -607,10 +608,12 @@ function expand(doc: MapDocument, library: SetPieceLibrary, catalog: TileCatalog
   if (doc.setPieces === undefined && doc.setPieceDefs === undefined && doc.lookDefs === undefined) return { map: doc, issues, partOf, footprints };
   const pieces = piecesFor(doc, library);
   library = withMapLooks(doc, library);
-  const { setPieces: _p, setPieceDefs: _d, lookDefs: _l, ...rest } = doc;
+  // (A map as played's basement cuts, should the document carry some: worked out again below from its set pieces.)
+  const { setPieces: _p, setPieceDefs: _d, lookDefs: _l, basementCuts: _c, ...rest } = doc as MapDocument & StructureGroundCuts;
   void _p;
   void _d;
   void _l;
+  void _c;
   const lookIds = new Set<string>();
   for (const l of doc.lookDefs ?? []) {
     if (lookIds.has(l.id)) issues.push({ severity: 'error', code: 'setpiece.look_id', message: `the map defines look ${l.id} twice` });
@@ -674,14 +677,16 @@ function expand(doc: MapDocument, library: SetPieceLibrary, catalog: TileCatalog
       message: `as played the map has ${allTiles} tiles and ${allEntities} entities (its set pieces add ${tiles.length} and ${entities.length}): at most ${SET_PIECE_PLAYED_MAX.tiles} and ${SET_PIECE_PLAYED_MAX.entities}. Remove some set pieces or other pieces`,
     });
   }
-  const map: MapDocument = { ...rest, classicStructure: { ...doc.classicStructure, tiles: [...doc.classicStructure.tiles, ...tiles] }, entities: [...doc.entities, ...entities] };
-  // (v61) The ground step (map/structureGround.ts): structure copies' pads and cuts worked into the ground as made, so
-  // everything that reads the map as played (the ground kept under floors, the bores' cuts, navigation, the server)
-  // sees the same ground. Never stored: the document keeps the terrain as made.
-  if (doc.terrain && placements.some((p) => p.ground === 'fit' || p.ground === 'cut')) {
+  const map: MapDocument & { basementCuts?: StructureGroundCuts['basementCuts'] } = { ...rest, classicStructure: { ...doc.classicStructure, tiles: [...doc.classicStructure.tiles, ...tiles] }, entities: [...doc.entities, ...entities] };
+  // (v61) The ground step (map/structureGround.ts): structure copies' pads and cuts worked into the ground as made, and
+  // every basement's cut (whatever its copy's ground), so everything that reads the map as played (the ground kept
+  // under floors, the bores' cuts, navigation, the server) sees the same ground. Never stored: the document keeps the
+  // terrain as made.
+  if (doc.terrain && placements.some((p) => shapesGround(p, pieces.get(p.piece)))) {
     const shaped = withStructureGround(doc.terrain, placements, pieces);
     map.terrain = shaped.terrain;
-    rememberStructureCuts(map.classicStructure.tiles, shaped.cuts);
+    // The basements' cuts go on the map itself (terrainCuts.ts StructureGroundCuts): every copy of it keeps them.
+    if (shaped.cuts.length) map.basementCuts = shaped.cuts;
   }
   issues.push(...structureIssues(doc, pieces));
   return { map, issues, partOf, footprints };

@@ -1,6 +1,6 @@
 // MapMaker step 1.5 part A, structures' data and placing (docs/STRUCTURE_DESIGNER.md sections 4 to 9; map format v61):
 // `lift`, `seat` and `ground` on a copy, `things` on a building, v61 migrate and the parts-only reader, Snap (average,
-// lowest) and Free, re-seating on a terrain edit, the ground step (Fit, Cut, Leave; basements cut; a moved copy takes
+// lowest) and Free, re-seating on a terrain edit, the ground step (Fit, Cut, Leave; basements always cut; a moved copy takes
 // its pad), Bake into the ground, linked edits, and a Room on the map against a copy not joining it.
 import { describe, expect, it } from 'vitest';
 import {
@@ -15,6 +15,7 @@ import {
   isStructureCopy,
   loadMap,
   mapGroundBores,
+  mapTerrainMesh,
   migrateMapDocument,
   newMapDocument,
   newTerrain,
@@ -221,21 +222,38 @@ describe('the ground step', () => {
     expect(structureIssues(old, piecesFor(old, lib))).toEqual([]);
   });
 
-  it('basements are cut out of the ground (Fit and Cut), so the surface crosses no basement room; Leave cuts nothing', () => {
+  it('basements are cut out of the ground whatever the copy\'s ground (Fit, Cut, Leave), so the surface crosses no basement room', () => {
     for (const ground of ['fit', 'cut', 'none'] as const) {
       const { doc, p } = place(hillMap(), { ground });
       const map = played(doc);
       const cuts = mapGroundBores(map).cuts;
-      if (ground === 'none') {
-        expect(cuts).toEqual([]);
-        continue;
-      }
       const datum = structureDatum(p);
       expect(cuts).toHaveLength(1);
       // The basement's two bays a side (x −4 … 4, z −4 … 4), from under its floor to just under the datum.
       expect(cuts[0]!.min.map((v) => Math.round(v * 100) / 100)).toEqual([-4, Math.round((datum - 4.55) * 100) / 100, -4]);
       expect(cuts[0]!.max.map((v) => Math.round(v * 100) / 100)).toEqual([4, Math.round((datum - 0.01) * 100) / 100, 4]);
     }
+  });
+
+  it('the basement cuts go with the map as played: a structured clone (a worker), JSON, a filtered tile list keep them', () => {
+    const { doc } = place(hillMap(), { ground: 'none' });
+    const map = played(doc);
+    const cuts = mapGroundBores(map).cuts;
+    expect(cuts).toHaveLength(1);
+    // A copy of the map sent to a worker (MapMaker's Test and navigation check, a browser host's match).
+    expect(mapGroundBores(structuredClone(map)).cuts).toEqual(cuts);
+    expect(mapGroundBores(JSON.parse(JSON.stringify(map)) as MapDocument).cuts).toEqual(cuts);
+    // A reader that rebuilds the tile list (MapMaker's per-level views) or spreads the map.
+    const filtered = { ...map, classicStructure: { ...map.classicStructure, tiles: map.classicStructure.tiles.filter(() => true) } };
+    expect(mapGroundBores(filtered).cuts).toEqual(cuts);
+    // Physics and the navmesh go by the same cuts: the clone's terrain collision has the basement's hole too.
+    const solid = (m: MapDocument) => mapTerrainMesh(m)!.indices.length;
+    expect(solid(structuredClone(map))).toBe(solid(map));
+    expect(solid(map)).toBeLessThan(solid({ ...map, basementCuts: undefined } as MapDocument));
+    // Expanded again (a map as played has no set pieces): the same cuts; a document carrying stale ones loses them.
+    expect(mapGroundBores(expandSetPieces(map, lib).map).cuts).toEqual(cuts);
+    const stale = { ...doc, setPieces: [], basementCuts: cuts } as MapDocument;
+    expect(mapGroundBores(expandSetPieces(stale, lib).map).cuts).toEqual([]);
   });
 
   it('a copy moved takes its pad with it: the ground where it stood comes back as made', () => {
@@ -254,13 +272,16 @@ describe('the ground step', () => {
     expect(b.terrain).toBe(a.terrain);
   });
 
-  it('Bake into the ground writes the Fit pad into the terrain and sets the copy to Leave, one undo step', () => {
+  it('Bake into the ground writes the Fit pad into the terrain and sets the copy to Leave, one undo step; its basement stays cut', () => {
     const { doc, p } = place(hillMap(), { ground: 'fit' });
     const fitted = expandSetPieces(doc, lib).map.terrain!;
     const baked = applyCommand(doc, ok(bakeGroundCommand(doc, p.id, lib)));
     expect(baked.setPieces![0]!.ground).toBe('none');
     expect(baked.terrain!.heights).toEqual(fitted.heights);
     expect(expandSetPieces(baked, lib).map.terrain).toBe(baked.terrain);
+    // The basement still sinks: the same cut as under Fit (no ground sheet across the basement, none for physics).
+    expect(mapGroundBores(played(baked)).cuts).toEqual(mapGroundBores(played(doc)).cuts);
+    expect(mapGroundBores(played(baked)).cuts).toHaveLength(1);
     // And the ground choice back to Cut: one step.
     expect(applyCommand(baked, ok(groundCommand(baked, p.id, 'cut', lib))).setPieces![0]!.ground).toBe('cut');
   });

@@ -782,8 +782,12 @@ export class PaletteBuilder {
       const def = this.app.pieceDef(id);
       if (!def) return null;
       const { doc, models } = this.setPieceThumbDoc(def);
+      // A structure's saved thumbnail angle (Use this view for the thumbnail; docs/STRUCTURE_DESIGNER.md section 3):
+      // the camera's direction from the structure, from the designer's yaw and pitch.
+      const t = def.building?.thumb;
+      const dir = t ? ([-Math.sin(t.yaw) * Math.cos(t.pitch), -Math.sin(t.pitch), -Math.cos(t.yaw) * Math.cos(t.pitch)] as const) : undefined;
       // The player's pieces change as they save over them: the picture is keyed by their content.
-      return this.app.thumbs.getMap(id.startsWith('local.') ? `${id}:${JSON.stringify(def).length}:${this.app.pieces.myPiecesRev}` : id, doc, models, size);
+      return this.app.thumbs.getMap(id.startsWith('local.') ? `${id}:${JSON.stringify(def).length}:${def.building?.rev ?? 0}:${this.app.pieces.myPiecesRev}` : id, doc, models, size, dir);
     }
     return null;
   }
@@ -815,6 +819,15 @@ export class PaletteBuilder {
     };
     const last = () => this.app.lastBuild;
     const parts = this.app.palette.group($('ed-parts'), 'parts', 'Parts', { note: 'The Build tool (Shift+O) on the 4 m bay grid: drag a Room, then its walls, doors and stairs. PgUp/PgDn: the storey.' });
+    // + New structure (docs/STRUCTURE_DESIGNER.md section 1): the Structure Designer on an empty structure.
+    const design = document.createElement('button');
+    design.id = 'ed-parts-new-structure';
+    design.type = 'button';
+    design.className = 'ed-parts-new-structure';
+    design.textContent = '+ New structure';
+    design.title = 'The Structure Designer: design a structure on its own ground (every level, basements too), Save it to My structures and place linked copies';
+    design.addEventListener('click', () => this.app.designer.open(null));
+    parts.before(design);
     card(parts, 'build:room', BUILD_PART_LABELS.room, PART_ICONS.room!, 'Room: drag a rectangle of bays: floor, walls round it, the roof or storey above (no door yet: add an Opening)', 'room building parts bay', () => ({ ...last(), part: 'room' }));
     card(parts, 'build:floor', BUILD_PART_LABELS.floor, PART_ICONS.floor!, 'Floor: drag bays of floor (joining a building, open to it; elsewhere a new building)', 'floor building parts bay balcony', () => ({ ...last(), part: 'floor' }));
     card(parts, 'build:wall', BUILD_PART_LABELS.wall, PART_ICONS.wall!, 'Wall: drag along bay edges inside a building (its outer walls are drawn by themselves)', 'wall inner partition building parts', () => ({ ...last(), part: 'wall' }));
