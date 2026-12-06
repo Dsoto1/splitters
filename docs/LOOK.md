@@ -442,8 +442,17 @@ came in for the fire, and the stutter had three causes, each fixed (measured in 
 Everything that moves smoke already moved by the frame's own time, at any frame rate (no sim-rate steps). The pack's
 fires play through the Godot effect player (godotVfx.ts ports Fire VFX's `flame_01`, `flame_core` and `smoke_01`
 shaders; particles take their material from their draw pass's mesh, and the pack's "at start" sub-emitters put out a
-smoke puff with each flame). The pack leans on Godot's glow for its heat, so the ports grade it: young flames hot
-yellow-orange, cooling through orange and red into the pack's smoke colour (`FIRE_FLAME_GLSL`). Binbun's Impact VFX
+smoke puff with each flame). The pack leans on Godot's glow for its heat, so the ports grade it: a yellow base only while
+a flame is very young, a saturated orange body, deep red tips, then the pack's smoke colour (`FIRE_FLAME_GLSL`
+`fireHeat`, the colour shown: the ports undo the effect player's tone map for it, `fireShown`, which had rolled a yellow
+body off to a pale tan), and a burning flame is denser than the pack's life² (Godot's glow filled it in).
+
+Which pack effect goes where (content/vfx.json): burning patches draw fire_05's Flame and Flame Core look on their own
+cards (`map.fire.look`); fire zones, flame traps and braziers burn **fire_05** (the wide fire, its own smoke left out:
+`skip`), burning vehicles, wrecks and torches **fire_09** (the tall one). Candles, campfires and flares keep Flame FX's.
+Only those two of the pack's 32 effects are exported. fire_05 is 60 particles a fire against Flame FX's basic fire's
+32 (fire_09 is 30); the lasting places per graphics quality are unchanged, so at most that many play.
+Reduce flashing: nothing here flashes or flickers; flames rise and fade over most of a second each, as before. Binbun's Impact VFX
 (Vol. 1, also bought) was looked at and is not used: its explosions and hits are bright flash cards and textures (most
 of them need the Reduce flashing calm), more pieces than the Explosion FX full edition the blasts use now (explosion start is near its
 40 ms gate), and not clearly better than what bullets and blasts use.
