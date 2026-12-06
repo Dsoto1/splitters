@@ -4784,10 +4784,13 @@ async function editorlevelsFlow(browser) {
     );
     await settle();
   };
-  const shot = async (name) => {
+  const shot = async (name, noCard = false) => {
     if (!shots) return;
     await frames(page, 4);
+    // (`noCard`: the hover card hidden, so what it would cover shows: the drop line under the pointer.)
+    const h = noCard ? await page.addStyleTag({ content: '#ed-tip { visibility: hidden !important; }' }) : null;
     await page.screenshot({ path: `${shots}/editorlevels-${name}.png` }).catch(() => {});
+    await h?.evaluate((el) => el.remove());
   };
   await page.goto(`${CLIENT}/?mode=editor&test=1`);
   await page.waitForFunction(() => window.__editor, null, { timeout: T(60000) });
@@ -4911,7 +4914,7 @@ async function editorlevelsFlow(browser) {
   v = await view();
   check(v.marks.segments === 4 && v.marks.dashes > 4 && v.marks.drop && v.marks.drop.top - v.marks.drop.ground > 3.5, `on Level 1 the Room's bay outlined on the floor, dashed where hidden, with a drop line to the ground (${JSON.stringify(v.marks)})`);
   check(v.tag === 'Level 1', `the pointer names Level 1 (${v.tag})`);
-  await drag([22, 4, 10], [30, 4, 18], 'a room in the air on Level 1', () => shot('b3-drop-line'));
+  await drag([22, 4, 10], [30, 4, 18], 'a room in the air on Level 1', () => shot('b3-drop-line', true));
   await page.evaluate(() => window.__editor.setLevel(0, true));
   await hover([40, 0, 30]);
   v = await view();
