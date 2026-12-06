@@ -24,7 +24,7 @@ async function glassOf(file: string) {
     a.getElement(i, e);
     pos.set(e, i * 3);
   }
-  return { pos, idx: Array.from(prim.getIndices()!.getArray()!) };
+  return { pos, idx: Array.from(prim.getIndices()!.getArray()! as ArrayLike<number>) };
 }
 
 const area = (h: [number, number][]) => Math.abs(h.reduce((s, p, i) => s + p[0] * h[(i + 1) % h.length]![1] - h[(i + 1) % h.length]![0] * p[1], 0)) / 2;
