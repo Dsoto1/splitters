@@ -4115,7 +4115,7 @@ export class FrontEnd {
       ['Move / look', 'Left stick / right stick'],
       ['Fire / aim', 'RT / LT'],
       ['Jump / crouch (tap) / prone (hold)', 'A / B / hold B'],
-      ['Reload / next weapon', 'X / Y'],
+      ['Reload · plant a shield as cover / next weapon', 'X / Y'],
       ['Previous / next weapon', 'D-pad left / right'],
       ['Lean (while aiming)', 'Hold LT + D-pad left / right'],
       ['Dodge-step · crouched: combat roll (while aiming)', 'Hold LT + B'],

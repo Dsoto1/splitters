@@ -69,7 +69,7 @@ export const BIND_ACTIONS: readonly BindAction[] = [
   { id: 'aim', label: 'Aim down sights / scope', group: 'combat', places: PLAY, keys: ['Mouse2', 'Backquote'], note: 'Hold or toggle: Accessibility → Aim.' },
   { id: 'altFire', label: 'Second trigger (alt fire)', group: 'combat', places: PLAY, keys: ['Mouse1', ''], note: 'Its V went to Dodge (2026-11-25): a touchpad without a middle button can give it a key here.' },
   { id: 'melee', label: 'Quick melee', group: 'combat', places: ['foot'], keys: ['MouseSide', 'KeyY'], note: 'A punch; a kick on the move or after a punch.' },
-  { id: 'reload', label: 'Reload', group: 'combat', places: PLAY, keys: ['KeyR', ''] },
+  { id: 'reload', label: 'Reload · plant a shield as cover', group: 'combat', places: PLAY, keys: ['KeyR', ''], note: 'With the Riot Shield in hand: sets it down in front of you as cover (Use beside it takes it back).' },
   { id: 'throw', label: 'Throw grenade or mine (hold to aim)', group: 'combat', places: ['foot'], keys: ['KeyG', ''] },
   { id: 'fireMode', label: 'Fire mode', group: 'combat', places: ['foot'], keys: ['KeyU', ''] },
   { id: 'use', label: 'Use · doors · get in or out', group: 'combat', places: PLAY, keys: ['KeyF', ''], note: 'Hold it to resupply.' },

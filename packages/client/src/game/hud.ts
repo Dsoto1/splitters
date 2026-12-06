@@ -2,6 +2,7 @@ import { WHEEL_CATEGORIES, WHEEL_CATEGORY_LABELS, type WheelCategory, wheelCateg
 import { CLASS_DEFS, CLASS_IDS, CORE_WEAPONS, EXTRA_POWERUPS, NPC_ID_BASE, TICK_RATE, powerupSeconds, type PowerTicks, lookBranch, nameWithoutRank, shownRank, weaponByCode, type ShownRank, type Faction, type InsigniaId, type MatchAward, type MatchPhase, type RosterEntry, type ScoreEntry, type ServerStats } from '@tiletrigger/shared';
 import { slotColor } from './view.ts';
 import { PARTY_COLOR, ffaPartyMate } from './ffaParty.ts';
+import { type PlantHint, plantHintText } from './plantHint.ts';
 import { applyCrosshair, applyHitmarker } from './crosshair.ts';
 import { weaponIcon } from '../frontend/weaponIcons.ts';
 import { powerupLine } from './powerupLook.ts';
@@ -609,6 +610,26 @@ export class Hud {
     row.classList.toggle('cracked', pct < 50 && pct >= 20);
     row.classList.toggle('splintered', pct < 20);
     row.title = `${name}: ${pct}% left. What it blocks wears it down (blasts hardest); at none it breaks.`;
+  }
+
+  /**
+   * The key that plants the shield in hand as cover (docs/GUNPLAY_SPEC.md, "A planted shield": Reload), under the
+   * weapon's name while a shield that plants is in hand, from your own binding (a controller's button after a
+   * controller press: hintKey). `ready` false: it can't plant now (nothing else to hold), shown dimmed with why.
+   * Null: hidden. Steady text, nothing blinks.
+   */
+  setPlantHint(state: PlantHint | null): void {
+    const row = document.getElementById('plant-hint');
+    if (!row) return;
+    const key = state ? `${state.ready}|${hintKey('reload')}` : '';
+    if (row.dataset.k === key) return;
+    row.dataset.k = key;
+    row.hidden = !state;
+    if (!state) return;
+    row.classList.toggle('off', !state.ready);
+    const { text, title } = plantHintText(state);
+    row.innerHTML = `${escapeHtml(text)}<kbd>${escapeHtml(hintKey('reload'))}</kbd>`;
+    row.title = title;
   }
 
   /** Sprint stamina (shown while not full) and the stance you're in. */
