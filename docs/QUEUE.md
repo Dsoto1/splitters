@@ -77,6 +77,7 @@ Everything else keeps its place below these.
 
 ## Ready to land
 (`branch · green sha · run`; the next train takes them all in this order)
+- `wip/fixes-20261205h` · 6c2d21cf0 · 47596961300 (fix batch 2026-12-05h: St. Jasper's splats budget, MapMaker Test parks the editor's page, the gun's ready tick)
 
 
 (Landed today and earlier: see "Done (last week)".)

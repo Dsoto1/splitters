@@ -74,7 +74,7 @@ import { ModelThumbnails } from '../frontend/modelThumbs.ts';
 import { testMode } from '../testMode.ts';
 import { BotHintTool } from './botHintTool.ts';
 import { BudgetBar } from './budgetBar.ts';
-import { $, escapeHtml, isTyping } from './editorDom.ts';
+import { $, escapeHtml, isTyping, parkEditor, unparkEditor } from './editorDom.ts';
 import { rememberShowAll } from './showAllSetting.ts';
 import { EditorInput } from './editorInput.ts';
 import { fitTopBar, FLY_SPEED, PLACING, STARTER_TERRAIN, starterMap, toolKey, type BuildToolState, type Hit, type Tool } from './editorParts.ts';
@@ -605,6 +605,7 @@ export class EditorApp {
 
   show(): void {
     this.active = true;
+    unparkEditor();
     $('editor').hidden = false;
     this.refresh(true);
     // A navigation check stopped (or held) while a Test ran.
@@ -624,12 +625,14 @@ export class EditorApp {
   /** Signed in as an owner of the game (ownerPublish.ts): official maps open as they are, and Publish shows. */
   owner = false;
 
-  hide(): void {
+  /** `park`: a Test starts, and the page leaves the document until MapMaker shows again (editorDom.ts parkEditor). */
+  hide(park = false): void {
     this.active = false;
     this.keys.clear();
     this.input.drag = null;
     this.looking = null;
     $('editor').hidden = true;
+    if (park) parkEditor($('editor'));
   }
 
   // ---------------------------------------------------------------- frame

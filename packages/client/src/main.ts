@@ -544,7 +544,7 @@ class App {
 
   private startTestWith(m: MatchCode, req: TestRequest, t0: number): void {
     noteMemory('test start');
-    this.editor!.hide();
+    this.editor!.hide(true);
     this.startSession(m, new m.LocalTransport(req.map, { name: this.front!.name || 'Tester', look: this.front!.look, botFill: req.botFill, difficulty: req.difficulty, ...(req.startAt ? { startAt: req.startAt } : {}), ...(req.nav ? { nav: req.nav } : {}), ...(TEST ? { test: TEST } : {}) }), {
       exitLabel: 'Back to MapMaker',
       exitOnF5: true,

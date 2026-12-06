@@ -110,6 +110,9 @@ import {
 import type { VehiclePrediction } from './vehiclePrediction.ts';
 
 const MAX_PENDING = 120;
+
+/** One thing an input did to the gun in hand (LocalPlayer.gunLog): a switch to, a reload step, start or stop, rounds spent from an ammo slot, a magazine fed or filled. */
+type GunOp = ['held', number] | ['advance'] | ['start'] | ['cancel', 0 | 1 | 2] | ['spend', 0 | 2, number] | ['feed'] | ['fill'];
 const ORDER = new Map(WEAPONS_BY_SLOT.map((w) => [w.id, weaponCode(w)]));
 
 export interface PredictedShot {
@@ -241,6 +244,17 @@ export class LocalPlayer {
   rules: Pick<MatchRules, 'ballistics'> = {};
   /** The match's combat rules (shared sim/combatRules.ts), so ammo and reloads predict as the host plays them. */
   combat: CombatPlay = STANDARD_COMBAT;
+  /**
+   * What each input the host hasn't acknowledged did to the gun in hand's reload and ammunition, in order (a switch,
+   * a reload step, a reload started or stopped, rounds spent, a magazine fed). Reconciling replays it on the host's
+   * reload and magazines, so prediction and match agree on the tick the gun is ready (before 2026-12-05 the host's
+   * reload was only moved on by the count of those inputs: one that ended within them never chambered, one they
+   * started was dropped, rounds they spent came back, and the gun came up a tick or more apart, after a reload or a
+   * switch). Not for pairs (reconcilePair has their own).
+   */
+  private gunLog = new Map<number, GunOp[]>();
+  /** The input being predicted, while its gun ops are logged (0: none, as in a replay). */
+  private logSeq = 0;
   /** Trigger state mirrored from the server rules (semi-auto latch, spin-up, burst). */
   private semiLatch = false;
   private windup = 0;
@@ -494,8 +508,10 @@ export class LocalPlayer {
       return { input, shot, shot2, absorbed };
     }
     if (this.alive) {
+      this.logSeq = input.seq;
       if (weapon && weapon !== this.held && this.inventory.has(weapon)) {
         this.held = weapon;
+        this.logGun(['held', weapon]);
         const pair = this.pairOf();
         this.raiseTicks = pair && this.weapon ? akimboRaise(this.weapon, pair) : (this.weapon?.raiseTicks ?? 0);
         this.cancelReload();
@@ -532,10 +548,11 @@ export class LocalPlayer {
       if (rapidSteps(rapidLeft, RAPID_RELOAD) && this.reloadTicks > 0) this.advanceReload();
       [shot, shot2] = this.predictFire(applied);
       if ((shot || shot2) && this.paired) this.pairShots.push([input.seq, this.held, shot && !shot.alt ? 1 : 0, shot2 ? 1 : 0]);
+      this.logSeq = 0;
     }
     this.predTick++;
     this.pending.push(input);
-    if (this.pending.length > MAX_PENDING) this.pending.shift();
+    if (this.pending.length > MAX_PENDING) this.gunLog.delete(this.pending.shift()!.seq);
     return { input, shot, shot2, absorbed };
   }
 
@@ -592,8 +609,44 @@ export class LocalPlayer {
     else this.unchambered.delete(code);
   }
 
+  /** An input's gun op, logged while it is predicted (gunLog). */
+  private logGun(op: GunOp): void {
+    if (!this.logSeq) return;
+    const ops = this.gunLog.get(this.logSeq);
+    if (ops) ops.push(op);
+    else this.gunLog.set(this.logSeq, [op]);
+  }
+
+  /**
+   * The gun in hand as the host will have it after the inputs it hasn't seen: its reload and magazines from the host's
+   * (acknowledged) state, then each pending input's logged ops (gunLog) in the host's order (Match.applyInputs).
+   */
+  private replayGun(me: PrivateState, serverHeld: number): void {
+    this.held = serverHeld;
+    this.reloadTicks = me.rl;
+    this.reload = me.rd && me.rl > 0 ? { kind: RELOAD_KINDS[me.rd[0]] ?? 'tactical', t: me.rd[1], total: me.rd[2], stage: me.rd[3] } : null;
+    for (const input of this.pending) {
+      for (const op of this.gunLog.get(input.seq) ?? []) {
+        const def = this.weapon;
+        const ammo = this.inventory.get(this.held);
+        if (op[0] === 'held') {
+          if (this.inventory.has(op[1])) this.held = op[1];
+        } else if (op[0] === 'advance') this.advanceReload();
+        else if (op[0] === 'start') this.startReload();
+        else if (op[0] === 'cancel') this.cancelReload(op[1]);
+        else if (op[0] === 'spend') {
+          if (ammo) ammo[op[1]] = Math.max(0, ammo[op[1]] - op[2]);
+        } else if (def && ammo) {
+          if (op[0] === 'feed') this.feedHeld(def, ammo, undefined);
+          else this.fillHeld(def, ammo, undefined);
+        }
+      }
+    }
+  }
+
   /** The server's reload, step for step: ammunition follows the stages. */
   private advanceReload(): void {
+    this.logGun(['advance']);
     const def = this.weapon;
     const ammo = this.inventory.get(this.held);
     const o = this.offs.get(this.held);
@@ -628,6 +681,7 @@ export class LocalPlayer {
   }
 
   private startReload(): void {
+    this.logGun(['start']);
     const def = this.weapon;
     const ammo = this.inventory.get(this.held);
     if (this.reloadTicks > 0 || !def || !ammo) return;
@@ -653,6 +707,7 @@ export class LocalPlayer {
 
   /** `which`: 1 the gun's, 2 the second gun's of a pair, 0 both (Match.cancelReload). */
   private cancelReload(which: 0 | 1 | 2 = 0): void {
+    this.logGun(['cancel', which]);
     if (which !== 2) {
       this.reload = null;
       this.reloadTicks = 0;
@@ -752,8 +807,10 @@ export class LocalPlayer {
     const bottomless = this.power.bottomless > 0 && !this.seatGun;
     if (bottomless) {
       this.fillHeld(def, ammo, off);
+      this.logGun(['fill']);
       if (this.reload || this.reload2) this.cancelReload();
     } else if (!this.seatGun && this.feedHeld(def, ammo, off) && !this.combat.reloads && (this.reload || this.reload2)) this.cancelReload();
+    if (!bottomless && !this.seatGun) this.logGun(['feed']);
     stepAds(this.gun, gp.accuracy, !!(input.buttons & BUTTON_ZOOM) && !this.seatGun && !paired && !(this.state.roll && !this.mounted));
     const ready = (a: [number, number, number, number]) => (this.seatGun ? a[0] : roundsReady(this.box(this.held, a)));
     // As the server: a swing always interrupts a melee weapon's barrel reload; its barrel fires once a load is in.
@@ -793,8 +850,13 @@ export class LocalPlayer {
       if (armed && paired && off && input.buttons & BUTTON_AUTO_RELOAD && autoReloadDue(def, this.offBox(off, ammo), { reloadTicks: this.reloadTicks2, fireCooldown: this.fireCooldown2, raiseTicks: this.raiseTicks, burstLeft: 0 }, ((input.buttons & BUTTON_SPRINT) !== 0 && input.forward > 0) || (input.buttons & BUTTON_MELEE) !== 0)) this.startReloadOff();
     }
     if (!fired) recoilIdle(this.gun, firing.kick, gp.accuracy, firing.interval);
-    if (bottomless) this.fillHeld(def, ammo, off);
-    else if (!this.seatGun) this.feedHeld(def, ammo, off);
+    if (bottomless) {
+      this.fillHeld(def, ammo, off);
+      this.logGun(['fill']);
+    } else if (!this.seatGun) {
+      this.feedHeld(def, ammo, off);
+      this.logGun(['feed']);
+    }
     return [shot, shot2];
   }
 
@@ -841,6 +903,7 @@ export class LocalPlayer {
         return none;
       }
       ammo[0]--;
+      if (!this.seatGun) this.logGun(['spend', 0, 1]);
       this.burstLeft--;
       this.burstTimer = this.burstEvery || (def.burst?.intervalTicks ?? 1);
       return { shot: this.primaryShot(def, input, ammo, firing), fired: true };
@@ -864,7 +927,10 @@ export class LocalPlayer {
         ammo[3] = Math.min(100, ammo[3] + def.heat.perShot * 100);
       }
       // A spear's poke keeps the spear (inHand); a gun spends a round.
-      if (def.magazine > 0 && !inHand(def)) ammo[0]--;
+      if (def.magazine > 0 && !inHand(def)) {
+        ammo[0]--;
+        if (!this.seatGun) this.logGun(['spend', 0, 1]);
+      }
       this.fireCooldown = firing.interval;
       this.semiLatch = firing.mode !== 'auto';
       if (firing.burst) {
@@ -893,6 +959,7 @@ export class LocalPlayer {
       }
       if (a.ammo === 'own') ammo[2] -= a.cost;
       else ammo[0] -= a.cost;
+      if (!this.seatGun) this.logGun(['spend', a.ammo === 'own' ? 2 : 0, a.cost]);
       if (a.cooldownTicks) this.altReady.set(code, this.predTick + a.cooldownTicks);
       this.fireCooldown = a.fireIntervalTicks;
       // Its own kick after the aim it fired along (Match.fireNow).
@@ -983,6 +1050,8 @@ export class LocalPlayer {
       // The reload as the server has it, moved on by the inputs it hasn't seen yet (their stages land on the next tick).
       this.reload = me.rd && this.reloadTicks > 0 ? { kind: RELOAD_KINDS[me.rd[0]] ?? 'tactical', t: me.rd[1] + this.pending.length, total: me.rd[2], stage: me.rd[3] } : null;
       this.reconcilePair(me, server.w, ack);
+      for (const seq of this.gunLog.keys()) if (seq <= ack) this.gunLog.delete(seq);
+      if (!this.offs.size && this.alive && !this.mounted) this.replayGun(me, server.w);
     }
     // A fresh life: no recoil left over.
     if (!wasAlive && this.alive) {
