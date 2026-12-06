@@ -9,6 +9,8 @@ export interface TouchContext {
   reload: boolean;
   /** A grenade or other throwable in hand. */
   throw: boolean;
+  /** A shield that plants is in hand with another weapon to hold: Reload plants it (the button reads Plant). */
+  plant?: boolean;
 }
 
 /** A context button that has been wanted this recently (ms) stays: no blinking in and out at the edge of a door's reach. */
@@ -69,7 +71,8 @@ export class TouchControls {
   private readonly scoresBtn: HTMLButtonElement;
   private readonly joinBtn: HTMLButtonElement;
   /** The context buttons, and when each was last wanted (performance.now()). */
-  private readonly context: { key: keyof TouchContext; btn: HTMLButtonElement; at: number }[];
+  private readonly context: { key: 'use' | 'reload' | 'throw'; btn: HTMLButtonElement; at: number }[];
+  private readonly reloadBtn: HTMLButtonElement;
   private note: HTMLDivElement | null = null;
   private noted = false;
 
@@ -102,6 +105,7 @@ export class TouchControls {
     const melee = btn('tc-melee', 'Melee', 'Quick melee');
     const dodge = btn('tc-dodge', 'Dodge', 'Dodge: a quick step; crouched or sprinting, a combat roll');
     const reload = btn('tc-reload', 'Reload', 'Reload');
+    this.reloadBtn = reload;
     const use = btn('tc-use', 'Use', 'Use: vehicles, doors, pickups');
     const thrw = btn('tc-throw', 'Throw', 'Hold to aim a throw, let go to throw');
     // Shown when they can act (update): until the first frame says so, out of the way.
@@ -410,6 +414,12 @@ export class TouchControls {
   update(ctx?: TouchContext): void {
     if (ctx) {
       const now = performance.now();
+      // A shield in hand plants on Reload (docs/GUNPLAY_SPEC.md, "A planted shield"): the button says so.
+      const label = ctx.plant ? 'Plant' : 'Reload';
+      if (this.reloadBtn.textContent !== label) {
+        this.reloadBtn.textContent = label;
+        this.reloadBtn.setAttribute('aria-label', ctx.plant ? 'Plant the shield as cover' : 'Reload');
+      }
       for (const c of this.context) {
         if (ctx[c.key]) c.at = now;
         const idle = now - c.at > CONTEXT_LINGER_MS && !c.btn.classList.contains('on');

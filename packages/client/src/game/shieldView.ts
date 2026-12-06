@@ -4,6 +4,8 @@ import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
+import { VertexBuffer } from '@babylonjs/core/Buffers/buffer';
+import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import type { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import type { Scene } from '@babylonjs/core/scene';
 import { SHIELD_ARM_TURN, SHIELD_FACE_YAW, type WeaponHold } from '@tiletrigger/shared';
@@ -102,14 +104,16 @@ export const SHIELD_WINDOW_MASK = 'shieldWindowMask';
 /** The inside's colours: leather or hide on a wooden or bronze shield, dark polymer behind a riot shield's window. */
 const INSIDE_LEATHER = new Color3(0.13, 0.08, 0.045);
 const INSIDE_POLYMER = new Color3(0.05, 0.055, 0.06);
+/** The riot shield's inside over its own colour map: darker and a little cooler than its face. */
+export const INSIDE_POLYMER_TINT = new Color3(0.5, 0.52, 0.56);
 
 /**
  * A shield's inside, first person (owner, 2026-12-04: the shield read backwards). The shield models (Meshy
  * image-to-3D) are textured alike on both sides, the back a mirror of the face, so from behind the shield you saw its
  * face, mirrored. Each opaque part of the model is drawn again in a plain colour SHIELD_INSIDE_BACK nearer you (model
  * -z, toward the holder): its back covers the copied face with a plain inside and grip, while the face in front still
- * hides it from the front. A shield with glass (the Riot Shield's window) has a polymer inside and keeps its window
- * clear. The copies are the shield node's children (gone with it). Returns how many parts were lined.
+ * hides it from the front. A shield with glass (the Riot Shield's window) has a polymer inside (its own maps, tinted
+ * dark) and keeps its window clear. The copies are the shield node's children (gone with it). Returns how many parts were lined.
  */
 export function addShieldInside(node: TransformNode, scene: Scene): number {
   const meshes = node.getChildMeshes(false).filter((m): m is Mesh => m instanceof Mesh);
@@ -120,24 +124,44 @@ export function addShieldInside(node: TransformNode, scene: Scene): number {
   // environment), so the inside shades with it rather than standing out flat.
   const colour = glass ? INSIDE_POLYMER : INSIDE_LEATHER;
   const source = meshes.find((m) => m.material && !m.material.needAlphaBlending())?.material;
-  const mat = insideMaterial(source, `${node.name}_inside`, colour, scene);
+  const mat = insideMaterial(source, `${node.name}_inside`, colour, scene, glass);
   let lined = 0;
-  // A window (the Riot Shield's): the model's back has no hole there, so a depth-only copy of its glass, nearer you
-  // still, goes first in the view's rendering group (view.ts) and the back and the inside behind it never draw: you
-  // see out through it.
+  // A window (the Riot Shield's): the model's back has no hole there, so a depth-only cover nearer you still goes first
+  // in the view's rendering group (view.ts) and the back and the inside behind it never draw: you see out through it.
+  // The cover is the window's outline (windowOutline: its convex hull, flat, nearer than all of it), not a copy of its
+  // glass: the glass is the triangles the build found painted as window, so its edge is a saw of whole triangles, and
+  // the inside's lining showed that saw as dark teeth round the view (owner, 2026-12-06: "looks jagged"). Specks of
+  // glass the build found elsewhere on the face (scuffs the window's colour) are filled with the inside instead of
+  // being pinholes.
+  const mask = new StandardMaterial(`${node.name}_window`, scene);
+  mask.disableColorWrite = true;
+  mask.disableLighting = true;
+  mask.backFaceCulling = false;
+  let covers = 0;
   for (const m of meshes) {
     if (lods.has(m) || !m.material || !(m.material.needAlphaBlending() || /glass/i.test(m.material.name))) continue;
-    const w = m.clone(SHIELD_WINDOW_MASK, m.parent, true);
-    if (!w) continue;
-    for (const l of w.getLODLevels().slice()) w.removeLODLevel(l.mesh as Mesh);
-    const mask = new StandardMaterial(`${node.name}_window`, scene);
-    mask.disableColorWrite = true;
-    mask.disableLighting = true;
-    mask.backFaceCulling = false;
+    const pos = m.getVerticesData(VertexBuffer.PositionKind);
+    const idx = m.getIndices();
+    const outline = pos && idx ? windowOutline(pos, idx) : null;
+    if (!pos || !idx || !outline) continue;
+    const { hull, zNear } = outline;
+    const [cx, cy] = hull.reduce(([x, y], p) => [x + p[0] / hull.length, y + p[1] / hull.length], [0, 0]);
+    const positions = [cx, cy, zNear, ...hull.flatMap(([x, y]) => [x, y, zNear])];
+    const indices = hull.flatMap((_, i) => [0, 1 + i, 1 + ((i + 1) % hull.length)]);
+    const w = partBeside(m, SHIELD_WINDOW_MASK, scene, { positions, indices });
     w.material = mask;
     nearer(w, node, SHIELD_WINDOW_BACK);
-    w.isPickable = false;
+    covers++;
+    const stray: number[] = [];
+    for (let t = 0; t < outline.window.length; t++) if (!outline.window[t]) stray.push(idx[t * 3]!, idx[t * 3 + 1]!, idx[t * 3 + 2]!);
+    if (stray.length) {
+      const normals = m.getVerticesData(VertexBuffer.NormalKind);
+      const plug = partBeside(m, `${m.name}_plug`, scene, { positions: Array.from(pos), indices: stray, ...(normals ? { normals: Array.from(normals) } : {}) });
+      plug.material = mat;
+      lined++;
+    }
   }
+  if (!covers) mask.dispose();
   for (const m of meshes) {
     if (lods.has(m) || m.getTotalVertices() === 0 || !m.material || m.material.needAlphaBlending() || /glass/i.test(m.material.name)) continue;
     const c = m.clone(`${m.name}_inside`, m.parent, true);
@@ -152,6 +176,98 @@ export function addShieldInside(node: TransformNode, scene: Scene): number {
   return lined;
 }
 
+/** A new part of the shield made from `data` in `beside`'s own space (its parent and place), not pickable. */
+function partBeside(beside: Mesh, name: string, scene: Scene, data: { positions: number[]; indices: number[]; normals?: number[] }): Mesh {
+  const part = new Mesh(name, scene);
+  part.parent = beside.parent;
+  part.position.copyFrom(beside.position);
+  if (beside.rotationQuaternion) part.rotationQuaternion = beside.rotationQuaternion.clone();
+  else part.rotation.copyFrom(beside.rotation);
+  part.scaling.copyFrom(beside.scaling);
+  const vd = new VertexData();
+  vd.positions = data.positions;
+  vd.indices = data.indices;
+  if (data.normals) vd.normals = data.normals;
+  vd.applyToMesh(part);
+  part.renderingGroupId = beside.renderingGroupId;
+  part.isPickable = false;
+  return part;
+}
+
+/** A shield's window as the view covers it (windowOutline). */
+export interface WindowOutline {
+  /** The window's outline across the face (model x, y), convex, in order round it. */
+  hull: [number, number][];
+  /** The window's nearest depth toward the holder (model z: the least). */
+  zNear: number;
+  /** Per glass triangle: part of the window (true) or a speck elsewhere on the face (false). */
+  window: boolean[];
+}
+
+/**
+ * The window among a shield's glass triangles (`pos` its vertex positions, `glass` the glass triangles' indices):
+ * triangles that share a corner are one pane, and the panes of at least `share` of the biggest one's area are the
+ * window (front and back); the rest are specks. Its outline is the convex hull of the window's corners across the face
+ * (a riot shield's window is a rounded box: convex), so its edge is straight where the glass's is a saw. Null: no glass.
+ */
+export function windowOutline(pos: ArrayLike<number>, glass: ArrayLike<number>, share = 0.3): WindowOutline | null {
+  const tris = Math.floor(glass.length / 3);
+  if (!tris) return null;
+  const parent = Array.from({ length: tris }, (_, i) => i);
+  const find = (i: number): number => {
+    while (parent[i] !== i) i = parent[i] = parent[parent[i]!]!;
+    return i;
+  };
+  const byCorner = new Map<string, number>();
+  const area = new Float64Array(tris);
+  const v = (i: number, k: number) => pos[glass[i]! * 3 + k]!;
+  for (let t = 0; t < tris; t++) {
+    const a = t * 3;
+    const [ux, uy, uz] = [v(a + 1, 0) - v(a, 0), v(a + 1, 1) - v(a, 1), v(a + 1, 2) - v(a, 2)];
+    const [wx, wy, wz] = [v(a + 2, 0) - v(a, 0), v(a + 2, 1) - v(a, 1), v(a + 2, 2) - v(a, 2)];
+    area[t] = Math.hypot(uy * wz - uz * wy, uz * wx - ux * wz, ux * wy - uy * wx) / 2;
+    for (let k = 0; k < 3; k++) {
+      const key = `${Math.round(v(a + k, 0) * 1e4)},${Math.round(v(a + k, 1) * 1e4)},${Math.round(v(a + k, 2) * 1e4)}`;
+      const o = byCorner.get(key);
+      if (o === undefined) byCorner.set(key, t);
+      else parent[find(t)] = find(o);
+    }
+  }
+  const sums = new Map<number, number>();
+  for (let t = 0; t < tris; t++) sums.set(find(t), (sums.get(find(t)) ?? 0) + area[t]!);
+  const biggest = Math.max(...sums.values());
+  const window = Array.from({ length: tris }, (_, t) => sums.get(find(t))! >= biggest * share);
+  const pts: [number, number][] = [];
+  let zNear = Infinity;
+  for (let t = 0; t < tris; t++) {
+    if (!window[t]) continue;
+    for (let k = 0; k < 3; k++) {
+      pts.push([v(t * 3 + k, 0), v(t * 3 + k, 1)]);
+      zNear = Math.min(zNear, v(t * 3 + k, 2));
+    }
+  }
+  return { hull: convexHull(pts), zNear, window };
+}
+
+/** The convex hull of points (monotone chain), counter-clockwise, no repeated or in-line corners. */
+export function convexHull(points: [number, number][]): [number, number][] {
+  const pts = [...points].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  if (pts.length < 3) return pts;
+  const cross = (o: [number, number], a: [number, number], b: [number, number]) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const lower: [number, number][] = [];
+  const upper: [number, number][] = [];
+  for (const p of pts) {
+    while (lower.length >= 2 && cross(lower[lower.length - 2]!, lower[lower.length - 1]!, p) <= 0) lower.pop();
+    lower.push(p);
+  }
+  for (let i = pts.length - 1; i >= 0; i--) {
+    const p = pts[i]!;
+    while (upper.length >= 2 && cross(upper[upper.length - 2]!, upper[upper.length - 1]!, p) <= 0) upper.pop();
+    upper.push(p);
+  }
+  return lower.slice(0, -1).concat(upper.slice(0, -1));
+}
+
 /** Move a copy of a shield's part `by` (model m) nearer the holder, along the shield node's -z, in its parent's space (a glTF root turns it). */
 function nearer(c: Mesh, node: TransformNode, by: number): void {
   const parent = c.parent as TransformNode | null;
@@ -159,11 +275,21 @@ function nearer(c: Mesh, node: TransformNode, by: number): void {
   c.position.addInPlace(parent ? Vector3.TransformNormal(back, freshWorld(parent).clone().invert()) : back);
 }
 
-/** A plain material for the inside: PBR, rough and not metal, as the shield's own (lit as it is), in `colour`. */
-function insideMaterial(source: Material | null | undefined, name: string, colour: Color3, scene: Scene): Material {
+/**
+ * The inside's material: PBR, rough and not metal, as the shield's own (lit as it is), in `colour`. `textured` (a
+ * polymer riot shield): its own colour and normal maps under a dark tint instead of a flat colour, so the inside reads
+ * as moulded polymer with its wear (owner, 2026-12-06: held alone it "draws with no textures"), without the face's lit
+ * lines (no glow map).
+ */
+function insideMaterial(source: Material | null | undefined, name: string, colour: Color3, scene: Scene, textured = false): Material {
   if (source instanceof PBRMaterial) {
     const m = new PBRMaterial(name, scene);
     m.albedoColor = colour;
+    if (textured && source.albedoTexture) {
+      m.albedoTexture = source.albedoTexture;
+      m.albedoColor = INSIDE_POLYMER_TINT;
+      if (source.bumpTexture) m.bumpTexture = source.bumpTexture;
+    }
     m.metallic = 0;
     m.roughness = 0.75;
     m.environmentIntensity = source.environmentIntensity;
