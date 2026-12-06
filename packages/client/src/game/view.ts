@@ -143,7 +143,9 @@ import { BloodVisuals, bloodPreference } from './bloodVisuals.ts';
 import { Splats } from './splatDecals.ts';
 import { FIRE_LIGHTS_MAX, PatchFires } from './patchFire.ts';
 import { FlashLights } from './flashLights.ts';
-import { maskRoom } from './flashLightPlan.ts';
+import { FLASH_LIGHT, maskRoom } from './flashLightPlan.ts';
+import { GlowLights } from './glowLights.ts';
+import { glowPieces } from './glowLightPlan.ts';
 import { BlastMarks } from './blastMarks.ts';
 import { PosedBody, RAGDOLL_PREWARM, Ragdoll, type DeadBody } from './ragdoll.ts';
 import { RAGDOLL_BUDGET, fitBudget, screenShare, tierFor, type RagdollTier } from './ragdollBudget.ts';
@@ -855,6 +857,10 @@ export class GameView {
     this.flashLights = new FlashLights(this.scene);
     this.flashLights.host = () => this.scenario.lightContainer;
     this.flashLights.room = () => maskRoom(this.scenario.lightMask, FIRE_LIGHTS_MAX);
+    // Glowing surfaces' steady lamps (glowLights.ts): the mask's room beyond the fire's and the flash lamps' largest pool.
+    this.glowLights = new GlowLights(this.scene);
+    this.glowLights.host = () => this.scenario.lightContainer;
+    this.glowLights.room = () => maskRoom(this.scenario.lightMask, FIRE_LIGHTS_MAX + FLASH_LIGHT.pool.high);
     this.zoneVisuals.fires = this.fires;
     this.blastMarks = new BlastMarks({
       raycast: (from, dir, max) => this.physics?.raycast(from, dir, max) ?? null,
@@ -1119,6 +1125,14 @@ export class GameView {
     // (A ceiling fixture, a chandelier or a candle is indoors whatever is over it.)
     this.scenario.outdoorLamp = cycle ? ((covered) => (e: { position: readonly [number, number, number]; fixture?: string }) => !INDOOR_FIXTURES.has(e.fixture ?? 'ceiling') && !covered(e.position))(underCover(doc, boxes)) : null;
     this.scenario.build(doc.entities, doc);
+    // Glowing surfaces light what's round them (glowLights.ts): the map's glowing pieces, read from its data once.
+    {
+      const moving = new Set(doc.entities.flatMap((e) => (e.kind === 'mover' ? e.blocks : [])));
+      let pieces = glowPieces(doc.entities, (l) => LIQUID_LOOKS[l as keyof typeof LIQUID_LOOKS], null, moving);
+      if (pieces.length) pieces = glowPieces(doc.entities, (l) => LIQUID_LOOKS[l as keyof typeof LIQUID_LOOKS], underCover(doc, boxes), moving);
+      this.glowLights.setPieces(pieces);
+      this.glowLights.setNight(1);
+    }
     // The cycle's parts, kept whether or not it runs: the host can turn a cycle on or change it for the next match on
     // this same map (changeDayCycle), with no new build.
     const border = this.border;
@@ -1141,6 +1155,7 @@ export class GameView {
         backdropVisuals.setNightGlow(k);
         border?.setNightGlow(k);
         this.scenario.setDayLamps(k);
+        this.glowLights.setNight(k);
       },
       calm: () => reduceFlashing(),
     };
@@ -1386,6 +1401,8 @@ export class GameView {
   fires!: PatchFires;
   /** Short-lived lamps for shots and blasts (flashLights.ts; docs/LOOK.md, "Light from shots and blasts"). */
   flashLights!: FlashLights;
+  /** Steady lamps for glowing surfaces (glowLights.ts; docs/LOOK.md, "Light from glowing surfaces"). */
+  glowLights!: GlowLights;
   /** How hard each recently hit player was pushed (shots and blasts), for the ragdoll's throw. */
   private readonly pushes = new Map<number, { v: Vec3; t: number; f: number }>();
   private lastFrame = performance.now();
@@ -2173,6 +2190,7 @@ export class GameView {
     this.blood.update(wall);
     this.fires.update(this.camera.globalPosition);
     this.flashLights.update(this.camera.globalPosition);
+    this.glowLights.update(this.camera.globalPosition);
     this.splats.update();
     if (prof) {
       perfProbe.add(SYS.fx, t);
@@ -6295,6 +6313,7 @@ export class GameView {
   dispose(): void {
     this.retiring.flush();
     this.flashLights.dispose();
+    this.glowLights.dispose();
     this.dayCycle?.dispose();
     this.dayCycle = null;
     this.weather.dispose();

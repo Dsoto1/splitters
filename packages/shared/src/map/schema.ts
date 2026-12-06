@@ -646,6 +646,11 @@ export const BlockEntity = EntityBase.extend({
   /** Breakable blocks: hit points. */
   health: z.number().min(1).max(5000).default(120),
   /**
+   * Glowing surfaces light what's round them (docs/LOOK.md, "Light from glowing surfaces"): the strength of the lamp a
+   * block of a glowing material gets (0: none; absent: 1, automatic). Optional, no format number.
+   */
+  glowLight: z.number().min(0).max(3).optional(),
+  /**
    * Tilt (v20): pitch turns the block about its own X axis (its +Z end rises
    * for positive values), roll about its own Z axis (+X end rises). Radians,
    * at most 45° each; ramps, roofs, toppled wrecks. Absent = level.
@@ -699,6 +704,11 @@ export const WaterEntity = EntityBase.extend({
   kind: z.literal('water'),
   size: z.tuple([z.number().min(0.5).max(512), z.number().min(0.2).max(64), z.number().min(0.5).max(512)]).default([8, 2, 8]),
   liquid: z.enum(LIQUIDS).default('water'),
+  /**
+   * Glowing surfaces light what's round them (docs/LOOK.md, "Light from glowing surfaces"): the strength of the lamp a
+   * block of a glowing material gets (0: none; absent: 1, automatic). Optional, no format number.
+   */
+  glowLight: z.number().min(0).max(3).optional(),
   /** Colour override (v20): green acid, murky sewer water. Absent = the liquid's own colour. */
   tint: z
     .string()
