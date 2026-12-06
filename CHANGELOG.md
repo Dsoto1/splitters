@@ -7,6 +7,9 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- **Riot Shield held alone looks right in first person:** its inside shows its own textures, and its window's edge is smooth instead of a saw of triangles
+- **Pistol after the Riot Shield: the crosshair is clear:** in full-body first person your own body no longer keeps the put-away shield in front of the camera
+- **How to plant the Riot Shield:** with it in hand the ammo panel shows "Plant as cover" and your Reload key (or the controller's X; touch's button reads Plant), and Options → Controls lists Reload as planting it
 - **Burning oil looks like fire:** a lit patch catches from where the flame reached it and runs across in under half a second, glows like embers in its own shape and chars dark, with licking flames, a dark smoke column, rising embers and a warm light; it dies down unevenly and leaves a scorch (calmer with Reduce flashing).
 - **Blasts leave their mark:** a scorch on the ground and nearby walls, small fires from incendiaries or oil, a smoke plume lit warm from below, debris and dust of what was hit, a low dust ring, and plants bending away.
 - **One shot, one bullet hole:** the Heavy Revolver (and any gun whose round goes through a wall) no longer leaves two holes a few centimetres apart; the round you see land is where the match says it went, its hole the only one, and a round that hit someone leaves no hole in the wall behind them.
