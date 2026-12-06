@@ -363,6 +363,38 @@ export class EditorView {
     return this.project(p);
   }
 
+  /**
+   * Like projectInView, but null too when the point is outside the open part of the view (the canvas runs under the
+   * side panels: a label there would sit over the palette or the inspector). `mx`, `my`: the room the label needs to
+   * each side and above (px), so none of it reaches over a panel.
+   */
+  projectOnView(p: Vec3, mx = 0, my = 0): { x: number; y: number } | null {
+    const s = this.projectInView(p);
+    const r = s && this.openArea();
+    if (!s || !r) return null;
+    return s.x - mx >= r.left && s.x + mx <= r.right && s.y - my >= r.top && s.y <= r.bottom ? s : null;
+  }
+
+  private areaKept: { frame: number; area: { left: number; right: number; top: number; bottom: number } } | null = null;
+  /** The canvas less the side panels shown over it (the palette, the inspector), read once a frame. */
+  private openArea(): { left: number; right: number; top: number; bottom: number } | null {
+    const r = this.viewRect();
+    if (!r) return null;
+    const frame = this.scene.getEngine().frameId;
+    if (this.areaKept?.frame === frame) return this.areaKept.area;
+    let left = r.left;
+    let right = r.right;
+    if (typeof document !== 'undefined') {
+      const pal = document.getElementById('ed-palette');
+      const side = document.getElementById('ed-right');
+      if (pal && pal.offsetParent !== null) left = Math.max(left, pal.getBoundingClientRect().right);
+      if (side && side.offsetParent !== null) right = Math.min(right, side.getBoundingClientRect().left);
+    }
+    const area = { left, right, top: r.top, bottom: r.bottom };
+    this.areaKept = { frame, area };
+    return area;
+  }
+
   // ---------- content ----------
 
   /**
@@ -390,6 +422,13 @@ export class EditorView {
     this.weatherKey = '';
   }
 
+  /**
+   * Boxes drawn half see-through whatever their level (Edit in place: the other copies and buildings round the copy
+   * being edited, docs/STRUCTURE_DESIGNER.md section 5), and what they are for (the meshes are styled again when it changes).
+   */
+  seeThrough: ((b: WorldBox) => boolean) | null = null;
+  seeThroughKey = '';
+
   setMap(doc: MapDocument, level: number, showAll: boolean, all: readonly WorldBox[] = buildMapGeometry(doc)): WorldBox[] {
     const visibleTiles = showAll ? doc.classicStructure.tiles : doc.classicStructure.tiles.filter((t) => t.z <= level);
     const visible = { ...doc, classicStructure: { ...doc.classicStructure, tiles: visibleTiles } };
@@ -410,10 +449,12 @@ export class EditorView {
       const z = tileZ.get(b.sourceId);
       return z === undefined ? byHeight : Math.max(z, byHeight);
     };
-    const onLevel = (b: WorldBox) => levelOf(b) === level;
+    // (Editing a structure in place: everything but that copy drawn half see-through, as the levels not edited are.)
+    const see = this.seeThrough;
+    const onLevel = (b: WorldBox) => levelOf(b) === level && !see?.(b);
     // The level meshes, only when the boxes (or how they're styled) changed.
     // (Each tile's painted surfaces as text once a tile: tiles are never changed in place.)
-    let theme = `${doc.classicStructure.theme}|${level}`;
+    let theme = `${doc.classicStructure.theme}|${level}|${this.seeThroughKey}`;
     for (const t of doc.classicStructure.tiles) {
       if (!t.surfaces) {
         theme += ',';

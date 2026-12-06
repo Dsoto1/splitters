@@ -138,6 +138,7 @@ export class Inspector {
    */
   private emptyStands(): boolean {
     const b = this.built;
+    if (this.app.designer.on) return false;
     if (!b || this.app.selCount() !== 0 || this.app.hints.selected()) return false;
     const doc = this.app.doc;
     if (this.app.paletteWs !== b.ws || this.app.paletteWs === 'test') return false;
@@ -158,6 +159,8 @@ export class Inspector {
     this.app.mapProps.renderSkyPane();
     const el = $('ed-inspector');
     el.replaceChildren();
+    // The Structure Designer's own panel first (structureDesigner.ts): its name, issues, Save, Test structure, Back to map.
+    if (this.app.designer.on) el.append(this.app.designer.panel());
     // A bot hint picked (botHintTool.ts): its own inspector.
     const hint = this.app.selCount() === 0 ? this.app.hints.inspector() : null;
     if (hint) return void el.append(hint);
@@ -167,7 +170,7 @@ export class Inspector {
     if (this.app.selCount() === 0) {
       // Only what's selected (MapMaker UI spec §3, the owner's answer 3): one line that opens Map settings, then the
       // tab's own section where it has one (modeInspector.ts).
-      el.append(emptyLine(() => this.app.mapSettings.open()));
+      if (!this.app.designer.on) el.append(emptyLine(() => this.app.mapSettings.open()));
       const mode = modeSection(this.app);
       if (mode) el.append(mode);
       this.built = { doc, ws: this.app.paletteWs, placed: this.placedKey(doc) };
