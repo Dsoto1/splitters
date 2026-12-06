@@ -34,7 +34,7 @@ const MAX_RADIUS = 40;
 /** The scenery zone's band just outside the playable boundary (m): hatched, fading outwards. */
 const BAND = 24;
 /** The active level's tint round the pointer: its strongest alpha (a steady wash, nothing blinks). */
-const TINT_ALPHA = 0.09;
+const TINT_ALPHA = 0.14;
 /** Off the view: the fade's centre this far out, so the grid and tint vanish. */
 const NOWHERE = 1e7;
 
@@ -278,8 +278,8 @@ export class BuildAreaVisuals {
     for (const along of [0, 1]) {
       const a = along ? gz : gx;
       for (let i = lo(a); i <= hi(a); i++) {
-        line(along, (i - 0.5) * cs, i % MAJOR === 0 ? 0.85 : 0.5);
-        if (this.bays && i < hi(a)) line(along, i * cs, 0.3);
+        line(along, (i - 0.5) * cs, i % MAJOR === 0 ? 0.95 : 0.7);
+        if (this.bays && i < hi(a)) line(along, i * cs, 0.45);
       }
     }
   }

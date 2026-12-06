@@ -468,6 +468,7 @@ export class EditorApp {
       doc: () => this.viewDoc,
       level: () => this.level,
       ground: () => this.shownGround,
+      boxes: () => this.visibleBoxes,
       selected: () => new Set([...this.selection.tiles, ...this.selection.entities, ...this.selPieces()]),
       selectionRev: () => this.selectionRev,
       showAll: () => this.showAll,
