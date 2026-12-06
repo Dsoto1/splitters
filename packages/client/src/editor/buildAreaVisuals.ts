@@ -6,6 +6,7 @@ import { CreateLineSystem } from '@babylonjs/core/Meshes/Builders/linesBuilder';
 import type { LinesMesh } from '@babylonjs/core/Meshes/linesMesh';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
+import { VertexBuffer } from '@babylonjs/core/Buffers/buffer';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { DynamicTexture } from '@babylonjs/core/Materials/Textures/dynamicTexture';
 import { Texture } from '@babylonjs/core/Materials/Textures/texture';
@@ -31,12 +32,16 @@ const STEP = 4;
 /** The local grid's radius in cells: grows with the camera's distance from the level, within these. */
 const MIN_RADIUS = 12;
 const MAX_RADIUS = 40;
+/** Round the pointer: the grid's radius in cells (past the fade and the step it moves by). */
+const GRID_REACH = 8;
 /** The scenery zone's band just outside the playable boundary (m): hatched, fading outwards. */
 const BAND = 24;
 /** The active level's tint round the pointer: its strongest alpha (a steady wash, nothing blinks). */
 const TINT_ALPHA = 0.14;
 /** Off the view: the fade's centre this far out, so the grid and tint vanish. */
 const NOWHERE = 1e7;
+/** The tint's square: this many steps a side (so it can lie on the ground). */
+const TINT_STEPS = 10;
 
 // The grid and the tint: vertex colours, faded by the distance from the pointer on the level (pointer: x, z, solid,
 // gone; gone ≤ 0: no fade, the Full grid).
@@ -91,6 +96,9 @@ export class BuildAreaVisuals {
   /** The active level's tint round the pointer (a square the shader fades to a disc). */
   private tint?: Mesh;
   private tintMat?: ShaderMaterial;
+  private tintKey = '';
+  /** Bumped when the ground under the grid changes (the grid and tint lie on it where it rises over the level). */
+  private groundRev = 0;
   /** Where the pointer meets the level being edited (null: off the view). */
   private pointer: { x: number; z: number } | null = null;
   private outlines: Mesh[] = [];
@@ -128,6 +136,7 @@ export class BuildAreaVisuals {
     const key = JSON.stringify([cellSize, levelHeight, level, play]);
     if (key === this.outlineKey && ground === this.builtGround) return;
     this.outlineKey = key;
+    if (ground !== this.builtGround) this.groundRev++;
     this.builtGround = ground;
     this.ground = ground;
     for (const m of this.outlines) m.dispose();
@@ -206,12 +215,13 @@ export class BuildAreaVisuals {
       cx = this.pointer.x;
       cz = this.pointer.z;
     }
-    const radius = Math.min(MAX_RADIUS, Math.max(MIN_RADIUS, Math.ceil((dist * 1.1) / cs / STEP) * STEP));
+    // (Round the pointer the grid only needs to reach past the fade, a few bays, and the step it moves by.)
+    const radius = this.pointer ? GRID_REACH : Math.min(MAX_RADIUS, Math.max(MIN_RADIUS, Math.ceil((dist * 1.1) / cs / STEP) * STEP));
     const lim = this.limit.max[0] / cs - 0.5;
     const snapC = (v: number) => Math.max(-lim, Math.min(lim, Math.round(v / cs / STEP) * STEP));
     const gx = snapC(cx);
     const gz = snapC(cz);
-    const key = `${this.full ? `full|${cs}|${y}|${lim}` : `${gx},${gz}|${radius}|${cs}|${y}|${lim}`}|${this.bays}`;
+    const key = `${this.full ? `full|${cs}|${y}|${lim}` : `${gx},${gz}|${radius}|${cs}|${y}|${lim}`}|${this.bays}|${this.groundRev}`;
     if (key !== this.gridKey) {
       this.gridKey = key;
       this.grid?.dispose(false, false);
@@ -240,23 +250,44 @@ export class BuildAreaVisuals {
     }
     if (!this.tint) {
       this.tintMat = this.shader('edLevelTintMat', false);
-      const r = LEVEL_GRID_FADE.gone;
+      const n = TINT_STEPS;
+      const idx: number[] = [];
+      for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+        const k = j * (n + 1) + i;
+        idx.push(k, k + n + 1, k + 1, k + 1, k + n + 1, k + n + 2);
+      }
       const vd = new VertexData();
-      vd.positions = [-r, 0, -r, r, 0, -r, r, 0, r, -r, 0, r];
-      vd.indices = [0, 2, 1, 0, 3, 2];
-      vd.colors = [0, 1, 2, 3].flatMap(() => [GRID.r, GRID.g, GRID.b, TINT_ALPHA]);
+      vd.positions = new Array((n + 1) * (n + 1) * 3).fill(0);
+      vd.indices = idx;
+      vd.colors = Array.from({ length: (n + 1) * (n + 1) }, () => [GRID.r, GRID.g, GRID.b, TINT_ALPHA]).flat();
       const m = new Mesh('levelTint', this.scene);
-      vd.applyToMesh(m);
+      vd.applyToMesh(m, true);
       m.hasVertexAlpha = true;
       m.material = this.tintMat;
       m.isPickable = false;
+      m.alwaysSelectAsActiveMesh = true;
       m.parent = this.gridRoot;
       this.tint = m;
     }
     const { solid, gone } = LEVEL_GRID_FADE;
     this.tintMat!.setVector4('pointer', new Vector4(p.x, p.z, solid, gone));
     this.tint.setEnabled(true);
-    this.tint.position.set(p.x, y + 0.02, p.z);
+    // A square round the pointer, lying on the level or on the ground where that rises above it (only when it moved).
+    const key = `${p.x.toFixed(2)},${p.z.toFixed(2)},${y},${this.groundRev}`;
+    if (key !== this.tintKey) {
+      this.tintKey = key;
+      const n = TINT_STEPS;
+      const pos = new Float32Array((n + 1) * (n + 1) * 3);
+      for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) {
+        const x = p.x - gone + (2 * gone * i) / n;
+        const z = p.z - gone + (2 * gone * j) / n;
+        const k = (j * (n + 1) + i) * 3;
+        pos[k] = x;
+        pos[k + 1] = this.lift(x, z, y) + 0.02;
+        pos[k + 2] = z;
+      }
+      this.tint.updateVerticesData(VertexBuffer.PositionKind, pos);
+    }
   }
 
   /**
@@ -268,12 +299,13 @@ export class BuildAreaVisuals {
     const lim = this.limit.max[0] / cs + 0.5;
     const lo = (c: number) => Math.max(c - radius, -lim + 1);
     const hi = (c: number) => Math.min(c + radius + 1, lim);
-    const yy = y + 0.03;
     const line = (along: number, v: number, a: number) => {
       const [p0, p1] = along ? [(lo(gx) - 0.5) * cs, (hi(gx) - 0.5) * cs] : [(lo(gz) - 0.5) * cs, (hi(gz) - 0.5) * cs];
       const c = new Color4(GRID.r, GRID.g, GRID.b, a);
-      lines.push(along ? [new Vector3(p0, yy, v), new Vector3(p1, yy, v)] : [new Vector3(v, yy, p0), new Vector3(v, yy, p1)]);
-      colors.push([c, c]);
+      // On the level, or on the ground where it rises above it (a hill, the bumps of a meadow): never under the grass.
+      const pts = along ? this.drape(p0, v, p1, v, y, 0.04) : this.drape(v, p0, v, p1, y, 0.04);
+      lines.push(pts);
+      colors.push(pts.map(() => c));
     };
     for (const along of [0, 1]) {
       const a = along ? gz : gx;

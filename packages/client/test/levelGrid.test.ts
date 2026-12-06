@@ -41,7 +41,9 @@ describe("MapMaker's level grid (buildAreaVisuals.ts)", () => {
     expect(Math.abs(mid('z') - 400)).toBeLessThan(40);
     const tint = scene.meshes.find((m) => m.name === 'levelTint')!;
     expect(tint.isEnabled()).toBe(true);
-    expect([tint.position.x, tint.position.z]).toEqual([400, 400]);
+    const tp = tint.getVerticesData(VertexBuffer.PositionKind)!;
+    const avg = (o: number) => Array.from({ length: tp.length / 3 }, (_, i) => tp[i * 3 + o]!).reduce((a, b) => a + b, 0) / (tp.length / 3);
+    expect([Math.round(avg(0)), Math.round(avg(2))]).toEqual([400, 400]);
     expect(area.gridState()).toMatchObject({ active: GRID_ACTIVE, y: 0, pointer: { x: 400, z: 400 }, full: false });
     // The bay lines join the same grid (no second one), and the full grid stays one level's.
     const n = g.length;
