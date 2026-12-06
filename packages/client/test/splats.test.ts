@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { FX_MAP } from '../src/game/fxMap.generated.ts';
 import { coverage, shapeColours, splatShape } from '../src/game/splatShapes.ts';
 import { boxInto, gatherTriangles, splatBox, triangleGrid, type Gathered } from '../src/game/splatSurfaces.ts';
-import { formFor, overCap, receives, splatGone, splatState, wallSplash, type Raycast, type ReceiverInfo } from '../src/game/splatPlace.ts';
+import { SplatBudget, formFor, overCap, receives, splatGone, splatState, wallSplash, type Raycast, type ReceiverInfo } from '../src/game/splatPlace.ts';
 
 const IDENTITY = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
 const translate = (x: number, y: number, z: number) => [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, x, y, z, 1];
@@ -223,5 +223,46 @@ describe('its drawn shapes and shared look', () => {
     expect(Object.keys(data.looks).sort()).toEqual(['blood', 'goo', 'oil', 'scorch']);
     // Reduce flashing: the old goo disc's 0.35 emissive is the most any splat has.
     for (const l of Object.values(data.looks)) expect(l.glow).toBeLessThanOrEqual(0.35);
+  });
+});
+
+describe('the optional splats\' budget (fix batch 2026-12-05h: St. Jasper\'s effects time)', () => {
+  const o = { perSecond: 8, burst: 3, frameMs: 1.5, reach: 30 };
+  /** Optional splats built over `seconds` at `fps`, each asked for `asks` times a frame and costing `ms`. */
+  function built(fps: number, seconds: number, asks: number, ms: number, dist = 5) {
+    const b = new SplatBudget(o);
+    let n = 0;
+    for (let f = 0; f < fps * seconds; f++) {
+      b.frame(1 / fps);
+      for (let i = 0; i < asks; i++) {
+        if (!b.allows(dist)) continue;
+        b.spent(ms, true);
+        n++;
+      }
+    }
+    return n;
+  }
+
+  it('builds about as many a second at 26 fps as at 120 (the old rule, three a frame, built 78 and 360)', () => {
+    const slow = built(26, 10, 10, 0.5);
+    const fast = built(120, 10, 10, 0.5);
+    expect(slow).toBeLessThanOrEqual(8 * 10 + 3);
+    expect(fast).toBeLessThanOrEqual(8 * 10 + 3);
+    expect(slow).toBeGreaterThan(70);
+    expect(fast).toBeGreaterThan(70);
+  });
+
+  it('stops for the frame once its building took 1.5 ms, and builds none far from the camera', () => {
+    expect(built(26, 1, 10, 2) / 26).toBeLessThanOrEqual(1);
+    expect(built(26, 10, 10, 0.5, 31)).toBe(0);
+  });
+
+  it('a kill\'s pool always lands, but its time counts toward the frame', () => {
+    const b = new SplatBudget(o);
+    b.frame(1);
+    b.spent(2, false);
+    expect(b.allows(5)).toBe(false);
+    b.frame(0.04);
+    expect(b.allows(5)).toBe(true);
   });
 });

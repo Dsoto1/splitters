@@ -17,7 +17,7 @@ import { skyReflection } from './reflections.ts';
 import { freshMaterials } from '../content/freshMaterials.ts';
 import { shapeColours, shapeNormals, splatShape, type SplatForm, type SplatShape } from './splatShapes.ts';
 import { GRID_FROM, boxInto, gatherTriangles, splatBox, triangleGrid, type Box3, type Gathered, type TriangleGrid } from './splatSurfaces.ts';
-import { formFor, overCap, receives, splatGone, splatState, wallSplash, type Placement, type SplatLife, type V3 } from './splatPlace.ts';
+import { SplatBudget, formFor, overCap, receives, splatGone, splatState, wallSplash, type Placement, type SplatLife, type V3 } from './splatPlace.ts';
 
 /**
  * Wrapped splats (owner, 2026-12-05; docs/LOOK.md, "Splats"): oil, goo, blood and scorch laid over what they land on as
@@ -99,8 +99,6 @@ export const splatDepth = (size: number): number => Math.max(0.35, Math.min(2.5,
 
 /** A decal only takes triangles facing within this of its surface (a pool doesn't smear down walls). */
 const FACING = 0.3;
-/** At most this many optional splats built in a frame (a spray's drops). */
-const OPTIONAL_PER_FRAME = 3;
 /** Draws over its receiver: one step past its receiver's own depth offset (a road over the ground, a decal over the road). */
 const BIAS = { factor: -2, units: -8 };
 
@@ -117,7 +115,9 @@ export class Splats {
   private readonly normalTex = new Map<string, Texture>();
   /** Materials of splats gone, kept for the next of their kind (a new one costs more than its numbers). */
   private readonly spare = new Map<string, StandardMaterial[]>();
-  private builtThisFrame = 0;
+  /** Which optional splats are built (splatPlace.ts SplatBudget: a few a second, whatever the frame rate). */
+  private readonly budget = new SplatBudget();
+  private lastFrame = performance.now();
   /** Build costs (the perf note: docs/perf/SPLATS.md). */
   readonly stats = { built: 0, skipped: 0, ms: 0, maxMs: 0, triangles: 0, maxTriangles: 0, pieces: 0, gatherMs: 0, decalMs: 0, materialMs: 0, meshes: 0 };
   /** The shared look data (content/vfx.json map.splats), for tests and tools. */
@@ -151,7 +151,9 @@ export class Splats {
    */
   land(look: SplatLook, at: V3, normal: V3, size: number, o: LandOptions = {}): number {
     if (o.optional) {
-      if (this.builtThisFrame >= OPTIONAL_PER_FRAME || this.list.some((s) => s.look === look && s.outAt === null && Math.hypot(s.at.x - at.x, s.at.y - at.y, s.at.z - at.z) < s.size * 0.3)) {
+      const eye = this.scene.activeCamera?.globalPosition;
+      const dist = eye ? Math.hypot(eye.x - at.x, eye.y - at.y, eye.z - at.z) : 0;
+      if (!this.budget.allows(dist) || this.list.some((s) => s.look === look && s.outAt === null && Math.hypot(s.at.x - at.x, s.at.y - at.y, s.at.z - at.z) < s.size * 0.3)) {
         this.stats.skipped++;
         return 0;
       }
@@ -166,7 +168,7 @@ export class Splats {
     const color = hexColor(o.color ?? data.color ?? '#6a0a0a').scale(data.shade ?? 1);
     const pieces = [...this.build(main, look, color, data), ...(wall ? this.build(wall, look, color, data) : [])];
     const ms = performance.now() - t0;
-    this.builtThisFrame++;
+    this.budget.spent(ms, !!o.optional);
     if (!pieces.length) return 0;
     this.stats.built++;
     this.stats.ms += ms;
@@ -188,7 +190,9 @@ export class Splats {
 
   /** Spread, dry and fade them (only the ones changing write anything). Call every frame. */
   update(): void {
-    this.builtThisFrame = 0;
+    const now = performance.now();
+    this.budget.frame((now - this.lastFrame) / 1000);
+    this.lastFrame = now;
     this.refresh();
   }
 

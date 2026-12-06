@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- **St. Jasper's in a big fight runs faster again:** blood and oil splats are built a few a second however fast your screen draws (a big fight built dozens a second at a high frame rate), and specks far away aren't built at all.
 - **Your gun is ready when the match says so:** after a reload or a weapon switch under latency, your shots go off on the same input the match fires them (they could come a tick or two apart, or not at all).
 - **One shot, one bullet hole:** the Heavy Revolver (and any gun whose round goes through a wall) no longer leaves two holes a few centimetres apart; the round you see land is where the match says it went, its hole the only one, and a round that hit someone leaves no hole in the wall behind them.
 - **MapMaker: structures on any hillside:** pick a building under My structures and click the map to place a linked copy that Snaps to the ground (its average or lowest point) or stands at a Free height (R turns it); its ground Fits round it, is Cut under it or Left as it is (basements always sink into the earth), Bake into the ground writes it into the terrain, and Edit in place changes every copy at once, each copy outlined and tagged.
