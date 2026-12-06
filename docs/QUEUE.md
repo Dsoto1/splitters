@@ -77,7 +77,6 @@ Everything else keeps its place below these.
 
 ## Ready to land
 (`branch · green sha · run`; the next train takes them all in this order)
-- `wip/structure-designer-b2` · 2a95fc6da · [47662475836](https://github.com/Dsoto1/splitters/actions/runs/47662475836) (attempt 2: perf (mass), a listed flake, re-run once)
 
 
 (Landed today and earlier: see "Done (last week)".)
@@ -341,6 +340,7 @@ Everything else keeps its place below these.
 - L · ? · **Horde rework** (owner, 2026-11-30: "Horde ... is hardly built out at all, practically unplayable (npcs are dumb, not fun, use dummy skins, not properly set up for any map: they spawned outside the map, nobody could shoot them, they did nothing). Put that mode on backburner until we can actually flesh it out."): smart bots, real character skins, spawns set up inside each map, then bring it back (take it out of `HIDDEN_MODES` in shared sim/rules.ts; its sim, unit tests and the `horde` e2e's test-hook part stay).
 
 ## Done (last week)
+- **2026-12-06** train check/train-20261206-154452 (97445ede, run 47668825410), landed by CI (autoland) for splitters lead: `wip/structure-designer-b2` (attempt 2: perf (mass), a listed flake, re-run once).
 - **2026-12-06** train check/train-20261206-140254 (52892ce0, run 47658531960), landed by CI (autoland) for splitters lead: `wip/fixes-20261206a` (attempt 2; attempt 1 red only on flashing3's `oilfire` moment, the fire not out by the recording's end, re-run once) — Riot shield fixes (a), (b), (c).
 - **2026-12-06** train check/train-20261206-092904 (9a8b89f9, run 47633364456), landed by CI (autoland) for splitters lead: `wip/fixes-20261205h` (fix batch 2026-12-05h: St. Jasper's splats budget, MapMaker Test parks the editor's page, the gun's ready tick); `wip/structure-designer-b1` (MapMaker 1.5 part B1, the Structure Designer mode; dropped from train 20261206-000322 and fixed: Save with 10 copies 423 ms on CI (gate 600; was 627), `editorstructure`'s west room, `flashing3`'s oil fire; origin/main 770473379 merged)..
 - **2026-12-06** train check/train-20261206-023424 (74e0cb9c, run 47598942774), landed by CI (autoland) for splitters lead: `wip/oil-fire` (burning patches: fire over the patch's own decal; the owner's "fire/ignite part" note of 2026-12-05).; `wip/blast-pass` (blast pass: scorch, burning patches, drifting smoke, debris, dust ring, bending grass; contains `wip/oil-fire`, lands after it)..
