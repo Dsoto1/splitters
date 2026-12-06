@@ -878,6 +878,25 @@ Your own view shows your look's arms holding the viewmodel:
     skin is read as drawn (`skinGuard.ts` `skinPoints`/`skinReach`: the shooting fingertips' least reach along the
     gun's right, the support palm's (`hand_l`) most) and the support hand moved across by the difference, at most
     `PISTOL.supportOnTips` (2 cm) either way, and solved again: its palm lies on the fingertips and hides them.
+  - **Seam lines on the arms (the same report: "thin blue lines on the back of the hand"):** a Meshy colour map is
+    charts packed edge to edge with no gutter, and the build's simplifier straightens each chart's ragged border, so a
+    triangle along it covers a sliver of the chart next door (Cai's blue jeans beside his wrist's skin, under a long
+    elbow-to-wrist triangle), drawn as a thin line. First person puts the forearms and hands a few centimetres from
+    the eye. `tools/content/arm-seams.mjs`, for every triangle with a corner on the forearm, hand or fingers (what first
+    person draws): where it truly overlaps another chart along a sliver, its corners on the chart's border move in
+    toward the chart (a quarter texel at a time, at most 4 from where they were built) while that frees texels the
+    other chart covers. What that can't reach (a notch in the border under a long edge, Cai's wrist and the back of
+    his hand) is painted over: only texels within 1.5 of the chart's border (`BAND`; deeper is the chart's own
+    pattern) and up to 2 past its edge (`SPILL`: the smaller mip levels blend those in), of a colour far from the
+    triangle's own and close to paint just outside the chart, that no other chart draws, each with the triangle's own
+    nearest texel. Only on a plain surface: a triangle whose texels away from the border stray more than `PLAIN` from
+    its colour (a duck's stripes, a cheetah's spots) is left alone. The colour map is encoded again
+    in its own format (the body's KTX2 as built, the `_fparms` file's JPEG). The mesh, skin and grips stay. Each
+    look's body and its own first-person forearms (`_fparms`, worn with Arms only). Run it after building or
+    re-texturing a character: `node tools/content/arm-seams.mjs` reports, `WRITE=1` writes (and saves the lock and
+    the grip fit's model hash after each file; `NOLOCK=1` doesn't, for runs side by side on separate `ONLY=` lists,
+    then `REHASH=1` brings the lock and the fit to the files), then `pnpm content:rebuild` for the provenance. Test
+    `tools/content/test/arm-seams.test.mjs`.
   - Tune it live on the grip page: `__grips.pistol({ knuckles: [right, up, ahead], wrap, supportShift, ... })` (model
     m, the gun's axes; returns the whole tune), then `__grips.pose(...)`. Third person keeps the clips' hold.
   - Only a two-handed pistol grip (a `support` point) is held this way. A one-handed `pistol`-style hold, the Spear's
