@@ -173,8 +173,9 @@ export class StructureOutlines {
     }
     // The tags follow the view.
     for (let i = 0; i < this.tags.length; i++) {
-      const s = this.app.view.projectInView(this.anchors[i]!);
       const el = this.tags[i]!;
+      // (A tag is centred over its anchor and stands above it: all of it inside the view, or hidden.)
+      const s = this.app.view.projectOnView(this.anchors[i]!, (el.offsetWidth || 120) / 2, el.offsetHeight || 22);
       el.hidden = !s;
       if (s) el.style.transform = `translate(${Math.round(s.x)}px, ${Math.round(s.y)}px) translate(-50%, -100%)`;
     }

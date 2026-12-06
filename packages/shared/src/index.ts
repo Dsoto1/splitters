@@ -152,6 +152,7 @@ export * from './editor/building.ts';
 export * from './editor/editRegion.ts';
 export * from './editor/buildTool.ts';
 export * from './editor/structures.ts';
+export * from './editor/structureDesign.ts';
 export * from './map/structureGround.ts';
 export * from './editor/buildingJoins.ts';
 export * from './editor/levelGuides.ts';

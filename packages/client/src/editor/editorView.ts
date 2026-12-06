@@ -17,7 +17,7 @@ import { Material } from '@babylonjs/core/Materials/material';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import type { LinesMesh } from '@babylonjs/core/Meshes/linesMesh';
 import type { EditRect, FaceCache, MapDocument, MapEntity, MapWeather, PropEntity, RenderFace, Rotation, Side, TerrainData, TilePlacement, Vec3, WorldBox } from '@tiletrigger/shared';
-import { editRegion, inEditRegion, boxBounds, worldBoxBounds, buildOccupancy, buriedOpenEnds, isOpenEdge, buriedPassageLines, groundCutAt, groundCutsKey, mapGroundBores, mapWeather, withClouds, DESTRUCTIBLE_SPECS, MAX_TEAMS, placedMountDef, mountTint, PLAYER, buildMapDecor, buildMapGeometry, dynamicBlockIds, getProp, mapLiquids, terrainHeightAt, yawXZ, mapFactions, mapTeams, placementCells, viewDirection, terrainUnderFloors, withPathsLaid, hungPropLift, rebeddedY, updateVisibleFaces, handFaces, propFlushLifts } from '@tiletrigger/shared';
+import { editRegion, groundRegion, inEditRegion, boxBounds, worldBoxBounds, buildOccupancy, buriedOpenEnds, isOpenEdge, buriedPassageLines, groundCutAt, groundCutsKey, mapGroundBores, mapWeather, withClouds, DESTRUCTIBLE_SPECS, MAX_TEAMS, placedMountDef, mountTint, PLAYER, buildMapDecor, buildMapGeometry, dynamicBlockIds, getProp, mapLiquids, terrainHeightAt, yawXZ, mapFactions, mapTeams, placementCells, viewDirection, terrainUnderFloors, withPathsLaid, cutsUnderPaths, relaidPaths, hungPropLift, rebeddedY, updateVisibleFaces, handFaces, propFlushLifts } from '@tiletrigger/shared';
 import { PROP_CONTACTS } from '@tiletrigger/shared/propContacts';
 import { ScenarioVisuals, placeScenarioNode } from '../game/scenarioVisuals.ts';
 import { applyWorldGrade } from '../game/graphicsSettings.ts';
@@ -363,6 +363,38 @@ export class EditorView {
     return this.project(p);
   }
 
+  /**
+   * Like projectInView, but null too when the point is outside the open part of the view (the canvas runs under the
+   * side panels: a label there would sit over the palette or the inspector). `mx`, `my`: the room the label needs to
+   * each side and above (px), so none of it reaches over a panel.
+   */
+  projectOnView(p: Vec3, mx = 0, my = 0): { x: number; y: number } | null {
+    const s = this.projectInView(p);
+    const r = s && this.openArea();
+    if (!s || !r) return null;
+    return s.x - mx >= r.left && s.x + mx <= r.right && s.y - my >= r.top && s.y <= r.bottom ? s : null;
+  }
+
+  private areaKept: { frame: number; area: { left: number; right: number; top: number; bottom: number } } | null = null;
+  /** The canvas less the side panels shown over it (the palette, the inspector), read once a frame. */
+  private openArea(): { left: number; right: number; top: number; bottom: number } | null {
+    const r = this.viewRect();
+    if (!r) return null;
+    const frame = this.scene.getEngine().frameId;
+    if (this.areaKept?.frame === frame) return this.areaKept.area;
+    let left = r.left;
+    let right = r.right;
+    if (typeof document !== 'undefined') {
+      const pal = document.getElementById('ed-palette');
+      const side = document.getElementById('ed-right');
+      if (pal && pal.offsetParent !== null) left = Math.max(left, pal.getBoundingClientRect().right);
+      if (side && side.offsetParent !== null) right = Math.min(right, side.getBoundingClientRect().left);
+    }
+    const area = { left, right, top: r.top, bottom: r.bottom };
+    this.areaKept = { frame, area };
+    return area;
+  }
+
   // ---------- content ----------
 
   /**
@@ -390,6 +422,13 @@ export class EditorView {
     this.weatherKey = '';
   }
 
+  /**
+   * Boxes drawn half see-through whatever their level (Edit in place: the other copies and buildings round the copy
+   * being edited, docs/STRUCTURE_DESIGNER.md section 5), and what they are for (the meshes are styled again when it changes).
+   */
+  seeThrough: ((b: WorldBox) => boolean) | null = null;
+  seeThroughKey = '';
+
   setMap(doc: MapDocument, level: number, showAll: boolean, all: readonly WorldBox[] = buildMapGeometry(doc)): WorldBox[] {
     const visibleTiles = showAll ? doc.classicStructure.tiles : doc.classicStructure.tiles.filter((t) => t.z <= level);
     const visible = { ...doc, classicStructure: { ...doc.classicStructure, tiles: visibleTiles } };
@@ -410,10 +449,12 @@ export class EditorView {
       const z = tileZ.get(b.sourceId);
       return z === undefined ? byHeight : Math.max(z, byHeight);
     };
-    const onLevel = (b: WorldBox) => levelOf(b) === level;
+    // (Editing a structure in place: everything but that copy drawn half see-through, as the levels not edited are.)
+    const see = this.seeThrough;
+    const onLevel = (b: WorldBox) => levelOf(b) === level && !see?.(b);
     // The level meshes, only when the boxes (or how they're styled) changed.
     // (Each tile's painted surfaces as text once a tile: tiles are never changed in place.)
-    let theme = `${doc.classicStructure.theme}|${level}`;
+    let theme = `${doc.classicStructure.theme}|${level}|${this.seeThroughKey}`;
     for (const t of doc.classicStructure.tiles) {
       if (!t.surfaces) {
         theme += ',';
@@ -439,11 +480,19 @@ export class EditorView {
     // ground worked out again each time took the plants with it.)
     const bores = doc.terrain ? mapGroundBores(doc).cuts : [];
     const boresKey = doc.terrain ? groundCutsKey(bores) : '';
-    if (doc.terrain !== this.laid?.from || doc.paths !== this.laid.paths || boresKey !== this.laid.bores) this.laid = { from: doc.terrain, paths: doc.paths, bores: boresKey, terrain: withPathsLaid(doc, bores).terrain };
+    // (Only the cuts a laid road passes through deep under the ground decide how it lies: a basement dug away from
+    // every road, or beside one at the surface, doesn't lay them again.)
+    const roadCuts = groundCutsKey(cutsUnderPaths(doc.terrain, doc.paths, bores));
+    if (doc.terrain !== this.laid?.from || doc.paths !== this.laid.paths || roadCuts !== this.laid.bores) {
+      // (The ground moved away from every road (a structure's Fit pad): the roads stay as they were laid.)
+      const kept = this.laid && doc.terrain && this.laid.from && this.laid.terrain && doc.paths === this.laid.paths && roadCuts === this.laid.bores ? relaidPaths(this.laid.from, this.laid.terrain, doc.terrain, doc.paths ?? []) : null;
+      this.laid = { from: doc.terrain, paths: doc.paths, bores: roadCuts, terrain: kept ?? withPathsLaid(doc, bores).terrain };
+    }
     const laid = this.laid.terrain;
     const ground = laid ? terrainUnderFloors({ ...doc, terrain: laid }, all) : null;
     // The floors moved but the ground came out the same: it stays the same terrain (nothing to rebuild).
     const same = !!ground && ground !== laid && this.shownLaid === laid && !!this.shownTerrain && this.shownTerrain !== laid && sameHeights(ground, this.shownTerrain);
+    const was = this.shownTerrain;
     if (!same) this.shownTerrain = ground;
     this.shownLaid = laid;
     // Props bedded on the document's ground are drawn re-bedded on this one, as the game plays them.
@@ -451,8 +500,14 @@ export class EditorView {
     // the props there are re-bedded and put again (MapMaker phase 1 step 2; on St. Jasper's every edit put all 1,000).
     const region = all === this.groundBoxes ? [] : editRegion(this.drawnDoc, doc, this.groundBoxes, all);
     this.drawnDoc = doc;
-    if (doc.terrain !== this.groundMade || !same || region === null) this.rebedCache = new WeakMap();
-    else if (region.length) for (const e of doc.entities) if (e.kind === 'prop' && inEditRegion(region, e.position[0], e.position[2])) this.rebedCache.delete(e);
+    // (Where the ground as played moved (a structure's Fit pad after a Save: some hundred heights), the props over it are
+    // re-bedded too, not all of them.)
+    const moved = same ? [] : groundRegion(was, this.shownTerrain, PROP_REACH);
+    if (doc.terrain !== this.groundMade || moved === null || region === null) this.rebedCache = new WeakMap();
+    else if (region.length || moved.length) {
+      const where = [...region, ...moved];
+      for (const e of doc.entities) if (e.kind === 'prop' && inEditRegion(where, e.position[0], e.position[2])) this.rebedCache.delete(e);
+    }
     this.groundMade = doc.terrain;
     this.groundBoxes = all;
     this.boxRegion = level === this.shownLevel && showAll === this.shownAll ? region : null;
@@ -1650,6 +1705,14 @@ function selectionSize(e: MapEntity): number {
 }
 
 /** Two grounds with the same heights, vertex for vertex. */
+/**
+ * Where the heights of `b` differ from `a`'s (each run of changed vertices along a row, a cell and a big prop's reach
+ * wider all round: a prop is bedded on the ground under its footprint), or null when they can't be compared (no
+ * ground before, another grid).
+ */
+/** How far from its middle a prop's footprint reads the ground it is bedded on (m; the biggest props, a truck's). */
+const PROP_REACH = 6;
+
 function sameHeights(a: TerrainData, b: TerrainData): boolean {
   if (a.heights.length !== b.heights.length) return false;
   for (let i = 0; i < a.heights.length; i++) if (a.heights[i] !== b.heights[i]) return false;

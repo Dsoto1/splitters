@@ -120,9 +120,11 @@ placement choices while placing and for a selected copy (the same controls chang
     its plinth.
   - **Leave the terrain**: nothing changes. Where the ground as made comes up through the ground floor, MapMaker shows
     it red and the issues list says so, with the fixes "Cut" and "Fit".
-  - **Basements always sink.** Under every option except Leave, the ground's surface over a basement's footprint is
-    taken out (the exact clip ground bores make, `groundBore.ts` `bore.cut`), so the basement is in the earth and the
-    ground storey's slab covers it. The earth meets the basement's outline walls (bores' `bore.rim`); a basement
+  - **Basements always sink.** Under every option, Leave and a baked copy included (and a building drawn by hand with a
+    basement), the ground's surface over a basement's footprint is taken out (the exact clip ground bores make,
+    `groundBore.ts` `bore.cut`), so the basement is in the earth and the ground storey's slab covers it. (Part A cut
+    them under Fit and Cut only; the lead's review, 2026-12-05: a Leave or baked copy kept a ground sheet across its
+    basement, and a bot moving coarsely in a big match was stood up on it, in the ground storey's slab.) The earth meets the basement's outline walls (bores' `bore.rim`); a basement
     opening whose outside is earth: question 3.
   - **Bake into the ground** (a button under Ground) writes what Fit made into the map's terrain (today's Fit ground,
     stored, one undo step) and sets the copy to Leave, for a map maker who wants to sculpt it by hand afterwards.
@@ -343,9 +345,10 @@ appended to the parts by `deriveBuilding`), so a reader that knows only parts pl
   the datum), `withStructureGround`, `bakedTerrain`, and the issues (`structure.ground`: the ground comes up through
   the ground floor under Leave; `structure.lift_tiles`: a lifted copy's tile parts stay on whole levels).
 - The ground step runs inside set-piece expansion (`setPieces.ts` `expand`): the expanded map's terrain is the shaped
-  one and its basement cuts join `mapGroundBores`, so MapMaker's view, Test, the navigation check, bots, the host and
-  the server all play the same ground with no code of their own. Old maps (no `ground`) are unchanged; Leave changes
-  nothing.
+  one and its basement cuts (on the expanded map, `basementCuts`) join `mapGroundBores`, so MapMaker's view, Test, the navigation check, bots, the host and
+  the server all play the same ground with no code of their own. Old maps (no `ground`) keep their heights; Leave
+  changes no heights. Every basement is cut, whatever its copy's ground (`shapesGround`; since part B1: before, Leave
+  and baked copies had none).
 - `editor/structures.ts`: placing (`placeStructureCommand`), seat, ground and Bake commands, `withStructuresReseated`
   (MapMaker's `run` wraps every command: a terrain edit, move or turn re-seats the Snap copies in the same undo step),
   the inspector's copy rows.
@@ -370,8 +373,11 @@ appended to the parts by `deriveBuilding`), so a reader that knows only parts pl
 - Basement openings to earth (question 3's "Cut a trench") are not built yet: such an opening is not flagged.
 - The outliner does not group copies under the structure, and the library's "Update to rev N" (question 4) waits for
   part B's Save.
-- A basement's cut is found by the expanded tiles list it was made for (a WeakMap); a reader that filters the tiles
-  into a new list (the editor's per-level views) loses it and sees the pad only.
+- ~~A basement's cut is found by the expanded tiles list it was made for (a WeakMap); a reader that filters the tiles
+  into a new list (the editor's per-level views) loses it and sees the pad only.~~ Fixed in part B1 (the lead's review,
+  2026-12-05): the map as played carries its basements' cuts itself (`basementCuts`, `terrainCuts.ts`
+  `StructureGroundCuts`, set by the expansion, read by `mapGroundBores`), so a spread, a filtered tile list, a
+  structured clone to a worker and JSON keep them; never in a file (the schema drops it; expanding sets it again).
 
 **Checks:** `packages/shared/test/structures.test.ts` (v61, Snap and Free, the ground step, linked copies, joins),
 `packages/client/test/setPieceLibrary.test.ts` (the owner's export), the `editorstructure` e2e flow (pictures with
@@ -380,3 +386,98 @@ copies (gate 600 ms on CI), the placing ghost's move (reported, target 16 ms) an
 (gate 40 ms on CI). On this dev box (2026-12-05, St. Jasper's, runner baseline ×1.30): a structure edit with 10
 copies redrawn in 162 ms (the median of 5; target 300), the ghost 0.4 ms a move, the ground step for 30 Fit copies
 3 ms, Test ready in 5.1 s with the 10 copies on the map; the unit gate (30 copies on a hill) about 5 ms.
+
+## 15. As built: part B1 (the designer mode, `wip/structure-designer-b1`)
+
+No new map format: the designer writes v61's `building.things`, `rev` and `thumb` (section 7).
+
+**Opening it:** "+ New structure" (the My structures card, the Parts tab's button and Ctrl+K "New structure"); "Open
+in designer" on a selected copy (the inspector's structure rows); "Edit in designer" on a My structures card (its
+right-click menu). The top bar turns amber with the structure's name and rev, Save, Test structure and Back to map;
+the map's file, test and mode controls hide (only Build and Props stay).
+
+**Where things live:**
+- `shared/editor/structureDesign.ts`: the scratch map (`designerMap`: flat ground at the datum, 64 m or the
+  structure's span + 64, a spawn on its south edge, the structure unturned at level 0 round the middle, its things as
+  the scratch map's props and lights), `withDesignJoined` (every designer command: a part drawn apart or a basement
+  under the structure joins it in the same step, and the ground grows when the structure nears its edge),
+  `designedStructure` (storeys back to level 0, the origin at the ground storey's south-west bay, things in its frame),
+  `saveStructureCommand` (rev + 1, category My structures, every linked copy updated and moved by how far the origin
+  moved, turned with the copy, so a structure grown west or south doesn't jump; one undo step "X changed: N copies"
+  or "X saved"), `updateStructureCommand` / `newerInLibrary` (Update to rev N), `designIssues`, `designTestStart`
+  (just outside the first outer door, facing in), `structureGroups` (the outliner's groups).
+- The client: `structureDesigner.ts` (the mode: its own EditHistory while the map's waits; Save runs on the map's
+  history and the browser library; Back to map asks Keep designing / Discard / Save and go back when unsaved; the
+  inspector's panel with the issues list, Save, Test structure, "Use this view for the picture" and Back),
+  `designerVisuals.ts` (the earth cutaway: brown sides down to 12 m, the dashed amber datum line and its label;
+  steady, nothing blinks), `setPieceTools.ts` (My structures cards with pictures rendered from the structure, at the
+  saved camera angle when one was set; "Update to rev N" on a card and a copy when the browser library holds a newer
+  rev; nothing updates by itself).
+- Levels: the shared Build tool and level strip from Basement up; on basement levels the ground is see-through
+  (part A's ground glass); the level being edited solid, the others ghosted (the Build tool's level view).
+- Part A's deviations fixed: Edit in place draws the other copies half see-through (`EditorView.seeThrough`) and the
+  level strip names the copy's levels from its own ground level; the outliner groups copies under "⛓ Name (N)".
+
+**Deviations:**
+- The mode tabs narrow to Build and Props (Terrain, Logic and the rest belong to a map).
+- Test structure starts you outside the first door with no bot option.
+- Update to rev N replaces the definition; anchors don't move (a copy of a structure that grew west or south since is
+  updated where it stands, so it can shift by the growth; Save on the same map moves them).
+- Double-click on a copy is still the bay inspector (part A).
+- The scratch map's spawn shows a validation warning in the designer's panel (harmless).
+- A basement level is named "Basement" (one basement level), not "Basement 1".
+- Back to map draws the whole map again in place of the scratch one (the view keeps no meshes of the map while
+  designing): on St. Jasper's that is a map's full redraw, 0.8 s of work on the perf box. The gate (section 9, "Save … redrawn") is timed on
+  the map as the Save's own step (undone and done again: every copy re-expanded, the ground worked out again near
+  them, redrawn); Back to map's time is reported (`design_back_ms`). Keeping the map's meshes parked while designing
+  would make Back to map a small redraw: a follow-up (QUEUE).
+
+**The lead's review of part A (2026-12-05), folded in here:** basements always sink, whatever the copy's ground (Leave
+and baked copies kept a ground sheet across the basement, and a bot moving coarsely in a big match was stood up on it:
+`shapesGround`, test `structureBasementPlay.test.ts`); the basements' cuts ride on the map as played (`basementCuts`,
+read by `mapGroundBores`), not on a WeakMap keyed by its tile list, so a structured clone to a worker, JSON or a
+filtered tile list keeps them (section 14's last deviation); the stray `packages/shared/props-of.tmp.ts` removed.
+
+**Checks:** `packages/shared/test/structureDesign.test.ts`, the outliner tests, the `editorstructure` e2e flow's
+designer steps (new structure, rooms joined, door, stair and landing, Level 1, basement, props, save, back to map,
+copies updated, edit in place see-through, outliner groups; pictures `editorstructure-designer-*`), and
+`pnpm perf:mapmaker`'s designer rows (section 9: opening on a 200-bay structure, an edit, Save with 10 copies),
+timed as the page's work (the call and the redraw after it, not SwiftShader's frames). On this container (2026-12-05,
+St. Jasper's, runner baseline ×1.05): opening the designer on a 206-bay, 4-level structure 177 ms (gate 600 on CI),
+an edit in it 18 ms (gate 200), Save of a structure with 10 linked copies redrawn on the map 313 ms (gate 600; the
+median of 6, from 263 to 397), Back to map 823 ms (reported).
+
+**Plants placed again only where they change (2026-12-05).** The first check run (47566520276) measured the Save at
+740 ms on CI's runner (gate 635 there): the copies grew a basement bay, so Snap seated them again, their Fit pads and
+the ground round them changed, and the editor placed every plant on the map again (half the Save's redraw). Foliage
+placement draws every random number before a plant is kept or skipped, so a 32 m chunk whose heights, floors and
+ground cuts are unchanged keeps the plants it had: `FoliageVisuals.grow` places only the chunks that changed
+(`changedChunks` in `packages/client/src/foliage.ts`; everything again for another seed, grid, paint, other water,
+or a height changed under water), the same plants as placing it all (`packages/client/test/foliage.test.ts`). The
+same run's `editorstructure` failed on the runner (a drag right after the designer opened went where the pointer had
+been): the flow now holds the pointer until MapMaker's hover is under it.
+
+**The train's red run (2026-12-06, run 47585711352), fixed.** Three failures with blast-pass and oil-fire beside B1:
+- *Save with 10 copies, 627 ms on CI (gate 600).* With main merged the Save still re-did whole-map work. Now:
+  plants are skipped by run (the random stream kept where each run of cells in one 32 m chunk column starts, so a
+  run with no changed chunk jumps to the next run's stream, where it used to walk every cell drawing numbers), and only
+  floors near a changed chunk are covered; props are re-bedded only where the boxes or the ground as played moved
+  (`groundRegion` in `shared/editor/editRegion.ts`, 6 m round the moved heights), not all of them; laying the paths
+  looks for a road's nearest point only within its reach (`layPathsIntoTerrain`: off the road `nearest` scanned every
+  point of it, and a ring road's box is the whole map; the same ground on every map in maps/); MapMaker keeps the last
+  laying when the ground moved only away from every road (`relaidPaths`) and lays again for a cut only when a road runs
+  through it deep under the ground (`cutsUnderPaths`); the ground's glass twins (a level below ground) are made with the
+  scene's dirty marking held, where each setting walked every mesh. Local, the same container: 313 → 225 ms (median of
+  6, 194 to 287). Seen, not fixed: the glass keeps a twin for every ground material it ever saw (the ground rebuilt
+  makes new ones), a small leak from part A.
+- *A second check (run 47610024173) on a slow runner (×1.24):* Save 790 ms against 746, with perf (mass), community and
+  progression red too (listed flakes); and `editorstructure` again, see below.
+- *`editorstructure`, "a room west of the structure".* The drag began under the level strip at the view's bottom left
+  (`#ed-levels`), so it never reached the map; the flow now aims the camera so the drag lies clear of it, and says
+  where the pointer was and what it was over when the hover never comes. That message then showed the real cause: the
+  view's `project()` reads the scene's transform matrix, updated only when a frame is drawn, so on a slow runner the
+  drag's points were projected with the camera from before the flow's `look`. `look` now waits for frames and `at`
+  brings the matrix up to date first.
+- *`flashing3`, the oil fire.* The failure was `after: 1`, not the light (`lights` is always 0 and isn't checked): the
+  fire's end fell on the recording's last frame, a race. It now ends 78 ticks after it starts (1.3 s), three frames
+  before the recording ends.

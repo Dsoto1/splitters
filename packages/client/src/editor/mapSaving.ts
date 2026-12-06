@@ -59,6 +59,11 @@ export class MapSaving {
   flushDraft(): void {
     clearTimeout(this.autosaveTimer);
     this.autosaveTimer = undefined;
+    // (While the Structure Designer is open the map is put away: its draft is the map's, never the scratch map.)
+    if (this.app.designer?.on) {
+      if (this.app.designer.mapHistory.revision !== this.savedRevision) void writeDraft(this.app.designer.mapDoc).catch(() => false);
+      return;
+    }
     if (this.isDirty()) {
       const write = writeDraft(this.app.doc).catch(() => false);
       this.draftWrites = write.then((ok) => {

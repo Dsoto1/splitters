@@ -11,11 +11,14 @@
  *   check, the host and the server see the same ground, and nothing is stored in the terrain (a moved copy takes its
  *   pad with it). Fit brings the footprint's ground (ground storey and basements) to just under the datum and eases it
  *   back into the hill over STRUCTURE_FIT_BLEND with Fit ground's bank rule (2 m out for every metre up or down); Cut
- *   only lowers inside the footprint. Under both, each basement's footprint below the datum is a ground cut (the exact
- *   clip bores make), so no surface crosses a basement room. `none` (absent) leaves the terrain as made; where it comes
- *   up through the ground floor of a copy MapMaker placed, the issues list says so.
+ *   only lowers inside the footprint. `none` (absent) leaves the terrain as made; where it comes up through the ground
+ *   floor of a copy MapMaker placed, the issues list says so.
+ * - **Basements always sink**, whatever the copy's ground (Fit, Cut, Leave, a copy baked into the ground, a building
+ *   drawn by hand): each basement's footprint below the datum is a ground cut (the exact clip bores make), so no
+ *   surface crosses a basement room, nothing (the terrain's collision, a bot's coarse move over its height) stands
+ *   anyone in a basement up on the ground over it, and the navmesh has no floor there.
  */
-import type { MapDocument, SetPieceDefinition, SetPiecePlacement, TilePlacement } from './schema.ts';
+import type { MapDocument, SetPieceDefinition, SetPiecePlacement } from './schema.ts';
 import type { ValidationIssue } from './validate.ts';
 import { terrainHeightAt, type TerrainData } from './terrain.ts';
 import type { GroundCut } from './terrainCuts.ts';
@@ -34,13 +37,17 @@ export const STRUCTURE_UNDER = 0.05;
 export const LIFT_STEP = 0.05;
 /** Snap catches a datum this close to a whole level on the level (m): a new map's flat ground is 0.15 m under Ground. */
 export const LEVEL_CATCH = 0.16;
-const LEVEL = SET_PIECE_GRID.levelHeight;
 
 type Placed = Pick<SetPiecePlacement, 'x' | 'y' | 'z' | 'rotation' | 'mirror' | 'bay' | 'lift'>;
 type Built = Pick<SetPieceDefinition, 'footprint'> & { building: NonNullable<SetPieceDefinition['building']> };
 
 const smooth = (u: number) => u * u * (3 - 2 * u);
 const isBuilt = (def: SetPieceDefinition | undefined): def is SetPieceDefinition & Built => !!def?.building;
+/** A building with a storey below its datum: its copies cut the ground, whatever their `ground`. */
+export const hasBasement = (def: SetPieceDefinition | undefined): boolean => !!def?.building?.storeys.some((s) => s.z < 0 && s.bays.length);
+/** Whether a copy changes the ground as played: a pad (Fit), a cut (Cut), or a basement (any). */
+export const shapesGround = (p: Pick<SetPiecePlacement, 'ground'>, def: SetPieceDefinition | undefined): boolean =>
+  ((p.ground === 'fit' || p.ground === 'cut') && isBuilt(def)) || hasBasement(def);
 
 /** A copy's datum (world y): its level's floor and its lift. */
 export const structureDatum = (p: Pick<SetPiecePlacement, 'z' | 'lift'>): number => p.z * SET_PIECE_GRID.levelHeight + (p.lift ?? 0);
@@ -123,7 +130,9 @@ export function snapHeight(t: TerrainData, p: Placed, def: Built, at: 'average' 
   const datum = at === 'lowest' ? low : sum / n;
   // A datum just off a whole level is caught on it: a new map's flat ground lies 0.15 m under Ground (its floors stand
   // on it), and a copy Snapped there belongs on Ground, level with the buildings drawn there (its Fit pad closes the gap).
-  const level = Math.round(datum / LEVEL) * LEVEL;
+  // (SET_PIECE_GRID read here, not at load: setPieces.ts and this module import each other.)
+  const L = SET_PIECE_GRID.levelHeight;
+  const level = Math.round(datum / L) * L;
   return { datum: Math.abs(datum - level) <= LEVEL_CATCH ? level + 0 : datum, low, high };
 }
 
@@ -159,9 +168,14 @@ interface Pad {
 export function structurePad(t: TerrainData, p: Placed & Pick<SetPiecePlacement, 'ground'>, def: Built): Pad {
   const out: Pad = { idx: [], h: [], cuts: [] };
   const mode = p.ground;
-  if (mode !== 'fit' && mode !== 'cut') return out;
   const datum = structureDatum(p);
   const fp = structureFootprint(p, def);
+  // Basements always sink (Fit, Cut, Leave and baked copies alike): the surface over a basement's footprint is taken
+  // out, from its floor's underside to just under the datum (the ground storey's slab covers it), so no ground crosses
+  // a basement room.
+  const L = SET_PIECE_GRID.levelHeight;
+  for (const b of fp.basements) for (const [ax, az, bx, bz] of b.rects) out.cuts.push({ min: [ax, datum + b.z * L - 0.55, az], max: [bx, datum - 0.01, bz] });
+  if (mode !== 'fit' && mode !== 'cut') return out;
   const rects = [...fp.ground, ...fp.basements.flatMap((b) => b.rects)];
   if (!rects.length) return out;
   const want = Math.floor((datum - STRUCTURE_UNDER - t.baseY) * 100);
@@ -195,10 +209,6 @@ export function structurePad(t: TerrainData, p: Placed & Pick<SetPiecePlacement,
       out.h.push(to);
     }
   }
-  // Basements always sink (under Fit and Cut): the surface over a basement's footprint is taken out, from its floor's
-  // underside to just under the datum (the ground storey's slab covers it), so no ground crosses a basement room.
-  const L = SET_PIECE_GRID.levelHeight;
-  for (const b of fp.basements) for (const [ax, az, bx, bz] of b.rects) out.cuts.push({ min: [ax, datum + b.z * L - 0.55, az], max: [bx, datum - 0.01, bz] });
   return out;
 }
 
@@ -211,27 +221,19 @@ function cachedPad(t: TerrainData, p: SetPiecePlacement, def: SetPieceDefinition
   return pad;
 }
 
-/** The cuts structures add to a map as played, by its tile list (groundBore.ts mapGroundBores reads them). */
-const cutsByTiles = new WeakMap<readonly TilePlacement[], readonly GroundCut[]>();
-export function rememberStructureCuts(tiles: readonly TilePlacement[], cuts: readonly GroundCut[]): void {
-  if (cuts.length) cutsByTiles.set(tiles, cuts);
-}
-export const structureCuts = (tiles: readonly TilePlacement[]): readonly GroundCut[] | undefined => cutsByTiles.get(tiles);
-
 /** The last ground worked out, by the ground as made: the same terrain object while no pad changed (MapMaker keeps its ground mesh). */
 const shapedCache = new WeakMap<TerrainData, { key: string; terrain: TerrainData; cuts: GroundCut[] }>();
 
 /**
- * The ground step: the ground as made with every structure copy's pad (Fit) or cut (Cut) worked in, and the basements'
- * ground cuts. Copies are shaped in their order (a later pad over an earlier one wins where they meet). The same
- * terrain when no copy shapes it.
+ * The ground step: the ground as made with every structure copy's pad (Fit) or cut (Cut) worked in, and every
+ * basement's ground cut (whatever its copy's ground). Copies are shaped in their order (a later pad over an earlier one
+ * wins where they meet). The same terrain when no copy shapes it.
  */
 export function withStructureGround(t: TerrainData, placements: readonly SetPiecePlacement[], pieces: ReadonlyMap<string, SetPieceDefinition>): { terrain: TerrainData; cuts: GroundCut[] } {
   const pads: Pad[] = [];
   for (const p of placements) {
-    if (p.ground !== 'fit' && p.ground !== 'cut') continue;
     const def = pieces.get(p.piece);
-    if (!isBuilt(def)) continue;
+    if (!isBuilt(def) || !shapesGround(p, def)) continue;
     const pad = cachedPad(t, p, def);
     if (pad.idx.length || pad.cuts.length) pads.push(pad);
   }

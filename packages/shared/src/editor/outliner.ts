@@ -19,6 +19,8 @@ export interface OutlineEntry {
   level: number;
   /** Lowercase text the search matches: name, group and id. */
   search: string;
+  /** A structure's copy (docs/STRUCTURE_DESIGNER.md section 6): listed under a heading with the structure's name. */
+  sub?: string;
 }
 
 /** The outliner's group for each kind of entity (several kinds share one: doors, objectives…). */
@@ -61,11 +63,15 @@ export const OUTLINE_GROUP_ORDER: readonly string[] = ['Tiles', 'Set pieces', 'S
 export const entityLevelOf = (e: MapEntity, levelHeight: number): number => Math.floor((e.position[1] + 0.5) / levelHeight);
 
 /** Every tile, set piece and entity in the map, named and placed on a level, in document order. */
-export function outlineEntries(doc: MapDocument, pieceName: (piece: string) => string = (p) => p): OutlineEntry[] {
+export function outlineEntries(doc: MapDocument, pieceName: (piece: string) => string = (p) => p, structureOf: (placementId: string) => string | undefined = () => undefined): OutlineEntry[] {
   const out: OutlineEntry[] = [];
   const entry = (id: string, kind: OutlineKind, group: string, name: string, level: number): OutlineEntry => ({ id, kind, group, name, level, search: `${name} ${group} ${id}`.toLowerCase() });
   for (const t of doc.classicStructure.tiles) out.push(entry(t.id, 'tile', 'Tiles', coreCatalog.get(t.tile)?.displayName ?? t.tile, t.z));
-  for (const p of doc.setPieces ?? []) out.push(entry(p.id, 'setpiece', 'Set pieces', pieceName(p.piece), p.z));
+  for (const p of doc.setPieces ?? []) {
+    const e = entry(p.id, 'setpiece', 'Set pieces', pieceName(p.piece), p.z);
+    const s = structureOf(p.id);
+    out.push(s ? { ...e, sub: s } : e);
+  }
   // "Door 2" numbering in one pass (entityLabel alone counts the whole map for each).
   const counts = new Map<string, number>();
   const lh = doc.classicStructure.levelHeight;
@@ -114,6 +120,20 @@ export function outlineRows(entries: readonly OutlineEntry[], opts: { query?: st
     const open = !closed.has(key);
     rows.push({ type: 'group', key, label, count: list.length, open });
     if (!open) continue;
+    // Structures' copies (section 6 of docs/STRUCTURE_DESIGNER.md): a heading per structure, "⛓ Gatehouse (3)", the
+    // other set pieces after them by level.
+    if (list.some((e) => e.sub)) {
+      const subs = new Map<string, OutlineEntry[]>();
+      for (const e of list) if (e.sub) subs.set(e.sub, [...(subs.get(e.sub) ?? []), e]);
+      for (const [name, items] of [...subs].sort((a, b) => a[0].localeCompare(b[0]))) {
+        const skey = `${key}:s:${name}`;
+        const sopen = !closed.has(skey);
+        rows.push({ type: 'level', key: skey, label: `⛓ ${name}`, count: items.length, open: sopen });
+        if (sopen) for (const e of items) rows.push({ type: 'item', entry: e });
+      }
+      for (const e of list) if (!e.sub) rows.push({ type: 'item', entry: e });
+      continue;
+    }
     const levels = new Map<number, OutlineEntry[]>();
     for (const e of list) {
       let l = levels.get(e.level);

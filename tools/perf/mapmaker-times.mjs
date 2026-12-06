@@ -10,6 +10,10 @@
 //   TIMES_PORT / TIMES_URL / CHROMIUM   as tools/perf/editor-edit.mjs
 //   TIMES_MAX_STRUCT_MS / TIMES_MAX_GROUND_MS  structures' gates (docs/STRUCTURE_DESIGNER.md section 9): an edit to a
 //                        structure with its 10 linked copies redrawn, and the ground step for 30 Fit copies (ms)
+//   TIMES_MAX_DESIGN_OPEN_MS / TIMES_MAX_DESIGN_EDIT_MS / TIMES_MAX_DESIGN_SAVE_MS  the Structure Designer's gates (section 9
+//                        of docs/STRUCTURE_DESIGNER.md): opening it on a 200-bay structure, an edit in it, Save with 10
+//                        linked copies redrawn on the map (its step undone and done again, as an edit) (ms); Back to map
+//                        (the whole map drawn again in place of the scratch one) is reported as design_back_ms
 //   TIMES_MAX_EDIT_MS / TIMES_MAX_TEST_MS  the CI gates (`pnpm perf:mapmaker`): fail when the Build tool edit's refresh
 //                        (median) or Test's match ready takes longer. The edits are timed with the navigation check
 //                        held (as during a Test), so a Recast build on the other cores isn't timed with them.
@@ -282,6 +286,136 @@ try {
     groundMs = await page.evaluate(() => window.__editor.structureGroundMs(30));
     console.log(`  structures: the placing ghost moved ${ghostMs} ms a move (median of 40; target 16 ms); the ground step for 30 Fit copies ${groundMs} ms`);
   }
+  // (e) The Structure Designer (MapMaker step 1.5 part B1, docs/STRUCTURE_DESIGNER.md section 9): opened on the
+  // structure with its 10 linked copies, a basement bay and a Level 1 room drawn in it, then Save and Back to map (every
+  // copy re-expanded, the ground worked out again near them, the map redrawn); then a 200-bay hall made in the designer
+  // (two 10 × 10-bay storeys, a basement and a top room), opened again (timed), and edits in it (an opening changed:
+  // the scratch map redrawn).
+  let designOpenMs = null;
+  let designEdit = null;
+  let designSaveMs = null;
+  let designSave = null;
+  let designBackMs = null;
+  if (spot) {
+    // A rectangle of bays drawn with the Build tool's Room in the designer (bay corners in metres, on a level).
+    const room = ([x0, z0, x1, z1, level]) => {
+      const ed = window.__editor;
+      ed.setLevel(level, true);
+      ed.setTool({ kind: 'build', part: 'room', style: 'door', stair: 'straight' });
+      ed.hoverPoint = { x: x0, y: level * 4, z: z0 };
+      ed.build.update();
+      ed.build.pointerDown(false);
+      ed.hoverPoint = { x: x1, y: level * 4, z: z1 };
+      ed.build.update();
+      ed.build.pointerUp();
+      ed.setLevel(0, true);
+    };
+    const settled = () => page.waitForFunction(() => window.__editor.renderedRevision === window.__editor.history.revision, null, { timeout: 120000 });
+    // The work a step costs, as the edits are timed (the page's own work, not the frames SwiftShader takes to show it):
+    // the call itself (its refresh inside) plus the longest refresh after it until the map is drawn.
+    // (`fn` runs in the page and returns how long its call took.)
+    const work = async (fn) => {
+      const sync = await page.evaluate(fn);
+      await page.evaluate(() => Object.assign(window.__times, { refresh: 0, setMap: 0 }));
+      await settled();
+      const after = await page.evaluate(() => window.__times.refresh);
+      return Math.round(sync + after);
+    };
+    const copies = await page.evaluate(() => {
+      const ed = window.__editor;
+      const p = ed.doc.setPieces.find((q) => q.seat && q.ground === 'fit');
+      ed.designer.open(ed.pieceDef(p.piece));
+      return ed.doc.setPieces?.length ?? 0;
+    });
+    await settled();
+    // Its one bay on the scratch map: a basement bay under it and a Level 1 room over it.
+    const bay = await page.evaluate(() => {
+      const ed = window.__editor;
+      const p = ed.doc.setPieces[0];
+      const ax = p.x * 8 + (p.bay?.[0] ?? 0) * 4;
+      const az = p.y * 8 + (p.bay?.[1] ?? 0) * 4;
+      return [ax + 2, az + 2];
+    });
+    await page.evaluate(room, [bay[0], bay[1], bay[0], bay[1], -1]);
+    await page.evaluate(room, [bay[0], bay[1], bay[0], bay[1], 1]);
+    await settled();
+    await sleep(1000);
+    // Save and Back to map: the Save's command (one step on the map) and the mode switch, which draws the whole map
+    // again in place of the scratch one (reported, not gated: the view keeps no meshes of the map while designing).
+    const backMs = await work(() => {
+      const ed = window.__editor;
+      const t = performance.now();
+      ed.designer.save(() => ed.designer.close(), 'Perf house');
+      return performance.now() - t;
+    });
+    const saveCmdMs = await page.evaluate(() => window.__editor.designer.saveMs);
+    const after = await page.evaluate(() => {
+      const ed = window.__editor;
+      const p = ed.doc.setPieces.find((q) => q.seat && q.ground === 'fit');
+      const def = ed.pieceDef(p.piece);
+      return { copies: ed.doc.setPieces.filter((q) => q.piece === p.piece).length, storeys: def.building.storeys.length, rev: def.building.rev, undo: ed.history.undoLabel ?? '' };
+    });
+    console.log(`  designer: Save of a structure with ${after.copies} linked copies (the command ${Math.round(saveCmdMs)} ms; ${after.storeys} storeys, rev ${after.rev}; "${after.undo}") and Back to map, the whole map drawn again: ${backMs} ms of work (reported)`);
+    designBackMs = backMs;
+    // The Save on the map (the gate, section 9): its step undone and done again on the map, timed as an edit: every
+    // copy re-expanded, the ground worked out again near them, redrawn.
+    await settled();
+    designSave = await edit(`designer: Save of a structure with ${after.copies} linked copies, on the map (its undo step taken back and done again: every copy re-expanded, the ground worked out again, redrawn)`, (i) => {
+      const ed = window.__editor;
+      if (i % 2 === 0) ed.undo();
+      else ed.redo();
+    }, ROUNDS % 2 ? ROUNDS + 1 : ROUNDS);
+    designSaveMs = designSave.refreshMs;
+    // A 200-bay hall: two 10 × 10-bay storeys, a 2 × 2-bay basement and a 2 × 1-bay room on Level 2; saved, closed, opened again.
+    await page.evaluate(() => window.__editor.designer.open(null));
+    await settled();
+    await page.evaluate(room, [-18, -18, 18, 18, 0]);
+    await page.evaluate(room, [-18, -18, 18, 18, 1]);
+    await page.evaluate(room, [-18, -18, -14, -14, -1]);
+    await page.evaluate(room, [-18, -18, -14, -18, 2]);
+    await settled();
+    const hall = await page.evaluate(() => {
+      const ed = window.__editor;
+      const b = ed.doc.setPieces?.[0];
+      const def = b && ed.pieceDef(b.piece);
+      return def?.building ? def.building.storeys.reduce((n, s) => n + s.bays.length, 0) : 0;
+    });
+    await page.evaluate(() => window.__editor.designer.save(() => window.__editor.designer.close(), 'Perf hall'));
+    await settled();
+    await sleep(1000);
+    const opens = [];
+    for (let i = 0; i < 3; i++) {
+      opens.push(
+        await work(() => {
+          const ed = window.__editor;
+          const def = ed.pieces.myPieces.get(ed.doc.setPieceDefs.find((d) => d.displayName === 'Perf hall').id);
+          const t = performance.now();
+          ed.designer.open(def);
+          return performance.now() - t;
+        }),
+      );
+      if (i < 2) {
+        await page.evaluate(() => window.__editor.designer.close());
+        await settled();
+        await sleep(500);
+      }
+    }
+    designOpenMs = median(opens);
+    console.log(`  designer: opened on a ${hall}-bay structure: ${designOpenMs} ms of work (each: ${opens.join(', ')})`);
+    const hallBay = await page.evaluate(() => {
+      const p = window.__editor.doc.setPieces[0];
+      return [p.x * 8 + (p.bay?.[0] ?? 0) * 4 + 2, p.y * 8 + (p.bay?.[1] ?? 0) * 4 + 2];
+    });
+    designEdit = await edit('designer: an opening on the 200-bay, 3-storey structure with a basement (the scratch map redrawn)', ([i, [x, z]]) => {
+      const ed = window.__editor;
+      ed.setTool({ kind: 'build', part: 'opening', style: ['window', 'door', 'window_arched', 'door_arched'][i % 4], stair: 'straight' });
+      ed.hoverPoint = { x, y: 0, z: z - 1.7 };
+      ed.build.update();
+      ed.build.pointerDown(false);
+    }, ROUNDS, hallBay);
+    await page.evaluate(() => window.__editor.designer.close());
+    await settled();
+  }
   const heapAfterEdits = await heap();
   console.log(`  page heap ${heapBeforeEdits} → ${heapAfterEdits} MB over the edits`);
 
@@ -329,7 +463,7 @@ try {
   console.log(`  runner speed: the baseline in ${bench.join(', ')} ms${USUAL_BENCH_MS ? ` (usually ${USUAL_BENCH_MS}): gates ×${scale.toFixed(2)}` : ' (gates as given)'}`);
   await browser.close();
 
-  const out = { map: MAP, benchMs: bench, gateScale: scale, openMs, navCheckMs: navMs, navBuild: build, browserPeakMB: peak, browserAfterCheckMB: settled, heapMB: { afterCheck: heapAfterCheck, beforeEdits: heapBeforeEdits, afterEdits: heapAfterEdits }, wallEdit, moveEdit, roomEdit, openingEdit, structEdit, structGhostMs: ghostMs, structGroundMs: groundMs, testStart: start };
+  const out = { map: MAP, benchMs: bench, gateScale: scale, openMs, navCheckMs: navMs, navBuild: build, browserPeakMB: peak, browserAfterCheckMB: settled, heapMB: { afterCheck: heapAfterCheck, beforeEdits: heapBeforeEdits, afterEdits: heapAfterEdits }, wallEdit, moveEdit, roomEdit, openingEdit, structEdit, structGhostMs: ghostMs, structGroundMs: groundMs, designOpenMs, designEdit, designSave, designSaveMs, designBackMs, testStart: start };
   if (process.env.TIMES_JSON) writeFileSync(process.env.TIMES_JSON, JSON.stringify(out, null, 1));
   // The CI gates (MapMaker phase 1, `pnpm perf:mapmaker`): a Build tool edit on the map (an opening on a building: the
   // one building derived again and the editor's refresh after it, the median of the rounds) and Test's match ready.
@@ -341,13 +475,20 @@ try {
   // Structures (docs/STRUCTURE_DESIGNER.md section 9): an edit to a structure with its linked copies, and the ground step's share.
   const maxStruct = scaledBudget(Number(process.env.TIMES_MAX_STRUCT_MS ?? 0), scale);
   if (maxStruct && !(structEdit && structEdit.refreshMs <= maxStruct)) fails.push(`a structure edit with its copies took ${structEdit?.refreshMs ?? '(not measured)'} ms (at most ${maxStruct})`);
+  // The Structure Designer (section 9): opening it on a 200-bay structure, an edit in it, Save with 10 copies and Back to map.
+  const maxDesignOpen = scaledBudget(Number(process.env.TIMES_MAX_DESIGN_OPEN_MS ?? 0), scale);
+  if (maxDesignOpen && !(designOpenMs !== null && designOpenMs <= maxDesignOpen)) fails.push(`opening the designer took ${designOpenMs ?? '(not measured)'} ms (at most ${maxDesignOpen})`);
+  const maxDesignEdit = scaledBudget(Number(process.env.TIMES_MAX_DESIGN_EDIT_MS ?? 0), scale);
+  if (maxDesignEdit && !(designEdit && designEdit.refreshMs <= maxDesignEdit)) fails.push(`an edit in the designer took ${designEdit?.refreshMs ?? '(not measured)'} ms (at most ${maxDesignEdit})`);
+  const maxDesignSave = scaledBudget(Number(process.env.TIMES_MAX_DESIGN_SAVE_MS ?? 0), scale);
+  if (maxDesignSave && !(designSaveMs !== null && designSaveMs <= maxDesignSave)) fails.push(`Save with 10 copies, redrawn on the map, took ${designSaveMs ?? '(not measured)'} ms (at most ${maxDesignSave})`);
   const maxGround = scaledBudget(Number(process.env.TIMES_MAX_GROUND_MS ?? 0), scale);
   if (maxGround && !(groundMs !== null && groundMs <= maxGround)) fails.push(`the ground step for 30 copies took ${groundMs ?? '(not measured)'} ms (at most ${maxGround})`);
   if (fails.length) {
     console.log(`MAPMAKER_TIMES_FAILED ${fails.join('; ')}`);
     process.exitCode = 1;
   } else if (maxEdit || maxTest) console.log(`MAPMAKER_TIMES_OK edit within ${maxEdit || '-'} ms, Test within ${maxTest || '-'} ms, a structure edit within ${maxStruct || '-'} ms, the ground step within ${maxGround || '-'} ms`);
-  console.log(`MAPMAKER_TIMES map=${JSON.stringify(MAP)} edit_ms=${wallEdit.refreshMs} edit_setmap_ms=${wallEdit.setMapMs} move_ms=${moveEdit.refreshMs} build_room_ms=${roomEdit?.wallMs ?? 'na'} build_edit_ms=${openingEdit?.wallMs ?? 'na'} build_edit_refresh_ms=${openingEdit?.refreshMs ?? 'na'} struct_edit_ms=${structEdit?.refreshMs ?? 'na'} struct_ghost_ms=${ghostMs ?? 'na'} struct_ground_ms=${groundMs ?? 'na'} test_ready_ms=${start.readyMs} test_loading_gone_ms=${start.loadingGoneMs} nav_check_ms=${navMs} bench_ms=${bench.join('/')} gate_scale=${scale.toFixed(2)} browser_peak_mb=${peak} browser_after_check_mb=${settled}`);
+  console.log(`MAPMAKER_TIMES map=${JSON.stringify(MAP)} edit_ms=${wallEdit.refreshMs} edit_setmap_ms=${wallEdit.setMapMs} move_ms=${moveEdit.refreshMs} build_room_ms=${roomEdit?.wallMs ?? 'na'} build_edit_ms=${openingEdit?.wallMs ?? 'na'} build_edit_refresh_ms=${openingEdit?.refreshMs ?? 'na'} struct_edit_ms=${structEdit?.refreshMs ?? 'na'} struct_ghost_ms=${ghostMs ?? 'na'} struct_ground_ms=${groundMs ?? 'na'} design_open_ms=${designOpenMs ?? 'na'} design_edit_ms=${designEdit?.refreshMs ?? 'na'} design_save_ms=${designSaveMs ?? 'na'} design_back_ms=${designBackMs ?? 'na'} test_ready_ms=${start.readyMs} test_loading_gone_ms=${start.loadingGoneMs} nav_check_ms=${navMs} bench_ms=${bench.join('/')} gate_scale=${scale.toFixed(2)} browser_peak_mb=${peak} browser_after_check_mb=${settled}`);
 } finally {
   stop();
 }
