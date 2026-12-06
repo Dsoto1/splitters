@@ -296,6 +296,8 @@ export class HeatHaze {
   private readonly b = new Float32Array(HEAT_HAZE.max * 4);
   private count = 0;
   readonly stats: HeatHazeStats = { columns: 0, sources: 0, attached: false, frames: 0, ms: 0, maxMs: 0 };
+  /** The columns drawn now, in texture space (0..1, y up; halfW across): the pictures frame them. */
+  shown: { bx: number; by: number; tx: number; ty: number; halfW: number }[] = [];
   /** Pictures and tests: every alive vehicle's exhaust as if driven (View.updateMounts asks). */
   exhaustAll = false;
   /** Pictures: the pass off (the before shot) while the rest runs. */
@@ -455,6 +457,7 @@ export class HeatHaze {
       this.a.set([c.bx, c.by, c.tx, c.ty], i * 4);
       this.b.set([c.halfW, c.ampPx * motion.amp, c.k, c.seed], i * 4);
     }
+    this.shown = chosen.map((c) => ({ bx: c.bx / aspect, by: c.by, tx: c.tx / aspect, ty: c.ty, halfW: c.halfW / aspect }));
     this.stats.columns = this.count;
     this.stats.sources = want.size;
     if (this.count > 0 && !this.hold) this.lastHeat = now;

@@ -329,6 +329,42 @@ props) reflected nothing, and the guns' metal parts a painted gradient in the li
 - **Cost:** docs/perf/2026-12-04-sky-reflections.md: 18 small draws on a frame that redraws the cube (the first, then
   only when the sky changes), none otherwise; one more cube sample per PBR pixel.
 
+## Heat haze (over fires, fresh blasts and vehicle exhausts; game/heatHaze.ts)
+
+Look pass 1, item 6 (docs/TECH_ROADMAP.md, FX 2). The air over a fire, a blast that just went off and a driven
+vehicle's exhaust ripples: what is behind it bends a few pixels, the ripples rising.
+
+- **One screen pass, only while heat is in view.** The frame already drawn is read once more with each pixel moved a
+  little inside small columns standing over the heat (`heatHaze` fragment shader): up to 8 columns at once, the heaviest
+  (strength times size on the screen), each its foot and top on the screen, half its width, how far it bends and how
+  many ripples it has. No second draw of the scene, no depth read. With no heat in view the pass is taken off the camera
+  (0.6 s after the last column goes) and the frame goes straight to the screen as before. Alone on the camera (Medium,
+  which has no other pass) it draws with the canvas's 4x multisampling, so edges stay smooth while it shows.
+- **Where the heat comes from** (all things the game already draws; the fire and blast modules unchanged): burning
+  patches (`PatchFires`' start / set / end / clear, read from heatHaze.ts; a column 0.4-4 m wide, 1.5-6 m tall by the
+  patch, easing in over 1.5 s as it catches and out over 3 s); the lasting fire and flame effects asked for
+  (`LastingFx.forEachWanted`: fire props' flames (torches, braziers, campfires; candles none), burning and smouldering
+  wrecks, flares, flame traps, a burning player); blasts as they go off (`View.blastFx`: hot at once, held 0.5 s, cooling
+  away by 2.6 s, the column rising 0.8 m a second); driven vehicles' exhausts (`View.updateMounts`: low at the back,
+  0.5 idling up to full at 9 m/s; parked vehicles none).
+- **Size on the screen.** A column bends 0.012 of its height in pixels, between 0.6 and 3.2 px; its ripples are 2.2 a
+  metre but never finer than 16 px each, so far heat doesn't shimmer as grain. Past 60 m none (faded from 48 m). Within
+  its hot air (the camera inside the column) none, full a few metres off: the whole view would swim.
+- **Behind walls none.** A ray from the camera to each column's middle (the effects physics, every 160 ms, staggered),
+  its verdict eased over 0.25 s, so a fire round a corner doesn't ripple the wall in front of it.
+- **Per graphics setting:** Low none (nothing gathered, no pass). Medium and High the same pass. The same code on WebGL2
+  and WebGPU (a GLSL post-process Babylon translates). `?perfoff=heathaze` turns it off (before/after measures).
+- **Reduce flashing.** A distortion only: no pixel is made brighter than something already on the screen. Off, a pixel
+  in a column swings at about 3 beats a second at most (`rippleBeats`); on, 0.28 of that speed (under one beat a second)
+  and 0.6 of the bend (at most 1.9 px). The flicker check's `blast`, `cookoff`, `barrels`, `oilfire`, `status` and
+  `inside` moments play it (the check's page is Medium); a bend of two pixels is no new bright moment, so no new one.
+- **Limits.** Not depth-tested: something in front of a column (your gun in first person, a player crossing in front of
+  a fire) bends with it where they overlap. An airplane's jet exhaust rises like a car's. Not seen on a real GPU here
+  (SwiftShader only).
+- **Pictures:** `docs/pictures/look-heat-haze-*.jpg` (a striped wall behind a fire, a fresh blast and a buggy's exhaust;
+  left the haze held off, right on; zoomed on the column), made by `tools/perf/heat-haze-pictures.mjs`.
+- **Cost:** docs/perf/2026-12-06-heat-haze.md.
+
 ## Splats (oil, goo, blood and scorch wrapped over what they land on; game/splatDecals.ts)
 
 Owner, 2026-12-05 (picture: an oil slick and a purple splat on a road at St. John's, only their edges showing on the
@@ -484,6 +520,7 @@ What flickered, and what the setting does to each:
 | Power-ups on a body (`powerupGlow.ts`: Overdrive's gold, Phantom's shimmer) | Overdrive's glow swells and settles at 0.8 Hz between 0.5 and 0.8 of its colour (in twentieths, never a jump); Phantom drifts ±4 % round 12 % seen at 0.6 Hz; no colour cycling | Overdrive held at 0.65, Phantom held at 12 %. Its moment: `powerups` |
 | The sniper glint (`scopeGlint.ts`: a sniper scope aimed your way, seen from 18 m) | a small soft point at 0.85, up over 0.15 s; steady, under the bloom threshold | 0.5, up over half a second. Its moment: `glint` |
 | Eye adaptation (`eyeAdaptation.ts`: stepping out of a dark room, a dark room opening up) | the exposure eases toward the view's brightness over about a second (0.9 s to light, 1.1 s to dark, at most 2 stops a second), a room lifted up to ×1.45, so the daylight is bright for a moment after a dark room | slower (1.8 s / 2.4 s, at most 1 stop a second), lifted at most ×1.25, and never above the lift of what is in view: daylight is never shown brighter than normal, from the first frame out. Its moment: `eyeout` |
+| Heat haze (`heatHaze.ts`: the air over fires, fresh blasts and exhausts) | the frame bent up to 3.2 px in small columns, rippling at up to about 3 beats a second | 0.28 of the speed (under one beat a second) and 0.6 of the bend (at most 1.9 px); a distortion only, nothing brightened. No new moment: `blast`, `oilfire` and the other fire moments play it |
 
 Not changed (nothing flashes there): smoke grenades' haze (already eased), status tints (CSS transitions), the sky (no
 storm lightning exists; a storm flash would have to be capped and eased the same way).
