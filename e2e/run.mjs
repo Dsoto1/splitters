@@ -15703,7 +15703,7 @@ const FLASHING_DAY = {
       // hours (17:30 to 21:30, as a tab that slept comes back) and the whole sunset glides by in a second and a half, the
       // sky and light to night, the tunnel's outdoor lamp and lit windows easing on, and night sight easing in (you play
       // a character that sees in the dark). Out on the white tiles looking at the tunnel mouth and the open sky.
-      // Moving clouds and their shadows (map format v61; game/cloudLayer.ts): half the sky cloud in a gale by day, the
+      // Moving clouds and their shadows (map format v62; game/cloudLayer.ts): half the sky cloud in a gale by day, the
       // clock four times as fast (the clouds stand still in test mode otherwise), the shadows sliding over the white
       // tiles in front of you as High graphics draws them. Slow and soft: never a flash.
       {
