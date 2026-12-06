@@ -445,6 +445,37 @@ reaches (sim/barrels.ts, `match.ignite`). Shared look data: content/vfx.json `ma
   check's `blast` and `barrels` moments record it.
 - **Cost:** docs/perf/2026-12-05-blast-pass.md.
 
+## Light from shots and blasts (game/flashLights.ts, game/flashLightPlan.ts; Look pass 1)
+
+Look pass 1 item 4 (TECH_ROADMAP Lighting 3, FX 1): muzzle flashes and explosions light what's round them, warm, on
+walls, floors and faces, most of all at night and indoors (by day outdoors the sun outshines them).
+
+- **A few short-lived lamps.** Every shot near the camera (your gun's muzzle in first person; another player's, or
+  yours in third person, at their gun's muzzle) and every blast (a little over where it went off; a vehicle's 1.3 times
+  as far) is a source. Each frame the **nearest** sources within 45 m get a lamp, up to the tier's cap: **Low 2,
+  Medium 4, High 8**; the rest light nothing. A shot is a warm orange-white (`#ffb36b`, 2.4, 6 m reach) gone in a few
+  hundredths of a second (falling with a 0.045 s time constant); a blast is deeper orange (`#ff9442`, 7, 5 m + 1.6 m a
+  metre of radius), flaring in 0.03 s and dying away over 0.42 s + 0.03 s a metre of radius. A suppressor's smaller
+  flash lights less; a flash hider's none lights nothing.
+- **In the map's clustered lights.** The lamps are point lights in the map's clustered light container, put in with
+  its own `addLight` as the burning patches' light is (a scene light would rebuild every lit material's shader at the
+  first shot, and frozen static materials would never see it). They are made once, when the container is there, and
+  parked dark out of sight when idle (in no screen tile, so they cost the GPU nothing). The container is not changed:
+  the lamps take only the room its tile mask already has beyond the map's lamps and the fire's reserve
+  (`maskRoom`; more than fit and every lamp goes out on a phone), so on a phone whose mask is full there are fewer or
+  none. No container (a map without lamps, phones on Low, Room lights off): no light; the flashes still glow.
+- **Reduce flashing.** Nothing blinks: a source eases up over a quarter of a second and down over half a second, held
+  up while shots keep coming, so a gun firing is one steady warm glow rather than a strobe at its rate of fire; shots
+  light at 0.4 and blasts at 0.45 of their brightness (a blast also dimmed by `blastStrength` near the camera, as its
+  fireball is); a lamp that loses its source to a nearer one fades where it is before it lights another (no light
+  jumping across the room). Its moment in the flicker check: `shotlight` (a firefight in the dark room lit only by its
+  shots: your machine gun, a bot 2 m in front firing back ten rounds a second, a grenade in the corner); `muzzle` and
+  `blast` record the light too.
+- **Cost.** CPU: a few sources a frame, sorted by distance (none when nothing fires). GPU: each lit lamp adds its
+  pixels' share of a clustered light while it lasts. docs/perf/2026-12-06-flash-lights.md; `?perfoff=flashlights`
+  turns it off to compare. Unit tests: client/test/flashLights.test.ts (cap and room, nearest first, the sharp and
+  calm levels, no jump between frames with the setting on).
+
 ## Reduce flashing (seizure safety)
 
 The owner dropped a planned flashbang ("I don't want to give people seizures", 2026-11-06) and asked for this setting.
@@ -473,6 +504,7 @@ What flickered, and what the setting does to each:
 | Diving into water or another liquid | the haze snaps on and off at the surface | eased over a third of a second |
 | Pickups' floor glows (`lootGlow.ts`, Binbun's Loot VFX) | streaks turning slowly, a slow bob, sparkles drifting up; eased in over a second | held still, no sparkles, 0.5 of its strength instead of 0.8, eased in over two seconds; its dark outline as dark as with the setting off (it adds no light) |
 | Burning patches (`patchFire.ts`: lit oil, a molotov's or flamethrower's fire) | flames at full brightness and speed; ember glow at 1.3; the light swelling ±12 % under 2.1 Hz | flames 0.75 as bright, 0.6 the speed; glow 0.9, eased in; the light ±4 % under 0.53 Hz; half the embers. Either way cards fade out near the camera. Its moment: `oilfire` |
+| Light from shots and blasts (`flashLights.ts`) | a shot's lamp flares and falls in a few hundredths of a second (flickering with an automatic's rate of fire); a blast's flares in 0.03 s | 0.4 (shots) and 0.45 (blasts) as bright, eased up over 0.25 s and down over 0.5 s, held while firing: one steady glow; a lamp fades before moving. Its moment: `shotlight` |
 | Status auras on other characters (`statusFx.ts`, Binbun's Stylized Status FX: burning, poisoned, slowed by goo, chilled or frozen) and the plain shell | flames, bubbles and ice crystals drifting at the pack's speed, eased in over a quarter second; the plain shell pulses about twice a second | half speed, 0.65 of its strength instead of 0.8, eased in over about 0.8 s; the plain shell holds still |
 | The low-health warning (`lowHealth.ts`, below 35 % health) | the screen's edges darken toward near-black and the world loses colour, eased in over 0.6 s and out over 1 s; a heartbeat every 1.35 s at 35 % to every 1 s near death; the health bar brightens 25 % with each beat (a soft sin² bump over 0.4 s) | the same darkening and grey, eased in over 1.2 s; the bar's bump at 0.6 of that. Never a red, never brighter than the scene, never more than once a second. Its moment in the flicker check: `lowhealth` |
 | A portal's swirl and a jump pad's lift (`fixtureFx.ts`, Binbun's Portal VFX and Magic Area VFX) | the swirl turns slowly and draws inward, the lift's streaks rise slowly; eased in over about a second | held still, dimmer (portal 0.7 of its strength, pad 0.6), eased in over about two seconds |
@@ -501,7 +533,7 @@ the scenes its moments need:
 |---|---|---|
 | `flashing` | arc, fence, blast, cookoff, pairtp | |
 | `flashing2` | muzzle, pair, jackpot, fight, rankup, glint | |
-| `flashing3` | rain, snow, loot, fixtures, status, bolts, barrels, oilfire | |
+| `flashing3` | rain, snow, loot, fixtures, status, bolts, barrels, oilfire, shotlight | |
 | `flashing4` | blood, alarm | lowhealth, scope, frozen, shelffade, eyeout |
 | `flashing5` | | shelves, tunnel, lootlight, hitkick, powerups, inside |
 
