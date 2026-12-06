@@ -180,19 +180,27 @@ export class CloudLayer {
 
   /** Show the clouds a weather has (its own `clouds`, else from the weather: cloudAmount). */
   set(weather: MapWeather, quality: GraphicsQuality = this.quality): void {
-    this.clear();
-    this.quality = quality;
     const amount = cloudAmount(weather);
     // `?perfoff=clouds`: no clouds, for measuring against (a switch of its own, not in perfSwitches.ts' list: that file is
     // shared with the reflections' branch).
-    if (amount <= 0.005 || !perfOn('clouds' as PerfSwitch)) return;
+    const on = amount > 0.005 && perfOn('clouds' as PerfSwitch);
+    const sun = on && quality !== 'low' ? this.scene.getLightByName('sun') : null;
+    // Shadows that stay on keep their picture and the materials' plugin as it is: turning them off and on again would
+    // rebuild every lit material's shader (MapMaker sets the weather again as the sky is redrawn, the Structure Designer
+    // as it opens and closes: docs/LOOK.md "Moving clouds and cloud shadows", tools/perf/mapmaker-times.mjs).
+    this.layerOff(!sun);
+    this.quality = quality;
+    if (!on) return;
     this.wind = weather.wind;
     this.noiseData ??= cloudNoise();
     this.threshold = cloudThreshold(this.noiseData, amount);
-    const noise = RawTexture.CreateRTexture(this.noiseData, CLOUD_TEXTURE_SIZE, CLOUD_TEXTURE_SIZE, this.scene, true, false, Texture.TRILINEAR_SAMPLINGMODE, Constants.TEXTURETYPE_UNSIGNED_BYTE);
-    noise.wrapU = noise.wrapV = Texture.WRAP_ADDRESSMODE;
-    noise.name = 'cloud_noise';
-    this.noise = noise;
+    let noise = this.noise;
+    if (!noise) {
+      noise = RawTexture.CreateRTexture(this.noiseData, CLOUD_TEXTURE_SIZE, CLOUD_TEXTURE_SIZE, this.scene, true, false, Texture.TRILINEAR_SAMPLINGMODE, Constants.TEXTURETYPE_UNSIGNED_BYTE);
+      noise.wrapU = noise.wrapV = Texture.WRAP_ADDRESSMODE;
+      noise.name = 'cloud_noise';
+      this.noise = noise;
+    }
     const mat = new ShaderMaterial('cloud_layerMat', this.scene, { vertex: 'ttCloudLayer', fragment: 'ttCloudLayer' }, {
       attributes: ['position'],
       uniforms: ['world', 'viewProjection', 'camQ', 'driftA', 'driftB', 'shape', 'litColor', 'baseColor'],
@@ -206,13 +214,15 @@ export class CloudLayer {
     this.mat = mat;
     this.mesh = disc(this.scene, 64);
     this.mesh.material = mat;
-    const sun = this.scene.getLightByName('sun');
-    if (quality !== 'low' && sun) {
-      const shade = new ProceduralTexture('cloud_shade', SHADE_SIZE, 'ttCloudShade', this.scene, null, false);
-      shade.wrapU = shade.wrapV = Texture.WRAP_ADDRESSMODE;
-      shade.setTexture('noiseSampler', noise);
+    if (sun) {
+      let shade = this.shade;
+      if (!shade) {
+        shade = new ProceduralTexture('cloud_shade', SHADE_SIZE, 'ttCloudShade', this.scene, null, false);
+        shade.wrapU = shade.wrapV = Texture.WRAP_ADDRESSMODE;
+        shade.setTexture('noiseSampler', noise);
+        this.shade = shade;
+      }
       shade.refreshRate = quality === 'high' ? 1 : 2;
-      this.shade = shade;
       enableCloudShadows(this.scene, shade, sun);
     }
     Object.assign(this.stats, { amount, shadows: !!this.shade, materials: this.shade ? cloudShadowMaterials(this.scene) : 0, draws: 1 });
@@ -267,20 +277,27 @@ export class CloudLayer {
     }
   }
 
-  /** Take the clouds away (and their shadows). */
-  clear(): void {
+  /** The layer taken down (its draw and its clock); `shadowsToo`: the shadows, their picture and the noise as well. */
+  private layerOff(shadowsToo: boolean): void {
     if (this.observer) this.scene.onBeforeRenderObservable.remove(this.observer);
     this.observer = null;
-    if (this.shade) disableCloudShadows(this.scene);
-    this.shade?.dispose();
-    this.shade = null;
     this.mesh?.dispose();
     this.mesh = null;
     this.mat?.dispose();
     this.mat = null;
-    this.noise?.dispose();
-    this.noise = null;
+    if (shadowsToo) {
+      if (this.shade) disableCloudShadows(this.scene);
+      this.shade?.dispose();
+      this.shade = null;
+      this.noise?.dispose();
+      this.noise = null;
+    }
     Object.assign(this.stats, { amount: 0, shadows: false, materials: 0, draws: 0 });
+  }
+
+  /** Take the clouds away (and their shadows). */
+  clear(): void {
+    this.layerOff(true);
   }
 
   dispose(): void {

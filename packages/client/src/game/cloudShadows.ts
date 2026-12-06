@@ -180,6 +180,8 @@ export function watchCloudShadows(scene: Scene): void {
  */
 export function enableCloudShadows(scene: Scene, shade: BaseTexture, sun: Light): void {
   const s = stateOf(scene);
+  // Already on with this picture and sun: nothing to rebuild (new materials take the plugin as they are made).
+  if (s.on && s.shade === shade && s.sun === sun) return;
   s.sun = sun;
   s.shade = shade;
   s.on = true;

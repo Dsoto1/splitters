@@ -243,7 +243,8 @@ export class WeatherVisuals {
    * on. Call after the backdrop is built (it adds to the backdrop's haze; calling again replaces what it added).
    */
   set(weather: MapWeather, sky: SkyDefinition | null, groundY: number, quality: GraphicsQuality = this.quality): void {
-    this.clear();
+    // The clouds are kept for their own set (it keeps their shadows on when they stay on: no shader rebuilds).
+    this.clear(true);
     this.weather = weather;
     this.clouds.set(weather, quality);
     this.tint(sky);
@@ -371,7 +372,8 @@ export class WeatherVisuals {
   }
 
   /** Take the weather away (what it added to the haze too). */
-  clear(): void {
+  /** Take the weather away (`keepClouds`: all but the clouds, which the next set replaces itself). */
+  clear(keepClouds = false): void {
     if (this.observer) this.scene.onBeforeRenderObservable.remove(this.observer);
     this.observer = null;
     this.fall?.dispose();
@@ -387,7 +389,7 @@ export class WeatherVisuals {
     this.fogColorBefore = null;
     this.fogSet = null;
     this.weather = CLEAR_WEATHER;
-    this.clouds.clear();
+    if (!keepClouds) this.clouds.clear();
     this.shelterLevel = 0;
     this.covered = false;
     Object.assign(this.stats, { particles: 0, fogBanks: 0, draws: 0, fogDensity: 0, shelter: 0 });

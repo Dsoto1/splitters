@@ -299,6 +299,10 @@ soft shadows sliding by (`shared/map/clouds.ts`: the noise, drift, cover and sha
 - **WebGPU**: the shadow plugin carries both GLSL and WGSL. Run once on WebGPU (`?renderer=webgpu`, SwiftShader's Vulkan,
   as the `webgpu` flow launches it; 2026-12-06) on canyon, High and Medium, half cloud in a gale: the layer draws, 42
   materials take the shadows, no WebGPU or shader errors.
+- **Setting the weather again** (MapMaker redraws the sky, the Structure Designer opens and closes) keeps shadows that
+  stay on as they are: the same shade picture, the plugin's define unchanged, so no lit material rebuilds its shader.
+  Turning them off and on there cost the designer's opening about 300 ms on St. Jasper's (`pnpm perf:mapmaker`: 435 ms
+  with the churn, 169 ms without, 132 ms with `?perfoff=clouds`).
 
 ## Your shadow in first person (game/shadowSelf.ts)
 
