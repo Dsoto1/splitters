@@ -10,6 +10,7 @@ import {
   coreCatalog,
   initPhysics,
   layPathsIntoTerrain,
+  cutsUnderPaths,
   loadMap,
   mapGroundBores,
   newMapDocument,
@@ -211,6 +212,13 @@ describe('vehicles and roads through a road tunnel', () => {
     // Over the bore the hill is as made; a road that knew nothing of the bore would have smoothed it.
     for (const z of [-15, -11, -7]) expect(terrainHeightAt(laid, 0, z), `z ${z}`).toBeCloseTo(terrainHeightAt(made, 0, z)!, 2);
     expect([-15, -11, -7].some((z) => Math.abs(terrainHeightAt(blind, 0, z)! - terrainHeightAt(made, 0, z)!) > 0.05)).toBe(true);
+    // Only the cuts the road passes through decide how it lies (MapMaker lays it again only when they change): a cut
+    // away from it is left out, and laying with those alone is the same.
+    const far = { min: [60, -12, 60] as [number, number, number], max: [68, -0.01, 68] as [number, number, number] };
+    const under = cutsUnderPaths(made, [road], [...cuts, far]);
+    expect(under.length).toBeGreaterThan(0);
+    expect(under).not.toContain(far);
+    expect(layPathsIntoTerrain(made, [road], under).heights).toEqual(laid.heights);
   });
 });
 

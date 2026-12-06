@@ -17,7 +17,7 @@ import { Material } from '@babylonjs/core/Materials/material';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import type { LinesMesh } from '@babylonjs/core/Meshes/linesMesh';
 import type { EditRect, FaceCache, MapDocument, MapEntity, MapWeather, PropEntity, RenderFace, Rotation, Side, TerrainData, TilePlacement, Vec3, WorldBox } from '@tiletrigger/shared';
-import { editRegion, groundRegion, inEditRegion, boxBounds, worldBoxBounds, buildOccupancy, buriedOpenEnds, isOpenEdge, buriedPassageLines, groundCutAt, groundCutsKey, mapGroundBores, mapWeather, DESTRUCTIBLE_SPECS, MAX_TEAMS, placedMountDef, mountTint, PLAYER, buildMapDecor, buildMapGeometry, dynamicBlockIds, getProp, mapLiquids, terrainHeightAt, yawXZ, mapFactions, mapTeams, placementCells, viewDirection, terrainUnderFloors, withPathsLaid, pathsExtent, hungPropLift, rebeddedY, updateVisibleFaces, handFaces, propFlushLifts } from '@tiletrigger/shared';
+import { editRegion, groundRegion, inEditRegion, boxBounds, worldBoxBounds, buildOccupancy, buriedOpenEnds, isOpenEdge, buriedPassageLines, groundCutAt, groundCutsKey, mapGroundBores, mapWeather, DESTRUCTIBLE_SPECS, MAX_TEAMS, placedMountDef, mountTint, PLAYER, buildMapDecor, buildMapGeometry, dynamicBlockIds, getProp, mapLiquids, terrainHeightAt, yawXZ, mapFactions, mapTeams, placementCells, viewDirection, terrainUnderFloors, withPathsLaid, cutsUnderPaths, relaidPaths, hungPropLift, rebeddedY, updateVisibleFaces, handFaces, propFlushLifts } from '@tiletrigger/shared';
 import { PROP_CONTACTS } from '@tiletrigger/shared/propContacts';
 import { ScenarioVisuals, placeScenarioNode } from '../game/scenarioVisuals.ts';
 import { applyWorldGrade } from '../game/graphicsSettings.ts';
@@ -148,7 +148,7 @@ export class EditorView {
   /** The cuts the drawn ground was built with (groundCutsKey). */
   private drawnCuts = '';
   /** The document's ground with its paths laid in (paths.ts), worked out again only when the ground or the paths change. */
-  private laid: { from: MapDocument['terrain']; paths: MapDocument['paths']; bores: string; reach: ReturnType<typeof pathsExtent>; terrain: MapDocument['terrain'] } | null = null;
+  private laid: { from: MapDocument['terrain']; paths: MapDocument['paths']; bores: string; terrain: MapDocument['terrain'] } | null = null;
   /** The ground as played (paths laid in, kept under every floor): what the terrain, plants and roads are drawn on. */
   private shownTerrain: MapDocument['terrain'] = null;
   /** The laid ground `shownTerrain` was kept under the floors from. */
@@ -480,10 +480,14 @@ export class EditorView {
     // ground worked out again each time took the plants with it.)
     const bores = doc.terrain ? mapGroundBores(doc).cuts : [];
     const boresKey = doc.terrain ? groundCutsKey(bores) : '';
-    // (Only the cuts the laid roads reach decide how they lie: a basement dug away from every road doesn't lay them again.)
-    const reach = doc.paths !== this.laid?.paths || !this.laid ? pathsExtent(doc.paths) : this.laid.reach;
-    const roadCuts = reach ? groundCutsKey(bores.filter((c) => c.max[0] > reach.min[0] && c.min[0] < reach.max[0] && c.max[2] > reach.min[1] && c.min[2] < reach.max[1])) : '';
-    if (doc.terrain !== this.laid?.from || doc.paths !== this.laid.paths || roadCuts !== this.laid.bores) this.laid = { from: doc.terrain, paths: doc.paths, bores: roadCuts, reach, terrain: withPathsLaid(doc, bores).terrain };
+    // (Only the cuts a laid road passes through deep under the ground decide how it lies: a basement dug away from
+    // every road, or beside one at the surface, doesn't lay them again.)
+    const roadCuts = groundCutsKey(cutsUnderPaths(doc.terrain, doc.paths, bores));
+    if (doc.terrain !== this.laid?.from || doc.paths !== this.laid.paths || roadCuts !== this.laid.bores) {
+      // (The ground moved away from every road (a structure's Fit pad): the roads stay as they were laid.)
+      const kept = this.laid && doc.terrain && this.laid.from && this.laid.terrain && doc.paths === this.laid.paths && roadCuts === this.laid.bores ? relaidPaths(this.laid.from, this.laid.terrain, doc.terrain, doc.paths ?? []) : null;
+      this.laid = { from: doc.terrain, paths: doc.paths, bores: roadCuts, terrain: kept ?? withPathsLaid(doc, bores).terrain };
+    }
     const laid = this.laid.terrain;
     const ground = laid ? terrainUnderFloors({ ...doc, terrain: laid }, all) : null;
     // The floors moved but the ground came out the same: it stays the same terrain (nothing to rebuild).

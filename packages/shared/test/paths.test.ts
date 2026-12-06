@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { applyCommand, buildMapGeometry, invertCommand, layPathsIntoTerrain, pathDrawLevels, pathDrawRanks, pathIsRoad, pathRoadTier, pathGeometry, pathsExtent, terrainRaycast, loadMap, newMapDocument, newTerrain, serializeMap, terrainHeightAt, withPathsLaid, type MapDocument, type MapPath } from '../src/index.ts';
+import { applyCommand, buildMapGeometry, invertCommand, layPathsIntoTerrain, relaidPaths, pathDrawLevels, pathDrawRanks, pathIsRoad, pathRoadTier, pathGeometry, pathsExtent, terrainRaycast, loadMap, newMapDocument, newTerrain, serializeMap, terrainHeightAt, withPathsLaid, type MapDocument, type MapPath } from '../src/index.ts';
 
 /** A map on a slope (rising 1 m every 4 m east) with one dirt path across it, west to east. */
 function sloped(path: Partial<MapPath> = {}): MapDocument {
@@ -11,6 +11,42 @@ function sloped(path: Partial<MapPath> = {}): MapDocument {
 }
 
 describe('paths', () => {
+  it('laid again after the ground moved away from them: the old laying kept, the change copied over it, the same as laying again', () => {
+    const doc = sloped();
+    const from = doc.terrain!;
+    const laid = layPathsIntoTerrain(from, doc.paths!);
+    // A pad levelled in the north-east corner (the path runs along z 0), a cell repainted and its plants taken away.
+    const far = { ...from, heights: from.heights.slice(), materials: from.materials.slice(), foliage: from.foliage.slice() };
+    const w = far.cols - 1;
+    for (let r = far.rows - 3; r < far.rows; r++) for (let c = far.cols - 3; c < far.cols; c++) far.heights[r * far.cols + c] = 700;
+    far.materials[(far.rows - 2) * w + (w - 2)] = 2;
+    if (far.foliage.length) far.foliage[(far.rows - 2) * w + (w - 2)] = 0;
+    const kept = relaidPaths(from, laid, far, doc.paths!);
+    expect(kept).not.toBeNull();
+    const again = layPathsIntoTerrain(far, doc.paths!);
+    expect(kept!.heights).toEqual(again.heights);
+    expect(kept!.materials).toEqual(again.materials);
+    expect(kept!.foliage).toEqual(again.foliage);
+    // A change by the path: lay it again.
+    const near = { ...from, heights: from.heights.slice() };
+    const mid = Math.floor(near.rows / 2) * near.cols + Math.floor(near.cols / 2);
+    near.heights[mid] = near.heights[mid]! + 300;
+    expect(relaidPaths(from, laid, near, doc.paths!)).toBeNull();
+    // Every vertex raised in turn: kept or laid again, never a different ground (the reach is exact at its edge).
+    let keptCount = 0;
+    for (let i = 0; i < from.heights.length; i++) {
+      const one = { ...from, heights: from.heights.slice() };
+      one.heights[i] = one.heights[i]! + 250;
+      const k = relaidPaths(from, laid, one, doc.paths!);
+      if (!k) continue;
+      keptCount++;
+      expect(k.heights, `vertex ${i}`).toEqual(layPathsIntoTerrain(one, doc.paths!).heights);
+    }
+    expect(keptCount).toBeGreaterThan(from.heights.length / 3);
+    // Another grid: lay it again.
+    expect(relaidPaths(from, laid, { ...far, spacing: far.spacing * 2 }, doc.paths!)).toBeNull();
+  });
+
   it('lay into the ground: level across, painted, and only near the path', () => {
     const doc = sloped();
     const t = layPathsIntoTerrain(doc.terrain!, doc.paths!);
