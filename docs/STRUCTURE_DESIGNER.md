@@ -456,3 +456,18 @@ ground cuts are unchanged keeps the plants it had: `FoliageVisuals.grow` places 
 or a height changed under water), the same plants as placing it all (`packages/client/test/foliage.test.ts`). The
 same run's `editorstructure` failed on the runner (a drag right after the designer opened went where the pointer had
 been): the flow now holds the pointer until MapMaker's hover is under it.
+
+**The train's red run (2026-12-06, run 47585711352), fixed.** Three failures with blast-pass and oil-fire beside B1:
+- *Save with 10 copies, 627 ms on CI (gate 600).* With main merged the Save still re-did whole-map work. Now:
+  plants are skipped by run (the random stream kept where each run of cells in one 32 m chunk column starts, so a
+  run with no changed chunk jumps to the next run's stream, where it used to walk every cell drawing numbers), and only
+  floors near a changed chunk are covered; props are re-bedded only where the boxes or the ground as played moved
+  (`groundRegion` in `shared/editor/editRegion.ts`, 6 m round the moved heights), not all of them; the paths are
+  laid again only when a ground cut the laid roads reach changes (a basement far from every road doesn't). Local, the
+  same container: 313 → 254 ms (median of 6, 202 to 391).
+- *`editorstructure`, "a room west of the structure".* The drag began under the level strip at the view's bottom left
+  (`#ed-levels`), so it never reached the map; the flow now aims the camera so the drag lies clear of it, and says
+  where the pointer was and what it was over when the hover never comes.
+- *`flashing3`, the oil fire.* The failure was `after: 1`, not the light (`lights` is always 0 and isn't checked): the
+  fire's end fell on the recording's last frame, a race. It now ends 78 ticks after it starts (1.3 s), three frames
+  before the recording ends.
