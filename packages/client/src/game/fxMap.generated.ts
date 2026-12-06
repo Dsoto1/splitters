@@ -619,5 +619,202 @@ export const FX_MAP = {
       "effect": "vfx_status_ice",
       "scale": 0.9
     }
+  },
+  "splats": {
+    "cap": 48,
+    "spread": 0.25,
+    "variants": 4,
+    "life": {
+      "stay": 8,
+      "dry": 5,
+      "fade": 2
+    },
+    "looks": {
+      "oil": {
+        "color": "#0f0e0d",
+        "rim": 0.45,
+        "gloss": 1,
+        "sheen": 0.5,
+        "reflect": 0.3,
+        "alpha": 0.97,
+        "glow": 0,
+        "darken": 0
+      },
+      "goo": {
+        "color": "#b02c88",
+        "rim": 0.5,
+        "gloss": 0.85,
+        "sheen": 0,
+        "reflect": 0.25,
+        "alpha": 0.78,
+        "glow": 0.2,
+        "darken": 0.1
+      },
+      "blood": {
+        "color": null,
+        "shade": 0.7,
+        "rim": 0.5,
+        "gloss": 0.7,
+        "sheen": 0,
+        "reflect": 0.15,
+        "alpha": 0.96,
+        "glow": 0,
+        "darken": 0.45
+      },
+      "scorch": {
+        "color": "#22140a",
+        "rim": 0.7,
+        "gloss": 0,
+        "sheen": 0,
+        "reflect": 0,
+        "alpha": 0.85,
+        "glow": 0,
+        "darken": 0
+      }
+    }
+  },
+  "fire": {
+    "spread": 0.42,
+    "die": 1.4,
+    "sites": {
+      "perM2": 5,
+      "min": 10,
+      "max": 40
+    },
+    "glow": {
+      "color": "#ff4a10",
+      "strength": 1.3,
+      "calm": 0.9,
+      "vary": 0.12,
+      "char": 3
+    },
+    "flames": {
+      "max": 30,
+      "height": [
+        0.7,
+        1.5
+      ],
+      "tall": 1.6,
+      "width": 0.48,
+      "life": [
+        0.45,
+        0.85
+      ],
+      "calm": {
+        "bright": 0.75,
+        "speed": 0.6
+      }
+    },
+    "smoke": {
+      "count": 18,
+      "rise": 0.9,
+      "life": [
+        2.6,
+        3.8
+      ],
+      "size": [
+        0.8,
+        2.6
+      ],
+      "alpha": 0.6,
+      "color": "#1a1816",
+      "lit": "#4a2612",
+      "wind": [
+        0.35,
+        0.12
+      ]
+    },
+    "embers": {
+      "count": 14,
+      "life": [
+        0.9,
+        1.8
+      ],
+      "near": 25,
+      "calm": 0.5
+    },
+    "light": {
+      "pool": {
+        "low": 0,
+        "medium": 1,
+        "high": 2
+      },
+      "color": "#ff8a3a",
+      "intensity": 1.4,
+      "reach": 4,
+      "perRadius": 2,
+      "vary": 0.12,
+      "calm": 0.04,
+      "ease": 0.5
+    },
+    "cap": {
+      "low": 2,
+      "medium": 4,
+      "high": 6
+    },
+    "lod": {
+      "full": 15,
+      "thin": 50,
+      "far": 0.35,
+      "range": 70
+    }
+  },
+  "blast": {
+    "scorch": {
+      "perRadius": 0.9,
+      "min": 1.2,
+      "max": 7,
+      "walls": 6,
+      "wallReach": 1.1,
+      "wallSize": 0.75
+    },
+    "patches": {
+      "incendiary": 3,
+      "nearOil": 2,
+      "radius": [
+        0.35,
+        0.6
+      ],
+      "seconds": [
+        4,
+        7
+      ],
+      "spread": 0.6
+    },
+    "smoke": {
+      "seconds": 5,
+      "puffs": 32,
+      "life": [
+        4.5,
+        7
+      ],
+      "size": [
+        1.2,
+        4
+      ],
+      "alpha": 0.55,
+      "color": "#24211e",
+      "heat": 1.1
+    },
+    "debris": {
+      "count": 9,
+      "size": 0.32,
+      "speed": 1.2,
+      "dust": 5
+    },
+    "ring": {
+      "puffs": 22,
+      "speed": 6,
+      "life": 1.3,
+      "alpha": 0.45,
+      "size": [
+        0.8,
+        2.2
+      ]
+    },
+    "grass": {
+      "reach": 2.4,
+      "strength": 0.45
+    }
   }
 } as const;

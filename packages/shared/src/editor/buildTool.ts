@@ -16,9 +16,11 @@ import { builtInSetPieces } from '../map/setPieceLibrary.ts';
 import type { BuildingData, BuildingEdge, BuildingEdgeStyle, BuildingStair, BuildingStorey, MapDocument, Rotation, SetPieceDefinition, SetPiecePlacement, TilePlacement } from '../map/schema.ts';
 import { coreCatalog, type TileCatalog } from '../map/catalog.ts';
 import { buildOccupancy, cellKey, resolveEdge } from '../map/geometry.ts';
-import { BAY, OPPOSITE, bayKey, buildingDefinition, canonicalEdgeKey, edgeAt, gridEdgeBays, gridEdgeKey, gridEdgeOf, isBuilding, isOutline, nextAlong, openingRefusal, parseBay, parseEdgeKey, parseGridEdgeKey, rekeyEdges, sortRecord, stairBays, type GridEdge } from './building.ts';
+import { BAY, OPPOSITE, bayKey, buildingDefinition, canonicalEdgeKey, edgeAt, gridEdgeBays, gridEdgeKey, gridEdgeOf, isBuilding, isOutline, nextAlong, openingRefusal, parseBay, parseEdgeKey, parseGridEdgeKey, rekeyEdges, sortRecord, stairBays, stairwells, type GridEdge } from './building.ts';
 import { newId, type EditCommand } from './commands.ts';
 import { checkLayout } from './operations.ts';
+
+const SIDES: readonly Side[] = ['N', 'E', 'S', 'W'];
 
 /** The parts the Build tool places (the Parts tab). */
 export const BUILD_PARTS = ['room', 'floor', 'wall', 'opening', 'stair', 'erase'] as const;
@@ -87,39 +89,65 @@ export function buildingAt(doc: MapDocument, bx: number, by: number, level: numb
 
 // ---------------------------------------------------------------- writing a building back
 
-/** The command that writes a building's new choices: its definition re-derived (a copy of its own if others share it). */
+/**
+ * Whether a building on the map is a placed copy of a structure (docs/STRUCTURE_DESIGNER.md sections 4 to 6): placed
+ * from the palette (it has a `seat`), saved (`rev`), a shipped piece, standing at a lift, or sharing its definition
+ * with another copy. A Room or Floor drawn against one does not join it (question 5a): it stays its own building
+ * (one wall between them at derive time, editor/buildingJoins.ts). Editing it in place (or a room drawn wholly
+ * inside it) changes the structure, so every copy.
+ */
+export function isStructureCopy(doc: MapDocument, b: PlacedBuilding): boolean {
+  if (b.placement.seat || b.placement.lift || b.def.building.rev !== undefined || !b.def.id.startsWith('local.')) return true;
+  return (doc.setPieces ?? []).some((p) => p.piece === b.def.id && p.id !== b.placement.id);
+}
+
+/** Every copy of a structure on the map (the placements naming its definition), in the map's order. */
+export function structureCopies(doc: MapDocument, defId: string): SetPiecePlacement[] {
+  return (doc.setPieces ?? []).filter((p) => p.piece === defId);
+}
+
+/**
+ * The command that writes a building's new choices: its definition re-derived, one undo step. Linked copies
+ * (docs/STRUCTURE_DESIGNER.md section 6): every copy naming the definition takes the change (1.5 replaces phase 1's
+ * `local.building_N` split-off); a shipped piece is copied to the map's own `local.*` first, and all its copies here
+ * move to it. `placement`: this copy moved (its other fields as they are).
+ */
 function writeBuilding(doc: MapDocument, b: PlacedBuilding, building: BuildingData, library: SetPieceLibrary, placement?: SetPiecePlacement): Result {
   const storeys = building.storeys.filter((s) => s.bays.length).sort((p, q) => p.z - q.z);
   if (!storeys.length) return removeBuilding(doc, b);
   const next: BuildingData = { ...building, storeys: storeys.map(tidyStorey) };
-  const shared = (doc.setPieces ?? []).some((p) => p.piece === b.def.id && p.id !== b.placement.id);
-  // Phase 1: no linked copies yet (phase 4); a building others share is made unique by the edit.
-  const id = shared || !b.def.id.startsWith('local.') ? uniqueDefId(doc, b.def.id) : b.def.id;
-  const def = { ...b.def, ...buildingDefinition(id, b.def.displayName, next), packs: b.def.packs, ...(b.def.roles ? { roles: b.def.roles } : {}) };
-  const after = { ...(placement ?? b.placement), piece: id };
-  return commandFor(doc, def, b.placement, after, library);
+  const id = b.def.id.startsWith('local.') ? b.def.id : uniqueDefId(doc, b.def.id);
+  const def = { ...b.def, ...buildingDefinition(id, b.def.displayName, next), packs: b.def.packs, ...(b.def.roles ? { roles: b.def.roles } : {}), family: b.def.family, category: b.def.category };
+  const copies = structureCopies(doc, b.def.id);
+  const before = copies.length ? copies : [b.placement];
+  const after = before.map((p) => (p.id === b.placement.id ? { ...(placement ?? p), piece: id } : p.piece === id ? p : { ...p, piece: id }));
+  return commandFor(doc, def, before, after, library, b.placement.id);
 }
 
-function commandFor(doc: MapDocument, def: SetPieceDefinition, before: SetPiecePlacement | null, after: SetPiecePlacement, library: SetPieceLibrary): Result {
+function commandFor(doc: MapDocument, def: SetPieceDefinition, before: readonly SetPiecePlacement[], after: readonly SetPiecePlacement[], library: SetPieceLibrary, main = after[0]?.id ?? ''): Result {
   const defsBefore = doc.setPieceDefs ?? null;
+  const moving = new Set(after.map((p) => p.id));
   const keep = (defsBefore ?? []).filter((d) => d.id !== def.id);
-  // The old definition goes once nothing names it.
-  const stillUsed = (id: string) => (doc.setPieces ?? []).some((p) => p.piece === id && p.id !== after.id);
-  const defsAfter = [...keep.filter((d) => d.id !== before?.piece || before.piece === def.id || stillUsed(d.id)), def];
+  // An old definition goes once nothing names it.
+  const stillUsed = (id: string) => (doc.setPieces ?? []).some((p) => p.piece === id && !moving.has(p.id)) || after.some((p) => p.piece === id);
+  const left = new Set(before.map((p) => p.piece).filter((id) => id !== def.id && !stillUsed(id)));
+  const defsAfter = [...keep.filter((d) => !left.has(d.id)), def];
   const tryDoc: MapDocument = { ...doc, setPieceDefs: defsAfter };
-  const check = checkLayout(tryDoc, { setPieces: [after] }, before ? [before.id] : [], coreCatalog, library);
+  const check = checkLayout(tryDoc, { setPieces: after }, before.map((p) => p.id), coreCatalog, library);
   if (!check.ok) return { error: check.reason };
   const commands: EditCommand[] = [{ kind: 'setSetPieceDefs', before: defsBefore, after: defsAfter }];
-  commands.push(before ? { kind: 'updateSetPieces', before: [before], after: [after] } : { kind: 'addSetPieces', setPieces: [after] });
-  return { command: { kind: 'batch', commands }, placement: after.id };
+  commands.push(before.length ? { kind: 'updateSetPieces', before: [...before], after: [...after] } : { kind: 'addSetPieces', setPieces: [...after] });
+  return { command: { kind: 'batch', commands }, placement: main };
 }
 
+/** A building's last bay gone: every copy of it goes (the structure is empty), and its definition. */
 function removeBuilding(doc: MapDocument, b: PlacedBuilding): Result {
   const defsBefore = doc.setPieceDefs ?? null;
-  const used = (doc.setPieces ?? []).some((p) => p.piece === b.def.id && p.id !== b.placement.id);
-  const defsAfter = used ? defsBefore : (defsBefore ?? []).filter((d) => d.id !== b.def.id);
-  const commands: EditCommand[] = [{ kind: 'removeSetPieces', setPieces: [b.placement] }];
-  if (defsAfter !== defsBefore) commands.push({ kind: 'setSetPieceDefs', before: defsBefore, after: defsAfter?.length ? defsAfter : null });
+  const copies = structureCopies(doc, b.def.id);
+  const gone = copies.length ? copies : [b.placement];
+  const defsAfter = (defsBefore ?? []).filter((d) => d.id !== b.def.id);
+  const commands: EditCommand[] = [{ kind: 'removeSetPieces', setPieces: gone }];
+  if (defsAfter.length !== (defsBefore ?? []).length) commands.push({ kind: 'setSetPieceDefs', before: defsBefore, after: defsAfter.length ? defsAfter : null });
   return { command: { kind: 'batch', commands }, placement: b.placement.id };
 }
 
@@ -182,12 +210,17 @@ export function rectSize(r: BayRect): string {
  * The buildings a new set of bays on a level joins: each with a bay on that level next to one of them or under one of
  * them (overlapped), or straight above or below, in the map's order (the first is the one the others merge into).
  */
-export function buildingsToJoin(doc: MapDocument, bays: readonly (readonly [number, number])[], level: number, library?: SetPieceLibrary, skip: ReadonlySet<string> = new Set()): { b: PlacedBuilding; overlaps: boolean }[] {
-  const out: { b: PlacedBuilding; overlaps: boolean }[] = [];
+export function buildingsToJoin(doc: MapDocument, bays: readonly (readonly [number, number])[], level: number, library?: SetPieceLibrary, skip: ReadonlySet<string> = new Set(), inPlace?: string, structures = false): { b: PlacedBuilding; overlaps: boolean; onTop: boolean }[] {
+  const out: { b: PlacedBuilding; overlaps: boolean; onTop: boolean }[] = [];
   for (const b of buildingsOn(doc, library)) {
     if (b.placement.mirror || skip.has(b.placement.id)) continue;
+    // A structure's copy is joined only while it is edited in place (question 5a). `structures`: only the copies it
+    // touches and doesn't join (MapMaker's hover card names them).
+    if ((b.placement.id !== inPlace && isStructureCopy(doc, b)) !== structures) continue;
     let touches = false;
     let overlaps = false;
+    // (Only over the storey below: the new bays are a storey built on it.)
+    let beside = false;
     for (const dz of [0, -1, 1]) {
       const st = storeyAt(b, level + dz);
       if (!st?.bays.length) continue;
@@ -198,11 +231,12 @@ export function buildingsToJoin(doc: MapDocument, bays: readonly (readonly [numb
           const f = toFrame(b.placement, nx, ny);
           if (!set.has(bayKey(f[0], f[1]))) continue;
           touches = true;
+          if (dz !== -1) beside = true;
           if (dz === 0 && nx === x && ny === y) overlaps = true;
         }
       }
     }
-    if (touches) out.push({ b, overlaps });
+    if (touches) out.push({ b, overlaps, onTop: !beside });
   }
   return out;
 }
@@ -220,7 +254,7 @@ export function buildingToJoin(doc: MapDocument, bays: readonly (readonly [numbe
  * structures"); drawn over a building's bays it takes them in as one room, no wall across where it overlaps. Else a
  * new building. Refused where it would cut into a tile or another set piece.
  */
-export function roomCommand(doc: MapDocument, rect: BayRect, level: number, kind: 'room' | 'floor' = 'room', library: SetPieceLibrary = builtInSetPieces()): Result<{ command: EditCommand; placement: string }> {
+export function roomCommand(doc: MapDocument, rect: BayRect, level: number, kind: 'room' | 'floor' = 'room', library: SetPieceLibrary = builtInSetPieces(), opts: { inPlace?: string } = {}): Result<{ command: EditCommand; placement: string }> {
   const bays = rectBays(rect);
   if (bays.length > 256) return { error: 'Too big: a room is at most 256 bays (16 × 16)' };
   const minX = Math.min(rect.x0, rect.x1);
@@ -240,8 +274,9 @@ export function roomCommand(doc: MapDocument, rect: BayRect, level: number, kind
     }
   }
   const building: BuildingData = { roof: 'flat', storeys: [tidyStorey({ z: 0, bays: frameBays, ...(kind === 'floor' ? { edges: sortRecord(open) } : {}) })] };
-  const joins = buildingsToJoin(doc, bays, level, library);
-  if (joins.length && bays.every(([x, y]) => buildingAt(doc, x, y, level, library))) return { error: `Already part of ${joins[0]!.b.def.displayName}: drag past its walls to make it bigger` };
+  const joins = buildingsToJoin(doc, bays, level, library, new Set(), opts.inPlace);
+  // Drawn wholly inside a building's storey (designing a floor, 1d): a Room is a room inside it, walled round.
+  if (bays.every(([x, y]) => buildingAt(doc, x, y, level, library))) return roomInsideCommand(doc, rect, level, kind, library);
   if (joins.length) {
     // The room as a building of its own, in map bays (an unturned placement at the rectangle's south-west bay), merged.
     const ax = Math.floor(minX / 2);
@@ -261,8 +296,71 @@ export function roomCommand(doc: MapDocument, rect: BayRect, level: number, kind
   const id = uniqueDefId(doc, 'local.building');
   const def = buildingDefinition(id, 'Building', building);
   const placement: SetPiecePlacement = { id: newId('bld'), piece: id, x: ax, y: ay, z: level, rotation: 0 as Rotation, mirror: false, ...(ox || oy ? { bay: [ox, oy] as [number, number] } : {}) };
-  const r = commandFor(doc, def, null, placement, library);
+  const r = commandFor(doc, def, [], [placement], library);
   return 'error' in r ? r : { command: r.command, placement: placement.id };
+}
+
+/**
+ * The building a rectangle of bays lies wholly inside on a level (every bay one of its bays there), or null: a Room drawn
+ * there is a room inside it (roomInsideCommand), not a new building.
+ */
+export function roomInside(doc: MapDocument, rect: BayRect, level: number, library: SetPieceLibrary = builtInSetPieces()): PlacedBuilding | null {
+  let b: PlacedBuilding | null = null;
+  for (const [x, y] of rectBays(rect)) {
+    const hit = buildingAt(doc, x, y, level, library);
+    if (!hit || (b && hit.b.placement.id !== b.placement.id)) return null;
+    b ??= hit.b;
+  }
+  return b;
+}
+
+/**
+ * A Room drawn inside a building's storey (the owner, 2026-12-04: "add their own wall designs … as if they were just
+ * designing that floor"): walls round the rectangle where none stand (an inner wall; a side left open on the outline
+ * walled again), the openings and walls already there kept, one undo step. A Floor there has nothing to add. Refused
+ * where a wall would cross a stair's flight or there is nothing to wall.
+ */
+function roomInsideCommand(doc: MapDocument, rect: BayRect, level: number, kind: 'room' | 'floor', library: SetPieceLibrary): Result {
+  const b = roomInside(doc, rect, level, library);
+  if (!b) return { error: 'This spans two buildings: draw it inside one, or past their walls to join them' };
+  const name = b.def.displayName;
+  if (kind === 'floor') return { error: `There is floor here already (${name}): a Room draws walls round part of it` };
+  const building = cloneBuilding(b.def.building);
+  const st = storeyFor(building, level - b.placement.z);
+  const set = new Set(st.bays);
+  const inRect = new Set(rectBays(rect).map(([x, y]) => bayKey(x, y)));
+  const edges = { ...(st.edges ?? {}) };
+  // The stairs' flights on this storey: a wall may not cut across one (between its bays).
+  const flights = (st.stairs ?? []).filter((s) => s.kind !== 'ladder').map((s) => new Set(stairBays(s).map(([x, y]) => bayKey(x, y))));
+  let added = 0;
+  for (const k of inRect) {
+    const [x, y] = parseBay(k);
+    for (const side of SIDES) {
+      const [dx, dy] = SIDE_DIRS[side];
+      if (inRect.has(bayKey(x + dx, y + dy))) continue;
+      const [fx, fy] = toFrame(b.placement, x, y);
+      const fs = sideToFrame(b.placement, side);
+      const g = gridEdgeOf(fx, fy, fs);
+      const key = canonicalEdgeKey(set, g);
+      if (!key) continue;
+      if (isOutline(set, g)) {
+        // A side left open on the outline is walled again (an opening there stays).
+        if (edges[key] === 'open') {
+          delete edges[key];
+          added++;
+        }
+        continue;
+      }
+      if (edgeAt(st, set, g).style !== 'none') continue;
+      const [[ax, ay], [bx, by]] = gridEdgeBays(g);
+      if (flights.some((f) => f.has(bayKey(ax, ay)) && f.has(bayKey(bx, by)))) return { error: 'A wall here would cut across the stair: draw the room round the whole flight' };
+      edges[key] = 'wall';
+      added++;
+    }
+  }
+  if (!added) return { error: `Already a room of ${name}: walls stand all round it (Wall and Erase change them)` };
+  st.edges = sortRecord(edges);
+  return writeBuilding(doc, b, building, library);
 }
 
 // ---------------------------------------------------------------- joining buildings
@@ -406,22 +504,24 @@ function writeMerged(doc: MapDocument, b: PlacedBuilding, building: BuildingData
   const next: BuildingData = { ...building, storeys: storeys.map(tidyStorey) };
   const goneIds = new Set(gone.map((g) => g.placement.id));
   const staying = (doc.setPieces ?? []).filter((p) => !goneIds.has(p.id) && p.id !== b.placement.id);
-  const shared = staying.some((p) => p.piece === b.def.id);
-  const id = shared || !b.def.id.startsWith('local.') ? uniqueDefId(doc, b.def.id) : b.def.id;
-  const def = { ...b.def, ...buildingDefinition(id, b.def.displayName, next), packs: b.def.packs, ...(b.def.roles ? { roles: b.def.roles } : {}) };
-  const after = { ...b.placement, piece: id };
-  const dropped = new Set([b.def.id, ...gone.map((g) => g.def.id)].filter((d) => !staying.some((p) => p.piece === d)));
+  // (Linked copies, docs/STRUCTURE_DESIGNER.md section 6: the target's other copies take the merge too.)
+  const id = b.def.id.startsWith('local.') ? b.def.id : uniqueDefId(doc, b.def.id);
+  const def = { ...b.def, ...buildingDefinition(id, b.def.displayName, next), packs: b.def.packs, ...(b.def.roles ? { roles: b.def.roles } : {}), family: b.def.family, category: b.def.category };
+  const linked = staying.filter((p) => p.piece === b.def.id);
+  const before = [b.placement, ...linked];
+  const after = before.map((p) => ({ ...p, piece: id }));
+  const dropped = new Set([b.def.id, ...gone.map((g) => g.def.id)].filter((d) => d !== id && !staying.some((p) => p.piece === d)));
   const defsBefore = doc.setPieceDefs ?? null;
   const defsAfter = [...(defsBefore ?? []).filter((d) => d.id !== id && !dropped.has(d.id)), def];
   const tryDoc: MapDocument = { ...doc, setPieceDefs: defsAfter, setPieces: [...staying, b.placement] };
-  const check = checkLayout(tryDoc, { setPieces: [after] }, [b.placement.id], coreCatalog, library);
+  const check = checkLayout(tryDoc, { setPieces: after }, before.map((p) => p.id), coreCatalog, library);
   if (!check.ok) return { error: check.reason };
   const commands: EditCommand[] = [
     { kind: 'setSetPieceDefs', before: defsBefore, after: defsAfter },
     { kind: 'removeSetPieces', setPieces: gone.map((g) => g.placement) },
-    { kind: 'updateSetPieces', before: [b.placement], after: [after] },
+    { kind: 'updateSetPieces', before, after },
   ];
-  return { command: { kind: 'batch', commands }, placement: after.id };
+  return { command: { kind: 'batch', commands }, placement: b.placement.id };
 }
 
 /**
@@ -430,7 +530,7 @@ function writeMerged(doc: MapDocument, b: PlacedBuilding, building: BuildingData
  */
 export function joinTouchingCommand(doc: MapDocument, placementId: string, library: SetPieceLibrary = builtInSetPieces()): Result | null {
   const b = buildingsOn(doc, library).find((x) => x.placement.id === placementId);
-  if (!b || b.placement.mirror) return null;
+  if (!b || b.placement.mirror || isStructureCopy(doc, b)) return null;
   const found = new Map<string, PlacedBuilding>();
   for (const s of b.def.building.storeys) {
     const bays = s.bays.map((k) => toMap(b.placement, ...parseBay(k)));
@@ -555,10 +655,12 @@ export function openingBuildsWall(doc: MapDocument, e: MapEdge, level: number, l
 
 /**
  * Stair (click a bay; question 8a): it climbs away from the nearest wall (or `dir`, R turns it), a straight flight over
- * this bay and the next (a ladder: this bay), one storey. The storey above appears over the building's bays if it has
- * none there, and its floor opens over the stair by itself.
+ * this bay and the next (a ladder: this bay), one storey. With no storey above there, it brings a small landing floor
+ * (owner, 2026-12-05 "Small landing", then "shouldn't have walls or ceiling unless user adds it"; `stairLanding`): the
+ * stairwell and the bay it arrives in, no walls, no roof; the rest of that level is drawn with Room or Floor, which
+ * joins it. Where the storey above is there already, the stairwell and the arrival bay join it.
  */
-export function stairCommand(doc: MapDocument, bx: number, by: number, level: number, kind: BuildingStair['kind'] = 'straight', dir?: Side, library: SetPieceLibrary = builtInSetPieces()): Result<{ command: EditCommand; placement: string; dir: Side }> {
+export function stairCommand(doc: MapDocument, bx: number, by: number, level: number, kind: BuildingStair['kind'] = 'straight', dir?: Side, library: SetPieceLibrary = builtInSetPieces()): Result<{ command: EditCommand; placement: string; dir: Side; landing: 'new' | 'joins' }> {
   const hit = buildingAt(doc, bx, by, level, library);
   if (!hit) return { error: 'A stair goes in a building: draw a Room first' };
   const { b, storey } = hit;
@@ -569,25 +671,68 @@ export function stairCommand(doc: MapDocument, bx: number, by: number, level: nu
   if (!frameDir) return { error: 'No room for a stair here: a flight needs this bay and the next one in the building' };
   const stair: BuildingStair = { kind, bay: bayKey(fx, fy), dir: frameDir, storeys: 1 };
   const taken = new Set((storey.stairs ?? []).flatMap((s) => stairBays(s).map(([x, y]) => bayKey(x, y))));
+  // (The stairwell of a stair from below is open: no floor to stand a stair on.)
+  const well = stairwells(b.def.building).get(storey.z) ?? new Set<string>();
   for (const [x, y] of stairBays(stair)) {
     if (!set.has(bayKey(x, y))) return { error: 'A flight needs this bay and the next one in the building (R turns it)' };
     if (taken.has(bayKey(x, y))) return { error: 'There is a stair here already' };
+    if (well.has(bayKey(x, y))) return { error: 'This is the stairwell of the stair from below: no floor here to stand a stair on' };
   }
   const building = cloneBuilding(b.def.building);
   const st = storeyFor(building, storey.z);
   st.stairs = [...(st.stairs ?? []), stair];
   const up = storeyFor(building, storey.z + 1);
-  if (!up.bays.length) {
-    // A storey appears above (the building's bays on this storey): its floor opens over the stair.
-    up.bays = [...storey.bays];
+  const landing = stairLanding(storey, stair, stairwells(building).get(storey.z + 1) ?? new Set<string>());
+  const fresh = !up.bays.length;
+  if (fresh) {
+    // A landing floor appears above: the stairwell (open over the flight) and the bay the stair arrives in; no walls.
+    up.bays = landing.bays;
+    up.edges = landing.edges;
   } else {
-    // The top of the flight must land on a floor: the bays over it join the storey above.
-    const ups = new Set(up.bays);
-    for (const [x, y] of stairBays(stair)) ups.add(bayKey(x, y));
-    up.bays = [...ups];
+    // The top of the flight must land on a floor: the stairwell and the arrival bay join the storey above.
+    up.bays = [...new Set([...up.bays, ...landing.bays])];
   }
   const r = writeBuilding(doc, b, building, library);
-  return 'error' in r ? r : { command: r.command, placement: r.placement, dir: sideToMap(b.placement, frameDir) };
+  return 'error' in r ? r : { command: r.command, placement: r.placement, dir: sideToMap(b.placement, frameDir), landing: fresh ? 'new' : 'joins' };
+}
+
+/**
+ * The landing a stair brings on the storey above (frame bays; owner, 2026-12-05: "The landing at the top shouldn't have
+ * walls or ceiling unless user adds it as design"): its stairwell bays (open, no floor) and the bay it arrives in (a
+ * flight: the bay past its top; a ladder: the bay over the wall it stands against), when that bay is over the storey
+ * below and not another stairwell, else a bay beside the top of the stairwell (either hand), else beside its bottom.
+ * Its floor only: every outline edge left open, as a Floor's (no walls, so no roof either); walls, a roof or a Room
+ * joining it are the user's to add.
+ */
+export function stairLanding(below: Pick<BuildingStorey, 'bays'>, stair: BuildingStair, wellsAbove: ReadonlySet<string> = new Set()): { bays: string[]; edges: Record<string, BuildingEdge> } {
+  const under = new Set(below.bays);
+  const wellBays = stairBays(stair);
+  const wellKeys = new Set(wellBays.map(([x, y]) => bayKey(x, y)));
+  const free = (x: number, y: number) => under.has(bayKey(x, y)) && !wellKeys.has(bayKey(x, y)) && !wellsAbove.has(bayKey(x, y));
+  const [dx, dy] = SIDE_DIRS[stair.dir];
+  const [tx, ty] = wellBays[wellBays.length - 1]!;
+  const [bx0, by0] = wellBays[0]!;
+  // Where it arrives: straight on past the top, else beside the top (either hand), else beside the bottom.
+  const tries: [number, number][] = [
+    [tx + dx, ty + dy],
+    [tx - dy, ty + dx],
+    [tx + dy, ty - dx],
+    [bx0 - dy, by0 + dx],
+    [bx0 + dy, by0 - dx],
+  ];
+  const arrival = tries.find(([x, y]) => free(x, y));
+  const bays = [...wellKeys, ...(arrival ? [bayKey(arrival[0], arrival[1])] : [])];
+  const set = new Set(bays);
+  const edges: Record<string, BuildingEdge> = {};
+  for (const k of bays) {
+    const [x, y] = parseBay(k);
+    for (const s of SIDES) {
+      const g = gridEdgeOf(x, y, s);
+      const key = isOutline(set, g) ? canonicalEdgeKey(set, g) : null;
+      if (key) edges[key] = 'open';
+    }
+  }
+  return { bays, edges: sortRecord(edges) };
 }
 
 /** The side of bay (x, y) a ladder goes against: the first with a wall (N, E, S, W), else north. */
@@ -732,7 +877,7 @@ export function convertTileCommand(doc: MapDocument, tileId: string, catalog: Ti
   const sp = buildingDefinition(id, def.displayName, building);
   const placement: SetPiecePlacement = { id: newId('bld'), piece: id, x: t.x, y: t.y, z: t.z, rotation: t.rotation, mirror: false };
   const tryDoc: MapDocument = { ...doc, classicStructure: { ...doc.classicStructure, tiles: doc.classicStructure.tiles.filter((x) => x.id !== t.id) } };
-  const r = commandFor(tryDoc, sp, null, placement, library);
+  const r = commandFor(tryDoc, sp, [], [placement], library);
   if ('error' in r) return r;
   return { command: { kind: 'batch', commands: [{ kind: 'removeTiles', tiles: [t] }, r.command] }, placement: placement.id };
 }

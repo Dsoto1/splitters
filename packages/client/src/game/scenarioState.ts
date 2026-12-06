@@ -1,4 +1,40 @@
-import { Movers, ScenarioBodies, teamAllows, type MapDocument, type PhysicsWorld, type ScenarioSnapshot, type Vec3 } from '@tiletrigger/shared';
+import { BARREL_LIT, DESTRUCTIBLE_SPECS, Movers, ScenarioBodies, isPhysicalBarrel, teamAllows, yawRot, type MapDocument, type PhysicsWorld, type Rot, type ScenarioSnapshot, type Vec3 } from '@tiletrigger/shared';
+
+/** A physics barrel as drawn: its middle, its turn and whether its fuse burns. */
+export interface BarrelPose {
+  pos: Vec3;
+  rot: Rot;
+  lit: boolean;
+}
+
+/** One `bp` row as received: the server tick it was for. */
+interface BarrelSample extends BarrelPose {
+  tick: number;
+}
+
+/** Spherical blend of two unit quaternions (the shorter way). */
+function slerp(a: Rot, b: Rot, t: number): Rot {
+  let { x, y, z, w } = b;
+  let cos = a.x * x + a.y * y + a.z * z + a.w * w;
+  if (cos < 0) {
+    cos = -cos;
+    x = -x;
+    y = -y;
+    z = -z;
+    w = -w;
+  }
+  let k0 = 1 - t;
+  let k1 = t;
+  if (cos < 0.9995) {
+    const th = Math.acos(cos);
+    const sn = Math.sin(th);
+    k0 = Math.sin((1 - t) * th) / sn;
+    k1 = Math.sin(t * th) / sn;
+  }
+  const q = { x: a.x * k0 + x * k1, y: a.y * k0 + y * k1, z: a.z * k0 + z * k1, w: a.w * k0 + w * k1 };
+  const l = Math.hypot(q.x, q.y, q.z, q.w) || 1;
+  return { x: q.x / l, y: q.y / l, z: q.z / l, w: q.w / l };
+}
 
 /**
  * The client's copy of replicated scenario state. It feeds the visuals and
@@ -14,6 +50,14 @@ export class ScenarioState {
   readonly movers: Movers;
   private readonly bodies: ScenarioBodies;
   private posedTick = NaN;
+  /** Physics barrels' placed poses (their middles), by entity index. */
+  private readonly barrelStart = new Map<number, BarrelPose>();
+  /** Physics barrels moved off their place: the last few `bp` rows each (oldest first), drawn between them. */
+  private readonly barrelSamples = new Map<number, BarrelSample[]>();
+  /** Where barrels that left the rows last were (barrelAt). */
+  private readonly barrelLast = new Map<number, Vec3>();
+  /** Bumped when the barrels' rows change (the drawn poses need working out again). */
+  barrelVersion = 0;
 
   constructor(
     private readonly map: MapDocument,
@@ -22,6 +66,84 @@ export class ScenarioState {
     this.bodies = new ScenarioBodies(physics, map);
     this.movers = new Movers(map);
     this.objectives = map.logic.objectives.map((o) => (o.startActive ? 1 : 0));
+    map.entities.forEach((e, i) => {
+      if (!isPhysicalBarrel(e)) return;
+      const h = DESTRUCTIBLE_SPECS[e.model].half.y;
+      this.barrelStart.set(i, { pos: { x: e.position[0], y: e.position[1] + h, z: e.position[2] }, rot: yawRot(e.yaw), lit: false });
+    });
+  }
+
+  /**
+   * The snapshot's physics barrels (`bp`, sim/barrels.ts) at server tick `tick`: kept for drawing between snapshots, and
+   * each one's collider in the prediction physics put where the newest row has it. Rows missing: back where placed.
+   */
+  applyBarrels(rows: readonly (readonly number[])[] | undefined, tick: number): void {
+    if (!this.barrelStart.size || (!rows && !this.barrelSamples.size)) return;
+    const seen = new Set<number>();
+    for (const r of rows ?? []) {
+      const i = r[0]!;
+      if (!this.barrelStart.has(i)) continue;
+      seen.add(i);
+      const sample: BarrelSample = { tick, pos: { x: r[1]! / 100, y: r[2]! / 100, z: r[3]! / 100 }, rot: { x: r[4]! / 1000, y: r[5]! / 1000, z: r[6]! / 1000, w: r[7]! / 1000 }, lit: (r[8]! & BARREL_LIT) !== 0 };
+      const l = Math.hypot(sample.rot.x, sample.rot.y, sample.rot.z, sample.rot.w) || 1;
+      sample.rot = { x: sample.rot.x / l, y: sample.rot.y / l, z: sample.rot.z / l, w: sample.rot.w / l };
+      let list = this.barrelSamples.get(i);
+      if (!list) this.barrelSamples.set(i, (list = []));
+      const last = list.at(-1);
+      if (last && last.tick >= tick) list.length = 0;
+      list.push(sample);
+      if (list.length > 4) list.shift();
+      this.bodies.setPose(i, sample.pos, sample.rot);
+    }
+    for (const i of [...this.barrelSamples.keys()]) {
+      if (seen.has(i)) continue;
+      // (Where it was last: a barrel that just went off has its debris there.)
+      this.barrelLast.set(i, this.barrelSamples.get(i)!.at(-1)!.pos);
+      this.barrelSamples.delete(i);
+      const s0 = this.barrelStart.get(i)!;
+      this.bodies.setPose(i, s0.pos, s0.rot);
+    }
+    this.bodies.commit();
+    this.barrelVersion++;
+  }
+
+  /**
+   * Physics barrels off their place as drawn at server tick `tick` (fractional: the remote players' clock), blended
+   * between the rows around it (held at the newest past it). Barrels not listed are where they were placed.
+   */
+  barrelPoses(tick: number, out = new Map<number, BarrelPose>()): Map<number, BarrelPose> {
+    out.clear();
+    for (const [i, list] of this.barrelSamples) {
+      let a = list[0]!;
+      let b = a;
+      for (const s of list) {
+        if (s.tick <= tick) a = s;
+        if (s.tick >= tick) {
+          b = s;
+          break;
+        }
+        b = s;
+      }
+      if (b.tick < a.tick) b = a;
+      const t = b.tick > a.tick ? Math.min(1, Math.max(0, (tick - a.tick) / (b.tick - a.tick))) : 1;
+      // The first row (a barrel just knocked off its place) blends from where it was placed.
+      out.set(i, {
+        pos: { x: a.pos.x + (b.pos.x - a.pos.x) * t, y: a.pos.y + (b.pos.y - a.pos.y) * t, z: a.pos.z + (b.pos.z - a.pos.z) * t },
+        rot: slerp(a.rot, b.rot, t),
+        lit: b.lit,
+      });
+    }
+    return out;
+  }
+
+  /** Where a physics barrel's middle is as last heard (off its place, or just gone from there), or undefined. */
+  barrelAt(i: number): Vec3 | undefined {
+    return this.barrelSamples.get(i)?.at(-1)?.pos ?? this.barrelLast.get(i);
+  }
+
+  /** A physics barrel's placed pose (its middle), or undefined for anything else. */
+  barrelHome(i: number): BarrelPose | undefined {
+    return this.barrelStart.get(i);
   }
 
   apply(sc: ScenarioSnapshot | undefined, now = performance.now()): void {

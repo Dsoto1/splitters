@@ -27,7 +27,7 @@ import { WEAPON_CATEGORIES } from '../sim/weapons.ts';
  * `metadata.cardCamera`, v31 MapMaker's groups and note pins, `groups` and `editorNotes`, v32 a terrain up to 321 vertices a side and the border
  * style `coast`, v33 bot hints, `botHints`, v34 the time of day and weather, `timeOfDay` and `weather`, v37 a placed tile's
  * material `family`: the tunnel kit, v39 race mode's dead track settings dropped, v44 a placed set piece's `family`, v50 the map's categories, v51 one category a map (`metadata.category`,
- * in place of v50's `metadata.categories`), v61 the weather's `clouds`.
+ * in place of v50's `metadata.categories`), v62 the weather's `clouds`.
  *
  * Maps are data, never code. Every placed item carries a stable string ID and
  * references catalog content by content ID. Domains the spec reserves
@@ -377,6 +377,11 @@ export const DestructibleEntity = EntityBase.extend({
   health: z.number().min(1).max(5000).nullable().default(null),
   /** Only explosions hurt it (a reinforced wall you have to blow open). */
   explosiveOnly: z.boolean().default(false),
+  /**
+   * Explosive barrels and gas cylinders (sim/barrels.ts): a rigid body in play that is pushed, tips, rolls and goes off
+   * on a hard hit. Absent means on; false keeps it standing where it was placed. Other models ignore it.
+   */
+  physical: z.boolean().optional(),
 });
 
 /** An invisible box that reports players entering and leaving. Position is the centre of its floor. */
@@ -1142,7 +1147,7 @@ export const WeatherSchema = z.object({
   amount: z.number().min(0).max(1),
   wind: z.number().min(0).max(1),
   fog: z.number().min(0).max(1),
-  /** Clouds (v61; map/clouds.ts): 0 clear to 1 overcast, drifting with the wind, their shadows on the ground. Absent: from the weather. */
+  /** Clouds (v62; map/clouds.ts): 0 clear to 1 overcast, drifting with the wind, their shadows on the ground. Absent: from the weather. */
   clouds: z.number().min(0).max(1).optional(),
 });
 
@@ -1396,6 +1401,16 @@ export const BuildingData = z.object({
   storeys: z.array(BuildingStorey).min(1).max(16),
   /** A derived part frozen by hand (phase 2). */
   pins: z.record(z.string().max(64), z.unknown()).optional(),
+  /**
+   * (Format v61; docs/STRUCTURE_DESIGNER.md section 7) props and lights that belong to the structure: every copy has
+   * them. As set-piece parts carry them (no id), `position` in the parts' frame (metres from the anchor cell's centre,
+   * y from the datum). Derivation appends them to the parts, so a reader that knows only parts plays them.
+   */
+  things: z.array(z.union([PropEntity.omit({ id: true }), LightEntity.omit({ id: true })])).max(256).optional(),
+  /** (Format v61) how many times the structure was saved (Structure Designer, question 4). */
+  rev: z.number().int().min(0).max(100000).optional(),
+  /** (Format v61) the thumbnail's camera angle (radians): yaw and pitch only; no image is stored. */
+  thumb: z.object({ yaw: z.number().min(-Math.PI * 2).max(Math.PI * 2), pitch: z.number().min(-Math.PI / 2).max(Math.PI / 2) }).optional(),
 });
 export type BuildingData = z.infer<typeof BuildingData>;
 export type BuildingDataInput = z.input<typeof BuildingData>;
@@ -1451,6 +1466,19 @@ export const SetPiecePlacement = z.object({
    * bay: its parts move 4 m per bay; its footprint claims every cell they reach. Absent: [0, 0].
    */
   bay: z.tuple([z.number().int().min(0).max(1), z.number().int().min(0).max(1)]).optional(),
+  /**
+   * (Format v61; docs/STRUCTURE_DESIGNER.md section 7) metres over level `z` its datum (ground level) stands: the datum
+   * is z × 4 + lift, written to 0.05 m. Expansion raises every part but tiles (which stand on whole levels) by it.
+   * Absent: 0.
+   */
+  lift: z.number().min(0).max(3.95).optional(),
+  /** (Format v61) MapMaker's placing choice, for re-seating when the terrain changes; play reads only `z` and `lift`. */
+  seat: z.union([z.object({ mode: z.literal('snap'), at: z.enum(['average', 'lowest']) }), z.object({ mode: z.literal('free') })]).optional(),
+  /**
+   * (Format v61) how the ground meets it, worked out when the map loads (map/structureGround.ts), never stored in the
+   * terrain: `fit` a pad eased into the hill, `cut` only lowered under it, `none` (absent) the terrain left as made.
+   */
+  ground: z.enum(['fit', 'cut', 'none']).optional(),
   /** The role pack that themes it (content/setpieces/roles.json); absent: the one for the map's theme, if any. */
   pack: z.string().regex(/^[a-z0-9_]{2,32}$/).optional(),
   /**

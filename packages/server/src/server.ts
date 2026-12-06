@@ -67,6 +67,7 @@ import { answerDiscovery, lanAddresses } from './lan.ts';
 import { expandRotation, readRotationPresets, suiteLookup, suitePool } from './rotation.ts';
 import { readBotSetPresets, resolveBotSet } from './botSets.ts';
 import { SpikeLog, StatsWindow } from './stats.ts';
+import { readPropMesh } from './propMeshes.ts';
 
 export interface ServerOptions {
   /** WebSocket/HTTP port (0: any free one), or null for no listener: players arrive through `accept` (the Host Service's WebRTC links). */
@@ -372,7 +373,7 @@ export async function startServer(opts: ServerOptions): Promise<RunningServer> {
    */
   const travelRules = (): MatchRules => (managed ? match.rules : control.nextRules());
   const firstMatch = forMatch(baseRules, map, Math.min(opts.botFill, MAX_PLAYER_SLOTS));
-  let match = new Match(map, firstMatch.rules, opts.seed ?? Date.now() % 100000, { startGate: opts.startGate ?? true });
+  let match = new Match(map, firstMatch.rules, opts.seed ?? Date.now() % 100000, { startGate: opts.startGate ?? true, propMeshes: readPropMesh });
   /** Team switches seen (Match.teamMoved): the roster goes out again when it moves. */
   let teamMoved = 0;
   for (const issue of validateNavigation(map, match.nav, match.physics)) console.warn(`[map] ${issue.severity}: ${issue.message}`);
@@ -926,7 +927,7 @@ export async function startServer(opts: ServerOptions): Promise<RunningServer> {
     map = t.map;
     playIndex = t.index;
     const next = forMatch(t.rules, map, t.fill ?? control.fill);
-    match = new Match(map, next.rules, opts.seed ?? Date.now() % 100000, { startGate: opts.startGate ?? true });
+    match = new Match(map, next.rules, opts.seed ?? Date.now() % 100000, { startGate: opts.startGate ?? true, propMeshes: readPropMesh });
     nextPending = new Set();
     bots = new BotFiller(match, bots.skill, { takeBack: opts.botTakeBack, botSet: bots.hostSet });
     control = new HostControl(match, bots, next.fill, 'Admin');

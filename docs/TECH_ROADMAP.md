@@ -36,16 +36,16 @@ Gunplay has its own spec (docs/GUNPLAY_SPEC.md, docs/GUNPLAY_GAPS.md) and is not
 | System | Status | What exists (files) | What's missing |
 |---|---|---|---|
 | Sun shadows | **Built** | Medium: one 2048 map in a box that follows you. High: 3 cascades to 120 m, soft edges (PCF), a static-shadow cache that redraws a cascade a frame as the sun moves (`game/atmosphere.ts`, `game/shadowCache.ts`, `game/shadowCasters.ts`) | Shadows from lamps; contact shadows on small detail |
-| Ambient light | **Partial** | A sky/ground light (hemispheric), raised under roofs when lamps are off (`game/indoorFill.ts`); SSAO on High | No image-based light: `scene.environmentTexture` is never set, so metal and glossy PBR surfaces reflect nothing (only glass and water reflect the sky picture, `game/reflections.ts`). No bounce light and no light probes |
+| Ambient light | **Partial** | A sky/ground light (hemispheric), raised under roofs when lamps are off (`game/indoorFill.ts`); SSAO on High; sky reflections on Medium and High: the sky picture(s) drawn into a small environment cube, blended with the day cycle, calmed indoors (`game/skyEnvironment.ts`, docs/LOOK.md "Sky reflections", 2026-12-04) | No diffuse image-based light (the cube gives reflections only). No bounce light and no light probes |
 | Lamps | **Built** | Clustered lights, 256 a map (`game/clusteredLights.ts`, `game/scenarioVisuals.ts`) | No shadows from lamps; muzzle flashes and explosions light nothing (`godotVfx.ts`: "Godot's lights are left out") |
-| Post-processing | **Partial** | ACES tone mapping, colour curves and vignette on every tier (`game/graphicsSettings.ts`, docs/LOOK.md "The grade"). High adds bloom, half-size SSAO and 4x MSAA (FXAA where there's no MSAA) | No eye adaptation, no screen-space reflections, no colour-grade lookup per map or time of day, no TAA |
+| Post-processing | **Partial** | ACES tone mapping, colour curves and vignette on every tier (`game/graphicsSettings.ts`, docs/LOOK.md "The grade"). High adds bloom, half-size SSAO and 4x MSAA (FXAA where there's no MSAA) | No screen-space reflections, no TAA (eye adaptation and a grade per sky, blended with the time of day: Look pass 1, docs/LOOK.md) |
 | Sky and sun | **Partial** | Photo skies (equirectangular) plus drawn starfield and plain skies (`shared/map/backdrop.ts`, `backdrop.ts`). Sun disc and sun shafts on High (`game/skyEffects.ts`) | The sky is a picture: no physical sky that changes colour with the sun, no moving clouds, no cloud shadows |
 | Day cycle | **Built** | 24 min by default. Light, sky blend and haze move every frame, shadows follow each second, lamps and windows switch at dusk, night sight (`shared/map/dayCycle.ts`, `game/dayCycleView.ts`) | Night skies with moonlit clouds; stars that fade in |
 | Fog and atmosphere | **Built** | Height fog as a screen pass (mist pools in valleys), weather haze (`game/skyEffects.ts`) | Light-scattering fog (sun glow in the mist) |
 | Weather | **Partial** | Rain, storm, snow, blizzard, fog banks; one draw each; fades under roofs; no lightning by design (`weatherVisuals.ts`, docs/MAP_BUDGETS.md "Weather") | Fixed per map: no change during a match. No wet surfaces or puddles, no snow cover building up |
 | Water | **Built** | One shader: 2 scrolling normal maps, Fresnel, colour by depth, shore foam, sun glint. High: a planar mirror of the largest body. Underwater view, splashes and ripples. Swimming and wading in the sim. Lava and acid (`game/waterVisuals.ts`, `shared/sim/liquids.ts`) | Flat surface (no real waves). Water bodies are axis-aligned boxes: no rivers along a path (planned in MapMaker phase 5). No buoyancy, boats or wakes, no caustics |
 | Foliage | **Built (verdict below)** | 43 generated species (`content/environment/*.json`, `tools/content/environment.mjs`). Thin instances per 64–512 m square, levels of detail, a crossed-card far stand-in, wind in the vertex shader, density and range by graphics tier (`environment/environmentVisuals.ts`, `envMaterials.ts`, `envLooks.ts`, `foliage.ts`). MapMaker: ground paint grows grass, flowers and pebbles; the Plants brush paints trees and rocks with presets, filters, keep-clear zones and seasons (`editor/envTools.ts`, `shared/editor/envBrush.ts`, `envSeason.ts`) | True impostors for far trees, grass that fades out (it thins today), grass that bends under feet and wheels, light through leaves, trees that break |
-| Physics in the match | **Built** | Rapier 0.21 (WebAssembly) in shared code. Players on a character controller; vehicles on a real rigid body with sprung wheels and tyre grip (`shared/sim/physics.ts`, `wheelPhysics.ts`, `suspension.ts`). Runs on the host: the dedicated server or the browser's match worker | Tank tracks and hovercraft (queued: driving physics steps 5–6). Loose props players can push, synced over the network |
+| Physics in the match | **Built** | Rapier 0.21 (WebAssembly) in shared code. Players on a character controller; vehicles on a real rigid body with sprung wheels and tyre grip (`shared/sim/physics.ts`, `wheelPhysics.ts`, `suspension.ts`). Runs on the host: the dedicated server or the browser's match worker | Tank tracks and hovercraft (queued: driving physics steps 5–6). Physics barrels are built (synced); other loose props aren't |
 | Cosmetic physics | **Built** | Each client's own effects world: 3-tier ragdolls with joint limits, 300 awake bodies at most; debris that bounces and settles; glass shards (`shared/sim/effectsPhysics.ts`, `game/ragdoll.ts`, `ragdollBudget.ts`, docs/PHYSICS_FX.md) | Ragdolls run on the page's thread (see Workers) |
 | Destruction | **Partial** | Breakable wall sections the map maker marks, leaving stubs, teeth and rubble (`shared/sim/breakWalls.ts`). Breakable props, glass panes, breakable blocks (150 a map) | Trees never break (they are cover). No craters, no building collapse, no vehicle damage you can see |
 | Particles and FX | **Built** | Binbun's Godot packs played by our own particle player: CPU simulation, one draw per emitter (`game/godotVfx.ts`, 2.5 k lines). Lasting effects capped by tier (4/10/16 within 70 m, `lastingFx.ts`). Blast haze, bullet holes, blood, smoke | Particles simulated on the GPU (needs WebGPU). FX that light the world. Heat haze |
@@ -62,7 +62,7 @@ Gunplay has its own spec (docs/GUNPLAY_SPEC.md, docs/GUNPLAY_GAPS.md) and is not
    likely fixed by `content/brdf.ts`, but nobody has re-checked it on a real Mac. Our own shaders (water, fog, weather,
    VFX) are GLSL, which Babylon has to translate on WebGPU. docs/PHASE1.md and docs/TECH_ARCHITECTURE.md still say
    "WebGPU by default". They are stale.
-3. **No environment lighting on PBR materials.** This is the cheapest big visual win on the list.
+3. **No environment lighting on PBR materials.** This is the cheapest big visual win on the list. (Reflections built 2026-12-04: Lighting item 1.)
 4. **There is a desktop precedent already.** The Host Service (`packages/host`) is a packaged Node app that opens a
    Chromium app window (`appWindow.ts`). Its queued code-signing work is exactly what a desktop wrapper needs too.
 
@@ -82,10 +82,10 @@ These are polish items, each S–M, except breakable trees (L, a gameplay change
 ## Next level, per system (best payoff for cost first)
 
 **Lighting and shadows**
-1. **Environment light from the map's own sky (S–M).** Pre-filter the sky picture into a small environment map and set
+1. **Environment light from the map's own sky (S–M).** *Built 2026-12-04 (reflections only; docs/LOOK.md "Sky reflections").* Pre-filter the sky picture into a small environment map and set
    it as `scene.environmentTexture`. Metals, guns, wet rock and car paint then pick up the sky. With the day cycle,
    blend two of them as the sky pictures already blend. Biggest look-per-hour item here.
-2. **Eye adaptation plus a colour lookup per sky (S).** Walking out of a dark building should briefly dazzle (eased,
+2. **Eye adaptation plus a colour lookup per sky (S).** Built (Look pass 1, 2026-12-04: `game/eyeAdaptation.ts`, shared `map/skyGrade.ts`; docs/LOOK.md). Walking out of a dark building should briefly dazzle (eased,
    see Reduce flashing). Each sky can get its own grade (warm dusk, cold night).
 3. **Light from muzzle flashes and explosions (S–M).** A few short-lived clustered lamps. The cluster system already
    prices them per pixel. Cap them at 4–8 at once.
@@ -120,7 +120,10 @@ These are polish items, each S–M, except breakable trees (L, a gameplay change
    the frame in mass deaths. Do it when a profile shows ragdoll steps in the frame.
 2. **Driving physics steps 5–6 (M–L, already queued):** tank tracks, hovercraft, skid marks, load-based engine sound.
 3. **Loose props players can kick (M):** small objects (cans, chairs) as cosmetic bodies on each client, never synced.
-   Cheap atmosphere. Synced pushable props: **not worth it** at 64 players.
+   Cheap atmosphere. Synced pushable props in general: **not worth it** at 64 players.
+4. **Physics barrels (built, December 2026):** the exception: explosive barrels and gas cylinders are synced bodies on
+   the host (asleep as fixed shapes until pushed, 24 awake at most, only moved ones sent; docs/PHYSICS_FX.md). Crates
+   and other props could follow the same rule.
    Later: craters (L: terrain changes the navmesh), vehicle damage you can see (M).
 
 **Particles and FX**

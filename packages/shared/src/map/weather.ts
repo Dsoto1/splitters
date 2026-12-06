@@ -19,7 +19,7 @@ export interface MapWeather {
   wind: number;
   /** Fog banks, 0 (none) to 1 (thick): drifting fog low over the ground, and haze that hides the distance. */
   fog: number;
-  /** Clouds (v61; map/clouds.ts), 0 clear to 1 overcast. Absent: from the weather (cloudAmount). */
+  /** Clouds (v62; map/clouds.ts), 0 clear to 1 overcast. Absent: from the weather (cloudAmount). */
   clouds?: number;
 }
 

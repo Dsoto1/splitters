@@ -145,7 +145,7 @@ export function skyWeatherSection(host: SkyWeatherHost): HTMLElement {
   live('amount', 'How hard', 'ed-weather-amount', 'From a few drops (or flakes) to a downpour (or a blizzard).');
   live('wind', 'Wind', 'ed-weather-wind', 'Slants the rain, drives the snow, moves the fog banks; and its sound.');
   live('fog', 'Fog banks', 'ed-weather-fog', 'Fog drifting low over the ground, and haze that hides the distance: everyone sees less far (its one effect on play).');
-  // Clouds (map format v61, map/clouds.ts): clear to overcast, drifting with the wind, their shadows on the ground.
+  // Clouds (map format v62, map/clouds.ts): clear to overcast, drifting with the wind, their shadows on the ground.
   // Untouched, they follow the weather (a few on a clear day, a closed sky in rain); "By the weather" goes back to that.
   const ownClouds = doc.weather?.clouds;
   const clouds = slider('ed-weather-clouds', Math.round(cloudAmount(withClouds(w, doc)) * 100), 100, 5);

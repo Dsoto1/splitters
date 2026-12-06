@@ -412,9 +412,10 @@ export type GameEvent =
       /** Pellet indices still in flight (their `to` is where they were when this was sent; an `impact` event follows). */ fl?: number[];
       /** A hit landed on armor. */ ar?: 1;
       /** Surfaces rounds went through or glanced off (drawn as impacts). */ pn?: Tuple3[];
+      /** A person's shot: the input that fired it (its seq), so their own page pairs it with the round it drew. */ q?: number;
     }
   /** A bullet that was in flight landed: on a player (`hit`), a surface, or nowhere (`gone`, out of range). */
-  | { e: 'impact'; s: number; w: string; from: Tuple3; to: Tuple3; hit: number | null; z?: number; ar?: 1; pn?: Tuple3[]; gone?: 1 }
+  | { e: 'impact'; s: number; w: string; from: Tuple3; to: Tuple3; hit: number | null; z?: number; ar?: 1; pn?: Tuple3[]; gone?: 1; /** A person's round: the input that fired it. */ q?: number }
   /**
    * A projectile with no blast of its own landed (sim/match.ts landEvent): on a player (`hit`) or a surface, flying from
    * `from` to `to`; `v` its look (PROJECTILE_VISUALS index), `b` a bounce it flies on from (a nail, a shard, a disc).
@@ -807,6 +808,12 @@ export type ServerMessage =
        * a map's Ammo Box)]. Absent: none stands. Older clients ignore it.
        */
       ab?: number[][];
+      /**
+       * Physics barrels moved from where they were placed (sim/barrels.ts barrelSnapshot; MULTIPLAYER_PROTOCOL section
+       * 35): [entity index, x, y, z (cm; the barrel's middle), qx, qy, qz, qw (× 1000), flags (BARREL_LIT: its fuse
+       * burns)]. Absent: none has moved. Older clients ignore it (they draw them where they were placed).
+       */
+      bp?: number[][];
       /** Receiving player's private state (absent while not in the match). */
       me?: PrivateState;
       /** Scenario state changes (absent when nothing changed). */

@@ -1,0 +1,1038 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Structure Designer Mock</title>
+<style>
+:root {
+  --bg: #0b0f1a; --surface-1: #121827; --surface-2: #1e2838; --surface-3: #2a3a55; --panel: #273449;
+  --text: #e6f0ff; --muted: #8ea2c0; --line: rgba(142,162,192,0.18); --cyan: #00d1ff; --cyan-ink: #00141c;
+  --orange: #ffb347; --pink: #ff5ea8; --success: #2ecc71; --warning: #f1c40f; --error: #e74c3c;
+  --glass: rgba(14,20,33,0.9); --view-bg: #1c2a1f; --ground: #3f5a35; --ground-2: #36502e; --ground-cliff: #4a3b28; --valley: #7a6a4a;
+  --grid: rgba(120,255,160,0.16); --grid-major: rgba(120,255,160,0.32); --shadow: rgba(0,0,0,0.45);
+  --font-display: 'Chakra Petch', 'Barlow', system-ui, sans-serif;
+  --font-body: 'Barlow', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --bg: #eef2f8; --surface-1: #ffffff; --surface-2: #f2f5fa; --surface-3: #dfe6f0; --panel: #e6ecf5;
+    --text: #142033; --muted: #56677f; --line: rgba(40,60,90,0.16); --cyan: #0089b3; --cyan-ink: #ffffff;
+    --orange: #b86a00; --pink: #c2256f; --success: #1e8a4c; --warning: #9a7a00; --error: #c0392b;
+    --glass: rgba(255,255,255,0.94); --view-bg: #cfdcc6; --ground: #9cbf86; --ground-2: #8fb479; --ground-cliff: #8a7350; --valley: #c2ad84;
+    --grid: rgba(20,90,40,0.18); --grid-major: rgba(20,90,40,0.35); --shadow: rgba(0,0,0,0.2);
+    color-scheme: light;
+  }
+}
+:root[data-theme="light"] {
+  --bg: #eef2f8; --surface-1: #ffffff; --surface-2: #f2f5fa; --surface-3: #dfe6f0; --panel: #e6ecf5;
+  --text: #142033; --muted: #56677f; --line: rgba(40,60,90,0.16); --cyan: #0089b3; --cyan-ink: #ffffff;
+  --orange: #b86a00; --pink: #c2256f; --success: #1e8a4c; --warning: #9a7a00; --error: #c0392b;
+  --glass: rgba(255,255,255,0.94); --view-bg: #cfdcc6; --ground: #9cbf86; --ground-2: #8fb479; --ground-cliff: #8a7350; --valley: #c2ad84;
+  --grid: rgba(20,90,40,0.18); --grid-major: rgba(20,90,40,0.35); --shadow: rgba(0,0,0,0.2);
+  color-scheme: light;
+}
+:root[data-theme="dark"] { color-scheme: dark; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { background: var(--bg); color: var(--text); font: 14px/1.35 var(--font-body); overflow-x: hidden; }
+button, select, input { font: inherit; color: inherit; }
+.display { font-family: var(--font-display); text-transform: uppercase; letter-spacing: .06em; }
+#app { display: grid; grid-template-rows: auto 1fr auto; height: 100vh; min-width: 0; }
+
+/* Top bar */
+#top { display: flex; align-items: center; gap: 8px; padding: 6px 10px; background: var(--surface-1); border-bottom: 1px solid var(--line); min-width: 0; }
+#top .title { font-weight: 600; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 180px; }
+.iconbtn { background: var(--surface-2); border: 1px solid var(--line); border-radius: 6px; padding: 5px 9px; cursor: pointer; white-space: nowrap; }
+.iconbtn:hover { border-color: var(--cyan); }
+.iconbtn:disabled { opacity: .4; cursor: default; }
+#modes { display: flex; gap: 2px; overflow-x: auto; min-width: 0; flex: 1 1 auto; scrollbar-width: none; }
+#modes button { background: none; border: 1px solid transparent; border-radius: 4px; padding: 5px 12px; cursor: pointer; color: var(--muted); }
+#modes button.on { color: var(--cyan); border-color: var(--cyan); background: color-mix(in srgb, var(--cyan) 10%, transparent); }
+.play { background: var(--cyan); color: var(--cyan-ink); border: 0; border-radius: 6px; padding: 6px 12px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.menu { position: relative; }
+.menu .pop { position: absolute; right: 0; top: calc(100% + 4px); background: var(--surface-1); border: 1px solid var(--line); border-radius: 8px; padding: 8px; z-index: 30; min-width: 220px; box-shadow: 0 8px 24px var(--shadow); }
+.menu .pop[hidden] { display: none; }
+.pop label { display: flex; gap: 8px; align-items: center; padding: 4px 2px; }
+.pop h4 { margin: 6px 0 4px; font-size: 11px; color: var(--muted); }
+
+/* Body */
+#main { display: grid; grid-template-columns: 260px minmax(0,1fr) 300px; min-height: 0; min-width: 0; }
+#left, #right { background: var(--surface-1); overflow-y: auto; min-height: 0; min-width: 0; }
+#left { border-right: 1px solid var(--line); padding: 10px; }
+#right { border-left: 1px solid var(--line); padding: 10px; }
+.tabs { display: flex; gap: 2px; background: var(--surface-2); border-radius: 6px; padding: 3px; margin-bottom: 10px; }
+.tabs button { flex: 1; background: none; border: 0; border-radius: 4px; padding: 6px 4px; cursor: pointer; color: var(--muted); font-size: 12px; }
+.tabs button.on { background: var(--surface-3); color: var(--cyan); }
+.group { margin: 12px 0 6px; font-size: 12px; color: var(--cyan); display: flex; justify-content: space-between; }
+.group span { color: var(--muted); }
+.cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.card { background: var(--surface-2); border: 1px solid var(--line); border-radius: 6px; padding: 6px 4px; cursor: pointer; text-align: center; font-size: 12px; display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 0; }
+.card svg { width: 38px; height: 30px; }
+.card:hover { border-color: var(--cyan); }
+.card.on { border-color: var(--cyan); box-shadow: inset 0 0 0 1px var(--cyan); color: var(--cyan); }
+.card small { color: var(--muted); font-size: 10px; }
+.note { color: var(--muted); font-size: 12px; margin: 6px 0; }
+.mybuild { display: flex; align-items: center; justify-content: space-between; gap: 6px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; margin: 4px 0; cursor: pointer; }
+.mybuild.on { border-color: var(--cyan); }
+.badge { background: color-mix(in srgb, var(--orange) 22%, transparent); color: var(--orange); border-radius: 10px; padding: 1px 8px; font-size: 11px; white-space: nowrap; }
+
+/* View */
+#center { position: relative; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+#toolbar { display: flex; gap: 4px; padding: 6px; background: var(--surface-1); border-bottom: 1px solid var(--line); flex-wrap: wrap; align-items: center; }
+.tool { background: var(--surface-2); border: 1px solid var(--line); border-radius: 6px; padding: 4px 10px; cursor: pointer; display: flex; flex-direction: column; align-items: center; min-width: 58px; font-size: 11px; }
+.tool b { font-size: 15px; line-height: 1.1; }
+.tool kbd { font-size: 9px; color: var(--muted); }
+.tool.on { border-color: var(--cyan); color: var(--cyan); background: color-mix(in srgb, var(--cyan) 10%, var(--surface-2)); }
+#hint { padding: 5px 10px; font-size: 12px; color: var(--muted); background: var(--surface-2); border-bottom: 1px solid var(--line); min-height: 26px; }
+#hint b { color: var(--text); }
+#viewwrap { position: relative; flex: 1 1 auto; min-height: 320px; background: var(--view-bg); overflow: hidden; }
+canvas#view { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; display: block; }
+#levels { position: absolute; left: 10px; bottom: 10px; background: var(--glass); border: 1px solid var(--line); border-radius: 8px; padding: 8px; width: 150px; font-size: 12px; }
+#levels .lv { display: block; width: 100%; text-align: left; background: none; border: 1px solid transparent; border-radius: 4px; padding: 4px 6px; cursor: pointer; color: var(--muted); }
+#levels .lv.on { color: var(--success); border-color: var(--success); }
+#levels .row { display: flex; gap: 4px; margin: 4px 0; }
+#levels .row button { flex: 1; }
+#levels .ed { font-size: 10px; color: var(--muted); }
+#levels .edname { color: var(--success); font-weight: 700; font-size: 15px; margin-bottom: 4px; }
+#zoom { position: absolute; right: 10px; bottom: 10px; display: flex; gap: 4px; }
+#try { background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font-size: 12px; margin-bottom: 12px; }
+#try h3 { margin: 0 0 6px; font-size: 13px; color: var(--cyan); display: flex; justify-content: space-between; align-items: center; }
+#try ol { margin: 0; padding-left: 0; list-style: none; }
+#try li { padding: 4px 0 4px 24px; position: relative; border-top: 1px solid var(--line); }
+#try li::before { content: ''; position: absolute; left: 2px; top: 6px; width: 13px; height: 13px; border: 1.5px solid var(--muted); border-radius: 3px; }
+#try li.done { color: var(--muted); }
+#try li.done::before { background: var(--success); border-color: var(--success); }
+#try li.done::after { content: '✓'; position: absolute; left: 4px; top: 3px; color: #fff; font-size: 11px; font-weight: 700; }
+#try.fold ol, #try.fold p { display: none; }
+#try p { margin: 0 0 6px; color: var(--muted); }
+
+/* Inspector */
+.sec { font-size: 12px; color: var(--cyan); margin: 14px 0 6px; }
+.sec:first-child { margin-top: 0; }
+.field { display: grid; grid-template-columns: 92px 1fr; gap: 6px; align-items: center; margin: 6px 0; font-size: 13px; }
+.field select, .field input { background: var(--surface-2); border: 1px solid var(--line); border-radius: 5px; padding: 4px 6px; min-width: 0; width: 100%; }
+.dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--orange); margin-left: 4px; vertical-align: middle; }
+.btnrow { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.btn { background: var(--surface-2); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; cursor: pointer; }
+.btn:hover { border-color: var(--cyan); }
+.btn.primary { border-color: var(--cyan); color: var(--cyan); }
+.rules { font-size: 12px; color: var(--muted); }
+.rules div { display: flex; justify-content: space-between; border-top: 1px solid var(--line); padding: 3px 0; }
+.rules b { color: var(--text); font-weight: 600; }
+.storey { display: flex; justify-content: space-between; align-items: center; gap: 6px; padding: 4px 0; border-top: 1px solid var(--line); font-size: 13px; }
+.storey select { background: var(--surface-2); border: 1px solid var(--line); border-radius: 5px; padding: 2px 4px; max-width: 140px; }
+
+/* Status bar */
+#status { display: flex; gap: 14px; padding: 6px 12px; background: var(--surface-1); border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); flex-wrap: wrap; }
+#status b { color: var(--success); }
+
+/* Modal and toast */
+#modal { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: flex; align-items: center; justify-content: center; z-index: 50; padding: 16px; }
+#modal[hidden] { display: none; }
+#modal .box { background: var(--surface-1); border: 1px solid var(--line); border-radius: 10px; padding: 16px; width: 100%; max-width: 420px; box-shadow: 0 12px 40px var(--shadow); }
+#modal h3 { margin: 0 0 8px; font-size: 15px; }
+#modal p { color: var(--muted); margin: 0 0 10px; font-size: 13px; }
+#modal input { width: 100%; background: var(--surface-2); border: 1px solid var(--line); border-radius: 6px; padding: 7px 9px; margin-bottom: 10px; }
+#modal .choices { display: flex; flex-direction: column; gap: 6px; }
+#modal .choices button { text-align: left; }
+#modal .choices button small { display: block; color: var(--muted); font-size: 11px; }
+#modal .choices button:disabled { opacity: .45; cursor: default; }
+#toast { position: fixed; left: 50%; bottom: 46px; transform: translateX(-50%); background: var(--surface-3); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 8px 14px; font-size: 13px; z-index: 60; max-width: calc(100% - 32px); box-shadow: 0 6px 20px var(--shadow); }
+#toast[hidden] { display: none; }
+
+/* Narrow windows: stack, nothing wider than the screen */
+@media (max-width: 1100px) {
+  #main { grid-template-columns: 230px minmax(0,1fr); }
+  #right { grid-column: 1 / -1; border-left: 0; border-top: 1px solid var(--line); max-height: none; }
+  #app { height: auto; min-height: 100vh; }
+  #viewwrap { min-height: 520px; }
+}
+@media (max-width: 760px) {
+  #top { flex-wrap: wrap; }
+  #top .title { max-width: 120px; }
+  #modes { order: 5; flex-basis: 100%; }
+  .hide-sm { display: none; }
+  #main { grid-template-columns: minmax(0,1fr); }
+  #left { border-right: 0; border-bottom: 1px solid var(--line); }
+  #levels { width: 112px; padding: 6px; left: 6px; bottom: 6px; }
+  #levels .lv:not(.on) { display: none; }
+  #levels .edname { font-size: 13px; }
+  #center { order: 1; } #left { order: 2; border-top: 1px solid var(--line); } #right { order: 3; }
+  .cards { display: flex; overflow-x: auto; gap: 6px; padding-bottom: 4px; scrollbar-width: thin; }
+  .card { flex: 0 0 74px; }
+  #viewwrap { min-height: 58vh; }
+  .tool { min-width: 48px; padding: 4px 6px; }
+}
+/* Structure Designer additions */
+#app.designer #top { background: color-mix(in srgb, var(--orange) 12%, var(--surface-1)); border-bottom-color: color-mix(in srgb, var(--orange) 50%, transparent); }
+#app.designer #viewwrap { background: color-mix(in srgb, var(--orange) 5%, var(--view-bg)); }
+.dbanner { display: none; align-items: center; gap: 8px; color: var(--orange); font-weight: 700; white-space: nowrap; }
+#app.designer .dbanner { display: flex; }
+#app.designer #modes { display: none; }
+.dbanner small { color: var(--muted); font-weight: 400; }
+.sbtn { background: var(--surface-2); border: 1px solid var(--line); border-radius: 6px; padding: 5px 10px; cursor: pointer; white-space: nowrap; }
+.sbtn.primary { border-color: var(--orange); color: var(--orange); }
+.sbtn:disabled { opacity: .45; cursor: default; }
+.struct { display: grid; grid-template-columns: 76px 1fr; gap: 8px; align-items: center; background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px; padding: 6px; margin: 6px 0; cursor: pointer; }
+.struct.on { border-color: var(--cyan); box-shadow: inset 0 0 0 1px var(--cyan); }
+.struct canvas { width: 76px; height: 54px; background: var(--surface-1); border-radius: 5px; display: block; }
+.struct b { display: block; font-size: 13px; }
+.struct small { color: var(--muted); font-size: 11px; }
+.newstruct { width: 100%; text-align: left; background: color-mix(in srgb, var(--orange) 10%, var(--surface-2)); border: 1px dashed var(--orange); color: var(--orange); border-radius: 8px; padding: 8px 10px; cursor: pointer; font-weight: 600; }
+.seg { display: flex; gap: 2px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 6px; padding: 2px; }
+.seg button { flex: 1; background: none; border: 0; border-radius: 4px; padding: 4px 6px; cursor: pointer; color: var(--muted); font-size: 12px; }
+.seg button.on { background: var(--surface-3); color: var(--cyan); }
+.seg button:disabled { opacity: .4; cursor: default; }
+.link { display: inline-flex; align-items: center; gap: 4px; background: color-mix(in srgb, var(--cyan) 16%, transparent); color: var(--cyan); border-radius: 10px; padding: 1px 8px; font-size: 11px; white-space: nowrap; }
+.issues div { font-size: 12px; padding: 3px 0; border-top: 1px solid var(--line); }
+.issues .warn { color: var(--warning); }
+.issues .ok { color: var(--success); }
+.copyrow { display: flex; justify-content: space-between; align-items: center; font-size: 12px; padding: 3px 4px; border-radius: 4px; cursor: pointer; }
+.copyrow:hover, .copyrow.on { background: var(--surface-2); }
+.copyrow.on { color: var(--cyan); }
+input[type=range] { width: 100%; accent-color: var(--cyan); }
+.legend { font-size: 11px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 6px; }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; vertical-align: -1px; margin-right: 3px; }
+.btn:disabled { opacity: .45; cursor: default; }
+.btn:disabled:hover { border-color: var(--line); }
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="top">
+    <button class="iconbtn" title="Quit (not part of the mock)" data-mock>◀</button>
+    <span class="title" id="title">Hillside Test</span>
+    <button class="iconbtn" id="undo" title="Undo (Ctrl+Z)">↶</button>
+    <button class="iconbtn" id="redo" title="Redo (Ctrl+Y)">↷</button>
+    <nav id="modes" class="display">
+      <button class="on">Build</button><button data-mock>Props</button><button data-mock>Game</button><button data-mock>Logic</button><button data-mock>Env</button><button data-mock>Test</button>
+    </nav>
+    <div class="dbanner display" id="dbanner"><span>Structure Designer</span> <small id="dname"></small></div>
+    <span style="flex:1 1 auto"></span>
+    <div class="menu">
+      <button class="iconbtn display" id="viewBtn">View ▾</button>
+      <div class="pop" id="viewPop" hidden>
+        <h4 class="display">Ground</h4>
+        <label><input type="checkbox" id="seeThrough"> See-through ground (G)</label>
+        <h4 class="display">Look</h4>
+        <label><input type="radio" name="theme" value="auto" checked> Follow the system</label>
+        <label><input type="radio" name="theme" value="dark"> Dark</label>
+        <label><input type="radio" name="theme" value="light"> Light</label>
+      </div>
+    </div>
+    <button class="sbtn" id="dBack" hidden>◀ Back to map</button>
+    <button class="sbtn primary display" id="dSave" hidden>Save</button>
+    <button class="play display" id="playBtn" data-mock>▶ Test</button>
+  </header>
+
+  <div id="main">
+    <aside id="left"><div id="palette"></div></aside>
+
+    <section id="center">
+      <div id="toolbar"></div>
+      <div id="hint"></div>
+      <div id="viewwrap">
+        <canvas id="view" aria-label="View"></canvas>
+        <div id="levels"></div>
+        <div id="zoom"><button class="iconbtn" id="zin" title="Zoom in">+</button><button class="iconbtn" id="zout" title="Zoom out">−</button><button class="iconbtn" id="zhome" title="Reset view">⌂</button></div>
+      </div>
+    </section>
+
+    <aside id="right">
+      <div id="try">
+        <h3 class="display">What to try <button class="iconbtn" id="tryFold" style="padding:1px 8px;font-size:11px">fold</button></h3>
+        <p>A mock of MapMaker step 1.5, the Structure Designer (fake geometry, the real flow). Steps tick themselves as you do them.</p>
+        <ol id="tryList"></ol>
+      </div>
+      <div id="inspector"></div>
+    </aside>
+  </div>
+
+  <footer id="status"></footer>
+</div>
+<div id="modal" hidden><div class="box" id="modalBox"></div></div>
+<div id="toast" hidden></div>
+
+<script>
+'use strict';
+const N = 16, STOREY = 4, LEVELS = [2, 1, 0, -1, -2];
+const LEVEL_NAME = z => z === 0 ? 'Ground' : z > 0 ? 'Level ' + z : 'Basement ' + (-z);
+const STY = { wall: '#c9b89a', dark: '#9c8c70', trim: '#efe6d6', floor: '#a39478', roof: '#5b6170', base: '#8a8172', baseDark: '#6c6456' };
+const DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+const DIR_NAME = ['north', 'east', 'south', 'west'];
+const OPEN_KINDS = { door: 'Door', window: 'Window', arch: 'Arch' };
+const PROPS = { crate: 'Crate', table: 'Table', lamp: 'Lamp' };
+const TRY = [
+  ['new', '<b>+ New structure</b> (left): the designer opens on its own flat ground at the datum; the map is put away.'],
+  ['room', '<b>Room</b>: drag one on Ground, then a second touching it: they <b>join</b> (one wall between).'],
+  ['door', '<b>Door</b>, click an outer wall.'],
+  ['stair', '<b>Stair</b>, click a bay in a room: Level 1 gets only a <b>landing</b> (no walls, no roof).'],
+  ['upper', '<b>PgUp</b> to Level 1 (Ground ghosted below, its stairwell outlined): drag a room over the landing.'],
+  ['basement', '<b>PgDn</b> to Basement 1: drag a room. It is below the datum, in the earth.'],
+  ['prop', 'A prop inside: <b>Crate</b>, <b>Table</b> or <b>Lamp</b>, click a floor.'],
+  ['save', '<b>Save</b> (top right): name it. Its thumbnail is made from it. Then <b>Back to map</b>.'],
+  ['snap', 'Pick it under <b>My structures</b>, place it on the hillside with <b>Snap · Average</b>.'],
+  ['lowest', 'Place another with <b>Snap · Lowest</b> or <b>Free</b> height; <b>R</b> turns it.'],
+  ['ground', 'Select a copy: <b>See-through ground</b> (G) shows its basement in the earth; try <b>Ground: Fit / Cut / Leave</b>.'],
+  ['inplace', '<b>Edit in place</b>: put a window on one copy. Every linked copy gets it.'],
+  ['designsave', '<b>Open in designer</b>, change something, <b>Save</b>: every copy updates.'],
+];
+
+// ---------- state ----------
+let S = { defs: {}, places: [], seq: 1 };
+let D = null; // the designer's draft: { def, sourceId, dirty, xf }
+const ui = { mode: 'map', tool: 'select', level: 0, sel: null, placing: null, rot: 0, stairDir: 2,
+  seat: 'snap', at: 'avg', freeLift: 6, ground: 'fit', inplace: null, seeThrough: false,
+  hover: null, drag: null, done: {}, zoom: 1, panX: 0, panY: 0, focus: [8, 8], flash: null };
+const undoStack = [], redoStack = [];
+function snapshot() { undoStack.push(JSON.stringify({ S, D })); if (undoStack.length > 80) undoStack.shift(); redoStack.length = 0; }
+function restore(json) { const o = JSON.parse(json); S = o.S; D = o.D; if (ui.mode === 'designer' && !D) ui.mode = 'map'; if (ui.sel && !S.places.find(p => p.id === ui.sel)) ui.sel = null; if (ui.inplace && !S.places.find(p => p.id === ui.inplace)) ui.inplace = null; }
+function undo() { if (!undoStack.length) return; redoStack.push(JSON.stringify({ S, D })); restore(undoStack.pop()); refresh(); toast('Undone'); }
+function redo() { if (!redoStack.length) return; undoStack.push(JSON.stringify({ S, D })); restore(redoStack.pop()); refresh(); toast('Redone'); }
+
+// ---------- doubled coordinates (bay (i,j) has its centre at (2i+1, 2j+1); an edge's middle has one odd, one even) ----------
+const K = (x, y) => x + ',' + y;
+const P = k => k.split(',').map(Number);
+const bayKey = (i, j) => K(2 * i + 1, 2 * j + 1);
+const bayOf = k => { const [x, y] = P(k); return [(x - 1) / 2, (y - 1) / 2]; };
+function rotP(x, y, r) { r = ((r % 4) + 4) % 4; return r === 0 ? [x, y] : r === 1 ? [-y, x] : r === 2 ? [-x, -y] : [y, -x]; }
+function toWorld(xf, x, y) { const [a, b] = rotP(x, y, xf.rot); return [a + 2 * xf.oi, b + 2 * xf.oj]; }
+function toLocal(xf, x, y) { return rotP(x - 2 * xf.oi, y - 2 * xf.oj, 4 - xf.rot); }
+const wk = (xf, k) => K(...toWorld(xf, ...P(k)));
+const lk = (xf, k) => K(...toLocal(xf, ...P(k)));
+function edgeEnds(ek) { const [ex, ey] = P(ek); return (ex & 1) ? [[(ex - 1) / 2, ey / 2], [(ex + 1) / 2, ey / 2]] : [[ex / 2, (ey - 1) / 2], [ex / 2, (ey + 1) / 2]]; }
+
+// ---------- a structure's definition and what is derived from it ----------
+function newDef(name) { return { id: null, name, rev: 0, storeys: { 0: { bays: {}, edges: {}, stairs: {} } }, props: [] }; }
+function storey(def, z) { return def.storeys[z] || (def.storeys[z] = { bays: {}, edges: {}, stairs: {} }); }
+function levelsOf(def) { return Object.keys(def.storeys).map(Number).filter(z => Object.keys(def.storeys[z].bays).length).sort((a, b) => a - b); }
+function placesOf(id) { return S.places.filter(p => p.def === id); }
+function placeById(id) { return S.places.find(p => p.id === id); }
+
+// derive one storey in the structure's own frame: walls round the outline, one wall between two rooms, none inside a
+// room or round a landing (owner: a stair's landing has no walls or roof), stairwells from the stairs below
+function derive(def) {
+  const out = {};
+  for (const zs of Object.keys(def.storeys)) {
+    const z = +zs, st = def.storeys[z]; const edges = new Map(), holes = new Set();
+    for (const k of Object.keys(st.bays)) {
+      const [cx, cy] = P(k), r = st.bays[k];
+      for (const [dx, dy] of DIRS) {
+        const ek = K(cx + dx, cy + dy), rn = st.bays[K(cx + 2 * dx, cy + 2 * dy)], ov = st.edges[ek];
+        let kind;
+        if (rn === undefined) kind = ov || (r === 'landing' ? null : 'wall');
+        else if (r !== rn && r !== 'landing' && rn !== 'landing') kind = ov || 'wall';
+        else kind = ov || null;
+        if (kind && kind !== 'open') edges.set(ek, { kind, outline: rn === undefined });
+      }
+    }
+    const below = def.storeys[z - 1];
+    if (below) for (const k of Object.keys(below.stairs)) holes.add(k);
+    out[z] = { bays: st.bays, edges, holes, stairs: st.stairs };
+  }
+  return out;
+}
+
+// ---------- the map's ground: a hillside climbing to the east and north (to the right of the view) ----------
+function baseH(u, v) { return 3 + 0.55 * (u - v) + 0.9 * Math.sin(u * 0.7 + v * 0.3) + 0.6 * Math.cos(v * 0.6 + 1); }
+// world bays of a storey of a copy, and the corners round them
+function worldBays(def, xf, z) { const st = def.storeys[z]; return st ? Object.keys(st.bays).map(k => bayOf(wk(xf, k))) : []; }
+function groundBays(def, xf) { const ls = levelsOf(def).filter(z => z >= 0); return worldBays(def, xf, ls.length ? ls[0] : 0); }
+function cornersOf(bays) { const s = new Set(); for (const [i, j] of bays) for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) s.add(K(i + a, j + b)); return [...s].map(P); }
+function snapLift(def, xf, at) {
+  const hs = cornersOf(groundBays(def, xf)).map(([u, v]) => baseH(u, v)); if (!hs.length) return 0;
+  const h = at === 'low' ? Math.min(...hs) : hs.reduce((a, b) => a + b, 0) / hs.length;
+  return Math.round(h * 20) / 20;
+}
+// the ground as played: worked out from the ground as made and each copy's Ground option (never stored)
+function groundGrid(extra) {
+  const H = []; for (let u = 0; u <= N; u++) { H[u] = []; for (let v = 0; v <= N; v++) H[u][v] = baseH(u, v); }
+  const list = S.places.map(p => ({ def: S.defs[p.def], xf: p })); if (extra) list.push(extra);
+  for (const { def, xf } of list) {
+    if (xf.ground === 'none') continue;
+    const under = []; for (const z of levelsOf(def)) if (z <= 0) under.push(...worldBays(def, xf, z));
+    const fp = new Set(cornersOf(under).map(([u, v]) => K(u, v))); if (!fp.size) continue;
+    const pts = [...fp].map(P); const top = xf.lift - 0.1;
+    for (let u = 0; u <= N; u++) for (let v = 0; v <= N; v++) {
+      if (fp.has(K(u, v))) { H[u][v] = xf.ground === 'cut' ? Math.min(H[u][v], top) : top; continue; }
+      if (xf.ground !== 'fit') continue;
+      let d = 1e9; for (const [a, b] of pts) d = Math.min(d, Math.max(Math.abs(a - u), Math.abs(b - v)));
+      if (d <= 2) { const t = d / 2.5, s = t * t * (3 - 2 * t); H[u][v] = top + (H[u][v] - top) * s; }
+    }
+  }
+  return H;
+}
+function bilinear(H, a, b) {
+  a = Math.max(0, Math.min(N - 1e-6, a)); b = Math.max(0, Math.min(N - 1e-6, b));
+  const u = Math.floor(a), v = Math.floor(b), fu = a - u, fv = b - v;
+  return H[u][v] * (1 - fu) * (1 - fv) + H[u + 1][v] * fu * (1 - fv) + H[u][v + 1] * (1 - fu) * fv + H[u + 1][v + 1] * fu * fv;
+}
+
+// ---------- drawing ----------
+const cv = document.getElementById('view'); let ctx = cv.getContext('2d');
+let W = 0, H0 = 0, hw = 20, hh = 10, mpx = 6, ox = 0, oy = 0;
+function css(n) { return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
+function resize() {
+  const r = cv.parentElement.getBoundingClientRect(); const dpr = window.devicePixelRatio || 1;
+  W = r.width; H0 = r.height; cv.width = Math.round(W * dpr); cv.height = Math.round(H0 * dpr); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const base = Math.min(W / (N * 2 + 2), (H0 - 40) / (N + 8));
+  hw = base * ui.zoom; hh = hw / 2; mpx = hw * 0.3;
+  ox = W / 2 + ui.panX - (ui.focus[0] - ui.focus[1]) * hw; oy = H0 / 2 + ui.panY - (ui.focus[0] + ui.focus[1]) * hh;
+  draw();
+}
+function proj(u, v, h) { return [ox + (u - v) * hw, oy + (u + v) * hh - h * mpx]; }
+function unproj(sx, sy, h) { const a = (sx - ox) / hw, b = (sy - oy + h * mpx) / hh; return [(a + b) / 2, (b - a) / 2]; }
+function poly(pts, fill, stroke, lw) { ctx.beginPath(); pts.forEach((q, i) => i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])); ctx.closePath(); if (fill) { ctx.fillStyle = fill; ctx.fill(); } if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw || 1; ctx.stroke(); } }
+function shade(hex, f) { const n = parseInt(hex.slice(1), 16); let r = n >> 16, g = (n >> 8) & 255, b = n & 255; r = Math.min(255, Math.round(r * f)); g = Math.min(255, Math.round(g * f)); b = Math.min(255, Math.round(b * f)); return '#' + ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1); }
+function mix(a, b, t) { const x = parseInt(a.slice(1), 16), y = parseInt(b.slice(1), 16); const c = s => Math.round(((x >> s) & 255) * (1 - t) + ((y >> s) & 255) * t); return '#' + ((1 << 24) + (c(16) << 16) + (c(8) << 8) + c(0)).toString(16).slice(1); }
+function hex(n) { const v = css(n); if (v.startsWith('#') && v.length === 7) return v; return '#777777'; }
+function bayDiamond(i, j, h) { return [proj(i, j, h), proj(i + 1, j, h), proj(i + 1, j + 1, h), proj(i, j + 1, h)]; }
+function label(at, text, color) {
+  ctx.font = '600 12px ' + css('--font-body'); const w = ctx.measureText(text).width + 12;
+  const x = Math.min(Math.max(at[0] + 8, 4), W - w - 4), y = Math.max(at[1] - 22, 4);
+  ctx.globalAlpha = 1; ctx.fillStyle = css('--glass'); ctx.strokeStyle = color; ctx.lineWidth = 1; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, 20, 4) : ctx.rect(x, y, w, 20); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = css('--text'); ctx.fillText(text, x + 6, y + 14);
+}
+
+function holeShape(kind) {
+  if (kind === 'door') return [[.38, 0], [.62, 0], [.62, .62], [.38, .62]];
+  if (kind === 'window') return [[.34, .32], [.66, .32], [.66, .74], [.34, .74]];
+  if (kind === 'arch') { const pts = [[.3, 0], [.7, 0], [.7, .55]]; for (let k = 1; k < 8; k++) { const a = Math.PI * k / 8; pts.push([.5 + Math.cos(a) * .2, .55 + Math.sin(a) * .14]); } pts.push([.3, .55]); return pts; }
+  return null;
+}
+// a wall on edge ek (world), from height b; `earthTop`: the ground outside reaches this high (drawn against it)
+function drawWall(ek, kind, b, alpha, opts) {
+  const [[u0, v0], [u1, v1]] = edgeEnds(ek); const t = b + STOREY; const along = v0 === v1;
+  const buried = opts.buried;
+  const face = buried ? (along ? STY.base : STY.baseDark) : (along ? STY.wall : STY.dark);
+  const Q = (u, v) => proj(u0 + (u1 - u0) * u, v0 + (v1 - v0) * u, b + (t - b) * v);
+  ctx.globalAlpha = alpha;
+  poly([Q(0, 0), Q(1, 0), Q(1, 1), Q(0, 1)], face, shade(face, .75));
+  poly([Q(0, .97), Q(1, .97), Q(1, 1), Q(0, 1)], STY.trim);
+  if (buried) { ctx.strokeStyle = shade(face, .8); ctx.lineWidth = 1; for (let k = 1; k < 4; k++) { ctx.beginPath(); ctx.moveTo(...Q(0, k / 4)); ctx.lineTo(...Q(1, k / 4)); ctx.stroke(); } }
+  const hole = holeShape(kind);
+  if (hole) {
+    poly(hole.map(([u, v]) => Q(u, v)), kind === 'window' ? '#2a3d55' : '#1b1d22', STY.trim, Math.max(1, hw * .04));
+    if (kind === 'door') poly([[.4, 0], [.47, 0], [.47, .6], [.4, .6]].map(([u, v]) => Q(u, v)), '#6b4a2e');
+  }
+  // earth against the wall's outer face (the ground outside higher than the wall's foot)
+  if (opts.earth && (opts.earth[0] > b + .05 || opts.earth[1] > b + .05)) {
+    const e0 = Math.min(t, Math.max(b, opts.earth[0])), e1 = Math.min(t, Math.max(b, opts.earth[1]));
+    const earthCol = mix(hex('--ground-cliff'), hex('--valley'), .45);
+    ctx.globalAlpha = alpha * (opts.earthAlpha || 1); poly([proj(u0, v0, b), proj(u1, v1, b), proj(u1, v1, e1), proj(u0, v0, e0)], earthCol, shade(earthCol, .75));
+    ctx.strokeStyle = shade(earthCol, .8); ctx.lineWidth = 1; for (let k = 1; k < 6; k++) { const f = k / 6; const q0 = proj(u0 + (u1 - u0) * f, v0 + (v1 - v0) * f, b), q1 = proj(u0 + (u1 - u0) * (f - .08), v0 + (v1 - v0) * (f - .08), b + (e0 + (e1 - e0) * f - b) * .8); ctx.beginPath(); ctx.moveTo(...q0); ctx.lineTo(...q1); ctx.stroke(); }
+    ctx.strokeStyle = hex('--ground'); ctx.lineWidth = Math.max(2, hw * .08); ctx.beginPath(); ctx.moveTo(...proj(u0, v0, e0)); ctx.lineTo(...proj(u1, v1, e1)); ctx.stroke(); ctx.globalAlpha = alpha;
+  }
+  if (opts.hl) { ctx.globalAlpha = 1; poly([Q(0, 0), Q(1, 0), Q(1, 1), Q(0, 1)], null, opts.hl, 2.5); }
+  ctx.globalAlpha = 1;
+}
+function drawStair(k, dir, b, alpha) {
+  const [i, j] = bayOf(k); const [dx, dy] = DIRS[dir]; const n = 10;
+  const sx = i + .5 - dx * .5, sy = j + .5 - dy * .5, px = -dy, py = dx, w = .36;
+  ctx.globalAlpha = alpha;
+  for (let s = 0; s < n; s++) {
+    const t0 = s / n, t1 = (s + 1) / n, h = b + (s + 1) / n * STOREY;
+    const a = [sx + dx * t0 + px * w, sy + dy * t0 + py * w], c = [sx + dx * t0 - px * w, sy + dy * t0 - py * w];
+    const a2 = [sx + dx * t1 + px * w, sy + dy * t1 + py * w], c2 = [sx + dx * t1 - px * w, sy + dy * t1 - py * w];
+    poly([proj(a[0], a[1], h - STOREY / n), proj(c[0], c[1], h - STOREY / n), proj(c[0], c[1], h), proj(a[0], a[1], h)], shade(STY.trim, .7));
+    poly([proj(a[0], a[1], h), proj(c[0], c[1], h), proj(c2[0], c2[1], h), proj(a2[0], a2[1], h)], shade(STY.floor, 1.15), shade(STY.floor, .7), .5);
+  }
+  ctx.globalAlpha = 1;
+}
+function drawRails(k, b, alpha, holes) {
+  const [i, j] = bayOf(k); ctx.globalAlpha = alpha; ctx.strokeStyle = STY.trim; ctx.lineWidth = Math.max(1, hw * .05);
+  const sides = [[[i, j], [i + 1, j]], [[i + 1, j], [i + 1, j + 1]], [[i + 1, j + 1], [i, j + 1]], [[i, j + 1], [i, j]]];
+  sides.forEach(([a, c], q) => { if (holes.has(bayKey(i + DIRS[q][0], j + DIRS[q][1]))) return; ctx.beginPath(); ctx.moveTo(...proj(a[0], a[1], b + 1)); ctx.lineTo(...proj(c[0], c[1], b + 1)); ctx.stroke(); ctx.beginPath(); ctx.moveTo(...proj(a[0], a[1], b)); ctx.lineTo(...proj(a[0], a[1], b + 1)); ctx.stroke(); });
+  ctx.globalAlpha = 1;
+}
+function drawProp(kind, i, j, b, alpha) {
+  ctx.globalAlpha = alpha; const c = [i + .5, j + .5];
+  const box = (s, h, col, lift) => { const l = lift || 0; const A = proj(c[0] - s, c[1] + s, b + l), B = proj(c[0] + s, c[1] + s, b + l), C = proj(c[0] + s, c[1] - s, b + l);
+    const At = proj(c[0] - s, c[1] + s, b + l + h), Bt = proj(c[0] + s, c[1] + s, b + l + h), Ct = proj(c[0] + s, c[1] - s, b + l + h), Dt = proj(c[0] - s, c[1] - s, b + l + h);
+    poly([A, B, Bt, At], shade(col, .8)); poly([B, C, Ct, Bt], shade(col, .65)); poly([At, Bt, Ct, Dt], col, shade(col, .6)); };
+  if (kind === 'crate') box(.2, 1, '#b0814a');
+  else if (kind === 'table') { box(.04, .75, '#5a3e26'); box(.3, .08, '#8a6440', .75); }
+  else if (kind === 'lamp') { box(.04, 1.6, '#3a3d44'); const q = proj(c[0], c[1], b + 1.75); ctx.fillStyle = '#ffd98a'; ctx.beginPath(); ctx.arc(q[0], q[1], Math.max(3, hw * .12), 0, Math.PI * 2); ctx.fill(); }
+  ctx.globalAlpha = 1;
+}
+function drawRoof(bays, b, alpha) {
+  const set = new Set(bays); ctx.globalAlpha = alpha;
+  for (const k of bays) { const [i, j] = bayOf(k); poly(bayDiamond(i, j, b), shade(STY.roof, 1.25), STY.roof); }
+  for (const k of bays) { const [x, y] = P(k);
+    for (const [dx, dy] of DIRS) { if (set.has(K(x + 2 * dx, y + 2 * dy))) continue; const [[u0, v0], [u1, v1]] = edgeEnds(K(x + dx, y + dy));
+      poly([proj(u0, v0, b), proj(u1, v1, b), proj(u1, v1, b + .7), proj(u0, v0, b + .7)], v0 === v1 ? STY.wall : STY.dark, STY.trim); } }
+  ctx.globalAlpha = 1;
+}
+
+// one copy (or the designer's draft) drawn: storeys in `zs`, alpha per storey; on a map, the ground against its walls
+function drawInstance(def, xf, o) {
+  const der = derive(def); const Hg = o.ground;
+  const zs = (o.zs || levelsOf(def)).slice().sort((a, b) => a - b);
+  for (const z of zs) {
+    const st = der[z]; if (!st) continue; const a = o.alpha(z); if (!a) continue;
+    const b = xf.lift + z * STOREY; const bays = Object.keys(st.bays);
+    // floors
+    ctx.globalAlpha = a;
+    for (const k of bays) { const w = wk(xf, k); const [i, j] = bayOf(w);
+      if (st.holes.has(k)) { poly(bayDiamond(i, j, b), 'rgba(0,0,0,.35)', css('--cyan'), o.edit === z ? 2 : 0.01); continue; }
+      const land = st.bays[k] === 'landing';
+      poly(bayDiamond(i, j, b), land ? shade(STY.floor, 1.25) : ((i + j) & 1 ? STY.floor : shade(STY.floor, 1.08)), shade(STY.floor, .8)); }
+    ctx.globalAlpha = 1;
+    // a foundation down to the ground where the ground falls away (phase 2's supports rule; a plinth here)
+    if (Hg && z === zs.find(q => q >= 0)) for (const [ek, info] of st.edges) {
+      if (!info.outline) continue; const w = wk(xf, ek); const [[u0, v0], [u1, v1]] = edgeEnds(w); const n = outward(xf, ek, st);
+      const g0 = bilinear(Hg, u0 + n[0] * .9, v0 + n[1] * .9), g1 = bilinear(Hg, u1 + n[0] * .9, v1 + n[1] * .9);
+      if (Math.min(g0, g1) < b - .2) { ctx.globalAlpha = a; poly([proj(u0, v0, b), proj(u1, v1, b), proj(u1, v1, Math.min(b, g1)), proj(u0, v0, Math.min(b, g0))], shade(STY.baseDark, .9), shade(STY.baseDark, .7)); ctx.globalAlpha = 1; }
+    }
+    // landings without walls still need their open edges drawn: their outline edges are open; nothing to draw
+    const items = [];
+    for (const [ek, info] of st.edges) { const w = wk(xf, ek); const [ex, ey] = P(w);
+      let earth = null;
+      if (Hg && info.outline) { const [[u0, v0], [u1, v1]] = edgeEnds(w); const n = outward(xf, ek, st); earth = [bilinear(Hg, u0 + n[0] * .9, v0 + n[1] * .9), bilinear(Hg, u1 + n[0] * .9, v1 + n[1] * .9)]; }
+      if (!Hg && z < 0 && info.outline) earth = [0, 0]; // the designer: earth to the datum
+      const hl = o.hlEdge && o.hlEdge === ek && o.edit === z ? css('--cyan') : null;
+      items.push([ex + ey, () => drawWall(w, info.kind, b, a, { earth, earthAlpha: Hg && z >= 0 ? 1 : .3, buried: z < 0 && info.outline, hl })]); }
+    for (const [k, s] of Object.entries(st.stairs)) { const w = wk(xf, k); const [x, y] = P(w); items.push([x + y - .5, () => drawStair(w, (s.dir + xf.rot) % 4, b, a)]); }
+    const wholes = new Set([...st.holes].map(k => wk(xf, k)));
+    for (const h of wholes) { const [x, y] = P(h); items.push([x + y + .5, () => drawRails(h, b, a, wholes)]); }
+    for (const p of def.props) if (p.z === z) { const w = wk(xf, p.k); const [x, y] = P(w); const [i, j] = bayOf(w); items.push([x + y, () => drawProp(p.kind, i, j, b, a)]); }
+    items.sort((p, q) => p[0] - q[0]).forEach(it => it[1]());
+    // the roof over rooms with nothing above (not over a landing: owner, no walls or roof there)
+    if (o.roof(z)) { const above = der[z + 1]; const rb = bays.filter(k => st.bays[k] !== 'landing' && !(above && above.bays[k])).map(k => wk(xf, k)); if (rb.length) drawRoof(rb, b + STOREY, a); }
+  }
+}
+// the way out of the structure through outline edge ek (world, unit bays)
+function outward(xf, ek, st) { const [ex, ey] = P(ek); let d; if (ex & 1) d = st.bays[K(ex, ey - 1)] !== undefined ? [0, 1] : [0, -1]; else d = st.bays[K(ex - 1, ey)] !== undefined ? [1, 0] : [-1, 0]; return rotP(d[0], d[1], xf.rot); }
+
+function drawTerrain(Hg, alpha, holes) {
+  const g = hex('--ground'), g2 = hex('--ground-2'), cliff = hex('--ground-cliff'), worked = mix(hex('--ground'), hex('--valley'), .55);
+  ctx.globalAlpha = alpha;
+  for (let s = 0; s <= 2 * (N - 1); s++) for (let i = 0; i < N; i++) { const j = s - i; if (j < 0 || j >= N) continue;
+    if (holes && holes.has(K(i, j))) continue;
+    const a = Hg[i][j], b = Hg[i + 1][j], c = Hg[i + 1][j + 1], d = Hg[i][j + 1];
+    const changed = Math.abs(a - baseH(i, j)) + Math.abs(c - baseH(i + 1, j + 1)) > .4;
+    const slope = (a + b - c - d) / 2; const lit = 1 + Math.max(-.18, Math.min(.18, slope * .06));
+    poly([proj(i, j, a), proj(i + 1, j, b), proj(i + 1, j + 1, c), proj(i, j + 1, d)], shade(changed ? worked : ((i + j) & 1 ? g : g2), lit), alpha < 1 ? css('--grid') : null);
+  }
+  // the map's front faces, down to a bed far below
+  const bed = -14;
+  for (let i = 0; i < N; i++) poly([proj(i, N, Hg[i][N]), proj(i + 1, N, Hg[i + 1][N]), proj(i + 1, N, bed), proj(i, N, bed)], shade(cliff, .8));
+  for (let j = 0; j < N; j++) poly([proj(N, j, Hg[N][j]), proj(N, j + 1, Hg[N][j + 1]), proj(N, j + 1, bed), proj(N, j, bed)], cliff);
+  ctx.globalAlpha = 1;
+}
+function drawDatumGround(alpha, depth) {
+  const g = hex('--ground'), g2 = hex('--ground-2'), cliff = hex('--ground-cliff');
+  ctx.globalAlpha = alpha;
+  for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) poly(bayDiamond(i, j, 0), (i + j) & 1 ? g : g2, alpha < 1 ? css('--grid') : null);
+  poly([proj(0, N, 0), proj(N, N, 0), proj(N, N, -depth), proj(0, N, -depth)], shade(cliff, .8));
+  poly([proj(N, 0, 0), proj(N, N, 0), proj(N, N, -depth), proj(N, 0, -depth)], cliff);
+  ctx.globalAlpha = 1;
+  // the datum line on the earth's faces
+  ctx.strokeStyle = css('--orange'); ctx.lineWidth = 1.5; ctx.setLineDash([6, 4]);
+  ctx.beginPath(); ctx.moveTo(...proj(0, N, 0)); ctx.lineTo(...proj(N, N, 0)); ctx.lineTo(...proj(N, 0, 0)); ctx.stroke(); ctx.setLineDash([]);
+  label(proj(N, N, 0), 'datum 0.00 m (the structure’s ground level)', css('--orange'));
+}
+function drawGrid(h) {
+  ctx.lineWidth = 1;
+  for (let k = 0; k <= N; k++) { ctx.strokeStyle = k % 2 ? css('--grid') : css('--grid-major');
+    ctx.beginPath(); ctx.moveTo(...proj(k, 0, h)); ctx.lineTo(...proj(k, N, h)); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(...proj(0, k, h)); ctx.lineTo(...proj(N, k, h)); ctx.stroke(); }
+}
+function depthOf(def, xf) { let m = 1e9; for (const z of levelsOf(def)) for (const k of Object.keys(def.storeys[z].bays)) { const [x, y] = P(wk(xf, k)); m = Math.min(m, x + y); } return m; }
+
+function draw() {
+  ctx.clearRect(0, 0, W, H0);
+  if (ui.mode === 'designer') drawDesigner(); else drawMap();
+}
+function drawDesigner() {
+  const def = D.def, xf = D.xf, L = ui.level, ls = levelsOf(def);
+  const alpha = z => z === L ? 1 : z < L ? .38 : .13;
+  const deep = Math.max(STOREY, -Math.min(0, ...ls) * STOREY + 1);
+  // below the datum first, then the ground (see-through when a basement is edited), then above
+  // editing a basement: the ground first, see-through, and the basement over it (it reads as under the ground's grid)
+  if (L < 0) { drawDatumGround(.3, deep); drawInstance(def, xf, { zs: ls.filter(z => z < 0), alpha, roof: () => false, edit: L, hlEdge: hoverEdge() }); }
+  else { drawInstance(def, xf, { zs: ls.filter(z => z < 0), alpha, roof: () => false, edit: L, hlEdge: hoverEdge() }); drawDatumGround(.82, deep); }
+  drawGrid(L * STOREY);
+  drawInstance(def, xf, { zs: ls.filter(z => z >= 0), alpha, roof: z => z < L, edit: L, hlEdge: hoverEdge() });
+  drawLevelGuides(def, xf, L);
+  drawGhost();
+}
+// 1d's guides: on the level being edited, each stair from below shows its stairwell (cyan, drawn as floors are) and
+// its top step (yellow); the level below's walls traced faintly
+function drawLevelGuides(def, xf, L) {
+  const below = def.storeys[L - 1]; if (!below) return; const der = derive(def); const b = xf.lift + L * STOREY;
+  ctx.strokeStyle = 'rgba(90,160,255,.55)'; ctx.lineWidth = 2;
+  for (const [ek] of der[L - 1].edges) { const [[u0, v0], [u1, v1]] = edgeEnds(wk(xf, ek)); ctx.beginPath(); ctx.moveTo(...proj(u0, v0, b + .02)); ctx.lineTo(...proj(u1, v1, b + .02)); ctx.stroke(); }
+  for (const [k, s] of Object.entries(below.stairs)) { const w = wk(xf, k); const [i, j] = bayOf(w); poly(bayDiamond(i, j, b + .03), null, css('--cyan'), 2.5);
+    const d = DIRS[(s.dir + xf.rot) % 4]; const c = [i + .5 + d[0] * .45, j + .5 + d[1] * .45]; const px = -d[1] * .36, py = d[0] * .36;
+    ctx.strokeStyle = '#ffd34d'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(...proj(c[0] + px, c[1] + py, b + .05)); ctx.lineTo(...proj(c[0] - px, c[1] - py, b + .05)); ctx.stroke(); }
+}
+function drawMap() {
+  const ghost = placingGhost();
+  const Hg = groundGrid(ghost && ghost.ok ? { def: ghost.def, xf: ghost.xf } : null);
+  const list = S.places.map(p => ({ def: S.defs[p.def], xf: p, p })); if (ghost) list.push({ def: ghost.def, xf: ghost.xf, ghost });
+  const see = ui.seeThrough || (ui.inplace && ui.level < 0);
+  const inp = ui.inplace ? placeById(ui.inplace) : null;
+  const alphaFor = it => z => { const g = it.ghost ? .55 : 1; if (inp && it.p === inp) return g * (z === ui.level ? 1 : z < ui.level ? .5 : .14); if (inp) return .5; if (see && z >= 0) return g * .3; return g; };
+  const holes = new Set(); if (see) for (const it of list) if (it.xf.ground !== 'none') for (const z of levelsOf(it.def)) if (z < 0) for (const [i, j] of worldBays(it.def, it.xf, z)) holes.add(K(i, j));
+  if (see) for (const it of list.slice().sort((a, b) => depthOf(a.def, a.xf) - depthOf(b.def, b.xf))) drawInstance(it.def, it.xf, { zs: levelsOf(it.def).filter(z => z < 0), alpha: alphaFor(it), roof: () => false, ground: Hg, edit: inp && it.p === inp ? ui.level : null, hlEdge: inp && it.p === inp ? hoverEdge() : null });
+  drawTerrain(Hg, see ? .4 : 1, see ? holes : null);
+  for (const it of list.slice().sort((a, b) => depthOf(a.def, a.xf) - depthOf(b.def, b.xf))) {
+    const edit = inp && it.p === inp;
+    drawInstance(it.def, it.xf, { zs: levelsOf(it.def).filter(z => z >= 0), alpha: alphaFor(it), roof: z => !(edit && z >= ui.level), ground: Hg, edit: edit ? ui.level : null, hlEdge: edit ? hoverEdge() : null });
+  }
+  // Leave the terrain: where the ground as made comes up through the ground floor, MapMaker says so (an issue, drawn red)
+  for (const it of list) { if (it.xf.ground !== 'none') continue; let n = 0, at = null;
+    for (const [i, j] of groundBays(it.def, it.xf)) { const hs = [Hg[i][j], Hg[i + 1][j], Hg[i + 1][j + 1], Hg[i][j + 1]]; if (Math.max(...hs) > it.xf.lift + .1) { n++; poly([proj(i, j, hs[0]), proj(i + 1, j, hs[1]), proj(i + 1, j + 1, hs[2]), proj(i, j + 1, hs[3])], 'rgba(231,76,60,.45)', css('--error'), 1.5); at = at || proj(i + .5, j + .5, Math.max(...hs)); } }
+    if (n) label(at, 'Leave the terrain: the ground comes through the floor in ' + n + ' bay' + (n === 1 ? '' : 's'), css('--error')); }
+  if (inp) drawGrid(inp.lift + ui.level * STOREY);
+  drawLinks(Hg);
+  if (ghost) { const [i, j] = ghost.anchor; label(proj(i + .5, j + .5, ghost.xf.lift + STOREY * 1.6), ghost.ok ? ghost.text : ghost.why, ghost.ok ? css('--cyan') : css('--error'));
+    if (!ghost.ok) for (const [a, b] of groundBays(ghost.def, ghost.xf)) poly(bayDiamond(a, b, ghost.xf.lift + .1), 'rgba(231,76,60,.35)', css('--error')); }
+  drawGhost();
+}
+// a copy's links: selected or hovered, every copy of the same structure is outlined, with "n / m" over it
+function drawLinks() {
+  const selP = ui.sel ? placeById(ui.sel) : null; const hovP = ui.hover && ui.hover.place ? placeById(ui.hover.place) : null;
+  const now = performance.now(); const fl = ui.flash && now < ui.flash.until ? ui.flash : null;
+  const show = new Set(); if (selP) show.add(selP.def); if (hovP) show.add(hovP.def); if (fl) show.add(fl.def);
+  for (const id of show) { const copies = placesOf(id); const def = S.defs[id];
+    copies.forEach((p, n) => { const bays = groundBays(def, p); const st = derive(def)[levelsOf(def).filter(z => z >= 0)[0]]; if (!st) return;
+      const strong = selP && p.id === selP.id; const fa = fl && fl.def === id ? Math.max(0, (fl.until - now) / 1600) : 0;
+      ctx.strokeStyle = css('--cyan'); ctx.globalAlpha = strong ? 1 : Math.max(.7, fa); ctx.lineWidth = strong ? 3 : 2 + fa * 2; ctx.setLineDash(strong ? [] : [6, 4]);
+      for (const [ek, info] of st.edges) { if (!info.outline) continue; const [[u0, v0], [u1, v1]] = edgeEnds(wk(p, ek)); ctx.beginPath(); ctx.moveTo(...proj(u0, v0, p.lift + .05)); ctx.lineTo(...proj(u1, v1, p.lift + .05)); ctx.stroke(); }
+      ctx.setLineDash([]); ctx.globalAlpha = 1;
+      let top = 0; for (const z of levelsOf(def)) if (z >= 0) top = Math.max(top, z + 1);
+      const c = bays.reduce((s, [i, j]) => [s[0] + i + .5, s[1] + j + .5], [0, 0]).map(v => v / Math.max(1, bays.length));
+      label(proj(c[0], c[1], p.lift + top * STOREY + 1.5), '⛓ ' + def.name + ' ' + (n + 1) + '/' + copies.length + (strong ? ' · selected' : ''), css('--cyan'));
+    }); }
+  if (fl) requestAnimationFrame(draw);
+}
+function hoverEdge() { const h = ui.hover; if (!h || !h.edgeL) return null; return isEdgeTool() || ui.tool === 'erase' ? h.edgeL : null; }
+function isEdgeTool() { return !!OPEN_KINDS[ui.tool]; }
+function drawGhost() {
+  const h = ui.hover; const t = target(); if (!h || !t || h.i === undefined) return; const b = t.xf.lift + ui.level * STOREY; const cyan = css('--cyan'), red = css('--error');
+  if (ui.tool === 'room') {
+    const r = ui.drag ? ui.drag : { i0: h.i, j0: h.j, i1: h.i, j1: h.j }; const chk = roomCheck(t, r);
+    ctx.globalAlpha = .45; for (const [i, j] of rectBays(r)) poly(bayDiamond(i, j, b), chk.ok ? cyan : red, '#fff'); ctx.globalAlpha = 1;
+    const w = Math.abs(r.i1 - r.i0) + 1, d = Math.abs(r.j1 - r.j0) + 1;
+    label(proj(Math.max(r.i0, r.i1) + 1, Math.max(r.j0, r.j1) + 1, b), chk.ok ? w + ' × ' + d + ' bays · ' + chk.what : chk.why, chk.ok ? cyan : red);
+  } else if (ui.tool === 'stair') {
+    ctx.globalAlpha = .5; poly(bayDiamond(h.i, h.j, b), cyan, '#fff'); ctx.globalAlpha = 1;
+    const [dx, dy] = DIRS[ui.stairDir]; const c = proj(h.i + .5, h.j + .5, b), e = proj(h.i + .5 + dx * .5, h.j + .5 + dy * .5, b);
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(...c); ctx.lineTo(...e); ctx.stroke(); label(e, 'up ' + DIR_NAME[ui.stairDir] + ' · R turns', cyan);
+  } else if (PROPS[ui.tool]) { poly(bayDiamond(h.i, h.j, b), null, cyan, 2); label(proj(h.i + 1, h.j + 1, b), PROPS[ui.tool], cyan); }
+  else if (isEdgeTool() && h.edgeW) { const [[u0, v0], [u1, v1]] = edgeEnds(h.edgeW); ctx.strokeStyle = cyan; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(...proj(u0, v0, b)); ctx.lineTo(...proj(u1, v1, b)); ctx.stroke(); if (h.why) label(proj(u1, v1, b + STOREY), h.why, h.ok ? cyan : red); }
+  else if (ui.tool === 'erase') poly(bayDiamond(h.i, h.j, b), null, red, 2);
+}
+
+// ---------- placing on the map ----------
+function placingGhost() {
+  if (ui.mode !== 'map' || !ui.placing || !ui.hover || ui.hover.i === undefined) return null;
+  const def = S.defs[ui.placing]; const xf = { oi: 0, oj: 0, rot: ui.rot, lift: 0, ground: ui.ground };
+  // the footprint's middle under the pointer
+  const gb = groundBays(def, xf); const cx = gb.reduce((s, b) => s + b[0], 0) / Math.max(1, gb.length), cy = gb.reduce((s, b) => s + b[1], 0) / Math.max(1, gb.length);
+  xf.oi = ui.hover.i - Math.round(cx); xf.oj = ui.hover.j - Math.round(cy);
+  xf.lift = ui.seat === 'snap' ? snapLift(def, xf, ui.at) : ui.freeLift;
+  const g = { def, xf, anchor: [ui.hover.i, ui.hover.j], ok: true };
+  const mine = new Set(); for (const z of levelsOf(def)) for (const [i, j] of worldBays(def, xf, z)) { if (i < 0 || j < 0 || i >= N || j >= N) { g.ok = false; g.why = 'Past the map’s edge'; } mine.add(K(i, j)); }
+  if (g.ok) for (const p of S.places) for (const z of levelsOf(S.defs[p.def])) for (const [i, j] of worldBays(S.defs[p.def], p, z)) if (mine.has(K(i, j)) && Math.abs(p.lift - xf.lift) < STOREY * 3) { g.ok = false; g.why = 'Overlaps ' + S.defs[p.def].name; }
+  const hs = cornersOf(groundBays(def, xf)).map(([u, v]) => baseH(u, v));
+  g.text = (ui.seat === 'snap' ? 'Snap · ' + (ui.at === 'avg' ? 'average' : 'lowest') : 'Free') + ' · ground level ' + xf.lift.toFixed(2) + ' m (ground here ' + Math.min(...hs).toFixed(1) + '–' + Math.max(...hs).toFixed(1) + ' m)';
+  return g;
+}
+function placeCopy() {
+  const g = placingGhost(); if (!g) return; if (!g.ok) { toast(g.why); return; }
+  snapshot(); const p = { id: 'c' + (S.seq++), def: g.def.id, oi: g.xf.oi, oj: g.xf.oj, rot: g.xf.rot, lift: g.xf.lift, seat: ui.seat, at: ui.at, ground: ui.ground };
+  S.places.push(p); const n = placesOf(p.def).length;
+  if (ui.seat === 'snap' && ui.at === 'avg') mark('snap');
+  if ((ui.seat === 'snap' && ui.at === 'low') || ui.seat === 'free') mark('lowest');
+  refresh(); toast('Placed ' + g.def.name + (n > 1 ? ': ' + n + ' linked copies' : '') + ' (ground level ' + p.lift.toFixed(2) + ' m)');
+}
+function reseat(p) { if (p.seat === 'snap') p.lift = snapLift(S.defs[p.def], p, p.at); }
+
+// ---------- editing a structure (in the designer or in place on the map) ----------
+// what is being edited: the designer's draft, or the structure of the copy edited in place (every copy shares it)
+function target() { if (ui.mode === 'designer' && D) return { def: D.def, xf: D.xf }; if (ui.inplace) { const p = placeById(ui.inplace); if (p) return { def: S.defs[p.def], xf: p, place: p }; } return null; }
+function rectBays(r) { const out = []; for (let i = Math.min(r.i0, r.i1); i <= Math.max(r.i0, r.i1); i++) for (let j = Math.min(r.j0, r.j1); j <= Math.max(r.j0, r.j1); j++) out.push([i, j]); return out; }
+function roomCheck(t, r) {
+  const st = t.def.storeys[ui.level] || { bays: {} }; const keys = rectBays(r).map(([i, j]) => lk(t.xf, bayKey(i, j)));
+  if (ui.mode === 'designer' && rectBays(r).some(([i, j]) => i < 0 || j < 0 || i >= N || j >= N)) return { ok: false, why: 'Past the design space' };
+  const over = new Set(keys.map(k => st.bays[k]).filter(x => x !== undefined));
+  const touch = new Set(); for (const k of keys) { const [x, y] = P(k); for (const [dx, dy] of DIRS) { const n = st.bays[K(x + 2 * dx, y + 2 * dy)]; if (n !== undefined && !keys.includes(K(x + 2 * dx, y + 2 * dy))) touch.add(n); } }
+  if (over.size === 1 && keys.every(k => st.bays[k] !== undefined) && ![...over].includes('landing')) return { ok: false, why: 'Already a room here (Erase and Door change it)' };
+  let what = 'a new room';
+  if ([...over].includes('landing')) what = 'takes in the landing (walls round it)';
+  else if (over.size) what = 'overlaps: joins into one room';
+  else if (touch.size) what = 'touches: joins (one wall between)';
+  if (ui.level < 0) what += ' · below the datum';
+  if (ui.level > 0 && !(t.def.storeys[ui.level - 1] && keys.some(k => t.def.storeys[ui.level - 1].bays[k] !== undefined)) && !over.size && !touch.size) what += ' · in the air (phase 2 supports)';
+  return { ok: true, what };
+}
+function changed(t, msg) {
+  if (ui.mode === 'designer') { D.dirty = true; return msg; }
+  const p = t.place; const def = t.def; def.rev++; const n = placesOf(def.id).length; for (const q of placesOf(def.id)) reseat(q);
+  ui.flash = { def: def.id, until: performance.now() + 1600 }; requestAnimationFrame(draw);
+  return msg + (n > 1 ? ' — all ' + n + ' linked copies' : '');
+}
+function applyRoom(r) {
+  const t = target(); const chk = roomCheck(t, r); if (!chk.ok) { toast(chk.why); return; }
+  snapshot(); const st = storey(t.def, ui.level); const keys = rectBays(r).map(([i, j]) => lk(t.xf, bayKey(i, j)));
+  const over = new Set(keys.map(k => st.bays[k]).filter(x => x !== undefined && x !== 'landing'));
+  const id = over.size ? [...over][0] : 'r' + (S.seq++);
+  for (const k of Object.keys(st.bays)) if (over.has(st.bays[k])) st.bays[k] = id;
+  const hadOthers = Object.keys(st.bays).length > 0;
+  for (const k of keys) st.bays[k] = id;
+  const msg = changed(t, 'Room on ' + LEVEL_NAME(ui.level) + ': ' + chk.what);
+  if (ui.mode === 'designer') { if (hadOthers && ui.level === 0 && !over.size) mark('room'); if (ui.level === 1 && /landing/.test(chk.what)) mark('upper'); if (ui.level < 0) mark('basement'); }
+  refresh(); toast(msg);
+}
+function edgeCheck(t, ekL) {
+  const st = t.def.storeys[ui.level]; if (!st) return { ok: false, why: 'No floor on this level yet' };
+  const [x, y] = P(ekL); const sides = (x & 1) ? [K(x, y - 1), K(x, y + 1)] : [K(x - 1, y), K(x + 1, y)];
+  const a = st.bays[sides[0]], b = st.bays[sides[1]];
+  if (a === undefined && b === undefined) return { ok: false, why: 'No wall here (draw a Room first)' };
+  if (a === 'landing' && b === undefined || b === 'landing' && a === undefined) return { ok: false, why: 'A landing’s edge is open (no walls)' };
+  const outline = a === undefined || b === undefined;
+  if (ui.level < 0 && outline) return { ok: true, why: OPEN_KINDS[ui.tool] + ' in a basement wall: against earth unless the ground is low there' };
+  return { ok: true, why: OPEN_KINDS[ui.tool] + (outline ? ' in the outer wall' : (a === b ? ' (brings its wall)' : ' in the wall between')) };
+}
+function applyEdge(ekL) {
+  const t = target(); const chk = edgeCheck(t, ekL); if (!chk.ok) { toast(chk.why); return; }
+  snapshot(); storey(t.def, ui.level).edges[ekL] = ui.tool;
+  if (ui.mode === 'designer' && ui.tool === 'door') mark('door');
+  if (ui.mode === 'map' && placesOf(t.def.id).length > 1) mark('inplace');
+  const msg = changed(t, OPEN_KINDS[ui.tool] + ' added'); refresh(); toast(msg);
+}
+function applyStair(i, j) {
+  const t = target(); const st = t.def.storeys[ui.level]; const k = lk(t.xf, bayKey(i, j));
+  if (!st || st.bays[k] === undefined) { toast('A stair stands on a floor: draw a Room first'); return; }
+  const below = t.def.storeys[ui.level - 1]; if (below && below.stairs[k]) { toast('This is the stairwell of the stair from below'); return; }
+  if (ui.level + 1 > 2) { toast('The mock stops at Level 2'); return; }
+  const dirL = ((ui.stairDir - t.xf.rot) % 4 + 4) % 4; const [x, y] = P(k); const top = K(x + 2 * DIRS[dirL][0], y + 2 * DIRS[dirL][1]);
+  snapshot(); st.stairs[k] = { dir: dirL }; const up = storey(t.def, ui.level + 1); let added = 0;
+  for (const q of [k, top]) if (up.bays[q] === undefined) { up.bays[q] = 'landing'; added++; }
+  if (ui.mode === 'designer' && ui.level === 0) mark('stair');
+  const msg = changed(t, 'Stair up to ' + LEVEL_NAME(ui.level + 1) + (added ? ': a landing there (no walls or roof)' : ': it arrives on the floor there')); refresh(); toast(msg);
+}
+function applyProp(i, j) {
+  const t = target(); const st = t.def.storeys[ui.level]; const k = lk(t.xf, bayKey(i, j));
+  if (!st || st.bays[k] === undefined) { toast('Props go on a floor of the structure'); return; }
+  if (t.def.storeys[ui.level - 1] && t.def.storeys[ui.level - 1].stairs[k]) { toast('That is a stairwell'); return; }
+  snapshot(); t.def.props.push({ z: ui.level, k, kind: ui.tool }); mark('prop');
+  const msg = changed(t, PROPS[ui.tool] + ' placed (part of the structure: every copy has it)'); refresh(); toast(msg);
+}
+function applyErase(h) {
+  const t = target(); const st = t.def.storeys[ui.level]; if (!st) return;
+  if (h.edgeL && st.edges[h.edgeL]) { snapshot(); delete st.edges[h.edgeL]; const m = changed(t, 'Opening removed'); refresh(); toast(m); return; }
+  const k = lk(t.xf, bayKey(h.i, h.j));
+  const pi = t.def.props.findIndex(p => p.z === ui.level && p.k === k); if (pi >= 0) { snapshot(); t.def.props.splice(pi, 1); const m = changed(t, 'Prop removed'); refresh(); toast(m); return; }
+  if (st.stairs[k]) { snapshot(); delete st.stairs[k]; const m = changed(t, 'Stair removed'); refresh(); toast(m); return; }
+  if (st.bays[k] !== undefined) { snapshot(); delete st.bays[k]; t.def.props = t.def.props.filter(p => !(p.z === ui.level && p.k === k)); const m = changed(t, 'Bay removed'); refresh(); toast(m); }
+}
+
+// ---------- the designer: open, save, back ----------
+function openDesigner(def, sourceId) {
+  ui.mode = 'designer'; ui.sel = null; ui.inplace = null; ui.placing = null; ui.level = 0; ui.tool = 'room';
+  D = { def: JSON.parse(JSON.stringify(def)), sourceId, dirty: false, xf: { oi: 6, oj: 6, rot: 0, lift: 0 } };
+  homeView(); refresh(); resize();
+}
+function normalise(def) {
+  let mx = 1e9, my = 1e9; for (const z of Object.keys(def.storeys)) for (const k of Object.keys(def.storeys[z].bays)) { const [x, y] = P(k); mx = Math.min(mx, x); my = Math.min(my, y); }
+  if (mx === 1e9) return [0, 0]; const sx = (mx - 1) / 2, sy = (my - 1) / 2; if (!sx && !sy) return [0, 0];
+  const mv = k => { const [x, y] = P(k); return K(x - 2 * sx, y - 2 * sy); }; const re = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [mv(k), v]));
+  for (const z of Object.keys(def.storeys)) { const st = def.storeys[z]; st.bays = re(st.bays); st.edges = re(st.edges); st.stairs = re(st.stairs); }
+  for (const p of def.props) p.k = mv(p.k);
+  return [sx, sy];
+}
+function saveDesigner(name) {
+  const def = D.def; if (!levelsOf(def).length) { toast('Nothing to save yet: draw a room'); return; }
+  snapshot(); const [sx, sy] = normalise(def); D.xf.oi += sx; D.xf.oj += sy;
+  if (!D.sourceId) {
+    def.name = name || def.name; def.id = 'local.' + def.name.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 30) + '_' + (S.seq++); def.rev = 1;
+    S.defs[def.id] = JSON.parse(JSON.stringify(def)); D.sourceId = def.id; D.dirty = false; mark('save'); refresh();
+    toast('Saved “' + def.name + '” in My structures (this map and this browser’s library)'); return;
+  }
+  const old = S.defs[D.sourceId]; def.id = D.sourceId; def.rev = old.rev + 1;
+  for (const p of placesOf(def.id)) { const [a, b] = rotP(sx, sy, p.rot); p.oi += a; p.oj += b; }
+  S.defs[def.id] = JSON.parse(JSON.stringify(def)); for (const p of placesOf(def.id)) reseat(p);
+  D.dirty = false; const n = placesOf(def.id).length; if (n > 1) mark('designsave');
+  ui.flash = { def: def.id, until: performance.now() + 1600 };
+  refresh(); toast('Saved “' + def.name + '” (revision ' + def.rev + ')' + (n ? ': ' + n + ' cop' + (n === 1 ? 'y' : 'ies') + ' on this map updated' : ''));
+}
+function askSave() {
+  if (D.sourceId) { saveDesigner(); return; }
+  openModal('<h3>Save structure</h3><p>Its name in My structures. A thumbnail is drawn from the structure itself (nothing uploaded).</p><input id="mName" value="' + esc(D.def.name === 'New structure' ? 'Gatehouse' : D.def.name) + '" maxlength="40"><div class="btnrow"><button class="btn primary" data-c="ok">Save</button><button class="btn" data-c="x">Cancel</button></div>',
+    c => { if (c === 'ok') saveDesigner(document.getElementById('mName').value.trim() || 'Structure'); });
+  setTimeout(() => { const i = document.getElementById('mName'); if (i) { i.focus(); i.select(); } }, 30);
+}
+function backToMap() {
+  const go = () => { ui.mode = 'map'; ui.tool = 'select'; ui.level = 0; const id = D && D.sourceId; D = null; if (id) ui.placing = null; homeView(); refresh(); resize(); };
+  if (D && D.dirty) openModal('<h3>Unsaved changes</h3><p>The map’s copies change only when the structure is saved.</p><div class="choices"><button class="btn primary" data-c="save">Save and go back<small>Every copy on this map updates</small></button><button class="btn" data-c="drop">Discard the changes</button><button class="btn" data-c="x">Keep designing</button></div>',
+    c => { if (c === 'save') { if (!D.sourceId) { askSave(); return; } saveDesigner(); go(); } else if (c === 'drop') go(); });
+  else go();
+}
+
+// ---------- input ----------
+function pickAt(sx, sy) {
+  const t = target();
+  if (t) { // editing: the level's plane
+    const h = t.xf.lift + ui.level * STOREY; const [a, b] = unproj(sx, sy, h); const i = Math.floor(a), j = Math.floor(b);
+    const fa = a - i, fb = b - j; let ew; const dx = Math.min(fa, 1 - fa), dy = Math.min(fb, 1 - fb);
+    if (dy < dx) ew = K(2 * i + 1, 2 * Math.round(b)); else ew = K(2 * Math.round(a), 2 * j + 1);
+    const out = { i, j, edgeW: ew, edgeL: lk(t.xf, ew) };
+    if (isEdgeTool()) { const c = edgeCheck(t, out.edgeL); out.ok = c.ok; out.why = c.why; }
+    if (ui.mode === 'map') out.place = placeAtScreen(sx, sy);
+    return out;
+  }
+  // the map: the ground under the pointer, and the copy under it
+  const Hg = groundGrid(); let h = 0, a = 0, b = 0;
+  for (let n = 0; n < 4; n++) { [a, b] = unproj(sx, sy, h); h = bilinear(Hg, a, b); }
+  return { i: Math.floor(a), j: Math.floor(b), place: placeAtScreen(sx, sy) };
+}
+function placeAtScreen(sx, sy) {
+  const list = S.places.slice().sort((p, q) => depthOf(S.defs[q.def], q) - depthOf(S.defs[p.def], p));
+  for (const p of list) { const def = S.defs[p.def];
+    for (const z of levelsOf(def).filter(z => z >= 0).reverse()) for (const h of [p.lift + (z + 1) * STOREY, p.lift + z * STOREY]) { const [a, b] = unproj(sx, sy, h);
+      if (def.storeys[z].bays[lk(p, bayKey(Math.floor(a), Math.floor(b)))] !== undefined) return p.id; } }
+  return null;
+}
+cv.addEventListener('pointermove', ev => {
+  const r = cv.getBoundingClientRect(); const sx = ev.clientX - r.left, sy = ev.clientY - r.top;
+  if (ui.pan) { ui.panX += ev.clientX - ui.pan[0]; ui.panY += ev.clientY - ui.pan[1]; ui.pan = [ev.clientX, ev.clientY]; resize(); return; }
+  ui.hover = pickAt(sx, sy); if (ui.drag) { ui.drag.i1 = ui.hover.i; ui.drag.j1 = ui.hover.j; } updateStatus(); draw();
+});
+cv.addEventListener('pointerleave', () => { if (!ui.drag) { ui.hover = null; draw(); } });
+cv.addEventListener('pointerdown', ev => {
+  if (ev.button === 1 || ev.button === 2) { ui.pan = [ev.clientX, ev.clientY]; return; }
+  const r = cv.getBoundingClientRect(); const h = pickAt(ev.clientX - r.left, ev.clientY - r.top); ui.hover = h;
+  const t = target();
+  if (t && ui.tool === 'room') { ui.drag = { i0: h.i, j0: h.j, i1: h.i, j1: h.j }; cv.setPointerCapture(ev.pointerId); draw(); return; }
+  if (t && isEdgeTool()) { applyEdge(h.edgeL); return; }
+  if (t && ui.tool === 'stair') { applyStair(h.i, h.j); return; }
+  if (t && PROPS[ui.tool]) { applyProp(h.i, h.j); return; }
+  if (t && ui.tool === 'erase') { applyErase(h); return; }
+  if (ui.mode === 'map' && ui.placing) { placeCopy(); return; }
+  if (ui.mode === 'map') { ui.sel = h.place; if (ui.inplace && ui.sel !== ui.inplace) ui.inplace = null; refresh(); }
+});
+cv.addEventListener('pointerup', () => { ui.pan = null; if (ui.drag) { const d = ui.drag; ui.drag = null; applyRoom(d); } });
+cv.addEventListener('contextmenu', ev => ev.preventDefault());
+cv.addEventListener('wheel', ev => { ev.preventDefault(); ui.zoom = Math.max(.5, Math.min(3, ui.zoom * (ev.deltaY < 0 ? 1.1 : 1 / 1.1))); resize(); }, { passive: false });
+
+// ---------- panels ----------
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+function toast(t) { const el = document.getElementById('toast'); el.textContent = t; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => el.hidden = true, 3400); }
+function openModal(html, onChoice) {
+  const m = document.getElementById('modal'); document.getElementById('modalBox').innerHTML = html; m.hidden = false;
+  m.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { m.hidden = true; if (onChoice) onChoice(b.dataset.c); });
+  const inp = m.querySelector('input'); if (inp) inp.onkeydown = e => { if (e.key === 'Enter') { m.hidden = true; onChoice && onChoice('ok'); } };
+}
+function mark(k) { if (!ui.done[k]) { ui.done[k] = true; renderTry(); } }
+function renderTry() { document.getElementById('tryList').innerHTML = TRY.map(([k, t], n) => '<li class="' + (ui.done[k] ? 'done' : '') + '">' + (n + 1) + '. ' + t + '</li>').join(''); }
+
+function thumb(def, cw, ch) {
+  const c = document.createElement('canvas'); const dpr = window.devicePixelRatio || 1; c.width = cw * dpr; c.height = ch * dpr;
+  const save = { ctx, ox, oy, hw, hh, mpx, W, H0 }; ctx = c.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); W = cw; H0 = ch;
+  const xf = { oi: 0, oj: 0, rot: 0, lift: 0 }; const ls = levelsOf(def); let mn = [1e9, 1e9], mxx = [-1e9, -1e9];
+  for (const z of ls) for (const [i, j] of worldBays(def, xf, z)) { mn = [Math.min(mn[0], i), Math.min(mn[1], j)]; mxx = [Math.max(mxx[0], i + 1), Math.max(mxx[1], j + 1)]; }
+  const span = Math.max(mxx[0] - mn[0] + mxx[1] - mn[1], 2); hw = cw / (span + 1.5); hh = hw / 2; mpx = hw * .3;
+  const top = Math.max(1, ...ls.map(z => z + 1)), bot = Math.min(0, ...ls);
+  ox = cw / 2 - ((mn[0] + mxx[0]) / 2 - (mn[1] + mxx[1]) / 2) * hw; oy = ch / 2 - ((mn[0] + mxx[0]) / 2 + (mn[1] + mxx[1]) / 2) * hh + (top + bot) * STOREY * mpx / 2;
+  ctx.clearRect(0, 0, cw, ch);
+  drawInstance(def, xf, { zs: ls.filter(z => z < 0), alpha: () => .85, roof: () => false });
+  ctx.globalAlpha = .55; for (let i = mn[0] - 1; i < mxx[0] + 1; i++) for (let j = mn[1] - 1; j < mxx[1] + 1; j++) poly(bayDiamond(i, j, 0), hex('--ground')); ctx.globalAlpha = 1;
+  drawInstance(def, xf, { zs: ls.filter(z => z >= 0), alpha: () => 1, roof: () => true });
+  ({ ctx, ox, oy, hw, hh, mpx, W, H0 } = save);
+  return c;
+}
+function structList(sel) {
+  const ids = Object.keys(S.defs); const wrap = document.createElement('div');
+  for (const id of ids) { const def = S.defs[id]; const n = placesOf(id).length;
+    const row = document.createElement('div'); row.className = 'struct' + (sel === id ? ' on' : ''); row.appendChild(thumb(def, 76, 54));
+    const info = document.createElement('div'); info.innerHTML = '<b>' + esc(def.name) + '</b><small>' + levelsOf(def).map(LEVEL_NAME).join(' · ') + '<br>' + n + ' on this map · rev ' + def.rev + '</small>';
+    row.appendChild(info); row.onclick = () => { ui.placing = ui.placing === id ? null : id; ui.sel = null; ui.inplace = null; ui.tool = ui.placing ? 'place' : 'select'; refresh(); };
+    row.title = 'Click, then click the map to place a linked copy'; wrap.appendChild(row); }
+  return wrap;
+}
+function renderPalette() {
+  const el = document.getElementById('palette'); el.innerHTML = '';
+  if (ui.mode === 'designer') {
+    el.insertAdjacentHTML('beforeend', '<div class="tabs display"><button class="on">Parts</button><button data-mock>Props</button></div>' +
+      '<p class="note">The Build tool as on a map (phase 1, joins, landings, 1d’s floors), on this structure only.</p>');
+    const groups = [['Spaces', [['room', 'Room', 'drag']]], ['Openings', [['door', 'Door', 'click a wall'], ['window', 'Window', ''], ['arch', 'Arch', '']]], ['Ways up', [['stair', 'Stair', 'R turns']]], ['Inside', [['crate', 'Crate', 'prop'], ['table', 'Table', 'prop'], ['lamp', 'Lamp', 'light']]], ['Remove', [['erase', 'Erase', 'X']]]];
+    for (const [g, items] of groups) { el.insertAdjacentHTML('beforeend', '<div class="group display">' + g + '</div>'); const cards = document.createElement('div'); cards.className = 'cards';
+      for (const [id, name, sub] of items) { const b = document.createElement('button'); b.className = 'card' + (ui.tool === id ? ' on' : ''); b.innerHTML = name + (sub ? '<small>' + sub + '</small>' : ''); b.onclick = () => { ui.tool = id; refresh(); }; cards.appendChild(b); }
+      el.appendChild(cards); }
+    el.querySelectorAll('[data-mock]').forEach(b => b.onclick = () => toast('The Props tab is the map’s Props palette; three props stand in for it here.'));
+    return;
+  }
+  el.insertAdjacentHTML('beforeend', '<div class="tabs display"><button data-mock>Parts</button><button data-mock>Tiles</button><button class="on">Set pieces</button></div>');
+  const nb = document.createElement('button'); nb.className = 'newstruct'; nb.textContent = '+ New structure'; nb.title = 'Opens the Structure Designer'; nb.onclick = () => { mark('new'); openDesigner(newDef('New structure'), null); }; el.appendChild(nb);
+  el.insertAdjacentHTML('beforeend', '<div class="group display">My structures <span>' + Object.keys(S.defs).length + '</span></div>');
+  el.appendChild(structList(ui.placing));
+  el.insertAdjacentHTML('beforeend', '<p class="note">A structure placed is a linked copy. Shipped set pieces sit below as today.</p>');
+  el.querySelectorAll('[data-mock]').forEach(b => b.onclick = () => toast('Not part of this mock: My structures is.'));
+}
+function renderToolbar() {
+  const tb = document.getElementById('toolbar'); const hint = document.getElementById('hint'); const t = target();
+  let tools = [];
+  if (ui.mode === 'designer') tools = [['room', 'Room', '□'], ['door', 'Door', '▯'], ['window', 'Window', '◫'], ['stair', 'Stair', '↗'], ['erase', 'Erase', '✕']];
+  else if (ui.inplace) tools = [['room', 'Room', '□'], ['door', 'Door', '▯'], ['window', 'Window', '◫'], ['erase', 'Erase', '✕'], ['done', 'Done', '✓']];
+  else tools = [['select', 'Select', '↖'], ['place', 'Place', '⬇']];
+  tb.innerHTML = tools.map(([id, n, g]) => '<button class="tool' + (ui.tool === id ? ' on' : '') + '" data-t="' + id + '"><b>' + g + '</b>' + n + '</button>').join('');
+  tb.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { const id = b.dataset.t;
+    if (id === 'done') { ui.inplace = null; ui.tool = 'select'; ui.level = 0; refresh(); return; }
+    if (id === 'place' && !ui.placing) { toast('Pick a structure under My structures first'); return; }
+    if (id === 'select') ui.placing = null; ui.tool = id; refresh(); });
+  let h = '';
+  if (ui.mode === 'designer') h = '<b>Structure Designer</b> · ' + LEVEL_NAME(ui.level) + ' (' + (ui.level * STOREY).toFixed(0) + ' m from the datum) · the levels above and below are ghosted · PgUp/PgDn · R turns a stair';
+  else if (ui.inplace) { const p = placeById(ui.inplace); h = '<b>Editing in place:</b> ' + esc(S.defs[p.def].name) + ' · ' + LEVEL_NAME(ui.level) + ' · every change goes to all <b>' + placesOf(p.def).length + '</b> linked copies · Done (Esc) when finished'; }
+  else if (ui.placing) h = '<b>Placing</b> ' + esc(S.defs[ui.placing].name) + ' · ' + (ui.seat === 'snap' ? 'Snap · ' + (ui.at === 'avg' ? 'average' : 'lowest') : 'Free height ' + ui.freeLift.toFixed(2) + ' m') + ' · Ground: ' + GROUND_NAME[ui.ground] + ' · R turns · Esc stops';
+  else h = '<b>Select</b> · click a structure · G see-through ground · right-drag pans, wheel zooms';
+  hint.innerHTML = h;
+}
+const GROUND_NAME = { fit: 'Fit (flatten round, cut under)', cut: 'Cut (under it only)', none: 'Leave the terrain' };
+function seatControls(o, onChange, isCopy) {
+  const w = document.createElement('div');
+  w.innerHTML = '<div class="sec display">Placement</div>' +
+    '<div class="field"><span>Height</span><div class="seg" id="sSeat"><button data-v="snap" class="' + (o.seat === 'snap' ? 'on' : '') + '">Snap</button><button data-v="free" class="' + (o.seat === 'free' ? 'on' : '') + '">Free</button></div></div>' +
+    (o.seat === 'snap' ? '<div class="field"><span>Snap to</span><div class="seg" id="sAt"><button data-v="avg" class="' + (o.at === 'avg' ? 'on' : '') + '">Average</button><button data-v="low" class="' + (o.at === 'low' ? 'on' : '') + '">Lowest</button></div></div>'
+      : '<div class="field"><span>Ground level</span><input type="number" id="sLift" step="0.25" value="' + o.lift.toFixed(2) + '"></div><div class="field"><span></span><input type="range" id="sRange" min="-8" max="16" step="0.25" value="' + o.lift + '"></div>') +
+    '<div class="field"><span>Ground</span><select id="sGround">' + Object.entries(GROUND_NAME).map(([k, v]) => '<option value="' + k + '"' + (o.ground === k ? ' selected' : '') + '>' + v + '</option>').join('') + '</select></div>' +
+    '<div class="field"><span>Turn</span><div><button class="btn" id="sTurn">R ↻ ' + (o.rot * 90) + '°</button></div></div>' +
+    '<p class="note">' + (o.seat === 'snap' ? 'Snap: the structure’s ground level sits on the terrain under its ground floor (' + (o.at === 'avg' ? 'the average: some of it buried, some on a plinth' : 'the lowest point: nothing hangs, the uphill side is in the earth') + '). It follows the terrain when the terrain is edited.' : 'Free: its ground level stays at this height whatever the terrain does.') + ' Parts below the ground level (basements) sink into the terrain.</p>';
+  w.querySelectorAll('#sSeat button').forEach(b => b.onclick = () => onChange({ seat: b.dataset.v }));
+  w.querySelectorAll('#sAt button').forEach(b => b.onclick = () => onChange({ at: b.dataset.v }));
+  const l = w.querySelector('#sLift'); if (l) l.onchange = () => onChange({ lift: +l.value });
+  const rg = w.querySelector('#sRange'); if (rg) rg.oninput = () => onChange({ lift: +rg.value }, true);
+  w.querySelector('#sGround').onchange = e => onChange({ ground: e.target.value });
+  w.querySelector('#sTurn').onclick = () => onChange({ rot: (o.rot + 1) % 4 });
+  return w;
+}
+function renderInspector() {
+  const el = document.getElementById('inspector'); el.innerHTML = '';
+  if (ui.mode === 'designer') {
+    const def = D.def; const ls = levelsOf(def); const der = derive(def);
+    let walls = 0, buried = 0, openings = 0; for (const z of ls) for (const [, i] of der[z].edges) { if (i.outline) walls++; if (i.outline && z < 0) buried++; if (i.kind !== 'wall') openings++; }
+    const issues = [];
+    if (ls.some(z => z < 0) && !(def.storeys[-1] && Object.keys(def.storeys[-1].stairs).length) && !Object.values(def.storeys[0] ? def.storeys[0].stairs : {}).length) issues.push(['warn', 'Basement: no way down yet (a Stair on Basement 1 brings a landing on Ground)']);
+    if (ls.length && !Object.values(der[0] ? der[0].edges : new Map()).length) {}
+    if (ls.includes(0) && ![...(der[0] ? der[0].edges.values() : [])].some(i => i.outline && i.kind !== 'wall')) issues.push(['warn', 'Ground has no way in (a Door on an outer wall)']);
+    if (!issues.length) issues.push(['ok', 'No issues']);
+    el.insertAdjacentHTML('beforeend', '<div class="sec display">Structure</div>' +
+      '<div class="field"><span>Name</span><input id="dNameIn" value="' + esc(def.name) + '" maxlength="40"></div>' +
+      '<div class="rules"><div><span>Saved as</span><b>' + (D.sourceId ? esc(D.sourceId) + ' · rev ' + S.defs[D.sourceId].rev : 'not saved yet') + '</b></div>' +
+      '<div><span>On this map</span><b>' + (D.sourceId ? placesOf(D.sourceId).length + ' linked copies' : '—') + '</b></div>' +
+      '<div><span>Levels</span><b>' + (ls.map(LEVEL_NAME).join(', ') || '—') + '</b></div>' +
+      '<div><span>Outer walls (in the earth)</span><b>' + walls + ' (' + buried + ')</b></div><div><span>Openings</span><b>' + openings + '</b></div><div><span>Props</span><b>' + def.props.length + '</b></div></div>' +
+      '<div class="sec display">Issues</div><div class="issues">' + issues.map(([c, t]) => '<div class="' + c + '">' + t + '</div>').join('') + '</div>' +
+      '<div class="btnrow"><button class="btn primary" id="iSave">Save' + (D.dirty ? ' •' : '') + '</button><button class="btn" id="iTest">Test structure</button><button class="btn" id="iBack">Back to map</button></div>' +
+      '<div class="legend"><span><i style="background:' + STY.base + '"></i>wall in the earth</span><span><i style="background:' + hex('--ground-cliff') + '"></i>earth</span><span><i style="background:' + shade(STY.floor, 1.25) + '"></i>landing</span><span><i style="background:#ffd34d"></i>top step from below</span></div>');
+    document.getElementById('dNameIn').onchange = e => { snapshot(); D.def.name = e.target.value.trim() || D.def.name; D.dirty = true; refresh(); };
+    document.getElementById('iSave').onclick = askSave; document.getElementById('iBack').onclick = backToMap;
+    document.getElementById('iTest').onclick = () => toast('Test structure: plays it on flat ground at the datum, you at its door (the map’s Test, on a scratch map).');
+    return;
+  }
+  if (ui.placing) {
+    const def = S.defs[ui.placing];
+    el.insertAdjacentHTML('beforeend', '<div class="sec display">Placing · ' + esc(def.name) + '</div><p class="note">Click the hillside to place a linked copy; keep clicking for more. Esc stops.</p>');
+    el.appendChild(seatControls({ seat: ui.seat, at: ui.at, lift: ui.freeLift, ground: ui.ground, rot: ui.rot }, (c, live) => {
+      if (c.seat) ui.seat = c.seat; if (c.at) ui.at = c.at; if (c.lift !== undefined) ui.freeLift = c.lift; if (c.ground) ui.ground = c.ground; if (c.rot !== undefined) ui.rot = c.rot;
+      if (live) { renderToolbar(); draw(); } else refresh(); }));
+    return;
+  }
+  const p = ui.sel ? placeById(ui.sel) : null;
+  if (p) {
+    const def = S.defs[p.def]; const copies = placesOf(p.def);
+    el.insertAdjacentHTML('beforeend', '<div class="sec display">' + esc(def.name) + '</div>' +
+      '<div style="margin:4px 0 8px"><span class="link">⛓ Linked · ' + copies.length + ' cop' + (copies.length === 1 ? 'y' : 'ies') + '</span> <small style="color:var(--muted)">rev ' + def.rev + '</small></div>' +
+      '<div id="copyList"></div>' +
+      '<div class="btnrow"><button class="btn primary" id="bInPlace">Edit in place</button><button class="btn" id="bDesigner">Open in designer</button></div>' +
+      '<div class="btnrow"><button class="btn" id="bDel">Delete copy</button><button class="btn" disabled title="Phase 4">Make unique</button><button class="btn" disabled title="Phase 4">Only this copy…</button></div>' +
+      '<p class="note">A change made in place or in the designer goes to every linked copy. Make unique and per-copy changes are phase 4.</p>');
+    const cl = document.getElementById('copyList');
+    copies.forEach((q, n) => { const d = document.createElement('div'); d.className = 'copyrow' + (q.id === p.id ? ' on' : ''); d.innerHTML = '<span>Copy ' + (n + 1) + ' · ' + (q.seat === 'snap' ? 'Snap ' + (q.at === 'avg' ? 'avg' : 'low') : 'Free') + '</span><span>' + q.lift.toFixed(2) + ' m · ' + q.rot * 90 + '°</span>'; d.onclick = () => { ui.sel = q.id; refresh(); }; cl.appendChild(d); });
+    el.appendChild(seatControls(p, (c, live) => { if (!live) snapshot(); Object.assign(p, c); if (c.seat === 'free' && !live) {} else if (c.seat || c.at || c.rot !== undefined) reseat(p); if (c.ground && ui.seeThrough) mark('ground'); if (c.ground && levelsOf(def).some(z => z < 0)) mark('ground'); if (live) draw(); else refresh(); }, true));
+    document.getElementById('bInPlace').onclick = () => { ui.inplace = p.id; ui.tool = 'window'; ui.level = 0; refresh(); toast('Editing ' + def.name + ' in place: the map stays round it'); };
+    document.getElementById('bDesigner').onclick = () => openDesigner(def, def.id);
+    document.getElementById('bDel').onclick = () => { snapshot(); S.places = S.places.filter(x => x !== p); ui.sel = null; refresh(); toast('Copy deleted (the structure stays in My structures)'); };
+    return;
+  }
+  el.insertAdjacentHTML('beforeend', '<div class="sec display">Hillside Test</div><p class="note">A map on a hillside: the ground climbs from the left of the view to the right, about 17 m. Make a structure with <b>+ New structure</b>, or click the barn to open it in the designer.</p>' +
+    '<div class="rules"><div><span>Structures</span><b>' + Object.keys(S.defs).length + '</b></div><div><span>Copies placed</span><b>' + S.places.length + '</b></div><div><span>Map format</span><b>v61 (proposed)</b></div></div>');
+}
+function renderLevels() {
+  const el = document.getElementById('levels'); const t = target();
+  if (!t) { el.innerHTML = '<div class="ed">Ground</div><div class="edname">' + (ui.seeThrough ? 'See-through' : 'Terrain') + '</div><button class="iconbtn" id="gToggle" style="width:100%">' + (ui.seeThrough ? 'Solid ground' : 'See-through (G)') + '</button>'; document.getElementById('gToggle').onclick = toggleSee; return; }
+  el.innerHTML = '<div class="ed">Editing</div><div class="edname">' + LEVEL_NAME(ui.level) + '</div>' + LEVELS.map(z => '<button class="lv' + (z === ui.level ? ' on' : '') + '" data-z="' + z + '">' + LEVEL_NAME(z) + (z === 0 ? ' · datum' : '') + '</button>').join('') + '<div class="row"><button class="iconbtn" id="lUp">PgUp</button><button class="iconbtn" id="lDn">PgDn</button></div>';
+  el.querySelectorAll('[data-z]').forEach(b => b.onclick = () => setLevel(+b.dataset.z));
+  document.getElementById('lUp').onclick = () => setLevel(ui.level + 1); document.getElementById('lDn').onclick = () => setLevel(ui.level - 1);
+}
+function setLevel(z) { ui.level = Math.max(-2, Math.min(2, z)); refresh(); }
+function toggleSee() { ui.seeThrough = !ui.seeThrough; document.getElementById('seeThrough').checked = ui.seeThrough; if (ui.seeThrough && S.places.some(p => levelsOf(S.defs[p.def]).some(z => z < 0))) mark('ground'); refresh(); }
+function updateStatus() {
+  const h = ui.hover; let under = '';
+  if (ui.mode === 'map' && h && h.i >= 0 && h.j >= 0 && h.i < N && h.j < N) under = 'Ground here ' + baseH(h.i + .5, h.j + .5).toFixed(1) + ' m (as made)';
+  const t = target();
+  document.getElementById('status').innerHTML = (ui.mode === 'designer' ? '<span><b>Designer</b> · ' + LEVEL_NAME(ui.level) + ' · ' + (ui.level * STOREY) + ' m from the datum</span><span>' + esc(D.def.name) + (D.dirty ? ' (unsaved)' : '') + '</span>'
+    : '<span><b>Map</b> · Hillside Test</span><span>' + S.places.length + ' cop' + (S.places.length === 1 ? 'y' : 'ies') + ' · ' + Object.keys(S.defs).length + ' structure' + (Object.keys(S.defs).length === 1 ? '' : 's') + '</span>' + (t ? '<span>In place: ' + LEVEL_NAME(ui.level) + '</span>' : '')) +
+    '<span>' + under + '</span><span>Map format v61 (proposed, mock)</span>';
+}
+function refresh() {
+  const app = document.getElementById('app'); app.classList.toggle('designer', ui.mode === 'designer');
+  document.getElementById('title').textContent = ui.mode === 'designer' ? '' : 'Hillside Test';
+  document.getElementById('dname').textContent = ui.mode === 'designer' ? D.def.name + (D.dirty ? ' • unsaved' : '') : '';
+  document.getElementById('dBack').hidden = ui.mode !== 'designer'; document.getElementById('dSave').hidden = ui.mode !== 'designer';
+  document.getElementById('playBtn').hidden = ui.mode === 'designer';
+  renderPalette(); renderToolbar(); renderLevels(); renderInspector(); updateStatus();
+  document.getElementById('undo').disabled = !undoStack.length; document.getElementById('redo').disabled = !redoStack.length; draw();
+}
+
+// top bar, view menu, keys
+document.querySelectorAll('[data-mock]').forEach(b => b.addEventListener('click', () => toast('Not part of this mock.')));
+document.getElementById('undo').onclick = undo; document.getElementById('redo').onclick = redo;
+document.getElementById('dBack').onclick = backToMap; document.getElementById('dSave').onclick = askSave;
+document.getElementById('viewBtn').onclick = ev => { ev.stopPropagation(); const p = document.getElementById('viewPop'); p.hidden = !p.hidden; };
+document.addEventListener('click', ev => { const p = document.getElementById('viewPop'); if (!p.hidden && !p.contains(ev.target) && ev.target.id !== 'viewBtn') p.hidden = true; });
+document.getElementById('seeThrough').onchange = toggleSee;
+document.querySelectorAll('input[name=theme]').forEach(r => r.onchange = () => { if (r.value === 'auto') document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme', r.value); try { localStorage.setItem('mm15.theme', r.value); } catch (e) {} refresh(); });
+try { const t = localStorage.getItem('mm15.theme'); if (t && t !== 'auto') { document.documentElement.setAttribute('data-theme', t); document.querySelector('input[name=theme][value=' + t + ']').checked = true; } } catch (e) {}
+document.getElementById('tryFold').onclick = () => { const t = document.getElementById('try'); t.classList.toggle('fold'); document.getElementById('tryFold').textContent = t.classList.contains('fold') ? 'open' : 'fold'; };
+document.getElementById('zin').onclick = () => { ui.zoom = Math.min(3, ui.zoom * 1.2); resize(); };
+document.getElementById('zout').onclick = () => { ui.zoom = Math.max(.5, ui.zoom / 1.2); resize(); };
+document.getElementById('zhome').onclick = () => { homeView(); resize(); };
+function homeView() { const phone = innerWidth <= 760; ui.zoom = ui.mode === 'designer' ? (phone ? 2.2 : 1.75) : (phone ? 1.6 : 1.1); ui.panX = 0; ui.panY = ui.mode === 'designer' ? 70 : 10; ui.focus = ui.mode === 'designer' ? [8, 7.5] : [8, 8]; }
+homeView();
+document.addEventListener('keydown', ev => {
+  if (ev.target.tagName === 'INPUT' || ev.target.tagName === 'SELECT') return;
+  if (!document.getElementById('modal').hidden) { if (ev.key === 'Escape') document.getElementById('modal').hidden = true; if (ev.key === 'Enter') { const ok = document.querySelector('#modal [data-c="ok"]'); if (ok) ok.click(); } return; }
+  const k = ev.key.toLowerCase();
+  if ((ev.ctrlKey || ev.metaKey) && k === 'z') { ev.preventDefault(); undo(); return; }
+  if ((ev.ctrlKey || ev.metaKey) && k === 'y') { ev.preventDefault(); redo(); return; }
+  if ((ev.ctrlKey || ev.metaKey) && k === 's' && ui.mode === 'designer') { ev.preventDefault(); askSave(); return; }
+  if (k === 'r') { if (ui.placing) { ui.rot = (ui.rot + 1) % 4; refresh(); } else if (ui.tool === 'stair') { ui.stairDir = (ui.stairDir + 1) % 4; draw(); } else if (ui.sel && !ui.inplace) { const p = placeById(ui.sel); snapshot(); p.rot = (p.rot + 1) % 4; reseat(p); refresh(); } }
+  else if (k === 'g') toggleSee();
+  else if (k === 'x' && target()) { ui.tool = 'erase'; refresh(); }
+  else if (ev.key === 'PageUp') { ev.preventDefault(); if (target()) setLevel(ui.level + 1); }
+  else if (ev.key === 'PageDown') { ev.preventDefault(); if (target()) setLevel(ui.level - 1); }
+  else if (ev.key === 'Escape') { if (ui.inplace) { ui.inplace = null; ui.tool = 'select'; ui.level = 0; } else if (ui.placing) { ui.placing = null; ui.tool = 'select'; } else if (ui.mode === 'designer') { ui.tool = 'room'; ui.drag = null; } else ui.sel = null; refresh(); }
+  else if ((ev.key === 'Delete' || ev.key === 'Backspace') && ui.sel && ui.mode === 'map' && !ui.inplace) { const p = placeById(ui.sel); snapshot(); S.places = S.places.filter(x => x !== p); ui.sel = null; refresh(); }
+});
+new ResizeObserver(resize).observe(document.getElementById('viewwrap'));
+matchMedia('(prefers-color-scheme: light)').addEventListener('change', refresh);
+
+// the map starts with one structure already on it (a barn, one copy), so the hillside isn't empty
+(function seed() {
+  const def = newDef('Old Barn'); def.id = 'local.old_barn'; def.rev = 1; const st = def.storeys[0];
+  for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) st.bays[bayKey(i, j)] = 'r0';
+  st.edges[K(3, 4)] = 'door'; st.edges[K(0, 1)] = 'window';
+  S.defs[def.id] = def; const p = { id: 'c0', def: def.id, oi: 2, oj: 2, rot: 0, lift: 0, seat: 'snap', at: 'avg', ground: 'fit' }; reseat(p); S.places.push(p);
+})();
+renderTry(); refresh(); resize();
+window.resizeNow = resize;
+window.__mock = { get S() { return S; }, get D() { return D; }, ui, page: (u, v, h) => { const r = cv.getBoundingClientRect(); const q = proj(u, v, h || 0); return [q[0] + r.left, q[1] + r.top]; }, liftOf: id => placeById(id).lift, setLevel, refresh };
+</script>
+</body>
+</html>

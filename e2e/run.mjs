@@ -3357,8 +3357,8 @@ async function editorMyLooksChecks(browser) {
 /**
  * MapMaker phase 1, Parts (docs/MAPMAKER_BUILD_TOOL.md; shared editor/building.ts and buildTool.ts, the client's
  * editor/buildTool.ts): the Build tool (Shift+O) on the 4 m bay grid. Drag a room (3 × 2 bays), put a door and the
- * other openings on its bay edges (one on a bay corner), an inside wall, a stair to Level 1 (the storey above comes
- * with it), an opening up there and a bay erased; a Floor and a ladder room beside it (its roof None in the Building
+ * other openings on its bay edges (one on a bay corner), an inside wall, a stair to Level 1 (a small landing floor
+ * comes with it; the rest of Level 1 drawn with Room joins it), an opening up there and a bay erased; a Floor and a ladder room beside it (its roof None in the Building
  * inspector); undo and redo; Save as set piece keeps it a building; a turned copy placed from My set pieces; Test from
  * here inside the copy. Screenshots with E2E_SHOTS (`editorbuild-*`): top-down, outside and inside, both levels.
  */
@@ -3560,11 +3560,13 @@ async function editorbuildFlow(browser) {
   const insideStyles = Object.entries(b.building.storeys[0].edges ?? {}).map(([k, v]) => `${k}=${typeof v === 'string' ? v : v.style}`);
   check(insideStyles.some((s) => /=wall$/.test(s)) && insideStyles.some((s) => /=arch_round$/.test(s)), `the inside wall and its arch are stored (${insideStyles.join(' ')})`);
 
-  // ---- Stair: in the north-west bay, climbing to Level 1; the storey above comes with it.
+  // ---- Stair: in the north-west bay, climbing east to Level 1; a small landing floor comes with it (owner, 2026-12-05
+  // "Small landing", no walls or roof): its stairwell and the bay it arrives in (the north row, x 0..12, z 4..8).
   await tool('stair');
   const stairCard = await click(2, 0, 6, 'Stair: a click builds a stair');
   b = await bld(id);
-  check(b.building.storeys.length === 2 && b.building.storeys[0].stairs?.length === 1 && b.building.storeys[1].z === 1 && b.building.storeys[1].bays.length === 6 && /to Level 1/.test(stairCard), `the stair climbs to Level 1, which gets a storey over the room (${JSON.stringify({ stairCard, storeys: b.building.storeys.map((s) => [s.z, s.bays.length, s.stairs?.length ?? 0]) })})`);
+  const landing = b.building.storeys.find((s) => s.z === 1);
+  check(b.building.storeys.length === 2 && b.building.storeys[0].stairs?.length === 1 && landing?.bays.length === 3 && Object.values(landing.edges ?? {}).every((v) => v === 'open') && /to Level 1/.test(stairCard) && /A landing floor on Level 1/.test(stairCard), `the stair climbs to Level 1 and brings a landing floor there: the stairwell and the arrival bay, no walls (${JSON.stringify({ stairCard, storeys: b.building.storeys.map((s) => [s.z, s.bays, s.edges ?? {}]) })})`);
   await above();
   await settle();
   await shot('level0-above');
@@ -3581,10 +3583,17 @@ async function editorbuildFlow(browser) {
   await settle();
   await shot('level0-inside-stair');
 
-  // ---- Level 1: a sash window, one bay erased (the room below keeps its roof there), a railing over the stairwell side.
+  // ---- Level 1: the rest of it drawn with Room (the south row), joining the landing (the room's wall between);
+  // a sash window, one bay erased (the room below keeps its roof there), a railing over the stairwell side.
   await page.evaluate(() => window.__editor.setLevel(1, true));
   await above();
   await settle();
+  if (shots) await shot('landing-level1-above');
+  await tool('room');
+  const rest = await drag([2, 4, 2], [10, 4, 2], 'Room: the rest of Level 1, joining the landing');
+  b = await bld(id);
+  const joinedUp = b.building.storeys.find((s) => s.z === 1);
+  check((await doc()).setPieces.length === 1 && joinedUp.bays.length === 6 && Object.values(joinedUp.edges ?? {}).filter((v) => v === 'wall').length === 3, `a Room drawn beside the landing joins it: one building, the room's wall between (${JSON.stringify({ card: rest.card, up: joinedUp })})`);
   await tool('opening', { style: 'window_sash' });
   await click(6, 4, 0.4, 'Opening: a sash window on Level 1');
   await tool('opening', { style: 'slit' });
@@ -3608,6 +3617,106 @@ async function editorbuildFlow(browser) {
   await look([7, 8, 3], [2.5, 1, 6.5]);
   await settle();
   await shot('level1-stairwell');
+
+  // ---- Designing a floor (MapMaker 1d; shared editor/levelGuides.ts, the client's editor/levelGuides.ts): on Level 1
+  // the stair from below shows where it arrives (its stairwell outlined, its top step) over a trace of the ground
+  // floor's walls; the hover card names the stairwell; a Room drawn inside the storey walls a room in it; a prop lands
+  // on Level 1's floor (not on the roof over it); back on the ground floor, the opening the stair needs above shows.
+  {
+    await above();
+    await settle();
+    const guides = () => page.evaluate(() => {
+      const v = window.__editor.view;
+      const on = (n) => !!v.scene.getMeshByName(n)?.isEnabled();
+      return { arrive: on('lgArrive'), top: on('lgTop'), above: on('lgAbove'), traces: on('lgTraces'), links: v.guides.links.map((l) => ({ from: l.from, to: l.to, well: l.well })) };
+    });
+    const g1 = await guides();
+    check(g1.arrive && g1.top && g1.traces && !g1.above && g1.links.length === 1 && g1.links[0].to === 1, `Level 1 shows the stair from below arriving (its stairwell, its top step) over the ground floor's walls traced (${JSON.stringify(g1)})`);
+    const w = g1.links[0].well;
+    await tool('room');
+    const q = await at((w.x0 + w.x1) / 2, 4, (w.z0 + w.z1) / 2);
+    await page.mouse.move(q.x, q.y);
+    await settle();
+    const wellCard = await status();
+    check(/Stairwell: the stair from Ground arrives here/.test(wellCard), `the hover card over the stairwell says where the stair arrives (${wellCard})`);
+    const before = (await bld(id)).building.storeys.find((s) => s.z === 1);
+    const inside = await click(6, 4, 2, 'Room: a room drawn inside Level 1');
+    const after = (await bld(id)).building.storeys.find((s) => s.z === 1);
+    const walls = (st) => Object.values(st.edges ?? {}).filter((v) => v === 'wall').length;
+    check(/a room inside/.test(inside) && walls(after) > walls(before) && after.bays.length === before.bays.length && (await doc()).setPieces.length === 1, `a Room inside the storey walls a room in it, no new building (${JSON.stringify({ inside, before: before.edges, after: after.edges })})`);
+    await page.evaluate(() => window.__editor.setTool({ kind: 'prop', model: 'kit.drum.steel' }));
+    await click(6, 4, 2, 'Prop: a drum on Level 1');
+    const drum = await page.evaluate(() => window.__editor.doc.entities.filter((e) => e.kind === 'prop').at(-1)?.position);
+    check(drum && Math.abs(drum[1] - 4) < 0.01 && Math.abs(drum[0] - 6) < 0.6 && Math.abs(drum[2] - 2) < 0.6, `a prop placed on Level 1 stands on its floor, not on the roof over it (${JSON.stringify(drum)})`);
+    if (shots) {
+      await page.evaluate(() => window.__editor.setSelection({ tiles: [], entities: [] }));
+      await tool('room');
+      await shot('floors-ghost-below');
+      await look([w.x1 + 8, 13, w.z0 - 8], [(w.x0 + w.x1) / 2, 4, (w.z0 + w.z1) / 2]);
+      await settle();
+      await shot('floors-stair-arriving');
+    }
+    await page.evaluate(() => window.__editor.setLevel(0, true));
+    await above();
+    await settle();
+    const g0 = await guides();
+    check(g0.above && !g0.arrive && !g0.top, `the ground floor shows the opening the stair needs in the floor above (${JSON.stringify(g0)})`);
+    if (shots) {
+      await look([(w.x0 + w.x1) / 2, 1.7, w.z0 - 2.5], [(w.x0 + w.x1) / 2, 3.6, (w.z0 + w.z1) / 2]);
+      await settle();
+      await shot('floors-opening-from-below');
+    }
+    // (The prop and the room inside undone, for the steps below.)
+    for (let i = 0; i < 2; i++) {
+      await page.keyboard.press('Control+KeyZ');
+      await settle();
+    }
+    check(walls((await bld(id)).building.storeys.find((s) => s.z === 1)) === walls(before) && !(await doc()).entities.some((e) => e.kind === 'prop'), 'undo takes the drum and the room inside away');
+  }
+
+  // ---- Pictures only (E2E_SHOTS, `editorbuild-landing-*`; owner, 2026-12-05 "Small landing"): a big hall (6 × 4 bays)
+  // with a stair climbing east, Level 1 showing just its landing floor, then a room drawn on Level 1 over its arrival
+  // bay, taking it in. Undone after (three steps).
+  if (shots) {
+    await page.evaluate(() => window.__editor.setLevel(0, true));
+    const hallView = () => look([74, 26, 8], [52, 2, 28]);
+    await hallView();
+    await settle();
+    await tool('room');
+    await drag([42, 0, 22], [62, 0, 34], 'Room: a big hall');
+    await tool('stair');
+    await page.evaluate(() => {
+      window.__editor.build.stairDir = 'E';
+    });
+    await click(42, 0, 22, 'Stair: in the big hall, climbing east');
+    await page.evaluate(() => {
+      window.__editor.build.stairDir = undefined;
+    });
+    await shot('landing-hall');
+    await page.evaluate(() => window.__editor.setLevel(1, true));
+    await hallView();
+    await settle();
+    await shot('landing-level1');
+    await look([52, 40, 14], [52, 0, 28]);
+    await settle();
+    await shot('landing-level1-top');
+    await tool('room');
+    await hallView();
+    await settle();
+    await drag([50, 4, 22], [62, 4, 34], 'Room: Level 1 drawn over the landing\'s arrival bay, taking it in');
+    await shot('landing-joined');
+    await look([52, 40, 14], [52, 0, 28]);
+    await settle();
+    await shot('landing-joined-top');
+    await look([45, 5.7, 22], [60, 5, 22]);
+    await settle();
+    await shot('landing-joined-inside');
+    for (let i = 0; i < 3; i++) {
+      await page.keyboard.press('Control+KeyZ');
+      await settle();
+    }
+    await page.evaluate(() => window.__editor.setLevel(0, true));
+  }
 
   // ---- A Floor (no walls) and a ladder room beside the building; the ladder room's roof None.
   await page.evaluate(() => window.__editor.setLevel(0, true));
@@ -3770,6 +3879,332 @@ async function editorbuildFlow(browser) {
   await playFrom('play-outside-near', [7, 1.8, -9], -0.05, -0.08);
   await playFrom('play-outside-far', [30, 1.8, -32], -0.59, -0.02);
   await playFrom('play-level1', [6.5, 5.8, 1.5], -0.79, -0.15, 1);
+  check(errors.length === 0, `no page errors (${errors.join('; ')})`);
+  await context.close();
+}
+
+/**
+ * MapMaker step 1.5 part A, structures on a map (docs/STRUCTURE_DESIGNER.md sections 4 to 9, section 13's
+ * `editorstructure` placing and linking parts): a building drawn with the Build tool (a 3 × 2-bay ground storey and a
+ * 2 × 2-bay basement) is a structure (⛓ Linked · 1 copy); on a hillside its copy Snaps (average, lowest) and its
+ * ground Fits, Cuts or is Left (the issue and its fixes); Bake into the ground; a terrain edit re-seats it; the ground
+ * as glass on its basement's level; two more linked copies placed from My structures (one turned with R, one Snap ·
+ * lowest; Free's height card and PgUp); the copies outlined and tagged; Edit in place changes every copy (their
+ * outlines lit, easing out); a Room drawn next to a copy stays its own building. Pictures with E2E_SHOTS
+ * (`editorstructure-*`).
+ */
+async function editorstructureFlow(browser) {
+  const shots = process.env.E2E_SHOTS;
+  const context = await browser.newContext({ viewport: { width: 1400, height: 820 }, deviceScaleFactor: 1 });
+  const page = await context.newPage();
+  livePages.add(page);
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
+  const settle = () => frames(page, 3);
+  const look = (from, to) =>
+    page.evaluate(
+      ([f, t]) => {
+        const v = window.__editor.view;
+        v.camera.position.set(f[0], f[1], f[2]);
+        v.yaw = Math.atan2(t[0] - f[0], t[2] - f[2]);
+        v.pitch = Math.atan2(t[1] - f[1], Math.hypot(t[0] - f[0], t[2] - f[2]));
+        v.applyCamera();
+      },
+      [from, to],
+    );
+  // (The pointer off the view first unless `keep`: no hover outline or ghost in the picture.)
+  const shot = async (name, keep = false) => {
+    if (!shots) return;
+    if (!keep) {
+      await page.mouse.move(1300, 300);
+      await page.evaluate(() => {
+        window.__editor.hoverPoint = null;
+        window.__editor.build.update();
+      });
+    }
+    await frames(page, 4);
+    await page.screenshot({ path: `${shots}/editorstructure-${name}.png` }).catch(() => {});
+  };
+  await page.goto(`${CLIENT}/?mode=editor&test=1`);
+  await page.waitForFunction(() => window.__editor, null, { timeout: T(60000) });
+  page.once('dialog', (d) => d.accept());
+  await newMap(page, 96);
+  await page.evaluate(() => {
+    const ed = window.__editor;
+    if (ed.doc.classicStructure.tiles.length) ed.history.execute('Clear', { kind: 'removeTiles', tiles: ed.doc.classicStructure.tiles });
+  });
+  const at = (x, y, z) => page.evaluate(([x, y, z]) => window.__editor.view.project({ x, y, z }), [x, y, z]);
+  const tool = (part, extra = {}) => page.evaluate(([part, extra]) => window.__editor.setTool({ kind: 'build', part, style: 'door', stair: 'straight', ...extra }), [part, extra]);
+  const rev = () => page.evaluate(() => window.__editor.history.revision);
+  const changed = (r) => page.waitForFunction((r) => window.__editor.history.revision !== r, r, { timeout: T(5000) }).then(() => true, () => false);
+  const status = () => page.evaluate(() => document.getElementById('ed-target').textContent);
+  const copies = () =>
+    page.evaluate(() => {
+      const ed = window.__editor;
+      return (ed.doc.setPieces ?? []).map((p) => ({ id: p.id, piece: p.piece, x: p.x, y: p.y, z: p.z, lift: p.lift ?? 0, datum: p.z * 4 + (p.lift ?? 0), rotation: p.rotation, seat: p.seat ?? null, ground: p.ground ?? null }));
+    });
+  const def = (id) => page.evaluate((id) => JSON.parse(JSON.stringify(window.__editor.doc.setPieceDefs?.find((d) => d.id === id) ?? null)), id);
+  const drag = async (from, to, label) => {
+    const a = await at(...from);
+    const b = await at(...to);
+    await page.mouse.move(a.x, a.y);
+    await settle();
+    const r0 = await rev();
+    await page.mouse.down();
+    await page.mouse.move((a.x + b.x) / 2, (a.y + b.y) / 2, { steps: 4 });
+    await page.mouse.move(b.x, b.y, { steps: 4 });
+    await settle();
+    const card = await status();
+    await page.mouse.up();
+    const ok = await changed(r0);
+    await settle();
+    check(ok, `${label} (${card})`);
+  };
+  const select = async (id) => {
+    await page.evaluate((id) => window.__editor.setSelection({ tiles: [], entities: [], setPieces: [id] }), id);
+    await settle();
+  };
+  // An inspector choice, checked to change the map (one undo step).
+  const choose = async (sel, value, label) => {
+    const r0 = await rev();
+    await page.selectOption(sel, value);
+    const ok = await changed(r0);
+    await settle();
+    check(ok, label);
+  };
+  const press = async (sel, label) => {
+    const r0 = await rev();
+    await page.click(sel);
+    const ok = await changed(r0);
+    await settle();
+    check(ok, label);
+  };
+
+  // ---- A building with a basement, drawn on flat ground: a 3 × 2-bay room (x 0..12, z 0..8), and a 2 × 2-bay room
+  // on Level -1 under its west end, which joins it as its basement.
+  await page.evaluate(() => window.__editor.setLevel(0, true));
+  await look([6, 34, -10], [6, 0, 4]);
+  await settle();
+  await tool('room');
+  await drag([2, 0, 2], [10, 0, 6], 'Room: the ground storey');
+  await page.evaluate(() => window.__editor.setLevel(-1, true));
+  await drag([2, -4, 2], [6, -4, 6], 'Room on Level -1: the basement');
+  await page.evaluate(() => window.__editor.setLevel(0, true));
+  let cs = await copies();
+  const sid = cs[0]?.piece;
+  const first = cs[0]?.id;
+  let d = await def(sid);
+  check(cs.length === 1 && d?.building?.storeys.some((s) => s.z === -1 && s.bays.length === 4) && d.building.storeys.some((s) => s.z === 0 && s.bays.length === 6), `the two rooms are one building with a basement (${JSON.stringify({ cs, storeys: d?.building?.storeys })})`);
+
+  // ---- A hillside: the ground rising 1 m every 4 m eastward (0 at x = 0).
+  await page.evaluate(() => {
+    const ed = window.__editor;
+    const t = ed.doc.terrain;
+    const heights = t.heights.map((_, i) => Math.round(25 * (t.origin[0] + (i % t.cols) * t.spacing) - t.baseY * 100));
+    ed.run('Hillside', { kind: 'setTerrain', before: t, after: { ...t, heights } });
+  });
+  await settle();
+  // An existing building is a structure: its inspector says so.
+  await page.evaluate(() => window.__editor.setTool({ kind: 'select' }));
+  await select(first);
+  const linked1 = await page.evaluate(() => document.getElementById('ed-struct-linked')?.textContent ?? '');
+  check(/Linked · 1 copy/.test(linked1) && (await page.$('#ed-struct-insp-seat')) && (await page.$('#ed-struct-inplace')) && (await page.$('#ed-struct-bake')), `a drawn building's inspector shows it as a structure: ${linked1}`);
+
+  // ---- Snap: average (the mean of its ground storey's corners: 0 and 3 m, so 1.5 m), lowest (0 m); then Fit.
+  await choose('#ed-struct-insp-seat', 'lowest', 'Placing: Snap · lowest');
+  cs = await copies();
+  const low = cs[0].datum;
+  await choose('#ed-struct-insp-seat', 'average', 'Placing: Snap · average');
+  cs = await copies();
+  const avg = cs[0].datum;
+  check(Math.abs(avg - 1.5) < 0.11 && Math.abs(low) < 0.11 && cs[0].seat?.mode === 'snap', `Snap · average sits it at the mean of its corners (${avg} m), lowest at the lowest (${low} m)`);
+  await choose('#ed-struct-insp-ground', 'fit', 'Ground: Fit');
+  // The ground as shown (the expansion's: the copy's pad worked in at load), 2 m west of it and 2 m east of it.
+  const groundAt = (x, z) =>
+    page.evaluate(([x, z]) => {
+      const t = window.__editor.shownGround;
+      const fx = Math.round((x - t.origin[0]) / t.spacing);
+      const fz = Math.round((z - t.origin[1]) / t.spacing);
+      return Math.round((t.baseY + t.heights[fz * t.cols + fx] / 100) * 100) / 100;
+    }, [x, z]);
+  const sides = async () => [await groundAt(-2, 4), await groundAt(14, 4)];
+  const fitSides = await sides();
+  // (Its pictures from low on the hill's south side, nothing selected: the hill rising to the right.)
+  const slopeShot = async (name) => {
+    if (!shots) return;
+    await page.evaluate(() => window.__editor.setSelection({ tiles: [], entities: [], setPieces: [] }));
+    await look([24, 9, -20], [5, 1, 4]);
+    await shot(name);
+    await select(first);
+  };
+  await slopeShot('slope-snap-fit');
+  await choose('#ed-struct-insp-seat', 'lowest', 'Placing: Snap · lowest (for its picture)');
+  await slopeShot('slope-snap-lowest-fit');
+  await choose('#ed-struct-insp-seat', 'average', 'Placing: Snap · average again');
+  await choose('#ed-struct-insp-ground', 'cut', 'Ground: Cut');
+  const cutSides = await sides();
+  await slopeShot('slope-cut');
+  await choose('#ed-struct-insp-ground', 'none', 'Ground: Leave');
+  const leaveSides = await sides();
+  // Fit eases the hill to its ground level round it (raised on the low side, lowered on the high); Cut and Leave keep the hill outside it.
+  check(Math.abs(fitSides[0] - avg) < Math.abs(leaveSides[0] - avg) - 0.3 && Math.abs(fitSides[1] - avg) < Math.abs(leaveSides[1] - avg) - 0.3 && Math.abs(cutSides[0] - leaveSides[0]) < 0.05, `Fit eases the ground to the copy round it; Cut and Leave keep the hill outside it (west, east: Fit ${fitSides}, Cut ${cutSides}, Leave ${leaveSides}; its ground level ${avg} m)`);
+  const issue = await page.evaluate(() => document.getElementById('ed-struct-issue')?.textContent ?? '');
+  check(/ground/i.test(issue) && (await page.$('#ed-struct-fix-fit')) && (await page.$('#ed-struct-fix-cut')), `Leave on a slope shows the ground-through-floor issue with its fixes (${issue})`);
+  await slopeShot('slope-leave');
+  await press('#ed-struct-fix-fit', 'the issue\'s Fit fix');
+  cs = await copies();
+  check(cs[0].ground === 'fit' && !(await page.$('#ed-struct-issue')), `the Fit fix sets Ground: Fit and the issue goes (${cs[0].ground})`);
+
+  // ---- Bake into the ground: the pad written into the terrain, the copy set to Leave, one undo step.
+  const terrainKey = () => page.evaluate(() => window.__editor.doc.terrain.heights.join(','));
+  const t0 = await terrainKey();
+  await press('#ed-struct-bake', 'Bake into the ground');
+  cs = await copies();
+  const baked = (await terrainKey()) !== t0 && cs[0].ground === 'none' && !(await page.$('#ed-struct-issue'));
+  check(baked, `Bake writes the pad into the terrain and sets the copy to Leave, with no issue left (${cs[0].ground})`);
+  await page.keyboard.press('Control+KeyZ');
+  await settle();
+  cs = await copies();
+  check((await terrainKey()) === t0 && cs[0].ground === 'fit', `one undo takes the Bake back (${cs[0].ground})`);
+
+  // ---- Snap follows the terrain: the hillside raised 1 m, the copy re-seated 1 m up in the same step; undone.
+  const r1 = await rev();
+  await page.evaluate(() => {
+    const ed = window.__editor;
+    const t = ed.doc.terrain;
+    ed.run('Raise', { kind: 'setTerrain', before: t, after: { ...t, heights: t.heights.map((h) => h + 100) } });
+  });
+  await changed(r1);
+  cs = await copies();
+  check(Math.abs(cs[0].datum - avg - 1) < 0.06, `a terrain edit re-seats a Snap copy (${avg} → ${cs[0].datum} m)`);
+  await page.keyboard.press('Control+KeyZ');
+  await settle();
+
+  // ---- The ground as glass over the basement while its level is edited; from inside the basement.
+  await page.evaluate(() => window.__editor.setLevel(-1, true));
+  await look([-6, 14, -12], [4, -2, 4]);
+  const g = await at(4, -2.5, 4);
+  await page.mouse.move(g.x, g.y);
+  await settle();
+  const glass = await page.evaluate(() => window.__editor.view.groundGlass);
+  check(glass, 'the ground turns to glass over the basement on its level');
+  await shot('basement-seethrough', true);
+  await page.evaluate(() => window.__editor.setSelection({ tiles: [], entities: [], setPieces: [] }));
+  await look([0.8, avg - 4 + 1.7, 0.8], [7, avg - 4 + 1, 7]);
+  await shot('basement-inside');
+  await select(first);
+  await page.evaluate(() => window.__editor.setLevel(0, true));
+
+  // ---- Two more linked copies from My structures: one turned (R) Snap · average, one Snap · lowest; Free's height card.
+  await page.evaluate((sid) => window.__editor.setTool({ kind: 'setpiece', piece: sid }), sid);
+  await settle();
+  const cardText = await page.evaluate((sid) => document.querySelector(`.ed-struct-card[data-structure="${sid}"]`)?.textContent ?? '', sid);
+  check(/1 on this map/.test(cardText), `My structures lists it with its copies on this map (${cardText})`);
+  await look([6, 70, -40], [6, 0, 12]);
+  await settle();
+  const placeAt = async (x, z, label) => {
+    const q = await at(x, x * 0.25, z);
+    await page.mouse.move(q.x, q.y);
+    await settle();
+    const card = await status();
+    const r0 = await rev();
+    await page.mouse.click(q.x, q.y);
+    const ok = await changed(r0);
+    await settle();
+    check(ok, `${label} (${card})`);
+    return card;
+  };
+  await page.mouse.move(700, 400);
+  await page.keyboard.press('KeyR');
+  const card2 = await placeAt(30, 6, 'a turned copy placed (Snap · average)');
+  check(/Snap · average/.test(card2) && /Ground: Fit/.test(card2), `the placing card says how it seats and meets the ground (${card2})`);
+  await page.selectOption('#ed-struct-seat', 'lowest');
+  await page.keyboard.press('KeyR');
+  await page.keyboard.press('KeyR');
+  await page.keyboard.press('KeyR');
+  await placeAt(-22, 22, 'a copy placed Snap · lowest');
+  cs = await copies();
+  check(cs.length === 3 && cs.every((c) => c.piece === sid) && cs[1].rotation === 1 && cs[1].seat?.at === 'average' && cs[1].ground === 'fit' && cs[2].seat?.at === 'lowest', `three linked copies, one definition: the second turned (${JSON.stringify(cs.map((c) => [c.rotation, c.seat, c.ground, c.datum]))})`);
+  // Free: a height field and slider; PgUp lifts the ghost 4 m.
+  await page.selectOption('#ed-struct-seat', 'free').catch(() => {});
+  await settle();
+  const f0 = await page.evaluate(() => window.__editor.pieces.freeDatum);
+  await page.mouse.move(700, 400);
+  await page.keyboard.press('PageUp');
+  await settle();
+  const free = await page.evaluate(() => ({ datum: window.__editor.pieces.freeDatum, field: !!document.getElementById('ed-struct-height'), slider: !!document.getElementById('ed-struct-slider') }));
+  check(free.field && free.slider && Math.abs(free.datum - f0 - 4) < 1e-6, `Free has a height field and slider, and PgUp lifts it 4 m (${JSON.stringify({ f0, ...free })})`);
+  await page.selectOption('#ed-struct-seat', 'average').catch(() => {});
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => window.__editor.setTool({ kind: 'select' }));
+
+  // ---- Linked copies: selecting one outlines every copy (it solid, the others dashed) with a tag over each.
+  await select(first);
+  await frames(page, 4);
+  const outl = await page.evaluate(() => ({ tags: [...document.querySelectorAll('.ed-struct-tag')].map((t) => t.textContent), lines: !!window.__editor.view.scene.getMeshByName('structCopies'), linked: document.getElementById('ed-struct-linked')?.textContent ?? '', rows: document.querySelectorAll('#ed-struct-copies [data-copy]').length }));
+  check(outl.tags.length === 3 && outl.lines && /3 copies/.test(outl.linked) && outl.rows === 3, `selecting a copy outlines and tags all three, and lists them (${JSON.stringify(outl)})`);
+  await look([4, 62, -46], [4, 0, 10]);
+  await shot('linked-3');
+
+  // ---- Edit in place: a window on the first copy's south wall changes every copy; their outlines light and ease out.
+  await page.click('#ed-struct-inplace');
+  await settle();
+  const ip = await page.evaluate(() => ({ inPlace: window.__editor.inPlace, tool: window.__editor.tool.kind, hint: window.__editor.inPlaceHint() }));
+  check(ip.inPlace === first && ip.tool === 'build' && /in place/i.test(ip.hint), `Edit in place picks the Build tool on that copy (${JSON.stringify(ip)})`);
+  const before = JSON.stringify((await def(sid)).building);
+  const lit0 = await page.evaluate(() => window.__editor.structOutlines.litCount);
+  await tool('opening', { style: 'window' });
+  cs = await copies();
+  await look([6, 16, -16], [6, 0, 4]);
+  await settle();
+  const w = await at(6, cs[0].datum, 0.4);
+  await page.mouse.move(w.x, w.y);
+  await settle();
+  const r2 = await rev();
+  await page.mouse.click(w.x, w.y);
+  const edited = await changed(r2);
+  await frames(page, 2);
+  // (Lit once, then easing out over 1.5 s: on a slow runner it may be gone already, so the count says it lit.)
+  const lit = await page.waitForFunction((n) => window.__editor.structOutlines.litCount > n, lit0, { timeout: T(5000) }).then(() => true, () => false);
+  d = await def(sid);
+  cs = await copies();
+  check(edited && JSON.stringify(d.building) !== before && cs.length === 3 && cs.every((c) => c.piece === sid) && JSON.stringify(d.building.storeys).includes('window'), `an edit in place changes the one definition every copy shares (${JSON.stringify(d.building.storeys.find((s) => s.z === 0)?.edges)})`);
+  check(lit, 'the changed copies\' outlines light up');
+  await look([4, 62, -46], [4, 0, 10]);
+  await shot('inplace-all-copies');
+  await look([0, 6, -12], [6, cs[0].datum + 1, 0]);
+  await shot('inplace-window');
+  const faded = await page.waitForFunction(() => !window.__editor.view.scene.getMeshByName('structGlow'), null, { timeout: T(5000) }).then(() => true, () => false);
+  check(faded, 'the lit outlines ease out within a couple of seconds');
+  await page.mouse.move(1300, 300);
+  await page.keyboard.press('Escape');
+  await settle();
+  check((await page.evaluate(() => window.__editor.inPlace)) === null, 'Esc ends editing in place');
+
+  // ---- A Room drawn next to a copy stays its own building (not merged into the structure).
+  await page.evaluate(() => window.__editor.setLevel(0, true));
+  await look([6, 34, -10], [6, 0, 8]);
+  await tool('room');
+  // Right against it (its 8 m cells): not joined into it (the set piece's cells are its own); a bay further on, a building of its own.
+  {
+    const a = await at(2, 0, 10);
+    const b = await at(6, 0, 10);
+    await page.mouse.move(a.x, a.y);
+    await settle();
+    const r0 = await rev();
+    await page.mouse.down();
+    await page.mouse.move(b.x, b.y, { steps: 4 });
+    await settle();
+    const card = await status();
+    await page.mouse.up();
+    await settle();
+    check((await rev()) === r0 && !/joins/.test(card), `a Room drawn against a copy doesn't join it (${card})`);
+  }
+  await drag([2, 0, 14], [6, 0, 14], 'Room a bay on from the first copy');
+  cs = await copies();
+  const d2 = await def(sid);
+  check(cs.length === 4 && cs[3].piece !== sid && JSON.stringify(d2.building.storeys) === JSON.stringify(d.building.storeys), `a Room next to a copy is its own building; the structure keeps its bays (${JSON.stringify(cs.map((c) => c.piece))})`);
+
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
   await context.close();
 }
@@ -7399,9 +7834,13 @@ async function weaponKeysChecks(browser) {
   await page.waitForFunction((c) => window.__cs.local.held === c, other?.code, { timeout: T(4000) }).catch(() => {});
   check(!!other && pickedOut !== other.code && (await page.evaluate(() => window.__cs.local.held)) === other.code, `round the arc and let go: that rifle (${other?.name})`);
   // The owner's keys (2026-11-23): a tap of Tab shows the scoreboard and another hides it; Q and E, held, lean.
-  await page.keyboard.press('Tab');
+  // The tap's key down and up go in one task, as tapB does in the fireteams flow: Playwright sends the key-up only once
+  // the page has handled the key-down, so on a slow page (frames of 270 ms locally) its press is a 270 ms hold by the
+  // keys' own timestamps, past WHEEL_HOLD_MS: the wheel, not the board (the check's (false, true)).
+  const tapTab = () => page.evaluate(() => ['keydown', 'keyup'].forEach((type) => window.dispatchEvent(new KeyboardEvent(type, { code: 'Tab', key: 'Tab', bubbles: true }))));
+  await tapTab();
   const board = await page.waitForFunction(() => !document.getElementById('scoreboard').hidden && document.getElementById('weapon-wheel').hidden, null, { timeout: T(4000) }).then(() => true, () => false);
-  await page.keyboard.press('Tab');
+  await tapTab();
   const boardGone = await page.waitForFunction(() => document.getElementById('scoreboard').hidden, null, { timeout: T(4000) }).then(() => true, () => false);
   check(board && boardGone, `a tap of Tab shows the scoreboard, another hides it, and the wheel stays shut (${board}, ${boardGone})`);
   const leanOf = () => page.evaluate(() => window.__cs.local.state.lean ?? 0);
@@ -8758,7 +9197,7 @@ async function setpiecesFlow(browser) {
   const pond = await page.evaluate(() => {
     const v = window.__cs.view;
     v.scenario.liquids.fx.shot({ x: 0, y: 4, z: -3 }, { x: 0, y: -2, z: 3 });
-    return { quality: v.scenario.liquids.quality, shaded: v.scenario.liquids.surfaces().length, mirror: v.scenario.liquids.mirrored, fx: v.scenario.liquids.fx.active, targets: v.scene.customRenderTargets.length };
+    return { quality: v.scenario.liquids.quality, shaded: v.scenario.liquids.surfaces().length, mirror: v.scenario.liquids.mirrored, fx: v.scenario.liquids.fx.active, targets: v.scene.customRenderTargets.filter((t) => t.name !== 'skyEnvironment').length };
   });
   check(pond.quality !== 'low' || (pond.shaded === 0 && !pond.mirror && pond.targets === 0), `low graphics keep the plain water and no render target (${JSON.stringify(pond)})`);
   check(pond.fx > 0, `a shot across the pond splashes (${pond.fx} rings and drops)`);
@@ -8945,7 +9384,7 @@ async function physicsfxFlow(browser) {
   }
   if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/physicsfx-ragdoll.png` });
   // The sampling above stops once the body is down: give the blood time to land.
-  // Splats are thin instances of one disc (bloodVisuals.ts): count them.
+  // Splats are wrapped decals (splatDecals.ts): count them.
   await page.waitForFunction(() => window.__cs.view.blood.splatCount > 0, null, { timeout: T(2500) }).catch(() => {});
   const dead = await page.evaluate(() => {
     const v = window.__cs.view;
@@ -8954,6 +9393,42 @@ async function physicsfxFlow(browser) {
   });
   check(ragdolled && fell() > 0.5, `the killed bot drops as a ragdoll (${ragdolled ? 'ragdoll' : `no ragdoll: ${JSON.stringify(dead.why)}`}, head ${track.slice(0, 12).map((y) => y.toFixed(2)).join(' → ')}${track.length > 12 ? ` … ${track.at(-1).toFixed(2)}` : ''})`);
   check(dead.splats > 0, `blood splats where it fell (${dead.splats})`);
+  // A splat is wrapped over what it lands on (owner, 2026-12-05; docs/LOOK.md, "Splats"): an oil patch laid on the
+  // canyon floor 2 m from you is a decal clipped from the drawn ground, its corners on the ground (the physics ground
+  // under each, within a road's lift), not a flat disc floating over a slope or cut into it; built once, it spreads in.
+  const wrap = await page.evaluate(async () => {
+    const v = window.__cs.view;
+    const P = v.physics;
+    // 3 m ahead of you, level (in view for the picture).
+    const t = v.camera.getTarget();
+    const f = { x: t.x - v.camera.position.x, z: t.z - v.camera.position.z };
+    const fl = Math.hypot(f.x, f.z) || 1;
+    const c = { x: v.camera.position.x + (f.x / fl) * 3, y: v.camera.position.y, z: v.camera.position.z + (f.z / fl) * 3 };
+    const h = P?.raycast({ x: c.x, y: c.y + 1, z: c.z }, { x: 0, y: -1, z: 0 }, 40);
+    if (!h) return { none: true };
+    const id = v.splats.land('oil', { x: c.x, y: c.y + 1 - h.dist, z: c.z }, h.normal, 1.6, { pinned: true, wall: false });
+    const pieces = v.scene.meshes.filter((m) => m.name === 'splat_oil' && !m.isDisposed());
+    let on = 0;
+    let all = 0;
+    let verts = 0;
+    for (const m of pieces) {
+      const p = m.getVerticesData('position');
+      const w = m.getWorldMatrix().m;
+      verts += p.length / 3;
+      for (let i = 0; i < p.length; i += 3) {
+        const x = w[0] * p[i] + w[4] * p[i + 1] + w[8] * p[i + 2] + w[12];
+        const y = w[1] * p[i] + w[5] * p[i + 1] + w[9] * p[i + 2] + w[13];
+        const z = w[2] * p[i] + w[6] * p[i + 1] + w[10] * p[i + 2] + w[14];
+        const g = P.raycast({ x, y: y + 1, z }, { x: 0, y: -1, z: 0 }, 3);
+        all++;
+        if (g && Math.abs(y - (y + 1 - g.dist)) < 0.2) on++;
+      }
+    }
+    return { id, pieces: pieces.length, verts, on, all, built: v.splats.stats.built };
+  });
+  if (process.env.E2E_SHOTS && wrap.id) await page.screenshot({ path: `${process.env.E2E_SHOTS}/physicsfx-splat.png` });
+  if (wrap.id) await page.evaluate((id) => window.__cs.view.splats.release(id), wrap.id);
+  check(!!wrap.none || (wrap.id > 0 && wrap.pieces > 0 && wrap.verts > 4 && wrap.on / wrap.all > 0.9), `an oil patch is a decal wrapped over the ground it lands on (${JSON.stringify(wrap)})`);
   // A body that has come to rest (its capsules back in the pool) is a ragdoll again when a round hits it,
   // rather than staying a stiff pose that rounds pass through (owner, 3 Nov).
   // Its time is simulated time (steps at 60 a second), which on a 1-2 fps CI page takes minutes: stop it the way
@@ -9371,6 +9846,9 @@ async function physicsfxFlow(browser) {
  * 17. One flow that long can't be packed and a retry of it (the whole flow again) ran past the e2e job's 45-minute
  * limit. Now four flows of 5-7 minutes: the beams, and the tracers by build (each its own page load).
  */
+/** The seed of the blastview flow's blasts (GodotVfx.seedDraws): the same pieces in the same places every run. */
+const BLASTVIEW_SEED = 1;
+
 /**
  * Inside a blast (owner, 2026-11-27: a first-person screenshot, haze and gaps where the room's walls and floor should
  * be while the camera was inside an explosion; QUEUE "Bugs"). A room of light walls made in MapMaker; you stand in it
@@ -9459,20 +9937,25 @@ async function blastviewFlow(browser) {
   mkdirSync(dir, { recursive: true });
   const save = (name, png) => writeFileSync(`${dir}/${name}.png`, Buffer.from(png.split(',')[1], 'base64'));
   await page.evaluate(() => window.__frameClock.freeze());
+  // The blast's pieces are scattered at random (godotVfx.ts: where each smoke ball and flame card starts, its way and
+  // size), so how much of the room showed through at 0.43 s varied blast to blast: 0.18-0.42 of the picture over 24
+  // blasts here, 0.12-0.19 on the CI runs that failed (the flake, docs/FLAKES.md). Each blast is drawn from the same
+  // seeded draws (GodotVfx.seedDraws, put back after), so its pictures are the same every run.
   const results = {};
   for (const on of [true, false]) {
     await setFlashing(on);
     const ref = await grab(2);
     save(`blastview-${on ? 'on' : 'off'}-ref`, ref.png);
     // A launcher's blast at your feet, half a metre ahead: you are inside its fireball and smoke.
-    const played = await page.evaluate(() => {
+    const played = await page.evaluate((seed) => {
       const v = window.__cs.view;
       const e = v.cameraPosition();
       const before = v.vfx.count;
       const oneShots = before - v.vfx.loopCount;
+      v.vfx.seedDraws(seed);
       v.explosion({ x: e.x, y: e.y - 1.3, z: e.z - 0.5 }, 4.5, 'core.launcher');
       return { ok: v.vfx.count > before, oneShots };
-    });
+    }, BLASTVIEW_SEED);
     check(played.ok, `the launcher's explosion effect plays (Reduce flashing ${on ? 'on' : 'off'}; one-shot effects already playing: ${played.oneShots})`);
     const rows = [];
     for (const f of [1, 2, 3, 4, 6, 8, 10, 13, 16, 20, 25, 30, 40, 50]) {
@@ -9488,6 +9971,7 @@ async function blastviewFlow(browser) {
     results[on ? 'on' : 'off'] = rows;
     // (The blast over before the next.)
     await grab(90);
+    await page.evaluate(() => window.__cs.view.vfx.seedDraws(null));
   }
   console.log(`blastview ${JSON.stringify(results)}`);
   const worst = (rows) => Math.min(...rows.map((r) => r.same));
@@ -9503,6 +9987,105 @@ async function blastviewFlow(browser) {
 
 async function beamsFlow(browser) {
   await beamMuzzleChecks(browser);
+}
+
+/**
+ * One shot, one hole (owner, 2026-12-05: "Heavy Revolver sometimes leaves two bullet holes for one shot"): in a match
+ * with your inputs held back 120 ms (a real round trip's worth), the Heavy Revolver fired at a wall as fast as it
+ * cycles (its spray never settles), then a pistol and a shotgun: every round you fire leaves one hole (a shotgun one a
+ * pellet), however the match's word on it came back (game/ownRounds.ts: kept, slid, dropped for the match's own).
+ */
+async function ownholesFlow(browser) {
+  const ctx = await browser.newContext({ viewport: { width: 480, height: 270 } });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
+  await page.goto(`${CLIENT}/?offline=training_range&test=1&god=1&bots=1&sim=main`);
+  await page.waitForFunction(() => window.__cs?.local?.alive && window.__cs.phase() === 'playing' && window.__match, null, { timeout: T(120000) });
+  await holdBots(page);
+  await playWithoutMouse(page);
+  // Lag: every input reaches the match 120 ms after it was sent.
+  await page.evaluate(() => {
+    const t = window.__cs.transport;
+    const send = t.sendInputs.bind(t);
+    t.sendInputs = (inputs) => void setTimeout(() => send(inputs), 120);
+  });
+  // The nearest wall at eye height, 2 to 40 m off: face it.
+  const aim = await page.evaluate(() => {
+    const cs = window.__cs;
+    const eye = cs.local.eye;
+    let best = null;
+    for (let k = 0; k < 72; k++) {
+      const yaw = (k / 72) * Math.PI * 2;
+      const dir = { x: Math.sin(yaw), y: 0, z: Math.cos(yaw) };
+      const hit = cs.view.raycastLevel(eye, dir, 40);
+      if (hit && hit.dist > 2 && Math.abs(hit.normal.y) < 0.2 && (!best || hit.dist < best.dist)) best = { yaw, dist: hit.dist };
+    }
+    if (!best) return null;
+    // (The view's yaw as sim/math.ts viewDirection reads it.)
+    cs.input.yaw = best.yaw;
+    cs.input.pitch = 0;
+    return { dist: Math.round(best.dist * 100) / 100 };
+  });
+  check(!!aim, `a wall to shoot at near the spawn (${JSON.stringify(aim)})`);
+  if (!aim) return void (await ctx.close());
+  const fire = async (id, shots) => {
+    await page.evaluate((w) => window.__give(w), id);
+    await page.waitForFunction((w) => window.__cs.view.viewWeapon === w && window.__cs.local.raiseTicks === 0, id, { timeout: T(30000) }).catch(() => {});
+    const before = await page.evaluate(() => {
+      const fx = window.__cs.view.impacts;
+      window.__ownShots = [];
+      window.__ownPn = 0;
+      window.__matchRounds = 0;
+      window.__matchShots = 0;
+      const own = window.__cs.ownRounds;
+      if (!window.__ownTap) {
+        window.__ownTap = true;
+        const fired = own.fired.bind(own);
+        own.fired = (seq, trig, ends, now) => (window.__ownShots.push(ends.length), fired(seq, trig, ends, now));
+        const shot = own.shot.bind(own);
+        // The match's shots of yours: how many rounds it fired, and the surfaces they went through.
+        own.shot = (q, trig, stops, marks, now) => ((window.__matchShots++), (window.__ownPn += marks.length), (window.__matchRounds += stops.length), shot(q, trig, stops, marks, now));
+      }
+      return { holes: fx.holesInLevel - fx.holesRemoved, removed: fx.holesRemoved, tally: { ...own.tally } };
+    });
+    // Pull, let go once it fired, pull again the moment the gun can fire (fanning: the spray never settles). Ready on
+    // both sides: the page's prediction and the match (120 ms behind) have each seen the trigger up (a semi-automatic's
+    // latch; a short-cooldown pistol was ready again before a slow runner's tick carried the let-go, and its next
+    // pull was the same pull) and the gun ready.
+    for (let i = 0; i < shots; i++) {
+      await page.waitForFunction(() => {
+        const l = window.__cs.local;
+        const c = window.__match.slots[window.__cs.slot];
+        return l.fireCooldown === 0 && l.reloadTicks === 0 && !l.semiLatch && (!c || (c.fireCooldown === 0 && c.reloadTicks === 0 && !c.semiLatch));
+      }, null, { timeout: T(15000) }).catch(() => {});
+      const had = await page.evaluate(() => ((window.__autoInput = { forward: 0, right: 0, buttons: 2 }), window.__ownShots.length));
+      await page.waitForFunction((n) => window.__ownShots.length > n, had, { timeout: T(5000) }).catch(() => {});
+      await page.evaluate(() => (window.__autoInput = { forward: 0, right: 0, buttons: 0 }));
+      // The match's word on that pull before the next (a pump the match still works on would take the next pull).
+      await page.waitForFunction((n) => window.__matchShots > n, i, { timeout: T(3000) }).catch(() => {});
+    }
+    // Every shot's word back from the match, and every round landed (its hole made, or dropped for the match's).
+    await page.waitForFunction((b) => {
+      const fx = window.__cs.view.impacts;
+      return window.__cs.ownRounds.waitingAt(performance.now()) === 0 && fx.holesInLevel - fx.holesRemoved - b.holes === window.__matchRounds;
+    }, before, { timeout: T(15000) }).catch(() => {});
+    return page.evaluate((b) => {
+      const fx = window.__cs.view.impacts;
+      const own = window.__cs.ownRounds;
+      const t = own.tally;
+      own.waitingAt(performance.now());
+      return { shots: window.__ownShots.length, rounds: window.__ownShots.reduce((a, n) => a + n, 0), fired: window.__matchRounds, holes: fx.holesInLevel - fx.holesRemoved - b.holes, removed: fx.holesRemoved - b.removed, marks: window.__ownPn, kept: t.kept - b.tally.kept, slid: t.slid - b.tally.slid, dropped: t.dropped - b.tally.dropped, drawn: t.drawn - b.tally.drawn, waiting: own.waiting };
+    }, before);
+  };
+  const revolver = await fire('core.revolver', 6);
+  check(revolver.fired >= 4 && revolver.holes === revolver.fired && revolver.waiting === 0, `the Heavy Revolver at a wall ${aim.dist} m off, 120 ms behind: one hole a shot the match fired (${JSON.stringify(revolver)})`);
+  const pistol = await fire('core.pistol', 6);
+  check(pistol.fired >= 4 && pistol.holes === pistol.fired && pistol.waiting === 0, `a pistol the same: one hole a shot (${JSON.stringify(pistol)})`);
+  const shotgun = await fire('core.shotgun', 3);
+  check(shotgun.fired >= 20 && shotgun.holes <= shotgun.fired && shotgun.holes >= shotgun.fired * 0.8 && shotgun.waiting === 0, `a shotgun: one hole a pellet at most (${JSON.stringify(shotgun)})`);
+  check(errors.length === 0, `no page errors (${errors.join('; ')})`);
+  await ctx.close();
 }
 
 async function tracersFlow(browser) {
@@ -9861,9 +10444,14 @@ async function glassChecks(browser) {
   check(drawn.panes >= 5 && drawn.meshes <= 3, `the range's glass is instanced (${drawn.panes} panes in ${drawn.meshes} meshes)`);
   const tank = await page.evaluate(() => {
     const l = window.__cs.view.scenario.liquids;
-    return { quality: l.quality, water: l.surfaces().filter((m) => m.material.name.startsWith('liquid_water')).length, mirror: l.mirrored, targets: window.__cs.view.scene.customRenderTargets.length };
+    // The sky reflections' cube (game/skyEnvironment.ts, Medium and High) is not counted: it is drawn once, then only
+    // when the sky changes (refresh rate 0, Babylon's "render once"), never every frame. The count is about the
+    // water's mirror, a render target drawn every frame; `skyOnce` holds the cube to its rate.
+    const all = window.__cs.view.scene.customRenderTargets;
+    const sky = all.filter((t) => t.name === 'skyEnvironment');
+    return { quality: l.quality, water: l.surfaces().filter((m) => m.material.name.startsWith('liquid_water')).length, mirror: l.mirrored, targets: all.length - sky.length, skyOnce: sky.every((t) => t.refreshRate === 0) };
   });
-  check(tank.quality === 'medium' && tank.water === 1 && !tank.mirror && tank.targets === 0, `on medium the tank's water has the water shader and no render target (${JSON.stringify(tank)})`);
+  check(tank.quality === 'medium' && tank.water === 1 && !tank.mirror && tank.targets === 0 && tank.skyOnce, `on medium the tank's water has the water shader and no per-frame render target (${JSON.stringify(tank)})`);
   // Stand 4 m in front of a panel (x 15, z of panel i) and fire `n` times at it (or until `done` holds).
   const fireAt = async (z, n, done = () => false) => {
     await page.evaluate((z) => {
@@ -10220,6 +10808,25 @@ async function friendlyFireChecks(browser) {
       mate.invulnerable = false;
       mate.shieldUntil = 0;
       globalThis.__ffMate = mate;
+      // Nobody else on the line of fire: bots held a moment after the start stand where they were walking out of the
+      // spawn, a teammate of yours sometimes just in front of you, and with friendly fire on it took the three rounds
+      // meant for the teammate placed behind it (hurt 0; docs/FLAKES.md, "Root-caused"). Anyone within 1.5 m of the
+      // line from you to 1.5 m past them is moved 3 m aside (the teamKillCheck after does the same).
+      globalThis.__ffClearLine = (m, me) => {
+        const fx = Math.sin(me.yaw), fz = Math.cos(me.yaw);
+        const moved = [];
+        for (const o of m.actors()) {
+          if (o === me || o === globalThis.__ffMate || !o.alive) continue;
+          const dx = o.move.pos.x - me.move.pos.x, dz = o.move.pos.z - me.move.pos.z;
+          const along = dx * fx + dz * fz, side = dx * fz - dz * fx;
+          if (along < -1 || along > 5.5 || Math.abs(side) > 1.5) continue;
+          const s = side >= 0 ? 3 : -3;
+          o.move = { ...o.move, pos: { x: o.move.pos.x + fz * s, y: o.move.pos.y, z: o.move.pos.z - fx * s }, velY: 0, vx: 0, vz: 0 };
+          moved.push(o.slot);
+        }
+        return moved;
+      };
+      const cleared = globalThis.__ffClearLine(m, me);
       // Who took how much health off the teammate: your rounds, and anything else (that should be nothing).
       const hits = (globalThis.__ffHits = []);
       if (!m.__ffLogged) {
@@ -10237,8 +10844,11 @@ async function friendlyFireChecks(browser) {
       const clear = m.physics.lineOfSight(eye, chest);
       me.pitch = Math.atan2(chest.y - eye.y, 4);
       const gun = [...me.weapons.values()].map((w) => w.def).find((d) => d.kind === 'hitscan' && d.damage > 0);
+      const ev0 = m.pendingEvents.length;
       for (let i = 0; i < 3; i++) m.fireNow(me, { ...gun, alt: undefined }, 0);
-      return { rule: m.rules.friendlyFire ?? 'off', mate: true, gun: gun?.id, clear, tick: m.tick };
+      // Who each round struck (the shot events), to tell a miss from a round someone else took.
+      const struck = m.pendingEvents.slice(ev0).filter((e) => e.e === 'shot').flatMap((e) => e.hit);
+      return { rule: m.rules.friendlyFire ?? 'off', mate: true, gun: gun?.id, clear, tick: m.tick, slot: mate.slot, cleared, struck };
     });
     // Ballistic rounds fly a tick or two: a third of a second of match time is plenty.
     await simWait(page, (m, me, t) => m.tick > t + 20, shot.tick, T(10000));
@@ -10293,6 +10903,7 @@ async function teamKillCheck(page) {
     if (!mate?.alive) return null;
     const at = { x: me.move.pos.x + Math.sin(me.yaw) * 4, y: me.move.pos.y, z: me.move.pos.z + Math.cos(me.yaw) * 4 };
     mate.move = { ...mate.move, pos: at, velY: 0, vx: 0, vz: 0, grounded: true };
+    globalThis.__ffClearLine?.(m, me);
     mate.health = 1;
     mate.armor = 0;
     mate.invulnerable = false;
@@ -12323,6 +12934,12 @@ async function vehiclesFlow(browser) {
   check(rigid.rigid && rigid.predicted && rigid.off !== null && rigid.off < rigid.ahead && rigid.worst < 1.5, `the buggy drives as a rigid body and your own is predicted, with the host's (${JSON.stringify(rigid)})`);
   // Dropped from 8 m leaning half a radian: it falls, lands (on its wheels, or tips and rights itself) and ends up
   // on four wheels; the drawn body leans with the sim's roll (the snapshot's ms) on the way. Logged every tick.
+  // You step out first (and back in after): your own buggy is drawn where your prediction has it, which runs ahead of
+  // the match by the inputs it hasn't taken yet. On a loaded runner the page's own match falls behind your inputs (its
+  // timer wakes once a slow frame, MAX_CATCH_UP_TICKS a wake), so the prediction first heard of the lift with most of
+  // the fall already replayed: it was drawn in the air for one frame or none, landed and level (drawn roll 0.03 on CI,
+  // runs 47445059409, 47012035752; logged locally: the prediction at 5.5 m, 2.7 m, then on the ground within two
+  // frames, while the match had it at 7 m). Empty, the buggy is drawn from the snapshots: the match's own fall.
   // The throttle is let go first, and the drop waits until the match has driven the buggy on a released input: air
   // control works on what changed since take-off (wheelPhysics.ts `airIn`), so a throttle input of the drive above
   // still on its way when it left the ground made the fall "let go of W in the air", a 12 rad/s² nose-up for the whole
@@ -12333,10 +12950,14 @@ async function vehiclesFlow(browser) {
     const m = me.mount ? window.__match.mounts[me.mount.index] : null;
     return !!m && m.drive.forward === 0 && m.drive.right === 0 && !m.driveQueue?.length;
   }, null, { timeout: T(20000) }).catch(() => {});
-  await page.evaluate(() => {
+  const dropIdx = await page.evaluate(() => {
     const match = window.__match;
     const me = match.slots[window.__cs.slot];
-    const m = match.mounts[me.mount.index];
+    const at = me.mount.index;
+    const m = match.mounts[at];
+    match.leaveMount(me, true);
+    // (Out of its way: 6 m to the side of where it comes down.)
+    me.move = { ...me.move, pos: { x: m.home.pos.x + Math.cos(m.home.yaw) * 6, y: m.home.pos.y + 0.3, z: m.home.pos.z - Math.sin(m.home.yaw) * 6 }, velY: 0, grounded: false };
     m.pos = { x: m.home.pos.x, y: m.home.pos.y + 8, z: m.home.pos.z };
     m.yaw = m.home.yaw;
     m.speed = 0;
@@ -12357,21 +12978,31 @@ async function vehiclesFlow(browser) {
       log.roll = Math.max(log.roll, Math.abs(m.susp.r));
       return out;
     };
+    return at;
   });
   const landed = await page
-    .waitForFunction(() => {
-      const me = window.__match.slots[window.__cs.slot];
-      const m = me.mount ? window.__match.mounts[me.mount.index] : null;
+    .waitForFunction((idx) => {
+      const m = window.__match.mounts[idx];
       if (!m?.rigid) return null;
       const log = window.__dropLog;
       const node = window.__cs.view.scene.transformNodes.find((n) => n.name === `mount_${m.index}`);
       if (node) log.drawnRoll = Math.max(log.drawnRoll, Math.abs(node.rotation.z));
       const up = 1 - 2 * (m.rigid.q.x * m.rigid.q.x + m.rigid.q.z * m.rigid.q.z);
       return log.air > 20 && !m.airborne && m.rigid.contact === 4 && up > 0.95 && Math.abs(m.pos.y - m.home.pos.y) < 0.3 ? { ...log, up: +up.toFixed(3) } : null;
-    }, null, { timeout: T(20000), polling: 'raf' })
+    }, dropIdx, { timeout: T(20000), polling: 'raf' })
     .then((h) => h.jsonValue(), () => page.evaluate(() => window.__dropLog));
   await page.evaluate(() => (window.__match.step = window.__dropStep));
   check(landed?.up > 0.95 && landed.air > 20 && landed.roll > 0.3 && landed.drawnRoll > 0.04, `dropped from 8 m leaning, it falls, lands and ends up on its wheels, drawn leaning as it fell (${JSON.stringify(landed)})`);
+  // Back in its driver's seat, your prediction of it running again.
+  await page.evaluate((idx) => {
+    const match = window.__match;
+    const me = match.slots[window.__cs.slot];
+    const m = match.mounts[idx];
+    me.move = { ...me.move, pos: { x: m.pos.x, y: m.pos.y + 0.3, z: m.pos.z }, velY: 0, grounded: true };
+    match.enterMount(me);
+  }, dropIdx);
+  const back = await page.waitForFunction((at) => window.__match.slots[window.__cs.slot].mount?.index === at && window.__match.slots[window.__cs.slot].mount.seat === 0 && window.__cs.local?.vehicle?.mount === window.__match.mounts[at].index, dropIdx, { timeout: T(15000) }).then(() => true, () => false);
+  check(back, 'back in the driver\'s seat after the drop, your own buggy predicted again');
   // On its roof it stays there (owner, 2026-11-15: "2b"): the prompt offers Space to flip back, and jump does.
   await page.evaluate(() => {
     const match = window.__match;
@@ -14551,8 +15182,8 @@ const flashingFlow = (part) => async (browser) => {
 const FLASHING_PARTS = {
   flashing: { night: ['arc', 'fence', 'blast', 'cookoff', 'pairtp'] },
   flashing2: { night: ['muzzle', 'pair', 'jackpot', 'fight', 'rankup', 'glint'] },
-  flashing3: { night: ['rain', 'snow', 'loot', 'fixtures', 'status', 'bolts'] },
-  flashing4: { night: ['blood', 'alarm'], day: ['lowhealth', 'scope', 'frozen', 'shelffade', 'clouds'] },
+  flashing3: { night: ['rain', 'snow', 'loot', 'fixtures', 'status', 'bolts', 'barrels', 'oilfire'] },
+  flashing4: { night: ['blood', 'alarm'], day: ['lowhealth', 'scope', 'frozen', 'shelffade', 'eyeout', 'clouds'] },
   flashing5: { day: ['shelves', 'tunnel', 'lootlight', 'hitkick', 'powerups', 'inside', 'dusk'] },
 };
 
@@ -14628,9 +15259,26 @@ const FLASHING_DAY = {
      * from 50 m to 19, 12 and 6 m of the row and out again, the view at each spot on the way
      * in and on the way out must be the same picture (nothing visible changes in the near range; the day cycle held,
      * the gun in your hands left out); they are saved (prop-fade-stills-<on|off>.png: the way in above, out below).
+     *
+     * You walk on the ground (`floor`: the new map's ground is 0.15 m under y = 0, measured below). Held at y = 0 you
+     * hung over it, fell a tick or two between the pins, and each snapshot set you back up a few centimetres; since small
+     * corrections are drawn eased (game/prediction.ts SMOOTH_MIN_M) the camera then sat 0-18 cm low by an amount that
+     * hung on the phase of the match's ticks against the frames (set in real time before the page's clock stops), so
+     * the view on the way in and out was taken from different heights (docs/FLAKES.md, "shelffade"). Each still's
+     * camera is read too: the pairs must be taken from the same place, on the ground, with no correction being eased.
      */
     function shelfFade() {
       const zAt = (f) => 16 - 28 * (f < 30 ? f / 29 : (59 - f) / 29);
+      /** The ground's height under the walk (set in `before`; the same all along it, or the check says so). */
+      let floor = 0;
+      let floorSpread = 0;
+      /** Where the camera is, whether you stand on the ground, and what is left of an eased correction (m). */
+      const camAt = () =>
+        page.evaluate(() => {
+          const e = window.__cs.view.cameraPosition();
+          const l = window.__cs.local;
+          return { eye: [e.x, e.y, e.z].map((x) => +x.toFixed(4)), grounded: !!l.state.grounded, eased: +l.drawnOffset().toFixed(4) };
+        });
       const read = () =>
         page.evaluate(() => {
           const v = window.__cs.view;
@@ -14654,7 +15302,7 @@ const FLASHING_DAY = {
       for (let f = 0; f < 60; f++) {
         walk[f] = async () => {
           await read();
-          await stage({ me: [-25, 0, zAt(f)], bots: [] });
+          await stage({ me: [-25, floor, zAt(f)], bots: [] });
         };
       }
       let runs = 0;
@@ -14685,13 +15333,15 @@ const FLASHING_DAY = {
               }
             }
           }
-          return [Math.max(0, Math.floor(x0)), Math.max(0, Math.floor(y0)), Math.min(w, Math.ceil(x1)), Math.min(h, Math.ceil(y1))];
+          // (Rounded in: only pixels wholly on the shelves. Rounded out, the top row was the trees behind them, whose
+          // own levels of detail differ walking in and out.)
+          return [Math.max(0, Math.ceil(x0)), Math.max(0, Math.ceil(y0)), Math.min(w, Math.floor(x1)), Math.min(h, Math.floor(y1))];
         });
       /** Walk (2 m a frame, so it is a walk and not a jump: game/propBatches.ts JUMP) from z `a` to `b`. */
       const go = async (a, b) => {
         const n = Math.ceil(Math.abs(b - a) / 2);
         for (let i = 1; i <= n; i++) {
-          await stage({ me: [-25, 0, a + ((b - a) * i) / n], bots: [] });
+          await stage({ me: [-25, floor, a + ((b - a) * i) / n], bots: [] });
           await step(1);
         }
       };
@@ -14701,6 +15351,8 @@ const FLASHING_DAY = {
         const into = [];
         const out = [];
         const rects = [];
+        const camsIn = [];
+        const camsOut = [];
         // (Where you stand: `go` walks from it.)
         let z = 16;
         const to = async (b) => {
@@ -14713,6 +15365,7 @@ const FLASHING_DAY = {
           await to(s);
           thrown.push(...(await step(12)));
           rects.push(await shelfRect());
+          camsIn.push(await camAt());
           const g = await grabStill(page, frameMs);
           thrown.push(...g.thrown);
           into.push(g.still);
@@ -14721,6 +15374,7 @@ const FLASHING_DAY = {
         for (const s of [...spots].reverse()) {
           await to(s);
           thrown.push(...(await step(12)));
+          camsOut.unshift(await camAt());
           const g = await grabStill(page, frameMs);
           thrown.push(...g.thrown);
           out.unshift(g.still);
@@ -14753,7 +15407,7 @@ const FLASHING_DAY = {
           });
           const frames = [];
           for (let f = 0; f < 30; f++) {
-            await stage({ me: [-25, 0, (z = (8 * (f + 1)) / 30)], bots: [] });
+            await stage({ me: [-25, floor, (z = (8 * (f + 1)) / 30)], bots: [] });
             const g = await grabStill(page, frameMs);
             if (g.still && f % 2 === 0) frames.push(g.still);
           }
@@ -14777,7 +15431,10 @@ const FLASHING_DAY = {
           });
           writeFileSync(`${ARTIFACTS}/prop-fade-walk-${process.env.E2E_FLASH_QUERY?.includes('propfade') ? 'swap' : 'fade'}.png`, PNG.sync.write(png));
         }
-        return { diffs, rects, thrown: thrown.length };
+        // Each pair taken from the same place (within a millimetre), standing on the ground, nothing being eased.
+        const cams = [...camsIn, ...camsOut];
+        const placed = cams.every((c) => c.grounded && c.eased === 0) && camsIn.every((c, i) => c.eye.every((x, k) => Math.abs(x - camsOut[i].eye[k]) <= 0.001));
+        return { diffs, rects, thrown: thrown.length, placed, ...(placed ? {} : { camsIn, camsOut }) };
       };
       return {
         name: 'shelffade',
@@ -14786,29 +15443,45 @@ const FLASHING_DAY = {
         me: [-25, 0, 16],
         look: { yaw: 0, pitch: -0.05 },
         bots: [],
-        before: () =>
-          page.evaluate(() => {
+        before: async () => {
+          // The ground under the walk (z -12 to 34; the shelves stand at 38), from the prediction's own physics.
+          const g = await page.evaluate(() => {
+            const hs = [];
+            for (let z = -12; z <= 34; z += 2) {
+              const hit = window.__cs.local.physics.raycastHit({ x: -25, y: 3, z }, { x: 0, y: -1, z: 0 }, 10);
+              if (hit) hs.push(3 - hit.dist);
+            }
+            return hs.length ? { top: Math.max(...hs), spread: Math.max(...hs) - Math.min(...hs) } : null;
+          });
+          floor = g ? +g.top.toFixed(4) : 0;
+          floorSpread = g ? +g.spread.toFixed(4) : Infinity;
+          await page.evaluate(() => {
             window.__fadeLog = undefined;
             // The day cycle held still (a sun step between two stills would change their shadows).
             const dc = window.__cs.view.dayCycle;
             if (dc && !window.__dcHeld) [window.__dcHeld, dc.update] = [dc.update, () => {}];
-          }),
+          });
+        },
         at: walk,
         seen: async () => {
           runs++;
+          // The eye held for the stills (eyeAdaptation.ts: the way in and out could see the sky differently); `after` lets go.
+          await page.evaluate(() => window.__cs.view.eye && (window.__cs.view.eye.enabled = false));
           await read();
           const log = await page.evaluate(() => {
             const l = window.__fadeLog;
             return { seen: l.seen, near: l.near, ...(l.near ? { what: l.what } : {}), fading: l.fading, fades: (window.__cs.view.propBatches?.stats().fades ?? 0) - l.fades0, far: +l.far.toFixed(1) };
           });
-          return { ...log, stills: await stills() };
+          return { ...log, floor, floorSpread, stills: await stills() };
         },
-        // Fades both ways for the ten shelves (some 20), none near; the stills the same (under 0.2 % of the picture).
-        sees: (_on, s) => s.seen >= 300 && s.near === 0 && s.fading > 0 && s.fades >= 10 && s.stills.diffs.length === 3 && s.stills.diffs.every((d) => d < 0.002) && s.stills.thrown === 0,
+        // On flat ground; fades both ways for the ten shelves (some 20), none near; the stills taken from the same
+        // places, standing, and the same (under 0.2 % of the picture).
+        sees: (_on, s) => s.floorSpread <= 0.01 && s.stills.placed && s.seen >= 300 && s.near === 0 && s.fading > 0 && s.fades >= 10 && s.stills.diffs.length === 3 && s.stills.diffs.every((d) => d < 0.002) && s.stills.thrown === 0,
         after: () =>
           page.evaluate(() => {
             const dc = window.__cs.view.dayCycle;
             if (dc && window.__dcHeld) [dc.update, window.__dcHeld] = [window.__dcHeld, undefined];
+            if (window.__cs.view.eye) window.__cs.view.eye.enabled = true;
           }),
       };
     }
@@ -14845,6 +15518,45 @@ const FLASHING_DAY = {
         seen: () => page.evaluate(() => ({ z: +window.__cs.local.state.pos.z.toFixed(1), y: +window.__cs.local.state.pos.y.toFixed(1) })),
         // Back inside at the end, on the tunnel's floor.
         sees: (_on, s) => s.z > -14.5 && s.z < -12.5 && Math.abs(s.y) < 0.3,
+      },
+      // Eye adaptation (game/eyeAdaptation.ts): stepping out of a dark room into daylight. Three seconds deep in the
+      // tunnel looking into it (the eye opens up to the room), then at the recording's start a turn to the portal and a
+      // sprint out past its headwall (z -16) into the sun (8 m/s), standing in the daylight at the end. With the setting
+      // off the daylight is bright for a moment, then settles; on, never brighter than normal once out. "Out" is where
+      // the camera is, read with the lift it drew (the eye casts its rays from the camera): the camera trails the place
+      // the walk sets by some 0.75 m (a frame for your prediction to take it, then the camera's own easing), a frame more
+      // when the match's update reaches the page late, and the walk's place 3 m past the portal mouth was only a frame
+      // past the eye's last ray from under the roof: on CI the first "out" frame drew 1.028 (docs/FLAKES.md, "eyeout").
+      {
+        name: 'eyeout',
+        label: 'stepping out of a dark tunnel into daylight, adapted to the dark (eye adaptation)',
+        weapon: 'core.arc_caster',
+        me: [24, 0, -6],
+        look: { yaw: 0, pitch: 0 },
+        bots: [],
+        before: async () => {
+          await page.evaluate(() => {
+            Object.assign(window.__cs.input, { yaw: 0, pitch: 0 });
+            window.__eyeOut = { inside: 0, out: [] };
+          });
+          await stage({ me: [24, 0, -6], bots: [] });
+          await step(90);
+          await page.evaluate(() => (window.__eyeOut.inside = window.__cs.view.eye?.lift ?? 0));
+        },
+        at: Object.fromEntries(
+          Array.from({ length: 60 }, (_, f) => [
+            f,
+            async () => {
+              if (f === 0) await page.evaluate(() => Object.assign(window.__cs.input, { yaw: Math.PI, pitch: 0 }));
+              await stage({ me: [24, 0, -6 - Math.min(15, (8 * f) / 30)], bots: [] });
+              // The frame just drawn: its camera out past the headwall, the lift it drew there.
+              await page.evaluate(() => window.__cs.view.cameraPosition().z < -16 && window.__eyeOut.out.push(window.__cs.view.eye?.lift ?? 0));
+            },
+          ]),
+        ),
+        seen: () => page.evaluate(() => ({ inside: +window.__eyeOut.inside.toFixed(3), outMax: +Math.max(0, ...window.__eyeOut.out).toFixed(3), outLast: +(window.__eyeOut.out.at(-1) ?? 0).toFixed(3), outFrames: window.__eyeOut.out.length })),
+        // Adapted to the room; off: bright for a moment out in the sun; on: never above normal there.
+        sees: (on, s) => s.inside > 1.08 && s.outFrames > 15 && (on ? s.outMax <= 1.02 : s.outMax > 1.08),
       },
       // Pickups' floor glows on white tiles by day, as High graphics draws them, dropped as the recording starts (so it
       // holds them coming up, as the night `loot` moment does). Then the rings must read: each ring's WCAG contrast
@@ -15178,6 +15890,8 @@ async function flashingScene(browser, scene, names) {
       { id: 'gate_a', kind: 'portal', position: [32.6, 0, 5.2], yaw: Math.PI, size: [2.4, 3.2], pair: 'flick', startEnabled: true, color: '#3aa8ff' },
       { id: 'gate_b', kind: 'portal', position: [32.6, 0, 14], yaw: 0, size: [2.4, 3.2], pair: 'flick', startEnabled: true, color: '#3aa8ff' },
       { id: 'lift_pad', kind: 'pad', position: [29.4, 0, 4.4], yaw: 0, power: 14, push: 6 },
+      // Three physics barrels out in the dark (the `barrels` moment: one thrown, it bursts where it lands and sets off the others).
+      ...[['barrel', -12, 11], ['barrel', -10.4, 12.2], ['gas', -13.4, 12.4]].map(([model, x, z], i) => ({ id: `flick_barrel_${i}`, kind: 'destructible', model, position: [x, 0, z], yaw: 0, health: null, explosiveOnly: false })),
       ...[['weapon_rifle', -25.3, -24], ['health_small', -24.4, -24.7], ['armor_small', -23.5, -24], ['ammo', -24.4, -23.2], ['weapon_shotgun', -26.2, -23], ['health_large', -22.6, -23]].map(([item, x, z], i) => ({ id: `glow_pickup_${i}`, kind: 'pickup', item: `core.${item}`, position: [x, 0, z], respawnSeconds: null })),
     ];
     const before = ed.doc.backdrop ?? null;
@@ -15186,7 +15900,7 @@ async function flashingScene(browser, scene, names) {
     return { ok, entities: ed.doc.entities.length, sky: ed.doc.backdrop?.sky };
   });
   if (scene) check(scene.made(made), `MapMaker makes ${scene.what} (${JSON.stringify(made)})`);
-  else check(made.ok && made.sky === 'night', `MapMaker makes the check's night scene: two dark rooms (one with a red alarm light blinking 4 times a second), an Arc Turret, an electric fence, six pickups, a pair of portals and a jump pad (${JSON.stringify(made)})`);
+  else check(made.ok && made.sky === 'night', `MapMaker makes the check's night scene: two dark rooms (one with a red alarm light blinking 4 times a second), an Arc Turret, an electric fence, six pickups, a pair of portals, a jump pad and three physics barrels (${JSON.stringify(made)})`);
   await page.keyboard.press('F5');
   const playing = await page.waitForFunction(() => window.__cs?.local && window.__testStartMs, null, { timeout: T(60000) }).then(() => true, () => false);
   check(playing, 'the scene plays (MapMaker TEST)');
@@ -15318,6 +16032,56 @@ async function flashingScene(browser, scene, names) {
       look: aim([0, 0, 8], [0, 0.5, 13]),
       bots: [],
       at: { 6: () => blast([-1.2, 0.3, 11.5]), 14: () => blast([1, 0.3, 12.5]), 22: () => blast([0, 0.3, 11]), 30: () => blast([-0.4, 0.3, 13]) },
+    },
+    {
+      // Physics barrels (sim/barrels.ts): one thrown up 5 m in front of you lands, its fuse burns half a second, and it
+      // bursts and sets off the barrel and gas cylinder beside it (three explosions in a few frames).
+      name: 'barrels',
+      label: 'a physics barrel thrown 5 m in front of the camera, bursting where it lands and setting off the two beside it',
+      weapon: 'core.arc_caster',
+      me: [-12, 0, 6],
+      look: aim([-12, 0, 6], [-12, 0.6, 11.5]),
+      bots: [],
+      before: () => sim(page, (m) => m.scenario.resetBarrels()),
+      at: {
+        4: () =>
+          sim(page, (m) => {
+            const b = m.scenario.barrels.list.find((x) => m.scenario.map.entities[x.i].id === 'flick_barrel_0');
+            m.scenario.barrels.push(b.i, { x: 0.3, y: 5, z: 0.6 }, null, null, true);
+          }),
+      },
+      seen: () => sim(page, (m) => m.scenario.barrels.list.filter((b) => b.alive).length),
+      // All three gone by the end of the 2 s recording.
+      sees: (_on, left) => left === 0,
+    },
+    {
+      // A burning oil patch (game/patchFire.ts; docs/LOOK.md, "Burning patches"): an oil slick 3.5 m in front of you at
+      // night lit at its edge, the fire running across it, its ember glow, flames, smoke and warm light coming up, then
+      // dying down unevenly over its last 1.4 s (its end brought forward), left a scorch.
+      name: 'oilfire',
+      label: 'an oil patch 3.5 m in front of the camera at night catching fire at its edge, burning and dying down',
+      weapon: 'core.arc_caster',
+      me: [-12, 0, -8],
+      look: aim([-12, 0, -8], [-12, 0.4, -4.5]),
+      bots: [],
+      before: () =>
+        sim(page, (m, me) => {
+          m.zones = m.zones.filter((z) => Math.hypot(z.pos.x + 12, z.pos.z + 4.5) > 4);
+          m.spawnZone({ kind: 'oil', radius: 1.4, seconds: 60 }, { x: -12, y: 0.3, z: -4.5 }, me.slot, 'core.oil_slicker');
+          self.__fireSeen = 0;
+        }),
+      at: {
+        4: async () => {
+          await page.evaluate(() => window.__cs.view.zoneVisuals.hint({ x: -13.3, y: 0, z: -4.5 }));
+          await sim(page, (m) => m.ignite({ x: -13.3, y: 0.2, z: -4.5 }, 0.2));
+        },
+        // Its last 1.4 s from here: the whole dying recorded.
+        18: () => sim(page, (m) => m.zones.filter((z) => z.kind === 'fire' && Math.hypot(z.pos.x + 12, z.pos.z + 4.5) < 1).forEach((z) => (z.endTick = m.tick + 84))),
+        14: () => page.evaluate(() => (window.__fireSeen = { flames: window.__cs.view.fires.stats.flames, burning: window.__cs.view.fires.burning, lights: window.__cs.view.fires.stats.lights })),
+      },
+      seen: () => page.evaluate(() => ({ ...window.__fireSeen, after: window.__cs.view.fires.burning })),
+      // Burning with flames and its light at its height; out by the end.
+      sees: (_on, s) => s.burning === 1 && s.flames >= 8 && s.after === 0,
     },
     {
       // An ammo box cooking off (sim/resupply.ts COOK_OFF): a full one destroyed 3.5 m in front, its round of small
@@ -15774,9 +16538,35 @@ async function firstpersonFlow(browser) {
   }, mode);
   await setFp('arms');
   const armsOnly = await page.waitForFunction(() => !window.__cs.view.hasFirstPersonBody() && window.__cs.view.hasFirstPersonArms(), null, { timeout: T(20000) }).then(() => true, () => false);
+  // Low graphics (the flows' default) draw no shadows: your hidden body stays out of the scene, as before.
+  const low = await page.evaluate(() => window.__cs.view.selfShadow());
+  check(!!low && !low.on && !low.enabled, `Arms only on Low: your hidden body is out of the scene, no shadow to cast (${JSON.stringify(low)})`);
   await setFp('body');
   const bodyAgain = await page.waitForFunction(() => window.__cs.view.hasFirstPersonBody(), null, { timeout: T(20000) }).then(() => true, () => false);
   check(armsOnly && bodyAgain, `First person: Arms only and back to Full body apply in the match (${armsOnly}, ${bodyAgain})`);
+  // Medium (shadows): Arms only, your hidden body still casts its shadow, drawn into the shadow map only (docs/LOOK.md,
+  // "Your shadow in first person"); back on Full body it is drawn as before.
+  await page.evaluate(() => {
+    localStorage.setItem('tiletrigger.graphics', 'medium');
+    localStorage.setItem('tiletrigger.firstPerson', 'arms');
+  });
+  await page.goto(`${CLIENT}/?offline`);
+  await page.waitForFunction(() => window.__cs?.local?.inventory?.size > 0 && window.__cs.phase() !== 'waiting' && window.__cs.phase() !== 'countdown', null, { timeout: T(60000) });
+  const shadowed = await page
+    .waitForFunction(() => {
+      const s = window.__cs.view.selfShadow();
+      return s && s.on && s.enabled && s.meshes > 0 && s.masked === s.meshes && s.posed ? s : null;
+    }, null, { timeout: T(20000) })
+    .then((h) => h.jsonValue(), async () => ({ failed: await page.evaluate(() => window.__cs.view.selfShadow()) }));
+  check(!shadowed.failed, `Arms only: your hidden body casts its shadow, posed, every mesh of it shadow-only (${JSON.stringify(shadowed)})`);
+  await setFp('body');
+  const bodyMasks = await page
+    .waitForFunction(() => {
+      const s = window.__cs.view.hasFirstPersonBody() && window.__cs.view.selfShadow();
+      return s && !s.on && s.masked === 0 ? s : null;
+    }, null, { timeout: T(20000) })
+    .then((h) => h.jsonValue(), async () => ({ failed: await page.evaluate(() => window.__cs.view.selfShadow()) }));
+  check(!bodyMasks.failed, `Full body: your body drawn as before, none of it shadow-only (${JSON.stringify(bodyMasks)})`);
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
   await page.context().close();
 }
@@ -19895,9 +20685,8 @@ async function chatFlow(browser) {
   // it run a second and a half past the last one (the first flake: a wall-clock 1.1 s wait, on a loaded runner less than
   // the match's second, so the wheel's line was dropped; docs/FLAKES.md). The margin covers the view's lag behind it.
   await alice.waitForFunction((t) => window.__cs.viewTick() >= t + 90, saidAt, { polling: 100, timeout: T(30000) }).catch(() => {});
-  // And alive: the match takes no quick message from a player who is down (Match: `if (!c.alive) continue` before the
-  // say), and the flows' server has bots that find a player standing still.
-  await alice.waitForFunction(() => window.__cs.local?.alive === true, null, { polling: 100, timeout: T(30000) }).catch(() => {});
+  // (Alive or not: the flows' server has bots that find a player standing still, and the match takes a quick message
+  // from a player who is down too; until 2026-12-05 it dropped it, the "a quick message reaches Bob" flake.)
   await alice.evaluate(() => window.__cs.input.closeWheel(true));
   // Taken and sent on by the match: it comes back to her own log (the match's say event, as everyone's does).
   const taken = !!picked && (await sees(alice, `Alice: ${picked}`));
@@ -20547,8 +21336,31 @@ async function hostcontrolsFlow(browser) {
   const voteBox = await solo.evaluate(() => document.getElementById('hc-rot-vote')?.checked ?? null);
   check(voteBox === false, `the Rotation card's "Vote on the next map" shows the host's setting (off here: ${voteBox})`);
   check(await queueMap(solo, 'void_yard', 'Void Yard'), 'Add map… queues a map: "Next up: Void Yard · Deathmatch"');
+  // What the page showed from the end on, so a failure says it (not root-caused: 3 in a week, e.g. run 47479097987, the
+  // match ended and travelled while the check never saw the note; locally only a 7 s stall of the page right after End
+  // match did that, the intermission over before its next frame; docs/FLAKES.md): each change of phase, board,
+  // post-match screen, the HUD's next map and the board's notes, with its time, and the longest gap between frames.
+  await solo.evaluate(() => {
+    const t0 = performance.now();
+    const seen = (window.__endSeen = { log: [], gap: 0 });
+    let last = '';
+    let at = t0;
+    const look = () => {
+      const now = performance.now();
+      seen.gap = Math.max(seen.gap, Math.round(now - at));
+      at = now;
+      const notes = [...document.querySelectorAll('#scoreboard .sb-note, #pause-scores .sb-note')].map((n) => n.textContent).join('|');
+      const st = `${window.__cs?.phase?.()} board ${!document.getElementById('scoreboard')?.hidden} after ${document.getElementById('match-progress')?.hidden === false} next "${window.__cs?.hud?.nextMap ?? ''}" notes "${notes}"`;
+      if (st !== last && seen.log.length < 30) seen.log.push(`${Math.round(now - t0)} ms ${st}`);
+      last = st;
+      if (window.__cs && !window.__cs.ended) requestAnimationFrame(look);
+    };
+    requestAnimationFrame(look);
+  });
   await endMatch(solo);
-  check(await boardNote(solo, /Next map: Void Yard \(Deathmatch\)/), 'the end-of-match scoreboard says where the match goes next');
+  const noted = await boardNote(solo, /Next map: Void Yard \(Deathmatch\)/);
+  const endSeen = noted ? '' : await solo.evaluate(() => JSON.stringify(window.__endSeen)).catch((e) => e.message.split('\n')[0]);
+  check(noted, `the end-of-match scoreboard says where the match goes next${endSeen ? ` (${endSeen})` : ''}`);
   const rotated = await simWait(solo, (m) => m.map.metadata.id === 'void_yard', null, T(60000));
   await solo.waitForFunction(playing, null, { timeout: T(60000) }).catch(() => {});
   const kept = await solo.evaluate(() => document.getElementById('hc-rot-next')?.textContent ?? '');
@@ -20955,7 +21767,7 @@ try {
   const open = instrumentBrowser(browser);
   // E2E_ONLY=editor,characters runs a subset; E2E_SHARD=2/8 one of CI's parallel groups (balanced by e2e/timings.json;
   // CI's plan job passes each shard's flows in E2E_ONLY itself).
-  const flows = { editor: editorFlow, editorux: editoruxFlow, editorpieces: editorpiecesFlow, editortools: editortoolsFlow, editorbuild: editorbuildFlow, editorenv: editorenvFlow, offline: offlineFlow, mobile: mobileFlow, iphone: iphoneFlow, ipad: ipadFlow, vault: vaultFlow, outpost: outpostFlow, sandgate: sandgateFlow, citadel: citadelFlow, canyon: canyonFlow, scenery: sceneryFlow, setpieces: setpiecesFlow, physicsfx: physicsfxFlow, blastview: blastviewFlow, beams: beamsFlow, tracers: tracersFlow, tracers2: tracers2Flow, tracers3: tracers3Flow, teams: teamsFlow, colourvision: colourvisionFlow, weaponsets: weaponsetsFlow, ctf: ctfFlow, forts: fortsFlow, breakthrough: breakthroughFlow, roulette: rouletteFlow, arsenal: arsenalFlow, vehicles: vehiclesFlow, traffic: trafficFlow, zombies: zombiesFlow, classes: classesFlow, coverage: coverageFlow, ...Object.fromEntries(MAP_FLOWS.map((name, part) => [name, (b) => mapsFlow(b, part)])), firstperson: firstpersonFlow, ...Object.fromEntries(CHARACTER_FLOWS.map((name, part) => [name, (b) => charactersFlow(b, part)])), online: onlineFlow, hostgame: hostgameFlow, hostcontrols: hostcontrolsFlow, party: partyFlow, lobby: lobbyFlow, community: communityFlow, handoff: handoffFlow, dedicatedhost: dedicatedhostFlow, hostpage: hostpageFlow, webgpu: webgpuFlow, visual: visualFlow, environment: environmentFlow, ...Object.fromEntries(FLASHING_FLOWS.map((name) => [name, flashingFlow(name)])), newplayer: newplayerFlow, story: storyFlow, fireteams: fireteamsFlow, slidepeek: slidepeekFlow, dodgeroll: dodgerollFlow, weaponmanager: weaponmanagerFlow, charactermanager: charactermanagerFlow, profiles: profilesFlow, padsetup: padsetupFlow, testrange: testrangeFlow, progression: progressionFlow, unlocks: unlocksFlow, pingrecap: pingrecapFlow, firstlaunch: firstlaunchFlow, practicerange: practicerangeFlow, armory: armoryFlow, crashreport: crashreportFlow, captions: captionsFlow, chat: chatFlow, chathost: chathostFlow, horde: hordeFlow , oneplay: oneplayFlow};
+  const flows = { editor: editorFlow, editorux: editoruxFlow, editorpieces: editorpiecesFlow, editortools: editortoolsFlow, editorbuild: editorbuildFlow, editorstructure: editorstructureFlow, editorenv: editorenvFlow, offline: offlineFlow, mobile: mobileFlow, iphone: iphoneFlow, ipad: ipadFlow, vault: vaultFlow, outpost: outpostFlow, sandgate: sandgateFlow, citadel: citadelFlow, canyon: canyonFlow, scenery: sceneryFlow, setpieces: setpiecesFlow, physicsfx: physicsfxFlow, blastview: blastviewFlow, beams: beamsFlow, tracers: tracersFlow, ownholes: ownholesFlow, tracers2: tracers2Flow, tracers3: tracers3Flow, teams: teamsFlow, colourvision: colourvisionFlow, weaponsets: weaponsetsFlow, ctf: ctfFlow, forts: fortsFlow, breakthrough: breakthroughFlow, roulette: rouletteFlow, arsenal: arsenalFlow, vehicles: vehiclesFlow, traffic: trafficFlow, zombies: zombiesFlow, classes: classesFlow, coverage: coverageFlow, ...Object.fromEntries(MAP_FLOWS.map((name, part) => [name, (b) => mapsFlow(b, part)])), firstperson: firstpersonFlow, ...Object.fromEntries(CHARACTER_FLOWS.map((name, part) => [name, (b) => charactersFlow(b, part)])), online: onlineFlow, hostgame: hostgameFlow, hostcontrols: hostcontrolsFlow, party: partyFlow, lobby: lobbyFlow, community: communityFlow, handoff: handoffFlow, dedicatedhost: dedicatedhostFlow, hostpage: hostpageFlow, webgpu: webgpuFlow, visual: visualFlow, environment: environmentFlow, ...Object.fromEntries(FLASHING_FLOWS.map((name) => [name, flashingFlow(name)])), newplayer: newplayerFlow, story: storyFlow, fireteams: fireteamsFlow, slidepeek: slidepeekFlow, dodgeroll: dodgerollFlow, weaponmanager: weaponmanagerFlow, charactermanager: charactermanagerFlow, profiles: profilesFlow, padsetup: padsetupFlow, testrange: testrangeFlow, progression: progressionFlow, unlocks: unlocksFlow, pingrecap: pingrecapFlow, firstlaunch: firstlaunchFlow, practicerange: practicerangeFlow, armory: armoryFlow, crashreport: crashreportFlow, captions: captionsFlow, chat: chatFlow, chathost: chathostFlow, horde: hordeFlow , oneplay: oneplayFlow};
   // e2e/flowMap.mjs (change-based selection, shards) must know every flow, and only those.
   const known = new Set(FLOWS);
   const drift = [...Object.keys(flows).filter((f) => !known.has(f)), ...FLOWS.filter((f) => !(f in flows))];

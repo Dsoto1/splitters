@@ -27,7 +27,7 @@ export function setWeatherCommand(doc: MapDocument, patch: Partial<MapWeather>):
   if (patch.fall && patch.fall !== 'none' && now.fall === 'none' && patch.amount === undefined) next.amount = 0.5;
   const round = (v: number) => Math.round(v * 100) / 100;
   const after: MapWeather = { fall: next.fall, amount: round(next.amount), wind: round(next.wind), fog: round(next.fog) };
-  // Clouds (v61): kept when set, even at 0 (a clear sky on purpose, not the weather's default).
+  // Clouds (v62): kept when set, even at 0 (a clear sky on purpose, not the weather's default).
   if (next.clouds !== undefined) after.clouds = round(next.clouds);
   return { kind: 'setWeather', before: doc.weather ?? null, after: weatherActive(after) || after.clouds !== undefined ? after : null };
 }

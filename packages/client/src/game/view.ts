@@ -3,6 +3,8 @@
 import { currentCap, heldQuality, installDeviceBudget } from './deviceBudget.ts';
 import { BreakWallVisuals } from './breakWallVisuals.ts';
 import { IndoorFill } from './indoorFill.ts';
+import { SkyEnvironment, environmentSize } from './skyEnvironment.ts';
+import { weaponsReflectSky } from './weaponFinish.ts';
 import { probeRoom, type RoomShape } from '../audio/roomEcho.ts';
 import '@babylonjs/core/Culling/ray';
 import type { PerfCounter } from '@babylonjs/core/Misc/perfCounter';
@@ -138,17 +140,22 @@ import { rankGlow } from './rankGlow.ts';
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
 import type { Material } from '@babylonjs/core/Materials/material';
 import { BloodVisuals, bloodPreference } from './bloodVisuals.ts';
+import { Splats } from './splatDecals.ts';
+import { PatchFires } from './patchFire.ts';
+import { BlastMarks } from './blastMarks.ts';
 import { PosedBody, RAGDOLL_PREWARM, Ragdoll, type DeadBody } from './ragdoll.ts';
 import { RAGDOLL_BUDGET, fitBudget, screenShare, tierFor, type RagdollTier } from './ragdollBudget.ts';
 import { Atmosphere, SMALL_CASTER_REACH } from './atmosphere.ts';
 import { PropBatches, joinsPropBatch, propLoadOrder } from './propBatches.ts';
 import { castSmall } from './shadowFlags.ts';
+import { shadowOnly, shadowOnlyEnd, wantsShadowSelf } from './shadowSelf.ts';
 import { ImpactVisuals } from './impactVisuals.ts';
 import { ThrowArc } from './throwArc.ts';
 import { createStarFlash, kickFlash } from './muzzleVisuals.ts';
 import { MuzzleFlashRig, loadMuzzleFlashes, muzzleEffectFor } from './muzzleFlash.ts';
 import { landStyle } from './projectileLand.ts';
 import { BLAST_FADE_IN, SAFE_MUZZLE, blastSize, blastStrength, ease, indicator, reduceFlashing } from './reduceFlashing.ts';
+import { EyeAdaptation, eyeFor } from './eyeAdaptation.ts';
 import { bodyGlowColor, bodyGlowScale, easePhantom, phantomShown } from './powerupGlow.ts';
 import { addKick, kickAt, type HitKick } from './hitKick.ts';
 import { shakeScale } from './combatPrefs.ts';
@@ -159,6 +166,8 @@ import { GodotVfx, type VfxHandle } from './godotVfx.ts';
 import { LastingFx } from './lastingFx.ts';
 import { PropFlames } from './propFlames.ts';
 import { isRoundProp, propHoleTargets, strikeProp, type PropHoleTarget } from './propHoles.ts';
+import { landed, type OwnRound } from './ownRounds.ts';
+import type { HoleRef } from './impactVisuals.ts';
 import { ACCENT_RANGE, arcFx, explosionFor, farFxSize, gameplayFx, impactStyle, lastingFx, lastingKeys, mappedEffects, mappedPacks, meleeImpact, surfaceMap, surfaceOfFace, weaponImpact, type FxRef, type Surface, type SurfaceMap } from './fxMap.ts';
 import { buildPathMeshes, mergePathMeshes } from '../pathMeshes.ts';
 
@@ -185,7 +194,9 @@ import { DayCycleView, dayCycleChange, type DayCycleParts } from './dayCycleView
 
 import { LoadOrder, useLoadOrder } from '../content/loadOrder.ts';
 import { bodyDrawable, contextLossCount, contextLossLine, noteBodiesBack, noteContextLost, noteContextRestored } from './contextLosses.ts';
-import { CharacterLibrary, setCharacterLodCrowd, setCharacterLodZoom, type CharacterInstance } from '../content/characters.ts';
+import { CharacterLibrary, setCharacterLodCrowd, setInstanceWrap, setCharacterLodZoom, type CharacterInstance } from '../content/characters.ts';
+import { freshMaterials } from '../content/freshMaterials.ts';
+import { CHARACTER_TEXTURE_FAR, CharacterTextures, type BodyView } from '../content/characterTextures.ts';
 import { CharacterAnimator, useShieldArm3p, type OneShot } from './characterAnimator.ts';
 import { seatDrawnYaw } from './riderPlacement.ts';
 import { ANIM_LOD_FAR, ANIM_LOD_NEAR, CROWD_KEEP, SHOT_OVERLAY_REACH, animStep, animStepByShare, byNumber, crowdStep, rankIn } from './animLod.ts';
@@ -399,6 +410,8 @@ interface Avatar {
   culled?: boolean;
   /** Your own body while you look through your own eyes: kept loaded, not drawn. */
   hiddenSelf?: boolean;
+  /** Your own hidden body drawn into the shadow map only, animated (shadowSelf.ts; showShadowSelf). */
+  shadowSelf?: boolean;
   /** Its hit shapes drawn over it (the Show hitboxes dev setting). */
   hitbox?: BodyHitbox;
   /** The pose check (poseCheck.ts): its body was taken from the body pool; when it was last seen spawn; alive then. */
@@ -504,6 +517,8 @@ const SHADOW_ALWAYS = 10;
 export function animStepMs(dist: number): number {
   return animStep(dist).ms;
 }
+/** Characters' maps by distance are looked at every this many frames (characterTextures.ts). */
+const CHAR_TEX_EVERY = 4;
 /** Crowds: a character is drawn while a sphere this big (m) round its middle touches the view (it covers the gun and most of a shadow). */
 const CULL_RADIUS = 2.5;
 
@@ -561,6 +576,8 @@ export class GameView {
   private weatherGround = 0;
   readonly scenario: ScenarioVisuals;
   readonly characters: CharacterLibrary;
+  /** Characters' maps by distance (content/characterTextures.ts); null with `?perfoff=chartex`. */
+  private readonly charTextures: CharacterTextures | null;
   readonly creatures: CreatureLibrary;
   /** Which downloads go first while a match loads: the characters' (content/loadOrder.ts). */
   readonly loadOrder = new LoadOrder();
@@ -798,6 +815,13 @@ export class GameView {
     this.scenario = new ScenarioVisuals(this.scene);
     this.zoneVisuals = new ZoneVisuals(this.scene);
     this.characters = new CharacterLibrary(this.scene, { atlas: true });
+    // A body's fresh materials skip Babylon's scene-wide dirty walk (content/freshMaterials.ts; `?perfoff=freshmats`).
+    setInstanceWrap(freshMaterials);
+    // Characters' maps at 1024 but your own body's and the near ones' (characterTextures.ts; `?perfoff=chartex`: all at full size).
+    this.charTextures = perfOn('chartex') ? new CharacterTextures(this.scene, () => {
+      const cap = currentCap();
+      return cap === null || cap > CHARACTER_TEXTURE_FAR;
+    }) : null;
     // Figures (map entities: a character standing in a pose) come from the same library as everyone else.
     this.scenario.characters = this.characters;
     // Characters are built one a frame: the host adding a dozen bots, or a full match's first wave, built them all
@@ -821,7 +845,29 @@ export class GameView {
     this.characters.order = this.creatures.order = this.models.order = this.loadOrder;
     useLoadOrder(this.scene, this.loadOrder);
     this.foliage = new FoliageVisuals(this.scene, this.models);
-    this.blood = new BloodVisuals(this.scene, () => this.physics);
+    this.splats = new Splats(this.scene, () => this.physics);
+    this.splats.layerMask = this.camera.layerMask;
+    this.zoneVisuals.splats = this.splats;
+    this.fires = new PatchFires(this.scene, this.splats);
+    this.fires.lightHost = () => this.scenario.lightContainer;
+    this.zoneVisuals.fires = this.fires;
+    this.blastMarks = new BlastMarks({
+      raycast: (from, dir, max) => this.physics?.raycast(from, dir, max) ?? null,
+      surface: (at) => {
+        const s = this.surfaceUnder({ x: at.x, y: at.y + 0.2, z: at.z });
+        if (!s) return null;
+        const st = impactStyle(s);
+        return { chip: st.chip, dust: st.dust, glass: st.surface === 'glass' };
+      },
+      scorch: (at, normal, size, from, optional) => this.splats.land('scorch', at, normal, size, { from, wall: false, optional }),
+      burn: (key, splat, middle, radius, from, seconds) => this.fires.start(key, { splat, middle, radius, from, left: seconds, timed: true }),
+      drift: (key, o) => this.fires.drift(key, o),
+      debris: (at, color, size, count, speed) => this.debris(at, color, size, count, speed),
+      puff: (at, color, size) => this.impacts.puff(at, color, size, 1.4, 0.5),
+      grass: (x, z, reach, strength) => this.environment?.materials.blast(x, z, reach, strength),
+      oilNear: (at, reach) => this.zoneVisuals.oilNear(at, reach),
+    });
+    this.blood = new BloodVisuals(this.scene, () => this.physics, this.splats);
     this.impacts = new ImpactVisuals(this.scene, () => this.physics);
     // A lost WebGL context (a GPU reset, or out of video memory) and its return (contextRestored).
     const lost = engine.onContextLostObservable.add(() => noteContextLost());
@@ -847,6 +893,8 @@ export class GameView {
     this.opticRoot = new TransformNode('opticRoot', this.scene);
     this.opticRoot.parent = this.camera;
     this.viewRoot = new TransformNode('viewRoot', this.scene);
+    // Splats aren't laid on what you hold.
+    this.splats.exclude = [this.viewRoot];
     this.viewRoot.parent = this.opticRoot;
     // The optic's depth-only disc goes first in the gun's rendering group, so the tube behind the glass never draws.
     this.scene.setRenderingOrder(1, (a, b) => {
@@ -857,6 +905,18 @@ export class GameView {
     });
     this.atmosphere = new Atmosphere(this.scene, this.camera, sun, this.viewRoot);
     this.skyEffects = new SkyEffects(this.scene, this.camera, this.atmosphere.quality);
+    // Metal and glossy surfaces reflect the sky (skyEnvironment.ts; Medium and High): set before any material compiles.
+    const envSize = perfOn('skyenv') ? environmentSize(this.atmosphere.quality, currentCap()) : 0;
+    if (envSize > 0) {
+      this.skyEnvironment = new SkyEnvironment(
+        this.scene,
+        envSize,
+        () => this.backdropVisuals?.skyBoxes() ?? [],
+        () => this.roofOver(this.camera.globalPosition),
+        reduceFlashing,
+      );
+      weaponsReflectSky(this.scene);
+    }
     // Rain and snow fade out under a roof: a ray up from the camera against the level's shapes.
     this.weather = new WeatherVisuals(this.scene, this.atmosphere.quality, (at) => !!this.physics?.raycast({ x: at.x, y: at.y + 0.2, z: at.z }, { x: 0, y: 1, z: 0 }, 40));
     this.flash = createStarFlash(this.scene, 'muzzleFlash', 0.32);
@@ -937,6 +997,8 @@ export class GameView {
     const lookDoc = cycle ? { ...doc, timeOfDay: cycle.start } : doc;
     this.dayCycle?.dispose();
     this.dayCycle = null;
+    this.eye?.dispose();
+    this.eye = null;
     const backdropVisuals = new BackdropVisuals(this.scene, styler, this.models);
     backdropVisuals.cycling = !!cycle;
     this.backdropVisuals = backdropVisuals;
@@ -954,6 +1016,9 @@ export class GameView {
     this.liquids = mapLiquids(doc.entities);
     this.surfaces = surfaceMap(doc);
     this.physics?.free();
+    // A new map: the last one's splats go with it.
+    this.fires.clear();
+    this.splats.clear();
     try {
       this.physics = new EffectsWorld(boxes, mapTerrainMesh(doc), environmentShapes(doc));
       for (const w of walls) this.physics.addWallRemains(w.k, w.remains);
@@ -1090,6 +1155,8 @@ export class GameView {
       MuzzleFlashRig.warm(this.scene, [...ids]);
     });
     this.blood.warm();
+    this.splats.warm();
+    this.fires.warm();
     this.impacts.warm();
     void GodotVfx.preload(...mappedPacks()).then(() => {
       if (this.scene.isDisposed) return;
@@ -1307,6 +1374,10 @@ export class GameView {
   /** Client-only physics for ragdolls, debris and blood (built with the map). */
   private physics: EffectsWorld | null = null;
   readonly blood: BloodVisuals;
+  /** Wrapped splats (blood, oil, goo, scorch), laid over what they land on (splatDecals.ts). */
+  readonly splats: Splats;
+  /** Burning patches' fires (patchFire.ts): their flames, smoke, embers and light. */
+  fires!: PatchFires;
   /** How hard each recently hit player was pushed (shots and blasts), for the ragdoll's throw. */
   private readonly pushes = new Map<number, { v: Vec3; t: number; f: number }>();
   private lastFrame = performance.now();
@@ -1666,7 +1737,7 @@ export class GameView {
    * damage, more on a head), or a hole, sparks and dust on a wall. Bodies
    * lying in the way take the hit too and are knocked about.
    */
-  shotVisual(o: { eye: Vec3; muzzle: Vec3 | null; to: Vec3; color: string; victim: number | null; zone: number; strength: number; def?: WeaponDefinition; local?: boolean; slot?: number; speed?: number; time?: number; tracer?: boolean; land?: boolean; off?: boolean }): void {
+  shotVisual(o: { eye: Vec3; muzzle: Vec3 | null; to: Vec3; color: string; victim: number | null; zone: number; strength: number; def?: WeaponDefinition; local?: boolean; slot?: number; speed?: number; time?: number; tracer?: boolean; land?: boolean; off?: boolean; round?: OwnRound }): void {
     if (o.def?.view.beam) {
       // A beam stays on the gun's muzzle while it shows, however you move (muzzleAnchor.ts); with no gun drawn it
       // starts just under the eye. Its far end stays where the shot landed.
@@ -1675,7 +1746,7 @@ export class GameView {
       // Reduce flashing: a fast-firing beam (the Arc Caster, lasers) holds one steady beam instead of one per shot.
       if (reduceFlashing() && o.def.fireIntervalTicks <= 15) this.steadyArcs.hit(`beam:${o.local ? (o.off ? 'me2' : 'me') : `${o.slot ?? 'other'}${o.off ? ':2' : ''}`}`, [from, o.to], o.def.view.tracer, undefined, anchor);
       else this.addShot(o.def, from, o.to, o.color, undefined, anchor);
-      this.landRound(o);
+      this.landOwn(o);
       return;
     }
     // Bullets fly at their real speed (and only tracer rounds draw); `land: false` when the server's impact will land it.
@@ -1684,11 +1755,21 @@ export class GameView {
     // (ImpactVisuals.settleStarts). With no gun drawn it starts just under the eye.
     const anchor = this.muzzleAnchor(o);
     const from = o.muzzle ?? anchor?.() ?? { x: o.eye.x, y: o.eye.y - 0.1, z: o.eye.z };
-    this.impacts.fire(from, o.to, o.color, o.land === false ? undefined : () => this.landRound(o), o.local ? 1.5 : 0, { ...(o.speed ? { speed: o.speed } : {}), ...(o.tracer === false ? { tracer: false } : {}), start: anchor });
+    this.impacts.fire(from, o.to, o.color, o.land === false ? undefined : () => this.landOwn(o), o.local ? 1.5 : 0, { ...(o.speed ? { speed: o.speed } : {}), ...(o.tracer === false ? { tracer: false } : {}), start: anchor });
   }
 
-  /** What happens where a round lands (see shotVisual). */
-  landRound(o: { eye: Vec3; to: Vec3; victim: number | null; zone: number; strength: number }): void {
+  /**
+   * A round lands as shotVisual drew it. Your own (`round`, ownRounds.ts): nothing when the match has already said it
+   * went elsewhere, else its hole is kept with it for the match's word.
+   */
+  private landOwn(o: { eye: Vec3; to: Vec3; victim: number | null; zone: number; strength: number; round?: OwnRound }): void {
+    if (o.round?.dropped) return;
+    const hole = this.landRound(o);
+    if (o.round) landed(o.round, hole);
+  }
+
+  /** What happens where a round lands (see shotVisual): the hole it left, if any. */
+  landRound(o: { eye: Vec3; to: Vec3; victim: number | null; zone: number; strength: number }): HoleRef | null {
     const d = { x: o.to.x - o.eye.x, y: o.to.y - o.eye.y, z: o.to.z - o.eye.z };
     const len = Math.hypot(d.x, d.y, d.z) || 1;
     const dir = { x: d.x / len, y: d.y / len, z: d.z / len };
@@ -1718,18 +1799,18 @@ export class GameView {
       const style = impactStyle(code && weaponByCode(code)?.id === 'core.zulu_shield' ? 'wood' : 'metal');
       this.impacts.wallImpact(o.to, { x: -dir.x, y: -dir.y, z: -dir.z }, Math.min(1.2, 0.6 + o.strength * 0.3), { ...style, hole: false, calm });
       if (!calm || style.sparks === 0) this.accent(style.accent, o.to, { x: -dir.x, y: -dir.y, z: -dir.z });
-      return;
+      return null;
     }
     if (o.victim !== null) {
       this.blood.hit(o.to, dir, o.zone === 1 ? o.strength * 1.8 : o.strength, this.bloodKind(o.victim));
       this.accent(impactStyle('flesh').accent, o.to);
-      return;
+      return null;
     }
     // A round stopped by a pane (bulletproof glass, a pane about to break): a star crack and a few pale shards, no dust.
     const pane = this.scenario.glass.strike(o.eye, o.to);
     if (pane) {
       this.impacts.glassChips(pane.point, pane.normal, 4);
-      return;
+      return null;
     }
     // Reduce flashing: a third of the sparks, smaller and shorter-lived, and no bright strike accent on metal.
     const calm = reduceFlashing();
@@ -1739,9 +1820,9 @@ export class GameView {
       const style = impactStyle(materialSurface(block.material ?? ''));
       const size = Math.min(1.6, 0.7 + o.strength * 0.4);
       this.impacts.wallImpact(block.point, block.normal, size, { ...style, hole: false, calm });
-      if (style.hole !== false) this.impacts.holeOn(block.body, block.local.point, block.local.normal, size, style.surface);
+      const hole = style.hole !== false ? this.impacts.holeOn(block.body, block.local.point, block.local.normal, size, style.surface) : null;
       if (!calm || style.sparks === 0) this.accent(style.accent, block.point, block.normal);
-      return;
+      return hole;
     }
     // A breakable prop (a crate, a barrel, any solid prop on an 'Everything breaks' map): its hole goes on the prop.
     const prop = strikeProp(this.propHoleTargets, o.eye, o.to);
@@ -1749,18 +1830,20 @@ export class GameView {
       const style = impactStyle(prop.surface ?? 'concrete');
       const size = Math.min(1.6, 0.7 + o.strength * 0.4);
       this.impacts.wallImpact(prop.point, prop.normal, size, { ...style, hole: false, calm });
-      if (style.hole !== false) this.impacts.holeOnProp(prop.node, prop.local.point, prop.local.normal, size, prop.surface);
+      const hole = style.hole !== false ? this.impacts.holeOnProp(prop.node, prop.local.point, prop.local.normal, size, prop.surface) : null;
       if (!calm || style.sparks === 0) this.accent(style.accent, prop.point, prop.normal);
-      return;
+      return hole;
     }
     const wall = this.impacts.surfaceHit(o.eye, o.to);
     if (wall) {
       // The surface type it hit (content/surface-types.json, the same one the server's ballistic class comes from;
       // drawn as content/vfx.json map.impacts says): metal sparks, bark and wood splinters, foliage leaves.
       const style = impactStyle(wall.surface ?? surfaceOfFace(wall.box, wall.normal, wall.point, this.surfaces));
-      this.impacts.wallImpact(wall.point, wall.normal, Math.min(1.6, 0.7 + o.strength * 0.4), { ...style, calm });
+      const hole = this.impacts.wallImpact(wall.point, wall.normal, Math.min(1.6, 0.7 + o.strength * 0.4), { ...style, calm });
       if (!calm || style.sparks === 0) this.accent(style.accent, wall.point, wall.normal);
+      return hole;
     }
+    return null;
   }
 
   /**
@@ -2072,6 +2155,8 @@ export class GameView {
     }
     if (prof) t = perfProbe.add(SYS.ragdoll, t);
     this.blood.update(wall);
+    this.fires.update(this.camera.globalPosition);
+    this.splats.update();
     if (prof) {
       perfProbe.add(SYS.fx, t);
       perfProbe.n[COUNT.lasting] = this.lasting.count;
@@ -2228,7 +2313,8 @@ export class GameView {
     } else poseCamera(this.camera, yaw, pitch, roll);
     this.camera.fov = fov;
     // Through a scope characters keep their full detail as far as they look as big as at the switch distance unzoomed.
-    setCharacterLodZoom(Math.tan(DEFAULT_FOV / 2) / Math.tan(fov / 2));
+    this.lodZoom = Math.tan(DEFAULT_FOV / 2) / Math.tan(fov / 2);
+    setCharacterLodZoom(this.lodZoom);
     this.foliage.update(this.camera.position);
     this.environment?.update(this.camera.position);
     this.updateUnderwater();
@@ -3244,20 +3330,29 @@ export class GameView {
         if (!a) this.avatars.set(p.slot, (a = this.createAvatar(p.slot, want, key)));
         a.hiddenSelf = true;
         a.wasAlive = true;
-        a.last = undefined;
-        a.vel = { x: 0, z: 0 };
         // Full-body first person (from your own eyes; in a vehicle its view keeps the arms): your own character,
         // seen from its eyes, holding the gun.
         // (A character whose hat or cape would fill the view from its own eyes keeps the arms: its look's whole.body.)
         // (And while a shield is worn on the left arm: the shield arm is drawn with the arms.)
         const bodyOk = (!want.look || getLook(want.look).whole?.body !== false) && !this.shieldWorn;
         if (this.fpMode === 'body' && bodyOk && this.firstPersonEye && !seated.has(p.slot) && a.anim instanceof CharacterAnimator) {
+          this.endShadowSelf(a);
+          a.last = undefined;
+          a.vel = { x: 0, z: 0 };
           this.showFpBody(a, p, now);
           continue;
         }
         if (this.fpBody) this.dropFpBody();
         // Arms only, or before your character has loaded.
         if (this.fpMode === 'arms' || !bodyOk || !this.firstPersonEye || seated.has(p.slot)) this.buildFpArms();
+        // Not drawn, but its shadow is: your body in the shadow map only, moving with you (shadowSelf.ts).
+        if (wantsShadowSelf({ shadows: this.atmosphere.castsShadows, switchOn: perfOn('selfshadow') })) {
+          this.showShadowSelf(a, p, now, seated.has(p.slot), sitting.get(p.slot));
+          continue;
+        }
+        this.endShadowSelf(a);
+        a.last = undefined;
+        a.vel = { x: 0, z: 0 };
         a.root.setEnabled(false);
         a.root.position.set(p.x, p.y, p.z);
         a.root.rotation.y = p.yaw;
@@ -3304,6 +3399,7 @@ export class GameView {
       if (a.hiddenSelf) {
         // Back to third person: draw it again (it was kept loaded while hidden).
         if (this.fpBody?.a === a) this.dropFpBody();
+        this.endShadowSelf(a);
         a.hiddenSelf = false;
         a.root.setEnabled(!a.culled);
         if (a.anim instanceof CharacterAnimator) {
@@ -3586,10 +3682,37 @@ export class GameView {
       }
     }
     this.drawTags();
+    this.sharpenNear(localSlot);
     if (now - this.poseCheckAt >= POSE_CHECK_EVERY_MS) {
       this.poseCheckAt = now;
       if (poseCheckOn()) this.checkPoses(now);
     }
+  }
+
+  /** Characters' maps by distance (content/characterTextures.ts): the bodies handed to it, reused frame to frame. */
+  private readonly charTexBodies: BodyView[] = [];
+  private charTexFrame = 0;
+  /** How much the view magnifies now (1 unzoomed), as given to setCharacterLodZoom. */
+  private lodZoom = 1;
+
+  /** Every few frames: your own body and the near ones get their sharp maps, the far ones 1024 (characterTextures.ts). */
+  private sharpenNear(localSlot: number): void {
+    const t = this.charTextures;
+    const eye = this.scene.activeCamera?.globalPosition;
+    if (!t || !eye || ++this.charTexFrame % CHAR_TEX_EVERY !== 0) return;
+    const list = this.charTexBodies;
+    let n = 0;
+    for (const a of this.avatars.values()) {
+      if (!(a.anim instanceof CharacterAnimator)) continue;
+      const v = (list[n] ??= { meshes: [], root: a.anim.ch.root, own: false, drawn: false });
+      v.meshes = a.anim.ch.meshes;
+      v.root = a.anim.ch.root;
+      v.own = a.slot === localSlot;
+      v.drawn = !a.hiddenSelf && !a.culled && a.root.isEnabled();
+      n++;
+    }
+    list.length = n;
+    t.update(list, eye, this.lodZoom, this.scene.getEngine().getRenderHeight());
   }
 
   /** The pose check (poseCheck.ts): this match's watcher and when it last looked. */
@@ -3836,6 +3959,14 @@ export class GameView {
     return { local, remote, creatures };
   }
 
+  /** Your hidden body's shadow (for tests): drawn into the shadow map only, and how many of its meshes are masked from the camera. */
+  selfShadow(): { on: boolean; enabled: boolean; meshes: number; masked: number; posed: boolean } | null {
+    const a = [...this.avatars.values()].find((x) => x.hiddenSelf);
+    if (!a) return null;
+    const meshes = a.root.getChildMeshes(false).filter((m) => m.isEnabled() && m.getTotalVertices() > 0);
+    return { on: !!a.shadowSelf, enabled: a.root.isEnabled(), meshes: meshes.length, masked: meshes.filter((m) => m.layerMask === 0).length, posed: a.anim instanceof CharacterAnimator ? a.anim.posed : false };
+  }
+
   /** Whether your own first-person arms (or full body) have loaded and hold the gun (for tests). */
   hasFirstPersonArms(): boolean {
     return !!this.fpArms?.anim || !!this.fpBody;
@@ -3894,6 +4025,67 @@ export class GameView {
       stance: p.stance ?? 0,
       sprinting: !!p.sprinting,
     });
+  }
+
+  /**
+   * Your hidden body's shadow (Arms only, a shield worn, a hat or cape that fills the view, seated; docs/LOOK.md, "Your
+   * shadow in first person"), each frame: the body stays in the scene where prediction has you, animated as anyone's
+   * (walking, crouching, jumping, seated in its seat, the gun and the shield in its hands), every mesh of it drawn into
+   * the shadow map only (shadowOnly: no camera draws it). Full body's head ball does the same for its head.
+   */
+  private showShadowSelf(a: Avatar, p: RemotePose, now: number, seated: boolean, sit: { yaw: number; legDrop: number; straddle?: number } | undefined): void {
+    const anim = a.anim;
+    const first = !a.shadowSelf;
+    a.shadowSelf = true;
+    a.root.setEnabled(true);
+    if (anim instanceof CharacterAnimator) {
+      anim.setDormant(false);
+      if (first) anim.settleSeat(!!sit);
+    }
+    const dt = a.last ? Math.min(0.1, Math.max(0, (now - a.last.t) / 1000)) : 0;
+    if (a.last && dt > 0) {
+      const k = Math.min(1, dt * 12);
+      a.vel.x += ((p.x - a.last.x) / dt - a.vel.x) * k;
+      a.vel.z += ((p.z - a.last.z) / dt - a.vel.z) * k;
+      if (Math.hypot(p.x - a.last.x, p.z - a.last.z) > 4) a.vel = { x: 0, z: 0 };
+    }
+    if (first) a.vel = { x: 0, z: 0 };
+    a.last = { x: p.x, y: p.y, z: p.z, t: now };
+    a.root.position.set(p.x, p.y, p.z);
+    a.root.rotation.set(0, sit ? seatDrawnYaw(p.yaw, sit.yaw) : p.yaw, 0);
+    a.placeholder.setEnabled(!anim);
+    if (anim) {
+      const speed = seated ? 0 : Math.hypot(a.vel.x, a.vel.z);
+      if (anim instanceof CharacterAnimator) anim.stepAt(now);
+      anim.update(dt, {
+        speed,
+        moveAngle: speed > 0.3 ? angleDelta(p.yaw, Math.atan2(a.vel.x, a.vel.z)) : 0,
+        airborne: !p.grounded && !seated,
+        alive: true,
+        pitch: p.pitch,
+        celebrate: false,
+        stance: p.stance ?? 0,
+        sprinting: !!p.sprinting,
+        ...(p.sliding ? { sliding: true } : {}),
+        ...(p.lean ? { lean: p.lean } : {}),
+        ...(sit ? { seated: true, legDrop: sit.legDrop, straddle: sit.straddle ?? 0, seatFacing: angleDelta(seatDrawnYaw(p.yaw, sit.yaw), sit.yaw) } : {}),
+      });
+    }
+    if (p.weapon !== a.weaponSlot) this.setAvatarWeapon(a, p.weapon);
+    this.setAvatarShield(a, p);
+    if (a.shieldCode && anim instanceof CharacterAnimator) {
+      a.shieldRaise = ease(a.shieldRaise ?? 0, p.shieldUp ? 1 : 0, dt, SHIELD_RAISE_RATE, SHIELD_LOWER_RATE);
+      anim.shieldPose(easeUp(a.shieldRaise));
+    }
+    // Every frame: a gun or shield that has just come into its hands is masked before it is ever drawn.
+    shadowOnly(a.root);
+  }
+
+  /** Your hidden body leaves the shadow map (full body, third person, no shadows): its meshes back on their masks. */
+  private endShadowSelf(a: Avatar): void {
+    if (!a.shadowSelf) return;
+    a.shadowSelf = false;
+    shadowOnlyEnd(a.root);
   }
 
   /** Leave full-body first person: the head comes back and the body is hidden or drawn as anyone's. */
@@ -4629,6 +4821,8 @@ export class GameView {
     }
     for (const [id, p] of this.projectiles) {
       if (!positions.has(id)) {
+        // (Where it ended: oil catching fire now caught there.)
+        this.zoneVisuals.hint(p.node.position);
         p.node.dispose();
         this.projectiles.delete(id);
       }
@@ -4871,8 +5065,22 @@ export class GameView {
 
   /** Blasts whose smoke hazes the view from inside (updateSmokeFog, blastHaze.ts), newest last. */
   private blastHaze: BlastSmoke[] = [];
+  /** What blasts leave: scorch, small fires, smoke, debris, dust, bent grass (blastMarks.ts). */
+  blastMarks!: BlastMarks;
+
+  /** A blast's weapon sets fire (an incendiary, a molotov, a flare). */
+  private incendiary(weapon: string | undefined): boolean {
+    if (!weapon) return false;
+    const def = CORE_WEAPONS[weapon];
+    if (def?.projectile?.ignites || def?.alt?.projectile?.ignites) return true;
+    const t = Object.values(THROWABLE_DEFS).find((x) => weapon === x.kind || weapon.endsWith(`.${x.kind}`) || weapon.endsWith(`:${x.kind}`));
+    return !!t?.projectile?.ignites;
+  }
 
   explosion(at: Vec3, radius: number, weapon?: string): void {
+    this.zoneVisuals.hint(at);
+    const airborne = !this.physics?.raycast({ x: at.x, y: at.y + 0.2, z: at.z }, { x: 0, y: -1, z: 0 }, 2.2);
+    this.blastMarks.blast(at, radius, { incendiary: this.incendiary(weapon), airborne });
     // Binbun's explosion for this blast (godotVfx.ts), sized to it; the plain fireball until its pack is in.
     if (this.blastFx(at, radius, weapon, null, 0.5)) return;
     // The plain fireball: also what a big fight gets once the one-shot effects are at their cap (GodotVfx.play), so it
@@ -4923,6 +5131,8 @@ export class GameView {
   vehicleExplosion(at: Vec3, radius: number): void {
     const now = performance.now();
     this.blastFx(at, radius, undefined, 'vehicle', 0.8);
+    // What it leaves: a big scorch, its wreck's small fires, smoke, debris and dust (blastMarks.ts).
+    this.blastMarks.blast(at, radius, { incendiary: true });
     // Reduce flashing: no white-hot flash, the fireballs dimmed near the camera and faded in.
     const calm = reduceFlashing();
     const strength = this.blastStrength(at, radius);
@@ -5947,6 +6157,8 @@ export class GameView {
 
   /** Rooms without lamp light (phones on Low): see render. */
   indoorFill: IndoorFill | null = null;
+  /** The sky's reflections on metal and glossy surfaces (Medium and High; skyEnvironment.ts). */
+  skyEnvironment: SkyEnvironment | null = null;
 
   render(): void {
     const now = performance.now();
@@ -5961,6 +6173,7 @@ export class GameView {
       });
       this.indoorFill.update(now);
     }
+    this.skyEnvironment?.update(now);
     this.effects = this.effects.filter((fx) => {
       const f = (now - fx.born) / fx.ttl;
       if (f >= 1) {
@@ -5971,6 +6184,8 @@ export class GameView {
       fx.update?.(f);
       return true;
     });
+    // Eye adaptation (eyeAdaptation.ts): the exposure eases toward how bright the view is.
+    if (cam && this.physics) (this.eye ??= eyeFor(this.scene.imageProcessingConfiguration, () => this.physics, () => ({ cycle: this.dayCycle, backdrop: this.backdropVisuals }), this.atmosphere.quality)).update(now, cam);
     try {
       this.scene.render();
     } catch (e) {
@@ -5989,6 +6204,8 @@ export class GameView {
   private dayCycleSetup: { start: number; minutes: number } | null = null;
   /** The day cycle at work (dayCycleView.ts), once the map is built under one. */
   dayCycle: DayCycleView | null = null;
+  /** Eye adaptation (eyeAdaptation.ts; tests and the pictures read it): see render. */
+  eye: EyeAdaptation | null = null;
   /** The backdrop of the map built last (the day cycle moves its sky). */
   backdropVisuals: BackdropVisuals | null = null;
 
@@ -6047,13 +6264,17 @@ export class GameView {
     this.dayCycle = null;
     this.weather.dispose();
     setCharacterLodCrowd(false);
+    this.charTextures?.dispose();
     for (const list of this.bodyPool.values()) for (const anim of list) anim.dispose();
     this.bodyPool.clear();
     this.pooled.clear();
     this.atmosphere.dispose();
+    this.skyEnvironment?.dispose();
+    this.skyEnvironment = null;
     this.propBatches?.dispose();
     this.pickupBatch?.dispose();
     this.blood.dispose();
+    this.splats.dispose();
     this.impacts.dispose();
     this.environment?.dispose();
     const engine = this.scene.getEngine();

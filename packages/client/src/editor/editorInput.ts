@@ -640,6 +640,8 @@ export class EditorInput {
       // Esc drops a turn by the ring mid-drag (nothing turns), and a Build tool drag.
       if (this.app.ring.cancel()) return this.app.hover.updateHover();
       if (this.app.build.cancel()) return this.app.hover.updateHover();
+      // Esc ends editing a structure in place (docs/STRUCTURE_DESIGNER.md section 5).
+      if (this.app.inPlace) return this.app.editInPlace(null);
       // Esc clears a measurement first (the measure tool stays in hand).
       if (this.app.measure.clear() && this.app.tool.kind === 'measure') return this.app.hover.updateHover();
       // Esc drops a jump link half placed, else lets the selected bot hint go.
@@ -666,8 +668,9 @@ export class EditorInput {
       this.app.edits.deleteSelection();
     },
     // One meaning per key: PgUp/PgDn change the level (Shift: move the selection a level), [ ] the brush size.
-    levelUp: () => this.app.setLevel(this.app.level + 1),
-    levelDown: () => this.app.setLevel(this.app.level - 1),
+    // (While placing a structure Free, PgUp/PgDn move its height 4 m: docs/STRUCTURE_DESIGNER.md section 11.)
+    levelUp: () => (this.app.pieces.freeStep(4) ? undefined : this.app.setLevel(this.app.level + 1)),
+    levelDown: () => (this.app.pieces.freeStep(-4) ? undefined : this.app.setLevel(this.app.level - 1)),
     liftSelection: () => this.app.edits.nudge(0, 0, 1),
     lowerSelection: () => this.app.edits.nudge(0, 0, -1),
     brushBigger: () => {

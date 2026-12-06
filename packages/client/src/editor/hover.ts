@@ -50,6 +50,9 @@ import { raycastBoxes, type BoxHit } from './raycast.ts';
 export class Hover {
   constructor(readonly app: EditorApp) {}
 
+  /** The set piece under the pointer (Select), for the linked copies' outlines (structureOutlines.ts). */
+  hoveredPiece: string | null = null;
+
   /** The boxes Paint and Walls can point at: everything drawn but the invisible barriers (map edge, ground fence). */
   /** What Paint and Walls cast at: everything drawn but the invisible walls; for Structure paint, thin boxes a little fatter. */
   paintable: { from: WorldBox[]; boxes: WorldBox[]; paint: WorldBox[] } = { from: [], boxes: [], paint: [] };
@@ -430,7 +433,9 @@ export class Hover {
         // The set piece about to be placed: what it is, how it's turned and themed, and whether it fits (and why not).
         title = g.def.displayName;
         tone = g.ok ? 'place' : 'bad';
-        lines.push(...this.app.pieces.pieceLines(g.def, g.placement), `${levelName(this.app.level)} · cell ${this.app.hoverCell[0]}, ${this.app.hoverCell[1]}`);
+        // A structure (docs/STRUCTURE_DESIGNER.md section 4): its height card in place of the level (Snap sets it).
+        if (g.card) lines.push(g.card, `Turned ${g.placement.rotation * 90}° (R) · bay ${g.placement.x * 2 + (g.placement.bay?.[0] ?? 0)}, ${g.placement.y * 2 + (g.placement.bay?.[1] ?? 0)} · a linked copy`);
+        else lines.push(...this.app.pieces.pieceLines(g.def, g.placement), `${levelName(this.app.level)} · cell ${this.app.hoverCell[0]}, ${this.app.hoverCell[1]}`);
         // The ghost says why (ghostWhy.ts): a few words here, the whole reason on the status line.
         if (!g.ok) marks.set(lines.push(`✗ ${g.short}`) - 1, 'bad');
         else if (g.blocked) marks.set(lines.push(`⚠ ${g.blocked} of its ports face${g.blocked === 1 ? 's' : ''} a wall (red): open the wall there, or place it elsewhere`) - 1, 'warn');
@@ -560,6 +565,7 @@ export class Hover {
       }
       if (this.app.tool.kind === 'erase' || this.app.input.drag || this.app.looking || this.app.input.marquee) this.app.ring.hover(null);
       const target = this.app.input.drag || this.app.looking || this.app.input.marquee ? null : this.pick();
+      this.hoveredPiece = target?.kind === 'setpiece' ? target.id : null;
       const cells = target?.kind === 'setpiece' ? (this.app.expansion.footprints.get(target.id) ?? []) : [];
       this.app.view.setPickHighlight(this.app.doc, target, this.app.tool.kind === 'erase' ? 'erase' : 'pick', this.app.history.revision, cells);
       $('ed-target').textContent = target ? `${this.app.tool.kind === 'erase' ? 'Erase' : 'Select'}: ${this.targetName(target)}` : this.app.placing.zoneNote();
@@ -572,7 +578,9 @@ export class Hover {
     // The Build tool (MapMaker phase 1): its ghost and the status line say what the click or drag does.
     if (this.app.tool.kind === 'build') {
       const card = this.app.build.card();
-      $('ed-target').textContent = card ? `${card.title}: ${card.bad ? `can't build here: ${card.bad}` : card.lines.join(' · ')}` : '';
+      // Editing a structure in place (docs/STRUCTURE_DESIGNER.md section 5): the status line says so first.
+      const inPlace = this.app.inPlaceHint();
+      $('ed-target').textContent = `${inPlace ? `${inPlace} — ` : ''}${card ? `${card.title}: ${card.bad ? `can't build here: ${card.bad}` : card.lines.join(' · ')}` : ''}`;
       this.app.view.setFaceHighlight(null, null);
       this.app.view.setHoverCell(this.app.doc, null);
       this.app.view.setGhost(this.app.doc, null, null, 0, true);
@@ -650,7 +658,7 @@ export class Hover {
       $('ed-target').textContent = this.app.paths.dragging ? 'Moving the point' : over === 'point' ? (this.app.paths.joining ? 'Click to join the ends (a loop) · drag to move this point' : 'Drag to move this point · right-click removes it') : over === 'path' ? 'Click to edit this path · Shift-click puts a point here' : '';
     } else if (this.app.tool.kind === 'setpiece' && this.app.pieceHover) {
       const g = this.app.pieceHover;
-      $('ed-target').textContent = `${g.def.displayName}: ${g.ok ? (g.blocked ? `fits; ${g.blocked} port${g.blocked === 1 ? '' : 's'} face${g.blocked === 1 ? 's' : ''} a wall` : 'fits here') : `can't go here: ${g.reason}`}`;
+      $('ed-target').textContent = `${g.def.displayName}: ${g.card && g.ok ? g.card : g.ok ? (g.blocked ? `fits; ${g.blocked} port${g.blocked === 1 ? '' : 's'} face${g.blocked === 1 ? 's' : ''} a wall` : 'fits here') : `can't go here: ${g.reason}`}`;
     } else if (refused) {
       const g = this.entityGhost()!;
       $('ed-target').textContent = `${g.title} can't be placed here: ${g.note.text.charAt(0).toLowerCase()}${g.note.text.slice(1)}`;

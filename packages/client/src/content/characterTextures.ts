@@ -1,0 +1,411 @@
+import type { Scene } from '@babylonjs/core/scene';
+import type { BaseTexture } from '@babylonjs/core/Materials/Textures/baseTexture';
+import type { InternalTexture } from '@babylonjs/core/Materials/Textures/internalTexture';
+import { Texture } from '@babylonjs/core/Materials/Textures/texture';
+import { KhronosTextureContainer2 } from '@babylonjs/core/Misc/khronosTextureContainer2';
+import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
+import { MultiMaterial } from '@babylonjs/core/Materials/multiMaterial';
+
+/**
+ * Characters' textures by distance (Performance round 5, docs/perf/2026-12-03-perf-round5.md). A Meshy character's
+ * base colour is a 2048 px KTX2 map; in a big match every look in it kept that map on the card, though a body more
+ * than a few metres off never samples its sharpest level. So in a match:
+ *
+ * - **Every character map over 1024 px comes in at 1024** (its sharpest mip level dropped before it goes to the card:
+ *   the same file's next level, so nothing else about it changes). A first visit transcodes and uploads a quarter.
+ * - **Your own body and the bodies near you are sharpened**: the 2048 map is read again from the file (the browser's
+ *   cache) and put on that body's own copy of the material; a body that goes far again gets the 1024 map back, and a
+ *   sharp map nobody uses is freed a little later.
+ * - **The swap never shows.** Both maps are the same picture: past SAME_MIPS metres (scaled by the view's zoom and the
+ *   picture's height) a body
+ *   is drawn from the levels both share, so a swap there changes no pixel. Nearer than that a swap waits until the
+ *   body is out of view or about to be drawn for the first time. No fade is needed and nothing flickers (Reduce flashing).
+ *
+ * Devices under the memory cap (deviceBudget.ts: iPads, iPhones, small-memory browsers) stay at 1024 throughout.
+ * `?perfoff=chartex` turns it off (every map at its full size, as before).
+ */
+
+/** Character maps come in at most this big in a match. */
+export const CHARACTER_TEXTURE_FAR = 1024;
+/** A body nearer than this (m, at the game's own zoom) is sharpened… */
+export const SHARP_IN = 12;
+/** …and keeps it until it is further than this. */
+export const SHARP_OUT = 20;
+/**
+ * Past this (m, on a picture 1440 pixels tall) a body's map is sampled only from the levels the 1024 and 2048 copies
+ * share, so a swap there changes nothing on screen. Measured (tools/perf/chartex-check.mjs, 2560 x 1440): a swap changed
+ * 999 pixels of the body at 2.5 m, 1 pixel (by 3 levels) at 4 m, none from 5.5 m. A taller picture reads the sharp level
+ * further off, in proportion (sameMips).
+ */
+export const SAME_MIPS = 6.5;
+/** The picture height SAME_MIPS was measured at. */
+export const SAME_MIPS_HEIGHT = 1440;
+
+/** Where swaps stop showing on a picture `renderHeight` pixels tall (m). */
+export function sameMips(renderHeight: number): number {
+  return SAME_MIPS * Math.max(1, renderHeight / SAME_MIPS_HEIGHT);
+}
+/** At most this many looks sharp at once (the nearest bodies first; your own always). */
+export const MAX_SHARP = 8;
+/** A sharp map no body uses is kept this long (ms) before it is freed (a body walking back in finds it ready). */
+export const SHARP_LINGER_MS = 15000;
+
+/** Whether a map of this size (its sharpest level) is brought down for distance. */
+export function capsLevel(width: number, height: number): boolean {
+  return Math.max(width, height) > CHARACTER_TEXTURE_FAR;
+}
+
+/** How many of a map's levels to drop so it is at most CHARACTER_TEXTURE_FAR. */
+export function levelsToDrop(sizes: readonly { width: number; height: number }[]): number {
+  let k = 0;
+  while (k < sizes.length - 1 && Math.max(sizes[k]!.width, sizes[k]!.height) > CHARACTER_TEXTURE_FAR) k++;
+  return k;
+}
+
+/**
+ * Whether a body wants its sharp maps: your own always; others within SHARP_IN (at the view's zoom), kept to SHARP_OUT
+ * once sharp.
+ */
+export function wantsSharp(effectiveDistance: number, own: boolean, sharpNow: boolean, same = SAME_MIPS): boolean {
+  if (own) return true;
+  // Sharpened a few metres before the sharp level starts to show (on a very tall picture, further out).
+  const into = Math.max(SHARP_IN, same + 4);
+  return effectiveDistance < (sharpNow ? into + (SHARP_OUT - SHARP_IN) : into);
+}
+
+/** Whether a swap on this body would show: it is drawn now, near enough to read the sharpest level, and not new. */
+export function swapShows(effectiveDistance: number, drawn: boolean, fresh: boolean, same = SAME_MIPS): boolean {
+  return drawn && !fresh && effectiveDistance < same;
+}
+
+/** The glTF loader names an embedded image `data:<root><file>#image<n>`: the file and the image's index. */
+export function imageSource(url: string): { file: string; image: number } | null {
+  const m = /^data:(.*)#image(\d+)$/.exec(url);
+  if (!m || !/\/characters\/[^/]+\.glb/.test(m[1]!)) return null;
+  return { file: m[1]!, image: Number(m[2]) };
+}
+
+/** An image's bytes in a GLB file (null: not there, or not a KTX2). */
+export function glbImage(buf: ArrayBuffer, image: number): Uint8Array | null {
+  const dv = new DataView(buf);
+  if (buf.byteLength < 20 || dv.getUint32(0, true) !== 0x46546c67) return null;
+  const jsonLen = dv.getUint32(12, true);
+  const json = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 20, jsonLen))) as { images?: { bufferView?: number; mimeType?: string }[]; bufferViews?: { byteOffset?: number; byteLength: number }[] };
+  const img = json.images?.[image];
+  if (!img || img.bufferView === undefined || img.mimeType !== 'image/ktx2') return null;
+  const view = json.bufferViews?.[img.bufferView];
+  if (!view) return null;
+  const bin = 20 + jsonLen + 8;
+  return new Uint8Array(buf.slice(bin + (view.byteOffset ?? 0), bin + (view.byteOffset ?? 0) + view.byteLength));
+}
+
+// ---------------------------------------------------------------- the decode step (one for the page)
+
+/** Character maps brought down to 1024 in a match: the copy on the card → the file it came from. */
+const capped = new Map<InternalTexture, string>();
+let matches = 0;
+let installed = false;
+
+/** In a match (GameView), character maps over 1024 come in at 1024 (KTX2: their sharpest levels skipped). */
+function installCap(): void {
+  if (installed) return;
+  installed = true;
+  type Ktx2Data = { mipmaps: { width: number; height: number; data: unknown }[] };
+  const proto = KhronosTextureContainer2.prototype as unknown as { _createTexture: (data: Ktx2Data, tex: InternalTexture, ...rest: unknown[]) => void };
+  const create = proto._createTexture;
+  proto._createTexture = function (this: unknown, data, tex, ...rest) {
+    const url = tex?.url ?? '';
+    if (matches > 0 && data.mipmaps.length > 1 && imageSource(url)) {
+      const k = levelsToDrop(data.mipmaps);
+      if (k > 0) {
+        data.mipmaps = data.mipmaps.slice(k);
+        capped.set(tex, url);
+      }
+    }
+    return create.call(this, data, tex, ...rest);
+  };
+}
+
+// ---------------------------------------------------------------- per match
+
+/** A sharp copy of one capped map. */
+interface Sharp {
+  low: InternalTexture;
+  /** The loading texture (it holds one reference to the sharp copy while kept). */
+  tex: Texture | null;
+  hi: InternalTexture | null;
+  ready: boolean;
+  failed: boolean;
+  /** Bodies' copies of the material pointing at it. */
+  users: number;
+  idleSince: number;
+}
+
+/** A body the manager has seen: its maps' copies (the materials' own wrappers) and whether they are sharp. */
+interface Body {
+  wrappers: BaseTexture[];
+  sharp: boolean;
+  /** Drawn at some update already (a body never drawn may swap at once). */
+  shown: boolean;
+}
+
+export interface BodyView {
+  /** The body's meshes (CharacterInstance.meshes). */
+  meshes: readonly AbstractMesh[];
+  /** Its root, for where it stands. */
+  root: { getAbsolutePosition(): { x: number; y: number; z: number }; isDisposed(): boolean };
+  own: boolean;
+  /** Drawn this frame (enabled, in view, not your hidden self). */
+  drawn: boolean;
+}
+
+export class CharacterTextures {
+  private readonly sharps = new Map<InternalTexture, Sharp>();
+  private readonly bodies = new Map<BodyView['root'], Body>();
+  private disposed = false;
+  /** For the perf tools: sharp maps on the card, bodies sharp, swaps made and held back. */
+  readonly stats = { swaps: 0, held: 0, loads: 0, failed: 0 };
+
+  constructor(
+    private readonly scene: Scene,
+    /** Whether sharpening is allowed (no device cap, the switch on). */
+    private readonly allowSharp: () => boolean,
+  ) {
+    installCap();
+    matches++;
+    // For the perf tools: the counts, and the manager itself (tools/perf/chartex-check.mjs swaps a body's maps by hand).
+    (globalThis as { __charTexturesMgr?: unknown }).__charTexturesMgr = this;
+    (globalThis as { __charTextures?: () => unknown }).__charTextures = () => ({ capped: capped.size, sharp: [...this.sharps.values()].filter((s) => s.hi).length, bodiesSharp: [...this.bodies.values()].filter((b) => b.sharp).length, ...this.stats });
+  }
+
+  /**
+   * Each frame: `bodies` are the characters this frame (any order), `zoom` the view's magnification (1 unzoomed),
+   * `renderHeight` the picture's height in pixels.
+   */
+  update(bodies: readonly BodyView[], eye: { x: number; z: number }, zoom: number, renderHeight = SAME_MIPS_HEIGHT): void {
+    if (this.disposed) return;
+    const now = performance.now();
+    const k = Math.max(1, zoom);
+    const allow = this.allowSharp();
+    const same = sameMips(renderHeight);
+    // Nearest first: the first MAX_SHARP looks get their sharp maps.
+    const ranked: { v: BodyView; d: number }[] = [];
+    for (const v of bodies) {
+      const p = v.root.getAbsolutePosition();
+      ranked.push({ v, d: Math.hypot(p.x - eye.x, p.z - eye.z) / k });
+    }
+    ranked.sort((a, b) => (a.v.own === b.v.own ? a.d - b.d : a.v.own ? -1 : 1));
+    const wanted = new Set<InternalTexture>();
+    const seen = new Set<BodyView['root']>();
+    for (const { v, d } of ranked) {
+      seen.add(v.root);
+      let b = this.bodies.get(v.root);
+      if (!b) {
+        b = { wrappers: wrappersOf(v.meshes), sharp: false, shown: false };
+        this.bodies.set(v.root, b);
+      }
+      const fresh = !b.shown;
+      if (v.drawn) b.shown = true;
+      let want = allow && wantsSharp(d, v.own, b.sharp, same);
+      if (want) {
+        for (const w of b.wrappers) {
+          const low = lowOf(w, this.sharps);
+          if (!low) continue;
+          if (!wanted.has(low) && wanted.size >= MAX_SHARP && !v.own) want = false;
+        }
+      }
+      if (want) for (const w of b.wrappers) {
+        const low = lowOf(w, this.sharps);
+        if (low) wanted.add(low);
+      }
+      if (want === b.sharp) continue;
+      // A body never drawn before (it appears this frame) may swap at once.
+      if (swapShows(d, v.drawn, fresh, same)) {
+        this.stats.held++;
+        continue;
+      }
+      if (want) {
+        // Sharp copies ready for all its maps first (a body is all sharp or all not).
+        let ready = true;
+        for (const w of b.wrappers) {
+          const low = lowOf(w, this.sharps);
+          if (!low) continue;
+          const s = this.sharp(low);
+          if (!s.ready) ready = false;
+        }
+        if (!ready) continue;
+        for (const w of b.wrappers) {
+          const low = lowOf(w, this.sharps);
+          const s = low ? this.sharps.get(low) : undefined;
+          if (s?.hi && !s.failed) point(w, s.hi), s.users++;
+        }
+        b.sharp = true;
+      } else this.dull(b);
+      this.stats.swaps++;
+    }
+    // Bodies no longer in the list (gone, pooled, lying dead): back to 1024 once far or gone.
+    for (const [root, b] of this.bodies) {
+      if (seen.has(root)) continue;
+      if (root.isDisposed()) {
+        // Its wrappers were freed with it (each let go of the copy it pointed at).
+        if (b.sharp) for (const w of b.wrappers) this.release(w, false);
+        this.bodies.delete(root);
+        continue;
+      }
+      const p = root.getAbsolutePosition();
+      if (b.sharp && !wantsSharp(Math.hypot(p.x - eye.x, p.z - eye.z) / k, false, true, same)) this.dull(b);
+      if (!b.sharp) this.bodies.delete(root);
+    }
+    // Sharp copies nobody uses for a while are freed.
+    for (const [low, s] of this.sharps) {
+      if (s.users > 0 || wanted.has(low)) {
+        s.idleSince = now;
+        continue;
+      }
+      if (now - s.idleSince > SHARP_LINGER_MS) {
+        s.tex?.dispose();
+        this.sharps.delete(low);
+      }
+    }
+  }
+
+  /** A body's maps back to their 1024 copies. */
+  private dull(b: Body): void {
+    for (const w of b.wrappers) this.release(w, true);
+    b.sharp = false;
+  }
+
+  /** A wrapper pointing at a sharp copy: back to its low copy (`repoint`) or only counted out (the wrapper is gone). */
+  private release(w: BaseTexture, repoint: boolean): void {
+    for (const s of this.sharps.values()) {
+      if (!s.hi || (w as unknown as { _texture: InternalTexture | null })._texture !== s.hi) continue;
+      if (repoint) point(w, s.low);
+      s.users = Math.max(0, s.users - 1);
+      return;
+    }
+  }
+
+  /** The sharp copy of a capped map (starts loading it). */
+  private sharp(low: InternalTexture): Sharp {
+    let s = this.sharps.get(low);
+    if (s) return s;
+    s = { low, tex: null, hi: null, ready: false, failed: false, users: 0, idleSince: performance.now() };
+    this.sharps.set(low, s);
+    const src = imageSource(capped.get(low) ?? '');
+    const entry = s;
+    if (!src) {
+      entry.failed = entry.ready = true;
+      return s;
+    }
+    this.stats.loads++;
+    void fetch(src.file)
+      .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(`${r.status}`))))
+      .then((buf) => {
+        const bytes = glbImage(buf, src.image);
+        if (!bytes) throw new Error('no image');
+        if (this.disposed || this.sharps.get(low) !== entry) return;
+        const low_ = low as unknown as { samplingMode: number; _useSRGBBuffer?: boolean };
+        const tex = new Texture(null, this.scene, {
+          noMipmap: false,
+          invertY: false,
+          samplingMode: low_.samplingMode,
+          mimeType: 'image/ktx2',
+          useSRGBBuffer: !!low_._useSRGBBuffer,
+          onLoad: () => {
+            if (this.sharps.get(low) !== entry) return;
+            entry.hi = tex.getInternalTexture();
+            entry.ready = true;
+          },
+          onError: () => {
+            entry.failed = entry.ready = true;
+            this.stats.failed++;
+          },
+        });
+        tex.wrapU = Texture.WRAP_ADDRESSMODE;
+        entry.tex = tex;
+        // The same name as the copy it replaces, marked so the decode step leaves its sharpest level on.
+        tex.updateURL(`${capped.get(low)}#sharp`, bytes);
+      })
+      .catch(() => {
+        entry.failed = entry.ready = true;
+        this.stats.failed++;
+      });
+    return s;
+  }
+
+  /**
+   * Tools (tools/perf/chartex-check.mjs): a body's maps put on their sharp (or 1024) copies at once, whatever its
+   * distance; resolves once done (false: the body has no capped map, or its sharp copy failed).
+   */
+  async swapForTool(meshes: readonly AbstractMesh[], sharp: boolean): Promise<boolean> {
+    const wrappers = wrappersOf(meshes);
+    let any = false;
+    for (const w of wrappers) {
+      const low = lowOf(w, this.sharps);
+      if (!low) continue;
+      const s = this.sharp(low);
+      while (!s.ready) await new Promise((r) => setTimeout(r, 50));
+      if (!s.hi) return false;
+      point(w, sharp ? s.hi : s.low);
+      any = true;
+    }
+    return any;
+  }
+
+  /** The match is over: every body back to its own copies is not needed (they go with the scene); free the sharp ones. */
+  dispose(): void {
+    if (this.disposed) return;
+    this.disposed = true;
+    matches = Math.max(0, matches - 1);
+    for (const s of this.sharps.values()) s.tex?.dispose();
+    this.sharps.clear();
+    this.bodies.clear();
+    // (The capped copies go with the scene; nothing else keeps them.)
+    if (matches === 0) capped.clear();
+    // The tools' hooks would keep this manager, and through it the ended match's scene (MapMaker's Test leak check).
+    const g = globalThis as { __charTexturesMgr?: unknown; __charTextures?: unknown };
+    if (g.__charTexturesMgr === this) {
+      delete g.__charTexturesMgr;
+      delete g.__charTextures;
+    }
+  }
+}
+
+/** The albedo maps of a body's materials (their own copies: a body's materials are cloned for it). */
+function wrappersOf(meshes: readonly AbstractMesh[]): BaseTexture[] {
+  const out = new Set<BaseTexture>();
+  const add = (m: unknown) => {
+    const t = (m as { albedoTexture?: BaseTexture | null } | null)?.albedoTexture;
+    if (t) out.add(t);
+  };
+  for (const mesh of meshes) {
+    const mat = mesh.material;
+    if (mat instanceof MultiMaterial) for (const s of mat.subMaterials) add(s);
+    else add(mat);
+  }
+  return [...out];
+}
+
+/** For the perf tools: the capped copies (the glTF's 1024 maps) → their files. */
+export function cappedMaps(): ReadonlyMap<InternalTexture, string> {
+  return capped;
+}
+
+/** The capped copy a wrapper points at (low or its sharp copy), if it is one. */
+function lowOf(w: BaseTexture, sharps: Map<InternalTexture, Sharp>): InternalTexture | null {
+  const t = (w as unknown as { _texture: InternalTexture | null })._texture;
+  if (!t) return null;
+  if (capped.has(t)) return t;
+  for (const s of sharps.values()) if (s.hi === t) return s.low;
+  return null;
+}
+
+/** Point a material's map at another copy on the card (keeping the copies' reference counts right). */
+function point(w: BaseTexture, to: InternalTexture): void {
+  const x = w as unknown as { _texture: InternalTexture | null };
+  const from = x._texture;
+  if (from === to) return;
+  to.incrementReferences();
+  x._texture = to;
+  from?.dispose();
+}

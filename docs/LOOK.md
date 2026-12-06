@@ -27,6 +27,64 @@ Cost: none on low and medium. The grade is Babylon's image-processing step, whic
 on high, the post-process) already runs; colour curves add a few instructions to it. Shadow bias and
 light levels are numbers. The same code runs on WebGPU and WebGL2.
 
+## The grade per sky (`SKY_GRADES`, shared map/skyGrade.ts; Look pass 1)
+
+Each sky tints the world grade a little (owner's Look pass 1, TECH_ROADMAP Lighting 2): warm dusk, cold night, grey
+storm. Through the same colour curves as the grade (`skyGradeView.ts applySkyGrade`, called with the sky's light in
+backdrop.ts), so no extra pass and the same on WebGL2 and WebGPU, every tier:
+
+| Sky | Saturation | Shadows | Midtones | Highlights | Brightness back |
+|---|---|---|---|---|---|
+| Clear, Partly cloudy, Plain colour | - | - | - | - | - |
+| Overcast | -8 | blue 35 | blue 20 | - | 6 |
+| Misty | -4 | - | warm 20 | warm 35 | - |
+| Snowy | -8 | blue 35 | blue 25 | blue 25 | 6 |
+| Sunrise | +4 | blue 30 | warm 40 | warm 50 | 10 |
+| Sunset | +6 | violet 35 | orange 55 | orange 60 | 20 |
+| Dusk | -4 | blue 60 | rose 42 | warm 50 | 30 |
+| Night | -25 | blue 70 | blue 60 | blue 45 | 50 |
+| Storm | -35 | teal 45 | teal 40 | cyan 30 | 25 |
+| Starfield | -6 | blue 35 | - | - | 6 |
+
+Densities are the curves' own (Babylon squares and halves them: 70 tints about 25 %, 55 about 15 %, 30 about 5 %); a
+tint darkens a little, so "brightness back" (the curves' global exposure, 50 about +12 %) returns it. Day skies stay
+neutral (the world grade was tuned under them; a cool tint by day turned beige walls grey). With a time of day or the day
+cycle the grade blends between the keys' skies as the light does (`gradeAt`: tints as vectors, so a blend never sweeps
+through other hues; a grey day's sunrise and sunset half the preset's, half its own). Night sight keeps the curves'
+global hue and density, the sky grade never touches them. MapMaker shows it live in the view and says it under the Sky
+choice (Map properties → Backdrop, `ed-bd-grade`). Retunes are data: a sky's row in `SKY_GRADES`.
+
+Pictures: `docs/pictures/look-eye-skies.jpg` (Bunker Cross out of a doorway, clear, sunset, dusk, night and storm; left
+before, right after).
+
+## Eye adaptation (`game/eyeAdaptation.ts`; Look pass 1)
+
+The world's exposure eases toward how bright the view is: a dark room opens up after a second, stepping out into
+daylight is bright for a moment and settles.
+
+- **The view's brightness**: two rays a frame (one on Low) from the eye across the view, eight directions in turn,
+  the last eight kept: a ray that reaches the open, or lands on something with open sky over it, sees daylight
+  (1); one that lands under a roof (a look straight up from where it struck) sees a room (`EYE.indoor` 0.3 by day, as
+  bright as outside at night, when the lamps light rooms and the dark is outside: `darkAt`). Smoothed over 0.25 s. A
+  camera that jumps more than 4 m in a frame (a respawn, a vehicle's seat) casts all eight at once.
+- **The eye** (log2 of brightness) eases toward it: time constant 0.9 s to more light, 1.1 s to less, at most 2 stops a
+  second; **Reduce flashing on: 1.8 s and 2.4 s, at most 1 stop a second**.
+- **The lift**: exposure × brightness^-0.3 of the eye's level, at most **×1.45** (a room: about ×1.43); **Reduce flashing
+  on: at most ×1.25, and never above the lift of what the rays see now** (unsmoothed), so a view of daylight is never shown brighter
+  than normal (stepping out, the room's lift goes as the daylight comes into view, never a dazzle).
+- Only a uniform changes: the exposure is written quietly (`setWorldExposure`, dayCycleView.ts: night sight's lift and
+  the eye's multiply; the EXPOSURE define never flips, so no material is made dirty: the 2026-12-04 St. Jasper's lag
+  fix holds). The same on every tier, WebGL2 and WebGPU.
+- Measured on Bunker Cross (out of the barracks' door into the sun, SwiftShader 640x360): the room's picture 97 → 118
+  (mean of 255) adapted, ×1.43; out in the sun, off: 105, 95, 90, 85 at 0, 0.5, 1, 2 s (settled 83); on: 83 from the
+  first frame. Pictures: `docs/pictures/look-eye-out-off.jpg`, `look-eye-out-on.jpg` (top: the room before, adapted;
+  then out at 0, 0.5, 1 and 2 s). The flicker check's moment: `eyeout` (flashing4).
+- Cost: two ray casts a frame (one on Low) and one more for each that lands, on the effects world, and the exposure
+  uniform. Measured (2026-12-04, SwiftShader 480x270, the eye's own update timed in the page over 8 s): Frost Basin
+  0.05 ms a frame on Low, 0.04 on Medium; St. Jasper's (st_johns) 0.07 on Low, 0.11 on Medium, 0.08 on High; at most
+  0.5 ms in a frame. No draw, no material change, no GPU work. WebGPU (`?renderer=webgpu`, SwiftShader's Vulkan) runs
+  the same lifts frame for frame (headless WebGPU frames can't be read back for pictures).
+
 ## Tuning
 
 Change the grade in `WORLD_GRADE`, the light balance in `LIGHT_BALANCE`, a sky's light in
@@ -209,7 +267,7 @@ Owner, 2026-11-29 ("play a long match at St. Jasper's and it go through entire d
   one cascade (57 draws), against 5.8 ms (212 draws) for all three at once as the 5 s steps did. The flicker check's
   `dusk` moment (flashing5) glides four hours of sunset in 1.5 s.
 
-## Moving clouds and cloud shadows (Look pass 1; map format v61)
+## Moving clouds and cloud shadows (Look pass 1; map format v62)
 
 A cloud layer drifts with the wind over the photo skies, and the same noise darkens the ground, walls and props as
 soft shadows sliding by (`shared/map/clouds.ts`: the noise, drift, cover and shade, tested headless in
@@ -239,6 +297,184 @@ soft shadows sliding by (`shared/map/clouds.ts`: the noise, drift, cover and sha
 - **Tests and pictures**: in test mode (`?test=1`) the clouds stand still so screenshots compare; `View.weather.clouds`
   has `stats`, `clock` (seconds to show, for pictures) and `fastForward`; `?perfoff=clouds` draws none (measuring against). Pictures: `docs/pictures/look-clouds-*.jpg`.
 
+## Your shadow in first person (game/shadowSelf.ts)
+
+Full body first person draws your own character from its eyes, and a ball drawn into the shadow map only casts the
+head's shadow (game/firstPersonBody.ts). The other first-person views hide your body: Arms only, a shield worn on the
+arm, a character whose hat or cape would fill the view (its look's `whole.body: false`), seated in a vehicle (cockpit
+and seat views), and the third-person camera squeezed against a wall. Until 2026-12-05 the hidden body was taken out of
+the scene (`root.setEnabled(false)`) and cast no shadow at all (owner, 2026-12-04: "yes" to always having one).
+
+Now, wherever the world has shadows (Medium and High), the hidden body stays in the scene, placed where prediction has
+you and animated as anyone's is (walking, crouching, jumping, sitting in its seat, the gun or blade in its hands and the
+shield on its arm: `GameView.showShadowSelf`), with every mesh under it on layer mask 0 (`shadowOnly`). No camera draws
+a mesh on mask 0 (the scene and every render target without a list of its own test the mask: the fog's depth, the
+pre-pass), while the shadow map draws its own list of casters without testing it, so the body casts its shadow and is
+seen nowhere. A gun or shield that comes into its hands later is masked the frame it appears (`shadowOnly` runs every
+frame). Full body, third person and Low (no shadows: the body leaves the scene and its animation sleeps, as before) put
+every mesh back on its own mask (`shadowOnlyEnd`). Full body keeps its look and its head ball.
+
+Cost (2026-12-05, Medium, canyon, Arms only, SwiftShader on the shared box, three matches each, `?perfoff=selfshadow`
+for without): two more shadow-map draws (27 to 29: the body and its gun), the scene's render on the CPU 17.4 ms without
+and 17.8 ms with (within its ±2 ms from run to run), the avatars' update unchanged (0.4 to 0.5 ms a frame, median).
+
+Tests: `packages/client/test/shadowSelf.test.ts` (the camera draws none of it, the shadow map all of it; a gun added
+later; the masks given back), e2e `firstperson` (Low: out of the scene; Medium: Arms only casts, every mesh shadow-only;
+Full body: none). Pictures: the shadow on the ground with Arms only, a shield worn (Decimus Stonejaw's crest and the
+round shield) and at the wheel of the Troop Buggy, before and after, from your eyes and from above.
+
+## Sky reflections (metal and glossy surfaces reflect the sky; game/skyEnvironment.ts)
+
+Look pass 1, item 1 (owner, 2026-12-03: "queue the metal reflections too"; docs/TECH_ROADMAP.md, Lighting 1). Before,
+`scene.environmentTexture` was never set: metal and glossy PBR surfaces (guns, vehicles, containers, drums, car paint,
+props) reflected nothing, and the guns' metal parts a painted gradient in the light's colours (`weaponFinish.ts`).
+
+- **The cube.** The sky as its boxes draw it (backdrop.ts `skyBoxes`: the map's picture, or at a time of day the two
+  pictures the day cycle blends, at the sky's own brightness, greyed by smoke as the sky is) is drawn into a small cube
+  (a Babylon reflection probe, the probe's own two boxes and a ground square never seen by the game's cameras), with the
+  ground's bounced light (the sky light's ground colour) below the horizon. Its mip levels are the pre-filter: a rough
+  surface reads a smaller, blurrier level. It is the scene's environment texture, so every PBR material reflects it;
+  glass and water keep the full-size sky picture (`reflections.ts`). Reflections only: its diffuse part (spherical
+  harmonics) is zero, so the sky light lights the world exactly as before and nothing is read back from the GPU.
+- **When it is drawn.** Once at the start, then only when the sky changes, checked four times a second: a new picture,
+  the day cycle's blend in steps of 1/48 (the dusk moves it about 48 times over its two game hours), the sky dimmed, the
+  light changing. A draw is 6 faces of three meshes.
+- **Strength** (`SKY_ENVIRONMENT`): 1.6 in the open (the sky pictures are plain photos; a real sky is several times
+  brighter than the ground it lights, and at 1 a steel gun read duller than its old gradient), 1.4 with Reduce flashing
+  on. **Indoors calmed**: under a roof (the indoor fill's ray up from the camera, `indoorFill.ts`) it eases to 0.35 of
+  that, at 0.9 a second each way, so a room doesn't glow with sky and metal doesn't go black.
+- **Per graphics setting:** Low none (the guns keep their gradient); Medium a 32 px cube, High 64 px; under a device
+  texture cap (iPads, iPhones, small-memory browsers: docs/LOADING.md, "Small-memory devices") 32 px. A 64 px cube with
+  its mips is about 130 kB. The same code on WebGL2 and WebGPU (Babylon's probe keeps a scene buffer per face on WebGPU).
+  `?perfoff=skyenv` turns it off (before/after measures, game/perfSwitches.ts).
+- **No flicker.** Nothing in it blinks: the cube changes in small steps, the strength eases (from nothing when the cube
+  is first drawn, and in and out of rooms), and the sun's spot in the picture is a few blurred texels, under the bloom.
+  The flicker check's `tunnel` (sprinting out of a lit tunnel into daylight and back, Medium, with the gun in view) and
+  `dusk` (four hours of sunset in 1.5 s) moments play it; no new moment.
+- **What shows most:** the guns in your hands (a cold blue-grey sheen from the sky on the receiver by day, the night
+  sky's at night, calmer under a roof), corrugated containers, steel drums. Rough paint (the buggies, the armoured truck,
+  the parked cars) and the level's own tiles (not PBR) change little. Pictures, before (top) and after (bottom):
+  `docs/pictures/look-reflections-*.jpg` (day, sunset and night guns, the gun indoors: before, after in the open, after
+  under a roof; containers, drums, the armoured truck, a jeep and parked cars at night).
+- **Cost:** docs/perf/2026-12-04-sky-reflections.md: 18 small draws on a frame that redraws the cube (the first, then
+  only when the sky changes), none otherwise; one more cube sample per PBR pixel.
+
+## Splats (oil, goo, blood and scorch wrapped over what they land on; game/splatDecals.ts)
+
+Owner, 2026-12-05 (picture: an oil slick and a purple splat on a road at St. John's, only their edges showing on the
+grass beside it): "ground splats become wrapped splats, with a better look". Before, a splat was a flat disc (blood's
+thin instances in bloodVisuals.ts, the hazards' discs in arsenalVisuals.ts) laid at the physics ground's height: roads
+and paths are drawn a few centimetres over the terrain (their ribbons, `pathDrawLevels`), so a splat on a road lay under
+it, and on a slope or over a kerb a disc floated or cut in.
+
+- **One API** (`Splats.land(look, at, normal, size, options)`; `release(id)` for a hazard's patch): blood (a hit's
+  splat on what is behind, the drops' specks, a kill's pool; a robot's oil blood takes oil's look), oil and goo patches,
+  and a burn's scorch under its glow. The discs are gone.
+- **Wrapped.** Each is a mesh decal (Babylon's `CreateDecal`) clipped from the drawn triangles near it: terrain, road
+  and path ribbons (their visible top), floors, kerbs, props and trees (thin instances and instances, each placed), not
+  characters, effects, glass and water, shadow-only copies, the backdrop, the gun in your hands, or things that break or
+  fade away (`receives`, splatPlace.ts). A decal takes only triangles facing within ~73° of its surface, so a pool
+  doesn't smear down a wall it touches; a splash beside a wall leaves a **second decal on the wall**: rays out level from
+  just above the pool (the splash's own way first) find the nearest wall within reach, and a drip (the stretched
+  variant, its runs going down to the floor) goes there (`wallSplash`, at most 1 m across). A shot's splat on a wall is
+  a drip too. On a road, the decal lies on the ribbon and on the ground under it; the ribbon's is what shows. Its depth
+  offset is one step past its receiver's own (`BIAS`), so it draws over a road as a road draws over the ground.
+- **Built once.** On landing: the triangles near it are gathered (a big mesh, a terrain or a merged level, keeps a grid
+  of its triangles by 4 m cell in its own space, made once, ahead in idle moments after loading), and the decal is
+  clipped from those few hundred triangles, not the whole mesh. After that a splat changes only its material's numbers
+  (and its texture coordinates while it spreads in). Cost: docs/perf/2026-12-05-wrapped-splats.md.
+- **Cap.** 48 lying at once (content/vfx.json `map.splats.cap`); past that the oldest fades out (a hazard's patch last).
+  A spray's small specks are skipped when a frame already built three, or one of its kind lies right there.
+- **The look** (shared data, content/vfx.json `map.splats`; shapes drawn in code, splatShapes.ts): four irregular
+  variants per form (a main blob whose edge wobbles by a few seeded harmonics, droplets thrown round it; on walls the
+  blob high with runs and beads below), each turned at random and a little bigger or smaller; it **spreads in over
+  0.25 s** from the hit. A **thicker, darker rim** (the colour darkens in a band in from the edge) and a **normal map**
+  from the thickness (the rim's slope catches the light). **Oil** near-black and glossy with a faint thin-film rainbow
+  wandering over its middle, showing the sky (the map's sky picture, `skyReflection`, more at a grazing look). **Goo**
+  wet and a little see-through in its pink (a 0.2 glow, under the old disc's 0.35). **Blood** in the bleeder's colour,
+  wet at first, then **darker and matte as it dries**. **Scorch** matte. They **receive shadows** (cast none). Over their
+  life (8 s; a hazard's patch while it lasts) they lose their **gloss first** (the last 5 s), **then their colour**
+  (2 s); a patch whose hazard ends does the same, quicker.
+- **Reduce flashing.** Nothing bright or flickering: no emissive above the old discs', the spread is a quick grow (no
+  flash), the highlight is a modest one (a flat wet patch's normals all alike would otherwise catch the sun all at once,
+  as a white sheet), and the fades are slow. No new kind of bright moment, so no new flicker-check moment.
+- **Pictures**, before (the discs) and after, close and from 10 m: oil, goo and blood on a grass slope and a paved floor
+  (St. John's), on a road beside a kerb and against a wall corner (Crossroads). Unit tests: client/test/splats.test.ts
+  (surface picking, the wall's second decal, the cap, the life, the shapes and the shared data).
+
+## Burning patches (lit oil, a molotov's fire; game/patchFire.ts, game/fireSpread.ts)
+
+Owner, 2026-12-05, after the wrapped splats: "oil drops look good, but the fire/ignite part doesnt, can we update that to
+look better too?" Before, a burning patch was an orange disc glowing over the ground, a ring of plain cones, and three or
+four of Binbun's fire effects round its middle (`fire.zone`), whatever the patch's shape; oil catching fire was dropped
+and a new scorch laid under the disc.
+
+- **The glow on the ground follows the patch.** The fire burns over the patch's own wrapped decal: lit oil keeps its
+  slick (no new splat), a molotov's or flamethrower's fire burns over the scorch laid under it. The glow is an additive
+  copy of the decal's pieces (`Splats.burn`; the same triangles, the shape's own alpha), its texture an ember pattern
+  drawn for the shape (`emberHeat`: glowing cracks in a dark crust, hot where the patch is thick, none outside it), two
+  patterns blended slowly so it wanders. Under it the patch **chars**: darker, its gloss and sky reflection gone over
+  `glow.char` s. When the fire goes out the patch becomes a **scorch** of its own shape (`Splats.toScorch`: the scorch
+  look of map.splats, lying its life, then fading).
+- **Flames stand where the patch is.** Flame sites are picked in the patch's shape (`shapeSites`: a texel by its
+  thickness, more in the thick middle, none on bare ground) and put on the decal's own triangles by their texture
+  coordinates (`surfacePoint`: the road's top over the ground under it, a slope's height). Each flame is an upright card
+  turned to the camera, a tongue drawn in its shader (wide foot, narrowing, swaying more the higher it is, its top torn by
+  scrolling noise and soft), additive, hot yellow at the foot through orange to a deep red tip; flames live 0.45-0.85 s
+  each on a lit site, of varied heights (by the patch's size and the site's thickness). A **dark smoke column** rises off
+  the flames' tops, puffs growing and thinning as they drift with the wind (warm low down over the fire, its own dark
+  grey above); **embers** rise and wobble.
+- **It catches** from where the flame or blast reached it (`ignitionPoint`: the latest blast or shot's end near it, else
+  a burning neighbour, brought inside the patch; else its middle) and runs across in `spread` (0.42) s: each site lights
+  after a delay by its distance (`ignitionDelays`), the glow's front the same. **It dies down unevenly** over its last
+  `die` (1.4) s: each spot goes out at its own moment, thin edges first, with noise (`outAt`, `dyingLevel`).
+- **A warm light.** A pool of point lights (Low none, Medium 1, High 2) goes to the nearest burning patches, eased up over
+  half a second, its intensity swelling slowly (`swell`: sines under 2.1 Hz, ±12 %). They live in the map's clustered
+  light container with its lamps (made at the first fire and kept, the lamps' tile mask sized with room for them): a
+  scene light added would rebuild every lit material's shader at the first fire (a stall of several frames) and the
+  frozen static materials would never see it. A map with no lamps (so no container), phones on Low and old GPUs get no
+  fire light; the glow and the warm-lit smoke carry it.
+- **Reduce flashing.** No full-screen brightening: cards fade out within 2.2 m of the camera (never a sheet of fire across
+  the view), the flames are 0.75 as bright and move at 0.6 of their speed, the glow is capped (0.9 of 1.3) and eased in
+  over the spread, the light swells under 0.53 Hz by ±4 %, half the embers. Its moment in the flicker check: `oilfire`.
+- **Cost.** All fires' cards in three draws (flames, smoke, embers: thin instances, one buffer each), one glow draw per
+  decal piece; flames on the nearest few fires only (`cap`: Low 2, Medium 4, High 6; the rest glow), thinning from 15 m
+  to 0.35 of them at 50 m, none past 70 m, embers within 25 m. docs/perf/2026-12-05-burning-patches.md.
+- **The look is shared data** (content/vfx.json `map.fire`): spread, dying, sites, glow, flames, smoke, embers, light,
+  cap and distances. Unit tests: client/test/patchFire.test.ts (sites in the shape, flames on the decal, the spread from
+  where it caught, the uneven dying, the glow following the shape and the front, the slow swell, the cap and distances).
+
+## Blasts leave their mark (game/blastMarks.ts)
+
+Owner, 2026-12-05, "Blast pass": explosions reuse the burning patches' effects. Everything here is cosmetic and on
+this machine only (nothing in the sim, no snapshot change); the sim already throws barrels and lights oil a blast
+reaches (sim/barrels.ts, `match.ignite`). Shared look data: content/vfx.json `map.blast`.
+
+- **A wrapped scorch** (Splats, the scorch look) sized to the blast (`scorchSize`: 0.9 of its width, 1.2-7 m) on
+  whatever it went off over: the ground, a road, the top of a prop. Rays sent level all round it (`walls`, 6) put a
+  smaller one on each wall or prop face within 1.1 of its radius. It is larger the nearer the face is. An air burst
+  leaves none.
+- **Small burning patches.** An incendiary leaves 3 (a weapon whose projectile `ignites`: the oil slicker's igniter,
+  the flare, an incendiary). A blast within reach of oil or a fire leaves 2. Each is a scorch with a burning patch
+  over it (PatchFires, `timed`: it counts its own 4-7 s down and goes out unevenly). They spread from the blast's side,
+  placed apart and seeded by where it went off.
+- **A smoke plume** rises off the blast for 5 s and drifts with the wind. Its puffs live 4.5-7 s. It is warm from
+  below for its first 1.1 s, and the burning patches' warm light comes to it, eased in and out. Under a roof (one within 8 m above) it spreads along the ceiling instead of rising
+  through it. A big puff thins out as the camera comes into it, so from inside the blast the view stays clear (the
+  blast haze darkens it a little instead). It draws with the
+  burning patches' smoke cards, so all their smoke is still three draws.
+- **Debris** in the struck surface's chip colour (impact data: dirt, concrete, wood, glass) on the effects physics,
+  with puffs of its dust colour.
+- **A low ring of dust** rolls out at 6 m/s and slows, in the surface's dust colour.
+- **Plants bend away.** Grass, shrubs and trees within 2.4 of the blast's radius bend away as the ring's front passes
+  (7 m/s), up to 0.45 m at their tips, then spring back. This is the environment wind shader's `envBlastParams`: one
+  blast at a time (the latest), with nothing on the CPU per plant.
+- **Reduce flashing.** Nothing new is bright. The scorch, smoke, debris and dust are dark or dull. The patches and the
+  light are the burning patches' own (capped, eased in, slow), and the plume's warmth eases in over a third of a
+  second. The fireball keeps its own capped, eased-in calm (view.ts `blastFx`, `vehicleExplosion`). The flicker
+  check's `blast` and `barrels` moments record it.
+- **Cost:** docs/perf/2026-12-05-blast-pass.md.
+
 ## Reduce flashing (seizure safety)
 
 The owner dropped a planned flashbang ("I don't want to give people seizures", 2026-11-06) and asked for this setting.
@@ -266,6 +502,7 @@ What flickered, and what the setting does to each:
 | The hurt vignette (HUD) | saturated red edge, snapping on with each hit | a duller red (not a saturated red by WCAG's test), reaching less far in, eased in over 0.15 s, held steady under fire, gone over 0.8 s (`hurtVignette.ts`) |
 | Diving into water or another liquid | the haze snaps on and off at the surface | eased over a third of a second |
 | Pickups' floor glows (`lootGlow.ts`, Binbun's Loot VFX) | streaks turning slowly, a slow bob, sparkles drifting up; eased in over a second | held still, no sparkles, 0.5 of its strength instead of 0.8, eased in over two seconds; its dark outline as dark as with the setting off (it adds no light) |
+| Burning patches (`patchFire.ts`: lit oil, a molotov's or flamethrower's fire) | flames at full brightness and speed; ember glow at 1.3; the light swelling ±12 % under 2.1 Hz | flames 0.75 as bright, 0.6 the speed; glow 0.9, eased in; the light ±4 % under 0.53 Hz; half the embers. Either way cards fade out near the camera. Its moment: `oilfire` |
 | Status auras on other characters (`statusFx.ts`, Binbun's Stylized Status FX: burning, poisoned, slowed by goo, chilled or frozen) and the plain shell | flames, bubbles and ice crystals drifting at the pack's speed, eased in over a quarter second; the plain shell pulses about twice a second | half speed, 0.65 of its strength instead of 0.8, eased in over about 0.8 s; the plain shell holds still |
 | The low-health warning (`lowHealth.ts`, below 35 % health) | the screen's edges darken toward near-black and the world loses colour, eased in over 0.6 s and out over 1 s; a heartbeat every 1.35 s at 35 % to every 1 s near death; the health bar brightens 25 % with each beat (a soft sin² bump over 0.4 s) | the same darkening and grey, eased in over 1.2 s; the bar's bump at 0.6 of that. Never a red, never brighter than the scene, never more than once a second. Its moment in the flicker check: `lowhealth` |
 | A portal's swirl and a jump pad's lift (`fixtureFx.ts`, Binbun's Portal VFX and Magic Area VFX) | the swirl turns slowly and draws inward, the lift's streaks rise slowly; eased in over about a second | held still, dimmer (portal 0.7 of its strength, pad 0.6), eased in over about two seconds |
@@ -275,8 +512,9 @@ What flickered, and what the setting does to each:
 | An unlock's card on the post-match screen (`progressScreen.ts`, after the match only) | each eases in (opacity and a 6 px rise) over 0.6 s, one after another; a steady gold edge | over 1.2 s each, 0.6 s apart |
 | A scope's surround and shadow (`scopeFeel.ts`; the Sniper Rifle, Railgun, Marksman and Battle Rifle) | the black round the glass comes in at once with the zoom and fades out over 0.1 s; the shadow at the glass's edge slides up to half the glass's radius with a turn or a kick, at 0.94 darkness | it fades out over 0.22 s; the shadow moves at most 0.3 of the radius, at 0.6 darkness, through a quarter-second filter (hard turns left and right barely move it). Its moment: `scope` |
 | Power-ups on a body (`powerupGlow.ts`: Overdrive's gold, Phantom's shimmer) | Overdrive's glow swells and settles at 0.8 Hz between 0.5 and 0.8 of its colour (in twentieths, never a jump); Phantom drifts ±4 % round 12 % seen at 0.6 Hz; no colour cycling | Overdrive held at 0.65, Phantom held at 12 %. Its moment: `powerups` |
-| Cloud shadows (`cloudLayer.ts`, `cloudShadows.ts`; map format v61) | soft-edged shadows (80 % of the sun's light) sliding at 1-5 m/s: a point changes by under a fifth of the sun's light a second | edges nearly twice as wide, 65 %: under a tenth a second. Its moment: `clouds` |
+| Cloud shadows (`cloudLayer.ts`, `cloudShadows.ts`; map format v62) | soft-edged shadows (80 % of the sun's light) sliding at 1-5 m/s: a point changes by under a fifth of the sun's light a second | edges nearly twice as wide, 65 %: under a tenth a second. Its moment: `clouds` |
 | The sniper glint (`scopeGlint.ts`: a sniper scope aimed your way, seen from 18 m) | a small soft point at 0.85, up over 0.15 s; steady, under the bloom threshold | 0.5, up over half a second. Its moment: `glint` |
+| Eye adaptation (`eyeAdaptation.ts`: stepping out of a dark room, a dark room opening up) | the exposure eases toward the view's brightness over about a second (0.9 s to light, 1.1 s to dark, at most 2 stops a second), a room lifted up to ×1.45, so the daylight is bright for a moment after a dark room | slower (1.8 s / 2.4 s, at most 1 stop a second), lifted at most ×1.25, and never above the lift of what is in view: daylight is never shown brighter than normal, from the first frame out. Its moment: `eyeout` |
 
 Not changed (nothing flashes there): smoke grenades' haze (already eased), status tints (CSS transitions), the sky (no
 storm lightning exists; a storm flash would have to be capped and eased the same way).
@@ -294,8 +532,8 @@ the scenes its moments need:
 |---|---|---|
 | `flashing` | arc, fence, blast, cookoff, pairtp | |
 | `flashing2` | muzzle, pair, jackpot, fight, rankup, glint | |
-| `flashing3` | rain, snow, loot, fixtures, status, bolts | |
-| `flashing4` | blood, alarm | lowhealth, scope, frozen, shelffade, clouds |
+| `flashing3` | rain, snow, loot, fixtures, status, bolts, barrels, oilfire | |
+| `flashing4` | blood, alarm | lowhealth, scope, frozen, shelffade, eyeout, clouds |
 | `flashing5` | | shelves, tunnel, lootlight, hitkick, powerups, inside |
 
 **A new moment goes in the shortest flow** (`e2e/timings.json`): add it to the scene, then its name to that flow's
@@ -312,6 +550,7 @@ with the HUD's hurt tint (and a scope's surround and shadow) drawn over it, at 1
 - four grenade blasts 3-5 m in front of the camera in 0.8 s;
 - a machine gun firing at a wall 3.5 m off in the dark room;
 - six pickups' floor glows coming up 2-4 m in front of you at night, as High graphics draws them;
+- an oil patch 3.5 m in front of you at night catching fire at its edge, burning and dying down over its last 1.4 s (`oilfire`);
 - a rank-up twice, a second apart: a bot's badge 3 m in front swelling and glowing over its head and in the kill feed (`rankup`);
 - by day, the low-health warning coming up over white tiles as your health drops to 10 % (`lowhealth`);
 - a sniper's glint coming up twice 32 m off at night, the second time through your own scope coming up (`glint`);
@@ -321,6 +560,10 @@ with the HUD's hurt tint (and a scope's surround and shadow) drawn over it, at 1
   (`lootlight`), where the rings must read too: WCAG contrast at least 1.3 on average over each ring with the setting
   on (`lootRingContrast`: the pickups' models hidden, the frame with the glows against the frame without).
 - by day, two launcher blasts at your feet a second apart, the camera inside their fireballs and smoke (`inside`).
+- by day, three seconds deep in the tunnel (the eye opens up to it), then a turn and a sprint out past the portal's
+  headwall into the sun, standing in the daylight at the end (`eyeout`; eye adaptation: off, bright for a moment; on,
+  never above normal). "Out" is where the camera is, read with the lift that frame drew (not where the walk puts you:
+  the camera trails that by some 0.75 m, a frame more or less with the match's timing).
 - by day, walking away from a row of ten stocked Shop Shelves, 22 m to 50 m, and back, their far looks dithering in
   and out (`shelffade`, below: "No pop: props between their far and near looks").
 

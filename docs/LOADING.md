@@ -190,6 +190,29 @@ first-person place, raise and bash to game/shieldView.ts, and the third-person r
 shield to game/shieldArm3p.ts (the match's view installs them with `useShieldArm3p`; Character Select keeps the
 blade's older hold until "Melee weapons held like guns"). Menu: 809.8 kB gzip, main 809.4.
 
+**Headroom again** (2026-12-05, `wip/fixes-20261205b`): the menu sat at its budget (train 9d6cf5b2: 810.0 kB; main
+after it 808.6), so any change could go red for code the menu doesn't run. Four things the first menu screen doesn't
+need left its first JS, the budget unchanged: **808.6 to 759.5 kB gzip** (2839.1 to 2703.5 kB raw; `index` 357.3 to
+308.1 kB gzip; `babylon` and `vendor` unchanged), about 50 kB of room.
+- **The weapon table, again** (about 13 kB gzip, its chunk `weaponTable`): `frontend/portraits.ts` imported
+  `getWeapon` for the menu pose's gun (portrait framing, 2026-12-01). It awaits `loadWeaponTable()` now.
+- **The environment BRDF table** (about 23.5 kB gzip): `content/brdf.ts` inlined `envBrdfRgbd.png` as base64
+  (`?inline`); it is a hashed asset now (`?url`), fetched as the first scene starts. PBR materials wait for it
+  either way (`isReady`), so nothing draws without it. (Babylon's own copy, in `Misc/brdfTextureTools.js` with its
+  sheen and OpenPBR tables, about 44 kB gzip, stays in `babylon`: `pbrBaseMaterial` imports it statically.)
+- **The match's input code** (about 7 kB gzip): Options read the mouse settings from `game/input.ts`, which kept
+  `InputState` in the menu; the settings are in `game/mousePrefs.ts` (input.ts re-exports them).
+- **The vehicle table** (about 6 kB gzip, `content/mounts.generated.ts`): `content/models.ts` built its mount-model
+  fallbacks from `MOUNT_DEFS` at load (now `mountModelFallbacks()`, loading `@tiletrigger/shared/mountTable` when a
+  mount model fails), and `map/track.ts` read `liveMount` from `sim/mounts.ts`, which put that module, and so the
+  table it imports, in the menu's chunk (Rollup places a module whole, by who uses any of it). The retired ids and
+  `liveMount` are in `sim/mountIds.ts` (mounts.ts re-exports them).
+
+`packages/client/test/menuFirstLoad.test.ts` checks these by the source (a static import that brings one back
+otherwise shows only as a red budget in CI). Next candidates, measured then (gzip, per module, so a little high):
+`frontend/frontEnd.ts` 70 kB (its screens could load like Story's), `game/characterAnimator.ts` 37 kB (the menu
+hero), the map index 18 kB, `content/materials.generated.ts` 9 kB.
+
 Measure a change: `pnpm build && node tools/ci/bundle-budget.mjs`, and
 `node tools/perf/first-load.mjs [dist …]` for times (it serves each build the
 way the hub does and alternates runs between them).
@@ -268,6 +291,13 @@ Checked by the `ipad` e2e flow (St. Jasper's at High on the iPad profile: the ca
 held gun's Medium copy, a kit file that arrives broken coming in on its retry) and `packages/client/test/deviceBudget.test.ts`.
 Still open in the QUEUE's plan: the start gate waiting for the map's structures in view of the spawn, textures by
 distance (Performance round 5).
+
+### Characters' maps by distance (2026-12-03)
+
+On every device, a match's character maps come in at 1024 px (a 2048 KTX2 drops its sharpest level before it reaches
+the card) and your own body and those within 12 m are sharpened again from the cached file, where the swap can't be seen
+(`content/characterTextures.ts`; docs/perf/2026-12-03-perf-round5.md). A first visit uploads a quarter of the
+characters' texels; devices under the cap above stay at 1024.
 
 ## The start-up loading screen
 

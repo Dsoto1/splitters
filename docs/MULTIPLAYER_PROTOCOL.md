@@ -923,7 +923,7 @@ spectating) goes out as all chat, without `tm`.
 **Quick messages** are unchanged on the wire: `PlayerInput.say` 1..`QUICK_MESSAGES.length` and the `say` event (team
 modes: the client shows it to the sender's team only). The list grew from 7 to 12 (`Need ammo!`, `Defend A!`,
 `Defend B!`, `Fall back!`, `Sorry!`, added at the end); an older host drops numbers past its own 7, an older client
-shows nothing for them. The match still takes one a second per player (`sayAt`). Bots send none.
+shows nothing for them. The match still takes one a second per player (`sayAt`). Bots send none. A player who is down (waiting to respawn) can still say one (2026-12-05: the match dropped them before, while the menu and the wheel were offered); while down, Follow me and Hold here order no bots and the dance doesn't play (`Match.quickMessage`).
 
 **Mute** is the receiver's alone (`game/chatMute.ts`): names kept on the device (`cs.chatMuted`, at most 200); a muted
 player's text and quick messages are not shown. Nothing is sent: the host and the muted player don't know. **Kick**
@@ -999,3 +999,15 @@ client ignores. **`SNAPSHOT_BINARY_VERSION` 7 → 8** (the binary player record'
 The host decides all wear. `sb` (section 32) is now also an optional key in the deltas (it was missing there, so a
 raised shield's change reached receivers only in full entries).
 
+## 35. Physics barrels (December 2026)
+
+docs/PHYSICS_FX.md, "Physics barrels". **`PROTOCOL_VERSION` stays 5**: an optional addition an older client ignores.
+**`SNAPSHOT_BINARY_VERSION` 8 → 9** (a new row key, `bp`).
+
+| Field | Where | |
+|---|---|---|
+| `bp: [i, x, y, z, qx, qy, qz, qw, f][]` | `Snapshot` | One row per physics barrel that has left where it was placed or has a lit fuse: `i` its map entity index, `x y z` centre in cm, `qx..qw` its rotation ×1000, `f` flags (1: fuse lit). A barrel missing from the list is at its placed pose (or gone, as `sc` says). In the deltas a repeatable list (sent whole when it changes); in the binary snapshot rows of 9 numbers |
+
+The host decides every barrel; receivers buffer the last few rows of each and draw them at the render tick, and move
+their prediction collider to the newest. An older client draws barrels where they were placed (their explosions still
+arrive as events, in the right place).

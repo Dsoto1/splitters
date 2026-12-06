@@ -572,6 +572,67 @@ export function shotCone(def: Pick<WeaponDefinition, 'pellets' | 'spread'>, a: A
   return spreadOf(a, g, ctx) + (def.pellets > 1 ? def.spread : 0);
 }
 
+/** Extra cone (radians) of a scoped rifle fired before the scope is half up: 30 cm at 10 m. */
+export const NO_SCOPE_SPREAD = 0.03;
+/** GunState.ads from which a scoped weapon's shot counts as scoped (below it: the no-scope penalty), and PlayerSnapshot.zm is set. */
+export const SCOPE_UP_ADS = 0.5;
+
+/** A scoped rifle fired from the hip is a gamble (Match.fireNow and the prediction alike): its extra cone at `ads`. */
+export function noScopeSpread(zoomFov: number | undefined, ads: number): number {
+  if (!zoomFov || ads >= SCOPE_UP_ADS) return 0;
+  return zoomFov < 0.5 ? NO_SCOPE_SPREAD : 0.012;
+}
+
+/** Which trigger fired a round, for its seeded spread (shotRoll): the first, the second gun of a pair, the second trigger. */
+export const SHOT_TRIGGER = { primary: 0, off: 1, alt: 2 } as const;
+
+/**
+ * A person's round's roll within its cone (spec §14), seeded by the input that fired it (its `seq`), the pellet and
+ * the trigger (SHOT_TRIGGER), not drawn from the match's random stream: the host (Match) and the shooter's own
+ * prediction (LocalPlayer) roll the same, so the round you see land is where the match says it went (owner,
+ * 2026-12-05: the Heavy Revolver's two holes for one shot, a predicted one and the match's a few centimetres apart).
+ * Two numbers in [0, 1): the angle round the aim and the share of the cone (shotSpreadDir).
+ */
+export function shotRoll(seq: number, pellet: number, trigger: number): [number, number] {
+  let h = Math.imul((seq | 0) ^ 0x2545f491, 0x9e3779b1) ^ Math.imul(pellet + 1, 0x85ebca6b) ^ Math.imul(trigger + 1, 0xc2b2ae35);
+  const next = (): number => {
+    h = (h + 0x6d2b79f5) | 0;
+    let t = Math.imul(h ^ (h >>> 15), 1 | h);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  return [next(), next()];
+}
+
+/**
+ * A direction within `spread` radians of `dir` (unit), uniform over the cone's disc, from a roll's two numbers (the
+ * host's spreadDir and the prediction alike, so they agree to the bit on the same roll).
+ */
+export function shotSpreadDir(dir: { x: number; y: number; z: number }, spread: number, roll: readonly [number, number]): { x: number; y: number; z: number } {
+  if (spread <= 0) return dir;
+  const a = roll[0] * Math.PI * 2;
+  const r = Math.sqrt(roll[1]) * spread;
+  // A basis round dir.
+  const up = Math.abs(dir.y) < 0.99 ? { x: 0, y: 1, z: 0 } : { x: 1, y: 0, z: 0 };
+  let rx = up.y * dir.z - up.z * dir.y;
+  let ry = up.z * dir.x - up.x * dir.z;
+  let rz = up.x * dir.y - up.y * dir.x;
+  const rl = hypot(rx, ry, rz) || 1;
+  rx /= rl;
+  ry /= rl;
+  rz /= rl;
+  const ux = dir.y * rz - dir.z * ry;
+  const uy = dir.z * rx - dir.x * rz;
+  const uz = dir.x * ry - dir.y * rx;
+  const c = Math.cos(a) * r;
+  const s = Math.sin(a) * r;
+  const x = dir.x + rx * c + ux * s;
+  const y = dir.y + ry * c + uy * s;
+  const z = dir.z + rz * c + uz * s;
+  const l = hypot(x, y, z) || 1;
+  return { x: x / l, y: y / l, z: z / l };
+}
+
 // ---------------------------------------------------------------- reloads
 
 /** The ammunition a reload works on (server WeaponState or the client's predicted copy). */

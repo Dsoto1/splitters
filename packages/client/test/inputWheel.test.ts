@@ -122,6 +122,47 @@ describe('weapon wheel input', () => {
     input.dispose();
   });
 
+  it('a quick tap of Tab whose key-down is read late, a frame drawn before its key-up, is still a tap: the wheel shuts with no pick', async () => {
+    clock();
+    const input = await make();
+    const at = (type: 'keydown' | 'keyup', code: string, t: number) => {
+      const e = Object.assign(new Event(type), { code, repeat: false, metaKey: false, ctrlKey: false });
+      Object.defineProperty(e, 'timeStamp', { value: t });
+      window.dispatchEvent(e);
+    };
+    // Down at 1000, up at 1060; a 270 ms frame: the down is read at 1270, a frame runs (the wheel opens: 270 ms
+    // since the down), then the up is read.
+    now = 1270;
+    at('keydown', 'Tab', 1000);
+    now = 1280;
+    input.frame(1 / 60);
+    expect(input.wheelOpen).toBe(true);
+    now = 1290;
+    at('keyup', 'Tab', 1060);
+    expect(input.wheelOpen).toBe(false);
+    expect(input.takeWheelClose()).toBe(false);
+    expect(input.scoreboardShown).toBe(true);
+    // The same again hides it.
+    now = 2270;
+    at('keydown', 'Tab', 2000);
+    now = 2280;
+    input.frame(1 / 60);
+    now = 2290;
+    at('keyup', 'Tab', 2050);
+    expect(input.takeWheelClose()).toBe(false);
+    expect(input.scoreboardShown).toBe(false);
+    // A real hold read just as late still picks from the wheel and leaves the board alone.
+    now = 3270;
+    at('keydown', 'Tab', 3000);
+    now = 3280;
+    input.frame(1 / 60);
+    now = 3290;
+    at('keyup', 'Tab', 3250);
+    expect(input.takeWheelClose()).toBe(true);
+    expect(input.scoreboardShown).toBe(false);
+    input.dispose();
+  });
+
   it('V is Dodge: sent once per press (a key held sends it no more), not in a vehicle', async () => {
     const { BUTTON_DODGE, BUTTON_ALT } = await import('@tiletrigger/shared');
     const input = await make();

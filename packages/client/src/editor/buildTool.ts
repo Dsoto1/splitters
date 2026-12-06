@@ -16,6 +16,8 @@ import {
   openingCommand,
   rectSize,
   roomCommand,
+  roomInside,
+  wellAt,
   stairCommand,
   wallCommand,
   type BayRect,
@@ -81,6 +83,13 @@ export class BuildTool {
   update(): void {
     const t = this.tool;
     this.action = t ? this.compute(t) : null;
+    // Over a stairwell: whose stair rises through it (designing a floor, 1d).
+    const p = this.action && this.point();
+    if (p && this.action) {
+      const [bx, by] = mapBayAt(p.x, p.z);
+      const well = wellAt(this.app.view.guides.links, bx, by, this.app.level);
+      if (well) this.action.lines.splice(this.action.lines.length - 1, 0, `Stairwell: the stair from ${levelName(well.from)} arrives here (open, no floor)`);
+    }
     this.showGhost();
   }
 
@@ -99,13 +108,25 @@ export class BuildTool {
       case 'floor': {
         const start = this.drag?.bay ?? bay;
         const rect: BayRect = { x0: start[0], y0: start[1], x1: bay[0], y1: bay[1] };
-        const key = `${t.part}|${level}|${rect.x0},${rect.y0},${rect.x1},${rect.y1}|${this.app.history.revision}`;
-        const result = this.cached(key, () => roomCommand(doc, rect, level, t.part as 'room' | 'floor', lib));
+        const key = `${t.part}|${level}|${rect.x0},${rect.y0},${rect.x1},${rect.y1}|${this.app.history.revision}|${this.app.inPlace}`;
+        const inPlace = this.app.inPlace ?? undefined;
+        const result = this.cached(key, () => roomCommand(doc, rect, level, t.part as 'room' | 'floor', lib, { inPlace }));
         // What it joins: every building it touches or is drawn over becomes one, one wall on each shared edge.
         const joins = 'error' in result ? [] : this.joinsFor(key, rect, level);
         const over = joins.some((j) => j.overlaps);
-        const join = !joins.length ? '' : joins.length > 1 ? ` · joins ${joins.length} buildings into one` : over ? ' · takes in the building’s bays (one room)' : ' · joins the building here (one wall between)';
-        return { key, label: BUILD_PART_LABELS[t.part], result, at: { rect }, lines: [rectSize(rect), `${levelName(level)}${join}`, this.drag ? 'Release to build' : 'Drag a rectangle (a click: one bay)'] };
+        // Drawn inside a building's storey: a room inside it, walls round it (designing a floor, 1d).
+        const inside = !('error' in result) && t.part === 'room' && joins.length ? this.insideFor(key, rect, level) : null;
+        const join = inside
+          ? ` · a room inside ${inside} (walls round it)`
+          : joins.length === 1 && joins[0]!.onTop
+            ? ` · a storey on ${joins[0]!.b.def.displayName}, over its roof`
+            : !joins.length && level > 0 && !('error' in result)
+              ? ' · no building under it: a storey standing in the air'
+              : !joins.length ? '' : joins.length > 1 ? ` · joins ${joins.length} buildings into one` : over ? ' · takes in the building’s bays (one room)' : ' · joins the building here (one wall between)';
+        // A structure's copy it touches stays as it is (question 5a): it is its own building beside it.
+        const beside = 'error' in result ? [] : this.besideFor(key, rect, level);
+        const linked = beside.length ? [`next to ${beside[0]!.b.def.displayName} (linked): Edit in place to change it`] : [];
+        return { key, label: BUILD_PART_LABELS[t.part], result, at: { rect }, lines: [rectSize(rect), `${levelName(level)}${join}`, ...linked, this.drag ? 'Release to build' : 'Drag a rectangle (a click: one bay)'] };
       }
       case 'wall': {
         const edges = this.drag ? wallRun(this.drag.edge, edge) : [edge];
@@ -126,8 +147,11 @@ export class BuildTool {
       case 'stair': {
         const key = `stair|${level}|${bay}|${t.stair}|${this.stairDir ?? ''}|${this.app.history.revision}`;
         const result = this.cached(key, () => stairCommand(doc, bay[0], bay[1], level, t.stair, this.stairDir, lib));
-        const dir = 'error' in result ? this.stairDir : (result as unknown as { dir: Side }).dir;
-        return { key, label: t.stair === 'ladder' ? 'Ladder' : 'Stair', result, at: { bay }, lines: [`${dir ? `Climbs ${SIDE_NAMES[dir].toLowerCase()}` : 'Climbs'} to ${levelName(level + 1)} · ${where}`, 'Click to build · R turns it'] };
+        const done = 'error' in result ? null : (result as unknown as { dir: Side; landing: 'new' | 'joins' });
+        const dir = done ? done.dir : this.stairDir;
+        // What it brings above (owner, 2026-12-05 "Small landing"): a landing floor, or the storey already there.
+        const above = !done ? [] : done.landing === 'new' ? [`A landing floor on ${levelName(level + 1)} (no walls or roof): draw the rest with Room or Floor`] : [`Arrives on ${levelName(level + 1)}’s floor (its stairwell opened)`];
+        return { key, label: t.stair === 'ladder' ? 'Ladder' : 'Stair', result, at: { bay }, lines: [`${dir ? `Climbs ${SIDE_NAMES[dir].toLowerCase()}` : 'Climbs'} to ${levelName(level + 1)} · ${where}`, ...above, 'Click to build · R turns it'] };
       }
       case 'erase': {
         const target = this.eraseTarget(bay, e);
@@ -139,15 +163,33 @@ export class BuildTool {
     }
   }
 
+  /** The building a room drawn on `rect` lies inside (its name), kept with the command's key. */
+  private insideMemo: { key: string; name: string | null } | null = null;
+  private insideFor(key: string, rect: BayRect, level: number): string | null {
+    if (this.insideMemo?.key !== key) this.insideMemo = { key, name: roomInside(this.app.doc, rect, level, this.app.placeLib)?.def.displayName ?? null };
+    return this.insideMemo.name;
+  }
+
   /** The buildings a room or floor drawn on `rect` joins (kept with the command's key). */
   private joinsMemo: { key: string; joins: ReturnType<typeof buildingsToJoin> } | null = null;
   private joinsFor(key: string, rect: BayRect, level: number): ReturnType<typeof buildingsToJoin> {
     if (this.joinsMemo?.key !== key) {
       const bays: [number, number][] = [];
       for (let y = Math.min(rect.y0, rect.y1); y <= Math.max(rect.y0, rect.y1); y++) for (let x = Math.min(rect.x0, rect.x1); x <= Math.max(rect.x0, rect.x1); x++) bays.push([x, y]);
-      this.joinsMemo = { key, joins: buildingsToJoin(this.app.doc, bays, level, this.app.placeLib) };
+      this.joinsMemo = { key, joins: buildingsToJoin(this.app.doc, bays, level, this.app.placeLib, new Set(), this.app.inPlace ?? undefined) };
     }
     return this.joinsMemo.joins;
+  }
+
+  /** The structure copies a room drawn on `rect` touches and stays beside (question 5a), kept with the command's key. */
+  private besideMemo: { key: string; joins: ReturnType<typeof buildingsToJoin> } | null = null;
+  private besideFor(key: string, rect: BayRect, level: number): ReturnType<typeof buildingsToJoin> {
+    if (this.besideMemo?.key !== key) {
+      const bays: [number, number][] = [];
+      for (let y = Math.min(rect.y0, rect.y1); y <= Math.max(rect.y0, rect.y1); y++) for (let x = Math.min(rect.x0, rect.x1); x <= Math.max(rect.x0, rect.x1); x++) bays.push([x, y]);
+      this.besideMemo = { key, joins: buildingsToJoin(this.app.doc, bays, level, this.app.placeLib, new Set(), this.app.inPlace ?? undefined, true) };
+    }
+    return this.besideMemo.joins;
   }
 
   /** What Erase acts on: a wall within a metre of the pointer, else the stair or bay under it. */

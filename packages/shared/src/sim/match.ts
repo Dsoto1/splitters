@@ -98,6 +98,7 @@ import { ZIP, leaveZipline, mapZiplines, oneHanded, ziplineLinks, type Zipline }
 import { BUTTON_AUTO_RELOAD, BUTTON_THIRD_PERSON, BUTTON_STEER_LOOK, BUTTON_ALT, BUTTON_MELEE, BUTTON_JUMP, BUTTON_CROUCH, BUTTON_PRONE, BUTTON_SPRINT, EMOTE_DANCE, PING, QUICK_MESSAGES, SAY_FOLLOW, SAY_HOLD, pingKindOf, type PingKind, BUTTON_RESPAWN, BUTTON_FIRE, BUTTON_RELOAD, BUTTON_ZOOM, BUTTON_THROW, BUTTON_USE, BUTTON_DODGE, applyPads, mapLadders, mapPads, LUNAR_PAD_BOOST,
   padLandings, sanitizeInput, stepMovement, gravityAt, mapGravityZones, type GravityZone, type JumpPad, type Ladder, type MoveEnv, type MoveState, type PlayerInput } from './movement.ts';
 import { PhysicsWorld, type ChassisBody, type GroundHeight } from './physics.ts';
+import { PropShotShapes, type PropMeshReader } from './propShotShapes.ts';
 import { newSuspension, stepSuspension, suspensionOf, suspensionSnapshot, type SuspensionSetup, type SuspensionState } from './suspension.ts';
 import { newRigid, rigidOf, rigidSpeeds, rigidWire, rotate as rotateQ, stepRigid, yawPitchRoll, type RigidSetup, type RigidState } from './wheelPhysics.ts';
 import { terrainHeightAt } from '../map/terrain.ts';
@@ -115,6 +116,7 @@ import { KothMode, onHill } from './modes/koth.ts';
 import { teamHome, type BotTripSpec } from './modes/types.ts';
 import { findCorridors, type Trip } from '../nav/corridors.ts';
 import { Scenario, teamAllows } from './scenario.ts';
+import { wishOf } from './barrels.ts';
 import { liftLinks } from './movers.ts';
 import { MatchAwards } from './awards.ts';
 import { MATCH_PLAY } from '../content/matchPlay.generated.ts';
@@ -134,7 +136,7 @@ import { castLooks, castVariants, validBotCast } from '../content/botThemes.ts';
 import { NPC_DAMAGE_TO_PLAYERS, NPC_ID_BASE, NPC_ROLE_PROFILES, NPC_ROLE_SPECS, mapFactions, mapTeams, matchTeams, relation, validLookId } from './npc.ts';
 import {
   BULLET_LIFETIME, BULLET_SUBSTEPS, MATERIAL_BALLISTICS, MAX_PENETRATIONS, PENETRATION_MIN_ENERGY, penetrationLoss, MAX_RICOCHETS, NEAR_INSTANT_M,
-  RELOAD_KINDS, RICOCHET_MAX_ANGLE, akimboCone, akimboKick, akimboLoader, akimboMove, akimboOf, akimboRaise, autoReloadDue, beginReload, bulletPhysics, counterRecoil, entityMaterial, falloffAt, flyBullet, gunplayOf, gunplayWith, impactFalloff, lethalityScale, newGunState, penetrate, recoilIdle, recoilShot, ricochets, roundsReady, offBox, pairReloadTurn, shotCone, spreadOf, stepAds, stepReload, storeOff, surfaceMaterial,
+  RELOAD_KINDS, RICOCHET_MAX_ANGLE, akimboCone, akimboKick, akimboLoader, akimboMove, akimboOf, akimboRaise, autoReloadDue, beginReload, bulletPhysics, counterRecoil, entityMaterial, falloffAt, flyBullet, gunplayOf, gunplayWith, impactFalloff, lethalityScale, newGunState, penetrate, recoilIdle, recoilShot, ricochets, roundsReady, offBox, pairReloadTurn, NO_SCOPE_SPREAD, SCOPE_UP_ADS, SHOT_TRIGGER, noScopeSpread, shotCone, shotRoll, shotSpreadDir, spreadOf, stepAds, stepReload, storeOff, surfaceMaterial,
   type AkimboSpec, type BallisticMaterial, type FalloffSpec, type GunState, type Gunplay, type KickSpec, type ReloadRun,
 } from './gunplay.ts';
 import { clampFireMode, firingOf, type Firing } from './fireModes.ts';
@@ -488,6 +490,8 @@ export interface Combatant {
   optics?: OpticChoices;
   name: string;
   collider: RAPIER.Collider;
+  /** The way the last input wanted to go (m/s, level): physics barrels walked into are pushed (Match.pushBarrels). */
+  wish?: { x: number; z: number };
   move: MoveState;
   yaw: number;
   pitch: number;
@@ -668,6 +672,8 @@ interface Bullet {
   marks: Tuple3[];
   /** Tick it was fired (it already flew that tick). */
   born: number;
+  /** A person's round: the input that fired it (the `impact` event's `q`). */
+  q?: number;
 }
 
 /** Where a bullet ended up: a player (with damage to apply), a surface, or nowhere. */
@@ -867,6 +873,8 @@ export class Match {
   /** Gravity multiple and fall damage in force (match rules over the map's own). */
   readonly phys: { gravity: number; fallDamage: boolean };
   readonly physics: PhysicsWorld;
+  /** The map's prop shot shapes (Match opts `propMeshes`), or null: props are their boxes to shots. */
+  readonly propShots: PropShotShapes | null = null;
   /** Bots' shared, briefly cached sight lines between actors (see SightCache). */
   readonly sight: SightCache;
   /**
@@ -1059,6 +1067,11 @@ export class Match {
        * as in any match.
        */
       lean?: boolean;
+      /**
+       * Bullets hit props by their real shape (sim/propShotShapes.ts): reads a prop model file (relative to the client's
+       * public folder) for its shot shape, built once for the map. Unset: props are their boxes to shots, as before.
+       */
+      propMeshes?: PropMeshReader;
     } = {},
   ) {
     this.pairs = opts.akimbo ?? akimboReady();
@@ -1068,6 +1081,10 @@ export class Match {
     this.combat = combatRulesOf(rules, map);
     this.envShapes = environmentShapes(map);
     this.physics = new PhysicsWorld(this.geometry, mapTerrainMesh(map), this.envShapes);
+    if (opts.propMeshes) {
+      this.propShots = PropShotShapes.build(map, opts.propMeshes);
+      this.physics.usePropShots(this.propShots, map);
+    }
     this.sight = new SightCache(this.physics);
     // Bots plan around breakable props too (they are scenario colliders, not static geometry).
     this.lean = !!opts.lean;
@@ -2523,9 +2540,12 @@ export class Match {
       const actors = this.actors();
       this.watched = this.botBudget(actors) > 1 ? actors.filter((c) => c.alive && (c.kind === 'human' || this.watchers.has(c.slot))).map((c) => c.move.pos) : null;
       for (const c of actors) this.applyInputs(c);
+      if (this.scenario.barrels.size) this.pushBarrels(actors);
       if (prof) lap('players');
       if (this.ambient.length && this.road) this.driveAmbient(this.road);
+      const before = this.scenario.barrels.size && this.mounts.length ? this.mounts.map((m) => ({ ...m.pos })) : null;
       this.stepMounts();
+      if (before) this.vehiclesHitBarrels(before);
       if (prof) lap('mounts');
       this.stepProjectiles();
       this.stepDrops();
@@ -2535,6 +2555,7 @@ export class Match {
       this.stepStatuses();
       if (this.ices.length) this.stepIce();
       if (prof) lap('projectiles');
+      if (this.phase === 'playing' && this.scenario.barrels.size) this.scenario.stepBarrels(this.phys.gravity * PLAYER.gravity, this.barrelObstacles(actors));
       if (this.phase === 'playing') this.scenario.step();
       if (this.phase === 'playing') this.encounters.step();
       if (this.phase === 'playing') this.mode?.step();
@@ -2571,6 +2592,37 @@ export class Match {
     );
     this.classes?.events(events);
     return events;
+  }
+
+  /** Physics barrels (sim/barrels.ts): players walking into them push them along. */
+  private pushBarrels(actors: readonly Combatant[]): void {
+    const barrels = this.scenario.barrels;
+    for (const c of actors) {
+      if (!c.alive || c.mount || !c.wish) continue;
+      barrels.walkInto(c.move.pos, PLAYER.radius * c.size, bodyHeightOf(c.move, c.size), c.wish, c.kind === 'npc' ? null : c.slot);
+      c.wish = undefined;
+    }
+  }
+
+  /** Physics barrels: vehicles that moved this tick (from `before`, their positions before it) knock them aside. */
+  private vehiclesHitBarrels(before: readonly Vec3[]): void {
+    this.mounts.forEach((m, k) => {
+      const was = before[k];
+      if (!was || !m.alive || m.def.kind !== 'vehicle') return;
+      const vel = { x: (m.pos.x - was.x) * TICK_RATE, y: (m.pos.y - was.y) * TICK_RATE, z: (m.pos.z - was.z) * TICK_RATE };
+      // (A respawn or a teleport is no hit.)
+      if (hypot(vel.x, vel.z) > 80) return;
+      const driver = m.seats[0] ?? null;
+      this.scenario.barrels.vehicleHit({ x: m.pos.x, y: m.pos.y + m.def.half[1], z: m.pos.z }, { x: m.def.half[0], y: m.def.half[1], z: m.def.half[2] }, m.yaw, vel, driver);
+    });
+  }
+
+  /** The capsules a moving barrel may meet: everyone alive on foot (their colliders, where this tick's move left them). */
+  private barrelObstacles(actors: readonly Combatant[]): { pos: Vec3; collider: RAPIER.Collider }[] {
+    if (!this.scenario.barrels.awakeCount) return [];
+    const out: { pos: Vec3; collider: RAPIER.Collider }[] = [];
+    for (const c of actors) if (c.alive && !c.mount) out.push({ pos: c.move.pos, collider: c.collider });
+    return out;
   }
 
   /** Big matches: an empty vehicle (ambient traffic, a parked car rolling) more than twice RELAXED_RANGE from every player. */
@@ -2675,7 +2727,11 @@ export class Match {
     const hazards = [
       ...this.scenario.hazards(),
       ...this.cookOffs.map((k) => ({ min: { x: k.at.x - COOK_OFF.radius, y: k.at.y - 1, z: k.at.z - COOK_OFF.radius }, max: { x: k.at.x + COOK_OFF.radius, y: k.at.y + 2, z: k.at.z + COOK_OFF.radius } })),
+      // A physics barrel with its fuse lit: its blast's reach.
+      ...(this.scenario.barrels.size ? this.scenario.barrels.litAreas(5) : []),
     ];
+    // Physics barrels moved off their place (the navmesh has them where they were placed): stepped round like ice.
+    const iceAndBarrels = this.scenario.barrels.size ? [...this.ices, ...this.scenario.barrels.obstacles()] : this.ices;
     const spawnPoints = this.spawnPoints.map((s) => s.pos);
     // Team Deathmatch bots roam toward the other side's spawns, so the teams meet in the middle.
     const teamRoam = new Map<string, Vec3[]>();
@@ -2784,7 +2840,7 @@ export class Match {
         held: c.current,
         reloading: c.reloadTicks > 0,
         blockers: blockersFor(c.faction),
-        ice: this.ices.length ? this.ices : undefined,
+        ice: iceAndBarrels.length ? iceAndBarrels : undefined,
         shut: shutFor(c.faction),
         doorButtons: doorButtonsFor(c.faction),
         lifts: lifts.length ? lifts : undefined,
@@ -3603,6 +3659,26 @@ export class Match {
     return this.besideMate(l);
   }
 
+  /**
+   * A quick message (QUICK_MESSAGES' number) or the dance emote, one a second by the match's clock. `alive`: Follow me
+   * and Hold here also order your team's bots (or a Fireteams leader's squad), and the dance plays; from a player who
+   * is down only the line goes out.
+   */
+  private quickMessage(c: Combatant, say: number, alive: boolean): void {
+    if (c.npc || this.tick < (c.sayAt ?? 0)) return;
+    c.sayAt = this.tick + TICK_RATE;
+    // Follow / hold orders reach your team's bots even with the pop-ups turned off.
+    // (Fireteams: they order the leader's own squad.)
+    if (alive && (say === SAY_FOLLOW || say === SAY_HOLD)) {
+      if (this.fireteams?.ledBy(c.slot)) this.squadOrder(c, say === SAY_FOLLOW ? 'follow' : 'hold');
+      else this.orderBots(c, say === SAY_FOLLOW ? 'follow' : 'hold');
+    }
+    if (this.rules.emotes === false) return;
+    if (say === EMOTE_DANCE) {
+      if (alive) c.emoteUntil = this.tick + TICK_RATE * 3;
+    } else if (say <= QUICK_MESSAGES.length) this.pendingEvents.push({ e: 'say', s: c.slot, m: say, ...(this.teams && c.faction ? { team: c.faction } : {}) });
+  }
+
   /** Take a combatant's queued inputs without applying them (the match's end): acknowledged as seen. */
   private dropInputs(c: Combatant): void {
     if (!c.queue.length) return;
@@ -3625,7 +3701,14 @@ export class Match {
       }
       // Roulette's death screen: a streak pick's card, or a reroll token spent (checked by the director).
       if (this.roulette?.input(c, input.say)) input.say = undefined;
-      if (!c.alive) continue;
+      if (!c.alive) {
+        // Down (waiting to respawn): a quick message still goes out, as a line of text chat does (the menu and the
+        // quick-chat wheel are offered while you watch); no order to the bots, no dance, no ping.
+        if (input.say && input.say <= QUICK_MESSAGES.length) this.quickMessage(c, input.say, false);
+        continue;
+      }
+      // What way they want to go (physics barrels they walk into are pushed along: pushBarrels).
+      if (this.scenario.barrels.size) c.wish = wishOf(input);
       // Firing, throwing or striking drops spawn protection at once.
       if (c.shieldUntil && input.buttons & (BUTTON_FIRE | BUTTON_ALT | BUTTON_THROW | BUTTON_MELEE)) c.shieldUntil = 0;
       // The player pulling against the recoil (the client reports how much of its mouse movement countered it).
@@ -3645,19 +3728,7 @@ export class Match {
         this.ping(c, pingKind);
       } else if (pingKind !== undefined) {
         // (A ping too soon after the last: dropped, not read as a quick message.)
-      } else if (input.say && !c.npc && this.tick >= (c.sayAt ?? 0)) {
-        c.sayAt = this.tick + TICK_RATE;
-        // Follow / hold orders reach your team's bots even with the pop-ups turned off.
-        // (Fireteams: they order the leader's own squad.)
-        if (input.say === SAY_FOLLOW || input.say === SAY_HOLD) {
-          if (this.fireteams?.ledBy(c.slot)) this.squadOrder(c, input.say === SAY_FOLLOW ? 'follow' : 'hold');
-          else this.orderBots(c, input.say === SAY_FOLLOW ? 'follow' : 'hold');
-        }
-        if (this.rules.emotes !== false) {
-          if (input.say === EMOTE_DANCE) c.emoteUntil = this.tick + TICK_RATE * 3;
-          else if (input.say <= QUICK_MESSAGES.length) this.pendingEvents.push({ e: 'say', s: c.slot, m: input.say, ...(this.teams && c.faction ? { team: c.faction } : {}) });
-        }
-      }
+      } else if (input.say) this.quickMessage(c, input.say, true);
       // Moving or shooting ends a dance.
       if (c.emoteUntil && (input.forward || input.right || input.buttons & BUTTON_FIRE)) c.emoteUntil = undefined;
       // Stuck (or just wants out): die here and respawn like any other death.
@@ -4243,8 +4314,7 @@ export class Match {
       // (One of a pair: a wider aim cone, a wider pellet pattern.)
       spread = def.pair ? akimboCone(def.pair, spreadOf(gp.accuracy, shooter.gun, ctx), def.pellets > 1 ? def.spread : 0) : shotCone(def, gp.accuracy, shooter.gun, ctx);
       // A scoped rifle fired from the hip is a gamble: fine across a room, a guess further out (not a lottery: ADS is never mandatory).
-      const zoom = getWeapon(def.id).view.zoomFov;
-      if (zoom && !shooter.npc && shooter.gun.ads < SCOPE_UP_ADS) spread += zoom < 0.5 ? NO_SCOPE_SPREAD : 0.012;
+      if (!shooter.npc) spread += noScopeSpread(getWeapon(def.id).view.zoomFov, shooter.gun.ads);
     } else {
       // Bloom from sustained fire widens the spread; each shot adds more. So does
       // shooting on the run or in the air; aiming down a scope tightens it, and a
@@ -4309,10 +4379,10 @@ export class Match {
     const to: Tuple3[] = [];
     const hits: (number | null)[] = [];
     const zones: number[] = [];
-    const bodies: { handle: number; dist: number; at: Vec3 }[] = [];
+    const bodies: { handle: number; dist: number; at: Vec3; dir: Vec3 }[] = [];
     const struck: { slot: number; dir: Vec3; zone: HitZone; dist: number; keep: number }[] = [];
     for (let p = 0; p < def.pellets; p++) {
-      const dir = this.spreadDir(aim, spread);
+      const dir = this.roundDir(shooter, def, aim, spread, p);
       const world = this.physics.raycastHit(eye, dir, def.range);
       if (def.pierce) {
         // Piercing rounds go through players (not walls): everyone along the line, nearest first.
@@ -4332,7 +4402,7 @@ export class Match {
         to.push(tuple(add(eye, scale(dir, wallAt))));
         hits.push(along[0]?.slot ?? null);
         zones.push(along[0]?.zone ?? 0);
-        if (world) bodies.push({ handle: world.handle, dist: wallAt, at: add(eye, scale(dir, wallAt)) });
+        if (world) bodies.push({ handle: world.handle, dist: wallAt, at: add(eye, scale(dir, wallAt)), dir });
         continue;
       }
       let shot = resolveHitscan(eye, dir, def.range, world?.dist ?? null, targets);
@@ -4351,9 +4421,9 @@ export class Match {
       const zone = shot.hitSlot !== null ? shot.zone : 0;
       zones.push(zone);
       if (shot.hitSlot !== null) struck.push({ slot: shot.hitSlot, dir, zone, dist: shot.distance, keep: GLASS.passDamage ** broke });
-      else if (world) bodies.push({ handle: world.handle, dist: world.dist, at: shot.end });
+      else if (world) bodies.push({ handle: world.handle, dist: world.dist, at: shot.end, dir });
     }
-    this.pendingEvents.push({ e: 'shot', s: shooter.slot, w: def.id, from: tuple(eye), to, hit: hits, ...(zones.some((z) => z) ? { z: zones } : {}), ...(def.alt ? { alt: 1 as const } : {}), ...(def.off ? { off: 1 as const } : {}) });
+    this.pendingEvents.push({ e: 'shot', s: shooter.slot, w: def.id, from: tuple(eye), to, hit: hits, ...(zones.some((z) => z) ? { z: zones } : {}), ...(def.alt ? { alt: 1 as const } : {}), ...(def.off ? { off: 1 as const } : {}), ...this.shotSeq(shooter) });
     // A second trigger can bring its own falloff and head multiple (the Battle Axe's blunderbuss).
     const falloff = def.falloff ?? gp.falloff;
     for (const { slot, dir, zone, dist, keep } of struck) {
@@ -4367,7 +4437,7 @@ export class Match {
     }
     for (const b of bodies) {
       this.noteTargetHit(shooter, b.handle, this.boosted(shooter, def.damage) * falloffAt(falloff, b.dist), b.at, gp);
-      if (!this.damageMountBody(b.handle, this.boosted(shooter, def.damage), shooter, 'bullet', def.id)) this.scenario.damageBody(b.handle, this.boosted(shooter, def.damage), shooter.slot);
+      if (!this.damageMountBody(b.handle, this.boosted(shooter, def.damage), shooter, 'bullet', def.id)) this.scenario.damageBody(b.handle, this.boosted(shooter, def.damage), shooter.slot, { at: b.at, dir: b.dir });
     }
     if (def.chain && struck.length) this.chainLightning(shooter, def, struck[0]!.slot, eye);
   }
@@ -4631,17 +4701,27 @@ export class Match {
     return 1;
   }
 
+  /**
+   * A round's direction within its cone: a person's rolled from the input that fired it (shotRoll: their own
+   * prediction rolls the same, so the round they see land is where it went); a bot's or an NPC's from the match's stream.
+   */
+  private roundDir(c: Combatant, def: Trigger, aim: Vec3, spread: number, pellet: number): Vec3 {
+    if (c.kind !== 'human') return this.spreadDir(aim, spread);
+    return shotSpreadDir(aim, spread, shotRoll(c.lastSeq, pellet, def.alt ? SHOT_TRIGGER.alt : def.off ? SHOT_TRIGGER.off : SHOT_TRIGGER.primary));
+  }
+
+  /** A person's shot event names the input that fired it (`q`): their page pairs it with the round it drew. */
+  private shotSeq(c: Combatant): { q?: number } {
+    return c.kind === 'human' ? { q: c.lastSeq } : {};
+  }
+
   /** Uniform random direction within a cone around `dir`. */
   private spreadDir(dir: Vec3, spread: number): Vec3 {
     if (spread <= 0) return dir;
-    const a = this.rng() * Math.PI * 2;
-    const r = Math.sqrt(this.rng()) * spread;
-    // Build a basis around dir.
-    const up = Math.abs(dir.y) < 0.99 ? { x: 0, y: 1, z: 0 } : { x: 1, y: 0, z: 0 };
-    const right = normalize({ x: up.y * dir.z - up.z * dir.y, y: up.z * dir.x - up.x * dir.z, z: up.x * dir.y - up.y * dir.x });
-    const up2 = { x: dir.y * right.z - dir.z * right.y, y: dir.z * right.x - dir.x * right.z, z: dir.x * right.y - dir.y * right.x };
-    return normalize(add(dir, add(scale(right, Math.cos(a) * r), scale(up2, Math.sin(a) * r))));
+    const a = this.rng();
+    return shotSpreadDir(dir, spread, [a, this.rng()]);
   }
+
 
   /**
    * Hit targets as the shooter saw them. Humans see remote players about one
@@ -5041,8 +5121,8 @@ export class Match {
     const ends: BulletEnd[] = [];
     let armored = false;
     for (let p = 0; p < Math.max(1, def.pellets); p++) {
-      const dir = this.spreadDir(aim, spread);
-      const b: Bullet = { owner: shooter.slot, trig: def, origin: eye, pos: { ...eye }, vel: scale(dir, phys.speed), gravity: phys.gravity, drag: phys.drag, travelled: 0, age: 0, energy: bal.energy, scale: 1, ref: phys.speed, seg: phys.speed, pens: 0, rics: 0, marks: [], born: this.tick };
+      const dir = this.roundDir(shooter, def, aim, spread, p);
+      const b: Bullet = { owner: shooter.slot, trig: def, origin: eye, pos: { ...eye }, vel: scale(dir, phys.speed), gravity: phys.gravity, drag: phys.drag, travelled: 0, age: 0, energy: bal.energy, scale: 1, ref: phys.speed, seg: phys.speed, pens: 0, rics: 0, marks: [], born: this.tick, ...(shooter.kind === 'human' ? { q: shooter.lastSeq } : {}) };
       // Near range: one straight ray, no time taken.
       const near = add(eye, scale(dir, Math.min(NEAR_INSTANT_M, def.range)));
       b.pos = near;
@@ -5075,6 +5155,7 @@ export class Match {
       ...(armored ? { ar: 1 as const } : {}),
       ...(marks.length ? { pn: marks } : {}),
       ...(def.off ? { off: 1 as const } : {}),
+      ...this.shotSeq(shooter),
     });
     for (const end of ends) this.bulletHit(shooter, def, end);
   }
@@ -5107,6 +5188,7 @@ export class Match {
         ...(end.victim && end.victim.armor > 0 ? { ar: 1 as const } : {}),
         ...(b.marks.length ? { pn: b.marks } : {}),
         ...(end.gone ? { gone: 1 as const } : {}),
+        ...(b.q !== undefined ? { q: b.q } : {}),
       });
       this.bulletHit(owner, b.trig, end);
     }
@@ -5219,7 +5301,7 @@ export class Match {
       const raw = owner ? this.boosted(owner, b.trig.damage * b.scale) : b.trig.damage * b.scale;
       const wgp = this.gunplayFor(owner, getWeapon(b.trig.id));
       this.noteTargetHit(owner, wall.handle, raw * this.bulletFalloff(b, wgp, wall.dist, len), at, wgp);
-      if (!this.damageMountBody(wall.handle, raw, owner, 'bullet', b.trig.id) && spec.destruction > 0) this.scenario.damageBody(wall.handle, raw * spec.destruction, b.owner);
+      if (!this.damageMountBody(wall.handle, raw, owner, 'bullet', b.trig.id) && spec.destruction > 0) this.scenario.damageBody(wall.handle, raw * spec.destruction, b.owner, { at, dir: u });
       // Ricochet: only grazing hits on hard surfaces, at most once, and the round comes off weakened.
       const n = wall.normal;
       const grazing = Math.asin(Math.min(1, Math.abs(u.x * n.x + u.y * n.y + u.z * n.z)));
@@ -5281,7 +5363,8 @@ export class Match {
   private exitPoint(at: Vec3, u: Vec3): Vec3 | null {
     const probe = 1.2;
     const start = add(at, scale(u, probe));
-    const back = this.physics.raycastHit(start, scale(u, -1), probe - 0.005);
+    // (From inside a prop's box the round counts as still in it: a prop too thick to probe through stays solid.)
+    const back = this.physics.raycastHitFromInside(start, scale(u, -1), probe - 0.005);
     if (!back || back.dist <= 0.001) return null;
     return add(start, scale(u, -back.dist));
   }
@@ -8950,6 +9033,7 @@ export class Match {
 
   /** Snapshot message body shared by every recipient; hosts add the per-recipient `ack` and `me`. */
   snapshot(events: GameEvent[]): Omit<Extract<ServerMessage, { t: 'snapshot' }>, 't' | 'ack' | 'me'> {
+    const bp = this.scenario.barrels.size ? this.scenario.barrels.snapshot() : undefined;
     return {
       tick: this.tick,
       phase: this.phase,
@@ -8963,6 +9047,7 @@ export class Match {
       ...(this.drops.length ? { dw: this.dropSnapshots() } : {}),
       ...(this.mounts.length ? { mt: this.mountSnapshots() } : {}),
       ...(this.boxes.some((b) => b.body) ? { ab: this.boxSnapshots() } : {}),
+      ...(bp ? { bp } : {}),
       ...(this.mounts.some((m) => m.susp && m.alive) ? { ms: this.suspensionSnapshots() } : {}),
       ...(this.ices.length ? { ic: this.ices.map((b): IceSnapshot => [b.id, b.slot, r3(b.pos.x), r3(b.pos.y), r3(b.pos.z), r3(b.half.x), r3(b.half.y)]) } : {}),
       ...(this.covers.length ? { cv: this.covers.map((c): CoverSnapshot => [c.id, r3(c.pos.x), r3(c.pos.y), r3(c.pos.z), r3(c.yaw), Math.ceil((Math.max(0, c.health) / c.max) * 100), ...(c.kind ? [c.kind, c.owner ?? -1] : [])] as CoverSnapshot) } : {}),
@@ -8986,6 +9071,7 @@ export class Match {
   destroy(): void {
     this.navNow?.destroy();
     this.physics.free();
+    this.propShots?.free();
   }
 }
 
@@ -9597,10 +9683,8 @@ const SEARCH_BUDGET = 24;
 
 /** Crouching steadies your aim; lying prone steadies it more. */
 const STANCE_SPREAD = [1, 0.7, 0.5] as const;
-/** Extra cone (radians) of a scoped rifle fired before the scope is half up: 30 cm at 10 m. */
-export const NO_SCOPE_SPREAD = 0.03;
-/** GunState.ads from which a scoped weapon's shot counts as scoped (below it: the no-scope penalty), and PlayerSnapshot.zm is set. */
-export const SCOPE_UP_ADS = 0.5;
+/** (In sim/gunplay.ts, shared with client prediction.) */
+export { NO_SCOPE_SPREAD, SCOPE_UP_ADS };
 
 /** Extra spread from moving and jumping (radians); multi-pellet guns already spray, so they care less. */
 function movementSpread(c: Combatant, def: Trigger): number {

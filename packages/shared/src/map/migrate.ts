@@ -185,10 +185,15 @@ export const MIGRATIONS: ReadonlyMap<number, Migration> = new Map<number, Migrat
   // placement's optional `bay`. v59 data is valid as is (no building); the bump is so an older build refuses a map
   // with a building rather than drop its `bay` offset. Its pieces always carry `footprint`, `ports` and `parts`.
   [59, (doc) => ({ ...doc })],
-  // v60 -> v61: clouds (map/clouds.ts, "Moving clouds and cloud shadows"): the weather's optional `clouds`, 0 clear to 1
-  // overcast. v60 data is valid as is (absent: from the weather, cloudAmount); the bump is so an older build refuses a
-  // map rather than drop its clouds when it saves it.
+  // v60 -> v61: structures (docs/STRUCTURE_DESIGNER.md section 7): a placement's optional `lift`, `seat` and `ground`,
+  // a building's optional `things`, `rev` and `thumb`. v60 data is valid as is (none of them: every copy where it
+  // stood, the terrain as made); the bump is so an older build refuses a map whose copies stand at a lift or shape the
+  // ground rather than play them a level off.
   [60, (doc) => ({ ...doc })],
+  // v61 -> v62: clouds (map/clouds.ts, "Moving clouds and cloud shadows"): the weather's optional `clouds`, 0 clear to 1
+  // overcast. v61 data is valid as is (absent: from the weather, cloudAmount); the bump is so an older build refuses a
+  // map rather than drop its clouds when it saves it.
+  [61, (doc) => ({ ...doc })],
 ]);
 
 /** v50 -> v51: the `categories` pairs become one `category` (none when there were none). */

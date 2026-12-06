@@ -1,7 +1,7 @@
 import type { MapWeather } from './weather.ts';
 
 /**
- * Moving clouds and their shadows (Look pass 1, docs/LOOK.md "Moving clouds and cloud shadows"; map format v61): one
+ * Moving clouds and their shadows (Look pass 1, docs/LOOK.md "Moving clouds and cloud shadows"; map format v62): one
  * tiling noise picture, made here from a fixed seed, is a cloud layer drifting with the wind over the photo sky
  * (game/cloudLayer.ts) and the same noise, seen from the ground along the sun, darkens the sun's light on the ground,
  * walls and props as soft shadows sliding by (game/cloudShadows.ts). How much of the sky is cloud is the map's
