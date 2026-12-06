@@ -5,6 +5,10 @@ A briefing for the next Claude session or agent picking up this repo. Read
 
 History (older Landed notes, finished claims, old owner answers and the earlier sessions' "Start here" sections) lives in `docs/history/handoff-2026-11.md`; nothing was dropped. Keep this file to the current state, live claims, "Checking" lines and the last ~2 days of notes (docs/PROCESS.md, "HANDOFF stays short").
 
+## Fix batch 2026-12-06a, `wip/fixes-20261206a` (helper of lane A's lead, 2026-12-06; QUEUE Bugs "Riot shield needs work")
+
+- **Claim:** (a) the Riot Shield held alone draws untextured and its window looks jagged; (b) with the pistol the crosshair sits on the shield, not the pistol's aim; (c) a key hint for planting it (the player's binding, controller too) while it is held, and the binding named in Options → Controls. Files: client `game/view.ts` (the shield arm, viewmodel), `game/shieldView.ts`, `game/hud.ts` and its CSS (the hint), `game/keyBindings.ts` (the Reload label), `game/session.ts` (wiring), possibly `game/modelCache`/model loading; their tests; docs GUNPLAY_SPEC / CONTROLS, CHANGELOG. No sim, no map, no map format.
+
 ## Blast pass, `wip/blast-pass` (helper of lane A's lead, 2026-12-05; owner 2026-12-05, "Blast pass")
 
 - **Claimed:** explosions reuse the burning-patch effects. (1) A wrapped scorch sized to the blast, on the ground and on
