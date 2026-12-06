@@ -78,8 +78,6 @@ Everything else keeps its place below these.
 ## Ready to land
 (`branch · green sha · run`; the next train takes them all in this order)
 
-- `wip/oil-fire` · d11b7ed2 · 47567479124 (burning patches: fire over the patch's own decal; the owner's "fire/ignite part" note of 2026-12-05).
-- `wip/blast-pass` · e43bfa0b · 47578663070 (blast pass: scorch, burning patches, drifting smoke, debris, dust ring, bending grass; contains `wip/oil-fire`, lands after it).
 
 (Landed today and earlier: see "Done (last week)".)
 
@@ -341,6 +339,7 @@ Everything else keeps its place below these.
 - L · ? · **Horde rework** (owner, 2026-11-30: "Horde ... is hardly built out at all, practically unplayable (npcs are dumb, not fun, use dummy skins, not properly set up for any map: they spawned outside the map, nobody could shoot them, they did nothing). Put that mode on backburner until we can actually flesh it out."): smart bots, real character skins, spawns set up inside each map, then bring it back (take it out of `HIDDEN_MODES` in shared sim/rules.ts; its sim, unit tests and the `horde` e2e's test-hook part stay).
 
 ## Done (last week)
+- **2026-12-06** train check/train-20261206-023424 (74e0cb9c, run 47598942774), landed by CI (autoland) for splitters lead: `wip/oil-fire` (burning patches: fire over the patch's own decal; the owner's "fire/ignite part" note of 2026-12-05).; `wip/blast-pass` (blast pass: scorch, burning patches, drifting smoke, debris, dust ring, bending grass; contains `wip/oil-fire`, lands after it)..
 - **2026-12-05** train check/train-20261205-211617 (03e8abf9, run 47570290475), landed by CI (autoland) for splitters lead: `wip/fixes-20261205g` (fix batch: the Heavy Revolver's two holes, one shot one hole).
 - **2026-12-05** train check/train-20261205-172339 (a6e813b9, run 47547612005), landed by CI (autoland) for splitters lead: `wip/structure-designer-a` : MapMaker 1.5 part A, structures' data and placing (map format v61); green on attempt 2 (perf (mass), a listed flake, re-run once)..
 - **2026-12-05** train check/train-20261205-154529 (8ce31f8b, run 47538066939), landed by CI (autoland) for splitters lead: `wip/splats-wrap` : wrapped splats (oil, goo, blood, scorch as mesh decals over what they land on; owner 2026-12-05).; `wip/fixes-20261205f` : fix batch 2026-12-05f, pistols and revolvers sit in the hands in first person (Patton's sidearm hold)..
