@@ -190,6 +190,10 @@ export const MIGRATIONS: ReadonlyMap<number, Migration> = new Map<number, Migrat
   // stood, the terrain as made); the bump is so an older build refuses a map whose copies stand at a lift or shape the
   // ground rather than play them a level off.
   [60, (doc) => ({ ...doc })],
+  // v61 -> v62: free building (docs/STRUCTURE_DESIGNER.md section 16): a building storey's optional `noFloor`, `ceiling`
+  // and `noCeiling` bay lists. v61 data is valid as is (none of them: every bay floored, ceilings as derived); the bump
+  // is so an older build refuses a map with a floorless bay rather than lay a floor in it.
+  [61, (doc) => ({ ...doc })],
 ]);
 
 /** v50 -> v51: the `categories` pairs become one `category` (none when there were none). */
