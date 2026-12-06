@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- **Shots and blasts light the world:** muzzle flashes and explosions throw a brief warm light on the walls, floor and faces round them, at night and indoors most of all (the nearest few at once: Low 2, Medium 4, High 8); with Reduce flashing on it is dimmer and eased, a gun firing one steady glow, never a flicker.
 - **Burning oil looks like fire:** a lit patch catches from where the flame reached it and runs across in under half a second, glows like embers in its own shape and chars dark, with licking flames, a dark smoke column, rising embers and a warm light; it dies down unevenly and leaves a scorch (calmer with Reduce flashing).
 - **Blasts leave their mark:** a scorch on the ground and nearby walls, small fires from incendiaries or oil, a smoke plume lit warm from below, debris and dust of what was hit, a low dust ring, and plants bending away.
 - **One shot, one bullet hole:** the Heavy Revolver (and any gun whose round goes through a wall) no longer leaves two holes a few centimetres apart; the round you see land is where the match says it went, its hole the only one, and a round that hit someone leaves no hole in the wall behind them.
