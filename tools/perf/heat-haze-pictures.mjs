@@ -169,7 +169,13 @@ for (const quality of QUALITIES) {
                 if (h) h.hold = !on;
                 window.__frameClock.step(1000 / 30);
                 const a = new Date().getTime();
-                for (let i = 0; i < n; i++) window.__frameClock.step(1000 / 30);
+                // (Each frame waited for: a pixel read back, so the GPU's work counts, not just its submission.)
+                const gl = v.scene.getEngine()._gl;
+                const px = new Uint8Array(4);
+                for (let i = 0; i < n; i++) {
+                  window.__frameClock.step(1000 / 30);
+                  gl?.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+                }
                 return (new Date().getTime() - a) / n;
               };
               const off = [];

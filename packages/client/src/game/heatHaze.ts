@@ -371,6 +371,8 @@ export class HeatHaze {
     this.last = now;
     const camera = this.scene.activeCamera;
     if (!camera) return;
+    // The pass's shader compiles from the first frame on, before any heat needs it.
+    this.pass();
     const motion = rippleMotion(this.calm());
     this.phase = (this.phase + dt * motion.speed) % 1000;
     const cam = camera.globalPosition;
@@ -489,6 +491,23 @@ export class HeatHaze {
     this.attachedTo = null;
     this.stats.attached = false;
     if (!camera) return;
+    const pp = this.pass();
+    // Not before its shader is ready: attached, the frame is drawn into the pass's target and a pass that can't draw
+    // yet would leave the screen blank (one blank frame is a flash).
+    if (!pp.isReady()) return;
+    const engine = this.scene.getEngine();
+    camera.attachPostProcess(pp);
+    // Alone on the camera (Medium: no other pass), the frame is drawn into its target instead of the canvas: give it the
+    // canvas's multisampling so edges stay smooth while the haze shows.
+    const first = (camera as unknown as { _postProcesses: (PostProcess | null)[] })._postProcesses.find((p) => !!p) === pp;
+    const maxSamples = (engine.getCaps() as { maxMSAASamples?: number }).maxMSAASamples ?? 1;
+    pp.samples = first ? Math.max(1, Math.min(4, maxSamples)) : 1;
+    this.attachedTo = camera;
+    this.stats.attached = true;
+  }
+
+  /** The pass, made (and its shader started compiling) the first time it is asked for, unattached. */
+  private pass(): PostProcess {
     const engine = this.scene.getEngine();
     if (!this.pp) {
       const pp = new PostProcess(NAME, NAME, ['spotA', 'spotB', 'count', 'phase', 'aspect', 'texel'], [], 1, null, Texture.BILINEAR_SAMPLINGMODE, engine, false);
@@ -504,14 +523,7 @@ export class HeatHaze {
       };
       this.pp = pp;
     }
-    camera.attachPostProcess(this.pp);
-    // Alone on the camera (Medium: no other pass), the frame is drawn into its target instead of the canvas: give it the
-    // canvas's multisampling so edges stay smooth while the haze shows.
-    const first = (camera as unknown as { _postProcesses: (PostProcess | null)[] })._postProcesses.find((p) => !!p) === this.pp;
-    const maxSamples = (engine.getCaps() as { maxMSAASamples?: number }).maxMSAASamples ?? 1;
-    this.pp.samples = first ? Math.max(1, Math.min(4, maxSamples)) : 1;
-    this.attachedTo = camera;
-    this.stats.attached = true;
+    return this.pp;
   }
 
   /** Columns drawn now (tests). */

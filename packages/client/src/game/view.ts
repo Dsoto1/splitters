@@ -5431,7 +5431,7 @@ export class GameView {
     const driven = m.def.seats.some((s, i) => s.role === 'driver' && (m.seats[i] ?? -1) >= 0);
     if (!driven && !this.heatHaze!.exhaustAll) return;
     const [hx, hy, hz] = m.def.half;
-    this.heatHaze!.exhaust(`m${m.index}`, node, [hx * 0.55, hy * 0.5, -hz], exhaustHeat(Math.hypot(m.vel.x, m.vel.z)));
+    this.heatHaze!.exhaust(`m${m.index}`, node, [hx * 0.55, hy * 0.5, -hz - 0.25], exhaustHeat(Math.hypot(m.vel.x, m.vel.z)));
   }
 
   /**

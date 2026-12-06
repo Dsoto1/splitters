@@ -122,7 +122,7 @@ describe('heat haze: on the screen', () => {
     return { fires, calls };
   };
 
-  it('reads fires through their own calls (which still run), attaches the pass while heat is in view and lets go after', () => {
+  it('reads fires through their own calls (which still run), attaches the pass (once its shader is ready) while heat is in view and lets go after', () => {
     haze = new HeatHaze(scene, 'medium', () => null, () => false);
     const { fires, calls } = fakeFires();
     haze.watchFires(fires);
@@ -130,6 +130,19 @@ describe('heat haze: on the screen', () => {
     haze.update(t);
     expect(haze.columns).toBe(0);
     expect(haze.stats.attached).toBe(false);
+    // The pass is made on the first frame, unattached; it attaches only once its shader is ready (NullEngine never
+    // compiles one: say it is).
+    const pass = (haze as unknown as { pp: { isReady(): boolean } }).pp;
+    expect(pass).toBeTruthy();
+    pass.isReady = () => false;
+    fires.start('early', { middle: { x: 0, y: 0, z: 8 }, radius: 1, left: 30 });
+    for (let i = 0; i < 120; i++) haze.update((t += 1000 / 60));
+    expect(haze.columns).toBe(1);
+    expect(haze.stats.attached).toBe(false);
+    fires.end('early');
+    calls.length = 0;
+    for (let i = 0; i < 60 * (HEAT_HAZE.fire.fade + 0.5); i++) haze.update((t += 1000 / 60));
+    pass.isReady = () => true;
     fires.start('a', { middle: { x: 0, y: 0, z: 8 }, radius: 1, left: 30 });
     expect(calls).toEqual(['start a']);
     for (let i = 0; i < 120; i++) haze.update((t += 1000 / 60));
