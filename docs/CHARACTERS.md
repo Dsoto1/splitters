@@ -855,6 +855,21 @@ Your own view shows your look's arms holding the viewmodel:
     content/grip-fit.json (Axolotl, Magma Juggernaut, Wacky Shark, Octobuddy, Penguin King, Gargoyle, Baseball Bot,
     Wind-up Bot, Gym Frog) 0-0.59 to 0.32-0.66. Third person and Character Select unchanged. `__grips.fingers()`
     lists each finger joint in the gun's axes; `__grips.outside(alpha, { radius })` looks at the hands close up.
+  - **Skin between the fingers (owner, 2026-12-06: "the off hand's fingers cut through the grip as jagged
+    skin-coloured shards"; fix batch 2026-12-06b):** a Meshy hand's fingertips are often one surface (the simplifier
+    joins them, or the download never split them), so triangles run from one finger's last joint to the next one's.
+    The clips' pistol hold already holds the index apart, and the trigger finger lays it along the frame while the
+    middle finger closes round the grip: Cai's index-to-middle skin stretched to 9 cm, a needle through the trigger
+    guard seen beside the support hand (a quarter of the roster had some: the index and middle fingers, a laid thumb,
+    a support hand's crumpled curl). `game/skinGuard.ts`: `handSeams` finds once per mesh and hand the edges whose ends
+    different fingers (or a finger and the palm or forearm) hold; after each step of the hold (the close and thumb, then the
+    trigger finger) `easeChains` measures them as drawn (skinned on the CPU, the hand's drawn scale counted), and a
+    seam over `SEAM_STRETCH` (2.2) times its length and longer by `SEAM_EXTRA` (0.12) of the hand eases the fingers on
+    it back toward where they were (the trigger finger toward the middle finger's turn, closed with the others), as
+    little as mends it. Hands with separate fingers keep the whole pose. Test `skinGuard.test.ts`. Across the 63 looks
+    that had any, needles of 5 cm or more went from 37 looks to 17; what is left is not between fingers: a support
+    wrist bent past what its skin allows (Shiba, Pirate Captain, Tasmanian Devil: palm to forearm) and a thumb's base
+    twisted within its own weights (Boxduck, Space Marine), both from the hand's turn rather than a finger's.
   - Tune it live on the grip page: `__grips.pistol({ knuckles: [right, up, ahead], wrap, supportShift, ... })` (model
     m, the gun's axes; returns the whole tune), then `__grips.pose(...)`. Third person keeps the clips' hold.
   - Only a two-handed pistol grip (a `support` point) is held this way. A one-handed `pistol`-style hold, the Spear's
