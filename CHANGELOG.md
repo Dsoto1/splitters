@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- **Glowing surfaces light what's round them:** neon tubes, light panels, glow trim, beacons, lava and acid cast a steady light of their own colour on the walls and floor near them (the nearest at once: Low 4, Medium 8, High 16; outdoors dimmer by day on a day-cycle map); MapMaker has a Glow light switch and strength on each glowing block and liquid.
 - **Shots and blasts light the world:** muzzle flashes and explosions throw a brief warm light on the walls, floor and faces round them, at night and indoors most of all (the nearest few at once: Low 2, Medium 4, High 8); with Reduce flashing on it is dimmer and eased, a gun firing one steady glow, never a flicker.
 - **MapMaker: the Structure Designer:** + New structure (My structures, the Parts tab, Ctrl+K) or Open in designer on a copy opens a design space of its own: flat ground with the earth cut away under a datum line, every level from the basement up, the Build tool, props and lights that belong to the structure, an issues list, Test structure and its own undo; Save names it, draws its picture and updates every linked copy on the map in one step (growing it west or south moves none of them), and a map with an older copy offers Update to rev N.
 - **Riot Shield held alone looks right in first person:** its inside shows its own textures, and its window's edge is smooth instead of a saw of triangles
