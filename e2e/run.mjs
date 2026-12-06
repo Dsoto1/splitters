@@ -2141,7 +2141,8 @@ async function editorTourChecks(browser) {
   await shot('tour-6-test');
   await page.click('#ed-test');
   const started = await page.waitForFunction(() => window.__cs?.local && window.__testStartMs, null, { timeout: T(30000) }).then(() => true, () => false);
-  check(started && (await tour()).stored === 'done', `PLAY TEST starts the match; the tour is remembered as done (${started})`);
+  // (While the Test plays MapMaker's page is out of the document: editorDom.ts parkEditor; the stored state is read.)
+  check(started && (await page.evaluate(() => localStorage.getItem('tiletrigger.editor.tour'))) === 'done', `PLAY TEST starts the match; the tour is remembered as done (${started})`);
   // Esc in a Test already in play opens the pause menu; F5 goes back then.
   await escapeTest(page);
   await frames(page, 2);
