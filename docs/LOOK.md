@@ -388,12 +388,15 @@ and a new scorch laid under the disc.
   look of map.splats, lying its life, then fading).
 - **Flames stand where the patch is.** Flame sites are picked in the patch's shape (`shapeSites`: a texel by its
   thickness, more in the thick middle, none on bare ground) and put on the decal's own triangles by their texture
-  coordinates (`surfacePoint`: the road's top over the ground under it, a slope's height). Each flame is an upright card
-  turned to the camera, a tongue drawn in its shader (wide foot, narrowing, swaying more the higher it is, its top torn by
-  scrolling noise and soft), additive, hot yellow at the foot through orange to a deep red tip; flames live 0.45-0.85 s
-  each on a lit site, of varied heights (by the patch's size and the site's thickness). A **dark smoke column** rises off
-  the flames' tops, puffs growing and thinning as they drift with the wind (warm low down over the fire, its own dark
-  grey above); **embers** rise and wobble.
+  coordinates (`surfacePoint`: the road's top over the ground under it, a slope's height). **The flames are Binbun's Fire
+  VFX** (owner, 2026-12-06: the old tongue cards "look like a simple candle flame"): each of up to 44 slots a fire puts
+  out a flame on a lit site (thick sites more often), a noisy card in the pack's own noise and round mask (`map.fire.look`:
+  Fire VFX `fire_05`'s Flame and Flame_Core materials), that rises and slows, shrinks, and cools from a hot yellow through
+  orange and red into dark smoke over its 0.7-1.15 s life, each flame its own part of the noise; then another. Four
+  glowing **cores** sit over the thickest spots. Slots start out of step and a slot past a fire's distance share finishes
+  its flame and rests, so a fire thins out with distance and never pops. A **dark smoke column** rises off the flames'
+  tops, puffs growing and thinning as they drift with the wind (warm low down over the fire, its own dark grey above);
+  **embers** rise and wobble.
 - **It catches** from where the flame or blast reached it (`ignitionPoint`: the latest blast or shot's end near it, else
   a burning neighbour, brought inside the patch; else its middle) and runs across in `spread` (0.42) s: each site lights
   after a delay by its distance (`ignitionDelays`), the glow's front the same. **It dies down unevenly** over its last
@@ -407,12 +410,43 @@ and a new scorch laid under the disc.
 - **Reduce flashing.** No full-screen brightening: cards fade out within 2.2 m of the camera (never a sheet of fire across
   the view), the flames are 0.75 as bright and move at 0.6 of their speed, the glow is capped (0.9 of 1.3) and eased in
   over the spread, the light swells under 0.53 Hz by ±4 %, half the embers. Its moment in the flicker check: `oilfire`.
-- **Cost.** All fires' cards in three draws (flames, smoke, embers: thin instances, one buffer each), one glow draw per
+- **Cost.** All fires' cards in four draws (cores, flames, smoke, embers: thin instances, one buffer each), one glow draw per
   decal piece; flames on the nearest few fires only (`cap`: Low 2, Medium 4, High 6; the rest glow), thinning from 15 m
-  to 0.35 of them at 50 m, none past 70 m, embers within 25 m. docs/perf/2026-12-05-burning-patches.md.
+  to 0.35 of them at 50 m, none past 70 m, embers within 25 m. A fire leaving the drawn few (or coming in) fades over
+  half a second, and one drawn keeps its place until another is a fifth nearer (`firesDrawn`'s hold), so the cap never
+  makes fires blink as the camera moves. docs/perf/2026-12-05-burning-patches.md, docs/perf/2026-12-06-fire-smoke.md.
 - **The look is shared data** (content/vfx.json `map.fire`): spread, dying, sites, glow, flames, smoke, embers, light,
   cap and distances. Unit tests: client/test/patchFire.test.ts (sites in the shape, flames on the decal, the spread from
   where it caught, the uneven dying, the glow following the shape and the front, the slow swell, the cap and distances).
+
+## Fire VFX and smooth smoke (owner, 2026-12-06)
+
+The owner played CTF on St. Jasper's: "smoke effects stutter and don't look smooth" and "the fire looks like a simple
+candle flame". Binbun's Fire VFX (Vol. 1, bought by the owner; content/vfx.json pack `binbun-fire-vfx`, file `fire_vfx`)
+came in for the fire, and the stutter had three causes, each fixed (measured in docs/perf/2026-12-06-fire-smoke.md):
+
+- **Smoke puffs changed shape every time one was born or died.** The burning patches' and blasts' smoke cards took their
+  noise offset from their place in the frame's list (`i * 0.37`), so whenever a puff came or went every puff after it
+  in the list was redrawn with another puff's shape: 20-32 puffs re-shaped a second in a fire's or a blast's column,
+  read as the smoke stuttering. Each puff now keeps its own seed for its life.
+- **Lasting smoke and fire traded places and started again from nothing.** The lasting effects (a wreck's smoke column,
+  a burning vehicle's fire) are handed out nearest first up to the graphics quality's cap; two about as far off, or one
+  at the edge of the view, traded the last place back and forth as the camera moved, the one stopping (its column gone in
+  a quarter second) and the other starting from the ground up. A drawn effect now keeps its place until another is a
+  fifth nearer, counts as in view for 1.5 s after it leaves it, and one coming back starts prefilled, already burning
+  and smoking (lastingFx.ts `HOLD`, `VIEW_HOLD`). The burning patches' cap holds the same way and fades instead of popping.
+- **The smoke grenade's cloud grew and thinned in steps.** Its radius came from the match 30 times a second, its seconds
+  left in tenths, and were set straight onto the cloud. It is now eased every frame toward the match's radius and its
+  seconds counted down by the frame (`smoothSmoke`, arsenalVisuals.ts).
+
+Everything that moves smoke already moved by the frame's own time, at any frame rate (no sim-rate steps). The pack's
+fires play through the Godot effect player (godotVfx.ts ports Fire VFX's `flame_01`, `flame_core` and `smoke_01`
+shaders; particles take their material from their draw pass's mesh, and the pack's "at start" sub-emitters put out a
+smoke puff with each flame). The pack leans on Godot's glow for its heat, so the ports grade it: young flames hot
+yellow-orange, cooling through orange and red into the pack's smoke colour (`FIRE_FLAME_GLSL`). Binbun's Impact VFX
+(Vol. 1, also bought) was looked at and is not used: its explosions and hits are bright flash cards and textures (most
+of them need the Reduce flashing calm), more pieces than the Explosion FX full edition the blasts use now (explosion start is near its
+40 ms gate), and not clearly better than what bullets and blasts use.
 
 ## Blasts leave their mark (game/blastMarks.ts)
 

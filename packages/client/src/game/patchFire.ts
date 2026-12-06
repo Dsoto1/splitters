@@ -1050,8 +1050,9 @@ void main(void) {
   float n = texture2D(noise1, vUV * 0.3 * vec2(u_tsx, u_tsy) + off).r;
   float mn = mask * n;
   float fire = smoothstep(0.42, 0.85, life);
-  vec3 col = mix(u_smokeCol * 0.22, fireHeat(life) * 0.95, fire);
-  float a = smoothstep(0.3, max(0.31, u_edge), mn) * life * life;
+  vec3 col = mix(u_smokeCol * 0.22, fireHeat(life), fire);
+  // Denser while it burns than the pack's life^2 (Godot's glow pass filled the pack's flames in), its smoke as the pack's.
+  float a = smoothstep(0.3, max(0.31, u_edge), mn) * mix(life * life, min(1.0, life * 1.5), fire);
   gl_FragColor = vec4(col * mix(1.0, u_gain, fire), a * vExtra.z * vNear);
 #endif
 #ifdef CORE

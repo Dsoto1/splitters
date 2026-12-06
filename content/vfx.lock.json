@@ -3,7 +3,7 @@
   "files": [
     {"file":"vfx/electric_fx.json","source":"binbun-electric-fx","src":"BinbunVFX_Vol2/ElectricFX/effects/**/*.tscn","title":"electric effect scenes","bytes":42736,"sha256":"69a4f8415b0d2de7"},
     {"file":"vfx/explosion_fx.json","source":"binbun-explosion-fx","src":"BinbunVFX_Vol2/ExplosionFX/effects/**/*.tscn","title":"explosion effect scenes","bytes":148733,"sha256":"7064876e7fd6eab1"},
-    {"file":"vfx/fire_vfx.json","source":"binbun-fire-vfx","src":"BinbunVFX/fire_effects/effects/**/*.tscn","title":"fire vfx effect scenes","bytes":64210,"sha256":"8b0a9b2bd1533715"},
+    {"file":"vfx/fire_vfx.json","source":"binbun-fire-vfx","src":"BinbunVFX/fire_effects/effects/**/*.tscn","title":"fire vfx effect scenes","bytes":11590,"sha256":"80962cbf03f2d715"},
     {"file":"vfx/flame_fx.json","source":"binbun-flame-fx","src":"BinbunVFX_Vol2/FlameFX/effects/**/*.tscn","title":"flame effect scenes","bytes":36629,"sha256":"523d0432e65a5466"},
     {"file":"vfx/hit_fx.json","source":"binbun-hit-fx","src":"BinbunVFX_Vol2/StylizedHitFX/effects/**/*.tscn","title":"hit effect scenes","bytes":141257,"sha256":"513b2d5c9b5e687a"},
     {"file":"vfx/loot_fx.json","source":"binbun-loot-vfx","src":"BinbunVFX/loot_effects/effects/**/*.tscn","title":"loot effect scenes","bytes":29896,"sha256":"9d471d08c3d093cc"},

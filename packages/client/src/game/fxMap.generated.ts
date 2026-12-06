@@ -473,18 +473,21 @@ export const FX_MAP = {
       "scale": 1.2
     },
     "fire.zone": {
-      "pack": "flame_fx",
-      "effect": "vfx_basic_fire_02",
-      "scale": 1.1
+      "pack": "fire_vfx",
+      "effect": "fire_05",
+      "scale": 1.1,
+      "skip": [
+        "Smoke"
+      ]
     },
     "fire.vehicle": {
-      "pack": "flame_fx",
-      "effect": "vfx_basic_fire_01",
+      "pack": "fire_vfx",
+      "effect": "fire_09",
       "scale": 1.1
     },
     "fire.wreck": {
-      "pack": "flame_fx",
-      "effect": "vfx_basic_fire_01",
+      "pack": "fire_vfx",
+      "effect": "fire_09",
       "scale": 0.5
     },
     "fire.flare": {
@@ -499,9 +502,12 @@ export const FX_MAP = {
       "tint": "#ff6a48"
     },
     "fire.trap": {
-      "pack": "flame_fx",
-      "effect": "vfx_basic_fire_02",
-      "scale": 0.8
+      "pack": "fire_vfx",
+      "effect": "fire_05",
+      "scale": 0.8,
+      "skip": [
+        "Smoke"
+      ]
     },
     "cloud.toxic": {
       "pack": "poison_fx",
@@ -514,15 +520,18 @@ export const FX_MAP = {
       "scale": 0.35
     },
     "flame.brazier": {
-      "pack": "flame_fx",
-      "effect": "vfx_basic_fire_02",
+      "pack": "fire_vfx",
+      "effect": "fire_05",
       "scale": 1,
-      "decor": true
+      "decor": true,
+      "skip": [
+        "Smoke"
+      ]
     },
     "flame.torch": {
-      "pack": "flame_fx",
-      "effect": "vfx_basic_candle_02",
-      "scale": 2,
+      "pack": "fire_vfx",
+      "effect": "fire_09",
+      "scale": 0.6,
       "decor": true
     },
     "flame.candle": {

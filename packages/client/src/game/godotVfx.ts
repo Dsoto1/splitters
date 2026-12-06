@@ -1411,14 +1411,18 @@ PORTS['StatusFX/ice_particle'] = {
 // cooling through orange and red to the pack's smoke colour, as a real flame's colour falls with its temperature.
 export const FIRE_FLAME_GLSL = `
 vec3 fireHeat(float life) {
-  // life 1 (just born, hottest) to 0; the hot core yellow, the body orange, the tips deep red.
-  vec3 c = mix(vec3(0.75, 0.09, 0.02), vec3(1.0, 0.36, 0.05), smoothstep(0.2, 0.55, life));
-  return mix(c, vec3(1.0, 0.78, 0.36), smoothstep(0.62, 1.0, life));
+  // The colour shown, life 1 (just born, hottest) to 0: a yellow core only while very young, a saturated orange body,
+  // deep red tips. (A yellow body read pale tan once the scene's tone map rolled it off.)
+  vec3 c = mix(vec3(0.62, 0.12, 0.03), vec3(0.98, 0.42, 0.06), smoothstep(0.2, 0.55, life));
+  return mix(c, vec3(1.0, 0.7, 0.26), smoothstep(0.75, 1.0, life));
 }`;
+// The ports' outColor goes through a tone map (1 - exp(-c * u_bright)); this undoes it, so a port shows fireHeat's colour.
+const FIRE_PORT_GLSL = `${FIRE_FLAME_GLSL}
+vec3 fireShown(vec3 shown, float bright) { return -log(vec3(1.0) - min(shown, vec3(0.985))) / bright; }`;
 PORTS['fire_effects/flame_01'] = {
   uniforms: { edge_softness: 1, texture_scale: [1, 1], smoke_color: [0, 0, 0], lightness: 0, mask_from: [0.5, 0.5], mask_scale: 0.4 },
   samplers: ['noise_texture_1', 'noise_texture_2'],
-  helpers: FIRE_FLAME_GLSL,
+  helpers: FIRE_PORT_GLSL,
   blend: 'mix',
   billboard: true,
   fragment: `
@@ -1431,13 +1435,14 @@ PORTS['fire_effects/flame_01'] = {
       // Fire while young (the pack's a^8 handover, eased a little later so the flame body reads), then its smoke.
       float fire = smoothstep(0.42, 0.85, life);
       vec3 smoke = u_smoke_color * 0.35 * (u_ambient + u_sunColor * 0.5);
-      outColor = mix(smoke, fireHeat(life) * 3.2, fire);
-      outAlpha = smoothstep(0.3, max(0.31, u_edge_softness), mn) * life * life * vExtra.w;`,
+      outColor = mix(smoke, fireShown(fireHeat(life), u_bright), fire);
+      // Denser while it burns than the pack's life^2 (Godot's glow pass filled its flames in); its smoke as the pack's.
+      outAlpha = smoothstep(0.3, max(0.31, u_edge_softness), mn) * mix(life * life, min(1.0, life * 1.5), fire) * vExtra.w;`,
 };
 PORTS['fire_effects/flame_core'] = {
   uniforms: { edge_softness: 1, mask_from: [0.5, 0.5], mask_scale: 0.4 },
   samplers: ['noise_texture_1', 'noise_texture_2'],
-  helpers: FIRE_FLAME_GLSL,
+  helpers: FIRE_PORT_GLSL,
   blend: 'mix',
   billboard: true,
   fragment: `
@@ -1447,7 +1452,7 @@ PORTS['fire_effects/flame_core'] = {
       float mask = smoothstep(1.0 - u_mask_scale, 1.0, 1.0 - distance(u_mask_from, vUV));
       float mn = mask * noise;
       // (The pack's (1, mn^0.8, 0) with its glow: white-yellow where it is dense, orange at its edge.)
-      outColor = fireHeat(0.55 + 0.45 * pow(clamp(mn * 1.6, 0.0, 1.0), 0.8)) * 3.6;
+      outColor = fireShown(fireHeat(0.55 + 0.45 * pow(clamp(mn * 1.6, 0.0, 1.0), 0.8)), u_bright);
       outAlpha = smoothstep(0.05, max(0.06, u_edge_softness), mn) * vColor.a * vExtra.w;`,
 };
 PORTS['fire_effects/smoke_01'] = {
