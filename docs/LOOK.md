@@ -363,8 +363,13 @@ vehicle's exhaust ripples: what is behind it bends a few pixels, the ripples ris
 - **Limits.** Not depth-tested: something in front of a column (your gun in first person, a player crossing in front of
   a fire) bends with it where they overlap. An airplane's jet exhaust rises like a car's. Not seen on a real GPU here
   (SwiftShader only).
-- **Pictures:** `docs/pictures/look-heat-haze-*.jpg` (a striped wall behind a fire, a fresh blast and a buggy's exhaust;
-  left the haze held off, right on; zoomed on the column), made by `tools/perf/heat-haze-pictures.mjs`.
+- **Pictures:** `docs/pictures/look-heat-haze-*.jpg`, made by `tools/perf/heat-haze-pictures.mjs` in a room made in
+  MapMaker (a striped wall 9 m off, so a bend shows as wavy stripe edges): a 1.2 m burning patch, a blast 0.4 s on and a
+  buggy's idling exhaust. Each row is one frame drawn twice: first and third pictures the haze held off (before), second
+  and fourth on (after), the last two zoomed on the column (the yellow box). `-medium-day` (Reduce flashing on and off),
+  `-medium-night-inside` (night outside, night and day under a roof), `-high` (day, Reduce flashing on and off; night
+  under a roof), `-low` (no haze: both pictures the same). What shows: the fire's and the blast's columns bend the
+  stripes plainly; the exhaust's small column bends the stripe edges just behind the buggy by a pixel or two.
 - **Cost:** docs/perf/2026-12-06-heat-haze.md.
 
 ## Splats (oil, goo, blood and scorch wrapped over what they land on; game/splatDecals.ts)
