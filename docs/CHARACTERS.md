@@ -870,6 +870,14 @@ Your own view shows your look's arms holding the viewmodel:
     that had any, needles of 5 cm or more went from 37 looks to 17; what is left is not between fingers: a support
     wrist bent past what its skin allows (Shiba, Pirate Captain, Tasmanian Devil: palm to forearm) and a thumb's base
     twisted within its own weights (Boxduck, Space Marine), both from the hand's turn rather than a finger's.
+  - **The support palm on the shooting fingers (the same report: what the owner saw as "the off hand's fingers cut
+    through the grip"):** from the eye, the jagged skin-coloured shards on the grip's left were the shooting hand's
+    middle, ring and little fingertips, closed round to the grip's far side (`PISTOL.wrap`) and cut by it, left in
+    view because the support palm stood a centimetre or two out from them (its place set by the support point and a
+    fixed `supportShift`, whatever the hands' sizes). After the shooting hand closes, the support arm is solved, the
+    skin is read as drawn (`skinGuard.ts` `skinPoints`/`skinReach`: the shooting fingertips' least reach along the
+    gun's right, the support palm's (`hand_l`) most) and the support hand moved across by the difference, at most
+    `PISTOL.supportOnTips` (2 cm) either way, and solved again: its palm lies on the fingertips and hides them.
   - Tune it live on the grip page: `__grips.pistol({ knuckles: [right, up, ahead], wrap, supportShift, ... })` (model
     m, the gun's axes; returns the whole tune), then `__grips.pose(...)`. Third person keeps the clips' hold.
   - Only a two-handed pistol grip (a `support` point) is held this way. A one-handed `pistol`-style hold, the Spear's

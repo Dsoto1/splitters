@@ -7,7 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
-- **No more skin shards round the pistol's grip:** in first person a hand whose fingertips are joined no longer tears into needles through the gun when the index lies along the frame or a thumb lies forward; the finger stays as close to the others as its skin allows.
+- **No more skin shards round the pistol's grip:** in first person the support palm now lies on the shooting hand's fingertips (they poked out beside the grip), and a hand whose fingertips are joined no longer tears into needles through the gun.
 - **MapMaker: the Structure Designer:** + New structure (My structures, the Parts tab, Ctrl+K) or Open in designer on a copy opens a design space of its own: flat ground with the earth cut away under a datum line, every level from the basement up, the Build tool, props and lights that belong to the structure, an issues list, Test structure and its own undo; Save names it, draws its picture and updates every linked copy on the map in one step (growing it west or south moves none of them), and a map with an older copy offers Update to rev N.
 - **Riot Shield held alone looks right in first person:** its inside shows its own textures, and its window's edge is smooth instead of a saw of triangles
 - **Pistol after the Riot Shield: the crosshair is clear:** in full-body first person your own body no longer keeps the put-away shield in front of the camera

@@ -20,7 +20,7 @@ import { rigidAlike } from './poseCheck.ts';
 import { TorsoSurface, armReach, reachAlong } from './torsoSurface.ts';
 import { guardOf } from './guardUnderside.ts';
 import { freshWorld, gripFitOn } from './freshWorld.ts';
-import { chainName, easeChains, handMesh, handSeams, turnsOf } from './skinGuard.ts';
+import { chainName, easeChains, handMesh, handSeams, skinPoints, skinReach, turnsOf } from './skinGuard.ts';
 import { GAIT, GAIT_CLIPS, clipCycleRate, clipGaitWeights, clipUpperWeights, gaitCycleRate, gaitWeights, matchClipPhase, matchPhase, strideWarp, type ClipLoop, type GaitClip } from './gait.ts';
 
 /** What the animator needs to know each frame (from interpolated snapshots). */
@@ -2751,6 +2751,20 @@ export class CharacterAnimator {
   }
 
   /**
+   * First-person pistol: how far to move the support hand along `right` (world) so its palm's skin lies on the
+   * shooting hand's closed fingers' skin (middle to little: the index is the trigger finger), at most `most` either
+   * way; 0 when it can't tell. Measured on the skin as drawn (skinGuard.ts), so every hand's size and thickness counts.
+   */
+  private palmOnTips(right: Vector3, from: Vector3, most: number): number {
+    const mesh = handMesh(this.ch.meshes, 'r');
+    if (!mesh) return 0;
+    const tips = skinReach(skinPoints(mesh, /^(middle|ring|pinky)_0[23]_r$/), from, right, false);
+    const palm = skinReach(skinPoints(mesh, /^hand_l$/), from, right, true);
+    if (tips === null || palm === null) return 0;
+    return Math.max(-most, Math.min(most, tips - palm));
+  }
+
+  /**
    * The trigger finger, as easeChains' way back: the index turned as the middle finger is, joint for joint (closed
    * with the others). The clips' pistol hold already holds the index apart, which tore a fused fingertip by itself.
    */
@@ -2989,13 +3003,24 @@ export class CharacterAnimator {
     if (pistol && grip.support && arms.r.fingers[0]) this.unTorn(true, arms.r, 'r', () => layChain(space, arms.r.fingers[0]!, gunDir(gun, PISTOL.triggerFinger), w), this.withMiddle(arms.r));
     if (fist) pointThumb(space, arms.r, meleeFist(gun, grip).thumb, w);
     if (supportAt && grip.support) {
-      solveArm(space, arms.l, supportAt, pos(arms.l.upper).subtract(outward.scale(0.1 * scale)).add(down.scale(0.4 * scale)), w);
+      const elbowL = pos(arms.l.upper).subtract(outward.scale(0.1 * scale)).add(down.scale(0.4 * scale));
+      solveArm(space, arms.l, supportAt, elbowL, w);
+      // The support palm's skin on the shooting fingers' tips, wherever that hand's size closed them round the grip:
+      // left short of them, they poked out between the palm and the grip as jagged shards (owner, 2026-12-06).
+      if (cups) {
+        const by = this.palmOnTips(gun.right, point(grip.grip), PISTOL.supportOnTips * unit);
+        if (by) {
+          supportAt = supportAt.add(gun.right.scale(by));
+          solveArm(space, arms.l, supportAt, elbowL, w);
+        }
+      }
       if (grip.style === 'long') shareTwist(arms.l, w);
       // A pistol's support fingers close round the front of the shooting hand's, no further, its thumb forward along
       // the frame.
       const cupAt = pistol ? { at: off(grip.support, PISTOL.supportWrap), out: gun.right, front: { at: off(grip.support, PISTOL.supportFront), dir: gun.ahead } } : undefined;
+      const palmAt = supportAt;
       this.unTorn(pistol, arms.l, 'l', () => {
-        closeHand(space, arms.l, cupAt ? w : w * supportCurl(grip), supportAt.add(palmSideWorld(arms.l).scale(arms.l.gripOffset * scale)), cupAt);
+        closeHand(space, arms.l, cupAt ? w : w * supportCurl(grip), palmAt.add(palmSideWorld(arms.l).scale(arms.l.gripOffset * scale)), cupAt);
         if (pistol) pointThumb(space, arms.l, gunDir(gun, PISTOL.thumbL), w);
       });
     } else if (this.fp && solo) {
@@ -3134,6 +3159,8 @@ export const PISTOL = {
   supportPalm: [1, 0.15, 0] as number[],
   /** The support point moved by this in first person (the content's is third person's too). */
   supportShift: [0.006, 0, 0] as number[],
+  /** In first person the support palm is moved across (the gun's right), at most this far either way (m), to lie on the shooting fingers' skin. */
+  supportOnTips: 0.02,
   /** Where the middle of the support hand's knuckle line goes from the support point. */
   supportKnuckles: [0, 0.006, 0.012] as number[],
   /** The support fingers close round the front of the shooting hand's until the middle fingertip is past this (from the support point; a plane square to the gun's right). */

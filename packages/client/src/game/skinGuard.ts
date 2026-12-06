@@ -242,3 +242,48 @@ export function turnsOf(joints: readonly TransformNode[]): Quaternion[] {
 export function chainName(knuckle: TransformNode): string {
   return /^(index|middle|ring|pinky|thumb)_/.exec(knuckle.name)?.[1] ?? knuckle.name;
 }
+
+const pointsCache = new WeakMap<AbstractMesh, Map<string, SeamVertex[]>>();
+
+/**
+ * The vertices of `mesh` held most by a joint whose name matches `joints` (as skinGuard's seams keep them: each
+ * influence's bone-space place and weight), found once per mesh and pattern.
+ */
+export function skinPoints(mesh: AbstractMesh, joints: RegExp): SeamVertex[] {
+  const kept = pointsCache.get(mesh) ?? new Map<string, SeamVertex[]>();
+  pointsCache.set(mesh, kept);
+  const had = kept.get(joints.source);
+  if (had) return had;
+  const out: SeamVertex[] = [];
+  const sk = mesh.skeleton;
+  const pos = mesh.getVerticesData(VertexBuffer.PositionKind);
+  const bi = mesh.getVerticesData(VertexBuffer.MatricesIndicesKind);
+  const bw = mesh.getVerticesData(VertexBuffer.MatricesWeightsKind);
+  if (sk && pos && bi && bw) {
+    const bones = sk.bones;
+    const nodes = bones.map((b) => b.getTransformNode());
+    const names = bones.map((b, i) => nodes[i]?.name ?? b.name);
+    for (let v = 0; v < pos.length / 3; v++) {
+      let top = -1;
+      for (let k = 0; k < 4; k++) if (bw[v * 4 + k]! > 0 && (top < 0 || bw[v * 4 + k]! > bw[v * 4 + top]!)) top = k;
+      if (top < 0 || !joints.test(names[bi[v * 4 + top]!]!)) continue;
+      const p = new Vector3(pos[v * 3]!, pos[v * 3 + 1]!, pos[v * 3 + 2]!);
+      const inf: [number, number][] = [];
+      for (let k = 0; k < 4; k++) if (bw[v * 4 + k]! > 0 && nodes[bi[v * 4 + k]!]) inf.push([bi[v * 4 + k]!, bw[v * 4 + k]!]);
+      const sum = inf.reduce((s, [, w]) => s + w, 0) || 1;
+      out.push({ nodes: inf.map(([b]) => nodes[b]!), local: inf.map(([b]) => Vector3.TransformCoordinates(p, bones[b]!.getAbsoluteInverseBindMatrix())), weights: inf.map(([, w]) => w / sum) });
+    }
+  }
+  kept.set(joints.source, out);
+  return out;
+}
+
+/** How far the skin reaches along `dir` from `from` as drawn now (world): the most (`most`) or the least of its points. Null with none. */
+export function skinReach(points: readonly SeamVertex[], from: Vector3, dir: Vector3, most: boolean): number | null {
+  let best: number | null = null;
+  for (const v of points) {
+    const d = Vector3.Dot(drawnAt(v).subtractInPlace(from), dir);
+    if (best === null || (most ? d > best : d < best)) best = d;
+  }
+  return best;
+}

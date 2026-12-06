@@ -14,7 +14,7 @@ import { Skeleton } from '@babylonjs/core/Bones/skeleton';
 import { Bone } from '@babylonjs/core/Bones/bone';
 import { VertexBuffer } from '@babylonjs/core/Buffers/buffer';
 import { Matrix, Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
-import { SEAM_EXTRA, SEAM_STRETCH, chainName, easeChains, handMesh, handSeams, seamStretch, turnsOf } from '../src/game/skinGuard.ts';
+import { SEAM_EXTRA, SEAM_STRETCH, chainName, easeChains, handMesh, handSeams, seamStretch, skinPoints, skinReach, turnsOf } from '../src/game/skinGuard.ts';
 
 const engines: NullEngine[] = [];
 afterEach(() => {
@@ -137,5 +137,20 @@ describe('skin between the fingers', () => {
     const fBefore = turnsOf(fIndex);
     layIndex(free);
     expect(easeChains(handSeams(free.mesh, 'r'), [{ name: 'index', joints: fIndex, before: fBefore }])).toEqual([1]);
+  });
+
+  it("reads how far a part's skin reaches as drawn (the support palm set on the shooting fingers' tips)", () => {
+    const h = hand(false);
+    const tips = skinPoints(h.mesh, /^middle_03_r$/);
+    expect(tips.length).toBe(4);
+    const from = Vector3.Zero();
+    const across = new Vector3(0, 0, 1);
+    // The middle fingertip's strip: z -0.016..-0.004 at rest.
+    expect(skinReach(tips, from, across, false)).toBeCloseTo(-0.016, 5);
+    expect(skinReach(tips, from, across, true)).toBeCloseTo(-0.004, 5);
+    // Posed: the finger swung toward +z moves its skin with it.
+    h.nodes.get('middle_01_r')!.rotationQuaternion = Quaternion.RotationAxis(new Vector3(0, 1, 0), -0.3);
+    expect(skinReach(tips, from, across, true)!).toBeGreaterThan(0);
+    expect(skinReach(skinPoints(h.mesh, /^nothing$/), from, across, true)).toBeNull();
   });
 });
