@@ -53,13 +53,14 @@ const only = (doc: MapDocument) => {
 };
 type Block = Extract<SetPiecePart, { kind: 'block' }>;
 /** A building's blocks by what they are: floor slabs, roof slabs, and walls (stone, standing on the storey's floor line). */
+const role = (p: Block) => (p.material && typeof p.material === 'object' ? p.material.role : undefined);
 const blocks = (b: BuildingData) => {
   const all = deriveBuilding(b).parts.filter((p): p is Block => p.kind === 'block');
   return {
-    floors: all.filter((p) => p.material?.role === 'floor'),
-    roofs: all.filter((p) => p.material?.role === 'roof'),
-    walls: all.filter((p) => p.material?.role === 'stone' && p.size[1] >= 3.4),
-    parapets: all.filter((p) => p.material?.role === 'stone' && Math.abs(p.size[1] - 1) < 1e-6),
+    floors: all.filter((p) => role(p) === 'floor'),
+    roofs: all.filter((p) => role(p) === 'roof'),
+    walls: all.filter((p) => role(p) === 'stone' && p.size[1] >= 3.4),
+    parapets: all.filter((p) => role(p) === 'stone' && Math.abs(p.size[1] - 1) < 1e-6),
     doors: deriveBuilding(b).parts.filter((p) => p.kind === 'door'),
   };
 };
