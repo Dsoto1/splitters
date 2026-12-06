@@ -56,6 +56,14 @@ const VIEW_RADIUS = 2;
  */
 const RANK_IN_VIEW = [0, 1, 2] as const;
 const RANK_OUT_OF_VIEW = [3, 4, 5] as const;
+/**
+ * A drawn effect keeps its place until another is this much nearer (HOLD), and counts as in view for VIEW_HOLD ms after
+ * it left the view: without it two effects about as far off, or one at the edge of the view, traded the last place back
+ * and forth as the camera moved, each stopping (its smoke column gone in a quarter second) and starting again from
+ * nothing, which read as smoke stuttering and popping.
+ */
+const HOLD = 0.8;
+const VIEW_HOLD = 1500;
 /** Pickup glows take at most this share of the lasting effects the graphics quality allows (low 2, medium 5, high 8). */
 const LOOT_SHARE = 0.5;
 
@@ -71,6 +79,10 @@ export class LastingFx {
 
   /** When `update` last ran (ms). */
   private updated = 0;
+  /** When each drawn effect was last in view (ms): VIEW_HOLD. */
+  private readonly inViewAt = new Map<string, number>();
+  /** Effects drawn before: one coming back (after losing its place) starts prefilled, already burning or smoking. */
+  private readonly before = new Set<string>();
 
   constructor(private readonly vfx: GodotVfx) {}
 
@@ -98,7 +110,13 @@ export class LastingFx {
    */
   update(cam: Vec3, inView?: (at: Vec3, radius: number) => boolean): void {
     const now = performance.now();
-    for (const [id, w] of this.wants) if (now - w.seen > KEEP_MS && w.seen < this.updated) this.wants.delete(id);
+    for (const [id, w] of this.wants) {
+      if (now - w.seen > KEEP_MS && w.seen < this.updated) {
+        this.wants.delete(id);
+        this.inViewAt.delete(id);
+        this.before.delete(id);
+      }
+    }
     this.updated = now;
     // Nearest first; the far ones and the ones no longer wanted give their places up first.
     const order = [...this.wants.values()]
@@ -114,8 +132,12 @@ export class LastingFx {
       .map((x) => {
         const ref = lastingFx(x.w.key);
         const tier = ref?.decor ? 2 : ref?.fixture ? 1 : 0;
-        const seen = !inView || x.d <= NEAR || inView(x.w.at, VIEW_RADIUS * (x.w.place.size ?? 1));
-        return { ...x, d: x.w.key.startsWith('loot.') ? x.d * LOOT_FAR : x.d, tier: seen ? RANK_IN_VIEW[tier]! : RANK_OUT_OF_VIEW[tier]! };
+        const live = this.live.has(x.w.id);
+        let seen = !inView || x.d <= NEAR || inView(x.w.at, VIEW_RADIUS * (x.w.place.size ?? 1));
+        if (seen) this.inViewAt.set(x.w.id, now);
+        else if (live && now - (this.inViewAt.get(x.w.id) ?? -Infinity) < VIEW_HOLD) seen = true;
+        const d = (x.w.key.startsWith('loot.') ? x.d * LOOT_FAR : x.d) * (live ? HOLD : 1);
+        return { ...x, d, tier: seen ? RANK_IN_VIEW[tier]! : RANK_OUT_OF_VIEW[tier]! };
       })
       .sort((a, b) => a.tier - b.tier || a.d - b.d);
     const room = this.vfx.loopRoom + this.live.size;
@@ -147,9 +169,12 @@ export class LastingFx {
       let l = this.live.get(id);
       if (!l) {
         const steady = !!w.place.steady;
-        const h = this.vfx.start(ref.pack, ref.effect, at, { ...place, ...tint, ...(ref.skip ? { skip: ref.skip } : {}), ...(steady ? { steady } : {}), ...(w.place.slow !== undefined ? { slow: w.place.slow } : {}), ...(w.place.prefill ? { prefill: true } : {}), ...(w.place.stretch ? { stretch: w.place.stretch } : {}) });
+        // Back after losing its place: already going (a smoke column whole, a fire burning), not growing from nothing.
+        const prefill = w.place.prefill || this.before.has(id);
+        const h = this.vfx.start(ref.pack, ref.effect, at, { ...place, ...tint, ...(ref.skip ? { skip: ref.skip } : {}), ...(steady ? { steady } : {}), ...(w.place.slow !== undefined ? { slow: w.place.slow } : {}), ...(prefill ? { prefill: true } : {}), ...(w.place.stretch ? { stretch: w.place.stretch } : {}) });
         if (!h) continue;
         this.live.set(id, (l = { h, fx: w.key, steady, tint: w.place.tint ?? '', slow: w.place.slow ?? 1 }));
+        this.before.add(id);
       } else l.h.move(at, place);
       l.h.setLevel(w.place.level ?? 1);
     }

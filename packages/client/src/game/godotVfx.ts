@@ -224,7 +224,7 @@ function cellNoise(x: number, y: number, p: number, s: number, manhattan: boolea
 }
 
 const noiseCache = new WeakMap<Scene, Map<string, Texture>>();
-function noiseTexture(scene: Scene, spec: Json | null, fold = false): Texture {
+export function noiseTexture(scene: Scene, spec: Json | null, fold = false): Texture {
   let cache = noiseCache.get(scene);
   if (!cache) noiseCache.set(scene, (cache = new Map()));
   const key = `${fold ? 'f' : ''}${JSON.stringify(spec ?? {})}`;
@@ -1404,6 +1404,68 @@ PORTS['StatusFX/ice_particle'] = {
       outAlpha = statusEdge(streaks, u_edge_position, u_edge_hardness) * vExtra.w;`,
 };
 
+// ---- Fire VFX (Binbun VFX Vol. 1): fires as rising noisy flame cards that cool into smoke, a glowing core and soft
+// smoke (game/patchFire.ts draws the burning patches' flames with the same flame look: FIRE_FLAME_GLSL).
+// The pack leans on Godot's emission and glow pass for its heat (a flame's albedo is a deep red, its emission three
+// times that while young); without that pass the port grades the heat itself: young flames a hot yellow-orange,
+// cooling through orange and red to the pack's smoke colour, as a real flame's colour falls with its temperature.
+export const FIRE_FLAME_GLSL = `
+vec3 fireHeat(float life) {
+  // life 1 (just born, hottest) to 0; the hot core yellow, the body orange, the tips deep red.
+  vec3 c = mix(vec3(0.75, 0.09, 0.02), vec3(1.0, 0.36, 0.05), smoothstep(0.2, 0.55, life));
+  return mix(c, vec3(1.0, 0.78, 0.36), smoothstep(0.62, 1.0, life));
+}`;
+PORTS['fire_effects/flame_01'] = {
+  uniforms: { edge_softness: 1, texture_scale: [1, 1], smoke_color: [0, 0, 0], lightness: 0, mask_from: [0.5, 0.5], mask_scale: 0.4 },
+  samplers: ['noise_texture_1', 'noise_texture_2'],
+  helpers: FIRE_FLAME_GLSL,
+  blend: 'mix',
+  billboard: true,
+  fragment: `
+      float life = vColor.a;
+      float warp = 1.0 - texture2D(noise_texture_2, vUV + vec2(-u_time * 0.5, 0.0)).r * 0.0003;
+      vec2 off = vec2(vColor.r * 2.0) + vec2(sin(u_time) * 0.1, life * 0.1) * warp;
+      float noise = texture2D(noise_texture_1, vUV * 0.3 * u_texture_scale + off).r;
+      float mask = smoothstep(1.0 - u_mask_scale, 1.0, 1.0 - distance(u_mask_from, vUV));
+      float mn = mask * noise;
+      // Fire while young (the pack's a^8 handover, eased a little later so the flame body reads), then its smoke.
+      float fire = smoothstep(0.42, 0.85, life);
+      vec3 smoke = u_smoke_color * 0.35 * (u_ambient + u_sunColor * 0.5);
+      outColor = mix(smoke, fireHeat(life) * 3.2, fire);
+      outAlpha = smoothstep(0.3, max(0.31, u_edge_softness), mn) * life * life * vExtra.w;`,
+};
+PORTS['fire_effects/flame_core'] = {
+  uniforms: { edge_softness: 1, mask_from: [0.5, 0.5], mask_scale: 0.4 },
+  samplers: ['noise_texture_1', 'noise_texture_2'],
+  helpers: FIRE_FLAME_GLSL,
+  blend: 'mix',
+  billboard: true,
+  fragment: `
+      float warp = 1.0 - texture2D(noise_texture_2, vUV + vec2(-u_time * 0.5, 0.0)).r * 0.0003;
+      vec2 off = vec2(vColor.r * 2.0) + vec2(sin(u_time) * 0.1, 0.0) * warp;
+      float noise = texture2D(noise_texture_1, vUV * 0.4 + vec2(0.0, u_time * 0.2) + off).r;
+      float mask = smoothstep(1.0 - u_mask_scale, 1.0, 1.0 - distance(u_mask_from, vUV));
+      float mn = mask * noise;
+      // (The pack's (1, mn^0.8, 0) with its glow: white-yellow where it is dense, orange at its edge.)
+      outColor = fireHeat(0.55 + 0.45 * pow(clamp(mn * 1.6, 0.0, 1.0), 0.8)) * 3.6;
+      outAlpha = smoothstep(0.05, max(0.06, u_edge_softness), mn) * vColor.a * vExtra.w;`,
+};
+PORTS['fire_effects/smoke_01'] = {
+  uniforms: { mask_from: [0.5, 0.5], mask_scale: 0.4, edge_softness: 1 },
+  samplers: ['noise_texture_1', 'noise_texture_2'],
+  blend: 'mix',
+  billboard: true,
+  fragment: `
+      float mask = smoothstep(1.0 - u_mask_scale, 1.0, 1.0 - distance(u_mask_from, vUV));
+      float warp = texture2D(noise_texture_2, vUV + vec2(0.0, -u_time * 0.2)).r;
+      vec2 off = vec2(vColor.r * 2.0);
+      float noise = texture2D(noise_texture_1, mix(vUV * 0.3, vUV * 0.25, warp) + off).r;
+      float mn = mask * noise;
+      vec3 albedo = mix(vec3(0.4), vec3(0.1), vColor.a);
+      outColor = albedo * (u_ambient + u_sunColor * 0.6);
+      outAlpha = smoothstep(0.1, max(0.11, u_edge_softness), mn) * vColor.a * 0.4 * vExtra.w;`,
+};
+
 const VERTEX = `
 precision highp float;
 attribute vec3 position;
@@ -1765,6 +1827,15 @@ function spawnVelocity(pr: Proc): Vector3 {
   return dir.scale(rnd(pr.vel[0], pr.vel[1]));
 }
 
+/** Where an emitter's particles put out a sub-emitter's (Godot's sub_emitter_mode: 1 constant, 4 at start). */
+interface SubEmit {
+  emitter: Emitter;
+  freq: number;
+  mode: 1 | 4;
+  atStart: number;
+  keep: boolean;
+}
+
 /** One GPUParticles3D of a playing effect. */
 class Emitter {
   readonly mesh: Mesh;
@@ -1785,7 +1856,7 @@ class Emitter {
   readonly lifetime: number;
   private readonly explode: number;
   private readonly oneShot: boolean;
-  readonly sub?: { emitter: Emitter; freq: number };
+  readonly sub?: SubEmit;
   private readonly align: number;
   private readonly trail: boolean;
   private readonly cap: number;
@@ -1795,7 +1866,7 @@ class Emitter {
     node: Json,
     nodeMatrix: Matrix,
     material: ShaderMaterial,
-    sub?: { emitter: Emitter; freq: number },
+    sub?: SubEmit,
   ) {
     this.mesh = base;
     this.mesh.material = material;
@@ -1857,7 +1928,7 @@ class Emitter {
   }
 
   /** A particle at `pos` (sub-emitters: where the parent is now). */
-  spawnAt(t: number, pos: Vector3 | null): void {
+  spawnAt(t: number, pos: Vector3 | null, carry: Vector3 | null = null): void {
     // Counted even when full: the emission loops run until `spawned` catches up, and a particle
     // skipped without counting would keep them spinning for ever (a frozen page).
     if (this.parts.length >= this.cap) {
@@ -1869,7 +1940,7 @@ class Emitter {
       born: t,
       life: this.lifetime,
       pos: pos ? pos.clone().add(new Vector3(...pr.offset)) : spawnPosition(pr),
-      vel: spawnVelocity(pr),
+      vel: carry ? spawnVelocity(pr).addInPlace(carry) : spawnVelocity(pr),
       scale: rnd(pr.scale[0], pr.scale[1]),
       angle: rnd(pr.angle[0], pr.angle[1]) * DEG,
       damp: rnd(pr.damp[0], pr.damp[1]),
@@ -1881,6 +1952,9 @@ class Emitter {
       nextSub: t,
     };
     this.parts.push(p);
+    // Godot's sub-emitter "at start": each particle puts out its children where it is born (Fire VFX: the smoke each
+    // flame leaves), with its own speed when `keep` says so.
+    if (this.sub && this.sub.mode === 4) for (let i = 0; i < this.sub.atStart; i++) this.sub.emitter.spawnAt(t, p.pos, this.sub.keep ? p.vel : null);
   }
 
   private lastT = 0;
@@ -1949,7 +2023,7 @@ class Emitter {
         const l = p.pos.length();
         if (l > 1e-6) p.pos.scaleInPlace(Math.max(0, l + p.radialVel * dt) / l);
       }
-      if (this.sub && t >= p.nextSub) {
+      if (this.sub && this.sub.mode === 1 && t >= p.nextSub) {
         p.nextSub = t + 1 / Math.max(1, this.sub.freq);
         this.sub.emitter.spawnAt(t, p.pos);
       }
@@ -2333,7 +2407,8 @@ export class GodotVfx {
       if (node.type === 'GPUParticles3D') {
         if (opts.steady) continue;
         const meshSpec = node.draw_pass_1 as Json | undefined;
-        const matSpec = node.material_override as Json | undefined;
+        // (Vol. 1 Fire VFX keeps its particles' material on the draw pass's mesh, not as an override.)
+        const matSpec = (node.material_override ?? meshSpec?.material) as Json | undefined;
         if (!meshSpec || !matSpec) continue;
         const align = num(node.transform_align, 0) === 1 || num(node.transform_align, 0) === 3;
         const material = materialFor(this.scene, matSpec, fx.root, fx.set, align, `${pack}/${effect}/${name}${tk}`, this.materials, 1, opts.tint);
@@ -2347,7 +2422,10 @@ export class GodotVfx {
         const freq = num((node.process_material as Json | undefined)?.sub_emitter_frequency, 4);
         // Lasting effects on low graphics put out fewer particles (each a quad or a tube to fill).
         const thin = loop && this.caps.density < 1 && num(node.amount, 8) > 4 ? { amount: Math.max(2, Math.round(num(node.amount, 8) * this.caps.density)) } : {};
-        const e = new Emitter(mesh, { ...(subTargets.has(name) ? { ...node, __subTarget: true } : node), ...thin }, placeOf(node), material, target ? { emitter: target, freq } : undefined);
+        const pm = (node.process_material ?? {}) as Json;
+        // Godot's sub-emitter modes: 1 constant (`freq` a second), 4 at each particle's start (Fire VFX's smoke).
+        const sub: SubEmit | undefined = target ? { emitter: target, freq, mode: num(pm.sub_emitter_mode, 1) === 4 ? 4 : 1, atStart: Math.max(1, Math.min(4, num(pm.sub_emitter_amount_at_start, 1))), keep: bool(pm.sub_emitter_keep_velocity, false) } : undefined;
+        const e = new Emitter(mesh, { ...(subTargets.has(name) ? { ...node, __subTarget: true } : node), ...thin }, placeOf(node), material, sub);
         const pass2 = num(node.draw_passes, 1) > 1 ? (node.draw_pass_2 as Json | undefined) : undefined;
         if (opts.prefill && loop) e.prefill = true;
         if (pass2) {
@@ -2360,7 +2438,7 @@ export class GodotVfx {
         emitters.set(name, e);
       } else if (node.type === 'MeshInstance3D') {
         const meshSpec = node.mesh as Json | undefined;
-        const matSpec = (node.material_override ?? node['surface_material_override/0']) as Json | undefined;
+        const matSpec = (node.material_override ?? node['surface_material_override/0'] ?? meshSpec?.material) as Json | undefined;
         if (!meshSpec || !matSpec) continue;
         const material = materialFor(this.scene, matSpec, fx.root, fx.set, false, `${pack}/${effect}/${name}${tk}`, this.materials, 1, opts.tint);
         if (!material) continue;

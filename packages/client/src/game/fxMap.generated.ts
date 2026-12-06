@@ -688,18 +688,30 @@ export const FX_MAP = {
       "vary": 0.12,
       "char": 3
     },
+    "look": {
+      "pack": "fire_vfx",
+      "effect": "fire_05",
+      "flame": "Flame",
+      "core": "Flame_Core"
+    },
     "flames": {
-      "max": 30,
-      "height": [
-        0.7,
-        1.5
+      "max": 44,
+      "size": [
+        0.75,
+        1.25
+      ],
+      "rise": [
+        0.9,
+        1.6
       ],
       "tall": 1.6,
-      "width": 0.48,
       "life": [
-        0.45,
-        0.85
+        0.7,
+        1.15
       ],
+      "cores": 4,
+      "core": 1.3,
+      "fade": 0.5,
       "calm": {
         "bright": 0.75,
         "speed": 0.6

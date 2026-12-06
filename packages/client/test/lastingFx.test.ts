@@ -252,4 +252,48 @@ describe('lasting effects (lastingFx.ts)', () => {
     fx.update({ x: 0, y: 0, z: 0 }, (at) => at.x > 0);
     expect(fx.drawn('aura')).toBe(true);
   });
+
+  it('keeps a drawn effect\'s place until another is clearly nearer, and brings one back already going (no smoke stutter)', () => {
+    // (Owner, 2026-12-06: smoke stuttered. Two columns about as far off traded the last place back and forth as the
+    // camera moved, each stopped and started again from nothing.)
+    const { vfx, live } = fakeVfx(1);
+    const fx = new LastingFx(vfx);
+    const ask = (a: number, b: number) => {
+      fx.want('a', 'smoke.wreck', { x: a, y: 0, z: 0 });
+      fx.want('b', 'smoke.wreck', { x: b, y: 0, z: 0 });
+      fx.update({ x: 0, y: 0, z: 0 });
+    };
+    ask(10, 11);
+    expect(fx.drawn('a')).toBe(true);
+    // The camera drifts: b a little nearer than a, and back, many times. One start, no trading.
+    for (let i = 0; i < 20; i++) ask(i % 2 ? 10 : 10.6, i % 2 ? 10.4 : 9.8);
+    expect(live.length).toBe(1);
+    expect(fx.drawn('a')).toBe(true);
+    // Clearly nearer: b takes the place (a stops), and when a has it again it starts prefilled, already smoking.
+    ask(20, 5);
+    expect(fx.drawn('b')).toBe(true);
+    expect(live[1]!.opts.prefill).toBeFalsy();
+    ask(3, 30);
+    ask(3, 30);
+    expect(fx.drawn('a')).toBe(true);
+    expect(live[live.length - 1]!.opts.prefill).toBe(true);
+  });
+
+  it('keeps an effect that just left the view for a moment (turning the camera does not restart it)', () => {
+    const { vfx, live } = fakeVfx(1);
+    const fx = new LastingFx(vfx);
+    let seen = new Set(['a']);
+    const ask = () => {
+      fx.want('a', 'smoke.wreck', { x: 20, y: 0, z: 0 });
+      fx.want('b', 'smoke.wreck', { x: -20, y: 0, z: 0 });
+      fx.update({ x: 0, y: 0, z: 0 }, (at) => seen.has(at.x > 0 ? 'a' : 'b'));
+    };
+    ask();
+    expect(fx.drawn('a')).toBe(true);
+    // Turned round: b in view now, a just out of it; a keeps its place (VIEW_HOLD), no restart.
+    seen = new Set(['b']);
+    for (let i = 0; i < 5; i++) ask();
+    expect(fx.drawn('a')).toBe(true);
+    expect(live.length).toBe(1);
+  });
 });
