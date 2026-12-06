@@ -77,6 +77,7 @@ Everything else keeps its place below these.
 
 ## Ready to land
 (`branch · green sha · run`; the next train takes them all in this order)
+- `wip/structure-designer-b2` · 2a95fc6da · [47662475836](https://github.com/Dsoto1/splitters/actions/runs/47662475836) (attempt 2: perf (mass), a listed flake, re-run once)
 
 
 (Landed today and earlier: see "Done (last week)".)
