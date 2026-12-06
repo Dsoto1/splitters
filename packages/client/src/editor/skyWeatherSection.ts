@@ -162,7 +162,7 @@ export function skyWeatherSection(host: SkyWeatherHost): HTMLElement {
   const byWeather = document.createElement('button');
   byWeather.type = 'button';
   byWeather.id = 'ed-weather-clouds-auto';
-  byWeather.className = 'ed-tod-preset';
+  byWeather.className = 'ed-clouds-auto';
   byWeather.textContent = 'By the weather';
   byWeather.disabled = ownClouds === undefined;
   byWeather.addEventListener('click', () => host.run('Clouds by the weather', setWeatherCommand(host.current(), { clouds: undefined })));

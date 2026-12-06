@@ -15978,6 +15978,7 @@ const FLASHING_DAY = {
       {
         name: 'clouds',
         label: 'cloud shadows sliding over white tiles by day: half the sky cloud in a gale, four times as fast as it plays',
+        slow: true,
         weapon: 'core.arc_caster',
         me: [-24.4, 0, -18.5],
         look: { yaw: Math.PI, pitch: -0.3 },
@@ -16748,7 +16749,15 @@ async function flashingScene(browser, scene, names) {
         for (let k = 0; k < stats[i].L.length; k++) if (Math.abs(stats[i].L[k] - stats[i - 1].L[k]) >= 0.02) moved++;
         activity = Math.max(activity, moved / stats[i].L.length);
       }
-      runs[on ? 'on' : 'off'] = { ...r, activity, frames: frames.length };
+      // A slow moment (`slow`: cloud shadows) changes too little between two frames to count by design: what moved from
+      // the first frame to the last shows it happened.
+      let drift = 0;
+      if (stats.length > 1) {
+        const a = stats[0].L, b = stats[stats.length - 1].L;
+        for (let k = 0; k < a.length; k++) if (Math.abs(b[k] - a[k]) >= 0.02) drift++;
+        drift /= a.length;
+      }
+      runs[on ? 'on' : 'off'] = { ...r, activity, drift, frames: frames.length };
       const strip = await frameStrip(frames);
       if (strip) writeFileSync(`${ARTIFACTS}/flashing-${mo.name}-${on ? 'on' : 'off'}.png`, strip);
       console.log(`flashing ${mo.name} ${on ? 'on ' : 'off'}: ${flickerSummary(r)}; screen brightness ${Math.min(...r.meanL).toFixed(3)}-${Math.max(...r.meanL).toFixed(3)}`);
@@ -16761,7 +16770,7 @@ async function flashingScene(browser, scene, names) {
       Object.entries(runs).map(([k, r]) => [k, { pass: r.pass, reasons: r.reasons, transitionsPerSecond: r.perSecond, flashesPerSecond: r.flashesPerSecond, fieldTransitionsPerSecond: r.fieldPerSecond, transitions: r.transitions.length, maxStep: +r.maxStep.toFixed(4), redTransitionsPerSecond: r.red.perSecond, redFlashes: r.red.onsets.length, maxRedArea: +r.red.maxArea.toFixed(4), activity: +r.activity.toFixed(4), meanL: r.meanL.map((x) => +x.toFixed(4)), change: r.change.map((x) => +x.toFixed(4)) }]),
     );
     // (With the setting on a moment may change little from one frame to the next: that is the point.)
-    check(on.frames === RECORD && off.frames === RECORD && off.activity > 0.003, `${mo.name}: the moment was recorded, every frame, and it happened (${on.frames} + ${off.frames} frames; up to ${(off.activity * 100).toFixed(1)} % of the picture changed between two frames with the setting off, ${(on.activity * 100).toFixed(1)} % on)`);
+    check(on.frames === RECORD && off.frames === RECORD && (off.activity > 0.003 || (mo.slow && off.drift > 0.003)), `${mo.name}: the moment was recorded, every frame, and it happened (${on.frames} + ${off.frames} frames; up to ${(off.activity * 100).toFixed(1)} % of the picture changed between two frames with the setting off, ${(on.activity * 100).toFixed(1)} % on${mo.slow ? `; first to last frame ${(off.drift * 100).toFixed(1)} % off, ${(on.drift * 100).toFixed(1)} % on` : ''})`);
     check(on.pass, `${mo.label}, Reduce flashing on: ${flickerSummary(on)}${on.reasons.length ? ` (FAILS: ${on.reasons.join('; ')})` : ''}`);
   }
   writeFileSync(`${ARTIFACTS}/flashing-${scene ? scene.name : 'night'}-${names[0]}.json`, JSON.stringify(report));

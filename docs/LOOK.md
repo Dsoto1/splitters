@@ -543,6 +543,10 @@ the scenes its moments need:
 | `flashing4` | blood, alarm | lowhealth, scope, frozen, shelffade, eyeout, clouds |
 | `flashing5` | | shelves, tunnel, lootlight, hitkick, powerups, inside |
 
+A moment must show it happened: some of the picture (0.3 %) changes between two frames with the setting off. A moment
+slow by design (`slow: true`: cloud shadows, which change a point by under a fifth of the sun's light a second) counts
+what moved from its first frame to its last instead.
+
 **A new moment goes in the shortest flow** (`e2e/timings.json`): add it to the scene, then its name to that flow's
 list in `FLASHING_PARTS` (a moment in no flow fails the check). All five are mapped wherever the check is
 (`e2e/flowMap.mjs`, `FLASHING_FLOWS`).
