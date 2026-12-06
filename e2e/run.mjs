@@ -3952,31 +3952,36 @@ async function editorstructureFlow(browser) {
   // after the map is drawn again (the designer opened, Back to map) a slow runner can take the move before the new
   // meshes are drawn, and the press then goes where the pointer was (a bay short, or no drag at all). A pixel's nudge
   // makes it pick again.
+  // (When it never gets there: what is under the pointer, for the check's message.)
   const pointAt = async (p, q) => {
+    let under = '';
     for (let i = 0; i < 12; i++) {
       await page.mouse.move(q.x + (i % 2), q.y);
       await settle();
-      const near = await page.evaluate(([x, z]) => {
+      const r = await page.evaluate(([x, z, sx, sy]) => {
         const h = window.__editor.hoverPoint;
-        return !!h && Math.abs(h.x - x) < 2.1 && Math.abs(h.z - z) < 2.1;
-      }, [p[0], p[2]]);
-      if (near) return;
+        const el = document.elementFromPoint(sx, sy);
+        return { near: !!h && Math.abs(h.x - x) < 2.1 && Math.abs(h.z - z) < 2.1, under: el ? `${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ''}` : 'nothing', hover: h ? [h.x, h.z].map((v) => v.toFixed(1)).join(',') : null };
+      }, [p[0], p[2], q.x, q.y]);
+      if (r.near) return '';
+      under = `; pointer at ${Math.round(q.x)},${Math.round(q.y)} over ${r.under}, hover ${r.hover}`;
     }
+    return under;
   };
   const drag = async (from, to, label) => {
     const a = await at(...from);
     const b = await at(...to);
-    await pointAt(from, a);
+    const offA = await pointAt(from, a);
     const r0 = await rev();
     await page.mouse.down();
     await page.mouse.move((a.x + b.x) / 2, (a.y + b.y) / 2, { steps: 4 });
     await page.mouse.move(b.x, b.y, { steps: 4 });
-    await pointAt(to, b);
+    const offB = await pointAt(to, b);
     const card = await status();
     await page.mouse.up();
     const ok = await changed(r0);
     await settle();
-    check(ok, `${label} (${card})`);
+    check(ok, `${label} (${card}${offA}${offB})`);
   };
   const select = async (id) => {
     await page.evaluate((id) => window.__editor.setSelection({ tiles: [], entities: [], setPieces: [id] }), id);
@@ -4388,7 +4393,9 @@ async function editorstructureFlow(browser) {
     return [p.x * 8 + (p.bay?.[0] ?? 0) * 4, p.y * 8 + (p.bay?.[1] ?? 0) * 4];
   });
   await page.evaluate(() => window.__editor.setLevel(0, true));
-  await look([anchor[0] + 4, 30, anchor[1] - 20], [anchor[0] + 2, 0, anchor[1]]);
+  // Looking at the new room itself, in the middle of the view: off to the side its corner sat under the level strip
+  // (bottom left, taller with the structure's three levels and a runner's fonts), and the press never reached the view.
+  await look([anchor[0] - 6, 26, anchor[1] - 20], [anchor[0] - 6, 0, anchor[1] - 2]);
   await tool('room');
   // Two bays west of its south-west bay (frame bay 0 spans [-4, 0] m from its anchor).
   await drag([anchor[0] - 10, 0, anchor[1] - 2], [anchor[0] - 6, 0, anchor[1] - 2], 'designer: a room west of the structure');
