@@ -27,6 +27,7 @@ import { PointLight } from '@babylonjs/core/Lights/pointLight';
 import { ClusteredLightContainer } from '@babylonjs/core/Lights/Clustered/clusteredLightContainer';
 import '@babylonjs/core/Lights/Clustered/clusteredLightingSceneComponent';
 import { dropLamps, makeLightContainer, maskRows } from './clusteredLights.ts';
+import { FIRE_LIGHTS_MAX } from './patchFire.ts';
 import { ROOM_LIGHTS_EVENT, roomLightsOn } from './roomLights.ts';
 import {
   LIGHT_FLASH,
@@ -1081,7 +1082,8 @@ export class ScenarioVisuals {
     }
     if (this.lights === undefined) {
       // Sized to the map's lamps, so a phone's exact one-lamp layers fit the texture limit (clusteredLights.ts).
-      const made = makeLightContainer(this.scene, this.lampCount);
+      // (With room for burning patches' lights: patchFire.ts.)
+      const made = makeLightContainer(this.scene, this.lampCount + FIRE_LIGHTS_MAX);
       this.lights = made?.container ?? null;
       if (made) {
         this.lightMask = { lamps: this.lampCount, ...made.plan, maxTexture: made.maxTexture, on: roomLightsOn() };
@@ -1101,11 +1103,16 @@ export class ScenarioVisuals {
     return this.lights;
   }
 
+  /** The map's clustered light container, if one was made (burning patches' lights go in it: patchFire.ts). */
+  get lightContainer(): ClusteredLightContainer | null {
+    return this.lights ?? null;
+  }
+
   /** A rebuild with more (or fewer) lamps than the container was made for (MapMaker): its tile rows fit them again. */
   private fitLightMask(): void {
     if (!this.lights || !this.lightMask || this.lightMask.lamps === this.lampCount) return;
     this.lightMask.lamps = this.lampCount;
-    this.lightMask.verticalTiles = maskRows(this.lampCount, this.lightMask.perLayer, this.lightMask.maxTexture);
+    this.lightMask.verticalTiles = maskRows(this.lampCount + FIRE_LIGHTS_MAX, this.lightMask.perLayer, this.lightMask.maxTexture);
     this.lights.verticalTiles = this.lightMask.verticalTiles;
   }
 

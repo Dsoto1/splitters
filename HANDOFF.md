@@ -5,6 +5,55 @@ A briefing for the next Claude session or agent picking up this repo. Read
 
 History (older Landed notes, finished claims, old owner answers and the earlier sessions' "Start here" sections) lives in `docs/history/handoff-2026-11.md`; nothing was dropped. Keep this file to the current state, live claims, "Checking" lines and the last ~2 days of notes (docs/PROCESS.md, "HANDOFF stays short").
 
+## Blast pass, `wip/blast-pass` (helper of lane A's lead, 2026-12-05; owner 2026-12-05, "Blast pass")
+
+- **Claimed:** explosions reuse the burning-patch effects. (1) A wrapped scorch sized to the blast, on the ground and on
+  walls and props near it (Splats). (2) Incendiary blasts, and blasts near oil, leave small burning patches (PatchFires;
+  cosmetic, nothing in the sim). (3) Longer smoke drifting with the wind, lit orange from below by the fire's light.
+  (4) Debris chunks matching the surface hit (dirt, concrete, wood, glass) with dust puffs. Barrels are already pushed
+  by the sim's blasts (sim/barrels.ts); no sim change is planned. (5) A low dust ring rolling out, with nearby grass
+  bending (the environment wind shader gets a blast push).
+- Reduce flashing: no white flash and no screen brightening; the fireball's brightness is capped and eased in; the
+  flicker check (blastview and flashing flows) passes. Perf goes in docs/perf; pictures go in the helper's scratchpad
+  `blast/`.
+- **Branched from `wip/oil-fire`, which has not landed yet** (green check pending, run 47567479124). The two land in
+  that order, or together in one train.
+- Files: client `game/blastMarks.ts` (new), `game/view.ts` (explosion), `game/patchFire.ts` (smoke-only plumes),
+  `environment/envMaterials.ts` (the blast push on the wind plugin), content/vfx.json `map.blast` and its generated
+  table, tests, e2e (blastview, flashing moments), docs/LOOK.md, docs/perf, CHANGELOG.
+- No map, no sim, no map format.
+- **Status (2026-12-05): green on `check/blast-pass` at e43bfa0b, run 47578663070 (attempt 2); on QUEUE's Ready to land,
+  after `wip/oil-fire` (it contains it).** Attempt 1: every unit and e2e shard green, perf (mass) red at 784 ms of
+  ragdoll work in one frame while that runner drew 0.2 frames a second; the same check here, each part timed, read
+  25.5 ms (the blast's marks 22.5 ms, laid in the explosion outside that measure; debris bodies 1.4 ms), and attempt 2
+  read 63.5 ms (budget 120; earlier branches 9-36 ms in CI, so watch it). Done: `game/blastMarks.ts` (scorch on the
+  ground sized to the blast plus smaller optional ones on walls and props within reach; 3 burning patches round an
+  incendiary blast, 2 by oil or fire, timed 4-7 s; a smoke plume drifting with the wind, warm from below through the
+  patches' pooled light and spreading under a roof indoors; a dust ring rolling out; plants bending through one more
+  uniform in the wind shader; debris boxes in the struck surface's chip colour with dust puffs), data in content/vfx.json
+  `map.blast`, 7 unit tests, the blast's smoke fades near the camera (blastview's Reduce-flashing share passes). Barrels
+  were already pushed by the sim; light props are not pushed (left out: it'd be a sim change). Perf:
+  docs/perf/2026-12-05-blast-pass.md. Pictures: the helper's scratchpad `blast/`.
+
+## Burning patches, `wip/oil-fire` (helper of lane A's lead, 2026-12-05; owner 2026-12-05: "oil drops look good, but the fire/ignite part doesnt, can we update that to look better too?")
+
+- **Claim:** client `game/arsenalVisuals.ts` (ZoneVisuals' fire), new `game/patchFire.ts` (the burning patch: flames, smoke, embers, light) and `game/fireSpread.ts` (pure: sites in the decal's shape, the spread from the ignition point, the uneven dying), `game/splatDecals.ts` (a splat's surface and shape for the fire; its ember glow and char), `game/view.ts` (wiring, ignition hints), `content/vfx.json` `map.fire` and the generated fx map, tests `client/test/patchFire.test.ts`, `e2e/run.mjs` (a flicker-check moment `oilfire` in `flashing3`), `e2e/flowMap.mjs`, docs LOOK.md, docs/perf, CHANGELOG, QUEUE. No sim or protocol change.
+
+
+- **Status (2026-12-05): green on `check/oil-fire` at d11b7ed2, run 47567479124 (attempt 1); on QUEUE's Ready to land.**
+  - A burning patch (lit oil, a molotov's, flamethrower's or flare's fire) now burns over its patch's own wrapped decal
+    (game/patchFire.ts, game/fireSpread.ts, content/vfx.json `map.fire`).
+  - The glow is an additive ember pattern in the patch's shape, and the patch chars as it burns. Flames stand on sites
+    in the shape, placed on the decal's own triangles. There is a dark smoke column with wind, rising embers, and warm
+    lights in the map's clustered light container (no shader rebuilds at the first fire).
+  - It catches from where the flame or blast reached it (0.42 s spread), dies down unevenly, and leaves a scorch of its
+    shape.
+  - Reduce flashing: calmer flames, a capped and eased glow and light, swells under 0.53 Hz, cards fading near the
+    camera. The new flicker moment `oilfire` (in flashing3) passes, 0 transitions/s.
+  - Cost: docs/perf/2026-12-05-burning-patches.md (0.45 ms JS a frame for 1 fire, 1.2 ms for 8, on the slow container;
+    three draws for every fire's cards).
+  - Pictures (helper's scratchpad `oilfire/`): before and after; road, grass, path and a concrete roof; at night; and
+    Reduce flashing on and off.
 ## Fix batch 2026-12-05g, `wip/fixes-20261205g` (helper of lane A's lead, 2026-12-05; QUEUE Bugs "Heavy Revolver sometimes leaves two bullet holes for one shot")
 - **Claim:** shared `sim/gunplay.ts` (shotRoll, shotSpreadDir, noScopeSpread), `sim/match.ts` (fireNow/fireBullets spread, `q` on shot and impact events), `protocol.ts`; client `game/prediction.ts`, `game/session.ts` (shot and impact drawing), `game/view.ts` (landRound), `game/impactVisuals.ts` (hole refs), new `game/ownRounds.ts`; tests, docs GUNPLAY_SPEC, CHANGELOG, QUEUE.
 - **Green (2026-12-05), on QUEUE's Ready to land:** `check/fixes-20261205g` at 63e47560e, run 47566354203 (attempt 1, every job green; origin/main 6c72411c1 merged; `pnpm prepush` typecheck and content check passed, its unit step hit 4 timeouts on a box at load 11 (mapCategories, spawns, zfight, environment; all 228 passed run alone; the full prepush had passed on fc44dc861 before the e2e-only commit). The run before, 47557262516 at fc44dc861, was red only on the new `ownholes` flow: the pistol fired once in 78 s (its short cooldown ended before a slow runner's tick carried the let-go, so the semi-auto latch held); each pull now waits for prediction and match to see the trigger up and the gun ready, and for the match's word on the pull before (passes locally, at 4x CPU throttle and in CI: revolver 6/6, pistol 6/6, shotgun 30/30 pellets).
