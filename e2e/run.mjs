@@ -16289,7 +16289,7 @@ async function flashingScene(browser, scene, names) {
     {
       // A burning oil patch (game/patchFire.ts; docs/LOOK.md, "Burning patches"): an oil slick 3.5 m in front of you at
       // night lit at its edge, the fire running across it, its ember glow, flames, smoke and warm light coming up, then
-      // dying down unevenly over its last 1.4 s (its end brought forward), left a scorch.
+      // dying down unevenly over its last 1.3 s (its end brought forward), left a scorch.
       name: 'oilfire',
       label: 'an oil patch 3.5 m in front of the camera at night catching fire at its edge, burning and dying down',
       weapon: 'core.arc_caster',
@@ -16307,8 +16307,10 @@ async function flashingScene(browser, scene, names) {
           await page.evaluate(() => window.__cs.view.zoneVisuals.hint({ x: -13.3, y: 0, z: -4.5 }));
           await sim(page, (m) => m.ignite({ x: -13.3, y: 0.2, z: -4.5 }, 0.2));
         },
-        // Its last 1.4 s from here: the whole dying recorded.
-        18: () => sim(page, (m) => m.zones.filter((z) => z.kind === 'fire' && Math.hypot(z.pos.x + 12, z.pos.z + 4.5) < 1).forEach((z) => (z.endTick = m.tick + 84))),
+        // Its last 1.3 s from here: the whole dying recorded, out three frames before the recording ends. (Ending on its
+        // very last frame, 1.4 s, the fire was still burning when the check read it whenever the page's snapshot of
+        // the match came a frame late.)
+        18: () => sim(page, (m) => m.zones.filter((z) => z.kind === 'fire' && Math.hypot(z.pos.x + 12, z.pos.z + 4.5) < 1).forEach((z) => (z.endTick = m.tick + 78))),
         14: () => page.evaluate(() => (window.__fireSeen = { flames: window.__cs.view.fires.stats.flames, burning: window.__cs.view.fires.burning, lights: window.__cs.view.fires.stats.lights })),
       },
       seen: () => page.evaluate(() => ({ ...window.__fireSeen, after: window.__cs.view.fires.burning })),
