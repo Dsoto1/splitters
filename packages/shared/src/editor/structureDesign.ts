@@ -27,6 +27,13 @@ export const DESIGN_EDGE = 12;
 /** The id of the structure's placement on the scratch map, and of the scratch map's spawn (Test structure). */
 export const DESIGN_PLACEMENT = 'design';
 export const DESIGN_SPAWN = 'design_spawn';
+/**
+ * The Outliner in the designer lists what belongs to the structure (and what you put on its ground), never the scratch
+ * map's own spawn for Test structure (the experience review 2026-12-07: the designer showed the map's "Spawn 1").
+ */
+export function designerOutline<E extends { id: string }>(entries: readonly E[]): E[] {
+  return entries.filter((e) => e.id !== DESIGN_SPAWN);
+}
 /** The designer warns at this many parts (the schema's limit is 1024 a definition: section 7). */
 export const DESIGN_PART_WARN = 900;
 export const DESIGN_PART_LIMIT = 1024;
@@ -57,6 +64,8 @@ export function shiftBuilding(b: BuildingData, dx: number, dy: number, dz = 0): 
       ...(s.noFloor ? { noFloor: s.noFloor.map(bay) } : {}),
       ...(s.ceiling ? { ceiling: s.ceiling.map(bay) } : {}),
       ...(s.noCeiling ? { noCeiling: s.noCeiling.map(bay) } : {}),
+      // (v63) posts by corner (a corner's key is the bay it is the south-west corner of).
+      ...(s.posts ? { posts: Object.fromEntries(Object.entries(s.posts).map(([k, v]) => [bay(k), v])) } : {}),
     };
   });
   return { ...b, storeys };

@@ -1,27 +1,28 @@
 import type { Scene } from '@babylonjs/core/scene';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { Color3, Color4 } from '@babylonjs/core/Maths/math.color';
-import { Vector3 } from '@babylonjs/core/Maths/math.vector';
+import { Vector3, Vector4 } from '@babylonjs/core/Maths/math.vector';
 import { CreateLineSystem } from '@babylonjs/core/Meshes/Builders/linesBuilder';
 import type { LinesMesh } from '@babylonjs/core/Meshes/linesMesh';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
+import { VertexBuffer } from '@babylonjs/core/Buffers/buffer';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { DynamicTexture } from '@babylonjs/core/Materials/Textures/dynamicTexture';
 import { Texture } from '@babylonjs/core/Materials/Textures/texture';
-import { BUILD_LEVELS, buildLimitRect, playableRect, terrainHeightAt, type AreaRect, type MapDocument, type TerrainData, type Vec3 } from '@tiletrigger/shared';
+import { Effect } from '@babylonjs/core/Materials/effect';
+import { ShaderMaterial } from '@babylonjs/core/Materials/shaderMaterial';
+import { Constants } from '@babylonjs/core/Engines/constants';
+import { BUILD_LEVELS, LEVEL_GRID_FADE, buildLimitRect, playableRect, terrainHeightAt, type AreaRect, type MapDocument, type TerrainData, type Vec3 } from '@tiletrigger/shared';
 
 /**
  * The grid of the level being edited in green (owner, 2026-11-16: the working level reads at a glance; the level
- * list's highlight is the same green), the other levels' grids in a fainter blue; the playable boundary's orange (as
- * before), the build limit's white.
+ * list's highlight is the same green); the playable boundary's orange (as before), the build limit's white. One grid
+ * only, on the level being edited, fading out a few bays from the pointer (the level view, docs/STRUCTURE_DESIGNER.md
+ * section 17): the other levels have no grid of their own any more.
  */
 export const GRID_ACTIVE = '#3ee08a';
-export const GRID_OTHER = '#4a8dff';
 const GRID = Color3.FromHexString(GRID_ACTIVE);
-const GRID_BLUE = Color3.FromHexString(GRID_OTHER);
-/** The other levels' grids, against the working level's. */
-const OTHER_ALPHA = 0.45;
 const BOUNDARY = new Color3(1, 0.55, 0.1);
 const LIMIT = Color3.FromHexString('#eef3f8');
 /** Every 4th line is a major one, drawn stronger. */
@@ -31,13 +32,53 @@ const STEP = 4;
 /** The local grid's radius in cells: grows with the camera's distance from the level, within these. */
 const MIN_RADIUS = 12;
 const MAX_RADIUS = 40;
+/** Round the pointer: the grid's radius in cells (past the fade and the step it moves by). */
+const GRID_REACH = 8;
 /** The scenery zone's band just outside the playable boundary (m): hatched, fading outwards. */
 const BAND = 24;
+/** The active level's tint round the pointer: its strongest alpha (a steady wash, nothing blinks). */
+const TINT_ALPHA = 0.14;
+/** Off the view: the fade's centre this far out, so the grid and tint vanish. */
+const NOWHERE = 1e7;
+/** The tint's square: this many steps a side (so it can lie on the ground). */
+const TINT_STEPS = 10;
+
+// The grid and the tint: vertex colours, faded by the distance from the pointer on the level (pointer: x, z, solid,
+// gone; gone ≤ 0: no fade, the Full grid).
+Effect.ShadersStore.ttLevelGridVertexShader = `
+precision highp float;
+attribute vec3 position;
+attribute vec4 color;
+uniform mat4 world;
+uniform mat4 viewProjection;
+varying vec4 vColor;
+varying vec2 vXZ;
+void main(void) {
+  vec4 w = world * vec4(position, 1.0);
+  vXZ = w.xz;
+  vColor = color;
+  gl_Position = viewProjection * w;
+}`;
+Effect.ShadersStore.ttLevelGridFragmentShader = `
+precision highp float;
+uniform vec4 pointer;
+varying vec4 vColor;
+varying vec2 vXZ;
+void main(void) {
+  float k = 1.0;
+  if (pointer.w > 0.0) {
+    float t = clamp((distance(vXZ, pointer.xy) - pointer.z) / (pointer.w - pointer.z), 0.0, 1.0);
+    k = 1.0 - t * t * (3.0 - 2.0 * t);
+  }
+  float a = vColor.a * k;
+  if (a < 0.004) discard;
+  gl_FragColor = vec4(vColor.rgb, a);
+}`;
 
 type Rect = AreaRect;
 
 /**
- * MapMaker's build area (docs/BUILDING_KIT.md, "Where you can build"): a grid local to where the camera looks, at the
+ * MapMaker's build area (docs/BUILDING_KIT.md, "Where you can build"): one grid round the pointer, at the
  * level being edited (or the whole build area on demand: top bar Full grid), and two outlines that are always there:
  * the playable boundary (orange: the map's bounds, else its terrain's extent) and the build limit (white, dashed:
  * where placement stops), with a hatched "scenery zone" band just outside the boundary, since building there is
@@ -51,8 +92,15 @@ export class BuildAreaVisuals {
   private readonly gridRoot: TransformNode;
   private grid?: LinesMesh;
   private gridKey = '';
-  /** The other levels with something on them that are drawn (below the working one; above too with Show all levels). */
-  private others: number[] = [];
+  private gridMat?: ShaderMaterial;
+  /** The active level's tint round the pointer (a square the shader fades to a disc). */
+  private tint?: Mesh;
+  private tintMat?: ShaderMaterial;
+  private tintKey = '';
+  /** Bumped when the ground under the grid changes (the grid and tint lie on it where it rises over the level). */
+  private groundRev = 0;
+  /** Where the pointer meets the level being edited (null: off the view). */
+  private pointer: { x: number; z: number } | null = null;
   private outlines: Mesh[] = [];
   private outlineKey = '';
   private full = false;
@@ -88,6 +136,7 @@ export class BuildAreaVisuals {
     const key = JSON.stringify([cellSize, levelHeight, level, play]);
     if (key === this.outlineKey && ground === this.builtGround) return;
     this.outlineKey = key;
+    if (ground !== this.builtGround) this.groundRev++;
     this.builtGround = ground;
     this.ground = ground;
     for (const m of this.outlines) m.dispose();
@@ -95,14 +144,6 @@ export class BuildAreaVisuals {
     const y = level * levelHeight;
     this.buildLimitOutline(y);
     if (play) this.boundaryOutline(play, y);
-  }
-
-  /** The other levels whose grids are drawn in blue (those with something on them that are shown), besides the working one. */
-  setOtherLevels(levels: readonly number[]): void {
-    const o = [...levels].sort((x, y) => x - y);
-    if (o.join(',') === this.others.join(',')) return;
-    this.others = o;
-    this.gridKey = '';
   }
 
   setGridVisible(on: boolean): void {
@@ -113,7 +154,7 @@ export class BuildAreaVisuals {
     return this.full;
   }
 
-  /** The 4 m bay grid (MapMaker's Build tool, phase 1): faint lines through the cells' middles on the working level. */
+  /** The 4 m bay lines (MapMaker's Build tool, phase 1): in the one grid, fainter, through the cells' middles. */
   private bays = false;
   setBayGrid(on: boolean): void {
     if (this.bays === on) return;
@@ -124,13 +165,36 @@ export class BuildAreaVisuals {
     return this.bays;
   }
 
-  /** Top bar Full grid: the grid over the whole build area, or back to the local one. */
+  /** Top bar Full grid: the grid over the whole build area (no fade), or back to the one round the pointer. */
   setGridFull(on: boolean): void {
     this.full = on;
     this.gridKey = '';
   }
 
-  /** Per frame: follow the camera's look point on the level (rebuilding only when it moved far enough). */
+  /** Where the pointer meets the level being edited (hover.ts), or null off the view: the grid fades out from here. */
+  setPointer(p: { x: number; z: number } | null): boolean {
+    const was = this.pointer;
+    if (was === p || (was && p && Math.abs(was.x - p.x) < 1e-3 && Math.abs(was.z - p.z) < 1e-3)) return false;
+    this.pointer = p ? { x: p.x, z: p.z } : null;
+    return true;
+  }
+
+  /** What the grid shows now, for tests: the working level's colour, its height, the pointer it fades from, full or not. */
+  gridState(): { active: string; y: number; pointer: { x: number; z: number } | null; full: boolean; fade: { solid: number; gone: number } } {
+    return { active: GRID_ACTIVE, y: this.level * this.levelHeight, pointer: this.pointer && { ...this.pointer }, full: this.full, fade: { ...LEVEL_GRID_FADE } };
+  }
+
+  /** The grid's and the tint's material (made once). */
+  private shader(name: string, lines: boolean): ShaderMaterial {
+    const m = new ShaderMaterial(name, this.scene, { vertex: 'ttLevelGrid', fragment: 'ttLevelGrid' }, { attributes: ['position', 'color'], uniforms: ['world', 'viewProjection', 'pointer'], needAlphaBlending: true });
+    m.backFaceCulling = false;
+    m.disableDepthWrite = true;
+    m.alphaMode = Constants.ALPHA_COMBINE;
+    if (lines) m.fillMode = Constants.MATERIAL_LineListDrawMode;
+    return m;
+  }
+
+  /** Per frame: the grid round the pointer (rebuilt only when its centre moved far enough), its fade and the tint. */
   update(pos: Vec3, dir: Vec3): void {
     const cs = this.cellSize;
     const y = this.level * this.levelHeight;
@@ -146,79 +210,121 @@ export class BuildAreaVisuals {
         dist = tt;
       }
     }
-    const radius = Math.min(MAX_RADIUS, Math.max(MIN_RADIUS, Math.ceil((dist * 1.1) / cs / STEP) * STEP));
+    // (Round the pointer when it is on the view, so the grid is always there under it.)
+    if (this.pointer) {
+      cx = this.pointer.x;
+      cz = this.pointer.z;
+    }
+    // (Round the pointer the grid only needs to reach past the fade, a few bays, and the step it moves by.)
+    const radius = this.pointer ? GRID_REACH : Math.min(MAX_RADIUS, Math.max(MIN_RADIUS, Math.ceil((dist * 1.1) / cs / STEP) * STEP));
     const lim = this.limit.max[0] / cs - 0.5;
     const snapC = (v: number) => Math.max(-lim, Math.min(lim, Math.round(v / cs / STEP) * STEP));
     const gx = snapC(cx);
     const gz = snapC(cz);
-    const key = `${this.full ? `full|${cs}|${y}|${lim}` : `${gx},${gz}|${radius}|${cs}|${y}|${lim}`}|${this.others.join(',')}|${this.bays}`;
-    if (key === this.gridKey) return;
-    this.gridKey = key;
-    this.grid?.dispose();
-    // One line system: the other levels' blue grids under the working level's green one.
-    const lines: Vector3[][] = [];
-    const colors: Color4[][] = [];
-    for (const l of this.others) {
-      const ly = l * this.levelHeight;
-      if (this.full) this.fullGrid(ly, GRID_BLUE, OTHER_ALPHA, lines, colors);
-      else this.localGrid(gx, gz, radius, ly, GRID_BLUE, OTHER_ALPHA, lines, colors);
+    const key = `${this.full ? `full|${cs}|${y}|${lim}` : `${gx},${gz}|${radius}|${cs}|${y}|${lim}`}|${this.bays}|${this.groundRev}`;
+    if (key !== this.gridKey) {
+      this.gridKey = key;
+      this.grid?.dispose(false, false);
+      const lines: Vector3[][] = [];
+      const colors: Color4[][] = [];
+      if (this.full) this.fullGrid(y, lines, colors);
+      else this.localGrid(gx, gz, radius, y, lines, colors);
+      this.gridMat ??= this.shader('edGridMat', true);
+      this.grid = CreateLineSystem('grid', { lines, colors, useVertexAlpha: true, material: this.gridMat }, this.scene);
+      this.grid.isPickable = false;
+      this.grid.parent = this.gridRoot;
     }
-    if (this.full) this.fullGrid(y, GRID, 1, lines, colors);
-    else this.localGrid(gx, gz, radius, y, GRID, 1, lines, colors);
-    // The bay grid: every second line (the cells' middles) faint, round where the camera looks.
-    if (this.bays) this.localGrid(gx, gz, Math.min(radius, 12), y, GRID, 0.45, lines, colors, 0.5);
-    this.grid = CreateLineSystem('grid', { lines, colors, useVertexAlpha: true }, this.scene);
-    this.grid.isPickable = false;
-    this.grid.parent = this.gridRoot;
+    // The fade: round the pointer (none with the Full grid); off the view the grid and tint go.
+    const p = this.pointer;
+    const { solid, gone } = LEVEL_GRID_FADE;
+    this.gridMat?.setVector4('pointer', this.full ? new Vector4(0, 0, 0, 0) : p ? new Vector4(p.x, p.z, solid, gone) : new Vector4(NOWHERE, NOWHERE, solid, gone));
+    this.updateTint(y);
   }
 
-  /** What the grid shows now, for tests: the working level's colour and the other levels drawn. */
-  gridState(): { active: string; others: number[] } {
-    return { active: GRID_ACTIVE, others: [...this.others] };
+  /** The active level's tint: a faint green wash on its plane round the pointer, fading as the grid does. */
+  private updateTint(y: number): void {
+    const p = this.pointer;
+    if (!p) {
+      this.tint?.setEnabled(false);
+      return;
+    }
+    if (!this.tint) {
+      this.tintMat = this.shader('edLevelTintMat', false);
+      const n = TINT_STEPS;
+      const idx: number[] = [];
+      for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+        const k = j * (n + 1) + i;
+        idx.push(k, k + n + 1, k + 1, k + 1, k + n + 1, k + n + 2);
+      }
+      const vd = new VertexData();
+      vd.positions = new Array((n + 1) * (n + 1) * 3).fill(0);
+      vd.indices = idx;
+      vd.colors = Array.from({ length: (n + 1) * (n + 1) }, () => [GRID.r, GRID.g, GRID.b, TINT_ALPHA]).flat();
+      const m = new Mesh('levelTint', this.scene);
+      vd.applyToMesh(m, true);
+      m.hasVertexAlpha = true;
+      m.material = this.tintMat;
+      m.isPickable = false;
+      m.alwaysSelectAsActiveMesh = true;
+      m.parent = this.gridRoot;
+      this.tint = m;
+    }
+    const { solid, gone } = LEVEL_GRID_FADE;
+    this.tintMat!.setVector4('pointer', new Vector4(p.x, p.z, solid, gone));
+    this.tint.setEnabled(true);
+    // A square round the pointer, lying on the level or on the ground where that rises above it (only when it moved).
+    const key = `${p.x.toFixed(2)},${p.z.toFixed(2)},${y},${this.groundRev}`;
+    if (key !== this.tintKey) {
+      this.tintKey = key;
+      const n = TINT_STEPS;
+      const pos = new Float32Array((n + 1) * (n + 1) * 3);
+      for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) {
+        const x = p.x - gone + (2 * gone * i) / n;
+        const z = p.z - gone + (2 * gone * j) / n;
+        const k = (j * (n + 1) + i) * 3;
+        pos[k] = x;
+        pos[k + 1] = this.lift(x, z, y) + 0.02;
+        pos[k + 2] = z;
+      }
+      this.tint.updateVerticesData(VertexBuffer.PositionKind, pos);
+    }
   }
 
-  /** Lines at cell edges ((i - 0.5) × cellSize), every 4th a major one, alpha fading out from the centre (× `k`), in `col`. */
-  private localGrid(gx: number, gz: number, radius: number, y: number, col: Color3, k0: number, lines: Vector3[][], colors: Color4[][], offset = 0): void {
+  /**
+   * The one grid round (gx, gz): lines at cell edges ((i - 0.5) × cellSize), every 4th a major one, and with the Build
+   * tool the bay lines through the cells' middles, fainter. The shader fades them out from the pointer.
+   */
+  private localGrid(gx: number, gz: number, radius: number, y: number, lines: Vector3[][], colors: Color4[][]): void {
     const cs = this.cellSize;
     const lim = this.limit.max[0] / cs + 0.5;
     const lo = (c: number) => Math.max(c - radius, -lim + 1);
     const hi = (c: number) => Math.min(c + radius + 1, lim);
-    const fadeFrom = radius * 0.45 * cs;
-    const fadeTo = radius * cs;
-    const alphaAt = (x: number, z: number, major: boolean) => {
-      const d = Math.hypot(x - gx * cs, z - gz * cs);
-      const k = Math.max(0, Math.min(1, 1 - (d - fadeFrom) / (fadeTo - fadeFrom)));
-      return k * k * (major ? 0.85 : 0.4) * k0;
+    const line = (along: number, v: number, a: number) => {
+      const [p0, p1] = along ? [(lo(gx) - 0.5) * cs, (hi(gx) - 0.5) * cs] : [(lo(gz) - 0.5) * cs, (hi(gz) - 0.5) * cs];
+      const c = new Color4(GRID.r, GRID.g, GRID.b, a);
+      // On the level, or on the ground where it rises above it (a hill, the bumps of a meadow): never under the grass.
+      const pts = along ? this.drape(p0, v, p1, v, y, 0.04) : this.drape(v, p0, v, p1, y, 0.04);
+      lines.push(pts);
+      colors.push(pts.map(() => c));
     };
-    const yy = y + 0.03;
     for (const along of [0, 1]) {
-      const [a, b] = along ? [gz, gx] : [gx, gz];
+      const a = along ? gz : gx;
       for (let i = lo(a); i <= hi(a); i++) {
-        const v = (i - 0.5 + offset) * cs;
-        const major = !offset && i % MAJOR === 0;
-        const pts: Vector3[] = [];
-        const cols: Color4[] = [];
-        for (let j = lo(b); j <= hi(b); j++) {
-          const w = (j - 0.5) * cs;
-          const [x, z] = along ? [w, v] : [v, w];
-          pts.push(new Vector3(x, yy, z));
-          cols.push(new Color4(col.r, col.g, col.b, alphaAt(x, z, major)));
-        }
-        lines.push(pts);
-        colors.push(cols);
+        line(along, (i - 0.5) * cs, i % MAJOR === 0 ? 0.95 : 0.7);
+        if (this.bays && i < hi(a)) line(along, i * cs, 0.45);
       }
     }
   }
 
-  /** Every cell across the build area: minor lines faint, majors stronger (no fade), × `k`, in `col`. */
-  private fullGrid(y: number, col: Color3, k: number, lines: Vector3[][], colors: Color4[][]): void {
+  /** Every cell across the build area: minor lines faint, majors stronger (no fade). */
+  private fullGrid(y: number, lines: Vector3[][], colors: Color4[][]): void {
     const cs = this.cellSize;
     const n = Math.round(this.limit.max[0] / cs - 0.5);
     const e = (n + 0.5) * cs;
     const yy = y + 0.03;
     for (let i = -n; i <= n + 1; i++) {
       const v = (i - 0.5) * cs;
-      const c = new Color4(col.r, col.g, col.b, (i % MAJOR === 0 ? 0.5 : 0.16) * k);
+      const c = new Color4(GRID.r, GRID.g, GRID.b, i % MAJOR === 0 ? 0.5 : 0.16);
       lines.push([new Vector3(v, yy, -e), new Vector3(v, yy, e)], [new Vector3(-e, yy, v), new Vector3(e, yy, v)]);
       colors.push([c, c], [c, c]);
     }

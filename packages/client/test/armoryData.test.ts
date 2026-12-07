@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CORE_WEAPONS, getWeapon } from '@tiletrigger/shared';
-import { armoryModel, armoryRole, armorySections, armoryStats, armoryTags, inArmory, loadArmoryFavs, toggleArmoryFav } from '../src/frontend/armoryData.ts';
+import { armoryModel, armoryRole, armorySections, armoryStats, armoryTags, flightTag, inArmory, loadArmoryFavs, toggleArmoryFav } from '../src/frontend/armoryData.ts';
 import { WHEEL_CATEGORIES, wheelCategoryOf } from '../src/game/wheelCategories.ts';
 
 /** The Armory's data (frontend/armoryData.ts; docs/ARSENAL.md, "Armory"). */
@@ -23,6 +23,16 @@ describe('armory data', () => {
     expect(listed).not.toContain('core.mount_mg');
     expect(listed).not.toContain('core.arena_disc');
     expect(inArmory(getWeapon('core.smg'))).toBe(true);
+  });
+
+  it("tags how a weapon's shots fly in a player's words, never the internal kind (experience review 2026-12-07)", () => {
+    for (const id of listed) expect(armoryTags(getWeapon(id)), id).not.toContain('Hitscan');
+    // The assault rifle's text says "real bullet travel": its tag says Bullet.
+    expect(flightTag(getWeapon('core.rifle'))).toBe('Bullet');
+    expect(flightTag(getWeapon('core.shotgun'))).toBe('Pellets');
+    expect(flightTag(getWeapon('core.railgun'))).toBe('Beam');
+    expect(flightTag(getWeapon('core.launcher'))).toBe('Projectile');
+    for (const id of listed) expect(['Bullet', 'Pellets', 'Beam', 'Instant', 'Projectile'], id).toContain(flightTag(getWeapon(id)));
   });
 
   it('gives every listed weapon a role, tags and stat bars in range', () => {

@@ -105,6 +105,8 @@ export class StructureDesigner {
     const app = this.app;
     const t0 = performance.now();
     app.plan.exit();
+    // The map's Logic panel stays with the map (the experience review 2026-12-07: it stayed open over the designer).
+    app.logic.close();
     if (app.inPlace) app.editInPlace(null);
     const history = app.history;
     const doc = history.doc;
@@ -138,6 +140,8 @@ export class StructureDesigner {
     app.setLevel(0, true);
     v.resetView({ x: 0, y: 0, z: 0 });
     app.refresh(true);
+    // The Outliner lists the structure's things now (designerOutline), whatever it drew a moment ago.
+    app.outliner.update(true);
     this.visuals.show(start.doc);
     app.showPane('parts');
     app.buildTool();
@@ -288,6 +292,7 @@ export class StructureDesigner {
     app.view.pitch = m.camera.pitch;
     app.view.applyCamera();
     app.refresh(true);
+    app.outliner.update(true);
     if (s.saves) app.saving.scheduleAutosave();
     app.setTool({ kind: 'select' });
     const n = s.id ? (m.history.doc.setPieces ?? []).filter((p) => p.piece === s.id).length : 0;

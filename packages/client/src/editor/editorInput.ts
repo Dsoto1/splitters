@@ -397,6 +397,7 @@ export class EditorInput {
         if (this.app.pointerAt) {
           this.app.pointerAt = null;
           $('ed-tip').hidden = true;
+          this.app.view.levelPointer(null, 0, 0, this.app.level);
         }
         return;
       }
@@ -641,6 +642,8 @@ export class EditorInput {
       // Esc drops a turn by the ring mid-drag (nothing turns), and a Build tool drag.
       if (this.app.ring.cancel()) return this.app.hover.updateHover();
       if (this.app.build.cancel()) return this.app.hover.updateHover();
+      // Esc closes the Logic panel (it covers half the view; the experience review 2026-12-07).
+      if (this.app.logic.isOpen) return this.app.logic.close();
       // Esc ends editing a structure in place (docs/STRUCTURE_DESIGNER.md section 5).
       if (this.app.inPlace) return this.app.editInPlace(null);
       // Esc clears a measurement first (the measure tool stays in hand).

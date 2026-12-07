@@ -1,0 +1,9 @@
+/* The pause menu says Resume once (pauseMenu.ts; the experience review 2026-12-07). Where Back would resume, the Back
+   button and its footer hint step aside, and the screen's own Resume (the Match tab's big button, the Host tab's foot)
+   carries the key; the footer's Resume hint is the controller's Menu only. */
+#pause .back-btn[hidden], #pause .hint-btn[hidden] { display: none; }
+:root:not([data-input='pad']) #pause .hint-btn.pad-only { display: none; }
+#pause .key-cap { display: none; gap: 3px; margin-right: 10px; vertical-align: middle; }
+#pause #resume.keyed .key-cap, #pause #hc-resume .key-cap { display: inline-flex; }
+#pause .key-cap kbd { background: rgba(11, 15, 26, 0.82); color: #fff; }
+html.touch #pause .key-cap { display: none !important; }
