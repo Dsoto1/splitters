@@ -427,7 +427,7 @@ export class MapChecks {
       const num = document.createElement('b');
       num.className = `ed-issue-n${pinned ? ' pinned' : ''}`;
       num.textContent = String(i + 1);
-      num.title = pinned ? 'Its pin on the map has this number' : 'The whole map (no pin)';
+      num.title = pinned ? 'Its pin on the map shows this number' : 'The whole map (no pin)';
       li.append(num, document.createTextNode(issue.message));
       li.title = issue.code;
       li.addEventListener('click', () => this.focusIssue(issue));

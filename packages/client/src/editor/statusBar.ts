@@ -116,7 +116,7 @@ export class StatusBar {
 
   private shownBay = '';
 
-  /** The bay under the pointer (MapMaker 2a): "Bay C4", or "Scenery zone" outside the named bays; blank off the view. */
+  /** The bay under the pointer (MapMaker 2a): "Bay C4", or "Outside the map" outside the named bays; blank off the view. */
   pointerBay(p: Vec3 | null): void {
     const name = p ? bayNameAt(this.app.doc, p.x, p.z) : null;
     const text = !p ? '' : name ? `Bay ${name}` : 'Outside the map';

@@ -31,7 +31,7 @@ export class FileMenu {
       menuItem('ed-new', 'New map…', { title: 'A new map: its size, what it starts with, theme, modes and players (all changeable later)', onClick: () => saving.newMapDialog() }),
       menuItem('ed-open', 'Open…', { title: 'Open a saved map, an unsaved draft or a template', onClick: () => saving.openDialog() }),
       menuItem('ed-save', 'Save', { key: 'Ctrl+S', title: 'Save in this browser (the first Save asks the name); each Save keeps a version', onClick: () => void saving.saveAsked() }),
-      menuItem('ed-versions', 'Versions…', { title: "This map's last ten saves: Restore brings one back as an edit (Undo takes it back)", onClick: () => saving.openVersions() }),
+      menuItem('ed-file-versions', 'Versions…', { title: "This map's last ten saves: Restore brings one back as an edit (Undo takes it back)", onClick: () => saving.openVersions() }),
       menuHeading('Files'),
       menuItem('ed-export', 'Export file', { title: 'Download the map file (.json) to keep or share', onClick: () => this.exportFile() }),
       menuItem('ed-import', 'Import file…', { title: 'Open a map file (.json) from your computer', onClick: () => $('ed-import-file').click() }),

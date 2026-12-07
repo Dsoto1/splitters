@@ -9,8 +9,7 @@ import { pathLabel } from './pathTool.ts';
  * every mode.
  */
 
-/** The Test mode's palette pane: play, play from here, the bot test and the plan view, with what each does. */
-/** The inspector with nothing selected (MapMaker UI spec Phase 1): "Nothing selected · Map settings…", the link opening Map settings. */
+/** The inspector with nothing selected (MapMaker UI spec Phase 1; 2a: "Nothing selected · Map card…"), the link opening the Map card. */
 export function emptyLine(openSettings: () => void): HTMLElement {
   const p = document.createElement('p');
   p.className = 'ed-insp-empty';

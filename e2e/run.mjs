@@ -132,11 +132,31 @@ async function seenAt(page, slot, at, ms, tick = 0) {
 
 /** Poll `pred()` (async, node side) until it holds; true if it did within `ms`. */
 /** MapMaker's New, on a map of the given size (m) of open ground, or 0 for the sky (no terrain: a blank map). */
-async function newMap(page, size = 0) {
-  await page.click('#ed-new');
+/**
+ * `start`: what it starts with, New map's "Start with" ('room': the room of parts, 'empty': the spawn alone) or
+ * 'tiles' (the default): an empty site given the one core.room tile new maps started with before MapMaker 2a, which
+ * the flows written then build on (old maps with tile rooms still load and edit the same, so they still test it).
+ */
+async function newMap(page, size = 0, { start = 'tiles' } = {}) {
+  await fileItem(page, 'ed-new');
   await page.click(`#ed-new-sizes [data-size="${size}"]`);
+  await page.selectOption('#ed-new-start', start === 'tiles' ? 'empty' : start);
   await page.click('#ed-new-create');
   await page.waitForFunction((size) => (size ? window.__editor.doc.terrain?.cols > 1 : !window.__editor.doc.terrain), size, { timeout: T(5000) });
+  if (start === 'tiles') {
+    await page.evaluate(() => {
+      const ed = window.__editor;
+      const doc = structuredClone(ed.doc);
+      doc.classicStructure.tiles = [{ id: 'tile_starter', tile: 'core.room', x: 0, y: 0, z: 0, rotation: 0 }];
+      ed.saving.replaceDocument(doc);
+    });
+  }
+}
+
+/** Click an item of MapMaker's File menu (New map…, Open…, Save, Versions…, Export, Import, Play with friends…). */
+async function fileItem(page, id) {
+  if ((await page.getAttribute('#ed-file-btn', 'aria-expanded')) !== 'true') await page.click('#ed-file-btn');
+  await page.click(`#${id}`);
 }
 
 async function until(pred, ms) {
@@ -219,6 +239,16 @@ async function waitForHttp(url, ms = 20000) {
 async function openMapSettings(page) {
   // The top bar's title opens them in the right dock (MapMaker UI spec Phase 1); a second click would close them.
   if (await page.evaluate(() => document.getElementById('ed-map-settings')?.hidden !== false)) await page.click('#ed-title');
+  // The Map card's five sections (MapMaker 2a) start folded but About: the flows read and edit any setting, so all open.
+  await page.evaluate(() => {
+    const all = {};
+    for (const d of document.querySelectorAll('details.ed-mc-sec')) {
+      d.open = true;
+      all[d.dataset.sec] = true;
+    }
+    // Kept as the card keeps a section opened by hand, so a redraw after an edit keeps them open.
+    localStorage.setItem('tiletrigger.editor.mapCard', JSON.stringify(all));
+  });
   await page.waitForSelector('#ed-prop-name', { state: 'visible', timeout: T(10000) });
 }
 
@@ -539,8 +569,13 @@ async function editorFlow(browser) {
   });
   await nudge(-0.25);
 
+  // Ctrl+S on a map never saved asks its name first (MapMaker 2a: the File menu's Save); Save keeps it.
   await page.keyboard.press('Control+KeyS');
+  const asked = await page.waitForSelector('#ed-save-dialog[open]', { timeout: T(5000) }).then(() => page.evaluate(() => ({ name: document.getElementById('ed-save-name').value, ok: document.getElementById('ed-save-ok').textContent })), () => null);
+  check(asked?.name === 'Untitled Map' && asked.ok === 'Save', `the first Save asks the map's name, pre-filled (${JSON.stringify(asked)})`);
+  if (asked) await page.click('#ed-save-ok');
   const id = (await doc()).metadata.id;
+  await page.waitForFunction(() => !document.getElementById('ed-dirty').classList.contains('on'), null, { timeout: T(10000) }).catch(() => {});
   // An edit after saving: Quit asks first (in-game dialog), and the change is kept as a draft.
   await openMapSettings(page);
   await page.fill('#ed-prop-name', 'Draft Edit');
@@ -594,8 +629,8 @@ async function editorFlow(browser) {
   await page.goto(page.url());
   await page.waitForFunction(() => window.__editor, null, { timeout: T(30000) });
   d = await doc();
-  check(d.metadata.id !== id && d.metadata.name === 'Untitled Map' && d.classicStructure.tiles.length === 1 && d.entities.length === 1, 'opening MapMaker afresh shows the blank starter map');
-  await page.click('#ed-open');
+  check(d.metadata.id !== id && d.metadata.name === 'Untitled Map' && d.classicStructure.tiles.length === 0 && d.setPieces?.length >= 1 && d.entities.length === 1, `opening MapMaker afresh shows the blank starter map: a room of parts and a spawn (${d.classicStructure.tiles.length} tiles, ${d.setPieces?.length} pieces)`);
+  await fileItem(page, 'ed-open');
   const lib = await page.$$eval('#ed-library li', (ls) => ls.map((l) => l.textContent));
   check(lib.some((t) => t.includes('Untitled Map') && t.includes('Saved')), 'saved map is listed in the library');
   check(lib.some((t) => t.startsWith('Unsaved draft (Draft Edit,')), `the unsaved edit is offered as a draft in Open (${lib.slice(0, 3).join(' / ')})`);
@@ -1174,11 +1209,12 @@ async function editoruxFlow(browser) {
   await viewItem(page, 'ed-grid-full');
   await settle();
   check((await area()).reach < 400, 'and off again it is local');
-  await viewItem(page, 'ed-grid');
-  await settle();
+  // The grid is always on (MapMaker 2a, one grid): View → Grid says so and can't be turned off.
+  await page.click('#ed-view-btn');
+  const gridItem = await page.evaluate(() => ({ disabled: document.getElementById('ed-grid').disabled, checked: document.getElementById('ed-grid').getAttribute('aria-checked') }));
+  await page.click('#ed-view-btn');
   const a3 = await area();
-  check(!a3.gridOn && a3.limit && a3.bounds && (await page.getAttribute('#ed-grid', 'aria-checked')) === 'false', `View → Grid off hides the grid, not the boundary or the build limit (${JSON.stringify(a3)})`);
-  await viewItem(page, 'ed-grid');
+  check(a3.gridOn && a3.limit && a3.bounds && gridItem.disabled && gridItem.checked === 'true', `the grid is always on: View → Grid is ticked and can't be turned off, the boundary and build limit shown (${JSON.stringify({ ...a3, ...gridItem })})`);
   await page.keyboard.press('Control+KeyZ');
   await page.keyboard.press('Control+KeyZ');
   check((await doc()).classicStructure.tiles.length === areaTiles && JSON.stringify((await doc()).bounds) === JSON.stringify(boundsBefore), 'undo takes the room and the boundary back out');
@@ -1579,14 +1615,14 @@ async function editoruxFlow(browser) {
   check((await doc()).entities.length === before, 'a stroke undoes in one step');
   await editorPhase1aChecks(page, { doc, at, clickAt, settle, shot });
   await editorInspectorKeepChecks(page, { doc, clickAt, settle });
-  // At 1400 px the top bar keeps Export and Import (and the owner's Publish), the View menu and the bots' skill.
+  // At 1400 px the top bar keeps File, View, Play test with its ▾ (the bots and skill) and ▶ Here (MapMaker 2a).
   await settle();
   const bar1400 = await page.evaluate(() => {
     const t = document.getElementById('ed-top');
     const shown = (id) => getComputedStyle(document.getElementById(id)).display !== 'none';
-    return { fits: t.scrollWidth <= t.clientWidth + 1, shown: ['ed-export', 'ed-import', 'ed-view-btn', 'ed-skill'].filter(shown), cls: t.className, width: innerWidth };
+    return { fits: t.scrollWidth <= t.clientWidth + 1, shown: ['ed-file-btn', 'ed-view-btn', 'ed-test', 'ed-play-more', 'ed-test-here'].filter(shown), cls: t.className, width: innerWidth };
   });
-  check(bar1400.fits && bar1400.shown.length === 4, `at 1400 px the top bar fits with Export, Import, View and the bots' skill shown (${JSON.stringify(bar1400)})`);
+  check(bar1400.fits && bar1400.shown.length === 5, `at 1400 px the top bar fits with File, View, Play test, its ▾ and Here shown (${JSON.stringify(bar1400)})`);
   await shot('topbar-1400');
   // The same layout at 1280×720: panels narrow, the tool bar drops its labels, nothing overlaps.
   await page.setViewportSize({ width: 1280, height: 720 });
@@ -2230,7 +2266,7 @@ async function editorInterfaceChecks(browser) {
   await newMap(page, 96);
   await frames(page, 3);
   // ---- Mode tabs: each shows its own palette tabs; every pane is in one of them.
-  const modes = { build: ['parts', 'tiles', 'setpieces', 'advanced'], props: ['props', 'lights'], entities: ['entities', 'npcs', 'vehicles', 'scenario'], environment: ['paint', 'plants', 'terrain', 'sky'], paths: ['paths'], test: ['test'] };
+  const modes = { build: ['parts', 'tiles', 'setpieces', 'advanced'], props: ['props', 'lights'], entities: ['entities', 'npcs', 'vehicles', 'scenario'], environment: ['paint', 'plants', 'terrain', 'sky'], paths: ['paths'] };
   const seen = {};
   for (const ws of Object.keys(modes)) {
     await page.click(`#ed-modes [data-ws="${ws}"]`);
@@ -2238,10 +2274,12 @@ async function editorInterfaceChecks(browser) {
     seen[ws] = await page.evaluate(() => [...document.querySelectorAll('#ed-pal-tabs .tab')].filter((b) => !b.hidden).map((b) => b.dataset.pane));
   }
   check(Object.entries(modes).every(([ws, panes]) => JSON.stringify(seen[ws]) === JSON.stringify(panes)), `each mode tab shows its own palette tabs (${JSON.stringify(seen)})`);
-  check(await page.evaluate(() => ['Build', 'Props', 'Gameplay', 'Logic', 'Environment', 'Paths', 'Test'].every((l, i) => document.querySelectorAll('#ed-modes .tab')[i]?.textContent.includes(l === 'Gameplay' ? 'Game' : l))), 'the top bar has Build, Props, Gameplay, Logic, Environment, Paths and Test');
-  // Test: its pane plays; its inspector part says whether the map is ready.
-  check(await page.isVisible('#ed-tp-play') && await page.isVisible('#ed-tp-here') && (await page.getAttribute('#ed-mode-section', 'data-ws')) === 'test', 'the Test mode has its pane (play, play from here, bot test, plan) and its own inspector section');
-  await shot('mode-test');
+  check(await page.evaluate(() => ['Build', 'Props', 'Gameplay', 'Logic', 'Environment', 'Paths'].every((l, i) => document.querySelectorAll('#ed-modes .tab')[i]?.textContent.includes(l === 'Gameplay' ? 'Game' : l)) && document.querySelectorAll('#ed-modes .tab').length === 6), 'the top bar has Build, Props, Gameplay, Logic, Environment and Paths (Test left the workspace bar: MapMaker 2a)');
+  // Test is the top bar's ▶ Play test and ▶ Here; Bot test and the plan view are in View (MapMaker 2a).
+  await page.click('#ed-view-btn');
+  const testHomes = await page.evaluate(() => ({ play: !!document.getElementById('ed-test')?.offsetParent, here: !!document.getElementById('ed-test-here')?.offsetParent, botTest: !!document.getElementById('ed-view-bottest')?.offsetParent, plan: !!document.getElementById('ed-plan')?.offsetParent, pane: !!document.getElementById('ed-tp-play') }));
+  await page.click('#ed-view-btn');
+  check(testHomes.play && testHomes.here && testHomes.botTest && testHomes.plan && !testHomes.pane, `Test's tools have homes off the workspace bar: ▶ Play test and ▶ Here on the top bar, Bot test and Plan view in View (${JSON.stringify(testHomes)})`);
   await page.click('#ed-modes [data-ws="paths"]');
   await frames(page, 2);
   check(await page.isVisible('[data-tool="path"]') && await page.isVisible('[data-tool="path-race"]') && (await page.getAttribute('#ed-mode-section', 'data-ws')) === 'paths', 'the Paths mode holds the paths, the track and the drop routes, and its inspector lists the paths');
@@ -2367,7 +2405,9 @@ async function editorLayoutChecks(browser) {
   const doc = () => page.evaluate(() => window.__editor.doc);
   const undoLabel = () => page.evaluate(() => window.__editor.history.undoLabel ?? null);
 
-  // ---- The top bar at 1440 px: it fits, and the map name, Snap, the theme and the bots' skill show whole.
+  // ---- The top bar at 1440 px: it fits, and the map name, Snap, the theme and (in Play test's ▾ menu, MapMaker 2a) the bots' skill show whole.
+  await page.click('#ed-play-more');
+  await page.waitForSelector('#ed-play-menu:not([hidden])', { timeout: T(3000) }).catch(() => {});
   await page.evaluate(() => window.__editor.run('Rename map', { kind: 'setMetadata', before: { name: window.__editor.doc.metadata.name }, after: { name: 'Flatpack Depot Nights' } }));
   await frames(page, 3);
   const bar = await page.evaluate(() => {
@@ -2390,17 +2430,20 @@ async function editorLayoutChecks(browser) {
     probe.remove();
     return r;
   });
+  if ((await page.getAttribute('#ed-play-more', 'aria-expanded')) === 'true') await page.click('#ed-play-more');
   // (fit-3 only draws gaps and paddings closer; from fit-4 things go.)
   check(bar.fits && bar.name && bar.snap && bar.theme && bar.skill && bar.bots && !/fit-[4-7]/.test(bar.cls), `at 1440 px the top bar fits with the map name, Snap, theme, bots and skill whole (${JSON.stringify(bar)})`);
   await shot('1440');
 
   // ---- The inspector shows only the selection: nothing selected is one line.
   const empty = await page.evaluate(() => ({ text: document.getElementById('ed-insp-empty')?.textContent, fields: document.querySelectorAll('#ed-inspector input, #ed-inspector select, #ed-inspector textarea').length, settings: !!document.querySelector('#ed-inspector #ed-prop-name') }));
-  check(empty.text === 'Nothing selected · Map settings…' && !empty.settings && empty.fields === 0, `with nothing selected the inspector is one line, "Nothing selected · Map settings…" (${JSON.stringify(empty)})`);
+  check(empty.text === 'Nothing selected · Map card…' && !empty.settings && empty.fields === 0, `with nothing selected the inspector is one line, "Nothing selected · Map card…" (${JSON.stringify(empty)})`);
 
-  // ---- Map settings: in the right dock, from the title; the view beside it stays live.
+  // ---- The Map card (MapMaker 2a; was Map settings): in the right dock, from the title; the view beside it stays live.
   await page.click('#ed-title');
   await page.waitForSelector('#ed-prop-name', { state: 'visible', timeout: T(5000) });
+  const cardOpen = await page.evaluate(() => [...document.querySelectorAll('#ed-ms-body details.ed-mc-sec')].map((d) => `${d.dataset.sec}:${d.open}`));
+  await openMapSettings(page);
   const ms = await page.evaluate(() => {
     const dock = document.getElementById('ed-right').getBoundingClientRect();
     const at = document.elementFromPoint(dock.left - 200, innerHeight / 2);
@@ -2409,12 +2452,12 @@ async function editorLayoutChecks(browser) {
       panels: document.getElementById('ed-dock-panels').hidden,
       expanded: document.getElementById('ed-title').getAttribute('aria-expanded'),
       rail: document.getElementById('ed-rail-map').getAttribute('aria-pressed'),
-      groups: [...document.querySelectorAll('#ed-ms-body h3.ed-ms-group')].map((h) => h.textContent),
+      groups: [...document.querySelectorAll('#ed-ms-body details.ed-mc-sec > summary .ed-ms-group')].map((h) => h.textContent),
       modal: !!document.querySelector('dialog[open]'),
       view: at?.tagName,
     };
   });
-  check(ms.inDock && ms.panels && ms.expanded === 'true' && ms.rail === 'true' && JSON.stringify(ms.groups) === '["General","Gameplay","Presentation","Advanced"]' && !ms.modal && ms.view === 'CANVAS', `the title opens Map settings in the right dock (General, Gameplay, Presentation, Advanced), not a modal: the view beside it takes the pointer (${JSON.stringify(ms)})`);
+  check(ms.inDock && ms.panels && ms.expanded === 'true' && ms.rail === 'true' && JSON.stringify(ms.groups) === '["About","Modes and players","Rules","Look","Saves and publishing"]' && cardOpen.join() === 'about:true,modes:false,rules:false,look:false,saves:false' && !ms.modal && ms.view === 'CANVAS', `the title opens Map settings in the right dock (About open; Modes and players, Rules, Look, Saves and publishing folded), not a modal: the view beside it takes the pointer (${JSON.stringify(ms)})`);
   await shot('map-settings');
   // One field of each group, each one undo step.
   const theme0 = (await doc()).classicStructure.theme;
@@ -2530,7 +2573,7 @@ async function editorLayoutChecks(browser) {
   await shot('view-menu');
   await page.keyboard.press('Escape');
   const closed = await page.evaluate(() => ({ open: !document.getElementById('ed-view-menu').hidden, focus: document.activeElement?.id, tool: window.__editor.tool.kind }));
-  check(menuShown.open && menuShown.expanded === 'true' && firstFocus === 'ed-grid' && secondFocus === 'ed-grid-full' && JSON.stringify(menuShown.items) === JSON.stringify(['ed-grid:true', 'ed-grid-full:false', 'ed-overlaps:false', 'ed-breakwall-marks:true', 'ed-plan:false', 'ed-walkable:false', 'ed-glass-auto:true', 'ed-glass-on:false', 'ed-glass-off:false', 'ed-view-tod-sky:true', 'ed-view-tod-dawn:false', 'ed-view-tod-morning:false', 'ed-view-tod-noon:false', 'ed-view-tod-afternoon:false', 'ed-view-tod-dusk:false', 'ed-view-tod-night:false', 'ed-layer-tile:true', 'ed-layer-prop:true', 'ed-layer-pickup:true', 'ed-layer-logic:true', 'ed-layer-spawn:true']) && !closed.open && closed.focus === 'ed-view-btn', `the View menu opens from its button with the arrow keys, lists grid, full grid, overlaps, breakable walls, plan view and the map layers, and Esc closes it to its button (${JSON.stringify({ menuShown, firstFocus, secondFocus, closed })})`);
+  check(menuShown.open && menuShown.expanded === 'true' && firstFocus === 'ed-grid-full' && secondFocus === 'ed-overlaps' && JSON.stringify(menuShown.items) === JSON.stringify(['ed-grid:true', 'ed-grid-full:false', 'ed-overlaps:false', 'ed-breakwall-marks:true', 'ed-plan:false', 'ed-walkable:false', 'ed-view-bottest:false', 'ed-view-pins:true', 'ed-glass-auto:true', 'ed-glass-on:false', 'ed-glass-off:false', 'ed-view-tod-sky:true', 'ed-view-tod-dawn:false', 'ed-view-tod-morning:false', 'ed-view-tod-noon:false', 'ed-view-tod-afternoon:false', 'ed-view-tod-dusk:false', 'ed-view-tod-night:false', 'ed-layer-tile:true', 'ed-layer-prop:true', 'ed-layer-pickup:true', 'ed-layer-logic:true', 'ed-layer-spawn:true']) && !closed.open && closed.focus === 'ed-view-btn', `the View menu opens from its button with the arrow keys, lists grid, full grid, overlaps, breakable walls, plan view and the map layers, and Esc closes it to its button (${JSON.stringify({ menuShown, firstFocus, secondFocus, closed })})`);
   await viewItem(page, 'ed-overlaps');
   const overlapsOn = await page.evaluate(() => window.__editor.checks.overlapsOn && document.getElementById('ed-overlaps').getAttribute('aria-checked') === 'true');
   await viewItem(page, 'ed-overlaps');
@@ -2568,15 +2611,15 @@ async function editorLayoutChecks(browser) {
   check(overlapsOn && spawnHidden && spawnBack && planOn && !(await page.evaluate(() => window.__editor.plan.on)), `View → Overlaps, a map layer (MapMaker only, not in the map) and Plan view do what their old places did (overlaps ${overlapsOn}, layer ${spawnHidden}/${spawnBack}, plan ${planOn})`);
 
   // ---- The tool bar: each tab its own tools (Structure paint on Build's and Environment's, Ground paint, Terrain and the
-  // Environment brush on Environment's only); the
+  // Environment brush on Environment's only, Measure on Build's and Gameplay's, Notes on Gameplay's); the
   // ⋯ menu lists every tool and action in every tab.
   const want = {
-    build: ['ed-tb-select', 'ed-tb-place', 'ed-tb-erase', 'ed-tb-walls', 'ed-tb-paint', 'ed-tb-rotate', 'ed-tb-delete', 'ed-tb-keys', 'ed-tb-help', 'ed-tb-more'],
+    build: ['ed-tb-select', 'ed-tb-place', 'ed-tb-erase', 'ed-tb-walls', 'ed-tb-paint', 'ed-tb-measure', 'ed-tb-rotate', 'ed-tb-delete', 'ed-tb-keys', 'ed-tb-help', 'ed-tb-more'],
     props: ['ed-tb-select', 'ed-tb-place', 'ed-tb-erase', 'ed-tb-rotate', 'ed-tb-delete', 'ed-tb-keys', 'ed-tb-help', 'ed-tb-more'],
-    entities: ['ed-tb-select', 'ed-tb-place', 'ed-tb-erase', 'ed-tb-bothints', 'ed-tb-rotate', 'ed-tb-delete', 'ed-tb-keys', 'ed-tb-help', 'ed-tb-more'],
+    entities: ['ed-tb-select', 'ed-tb-place', 'ed-tb-erase', 'ed-tb-bothints', 'ed-tb-measure', 'ed-tb-notes', 'ed-tb-rotate', 'ed-tb-delete', 'ed-tb-keys', 'ed-tb-help', 'ed-tb-more'],
     environment: ['ed-tb-select', 'ed-tb-erase', 'ed-tb-paint', 'ed-tb-groundpaint', 'ed-tb-terrain', 'ed-tb-envbrush', 'ed-tb-rotate', 'ed-tb-delete', 'ed-tb-keys', 'ed-tb-help', 'ed-tb-more'],
     paths: ['ed-tb-select', 'ed-tb-erase', 'ed-tb-paths', 'ed-tb-rotate', 'ed-tb-delete', 'ed-tb-keys', 'ed-tb-help', 'ed-tb-more'],
-    test: ['ed-tb-select', 'ed-tb-bothints', 'ed-tb-measure', 'ed-tb-notes', 'ed-tb-plan', 'ed-maptest', 'ed-tb-keys', 'ed-tb-help', 'ed-tb-more'],
+    // (Test left the workspace bar, MapMaker 2a: Measure is on Build's and Gameplay's bars, Notes on Gameplay's, Bot test and Plan in View and the ⋯ menu.)
   };
   const everyTool = ['select', 'place', 'erase', 'walls', 'paint', 'groundpaint', 'terrain', 'envbrush', 'paths', 'bothints', 'measure', 'notes', 'rotate', 'delete', 'mirror', 'mirror-dialog', 'duplicate', 'group', 'ungroup', 'supports', 'ceiling', 'buildup', 'history', 'plan', 'dress-all', 'settle-all', 'keys', 'help'].map((t) => `ed-tb-${t}`).concat('ed-maptest');
   const bars = {};
@@ -3225,8 +3268,9 @@ async function editorPhase5Checks(browser) {
   check(keysText.includes('Tile View and minimap') && keysText.includes('pick the next or previous thing'), 'the ? list has a Tile View and minimap section');
   await page.keyboard.press('Escape');
 
-  // View → Grid off and Snap 1 m are kept for the next visit (this browser, never the map).
-  await viewItem(page, 'ed-grid');
+  // View → Problems as pins off and Snap 1 m are kept for the next visit (this browser, never the map). (The grid is
+  // always on since MapMaker 2a; an old kept "grid off" is ignored.)
+  await viewItem(page, 'ed-view-pins');
   await page.selectOption('#ed-snap', 'coarse');
   const inMap = await page.evaluate(() => JSON.stringify(window.__editor.doc).includes('coarse'));
   const page2 = await context.newPage();
@@ -3234,9 +3278,9 @@ async function editorPhase5Checks(browser) {
   page2.on('pageerror', (e) => errors.push(e.message));
   await page2.goto(`${CLIENT}/?mode=editor&test=1`);
   await page2.waitForFunction(() => window.__editor?.view, null, { timeout: T(60000) });
-  const again = await page2.evaluate(() => ({ grid: document.getElementById('ed-grid').getAttribute('aria-checked'), snap: document.getElementById('ed-snap').value, mode: window.__editor.snapMode, stored: localStorage.getItem('tiletrigger.editor.view') }));
-  check(again.grid === 'false' && again.snap === 'coarse' && again.mode === 'coarse' && !inMap, `View → Grid and Snap come back as left, kept in this browser only (${JSON.stringify(again)})`);
-  await viewItem(page2, 'ed-grid');
+  const again = await page2.evaluate(() => ({ pins: document.getElementById('ed-view-pins').getAttribute('aria-checked'), pinsOn: window.__editor.pins.on, grid: document.getElementById('ed-grid').getAttribute('aria-checked'), snap: document.getElementById('ed-snap').value, mode: window.__editor.snapMode, stored: localStorage.getItem('tiletrigger.editor.view') }));
+  check(again.pins === 'false' && !again.pinsOn && again.grid === 'true' && again.snap === 'coarse' && again.mode === 'coarse' && !inMap, `View → Problems as pins and Snap come back as left, kept in this browser only, the grid on (${JSON.stringify(again)})`);
+  await viewItem(page2, 'ed-view-pins');
   await page2.selectOption('#ed-snap', 'normal');
   check((await page2.evaluate(() => localStorage.getItem('tiletrigger.editor.view'))) === null, 'back to the defaults, nothing is kept');
   livePages.delete(page2);
@@ -5011,6 +5055,156 @@ async function editorlevelsFlow(browser) {
 }
 
 /**
+ * MapMaker 2a, one grid and the shell (docs/MAPMAKER_SHELL.md; docs/EXPERIENCE_REVIEW.md 7.1 and 8): a new map starts
+ * with a room of parts on Build → Parts; the bay grid is always on with its rows and columns named, and the pointer's
+ * bay reads in the status bar; the File menu (the first Save asks the name, Versions…, Play with friends…); Play test's
+ * ▾ menu holds the bots and skill; the Map card's five sections; problems as numbered pins over the view. With
+ * E2E_SHOTS (`editorshell-*`, device scale 2): the new map, the File menu, the Map card, the pins.
+ */
+async function editorshellFlow(browser) {
+  const shots = process.env.E2E_SHOTS;
+  const context = await browser.newContext({ viewport: { width: 1400, height: 820 }, deviceScaleFactor: shots ? 2 : 1 });
+  const page = await context.newPage();
+  livePages.add(page);
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
+  page.on('dialog', (d) => d.accept());
+  const settle = () => frames(page, 3);
+  const shot = (name) => (shots ? page.screenshot({ path: `${shots}/editorshell-${name}.png` }).catch(() => {}) : Promise.resolve());
+  const doc = () => page.evaluate(() => window.__editor.doc);
+  await page.goto(`${CLIENT}/?mode=editor&test=1`);
+  await page.waitForFunction(() => window.__editor?.view, null, { timeout: T(60000) });
+
+  // ---- New map: "Start with" a room of parts (the default) or an empty site; Build opens on Parts.
+  await fileItem(page, 'ed-new');
+  await page.waitForSelector('#ed-new-dialog[open]', { timeout: T(5000) });
+  const startWith = await page.evaluate(() => ({ options: [...document.getElementById('ed-new-start').options].map((o) => o.value), value: document.getElementById('ed-new-start').value }));
+  check(startWith.options.join() === 'room,empty' && startWith.value === 'room', `New map offers "Start with": a room of parts (picked) or an empty site (${JSON.stringify(startWith)})`);
+  await page.click('#ed-new-sizes [data-size="96"]');
+  await page.click('#ed-new-create');
+  await page.waitForFunction(() => window.__editor.doc.terrain?.cols > 1 && (window.__editor.doc.setPieces?.length ?? 0) > 0, null, { timeout: T(5000) }).catch(() => {});
+  await settle();
+  let d = await doc();
+  const starter = await page.evaluate(() => ({ tab: document.querySelector('#ed-pal-tabs .tab.on')?.dataset.pane, ws: window.__editor.paletteWs, building: window.__editor.expansion.footprints.size }));
+  check(d.classicStructure.tiles.length === 0 && d.setPieces?.length >= 1 && d.entities.filter((e) => e.kind === 'spawn').length === 1 && starter.building >= 1, `a new map starts with a room of parts and its spawn, no tiles (${d.classicStructure.tiles.length} tiles, ${d.setPieces?.length} pieces, ${JSON.stringify(starter)})`);
+  check(starter.tab === 'parts' && starter.ws === 'build', `Build opens on Parts (${JSON.stringify(starter)})`);
+  await shot('new-map');
+
+  // ---- The grid: always on, the bay names at the edges; the pointer's bay in the status bar, the map's size in bays.
+  const names = await page.evaluate(() => {
+    const s = window.__editor.view.scene;
+    const m = s.meshes.find((x) => x.name === 'edBayNames');
+    return { names: !!m && m.isEnabled(), grid: !!s.meshes.find((x) => x.name === 'grid')?.isEnabled(), counts: document.getElementById('ed-counts')?.textContent ?? '' };
+  });
+  check(names.names && names.grid && /^24 × 24 bays/.test(names.counts), `the bay grid is on with its rows and columns named, the counts start with the map's size in bays (${JSON.stringify(names)})`);
+  const pointAt = async (x, z) => {
+    const p = await page.evaluate(([x, z]) => window.__editor.view.project({ x, y: 0, z }), [x, z]);
+    await page.mouse.move(p.x - 3, p.y);
+    await page.mouse.move(p.x, p.y);
+    await settle();
+    return page.textContent('#ed-bay');
+  };
+  await page.evaluate(() => window.__editor.view.focus({ x: 2, y: 0, z: 2 }));
+  await settle();
+  // A 96 m map spans -48 to 48 m: column 1 is the bay from -48 m (west), row A the one up to 48 m (north). The bay
+  // from 0 to 4 m east and north is column 13, row L.
+  const bay = await pointAt(2, 2);
+  check(bay === 'Bay L13', `the status bar names the bay under the pointer (${bay})`);
+  const tag = await page.evaluate(() => window.__editor.view.bayAt(-46, 46));
+  check(tag === 'A1', `the north-west corner's bay is A1 (${tag})`);
+  await shot('grid');
+
+  // ---- The File menu: its items; the first Save asks the name, the next doesn't.
+  await page.click('#ed-file-btn');
+  const items = await page.evaluate(() => [...document.querySelectorAll('#ed-file-menu [role^="menuitem"]')].filter((b) => !b.hidden).map((b) => b.id));
+  await shot('file-menu');
+  check(items.join() === 'ed-new,ed-open,ed-save,ed-file-versions,ed-export,ed-import,ed-play-friends', `the File menu has New, Open, Save, Versions, Export, Import and Play with friends (${items.join(', ')})`);
+  await page.click('#ed-save');
+  const asked = await page.waitForSelector('#ed-save-dialog[open]', { timeout: T(5000) }).then(() => true, () => false);
+  check(asked, 'the first Save asks the map its name');
+  if (asked) {
+    await page.fill('#ed-save-name', 'Shell Yard');
+    await page.click('#ed-save-ok');
+  }
+  await page.waitForFunction(() => window.__editor.doc.metadata.name === 'Shell Yard' && !document.getElementById('ed-dirty').classList.contains('on'), null, { timeout: T(10000) }).catch(() => {});
+  d = await doc();
+  check(d.metadata.name === 'Shell Yard' && (await page.textContent('#ed-title-name')) === 'Shell Yard', `the name given is the map's, and it is saved (${d.metadata.name})`);
+  await page.evaluate(() => window.__editor.run('Spawn', { kind: 'addEntities', entities: [{ id: 'shell_spawn2', kind: 'spawn', position: [12, 0, 12], yaw: 0, team: null }] }));
+  await page.keyboard.press('Control+KeyS');
+  await page.waitForFunction(() => !document.getElementById('ed-dirty').classList.contains('on'), null, { timeout: T(10000) }).catch(() => {});
+  const second = await page.evaluate(() => ({ dialog: document.getElementById('ed-save-dialog').open, dirty: document.getElementById('ed-dirty').classList.contains('on') }));
+  check(!second.dialog && !second.dirty, `the next Save saves at once (${JSON.stringify(second)})`);
+  await fileItem(page, 'ed-file-versions');
+  const versions = await page.waitForFunction(() => document.querySelectorAll('#ed-versions li').length >= 2, null, { timeout: T(10000) }).then(() => page.$$eval('#ed-versions li', (ls) => ls.length), () => 0);
+  check(versions >= 2, `File → Versions… lists the map's saves (${versions})`);
+  if (await page.isVisible('#ed-versions-close')) await page.click('#ed-versions-close');
+
+  // ---- Play test's ▾ menu: the bots and their skill; Esc closes it.
+  await page.click('#ed-play-more');
+  const play = await page.evaluate(() => ({ open: !document.getElementById('ed-play-menu').hidden, bots: !!document.getElementById('ed-bots')?.offsetParent, skill: !!document.getElementById('ed-skill')?.offsetParent }));
+  await page.keyboard.press('Escape');
+  const playClosed = await page.evaluate(() => document.getElementById('ed-play-menu').hidden);
+  check(play.open && play.bots && play.skill && playClosed, `Play test's ▾ holds the bots and their skill, Esc closes it (${JSON.stringify(play)}, closed ${playClosed})`);
+
+  // ---- The Map card: five sections, About open; each setting in one of them.
+  await page.click('#ed-title');
+  await page.waitForSelector('#ed-prop-name', { state: 'visible', timeout: T(5000) });
+  const card = await page.evaluate(() => {
+    const secs = [...document.querySelectorAll('#ed-ms-body details.ed-mc-sec')];
+    const where = (id) => document.getElementById(id)?.closest('details.ed-mc-sec')?.dataset.sec ?? null;
+    return {
+      secs: secs.map((s) => `${s.querySelector('summary .ed-ms-group')?.textContent}:${s.open}`),
+      outside: [...document.querySelectorAll('#ed-ms-body input, #ed-ms-body select, #ed-ms-body textarea')].filter((el) => !el.closest('details.ed-mc-sec')).length,
+      at: { name: where('ed-prop-name'), theme: where('ed-prop-theme'), friends: where('ed-mc-friends') },
+      size: document.getElementById('ed-mc-about')?.textContent.includes('24 × 24 bays') ?? false,
+    };
+  });
+  check(card.secs.join() === 'About:true,Modes and players:false,Rules:false,Look:false,Saves and publishing:false' && card.outside === 0, `the Map card has five sections, About open, every field in one (${JSON.stringify(card)})`);
+  check(card.at.name === 'about' && card.at.theme === 'look' && card.at.friends === 'saves' && card.size, `the name in About (with the size in bays), the themes in Look, Play with friends in Saves and publishing (${JSON.stringify(card.at)}, size ${card.size})`);
+  await page.click('#ed-mc-look summary');
+  const kept = await page.evaluate(() => localStorage.getItem('tiletrigger.editor.mapCard'));
+  check(/"look":true/.test(kept ?? ''), `a section opened stays open next time (${kept})`);
+  await shot('map-card');
+  await page.click('#ed-mc-look summary');
+  await page.click('#ed-ms-close');
+
+  // ---- Problems as pins: a button for a team the map doesn't have is a numbered pin at it; the pin selects it.
+  await page.evaluate(() => window.__editor.run('Odd button', { kind: 'addEntities', entities: [{ id: 'shell_odd', kind: 'button', position: [-8, 0, -8], yaw: 0, label: 'Press', once: false, cooldownSeconds: 0.5, startEnabled: true, team: 'zebra' }] }));
+  await page.evaluate(() => window.__editor.view.focus({ x: -8, y: 0, z: -8 }));
+  await page.waitForFunction(() => window.__editor.pins.shown().some((p) => /zebra/.test(p.message) && p.visible), null, { timeout: T(20000) }).catch(() => {});
+  await settle();
+  const pin = await page.evaluate(() => {
+    const p = window.__editor.pins.shown().find((x) => /zebra/.test(x.message));
+    const li = [...document.querySelectorAll('#ed-issues li')].findIndex((l) => /zebra/.test(l.textContent));
+    const el = p && document.querySelector(`#ed-problem-pins .ed-problem-pin[data-n="${p.n}"]`);
+    return p && { n: p.n, li: li + 1, visible: p.visible, el: !!el && !el.hidden, x: p.x, z: p.z, num: document.querySelectorAll('#ed-issues li')[li]?.querySelector('.ed-issue-n.pinned')?.textContent };
+  });
+  check(!!pin && pin.n === pin.li && pin.el && pin.x === -8 && pin.z === -8 && pin.num === String(pin.n), `the problem is a pin at the button, numbered as the Problems list numbers it (${JSON.stringify(pin)})`);
+  await shot('pins');
+  if (pin) await page.click(`#ed-problem-pins .ed-problem-pin[data-n="${pin.n}"]`);
+  await settle();
+  check(await page.evaluate(() => window.__editor.selection.entities.includes('shell_odd')), 'a click on the pin selects the button');
+  await page.keyboard.press('Escape');
+  await viewItem(page, 'ed-view-pins');
+  const off = await page.evaluate(() => ({ on: window.__editor.pins.on, layer: document.getElementById('ed-problem-pins').hidden }));
+  await viewItem(page, 'ed-view-pins');
+  await page.keyboard.press('KeyK');
+  await settle();
+  const inPlan = await page.evaluate(() => ({ plan: window.__editor.plan.on, layer: document.getElementById('ed-problem-pins').hidden }));
+  await page.keyboard.press('KeyK');
+  check(!off.on && off.layer && inPlan.plan && inPlan.layer, `View → Problems as pins turns them off; the plan view has none (${JSON.stringify({ off, inPlan })})`);
+
+  // ---- File → Play with friends…: saved, out to Match Setup on this map, set to Host online.
+  await page.evaluate(() => window.__editor.run('Mend', { kind: 'removeEntities', entities: window.__editor.doc.entities.filter((e) => e.id === 'shell_odd') }));
+  await fileItem(page, 'ed-play-friends');
+  const host = await page.waitForFunction(() => document.getElementById('editor').hidden && document.getElementById('arcade-host')?.classList.contains('on'), null, { timeout: T(30000) }).then(() => page.evaluate(() => ({ menu: !document.getElementById('menu').hidden, named: (document.getElementById('menu')?.textContent ?? '').includes('Shell Yard') })), () => null);
+  check(!!host && host.menu && host.named, `File → Play with friends… opens Match Setup on this map, set to Host online (${JSON.stringify(host)})`);
+  check(errors.length === 0, `no page errors (${errors.join('; ')})`);
+  livePages.delete(page);
+  await context.close();
+}
+
+/**
  * MapMaker step 1.5 part B2b, posts and wall tops (docs/STRUCTURE_DESIGNER.md section 18; QUEUE plan item 1.5, "Part B
  * also" (5) to (7); map format v63): automatic posts where walls meet (outside corners, Ts, Xs and free ends) in the
  * building's post look, capped wall tops (half walls, railings, parapets) meeting cleanly at corners and Ts, the Post
@@ -6520,10 +6714,11 @@ async function editorMapTestChecks(browser) {
   await page.waitForFunction(() => window.__editor, null, { timeout: T(60000) });
   await page.setInputFiles('#ed-import-file', fileURLToPath(new URL('../maps/skyward.json', import.meta.url)));
   await page.waitForFunction(() => window.__editor.doc.metadata.id === 'skyward', null, { timeout: T(30000) });
-  // Bot test is on the Test tab's tool bar (MapMaker UI spec Phase 1).
-  await page.click('#ed-modes [data-ws="test"]');
-  await page.click('#ed-maptest');
-  const opened = await page.evaluate(() => ({ shown: !document.getElementById('ed-maptest-panel').hidden, modes: [...document.querySelectorAll('#ed-mt-mode option')].map((o) => o.value), pressed: document.getElementById('ed-maptest').getAttribute('aria-pressed') }));
+  // Bot test is in View (MapMaker 2a: the Test tab went), a tick while its panel is open.
+  await viewItem(page, 'ed-view-bottest');
+  await page.click('#ed-view-btn');
+  const opened = await page.evaluate(() => ({ shown: !document.getElementById('ed-maptest-panel').hidden, modes: [...document.querySelectorAll('#ed-mt-mode option')].map((o) => o.value), pressed: document.getElementById('ed-view-bottest').getAttribute('aria-checked') }));
+  await page.click('#ed-view-btn');
   check(opened.shown && opened.pressed === 'true' && opened.modes[0] === 'core.deathmatch' && opened.modes.includes('core.tdm'), `Bot test opens the Test panel with the modes the map plays, its main one first (${JSON.stringify(opened)})`);
   await page.selectOption('#ed-mt-mode', 'core.deathmatch');
   await page.fill('#ed-mt-bots', '6');
@@ -6533,18 +6728,18 @@ async function editorMapTestChecks(browser) {
   await page.click('#ed-mt-run');
   // (Wait for the first progress report, not just "0:00 … played": that line shows when the worker is ready, the bar still at 0.)
   await page.waitForFunction(() => /^\d:\d\d of 5:00 played/.test(document.getElementById('ed-mt-status').textContent) && document.getElementById('ed-mt-bar').value > 0, null, { timeout: T(60000) }).catch(() => {});
-  // (A click on the page while it runs: the grid toggle, then Cancel at once, before a slow software-drawn frame
+  // (A click on the page while it runs: View → Overlaps, then Cancel at once, before a slow software-drawn frame
   // lets the match finish.)
   const during = await page.evaluate(() => {
-    document.getElementById('ed-grid').click();
-    return { running: window.__editor.mapTest.running, grid: document.getElementById('ed-grid').classList.contains('on'), status: document.getElementById('ed-mt-status').textContent, bar: document.getElementById('ed-mt-bar').value };
+    document.getElementById('ed-overlaps').click();
+    return { running: window.__editor.mapTest.running, overlaps: window.__editor.checks.overlapsOn, status: document.getElementById('ed-mt-status').textContent, bar: document.getElementById('ed-mt-bar').value };
   });
   // (Clicked in the page: a software-drawn frame for Playwright's own click can take seconds, the match not.)
   await page.evaluate(() => document.getElementById('ed-mt-cancel').click());
   const cancelled = await page.evaluate(() => ({ running: window.__editor.mapTest.running, progress: !document.getElementById('ed-mt-progress').hidden, result: !!window.__editor.mapTest.result, run: !document.getElementById('ed-mt-run').disabled, frames: window.__editor.mapTest.frames.count }));
-  check(during.running && !during.grid && during.bar > 0, `the bot test run goes on in the background, its progress shown, while MapMaker draws and takes a click (${JSON.stringify(during)}, ${cancelled.frames} frames drawn meanwhile)`);
+  check(during.running && during.overlaps && during.bar > 0, `the bot test run goes on in the background, its progress shown, while MapMaker draws and takes a click (${JSON.stringify(during)}, ${cancelled.frames} frames drawn meanwhile)`);
   check(!cancelled.running && !cancelled.progress && !cancelled.result && cancelled.run, `Cancel ends the run at once, with no result (${JSON.stringify(cancelled)})`);
-  await viewItem(page, 'ed-grid');
+  await viewItem(page, 'ed-overlaps');
   if (process.env.E2E_SHOTS) {
     // The picture of a run going: another, cancelled after the shot.
     await page.click('#ed-mt-run');
@@ -6588,13 +6783,13 @@ async function editorMapTestChecks(browser) {
   await page.click('#ed-mt-layers input[data-layer="went"]');
   const on = await page.evaluate(() => !!window.__editor.view.scene.getMeshByName('edMapTest_went'));
   check(off && on, `a heatmap layer turns off and on (${off}, ${on})`);
-  // The plan view shows them too, from above (the Test tab's Plan button).
-  await page.click('#ed-tb-plan');
+  // The plan view shows them too, from above (the level strip's Plan button, MapMaker 2a).
+  await page.click('#ed-level-plan');
   await frames(page, 4);
   const plan = await page.evaluate(() => ({ plan: window.__editor.plan.on, went: !!window.__editor.view.scene.getMeshByName('edMapTest_went')?.isEnabled() }));
   check(plan.plan && plan.went, `the heatmaps show in the plan view (${JSON.stringify(plan)})`);
   await shot('bottest-plan');
-  await page.click('#ed-tb-plan');
+  await page.click('#ed-level-plan');
   // Spawn exposure: a label on every spawn, sightlines, warnings for the exposed ones.
   await page.click('#ed-mt-exposure');
   await page.waitForFunction(() => window.__editor.mapTest.exposure, null, { timeout: T(60000) }).catch(() => {});
@@ -10016,7 +10211,7 @@ async function canyonFlow(browser) {
   await page.waitForFunction(() => window.__editor, null, { timeout: T(30000) });
   page.once('dialog', (d) => d.accept());
   // New offers sizes of open ground (Medium by default) or the sky.
-  await page.click('#ed-new');
+  await fileItem(page, 'ed-new');
   const sizes = await page.$$eval('#ed-new-sizes button', (bs) => bs.map((b) => `${b.dataset.size}${b.classList.contains('on') ? '*' : ''}`));
   await page.click('#ed-new-create');
   await page.waitForFunction(() => window.__editor.doc.terrain, null, { timeout: T(5000) }).catch(() => {});
@@ -15266,7 +15461,7 @@ async function editorPartBChecks(browser) {
 
   // ---- New map's setup screen (owner, 2026-11-24): every choice pre-filled, players suggest a size, a boundary fitted
   // round the new map from the start (the orange outline), a layout's own settings shown and locked.
-  await page.click('#ed-new');
+  await fileItem(page, 'ed-new');
   await page.waitForSelector('#ed-new-dialog[open]', { timeout: T(5000) });
   const setupNow = () => page.evaluate(() => {
     const v = (id) => document.getElementById(id);
@@ -15292,7 +15487,7 @@ async function editorPartBChecks(browser) {
   await shot('newmap-boundary');
 
   // ---- Templates: New map → Start from → Symmetric CTF.
-  await page.click('#ed-new');
+  await fileItem(page, 'ed-new');
   await page.waitForSelector('#ed-new-templates [data-template="ctf"]', { timeout: T(5000) });
   await page.click('#ed-new-templates [data-template="ctf"]');
   await page.waitForFunction(() => document.getElementById('ed-new-mode').disabled, null, { timeout: T(15000) }).catch(() => {});
@@ -22848,7 +23043,7 @@ try {
   const open = instrumentBrowser(browser);
   // E2E_ONLY=editor,characters runs a subset; E2E_SHARD=2/8 one of CI's parallel groups (balanced by e2e/timings.json;
   // CI's plan job passes each shard's flows in E2E_ONLY itself).
-  const flows = { editor: editorFlow, editorux: editoruxFlow, editorpieces: editorpiecesFlow, editortools: editortoolsFlow, editorbuild: editorbuildFlow, editorstructure: editorstructureFlow, editorfree: editorfreeFlow, editorlevels: editorlevelsFlow, editorposts: editorpostsFlow, editorenv: editorenvFlow, offline: offlineFlow, mobile: mobileFlow, iphone: iphoneFlow, ipad: ipadFlow, vault: vaultFlow, outpost: outpostFlow, sandgate: sandgateFlow, citadel: citadelFlow, canyon: canyonFlow, scenery: sceneryFlow, setpieces: setpiecesFlow, physicsfx: physicsfxFlow, blastview: blastviewFlow, beams: beamsFlow, tracers: tracersFlow, ownholes: ownholesFlow, tracers2: tracers2Flow, tracers3: tracers3Flow, teams: teamsFlow, colourvision: colourvisionFlow, weaponsets: weaponsetsFlow, ctf: ctfFlow, forts: fortsFlow, breakthrough: breakthroughFlow, roulette: rouletteFlow, arsenal: arsenalFlow, vehicles: vehiclesFlow, traffic: trafficFlow, zombies: zombiesFlow, classes: classesFlow, coverage: coverageFlow, ...Object.fromEntries(MAP_FLOWS.map((name, part) => [name, (b) => mapsFlow(b, part)])), firstperson: firstpersonFlow, ...Object.fromEntries(CHARACTER_FLOWS.map((name, part) => [name, (b) => charactersFlow(b, part)])), online: onlineFlow, hostgame: hostgameFlow, hostcontrols: hostcontrolsFlow, party: partyFlow, lobby: lobbyFlow, community: communityFlow, handoff: handoffFlow, dedicatedhost: dedicatedhostFlow, hostpage: hostpageFlow, webgpu: webgpuFlow, visual: visualFlow, environment: environmentFlow, ...Object.fromEntries(FLASHING_FLOWS.map((name) => [name, flashingFlow(name)])), newplayer: newplayerFlow, story: storyFlow, fireteams: fireteamsFlow, slidepeek: slidepeekFlow, dodgeroll: dodgerollFlow, weaponmanager: weaponmanagerFlow, charactermanager: charactermanagerFlow, profiles: profilesFlow, padsetup: padsetupFlow, testrange: testrangeFlow, progression: progressionFlow, unlocks: unlocksFlow, pingrecap: pingrecapFlow, firstlaunch: firstlaunchFlow, practicerange: practicerangeFlow, armory: armoryFlow, crashreport: crashreportFlow, captions: captionsFlow, chat: chatFlow, chathost: chathostFlow, horde: hordeFlow , oneplay: oneplayFlow};
+  const flows = { editor: editorFlow, editorux: editoruxFlow, editorpieces: editorpiecesFlow, editortools: editortoolsFlow, editorbuild: editorbuildFlow, editorstructure: editorstructureFlow, editorfree: editorfreeFlow, editorlevels: editorlevelsFlow, editorposts: editorpostsFlow, editorshell: editorshellFlow, editorenv: editorenvFlow, offline: offlineFlow, mobile: mobileFlow, iphone: iphoneFlow, ipad: ipadFlow, vault: vaultFlow, outpost: outpostFlow, sandgate: sandgateFlow, citadel: citadelFlow, canyon: canyonFlow, scenery: sceneryFlow, setpieces: setpiecesFlow, physicsfx: physicsfxFlow, blastview: blastviewFlow, beams: beamsFlow, tracers: tracersFlow, ownholes: ownholesFlow, tracers2: tracers2Flow, tracers3: tracers3Flow, teams: teamsFlow, colourvision: colourvisionFlow, weaponsets: weaponsetsFlow, ctf: ctfFlow, forts: fortsFlow, breakthrough: breakthroughFlow, roulette: rouletteFlow, arsenal: arsenalFlow, vehicles: vehiclesFlow, traffic: trafficFlow, zombies: zombiesFlow, classes: classesFlow, coverage: coverageFlow, ...Object.fromEntries(MAP_FLOWS.map((name, part) => [name, (b) => mapsFlow(b, part)])), firstperson: firstpersonFlow, ...Object.fromEntries(CHARACTER_FLOWS.map((name, part) => [name, (b) => charactersFlow(b, part)])), online: onlineFlow, hostgame: hostgameFlow, hostcontrols: hostcontrolsFlow, party: partyFlow, lobby: lobbyFlow, community: communityFlow, handoff: handoffFlow, dedicatedhost: dedicatedhostFlow, hostpage: hostpageFlow, webgpu: webgpuFlow, visual: visualFlow, environment: environmentFlow, ...Object.fromEntries(FLASHING_FLOWS.map((name) => [name, flashingFlow(name)])), newplayer: newplayerFlow, story: storyFlow, fireteams: fireteamsFlow, slidepeek: slidepeekFlow, dodgeroll: dodgerollFlow, weaponmanager: weaponmanagerFlow, charactermanager: charactermanagerFlow, profiles: profilesFlow, padsetup: padsetupFlow, testrange: testrangeFlow, progression: progressionFlow, unlocks: unlocksFlow, pingrecap: pingrecapFlow, firstlaunch: firstlaunchFlow, practicerange: practicerangeFlow, armory: armoryFlow, crashreport: crashreportFlow, captions: captionsFlow, chat: chatFlow, chathost: chathostFlow, horde: hordeFlow , oneplay: oneplayFlow};
   // e2e/flowMap.mjs (change-based selection, shards) must know every flow, and only those.
   const known = new Set(FLOWS);
   const drift = [...Object.keys(flows).filter((f) => !known.has(f)), ...FLOWS.filter((f) => !(f in flows))];

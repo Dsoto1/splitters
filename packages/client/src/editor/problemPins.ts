@@ -7,11 +7,11 @@ const MAX_PINS = 40;
 /** A pin stands this high over its thing's foot (m), so it reads above the floor. */
 const PIN_LIFT = 1.6;
 
-/** Where a problem is on the map, as a pin shows it. */
+/** Where problems are on the map, as a pin shows them: one pin a thing, however many problems it has. */
 export interface PinPlace {
-  /** The problem's number in the Problems list (1-based). */
-  n: number;
-  issue: ValidationIssue;
+  /** The problems' numbers in the Problems list (1-based), in its order. */
+  ns: number[];
+  issues: ValidationIssue[];
   at: Vec3;
 }
 
@@ -35,7 +35,8 @@ export class ProblemPins {
     this.layer = document.createElement('div');
     this.layer.id = 'ed-problem-pins';
     this.layer.className = 'ed-problem-pins';
-    document.getElementById('editor')!.append(this.layer);
+    // First in the editor, so its panels and menus draw over the pins (a pin under the palette stays under it).
+    document.getElementById('editor')!.prepend(this.layer);
   }
 
   setOn(on: boolean): void {
@@ -45,9 +46,9 @@ export class ProblemPins {
     this.placedFor = null;
   }
 
-  /** The pins now shown, for tests: number, message, where. */
-  shown(): { n: number; message: string; x: number; y: number; z: number; visible: boolean }[] {
-    return this.places.map((p, i) => ({ n: p.n, message: p.issue.message, x: p.at.x, y: p.at.y, z: p.at.z, visible: !this.pins[i]?.hidden }));
+  /** The pins now shown, for tests: the first number, all of them, the messages, where. */
+  shown(): { n: number; ns: number[]; message: string; x: number; y: number; z: number; visible: boolean }[] {
+    return this.places.map((p, i) => ({ n: p.ns[0]!, ns: p.ns, message: p.issues.map((x) => x.message).join(' / '), x: p.at.x, y: p.at.y, z: p.at.z, visible: !this.pins[i]?.hidden }));
   }
 
   /** Where an issue's target is: a tile's cell, a thing's spot, a structure's anchor (null: map-wide or gone). */
@@ -77,11 +78,22 @@ export class ProblemPins {
     if (issues === this.placedFor && this.app.doc === this.placedDoc) return;
     this.placedFor = issues;
     this.placedDoc = this.app.doc;
+    // One pin a thing: a thing with two problems shows "2, 3", not two pins on top of each other.
     const places: PinPlace[] = [];
+    const byTarget = new Map<string, PinPlace>();
     issues.forEach((issue, i) => {
+      const same = issue.targetId ? byTarget.get(issue.targetId) : undefined;
+      if (same) {
+        same.ns.push(i + 1);
+        same.issues.push(issue);
+        return;
+      }
       if (places.length >= MAX_PINS) return;
       const at = this.placeOf(issue);
-      if (at) places.push({ n: i + 1, issue, at });
+      if (!at) return;
+      const place: PinPlace = { ns: [i + 1], issues: [issue], at };
+      places.push(place);
+      if (issue.targetId) byTarget.set(issue.targetId, place);
     });
     this.places = places;
     while (this.pins.length > places.length) this.pins.pop()!.remove();
@@ -93,16 +105,18 @@ export class ProblemPins {
         b.className = 'ed-problem-pin';
         b.addEventListener('click', () => {
           const place = this.places[this.pins.indexOf(b!)];
-          if (place) this.app.checks.focusIssue(place.issue);
+          if (place) this.app.checks.focusIssue(place.issues[0]!);
         });
         this.layer.append(b);
         this.pins.push(b);
       }
-      b.textContent = String(p.n);
-      b.dataset.n = String(p.n);
-      b.dataset.severity = p.issue.severity;
-      b.title = `${p.n}. ${p.issue.message} (click to go to it)`;
-      b.setAttribute('aria-label', `Problem ${p.n}: ${p.issue.message}`);
+      // The worst of its problems colours it (an error before a warning before a suggestion).
+      const worst = p.issues.find((x) => x.severity === 'error') ?? p.issues.find((x) => x.severity === 'warning') ?? p.issues[0]!;
+      b.textContent = p.ns.join(', ');
+      b.dataset.n = String(p.ns[0]);
+      b.dataset.severity = worst.severity;
+      b.title = `${p.issues.map((x, k) => `${p.ns[k]}. ${x.message}`).join('\n')}\n(click to go to it)`;
+      b.setAttribute('aria-label', `${p.ns.length === 1 ? 'Problem' : 'Problems'} ${p.ns.join(', ')}: ${p.issues.map((x) => x.message).join('; ')}`);
     });
   }
 

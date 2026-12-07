@@ -1134,8 +1134,8 @@ dialog.ed-keys { pointer-events: auto; width: min(1040px, 94vw); max-height: 86v
 #ed-ms-body .ed-mc-sec > summary small { color: var(--muted); font-size: 11px; padding-left: 14px; }
 /* Problems as pins (MapMaker 2a; problemPins.ts): steady numbered pins over the view, the Problems list's numbers.
    No blinking or pulsing (Reduce flashing): a still badge, its colour the problem's severity. */
-.ed-problem-pins { position: absolute; inset: 0; pointer-events: none; z-index: 2; overflow: hidden; }
-.ed-problem-pins[hidden] { display: none; }
+#editor > .ed-problem-pins { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+#editor > .ed-problem-pins[hidden] { display: none; }
 .ed-problem-pin {
   position: absolute; left: 0; top: 0; margin: -24px 0 0 -12px; min-width: 24px; height: 24px; padding: 0 5px; box-sizing: border-box;
   border-radius: 12px 12px 12px 2px; border: 2px solid rgba(0, 0, 0, 0.55); background: var(--warning); color: #111;
