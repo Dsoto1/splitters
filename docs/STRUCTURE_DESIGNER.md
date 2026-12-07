@@ -492,7 +492,7 @@ building (wall, floor, ceiling, roof, stair, opening, room); a part on open grou
 touching a building joins it with the one-wall rule; a Room is a shortcut for floor + walls + ceiling, each then
 changed on its own". Neither this spec nor the mock draws it (they predate the scope), so it is built on the Build
 tool's rules as they are: no second way of storing a building, one undo step a part, in MapMaker and the designer alike.
-"Part B also" (5) to (7), automatic posts, mitred wall caps and the Post part, are not in this part (QUEUE: next, B2b);
+"Part B also" (5) to (7), automatic posts, mitred wall caps and the Post part, are not in this part (built in B2b, section 18);
 B3 is the level view and Plan view.
 
 **Map format v62** (shared `map/schema.ts`, `migrate.ts` identity step 61 → 62): a building storey's optional bay lists
@@ -616,3 +616,63 @@ bay lines in the same grid), and the new e2e flow **`editorlevels`** (one grid r
 Level 1 cut away to outlines and Show all bringing it back; the outline, dashes and drop line on Level 1, none on the
 Ground; PgUp / PgDn gliding a storey; Plan view drawing a wall with the cut walls solid; the designer alike; pictures
 `editorlevels-b3-*` with E2E_SHOTS at device scale 2, copied to `docs/pictures/structure-designer-b3-*.jpg`).
+
+## 18. As built: part B2b (posts, capped wall tops and the Post part, `wip/structure-designer-b2b`)
+
+QUEUE plan item 1.5, "Part B also" (5) to (7): "automatic posts where walls meet (corners, T and X joins, free ends),
+their look from the building's style (square, round, stone quoins, timber, none), turned off per building or changed per
+post; mitred or capped wall tops (half walls, railings, parapets) so joins look clean; the Post part (post, pillar,
+column) in the Build palette, placeable anywhere". With it 1d's open points (c) to (e).
+
+**Map format v63** (shared `map/schema.ts`, `migrate.ts` identity step 62 → 63; old maps keep their stored parts until a
+building is next edited, and no map in `maps/` or set piece in `content/` is a building of parts):
+- `building.posts`: the look of the posts that come by themselves where walls meet (`square`, `round`, `quoin`,
+  `timber`, `pillar`), or `none`. Absent: from the building's style (timber, wood, log: timber; brick, gothic, stone,
+  ashlar, collegiate: quoins; else square).
+- `storey.posts`: per grid corner (keyed by the bay it is the south-west corner of), a look, or `none` to turn a
+  joint's post off there. On a corner where no walls meet it is a post standing alone (the Post part).
+- A block doorway's `ends`: where a whole-side style's long trim (a half wall's cap, a railing's top rail) ends, so caps
+  meet cleanly at a corner (one runs through, the other stops at its cap).
+
+**Joints and posts** (`editor/building.ts`, `storeyJoints`, `postSpec`, `buildPost`): a joint is a grid corner where a
+storey's wall runs end. A post comes by itself at a free end, a T, an X and an outside corner (an L with at most two of
+its four bays inside); not along a straight wall or at an inside corner. Its core is the walls' meeting square; each
+look grows from it (square 0.1 m, timber 0.06 m, a pillar's plinth and capital 0.2 m round a 0.08 m shaft, quoins:
+stones long along one wall then the other, the wall's own stone between). **The walls stop at the post** (no two faces
+on one plane), and a post never stands past the piece's outline (what collides stays inside the footprint): on the
+outline it is flush with the outside, standing out from the walls inside. A post over full walls under a slab stops at
+the slab; with nothing over it, it stands 0.14 m over the wall (never over the piece's top level); over half walls or
+railings, 0.14 m over their cap. A round column needs room all round: on the outline, where it has none, it is drawn
+square. Openings keep clear of posts as of a wall across. Posts are capped at 320 parts a building (a look of many
+pieces falls back to square posts, then posts stop), so a building stays within a piece's 1024 parts.
+
+**Capped wall tops:** a half wall or railing side is laid out along its own length (no full-height sliver where the
+old door-fit moved it off a corner), a full wall cut at a half wall stops at the half wall's face (no hole over the
+corner), and a yard of half walls or railings gets no roof. The flat roof's parapet wears a coping (0.1 m, 0.05 m out
+from its inner face, flush outside), the one through a corner running to the outline, the other stopping at its coping.
+
+**The Post part** (Build palette: Post, Pillar, Column; `postCommand`, `eraseCommand` with `{ kind: 'post' }`): click a
+bay corner. Where walls meet it changes that joint's post; elsewhere in a building it stands alone on the corner; on open
+ground it starts a small structure of the bay the pointer is in (no floor, open all round), joining a building it
+touches. Shift+click (or Erase near a corner with a post) takes a post out: a joint's turns off (`none`), one put by hand
+goes, and a structure with nothing else in it goes with it. Merges, a turned placement and the designer's shift carry
+posts (`mergeCommand`, `cornerToFrame`, `shiftBuilding`). **The building card's Posts row**: From its style (the
+default, naming the look), a look, or None. Headless steps: `post` (`at` [X, Y], `look`, `level`, `bay`) and `posts`
+(`id`, `look` or `style`).
+
+**1d's open points:** (c) old tiles' stairs get guides: `tileStairLinks` reads their steps as drawn (levels, stairwell
+bays, the way they climb, the top step) and the level guides and the Build tool's stairwell line take them with the
+buildings' stairs. (d) A prop over a stairwell drops onto the stair or the floor below (the level's plane is skipped
+there). (e) The Wall part on a roof with no storey there already worked after B2 (it joins the building as its storey
+above, floorless); now tested.
+
+**Decisions taken where nothing was marked** (the simplest each time): posts flush with the outline outside (no
+drawn-only blocks exist, and a neighbour's walls meet at the cell edge); a free Post part stands in the corner of the bay
+the pointer is in; the per-corner look is changed with the Post part (no row in the bay inspector); a round column on the
+outline is drawn square.
+
+**Checks:** shared `packages/shared/test/buildingPosts.test.ts` (joints, every look valid and with no shared plane,
+style looks, per-corner changes, the budget, caps and copings, the Post part, merge, turn and shift, v63, 1d's (c) and
+(e)), the B2 tests updated for walls stopping at posts, and the e2e flow **`editorposts`** (the derive's posts, caps and
+copings; the Pillar card and a click with the pointer, Shift+click and undo; the Posts row; pictures `editorposts-*`,
+copied to `docs/pictures/structure-designer-b2b-*.jpg`, before and after).

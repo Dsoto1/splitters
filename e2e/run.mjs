@@ -5010,6 +5010,251 @@ async function editorlevelsFlow(browser) {
   await context.close();
 }
 
+/**
+ * MapMaker step 1.5 part B2b, posts and wall tops (docs/STRUCTURE_DESIGNER.md section 18; QUEUE plan item 1.5, "Part B
+ * also" (5) to (7); map format v63): automatic posts where walls meet (outside corners, Ts, Xs and free ends) in the
+ * building's post look, capped wall tops (half walls, railings, parapets) meeting cleanly at corners and Ts, the Post
+ * part at any bay corner (in a building or on open ground), a building's Posts choice and a post's own card. Pictures
+ * with E2E_SHOTS (`editorposts-*`, device scale 2): corners, Ts and wall tops in 3D and in Plan view.
+ */
+async function editorpostsFlow(browser) {
+  const shots = process.env.E2E_SHOTS;
+  const context = await browser.newContext({ viewport: { width: 1400, height: 820 }, deviceScaleFactor: shots ? 2 : 1 });
+  const page = await context.newPage();
+  livePages.add(page);
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
+  const settle = () => frames(page, 3);
+  const look = async (from, to) => {
+    await page.evaluate(
+      ([f, t]) => {
+        const v = window.__editor.view;
+        v.camera.position.set(f[0], f[1], f[2]);
+        v.yaw = Math.atan2(t[0] - f[0], t[2] - f[2]);
+        v.pitch = Math.atan2(t[1] - f[1], Math.hypot(t[0] - f[0], t[2] - f[2]));
+        v.applyCamera();
+      },
+      [from, to],
+    );
+    await settle();
+  };
+  const shot = async (name) => {
+    if (!shots) return;
+    await page.mouse.move(1390, 120);
+    await page.evaluate(() => {
+      window.__editor.hoverPoint = null;
+      window.__editor.build.update();
+    });
+    await frames(page, 4);
+    const h = await page.addStyleTag({ content: '#ed-tip, #ed-level-tag { visibility: hidden !important; }' });
+    await page.screenshot({ path: `${shots}/editorposts-${name}.png` }).catch(() => {});
+    await h.evaluate((el) => el.remove());
+  };
+  await page.goto(`${CLIENT}/?mode=editor&test=1`);
+  await page.waitForFunction(() => window.__editor, null, { timeout: T(60000) });
+  page.once('dialog', (d) => d.accept());
+  await newMap(page, 96);
+  await page.evaluate(() => {
+    const ed = window.__editor;
+    if (ed.doc.classicStructure.tiles.length) ed.history.execute('Clear', { kind: 'removeTiles', tiles: ed.doc.classicStructure.tiles });
+    ed.setLevel(0, true);
+  });
+  // The Build tool driven at points on the Ground (the scene for the pictures; the pointer's own clicks come after).
+  const build = (steps) =>
+    page.evaluate((steps) => {
+      const ed = window.__editor;
+      const at = (p) => {
+        ed.hoverPoint = { x: p[0], y: ed.level * 4, z: p[1] };
+        ed.build.update();
+      };
+      const out = [];
+      for (const s of steps) {
+        ed.setTool({ kind: 'build', part: s.part, style: s.style ?? 'door', stair: 'straight', ...(s.post ? { post: s.post } : {}) });
+        const r0 = ed.history.revision;
+        at(s.from);
+        const card = ed.build.card();
+        ed.build.pointerDown(false);
+        if (s.to) {
+          at(s.to);
+          ed.build.pointerUp();
+        }
+        out.push(ed.history.revision !== r0 ? null : `${s.part} at ${s.from}: ${card?.bad ?? 'nothing'}`);
+      }
+      ed.hoverPoint = null;
+      return out.filter(Boolean);
+    }, steps);
+  // A house in an L (x 0..16, z 0..12 and x 0..8, z 12..20) with an inner wall making two Ts and a door; a yard of half
+  // walls (x 24..36, z 0..12) with a half wall inside it ending free; a terrace with railings (x 40..48, z 0..8); two
+  // walls crossing on open ground (an X, four free ends).
+  const halfEdges = [
+    [26, 0.2], [30, 0.2], [34, 0.2], [26, 11.8], [30, 11.8], [34, 11.8],
+    [24.2, 2], [24.2, 6], [24.2, 10], [35.8, 2], [35.8, 6], [35.8, 10],
+  ];
+  const railEdges = [[42, 0.2], [46, 0.2], [42, 7.8], [46, 7.8], [40.2, 2], [40.2, 6], [47.8, 2], [47.8, 6]];
+  const refused = await build([
+    { part: 'room', from: [2, 2], to: [14, 10] },
+    { part: 'room', from: [2, 14], to: [6, 18] },
+    { part: 'wall', from: [7.7, 2], to: [7.7, 10] },
+    { part: 'opening', from: [2, 0.2] },
+    { part: 'floor', from: [26, 2], to: [34, 10] },
+    ...halfEdges.map((from) => ({ part: 'opening', style: 'half', from })),
+    { part: 'wall', from: [31.7, 2], to: [31.7, 6] },
+    { part: 'opening', style: 'half', from: [31.7, 2] },
+    { part: 'opening', style: 'half', from: [31.7, 6] },
+    { part: 'floor', from: [42, 2], to: [46, 6] },
+    ...railEdges.map((from) => ({ part: 'opening', style: 'railing', from })),
+    { part: 'wall', from: [26, 24.3], to: [34, 24.3] },
+    { part: 'wall', from: [28.3, 22], to: [28.3, 30] },
+  ]);
+  check(refused.length === 0, `the scene is built (${refused.join('; ')})`);
+  await settle();
+
+  // ---- Pictures: the house's outside corner and T, the yard's half-wall corners and T, the railings, the crossing walls.
+  await look([-7, 9, -8], [5, 1.5, 4]);
+  await shot('house-corner');
+  await look([8, 22, -14], [8, 0, 8]);
+  await shot('house');
+  await look([21, 4.5, -4], [26, 0.6, 2]);
+  await shot('half-corner');
+  await look([27, 6, 5], [32, 0.6, 9]);
+  await shot('half-t');
+  await look([37, 4, -4], [42, 0.6, 1.5]);
+  await shot('railing-corner');
+  await look([22, 10, 16], [28, 1.5, 24]);
+  await shot('cross');
+  await look([24, 70, 14], [24, 0, 14.01]);
+  await shot('top');
+  await page.keyboard.press('KeyK');
+  await page.waitForFunction(() => window.__editor.plan.on, null, { timeout: T(5000) });
+  await page.evaluate(() => window.__editor.plan.centre(10, 8));
+  await settle();
+  await shot('plan-house');
+  await page.evaluate(() => window.__editor.plan.centre(34, 12));
+  await settle();
+  await shot('plan-yard');
+  await page.keyboard.press('KeyK');
+  await page.waitForFunction(() => !window.__editor.plan.on, null, { timeout: T(5000) });
+
+  // ---- What the derive made: posts at the house's joints (square, its style's), a coping on its parapet, the yard's
+  // half walls laid out on their own length with their caps, no roof over the yard or the terrace.
+  const defs = () =>
+    page.evaluate(() =>
+      (window.__editor.doc.setPieces ?? []).map((p) => {
+        const d = window.__editor.pieceDef(p.piece);
+        const role = (q) => (q.kind === 'block' && q.material && typeof q.material === 'object' ? q.material.role : null);
+        return {
+          id: p.id,
+          // (Its south-west bay's corner, m: bay B spans 4B − 4 … 4B.)
+          x: (p.x * 2 + (p.bay?.[0] ?? 0) - 1) * 4,
+          z: (p.y * 2 + (p.bay?.[1] ?? 0) - 1) * 4,
+          posts: d.parts.filter((q) => role(q) === 'trim' && q.position[1] < 4).length,
+          copings: d.parts.filter((q) => role(q) === 'trim' && q.position[1] >= 4).length,
+          roofs: d.parts.filter((q) => role(q) === 'roof').length,
+          stored: d.building.storeys.map((s) => s.posts ?? null),
+          look: d.building.posts ?? null,
+        };
+      }),
+    );
+  const all = await defs();
+  const house = all.find((d) => d.x <= 0 && d.z <= 0);
+  const yard = all.find((d) => d.x >= 20 && d.x <= 28 && d.z <= 0);
+  const terrace = all.find((d) => d.x >= 36 && d.z <= 0);
+  check(house && house.posts >= 8 && house.copings >= 6, `the house has posts at its corners and Ts, and a coping on its parapet (${JSON.stringify(house)})`);
+  check(yard && yard.posts >= 5 && yard.roofs === 0 && terrace && terrace.posts === 4 && terrace.roofs === 0, `the yard and terrace have posts over their caps and no roof (${JSON.stringify({ yard, terrace })})`);
+
+  // ---- The Post part with the pointer: the palette's Pillar card, a click near the bay corner (52, 20) on open ground.
+  const at = (x, y, z) =>
+    page.evaluate(([x, y, z]) => {
+      const v = window.__editor.view;
+      v.scene?.updateTransformMatrix?.(true);
+      return v.project({ x, y, z });
+    }, [x, y, z]);
+  const rev = () => page.evaluate(() => window.__editor.history.revision);
+  const changed = (r) => page.waitForFunction((r) => window.__editor.history.revision !== r, r, { timeout: T(5000) }).then(() => true, () => false);
+  const pointAt = async (x, z) => {
+    const q = await at(x, 0, z);
+    for (let i = 0; i < 12; i++) {
+      await page.mouse.move(q.x + (i % 2), q.y);
+      await settle();
+      const near = await page.evaluate(([x, z]) => {
+        const h = window.__editor.hoverPoint;
+        return !!h && Math.abs(h.x - x) < 1.2 && Math.abs(h.z - z) < 1.2;
+      }, [x, z]);
+      if (near) return true;
+    }
+    return false;
+  };
+  await look([52, 16, 6], [52, 0, 20]);
+  await page.$eval('[data-tool="buildpost:pillar"]', (el) => el.click());
+  const inHand = await page.evaluate(() => window.__editor.tool);
+  check(inHand.kind === 'build' && inHand.part === 'post' && inHand.post === 'pillar', `the Pillar card puts the Post part in hand (${JSON.stringify(inHand)})`);
+  const there = await pointAt(52.5, 20.5);
+  const card = await page.evaluate(() => window.__editor.build.card());
+  check(there && card && !card.bad && card.title === 'Pillar' && card.lines.some((l) => /open ground/.test(l)), `the hover card says what the click puts and where (${JSON.stringify(card)})`);
+  let r0 = await rev();
+  await page.mouse.down();
+  await page.mouse.up();
+  check(await changed(r0), 'a click puts the pillar');
+  await settle();
+  const withPost = (await defs()).find((d) => d.x === 52 && d.z === 20);
+  check(withPost && JSON.stringify(withPost.stored) === JSON.stringify([{ '0,0': 'pillar' }]) && withPost.posts === 2, `on open ground it is a small structure of its own bay with the pillar on its corner (${JSON.stringify(withPost)})`);
+  if (shots) {
+    await look([46, 4.5, 13], [52.3, 1.5, 20.3]);
+    await shot('post-part');
+    await look([52, 16, 6], [52, 0, 20]);
+  }
+  // Shift+click takes it out (the structure goes with it).
+  check(await pointAt(52.5, 20.5), 'the pointer back on the pillar');
+  r0 = await rev();
+  await page.keyboard.down('Shift');
+  await page.mouse.down();
+  await page.mouse.up();
+  await page.keyboard.up('Shift');
+  check(await changed(r0), 'Shift+click takes the post out');
+  check(!(await defs()).some((d) => d.x === 52 && d.z === 20), 'its small structure goes with it');
+  const r1 = await rev();
+  await page.keyboard.press('Control+z');
+  check((await changed(r1)) && (await defs()).some((d) => d.x === 52 && d.z === 20), 'undo brings it back');
+
+  // ---- The building card's Posts row: None takes the house's posts away; From its style brings them back.
+  await page.evaluate((sid) => {
+    window.__editor.setTool({ kind: 'select' });
+    window.__editor.setSelection({ tiles: [], entities: [], setPieces: [sid] });
+  }, house.id);
+  await page.waitForSelector('#ed-bld-posts', { timeout: T(5000) });
+  const row = await page.evaluate(() => [...document.getElementById('ed-bld-posts').options].map((o) => o.textContent));
+  check(row[0] === 'From its style (post)' && row.includes('Column') && row.includes('Quoins') && row.at(-1).startsWith('None'), `the Posts row offers its style, the looks and None (${JSON.stringify(row)})`);
+  await page.selectOption('#ed-bld-posts', 'none');
+  await settle();
+  const bare = (await defs()).find((d) => d.id === house.id);
+  check(bare.look === 'none' && bare.posts === 0, `Posts None: no posts on the house (${JSON.stringify(bare)})`);
+  await page.selectOption('#ed-bld-posts', 'quoin');
+  await settle();
+  const quoins = (await defs()).find((d) => d.id === house.id);
+  check(quoins.look === 'quoin' && quoins.posts > house.posts, `Posts Quoins: the house's corners in quoins (${JSON.stringify(quoins)})`);
+  if (shots) {
+    // (The picture with nothing selected, then the house selected again.)
+    await page.evaluate(() => {
+      window.__editor.setSelection({ tiles: [], entities: [], setPieces: [] });
+      window.__editor.setTool({ kind: 'build', part: 'wall', style: 'door', stair: 'straight' });
+    });
+    await look([-7, 9, -8], [5, 1.5, 4]);
+    await shot('house-quoins');
+    await page.evaluate((sid) => {
+      window.__editor.setTool({ kind: 'select' });
+      window.__editor.setSelection({ tiles: [], entities: [], setPieces: [sid] });
+    }, house.id);
+    await page.waitForSelector('#ed-bld-posts', { timeout: T(5000) });
+  }
+  await page.selectOption('#ed-bld-posts', 'style');
+  await settle();
+  const back = (await defs()).find((d) => d.id === house.id);
+  check(back.look === null && back.posts === house.posts, `From its style: its posts back as they were (${JSON.stringify(back)})`);
+
+  check(errors.length === 0, `no page errors (${errors.join('; ')})`);
+  await context.close();
+}
+
 async function editortoolsFlow(browser) {
   await editorPaintChecks(browser);
   await editorThemeWarningChecks(browser);
@@ -22603,7 +22848,7 @@ try {
   const open = instrumentBrowser(browser);
   // E2E_ONLY=editor,characters runs a subset; E2E_SHARD=2/8 one of CI's parallel groups (balanced by e2e/timings.json;
   // CI's plan job passes each shard's flows in E2E_ONLY itself).
-  const flows = { editor: editorFlow, editorux: editoruxFlow, editorpieces: editorpiecesFlow, editortools: editortoolsFlow, editorbuild: editorbuildFlow, editorstructure: editorstructureFlow, editorfree: editorfreeFlow, editorlevels: editorlevelsFlow, editorenv: editorenvFlow, offline: offlineFlow, mobile: mobileFlow, iphone: iphoneFlow, ipad: ipadFlow, vault: vaultFlow, outpost: outpostFlow, sandgate: sandgateFlow, citadel: citadelFlow, canyon: canyonFlow, scenery: sceneryFlow, setpieces: setpiecesFlow, physicsfx: physicsfxFlow, blastview: blastviewFlow, beams: beamsFlow, tracers: tracersFlow, ownholes: ownholesFlow, tracers2: tracers2Flow, tracers3: tracers3Flow, teams: teamsFlow, colourvision: colourvisionFlow, weaponsets: weaponsetsFlow, ctf: ctfFlow, forts: fortsFlow, breakthrough: breakthroughFlow, roulette: rouletteFlow, arsenal: arsenalFlow, vehicles: vehiclesFlow, traffic: trafficFlow, zombies: zombiesFlow, classes: classesFlow, coverage: coverageFlow, ...Object.fromEntries(MAP_FLOWS.map((name, part) => [name, (b) => mapsFlow(b, part)])), firstperson: firstpersonFlow, ...Object.fromEntries(CHARACTER_FLOWS.map((name, part) => [name, (b) => charactersFlow(b, part)])), online: onlineFlow, hostgame: hostgameFlow, hostcontrols: hostcontrolsFlow, party: partyFlow, lobby: lobbyFlow, community: communityFlow, handoff: handoffFlow, dedicatedhost: dedicatedhostFlow, hostpage: hostpageFlow, webgpu: webgpuFlow, visual: visualFlow, environment: environmentFlow, ...Object.fromEntries(FLASHING_FLOWS.map((name) => [name, flashingFlow(name)])), newplayer: newplayerFlow, story: storyFlow, fireteams: fireteamsFlow, slidepeek: slidepeekFlow, dodgeroll: dodgerollFlow, weaponmanager: weaponmanagerFlow, charactermanager: charactermanagerFlow, profiles: profilesFlow, padsetup: padsetupFlow, testrange: testrangeFlow, progression: progressionFlow, unlocks: unlocksFlow, pingrecap: pingrecapFlow, firstlaunch: firstlaunchFlow, practicerange: practicerangeFlow, armory: armoryFlow, crashreport: crashreportFlow, captions: captionsFlow, chat: chatFlow, chathost: chathostFlow, horde: hordeFlow , oneplay: oneplayFlow};
+  const flows = { editor: editorFlow, editorux: editoruxFlow, editorpieces: editorpiecesFlow, editortools: editortoolsFlow, editorbuild: editorbuildFlow, editorstructure: editorstructureFlow, editorfree: editorfreeFlow, editorlevels: editorlevelsFlow, editorposts: editorpostsFlow, editorenv: editorenvFlow, offline: offlineFlow, mobile: mobileFlow, iphone: iphoneFlow, ipad: ipadFlow, vault: vaultFlow, outpost: outpostFlow, sandgate: sandgateFlow, citadel: citadelFlow, canyon: canyonFlow, scenery: sceneryFlow, setpieces: setpiecesFlow, physicsfx: physicsfxFlow, blastview: blastviewFlow, beams: beamsFlow, tracers: tracersFlow, ownholes: ownholesFlow, tracers2: tracers2Flow, tracers3: tracers3Flow, teams: teamsFlow, colourvision: colourvisionFlow, weaponsets: weaponsetsFlow, ctf: ctfFlow, forts: fortsFlow, breakthrough: breakthroughFlow, roulette: rouletteFlow, arsenal: arsenalFlow, vehicles: vehiclesFlow, traffic: trafficFlow, zombies: zombiesFlow, classes: classesFlow, coverage: coverageFlow, ...Object.fromEntries(MAP_FLOWS.map((name, part) => [name, (b) => mapsFlow(b, part)])), firstperson: firstpersonFlow, ...Object.fromEntries(CHARACTER_FLOWS.map((name, part) => [name, (b) => charactersFlow(b, part)])), online: onlineFlow, hostgame: hostgameFlow, hostcontrols: hostcontrolsFlow, party: partyFlow, lobby: lobbyFlow, community: communityFlow, handoff: handoffFlow, dedicatedhost: dedicatedhostFlow, hostpage: hostpageFlow, webgpu: webgpuFlow, visual: visualFlow, environment: environmentFlow, ...Object.fromEntries(FLASHING_FLOWS.map((name) => [name, flashingFlow(name)])), newplayer: newplayerFlow, story: storyFlow, fireteams: fireteamsFlow, slidepeek: slidepeekFlow, dodgeroll: dodgerollFlow, weaponmanager: weaponmanagerFlow, charactermanager: charactermanagerFlow, profiles: profilesFlow, padsetup: padsetupFlow, testrange: testrangeFlow, progression: progressionFlow, unlocks: unlocksFlow, pingrecap: pingrecapFlow, firstlaunch: firstlaunchFlow, practicerange: practicerangeFlow, armory: armoryFlow, crashreport: crashreportFlow, captions: captionsFlow, chat: chatFlow, chathost: chathostFlow, horde: hordeFlow , oneplay: oneplayFlow};
   // e2e/flowMap.mjs (change-based selection, shards) must know every flow, and only those.
   const known = new Set(FLOWS);
   const drift = [...Object.keys(flows).filter((f) => !known.has(f)), ...FLOWS.filter((f) => !(f in flows))];
