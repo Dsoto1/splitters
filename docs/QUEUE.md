@@ -85,6 +85,7 @@ Everything else keeps its place below these.
 
 ## Ready to land
 (`branch · green sha · run`; the next train takes them all in this order)
+- `wip/perf-budget-flake` · 333c13b7f · 47817409728 (lane B helper, 2026-12-07: the perf (budget/mass/mapmaker) flakes root-caused, docs/FLAKES.md; debris instanced and capped at 160; perf checks wait for the warm-up)
 
 
 (Landed today and earlier: see "Done (last week)".)
