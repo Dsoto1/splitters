@@ -717,7 +717,7 @@ async function editorFlow(browser) {
   await page.click('#nav-mapmaker');
   await page.waitForFunction(() => !document.getElementById('editor').hidden, null, { timeout: T(15000) });
   d = await doc();
-  check(d.metadata.id !== id && d.classicStructure.tiles.length === 1, 're-entering MapMaker from the menu starts on the blank starter');
+  check(d.metadata.id !== id && d.classicStructure.tiles.length === 0 && d.setPieces?.length >= 1, 're-entering MapMaker from the menu starts on the blank starter (a room of parts)');
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
   // Close it, or its render loop keeps eating CPU through the later flows.
   await page.context().close();
@@ -912,11 +912,14 @@ async function editoruxFlow(browser) {
   check(leftSide.pal >= 300 && leftSide.cols === 3, `the rail and palette are wide (300 px or more), three cards a row (${JSON.stringify(leftSide)})`);
   // Palette pictures come from the prebuilt atlases, one image per content source (a Style Pack's tiles, a content
   // pack's props), loaded as their pieces are shown.
+  // (Build opens on Parts since MapMaker 2a: the Tiles tab first. The starter's own building, a map structure, is
+  // drawn at runtime in Parts' This map's structures: no atlas has a map's own.)
+  await page.click('#ed-pal-tabs [data-pane="tiles"]');
   await page.waitForFunction(() => document.querySelector('#ed-tiles .thumb.atlas .spr'), null, { timeout: T(30000) }).catch(() => {});
   const tilePics = await page.evaluate(() => ({
     bg: getComputedStyle(document.querySelector('#ed-tiles .thumb.atlas .spr') ?? document.body).backgroundImage,
     loaded: [...window.__editor.paletteAtlas.loaded],
-    rendered: window.__editor.thumbs.rendered,
+    rendered: window.__editor.thumbs.rendered - [...window.__editor.thumbs.cache.keys()].filter((k) => k.startsWith('map:')).length,
   }));
   check(/\/thumbs\/tiles-[a-z]+\.[0-9a-f]+\.webp/.test(tilePics.bg), `tile cards show pictures from a tiles atlas (${tilePics.bg.slice(0, 80)})`);
   check(!tilePics.loaded.includes('props-lowpolyassets-wild-west') && !tilePics.loaded.includes('props-quaternius-modular-scifi-megakit') && tilePics.rendered === 0, `only the shown groups' atlases load, nothing is rendered at runtime (${tilePics.loaded.join(', ')}; ${tilePics.rendered} rendered)`);
