@@ -424,7 +424,10 @@ the map's file, test and mode controls hide (only Build and Props stay).
 - Update to rev N replaces the definition; anchors don't move (a copy of a structure that grew west or south since is
   updated where it stands, so it can shift by the growth; Save on the same map moves them).
 - Double-click on a copy is still the bay inspector (part A).
-- The scratch map's spawn shows a validation warning in the designer's panel (harmless).
+- ~~The scratch map's spawn shows a validation warning in the designer's panel (harmless).~~ Fixed in fix batch 2026-12-07
+  (the experience review): in the designer the map's Validation panel and problems pill hide (the designer's own issues
+  are in its panel), the Outliner lists the structure's things without the scratch spawn (`designerOutline`), and the
+  map's Logic panel closes as the designer opens and stays shut there.
 - A basement level is named "Basement" (one basement level), not "Basement 1".
 - Back to map draws the whole map again in place of the scratch one (the view keeps no meshes of the map while
   designing): on St. Jasper's that is a map's full redraw, 0.8 s of work on the perf box. The gate (section 9, "Save … redrawn") is timed on

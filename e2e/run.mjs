@@ -4291,6 +4291,15 @@ async function editorstructureFlow(browser) {
   await page.keyboard.press('KeyL');
   await settle();
   check(await page.evaluate(() => document.getElementById('ed-logic').hidden && !window.__editor.logic.isOpen), 'the map\'s Logic panel closes as the designer opens, and L leaves it shut there');
+  // The map's Validation and problems pill are hidden (the designer's issues are in its panel); the Outliner lists the
+  // structure's things, not the scratch map's spawn (the experience review 2026-12-07).
+  const scoped = await page.evaluate(() => ({
+    validation: !!document.querySelector('#ed-right .ed-panel[data-panel="issues"]')?.checkVisibility(),
+    pill: !!document.getElementById('ed-status')?.checkVisibility(),
+    outline: window.__editor.outliner.entries.map((e) => e.id),
+    search: document.getElementById('ed-ol-search')?.placeholder,
+  }));
+  check(!scoped.validation && !scoped.pill && !scoped.outline.includes('design_spawn') && /structure/.test(scoped.search ?? ''), `the designer shows only the structure's own panels: no map Validation or problems pill, the Outliner scoped to the structure (${JSON.stringify(scoped)})`);
   await look([18, 30, -34], [0, 0, 0]);
   await shot('designer-empty');
 
@@ -4385,6 +4394,8 @@ async function editorstructureFlow(browser) {
   dz = await designing();
   const back1 = await page.evaluate(() => ({ copies: window.__editor.doc.setPieces?.length ?? 0, dialog: !!document.querySelector('#ed-design-back-dialog') }));
   check(!dz.on && !dz.cls && back1.copies === mapCopies0 && !back1.dialog, `Back to map (nothing unsaved: no question) shows the map as it was (${JSON.stringify(back1)})`);
+  const unscoped = await page.evaluate(() => ({ validation: !!document.querySelector('#ed-right .ed-panel[data-panel="issues"]')?.checkVisibility(), pill: !!document.getElementById('ed-status')?.checkVisibility(), search: document.getElementById('ed-ol-search')?.placeholder }));
+  check(unscoped.validation && unscoped.pill && /map/.test(unscoped.search ?? ''), `back on the map, its Validation, problems pill and Outliner are back (${JSON.stringify(unscoped)})`);
   await page.evaluate(() => window.__editor.showPane('setpieces'));
   const thumb = await page
     .waitForFunction(() => document.querySelector('.ed-struct-card[data-structure="local.watch_house"] img')?.getAttribute('src')?.startsWith('data:image'), null, { timeout: T(20000) })

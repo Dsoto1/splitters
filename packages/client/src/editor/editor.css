@@ -1086,6 +1086,8 @@ dialog.ed-keys { pointer-events: auto; width: min(1040px, 94vw); max-height: 86v
 #editor.designing :is(#ed-home, .ed-brand, #ed-title, #ed-dirty, #ed-top .ed-file, #ed-theme-chip, #ed-ground-chip, #ed-test, #ed-test-here, #ed-bots, #ed-skill) { display: none; }
 #editor.designing #ed-modes .tab:not([data-ws="build"]):not([data-ws="props"]) { display: none; }
 #editor.designing #ed-pal-tabs .tab[data-pane="setpieces"] { display: none; }
+/* The map's Validation and its problems pill belong to the map: the designer's own issues are in its panel (the experience review 2026-12-07). */
+#editor.designing #ed-right .ed-panel[data-panel="issues"], #editor.designing #ed-status { display: none; }
 .ed-design-title { color: #ffd27a; white-space: nowrap; }
 .ed-design-title b { color: #ffe2a3; }
 .ed-design-title small { color: var(--muted); }
