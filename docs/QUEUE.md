@@ -86,6 +86,7 @@ Everything else keeps its place below these.
 - `wip/perf-budget-flake` · 333c13b7f · 47817409728 (lane B helper, 2026-12-07: the perf (budget/mass/mapmaker) flakes root-caused, docs/FLAKES.md; debris instanced and capped at 160; perf checks wait for the warm-up)
 
 - `wip/look-flash-lights` · 3cce75f34 · [47660580057](https://github.com/Dsoto1/splitters/actions/runs/47660580057) (attempt 2: attempt 1's only red was the known `dodgeroll` flake, docs/FLAKES.md) · Look pass 1 item 4, muzzle flashes and explosions light the world; **the owner's picture OK pending** (docs/pictures/look-flash-lights-*.jpg)
+- `wip/look-glow-lights` · 664a9d302 · [47829778201](https://github.com/Dsoto1/splitters/actions/runs/47829778201) (attempt 2: attempt 1's only red was perf (mapmaker) "Save with 10 copies, redrawn on the map, 606 ms (at most 600)", the same gate that was red on check/fire-smoke, not this branch's code) · Look pass 1 item 5, glowing surfaces light what's round them; merges `wip/look-flash-lights` and `wip/perf-budget-flake`: lands after both
 
 (Landed today and earlier: see "Done (last week)".)
 
