@@ -108,15 +108,21 @@ export function partRuleOf(doc: MapDocument, entityId: string, library: SetPiece
   const pieces = piecesFor(doc, library);
   const def = p && pieces.get(p.piece);
   if (!p || !def?.building) return null;
-  const left = edgesLeftToNeighbours(doc.setPieces ?? [], pieces).get(p.id);
-  const played = withEdgesLeft(def, left);
-  const d = deriveBuilding(def.building, left);
-  const i = Number(m[2]);
-  const rule = d.rules[i];
+  // (One derive per building as placed on this map: the hover asks on every pointer move.)
+  let byId = RULES.get(doc);
+  if (!byId) RULES.set(doc, (byId = new Map()));
+  let hit = byId.get(p.id);
+  if (!hit) {
+    const left = edgesLeftToNeighbours(doc.setPieces ?? [], pieces).get(p.id);
+    const played = withEdgesLeft(def, left);
+    const d = deriveBuilding(def.building, left);
+    byId.set(p.id, (hit = { rules: d.rules, stale: d.parts.length !== played.parts.length }));
+  }
+  const rule = hit.rules[Number(m[2])];
   if (!rule) return null;
-  const stale = d.parts.length !== played.parts.length;
-  return { rule, info: ruleInfo(rule, def.building), building: def.displayName, stale };
+  return { rule, info: ruleInfo(rule, def.building), building: def.displayName, stale: hit.stale };
 }
+const RULES = new WeakMap<MapDocument, Map<string, { rules: PartRule[]; stale: boolean }>>();
 
 // ---------------------------------------------------------------- the Walkable and headroom checks
 

@@ -74,7 +74,7 @@ export function slopeSlab(a: V3, b: V3, width: number, thick: number, along: 'x'
 
 /** A pitched roof's pitch (gable and hip; a lean-to's is lower), and the most it rises over its roof slab (m). */
 export const ROOF_PITCH = { gable: (35 * Math.PI) / 180, lean_to: (25 * Math.PI) / 180 } as const;
-export const ROOF_MAX_RISE = STOREY - 0.3;
+export const ROOF_MAX_RISE = STOREY - 0.5;
 /** A course of the wedge's fill (m), the sloped skin's thickness, the barge boards. */
 const COURSE = 0.5;
 const SKIN = 0.25;

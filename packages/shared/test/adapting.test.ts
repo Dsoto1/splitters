@@ -142,9 +142,11 @@ describe('roofs from the footprint', () => {
       expect(d.rules).toHaveLength(d.parts.length);
     });
   }
-  it('rises with the span, at most a storey', () => {
+  it('rises with the span, its top under a storey however wide (inside the footprint’s levels)', () => {
     expect(roofRise('gable', { x0: 0, x1: 12, z0: 0, z1: 8 })).toBeCloseTo(4 * Math.tan((35 * Math.PI) / 180), 3);
-    expect(roofRise('gable', { x0: 0, x1: 40, z0: 0, z1: 40 })).toBeCloseTo(STOREY - 0.3, 3);
+    expect(roofRise('gable', { x0: 0, x1: 40, z0: 0, z1: 40 })).toBeCloseTo(STOREY - 0.5, 3);
+    const bays = Array.from({ length: 16 }, (_, i) => `${i % 4},${Math.floor(i / 4)}`);
+    for (const roof of ['gable', 'hip', 'lean_to', 'cone'] as const) expect(checkSetPieceDefinition(buildingDefinitionOf({ roof, storeys: [{ z: 0, bays }] })), roof).toEqual([]);
   });
   it('the Roof row changes it in one undo step; the map loads with no coplanar faces', () => {
     const doc = hall();

@@ -5455,6 +5455,362 @@ async function editorpostsFlow(browser) {
   await context.close();
 }
 
+/**
+ * MapMaker 2b, Adapting (docs/MAPMAKER_SHELL.md "Adapting"; QUEUE plan item 2b; map format v64): a building of parts
+ * adapts to its footprint. Roofs from the solid wedge (the building card's Roof), fitted stairs in their sockets (L, U,
+ * spiral from the palette), rails round a stairwell, supports under a room drawn on Level 1 over open ground (1d's (b)),
+ * the hover's "Made by" line, "Why this shape?" with its switches, the Walkable and headroom checks, Dig basement,
+ * More's adapting tools leaving for parts; and 2a's leftovers: the bay names readable from the usual distances, Plan
+ * view's pointer tag from the pointer on entering. Pictures with E2E_SHOTS (1600 × 900, `mapmaker-2b-*`; tools/dev or
+ * a hand turns them into docs/pictures' jpgs): before and after each rule, the hover, the checks, the card, the names,
+ * Plan view.
+ */
+async function editoradaptFlow(browser) {
+  const shots = process.env.E2E_SHOTS;
+  const context = await browser.newContext({ viewport: { width: 1600, height: 900 }, deviceScaleFactor: 1 });
+  const page = await context.newPage();
+  livePages.add(page);
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
+  const settle = () => frames(page, 3);
+  const look = async (from, to) => {
+    await page.evaluate(
+      ([f, t]) => {
+        const v = window.__editor.view;
+        v.camera.position.set(f[0], f[1], f[2]);
+        v.yaw = Math.atan2(t[0] - f[0], t[2] - f[2]);
+        v.pitch = Math.atan2(t[1] - f[1], Math.hypot(t[0] - f[0], t[2] - f[2]));
+        v.applyCamera();
+      },
+      [from, to],
+    );
+    await settle();
+  };
+  /** A picture; `card`: keep the hover card and the pointer tag (else hidden, the pointer parked off the scene). */
+  const shot = async (name, card = false) => {
+    if (!shots) return;
+    if (!card) {
+      await page.mouse.move(1590, 130);
+      await page.evaluate(() => {
+        window.__editor.hoverPoint = null;
+        window.__editor.build.update();
+      });
+    }
+    // (Every level drawn solid: the roofs and landings over the level being edited too.)
+    await page.evaluate(() => window.__editor.setShowAll(true, true));
+    await frames(page, 4);
+    const h = card ? null : await page.addStyleTag({ content: '#ed-tip, #ed-level-tag { visibility: hidden !important; }' });
+    await page.screenshot({ path: `${shots}/mapmaker-2b-${name}.png` }).catch(() => {});
+    await h?.evaluate((el) => el.remove());
+    await page.evaluate(() => window.__editor.setShowAll(false, true));
+  };
+  const select = (id) =>
+    page.evaluate((sid) => {
+      window.__editor.setTool({ kind: 'select' });
+      window.__editor.setSelection({ tiles: [], entities: [], setPieces: sid ? [sid] : [] });
+    }, id);
+  await page.goto(`${CLIENT}/?mode=editor&test=1`);
+  await page.waitForFunction(() => window.__editor, null, { timeout: T(60000) });
+  page.once('dialog', (d) => d.accept());
+  await newMap(page, 96);
+  await page.evaluate(() => {
+    const ed = window.__editor;
+    if (ed.doc.classicStructure.tiles.length) ed.history.execute('Clear', { kind: 'removeTiles', tiles: ed.doc.classicStructure.tiles });
+    ed.setLevel(0, true);
+  });
+  // The Build tool driven at points (m) on a level: a drag from `from` to `to`, or a click.
+  const build = (steps) =>
+    page.evaluate((steps) => {
+      const ed = window.__editor;
+      const out = [];
+      for (const s of steps) {
+        ed.setLevel(s.level ?? 0, true);
+        const at = (p) => {
+          ed.hoverPoint = { x: p[0], y: ed.level * 4, z: p[1] };
+          ed.build.update();
+        };
+        ed.setTool({ kind: 'build', part: s.part, style: s.style ?? 'door', stair: s.stair ?? 'straight' });
+        ed.build.stairDir = s.dir;
+        const r0 = ed.history.revision;
+        at(s.from);
+        const card = ed.build.card();
+        ed.build.pointerDown(false);
+        if (s.to) {
+          at(s.to);
+          ed.build.pointerUp();
+        }
+        out.push(ed.history.revision !== r0 ? null : `${s.part} at ${s.from}: ${card?.bad ?? 'nothing'}`);
+      }
+      ed.hoverPoint = null;
+      ed.build.stairDir = undefined;
+      ed.setLevel(0, true);
+      return out.filter(Boolean);
+    }, steps);
+  /** The buildings on the map: placement id, south-west corner (m), its building data, its parts' rules counted. */
+  const buildings = () =>
+    page.evaluate(() =>
+      (window.__editor.doc.setPieces ?? []).flatMap((p) => {
+        const d = window.__editor.pieceDef(p.piece);
+        if (!d?.building) return [];
+        const roles = {};
+        for (const q of d.parts) {
+          const r = q.kind === 'block' && q.material && typeof q.material === 'object' ? q.material.role : q.kind;
+          roles[r] = (roles[r] ?? 0) + 1;
+        }
+        return [{ id: p.id, x: (p.x * 2 + (p.bay?.[0] ?? 0) - 1) * 4, z: (p.y * 2 + (p.bay?.[1] ?? 0) - 1) * 4, pz: p.z, building: d.building, parts: d.parts.length, tilted: d.parts.filter((q) => q.pitch || q.roll).length, roles }];
+      }),
+    );
+
+  // ---- The house (x -40..-24, z -40..-24, a door south): Roof, ceilings and corners, the hover, the card.
+  let refused = await build([
+    { part: 'room', from: [-38, -38], to: [-26, -26] },
+    { part: 'opening', from: [-34, -39.8] },
+  ]);
+  check(refused.length === 0, `the house is built (${refused.join('; ')})`);
+  let house = (await buildings()).find((b) => b.x === -40 && b.z === -40);
+  check(house && house.building.roof === 'flat', `a new room has a flat roof (${JSON.stringify(house?.building)})`);
+  const houseView = () => look([-48, 16, -60], [-32, 3, -32]);
+  await houseView();
+  await shot('before-roof');
+  await select(house.id);
+  await page.waitForSelector('#ed-bld-roof', { timeout: T(5000) });
+  const roofs = await page.evaluate(() => [...document.getElementById('ed-bld-roof').options].map((o) => o.value));
+  check(roofs.join() === 'flat,none,gable,hip,lean_to,cone', `the Roof row offers every roof (${roofs})`);
+  await page.selectOption('#ed-bld-roof', 'gable');
+  await settle();
+  house = (await buildings()).find((b) => b.id === house.id);
+  check(house.building.roof === 'gable' && house.roles.roof > 4 && house.tilted >= 2, `Gable: a solid wedge over the house, courses and tilted skins (${JSON.stringify(house.roles)}, ${house.tilted} tilted)`);
+  await select(null);
+  await houseView();
+  await shot('after-roof');
+  // Hip, lean-to and the dome, one picture each (the house turned to each).
+  for (const k of ['hip', 'lean_to', 'cone']) {
+    await select(house.id);
+    await page.waitForSelector('#ed-bld-roof', { timeout: T(5000) });
+    await page.selectOption('#ed-bld-roof', k);
+    await select(null);
+    await houseView();
+    await shot(`after-roof-${k.replace('_', '-')}`);
+  }
+  await select(house.id);
+  await page.waitForSelector('#ed-bld-roof', { timeout: T(5000) });
+  await page.selectOption('#ed-bld-roof', 'gable');
+  await settle();
+
+  // "Why this shape?": every rule with its parts, switches for ceilings, corners, rails, supports.
+  await page.click('#ed-bld-why');
+  const why = await page.evaluate(() => ({ open: !document.getElementById('ed-bld-whypanel').hidden, rules: [...document.querySelectorAll('#ed-bld-whypanel .ed-bld-rule')].map((r) => r.dataset.rule), switches: [...document.querySelectorAll('#ed-bld-whypanel input[type=checkbox]')].map((b) => `${b.id}:${b.checked}`) }));
+  check(why.open && ['floor', 'wall', 'door', 'corner', 'ceiling', 'roof'].every((r) => why.rules.includes(r)) && why.switches.join() === 'ed-bld-rule-corners:true,ed-bld-rule-ceilings:true,ed-bld-rule-rails:true,ed-bld-rule-supports:true', `Why this shape? lists its rules with their switches (${JSON.stringify(why)})`);
+  const checksText = await page.textContent('#ed-bld-checks');
+  check(/Walkable/.test(checksText), `the card's Checks say it is walkable (${checksText})`);
+  if (shots) {
+    await look([-50, 10, -52], [-32, 2, -32]);
+    await shot('why-this-shape', true);
+  }
+  // Ceilings off, then on (one undo step each); the before/after pictures inside.
+  const inside = () => look([-38.5, 1.7, -38.5], [-28, 3.6, -28]);
+  await page.click('#ed-bld-rule-ceilings');
+  await settle();
+  house = (await buildings()).find((b) => b.id === house.id);
+  check(house.building.off?.includes('ceilings'), `Ceilings off: the house stores it (v64 off: ${JSON.stringify(house.building.off)})`);
+  await select(null);
+  await inside();
+  await shot('before-ceiling');
+  await select(house.id);
+  await page.waitForSelector('#ed-bld-rule-ceilings', { timeout: T(5000) });
+  await page.click('#ed-bld-rule-ceilings');
+  await settle();
+  house = (await buildings()).find((b) => b.id === house.id);
+  check(!house.building.off, `Ceilings on again (${JSON.stringify(house.building.off)})`);
+  await select(null);
+  await inside();
+  await shot('after-ceiling');
+  // Corners: the corner posts' switch is the Posts row's None.
+  await select(house.id);
+  await page.waitForSelector('#ed-bld-rule-corners', { timeout: T(5000) });
+  await page.click('#ed-bld-rule-corners');
+  await settle();
+  house = (await buildings()).find((b) => b.id === house.id);
+  check(house.building.posts === 'none', `Corners off: Posts None (${house.building.posts})`);
+  await select(null);
+  const cornerView = () => look([-46, 4, -46], [-40, 1.5, -40]);
+  await cornerView();
+  await shot('before-corners');
+  await page.keyboard.press('Control+z');
+  await settle();
+  house = (await buildings()).find((b) => b.id === house.id);
+  check(house.building.posts === undefined, `undo: the corners back (${house.building.posts})`);
+  await cornerView();
+  await shot('after-corners');
+
+  // The hover's "Made by": Select over the roof's slope.
+  // (On Level 1: the roof stands over the house's storey, so Select reaches it from there.)
+  await page.evaluate(() => {
+    window.__editor.setLevel(1, true);
+    window.__editor.setTool({ kind: 'select' });
+  });
+  await houseView();
+  let made = '';
+  for (const [x, y, z] of [[-32, 7.6, -32], [-30, 6.4, -34], [-34, 6, -35], [-32, 5.6, -36]]) {
+    const at = await page.evaluate(([x, y, z]) => window.__editor.view.project({ x, y, z }), [x, y, z]);
+    await page.mouse.move(at.x - 2, at.y);
+    await page.mouse.move(at.x, at.y);
+    await settle();
+    made = (await page.textContent('#ed-tip').catch(() => '')) ?? '';
+    if (/Made by Roof/.test(made)) break;
+  }
+  check(/Made by Roof: The building’s Roof: Gable/.test(made), `the hover names the rule that made the part (${made.slice(0, 200)})`);
+  await shot('hover-rule', true);
+  await page.evaluate(() => window.__editor.setLevel(0, true));
+
+  // ---- The stairs hall (x -20..32, z -40..-24, a door south): before, three straight flights; after, L, U and spiral.
+  refused = await build([
+    { part: 'room', from: [-18, -38], to: [30, -26] },
+    { part: 'opening', from: [-14, -39.8] },
+  ]);
+  check(refused.length === 0, `the hall is built (${refused.join('; ')})`);
+  const hallView = () => look([6, 13, -58], [6, 1, -31]);
+  const r0 = await page.evaluate(() => window.__editor.history.revision);
+  refused = await build([
+    { part: 'stair', stair: 'straight', dir: 'N', from: [-10, -34] },
+    { part: 'stair', stair: 'straight', dir: 'N', from: [6, -34] },
+    { part: 'stair', stair: 'straight', dir: 'N', from: [18, -34] },
+  ]);
+  check(refused.length === 0, `three straight stairs (${refused.join('; ')})`);
+  await hallView();
+  await shot('before-stairs');
+  for (let i = 0; i < 3; i++) await page.keyboard.press('Control+z');
+  await page.waitForFunction((r) => window.__editor.history.revision === r, r0, { timeout: T(5000) }).catch(() => {});
+  // The palette's cards put each kind in hand.
+  for (const k of ['l', 'u', 'spiral', 'ramp']) {
+    await page.$eval(`[data-tool="buildstair:${k}"]`, (el) => el.click());
+    const t = await page.evaluate(() => window.__editor.tool);
+    check(t.kind === 'build' && t.part === 'stair' && t.stair === k, `the ${k} card puts it in hand (${JSON.stringify(t)})`);
+  }
+  refused = await build([
+    { part: 'stair', stair: 'l', dir: 'N', from: [-10, -34] },
+    { part: 'stair', stair: 'u', dir: 'N', from: [6, -34] },
+    { part: 'stair', stair: 'spiral', dir: 'N', from: [18, -34] },
+  ]);
+  check(refused.length === 0, `an L, a U and a spiral in their sockets (${refused.join('; ')})`);
+  const hall = (await buildings()).find((b) => b.x === -20 && b.z === -40);
+  const kinds = (hall?.building.storeys.find((s) => s.z === 0)?.stairs ?? []).map((s) => s.kind).sort();
+  check(kinds.join() === 'l,spiral,u' && hall.roles.railing === undefined, `the hall's stairs (${kinds}, ${JSON.stringify(hall?.roles)})`);
+  await hallView();
+  await shot('after-stairs');
+  // From inside the hall (under its landings), at eye height.
+  await look([-3, 1.7, -38.5], [-10, 2.2, -30]);
+  await shot('after-stair-l');
+  await look([13, 1.7, -38.5], [7, 2.2, -31]);
+  await shot('after-stair-u');
+  await look([27, 2.2, -38.5], [19, 1.8, -31]);
+  await shot('after-stair-spiral');
+  await look([-4, 5.7, -26.5], [-8, 3.5, -33]);
+  await shot('after-stair-rails');
+  // A wrong kind is refused with its reason (an L whose way out is outside the hall).
+  await page.evaluate(() => {
+    const ed = window.__editor;
+    ed.setTool({ kind: 'build', part: 'stair', style: 'door', stair: 'l' });
+    ed.build.stairDir = 'N';
+    ed.hoverPoint = { x: 26, y: 0, z: -34 };
+    ed.build.update();
+  });
+  const bad = await page.evaluate(() => window.__editor.build.card());
+  check(bad?.bad && /right of its top bay/.test(bad.bad), `an L with no bay to arrive in is refused, saying why (${JSON.stringify(bad)})`);
+  await page.evaluate(() => {
+    window.__editor.build.stairDir = undefined;
+    window.__editor.hoverPoint = null;
+  });
+
+  // ---- Supports: a room drawn on Level 1 over open ground (x 40.. no: x -40..-28, z -12..-4) stands on posts.
+  refused = await build([{ part: 'room', level: 1, from: [-38, -10], to: [-30, -6] }]);
+  check(refused.length === 0, `a room on Level 1 over open ground (${refused.join('; ')})`);
+  let air = (await buildings()).find((b) => b.x === -40 && b.z === -12);
+  check(air && air.pz === 0 && air.building.storeys.map((s) => s.z).join() === '1' && air.roles.stone > 4, `it stands on the ground level, its storey on Level 1, supports under it (${JSON.stringify(air && { pz: air.pz, roles: air.roles })})`);
+  const airView = () => look([-48, 7, -26], [-34, 2.5, -8]);
+  await select(air.id);
+  await page.waitForSelector('#ed-bld-why', { timeout: T(5000) });
+  if (await page.isHidden('#ed-bld-whypanel')) await page.click('#ed-bld-why');
+  await page.click('#ed-bld-rule-supports');
+  await settle();
+  const airChecks = await page.textContent('#ed-bld-checks');
+  check(/stand in the air with Supports off/.test(airChecks), `Supports off: the check says it stands in the air (${airChecks})`);
+  if (shots) {
+    await airView();
+    await shot('checks', true);
+  }
+  await select(null);
+  await airView();
+  await shot('before-supports');
+  await page.keyboard.press('Control+z');
+  await settle();
+  air = (await buildings()).find((b) => b.id === air.id);
+  check(!air.building.off, `undo: supports back (${JSON.stringify(air.building.off)})`);
+  await airView();
+  await shot('after-supports');
+
+  // ---- More's Add supports, Add ceiling and Build up leave for parts (and say so if asked).
+  await select(house.id);
+  await page.click('#ed-tb-more');
+  const more = await page.evaluate(() => ['ed-tb-supports', 'ed-tb-ceiling', 'ed-tb-buildup'].map((id) => document.getElementById(`${id}-item`)?.hidden));
+  check(more.every((h) => h === true), `More hides Add supports, Add ceiling and Build up for a building of parts (${more})`);
+  await page.keyboard.press('Escape');
+
+  // ---- Dig basement: a storey under the house, a stair up, then the Basement level.
+  await select(house.id);
+  await page.waitForSelector('#ed-bld-dig', { timeout: T(5000) });
+  const basementView = () => look([-34, 4, -44], [-32, -3, -32]);
+  if (shots) {
+    await select(null);
+    await page.evaluate(() => window.__editor.setLevel(-1, true));
+    await basementView();
+    await shot('before-basement');
+    await page.evaluate(() => window.__editor.setLevel(0, true));
+    await select(house.id);
+    await page.waitForSelector('#ed-bld-dig', { timeout: T(5000) });
+  }
+  await page.click('#ed-bld-dig');
+  await page.waitForFunction(() => window.__editor.level === -1, null, { timeout: T(5000) }).catch(() => {});
+  house = (await buildings()).find((b) => b.id === house.id);
+  const base = house.building.storeys.find((s) => s.z === -1);
+  check(base?.bays.length === 16 && base.stairs?.length === 1 && (await page.evaluate(() => window.__editor.level)) === -1, `Dig basement: 16 bays under the house, a stair up, the Basement level in hand (${JSON.stringify(base?.stairs)})`);
+  const dug = await page.isDisabled('#ed-bld-dig');
+  check(dug, 'Dig basement is off once it has one');
+  await select(null);
+  await basementView();
+  await shot('after-basement');
+  await page.evaluate(() => window.__editor.setLevel(0, true));
+
+  // ---- 2a's leftovers. The bay names grow with the camera's distance (in steps) and stay off the build area.
+  const near = await page.evaluate(() => window.__editor.view.area?.bayNameScale ?? null);
+  await look([0, 70, -110], [0, 0, -20]);
+  await frames(page, 3);
+  const far = await page.evaluate(() => window.__editor.view.area?.bayNameScale ?? null);
+  check(far !== null && far > 1 && far >= (near ?? 1), `the bay names grow from far off (${near} → ${far})`);
+  await shot('edge-names');
+  // Plan view: the pointer tag says the bay under the pointer in the plan at once (no mouse move).
+  await page.mouse.move(800, 450);
+  await settle();
+  const before3d = await page.textContent('#ed-level-tag').catch(() => '');
+  await page.keyboard.press('KeyK');
+  await page.waitForFunction(() => window.__editor.plan.on, null, { timeout: T(5000) });
+  await settle();
+  const tag = await page.evaluate(() => ({ tag: document.getElementById('ed-level-tag')?.textContent ?? '', p: window.__editor.hoverPoint }));
+  const expected = await page.evaluate(() => {
+    const p = window.__editor.view.pickPlane(800, 450, 0);
+    return p ? window.__editor.view.bayAt?.(p.x, p.z) ?? null : null;
+  });
+  check(!!expected && tag.tag.endsWith(expected), `Plan view's pointer tag is the bay under the pointer on entering (${before3d} → ${tag.tag}, expected ${expected})`);
+  await page.evaluate(() => window.__editor.plan.centre(-8, -24));
+  await settle();
+  await shot('plan', true);
+  await page.keyboard.press('KeyK');
+  await page.waitForFunction(() => !window.__editor.plan.on, null, { timeout: T(5000) });
+
+  check(errors.length === 0, `no page errors (${errors.join('; ')})`);
+  await context.close();
+}
+
 async function editortoolsFlow(browser) {
   await editorPaintChecks(browser);
   await editorThemeWarningChecks(browser);
@@ -23049,7 +23405,7 @@ try {
   const open = instrumentBrowser(browser);
   // E2E_ONLY=editor,characters runs a subset; E2E_SHARD=2/8 one of CI's parallel groups (balanced by e2e/timings.json;
   // CI's plan job passes each shard's flows in E2E_ONLY itself).
-  const flows = { editor: editorFlow, editorux: editoruxFlow, editorpieces: editorpiecesFlow, editortools: editortoolsFlow, editorbuild: editorbuildFlow, editorstructure: editorstructureFlow, editorfree: editorfreeFlow, editorlevels: editorlevelsFlow, editorposts: editorpostsFlow, editorshell: editorshellFlow, editorenv: editorenvFlow, offline: offlineFlow, mobile: mobileFlow, iphone: iphoneFlow, ipad: ipadFlow, vault: vaultFlow, outpost: outpostFlow, sandgate: sandgateFlow, citadel: citadelFlow, canyon: canyonFlow, scenery: sceneryFlow, setpieces: setpiecesFlow, physicsfx: physicsfxFlow, blastview: blastviewFlow, beams: beamsFlow, tracers: tracersFlow, ownholes: ownholesFlow, tracers2: tracers2Flow, tracers3: tracers3Flow, teams: teamsFlow, colourvision: colourvisionFlow, weaponsets: weaponsetsFlow, ctf: ctfFlow, forts: fortsFlow, breakthrough: breakthroughFlow, roulette: rouletteFlow, arsenal: arsenalFlow, vehicles: vehiclesFlow, traffic: trafficFlow, zombies: zombiesFlow, classes: classesFlow, coverage: coverageFlow, ...Object.fromEntries(MAP_FLOWS.map((name, part) => [name, (b) => mapsFlow(b, part)])), firstperson: firstpersonFlow, ...Object.fromEntries(CHARACTER_FLOWS.map((name, part) => [name, (b) => charactersFlow(b, part)])), online: onlineFlow, hostgame: hostgameFlow, hostcontrols: hostcontrolsFlow, party: partyFlow, lobby: lobbyFlow, community: communityFlow, handoff: handoffFlow, dedicatedhost: dedicatedhostFlow, hostpage: hostpageFlow, webgpu: webgpuFlow, visual: visualFlow, environment: environmentFlow, ...Object.fromEntries(FLASHING_FLOWS.map((name) => [name, flashingFlow(name)])), newplayer: newplayerFlow, story: storyFlow, fireteams: fireteamsFlow, slidepeek: slidepeekFlow, dodgeroll: dodgerollFlow, weaponmanager: weaponmanagerFlow, charactermanager: charactermanagerFlow, profiles: profilesFlow, padsetup: padsetupFlow, testrange: testrangeFlow, progression: progressionFlow, unlocks: unlocksFlow, pingrecap: pingrecapFlow, firstlaunch: firstlaunchFlow, practicerange: practicerangeFlow, armory: armoryFlow, crashreport: crashreportFlow, captions: captionsFlow, chat: chatFlow, chathost: chathostFlow, horde: hordeFlow , oneplay: oneplayFlow};
+  const flows = { editor: editorFlow, editorux: editoruxFlow, editorpieces: editorpiecesFlow, editortools: editortoolsFlow, editorbuild: editorbuildFlow, editorstructure: editorstructureFlow, editorfree: editorfreeFlow, editorlevels: editorlevelsFlow, editorposts: editorpostsFlow, editorshell: editorshellFlow, editoradapt: editoradaptFlow, editorenv: editorenvFlow, offline: offlineFlow, mobile: mobileFlow, iphone: iphoneFlow, ipad: ipadFlow, vault: vaultFlow, outpost: outpostFlow, sandgate: sandgateFlow, citadel: citadelFlow, canyon: canyonFlow, scenery: sceneryFlow, setpieces: setpiecesFlow, physicsfx: physicsfxFlow, blastview: blastviewFlow, beams: beamsFlow, tracers: tracersFlow, ownholes: ownholesFlow, tracers2: tracers2Flow, tracers3: tracers3Flow, teams: teamsFlow, colourvision: colourvisionFlow, weaponsets: weaponsetsFlow, ctf: ctfFlow, forts: fortsFlow, breakthrough: breakthroughFlow, roulette: rouletteFlow, arsenal: arsenalFlow, vehicles: vehiclesFlow, traffic: trafficFlow, zombies: zombiesFlow, classes: classesFlow, coverage: coverageFlow, ...Object.fromEntries(MAP_FLOWS.map((name, part) => [name, (b) => mapsFlow(b, part)])), firstperson: firstpersonFlow, ...Object.fromEntries(CHARACTER_FLOWS.map((name, part) => [name, (b) => charactersFlow(b, part)])), online: onlineFlow, hostgame: hostgameFlow, hostcontrols: hostcontrolsFlow, party: partyFlow, lobby: lobbyFlow, community: communityFlow, handoff: handoffFlow, dedicatedhost: dedicatedhostFlow, hostpage: hostpageFlow, webgpu: webgpuFlow, visual: visualFlow, environment: environmentFlow, ...Object.fromEntries(FLASHING_FLOWS.map((name) => [name, flashingFlow(name)])), newplayer: newplayerFlow, story: storyFlow, fireteams: fireteamsFlow, slidepeek: slidepeekFlow, dodgeroll: dodgerollFlow, weaponmanager: weaponmanagerFlow, charactermanager: charactermanagerFlow, profiles: profilesFlow, padsetup: padsetupFlow, testrange: testrangeFlow, progression: progressionFlow, unlocks: unlocksFlow, pingrecap: pingrecapFlow, firstlaunch: firstlaunchFlow, practicerange: practicerangeFlow, armory: armoryFlow, crashreport: crashreportFlow, captions: captionsFlow, chat: chatFlow, chathost: chathostFlow, horde: hordeFlow , oneplay: oneplayFlow};
   // e2e/flowMap.mjs (change-based selection, shards) must know every flow, and only those.
   const known = new Set(FLOWS);
   const drift = [...Object.keys(flows).filter((f) => !known.has(f)), ...FLOWS.filter((f) => !(f in flows))];
