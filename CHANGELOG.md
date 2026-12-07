@@ -8,6 +8,7 @@ made only on a commit that passed CI on a check branch.
 
 ## Unreleased
 - **Heat haze:** the air over fires, fresh blasts and driving vehicles' exhausts ripples, bending what's behind it a little (Medium and High; slower and smaller with Reduce flashing).
+- **Big fights' debris costs less:** blast and break chunks are drawn together in one go and at most 160 lie about at once (the oldest go first), so a crowd's grenades no longer pile up hundreds of extra draws.
 - **Fire looks like fire, smoke moves smoothly:** burning patches, fire zones, flame traps, burning vehicles and wrecks, braziers and torches burn with Binbun's Fire VFX (licking flame tongues, a bright yellow-orange core and darker red tips), and smoke no longer stutters: puffs keep their shape, nearby fires and smoke columns don't restart as you turn, a smoke grenade's cloud grows smoothly at any frame rate, and a vehicle catching fire no longer leaves a dark disc rising over its smoke
 - **The pause menu says Resume once:** the Match tab's Resume button shows its key (Esc), the Back button and the doubled "Esc Resume" hints are gone where they did the same; elsewhere Back goes back.
 - **MapMaker: Esc closes the Logic panel.**

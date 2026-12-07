@@ -86,6 +86,22 @@ export function debrisBurst(at: Vec3, size: number, count: number, speed: number
   return out;
 }
 
+/**
+ * Which debris lying about go to keep at most `max` (the oldest first: the list is in the order they were thrown).
+ * `shared` entries (spent cases, glass shards: capped on their own) are neither counted nor taken.
+ */
+export function debrisOverCap(list: readonly { shared?: boolean }[], max: number): number[] {
+  let lying = 0;
+  for (const d of list) if (!d.shared) lying++;
+  const out: number[] = [];
+  for (let i = 0; i < list.length && lying > max; i++) {
+    if (list[i]!.shared) continue;
+    out.push(i);
+    lying--;
+  }
+  return out;
+}
+
 /** The lowest point of an environment shape. */
 function shapeBottom(sh: EnvWorldShape): number {
   if (sh.kind === 'capsule') return Math.min(sh.a[1], sh.b[1]) - sh.r;

@@ -30,6 +30,15 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { chromium } from 'playwright';
 import { measureRunnerSpeed, scaledBudget, speedScale } from './runnerSpeed.mjs';
 
+/** A full garbage collection in the page (Chrome's own, over CDP), so one doesn't land in the next timed call. */
+async function collectGarbage(page) {
+  try {
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('HeapProfiler.collectGarbage');
+    await cdp.detach();
+  } catch {}
+}
+
 const PORT = process.env.TIMES_PORT ?? '4291';
 const CLIENT = process.env.TIMES_URL ?? `http://127.0.0.1:${PORT}`;
 const MAP = process.argv[2] ?? "St. Jasper's Military Academy";
@@ -283,8 +292,18 @@ try {
       times.sort((a, b) => a - b);
       return Math.round(times[times.length >> 1] * 10) / 10;
     }, spot);
-    groundMs = await page.evaluate(() => window.__editor.structureGroundMs(30));
-    console.log(`  structures: the placing ghost moved ${ghostMs} ms a move (median of 40; target 16 ms); the ground step for 30 Fit copies ${groundMs} ms`);
+    // The ground step: a few milliseconds of pure JS (the median of 3 in the page), timed after the edits above left
+    // the page's heap full of their garbage. CI's 74.2 ms against its usual 2-11 ms on the same code (run 47690862561;
+    // the job's runner speed ×1.00, the ghost's 0.4 ms beside it) was a pause landing in two of the three samples, not
+    // the step: a collection of that garbage (as in FLAKES.md, "starting explosion") or a lost time slice. The garbage
+    // is collected first, and the median of three such medians is kept (each logged, so a repeat names itself).
+    const grounds = [];
+    for (let k = 0; k < 3; k++) {
+      await collectGarbage(page);
+      grounds.push(await page.evaluate(() => window.__editor.structureGroundMs(30)));
+    }
+    groundMs = grounds.some((g) => g === null) ? null : grounds.slice().sort((a, b) => a - b)[1];
+    console.log(`  structures: the placing ghost moved ${ghostMs} ms a move (median of 40; target 16 ms); the ground step for 30 Fit copies ${groundMs} ms (${grounds.join(', ')})`);
   }
   // (e) The Structure Designer (MapMaker step 1.5 part B1, docs/STRUCTURE_DESIGNER.md section 9): opened on the
   // structure with its 10 linked copies, a basement bay and a Level 1 room drawn in it, then Save and Back to map (every
