@@ -21890,6 +21890,22 @@ async function hostcontrolsFlow(browser) {
     return r.top >= 0 && r.bottom <= innerHeight + 1 && r.right <= innerWidth + 1;
   });
   check(fits, 'the pause menu fits the window');
+  // Resume shows once (the experience review 2026-12-07: the back button, the big button and two "Esc Resume" hints):
+  // on Match the big button carries Esc and Back steps aside; on Settings Back goes back and no Esc Resume hint shows.
+  const resumeOnce = await page.evaluate(() => {
+    const seen = (id) => !!document.getElementById(id)?.checkVisibility();
+    const said = () => [...document.querySelectorAll('#pause button, #pause .hint-btn')].filter((b) => b.checkVisibility() && /resume/i.test(b.textContent ?? '')).map((b) => b.id || b.textContent.trim());
+    const tab = (t) => document.querySelector(`#pause .pause-tabs [data-tab="${t}"]`).click();
+    tab('match');
+    const match = { said: said(), back: seen('pause-back'), hint: seen('pause-hint-back'), esc: !!document.querySelector('#resume.keyed .key-cap kbd')?.checkVisibility() };
+    tab('host');
+    const host = { said: said(), back: seen('pause-back'), hint: seen('pause-hint-back') };
+    tab('settings');
+    const settings = { said: said(), back: seen('pause-back') && document.querySelector('#pause-back .back-label').textContent, hint: seen('pause-hint-back') && document.querySelector('#pause-hint-back span').textContent };
+    tab('match');
+    return { match, host, settings };
+  });
+  check(resumeOnce.match.said.join() === 'resume' && !resumeOnce.match.back && !resumeOnce.match.hint && resumeOnce.match.esc && resumeOnce.host.said.join() === 'hc-resume' && !resumeOnce.host.back && !resumeOnce.host.hint && resumeOnce.settings.said.length === 0 && resumeOnce.settings.back === 'Back' && resumeOnce.settings.hint === 'Back', `the pause menu says Resume once: the Match tab's button (with Esc), the Host tab's foot; Settings goes Back (${JSON.stringify(resumeOnce)})`);
   await openPanel(page);
   // The Host tab is Match Setup itself (owner, 2026-11-19, "a"): its four tabs with every setting (Spawn on teammates,
   // Kill streaks…), each marked Now or At restart; the match's own cards (End match, the rotation) stay.
