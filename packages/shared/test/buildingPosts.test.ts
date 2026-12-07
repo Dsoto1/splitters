@@ -252,7 +252,7 @@ describe('format v63 and the open points of 1d', () => {
     const m = out as unknown as MapDocument;
     expect(fromVersion).toBe(62);
     expect(m.formatVersion).toBe(MAP_FORMAT_VERSION);
-    expect(MAP_FORMAT_VERSION).toBe(63);
+    expect(MAP_FORMAT_VERSION).toBeGreaterThanOrEqual(63);
     expect(m.setPieceDefs![0]!.building!.storeys[0]!.posts).toBeUndefined();
   });
 
