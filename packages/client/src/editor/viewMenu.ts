@@ -35,7 +35,9 @@ export class ViewMenu {
     const btn = $<HTMLButtonElement>('ed-view-btn');
     const menu = document.createElement('div');
     menu.id = 'ed-view-menu';
-    const grid = menuItem('ed-grid', 'Grid', { checkbox: true, title: "Grid lines on the level being edited, round where you're looking (the playable boundary and build limit always show)", onClick: () => this.setGrid(!grid.classList.contains('on')) });
+    // The bay grid is always on (MapMaker 2a; the owner's answer 3 of the experience review): the item says so.
+    const grid = menuItem('ed-grid', 'Grid: always', { checkbox: true, key: '4 m bays', title: 'The bay grid is always on, on the storey being edited: 4 m bays, every second line stronger (the 8 m tile), rows lettered from the north edge and columns numbered from the west', onClick: () => undefined });
+    grid.disabled = true;
     const full = menuItem('ed-grid-full', 'Full grid', { checkbox: true, title: 'Full grid: the grid over the whole build area, out to the build limit (off: just round where you are looking)', onClick: () => this.setGridFull(!this.app.view.area.gridFull) });
     const overlaps = menuItem('ed-overlaps', 'Overlaps', { checkbox: true, title: "Highlight places where a block's face lies in the same plane as another piece's (only one look shows there)", onClick: () => this.setOverlaps(!this.app.checks.overlapsOn) });
     const breakWalls = menuItem('ed-breakwall-marks', 'Breakable walls', { checkbox: true, title: 'Mark the walls a blast breaks (orange hatching, dashed outline): MapMaker only, never in play, Test or the map picture', onClick: () => this.setBreakWallMarks(!this.app.view.breakMarks.shown) });
@@ -47,7 +49,10 @@ export class ViewMenu {
     setChecked(plan, false);
     const walkable = menuItem('ed-walkable', 'Walkable', { checkbox: true, title: "Where players and bots can walk, from the navigation check's navmesh: the main area green, ground cut off from it (no way there from the spawns, or no way back) orange", onClick: () => this.setWalkable(!this.walkable?.on) });
     setChecked(walkable, false);
-    menu.append(grid, full, overlaps, breakWalls, plan, walkable);
+    // Bot test (MapMaker 2a: the Test workspace went; its heatmaps are a view): the panel opens over the view.
+    const botTest = menuItem('ed-view-bottest', 'Bot test', { checkbox: true, title: 'A bot match in the background: heatmaps of where bots went, got stuck and died, and how exposed each spawn is', onClick: () => this.app.mapTest.show(!this.app.mapTest.isShown) });
+    setChecked(botTest, false);
+    menu.append(grid, full, overlaps, breakWalls, plan, walkable, botTest);
     // See-through ground (MapMaker phase 0): automatic below ground and on a storey dug into a hillside; [ and ] size the circle.
     menu.append(menuHeading('See-through ground'));
     for (const [mode, label, title] of GLASS_MODES) {
@@ -78,6 +83,7 @@ export class ViewMenu {
   /** The items ticked as things stand (on opening: the plan view and layers can change from elsewhere). */
   sync(): void {
     setChecked($('ed-plan'), this.app.plan.on);
+    setChecked($('ed-view-bottest'), this.app.mapTest.isShown);
     for (const [mode] of GLASS_MODES) setChecked($(`ed-glass-${mode}`), mode === this.app.view.glassMode);
     const hours = this.app.doc.timeOfDay;
     setChecked($('ed-view-tod-sky'), hours === undefined);
@@ -88,24 +94,23 @@ export class ViewMenu {
   /** View → Grid and Full grid as they were left (viewPrefs.ts), once the view exists. */
   applyKept(): void {
     const kept = readViewPrefs();
-    if (!kept.grid) this.setGrid(false, false);
-    else if (kept.gridFull) this.setGridFull(true, false);
+    // (A Grid turned off before MapMaker 2a is on again: the grid is always shown now.)
+    if (kept.gridFull) this.setGridFull(true, false);
   }
 
+  /** The grid is always on in MapMaker (2a); off only for tools that hide it themselves (photo mode, a card shot). */
   setGrid(on: boolean, keep = true): void {
-    if (keep) keepViewPref({ grid: on, ...(on ? {} : { gridFull: false }) });
-    setChecked($('ed-grid'), on);
+    if (keep) keepViewPref({ grid: true, ...(on ? {} : { gridFull: false }) });
+    setChecked($('ed-grid'), true);
     this.app.view.setGridVisible(on);
-    // Off also leaves the full grid.
     if (!on && this.app.view.area.gridFull) this.setGridFull(false, keep);
   }
 
   /** Full grid: over the whole build area, out to the build limit (owner, 2026-11-05); turns Grid on. */
   setGridFull(on: boolean, keep = true): void {
-    if (keep) keepViewPref({ gridFull: on, ...(on ? { grid: true } : {}) });
+    if (keep) keepViewPref({ gridFull: on, grid: true });
     this.app.view.setGridFull(on);
     setChecked($('ed-grid-full'), on);
-    if (on && !$('ed-grid').classList.contains('on')) this.setGrid(true, keep);
   }
 
   /** Overlaps: highlight where two pieces' faces share a plane (the geometry.coplanar warning's places). */
@@ -161,6 +166,7 @@ export class ViewMenu {
   /** The plan view went on or off (K, the menu, the Test tab's Plan). */
   planChanged(on: boolean): void {
     setChecked($('ed-plan'), on);
+    document.getElementById('ed-level-plan')?.setAttribute('aria-pressed', String(on));
     const tb = document.getElementById('ed-tb-plan');
     tb?.classList.toggle('active', on);
     tb?.setAttribute('aria-pressed', String(on));

@@ -13,7 +13,7 @@ import { Texture } from '@babylonjs/core/Materials/Textures/texture';
 import { Effect } from '@babylonjs/core/Materials/effect';
 import { ShaderMaterial } from '@babylonjs/core/Materials/shaderMaterial';
 import { Constants } from '@babylonjs/core/Engines/constants';
-import { BUILD_LEVELS, LEVEL_GRID_FADE, buildLimitRect, playableRect, terrainHeightAt, type AreaRect, type MapDocument, type TerrainData, type Vec3 } from '@tiletrigger/shared';
+import { BAY, BUILD_LEVELS, LEVEL_GRID_FADE, bayFrame, buildLimitRect, playableRect, rowLetters, terrainHeightAt, type AreaRect, type BayFrame, type MapDocument, type TerrainData, type Vec3 } from '@tiletrigger/shared';
 
 /**
  * The grid of the level being edited in green (owner, 2026-11-16: the working level reads at a glance; the level
@@ -133,7 +133,8 @@ export class BuildAreaVisuals {
     this.level = level;
     this.limit = buildLimitRect(doc);
     const play = playableRect(doc);
-    const key = JSON.stringify([cellSize, levelHeight, level, play]);
+    const frame = bayFrame(doc);
+    const key = JSON.stringify([cellSize, levelHeight, level, play, frame]);
     if (key === this.outlineKey && ground === this.builtGround) return;
     this.outlineKey = key;
     if (ground !== this.builtGround) this.groundRev++;
@@ -144,6 +145,82 @@ export class BuildAreaVisuals {
     const y = level * levelHeight;
     this.buildLimitOutline(y);
     if (play) this.boundaryOutline(play, y);
+    this.bayLabels(frame, y);
+  }
+
+  /** The bay names drawn now (for tests): every second row's letter and column's number, outside the north and west edges. */
+  bayNames: { rows: string[]; cols: string[] } = { rows: [], cols: [] };
+
+  /**
+   * The bays' names (MapMaker 2a, shared editor/bayNames.ts): every second column's number outside the north edge and
+   * every second row's letter outside the west edge, on the level being edited, as the mock draws them. One mesh and
+   * one small texture for all of them (a big map has a hundred), steady (nothing blinks).
+   */
+  private bayLabels(f: BayFrame, y: number): void {
+    const cols: [string, number, number][] = [];
+    const rows: [string, number, number][] = [];
+    const northZ = f.north * BAY;
+    const westX = (f.west - 1) * BAY;
+    for (let c = 0; c < f.cols; c += 2) cols.push([String(c + 1), (f.west + c) * BAY - BAY / 2, northZ + BAY * 0.55]);
+    for (let r = 0; r < f.rows; r += 2) rows.push([rowLetters(r), westX - BAY * 0.55, (f.north - r) * BAY - BAY / 2]);
+    this.bayNames = { rows: rows.map((r) => r[0]), cols: cols.map((c) => c[0]) };
+    const all = [...cols, ...rows];
+    if (!all.length || all.length > 600) return;
+    const cw = 64;
+    const ch = 40;
+    const per = 16;
+    const W = cw * per;
+    const H = ch * Math.ceil(all.length / per);
+    const tex = new DynamicTexture('edBayNamesTex', { width: W, height: H }, this.scene, true);
+    const ctx = tex.getContext() as CanvasRenderingContext2D;
+    ctx.clearRect(0, 0, W, H);
+    ctx.font = `bold ${Math.round(ch * 0.72)}px sans-serif`;
+    ctx.fillStyle = GRID_ACTIVE;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    all.forEach(([t], i) => ctx.fillText(t, (i % per) * cw + cw / 2, Math.floor(i / per) * ch + ch / 2));
+    tex.update();
+    tex.hasAlpha = true;
+    const positions: number[] = [];
+    const uvs: number[] = [];
+    const indices: number[] = [];
+    const hh = BAY * 0.22;
+    const hw = hh * (cw / ch);
+    all.forEach(([, x, z], i) => {
+      const ly = this.lift(x, z, y) + 0.15;
+      const k = positions.length / 3;
+      positions.push(x - hw, ly, z - hh, x + hw, ly, z - hh, x + hw, ly, z + hh, x - hw, ly, z + hh);
+      const u0 = ((i % per) * cw) / W;
+      const u1 = u0 + cw / W;
+      const v1 = 1 - (Math.floor(i / per) * ch) / H;
+      const v0 = v1 - ch / H;
+      uvs.push(u0, v0, u1, v0, u1, v1, u0, v1);
+      indices.push(k, k + 2, k + 1, k, k + 3, k + 2);
+    });
+    const vd = new VertexData();
+    vd.positions = positions;
+    vd.uvs = uvs;
+    vd.indices = indices;
+    const mesh = new Mesh('edBayNames', this.scene);
+    vd.applyToMesh(mesh);
+    const mat = new StandardMaterial('edBayNamesMat', this.scene);
+    mat.diffuseTexture = tex;
+    mat.emissiveTexture = tex;
+    mat.useAlphaFromDiffuseTexture = true;
+    mat.disableLighting = true;
+    mat.specularColor = Color3.Black();
+    mat.backFaceCulling = false;
+    mat.alpha = 0.9;
+    mesh.material = mat;
+    mesh.isPickable = false;
+    mesh.applyFog = false;
+    mesh.parent = this.gridRoot;
+    // Disposed with the outlines (its texture and material with it).
+    mesh.onDisposeObservable.addOnce(() => {
+      mat.dispose();
+      tex.dispose();
+    });
+    this.outlines.push(mesh);
   }
 
   setGridVisible(on: boolean): void {
@@ -154,8 +231,8 @@ export class BuildAreaVisuals {
     return this.full;
   }
 
-  /** The 4 m bay lines (MapMaker's Build tool, phase 1): in the one grid, fainter, through the cells' middles. */
-  private bays = false;
+  /** The 4 m bay lines: in the one grid through the cells' middles, always (MapMaker 2a; the Build tool's alone before). */
+  private bays = true;
   setBayGrid(on: boolean): void {
     if (this.bays === on) return;
     this.bays = on;

@@ -688,6 +688,20 @@ export class FrontEnd {
     this.go(this.screen === 'characters' || this.screen === 'armory' ? this.screen : 'home');
   }
 
+  /**
+   * MapMaker's File → Play with friends… (MapMaker 2a): Match Setup on that map, set to Host online (the same panel
+   * and Start as from the menu: the map's modes, bots, rules all as there). False when the map isn't in the list.
+   */
+  playWithFriends(key: string): boolean {
+    if (!this.maps.some((m) => m.key === key)) return false;
+    this.pickMap(key);
+    this.hostOnline = true;
+    this.saveSetup();
+    this.setupScroll = 0;
+    this.go('play');
+    return true;
+  }
+
   /** Make a look yours: kept in this browser and worn on the menu. */
   private useLook(look: string): void {
     this.look = validLookId(playerLookId(look));

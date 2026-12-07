@@ -239,26 +239,20 @@
         <button id="ed-title" type="button" aria-controls="ed-map-settings" aria-expanded="false" title="Map settings: name, theme, players, modes, picture, card shot, time and weather"><span id="ed-title-name">Untitled Map</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8zM19.4 13.4l1.8 1.4-1.8 3.1-2.2-.8a7 7 0 0 1-1.9 1.1L15 21h-3.6l-.4-2.4a7 7 0 0 1-1.9-1.1l-2.2.8L5 15.2l1.8-1.4a7 7 0 0 1 0-2.2L5 10.2l1.8-3.1 2.2.8a7 7 0 0 1 1.9-1.1L11.4 3H15l.4 2.4a7 7 0 0 1 1.9 1.1l2.2-.8 1.8 3.1-1.8 1.4a7 7 0 0 1 0 2.2z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></button>
         <span id="ed-dirty" title="Unsaved changes"></span>
         <div class="group ed-file">
-          <button id="ed-new" title="New map"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6z M14 3v4h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 11v6M9 14h6" stroke="currentColor" stroke-width="2"/></svg><span class="wide">New</span></button>
-          <button id="ed-open" title="Open a saved map, an unsaved draft or a template"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h6l2 2h10v11H3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span class="wide">Open…</span></button>
-          <button id="ed-save" title="Save (Ctrl+S)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h13l3 3v13H4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8 4v5h8V4M8 20v-6h8v6" fill="none" stroke="currentColor" stroke-width="2"/></svg><span class="wide">Save</span></button>
-          <button id="ed-export" title="Export the map file"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 20h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span class="wide">Export</span></button>
-          <button id="ed-import" title="Import a map file"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M4 20h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span class="wide">Import</span></button>
+          <button id="ed-file-btn" type="button" title="File: New, Open, Save, Versions, Export, Import, Play with friends"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6z M14 3v4h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span>File</span> <span aria-hidden="true">▾</span></button>
           <input id="ed-import-file" type="file" accept=".json,application/json" hidden />
-          <button id="ed-publish" class="owner" title="Publish this map as an official map, for everyone (owner only)" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M5 14v6h14v-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="wide">Publish</span></button>
         </div>
         <div class="group">
           <button id="ed-undo" title="Ctrl+Z">↶</button>
           <button id="ed-redo" title="Ctrl+Y">↷</button>
         </div>
         <div class="tabs ed-modes" id="ed-modes">
-          <button id="ed-build-btn" class="tab on" data-ws="build" title="Build: tiles, set pieces, walls and openings">Build</button>
+          <button id="ed-build-btn" class="tab on" data-ws="build" title="Build: parts, structures and tiles on the 4 m bay grid">Build</button>
           <button id="ed-props-btn" class="tab" data-ws="props" title="Props: furniture, clutter and dressing by theme; lights and liquids">Props</button>
           <button id="ed-entities-btn" class="tab" data-ws="entities" title="Gameplay: spawns, objectives and pickups, NPCs, vehicles, doors, logic objects and traps"><span class="wide">Gameplay</span><span class="narrow">Game</span></button>
           <button id="ed-logic-btn" class="tab" data-ws="logic" title="Scenario logic: objectives, variables, timers, rules (L)">Logic</button>
           <button id="ed-env-btn" class="tab" data-ws="environment" title="Environment: paint, plants and terrain; sky, backdrop and border"><span class="wide">Environment</span><span class="narrow">Env</span></button>
           <button id="ed-paths-btn" class="tab" data-ws="paths" title="Paths: roads, streets and trails, the track for NPC traffic, AI routes and drop routes">Paths</button>
-          <button id="ed-testmode-btn" class="tab" data-ws="test" title="Test: play the map, play from here, the bot test and the plan view">Test</button>
         </div>
         <div id="ed-design-bar" class="ed-design-bar" role="group" aria-label="Structure Designer">
           <button id="ed-design-back" type="button" title="Back to the map (asks first if there are unsaved changes; the map's copies change only on Save)">◀ <span class="wide">Back to map</span><span class="narrow">Map</span></button>
@@ -271,10 +265,16 @@
         <select id="ed-snap" title="Snap for spawns, items, objects and props (hold Ctrl while placing for none)"><option value="fine">Snap 25 cm</option><option value="normal" selected>Snap 50 cm</option><option value="coarse">Snap 1 m</option><option value="off">Snap off</option></select>
         <button id="ed-theme-chip" class="ed-pick ed-chip" type="button" aria-controls="ed-map-settings" title="Structure theme: change it in Map settings"><span class="wide">Structure theme</span><span class="narrow">Theme</span><b id="ed-theme-chip-name">Prototype</b></button>
         <button id="ed-ground-chip" class="ed-pick ed-chip" type="button" aria-controls="ed-map-settings" title="Ground theme: change it in Map settings"><span class="wide">Ground theme</span><span class="narrow">Ground</span><b id="ed-ground-chip-name">Meadow</b></button>
-        <select id="ed-bots" title="Bots in TEST"></select>
-        <select id="ed-skill" title="Bot skill in TEST"><option value="easy">Skill: Easy</option><option value="normal" selected>Skill: Normal</option><option value="hard">Skill: Hard</option></select>
         <button id="ed-test-here" title="Play from here: a test match with you standing below the camera, facing where it looks (Shift+F5)">▶ <span class="wide">Here</span></button>
-        <button id="ed-test" class="primary" title="Play the map now with these bots (F5)">▶ PLAY TEST</button>
+        <div class="ed-play-split">
+          <button id="ed-test" class="primary" title="Play the map now with these bots (F5)">▶ PLAY TEST</button>
+          <button id="ed-play-more" class="primary" type="button" title="Play test's bots and their skill" aria-label="Play test's bots and skill">▾</button>
+        </div>
+        <div id="ed-play-menu" class="ed-play-menu" hidden>
+          <label class="ed-dialog-field"><span>Bots</span><select id="ed-bots" title="Bots in Play test"></select></label>
+          <label class="ed-dialog-field"><span>Skill</span><select id="ed-skill" title="Bot skill in Play test"><option value="easy">Skill: Easy</option><option value="normal" selected>Skill: Normal</option><option value="hard">Skill: Hard</option></select></label>
+          <p class="ed-note" id="ed-play-line"></p>
+        </div>
       </header>
       <nav id="ed-rail" aria-label="MapMaker">
         <button id="ed-rail-map" type="button" aria-pressed="false" aria-controls="ed-map-settings" title="Map settings: name, theme, players, modes, picture, card shot, time and weather"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2z M9 3v16M15 5v16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg><span>Map</span></button>
@@ -285,8 +285,8 @@
       <aside id="ed-palette">
         <div class="ed-pal-head">
           <div class="tabs ed-pal-tabs" id="ed-pal-tabs" role="tablist" aria-label="Palette">
-            <button class="tab" data-ws="build" data-pane="parts" data-cat="structure" title="Parts: the Build tool (Shift+O): rooms, floors, walls, openings and stairs on the 4 m bay grid">Parts</button>
-            <button class="tab on" data-ws="build" data-pane="tiles" data-cat="structure" title="Structure: rooms, corridors, buildings, stairs and open ground">Tiles</button>
+            <button class="tab on" data-ws="build" data-pane="parts" data-cat="structure" title="Parts: the Build tool (Shift+O): rooms, floors, walls, openings and stairs on the 4 m bay grid">Parts</button>
+            <button class="tab" data-ws="build" data-pane="tiles" data-cat="structure" title="Structure: rooms, corridors, buildings, stairs and open ground">Tiles</button>
             <button class="tab" data-ws="build" data-pane="setpieces" data-cat="structure" title="Set pieces: structures of several cells placed as one (a carriageway, a skybridge, a casemate), and your own, saved from a selection">Set pieces</button>
             <button class="tab" data-ws="build" data-pane="advanced" data-cat="structure" title="Walls &amp; openings: build any side of a room as a wall, window, doorway or gap">Walls</button>
             <button class="tab" data-ws="props" data-pane="props" data-cat="props" title="Props by theme: home &amp; town, industrial, sci-fi, medieval, dungeons, western, ancient" hidden>Props</button>
@@ -300,7 +300,6 @@
             <button class="tab" data-ws="environment" data-pane="terrain" data-cat="terrain" title="Terrain: sculpt and paint open ground" hidden>Terrain</button>
             <button class="tab" data-ws="environment" data-pane="sky" data-cat="sky" title="Sky: sky, distant scenery, haze and the border round the map" hidden>Sky</button>
             <button class="tab" data-ws="paths" data-pane="paths" data-cat="terrain" title="Paths: roads, streets, trails and walkways, the track for NPC traffic, AI routes and drop routes" hidden>Paths</button>
-            <button class="tab" data-ws="test" data-pane="test" data-cat="gameplay" title="Test: play the map, play from here, the bot test and the plan view" hidden>Test</button>
           </div>
           <div class="ed-search-row">
             <input id="ed-search" type="search" placeholder="Search all pieces… ( / )" autocomplete="off" spellcheck="false" aria-label="Search the palette: names, themes and packs" />
@@ -321,10 +320,10 @@
           <div class="ed-results-head"></div>
           <div class="tiles"></div>
         </div>
-        <div class="ed-pane" data-pane="parts" data-cat="structure" hidden>
+        <div class="ed-pane" data-pane="parts" data-cat="structure">
           <div id="ed-parts"></div>
         </div>
-        <div class="ed-pane" data-pane="tiles" data-cat="structure">
+        <div class="ed-pane" data-pane="tiles" data-cat="structure" hidden>
           <div id="ed-tiles"></div>
         </div>
         <div class="ed-pane" data-pane="setpieces" data-cat="structure" hidden>
@@ -357,9 +356,6 @@
         </div>
         <div class="ed-pane" data-pane="paths" data-cat="terrain" hidden>
           <div id="ed-terrain-paths"></div>
-        </div>
-        <div class="ed-pane" data-pane="test" data-cat="gameplay" hidden>
-          <div id="ed-test-pane"></div>
         </div>
         <div class="ed-pane" data-pane="terrain" data-cat="terrain" hidden>
           <h3>Terrain</h3>
@@ -472,9 +468,11 @@
         <div id="ed-level-list" class="lv-list"></div>
         <button id="ed-level-down" class="lv-step" title="Down a level (Page Down)">▼ Down <kbd>PgDn</kbd></button>
         <button id="ed-reset-view" class="lv-step" title="Back to the overview of this level (Home)">⌂ Reset view <kbd>Home</kbd></button>
+        <button id="ed-level-plan" class="lv-step" type="button" aria-pressed="false" title="Plan view: this storey from straight above, its bays named (K; also View → Plan view)">▦ Plan <kbd>K</kbd></button>
       </nav>
       <footer id="ed-bottom">
         <span id="ed-level-name-bottom"></span>
+        <span id="ed-bay" title="The bay under the pointer: rows are lettered from the north edge, columns numbered from the west; 1 bay = 4 m, 2 bays = 1 tile"></span>
         <span id="ed-sel" hidden></span>
         <span id="ed-counts"></span>
         <span id="ed-target"></span>
@@ -507,6 +505,7 @@
           <label class="ed-dialog-field"><span>Mode</span><select id="ed-new-mode"></select></label>
           <div class="ed-dialog-field"><span>Also offered</span><div id="ed-new-also" class="ed-layers"></div></div>
           <div class="ed-dialog-field ed-new-players"><span>Players</span><span class="ed-new-pl"><span>Best with</span><input id="ed-new-best" type="number" min="1" max="96" step="1" aria-label="Players it plays best with"><span class="ed-new-upto"><span>up to</span><input id="ed-new-upto" type="number" min="1" max="128" step="1" placeholder="Auto" aria-label="Most players (empty: automatic)"></span></span></div>
+          <label class="ed-dialog-field"><span>Start with</span><select id="ed-new-start"></select></label>
           <label class="ed-dialog-field"><span>Boundary</span><select id="ed-new-boundary"></select></label>
           <p class="ed-note" id="ed-new-players-note"></p>
           <p class="ed-note" id="ed-new-boundary-note"></p>
@@ -537,6 +536,15 @@
         <div class="ed-dialog-actions">
           <button id="ed-look-ok" class="primary">Save to my looks</button>
           <button id="ed-look-cancel">Cancel</button>
+        </div>
+      </dialog>
+      <dialog id="ed-save-dialog" aria-labelledby="ed-save-title">
+        <h2 id="ed-save-title">Save your map</h2>
+        <p id="ed-save-msg"></p>
+        <label class="ed-dialog-field"><span>Name</span><input id="ed-save-name" maxlength="80" /></label>
+        <div class="ed-dialog-actions">
+          <button id="ed-save-ok" class="primary">Save</button>
+          <button id="ed-save-cancel">Cancel</button>
         </div>
       </dialog>
       <dialog id="ed-quit-dialog">

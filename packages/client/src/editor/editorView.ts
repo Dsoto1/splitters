@@ -1393,13 +1393,17 @@ export class EditorView {
    * The pointer over the view (hover.ts): `p` where it meets the level being edited (null: off the view or not on it),
    * at client (x, y). The grid and the level's tint fade out from there; the level's name goes by the pointer.
    */
+  /** The bay's name under a point (MapMaker 2a), set by the app: the level's tag says "Ground · C4". */
+  bayAt: ((x: number, z: number) => string | null) | null = null;
+
   levelPointer(p: Vec3 | null, x: number, y: number, _level: number): void {
     this.area.setPointer(p ? { x: p.x, z: p.z } : null);
-    const name = typeof document === 'undefined' ? '' : (document.getElementById('ed-level')?.textContent ?? '');
-    this.levelMarks.showTag(p || (x || y) ? { x, y } : null, name);
+    const level = typeof document === 'undefined' ? '' : (document.getElementById('ed-level')?.textContent ?? '');
+    const bay = p && this.bayAt ? this.bayAt(p.x, p.z) : null;
+    this.levelMarks.showTag(p || (x || y) ? { x, y } : null, bay ? `${level} · ${bay}` : level);
   }
 
-  /** The 4 m bay grid over the level's (the Build tool in hand). */
+  /** The 4 m bay grid over the level's: always on since MapMaker 2a (kept for photo tools that hide it). */
   setBayGrid(on: boolean): void {
     this.area.setBayGrid(on);
   }

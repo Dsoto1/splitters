@@ -1,8 +1,9 @@
 import { Camera } from '@babylonjs/core/Cameras/camera';
 import { Plane } from '@babylonjs/core/Maths/math.plane';
 import type { Material } from '@babylonjs/core/Materials/material';
-import { levelName, planArea, planFileName, planFitAspect, planFrame, planMarkers, planMove, planPan, planScale, planTiles, planToScreen, planZoom, screenToPlan, terrainHeightAt, worldBoxBounds, type MapDocument, type WorldBox, type PlanFrame, type PlanMarker, type TerrainData } from '@tiletrigger/shared';
+import { BAY, bayFrame, rowLetters, levelName, planArea, planFileName, planFitAspect, planFrame, planMarkers, planMove, planPan, planScale, planTiles, planToScreen, planZoom, screenToPlan, terrainHeightAt, worldBoxBounds, type MapDocument, type WorldBox, type PlanFrame, type PlanMarker, type TerrainData } from '@tiletrigger/shared';
 import { itemColor } from '../game/pickupVisuals.ts';
+import { GRID_ACTIVE } from './buildAreaVisuals.ts';
 import type { EditorView } from './editorView.ts';
 
 /**
@@ -314,6 +315,9 @@ export class PlanView {
       }
       g.restore();
     }
+    // The bays' names (MapMaker 2a): column numbers along the top, row letters down the left, held at the view's edge
+    // when the map's own edge is off it (a spreadsheet's headers); as many as fit.
+    this.bayHeaders(g, w, h, u, s, P);
     // Scale bar (a round length about a sixth of the view) and the north arrow.
     const want = (w / 6) / s;
     const len = [1, 2, 5, 10, 20, 25, 50, 100, 200, 500, 1000].find((v) => v >= want) ?? 1000;
@@ -332,7 +336,7 @@ export class PlanView {
     g.fillStyle = '#e8f0ff';
     g.font = `${11 * u}px system-ui, sans-serif`;
     g.textBaseline = 'alphabetic';
-    g.fillText(`${len} m`, x0 + len * s + 6 * u, y0);
+    g.fillText(`${len} m${len % BAY === 0 ? ` · ${len / BAY} bay${len === BAY ? '' : 's'}` : ''}`, x0 + len * s + 6 * u, y0);
     const nx = w - 26 * u;
     const ny = h - 30 * u;
     g.beginPath();
@@ -345,6 +349,39 @@ export class PlanView {
     g.textAlign = 'center';
     g.fillText('N', nx, ny - 15 * u);
     g.textAlign = 'left';
+  }
+
+  /** Column numbers and row letters of the named bays (shared editor/bayNames.ts) along the plan's top and left. */
+  private bayHeaders(g: CanvasRenderingContext2D, w: number, h: number, u: number, s: number, P: (x: number, z: number) => { x: number; y: number }): void {
+    const f = bayFrame(this.host.doc());
+    const px = BAY * s;
+    // Every bay, or every 2nd, 4th… so the names never crowd (about 22 px apart at least).
+    let step = 1;
+    while (px * step < 22 * u) step *= 2;
+    const nw = P((f.west - 1) * BAY, f.north * BAY);
+    const se = P((f.west - 1 + f.cols) * BAY, (f.north - f.rows) * BAY);
+    const top = Math.max(nw.y - 10 * u, 12 * u);
+    const left = Math.max(nw.x - 12 * u, 12 * u);
+    g.save();
+    g.font = `600 ${10 * u}px system-ui, sans-serif`;
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillStyle = GRID_ACTIVE;
+    g.strokeStyle = 'rgba(8, 12, 22, 0.85)';
+    g.lineWidth = 3 * u;
+    for (let c = 0; c < f.cols; c += step) {
+      const x = nw.x + (c + 0.5) * px;
+      if (x < 24 * u || x > w - 8 * u || se.y < 0) continue;
+      g.strokeText(String(c + 1), x, top);
+      g.fillText(String(c + 1), x, top);
+    }
+    for (let r = 0; r < f.rows; r += step) {
+      const y = nw.y + (r + 0.5) * px;
+      if (y < 24 * u || y > h - 8 * u || se.x < 0) continue;
+      g.strokeText(rowLetters(r), left, y);
+      g.fillText(rowLetters(r), left, y);
+    }
+    g.restore();
   }
 
   private pickupItem(id: string): string | undefined {

@@ -141,7 +141,7 @@ export class Inspector {
     if (this.app.designer.on) return false;
     if (!b || this.app.selCount() !== 0 || this.app.hints.selected()) return false;
     const doc = this.app.doc;
-    if (this.app.paletteWs !== b.ws || this.app.paletteWs === 'test') return false;
+    if (this.app.paletteWs !== b.ws) return false;
     if (doc === b.doc) return true;
     for (const k of new Set([...Object.keys(doc), ...Object.keys(b.doc)]) as Set<keyof MapDocument>) if (k !== 'entities' && doc[k] !== b.doc[k]) return false;
     return this.placedKey(doc) === b.placed;
