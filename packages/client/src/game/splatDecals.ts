@@ -15,6 +15,7 @@ import type { EffectsWorld } from '@tiletrigger/shared';
 import { FX_MAP } from './fxMap.generated.ts';
 import { skyReflection } from './reflections.ts';
 import { freshMaterials } from '../content/freshMaterials.ts';
+import { governor } from './frameGovernor.ts';
 import { shapeColours, shapeNormals, splatShape, type SplatForm, type SplatShape } from './splatShapes.ts';
 import { GRID_FROM, boxInto, gatherTriangles, splatBox, triangleGrid, type Box3, type Gathered, type TriangleGrid } from './splatSurfaces.ts';
 import { SplatBudget, formFor, overCap, receives, splatGone, splatState, wallSplash, type Placement, type SplatLife, type V3 } from './splatPlace.ts';
@@ -276,7 +277,7 @@ export class Splats {
   /** Spread, dry and fade them (only the ones changing write anything). Call every frame. */
   update(): void {
     const now = performance.now();
-    this.budget.frame((now - this.lastFrame) / 1000);
+    this.budget.frame((now - this.lastFrame) / 1000, governor.level);
     this.lastFrame = now;
     this.refresh();
   }

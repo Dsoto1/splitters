@@ -12,6 +12,7 @@ import { Matrix, Quaternion, Vector2, Vector3, Vector4 } from '@babylonjs/core/M
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { versioned } from '../assetUrl.ts';
 import { sampleCurve } from './muzzleFlash.ts';
+import { GOVERN_NEAR, governed, governor } from './frameGovernor.ts';
 import { perfOn } from './perfSwitches.ts';
 
 /**
@@ -2317,8 +2318,13 @@ export class GodotVfx {
    */
   play(pack: string, effect: string, at: Vector3, opts: VfxOptions = {}): boolean {
     const oneShots = this.playing.length - this.loopCount;
-    // A big fight can ask for dozens at once: past the cap the caller's plain effect stands in.
-    if (oneShots >= (opts.minor ? this.caps.minor : this.caps.playing)) return false;
+    // A big fight can ask for dozens at once: past the cap the caller's plain effect stands in. While the frame
+    // governor cuts (frameGovernor.ts), the cap is smaller for effects away from the camera (a minor one's at most 60 %
+    // less, another's 40 %); within GOVERN_NEAR of the camera the full cap stands: near combat feedback is never cut.
+    const cap = opts.minor ? this.caps.minor : this.caps.playing;
+    const eye = governor.level > 0 ? this.scene.activeCamera?.globalPosition : undefined;
+    const near = !eye || Vector3.DistanceSquared(eye, at) < GOVERN_NEAR * GOVERN_NEAR;
+    if (oneShots >= (near ? cap : Math.max(1, Math.round(governed(cap, opts.minor ? 0.6 : 0.4))))) return false;
     return !!this.begin(pack, effect, at, opts, false);
   }
 

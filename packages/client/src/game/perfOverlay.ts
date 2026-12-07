@@ -1,4 +1,5 @@
 import { poseReportLines } from './poseCheck.ts';
+import { governor } from './frameGovernor.ts';
 import { COUNT, SYS, perfProbe, type FrameSample } from './perfProbe.ts';
 import { currentFrameCap, loadGraphicsQuality, loadRenderScale } from './graphicsSettings.ts';
 import { memoryLine } from '../memoryReadout.ts';
@@ -245,7 +246,7 @@ export class PerfOverlay {
       `Browser   ${navigator.userAgent}`,
       `Machine   ${navigator.hardwareConcurrency ?? '?'} cores${nav.deviceMemory ? `, ${nav.deviceMemory} GB` : ''}; screen ${screen.width}×${screen.height} at ${devicePixelRatio}×; window ${innerWidth}×${innerHeight}`,
       `GPU       ${gpuName()}`,
-      `Renderer  ${ctx.renderer}; graphics ${loadGraphicsQuality()}, render scale ${loadRenderScale()}, frame cap ${currentFrameCap() || 'none'}`,
+      `Renderer  ${ctx.renderer}; graphics ${loadGraphicsQuality()}, render scale ${loadRenderScale()}, frame cap ${currentFrameCap() || 'none'}; governor ${governor.level.toFixed(2)} (${governor.ups} up, ${governor.downs} down)`,
       `Match     ${ctx.map}, ${ctx.mode}, ${ctx.players} players; ${ctx.match}; ping ${ctx.ping}`,
       '',
       `Frames    ${frames.length} over ${seconds.toFixed(0)} s: ${seconds ? (frames.length / seconds).toFixed(1) : 0} fps`,

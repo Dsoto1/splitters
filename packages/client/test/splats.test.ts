@@ -229,11 +229,11 @@ describe('its drawn shapes and shared look', () => {
 describe('the optional splats\' budget (fix batch 2026-12-05h: St. Jasper\'s effects time)', () => {
   const o = { perSecond: 8, burst: 3, frameMs: 1.5, reach: 30 };
   /** Optional splats built over `seconds` at `fps`, each asked for `asks` times a frame and costing `ms`. */
-  function built(fps: number, seconds: number, asks: number, ms: number, dist = 5) {
+  function built(fps: number, seconds: number, asks: number, ms: number, dist = 5, load = 0) {
     const b = new SplatBudget(o);
     let n = 0;
     for (let f = 0; f < fps * seconds; f++) {
-      b.frame(1 / fps);
+      b.frame(1 / fps, load);
       for (let i = 0; i < asks; i++) {
         if (!b.allows(dist)) continue;
         b.spent(ms, true);
@@ -264,5 +264,13 @@ describe('the optional splats\' budget (fix batch 2026-12-05h: St. Jasper\'s eff
     expect(b.allows(5)).toBe(false);
     b.frame(0.04);
     expect(b.allows(5)).toBe(true);
+  });
+
+  it('while the frame governor cuts, half as many a second and none past 20 m (big battles)', () => {
+    const cut = built(26, 10, 10, 0.5, 5, 1);
+    expect(cut).toBeLessThanOrEqual(4 * 10 + 3);
+    expect(cut).toBeGreaterThan(30);
+    expect(built(26, 10, 10, 0.5, 21, 1)).toBe(0);
+    expect(built(26, 10, 10, 0.5, 19, 1)).toBeGreaterThan(30);
   });
 });

@@ -196,6 +196,8 @@ import { LoadOrder, useLoadOrder } from '../content/loadOrder.ts';
 import { bodyDrawable, contextLossCount, contextLossLine, noteBodiesBack, noteContextLost, noteContextRestored } from './contextLosses.ts';
 import { CharacterLibrary, setCharacterLodCrowd, setInstanceWrap, setCharacterLodZoom, type CharacterInstance } from '../content/characters.ts';
 import { freshMaterials } from '../content/freshMaterials.ts';
+import { testMode } from '../testMode.ts';
+import { configureGovernor, governed, governedShadowCharacters, governedShare } from './frameGovernor.ts';
 import { CHARACTER_TEXTURE_FAR, CharacterTextures, type BodyView } from '../content/characterTextures.ts';
 import { CharacterAnimator, useShieldArm3p, type OneShot } from './characterAnimator.ts';
 import { seatDrawnYaw } from './riderPlacement.ts';
@@ -817,6 +819,8 @@ export class GameView {
     this.characters = new CharacterLibrary(this.scene, { atlas: true });
     // A body's fresh materials skip Babylon's scene-wide dirty walk (content/freshMaterials.ts; `?perfoff=freshmats`).
     setInstanceWrap(freshMaterials);
+    // The frame governor starts each match at nothing cut (frameGovernor.ts; `?govern=`, `?perfoff=govern`).
+    configureGovernor(typeof location === 'undefined' ? '' : location.search, !!testMode());
     // Characters' maps at 1024 but your own body's and the near ones' (characterTextures.ts; `?perfoff=chartex`: all at full size).
     this.charTextures = perfOn('chartex') ? new CharacterTextures(this.scene, () => {
       const cap = currentCap();
@@ -1490,7 +1494,7 @@ export class GameView {
     const moving = this.movingRagdolls();
     // Full physics for bodies near or big on screen (a scope makes far ones big), cheap for small ones in view.
     const fov = (this.scene.activeCamera as { fov?: number } | null)?.fov ?? DEFAULT_FOV;
-    const fit = fitBudget(tierFor(dist, seen, screenShare(dist, fov)), dist, moving.map((m) => ({ tier: m.body.tier, dist: m.dist })));
+    const fit = fitBudget(tierFor(dist, seen, governedShare(screenShare(dist, fov))), dist, moving.map((m) => ({ tier: m.body.tier, dist: m.dist })));
     for (const i of fit.drop) this.dropTier(moving[i]!.a);
     this.ragdollTiers[fit.tier]++;
     this.lastDeath = { slot, tier: fit.tier, dist: Math.round(dist * 10) / 10, seen };
@@ -2118,7 +2122,7 @@ export class GameView {
       this.corpses = this.corpses.filter((c) => {
         settle(c.a);
         // Crowds: bodies past the shadow reach cast none, like the living.
-        if (this.crowd && Math.hypot(c.a.root.position.x - eye.x, c.a.root.position.z - eye.z) > CROWD_SHADOW_REACH) this.atmosphere.shadowless.add(c.a.root);
+        if (this.crowd && Math.hypot(c.a.root.position.x - eye.x, c.a.root.position.z - eye.z) > governed(CROWD_SHADOW_REACH, 0.4)) this.atmosphere.shadowless.add(c.a.root);
         else this.atmosphere.shadowless.delete(c.a.root);
         if (this.bodies !== 'fade' || this.keepBodies) return true;
         const age = (now - c.born) / 1000 - CORPSE_STAY;
@@ -3307,9 +3311,13 @@ export class GameView {
         near.push((p.x - eye.x) ** 2 + (p.z - eye.z) ** 2);
       }
       near.sort(byNumber);
-      if (near.length > SHADOW_CHARACTERS) shadowCut = near[SHADOW_CHARACTERS - 1]!;
+      // (Fewer while the frame governor cuts: 6 at its full level; frameGovernor.ts.)
+      const casting = governedShadowCharacters(SHADOW_CHARACTERS);
+      if (near.length > casting) shadowCut = near[casting - 1]!;
     }
     const crowdRule = crowd && near.length > CROWD_KEEP && perfOn('animcrowd') && perfOn('animlod4');
+    // A crowd's shadows reach less far while the frame governor cuts (30 m, 18 m at its full level).
+    const crowdShadowReach = governed(CROWD_SHADOW_REACH, 0.4);
     const seen = new Set<number>();
     let deathMs = 0;
     let deathsStarted = 0;
@@ -3400,7 +3408,7 @@ export class GameView {
       // Shadows from the nearest few living characters (and anyone within SHADOW_ALWAYS); in crowds none past
       // CROWD_SHADOW_REACH, the dead and dying included (a body far off waiting for its ragdoll cast one before).
       const d2 = eye ? (p.x - eye.x) ** 2 + (p.z - eye.z) ** 2 : 0;
-      if ((crowd && d2 > CROWD_SHADOW_REACH ** 2) || (p.alive && d2 > shadowCut && d2 > SHADOW_ALWAYS ** 2)) this.atmosphere.shadowless.add(a.root);
+      if ((crowd && d2 > crowdShadowReach ** 2) || (p.alive && d2 > shadowCut && d2 > SHADOW_ALWAYS ** 2)) this.atmosphere.shadowless.add(a.root);
       else this.atmosphere.shadowless.delete(a.root);
       if (a.hiddenSelf) {
         // Back to third person: draw it again (it was kept loaded while hidden).
@@ -3530,7 +3538,8 @@ export class GameView {
           // Characters in view: by their size on screen (animLod.ts, round 4), every frame near, then 30, 20, 15, 10 and
           // 5 Hz (and at most every 2nd, 3rd, 4th, 6th, 12th frame), each smoothed between its evaluations, on each one's
           // own phase, with the fingers' pose kept from the last full close; the state machine runs with them.
-          const share = screenShare(far, fov);
+          // (While the frame governor cuts, the far ones count as smaller: a rung slower; frameGovernor.ts governedShare.)
+          const share = governedShare(screenShare(far, fov));
           const banded = perfOn('animlod4') ? animStepByShare(share) : animStep(far, perfOn('animlod2'));
           // In a crowd, all but the nearest few a rung or two slower (crowdStep).
           const step = crowdRule ? crowdStep(banded, rankIn(near, d2), share, near.length) : banded;

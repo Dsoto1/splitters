@@ -11,11 +11,14 @@
 //   CROWD_SHOTS=<dir>  pictures at the end of each run (near, mid, far and the crowd: the camera put behind characters)
 //   CROWD_CPU=1  also a CPU profile over the measured seconds: the top functions by self time (ms a second)
 //   CROWD_JSON=<file>  the results;  CROWD_DIST=dist (the build);  CHROMIUM=<path>
+//   CROWD_RAW=<prefix>  also the raw CPU profile (<prefix>-<run>.cpuprofile, for DevTools or inclusive times)
+//   CROWD_STRESS=<n>  a busier copy of the map, made here and served in place of its file (no maps/ file): its props
+//      copied <n> times over, each copy a few metres off (docs/perf/2026-12-07-big-battles.md, the stress scene)
 //
 // SwiftShader draws on the CPU here: the render times are the CPU drawing pixels, so compare counts, and the script's
 // own parts (mesh evaluation is script), not the frame rate.
 import { spawn } from 'node:child_process';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { chromium } from 'playwright';
 
@@ -31,6 +34,29 @@ const RUNS = Number(process.env.CROWD_RUNS ?? 1);
 const QUERIES = [process.env.CROWD_QUERY ?? '', ...(process.env.CROWD_QUERY_B !== undefined ? [process.env.CROWD_QUERY_B] : [])];
 const SHOTS = process.env.CROWD_SHOTS;
 const DIST = process.env.CROWD_DIST ?? 'dist';
+const STRESS = Number(process.env.CROWD_STRESS ?? 0);
+
+/**
+ * The stress scene: the map's own file with its props (and lights) copied STRESS times over, each copy moved 3-12 m
+ * on the ground plane by a fixed sequence (the same map every run). A community map as busy as this is the case the
+ * engine has to carry without anyone tuning it.
+ */
+function stressMap() {
+  const map = JSON.parse(readFileSync(new URL(`../../maps/${MAP}.json`, import.meta.url), 'utf8'));
+  let seed = 12345;
+  const rnd = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648);
+  const extra = [];
+  const props = map.entities.filter((e) => e.kind === 'prop' || e.kind === 'light');
+  for (let k = 0; k < STRESS; k++) {
+    for (const e of props) {
+      const a = rnd() * Math.PI * 2;
+      const d = 3 + rnd() * 9;
+      extra.push({ ...e, id: `${e.id}_stress${k}`, position: [e.position[0] + Math.cos(a) * d, e.position[1], e.position[2] + Math.sin(a) * d], yaw: (e.yaw ?? 0) + rnd() * 6.28 });
+    }
+  }
+  map.entities = [...map.entities, ...extra];
+  return { body: `export default ${JSON.stringify(map)};`, added: extra.length };
+}
 
 const server = spawn('pnpm', ['--filter', '@tiletrigger/client', 'exec', 'vite', 'preview', '--outDir', DIST, '--port', PORT, '--strictPort', '--host', '127.0.0.1'], { stdio: 'ignore', detached: true });
 const stop = () => {
@@ -76,7 +102,21 @@ const sample = () => {
   let skinnedActive = 0;
   for (const m of scene.getActiveMeshes().data.slice(0, scene.getActiveMeshes().length)) if (m.skeleton) skinnedActive++;
   const avatars = [...v.avatars.values()];
+  // What a fight leaves alive (big battles, docs/perf/2026-12-07-big-battles.md).
+  const fx = {
+    vfx: v.vfx?.count ?? 0,
+    effects: v.effects?.length ?? 0,
+    lasting: v.lasting?.count ?? 0,
+    splats: v.splats?.count ?? 0,
+    debris: v.debrisBodies?.length ?? 0,
+    corpses: v.corpses?.length ?? 0,
+    ragdolls: avatars.filter((a) => a.ragdoll && !a.ragdoll.frozen).length,
+    particles: scene.particleSystems?.length ?? 0,
+  };
   return {
+    materials: scene.materials.length,
+    lights: scene.lights.length,
+    ...fx,
     draws: c.draws,
     active: c.meshes,
     casters: c.casters,
@@ -105,6 +145,11 @@ async function run(browser, query, label) {
       localStorage.setItem('tiletrigger.frameCap', '0');
     } catch {}
   }, GRAPHICS);
+  if (STRESS) {
+    const { body, added } = stressMap();
+    console.log(`  stress: ${MAP} with ${added} more props and lights`);
+    await ctx.route(new RegExp(`/assets/${MAP}-[^/]+\\.js$`), (route) => route.fulfill({ status: 200, contentType: 'text/javascript', body }));
+  }
   const page = await ctx.newPage();
   page.on('pageerror', (e) => console.log(`  page error: ${e.message}`));
   await page.goto(`${CLIENT}/?offline=${MAP}&gamemode=${MODE}&bots=${BOTS}${query ? `&${query}` : ''}`);
@@ -139,6 +184,7 @@ async function run(browser, query, label) {
   let cpu = null;
   if (cdp) {
     const { profile } = await cdp.send('Profiler.stop');
+    if (process.env.CROWD_RAW) writeFileSync(`${process.env.CROWD_RAW}-${label}.cpuprofile`, JSON.stringify(profile));
     const dt = new Map();
     for (let i = 0; i < profile.samples.length; i++) dt.set(profile.samples[i], (dt.get(profile.samples[i]) ?? 0) + (profile.timeDeltas[i] ?? 0));
     const self = new Map();
@@ -177,10 +223,11 @@ async function run(browser, query, label) {
     p.use('profile', false);
     const avg = (get) => f.reduce((a, x) => a + get(x), 0) / Math.max(1, f.length);
     const sys = ['avatars', 'anim', 'skin', 'fx', 'ragdoll', 'flames', 'hud', 'shadow', 'post', 'cull', 'hands'];
-    return { frames: f.length, frameMs: avg((x) => x.dt), js: avg((x) => x.js), render: avg((x) => x.render), sys: Object.fromEntries(sys.map((k, i) => [k, avg((x) => x.sys[i] ?? 0)])) };
+    const p95 = (get) => f.map(get).sort((a, b) => a - b)[Math.floor(f.length * 0.95)] ?? 0;
+    return { frames: f.length, frameMs: avg((x) => x.dt), js: avg((x) => x.js), jsP95: p95((x) => x.js), render: avg((x) => x.render), sim: avg((x) => x.sim), msg: avg((x) => x.msg), fxP95: p95((x) => x.sys[3] ?? 0), sys: Object.fromEntries(sys.map((k, i) => [k, avg((x) => x.sys[i] ?? 0)])) };
   });
   const mean = (k) => samples.reduce((a, s) => a + s[k], 0) / Math.max(1, samples.length);
-  const keys = ['draws', 'active', 'casters', 'characters', 'sceneMeshes', 'enabledMeshes', 'skinnedActive', 'shadowList', 'avatars', 'culled', 'shadowless', 'texMB', 'charTexMB'];
+  const keys = ['materials', 'lights', 'vfx', 'effects', 'lasting', 'splats', 'debris', 'corpses', 'ragdolls', 'particles', 'draws', 'active', 'casters', 'characters', 'sceneMeshes', 'enabledMeshes', 'skinnedActive', 'shadowList', 'avatars', 'culled', 'shadowless', 'texMB', 'charTexMB'];
   const out = { label, query, samples: samples.length, split, cpu, mean: Object.fromEntries(keys.map((k) => [k, Math.round(mean(k) * 10) / 10])), last: samples[samples.length - 1] };
   if (SHOTS) {
     mkdirSync(SHOTS, { recursive: true });
@@ -236,7 +283,7 @@ for (let r = 0; r < RUNS; r++) {
     const res = await run(browser, q, label);
     results.push(res);
     const s = res.split.sys;
-    console.log(`${label} ${q || '(default)'}: frame ${res.split.frameMs.toFixed(1)} ms; cull ${s.cull.toFixed(2)}, shadow ${s.shadow.toFixed(2)}, chars ${(s.avatars + s.anim + s.skin).toFixed(2)} (avatars ${s.avatars.toFixed(2)}, anim ${s.anim.toFixed(2)}, skin ${s.skin.toFixed(2)})`);
+    console.log(`${label} ${q || '(default)'}: frame ${res.split.frameMs.toFixed(1)} ms; js ${res.split.js.toFixed(1)} (p95 ${res.split.jsP95.toFixed(1)}), render ${res.split.render.toFixed(1)}, fx ${s.fx.toFixed(2)} (p95 ${res.split.fxP95.toFixed(2)}), ragdoll ${s.ragdoll.toFixed(2)}, hud ${s.hud.toFixed(2)}, post ${s.post.toFixed(2)}; cull ${s.cull.toFixed(2)}, shadow ${s.shadow.toFixed(2)}, chars ${(s.avatars + s.anim + s.skin).toFixed(2)} (avatars ${s.avatars.toFixed(2)}, anim ${s.anim.toFixed(2)}, skin ${s.skin.toFixed(2)})`);
     console.log(`   ${Object.entries(res.mean).map(([k, v]) => `${k} ${v}`).join(', ')}; char sizes ${JSON.stringify(res.last.charSizes)}; sharp ${JSON.stringify(res.last.sharp)}`);
   }
 }

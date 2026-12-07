@@ -182,15 +182,22 @@ export class SplatBudget {
     this.tokens = o.burst;
   }
 
-  /** A new frame, `dt` seconds after the last. */
-  frame(dt: number): void {
-    this.tokens = Math.min(this.o.burst, this.tokens + Math.max(0, dt) * this.o.perSecond);
+  /**
+   * The frame governor's level (frameGovernor.ts, 0..1): at its full level half as many a second, half the frame's
+   * time, and a third less reach (20 m); the near splats a fight leaves stay.
+   */
+  private load = 0;
+
+  /** A new frame, `dt` seconds after the last; `load` the frame governor's level. */
+  frame(dt: number, load = 0): void {
+    this.load = Math.max(0, Math.min(1, load));
+    this.tokens = Math.min(this.o.burst, this.tokens + Math.max(0, dt) * this.o.perSecond * (1 - 0.5 * this.load));
     this.frameMs = 0;
   }
 
   /** Whether an optional splat `dist` metres from the camera may be built now. */
   allows(dist: number): boolean {
-    return this.tokens >= 1 && this.frameMs < this.o.frameMs && dist <= this.o.reach;
+    return this.tokens >= 1 && this.frameMs < this.o.frameMs * (1 - 0.5 * this.load) && dist <= this.o.reach * (1 - this.load / 3);
   }
 
   /** A splat was built, taking `ms` (`optional`: it spends a token). */

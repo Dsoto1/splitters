@@ -1,0 +1,188 @@
+import { ANIM_SHARE_FINE } from './animLod.ts';
+import { perfOn } from './perfSwitches.ts';
+
+/**
+ * The frame governor (docs/perf/2026-12-07-big-battles.md): big fights hold their frame rate on any map, ours or one
+ * made in MapMaker that nobody tuned, by cutting optional work the player can't see while frames run late, and giving
+ * it back once they don't.
+ *
+ * It watches the frames' intervals against the frame budget (the frame cap, at most 60 fps: 16.7 ms; 33.3 ms with a 30
+ * cap) in half-second windows. When most of a window's frames are late two windows running, the load level steps up a
+ * quarter; after a calm spell (every frame of a few seconds on time) it steps down a quarter. A step down that brings
+ * the lateness back doubles the next calm spell (up to half a minute), so a machine on the edge doesn't swing. The
+ * level the knobs read eases toward the stepped one (half a level a second), so nothing changes at once.
+ *
+ * Every knob cuts only what the player can't notice (docs/perf/2026-12-07-big-battles.md lists them): far
+ * characters animated a rung slower, fewer far characters casting shadows, fewer minor effects and far splats; near
+ * combat feedback (your hits, blasts near you, the characters near you) is never cut. No knob flashes or flickers
+ * (Reduce flashing, docs/LOOK.md): a level changes slowly, and each knob changes what starts from then on or moves a
+ * distance band a little at a time.
+ *
+ * `?govern=0.5` holds the level (tests, measuring a knob); `?perfoff=govern` keeps it at 0. Browser tests' matches
+ * (`?test=1`) hold it at 0 unless `?govern=` says otherwise: their pictures and counts stay the same on a slow machine.
+ */
+
+/** A window's frames are judged together (ms). */
+export const GOVERN_WINDOW_MS = 500;
+/** A frame is late past this share over the budget (vsync jitter and a missed refresh tell apart well before it). */
+export const LATE_OVER = 1.2;
+/** A window is slow when at least this share of its frames are late. */
+export const SLOW_SHARE = 0.4;
+/** A window is calm when at most this share of its frames are late. */
+export const CALM_SHARE = 0.05;
+/** Slow windows in a row that step the level up. */
+export const RAISE_WINDOWS = 2;
+/** A step of the level. */
+export const LEVEL_STEP = 0.25;
+/** Calm before a step down (ms); doubled after a step down that went late again, to CALM_MAX_MS. */
+export const CALM_MS = 4000;
+export const CALM_MAX_MS = 32000;
+/** A step down that stays calm this long resets the calm spell to CALM_MS. */
+const SETTLED_MS = 60000;
+/** How fast the level the knobs read follows the stepped one (levels a second). */
+export const EASE_PER_S = 0.5;
+/** Frames longer than this (a hidden tab, a pause, a load) are left out: they say nothing about a fight. */
+export const IGNORE_OVER_MS = 250;
+/** The fastest rate the governor asks for (fps): a 120 Hz screen without a cap is judged at 60. */
+export const TARGET_FPS = 60;
+
+/** The frame budget (ms) for a frame cap (0: none). */
+export function frameBudgetMs(cap: number): number {
+  return 1000 / Math.min(cap > 0 ? cap : TARGET_FPS, TARGET_FPS);
+}
+
+export class FrameGovernor {
+  /** The level the knobs read, 0 (nothing cut) to 1 (every knob at its most), eased. */
+  level = 0;
+  /** The stepped level `level` eases toward. */
+  target = 0;
+  /** A held level (`?govern=`), or null. */
+  held: number | null = null;
+  /** Level steps taken (up, down), for the performance overlay and recordings. */
+  ups = 0;
+  downs = 0;
+
+  private windowStart = -1;
+  private frames = 0;
+  private late = 0;
+  private slowRun = 0;
+  private calmSince = -1;
+  private calmNeed = CALM_MS;
+  /** When the last step down was taken (-1: none since the last settle). */
+  private downAt = -1;
+  private lastAt = -1;
+
+  /** A frame that started `frameMs` after the one before it, at `now` (ms); `budgetMs` the frame budget. */
+  frame(now: number, frameMs: number, budgetMs: number): void {
+    if (this.held !== null) {
+      this.level = this.target = this.held;
+      return;
+    }
+    const since = this.lastAt < 0 ? 0 : Math.min(1, (now - this.lastAt) / 1000);
+    this.lastAt = now;
+    if (this.level !== this.target) {
+      const d = EASE_PER_S * since;
+      this.level = this.level < this.target ? Math.min(this.target, this.level + d) : Math.max(this.target, this.level - d);
+    }
+    if (!(frameMs > 0) || frameMs > IGNORE_OVER_MS || !(budgetMs > 0)) return;
+    if (this.windowStart < 0) this.windowStart = now;
+    this.frames++;
+    if (frameMs > budgetMs * LATE_OVER) this.late++;
+    if (now - this.windowStart < GOVERN_WINDOW_MS) return;
+    this.judge(now, this.late / this.frames);
+    this.windowStart = now;
+    this.frames = this.late = 0;
+  }
+
+  private judge(now: number, lateShare: number): void {
+    if (lateShare >= SLOW_SHARE) {
+      this.calmSince = -1;
+      // A step down that brought the lateness back: the next calm spell is longer.
+      if (this.downAt >= 0 && now - this.downAt < SETTLED_MS) {
+        this.calmNeed = Math.min(CALM_MAX_MS, this.calmNeed * 2);
+        this.downAt = -1;
+      }
+      if (++this.slowRun >= RAISE_WINDOWS) {
+        this.slowRun = 0;
+        if (this.target < 1) {
+          this.target = Math.min(1, this.target + LEVEL_STEP);
+          this.ups++;
+        }
+      }
+      return;
+    }
+    this.slowRun = 0;
+    if (lateShare > CALM_SHARE) {
+      this.calmSince = -1;
+      return;
+    }
+    if (this.downAt >= 0 && now - this.downAt >= SETTLED_MS) {
+      this.downAt = -1;
+      this.calmNeed = CALM_MS;
+    }
+    if (this.calmSince < 0) this.calmSince = now;
+    if (this.target > 0 && now - this.calmSince >= this.calmNeed) {
+      this.target = Math.max(0, this.target - LEVEL_STEP);
+      this.downs++;
+      this.downAt = now;
+      this.calmSince = now;
+    }
+  }
+
+  /** A new match: nothing cut, nothing remembered. */
+  reset(): void {
+    const held = this.held;
+    Object.assign(this, new FrameGovernor());
+    this.held = held;
+    if (held !== null) this.level = this.target = held;
+  }
+}
+
+/** The game's one governor (session.ts feeds it a frame at a time; the knobs read `governed`). */
+export const governor = new FrameGovernor();
+
+/**
+ * Set up from the page's address: `?govern=<0..1>` holds a level; `?perfoff=govern`, or a browser test's match
+ * without `?govern=`, holds 0.
+ */
+export function configureGovernor(search: string, test: boolean): void {
+  const q = new URLSearchParams(search).get('govern');
+  const n = q === null || q === '' ? NaN : Number(q);
+  governor.held = Number.isFinite(n) ? Math.max(0, Math.min(1, n)) : !perfOn('govern') || test ? 0 : null;
+  governor.reset();
+}
+
+/** `base` with `cut` of it taken off at the governor's full level (and that share of it at a part level). */
+export function governed(base: number, cut: number, level = governor.level): number {
+  return base * (1 - cut * level);
+}
+
+/** At the full level a character counts as this share smaller on screen (animLod.ts bands: a rung or so slower). */
+export const SHARE_CUT = 0.45;
+
+/**
+ * A character's share of the view's height as the animation bands read it (animLod.ts animStepByShare): unchanged near
+ * (bigger than ANIM_SHARE_FINE, within about 8 m: full detail every frame, always), smaller further off while the
+ * governor cuts, so a far character steps a rung slower (each rate stays smoothed between evaluations).
+ */
+export function governedShare(share: number, level = governor.level): number {
+  return share >= ANIM_SHARE_FINE ? share : Math.min(ANIM_SHARE_FINE, share * (1 - SHARE_CUT * level));
+}
+
+/** The nearest characters in view that cast shadows (view.ts SHADOW_CHARACTERS): half as many at the full level, never under 4. */
+export function governedShadowCharacters(base: number, level = governor.level): number {
+  return Math.max(Math.min(base, 4), Math.round(governed(base, 0.5, level)));
+}
+
+/** Within this of the camera (m) nothing a fight throws is cut, whatever the level (your hits, blasts beside you). */
+export const GOVERN_NEAR = 15;
+
+/**
+ * The share of a hit's sparks and chips thrown at `at`, seen from `eye`: all of them within GOVERN_NEAR or with nothing
+ * cut, down to 40 % at the full level (a bit or two of a far hit is a pixel).
+ */
+export function governedBits(eye: { x: number; y: number; z: number } | undefined, at: { x: number; y: number; z: number }, level = governor.level): number {
+  if (level <= 0 || !eye) return 1;
+  const d2 = (eye.x - at.x) ** 2 + (eye.y - at.y) ** 2 + (eye.z - at.z) ** 2;
+  return d2 < GOVERN_NEAR * GOVERN_NEAR ? 1 : 1 - 0.6 * level;
+}
