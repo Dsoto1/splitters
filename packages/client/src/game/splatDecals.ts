@@ -126,6 +126,17 @@ const BIAS = { factor: -2, units: -8 };
 
 const hexColor = (hex: string): Color3 => Color3.FromHexString(hex);
 
+/** How long a receiver list is kept before it is made again from the scene (ms: what was removed goes, and any change
+ * to what never takes a splat is caught). */
+const RECEIVERS_MS = 2000;
+
+/** Could this mesh ever take a splat? No for what never does (splatPlace.ts `receives` decides for each splat). */
+function mayReceive(m: AbstractMesh): boolean {
+  if (m.skeleton || m.infiniteDistance || m.name.startsWith('foliage') || m.name.startsWith('backdrop_')) return false;
+  const md = m.metadata as Record<string, unknown> | null;
+  return !(md && (md.effect || md.splat || md.shadowProxy || md.envShadow));
+}
+
 /** The splats a view draws: one for the whole match, shared by blood and the hazards. */
 export class Splats {
   private list: Splat[] = [];
@@ -141,7 +152,7 @@ export class Splats {
   private readonly budget = new SplatBudget();
   private lastFrame = performance.now();
   /** Build costs (the perf note: docs/perf/SPLATS.md). */
-  readonly stats = { built: 0, skipped: 0, ms: 0, maxMs: 0, triangles: 0, maxTriangles: 0, pieces: 0, gatherMs: 0, decalMs: 0, materialMs: 0, meshes: 0 };
+  readonly stats = { built: 0, skipped: 0, ms: 0, maxMs: 0, triangles: 0, maxTriangles: 0, pieces: 0, gatherMs: 0, decalMs: 0, materialMs: 0, meshes: 0, looked: 0 };
   /** The shared look data (content/vfx.json map.splats), for tests and tools. */
   readonly looks = SPLATS;
   /** The camera's layers: a receiver must be drawn by it. */
@@ -439,8 +450,9 @@ export class Splats {
     const byBias = new Map<string, { bias: { factor: number; units: number }; g: Gathered }>();
     const facing = { n: [pl.normal.x, pl.normal.y, pl.normal.z] as const, min: FACING };
     let total = 0;
-    for (const m of this.scene.meshes) {
+    for (const m of this.receivers()) {
       if (total >= 4000) break;
+      this.stats.looked++;
       if (!this.meets(m, box) || !receives(this.info(m))) continue;
       this.stats.meshes++;
       const src = (m as { sourceMesh?: Mesh }).sourceMesh ?? (m as Mesh);
@@ -479,8 +491,39 @@ export class Splats {
   }
 
   /**
-   * Does a mesh's drawn box meet the splat's? The box first: it rules out nearly every mesh of a map, and `isEnabled`
-   * walks the mesh's parents (on a map of thousands of meshes that walk was most of a splat's search).
+   * The meshes a splat could lie on: the scene's, less those that never take one whatever happens (characters, effects,
+   * splats, shadow stand-ins, the backdrop and the sky, foliage), kept between splats: a mesh added since is looked at
+   * the next time (its metadata is set by then), one removed is passed over (`meets`) until the list is made again
+   * from the scene, every RECEIVERS_MS. A map of thousands of meshes, most of them shadow stand-ins and culled cells, was
+   * walked whole for every splat. What can change (enabled, visible, its material, breakable, fading) is still checked
+   * for each splat (`meets`, `receives`).
+   */
+  private receiverList: AbstractMesh[] | null = null;
+  private receiversAt = 0;
+  private readonly added: AbstractMesh[] = [];
+  private watching = false;
+
+  private receivers(): AbstractMesh[] {
+    if (!this.watching) {
+      this.watching = true;
+      this.scene.onNewMeshAddedObservable.add((m) => {
+        if (this.receiverList) this.added.push(m);
+      });
+    }
+    const now = performance.now();
+    if (!this.receiverList || now - this.receiversAt >= RECEIVERS_MS) {
+      this.receiversAt = now;
+      this.added.length = 0;
+      return (this.receiverList = this.scene.meshes.filter((m) => mayReceive(m)));
+    }
+    for (const m of this.added) if (!m.isDisposed() && mayReceive(m)) this.receiverList.push(m);
+    this.added.length = 0;
+    return this.receiverList;
+  }
+
+  /**
+   * Does a mesh's drawn box meet the splat's? The box first (it rules out nearly every receiver), then whether it is
+   * on (`isEnabled` walks the mesh's parents).
    */
   private meets(m: AbstractMesh, box: Box3): boolean {
     if (m.isDisposed() || !m.isVisible) return false;
