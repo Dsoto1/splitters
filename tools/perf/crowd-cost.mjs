@@ -4,7 +4,7 @@
 // meshes, the shadow pass's casters (all, and the characters' share), characters in view, the scene's meshes, and the
 // textures on the card by family at their real bytes (characters' maps by size).
 //
-//   node tools/perf/crowd-cost.mjs                     (after `pnpm build`; serves the build on CROWD_PORT, default 4891)
+//   node tools/perf/crowd-cost.mjs                     (after `pnpm build`; serves the build on CROWD_PORT, default 4891, which must be free)
 //   CROWD_MAP=st_johns  CROWD_BOTS=58  CROWD_MODE=core.tdm  CROWD_GRAPHICS=high  CROWD_WARM=40 (s before measuring)
 //   CROWD_SECONDS=30  CROWD_SIZE=640x360  CROWD_QUERY=perfoff=…  CROWD_RUNS=1 (runs, alternating CROWD_QUERY_B when set)
 //   CROWD_QUERY_B=…  a second build's page query, measured in turn with the first (before / after on one build)
@@ -61,6 +61,12 @@ function stressMap() {
   return { body: `export default ${JSON.stringify(map)};`, added: extra.length };
 }
 
+// The port must be free: another page already served there would be measured instead of this build.
+try {
+  await fetch(CLIENT);
+  console.error(`crowd-cost: something already serves ${CLIENT}; set CROWD_PORT to a free port`);
+  process.exit(2);
+} catch {}
 const server = spawn('pnpm', ['--filter', '@tiletrigger/client', 'exec', 'vite', 'preview', '--outDir', DIST, '--port', PORT, '--strictPort', '--host', '127.0.0.1'], { stdio: 'ignore', detached: true });
 const stop = () => {
   try {

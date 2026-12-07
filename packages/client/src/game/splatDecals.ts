@@ -19,7 +19,7 @@ import { skyReflection } from './reflections.ts';
 import { freshMaterials } from '../content/freshMaterials.ts';
 import { governor } from './frameGovernor.ts';
 import { shapeColours, shapeNormals, splatShape, type SplatForm, type SplatShape } from './splatShapes.ts';
-import { GRID_FROM, boxInto, gatherTriangles, splatBox, triangleGrid, type Box3, type Gathered, type TriangleGrid } from './splatSurfaces.ts';
+import { GRID_FROM, ReceiverIndex, boxInto, gatherTriangles, splatBox, triangleGrid, type Box3, type Gathered, type TriangleGrid } from './splatSurfaces.ts';
 import { SplatBudget, formFor, overCap, receives, splatGone, splatState, wallSplash, type Placement, type SplatLife, type V3 } from './splatPlace.ts';
 
 /**
@@ -450,7 +450,7 @@ export class Splats {
     const byBias = new Map<string, { bias: { factor: number; units: number }; g: Gathered }>();
     const facing = { n: [pl.normal.x, pl.normal.y, pl.normal.z] as const, min: FACING };
     let total = 0;
-    for (const m of this.receivers()) {
+    for (const m of this.receivers(box)) {
       if (total >= 4000) break;
       this.stats.looked++;
       if (!this.meets(m, box) || !receives(this.info(m))) continue;
@@ -491,34 +491,49 @@ export class Splats {
   }
 
   /**
-   * The meshes a splat could lie on: the scene's, less those that never take one whatever happens (characters, effects,
-   * splats, shadow stand-ins, the backdrop and the sky, foliage), kept between splats: a mesh added since is looked at
-   * the next time (its metadata is set by then), one removed is passed over (`meets`) until the list is made again
-   * from the scene, every RECEIVERS_MS. A map of thousands of meshes, most of them shadow stand-ins and culled cells, was
-   * walked whole for every splat. What can change (enabled, visible, its material, breakable, fading) is still checked
-   * for each splat (`meets`, `receives`).
+   * The meshes a splat could lie on (splatSurfaces.ts ReceiverIndex): the scene's, less those that never take one
+   * whatever happens (characters, effects, splats, shadow stand-ins, the backdrop and the sky, foliage), kept between
+   * splats: a mesh added since is looked at the next time (its metadata is set by then), one removed is passed over
+   * (`meets`) until the index is made again from the scene, every RECEIVERS_MS. A map of thousands of meshes was walked
+   * whole for every splat. What can change (enabled, visible, its material, breakable, fading) is still checked for
+   * each splat (`meets`, `receives`).
    */
-  private receiverList: AbstractMesh[] | null = null;
+  private receiverIndex: ReceiverIndex<AbstractMesh> | null = null;
   private receiversAt = 0;
   private readonly added: AbstractMesh[] = [];
   private watching = false;
 
-  private receivers(): AbstractMesh[] {
+  /**
+   * The receivers that may meet `box`. Still ones (a frozen world matrix: the level, merged props) are found by their
+   * cells; the others (and any mesh added since) are all looked at. A still mesh that starts to move is found where it
+   * was until the index is made again.
+   */
+  private receivers(box: Box3): readonly AbstractMesh[] {
     if (!this.watching) {
       this.watching = true;
       this.scene.onNewMeshAddedObservable.add((m) => {
-        if (this.receiverList) this.added.push(m);
+        if (this.receiverIndex) this.added.push(m);
       });
     }
     const now = performance.now();
-    if (!this.receiverList || now - this.receiversAt >= RECEIVERS_MS) {
+    if (!this.receiverIndex || now - this.receiversAt >= RECEIVERS_MS) {
       this.receiversAt = now;
       this.added.length = 0;
-      return (this.receiverList = this.scene.meshes.filter((m) => mayReceive(m)));
+      const items: { item: AbstractMesh; still: Box3 | null }[] = [];
+      for (const m of this.scene.meshes) {
+        if (!mayReceive(m)) continue;
+        let still: Box3 | null = null;
+        if (m.isWorldMatrixFrozen) {
+          const bb = m.getBoundingInfo().boundingBox;
+          still = { min: [bb.minimumWorld.x, bb.minimumWorld.y, bb.minimumWorld.z], max: [bb.maximumWorld.x, bb.maximumWorld.y, bb.maximumWorld.z] };
+        }
+        items.push({ item: m, still });
+      }
+      this.receiverIndex = new ReceiverIndex(items);
     }
-    for (const m of this.added) if (!m.isDisposed() && mayReceive(m)) this.receiverList.push(m);
+    for (const m of this.added) if (!m.isDisposed() && mayReceive(m)) this.receiverIndex.add(m);
     this.added.length = 0;
-    return this.receiverList;
+    return this.receiverIndex.near(box);
   }
 
   /**

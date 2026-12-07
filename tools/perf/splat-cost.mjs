@@ -113,7 +113,7 @@ function round({ grid }) {
   let verts = 0;
   for (const m of v.scene.meshes) if (m.name.startsWith('splat_') && !m.isDisposed()) verts += m.getTotalVertices();
   const d = (k) => s.stats[k] - before[k];
-  const out = { places: places.length, built: d('built'), triangles: d('triangles'), meshes: d('meshes'), gatherMs: d('gatherMs'), decalMs: d('decalMs'), materialMs: d('materialMs'), ms: d('ms'), worst: times.length ? Math.max(...times) : 0, verts };
+  const out = { places: places.length, built: d('built'), triangles: d('triangles'), meshes: d('meshes'), looked: d('looked'), gatherMs: d('gatherMs'), decalMs: d('decalMs'), materialMs: d('materialMs'), ms: d('ms'), worst: times.length ? Math.max(...times) : 0, verts };
   s.clear();
   return out;
 }
@@ -151,9 +151,9 @@ for (const map of MAPS) {
   }
   const later = rounds.length > 1 ? rounds.slice(1) : rounds;
   const per = (k) => median(later.map((x) => x[k] / Math.max(1, x.places)));
-  const row = { map, places: rounds[0].places, built: rounds[0].built, triangles: rounds[0].triangles, meshesWalked: rounds[0].meshes, verts: rounds[0].verts, gatherMs: per('gatherMs'), decalMs: per('decalMs'), materialMs: per('materialMs'), landMs: per('ms'), worstMs: median(later.map((x) => x.worst)), firstLandMs: rounds[0].ms / Math.max(1, rounds[0].places) };
+  const row = { map, places: rounds[0].places, built: rounds[0].built, triangles: rounds[0].triangles, meshesWalked: rounds[0].meshes, looked: Math.round((rounds[0].looked ?? 0) / Math.max(1, rounds[0].places)), verts: rounds[0].verts, gatherMs: per('gatherMs'), decalMs: per('decalMs'), materialMs: per('materialMs'), landMs: per('ms'), worstMs: median(later.map((x) => x.worst)), firstLandMs: rounds[0].ms / Math.max(1, rounds[0].places) };
   results.push(row);
-  console.log(`${map}: ${row.places} splats (${row.built} built, ${row.triangles} triangles gathered from ${row.meshesWalked} meshes, ${row.verts} decal vertices) | a splat: gather ${row.gatherMs.toFixed(2)} + decal ${row.decalMs.toFixed(2)} + material ${row.materialMs.toFixed(2)} = land ${row.landMs.toFixed(2)} ms, worst ${row.worstMs.toFixed(1)} ms (first round ${row.firstLandMs.toFixed(2)} ms a splat)`);
+  console.log(`${map}: ${row.places} splats (${row.built} built, ${row.triangles} triangles gathered from ${row.meshesWalked} meshes, ${row.looked} meshes looked at a splat, ${row.verts} decal vertices) | a splat: gather ${row.gatherMs.toFixed(2)} + decal ${row.decalMs.toFixed(2)} + material ${row.materialMs.toFixed(2)} = land ${row.landMs.toFixed(2)} ms, worst ${row.worstMs.toFixed(1)} ms (first round ${row.firstLandMs.toFixed(2)} ms a splat)`);
   if (process.env.SPLAT_VERBOSE) for (const x of rounds) console.log(`  round: ${JSON.stringify(x)}`);
   if (cdp) console.log(`  profile (self ms, rounds 2-${ROUNDS}): ${[...self].sort((a, b) => b[1] - a[1]).slice(0, 16).map(([k, ms]) => `${k} ${ms.toFixed(0)}`).join(' | ')}`);
   await page.close();

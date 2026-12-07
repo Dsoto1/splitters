@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import { FX_MAP } from '../src/game/fxMap.generated.ts';
 import { coverage, shapeColours, splatShape } from '../src/game/splatShapes.ts';
-import { boxInto, gatherTriangles, splatBox, triangleGrid, type Gathered } from '../src/game/splatSurfaces.ts';
+import { RECEIVER_CELL, ReceiverIndex, boxInto, gatherTriangles, splatBox, triangleGrid, type Box3, type Gathered } from '../src/game/splatSurfaces.ts';
 import { SplatBudget, formFor, overCap, receives, splatGone, splatState, wallSplash, type Raycast, type ReceiverInfo } from '../src/game/splatPlace.ts';
 
 const IDENTITY = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
@@ -50,6 +50,30 @@ describe('what a splat is laid on', () => {
     expect(b.indices.length).toBe(a.indices.length);
     // Every corner is near it, in world space.
     for (let i = 0; i < a.positions.length; i += 3) expect(Math.hypot(a.positions[i]! - 3, a.positions[i + 2]! + 4)).toBeLessThan(3);
+  });
+
+  it('finds the meshes a splat may meet through the receivers\' index, each once, and every moving one', () => {
+    const box = (x0: number, z0: number, x1: number, z1: number): Box3 => ({ min: [x0, 0, z0], max: [x1, 3, z1] });
+    // Still: a wall across four cells, a crate far off, one at a cell's edge, a ground too big for cells; and a door that moves.
+    const index = new ReceiverIndex([
+      { item: 'wall', still: box(-20, 4, 20, 5) },
+      { item: 'far', still: box(200, 200, 201, 201) },
+      { item: 'edge', still: box(RECEIVER_CELL - 0.5, 0, RECEIVER_CELL + 0.5, 1) },
+      { item: 'ground', still: box(-500, -500, 500, 500) },
+      { item: 'door', still: null },
+    ]);
+    index.add('new');
+    expect(index.size).toEqual({ still: 3, loose: 3 });
+    const near = (b: Box3) => [...index.near(b)].sort();
+    // A splat by the wall (cells are candidates: their boxes are checked after): the wall once though it lies in
+    // several cells, the ground, the door and the one added; not the far crate.
+    const byWall = near(splatBox({ x: -2, y: 1, z: 4.5 }, 2, 0.3));
+    expect(byWall).toEqual(['door', 'ground', 'new', 'wall']);
+    // Either side of a cell's edge finds what straddles it.
+    expect(near(splatBox({ x: RECEIVER_CELL - 1, y: 0, z: 0.5 }, 0.5, 0.2))).toContain('edge');
+    expect(near(splatBox({ x: RECEIVER_CELL + 1, y: 0, z: 0.5 }, 0.5, 0.2))).toContain('edge');
+    expect(near(splatBox({ x: 200.5, y: 1, z: 200.5 }, 1, 0.3))).toContain('far');
+    expect(near(splatBox({ x: 100, y: 1, z: 100 }, 1, 0.3))).toEqual(['door', 'ground', 'new']);
   });
 
   it('takes the same triangles through a grid splat after splat as by walking the mesh, each once', () => {

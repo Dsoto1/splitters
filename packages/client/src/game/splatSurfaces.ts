@@ -224,3 +224,81 @@ export function splatBox(at: { x: number; y: number; z: number }, size: number, 
   const r = size * 0.75 + depth;
   return { min: [at.x - r, at.y - r, at.z - r], max: [at.x + r, at.y + r, at.z + r] };
 }
+
+/** Cell (m) of the receivers' index over x and z. */
+export const RECEIVER_CELL = 16;
+/** A receiver wider than this (m, either way) stays in the index's list: it would fill too many cells. */
+const RECEIVER_SPAN = 128;
+
+/**
+ * The meshes a splat could lie on, for finding the few near a splat (splatDecals.ts): the still ones (whose world
+ * box doesn't move) by the cells of RECEIVER_CELL their box touches, every other one (moving, very big, added since)
+ * in a list looked at whole. Generic over the item, so tests use plain boxes.
+ */
+export class ReceiverIndex<T> {
+  private readonly cells = new Map<number, T[]>();
+  private readonly loose: T[] = [];
+  private readonly picked = new Set<T>();
+  private readonly out: T[] = [];
+
+  /** Make it from `items`, each still (with its world box) or not. */
+  constructor(items: Iterable<{ item: T; still: Box3 | null }>) {
+    for (const { item, still } of items) {
+      if (!still || !(still.max[0] - still.min[0] <= RECEIVER_SPAN) || !(still.max[2] - still.min[2] <= RECEIVER_SPAN)) {
+        this.loose.push(item);
+        continue;
+      }
+      const [i0, i1, j0, j1] = cellSpan(still);
+      for (let j = j0; j <= j1; j++) {
+        for (let i = i0; i <= i1; i++) {
+          const k = cellKey(i, j);
+          let list = this.cells.get(k);
+          if (!list) this.cells.set(k, (list = []));
+          list.push(item);
+        }
+      }
+    }
+  }
+
+  /** One more, looked at whole (a mesh added since the index was made). */
+  add(item: T): void {
+    this.loose.push(item);
+  }
+
+  /** The items that may meet `box`: the still ones in its cells (each once) and every loose one. Reused: copy to keep. */
+  near(box: Box3): readonly T[] {
+    const out = this.out;
+    out.length = 0;
+    this.picked.clear();
+    const [i0, i1, j0, j1] = cellSpan(box);
+    for (let j = j0; j <= j1; j++) {
+      for (let i = i0; i <= i1; i++) {
+        const list = this.cells.get(cellKey(i, j));
+        if (!list) continue;
+        for (const m of list) {
+          if (this.picked.has(m)) continue;
+          this.picked.add(m);
+          out.push(m);
+        }
+      }
+    }
+    for (const m of this.loose) out.push(m);
+    return out;
+  }
+
+  /** How many are in its cells and its list (tests, tools). */
+  get size(): { still: number; loose: number } {
+    const still = new Set<T>();
+    for (const list of this.cells.values()) for (const m of list) still.add(m);
+    return { still: still.size, loose: this.loose.length };
+  }
+}
+
+function cellSpan(b: Box3): [number, number, number, number] {
+  return [Math.floor(b.min[0] / RECEIVER_CELL), Math.floor(b.max[0] / RECEIVER_CELL), Math.floor(b.min[2] / RECEIVER_CELL), Math.floor(b.max[2] / RECEIVER_CELL)];
+}
+
+/** One number for a cell (maps stay within ±16,000 cells of the middle each way). */
+function cellKey(i: number, j: number): number {
+  return (i + 32768) * 65536 + (j + 32768);
+}
