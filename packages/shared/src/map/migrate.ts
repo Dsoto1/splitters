@@ -199,6 +199,10 @@ export const MIGRATIONS: ReadonlyMap<number, Migration> = new Map<number, Migrat
   // posts come by themselves where walls meet once a building is derived again; caps run the side's length); the bump
   // is so an older build refuses a map with a post it can't draw.
   [62, (doc) => ({ ...doc })],
+  // v63 -> v64: adapting (MapMaker 2b, docs/MAPMAKER_SHELL.md "Adapting"): a building's optional `off` list of rules
+  // turned off. v63 data is valid as is (every rule on; a building keeps its stored parts until it is next derived);
+  // the bump is so an older build refuses a map whose buildings it would draw without their roofs, stairs or supports.
+  [63, (doc) => ({ ...doc })],
 ]);
 
 /** v50 -> v51: the `categories` pairs become one `category` (none when there were none). */

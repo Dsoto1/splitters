@@ -8,8 +8,8 @@ import type { Side } from '../map/catalog.ts';
 import type { WorldBox } from '../map/geometry.ts';
 import type { SetPieceLibrary } from '../map/setPieces.ts';
 import type { BuildingStair, MapDocument } from '../map/schema.ts';
-import { SIDE_DIRS } from '../map/tileOptions.ts';
-import { BAY, BUILD_WALL, STAIR, STOREY, bayKey, parseBay, stairBays } from './building.ts';
+import { BAY, STOREY, bayKey, parseBay, stairBays } from './building.ts';
+import { stairLayout } from './buildingShapes.ts';
 import { buildingsOn, sideToMap, toMap } from './buildTool.ts';
 
 /** A rectangle on the map, in metres (x east, z north). */
@@ -57,7 +57,7 @@ export function stairLinks(doc: MapDocument, library?: SetPieceLibrary): StairLi
         const xs = bays.map(([bx]) => bx);
         const ys = bays.map(([, by]) => by);
         const well: PlanRect = { x0: (Math.min(...xs) - 1) * BAY, z0: (Math.min(...ys) - 1) * BAY, x1: Math.max(...xs) * BAY, z1: Math.max(...ys) * BAY };
-        out.push({ placement: b.placement.id, building: b.def.displayName, kind: s.kind, from, to, dir, bays, well, top: topStep(s.kind, bottom, dir, to * STOREY) });
+        out.push({ placement: b.placement.id, building: b.def.displayName, kind: s.kind, from, to, dir, bays, well, top: stairLayout({ kind: s.kind, bay: bayKey(bottom[0], bottom[1]), dir }, (to - 1) * STOREY).top });
       }
     }
   }
@@ -94,26 +94,6 @@ export function tileStairLinks(boxes: readonly WorldBox[], levelHeight: number):
     out.push({ placement: id, building: 'the tile', kind: 'straight', from, to, dir, bays, well, top: { min: [r3(top.min[0]), r3(top.min[1]), r3(top.min[2])], max: [r3(top.max[0]), r3(top.max[1]), r3(top.max[2])] } });
   }
   return out;
-}
-
-/** The top step of a stair whose bottom bay is `bay` (map), climbing toward `dir`, its top at height `y` (as building.ts's stairParts lays it out). */
-function topStep(kind: BuildingStair['kind'], bay: readonly [number, number], dir: Side, y: number): StairLink['top'] {
-  const [dx, dz] = SIDE_DIRS[dir];
-  const [cx, cz] = [bay[0] * BAY - BAY / 2, bay[1] * BAY - BAY / 2];
-  if (kind === 'ladder') {
-    // The ladder's top, against the bay's far side.
-    const reach = BAY / 2 - 0.35;
-    const [px, pz] = [cx + dx * reach, cz + dz * reach];
-    const [hw, hd] = dx !== 0 ? [0.15, 0.45] : [0.45, 0.15];
-    return { min: [r3(px - hw), r3(y - 0.25), r3(pz - hd)], max: [r3(px + hw), r3(y), r3(pz + hd)] };
-  }
-  // A straight flight: from the inside face of the bottom bay's back wall, 16 treads over two bays less the wall.
-  const run = 2 * BAY - BUILD_WALL;
-  const tread = run / STAIR.steps;
-  const along = run - tread / 2;
-  const [px, pz] = [cx - dx * (BAY / 2 - BUILD_WALL) + dx * along, cz - dz * (BAY / 2 - BUILD_WALL) + dz * along];
-  const [hw, hd] = dx !== 0 ? [tread / 2, STAIR.width / 2] : [STAIR.width / 2, tread / 2];
-  return { min: [r3(px - hw), r3(y - STOREY / STAIR.steps), r3(pz - hd)], max: [r3(px + hw), r3(y), r3(pz + hd)] };
 }
 
 /** The stairs arriving at a level (PgUp onto it: their stairwells and top steps). */

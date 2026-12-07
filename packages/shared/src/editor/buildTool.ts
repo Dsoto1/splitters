@@ -13,7 +13,8 @@ import { SIDE_DIRS, type Side } from '../map/catalog.ts';
 import { rotateSide, rotateXZ } from '../map/geometry.ts';
 import { SET_PIECE_GRID, piecesFor, type SetPieceLibrary } from '../map/setPieces.ts';
 import { builtInSetPieces } from '../map/setPieceLibrary.ts';
-import type { BuildingData, BuildingEdge, BuildingEdgeStyle, BuildingStair, BuildingStorey, MapDocument, PostLook, Rotation, SetPieceDefinition, SetPiecePlacement, TilePlacement } from '../map/schema.ts';
+import { ADAPT_RULES, type AdaptRule, type BuildingData, type BuildingEdge, type BuildingEdgeStyle, type BuildingStair, type BuildingStorey, type MapDocument, type PostLook, type Rotation, type SetPieceDefinition, type SetPiecePlacement, type TilePlacement } from '../map/schema.ts';
+import { sameExitKinds, stairExits } from './buildingShapes.ts';
 import { coreCatalog, type TileCatalog } from '../map/catalog.ts';
 import { buildOccupancy, cellKey, resolveEdge } from '../map/geometry.ts';
 import { BAY, OPPOSITE, bayKey, buildingDefinition, canonicalEdgeKey, ceilingBays, cornerBays, deriveBuilding, buildingPostLook, edgeAt, styleFits, gridEdgeBays, gridEdgeKey, gridEdgeOf, isBuilding, isOutline, nextAlong, openingRefusal, parseBay, parseEdgeKey, parseGridEdgeKey, rekeyEdges, sortRecord, stairBays, stairwells, type GridEdge } from './building.ts';
@@ -29,7 +30,7 @@ export const BUILD_PART_LABELS: Record<BuildPart, string> = { room: 'Room', floo
 /** Openings the Parts tab offers (the edge styles; phase 1 lists those that read as a building's): one bay, or two at a corner. */
 export const BUILD_OPENINGS: readonly BuildingEdgeStyle[] = ['door', 'door_arched', 'window', 'window_arched', 'window_sash', 'slit', 'arch', 'arch_round', 'wide', 'windows', 'half', 'railing', 'open'];
 /** Stair kinds the phase 1 tool offers (L, U, spiral are phase 2's). */
-export const BUILD_STAIRS: readonly BuildingStair['kind'][] = ['straight', 'ladder'];
+export const BUILD_STAIRS: readonly BuildingStair['kind'][] = ['straight', 'l', 'u', 'spiral', 'ramp', 'ladder'];
 
 /** A Build tool command, and the building placement it writes (gone, for an edit that takes its last bay out). */
 export type Result<T = { command: EditCommand; placement: string }> = T | { error: string };
@@ -850,14 +851,14 @@ export function stairCommand(doc: MapDocument, bx: number, by: number, level: nu
   const set = new Set(storey.bays);
   const [fx, fy] = hit.bay;
   // (A ladder stands in its one bay against a wall: the first walled side, N, E, S, W.)
-  const frameDir = dir ? sideToFrame(b.placement, dir) : kind === 'ladder' ? ladderWall(storey, set, fx, fy) : awayFromWall(storey, set, fx, fy);
-  if (!frameDir) return { error: 'No room for a stair here: a flight needs this bay and the next one in the building' };
+  const frameDir = dir ? sideToFrame(b.placement, dir) : kind === 'ladder' ? ladderWall(storey, set, fx, fy) : awayFromWall(storey, set, fx, fy, kind);
+  if (!frameDir) return { error: kind === 'spiral' ? 'No room for a spiral here: it arrives over the bay beside it, which must be in the building' : 'No room for a stair here: a flight needs this bay and the next one in the building' };
   const stair: BuildingStair = { kind, bay: bayKey(fx, fy), dir: frameDir, storeys: 1 };
   const taken = new Set((storey.stairs ?? []).flatMap((s) => stairBays(s).map(([x, y]) => bayKey(x, y))));
   // (The stairwell of a stair from below is open: no floor to stand a stair on.)
   const well = stairwells(b.def.building).get(storey.z) ?? new Set<string>();
   for (const [x, y] of stairBays(stair)) {
-    if (!set.has(bayKey(x, y))) return { error: 'A flight needs this bay and the next one in the building (R turns it)' };
+    if (!set.has(bayKey(x, y))) return { error: `${STAIR_KIND_LABELS[kind]} needs this bay and the next one in the building (R turns it)` };
     if (taken.has(bayKey(x, y))) return { error: 'There is a stair here already' };
     if (well.has(bayKey(x, y))) return { error: 'This is the stairwell of the stair from below: no floor here to stand a stair on' };
   }
@@ -866,6 +867,8 @@ export function stairCommand(doc: MapDocument, bx: number, by: number, level: nu
   st.stairs = [...(st.stairs ?? []), stair];
   const up = storeyFor(building, storey.z + 1);
   const landing = stairLanding(storey, stair, stairwells(building).get(storey.z + 1) ?? new Set<string>());
+  // (MapMaker 2b) An L, U, spiral or ramp arrives only where its shape leads: that bay must be over this storey.
+  if (STRICT_EXIT.has(kind) && landing.bays.length === stairBays(stair).length) return { error: `${STAIR_KIND_LABELS[kind]} arrives ${STAIR_EXIT_WORDS[kind]}: that bay must be in the building (R turns it)` };
   const fresh = !up.bays.length;
   if (fresh) {
     // A landing floor appears above: the stairwell (open over the flight) and the bay the stair arrives in; no walls.
@@ -885,10 +888,9 @@ export function stairCommand(doc: MapDocument, bx: number, by: number, level: nu
  * open, joining any building it touches; then the stair, with its landing on the level above. One undo step.
  */
 function freeStair(doc: MapDocument, bx: number, by: number, level: number, kind: BuildingStair['kind'], dir: Side, library: SetPieceLibrary, inPlace?: string): Result<{ command: EditCommand; placement: string; dir: Side; landing: 'new' | 'joins'; free: boolean }> {
-  const [dx, dy] = SIDE_DIRS[dir];
-  const steps = kind === 'ladder' ? 1 : 2;
-  const bays: [number, number][] = [];
-  for (let i = 0; i <= steps; i++) bays.push([bx + dx * i, by + dy * i]);
+  // Its socket and the bay it steps off at the top (MapMaker 2b: where its kind arrives).
+  const probe = { kind, bay: bayKey(bx, by), dir };
+  const bays: [number, number][] = [...stairBays(probe), stairExits(probe)[0]!];
   if (bays.some(([x, y]) => buildingAt(doc, x, y, level, library))) return { error: 'A building is in the way: turn it (R), or put the stair in the building' };
   const inner = kind === 'ladder' ? new Set([mapEdgeKey({ bay: [bx, by], side: dir })]) : undefined;
   const base = freePiece(doc, bays, level, library, { inner, inPlace });
@@ -914,18 +916,9 @@ export function stairLanding(below: Pick<BuildingStorey, 'bays'>, stair: Buildin
   const wellBays = stairBays(stair);
   const wellKeys = new Set(wellBays.map(([x, y]) => bayKey(x, y)));
   const free = (x: number, y: number) => under.has(bayKey(x, y)) && !wellKeys.has(bayKey(x, y)) && !wellsAbove.has(bayKey(x, y));
-  const [dx, dy] = SIDE_DIRS[stair.dir];
-  const [tx, ty] = wellBays[wellBays.length - 1]!;
-  const [bx0, by0] = wellBays[0]!;
-  // Where it arrives: straight on past the top, else beside the top (either hand), else beside the bottom.
-  const tries: [number, number][] = [
-    [tx + dx, ty + dy],
-    [tx - dy, ty + dx],
-    [tx + dy, ty - dx],
-    [bx0 - dy, by0 + dx],
-    [bx0 + dy, by0 - dx],
-  ];
-  const arrival = tries.find(([x, y]) => free(x, y));
+  // Where it arrives (buildingShapes.ts stairExits): a straight flight straight on past the top, else beside the top
+  // (either hand), else beside the bottom; an L, U, spiral or ramp only where its shape leads.
+  const arrival = stairExits(stair).find(([x, y]) => free(x, y));
   const bays = [...wellKeys, ...(arrival ? [bayKey(arrival[0], arrival[1])] : [])];
   const set = new Set(bays);
   const edges: Record<string, BuildingEdge> = {};
@@ -945,19 +938,57 @@ function ladderWall(storey: BuildingStorey, set: ReadonlySet<string>, x: number,
   return (['N', 'E', 'S', 'W'] as Side[]).find((s) => edgeAt(storey, set, gridEdgeOf(x, y, s)).style !== 'none') ?? 'N';
 }
 
-/** The way a stair from bay (x, y) climbs: away from the nearest wall, with the next bay (and the one after, to step off) in the building. */
-function awayFromWall(storey: BuildingStorey, set: ReadonlySet<string>, x: number, y: number): Side | null {
+/** The way a stair from bay (x, y) climbs: away from the nearest wall, with its socket (and the bay it steps off onto) in the building. */
+function awayFromWall(storey: BuildingStorey, set: ReadonlySet<string>, x: number, y: number, kind: BuildingStair['kind'] = 'straight'): Side | null {
   let best: { s: Side; score: number } | null = null;
   for (const s of ['N', 'E', 'S', 'W'] as Side[]) {
-    const [dx, dy] = SIDE_DIRS[s];
-    if (!set.has(bayKey(x + dx, y + dy))) continue;
+    const probe = { kind, bay: bayKey(x, y), dir: s };
+    if (!stairBays(probe).every(([a, c]) => set.has(bayKey(a, c)))) continue;
+    const exit = stairExits(probe)[0]!;
+    if (STRICT_EXIT.has(kind) && !set.has(bayKey(exit[0], exit[1]))) continue;
     // A wall behind the bottom step, and floor to step off onto at the top.
-    const back = edgeAt(storey, set, gridEdgeOf(x, y, OPPOSITE[s])).style !== 'none' ? 2 : 0;
-    const off = set.has(bayKey(x + 2 * dx, y + 2 * dy)) ? 1 : 0;
+    const back = kind !== 'spiral' && kind !== 'u' && edgeAt(storey, set, gridEdgeOf(x, y, OPPOSITE[s])).style !== 'none' ? 2 : 0;
+    const off = set.has(bayKey(exit[0], exit[1])) ? 1 : 0;
     const score = back + off;
     if (!best || score > best.score) best = { s, score };
   }
   return best?.s ?? null;
+}
+
+/** Stair kinds in words (the palette, the hover card, refusals). */
+export const STAIR_KIND_LABELS: Record<BuildingStair['kind'], string> = { straight: 'A straight stair', l: 'An L stair', u: 'A U stair', spiral: 'A spiral stair', ramp: 'A ramp', ladder: 'A ladder' };
+/** (MapMaker 2b) Kinds that arrive only where their shape leads (no side landing to fall back on). */
+const STRICT_EXIT: ReadonlySet<BuildingStair['kind']> = new Set(['l', 'u', 'spiral', 'ramp']);
+/** Where each kind arrives, in words. */
+export const STAIR_EXIT_WORDS: Record<BuildingStair['kind'], string> = { straight: 'straight on past its top', ramp: 'straight on past its top', l: 'to the right of its top bay', u: 'back behind its bottom bay', spiral: 'over the bay on its way in', ladder: 'over the wall it stands against' };
+
+/** Change a stair's kind (MapMaker 2b: only to kinds with the same socket and exit, buildingShapes.ts sameExitKinds). */
+export function stairKindCommand(doc: MapDocument, bx: number, by: number, level: number, kind: BuildingStair['kind'], library: SetPieceLibrary = builtInSetPieces()): Result {
+  const hit = buildingAt(doc, bx, by, level, library);
+  if (!hit) return { error: 'No stair here' };
+  const k = bayKey(hit.bay[0], hit.bay[1]);
+  const i = (hit.storey.stairs ?? []).findIndex((s) => stairBays(s).some(([x, y]) => bayKey(x, y) === k));
+  if (i < 0) return { error: 'No stair here' };
+  const s = hit.storey.stairs![i]!;
+  if (s.kind === kind) return { error: 'The stair is that kind already' };
+  if (!sameExitKinds(s.kind).includes(kind)) return { error: `${STAIR_KIND_LABELS[kind]} doesn't fit this stair's socket and way out (${sameExitKinds(s.kind).map((q) => STAIR_KIND_LABELS[q].replace(/^An? /, '')).join(' or ')} does)` };
+  const building = cloneBuilding(hit.b.def.building);
+  const st = storeyFor(building, hit.storey.z);
+  st.stairs = st.stairs!.map((q, j) => (j === i ? { ...q, kind } : q));
+  return writeBuilding(doc, hit.b, building, library);
+}
+
+/** (MapMaker 2b, v64) Turn one of a building's adapting rules on or off (its card's switches, "Why this shape?"). */
+export function setRuleCommand(doc: MapDocument, placementId: string, rule: AdaptRule, on: boolean, library: SetPieceLibrary = builtInSetPieces()): Result {
+  const b = buildingsOn(doc, library).find((x) => x.placement.id === placementId);
+  if (!b) return { error: 'Not a building' };
+  const { off: old, ...rest } = cloneBuilding(b.def.building);
+  const off = new Set(old ?? []);
+  if (on === !off.has(rule)) return { error: on ? 'That rule is on already' : 'That rule is off already' };
+  if (on) off.delete(rule);
+  else off.add(rule);
+  const list = ADAPT_RULES.filter((r) => off.has(r));
+  return writeBuilding(doc, b, list.length ? { ...rest, off: list } : rest, library);
 }
 
 // ---------------------------------------------------------------- Erase
