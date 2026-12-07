@@ -212,5 +212,5 @@ calls, so a build without the godotVfx and impactVisuals hooks is the first spli
 
 **Resolved (run 47922013105 on ec26ac5d5, origin/main acc4ba4b merged):** green, the explosion start 11.7 ms Medium,
 16.8 Low on pantry_raid. Main had gained lane B's `wip/perf-budget-flake` (the perf checks wait for the warm-up to end
-before the probes; debris instanced and capped at 160): this branch's probes had been landing in the warm-up's tail.
+before the probes; debris instanced and capped at 160), most likely what fixed it: this branch's probes probably landed in the warm-up's tail (not proven).
 Nothing on this branch changed for it.
