@@ -1112,6 +1112,8 @@ function ceilingsIn(b: PlacedBuilding, mapBays: readonly (readonly [number, numb
 
 /** The Post part's looks as the palette offers them: Post (square), Pillar, Column (round). */
 export const BUILD_POSTS: readonly PostLook[] = ['square', 'pillar', 'round', 'quoin', 'timber'];
+/** A post look's name in MapMaker. */
+export const POST_LOOK_LABELS: Record<PostLook, string> = { square: 'Post', pillar: 'Pillar', round: 'Column', quoin: 'Quoins', timber: 'Timber post' };
 
 /** A map grid corner (the map bay it is the south-west corner of) in a placement's frame. */
 export function cornerToFrame(p: SetPiecePlacement, X: number, Y: number): [number, number] {

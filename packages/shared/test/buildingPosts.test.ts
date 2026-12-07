@@ -24,6 +24,8 @@ import {
   serializeMap,
   setPostsCommand,
   shiftBuilding,
+  tileStairLinks,
+  wellAt,
   visibleFaces,
   wallCommand,
   type BuildingData,
@@ -32,6 +34,7 @@ import {
   type PostLook,
   type SetPiecePart,
 } from '../src/index.ts';
+import { makeMap } from './helpers.ts';
 
 const ok = <T,>(r: T | { error: string }): T => {
   if (r && typeof r === 'object' && 'error' in r) throw new Error(r.error);
@@ -262,4 +265,18 @@ describe('format v63 and the open points of 1d', () => {
     expect(up.noFloor?.length).toBe(up.bays.length);
     valid(doc);
   });
+
+  it('(c) an old tile’s stair shows where it arrives: its levels, stairwell bays, the way it climbs and its top step', () => {
+    // Open stairs (one level up, climbing east: 16 steps of 0.25 by 0.5 m from x −4), as a tile.
+    const map = makeMap([{ id: 'st', tile: 'core.stairs_open', x: 0, y: 0, z: 0, rotation: 0 }], [[-8, 0, 0]]);
+    const links = tileStairLinks(buildMapGeometry(map), map.classicStructure.levelHeight);
+    expect(links).toHaveLength(1);
+    const [l] = links;
+    expect(l).toMatchObject({ placement: 'st', from: 0, to: 1, dir: 'E', kind: 'straight' });
+    expect(l!.top.max[1]).toBeCloseTo(4, 3);
+    // Its bays (x −4 … 4 m is map bays 0 and 1): a stairwell on level 1, not on level 0.
+    expect(wellAt(links, 1, l!.bays[0]![1], 1)).toBe(l);
+    expect(wellAt(links, 1, l!.bays[0]![1], 0)).toBeNull();
+  });
 });
+

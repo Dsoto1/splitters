@@ -1,4 +1,6 @@
 import {
+  mapBayAt,
+  wellAt,
   addSpawnCommand,
   buildZone,
   coreCatalog,
@@ -194,7 +196,10 @@ export class Placing {
     const def = getProp(model);
     const drop = ray ? propDrop(ray.origin, ray.dir, this.surfaceBoxes(), this.app.shownGround, { model, yaw, scale, ...(def ? { size: def.size } : {}) }, snapXZ) : null;
     // On an upper level, the level's own plane where it is nearer (placing over open air up there, as before).
-    const plane = this.app.level > 0 && !this.app.hoverOnTerrain && ray ? Math.hypot(this.app.hoverPoint.x - ray.origin.x, this.app.hoverPoint.y - ray.origin.y, this.app.hoverPoint.z - ray.origin.z) : Infinity;
+    // (B2b, 1d's (d)) Over a stairwell the level has no floor: the prop drops onto the stair or the floor below.
+    const [hbx, hby] = mapBayAt(this.app.hoverPoint.x, this.app.hoverPoint.z);
+    const overWell = !!wellAt(this.app.view.guides.links, hbx, hby, this.app.level);
+    const plane = this.app.level > 0 && !this.app.hoverOnTerrain && !overWell && ray ? Math.hypot(this.app.hoverPoint.x - ray.origin.x, this.app.hoverPoint.y - ray.origin.y, this.app.hoverPoint.z - ray.origin.z) : Infinity;
     if (drop && drop.hit.distance <= plane) {
       const p = drop.position;
       if (drop.on === 'ground' && this.app.doc.terrain) p[1] = settledPropY(this.app.doc.terrain, { model, position: p, yaw, scale }) ?? p[1];
