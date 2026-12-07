@@ -3,8 +3,8 @@ import type { MapWeather } from './weather.ts';
 /**
  * Moving clouds and their shadows (Look pass 1, docs/LOOK.md "Moving clouds and cloud shadows"; map format v62): one
  * tiling noise picture, made here from a fixed seed, is a cloud layer drifting with the wind over the photo sky
- * (game/cloudLayer.ts) and the same noise, seen from the ground along the sun, darkens the sun's light on the ground,
- * walls and props as soft shadows sliding by (game/cloudShadows.ts). How much of the sky is cloud is the map's
+ * (game/cloudLayer.ts) and the same noise, seen from the ground along the sun, darkens the sun's light (and a little
+ * of the sky's) on the ground, walls and props as soft shadows sliding by (game/cloudShadows.ts). How much of the sky is cloud is the map's
  * `weather.clouds` (MapMaker's Sky & weather: clear 0 to overcast 1), else it follows the weather (cloudAmount).
  *
  * Headless, so the tests check what the shaders compute: cloudCover and cloudShade are the shaders' sums on the CPU.
@@ -25,9 +25,18 @@ export const CLOUD_DETAIL_SHARE = 0.35;
 /** Half the width of a cloud's edge, in noise units (the shaders' smoothstep). Wider with Reduce flashing. */
 export const CLOUD_EDGE = 0.17;
 export const CLOUD_EDGE_CALM = 0.3;
-/** How much a cloud takes off the sun's light where it covers it (the sky's light stays): 0.8 (0.65 with Reduce flashing). */
-export const CLOUD_SHADOW = 0.8;
-export const CLOUD_SHADOW_CALM = 0.65;
+/**
+ * How much a cloud takes off the sun's light where it covers it: 0.95 (0.8 with Reduce flashing; 0.8 and 0.65 before
+ * the owner's "make cloud shadows darker", 2026-12-07).
+ */
+export const CLOUD_SHADOW = 0.95;
+export const CLOUD_SHADOW_CALM = 0.8;
+/**
+ * And off the sky's light (the hemispheric light; lamps and reflections stay): 0.35 (0.25 with Reduce flashing), so a
+ * shaded patch reads as shade against the sunlit ground beside it yet keeps most of the sky's light, never near black.
+ */
+export const CLOUD_SKY_SHADOW = 0.35;
+export const CLOUD_SKY_SHADOW_CALM = 0.25;
 /** The wind's direction on the ground (unit), as the rain's (weatherVisuals.ts: from the west-south-west). */
 export const CLOUD_WIND_DIR: readonly [number, number] = [9 / Math.hypot(9, 4), 4 / Math.hypot(9, 4)];
 
@@ -192,7 +201,10 @@ export function cloudSunSlant(toSun: readonly [number, number, number]): [number
   return [toSun[0] / y, toSun[2] / y];
 }
 
-/** What multiplies the sun's light at a world point: 1 in the open, down to 1 − strength under a full cloud. */
+/**
+ * What multiplies the sun's light at a world point: 1 in the open, down to 1 − strength under a full cloud. With
+ * `strength` CLOUD_SKY_SHADOW(_CALM) it is what multiplies the sky's light there (the shade picture's second channel).
+ */
 export function cloudShade(noise: Uint8Array, at: { x: number; y: number; z: number }, p: CloudParams): number {
   if (p.strength <= 0) return 1;
   const [sx, sz] = cloudSunSlant(p.toSun);

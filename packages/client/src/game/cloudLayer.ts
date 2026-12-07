@@ -11,7 +11,7 @@ import { ProceduralTexture } from '@babylonjs/core/Materials/Textures/Procedural
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
-import { Vector2, Vector3 } from '@babylonjs/core/Maths/math.vector';
+import { Vector2, Vector3, Vector4 } from '@babylonjs/core/Maths/math.vector';
 import {
   CLOUD_DETAIL_SCALE,
   CLOUD_DETAIL_SHARE,
@@ -20,6 +20,8 @@ import {
   CLOUD_HEIGHT_M,
   CLOUD_SHADOW,
   CLOUD_SHADOW_CALM,
+  CLOUD_SKY_SHADOW,
+  CLOUD_SKY_SHADOW_CALM,
   CLOUD_TEXTURE_SIZE,
   CLOUD_TILE_M,
   cloudAmount,
@@ -45,7 +47,7 @@ import { cloudShadowMaterials, disableCloudShadows, enableCloudShadows, watchClo
  *   the photo sky's own horizon shows under it. One draw, every graphics setting;
  * - **the shadows** (Medium and High): a 256² picture of the shade on the ground under one repeat of the layer, as the
  *   sun sees it, redrawn on the GPU as the clouds drift (every frame on High, every other on Medium), read by every
- *   lit material through game/cloudShadows.ts.
+ *   lit material through game/cloudShadows.ts (red: what multiplies the sun's light, green: the sky's).
  *
  * Slow and soft (Reduce flashing, CLAUDE.md "Accessibility"): edges tens of metres wide moving at 1-5 m/s; with the
  * setting on the edges are wider and the shadows lighter. In test mode (`?test=1`) the clouds stand still, so
@@ -72,13 +74,13 @@ Effect.ShadersStore.ttCloudShadeFragmentShader = `
 precision highp float;
 varying vec2 vUV;
 ${NOISE_SAMPLE}
-// x threshold, y edge, z strength.
-uniform vec3 shape;
+// x threshold, y edge, z what a full cloud takes off the sun's light (red), w off the sky's (green).
+uniform vec4 shape;
 // Where a ground point's line to the sun meets the layer, in repeats (the sun's slant times the layer's height).
 uniform vec2 sunOff;
 void main(void) {
   float c = smoothstep(shape.x - shape.y, shape.x + shape.y, cloudField(vUV + sunOff));
-  gl_FragColor = vec4(vec3(1.0 - shape.z * c), 1.0);
+  gl_FragColor = vec4(1.0 - shape.z * c, 1.0 - shape.w * c, 1.0, 1.0);
 }`;
 
 Effect.ShadersStore.ttCloudLayerVertexShader = `
@@ -223,7 +225,7 @@ export class CloudLayer {
         this.shade = shade;
       }
       shade.refreshRate = quality === 'high' ? 1 : 2;
-      enableCloudShadows(this.scene, shade, sun);
+      enableCloudShadows(this.scene, shade, sun, this.scene.getLightByName('hemi'));
     }
     Object.assign(this.stats, { amount, shadows: !!this.shade, materials: this.shade ? cloudShadowMaterials(this.scene) : 0, draws: 1 });
     this.frame();
@@ -272,7 +274,10 @@ export class CloudLayer {
       const [sx, sz] = cloudSunSlant([-d.x / len, -d.y / len, -d.z / len]);
       this.shade.setVector2('driftA', driftA);
       this.shade.setVector2('driftB', driftB);
-      this.shade.setVector3('shape', new Vector3(this.threshold, edge, calm ? CLOUD_SHADOW_CALM : CLOUD_SHADOW));
+      this.shade.setVector4(
+        'shape',
+        new Vector4(this.threshold, edge, calm ? CLOUD_SHADOW_CALM : CLOUD_SHADOW, calm ? CLOUD_SKY_SHADOW_CALM : CLOUD_SKY_SHADOW),
+      );
       this.shade.setVector2('sunOff', new Vector2(fr((sx * CLOUD_HEIGHT_M) / CLOUD_TILE_M), fr((sz * CLOUD_HEIGHT_M) / CLOUD_TILE_M)));
     }
   }

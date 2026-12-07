@@ -5,6 +5,8 @@ import {
   CLOUD_EDGE_CALM,
   CLOUD_SHADOW,
   CLOUD_SHADOW_CALM,
+  CLOUD_SKY_SHADOW,
+  CLOUD_SKY_SHADOW_CALM,
   CLOUD_TEXTURE_SIZE,
   CLOUD_TILE_M,
   cloudAmount,
@@ -105,6 +107,19 @@ describe('cloud shadows', () => {
     expect(cloudShade(noise, { x: 5, y: 0, z: 9 }, params(0, 0, 0))).toBe(1);
     expect(cloudShade(noise, { x: 5, y: 0, z: 9 }, params(1, 0, 0))).toBeCloseTo(1 - CLOUD_SHADOW, 6);
     expect(cloudShade(noise, { x: 5, y: 0, z: 9 }, { ...params(1, 0, 0), strength: 0 })).toBe(1);
+  });
+
+  it('shade is clearly dark yet never near black: under a full cloud the sun drops to 5 % and the sky keeps 65 % (20 % and 75 % with Reduce flashing)', () => {
+    // Darker than before the owner's "make cloud shadows darker" (2026-12-07: sun 0.8 / calm 0.65, the sky untouched).
+    expect(CLOUD_SHADOW).toBeGreaterThanOrEqual(0.9);
+    expect(CLOUD_SHADOW).toBeLessThanOrEqual(1);
+    expect(CLOUD_SHADOW_CALM).toBeLessThan(CLOUD_SHADOW);
+    expect(CLOUD_SKY_SHADOW_CALM).toBeLessThan(CLOUD_SKY_SHADOW);
+    // The sky's light stays the larger part in the shade: shaded ground is never near black.
+    expect(1 - CLOUD_SKY_SHADOW).toBeGreaterThanOrEqual(0.6);
+    const full = { ...params(1, 0, 0), strength: CLOUD_SKY_SHADOW };
+    expect(cloudShade(noise, { x: 5, y: 0, z: 9 }, full)).toBeCloseTo(1 - CLOUD_SKY_SHADOW, 6);
+    expect(cloudShade(noise, { x: 5, y: 0, z: 9 }, { ...params(0, 0, 0), strength: CLOUD_SKY_SHADOW })).toBe(1);
   });
 
   it('a wall and the ground at its foot under the same cloud agree (the layer seen along the sun)', () => {

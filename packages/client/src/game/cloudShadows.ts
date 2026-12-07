@@ -14,8 +14,9 @@ import { CLOUD_SUN_MIN_Y, CLOUD_TILE_M } from '@tiletrigger/shared';
 
 /**
  * Cloud shadows on the ground, walls and props (Look pass 1, docs/LOOK.md "Moving clouds and cloud shadows"): every
- * lit Standard and PBR material in a match gets this plugin, which multiplies the sun's light (only the sun's: the
- * sky's light, lamps and the environment light stay) by the shade picture game/cloudLayer.ts redraws each frame. The
+ * lit Standard and PBR material in a match gets this plugin, which multiplies the sun's light by the shade picture
+ * game/cloudLayer.ts redraws each frame (its red), and the sky's (hemispheric) light by its green, a lighter shade so
+ * shaded ground keeps most of the sky's light; lamps and the environment light stay. The
  * picture covers one repeat of the clouds (CLOUD_TILE_M) and holds the shade at the ground under each point of the
  * layer as the sun sees it, so a material needs no per-frame values: it looks the shade up at its own point slid
  * along the sun to the ground (the sun's direction comes from the light's own uniform). Frozen materials
@@ -24,8 +25,8 @@ import { CLOUD_SUN_MIN_Y, CLOUD_TILE_M } from '@tiletrigger/shared';
  * The picture is a render target (clamped at its edges, no mip levels): the shader wraps the place itself (fract), and
  * a 9 m texel of soft shade needs no mips.
  *
- * The sun's place among a mesh's lights is a define (CLOUDSUN), worked out per mesh. No sun, or the plugin off (Low,
- * a clear sky): the define is off and the shader is as it was.
+ * The sun's and the sky's places among a mesh's lights are defines (CLOUDSUN, CLOUDSKY; -1 none), worked out per
+ * mesh. No sun, or the plugin off (Low, a clear sky): the defines are off and the shader is as it was.
  */
 
 /** The most light slots a material can have that the shade code covers. */
@@ -33,6 +34,7 @@ const MAX_LIGHTS = 16;
 
 interface SceneState {
   sun: Light | null;
+  sky: Light | null;
   shade: BaseTexture | null;
   on: boolean;
   added: Observer<Material> | null;
@@ -41,10 +43,10 @@ interface SceneState {
 const states = new WeakMap<Scene, SceneState>();
 const withPlugin = new WeakMap<Material, CloudShadowPlugin>();
 
-function sunSlot(mesh: AbstractMesh, material: Material, sun: Light | null): number {
-  if (!sun) return -1;
+function lightSlot(mesh: AbstractMesh, material: Material, light: Light | null): number {
+  if (!light) return -1;
   const max = Math.min(MAX_LIGHTS, (material as { maxSimultaneousLights?: number }).maxSimultaneousLights ?? 4);
-  const i = mesh.lightSources.indexOf(sun);
+  const i = mesh.lightSources.indexOf(light);
   return i >= 0 && i < max ? i : -1;
 }
 
@@ -56,7 +58,7 @@ const MIN_Y = CLOUD_SUN_MIN_Y.toFixed(3);
 
 class CloudShadowPlugin extends MaterialPluginBase {
   constructor(material: Material) {
-    super(material, 'CloudShadow', 300, { CLOUDSHADOW: false, CLOUDSUN: -1 });
+    super(material, 'CloudShadow', 300, { CLOUDSHADOW: false, CLOUDSUN: -1, CLOUDSKY: -1 });
     this._enable(true);
   }
 
@@ -74,11 +76,15 @@ class CloudShadowPlugin extends MaterialPluginBase {
 
   override prepareDefines(defines: MaterialDefines, _scene: Scene, mesh: AbstractMesh): void {
     const s = this.state();
-    let slot = s?.on && s.shade && sunLit(this._material) ? sunSlot(mesh, this._material, s.sun) : -1;
+    const on = !!(s?.on && s.shade && sunLit(this._material));
+    let slot = on ? lightSlot(mesh, this._material, s!.sun) : -1;
     // Only where the material lights that slot as a sun (its lights' defines are set before a plugin's).
     if (slot >= 0 && !defines[`DIRLIGHT${slot}`]) slot = -1;
+    let sky = slot >= 0 ? lightSlot(mesh, this._material, s!.sky) : -1;
+    if (sky >= 0 && !defines[`HEMILIGHT${sky}`]) sky = -1;
     defines['CLOUDSHADOW'] = slot >= 0;
     defines['CLOUDSUN'] = slot;
+    defines['CLOUDSKY'] = sky;
   }
 
   override isReadyForSubMesh(): boolean {
@@ -111,20 +117,20 @@ class CloudShadowPlugin extends MaterialPluginBase {
         CUSTOM_FRAGMENT_DEFINITIONS: `#ifdef CLOUDSHADOW\nvar cloudShadowSamplerSampler: sampler;\nvar cloudShadowSampler: texture_2d<f32>;\n#endif\n`,
         CUSTOM_FRAGMENT_BEFORE_LIGHTS: `#ifdef CLOUDSHADOW
 ${sunPick(true)}let cloudSl = cloudToSun.xz / max(cloudToSun.y, ${MIN_Y});
-let cloudShadeV = textureSample(cloudShadowSampler, cloudShadowSamplerSampler, fract((fragmentInputs.vPositionW.xz - cloudSl * fragmentInputs.vPositionW.y) * ${INV_TILE})).r;
+let cloudShadeV = textureSample(cloudShadowSampler, cloudShadowSamplerSampler, fract((fragmentInputs.vPositionW.xz - cloudSl * fragmentInputs.vPositionW.y) * ${INV_TILE})).rg;
 #endif
 `,
-        '!#define CUSTOM_LIGHT(\\d+)_COLOR': `#if defined(CLOUDSHADOW) && CLOUDSUN == $1\ndiffuse$1 = vec4f(diffuse$1.rgb * cloudShadeV, diffuse$1.a);\n#endif\n`,
+        '!#define CUSTOM_LIGHT(\\d+)_COLOR': `#if defined(CLOUDSHADOW) && CLOUDSUN == $1\ndiffuse$1 = vec4f(diffuse$1.rgb * cloudShadeV.x, diffuse$1.a);\n#elif defined(CLOUDSHADOW) && CLOUDSKY == $1\ndiffuse$1 = vec4f(diffuse$1.rgb * cloudShadeV.y, diffuse$1.a);\n#endif\n`,
       };
     }
     return {
       CUSTOM_FRAGMENT_DEFINITIONS: `#ifdef CLOUDSHADOW\nuniform sampler2D cloudShadowSampler;\n#endif\n`,
       CUSTOM_FRAGMENT_BEFORE_LIGHTS: `#ifdef CLOUDSHADOW
 ${sunPick(false)}vec2 cloudSl = cloudToSun.xz / max(cloudToSun.y, ${MIN_Y});
-float cloudShadeV = texture2D(cloudShadowSampler, fract((vPositionW.xz - cloudSl * vPositionW.y) * ${INV_TILE})).r;
+vec2 cloudShadeV = texture2D(cloudShadowSampler, fract((vPositionW.xz - cloudSl * vPositionW.y) * ${INV_TILE})).rg;
 #endif
 `,
-      '!#define CUSTOM_LIGHT(\\d+)_COLOR': `#if defined(CLOUDSHADOW) && CLOUDSUN == $1\ndiffuse$1.rgb *= cloudShadeV;\n#endif\n`,
+      '!#define CUSTOM_LIGHT(\\d+)_COLOR': `#if defined(CLOUDSHADOW) && CLOUDSUN == $1\ndiffuse$1.rgb *= cloudShadeV.x;\n#elif defined(CLOUDSHADOW) && CLOUDSKY == $1\ndiffuse$1.rgb *= cloudShadeV.y;\n#endif\n`,
     };
   }
 }
@@ -159,7 +165,7 @@ function remark(scene: Scene): void {
 
 function stateOf(scene: Scene): SceneState {
   let s = states.get(scene);
-  if (!s) states.set(scene, (s = { sun: null, shade: null, on: false, added: null }));
+  if (!s) states.set(scene, (s = { sun: null, sky: null, shade: null, on: false, added: null }));
   return s;
 }
 
@@ -175,14 +181,16 @@ export function watchCloudShadows(scene: Scene): void {
 }
 
 /**
- * Turn cloud shadows on for a scene: `shade` the picture cloudLayer.ts draws, `sun` the light they darken. Every lit
- * material there now and made later takes the plugin.
+ * Turn cloud shadows on for a scene: `shade` the picture cloudLayer.ts draws, `sun` the light they darken most, `sky`
+ * the hemispheric light they darken a little (none: the sun's only). Every lit material there now and made later takes
+ * the plugin.
  */
-export function enableCloudShadows(scene: Scene, shade: BaseTexture, sun: Light): void {
+export function enableCloudShadows(scene: Scene, shade: BaseTexture, sun: Light, sky: Light | null = null): void {
   const s = stateOf(scene);
-  // Already on with this picture and sun: nothing to rebuild (new materials take the plugin as they are made).
-  if (s.on && s.shade === shade && s.sun === sun) return;
+  // Already on with this picture and lights: nothing to rebuild (new materials take the plugin as they are made).
+  if (s.on && s.shade === shade && s.sun === sun && s.sky === sky) return;
   s.sun = sun;
+  s.sky = sky;
   s.shade = shade;
   s.on = true;
   watchCloudShadows(scene);

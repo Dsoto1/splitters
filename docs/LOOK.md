@@ -286,13 +286,16 @@ soft shadows sliding by (`shared/map/clouds.ts`: the noise, drift, cover and sha
   each frame: white-grey by day, warm at dusk, dark at night (the day cycle carries it). One draw on every setting.
 - **The shadows** (Medium and High; Low skips them): a 256² shade picture of one repeat of the layer, as the sun sees
   it, redrawn on the GPU from the noise (every frame on High, every other on Medium). Every lit Standard and PBR
-  material takes a small plugin that multiplies **only the sun's light** by that picture at its own point slid along
-  the sun to the ground (so a wall and the ground at its foot agree, and long shadows lean with a low sun); the sky's
-  light, lamps and reflections stay. A full cloud takes 80 % of the sun's light (overcast: an even, softer light, near what a shadow gets).
+  material takes a small plugin that multiplies the sun's light by that picture (its red) at its own point slid along
+  the sun to the ground (so a wall and the ground at its foot agree, and long shadows lean with a low sun), and the
+  sky's (hemispheric) light by its green; lamps and reflections stay. A full cloud takes 95 % of the sun's light and
+  35 % of the sky's (owner, 2026-12-07: "make cloud shadows darker"; it was 80 % of the sun's and none of the sky's,
+  which left the shade faint): a clear sun-and-shade pattern, the sunlit ground as before, the shade keeping 65 % of
+  the sky's light so it never goes near black (overcast: an even, softer light, near what a shadow gets).
   Materials need no per-frame values, so frozen materials keep working.
 - **Speed and size**: 1 m/s still, up to 5 m/s in a gale (`cloudSpeed`); one repeat of the noise is 700 m (clouds and gaps of some 20-175 m, so a 200 m map sees both); a shadow's edge is tens of metres wide.
 - **Reduce flashing**: clouds can't strobe sunlight. A point's light changes by at most about a fifth of the sun's a
-  second in a gale (measured in the tests), a tenth with the setting on (edges nearly twice as wide, 65 % shadows). Its moment in the
+  second in a gale (measured in the tests), a tenth with the setting on (edges nearly twice as wide, shadows lighter: 80 % of the sun's light and 25 % of the sky's). Its moment in the
   flicker check: `clouds` (flow `flashing4`, by day, the clock four times as fast).
 - **Tests and pictures**: in test mode (`?test=1`) the clouds stand still so screenshots compare; `View.weather.clouds`
   has `stats`, `clock` (seconds to show, for pictures) and `fastForward`; `?perfoff=clouds` draws none (measuring against). Pictures: `docs/pictures/look-clouds-*.jpg`.
