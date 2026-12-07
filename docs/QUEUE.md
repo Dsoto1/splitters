@@ -79,6 +79,7 @@ Everything else keeps its place below these.
 ## Ready to land
 (`branch · green sha · run`; the next train takes them all in this order)
 
+- `wip/structure-designer-b2b` · 7897d9408 · run 47754596598 (MapMaker 1.5 part B2b: posts, capped wall tops, the Post part; map format v63; green on attempt 1)
 
 (Landed today and earlier: see "Done (last week)".)
 
