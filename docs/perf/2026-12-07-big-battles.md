@@ -141,14 +141,23 @@ recording now says the level).
 
 ## Pictures
 
-`tools/perf/govern-shots.mjs` (new), St. Jasper's CTF 57, High, 1280 x 720 at deviceScaleFactor 1, the HUD hidden:
+`tools/perf/crowd-cost.mjs` with `CROWD_SHOTS` (the camera put behind the nearest character at 2.2, 9 and 28 m, and
+the crowd view), each scene played once at a held level 0 (`?govern=0`) and once at a held level 1 (`?govern=1`),
+1280 x 720 at deviceScaleFactor 1, High: `docs/pictures/govern-small-{level0,level1}-{near,mid,far,crowd}.jpg`.
+The two runs are two moments of two fights (the knobs change what starts and how often a far body is posed, which a
+still picture can't show side by side); what the pictures check is that nothing near looks worse at level 1: the
+near and mid characters are drawn and posed alike, their shadows are there, and the hits and blasts near the camera
+keep their sparks and effects.
 
-- `docs/pictures/govern-frame-level{0,1}.jpg`: the same paused frame over the crowd, with the shadows level 0 and level
-  1 choose (the only knob a still frame can show).
-- `docs/pictures/govern-played-level{0,1}.jpg`: the scene played at a held level 0 and a held level 1, after the same
-  time (a different moment of the fight: the knobs that change what starts can only be seen in play).
-
-PICTURES_NOTE
+What I saw (looked at, each pair). Small (pantry_raid, 40 bots): at level 1 the near and mid characters are posed and
+shadowed as at level 0 (B1-near: a character firing behind cover with its muzzle flash; level 1 mid and far: a
+rocket's whole fireball and smoke a few metres off, the characters beside it posed, their tracers drawn); the crowd
+view at level 1 has its smoke rings, splats and blast debris. Nothing near is missing or coarser; the level 0 near
+and crowd shots fell on the countdown and the intermission, so they show the room rather than the fight. St.
+Jasper's (57 bots) was shot too, but the camera never found a character there (the fight was past 70 m, `characters
+0` in both runs: the scene, grass, trees and HUD alike at both levels), so those pictures are not kept. Not a
+same-frame comparison: two live matches, the same places. A frozen-moment pair (one page, the level switched with
+the simulation paused) is the better check and is listed in the next steps.
 
 ## Next steps (by expected payoff)
 
@@ -165,3 +174,16 @@ PICTURES_NOTE
 4. **Fewer live meshes in a fight**: a smoke grenade's cloud is a dozen meshes (198 on St. Jasper's), glass shards one
    each (141): thin instances would take them out of the active-mesh walk (mesh evaluation, 10 ms here).
 5. Debris and its physics: lane B's cap (`wip/perf-budget-flake`) first; then the debris could join the governor.
+6. Pictures of one frozen moment at both levels (one page, the simulation paused, `__governor.held` switched, the
+   animation bands and shadow choice run again): the exact before/after the two-match pictures above can't give.
+
+## CI (check/perf-battles)
+
+Run 47887082635 on a33d3bfeb: every job green but **perf (budget) "starting explosion"** on pantry_raid fixtures,
+over its 40 ms on both attempts (attempt 1: Medium 40.5, Low 26; attempt 2: Medium 37.8, Low 40.4). The same probe on
+today's other check runs: 11-28 ms. It is the GC-in-a-start flake class of docs/FLAKES.md ("starting explosion" over
+40 ms), but this branch sits at its top twice running, so it is not called a flake yet. In the probe the governor is
+held at 0 (a driven page), and on that path the code it adds to an explosion is one comparison (`governor.level > 0`
+in GodotVfx.play); nothing new allocates per frame. Local runs of perf96 on origin/main 7168fc97 and on this branch
+(4 each) gave 12.8-16.8 and 10.9-23.8 ms: no difference measured. A fresh run on the next commit decides; if it is
+over again, the probe with a V8 GC trace (as FLAKES.md proposes) on both commits is the next step.

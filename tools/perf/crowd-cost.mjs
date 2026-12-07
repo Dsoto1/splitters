@@ -322,9 +322,9 @@ async function shots(page, prefix) {
       cam.position.set(window.__shotHold.x, window.__shotHold.y, window.__shotHold.z);
     }, dist);
     await sleep(1500);
-    await page.screenshot({ path: `${prefix}-${name}.png` });
+    await page.screenshot({ path: `${prefix}-${name}.png`, timeout: 300000 });
   }
-  await page.screenshot({ path: `${prefix}-crowd.png` });
+  await page.screenshot({ path: `${prefix}-crowd.png`, timeout: 300000 });
 }
 
 await waitForHttp(CLIENT);
