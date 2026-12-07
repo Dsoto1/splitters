@@ -208,11 +208,13 @@ export class SelectionEdits {
 
   addSupports(): void {
     if (!this.app.selCount()) return this.app.toast('Add supports: select the floors, tiles, set piece or blocks that hang first', true);
+    if (this.app.selPartsOnly()) return this.app.toast('A building of parts brings its own supports under any floor that hangs (Why this shape? on its card)');
     openSupportsDialog(this.buildPartsHost());
   }
 
   addCeiling(): void {
     if (!this.app.selCount()) return this.app.toast('Add ceiling: select tiles, a set piece or blocks first', true);
+    if (this.app.selPartsOnly()) return this.app.toast('A building of parts has its ceilings from its rooms, and its Roof on its card (the Ceiling part changes a bay)');
     openCeilingDialog(this.buildPartsHost());
   }
 
@@ -223,6 +225,7 @@ export class SelectionEdits {
    */
   buildUp(ids?: readonly string[]): void {
     const tiles = ids ?? this.app.selection.tiles;
+    if (!ids && this.app.selPartsOnly()) return this.app.toast('A building of parts is built up with Room or Floor on the level above (PgUp)');
     if (!tiles.length) return this.app.toast('Build up: select a room (or another tile) to build a storey over', true);
     const r = buildUpCommand(this.app.doc, tiles, coreCatalog, this.app.placeLib);
     if ('error' in r) return this.app.toast(`Can't build up: ${r.error}`, true);

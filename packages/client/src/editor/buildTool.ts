@@ -36,6 +36,7 @@ import {
   type MapEdge,
   type Side,
   type WorldBox,
+  STAIR_KIND_LABELS,
 } from '@tiletrigger/shared';
 import type { EditorApp } from './editorApp.ts';
 import type { BuildToolState } from './editorParts.ts';
@@ -132,7 +133,7 @@ export class BuildTool {
           : joins.length === 1 && joins[0]!.onTop
             ? ` · a storey on ${joins[0]!.b.def.displayName}, over its roof`
             : !joins.length && level > 0 && !('error' in result)
-              ? ' · no building under it: a storey standing in the air'
+              ? ' · no building under it: it stands on the ground level, supports carry it down'
               : !joins.length ? '' : joins.length > 1 ? ` · joins ${joins.length} buildings into one` : over ? ' · takes in the building’s bays (one room)' : ' · joins the building here (one wall between)';
         // A structure's copy it touches stays as it is (question 5a): it is its own building beside it.
         const beside = 'error' in result ? [] : this.besideFor(key, rect, level);
@@ -186,7 +187,7 @@ export class BuildTool {
         const above = !done ? [] : done.landing === 'new' ? [`A landing floor on ${levelName(level + 1)} (no walls or roof): draw the rest with Room or Floor`] : [`Arrives on ${levelName(level + 1)}’s floor (its stairwell opened)`];
         // (Free building) on open ground it stands on a small floor of its own.
         const alone = done?.free ? ['On open ground: it stands on a small floor of its own'] : [];
-        return { key, label: t.stair === 'ladder' ? 'Ladder' : 'Stair', result, at: { bay }, lines: [`${dir ? `Climbs ${SIDE_NAMES[dir].toLowerCase()}` : 'Climbs'} to ${levelName(level + 1)} · ${where}`, ...alone, ...above, 'Click to build · R turns it'] };
+        return { key, label: STAIR_KIND_LABELS[t.stair].replace(/^An? /, '').replace(/^./, (c) => c.toUpperCase()), result, at: { bay }, lines: [`${dir ? `Climbs ${SIDE_NAMES[dir].toLowerCase()}` : 'Climbs'} to ${levelName(level + 1)} · ${where}`, ...alone, ...above, 'Click to build · R turns it'] };
       }
       case 'post': {
         // (v63) On the bay corner nearest the pointer; on open ground in the bay the pointer is in.

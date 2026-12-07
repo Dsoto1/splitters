@@ -1386,11 +1386,15 @@ export const BUILDING_EDGE_STYLES = EDGE_STYLES.filter((s): s is BuildingEdgeSty
  */
 export const BuildingEdge = z.union([z.enum(BUILDING_EDGE_STYLES), z.object({ style: z.enum(BUILDING_EDGE_STYLES), anchor: z.literal('corner') })]);
 export type BuildingEdge = z.infer<typeof BuildingEdge>;
-/** Stair kinds (phase 1 draws straight, ladder and ramp; L, U and spiral are phase 2's fitted stairs, drawn straight until then). */
+/**
+ * Stair kinds. (MapMaker 2b, fitted stairs) each fits a socket of bays: straight, ramp, L and U a 1 × 2-bay socket (the
+ * bottom bay and the next in `dir`), spiral and ladder one bay. Where it arrives: straight and ramp straight on past the
+ * top, L to the right of the top bay, U back behind the bottom bay, spiral and ladder the bay on its `dir` side.
+ */
 export const STAIR_KINDS = ['straight', 'l', 'u', 'spiral', 'ladder', 'ramp'] as const;
 export const BuildingStair = z.object({
   kind: z.enum(STAIR_KINDS),
-  /** Its bottom bay; a straight stair or ramp also takes the next bay in `dir` (a 1 × 2 bay socket), a ladder only this one. */
+  /** Its bottom bay; a straight stair, ramp, L or U also takes the next bay in `dir` (a 1 × 2 bay socket), a spiral or ladder only this one. */
   bay: BayKey,
   /** The way it climbs. */
   dir: z.enum(['N', 'E', 'S', 'W']),
@@ -1428,8 +1432,15 @@ export const BuildingStorey = z.object({
   posts: z.record(BayKey, z.enum(['none', ...POST_LOOKS] as const)).optional(),
 });
 export type BuildingStorey = z.infer<typeof BuildingStorey>;
-/** Roofs: phase 1 draws `flat` (with a parapet, question 4a) and `none`; gable, hip, lean-to and cone are phase 2's, drawn flat until then. */
+/**
+ * Roofs: `flat` (with a parapet, question 4a) and `none`; (MapMaker 2b, the solid wedge) `gable`, `hip`, `lean_to` and
+ * `cone` (drawn as a stepped dome) over each rectangle of the roofed bays. A v60-v63 map stores them as drawn then (flat)
+ * until the building is next edited.
+ */
 export const ROOF_KINDS = ['flat', 'none', 'gable', 'hip', 'lean_to', 'cone'] as const;
+/** (Format v65) the adapting rules a building can turn off (BuildingData.off). */
+export const ADAPT_RULES = ['ceilings', 'supports', 'rails'] as const;
+export type AdaptRule = (typeof ADAPT_RULES)[number];
 export const BuildingData = z.object({
   /** Phase 3's style id; phase 1 themes a building as any set piece (the map's theme, a placement's look). */
   style: z.string().regex(/^[a-z0-9_]{2,40}$/).optional(),
@@ -1437,6 +1448,12 @@ export const BuildingData = z.object({
   /** (Format v63) the look of the posts that come by themselves where walls meet (absent: from the style, else square); `none`: no posts but the ones put there by hand. */
   posts: z.enum(['none', ...POST_LOOKS] as const).optional(),
   storeys: z.array(BuildingStorey).min(1).max(16),
+  /**
+   * (Format v65, MapMaker 2b: docs/MAPMAKER_SHELL.md "Adapting") adapting rules turned off for this building: `ceilings`
+   * (rooms get a ceiling only where one is put by hand), `supports` (no posts under a storey standing in the air),
+   * `rails` (no rails round a stairwell). Absent: every rule on. The corner posts' switch is `posts: "none"`.
+   */
+  off: z.array(z.enum(ADAPT_RULES)).max(8).optional(),
   /** A derived part frozen by hand (phase 2). */
   pins: z.record(z.string().max(64), z.unknown()).optional(),
   /**

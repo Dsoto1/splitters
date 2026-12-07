@@ -17,6 +17,7 @@ import {
   getProp,
   ghostRefuses,
   levelName,
+  partRuleOf,
   mapFactions,
   MOUNT_DEFS,
   NPC_PALETTE,
@@ -107,12 +108,20 @@ export class Hover {
     // One look per hover update (the outline and the card ask the same question of the same pointer and map).
     if (this.hoverPick) return this.hoverPick.hit;
     const hit = this.pickNow();
-    if (this.hovering) this.hoverPick = { hit };
+    if (this.hovering) this.hoverPick = { hit, part: this.partId };
     return hit;
   }
 
+  /** (MapMaker 2b) The part of a set piece the last pick landed on (its expansion's id, `sp_<placement>_<n>`), or null. */
+  pickedPart(): string | null {
+    if (this.hoverPick) return this.hoverPick.part;
+    this.pick();
+    return this.partId;
+  }
+  private partId: string | null = null;
+
   private hovering = false;
-  private hoverPick: { hit: Hit | null } | null = null;
+  private hoverPick: { hit: Hit | null; part: string | null } | null = null;
   /** The drawn map's entities by id, per document as drawn (built once, not on every pointer move). */
   private readonly entitiesById = new WeakMap<object, Map<string, MapEntity>>();
 
@@ -143,6 +152,12 @@ export class Hover {
     const whole = (h: { kind: 'tile' | 'entity'; id: string }): Hit => {
       const placement = partOf.get(h.id);
       return placement ? { kind: 'setpiece', id: placement } : { kind: h.kind, id: h.id };
+    };
+    // (What a click picks: the part it landed on kept, for the hover's "Made by" line.)
+    if (!all) this.partId = null;
+    const picked = (h: { kind: 'tile' | 'entity'; id: string }): Hit => {
+      if (!all) this.partId = partOf.has(h.id) ? h.id : null;
+      return whole(h);
     };
     let byId = this.entitiesById.get(view.entities);
     if (!byId) this.entitiesById.set(view.entities, (byId = new Map(view.entities.map((e) => [e.id, e]))));
@@ -186,8 +201,8 @@ export class Hover {
         for (const [id, cells] of this.app.expansion.footprints) if (free(id) && cells.some((c) => c[0] === cell[0] && c[1] === cell[1] && c[2] === this.app.level)) all.push({ hit: { kind: 'setpiece', id }, d: Infinity });
       }
     }
-    if (small) return whole({ kind: 'entity', id: small });
-    if (best?.kind === 'entity') return whole(best);
+    if (small) return picked({ kind: 'entity', id: small });
+    if (best?.kind === 'entity') return picked(best);
     const p = this.app.hoverPoint;
     if (p) {
       let near: { id: string; d: number } | null = null;
@@ -197,13 +212,13 @@ export class Hover {
         if (d < pickRadius(e) && (!near || d < near.d) && ok(e)) near = { id: e.id, d };
       }
       // Flat markers (zones, squads, pads) on the floor under the pointer win over the floor itself.
-      if (near && (!best || best.kind === 'tile')) return whole({ kind: 'entity', id: near.id });
+      if (near && (!best || best.kind === 'tile')) return picked({ kind: 'entity', id: near.id });
     }
-    if (best) return whole(best);
+    if (best) return picked(best);
     const cell = this.app.hoverCell;
     if (!cell) return null;
     const tile = tileAt(view, cell[0], cell[1], this.app.level);
-    if (tile && free(tile.id)) return whole({ kind: 'tile', id: tile.id });
+    if (tile && free(tile.id)) return picked({ kind: 'tile', id: tile.id });
     // A cell a set piece claims (its footprint holds every level of it), even where none of its parts stands.
     const held = this.app.expansion.footprints;
     for (const [id, cells] of held) if (free(id) && cells.some((c) => c[0] === cell[0] && c[1] === cell[1] && c[2] === this.app.level)) return { kind: 'setpiece', id };
@@ -489,7 +504,13 @@ export class Hover {
           if (below && !(placementCells(below) ?? []).some((c) => c[2] === this.app.level)) lines.push(`Under the ground, on ${levelName(below.z)}`);
           const placement = hit.kind === 'setpiece' ? this.app.placementOf(hit.id) : undefined;
           const def = placement && this.app.pieceDef(placement.piece);
-          if (placement && def) lines.push('Set piece (selects as one)', ...this.app.pieces.pieceLines(def, placement));
+          if (placement && def) {
+            lines.push('Set piece (selects as one)', ...this.app.pieces.pieceLines(def, placement));
+            // (MapMaker 2b) A building's part: the rule that made it.
+            const part = def.building ? this.pickedPart() : null;
+            const made = part ? partRuleOf(this.app.doc, part, this.app.placeLib) : null;
+            if (made) lines.push(`Made by ${made.info.name}: ${made.info.why}${made.stale ? ' (drawn before MapMaker 2b: the next edit redraws it)' : ''}`);
+          }
           else if (hit.kind === 'tile') {
             const t = this.app.doc.classicStructure.tiles.find((x) => x.id === hit.id);
             const def = t && coreCatalog.get(t.tile);
