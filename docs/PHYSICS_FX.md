@@ -68,6 +68,14 @@ charred and glowing chunks harder and further, alongside its layered fireball,
 shockwave ring, sparks and smoke (see [`VEHICLES.md`](VEHICLES.md)); blasts
 and crashes near you shake the camera.
 
+At most 160 chunks lie about at once (the oldest go first: a busy fight's
+blasts, 9-14 chunks each since the Blast pass, put hundreds down in a few
+seconds), and every chunk is an instance of one white box coloured per chunk,
+so however many lie about they cost one draw call a pass, not one each with a
+material of its own (`GameView.debris`, `debrisOverCap`; perf (budget)'s
+frost_basin clump went over its 900 draws on them: docs/FLAKES.md,
+"Root-caused"). Spent cases and glass shards keep their own cap.
+
 ## Blood
 
 Light by default: a quick spray of droplets and a puff of mist where a shot or

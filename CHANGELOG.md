@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- **Big fights' debris costs less:** blast and break chunks are drawn together in one go and at most 160 lie about at once (the oldest go first), so a crowd's grenades no longer pile up hundreds of extra draws.
 - **The pause menu says Resume once:** the Match tab's Resume button shows its key (Esc), the Back button and the doubled "Esc Resume" hints are gone where they did the same; elsewhere Back goes back.
 - **MapMaker: Esc closes the Logic panel.**
 - **Structure Designer shows only the structure:** the map's Logic panel closes as it opens, the map's Validation and problems count hide (its own issues are in its panel), and the Outliner lists the structure's things.
