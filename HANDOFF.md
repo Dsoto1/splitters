@@ -6,6 +6,10 @@ A briefing for the next Claude session or agent picking up this repo. Read
 History (older Landed notes, finished claims, old owner answers and the earlier sessions' "Start here" sections) lives in `docs/history/handoff-2026-11.md`; nothing was dropped. Keep this file to the current state, live claims, "Checking" lines and the last ~2 days of notes (docs/PROCESS.md, "HANDOFF stays short").
 
 
+## Look pass 1: owner's picture OKs (2026-12-07, owner to lane B: "All OK, make cloud shadows darker")
+- **OK'd:** `wip/look-flash-lights` (muzzle-flash and blast lights), `wip/look-glow-lights` (glowing surfaces light what's around them), `wip/look-heat-haze` (heat haze); each lands once green on its own check (glow lights after flash lights; glow lights and heat haze re-checking with `wip/perf-budget-flake` merged).
+- **`wip/look-clouds`:** OK'd with one change: **darker cloud shadows** on the ground. It leaves "Ready to land" until that change is checked green again (helper of lane B's lead, same branch and files: game/cloudShadows.ts and the cloud settings).
+
 ## perf (budget) flakes, `wip/perf-budget-flake` (helper of lane B's lead, 2026-12-07; owner to lane B: "Sort speed test")
 - **Claim:** root-cause the `perf (budget)` and `perf (mass)` failures that turned `check/look-glow-lights` (run 47690862561) and `check/look-heat-haze` (run 47717306787) red with every unit and e2e job green: "frost_basin low/medium clumped draws 938/1113 > 900" (111 effects alive against 12 on main's green runs), "starting lasting shield.spawn 89.1 ms > 40" and "charge.sentry_arc 42.7 ms > 40", and perf (mass) "ragdoll work after the blast 1,092 ms > 120". Fix the cause (test or game), never raise a budget. Files: the perf flows and their scenario code (tools/perf, e2e perf parts), docs/FLAKES.md "Root-caused"; game code only where the cause is. Lane A: this takes these entries off your fix batch's flake list; tell lane B's lead if you already hold them.
 
