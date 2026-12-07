@@ -366,6 +366,16 @@ function placePiece(doc: MapDocument, building: BuildingData, minX: number, minY
   }
   // A new building: anchored at its south-west bay.
   const id = uniqueDefId(doc, 'local.building');
+  // (MapMaker 2b, 1d's open point (b)) Drawn on an upper level over open ground (nothing under it), it stands on the
+  // ground level: its storey is that many over its datum, so the Supports rule carries it down. Where something stands
+  // under it, as before (at its level).
+  if (level > 0 && !opts.inPlace) {
+    const up: BuildingData = { ...building, storeys: building.storeys.map((s) => ({ ...s, z: s.z + level })) };
+    const def = buildingDefinition(id, 'Building', up);
+    const placement: SetPiecePlacement = { id: newId('bld'), piece: id, x: ax, y: ay, z: 0, rotation: 0 as Rotation, mirror: false, ...(ox || oy ? { bay: [ox, oy] as [number, number] } : {}) };
+    const r = commandFor(doc, def, [], [placement], library);
+    if (!('error' in r)) return { command: r.command, placement: placement.id };
+  }
   const def = buildingDefinition(id, 'Building', building);
   const placement: SetPiecePlacement = { id: newId('bld'), piece: id, x: ax, y: ay, z: level, rotation: 0 as Rotation, mirror: false, ...(ox || oy ? { bay: [ox, oy] as [number, number] } : {}) };
   const r = commandFor(doc, def, [], [placement], library);
@@ -989,6 +999,54 @@ export function setRuleCommand(doc: MapDocument, placementId: string, rule: Adap
   else off.add(rule);
   const list = ADAPT_RULES.filter((r) => off.has(r));
   return writeBuilding(doc, b, list.length ? { ...rest, off: list } : rest, library);
+}
+
+/**
+ * Dig basement (MapMaker 2b; docs/MAPMAKER_BUILD_TOOL.md section 1 item 10): a storey under the building's ground
+ * storey, the same bays, walled round (retaining walls: no windows), its ceiling the ground floor, and a straight stair
+ * up to the ground floor where one fits (a flight with its back to a wall, in two bays of the basement whose ground
+ * floor has no stair, arriving on the ground floor). The ground over it is cut as every basement's is (map/structureGround.ts:
+ * basements always sink). One undo step.
+ */
+export function digBasementCommand(doc: MapDocument, placementId: string, library: SetPieceLibrary = builtInSetPieces()): Result<{ command: EditCommand; placement: string; level: number; stair: boolean }> {
+  const b = buildingsOn(doc, library).find((x) => x.placement.id === placementId);
+  if (!b) return { error: 'Not a building' };
+  const zs = b.def.building.storeys.filter((s) => s.bays.length).map((s) => s.z);
+  const low = Math.min(...zs);
+  if (low < 0) return { error: 'It has a basement already (PgDn to it)' };
+  if (b.placement.z + low - 1 < -8) return { error: 'No room for a basement this deep' };
+  const ground = b.def.building.storeys.find((s) => s.z === low)!;
+  const building = cloneBuilding(b.def.building);
+  const floored = ground.bays.filter((k) => !(ground.noFloor ?? []).includes(k));
+  if (!floored.length) return { error: 'Its lowest storey has no floor to dig under' };
+  const base: BuildingStorey = { z: low - 1, bays: [...floored].sort(byBay) };
+  // A stair up: the first socket (bays in order, N E S W) inside the basement, under ground floor with no stair or well, arriving on it.
+  const set = new Set(base.bays);
+  const taken = new Set([...(ground.stairs ?? []).flatMap((s) => stairBays(s).map(([x, y]) => bayKey(x, y))), ...(stairwells(b.def.building).get(low) ?? [])]);
+  const groundFloor = new Set(floored);
+  let stair: BuildingStair | null = null;
+  let best = -1;
+  for (const k of base.bays) {
+    const [x, y] = parseBay(k);
+    for (const dir of ['N', 'E', 'S', 'W'] as Side[]) {
+      const probe: BuildingStair = { kind: 'straight', bay: k, dir, storeys: 1 };
+      const sock = stairBays(probe).map(([a, c]) => bayKey(a, c));
+      if (!sock.every((q) => set.has(q) && !taken.has(q))) continue;
+      const exit = stairExits(probe).map(([a, c]) => bayKey(a, c)).find((q) => groundFloor.has(q) && !sock.includes(q) && !taken.has(q));
+      if (!exit) continue;
+      // (Its back to the basement's outline wall, and straight on to step off: the best.)
+      const back = !set.has(bayKey(x - SIDE_DIRS[dir][0], y - SIDE_DIRS[dir][1])) ? 2 : 0;
+      const ahead = exit === stairExits(probe).map(([a, c]) => bayKey(a, c))[0] ? 1 : 0;
+      if (back + ahead > best) {
+        best = back + ahead;
+        stair = probe;
+      }
+    }
+  }
+  if (stair) base.stairs = [stair];
+  building.storeys = [...building.storeys, base];
+  const r = writeBuilding(doc, b, building, library);
+  return 'error' in r ? r : { command: r.command, placement: r.placement, level: b.placement.z + low - 1, stair: !!stair };
 }
 
 // ---------------------------------------------------------------- Erase

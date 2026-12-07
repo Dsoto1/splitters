@@ -471,8 +471,16 @@ export function openingRefusal(storey: BuildingStorey, e: GridEdge, style: Build
     if (!canonicalEdgeKey(bays, n) || insideOf(bays, n) !== insideOf(bays, e) || (there.style === 'none' && !isOutline(bays, n) && !buildsWall)) return 'At a corner the wall must go on past it: this one ends here';
   }
   if (!styleFits(style, corner ? BAY : BAY / 2)) return corner ? 'Too wide for two bays of wall' : 'Too wide for one bay: put it at a bay corner (it then spans two bays)';
+  // (MapMaker 2b, Dig basement) A basement's outer walls hold back the ground: no windows in them.
+  if (storey.z < 0 && isOutline(bays, e) && WINDOW_STYLES.has(style)) return 'A basement’s outer walls hold back the ground: no windows (a door or arch leads to a basement beside it)';
   return null;
 }
+
+/** Edge styles that are windows (MapMaker 2b: none in a basement's outer walls). */
+const WINDOW_STYLES: ReadonlySet<BuildingEdgeStyle> = new Set(['window', 'window_arched', 'window_sash', 'windows', 'slit']);
+
+/** Whether a body passes an edge of this style (MapMaker 2b's Walkable check): no wall, a doorway or an arch; not a wall, window, half wall or railing. */
+export const passable = (style: BuildingEdgeStyle | 'none'): boolean => !!PORT_KIND[style] || style === 'open';
 
 // ---------------------------------------------------------------- derive
 
