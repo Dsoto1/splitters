@@ -491,6 +491,13 @@ export class EditorApp {
       toast: (t, bad) => this.toast(t, bad),
       changed: (on) => {
         this.viewMenu.planChanged(on);
+        // (MapMaker 2b, the 2a leftover) The pointer's tag and the status bar's bay from where the pointer is in the
+        // new view, not the last one's, before the mouse moves.
+        if (this.pointerAt) {
+          this.view.camera.getViewMatrix(true);
+          this.view.camera.getProjectionMatrix(true);
+          this.hover.updatePointer(this.pointerAt.x, this.pointerAt.y);
+        }
         this.hover.updateHover();
       },
     });
