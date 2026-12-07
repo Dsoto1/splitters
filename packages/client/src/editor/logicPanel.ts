@@ -36,6 +36,8 @@ export interface LogicPanelHost {
   focusEntity(id: string): void;
   /** The panel opened or closed (the top bar's workspace tabs follow it). */
   openChanged?(open: boolean): void;
+  /** Logic belongs to a map: not while the Structure Designer is open (it closes the panel as it opens). */
+  blocked?(): boolean;
 }
 
 /** Event a new rule listens for when created from a selected entity. */
@@ -73,6 +75,7 @@ export class LogicPanel {
   }
 
   open(focusRule?: string): void {
+    if (this.host.blocked?.()) return;
     this.isOpen = true;
     this.el.hidden = false;
     this.syncTabs();

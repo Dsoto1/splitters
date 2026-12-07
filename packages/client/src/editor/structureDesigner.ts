@@ -105,6 +105,8 @@ export class StructureDesigner {
     const app = this.app;
     const t0 = performance.now();
     app.plan.exit();
+    // The map's Logic panel stays with the map (the experience review 2026-12-07: it stayed open over the designer).
+    app.logic.close();
     if (app.inPlace) app.editInPlace(null);
     const history = app.history;
     const doc = history.doc;

@@ -4274,6 +4274,10 @@ async function editorstructureFlow(browser) {
   const mapCopies0 = (await copies()).length;
 
   // ---- + New structure from Ctrl+K: the designer on its own flat ground, the top bar amber, the datum shown.
+  // (The map's Logic panel open as it starts: it closes, and L doesn't open it in the designer; the experience review 2026-12-07.)
+  await page.click('#ed-logic-btn');
+  await page.waitForSelector('#ed-logic:not([hidden])', { timeout: T(5000) });
+  await page.evaluate(() => document.activeElement?.blur());
   await page.mouse.move(700, 400);
   await page.keyboard.press('Control+KeyK');
   await page.keyboard.type('New structure');
@@ -4284,6 +4288,9 @@ async function editorstructureFlow(browser) {
   let sc = await scratch();
   check(dz.on && dz.cls && dz.name === 'New structure' && sc.pieces === 0 && sc.size === 64 && !!(await page.$('#ed-design-datum')), `Ctrl+K New structure opens the designer on its own 64 m ground (${JSON.stringify({ dz, sc })})`);
   check((await issues()).some((t) => /Empty/.test(t)), 'the designer says it is empty');
+  await page.keyboard.press('KeyL');
+  await settle();
+  check(await page.evaluate(() => document.getElementById('ed-logic').hidden && !window.__editor.logic.isOpen), 'the map\'s Logic panel closes as the designer opens, and L leaves it shut there');
   await look([18, 30, -34], [0, 0, 0]);
   await shot('designer-empty');
 
