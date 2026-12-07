@@ -108,7 +108,7 @@ describe('freshWorld', () => {
     }
   });
 
-  it('a chain under a camera or with a mesh in its stale part takes the forced compute, with the same result', () => {
+  it('a chain under a camera, or with a mesh in its stale part, gives the forced compute\'s matrix', () => {
     const scene = new Scene(new NullEngine());
     const cam = new FreeCamera('eye', new Vector3(1, 2, 3), scene);
     const underCam = chain(scene, null, 6);
@@ -125,6 +125,47 @@ describe('freshWorld', () => {
         const mine = Array.from(freshWorld(n).asArray());
         expect(mine).toEqual(Array.from(n.computeWorldMatrix(true).asArray()));
       }
+    }
+  });
+
+  it('under a camera (the arms-only first-person view) an unchanged read computes nothing; a moved camera the chain under it', () => {
+    // (Before 2026-12-07 every read under the eye was the forced compute: the first-person pistol's seam measures cost
+    // 9 ms a frame, docs/perf/2026-12-07-hands-cost.md.)
+    const scene = new Scene(new NullEngine());
+    const cam = new FreeCamera('eye', new Vector3(1, 2, 3), scene);
+    const nodes = chain(scene, null, 12);
+    nodes[0]!.parent = cam;
+    const finger = nodes[11]!;
+    freshWorld(finger);
+    let n = 0;
+    const proto = TransformNode.prototype as unknown as { computeWorldMatrix: (...a: unknown[]) => unknown };
+    const real = proto.computeWorldMatrix;
+    proto.computeWorldMatrix = function (this: TransformNode, ...a: unknown[]) {
+      n++;
+      return real.apply(this, a);
+    };
+    try {
+      for (let i = 0; i < 10; i++) freshWorld(finger);
+      expect(n).toBe(0);
+      nodes[10]!.rotationQuaternion!.copyFrom(Quaternion.RotationYawPitchRoll(0.3, 0.1, 0.2));
+      freshWorld(finger);
+      expect(n).toBeLessThanOrEqual(3);
+      n = 0;
+      cam.position.x += 0.5;
+      const mine = Array.from(freshWorld(finger).asArray());
+      expect(n).toBe(12);
+      n = 0;
+      expect(mine).toEqual(Array.from(finger.computeWorldMatrix(true).asArray()));
+      // A camera with a parent (a rig's) takes the forced compute.
+      const holder = new TransformNode('rig', scene);
+      cam.parent = holder;
+      holder.position.y = 1;
+      n = 0;
+      const rigged = Array.from(freshWorld(finger).asArray());
+      expect(n).toBeGreaterThanOrEqual(12);
+      expect(rigged).toEqual(Array.from(finger.computeWorldMatrix(true).asArray()));
+    } finally {
+      proto.computeWorldMatrix = real;
     }
   });
 
