@@ -47,7 +47,6 @@ import {
 import { materialThumbnail } from '../materials/patterns.ts';
 import type { EditorApp } from './editorApp.ts';
 import { paneMode } from './editorModes.ts';
-import { fillTestPane } from './modeInspector.ts';
 import { $, escapeHtml, small } from './editorDom.ts';
 import { edgeIcon, itemIcon, npcIcon, SCENARIO_ICONS, type BuildToolState } from './editorParts.ts';
 import { DEFAULT_HEIGHT_GRID_SMOOTHING, HEIGHT_GRID_SMOOTHING, MAX_HEIGHT_GRID_BYTES, parseAsciiGrid, terrainFromHeightGrid } from './heightGrid.ts';
@@ -281,7 +280,8 @@ export class PaletteBuilder {
     });
     this.buildPackPicker();
     this.markLockedTiles();
-    fillTestPane(this.app, $('ed-test-pane'));
+    // Build opens on Parts (MapMaker 2a).
+    showPane('parts');
     this.app.palette.refresh();
     this.app.setTool({ kind: 'select' });
   }

@@ -1,4 +1,5 @@
 import {
+  mapSizeInBays,
   MAP_CATEGORIES,
   DEFAULT_MAP_CATEGORY,
   type MapCategoryId,
@@ -534,22 +535,37 @@ export class MapProperties {
   }
 
   /**
-   * Map settings (mapSettingsView.ts, in the right dock): name, description, theme, picture and card shot (General);
-   * modes, teams, players, weapons, bots, breaking, gravity and the boundary (Gameplay); time and weather, blood and
-   * the sky (Presentation); the map ID, tier and test map (Advanced). Every field is an undoable command. The map
-   * layers (a view filter) are in the top bar's View menu; Dress all and Settle all (one-off actions) in the tool
-   * bar's ⋯ menu.
+   * The Map card (MapMaker 2a, docs/MAPMAKER_SHELL.md; docs/EXPERIENCE_REVIEW.md 7.1), in the right dock: Map settings'
+   * fields in five sections, moved, not rewritten. **About** (name, description, category, size in bays, picture, card
+   * shot, notes), **Modes and players** (mode, also offered, teams, players, players by mode), **Rules** (weapons,
+   * combat rules, bots, breaking, gravity and falls, boundary), **Look** (Structure and Ground themes, time of day and
+   * weather, blood, the sky's link) and **Saves and publishing** (Versions, Export, Play with friends, Publish for the
+   * owner; the map ID, tier and test map). Every field is an undoable command; each section folds (remembered in this
+   * browser), About open at first.
    */
-  renderMapProperties(el: HTMLElement): void {
+  renderMapProperties(root: HTMLElement): void {
     const doc = this.app.doc;
-    const group = (id: string, title: string) => {
-      const h = document.createElement('h3');
+    let el: HTMLElement = root;
+    const group = (id: string, title: string, sub: string) => {
+      const d = document.createElement('details');
+      d.className = 'ed-mc-sec';
+      d.id = `ed-mc-${id}`;
+      d.dataset.sec = id;
+      d.open = mapCardOpen(id);
+      const sum = document.createElement('summary');
+      const h = document.createElement('span');
       h.className = 'ed-ms-group';
       h.id = `ed-ms-${id}`;
       h.textContent = title;
-      el.append(h);
+      const small = document.createElement('small');
+      small.textContent = sub;
+      sum.append(h, small);
+      d.append(sum);
+      d.addEventListener('toggle', () => keepMapCardOpen(id, d.open));
+      root.append(d);
+      el = d;
     };
-    group('general', 'General');
+    group('about', 'About', 'name, picture, description, category, notes');
     const name = document.createElement('input');
     name.type = 'text';
     name.id = 'ed-prop-name';
@@ -560,40 +576,6 @@ export class MapProperties {
       if (v !== this.app.doc.metadata.name) this.app.run('Rename map', { kind: 'setMetadata', before: { name: this.app.doc.metadata.name }, after: { name: v } });
     });
     el.append(row('Name', name));
-    const theme = document.createElement('select');
-    theme.id = 'ed-prop-theme';
-    for (const t of coreThemes.all()) theme.append(new Option(t.displayName, t.id, false, t.id === doc.classicStructure.theme));
-    theme.title = 'The base look of every wall, floor, trim and roof nothing paints (and of set pieces without a look of their own). A change asks first, with what it would change.';
-    // Through the warning (painting Phase 2): counts, then Change, Keep current look or Cancel (the select goes back).
-    theme.addEventListener('change', () => changeStructureTheme(this.app, theme.value, () => (theme.value = this.app.doc.classicStructure.theme)));
-    el.append(row('Structure theme', theme));
-    // The Ground theme (painting Phase 4): the base ground every unpainted terrain cell shows, through its own warning.
-    const ground = document.createElement('select');
-    ground.id = 'ed-prop-ground-theme';
-    const terrain = doc.terrain;
-    const now = terrain ? terrainGroundTheme(terrain).id : '';
-    const suits = groundThemes.all().filter((g) => g.suits.includes(doc.classicStructure.theme));
-    const add = (label: string, list: GroundThemeDefinition[]) => {
-      if (!list.length) return;
-      const og = document.createElement('optgroup');
-      og.label = label;
-      for (const g of list) og.append(new Option(groundThemeLabel(g), g.id, false, g.id === now));
-      ground.append(og);
-    };
-    add(`Suits ${coreThemes.get(doc.classicStructure.theme)?.displayName ?? 'this theme'}`, suits);
-    add('Other Ground themes', groundThemes.all().filter((g) => !suits.includes(g)));
-    ground.disabled = !terrain;
-    ground.title = terrain ? 'The base ground every terrain cell you haven\'t painted shows, and the grounds Ground paint offers first. A change asks first, with what it would change; painted ground stays.' : 'The map has no terrain: Environment → Terrain makes one';
-    ground.addEventListener('change', () => changeGroundTheme(this.app, ground.value, () => (ground.value = this.app.doc.terrain ? terrainGroundTheme(this.app.doc.terrain).id : '')));
-    el.append(row('Ground theme', ground));
-    if (terrain) {
-      const g = terrainGroundTheme(terrain);
-      const painted = new Set(terrain.materials.filter((m) => m > 0 && terrain.grounds?.[m - 1]).map((m) => terrain.grounds![m - 1]));
-      painted.delete(g.base);
-      const note = small(`base ${coreMaterials.get(g.base)?.displayName ?? g.base} · ${1 + painted.size} ground${painted.size ? 's' : ''}`);
-      note.id = 'ed-prop-ground-note';
-      el.append(note);
-    } else el.append(small('No terrain: Environment → Terrain makes one.'));
     const desc = document.createElement('textarea');
     desc.rows = 3;
     desc.value = doc.metadata.description;
@@ -602,10 +584,13 @@ export class MapProperties {
     desc.setAttribute('aria-label', 'Description');
     el.append(desc);
     el.append(this.categoriesSection());
+    // Its size in bays (MapMaker 2a: one unit everywhere): the playable area's, then what is built.
+    const area = mapSizeInBays(doc);
+    if (area) el.append(row('Size', text(area)));
     const occupied = [...doc.classicStructure.tiles.flatMap((t) => placementCells(t) ?? []), ...[...this.app.expansion.footprints.values()].flat()];
     if (occupied.length) {
       const span = (i: 0 | 1 | 2) => Math.max(...occupied.map((c) => c[i])) - Math.min(...occupied.map((c) => c[i])) + 1;
-      el.append(row('Size', text(`${span(0)} × ${span(1)} cells · ${span(2)} level${span(2) === 1 ? '' : 's'}`)));
+      el.append(row(area ? 'Built on' : 'Size', text(`${span(0) * 2} × ${span(1) * 2} bays · ${span(2)} storey${span(2) === 1 ? '' : 's'}`)));
     }
     // The map's picture (Set thumbnail) and plan (reference board: map properties).
     el.append(thumbnailSection(this.thumbHost));
@@ -613,7 +598,7 @@ export class MapProperties {
     el.append(cardShotSection(this.cardHost));
     // Note pins (MapMaker overhaul Phase 3 item 7): every note, to go to or delete.
     el.append(this.app.notes.section());
-    group('gameplay', 'Gameplay');
+    group('modes', 'Modes and players', 'which modes, how many players');
     const current = doc.metadata.supportedModes[0] ?? 'core.deathmatch';
     // The main mode (the map's pick, what TEST plays) changes; the modes it also offers stay.
     const mode = chips('Mode', 'ed-prop-mode', MAIN_MODES, current, (v) => this.app.run('Change mode', { kind: 'setMetadata', before: { supportedModes: doc.metadata.supportedModes }, after: { supportedModes: withMainMode([v, ...doc.metadata.supportedModes.slice(1)], v) } }));
@@ -667,10 +652,11 @@ export class MapProperties {
     const setPlayers = (min: number, max: number) =>
       this.app.run('Set player count', { kind: 'setMetadata', before: { recommendedPlayers: rp }, after: { recommendedPlayers: { min: Math.max(1, Math.min(96, min)), max: Math.max(1, Math.min(96, max)) } } });
     el.append(row('Min players', numberInput(rp.min, 1, (v) => setPlayers(v, rp.max))), row('Max players', numberInput(rp.max, 1, (v) => setPlayers(rp.min, v))));
+    this.renderPlayerCaps(el);
+    group('rules', 'Rules', 'weapons, combat rules, bots, gravity, falls, boundary');
     this.renderWeaponSet(el);
     this.renderCombatRules(el);
     this.renderMapBots(el);
-    this.renderPlayerCaps(el);
     // Destructible environment (v36): every solid prop can be shot apart (natural rocks stay; a prop marked Unbreakable stays).
     const destruction = ruleSwitch('ed-prop-destruction', 'Everything breaks', !!doc.metadata.destruction, (on) => this.app.run(on ? 'Everything breaks' : 'Only breakable pieces break', { kind: 'setMetadata', before: { destruction: doc.metadata.destruction }, after: { destruction: on || undefined } }));
     const destructionRow = row('Everything breaks', destruction);
@@ -678,7 +664,41 @@ export class MapProperties {
     el.append(destructionRow);
     this.renderPhysicsPanel(el);
     this.renderBoundsPanel(el);
-    group('presentation', 'Presentation');
+    group('look', 'Look', 'structure and ground themes, time, weather, blood');
+    const theme = document.createElement('select');
+    theme.id = 'ed-prop-theme';
+    for (const t of coreThemes.all()) theme.append(new Option(t.displayName, t.id, false, t.id === doc.classicStructure.theme));
+    theme.title = 'The base look of every wall, floor, trim and roof nothing paints (and of set pieces without a look of their own). A change asks first, with what it would change.';
+    // Through the warning (painting Phase 2): counts, then Change, Keep current look or Cancel (the select goes back).
+    theme.addEventListener('change', () => changeStructureTheme(this.app, theme.value, () => (theme.value = this.app.doc.classicStructure.theme)));
+    el.append(row('Structure theme', theme));
+    // The Ground theme (painting Phase 4): the base ground every unpainted terrain cell shows, through its own warning.
+    const ground = document.createElement('select');
+    ground.id = 'ed-prop-ground-theme';
+    const terrain = doc.terrain;
+    const now = terrain ? terrainGroundTheme(terrain).id : '';
+    const suits = groundThemes.all().filter((g) => g.suits.includes(doc.classicStructure.theme));
+    const add = (label: string, list: GroundThemeDefinition[]) => {
+      if (!list.length) return;
+      const og = document.createElement('optgroup');
+      og.label = label;
+      for (const g of list) og.append(new Option(groundThemeLabel(g), g.id, false, g.id === now));
+      ground.append(og);
+    };
+    add(`Suits ${coreThemes.get(doc.classicStructure.theme)?.displayName ?? 'this theme'}`, suits);
+    add('Other Ground themes', groundThemes.all().filter((g) => !suits.includes(g)));
+    ground.disabled = !terrain;
+    ground.title = terrain ? 'The base ground every terrain cell you haven\'t painted shows, and the grounds Ground paint offers first. A change asks first, with what it would change; painted ground stays.' : 'The map has no terrain: Environment → Terrain makes one';
+    ground.addEventListener('change', () => changeGroundTheme(this.app, ground.value, () => (ground.value = this.app.doc.terrain ? terrainGroundTheme(this.app.doc.terrain).id : '')));
+    el.append(row('Ground theme', ground));
+    if (terrain) {
+      const g = terrainGroundTheme(terrain);
+      const painted = new Set(terrain.materials.filter((m) => m > 0 && terrain.grounds?.[m - 1]).map((m) => terrain.grounds![m - 1]));
+      painted.delete(g.base);
+      const note = small(`base ${coreMaterials.get(g.base)?.displayName ?? g.base} · ${1 + painted.size} ground${painted.size ? 's' : ''}`);
+      note.id = 'ed-prop-ground-note';
+      el.append(note);
+    } else el.append(small('No terrain: Environment → Terrain makes one.'));
     // Time of day and weather (MapMaker overhaul Phase 5).
     el.append(skyWeatherSection(this.skyWeatherHost));
     this.renderBloodPanel(el);
@@ -688,7 +708,26 @@ export class MapProperties {
     });
     sky.title = 'The sky, distant scenery, haze and the border live in Environment → Sky';
     el.append(sky);
-    group('advanced', 'Advanced');
+    group('saves', 'Saves and publishing', 'versions, export, publish, the map ID');
+    // Versions, Export and Publish (the owner's): the File menu's, here too, for the map you have open.
+    const versions = button('Versions…', () => this.app.saving.openVersions());
+    versions.id = 'ed-mc-versions';
+    versions.title = "This map's last ten saves: Restore brings one back as an edit";
+    const exp = button('Export file', () => this.app.fileMenu.exportFile());
+    exp.id = 'ed-mc-export';
+    const friends = button('Play with friends…', () => void this.app.saving.playWithFriends());
+    friends.id = 'ed-mc-friends';
+    friends.title = "Saved, then the menu's Match Setup on this map set to Host online";
+    const buttons = document.createElement('div');
+    buttons.className = 'buttons';
+    buttons.append(versions, exp, friends);
+    if (this.app.owner) {
+      const pub = button('Publish…', () => document.getElementById('ed-publish')?.click());
+      pub.id = 'ed-mc-publish';
+      pub.title = 'Publish this map as an official map, for everyone (owner only)';
+      buttons.append(pub);
+    }
+    el.append(buttons);
     // The map's ID (its file name in maps/: `iron_coast` is maps/iron_coast.json), for a new official or test map.
     const mapId = document.createElement('input');
     mapId.type = 'text';
@@ -728,6 +767,26 @@ export class MapProperties {
     const testRow = row('Test map', testOnly);
     testRow.title = 'A map for the automated tests: hidden from the map lists, templates, rotations and the host picker';
     el.append(testRow);
+  }
+}
+
+/** The Map card's sections folded or open (this browser only): About open at first. */
+const MAP_CARD_KEY = 'tiletrigger.editor.mapCard';
+function mapCardState(): Record<string, boolean> {
+  try {
+    return JSON.parse(localStorage.getItem(MAP_CARD_KEY) ?? '{}') as Record<string, boolean>;
+  } catch {
+    return {};
+  }
+}
+export function mapCardOpen(id: string): boolean {
+  return mapCardState()[id] ?? id === 'about';
+}
+function keepMapCardOpen(id: string, open: boolean): void {
+  try {
+    localStorage.setItem(MAP_CARD_KEY, JSON.stringify({ ...mapCardState(), [id]: open }));
+  } catch {
+    // Not remembered (storage blocked).
   }
 }
 

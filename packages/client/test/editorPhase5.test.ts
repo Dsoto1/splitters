@@ -37,17 +37,17 @@ describe('view preferences kept in this browser', () => {
   it('reads Grid, Full grid and Snap back, the defaults written as nothing', () => {
     expect(parseViewPrefs(null)).toEqual(DEFAULT_VIEW);
     expect(serializeViewPrefs(DEFAULT_VIEW)).toBeNull();
-    const p = { grid: true, gridFull: true, snap: 'coarse' as const };
+    const p = { grid: true, gridFull: true, snap: 'coarse' as const, pins: true };
     expect(parseViewPrefs(serializeViewPrefs(p))).toEqual(p);
-    expect(parseViewPrefs(serializeViewPrefs({ grid: false, gridFull: false, snap: 'off' }))).toEqual({ grid: false, gridFull: false, snap: 'off' });
+    expect(parseViewPrefs(serializeViewPrefs({ grid: false, gridFull: false, snap: 'off', pins: false }))).toEqual({ grid: false, gridFull: false, snap: 'off', pins: false });
   });
 
   it('ignores nonsense, and Full grid without the grid', () => {
     expect(parseViewPrefs('{not json')).toEqual(DEFAULT_VIEW);
     expect(parseViewPrefs('"text"')).toEqual(DEFAULT_VIEW);
     expect(parseViewPrefs(JSON.stringify({ snap: 'huge', grid: 'yes' }))).toEqual(DEFAULT_VIEW);
-    expect(parseViewPrefs(JSON.stringify({ grid: false, gridFull: true }))).toEqual({ grid: false, gridFull: false, snap: 'normal' });
-    expect(serializeViewPrefs({ grid: false, gridFull: true, snap: 'normal' })).toBe(JSON.stringify({ grid: false }));
+    expect(parseViewPrefs(JSON.stringify({ grid: false, gridFull: true }))).toEqual({ grid: false, gridFull: false, snap: 'normal', pins: true });
+    expect(serializeViewPrefs({ grid: false, gridFull: true, snap: 'normal', pins: true })).toBe(JSON.stringify({ grid: false }));
   });
 
   it("every preference MapMaker keeps reads back safely from anything (dock, Tile View, minimap)", () => {

@@ -10,7 +10,7 @@ import type { Tool } from './editorParts.ts';
  */
 
 /** A workspace tab (`data-ws`, editorModes.ts). */
-export type Ws = 'build' | 'props' | 'entities' | 'logic' | 'environment' | 'paths' | 'test';
+export type Ws = 'build' | 'props' | 'entities' | 'logic' | 'environment' | 'paths';
 
 export interface BarTool {
   /** The bar button's id (kept from the fixed bar where a button had one: e2e flows and the tour use them). */
@@ -34,7 +34,7 @@ export interface BarTool {
   run: (app: EditorApp) => void;
 }
 
-const ALL: readonly Ws[] = ['build', 'props', 'entities', 'logic', 'environment', 'paths', 'test'];
+const ALL: readonly Ws[] = ['build', 'props', 'entities', 'logic', 'environment', 'paths'];
 /** The tabs that edit what's placed (the selection's Rotate and Delete). */
 const EDITING: readonly Ws[] = ['build', 'props', 'entities', 'logic', 'environment', 'paths'];
 const PLACING_KINDS: readonly Tool['kind'][] = ['tile', 'setpiece', 'spawn', 'pickup', 'scenario', 'prop', 'mount', 'npc'];
@@ -49,9 +49,9 @@ export const BAR_TOOLS: readonly BarTool[] = [
   { id: 'ed-tb-terrain', label: 'Terrain', icon: 'terrain', key: 'T', title: 'Sculpt the terrain (raise, lower, smooth, flatten, roughen, plants)', tabs: ['environment'], group: 'Tools', lights: ['terrain'], litWhen: (a) => a.terrain.terrainBrush !== 'paint', run: (a) => a.terrain.terrainTool(false) },
   { id: 'ed-tb-envbrush', label: 'Plants', icon: 'envbrush', key: 'N', title: 'Environment brush: paint trees, rocks and plants as a mix (settings in the Nature tab)', tabs: ['environment'], group: 'Tools', lights: ['envbrush'], run: (a) => a.setTool({ kind: 'envbrush' }) },
   { id: 'ed-tb-paths', label: 'Paths', icon: 'path', key: 'G', title: 'Paths: roads, streets and trails (Shift+G: the track for NPC traffic)', tabs: ['paths'], group: 'Tools', lights: ['path', 'route'], run: (a) => a.setTool({ kind: 'path' }) },
-  { id: 'ed-tb-bothints', label: 'Bot hints', icon: 'bothint', key: 'Y', title: 'Bot hints: mark spots, chokes and jumps for bots', tabs: ['entities', 'test'], group: 'Tools', lights: ['bothint'], run: (a) => a.setTool({ kind: 'bothint', hint: a.lastHint }) },
-  { id: 'ed-tb-measure', label: 'Measure', icon: 'measure', key: 'U', title: 'Measure: distance, height difference and slope between points', tabs: ['test'], group: 'Tools', lights: ['measure'], run: (a) => a.setTool({ kind: 'measure' }) },
-  { id: 'ed-tb-notes', label: 'Notes', icon: 'note', key: 'J', title: "Note pins: notes for the map's makers, shown in MapMaker only", tabs: ['test'], group: 'Tools', lights: ['note'], run: (a) => a.setTool({ kind: 'note' }) },
+  { id: 'ed-tb-bothints', label: 'Bot hints', icon: 'bothint', key: 'Y', title: 'Bot hints: mark spots, chokes and jumps for bots', tabs: ['entities'], group: 'Tools', lights: ['bothint'], run: (a) => a.setTool({ kind: 'bothint', hint: a.lastHint }) },
+  { id: 'ed-tb-measure', label: 'Measure', icon: 'measure', key: 'U', title: 'Measure: distance (in bays and metres), height difference and slope between points', tabs: ['build', 'entities'], group: 'Tools', lights: ['measure'], run: (a) => a.setTool({ kind: 'measure' }) },
+  { id: 'ed-tb-notes', label: 'Notes', icon: 'note', key: 'J', title: "Note pins: notes for the map's makers, shown in MapMaker only", tabs: ['entities'], group: 'Tools', lights: ['note'], run: (a) => a.setTool({ kind: 'note' }) },
   { id: 'ed-tb-rotate', label: 'Rotate', icon: 'rotate', key: 'R', title: 'Rotate the selection, or the piece you are placing (Shift+R: a finer step)', tabs: EDITING, group: 'Selection', run: (a) => a.edits.rotate() },
   { id: 'ed-tb-delete', label: 'Delete', icon: 'delete', key: 'Del', title: 'Delete the selection', tabs: EDITING, group: 'Selection', needsSelection: true, run: (a) => a.edits.deleteSelection() },
   { id: 'ed-tb-mirror', label: 'Mirror', icon: 'mirror', key: 'M', title: 'Mirror the selected set pieces', tabs: [], group: 'Selection', needsSelection: true, run: (a) => a.edits.mirror() },
@@ -63,8 +63,8 @@ export const BAR_TOOLS: readonly BarTool[] = [
   { id: 'ed-tb-ceiling', label: 'Add ceiling…', icon: 'place', title: 'A roof, skylight, beamed roof or vault on the selected tiles, set pieces or blocks', tabs: [], group: 'Selection', needsSelection: true, run: (a) => a.edits.addCeiling() },
   { id: 'ed-tb-buildup', label: 'Build up', icon: 'place', title: 'A storey over the selected rooms or tiles on the level above, walls and windows copied, doors as walls', tabs: [], group: 'Selection', needsSelection: true, run: (a) => a.edits.buildUp() },
   { id: 'ed-tb-history', label: 'Undo history…', icon: 'rotate', title: 'The last 20 steps by name: undo back to before any of them (also: right-click Undo)', tabs: [], group: 'Map tools', run: (a) => a.topBar.openHistory() },
-  { id: 'ed-tb-plan', label: 'Plan', icon: 'plan', key: 'K', title: 'Plan view: the level being edited from straight above, with spawns, objectives and pickups', tabs: ['test'], group: 'Views and checks', run: (a) => a.plan.toggle() },
-  { id: 'ed-maptest', label: 'Bot test', icon: 'maptest', title: 'Test the map: a bot match in the background with heatmaps of where bots went, got stuck and died, and how exposed each spawn is', tabs: ['test'], group: 'Views and checks', run: (a) => a.mapTest.show(!a.mapTest.isShown) },
+  { id: 'ed-tb-plan', label: 'Plan', icon: 'plan', key: 'K', title: 'Plan view: the level being edited from straight above, with spawns, objectives and pickups (also View and the level strip)', tabs: [], group: 'Views and checks', run: (a) => a.plan.toggle() },
+  { id: 'ed-maptest', label: 'Bot test', icon: 'maptest', title: 'Bot test: a bot match in the background with heatmaps of where bots went, got stuck and died, and how exposed each spawn is (also View → Bot test)', tabs: [], group: 'Views and checks', run: (a) => a.mapTest.show(!a.mapTest.isShown) },
   { id: 'ed-tb-dress-all', label: 'Dress all bare rooms', icon: 'place', title: 'Furnish every room with no props in it, as a room type guessed from its size and the theme (undo takes it back)', tabs: [], group: 'Map tools', run: (a) => a.inspector.dressAllRooms() },
   { id: 'ed-tb-settle-all', label: 'Settle all props on ground', icon: 'terrain', title: 'Bed every prop standing on the terrain into the slope under it; props on floors and blocks stay put', tabs: [], group: 'Map tools', run: (a) => a.edits.settleProps() },
   { id: 'ed-tb-keys', label: 'Keys', icon: 'keys', key: '?', title: 'Every key MapMaker binds', tabs: ALL, group: 'Help', run: (a) => a.keyOverlay.open() },

@@ -4,22 +4,17 @@ import {
   terrainGroundTheme,
   emptySelection
 } from '@tiletrigger/shared';
-import { isBuiltInMap } from '../mapIndex.ts';
 import type { EditorApp } from './editorApp.ts';
 import { $ } from './editorDom.ts';
 import { firstPane } from './editorModes.ts';
 import { groundThemeLabel } from './editorParts.ts';
 import { rememberedShowAll } from './showAllSetting.ts';
-import { openPublishDialog } from './ownerPublish.ts';
 
 /** How many steps the undo history list shows. */
 const HISTORY_SHOWN = 20;
 /** Whether the level strip is folded (this browser only). */
 const LEVELS_FOLD_KEY = 'tiletrigger.editor.levelsFolded';
-import {
-  exportMap,
-  importMapFile
-} from './storage.ts';
+import { importMapFile } from './storage.ts';
 
 /** The top bar: file buttons, the title (it opens Map settings), workspace tabs, snap, the Structure theme's chip, the TEST bots and skill, the level strip's buttons (split out of editorApp.ts, MapMaker overhaul Phase 2 item 5; the View menu, the tool bar and the status bar have modules of their own since UI Phase 1). */
 export class TopBar {
@@ -76,18 +71,6 @@ export class TopBar {
     $('ed-undo').addEventListener('click', () => this.app.undo());
     $('ed-redo').addEventListener('click', () => this.app.redo());
     this.mountHistory();
-    $('ed-save').addEventListener('click', () => this.app.saving.save());
-    $('ed-export').addEventListener('click', () => {
-      // Keep the identity the export stamped (map ID, version, hash), so the next export continues it.
-      const release = exportMap(this.app.doc).metadata.release;
-      if (release) this.app.doc.metadata.release = release;
-    });
-    $('ed-new').addEventListener('click', () => this.app.saving.newMapDialog());
-    $('ed-open').addEventListener('click', () => this.app.saving.openDialog());
-    $('ed-import').addEventListener('click', () => $('ed-import-file').click());
-    $('ed-publish').addEventListener('click', () => {
-      void openPublishDialog($<HTMLDialogElement>('ed-publish-dialog'), { doc: () => this.app.doc, builtIn: isBuiltInMap, toast: (t, err) => this.app.toast(t, err) });
-    });
     $<HTMLInputElement>('ed-import-file').addEventListener('change', async (e) => {
       const file = (e.target as HTMLInputElement).files?.[0];
       (e.target as HTMLInputElement).value = '';
@@ -100,6 +83,7 @@ export class TopBar {
       this.app.toast(`Imported ${r.map.metadata.name}${errors ? ` (${errors} problem${errors === 1 ? '' : 's'} to fix before it plays: see the list)` : ''}`);
     });
     $('ed-test').addEventListener('click', () => this.app.test());
+    this.mountPlayMenu();
     $('ed-test-here').addEventListener('click', () => this.app.playFromHere());
     // The level strip folds to the level being edited (MapMaker phase 0; remembered in this browser).
     const fold = $<HTMLButtonElement>('ed-levels-fold');
@@ -120,6 +104,10 @@ export class TopBar {
     } catch {
       // As built: open.
     }
+    $('ed-level-plan').addEventListener('click', (e) => {
+      this.app.plan.toggle();
+      (e.currentTarget as HTMLElement).blur();
+    });
     $('ed-level-up').addEventListener('click', () => this.app.setLevel(this.app.level + 1));
     $('ed-level-down').addEventListener('click', () => this.app.setLevel(this.app.level - 1));
     $('ed-showall').addEventListener('click', (e) => {
@@ -144,6 +132,52 @@ export class TopBar {
     // each opens Map settings at its theme, so a theme is changed in one place, through the warning.
     $('ed-theme-chip').addEventListener('click', () => this.openSetting('ed-prop-theme'));
     $('ed-ground-chip').addEventListener('click', () => this.openGroundTheme());
+  }
+
+  /**
+   * ▶ PLAY TEST's little menu (MapMaker 2a; the review's 7.1): the bots and their skill, off the top bar. Opens under
+   * its ▾; Esc or a click elsewhere closes it; a change says what Play test will use.
+   */
+  private mountPlayMenu(): void {
+    const btn = $<HTMLButtonElement>('ed-play-more');
+    const menu = $('ed-play-menu');
+    const line = () => {
+      const bots = $<HTMLSelectElement>('ed-bots');
+      const skill = $<HTMLSelectElement>('ed-skill');
+      $('ed-play-line').textContent = `▶ Play test (F5): you and ${bots.selectedOptions[0]?.textContent ?? ''} (${(skill.selectedOptions[0]?.textContent ?? '').replace('Skill: ', '').toLowerCase()})`;
+      btn.title = `Play test's bots: ${bots.selectedOptions[0]?.textContent ?? ''}, ${skill.selectedOptions[0]?.textContent ?? ''}`;
+    };
+    const outside = (e: PointerEvent) => {
+      if (!menu.contains(e.target as Node) && !btn.contains(e.target as Node)) close();
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      e.stopPropagation();
+      close();
+      btn.focus();
+    };
+    const close = () => {
+      menu.hidden = true;
+      btn.setAttribute('aria-expanded', 'false');
+      document.removeEventListener('pointerdown', outside, true);
+      document.removeEventListener('keydown', onKey, true);
+    };
+    btn.setAttribute('aria-haspopup', 'true');
+    btn.setAttribute('aria-expanded', 'false');
+    btn.setAttribute('aria-controls', 'ed-play-menu');
+    btn.addEventListener('click', () => {
+      if (!menu.hidden) return close();
+      line();
+      menu.hidden = false;
+      btn.setAttribute('aria-expanded', 'true');
+      const r = btn.getBoundingClientRect();
+      menu.style.top = `${r.bottom + 4}px`;
+      menu.style.left = `${Math.max(4, Math.min(innerWidth - menu.offsetWidth - 4, r.right - menu.offsetWidth))}px`;
+      document.addEventListener('pointerdown', outside, true);
+      document.addEventListener('keydown', onKey, true);
+      $<HTMLSelectElement>('ed-bots').focus();
+    });
+    for (const id of ['ed-bots', 'ed-skill']) $(id).addEventListener('change', line);
   }
 
   /**
@@ -227,6 +261,9 @@ export class TopBar {
   private openSetting(id: string): void {
     this.app.mapSettings.open();
     const select = document.getElementById(id);
+    // The Map card's section with it opens first (MapMaker 2a: its sections fold).
+    const sec = select?.closest('details');
+    if (sec && !sec.open) sec.open = true;
     select?.scrollIntoView({ block: 'center' });
     select?.focus();
   }
@@ -235,21 +272,21 @@ export class TopBar {
     const theme = coreThemes.get(this.app.doc.classicStructure.theme)?.displayName ?? this.app.doc.classicStructure.theme;
     const chip = $('ed-theme-chip-name');
     if (chip.textContent !== theme) chip.textContent = theme;
-    $('ed-theme-chip').title = `Structure theme: ${theme}. The base look of every wall, floor and roof nothing paints: change it in Map settings`;
+    $('ed-theme-chip').title = `Structure theme: ${theme}. The base look of every wall, floor and roof nothing paints: change it in the Map card (Look)`;
     // The Ground theme's chip: the base ground every unpainted cell shows (no terrain: none).
     const t = this.app.doc.terrain;
     const ground = t ? terrainGroundTheme(t) : null;
     const groundName = ground ? ground.displayName : 'No terrain';
     const gchip = $('ed-ground-chip-name');
     if (gchip.textContent !== groundName) gchip.textContent = groundName;
-    $('ed-ground-chip').title = ground ? `Ground theme: ${groundThemeLabel(ground)}. The base ground every cell you haven't painted shows: change it in Map settings` : 'Ground theme: the map has no terrain (Environment → Terrain makes one)';
+    $('ed-ground-chip').title = ground ? `Ground theme: ${groundThemeLabel(ground)}. The base ground every cell you haven't painted shows: change it in the Map card (Look)` : 'Ground theme: the map has no terrain (Environment → Terrain makes one)';
     // The palette and the paint lists follow the theme (painting Phase 3).
     this.app.palettes.syncTheme();
     // The title (it opens Map settings, where the name is edited).
     const name = this.app.doc.metadata.name;
     const title = $('ed-title-name');
     if (title.textContent !== name) title.textContent = name;
-    $('ed-title').title = `${name} · Map settings: name, theme, players, modes, picture, card shot, time and weather`;
+    $('ed-title').title = `${name} · the Map card: about, modes and players, rules, look, saves and publishing`;
     $('ed-dirty').classList.toggle('on', this.app.saving.isDirty());
     $<HTMLButtonElement>('ed-undo').disabled = !this.app.history.canUndo;
     $<HTMLButtonElement>('ed-redo').disabled = !this.app.history.canRedo;

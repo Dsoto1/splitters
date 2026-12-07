@@ -118,6 +118,8 @@ try {
   await page.goto(`${CLIENT}/?mode=editor&test=1&memory=1${QUERY}`);
   await page.waitForFunction(() => window.__editor, null, { timeout: 180000 });
   await page.evaluate(() => window.__editor.setOwner?.(true));
+  // File → Open… (MapMaker 2a: the file buttons are the File menu's items).
+  await page.click('#ed-file-btn');
   await page.click('#ed-open');
   const rowSel = `#ed-library li:has-text(${JSON.stringify(MAP)})`;
   await page.waitForSelector(rowSel, { timeout: 60000 });

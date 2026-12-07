@@ -12,8 +12,8 @@ const html = readFileSync(fileURLToPath(new URL('../index.html', import.meta.url
 const attrs = (re: RegExp) => [...html.matchAll(re)].map((m) => m[1]!);
 
 describe('mode tabs', () => {
-  it('are the seven of the plan, in order, each a tab in the top bar', () => {
-    expect(EDITOR_MODES.map((m) => m.label)).toEqual(['Build', 'Props', 'Gameplay', 'Logic', 'Environment', 'Paths', 'Test']);
+  it('are the six of the plan, in order, each a tab in the top bar (MapMaker 2a: Test left the bar)', () => {
+    expect(EDITOR_MODES.map((m) => m.label)).toEqual(['Build', 'Props', 'Gameplay', 'Logic', 'Environment', 'Paths']);
     const top = html.slice(html.indexOf('id="ed-modes"'), html.indexOf('</div>', html.indexOf('id="ed-modes"')));
     expect(attrs(/data-ws="([a-z]+)"/g).length).toBeGreaterThan(0);
     expect([...top.matchAll(/data-ws="([a-z]+)"/g)].map((m) => m[1])).toEqual(EDITOR_MODES.map((m) => m.ws));
@@ -28,14 +28,15 @@ describe('mode tabs', () => {
     expect(new Set(all).size).toBe(all.length);
     expect([...all].sort()).toEqual([...panes].sort());
     for (const m of EDITOR_MODES) if (m.panes.length) expect(firstPane(m.ws)).toBe(m.panes[0]);
-    // Each pane has a colour (its category), the new Paths and Test panes too.
+    // Each pane has a colour (its category), the new Paths pane too.
     for (const p of panes.filter((p) => p !== 'sky')) expect(PANE_CATEGORY[p], p).toBeDefined();
   });
 
-  it('put the paths, the track and the drop routes in the Paths pane, and the Test pane in Test', () => {
+  it('put the paths, the track and the drop routes in the Paths pane; no Test pane (MapMaker 2a)', () => {
     const pane = (id: string) => html.slice(html.indexOf(`class="ed-pane" data-pane="${id}"`), html.indexOf('</div>\n        </div>', html.indexOf(`class="ed-pane" data-pane="${id}"`)));
     expect(pane('paths')).toContain('id="ed-terrain-paths"');
-    expect(pane('test')).toContain('id="ed-test-pane"');
+    expect(html).not.toContain('id="ed-test-pane"');
+    expect(firstPane('build')).toBe('parts');
     expect(pane('terrain')).not.toContain('ed-terrain-paths');
   });
 });

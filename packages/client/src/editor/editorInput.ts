@@ -593,7 +593,7 @@ export class EditorInput {
     undo: () => this.app.undo(),
     redo: () => this.app.redo(),
     // Ctrl+S in the Structure Designer saves the structure (docs/STRUCTURE_DESIGNER.md section 3).
-    save: () => (this.app.designer.on ? this.app.designer.save() : this.app.saving.save()),
+    save: () => (this.app.designer.on ? this.app.designer.save() : this.app.saving.saveAsked()),
     duplicate: () => this.app.edits.duplicate(),
     // The left rail's collapse (\) and the right dock's three states (Shift+\): MapMaker UI spec Phase 1.
     togglePalette: () => this.app.rail.toggle(),

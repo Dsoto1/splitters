@@ -21,6 +21,8 @@ import {
   openingCommand,
   previewOutline,
   rectSize,
+  bayName,
+  bayRangeName,
   roomCommand,
   roomInside,
   wellAt,
@@ -111,7 +113,7 @@ export class BuildTool {
     const bay = mapBayAt(p.x, p.z);
     const e = mapBayEdgeAt(p.x, p.z);
     const edge: MapEdge = { bay: e.bay, side: e.side };
-    const where = `${levelName(level)} · bay ${bay[0]}, ${bay[1]}`;
+    const where = `${levelName(level)} · bay ${bayName(this.app.doc, bay[0], bay[1]) ?? `${bay[0]}, ${bay[1]} (outside the map)`}`;
     switch (t.part) {
       case 'room':
       case 'floor': {
@@ -135,7 +137,7 @@ export class BuildTool {
         // A structure's copy it touches stays as it is (question 5a): it is its own building beside it.
         const beside = 'error' in result ? [] : this.besideFor(key, rect, level);
         const linked = beside.length ? [`next to ${beside[0]!.b.def.displayName} (linked): Edit in place to change it`] : [];
-        return { key, label: BUILD_PART_LABELS[t.part], result, at: { rect }, lines: [rectSize(rect), `${levelName(level)}${join}`, ...linked, this.drag ? 'Release to build' : 'Drag a rectangle (a click: one bay)'] };
+        return { key, label: BUILD_PART_LABELS[t.part], result, at: { rect }, lines: [this.sizeAt(rect), `${levelName(level)}${join}`, ...linked, this.drag ? 'Release to build' : 'Drag a rectangle (a click: one bay)'] };
       }
       case 'wall': {
         const edges = this.drag ? wallRun(this.drag.edge, edge) : [edge];
@@ -160,7 +162,7 @@ export class BuildTool {
         const free = 'error' in result ? [] : bays.filter(([x, y]) => !buildingAt(doc, x, y, level, lib));
         const what = part === 'roof' ? 'A roof' : 'A ceiling';
         const on = free.length ? [this.freeLine(key, free, level, free.length === bays.length ? `${what} standing on its own (no floor or walls)` : `${what}, ${free.length} bay${free.length === 1 ? '' : 's'} of it over open ground`)] : [`${what} over ${levelName(level)}’s bays (its slab at the storey’s top)`];
-        return { key, label: BUILD_PART_LABELS[part], result, at: { rect }, lines: [rectSize(rect), ...on, this.drag ? 'Release to build' : 'Drag a rectangle (a click: one bay) · Shift+click takes a ceiling out'] };
+        return { key, label: BUILD_PART_LABELS[part], result, at: { rect }, lines: [this.sizeAt(rect), ...on, this.drag ? 'Release to build' : 'Drag a rectangle (a click: one bay) · Shift+click takes a ceiling out'] };
       }
       case 'opening': {
         // Near a bay corner it goes on the corner (spanning this edge and the next one along), else the edge's middle.
@@ -322,6 +324,12 @@ export class BuildTool {
     const key = (b: WorldBox) => `${b.min.map((v) => v.toFixed(2))}|${b.max.map((v) => v.toFixed(2))}`;
     const there = new Set(boxesOf(doc, touched).map(key));
     return now.filter((b) => !there.has(key(b)));
+  }
+
+  /** A rectangle's size in bays and metres and its bays by name ("4 × 3 bays · 16 × 12 m · C4 to E7"). */
+  private sizeAt(rect: { x0: number; y0: number; x1: number; y1: number }): string {
+    const names = bayRangeName(this.app.doc, rect.x0, rect.y0, rect.x1, rect.y1);
+    return `${rectSize(rect)}${names ? ` · ${names}` : ''}`;
   }
 
   /** The hover card's lines. */

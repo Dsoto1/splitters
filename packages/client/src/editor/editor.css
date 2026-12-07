@@ -291,6 +291,8 @@ button.danger { border-color: rgba(231, 76, 60, 0.6); color: #ff8a7a; }
 .lv-btn.on { border-color: var(--level-green); background: rgba(62, 224, 138, 0.16); color: #fff; box-shadow: inset 3px 0 0 var(--level-green); }
 #ed-levels .lv-all { margin-bottom: 3px; text-transform: none; letter-spacing: 0.02em; }
 #ed-levels .lv-all[aria-pressed='true'] { border-color: var(--cyan); background: rgba(0, 209, 255, 0.16); color: #fff; }
+#ed-levels .lv-plan { margin-left: auto; margin-right: 2px; padding: 0 5px; min-width: 0; white-space: nowrap; font: 600 10px var(--font-display); line-height: 1.4; letter-spacing: 0.06em; }
+#ed-levels #ed-level-plan[aria-pressed='true'] { border-color: var(--cyan); background: rgba(0, 209, 255, 0.16); color: #fff; }
 #ed-level-name-bottom { color: var(--cyan); }
 @media (max-width: 1600px) { .tb-btn small { display: none; } }
 #ed-tb-delete kbd { font-size: 8px; }
@@ -372,7 +374,6 @@ button.danger { border-color: rgba(231, 76, 60, 0.6); color: #ff8a7a; }
 }
 @media (max-width: 1100px) {
   #editor { --ed-pal-w: 260px; --ed-right-w: var(--ed-dock-w, 220px); }
-  #ed-top .ed-file button:nth-child(n + 4) { display: none; }
 }
 @media (max-width: 900px) {
   #editor { --ed-pal-w: 220px; }
@@ -569,14 +570,12 @@ button.danger { border-color: rgba(231, 76, 60, 0.6); color: #ff8a7a; }
 #ed-top.fit-3 #ed-modes .tab { padding: 5px 4px; letter-spacing: 0.02em; }
 #ed-top.fit-3 .ed-modes { padding: 2px; margin-left: 2px; }
 #ed-top.fit-3 .ed-file button, #ed-top.fit-3 #ed-view-btn { padding: 5px; }
-#ed-top.fit-4 .ed-file button:nth-child(n + 4) { display: none; }
-#ed-top.fit-5 #ed-skill { display: none; }
+#ed-top.fit-4 #ed-file-btn > span:last-child { display: none; }
 #ed-top.fit-5 #ed-title { max-width: 140px; }
 /* Under about 1000 px: the theme picker goes (it is in Map settings → General too), then TEST's bot count (3 bots). */
 #ed-top.fit-6 .ed-pick { display: none; }
 #ed-top.fit-6 #ed-title { max-width: 110px; }
 #ed-top.fit-6 #ed-modes .tab { padding: 4px 3px; font-size: 10px; }
-#ed-top.fit-7 #ed-bots { display: none; }
 #ed-top.fit-7 #ed-snap { max-width: 80px; }
 #ed-tr-edit .ed-tr-swap { display: flex; align-items: flex-end; gap: 6px; margin: 6px 0; }
 #ed-tr-edit .ed-tr-swap label { flex: 1; margin: 0; }
@@ -880,7 +879,6 @@ dialog.ed-keys { pointer-events: auto; width: min(1040px, 94vw); max-height: 86v
 .ed-mode-status.err { color: var(--danger); }
 .ed-mode-status.warn { color: var(--warning); }
 .ed-mode-status.ok { color: var(--success); }
-#ed-test-pane .ed-tp-col { display: flex; flex-direction: column; gap: 6px; margin: 4px 0 8px; }
 .ed-quick-tabs button.ed-quick-only { flex: 0 0 auto; }
 .ed-mode-section > small { display: block; margin: 2px 0; }
 
@@ -1083,7 +1081,7 @@ dialog.ed-keys { pointer-events: auto; width: min(1040px, 94vw); max-height: 86v
 #ed-design-bar { display: none; align-items: center; gap: 8px; }
 #editor.designing #ed-design-bar { display: flex; }
 #editor.designing #ed-top { background: linear-gradient(0deg, rgba(255, 176, 46, 0.16), rgba(255, 176, 46, 0.16)), var(--surface-1); border-bottom: 2px solid #ffb02e; }
-#editor.designing :is(#ed-home, .ed-brand, #ed-title, #ed-dirty, #ed-top .ed-file, #ed-theme-chip, #ed-ground-chip, #ed-test, #ed-test-here, #ed-bots, #ed-skill) { display: none; }
+#editor.designing :is(#ed-home, .ed-brand, #ed-title, #ed-dirty, #ed-top .ed-file, #ed-theme-chip, #ed-ground-chip, #ed-test, #ed-test-here, .ed-play-split) { display: none; }
 #editor.designing #ed-modes .tab:not([data-ws="build"]):not([data-ws="props"]) { display: none; }
 #editor.designing #ed-pal-tabs .tab[data-pane="setpieces"] { display: none; }
 /* The map's Validation and its problems pill belong to the map: the designer's own issues are in its panel (the experience review 2026-12-07). */
@@ -1113,3 +1111,43 @@ dialog.ed-keys { pointer-events: auto; width: min(1040px, 94vw); max-height: 86v
 /* The level view (docs/STRUCTURE_DESIGNER.md section 17): the level being edited, named by the pointer. */
 #ed-level-tag { position: fixed; left: 0; top: 0; z-index: 5; pointer-events: none; padding: 1px 7px; border-radius: 3px; background: rgba(11, 15, 26, 0.78); border: 1px solid var(--level-green); color: #dfffee; font: 600 11px var(--font-body); letter-spacing: 0.03em; white-space: nowrap; }
 #ed-level-tag[hidden] { display: none; }
+
+/* MapMaker 2a: the File menu (one button for New, Open, Save, Versions, Export, Import, Play with friends, Publish). */
+#ed-file-btn { font-weight: 600; }
+#ed-file-menu .ed-menu-item.owner { color: var(--ed-accent, #ffb03b); }
+/* ▶ PLAY TEST with its little menu (Bots and Skill: the review's 7.1, they left the top bar). */
+.ed-play-split { display: flex; flex-shrink: 0; }
+.ed-play-split #ed-test { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.ed-play-split #ed-play-more { border-top-left-radius: 0; border-bottom-left-radius: 0; padding: 5px 7px; margin-left: 1px; }
+.ed-play-menu { position: fixed; z-index: 60; display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; min-width: 220px; background: var(--ed-panel, #141a26); border: 1px solid var(--ed-line, #2a3446); border-radius: 6px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45); }
+.ed-play-menu[hidden] { display: none; }
+.ed-play-menu .ed-dialog-field select { width: 100%; }
+/* The bay under the pointer in the status bar ("Bay C4"). */
+#ed-bay { color: #3ee08a; font-variant-numeric: tabular-nums; min-width: 4.5em; }
+
+/* The Map card (MapMaker 2a): five sections that fold, About open at first. */
+#ed-ms-body .ed-mc-sec { border-top: 1px solid rgba(142, 162, 192, 0.18); padding: 2px 0 6px; }
+#ed-ms-body .ed-mc-sec > summary { cursor: pointer; list-style: none; display: flex; flex-direction: column; gap: 1px; padding: 8px 0 6px; }
+#ed-ms-body .ed-mc-sec > summary::-webkit-details-marker { display: none; }
+#ed-ms-body .ed-mc-sec > summary .ed-ms-group { margin: 0; }
+#ed-ms-body .ed-mc-sec > summary .ed-ms-group::before { content: '▸ '; color: var(--muted); }
+#ed-ms-body .ed-mc-sec[open] > summary .ed-ms-group::before { content: '▾ '; }
+#ed-ms-body .ed-mc-sec > summary small { color: var(--muted); font-size: 11px; padding-left: 14px; }
+/* Problems as pins (MapMaker 2a; problemPins.ts): steady numbered pins over the view, the Problems list's numbers.
+   No blinking or pulsing (Reduce flashing): a still badge, its colour the problem's severity. */
+#editor > .ed-problem-pins { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+#editor > .ed-problem-pins[hidden] { display: none; }
+.ed-problem-pin {
+  position: absolute; left: 0; top: 0; margin: -24px 0 0 -12px; min-width: 24px; height: 24px; padding: 0 5px; box-sizing: border-box;
+  border-radius: 12px 12px 12px 2px; border: 2px solid rgba(0, 0, 0, 0.55); background: var(--warning); color: #111;
+  font: 700 12px/20px system-ui, sans-serif; text-align: center; cursor: pointer; pointer-events: auto; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+}
+.ed-problem-pin[hidden] { display: none; }
+#editor > .ed-problem-pins.passive .ed-problem-pin { pointer-events: none; opacity: 0.8; }
+.ed-problem-pin[data-severity='error'] { background: var(--danger); color: #fff; }
+.ed-problem-pin[data-severity='suggestion'] { background: var(--info); color: #111; }
+.ed-problem-pin:hover, .ed-problem-pin:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
+#ed-issues li .ed-issue-n { display: inline-block; min-width: 18px; margin-right: 6px; padding: 0 4px; box-sizing: border-box; border-radius: 9px; background: var(--surface-3); color: var(--muted); font-size: 11px; font-weight: 700; text-align: center; }
+#ed-issues li.error .ed-issue-n.pinned { background: var(--danger); color: #fff; }
+#ed-issues li.warning .ed-issue-n.pinned { background: var(--warning); color: #111; }
+#ed-issues li.suggestion .ed-issue-n.pinned { background: var(--info); color: #111; }

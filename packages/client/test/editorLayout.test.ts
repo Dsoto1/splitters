@@ -58,8 +58,10 @@ describe('the contextual tool bar (toolBarTools)', () => {
     }
     expect(BAR_TOOLS.find((t) => t.id === 'ed-tb-paint')?.tabs).toEqual(['build', 'environment']);
     expect(ids('environment')).toEqual(expect.arrayContaining(['ed-tb-paint', 'ed-tb-groundpaint', 'ed-tb-terrain', 'ed-tb-envbrush']));
-    expect(ids('build')).toEqual(['ed-tb-select', 'ed-tb-place', 'ed-tb-erase', 'ed-tb-walls', 'ed-tb-paint', 'ed-tb-rotate', 'ed-tb-delete', 'ed-tb-keys', 'ed-tb-help']);
-    expect(ids('test')).toEqual(['ed-tb-select', 'ed-tb-bothints', 'ed-tb-measure', 'ed-tb-notes', 'ed-tb-plan', 'ed-maptest', 'ed-tb-keys', 'ed-tb-help']);
+    expect(ids('build')).toEqual(['ed-tb-select', 'ed-tb-place', 'ed-tb-erase', 'ed-tb-walls', 'ed-tb-paint', 'ed-tb-measure', 'ed-tb-rotate', 'ed-tb-delete', 'ed-tb-keys', 'ed-tb-help']);
+    // MapMaker 2a: no Test tab; its tools moved to Build's and Gameplay's bars, Bot test and Plan to View and the ⋯ menu.
+    expect(ids('entities')).toEqual(['ed-tb-select', 'ed-tb-place', 'ed-tb-erase', 'ed-tb-bothints', 'ed-tb-measure', 'ed-tb-notes', 'ed-tb-rotate', 'ed-tb-delete', 'ed-tb-keys', 'ed-tb-help']);
+    expect(ids('test')).toEqual([]);
   });
 
   it('gives every tab Select, Keys and Help, and a bar short enough for a laptop', () => {
@@ -125,8 +127,10 @@ describe('the status bar (statusBar)', () => {
 });
 
 describe('the page (index.html)', () => {
-  it("keeps the top bar to the title, files, undo, the 7 tabs, View, Snap, the Structure theme chip, TEST's bots and skill, and play", () => {
-    for (const id of ['ed-title', 'ed-view-btn', 'ed-snap', 'ed-theme-chip', 'ed-bots', 'ed-skill', 'ed-test', 'ed-test-here', 'ed-modes', 'ed-undo', 'ed-redo', 'ed-save']) expect(top, id).toContain(`id="${id}"`);
+  it("keeps the top bar to the title, File, undo, the 6 tabs, View, Snap, the Structure theme chip, play with its bots and skill, and Here", () => {
+    for (const id of ['ed-title', 'ed-file-btn', 'ed-view-btn', 'ed-snap', 'ed-theme-chip', 'ed-play-more', 'ed-play-menu', 'ed-bots', 'ed-skill', 'ed-test', 'ed-test-here', 'ed-modes', 'ed-undo', 'ed-redo']) expect(top, id).toContain(`id="${id}"`);
+    // MapMaker 2a: the six file buttons are the File menu's items (fileMenu.ts builds it), not buttons on the bar.
+    for (const id of ['ed-new', 'ed-open', 'ed-save', 'ed-export', 'ed-import', 'ed-publish']) expect(top, id).not.toContain(`id="${id}"`);
     // Moved: grid, full grid and overlaps to the View menu (built by viewMenu.ts); Plan to View and the Test tab's
     // bar; Bot test to the Test tab's bar; the problems pill to the status bar; the name field to Map settings; the theme select to Map settings
     // (painting Phase 3: the chip opens it there).

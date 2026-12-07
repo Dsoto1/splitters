@@ -1,5 +1,7 @@
 import {
   buildUpPlacement,
+  bayName,
+  bayRangeName,
   buildUpTargetAt,
   checkNote,
   coreCatalog,
@@ -307,6 +309,7 @@ export class Hover {
     this.app.hoverPoint = this.app.view.pickPlane(clientX, clientY, this.app.level * levelHeight);
     // The level view (docs/STRUCTURE_DESIGNER.md section 17): the grid and the level's tint round this point, its name by the pointer.
     this.app.view.levelPointer(this.app.hoverPoint, clientX, clientY, this.app.level);
+    this.app.statusBar.pointerBay(this.app.hoverPoint);
     // Automatic see-through ground: on where a storey built on the level being edited is under the ground at the
     // pointer (a hillside building). Open ground alone never turns it on: spawns and props there go on the ground.
     this.app.view.glassPointer(this.app.hoverPoint && this.builtNear(this.app.hoverPoint, cellSize) ? this.app.hoverPoint : null);
@@ -436,8 +439,8 @@ export class Hover {
         title = g.def.displayName;
         tone = g.ok ? 'place' : 'bad';
         // A structure (docs/STRUCTURE_DESIGNER.md section 4): its height card in place of the level (Snap sets it).
-        if (g.card) lines.push(g.card, `Turned ${g.placement.rotation * 90}° (R) · bay ${g.placement.x * 2 + (g.placement.bay?.[0] ?? 0)}, ${g.placement.y * 2 + (g.placement.bay?.[1] ?? 0)} · a linked copy`);
-        else lines.push(...this.app.pieces.pieceLines(g.def, g.placement), `${levelName(this.app.level)} · cell ${this.app.hoverCell[0]}, ${this.app.hoverCell[1]}`);
+        if (g.card) lines.push(g.card, `Turned ${g.placement.rotation * 90}° (R) · bay ${bayName(this.app.doc, g.placement.x * 2 + (g.placement.bay?.[0] ?? 0), g.placement.y * 2 + (g.placement.bay?.[1] ?? 0)) ?? 'outside the map'} · a linked copy`);
+        else lines.push(...this.app.pieces.pieceLines(g.def, g.placement), `${levelName(this.app.level)} · ${this.cellBays(this.app.hoverCell)}`);
         // The ghost says why (ghostWhy.ts): a few words here, the whole reason on the status line.
         if (!g.ok) marks.set(lines.push(`✗ ${g.short}`) - 1, 'bad');
         else if (g.blocked) marks.set(lines.push(`⚠ ${g.blocked} of its ports face${g.blocked === 1 ? 's' : ''} a wall (red): open the wall there, or place it elsewhere`) - 1, 'warn');
@@ -450,7 +453,7 @@ export class Hover {
         const def = coreCatalog.get(this.app.tool.tile);
         if (def) {
           title = def.displayName;
-          lines.push(...tileLines(def, this.app.rotation), `${levelName(this.app.level)} · cell ${this.app.hoverCell[0]}, ${this.app.hoverCell[1]}`);
+          lines.push(...tileLines(def, this.app.rotation), `${levelName(this.app.level)} · ${this.cellBays(this.app.hoverCell)}`);
           const check = this.tileGhost(this.app.tool.tile, [this.app.hoverCell[0], this.app.hoverCell[1], this.app.level]);
           const why = checkNote(check) ?? zoneGhostNote(this.app.doc, this.app.hoverCell[0] * this.app.doc.classicStructure.cellSize, this.app.hoverCell[1] * this.app.doc.classicStructure.cellSize);
           if (why) marks.set(lines.push(`${why.tone === 'bad' ? '✗' : 'ℹ'} ${why.text}`) - 1, why.tone === 'bad' ? 'bad' : 'note');
@@ -530,6 +533,13 @@ export class Hover {
     const viewRight = $('ed-right').offsetParent ? $('ed-right').getBoundingClientRect().left : window.innerWidth;
     tip.style.left = `${at.x + 18 + w > viewRight - 8 ? Math.max(0, at.x - 18 - w) : at.x + 18}px`;
     tip.style.top = `${Math.min(window.innerHeight - h - 44, at.y + 18)}px`;
+  }
+
+  /** A cell as its bays' names ("bays C4 to D5"; MapMaker 2a), or its number outside the named bays. */
+  cellBays(cell: readonly [number, number] | readonly number[]): string {
+    const [cx, cy] = cell as [number, number];
+    const names = bayRangeName(this.app.doc, 2 * cx, 2 * cy, 2 * cx + 1, 2 * cy + 1);
+    return names ? `bays ${names}` : `cell ${cx}, ${cy} (outside the map)`;
   }
 
   /** What the hover card last showed, and where (updateHoverCard). */

@@ -56,7 +56,7 @@ export function commandHits(app: EditorApp, query: string): CommandHit[] {
   }
   for (const f of MAP_SETTING_FIELDS) {
     const s = score(f, 'map settings');
-    if (s > 0) out.push({ kind: 'setting', label: f, detail: 'Map settings', score: s + TOOL_BONUS / 2, run: () => openSettingField(app, f) });
+    if (s > 0) out.push({ kind: 'setting', label: f, detail: 'Map card', score: s + TOOL_BONUS / 2, run: () => openSettingField(app, f) });
   }
   for (const key of app.palette.find(query).slice(0, MAX_HITS)) {
     const name = app.palette.nameOf(key);
@@ -74,6 +74,9 @@ function openSettingField(app: EditorApp, label: string): void {
   const rows = [...body.querySelectorAll<HTMLElement>('.row, .ed-sw-line, label')];
   const row = rows.find((r) => (r.firstElementChild?.textContent ?? r.textContent ?? '').trim() === label) ?? rows.find((r) => (r.textContent ?? '').trim().startsWith(label));
   if (!row) return;
+  // Its Map card section opens (MapMaker 2a: the sections fold).
+  const sec = row.closest('details');
+  if (sec && !sec.open) sec.open = true;
   row.scrollIntoView({ block: 'center' });
   row.classList.add('ed-flash-row');
   setTimeout(() => row.classList.remove('ed-flash-row'), 1200);
@@ -86,7 +89,7 @@ export function openCommandSearch(app: EditorApp): void {
   dialog.id = 'ed-cmdk';
   dialog.className = 'ed-cmdk';
   dialog.setAttribute('aria-label', 'Command search');
-  dialog.innerHTML = `<input id="ed-cmdk-input" type="search" placeholder="Search tools, Map settings and pieces…" autocomplete="off" spellcheck="false" aria-label="Search tools, Map settings and pieces" /><ul id="ed-cmdk-list" role="listbox"></ul><p class="ed-note">Enter runs the first · ↑ ↓ choose · Esc closes</p>`;
+  dialog.innerHTML = `<input id="ed-cmdk-input" type="search" placeholder="Search tools, the Map card and pieces…" autocomplete="off" spellcheck="false" aria-label="Search tools, the Map card and pieces" /><ul id="ed-cmdk-list" role="listbox"></ul><p class="ed-note">Enter runs the first · ↑ ↓ choose · Esc closes</p>`;
   document.getElementById('editor')!.append(dialog);
   const input = dialog.querySelector<HTMLInputElement>('#ed-cmdk-input')!;
   const list = dialog.querySelector<HTMLUListElement>('#ed-cmdk-list')!;
