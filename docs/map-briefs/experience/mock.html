@@ -1,0 +1,951 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Experience Mock</title>
+<style>
+:root {
+  --bg: #0b0f1a; --surface-1: #121827; --surface-2: #1e2838; --surface-3: #2a3a55;
+  --text: #e6f0ff; --muted: #8ea2c0; --line: rgba(142,162,192,0.18); --cyan: #00d1ff; --cyan-ink: #00141c;
+  --orange: #ffb347; --pink: #ff5ea8; --success: #2ecc71; --warning: #f1c40f; --error: #e74c3c;
+  --glass: rgba(14,20,33,0.92); --view-bg: #1c2a1f; --grid: rgba(120,255,160,0.13); --grid-major: rgba(120,255,160,0.34);
+  --room: #c9c3b6; --room-edge: #f2eee6; --dim: rgba(201,195,182,0.25); --shadow: rgba(0,0,0,0.45);
+  --font-display: 'Chakra Petch', 'Barlow', system-ui, sans-serif;
+  --font-body: 'Barlow', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --bg: #eef2f8; --surface-1: #ffffff; --surface-2: #f2f5fa; --surface-3: #dfe6f0;
+    --text: #142033; --muted: #56677f; --line: rgba(40,60,90,0.16); --cyan: #0089b3; --cyan-ink: #ffffff;
+    --orange: #b86a00; --pink: #c2256f; --success: #1e8a4c; --warning: #9a7a00; --error: #c0392b;
+    --glass: rgba(255,255,255,0.95); --view-bg: #cfdcc6; --grid: rgba(20,90,40,0.16); --grid-major: rgba(20,90,40,0.38);
+    --room: #8f887b; --room-edge: #3c372f; --dim: rgba(80,74,64,0.22); --shadow: rgba(0,0,0,0.2);
+    color-scheme: light;
+  }
+}
+:root[data-theme="light"] {
+  --bg: #eef2f8; --surface-1: #ffffff; --surface-2: #f2f5fa; --surface-3: #dfe6f0;
+  --text: #142033; --muted: #56677f; --line: rgba(40,60,90,0.16); --cyan: #0089b3; --cyan-ink: #ffffff;
+  --orange: #b86a00; --pink: #c2256f; --success: #1e8a4c; --warning: #9a7a00; --error: #c0392b;
+  --glass: rgba(255,255,255,0.95); --view-bg: #cfdcc6; --grid: rgba(20,90,40,0.16); --grid-major: rgba(20,90,40,0.38);
+  --room: #8f887b; --room-edge: #3c372f; --dim: rgba(80,74,64,0.22); --shadow: rgba(0,0,0,0.2);
+  color-scheme: light;
+}
+:root[data-theme="dark"] { color-scheme: dark; }
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; }
+body { background: var(--bg); color: var(--text); font: 14px/1.35 var(--font-body); overflow-x: hidden; }
+button, select, input { font: inherit; color: inherit; }
+.display { font-family: var(--font-display); text-transform: uppercase; letter-spacing: .06em; }
+.btn { background: var(--surface-2); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; cursor: pointer; white-space: nowrap; }
+.btn:hover { border-color: var(--cyan); }
+.btn.primary { background: var(--cyan); color: var(--cyan-ink); border-color: var(--cyan); font-weight: 700; }
+.btn.on { border-color: var(--cyan); color: var(--cyan); }
+.muted { color: var(--muted); }
+.note { color: var(--muted); font-size: 12px; margin: 6px 0; }
+.tag { display: inline-block; border-radius: 10px; padding: 1px 8px; font-size: 11px; background: color-mix(in srgb, var(--orange) 22%, transparent); color: var(--orange); white-space: nowrap; }
+.tag.new { background: color-mix(in srgb, var(--success) 22%, transparent); color: var(--success); }
+
+/* Switch between the two halves */
+#switch { display: flex; gap: 6px; align-items: center; padding: 8px 12px; background: var(--surface-1); border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+#switch h1 { font-size: 15px; margin: 0 10px 0 0; }
+#switch .sp { flex: 1; }
+#switch select { background: var(--surface-2); border: 1px solid var(--line); border-radius: 6px; padding: 4px 6px; }
+
+/* ---------- MapMaker ---------- */
+#mm { display: grid; grid-template-rows: auto 1fr auto; height: calc(100vh - 47px); min-height: 560px; }
+#top { display: flex; align-items: center; gap: 6px; padding: 6px 10px; background: var(--surface-1); border-bottom: 1px solid var(--line); min-width: 0; flex-wrap: nowrap; }
+#top .title { font-weight: 600; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 170px; background: none; border: 1px dashed transparent; border-radius: 5px; padding: 3px 6px; cursor: pointer; }
+#top .title:hover { border-color: var(--line); }
+.menu { position: relative; }
+.pop { position: absolute; left: 0; top: calc(100% + 4px); background: var(--surface-1); border: 1px solid var(--line); border-radius: 8px; padding: 6px; z-index: 30; min-width: 220px; box-shadow: 0 8px 24px var(--shadow); }
+.pop.right { left: auto; right: 0; }
+.pop[hidden] { display: none; }
+.pop button { display: flex; width: 100%; justify-content: space-between; gap: 12px; background: none; border: 0; padding: 6px 8px; border-radius: 5px; cursor: pointer; text-align: left; }
+.pop button:hover { background: var(--surface-2); }
+.pop button small, .pop label small { color: var(--muted); }
+.pop label { display: flex; gap: 8px; align-items: center; padding: 5px 6px; font-size: 13px; }
+.pop h4 { margin: 6px 6px 3px; font-size: 11px; color: var(--muted); }
+#ws { display: flex; gap: 2px; min-width: 0; flex: 1 1 auto; overflow-x: auto; scrollbar-width: none; }
+#ws button { background: none; border: 1px solid transparent; border-radius: 5px; padding: 5px 12px; cursor: pointer; color: var(--muted); white-space: nowrap; }
+#ws button.on { color: var(--cyan); border-color: var(--cyan); background: color-mix(in srgb, var(--cyan) 10%, transparent); }
+#designBar { display: none; align-items: center; gap: 8px; flex: 1 1 auto; min-width: 0; color: var(--orange); }
+#mm.designing #designBar { display: flex; }
+#mm.designing #ws, #mm.designing .notdesign { display: none; }
+#mm.designing #top { box-shadow: inset 0 -2px 0 var(--orange); }
+.play { background: var(--cyan); color: var(--cyan-ink); border: 0; border-radius: 6px; padding: 6px 12px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+
+#main { display: grid; grid-template-columns: 250px minmax(0,1fr) 290px; min-height: 0; min-width: 0; }
+#left, #right { background: var(--surface-1); overflow-y: auto; min-height: 0; min-width: 0; padding: 10px; }
+#left { border-right: 1px solid var(--line); }
+#right { border-left: 1px solid var(--line); }
+.search { width: 100%; background: var(--surface-2); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; margin-bottom: 8px; }
+.group { margin: 12px 0 6px; font-size: 12px; color: var(--cyan); display: flex; justify-content: space-between; }
+.group span { color: var(--muted); }
+.cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.card { background: var(--surface-2); border: 1px solid var(--line); border-radius: 6px; padding: 6px 4px; cursor: pointer; text-align: center; font-size: 12px; display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 0; }
+.card i { font-style: normal; width: 30px; height: 26px; border-radius: 5px; display: grid; place-items: center; font-weight: 700; font-size: 12px; background: var(--surface-3); color: var(--text); }
+.card:hover { border-color: var(--cyan); }
+.card.on { border-color: var(--cyan); box-shadow: inset 0 0 0 1px var(--cyan); color: var(--cyan); }
+.was { font-size: 11px; color: var(--muted); border-left: 2px solid var(--orange); padding: 2px 0 2px 8px; margin: 10px 0; }
+
+#center { position: relative; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+#hint { padding: 5px 10px; font-size: 12px; color: var(--muted); background: var(--surface-2); border-bottom: 1px solid var(--line); min-height: 27px; }
+#hint b { color: var(--text); }
+#viewwrap { position: relative; flex: 1 1 auto; min-height: 320px; background: var(--view-bg); overflow: hidden; }
+svg#view { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; display: block; cursor: crosshair; }
+#storeys { position: absolute; left: 10px; top: 10px; background: var(--glass); border: 1px solid var(--line); border-radius: 8px; padding: 6px; width: 128px; font-size: 12px; }
+#storeys .lv { display: flex; justify-content: space-between; width: 100%; background: none; border: 1px solid transparent; border-radius: 4px; padding: 4px 6px; cursor: pointer; color: var(--muted); }
+#storeys .lv.on { color: var(--success); border-color: var(--success); }
+#storeys .lv small { opacity: .7; }
+#storeys .plan { margin-top: 6px; width: 100%; }
+#hover { position: absolute; pointer-events: none; background: var(--glass); border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px; font-size: 12px; white-space: nowrap; z-index: 5; }
+#hover[hidden] { display: none; }
+#scale { position: absolute; right: 10px; bottom: 10px; background: var(--glass); border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px; font-size: 11px; color: var(--muted); }
+#scale b { display: inline-block; width: 32px; height: 6px; border: 1px solid var(--text); border-top: 0; vertical-align: middle; margin-right: 6px; }
+
+/* Rules drawer (Gameplay) */
+#drawer { border-top: 1px solid var(--line); background: var(--surface-1); padding: 8px 10px; font-size: 13px; max-height: 40%; overflow: auto; }
+#drawer[hidden] { display: none; }
+#drawer h4 { margin: 0 0 6px; font-size: 12px; color: var(--cyan); display: flex; justify-content: space-between; }
+.rule { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; background: var(--surface-2); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; margin: 4px 0; }
+.rule b { color: var(--orange); font-size: 11px; }
+
+/* Inspector */
+.sec { font-size: 12px; color: var(--cyan); margin: 14px 0 6px; display: flex; justify-content: space-between; }
+.sec:first-child { margin-top: 0; }
+.kv { display: flex; justify-content: space-between; gap: 8px; border-top: 1px solid var(--line); padding: 4px 0; font-size: 13px; }
+.kv span:first-child { color: var(--muted); }
+.btnrow { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.dock-tabs { display: flex; gap: 2px; background: var(--surface-2); border-radius: 6px; padding: 3px; margin: 14px 0 8px; }
+.dock-tabs button { flex: 1; background: none; border: 0; border-radius: 4px; padding: 5px 4px; cursor: pointer; color: var(--muted); font-size: 12px; }
+.dock-tabs button.on { background: var(--surface-3); color: var(--cyan); }
+.prob { display: flex; gap: 8px; align-items: flex-start; border-left: 3px solid var(--warning); background: var(--surface-2); border-radius: 4px; padding: 6px 8px; margin: 5px 0; font-size: 12px; }
+.prob b { background: var(--warning); color: #000; border-radius: 50%; width: 18px; height: 18px; display: grid; place-items: center; font-size: 11px; flex: none; }
+.prob .btn { padding: 2px 8px; font-size: 11px; margin-top: 4px; }
+
+#status { display: flex; gap: 14px; padding: 6px 12px; background: var(--surface-1); border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); flex-wrap: wrap; align-items: center; }
+#status b { color: var(--text); }
+#status .pill { margin-left: auto; border-radius: 12px; padding: 2px 10px; border: 1px solid var(--warning); color: var(--warning); cursor: pointer; background: none; font-size: 12px; }
+#status .pill.ok { border-color: var(--success); color: var(--success); }
+
+/* Map card (drawer over the right dock) */
+#mapcard { position: fixed; top: 47px; right: 0; bottom: 0; width: min(380px, 100%); background: var(--surface-1); border-left: 1px solid var(--line); z-index: 40; padding: 12px; overflow-y: auto; box-shadow: -8px 0 24px var(--shadow); }
+#mapcard[hidden] { display: none; }
+#mapcard h2 { margin: 0 0 8px; font-size: 16px; display: flex; justify-content: space-between; align-items: center; }
+#mapcard details { border-top: 1px solid var(--line); padding: 6px 0; }
+#mapcard summary { cursor: pointer; font-weight: 600; padding: 4px 0; }
+#mapcard summary small { font-weight: 400; color: var(--muted); }
+#mapcard .row { display: grid; grid-template-columns: 110px 1fr; gap: 6px; margin: 6px 0; font-size: 13px; align-items: center; }
+#mapcard .row input, #mapcard .row select { background: var(--surface-2); border: 1px solid var(--line); border-radius: 5px; padding: 4px 6px; min-width: 0; }
+
+/* What to try */
+#try { background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font-size: 12px; margin-bottom: 12px; }
+#try h3 { margin: 0 0 6px; font-size: 13px; color: var(--cyan); display: flex; justify-content: space-between; align-items: center; }
+#try ol { margin: 0; padding-left: 0; list-style: none; }
+#try li { padding: 4px 0 4px 22px; position: relative; border-top: 1px solid var(--line); }
+#try li::before { content: ''; position: absolute; left: 2px; top: 6px; width: 12px; height: 12px; border: 1.5px solid var(--muted); border-radius: 3px; }
+#try li.done { color: var(--muted); }
+#try li.done::before { background: var(--success); border-color: var(--success); }
+#try.fold ol, #try.fold p { display: none; }
+#try p { margin: 0 0 6px; color: var(--muted); }
+
+#toast { position: fixed; left: 50%; bottom: 46px; transform: translateX(-50%); background: var(--surface-3); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 8px 14px; font-size: 13px; z-index: 60; max-width: calc(100% - 32px); box-shadow: 0 6px 20px var(--shadow); }
+#toast[hidden] { display: none; }
+
+/* ---------- Player side ---------- */
+#pl { min-height: calc(100vh - 47px); display: grid; grid-template-columns: minmax(0, 1fr) 320px; }
+#pl[hidden], #mm[hidden] { display: none; }
+#screen { padding: 20px 24px; min-width: 0; }
+#plnote { background: var(--surface-1); border-left: 1px solid var(--line); padding: 14px; overflow-y: auto; font-size: 13px; }
+#plnote h3 { margin: 0 0 6px; font-size: 13px; color: var(--cyan); }
+#plnote ul { padding-left: 18px; margin: 6px 0; }
+#plnote li { margin: 3px 0; }
+.logo { font: 800 italic 38px/1 var(--font-display); letter-spacing: .02em; margin: 0 0 4px; }
+.logo span { color: var(--orange); }
+.tagline { color: var(--orange); letter-spacing: .3em; font-size: 12px; margin-bottom: 18px; }
+.nav { display: flex; flex-direction: column; gap: 6px; max-width: 340px; }
+.nav h5 { margin: 10px 0 2px; font-size: 11px; color: var(--orange); letter-spacing: .15em; }
+.nav button { text-align: left; background: var(--surface-1); border: 1px solid var(--line); border-radius: 4px; padding: 10px 14px; cursor: pointer; font: 600 16px var(--font-display); letter-spacing: .05em; text-transform: uppercase; }
+.nav button small { display: block; font: 400 12px var(--font-body); text-transform: none; letter-spacing: 0; color: var(--muted); }
+.nav button.hero { background: var(--cyan); color: var(--cyan-ink); border-color: var(--cyan); }
+.nav button.hero small { color: var(--cyan-ink); opacity: .8; }
+.nav button:hover { border-color: var(--cyan); }
+.panel { background: var(--surface-1); border: 1px solid var(--line); border-radius: 8px; padding: 14px; margin: 10px 0; }
+.panel h2 { margin: 0 0 4px; font: 700 italic 22px var(--font-display); text-transform: uppercase; }
+.choices { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin-top: 10px; }
+.choice { background: var(--surface-2); border: 1px solid var(--line); border-radius: 6px; padding: 10px; cursor: pointer; text-align: left; }
+.choice b { display: block; font-family: var(--font-display); text-transform: uppercase; }
+.choice small { color: var(--muted); }
+.choice.first { border-color: var(--cyan); box-shadow: inset 0 0 0 1px var(--cyan); }
+.firstrun { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; background: var(--surface-1); border-left: 3px solid var(--cyan); padding: 8px 12px; margin-top: 16px; max-width: 640px; font-size: 13px; }
+.filters { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin: 8px 0; }
+.filters input, .filters select { background: var(--surface-2); border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px; }
+.maps { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.map { background: var(--surface-2); border: 1px solid var(--line); border-radius: 6px; padding: 8px; cursor: pointer; }
+.map .pic { height: 60px; border-radius: 4px; background: repeating-linear-gradient(0deg, transparent 0 11px, var(--grid-major) 11px 12px), repeating-linear-gradient(90deg, transparent 0 11px, var(--grid-major) 11px 12px), var(--view-bg); margin-bottom: 6px; }
+.map.on { border-color: var(--cyan); }
+.map small { color: var(--muted); display: block; }
+.split { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 12px; }
+.hud { position: relative; height: 330px; border-radius: 8px; overflow: hidden; background: linear-gradient(#5a7fa8, #9fb7cf 45%, #b9a27a 46%, #8c7550); }
+.hud .card2 { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); background: var(--glass); border: 1px solid var(--line); border-radius: 8px; padding: 14px; width: min(460px, 92%); }
+.hud .keys { position: absolute; left: 12px; bottom: 12px; background: var(--glass); border-radius: 6px; padding: 6px 10px; font-size: 12px; }
+kbd { background: var(--surface-3); border-radius: 3px; padding: 0 5px; font-size: 11px; }
+
+@media (max-width: 1100px) {
+  #main { grid-template-columns: 220px minmax(0,1fr); }
+  #right { grid-column: 1 / -1; border-left: 0; border-top: 1px solid var(--line); }
+  #mm { height: auto; min-height: 100vh; }
+  #viewwrap { min-height: 480px; }
+  #pl { grid-template-columns: minmax(0, 1fr); }
+  #plnote { border-left: 0; border-top: 1px solid var(--line); }
+}
+@media (max-width: 760px) {
+  #top { flex-wrap: wrap; }
+  #ws { order: 5; flex-basis: 100%; }
+  .hide-sm { display: none; }
+  #main { grid-template-columns: minmax(0,1fr); }
+  #center { order: 1; } #left { order: 2; border-right: 0; border-top: 1px solid var(--line); } #right { order: 3; }
+  #viewwrap { min-height: 56vh; }
+  #storeys { top: auto; bottom: 44px; width: 112px; padding: 4px; }
+  #storeys .lv { padding: 2px 6px; }
+  .split { grid-template-columns: minmax(0, 1fr); }
+  #screen { padding: 14px 16px; }
+  .logo { font-size: 30px; }
+}
+</style>
+</head>
+<body>
+<div id="switch">
+  <h1 class="display">Tile Trigger: the proposed shape</h1>
+  <button class="btn on" data-half="mm">MapMaker</button>
+  <button class="btn" data-half="pl">Player menus</button>
+  <span class="sp"></span>
+  <label class="muted" style="font-size:12px">Look <select id="theme"><option value="">System</option><option value="dark">Dark</option><option value="light">Light</option></select></label>
+</div>
+
+<!-- ======================= MapMaker ======================= -->
+<div id="mm">
+  <header id="top">
+    <button class="btn" title="Back to the main menu (asks first if anything is unsaved)" data-mock="Quit: asks first if anything is unsaved.">◀</button>
+    <button class="title" id="mapTitle" title="The map card: name, picture, modes, rules, look, publish">Courtyard ▾</button>
+    <div class="menu notdesign">
+      <button class="btn" id="fileBtn">File ▾</button>
+      <div class="pop" id="filePop" hidden>
+        <button data-mock="New map: size and a starting layout, all of it changeable later.">New map… <small>Ctrl+N</small></button>
+        <button data-mock="Open: your maps, drafts and templates.">Open… <small>Ctrl+O</small></button>
+        <button id="saveBtn">Save <small>Ctrl+S</small></button>
+        <button data-mock="Versions: this map's last ten saves; Restore is an undoable edit.">Versions…</button>
+        <button data-mock="Export the map file.">Export file</button>
+        <button data-mock="Import a map file.">Import file</button>
+        <button data-mock="Owner only: publish as an official map.">Publish… <small>owner</small></button>
+      </div>
+    </div>
+    <button class="btn hide-sm" id="undo" title="Undo (Ctrl+Z)">↶</button>
+    <nav id="ws" class="display">
+      <button data-ws="build" class="on" title="Build: parts and structures on the bay grid">Build</button>
+      <button data-ws="dress" title="Dress: props, lights and styles">Dress</button>
+      <button data-ws="game" title="Gameplay: spawns, objectives, pickups, doors, NPCs, bots and the rules">Gameplay</button>
+      <button data-ws="ground" title="Ground: terrain, ground paint, plants, roads, water, sky and time">Ground</button>
+    </nav>
+    <div id="designBar">
+      <button class="btn" id="designBack">◀ Back to map</button>
+      <b class="display" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Designing: <span id="designName">Gatehouse</span></b>
+      <span class="hide-sm muted" style="font-size:12px">its own ground; the map waits</span>
+    </div>
+    <div class="menu">
+      <button class="btn" id="viewBtn">View ▾</button>
+      <div class="pop right" id="viewPop" hidden>
+        <h4 class="display">On the grid</h4>
+        <label><input type="checkbox" id="vFights"> Fights <small>lines of sight in bays, cover</small></label>
+        <label><input type="checkbox" id="vPins" checked> Problems as pins</label>
+        <label><input type="checkbox" checked disabled> Grid <small>always: bays, every 2nd a tile</small></label>
+        <h4 class="display">Below ground</h4>
+        <label><input type="radio" name="glass" checked> See-through: automatic</label>
+        <label><input type="radio" name="glass"> Always</label>
+        <h4 class="display">Look</h4>
+        <label><input type="radio" name="tod" checked> The map's time of day</label>
+        <label><input type="radio" name="tod"> Noon (to see clearly)</label>
+      </div>
+    </div>
+    <button class="btn hide-sm" id="playHere" title="Play from where the camera is (Shift+F5)">▶ Here</button>
+    <button class="play display" id="playTest" title="Play test with bots (F5); the bot count is in its menu">▶ Play test</button>
+  </header>
+
+  <div id="main">
+    <aside id="left">
+      <div id="try">
+        <h3>What to try <button class="btn" id="tryFold" style="padding:1px 8px;font-size:11px">Hide</button></h3>
+        <p>Each step ticks when you do it. Nothing is saved; reload to start again.</p>
+        <ol id="tryList"></ol>
+      </div>
+      <input class="search" id="search" placeholder="Search everything… ( / )">
+      <div id="palette"></div>
+    </aside>
+
+    <section id="center">
+      <div id="hint"></div>
+      <div id="viewwrap">
+        <svg id="view" aria-label="The map, top down, on its bay grid"></svg>
+        <div id="storeys"></div>
+        <div id="hover" hidden></div>
+        <div id="scale"><b></b>1 bay = 4 m · 2 bays = 1 tile</div>
+      </div>
+      <div id="drawer" hidden></div>
+    </section>
+
+    <aside id="right">
+      <div id="inspector"></div>
+      <div class="dock-tabs" id="dockTabs"><button data-dt="problems" class="on">Problems</button><button data-dt="outline">Everything</button></div>
+      <div id="dockBody"></div>
+    </aside>
+  </div>
+
+  <footer id="status">
+    <span id="stLevel"><b>Ground</b></span>
+    <span id="stCounts"></span>
+    <span id="stTarget"></span>
+    <button class="pill" id="stProblems"></button>
+  </footer>
+</div>
+
+<div id="mapcard" hidden>
+  <h2>Map card <button class="btn" id="mcClose">×</button></h2>
+  <p class="note">One card for the whole map, five sections (today: Map settings' 13 sections, the theme chips, the new-map dialog, the Sky tab and View's time of day).</p>
+  <details open><summary>About <small>name, picture, description, category</small></summary>
+    <div class="row"><span>Name</span><input value="Courtyard"></div>
+    <div class="row"><span>Picture</span><button class="btn" data-mock="Frames the current view as the map's picture.">Use this view</button></div>
+  </details>
+  <details><summary>Modes and players <small>which modes, how many</small></summary>
+    <div class="row"><span>Modes</span><select><option>Deathmatch, Team Deathmatch</option></select></div>
+    <div class="row"><span>Players</span><input value="8 best, up to 16"></div>
+  </details>
+  <details><summary>Rules <small>combat rules, bots, gravity, falls, boundary</small></summary>
+    <div class="row"><span>Lethality</span><select><option>Standard</option></select></div>
+    <div class="row"><span>Bots</span><select><option>Mixed style</option></select></div>
+  </details>
+  <details><summary>Look <small>structure and ground themes, time, weather, blood</small></summary>
+    <div class="row"><span>Structure</span><select><option>Sandstone</option></select></div>
+    <div class="row"><span>Ground</span><select><option>Desert</option></select></div>
+    <div class="row"><span>Time</span><select><option>Afternoon 15:00</option></select></div>
+  </details>
+  <details><summary>Saves and publishing <small>versions, export, publish (owner)</small></summary>
+    <div class="btnrow"><button class="btn" data-mock="Versions: the last ten saves.">Versions…</button><button class="btn" data-mock="Owner only.">Publish…</button></div>
+  </details>
+</div>
+
+<!-- ======================= Player side ======================= -->
+<div id="pl" hidden>
+  <section id="screen"></section>
+  <aside id="plnote"></aside>
+</div>
+
+<div id="toast" hidden></div>
+
+<script>
+'use strict';
+const $ = (id) => document.getElementById(id);
+let BAY = 30; // px per 4 m bay in the plan (smaller on a narrow screen)
+const COLS = 26, ROWS = 16;
+const STOREYS = [
+  { id: 2, name: 'Storey 2' },
+  { id: 1, name: 'Storey 1' },
+  { id: 0, name: 'Ground' },
+  { id: -1, name: 'Basement' },
+];
+
+const state = {
+  half: 'mm', ws: 'build', tool: 'select', pick: null, storey: 0, designing: false, plan: true,
+  fights: false, pins: true, dock: 'problems', drawer: false,
+  rooms: [
+    { id: 1, x: 3, y: 3, w: 6, h: 4, storey: 0, name: 'Gatehouse' },
+    { id: 2, x: 3, y: 3, w: 3, h: 4, storey: 1, name: 'Gatehouse upper' },
+  ],
+  openings: [{ room: 1, side: 'E', at: 2, kind: 'Door' }],
+  things: [{ id: 't1', x: 5.5, y: 5, kind: 'spawn', storey: 0 }],
+  sel: null, nextId: 3, drag: null, hover: null, done: new Set(), undo: [],
+};
+
+const TRY = [
+  ['room', 'Build: pick Room and drag a room on the grid (it snaps to bays; the card says its size in bays).'],
+  ['door', 'Click a wall of your room with Select: add a Door from the wall\'s own card (no Walls tab).'],
+  ['storey', 'Go up a storey in the strip on the view (or PgUp): the floor below shows faintly.'],
+  ['struct', 'Select the Gatehouse and choose Open in Structure Designer, then Back to map.'],
+  ['dress', 'Dress: pick a prop and drop it in a room (it knows its bay and storey).'],
+  ['spawn', 'Gameplay: add a second Player Spawn; the problem pin goes away.'],
+  ['rule', 'Gameplay: select the Button, then add a rule in the drawer under the view.'],
+  ['fights', 'View → Fights: lines of sight measured in bays, with the guns they suit.'],
+  ['card', 'Click the map name: one map card with five sections.'],
+  ['test', '▶ Play test (top right).'],
+];
+
+// ---------- palette per workspace ----------
+const PAL = {
+  build: {
+    was: 'Today: Parts, Tiles, Set pieces and Walls tabs; the Walls tool (O); Openings under Parts; doors again under Gameplay → Objects. Here: one Build palette; openings live on the wall you select.',
+    groups: [
+      { name: 'Parts', count: 7, items: [['room', 'Room', 'R'], ['floor', 'Floor', 'F'], ['wall', 'Wall', 'W'], ['stair', 'Stair', 'S'], ['roof', 'Roof', '^'], ['opening', 'Opening', 'O'], ['erase', 'Erase', 'X']] },
+      { name: 'Structures', count: 'mine + kit', items: [['newstruct', '+ New', '+'], ['s-gate', 'Gatehouse', 'G'], ['s-sky', 'Skybridge', 'B'], ['s-car', 'Carriageway', 'C'], ['s-room', 'Room presets', 'P']] },
+    ],
+  },
+  dress: {
+    was: 'Today: Props and Lights tabs under Props; paint under Environment and the Build toolbar; themes in five places. Here: everything about the look of what you built.',
+    groups: [
+      { name: 'Props (this map\'s theme first)', count: 1240, items: [['p-crate', 'Crate', 'c'], ['p-barrel', 'Barrel', 'b'], ['p-bench', 'Bench', 'n'], ['p-sand', 'Sandbags', 's'], ['p-table', 'Table', 't'], ['p-more', 'All…', '…']] },
+      { name: 'Lights', count: 40, items: [['l-lamp', 'Lamp', 'L'], ['l-neon', 'Neon', 'N'], ['l-fire', 'Fire', 'F']] },
+      { name: 'Styles and paint', count: 'B', items: [['paint', 'Paint', 'B'], ['style', 'Change style', 'Y']] },
+    ],
+  },
+  game: {
+    was: 'Today: Gameplay, NPCs, Vehicles and Objects tabs; Logic as its own mode over half the view; AI routes under Paths; modes and combat rules in Map settings. Here: one Gameplay palette, the rules in a drawer tied to what you select.',
+    groups: [
+      { name: 'Spawns and objectives', count: 14, items: [['spawn', 'Player spawn', 'P'], ['flag', 'Flag base', 'F'], ['hill', 'Hill', 'H'], ['zone', 'Capture zone', 'Z']] },
+      { name: 'Pickups and weapons', count: 76, items: [['health', 'Health', '+'], ['armor', 'Armour', 'A'], ['rifle', 'Rifle', 'R'], ['shotgun', 'Shotgun', 'S']] },
+      { name: 'Doors, triggers, movers', count: 26, items: [['button', 'Button', 'o'], ['trigger', 'Trigger zone', 'T'], ['lift', 'Lift', 'L']] },
+      { name: 'NPCs, vehicles, bots', count: 60, items: [['npc', 'Squad', 'N'], ['car', 'Vehicle', 'V'], ['bothint', 'Bot hint', 'Y'], ['route', 'AI route', 'r']] },
+    ],
+  },
+  ground: {
+    was: 'Today: Paint, Nature, Terrain and Sky tabs, plants in four places, ground paint in three, time of day in three, roads under Paths. Here: one Ground palette with brushes, roads and sky.',
+    groups: [
+      { name: 'Shape the ground', count: 6, items: [['raise', 'Raise', '▲'], ['lower', 'Lower', '▼'], ['flatten', 'Flatten', '='], ['smooth', 'Smooth', '~']] },
+      { name: 'Cover the ground', count: 3, items: [['gpaint', 'Ground paint', 'G'], ['plants', 'Plants', 'N'], ['water', 'Water', 'W']] },
+      { name: 'Roads and paths', count: 3, items: [['road', 'Road', 'R'], ['trail', 'Trail', 'T']] },
+      { name: 'Sky and time', count: 2, items: [['sky', 'Sky', 'S'], ['tod', 'Time of day', 'T']] },
+    ],
+  },
+};
+const HINTS = {
+  select: '<b>Select</b> · click a room, a wall or a thing; its card on the right has everything you can do to it',
+  room: '<b>Room</b> · drag a rectangle of bays (floor + walls + ceiling)',
+  floor: '<b>Floor</b> · drag bays to floor them',
+  wall: '<b>Wall</b> · drag along bay edges',
+  stair: '<b>Stair</b> · click a bay; the storey above gets its opening',
+  roof: '<b>Roof</b> · click a building: a roof from its footprint',
+  opening: '<b>Opening</b> · click a wall (or select the wall and pick one on its card)',
+  erase: '<b>Erase</b> · click a part to take it out',
+  place: '<b>Place</b> · click a bay to drop it; it knows its bay and storey',
+};
+
+function toast(msg) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.hidden = false;
+  clearTimeout(toast.t);
+  toast.t = setTimeout(() => (t.hidden = true), 2600);
+}
+function tick(id) {
+  if (state.done.has(id)) return;
+  state.done.add(id);
+  renderTry();
+}
+function renderTry() {
+  $('tryList').innerHTML = TRY.map(([id, text]) => `<li class="${state.done.has(id) ? 'done' : ''}">${text}</li>`).join('');
+}
+const bayName = (x, y) => `${String.fromCharCode(65 + Math.floor(y))}${Math.floor(x) + 1}`;
+const storeyName = (s) => STOREYS.find((x) => x.id === s)?.name ?? '';
+
+function renderPalette() {
+  const p = PAL[state.ws];
+  const groups = state.designing ? [PAL.build.groups[0], { name: 'Props', count: '', items: PAL.dress.groups[0].items.slice(0, 3) }] : p.groups;
+  $('palette').innerHTML =
+    `<button class="btn ${state.tool === 'select' ? 'on' : ''}" data-pick="select" style="width:100%;margin-bottom:4px">Select <span class="muted">(V or Esc)</span></button>` +
+    groups.map((g) => `<div class="group display">${g.name}<span>${g.count}</span></div><div class="cards">${g.items.map(([id, label, ic]) => `<button class="card ${state.pick === id || state.tool === id ? 'on' : ''}" data-pick="${id}"><i>${ic}</i>${label}</button>`).join('')}</div>`).join('') +
+    `<div class="was">${state.designing ? 'In the Structure Designer only Build and props: no map rules, no map problems, no map outline.' : p.was}</div>`;
+}
+
+function renderStoreys() {
+  $('storeys').innerHTML =
+    `<div class="muted" style="font-size:10px;margin:0 0 4px 4px">STOREYS (PgUp/PgDn)</div>` +
+    STOREYS.map((s) => `<button class="lv ${s.id === state.storey ? 'on' : ''}" data-st="${s.id}">${s.name}<small>${state.rooms.filter((r) => r.storey === s.id).length || ''}</small></button>`).join('') +
+    `<button class="btn plan" id="planBtn" title="Top down (the plan) or the 3D view: one switch, here">${state.plan ? 'Plan · 3D' : '3D · Plan'}</button>`;
+}
+
+function roomEdges(r) {
+  return { N: [r.x, r.y, r.x + r.w, r.y], S: [r.x, r.y + r.h, r.x + r.w, r.y + r.h], W: [r.x, r.y, r.x, r.y + r.h], E: [r.x + r.w, r.y, r.x + r.w, r.y + r.h] };
+}
+
+function problems() {
+  const out = [];
+  const spawns = state.things.filter((t) => t.kind === 'spawn');
+  if (spawns.length < 2) out.push({ id: 'spawns', x: (spawns[0]?.x ?? 6) + 1.2, y: (spawns[0]?.y ?? 6) - 0.6, text: `${spawns.length} spawn point: players will spawn on each other`, fix: 'Add spawns spread out' });
+  if (!state.things.some((t) => ['health', 'armor'].includes(t.kind))) out.push({ id: 'health', x: 12, y: 8, text: 'No health pickups: fights will snowball', fix: 'Add a health pickup' });
+  for (const r of state.rooms.filter((r) => r.storey === 0)) {
+    if (!state.openings.some((o) => o.room === r.id)) out.push({ id: `door${r.id}`, x: r.x + r.w / 2, y: r.y + r.h / 2, text: `${r.name}: no way in`, fix: 'Add a door' });
+  }
+  if (state.things.some((t) => t.kind === 'button') && !state.rules?.length) out.push({ id: 'button', x: state.things.find((t) => t.kind === 'button').x + 0.8, y: state.things.find((t) => t.kind === 'button').y, text: 'The button does nothing yet', fix: 'Add a rule' });
+  return state.designing ? out.filter((p) => p.id.startsWith('door')) : out;
+}
+
+const THING_LOOK = { spawn: ['P', 'var(--cyan)'], health: ['+', 'var(--success)'], armor: ['A', 'var(--cyan)'], rifle: ['R', 'var(--orange)'], shotgun: ['S', 'var(--orange)'], button: ['o', 'var(--pink)'], prop: ['▪', 'var(--muted)'], flag: ['F', 'var(--orange)'] };
+
+function renderView() {
+  const svg = $('view');
+  const wrap = $('viewwrap');
+  const W = wrap.clientWidth, H = wrap.clientHeight;
+  const narrow = W < 700;
+  BAY = Math.max(12, Math.min(30, Math.floor((W - (narrow ? 24 : 160)) / COLS)));
+  const ox = narrow ? 18 : Math.max(150, (W - COLS * BAY) / 2), oy = Math.max(16, (H - ROWS * BAY) / 2);
+  state.o = { ox, oy };
+  const X = (x) => ox + x * BAY, Y = (y) => oy + y * BAY;
+  let g = '';
+  // the grid: bays, every second line a tile
+  for (let i = 0; i <= COLS; i++) g += `<line x1="${X(i)}" y1="${Y(0)}" x2="${X(i)}" y2="${Y(ROWS)}" stroke="${i % 2 ? 'var(--grid)' : 'var(--grid-major)'}"/>`;
+  for (let j = 0; j <= ROWS; j++) g += `<line x1="${X(0)}" y1="${Y(j)}" x2="${X(COLS)}" y2="${Y(j)}" stroke="${j % 2 ? 'var(--grid)' : 'var(--grid-major)'}"/>`;
+  for (let i = 0; i < COLS; i += 2) g += `<text x="${X(i) + 3}" y="${Y(0) - 4}" font-size="9" fill="var(--muted)">${i + 1}</text>`;
+  for (let j = 0; j < ROWS; j += 2) g += `<text x="${X(0) - 12}" y="${Y(j) + 11}" font-size="9" fill="var(--muted)">${String.fromCharCode(65 + j)}</text>`;
+  // rooms: the storey below faint, the active one solid
+  const rooms = state.designing ? state.rooms.filter((r) => r.id === 1 || r.id === 2 || r.design) : state.rooms;
+  for (const r of rooms) {
+    const active = r.storey === state.storey;
+    const below = r.storey === state.storey - 1;
+    if (!active && !below) continue;
+    const sel = state.sel?.type === 'room' && state.sel.id === r.id;
+    g += `<rect x="${X(r.x)}" y="${Y(r.y)}" width="${r.w * BAY}" height="${r.h * BAY}" fill="${active ? 'var(--room)' : 'none'}" fill-opacity="${active ? 0.55 : 0}" stroke="${active ? 'var(--room-edge)' : 'var(--dim)'}" stroke-width="${active ? 3 : 2}" stroke-dasharray="${below ? '5 4' : ''}" data-room="${r.id}"/>`;
+    if (sel) g += `<rect x="${X(r.x) - 3}" y="${Y(r.y) - 3}" width="${r.w * BAY + 6}" height="${r.h * BAY + 6}" fill="none" stroke="var(--cyan)" stroke-width="2"/>`;
+    if (active) g += `<text x="${X(r.x) + 6}" y="${Y(r.y) + 16}" font-size="11" fill="var(--text)" font-weight="600">${r.name} · ${r.w}×${r.h} bays</text>`;
+    if (below) g += `<text x="${X(r.x) + 6}" y="${Y(r.y + r.h) - 6}" font-size="10" fill="var(--muted)">below: ${r.name}</text>`;
+  }
+  // openings on the active storey
+  for (const o of state.openings) {
+    const r = state.rooms.find((x) => x.id === o.room);
+    if (!r || r.storey !== state.storey) continue;
+    const e = roomEdges(r)[o.side];
+    const horiz = e[1] === e[3];
+    const cx = horiz ? e[0] + o.at + 0.5 : e[0], cy = horiz ? e[1] : e[1] + o.at + 0.5;
+    g += horiz
+      ? `<line x1="${X(cx - 0.35)}" y1="${Y(cy)}" x2="${X(cx + 0.35)}" y2="${Y(cy)}" stroke="var(--orange)" stroke-width="6"/>`
+      : `<line x1="${X(cx)}" y1="${Y(cy - 0.35)}" x2="${X(cx)}" y2="${Y(cy + 0.35)}" stroke="var(--orange)" stroke-width="6"/>`;
+  }
+  // selected wall
+  if (state.sel?.type === 'wall') {
+    const r = state.rooms.find((x) => x.id === state.sel.room);
+    const e = roomEdges(r)[state.sel.side];
+    g += `<line x1="${X(e[0])}" y1="${Y(e[1])}" x2="${X(e[2])}" y2="${Y(e[3])}" stroke="var(--cyan)" stroke-width="7" stroke-opacity=".8"/>`;
+  }
+  // fights: lines of sight in bays
+  if (state.fights && !state.designing) {
+    const lanes = [
+      { a: [9.2, 5], b: [24, 5], },
+      { a: [5.5, 7.2], b: [5.5, 15] },
+      { a: [12, 11], b: [20, 11] },
+    ];
+    for (const l of lanes) {
+      const len = Math.round(Math.hypot(l.b[0] - l.a[0], l.b[1] - l.a[1]));
+      const band = len <= 3 ? ['close', 'shotgun, SMG'] : len <= 8 ? ['mid', 'rifle, carbine'] : ['long', 'rifle, sniper'];
+      const col = len <= 3 ? 'var(--success)' : len <= 8 ? 'var(--warning)' : 'var(--pink)';
+      g += `<line x1="${X(l.a[0])}" y1="${Y(l.a[1])}" x2="${X(l.b[0])}" y2="${Y(l.b[1])}" stroke="${col}" stroke-width="2.5" stroke-dasharray="7 4"/>`;
+      const mx = (X(l.a[0]) + X(l.b[0])) / 2, my = (Y(l.a[1]) + Y(l.b[1])) / 2;
+      g += `<rect x="${mx - 74}" y="${my - 20}" width="148" height="18" rx="4" fill="var(--glass)"/><text x="${mx}" y="${my - 7}" font-size="10.5" text-anchor="middle" fill="${col}">${len} bays · ${band[0]}: ${band[1]}</text>`;
+    }
+    g += `<rect x="${X(12)}" y="${Y(10.6)}" width="${BAY * 0.9}" height="${BAY * 0.8}" fill="var(--warning)" fill-opacity=".35" stroke="var(--warning)"/><text x="${X(12.1)}" y="${Y(10.4)}" font-size="9.5" fill="var(--warning)">cover 1 m</text>`;
+  }
+  // things
+  for (const t of state.things) {
+    if (t.storey !== state.storey) continue;
+    if (state.designing && t.kind !== 'prop') continue;
+    const [ic, col] = THING_LOOK[t.kind] ?? ['?', 'var(--muted)'];
+    const sel = state.sel?.type === 'thing' && state.sel.id === t.id;
+    g += `<circle cx="${X(t.x)}" cy="${Y(t.y)}" r="10" fill="${col}" stroke="${sel ? 'var(--text)' : 'none'}" stroke-width="2" data-thing="${t.id}"/><text x="${X(t.x)}" y="${Y(t.y) + 4}" font-size="11" text-anchor="middle" fill="#001018" font-weight="700" pointer-events="none">${ic}</text>`;
+  }
+  // a drag in progress
+  if (state.drag && state.drag.b) {
+    const r = dragRect();
+    g += `<rect x="${X(r.x)}" y="${Y(r.y)}" width="${r.w * BAY}" height="${r.h * BAY}" fill="var(--cyan)" fill-opacity=".18" stroke="var(--cyan)" stroke-width="2" stroke-dasharray="6 3"/>`;
+  }
+  // problems as pins
+  if (state.pins) problems().forEach((p, i) => {
+    g += `<g data-prob="${p.id}" style="cursor:pointer"><circle cx="${X(p.x)}" cy="${Y(p.y)}" r="10" fill="var(--warning)"/><text x="${X(p.x)}" y="${Y(p.y) + 4}" font-size="11" text-anchor="middle" fill="#000" font-weight="700">${i + 1}</text></g>`;
+  });
+  svg.innerHTML = g;
+}
+
+function dragRect() {
+  const { a, b } = state.drag;
+  const x = Math.min(a[0], b[0]), y = Math.min(a[1], b[1]);
+  return { x, y, w: Math.abs(a[0] - b[0]) + 1, h: Math.abs(a[1] - b[1]) + 1 };
+}
+
+function toBay(ev) {
+  const rect = $('view').getBoundingClientRect();
+  const fx = (ev.clientX - rect.left - state.o.ox) / BAY, fy = (ev.clientY - rect.top - state.o.oy) / BAY;
+  return { fx, fy, x: Math.floor(fx), y: Math.floor(fy), inside: fx >= 0 && fy >= 0 && fx < COLS && fy < ROWS };
+}
+function wallAt(fx, fy) {
+  let best = null;
+  for (const r of state.rooms.filter((r) => r.storey === state.storey)) {
+    const e = roomEdges(r);
+    for (const side of ['N', 'S', 'W', 'E']) {
+      const [x1, y1, x2, y2] = e[side];
+      const horiz = y1 === y2;
+      const d = horiz ? (fx >= x1 && fx <= x2 ? Math.abs(fy - y1) : 9) : (fy >= y1 && fy <= y2 ? Math.abs(fx - x1) : 9);
+      if (d < 0.22 && (!best || d < best.d)) best = { d, room: r.id, side, at: Math.max(0, Math.floor(horiz ? fx - x1 : fy - y1)) };
+    }
+  }
+  return best;
+}
+function roomAt(fx, fy) {
+  return state.rooms.filter((r) => r.storey === state.storey).reverse().find((r) => fx > r.x && fx < r.x + r.w && fy > r.y && fy < r.y + r.h);
+}
+
+function renderInspector() {
+  const s = state.sel;
+  let h = '';
+  if (!s) {
+    h = `<div class="sec display">Nothing selected</div><p class="note">Click a room, a wall or a thing. Its card shows what it is <b>on the grid</b> (bays, storey) and <b>in a fight</b> (cover, lines of sight), and everything you can do to it.</p>
+      <div class="kv"><span>Map</span><span>Courtyard · 26×16 bays</span></div><div class="kv"><span>Editing</span><span>${storeyName(state.storey)}</span></div>
+      <div class="btnrow"><button class="btn" id="openCard">Map card…</button></div>`;
+  } else if (s.type === 'room') {
+    const r = state.rooms.find((x) => x.id === s.id);
+    const struct = r.id === 1;
+    h = `<div class="sec display">${struct ? 'Structure' : 'Room'} <span class="tag">${storeyName(r.storey)}</span></div>
+      <div class="kv"><span>Name</span><span>${r.name}</span></div>
+      <div class="kv"><span>Size</span><span>${r.w}×${r.h} bays · ${r.w * 4}×${r.h * 4} m</span></div>
+      <div class="kv"><span>Bays</span><span>${bayName(r.x, r.y)} to ${bayName(r.x + r.w - 1, r.y + r.h - 1)}</span></div>
+      <div class="kv"><span>Longest line inside</span><span>${Math.max(r.w, r.h)} bays · ${Math.max(r.w, r.h) <= 3 ? 'close' : 'mid'} range</span></div>
+      <div class="kv"><span>Ways in</span><span>${state.openings.filter((o) => o.room === r.id).length}</span></div>
+      <div class="sec display">Do</div>
+      <div class="btnrow">
+        ${struct ? '<button class="btn primary" id="openDesigner">Open in Structure Designer</button>' : '<button class="btn" id="saveStruct">Save as structure</button>'}
+        <button class="btn" data-mock="Dress room: furnish it by its size and the theme (one undo step).">Dress room</button>
+        <button class="btn" data-mock="Style: the whole building, a storey or one part (phase 3).">Style…</button>
+        <button class="btn" data-mock="Supports and ceiling come by themselves (phase 2); this shows which rule made them.">Why this shape?</button>
+      </div>
+      <p class="note">Today these live in four places: the Building and bay inspector, More (Add ceiling, Add supports, Build up, Dress all bare rooms), the Set pieces tab and the palette's + New structure.</p>`;
+  } else if (s.type === 'wall') {
+    const r = state.rooms.find((x) => x.id === s.room);
+    const len = s.side === 'N' || s.side === 'S' ? r.w : r.h;
+    const ops = state.openings.filter((o) => o.room === r.id && o.side === s.side);
+    h = `<div class="sec display">Wall <span class="tag">${r.name} · ${s.side}</span></div>
+      <div class="kv"><span>Length</span><span>${len} bays · ${len * 4} m</span></div>
+      <div class="kv"><span>Height</span><span>1 storey · 4 m</span></div>
+      <div class="kv"><span>As cover</span><span>full · bullets stop</span></div>
+      <div class="kv"><span>Openings</span><span>${ops.map((o) => o.kind).join(', ') || 'none'}</span></div>
+      <div class="sec display">Add an opening <span>at bay ${s.at + 1}</span></div>
+      <div class="btnrow">${['Door', 'Double door', 'Window', 'Arch', 'Firing slit', 'Gap'].map((k) => `<button class="btn" data-open="${k}">${k}</button>`).join('')}</div>
+      <p class="note">The opening's door (oak, blast, locked…) is a choice on the opening, not a separate Door object. Today: Parts → Openings, the Walls tab, the Walls tool and Gameplay → Objects → Doors.</p>`;
+  } else if (s.type === 'thing') {
+    const t = state.things.find((x) => x.id === s.id);
+    const names = { spawn: 'Player spawn', health: 'Health', armor: 'Armour', rifle: 'Rifle pickup', shotgun: 'Shotgun pickup', button: 'Button', prop: 'Crate', flag: 'Flag base' };
+    h = `<div class="sec display">${names[t.kind] ?? t.kind} <span class="tag">${storeyName(t.storey)}</span></div>
+      <div class="kv"><span>Bay</span><span>${bayName(t.x, t.y)}</span></div>
+      <div class="kv"><span>Seen from</span><span>${t.kind === 'spawn' ? '2 lanes · 9 bays longest' : '—'}</span></div>
+      ${t.kind === 'button' ? `<div class="sec display">When it is pressed</div><div class="btnrow"><button class="btn primary" id="addRule">+ Rule for this button</button></div><p class="note">The rules drawer opens under the view, already pointing at this button. Today: Logic is a separate mode whose panel covers half the view, and buttons are placed from Gameplay → Objects.</p>` : ''}`;
+  }
+  $('inspector').innerHTML = h;
+}
+
+function renderDock() {
+  document.querySelectorAll('#dockTabs button').forEach((b) => b.classList.toggle('on', b.dataset.dt === state.dock));
+  const probs = problems();
+  if (state.dock === 'problems') {
+    $('dockBody').innerHTML = probs.length
+      ? probs.map((p, i) => `<div class="prob"><b>${i + 1}</b><div>${p.text}<br><button class="btn" data-fix="${p.id}">${p.fix}</button></div></div>`).join('')
+      : '<p class="note">No problems. Pins show on the map where a problem is.</p>';
+  } else {
+    const rows = [...state.rooms.map((r) => `${r.name} <span class="muted">· ${storeyName(r.storey)}</span>`), ...state.things.map((t) => `${t.kind} <span class="muted">· ${bayName(t.x, t.y)}</span>`)];
+    $('dockBody').innerHTML = rows.map((r) => `<div class="kv"><span>${r}</span></div>`).join('');
+  }
+  const pill = $('stProblems');
+  pill.textContent = probs.length ? `${probs.length} problem${probs.length > 1 ? 's' : ''}` : 'Ready to play';
+  pill.classList.toggle('ok', !probs.length);
+  $('stCounts').textContent = `${state.rooms.length} rooms · ${state.things.length} things`;
+  $('stLevel').innerHTML = `<b>${storeyName(state.storey)}</b>`;
+}
+
+function renderDrawer() {
+  const d = $('drawer');
+  d.hidden = !(state.ws === 'game' && state.drawer && !state.designing);
+  if (d.hidden) return;
+  const rules = state.rules ?? [];
+  d.innerHTML = `<h4 class="display">Rules <button class="btn" id="drawerClose" style="padding:1px 8px">×</button></h4>
+    ${rules.map((r) => `<div class="rule"><b>WHEN</b> ${r.when} <b>DO</b> ${r.do}</div>`).join('') || '<p class="note">No rules yet. Select a button, a trigger zone or an objective and add one from its card; or:</p>'}
+    <div class="btnrow"><button class="btn" id="ruleAdd">+ Rule</button><button class="btn" data-mock="Variables, timers and factions are in this drawer's ⋯ menu.">Variables, timers, factions ⋯</button></div>`;
+}
+
+function render() {
+  document.querySelectorAll('#ws button').forEach((b) => b.classList.toggle('on', b.dataset.ws === state.ws));
+  $('mm').classList.toggle('designing', state.designing);
+  $('hint').innerHTML = state.pick ? HINTS.place : HINTS[state.tool] ?? HINTS.select;
+  renderPalette();
+  renderStoreys();
+  renderView();
+  renderInspector();
+  renderDock();
+  renderDrawer();
+}
+
+// ---------- events: MapMaker ----------
+document.addEventListener('click', (ev) => {
+  const t = ev.target.closest('button, [data-prob]');
+  if (!t) return;
+  if (t.dataset.mock) return toast(t.dataset.mock);
+  if (t.dataset.half) {
+    state.half = t.dataset.half;
+    document.querySelectorAll('#switch [data-half]').forEach((b) => b.classList.toggle('on', b === t));
+    $('mm').hidden = state.half !== 'mm';
+    $('pl').hidden = state.half !== 'pl';
+    $('mapcard').hidden = true;
+    if (state.half === 'mm') render(); else plRender();
+    return;
+  }
+  if (t.dataset.ws) { state.ws = t.dataset.ws; state.tool = 'select'; state.pick = null; state.sel = null; return render(); }
+  if (t.dataset.pick) {
+    const id = t.dataset.pick;
+    if (['room', 'floor', 'wall', 'stair', 'roof', 'opening', 'erase', 'select'].includes(id)) { state.tool = id; state.pick = null; }
+    else if (id === 'newstruct') { state.designing = true; $('designName').textContent = 'New structure'; state.storey = 0; state.sel = null; toast('The Structure Designer: its own flat ground at a datum; Save names it.'); }
+    else if (['s-gate', 's-sky', 's-car', 's-room', 'p-more', 'paint', 'style', 'raise', 'lower', 'flatten', 'smooth', 'gpaint', 'plants', 'water', 'road', 'trail', 'sky', 'tod', 'l-lamp', 'l-neon', 'l-fire', 'flag', 'hill', 'zone', 'trigger', 'lift', 'npc', 'car', 'bothint', 'route'].includes(id)) { toast(`${t.textContent.trim()}: in the full design this places or paints on the grid; the mock shows the place it lives.`); }
+    else { state.pick = id; state.tool = 'place'; }
+    return render();
+  }
+  if (t.dataset.st !== undefined) { state.storey = Number(t.dataset.st); if (state.storey !== 0) tick('storey'); state.sel = null; return render(); }
+  if (t.id === 'planBtn') { state.plan = !state.plan; toast(state.plan ? 'Plan: top down, drawing works here too.' : '3D view (the mock only draws the plan).'); return render(); }
+  if (t.dataset.dt) { state.dock = t.dataset.dt; return renderDock(); }
+  if (t.dataset.prob) { state.dock = 'problems'; renderDock(); return toast('The problem\'s card is in the right dock, with its one-click fix.'); }
+  if (t.dataset.fix) return fix(t.dataset.fix);
+  if (t.dataset.open) {
+    const s = state.sel;
+    state.openings.push({ room: s.room, side: s.side, at: s.at, kind: t.dataset.open });
+    tick('door');
+    toast(`${t.dataset.open} added at bay ${s.at + 1} of the wall.`);
+    return render();
+  }
+  switch (t.id) {
+    case 'fileBtn': $('filePop').hidden = !$('filePop').hidden; $('viewPop').hidden = true; return;
+    case 'viewBtn': $('viewPop').hidden = !$('viewPop').hidden; $('filePop').hidden = true; return;
+    case 'saveBtn': $('filePop').hidden = true; return toast('First save asks for a name (today an untitled map saves as "Untitled Map" without asking).');
+    case 'mapTitle': case 'openCard': $('mapcard').hidden = false; tick('card'); return;
+    case 'mcClose': $('mapcard').hidden = true; return;
+    case 'openDesigner': state.designing = true; $('designName').textContent = 'Gatehouse'; state.sel = null; state.drawer = false; tick('struct'); toast('Designing the Gatehouse: the map\'s rules, problems and outline are out of the way.'); return render();
+    case 'designBack': state.designing = false; tick('struct'); toast('Back to the map: every copy of the Gatehouse updated.'); return render();
+    case 'saveStruct': toast('Saved as a structure: it is in Build → Structures, and this room is its first linked copy.'); return;
+    case 'addRule': case 'ruleAdd': state.rules = [...(state.rules ?? []), { when: 'Button 1 is pressed', do: 'open the Gatehouse door for 10 s' }]; state.drawer = true; tick('rule'); return render();
+    case 'drawerClose': state.drawer = false; return render();
+    case 'playTest': case 'playHere': tick('test'); return toast('Play test: the match starts at a spawn; Esc comes back here with the view and undo as they were.');
+    case 'tryFold': $('try').classList.toggle('fold'); t.textContent = $('try').classList.contains('fold') ? 'Show' : 'Hide'; return;
+    case 'undo': { const u = state.undo.pop(); if (u) { u(); render(); } else toast('Nothing to undo.'); return; }
+    case 'stProblems': state.dock = 'problems'; return renderDock();
+  }
+});
+document.addEventListener('change', (ev) => {
+  if (ev.target.id === 'vFights') { state.fights = ev.target.checked; if (state.fights) tick('fights'); render(); }
+  if (ev.target.id === 'vPins') { state.pins = ev.target.checked; render(); }
+  if (ev.target.id === 'theme') { if (ev.target.value) document.documentElement.dataset.theme = ev.target.value; else delete document.documentElement.dataset.theme; }
+});
+document.addEventListener('pointerdown', (ev) => {
+  if (!ev.target.closest('.menu')) { $('filePop').hidden = true; $('viewPop').hidden = true; }
+});
+
+function fix(id) {
+  if (id === 'spawns') { state.things.push({ id: `t${state.nextId++}`, x: 20.5, y: 12.5, kind: 'spawn', storey: 0 }, { id: `t${state.nextId++}`, x: 22.5, y: 3.5, kind: 'spawn', storey: 0 }); tick('spawn'); }
+  else if (id === 'health') state.things.push({ id: `t${state.nextId++}`, x: 13.5, y: 8.5, kind: 'health', storey: 0 });
+  else if (id.startsWith('door')) { const r = state.rooms.find((x) => `door${x.id}` === id); state.openings.push({ room: r.id, side: 'S', at: 0, kind: 'Door' }); }
+  else if (id === 'button') { state.rules = [{ when: 'Button 1 is pressed', do: 'open the Gatehouse door for 10 s' }]; state.drawer = true; }
+  render();
+}
+
+const view = $('view');
+view.addEventListener('pointerdown', (ev) => {
+  const b = toBay(ev);
+  if (!b.inside) return;
+  if (['room', 'floor'].includes(state.tool)) { state.drag = { a: [b.x, b.y], b: [b.x, b.y] }; view.setPointerCapture(ev.pointerId); renderView(); return; }
+  if (state.tool === 'place' && state.pick) {
+    const kind = { spawn: 'spawn', health: 'health', armor: 'armor', rifle: 'rifle', shotgun: 'shotgun', button: 'button', 'p-crate': 'prop', 'p-barrel': 'prop', 'p-bench': 'prop', 'p-sand': 'prop', 'p-table': 'prop' }[state.pick] ?? 'prop';
+    const t = { id: `t${state.nextId++}`, x: b.x + 0.5, y: b.y + 0.5, kind, storey: state.storey };
+    state.things.push(t);
+    state.undo.push(() => (state.things = state.things.filter((x) => x !== t)));
+    if (kind === 'prop') tick('dress');
+    if (kind === 'spawn' && state.things.filter((x) => x.kind === 'spawn').length >= 2) tick('spawn');
+    if (kind === 'button') { state.sel = { type: 'thing', id: t.id }; }
+    return render();
+  }
+  if (state.tool === 'opening') {
+    const w = wallAt(b.fx, b.fy);
+    if (w) { state.openings.push({ room: w.room, side: w.side, at: w.at, kind: 'Door' }); tick('door'); return render(); }
+    return toast('Click on a wall.');
+  }
+  if (state.tool === 'erase') {
+    const th = state.things.find((t) => t.storey === state.storey && Math.hypot(t.x - b.fx, t.y - b.fy) < 0.5);
+    if (th) { state.things = state.things.filter((x) => x !== th); return render(); }
+    const r = roomAt(b.fx, b.fy);
+    if (r && r.id > 2) { state.rooms = state.rooms.filter((x) => x !== r); return render(); }
+    return;
+  }
+  if (['wall', 'stair', 'roof'].includes(state.tool)) return toast('This part works like Room on the grid in the full design; the mock draws rooms, doors and things.');
+  // select: a thing, a wall, or a room
+  const th = state.things.find((t) => t.storey === state.storey && Math.hypot(t.x - b.fx, t.y - b.fy) < 0.45);
+  if (th) state.sel = { type: 'thing', id: th.id };
+  else {
+    const w = wallAt(b.fx, b.fy);
+    if (w) state.sel = { type: 'wall', ...w };
+    else { const r = roomAt(b.fx, b.fy); state.sel = r ? { type: 'room', id: r.id } : null; }
+  }
+  render();
+});
+view.addEventListener('pointermove', (ev) => {
+  const b = toBay(ev);
+  const hv = $('hover');
+  if (!b.inside) { hv.hidden = true; return; }
+  if (state.drag) { state.drag.b = [b.x, b.y]; renderView(); }
+  const rect = $('viewwrap').getBoundingClientRect();
+  let txt = `Bay ${bayName(b.fx, b.fy)} · ${storeyName(state.storey)}`;
+  if (state.drag) { const r = dragRect(); txt = `Room ${r.w}×${r.h} bays · ${r.w * 4}×${r.h * 4} m · release to build`; }
+  else { const w = wallAt(b.fx, b.fy); if (w && (state.tool === 'select' || state.tool === 'opening')) txt += ` · wall (${w.side}), click to ${state.tool === 'opening' ? 'add a door' : 'select'}`; }
+  hv.textContent = txt;
+  hv.style.left = `${Math.min(ev.clientX - rect.left + 14, rect.width - 260)}px`;
+  hv.style.top = `${ev.clientY - rect.top + 14}px`;
+  hv.hidden = false;
+});
+view.addEventListener('pointerleave', () => ($('hover').hidden = true));
+view.addEventListener('pointerup', () => {
+  if (!state.drag) return;
+  const r = dragRect();
+  state.drag = null;
+  if (r.w * r.h >= 2) {
+    const room = { id: state.nextId++, ...r, storey: state.storey, name: `Room ${state.nextId - 3}`, design: state.designing };
+    state.rooms.push(room);
+    state.undo.push(() => (state.rooms = state.rooms.filter((x) => x !== room)));
+    state.sel = { type: 'room', id: room.id };
+    tick('room');
+  }
+  render();
+});
+document.addEventListener('keydown', (ev) => {
+  if (ev.target.closest('input, select, textarea')) return;
+  if (state.half !== 'mm') return;
+  if (ev.key === 'PageUp') { state.storey = Math.min(2, state.storey + 1); tick('storey'); render(); ev.preventDefault(); }
+  if (ev.key === 'PageDown') { state.storey = Math.max(-1, state.storey - 1); render(); ev.preventDefault(); }
+  if (ev.key === 'Escape') { state.sel = null; state.tool = 'select'; state.pick = null; $('mapcard').hidden = true; render(); }
+  if (ev.key === '/') { $('search').focus(); ev.preventDefault(); }
+  if (ev.key === 'v' || ev.key === 'V') { state.tool = 'select'; state.pick = null; render(); }
+});
+$('search').addEventListener('input', (ev) => {
+  const q = ev.target.value.trim().toLowerCase();
+  if (!q) return renderPalette();
+  const all = Object.entries(PAL).flatMap(([ws, p]) => p.groups.flatMap((g) => g.items.map((i) => [ws, ...i])));
+  const hits = all.filter(([, , label]) => label.toLowerCase().includes(q));
+  $('palette').innerHTML = `<div class="group display">Everything matching "${q}"<span>${hits.length}</span></div><div class="cards">${hits.map(([ws, id, label, ic]) => `<button class="card" data-pick="${id}" title="${ws}"><i>${ic}</i>${label}</button>`).join('')}</div><p class="note">Search looks in every workspace; picking a result switches to it.</p>`;
+});
+window.addEventListener('resize', () => state.half === 'mm' && renderView());
+
+// ---------- Player side ----------
+const PL = {
+  screen: 'home', step: 0,
+};
+const PL_NOTES = {
+  home: ['The main menu', [
+    'Five ways to start a match today (Play, Story, Quick Play, Local, Online); here four, each with a line saying what it is.',
+    'Play opens the quick picker with your last match first (today Play and Quick Play are two entries that overlap).',
+    'Local becomes Custom match: pick map and rules, then Start here or Host for friends (hosting lives in one place).',
+    'The tutorial is offered once, on first launch, beside the line that says the game set itself up (today: Options → General, or a small button in Quick Play).',
+    'Make keeps MapMaker, and a map card anywhere offers "Edit a copy in MapMaker".',
+  ]],
+  play: ['Play (the quick picker)', [
+    'Your last match first, then the bread and butter (TDM, DM, CTF); Story and Custom are one click away on the menu.',
+    'Pick a map and "Choose map and rules…" today both lead to Local\'s Match Setup; here one link: Custom match.',
+  ]],
+  custom: ['Custom match (today "Local" → Match Setup)', [
+    'One row above the maps: Collection (Story, Arenas, Arcade, Battlegrounds, All) · Mine · Favourites · Recent · search · Filter. Today three rows, about 20 controls, before a map.',
+    'Where it runs sits beside Start: Here (offline) or Host for friends. Today it is a small "Offline ▾" menu, and the Online screen sends you to Esc → Host in a match instead.',
+    'Saved setups in one place (today Save preset and the Presets tab both).',
+  ]],
+  online: ['Online', [
+    'Browse games and join by code, as today.',
+    'Host: one button that opens Custom match set to Host for friends.',
+    'No developer text for players (today: "run pnpm dev:hub", "pnpm dev:server").',
+  ]],
+  match: ['In a match', [
+    'The first match shows the five keys that matter for 8 seconds (move, shoot, aim, reload, dodge), then the tips carry on as today.',
+    'Pause: Resume once (today four times: the Back button, the big button and two Esc hints).',
+    'Pause → Settings includes the keys (today: "Graphics, crosshair and keys: main menu → Options"); performance tools move under Settings → Advanced.',
+    'Attachments in one place, the Armory (today also Pause → Settings, Profile → Optics and the Gunsmith).',
+  ]],
+  after: ['After the match', [
+    'The scoreboard and awards, then the XP card with what to do next: Play again · Next map · Edit a copy in MapMaker · Menu.',
+    'Today the card has no buttons; the next map starts by itself and leaving is in Esc.',
+  ]],
+};
+
+function plRender() {
+  const s = PL.screen;
+  let h = '';
+  if (s === 'home' || s === 'play') {
+    h = `<div class="logo">TILE <span>TRIGGER</span></div><div class="tagline">BUILD IT. PLAY IT.</div>
+      <div class="nav">
+        <h5>PLAY</h5>
+        <button class="hero" data-pl="play">Play<small>Last: Team Deathmatch · Frost Basin · or pick a mode</small></button>
+        <button data-pl="story">Story<small>Sectors and their maps, one at a time</small></button>
+        <button data-pl="custom">Custom match<small>Any map, your rules, here or hosted for friends</small></button>
+        <button data-pl="online">Online<small>Join a game or a friend's code</small></button>
+        <h5>MAKE</h5>
+        <button data-pl="mapmaker">MapMaker<small>Build on the grid, play it at once</small></button>
+        <h5>COLLECT</h5>
+        <button data-pl="chars">Characters<small>Who you play</small></button>
+        <button data-pl="armory">Armory<small>Guns, sights and attachments: the one place</small></button>
+      </div>
+      <div class="firstrun"><span>Set up for this computer: Medium graphics. New here?</span><button class="btn primary" data-pl="tutorial">Tutorial · 2 min</button><button class="btn" data-pl="dismiss">Not now</button></div>`;
+    if (s === 'play') h += `<div class="panel" style="max-width:640px"><h2>Play</h2><p class="note">Straight into a match against bots.</p><div class="choices">
+      <button class="choice first" data-pl="match"><b>Again</b><small>Team Deathmatch · Frost Basin</small></button>
+      <button class="choice" data-pl="match"><b>Team Deathmatch</b><small>Two teams, a point a kill</small></button>
+      <button class="choice" data-pl="match"><b>Deathmatch</b><small>Everyone for themselves</small></button>
+      <button class="choice" data-pl="match"><b>Capture the Flag</b><small>Take theirs, guard yours</small></button>
+      <button class="choice" data-pl="custom"><b>Pick map and rules…</b><small>Custom match</small></button></div></div>`;
+  } else if (s === 'custom') {
+    h = `<button class="btn" data-pl="home">◀ Back</button> <b class="display" style="font-size:20px;margin-left:8px">Custom match</b>
+      <div class="split" style="margin-top:12px"><div>
+        <div class="filters"><select><option>All maps</option><option>Story</option><option>Arenas</option><option>Arcade</option><option>Battlegrounds</option></select>
+        <button class="btn on">All</button><button class="btn">Mine</button><button class="btn">Favourites</button><button class="btn">Recent</button><input placeholder="Search maps" style="flex:1;min-width:100px"><button class="btn">Filter…</button></div>
+        <div class="maps">${['Sandgate', 'Rockfall Canyon', "St. Jasper's", 'Apex Ring', 'Atomic Court', 'My Courtyard'].map((m, i) => `<div class="map ${i === 0 ? 'on' : ''}"><div class="pic"></div><b>${m}</b><small>${i === 5 ? 'Yours · Edit a copy' : 'TDM · DM · +3'}</small></div>`).join('')}</div>
+      </div><div class="panel" style="margin:0"><h2>Sandgate</h2><p class="note">16 best · up to 48 · ~15 min</p>
+        <div class="kv"><span>Mode</span><span>Team Deathmatch</span></div><div class="kv"><span>Teams</span><span>8v8 · balanced</span></div><div class="kv"><span>Rules</span><span>Standard · Variants: none</span></div><div class="kv"><span>Saved setups</span><span>Load… · Save…</span></div>
+        <div class="sec display" style="margin-top:14px">Where it runs</div>
+        <div class="btnrow"><button class="btn on" id="whereHere">Here (offline)</button><button class="btn" id="whereHost">Host for friends</button></div>
+        <button class="btn primary" style="width:100%;margin-top:8px" data-pl="match">▶ Start match</button></div></div>`;
+  } else if (s === 'online') {
+    h = `<button class="btn" data-pl="home">◀ Back</button> <b class="display" style="font-size:20px;margin-left:8px">Online</b>
+      <div class="split" style="margin-top:12px"><div class="panel" style="margin:0"><h2 style="font-size:16px">Games</h2><p class="note">No games listed right now. Join a friend's code, or host one.</p></div>
+      <div><div class="panel" style="margin-top:0"><h2 style="font-size:16px">Join a friend</h2><div class="filters"><input placeholder="ABC123 or invite link" style="flex:1"><button class="btn primary">Join</button></div></div>
+      <div class="panel"><h2 style="font-size:16px">Host a game</h2><p class="note">Pick the map and rules; friends join with a code.</p><button class="btn" data-pl="customhost">Host for friends…</button></div></div></div>`;
+  } else if (s === 'match') {
+    h = `<div class="hud"><div class="keys"><b>Controls</b> · <kbd>WASD</kbd> move · <kbd>Mouse</kbd> shoot · <kbd>RMB</kbd> aim · <kbd>R</kbd> reload · <kbd>V</kbd> dodge · <kbd>Esc</kbd> pause</div>
+      <div class="card2" id="pausecard" hidden></div></div>
+      <div class="btnrow"><button class="btn" data-pl="pause">Esc: pause</button><button class="btn primary" data-pl="after">End the match</button></div>`;
+  } else if (s === 'after') {
+    h = `<div class="hud"><div class="card2"><div class="sec display">Match XP <span style="color:var(--warning)">+25 XP</span></div>
+      <div class="kv"><span>Kills · Deaths · Accuracy</span><span>7 · 4 · 31%</span></div><div class="kv"><span>Unlocked</span><span>Nothing new this match</span></div>
+      <div class="btnrow" style="margin-top:12px"><button class="btn primary" data-pl="match">Play again</button><button class="btn" data-pl="match">Next map</button><button class="btn" data-pl="mapmaker">Edit a copy in MapMaker</button><button class="btn" data-pl="home">Menu</button></div></div></div>`;
+  }
+  $('screen').innerHTML = h;
+  const key = s === 'after' ? 'after' : s === 'match' ? 'match' : PL_NOTES[s] ? s : 'home';
+  const [title, items] = PL_NOTES[key];
+  $('plnote').innerHTML = `<h3 class="display">${title}</h3><ul>${items.map((i) => `<li>${i}</li>`).join('')}</ul>
+    <h3 class="display" style="margin-top:14px">Try</h3><ul><li>Play → Again</li><li>Custom match → Host for friends</li><li>Online → Host for friends…</li><li>In a match: Esc, then End the match</li></ul>`;
+}
+document.addEventListener('click', (ev) => {
+  const b = ev.target.closest('[data-pl]');
+  if (!b) {
+    const w = ev.target.closest('#whereHere, #whereHost');
+    if (w) { document.querySelectorAll('#whereHere, #whereHost').forEach((x) => x.classList.toggle('on', x === w)); toast(w.id === 'whereHost' ? 'Start match will host it online: friends join with a code, taking bots\' places.' : 'Start match plays here, offline.'); }
+    return;
+  }
+  const to = b.dataset.pl;
+  if (to === 'mapmaker') { document.querySelector('[data-half="mm"]').click(); return; }
+  if (to === 'customhost') { PL.screen = 'custom'; plRender(); $('whereHost').click(); return; }
+  if (to === 'pause') {
+    const c = $('pausecard');
+    c.hidden = !c.hidden;
+    c.innerHTML = `<div class="sec display">Paused <span>Sandgate · TDM · 14:21 left</span></div><div class="btnrow"><button class="btn primary">Resume</button><button class="btn">Respawn</button><button class="btn">Switch team</button><button class="btn">Settings (incl. keys)</button><button class="btn">Leave match</button></div><p class="note">Resume shows once. Host and Invite appear when you host.</p>`;
+    return;
+  }
+  if (['story', 'chars', 'armory', 'tutorial', 'dismiss'].includes(to)) return toast({ story: 'Story: as today (Operations Database).', chars: 'Characters: as today; the loadout shown is the character\'s.', armory: 'Armory: the one place for sights and attachments (moved from Profile and the pause menu).', tutorial: 'The tutorial on the Training Range.', dismiss: 'It stays in Options → General.' }[to]);
+  PL.screen = to;
+  plRender();
+});
+
+renderTry();
+render();
+</script>
+</body>
+</html>

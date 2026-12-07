@@ -25,7 +25,7 @@ export const MAX_NAMED_MAPS = 6;
 export const COVERAGE_MAP = 'test_coverage';
 
 /** MapMaker's checks, split by area (they were one `editorux` flow, too long for a retry on CI). */
-export const EDITOR_UX_FLOWS = ['editorux', 'editorpieces', 'editortools', 'editorenv', 'editorbuild', 'editorstructure'];
+export const EDITOR_UX_FLOWS = ['editorux', 'editorpieces', 'editortools', 'editorenv', 'editorbuild', 'editorstructure', 'editorfree', 'editorlevels', 'editorposts'];
 
 /** Every flow in e2e/run.mjs (run.mjs refuses to start if they differ). */
 export const FLOWS = [
@@ -238,7 +238,7 @@ const RULES = [
   // Layered explosions: which recordings each layer plays (tools/content/explosion-layers.mjs measures and sorts them).
   [/^content\/explosion-layers\.json$/, ['offline'], ['client']],
   [/^tools\/content\/explosion-layers\.mjs$/, [], ['content']],
-  [/^packages\/client\/src\/game\/(hostPanel|hostSetup|pauseMenu)\.ts$/, ['offline', 'weaponsets', 'hostgame', 'hostcontrols', 'party', 'lobby', 'dedicatedhost'], ['client']],
+  [/^packages\/client\/src\/game\/(hostPanel|hostSetup|pauseMenu)\.(ts|css)$/, ['offline', 'weaponsets', 'hostgame', 'hostcontrols', 'party', 'lobby', 'dedicatedhost'], ['client']],
   [/^packages\/client\/src\/game\/(peerLink|relay|hub|lan|netTransport|joinCode|party|mapVoteHud)\.ts$/, ['online', 'iphone', 'hostgame', 'hostcontrols', 'party', 'lobby', 'community', 'handoff', 'dedicatedhost'], ['client']],
   // Community maps (docs/COMMUNITY_MAPS.md): your map library (MapMaker's Open…, Match setup's Your maps), the hub's
   // picks and reports, the host's end-of-match report.

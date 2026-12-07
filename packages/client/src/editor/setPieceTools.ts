@@ -21,7 +21,12 @@ import {
   buildingDefinition,
   renameBuildingCommand,
   setRoofCommand,
+  setPostsCommand,
+  postLookOf,
+  POST_LOOK_LABELS,
+  BUILD_POSTS,
   type BuildingData,
+  type PostLook,
   lookAsPack,
   lookIdFor,
   lookUses,
@@ -1400,6 +1405,16 @@ export class SetPieceTools {
     roof.title = 'Gable, hip, lean-to and cone roofs come with phase 2 (roofs from the footprint)';
     roof.addEventListener('change', () => this.app.run('Building roof', cmdOf(setRoofCommand(this.app.doc, id, roof.value as BuildingData['roof'], this.app.placeLib))));
     el.append(row('Roof', roof));
+    // (v63) Its posts where walls meet: from its style (the default), a look, or none (docs/STRUCTURE_DESIGNER.md section 18).
+    const posts = document.createElement('select');
+    posts.id = 'ed-bld-posts';
+    const auto = postLookOf({ style: b.style });
+    posts.append(new Option(`From its style (${auto === 'none' ? 'none' : POST_LOOK_LABELS[auto].toLowerCase()})`, 'style', false, b.posts === undefined));
+    for (const look of BUILD_POSTS) posts.append(new Option(POST_LOOK_LABELS[look], look, false, b.posts === look));
+    posts.append(new Option('None (only posts put by hand)', 'none', false, b.posts === 'none'));
+    posts.title = 'The posts that come by themselves where its walls meet (corners, T and X joins, free ends). The Post part changes one corner';
+    posts.addEventListener('change', () => this.app.run('Building posts', cmdOf(setPostsCommand(this.app.doc, id, posts.value === 'style' ? undefined : (posts.value as PostLook | 'none'), this.app.placeLib))));
+    el.append(row('Posts', posts));
     // The bay inspector is Tile View on the building (MapMaker phase 1 step 3): Enter, a double-click, or this button.
     const bays = button('Bay inspector…', () => this.app.openTileView({ kind: 'setpiece', id }));
     bays.id = 'ed-bld-bays';

@@ -64,6 +64,38 @@ export function stairLinks(doc: MapDocument, library?: SetPieceLibrary): StairLi
   return out;
 }
 
+/**
+ * (1d's open point (c), B2b) The stairs of old tiles, from the boxes as drawn: each tile's steps (boxes marked `step`,
+ * by the tile that draws them; buildings' own stairs are `stairLinks`'), the levels they join, the bays they rise
+ * through (the stairwell), the way they climb (from the lowest step to the highest) and the top step.
+ */
+export function tileStairLinks(boxes: readonly WorldBox[], levelHeight: number): StairLink[] {
+  const bySource = new Map<string, WorldBox[]>();
+  for (const b of boxes) {
+    if (!b.step || b.sourceId.startsWith('sp_')) continue;
+    (bySource.get(b.sourceId) ?? bySource.set(b.sourceId, []).get(b.sourceId)!).push(b);
+  }
+  const out: StairLink[] = [];
+  for (const [id, steps] of [...bySource].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) {
+    const lo = Math.min(...steps.map((b) => b.min[1]));
+    const hi = Math.max(...steps.map((b) => b.max[1]));
+    const from = Math.floor((lo + 0.01) / levelHeight);
+    const to = Math.round(hi / levelHeight);
+    if (to <= from) continue;
+    const well: PlanRect = { x0: Math.min(...steps.map((b) => b.min[0])), z0: Math.min(...steps.map((b) => b.min[2])), x1: Math.max(...steps.map((b) => b.max[0])), z1: Math.max(...steps.map((b) => b.max[2])) };
+    const bays: [number, number][] = [];
+    for (let by = Math.floor(well.z0 / BAY + 1e-6) + 1; by <= Math.ceil(well.z1 / BAY - 1e-6); by++) for (let bx = Math.floor(well.x0 / BAY + 1e-6) + 1; bx <= Math.ceil(well.x1 / BAY - 1e-6); bx++) bays.push([bx, by]);
+    const sorted = [...steps].sort((a, b) => a.max[1] - b.max[1]);
+    const mid = (b: WorldBox) => [(b.min[0] + b.max[0]) / 2, (b.min[2] + b.max[2]) / 2] as const;
+    const [a, z] = [mid(sorted[0]!), mid(sorted[sorted.length - 1]!)];
+    const [dx, dz] = [z[0] - a[0], z[1] - a[1]];
+    const dir: Side = Math.abs(dx) > Math.abs(dz) ? (dx > 0 ? 'E' : 'W') : dz > 0 ? 'N' : 'S';
+    const top = sorted[sorted.length - 1]!;
+    out.push({ placement: id, building: 'the tile', kind: 'straight', from, to, dir, bays, well, top: { min: [r3(top.min[0]), r3(top.min[1]), r3(top.min[2])], max: [r3(top.max[0]), r3(top.max[1]), r3(top.max[2])] } });
+  }
+  return out;
+}
+
 /** The top step of a stair whose bottom bay is `bay` (map), climbing toward `dir`, its top at height `y` (as building.ts's stairParts lays it out). */
 function topStep(kind: BuildingStair['kind'], bay: readonly [number, number], dir: Side, y: number): StairLink['top'] {
   const [dx, dz] = SIDE_DIRS[dir];

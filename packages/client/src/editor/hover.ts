@@ -305,6 +305,8 @@ export class Hover {
     this.app.ray = this.app.view.pointerRay(clientX, clientY);
     this.app.pointerAt = { x: clientX, y: clientY };
     this.app.hoverPoint = this.app.view.pickPlane(clientX, clientY, this.app.level * levelHeight);
+    // The level view (docs/STRUCTURE_DESIGNER.md section 17): the grid and the level's tint round this point, its name by the pointer.
+    this.app.view.levelPointer(this.app.hoverPoint, clientX, clientY, this.app.level);
     // Automatic see-through ground: on where a storey built on the level being edited is under the ground at the
     // pointer (a hillside building). Open ground alone never turns it on: spawns and props there go on the ground.
     this.app.view.glassPointer(this.app.hoverPoint && this.builtNear(this.app.hoverPoint, cellSize) ? this.app.hoverPoint : null);

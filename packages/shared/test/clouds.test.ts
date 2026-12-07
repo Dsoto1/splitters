@@ -158,14 +158,14 @@ describe('cloud shadows', () => {
   });
 });
 
-describe('the map’s clouds (format v62)', () => {
-  it('a v61 map migrates as it is; clouds save, load and are kept by MapMaker’s weather command', () => {
-    expect(MAP_FORMAT_VERSION).toBe(62);
-    const v61 = { ...JSON.parse(readFileSync(new URL('./fixtures/iron_compound_v26.json', import.meta.url), 'utf8')), formatVersion: 61 };
-    const { doc, fromVersion } = migrateMapDocument(structuredClone(v61));
-    expect(fromVersion).toBe(61);
-    expect(doc).toEqual({ ...v61, formatVersion: 62 });
-    const loaded = loadMap(structuredClone(v61));
+describe('the map’s clouds (format v64)', () => {
+  it('a v63 map migrates as it is; clouds save, load and are kept by MapMaker’s weather command', () => {
+    expect(MAP_FORMAT_VERSION).toBe(64);
+    const v63 = { ...JSON.parse(readFileSync(new URL('./fixtures/iron_compound_v26.json', import.meta.url), 'utf8')), formatVersion: 63 };
+    const { doc, fromVersion } = migrateMapDocument(structuredClone(v63));
+    expect(fromVersion).toBe(63);
+    expect(doc).toEqual({ ...v63, formatVersion: 64 });
+    const loaded = loadMap(structuredClone(v63));
     expect(loaded.ok).toBe(true);
     if (!loaded.ok) return;
     expect(withClouds(CLEAR_WEATHER, { weather: { clouds: 0.4 } }).clouds).toBe(0.4);

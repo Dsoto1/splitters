@@ -15,6 +15,7 @@ import { FX_MAP } from './fxMap.generated.ts';
 import { reduceFlashing } from './reduceFlashing.ts';
 import { loadGraphicsQuality, type GraphicsQuality } from './graphicsSettings.ts';
 import { seeded } from './splatShapes.ts';
+import { loadVfxPack, noiseTexture } from './godotVfx.ts';
 import type { Splats } from './splatDecals.ts';
 import {
   burningShare,
@@ -39,8 +40,10 @@ import {
  * - **the glow on the ground** is the decal's own: an ember glow over its shape (Splats.burn: an emissive mask, hot
  *   cracks in the thick middle, wandering slowly), the patch charring dark and matte as it burns, left as a scorch
  *   (Splats.toScorch) when it goes out;
- * - **flames** stand on sites in the patch's shape (fireSpread.ts), licking cards of varied height with soft additive
- *   tops; a dark smoke column drifts with the wind, lit warm low down; small embers rise;
+ * - **flames** stand on sites in the patch's shape (fireSpread.ts): upright tongues licking up from their foot (Fire
+ *   VFX's flame noise climbing through each, tearing its edge and splitting its tip), a bright yellow core low down,
+ *   orange body and dark red tips; low hot cores over the thickest spots; a dark smoke column drifts with the wind,
+ *   lit warm low down; small embers rise;
  * - **it catches** from where the flame or blast reached it, running across the patch over `spread` s, and **dies down
  *   unevenly** over its last `die` s;
  * - **a warm light**: a few pooled point lights (by graphics quality) on the nearest fires, swelling slowly, in the
@@ -55,7 +58,9 @@ interface FireData {
   die: number;
   sites: { perM2: number; min: number; max: number };
   glow: { color: string; strength: number; calm: number; vary: number; char: number };
-  flames: { max: number; height: [number, number]; tall: number; width: number; life: [number, number]; calm: { bright: number; speed: number } };
+  /** The flames' look: a Fire VFX effect's flame and core materials (their noise and mask settings). */
+  look: { pack: string; effect: string; flame: string; core: string };
+  flames: { max: number; size: [number, number]; stretch: number; rise: [number, number]; tall: number; life: [number, number]; cores: number; core: number; fade: number; calm: { bright: number; speed: number } };
   smoke: { count: number; rise: number; life: [number, number]; size: [number, number]; alpha: number; color: string; lit: string; wind: [number, number] };
   embers: { count: number; life: [number, number]; near: number; calm: number };
   light: { pool: Record<GraphicsQuality, number>; color: string; intensity: number; reach: number; perRadius: number; vary: number; calm: number; ease: number };
@@ -77,12 +82,26 @@ interface Site {
   out: number;
 }
 
+/** One flame of a fire (Fire VFX's way): a noisy card born on a lit site, rising, shrinking and cooling into smoke. */
 interface Flame {
   site: number;
+  /** 0..1 through its life (1: due for another site). */
   age: number;
+  /** Seconds before its first flame (the slots start out of step). */
+  wait: number;
   life: number;
-  h: number;
-  w: number;
+  size: number;
+  rise: number;
+  vx: number;
+  vz: number;
+  /** Its noise offset (the pack's COLOR.r: each flame its own shape). */
+  seed: number;
+}
+
+/** A glowing core over a fire's thickest spots (Fire VFX's Flame_Core). */
+interface Core {
+  site: number;
+  size: number;
   seed: number;
 }
 
@@ -166,6 +185,7 @@ interface Fire {
   ended: number | null;
   sites: Site[];
   flames: Flame[];
+  cores: Core[];
   puffs: Puff[];
   embers: Ember[];
   smokeDebt: number;
@@ -185,6 +205,11 @@ interface Fire {
   scorch: boolean;
   /** Counts its own seconds down and goes out by itself (a blast's small patches: no zone in the match). */
   timed: boolean;
+  /**
+   * How much of it is drawn (0..1), eased toward 1 while it is among the fires drawn (the cap, the range) and 0 when not:
+   * a fire passed over by the cap, or one the camera walks past the range of, fades instead of popping in and out.
+   */
+  shown: number;
 }
 
 /** What it costs (the perf note). */
@@ -209,6 +234,7 @@ export const FIRE_LIGHTS_MAX = Math.max(0, ...Object.values(FIRE.light.pool));
 export class PatchFires {
   private readonly fires = new Map<string, Fire>();
   private flameMesh: Mesh | null = null;
+  private coreMesh: Mesh | null = null;
   private smokeMesh: Mesh | null = null;
   private readonly drifts = new Map<string, Drift>();
   private readonly smokeColor = hex(FIRE.smoke.color);
@@ -223,6 +249,8 @@ export class PatchFires {
    */
   lightHost: (() => ClusteredLightContainer | null) | null = null;
   private last = 0;
+  /** The fires drawn last frame (firesDrawn's hold). */
+  private drawnLast = new Set<string>();
   readonly stats: FireStats = { fires: 0, drawn: 0, flames: 0, puffs: 0, embers: 0, lights: 0, ms: 0, maxMs: 0, frames: 0 };
   /** The quality (tests and pictures may set it; else the saved setting). */
   quality: GraphicsQuality | null = null;
@@ -292,8 +320,19 @@ export class PatchFires {
           return shape.thick[Math.min(shape.size - 1, Math.floor(((row + 0.5) / MASK) * shape.size)) * shape.size + Math.min(shape.size - 1, Math.floor(((col + 0.5) / MASK) * shape.size))]!;
         }
       : () => 0;
-    const flames: Flame[] = Array.from({ length: Math.min(FIRE.flames.max, sites.length) }, () => ({ site: -1, age: 1, life: 0, h: 0, w: 0, seed: rnd() * 100 }));
     const k = Math.max(0.7, Math.min(FIRE.flames.tall, o.radius / 1.2));
+    // Its flames' slots: as many as it has sites (up to the cap), each starting out of step with the others, all within
+    // half the shortest tongue's life: a patch that catches shows its tongues at once (over a whole life, 30 slots
+    // left a third of a second's young fire with a handful).
+    const flames: Flame[] = Array.from({ length: Math.min(FIRE.flames.max, sites.length * 2) }, () => ({ site: -1, age: 1, wait: rnd() * FIRE.flames.life[0] * 0.5, life: 1, size: 0, rise: 0, vx: 0, vz: 0, seed: rnd() }));
+    // Its cores over the thickest sites, apart from each other.
+    const cores: Core[] = [];
+    const byThick = sites.map((st, i) => ({ st, i })).sort((a, b) => b.st.thick - a.st.thick);
+    for (const { st, i } of byThick) {
+      if (cores.length >= FIRE.flames.cores) break;
+      if (cores.some((c) => Math.hypot(sites[c.site]!.x - st.x, sites[c.site]!.z - st.z) < FIRE.flames.core * k * 0.45)) continue;
+      cores.push({ site: i, size: FIRE.flames.core * k * (0.65 + 0.35 * st.thick), seed: rnd() });
+    }
     this.fires.set(key, {
       key,
       splat: o.splat,
@@ -305,6 +344,7 @@ export class PatchFires {
       ended: null,
       sites,
       flames,
+      cores,
       puffs: [],
       embers: [],
       smokeDebt: 0,
@@ -320,6 +360,7 @@ export class PatchFires {
       level: 0,
       scorch: true,
       timed: !!o.timed,
+      shown: 0,
     });
   }
 
@@ -350,10 +391,8 @@ export class PatchFires {
   /** While the match loads: make the cards and build their shaders, so the first fire of a fight doesn't. */
   warm(): void {
     if (this.flameMesh) return;
-    this.flameMesh = this.cards('patchFlame', true, 'flame');
-    this.smokeMesh = this.cards('patchSmoke', false, 'smoke');
-    this.emberMesh = this.cards('patchEmber', false, 'ember');
-    for (const m of [this.flameMesh, this.smokeMesh, this.emberMesh]) {
+    this.makeCards();
+    for (const m of [this.flameMesh!, this.coreMesh!, this.smokeMesh!, this.emberMesh!]) {
       // (One empty card, still hidden, so the shader built is the thin-instanced one the fires draw with.)
       m.thinInstanceCount = 1;
       void m.material!.forceCompilationAsync(m, { useInstances: true }).catch(() => {});
@@ -417,7 +456,7 @@ export class PatchFires {
 
   dispose(): void {
     this.clear();
-    for (const m of [this.flameMesh, this.smokeMesh, this.emberMesh]) m?.dispose();
+    for (const m of [this.flameMesh, this.coreMesh, this.smokeMesh, this.emberMesh]) m?.dispose();
     const host = this.lightHostUsed;
     for (const l of this.lights) {
       if (host && !host.isDisposed()) host.removeLight(l.light);
@@ -438,8 +477,10 @@ export class PatchFires {
     const quality = this.quality ?? loadGraphicsQuality();
     const list = [...this.fires.values()];
     const dist = list.map((f) => Math.hypot(f.middle.x - cam.x, f.middle.y - cam.y, f.middle.z - cam.z));
-    const drawn = new Set(firesDrawn(dist.map((d, i) => (list[i]!.ended === null ? d : d + 1e-3)), FIRE.cap[quality], FIRE.lod.range).map((i) => list[i]!.key));
+    const drawn = new Set(firesDrawn(dist.map((d, i) => (list[i]!.ended === null ? d : d + 1e-3)), FIRE.cap[quality], FIRE.lod.range, (i) => this.drawnLast.has(list[i]!.key)).map((i) => list[i]!.key));
+    this.drawnLast = drawn;
     const fl: number[] = [];
+    const co: number[] = [];
     const sm: number[] = [];
     const em: number[] = [];
     const glowCol = hex(FIRE.glow.color);
@@ -455,18 +496,23 @@ export class PatchFires {
       f.level = ease(f.level, want, dt, calm ? 4 : 8);
       if (f.ended === null) this.glow(f, age, now, calm, glowCol);
       const levels = f.sites.map((s) => (f.ended !== null ? 0 : catchLevel(age, s.delay) * dyingLevel(f.left, FIRE.die, s.out)));
-      const share = drawn.has(f.key) ? flameShare(dist[i]!, FIRE.lod) : 0;
+      const on = drawn.has(f.key);
+      // In and out of the fires drawn by fading, never at once (the cap, the range).
+      f.shown = ease(f.shown, on ? 1 : 0, dt, 3 / FIRE.flames.fade);
+      const share = on ? flameShare(dist[i]!, FIRE.lod) : 0;
       nf += this.flames(f, levels, share, dt, calm, fl);
-      np += this.smoke(f, levels, drawn.has(f.key) ? 1 : 0, dt, sm);
-      ne += this.embers(f, levels, drawn.has(f.key) && dist[i]! <= FIRE.embers.near ? (calm ? FIRE.embers.calm : 1) : 0, dt, calm, em);
+      this.cores(f, levels, co);
+      np += this.smoke(f, levels, on, dt, sm);
+      ne += this.embers(f, levels, on && dist[i]! <= FIRE.embers.near ? (calm ? FIRE.embers.calm : 1) : 0, dt, calm, em);
       if (f.ended !== null && !f.puffs.length && !f.embers.length && (now - f.ended) / 1000 > 0.5) this.fires.delete(f.key);
     }
     for (const d of this.drifts.values()) {
       const dd = Math.hypot(d.middle.x - cam.x, d.middle.y - cam.y, d.middle.z - cam.z);
-      np += this.drifted(d, dd < FIRE.lod.range ? 1 : 0, dt, now, calm, sm, cam);
+      // Thinning out over the last 10 m of the range, not gone at once at its edge.
+      np += this.drifted(d, Math.max(0, Math.min(1, (FIRE.lod.range - dd) / 10)), dt, now, calm, sm, cam);
       if (!d.puffs.length && (now - d.born) / 1000 > Math.max(d.seconds, d.heat)) this.drifts.delete(d.key);
     }
-    this.draw(fl, sm, em, calm);
+    this.draw(fl, co, sm, em, calm);
     const lits: Lit[] = [...list, ...[...this.drifts.values()].filter((d) => d.heat > 0)];
     this.light(lits, lits.map((f) => Math.hypot(f.middle.x - cam.x, f.middle.y - cam.y, f.middle.z - cam.z)), quality, calm, dt, now);
     const ms = performance.now() - t0;
@@ -505,38 +551,72 @@ export class PatchFires {
     return levels.length - 1;
   }
 
-  /** Its flames: each lives a short while on a lit site, then moves to another; fewer with distance. */
+  /**
+   * Its flames: each slot stands a tongue on a lit site (the thick ones more often) that grows, licks and dies down
+   * over its short life, lifting off its foot at the end, then another; with distance fewer slots go again (a slot past
+   * its share finishes its flame and rests: thinning out, never a pop). The flame's licks and sway are the shader's.
+   * (Fire VFX's own fires are many small round noise cards filled in by Godot's glow pass; drawn as cards without it
+   * they read as soft blobs, owner 2026-12-07, so the patches keep the pack's noise and colours on tongue-shaped cards.)
+   */
   private flames(f: Fire, levels: readonly number[], share: number, dt: number, calm: boolean, out: number[]): number {
-    const want = Math.round(f.flames.length * share);
+    const want = f.flames.length * share;
     const speed = calm ? FIRE.flames.calm.speed : 1;
-    const bright = calm ? FIRE.flames.calm.bright : 1;
+    const [wx, wz] = FIRE.smoke.wind;
     let n = 0;
     for (let j = 0; j < f.flames.length; j++) {
       const fl = f.flames[j]!;
-      fl.age += (dt * speed) / Math.max(0.05, fl.life);
-      if (fl.age >= 1) {
-        fl.site = f.ended === null ? this.pickSite(f, levels) : -1;
-        fl.age = fl.site < 0 ? 1 : 0;
-        const [h0, h1] = FIRE.flames.height;
-        const [l0, l1] = FIRE.flames.life;
-        fl.life = l0 + f.rnd() * (l1 - l0);
-        const thick = fl.site >= 0 ? f.sites[fl.site]!.thick : 0.5;
-        fl.h = (h0 + f.rnd() * (h1 - h0)) * f.k * (0.55 + 0.45 * thick);
-        fl.w = fl.h * FIRE.flames.width * (0.8 + f.rnd() * 0.4);
-        fl.seed = f.rnd() * 100;
+      if (fl.wait > 0) {
+        fl.wait -= dt;
+        continue;
       }
-      if (j >= want || fl.site < 0) continue;
+      fl.age += (dt * speed) / fl.life;
+      if (fl.age >= 1) {
+        fl.site = f.ended === null && j < want ? this.pickSite(f, levels) : -1;
+        fl.age = fl.site < 0 ? 1 : 0;
+        if (fl.site < 0) continue;
+        const thick = f.sites[fl.site]!.thick;
+        const [l0, l1] = FIRE.flames.life;
+        const [s0, s1] = FIRE.flames.size;
+        const [r0, r1] = FIRE.flames.rise;
+        fl.life = (l0 + f.rnd() * (l1 - l0)) * (0.8 + 0.2 * f.k);
+        fl.size = (s0 + f.rnd() * (s1 - s0)) * f.k * (0.55 + 0.45 * thick);
+        fl.rise = (r0 + f.rnd() * (r1 - r0)) * f.k;
+        fl.vx = (f.rnd() - 0.5) * 0.12;
+        fl.vz = (f.rnd() - 0.5) * 0.12;
+        fl.seed = f.rnd();
+      }
+      if (fl.site < 0) continue;
       const s = f.sites[fl.site]!;
       const lv = levels[fl.site]!;
-      if (lv <= 0.01) continue;
-      // Grows up, then shrinks and lifts off (its top soft, the shader's).
-      const env = Math.sin(Math.PI * Math.min(1, fl.age)) ** 0.6;
-      const h = fl.h * (0.55 + 0.45 * env) * (0.5 + 0.5 * lv);
-      const a = env * lv * bright;
-      out.push(s.x, s.y + fl.age * 0.08 * fl.h, s.z, fl.w * (0.7 + 0.3 * lv), h, a, fl.seed);
+      const x = fl.age;
+      // Up quickly, a while at its height, down at the end (never a pop: 0 at both ends).
+      const env = Math.sin(Math.PI * x) ** 0.6;
+      const h = fl.size * FIRE.flames.stretch * (0.55 + 0.45 * env) * (0.5 + 0.5 * lv);
+      const wd = fl.size * (0.75 + 0.25 * lv) * (0.85 + 0.15 * env);
+      // Its foot on the patch, lifting off as it dies (a tongue torn away), leaning a little with the wind.
+      const foot = s.y - 0.02 + fl.rise * x * x;
+      const px = s.x + (fl.vx + wx * 0.3) * x;
+      const pz = s.z + (fl.vz + wz * 0.3) * x;
+      // Its heat (1 young to 0.45 old): the shader cools its colour toward red as it dies down.
+      const heat = 1 - 0.55 * x;
+      const w = env * Math.min(1, lv * 1.4) * f.shown;
+      if (w <= 0.01) continue;
+      out.push(px, foot, pz, wd, h, heat, fl.seed, w);
       n++;
     }
     return n;
+  }
+
+  /** Its low hot cores over its thickest spots (wide stubby tongues, yellow-white), up and down with their spots. */
+  private cores(f: Fire, levels: readonly number[], out: number[]): void {
+    for (const c of f.cores) {
+      const lv = levels[c.site]!;
+      const w = lv * f.shown;
+      if (w <= 0.01) continue;
+      const s = f.sites[c.site]!;
+      const wd = c.size * (0.75 + 0.25 * lv);
+      out.push(s.x, s.y - 0.02, s.z, wd, wd * 0.8, 1, c.seed, w);
+    }
   }
 
   /** A blast's plume or dust ring this frame (puffs into the smoke cards); `on` 0 past the distance drawn. */
@@ -545,7 +625,7 @@ export class PatchFires {
     // Its fire under it: up over a few frames (calm: eased over 0.4 s), down over its `heat` s.
     const want = d.heat > 0 && age < d.heat ? 1 - age / d.heat : 0;
     d.level = ease(d.level, want, dt, calm ? 6 : 14);
-    if (d.kind === 'plume' && age < d.seconds && on) {
+    if (d.kind === 'plume' && age < d.seconds && on > 0) {
       // Puffs given off fast at first, tailing away.
       const rate = d.count / Math.max(0.5, d.seconds * 0.5);
       d.debt += dt * rate * Math.max(0, 1 - age / d.seconds) * 2;
@@ -579,23 +659,23 @@ export class PatchFires {
         }
       }
       p.rot += dt * 0.12 * (p.seed > 50 ? 1 : -1);
-      if (!on) continue;
+      if (on <= 0) continue;
       const size = (d.size[0] + (d.size[1] - d.size[0]) * Math.sqrt(p.age)) * p.size;
       const a = d.alpha * Math.min(1, p.age / (d.kind === 'ring' ? 0.08 : 0.15)) * (1 - p.age) ** 1.4;
       // A big puff thins out as the camera comes into it (the shader's own near fade is for small cards): from inside
       // a blast's smoke the view stays clear (the view's haze darkens it a little instead: blastHaze.ts).
       const dc = Math.hypot(p.x - cam.x, p.y - cam.y, p.z - cam.z);
       const k = Math.max(0, Math.min(1, (dc - size * 0.5) / (size * 0.7 + 1.5)));
-      const a2 = a * k * k * (3 - 2 * k);
+      const a2 = a * k * k * (3 - 2 * k) * on;
       if (a2 < 0.004) continue;
       const warm = d.kind === 'plume' ? Math.max(0, 1 - (p.y - p.ground) / (1.6 * d.k)) * d.level : 0;
-      out.push(p.x, p.y, p.z, size, size * (d.kind === 'ring' ? 0.6 : 1), a2, p.rot, warm, d.color.r, d.color.g, d.color.b);
+      out.push(p.x, p.y, p.z, size, size * (d.kind === 'ring' ? 0.6 : 1), a2, p.rot, warm, d.color.r, d.color.g, d.color.b, p.seed);
     }
-    return on ? d.puffs.length : 0;
+    return on > 0 ? d.puffs.length : 0;
   }
 
   /** Its smoke: puffs off the flames' tops rising and drifting with the wind, growing and thinning. */
-  private smoke(f: Fire, levels: readonly number[], on: number, dt: number, out: number[]): number {
+  private smoke(f: Fire, levels: readonly number[], on: boolean, dt: number, out: number[]): number {
     const [l0, l1] = FIRE.smoke.life;
     if (f.ended === null && on) {
       const lit = levels.reduce((s, x) => s + x, 0) / Math.max(1, levels.length);
@@ -619,14 +699,14 @@ export class PatchFires {
       p.z += (wz * (0.4 + p.age) - curl * 0.5) * dt;
       p.y += up * dt;
       p.rot += dt * 0.15 * (p.seed > 50 ? 1 : -1);
-      if (!on) continue;
+      if (f.shown <= 0.01) continue;
       const size = (s0 + (s1 - s0) * Math.sqrt(p.age)) * p.size * (0.7 + 0.3 * f.k);
-      const a = FIRE.smoke.alpha * Math.min(1, p.age / 0.2) * (1 - p.age) ** 1.3;
+      const a = FIRE.smoke.alpha * Math.min(1, p.age / 0.2) * (1 - p.age) ** 1.3 * f.shown;
       // Warm low down, over the fire; its own dark grey higher up.
       const warm = Math.max(0, 1 - (p.y - p.ground) / (1.1 * f.k)) * f.level;
-      out.push(p.x, p.y, p.z, size, size, a, p.rot, warm, this.smokeColor.r, this.smokeColor.g, this.smokeColor.b);
+      out.push(p.x, p.y, p.z, size, size, a, p.rot, warm, this.smokeColor.r, this.smokeColor.g, this.smokeColor.b, p.seed);
     }
-    return on ? f.puffs.length : 0;
+    return f.shown > 0.01 ? f.puffs.length : 0;
   }
 
   /** Its embers: small sparks rising off lit sites, wobbling, fading. */
@@ -651,47 +731,87 @@ export class PatchFires {
       e.x += (e.vx + wx * 0.6 + Math.sin(e.age * 9 + e.life * 7) * 0.25) * dt;
       e.y += e.vy * dt;
       e.z += (e.vz + wz * 0.6 + Math.cos(e.age * 8 + e.life * 5) * 0.25) * dt;
-      if (share <= 0) continue;
-      out.push(e.x, e.y, e.z, 0.045, 0.045, (1 - e.age) * (calm ? 0.6 : 1), 0, 0);
+      if (f.shown <= 0.01) continue;
+      out.push(e.x, e.y, e.z, 0.045, 0.045, (1 - e.age) * (calm ? 0.6 : 1) * f.shown, 0, 0);
       n++;
     }
     return n;
   }
 
   /** The cards of every fire, one draw for each kind. */
-  private draw(fl: number[], sm: number[], em: number[], calm: boolean): void {
+  private draw(fl: number[], co: number[], sm: number[], em: number[], calm: boolean): void {
     if (!this.flameMesh) {
-      if (!fl.length && !sm.length && !em.length) return;
-      this.flameMesh = this.cards('patchFlame', true, 'flame');
-      this.smokeMesh = this.cards('patchSmoke', false, 'smoke');
-      this.emberMesh = this.cards('patchEmber', false, 'ember');
+      if (!fl.length && !co.length && !sm.length && !em.length) return;
+      this.makeCards();
     }
     const t = performance.now() / 1000;
-    for (const m of [this.flameMesh, this.smokeMesh, this.emberMesh]) {
+    for (const m of [this.flameMesh, this.coreMesh, this.smokeMesh, this.emberMesh]) {
       const mat = m!.material as ShaderMaterial;
       mat.setFloat('u_time', t);
       mat.setFloat('u_gain', calm ? FIRE.flames.calm.bright : 1);
       mat.setFloat('u_speed', calm ? FIRE.flames.calm.speed : 1);
     }
     const lit = hex(FIRE.smoke.lit);
-    // flames: x y z w h a seed; smoke: x y z w h a rot warm r g b; embers: x y z w h a 0 0
-    this.fill(this.flameMesh!, fl, 7, (o, i, m, c, e) => {
-      card(m, o[i]!, o[i + 1]!, o[i + 2]!, o[i + 3]!, o[i + 4]!);
-      c.push(1, 1, 1, o[i + 5]!);
-      e.push(o[i + 6]!, 0, 0, 0);
-    });
-    // (Each puff's own base colour: a fire's smoke, or a blast's dust.)
-    this.fill(this.smokeMesh!, sm, 11, (o, i, m, c, e) => {
+    // flames and cores: x y(foot) z width height heat seed w; smoke: x y z w h a rot warm r g b seed; embers: x y z w h a 0 0
+    const tongue = (o: number[], i: number, m: number[], c: number[], e: number[]) => {
+      // The card's middle half its height above the foot (the shader stands it upright on that foot).
+      card(m, o[i]!, o[i + 1]! + o[i + 4]! * 0.5, o[i + 2]!, o[i + 3]!, o[i + 4]!);
+      c.push(o[i + 6]!, 0, 0, o[i + 5]!);
+      e.push(0, 0, o[i + 7]!, 0);
+    };
+    this.fill(this.flameMesh!, fl, 8, tongue);
+    this.fill(this.coreMesh!, co, 8, tongue);
+    // (Each puff's own base colour: a fire's smoke, or a blast's dust; its own shape, kept for its life.)
+    this.fill(this.smokeMesh!, sm, 12, (o, i, m, c, e) => {
       card(m, o[i]!, o[i + 1]!, o[i + 2]!, o[i + 3]!, o[i + 4]!);
       const w = o[i + 7]!;
       const [r, g, b] = [o[i + 8]!, o[i + 9]!, o[i + 10]!];
       c.push(r + (lit.r - r) * w, g + (lit.g - g) * w, b + (lit.b - b) * w, o[i + 5]!);
-      e.push(i * 0.37, o[i + 6]!, 0, 0);
+      e.push(o[i + 11]! * 0.37, o[i + 6]!, 0, 0);
     });
     this.fill(this.emberMesh!, em, 8, (o, i, m, c, e) => {
       card(m, o[i]!, o[i + 1]!, o[i + 2]!, o[i + 3]!, o[i + 4]!);
       c.push(1, 0.55, 0.2, o[i + 5]!);
       e.push(0, 0, 0, 0);
+    });
+  }
+
+  private makeCards(): void {
+    this.flameMesh = this.cards('patchFlame', 'flame');
+    this.coreMesh = this.cards('patchCore', 'core');
+    this.smokeMesh = this.cards('patchSmoke', 'smoke');
+    this.emberMesh = this.cards('patchEmber', 'ember');
+    // The flames' noise and mask: the Fire VFX effect's own (content/vfx.json map.fire.look), once its pack is in.
+    const { pack, effect, flame, core } = FIRE.look;
+    void loadVfxPack(pack).then((p) => {
+      const fx = p?.effects[effect];
+      if (!fx || !this.flameMesh || this.flameMesh.isDisposed()) return;
+      const mat = (node: string): Record<string, unknown> | null => {
+        const n = fx.nodes.find((x) => x.name === node) as Record<string, unknown> | undefined;
+        const m = ((n?.draw_pass_1 as Record<string, unknown> | undefined)?.material ?? (n?.mesh as Record<string, unknown> | undefined)?.material) as Record<string, unknown> | undefined;
+        return m ?? null;
+      };
+      const num = (v: unknown, d: number) => (typeof v === 'number' ? v : d);
+      const vec = (v: unknown, d: [number, number]): [number, number] => {
+        const a = (v as { '@Vector2'?: number[] } | undefined)?.['@Vector2'];
+        return a ? [a[0]!, a[1]!] : d;
+      };
+      const col = (v: unknown, d: [number, number, number]): [number, number, number] => {
+        const a = (v as { '@Color'?: number[] } | undefined)?.['@Color'];
+        return a ? [a[0]!, a[1]!, a[2]!] : d;
+      };
+      for (const [mesh, spec] of [[this.flameMesh, mat(flame)], [this.coreMesh, mat(core)]] as const) {
+        if (!mesh || !spec) continue;
+        const sm = mesh.material as ShaderMaterial;
+        sm.setTexture('noise1', noiseTexture(this.scene, (spec['shader_parameter/noise_texture_1'] ?? null) as Record<string, unknown> | null));
+        sm.setTexture('noise2', noiseTexture(this.scene, (spec['shader_parameter/noise_texture_2'] ?? null) as Record<string, unknown> | null));
+        const ts = vec(spec['shader_parameter/texture_scale'], [1, 1]);
+        sm.setFloat('u_tsx', ts[0]);
+        sm.setFloat('u_tsy', ts[1]);
+        const c = col(spec['shader_parameter/smoke_color'], [0.3, 0.21, 0.21]);
+        sm.setColor3('u_smokeCol', new Color3(c[0], c[1], c[2]));
+        mesh.metadata.ready = true;
+      }
     });
   }
 
@@ -718,12 +838,12 @@ export class PatchFires {
     }
   }
 
-  private cards(name: string, flame: boolean, kind: 'flame' | 'smoke' | 'ember'): Mesh {
+  private cards(name: string, kind: 'flame' | 'core' | 'smoke' | 'ember'): Mesh {
     registerShaders();
     const mesh = new Mesh(name, this.scene);
     const vd = new VertexData();
-    // A flame card stands on its foot; smoke and embers are centred.
-    const y0 = flame ? 0 : -0.5;
+    // Every card centred on its spot, turned to the camera.
+    const y0 = -0.5;
     vd.positions = [-0.5, y0, 0, 0.5, y0, 0, 0.5, y0 + 1, 0, -0.5, y0 + 1, 0];
     vd.uvs = [0, 0, 1, 0, 1, 1, 0, 1];
     vd.normals = [0, 0, -1, 0, 0, -1, 0, 0, -1, 0, 0, -1];
@@ -731,13 +851,24 @@ export class PatchFires {
     vd.applyToMesh(mesh);
     const mat = new ShaderMaterial(`${name}Mat`, this.scene, { vertex: 'patchFire', fragment: 'patchFire' }, {
       attributes: ['position', 'uv', 'pcolor', 'pextra'],
-      uniforms: ['world', 'view', 'viewProjection', 'eye', 'u_time', 'u_gain', 'u_speed'],
+      uniforms: ['world', 'view', 'viewProjection', 'eye', 'u_time', 'u_gain', 'u_speed', 'u_tsx', 'u_tsy', 'u_smokeCol'],
+      samplers: kind === 'flame' || kind === 'core' ? ['noise1', 'noise2'] : [],
       defines: [`#define ${kind.toUpperCase()}`],
       needAlphaBlending: true,
     });
     mat.backFaceCulling = false;
     mat.disableDepthWrite = true;
-    mat.alphaMode = kind === 'smoke' ? Constants.ALPHA_COMBINE : Constants.ALPHA_ADD;
+    // Flames are drawn over what is behind them (they cool into dark smoke at their tips, Fire VFX's way); embers add light.
+    mat.alphaMode = kind === 'ember' ? Constants.ALPHA_ADD : Constants.ALPHA_COMBINE;
+    if (kind === 'flame' || kind === 'core') {
+      // Until the pack's own noise is in (makeCards), a plain one of the same kind.
+      const plain = noiseTexture(this.scene, { noise: { noise_type: 1, fractal_type: 2, fractal_octaves: 3, seed: 5 } });
+      mat.setTexture('noise1', plain);
+      mat.setTexture('noise2', plain);
+      mat.setFloat('u_tsx', 1);
+      mat.setFloat('u_tsy', 1);
+      mat.setColor3('u_smokeCol', new Color3(0.3, 0.21, 0.21));
+    }
     mat.onBindObservable.add(() => {
       const cam = this.scene.activeCamera;
       if (cam) mat.getEffect()?.setVector3('eye', cam.globalPosition);
@@ -745,11 +876,11 @@ export class PatchFires {
     mesh.material = mat;
     mesh.isPickable = false;
     mesh.alwaysSelectAsActiveMesh = true;
-    const md: CardBuffers = { effect: true, castsNoShadow: true, cap: 64, matrix: new Float32Array(0), color: new Float32Array(0), extra: new Float32Array(0) };
+    const md: CardBuffers = { effect: true, castsNoShadow: true, cap: 64, ready: false, matrix: new Float32Array(0), color: new Float32Array(0), extra: new Float32Array(0) };
     mesh.metadata = md;
-    // After the splats on the ground (alphaIndex 0-1), so the patch never covers its own flames; smoke over the
-    // flames it rises from, embers over both.
-    mesh.alphaIndex = kind === 'flame' ? 10 : kind === 'smoke' ? 11 : 12;
+    // After the splats on the ground (alphaIndex 0-1), so the patch never covers its own flames; the cores, then the
+    // flames over them, the smoke over the flames it rises from, embers over all.
+    mesh.alphaIndex = kind === 'core' ? 10 : kind === 'flame' ? 11 : kind === 'smoke' ? 12 : 13;
     setBuffers(mesh, md);
     mesh.thinInstanceCount = 0;
     mesh.isVisible = false;
@@ -817,6 +948,8 @@ interface CardBuffers {
   effect: true;
   castsNoShadow: true;
   cap: number;
+  /** The pack's noise is in (flames and cores). */
+  ready: boolean;
   matrix: Float32Array;
   color: Float32Array;
   extra: Float32Array;
@@ -869,11 +1002,15 @@ void main(void) {
   vec3 centre = (fw * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
   float sx = length(fw[0].xyz);
   float sy = length(fw[1].xyz);
-#ifdef FLAME
-  // Upright, turned to the camera about the vertical.
+#if defined(FLAME) || defined(CORE)
+  // A tongue stands upright on its foot, turned to the camera about the vertical; looked down on, it leans back a
+  // little with the view so it never goes edge-on (a line) from above.
   vec3 to = eye - centre;
   vec3 right = normalize(vec3(to.z, 0.0, -to.x) + vec3(1e-4, 0.0, 0.0));
-  vec3 wp = centre + right * position.x * sx + vec3(0.0, 1.0, 0.0) * position.y * sy;
+  vec3 vup = vec3(view[0][1], view[1][1], view[2][1]);
+  vec3 up = normalize(vec3(0.0, 1.0, 0.0) + vup * 0.6);
+  vec3 foot = centre - vec3(0.0, 0.5 * sy, 0.0);
+  vec3 wp = foot + right * position.x * sx + up * (position.y + 0.5) * sy;
 #else
   vec3 right = vec3(view[0][0], view[1][0], view[2][0]);
   vec3 up = vec3(view[0][1], view[1][1], view[2][1]);
@@ -898,6 +1035,11 @@ varying float vNear;
 uniform float u_time;
 uniform float u_gain;
 uniform float u_speed;
+uniform float u_tsx;
+uniform float u_tsy;
+uniform vec3 u_smokeCol;
+uniform sampler2D noise1;
+uniform sampler2D noise2;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float noise(vec2 p) {
   vec2 i = floor(p);
@@ -905,22 +1047,50 @@ float noise(vec2 p) {
   vec2 u = f * f * (3.0 - 2.0 * f);
   return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y);
 }
+#if defined(FLAME) || defined(CORE)
+/**
+ * A tongue of flame on its card (uv 0..1, its foot at v 0): wide at the foot, narrowing to a point, swaying more the
+ * higher it is; Fire VFX's flame noise (noise1, the effect's flame texture) climbs through it, eating its edge into
+ * licks and splitting its tip, so the shape keeps changing without ever popping. Its colour runs with how deep inside
+ * the flame a point is: a yellow-white core low down, an orange body, deep red then the pack's smoke colour at the
+ * tips. heat (1 young .. ~0.45 old) cools it; wide: its foot's width; core 1: a low hot bed (stubby, hotter).
+ */
+vec4 tongue(vec2 uv, float seed, float heat, float t, float wide, float core) {
+  float y = uv.y;
+  // Two scales of the pack's noise climbing up through it (the second faster and finer: the small licks).
+  float n1 = texture2D(noise1, vec2(uv.x * 1.0 * u_tsx + seed * 3.7, y * 0.42 * u_tsy - t * 0.65)).r;
+  float n3 = texture2D(noise1, vec2(uv.x * 2.2 * u_tsx - seed * 1.9, y * 1.1 * u_tsy - t * 1.5)).r;
+  float n2 = texture2D(noise2, vec2(uv.x * 0.7 - seed * 2.3, y * 0.5 - t * 0.9)).r;
+  // It sways more the higher it is, and its sides wobble with the fine noise (never straight).
+  float sway = (n2 - 0.5) * 1.4 * y * y + sin(t * 2.3 + seed * 6.283) * 0.08 * y + (n3 - 0.5) * 0.4 * (0.3 + y);
+  float x = (uv.x - 0.5) * 2.0 + sway;
+  float w = wide * (1.0 - mix(0.88, 0.5, core) * pow(y, 0.6));
+  float across = clamp(1.0 - abs(x) / max(w, 1e-3), 0.0, 1.0);
+  float n = n1 * 0.55 + n3 * 0.45;
+  // Full low down, eaten into licks higher up; its foot ragged and soft on the patch, never a flat edge.
+  float field = pow(across, 0.7) * (1.0 - y) - (1.0 - n) * mix(0.3 + 0.8 * y, 0.2 + 0.5 * y, core);
+  field *= smoothstep(0.0, 0.2 + 0.16 * n3, y);
+  float a = smoothstep(0.0, 0.06, field);
+  float hot = clamp(field * mix(2.3, 2.8, core) * (0.55 + 0.45 * heat), 0.0, 1.0);
+  // A thin deep red rim, a saturated orange body, a yellow-orange core deep inside it low down.
+  vec3 col = mix(vec3(0.5, 0.06, 0.01), vec3(0.86, 0.24, 0.02), smoothstep(0.0, 0.08, hot));
+  col = mix(col, vec3(1.0, 0.45, 0.05), smoothstep(0.25, 0.6, hot));
+  col = mix(col, vec3(1.0, 0.68, 0.2), smoothstep(0.65, 1.0, hot) * (1.0 - y));
+  // Its upper part cools to a deep red, the very tips toward the pack's smoke colour where the flame is thin.
+  col = mix(col, vec3(0.62, 0.1, 0.02), smoothstep(0.4, 0.85, y) * (1.0 - smoothstep(0.35, 0.85, hot)) * (1.0 - core));
+  col = mix(col, u_smokeCol * 0.35, smoothstep(0.6, 1.0, y) * (1.0 - smoothstep(0.0, 0.3, hot)) * (1.0 - core));
+  return vec4(col, a * mix(0.85, 1.0, heat));
+}
+#endif
 void main(void) {
-#ifdef FLAME
+#if defined(FLAME) || defined(CORE)
   float t = u_time * u_speed;
-  float y = vUV.y;
-  float n = noise(vec2(vUV.x * 3.0 + vExtra.x, y * 2.6 - t * 1.6)) * 0.65 + noise(vec2(vUV.x * 6.0 - vExtra.x, y * 5.0 - t * 2.4)) * 0.35;
-  // A tongue: wide at its foot, narrowing up, swaying more the higher it is; its top torn by the noise and soft.
-  float x = (vUV.x - 0.5) * 2.0 + (n - 0.5) * 0.7 * y;
-  float w = mix(0.9, 0.08, pow(y, 0.75));
-  float body = 1.0 - smoothstep(w * 0.35, w, abs(x));
-  float top = 1.0 - smoothstep(0.3 + 0.35 * n, 1.0, y);
-  float foot = smoothstep(0.0, 0.22, y);
-  float a = body * top * foot;
-  float h = clamp(y * 1.1 + (1.0 - body) * 0.35, 0.0, 1.0);
-  vec3 col = mix(vec3(1.0, 0.66, 0.3), vec3(1.0, 0.36, 0.06), smoothstep(0.05, 0.45, h));
-  col = mix(col, vec3(0.45, 0.06, 0.02), smoothstep(0.45, 1.0, h));
-  gl_FragColor = vec4(col * 0.9 * u_gain, a * vColor.a * vNear);
+#ifdef CORE
+  vec4 f = tongue(vUV, vColor.r, 1.0, t, 1.0, 1.0);
+#else
+  vec4 f = tongue(vUV, vColor.r, vColor.a, t, 0.92, 0.0);
+#endif
+  gl_FragColor = vec4(f.rgb * u_gain, f.a * vExtra.z * vNear);
 #endif
 #ifdef SMOKE
   vec2 p = vUV * 2.0 - 1.0;

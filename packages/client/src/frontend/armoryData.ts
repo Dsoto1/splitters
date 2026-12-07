@@ -156,13 +156,26 @@ function maxClimb(): number {
   return climbMax;
 }
 
+/**
+ * How its shots fly, in a player's words (docs/GUNPLAY_SPEC.md 3.1-3.3; the experience review 2026-12-07: the weapon's
+ * internal kind "Hitscan" leaked into the tags while the text said "real bullet travel"): Bullet (a ballistic round:
+ * travel time and drop), Pellets (a shotgun's spread, landing at once), Beam, Instant (a ray that lands at once),
+ * Projectile (rockets, grenades, plasma, bolts: you see it fly).
+ */
+export function flightTag(def: WeaponDefinition): string {
+  if (def.kind !== 'hitscan') return 'Projectile';
+  if (def.view.beam) return 'Beam';
+  if (gunplayOf(def).ballistic) return 'Bullet';
+  return (def.pellets ?? 1) > 1 ? 'Pellets' : 'Instant';
+}
+
 /** Tags under the name: its category, how it fires and what it takes. */
 export function armoryTags(def: WeaponDefinition): string[] {
   const tags: string[] = [WHEEL_CATEGORY_LABELS[wheelCategoryOf(def)]];
   // (A second trigger that comes first, the Battle Axe's blunderbuss: named before the swing, with its ammunition.)
   if (def.alt?.first) tags.push(def.alt.label);
   if (def.kind === 'melee') tags.push(def.category === 'melee' ? 'Melee' : 'Tool');
-  else tags.push(def.kind === 'hitscan' ? 'Hitscan' : 'Projectile');
+  else tags.push(flightTag(def));
   if ((def.kind !== 'melee' || def.alt?.first) && (def.heat || def.ammo)) tags.push(def.heat ? 'Heat' : `${def.ammo![0]!.toUpperCase()}${def.ammo!.slice(1)} ammo`);
   return tags;
 }

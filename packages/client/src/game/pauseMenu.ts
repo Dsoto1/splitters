@@ -6,10 +6,15 @@
  * Q / E (the menus' tab keys: Options → Controls) and LB / RB switch tabs; ↑ / ↓ and the d-pad move the focus, Enter /
  * A presses. The footer's key hints are buttons too (Back, Tabs, Fullscreen),
  * with the controller's glyphs when a controller was used last.
+ *
+ * Resume shows once (the experience review 2026-12-07: the back button, the big button and two "Esc Resume" hints).
+ * Where Back would resume (Match with nothing open, the Host tab), the screen's own Resume button carries the key and
+ * the Back button and its hint step aside; elsewhere Back goes back, and a controller's Menu hint resumes.
  */
 import { fullscreenSupported, isFullscreen, toggleFullscreen } from '../fullscreen.ts';
 import { PAD, glyphs } from '../inputMode.ts';
 import { isMenuKey, keyFor } from './keyBindings.ts';
+import './pauseMenu.css';
 
 export type PauseTab = 'match' | 'host' | 'settings';
 
@@ -19,6 +24,9 @@ export class PauseMenu {
   tab: PauseTab = 'match';
   private prevPad: boolean[] = [];
   private readonly backLabels: HTMLElement[] = [];
+  /** The footer's Back and Resume hints (Back steps aside where it would resume; Resume is the controller's Menu). */
+  private backHint: HTMLElement | null = null;
+  private resumeHint: HTMLElement | null = null;
   private fullscreenLabel: HTMLElement | null = null;
 
   constructor(
@@ -72,7 +80,20 @@ export class PauseMenu {
     };
     bar.replaceChildren();
     this.backLabels.push(hint('pause-hint-back', glyphs('Esc', 'B', 'b'), 'Back', 'Back one level (Esc, controller B)', () => this.back()));
-    hint('pause-hint-resume', glyphs('Esc', 'Menu', 'menu'), 'Resume', 'Back into the match (Esc, controller Menu)', () => this.hooks.resume());
+    // (Menu resumes from anywhere on a controller; on a keyboard Esc goes back one level, so this hint is the pad's only.)
+    hint('pause-hint-resume', glyphs('Esc', 'Menu', 'menu').slice(1), 'Resume', 'Back into the match (controller Menu)', () => this.hooks.resume());
+    this.backHint = document.getElementById('pause-hint-back');
+    this.resumeHint = document.getElementById('pause-hint-resume');
+    this.resumeHint?.classList.add('pad-only');
+    // The Match tab's Resume carries the key that resumes from there.
+    const resume = document.getElementById('resume');
+    if (resume && !resume.querySelector('.key-cap')) {
+      const cap = document.createElement('span');
+      cap.className = 'key-cap';
+      cap.setAttribute('aria-hidden', 'true');
+      cap.append(...glyphs('Esc', 'B', 'b'));
+      resume.prepend(cap);
+    }
     const [prev, next] = [keyFor('menuPrev'), keyFor('menuNext')];
     hint('pause-hint-tabs', [...glyphs(prev, 'LB'), ...glyphs(next, 'RB')], 'Tabs', `Next tab (${prev} / ${next}, controller LB / RB)`, () => this.cycle(1));
     if (fullscreenSupported()) this.fullscreenLabel = hint('pause-hint-fullscreen', glyphs('F11'), 'Fullscreen', 'Fullscreen on or off (F11)', () => void toggleFullscreen());
@@ -85,6 +106,12 @@ export class PauseMenu {
     for (const l of this.backLabels) l.textContent = label;
     const back = document.getElementById('pause-back');
     if (back) back.title = overlay ? 'Close the window (Esc)' : this.tab === 'host' ? 'Back to the game (Esc)' : this.tab !== 'match' ? 'Back to Match (Esc)' : `${label} (Esc)`;
+    // Where Back would resume, Resume is on the screen already (the Match tab's big button, the Host tab's foot): once.
+    const resumes = this.backResumes;
+    if (back) back.hidden = resumes;
+    if (this.backHint) this.backHint.hidden = resumes;
+    if (this.resumeHint) this.resumeHint.hidden = resumes;
+    document.getElementById('resume')?.classList.toggle('keyed', resumes);
     if (this.fullscreenLabel) this.fullscreenLabel.textContent = isFullscreen() ? 'Exit fullscreen' : 'Fullscreen';
   }
 
@@ -125,6 +152,11 @@ export class PauseMenu {
   /** A window is open over the menu (the Bots window, a map picker, a confirm): Esc closes it first. */
   get dialogOpen(): boolean {
     return !!this.hooks.overlay();
+  }
+
+  /** Back (Esc, B) resumes from here: the Match tab with nothing open and no `top` hook, or the Host tab. */
+  get backResumes(): boolean {
+    return !this.hooks.overlay() && (this.tab === 'host' || (this.tab === 'match' && !this.hooks.top));
   }
 
   /** On the Match tab with no dialog open: one more Esc would leave the menu. */

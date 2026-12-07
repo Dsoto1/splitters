@@ -267,7 +267,7 @@ Owner, 2026-11-29 ("play a long match at St. Jasper's and it go through entire d
   one cascade (57 draws), against 5.8 ms (212 draws) for all three at once as the 5 s steps did. The flicker check's
   `dusk` moment (flashing5) glides four hours of sunset in 1.5 s.
 
-## Moving clouds and cloud shadows (Look pass 1; map format v62)
+## Moving clouds and cloud shadows (Look pass 1; map format v64)
 
 A cloud layer drifts with the wind over the photo skies, and the same noise darkens the ground, walls and props as
 soft shadows sliding by (`shared/map/clouds.ts`: the noise, drift, cover and shade, tested headless in
@@ -428,12 +428,20 @@ and a new scorch laid under the disc.
   look of map.splats, lying its life, then fading).
 - **Flames stand where the patch is.** Flame sites are picked in the patch's shape (`shapeSites`: a texel by its
   thickness, more in the thick middle, none on bare ground) and put on the decal's own triangles by their texture
-  coordinates (`surfacePoint`: the road's top over the ground under it, a slope's height). Each flame is an upright card
-  turned to the camera, a tongue drawn in its shader (wide foot, narrowing, swaying more the higher it is, its top torn by
-  scrolling noise and soft), additive, hot yellow at the foot through orange to a deep red tip; flames live 0.45-0.85 s
-  each on a lit site, of varied heights (by the patch's size and the site's thickness). A **dark smoke column** rises off
-  the flames' tops, puffs growing and thinning as they drift with the wind (warm low down over the fire, its own dark
-  grey above); **embers** rise and wobble.
+  coordinates (`surfacePoint`: the road's top over the ground under it, a slope's height). **The flames are licking
+  tongues in Fire VFX's noise** (owner, 2026-12-06: the first tongue cards "look like a simple candle flame"; 2026-12-07:
+  the pack's own round noise cards read as "round soft blobs or bubbles, not flames"). Each of up to 30 slots a fire puts
+  out stands a tongue on a lit site (thick sites more often): an upright card on its foot, turned to the camera (leaning
+  back a little when looked down on, never edge-on from above), wide at the foot and narrowing to a point, swaying more
+  the higher it is. Fire VFX `fire_05`'s flame noise (its texture and texture scale, `map.fire.look`) climbs up through
+  it in two scales, eating its edge into licks and splitting its tip, so its shape changes all the time without popping;
+  its colour runs with how deep inside the flame a point is: a yellow core low down, a saturated orange body, deep red
+  higher up and the pack's smoke colour at the thin tips. A tongue grows, licks and dies down over its 0.6-1 s life and
+  lifts off its foot at the end; then another. Four low, wide, hotter tongues (**cores**) sit over the thickest spots and
+  make the bed of the fire. Slots start out of step and a slot past a fire's distance share finishes its flame and rests,
+  so a fire thins out with distance and never pops. A **dark smoke column** rises off the flames'
+  tops, puffs growing and thinning as they drift with the wind (warm low down over the fire, its own dark grey above);
+  **embers** rise and wobble.
 - **It catches** from where the flame or blast reached it (`ignitionPoint`: the latest blast or shot's end near it, else
   a burning neighbour, brought inside the patch; else its middle) and runs across in `spread` (0.42) s: each site lights
   after a delay by its distance (`ignitionDelays`), the glow's front the same. **It dies down unevenly** over its last
@@ -447,12 +455,60 @@ and a new scorch laid under the disc.
 - **Reduce flashing.** No full-screen brightening: cards fade out within 2.2 m of the camera (never a sheet of fire across
   the view), the flames are 0.75 as bright and move at 0.6 of their speed, the glow is capped (0.9 of 1.3) and eased in
   over the spread, the light swells under 0.53 Hz by ±4 %, half the embers. Its moment in the flicker check: `oilfire`.
-- **Cost.** All fires' cards in three draws (flames, smoke, embers: thin instances, one buffer each), one glow draw per
+- **Cost.** All fires' cards in four draws (cores, flames, smoke, embers: thin instances, one buffer each), one glow draw per
   decal piece; flames on the nearest few fires only (`cap`: Low 2, Medium 4, High 6; the rest glow), thinning from 15 m
-  to 0.35 of them at 50 m, none past 70 m, embers within 25 m. docs/perf/2026-12-05-burning-patches.md.
+  to 0.35 of them at 50 m, none past 70 m, embers within 25 m. A fire leaving the drawn few (or coming in) fades over
+  half a second, and one drawn keeps its place until another is a fifth nearer (`firesDrawn`'s hold), so the cap never
+  makes fires blink as the camera moves. docs/perf/2026-12-05-burning-patches.md, docs/perf/2026-12-06-fire-smoke.md.
 - **The look is shared data** (content/vfx.json `map.fire`): spread, dying, sites, glow, flames, smoke, embers, light,
   cap and distances. Unit tests: client/test/patchFire.test.ts (sites in the shape, flames on the decal, the spread from
   where it caught, the uneven dying, the glow following the shape and the front, the slow swell, the cap and distances).
+
+## Fire VFX and smooth smoke (owner, 2026-12-06)
+
+The owner played CTF on St. Jasper's: "smoke effects stutter and don't look smooth" and "the fire looks like a simple
+candle flame". Binbun's Fire VFX (Vol. 1, bought by the owner; content/vfx.json pack `binbun-fire-vfx`, file `fire_vfx`)
+came in for the fire, and the stutter had three causes, each fixed (measured in docs/perf/2026-12-06-fire-smoke.md):
+
+- **Smoke puffs changed shape every time one was born or died.** The burning patches' and blasts' smoke cards took their
+  noise offset from their place in the frame's list (`i * 0.37`), so whenever a puff came or went every puff after it
+  in the list was redrawn with another puff's shape: 20-32 puffs re-shaped a second in a fire's or a blast's column,
+  read as the smoke stuttering. Each puff now keeps its own seed for its life.
+- **Lasting smoke and fire traded places and started again from nothing.** The lasting effects (a wreck's smoke column,
+  a burning vehicle's fire) are handed out nearest first up to the graphics quality's cap; two about as far off, or one
+  at the edge of the view, traded the last place back and forth as the camera moved, the one stopping (its column gone in
+  a quarter second) and the other starting from the ground up. A drawn effect now keeps its place until another is a
+  fifth nearer, counts as in view for 1.5 s after it leaves it, and one coming back starts prefilled, already burning
+  and smoking (lastingFx.ts `HOLD`, `VIEW_HOLD`). The burning patches' cap holds the same way and fades instead of popping.
+- **A dark oval rose over a burning vehicle's smoke** (owner, 2026-12-07). Not a card, a sort or the sky: on the frame a
+  vehicle caught fire its smoke column had been asked for but not yet handed a place (that happens in the next
+  `LastingFx.update`), so the vehicle drew its plain look once, one black smoke puff (a half-opaque sphere, 2.6 s, rising
+  2.4 m/s and growing), whose hard rim read as a dark disc in the sky above the column. A newly asked-for effect now
+  counts as `pending` until that update, and the vehicle's fire and smoke wait it out; one that finds no place still
+  shows its plain look from the next frame.
+- **The smoke grenade's cloud grew and thinned in steps.** Its radius came from the match 30 times a second, its seconds
+  left in tenths, and were set straight onto the cloud. It is now eased every frame toward the match's radius and its
+  seconds counted down by the frame (`smoothSmoke`, arsenalVisuals.ts).
+
+Everything that moves smoke already moved by the frame's own time, at any frame rate (no sim-rate steps). The pack's
+fires play through the Godot effect player (godotVfx.ts ports Fire VFX's `flame_01`, `flame_core` and `smoke_01`
+shaders; particles take their material from their draw pass's mesh, and the pack's "at start" sub-emitters put out a
+smoke puff with each flame). The pack leans on Godot's glow for its heat, so the ports grade it: a yellow base only while
+a flame is very young, a saturated orange body, deep red tips, then the pack's smoke colour (`FIRE_FLAME_GLSL`
+`fireHeat`, the colour shown: the ports undo the effect player's tone map for it, `fireShown`, which had rolled a yellow
+body off to a pale tan), and a burning flame is denser than the pack's life² (Godot's glow filled it in). The burning
+patches don't use the pack's round cards (they rely on Godot's glow to merge into a fire; without it they read as soft
+blobs): they keep its flame noise and colours on tongue-shaped cards ("Flames stand where the patch is" above). Pictures, before and after: docs/pictures/fire-smoke-*.jpg (St. Jasper's).
+
+Which pack effect goes where (content/vfx.json): burning patches draw fire_05's flame noise on their own tongue cards
+(`map.fire.look`); fire zones, flame traps and braziers burn **fire_05** (the wide fire, its own smoke left out:
+`skip`), burning vehicles, wrecks and torches **fire_09** (the tall one). Candles, campfires and flares keep Flame FX's.
+Only those two of the pack's 32 effects are exported. fire_05 is 60 particles a fire against Flame FX's basic fire's
+32 (fire_09 is 30); the lasting places per graphics quality are unchanged, so at most that many play.
+Reduce flashing: nothing here flashes or flickers; flames rise and fade over most of a second each, as before. Binbun's Impact VFX
+(Vol. 1, also bought) was looked at and is not used: its explosions and hits are bright flash cards and textures (most
+of them need the Reduce flashing calm), more pieces than the Explosion FX full edition the blasts use now (explosion start is near its
+40 ms gate), and not clearly better than what bullets and blasts use.
 
 ## Blasts leave their mark (game/blastMarks.ts)
 
@@ -522,7 +578,7 @@ What flickered, and what the setting does to each:
 | An unlock's card on the post-match screen (`progressScreen.ts`, after the match only) | each eases in (opacity and a 6 px rise) over 0.6 s, one after another; a steady gold edge | over 1.2 s each, 0.6 s apart |
 | A scope's surround and shadow (`scopeFeel.ts`; the Sniper Rifle, Railgun, Marksman and Battle Rifle) | the black round the glass comes in at once with the zoom and fades out over 0.1 s; the shadow at the glass's edge slides up to half the glass's radius with a turn or a kick, at 0.94 darkness | it fades out over 0.22 s; the shadow moves at most 0.3 of the radius, at 0.6 darkness, through a quarter-second filter (hard turns left and right barely move it). Its moment: `scope` |
 | Power-ups on a body (`powerupGlow.ts`: Overdrive's gold, Phantom's shimmer) | Overdrive's glow swells and settles at 0.8 Hz between 0.5 and 0.8 of its colour (in twentieths, never a jump); Phantom drifts ±4 % round 12 % seen at 0.6 Hz; no colour cycling | Overdrive held at 0.65, Phantom held at 12 %. Its moment: `powerups` |
-| Cloud shadows (`cloudLayer.ts`, `cloudShadows.ts`; map format v62) | soft-edged shadows (80 % of the sun's light) sliding at 1-5 m/s: a point changes by under a fifth of the sun's light a second | edges nearly twice as wide, 65 %: under a tenth a second. Its moment: `clouds` |
+| Cloud shadows (`cloudLayer.ts`, `cloudShadows.ts`; map format v64) | soft-edged shadows (95 % of the sun's light, 35 % of the sky's) sliding at 1-5 m/s: a point changes by under a fifth of the sun's light a second | edges nearly twice as wide, 65 %: under a tenth a second. Its moment: `clouds` |
 | The sniper glint (`scopeGlint.ts`: a sniper scope aimed your way, seen from 18 m) | a small soft point at 0.85, up over 0.15 s; steady, under the bloom threshold | 0.5, up over half a second. Its moment: `glint` |
 | Eye adaptation (`eyeAdaptation.ts`: stepping out of a dark room, a dark room opening up) | the exposure eases toward the view's brightness over about a second (0.9 s to light, 1.1 s to dark, at most 2 stops a second), a room lifted up to ×1.45, so the daylight is bright for a moment after a dark room | slower (1.8 s / 2.4 s, at most 1 stop a second), lifted at most ×1.25, and never above the lift of what is in view: daylight is never shown brighter than normal, from the first frame out. Its moment: `eyeout` |
 

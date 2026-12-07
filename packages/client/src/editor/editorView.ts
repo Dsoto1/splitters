@@ -15,7 +15,7 @@ import { CreateCapsule } from '@babylonjs/core/Meshes/Builders/capsuleBuilder';
 import { CreateLineSystem } from '@babylonjs/core/Meshes/Builders/linesBuilder';
 import { Material } from '@babylonjs/core/Materials/material';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
-import type { LinesMesh } from '@babylonjs/core/Meshes/linesMesh';
+import { LinesMesh } from '@babylonjs/core/Meshes/linesMesh';
 import type { EditRect, FaceCache, MapDocument, MapEntity, MapWeather, PropEntity, RenderFace, Rotation, Side, TerrainData, TilePlacement, Vec3, WorldBox } from '@tiletrigger/shared';
 import { editRegion, groundRegion, inEditRegion, boxBounds, worldBoxBounds, buildOccupancy, buriedOpenEnds, isOpenEdge, buriedPassageLines, groundCutAt, groundCutsKey, mapGroundBores, mapWeather, withClouds, DESTRUCTIBLE_SPECS, MAX_TEAMS, placedMountDef, mountTint, PLAYER, buildMapDecor, buildMapGeometry, dynamicBlockIds, getProp, mapLiquids, terrainHeightAt, yawXZ, mapFactions, mapTeams, placementCells, viewDirection, terrainUnderFloors, withPathsLaid, cutsUnderPaths, relaidPaths, hungPropLift, rebeddedY, updateVisibleFaces, handFaces, propFlushLifts } from '@tiletrigger/shared';
 import { PROP_CONTACTS } from '@tiletrigger/shared/propContacts';
@@ -39,6 +39,7 @@ import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { CreateCylinder } from '@babylonjs/core/Meshes/Builders/cylinderBuilder';
 import { CreateGround } from '@babylonjs/core/Meshes/Builders/groundBuilder';
 import { Texture } from '@babylonjs/core/Materials/Textures/texture';
+import { LevelMarks } from './levelView.ts';
 import { BuildAreaVisuals } from './buildAreaVisuals.ts';
 import { LevelGuides } from './levelGuides.ts';
 import { GroundGlass } from './groundGlass.ts';
@@ -115,6 +116,8 @@ export class EditorView {
   readonly guides: LevelGuides;
   /** The level grid, the playable boundary and the build limit (buildAreaVisuals.ts). */
   readonly area: BuildAreaVisuals;
+  /** The level view's marks: the preview's outline and drop line, the level's name by the pointer, PgUp's glide. */
+  readonly levelMarks: LevelMarks;
   private hover?: Mesh;
   private ghost?: Mesh;
   private ghostKey = '';
@@ -204,7 +207,11 @@ export class EditorView {
     this.scene.onBeforeRenderObservable.add(() => this.foliage.update(this.camera.position));
     this.area = new BuildAreaVisuals(this.scene);
     this.guides = new LevelGuides(this.scene);
-    this.scene.onBeforeRenderObservable.add(() => this.area.update(this.camera.position, viewDirection(this.yaw, this.pitch)));
+    this.levelMarks = new LevelMarks(this.scene);
+    this.scene.onBeforeRenderObservable.add(() => {
+      this.levelMarks.step(this.camera);
+      this.area.update(this.camera.position, viewDirection(this.yaw, this.pitch));
+    });
     this.scenario = new ScenarioVisuals(this.scene, { editor: true });
     // A figure's character arrives after the map is drawn: show it (MapMaker draws only when something changes).
     this.scenario.onFigureReady = () => this.gate.wake();
@@ -452,9 +459,13 @@ export class EditorView {
     // (Editing a structure in place: everything but that copy drawn half see-through, as the levels not edited are.)
     const see = this.seeThrough;
     const onLevel = (b: WorldBox) => levelOf(b) === level && !see?.(b);
+    // The level view (docs/STRUCTURE_DESIGNER.md section 17): the levels above the one being edited are cut away (a
+    // building's upper storeys too), drawn only as faint outlines; Show all levels draws them ghosted, as before.
+    const cut = (b: WorldBox) => !showAll && levelOf(b) > level;
+    this.outlineAbove(showAll ? [] : all, cut, level);
     // The level meshes, only when the boxes (or how they're styled) changed.
     // (Each tile's painted surfaces as text once a tile: tiles are never changed in place.)
-    let theme = `${doc.classicStructure.theme}|${level}|${this.seeThroughKey}`;
+    let theme = `${doc.classicStructure.theme}|${level}|${showAll}|${this.seeThroughKey}`;
     for (const t of doc.classicStructure.tiles) {
       if (!t.surfaces) {
         theme += ',';
@@ -471,7 +482,7 @@ export class EditorView {
     // pass took a third of a second per edit), and where no drawn box changed (a prop moved) the meshes stay.
     this.faceCache = updateVisibleFaces(this.faceCache, drawn, true);
     handFaces(this.faceCache);
-    if (restyled || this.faceCache.changed) this.buildLevelMeshes(visible, drawn, this.faceCache, onLevel, restyled);
+    if (restyled || this.faceCache.changed) this.buildLevelMeshes(visible, drawn, this.faceCache, onLevel, cut, restyled);
     // The ground as played (what loadMap plays, settle.ts withGroundAsPlayed): the paths laid in (paths.ts) and the
     // terrain kept under every floor (terrainUnderFloors), worked out after every edit from the document's own ground,
     // which only sculpting changes: a path or a floor that moves takes its dip with it, and the ground comes back.
@@ -576,39 +587,56 @@ export class EditorView {
   private readonly surfaceKeys = new WeakMap<TilePlacement, string>();
   private faceCache: FaceCache | null = null;
 
-  private buildLevelMeshes(visible: MapDocument, drawn: readonly WorldBox[], cache: FaceCache, onLevel: (b: WorldBox) => boolean, restyled: boolean): void {
+  /** Faces of boxes on levels above the one being edited, cut away (drawn by neither styler): by their corners. */
+  private cutFaces = new WeakSet<object>();
+
+  private buildLevelMeshes(visible: MapDocument, drawn: readonly WorldBox[], cache: FaceCache, onLevel: (b: WorldBox) => boolean, cut: (b: WorldBox) => boolean, restyled: boolean): void {
     // After an edit (styled the same, only the boxes near it clipped again): only the meshes holding a face it took
     // away or added are built again (MapStyler.patchBoxes; MapMaker phase 1 step 2). A face taken away is in the set
     // whose styler drew it.
-    if (!restyled && !cache.full && cache.removed && cache.added && this.patchLevelMeshes(visible, drawn, cache.removed, cache.added, onLevel)) return;
+    if (!restyled && !cache.full && cache.removed && cache.added && this.patchLevelMeshes(visible, drawn, cache.removed, cache.added, onLevel, cut)) return;
     const faces = cache.faces;
-    // (Which level each box is on, once a box: a box has several faces.)
+    // (Which level each box is on, once a box: a box has several faces. 1: this level, 0: ghosted, 2: cut away.)
     const on = new Int8Array(drawn.length).fill(-1);
-    const mine = (f: RenderFace) => {
+    const where = (f: RenderFace) => {
       let v = on[f.box]!;
-      if (v < 0) on[f.box] = v = onLevel(drawn[f.box]!) ? 1 : 0;
-      return v === 1;
+      if (v < 0) {
+        const b = drawn[f.box]!;
+        on[f.box] = v = onLevel(b) ? 1 : cut(b) ? 2 : 0;
+      }
+      return v;
     };
     const lit: RenderFace[] = [];
     const dim: RenderFace[] = [];
-    for (const f of faces) (mine(f) ? lit : dim).push(f);
+    this.cutFaces = new WeakSet();
+    for (const f of faces) {
+      const v = where(f);
+      if (v === 1) lit.push(f);
+      else if (v === 0) dim.push(f);
+      else this.cutFaces.add(f.corners);
+    }
     this.mapMeshes = this.styler.buildBoxes(visible, drawn, 'edmap', lit, this.builtStyle);
     this.dimMeshes = this.dimStyler.buildBoxes(visible, drawn, 'edmapdim', dim, this.builtStyle);
     for (const m of this.dimMeshes) m.visibility = 0.4;
     this.applyTileLayer();
   }
 
-  private patchLevelMeshes(visible: MapDocument, drawn: readonly WorldBox[], removed: readonly RenderFace[], added: readonly RenderFace[], onLevel: (b: WorldBox) => boolean): boolean {
+  private patchLevelMeshes(visible: MapDocument, drawn: readonly WorldBox[], removed: readonly RenderFace[], added: readonly RenderFace[], onLevel: (b: WorldBox) => boolean, cut: (b: WorldBox) => boolean): boolean {
     const litGone: RenderFace[] = [];
     const dimGone: RenderFace[] = [];
     for (const f of removed) {
       if (this.styler.drew(f.corners)) litGone.push(f);
       else if (this.dimStyler.drew(f.corners)) dimGone.push(f);
-      else return false;
+      else if (!this.cutFaces.has(f.corners)) return false;
     }
     const litNew: RenderFace[] = [];
     const dimNew: RenderFace[] = [];
-    for (const f of added) (onLevel(drawn[f.box]!) ? litNew : dimNew).push(f);
+    for (const f of added) {
+      const b = drawn[f.box]!;
+      if (onLevel(b)) litNew.push(f);
+      else if (cut(b)) this.cutFaces.add(f.corners);
+      else dimNew.push(f);
+    }
     const lit = this.styler.patchBoxes(visible, drawn, 'edmap', litGone, litNew, this.builtStyle);
     if (!lit) return false;
     this.mapMeshes = lit;
@@ -618,6 +646,51 @@ export class EditorView {
     for (const m of this.dimMeshes) m.visibility = 0.4;
     this.applyTileLayer();
     return true;
+  }
+
+  /** The faint outlines of what stands above the level being edited, and what they were drawn for. */
+  private above: LinesMesh | null = null;
+  private aboveKey = '';
+
+  /**
+   * The levels above the one being edited, cut away: each of their boxes as a faint outline (its twelve edges), one
+   * line system, made again only when what stands above changed (a sum over the boxes, cheap next to drawing them).
+   */
+  private outlineAbove(all: readonly WorldBox[], cut: (b: WorldBox) => boolean, level: number): void {
+    const boxes: { readonly min: readonly number[]; readonly max: readonly number[] }[] = [];
+    let h = 0;
+    for (const b of all) {
+      if (b.kind === 'barrier' || !cut(b)) continue;
+      const w = worldBoxBounds(b);
+      boxes.push(w);
+      h = (h * 31 + w.min[0] * 3 + w.min[1] * 5 + w.min[2] * 7 + w.max[0] * 11 + w.max[1] * 13 + w.max[2] * 17) % 1e9;
+    }
+    const key = `${level}|${boxes.length}|${h}`;
+    if (key === this.aboveKey) return;
+    this.aboveKey = key;
+    this.above?.dispose();
+    this.above = null;
+    if (!boxes.length) return;
+    const positions = new Float32Array(boxes.length * 24);
+    const indices = new Uint32Array(boxes.length * 24);
+    const EDGES = [0, 1, 1, 3, 3, 2, 2, 0, 4, 5, 5, 7, 7, 6, 6, 4, 0, 4, 1, 5, 2, 6, 3, 7];
+    boxes.forEach((b, i) => {
+      for (let c = 0; c < 8; c++) {
+        positions[i * 24 + c * 3] = c & 1 ? b.max[0]! : b.min[0]!;
+        positions[i * 24 + c * 3 + 1] = c & 4 ? b.max[1]! : b.min[1]!;
+        positions[i * 24 + c * 3 + 2] = c & 2 ? b.max[2]! : b.min[2]!;
+      }
+      for (let e = 0; e < 24; e++) indices[i * 24 + e] = i * 8 + EDGES[e]!;
+    });
+    const vd = new VertexData();
+    vd.positions = positions;
+    vd.indices = indices;
+    const m = new LinesMesh('edAbove', this.scene);
+    vd.applyToMesh(m);
+    m.color = ABOVE_COLOUR;
+    m.alpha = ABOVE_ALPHA;
+    m.isPickable = false;
+    this.above = m;
   }
 
   /** The ground as drawn (paths laid in, kept under floors), or null on a map with no terrain. */
@@ -723,7 +796,7 @@ export class EditorView {
     this.photoOn = on;
     this.breakMarks.setHidden(on || this.hiddenLayers.has('tile'));
     if (!on) return;
-    const aids: (TransformNode | undefined)[] = [this.trace?.mesh, this.area.root, this.guides.root, this.overlaps, this.brushRing, this.gizmo, this.gizmoHandle, this.ring, this.hover, this.ghost, this.faceHighlight, this.propGhost?.node, this.pieceGhost?.root, ...this.pieceMarks, ...this.outlines, ...this.pickBoxes, ...this.icons.meshes, this.scene.getMeshByName('measureLines') ?? undefined, ...this.scene.meshes.filter((m) => m.name.startsWith('edMapTest'))];
+    const aids: (TransformNode | undefined)[] = [this.trace?.mesh, this.area.root, this.levelMarks.root, this.above ?? undefined, this.guides.root, this.overlaps, this.brushRing, this.gizmo, this.gizmoHandle, this.ring, this.hover, this.ghost, this.faceHighlight, this.propGhost?.node, this.pieceGhost?.root, ...this.pieceMarks, ...this.outlines, ...this.pickBoxes, ...this.icons.meshes, this.scene.getMeshByName('measureLines') ?? undefined, ...this.scene.meshes.filter((m) => m.name.startsWith('edMapTest'))];
     for (const m of this.markers.values()) aids.push(m.ring, m.key === 'spawn' ? m.node : undefined);
     for (const n of aids) {
       if (!n || !n.isEnabled(false)) continue;
@@ -1316,6 +1389,16 @@ export class EditorView {
     this.buildGhost.material = ok ? this.mat.ghostOk : this.mat.ghostBad;
   }
 
+  /**
+   * The pointer over the view (hover.ts): `p` where it meets the level being edited (null: off the view or not on it),
+   * at client (x, y). The grid and the level's tint fade out from there; the level's name goes by the pointer.
+   */
+  levelPointer(p: Vec3 | null, x: number, y: number, _level: number): void {
+    this.area.setPointer(p ? { x: p.x, z: p.z } : null);
+    const name = typeof document === 'undefined' ? '' : (document.getElementById('ed-level')?.textContent ?? '');
+    this.levelMarks.showTag(p || (x || y) ? { x, y } : null, name);
+  }
+
   /** The 4 m bay grid over the level's (the Build tool in hand). */
   setBayGrid(on: boolean): void {
     this.area.setBayGrid(on);
@@ -1718,6 +1801,10 @@ function sameHeights(a: TerrainData, b: TerrainData): boolean {
   for (let i = 0; i < a.heights.length; i++) if (a.heights[i] !== b.heights[i]) return false;
   return true;
 }
+
+/** The levels above the one being edited: their faint outlines (a pale blue). */
+const ABOVE_COLOUR = new Color3(0.72, 0.8, 0.95);
+const ABOVE_ALPHA = 0.16;
 
 /** Placement previews refused where they are (ghostWhy.ts): seeThrough tints them red. */
 /** The lowest the camera goes (m): under the lowest build level (-16 levels of 4 m). */

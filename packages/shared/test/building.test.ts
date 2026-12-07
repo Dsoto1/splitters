@@ -121,7 +121,8 @@ describe('derive', () => {
   it('a corner-anchored opening spans two bay edges, centred on the corner (an 8 m side’s centred door)', () => {
     const d = deriveBuilding({ roof: 'none', storeys: [{ z: 0, bays: ['0,0', '1,0', '0,1', '1,1'], edges: { '0,0:S': { style: 'wide', anchor: 'corner' } } }] });
     const south = d.parts.find((p) => p.kind === 'block' && p.doorways?.length);
-    expect(south).toMatchObject({ position: [0, 0, -3.75], size: [8, 4, 0.5], doorways: [{ style: 'wide', at: 0, half: 4 }] });
+    // (v63: the corners' posts stand 0.6 m in at each end; the wall stops at them.)
+    expect(south).toMatchObject({ position: [0, 0, -3.75], size: [6.8, 4, 0.5], doorways: [{ style: 'wide', at: 0, half: 4 }] });
     expect(d.ports).toEqual([{ side: 'S', cell: [0, 0], level: 0, kind: 'opening' }]);
   });
   it('the floor above a stair opens over it (the stairwell), and the flight climbs a storey in 0.25 m treads', () => {
@@ -229,8 +230,8 @@ describe('the Build tool', () => {
     // An outer wall erased is left open.
     doc = run(doc, eraseCommand(doc, { kind: 'edge', edge: { bay: [2, 0], side: 'E' } }, 0));
     expect(edges()?.['2,0:E']).toBe('open');
-    // Openings off a building, and at a corner where the wall ends, are refused.
-    expect(openingCommand(doc, { bay: [8, 8], side: 'N' }, 0, 'door')).toHaveProperty('error');
+    // At a corner where the wall ends it is refused. (Off a building it stands on its own since free building, v62:
+    // freeBuilding.test.ts.)
     expect(openingCommand(doc, { bay: [2, 0], side: 'S' }, 0, 'door', true)).toEqual({ error: expect.stringMatching(/wall must go on/) });
   });
   it('an opening on an edge inside a room where no wall stands brings its wall: one undo step', () => {
@@ -275,16 +276,16 @@ describe('the Build tool', () => {
     doc = run(doc, openingCommand(doc, { bay: [0, 0], side: 'S' }, 0, 'door'));
     const map = played(doc);
     const door = map.entities.find((e) => e.kind === 'door')!;
-    // The door is on the map's south side of bay (0, 0), inside the wall at z −3.75: at x −2 but for the 0.16 m its frame
-    // is moved off the wall across the corner (a wall along the building's z stops at the one along x: fitAlong).
-    expect(door.position.map((v) => Math.round(v * 100) / 100)).toEqual([-1.84, 0, -3.75]);
+    // The door is on the map's south side of bay (0, 0), inside the wall at z −3.75: at x −2 but for the 0.26 m its frame
+    // is moved off the corner's post (v63: it stands 0.1 m out from the wall across the corner; fitAlong).
+    expect(door.position.map((v) => Math.round(v * 100) / 100)).toEqual([-1.74, 0, -3.75]);
   });
 });
 
 describe('touching structures are one building (wip/mapmaker-join)', () => {
   /** Wall blocks standing on the line x (m) of the map as played, the bays' z from z0 to z1 (an edge drawn twice shows as two). */
   const wallsOnX = (doc: MapDocument, x: number, z0: number, z1: number) =>
-    played(doc).entities.filter((e) => e.kind === 'block' && e.size[1] > 1 && e.size[0] < 1 && Math.abs(e.position[0] - x) <= 0.5 && e.position[2] > z0 && e.position[2] < z1);
+    played(doc).entities.filter((e) => e.kind === 'block' && e.size[1] > 1 && e.size[0] < 1 && e.size[2] > 1 && Math.abs(e.position[0] - x) <= 0.5 && e.position[2] > z0 && e.position[2] < z1);
   const doorwaysOf = (doc: MapDocument) => played(doc).entities.flatMap((e) => (e.kind === 'block' ? (e.doorways ?? []) : []));
   it('a room touching two buildings merges them all into one, with one wall on each shared edge, as one undo step', () => {
     let doc = run(blank(), roomCommand(blank(), { x0: 0, y0: 0, x1: 1, y1: 0 }, 0));
@@ -577,10 +578,11 @@ describe('an opening on a wall cut back at a corner', () => {
     const ends = [wall.position[2] - wall.size[2] / 2, wall.position[2] + wall.size[2] / 2];
     expect(ends[0]).toBeGreaterThan(0.5);
     expect(ends[1]).toBeCloseTo(4, 2);
-    expect(wall.position[2] + wall.doorways![0]!.at).toBeCloseTo(2.25, 2);
+    // (v63: the T's post stands 0.1 m out from the outline wall's face: the arch is in the middle of 0.6..4.)
+    expect(wall.position[2] + wall.doorways![0]!.at).toBeCloseTo(2.3, 2);
     const stub = map.entities.find((e) => e.kind === 'block' && e !== wall && Math.abs(e.position[0] - wall.position[0]) < 1e-6 && e.position[2] < wall.position[2] && e.position[2] > 0.5);
     if (stub?.kind !== 'block') throw new Error('no plain block before the arch');
-    expect(stub.position[2] - stub.size[2] / 2).toBeCloseTo(0.5, 3);
+    expect(stub.position[2] - stub.size[2] / 2).toBeCloseTo(0.6, 3);
     expect(stub.position[2] + stub.size[2] / 2).toBeCloseTo(ends[0]!, 3);
     // Its trim keeps off the outline wall (no stone of the ring stands out over that wall's face); at the other end it
     // meets the wall on along its line, inside it.
