@@ -473,19 +473,22 @@ export const FX_MAP = {
       "scale": 1.2
     },
     "fire.zone": {
-      "pack": "flame_fx",
-      "effect": "vfx_basic_fire_02",
-      "scale": 1.1
+      "pack": "fire_vfx",
+      "effect": "fire_05",
+      "scale": 1.1,
+      "skip": [
+        "Smoke"
+      ]
     },
     "fire.vehicle": {
-      "pack": "flame_fx",
-      "effect": "vfx_basic_fire_01",
-      "scale": 1.1
+      "pack": "fire_vfx",
+      "effect": "fire_09",
+      "scale": 0.7
     },
     "fire.wreck": {
-      "pack": "flame_fx",
-      "effect": "vfx_basic_fire_01",
-      "scale": 0.5
+      "pack": "fire_vfx",
+      "effect": "fire_09",
+      "scale": 0.35
     },
     "fire.flare": {
       "pack": "flame_fx",
@@ -499,9 +502,12 @@ export const FX_MAP = {
       "tint": "#ff6a48"
     },
     "fire.trap": {
-      "pack": "flame_fx",
-      "effect": "vfx_basic_fire_02",
-      "scale": 0.8
+      "pack": "fire_vfx",
+      "effect": "fire_05",
+      "scale": 0.8,
+      "skip": [
+        "Smoke"
+      ]
     },
     "cloud.toxic": {
       "pack": "poison_fx",
@@ -514,15 +520,18 @@ export const FX_MAP = {
       "scale": 0.35
     },
     "flame.brazier": {
-      "pack": "flame_fx",
-      "effect": "vfx_basic_fire_02",
+      "pack": "fire_vfx",
+      "effect": "fire_05",
       "scale": 1,
-      "decor": true
+      "decor": true,
+      "skip": [
+        "Smoke"
+      ]
     },
     "flame.torch": {
-      "pack": "flame_fx",
-      "effect": "vfx_basic_candle_02",
-      "scale": 2,
+      "pack": "fire_vfx",
+      "effect": "fire_09",
+      "scale": 0.4,
       "decor": true
     },
     "flame.candle": {
@@ -688,18 +697,31 @@ export const FX_MAP = {
       "vary": 0.12,
       "char": 3
     },
+    "look": {
+      "pack": "fire_vfx",
+      "effect": "fire_05",
+      "flame": "Flame",
+      "core": "Flame_Core"
+    },
     "flames": {
       "max": 30,
-      "height": [
-        0.7,
-        1.5
+      "size": [
+        0.45,
+        0.75
+      ],
+      "stretch": 2,
+      "rise": [
+        0.1,
+        0.3
       ],
       "tall": 1.6,
-      "width": 0.48,
       "life": [
-        0.45,
-        0.85
+        0.6,
+        1
       ],
+      "cores": 4,
+      "core": 0.95,
+      "fade": 0.5,
       "calm": {
         "bright": 0.75,
         "speed": 0.6

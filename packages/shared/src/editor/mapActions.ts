@@ -28,8 +28,8 @@ import { serializeMap } from '../map/validate.ts';
 import { getEnvSpecies } from '../content/environment.ts';
 import { getKitFamily } from '../content/kitProps.ts';
 import { getProp } from '../content/props.ts';
-import { ceilingCommand, eraseCommand, openingCommand, roomCommand, setRoofCommand, stairCommand, wallCommand, type BayRect, type EraseTarget, type MapEdge } from './buildTool.ts';
-import type { BuildingData, BuildingEdgeStyle, BuildingStair } from '../map/schema.ts';
+import { ceilingCommand, eraseCommand, openingCommand, postCommand, roomCommand, setPostsCommand, setRoofCommand, stairCommand, wallCommand, type BayRect, type EraseTarget, type MapEdge } from './buildTool.ts';
+import type { BuildingData, BuildingEdgeStyle, BuildingStair, PostLook } from '../map/schema.ts';
 import { applyCommand, isEmptyCommand, type EditCommand } from './commands.ts';
 import { withGroupsTidied } from './groups.ts';
 import { withStructuresReseated } from './structures.ts';
@@ -351,6 +351,16 @@ export class MapActions {
     this.run('Erase', eraseCommand(this.doc, target, level, this.placeLib));
   }
 
+  /** (v63) A post on a map grid corner (the map bay it is the south-west corner of), or `none` to take one out. */
+  post(X: number, Y: number, look: PostLook | 'none', level = this.level, bay?: [number, number]): void {
+    this.run(look === 'none' ? 'No post' : 'Post', postCommand(this.doc, X, Y, level, look, this.placeLib, bay ? { bay } : {}));
+  }
+
+  /** (v63) A building's posts where walls meet: a look, `none`, or `style` (from its style). */
+  posts(id: string, look: PostLook | 'none' | 'style'): void {
+    this.run('Building posts', setPostsCommand(this.doc, id, look === 'style' ? undefined : look, this.placeLib));
+  }
+
   roof(id: string, roof: BuildingData['roof']): void {
     this.run('Building roof', setRoofCommand(this.doc, id, roof, this.placeLib));
   }
@@ -530,6 +540,14 @@ export class MapActions {
       case 'erase':
         this.erase(need(s.target, 'target') as EraseTarget, Number(s.level ?? this.level));
         return 'erased';
+      case 'post': {
+        const [X, Y] = need(s.at, 'at') as [number, number];
+        this.post(X, Y, (s.look as PostLook | 'none' | undefined) ?? 'square', Number(s.level ?? this.level), s.bay as [number, number] | undefined);
+        return `post ${String(s.look ?? 'square')}`;
+      }
+      case 'posts':
+        this.posts(target(), need(s.look, 'look') as PostLook | 'none' | 'style');
+        return `posts ${String(s.look)}`;
       case 'roof':
         this.roof(target(), need(s.roof, 'roof') as BuildingData['roof']);
         return `roof ${String(s.roof)}`;

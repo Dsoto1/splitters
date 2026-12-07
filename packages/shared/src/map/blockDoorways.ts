@@ -80,7 +80,10 @@ function doorwayPieces(e: Block): { solids: RunPiece[]; trim: RunPiece[] } {
       const hi = Math.min(H, sill + y1);
       if (b - a > 1e-6 && hi - lo > 1e-6) solids.push({ u0: a, u1: b, y0: lo, y1: hi, v0: 0, v1: T });
     }
-    for (const p of edgeTrimBoxes(d.style, half, height, true, 'all', { wall: T, bare: true, frames: 'both' })) {
+    for (const q of edgeTrimBoxes(d.style, half, height, true, 'all', { wall: T, bare: true, frames: 'both' })) {
+      // (v63) A whole-side style's long trim (a cap, a top rail) runs to the joints' ends: capped wall tops.
+      const whole = d.ends && !q.tilt && q.u0 <= -half + 1e-3 && q.u1 >= half - 1e-3;
+      const p = whole ? { ...q, u0: d.ends![0] - d.at, u1: d.ends![1] - d.at } : q;
       const mid = (p.u0 + p.u1) / 2 + d.at;
       const up = sill + (p.y0 + p.y1) / 2;
       if (mid < from || mid > to || up < 0 || up > H) continue;

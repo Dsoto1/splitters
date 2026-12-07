@@ -424,7 +424,10 @@ the map's file, test and mode controls hide (only Build and Props stay).
 - Update to rev N replaces the definition; anchors don't move (a copy of a structure that grew west or south since is
   updated where it stands, so it can shift by the growth; Save on the same map moves them).
 - Double-click on a copy is still the bay inspector (part A).
-- The scratch map's spawn shows a validation warning in the designer's panel (harmless).
+- ~~The scratch map's spawn shows a validation warning in the designer's panel (harmless).~~ Fixed in fix batch 2026-12-07
+  (the experience review): in the designer the map's Validation panel and problems pill hide (the designer's own issues
+  are in its panel), the Outliner lists the structure's things without the scratch spawn (`designerOutline`), and the
+  map's Logic panel closes as the designer opens and stays shut there.
 - A basement level is named "Basement" (one basement level), not "Basement 1".
 - Back to map draws the whole map again in place of the scratch one (the view keeps no meshes of the map while
   designing): on St. Jasper's that is a map's full redraw, 0.8 s of work on the perf box. The gate (section 9, "Save … redrawn") is timed on
@@ -489,7 +492,7 @@ building (wall, floor, ceiling, roof, stair, opening, room); a part on open grou
 touching a building joins it with the one-wall rule; a Room is a shortcut for floor + walls + ceiling, each then
 changed on its own". Neither this spec nor the mock draws it (they predate the scope), so it is built on the Build
 tool's rules as they are: no second way of storing a building, one undo step a part, in MapMaker and the designer alike.
-"Part B also" (5) to (7), automatic posts, mitred wall caps and the Post part, are not in this part (QUEUE: next, B2b);
+"Part B also" (5) to (7), automatic posts, mitred wall caps and the Post part, are not in this part (built in B2b, section 18);
 B3 is the level view and Plan view.
 
 **Map format v62** (shared `map/schema.ts`, `migrate.ts` identity step 61 → 62): a building storey's optional bay lists
@@ -554,3 +557,122 @@ with 10 copies 269 ms (600; B1's run on this box 225 ms, on CI 423 ms), Back to 
 
 **Not in B2** (B2b, its own branch): posts, wall caps and the Post part ("Part B also" 5-7). B3, the level view and Plan
 view, as planned.
+
+## 17. As built: part B3 (the level view cleaned up, and Plan view, `wip/structure-designer-b3`)
+
+QUEUE plan item 1.5, "Part B scope" (3) and (4), the owner's words (2026-12-05, recommendations signed off, no mock):
+"the level view cleaned up: one grid, on the active level only, fading a few bays from the pointer; levels above cut
+away (faint outlines), below dimmed; the preview's outline on the active floor with hidden parts dashed and dimmer, a
+drop line to the ground on upper levels; PgUp/PgDn glides the camera a storey, the active level tinted and named by the
+pointer" and "Plan view: a top-down floor plan of the active level, a key to switch, drawing works in it". All of it is
+the editor's own view (`EditorView`), so MapMaker and the Structure Designer get it alike. Nothing is stored: no map
+format number (v62 stays the latest).
+
+**The level view:**
+- **One grid** (`editor/buildAreaVisuals.ts`): only the level being edited has one (the other levels' blue grids are
+  gone); the Build tool's 4 m bay lines are part of it (fainter), not a second grid. It is drawn round the pointer
+  where the pointer meets the level, solid within 1.5 bays and gone by 5 bays (`LEVEL_GRID_FADE`, a smooth step in the
+  grid's shader, so it follows the pointer with no rebuild; the lines are made again only when the pointer moves a
+  4-cell step). It lies on the ground where the ground rises over the level (a meadow's bumps hid a flat grid). With
+  the pointer off the view the grid goes. The top bar's Full grid is as before (the whole build area, no fade).
+- **The active level tinted** round the pointer: a faint wash of the level grid's green (alpha 0.14) on its plane,
+  fading as the grid does; steady, nothing blinks.
+- **Named by the pointer**: a small tag beside the pointer with the level strip's name for the level (Ground, Level 1,
+  Basement; in place, the copy's own names), `#ed-level-tag`.
+- **Levels above cut away** (`editor/editorView.ts`): what stands above the level being edited (a building's upper
+  storeys and roofs, tiles on higher levels) is not drawn; each of its boxes is a faint pale-blue outline (one line
+  system, made again only when what stands above changed). **Show all levels** (H) draws them again, ghosted, as before.
+- **Below dimmed**: the levels below stay as they were drawn, see-through at 40 % (MapMaker's ghosting). *Choice:* a
+  darker opaque look would need a second set of materials for every style; the ghost already reads as dimmer than the
+  solid active level, so it stays (the simplest that matches the rest of MapMaker).
+- **The preview's outline** (`editor/levelView.ts`, `LevelMarks`; maths in shared `editor/levelView.ts`): the Build
+  tool's preview (Room, Floor, Ceiling and Roof drags, a wall run, an opening's edge, a stair's or an erase's bay) is
+  outlined on the active floor, green where it can go and red where refused or erased. Where something stands in front
+  of it, its hidden parts show through dashed and dimmer (a dashed copy drawn over everything at 40 %).
+- **A drop line**: when the active floor stands more than half a metre over the ground (an upper level, or the
+  designer's Level 1), a line from the outline's middle down to the ground (the terrain as drawn, else 0 m) with a cross
+  at its foot, dashed where floors below hide it. None on the Ground or in a basement.
+- **PgUp / PgDn glide** the camera a storey (0.3 s, eased); a level strip click glides by as many storeys. A second
+  press before the glide ends goes on from where the camera is. In test mode (`?test=1`) the glide is instant unless a
+  flow sets `levelMarks.glideSeconds` (so other flows' clicks land where they aim).
+
+**Plan view** (`editor/planView.ts`, K or View → Plan view, which MapMaker has had since the overhaul's phase 3): the
+level being edited from straight above, cut 0.6 of a storey over its floor. New here: it is a **floor plan**: every
+wall, post or block the cut goes through is drawn solid dark with a light edge (the cut leaves a wall's top open, which
+from above read as nothing). Drawing works in it as in 3D: the Build tool's drags and clicks (the pointer's ray points
+straight down), the preview's outline and the grid round the pointer; PgUp / PgDn change the level it shows. In the
+Structure Designer too (K, or the View menu, which the designer keeps).
+
+**Decisions taken where nothing was marked** (the simplest each time):
+- The fade is a fixed few bays (1.5 solid, 5 gone), not scaled with the camera's distance.
+- The outline and drop line are for the Build tool's preview (in MapMaker and the designer); tiles' and set pieces'
+  placing ghosts keep their own outlines.
+- One drop line from the preview's middle, not one per corner.
+- Plan view keeps its key K (no new key).
+
+**Checks:** shared `packages/shared/test/levelView.test.ts` (the fade, the outline of each kind of preview, dashes, the
+glide), client `packages/client/test/levelGrid.test.ts` (one grid on the active level, round the pointer, the tint, the
+bay lines in the same grid), and the new e2e flow **`editorlevels`** (one grid round the pointer, tinted and named;
+Level 1 cut away to outlines and Show all bringing it back; the outline, dashes and drop line on Level 1, none on the
+Ground; PgUp / PgDn gliding a storey; Plan view drawing a wall with the cut walls solid; the designer alike; pictures
+`editorlevels-b3-*` with E2E_SHOTS at device scale 2, copied to `docs/pictures/structure-designer-b3-*.jpg`).
+
+## 18. As built: part B2b (posts, capped wall tops and the Post part, `wip/structure-designer-b2b`)
+
+QUEUE plan item 1.5, "Part B also" (5) to (7): "automatic posts where walls meet (corners, T and X joins, free ends),
+their look from the building's style (square, round, stone quoins, timber, none), turned off per building or changed per
+post; mitred or capped wall tops (half walls, railings, parapets) so joins look clean; the Post part (post, pillar,
+column) in the Build palette, placeable anywhere". With it 1d's open points (c) to (e).
+
+**Map format v63** (shared `map/schema.ts`, `migrate.ts` identity step 62 → 63; old maps keep their stored parts until a
+building is next edited, and no map in `maps/` or set piece in `content/` is a building of parts):
+- `building.posts`: the look of the posts that come by themselves where walls meet (`square`, `round`, `quoin`,
+  `timber`, `pillar`), or `none`. Absent: from the building's style (timber, wood, log: timber; brick, gothic, stone,
+  ashlar, collegiate: quoins; else square).
+- `storey.posts`: per grid corner (keyed by the bay it is the south-west corner of), a look, or `none` to turn a
+  joint's post off there. On a corner where no walls meet it is a post standing alone (the Post part).
+- A block doorway's `ends`: where a whole-side style's long trim (a half wall's cap, a railing's top rail) ends, so caps
+  meet cleanly at a corner (one runs through, the other stops at its cap).
+
+**Joints and posts** (`editor/building.ts`, `storeyJoints`, `postSpec`, `buildPost`): a joint is a grid corner where a
+storey's wall runs end. A post comes by itself at a free end, a T, an X and an outside corner (an L with at most two of
+its four bays inside); not along a straight wall or at an inside corner. Its core is the walls' meeting square; each
+look grows from it (square 0.1 m, timber 0.06 m, a pillar's plinth and capital 0.2 m round a 0.08 m shaft, quoins:
+stones long along one wall then the other, the wall's own stone between). **The walls stop at the post** (no two faces
+on one plane), and a post never stands past the piece's outline (what collides stays inside the footprint): on the
+outline it is flush with the outside, standing out from the walls inside. A post over full walls under a slab stops at
+the slab; with nothing over it, it stands 0.14 m over the wall (never over the piece's top level); over half walls or
+railings, 0.14 m over their cap. A round column needs room all round: on the outline, where it has none, it is drawn
+square. Openings keep clear of posts as of a wall across. Posts are capped at 320 parts a building (a look of many
+pieces falls back to square posts, then posts stop), so a building stays within a piece's 1024 parts.
+
+**Capped wall tops:** a half wall or railing side is laid out along its own length (no full-height sliver where the
+old door-fit moved it off a corner), a full wall cut at a half wall stops at the half wall's face (no hole over the
+corner), and a yard of half walls or railings gets no roof. The flat roof's parapet wears a coping (0.1 m, 0.05 m out
+from its inner face, flush outside), the one through a corner running to the outline, the other stopping at its coping.
+
+**The Post part** (Build palette: Post, Pillar, Column; `postCommand`, `eraseCommand` with `{ kind: 'post' }`): click a
+bay corner. Where walls meet it changes that joint's post; elsewhere in a building it stands alone on the corner; on open
+ground it starts a small structure of the bay the pointer is in (no floor, open all round), joining a building it
+touches. Shift+click (or Erase near a corner with a post) takes a post out: a joint's turns off (`none`), one put by hand
+goes, and a structure with nothing else in it goes with it. Merges, a turned placement and the designer's shift carry
+posts (`mergeCommand`, `cornerToFrame`, `shiftBuilding`). **The building card's Posts row**: From its style (the
+default, naming the look), a look, or None. Headless steps: `post` (`at` [X, Y], `look`, `level`, `bay`) and `posts`
+(`id`, `look` or `style`).
+
+**1d's open points:** (c) old tiles' stairs get guides: `tileStairLinks` reads their steps as drawn (levels, stairwell
+bays, the way they climb, the top step) and the level guides and the Build tool's stairwell line take them with the
+buildings' stairs. (d) A prop over a stairwell drops onto the stair or the floor below (the level's plane is skipped
+there). (e) The Wall part on a roof with no storey there already worked after B2 (it joins the building as its storey
+above, floorless); now tested.
+
+**Decisions taken where nothing was marked** (the simplest each time): posts flush with the outline outside (no
+drawn-only blocks exist, and a neighbour's walls meet at the cell edge); a free Post part stands in the corner of the bay
+the pointer is in; the per-corner look is changed with the Post part (no row in the bay inspector); a round column on the
+outline is drawn square.
+
+**Checks:** shared `packages/shared/test/buildingPosts.test.ts` (joints, every look valid and with no shared plane,
+style looks, per-corner changes, the budget, caps and copings, the Post part, merge, turn and shift, v63, 1d's (c) and
+(e)), the B2 tests updated for walls stopping at posts, and the e2e flow **`editorposts`** (the derive's posts, caps and
+copings; the Pillar card and a click with the pointer, Shift+click and undo; the Posts row; pictures `editorposts-*`,
+copied to `docs/pictures/structure-designer-b2b-*.jpg`, before and after).
