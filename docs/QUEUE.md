@@ -83,9 +83,7 @@ Everything else keeps its place below these.
 
 ## Ready to land
 (`branch · green sha · run`; the next train takes them all in this order)
-- `wip/fixes-20261207` · f135e98ce · run 47755441613 (attempt 2; attempt 1 red only on the listed perf (budget) flake, pantry_raid's starting explosion 41.5 ms against 40) — fix batch 2026-12-07, the experience review's six small bugs
 
-- `wip/structure-designer-b2b` · 7897d9408 · run 47754596598 (MapMaker 1.5 part B2b: posts, capped wall tops, the Post part; map format v63; green on attempt 1)
 
 (Landed today and earlier: see "Done (last week)".)
 
@@ -350,6 +348,7 @@ Everything else keeps its place below these.
 - L · ? · **Horde rework** (owner, 2026-11-30: "Horde ... is hardly built out at all, practically unplayable (npcs are dumb, not fun, use dummy skins, not properly set up for any map: they spawned outside the map, nobody could shoot them, they did nothing). Put that mode on backburner until we can actually flesh it out."): smart bots, real character skins, spawns set up inside each map, then bring it back (take it out of `HIDDEN_MODES` in shared sim/rules.ts; its sim, unit tests and the `horde` e2e's test-hook part stay).
 
 ## Done (last week)
+- **2026-12-07** train check/train-20261207-062052 (ca9f8f07, run 47763174428), landed by CI (autoland) for splitters lead: `wip/fixes-20261207` (attempt 2; attempt 1 red only on the listed perf (budget) flake, pantry_raid's starting explosion 41.5 ms against 40) — fix batch 2026-12-07, the experience review's six small bugs; `wip/structure-designer-b2b` (MapMaker 1.5 part B2b: posts, capped wall tops, the Post part; map format v63; green on attempt 1).
 - **2026-12-07** train check/train-20261207-015934 (c214d9b0, run 47732606373), landed by CI (autoland) for splitters lead: `wip/fixes-20261206b` (fix batch 2026-12-06b: pistol grip shards, arm seam lines, e2e `firstperson` red on main).
 - **2026-12-06** train check/train-20261206-154452 (97445ede, run 47668825410), landed by CI (autoland) for splitters lead: `wip/structure-designer-b2` (attempt 2: perf (mass), a listed flake, re-run once).
 - **2026-12-06** train check/train-20261206-140254 (52892ce0, run 47658531960), landed by CI (autoland) for splitters lead: `wip/fixes-20261206a` (attempt 2; attempt 1 red only on flashing3's `oilfire` moment, the fire not out by the recording's end, re-run once) — Riot shield fixes (a), (b), (c).
