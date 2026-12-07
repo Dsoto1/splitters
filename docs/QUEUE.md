@@ -77,6 +77,7 @@ Everything else keeps its place below these.
 
 ## Ready to land
 (`branch · green sha · run`; the next train takes them all in this order)
+- `wip/fire-smoke` · 726434acd · 47714235712 (attempt 2; attempt 1 red only on perf (mapmaker) Save with 10 copies 778 ms over 737 on a ×1.23 runner): Fire VFX fires and the smoke stutter fixes (HANDOFF, "Fire and smoke pass")
 
 
 (Landed today and earlier: see "Done (last week)".)
