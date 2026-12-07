@@ -8,6 +8,7 @@ History (older Landed notes, finished claims, old owner answers and the earlier 
 
 ## Look pass 1: owner's picture OKs (2026-12-07, owner to lane B: "All OK, make cloud shadows darker")
 - **OK'd:** `wip/look-flash-lights` (muzzle-flash and blast lights), `wip/look-glow-lights` (glowing surfaces light what's around them), `wip/look-heat-haze` (heat haze); each lands once green on its own check (glow lights after flash lights; glow lights and heat haze re-checking with `wip/perf-budget-flake` merged).
+- **Claim: map format v64 for `wip/look-clouds`** (its v62 collided with main's v62 free building and v63 posts; clouds renumbers to v64). Anyone else needing a format number takes v65 or later.
 - **`wip/look-clouds`:** OK'd with one change: **darker cloud shadows** on the ground. It leaves "Ready to land" until that change is checked green again (helper of lane B's lead, same branch and files: game/cloudShadows.ts and the cloud settings).
 
 ## perf (budget) flakes, `wip/perf-budget-flake` (helper of lane B's lead, 2026-12-07; owner to lane B: "Sort speed test")
