@@ -15641,6 +15641,23 @@ async function newplayerFlow(browser) {
   await page.goto(`${CLIENT}/?test=1&name=Tester`);
   await page.waitForFunction(() => window.__front && !document.getElementById('menu').hidden, null, { timeout: T(60000) });
   check(!(await page.$('#first-run')), 'browser tests see no first-visit tutorial offer unless they ask');
+  // The Online screen speaks to players (no developer commands), and its LAN card is on screen at 1280 x 720 and
+  // reachable on a phone, nothing off the side (the experience review 2026-12-07).
+  await page.evaluate(() => document.getElementById('nav-online')?.click());
+  await page.waitForFunction(() => /found/.test(document.querySelector('.lan-panel .gb-status')?.textContent ?? ''), null, { timeout: T(30000) }).catch(() => {});
+  const onlineAt = () => page.evaluate(() => {
+    const scr = document.querySelector('#menu .screen.online');
+    const lan = document.querySelector('.lan-panel')?.getBoundingClientRect();
+    const foot = document.querySelector('#menu .menu-footer')?.getBoundingClientRect();
+    return { text: scr?.textContent ?? '', lanBottom: Math.round(lan?.bottom ?? 1e9), lanRight: Math.round(lan?.right ?? 1e9), footTop: Math.round(foot?.top ?? innerHeight), w: innerWidth, sw: scr?.scrollWidth ?? 1e9, scrolls: (scr?.scrollHeight ?? 0) > (scr?.clientHeight ?? 0) && getComputedStyle(scr).overflowY === 'auto' };
+  });
+  const desk = await onlineAt();
+  check(!/pnpm|`|dev:hub|dev:server/.test(desk.text) && /No games found on your network/.test(desk.text) && desk.lanBottom <= desk.footTop && desk.lanRight <= desk.w, `the Online screen has no developer text and its LAN card fits above the foot at 1280 x 720 (${JSON.stringify({ ...desk, text: desk.text.length })})`);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await frames(page, 5);
+  const phoneOnline = await onlineAt();
+  check(phoneOnline.lanRight <= phoneOnline.w && phoneOnline.sw <= phoneOnline.w && phoneOnline.scrolls, `on a phone the Online screen is one column that scrolls, nothing off the side (${JSON.stringify({ ...phoneOnline, text: phoneOnline.text.length })})`);
+  await page.setViewportSize({ width: 1280, height: 720 });
   await page.goto(`${CLIENT}/?test=1&name=Tester&newplayer=1`);
   await page.waitForFunction(() => window.__front && !document.getElementById('menu').hidden, null, { timeout: T(60000) });
   const first = await page.evaluate(() => ({ offer: !!document.querySelector('#first-run'), on: document.querySelector('#menu .nav button.on')?.id, stored: localStorage.getItem('tiletrigger.tutorial') }));
