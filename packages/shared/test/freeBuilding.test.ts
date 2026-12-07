@@ -85,7 +85,8 @@ describe('a part on open ground starts its own small structure', () => {
     const k = blocks(b.def.building);
     expect([k.floors.length, k.roofs.length, k.walls.length, k.parapets.length]).toEqual([0, 0, 1, 0]);
     // A full-height wall (4 m, nothing over it), on the bay's north edge (z 12 at map bay 3), inside the line.
-    expect(k.walls[0]!.size).toEqual([4, 4, 0.5]);
+    // (v63: its free ends' posts take 0.6 m at each end; the wall stops at them.)
+    expect(k.walls[0]!.size).toEqual([2.8, 4, 0.5]);
     valid(doc);
     expect(applyCommand(doc, invertCommand(r.command))).toEqual(doc0);
   });

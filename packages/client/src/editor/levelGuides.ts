@@ -3,7 +3,7 @@ import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { Color3, Color4 } from '@babylonjs/core/Maths/math.color';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
-import { stairLinks, stairsArriving, stairsLeaving, wallTraces, type MapDocument, type PlanRect, type SetPieceLibrary, type StairLink, type WorldBox } from '@tiletrigger/shared';
+import { stairLinks, stairsArriving, stairsLeaving, tileStairLinks, wallTraces, type MapDocument, type PlanRect, type SetPieceLibrary, type StairLink, type WorldBox } from '@tiletrigger/shared';
 import { boxVertexData } from '../mapMeshes.ts';
 
 /** The stairwell a stair from below arrives in (PgUp): cyan, as the selection's pick colour. */
@@ -53,7 +53,8 @@ export class LevelGuides {
     for (const m of this.meshes) m.dispose();
     this.meshes = [];
     const h = doc.classicStructure.levelHeight;
-    this.links = (doc.setPieces?.length ? stairLinks(doc, library) : []);
+    // (B2b, 1d's (c)) old tiles' stairs too, from their steps as drawn.
+    this.links = [...(doc.setPieces?.length ? stairLinks(doc, library) : []), ...tileStairLinks(boxes, h)];
     const arriving = stairsArriving(this.links, level);
     const leaving = stairsLeaving(this.links, level);
     const y = level * h;
