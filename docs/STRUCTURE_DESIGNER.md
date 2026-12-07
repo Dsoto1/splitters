@@ -554,3 +554,62 @@ with 10 copies 269 ms (600; B1's run on this box 225 ms, on CI 423 ms), Back to 
 
 **Not in B2** (B2b, its own branch): posts, wall caps and the Post part ("Part B also" 5-7). B3, the level view and Plan
 view, as planned.
+
+## 17. As built: part B3 (the level view cleaned up, and Plan view, `wip/structure-designer-b3`)
+
+QUEUE plan item 1.5, "Part B scope" (3) and (4), the owner's words (2026-12-05, recommendations signed off, no mock):
+"the level view cleaned up: one grid, on the active level only, fading a few bays from the pointer; levels above cut
+away (faint outlines), below dimmed; the preview's outline on the active floor with hidden parts dashed and dimmer, a
+drop line to the ground on upper levels; PgUp/PgDn glides the camera a storey, the active level tinted and named by the
+pointer" and "Plan view: a top-down floor plan of the active level, a key to switch, drawing works in it". All of it is
+the editor's own view (`EditorView`), so MapMaker and the Structure Designer get it alike. Nothing is stored: no map
+format number (v62 stays the latest).
+
+**The level view:**
+- **One grid** (`editor/buildAreaVisuals.ts`): only the level being edited has one (the other levels' blue grids are
+  gone); the Build tool's 4 m bay lines are part of it (fainter), not a second grid. It is drawn round the pointer
+  where the pointer meets the level, solid within 1.5 bays and gone by 5 bays (`LEVEL_GRID_FADE`, a smooth step in the
+  grid's shader, so it follows the pointer with no rebuild; the lines are made again only when the pointer moves a
+  4-cell step). It lies on the ground where the ground rises over the level (a meadow's bumps hid a flat grid). With
+  the pointer off the view the grid goes. The top bar's Full grid is as before (the whole build area, no fade).
+- **The active level tinted** round the pointer: a faint wash of the level grid's green (alpha 0.14) on its plane,
+  fading as the grid does; steady, nothing blinks.
+- **Named by the pointer**: a small tag beside the pointer with the level strip's name for the level (Ground, Level 1,
+  Basement; in place, the copy's own names), `#ed-level-tag`.
+- **Levels above cut away** (`editor/editorView.ts`): what stands above the level being edited (a building's upper
+  storeys and roofs, tiles on higher levels) is not drawn; each of its boxes is a faint pale-blue outline (one line
+  system, made again only when what stands above changed). **Show all levels** (H) draws them again, ghosted, as before.
+- **Below dimmed**: the levels below stay as they were drawn, see-through at 40 % (MapMaker's ghosting). *Choice:* a
+  darker opaque look would need a second set of materials for every style; the ghost already reads as dimmer than the
+  solid active level, so it stays (the simplest that matches the rest of MapMaker).
+- **The preview's outline** (`editor/levelView.ts`, `LevelMarks`; maths in shared `editor/levelView.ts`): the Build
+  tool's preview (Room, Floor, Ceiling and Roof drags, a wall run, an opening's edge, a stair's or an erase's bay) is
+  outlined on the active floor, green where it can go and red where refused or erased. Where something stands in front
+  of it, its hidden parts show through dashed and dimmer (a dashed copy drawn over everything at 40 %).
+- **A drop line**: when the active floor stands more than half a metre over the ground (an upper level, or the
+  designer's Level 1), a line from the outline's middle down to the ground (the terrain as drawn, else 0 m) with a cross
+  at its foot, dashed where floors below hide it. None on the Ground or in a basement.
+- **PgUp / PgDn glide** the camera a storey (0.3 s, eased); a level strip click glides by as many storeys. A second
+  press before the glide ends goes on from where the camera is. In test mode (`?test=1`) the glide is instant unless a
+  flow sets `levelMarks.glideSeconds` (so other flows' clicks land where they aim).
+
+**Plan view** (`editor/planView.ts`, K or View → Plan view, which MapMaker has had since the overhaul's phase 3): the
+level being edited from straight above, cut 0.6 of a storey over its floor. New here: it is a **floor plan**: every
+wall, post or block the cut goes through is drawn solid dark with a light edge (the cut leaves a wall's top open, which
+from above read as nothing). Drawing works in it as in 3D: the Build tool's drags and clicks (the pointer's ray points
+straight down), the preview's outline and the grid round the pointer; PgUp / PgDn change the level it shows. In the
+Structure Designer too (K, or the View menu, which the designer keeps).
+
+**Decisions taken where nothing was marked** (the simplest each time):
+- The fade is a fixed few bays (1.5 solid, 5 gone), not scaled with the camera's distance.
+- The outline and drop line are for the Build tool's preview (in MapMaker and the designer); tiles' and set pieces'
+  placing ghosts keep their own outlines.
+- One drop line from the preview's middle, not one per corner.
+- Plan view keeps its key K (no new key).
+
+**Checks:** shared `packages/shared/test/levelView.test.ts` (the fade, the outline of each kind of preview, dashes, the
+glide), client `packages/client/test/levelGrid.test.ts` (one grid on the active level, round the pointer, the tint, the
+bay lines in the same grid), and the new e2e flow **`editorlevels`** (one grid round the pointer, tinted and named;
+Level 1 cut away to outlines and Show all bringing it back; the outline, dashes and drop line on Level 1, none on the
+Ground; PgUp / PgDn gliding a storey; Plan view drawing a wall with the cut walls solid; the designer alike; pictures
+`editorlevels-b3-*` with E2E_SHOTS at device scale 2, copied to `docs/pictures/structure-designer-b3-*.jpg`).
