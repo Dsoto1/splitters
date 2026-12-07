@@ -990,7 +990,7 @@ export function stairKindCommand(doc: MapDocument, bx: number, by: number, level
   return writeBuilding(doc, hit.b, building, library);
 }
 
-/** (MapMaker 2b, v64) Turn one of a building's adapting rules on or off (its card's switches, "Why this shape?"). */
+/** (MapMaker 2b, v65) Turn one of a building's adapting rules on or off (its card's switches, "Why this shape?"). */
 export function setRuleCommand(doc: MapDocument, placementId: string, rule: AdaptRule, on: boolean, library: SetPieceLibrary = builtInSetPieces()): Result {
   const b = buildingsOn(doc, library).find((x) => x.placement.id === placementId);
   if (!b) return { error: 'Not a building' };

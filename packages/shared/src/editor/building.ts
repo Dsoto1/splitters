@@ -603,7 +603,7 @@ export interface DerivedBuilding {
 
 /** The rules a building's parts come from (MapMaker 2b's "Why this shape?"): each derived part names one. */
 export type PartRule = 'floor' | 'wall' | 'opening' | 'door' | 'corner' | 'ceiling' | 'roof' | 'parapet' | 'stair' | 'rail' | 'support' | 'thing';
-/** Whether a building has an adapting rule on (v64: `off` lists the ones turned off). */
+/** Whether a building has an adapting rule on (v65: `off` lists the ones turned off). */
 export const ruleOn = (b: Pick<BuildingData, 'off'>, rule: AdaptRule): boolean => !b.off?.includes(rule);
 
 /** A storey's joint or post (DerivedBuilding.posts): `joint` where walls meet, `auto` where a post comes by itself. */
@@ -662,7 +662,7 @@ export function deriveBuilding(b: BuildingData, leave?: ReadonlyMap<number, Read
     // Roofed: the bays of the rooms (bays joined with no wall between) that have a wall or opening round them; a
     // Floor's terrace, open all round, has none.
     // (v62) Ceilings per bay: a room's (its floored bays), the ones put there by hand, less the ones taken out.
-    // (v64) Ceilings off: only the ones put there by hand.
+    // (v65) Ceilings off: only the ones put there by hand.
     const covered = ceilingBays(st, bays, b.roof !== 'none' && ruleOn(b, 'ceilings'));
     const slabOver = (k: string) => (aboveFloored(k) ? !(wells.get(st.z + 1)?.has(k) ?? false) : covered.has(k));
     // Every grid edge round or between this storey's bays, once.

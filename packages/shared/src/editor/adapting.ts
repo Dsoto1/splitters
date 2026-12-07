@@ -20,7 +20,7 @@ import { levelName } from './operations.ts';
 export interface RuleInfo {
   name: string;
   why: string;
-  /** The building's switch for it: an adapting rule (v64 `off`), or the corner posts' (`posts: "none"`). */
+  /** The building's switch for it: an adapting rule (v65 `off`), or the corner posts' (`posts: "none"`). */
   switch?: AdaptRule | 'corners';
 }
 

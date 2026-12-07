@@ -75,11 +75,11 @@ size, { start: 'room' })` makes the new start.
 
 # MapMaker 2b: Adapting
 
-A building of parts adapts to its footprint (docs/QUEUE.md "2b Adapting"; map format **v64**). Each part a building
+A building of parts adapts to its footprint (docs/QUEUE.md "2b Adapting"; map format **v65**). Each part a building
 has comes from a rule over its bays, walls and openings (shared `editor/building.ts` `deriveBuilding`, now returning
 each part's rule; `editor/buildingShapes.ts` the shapes; `editor/adapting.ts` the rules' words, "Why this shape?" and
 the checks). **Old maps load unchanged**: a building's stored parts are what is played until that building is next
-edited (the v63 → v64 step changes nothing), and the hover says so ("drawn before MapMaker 2b").
+edited (the v63 → v65 step changes nothing), and the hover says so ("drawn before MapMaker 2b").
 
 ## The rules
 
@@ -122,7 +122,7 @@ edited (the v63 → v64 step changes nothing), and the hover says so ("drawn bef
   it by the structure's ground step (docs/STRUCTURE_DESIGNER.md section 14). A basement's outer walls take doors, never
   windows (they hold back the ground).
 
-The switches are stored per building in v64's `building.off` (`ceilings`, `supports`, `rails`; absent: all on).
+The switches are stored per building in v65's `building.off` (`ceilings`, `supports`, `rails`; absent: all on).
 
 ## Seeing why
 
@@ -161,5 +161,5 @@ footprint check clean (tilted blocks checked by their eight corners now, `map/se
 and arrival, its top level with the floor, **a bot's route in at the door, up it and back down** (the navmesh), the
 refusals, Change stair type; rails; supports (posts, footings, the room's ground level, bots walking under it); each
 part's rule, the hover's lookup, the switches; the checks; Dig basement (one undo step, no windows); cover (a wall, a half
-wall, a roof); v64 (an old building's stored parts kept). The e2e flow `editoradapt` drives the card, the palette, the
+wall, a roof); v65 (an old building's stored parts kept). The e2e flow `editoradapt` drives the card, the palette, the
 hover, Dig basement, More, the bay names and Plan view's tag, and takes the pictures `docs/pictures/mapmaker-2b-*.jpg`.

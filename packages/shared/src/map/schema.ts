@@ -1438,7 +1438,7 @@ export type BuildingStorey = z.infer<typeof BuildingStorey>;
  * until the building is next edited.
  */
 export const ROOF_KINDS = ['flat', 'none', 'gable', 'hip', 'lean_to', 'cone'] as const;
-/** (Format v64) the adapting rules a building can turn off (BuildingData.off). */
+/** (Format v65) the adapting rules a building can turn off (BuildingData.off). */
 export const ADAPT_RULES = ['ceilings', 'supports', 'rails'] as const;
 export type AdaptRule = (typeof ADAPT_RULES)[number];
 export const BuildingData = z.object({
@@ -1449,7 +1449,7 @@ export const BuildingData = z.object({
   posts: z.enum(['none', ...POST_LOOKS] as const).optional(),
   storeys: z.array(BuildingStorey).min(1).max(16),
   /**
-   * (Format v64, MapMaker 2b: docs/MAPMAKER_SHELL.md "Adapting") adapting rules turned off for this building: `ceilings`
+   * (Format v65, MapMaker 2b: docs/MAPMAKER_SHELL.md "Adapting") adapting rules turned off for this building: `ceilings`
    * (rooms get a ceiling only where one is put by hand), `supports` (no posts under a storey standing in the air),
    * `rails` (no rails round a stairwell). Absent: every rule on. The corner posts' switch is `posts: "none"`.
    */

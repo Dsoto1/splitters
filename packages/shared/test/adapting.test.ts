@@ -1,4 +1,4 @@
-// MapMaker 2b, Adapting (docs/MAPMAKER_SHELL.md "Adapting"; map format v64): roofs from the solid wedge, fitted stairs in
+// MapMaker 2b, Adapting (docs/MAPMAKER_SHELL.md "Adapting"; map format v65): roofs from the solid wedge, fitted stairs in
 // their sockets, rails round a stairwell, supports under a storey in the air, each part's rule and "Why this shape?",
 // the per-building switches, the Walkable and headroom checks, Dig basement; and every part kind's bot and cover checks
 // (a body's route over it in the navmesh, a shot through or over it).
@@ -310,7 +310,7 @@ describe('each part’s rule, "Why this shape?", the switches', () => {
     expect(why.map((w) => w.rule)).toEqual(['floor', 'wall', 'opening', 'door', 'corner', 'ceiling', 'roof', 'stair', 'rail', 'support']);
     expect(why.find((w) => w.rule === 'support')).toMatchObject({ parts: 0, on: true, switch: 'supports' });
   });
-  it('a switch turns a rule off and on (v64 `off`), one undo step each', () => {
+  it('a switch turns a rule off and on (v65 `off`), one undo step each', () => {
     const doc = hall();
     const p = only(doc).placement.id;
     const off = run(doc, setRuleCommand(doc, p, 'ceilings', false));
@@ -390,9 +390,9 @@ describe('cover', () => {
   });
 });
 
-describe('v64', () => {
+describe('v65', () => {
   it('migrates v63 maps as they are; a building keeps its stored parts until it is edited', () => {
-    expect(MAP_FORMAT_VERSION).toBe(64);
+    expect(MAP_FORMAT_VERSION).toBe(65);
     let doc = hall();
     const p = only(doc).placement.id;
     // A gable stored the way v63 drew it (flat): the parts on the map are the stored ones, untouched by loading.

@@ -5456,7 +5456,7 @@ async function editorpostsFlow(browser) {
 }
 
 /**
- * MapMaker 2b, Adapting (docs/MAPMAKER_SHELL.md "Adapting"; QUEUE plan item 2b; map format v64): a building of parts
+ * MapMaker 2b, Adapting (docs/MAPMAKER_SHELL.md "Adapting"; QUEUE plan item 2b; map format v65): a building of parts
  * adapts to its footprint. Roofs from the solid wedge (the building card's Roof), fitted stairs in their sockets (L, U,
  * spiral from the palette), rails round a stairwell, supports under a room drawn on Level 1 over open ground (1d's (b)),
  * the hover's "Made by" line, "Why this shape?" with its switches, the Walkable and headroom checks, Dig basement,
@@ -5612,7 +5612,7 @@ async function editoradaptFlow(browser) {
   await page.click('#ed-bld-rule-ceilings');
   await settle();
   house = (await buildings()).find((b) => b.id === house.id);
-  check(house.building.off?.includes('ceilings'), `Ceilings off: the house stores it (v64 off: ${JSON.stringify(house.building.off)})`);
+  check(house.building.off?.includes('ceilings'), `Ceilings off: the house stores it (v65 off: ${JSON.stringify(house.building.off)})`);
   await select(null);
   await inside();
   await shot('before-ceiling');
