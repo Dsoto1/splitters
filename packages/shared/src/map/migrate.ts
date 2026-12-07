@@ -194,6 +194,11 @@ export const MIGRATIONS: ReadonlyMap<number, Migration> = new Map<number, Migrat
   // and `noCeiling` bay lists. v61 data is valid as is (none of them: every bay floored, ceilings as derived); the bump
   // is so an older build refuses a map with a floorless bay rather than lay a floor in it.
   [61, (doc) => ({ ...doc })],
+  // v62 -> v63: posts and capped wall tops (docs/STRUCTURE_DESIGNER.md section 18): a building's optional `posts` look,
+  // a storey's optional `posts` by bay corner, a block doorway's optional `ends`. v62 data is valid as is (absent: the
+  // posts come by themselves where walls meet once a building is derived again; caps run the side's length); the bump
+  // is so an older build refuses a map with a post it can't draw.
+  [62, (doc) => ({ ...doc })],
 ]);
 
 /** v50 -> v51: the `categories` pairs become one `category` (none when there were none). */

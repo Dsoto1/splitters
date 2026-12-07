@@ -14,6 +14,7 @@ import {
   coreCatalog,
   EDGE_STYLE_LABELS,
   BUILD_PART_LABELS,
+  POST_LOOK_LABELS,
   EditHistory,
   emptySelection,
   expandSetPieces,
@@ -468,6 +469,7 @@ export class EditorApp {
       doc: () => this.viewDoc,
       level: () => this.level,
       ground: () => this.shownGround,
+      boxes: () => this.visibleBoxes,
       selected: () => new Set([...this.selection.tiles, ...this.selection.entities, ...this.selPieces()]),
       selectionRev: () => this.selectionRev,
       showAll: () => this.showAll,
@@ -504,6 +506,7 @@ export class EditorApp {
       commitFactions: (label, after) => this.run(label, { kind: 'setFactions', before: this.doc.factions, after }),
       focusEntity: (id) => this.focusEntity(id),
       openChanged: () => this.topBar.syncWorkspaceTabs(),
+      blocked: () => this.designer.on,
     });
     this.palettes.buildPalette();
     this.topBar.bindUi();
@@ -672,7 +675,7 @@ export class EditorApp {
     this.tileView.frame();
     this.statusBar.memoryTick();
     // Every frame while something moves or changes; at rest a few a second (renderGate.ts).
-    this.view.renderIfNeeded(this.structOutlines.animating || !!this.terrain.stroke || !!this.input.drag || !!this.looking || this.keys.size > 0, [this.history.revision, this.selectionRev, this.level, this.showAll ? 1 : 0, this.outliner.flagsRev]);
+    this.view.renderIfNeeded(this.structOutlines.animating || this.view.levelMarks.gliding || !!this.terrain.stroke || !!this.input.drag || !!this.looking || this.keys.size > 0, [this.history.revision, this.selectionRev, this.level, this.showAll ? 1 : 0, this.outliner.flagsRev]);
   }
 
   /** Bring meshes and panels up to date with the document and view settings. */
@@ -813,7 +816,7 @@ export class EditorApp {
           (tool.kind === 'terrain' && t === `terrain:${this.terrain.terrainBrush}`) ||
           (tool.kind === 'npc' && t === `npc:${tool.key}`) ||
           (tool.kind === 'bothint' && t === `bothint:${tool.hint}`) ||
-          (tool.kind === 'build' && (tool.part === 'opening' ? t === `buildopen:${tool.style}` : tool.part === 'stair' ? t === `buildstair:${tool.stair}` : t === `build:${tool.part}`)) ||
+          (tool.kind === 'build' && (tool.part === 'opening' ? t === `buildopen:${tool.style}` : tool.part === 'stair' ? t === `buildstair:${tool.stair}` : tool.part === 'post' ? t === `buildpost:${tool.post ?? 'square'}` : t === `build:${tool.part}`)) ||
           (t === 'place' && PLACING.has(tool.kind)) ||
           t === tool.kind,
       );
@@ -848,7 +851,7 @@ export class EditorApp {
     // Ground paint is the Terrain tool's Paint brush (Shift+B).
     if (tool.kind === 'terrain' && this.terrain.terrainBrush === 'paint') hints.terrain = ['Ground paint', 'Click or drag paints the ground only: buildings stay as they are (Structure paint, B, paints them) · [ ] brush size · the ground list in the Terrain tab'];
     const [name, hint] = hints[tool.kind];
-    const what = PLACING.has(tool.kind) ? `: ${this.toolName(tool)}` : tool.kind === 'edge' ? `: ${EDGE_STYLE_LABELS[tool.style]}` : tool.kind === 'build' ? `: ${BUILD_PART_LABELS[tool.part]}${tool.part === 'opening' ? ` (${EDGE_STYLE_LABELS[tool.style]})` : tool.part === 'stair' ? ` (${tool.stair === 'ladder' ? 'Ladder' : 'Straight'})` : ''}` : '';
+    const what = PLACING.has(tool.kind) ? `: ${this.toolName(tool)}` : tool.kind === 'edge' ? `: ${EDGE_STYLE_LABELS[tool.style]}` : tool.kind === 'build' ? `: ${BUILD_PART_LABELS[tool.part]}${tool.part === 'opening' ? ` (${EDGE_STYLE_LABELS[tool.style]})` : tool.part === 'stair' ? ` (${tool.stair === 'ladder' ? 'Ladder' : 'Straight'})` : tool.part === 'post' ? ` (${POST_LOOK_LABELS[tool.post ?? 'square']})` : ''}` : '';
     const hintEl = $('ed-toolhint');
     hintEl.className = `tool-${tool.kind === 'erase' ? 'erase' : PLACING.has(tool.kind) ? 'place' : 'other'}`;
     // Three items at most on the line (MapMaker phase 0); the whole hint in its tooltip and the ? key list.
@@ -1056,10 +1059,16 @@ export class EditorApp {
       if (!quiet && next !== level) this.toast(`${levelName(next)} is the build limit: levels go ${BUILD_LEVELS.max} up and ${-BUILD_LEVELS.min} down`);
       return;
     }
+    const from = this.level;
     this.level = next;
     if (!quiet) this.toast(`Now editing ${levelName(next)} (${next * this.doc.classicStructure.levelHeight} m)`);
+    // The level view (docs/STRUCTURE_DESIGNER.md section 17): the camera glides the storeys with it (the plan view
+    // stands over the level's cut by itself).
+    if (!quiet && !this.plan.on) this.view.levelMarks.glideBy(this.view.camera, (next - from) * this.doc.classicStructure.levelHeight);
     this.renderLevels();
-    this.hover.updateHover();
+    // The pointer now meets the new level's plane: the grid, the tint and the level's name follow.
+    if (this.pointerAt) this.hover.updatePointer(this.pointerAt.x, this.pointerAt.y);
+    else this.hover.updateHover();
   }
 
   /** Levels with something on them: tiles occupying them and entities standing on them. */
@@ -1075,11 +1084,6 @@ export class EditorApp {
     return counts;
   }
 
-  /** The other levels' grids (blue; the working level's is green): every level with something on it that is shown. */
-  private drawOtherGrids(counts: ReadonlyMap<number, number> = this.levelContents()): void {
-    this.view.area.setOtherLevels([...counts.keys()].filter((l) => l !== this.level && (this.showAll || l < this.level)));
-  }
-
   /** What the level strip last showed (renderLevels). */
   levelsShown = '';
 
@@ -1092,7 +1096,6 @@ export class EditorApp {
     const own = copy && copyDef ? new Set(setPieceFootprint(copy, copyDef).map((c) => c[2])) : null;
     const counts = own ? new Map([...all].filter(([l]) => own.has(l))) : all;
     const levelName = (l: number) => baseLevelName(copy ? l - copy.z : l);
-    this.drawOtherGrids(all);
     const used = [...counts.keys(), this.level - 1, this.level, this.level + 1, copy ? copy.z : 0];
     const hi = Math.min(16, Math.max(...used));
     const lo = Math.max(-16, Math.min(...used));
@@ -1183,9 +1186,8 @@ export class EditorApp {
   setShowAll(on: boolean, quiet = false): void {
     this.showAll = on;
     $('ed-showall').setAttribute('aria-pressed', String(on));
-    this.drawOtherGrids();
     if (!quiet) rememberShowAll(on);
-    if (!quiet) this.toast(on ? 'Showing every level (the others ghosted)' : `Showing ${levelName(this.level)} and below`);
+    if (!quiet) this.toast(on ? 'Showing every level (the others ghosted)' : `Showing ${levelName(this.level)} and below (the levels above cut away to faint outlines)`);
   }
 
   /**
