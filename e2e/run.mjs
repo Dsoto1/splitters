@@ -17048,8 +17048,13 @@ async function firstpersonFlow(browser) {
   await page.waitForSelector('.char-tile[data-look]', { timeout: T(30000) });
   const sel = await page.evaluate(() => ({ sections: [...document.querySelectorAll('.char-sec')].map((s) => s.dataset.section), design: !!document.querySelector('.char-tile.new, #hint-design, #hint-customise'), hints: [...document.querySelectorAll('.hintbar .hint-btn')].map((h) => h.textContent).join(' | ') }));
   check(!sel.sections.includes('mine') && !sel.design && !/Design new|Customise/.test(sel.hints), `Character Select has no Yours, Design new or Customise (${JSON.stringify(sel)})`);
-  await page.goto(`${CLIENT}/?offline`);
-  await page.waitForFunction(() => window.__cs?.local?.inventory?.size > 0 && window.__cs.phase() !== 'waiting' && window.__cs.phase() !== 'countdown', null, { timeout: T(60000) });
+  // (An invulnerable player, `god=1`, and the bots held: the match's bots shot you, and a death part way through took
+  // the hidden body (Arms only read no body at all) or the Riot Shield given just before it (the respawn hands back
+  // the pistol); their shots and blasts pushed you about, onto a pickup or a fallen bot's gun, a better gun that is
+  // switched to (the shield out of your hand, `held` core.shotgun).)
+  await page.goto(`${CLIENT}/?offline&test=1&god=1`);
+  await page.waitForFunction(() => window.__cs?.local?.inventory?.size > 0 && window.__cs.phase() === 'playing' && window.__give, null, { timeout: T(60000) });
+  await holdBots(page);
   const inMatch = await page.evaluate(() => window.__cs.roster()?.find((p) => p.slot === window.__cs.slot)?.look);
   check(inMatch === 'core.dale', `in a match the old design plays the default character (${inMatch})`);
   await page.waitForFunction(() => window.__cs.view.hasFirstPersonArms(), null, { timeout: T(20000) }).catch(() => {});
@@ -17064,8 +17069,13 @@ async function firstpersonFlow(browser) {
   await setFp('arms');
   const armsOnly = await page.waitForFunction(() => !window.__cs.view.hasFirstPersonBody() && window.__cs.view.hasFirstPersonArms(), null, { timeout: T(20000) }).then(() => true, () => false);
   // Low graphics (the flows' default) draw no shadows: your hidden body stays out of the scene, as before.
-  const low = await page.evaluate(() => window.__cs.view.selfShadow());
-  check(!!low && !low.on && !low.enabled, `Arms only on Low: your hidden body is out of the scene, no shadow to cast (${JSON.stringify(low)})`);
+  const low = await page
+    .waitForFunction(() => {
+      const s = window.__cs.view.selfShadow();
+      return s && !s.on && !s.enabled ? s : null;
+    }, null, { timeout: T(20000) })
+    .then((h) => h.jsonValue(), () => page.evaluate(() => ({ failed: window.__cs.view.selfShadow(), alive: window.__cs.local.alive })));
+  check(!low.failed && !low.on && !low.enabled, `Arms only on Low: your hidden body is out of the scene, no shadow to cast (${JSON.stringify(low)})`);
   await setFp('body');
   const bodyAgain = await page.waitForFunction(() => window.__cs.view.hasFirstPersonBody(), null, { timeout: T(20000) }).then(() => true, () => false);
   check(armsOnly && bodyAgain, `First person: Arms only and back to Full body apply in the match (${armsOnly}, ${bodyAgain})`);
@@ -17075,8 +17085,9 @@ async function firstpersonFlow(browser) {
     localStorage.setItem('tiletrigger.graphics', 'medium');
     localStorage.setItem('tiletrigger.firstPerson', 'arms');
   });
-  await page.goto(`${CLIENT}/?offline`);
-  await page.waitForFunction(() => window.__cs?.local?.inventory?.size > 0 && window.__cs.phase() !== 'waiting' && window.__cs.phase() !== 'countdown', null, { timeout: T(60000) });
+  await page.goto(`${CLIENT}/?offline&test=1&god=1`);
+  await page.waitForFunction(() => window.__cs?.local?.inventory?.size > 0 && window.__cs.phase() === 'playing' && window.__give, null, { timeout: T(60000) });
+  await holdBots(page);
   const shadowed = await page
     .waitForFunction(() => {
       const s = window.__cs.view.selfShadow();
