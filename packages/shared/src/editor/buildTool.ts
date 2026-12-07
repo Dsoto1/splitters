@@ -13,19 +13,19 @@ import { SIDE_DIRS, type Side } from '../map/catalog.ts';
 import { rotateSide, rotateXZ } from '../map/geometry.ts';
 import { SET_PIECE_GRID, piecesFor, type SetPieceLibrary } from '../map/setPieces.ts';
 import { builtInSetPieces } from '../map/setPieceLibrary.ts';
-import type { BuildingData, BuildingEdge, BuildingEdgeStyle, BuildingStair, BuildingStorey, MapDocument, Rotation, SetPieceDefinition, SetPiecePlacement, TilePlacement } from '../map/schema.ts';
+import type { BuildingData, BuildingEdge, BuildingEdgeStyle, BuildingStair, BuildingStorey, MapDocument, PostLook, Rotation, SetPieceDefinition, SetPiecePlacement, TilePlacement } from '../map/schema.ts';
 import { coreCatalog, type TileCatalog } from '../map/catalog.ts';
 import { buildOccupancy, cellKey, resolveEdge } from '../map/geometry.ts';
-import { BAY, OPPOSITE, bayKey, buildingDefinition, canonicalEdgeKey, ceilingBays, edgeAt, styleFits, gridEdgeBays, gridEdgeKey, gridEdgeOf, isBuilding, isOutline, nextAlong, openingRefusal, parseBay, parseEdgeKey, parseGridEdgeKey, rekeyEdges, sortRecord, stairBays, stairwells, type GridEdge } from './building.ts';
+import { BAY, OPPOSITE, bayKey, buildingDefinition, canonicalEdgeKey, ceilingBays, cornerBays, deriveBuilding, buildingPostLook, edgeAt, styleFits, gridEdgeBays, gridEdgeKey, gridEdgeOf, isBuilding, isOutline, nextAlong, openingRefusal, parseBay, parseEdgeKey, parseGridEdgeKey, rekeyEdges, sortRecord, stairBays, stairwells, type GridEdge } from './building.ts';
 import { applyCommand, newId, type EditCommand } from './commands.ts';
 import { checkLayout } from './operations.ts';
 
 const SIDES: readonly Side[] = ['N', 'E', 'S', 'W'];
 
 /** The parts the Build tool places (the Parts tab). */
-export const BUILD_PARTS = ['room', 'floor', 'wall', 'opening', 'stair', 'ceiling', 'roof', 'erase'] as const;
+export const BUILD_PARTS = ['room', 'floor', 'wall', 'opening', 'stair', 'ceiling', 'roof', 'post', 'erase'] as const;
 export type BuildPart = (typeof BUILD_PARTS)[number];
-export const BUILD_PART_LABELS: Record<BuildPart, string> = { room: 'Room', floor: 'Floor', wall: 'Wall', opening: 'Opening', stair: 'Stair', ceiling: 'Ceiling', roof: 'Roof', erase: 'Erase' };
+export const BUILD_PART_LABELS: Record<BuildPart, string> = { room: 'Room', floor: 'Floor', wall: 'Wall', opening: 'Opening', stair: 'Stair', ceiling: 'Ceiling', roof: 'Roof', post: 'Post', erase: 'Erase' };
 /** Openings the Parts tab offers (the edge styles; phase 1 lists those that read as a building's): one bay, or two at a corner. */
 export const BUILD_OPENINGS: readonly BuildingEdgeStyle[] = ['door', 'door_arched', 'window', 'window_arched', 'window_sash', 'slit', 'arch', 'arch_round', 'wide', 'windows', 'half', 'railing', 'open'];
 /** Stair kinds the phase 1 tool offers (L, U, spiral are phase 2's). */
@@ -177,8 +177,10 @@ function tidyStorey(s: BuildingStorey): BuildingStorey {
   let edgesIn = s.edges;
   const stairKeys = new Set((s.stairs ?? []).flatMap((st) => stairBays(st).map(([x, y]) => bayKey(x, y))));
   const ceil = new Set(s.ceiling ?? []);
+  // (v63) A post put on a corner keeps the bays round it.
+  const postBays = new Set(Object.entries(s.posts ?? {}).flatMap(([k, v]) => (v === 'none' ? [] : cornerBays(...parseBay(k)))));
   const empty = (s.noFloor ?? []).filter((k) => {
-    if (!set.has(k) || ceil.has(k) || stairKeys.has(k)) return false;
+    if (!set.has(k) || ceil.has(k) || stairKeys.has(k) || postBays.has(k)) return false;
     const [x, y] = parseBay(k);
     return SIDES.every((side) => edgeAt(s, set, gridEdgeOf(x, y, side)).style === 'none');
   });
@@ -208,6 +210,12 @@ function tidyStorey(s: BuildingStorey): BuildingStorey {
   const noFloor = list(s.noFloor);
   const ceiling = list(s.ceiling);
   const noCeiling = list(s.noCeiling);
+  // (v63) Posts on corners of its bays, in corner order.
+  const posts = Object.fromEntries(
+    Object.entries(s.posts ?? {})
+      .filter(([k]) => cornerBays(...parseBay(k)).some((q) => set.has(q)))
+      .sort(([a], [b]) => byBay(a, b)),
+  );
   return {
     z: s.z,
     bays,
@@ -216,6 +224,7 @@ function tidyStorey(s: BuildingStorey): BuildingStorey {
     ...(noFloor.length ? { noFloor } : {}),
     ...(ceiling.length ? { ceiling } : {}),
     ...(noCeiling.length ? { noCeiling } : {}),
+    ...(Object.keys(posts).length ? { posts } : {}),
   };
 }
 
@@ -372,7 +381,7 @@ const mapEdgeKey = (e: MapEdge): string => gridEdgeKey(gridEdgeOf(e.bay[0], e.ba
  * (`floor` false: a wall or ceiling standing on open ground, on the ground's own surface) and a ceiling (`ceiling`).
  * `inner`: edges between its own bays with a wall (a ladder's wall). Placed by placePiece (joins what it touches).
  */
-function freePiece(doc: MapDocument, bays: readonly (readonly [number, number])[], level: number, library: SetPieceLibrary, opts: { walls?: ReadonlyMap<string, BuildingEdge>; inner?: ReadonlySet<string>; floor?: boolean; ceiling?: boolean; inPlace?: string }): Result {
+function freePiece(doc: MapDocument, bays: readonly (readonly [number, number])[], level: number, library: SetPieceLibrary, opts: { walls?: ReadonlyMap<string, BuildingEdge>; inner?: ReadonlySet<string>; floor?: boolean; ceiling?: boolean; inPlace?: string; posts?: ReadonlyMap<string, PostLook> }): Result {
   const minX = Math.min(...bays.map((b) => b[0]));
   const minY = Math.min(...bays.map((b) => b[1]));
   const frame = bays.map(([x, y]) => bayKey(x - minX, y - minY));
@@ -399,6 +408,8 @@ function freePiece(doc: MapDocument, bays: readonly (readonly [number, number])[
     ...(Object.keys(edges).length ? { edges: sortRecord(edges) } : {}),
     ...(opts.floor === false ? { noFloor: [...frame] } : {}),
     ...(opts.ceiling ? { ceiling: [...frame] } : {}),
+    // (v63) posts by map corner (the map bay it is the south-west corner of), in the frame.
+    ...(opts.posts?.size ? { posts: Object.fromEntries([...opts.posts].map(([k, v]) => { const [x, y] = parseBay(k); return [bayKey(x - minX, y - minY), v]; })) } : {}),
   };
   const building: BuildingData = { roof: 'flat', storeys: [tidyStorey(storey)] };
   if (!building.storeys[0]!.bays.length) return { error: 'Nothing to build here' };
@@ -507,9 +518,11 @@ export function mergeCommand(doc: MapDocument, target: PlacedBuilding, sources: 
     floored: Set<string>;
     ceiling: Set<string>;
     noCeiling: Set<string>;
+    /** (v63) Posts by corner. */
+    posts: Map<string, PostLook | 'none'>;
   }
   const storeys = new Map<number, Work>();
-  const work = (z: number): Work => storeys.get(z) ?? storeys.set(z, { bays: new Set(), edges: new Map(), stairs: [], from: new Map(), floored: new Set(), ceiling: new Set(), noCeiling: new Set() }).get(z)!;
+  const work = (z: number): Work => storeys.get(z) ?? storeys.set(z, { bays: new Set(), edges: new Map(), stairs: [], from: new Map(), floored: new Set(), ceiling: new Set(), noCeiling: new Set(), posts: new Map() }).get(z)!;
   // (A bay keeps its floor where any of the merged buildings has one there: a Room or Floor drawn over a bay whose
   // floor was taken out brings it back.)
   const lists = (w: Work, s: BuildingStorey, map: (k: string) => string) => {
@@ -517,6 +530,12 @@ export function mergeCommand(doc: MapDocument, target: PlacedBuilding, sources: 
     for (const k of s.bays) if (!bare.has(k)) w.floored.add(map(k));
     for (const k of s.ceiling ?? []) w.ceiling.add(map(k));
     for (const k of s.noCeiling ?? []) w.noCeiling.add(map(k));
+    // (A corner's key is the bay it is the south-west corner of: turned, the corner of the four bays round it.)
+    for (const [k, v] of Object.entries(s.posts ?? {})) {
+      const quads = cornerBays(...parseBay(k)).map((q) => parseBay(map(q)));
+      const key = bayKey(Math.max(...quads.map((q) => q[0])), Math.max(...quads.map((q) => q[1])));
+      if (!w.posts.has(key)) w.posts.set(key, v);
+    }
   };
   for (const s of target.def.building.storeys) {
     const w = work(s.z);
@@ -618,7 +637,7 @@ export function mergeCommand(doc: MapDocument, target: PlacedBuilding, sources: 
         if ((outline && v === 'wall') || (!outline && v === 'open')) continue;
         edges[key] = v;
       }
-      return { z, bays: [...w.bays], edges, stairs: w.stairs, noFloor: [...w.bays].filter((k) => !w.floored.has(k)), ceiling: [...w.ceiling], noCeiling: [...w.noCeiling] };
+      return { z, bays: [...w.bays], edges, stairs: w.stairs, noFloor: [...w.bays].filter((k) => !w.floored.has(k)), ceiling: [...w.ceiling], noCeiling: [...w.noCeiling], posts: Object.fromEntries(w.posts) };
     }),
   };
   return writeMerged(doc, target, building, sources.filter((s) => s.placement.id), library);
@@ -947,9 +966,11 @@ function awayFromWall(storey: BuildingStorey, set: ReadonlySet<string>, x: numbe
  * What the Erase part (and Shift with a part) takes out at a spot: a stair, an opening or inner wall, or a bay; (free
  * building, v62) a bay's floor or its ceiling alone (Shift with Floor, Ceiling or Roof), the rest of it kept.
  */
-export type EraseTarget = { kind: 'bay'; bay: readonly [number, number] } | { kind: 'edge'; edge: MapEdge } | { kind: 'stair'; bay: readonly [number, number] } | { kind: 'floor'; bay: readonly [number, number] } | { kind: 'ceiling'; bay: readonly [number, number] };
+export type EraseTarget = { kind: 'bay'; bay: readonly [number, number] } | { kind: 'edge'; edge: MapEdge } | { kind: 'stair'; bay: readonly [number, number] } | { kind: 'floor'; bay: readonly [number, number] } | { kind: 'ceiling'; bay: readonly [number, number] } | { kind: 'post'; corner: readonly [number, number] };
 
 export function eraseCommand(doc: MapDocument, target: EraseTarget, level: number, library: SetPieceLibrary = builtInSetPieces()): Result {
+  // (v63) A post: a joint's turned off, one put by hand taken out.
+  if (target.kind === 'post') return postCommand(doc, target.corner[0], target.corner[1], level, 'none', library);
   if (target.kind === 'edge') {
     const hit = edgeOn(doc, target.edge, level, library);
     if (!hit) return { error: 'No building wall here' };
@@ -1086,6 +1107,73 @@ function ceilingsIn(b: PlacedBuilding, mapBays: readonly (readonly [number, numb
   }
   return changed ? building : null;
 }
+
+// ---------------------------------------------------------------- Post (v63)
+
+/** The Post part's looks as the palette offers them: Post (square), Pillar, Column (round). */
+export const BUILD_POSTS: readonly PostLook[] = ['square', 'pillar', 'round', 'quoin', 'timber'];
+
+/** A map grid corner (the map bay it is the south-west corner of) in a placement's frame. */
+export function cornerToFrame(p: SetPiecePlacement, X: number, Y: number): [number, number] {
+  const quads = cornerBays(X, Y).map((k) => toFrame(p, ...parseBay(k)));
+  return [Math.max(...quads.map((q) => q[0])), Math.max(...quads.map((q) => q[1]))];
+}
+
+/** What stands at a map corner on a level: the building whose bays are round it, its storey, and the joint or post there. */
+export function postAt(doc: MapDocument, X: number, Y: number, level: number, library: SetPieceLibrary = builtInSetPieces()): { b: PlacedBuilding; storey: BuildingStorey; key: string; look: PostLook | null; auto: boolean; joint: boolean } | null {
+  for (const b of buildingsOn(doc, library)) {
+    if (b.placement.mirror) continue;
+    const st = storeyAt(b, level);
+    if (!st) continue;
+    const key = bayKey(...cornerToFrame(b.placement, X, Y));
+    if (!cornerBays(...parseBay(key)).some((q) => st.bays.includes(q))) continue;
+    const here = deriveBuilding(b.def.building).posts.find((q) => q.z === st.z && q.key === key);
+    return { b, storey: st, key, look: here?.look ?? null, auto: here?.auto ?? false, joint: here?.joint ?? false };
+  }
+  return null;
+}
+
+/**
+ * Post (v63; docs/STRUCTURE_DESIGNER.md section 18): a post on a map grid corner of a level, in a look. In a building
+ * (a bay of its round the corner) it is that corner's post: a joint's post changed, or a post standing alone; on open
+ * ground it starts a small structure of the bay `bay` (one of the corner's four; default its north-east one), no floor,
+ * open all round. `none` takes a post out: a joint's automatic post is turned off there, a post put by hand goes.
+ */
+export function postCommand(doc: MapDocument, X: number, Y: number, level: number, look: PostLook | 'none', library: SetPieceLibrary = builtInSetPieces(), opts: { bay?: readonly [number, number]; inPlace?: string } = {}): Result {
+  const hit = postAt(doc, X, Y, level, library);
+  if (!hit) {
+    if (look === 'none') return { error: 'No post here' };
+    const quads = cornerBays(X, Y).map(parseBay);
+    const bay = opts.bay && quads.some((q) => q[0] === opts.bay![0] && q[1] === opts.bay![1]) ? opts.bay : quads[3]!;
+    return freePiece(doc, [bay], level, library, { floor: false, inPlace: opts.inPlace, posts: new Map([[bayKey(X, Y), look]]) });
+  }
+  const building = cloneBuilding(hit.b.def.building);
+  const st = storeyFor(building, hit.storey.z);
+  const posts = { ...(st.posts ?? {}) };
+  if (look === 'none') {
+    if (!hit.look) return { error: 'No post here' };
+    // A joint's automatic post is turned off; any other goes.
+    if (hit.auto) posts[hit.key] = 'none';
+    else delete posts[hit.key];
+  } else {
+    if (hit.look === look && posts[hit.key] === look) return { error: 'This post is that already' };
+    posts[hit.key] = look;
+  }
+  st.posts = posts;
+  return writeBuilding(doc, hit.b, building, library);
+}
+
+/** A building's posts (v63): their look where walls meet (`undefined`: from the building's style; `none`: no posts). */
+export function setPostsCommand(doc: MapDocument, placementId: string, posts: PostLook | 'none' | undefined, library: SetPieceLibrary = builtInSetPieces()): Result {
+  const b = buildingsOn(doc, library).find((x) => x.placement.id === placementId);
+  if (!b) return { error: 'Not a building' };
+  const { posts: _old, ...rest } = cloneBuilding(b.def.building);
+  void _old;
+  return writeBuilding(doc, b, posts === undefined ? rest : { ...rest, posts }, library);
+}
+
+/** The look a building's posts take where walls meet (its own choice, else from its style). */
+export const postLookOf = (b: Pick<BuildingData, 'posts' | 'style'>): PostLook | 'none' => buildingPostLook(b);
 
 // ---------------------------------------------------------------- the building's own settings
 

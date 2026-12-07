@@ -18,7 +18,7 @@
  */
 import { SIDE_DIRS, type Side } from '../map/catalog.ts';
 import { edgeSegments, edgeTrimBoxes } from '../map/edgeShapes.ts';
-import type { BuildingData, BuildingEdge, BuildingEdgeStyle, BuildingStorey, SetPieceDefinition, SetPiecePart, SetPiecePort } from '../map/schema.ts';
+import type { BuildingData, BuildingEdge, BuildingEdgeStyle, BuildingStorey, PostLook, SetPieceDefinition, SetPiecePart, SetPiecePort } from '../map/schema.ts';
 
 /** A bay's size (m): half a cell. */
 export const BAY = 4;
@@ -28,6 +28,306 @@ export const STOREY = 4;
 export const BUILD_WALL = 0.5;
 /** Floor and roof slab thickness (m): the kit's floorThickness. */
 export const BUILD_SLAB = 0.5;
+// ---------------------------------------------------------------- posts and capped wall tops (v63)
+
+/** The most parts a set piece holds (schema SetPieceDefinition.parts). */
+const MAX_PARTS = 1024;
+/** Styles laid out on the whole side (no opening in them): a half wall, a railing, a fence, bars, a high wall. */
+const WHOLE_SIDE: ReadonlySet<BuildingEdgeStyle> = new Set(['half', 'railing', 'high', 'tower', 'fence', 'bars']);
+/** Low walls: a half wall and a railing (waist high; a room walled only by them is under the sky). */
+const LOW_EDGES: ReadonlySet<string> = new Set(['half', 'railing']);
+/** Their tops: a half wall's cap and a railing's top rail (content/tiles/edges.json): height band and how far it stands out. */
+const CAPS: Partial<Record<BuildingEdgeStyle, { y: readonly [number, number]; proud: number }>> = { half: { y: [1.1, 1.18], proud: 0.04 }, railing: { y: [0.95, 1.08], proud: 0.05 } };
+/** The flat roof's parapet coping: its height and how far it stands out from the parapet's faces. */
+export const COPING = { height: 0.1, proud: 0.05 } as const;
+/** How far a post stands over a low wall's top, or a full wall's open top (m). */
+const POST_RISE = 0.14;
+/** At most this many parts of posts in a building (a look of many pieces falls back to square posts past it). */
+const POST_BUDGET = 320;
+
+/** A wall end's run, as the joint and cap rules read it (a wall run or a parapet run). */
+interface Band {
+  o: 'h' | 'v';
+  a: number;
+  b: number;
+  c0: number;
+  c1: number;
+}
+
+/**
+ * Where a run's top (a cap, a rail, a coping) ends at its two joints, metres along it: at a wall it stops against (its
+ * end abutting that wall's face), shortened by the other top's `proud` where the other has one at that height, so
+ * the two never overlap; where it passes through a corner and the other top stops against it (an L), lengthened by
+ * that `proud`, so the outer corner is flush. `proudOf` gives a crossing run's top's proud (0: none to meet).
+ */
+function joinEnds<R extends Band>(r: R, runs: readonly R[], proudOf: (p: R) => number): [number, number] {
+  let lo = r.a;
+  let hi = r.b;
+  const e = 1e-6;
+  for (const p of runs) {
+    if (p.o === r.o) continue;
+    const pr = proudOf(p);
+    if (!pr) continue;
+    const across = p.a <= r.c0 + e && p.b >= r.c1 - e;
+    const endsOnMe = Math.abs(p.a - r.c1) < 1e-4 || Math.abs(p.b - r.c0) < 1e-4;
+    if (across && Math.abs(p.c1 - r.a) < 1e-4) lo = Math.max(lo, r.a + pr);
+    if (across && Math.abs(p.c0 - r.b) < 1e-4) hi = Math.min(hi, r.b - pr);
+    if (endsOnMe && Math.abs(p.c0 - r.a) < 1e-4) lo = Math.min(lo, r.a - pr);
+    if (endsOnMe && Math.abs(p.c1 - r.b) < 1e-4) hi = Math.max(hi, r.b + pr);
+  }
+  return [lo, hi];
+}
+
+/** A whole-side style's cap ends at its joints (null: the block's own ends). */
+function capEnds(r: Run, runs: readonly Run[]): [number, number] | null {
+  const me = CAPS[r.style];
+  if (!me) return null;
+  const [lo, hi] = joinEnds(r, runs, (p) => {
+    const o = CAPS[p.style];
+    // (Tops at heights that meet: a half wall's cap and a railing's rail both; a full wall's face only stops it.)
+    return o && o.y[0] < me.y[1] && o.y[1] > me.y[0] ? o.proud : 0;
+  });
+  return Math.abs(lo - r.a) < 1e-6 && Math.abs(hi - r.b) < 1e-6 ? null : [lo, hi];
+}
+
+/** A grid corner where a storey's walls meet, or a post stands: its key (the bay it is the south-west corner of). */
+export interface Joint {
+  key: string;
+  X: number;
+  Y: number;
+  /** The walls running out of it (E: an h run starting here, W: one ending here, N, S: v runs). */
+  arms: { dir: Side; r: Run }[];
+  /** Whether a post comes here by itself: a free end, a T, an X, or an outside corner (an L with at most two of its four bays inside). */
+  auto: boolean;
+  /** Inside a two-bay opening's run (its middle): never a post. */
+  inOpening: boolean;
+  /** The corner's bays that are inside (floored or roofed). */
+  inside: string[];
+}
+
+/** The four bays round a grid corner (X, Y): south-west, south-east, north-west, north-east. */
+export const cornerBays = (X: number, Y: number): string[] => [bayKey(X - 1, Y - 1), bayKey(X, Y - 1), bayKey(X - 1, Y), bayKey(X, Y)];
+
+/** A storey's joints, by corner key, from its wall runs (their grid ends). */
+function storeyJoints(bays: ReadonlySet<string>, runs: readonly Run[], inside: (k: string) => boolean): Map<string, Joint> {
+  const out = new Map<string, Joint>();
+  const at = (X: number, Y: number): Joint => {
+    const key = bayKey(X, Y);
+    let j = out.get(key);
+    if (!j) out.set(key, (j = { key, X, Y, arms: [], auto: false, inOpening: false, inside: cornerBays(X, Y).filter((q) => bays.has(q) && inside(q)) }));
+    return j;
+  };
+  const idx = (m: number) => Math.round(m / BAY) + 1;
+  for (const r of runs) {
+    const L = idx(r.line);
+    const [A, B] = [idx(r.ga), idx(r.gb)];
+    if (r.o === 'h') {
+      at(A, L).arms.push({ dir: 'E', r });
+      at(B, L).arms.push({ dir: 'W', r });
+      for (let k = A + 1; k < B; k++) at(k, L).inOpening = true;
+    } else {
+      at(L, A).arms.push({ dir: 'N', r });
+      at(L, B).arms.push({ dir: 'S', r });
+      for (let k = A + 1; k < B; k++) at(L, k).inOpening = true;
+    }
+  }
+  for (const j of out.values()) {
+    const dirs = new Set(j.arms.map((a) => a.dir));
+    const h = dirs.has('E') || dirs.has('W');
+    const v = dirs.has('N') || dirs.has('S');
+    const n = dirs.size;
+    j.auto = n === 1 || n >= 3 || (n === 2 && h && v && j.inside.length <= 2);
+    if (!j.arms.length) out.delete(j.key);
+  }
+  return out;
+}
+
+/** The look of a building's automatic posts: its own choice, else from its style (phase 3's), else square. */
+export function buildingPostLook(b: Pick<BuildingData, 'posts' | 'style'>): PostLook | 'none' {
+  if (b.posts) return b.posts;
+  const s = b.style ?? '';
+  if (/timber|wood|log/.test(s)) return 'timber';
+  if (/brick|gothic|stone|ashlar|collegiate/.test(s)) return 'quoin';
+  return 'square';
+}
+
+/** A rectangle in plan (metres, the building's frame). */
+interface Rect {
+  x0: number;
+  x1: number;
+  z0: number;
+  z1: number;
+}
+
+/**
+ * A post to build: its core in plan (the walls' meeting square), its bottom and height, its look, the walls it meets
+ * (the direction each runs off in, and whether it is a full wall) and `fit`, which keeps a piece inside the storey's
+ * bays (a post on the outline is flush with the outline's face: what collides stays in the piece's footprint).
+ */
+interface PostSpec {
+  key: string;
+  core: Rect;
+  y: number;
+  h: number;
+  look: PostLook;
+  arms: { dir: Side; full: boolean }[];
+  fit: (r: Rect, base: Rect) => Rect;
+}
+
+/**
+ * The largest of `r` cut back to the joint's grid lines (px, pz) that still holds `base` and stands only over the
+ * storey's bays (each quarter round the corner it reaches into is one of its bays); else `base` as it is.
+ */
+function cornerFit(X: number, Y: number, has: (k: string) => boolean): (r: Rect, base: Rect) => Rect {
+  const [px, pz] = [(X - 1) * BAY, (Y - 1) * BAY];
+  const e = 1e-6;
+  return (r, base) => {
+    let best = base;
+    let area = -1;
+    for (let m = 0; m < 16; m++) {
+      const q = { x0: m & 1 ? Math.max(r.x0, px) : r.x0, x1: m & 2 ? Math.min(r.x1, px) : r.x1, z0: m & 4 ? Math.max(r.z0, pz) : r.z0, z1: m & 8 ? Math.min(r.z1, pz) : r.z1 };
+      if (q.x1 - q.x0 < 0.05 || q.z1 - q.z0 < 0.05) continue;
+      if (q.x0 > base.x0 + e || q.x1 < base.x1 - e || q.z0 > base.z0 + e || q.z1 < base.z1 - e) continue;
+      const cols = [...(q.x0 < px - e ? [X - 1] : []), ...(q.x1 > px + e ? [X] : [])];
+      const rows = [...(q.z0 < pz - e ? [Y - 1] : []), ...(q.z1 > pz + e ? [Y] : [])];
+      if (!cols.every((c) => rows.every((w) => has(bayKey(c, w))))) continue;
+      const a = (q.x1 - q.x0) * (q.z1 - q.z0);
+      if (a > area + e) {
+        best = q;
+        area = a;
+      }
+    }
+    return best;
+  };
+}
+
+/** Where a post stands at a joint: on the walls' meeting square (a free end: the wall's end; alone: the corner, inside the slab). */
+function postSpec(j: Joint, look: PostLook, y0: number, slab: (k: string) => boolean, has: (k: string) => boolean, topY: number): PostSpec {
+  const T = BUILD_WALL;
+  const [px, pz] = [(j.X - 1) * BAY, (j.Y - 1) * BAY];
+  const v = j.arms.filter((a) => a.dir === 'N' || a.dir === 'S');
+  const h = j.arms.filter((a) => a.dir === 'E' || a.dir === 'W');
+  const dirs = [...new Set(j.arms.map((a) => a.dir))];
+  const hasDir = (d: Side) => dirs.includes(d);
+  const lone = (inside: readonly string[], axis: 0 | 1, at: number, hiDir: Side, loDir: Side): [number, number] => {
+    if (hasDir(hiDir) && !hasDir(loDir)) return [at, at + T];
+    if (hasDir(loDir) && !hasDir(hiDir)) return [at - T, at];
+    // Alone on the corner of one bay: inside it (as walls stand inside the outline).
+    if (!j.arms.length && inside.length === 1) {
+      const q = parseBay(inside[0]!)[axis];
+      return q === (axis === 0 ? j.X : j.Y) ? [at, at + T] : [at - T, at];
+    }
+    return [at - T / 2, at + T / 2];
+  };
+  const [x0, x1] = v.length ? [Math.min(...v.map((a) => a.r.c0)), Math.max(...v.map((a) => a.r.c1))] : lone(j.inside, 0, px, 'E', 'W');
+  const [z0, z1] = h.length ? [Math.min(...h.map((a) => a.r.c0)), Math.max(...h.map((a) => a.r.c1))] : lone(j.inside, 1, pz, 'N', 'S');
+  let height: number;
+  if (!j.arms.length) height = cornerBays(j.X, j.Y).some(slab) ? STOREY - BUILD_SLAB : STOREY;
+  else if (j.arms.some((a) => !LOW_EDGES.has(a.r.style) && a.r.h < STOREY)) height = STOREY - BUILD_SLAB;
+  else if (j.arms.some((a) => !LOW_EDGES.has(a.r.style))) height = STOREY + POST_RISE;
+  else height = Math.max(...j.arms.map((a) => CAPS[a.r.style]?.y[1] ?? 1)) + POST_RISE;
+  // (Never over the piece's top level: a top storey with no roof keeps its posts to the walls' height.)
+  height = Math.min(height, topY - y0);
+  const arms = dirs.map((dir) => ({ dir, full: j.arms.some((a) => a.dir === dir && !LOW_EDGES.has(a.r.style)) }));
+  return { key: j.key, core: { x0, x1, z0, z1 }, y: y0, h: height, look, arms, fit: cornerFit(j.X, j.Y, has) };
+}
+
+/** A post as built: its pieces, and how far it reaches along each wall it meets (the wall stops there). */
+interface BuiltPost {
+  pieces: BlockPart[];
+  reach: Rect;
+  /** Its plan, for openings to keep clear of. */
+  plan: Rect;
+}
+
+/**
+ * A post's pieces, by its look. Along the walls it meets every piece reaches as far (the walls stop there, so no two
+ * faces share a plane); elsewhere each grows by its own amount, fitted inside the storey's bays. A round column needs
+ * room all round: on the outline it is a square post. Quoins: the corner's stones, long along one wall then the other,
+ * the wall's own stone between.
+ */
+function buildPost(p: PostSpec, lookOverride?: PostLook): BuiltPost {
+  const look = lookOverride ?? p.look;
+  const c = p.core;
+  const armed = (d: Side) => p.arms.some((a) => a.dir === d);
+  /** The core grown by `g` (`along`: by this much toward the walls it meets), fitted. */
+  const grown = (g: number, along: number): Rect =>
+    p.fit({ x0: c.x0 - (armed('W') ? along : g), x1: c.x1 + (armed('E') ? along : g), z0: c.z0 - (armed('S') ? along : g), z1: c.z1 + (armed('N') ? along : g) }, c);
+  const box = (r: Rect, y0: number, y1: number, role: 'stone' | 'trim' | 'wood', extra: Partial<BlockPart> = {}) =>
+    block((r.x0 + r.x1) / 2, y0, (r.z0 + r.z1) / 2, r.x1 - r.x0, y1 - y0, r.z1 - r.z0, role, extra);
+  const top = p.y + p.h;
+  const tall = p.h >= 2;
+  const simple = (g: number, role: 'trim' | 'wood'): BuiltPost => {
+    const r = grown(g, g);
+    return { pieces: [box(r, p.y, top, role)], reach: r, plan: r };
+  };
+  switch (look) {
+    case 'square':
+      return simple(0.1, 'trim');
+    case 'timber':
+      return simple(0.06, 'wood');
+    case 'pillar': {
+      if (!tall) return buildPost(p, 'square');
+      const shaft = grown(0.08, 0.2);
+      const foot = grown(0.2, 0.2);
+      return { pieces: [box(foot, p.y, p.y + 0.3, 'trim'), box(shaft, p.y + 0.3, top - 0.25, 'stone'), box(foot, top - 0.25, top, 'trim')], reach: foot, plan: foot };
+    }
+    case 'round': {
+      const cx = (c.x0 + c.x1) / 2;
+      const cz = (c.z0 + c.z1) / 2;
+      const s = Math.max(c.x1 - c.x0, c.z1 - c.z0) + 0.1;
+      const half = (s * Math.SQRT2) / 2 + (tall ? 0.04 : 0);
+      const all = { x0: cx - half, x1: cx + half, z0: cz - half, z1: cz + half };
+      const room = p.fit(all, c);
+      if (room.x0 > all.x0 + 1e-6 || room.x1 < all.x1 - 1e-6 || room.z0 > all.z0 + 1e-6 || room.z1 < all.z1 - 1e-6) return buildPost(p, 'square');
+      const foot = tall ? 0.3 : 0;
+      const head = tall ? 0.25 : 0;
+      const shaft = [0, 1, 2, 3].map((k) => block(cx, p.y + foot, cz, s, p.h - foot - head, s, 'stone', k ? { yaw: r3((k * Math.PI) / 8) } : {}));
+      const core = { x0: cx - s / 2, x1: cx + s / 2, z0: cz - s / 2, z1: cz + s / 2 };
+      if (!tall) return { pieces: shaft, reach: core, plan: all };
+      return { pieces: [box(all, p.y, p.y + foot, 'trim'), ...shaft, box(all, top - head, top, 'trim')], reach: core, plan: all };
+    }
+    case 'quoin': {
+      const g = 0.05;
+      const L = 0.45;
+      const core = grown(g, g);
+      const pieces = [box(core, p.y, top, 'trim')];
+      const reach = { ...core };
+      const n = Math.max(2, Math.round(p.h / 0.5));
+      const step = p.h / n;
+      // Each full wall's stones beyond the corner: a quoin on alternate courses, the wall's stone on the others.
+      p.arms.forEach((a, ai) => {
+        if (!a.full) return;
+        const band: Rect =
+          a.dir === 'E' ? { x0: core.x1, x1: core.x1 + L, z0: c.z0, z1: c.z1 }
+          : a.dir === 'W' ? { x0: core.x0 - L, x1: core.x0, z0: c.z0, z1: c.z1 }
+          : a.dir === 'N' ? { x0: c.x0, x1: c.x1, z0: core.z1, z1: core.z1 + L }
+          : { x0: c.x0, x1: c.x1, z0: core.z0 - L, z1: core.z0 };
+        if (a.dir === 'E') reach.x1 = band.x1;
+        if (a.dir === 'W') reach.x0 = band.x0;
+        if (a.dir === 'N') reach.z1 = band.z1;
+        if (a.dir === 'S') reach.z0 = band.z0;
+        const across = a.dir === 'E' || a.dir === 'W' ? { ...band, z0: band.z0 - g, z1: band.z1 + g } : { ...band, x0: band.x0 - g, x1: band.x1 + g };
+        const stone = p.fit(across, band);
+        for (let i = 0; i < n; i++) {
+          const y0 = p.y + i * step;
+          const y1 = i === n - 1 ? top : y0 + step;
+          pieces.push((i + ai) % 2 === 0 ? box(stone, y0, y1, 'trim') : box(band, y0, y1, 'stone'));
+        }
+      });
+      return { pieces, reach, plan: reach };
+    }
+  }
+}
+
+/** A storey's posts as built, within `budget` parts: quoins and columns fall back to square posts, then posts stop. */
+function buildPosts(specs: readonly PostSpec[], budget: number): BuiltPost[] {
+  if (budget <= 0) return [];
+  const full = specs.map((p) => buildPost(p));
+  if (full.reduce((n, p) => n + p.pieces.length, 0) <= budget) return full;
+  return specs.slice(0, budget).map((p) => buildPost(p, p.look === 'timber' ? 'timber' : 'square'));
+}
+
 /** The flat roof's parapet: its height over the roof and its thickness. */
 export const PARAPET = { height: 1, thickness: 0.3 } as const;
 /** A straight flight: its treads (16 × 0.25 m: under the 0.3 m a player steps up), its width. */
@@ -232,7 +532,7 @@ export function bayRects(bays: Iterable<string>): [number, number, number, numbe
 const r3 = (v: number) => Math.round(v * 1000) / 1000 + 0;
 type BlockPart = Extract<SetPiecePart, { kind: 'block' }>;
 type DoorPart = Extract<SetPiecePart, { kind: 'door' }>;
-const block = (x: number, y: number, z: number, w: number, h: number, d: number, role: 'stone' | 'floor' | 'roof', extra: Partial<BlockPart> = {}): BlockPart =>
+const block = (x: number, y: number, z: number, w: number, h: number, d: number, role: 'stone' | 'floor' | 'roof' | 'trim' | 'wood', extra: Partial<BlockPart> = {}): BlockPart =>
   ({
     kind: 'block',
     position: [r3(x), r3(y), r3(z)],
@@ -265,6 +565,12 @@ interface Run {
   /** Bottom and height (m, from the placement's level). */
   y: number;
   h: number;
+  /** Its style (v63: joints and caps read it), and its ends on the grid before plain corners cut them (m). */
+  style: BuildingEdgeStyle;
+  ga: number;
+  gb: number;
+  /** The line it stands on (m, across). */
+  line: number;
 }
 
 /** An opening's trim pieces along its run (frames, the ring as turned): each one's middle and reach either side of it, from the opening's middle. */
@@ -312,6 +618,17 @@ export interface DerivedBuilding {
   parts: SetPiecePart[];
   footprint: SetPieceDefinition['footprint'];
   ports: SetPiecePort[];
+  /** (v63) Every joint and post, per storey: its corner, the look it is drawn in (null: none), whether one comes there by itself. */
+  posts: StoreyPost[];
+}
+
+/** A storey's joint or post (DerivedBuilding.posts): `joint` where walls meet, `auto` where a post comes by itself. */
+export interface StoreyPost {
+  z: number;
+  key: string;
+  look: PostLook | null;
+  auto: boolean;
+  joint: boolean;
 }
 
 /**
@@ -327,6 +644,11 @@ export function deriveBuilding(b: BuildingData, leave?: ReadonlyMap<number, Read
   const baysOf = (z: number) => new Set(byZ.get(z)?.bays ?? []);
   const ports = new Map<string, SetPiecePort>();
   const T = BUILD_WALL;
+  const postPieces: BlockPart[] = [];
+  const postList: StoreyPost[] = [];
+  const zsAll = b.storeys.filter((s) => s.bays.length).map((s) => s.z);
+  // (The piece's top: posts never stand over it.)
+  const topY = (Math.max(...zsAll, 0) + 1 + (b.roof === 'none' ? 0 : 1)) * STOREY;
 
   for (const st of [...b.storeys].sort((p, q) => p.z - q.z)) {
     const bays = new Set(st.bays);
@@ -397,7 +719,7 @@ export function deriveBuilding(b: BuildingData, leave?: ReadonlyMap<number, Read
       const [ba, bb] = gridEdgeBays(first);
       const [ba2, bb2] = gridEdgeBays(last);
       const under = [ba, bb, ba2, bb2].filter(([x, y]) => bays.has(bayKey(x, y))).some(([x, y]) => slabOver(bayKey(x, y)));
-      runs.push({ o: first.o, a, b: bEnd, c0, c1, y: y0, h: under ? STOREY - BUILD_SLAB : STOREY, ...(opening ? { opening } : {}) });
+      runs.push({ o: first.o, a, b: bEnd, c0, c1, y: y0, h: under ? STOREY - BUILD_SLAB : STOREY, style: opening ? opening.style : 'wall', ga: a, gb: bEnd, line, ...(opening ? { opening } : {}) });
       // Ports: the outline's passable openings (and edges left open), at the cell and level they lead out of.
       if (side !== 0) {
         const kind = PORT_KIND[opening ? opening.style : here.style];
@@ -423,11 +745,54 @@ export function deriveBuilding(b: BuildingData, leave?: ReadonlyMap<number, Read
       for (const h of hRuns) {
         // In plan, the h run covers x a..b, z c0..c1; the v run covers x c0..c1, z a..b.
         if (!(h.a < r.c1 - 1e-6 && h.b > r.c0 + 1e-6)) continue;
+        // (v63) A half wall or railing never cuts a taller wall short (it left a hole over the corner): it stops at
+        // the taller wall's face instead.
+        if (LOW_EDGES.has(h.style) && !LOW_EDGES.has(r.style)) {
+          const [ha, hb] = [h.a, h.b];
+          if (r.c0 <= h.a + 1e-6 && r.c1 > h.a + 1e-6 && r.a < h.c1 - 1e-6 && r.b > h.c0 + 1e-6) h.a = Math.max(h.a, r.c1);
+          if (r.c1 >= h.b - 1e-6 && r.c0 < h.b - 1e-6 && r.a < h.c1 - 1e-6 && r.b > h.c0 + 1e-6) h.b = Math.min(h.b, r.c0);
+          if (h.a > ha || h.b < hb) cut.set(h, { a: h.a > ha || !!cut.get(h)?.a, b: h.b < hb || !!cut.get(h)?.b });
+          continue;
+        }
         if (h.c0 <= r.a + 1e-6 && h.c1 > r.a + 1e-6) r.a = Math.max(r.a, h.c1);
         if (h.c1 >= r.b - 1e-6 && h.c0 < r.b - 1e-6) r.b = Math.min(r.b, h.c0);
       }
       if (r.a > a0 || r.b < b0) cut.set(r, { a: r.a > a0, b: r.b < b0 });
     }
+    // (v63) Joints: where this storey's walls meet, the posts that stand there (docs/STRUCTURE_DESIGNER.md section 18).
+    const joints = storeyJoints(bays, runs, (k) => !bare.has(k) || covered.has(k));
+    const look = buildingPostLook(b);
+    const specs: PostSpec[] = [];
+    const has = (k: string) => bays.has(k);
+    for (const j of joints.values()) {
+      const chosen = st.posts?.[j.key] ?? (j.auto ? look : undefined);
+      if (j.inOpening) continue;
+      postList.push({ z: st.z, key: j.key, look: chosen && chosen !== 'none' ? chosen : null, auto: j.auto, joint: true });
+      if (!chosen || chosen === 'none') continue;
+      specs.push(postSpec(j, chosen, y0, (k) => slabOver(k), has, topY));
+    }
+    // A post put on a corner where no walls meet (the Post part).
+    for (const [k, v] of Object.entries(st.posts ?? {})) {
+      if (v === 'none' || joints.has(k)) continue;
+      const [X, Y] = parseBay(k);
+      const quads = cornerBays(X, Y);
+      if (!quads.some((q) => bays.has(q))) continue;
+      postList.push({ z: st.z, key: k, look: v, auto: false, joint: false });
+      // (It stands in the corner of the bay it was put in when it has one bay there: inside the footprint.)
+      specs.push(postSpec({ key: k, X, Y, arms: [], auto: false, inOpening: false, inside: quads.filter((q) => bays.has(q)) }, v, y0, (q) => bays.has(q) && slabOver(q), has, topY));
+    }
+    const built = buildPosts(specs, Math.min(POST_BUDGET - postPieces.length, MAX_PARTS - parts.length - (b.things?.length ?? 0) - 64));
+    // The walls a post meets stop at it (its faces and theirs never on one plane).
+    built.forEach((q, i) => {
+      for (const a of joints.get(specs[i]!.key)?.arms ?? []) {
+        if (a.dir === 'E') a.r.a = Math.max(a.r.a, q.reach.x1);
+        if (a.dir === 'W') a.r.b = Math.min(a.r.b, q.reach.x0);
+        if (a.dir === 'N') a.r.a = Math.max(a.r.a, q.reach.z1);
+        if (a.dir === 'S') a.r.b = Math.min(a.r.b, q.reach.z0);
+      }
+      postPieces.push(...q.pieces);
+    });
+    const posts = built.map((q) => q.plan);
     // An opening moves off any wall across its run, as little as it takes: centred on the bay edge, an arch as wide as
     // most of the bay ran into that wall (its jamb gone, its ring standing out over the crossing wall's face, the
     // crossing wall's door trim showing in the opening), and a door by an outline corner put its frame into the wall
@@ -435,7 +800,8 @@ export function deriveBuilding(b: BuildingData, leave?: ReadonlyMap<number, Read
     // stands out); the opening keeps to the stretch between those walls' faces: as far in as its own pieces reach
     // (frames, the ring as turned), else in the middle of that stretch.
     for (const r of runs) {
-      if (!r.opening) continue;
+      // (A whole-side style, a half wall or a railing, runs the side's length: nothing to move.)
+      if (!r.opening || WHOLE_SIDE.has(r.opening.style)) continue;
       let lo = r.a;
       let hi = r.b;
       for (const p of runs) {
@@ -443,6 +809,13 @@ export function deriveBuilding(b: BuildingData, leave?: ReadonlyMap<number, Read
         if (!(p.c1 > lo + 1e-6 && p.c0 < hi - 1e-6)) continue;
         if (r.opening.at >= (p.c0 + p.c1) / 2) lo = Math.max(lo, p.c1);
         else hi = Math.min(hi, p.c0);
+      }
+      // (v63) A post at a joint stands out from the walls: the opening keeps clear of it as of a wall across.
+      for (const q of posts) {
+        const [u0, u1, v0, v1] = r.o === 'h' ? [q.x0, q.x1, q.z0, q.z1] : [q.z0, q.z1, q.x0, q.x1];
+        if (!(v0 < r.c1 + TRIM_PROUD && v1 > r.c0 - TRIM_PROUD) || !(u1 > lo + 1e-6 && u0 < hi - 1e-6)) continue;
+        if (r.opening.at >= (u0 + u1) / 2) lo = Math.max(lo, u1);
+        else hi = Math.min(hi, u0);
       }
       if (cut.has(r) || lo > r.a || hi < r.b) {
         r.opening.at = r3(fitAlong(r.opening, lo, hi, r.h, r.c1 - r.c0));
@@ -482,7 +855,12 @@ export function deriveBuilding(b: BuildingData, leave?: ReadonlyMap<number, Read
       if (s0 > r.a + 1e-6) piece(r.a, s0);
       const m = r.split ? (s0 + s1) / 2 : mid;
       // A block's doorway is laid out along its long side from the block's middle (blockRun): + east for h, + north for v.
-      const doorways = opening ? [{ style: opening.style, at: r3(opening.at - m), half: opening.half }] : undefined;
+      // (v63) A whole-side style is laid out on the block's own length, its cap or rail capped at the joints (`ends`).
+      const whole = opening && WHOLE_SIDE.has(opening.style);
+      const ends = whole ? capEnds(r, runs) : null;
+      const doorways = opening
+        ? [whole ? { style: opening.style, at: 0, half: r3(Math.max(0.5, len / 2)), ...(ends ? { ends: [r3(ends[0] - m), r3(ends[1] - m)] as [number, number] } : {}) } : { style: opening.style, at: r3(opening.at - m), half: opening.half }]
+        : undefined;
       if (r.split) piece(s0, s1, doorways ? { doorways } as Partial<BlockPart> : {});
       else parts.push(block(px, r.y, pz, w, r.h, d, 'stone', doorways ? { doorways } as Partial<BlockPart> : {}));
       if (s1 < r.b - 1e-6) piece(s1, r.b);
@@ -508,6 +886,8 @@ export function deriveBuilding(b: BuildingData, leave?: ReadonlyMap<number, Read
     // Stairs from this storey.
     for (const s of st.stairs ?? []) parts.push(...stairParts(s, y0));
   }
+  // (v63) The posts, within what a piece may hold: a look of many pieces falls back to a square post, then posts stop.
+  parts.push(...postPieces);
   // (v61) Its props and lights (docs/STRUCTURE_DESIGNER.md section 7): already in the parts' frame, y from the datum;
   // appended after the derived parts, so every copy has them and a parts-only reader plays them.
   for (const t of b.things ?? []) parts.push(structuredClone(t) as SetPiecePart);
@@ -524,6 +904,7 @@ export function deriveBuilding(b: BuildingData, leave?: ReadonlyMap<number, Read
     // are the storeys' own, setPieceFootprint.)
     footprint: { cells: [...cells.values()].sort((p, q) => p[1] - q[1] || p[0] - q[0]), levels: [Math.min(...zs), Math.max(...zs) + (b.roof === 'none' ? 0 : 1)] },
     ports: [...ports.values()].sort((p, q) => p.level - q.level || p.cell[1] - q.cell[1] || p.cell[0] - q.cell[0] || p.side.localeCompare(q.side)),
+    posts: postList,
   };
 }
 
@@ -563,7 +944,8 @@ function enclosedBays(st: Pick<BuildingStorey, 'edges'>, bays: ReadonlySet<strin
         // (An edge left open reads as no wall.)
         const style = edgeAt(st, bays, e).style;
         if (isOutline(bays, e)) {
-          if (style !== 'none') walled = true;
+          // (v63) A half wall or railing round a terrace leaves it under the sky.
+          if (style !== 'none' && !LOW_EDGES.has(style)) walled = true;
           continue;
         }
         if (style !== 'none') continue;
@@ -595,7 +977,7 @@ function parapets(roof: readonly string[], above: ReadonlySet<string>, top: numb
       segs.push({ o: e.o, line: e.o === 'h' ? e.y : e.x, side, from: e.o === 'h' ? e.x : e.y });
     }
   }
-  const runs: { o: 'h' | 'v'; a: number; b: number; c0: number; c1: number }[] = [];
+  const runs: { o: 'h' | 'v'; a: number; b: number; c0: number; c1: number; side: number }[] = [];
   const groups = new Map<string, number[]>();
   for (const s of segs) {
     const k = `${s.o}|${s.line}|${s.side}`;
@@ -609,7 +991,7 @@ function parapets(roof: readonly string[], above: ReadonlySet<string>, top: numb
     froms.sort((a, b) => a - b);
     let start = froms[0]!;
     let prev = start;
-    const flush = () => runs.push({ o, a: (start - 1) * BAY, b: prev * BAY, c0, c1 });
+    const flush = () => runs.push({ o, a: (start - 1) * BAY, b: prev * BAY, c0, c1, side });
     for (const f of froms.slice(1)) {
       if (f === prev + 1) prev = f;
       else {
@@ -628,13 +1010,24 @@ function parapets(roof: readonly string[], above: ReadonlySet<string>, top: numb
       if (h.c1 >= r.b - 1e-6 && h.c0 < r.b - 1e-6) r.b = Math.min(r.b, h.c0);
     }
   }
-  return runs
-    .filter((r) => r.b - r.a > 1e-6)
-    .map((r) => {
-      const mid = (r.a + r.b) / 2;
-      const across = (r.c0 + r.c1) / 2;
-      return r.o === 'h' ? block(mid, top, across, r.b - r.a, PARAPET.height, r.c1 - r.c0, 'stone') : block(across, top, mid, r.c1 - r.c0, PARAPET.height, r.b - r.a, 'stone');
-    });
+  const kept = runs.filter((r) => r.b - r.a > 1e-6);
+  return kept.flatMap((r) => {
+    const mid = (r.a + r.b) / 2;
+    const across = (r.c0 + r.c1) / 2;
+    // (v63) Its coping on top, standing out from the parapet's inner face (its outer face flush with the outline:
+    // what collides stays in the piece's footprint), capped where parapets meet: the one stopped against another ends
+    // at that one's coping; the one through the corner runs to the outline.
+    const [lo0, hi0] = joinEnds(r, kept, () => COPING.proud);
+    const [lo, hi] = [Math.max(lo0, r.a), Math.min(hi0, r.b)];
+    const [k0, k1] = r.side === 1 ? [r.c0 - COPING.proud, r.c1] : [r.c0, r.c1 + COPING.proud];
+    const cm = (lo + hi) / 2;
+    const ca = (k0 + k1) / 2;
+    const [ct, cl] = [k1 - k0, hi - lo];
+    const yc = top + PARAPET.height;
+    return r.o === 'h'
+      ? [block(mid, top, across, r.b - r.a, PARAPET.height, r.c1 - r.c0, 'stone'), block(cm, yc, ca, cl, COPING.height, ct, 'trim')]
+      : [block(across, top, mid, r.c1 - r.c0, PARAPET.height, r.b - r.a, 'stone'), block(ca, yc, cm, ct, COPING.height, cl, 'trim')];
+  });
 }
 
 /** A stair's parts on a storey whose floor is at y0: a straight flight's treads (16 of 0.25 m over two bays), or a ladder. */

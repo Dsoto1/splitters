@@ -4985,6 +4985,135 @@ async function editorlevelsFlow(browser) {
   await context.close();
 }
 
+/**
+ * MapMaker step 1.5 part B2b, posts and wall tops (docs/STRUCTURE_DESIGNER.md section 18; QUEUE plan item 1.5, "Part B
+ * also" (5) to (7); map format v63): automatic posts where walls meet (outside corners, Ts, Xs and free ends) in the
+ * building's post look, capped wall tops (half walls, railings, parapets) meeting cleanly at corners and Ts, the Post
+ * part at any bay corner (in a building or on open ground), a building's Posts choice and a post's own card. Pictures
+ * with E2E_SHOTS (`editorposts-*`, device scale 2): corners, Ts and wall tops in 3D and in Plan view.
+ */
+async function editorpostsFlow(browser) {
+  const shots = process.env.E2E_SHOTS;
+  const context = await browser.newContext({ viewport: { width: 1400, height: 820 }, deviceScaleFactor: shots ? 2 : 1 });
+  const page = await context.newPage();
+  livePages.add(page);
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
+  const settle = () => frames(page, 3);
+  const look = async (from, to) => {
+    await page.evaluate(
+      ([f, t]) => {
+        const v = window.__editor.view;
+        v.camera.position.set(f[0], f[1], f[2]);
+        v.yaw = Math.atan2(t[0] - f[0], t[2] - f[2]);
+        v.pitch = Math.atan2(t[1] - f[1], Math.hypot(t[0] - f[0], t[2] - f[2]));
+        v.applyCamera();
+      },
+      [from, to],
+    );
+    await settle();
+  };
+  const shot = async (name) => {
+    if (!shots) return;
+    await page.mouse.move(1390, 120);
+    await page.evaluate(() => {
+      window.__editor.hoverPoint = null;
+      window.__editor.build.update();
+    });
+    await frames(page, 4);
+    const h = await page.addStyleTag({ content: '#ed-tip, #ed-level-tag { visibility: hidden !important; }' });
+    await page.screenshot({ path: `${shots}/editorposts-${name}.png` }).catch(() => {});
+    await h.evaluate((el) => el.remove());
+  };
+  await page.goto(`${CLIENT}/?mode=editor&test=1`);
+  await page.waitForFunction(() => window.__editor, null, { timeout: T(60000) });
+  page.once('dialog', (d) => d.accept());
+  await newMap(page, 96);
+  await page.evaluate(() => {
+    const ed = window.__editor;
+    if (ed.doc.classicStructure.tiles.length) ed.history.execute('Clear', { kind: 'removeTiles', tiles: ed.doc.classicStructure.tiles });
+    ed.setLevel(0, true);
+  });
+  // The Build tool driven at points on the Ground (the scene for the pictures; the pointer's own clicks come after).
+  const build = (steps) =>
+    page.evaluate((steps) => {
+      const ed = window.__editor;
+      const at = (p) => {
+        ed.hoverPoint = { x: p[0], y: ed.level * 4, z: p[1] };
+        ed.build.update();
+      };
+      const out = [];
+      for (const s of steps) {
+        ed.setTool({ kind: 'build', part: s.part, style: s.style ?? 'door', stair: 'straight', ...(s.post ? { post: s.post } : {}) });
+        const r0 = ed.history.revision;
+        at(s.from);
+        const card = ed.build.card();
+        ed.build.pointerDown(false);
+        if (s.to) {
+          at(s.to);
+          ed.build.pointerUp();
+        }
+        out.push(ed.history.revision !== r0 ? null : `${s.part} at ${s.from}: ${card?.bad ?? 'nothing'}`);
+      }
+      ed.hoverPoint = null;
+      return out.filter(Boolean);
+    }, steps);
+  // A house in an L (x 0..16, z 0..12 and x 0..8, z 12..20) with an inner wall making two Ts and a door; a yard of half
+  // walls (x 24..36, z 0..12) with a half wall inside it ending free; a terrace with railings (x 40..48, z 0..8); two
+  // walls crossing on open ground (an X, four free ends).
+  const halfEdges = [
+    [26, 0.2], [30, 0.2], [34, 0.2], [26, 11.8], [30, 11.8], [34, 11.8],
+    [24.2, 2], [24.2, 6], [24.2, 10], [35.8, 2], [35.8, 6], [35.8, 10],
+  ];
+  const railEdges = [[42, 0.2], [46, 0.2], [42, 7.8], [46, 7.8], [40.2, 2], [40.2, 6], [47.8, 2], [47.8, 6]];
+  const refused = await build([
+    { part: 'room', from: [2, 2], to: [14, 10] },
+    { part: 'room', from: [2, 14], to: [6, 18] },
+    { part: 'wall', from: [7.7, 2], to: [7.7, 10] },
+    { part: 'opening', from: [2, 0.2] },
+    { part: 'floor', from: [26, 2], to: [34, 10] },
+    ...halfEdges.map((from) => ({ part: 'opening', style: 'half', from })),
+    { part: 'wall', from: [31.7, 2], to: [31.7, 6] },
+    { part: 'opening', style: 'half', from: [31.7, 2] },
+    { part: 'opening', style: 'half', from: [31.7, 6] },
+    { part: 'floor', from: [42, 2], to: [46, 6] },
+    ...railEdges.map((from) => ({ part: 'opening', style: 'railing', from })),
+    { part: 'wall', from: [26, 24.3], to: [34, 24.3] },
+    { part: 'wall', from: [28.3, 22], to: [28.3, 30] },
+  ]);
+  check(refused.length === 0, `the scene is built (${refused.join('; ')})`);
+  await settle();
+
+  // ---- Pictures: the house's outside corner and T, the yard's half-wall corners and T, the railings, the crossing walls.
+  await look([-7, 9, -8], [5, 1.5, 4]);
+  await shot('house-corner');
+  await look([8, 22, -14], [8, 0, 8]);
+  await shot('house');
+  await look([21, 4.5, -4], [26, 0.6, 2]);
+  await shot('half-corner');
+  await look([27, 6, 5], [32, 0.6, 9]);
+  await shot('half-t');
+  await look([37, 4, -4], [42, 0.6, 1.5]);
+  await shot('railing-corner');
+  await look([22, 10, 16], [28, 1.5, 24]);
+  await shot('cross');
+  await look([24, 70, 14], [24, 0, 14.01]);
+  await shot('top');
+  await page.keyboard.press('KeyK');
+  await page.waitForFunction(() => window.__editor.plan.on, null, { timeout: T(5000) });
+  await page.evaluate(() => window.__editor.plan.centre(10, 8));
+  await settle();
+  await shot('plan-house');
+  await page.evaluate(() => window.__editor.plan.centre(34, 12));
+  await settle();
+  await shot('plan-yard');
+  await page.keyboard.press('KeyK');
+  await page.waitForFunction(() => !window.__editor.plan.on, null, { timeout: T(5000) });
+
+  check(errors.length === 0, `no page errors (${errors.join('; ')})`);
+  await context.close();
+}
+
 async function editortoolsFlow(browser) {
   await editorPaintChecks(browser);
   await editorThemeWarningChecks(browser);
@@ -22545,7 +22674,7 @@ try {
   const open = instrumentBrowser(browser);
   // E2E_ONLY=editor,characters runs a subset; E2E_SHARD=2/8 one of CI's parallel groups (balanced by e2e/timings.json;
   // CI's plan job passes each shard's flows in E2E_ONLY itself).
-  const flows = { editor: editorFlow, editorux: editoruxFlow, editorpieces: editorpiecesFlow, editortools: editortoolsFlow, editorbuild: editorbuildFlow, editorstructure: editorstructureFlow, editorfree: editorfreeFlow, editorlevels: editorlevelsFlow, editorenv: editorenvFlow, offline: offlineFlow, mobile: mobileFlow, iphone: iphoneFlow, ipad: ipadFlow, vault: vaultFlow, outpost: outpostFlow, sandgate: sandgateFlow, citadel: citadelFlow, canyon: canyonFlow, scenery: sceneryFlow, setpieces: setpiecesFlow, physicsfx: physicsfxFlow, blastview: blastviewFlow, beams: beamsFlow, tracers: tracersFlow, ownholes: ownholesFlow, tracers2: tracers2Flow, tracers3: tracers3Flow, teams: teamsFlow, colourvision: colourvisionFlow, weaponsets: weaponsetsFlow, ctf: ctfFlow, forts: fortsFlow, breakthrough: breakthroughFlow, roulette: rouletteFlow, arsenal: arsenalFlow, vehicles: vehiclesFlow, traffic: trafficFlow, zombies: zombiesFlow, classes: classesFlow, coverage: coverageFlow, ...Object.fromEntries(MAP_FLOWS.map((name, part) => [name, (b) => mapsFlow(b, part)])), firstperson: firstpersonFlow, ...Object.fromEntries(CHARACTER_FLOWS.map((name, part) => [name, (b) => charactersFlow(b, part)])), online: onlineFlow, hostgame: hostgameFlow, hostcontrols: hostcontrolsFlow, party: partyFlow, lobby: lobbyFlow, community: communityFlow, handoff: handoffFlow, dedicatedhost: dedicatedhostFlow, hostpage: hostpageFlow, webgpu: webgpuFlow, visual: visualFlow, environment: environmentFlow, ...Object.fromEntries(FLASHING_FLOWS.map((name) => [name, flashingFlow(name)])), newplayer: newplayerFlow, story: storyFlow, fireteams: fireteamsFlow, slidepeek: slidepeekFlow, dodgeroll: dodgerollFlow, weaponmanager: weaponmanagerFlow, charactermanager: charactermanagerFlow, profiles: profilesFlow, padsetup: padsetupFlow, testrange: testrangeFlow, progression: progressionFlow, unlocks: unlocksFlow, pingrecap: pingrecapFlow, firstlaunch: firstlaunchFlow, practicerange: practicerangeFlow, armory: armoryFlow, crashreport: crashreportFlow, captions: captionsFlow, chat: chatFlow, chathost: chathostFlow, horde: hordeFlow , oneplay: oneplayFlow};
+  const flows = { editor: editorFlow, editorux: editoruxFlow, editorpieces: editorpiecesFlow, editortools: editortoolsFlow, editorbuild: editorbuildFlow, editorstructure: editorstructureFlow, editorfree: editorfreeFlow, editorlevels: editorlevelsFlow, editorposts: editorpostsFlow, editorenv: editorenvFlow, offline: offlineFlow, mobile: mobileFlow, iphone: iphoneFlow, ipad: ipadFlow, vault: vaultFlow, outpost: outpostFlow, sandgate: sandgateFlow, citadel: citadelFlow, canyon: canyonFlow, scenery: sceneryFlow, setpieces: setpiecesFlow, physicsfx: physicsfxFlow, blastview: blastviewFlow, beams: beamsFlow, tracers: tracersFlow, ownholes: ownholesFlow, tracers2: tracers2Flow, tracers3: tracers3Flow, teams: teamsFlow, colourvision: colourvisionFlow, weaponsets: weaponsetsFlow, ctf: ctfFlow, forts: fortsFlow, breakthrough: breakthroughFlow, roulette: rouletteFlow, arsenal: arsenalFlow, vehicles: vehiclesFlow, traffic: trafficFlow, zombies: zombiesFlow, classes: classesFlow, coverage: coverageFlow, ...Object.fromEntries(MAP_FLOWS.map((name, part) => [name, (b) => mapsFlow(b, part)])), firstperson: firstpersonFlow, ...Object.fromEntries(CHARACTER_FLOWS.map((name, part) => [name, (b) => charactersFlow(b, part)])), online: onlineFlow, hostgame: hostgameFlow, hostcontrols: hostcontrolsFlow, party: partyFlow, lobby: lobbyFlow, community: communityFlow, handoff: handoffFlow, dedicatedhost: dedicatedhostFlow, hostpage: hostpageFlow, webgpu: webgpuFlow, visual: visualFlow, environment: environmentFlow, ...Object.fromEntries(FLASHING_FLOWS.map((name) => [name, flashingFlow(name)])), newplayer: newplayerFlow, story: storyFlow, fireteams: fireteamsFlow, slidepeek: slidepeekFlow, dodgeroll: dodgerollFlow, weaponmanager: weaponmanagerFlow, charactermanager: charactermanagerFlow, profiles: profilesFlow, padsetup: padsetupFlow, testrange: testrangeFlow, progression: progressionFlow, unlocks: unlocksFlow, pingrecap: pingrecapFlow, firstlaunch: firstlaunchFlow, practicerange: practicerangeFlow, armory: armoryFlow, crashreport: crashreportFlow, captions: captionsFlow, chat: chatFlow, chathost: chathostFlow, horde: hordeFlow , oneplay: oneplayFlow};
   // e2e/flowMap.mjs (change-based selection, shards) must know every flow, and only those.
   const known = new Set(FLOWS);
   const drift = [...Object.keys(flows).filter((f) => !known.has(f)), ...FLOWS.filter((f) => !(f in flows))];
