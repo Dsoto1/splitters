@@ -101,6 +101,7 @@ import {
   cachedWallSections,
   type WallSection,
   debrisBurst,
+  debrisOverCap,
   vehicleDebris,
   mapTerrainMesh,
   environmentShapes,
@@ -173,6 +174,11 @@ import { buildPathMeshes, mergePathMeshes } from '../pathMeshes.ts';
 
 /** Seconds a physics debris chunk lies around before shrinking away. */
 const DEBRIS_LIFE = 6;
+/**
+ * Debris chunks (blasts', broken props', walls', shields') lying at once at most: the oldest go first. Each is a
+ * physics body; their drawing is one instanced box (View.debrisChunk), so the count costs bodies, not draws.
+ */
+const DEBRIS_MAX = 160;
 /** How fast a vehicle's drawn turret and barrel follow their gunner's aim (rad/s; View.turnTurret). */
 const TURRET_TURN = 2.5;
 import { MapStyler } from '../mapMeshes.ts';
@@ -1381,7 +1387,10 @@ export class GameView {
   /** How hard each recently hit player was pushed (shots and blasts), for the ragdoll's throw. */
   private readonly pushes = new Map<number, { v: Vec3; t: number; f: number }>();
   private lastFrame = performance.now();
-  private debrisBodies: { mesh: Mesh; body: ReturnType<EffectsWorld['addBody']>; born: number; shared?: boolean }[] = [];
+  /** `scale`: a chunk's own size (an instance of the unit debris box), which its shrinking away multiplies. */
+  private debrisBodies: { mesh: Mesh; body: ReturnType<EffectsWorld['addBody']>; born: number; shared?: boolean; scale?: number }[] = [];
+  /** The unit box every debris chunk is an instance of (one draw a pass however many lie about), white: each chunk's colour is its own. */
+  private debrisBase: Mesh | null = null;
   readonly impacts: ImpactVisuals;
   /** Squads that come in through a vent, hatch, burrow or breach (their NPCs get an entrance). */
   private entrances: Extract<MapEntity, { kind: 'encounter' }>[] = [];
@@ -2140,7 +2149,6 @@ export class GameView {
         const age = (now - d.born) / 1000;
         // The safety net: a chunk that got under the world anyway (it fell through it, or off its edge) goes.
         if (age > DEBRIS_LIFE || this.physics!.belowWorld(d.body.translation().y)) {
-          if (!d.shared) d.mesh.material?.dispose();
           d.mesh.dispose();
           this.physics!.remove(d.body);
           return false;
@@ -2149,7 +2157,7 @@ export class GameView {
         const r = d.body.rotation();
         d.mesh.position.set(t.x, t.y, t.z);
         d.mesh.rotationQuaternion = new Quaternion(r.x, r.y, r.z, r.w);
-        if (age > DEBRIS_LIFE - 0.6) d.mesh.scaling.setAll(Math.max(0.01, (DEBRIS_LIFE - age) / 0.6));
+        if (age > DEBRIS_LIFE - 0.6) d.mesh.scaling.setAll((d.scale ?? 1) * Math.max(0.01, (DEBRIS_LIFE - age) / 0.6));
         return true;
       });
     }
@@ -5257,9 +5265,7 @@ export class GameView {
   debris(at: Vec3, color: string, size: number, count = 10, speed = 1): void {
     for (const c of debrisBurst(at, size, count, speed)) {
       const s = c.size;
-      const chunk = CreateBox('debris', { size: s }, this.scene);
-      chunk.material = solid(this.scene, 'debrisMat', color);
-      chunk.isPickable = false;
+      const chunk = this.debrisChunk(color, s);
       const v = new Vector3(c.vel.x, c.vel.y, c.vel.z);
       const spin = new Vector3(c.spin.x, c.spin.y, c.spin.z);
       if (this.physics) {
@@ -5267,23 +5273,60 @@ export class GameView {
         const p = this.physics.clearOfGround(at, c.start, s / 2);
         const body = this.physics.addBody({ kind: 'box', half: { x: s / 2, y: s / 2, z: s / 2 } }, p, { x: 0, y: 0, z: 0, w: 1 }, 'debris', { vel: v, spin, density: 0.6 });
         chunk.position.set(p.x, p.y, p.z);
-        this.debrisBodies.push({ mesh: chunk, body, born: performance.now() });
+        this.debrisBodies.push({ mesh: chunk, body, born: performance.now(), scale: s });
         continue;
       }
       const start = new Vector3(c.start.x, c.start.y, c.start.z);
-      // Each effect disposes its own material when it ends.
+      // The material is the debris box's, shared by every chunk (`shared`: the effect leaves it when it ends).
       this.effects.push({
       mesh: chunk,
       born: performance.now(),
       ttl: 900,
+      shared: true,
       update: (f) => {
         const t = f * 0.9;
         chunk.position.set(start.x + v.x * t, Math.max(0.05 + at.y - size, start.y + v.y * t - 10 * t * t), start.z + v.z * t);
         chunk.rotation.set(spin.x * t, spin.y * t, spin.z * t);
-        chunk.scaling.setAll(f > 0.7 ? (1 - f) / 0.3 : 1);
+        chunk.scaling.setAll(s * (f > 0.7 ? (1 - f) / 0.3 : 1));
       },
     });
     }
+    // At most DEBRIS_MAX lie about: a busy fight's blasts (each throws 9-14) went into the hundreds, a body each.
+    const over = debrisOverCap(this.debrisBodies, DEBRIS_MAX);
+    if (over.length) {
+      const gone = new Set(over);
+      for (const i of over) {
+        const d = this.debrisBodies[i]!;
+        d.mesh.dispose();
+        this.physics?.remove(d.body);
+      }
+      this.debrisBodies = this.debrisBodies.filter((_, i) => !gone.has(i));
+    }
+  }
+
+  /**
+   * One debris chunk of `size` m in `color`: an instance of the unit debris box (its colour per instance, as blood's
+   * drops are), so every chunk lying about is drawn in one call a pass, not one each with a material of its own.
+   */
+  private debrisChunk(color: string, size: number): Mesh {
+    let base = this.debrisBase;
+    if (!base || base.isDisposed()) {
+      base = CreateBox('debrisBase', { size: 1 }, this.scene);
+      base.material = solid(this.scene, 'debrisMat', '#ffffff');
+      base.isPickable = false;
+      // Instances only draw while their source is enabled, so the source stays on, shrunk to nothing.
+      base.scaling.setAll(0);
+      base.alwaysSelectAsActiveMesh = true;
+      base.registerInstancedBuffer('color', 4);
+      base.instancedBuffers.color = new Color4(1, 1, 1, 1);
+      this.debrisBase = base;
+    }
+    const chunk = base.createInstance('debris');
+    const c = Color3.FromHexString(color);
+    chunk.instancedBuffers.color = new Color4(c.r, c.g, c.b, 1);
+    chunk.scaling.setAll(size);
+    chunk.isPickable = false;
+    return chunk as unknown as Mesh;
   }
 
   /**
