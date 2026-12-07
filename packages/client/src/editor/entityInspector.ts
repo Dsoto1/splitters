@@ -1,3 +1,4 @@
+import { GLOW_LIGHT } from '../game/glowLightPlan.ts';
 import {
   isBreakableProp,
   propHealth,
@@ -147,6 +148,12 @@ export class EntityInspector {
     };
     const number = (label: string, value: number, step: number, patch: (v: number) => Partial<MapEntity>) => el.append(row(label, numberInput(value, step, (v) => update(`Set ${label.toLowerCase()}`, patch(v)))));
     const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
+    // Glowing surfaces light what's round them (docs/LOOK.md, "Light from glowing surfaces"): automatic, a switch and a strength.
+    const glowLight = (value: number | undefined) => {
+      toggle('Glow light', value !== 0, (v) => ({ glowLight: v ? undefined : 0 }) as Partial<MapEntity>);
+      if (value !== 0) number('Glow strength', value ?? 1, 0.25, (v) => ({ glowLight: clamp(v, 0.25, 3) === 1 ? undefined : clamp(v, 0.25, 3) }) as Partial<MapEntity>);
+      el.append(small(value === 0 ? 'Glows, but lights nothing round it.' : 'Its glow lights the walls and floor round it in play (the nearest glowing pieces get a lamp each, more on higher graphics).'));
+    };
     // Team-only buttons, doors and zones (any team of the map, or an NPC faction).
     const teamFilter = (value: string | undefined, what: string) => {
       const sides = [...mapTeams(doc, MAX_TEAMS).map((t) => [t.id, t.name] as const), ...mapFactions(doc).map((f) => [f.id, `${f.name} (NPCs)`] as const), ['players', 'Players (co-op)'] as const];
@@ -317,6 +324,7 @@ export class EntityInspector {
         for (const m of coreMaterials.all()) mats.append(new Option(m.displayName, m.id, false, m.id === e.material));
         mats.addEventListener('change', () => update('Block material', { material: mats.value || null }));
         el.append(row('Material', mats));
+        if (e.material && coreMaterials.get(e.material)?.emissive && e.behaviour === 'solid' && !e.field && !e.glass) glowLight(e.glowLight);
         if (e.behaviour === 'crumble' || e.behaviour === 'trapdoor') {
           choose('Set off by', [['step', 'someone standing on it'], ['logic', 'logic only (destroy action)']], e.trigger, (v) => ({ trigger: v as typeof e.trigger }));
           number('Delay (s)', e.delaySeconds, 0.1, (v) => ({ delaySeconds: clamp(v, 0, 10) }));
@@ -370,6 +378,7 @@ export class EntityInspector {
           el.append(row('Colour', tint));
           if (e.tint) el.append(button('Default colour', () => update('Tint liquid', { tint: undefined })));
         }
+        if (LIQUID_LOOKS[e.liquid].glow >= GLOW_LIGHT.liquidGlow) glowLight(e.glowLight);
         el.append(small('Its surface is at Height + Depth: sink it into a pit or a dip in the terrain. Colour only changes the look (green acid, murky sewer water).'));
         break;
       case 'zone':
