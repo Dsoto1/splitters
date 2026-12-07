@@ -1108,3 +1108,6 @@ dialog.ed-keys { pointer-events: auto; width: min(1040px, 94vw); max-height: 86v
 .ed-struct-card.ed-struct-new { border-style: dashed; color: #ffd27a; }
 .ed-struct-card .ed-struct-update { color: #8fd3ff; }
 .ed-dialog .buttons { display: flex; gap: 8px; justify-content: flex-end; margin-top: 10px; }
+/* The level view (docs/STRUCTURE_DESIGNER.md section 17): the level being edited, named by the pointer. */
+#ed-level-tag { position: fixed; left: 0; top: 0; z-index: 5; pointer-events: none; padding: 1px 7px; border-radius: 3px; background: rgba(11, 15, 26, 0.78); border: 1px solid var(--level-green); color: #dfffee; font: 600 11px var(--font-body); letter-spacing: 0.03em; white-space: nowrap; }
+#ed-level-tag[hidden] { display: none; }

@@ -15,6 +15,7 @@ import {
   mapBayEdgeAt,
   openingBuildsWall,
   openingCommand,
+  previewOutline,
   rectSize,
   roomCommand,
   roomInside,
@@ -39,7 +40,7 @@ interface BuildAction {
   label: string;
   result: { command: EditCommand; placement: string } | { error: string };
   /** The bay or edge it acts on (the red ghost of a refusal or an erase). */
-  at: { bay?: readonly [number, number]; edge?: MapEdge; rect?: BayRect };
+  at: { bay?: readonly [number, number]; edge?: MapEdge; edges?: readonly MapEdge[]; rect?: BayRect };
   lines: string[];
 }
 
@@ -140,7 +141,7 @@ export class BuildTool {
         // (Free building) the edges on open ground: a wall standing on its own, on the pointer's side of the line.
         const free = 'error' in result ? [] : edges.filter((x) => !this.onBuilding(x, level));
         const alone = free.length ? [this.freeLine(key, free.map((x) => x.bay), level, free.length === edges.length ? 'A wall standing on its own' : `${free.length} of them standing on open ground`)] : [];
-        return { key, label: 'Wall', result, at: { edge }, lines: [`${edges.length} bay edge${edges.length === 1 ? '' : 's'} · ${where}`, ...alone, this.drag ? 'Release to build' : 'Drag along bay edges (in a building or on open ground)'] };
+        return { key, label: 'Wall', result, at: { edge, edges }, lines: [`${edges.length} bay edge${edges.length === 1 ? '' : 's'} · ${where}`, ...alone, this.drag ? 'Release to build' : 'Drag along bay edges (in a building or on open ground)'] };
       }
       case 'ceiling':
       case 'roof': {
@@ -254,10 +255,17 @@ export class BuildTool {
   /** The ghost: the changed building as it would be (green), or the bay or edge refused or erased (red). */
   private showGhost(): void {
     const a = this.action;
-    if (!a || !this.tool) return this.app.view.setBuildGhost(null, () => [], true);
+    const marks = this.app.view.levelMarks;
+    if (!a || !this.tool) {
+      marks.setPreview(null, [], 0, true, null);
+      return this.app.view.setBuildGhost(null, () => [], true);
+    }
     const ok = !('error' in a.result) && this.tool.part !== 'erase';
     const level = this.app.level;
     this.app.view.setBuildGhost(a.key + ok, () => (ok ? this.previewBoxes(a) : markBoxes(a.at, level)), ok);
+    // The level view (docs/STRUCTURE_DESIGNER.md section 17): its outline on the active floor, hidden parts dashed, and
+    // a drop line to the ground from an upper level.
+    marks.setPreview(`${a.key}|${ok}`, previewOutline(a.at), level * this.app.doc.classicStructure.levelHeight, ok, this.app.view.ground ?? null);
   }
 
   private previewBoxes(a: BuildAction): WorldBox[] {

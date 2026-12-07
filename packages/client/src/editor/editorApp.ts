@@ -468,6 +468,7 @@ export class EditorApp {
       doc: () => this.viewDoc,
       level: () => this.level,
       ground: () => this.shownGround,
+      boxes: () => this.visibleBoxes,
       selected: () => new Set([...this.selection.tiles, ...this.selection.entities, ...this.selPieces()]),
       selectionRev: () => this.selectionRev,
       showAll: () => this.showAll,
@@ -672,7 +673,7 @@ export class EditorApp {
     this.tileView.frame();
     this.statusBar.memoryTick();
     // Every frame while something moves or changes; at rest a few a second (renderGate.ts).
-    this.view.renderIfNeeded(this.structOutlines.animating || !!this.terrain.stroke || !!this.input.drag || !!this.looking || this.keys.size > 0, [this.history.revision, this.selectionRev, this.level, this.showAll ? 1 : 0, this.outliner.flagsRev]);
+    this.view.renderIfNeeded(this.structOutlines.animating || this.view.levelMarks.gliding || !!this.terrain.stroke || !!this.input.drag || !!this.looking || this.keys.size > 0, [this.history.revision, this.selectionRev, this.level, this.showAll ? 1 : 0, this.outliner.flagsRev]);
   }
 
   /** Bring meshes and panels up to date with the document and view settings. */
@@ -1056,10 +1057,16 @@ export class EditorApp {
       if (!quiet && next !== level) this.toast(`${levelName(next)} is the build limit: levels go ${BUILD_LEVELS.max} up and ${-BUILD_LEVELS.min} down`);
       return;
     }
+    const from = this.level;
     this.level = next;
     if (!quiet) this.toast(`Now editing ${levelName(next)} (${next * this.doc.classicStructure.levelHeight} m)`);
+    // The level view (docs/STRUCTURE_DESIGNER.md section 17): the camera glides the storeys with it (the plan view
+    // stands over the level's cut by itself).
+    if (!quiet && !this.plan.on) this.view.levelMarks.glideBy(this.view.camera, (next - from) * this.doc.classicStructure.levelHeight);
     this.renderLevels();
-    this.hover.updateHover();
+    // The pointer now meets the new level's plane: the grid, the tint and the level's name follow.
+    if (this.pointerAt) this.hover.updatePointer(this.pointerAt.x, this.pointerAt.y);
+    else this.hover.updateHover();
   }
 
   /** Levels with something on them: tiles occupying them and entities standing on them. */
@@ -1075,11 +1082,6 @@ export class EditorApp {
     return counts;
   }
 
-  /** The other levels' grids (blue; the working level's is green): every level with something on it that is shown. */
-  private drawOtherGrids(counts: ReadonlyMap<number, number> = this.levelContents()): void {
-    this.view.area.setOtherLevels([...counts.keys()].filter((l) => l !== this.level && (this.showAll || l < this.level)));
-  }
-
   /** What the level strip last showed (renderLevels). */
   levelsShown = '';
 
@@ -1092,7 +1094,6 @@ export class EditorApp {
     const own = copy && copyDef ? new Set(setPieceFootprint(copy, copyDef).map((c) => c[2])) : null;
     const counts = own ? new Map([...all].filter(([l]) => own.has(l))) : all;
     const levelName = (l: number) => baseLevelName(copy ? l - copy.z : l);
-    this.drawOtherGrids(all);
     const used = [...counts.keys(), this.level - 1, this.level, this.level + 1, copy ? copy.z : 0];
     const hi = Math.min(16, Math.max(...used));
     const lo = Math.max(-16, Math.min(...used));
@@ -1183,9 +1184,8 @@ export class EditorApp {
   setShowAll(on: boolean, quiet = false): void {
     this.showAll = on;
     $('ed-showall').setAttribute('aria-pressed', String(on));
-    this.drawOtherGrids();
     if (!quiet) rememberShowAll(on);
-    if (!quiet) this.toast(on ? 'Showing every level (the others ghosted)' : `Showing ${levelName(this.level)} and below`);
+    if (!quiet) this.toast(on ? 'Showing every level (the others ghosted)' : `Showing ${levelName(this.level)} and below (the levels above cut away to faint outlines)`);
   }
 
   /**

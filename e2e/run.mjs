@@ -4755,6 +4755,236 @@ async function editorfreeFlow(browser) {
   await context.close();
 }
 
+/**
+ * MapMaker step 1.5 part B3, the level view and Plan view (docs/STRUCTURE_DESIGNER.md section 17; QUEUE plan item 1.5,
+ * "Part B scope" (3) and (4)): one grid, on the level being edited only, round the pointer, with the level's tint and
+ * its name by the pointer; the levels above cut away to faint outlines (Show all levels ghosts them again); the Build
+ * tool's preview outlined on the active floor, its hidden parts dashed, and a drop line to the ground from an upper
+ * level; PgUp / PgDn glide the camera a storey; Plan view (K) draws a wall; the same in the Structure Designer.
+ * Pictures with E2E_SHOTS (`editorlevels-*`, device scale 2).
+ */
+async function editorlevelsFlow(browser) {
+  const shots = process.env.E2E_SHOTS;
+  const context = await browser.newContext({ viewport: { width: 1400, height: 820 }, deviceScaleFactor: shots ? 2 : 1 });
+  const page = await context.newPage();
+  livePages.add(page);
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
+  const settle = () => frames(page, 3);
+  const look = async (from, to) => {
+    await page.evaluate(
+      ([f, t]) => {
+        const v = window.__editor.view;
+        v.camera.position.set(f[0], f[1], f[2]);
+        v.yaw = Math.atan2(t[0] - f[0], t[2] - f[2]);
+        v.pitch = Math.atan2(t[1] - f[1], Math.hypot(t[0] - f[0], t[2] - f[2]));
+        v.applyCamera();
+      },
+      [from, to],
+    );
+    await settle();
+  };
+  const shot = async (name, noCard = false) => {
+    if (!shots) return;
+    await frames(page, 4);
+    // (`noCard`: the hover card hidden, so what it would cover shows: the drop line under the pointer.)
+    const h = noCard ? await page.addStyleTag({ content: '#ed-tip { visibility: hidden !important; }' }) : null;
+    await page.screenshot({ path: `${shots}/editorlevels-${name}.png` }).catch(() => {});
+    await h?.evaluate((el) => el.remove());
+  };
+  await page.goto(`${CLIENT}/?mode=editor&test=1`);
+  await page.waitForFunction(() => window.__editor, null, { timeout: T(60000) });
+  page.once('dialog', (d) => d.accept());
+  await newMap(page, 96);
+  await page.evaluate(() => {
+    const ed = window.__editor;
+    if (ed.doc.classicStructure.tiles.length) ed.history.execute('Clear', { kind: 'removeTiles', tiles: ed.doc.classicStructure.tiles });
+    ed.setLevel(0, true);
+  });
+  const at = (x, y, z) =>
+    page.evaluate(([x, y, z]) => {
+      const v = window.__editor.view;
+      v.scene?.updateTransformMatrix?.(true);
+      return v.project({ x, y, z });
+    }, [x, y, z]);
+  const tool = (part, extra = {}) => page.evaluate(([part, extra]) => window.__editor.setTool({ kind: 'build', part, style: 'door', stair: 'straight', ...extra }), [part, extra]);
+  const rev = () => page.evaluate(() => window.__editor.history.revision);
+  const changed = (r) => page.waitForFunction((r) => window.__editor.history.revision !== r, r, { timeout: T(5000) }).then(() => true, () => false);
+  const status = () => page.evaluate(() => document.getElementById('ed-target').textContent);
+  const buildings = () => page.evaluate(() => (window.__editor.doc.setPieces ?? []).map((p) => ({ id: p.id, storeys: (window.__editor.pieceDef(p.piece)?.building?.storeys ?? []).map((s) => ({ z: s.z + p.z, bays: s.bays.length })) })));
+  // The pointer held over a point (y: the level's height) until MapMaker's hover is there.
+  const pointAt = async (p, q) => {
+    let under = '';
+    for (let i = 0; i < 12; i++) {
+      await page.mouse.move(q.x + (i % 2), q.y);
+      await settle();
+      const r = await page.evaluate(([x, z, sx, sy]) => {
+        const h = window.__editor.hoverPoint;
+        const el = document.elementFromPoint(sx, sy);
+        return { near: !!h && Math.abs(h.x - x) < 2.1 && Math.abs(h.z - z) < 2.1, under: el ? `${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ''}` : 'nothing', hover: h ? [h.x, h.z].map((v) => v.toFixed(1)).join(',') : null };
+      }, [p[0], p[2], q.x, q.y]);
+      if (r.near) return '';
+      under = `; pointer at ${Math.round(q.x)},${Math.round(q.y)} over ${r.under}, hover ${r.hover}`;
+    }
+    return under;
+  };
+  const hover = async (p) => {
+    const q = await at(...p);
+    return pointAt(p, q);
+  };
+  const drag = async (from, to, label, mid) => {
+    const a = await at(...from);
+    const b = await at(...to);
+    const offA = await pointAt(from, a);
+    const r0 = await rev();
+    await page.mouse.down();
+    await page.mouse.move((a.x + b.x) / 2, (a.y + b.y) / 2, { steps: 4 });
+    await page.mouse.move(b.x, b.y, { steps: 4 });
+    const offB = await pointAt(to, b);
+    if (mid) await mid();
+    const card = await status();
+    await page.mouse.up();
+    const ok = await changed(r0);
+    await settle();
+    check(ok, `${label} (${card}${offA}${offB})`);
+    return card;
+  };
+  const view = () =>
+    page.evaluate(() => {
+      const ed = window.__editor;
+      const s = ed.view.scene;
+      const grids = s.meshes.filter((m) => m.name === 'grid');
+      const tint = s.meshes.find((m) => m.name === 'levelTint');
+      const tag = document.getElementById('ed-level-tag');
+      const above = s.meshes.find((m) => m.name === 'edAbove');
+      // The highest point drawn as a map mesh (lit or ghosted), and whether any ghosted ones show.
+      let top = -Infinity;
+      for (const m of s.meshes) {
+        if (!/^edmap(dim)?/.test(m.name) || !m.isEnabled() || !m.getTotalVertices()) continue;
+        m.refreshBoundingInfo();
+        top = Math.max(top, m.getBoundingInfo().boundingBox.maximumWorld.y);
+      }
+      return {
+        level: ed.level,
+        grids: grids.length,
+        grid: ed.view.area.gridState(),
+        tint: !!tint?.isEnabled(),
+        tag: tag && !tag.hidden ? tag.textContent : null,
+        above: above && above.isEnabled() ? above.getTotalVertices() : 0,
+        top: Math.round(top * 10) / 10,
+        marks: ed.view.levelMarks.state,
+        camY: ed.view.camera.position.y,
+        gliding: ed.view.levelMarks.gliding,
+      };
+    });
+
+  // ---- A two-storey building: a room on the Ground (x 0..12, z 0..8) and one on Level 1 over it.
+  await look([6, 34, -18], [6, 0, 6]);
+  await tool('room');
+  await drag([2, 0, 2], [10, 0, 6], 'a room on the Ground');
+  await page.evaluate(() => window.__editor.setLevel(1, true));
+  await settle();
+  await drag([2, 4, 2], [10, 4, 6], 'a room on Level 1 over it');
+  let bs = await buildings();
+  check(bs.length === 1 && bs[0].storeys.length === 2, `one building, two storeys (${JSON.stringify(bs)})`);
+
+  // ---- One grid on the level being edited, round the pointer; the level tinted and named by the pointer.
+  await page.evaluate(() => window.__editor.setLevel(0, true));
+  await settle();
+  await hover([20, 0, 10]);
+  let v = await view();
+  check(v.grids === 1 && v.grid.y === 0 && v.grid.pointer && Math.abs(v.grid.pointer.x - 20) < 2.1 && Math.abs(v.grid.pointer.z - 10) < 2.1 && v.grid.fade.gone <= 24, `one grid, on the Ground, fading out round the pointer (${JSON.stringify(v.grid)})`);
+  check(v.tint && v.tag === 'Ground', `the level tinted and named by the pointer (tint ${v.tint}, tag ${v.tag})`);
+  // ---- Levels above cut away: nothing drawn over the Ground's storey; Level 1 as faint outlines.
+  check(v.above > 0 && v.top <= 4.6, `Level 1 is cut away to faint outlines (${v.above} outline points; map meshes reach ${v.top} m)`);
+  await look([-14, 22, -16], [6, 2, 6]);
+  await hover([4, 0, -6]);
+  await shot('b3-cut-away');
+  await page.evaluate(() => window.__editor.setShowAll(true, true));
+  await settle();
+  v = await view();
+  check(v.above === 0 && v.top > 6, `Show all levels draws them again, ghosted (map meshes reach ${v.top} m)`);
+  await page.evaluate(() => window.__editor.setShowAll(false, true));
+  await settle();
+
+  // ---- The preview on an upper level: its outline on the floor, hidden parts dashed, a drop line to the ground.
+  await page.evaluate(() => window.__editor.setLevel(1, true));
+  await look([30, 30, -14], [24, 2, 12]);
+  await hover([26, 4, 14]);
+  v = await view();
+  check(v.marks.segments === 4 && v.marks.dashes > 4 && v.marks.drop && v.marks.drop.top - v.marks.drop.ground > 3.5, `on Level 1 the Room's bay outlined on the floor, dashed where hidden, with a drop line to the ground (${JSON.stringify(v.marks)})`);
+  check(v.tag === 'Level 1', `the pointer names Level 1 (${v.tag})`);
+  await drag([22, 4, 10], [30, 4, 18], 'a room in the air on Level 1', () => shot('b3-drop-line', true));
+  await page.evaluate(() => window.__editor.setLevel(0, true));
+  await hover([40, 0, 30]);
+  v = await view();
+  check(v.marks.segments === 4 && !v.marks.drop, `on the Ground: the outline, no drop line (${JSON.stringify(v.marks)})`);
+
+  // ---- PgUp / PgDn glide the camera a storey.
+  await page.evaluate(() => (window.__editor.view.levelMarks.glideSeconds = 0.3));
+  const y0 = (await view()).camY;
+  await page.keyboard.press('PageUp');
+  const glided = await page.waitForFunction((y0) => {
+    const ed = window.__editor;
+    return ed.level === 1 && !ed.view.levelMarks.gliding && Math.abs(ed.view.camera.position.y - (y0 + 4)) < 0.01;
+  }, y0, { timeout: T(5000) }).then(() => true, () => false);
+  v = await view();
+  check(glided, `PgUp: Level 1, the camera a storey up (${y0.toFixed(2)} → ${v.camY.toFixed(2)})`);
+  await page.keyboard.press('PageDown');
+  const back = await page.waitForFunction((y0) => window.__editor.level === 0 && !window.__editor.view.levelMarks.gliding && Math.abs(window.__editor.view.camera.position.y - y0) < 0.01, y0, { timeout: T(5000) }).then(() => true, () => false);
+  check(back, 'PgDn: back to the Ground and down a storey');
+  await page.evaluate(() => (window.__editor.view.levelMarks.glideSeconds = 0));
+
+  // ---- Plan view (K): the Ground from above; drawing a wall works in it.
+  await page.mouse.move(700, 400);
+  await page.keyboard.press('KeyK');
+  await page.waitForFunction(() => window.__editor.plan.on, null, { timeout: T(5000) });
+  await page.evaluate(() => window.__editor.plan.centre(-2, 12));
+  await settle();
+  await tool('wall');
+  const n0 = (await buildings()).length;
+  await drag([-14, 0, 20.4], [2, 0, 20.4], 'Plan view: a wall run drawn', () => shot('b3-plan-wall'));
+  check((await buildings()).length === n0 + 1, 'the wall stands on its own on the plan');
+  const cutWalls = await page.evaluate(() => window.__editor.plan.cutWalls);
+  check(cutWalls >= 10, `the plan draws the walls its cut goes through, solid (${cutWalls})`);
+  const title = await page.textContent('#ed-plan-title');
+  check(/Ground/.test(title), `the plan names its level (${title})`);
+  await page.keyboard.press('KeyK');
+  await page.waitForFunction(() => !window.__editor.plan.on, null, { timeout: T(5000) });
+
+  // ---- In the Structure Designer alike: the grid on its level, Plan view drawing.
+  await page.mouse.move(700, 400);
+  await page.keyboard.press('Control+KeyK');
+  await page.keyboard.type('New structure');
+  await settle();
+  await page.keyboard.press('Enter');
+  await settle();
+  check(await page.evaluate(() => window.__editor.designer.on), 'the Structure Designer opens');
+  await look([0, 34, -20], [0, 0, 0]);
+  await tool('room');
+  await drag([-6, 0, -6], [-2, 0, -2], 'designer: a room');
+  await page.evaluate(() => window.__editor.setLevel(1, true));
+  await hover([2, 4, 2]);
+  v = await view();
+  check(v.grid.y === 4 && v.tag === 'Level 1' && v.marks.drop, `designer: the grid on Level 1, named by the pointer, a drop line (${JSON.stringify({ grid: v.grid, tag: v.tag, drop: v.marks.drop })})`);
+  await page.evaluate(() => window.__editor.setLevel(0, true));
+  await page.keyboard.press('KeyK');
+  await page.waitForFunction(() => window.__editor.plan.on, null, { timeout: T(5000) });
+  await page.evaluate(() => window.__editor.plan.centre(4, 0));
+  await settle();
+  await tool('wall');
+  await drag([6, 0, 0.4], [14, 0, 0.4], 'designer: Plan view, a wall drawn');
+  await page.keyboard.press('KeyK');
+  await page.waitForFunction(() => !window.__editor.plan.on, null, { timeout: T(5000) });
+  await page.$eval('#ed-design-back', (el) => el.click());
+  await page.waitForSelector('#ed-design-back-dialog[open]', { timeout: T(5000) });
+  await page.$eval('#ed-design-discard', (el) => el.click());
+  await settle();
+  check(!(await page.evaluate(() => window.__editor.designer.on)), 'Back to map');
+  check(errors.length === 0, `no page errors (${errors.join('; ')})`);
+  await context.close();
+}
+
 async function editortoolsFlow(browser) {
   await editorPaintChecks(browser);
   await editorThemeWarningChecks(browser);
@@ -17048,8 +17278,13 @@ async function firstpersonFlow(browser) {
   await page.waitForSelector('.char-tile[data-look]', { timeout: T(30000) });
   const sel = await page.evaluate(() => ({ sections: [...document.querySelectorAll('.char-sec')].map((s) => s.dataset.section), design: !!document.querySelector('.char-tile.new, #hint-design, #hint-customise'), hints: [...document.querySelectorAll('.hintbar .hint-btn')].map((h) => h.textContent).join(' | ') }));
   check(!sel.sections.includes('mine') && !sel.design && !/Design new|Customise/.test(sel.hints), `Character Select has no Yours, Design new or Customise (${JSON.stringify(sel)})`);
-  await page.goto(`${CLIENT}/?offline`);
-  await page.waitForFunction(() => window.__cs?.local?.inventory?.size > 0 && window.__cs.phase() !== 'waiting' && window.__cs.phase() !== 'countdown', null, { timeout: T(60000) });
+  // (An invulnerable player, `god=1`, and the bots held: the match's bots shot you, and a death part way through took
+  // the hidden body (Arms only read no body at all) or the Riot Shield given just before it (the respawn hands back
+  // the pistol); their shots and blasts pushed you about, onto a pickup or a fallen bot's gun, a better gun that is
+  // switched to (the shield out of your hand, `held` core.shotgun).)
+  await page.goto(`${CLIENT}/?offline&test=1&god=1`);
+  await page.waitForFunction(() => window.__cs?.local?.inventory?.size > 0 && window.__cs.phase() === 'playing' && window.__give, null, { timeout: T(60000) });
+  await holdBots(page);
   const inMatch = await page.evaluate(() => window.__cs.roster()?.find((p) => p.slot === window.__cs.slot)?.look);
   check(inMatch === 'core.dale', `in a match the old design plays the default character (${inMatch})`);
   await page.waitForFunction(() => window.__cs.view.hasFirstPersonArms(), null, { timeout: T(20000) }).catch(() => {});
@@ -17064,8 +17299,13 @@ async function firstpersonFlow(browser) {
   await setFp('arms');
   const armsOnly = await page.waitForFunction(() => !window.__cs.view.hasFirstPersonBody() && window.__cs.view.hasFirstPersonArms(), null, { timeout: T(20000) }).then(() => true, () => false);
   // Low graphics (the flows' default) draw no shadows: your hidden body stays out of the scene, as before.
-  const low = await page.evaluate(() => window.__cs.view.selfShadow());
-  check(!!low && !low.on && !low.enabled, `Arms only on Low: your hidden body is out of the scene, no shadow to cast (${JSON.stringify(low)})`);
+  const low = await page
+    .waitForFunction(() => {
+      const s = window.__cs.view.selfShadow();
+      return s && !s.on && !s.enabled ? s : null;
+    }, null, { timeout: T(20000) })
+    .then((h) => h.jsonValue(), () => page.evaluate(() => ({ failed: window.__cs.view.selfShadow(), alive: window.__cs.local.alive })));
+  check(!low.failed && !low.on && !low.enabled, `Arms only on Low: your hidden body is out of the scene, no shadow to cast (${JSON.stringify(low)})`);
   await setFp('body');
   const bodyAgain = await page.waitForFunction(() => window.__cs.view.hasFirstPersonBody(), null, { timeout: T(20000) }).then(() => true, () => false);
   check(armsOnly && bodyAgain, `First person: Arms only and back to Full body apply in the match (${armsOnly}, ${bodyAgain})`);
@@ -17075,8 +17315,9 @@ async function firstpersonFlow(browser) {
     localStorage.setItem('tiletrigger.graphics', 'medium');
     localStorage.setItem('tiletrigger.firstPerson', 'arms');
   });
-  await page.goto(`${CLIENT}/?offline`);
-  await page.waitForFunction(() => window.__cs?.local?.inventory?.size > 0 && window.__cs.phase() !== 'waiting' && window.__cs.phase() !== 'countdown', null, { timeout: T(60000) });
+  await page.goto(`${CLIENT}/?offline&test=1&god=1`);
+  await page.waitForFunction(() => window.__cs?.local?.inventory?.size > 0 && window.__cs.phase() === 'playing' && window.__give, null, { timeout: T(60000) });
+  await holdBots(page);
   const shadowed = await page
     .waitForFunction(() => {
       const s = window.__cs.view.selfShadow();
@@ -22304,7 +22545,7 @@ try {
   const open = instrumentBrowser(browser);
   // E2E_ONLY=editor,characters runs a subset; E2E_SHARD=2/8 one of CI's parallel groups (balanced by e2e/timings.json;
   // CI's plan job passes each shard's flows in E2E_ONLY itself).
-  const flows = { editor: editorFlow, editorux: editoruxFlow, editorpieces: editorpiecesFlow, editortools: editortoolsFlow, editorbuild: editorbuildFlow, editorstructure: editorstructureFlow, editorfree: editorfreeFlow, editorenv: editorenvFlow, offline: offlineFlow, mobile: mobileFlow, iphone: iphoneFlow, ipad: ipadFlow, vault: vaultFlow, outpost: outpostFlow, sandgate: sandgateFlow, citadel: citadelFlow, canyon: canyonFlow, scenery: sceneryFlow, setpieces: setpiecesFlow, physicsfx: physicsfxFlow, blastview: blastviewFlow, beams: beamsFlow, tracers: tracersFlow, ownholes: ownholesFlow, tracers2: tracers2Flow, tracers3: tracers3Flow, teams: teamsFlow, colourvision: colourvisionFlow, weaponsets: weaponsetsFlow, ctf: ctfFlow, forts: fortsFlow, breakthrough: breakthroughFlow, roulette: rouletteFlow, arsenal: arsenalFlow, vehicles: vehiclesFlow, traffic: trafficFlow, zombies: zombiesFlow, classes: classesFlow, coverage: coverageFlow, ...Object.fromEntries(MAP_FLOWS.map((name, part) => [name, (b) => mapsFlow(b, part)])), firstperson: firstpersonFlow, ...Object.fromEntries(CHARACTER_FLOWS.map((name, part) => [name, (b) => charactersFlow(b, part)])), online: onlineFlow, hostgame: hostgameFlow, hostcontrols: hostcontrolsFlow, party: partyFlow, lobby: lobbyFlow, community: communityFlow, handoff: handoffFlow, dedicatedhost: dedicatedhostFlow, hostpage: hostpageFlow, webgpu: webgpuFlow, visual: visualFlow, environment: environmentFlow, ...Object.fromEntries(FLASHING_FLOWS.map((name) => [name, flashingFlow(name)])), newplayer: newplayerFlow, story: storyFlow, fireteams: fireteamsFlow, slidepeek: slidepeekFlow, dodgeroll: dodgerollFlow, weaponmanager: weaponmanagerFlow, charactermanager: charactermanagerFlow, profiles: profilesFlow, padsetup: padsetupFlow, testrange: testrangeFlow, progression: progressionFlow, unlocks: unlocksFlow, pingrecap: pingrecapFlow, firstlaunch: firstlaunchFlow, practicerange: practicerangeFlow, armory: armoryFlow, crashreport: crashreportFlow, captions: captionsFlow, chat: chatFlow, chathost: chathostFlow, horde: hordeFlow , oneplay: oneplayFlow};
+  const flows = { editor: editorFlow, editorux: editoruxFlow, editorpieces: editorpiecesFlow, editortools: editortoolsFlow, editorbuild: editorbuildFlow, editorstructure: editorstructureFlow, editorfree: editorfreeFlow, editorlevels: editorlevelsFlow, editorenv: editorenvFlow, offline: offlineFlow, mobile: mobileFlow, iphone: iphoneFlow, ipad: ipadFlow, vault: vaultFlow, outpost: outpostFlow, sandgate: sandgateFlow, citadel: citadelFlow, canyon: canyonFlow, scenery: sceneryFlow, setpieces: setpiecesFlow, physicsfx: physicsfxFlow, blastview: blastviewFlow, beams: beamsFlow, tracers: tracersFlow, ownholes: ownholesFlow, tracers2: tracers2Flow, tracers3: tracers3Flow, teams: teamsFlow, colourvision: colourvisionFlow, weaponsets: weaponsetsFlow, ctf: ctfFlow, forts: fortsFlow, breakthrough: breakthroughFlow, roulette: rouletteFlow, arsenal: arsenalFlow, vehicles: vehiclesFlow, traffic: trafficFlow, zombies: zombiesFlow, classes: classesFlow, coverage: coverageFlow, ...Object.fromEntries(MAP_FLOWS.map((name, part) => [name, (b) => mapsFlow(b, part)])), firstperson: firstpersonFlow, ...Object.fromEntries(CHARACTER_FLOWS.map((name, part) => [name, (b) => charactersFlow(b, part)])), online: onlineFlow, hostgame: hostgameFlow, hostcontrols: hostcontrolsFlow, party: partyFlow, lobby: lobbyFlow, community: communityFlow, handoff: handoffFlow, dedicatedhost: dedicatedhostFlow, hostpage: hostpageFlow, webgpu: webgpuFlow, visual: visualFlow, environment: environmentFlow, ...Object.fromEntries(FLASHING_FLOWS.map((name) => [name, flashingFlow(name)])), newplayer: newplayerFlow, story: storyFlow, fireteams: fireteamsFlow, slidepeek: slidepeekFlow, dodgeroll: dodgerollFlow, weaponmanager: weaponmanagerFlow, charactermanager: charactermanagerFlow, profiles: profilesFlow, padsetup: padsetupFlow, testrange: testrangeFlow, progression: progressionFlow, unlocks: unlocksFlow, pingrecap: pingrecapFlow, firstlaunch: firstlaunchFlow, practicerange: practicerangeFlow, armory: armoryFlow, crashreport: crashreportFlow, captions: captionsFlow, chat: chatFlow, chathost: chathostFlow, horde: hordeFlow , oneplay: oneplayFlow};
   // e2e/flowMap.mjs (change-based selection, shards) must know every flow, and only those.
   const known = new Set(FLOWS);
   const drift = [...Object.keys(flows).filter((f) => !known.has(f)), ...FLOWS.filter((f) => !(f in flows))];
