@@ -15,7 +15,7 @@ import { FX_MAP } from './fxMap.generated.ts';
 import { reduceFlashing } from './reduceFlashing.ts';
 import { loadGraphicsQuality, type GraphicsQuality } from './graphicsSettings.ts';
 import { seeded } from './splatShapes.ts';
-import { FIRE_FLAME_GLSL, loadVfxPack, noiseTexture } from './godotVfx.ts';
+import { loadVfxPack, noiseTexture } from './godotVfx.ts';
 import type { Splats } from './splatDecals.ts';
 import {
   burningShare,
@@ -40,8 +40,10 @@ import {
  * - **the glow on the ground** is the decal's own: an ember glow over its shape (Splats.burn: an emissive mask, hot
  *   cracks in the thick middle, wandering slowly), the patch charring dark and matte as it burns, left as a scorch
  *   (Splats.toScorch) when it goes out;
- * - **flames** stand on sites in the patch's shape (fireSpread.ts), licking cards of varied height with soft additive
- *   tops; a dark smoke column drifts with the wind, lit warm low down; small embers rise;
+ * - **flames** stand on sites in the patch's shape (fireSpread.ts): upright tongues licking up from their foot (Fire
+ *   VFX's flame noise climbing through each, tearing its edge and splitting its tip), a bright yellow core low down,
+ *   orange body and dark red tips; low hot cores over the thickest spots; a dark smoke column drifts with the wind,
+ *   lit warm low down; small embers rise;
  * - **it catches** from where the flame or blast reached it, running across the patch over `spread` s, and **dies down
  *   unevenly** over its last `die` s;
  * - **a warm light**: a few pooled point lights (by graphics quality) on the nearest fires, swelling slowly, in the
@@ -548,9 +550,11 @@ export class PatchFires {
   }
 
   /**
-   * Its flames (Fire VFX's): each slot puts out a flame on a lit site (the thick ones more often) that rises, slows,
-   * shrinks and cools from yellow through orange and red into smoke over its short life, then another; with distance
-   * fewer slots go again (a slot past its share finishes its flame and rests: thinning out, never a pop).
+   * Its flames: each slot stands a tongue on a lit site (the thick ones more often) that grows, licks and dies down
+   * over its short life, lifting off its foot at the end, then another; with distance fewer slots go again (a slot past
+   * its share finishes its flame and rests: thinning out, never a pop). The flame's licks and sway are the shader's.
+   * (Fire VFX's own fires are many small round noise cards filled in by Godot's glow pass; drawn as cards without it
+   * they read as soft blobs, owner 2026-12-07, so the patches keep the pack's noise and colours on tongue-shaped cards.)
    */
   private flames(f: Fire, levels: readonly number[], share: number, dt: number, calm: boolean, out: number[]): number {
     const want = f.flames.length * share;
@@ -573,40 +577,43 @@ export class PatchFires {
         const [s0, s1] = FIRE.flames.size;
         const [r0, r1] = FIRE.flames.rise;
         fl.life = (l0 + f.rnd() * (l1 - l0)) * (0.8 + 0.2 * f.k);
-        fl.size = (s0 + f.rnd() * (s1 - s0)) * f.k * (0.6 + 0.4 * thick);
-        fl.rise = (r0 + f.rnd() * (r1 - r0)) * (0.75 + 0.25 * f.k);
-        fl.vx = (f.rnd() - 0.5) * 0.25;
-        fl.vz = (f.rnd() - 0.5) * 0.25;
+        fl.size = (s0 + f.rnd() * (s1 - s0)) * f.k * (0.55 + 0.45 * thick);
+        fl.rise = (r0 + f.rnd() * (r1 - r0)) * f.k;
+        fl.vx = (f.rnd() - 0.5) * 0.12;
+        fl.vz = (f.rnd() - 0.5) * 0.12;
         fl.seed = f.rnd();
       }
       if (fl.site < 0) continue;
       const s = f.sites[fl.site]!;
       const lv = levels[fl.site]!;
       const x = fl.age;
-      const t = x * fl.life;
-      // Rising and slowing, leaning with the wind as it climbs; shrinking as it goes (the pack's scale curve, 1 to 0).
-      const y = s.y + fl.size * 0.3 + fl.rise * t * (1 - 0.4 * x);
-      const px = s.x + (fl.vx + wx * 0.5 * x) * t;
-      const pz = s.z + (fl.vz + wz * 0.5 * x) * t;
-      const size = fl.size * (1 - 0.8 * x);
-      // Its heat (the pack's alpha curve, 1 to 0.04): the shader's colour and alpha; eased in over its first moment.
-      const heat = 1 - 0.96 * x;
-      const w = Math.min(1, x / 0.08) * Math.min(1, lv * 1.4) * f.shown;
+      // Up quickly, a while at its height, down at the end (never a pop: 0 at both ends).
+      const env = Math.sin(Math.PI * x) ** 0.6;
+      const h = fl.size * FIRE.flames.stretch * (0.55 + 0.45 * env) * (0.5 + 0.5 * lv);
+      const wd = fl.size * (0.75 + 0.25 * lv) * (0.85 + 0.15 * env);
+      // Its foot on the patch, lifting off as it dies (a tongue torn away), leaning a little with the wind.
+      const foot = s.y - 0.02 + fl.rise * x * x;
+      const px = s.x + (fl.vx + wx * 0.3) * x;
+      const pz = s.z + (fl.vz + wz * 0.3) * x;
+      // Its heat (1 young to 0.45 old): the shader cools its colour toward red as it dies down.
+      const heat = 1 - 0.55 * x;
+      const w = env * Math.min(1, lv * 1.4) * f.shown;
       if (w <= 0.01) continue;
-      out.push(px, y, pz, size, heat, fl.seed, w);
+      out.push(px, foot, pz, wd, h, heat, fl.seed, w);
       n++;
     }
     return n;
   }
 
-  /** Its glowing cores over its thickest spots (Fire VFX's Flame_Core), up and down with their spots. */
+  /** Its low hot cores over its thickest spots (wide stubby tongues, yellow-white), up and down with their spots. */
   private cores(f: Fire, levels: readonly number[], out: number[]): void {
     for (const c of f.cores) {
       const lv = levels[c.site]!;
       const w = lv * f.shown;
       if (w <= 0.01) continue;
       const s = f.sites[c.site]!;
-      out.push(s.x, s.y + c.size * 0.32, s.z, c.size * (0.75 + 0.25 * lv), w, c.seed);
+      const wd = c.size * (0.75 + 0.25 * lv);
+      out.push(s.x, s.y - 0.02, s.z, wd, wd * 0.8, 1, c.seed, w);
     }
   }
 
@@ -743,19 +750,15 @@ export class PatchFires {
       mat.setFloat('u_speed', calm ? FIRE.flames.calm.speed : 1);
     }
     const lit = hex(FIRE.smoke.lit);
-    // flames: x y z size heat seed w; cores: x y z size w seed; smoke: x y z w h a rot warm r g b seed; embers: x y z w h a 0 0
-    this.fill(this.flameMesh!, fl, 7, (o, i, m, c, e) => {
-      // Taller than wide: a tongue of flame, not a ball (the pack's square cards read as round puffs on their own).
-      card(m, o[i]!, o[i + 1]! + o[i + 3]! * (FIRE.flames.stretch - 1) * 0.4, o[i + 2]!, o[i + 3]!, o[i + 3]! * FIRE.flames.stretch);
-      c.push(o[i + 5]!, 0, 0, o[i + 4]!);
-      e.push(0, 0, o[i + 6]!, 0);
-    });
-    this.fill(this.coreMesh!, co, 6, (o, i, m, c, e) => {
-      // Taller than wide: a tongue of flame, not a ball (the pack's square cards read as round puffs on their own).
-      card(m, o[i]!, o[i + 1]! + o[i + 3]! * (FIRE.flames.stretch - 1) * 0.4, o[i + 2]!, o[i + 3]!, o[i + 3]! * FIRE.flames.stretch);
-      c.push(o[i + 5]!, 0, 0, o[i + 4]!);
-      e.push(0, 0, 1, 0);
-    });
+    // flames and cores: x y(foot) z width height heat seed w; smoke: x y z w h a rot warm r g b seed; embers: x y z w h a 0 0
+    const tongue = (o: number[], i: number, m: number[], c: number[], e: number[]) => {
+      // The card's middle half its height above the foot (the shader stands it upright on that foot).
+      card(m, o[i]!, o[i + 1]! + o[i + 4]! * 0.5, o[i + 2]!, o[i + 3]!, o[i + 4]!);
+      c.push(o[i + 6]!, 0, 0, o[i + 5]!);
+      e.push(0, 0, o[i + 7]!, 0);
+    };
+    this.fill(this.flameMesh!, fl, 8, tongue);
+    this.fill(this.coreMesh!, co, 8, tongue);
     // (Each puff's own base colour: a fire's smoke, or a blast's dust; its own shape, kept for its life.)
     this.fill(this.smokeMesh!, sm, 12, (o, i, m, c, e) => {
       card(m, o[i]!, o[i + 1]!, o[i + 2]!, o[i + 3]!, o[i + 4]!);
@@ -800,8 +803,6 @@ export class PatchFires {
         const sm = mesh.material as ShaderMaterial;
         sm.setTexture('noise1', noiseTexture(this.scene, (spec['shader_parameter/noise_texture_1'] ?? null) as Record<string, unknown> | null));
         sm.setTexture('noise2', noiseTexture(this.scene, (spec['shader_parameter/noise_texture_2'] ?? null) as Record<string, unknown> | null));
-        sm.setFloat('u_edge', num(spec['shader_parameter/edge_softness'], 1));
-        sm.setFloat('u_mask', num(spec['shader_parameter/mask_scale'], 0.4));
         const ts = vec(spec['shader_parameter/texture_scale'], [1, 1]);
         sm.setFloat('u_tsx', ts[0]);
         sm.setFloat('u_tsy', ts[1]);
@@ -848,7 +849,7 @@ export class PatchFires {
     vd.applyToMesh(mesh);
     const mat = new ShaderMaterial(`${name}Mat`, this.scene, { vertex: 'patchFire', fragment: 'patchFire' }, {
       attributes: ['position', 'uv', 'pcolor', 'pextra'],
-      uniforms: ['world', 'view', 'viewProjection', 'eye', 'u_time', 'u_gain', 'u_speed', 'u_edge', 'u_mask', 'u_tsx', 'u_tsy', 'u_smokeCol'],
+      uniforms: ['world', 'view', 'viewProjection', 'eye', 'u_time', 'u_gain', 'u_speed', 'u_tsx', 'u_tsy', 'u_smokeCol'],
       samplers: kind === 'flame' || kind === 'core' ? ['noise1', 'noise2'] : [],
       defines: [`#define ${kind.toUpperCase()}`],
       needAlphaBlending: true,
@@ -862,8 +863,6 @@ export class PatchFires {
       const plain = noiseTexture(this.scene, { noise: { noise_type: 1, fractal_type: 2, fractal_octaves: 3, seed: 5 } });
       mat.setTexture('noise1', plain);
       mat.setTexture('noise2', plain);
-      mat.setFloat('u_edge', kind === 'core' ? 0.1 : 0.5);
-      mat.setFloat('u_mask', kind === 'core' ? 0.25 : 0.6);
       mat.setFloat('u_tsx', 1);
       mat.setFloat('u_tsy', 1);
       mat.setColor3('u_smokeCol', new Color3(0.3, 0.21, 0.21));
@@ -1001,12 +1000,23 @@ void main(void) {
   vec3 centre = (fw * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
   float sx = length(fw[0].xyz);
   float sy = length(fw[1].xyz);
+#if defined(FLAME) || defined(CORE)
+  // A tongue stands upright on its foot, turned to the camera about the vertical; looked down on, it leans back a
+  // little with the view so it never goes edge-on (a line) from above.
+  vec3 to = eye - centre;
+  vec3 right = normalize(vec3(to.z, 0.0, -to.x) + vec3(1e-4, 0.0, 0.0));
+  vec3 vup = vec3(view[0][1], view[1][1], view[2][1]);
+  vec3 up = normalize(vec3(0.0, 1.0, 0.0) + vup * 0.6);
+  vec3 foot = centre - vec3(0.0, 0.5 * sy, 0.0);
+  vec3 wp = foot + right * position.x * sx + up * (position.y + 0.5) * sy;
+#else
   vec3 right = vec3(view[0][0], view[1][0], view[2][0]);
   vec3 up = vec3(view[0][1], view[1][1], view[2][1]);
   float ca = cos(pextra.y);
   float sa = sin(pextra.y);
   vec2 q = vec2(position.x * ca - position.y * sa, position.x * sa + position.y * ca);
   vec3 wp = centre + right * q.x * sx + up * q.y * sy;
+#endif
   vUV = uv;
   vColor = pcolor;
   vExtra = pextra;
@@ -1023,14 +1033,11 @@ varying float vNear;
 uniform float u_time;
 uniform float u_gain;
 uniform float u_speed;
-uniform float u_edge;
-uniform float u_mask;
 uniform float u_tsx;
 uniform float u_tsy;
 uniform vec3 u_smokeCol;
 uniform sampler2D noise1;
 uniform sampler2D noise2;
-${FIRE_FLAME_GLSL}
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float noise(vec2 p) {
   vec2 i = floor(p);
@@ -1038,36 +1045,50 @@ float noise(vec2 p) {
   vec2 u = f * f * (3.0 - 2.0 * f);
   return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y);
 }
+#if defined(FLAME) || defined(CORE)
+/**
+ * A tongue of flame on its card (uv 0..1, its foot at v 0): wide at the foot, narrowing to a point, swaying more the
+ * higher it is; Fire VFX's flame noise (noise1, the effect's flame texture) climbs through it, eating its edge into
+ * licks and splitting its tip, so the shape keeps changing without ever popping. Its colour runs with how deep inside
+ * the flame a point is: a yellow-white core low down, an orange body, deep red then the pack's smoke colour at the
+ * tips. heat (1 young .. ~0.45 old) cools it; wide: its foot's width; core 1: a low hot bed (stubby, hotter).
+ */
+vec4 tongue(vec2 uv, float seed, float heat, float t, float wide, float core) {
+  float y = uv.y;
+  // Two scales of the pack's noise climbing up through it (the second faster and finer: the small licks).
+  float n1 = texture2D(noise1, vec2(uv.x * 1.0 * u_tsx + seed * 3.7, y * 0.42 * u_tsy - t * 0.65)).r;
+  float n3 = texture2D(noise1, vec2(uv.x * 2.2 * u_tsx - seed * 1.9, y * 1.1 * u_tsy - t * 1.5)).r;
+  float n2 = texture2D(noise2, vec2(uv.x * 0.7 - seed * 2.3, y * 0.5 - t * 0.9)).r;
+  // It sways more the higher it is, and its sides wobble with the fine noise (never straight).
+  float sway = (n2 - 0.5) * 1.4 * y * y + sin(t * 2.3 + seed * 6.283) * 0.08 * y + (n3 - 0.5) * 0.4 * (0.3 + y);
+  float x = (uv.x - 0.5) * 2.0 + sway;
+  float w = wide * (1.0 - mix(0.88, 0.5, core) * pow(y, 0.6));
+  float across = clamp(1.0 - abs(x) / max(w, 1e-3), 0.0, 1.0);
+  float n = n1 * 0.55 + n3 * 0.45;
+  // Full low down, eaten into licks higher up; its foot ragged and soft on the patch, never a flat edge.
+  float field = pow(across, 0.7) * (1.0 - y) - (1.0 - n) * mix(0.3 + 0.8 * y, 0.2 + 0.5 * y, core);
+  field *= smoothstep(0.0, 0.2 + 0.16 * n3, y);
+  float a = smoothstep(0.0, 0.06, field);
+  float hot = clamp(field * mix(2.3, 2.8, core) * (0.55 + 0.45 * heat), 0.0, 1.0);
+  // A thin deep red rim, a saturated orange body, a yellow-orange core deep inside it low down.
+  vec3 col = mix(vec3(0.5, 0.06, 0.01), vec3(0.86, 0.24, 0.02), smoothstep(0.0, 0.08, hot));
+  col = mix(col, vec3(1.0, 0.45, 0.05), smoothstep(0.25, 0.6, hot));
+  col = mix(col, vec3(1.0, 0.68, 0.2), smoothstep(0.65, 1.0, hot) * (1.0 - y));
+  // Its upper part cools to a deep red, the very tips toward the pack's smoke colour where the flame is thin.
+  col = mix(col, vec3(0.62, 0.1, 0.02), smoothstep(0.4, 0.85, y) * (1.0 - smoothstep(0.35, 0.85, hot)) * (1.0 - core));
+  col = mix(col, u_smokeCol * 0.35, smoothstep(0.6, 1.0, y) * (1.0 - smoothstep(0.0, 0.3, hot)) * (1.0 - core));
+  return vec4(col, a * mix(0.85, 1.0, heat));
+}
+#endif
 void main(void) {
 #if defined(FLAME) || defined(CORE)
-  // Fire VFX's flame_01 and flame_core (godotVfx.ts ports them for the pack's own fires): the pack's noise through a
-  // round mask, each flame its own part of the noise (vColor.r), its heat (vColor.a) its colour and alpha.
   float t = u_time * u_speed;
-  float mask = smoothstep(1.0 - u_mask, 1.0, 1.0 - distance(vec2(0.5), vUV));
-  float warp = 1.0 - texture2D(noise2, vUV + vec2(-t * 0.5, 0.0)).r * 0.0003;
-#endif
-#if defined(FLAME) || defined(CORE)
-  // A tongue, not an oval: the round mask's edge wobbles sideways with noise climbing through it, more toward the tip.
-  float wob = texture2D(noise2, vUV * vec2(0.6, 0.35) + vec2(vColor.r, -t * 0.7)).r - 0.5;
-  mask = smoothstep(1.0 - u_mask, 1.0, 1.0 - distance(vec2(0.5), vUV + vec2(wob * (0.15 + 0.35 * abs(vUV.y - 0.5) * 2.0), 0.0)));
-#endif
-#ifdef FLAME
-  float life = vColor.a;
-  vec2 off = vec2(vColor.r * 2.0) + vec2(sin(t) * 0.1, life * 0.1) * warp;
-  float n = texture2D(noise1, vUV * 0.55 * vec2(u_tsx, u_tsy) + off).r;
-  float mn = mask * n;
-  float fire = smoothstep(0.42, 0.85, life);
-  vec3 col = mix(u_smokeCol * 0.22, fireHeat(life), fire);
-  // Denser while it burns than the pack's life^2 (Godot's glow pass filled the pack's flames in), its smoke as the pack's.
-  float a = smoothstep(0.3, max(0.31, min(u_edge, 0.62)), mn) * mix(life * life, min(1.0, life * 1.2), fire);
-  gl_FragColor = vec4(col * mix(1.0, u_gain, fire), a * vExtra.z * vNear);
-#endif
 #ifdef CORE
-  vec2 off = vec2(vColor.r * 2.0) + vec2(sin(t) * 0.1, 0.0) * warp;
-  float n = texture2D(noise1, vUV * 0.4 + vec2(0.0, t * 0.2) + off).r;
-  float mn = mask * n;
-  vec3 col = fireHeat(0.55 + 0.45 * pow(clamp(mn * 1.6, 0.0, 1.0), 0.8)) * u_gain;
-  gl_FragColor = vec4(col, smoothstep(0.2, max(0.21, min(u_edge, 0.6)), mn) * vColor.a * vNear);
+  vec4 f = tongue(vUV, vColor.r, 1.0, t, 1.0, 1.0);
+#else
+  vec4 f = tongue(vUV, vColor.r, vColor.a, t, 0.92, 0.0);
+#endif
+  gl_FragColor = vec4(f.rgb * u_gain, f.a * vExtra.z * vNear);
 #endif
 #ifdef SMOKE
   vec2 p = vUV * 2.0 - 1.0;

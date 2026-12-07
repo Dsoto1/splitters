@@ -704,23 +704,23 @@ export const FX_MAP = {
       "core": "Flame_Core"
     },
     "flames": {
-      "max": 44,
+      "max": 30,
       "size": [
-        0.5,
-        0.85
+        0.45,
+        0.75
       ],
-      "stretch": 1.8,
+      "stretch": 2,
       "rise": [
-        0.9,
-        1.6
+        0.1,
+        0.3
       ],
       "tall": 1.6,
       "life": [
-        0.7,
-        1.15
+        0.6,
+        1
       ],
       "cores": 4,
-      "core": 0.8,
+      "core": 0.95,
       "fade": 0.5,
       "calm": {
         "bright": 0.75,
