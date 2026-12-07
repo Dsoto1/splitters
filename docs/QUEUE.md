@@ -78,6 +78,7 @@ Everything else keeps its place below these.
 ## Ready to land
 (`branch · green sha · run`; the next train takes them all in this order)
 
+- `wip/fixes-20261206b` · bf7b1ded2 · 47724934283 (fix batch 2026-12-06b: pistol grip shards, arm seam lines, e2e `firstperson` red on main)
 
 (Landed today and earlier: see "Done (last week)".)
 
