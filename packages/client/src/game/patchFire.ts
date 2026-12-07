@@ -321,8 +321,10 @@ export class PatchFires {
         }
       : () => 0;
     const k = Math.max(0.7, Math.min(FIRE.flames.tall, o.radius / 1.2));
-    // Its flames' slots: as many as it has sites (up to the cap), each starting out of step with the others.
-    const flames: Flame[] = Array.from({ length: Math.min(FIRE.flames.max, sites.length * 2) }, () => ({ site: -1, age: 1, wait: rnd() * FIRE.flames.life[1], life: 1, size: 0, rise: 0, vx: 0, vz: 0, seed: rnd() }));
+    // Its flames' slots: as many as it has sites (up to the cap), each starting out of step with the others, all within
+    // half the shortest tongue's life: a patch that catches shows its tongues at once (over a whole life, 30 slots
+    // left a third of a second's young fire with a handful).
+    const flames: Flame[] = Array.from({ length: Math.min(FIRE.flames.max, sites.length * 2) }, () => ({ site: -1, age: 1, wait: rnd() * FIRE.flames.life[0] * 0.5, life: 1, size: 0, rise: 0, vx: 0, vz: 0, seed: rnd() }));
     // Its cores over the thickest sites, apart from each other.
     const cores: Core[] = [];
     const byThick = sites.map((st, i) => ({ st, i })).sort((a, b) => b.st.thick - a.st.thick);
