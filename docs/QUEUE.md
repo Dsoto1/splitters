@@ -81,11 +81,11 @@ Everything else keeps its place below these.
 - `wip/structure-designer-b3` (lane A helper, 2026-12-06; plan item 1.5 Part B scope (3) and (4)): the level view cleaned up and Plan view; checking on `check/structure-designer-b3`.
 - `wip/mapmaker-join` (lane A helper, 2026-12-04; the owner's Build tool report; green, Ready to land): touching or overlapping rooms, floors and presets become one building with one wall between; older maps' touching buildings drawn with one wall; an opening inside a room brings its wall (docs/MAPMAKER_BUILD_TOOL.md section 11).
 
-- `wip/look-clouds` (helper of lane B's lead; Look pass 1 item 3, moving clouds and cloud shadows): owner OK'd the pictures 2026-12-07 with one change, "make cloud shadows darker", done in 22a6d61970 (sun 80 → 95 %, sky 0 → 35 % under a full cloud; pictures redrawn), so its green 9f5cc94f5e · 47668979792 no longer covers it. **Blocked on a map format number:** merging origin/main conflicts in `map/mapKeys.ts` and `map/migrate.ts`, main took v62 (free building) and v63 (posts); clouds needs renumbering to v64 (the lead's call), then merge, prepush and a new check.
+- `wip/look-clouds` (helper of lane B's lead; Look pass 1 item 3, moving clouds and cloud shadows): owner OK'd the pictures 2026-12-07 with one change, "make cloud shadows darker", done in 22a6d61970 (sun 80 → 95 %, sky 0 → 35 % under a full cloud); renumbered to map format v64 (main has v62 free building and v63 posts); green again, on Ready to land.
 
 ## Ready to land
 (`branch · green sha · run`; the next train takes them all in this order)
-- (none ready: `wip/look-clouds` left the list on 2026-12-07, see below)
+- `wip/look-clouds · 10e1692b9e · 47861808082` (moving clouds and darker cloud shadows, map format v64; owner OK'd 2026-12-07)
 
 
 (Landed today and earlier: see "Done (last week)".)
