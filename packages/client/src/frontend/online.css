@@ -1,0 +1,22 @@
+/* The Online screen (frontEnd.ts online()), on top of style.css's ".online-grid" rules (scoped to the screen, so it wins whatever the order). */
+/* The side column scrolls on its own when it runs past the foot, and its cards are compact, so the LAN card fits at
+   1280 x 720 (the experience review 2026-12-07: its help ran off the screen). */
+.screen.online .online-side { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.screen.online .online-side .form { gap: 8px; padding: 12px 16px; margin-bottom: 10px; }
+.screen.online .online-side .form h4 { margin: 0; }
+.screen.online .online-side .form .hint { margin: 0; }
+.screen.online .online-side .lan-panel .gb-top { padding: 0 0 8px; }
+.screen.online .online-side .lan-panel .gb-list { flex: none; padding: 0; }
+.screen.online .online-side .lan-panel .gb-empty { padding: 4px 0 0; margin: 0; font-size: 13px; }
+.screen.online .online-side .lan-panel .gb-hub { margin-top: 6px; padding: 0; border-top: 0; }
+.screen.online .online-side .lan-panel .gb-hub input { max-width: none; }
+/* A phone (upright or sideways) or a short window: one column that scrolls, the game browser first. */
+@media (max-width: 760px), (max-height: 520px) {
+  #menu .screen.online { overflow-y: auto; }
+  .screen.online .online-grid { grid-template-columns: minmax(0, 1fr); height: auto; }
+  .screen.online .online-side { overflow: visible; }
+  .screen.online .game-browser { min-height: 200px; }
+  .screen.online .gb-top { flex-wrap: wrap; }
+  .screen.online .game-browser .gb-hub { flex-wrap: wrap; }
+  .screen.online .game-browser .gb-hub input { min-width: 0; }
+}

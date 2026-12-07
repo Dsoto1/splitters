@@ -7,6 +7,11 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- **The pause menu says Resume once:** the Match tab's Resume button shows its key (Esc), the Back button and the doubled "Esc Resume" hints are gone where they did the same; elsewhere Back goes back.
+- **MapMaker: Esc closes the Logic panel.**
+- **Structure Designer shows only the structure:** the map's Logic panel closes as it opens, the map's Validation and problems count hide (its own issues are in its panel), and the Outliner lists the structure's things.
+- **Online screen in plain words:** no developer commands, and the "On your network" card fits on screen at 1280 x 720 and scrolls into view on a phone.
+- **Armory tags say how shots fly:** Bullet, Pellets, Beam, Instant or Projectile instead of "Hitscan".
 - **No more skin shards round the pistol's grip:** in first person the support palm now lies on the shooting hand's fingertips (they poked out beside the grip), and a hand whose fingertips are joined no longer tears into needles through the gun.
 - **No thin coloured lines on your hands:** the forearms and hands no longer pick up slivers of the clothes' colours along their texture seams (Cai's blue lines on the back of the hand).
 - **MapMaker: a cleaner level view, and Plan view as a floor plan:** one grid on the level you edit, round the pointer and fading a few bays out, with the level tinted and named by the pointer; levels above cut away to faint outlines; the Build tool's preview outlined on the floor (dashed where hidden) with a drop line to the ground from upper levels; PgUp/PgDn glide the camera a storey; Plan view (K) draws walls solid and you can build in it, in the Structure Designer too.

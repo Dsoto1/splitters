@@ -505,6 +505,7 @@ export class EditorApp {
       commitFactions: (label, after) => this.run(label, { kind: 'setFactions', before: this.doc.factions, after }),
       focusEntity: (id) => this.focusEntity(id),
       openChanged: () => this.topBar.syncWorkspaceTabs(),
+      blocked: () => this.designer.on,
     });
     this.palettes.buildPalette();
     this.topBar.bindUi();
