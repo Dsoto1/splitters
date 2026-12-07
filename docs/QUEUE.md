@@ -86,6 +86,7 @@ Everything else keeps its place below these.
 
 ## Ready to land
 (`branch · green sha · run`; the next train takes them all in this order)
+- `wip/perf-battles` · ec26ac5d5 · 47922013105 (attempt 2: e2e 14/16's runner was shut down; big battles step 1, the frame governor; docs/perf/2026-12-07-big-battles.md)
 
 
 (Landed today and earlier: see "Done (last week)".)

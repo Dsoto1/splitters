@@ -209,3 +209,8 @@ true, `held` 0, level 0, no steps), and at 0 every knob returns its input. Next:
 profile of the explosion starts on this branch and on origin/main (a diagnostic check branch, as fix batch
 `ci-recurring-1128` did), and bisect by turning the knobs' call sites off one at a time (`?perfoff=govern` keeps the
 calls, so a build without the godotVfx and impactVisuals hooks is the first split).
+
+**Resolved (run 47922013105 on ec26ac5d5, origin/main acc4ba4b merged):** green, the explosion start 11.7 ms Medium,
+16.8 Low on pantry_raid. Main had gained lane B's `wip/perf-budget-flake` (the perf checks wait for the warm-up to end
+before the probes; debris instanced and capped at 160): this branch's probes had been landing in the warm-up's tail.
+Nothing on this branch changed for it.
