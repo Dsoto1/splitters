@@ -130,6 +130,12 @@ const hexColor = (hex: string): Color3 => Color3.FromHexString(hex);
  * to what never takes a splat is caught). */
 const RECEIVERS_MS = 2000;
 
+/** The same box (within a centimetre). */
+function sameBox(a: Box3, b: Box3): boolean {
+  for (let k = 0; k < 3; k++) if (Math.abs(a.min[k]! - b.min[k]!) > 0.01 || Math.abs(a.max[k]! - b.max[k]!) > 0.01) return false;
+  return true;
+}
+
 /** Could this mesh ever take a splat? No for what never does (splatPlace.ts `receives` decides for each splat). */
 function mayReceive(m: AbstractMesh): boolean {
   if (m.skeleton || m.infiniteDistance || m.name.startsWith('foliage') || m.name.startsWith('backdrop_')) return false;
@@ -499,14 +505,17 @@ export class Splats {
    * each splat (`meets`, `receives`).
    */
   private receiverIndex: ReceiverIndex<AbstractMesh> | null = null;
+  /** Each receiver's world box when the index was last made (a mesh with the same box now counts as still). */
+  private readonly lastBoxes = new WeakMap<AbstractMesh, Box3>();
   private receiversAt = 0;
   private readonly added: AbstractMesh[] = [];
   private watching = false;
 
   /**
-   * The receivers that may meet `box`. Still ones (a frozen world matrix: the level, merged props) are found by their
-   * cells; the others (and any mesh added since) are all looked at. A still mesh that starts to move is found where it
-   * was until the index is made again.
+   * The receivers that may meet `box`. Still ones (a frozen world matrix, or the same world box as RECEIVERS_MS before:
+   * the level, props, furniture) are found by their cells; the others (moving ones, and any mesh added since) are all
+   * looked at. Cells only give candidates (every box is checked as it is now), so a still mesh that starts to move is
+   * missed only if it leaves its cells before the index is made again.
    */
   private receivers(box: Box3): readonly AbstractMesh[] {
     if (!this.watching) {
@@ -522,12 +531,13 @@ export class Splats {
       const items: { item: AbstractMesh; still: Box3 | null }[] = [];
       for (const m of this.scene.meshes) {
         if (!mayReceive(m)) continue;
-        let still: Box3 | null = null;
-        if (m.isWorldMatrixFrozen) {
-          const bb = m.getBoundingInfo().boundingBox;
-          still = { min: [bb.minimumWorld.x, bb.minimumWorld.y, bb.minimumWorld.z], max: [bb.maximumWorld.x, bb.maximumWorld.y, bb.maximumWorld.z] };
-        }
-        items.push({ item: m, still });
+        const bb = m.getBoundingInfo().boundingBox;
+        const now3: Box3 = { min: [bb.minimumWorld.x, bb.minimumWorld.y, bb.minimumWorld.z], max: [bb.maximumWorld.x, bb.maximumWorld.y, bb.maximumWorld.z] };
+        const was = this.lastBoxes.get(m);
+        this.lastBoxes.set(m, now3);
+        // Still: a frozen world matrix, or the same box as when the index was last made (RECEIVERS_MS ago).
+        const still = m.isWorldMatrixFrozen || (was !== undefined && sameBox(was, now3));
+        items.push({ item: m, still: still ? now3 : null });
       }
       this.receiverIndex = new ReceiverIndex(items);
     }
