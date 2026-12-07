@@ -86,7 +86,6 @@ Everything else keeps its place below these.
 ## Ready to land
 (`branch · green sha · run`; the next train takes them all in this order)
 
-- `wip/mapmaker-2a` · d142ec852 · 47854730568: MapMaker 2a, one grid and the shell (bay grid always on with names, new maps of parts, the File menu, the Map card, Test off the workspace bar, problems as pins; docs/MAPMAKER_SHELL.md). No map format number. Earlier runs red on its own new baseline and flow timing, fixed; and the listed perf (budget) flake.
 
 (Landed today and earlier: see "Done (last week)".)
 
@@ -351,6 +350,7 @@ Everything else keeps its place below these.
 - L · ? · **Horde rework** (owner, 2026-11-30: "Horde ... is hardly built out at all, practically unplayable (npcs are dumb, not fun, use dummy skins, not properly set up for any map: they spawned outside the map, nobody could shoot them, they did nothing). Put that mode on backburner until we can actually flesh it out."): smart bots, real character skins, spawns set up inside each map, then bring it back (take it out of `HIDDEN_MODES` in shared sim/rules.ts; its sim, unit tests and the `horde` e2e's test-hook part stay).
 
 ## Done (last week)
+- **2026-12-07** train check/train-20261207-160541 (03bfbd62, run 47862153692), landed by CI (autoland) for splitters lead: `wip/mapmaker-2a` : MapMaker 2a, one grid and the shell (bay grid always on with names, new maps of parts, the File menu, the Map card, Test off the workspace bar, problems as pins; docs/MAPMAKER_SHELL.md). No map format number. Earlier runs red on its own new baseline and flow timing, fixed; and the listed perf (budget) flake..
 - **2026-12-07** train check/train-20261207-103015 (390f2f8d, run 47801701179), landed by CI (autoland) for splitters lead: `wip/fire-smoke` (attempt 2; attempt 1 red only on perf (budget) "starting explosion" 47.5 ms over 40 on pantry_raid medium, the known GC flake in docs/FLAKES.md): Fire VFX fires and the smoke stutter fixes, with the owner's 2026-12-07 notes (patch fire as licking tongues, no dark oval over a burning vehicle's smoke) (HANDOFF, "Fire and smoke pass").
 - **2026-12-07** train check/train-20261207-062052 (ca9f8f07, run 47763174428), landed by CI (autoland) for splitters lead: `wip/fixes-20261207` (attempt 2; attempt 1 red only on the listed perf (budget) flake, pantry_raid's starting explosion 41.5 ms against 40) — fix batch 2026-12-07, the experience review's six small bugs; `wip/structure-designer-b2b` (MapMaker 1.5 part B2b: posts, capped wall tops, the Post part; map format v63; green on attempt 1).
 - **2026-12-07** train check/train-20261207-015934 (c214d9b0, run 47732606373), landed by CI (autoland) for splitters lead: `wip/fixes-20261206b` (fix batch 2026-12-06b: pistol grip shards, arm seam lines, e2e `firstperson` red on main).
