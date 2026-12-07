@@ -480,6 +480,13 @@ async function editorFlow(browser) {
   check((await doc()).logic.rules.length === 0, 'undo removes the rule');
   await page.keyboard.press('Control+KeyY');
   check((await doc()).logic.rules.length === 1, 'redo restores the rule');
+  // Esc closes the Logic panel (the experience review 2026-12-07: it stayed over half the view).
+  await page.click('#ed-logic-btn');
+  await page.waitForSelector('#ed-logic:not([hidden])', { timeout: T(5000) });
+  await page.evaluate(() => document.activeElement?.blur());
+  await page.keyboard.press('Escape');
+  const logicShut = await page.waitForFunction(() => document.getElementById('ed-logic').hidden && !document.getElementById('ed-logic-btn').classList.contains('on'), null, { timeout: T(5000) }).then(() => true, () => false);
+  check(logicShut, 'Esc closes the Logic panel');
 
   await page.keyboard.press('F5');
   await page.waitForFunction(() => window.__cs?.local && window.__testStartMs, null, { timeout: T(20000) });
