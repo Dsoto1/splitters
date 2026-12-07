@@ -84,6 +84,7 @@ Everything else keeps its place below these.
 ## Ready to land
 (`branch · green sha · run`; the next train takes them all in this order)
 - `wip/perf-budget-flake` · 333c13b7f · 47817409728 (lane B helper, 2026-12-07: the perf (budget/mass/mapmaker) flakes root-caused, docs/FLAKES.md; debris instanced and capped at 160; perf checks wait for the warm-up)
+- `wip/look-heat-haze` · 6fa8f77fc · [47833522049](https://github.com/Dsoto1/splitters/actions/runs/47833522049) (attempt 2: attempt 1's only red was e2e 6/16 `editorenv` "at dusk the lights come on, eased", the listed flake (docs/FLAKES.md); the flow passes locally on 6fa8f77fc) · Look pass 1 item 6, heat haze over fires, explosions and exhausts; merges `wip/perf-budget-flake`: lands after it
 
 
 (Landed today and earlier: see "Done (last week)".)
