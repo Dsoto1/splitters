@@ -1,5 +1,7 @@
 import type { Scene } from '@babylonjs/core/scene';
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
+import type { Geometry } from '@babylonjs/core/Meshes/geometry';
+import type { FloatArray } from '@babylonjs/core/types';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { CreateDecal } from '@babylonjs/core/Meshes/Builders/decalBuilder';
 import { VertexBuffer } from '@babylonjs/core/Buffers/buffer';
@@ -345,9 +347,9 @@ export class Splats {
       if (!m) return;
       const src = (m as { sourceMesh?: Mesh }).sourceMesh ?? (m as Mesh);
       const g = src.geometry;
-      const positions = g?.getVerticesData(VertexBuffer.PositionKind);
+      const positions = g ? this.floatData(g, VertexBuffer.PositionKind) : null;
       const indices = g?.getIndices();
-      if (g && positions && indices && !m.isDisposed()) this.gridOf(g, positions, indices);
+      if (g && positions && indices && !m.isDisposed()) this.gridOf(positions, indices);
       setTimeout(step, 30);
     };
     setTimeout(step, 4000);
@@ -444,16 +446,16 @@ export class Splats {
       const src = (m as { sourceMesh?: Mesh }).sourceMesh ?? (m as Mesh);
       const geometry = src.geometry;
       if (!geometry) continue;
-      const positions = geometry.getVerticesData(VertexBuffer.PositionKind);
+      const positions = this.floatData(geometry, VertexBuffer.PositionKind);
       const indices = geometry.getIndices();
       if (!positions || !indices || !indices.length) continue;
-      const normals = geometry.getVerticesData(VertexBuffer.NormalKind);
+      const normals = this.floatData(geometry, VertexBuffer.NormalKind);
       const mat = m.material as { zOffset?: number; zOffsetUnits?: number } | null;
       const bias = { factor: (mat?.zOffset ?? 0) + BIAS.factor, units: (mat?.zOffsetUnits ?? 0) + BIAS.units };
       const key = `${bias.factor}|${bias.units}`;
       let group = byBias.get(key);
       if (!group) byBias.set(key, (group = { bias, g: { positions: [], normals: [], indices: [] } }));
-      const grid = this.gridOf(geometry, positions, indices);
+      const grid = this.gridOf(positions, indices);
       const meshWorld = m.getWorldMatrix();
       const thin = (m as Mesh).thinInstanceCount > 0 && !(m as { sourceMesh?: Mesh }).sourceMesh ? (m as unknown as { _thinInstanceDataStorage: { matrixData: Float32Array | null } })._thinInstanceDataStorage.matrixData : null;
       if (thin) {
@@ -476,13 +478,32 @@ export class Splats {
     return new Map([...byBias.values()].map((x) => [x.bias, x.g]));
   }
 
-  /** Does a mesh's drawn box meet the splat's? */
+  /**
+   * Does a mesh's drawn box meet the splat's? The box first: it rules out nearly every mesh of a map, and `isEnabled`
+   * walks the mesh's parents (on a map of thousands of meshes that walk was most of a splat's search).
+   */
   private meets(m: AbstractMesh, box: Box3): boolean {
-    if (!m.isEnabled() || !m.isVisible || m.isDisposed()) return false;
+    if (m.isDisposed() || !m.isVisible) return false;
     const bb = m.getBoundingInfo().boundingBox;
     const lo = bb.minimumWorld;
     const hi = bb.maximumWorld;
-    return lo.x <= box.max[0] && hi.x >= box.min[0] && lo.y <= box.max[1] && hi.y >= box.min[1] && lo.z <= box.max[2] && hi.z >= box.min[2];
+    if (!(lo.x <= box.max[0] && hi.x >= box.min[0] && lo.y <= box.max[1] && hi.y >= box.min[1] && lo.z <= box.max[2] && hi.z >= box.min[2])) return false;
+    return m.isEnabled();
+  }
+
+  /** Floats made from a vertex buffer, kept while its data is the same (a quantized or interleaved buffer is otherwise
+   * turned into floats again, vertex by vertex, for every splat that lands on it). */
+  private readonly floats = new WeakMap<object, { data: unknown; floats: FloatArray }>();
+
+  private floatData(geometry: Geometry, kind: string): FloatArray | null {
+    const vb = geometry.getVertexBuffer(kind);
+    if (!vb) return null;
+    const data = vb.getData();
+    const kept = this.floats.get(vb);
+    if (kept && kept.data === data) return kept.floats;
+    const floats = geometry.getVerticesData(kind);
+    if (floats) this.floats.set(vb, { data, floats });
+    return floats;
   }
 
   private info(m: AbstractMesh) {
@@ -503,10 +524,13 @@ export class Splats {
     };
   }
 
-  /** A big mesh's triangle grid (built the first time a splat lands near it; the world doesn't move), null for a small one. */
-  private gridOf(key: object, positions: ArrayLike<number>, indices: ArrayLike<number>): TriangleGrid | null {
-    let grid = this.grids.get(key);
-    if (grid === undefined) this.grids.set(key, (grid = indices.length / 3 > GRID_FROM ? triangleGrid(positions, indices) : null));
+  /**
+   * A big mesh's triangle grid (built the first time a splat lands near it; the world doesn't move), null for a small
+   * one; kept by the mesh's positions as floatData keeps them (new positions, a new grid).
+   */
+  private gridOf(positions: FloatArray, indices: ArrayLike<number>): TriangleGrid | null {
+    let grid = this.grids.get(positions);
+    if (grid === undefined) this.grids.set(positions, (grid = indices.length / 3 > GRID_FROM ? triangleGrid(positions, indices) : null));
     return grid;
   }
 

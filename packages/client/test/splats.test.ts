@@ -52,6 +52,29 @@ describe('what a splat is laid on', () => {
     for (let i = 0; i < a.positions.length; i += 3) expect(Math.hypot(a.positions[i]! - 3, a.positions[i + 2]! + 4)).toBeLessThan(3);
   });
 
+  it('takes the same triangles through a grid splat after splat as by walking the mesh, each once', () => {
+    // A mid-sized mesh (now gridded: GRID_FROM) with big triangles that lie in several 4 m cells, gathered by boxes over
+    // many cells, again and again with one grid (each gathering marks what it took by its own stamp).
+    const g = ground(24);
+    for (let i = 0; i < g.positions.length; i += 3) g.positions[i]! *= 3;
+    const grid = triangleGrid(g.positions, g.indices);
+    const sorted = (x: Gathered) => {
+      const tris: string[] = [];
+      for (let t = 0; t < x.indices.length; t += 3) tris.push([0, 1, 2].map((k) => x.positions.slice(x.indices[t + k]! * 3, x.indices[t + k]! * 3 + 3).map((n) => n.toFixed(3)).join(',')).join(' '));
+      return tris.sort();
+    };
+    for (const [x, z, size] of [[3, -4, 6], [-20, 7, 9], [3, -4, 6], [30, 10, 4]] as const) {
+      const box = splatBox({ x, y: 0, z }, size, 0.35);
+      const a = empty();
+      const b = empty();
+      gatherTriangles(a, { ...g, world: IDENTITY }, box);
+      gatherTriangles(b, { ...g, world: IDENTITY, grid }, box);
+      expect(a.indices.length).toBeGreaterThan(0);
+      expect(sorted(b)).toEqual(sorted(a));
+      expect(new Set(sorted(b)).size).toBe(b.indices.length / 3);
+    }
+  });
+
   it('lays a splat on a road\'s top and on the ground under it alike (the road, lifted, is what shows)', () => {
     const terrain = ground(20);
     // A road ribbon 4 cm over the ground, placed by its mesh's world matrix.
