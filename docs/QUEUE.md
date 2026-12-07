@@ -75,10 +75,11 @@ Everything else keeps its place below these.
 - `wip/mapmaker-landing` (lane A helper, 2026-12-05; plan item 1d point a, the owner's "Small landing"): a stair brings a small landing floor (no walls or roof), not a copy of the storey; green, Ready to land.
 - `wip/mapmaker-join` (lane A helper, 2026-12-04; the owner's Build tool report; green, Ready to land): touching or overlapping rooms, floors and presets become one building with one wall between; older maps' touching buildings drawn with one wall; an opening inside a room brings its wall (docs/MAPMAKER_BUILD_TOOL.md section 11).
 
+- `wip/look-clouds` (helper of lane B's lead; Look pass 1 item 3, moving clouds and cloud shadows): owner OK'd the pictures 2026-12-07 with one change, "make cloud shadows darker", done in 22a6d61970 (sun 80 → 95 %, sky 0 → 35 % under a full cloud; pictures redrawn), so its green 9f5cc94f5e · 47668979792 no longer covers it. **Blocked on a map format number:** merging origin/main conflicts in `map/mapKeys.ts` and `map/migrate.ts`, main took v62 (free building) and v63 (posts); clouds needs renumbering to v64 (the lead's call), then merge, prepush and a new check.
+
 ## Ready to land
 (`branch · green sha · run`; the next train takes them all in this order)
-- `wip/look-clouds · 9f5cc94f5e · 47668979792` (Look pass 1 item 3, moving clouds and cloud shadows; map format v62; `hostgame` re-run once, a known flake)
-  - The owner's picture OK is still pending (`docs/pictures/look-clouds-*.jpg`).
+- (none ready: `wip/look-clouds` left the list on 2026-12-07, see below)
 
 
 (Landed today and earlier: see "Done (last week)".)
