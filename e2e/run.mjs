@@ -5129,9 +5129,10 @@ async function editorshellFlow(browser) {
     await page.fill('#ed-save-name', 'Shell Yard');
     await page.click('#ed-save-ok');
   }
-  await page.waitForFunction(() => window.__editor.doc.metadata.name === 'Shell Yard' && !document.getElementById('ed-dirty').classList.contains('on'), null, { timeout: T(10000) }).catch(() => {});
+  // (The title and the unsaved dot follow on a frame after the save: wait for both.)
+  const named = await page.waitForFunction(() => window.__editor.doc.metadata.name === 'Shell Yard' && document.getElementById('ed-title-name')?.textContent === 'Shell Yard' && !document.getElementById('ed-dirty').classList.contains('on'), null, { timeout: T(15000) }).then(() => true, () => false);
   d = await doc();
-  check(d.metadata.name === 'Shell Yard' && (await page.textContent('#ed-title-name')) === 'Shell Yard', `the name given is the map's, and it is saved (${d.metadata.name})`);
+  check(named, `the name given is the map's, shown in the title, and it is saved (${JSON.stringify({ name: d.metadata.name, title: await page.textContent('#ed-title-name'), dirty: await page.evaluate(() => document.getElementById('ed-dirty').classList.contains('on')) })})`);
   await page.evaluate(() => window.__editor.run('Spawn', { kind: 'addEntities', entities: [{ id: 'shell_spawn2', kind: 'spawn', position: [12, 0, 12], yaw: 0, team: null }] }));
   await page.keyboard.press('Control+KeyS');
   await page.waitForFunction(() => !document.getElementById('ed-dirty').classList.contains('on'), null, { timeout: T(10000) }).catch(() => {});
@@ -5165,6 +5166,8 @@ async function editorshellFlow(browser) {
   check(card.secs.join() === 'About:true,Modes and players:false,Rules:false,Look:false,Saves and publishing:false' && card.outside === 0, `the Map card has five sections, About open, every field in one (${JSON.stringify(card)})`);
   check(card.at.name === 'about' && card.at.theme === 'look' && card.at.friends === 'saves' && card.size, `the name in About (with the size in bays), the themes in Look, Play with friends in Saves and publishing (${JSON.stringify(card.at)}, size ${card.size})`);
   await page.click('#ed-mc-look summary');
+  // (A details' toggle event comes a task after the click: wait for what it keeps.)
+  await page.waitForFunction(() => /"look":true/.test(localStorage.getItem('tiletrigger.editor.mapCard') ?? ''), null, { timeout: T(5000) }).catch(() => {});
   const kept = await page.evaluate(() => localStorage.getItem('tiletrigger.editor.mapCard'));
   check(/"look":true/.test(kept ?? ''), `a section opened stays open next time (${kept})`);
   await shot('map-card');
