@@ -19,7 +19,7 @@
 import { SIDE_DIRS, type Side } from '../map/catalog.ts';
 import { edgeSegments, edgeTrimBoxes } from '../map/edgeShapes.ts';
 import type { AdaptRule, BuildingData, BuildingEdge, BuildingEdgeStyle, BuildingStorey, PostLook, SetPieceDefinition, SetPiecePart, SetPiecePort } from '../map/schema.ts';
-import { BAY, BUILD_SLAB, BUILD_WALL, STOREY, SUPPORT, block, r3, roofShape, slopeSlab, socketBays, stairExits, stairLayout, stairRail, type BlockPart } from './buildingShapes.ts';
+import { BAY, BUILD_SLAB, BUILD_WALL, STOREY, SUPPORT, block, r3, roofShape, slopeSlab, socketBays, stairExits, stairLayout, stairRail, stairTopBay, wellBays, type BlockPart } from './buildingShapes.ts';
 
 export { BAY, BUILD_SLAB, BUILD_WALL, STAIR, STOREY } from './buildingShapes.ts';
 // ---------------------------------------------------------------- posts and capped wall tops (v63)
@@ -484,9 +484,8 @@ export const passable = (style: BuildingEdgeStyle | 'none'): boolean => !!PORT_K
 
 // ---------------------------------------------------------------- derive
 
-/** A stair's bays on its bottom storey: its bottom bay and (straight flights and ramps) the next one in its direction. */
+/** A stair's bays on its bottom storey (its socket, buildingShapes.ts socketBays): the bottom bay first. */
 export function stairBays(s: { kind: string; bay: string; dir: Side }): [number, number][] {
-  // (MapMaker 2b: its socket, buildingShapes.ts: a spiral, like a ladder, takes one bay.)
   return socketBays(s as Parameters<typeof socketBays>[0]);
 }
 
@@ -497,7 +496,7 @@ export function stairwells(b: Pick<BuildingData, 'storeys'>): Map<number, Set<st
     for (const s of st.stairs ?? [])
       for (let k = 1; k <= (s.storeys ?? 1); k++) {
         const set = out.get(st.z + k) ?? new Set<string>();
-        for (const [x, y] of stairBays(s)) set.add(bayKey(x, y));
+        for (const [x, y] of wellBays(s)) set.add(bayKey(x, y));
         out.set(st.z + k, set);
       }
   return out;
@@ -1070,8 +1069,15 @@ function wellRails(b: BuildingData, st: BuildingStorey, bays: ReadonlySet<string
       if (s2.z + (s.storeys ?? 1) !== st.z) continue;
       const a = stairArrival(b, s2.z, s);
       if (!a) continue;
-      // The edge between the stair's last socket bay nearest the arrival and the arrival bay.
-      for (const [x, y] of stairBays(s)) for (const side of SIDES) if (bayKey(x + SIDE_DIRS[side][0], y + SIDE_DIRS[side][1]) === a) arrivals.add(gridEdgeKey(gridEdgeOf(x, y, side)));
+      // The edge its top step leads over: from its top bay, else (a flight's side landing by its bottom) the socket bay beside the arrival.
+      const [tx, ty] = stairTopBay(s);
+      const from = [[tx, ty] as [number, number], ...stairBays(s)];
+      for (const [x, y] of from) {
+        const side = SIDES.find((q) => bayKey(x + SIDE_DIRS[q][0], y + SIDE_DIRS[q][1]) === a);
+        if (!side) continue;
+        arrivals.add(gridEdgeKey(gridEdgeOf(x, y, side)));
+        break;
+      }
     }
   const seen = new Set<string>();
   for (const k of [...well].sort()) {
@@ -1135,8 +1141,10 @@ function supportParts(b: BuildingData): { parts: BlockPart[]; low: number } {
       const west = hang(X - 1, Y - 1) || hang(X - 1, Y);
       const north = hang(X - 1, Y) || hang(X, Y);
       const south = hang(X - 1, Y - 1) || hang(X, Y - 1);
-      const px = (X - 1) * BAY + ((east && !west ? 1 : west && !east ? -1 : 0) * P) / 2;
-      const pz = (Y - 1) * BAY + ((north && !south ? 1 : south && !north ? -1 : 0) * P) / 2;
+      // (In from the outline by half a footing: post and footing inside the building's footprint.)
+      const I = Math.max(P, SUPPORT.footing[0]);
+      const px = (X - 1) * BAY + ((east && !west ? 1 : west && !east ? -1 : 0) * I) / 2;
+      const pz = (Y - 1) * BAY + ((north && !south ? 1 : south && !north ? -1 : 0) * I) / 2;
       // Its foot: the highest floor of the building under the corner, else the datum.
       let foot = 0;
       for (let z2 = st.z - 2; z2 >= Math.max(0, minZ); z2--) {
@@ -1183,8 +1191,9 @@ function supportParts(b: BuildingData): { parts: BlockPart[]; low: number } {
     for (const [key, froms] of [...runs].sort(([p], [q]) => (p < q ? -1 : 1))) {
       const [o, lineS, side] = key.split('|') as ['h' | 'v', string, Side];
       const line = Number(lineS) * BAY - BAY;
-      // (Inside: the hanging bay is north of an S edge, south of an N edge, …)
-      const c = side === 'N' || side === 'E' ? line - bw / 2 : line + bw / 2;
+      // (Inside: the hanging bay is north of an S edge, south of an N edge, …; over the posts' line.)
+      const inset = Math.max(P, SUPPORT.footing[0]) / 2;
+      const c = side === 'N' || side === 'E' ? line - inset : line + inset;
       froms.sort((p, q) => p - q);
       let start = froms[0]!;
       let prev = start;

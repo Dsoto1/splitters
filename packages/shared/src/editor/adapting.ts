@@ -9,9 +9,9 @@ import { SIDE_DIRS } from '../map/catalog.ts';
 import { edgesLeftToNeighbours, withEdgesLeft } from './buildingJoins.ts';
 import { piecesFor, type SetPieceLibrary } from '../map/setPieces.ts';
 import { builtInSetPieces } from '../map/setPieceLibrary.ts';
-import type { AdaptRule, BuildingData, MapDocument } from '../map/schema.ts';
-import { bayKey, buildingPostLook, deriveBuilding, edgeAt, gridEdgeOf, parseBay, passable, ruleOn, stairArrival, stairBays, stairwells, type PartRule } from './building.ts';
-import { ROOF_PITCH } from './buildingShapes.ts';
+import type { AdaptRule, BuildingData, BuildingStair, BuildingStorey, MapDocument } from '../map/schema.ts';
+import { bayKey, buildingPostLook, deriveBuilding, edgeAt, gridEdgeOf, parseBay, passable, ruleOn, stairArrival, stairwells, type PartRule } from './building.ts';
+import { ROOF_PITCH, stairApproach, wellBays } from './buildingShapes.ts';
 import { buildingsOn, toMap, type PlacedBuilding } from './buildTool.ts';
 import { bayName } from './bayNames.ts';
 import { levelName } from './operations.ts';
@@ -56,7 +56,7 @@ export function ruleInfo(rule: PartRule, b: Pick<BuildingData, 'roof' | 'posts' 
       return { name: 'Ceilings', why: 'A room (bays joined with no wall between, walled round) gets a ceiling: under the storey above it is that floor, else a roof slab.', switch: 'ceilings' };
     case 'roof': {
       const deg = Math.round(((b.roof === 'lean_to' ? ROOF_PITCH.lean_to : ROOF_PITCH.gable) * 180) / Math.PI);
-      const shape = b.roof === 'cone' ? 'a stepped dome on each rectangle of the top rooms' : `${ROOF_WORDS[b.roof].toLowerCase()} over each rectangle of the top rooms, ${deg}°, at most a storey high`;
+      const shape = b.roof === 'cone' ? 'a stepped dome on each rectangle of the top rooms' : `${ROOF_WORDS[b.roof]} over each rectangle of the top rooms, ${deg}°, at most a storey high`;
       return { name: 'Roof', why: b.roof === 'flat' || b.roof === 'none' ? `${ROOF_WORDS[b.roof]}: the building’s Roof.` : `The building’s Roof: ${shape}. A solid wedge: courses fill it under the sloped face, so nothing stands inside it and shots stop in it.` };
     }
     case 'parapet':
@@ -147,10 +147,23 @@ export function buildingChecks(b: BuildingData, levelOffset = 0): BuildingCheck[
     const st = byZ.get(z);
     return !!st && st.bays.includes(k) && !(st.noFloor ?? []).includes(k) && !(wells.get(z)?.has(k) ?? false);
   };
+  /** Whether a stair has room to step onto it: its approach bay in the storey, no wall or window between. */
+  const stepOn = (st: BuildingStorey, s: BuildingStair) => {
+    const w = stairApproach(s);
+    if (!w.side) return true;
+    const set = new Set(st.bays);
+    const [x, y] = parseBay(s.bay);
+    return set.has(bayKey(w.bay[0], w.bay[1])) && passable(edgeAt(st, set, gridEdgeOf(x, y, w.side)).style);
+  };
+  const onFrom = (st: BuildingStorey, s: BuildingStair, k: string) => stepOn(st, s) && bayKey(...stairApproach(s).bay) === k;
+  // Walkable: a flight whose first tread starts against a wall (nothing behind it to step on from).
+  for (const st of byZ.values())
+    for (const s of st.stairs ?? [])
+      if (!stepOn(st, s)) out.push({ check: 'walkable', message: `The stair on ${L(st.z)} starts against a wall: nothing behind its first step to step on from (turn it, or open the wall behind it)`, bays: [{ z: st.z, bay: s.bay }] });
   // Headroom: a stair's socket must be open over it to its top, and it must arrive on a floor.
   for (const st of byZ.values()) {
     for (const s of st.stairs ?? []) {
-      const sock = stairBays(s).map(([x, y]) => bayKey(x, y));
+      const sock = wellBays(s).map(([x, y]) => bayKey(x, y));
       const top = st.z + (s.storeys ?? 1);
       const shut = sock.filter((k) => {
         // Closed over: no storey above holds the bay (the roof slab or a ceiling caps it), unless the roof is None and no ceiling was put there.
@@ -193,16 +206,17 @@ export function buildingChecks(b: BuildingData, levelOffset = 0): BuildingCheck[
       const n = bayKey(x + SIDE_DIRS[side][0], y + SIDE_DIRS[side][1]);
       if (set.has(n) && passable(edgeAt(st, set, gridEdgeOf(x, y, side)).style)) visit(z, n);
     }
-    // Stairs: their bottom (the socket's floor) to their top's arrival bay, both ways.
+    // Stairs: from where you step onto them (buildingShapes.ts stairApproach) to their top's arrival bay, both ways.
     for (const s of st.stairs ?? []) {
-      if (!stairBays(s).some(([sx, sy]) => bayKey(sx, sy) === k)) continue;
+      if (!onFrom(st, s, k)) continue;
       const a = stairArrival(b, z, s);
       if (a) visit(z + (s.storeys ?? 1), a);
     }
     for (const lower of byZ.values()) {
       for (const s of lower.stairs ?? []) {
-        if (lower.z + (s.storeys ?? 1) !== z || stairArrival(b, lower.z, s) !== k) continue;
-        for (const [sx, sy] of stairBays(s)) visit(lower.z, bayKey(sx, sy));
+        if (lower.z + (s.storeys ?? 1) !== z || stairArrival(b, lower.z, s) !== k || !stepOn(lower, s)) continue;
+        const w = stairApproach(s).bay;
+        visit(lower.z, bayKey(w[0], w[1]));
       }
     }
   }

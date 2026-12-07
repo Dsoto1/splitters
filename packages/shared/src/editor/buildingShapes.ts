@@ -83,7 +83,8 @@ const BARGE = { inset: 0.2, depth: 0.45, proud: 0.04 } as const;
 /** How high a roof of `kind` over a rect rises (m over its slab): the pitch over half the short span (a lean-to: all of it), capped under a storey. */
 export function roofRise(kind: 'gable' | 'hip' | 'lean_to' | 'cone', r: PlanRect): number {
   const span = Math.min(r.x1 - r.x0, r.z1 - r.z0);
-  if (kind === 'cone') return Math.min(span / 2 - 0.1, ROOF_MAX_RISE);
+  // (A dome's finial stands 0.5 m over it: all of it under a storey.)
+  if (kind === 'cone') return Math.min(span / 2 - 0.1, ROOF_MAX_RISE - 0.5);
   if (kind === 'lean_to') return Math.min(span * Math.tan(ROOF_PITCH.lean_to), ROOF_MAX_RISE);
   return Math.min((span / 2) * Math.tan(ROOF_PITCH.gable), ROOF_MAX_RISE);
 }
@@ -94,7 +95,9 @@ export function roofRise(kind: 'gable' | 'hip' | 'lean_to' | 'cone', r: PlanRect
  * slope across the shorter span, rising to the north or east side) or cone (drawn as a stepped dome on the rect's
  * middle). Everything stays inside the rect (what collides stays in the piece's footprint).
  */
-export function roofShape(kind: 'gable' | 'hip' | 'lean_to' | 'cone', r: PlanRect, base: number): BlockPart[] {
+export function roofShape(kind: 'gable' | 'hip' | 'lean_to' | 'cone', outer: PlanRect, base: number): BlockPart[] {
+  // (A centimetre in from the outline: rounding to the millimetre never takes a corner out of the footprint.)
+  const r: PlanRect = { x0: outer.x0 + 0.01, x1: outer.x1 - 0.01, z0: outer.z0 + 0.01, z1: outer.z1 - 0.01 };
   if (kind === 'cone') return dome(r, base);
   const out: BlockPart[] = [];
   // u: along the ridge (the longer side), v: across it (the slope). `x` ridges run along x.
@@ -129,7 +132,9 @@ export function roofShape(kind: 'gable' | 'hip' | 'lean_to' | 'cone', r: PlanRec
   const faces: { from: number; dir: 1 | -1 }[] = lean ? [{ from: v0, dir: 1 }] : [{ from: v0, dir: 1 }, { from: v1, dir: -1 }];
   for (const face of faces) {
     for (let j = 0; j < strips; j++) {
-      const [fa, fb] = [j / strips, (j + 1) / strips];
+      // (A lean-to's high edge is the outline: its slab ends short of it by what its thickness reaches past its top line.)
+      const fb = j === strips - 1 && lean ? 1 - (SKIN * Math.sin(Math.atan(rise / half))) / half : (j + 1) / strips;
+      const fa = j / strips;
       const va = face.from + face.dir * half * fa;
       const vb = face.from + face.dir * half * fb;
       const w = hip ? u1 - u0 - 2 * half * fa : u1 - u0;
@@ -156,8 +161,9 @@ export function roofShape(kind: 'gable' | 'hip' | 'lean_to' | 'cone', r: PlanRec
     // Barge boards along each sloped end, over the courses' steps.
     for (const u of [u0 + BARGE.inset / 2, u1 - BARGE.inset / 2]) {
       for (const face of faces) {
-        const top = base + rise + lift + BARGE.proud;
-        out.push(slopeSlab(P(u, base + lift + BARGE.proud, face.from), P(u, top, face.from + face.dir * half), BARGE.inset, BARGE.depth, slopeAxis, 'trim'));
+        const f = lean ? 1 - (BARGE.depth * Math.sin(Math.atan(rise / half))) / half : 1;
+        const top = base + rise * f + lift + BARGE.proud;
+        out.push(slopeSlab(P(u, base + lift + BARGE.proud, face.from), P(u, top, face.from + face.dir * half * f), BARGE.inset, BARGE.depth, slopeAxis, 'trim'));
       }
     }
   }
@@ -199,34 +205,79 @@ function dome(r: PlanRect, base: number): BlockPart[] {
 export const STAIR = { steps: 16, width: 3 } as const;
 const RISE = STOREY / STAIR.steps;
 
-/** The bays a stair's socket takes (frame, the bottom one first): 1 × 2 for flights, L, U and ramps; one for a spiral or ladder. */
-export function socketBays(s: Pick<BuildingStair, 'kind' | 'bay' | 'dir'>): [number, number][] {
+/** A stair's bottom bay, `dir` and the right of `dir` (east of north), as bay steps. */
+function frame(s: Pick<BuildingStair, 'bay' | 'dir'>): { x: number; y: number; dx: number; dy: number; rx: number; ry: number } {
   const [x, y] = s.bay.split(',').map(Number) as [number, number];
-  if (s.kind === 'ladder' || s.kind === 'spiral') return [[x, y]];
   const [dx, dy] = SIDE_DIRS[s.dir];
-  return [
-    [x, y],
-    [x + dx, y + dy],
-  ];
+  return { x, y, dx, dy, rx: dy, ry: -dx };
+}
+
+/**
+ * The bays a stair's socket takes (frame, the bottom one first; MapMaker 2b). A straight flight or ramp: its bay and the
+ * next one along `dir` (1 × 2). An L: those and the bay right of the top one (its second flight turns right). A U: 2 × 2,
+ * up its bay's column and back down the one to its right. A spiral: 2 × 2 round the corner they share, three quarters
+ * of a turn through its bay, the one ahead and the one ahead-right; the fourth (right of its bay) is where you step on
+ * and, on the floor above, where you arrive. A ladder: its one bay. (Each flight 3 m wide, so a bot fits on it: the
+ * navmesh keeps 0.8 m off every edge.)
+ */
+export function socketBays(s: Pick<BuildingStair, 'kind' | 'bay' | 'dir'>): [number, number][] {
+  const { x, y, dx, dy, rx, ry } = frame(s);
+  switch (s.kind) {
+    case 'ladder':
+      return [[x, y]];
+    case 'l':
+      return [[x, y], [x + dx, y + dy], [x + dx + rx, y + dy + ry]];
+    case 'u':
+    case 'spiral':
+      return [[x, y], [x + dx, y + dy], [x + dx + rx, y + dy + ry], [x + rx, y + ry]];
+    default:
+      return [[x, y], [x + dx, y + dy]];
+  }
+}
+
+/** The socket bays open over a stair on the storey above (its stairwell): all of them but a spiral's way in, where you arrive. */
+export function wellBays(s: Pick<BuildingStair, 'kind' | 'bay' | 'dir'>): [number, number][] {
+  const bays = socketBays(s);
+  return s.kind === 'spiral' ? bays.slice(0, 3) : bays;
+}
+
+/** The socket bay a stair's top step is in (you step off it onto the floor above, through that bay's side). */
+export function stairTopBay(s: Pick<BuildingStair, 'kind' | 'bay' | 'dir'>): [number, number] {
+  const bays = socketBays(s);
+  if (s.kind === 'u') return bays[3]!;
+  if (s.kind === 'spiral') return bays[2]!;
+  return bays[bays.length - 1]!;
+}
+
+/**
+ * Where you step onto a stair from (MapMaker 2b's Walkable check): a flight, a ramp, an L or a U from the bay behind its
+ * bottom one, through that side (the first tread starts at the back edge: from beside it, its first treads are too close to
+ * the wall for a bot's 0.8 m); a spiral from the fourth bay of its socket; a ladder from its own bay.
+ */
+export function stairApproach(s: Pick<BuildingStair, 'kind' | 'bay' | 'dir'>): { bay: [number, number]; side: 'N' | 'E' | 'S' | 'W' | null } {
+  const { x, y, dx, dy, rx, ry } = frame(s);
+  if (s.kind === 'ladder') return { bay: [x, y], side: null };
+  if (s.kind === 'spiral') return { bay: [x + rx, y + ry], side: null };
+  const back = (Object.keys(SIDE_DIRS) as ('N' | 'E' | 'S' | 'W')[]).find((k) => SIDE_DIRS[k][0] === -dx && SIDE_DIRS[k][1] === -dy)!;
+  return { bay: [x - dx, y - dy], side: back };
 }
 
 /** Where a stair arrives on the storey above (MapMaker 2b's exits), as bays to try in order; flights alone fall back to the sides. */
 export function stairExits(s: Pick<BuildingStair, 'kind' | 'bay' | 'dir'>): [number, number][] {
-  const bays = socketBays(s);
-  const [bx, by] = bays[0]!;
-  const [tx, ty] = bays[bays.length - 1]!;
-  const [dx, dy] = SIDE_DIRS[s.dir];
-  // (Right of `dir`: east of north.)
-  const [rx, ry] = [dy, -dx];
+  const { x: bx, y: by, dx, dy, rx, ry } = frame(s);
+  const [tx, ty] = stairTopBay(s);
   switch (s.kind) {
     case 'l':
+      // Right of its top bay (the second flight's way).
       return [[tx + rx, ty + ry]];
     case 'u':
-      return [[bx - dx, by - dy]];
+      // Behind the bay its second flight comes back down to.
+      return [[tx - dx, ty - dy]];
     case 'ramp':
       return [[tx + dx, ty + dy]];
     case 'spiral':
-      return [[bx + dx, by + dy]];
+      // Over its way in, the fourth bay of its socket.
+      return [[bx + rx, by + ry]];
     case 'ladder':
     case 'straight':
     default:
@@ -267,12 +318,15 @@ export function stairLayout(s: Pick<BuildingStair, 'kind' | 'bay' | 'dir'>, y0: 
     return b;
   };
   /** A flight of `n` treads from (u, v) to (u + n·du, …), its first tread's top at `h0`, each RISE higher; slabs where `slab(i)`. */
-  const flight = (n: number, uFrom: number, du: number, v0: number, v1: number, h0: number, slab: (i: number) => boolean = () => false, across = false) => {
+  /** `reach`: where the last tread ends instead (over a wall's line, onto the floor beyond). */
+  const flight = (n: number, uFrom: number, du: number, v0: number, v1: number, h0: number, slab: (i: number) => boolean = () => false, across = false, reach?: number) => {
     for (let i = 0; i < n; i++) {
       const h = h0 + i * RISE;
       const bottom = slab(i) ? h - 0.4 : 0;
-      if (!across) lbox(Math.min(uFrom + i * du, uFrom + (i + 1) * du), Math.max(uFrom + i * du, uFrom + (i + 1) * du), v0, v1, bottom, h);
-      else lbox(v0, v1, Math.min(uFrom + i * du, uFrom + (i + 1) * du), Math.max(uFrom + i * du, uFrom + (i + 1) * du), bottom, h);
+      const a = uFrom + i * du;
+      const b = i === n - 1 && reach !== undefined ? reach : uFrom + (i + 1) * du;
+      if (!across) lbox(Math.min(a, b), Math.max(a, b), v0, v1, bottom, h);
+      else lbox(v0, v1, Math.min(a, b), Math.max(a, b), bottom, h);
     }
   };
   const W = BUILD_WALL;
@@ -287,47 +341,51 @@ export function stairLayout(s: Pick<BuildingStair, 'kind' | 'bay' | 'dir'>, y0: 
       break;
     }
     case 'l': {
-      // Ten treads up the left of the socket, a landing at its far end, six across to the right: out over the top bay's right side.
-      const t1 = (2 * BAY - W - 2 - W) / 10;
-      flight(10, W, t1, -1.5, 0, RISE);
-      lbox(W + 10 * t1, 2 * BAY - W, -1.5, 0, 0, 11 * RISE);
-      flight(5, 0, 2 / 5, W + 10 * t1, 2 * BAY - W, 12 * RISE, () => false, true);
+      // Eight treads up its bay (3 m wide), a 3 × 3 m landing in the next, then seven treads to the right across the
+      // bay right of that one, the last a slab over its far edge's wall line, onto the floor beyond.
+      flight(8, W, 0.5, -1.5, 1.5, RISE);
+      lbox(W + 4, 2 * BAY - W, -1.5, 1.5, 0, 9 * RISE);
+      const t2 = (BAY + 2 - 1.5) / 7;
+      flight(7, 1.5, t2, BAY + W, 2 * BAY - W, 10 * RISE, (i) => i === 6, true, BAY + 2);
       break;
     }
     case 'u': {
-      // Up the right half, a landing across the far end, back down… up the left half: out behind the bottom bay.
-      flight(8, 1.5, 0.5, 0.1, 1.5, RISE);
-      lbox(5.5, 2 * BAY - W, -1.5, 1.5, 0, 9 * RISE);
-      // (The last two treads reach over the back wall's line, above its top: slabs.)
-      flight(7, 5.5, -5.5 / 7, -1.5, -0.1, 10 * RISE, (i) => i >= 5);
+      // Eight treads up its bay, a landing across the far end of both columns (3 m deep), seven back down the bay to
+      // its right, the last a slab over the back wall's line, onto the floor behind.
+      flight(8, W, 0.5, -1.5, 1.5, RISE);
+      lbox(W + 4, 2 * BAY - W, -1.5, BAY + 1.5, 0, 9 * RISE);
+      flight(7, W + 4, -(W + 4) / 7, BAY - 1.5, BAY + 1.5, 10 * RISE, (i) => i === 6, false, 0);
       break;
     }
     case 'spiral': {
-      // Sixteen treads in one turn round a newel, climbing clockwise seen from above; the last over the way in, toward `dir`.
-      const aDir = Math.atan2(dz, dx);
-      const r0 = 0.25;
-      const r1 = BAY / 2 - W - 0.05;
-      const d = (2 * Math.PI) / STAIR.steps;
-      parts.push(block(cx, y0, cz, 0.4, STOREY, 0.4, 'stone'));
+      // Sixteen treads in three quarters of a turn round a newel at the corner its four bays share: from the line
+      // between its bay and the way in (the bay to its right), through its bay, the one ahead and the one ahead-right,
+      // to the line back to the way in, over which you step off onto the floor. Each tread three rings, each as long as
+      // its own outer arc (a wedge, near enough: catalog.ts spiral, the kit's that bots climb).
+      const sweep = (3 * Math.PI) / 2;
+      const d = sweep / STAIR.steps;
+      const r0 = 0.15;
+      const r1 = BAY - W - 0.25;
+      const [ccx, ccz] = P(BAY, BAY / 2);
+      parts.push(block(ccx, y0, ccz, 0.3, STOREY, 0.3, 'stone'));
+      // θ in the (u, v) frame (0 = along `dir`, π/2 = to the right), as a world direction.
+      const world = (t: number): [number, number] => [dx * Math.cos(t) + rx * Math.sin(t), dz * Math.cos(t) + rz * Math.sin(t)];
       for (let k = 1; k <= STAIR.steps; k++) {
-        // (Clockwise seen from above is decreasing angle with +z north.)
-        const a = aDir + (STAIR.steps - k) * d;
+        const t = Math.PI + (k - 0.5) * d;
+        const [ex, ez] = world(t);
+        const a = Math.atan2(ez, ex);
         const h = k * RISE;
-        // The last three over the way in, as slabs (headroom over the floor below); the rest stand on the floor.
-        const bottom = k >= STAIR.steps - 2 ? h - 0.35 : 0;
-        for (let i = 0; i < 2; i++) {
-          const ra = r0 + ((r1 - r0) * i) / 2;
-          const rb = r0 + ((r1 - r0) * (i + 1)) / 2;
-          // (The last tread's outer ring reaches the bay's edge: no gap to step over onto the floor it arrives on.)
-          const rOut = k === STAIR.steps && i === 1 ? BAY / 2 + 0.02 : rb;
+        for (let i = 0; i < 3; i++) {
+          const ra = r0 + ((r1 - r0) * i) / 3;
+          const rb = r0 + ((r1 - r0) * (i + 1)) / 3;
           const len = 2 * rb * Math.sin(d / 2) + 0.04;
-          const rm = (ra + rOut) / 2;
-          const [mx, mz] = [cx + rm * Math.cos(a), cz + rm * Math.sin(a)];
-          parts.push(block(mx, y0 + bottom, mz, len, h - bottom, rOut - ra + 0.02, 'stone', { yaw: r3(-(a + Math.PI / 2)) }));
+          const rm = (ra + rb) / 2;
+          parts.push(block(ccx + rm * ex, y0, ccz + rm * ez, len, h, rb - ra + 0.02, 'stone', { yaw: r3(-(a + Math.PI / 2)) }));
         }
         if (k === STAIR.steps) {
-          const [mx, mz] = [cx + ((r0 + r1) / 2) * Math.cos(a), cz + ((r0 + r1) / 2) * Math.sin(a)];
+          const rm = (r0 + r1) / 2;
           const hw = (r1 - r0) / 2;
+          const [mx, mz] = [ccx + rm * ex, ccz + rm * ez];
           top = { min: [r3(mx - hw), r3(y0 + h - RISE), r3(mz - hw)], max: [r3(mx + hw), r3(y0 + h), r3(mz + hw)] };
         }
       }
