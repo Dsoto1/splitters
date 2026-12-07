@@ -532,6 +532,44 @@ walls, floors and faces, most of all at night and indoors (by day outdoors the s
   turns it off to compare. Unit tests: client/test/flashLights.test.ts (cap and room, nearest first, the sharp and
   calm levels, no jump between frames with the setting on).
 
+## Light from glowing surfaces (game/glowLights.ts, game/glowLightPlan.ts; Look pass 1)
+
+Look pass 1 item 5 (owner, 2026-12-04: "queue the emissive lighting"): glowing pieces (light panels, neon tubes, glow
+trim, beacons, lamp glass, lava rock, pools of lava and acid) light the walls and floors round them in their own
+colour, not only glow with bloom.
+
+- **Found from the map's data, once at load** (`glowPieces`; no per-map code, no meshes read): every still block of a
+  glowing material (a material with `emissive`: Light Panel, Glow Trim, Neon Tube, Red Beacon, Lamp Glow, Lava) and
+  every liquid that glows (lava, acid; not water or swamp). A block's colour is its emissive colour (its tint times the
+  material's colour) at full brightness; its strength comes from how bright that is and how big its glowing face is,
+  its reach 2.5-9 m with its size. A strip longer than about 4 m is cut into a piece every 4 m along its length; a pool
+  into a grid of pieces at least 6 m apart (at most 48), half a metre over its surface. Pieces within 2.2 m of each
+  other and alike in colour merge into one (a row of neon tubes is a lamp or two, not one a tube). Left out: blocks
+  that come and go or move (breakable, crumbling, trapdoor, starting hidden, carried by a mover), force fields and
+  glass. All the official maps' pieces are found in a few milliseconds (Sushi Belt Sumo, the most, 312 pieces in about
+  1 ms).
+- **MapMaker:** automatic. A glowing block or liquid has a **Glow light** switch (on by default) and a **Glow
+  strength** (0.25-3, 1 by default) in the inspector, saved as `glowLight` (0: no lamp; absent: 1; an optional field,
+  no map format number).
+- **Nearest first, within the tier's cap.** Twice a second (and when the camera has moved 2 m) the pieces nearest the
+  camera (by distance less reach, within 40 m) get a lamp each, up to **Low 4, Medium 8, High 16** and the room the
+  light mask has. The lamps are point lights in the map's clustered light container, put in with its own `addLight` as
+  the fire's and the flash lamps' are (no material recompiles, the container unchanged); they take only the mask's room
+  beyond the map's lamps, the fire's reserve and the flash lamps' largest pool (`maskRoom`), so they never put a map
+  lamp out on a phone. No container (a map without lamps, phones on Low, Room lights off): no light; the pieces still
+  glow. (Maps with glowing pieces but no lamps, Grid Rings and Void Yard, have no container and so no glow light yet:
+  docs/perf/2026-12-06-glow-lights.md.)
+- **Steady.** A lamp holds its level frame after frame: no flicker, no pulse. When the nearest pieces change, a lamp
+  that loses its piece eases out where it is (0.4 s) and only a dark lamp takes a new piece, easing in (0.6 s), so no
+  light slides across a room. Reduce flashing: the same, eased a little slower still (0.6 s out, 0.9 s in). It is not a
+  new kind of bright moment, so it has no flicker-check moment of its own; the flicker flows run with it on.
+- **Day cycle.** On a map with a day cycle an outdoor piece's lamp (no roof over it: shared `underCover`, as for the
+  outdoor lamps) follows dusk and dawn with the lamps, down to 0.3 of its strength by day; indoor pieces stay as they
+  are. Without a cycle the lamps are always at their night strength, as the map's own lamps are.
+- **Cost.** docs/perf/2026-12-06-glow-lights.md; `?perfoff=glowlights` turns it off to compare. Unit tests:
+  client/test/glowLights.test.ts (which pieces, colour and strength, strips and pools, merging, roofs, every official
+  map's pieces, the cap and room, nearest first, eased in and out, steady, day and night).
+
 ## Reduce flashing (seizure safety)
 
 The owner dropped a planned flashbang ("I don't want to give people seizures", 2026-11-06) and asked for this setting.
@@ -561,6 +599,7 @@ What flickered, and what the setting does to each:
 | Pickups' floor glows (`lootGlow.ts`, Binbun's Loot VFX) | streaks turning slowly, a slow bob, sparkles drifting up; eased in over a second | held still, no sparkles, 0.5 of its strength instead of 0.8, eased in over two seconds; its dark outline as dark as with the setting off (it adds no light) |
 | Burning patches (`patchFire.ts`: lit oil, a molotov's or flamethrower's fire) | flames at full brightness and speed; ember glow at 1.3; the light swelling ±12 % under 2.1 Hz | flames 0.75 as bright, 0.6 the speed; glow 0.9, eased in; the light ±4 % under 0.53 Hz; half the embers. Either way cards fade out near the camera. Its moment: `oilfire` |
 | Light from shots and blasts (`flashLights.ts`) | a shot's lamp flares and falls in a few hundredths of a second (flickering with an automatic's rate of fire); a blast's flares in 0.03 s | 0.4 (shots) and 0.45 (blasts) as bright, eased up over 0.25 s and down over 0.5 s, held while firing: one steady glow; a lamp fades before moving. Its moment: `shotlight` |
+| Light from glowing surfaces (`glowLights.ts`) | steady lamps; a lamp changing pieces eases out over 0.4 s and in over 0.6 s | the same steady lamps, eased out over 0.6 s and in over 0.9 s: never a jump or a flicker |
 | Status auras on other characters (`statusFx.ts`, Binbun's Stylized Status FX: burning, poisoned, slowed by goo, chilled or frozen) and the plain shell | flames, bubbles and ice crystals drifting at the pack's speed, eased in over a quarter second; the plain shell pulses about twice a second | half speed, 0.65 of its strength instead of 0.8, eased in over about 0.8 s; the plain shell holds still |
 | The low-health warning (`lowHealth.ts`, below 35 % health) | the screen's edges darken toward near-black and the world loses colour, eased in over 0.6 s and out over 1 s; a heartbeat every 1.35 s at 35 % to every 1 s near death; the health bar brightens 25 % with each beat (a soft sin² bump over 0.4 s) | the same darkening and grey, eased in over 1.2 s; the bar's bump at 0.6 of that. Never a red, never brighter than the scene, never more than once a second. Its moment in the flicker check: `lowhealth` |
 | A portal's swirl and a jump pad's lift (`fixtureFx.ts`, Binbun's Portal VFX and Magic Area VFX) | the swirl turns slowly and draws inward, the lift's streaks rise slowly; eased in over about a second | held still, dimmer (portal 0.7 of its strength, pad 0.6), eased in over about two seconds |
