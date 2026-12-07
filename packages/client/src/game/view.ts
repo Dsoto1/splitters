@@ -5740,14 +5740,16 @@ export class GameView {
     if (state === 'burning' || state === 'wreck') {
       const id = `mount:${m.index}`;
       this.lasting.want(id, state === 'burning' ? 'fire.vehicle' : 'fire.wreck', { x: p.x, y: p.y + hy * 2 - 0.25, z: p.z }, { size: Math.max(0.8, Math.min(2.2, (hx + hz) * 0.6)) });
-      fire = this.lasting.drawn(id);
+      fire = this.lasting.drawn(id) || this.lasting.pending(id);
     }
     // Heavy damage, burning and the wreck: Smoke VFX's column over it (map.lasting `smoke.wreck`), in place of the black puffs.
+    // On the frame each is first asked for it is `pending` (its place comes at the next update): no plain look then, or
+    // one black puff rose over the column for seconds, a dark disc in the sky.
     let smoke = false;
     if (state === 'heavy' || state === 'burning' || state === 'wreck') {
       const id = `mountSmoke:${m.index}`;
       this.lasting.want(id, 'smoke.wreck', { x: p.x, y: p.y + hy * 2, z: p.z }, { size: Math.max(0.8, Math.min(2.2, (hx + hz) * 0.6)) });
-      smoke = this.lasting.drawn(id);
+      smoke = this.lasting.drawn(id) || this.lasting.pending(id);
     }
     if ((this.mountFxAt.get(m.index) ?? 0) > now) return;
     const spot = (spread: number) => ({ x: p.x + (Math.random() - 0.5) * hx * spread, y: p.y + hy * 2 - 0.1, z: p.z + (Math.random() - 0.5) * hz * spread });

@@ -157,15 +157,20 @@ export function flameShare(distance: number, lod: { full: number; thin: number; 
   return 1 - (1 - lod.far) * k;
 }
 
+/** A fire drawn last frame keeps its place until another is this much nearer (firesDrawn). */
+export const HOLD = 0.8;
+
 /**
  * Which fires get flames this frame (the `cap` nearest drawn, the others glow only): indices into `distances`, nearest
  * first. Fires past `range` never do.
  */
-export function firesDrawn(distances: readonly number[], cap: number, range: number): number[] {
+export function firesDrawn(distances: readonly number[], cap: number, range: number, kept?: (i: number) => boolean): number[] {
+  // Those drawn last frame count a little nearer (HOLD): two fires about as far off no longer trade the last place
+  // back and forth as the camera moves, each popping in and out.
   return distances
-    .map((d, i) => ({ d, i }))
+    .map((d, i) => ({ d, i, r: kept?.(i) ? d * HOLD : d }))
     .filter((x) => x.d <= range)
-    .sort((a, b) => a.d - b.d)
+    .sort((a, b) => a.r - b.r)
     .slice(0, Math.max(0, cap))
     .map((x) => x.i);
 }
