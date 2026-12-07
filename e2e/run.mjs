@@ -16446,7 +16446,7 @@ const flashingFlow = (part) => async (browser) => {
 const FLASHING_PARTS = {
   flashing: { night: ['arc', 'fence', 'blast', 'cookoff', 'pairtp'] },
   flashing2: { night: ['muzzle', 'pair', 'jackpot', 'fight', 'rankup', 'glint'] },
-  flashing3: { night: ['rain', 'snow', 'loot', 'fixtures', 'status', 'bolts', 'barrels', 'oilfire'] },
+  flashing3: { night: ['rain', 'snow', 'loot', 'fixtures', 'status', 'bolts', 'barrels', 'oilfire', 'shotlight'] },
   flashing4: { night: ['blood', 'alarm'], day: ['lowhealth', 'scope', 'frozen', 'shelffade', 'eyeout'] },
   flashing5: { day: ['shelves', 'tunnel', 'lootlight', 'hitkick', 'powerups', 'inside', 'dusk'] },
 };
@@ -17354,6 +17354,37 @@ async function flashingScene(browser, scene, names) {
       look: aim([0, 0, -25.5], [0, 1.2, -29]),
       bots: [],
       fire: true,
+    },
+    {
+      // Muzzle flashes and explosions light the world (game/flashLights.ts; docs/LOOK.md, "Light from shots and
+      // blasts"): a firefight in the dark room, its only light the shots' and a blast's. Your machine gun at the wall
+      // 3.5 m off, a bot 2 m in front firing back ten rounds a second, a grenade going off in the corner. With the
+      // setting on the lamps are dimmer and eased: the gunfire one steady warm glow, the blast's light up and down.
+      name: 'shotlight',
+      label: 'a firefight in the dark room lit only by its shots: your machine gun at the wall 3.5 m off, a bot 2 m in front firing back, a grenade going off in the corner',
+      weapon: 'core.lmg',
+      me: [0, 0, -25.5],
+      look: aim([0, 0, -25.5], [0, 1.2, -29]),
+      bots: [[1.6, 0, -27.4]],
+      fire: true,
+      before: () => page.evaluate(() => (window.__cs.view.flashLights.stats.peak = 0)),
+      at: {
+        ...Object.fromEntries(
+          Array.from({ length: 20 }, (_, i) => [
+            i * 3,
+            () =>
+              page.evaluate(() => {
+                const v = window.__cs.view;
+                const bot = [...v.avatars.keys()].find((s) => s !== window.__cs.slot);
+                if (bot !== undefined) v.remoteFlash(bot);
+              }),
+          ]),
+        ),
+        20: () => page.evaluate(() => window.__cs.view.explosion({ x: -3.6, y: 0.3, z: -27.6 }, 2)),
+      },
+      seen: () => page.evaluate(() => ({ ...window.__cs.view.flashLights.stats })),
+      // Its lamps lit (Low's two at once: your gun's and the bot's or the blast's).
+      sees: (_on, s) => s.peak >= 2 && s.made >= 2,
     },
     {
       // A no-splash projectile's impact (game/projectileLand.ts): the Blaster X-42's bolts landing on the wall 3.5 m

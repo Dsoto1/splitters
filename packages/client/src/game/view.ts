@@ -101,6 +101,7 @@ import {
   cachedWallSections,
   type WallSection,
   debrisBurst,
+  debrisOverCap,
   vehicleDebris,
   mapTerrainMesh,
   environmentShapes,
@@ -141,7 +142,11 @@ import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
 import type { Material } from '@babylonjs/core/Materials/material';
 import { BloodVisuals, bloodPreference } from './bloodVisuals.ts';
 import { Splats } from './splatDecals.ts';
-import { PatchFires } from './patchFire.ts';
+import { FIRE_LIGHTS_MAX, PatchFires } from './patchFire.ts';
+import { FlashLights } from './flashLights.ts';
+import { FLASH_LIGHT, maskRoom } from './flashLightPlan.ts';
+import { GlowLights } from './glowLights.ts';
+import { glowPieces } from './glowLightPlan.ts';
 import { BlastMarks } from './blastMarks.ts';
 import { PosedBody, RAGDOLL_PREWARM, Ragdoll, type DeadBody } from './ragdoll.ts';
 import { RAGDOLL_BUDGET, fitBudget, screenShare, tierFor, type RagdollTier } from './ragdollBudget.ts';
@@ -173,6 +178,11 @@ import { buildPathMeshes, mergePathMeshes } from '../pathMeshes.ts';
 
 /** Seconds a physics debris chunk lies around before shrinking away. */
 const DEBRIS_LIFE = 6;
+/**
+ * Debris chunks (blasts', broken props', walls', shields') lying at once at most: the oldest go first. Each is a
+ * physics body; their drawing is one instanced box (View.debrisChunk), so the count costs bodies, not draws.
+ */
+const DEBRIS_MAX = 160;
 /** How fast a vehicle's drawn turret and barrel follow their gunner's aim (rad/s; View.turnTurret). */
 const TURRET_TURN = 2.5;
 import { MapStyler } from '../mapMeshes.ts';
@@ -854,6 +864,13 @@ export class GameView {
     this.zoneVisuals.splats = this.splats;
     this.fires = new PatchFires(this.scene, this.splats);
     this.fires.lightHost = () => this.scenario.lightContainer;
+    this.flashLights = new FlashLights(this.scene);
+    this.flashLights.host = () => this.scenario.lightContainer;
+    this.flashLights.room = () => maskRoom(this.scenario.lightMask, FIRE_LIGHTS_MAX);
+    // Glowing surfaces' steady lamps (glowLights.ts): the mask's room beyond the fire's and the flash lamps' largest pool.
+    this.glowLights = new GlowLights(this.scene);
+    this.glowLights.host = () => this.scenario.lightContainer;
+    this.glowLights.room = () => maskRoom(this.scenario.lightMask, FIRE_LIGHTS_MAX + FLASH_LIGHT.pool.high);
     this.zoneVisuals.fires = this.fires;
     this.blastMarks = new BlastMarks({
       raycast: (from, dir, max) => this.physics?.raycast(from, dir, max) ?? null,
@@ -1022,6 +1039,7 @@ export class GameView {
     this.physics?.free();
     // A new map: the last one's splats go with it.
     this.fires.clear();
+    this.flashLights.clear();
     this.splats.clear();
     try {
       this.physics = new EffectsWorld(boxes, mapTerrainMesh(doc), environmentShapes(doc));
@@ -1117,6 +1135,14 @@ export class GameView {
     // (A ceiling fixture, a chandelier or a candle is indoors whatever is over it.)
     this.scenario.outdoorLamp = cycle ? ((covered) => (e: { position: readonly [number, number, number]; fixture?: string }) => !INDOOR_FIXTURES.has(e.fixture ?? 'ceiling') && !covered(e.position))(underCover(doc, boxes)) : null;
     this.scenario.build(doc.entities, doc);
+    // Glowing surfaces light what's round them (glowLights.ts): the map's glowing pieces, read from its data once.
+    {
+      const moving = new Set(doc.entities.flatMap((e) => (e.kind === 'mover' ? e.blocks : [])));
+      let pieces = glowPieces(doc.entities, (l) => LIQUID_LOOKS[l as keyof typeof LIQUID_LOOKS], null, moving);
+      if (pieces.length) pieces = glowPieces(doc.entities, (l) => LIQUID_LOOKS[l as keyof typeof LIQUID_LOOKS], underCover(doc, boxes), moving);
+      this.glowLights.setPieces(pieces);
+      this.glowLights.setNight(1);
+    }
     // The cycle's parts, kept whether or not it runs: the host can turn a cycle on or change it for the next match on
     // this same map (changeDayCycle), with no new build.
     const border = this.border;
@@ -1139,6 +1165,7 @@ export class GameView {
         backdropVisuals.setNightGlow(k);
         border?.setNightGlow(k);
         this.scenario.setDayLamps(k);
+        this.glowLights.setNight(k);
       },
       calm: () => reduceFlashing(),
     };
@@ -1382,10 +1409,17 @@ export class GameView {
   readonly splats: Splats;
   /** Burning patches' fires (patchFire.ts): their flames, smoke, embers and light. */
   fires!: PatchFires;
+  /** Short-lived lamps for shots and blasts (flashLights.ts; docs/LOOK.md, "Light from shots and blasts"). */
+  flashLights!: FlashLights;
+  /** Steady lamps for glowing surfaces (glowLights.ts; docs/LOOK.md, "Light from glowing surfaces"). */
+  glowLights!: GlowLights;
   /** How hard each recently hit player was pushed (shots and blasts), for the ragdoll's throw. */
   private readonly pushes = new Map<number, { v: Vec3; t: number; f: number }>();
   private lastFrame = performance.now();
-  private debrisBodies: { mesh: Mesh; body: ReturnType<EffectsWorld['addBody']>; born: number; shared?: boolean }[] = [];
+  /** `scale`: a chunk's own size (an instance of the unit debris box), which its shrinking away multiplies. */
+  private debrisBodies: { mesh: Mesh; body: ReturnType<EffectsWorld['addBody']>; born: number; shared?: boolean; scale?: number }[] = [];
+  /** The unit box every debris chunk is an instance of (one draw a pass however many lie about), white: each chunk's colour is its own. */
+  private debrisBase: Mesh | null = null;
   readonly impacts: ImpactVisuals;
   /** Squads that come in through a vent, hatch, burrow or breach (their NPCs get an entrance). */
   private entrances: Extract<MapEntity, { kind: 'encounter' }>[] = [];
@@ -2030,6 +2064,8 @@ export class GameView {
     const fm = def && !alt ? (attachmentModsFor(def, slot).flash ?? 1) : 1;
     if (fm <= 0) return;
     const mult = reduceFlashing() ? Math.min(1, fm) : fm;
+    // Its light on the walls and faces round it (flashLights.ts), from the gun's muzzle.
+    if (set.muzzle) this.flashLights.muzzle(`p${slot}${set === a ? '' : 'b'}`, this.muzzleAt(set.muzzle), Math.min(1, mult));
     const fx = barrel ? { id: barrel.flash.effect, scale: barrel.flash.scale ?? 0.2 } : def ? muzzleEffectFor(def) : null;
     if (barrel?.smoke && set.muzzle) {
       // The cloud hangs where they fired, rolling out along the barrel.
@@ -2064,6 +2100,12 @@ export class GameView {
   readonly remotePairFlashes = { right: 0, left: 0, skipped: 0 };
 
   /** Put a remote flash rig at the muzzle, pointing down the barrel. */
+  /** A gun's muzzle in the world (its node's matrix as last drawn), for its flash's light. */
+  private muzzleAt(m: { node: TransformNode; local: Vector3 }): Vector3 {
+    return Vector3.TransformCoordinatesToRef(m.local, m.node.getWorldMatrix(), this.muzzleScratch);
+  }
+  private readonly muzzleScratch = new Vector3();
+
   private placeRemoteFlash(a: GunFx): void {
     if (!a.flashRig || !a.muzzle) return;
     a.muzzle.node.computeWorldMatrix(true);
@@ -2144,7 +2186,6 @@ export class GameView {
         const age = (now - d.born) / 1000;
         // The safety net: a chunk that got under the world anyway (it fell through it, or off its edge) goes.
         if (age > DEBRIS_LIFE || this.physics!.belowWorld(d.body.translation().y)) {
-          if (!d.shared) d.mesh.material?.dispose();
           d.mesh.dispose();
           this.physics!.remove(d.body);
           return false;
@@ -2153,13 +2194,15 @@ export class GameView {
         const r = d.body.rotation();
         d.mesh.position.set(t.x, t.y, t.z);
         d.mesh.rotationQuaternion = new Quaternion(r.x, r.y, r.z, r.w);
-        if (age > DEBRIS_LIFE - 0.6) d.mesh.scaling.setAll(Math.max(0.01, (DEBRIS_LIFE - age) / 0.6));
+        if (age > DEBRIS_LIFE - 0.6) d.mesh.scaling.setAll((d.scale ?? 1) * Math.max(0.01, (DEBRIS_LIFE - age) / 0.6));
         return true;
       });
     }
     if (prof) t = perfProbe.add(SYS.ragdoll, t);
     this.blood.update(wall);
     this.fires.update(this.camera.globalPosition);
+    this.flashLights.update(this.camera.globalPosition);
+    this.glowLights.update(this.camera.globalPosition);
     this.splats.update();
     if (prof) {
       perfProbe.add(SYS.fx, t);
@@ -2799,6 +2842,11 @@ export class GameView {
     if (!flashes() || size <= 0) this.ownFlashes.skipped++;
     else {
       this.ownFlashes[left ? 'left' : 'right']++;
+      // Its light (flashLights.ts): first person from your gun's muzzle (third person: remoteFlash's, above).
+      if (!thirdPerson) {
+        const at = this.localMuzzle(left);
+        if (at) this.flashLights.muzzle(left ? 'me2' : 'me', at, Math.min(1, size));
+      }
       const fx = muzzleEffectFor(def);
       const star = (def.pellets > 1 || def.damage >= 60 ? 1.5 : def.damage < 15 ? 0.7 : 1) * size;
       if (left) {
@@ -5100,6 +5148,7 @@ export class GameView {
     this.zoneVisuals.hint(at);
     const airborne = !this.physics?.raycast({ x: at.x, y: at.y + 0.2, z: at.z }, { x: 0, y: -1, z: 0 }, 2.2);
     this.blastMarks.blast(at, radius, { incendiary: this.incendiary(weapon), airborne });
+    this.flashLights.blast(at, radius, reduceFlashing() ? this.blastStrength(at, radius) : 1);
     // Binbun's explosion for this blast (godotVfx.ts), sized to it; the plain fireball until its pack is in.
     if (this.blastFx(at, radius, weapon, null, 0.5)) return;
     // The plain fireball: also what a big fight gets once the one-shot effects are at their cap (GodotVfx.play), so it
@@ -5152,6 +5201,7 @@ export class GameView {
     this.blastFx(at, radius, undefined, 'vehicle', 0.8);
     // What it leaves: a big scorch, its wreck's small fires, smoke, debris and dust (blastMarks.ts).
     this.blastMarks.blast(at, radius, { incendiary: true });
+    this.flashLights.blast(at, radius * 1.3, reduceFlashing() ? this.blastStrength(at, radius) : 1);
     // Reduce flashing: no white-hot flash, the fireballs dimmed near the camera and faded in.
     const calm = reduceFlashing();
     const strength = this.blastStrength(at, radius);
@@ -5266,9 +5316,7 @@ export class GameView {
   debris(at: Vec3, color: string, size: number, count = 10, speed = 1): void {
     for (const c of debrisBurst(at, size, count, speed)) {
       const s = c.size;
-      const chunk = CreateBox('debris', { size: s }, this.scene);
-      chunk.material = solid(this.scene, 'debrisMat', color);
-      chunk.isPickable = false;
+      const chunk = this.debrisChunk(color, s);
       const v = new Vector3(c.vel.x, c.vel.y, c.vel.z);
       const spin = new Vector3(c.spin.x, c.spin.y, c.spin.z);
       if (this.physics) {
@@ -5276,23 +5324,60 @@ export class GameView {
         const p = this.physics.clearOfGround(at, c.start, s / 2);
         const body = this.physics.addBody({ kind: 'box', half: { x: s / 2, y: s / 2, z: s / 2 } }, p, { x: 0, y: 0, z: 0, w: 1 }, 'debris', { vel: v, spin, density: 0.6 });
         chunk.position.set(p.x, p.y, p.z);
-        this.debrisBodies.push({ mesh: chunk, body, born: performance.now() });
+        this.debrisBodies.push({ mesh: chunk, body, born: performance.now(), scale: s });
         continue;
       }
       const start = new Vector3(c.start.x, c.start.y, c.start.z);
-      // Each effect disposes its own material when it ends.
+      // The material is the debris box's, shared by every chunk (`shared`: the effect leaves it when it ends).
       this.effects.push({
       mesh: chunk,
       born: performance.now(),
       ttl: 900,
+      shared: true,
       update: (f) => {
         const t = f * 0.9;
         chunk.position.set(start.x + v.x * t, Math.max(0.05 + at.y - size, start.y + v.y * t - 10 * t * t), start.z + v.z * t);
         chunk.rotation.set(spin.x * t, spin.y * t, spin.z * t);
-        chunk.scaling.setAll(f > 0.7 ? (1 - f) / 0.3 : 1);
+        chunk.scaling.setAll(s * (f > 0.7 ? (1 - f) / 0.3 : 1));
       },
     });
     }
+    // At most DEBRIS_MAX lie about: a busy fight's blasts (each throws 9-14) went into the hundreds, a body each.
+    const over = debrisOverCap(this.debrisBodies, DEBRIS_MAX);
+    if (over.length) {
+      const gone = new Set(over);
+      for (const i of over) {
+        const d = this.debrisBodies[i]!;
+        d.mesh.dispose();
+        this.physics?.remove(d.body);
+      }
+      this.debrisBodies = this.debrisBodies.filter((_, i) => !gone.has(i));
+    }
+  }
+
+  /**
+   * One debris chunk of `size` m in `color`: an instance of the unit debris box (its colour per instance, as blood's
+   * drops are), so every chunk lying about is drawn in one call a pass, not one each with a material of its own.
+   */
+  private debrisChunk(color: string, size: number): Mesh {
+    let base = this.debrisBase;
+    if (!base || base.isDisposed()) {
+      base = CreateBox('debrisBase', { size: 1 }, this.scene);
+      base.material = solid(this.scene, 'debrisMat', '#ffffff');
+      base.isPickable = false;
+      // Instances only draw while their source is enabled, so the source stays on, shrunk to nothing.
+      base.scaling.setAll(0);
+      base.alwaysSelectAsActiveMesh = true;
+      base.registerInstancedBuffer('color', 4);
+      base.instancedBuffers.color = new Color4(1, 1, 1, 1);
+      this.debrisBase = base;
+    }
+    const chunk = base.createInstance('debris');
+    const c = Color3.FromHexString(color);
+    chunk.instancedBuffers.color = new Color4(c.r, c.g, c.b, 1);
+    chunk.scaling.setAll(size);
+    chunk.isPickable = false;
+    return chunk as unknown as Mesh;
   }
 
   /**
@@ -6281,6 +6366,8 @@ export class GameView {
 
   dispose(): void {
     this.retiring.flush();
+    this.flashLights.dispose();
+    this.glowLights.dispose();
     this.dayCycle?.dispose();
     this.dayCycle = null;
     this.weather.dispose();

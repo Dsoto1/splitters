@@ -49,6 +49,21 @@ const SIM = process.env.PERF_SIM ?? '';
 const BOTS = Number(process.env.PERF_BOTS ?? 96);
 const SCENARIOS = (process.env.PERF_SCENARIOS ?? 'spread,clump').split(',');
 const MASS_KILLS = Number(process.env.PERF_MASS_KILLS ?? 20);
+/** Seconds the scenarios wait for the loading gate's warm-up to finish in the background (GameView.prewarmed). */
+const PREWARM_WAIT_S = Number(process.env.PERF_PREWARM_WAIT_S ?? 300);
+
+/**
+ * A full garbage collection before a timed call (Chrome's own, over CDP): what earlier work left (the warm-up's
+ * disposed stage, a scenario's fight) is collected here and not in the call timed next, which pays only for its own
+ * garbage. A collection landing in a start was 26-226 ms of a 0.5 ms start (FLAKES.md, "starting explosion").
+ */
+async function collectGarbage(page) {
+  try {
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('HeapProfiler.collectGarbage');
+    await cdp.detach();
+  } catch {}
+}
 const CLIENT = `http://localhost:${PORT}`;
 
 // PERF_DIST=dir serves another build (say, one saved from before a change) for a before/after.
@@ -252,6 +267,7 @@ async function measureMass(page, sim) {
     if (near >= placed.slots.length * 0.9) break;
     await sleep(1000);
   }
+  await collectGarbage(page);
   await page.evaluate(() => {
     const v = window.__cs.view;
     const sc = v.scene;
@@ -368,8 +384,15 @@ for (const spec of specs) {
       await ctx.close();
       continue;
     }
-    // The loading gate's shader warm-up (builds that have it): how long, programs, samples.
-    console.log(`${id}/${graphics}: prewarm ${JSON.stringify(await page.evaluate(() => window.__cs.view.prewarmed ?? null))}`);
+    // The loading gate's shader warm-up (builds that have it): how long, programs, samples. A CPU-rendered page (CI)
+    // starts the match before it is done and finishes it in the background (GameView.prewarm: on frost_basin always,
+    // 60-200 s): its out-of-sight stage (a character of each look, every gun three ways, every effect the map can play)
+    // is drawn every frame and then disposed, so the scenarios wait for it, as the e2e flows do; until then they
+    // counted its meshes and effects (up to 93 meshes and 48 effects more in a frame) and its end's work and garbage
+    // landed in the timed starts and the mass casualty's frames.
+    const t0Warm = Date.now();
+    const warmed = await page.waitForFunction(() => window.__cs.view.prewarmed, null, { timeout: PREWARM_WAIT_S * 1000, polling: 1000 }).then(() => true, () => false);
+    console.log(`${id}/${graphics}: prewarm ${JSON.stringify(await page.evaluate(() => window.__cs.view.prewarmed ?? null))}${warmed ? ` (finished ${Math.round((Date.now() - t0Warm) / 1000)} s after the match started)` : ` NOT FINISHED after ${PREWARM_WAIT_S} s: measured with the warm-up still drawing`}`);
     // Shader programs built from here on (after the loading gate): each one mid-match is a first-sight stall.
     await page.evaluate(() => {
       const e = window.__cs.view.scene.getEngine();
@@ -454,7 +477,7 @@ for (const spec of specs) {
               const counter = engine._drawCalls;
               const add = counter?.addCount;
               let frameDraws = 0;
-              const s = { draws: [], meshes: [], tris: [], skinned: [], casters: [], posed: [], animated: [], kinds: {}, lasting: [] };
+              const s = { draws: [], meshes: [], tris: [], skinned: [], casters: [], posed: [], animated: [], kinds: {}, others: {}, lasting: [] };
               // PERF_BREAKDOWN=1: each draw put down to its pass and the mesh drawing it (as client-perf.mjs does).
               const bd = breakdown ? { pass: '', mesh: null, sum: new Map(), frames: 0 } : null;
               const own = (o, key) => {
@@ -550,6 +573,13 @@ for (const spec of specs) {
                 for (let i = 0; i < active.length; i++) {
                   const k = kindOf(active.data[i]);
                   s.kinds[k] = (s.kinds[k] ?? 0) + 1;
+                  // What the `other` kind is, by its root's name (debris, splat_scorch, zone_smoke, puff …).
+                  if (k === 'other') {
+                    let n = active.data[i];
+                    while (n.parent) n = n.parent;
+                    const name = (n.name ?? '?').replace(/[0-9]+/g, '#').slice(0, 24);
+                    s.others[name] = (s.others[name] ?? 0) + 1;
+                  }
                 }
                 s.draws.push(frameDraws);
                 s.meshes.push(active.length);
@@ -609,11 +639,12 @@ for (const spec of specs) {
               }
               const n = Math.max(1, s.draws.length);
               const kinds = Object.fromEntries(Object.entries(s.kinds).map(([k, v]) => [k, Math.round(v / n)]));
+              const activeOther = Object.entries(s.others).map(([k, v]) => [k, Math.round(v / n)]).sort((a, b) => b[1] - a[1]).slice(0, 8);
               // Lasting effects: the most drawn at once, and the share of frames that drew each kind.
               const lastingShare = {};
               for (const f of s.lasting) for (const k of new Set(f)) lastingShare[k] = (lastingShare[k] ?? 0) + 1 / Math.max(1, s.lasting.length);
               for (const k of Object.keys(lastingShare)) lastingShare[k] = +lastingShare[k].toFixed(2);
-              return { lasting: Math.max(0, ...s.lasting.map((f) => f.length)), lastingShare, frames: s.draws.length, draws: avg(s.draws), meshes: avg(s.meshes), tris: avg(s.tris), skinned: avg(s.skinned), casters: avg(s.casters), effectCasters, shown, skeletons: sc.skeletons.length, particles: sc.particleSystems.length, lights: sc.lights.length, posed: avg(s.posed), animated: avg(s.animated), bands, activeByKind: kinds, casterKinds, castingCharacters, otherCasters: Object.entries(otherNames).sort((a, b) => b[1] - a[1]).slice(0, 6), shaders: window.__cs.view.shaderCount?.() ?? Object.keys(engine._compiledEffects ?? {}).length, breakdown: bd ? [...bd.sum].map(([k, v]) => [k, +(v / n).toFixed(1)]) : null };
+              return { lasting: Math.max(0, ...s.lasting.map((f) => f.length)), lastingShare, frames: s.draws.length, draws: avg(s.draws), meshes: avg(s.meshes), tris: avg(s.tris), skinned: avg(s.skinned), casters: avg(s.casters), effectCasters, shown, skeletons: sc.skeletons.length, particles: sc.particleSystems.length, lights: sc.lights.length, posed: avg(s.posed), animated: avg(s.animated), bands, activeByKind: kinds, activeOther, casterKinds, castingCharacters, otherCasters: Object.entries(otherNames).sort((a, b) => b[1] - a[1]).slice(0, 6), shaders: window.__cs.view.shaderCount?.() ?? Object.keys(engine._compiledEffects ?? {}).length, breakdown: bd ? [...bd.sum].map(([k, v]) => [k, +(v / n).toFixed(1)]) : null };
             }, [minFrames, scenario === 'fixtures' ? FIXTURE_WAIT_MS : 30000, process.env.PERF_BREAKDOWN === '1']);
             if (scene.breakdown) printBreakdown(`${id} ${graphics} ${scenario}`, scene.breakdown);
             if (scenario === 'fixtures') await sim(FIXTURES_END);
@@ -657,6 +688,7 @@ for (const spec of specs) {
           }
           // What starting each effect costs now, mid-fight: an explosion, both hits, a muzzle flash of every kind
           // (on a fresh rig, as a player's first shot builds one). Each was built while the match loaded.
+          await collectGarbage(page);
           row.fx = await page.evaluate(async () => {
             const v = window.__cs.view;
             const ray = v.scene.activeCamera.getForwardRay(6);
@@ -683,8 +715,17 @@ for (const spec of specs) {
             // Lightning (Electric FX): a gun's chain of two jumps and an arc sentry's bolt.
             time('arc', () => v.addArc([p, { x: p.x + 3, y: p.y, z: p.z }, { x: p.x + 3, y: p.y, z: p.z + 3 }], '#9fd8ff', 'default'));
             time('arc sentry', () => v.addArc([p, { x: p.x, y: p.y + 2, z: p.z + 4 }], '#8f7bff', 'mount'));
-            // Lasting effects (fires, glows, balls): the first of each kind the map can start, started and stopped.
-            if (v.lastingProbe) Object.assign(times, v.lastingProbe(p));
+            // Lasting effects (fires, glows, balls): the first of each kind the map can start, started and stopped; three
+            // rounds, the median kept as above (one start each was judged alone: CI's "starting lasting shield.spawn
+            // 89.1 ms" and "charge.sentry_arc 42.7 ms" beside 0.4-1.1 ms for the same start in the other runs and
+            // graphics of the same job). The first round's time is logged with the first starts.
+            if (v.lastingProbe) {
+              const rounds = [0, 1, 2].map(() => v.lastingProbe(p));
+              for (const k of Object.keys(rounds[0])) {
+                firsts[k] = rounds[0][k];
+                times[k] = rounds.map((r) => r[k] ?? 0).sort((x, y) => x - y)[1];
+              }
+            }
             const pack = await fetch(new URL('vfx/muzzle_flash.json', document.baseURI)).then((r) => r.json(), () => null);
             // Three fresh rigs per flash, the median kept: the page shares 4 cores with 96 bots and a CPU renderer,
             // so one sample can be a lost time slice rather than the code.
