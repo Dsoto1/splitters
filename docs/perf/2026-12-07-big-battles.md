@@ -185,5 +185,11 @@ today's other check runs: 11-28 ms. It is the GC-in-a-start flake class of docs/
 40 ms), but this branch sits at its top twice running, so it is not called a flake yet. In the probe the governor is
 held at 0 (a driven page), and on that path the code it adds to an explosion is one comparison (`governor.level > 0`
 in GodotVfx.play); nothing new allocates per frame. Local runs of perf96 on origin/main 7168fc97 and on this branch
-(4 each) gave 12.8-16.8 and 10.9-23.8 ms: no difference measured. A fresh run on the next commit decides; if it is
-over again, the probe with a V8 GC trace (as FLAKES.md proposes) on both commits is the next step.
+(4 each) gave 12.8-16.8 and 10.9-23.8 ms: no difference measured. Run 47906253045 on 7a41bb8ba: over again, Medium 41.6 (Low 37). On pantry_raid the explosion start is not the
+~1 ms-plus-GC of frost_basin: other branches' runs today read a steady 11.3-23.4 ms there (medium and low, first
+starts 41-71), this branch 26-41.6 on all three runs (first starts 66-85). So it is a real cost on this branch, CI
+only, and still unexplained: a driven page holds the governor at 0 (checked in the built page: `navigator.webdriver`
+true, `held` 0, level 0, no steps), and at 0 every knob returns its input. Next: run the probe on CI with a CPU
+profile of the explosion starts on this branch and on origin/main (a diagnostic check branch, as fix batch
+`ci-recurring-1128` did), and bisect by turning the knobs' call sites off one at a time (`?perfoff=govern` keeps the
+calls, so a build without the godotVfx and impactVisuals hooks is the first split).
