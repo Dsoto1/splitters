@@ -1,4 +1,5 @@
 import {
+  designerOutline,
   emptyOutlinerFlags,
   levelName,
   outlineEntries,
@@ -164,7 +165,12 @@ export class OutlinerPanel {
     this.entriesFor = this.app.doc;
     // Structures' copies grouped under the structure's name (docs/STRUCTURE_DESIGNER.md section 6).
     const groups = structureGroups(this.app.doc, this.app.placeLib);
-    this.entries = outlineEntries(this.app.doc, (p) => this.app.pieceDef(p)?.displayName ?? p, (id) => groups.get(id));
+    const all = outlineEntries(this.app.doc, (p) => this.app.pieceDef(p)?.displayName ?? p, (id) => groups.get(id));
+    // In the Structure Designer: the structure's own things, not the scratch map's spawn (docs/STRUCTURE_DESIGNER.md section 15).
+    const designing = this.app.designer?.on ?? false;
+    this.entries = designing ? designerOutline(all) : all;
+    this.search.placeholder = designing ? 'Search the structure…' : 'Search the map…';
+    this.search.setAttribute('aria-label', designing ? 'Search everything in the structure' : 'Search everything in the map');
     this.rebuildRows();
     this.lastBuildMs = performance.now() - t0;
   }

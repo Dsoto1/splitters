@@ -4,10 +4,20 @@ import { botManager } from '../frontend/botManager.ts';
 import { BOT_SET_PRESETS } from '../playlists.ts';
 import { releasePointer } from '../fullscreen.ts';
 import { changeWords, restartPatch, setupChanges } from './hostSetup.ts';
+import { glyphs } from '../inputMode.ts';
 
 const SKILL_LABELS: Record<HostState['skill'], string> = { easy: 'Easy', normal: 'Normal', hard: 'Hard' };
 const STYLE_LABELS: Record<HostState['style'], string> = { mixed: 'Mixed', arena: 'Arena', tactical: 'Tactical' };
 const FF_LABELS = { off: 'Off', half: 'Half', on: 'Full' } as const;
+
+/** The keys that resume, on the foot's Resume (the pause menu's Back and its hint step aside on the Host tab: pauseMenu.ts). */
+function resumeKeys(): HTMLElement {
+  const cap = document.createElement('span');
+  cap.className = 'key-cap';
+  cap.setAttribute('aria-hidden', 'true');
+  cap.append(...glyphs('Esc', 'B', 'b'));
+  return cap;
+}
 
 export interface HostPanelHooks {
   /** Run a host command (bots, rules, restart, end; a map change goes through `changeMap`). */
@@ -326,6 +336,7 @@ export class HostPanel {
     const restart = c.restart.length > 0;
     const any = restart || c.live.length > 0;
     const resume = el('button', { type: 'button', class: 'primary', id: 'hc-resume', textContent: 'Resume', title: 'Back to the game (Esc)' });
+    resume.prepend(resumeKeys());
     resume.addEventListener('click', () => this.hooks.resume?.());
     const apply = el('button', { type: 'button', class: `hc-apply${restart ? ' restart' : ''}`, id: 'hc-apply', textContent: restart ? 'Restart with these' : 'Apply now', disabled: !any });
     apply.title = !any ? 'Change something above first' : restart ? 'Start the match over with these settings (scores reset): some only change with a new match' : 'Apply these changes now (bots join or leave one at a time)';
@@ -746,6 +757,7 @@ export class HostPanel {
     const restart = rules && !next;
     const any = c.live.length > 0 || (next ? c.fresh.length > 0 : rules);
     const resume = el('button', { type: 'button', class: 'primary', id: 'hc-resume', textContent: 'Resume', title: 'Back to the game (Esc)' });
+    resume.prepend(resumeKeys());
     resume.addEventListener('click', () => this.hooks.resume?.());
     // (Rules saved already and only players or bots changed since: those apply now.)
     const saving = next && (c.fresh.length > 0 || !c.live.length);

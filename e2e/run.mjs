@@ -480,6 +480,13 @@ async function editorFlow(browser) {
   check((await doc()).logic.rules.length === 0, 'undo removes the rule');
   await page.keyboard.press('Control+KeyY');
   check((await doc()).logic.rules.length === 1, 'redo restores the rule');
+  // Esc closes the Logic panel (the experience review 2026-12-07: it stayed over half the view).
+  await page.click('#ed-logic-btn');
+  await page.waitForSelector('#ed-logic:not([hidden])', { timeout: T(5000) });
+  await page.evaluate(() => document.activeElement?.blur());
+  await page.keyboard.press('Escape');
+  const logicShut = await page.waitForFunction(() => document.getElementById('ed-logic').hidden && !document.getElementById('ed-logic-btn').classList.contains('on'), null, { timeout: T(5000) }).then(() => true, () => false);
+  check(logicShut, 'Esc closes the Logic panel');
 
   await page.keyboard.press('F5');
   await page.waitForFunction(() => window.__cs?.local && window.__testStartMs, null, { timeout: T(20000) });
@@ -4267,6 +4274,10 @@ async function editorstructureFlow(browser) {
   const mapCopies0 = (await copies()).length;
 
   // ---- + New structure from Ctrl+K: the designer on its own flat ground, the top bar amber, the datum shown.
+  // (The map's Logic panel open as it starts: it closes, and L doesn't open it in the designer; the experience review 2026-12-07.)
+  await page.click('#ed-logic-btn');
+  await page.waitForSelector('#ed-logic:not([hidden])', { timeout: T(5000) });
+  await page.evaluate(() => document.activeElement?.blur());
   await page.mouse.move(700, 400);
   await page.keyboard.press('Control+KeyK');
   await page.keyboard.type('New structure');
@@ -4277,6 +4288,18 @@ async function editorstructureFlow(browser) {
   let sc = await scratch();
   check(dz.on && dz.cls && dz.name === 'New structure' && sc.pieces === 0 && sc.size === 64 && !!(await page.$('#ed-design-datum')), `Ctrl+K New structure opens the designer on its own 64 m ground (${JSON.stringify({ dz, sc })})`);
   check((await issues()).some((t) => /Empty/.test(t)), 'the designer says it is empty');
+  await page.keyboard.press('KeyL');
+  await settle();
+  check(await page.evaluate(() => document.getElementById('ed-logic').hidden && !window.__editor.logic.isOpen), 'the map\'s Logic panel closes as the designer opens, and L leaves it shut there');
+  // The map's Validation and problems pill are hidden (the designer's issues are in its panel); the Outliner lists the
+  // structure's things, not the scratch map's spawn (the experience review 2026-12-07).
+  const scoped = await page.evaluate(() => ({
+    validation: !!document.querySelector('#ed-right .ed-panel[data-panel="issues"]')?.checkVisibility(),
+    pill: !!document.getElementById('ed-status')?.checkVisibility(),
+    outline: window.__editor.outliner.entries.map((e) => e.id),
+    search: document.getElementById('ed-ol-search')?.placeholder,
+  }));
+  check(!scoped.validation && !scoped.pill && !scoped.outline.includes('design_spawn') && /structure/.test(scoped.search ?? ''), `the designer shows only the structure's own panels: no map Validation or problems pill, the Outliner scoped to the structure (${JSON.stringify(scoped)})`);
   await look([18, 30, -34], [0, 0, 0]);
   await shot('designer-empty');
 
@@ -4371,6 +4394,8 @@ async function editorstructureFlow(browser) {
   dz = await designing();
   const back1 = await page.evaluate(() => ({ copies: window.__editor.doc.setPieces?.length ?? 0, dialog: !!document.querySelector('#ed-design-back-dialog') }));
   check(!dz.on && !dz.cls && back1.copies === mapCopies0 && !back1.dialog, `Back to map (nothing unsaved: no question) shows the map as it was (${JSON.stringify(back1)})`);
+  const unscoped = await page.evaluate(() => ({ validation: !!document.querySelector('#ed-right .ed-panel[data-panel="issues"]')?.checkVisibility(), pill: !!document.getElementById('ed-status')?.checkVisibility(), search: document.getElementById('ed-ol-search')?.placeholder }));
+  check(unscoped.validation && unscoped.pill && /map/.test(unscoped.search ?? ''), `back on the map, its Validation, problems pill and Outliner are back (${JSON.stringify(unscoped)})`);
   await page.evaluate(() => window.__editor.showPane('setpieces'));
   const thumb = await page
     .waitForFunction(() => document.querySelector('.ed-struct-card[data-structure="local.watch_house"] img')?.getAttribute('src')?.startsWith('data:image'), null, { timeout: T(20000) })
@@ -15616,6 +15641,23 @@ async function newplayerFlow(browser) {
   await page.goto(`${CLIENT}/?test=1&name=Tester`);
   await page.waitForFunction(() => window.__front && !document.getElementById('menu').hidden, null, { timeout: T(60000) });
   check(!(await page.$('#first-run')), 'browser tests see no first-visit tutorial offer unless they ask');
+  // The Online screen speaks to players (no developer commands), and its LAN card is on screen at 1280 x 720 and
+  // reachable on a phone, nothing off the side (the experience review 2026-12-07).
+  await page.evaluate(() => document.getElementById('nav-online')?.click());
+  await page.waitForFunction(() => /found/.test(document.querySelector('.lan-panel .gb-status')?.textContent ?? ''), null, { timeout: T(30000) }).catch(() => {});
+  const onlineAt = () => page.evaluate(() => {
+    const scr = document.querySelector('#menu .screen.online');
+    const lan = document.querySelector('.lan-panel')?.getBoundingClientRect();
+    const foot = document.querySelector('#menu .menu-footer')?.getBoundingClientRect();
+    return { text: scr?.textContent ?? '', lanBottom: Math.round(lan?.bottom ?? 1e9), lanRight: Math.round(lan?.right ?? 1e9), footTop: Math.round(foot?.top ?? innerHeight), w: innerWidth, sw: scr?.scrollWidth ?? 1e9, scrolls: (scr?.scrollHeight ?? 0) > (scr?.clientHeight ?? 0) && getComputedStyle(scr).overflowY === 'auto' };
+  });
+  const desk = await onlineAt();
+  check(!/pnpm|`|dev:hub|dev:server/.test(desk.text) && /No games found on your network/.test(desk.text) && desk.lanBottom <= desk.footTop && desk.lanRight <= desk.w, `the Online screen has no developer text and its LAN card fits above the foot at 1280 x 720 (${JSON.stringify({ ...desk, text: desk.text.length })})`);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await frames(page, 5);
+  const phoneOnline = await onlineAt();
+  check(phoneOnline.lanRight <= phoneOnline.w && phoneOnline.sw <= phoneOnline.w && phoneOnline.scrolls, `on a phone the Online screen is one column that scrolls, nothing off the side (${JSON.stringify({ ...phoneOnline, text: phoneOnline.text.length })})`);
+  await page.setViewportSize({ width: 1280, height: 720 });
   await page.goto(`${CLIENT}/?test=1&name=Tester&newplayer=1`);
   await page.waitForFunction(() => window.__front && !document.getElementById('menu').hidden, null, { timeout: T(60000) });
   const first = await page.evaluate(() => ({ offer: !!document.querySelector('#first-run'), on: document.querySelector('#menu .nav button.on')?.id, stored: localStorage.getItem('tiletrigger.tutorial') }));
@@ -21848,6 +21890,22 @@ async function hostcontrolsFlow(browser) {
     return r.top >= 0 && r.bottom <= innerHeight + 1 && r.right <= innerWidth + 1;
   });
   check(fits, 'the pause menu fits the window');
+  // Resume shows once (the experience review 2026-12-07: the back button, the big button and two "Esc Resume" hints):
+  // on Match the big button carries Esc and Back steps aside; on Settings Back goes back and no Esc Resume hint shows.
+  const resumeOnce = await page.evaluate(() => {
+    const seen = (id) => !!document.getElementById(id)?.checkVisibility();
+    const said = () => [...document.querySelectorAll('#pause button, #pause .hint-btn')].filter((b) => b.checkVisibility() && /resume/i.test(b.textContent ?? '')).map((b) => b.id || b.textContent.trim());
+    const tab = (t) => document.querySelector(`#pause .pause-tabs [data-tab="${t}"]`).click();
+    tab('match');
+    const match = { said: said(), back: seen('pause-back'), hint: seen('pause-hint-back'), esc: !!document.querySelector('#resume.keyed .key-cap kbd')?.checkVisibility() };
+    tab('host');
+    const host = { said: said(), back: seen('pause-back'), hint: seen('pause-hint-back') };
+    tab('settings');
+    const settings = { said: said(), back: seen('pause-back') && document.querySelector('#pause-back .back-label').textContent, hint: seen('pause-hint-back') && document.querySelector('#pause-hint-back span').textContent };
+    tab('match');
+    return { match, host, settings };
+  });
+  check(resumeOnce.match.said.join() === 'resume' && !resumeOnce.match.back && !resumeOnce.match.hint && resumeOnce.match.esc && resumeOnce.host.said.join() === 'hc-resume' && !resumeOnce.host.back && !resumeOnce.host.hint && resumeOnce.settings.said.length === 0 && resumeOnce.settings.back === 'Back' && resumeOnce.settings.hint === 'Back', `the pause menu says Resume once: the Match tab's button (with Esc), the Host tab's foot; Settings goes Back (${JSON.stringify(resumeOnce)})`);
   await openPanel(page);
   // The Host tab is Match Setup itself (owner, 2026-11-19, "a"): its four tabs with every setting (Spawn on teammates,
   // Kill streaks…), each marked Now or At restart; the match's own cards (End match, the rotation) stay.

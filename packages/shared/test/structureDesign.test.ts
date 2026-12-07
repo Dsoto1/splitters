@@ -13,6 +13,8 @@ import {
   designedBuilding,
   designedStructure,
   designerMap,
+  designerOutline,
+  outlineEntries,
   expandSetPieces,
   newMapDocument,
   newTerrain,
@@ -85,6 +87,14 @@ describe('the scratch map', () => {
     expect(doc.classicStructure.tiles).toEqual([]);
     expect(doc.entities.map((e) => e.kind)).toEqual(['spawn']);
     expect(designIssues(doc, lib)[0]!.message).toMatch(/Empty: draw a Room/);
+  });
+
+  it("the designer's Outliner leaves out the scratch map's spawn, and keeps what you place there", () => {
+    const { doc } = designerMap(null, { theme: 'core.prototype' });
+    expect(designerOutline(outlineEntries(doc))).toEqual([]);
+    const lamp = { id: 'lamp1', kind: 'light', position: [0, 2, 0], yaw: 0 } as unknown as (typeof doc.entities)[number];
+    const withLamp = { ...doc, entities: [...doc.entities, lamp] };
+    expect(designerOutline(outlineEntries(withLamp)).map((e) => e.id)).toEqual(['lamp1']);
   });
 
   it('an existing structure unturned at level 0 with its things as props, round the middle; nothing moves on the way through', () => {
