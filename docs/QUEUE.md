@@ -87,6 +87,7 @@ Everything else keeps its place below these.
 ## Ready to land
 (`branch · green sha · run`; the next train takes them all in this order)
 - `wip/mapmaker-2b · 6b5d32583 · 47931989561` (MapMaker 2b Adapting, map format v65; attempt 2: attempt 1 red only on perf (mapmaker) Save with 10 copies 735 ms, the listed flake)
+- `wip/fix-hands-cost` · 9c8558bac · 47940205571 (attempt 2; attempt 1 red only on the known perf (mapmaker) "Save with 10 copies" 684 > 600 ms) — urgent-class: your own first-person pistol's hands 9 ms → ~0.5 ms a frame (docs/perf/2026-12-07-hands-cost.md)
 
 
 (Landed today and earlier: see "Done (last week)".)

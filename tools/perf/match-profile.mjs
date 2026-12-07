@@ -21,6 +21,7 @@
 //   PROF_SIZE=480x270 (the viewport: SwiftShader draws every pixel on the CPU)   PROF_WARM=25 (seconds before measuring)   PROF_SECONDS=15   PROF_QUERY=perfoff=animcrowd (more URL parameters)
 //   PROF_STEPS=live,census,split,cpu,alloc,heap (which steps)   PROF_JSON=<file> (results)
 //   PROF_RAW=<prefix>  also the raw profiles (<prefix>.cpuprofile, -alloc/-live.heapprofile, for DevTools)
+//   PROF_GIVE=core.pistol  your own player given and holding this weapon (first-person holds: a pistol's is the costliest)
 //   PROF_POOL=24  the body pool's size in all (game/bodyPool.ts; PROF_QUERY=perfoff=bodypool for the old 16)
 //   PROF_DIST=dist-prof   the build to serve (names read better from `vite build --minify false --outDir dist-prof`)
 //   PROF_URL=<url> a client already being served;   CHROMIUM=<path> another Chromium
@@ -44,6 +45,7 @@ const QUERY = process.env.PROF_QUERY ? `&${process.env.PROF_QUERY}` : '';
 const STEPS = new Set((process.env.PROF_STEPS ?? 'live,census,split,cpu,alloc,heap').split(','));
 const DIST = process.env.PROF_DIST ?? 'dist';
 const POOL = Number(process.env.PROF_POOL ?? 0);
+const GIVE = process.env.PROF_GIVE ?? '';
 /** PROF_RAW=<file prefix>: the raw profiles too (open a .heapprofile or .cpuprofile in DevTools). */
 const RAW = process.env.PROF_RAW;
 const out = { map: MAP, bots: BOTS, graphics: GRAPHICS, query: QUERY };
@@ -83,7 +85,7 @@ async function split(page, seconds) {
     const built = s0 ? { built: splats.built - s0.built, skipped: splats.skipped - s0.skipped, ms: splats.ms - s0.ms, maxMs: splats.maxMs, lying: window.__cs.view.splats.count } : null;
     p.use('profile', false);
     const avg = (get) => f.reduce((a, x) => a + get(x), 0) / Math.max(1, f.length);
-    const sys = ['avatars', 'anim', 'skin', 'fx', 'ragdoll', 'flames', 'hud', 'shadow', 'post', 'cull'];
+    const sys = ['avatars', 'anim', 'skin', 'fx', 'ragdoll', 'flames', 'hud', 'shadow', 'post', 'cull', 'hands'];
     const counts = ['animated', 'skinned', 'ragdolls', 'lasting', 'effects', 'built'];
     const dts = f.map((x) => x.dt).sort((a, b) => a - b);
     return {
@@ -266,7 +268,16 @@ async function main() {
       if (window.__cs.local?.state) window.__cs.input.yaw = ((performance.now() - t0) / 1000) * (Math.PI / 2);
     }, 16);
   });
+  // (A weapon given: the match's own switch to a better gun picked up holds it; given again every few seconds, as a
+  // death hands back the loadout.)
+  if (GIVE)
+    await page.evaluate((id) => {
+      const give = () => window.__give?.(id);
+      give();
+      setInterval(give, 3000);
+    }, GIVE);
   await sleep(WARM * 1000);
+  if (GIVE) out.held = await page.evaluate(() => [...(window.__cs?.view?.viewmodelPaths?.values() ?? [])]);
   if (STEPS.has('live')) {
     await cdp.send('HeapProfiler.collectGarbage');
     const { profile } = await cdp.send('HeapProfiler.stopSampling');
