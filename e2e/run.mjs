@@ -5737,6 +5737,7 @@ async function editoradaptFlow(browser) {
   check(/stand in the air with Supports off/.test(airChecks), `Supports off: the check says it stands in the air (${airChecks})`);
   if (shots) {
     await airView();
+    await page.evaluate(() => document.getElementById('ed-bld-checks')?.scrollIntoView({ block: 'center' }));
     await shot('checks', true);
   }
   await select(null);
