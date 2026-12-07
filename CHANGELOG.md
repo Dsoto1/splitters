@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- **Fire looks like fire, smoke moves smoothly:** burning patches, fire zones, flame traps, burning vehicles and wrecks, braziers and torches burn with Binbun's Fire VFX (licking flame tongues, a bright yellow-orange core and darker red tips), and smoke no longer stutters: puffs keep their shape, nearby fires and smoke columns don't restart as you turn, a smoke grenade's cloud grows smoothly at any frame rate, and a vehicle catching fire no longer leaves a dark disc rising over its smoke
 - **The pause menu says Resume once:** the Match tab's Resume button shows its key (Esc), the Back button and the doubled "Esc Resume" hints are gone where they did the same; elsewhere Back goes back.
 - **MapMaker: Esc closes the Logic panel.**
 - **Structure Designer shows only the structure:** the map's Logic panel closes as it opens, the map's Validation and problems count hide (its own issues are in its panel), and the Outliner lists the structure's things.
