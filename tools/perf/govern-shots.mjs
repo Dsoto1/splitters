@@ -2,7 +2,7 @@
 // every knob at its most, in a big fight.
 //
 // 1. The same frame twice: an offline bot match paused (the render loop stopped, the clock held), the camera in the
-//    crowd, drawn as the governor's level 0 and level 1 choose the characters that cast shadows (game/view.ts
+//    crowd, drawn as the governor's level 0 and level 1 choose (from the camera's new place) the characters that cast shadows (game/view.ts
 //    updateAvatars: the nearest SHADOW_CHARACTERS in view and none past CROWD_SHADOW_REACH in a crowd; at level 1
 //    governedShadowCharacters and governed(CROWD_SHADOW_REACH, 0.4)); the pixels that changed counted, beside two
 //    drawings of the same frame with nothing changed (what changes anyway: swaying grass, particles).
@@ -124,29 +124,37 @@ async function diff(page, a, b) {
     await page.evaluate(() => {
       for (let i = 0; i < 2; i++) window.__cs.view.scene.render();
     });
-    return page.screenshot();
+    return page.screenshot({ timeout: 300000 });
   };
+  // Each level's choice from where the camera now is (view.ts updateAvatars: the nearest `keep` living characters in
+  // view cast, and any within 10 m; in a crowd none past `reach`).
+  const choose = (keep, reach) =>
+    page.evaluate(
+      ([keep, reach]) => {
+        const v = window.__cs.view;
+        const eye = v.scene.activeCamera.globalPosition;
+        const live = [...v.avatars.values()].filter((a) => !a.hiddenSelf && a.root.isEnabled() && a.wasAlive);
+        const d2 = (a) => (a.root.position.x - eye.x) ** 2 + (a.root.position.z - eye.z) ** 2;
+        const near = live.filter((a) => !a.culled).map(d2).sort((x, y) => x - y);
+        const cutAt = near.length > keep ? near[keep - 1] : Infinity;
+        let casting = 0;
+        for (const a of live) {
+          const d = d2(a);
+          if (d > reach ** 2 || (d > cutAt && d > 10 ** 2)) v.atmosphere.shadowless.add(a.root);
+          else {
+            v.atmosphere.shadowless.delete(a.root);
+            casting++;
+          }
+        }
+        return casting;
+      },
+      [keep, reach],
+    );
+  const cast0 = await choose(12, 30);
   const a = await draw();
   const a2 = await draw();
-  // Level 1's choice (view.ts updateAvatars, with the governor at its full level).
-  const cut = await page.evaluate(() => {
-    const v = window.__cs.view;
-    const eye = v.scene.activeCamera.globalPosition;
-    const live = [...v.avatars.values()].filter((a) => !a.hiddenSelf && a.root.isEnabled() && a.wasAlive !== false);
-    const d2 = (a) => (a.root.position.x - eye.x) ** 2 + (a.root.position.z - eye.z) ** 2;
-    const near = live.filter((a) => !a.culled).map(d2).sort((x, y) => x - y);
-    const cutAt = near.length > 6 ? near[5] : Infinity;
-    let added = 0;
-    for (const a of live) {
-      if (v.atmosphere.shadowless.has(a.root)) continue;
-      const d = d2(a);
-      if (d > 18 ** 2 || (d > cutAt && d > 10 ** 2)) {
-        v.atmosphere.shadowless.add(a.root);
-        added++;
-      }
-    }
-    return { added, casting0: live.length - [...live].filter((a) => window.__shadowless0.has(a.root)).length };
-  });
+  const cast1 = await choose(6, 18);
+  const cut = { casting0: cast0, added: cast0 - cast1 };
   const b = await draw();
   const { writeFileSync } = await import('node:fs');
   writeFileSync(`${DIR}/frame-level0.png`, a);
@@ -164,7 +172,7 @@ for (const level of [0, 1]) {
     const canvas = window.__cs.view.scene.getEngine().getRenderingCanvas();
     for (const el of document.body.querySelectorAll('*')) if (el !== canvas && !el.contains(canvas)) el.style.visibility = 'hidden';
   });
-  await page.screenshot({ path: `${DIR}/played-level${level}.png` });
+  await page.screenshot({ path: `${DIR}/played-level${level}.png`, timeout: 300000 });
   console.log(`played at level ${level}: ${DIR}/played-level${level}.png`);
   await ctx.close();
 }
