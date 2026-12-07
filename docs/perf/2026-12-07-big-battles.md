@@ -1,0 +1,167 @@
+# Big battles hold their frame rate on any map (2026-12-07)
+
+The owner, 2026-12-07: "this is focusing on game-wide large-scale battles that introduce lower frame rates. we want
+the frames to be improved overall so it would not be a st. jaspers only job it would hopefully fix performance for any
+and all maps. We shouldn't have to go in and tweak each and every map ourselves as the platform encourages custom made
+maps which could be just as busy as jaspers."
+
+So every saving here is engine-wide and decided while the game runs or as a map loads, from what is on screen and how
+late frames are; no map file is edited and nothing is written for one map. Branch `wip/perf-battles`.
+
+## How it was measured
+
+This container has no GPU (SwiftShader draws on 4 shared cores: a frame takes 0.5-4 s), so frame rates say nothing.
+What is compared: the game's own frame split (perfProbe: ms of our script per system per frame), counts that don't
+depend on the machine (characters animated, characters casting shadows, effects alive, sparks and chips thrown,
+splats built, draws, meshes, materials), and CPU profiles (ms a second, self and inclusive).
+
+`tools/perf/crowd-cost.mjs` (more counts now: materials, effects alive, splats, debris, corpses, sparks and chips;
+`CROWD_RAW` the raw CPU profile; `CROWD_STRESS` the stress scene; `CROWD_GOVERN_AB` the governor's A/B), 480 x 270,
+High, 40 s warm-up, the player kept alive and turning a quarter turn a second, on four scenes:
+
+| Scene | Map, mode, bots | Kind |
+|---|---|---|
+| St. Jasper's | `st_johns`, CTF, 57 | the owner's recording; big, built-up, long sight lines |
+| Open | `norman_shores`, TDM, 48 | a wide open beach and bluffs (1,522 entities) |
+| Small | `pantry_raid`, TDM, 40 | a small indoor map far over its 12 players: the fight is always in view |
+| Stress | `frost_basin`, TDM, 60, `CROWD_STRESS=4` | a community map's worst case: the map's props and lights copied four times over, 3-12 m off each (1,040 more), made by the tool and served in place of the map's file (no maps/ file) |
+
+## Where a big fight's frame goes (before)
+
+Per frame, our own script (ms; SwiftShader frames, so per-frame work is a share of a slow frame):
+
+| Scene | frame (ms) | js | render (JS side) | characters (update, clips, skin) | hands on guns | effects | ragdolls + effects physics | shadow maps | mesh evaluation |
+|---|---|---|---|---|---|---|---|---|---|
+| St. Jasper's | 1,050 | 45.1 | 44.9 | 11.5 (5.2, 6.0, 0.3) | 5.2 | 9.9 | 11.3 | 9.0 | 10.6 |
+| Open | 4,319 | 22.0 | 48.8 | 7.7 (3.7, 3.8, 0.2) | - | 8.2 | 1.2 | 11.8 | 8.2 |
+| Small | 540 | 42.0 | 31.2 | 17.5 (10.6, 5.8, 1.1) | - | 8.9 | 3.9 | 8.9 | 4.1 |
+| Stress | 1,005 | 75.7 | 57.2 | 22.3 (14.5, 6.6, 1.2) | - | 4.6 | 23.0 | 14.6 | 7.6 |
+
+And what grows (averages over 30 s):
+
+| Scene | scene meshes (on) | materials | draws | shadow casters | characters in view | effects alive | splats lying | debris | corpses |
+|---|---|---|---|---|---|---|---|---|---|
+| St. Jasper's | 4,705 (2,362) | 878 | 552 | 58 | 5.9 | 13 | 17-23 | 34-37 | 9-24 |
+| Open | 2,534 (1,369) | 710 | 535 | 101 | 1.9 | 4 | 2 | 0 | 2 |
+| Small | 1,823 (527) | 977 | 323 | 87 | 14.6 | 42 | 21 | 22 | 20 |
+| Stress | 2,266 (1,267) | 1,477 | 588 | 231 | 21.1 | 16 + 10 | 48 | 230 | 18 |
+
+Where the script time goes, by function (CPU profile, inclusive, ms of every second; Small, the busiest fight):
+
+| What | ms/s | Grows with |
+|---|---|---|
+| Splats: landing a decal (triangle gathering, `getVerticesData` turning quantized positions into floats every time) | 31.4 | splats asked for (fight) x the geometry round the hit (map density: 25 ms/s self in Stress) |
+| Effects' update (`updateEffects`), of which the Godot effects' CPU particles 11.8 | 28.3 | effects alive (fight) |
+| Characters (`updateAvatars`) | 18.5 | players |
+| Body builds (`instantiateModelsToScene`) | 14.4 | deaths and respawns |
+| Babylon's active-mesh walk and world matrices | 18.8 | meshes switched on (map + fight: effect pieces, puffs, shards) |
+| Materials' scene-wide dirty walk (`_markAllSubMeshesAsDirty`, self) | 9.2 | effects started (each new effect material walks every mesh) x the map's meshes |
+
+What this says, for any map:
+
+- **The fight, not the map, sets most of it.** The per-frame systems that grow are characters (players near and in
+  view), effects alive and the effects' physics (debris, ragdolls), and shadow casters (characters near you). The map's
+  size shows in mesh evaluation and the shadow pass's static casters (St. Jasper's 4,700 meshes; Stress 231 casters).
+- **Per-event costs multiply by the map.** A splat's cost grows with the triangles round it, a new effect material's
+  dirty walk with every mesh in the scene: a busy community map makes each hit and each effect dearer.
+- **Debris is the largest physics cost in a dense map** (230 bodies in Stress, ragdoll + physics 23 ms a frame here);
+  lane B's `wip/perf-budget-flake` caps it (`effectsPhysics.ts`), so it is left to that branch.
+
+## Step 1: the frame governor (`game/frameGovernor.ts`, `?perfoff=govern`)
+
+Nothing can know ahead what a map or a fight will cost on a player's machine, so the game now watches. Each frame's
+interval is judged against the frame budget (the frame cap, at most 60 fps: 16.7 ms, 33.3 with a 30 cap): in
+half-second windows, when 40 % or more of the frames are late (past 1.2 x the budget) two windows running, the **load
+level** steps up a quarter (0 to 1); after 4 s with every frame on time it steps down a quarter. A step down that brings
+lateness back doubles the next wait (up to 32 s), so a machine at the edge settles instead of swinging. The level the
+knobs read eases toward the stepped one at half a level a second. Frames over 250 ms (a hidden tab, a pause, a load) are
+left out. A new match starts at 0.
+
+What it cuts (each knob only what the player can't see; near combat feedback is never cut):
+
+| Knob | At level 1 | Never cut |
+|---|---|---|
+| Characters' animation rate (`governedShare`, animLod.ts bands) | a character counts as 45 % smaller on screen: a far one steps a rung slower (each rate still smoothed between evaluations) | within ~8 m (bigger than `ANIM_SHARE_FINE`): every frame, full detail |
+| Characters' shadows (`governedShadowCharacters`, view.ts updateAvatars) | the nearest 6 in view cast instead of 12, and a crowd's none past 18 m instead of 30 | within 10 m, and never fewer than 4 |
+| Ragdoll tier (ragdollBudget.ts `tierFor`) | a body small on screen takes the cheap ragdoll a little nearer | within 10 m: full |
+| One-shot effects (godotVfx.ts `play`) | past 15 m, a minor effect's cap 60 % lower, another's 40 % | within 15 m: the full cap |
+| A hit's sparks and chips (impactVisuals.ts) | past 15 m, 40 % of them | within 15 m: all of them |
+| Optional splats (splatPlace.ts `SplatBudget`) | 4 a second instead of 8, 0.75 ms of building a frame, none past 20 m (30) | a kill's pool always lands |
+
+No knob flashes or flickers (Reduce flashing): a knob changes what starts from then on (effects, splats, bits, a
+ragdoll's tier), or moves a distance band a little at a time as the level eases (a far character's shadow goes as the
+reach passes it, as one already does walking out past 30 m). Lasting effects (fires, pads, portals) and anything already
+drawn are not touched.
+
+Browser tests (`?test=1`) and any page a script drives (`navigator.webdriver`: the e2e flows and the perf budgets of
+`tools/perf/perf96.mjs`) hold the level at 0 unless the address says `?govern=<0..1>` (held) or `?govern=auto`: their
+pictures stay put and the perf budgets keep measuring the whole cost (SwiftShader runs every frame late, so the
+governor would always be at its most there). The performance overlay's report shows the level and its steps, and the
+match recording's per-second rows have a `governLevel` field, so the owner's next recording says what was cut.
+
+Tests: `packages/client/test/frameGovernor.test.ts` (on time with vsync jitter: nothing cut; late: a quarter after a
+second, eased; a hitch, a hidden tab, a load: nothing; calm: back a step at a time; at the edge: no swinging; held
+levels; each knob's near rule), `splats.test.ts` (the governed budget).
+
+## After: the governor's knobs, measured in one match
+
+`CROWD_GOVERN_AB=6`: the same match, its level held at 0 and at 1 by turns of 6 s (the first second of each left out)
+over 72 s, so both levels see the same fight. Per frame (ms of our script) and counts:
+
+| Scene | level | js | characters (upd + clips) | effects | ragdolls + physics | shadow maps | sparks + chips alive | characters animated a frame |
+|---|---|---|---|---|---|---|---|---|
+| St. Jasper's | 0 | 44.3 | 13.3 | 4.17 | 10.6 | 6.8 | 20.2 | 1.1 |
+| | 1 | 46.5 | 15.1 | **2.70** | 7.9 | 7.3 | **9.1** | 1.8 |
+| Small | 0 | 44.8 | 17.0 | 7.81 | 4.9 | 10.3 | 24.9 | 4.2 |
+| | 1 | 47.6 | 14.1 | **5.34** | 5.9 | 8.0 | **10.8** | 3.4 |
+| Stress | 0 | 66.2 | 19.3 | 5.00 | 19.0 | 12.6 | 0.9 | 3.7 |
+| | 1 | 59.7 | 17.6 | **2.64** | 13.8 | 10.9 | 0.3 | **1.9** |
+| Open | | 5 and 3 frames in 72 s (4 s frames): too few to compare | | | | | | |
+
+- **Effects: 35-47 % less script a frame** on every scene with a fight (4.2 → 2.7, 7.8 → 5.3, 5.0 → 2.6 ms), and a
+  far hit's sparks and chips more than halved.
+- The characters' and shadows' times barely move here, and that is expected: at a frame a second every character is due
+  every frame by its time rule, so the bands only show at real frame rates. They are counted instead
+  (`tools/perf/anim-census.mjs`, now with the governed bands and the shadow casters: the distances of the characters in
+  view sampled four times a second over 40 s, the evaluations a second worked out at a real frame rate):
+
+  | Scene | characters in view | evaluations/s at 39 fps, level 0 → 1 | at 60 fps | characters casting shadows, level 0 → 1 |
+  |---|---|---|---|---|
+  | Small | 11.4 (3.7 within 15 m) | 229 → **161** (-30 %) | 343 → **238** (-31 %) | 5.9 → **3.5** |
+  | St. Jasper's (the fight 40 m+ off) | 7.6 | 53 → **46** (-13 %) | 68 → **58** (-15 %) | 0 → 0 |
+  | Open (none in view from the spawn) | 0 | - | - | - |
+
+  Each evaluation is a character's clips, bones and aim (Performance round 4: the bulk of "characters" in a crowd), and
+  each character caster is a skinned body drawn into the shadow maps (the most expensive casters, round 5).
+
+On the owner's St. Jasper's recording (26 fps, effects 5.9 ms a frame, characters 4.4) the governor would sit at level 1
+within a few seconds; from the figures above that is about 2 ms less of effects a frame and 13-30 % fewer character
+evaluations, more in a close fight. Whether that reaches a given frame rate on the owner's Mac needs his recording (the
+recording now says the level).
+
+## Pictures
+
+`tools/perf/govern-shots.mjs` (new), St. Jasper's CTF 57, High, 1280 x 720 at deviceScaleFactor 1, the HUD hidden:
+
+- `docs/pictures/govern-frame-level{0,1}.jpg`: the same paused frame over the crowd, with the shadows level 0 and level
+  1 choose (the only knob a still frame can show).
+- `docs/pictures/govern-played-level{0,1}.jpg`: the scene played at a held level 0 and a held level 1, after the same
+  time (a different moment of the fight: the knobs that change what starts can only be seen in play).
+
+PICTURES_NOTE
+
+## Next steps (by expected payoff)
+
+1. **Splats' triangle gathering** (31 ms/s in the Small fight, 25 ms/s self in Stress, more on a denser map): keep each
+   surface mesh's positions as floats once (today every splat converts the quantized buffer again) and find the
+   triangles near the hit through a coarse grid per mesh. Expected: a splat 3-5x cheaper on any map, and its cost no
+   longer growing with the map's density.
+2. **Effects' particles without garbage, and far ones at a lower rate** (`Emitter.update`: new vectors and matrices per
+   particle per frame, the list filtered into a new array each frame; 11.8 ms/s for 42 effects): in place, then far
+   effects stepped every second frame while the governor cuts. Expected: a third or more of the effects' update.
+3. **The materials' dirty walk through the material's own mesh list** (`scene.useMaterialMeshMap`): a new effect's
+   material walks only its meshes, not the map's thousands (9 ms/s; each effect start on a big map). Needs care with
+   multi-materials and per-pass materials: the e2e pictures decide.
+4. **Fewer live meshes in a fight**: a smoke grenade's cloud is a dozen meshes (198 on St. Jasper's), glass shards one
+   each (141): thin instances would take them out of the active-mesh walk (mesh evaluation, 10 ms here).
+5. Debris and its physics: lane B's cap (`wip/perf-budget-flake`) first; then the debris could join the governor.

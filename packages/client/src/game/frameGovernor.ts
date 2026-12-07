@@ -18,8 +18,11 @@ import { perfOn } from './perfSwitches.ts';
  * (Reduce flashing, docs/LOOK.md): a level changes slowly, and each knob changes what starts from then on or moves a
  * distance band a little at a time.
  *
- * `?govern=0.5` holds the level (tests, measuring a knob); `?perfoff=govern` keeps it at 0. Browser tests' matches
- * (`?test=1`) hold it at 0 unless `?govern=` says otherwise: their pictures and counts stay the same on a slow machine.
+ * `?govern=0.5` holds the level (tests, measuring a knob), `?govern=auto` lets it run in a driven page; `?perfoff=govern`
+ * keeps it at 0. Browser tests' matches
+ * (`?test=1`) and any page a script drives (`navigator.webdriver`: the e2e flows, the perf budgets of tools/perf) hold it
+ * at 0 unless `?govern=` says otherwise: their pictures stay the same on a slow machine, and the perf budgets keep
+ * measuring the whole cost (software rendering runs every frame late, so the governor would always be at its most).
  */
 
 /** A window's frames are judged together (ms). */
@@ -140,15 +143,17 @@ export class FrameGovernor {
 
 /** The game's one governor (session.ts feeds it a frame at a time; the knobs read `governed`). */
 export const governor = new FrameGovernor();
+// (For the measuring tools: tools/perf/crowd-cost.mjs CROWD_GOVERN_AB holds its level by turns.)
+(globalThis as unknown as { __governor: FrameGovernor }).__governor = governor;
 
 /**
- * Set up from the page's address: `?govern=<0..1>` holds a level; `?perfoff=govern`, or a browser test's match
- * without `?govern=`, holds 0.
+ * Set up from the page's address: `?govern=<0..1>` holds a level, `?govern=auto` lets it run; `?perfoff=govern`, or (without `?govern=`) a browser
+ * test's match or a page a script drives (`automated`), holds 0.
  */
-export function configureGovernor(search: string, test: boolean): void {
+export function configureGovernor(search: string, automated: boolean): void {
   const q = new URLSearchParams(search).get('govern');
   const n = q === null || q === '' ? NaN : Number(q);
-  governor.held = Number.isFinite(n) ? Math.max(0, Math.min(1, n)) : !perfOn('govern') || test ? 0 : null;
+  governor.held = Number.isFinite(n) ? Math.max(0, Math.min(1, n)) : q === 'auto' ? null : !perfOn('govern') || automated ? 0 : null;
   governor.reset();
 }
 

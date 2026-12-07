@@ -12,6 +12,9 @@
 //   CROWD_CPU=1  also a CPU profile over the measured seconds: the top functions by self time (ms a second)
 //   CROWD_JSON=<file>  the results;  CROWD_DIST=dist (the build);  CHROMIUM=<path>
 //   CROWD_RAW=<prefix>  also the raw CPU profile (<prefix>-<run>.cpuprofile, for DevTools or inclusive times)
+//   CROWD_GOVERN_AB=<s>  the frame governor's knobs measured in one match: its level held at 0 and at 1 by turns, <s>
+//      seconds each (the first second of each turn left out) over CROWD_SECONDS, the split and the counts kept per level
+//      (docs/perf/2026-12-07-big-battles.md); the page's query should hold a level (`govern=0`) so it starts still
 //   CROWD_STRESS=<n>  a busier copy of the map, made here and served in place of its file (no maps/ file): its props
 //      copied <n> times over, each copy a few metres off (docs/perf/2026-12-07-big-battles.md, the stress scene)
 //
@@ -112,6 +115,8 @@ const sample = () => {
     corpses: v.corpses?.length ?? 0,
     ragdolls: avatars.filter((a) => a.ragdoll && !a.ragdoll.frozen).length,
     particles: scene.particleSystems?.length ?? 0,
+    bits: (v.impacts?.sparks?.length ?? 0) + (v.impacts?.chips?.length ?? 0),
+    splatsBuilt: v.splats?.stats?.built ?? 0,
   };
   return {
     materials: scene.materials.length,
@@ -176,10 +181,36 @@ async function run(browser, query, label) {
     await cdp.send('Profiler.start');
   }
   const samples = [];
+  const AB = Number(process.env.CROWD_GOVERN_AB ?? 0);
+  const ab = AB ? { 0: { frames: [], samples: [] }, 1: { frames: [], samples: [] } } : null;
   const end = Date.now() + SECONDS * 1000;
-  while (Date.now() < end) {
-    samples.push(await page.evaluate(sample));
-    await sleep(500);
+  for (let turn = 0; Date.now() < end; turn++) {
+    if (!ab) {
+      samples.push(await page.evaluate(sample));
+      await sleep(500);
+      continue;
+    }
+    // One turn: the level held, a second to settle, then its frames and samples kept apart.
+    const level = turn % 2;
+    await page.evaluate((l) => {
+      window.__governor.held = l;
+      window.__governor.level = window.__governor.target = l;
+    }, level);
+    await sleep(1000);
+    const built0 = await page.evaluate(() => window.__cs.view.splats?.stats?.built ?? 0);
+    await page.evaluate(() => window.__perf.reset());
+    const turnEnd = Date.now() + (AB - 1) * 1000;
+    while (Date.now() < turnEnd) {
+      const x = await page.evaluate(sample);
+      ab[level].samples.push(x);
+      samples.push(x);
+      await sleep(500);
+    }
+    const f = await page.evaluate(() => window.__perf.frames.slice());
+    const built = (await page.evaluate(() => window.__cs.view.splats?.stats?.built ?? 0)) - built0;
+    ab[level].frames.push(...f);
+    ab[level].built = (ab[level].built ?? 0) + built;
+    ab[level].seconds = (ab[level].seconds ?? 0) + (AB - 1);
   }
   let cpu = null;
   if (cdp) {
@@ -227,8 +258,30 @@ async function run(browser, query, label) {
     return { frames: f.length, frameMs: avg((x) => x.dt), js: avg((x) => x.js), jsP95: p95((x) => x.js), render: avg((x) => x.render), sim: avg((x) => x.sim), msg: avg((x) => x.msg), fxP95: p95((x) => x.sys[3] ?? 0), sys: Object.fromEntries(sys.map((k, i) => [k, avg((x) => x.sys[i] ?? 0)])) };
   });
   const mean = (k) => samples.reduce((a, s) => a + s[k], 0) / Math.max(1, samples.length);
-  const keys = ['materials', 'lights', 'vfx', 'effects', 'lasting', 'splats', 'debris', 'corpses', 'ragdolls', 'particles', 'draws', 'active', 'casters', 'characters', 'sceneMeshes', 'enabledMeshes', 'skinnedActive', 'shadowList', 'avatars', 'culled', 'shadowless', 'texMB', 'charTexMB'];
-  const out = { label, query, samples: samples.length, split, cpu, mean: Object.fromEntries(keys.map((k) => [k, Math.round(mean(k) * 10) / 10])), last: samples[samples.length - 1] };
+  const keys = ['materials', 'lights', 'bits', 'vfx', 'effects', 'lasting', 'splats', 'debris', 'corpses', 'ragdolls', 'particles', 'draws', 'active', 'casters', 'characters', 'sceneMeshes', 'enabledMeshes', 'skinnedActive', 'shadowList', 'avatars', 'culled', 'shadowless', 'texMB', 'charTexMB'];
+  const govern = ab
+    ? Object.fromEntries(
+        [0, 1].map((l) => {
+          const f = ab[l].frames;
+          const avg = (get) => f.reduce((a, x) => a + get(x), 0) / Math.max(1, f.length);
+          const names = ['avatars', 'anim', 'skin', 'fx', 'ragdoll', 'flames', 'hud', 'shadow', 'post', 'cull', 'hands'];
+          const sm = (k) => ab[l].samples.reduce((a, x) => a + x[k], 0) / Math.max(1, ab[l].samples.length);
+          return [
+            `level${l}`,
+            {
+              frames: f.length,
+              js: avg((x) => x.js),
+              render: avg((x) => x.render),
+              sys: Object.fromEntries(names.map((k, i) => [k, avg((x) => x.sys[i] ?? 0)])),
+              animatedPerFrame: avg((x) => x.n[0] ?? 0),
+              splatsPerS: ab[l].built / Math.max(1, ab[l].seconds),
+              ...Object.fromEntries(['casters', 'characters', 'vfx', 'bits', 'splats', 'debris', 'corpses', 'draws'].map((k) => [k, sm(k)])),
+            },
+          ];
+        }),
+      )
+    : null;
+  const out = { label, query, samples: samples.length, split, cpu, govern, mean: Object.fromEntries(keys.map((k) => [k, Math.round(mean(k) * 10) / 10])), last: samples[samples.length - 1] };
   if (SHOTS) {
     mkdirSync(SHOTS, { recursive: true });
     await shots(page, `${SHOTS}/${label}`);
@@ -284,6 +337,7 @@ for (let r = 0; r < RUNS; r++) {
     results.push(res);
     const s = res.split.sys;
     console.log(`${label} ${q || '(default)'}: frame ${res.split.frameMs.toFixed(1)} ms; js ${res.split.js.toFixed(1)} (p95 ${res.split.jsP95.toFixed(1)}), render ${res.split.render.toFixed(1)}, fx ${s.fx.toFixed(2)} (p95 ${res.split.fxP95.toFixed(2)}), ragdoll ${s.ragdoll.toFixed(2)}, hud ${s.hud.toFixed(2)}, post ${s.post.toFixed(2)}; cull ${s.cull.toFixed(2)}, shadow ${s.shadow.toFixed(2)}, chars ${(s.avatars + s.anim + s.skin).toFixed(2)} (avatars ${s.avatars.toFixed(2)}, anim ${s.anim.toFixed(2)}, skin ${s.skin.toFixed(2)})`);
+    if (res.govern) for (const [k, g] of Object.entries(res.govern)) console.log(`   ${k}: ${g.frames} frames; js ${g.js.toFixed(1)}, render ${g.render.toFixed(1)}; ${Object.entries(g.sys).map(([n, v]) => `${n} ${v.toFixed(2)}`).join(', ')}; animated/frame ${g.animatedPerFrame.toFixed(1)}, splats/s ${g.splatsPerS.toFixed(2)}, casters ${g.casters.toFixed(1)}, chars in view ${g.characters.toFixed(1)}, vfx ${g.vfx.toFixed(1)}, bits ${g.bits.toFixed(1)}, draws ${g.draws.toFixed(0)}`);
     console.log(`   ${Object.entries(res.mean).map(([k, v]) => `${k} ${v}`).join(', ')}; char sizes ${JSON.stringify(res.last.charSizes)}; sharp ${JSON.stringify(res.last.sharp)}`);
   }
 }

@@ -820,7 +820,7 @@ export class GameView {
     // A body's fresh materials skip Babylon's scene-wide dirty walk (content/freshMaterials.ts; `?perfoff=freshmats`).
     setInstanceWrap(freshMaterials);
     // The frame governor starts each match at nothing cut (frameGovernor.ts; `?govern=`, `?perfoff=govern`).
-    configureGovernor(typeof location === 'undefined' ? '' : location.search, !!testMode());
+    configureGovernor(typeof location === 'undefined' ? '' : location.search, !!testMode() || (typeof navigator !== 'undefined' && navigator.webdriver === true));
     // Characters' maps at 1024 but your own body's and the near ones' (characterTextures.ts; `?perfoff=chartex`: all at full size).
     this.charTextures = perfOn('chartex') ? new CharacterTextures(this.scene, () => {
       const cap = currentCap();

@@ -135,3 +135,21 @@ describe("the governor's knobs cut only what the player can't see", () => {
     expect(governedBits(undefined, { x: 40, y: 1, z: 0 }, 1)).toBe(1);
   });
 });
+
+describe('configureGovernor', () => {
+  it('holds 0 in driven pages and tests unless asked, and holds a level when told', async () => {
+    const { configureGovernor, governor } = await import('../src/game/frameGovernor.ts');
+    configureGovernor('', false);
+    expect(governor.held).toBeNull();
+    configureGovernor('?offline=x', true);
+    expect(governor.held).toBe(0);
+    configureGovernor('?govern=auto', true);
+    expect(governor.held).toBeNull();
+    configureGovernor('?govern=0.5', false);
+    expect(governor.held).toBe(0.5);
+    expect(governor.level).toBe(0.5);
+    configureGovernor('?govern=7', false);
+    expect(governor.held).toBe(1);
+    configureGovernor('', false);
+  });
+});
