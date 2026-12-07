@@ -142,7 +142,9 @@ import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
 import type { Material } from '@babylonjs/core/Materials/material';
 import { BloodVisuals, bloodPreference } from './bloodVisuals.ts';
 import { Splats } from './splatDecals.ts';
-import { PatchFires } from './patchFire.ts';
+import { FIRE_LIGHTS_MAX, PatchFires } from './patchFire.ts';
+import { FlashLights } from './flashLights.ts';
+import { maskRoom } from './flashLightPlan.ts';
 import { BlastMarks } from './blastMarks.ts';
 import { PosedBody, RAGDOLL_PREWARM, Ragdoll, type DeadBody } from './ragdoll.ts';
 import { RAGDOLL_BUDGET, fitBudget, screenShare, tierFor, type RagdollTier } from './ragdollBudget.ts';
@@ -856,6 +858,9 @@ export class GameView {
     this.zoneVisuals.splats = this.splats;
     this.fires = new PatchFires(this.scene, this.splats);
     this.fires.lightHost = () => this.scenario.lightContainer;
+    this.flashLights = new FlashLights(this.scene);
+    this.flashLights.host = () => this.scenario.lightContainer;
+    this.flashLights.room = () => maskRoom(this.scenario.lightMask, FIRE_LIGHTS_MAX);
     this.zoneVisuals.fires = this.fires;
     this.blastMarks = new BlastMarks({
       raycast: (from, dir, max) => this.physics?.raycast(from, dir, max) ?? null,
@@ -1024,6 +1029,7 @@ export class GameView {
     this.physics?.free();
     // A new map: the last one's splats go with it.
     this.fires.clear();
+    this.flashLights.clear();
     this.splats.clear();
     try {
       this.physics = new EffectsWorld(boxes, mapTerrainMesh(doc), environmentShapes(doc));
@@ -1384,6 +1390,8 @@ export class GameView {
   readonly splats: Splats;
   /** Burning patches' fires (patchFire.ts): their flames, smoke, embers and light. */
   fires!: PatchFires;
+  /** Short-lived lamps for shots and blasts (flashLights.ts; docs/LOOK.md, "Light from shots and blasts"). */
+  flashLights!: FlashLights;
   /** How hard each recently hit player was pushed (shots and blasts), for the ragdoll's throw. */
   private readonly pushes = new Map<number, { v: Vec3; t: number; f: number }>();
   private lastFrame = performance.now();
@@ -2035,6 +2043,8 @@ export class GameView {
     const fm = def && !alt ? (attachmentModsFor(def, slot).flash ?? 1) : 1;
     if (fm <= 0) return;
     const mult = reduceFlashing() ? Math.min(1, fm) : fm;
+    // Its light on the walls and faces round it (flashLights.ts), from the gun's muzzle.
+    if (set.muzzle) this.flashLights.muzzle(`p${slot}${set === a ? '' : 'b'}`, this.muzzleAt(set.muzzle), Math.min(1, mult));
     const fx = barrel ? { id: barrel.flash.effect, scale: barrel.flash.scale ?? 0.2 } : def ? muzzleEffectFor(def) : null;
     if (barrel?.smoke && set.muzzle) {
       // The cloud hangs where they fired, rolling out along the barrel.
@@ -2069,6 +2079,12 @@ export class GameView {
   readonly remotePairFlashes = { right: 0, left: 0, skipped: 0 };
 
   /** Put a remote flash rig at the muzzle, pointing down the barrel. */
+  /** A gun's muzzle in the world (its node's matrix as last drawn), for its flash's light. */
+  private muzzleAt(m: { node: TransformNode; local: Vector3 }): Vector3 {
+    return Vector3.TransformCoordinatesToRef(m.local, m.node.getWorldMatrix(), this.muzzleScratch);
+  }
+  private readonly muzzleScratch = new Vector3();
+
   private placeRemoteFlash(a: GunFx): void {
     if (!a.flashRig || !a.muzzle) return;
     a.muzzle.node.computeWorldMatrix(true);
@@ -2164,6 +2180,7 @@ export class GameView {
     if (prof) t = perfProbe.add(SYS.ragdoll, t);
     this.blood.update(wall);
     this.fires.update(this.camera.globalPosition);
+    this.flashLights.update(this.camera.globalPosition);
     this.splats.update();
     if (prof) {
       perfProbe.add(SYS.fx, t);
@@ -2803,6 +2820,11 @@ export class GameView {
     if (!flashes() || size <= 0) this.ownFlashes.skipped++;
     else {
       this.ownFlashes[left ? 'left' : 'right']++;
+      // Its light (flashLights.ts): first person from your gun's muzzle (third person: remoteFlash's, above).
+      if (!thirdPerson) {
+        const at = this.localMuzzle(left);
+        if (at) this.flashLights.muzzle(left ? 'me2' : 'me', at, Math.min(1, size));
+      }
       const fx = muzzleEffectFor(def);
       const star = (def.pellets > 1 || def.damage >= 60 ? 1.5 : def.damage < 15 ? 0.7 : 1) * size;
       if (left) {
@@ -5099,6 +5121,7 @@ export class GameView {
     this.zoneVisuals.hint(at);
     const airborne = !this.physics?.raycast({ x: at.x, y: at.y + 0.2, z: at.z }, { x: 0, y: -1, z: 0 }, 2.2);
     this.blastMarks.blast(at, radius, { incendiary: this.incendiary(weapon), airborne });
+    this.flashLights.blast(at, radius, reduceFlashing() ? this.blastStrength(at, radius) : 1);
     // Binbun's explosion for this blast (godotVfx.ts), sized to it; the plain fireball until its pack is in.
     if (this.blastFx(at, radius, weapon, null, 0.5)) return;
     // The plain fireball: also what a big fight gets once the one-shot effects are at their cap (GodotVfx.play), so it
@@ -5151,6 +5174,7 @@ export class GameView {
     this.blastFx(at, radius, undefined, 'vehicle', 0.8);
     // What it leaves: a big scorch, its wreck's small fires, smoke, debris and dust (blastMarks.ts).
     this.blastMarks.blast(at, radius, { incendiary: true });
+    this.flashLights.blast(at, radius * 1.3, reduceFlashing() ? this.blastStrength(at, radius) : 1);
     // Reduce flashing: no white-hot flash, the fireballs dimmed near the camera and faded in.
     const calm = reduceFlashing();
     const strength = this.blastStrength(at, radius);
@@ -6315,6 +6339,7 @@ export class GameView {
 
   dispose(): void {
     this.retiring.flush();
+    this.flashLights.dispose();
     this.dayCycle?.dispose();
     this.dayCycle = null;
     this.weather.dispose();
