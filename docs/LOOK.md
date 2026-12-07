@@ -388,13 +388,18 @@ and a new scorch laid under the disc.
   look of map.splats, lying its life, then fading).
 - **Flames stand where the patch is.** Flame sites are picked in the patch's shape (`shapeSites`: a texel by its
   thickness, more in the thick middle, none on bare ground) and put on the decal's own triangles by their texture
-  coordinates (`surfacePoint`: the road's top over the ground under it, a slope's height). **The flames are Binbun's Fire
-  VFX** (owner, 2026-12-06: the old tongue cards "look like a simple candle flame"): each of up to 44 slots a fire puts
-  out a flame on a lit site (thick sites more often), a noisy card in the pack's own noise and round mask (`map.fire.look`:
-  Fire VFX `fire_05`'s Flame and Flame_Core materials), that rises and slows, shrinks, and cools from a hot yellow through
-  orange and red into dark smoke over its 0.7-1.15 s life, each flame its own part of the noise; then another. Four
-  glowing **cores** sit over the thickest spots. Slots start out of step and a slot past a fire's distance share finishes
-  its flame and rests, so a fire thins out with distance and never pops. A **dark smoke column** rises off the flames'
+  coordinates (`surfacePoint`: the road's top over the ground under it, a slope's height). **The flames are licking
+  tongues in Fire VFX's noise** (owner, 2026-12-06: the first tongue cards "look like a simple candle flame"; 2026-12-07:
+  the pack's own round noise cards read as "round soft blobs or bubbles, not flames"). Each of up to 30 slots a fire puts
+  out stands a tongue on a lit site (thick sites more often): an upright card on its foot, turned to the camera (leaning
+  back a little when looked down on, never edge-on from above), wide at the foot and narrowing to a point, swaying more
+  the higher it is. Fire VFX `fire_05`'s flame noise (its texture and texture scale, `map.fire.look`) climbs up through
+  it in two scales, eating its edge into licks and splitting its tip, so its shape changes all the time without popping;
+  its colour runs with how deep inside the flame a point is: a yellow core low down, a saturated orange body, deep red
+  higher up and the pack's smoke colour at the thin tips. A tongue grows, licks and dies down over its 0.6-1 s life and
+  lifts off its foot at the end; then another. Four low, wide, hotter tongues (**cores**) sit over the thickest spots and
+  make the bed of the fire. Slots start out of step and a slot past a fire's distance share finishes its flame and rests,
+  so a fire thins out with distance and never pops. A **dark smoke column** rises off the flames'
   tops, puffs growing and thinning as they drift with the wind (warm low down over the fire, its own dark grey above);
   **embers** rise and wobble.
 - **It catches** from where the flame or blast reached it (`ignitionPoint`: the latest blast or shot's end near it, else
@@ -435,6 +440,12 @@ came in for the fire, and the stutter had three causes, each fixed (measured in 
   a quarter second) and the other starting from the ground up. A drawn effect now keeps its place until another is a
   fifth nearer, counts as in view for 1.5 s after it leaves it, and one coming back starts prefilled, already burning
   and smoking (lastingFx.ts `HOLD`, `VIEW_HOLD`). The burning patches' cap holds the same way and fades instead of popping.
+- **A dark oval rose over a burning vehicle's smoke** (owner, 2026-12-07). Not a card, a sort or the sky: on the frame a
+  vehicle caught fire its smoke column had been asked for but not yet handed a place (that happens in the next
+  `LastingFx.update`), so the vehicle drew its plain look once, one black smoke puff (a half-opaque sphere, 2.6 s, rising
+  2.4 m/s and growing), whose hard rim read as a dark disc in the sky above the column. A newly asked-for effect now
+  counts as `pending` until that update, and the vehicle's fire and smoke wait it out; one that finds no place still
+  shows its plain look from the next frame.
 - **The smoke grenade's cloud grew and thinned in steps.** Its radius came from the match 30 times a second, its seconds
   left in tenths, and were set straight onto the cloud. It is now eased every frame toward the match's radius and its
   seconds counted down by the frame (`smoothSmoke`, arsenalVisuals.ts).
@@ -445,13 +456,12 @@ shaders; particles take their material from their draw pass's mesh, and the pack
 smoke puff with each flame). The pack leans on Godot's glow for its heat, so the ports grade it: a yellow base only while
 a flame is very young, a saturated orange body, deep red tips, then the pack's smoke colour (`FIRE_FLAME_GLSL`
 `fireHeat`, the colour shown: the ports undo the effect player's tone map for it, `fireShown`, which had rolled a yellow
-body off to a pale tan), and a burning flame is denser than the pack's life² (Godot's glow filled it in). On the burning
-patches the flame cards stand 1.8 times taller than wide (`flames.stretch`) and their round mask's edge wobbles with
-noise climbing through it, more toward the tip (the pack's square cards alone read as eggs on a small patch); cores
-are smaller and harder-edged. Pictures, before and after: docs/pictures/fire-smoke-*.jpg (St. Jasper's).
+body off to a pale tan), and a burning flame is denser than the pack's life² (Godot's glow filled it in). The burning
+patches don't use the pack's round cards (they rely on Godot's glow to merge into a fire; without it they read as soft
+blobs): they keep its flame noise and colours on tongue-shaped cards ("Flames stand where the patch is" above). Pictures, before and after: docs/pictures/fire-smoke-*.jpg (St. Jasper's).
 
-Which pack effect goes where (content/vfx.json): burning patches draw fire_05's Flame and Flame Core look on their own
-cards (`map.fire.look`); fire zones, flame traps and braziers burn **fire_05** (the wide fire, its own smoke left out:
+Which pack effect goes where (content/vfx.json): burning patches draw fire_05's flame noise on their own tongue cards
+(`map.fire.look`); fire zones, flame traps and braziers burn **fire_05** (the wide fire, its own smoke left out:
 `skip`), burning vehicles, wrecks and torches **fire_09** (the tall one). Candles, campfires and flares keep Flame FX's.
 Only those two of the pack's 32 effects are exported. fire_05 is 60 particles a fire against Flame FX's basic fire's
 32 (fire_09 is 30); the lasting places per graphics quality are unchanged, so at most that many play.

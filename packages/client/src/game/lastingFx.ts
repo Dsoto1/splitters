@@ -83,6 +83,8 @@ export class LastingFx {
   private readonly inViewAt = new Map<string, number>();
   /** Effects drawn before: one coming back (after losing its place) starts prefilled, already burning or smoking. */
   private readonly before = new Set<string>();
+  /** Asked for since the last `update`, not drawn yet: whether it gets a place isn't known until then (`pending`). */
+  private readonly fresh = new Set<string>();
 
   constructor(private readonly vfx: GodotVfx) {}
 
@@ -94,7 +96,20 @@ export class LastingFx {
       w.at = at;
       w.place = place;
       w.seen = performance.now();
-    } else this.wants.set(id, { id, key, at, place, seen: performance.now() });
+    } else {
+      this.wants.set(id, { id, key, at, place, seen: performance.now() });
+      if (!this.live.has(id)) this.fresh.add(id);
+    }
+  }
+
+  /**
+   * Whether `id` was asked for since the last `update` and isn't drawn yet: its place is handed out at the next one. An
+   * owner whose plain look leaves something behind (a burning vehicle's black smoke puffs, each rising for seconds)
+   * waits that frame out: drawing it on the first frame, before the effect started, left one hard-edged dark puff
+   * rising over the pack's smoke column, read as a dark oval in the sky.
+   */
+  pending(id: string): boolean {
+    return this.fresh.has(id) && !this.live.has(id);
   }
 
   /** Whether `id`'s effect is drawn now (else its owner's plain look should show). */
@@ -118,6 +133,7 @@ export class LastingFx {
       }
     }
     this.updated = now;
+    this.fresh.clear();
     // Nearest first; the far ones and the ones no longer wanted give their places up first.
     const order = [...this.wants.values()]
       .map((w) => ({ w, d: Math.hypot(w.at.x - cam.x, w.at.y - cam.y, w.at.z - cam.z) }))

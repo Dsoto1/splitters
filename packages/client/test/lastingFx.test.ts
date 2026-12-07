@@ -296,4 +296,20 @@ describe('lasting effects (lastingFx.ts)', () => {
     expect(fx.drawn('a')).toBe(true);
     expect(live.length).toBe(1);
   });
+  it('says a newly asked-for effect is pending until the next update hands out places (no plain look on its first frame)', () => {
+    const { vfx } = fakeVfx(1);
+    const fx = new LastingFx(vfx);
+    const cam = { x: 0, y: 0, z: 0 };
+    fx.want('smoke', 'fire.zone', { x: 5, y: 0, z: 0 });
+    expect([fx.drawn('smoke'), fx.pending('smoke')]).toEqual([false, true]);
+    fx.update(cam);
+    expect([fx.drawn('smoke'), fx.pending('smoke')]).toEqual([true, false]);
+    // One that finds no place is pending for that first frame only: then its owner's plain look shows.
+    fx.want('smoke', 'fire.zone', { x: 5, y: 0, z: 0 });
+    fx.want('far', 'fire.zone', { x: 20, y: 0, z: 0 });
+    expect(fx.pending('far')).toBe(true);
+    fx.update(cam);
+    fx.want('far', 'fire.zone', { x: 20, y: 0, z: 0 });
+    expect([fx.drawn('far'), fx.pending('far')]).toEqual([false, false]);
+  });
 });

@@ -27,9 +27,9 @@ branch. Tool: the helper's `measure.mjs` (kept with the session, not in the repo
 ## Cost
 
 - **Burning patches:** four thin-instanced draws for every patch together (flames, cores, smoke, embers), against three
-  before (the cores are new). Flames per fire: at most `map.fire.flames.max` 44 slots (2 per site), 4 cores (the near picture's patch drew 41 flames, 8 puffs, 7 embers); the cap of
+  before (the cores are new). Flames per fire: at most `map.fire.flames.max` 30 slots (2 per site), 4 cores (the near picture's patch drew 30 tongues and cores, 8 puffs, 6 embers; 44 slots before 2026-12-07's tongues); the cap of
   drawn fires per quality is unchanged. JS per frame: the same loops as before over a few more cards (each flame is
-  7 floats, each puff 12); `PatchFires.update` stayed inside the blast pass's figures (docs/perf/2026-12-05-blast-pass.md:
+  8 floats, each puff 12); `PatchFires.update` stayed inside the blast pass's figures (docs/perf/2026-12-05-blast-pass.md:
   1.8-3.3 ms a frame for 10 blasts' smoke on this machine).
 - **Lasting fires** play through the Godot effect player: fire_05 is 60 particles (its smoke left out), fire_09 30,
   against Flame FX's basic fires' 32. The places per graphics quality are unchanged, so the worst case is the same
