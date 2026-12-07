@@ -131,8 +131,8 @@ describe('stairs and the storeys they join', () => {
     for (const r of traces) expect(Math.min(r.x1 - r.x0, r.z1 - r.z0)).toBeLessThanOrEqual(1);
     const w = links[0]!.well;
     expect(traces.some((r) => r.x0 >= w.x0 && r.x1 <= w.x1 && r.z0 >= w.z0 && r.z1 <= w.z1)).toBe(false);
-    // The inner wall (on the line x = 8, between bays 2 and 3) is traced.
-    expect(traces.some((r) => r.x0 < 8 && r.x1 > 8 && r.z1 - r.z0 > 3)).toBe(true);
+    // The inner wall (on the line x = 8, between bays 2 and 3) is traced (v63: between the posts at its ends).
+    expect(traces.some((r) => r.x0 < 8 && r.x1 > 8 && r.z1 - r.z0 > 2.5)).toBe(true);
     // Nothing on the level above is traced as the level below.
     expect(wallTraces(boxes, 2, 4)).toEqual([]);
   });

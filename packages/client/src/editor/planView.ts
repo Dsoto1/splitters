@@ -1,7 +1,7 @@
 import { Camera } from '@babylonjs/core/Cameras/camera';
 import { Plane } from '@babylonjs/core/Maths/math.plane';
 import type { Material } from '@babylonjs/core/Materials/material';
-import { levelName, planArea, planFileName, planFitAspect, planFrame, planMarkers, planMove, planPan, planScale, planTiles, planToScreen, planZoom, screenToPlan, terrainHeightAt, type MapDocument, type PlanFrame, type PlanMarker, type TerrainData } from '@tiletrigger/shared';
+import { levelName, planArea, planFileName, planFitAspect, planFrame, planMarkers, planMove, planPan, planScale, planTiles, planToScreen, planZoom, screenToPlan, terrainHeightAt, worldBoxBounds, type MapDocument, type WorldBox, type PlanFrame, type PlanMarker, type TerrainData } from '@tiletrigger/shared';
 import { itemColor } from '../game/pickupVisuals.ts';
 import type { EditorView } from './editorView.ts';
 
@@ -19,6 +19,8 @@ export interface PlanHost {
   doc(): MapDocument;
   level(): number;
   ground(): TerrainData | null;
+  /** The map's boxes as drawn (the level and those below): the walls the plan's cut goes through are drawn solid. */
+  boxes(): readonly WorldBox[];
   selected(): ReadonlySet<string>;
   /** Bumped whenever the selection changes (EditorApp.selectionRev): the overlay redraws on a new number. */
   selectionRev(): number;
@@ -127,13 +129,18 @@ export class PlanView {
     const doc = this.host.doc();
     if (this.clippedFor !== doc || this.clippedLevel !== this.host.level()) this.keepTerrainWhole(doc);
     const key = `${f.cx},${f.cz},${f.halfH},${w},${h},${this.host.level()},${this.host.selectionRev()}`;
-    if (key === this.drawnKey && this.drawnDoc === doc) return;
+    const boxes = this.host.boxes();
+    if (key === this.drawnKey && this.drawnDoc === doc && this.drawnBoxes === boxes) return;
     this.drawnKey = key;
     this.drawnDoc = doc;
+    this.drawnBoxes = boxes;
     this.drawOverlay();
   }
 
   private drawnDoc: MapDocument | null = null;
+  private drawnBoxes: readonly WorldBox[] | null = null;
+  /** How many walls (boxes through the cut) the plan last drew solid (for tests). */
+  cutWalls = 0;
 
   /** The terrain's materials aren't cut (hills above the cut are still the ground). Once per document version. */
   private keepTerrainWhole(doc: MapDocument): void {
@@ -246,6 +253,28 @@ export class PlanView {
     const P = (x: number, z: number) => planToScreen(f, w, h, x, z);
     const s = planScale(f, h);
     const sel = this.host.selected();
+    // The floor plan (docs/STRUCTURE_DESIGNER.md section 17): every wall, post or block the cut goes through, solid
+    // dark with a light edge, as an architect's plan draws them (the 3D view under it shows the floors and what stands
+    // lower; the cut itself leaves a wall's top open, which from above reads as nothing).
+    const cut = this.cutY;
+    g.save();
+    g.fillStyle = 'rgba(22, 26, 36, 0.92)';
+    g.strokeStyle = 'rgba(232, 238, 248, 0.85)';
+    g.lineWidth = 1 * u;
+    let walls = 0;
+    for (const b of this.host.boxes()) {
+      if (b.kind === 'barrier') continue;
+      const bb = worldBoxBounds(b);
+      if (bb.min[1] >= cut || bb.max[1] <= cut || bb.max[1] - bb.min[1] < 1) continue;
+      const a = P(bb.min[0], bb.max[2]);
+      const c = P(bb.max[0], bb.min[2]);
+      if (c.x < -4 || a.x > w + 4 || c.y < -4 || a.y > h + 4) continue;
+      g.fillRect(a.x, a.y, c.x - a.x, c.y - a.y);
+      g.strokeRect(a.x, a.y, c.x - a.x, c.y - a.y);
+      walls++;
+    }
+    g.restore();
+    this.cutWalls = walls;
     // Tile outlines: this level's bright, the level below's faint and dashed.
     for (const t of planTiles(doc, this.host.level())) {
       const a = P(t.x0, t.z1);

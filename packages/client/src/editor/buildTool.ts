@@ -7,13 +7,19 @@ import {
   buildingAt,
   buildingSize,
   buildingsToJoin,
+  ceilingCommand,
   eraseCommand,
   expandSetPieces,
   levelName,
   mapBayAt,
+  mapBayCornerAt,
   mapBayEdgeAt,
+  POST_LOOK_LABELS,
+  postAt,
+  postCommand,
   openingBuildsWall,
   openingCommand,
+  previewOutline,
   rectSize,
   roomCommand,
   roomInside,
@@ -21,6 +27,7 @@ import {
   stairCommand,
   wallCommand,
   type BayRect,
+  type BuildPart,
   type EditCommand,
   type EraseTarget,
   type MapDocument,
@@ -37,7 +44,7 @@ interface BuildAction {
   label: string;
   result: { command: EditCommand; placement: string } | { error: string };
   /** The bay or edge it acts on (the red ghost of a refusal or an erase). */
-  at: { bay?: readonly [number, number]; edge?: MapEdge; rect?: BayRect };
+  at: { bay?: readonly [number, number]; edge?: MapEdge; edges?: readonly MapEdge[]; rect?: BayRect; corner?: readonly [number, number] };
   lines: string[];
 }
 
@@ -57,6 +64,8 @@ export class BuildTool {
   drag: { bay: [number, number]; edge: MapEdge; level: number } | null = null;
   /** The stair's turn (R): a map side, or undefined to let it point away from the nearest wall. */
   stairDir: Side | undefined;
+  /** (Free building) the part Shift was held with: Erase takes out only that (a floor, a ceiling, a wall). */
+  private eraseAs: BuildPart | null = null;
   /** What a click (or the drag's release) would do now. */
   action: BuildAction | null = null;
 
@@ -130,35 +139,76 @@ export class BuildTool {
       }
       case 'wall': {
         const edges = this.drag ? wallRun(this.drag.edge, edge) : [edge];
-        const key = `wall|${level}|${edges.map((x) => `${x.bay}:${x.side}`).join(';')}|${this.app.history.revision}`;
-        const result = this.cached(key, () => wallCommand(doc, edges, level, 'wall', lib));
-        return { key, label: 'Wall', result, at: { edge }, lines: [`${edges.length} bay edge${edges.length === 1 ? '' : 's'} · ${where}`, this.drag ? 'Release to build' : 'Drag along bay edges inside a building'] };
+        const inPlace = this.app.inPlace ?? undefined;
+        const key = `wall|${level}|${edges.map((x) => `${x.bay}:${x.side}`).join(';')}|${this.app.history.revision}|${inPlace}`;
+        const result = this.cached(key, () => wallCommand(doc, edges, level, 'wall', lib, { inPlace }));
+        // (Free building) the edges on open ground: a wall standing on its own, on the pointer's side of the line.
+        const free = 'error' in result ? [] : edges.filter((x) => !this.onBuilding(x, level));
+        const alone = free.length ? [this.freeLine(key, free.map((x) => x.bay), level, free.length === edges.length ? 'A wall standing on its own' : `${free.length} of them standing on open ground`)] : [];
+        return { key, label: 'Wall', result, at: { edge, edges }, lines: [`${edges.length} bay edge${edges.length === 1 ? '' : 's'} · ${where}`, ...alone, this.drag ? 'Release to build' : 'Drag along bay edges (in a building or on open ground)'] };
+      }
+      case 'ceiling':
+      case 'roof': {
+        const start = this.drag?.bay ?? bay;
+        const rect: BayRect = { x0: start[0], y0: start[1], x1: bay[0], y1: bay[1] };
+        const inPlace = this.app.inPlace ?? undefined;
+        const key = `${t.part}|${level}|${rect.x0},${rect.y0},${rect.x1},${rect.y1}|${this.app.history.revision}|${inPlace}`;
+        const part = t.part;
+        const result = this.cached(key, () => ceilingCommand(doc, rect, level, part, lib, { inPlace }));
+        const bays: [number, number][] = [];
+        for (let y = Math.min(rect.y0, rect.y1); y <= Math.max(rect.y0, rect.y1); y++) for (let x = Math.min(rect.x0, rect.x1); x <= Math.max(rect.x0, rect.x1); x++) bays.push([x, y]);
+        const free = 'error' in result ? [] : bays.filter(([x, y]) => !buildingAt(doc, x, y, level, lib));
+        const what = part === 'roof' ? 'A roof' : 'A ceiling';
+        const on = free.length ? [this.freeLine(key, free, level, free.length === bays.length ? `${what} standing on its own (no floor or walls)` : `${what}, ${free.length} bay${free.length === 1 ? '' : 's'} of it over open ground`)] : [`${what} over ${levelName(level)}’s bays (its slab at the storey’s top)`];
+        return { key, label: BUILD_PART_LABELS[part], result, at: { rect }, lines: [rectSize(rect), ...on, this.drag ? 'Release to build' : 'Drag a rectangle (a click: one bay) · Shift+click takes a ceiling out'] };
       }
       case 'opening': {
         // Near a bay corner it goes on the corner (spanning this edge and the next one along), else the edge's middle.
         const corner = Math.abs(e.along) > BAY / 2 - CORNER_REACH;
         const at: MapEdge = corner && e.along < 0 ? { bay: e.side === 'N' || e.side === 'S' ? [e.bay[0] - 1, e.bay[1]] : [e.bay[0], e.bay[1] - 1], side: e.side } : edge;
-        const key = `opening|${level}|${at.bay}:${at.side}|${corner}|${t.style}|${this.app.history.revision}`;
-        const result = this.cached(key, () => openingCommand(doc, at, level, t.style, corner, lib));
-        // Inside a room where no wall stands, the opening brings its wall (one step): said in one line.
+        const inPlace = this.app.inPlace ?? undefined;
+        const key = `opening|${level}|${at.bay}:${at.side}|${corner}|${t.style}|${this.app.history.revision}|${inPlace}`;
+        const result = this.cached(key, () => openingCommand(doc, at, level, t.style, corner, lib, { inPlace }));
+        // Inside a room where no wall stands, or on open ground, the opening brings its wall (one step): said in one line.
         const withWall = !('error' in result) && openingBuildsWall(doc, at, level, lib);
-        return { key, label: EDGE_STYLE_LABELS[t.style], result, at: { edge: at }, lines: [`${SIDE_NAMES[e.side]} wall · ${corner ? 'on the bay corner (two bays)' : 'the bay’s middle'} · ${where}`, ...(withWall ? ['No wall here yet: the click builds the wall with the opening in it'] : []), 'Click to build'] };
+        const alone = withWall && !this.onBuilding(at, level) ? [this.freeLine(key, [at.bay], level, 'Its wall stands on open ground with it')] : withWall ? ['No wall here yet: the click builds the wall with the opening in it'] : [];
+        return { key, label: EDGE_STYLE_LABELS[t.style], result, at: { edge: at }, lines: [`${SIDE_NAMES[e.side]} wall · ${corner ? 'on the bay corner (two bays)' : 'the bay’s middle'} · ${where}`, ...alone, 'Click to build'] };
       }
       case 'stair': {
-        const key = `stair|${level}|${bay}|${t.stair}|${this.stairDir ?? ''}|${this.app.history.revision}`;
-        const result = this.cached(key, () => stairCommand(doc, bay[0], bay[1], level, t.stair, this.stairDir, lib));
-        const done = 'error' in result ? null : (result as unknown as { dir: Side; landing: 'new' | 'joins' });
+        const inPlace = this.app.inPlace ?? undefined;
+        const key = `stair|${level}|${bay}|${t.stair}|${this.stairDir ?? ''}|${this.app.history.revision}|${inPlace}`;
+        const result = this.cached(key, () => stairCommand(doc, bay[0], bay[1], level, t.stair, this.stairDir, lib, { inPlace }));
+        const done = 'error' in result ? null : (result as unknown as { dir: Side; landing: 'new' | 'joins'; free?: boolean });
         const dir = done ? done.dir : this.stairDir;
         // What it brings above (owner, 2026-12-05 "Small landing"): a landing floor, or the storey already there.
         const above = !done ? [] : done.landing === 'new' ? [`A landing floor on ${levelName(level + 1)} (no walls or roof): draw the rest with Room or Floor`] : [`Arrives on ${levelName(level + 1)}’s floor (its stairwell opened)`];
-        return { key, label: t.stair === 'ladder' ? 'Ladder' : 'Stair', result, at: { bay }, lines: [`${dir ? `Climbs ${SIDE_NAMES[dir].toLowerCase()}` : 'Climbs'} to ${levelName(level + 1)} · ${where}`, ...above, 'Click to build · R turns it'] };
+        // (Free building) on open ground it stands on a small floor of its own.
+        const alone = done?.free ? ['On open ground: it stands on a small floor of its own'] : [];
+        return { key, label: t.stair === 'ladder' ? 'Ladder' : 'Stair', result, at: { bay }, lines: [`${dir ? `Climbs ${SIDE_NAMES[dir].toLowerCase()}` : 'Climbs'} to ${levelName(level + 1)} · ${where}`, ...alone, ...above, 'Click to build · R turns it'] };
+      }
+      case 'post': {
+        // (v63) On the bay corner nearest the pointer; on open ground in the bay the pointer is in.
+        const [X, Y] = mapBayCornerAt(p.x, p.z);
+        const look = t.post ?? 'square';
+        const inPlace = this.app.inPlace ?? undefined;
+        const key = `post|${level}|${X},${Y}|${look}|${bay}|${this.app.history.revision}|${inPlace}`;
+        const result = this.cached(key, () => postCommand(doc, X, Y, level, look, lib, { bay, inPlace }));
+        const here = this.postHere(key, X, Y, level);
+        const name = POST_LOOK_LABELS[look];
+        const what = !here
+          ? this.freeLine(key, [bay], level, `${name} standing on open ground`)
+          : here.joint
+            ? here.look ? `Walls meet here: its post is a ${POST_LOOK_LABELS[here.look].toLowerCase()}${here.auto ? '' : ' (put by hand)'}` : 'Walls meet here: no post now'
+            : here.look ? `A ${POST_LOOK_LABELS[here.look].toLowerCase()} stands here in ${here.name}` : `In ${here.name}: a ${name.toLowerCase()} standing on its own`;
+        return { key, label: name, result, at: { corner: [X, Y], bay }, lines: [`Bay corner ${X}, ${Y} · ${levelName(level)}`, what, 'Click to put it · Shift+click takes a post out'] };
       }
       case 'erase': {
-        const target = this.eraseTarget(bay, e);
+        const target = this.eraseTarget(bay, e, this.eraseAs);
         const key = `erase|${level}|${JSON.stringify(target)}|${this.app.history.revision}`;
         const result = this.cached(key, () => eraseCommand(doc, target, level, lib));
-        const what = target.kind === 'edge' ? `${SIDE_NAMES[target.edge.side]} wall` : target.kind === 'stair' ? 'Stair' : 'Bay';
-        return { key, label: `Erase: ${what}`, result, at: target.kind === 'edge' ? { edge: target.edge } : { bay: target.bay }, lines: [where, 'Click takes it out (an outer wall is left open)'] };
+        const what = target.kind === 'edge' ? `${SIDE_NAMES[target.edge.side]} wall` : target.kind === 'stair' ? 'Stair' : target.kind === 'floor' ? 'Floor' : target.kind === 'ceiling' ? 'Ceiling' : target.kind === 'post' ? 'Post' : 'Bay';
+        const how = target.kind === 'floor' ? 'Click takes out the floor only (its walls and ceiling stay)' : target.kind === 'ceiling' ? 'Click takes out the ceiling only' : target.kind === 'post' ? 'Click takes the post out (where walls meet, that corner has none)' : 'Click takes it out (an outer wall is left open) · Shift+click with Floor or Ceiling: only that';
+        return { key, label: `Erase: ${what}`, result, at: target.kind === 'edge' ? { edge: target.edge } : target.kind === 'post' ? { corner: target.corner, bay } : { bay: target.bay }, lines: [where, how] };
       }
     }
   }
@@ -192,10 +242,47 @@ export class BuildTool {
     return this.besideMemo.joins;
   }
 
-  /** What Erase acts on: a wall within a metre of the pointer, else the stair or bay under it. */
-  private eraseTarget(bay: [number, number], e: ReturnType<typeof mapBayEdgeAt>): EraseTarget {
+  /** (v63) The joint or post at a map corner (kept with the command's key). */
+  private postMemo: { key: string; here: { look: string | null; auto: boolean; joint: boolean; name: string } | null } | null = null;
+  private postHere(key: string, X: number, Y: number, level: number): { look: keyof typeof POST_LOOK_LABELS | null; auto: boolean; joint: boolean; name: string } | null {
+    if (this.postMemo?.key !== key) {
+      const hit = postAt(this.app.doc, X, Y, level, this.app.placeLib);
+      this.postMemo = { key, here: hit ? { look: hit.look, auto: hit.auto, joint: hit.joint, name: hit.b.def.displayName } : null };
+    }
+    return this.postMemo.here as ReturnType<BuildTool['postHere']>;
+  }
+
+  /** Whether a bay edge is on a building on a level (either bay of it is one of the building's). */
+  private onBuilding(e: MapEdge, level: number): boolean {
+    const doc = this.app.doc;
+    const lib = this.app.placeLib;
+    const [dx, dy] = e.side === 'N' ? [0, 1] : e.side === 'S' ? [0, -1] : e.side === 'E' ? [1, 0] : [-1, 0];
+    return !!buildingAt(doc, e.bay[0], e.bay[1], level, lib) || !!buildingAt(doc, e.bay[0] + dx, e.bay[1] + dy, level, lib);
+  }
+
+  /** (Free building) the hover line for a part on open ground: what it joins, or that it stands on its own. */
+  private freeMemo: { key: string; line: string } | null = null;
+  private freeLine(key: string, bays: readonly (readonly [number, number])[], level: number, what: string): string {
+    if (this.freeMemo?.key !== key) {
+      const joins = buildingsToJoin(this.app.doc, bays, level, this.app.placeLib, new Set(), this.app.inPlace ?? undefined);
+      this.freeMemo = { key, line: `${what} · ${joins.length ? `joins ${joins[0]!.b.def.displayName}${joins.length > 1 ? ` and ${joins.length - 1} more` : ''}` : 'a small structure of its own'}` };
+    }
+    return this.freeMemo.line;
+  }
+
+  /** What Erase acts on: a wall within a metre of the pointer, else the stair or bay under it; with Shift on a part, that part. */
+  private eraseTarget(bay: [number, number], e: ReturnType<typeof mapBayEdgeAt>, as: BuildPart | null = null): EraseTarget {
+    if (as === 'floor') return { kind: 'floor', bay };
+    if (as === 'ceiling' || as === 'roof') return { kind: 'ceiling', bay };
+    if (as === 'wall' || as === 'opening') return { kind: 'edge', edge: { bay: e.bay, side: e.side } };
     const p = this.point()!;
+    if (as === 'post') return { kind: 'post', corner: mapBayCornerAt(p.x, p.z) };
     const [cx, cz] = [bay[0] * BAY - BAY / 2, bay[1] * BAY - BAY / 2];
+    // (v63) Near a bay corner with a post: the post.
+    if (Math.abs(p.x - cx) > BAY / 2 - 0.9 && Math.abs(p.z - cz) > BAY / 2 - 0.9) {
+      const [X, Y] = mapBayCornerAt(p.x, p.z);
+      if (this.postHere(`erase|${this.app.level}|${X},${Y}|${this.app.history.revision}`, X, Y, this.app.level)?.look) return { kind: 'post', corner: [X, Y] };
+    }
     const nearEdge = Math.max(Math.abs(p.x - cx), Math.abs(p.z - cz)) > BAY / 2 - 0.9;
     if (nearEdge) return { kind: 'edge', edge: { bay: e.bay, side: e.side } };
     return { kind: 'bay', bay };
@@ -204,10 +291,17 @@ export class BuildTool {
   /** The ghost: the changed building as it would be (green), or the bay or edge refused or erased (red). */
   private showGhost(): void {
     const a = this.action;
-    if (!a || !this.tool) return this.app.view.setBuildGhost(null, () => [], true);
+    const marks = this.app.view.levelMarks;
+    if (!a || !this.tool) {
+      marks.setPreview(null, [], 0, true, null);
+      return this.app.view.setBuildGhost(null, () => [], true);
+    }
     const ok = !('error' in a.result) && this.tool.part !== 'erase';
     const level = this.app.level;
     this.app.view.setBuildGhost(a.key + ok, () => (ok ? this.previewBoxes(a) : markBoxes(a.at, level)), ok);
+    // The level view (docs/STRUCTURE_DESIGNER.md section 17): its outline on the active floor, hidden parts dashed, and
+    // a drop line to the ground from an upper level.
+    marks.setPreview(`${a.key}|${ok}`, previewOutline(a.at), level * this.app.doc.classicStructure.levelHeight, ok, this.app.view.ground ?? null);
   }
 
   private previewBoxes(a: BuildAction): WorldBox[] {
@@ -246,14 +340,16 @@ export class BuildTool {
     if (shift) {
       // Shift: Erase what this part puts down, under the pointer.
       const prev = t.part;
+      this.eraseAs = prev;
       this.app.tool = { ...t, part: 'erase' };
       this.update();
       this.commit();
+      this.eraseAs = null;
       this.app.tool = { ...t, part: prev };
       this.update();
       return;
     }
-    if (t.part === 'room' || t.part === 'floor' || t.part === 'wall') {
+    if (t.part === 'room' || t.part === 'floor' || t.part === 'wall' || t.part === 'ceiling' || t.part === 'roof') {
       const e = mapBayEdgeAt(p.x, p.z);
       this.drag = { bay: mapBayAt(p.x, p.z), edge: { bay: e.bay, side: e.side }, level: this.app.level };
       this.update();
@@ -331,7 +427,11 @@ function markBoxes(at: BuildAction['at'], level: number): WorldBox[] {
   const out: WorldBox[] = [];
   const bayBox = (bx: number, by: number, x0: number, x1: number, z0: number, z1: number, h: number) =>
     out.push({ min: [x0, y + 0.02, z0], max: [x1, y + h, z1], kind: 'floor', sourceId: 'buildGhost' } as WorldBox);
-  if (at.rect) {
+  if (at.corner) {
+    // (v63) A post's corner: a post-sized mark there.
+    const [px, pz] = [(at.corner[0] - 1) * BAY, (at.corner[1] - 1) * BAY];
+    bayBox(0, 0, px - 0.35, px + 0.35, pz - 0.35, pz + 0.35, 3.5);
+  } else if (at.rect) {
     const r = at.rect;
     const [x0, x1] = [Math.min(r.x0, r.x1), Math.max(r.x0, r.x1)];
     const [y0, y1] = [Math.min(r.y0, r.y1), Math.max(r.y0, r.y1)];

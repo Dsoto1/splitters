@@ -804,8 +804,13 @@ export class PaletteBuilder {
       floor: icon('<rect x="10" y="14" width="16" height="12" fill="#8fa0b8"/><rect x="28" y="14" width="16" height="12" fill="#8fa0b8"/><rect x="10" y="28" width="16" height="12" fill="#8fa0b8"/><rect x="28" y="28" width="16" height="12" fill="#8fa0b8"/>'),
       wall: icon('<rect x="8" y="24" width="40" height="8" fill="#cfd6e4"/><circle cx="8" cy="28" r="3" fill="#58d68d"/><circle cx="48" cy="28" r="3" fill="#58d68d"/>'),
       stair: icon('<path d="M10 44h8v-7h8v-7h8v-7h8v-7h6v28H10z" fill="#cfd6e4"/>'),
+      ceiling: icon('<rect x="8" y="12" width="40" height="7" fill="#cfd6e4"/><path d="M12 19v26M44 19v26" stroke="#5f6b80" stroke-width="2" stroke-dasharray="3 3"/>'),
+      roof: icon('<rect x="8" y="22" width="40" height="7" fill="#c9a27a"/><rect x="8" y="15" width="4" height="7" fill="#cfd6e4"/><rect x="44" y="15" width="4" height="7" fill="#cfd6e4"/><path d="M12 29v16M44 29v16" stroke="#5f6b80" stroke-width="2" stroke-dasharray="3 3"/>'),
       ladder: icon('<path d="M18 8v40M38 8v40M18 16h20M18 26h20M18 36h20" stroke="#cfd6e4" stroke-width="4" fill="none"/>'),
       erase: icon('<path d="M14 14l28 28M42 14L14 42" stroke="#ff7a6e" stroke-width="6"/>'),
+      post: icon('<rect x="23" y="10" width="10" height="36" fill="#e3d3b4"/><path d="M8 46h40" stroke="#5f6b80" stroke-width="3"/>'),
+      pillar: icon('<rect x="19" y="8" width="18" height="6" fill="#e3d3b4"/><rect x="23" y="14" width="10" height="26" fill="#cfd6e4"/><rect x="19" y="40" width="18" height="6" fill="#e3d3b4"/>'),
+      column: icon('<rect x="19" y="8" width="18" height="6" fill="#e3d3b4"/><path d="M23 14h10v26H23z" fill="#cfd6e4"/><path d="M26 14v26M30 14v26" stroke="#8fa0b8" stroke-width="1.5"/><rect x="19" y="40" width="18" height="6" fill="#e3d3b4"/>'),
     };
     const card = (grid: HTMLElement, key: string, label: string, svg: string, title: string, tags: string, tool: () => BuildToolState) => {
       const b = document.createElement('button');
@@ -818,7 +823,7 @@ export class PaletteBuilder {
       this.app.palette.register(b, { key, name: label, tags });
     };
     const last = () => this.app.lastBuild;
-    const parts = this.app.palette.group($('ed-parts'), 'parts', 'Parts', { note: 'The Build tool (Shift+O) on the 4 m bay grid: drag a Room, then its walls, doors and stairs. PgUp/PgDn: the storey.' });
+    const parts = this.app.palette.group($('ed-parts'), 'parts', 'Parts', { note: 'The Build tool (Shift+O) on the 4 m bay grid: every part anywhere (on open ground it stands on its own, touching a building it joins it). Shift+click takes out that part. PgUp/PgDn: the storey.' });
     // + New structure (docs/STRUCTURE_DESIGNER.md section 1): the Structure Designer on an empty structure.
     const design = document.createElement('button');
     design.id = 'ed-parts-new-structure';
@@ -828,20 +833,26 @@ export class PaletteBuilder {
     design.title = 'The Structure Designer: design a structure on its own ground (every level, basements too), Save it to My structures and place linked copies';
     design.addEventListener('click', () => this.app.designer.open(null));
     parts.before(design);
-    card(parts, 'build:room', BUILD_PART_LABELS.room, PART_ICONS.room!, 'Room: drag a rectangle of bays: floor, walls round it, the roof or storey above (no door yet: add an Opening)', 'room building parts bay', () => ({ ...last(), part: 'room' }));
-    card(parts, 'build:floor', BUILD_PART_LABELS.floor, PART_ICONS.floor!, 'Floor: drag bays of floor (joining a building, open to it; elsewhere a new building)', 'floor building parts bay balcony', () => ({ ...last(), part: 'floor' }));
-    card(parts, 'build:wall', BUILD_PART_LABELS.wall, PART_ICONS.wall!, 'Wall: drag along bay edges inside a building (its outer walls are drawn by themselves)', 'wall inner partition building parts', () => ({ ...last(), part: 'wall' }));
+    card(parts, 'build:room', BUILD_PART_LABELS.room, PART_ICONS.room!, 'Room: drag a rectangle of bays: a floor, walls round it and a ceiling (the roof, or the storey above), each then changed on its own (no door yet: add an Opening)', 'room building parts bay', () => ({ ...last(), part: 'room' }));
+    card(parts, 'build:floor', BUILD_PART_LABELS.floor, PART_ICONS.floor!, 'Floor: drag bays of floor (joining a building, open to it; elsewhere a terrace of its own). Shift+click takes out a floor only', 'floor building parts bay balcony', () => ({ ...last(), part: 'floor' }));
+    card(parts, 'build:wall', BUILD_PART_LABELS.wall, PART_ICONS.wall!, 'Wall: drag along bay edges anywhere: in a building, or standing on open ground (a small structure of its own; touching a building it joins it)', 'wall inner partition free standing building parts', () => ({ ...last(), part: 'wall' }));
+    card(parts, 'build:ceiling', BUILD_PART_LABELS.ceiling, PART_ICONS.ceiling!, 'Ceiling: drag bays: a ceiling over them at the storey’s top (over open ground it stands on its own). Shift+click takes out a ceiling only', 'ceiling slab canopy building parts', () => ({ ...last(), part: 'ceiling' }));
+    card(parts, 'build:roof', BUILD_PART_LABELS.roof, PART_ICONS.roof!, 'Roof: drag bays: a flat roof with its parapet over them (a building whose roof is None gets one here only)', 'roof flat parapet canopy building parts', () => ({ ...last(), part: 'roof' }));
     card(parts, 'buildstair:straight', 'Stair', PART_ICONS.stair!, 'Stair: click a bay: a straight flight over it and the next bay up one storey (R turns it); the floor above opens over it', 'stair stairs flight building parts way up', () => ({ ...last(), part: 'stair', stair: 'straight' }));
     card(parts, 'buildstair:ladder', 'Ladder', PART_ICONS.ladder!, 'Ladder: click a bay: a ladder up one storey (R turns it); the floor above opens over it', 'ladder building parts way up', () => ({ ...last(), part: 'stair', stair: 'ladder' }));
-    card(parts, 'build:erase', BUILD_PART_LABELS.erase, PART_ICONS.erase!, 'Erase: click a bay, a stair or a wall of a building to take it out (an outer wall is left open)', 'erase delete building parts', () => ({ ...last(), part: 'erase' }));
+    // (v63) The Post part: a post, pillar or column on a bay corner, anywhere (docs/STRUCTURE_DESIGNER.md section 18).
+    card(parts, 'buildpost:square', 'Post', PART_ICONS.post!, 'Post: click a bay corner: a square post there (where walls meet, that corner’s post; on open ground it stands on its own). Shift+click takes a post out', 'post corner pole building parts', () => ({ ...last(), part: 'post', post: 'square' }));
+    card(parts, 'buildpost:pillar', 'Pillar', PART_ICONS.pillar!, 'Pillar: click a bay corner: a pillar with a plinth and a capital (short, a square post). Shift+click takes a post out', 'pillar pier corner building parts', () => ({ ...last(), part: 'post', post: 'pillar' }));
+    card(parts, 'buildpost:round', 'Column', PART_ICONS.column!, 'Column: click a bay corner: a round column (on a building’s outline, where it has no room, a square post). Shift+click takes a post out', 'column round pillar building parts', () => ({ ...last(), part: 'post', post: 'round' }));
+    card(parts, 'build:erase', BUILD_PART_LABELS.erase, PART_ICONS.erase!, 'Erase: click a bay, a stair or a wall of a building to take it out (an outer wall is left open; a wall standing alone goes). Shift+click with Floor or Ceiling takes out only that', 'erase delete building parts', () => ({ ...last(), part: 'erase' }));
     // Presets (MapMaker phase 1 step 3): the tiles the Build tool covers, placed as a building of parts (R turns it),
     // then edited with the Build tool like any building. They left the Tiles tab; maps that have them keep their tiles.
     const presets = this.app.palette.group($('ed-parts'), 'parts:presets', 'Presets', { note: 'Old tiles as parts: click a cell to place the room as a building (R turns it), then change it with the Build tool.' });
     for (const def of presetTiles()) this.paletteButton(presets, def, undefined, true);
-    const openings = this.app.palette.group($('ed-parts'), 'parts:openings', 'Openings', { note: 'Click a building’s wall: the bay’s middle, or within a metre of a bay corner, on the corner (spanning two bays).' });
+    const openings = this.app.palette.group($('ed-parts'), 'parts:openings', 'Openings', { note: 'Click a wall, or a bay edge on open ground (its wall comes with it): the bay’s middle, or within a metre of a bay corner, on the corner (spanning two bays).' });
     for (const style of BUILD_OPENINGS) {
       const label = style === 'open' ? 'Leave open' : EDGE_STYLE_LABELS[style];
-      card(openings, `buildopen:${style}`, label, edgeIcon(style === 'open' ? 'open' : style), style === 'open' ? 'Leave open: an outer wall taken out (a railing comes in phase 2 where there is a drop)' : `Opening: ${label} in a building’s wall`, 'opening door window arch building parts', () => ({ ...last(), part: 'opening', style }));
+      card(openings, `buildopen:${style}`, label, edgeIcon(style === 'open' ? 'open' : style), style === 'open' ? 'Leave open: an outer wall taken out (a railing comes in phase 2 where there is a drop)' : `Opening: ${label} in a wall (on open ground its wall stands with it)`, 'opening door window arch building parts', () => ({ ...last(), part: 'opening', style }));
     }
   }
 

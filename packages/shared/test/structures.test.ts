@@ -91,7 +91,7 @@ describe('format v61', () => {
     const doc = { ...JSON.parse(serializeMap(hillMap())), formatVersion: 60 };
     const { doc: out, fromVersion } = migrateMapDocument(doc);
     expect(fromVersion).toBe(60);
-    expect(MAP_FORMAT_VERSION).toBe(61);
+    expect(MAP_FORMAT_VERSION).toBeGreaterThanOrEqual(61);
     expect({ ...out, formatVersion: 60 }).toEqual(doc);
   });
 

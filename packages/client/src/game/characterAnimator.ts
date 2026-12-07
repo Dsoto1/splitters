@@ -20,6 +20,7 @@ import { rigidAlike } from './poseCheck.ts';
 import { TorsoSurface, armReach, reachAlong } from './torsoSurface.ts';
 import { guardOf } from './guardUnderside.ts';
 import { freshWorld, gripFitOn } from './freshWorld.ts';
+import { chainName, easeChains, handMesh, handSeams, skinPoints, skinReach, turnsOf } from './skinGuard.ts';
 import { GAIT, GAIT_CLIPS, clipCycleRate, clipGaitWeights, clipUpperWeights, gaitCycleRate, gaitWeights, matchClipPhase, matchPhase, strideWarp, type ClipLoop, type GaitClip } from './gait.ts';
 
 /** What the animator needs to know each frame (from interpolated snapshots). */
@@ -2726,9 +2727,51 @@ export class CharacterAnimator {
       gripAt = seated(arm, gripAt, off(grip.grip, [PISTOL.knuckles[0]!, PISTOL.knuckles[1]!, PISTOL.knuckles[2]! + lead]));
     }
     solveArm(space, arm, gripAt, pole, w);
-    closeHand(space, arm, w, point(grip.grip), pistol ? { at: off(grip.grip, PISTOL.wrap), out: gun.right.scale(-1), front: { at: off(grip.grip, PISTOL.wrapFront), dir: gun.ahead } } : undefined);
-    if (pistol) pointThumb(space, arm, gunDir(gun, PISTOL.thumbR), w);
-    if (pistol && grip.support && arm.fingers[0]) layChain(space, arm.fingers[0], gunDir(gun, PISTOL.triggerFinger), w);
+    const side = arm === this.arms?.l ? 'l' : 'r';
+    this.unTorn(pistol, arm, side, () => {
+      closeHand(space, arm, w, point(grip.grip), pistol ? { at: off(grip.grip, PISTOL.wrap), out: gun.right.scale(-1), front: { at: off(grip.grip, PISTOL.wrapFront), dir: gun.ahead } } : undefined);
+      if (pistol) pointThumb(space, arm, gunDir(gun, PISTOL.thumbR), w);
+    });
+    if (pistol && grip.support && arm.fingers[0]) this.unTorn(true, arm, side, () => layChain(space, arm.fingers[0]!, gunDir(gun, PISTOL.triggerFinger), w), this.withMiddle(arm));
+  }
+
+  /**
+   * Pose a hand's fingers and thumb (`pose`), then, when `on`, ease back any of them whose pose tore the skin between
+   * the fingers into needles (skinGuard.ts: a Meshy hand's fingertips are often one surface), as little as mends it.
+   */
+  private unTorn(on: boolean, arm: Arm, side: 'l' | 'r', pose: () => void, toward?: (joints: TransformNode[]) => Quaternion[] | null): void {
+    const mesh = on ? handMesh(this.ch.meshes, side) : null;
+    const seams = mesh ? handSeams(mesh, side) : null;
+    if (!seams) return pose();
+    const chains = [...arm.fingers, arm.thumbs].filter((j) => j.length).map((joints) => ({ name: chainName(joints[0]!), joints, before: turnsOf(joints) }));
+    pose();
+    // `toward`: where a chain eases back to instead of where it was (a trigger finger the clips already hold apart).
+    if (toward) for (const c of chains) c.before = toward(c.joints) ?? c.before;
+    easeChains(seams, chains);
+  }
+
+  /**
+   * First-person pistol: how far to move the support hand along `right` (world) so its palm's skin lies on the
+   * shooting hand's closed fingers' skin (middle to little: the index is the trigger finger), at most `most` either
+   * way; 0 when it can't tell. Measured on the skin as drawn (skinGuard.ts), so every hand's size and thickness counts.
+   */
+  private palmOnTips(right: Vector3, from: Vector3, most: number): number {
+    const mesh = handMesh(this.ch.meshes, 'r');
+    if (!mesh) return 0;
+    const tips = skinReach(skinPoints(mesh, /^(middle|ring|pinky)_0[23]_r$/), from, right, false);
+    const palm = skinReach(skinPoints(mesh, /^hand_l$/), from, right, true);
+    if (tips === null || palm === null) return 0;
+    return Math.max(-most, Math.min(most, tips - palm));
+  }
+
+  /**
+   * The trigger finger, as easeChains' way back: the index turned as the middle finger is, joint for joint (closed
+   * with the others). The clips' pistol hold already holds the index apart, which tore a fused fingertip by itself.
+   */
+  private withMiddle(arm: Arm): (joints: TransformNode[]) => Quaternion[] | null {
+    const index = arm.fingers[0];
+    const middle = arm.fingers[1];
+    return (joints) => (joints === index && middle && middle.length >= joints.length ? turnsOf(middle.slice(0, joints.length)) : null);
   }
 
   /** The arms' joints as the last full grip left them (animation LOD's `coarse` detail), for this grip. */
@@ -2948,21 +2991,38 @@ export class CharacterAnimator {
     const outward = pos(arms.r.upper).subtract(pos(arms.l.upper)).normalize();
     const down = Vector3.TransformNormal(new Vector3(0, -1, 0), world).normalize();
     solveArm(space, arms.r, gripAt, pos(arms.r.upper).add(outward.scale(0.35 * scale)).add(down.scale(0.3 * scale)), w);
-    // A pistol's fingers close round its grip to its far side, no further; the thumb lies along the frame.
-    closeHand(space, arms.r, w, point(grip.grip), pistol ? { at: off(grip.grip, PISTOL.wrap), out: gun.right.scale(-1), front: { at: off(grip.grip, PISTOL.wrapFront), dir: gun.ahead } } : undefined);
-    if (pistol) pointThumb(space, arms.r, gunDir(gun, PISTOL.thumbR), w);
+    // A pistol's fingers close round its grip to its far side, no further; the thumb lies along the frame. (Each step
+    // eased back where it would tear the skin between the fingers into needles: skinGuard.ts.)
+    this.unTorn(pistol, arms.r, 'r', () => {
+      closeHand(space, arms.r, w, point(grip.grip), pistol ? { at: off(grip.grip, PISTOL.wrap), out: gun.right.scale(-1), front: { at: off(grip.grip, PISTOL.wrapFront), dir: gun.ahead } } : undefined);
+      if (pistol) pointThumb(space, arms.r, gunDir(gun, PISTOL.thumbR), w);
+    });
     // The trigger finger: the index laid along the frame over the trigger guard, not closed round the grip with the
-    // others (owner, 2026-12-05: "no trigger finger"). Two-handed pistol holds only (as the rest of PISTOL).
-    if (pistol && grip.support && arms.r.fingers[0]) layChain(space, arms.r.fingers[0], gunDir(gun, PISTOL.triggerFinger), w);
+    // others (owner, 2026-12-05: "no trigger finger"). Two-handed pistol holds only (as the rest of PISTOL). On a
+    // hand whose fingertips are one surface it goes only as far from the middle finger as their skin allows.
+    if (pistol && grip.support && arms.r.fingers[0]) this.unTorn(true, arms.r, 'r', () => layChain(space, arms.r.fingers[0]!, gunDir(gun, PISTOL.triggerFinger), w), this.withMiddle(arms.r));
     if (fist) pointThumb(space, arms.r, meleeFist(gun, grip).thumb, w);
     if (supportAt && grip.support) {
-      solveArm(space, arms.l, supportAt, pos(arms.l.upper).subtract(outward.scale(0.1 * scale)).add(down.scale(0.4 * scale)), w);
+      const elbowL = pos(arms.l.upper).subtract(outward.scale(0.1 * scale)).add(down.scale(0.4 * scale));
+      solveArm(space, arms.l, supportAt, elbowL, w);
+      // The support palm's skin on the shooting fingers' tips, wherever that hand's size closed them round the grip:
+      // left short of them, they poked out between the palm and the grip as jagged shards (owner, 2026-12-06).
+      if (cups) {
+        const by = this.palmOnTips(gun.right, point(grip.grip), PISTOL.supportOnTips * unit);
+        if (by) {
+          supportAt = supportAt.add(gun.right.scale(by));
+          solveArm(space, arms.l, supportAt, elbowL, w);
+        }
+      }
       if (grip.style === 'long') shareTwist(arms.l, w);
       // A pistol's support fingers close round the front of the shooting hand's, no further, its thumb forward along
       // the frame.
       const cupAt = pistol ? { at: off(grip.support, PISTOL.supportWrap), out: gun.right, front: { at: off(grip.support, PISTOL.supportFront), dir: gun.ahead } } : undefined;
-      closeHand(space, arms.l, cupAt ? w : w * supportCurl(grip), supportAt.add(palmSideWorld(arms.l).scale(arms.l.gripOffset * scale)), cupAt);
-      if (pistol) pointThumb(space, arms.l, gunDir(gun, PISTOL.thumbL), w);
+      const palmAt = supportAt;
+      this.unTorn(pistol, arms.l, 'l', () => {
+        closeHand(space, arms.l, cupAt ? w : w * supportCurl(grip), palmAt.add(palmSideWorld(arms.l).scale(arms.l.gripOffset * scale)), cupAt);
+        if (pistol) pointThumb(space, arms.l, gunDir(gun, PISTOL.thumbL), w);
+      });
     } else if (this.fp && solo) {
       // Full body, one gun of a pair: the other hand's gun and arm are the view's.
       this.stowFreeArm(true);
@@ -3099,6 +3159,8 @@ export const PISTOL = {
   supportPalm: [1, 0.15, 0] as number[],
   /** The support point moved by this in first person (the content's is third person's too). */
   supportShift: [0.006, 0, 0] as number[],
+  /** In first person the support palm is moved across (the gun's right), at most this far either way (m), to lie on the shooting fingers' skin. */
+  supportOnTips: 0.02,
   /** Where the middle of the support hand's knuckle line goes from the support point. */
   supportKnuckles: [0, 0.006, 0.012] as number[],
   /** The support fingers close round the front of the shooting hand's until the middle fingertip is past this (from the support point; a plane square to the gun's right). */

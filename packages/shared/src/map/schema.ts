@@ -692,6 +692,12 @@ export const BlockEntity = EntityBase.extend({
          * both ends of the doorway's stretch (a door's doorway).
          */
         half: z.number().min(0.5).max(32).optional(),
+        /**
+         * (v63, capped wall tops: docs/STRUCTURE_DESIGNER.md section 18) a whole-side style's long trim (a half wall's
+         * cap, a railing's top rail) runs from `ends[0]` to `ends[1]` metres along the block from its middle instead of
+         * the side's ends, so two meeting at a corner or a T join cleanly.
+         */
+        ends: z.tuple([z.number().min(-64).max(64), z.number().min(-64).max(64)]).optional(),
       }),
     )
     .max(8)
@@ -1392,12 +1398,34 @@ export const BuildingStair = z.object({
   storeys: z.number().int().min(1).max(8).default(1),
 });
 export type BuildingStair = z.infer<typeof BuildingStair>;
+/**
+ * Post looks (format v63; docs/STRUCTURE_DESIGNER.md section 18): `square` a plain square post, `round` a column (a
+ * fluted shaft on a plinth, a capital at its top), `quoin` stone quoins up an outside corner, `timber` a dark wooden
+ * post, `pillar` a square pillar on a plinth with a capital.
+ */
+export const POST_LOOKS = ['square', 'round', 'quoin', 'timber', 'pillar'] as const;
+export type PostLook = (typeof POST_LOOKS)[number];
 export const BuildingStorey = z.object({
   /** Its level, from the placement's level. */
   z: z.number().int().min(-8).max(8),
   bays: z.array(BayKey).max(1024),
   edges: z.record(BayEdgeKey, BuildingEdge).optional(),
   stairs: z.array(BuildingStair).max(32).optional(),
+  /**
+   * (Format v62, free building: docs/STRUCTURE_DESIGNER.md section 16) bays with no floor slab: a wall, an opening or a
+   * ceiling standing on open ground, or a room's floor taken out with its walls and ceiling kept.
+   */
+  noFloor: z.array(BayKey).max(1024).optional(),
+  /** (Format v62) bays with a ceiling put there by hand (the Ceiling or Roof part), where the derived rule gives none. */
+  ceiling: z.array(BayKey).max(1024).optional(),
+  /** (Format v62) bays whose derived ceiling (a room's, or the roof over it) is taken out. */
+  noCeiling: z.array(BayKey).max(1024).optional(),
+  /**
+   * (Format v63, posts: docs/STRUCTURE_DESIGNER.md section 18) posts by bay corner ("bx,by": the south-west corner of
+   * bay bx,by): where walls meet a post comes by itself in the building's look; a look here changes that one post,
+   * `none` takes it off; on a corner where no walls meet, a look stands a post there (the Post part).
+   */
+  posts: z.record(BayKey, z.enum(['none', ...POST_LOOKS] as const)).optional(),
 });
 export type BuildingStorey = z.infer<typeof BuildingStorey>;
 /** Roofs: phase 1 draws `flat` (with a parapet, question 4a) and `none`; gable, hip, lean-to and cone are phase 2's, drawn flat until then. */
@@ -1406,6 +1434,8 @@ export const BuildingData = z.object({
   /** Phase 3's style id; phase 1 themes a building as any set piece (the map's theme, a placement's look). */
   style: z.string().regex(/^[a-z0-9_]{2,40}$/).optional(),
   roof: z.enum(ROOF_KINDS).default('flat'),
+  /** (Format v63) the look of the posts that come by themselves where walls meet (absent: from the style, else square); `none`: no posts but the ones put there by hand. */
+  posts: z.enum(['none', ...POST_LOOKS] as const).optional(),
   storeys: z.array(BuildingStorey).min(1).max(16),
   /** A derived part frozen by hand (phase 2). */
   pins: z.record(z.string().max(64), z.unknown()).optional(),

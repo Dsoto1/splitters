@@ -137,6 +137,9 @@ an offset to `SetPiecePlacement`; nothing new at the top level:
   a v60 map, because `footprint`, `ports` and `parts` are always written.
 - (v61, step 1.5 part A) a copy also stores `lift`, `seat` and `ground`, a building `things`, `rev` and `thumb`
   (docs/STRUCTURE_DESIGNER.md sections 7 and 14); an edit to a copy now changes every copy (no `local.building_N` split-off).
+- (v62, step 1.5 part B2, free building) a storey also stores `noFloor`, `ceiling` and `noCeiling` bay lists: a wall,
+  opening, stair or ceiling stands on open ground, and a room's floor and ceiling come out on their own
+  (docs/STRUCTURE_DESIGNER.md section 16).
 - Derived per building, never per map: an edit re-derives one building (the **100 ms per edit on St. Jasper's** gate)
   and its expansion; Test still starts within 5 s on a big map.
 
@@ -495,8 +498,10 @@ Level 1, every level shown). E2E `editorbuild` ("Designing a floor": the guides 
 stairwell card, a room inside Level 1, a drum on Level 1's floor, undone). `pnpm perf:mapmaker` green.
 
 **Left (QUEUE):** ~~the storey a stair brings still copies the whole storey below (walls round all of it and its roof)~~
-(section 13); a room standing in the air has no supports until phase 2; old tiles' stairs get no guides (buildings only); a prop
-dropped over a stairwell stands at the level's height over the hole.
+(section 13); a room standing in the air has no supports until phase 2; ~~old tiles' stairs get no guides (buildings only); a prop
+dropped over a stairwell stands at the level's height over the hole~~ both done in 1.5 part B2b (docs/STRUCTURE_DESIGNER.md
+section 18: tile stairs' guides from their steps as drawn; a prop over a stairwell drops onto the stair or floor below).
+The Build tool's Post part (Post, Pillar, Column) and the automatic posts and capped wall tops are also there.
 
 ## 13. A stair brings a small landing floor (`wip/mapmaker-landing`, 2026-12-05; QUEUE plan item 1d, point a)
 

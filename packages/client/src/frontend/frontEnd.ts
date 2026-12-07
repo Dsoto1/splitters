@@ -181,6 +181,7 @@ import { CAMPAIGN, hostLockReason, myStoryProgress, syncStoryProgress } from '..
 import { setTutorialState, tutorialState } from '../game/tutorial.ts';
 import { loadTipState, resetTips, setTipsOn } from '../game/tips.ts';
 import { testMode } from '../testMode.ts';
+import './online.css';
 
 /** The "Inspired by …" line for a homage map (nothing for our own designs). */
 function inspired(key: string): HTMLElement[] {
@@ -3452,7 +3453,7 @@ export class FrontEnd {
     const last = lastJoin();
     const again = last ? el('button', { type: 'button', class: 'link', id: 'join-again', textContent: `Rejoin your last friend's game (${last.code})` }) : null;
     again?.addEventListener('click', () => go(last!.code));
-    const codeForm = el('form', { class: 'form panel' }, el('h4', { textContent: "Join a friend's game" }), el('label', {}, 'Code or invite link', code), joinCode, ...(again ? [again] : []), el('p', { class: 'hint', textContent: "Your friend hosts from their match (Esc → Host tab) or a dedicated server, then sends you the code or invite link. Joining with the link puts you on their side (their party); everyone stays together into the next map." }));
+    const codeForm = el('form', { class: 'form panel' }, el('h4', { textContent: "Join a friend's game" }), el('label', {}, 'Code or invite link', code), joinCode, ...(again ? [again] : []), el('p', { class: 'hint', textContent: 'Your friend hosts from their match (Esc → Host) and sends you the code or invite link. The link puts you on their side, together into the next map.' }));
     codeForm.addEventListener('submit', (e) => {
       e.preventDefault();
       const invite = parseInvite(code.value);
@@ -3484,8 +3485,8 @@ export class FrontEnd {
               join.addEventListener('click', () => this.hooks.playOnline(g.url, this.displayName));
               return el('div', { class: 'gb-row lan-row' }, el('div', { class: 'gb-name' }, el('b', { textContent: g.info.name }), el('small', { textContent: `${g.url.replace(/^ws:\/\//, '')} · ${MODE_LABEL[g.info.mode] ?? g.info.mode}` })), el('span', { class: 'gb-map', textContent: g.info.map }), el('span', { class: 'gb-players', textContent: `${g.info.players} + ${g.info.bots} bots` }), join);
             })
-          : [el('p', { class: 'gb-empty', textContent: 'No servers found. Start one with `pnpm dev:server` (it prints its LAN address), add that computer above, or run a community hub on your network (`pnpm dev:hub`) to search the whole network.' })]),
-        ...(blocked ? [el('p', { class: 'hint', textContent: 'This page is on https, so it can only reach servers on this computer directly; open the game over http on your network (or run a hub) to see the others.' })] : []),
+          : [el('p', { class: 'gb-empty', textContent: 'No games found on your network. A dedicated server on another computer shows here once it runs; if it doesn\'t, type that computer\'s address below and press Add.' })]),
+        ...(blocked ? [el('p', { class: 'hint', textContent: 'Your browser lets this secure page look only on this computer: games on your other computers show through a community hub (Game browser).' })] : []),
       );
     };
     addBtn.addEventListener('click', () => {
@@ -3502,7 +3503,7 @@ export class FrontEnd {
     // device?". Only do that by itself on a page served from this computer or the local network; on
     // the public site it waits for Scan, so the question only comes when you asked for it.
     if (/^(localhost|127\.|\[::1\]|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(location.hostname)) void run();
-    else status.textContent = 'Press Scan to look for servers on this computer and your network (your browser asks first).';
+    else status.textContent = 'Scan looks for games on this computer and your network (your browser asks first).';
     return el('div', { class: 'form panel lan-panel' }, el('div', { class: 'gb-top' }, el('h4', { textContent: 'On your network (LAN)' }), status, scan), list, el('div', { class: 'gb-hub' }, add, addBtn));
   }
 
@@ -3574,7 +3575,7 @@ export class FrontEnd {
     const load = async () => {
       if (!hubSetting()) {
         status.textContent = '';
-        list.replaceChildren(el('p', { class: 'gb-empty', textContent: 'No community hub set. Enter one below (run `pnpm dev:hub` for a local one), or use a join code from a friend.' }));
+        list.replaceChildren(el('p', { class: 'gb-empty', textContent: 'No games listed here yet. Join a friend with their code, or type a community hub\'s address below to see its games.' }));
         return;
       }
       status.textContent = 'Refreshing…';
