@@ -5110,6 +5110,122 @@ async function editorpostsFlow(browser) {
   await page.keyboard.press('KeyK');
   await page.waitForFunction(() => !window.__editor.plan.on, null, { timeout: T(5000) });
 
+  // ---- What the derive made: posts at the house's joints (square, its style's), a coping on its parapet, the yard's
+  // half walls laid out on their own length with their caps, no roof over the yard or the terrace.
+  const defs = () =>
+    page.evaluate(() =>
+      (window.__editor.doc.setPieces ?? []).map((p) => {
+        const d = window.__editor.pieceDef(p.piece);
+        const role = (q) => (q.kind === 'block' && q.material && typeof q.material === 'object' ? q.material.role : null);
+        return {
+          id: p.id,
+          // (Its south-west bay's corner, m: bay B spans 4B − 4 … 4B.)
+          x: (p.x * 2 + (p.bay?.[0] ?? 0) - 1) * 4,
+          z: (p.y * 2 + (p.bay?.[1] ?? 0) - 1) * 4,
+          posts: d.parts.filter((q) => role(q) === 'trim' && q.position[1] < 4).length,
+          copings: d.parts.filter((q) => role(q) === 'trim' && q.position[1] >= 4).length,
+          roofs: d.parts.filter((q) => role(q) === 'roof').length,
+          stored: d.building.storeys.map((s) => s.posts ?? null),
+          look: d.building.posts ?? null,
+        };
+      }),
+    );
+  const all = await defs();
+  const house = all.find((d) => d.x <= 0 && d.z <= 0);
+  const yard = all.find((d) => d.x >= 20 && d.x <= 28 && d.z <= 0);
+  const terrace = all.find((d) => d.x >= 36 && d.z <= 0);
+  check(house && house.posts >= 8 && house.copings >= 6, `the house has posts at its corners and Ts, and a coping on its parapet (${JSON.stringify(house)})`);
+  check(yard && yard.posts >= 5 && yard.roofs === 0 && terrace && terrace.posts === 4 && terrace.roofs === 0, `the yard and terrace have posts over their caps and no roof (${JSON.stringify({ yard, terrace })})`);
+
+  // ---- The Post part with the pointer: the palette's Pillar card, a click near the bay corner (52, 20) on open ground.
+  const at = (x, y, z) =>
+    page.evaluate(([x, y, z]) => {
+      const v = window.__editor.view;
+      v.scene?.updateTransformMatrix?.(true);
+      return v.project({ x, y, z });
+    }, [x, y, z]);
+  const rev = () => page.evaluate(() => window.__editor.history.revision);
+  const changed = (r) => page.waitForFunction((r) => window.__editor.history.revision !== r, r, { timeout: T(5000) }).then(() => true, () => false);
+  const pointAt = async (x, z) => {
+    const q = await at(x, 0, z);
+    for (let i = 0; i < 12; i++) {
+      await page.mouse.move(q.x + (i % 2), q.y);
+      await settle();
+      const near = await page.evaluate(([x, z]) => {
+        const h = window.__editor.hoverPoint;
+        return !!h && Math.abs(h.x - x) < 1.2 && Math.abs(h.z - z) < 1.2;
+      }, [x, z]);
+      if (near) return true;
+    }
+    return false;
+  };
+  await look([52, 16, 6], [52, 0, 20]);
+  await page.$eval('[data-tool="buildpost:pillar"]', (el) => el.click());
+  const inHand = await page.evaluate(() => window.__editor.tool);
+  check(inHand.kind === 'build' && inHand.part === 'post' && inHand.post === 'pillar', `the Pillar card puts the Post part in hand (${JSON.stringify(inHand)})`);
+  const there = await pointAt(52.5, 20.5);
+  const card = await page.evaluate(() => window.__editor.build.card());
+  check(there && card && !card.bad && card.title === 'Pillar' && card.lines.some((l) => /open ground/.test(l)), `the hover card says what the click puts and where (${JSON.stringify(card)})`);
+  let r0 = await rev();
+  await page.mouse.down();
+  await page.mouse.up();
+  check(await changed(r0), 'a click puts the pillar');
+  await settle();
+  const withPost = (await defs()).find((d) => d.x === 52 && d.z === 20);
+  check(withPost && JSON.stringify(withPost.stored) === JSON.stringify([{ '0,0': 'pillar' }]) && withPost.posts === 2, `on open ground it is a small structure of its own bay with the pillar on its corner (${JSON.stringify(withPost)})`);
+  if (shots) {
+    await look([46, 4.5, 13], [52.3, 1.5, 20.3]);
+    await shot('post-part');
+    await look([52, 16, 6], [52, 0, 20]);
+  }
+  // Shift+click takes it out (the structure goes with it).
+  check(await pointAt(52.5, 20.5), 'the pointer back on the pillar');
+  r0 = await rev();
+  await page.keyboard.down('Shift');
+  await page.mouse.down();
+  await page.mouse.up();
+  await page.keyboard.up('Shift');
+  check(await changed(r0), 'Shift+click takes the post out');
+  check(!(await defs()).some((d) => d.x === 52 && d.z === 20), 'its small structure goes with it');
+  const r1 = await rev();
+  await page.keyboard.press('Control+z');
+  check((await changed(r1)) && (await defs()).some((d) => d.x === 52 && d.z === 20), 'undo brings it back');
+
+  // ---- The building card's Posts row: None takes the house's posts away; From its style brings them back.
+  await page.evaluate((sid) => {
+    window.__editor.setTool({ kind: 'select' });
+    window.__editor.setSelection({ tiles: [], entities: [], setPieces: [sid] });
+  }, house.id);
+  await page.waitForSelector('#ed-bld-posts', { timeout: T(5000) });
+  const row = await page.evaluate(() => [...document.getElementById('ed-bld-posts').options].map((o) => o.textContent));
+  check(row[0] === 'From its style (post)' && row.includes('Column') && row.includes('Quoins') && row.at(-1).startsWith('None'), `the Posts row offers its style, the looks and None (${JSON.stringify(row)})`);
+  await page.selectOption('#ed-bld-posts', 'none');
+  await settle();
+  const bare = (await defs()).find((d) => d.id === house.id);
+  check(bare.look === 'none' && bare.posts === 0, `Posts None: no posts on the house (${JSON.stringify(bare)})`);
+  await page.selectOption('#ed-bld-posts', 'quoin');
+  await settle();
+  const quoins = (await defs()).find((d) => d.id === house.id);
+  check(quoins.look === 'quoin' && quoins.posts > house.posts, `Posts Quoins: the house's corners in quoins (${JSON.stringify(quoins)})`);
+  if (shots) {
+    // (The picture with nothing selected, then the house selected again.)
+    await page.evaluate(() => {
+      window.__editor.setSelection({ tiles: [], entities: [], setPieces: [] });
+      window.__editor.setTool({ kind: 'build', part: 'wall', style: 'door', stair: 'straight' });
+    });
+    await look([-7, 9, -8], [5, 1.5, 4]);
+    await shot('house-quoins');
+    await page.evaluate((sid) => {
+      window.__editor.setTool({ kind: 'select' });
+      window.__editor.setSelection({ tiles: [], entities: [], setPieces: [sid] });
+    }, house.id);
+    await page.waitForSelector('#ed-bld-posts', { timeout: T(5000) });
+  }
+  await page.selectOption('#ed-bld-posts', 'style');
+  await settle();
+  const back = (await defs()).find((d) => d.id === house.id);
+  check(back.look === null && back.posts === house.posts, `From its style: its posts back as they were (${JSON.stringify(back)})`);
+
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
   await context.close();
 }
