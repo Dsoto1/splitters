@@ -161,6 +161,22 @@ the simulation paused) is the better check and is listed in the next steps.
 
 ## Next steps (by expected payoff)
 
+The owner's recording of St. Jasper's CTF, 51 players, build acc4ba4 (M1 Pro, High, no governor yet; `compare.mjs`
+against r1206b): 41.6 ms a frame (24 fps), 254 hitches over 50 ms a minute-and-a-bit, 3 over 250 ms. Besides the hands
+on guns (+4.5 ms, another helper's `wip/fix-hands-cost`), two costs the steps below don't cover, placed by payoff:
+
+- **A. Net in: the match's messages handled in one go** (5.4 ms a frame avg, p95 22; in the worst mid-match hitches
+  `Worker.onmessage` (matchCode) is a long task of 55-91 ms, net 81-118 ms of a 120-154 ms frame). Expected payoff:
+  most of those spikes and 2-3 ms a frame. Shape: when several state messages queue between frames, apply only the
+  newest state and keep every event (hits, deaths, sounds) from the rest; and move what a message starts (a death's
+  body, an effect) onto the frame's own budgets (the start slices, the governor) rather than inside the handler. First
+  measure which part of onMessage the long ones are (a sampling profile of a recorded fight's worst seconds).
+- **B. The start of a match: 200-360 ms hitches at 16-19 s, all in one place** (net 100-118, effects 21-38 and 220-315 ms
+  of long tasks outside the frame: 40 characters coming into view at once round the first fight). Expected payoff: the
+  worst three hitches of the recording down to the ordinary 50-100 ms. Shape: the first sight of many characters and
+  effects at once spread over frames (bodies' first builds and first effect starts in the load order's slices; the
+  shaders were all warm: 0 built in play), and A's coalescing for the first fight's burst of messages.
+
 1. **Splats' triangle gathering** (31 ms/s in the Small fight, 25 ms/s self in Stress, more on a denser map): keep each
    surface mesh's positions as floats once (today every splat converts the quantized buffer again) and find the
    triangles near the hit through a coarse grid per mesh. Expected: a splat 3-5x cheaper on any map, and its cost no
