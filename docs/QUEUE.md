@@ -83,7 +83,7 @@ Everything else keeps its place below these.
 
 ## Ready to land
 (`branch · green sha · run`; the next train takes them all in this order)
-- `wip/fire-smoke` · 726434acd · 47714235712 (attempt 2; attempt 1 red only on perf (mapmaker) Save with 10 copies 778 ms over 737 on a ×1.23 runner): Fire VFX fires and the smoke stutter fixes (HANDOFF, "Fire and smoke pass")
+- `wip/fire-smoke` · df1d4dfdf · 47782001944 (attempt 2; attempt 1 red only on perf (budget) "starting explosion" 47.5 ms over 40 on pantry_raid medium, the known GC flake in docs/FLAKES.md): Fire VFX fires and the smoke stutter fixes, with the owner's 2026-12-07 notes (patch fire as licking tongues, no dark oval over a burning vehicle's smoke) (HANDOFF, "Fire and smoke pass")
 
 
 (Landed today and earlier: see "Done (last week)".)
