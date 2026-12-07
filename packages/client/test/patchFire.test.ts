@@ -217,6 +217,10 @@ describe('Reduce flashing and cost', () => {
     expect(FIRE.light.pool.low).toBe(0);
     expect(firesDrawn([30, 5, 80, 12, 9], 2, FIRE.lod.range)).toEqual([1, 4]);
     expect(firesDrawn([90, 100], 4, FIRE.lod.range)).toEqual([]);
+    // A fire drawn last frame keeps its place until another is clearly nearer (no trading back and forth: smoke and
+    // flames popping in and out as the camera moves).
+    expect(firesDrawn([10, 11], 1, FIRE.lod.range, (i) => i === 1)).toEqual([1]);
+    expect(firesDrawn([8, 11], 1, FIRE.lod.range, (i) => i === 1)).toEqual([0]);
     expect(flameShare(5, FIRE.lod)).toBe(1);
     expect(flameShare(FIRE.lod.thin, FIRE.lod)).toBeCloseTo(FIRE.lod.far, 5);
     expect(flameShare((FIRE.lod.full + FIRE.lod.thin) / 2, FIRE.lod)).toBeLessThan(1);

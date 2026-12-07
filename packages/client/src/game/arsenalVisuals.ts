@@ -415,8 +415,12 @@ interface ZoneMesh {
   kind: (typeof ZONE_KINDS)[number];
   radius: number;
   phase: number;
-  /** Seconds left (smoke fades out over its last ones). */
+  /** Seconds left (smoke fades out over its last ones): counted down every frame, set again from the match. */
   left?: number;
+  /** A smoke cloud's radius as the match last said (the drawn `radius` eases toward it every frame). */
+  goal?: number;
+  /** When it was last drawn (ms, performance.now). */
+  at?: number;
   /** Its patch on the ground (oil, goo, a burn's scorch): a wrapped splat's id (splatDecals.ts), 0 for none. */
   splat?: number;
 }
@@ -503,6 +507,20 @@ function smokeMaterial(scene: Scene): StandardMaterial {
   return m;
 }
 
+/**
+ * A smoke cloud's radius and seconds left this frame, from the match's (`radius` 0: its last moment, keep the size):
+ * the radius eased toward the match's (a tenth of a second behind it), the seconds counted down by the frame and
+ * set again when the match's differ by more than their rounding.
+ */
+export function smoothSmoke(m: { radius: number; left?: number; goal?: number; at?: number }, radius: number, left: number, now: number): void {
+  const dt = m.at === undefined ? 0 : Math.max(0, Math.min(0.1, (now - m.at) / 1000));
+  m.at = now;
+  if (radius > 0) m.goal = radius;
+  if (m.goal !== undefined) m.radius = dt ? m.radius + (m.goal - m.radius) * (1 - Math.exp(-12 * dt)) : m.goal;
+  m.left = m.left === undefined ? left : Math.max(0, m.left - dt);
+  if (Math.abs(m.left - left) > 0.2) m.left = left;
+}
+
 /** Ground hazards and fields from the snapshot, kept in step every frame. */
 export class ZoneVisuals {
   private readonly zones = new Map<string, ZoneMesh>();
@@ -584,10 +602,9 @@ export class ZoneVisuals {
         m.splat = 0;
       }
       // Smoke billows out and thins (the match sends its radius now; 0 over its last moment, when it is fading out).
-      if (m.kind === 'smoke') {
-        if (z[4] > 0) m.radius = z[4];
-        m.left = z[5];
-      }
+      // Drawn every frame, eased toward what the match last said: its radius and seconds come 30 times a second
+      // (the seconds rounded to tenths), and set straight onto the cloud they made it grow and thin in steps.
+      if (m.kind === 'smoke') smoothSmoke(m, z[4], z[5], performance.now());
       // Fade out over the last second.
       const fade = Math.min(1, z[5]);
       if (m.kind === 'toxic' && this.lasting) {
