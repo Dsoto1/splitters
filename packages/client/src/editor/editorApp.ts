@@ -100,6 +100,7 @@ import { MeasureTool } from './measureTool.ts';
 import { NoteTool } from './noteTool.ts';
 import { isOwner } from './ownerPublish.ts';
 import { FileMenu } from './fileMenu.ts';
+import { ProblemPins } from './problemPins.ts';
 import { PaintTools } from './paintTools.ts';
 import { Palette } from './palette.ts';
 import { PaletteAtlas } from './paletteAtlas.ts';
@@ -209,6 +210,8 @@ export class EditorApp {
   readonly viewMenu: ViewMenu;
   /** The top bar's File menu (MapMaker 2a: fileMenu.ts). */
   readonly fileMenu: FileMenu;
+  /** Problems as numbered pins over the view (MapMaker 2a: problemPins.ts). */
+  readonly pins: ProblemPins;
   readonly statusBar: StatusBar;
 
   // ---------------------------------------------------------------- the editor's state
@@ -368,6 +371,7 @@ export class EditorApp {
     this.toolBar = new ToolBar(this);
     this.viewMenu = new ViewMenu(this);
     this.fileMenu = new FileMenu(this);
+    this.pins = new ProblemPins(this);
     this.statusBar = new StatusBar(this);
     this.dock.mount();
     this.rail.mount();
@@ -684,6 +688,7 @@ export class EditorApp {
     this.minimap.frame();
     this.tileView.frame();
     this.statusBar.memoryTick();
+    this.pins.frame();
     // Every frame while something moves or changes; at rest a few a second (renderGate.ts).
     this.view.renderIfNeeded(this.structOutlines.animating || this.view.levelMarks.gliding || !!this.terrain.stroke || !!this.input.drag || !!this.looking || this.keys.size > 0, [this.history.revision, this.selectionRev, this.level, this.showAll ? 1 : 0, this.outliner.flagsRev]);
   }

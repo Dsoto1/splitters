@@ -236,7 +236,7 @@
       <header id="ed-top">
         <button id="ed-home" title="Quit to the main menu (asks first if there are unsaved changes)">◀ <span class="wide">Quit</span></button>
         <span class="ed-brand"><i>Tile</i> <b>Trigger</b> <small>MapMaker</small></span>
-        <button id="ed-title" type="button" aria-controls="ed-map-settings" aria-expanded="false" title="Map settings: name, theme, players, modes, picture, card shot, time and weather"><span id="ed-title-name">Untitled Map</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8zM19.4 13.4l1.8 1.4-1.8 3.1-2.2-.8a7 7 0 0 1-1.9 1.1L15 21h-3.6l-.4-2.4a7 7 0 0 1-1.9-1.1l-2.2.8L5 15.2l1.8-1.4a7 7 0 0 1 0-2.2L5 10.2l1.8-3.1 2.2.8a7 7 0 0 1 1.9-1.1L11.4 3H15l.4 2.4a7 7 0 0 1 1.9 1.1l2.2-.8 1.8 3.1-1.8 1.4a7 7 0 0 1 0 2.2z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></button>
+        <button id="ed-title" type="button" aria-controls="ed-map-settings" aria-expanded="false" title="The Map card: about, modes and players, rules, look, saves and publishing"><span id="ed-title-name">Untitled Map</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8zM19.4 13.4l1.8 1.4-1.8 3.1-2.2-.8a7 7 0 0 1-1.9 1.1L15 21h-3.6l-.4-2.4a7 7 0 0 1-1.9-1.1l-2.2.8L5 15.2l1.8-1.4a7 7 0 0 1 0-2.2L5 10.2l1.8-3.1 2.2.8a7 7 0 0 1 1.9-1.1L11.4 3H15l.4 2.4a7 7 0 0 1 1.9 1.1l2.2-.8 1.8 3.1-1.8 1.4a7 7 0 0 1 0 2.2z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></button>
         <span id="ed-dirty" title="Unsaved changes"></span>
         <div class="group ed-file">
           <button id="ed-file-btn" type="button" title="File: New, Open, Save, Versions, Export, Import, Play with friends"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6z M14 3v4h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span>File</span> <span aria-hidden="true">▾</span></button>
@@ -263,8 +263,8 @@
         <div class="spacer"></div>
         <button id="ed-view-btn" type="button" title="View: grid, full grid, overlaps, the plan view and the map layers (MapMaker only, not saved)"><span>View</span> <span aria-hidden="true">▾</span></button>
         <select id="ed-snap" title="Snap for spawns, items, objects and props (hold Ctrl while placing for none)"><option value="fine">Snap 25 cm</option><option value="normal" selected>Snap 50 cm</option><option value="coarse">Snap 1 m</option><option value="off">Snap off</option></select>
-        <button id="ed-theme-chip" class="ed-pick ed-chip" type="button" aria-controls="ed-map-settings" title="Structure theme: change it in Map settings"><span class="wide">Structure theme</span><span class="narrow">Theme</span><b id="ed-theme-chip-name">Prototype</b></button>
-        <button id="ed-ground-chip" class="ed-pick ed-chip" type="button" aria-controls="ed-map-settings" title="Ground theme: change it in Map settings"><span class="wide">Ground theme</span><span class="narrow">Ground</span><b id="ed-ground-chip-name">Meadow</b></button>
+        <button id="ed-theme-chip" class="ed-pick ed-chip" type="button" aria-controls="ed-map-settings" title="Structure theme: change it in the Map card (Look)"><span class="wide">Structure theme</span><span class="narrow">Theme</span><b id="ed-theme-chip-name">Prototype</b></button>
+        <button id="ed-ground-chip" class="ed-pick ed-chip" type="button" aria-controls="ed-map-settings" title="Ground theme: change it in the Map card (Look)"><span class="wide">Ground theme</span><span class="narrow">Ground</span><b id="ed-ground-chip-name">Meadow</b></button>
         <button id="ed-test-here" title="Play from here: a test match with you standing below the camera, facing where it looks (Shift+F5)">▶ <span class="wide">Here</span></button>
         <div class="ed-play-split">
           <button id="ed-test" class="primary" title="Play the map now with these bots (F5)">▶ PLAY TEST</button>
@@ -277,7 +277,7 @@
         </div>
       </header>
       <nav id="ed-rail" aria-label="MapMaker">
-        <button id="ed-rail-map" type="button" aria-pressed="false" aria-controls="ed-map-settings" title="Map settings: name, theme, players, modes, picture, card shot, time and weather"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2z M9 3v16M15 5v16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg><span>Map</span></button>
+        <button id="ed-rail-map" type="button" aria-pressed="false" aria-controls="ed-map-settings" title="The Map card: about, modes and players, rules, look, saves and publishing"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2z M9 3v16M15 5v16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg><span>Map</span></button>
         <button id="ed-rail-assets" type="button" aria-pressed="true" aria-controls="ed-palette" title="The asset browser: tiles, set pieces, props, gameplay pieces and more (open: its search, /)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" fill="none" stroke="currentColor" stroke-width="1.8"/></svg><span>Assets</span></button>
         <button id="ed-pal-toggle" type="button" aria-controls="ed-palette" title="Fold the asset browser to the rail (\)" aria-label="Fold the asset browser" aria-expanded="true">‹</button>
       </nav>
@@ -437,7 +437,7 @@
           <button id="ed-dock-expand" type="button" title="The Outliner and Properties (Shift+\)">Expand</button>
         </div>
         <section id="ed-map-settings" aria-labelledby="ed-ms-title" hidden>
-          <header class="ed-ms-head"><h2 id="ed-ms-title">Map settings</h2><button id="ed-ms-close" type="button" title="Close Map settings" aria-label="Close Map settings">×</button></header>
+          <header class="ed-ms-head"><h2 id="ed-ms-title">Map card</h2><button id="ed-ms-close" type="button" title="Close the Map card" aria-label="Close the Map card">×</button></header>
           <div id="ed-ms-body"></div>
         </section>
         <div id="ed-dock-panels">

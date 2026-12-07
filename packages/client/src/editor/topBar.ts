@@ -261,6 +261,9 @@ export class TopBar {
   private openSetting(id: string): void {
     this.app.mapSettings.open();
     const select = document.getElementById(id);
+    // The Map card's section with it opens first (MapMaker 2a: its sections fold).
+    const sec = select?.closest('details');
+    if (sec && !sec.open) sec.open = true;
     select?.scrollIntoView({ block: 'center' });
     select?.focus();
   }
@@ -269,21 +272,21 @@ export class TopBar {
     const theme = coreThemes.get(this.app.doc.classicStructure.theme)?.displayName ?? this.app.doc.classicStructure.theme;
     const chip = $('ed-theme-chip-name');
     if (chip.textContent !== theme) chip.textContent = theme;
-    $('ed-theme-chip').title = `Structure theme: ${theme}. The base look of every wall, floor and roof nothing paints: change it in Map settings`;
+    $('ed-theme-chip').title = `Structure theme: ${theme}. The base look of every wall, floor and roof nothing paints: change it in the Map card (Look)`;
     // The Ground theme's chip: the base ground every unpainted cell shows (no terrain: none).
     const t = this.app.doc.terrain;
     const ground = t ? terrainGroundTheme(t) : null;
     const groundName = ground ? ground.displayName : 'No terrain';
     const gchip = $('ed-ground-chip-name');
     if (gchip.textContent !== groundName) gchip.textContent = groundName;
-    $('ed-ground-chip').title = ground ? `Ground theme: ${groundThemeLabel(ground)}. The base ground every cell you haven't painted shows: change it in Map settings` : 'Ground theme: the map has no terrain (Environment → Terrain makes one)';
+    $('ed-ground-chip').title = ground ? `Ground theme: ${groundThemeLabel(ground)}. The base ground every cell you haven't painted shows: change it in the Map card (Look)` : 'Ground theme: the map has no terrain (Environment → Terrain makes one)';
     // The palette and the paint lists follow the theme (painting Phase 3).
     this.app.palettes.syncTheme();
     // The title (it opens Map settings, where the name is edited).
     const name = this.app.doc.metadata.name;
     const title = $('ed-title-name');
     if (title.textContent !== name) title.textContent = name;
-    $('ed-title').title = `${name} · Map settings: name, theme, players, modes, picture, card shot, time and weather`;
+    $('ed-title').title = `${name} · the Map card: about, modes and players, rules, look, saves and publishing`;
     $('ed-dirty').classList.toggle('on', this.app.saving.isDirty());
     $<HTMLButtonElement>('ed-undo').disabled = !this.app.history.canUndo;
     $<HTMLButtonElement>('ed-redo').disabled = !this.app.history.canRedo;

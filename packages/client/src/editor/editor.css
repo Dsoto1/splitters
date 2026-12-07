@@ -1123,3 +1123,29 @@ dialog.ed-keys { pointer-events: auto; width: min(1040px, 94vw); max-height: 86v
 .ed-play-menu .ed-dialog-field select { width: 100%; }
 /* The bay under the pointer in the status bar ("Bay C4"). */
 #ed-bay { color: #3ee08a; font-variant-numeric: tabular-nums; min-width: 4.5em; }
+
+/* The Map card (MapMaker 2a): five sections that fold, About open at first. */
+#ed-ms-body .ed-mc-sec { border-top: 1px solid rgba(142, 162, 192, 0.18); padding: 2px 0 6px; }
+#ed-ms-body .ed-mc-sec > summary { cursor: pointer; list-style: none; display: flex; flex-direction: column; gap: 1px; padding: 8px 0 6px; }
+#ed-ms-body .ed-mc-sec > summary::-webkit-details-marker { display: none; }
+#ed-ms-body .ed-mc-sec > summary .ed-ms-group { margin: 0; }
+#ed-ms-body .ed-mc-sec > summary .ed-ms-group::before { content: '▸ '; color: var(--muted); }
+#ed-ms-body .ed-mc-sec[open] > summary .ed-ms-group::before { content: '▾ '; }
+#ed-ms-body .ed-mc-sec > summary small { color: var(--muted); font-size: 11px; padding-left: 14px; }
+/* Problems as pins (MapMaker 2a; problemPins.ts): steady numbered pins over the view, the Problems list's numbers.
+   No blinking or pulsing (Reduce flashing): a still badge, its colour the problem's severity. */
+.ed-problem-pins { position: absolute; inset: 0; pointer-events: none; z-index: 2; overflow: hidden; }
+.ed-problem-pins[hidden] { display: none; }
+.ed-problem-pin {
+  position: absolute; left: 0; top: 0; margin: -24px 0 0 -12px; min-width: 24px; height: 24px; padding: 0 5px; box-sizing: border-box;
+  border-radius: 12px 12px 12px 2px; border: 2px solid rgba(0, 0, 0, 0.55); background: var(--warning); color: #111;
+  font: 700 12px/20px system-ui, sans-serif; text-align: center; cursor: pointer; pointer-events: auto; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+}
+.ed-problem-pin[hidden] { display: none; }
+.ed-problem-pin[data-severity='error'] { background: var(--danger); color: #fff; }
+.ed-problem-pin[data-severity='suggestion'] { background: var(--info); color: #111; }
+.ed-problem-pin:hover, .ed-problem-pin:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
+#ed-issues li .ed-issue-n { display: inline-block; min-width: 18px; margin-right: 6px; padding: 0 4px; box-sizing: border-box; border-radius: 9px; background: var(--surface-3); color: var(--muted); font-size: 11px; font-weight: 700; text-align: center; }
+#ed-issues li.error .ed-issue-n.pinned { background: var(--danger); color: #fff; }
+#ed-issues li.warning .ed-issue-n.pinned { background: var(--warning); color: #111; }
+#ed-issues li.suggestion .ed-issue-n.pinned { background: var(--info); color: #111; }

@@ -418,17 +418,24 @@ export class MapChecks {
       li.textContent = 'No problems found. Ready to test.';
       list.append(li);
     }
-    for (const issue of issues) {
+    // Problems as pins (MapMaker 2a): the list's numbers are the pins' over the view.
+    this.app.pins?.update(issues);
+    issues.forEach((issue, i) => {
       const li = document.createElement('li');
       li.className = issue.severity;
-      li.textContent = issue.message;
+      const pinned = !!this.app.pins?.placeOf(issue);
+      const num = document.createElement('b');
+      num.className = `ed-issue-n${pinned ? ' pinned' : ''}`;
+      num.textContent = String(i + 1);
+      num.title = pinned ? 'Its pin on the map has this number' : 'The whole map (no pin)';
+      li.append(num, document.createTextNode(issue.message));
       li.title = issue.code;
       li.addEventListener('click', () => this.focusIssue(issue));
       // One-click fix beside click-to-locate (MapMaker phase 0; shared editor/issueFixes.ts).
       const fix = issueFix(this.app.doc, issue, coreCatalog, this.app.placeLib);
       if (fix) li.append(issueFixButton(fix.label, () => issueFix(this.app.doc, issue, coreCatalog, this.app.placeLib)?.run() ?? { error: 'it is fixed already' }, (label, cmd, note) => this.app.run(label, cmd) && this.app.toast(`${note} · Ctrl+Z to undo`), (why) => this.app.toast(`Can't: ${why}`, true)));
       list.append(li);
-    }
+    });
     const errors = issues.filter((i) => i.severity === 'error').length;
     const warnings = issues.filter((i) => i.severity === 'warning').length;
     const pill = $('ed-status');

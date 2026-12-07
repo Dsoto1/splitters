@@ -20,8 +20,8 @@ export function emptyLine(openSettings: () => void): HTMLElement {
   link.type = 'button';
   link.className = 'ed-link';
   link.id = 'ed-insp-map-settings';
-  link.textContent = 'Map settings…';
-  link.title = "The map's name, theme, players, modes, picture, card shot, time and weather";
+  link.textContent = 'Map card…';
+  link.title = "The Map card: the map's name and picture, modes and players, rules, look, saves and publishing";
   link.addEventListener('click', openSettings);
   p.append(link);
   return p;

@@ -52,7 +52,10 @@ export class ViewMenu {
     // Bot test (MapMaker 2a: the Test workspace went; its heatmaps are a view): the panel opens over the view.
     const botTest = menuItem('ed-view-bottest', 'Bot test', { checkbox: true, title: 'A bot match in the background: heatmaps of where bots went, got stuck and died, and how exposed each spawn is', onClick: () => this.app.mapTest.show(!this.app.mapTest.isShown) });
     setChecked(botTest, false);
-    menu.append(grid, full, overlaps, breakWalls, plan, walkable, botTest);
+    // Problems as pins (MapMaker 2a; problemPins.ts): numbered pins over the view, as the Problems list numbers them.
+    const pins = menuItem('ed-view-pins', 'Problems as pins', { checkbox: true, title: "Each problem with a place on the map shows as a numbered pin there (the Problems list's number); click one to go to it", onClick: () => this.app.pins.setOn(!this.app.pins.on) });
+    setChecked(pins, readViewPrefs().pins !== false);
+    menu.append(grid, full, overlaps, breakWalls, plan, walkable, botTest, pins);
     // See-through ground (MapMaker phase 0): automatic below ground and on a storey dug into a hillside; [ and ] size the circle.
     menu.append(menuHeading('See-through ground'));
     for (const [mode, label, title] of GLASS_MODES) {
@@ -62,10 +65,10 @@ export class ViewMenu {
     }
     // Time of day (MapMaker phase 0: here, not the top bar): the map's own time, as Map settings sets it (one undo step).
     menu.append(menuHeading('Time of day (the map\'s)'));
-    const sky = menuItem('ed-view-tod-sky', "Sky's own look", { checkbox: true, title: "No time of day: the sky's own look (Map settings → Time of day)", onClick: () => this.setTime(null) });
+    const sky = menuItem('ed-view-tod-sky', "Sky's own look", { checkbox: true, title: "No time of day: the sky's own look (Map card → Look)", onClick: () => this.setTime(null) });
     menu.append(sky);
     for (const [label, h] of TIME_PRESETS) {
-      const item = menuItem(`ed-view-tod-${label.toLowerCase()}`, label, { checkbox: true, key: formatTime(h), title: `The map's time of day: ${formatTime(h)} (Map settings has the slider and the day cycle)`, onClick: () => this.setTime(h) });
+      const item = menuItem(`ed-view-tod-${label.toLowerCase()}`, label, { checkbox: true, key: formatTime(h), title: `The map's time of day: ${formatTime(h)} (the Map card's Look has the slider and the day cycle)`, onClick: () => this.setTime(h) });
       item.dataset.hours = String(h);
       menu.append(item);
     }
@@ -84,6 +87,7 @@ export class ViewMenu {
   sync(): void {
     setChecked($('ed-plan'), this.app.plan.on);
     setChecked($('ed-view-bottest'), this.app.mapTest.isShown);
+    setChecked($('ed-view-pins'), this.app.pins.on);
     for (const [mode] of GLASS_MODES) setChecked($(`ed-glass-${mode}`), mode === this.app.view.glassMode);
     const hours = this.app.doc.timeOfDay;
     setChecked($('ed-view-tod-sky'), hours === undefined);
