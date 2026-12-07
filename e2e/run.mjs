@@ -1553,7 +1553,7 @@ async function editoruxFlow(browser) {
     await page.fill('#ed-cmdk-input', 'structure theme');
     const settingHit = await page.$$eval('#ed-cmdk-list li', (ls) => ls.map((l) => l.textContent));
     await page.keyboard.press('Escape');
-    check(settingHit.some((t) => /Structure theme/.test(t) && /Map settings/.test(t)), `Ctrl+K finds Map settings' fields (${settingHit.slice(0, 3).join(' | ')})`);
+    check(settingHit.some((t) => /Structure theme/.test(t) && /Map card/.test(t)), `Ctrl+K finds the Map card's fields (${settingHit.slice(0, 3).join(' | ')})`);
   }
   // Ground paint from far out (Shift+B; painting plan Phase 1): the ground under the pointer, not the invisible wall
   // round the map. Structure paint there says it doesn't paint the ground.
@@ -2152,9 +2152,9 @@ async function editorTourChecks(browser) {
   await shot('tour-2-room');
   // Editing isn't blocked: the wrong thing waits; the right one moves it on.
   await clickTool(page, '[data-tool="tile:core.corridor"]');
-  // A new map has a room and a spawn: the tour asks for another of each.
+  // A new map has a room (of parts, MapMaker 2a) and a spawn: the tour asks for another of each.
   await clickAt(-8, 0, 0);
-  check((await tour()).step === 'room' && (await page.evaluate(() => window.__editor.doc.classicStructure.tiles.length)) === 2, 'a corridor is placed but the tour still waits for a room');
+  check((await tour()).step === 'room' && (await page.evaluate(() => window.__editor.doc.classicStructure.tiles.length)) === 1, 'a corridor is placed but the tour still waits for a room');
   await page.keyboard.press('Control+KeyZ');
   // The Build tool's Room: a click builds a one-bay room (bay 3, 0: x 12-16, z 0-4).
   await clickTool(page, '[data-tool="build:room"]');
@@ -4966,7 +4966,7 @@ async function editorlevelsFlow(browser) {
   await hover([20, 0, 10]);
   let v = await view();
   check(v.grids === 1 && v.grid.y === 0 && v.grid.pointer && Math.abs(v.grid.pointer.x - 20) < 2.1 && Math.abs(v.grid.pointer.z - 10) < 2.1 && v.grid.fade.gone <= 24, `one grid, on the Ground, fading out round the pointer (${JSON.stringify(v.grid)})`);
-  check(v.tint && v.tag === 'Ground', `the level tinted and named by the pointer (tint ${v.tint}, tag ${v.tag})`);
+  check(v.tint && /^Ground · [A-Z]+\d+$/.test(v.tag ?? ''), `the level tinted and named by the pointer, with its bay (MapMaker 2a) (tint ${v.tint}, tag ${v.tag})`);
   // ---- Levels above cut away: nothing drawn over the Ground's storey; Level 1 as faint outlines.
   check(v.above > 0 && v.top <= 4.6, `Level 1 is cut away to faint outlines (${v.above} outline points; map meshes reach ${v.top} m)`);
   await look([-14, 22, -16], [6, 2, 6]);
@@ -4985,7 +4985,7 @@ async function editorlevelsFlow(browser) {
   await hover([26, 4, 14]);
   v = await view();
   check(v.marks.segments === 4 && v.marks.dashes > 4 && v.marks.drop && v.marks.drop.top - v.marks.drop.ground > 3.5, `on Level 1 the Room's bay outlined on the floor, dashed where hidden, with a drop line to the ground (${JSON.stringify(v.marks)})`);
-  check(v.tag === 'Level 1', `the pointer names Level 1 (${v.tag})`);
+  check(/^Level 1 · [A-Z]+\d+$/.test(v.tag ?? ''), `the pointer names Level 1 (${v.tag})`);
   await drag([22, 4, 10], [30, 4, 18], 'a room in the air on Level 1', () => shot('b3-drop-line', true));
   await page.evaluate(() => window.__editor.setLevel(0, true));
   await hover([40, 0, 30]);
@@ -5038,7 +5038,7 @@ async function editorlevelsFlow(browser) {
   await page.evaluate(() => window.__editor.setLevel(1, true));
   await hover([2, 4, 2]);
   v = await view();
-  check(v.grid.y === 4 && v.tag === 'Level 1' && v.marks.drop, `designer: the grid on Level 1, named by the pointer, a drop line (${JSON.stringify({ grid: v.grid, tag: v.tag, drop: v.marks.drop })})`);
+  check(v.grid.y === 4 && /^Level 1 · [A-Z]+\d+$/.test(v.tag ?? '') && v.marks.drop, `designer: the grid on Level 1, named by the pointer, a drop line (${JSON.stringify({ grid: v.grid, tag: v.tag, drop: v.marks.drop })})`);
   await page.evaluate(() => window.__editor.setLevel(0, true));
   await page.keyboard.press('KeyK');
   await page.waitForFunction(() => window.__editor.plan.on, null, { timeout: T(5000) });

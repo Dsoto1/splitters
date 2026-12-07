@@ -18,7 +18,7 @@ export interface PinPlace {
 /**
  * Problems as pins (MapMaker 2a, docs/MAPMAKER_SHELL.md; docs/EXPERIENCE_REVIEW.md 3.7 and 7.1): each problem with a
  * place on the map (its tile, thing or structure) is a numbered pin over the view, the number it has in the Problems
- * list; a click selects and frames it, as the list's row does. Map-wide problems ("no health pickups") have no place
+ * list; a click (with Select in hand: other tools reach through them) selects and frames it, as the list's row does. Map-wide problems ("no health pickups") have no place
  * and stay in the list only. Steady pins over the view, editor-only, never in play; View → Problems as pins turns
  * them off (remembered in this browser).
  */
@@ -127,6 +127,9 @@ export class ProblemPins {
       return;
     }
     if (this.layer.hidden) this.layer.hidden = false;
+    // Clickable with Select in hand; with any other tool the pointer goes through them to what it builds or paints.
+    const passive = this.app.tool.kind !== 'select';
+    if (this.layer.classList.contains('passive') !== passive) this.layer.classList.toggle('passive', passive);
     const top = (this.app.level + 1) * this.app.doc.classicStructure.levelHeight + PIN_LIFT;
     this.places.forEach((p, i) => {
       const el = this.pins[i];

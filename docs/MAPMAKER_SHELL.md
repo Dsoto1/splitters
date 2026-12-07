@@ -61,8 +61,8 @@ fields, moved into five folding sections (each remembered in this browser; About
 ## Problems as pins
 
 Each problem with a place on the map (its tile, thing or structure) is a **numbered pin** over the view, the number it
-has in the Problems list (where pinned rows show their number in its colour; a thing with several problems has one pin, "2, 3", coloured by the worst); a click selects and frames it, as the
-list's row does (`problemPins.ts`). Map-wide problems have a number but no pin. Pins show for the level being edited
+has in the Problems list (where pinned rows show their number in its colour; a thing with several problems has one pin, "2, 3", coloured by the worst); a click (with Select in hand; other tools reach through the pins to what they build or paint) selects and
+frames it, as the list's row does (`problemPins.ts`). Map-wide problems have a number but no pin. Pins show for the level being edited
 and below, not in Plan view or the Structure Designer, at most 40. They are steady badges (Reduce flashing: nothing
 blinks or pulses), editor-only, never in play. View → Problems as pins turns them off (remembered in this browser).
 

@@ -1142,6 +1142,7 @@ dialog.ed-keys { pointer-events: auto; width: min(1040px, 94vw); max-height: 86v
   font: 700 12px/20px system-ui, sans-serif; text-align: center; cursor: pointer; pointer-events: auto; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
 }
 .ed-problem-pin[hidden] { display: none; }
+#editor > .ed-problem-pins.passive .ed-problem-pin { pointer-events: none; opacity: 0.8; }
 .ed-problem-pin[data-severity='error'] { background: var(--danger); color: #fff; }
 .ed-problem-pin[data-severity='suggestion'] { background: var(--info); color: #111; }
 .ed-problem-pin:hover, .ed-problem-pin:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
