@@ -14,7 +14,11 @@ import '@babylonjs/core/Meshes/thinInstanceMesh';
 export class BatchPiece {
   readonly position = new Vector3();
   rotationQuaternion: Quaternion | null = null;
+  /** Its turn (yaw, pitch, roll as a mesh's `rotation`) while it has no `rotationQuaternion`. */
+  readonly rotation = new Vector3();
   readonly scaling = new Vector3(1, 1, 1);
+  /** Its colour (r, g, b, a), in a batch made with colours: the material's colour times it, as an instance's was. */
+  readonly color: [number, number, number, number] = [1, 1, 1, 1];
   /** None of its own: the batch's mesh carries the (shared) material. */
   readonly material = null;
   /** Its place in the batch's list (-1: gone). */
@@ -39,21 +43,28 @@ const scratch = { m: new Matrix(), s: new Vector3(), q: new Quaternion() };
 export class ThinBatch {
   readonly pieces: BatchPiece[] = [];
   private matrices = new Float32Array(16 * 16);
+  private colors: Float32Array | null = null;
   /** Distances from the eye this flush (back-to-front order), by piece. */
   private readonly dist = new Map<BatchPiece, number>();
 
   /**
    * `mesh`: the unit piece at the world's origin (its world matrix frozen there), its material shared by every piece.
-   * `sorted`: see-through pieces, written back to front from the eye each flush.
+   * `sorted`: see-through pieces, written back to front from the eye each flush. `colored`: a colour a piece
+   * (`BatchPiece.color`), as instances with an instanced `color` buffer had.
    */
   constructor(
     readonly mesh: Mesh,
     private readonly sorted = false,
+    colored = false,
   ) {
     mesh.isPickable = false;
     mesh.position.setAll(0);
     mesh.freezeWorldMatrix();
     mesh.thinInstanceSetBuffer('matrix', this.matrices, 16, false);
+    if (colored) {
+      this.colors = new Float32Array(4 * 16);
+      mesh.thinInstanceSetBuffer('color', this.colors, 4, false);
+    }
     mesh.thinInstanceCount = 0;
     mesh.setEnabled(false);
   }
@@ -90,6 +101,10 @@ export class ThinBatch {
       while (size < n * 16) size *= 2;
       this.matrices = new Float32Array(size);
       this.mesh.thinInstanceSetBuffer('matrix', this.matrices, 16, false);
+      if (this.colors) {
+        this.colors = new Float32Array(size / 4);
+        this.mesh.thinInstanceSetBuffer('color', this.colors, 4, false);
+      }
     }
     if (this.sorted && eye && n > 1) {
       const d = this.dist;
@@ -99,14 +114,17 @@ export class ThinBatch {
       for (let i = 0; i < n; i++) this.pieces[i]!.index = i;
     }
     const { m, s, q } = scratch;
+    const colors = this.colors;
     for (let i = 0; i < n; i++) {
       const p = this.pieces[i]!;
       s.copyFromFloats(p.scaling.x * p.size.x, p.scaling.y * p.size.y, p.scaling.z * p.size.z);
-      Matrix.ComposeToRef(s, p.rotationQuaternion ?? q.copyFromFloats(0, 0, 0, 1), p.position, m);
+      Matrix.ComposeToRef(s, p.rotationQuaternion ?? Quaternion.RotationYawPitchRollToRef(p.rotation.y, p.rotation.x, p.rotation.z, q), p.position, m);
       m.copyToArray(this.matrices, i * 16);
+      if (colors) colors.set(p.color, i * 4);
     }
     this.mesh.thinInstanceCount = n;
     this.mesh.thinInstanceBufferUpdated('matrix');
+    if (colors) this.mesh.thinInstanceBufferUpdated('color');
     // Its bounds round the pieces now: the batch is culled, and sorted against other see-through meshes, where they are.
     this.mesh.thinInstanceRefreshBoundingInfo(false);
   }

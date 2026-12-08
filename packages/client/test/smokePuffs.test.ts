@@ -81,7 +81,6 @@ describe('smoke puffs as thin instances (arsenalVisuals.ts)', () => {
       ] as const) {
         cam.position.copyFrom(eye);
         cam.setTarget(new Vector3(1, 1, 2));
-        cam.computeWorldMatrix(true);
         cam.getViewMatrix(true);
         const at = new Vector3(1, 0.5, 2);
         const old = oldPuffs(s, at, radius, t);

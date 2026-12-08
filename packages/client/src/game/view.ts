@@ -1425,7 +1425,8 @@ export class GameView {
   /** `scale`: a chunk's own size (an instance of the unit debris box), which its shrinking away multiplies. */
   private debrisBodies: { mesh: Placed; body: ReturnType<EffectsWorld['addBody']>; born: number; shared?: boolean; scale?: number }[] = [];
   /** The unit box every debris chunk is an instance of (one draw a pass however many lie about), white: each chunk's colour is its own. */
-  private debrisBase: Mesh | null = null;
+  /** Debris chunks: thin instances of one unit box, coloured each (debrisChunk). */
+  private debrisBatch: ThinBatch | null = null;
   readonly impacts: ImpactVisuals;
   /** Squads that come in through a vent, hatch, burrow or breach (their NPCs get an entrance). */
   private entrances: Extract<MapEntity, { kind: 'encounter' }>[] = [];
@@ -2924,9 +2925,8 @@ export class GameView {
     const up = Vector3.TransformNormal(new Vector3(0, 1, 0), m).normalize();
     const back = Vector3.TransformNormal(new Vector3(0, 0, -1), m).normalize();
     const v = right.scale(2.2 + Math.random()).add(up.scale(1.6 + Math.random())).add(back.scale(0.6));
-    const shell = CreateCylinder('casing', { height: 0.03 * size, diameter: 0.011 * size, tessellation: 6 }, this.scene);
-    shell.material = this.brass;
-    shell.isPickable = false;
+    // A thin instance of the one brass case (casingBatch): one mesh and one draw for every case lying about.
+    const shell = this.casingBatch().add(new Vector3(size, size, size));
     shell.position.copyFrom(at);
     const body = this.physics.addBody({ kind: 'box', half: { x: 0.006 * size, y: 0.015 * size, z: 0.006 * size } }, at, { x: 0, y: 0, z: 0, w: 1 }, 'debris', { vel: v, spin: { x: Math.random() * 20, y: Math.random() * 20, z: 15 }, density: 2 });
     this.debrisBodies.push({ mesh: shell, body, born: performance.now(), shared: true });
@@ -5365,25 +5365,32 @@ export class GameView {
    * One debris chunk of `size` m in `color`: an instance of the unit debris box (its colour per instance, as blood's
    * drops are), so every chunk lying about is drawn in one call a pass, not one each with a material of its own.
    */
-  private debrisChunk(color: string, size: number): Mesh {
-    let base = this.debrisBase;
-    if (!base || base.isDisposed()) {
-      base = CreateBox('debrisBase', { size: 1 }, this.scene);
+  private debrisChunk(color: string, size: number): BatchPiece {
+    let batch = this.debrisBatch;
+    if (!batch || batch.mesh.isDisposed()) {
+      const base = CreateBox('debris', { size: 1 }, this.scene);
       base.material = solid(this.scene, 'debrisMat', '#ffffff');
-      base.isPickable = false;
-      // Instances only draw while their source is enabled, so the source stays on, shrunk to nothing.
-      base.scaling.setAll(0);
-      base.alwaysSelectAsActiveMesh = true;
-      base.registerInstancedBuffer('color', 4);
-      base.instancedBuffers.color = new Color4(1, 1, 1, 1);
-      this.debrisBase = base;
+      this.debrisBatch = batch = new ThinBatch(base, false, true);
     }
-    const chunk = base.createInstance('debris');
+    const chunk = batch.add();
     const c = Color3.FromHexString(color);
-    chunk.instancedBuffers.color = new Color4(c.r, c.g, c.b, 1);
+    chunk.color[0] = c.r;
+    chunk.color[1] = c.g;
+    chunk.color[2] = c.b;
     chunk.scaling.setAll(size);
-    chunk.isPickable = false;
-    return chunk as unknown as Mesh;
+    return chunk;
+  }
+
+  /** Spent cases: thin instances of one brass case (throwCasing). */
+  private casings: ThinBatch | null = null;
+
+  private casingBatch(): ThinBatch {
+    if (!this.casings || this.casings.mesh.isDisposed()) {
+      const mesh = CreateCylinder('casing', { height: 0.03, diameter: 0.011, tessellation: 6 }, this.scene);
+      mesh.material = this.brass;
+      this.casings = new ThinBatch(mesh);
+    }
+    return this.casings;
   }
 
   /**
@@ -6317,8 +6324,10 @@ export class GameView {
       fx.update?.(f);
       return true;
     });
-    // Batched pieces (glass shards) where their bodies and arcs put them this frame.
+    // Batched pieces (glass shards, debris, spent cases) where their bodies and arcs put them this frame.
     for (const b of this.shardBatches.values()) b.flush(cam?.globalPosition);
+    this.debrisBatch?.flush();
+    this.casings?.flush();
     // Eye adaptation (eyeAdaptation.ts): the exposure eases toward how bright the view is.
     if (cam && this.physics) (this.eye ??= eyeFor(this.scene.imageProcessingConfiguration, () => this.physics, () => ({ cycle: this.dayCycle, backdrop: this.backdropVisuals }), this.atmosphere.quality)).update(now, cam);
     try {
