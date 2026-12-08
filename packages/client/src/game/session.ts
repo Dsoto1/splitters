@@ -2864,6 +2864,8 @@ export class GameSession {
         // The match's own guns (what everyone starts with, the set's, the pickups') go with the map's props, ahead of
         // the rest (buildMap warms every gun in the game after them): a bot whose gun was still waiting stood unarmed.
         this.view.loadOrder.hold(MATCH_CHARACTERS_FIRST_MS);
+        // The structures in view of a spawn before the guns (spawnView.ts).
+        this.view.askSpawnStructures(loaded.map);
         {
           const set = weaponSetInPlay(msg.rules, loaded.map);
           const ids = new Set([...(set ? setSpawnWeapons(set, msg.rules) : msg.rules.startingWeapons), ...(set ? (setWeaponsInPlay(set, msg.rules) ?? []) : [])]);

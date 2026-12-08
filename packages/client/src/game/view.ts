@@ -1109,8 +1109,7 @@ export class GameView {
     const spawns = doc.entities.filter((e) => e.kind === 'spawn').map((e) => e.position);
     // The structures in view of a spawn are asked for first of all models, and the start gate waits for those round
     // yours (spawnView.ts; `?perfoff=spawngate`).
-    const viewed = perfOn('spawngate') ? spawnStructures(doc.entities.filter((e): e is PropEntity => e.kind === 'prop' && !drawnAsEnv.has(e.id)), (p) => nearSpawn(p, spawns)) : null;
-    for (const f of viewed?.files ?? []) void this.models.load(f, 'spawn').catch(() => undefined);
+    const viewed = this.askSpawnStructures(doc);
     this.structures = [];
     for (const i of perfOn('propfade') ? propLoadOrder(doc.entities, spawns) : doc.entities.keys()) {
       const e = doc.entities[i]!;
@@ -1211,6 +1210,26 @@ export class GameView {
       if (!perfOn('startslices')) for (const r of fx) this.vfx.warm(r.pack, r.effect);
       else void sliced(fx, (r) => this.vfx.warm(r.pack, r.effect), START_SLICE_MS, () => this.scene.isDisposed);
     });
+  }
+
+  private spawnAsked: { doc: MapDocument; ids: Set<string> } | null = null;
+
+  /**
+   * The map's structures in view of a spawn (props bigger than clutter near one; not the plants the environment draws,
+   * nor props riding movers), their files asked for first of all models: the session asks at the welcome, before the
+   * match's guns, and buildMap again (the same list). `?perfoff=spawngate`: none (spawnView.ts).
+   */
+  askSpawnStructures(doc: MapDocument): { ids: Set<string> } | null {
+    if (!perfOn('spawngate')) return null;
+    if (this.spawnAsked?.doc === doc) return this.spawnAsked;
+    const spawns = doc.entities.filter((e) => e.kind === 'spawn').map((e) => e.position);
+    const carried = new Set(doc.entities.flatMap((e) => (e.kind === 'mover' ? (e.props ?? []) : [])));
+    const env = envBatchedOn();
+    const props = doc.entities.filter((e): e is PropEntity => e.kind === 'prop' && !carried.has(e.id) && !(env && EnvironmentVisuals.draws(e) && !isBreakableProp(e)));
+    const { ids, files } = spawnStructures(props, (p) => nearSpawn(p, spawns));
+    for (const f of files) void this.models.load(f, 'spawn').catch(() => undefined);
+    this.spawnAsked = { doc, ids };
+    return this.spawnAsked;
   }
 
   /** Guns warmed out of sight in play (a lean range's racks): as held in the world and as yours, a few frames, then freed. */

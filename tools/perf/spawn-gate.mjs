@@ -64,6 +64,7 @@ await ctx.addInitScript((quality) => {
     localStorage.setItem('tiletrigger.renderScale', 'auto');
   } catch {}
   Object.defineProperty(Navigator.prototype, 'maxTouchPoints', { get: () => 5 });
+  performance.setResourceTimingBufferSize?.(20000);
 }, QUALITY);
 const page = await ctx.newPage();
 const cdp = await ctx.newCDPSession(page);
@@ -164,6 +165,21 @@ console.log(`go         ${sum(goAt)}`);
 console.log(`go+${AFTER}      ${sum(after)}`);
 console.log('downloads by family (n, MB, first and last finished, s):');
 for (const [k, d] of Object.entries(downloads).sort((a, b) => a[1].first - b[1].first)) console.log(`  ${k.padEnd(14)} ${String(d.n).padStart(5)} ${d.mb.toFixed(1).padStart(7)} MB  ${d.first}-${d.last}`);
+// When each family's requests were made (the page's resource timing, s from navigation): what was asked for first.
+const asked = await page
+  .evaluate(() => performance.getEntriesByType('resource').map((r) => [r.name, Math.round(r.startTime / 100) / 10, Math.round(r.responseEnd / 100) / 10]))
+  .catch(() => []);
+const byFam = {};
+for (const [url, start, end] of asked) {
+  const f = fam(url);
+  const a = (byFam[f] ??= { n: 0, firstAsked: start, lastAsked: start, lastIn: end });
+  a.n++;
+  a.firstAsked = Math.min(a.firstAsked, start);
+  a.lastAsked = Math.max(a.lastAsked, start);
+  a.lastIn = Math.max(a.lastIn, end);
+}
+console.log('asked for (s from navigation: first asked, last asked, last in):');
+for (const [k, a] of Object.entries(byFam).sort((x, y) => x[1].firstAsked - y[1].firstAsked)) console.log(`  ${k.padEnd(14)} ${String(a.n).padStart(5)}  ${a.firstAsked}  ${a.lastAsked}  ${a.lastIn}`);
 if (env.GATE_JSON) writeFileSync(env.GATE_JSON, JSON.stringify({ map: MAP, quality: QUALITY, bots: BOTS, mbit: MBIT, cpu: CPU, radius: RADIUS, countdownAt, goAt, after, readings, downloads }, null, 1));
 await browser.close();
 stop();
