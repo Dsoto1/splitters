@@ -277,6 +277,30 @@ export class Hover {
     const ray = this.app.ray;
     if (!ray || !hit || hit.kind === 'entity') return null;
     const doc = this.app.doc;
+    // A building's door (an entity part with no box of its own to pick): the doorway whose door the ray passes through
+    // before any wall face, from where the door stands.
+    if (hit.kind === 'setpiece') {
+      let best: { t: number; at: [number, number, number] } | null = null;
+      for (const d of this.app.expansion.map.entities) {
+        if (d.kind !== 'door' || this.app.expansion.partOf.get(d.id) !== hit.id) continue;
+        const acrossX = Math.abs(Math.sin(d.yaw ?? 0)) > 0.7;
+        const along = acrossX ? ray.dir.x : ray.dir.z;
+        if (Math.abs(along) < 1e-6) continue;
+        const t = ((acrossX ? d.position[0] : d.position[2]) - (acrossX ? ray.origin.x : ray.origin.z)) / along;
+        if (t <= 0 || (best && t >= best.t)) continue;
+        const x = ray.origin.x + ray.dir.x * t;
+        const y = ray.origin.y + ray.dir.y * t;
+        const z = ray.origin.z + ray.dir.z * t;
+        const off = acrossX ? z - d.position[2] : x - d.position[0];
+        if (Math.abs(off) < 1.8 && y >= d.position[1] && y <= d.position[1] + 3) best = { t, at: d.position };
+      }
+      const wall = best && this.nearestBox(ray, (b) => b.kind !== 'barrier' && this.app.expansion.partOf.get(b.sourceId ?? '') === hit.id);
+      if (best && (!wall || wall.distance > best.t - 0.3)) {
+        const e = mapBayEdgeAt(best.at[0], best.at[2]);
+        const level = Math.floor((best.at[1] + 0.01) / doc.classicStructure.levelHeight);
+        return { kind: 'building', placement: hit.id, level, edge: { bay: e.bay, side: e.side } };
+      }
+    }
     const mine = hit.kind === 'tile' ? (b: WorldBox) => b.sourceId === hit.id : (b: WorldBox) => this.app.expansion.partOf.get(b.sourceId ?? '') === hit.id;
     const face = this.nearestBox(ray, (b) => b.kind !== 'barrier' && mine(b));
     if (!face || Math.abs(face.normal[1]) > 0.5) return null;

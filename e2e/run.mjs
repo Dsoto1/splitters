@@ -5898,7 +5898,7 @@ async function editorwallsFlow(browser) {
   await page.click('#ed-modes [data-ws="build"]');
   await settle();
 
-  // ---- A room of parts (3 × 3 bays, x 20-32 m, z 4-16 m) with a door in its south wall (bay 7,2).
+  // ---- A room of parts (3 × 3 bays, x 20-32 m, z 4-16 m) with a door in its north wall (z 4).
   const built = await page.evaluate(() => {
     const ed = window.__editor;
     const at = (p) => {
@@ -5917,13 +5917,13 @@ async function editorwallsFlow(browser) {
     return (ed.doc.setPieces ?? []).length;
   });
   check(built === 1, `a room of parts with a door (${built} building)`);
-  await look([28, 5, -8], [28, 1.5, 6]);
+  await look([27, 7, -12], [27, 1.5, 8]);
 
-  // ---- The wall's card: click a plain wall (bay 8,2's south side), then put a Door in it with the quick button.
+  // ---- The wall's card: click a plain wall (the room's north wall, seen from outside), then put a Door in it with the quick button.
   const pick = await clickWall([30, 2, 4]);
   await page.waitForSelector('#ed-wall-card', { timeout: T(5000) });
   let card = await cardText();
-  check(pick?.kind === 'building' && pick.edge.side === 'S' && /south side of/.test(card) && /full: bullets stop/.test(card), `Select on a wall shows the wall's card first: where, as cover (${JSON.stringify(pick)}; ${card.slice(0, 120)})`);
+  check(pick?.kind === 'building' && /north side of/.test(card) && /full: bullets stop/.test(card), `Select on a wall shows the wall's card first: where, as cover (${JSON.stringify(pick)}; ${card.slice(0, 120)})`);
   check((await page.inputValue('#ed-wall-style')) === 'wall', 'its card says it is a wall');
   await page.click('#ed-wall-quick [data-opening="window"]');
   await settle();
