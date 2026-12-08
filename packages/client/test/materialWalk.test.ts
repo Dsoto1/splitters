@@ -111,6 +111,8 @@ describe('a material dirty mark walks only its own meshes (big battles step 3)',
     // (The comparison is not empty: the drawn meshes' defines are reached.)
     expect(reached).toBeGreaterThan(60);
     expect(marked(fresh).whole.size).toBe(0);
+    // The disposed clone's empty entry is let go by the walk.
+    expect(Object.keys((shared as unknown as { meshMap: object }).meshMap)).not.toContain(String(clone.uniqueId));
     expect(marked(pass).whole.size).toBeGreaterThan(0);
     expect(marked(sub2).whole.size).toBeGreaterThan(0);
     expect(marked(inst.sourceMesh.material!).whole.size).toBeGreaterThanOrEqual(2);

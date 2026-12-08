@@ -126,7 +126,12 @@ export function installMaterialWalk(): void {
     walkCounts.mapped++;
     for (const id in map) {
       const mesh = map[id];
-      if (!mesh) continue;
+      // (Babylon empties a gone or re-materialled mesh's entry but keeps the key: MapMaker redraws thousands of meshes
+      // with the same kit materials, so the keys are let go here or the map would only grow.)
+      if (!mesh) {
+        delete map[id];
+        continue;
+      }
       walkCounts.meshes++;
       markMesh(this, mesh, func);
       if (mesh.instances) for (const inst of mesh.instances) markMesh(this, inst, func);
