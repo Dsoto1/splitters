@@ -63,13 +63,9 @@ async function waitForHttp(url) {
   throw new Error(`${url} did not come up`);
 }
 
-// (The middle value; with an even count the mean of the two middle ones, not the upper one: with the Save's undo and
-// redo taken in turn, the upper middle was nearly always a redo, so the gate read the slower half.)
 const median = (xs) => {
   const s = [...xs].sort((a, b) => a - b);
-  if (!s.length) return null;
-  const m = Math.floor(s.length / 2);
-  return s.length % 2 ? s[m] : Math.round((s[m - 1] + s[m]) / 2);
+  return s.length ? s[Math.floor(s.length / 2)] : null;
 };
 
 /** Resident memory of a process and every process under it (MB; Linux /proc, else null): the whole browser. */
@@ -163,14 +159,10 @@ try {
 
   // (a) One edit that redraws the whole map (a set piece's walls made breakable and back: the owner's 2.2 s edit), and
   // one move of a set piece by a metre. Each: from the command to the map drawn (renderedRevision caught up).
-  // `warm` rounds go first, untimed (the code path's first runs compile it: on CI the Save's first undo and redo were
-  // its slowest, 919 and 654 ms against 490-550 after). Before every timed round the page's garbage is collected, so a
-  // collection left by the round before (or by the edits before this one: the heap is full by the Save) doesn't land in it.
-  const edit = async (label, act, rounds = ROUNDS, arg = null, warm = 0) => {
+  const edit = async (label, act, rounds = ROUNDS, arg = null) => {
     const rows = [];
-    for (let i = 0; i < warm + rounds; i++) {
+    for (let i = 0; i < rounds; i++) {
       await sleep(3000);
-      if (i >= warm) await collectGarbage(page);
       await page.evaluate(() => Object.assign(window.__times, { refresh: 0, setMap: 0 }));
       const r = await page.evaluate(() => window.__editor.history.revision);
       const t0 = Date.now();
@@ -178,7 +170,7 @@ try {
       await page.waitForFunction((r) => window.__editor.history.revision !== r && window.__editor.renderedRevision === window.__editor.history.revision, r, { timeout: 120000 });
       const wall = Date.now() - t0;
       const t = await page.evaluate(() => window.__times);
-      if (i >= warm) rows.push({ wallMs: wall, refreshMs: Math.round(t.refresh), setMapMs: Math.round(t.setMap) });
+      rows.push({ wallMs: wall, refreshMs: Math.round(t.refresh), setMapMs: Math.round(t.setMap) });
     }
     const out = { refreshMs: median(rows.map((x) => x.refreshMs)), setMapMs: median(rows.map((x) => x.setMapMs)), wallMs: median(rows.map((x) => x.wallMs)), rows };
     console.log(`  ${label}: refresh ${out.refreshMs} ms (setMap ${out.setMapMs} ms), command to drawn ${out.wallMs} ms · each: ${rows.map((x) => `${x.refreshMs}/${x.setMapMs}`).join(', ')}`);
@@ -387,15 +379,13 @@ try {
     console.log(`  designer: Save of a structure with ${after.copies} linked copies (the command ${Math.round(saveCmdMs)} ms; ${after.storeys} storeys, rev ${after.rev}; "${after.undo}") and Back to map, the whole map drawn again: ${backMs} ms of work (reported)`);
     designBackMs = backMs;
     // The Save on the map (the gate, section 9): its step undone and done again on the map, timed as an edit: every
-    // copy re-expanded, the ground worked out again near them, redrawn. One undo and redo untimed first, then twice the
-    // rounds (undo and redo in turn), the median of all: single samples on CI ran 275-998 ms in one job, so six read
-    // whichever half the upper middle fell in (FLAKES.md, "Root-caused").
+    // copy re-expanded, the ground worked out again near them, redrawn.
     await settled();
     designSave = await edit(`designer: Save of a structure with ${after.copies} linked copies, on the map (its undo step taken back and done again: every copy re-expanded, the ground worked out again, redrawn)`, (i) => {
       const ed = window.__editor;
       if (i % 2 === 0) ed.undo();
       else ed.redo();
-    }, 2 * ROUNDS, null, 2);
+    }, ROUNDS % 2 ? ROUNDS + 1 : ROUNDS);
     designSaveMs = designSave.refreshMs;
     // A 200-bay hall: two 10 × 10-bay storeys, a 2 × 2-bay basement and a 2 × 1-bay room on Level 2; saved, closed, opened again.
     await page.evaluate(() => window.__editor.designer.open(null));
