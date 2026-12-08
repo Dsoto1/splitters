@@ -18,7 +18,7 @@ import { Material } from '@babylonjs/core/Materials/material';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { LinesMesh } from '@babylonjs/core/Meshes/linesMesh';
 import type { EditRect, FaceCache, MapDocument, MapEntity, MapWeather, PropEntity, RenderFace, Rotation, Side, TerrainData, TilePlacement, Vec3, WorldBox } from '@tiletrigger/shared';
-import { editRegion, groundRegion, inEditRegion, cutsRegion, pathsMeet, type GroundCut, boxBounds, worldBoxBounds, buildOccupancy, buriedOpenEnds, isOpenEdge, buriedPassageLines, groundCutAt, groundCutsKey, mapGroundBores, mapWeather, DESTRUCTIBLE_SPECS, MAX_TEAMS, placedMountDef, mountTint, PLAYER, buildMapDecor, buildMapGeometry, dynamicBlockIds, getProp, mapLiquids, terrainHeightAt, yawXZ, mapFactions, mapTeams, placementCells, viewDirection, terrainUnderFloors, withPathsLaid, cutsUnderPaths, relaidPaths, hungPropLift, rebeddedY, updateVisibleFaces, handFaces, propFlushLifts } from '@tiletrigger/shared';
+import { editRegion, groundRegion, inEditRegion, cutsRegion, pathsMeet, pathGeometry, type GroundCut, boxBounds, worldBoxBounds, buildOccupancy, buriedOpenEnds, isOpenEdge, buriedPassageLines, groundCutAt, groundCutsKey, mapGroundBores, mapWeather, DESTRUCTIBLE_SPECS, MAX_TEAMS, placedMountDef, mountTint, PLAYER, buildMapDecor, buildMapGeometry, dynamicBlockIds, getProp, mapLiquids, terrainHeightAt, yawXZ, mapFactions, mapTeams, placementCells, viewDirection, terrainUnderFloors, withPathsLaid, cutsUnderPaths, relaidPaths, hungPropLift, rebeddedY, updateVisibleFaces, handFaces, propFlushLifts } from '@tiletrigger/shared';
 import { PROP_CONTACTS } from '@tiletrigger/shared/propContacts';
 import { ScenarioVisuals, placeScenarioNode } from '../game/scenarioVisuals.ts';
 import { applyWorldGrade } from '../game/graphicsSettings.ts';
@@ -548,7 +548,13 @@ export class EditorView {
         !!this.shownTerrain &&
         (() => {
           const changed = groundRegion(this.drawnTerrain, this.shownTerrain, 0);
-          return changed !== null && !pathsMeet([...changed, ...cutsRegion(this.drawnBores, shownBores)], doc.paths ?? [], PATH_KEEP_MARGIN);
+          if (changed === null) return false;
+          // (Each path's curve as drawn, sample to sample: a long winding road's box would cover half the map.)
+          const lines = (doc.paths ?? []).map((p) => {
+            const g = pathGeometry(p);
+            return { points: g.samples.map((q) => [q.x, q.y, q.z]), width: p.width, closed: g.loop };
+          });
+          return !pathsMeet([...changed, ...cutsRegion(this.drawnBores, shownBores)], lines, PATH_KEEP_MARGIN);
         })();
       this.drawnCuts = cutsKey;
       this.drawnBores = shownBores;
@@ -1851,8 +1857,8 @@ function selectionSize(e: MapEntity): number {
 const PROP_REACH = 6;
 /** Markers kept hidden after an edit took their entities away, for an undo or redo that puts them back (EditorView.retire). */
 const RETIRED_MAX = 512;
-/** How far past half its width a path's meshes reach for the ground (its shoulders blend back, its curve swings out; m). */
-const PATH_KEEP_MARGIN = 8;
+/** How far past half its width a path's meshes reach for the ground (its shoulders blend back, a ground cell's corners; m). */
+const PATH_KEEP_MARGIN = 6;
 
 function sameHeights(a: TerrainData, b: TerrainData): boolean {
   if (a.heights.length !== b.heights.length) return false;

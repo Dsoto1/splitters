@@ -160,6 +160,11 @@ describe("a Save's redraw keeps what the ground change didn't reach (docs/FLAKES
     expect(pathsMeet([[40, 12, 44, 16]], [road], 8)).toBe(false);
     expect(pathsMeet([[-30, -2, -12, 2]], [road], 8)).toBe(false);
     expect(pathsMeet([[-30, -2, -10, 2]], [road], 8)).toBe(true);
+    // An L: its box covers the corner opposite its bend, its stretches don't.
+    const bend = { points: [[0, 0, 0], [100, 0, 0], [100, 0, 100]], width: 4 };
+    expect(pathsMeet([[20, 60, 30, 70]], [bend], 8)).toBe(false);
+    expect(pathsMeet([[20, 60, 30, 70]], [{ ...bend, closed: true }], 8)).toBe(true);
+    expect(pathsMeet([[105, 40, 110, 50]], [bend], 8)).toBe(true);
   });
 
   it("groundRegion of a Fit pad's change stays round the pad", () => {
