@@ -473,7 +473,8 @@ async function editorFlow(browser) {
   check(!d.entities.some((e) => e.kind === 'pickup' && e.item === 'core.weapon_pistol'), 'undo takes the Pistol pickup away');
 
   // Scenario: a locked door snapped into the doorway, a button and a spike trap, wired with a logic template.
-  await clickTool(page, '[data-tool="scenario:door_locked"]');
+  // (MapMaker 2c: door leaves left the palette, a door is the wall card's; the scenario tool still places one.)
+  await page.evaluate(() => window.__editor.setTool({ kind: 'scenario', key: 'door_locked' }));
   await clickWorld(4.4, 0.6);
   await clickTool(page, '[data-tool="scenario:button"]');
   await clickWorld(-2, 3);
@@ -1016,7 +1017,9 @@ async function editoruxFlow(browser) {
       return n ? { on: n.isEnabled(), x: n.position.x, z: n.position.z, faded: parts.length > 0 && parts.every((m) => m.visibility < 1 && !m.isPickable) } : null;
     });
   const hoverWith = async (tool, x, z) => {
-    await clickTool(page, tool);
+    // (MapMaker 2c) door leaves left the palette: the scenario tool still previews one.
+    if (tool.includes('scenario:door')) await page.evaluate((key) => window.__editor.setTool({ kind: 'scenario', key }), tool.replace(/^.*scenario:|"\]$/g, ''));
+    else await clickTool(page, tool);
     const p = await at(x, 0, z);
     await page.mouse.move(p.x, p.y);
     await settle();
@@ -2269,7 +2272,7 @@ async function editorInterfaceChecks(browser) {
   await newMap(page, 96);
   await frames(page, 3);
   // ---- Mode tabs: each shows its own palette tabs; every pane is in one of them.
-  const modes = { build: ['parts', 'tiles', 'setpieces', 'advanced'], props: ['props', 'lights'], entities: ['entities', 'npcs', 'vehicles', 'scenario'], environment: ['paint', 'plants', 'terrain', 'sky'], paths: ['paths'] };
+  const modes = { build: ['parts', 'tiles', 'setpieces'], props: ['props', 'lights'], entities: ['entities', 'npcs', 'vehicles', 'scenario'], environment: ['paint', 'plants', 'terrain', 'sky'], paths: ['paths'] };
   const seen = {};
   for (const ws of Object.keys(modes)) {
     await page.click(`#ed-modes [data-ws="${ws}"]`);
@@ -2617,7 +2620,7 @@ async function editorLayoutChecks(browser) {
   // Environment brush on Environment's only, Measure on Build's and Gameplay's, Notes on Gameplay's); the
   // ⋯ menu lists every tool and action in every tab.
   const want = {
-    build: ['ed-tb-select', 'ed-tb-place', 'ed-tb-erase', 'ed-tb-walls', 'ed-tb-paint', 'ed-tb-measure', 'ed-tb-rotate', 'ed-tb-delete', 'ed-tb-keys', 'ed-tb-help', 'ed-tb-more'],
+    build: ['ed-tb-select', 'ed-tb-place', 'ed-tb-erase', 'ed-tb-paint', 'ed-tb-measure', 'ed-tb-rotate', 'ed-tb-delete', 'ed-tb-keys', 'ed-tb-help', 'ed-tb-more'],
     props: ['ed-tb-select', 'ed-tb-place', 'ed-tb-erase', 'ed-tb-rotate', 'ed-tb-delete', 'ed-tb-keys', 'ed-tb-help', 'ed-tb-more'],
     entities: ['ed-tb-select', 'ed-tb-place', 'ed-tb-erase', 'ed-tb-bothints', 'ed-tb-measure', 'ed-tb-notes', 'ed-tb-rotate', 'ed-tb-delete', 'ed-tb-keys', 'ed-tb-help', 'ed-tb-more'],
     environment: ['ed-tb-select', 'ed-tb-erase', 'ed-tb-paint', 'ed-tb-groundpaint', 'ed-tb-terrain', 'ed-tb-envbrush', 'ed-tb-rotate', 'ed-tb-delete', 'ed-tb-keys', 'ed-tb-help', 'ed-tb-more'],
@@ -2644,7 +2647,7 @@ async function editorLayoutChecks(browser) {
   // From the Build tab, the menu reaches the Environment tools: each picks its tool (and its tab), lit on the bar.
   await page.click('#ed-modes [data-ws="build"]');
   const picked = {};
-  for (const [item, kind] of [['ed-tb-paint', 'paint'], ['ed-tb-terrain', 'terrain'], ['ed-tb-groundpaint', 'terrain'], ['ed-tb-envbrush', 'envbrush'], ['ed-tb-measure', 'measure'], ['ed-tb-notes', 'note'], ['ed-tb-paths', 'path'], ['ed-tb-walls', 'edge'], ['ed-tb-bothints', 'bothint'], ['ed-tb-erase', 'erase'], ['ed-tb-select', 'select']]) {
+  for (const [item, kind] of [['ed-tb-paint', 'paint'], ['ed-tb-terrain', 'terrain'], ['ed-tb-groundpaint', 'terrain'], ['ed-tb-envbrush', 'envbrush'], ['ed-tb-measure', 'measure'], ['ed-tb-notes', 'note'], ['ed-tb-paths', 'path'], ['ed-tb-bothints', 'bothint'], ['ed-tb-erase', 'erase'], ['ed-tb-select', 'select']]) {
     await page.click('#ed-tb-more');
     await page.click(`#${item}-item`);
     await frames(page, 1);
@@ -2930,7 +2933,7 @@ async function editorAssetsFitChecks(browser) {
       });
     const seen = [];
     const bad = [];
-    for (const [ws, pane] of [['build', 'tiles'], ['build', 'setpieces'], ['build', 'advanced'], ['props', 'props'], ['props', 'lights'], ['entities', 'entities'], ['entities', 'npcs'], ['entities', 'vehicles'], ['entities', 'scenario'], ['environment', 'paint'], ['environment', 'paint:all'], ['environment', 'plants'], ['environment', 'terrain'], ['environment', 'sky']]) {
+    for (const [ws, pane] of [['build', 'tiles'], ['build', 'setpieces'], ['props', 'props'], ['props', 'lights'], ['entities', 'entities'], ['entities', 'npcs'], ['entities', 'vehicles'], ['entities', 'scenario'], ['environment', 'paint'], ['environment', 'paint:all'], ['environment', 'plants'], ['environment', 'terrain'], ['environment', 'sky']]) {
       await page.click(`#ed-modes [data-ws="${ws}"]`);
       if (pane === 'paint:all') await page.click('#ed-mat-view [data-mv="all"]');
       else await page.click(`#ed-pal-tabs [data-pane="${pane}"]`);

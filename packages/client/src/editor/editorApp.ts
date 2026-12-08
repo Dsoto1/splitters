@@ -76,6 +76,7 @@ import {
 } from '@tiletrigger/shared';
 import { ModelThumbnails } from '../frontend/modelThumbs.ts';
 import { testMode } from '../testMode.ts';
+import type { WallPick } from './wallCardPanel.ts';
 import { BotHintTool } from './botHintTool.ts';
 import { BudgetBar } from './budgetBar.ts';
 import { $, escapeHtml, isTyping, parkEditor, unparkEditor } from './editorDom.ts';
@@ -293,6 +294,8 @@ export class EditorApp {
   pointerAt: { x: number; y: number } | null = null;
   /** Pointer ray, for picking what is under the cursor. */
   ray: { origin: Vec3; dir: Vec3 } | null = null;
+  /** (MapMaker 2c) The wall picked with Select: its card shows first while its building or tile is selected (wallCardPanel.ts). */
+  wallPick: WallPick | null = null;
   /**
    * The one selection (MapMaker UI spec Phase 2; shared editor/selectionState.ts): the viewport, outliner, inspector,
    * status bar and plan view all read it, and every write goes through `setSelection` (or, where the panels are
@@ -814,7 +817,7 @@ export class EditorApp {
     this.pieces.renderPieceInfo();
     if (PLACING.has(tool.kind)) this.lastPlace = tool;
     if (tool.kind === 'edge') this.paint.edgeStyle = tool.style;
-    const pane: Partial<Record<Tool['kind'], string>> = { paint: 'paint', edge: 'advanced', terrain: 'terrain', envbrush: 'plants', build: 'parts' };
+    const pane: Partial<Record<Tool['kind'], string>> = { paint: 'paint', terrain: 'terrain', envbrush: 'plants', build: 'parts' };
     if (tool.kind === 'build') this.lastBuild = tool;
     if (tool.kind !== 'build') this.build.drag = null;
     this.paths.setActive(tool.kind === 'path');

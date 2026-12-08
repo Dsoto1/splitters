@@ -18,6 +18,7 @@ import {
   ghostRefuses,
   levelName,
   partRuleOf,
+  mapBayEdgeAt,
   mapFactions,
   MOUNT_DEFS,
   NPC_PALETTE,
@@ -48,6 +49,7 @@ import { perfOn } from '../game/perfSwitches.ts';
 import { isSmallThing, pickRadius, type Hit } from './editorParts.ts';
 import { groundWords } from './paintTools.ts';
 import { raycastBoxes, type BoxHit } from './raycast.ts';
+import type { WallPick } from './wallCardPanel.ts';
 
 /** What's under the pointer: the pointer's ray onto the level, the ground and surfaces, picking, the hover card and status line, and the placing ghosts with why one is refused (split out of editorApp.ts, MapMaker overhaul Phase 2 item 5). */
 export class Hover {
@@ -264,6 +266,32 @@ export class Hover {
       if (hit && (!best || hit.distance < best.distance) && wanted(hit.box)) best = hit;
     }
     return best;
+  }
+
+  /**
+   * (MapMaker 2c) The wall the pointer is on, for the wall's card: a building's bay edge (a wall, opening or door part
+   * of the set piece `hit` names) or a tile's cell side (a face standing upright on the tile `hit` names). Null on a
+   * floor, a roof, or anything else.
+   */
+  wallUnderPointer(hit: Hit | null): WallPick | null {
+    const ray = this.app.ray;
+    if (!ray || !hit || hit.kind === 'entity') return null;
+    const doc = this.app.doc;
+    const mine = hit.kind === 'tile' ? (b: WorldBox) => b.sourceId === hit.id : (b: WorldBox) => this.app.expansion.partOf.get(b.sourceId ?? '') === hit.id;
+    const face = this.nearestBox(ray, (b) => b.kind !== 'barrier' && mine(b));
+    if (!face || Math.abs(face.normal[1]) > 0.5) return null;
+    const p: [number, number, number] = [ray.origin.x + ray.dir.x * face.distance, ray.origin.y + ray.dir.y * face.distance, ray.origin.z + ray.dir.z * face.distance];
+    if (hit.kind === 'tile') {
+      const target = edgeTargetAt(doc, p, face.normal);
+      return target ? { kind: 'tile', tile: hit.id, target } : null;
+    }
+    const rule = partRuleOf(doc, face.box.sourceId ?? '', this.app.placeLib)?.rule;
+    if (rule !== 'wall' && rule !== 'opening' && rule !== 'door') return null;
+    // Into the wall a little (walls stand inside the outline): the bay edge nearest that point.
+    const q: [number, number] = [p[0] - face.normal[0] * 0.1, p[2] - face.normal[2] * 0.1];
+    const e = mapBayEdgeAt(q[0], q[1]);
+    const level = Math.floor((p[1] + 0.01) / doc.classicStructure.levelHeight);
+    return { kind: 'building', placement: hit.id, level, edge: { bay: e.bay, side: e.side } };
   }
 
   /** Every drawn box the ray hits that `wanted` takes, nearest first, one hit a box (as nearestBox, without stopping at the first). */

@@ -29,6 +29,10 @@ export class LevelMarks {
   private seen: LinesMesh | null = null;
   private hidden: LinesMesh | null = null;
   private key = '';
+  /** The preview shown now (its key), or '' (MapMaker 2c: the wall card's mark clears only its own). */
+  get previewKey(): string {
+    return this.key;
+  }
   private tag: HTMLElement | null = null;
   /** The glide in progress: the camera's height from and to, and when it started (seconds). */
   private glide: { from: number; to: number; t0: number } | null = null;
