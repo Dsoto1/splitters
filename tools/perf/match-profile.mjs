@@ -106,6 +106,11 @@ async function split(page, seconds) {
       n: Object.fromEntries(counts.map((k, i) => [k, avg((x) => x.n[i])])),
       characters: window.__cs.view.avatars?.size ?? null,
       splats: built,
+      // The match's host in this page (its worker): its tick and the bots' share, ms a tick (the latest second).
+      host: (({ tickMsAvg, tickMsMax, aiMsAvg, lateTicks } = window.__cs.serverStats?.() ?? {}) => ({ tickMsAvg, tickMsMax, aiMsAvg, lateTicks }))(),
+      draws: window.__cs.view.scene.getEngine()._drawCalls?.current ?? null,
+      activeMeshes: window.__cs.view.scene.getActiveMeshes().length,
+      meshes: window.__cs.view.scene.meshes.length,
     };
   }, seconds);
 }
@@ -241,7 +246,7 @@ async function main() {
   const browser = await chromium.launch({ args, ...(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {}) });
   const [vw, vh] = (process.env.PROF_SIZE ?? '480x270').split('x').map(Number);
   const tablet = DEVICE === 'tablet';
-  const ctx = await browser.newContext({ viewport: { width: vw, height: vh }, ...(tablet ? { hasTouch: true, isMobile: false, userAgent: TABLET_UA } : {}) });
+  const ctx = await browser.newContext({ viewport: { width: vw, height: vh }, ...(tablet ? { hasTouch: true, isMobile: false, userAgent: TABLET_UA, screen: { width: 1366, height: 1024 } } : {}) });
   // An iPad: touch points (Safari's desktop user agent is told apart by them); Auto render scale, as tablets default.
   if (tablet)
     await ctx.addInitScript(() => {
@@ -269,15 +274,23 @@ async function main() {
   await cdp.send('Performance.enable');
   if (CPU_RATE > 1) {
     await cdp.send('Emulation.setCPUThrottlingRate', { rate: CPU_RATE });
-    // The match worker (the host's sim) is throttled alike.
-    page.on('worker', async (w) => {
-      try {
-        const wcdp = await ctx.newCDPSession(w);
-        await wcdp.send('Emulation.setCPUThrottlingRate', { rate: CPU_RATE });
-      } catch {}
+    // The match worker (the host's sim and bots) throttled alike: attached through the page's session.
+    out.workerThrottled = [];
+    cdp.on('Target.attachedToTarget', async ({ sessionId, targetInfo }) => {
+      const msg = (id, method, params = {}) => cdp.send('Target.sendMessageToTarget', { sessionId, message: JSON.stringify({ id, method, params }) }).catch(() => undefined);
+      await msg(1, 'Emulation.setCPUThrottlingRate', { rate: CPU_RATE });
+      await msg(2, 'Runtime.runIfWaitingForDebugger');
+      out.workerThrottled.push(targetInfo.type);
     });
+    cdp.on('Target.receivedMessageFromTarget', ({ message }) => {
+      const m = JSON.parse(message);
+      if (m.id === 1 && m.error) out.workerThrottleError = m.error.message;
+    });
+    await cdp.send('Target.setAutoAttach', { autoAttach: true, waitForDebuggerOnStart: true, flatten: false });
   }
-  await page.goto(`${CLIENT}/?offline=${MAP}&gamemode=${MODE}&bots=${BOTS}${QUERY}`);
+  // (A tablet: touch and tablet forced too, as a headless page's media queries can't say "no hover"; its screen is an
+  // iPad's whatever the viewport, so a small viewport keeps SwiftShader's pixels cheap.)
+  await page.goto(`${CLIENT}/?offline=${MAP}&gamemode=${MODE}&bots=${BOTS}${DEVICE === 'tablet' ? '&touch=1&tablet=1' : ''}${QUERY}`);
   // What the heap holds, by where it was allocated: sampled from here to the end of the warm-up, live objects only.
   if (STEPS.has('live')) {
     await cdp.send('HeapProfiler.enable');

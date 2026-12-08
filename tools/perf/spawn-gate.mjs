@@ -68,7 +68,6 @@ await ctx.addInitScript((quality) => {
 const page = await ctx.newPage();
 const cdp = await ctx.newCDPSession(page);
 await cdp.send('Network.enable');
-await cdp.send('Network.setCacheDisabled', { cacheDisabled: true });
 if (MBIT > 0) await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: RTT, downloadThroughput: (MBIT * 1e6) / 8, uploadThroughput: (MBIT * 1e6) / 8 });
 if (CPU > 1) await cdp.send('Emulation.setCPUThrottlingRate', { rate: CPU });
 

@@ -21,16 +21,14 @@ describe('spawnView: which spawns are yours', () => {
     { kind: 'prop', position: [1, 0, 1] },
   ];
 
-  it("a team's own spawns and the shared ones", () => {
-    expect(teamSpawns(entities, 'red')).toEqual([
-      [0, 0, 0],
-      [50, 0, 50],
-    ]);
+  it("a team's own spawns only, when it has some", () => {
+    expect(teamSpawns(entities, 'red')).toEqual([[0, 0, 0]]);
   });
 
-  it('every spawn with no team, or a team with none of its own', () => {
-    expect(teamSpawns(entities, null)).toHaveLength(3);
-    expect(teamSpawns(entities, 'green')).toHaveLength(3);
+  it('free-for-all, or a team with none of its own: the shared ones, else every spawn', () => {
+    expect(teamSpawns(entities, null)).toEqual([[50, 0, 50]]);
+    expect(teamSpawns(entities, 'green')).toEqual([[50, 0, 50]]);
+    expect(teamSpawns(entities.filter((e) => e.faction !== null), null)).toHaveLength(2);
     expect(teamSpawns([{ kind: 'prop' }], 'red')).toEqual([]);
   });
 

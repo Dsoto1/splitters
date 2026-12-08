@@ -29,16 +29,15 @@ export interface SpawnLike {
 }
 
 /**
- * Where a player of `team` may spawn: the team's own spawns and the shared ones; with no team (free-for-all), or a
- * team with no spawn of its own on this map, every spawn.
+ * Where a player of `team` may spawn, as the match picks (shared sim/spawns.ts): a team with spawns of its own uses only
+ * those; free-for-all, or a team with none of its own, the shared ones (no team), or every spawn if the map has none.
  */
 export function teamSpawns(entities: readonly { kind: string }[], team: string | null): Vec[] {
   const spawns = entities.filter((e): e is SpawnLike => e.kind === 'spawn' && Array.isArray((e as SpawnLike).position));
-  if (team) {
-    const own = spawns.filter((s) => s.faction === team);
-    if (own.length) return [...own, ...spawns.filter((s) => !s.faction)].map((s) => s.position);
-  }
-  return spawns.map((s) => s.position);
+  const own = team ? spawns.filter((s) => s.faction === team) : [];
+  if (own.length) return own.map((s) => s.position);
+  const shared = spawns.filter((s) => !s.faction);
+  return (shared.length ? shared : spawns).map((s) => s.position);
 }
 
 /** Whether `p` is within `radius` of one of `spawns`, along the ground. */
