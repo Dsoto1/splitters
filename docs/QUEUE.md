@@ -87,7 +87,6 @@ Everything else keeps its place below these.
 ## Ready to land
 (`branch · green sha · run`; the next train takes them all in this order)
 - `wip/mapmaker-2b · 6b5d32583 · 47931989561` (MapMaker 2b Adapting, map format v65; attempt 2: attempt 1 red only on perf (mapmaker) Save with 10 copies 735 ms, the listed flake)
-- `wip/fix-hands-cost` · 9c8558bac · 47940205571 (attempt 2; attempt 1 red only on the known perf (mapmaker) "Save with 10 copies" 684 > 600 ms) — urgent-class: your own first-person pistol's hands 9 ms → ~0.5 ms a frame (docs/perf/2026-12-07-hands-cost.md)
 
 
 (Landed today and earlier: see "Done (last week)".)
@@ -356,6 +355,7 @@ Everything else keeps its place below these.
 - L · ? · **Horde rework** (owner, 2026-11-30: "Horde ... is hardly built out at all, practically unplayable (npcs are dumb, not fun, use dummy skins, not properly set up for any map: they spawned outside the map, nobody could shoot them, they did nothing). Put that mode on backburner until we can actually flesh it out."): smart bots, real character skins, spawns set up inside each map, then bring it back (take it out of `HIDDEN_MODES` in shared sim/rules.ts; its sim, unit tests and the `horde` e2e's test-hook part stay).
 
 ## Done (last week)
+- **2026-12-08** train check/train-20261207-234908 (54496704, run 47948017873), landed by CI (autoland) for splitters lead: `wip/fix-hands-cost` (attempt 2; attempt 1 red only on the known perf (mapmaker) "Save with 10 copies" 684 > 600 ms) — urgent-class: your own first-person pistol's hands 9 ms → ~0.5 ms a frame (docs/perf/2026-12-07-hands-cost.md).
 - **2026-12-07** train check/train-20261207-230111 (a5384891, run 47940145782), landed by CI (autoland) for splitters lead.
 - **2026-12-07** train check/train-20261207-204132 (bda397f3, run 47914355758), landed by CI (autoland) for splitters lead: `wip/perf-budget-flake` (lane B helper, 2026-12-07: the perf (budget/mass/mapmaker) flakes root-caused, docs/FLAKES.md; debris instanced and capped at 160; perf checks wait for the warm-up); `wip/look-flash-lights` (attempt 2: attempt 1's only red was the known `dodgeroll` flake, docs/FLAKES.md) · Look pass 1 item 4, muzzle flashes and explosions light the world; **the owner's picture OK pending** (docs/pictures/look-flash-lights-*.jpg); `wip/look-glow-lights` (attempt 2: attempt 1's only red was perf (mapmaker) "Save with 10 copies, redrawn on the map, 606 ms (at most 600)", the same gate that was red on check/fire-smoke, not this branch's code) · Look pass 1 item 5, glowing surfaces light what's round them; merges `wip/look-flash-lights` and `wip/perf-budget-flake`: lands after both.
 - **2026-12-07** train check/train-20261207-160541 (03bfbd62, run 47862153692), landed by CI (autoland) for splitters lead: `wip/mapmaker-2a` : MapMaker 2a, one grid and the shell (bay grid always on with names, new maps of parts, the File menu, the Map card, Test off the workspace bar, problems as pins; docs/MAPMAKER_SHELL.md). No map format number. Earlier runs red on its own new baseline and flow timing, fixed; and the listed perf (budget) flake..
