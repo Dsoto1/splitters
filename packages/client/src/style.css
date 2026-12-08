@@ -1416,6 +1416,8 @@ img:not([src]) { visibility: hidden; }
 #loading-screen .bar { width: min(420px, 70vw); height: 6px; background: rgba(255, 255, 255, 0.1); border-radius: 3px; overflow: hidden; }
 #loading-screen .bar i { display: block; height: 100%; width: 0; background: var(--cyan); transition: width 0.2s ease; }
 #loading-screen small { color: #8ea2c0; letter-spacing: 0.08em; text-transform: uppercase; font-size: 11px; }
+/* The structures round your spawn still coming (game/spawnView.ts): a steady line, its space kept so nothing moves. */
+#loading-screen .ls-detail { min-height: 1.4em; color: #b9c7dc; letter-spacing: 0.02em; text-transform: none; font-size: 12px; font-variant-numeric: tabular-nums; }
 #banner { position: absolute; top: 30%; width: 100%; text-align: center; font: italic 700 40px var(--font-display); text-transform: uppercase; letter-spacing: 0.04em; text-shadow: 0 0 18px rgba(0, 209, 255, 0.45), 0 2px 4px #000; }
 
 #vitals { position: absolute; left: 18px; bottom: 18px; display: flex; gap: 10px; align-items: center; padding: 8px 14px 8px 8px; background: linear-gradient(90deg, rgba(11, 15, 26, 0.9), rgba(11, 15, 26, 0.45)); border-left: 3px solid var(--cyan); font-family: var(--font-display); font-variant-numeric: tabular-nums; }

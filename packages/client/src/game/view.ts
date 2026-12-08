@@ -196,7 +196,8 @@ import { setGlow } from './glow.ts';
 import { LOOT_GLOW_RANGE, lootGlowKey, lootGlowLevel, lootOutlineAlpha, lootOutlineRadii } from './lootGlow.ts';
 import { StatusFx, plainStatus } from './statusFx.ts';
 import { LIQUID_LOOKS, ScenarioVisuals } from './scenarioVisuals.ts';
-import { createPropNode } from './propVisuals.ts';
+import { createPropNode, propLoaded, spawnStructures } from './propVisuals.ts';
+import { nearSpawn, type SpawnGate, type Structure } from './spawnView.ts';
 import { CityVisuals } from './cityVisuals.ts';
 import { SkyEffects } from './skyEffects.ts';
 import { WeatherVisuals } from '../weatherVisuals.ts';
@@ -788,6 +789,10 @@ export class GameView {
   /** Shadows, tone mapping and post effects (Options → Graphics). */
   readonly atmosphere: Atmosphere;
   private readonly brass: StandardMaterial;
+  /** The map's structures in view of a spawn, as built (buildMap), for the start gate (spawnView.ts). */
+  structures: Structure[] = [];
+  /** The start gate's wait for the structures round your spawn (session.prepareMatch; tests and tools read it). */
+  spawnGate: SpawnGate | null = null;
   /** The map's static props, batched (buildMap; null with `?perfoff=propbatch`). */
   propBatches: PropBatches | null = null;
   /** The level's draw merge in progress (buildMap), and its outcome: draws before and after (null: not merged). */
@@ -1102,6 +1107,11 @@ export class GameView {
     // by its first copy, and the download order is the order asked, so on a slow line what the players see first comes
     // first, and what the loading gate's cap leaves still loading is far away.
     const spawns = doc.entities.filter((e) => e.kind === 'spawn').map((e) => e.position);
+    // The structures in view of a spawn are asked for first of all models, and the start gate waits for those round
+    // yours (spawnView.ts; `?perfoff=spawngate`).
+    const viewed = perfOn('spawngate') ? spawnStructures(doc.entities.filter((e): e is PropEntity => e.kind === 'prop' && !drawnAsEnv.has(e.id)), (p) => nearSpawn(p, spawns)) : null;
+    for (const f of viewed?.files ?? []) void this.models.load(f, 'spawn').catch(() => undefined);
+    this.structures = [];
     for (const i of perfOn('propfade') ? propLoadOrder(doc.entities, spawns) : doc.entities.keys()) {
       const e = doc.entities[i]!;
       if (e.kind !== 'prop' || drawnAsEnv.has(e.id)) continue;
@@ -1115,6 +1125,7 @@ export class GameView {
       const lift = flush.get(e.id);
       if (lift) node.position.addInPlaceFromFloats(lift[0], lift[1], lift[2]);
       this.props.set(i, node);
+      if (viewed?.ids.has(e.id)) this.structures.push({ position: e.position, ready: propLoaded(node) });
       const flame = getProp(e.model)?.flame;
       if (flame) this.propFlames.add(e.id, node, flame, e.scale, carried.has(e.id));
     }

@@ -25,6 +25,9 @@
 //   PROF_POOL=24  the body pool's size in all (game/bodyPool.ts; PROF_QUERY=perfoff=bodypool for the old 16)
 //   PROF_DIST=dist-prof   the build to serve (names read better from `vite build --minify false --outDir dist-prof`)
 //   PROF_URL=<url> a client already being served;   CHROMIUM=<path> another Chromium
+//   PROF_DEVICE=tablet  an iPad (Safari's desktop-mode user agent with touch points: tablet defaults apply, the device
+//      cap too)   PROF_CPU=4  CDP CPU throttling of the page (and its match worker) by this factor
+//      (docs/perf/2026-12-08-ipad-load-speed.md: the iPad-class profile)
 //
 // Software rendering (SwiftShader) here: render times are the CPU drawing pixels, so lean on the script's own parts,
 // allocation, heap and GC time.
@@ -48,7 +51,10 @@ const POOL = Number(process.env.PROF_POOL ?? 0);
 const GIVE = process.env.PROF_GIVE ?? '';
 /** PROF_RAW=<file prefix>: the raw profiles too (open a .heapprofile or .cpuprofile in DevTools). */
 const RAW = process.env.PROF_RAW;
-const out = { map: MAP, bots: BOTS, graphics: GRAPHICS, query: QUERY };
+const DEVICE = process.env.PROF_DEVICE ?? 'desktop';
+const CPU_RATE = Number(process.env.PROF_CPU ?? 1);
+const TABLET_UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15';
+const out = { map: MAP, bots: BOTS, graphics: GRAPHICS, query: QUERY, device: DEVICE, cpu: CPU_RATE };
 
 const server = process.env.PROF_URL ? { pid: 0 } : spawn('pnpm', ['--filter', '@tiletrigger/client', 'exec', 'vite', 'preview', '--outDir', DIST, '--port', PORT, '--strictPort'], { stdio: 'ignore', detached: true });
 const stop = () => {
@@ -234,7 +240,16 @@ async function main() {
   const args = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--enable-precise-memory-info'];
   const browser = await chromium.launch({ args, ...(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {}) });
   const [vw, vh] = (process.env.PROF_SIZE ?? '480x270').split('x').map(Number);
-  const ctx = await browser.newContext({ viewport: { width: vw, height: vh } });
+  const tablet = DEVICE === 'tablet';
+  const ctx = await browser.newContext({ viewport: { width: vw, height: vh }, ...(tablet ? { hasTouch: true, isMobile: false, userAgent: TABLET_UA } : {}) });
+  // An iPad: touch points (Safari's desktop user agent is told apart by them); Auto render scale, as tablets default.
+  if (tablet)
+    await ctx.addInitScript(() => {
+      Object.defineProperty(Navigator.prototype, 'maxTouchPoints', { get: () => 5 });
+      try {
+        localStorage.setItem('tiletrigger.renderScale', 'auto');
+      } catch {}
+    });
   await ctx.addInitScript((g) => {
     try {
       localStorage.setItem('tiletrigger.graphics', g);
@@ -252,6 +267,16 @@ async function main() {
   });
   const cdp = await ctx.newCDPSession(page);
   await cdp.send('Performance.enable');
+  if (CPU_RATE > 1) {
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: CPU_RATE });
+    // The match worker (the host's sim) is throttled alike.
+    page.on('worker', async (w) => {
+      try {
+        const wcdp = await ctx.newCDPSession(w);
+        await wcdp.send('Emulation.setCPUThrottlingRate', { rate: CPU_RATE });
+      } catch {}
+    });
+  }
   await page.goto(`${CLIENT}/?offline=${MAP}&gamemode=${MODE}&bots=${BOTS}${QUERY}`);
   // What the heap holds, by where it was allocated: sampled from here to the end of the warm-up, live objects only.
   if (STEPS.has('live')) {

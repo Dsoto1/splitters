@@ -223,6 +223,7 @@ import { LocalTransport } from './localTransport.ts';
 import { BotDebugView, botDebugWanted } from './botDebugView.ts';
 import { SYS, netProbe, perfProbe } from './perfProbe.ts';
 import { perfOn } from './perfSwitches.ts';
+import { SPAWN_GATE_CAP_MS, SpawnGate, spawnGateLine, teamSpawns } from './spawnView.ts';
 import { PerfOverlay, loadPerfOverlay, savePerfOverlay } from './perfOverlay.ts';
 import { loadHitboxOverlay } from './hitboxPrefs.ts';
 import { PerfRecorder, captureTrace, downloadJson, fileStamp, type RecorderContext } from './perfRecorder.ts';
@@ -3660,9 +3661,14 @@ export class GameSession {
     const map = this.map;
     const rules = this.rules;
     if (!map || !rules) return;
+    const t0 = performance.now();
     // The roster comes straight after the welcome.
     for (let i = 0; i < 40 && this.looks.size === 0; i++) await new Promise((r) => setTimeout(r, 50));
     const jobs: Promise<unknown>[] = [];
+    // The structures round your team's spawns (spawnView.ts): the start waits for them too, with a line under the bar.
+    const gate = (this.view.spawnGate = SpawnGate.of(this.view.structures, teamSpawns(map.entities, this.hud.team(this.slot)?.id ?? null), (done, total) => started || this.hud.setLoadingDetail(spawnGateLine(done, total))));
+    this.hud.setLoadingDetail(spawnGateLine(0, gate.total));
+    jobs.push(gate.all);
     // What you'll see first downloads first: your own body, then everyone's in the match (the roster's looks, and
     // the bots' as they join), and only then the map's props, the guns and the other models, a couple at a time
     // beside them (content/loadOrder.ts). On a first visit they all shared the line at once, and the bots stayed
@@ -3795,7 +3801,11 @@ export class GameSession {
     const all = Promise.all([...jobs.map((j) => j.then(tick, tick)), this.view.scene.whenReadyAsync().then(tick, tick), this.view.city.ready.then(tick, tick)]);
     // Never stall the start on one slow file.
     await Promise.race([all, new Promise((r) => setTimeout(r, 25000))]);
+    // The structures in view of your spawn have a longer cap of their own (SPAWN_GATE_CAP_MS from the welcome, inside
+    // the server's START_WAIT_SECONDS): a first visit's slow line draws the spawn whole, a failed file never holds it.
+    if (!this.closed) await gate.wait(SPAWN_GATE_CAP_MS, t0);
     started = true;
+    this.hud.setLoadingDetail('');
     // Character files still on their way keep the other models behind them; new ones from here don't (loadOrder.ts).
     this.view.loadOrder.settle();
     if (this.closed) return;
