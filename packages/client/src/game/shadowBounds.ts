@@ -38,7 +38,10 @@ export function keepStillCasterBounds(generator: unknown, scene: Scene): void {
   const g = generator as CasterBoxOwner;
   const stillMin = new Vector3();
   const stillMax = new Vector3();
-  const moving: AbstractMesh[] = [];
+  // Kept at its longest (V8 lets go of an array's store when its length is set to 0, and every frame a caster came or
+  // went grew a new one: big battles step 4); `movingN` say how many are this frame's.
+  const moving: (AbstractMesh | undefined)[] = [];
+  let movingN = 0;
   let seen: AbstractMesh[] | null = null;
   let seenLength = -1;
   let seenFrame = -1;
@@ -52,23 +55,27 @@ export function keepStillCasterBounds(generator: unknown, scene: Scene): void {
         seen = list;
         seenLength = list.length;
         seenFrame = frame;
-        moving.length = 0;
+        const was = movingN;
+        movingN = 0;
         stillMin.copyFromFloats(Number.MAX_VALUE, Number.MAX_VALUE, Number.MAX_VALUE);
         stillMax.copyFromFloats(-Number.MAX_VALUE, -Number.MAX_VALUE, -Number.MAX_VALUE);
         for (const m of list) {
           if (!m) continue;
           if (!stillCaster(m)) {
-            moving.push(m);
+            moving[movingN++] = m;
             continue;
           }
           const box = m.getBoundingInfo().boundingBox;
           stillMin.minimizeInPlace(box.minimumWorld);
           stillMax.maximizeInPlace(box.maximumWorld);
         }
+        // (The slots past this frame's let go of last frame's meshes.)
+        for (let i = movingN; i < was; i++) moving[i] = undefined;
       }
       g._scbiMin.copyFrom(stillMin);
       g._scbiMax.copyFrom(stillMax);
-      for (const m of moving) {
+      for (let i = 0; i < movingN; i++) {
+        const m = moving[i]!;
         if (m.isDisposed()) continue;
         const box = m.getBoundingInfo().boundingBox;
         g._scbiMin.minimizeInPlace(box.minimumWorld);
