@@ -39,7 +39,10 @@ export function withoutPointCaches<T>(fn: () => T): T {
       const proto = cls.prototype as unknown as { refreshBoundingInfo(a?: boolean | object, b?: boolean): AbstractMesh };
       const refresh = proto.refreshBoundingInfo;
       proto.refreshBoundingInfo = function (this: AbstractMesh, a: boolean | object = false, b = false): AbstractMesh {
-        if (quiet && typeof a !== 'object') return refresh.call(this, { applySkeleton: a, applyMorph: b, updatePositionsArray: false });
+        if (quiet && typeof a !== 'object') {
+          if (a === true && reuseSkinnedBounds(this, b)) return this;
+          return refresh.call(this, { applySkeleton: a, applyMorph: b, updatePositionsArray: false });
+        }
         return refresh.call(this, a, b);
       };
     }
@@ -50,4 +53,64 @@ export function withoutPointCaches<T>(fn: () => T): T {
   } finally {
     quiet--;
   }
+}
+
+interface SkinnedBounds {
+  /** The positions skinned (and morphed) as Babylon's refresh computed them. */
+  data: Float32Array;
+  /** The bone matrices and morph influences they were skinned with. */
+  bones: Float32Array;
+  influences: Float32Array | null;
+}
+type Skinned = AbstractMesh & {
+  geometry?: object | null;
+  skeleton: { getTransformMatrices(mesh: AbstractMesh): Float32Array } | null;
+  morphTargetManager: { influences?: Float32Array } | null;
+  _getData(options: object, data: null, kind: string): Float32Array | null;
+  _refreshBoundingInfo(data: Float32Array, bias: unknown): void;
+};
+/** By geometry, then skeleton (a clone shares both with the mesh it was cloned from). */
+const skinnedBounds = new WeakMap<object, WeakMap<object, SkinnedBounds>>();
+/** Bounds refreshes answered from what an earlier clone of the same mesh computed (tests and the perf tools read it). */
+export const skinnedBoundsStats = { reused: 0, computed: 0 };
+
+const sameNumbers = (x: Float32Array | null | undefined, y: Float32Array | null): boolean => {
+  if (!x || !y) return !x && !y;
+  if (x.length !== y.length) return false;
+  for (let i = 0; i < x.length; i++) if (x[i] !== y[i]) return false;
+  return true;
+};
+
+/**
+ * A clone of a skinned mesh refreshes its bounds through its skeleton: Babylon copies every vertex, skins it on the CPU
+ * and walks it (a new array of the body part's positions, and its bone weights read out again, for every part of
+ * every body built: 4-6 MB of garbage a second in a 51-player St. Jasper's fight, big battles step 4). A clone shares
+ * its source's geometry and, while it is built, its skeleton in the same pose, so the skinned positions are the same
+ * each time: kept from the first and handed to Babylon's own bounds code (the mesh's and its submeshes' bounds come out
+ * exactly as before). Only while instancing (`withoutPointCaches`), and only when the bones and morph influences are
+ * the same numbers as when they were kept. True: done.
+ */
+function reuseSkinnedBounds(mesh: AbstractMesh, morph: boolean): boolean {
+  const m = mesh as Skinned;
+  const geometry = m.geometry;
+  const skeleton = m.skeleton;
+  if (!geometry || !skeleton || typeof m._getData !== 'function' || typeof m._refreshBoundingInfo !== 'function') return false;
+  if (m.hasBoundingInfo && m.getBoundingInfo().isLocked) return true;
+  const bones = skeleton.getTransformMatrices(mesh);
+  const influences = morph ? (m.morphTargetManager?.influences ?? null) : null;
+  let bySkeleton = skinnedBounds.get(geometry);
+  const kept = bySkeleton?.get(skeleton);
+  const bias = (geometry as { boundingBias?: unknown }).boundingBias ?? null;
+  if (kept && sameNumbers(kept.bones, bones) && sameNumbers(kept.influences, influences)) {
+    skinnedBoundsStats.reused++;
+    m._refreshBoundingInfo(kept.data, bias);
+    return true;
+  }
+  const data = m._getData({ applySkeleton: true, applyMorph: morph, updatePositionsArray: false }, null, 'position');
+  if (!data) return false;
+  skinnedBoundsStats.computed++;
+  if (!bySkeleton) skinnedBounds.set(geometry, (bySkeleton = new WeakMap()));
+  bySkeleton.set(skeleton, { data: data instanceof Float32Array ? data : new Float32Array(data), bones: new Float32Array(bones), influences: influences ? new Float32Array(influences) : null });
+  m._refreshBoundingInfo(data, bias);
+  return true;
 }
