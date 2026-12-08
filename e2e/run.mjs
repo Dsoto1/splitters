@@ -12116,7 +12116,7 @@ async function glassChecks(browser) {
     clearInterval(window.__panelWatch);
     window.__panelWatch = setInterval(() => {
       if (window.__match.scenario.destructibleAlive('panel_0') === false) window.__panelBroke = true;
-      window.__shardsSeen = Math.max(window.__shardsSeen, window.__cs.view.scene.meshes.filter((x) => x.name === 'glassShard').length);
+      window.__shardsSeen = Math.max(window.__shardsSeen, window.__cs.view.glassShardsLive());
     }, 10);
   });
   fired = 0;

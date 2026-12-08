@@ -2,7 +2,10 @@ import type { AnimationGroup } from '@babylonjs/core/Animations/animationGroup';
 import type { Scene } from '@babylonjs/core/scene';
 import type { LastingFx } from './lastingFx.ts';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
-import { Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
+import { Matrix, Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
+import type { Camera } from '@babylonjs/core/Cameras/camera';
+import type { Observer } from '@babylonjs/core/Misc/observable';
+import '@babylonjs/core/Meshes/thinInstanceMesh';
 import { Mesh as MeshClass, type Mesh } from '@babylonjs/core/Meshes/mesh';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { CreateCylinder } from '@babylonjs/core/Meshes/Builders/cylinderBuilder';
@@ -423,6 +426,12 @@ interface ZoneMesh {
   at?: number;
   /** Its patch on the ground (oil, goo, a burn's scorch): a wrapped splat's id (splatDecals.ts), 0 for none. */
   splat?: number;
+  /** A smoke cloud's puffs: one mesh, a thin instance a puff (layPuffs writes them as Babylon's billboards were). */
+  puffs?: Mesh;
+  /** Its puffs' matrices (16 floats a puff). */
+  puffData?: Float32Array;
+  /** The smoke's churn clock this frame (s): the puffs' breathing and turn. */
+  t?: number;
 }
 
 /** A hint of where a patch caught counts this long (ms). */
@@ -441,7 +450,7 @@ export const ZONE_SPLAT_SIZE = 3.4;
  * fixed scatter, the same for every cloud), a big one in the middle and more round it, so it reads as one billowing
  * mass with a ragged edge. Scaled each frame to the radius the match sends.
  */
-const SMOKE_PUFFS: readonly (readonly [number, number, number, number])[] = (() => {
+export const SMOKE_PUFFS: readonly (readonly [number, number, number, number])[] = (() => {
   const out: [number, number, number, number][] = [[0, 0, 0, 1.7]];
   let seed = 7;
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -452,6 +461,44 @@ const SMOKE_PUFFS: readonly (readonly [number, number, number, number])[] = (() 
   }
   return out;
 })();
+
+const puffScratch = { local: new Matrix(), parent: new Matrix(), q: new Quaternion(), s: new Vector3(), p: new Vector3(), t: new Vector3() };
+
+/**
+ * The camera's turn undone (the inverse of its view's rotation), as Babylon's billboards use it: one a frame for
+ * every puff (`smokePuffMatrix`). A right-handed scene's view is mirrored back first, as Babylon does.
+ */
+export function billboardTurn(camera: Camera, out: Matrix = new Matrix()): Matrix {
+  const view = puffScratch.parent.copyFrom(camera.getViewMatrix());
+  if (camera.getScene().useRightHandedSystem) view.multiplyToRef(Matrix.Scaling(1, 1, -1), view);
+  view.setTranslationFromFloats(0, 0, 0);
+  return view.invertToRef(out);
+}
+
+/**
+ * Puff `i` of a smoke cloud (SMOKE_PUFFS) as a world matrix: what Babylon worked out for each puff when it was a
+ * camera-facing plane (BILLBOARDMODE_ALL) parented to the cloud's root at `at` scaled `scale` (radius, squashed): its
+ * own size, breath and spin, then the root's scale and place (a billboard keeps its parent's scale and place, not its
+ * turn), then turned to face the camera (`turn`: billboardTurn). `t` is the cloud's churn clock (s).
+ */
+export function smokePuffMatrix(i: number, t: number, at: Vec3, scale: Vec3, turn: Matrix, out: Matrix): Matrix {
+  const [x, y, z, size] = SMOKE_PUFFS[i]!;
+  const { local, parent, q, s, p, t: keep } = puffScratch;
+  const breath = 1 + Math.sin(t * 0.6 + i * 1.3) * 0.05;
+  Quaternion.RotationYawPitchRollToRef(0, 0, (i % 2 ? 1 : -1) * t * 0.08 + i, q);
+  Matrix.ComposeToRef(s.copyFromFloats(size * breath, size * breath, size * breath), q, p.copyFromFloats(x, y + SMOKE.rise, z), local);
+  Matrix.ScalingToRef(scale.x, scale.y, scale.z, parent);
+  parent.setTranslationFromFloats(at.x, at.y, at.z);
+  local.multiplyToRef(parent, out);
+  out.getTranslationToRef(keep);
+  out.setTranslationFromFloats(0, 0, 0);
+  out.multiplyToRef(turn, out);
+  out.setTranslation(keep);
+  return out;
+}
+
+/** How many puffs a smoke cloud is. */
+export const SMOKE_PUFF_COUNT = SMOKE_PUFFS.length;
 
 /** A soft round puff of smoke (alpha falling off to its edge, a little lumpy): a 64 px picture made once a scene. */
 function smokeTexture(scene: Scene): DynamicTexture {
@@ -627,6 +674,7 @@ export class ZoneVisuals {
   /** A hazard gone: its meshes, and its patch fading out. */
   private drop(m: ZoneMesh): void {
     m.root.dispose();
+    m.puffs?.dispose();
     // A burning patch's fire goes out (its patch left a scorch, a pinned splat no more).
     if (m.kind === 'fire' && this.fires && m.key) {
       this.fires.end(m.key, true);
@@ -656,17 +704,18 @@ export class ZoneVisuals {
         break;
       }
       case 'smoke': {
-        const material = smokeMaterial(scene);
-        for (const [i, [x, y, z, size]] of SMOKE_PUFFS.entries()) {
-          const puff = CreatePlane(`smoke${i}`, { size }, scene);
-          puff.billboardMode = TransformNode.BILLBOARDMODE_ALL;
-          // Its middle SMOKE.rise of the radius above the ground it lies on (the root's scale carries the radius).
-          puff.position.set(x, y + SMOKE.rise, z);
-          puff.material = material;
-          puff.parent = root;
-          puff.isPickable = false;
-        }
-        break;
+        // One mesh, a thin instance a puff: a cloud is one entry in the active-mesh walk and one draw, not 22 of each
+        // (docs/perf/2026-12-08-fewer-meshes.md). Each puff's middle is SMOKE.rise of the radius above the ground it
+        // lies on, turned to the camera as a billboard was (layPuffs, smokePuffMatrix). At the world's origin: the
+        // instances carry the whole matrix.
+        const puffs = CreatePlane('zone_smoke', { size: 1 }, scene);
+        puffs.material = smokeMaterial(scene);
+        puffs.isPickable = false;
+        puffs.freezeWorldMatrix();
+        const puffData = new Float32Array(16 * SMOKE_PUFFS.length);
+        puffs.thinInstanceSetBuffer('matrix', puffData, 16, false);
+        this.watchPuffs();
+        return { root, kind, radius, phase: Math.random() * 10, puffs, puffData };
       }
       case 'singularity': {
         const core = CreateSphere('singularity', { diameter: 1.2, segments: 14 }, scene);
@@ -685,6 +734,32 @@ export class ZoneVisuals {
     return { root, kind, radius, phase: Math.random() * 10 };
   }
 
+  private puffWatch: Observer<Scene> | null = null;
+  private readonly puffTurn = new Matrix();
+  private readonly puffMatrix = new Matrix();
+
+  /** Smoke clouds' puffs are written as each frame's meshes are picked, for the camera drawing it (once a scene). */
+  private watchPuffs(): void {
+    this.puffWatch ??= this.scene.onBeforeActiveMeshesEvaluationObservable.add(() => this.layPuffs());
+  }
+
+  /** Every smoke cloud's puffs facing the camera now, as Babylon placed each billboard puff (smokePuffMatrix). */
+  layPuffs(): void {
+    const camera = this.scene.activeCamera;
+    if (!camera) return;
+    let turned = false;
+    for (const m of this.zones.values()) {
+      const mesh = m.puffs;
+      if (!mesh || m.t === undefined) continue;
+      if (!turned) billboardTurn(camera, this.puffTurn);
+      turned = true;
+      const buf = m.puffData!;
+      for (let i = 0; i < SMOKE_PUFFS.length; i++) smokePuffMatrix(i, m.t, m.root.position, m.root.scaling, this.puffTurn, this.puffMatrix).copyToArray(buf, i * 16);
+      mesh.thinInstanceBufferUpdated('matrix');
+      mesh.thinInstanceRefreshBoundingInfo(false);
+    }
+  }
+
   /** The smoke clouds drawn now (their middles and radii), for what smoke hides on this screen (enemy markers). */
   smokeClouds(): SmokeCloud[] {
     const out: SmokeCloud[] = [];
@@ -701,14 +776,11 @@ export class ZoneVisuals {
     if (m.kind === 'smoke') {
       // As big as the match says, squashed up and down; a slow churn (the puffs breathe a little, out of step), and
       // over its last seconds it thins out. Nothing flickers.
+      // (Its puffs face the camera: a billboard keeps its parent's scale and place but not its turn, so the cloud's
+      // turn never showed; the puffs' own spin does.) The puffs are written as the frame is drawn (layPuffs).
       m.root.scaling.set(m.radius, m.radius * SMOKE.squash, m.radius);
-      m.root.rotation.y = t * 0.05;
-      const thin = Math.max(0, Math.min(1, (m.left ?? 3) / 2.5));
-      m.root.getChildMeshes().forEach((c, i) => {
-        c.scaling.setAll(1 + Math.sin(t * 0.6 + i * 1.3) * 0.05);
-        c.rotation.z = (i % 2 ? 1 : -1) * t * 0.08 + i;
-        c.visibility = thin;
-      });
+      m.t = t;
+      if (m.puffs) m.puffs.visibility = Math.max(0, Math.min(1, (m.left ?? 3) / 2.5));
       return;
     }
     m.root.scaling.setAll(m.kind === 'singularity' ? 1 : 0.5 + 0.5 * fade);
