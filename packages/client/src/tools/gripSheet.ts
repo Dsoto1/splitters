@@ -224,6 +224,8 @@ export async function openGripSheet(engine: AbstractEngine): Promise<void> {
       const { min, max } = ch.root.getHierarchyBoundingVectors(true);
       ch.root.scaling.scaleInPlace((PLAYER.height * ch.root.scaling.y) / Math.max(0.5, max.y - min.y));
       const anim = new CharacterAnimator(scene, ch);
+      // Shown close, as Character Select shows its hero (the pistol hold's skin guard on).
+      anim.closeUp = true;
       const node = await models.instantiate(def.view.model, 'grip_weapon');
       anim.hold(node, def.view.hold);
       held = node;

@@ -657,7 +657,7 @@ style and points on the model, in model space (+Z barrel, +Y up):
 
 | Style | Weapon placement | Hands |
 |---|---|---|
-| `pistol` | Points along the aim, its `grip` in the right hand where the clip puts it (at the palm, by the middle of the hand's width) | Left palm IK'd to `support` |
+| `pistol` | Points along the aim, its `grip` where the clip puts the right palm | Two-handed (a `support` point): both hands held as in first person ("A pistol in third person"); one-handed: left palm IK'd to `support` |
 | `long` | Points along the aim, its `shoulder` point (the butt) in the right shoulder pocket; the shoulders turn into the stock | Right palm IK'd to `grip`, left to `support` |
 | `melee` | In a guard ("Melee holds"): a blade or axe up at the right side in one hand, a spear (a hold with `support`) low in both; first person, "Long melee in first person" | Right palm IK'd to `grip`; a spear's left palm to `support` |
 
@@ -853,7 +853,7 @@ Your own view shows your look's arms holding the viewmodel:
     the grip with the others. Measured on the grip page (`__grips.drawn().wrapR`, the share of the shooting hand's
     skin past the grip's middle): Patton full body 0.39 to 0.54; the nine worst pistol support grips of
     content/grip-fit.json (Axolotl, Magma Juggernaut, Wacky Shark, Octobuddy, Penguin King, Gargoyle, Baseball Bot,
-    Wind-up Bot, Gym Frog) 0-0.59 to 0.32-0.66. Third person and Character Select unchanged. `__grips.fingers()`
+    Wind-up Bot, Gym Frog) 0-0.59 to 0.32-0.66. Third person and Character Select since 2026-12-09 ("A pistol in third person"). `__grips.fingers()`
     lists each finger joint in the gun's axes; `__grips.outside(alpha, { radius })` looks at the hands close up.
   - **Skin between the fingers (owner, 2026-12-06: "the off hand's fingers cut through the grip as jagged
     skin-coloured shards"; fix batch 2026-12-06b):** a Meshy hand's fingertips are often one surface (the simplifier
@@ -905,10 +905,54 @@ Your own view shows your look's arms holding the viewmodel:
     then `REHASH=1` brings the lock and the fit to the files), then `pnpm content:rebuild` for the provenance. Test
     `tools/content/test/arm-seams.test.mjs`.
   - Tune it live on the grip page: `__grips.pistol({ knuckles: [right, up, ahead], wrap, supportShift, ... })` (model
-    m, the gun's axes; returns the whole tune), then `__grips.pose(...)`. Third person keeps the clips' hold.
+    m, the gun's axes; returns the whole tune), then `__grips.pose(...)`. Third person and Character Select take the same tune ("A pistol in third person").
   - Only a two-handed pistol grip (a `support` point) is held this way. A one-handed `pistol`-style hold, the Spear's
     shaft or the Medkit's and Medi-Beam's handle, keeps the close it had before (turned and closed as a raked grip,
     their fingers stood straight off the shaft and the handle; the grip audit's Spear and Spin Gun pass, 2026-11-06).
+
+**A pistol in third person** (owner, 2026-12-08, two Character Select pictures: Patton with the Heavy Revolver and the
+pirate with her pistol, side on: "both hands clasped under the gun, the grip not in the right palm, the gun floating
+above and ahead of the hands"; fix batch 2026-12-09). Every two-handed pistol and revolver (a `pistol` hold with a
+`support` point: the Pistol, Heavy Revolver, Gilded Pistol, Hand Cannon, Pulse Pistol, Flare Gun, Freeze Ray,
+Flintlock Pistol, Laser Blaster, Covert Pistol, Duty Pistol, Heart Seeker, Hornet, Builder), on Character Select
+and in third person in play (`holdPistol3p` in characterAnimator.ts):
+- **The cause.** Third person kept the clips' hold: a measured hand was turned with its fingers straight ahead along
+  the barrel (`gripHand` 'grip', made for long guns) and the gun set on that palm by the middle of the hand's width,
+  the fingers closed a share of their curl toward the grip point, the support hand under it palm up. So the grip
+  stood on a flat palm ahead of the fingers and both hands sat clasped under the gun, worst on a long, steeply raked
+  grip set deep in the model (the Heavy Revolver's 26 degrees, the Flintlock's 30 and 23 cm back), and the fitted
+  offsets (`gripPistol`, `supportPistol`, content/grip-fit.json) had been fitted to that hold: its target was the
+  median of everyone's flat hand (the shooting hand's skin 2.4 cm ahead of the grip point, the support hand 2.8 cm
+  under it and 2.3 cm to its right). The first-person fix of 2026-12-05 never ran here.
+- **The hold.** The gun is placed where the clip's shooting palm is (as before, and `holdPistol` still moves it for a
+  broad build), then the hands are put on it as first person puts them (the same `PISTOL` numbers): each hand turned
+  onto the gun, its knuckle line down the raked grip, the shooting hand set by its knuckles at the front strap with
+  its palm on the grip's right side and brought there by the arm IK; the fingers close round to the grip's far side
+  and no further ahead than the front strap, the index lies along the frame over the trigger guard, the thumb along
+  the frame; the support hand on the grip's left, its collarbone rolled toward the gun first where the arm is short
+  (a broad build's fell up to 20 cm short), its fingers round the front of the shooting hand's. The look's fitted
+  `gripPistol`/`supportPistol` are not read by this hold (first person never read them); a one-handed `pistol` hold
+  (the Medkit's, the Medi-Beam's) keeps the clips' hold and its offsets. The pistol fit's target in
+  tools/content/grip-fit.mjs is still the old hold's: a re-run of the fit for pistols measures against it, and its
+  pistol offsets go unused by these guns.
+- **Skin guard and cost.** The guard between the fingers (`skinGuard.ts`) runs on a body shown close, alone
+  (`closeUp`: Character Select's hero, the grip page), not on a match's crowd. Held fully, a hand's finger pose on the
+  gun doesn't change, so the fingers are closed afresh every 8th evaluation (`FINGERS_FULL_EVERY`) and kept between
+  (`closeKept`; the animation LOD's cached and coarse details keep them too). Measured on the grip page (SwiftShader,
+  the animators' after-clip ms a frame, 12 extra bodies at full detail): per body holding a pistol 0.19-0.22 ms before
+  and 0.19 after (Dale, Pistol), 0.19-0.20 and 0.20-0.21 (Patton, Heavy Revolver), a rifle's 0.24-0.29 for scale;
+  the Character Select body alone 0.45-0.49 ms before, 0.50-0.53 after. Your own first-person hold is untouched.
+- **Measured** (`__grips.drawn()`, Character Select's pose; `atR`/`atL` in cm right, up, ahead of each point): Patton
+  and the Heavy Revolver, shooting hand -1.0/-0.3/+2.4 to 0/+1.3/+1.3, support +3.0/-3.0/+0.9 (on the gun's right,
+  under it) to -2.6/-0.1/-1.8 (on its left, round the shooting hand); the same shape for the pirate (Flintlock,
+  Gilded Pistol) and Dale (Pistol). The nine worst pistol support grips of the fit (Axolotl, Magma Juggernaut, Wacky
+  Shark, Octobuddy, Penguin King, Gargoyle, Baseball Bot, Wind-up Bot, Gym Frog): support hand 3.7-13 cm from its
+  point (Axolotl's short arms 13, Magma Juggernaut's 9.5; the rest under 7.5), every shooting palm in against the
+  grip (`sideR` 0.90-1.00). Pictures: `docs/pictures/grip-3p-*.jpg` (before and after, Character Select's side view
+  and close on the hands, third person in play).
+- **Test:** `packages/client/test/pistolHold3p.test.ts` (a rig of plain joints with a flat hand under the gun: the
+  knuckle line down the raked grip, the palm beside the grip's right side, the fingers round its far side, the index
+  along the frame, the support palm on the left).
 
 **Where hands are drawn:** `gripMiss` and `__grips.miss()` measure the joints. A Meshy hand needn't sit on its
 joint as the rig's does (the dapper's lay a quarter turn round), so each measured hand's own frame is read off its
