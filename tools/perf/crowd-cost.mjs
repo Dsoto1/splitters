@@ -13,6 +13,8 @@
 //   CROWD_JSON=<file>  the results;  CROWD_DIST=dist (the build);  CHROMIUM=<path>
 //   (each run also prints the active meshes by root name and the peaks of the pieces drawn as thin instances:
 //   smoke puffs, glass shards, casings; docs/perf/2026-12-08-fewer-meshes.md)
+//   CROWD_FX=<n>  n smoke clouds round the player at the start and half-way, n nearest panes broken every 5 s
+//      (the query needs `sim=main`: the match on the page, for its smoke)
 //   CROWD_RAW=<prefix>  also the raw CPU profile (<prefix>-<run>.cpuprofile, for DevTools or inclusive times)
 //   CROWD_GOVERN_AB=<s>  the frame governor's knobs measured in one match: its level held at 0 and at 1 by turns, <s>
 //      seconds each (the first second of each turn left out) over CROWD_SECONDS, the split and the counts kept per level
@@ -210,6 +212,35 @@ async function run(browser, query, label) {
     await cdp.send('Profiler.setSamplingInterval', { interval: 500 });
     await cdp.send('Profiler.start');
   }
+  // A fight's pieces on cue (CROWD_FX=<n>; needs `sim=main` in the query): n smoke clouds round the player now and
+  // half-way through, and n of the nearest panes shattered every 5 s.
+  const FX = Number(process.env.CROWD_FX ?? 0);
+  const fxTimers = [];
+  if (FX) {
+    const clouds = () =>
+      page.evaluate((n) => {
+        const m = window.__match;
+        const me = m?.slots[window.__cs.slot];
+        if (!me) return 0;
+        for (let i = 0; i < n; i++) {
+          const a = (i / n) * Math.PI * 2;
+          const d = 7 + (i % 3) * 5;
+          m.spawnZone({ kind: 'smoke', radius: 5, seconds: 18 }, { x: me.move.pos.x + Math.cos(a) * d, y: me.move.pos.y + 0.5, z: me.move.pos.z + Math.sin(a) * d }, window.__cs.slot, 'smoke');
+        }
+        return n;
+      }, FX);
+    const panes = () =>
+      page.evaluate((n) => {
+        const v = window.__cs.view;
+        const eye = v.scene.activeCamera.globalPosition;
+        const all = [...v.scenario.glass.byIndex.values()].map((p) => ({ p, d: Math.hypot(p.box.center.x - eye.x, p.box.center.z - eye.z) })).sort((a, b) => a.d - b.d);
+        for (const { p } of all.slice(0, n)) v.glassShards(p.box, p.tint ?? '#d4eef2');
+        return Math.min(n, all.length);
+      }, FX);
+    console.log(`  fx: ${await clouds()} clouds, ${await panes()} panes`);
+    fxTimers.push(setTimeout(() => clouds().catch(() => {}), (SECONDS * 1000) / 2));
+    for (let t = 5; t < SECONDS; t += 5) fxTimers.push(setTimeout(() => panes().catch(() => {}), t * 1000));
+  }
   const samples = [];
   const AB = Number(process.env.CROWD_GOVERN_AB ?? 0);
   const ab = AB ? { 0: { frames: [], samples: [] }, 1: { frames: [], samples: [] } } : null;
@@ -242,6 +273,7 @@ async function run(browser, query, label) {
     ab[level].built = (ab[level].built ?? 0) + built;
     ab[level].seconds = (ab[level].seconds ?? 0) + (AB - 1);
   }
+  for (const t of fxTimers) clearTimeout(t);
   let cpu = null;
   if (cdp) {
     const { profile } = await cdp.send('Profiler.stop');
