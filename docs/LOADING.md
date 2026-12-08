@@ -289,8 +289,63 @@ first didn't load, then loaded to black, then played with many assets gone; Medi
 
 Checked by the `ipad` e2e flow (St. Jasper's at High on the iPad profile: the cap, no model texture over 1024, the
 held gun's Medium copy, a kit file that arrives broken coming in on its retry) and `packages/client/test/deviceBudget.test.ts`.
-Still open in the QUEUE's plan: the start gate waiting for the map's structures in view of the spawn, textures by
-distance (Performance round 5).
+Still open in the QUEUE's plan: textures by distance (Performance round 5). (The start gate waiting for the map's
+structures in view of the spawn: below, 2026-12-08.)
+
+### The structures in view of the spawn (2026-12-08, `wip/ipad-load-speed`)
+
+The owner's iPad on a first visit to St. Jasper's: the match started with the structures near the spawn half there; a
+reload (the files cached) showed the map whole (QUEUE Bugs, "St. Jasper's on an iPad: what's left", item 5).
+
+**What was wrong.** Measured with `tools/perf/spawn-gate.mjs` (a first visit as an iPad makes it: Safari's desktop user
+agent with touch points, a fresh profile, Medium, St. Jasper's TDM with 16 bots, an offline match; CDP CPU throttling
+x2 and a throttled line; once a second, how many of the map's props round the camera have their model in, the downloads
+by kind and when each kind was asked for):
+
+- The map's kit and set pieces were asked for as the map built, ten seconds after the welcome had asked for the match's
+  guns (23 MB on St. Jasper's): on an 8 Mbit line the kit (124 small files, 5.7 MB) came in 48-59 s after the page
+  opened, behind the guns.
+- The start gate waits 25 s at most on the client (the prop batches 15 s of it) and the server's start wait was 30 s,
+  so the countdown began first: at 8 Mbit **none** of the map's 1,488 props were in at Go, and the level's own pictures
+  weren't either (the picture at Go was the sky and the HUD: `docs/pictures/ipad-gate-before-go.jpg`); at 12 Mbit a
+  third of the props round the spawn (64 of 176 within 150 m) in one run, all of them in another: a race.
+
+**What changed** (engine-wide, decided from the map's data as it loads; `game/spawnView.ts`; `?perfoff=spawngate` turns
+it off):
+
+- **The structures in view of a spawn are asked for first.** At the welcome, before the match's guns, the session asks
+  for the files of every prop bigger than clutter (`isSmallProp`) within `SPAWN_VIEW_RADIUS` (90 m, along the ground) of
+  any spawn, not the plants the environment draws nor props riding movers (`GameView.askSpawnStructures`). They take
+  rank -1 in the load order (`ModelLibrary.load(path, 'spawn')`, `content/loadOrder.ts`): ahead of the guns and the rest
+  of the map; character files still lead.
+- **The start gate waits for those round your team's spawns** (`SpawnGate`; the team's own spawns as the match picks
+  them: a team with spawns of its own uses only those, free-for-all the shared ones), each one in when its copy has
+  joined its batch or its own copy is made (`propLoaded`). The wait has a cap of its own, `SPAWN_GATE_CAP_MS` (40 s from
+  the welcome), after the gate's 25 s: a slow line draws the spawn whole, and a file that fails counts as in (it is tried
+  again in the background, `retryLoad.ts`), so nothing holds the start for good.
+- **The server's start wait is 45 s** (`START_WAIT_SECONDS`, was 30): a player who has loaded is ready at once, so only a
+  slow first load waits longer.
+- **A line on the loading screen** under the bar: "Buildings round your spawn 190 / 608", steady text (no blinking),
+  gone once they are all in (`setLoadingDetail`; `docs/pictures/ipad-gate-loading.jpg`).
+- The rest of the map (far props, the environment's trees, vehicles, the other guns) comes in after the start as before:
+  a prop whose model comes in late dithers in (`propBatches` `live`).
+
+Measured (St. Jasper's, the same probe, the build before and after, seconds from opening the page):
+
+| Line | | Countdown at | Props round your spawn in at Go | Kit downloaded |
+|---|---|---|---|---|
+| 8 Mbit | before | 46.8 s | 0 of 608 (no prop on the map in) | 48.8-59.4 s |
+| | after | 57.6 s | **608 of 608** (1,430 of the map's 1,488) | 26.1-58.7 s (the spawn's first) |
+| 12 Mbit | before | 47.7-52.4 s | 36 % to 100 % (a race) | 38.9-53.6 s |
+| | after | 62.2 s* | **100 %** | 38.0-43.5 s |
+
+(*The first 12 Mbit "after" run asked for the structures as the map built, not yet at the welcome.) On the slower line
+the match starts about 11 s later, with its spawn drawn (`docs/pictures/ipad-gate-after-go.jpg`; the trees, drawn by the
+environment, still coming in). A desktop on a fast line, or any second visit, waits for nothing new: the files are in
+before the gate's other jobs are.
+
+Tests: `packages/client/test/spawnView.test.ts` (whose spawns, near a spawn, the gate's count, a failed file, the cap
+from the load's start), `loadOrder.test.ts` (rank -1 ahead of the guns), shared `startGate.test.ts`.
 
 ### Characters' maps by distance (2026-12-03)
 
@@ -349,7 +404,8 @@ throttled first visit the bots stayed capsules for half a minute of play, and yo
   roster's looks). Nothing starves: two always run. Your own look goes first in `prepareMatch`, and the guns you
   start with first among the guns.
 - The start gate is unchanged (it waits for your body's files among the rest, 25 s at most on the client, the
-  server's 30 s).
+  server's 30 s; since 2026-12-08 also the structures round your spawn, 40 s, the server's 45 s: "The structures in
+  view of the spawn" above).
 
 Measured (`training_range`, 4 bots, cold, SwiftShader, 80 ms RTT; seconds from the match's start, negative: before it):
 
