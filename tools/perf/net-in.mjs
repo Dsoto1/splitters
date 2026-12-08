@@ -3,8 +3,10 @@
 //   - every message handling task (the worker's onmessage and the coalescer's flush), its length from the profile's
 //     samples, and the longest ones broken down by what under Session.onMessage they spent it on,
 //   - inclusive ms a second under onMessage by function (each function counted once a sample),
-//   - the page's own count of messages and the longest ones (window.__netIn, when the build has it),
-//   - the frame split's net in (perfProbe msg) per frame, average and p95, over the same seconds.
+//   - the frame split's net in (perfProbe msg) and effects per frame, average and p95, over the same seconds, and what
+//     the message visuals' queue did (game/eventFx.ts: on time, late, let go).
+// A page Playwright drives runs every message visual each frame (no budget) and holds the governor at 0; NETIN_QUERY
+// `fxbudget=auto&govern=auto` measures them as a player's page runs.
 //
 //   node tools/perf/net-in.mjs                    (after a build; serves NETIN_DIST on NETIN_PORT, default 4893, which must be free)
 //   NETIN_MAP=st_johns  NETIN_MODE=core.ctf  NETIN_BOTS=51  NETIN_GRAPHICS=high  NETIN_SIZE=480x270
@@ -79,7 +81,6 @@ await page.evaluate(() => {
   p.keep = 0;
   p.use('netin', true);
   p.reset();
-  window.__netIn?.reset?.();
 });
 await cdp.send('Profiler.enable');
 await cdp.send('Profiler.setSamplingInterval', { interval: 200 });
@@ -97,8 +98,21 @@ const pageSide = await page.evaluate(() => {
     msgAvg: avg,
     msgP95: msg[Math.floor(msg.length * 0.95)] ?? 0,
     msgMax: msg[msg.length - 1] ?? 0,
-    netIn: window.__netIn?.report?.() ?? null,
+    fxAvg: f.reduce((a, x) => a + (x.sys[3] ?? 0), 0) / Math.max(1, f.length),
+    fxP95: f.map((x) => x.sys[3] ?? 0).sort((a, b) => a - b)[Math.floor(f.length * 0.95)] ?? 0,
+    eventFx: window.__cs?.eventFx?.stats ?? null,
     backlog: window.__sim?.backlog ?? null,
+    materials: window.__cs.view.scene.materials.length,
+    meshes: window.__cs.view.scene.meshes.length,
+    materialKinds: Object.entries(
+      window.__cs.view.scene.materials.reduce((m, x) => {
+        const k = x.name.replace(/[0-9]+/g, '#').replace(/_[a-z]{1,3}#/g, '_#').slice(0, 40);
+        m[k] = (m[k] ?? 0) + 1;
+        return m;
+      }, {}),
+    )
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 15),
   };
 });
 await browser.close();
