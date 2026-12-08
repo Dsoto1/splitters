@@ -56,9 +56,11 @@
  * the meshes it is drawn on (content/freshMaterials.ts installMaterialWalk); and `eventfx`: what a match message's events start
  * on screen (flashes, tracers, holes, blood, blasts) run inside the message handler instead of on the frame's time
  * (game/eventFx.ts).
+ * Big battles step 5 adds `fxstride`: every effect stepped every frame however far off or out of view, instead of the
+ * far and off-screen ones every second or third frame while the governor cuts (godotVfx.ts update).
  * Players never set it; everything is on by default.
  */
-export type PerfSwitch = 'shadowcache' | 'levelmerge' | 'meshsel' | 'animlod2' | 'propbatch' | 'fogprepass' | 'animlod4' | 'animlinger' | 'indoorshadow' | 'bodyspread' | 'glcache' | 'breakbatch' | 'navhandoff' | 'startslices' | 'navcache' | 'padnav' | 'navstop' | 'editlight' | 'bodyclones' | 'proxydata' | 'bodypoints' | 'animcrowd' | 'leveldata' | 'netgarbage' | 'aurashare' | 'smallcasters' | 'bodypool' | 'pickupbatch' | 'glowinplace' | 'reconcileframe' | 'snapbin' | 'gripfit' | 'doorinst' | 'lightready' | 'casterlist' | 'casterbounds' | 'fxlight' | 'propatlas' | 'propmerge' | 'editoridle' | 'rangelean' | 'playpreload' | 'navend' | 'propfade' | 'skyenv' | 'chartex' | 'cascadedepth' | 'freshmats' | 'selfshadow' | 'flashlights' | 'glowlights' | 'govern' | 'matwalk' | 'eventfx';
+export type PerfSwitch = 'shadowcache' | 'levelmerge' | 'meshsel' | 'animlod2' | 'propbatch' | 'fogprepass' | 'animlod4' | 'animlinger' | 'indoorshadow' | 'bodyspread' | 'glcache' | 'breakbatch' | 'navhandoff' | 'startslices' | 'navcache' | 'padnav' | 'navstop' | 'editlight' | 'bodyclones' | 'proxydata' | 'bodypoints' | 'animcrowd' | 'leveldata' | 'netgarbage' | 'aurashare' | 'smallcasters' | 'bodypool' | 'pickupbatch' | 'glowinplace' | 'reconcileframe' | 'snapbin' | 'gripfit' | 'doorinst' | 'lightready' | 'casterlist' | 'casterbounds' | 'fxlight' | 'propatlas' | 'propmerge' | 'editoridle' | 'rangelean' | 'playpreload' | 'navend' | 'propfade' | 'skyenv' | 'chartex' | 'cascadedepth' | 'freshmats' | 'selfshadow' | 'flashlights' | 'glowlights' | 'govern' | 'matwalk' | 'eventfx' | 'fxstride';
 
 let off: Set<string> | null = null;
 

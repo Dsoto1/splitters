@@ -15,6 +15,9 @@
 //   CROWD_GOVERN_AB=<s>  the frame governor's knobs measured in one match: its level held at 0 and at 1 by turns, <s>
 //      seconds each (the first second of each turn left out) over CROWD_SECONDS, the split and the counts kept per level
 //      (docs/perf/2026-12-07-big-battles.md); the page's query should hold a level (`govern=0`) so it starts still
+//   CROWD_STRIDE_AB=<s>  far effects at a lower rate measured in one match (big battles step 5): the governor held at
+//      CROWD_STRIDE_LEVEL (default 1) throughout, the effects' stride off and on by turns of <s> seconds (`stride0` off,
+//      `stride1` on), with the effects' own update time (ms a frame) and their steps taken and put off
 //   CROWD_STRESS=<n>  a busier copy of the map, made here and served in place of its file (no maps/ file): its props
 //      copied <n> times over, each copy a few metres off (docs/perf/2026-12-07-big-battles.md, the stress scene)
 //
@@ -123,6 +126,9 @@ const sample = () => {
     particles: scene.particleSystems?.length ?? 0,
     bits: (v.impacts?.sparks?.length ?? 0) + (v.impacts?.chips?.length ?? 0),
     splatsBuilt: v.splats?.stats?.built ?? 0,
+    vfxMs: v.vfx?.updateMs ?? 0,
+    vfxStepped: v.vfx?.stepped ?? 0,
+    vfxSkipped: v.vfx?.skipped ?? 0,
   };
   return {
     materials: scene.materials.length,
@@ -187,7 +193,9 @@ async function run(browser, query, label) {
     await cdp.send('Profiler.start');
   }
   const samples = [];
-  const AB = Number(process.env.CROWD_GOVERN_AB ?? 0);
+  const STRIDE = Number(process.env.CROWD_STRIDE_AB ?? 0);
+  const STRIDE_LEVEL = Number(process.env.CROWD_STRIDE_LEVEL ?? 1);
+  const AB = STRIDE || Number(process.env.CROWD_GOVERN_AB ?? 0);
   const ab = AB ? { 0: { frames: [], samples: [] }, 1: { frames: [], samples: [] } } : null;
   const end = Date.now() + SECONDS * 1000;
   for (let turn = 0; Date.now() < end; turn++) {
@@ -198,11 +206,17 @@ async function run(browser, query, label) {
     }
     // One turn: the level held, a second to settle, then its frames and samples kept apart.
     const level = turn % 2;
-    await page.evaluate((l) => {
-      window.__governor.held = l;
-      window.__governor.level = window.__governor.target = l;
-    }, level);
+    await page.evaluate(
+      ([l, stride, sl]) => {
+        const held = stride ? sl : l;
+        window.__governor.held = held;
+        window.__governor.level = window.__governor.target = held;
+        if (stride && window.__cs.view.vfx) window.__cs.view.vfx.stride = l === 1;
+      },
+      [level, STRIDE, STRIDE_LEVEL],
+    );
     await sleep(1000);
+    const vfx0 = await page.evaluate(() => ({ ms: window.__cs.view.vfx?.updateMs ?? 0, st: window.__cs.view.vfx?.stepped ?? 0, sk: window.__cs.view.vfx?.skipped ?? 0, n: window.__perf.frames.length }));
     const built0 = await page.evaluate(() => window.__cs.view.splats?.stats?.built ?? 0);
     await page.evaluate(() => window.__perf.reset());
     const turnEnd = Date.now() + (AB - 1) * 1000;
@@ -217,6 +231,10 @@ async function run(browser, query, label) {
     ab[level].frames.push(...f);
     ab[level].built = (ab[level].built ?? 0) + built;
     ab[level].seconds = (ab[level].seconds ?? 0) + (AB - 1);
+    const vfx1 = await page.evaluate(() => ({ ms: window.__cs.view.vfx?.updateMs ?? 0, st: window.__cs.view.vfx?.stepped ?? 0, sk: window.__cs.view.vfx?.skipped ?? 0 }));
+    ab[level].vfxMs = (ab[level].vfxMs ?? 0) + vfx1.ms - vfx0.ms;
+    ab[level].vfxStepped = (ab[level].vfxStepped ?? 0) + vfx1.st - vfx0.st;
+    ab[level].vfxSkipped = (ab[level].vfxSkipped ?? 0) + vfx1.sk - vfx0.sk;
   }
   let cpu = null;
   if (cdp) {
@@ -273,7 +291,7 @@ async function run(browser, query, label) {
           const names = ['avatars', 'anim', 'skin', 'fx', 'ragdoll', 'flames', 'hud', 'shadow', 'post', 'cull', 'hands'];
           const sm = (k) => ab[l].samples.reduce((a, x) => a + x[k], 0) / Math.max(1, ab[l].samples.length);
           return [
-            `level${l}`,
+            `${STRIDE ? 'stride' : 'level'}${l}`,
             {
               frames: f.length,
               js: avg((x) => x.js),
@@ -281,6 +299,11 @@ async function run(browser, query, label) {
               sys: Object.fromEntries(names.map((k, i) => [k, avg((x) => x.sys[i] ?? 0)])),
               animatedPerFrame: avg((x) => x.n[0] ?? 0),
               splatsPerS: ab[l].built / Math.max(1, ab[l].seconds),
+              // The effects' own update (ms a frame, counted from the effects' clock: frames of the measured spans) and
+              // the effect steps taken and put off a frame.
+              vfxMsPerFrame: (ab[l].vfxMs ?? 0) / Math.max(1, f.length),
+              vfxSteppedPerFrame: (ab[l].vfxStepped ?? 0) / Math.max(1, f.length),
+              vfxSkippedPerFrame: (ab[l].vfxSkipped ?? 0) / Math.max(1, f.length),
               ...Object.fromEntries(['casters', 'characters', 'vfx', 'bits', 'splats', 'debris', 'corpses', 'draws'].map((k) => [k, sm(k)])),
             },
           ];
@@ -343,7 +366,7 @@ for (let r = 0; r < RUNS; r++) {
     results.push(res);
     const s = res.split.sys;
     console.log(`${label} ${q || '(default)'}: frame ${res.split.frameMs.toFixed(1)} ms; js ${res.split.js.toFixed(1)} (p95 ${res.split.jsP95.toFixed(1)}), render ${res.split.render.toFixed(1)}, fx ${s.fx.toFixed(2)} (p95 ${res.split.fxP95.toFixed(2)}), ragdoll ${s.ragdoll.toFixed(2)}, hud ${s.hud.toFixed(2)}, post ${s.post.toFixed(2)}; cull ${s.cull.toFixed(2)}, shadow ${s.shadow.toFixed(2)}, chars ${(s.avatars + s.anim + s.skin).toFixed(2)} (avatars ${s.avatars.toFixed(2)}, anim ${s.anim.toFixed(2)}, skin ${s.skin.toFixed(2)})`);
-    if (res.govern) for (const [k, g] of Object.entries(res.govern)) console.log(`   ${k}: ${g.frames} frames; js ${g.js.toFixed(1)}, render ${g.render.toFixed(1)}; ${Object.entries(g.sys).map(([n, v]) => `${n} ${v.toFixed(2)}`).join(', ')}; animated/frame ${g.animatedPerFrame.toFixed(1)}, splats/s ${g.splatsPerS.toFixed(2)}, casters ${g.casters.toFixed(1)}, chars in view ${g.characters.toFixed(1)}, vfx ${g.vfx.toFixed(1)}, bits ${g.bits.toFixed(1)}, draws ${g.draws.toFixed(0)}`);
+    if (res.govern) for (const [k, g] of Object.entries(res.govern)) console.log(`   ${k}: ${g.frames} frames; js ${g.js.toFixed(1)}, render ${g.render.toFixed(1)}; ${Object.entries(g.sys).map(([n, v]) => `${n} ${v.toFixed(2)}`).join(', ')}; animated/frame ${g.animatedPerFrame.toFixed(1)}, splats/s ${g.splatsPerS.toFixed(2)}, casters ${g.casters.toFixed(1)}, chars in view ${g.characters.toFixed(1)}, vfx ${g.vfx.toFixed(1)} (update ${g.vfxMsPerFrame.toFixed(2)} ms/frame, steps ${g.vfxSteppedPerFrame.toFixed(1)} taken ${g.vfxSkippedPerFrame.toFixed(1)} put off a frame), bits ${g.bits.toFixed(1)}, draws ${g.draws.toFixed(0)}`);
     console.log(`   ${Object.entries(res.mean).map(([k, v]) => `${k} ${v}`).join(', ')}; char sizes ${JSON.stringify(res.last.charSizes)}; sharp ${JSON.stringify(res.last.sharp)}`);
   }
 }
