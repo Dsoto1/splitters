@@ -5819,6 +5819,191 @@ async function editoradaptFlow(browser) {
   await context.close();
 }
 
+/**
+ * MapMaker 2c, "Openings on the wall" (docs/MAPMAKER_SHELL.md "MapMaker 2c"; QUEUE plan item 2c; map format v66): a
+ * wall clicked with Select shows its card: what it is, as cover, its opening, the quick buttons (Door, Double door,
+ * Window, Arch, Firing slit, Gap) and a doorway's door (kind, what opens it, starts open). A building's door set there
+ * plays with its kind and lock, and "Opened by: a button" writes the rule; a tile's side is edited on the same card and
+ * hangs a door entity. The Walls tab and Walls tool are gone, and Gameplay keeps only gates and force fields. Pictures
+ * with E2E_SHOTS (1600 × 900, `mapmaker-2c-*`).
+ */
+async function editorwallsFlow(browser) {
+  const shots = process.env.E2E_SHOTS;
+  const context = await browser.newContext({ viewport: { width: 1600, height: 900 }, deviceScaleFactor: 1 });
+  const page = await context.newPage();
+  livePages.add(page);
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
+  const settle = () => frames(page, 3);
+  const look = async (from, to) => {
+    await page.evaluate(
+      ([f, t]) => {
+        const v = window.__editor.view;
+        v.camera.position.set(f[0], f[1], f[2]);
+        v.yaw = Math.atan2(t[0] - f[0], t[2] - f[2]);
+        v.pitch = Math.atan2(t[1] - f[1], Math.hypot(t[0] - f[0], t[2] - f[2]));
+        v.applyCamera();
+      },
+      [from, to],
+    );
+    await settle();
+  };
+  const shot = async (name) => {
+    if (!shots) return;
+    await page.mouse.move(800, 120);
+    await frames(page, 4);
+    const h = await page.addStyleTag({ content: '#ed-tip { visibility: hidden !important; }' });
+    await page.screenshot({ path: `${shots}/mapmaker-2c-${name}.png` }).catch(() => {});
+    await h.evaluate((el) => el.remove());
+  };
+  /** A click with Select on a world point (the real pointer, so the wall under it is what the card shows). */
+  const clickWall = async (p) => {
+    await page.evaluate(() => window.__editor.setTool({ kind: 'select' }));
+    const s = await page.evaluate((q) => window.__editor.view.projectInView({ x: q[0], y: q[1], z: q[2] }), p);
+    await page.mouse.move(s.x, s.y);
+    await settle();
+    await page.mouse.click(s.x, s.y);
+    await settle();
+    return page.evaluate(() => window.__editor.wallPick);
+  };
+  const cardText = () => page.textContent('#ed-inspector').catch(() => '');
+  const played = () =>
+    page.evaluate(() => {
+      const ed = window.__editor;
+      return ed.expansion.map.entities.filter((e) => e.kind === 'door').map((e) => ({ id: e.id, style: e.style ?? null, auto: e.auto, locked: e.locked, startOpen: e.startOpen, x: e.position[0], z: e.position[2] }));
+    });
+  await page.goto(`${CLIENT}/?mode=editor&test=1`);
+  await page.waitForFunction(() => window.__editor, null, { timeout: T(60000) });
+  page.once('dialog', (d) => d.accept());
+  // The old one-tile starter (a core.room tile at the middle) for the tile's side; a room of parts east of it.
+  await newMap(page, 96);
+  await page.evaluate(() => window.__editor.setLevel(0, true));
+
+  // ---- Retired: the Walls tab and the Walls tool; door leaves leave Gameplay (gates and force fields stay).
+  await page.click('#ed-modes [data-ws="build"]');
+  await settle();
+  const buildTabs = await page.evaluate(() => [...document.querySelectorAll('#ed-pal-tabs .tab')].filter((b) => !b.hidden).map((b) => b.dataset.pane));
+  const wallsTool = await page.evaluate(() => !!document.getElementById('ed-tb-walls'));
+  check(buildTabs.join() === 'parts,tiles,setpieces' && !wallsTool, `Build's tabs are Parts, Tiles and Set pieces, and no Walls tool (${buildTabs.join()}, walls tool ${wallsTool})`);
+  await page.click('#ed-modes [data-ws="entities"]');
+  await page.click('#ed-pal-tabs [data-pane="scenario"]');
+  await settle();
+  const gates = await page.evaluate(() => {
+    const leaves = [...document.querySelectorAll('[data-tool^="scenario:door"]')].map((b) => b.dataset.tool);
+    const group = [...document.querySelectorAll('.ed-group')].find((g) => g.textContent.includes('Gates & Force Fields'));
+    return { leaves, group: !!group, field: !!group?.querySelector('[data-tool="scenario:block:field"]'), portcullis: !!group?.querySelector('[data-tool="scenario:mover:portcullis"]') };
+  });
+  check(!gates.leaves.length && gates.group && gates.field && gates.portcullis, `Gameplay keeps gates and force fields, no door leaves (${JSON.stringify(gates)})`);
+  await shot('after-gameplay');
+  await page.click('#ed-modes [data-ws="build"]');
+  await settle();
+
+  // ---- A room of parts (3 × 3 bays, x 20-32 m, z 4-16 m) with a door in its south wall (bay 7,2).
+  const built = await page.evaluate(() => {
+    const ed = window.__editor;
+    const at = (p) => {
+      ed.hoverPoint = { x: p[0], y: 0, z: p[1] };
+      ed.build.update();
+    };
+    ed.setTool({ kind: 'build', part: 'room', style: 'door', stair: 'straight' });
+    at([22, 6]);
+    ed.build.pointerDown(false);
+    at([30, 14]);
+    ed.build.pointerUp();
+    ed.setTool({ kind: 'build', part: 'opening', style: 'door', stair: 'straight' });
+    at([26, 4.3]);
+    ed.build.pointerDown(false);
+    ed.hoverPoint = null;
+    return (ed.doc.setPieces ?? []).length;
+  });
+  check(built === 1, `a room of parts with a door (${built} building)`);
+  await look([28, 5, -8], [28, 1.5, 6]);
+
+  // ---- The wall's card: click a plain wall (bay 8,2's south side), then put a Door in it with the quick button.
+  const pick = await clickWall([30, 2, 4]);
+  await page.waitForSelector('#ed-wall-card', { timeout: T(5000) });
+  let card = await cardText();
+  check(pick?.kind === 'building' && pick.edge.side === 'S' && /south side of/.test(card) && /full: bullets stop/.test(card), `Select on a wall shows the wall's card first: where, as cover (${JSON.stringify(pick)}; ${card.slice(0, 120)})`);
+  check((await page.inputValue('#ed-wall-style')) === 'wall', 'its card says it is a wall');
+  await page.click('#ed-wall-quick [data-opening="window"]');
+  await settle();
+  check((await page.inputValue('#ed-wall-style')) === 'window', 'the quick Window button puts a window in it (one step)');
+  await page.keyboard.press('Control+KeyZ');
+  await settle();
+  check((await page.inputValue('#ed-wall-style')) === 'wall', 'undo takes the window back out');
+  await page.click('#ed-wall-quick [data-opening="door"]');
+  await settle();
+  check((await page.inputValue('#ed-wall-style')) === 'door' && (await played()).length === 2, `the quick Door button makes a doorway with its door (${(await played()).length} doors)`);
+
+  // ---- The doorway's door: its kind and what opens it, from the card.
+  const doorPick = await clickWall([26.8, 1.5, 4]);
+  check(doorPick?.kind === 'building' && (await page.inputValue('#ed-wall-style')) === 'door', `a click on the door picks its doorway (${JSON.stringify(doorPick)})`);
+  await shot('after-wall-card');
+  await page.selectOption('#ed-wall-door-kind', 'oak');
+  await settle();
+  let doors = await played();
+  const oak = doors.find((d) => d.style === 'oak');
+  check(!!oak && /_d1$/.test(oak.id) && oak.auto, `Kind: the derived door is an oak door, its id from its ref (${JSON.stringify(doors)})`);
+  await page.selectOption('#ed-wall-door-opens', 'press');
+  await settle();
+  doors = await played();
+  check(doors.some((d) => d.id === oak.id && !d.auto && !d.locked && d.style === 'oak'), `Opened by pressing E: the door waits for E (${JSON.stringify(doors)})`);
+  await shot('after-door-kind');
+  // A button on the map, then "Opened by: a button": the card writes the rule and locks the door.
+  const buttonId = await page.evaluate(() => {
+    const ed = window.__editor;
+    const id = 'button_wallcard';
+    ed.history.execute('Place Button', { kind: 'addEntities', entities: [{ id, kind: 'button', position: [24, 0, 1], yaw: 0, label: 'Open', once: false, cooldownSeconds: 1, startEnabled: true }] });
+    ed.setSelection({ tiles: [], entities: [], setPieces: [ed.doc.setPieces[0].id] });
+    return id;
+  });
+  await settle();
+  await page.waitForSelector('#ed-wall-door-opens', { timeout: T(5000) });
+  await page.selectOption('#ed-wall-door-opens', `button:${buttonId}`);
+  await settle();
+  const wired = await page.evaluate((doorId) => {
+    const ed = window.__editor;
+    const r = ed.doc.logic.rules;
+    const d = ed.expansion.map.entities.find((e) => e.id === doorId);
+    return { rules: r.length, when: r[0]?.when.target, do: r[0]?.do.map((a) => `${a.type}:${a.target}`).join(), locked: d?.locked };
+  }, oak.id);
+  check(wired.rules === 1 && wired.when === buttonId && wired.do === `door_toggle:${oak.id}` && wired.locked, `Opened by a button: one rule, the door locked (${JSON.stringify(wired)})`);
+  check((await page.inputValue('#ed-wall-door-opens')) === `button:${buttonId}`, 'the card reads the button back from the rule');
+  await shot('after-opened-by');
+  // The logic drawer lists the door among its door targets.
+  const listed = await page.evaluate((doorId) => {
+    const ed = window.__editor;
+    ed.logic.open?.();
+    return [...document.querySelectorAll('.lg-target select option')].some((o) => o.value === doorId);
+  }, oak.id);
+  check(listed, 'the rules drawer names the building door');
+  await page.evaluate(() => window.__editor.logic.close?.());
+  await page.selectOption('#ed-wall-door-opens', 'near');
+  await settle();
+  check((await page.evaluate(() => window.__editor.doc.logic.rules.length)) === 0, 'back to walking up: the rule goes');
+
+  // ---- A tile's side, on the same card: the starter room's south wall.
+  await look([1, 5, -18], [1, 1.5, -4]);
+  const tilePick = await clickWall([2.6, 2.2, -4]);
+  check(tilePick?.kind === 'tile' && tilePick.target.side === 'S', `a tile's wall picks its side (${JSON.stringify(tilePick)})`);
+  await page.waitForSelector('#ed-wall-card', { timeout: T(5000) });
+  await page.click('#ed-wall-quick [data-opening="door"]');
+  await settle();
+  await page.waitForSelector('#ed-wall-door-hang', { timeout: T(5000) });
+  await page.click('#ed-wall-door-hang');
+  await settle();
+  await page.selectOption('#ed-wall-door-kind', 'blast');
+  await settle();
+  const tileDoor = await page.evaluate(() => window.__editor.doc.entities.filter((e) => e.kind === 'door').map((e) => ({ style: e.style, x: e.position[0], z: e.position[2] })));
+  check(tileDoor.length === 1 && tileDoor[0].style === 'blast' && Math.abs(tileDoor[0].z + 4) < 0.5, `the tile's doorway hangs a door, its kind a blast door (${JSON.stringify(tileDoor)})`);
+  card = await cardText();
+  check(/Logic names it: Door/.test(card), 'its card names the door logic sees');
+  await shot('after-tile-side');
+
+  check(errors.length === 0, `no page errors (${errors.join('; ')})`);
+  await context.close();
+}
+
 async function editortoolsFlow(browser) {
   await editorPaintChecks(browser);
   await editorThemeWarningChecks(browser);
@@ -23444,7 +23629,7 @@ try {
   const open = instrumentBrowser(browser);
   // E2E_ONLY=editor,characters runs a subset; E2E_SHARD=2/8 one of CI's parallel groups (balanced by e2e/timings.json;
   // CI's plan job passes each shard's flows in E2E_ONLY itself).
-  const flows = { editor: editorFlow, editorux: editoruxFlow, editorpieces: editorpiecesFlow, editortools: editortoolsFlow, editorbuild: editorbuildFlow, editorstructure: editorstructureFlow, editorfree: editorfreeFlow, editorlevels: editorlevelsFlow, editorposts: editorpostsFlow, editorshell: editorshellFlow, editoradapt: editoradaptFlow, editorenv: editorenvFlow, offline: offlineFlow, mobile: mobileFlow, iphone: iphoneFlow, ipad: ipadFlow, vault: vaultFlow, outpost: outpostFlow, sandgate: sandgateFlow, citadel: citadelFlow, canyon: canyonFlow, scenery: sceneryFlow, setpieces: setpiecesFlow, physicsfx: physicsfxFlow, blastview: blastviewFlow, beams: beamsFlow, tracers: tracersFlow, ownholes: ownholesFlow, tracers2: tracers2Flow, tracers3: tracers3Flow, teams: teamsFlow, colourvision: colourvisionFlow, weaponsets: weaponsetsFlow, ctf: ctfFlow, forts: fortsFlow, breakthrough: breakthroughFlow, roulette: rouletteFlow, arsenal: arsenalFlow, vehicles: vehiclesFlow, traffic: trafficFlow, zombies: zombiesFlow, classes: classesFlow, coverage: coverageFlow, ...Object.fromEntries(MAP_FLOWS.map((name, part) => [name, (b) => mapsFlow(b, part)])), firstperson: firstpersonFlow, ...Object.fromEntries(CHARACTER_FLOWS.map((name, part) => [name, (b) => charactersFlow(b, part)])), online: onlineFlow, hostgame: hostgameFlow, hostcontrols: hostcontrolsFlow, party: partyFlow, lobby: lobbyFlow, community: communityFlow, handoff: handoffFlow, dedicatedhost: dedicatedhostFlow, hostpage: hostpageFlow, webgpu: webgpuFlow, visual: visualFlow, environment: environmentFlow, ...Object.fromEntries(FLASHING_FLOWS.map((name) => [name, flashingFlow(name)])), newplayer: newplayerFlow, story: storyFlow, fireteams: fireteamsFlow, slidepeek: slidepeekFlow, dodgeroll: dodgerollFlow, weaponmanager: weaponmanagerFlow, charactermanager: charactermanagerFlow, profiles: profilesFlow, padsetup: padsetupFlow, testrange: testrangeFlow, progression: progressionFlow, unlocks: unlocksFlow, pingrecap: pingrecapFlow, firstlaunch: firstlaunchFlow, practicerange: practicerangeFlow, armory: armoryFlow, crashreport: crashreportFlow, captions: captionsFlow, chat: chatFlow, chathost: chathostFlow, horde: hordeFlow , oneplay: oneplayFlow};
+  const flows = { editor: editorFlow, editorux: editoruxFlow, editorpieces: editorpiecesFlow, editortools: editortoolsFlow, editorbuild: editorbuildFlow, editorstructure: editorstructureFlow, editorfree: editorfreeFlow, editorlevels: editorlevelsFlow, editorposts: editorpostsFlow, editorshell: editorshellFlow, editoradapt: editoradaptFlow, editorwalls: editorwallsFlow, editorenv: editorenvFlow, offline: offlineFlow, mobile: mobileFlow, iphone: iphoneFlow, ipad: ipadFlow, vault: vaultFlow, outpost: outpostFlow, sandgate: sandgateFlow, citadel: citadelFlow, canyon: canyonFlow, scenery: sceneryFlow, setpieces: setpiecesFlow, physicsfx: physicsfxFlow, blastview: blastviewFlow, beams: beamsFlow, tracers: tracersFlow, ownholes: ownholesFlow, tracers2: tracers2Flow, tracers3: tracers3Flow, teams: teamsFlow, colourvision: colourvisionFlow, weaponsets: weaponsetsFlow, ctf: ctfFlow, forts: fortsFlow, breakthrough: breakthroughFlow, roulette: rouletteFlow, arsenal: arsenalFlow, vehicles: vehiclesFlow, traffic: trafficFlow, zombies: zombiesFlow, classes: classesFlow, coverage: coverageFlow, ...Object.fromEntries(MAP_FLOWS.map((name, part) => [name, (b) => mapsFlow(b, part)])), firstperson: firstpersonFlow, ...Object.fromEntries(CHARACTER_FLOWS.map((name, part) => [name, (b) => charactersFlow(b, part)])), online: onlineFlow, hostgame: hostgameFlow, hostcontrols: hostcontrolsFlow, party: partyFlow, lobby: lobbyFlow, community: communityFlow, handoff: handoffFlow, dedicatedhost: dedicatedhostFlow, hostpage: hostpageFlow, webgpu: webgpuFlow, visual: visualFlow, environment: environmentFlow, ...Object.fromEntries(FLASHING_FLOWS.map((name) => [name, flashingFlow(name)])), newplayer: newplayerFlow, story: storyFlow, fireteams: fireteamsFlow, slidepeek: slidepeekFlow, dodgeroll: dodgerollFlow, weaponmanager: weaponmanagerFlow, charactermanager: charactermanagerFlow, profiles: profilesFlow, padsetup: padsetupFlow, testrange: testrangeFlow, progression: progressionFlow, unlocks: unlocksFlow, pingrecap: pingrecapFlow, firstlaunch: firstlaunchFlow, practicerange: practicerangeFlow, armory: armoryFlow, crashreport: crashreportFlow, captions: captionsFlow, chat: chatFlow, chathost: chathostFlow, horde: hordeFlow , oneplay: oneplayFlow};
   // e2e/flowMap.mjs (change-based selection, shards) must know every flow, and only those.
   const known = new Set(FLOWS);
   const drift = [...Object.keys(flows).filter((f) => !known.has(f)), ...FLOWS.filter((f) => !(f in flows))];
