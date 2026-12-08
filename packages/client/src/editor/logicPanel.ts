@@ -24,6 +24,7 @@ import {
   type MapEntity,
   type ScenarioLogic,
   type TargetKind,
+  buildingDoorTargets,
 } from '@tiletrigger/shared';
 
 export interface LogicPanelHost {
@@ -328,12 +329,14 @@ export class LogicPanel {
         const ok = entityFitsTarget(e.kind, kind, isBreakableProp(e, !!doc.metadata.destruction));
         if (ok) options.push([e.id, entityLabel(doc, e)]);
       }
+      // (MapMaker 2c) Doors set on a building wall's card: their id in play stays as long as the door does.
+      if (kind === 'door') for (const d of buildingDoorTargets(doc)) options.push([d.id, d.label]);
     }
     if (value && !options.some(([v]) => v === value)) options.push([value, `(missing: ${value})`]);
     const wrap = document.createElement('span');
     wrap.className = 'lg-target';
     const sel = select(options, value ?? '', (v) => onChange(v || null));
-    if (value && !doc.entities.some((e) => e.id === value) && !['variable', 'timer', 'objective'].includes(kind)) sel.classList.add('bad');
+    if (value && !options.some(([v, l]) => v === value && !l.startsWith('(missing')) && !['variable', 'timer', 'objective'].includes(kind)) sel.classList.add('bad');
     wrap.append(sel);
     if (value && doc.entities.some((e) => e.id === value)) wrap.append(btn('◎', () => this.host.focusEntity(value), 'Show in map'));
     return wrap;

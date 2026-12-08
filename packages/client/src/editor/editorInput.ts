@@ -466,6 +466,13 @@ export class EditorInput {
         return;
       }
       const hit = this.app.hover.pick();
+      // (MapMaker 2c) The wall clicked, for the wall's card (a building's bay edge or a tile's side); shown again when it changed.
+      if (!e.shiftKey) {
+        const wall = this.app.hover.wallUnderPointer(hit);
+        const changed = JSON.stringify(wall) !== JSON.stringify(this.app.wallPick);
+        this.app.wallPick = wall;
+        if (changed) queueMicrotask(() => this.app.inspector.renderInspector());
+      }
       // A click again at the same spot steps through everything under the pointer (decided when the button comes up
       // without a drag: a press on the selection may be the start of moving it).
       this.noteClick(e, hit);
@@ -620,7 +627,6 @@ export class EditorInput {
     groundPaint: () => this.app.terrain.setTerrainBrush('paint'),
     // T cycles the sculpt brushes (Ground paint has its own key).
     terrain: () => this.app.terrain.terrainTool(this.app.tool.kind === 'terrain'),
-    walls: () => this.app.paint.wallsTool(this.app.tool.kind === 'edge'),
     // Shift+O: the Build tool (MapMaker phase 1), the last part used.
     build: () => this.app.buildTool(),
     erase: () => this.app.setTool({ kind: 'erase' }),

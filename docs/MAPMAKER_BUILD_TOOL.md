@@ -375,7 +375,8 @@ Step ops (the lists in `docs/map-briefs/<map>/steps-*.json`): `piece` / `place` 
 cell, then X / Y / Level, facing, options; `pick: "prop:…"` a prop dropped at a point), `option` / `options`,
 `hide` / `show` (parts), `role`, `delpiece` / `spdelete`, `spmove`, `delete`, `move`, `prop`, `flatten`, `tile`,
 `preset`, `pathstyle`, `select` (`ed-ambience`, `ed-ambience-indoor`), `theme`, `level`, and the Build tool's `room` /
-`floor` (`rect`), `wall` (`edges`), `opening` (`edge`, `style`, `corner`), `stair` (`bay`, `kind`, `dir`), `erase`,
+`floor` (`rect`), `wall` (`edges`), `opening` (`edge`, `style`, `corner`), `door` (`edge`, `kind`, `opens`: near / press / locked / a button's id,
+`startOpen`; MapMaker 2c, docs/MAPMAKER_SHELL.md), `stair` (`bay`, `kind`, `dir`), `erase`,
 `roof`; `probe` and `note` do nothing. A step finds its target by what and where: `find` {piece, at: [x, y, z]} for a
 set piece by its anchor cell, {model | kind, near: [x, z], r} for the thing nearest a point; `findAll` for a list.
 

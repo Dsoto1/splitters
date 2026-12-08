@@ -1,4 +1,4 @@
-import { SURFACE_TYPES, cellGround, faceSlot, guessSurface, materialSurface, propSurface, resolveSurface, type FootstepFamily, type ImpactSound, type MapDocument, type SurfaceTypeId, type TilePlacement, type Vec3, type WeaponDefinition, type WorldBox } from '@tiletrigger/shared';
+import { SURFACE_TYPES, blastKnockback, cellGround, faceSlot, guessSurface, materialSurface, propSurface, resolveSurface, type FootstepFamily, type ImpactSound, type MapDocument, type ProjectileSpec, type SurfaceTypeId, type TilePlacement, type Vec3, type WeaponDefinition, type WorldBox } from '@tiletrigger/shared';
 import { FX_MAP } from './fxMap.generated.ts';
 
 /**
@@ -211,6 +211,44 @@ export function explosionFor(weapon: string | undefined, kind: string | null, lo
   };
   const fx = pick();
   return kind === 'air' && explosions.air && /ground_explosion/.test(fx.effect) ? explosions.air : fx;
+}
+
+/**
+ * The projectile a blast of `radius` from `weapon` came from: the weapon's own, or its alternate fire's, told apart by
+ * the blast's radius (an `explode` event carries the weapon id, not which fire). Null for a blast that isn't a
+ * projectile's splash (a throwable, a barrel, a mine, a singularity's collapse).
+ */
+export function splashSpecOf(weapon: string | undefined, radius: number, lookup: (id: string) => WeaponDefinition | undefined): ProjectileSpec | null {
+  const def = weapon ? lookup(weapon) : undefined;
+  if (!def) return null;
+  const near = (p: ProjectileSpec | undefined) => !!p && p.splashRadius > 0 && Math.abs(p.splashRadius - radius) < 1e-3;
+  if (near(def.projectile)) return def.projectile!;
+  if (near(def.alt?.projectile)) return def.alt!.projectile!;
+  return null;
+}
+
+/**
+ * A small splash (docs/LOOK.md, "Small splashes"): a projectile's splash that throws no one in the match (shared
+ * impact.ts blastKnockback 0: under 35 splash damage and no knockback of its own), such as a flamethrower's flame, a
+ * goo blob, an acid bubble's pop, a plasma bolt's or a flare's. Drawn as its own small impact (splashFor), never as a
+ * blast: no fireball, shake, rumble, thrown bodies or blast marks. Engine-wide, by the weapon's numbers, never by map.
+ */
+export function smallSplash(weapon: string | undefined, radius: number, lookup: (id: string) => WeaponDefinition | undefined): boolean {
+  const spec = splashSpecOf(weapon, radius, lookup);
+  return !!spec && blastKnockback(spec) === 0;
+}
+
+const splashes = ((FX_MAP as Record<string, unknown>).splashes ?? {}) as Record<string, FxRef>;
+
+/**
+ * A small splash's look (content/vfx.json map.splashes): by the weapon id, then its projectile visual, then that
+ * visual's explosion (map.explosions: a plasma bolt's and a flare's own), then the default. Its scale is per metre of
+ * the splash's radius.
+ */
+export function splashFor(weapon: string | undefined, radius: number, lookup: (id: string) => WeaponDefinition | undefined): FxRef {
+  if (weapon && splashes[weapon]) return splashes[weapon]!;
+  const visual = splashSpecOf(weapon, radius, lookup)?.visual;
+  return (visual && (splashes[visual] ?? explosions[visual])) || splashes.default || explosions.default!;
 }
 
 const gameplay = FX_MAP.gameplay as Record<string, FxRef>;
