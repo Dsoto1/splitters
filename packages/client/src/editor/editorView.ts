@@ -1889,7 +1889,7 @@ export function standingKey(boxes: readonly WorldBox[]): string {
     if (!b.sourceId) id = `#${loose++}`;
     else {
       let p = pieceOf.get(b.sourceId);
-      if (p === undefined) pieceOf.set(b.sourceId, (p = b.sourceId.startsWith('sp_') ? b.sourceId.replace(/_\d+$/, '') : b.sourceId));
+      if (p === undefined) pieceOf.set(b.sourceId, (p = b.sourceId.startsWith('sp_') ? b.sourceId.replace(/_d?\d+$/, '') : b.sourceId));
       id = p;
     }
     const bb = worldBoxBounds(b);

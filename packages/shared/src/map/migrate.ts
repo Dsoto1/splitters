@@ -207,6 +207,11 @@ export const MIGRATIONS: ReadonlyMap<number, Migration> = new Map<number, Migrat
   // turned off. v64 data is valid as is (every rule on; a building keeps its stored parts until it is next derived);
   // the bump is so an older build refuses a map whose buildings it would draw without their roofs, stairs or supports.
   [64, (doc) => ({ ...doc })],
+  // v65 -> v66: openings on the wall (MapMaker 2c, docs/MAPMAKER_SHELL.md "MapMaker 2c"): a building edge's optional
+  // `door` (kind, locked, opened by, starts open, its `ref`), an edge object without `anchor`, a door part's `ref`. v65
+  // data is valid as is (a doorway's door as derived; door entities stay where they stand); the bump is so an older
+  // build refuses a map rather than drop a door's lock or kind when it saves it.
+  [65, (doc) => ({ ...doc })],
 ]);
 
 /** v50 -> v51: the `categories` pairs become one `category` (none when there were none). */

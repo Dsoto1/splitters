@@ -392,7 +392,7 @@ describe('cover', () => {
 
 describe('v65', () => {
   it('migrates v63 maps as they are; a building keeps its stored parts until it is edited', () => {
-    expect(MAP_FORMAT_VERSION).toBe(65);
+    expect(MAP_FORMAT_VERSION).toBeGreaterThanOrEqual(65);
     let doc = hall();
     const p = only(doc).placement.id;
     // A gable stored the way v63 drew it (flat): the parts on the map are the stored ones, untouched by loading.

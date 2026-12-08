@@ -288,7 +288,8 @@ import { NIGHT_CUE_SOUNDS, nightCueVoice } from './nightSightCue.ts';
 import { WeatherAudio } from './weatherAudio.ts';
 import { ActiveSounds, AmbienceBed, ENGINE_SOUNDS, EngineSounds } from './loopAudio.ts';
 import { ListenerRoom, ROOM, RoomCache } from '../audio/roomEcho.ts';
-import { footstepSoundId, impactSoundId, impactStyle, rangeEffects } from './fxMap.ts';
+import { footstepSoundId, impactSoundId, impactStyle, rangeEffects, smallSplash } from './fxMap.ts';
+import { SplashMerge } from './splashMerge.ts';
 import { ScenarioState, type BarrelPose } from './scenarioState.ts';
 import { VISUAL_EVENTS } from './snapshotMerge.ts';
 import type { Transport } from './transport.ts';
@@ -303,6 +304,10 @@ import { VehicleCamera, rayBoxExit } from './vehicleCamera.ts';
 import { matchGoal } from './matchGoal.ts';
 import { TAB_SLOWING_TEXT, TabToll } from './tabToll.ts';
 import { KILL_CAM_SECONDS, SpectatorCam, followable, freeCamBounds, spectateRule, type CameraPose, type FreeBounds, type SpectateRule } from './spectatorCam.ts';
+
+/** Small splashes drawn as their own impacts (`?perfoff=streamfx`: every splash a blast, as before). */
+const STREAM_FX = perfOn('streamfx');
+const weaponDef = (id: string) => CORE_WEAPONS[id];
 
 /**
  * How each ping looks (steady markers: no blinking or flashing, under Reduce flashing as without): its colour, icon,
@@ -1041,6 +1046,8 @@ export class GameSession {
   private readonly lowHealth = new LowHealthWarning();
   private lastArmor = 0;
   private hurtFrom: { x: number; z: number; at: number } | null = null;
+  /** Small splashes drawn per shooter, a stream's merged (splashMerge.ts). */
+  private readonly splashMerge = new SplashMerge();
   private kibPerSec = 0;
 
   constructor(private readonly opts: SessionOptions) {
@@ -3334,6 +3341,16 @@ export class GameSession {
             const pts = ev.pts.map((p) => ({ x: p[0], y: p[1], z: p[2] }));
             const key = ev.m !== undefined ? `m${ev.m}` : ev.s >= 0 ? `s${ev.s}` : undefined;
             this.eventFx.add(() => this.view.addArc(pts, glow, source, key, anchor), pts, true);
+          } else if (ev.e === 'explode' && ev.m === undefined && STREAM_FX && smallSplash(ev.w, ev.r, weaponDef)) {
+            // A small splash (a flame, a goo blob, an acid bubble's pop: fxMap.ts smallSplash): its own small impact, a
+            // stream's merged (splashMerge.ts); no blast, so no shake, rumble or thrown bodies (docs/LOOK.md, "Small splashes").
+            this.hurtFrom = { x: ev.p[0], z: ev.p[2], at: performance.now() };
+            const at = { x: ev.p[0], y: ev.p[1], z: ev.p[2] };
+            if (this.splashMerge.take(ev.s, ev.w!, at, performance.now(), reduceFlashing())) {
+              const r = ev.r;
+              const w = ev.w;
+              this.eventFx.add(() => this.view.splash(at, r, w), at, true);
+            }
           } else if (ev.e === 'explode') {
             this.hurtFrom = { x: ev.p[0], z: ev.p[2], at: performance.now() };
             const at = { x: ev.p[0], y: ev.p[1], z: ev.p[2] };

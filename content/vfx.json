@@ -190,7 +190,17 @@
       "bomb": { "pack": "explosion_fx", "effect": "vfx_nuke_explosion_01", "scale": 0.3 },
       "vehicle": { "pack": "explosion_fx", "effect": "vfx_ground_explosion_04", "scale": 0.5 },
       "air": { "pack": "explosion_fx", "effect": "vfx_air_explosion_01", "scale": 0.38 },
+      "swarm": { "pack": "explosion_fx", "effect": "vfx_ground_explosion_03", "scale": 0.3 },
+      "vortex": { "pack": "explosion_fx", "effect": "vfx_burst_explosion_02", "scale": 0.3, "tint": "#b07aff" },
       "default": { "pack": "explosion_fx", "effect": "vfx_ground_explosion_01", "scale": 0.38 }
+    },
+    "splashes": {
+      "$comment": "Small splashes (game/fxMap.ts smallSplash; docs/LOOK.md, \"Small splashes\"): a projectile's splash that throws no one (under 35 splash damage, no knockback of its own), such as a flamethrower's flame, a goo blob, an acid bubble, a singularity's orb landing. Drawn as its own small impact, a minor effect (dropped first when many play), never as a blast: no fireball, camera shake, rumble, thrown bodies or blast marks; a stream's are merged (one look per shooter every 120 ms within 1.2 m; with Reduce flashing on, one every 0.4 s, at most half bright and faded in). By weapon id, then projectile visual, then that visual's explosion (plasma, flare), then `default`. Scale is per metre of splash radius, at least `min`.",
+      "flame": { "pack": "hit_fx", "effect": "vfx_impact_05", "scale": 0.32, "tint": "#ff7a1a" },
+      "goo": { "pack": "hit_fx", "effect": "vfx_hit_01", "scale": 0.3, "tint": "#ff5ac8" },
+      "bubble": { "pack": "hit_fx", "effect": "vfx_impact_06", "scale": 0.2, "tint": "#7dff6a" },
+      "vortex": { "pack": "hit_fx", "effect": "vfx_impact_07", "scale": 0.35, "tint": "#b07aff" },
+      "default": { "pack": "hit_fx", "effect": "vfx_impact_04", "scale": 0.25 }
     },
     "gameplay": {
       "$comment": "Moments of play: pickups (by item kind: pickup.<kind>), spawns, portals, jump pads, traps (trap.<type>) and ziplines. armor.break: sparks off a body whose armour a hit just broke. hit.big: a heavy hit landing on a body (both on the body's near side, half a metre toward the camera) (content/match-play.json heavyHit; scale per metre of the body's size). streak: a short burst over a player on a kill streak (3, 5, 10... kills in one life). Pickups, armor.break, hit.big and streak grow with distance past 3 m (up to 4 times, game/view.ts farSize), so they read across a room as they do 3 m off. `tint` (#rrggbb) recolours an effect (its secondary colour, the one Binbun's controllers set, and a pale wash of it on its white core). Minor effects: dropped when many effects are playing; with Reduce flashing on, armor.break, hit.big and streak play smaller and dimmer (game/view.ts). blood.oil: the sparks off a robot or machine hit (with its black oil; minor); blood.spirit: the white-grey wisp off a ghost or spirit hit (in place of blood; minor); a character's `blood` picks them (game/bloodVisuals.ts), and with Reduce flashing on they play smaller and dimmer, at most one a second.",

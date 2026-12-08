@@ -11,14 +11,14 @@
  */
 import { SIDE_DIRS, type Side } from '../map/catalog.ts';
 import { rotateSide, rotateXZ } from '../map/geometry.ts';
-import { SET_PIECE_GRID, piecesFor, type SetPieceLibrary } from '../map/setPieces.ts';
+import { SET_PIECE_GRID, piecesFor, setPieceDoorId, type SetPieceLibrary } from '../map/setPieces.ts';
 import { builtInSetPieces } from '../map/setPieceLibrary.ts';
-import { ADAPT_RULES, type AdaptRule, type BuildingData, type BuildingEdge, type BuildingEdgeStyle, type BuildingStair, type BuildingStorey, type MapDocument, type PostLook, type Rotation, type SetPieceDefinition, type SetPiecePlacement, type TilePlacement } from '../map/schema.ts';
+import { ADAPT_RULES, type AdaptRule, type BuildingData, type BuildingDoor, type BuildingEdge, type BuildingEdgeStyle, type BuildingStair, type BuildingStorey, type MapDocument, type PostLook, type Rotation, type SetPieceDefinition, type SetPiecePlacement, type TilePlacement } from '../map/schema.ts';
 import { buildingChecks } from './adapting.ts';
 import { sameExitKinds, stairApproach, stairExits, wellBays as wellBaysOf } from './buildingShapes.ts';
 import { coreCatalog, type TileCatalog } from '../map/catalog.ts';
 import { buildOccupancy, cellKey, resolveEdge } from '../map/geometry.ts';
-import { BAY, OPPOSITE, bayKey, passable, buildingDefinition, canonicalEdgeKey, ceilingBays, cornerBays, deriveBuilding, buildingPostLook, edgeAt, styleFits, gridEdgeBays, gridEdgeKey, gridEdgeOf, isBuilding, isOutline, nextAlong, openingRefusal, parseBay, parseEdgeKey, parseGridEdgeKey, rekeyEdges, sortRecord, stairBays, stairwells, type GridEdge } from './building.ts';
+import { BAY, OPPOSITE, bayKey, passable, buildingDefinition, canonicalEdgeKey, ceilingBays, cornerBays, deriveBuilding, buildingPostLook, edgeAt, edgeChoice, edgeDoorOf, edgeStyleOf, styleFits, gridEdgeBays, gridEdgeKey, gridEdgeOf, isBuilding, isOutline, nextAlong, openingRefusal, prevAlong, parseBay, parseEdgeKey, parseGridEdgeKey, rekeyEdges, sortRecord, stairBays, stairwells, type GridEdge } from './building.ts';
 import { applyCommand, newId, type EditCommand } from './commands.ts';
 import { checkLayout } from './operations.ts';
 
@@ -577,7 +577,7 @@ export function mergeCommand(doc: MapDocument, target: PlacedBuilding, sources: 
       for (const [k, v] of Object.entries(s.edges ?? {})) {
         const g = parseEdgeKey(k);
         let e = edgeBetween(P, T, g);
-        if (typeof v === 'object') {
+        if (v !== undefined && edgeStyleOf(v).corner) {
           const e2 = edgeBetween(P, T, nextAlong(g));
           if (gridEdgeKey(nextAlong(e)) !== gridEdgeKey(e2)) e = e2;
         }
@@ -612,7 +612,7 @@ export function mergeCommand(doc: MapDocument, target: PlacedBuilding, sources: 
       // A corner opening kept across the join keeps its other half's wall.
       for (const g of kept) {
         const v = w.edges.get(gridEdgeKey(g));
-        if (typeof v === 'object') {
+        if (v !== undefined && edgeStyleOf(v).corner) {
           const n = gridEdgeKey(nextAlong(g));
           if (cleared.some((c) => gridEdgeKey(c) === n)) w.edges.set(n, 'wall');
         }
@@ -807,7 +807,9 @@ export function openingCommand(doc: MapDocument, e: MapEdge, level: number, styl
   const key = canonicalEdgeKey(set, g);
   if (!key) return { error: 'Openings go in a building’s walls' };
   const edges = { ...(st.edges ?? {}) };
-  edges[key] = corner ? { style, anchor: 'corner' } : style;
+  // (v66) A doorway made a doorway again keeps the door set on its card (its kind, lock, how it opens).
+  const kept = DOORWAY_EDGES.has(style) ? edgeDoorOf(edges[key]) : undefined;
+  edges[key] = edgeChoice(style, corner, kept);
   // The other half of a corner opening is its wall; a choice stored there before goes (inside the building, the wall
   // is stored: there is none there by itself).
   if (corner) {
@@ -1355,3 +1357,116 @@ export function convertTileCommand(doc: MapDocument, tileId: string, catalog: Ti
 
 /** The cell key of a map bay on a level (for tile checks). */
 export const bayCellKey = (bx: number, by: number, level: number): string => cellKey(Math.floor(bx / 2), Math.floor(by / 2), level);
+
+// ---------------------------------------------------------------- The wall's card (MapMaker 2c)
+
+/** Edge styles that are doorways a door hangs in (the derived door part, building.ts). */
+export const DOORWAY_EDGES: ReadonlySet<BuildingEdgeStyle> = new Set(['door', 'door_arched']);
+
+/** A building's wall as the wall's card shows it (MapMaker 2c, docs/MAPMAKER_SHELL.md "MapMaker 2c"). */
+export interface BuildingWall {
+  placement: string;
+  /** The building's name. */
+  building: string;
+  /** Its storey (frame level) and the map level. */
+  z: number;
+  level: number;
+  /** The edge whose choice it is (a corner opening's anchor, where openingCommand puts it), on the map. */
+  edge: MapEdge;
+  /** The other map edge a corner opening spans, if it is one. */
+  span: MapEdge | null;
+  /** What stands there: a wall, an opening's style, or `none` (no wall: an edge left open, or between two bays). */
+  style: BuildingEdgeStyle | 'none';
+  corner: boolean;
+  outline: boolean;
+  door?: BuildingDoor;
+  /** The door's id in play when it has a ref (logic and a button name it); null for a doorway without one. */
+  doorId: string | null;
+  /** Whether it is a structure's copy (a change goes to every copy). */
+  copies: number;
+}
+
+/** The map edge of a frame edge (a bay of the placement's frame and its side). */
+function mapEdgeOf(p: SetPiecePlacement, bay: readonly [number, number], side: Side): MapEdge {
+  const [mx, my] = toMap(p, bay[0], bay[1]);
+  return { bay: [mx, my], side: sideToMap(p, side) };
+}
+
+/**
+ * The building wall on a map edge (null: no building's bay on either side on that level). An edge that is the far half
+ * of a corner opening is that opening (its anchor edge and the span).
+ */
+export function wallAt(doc: MapDocument, e: MapEdge, level: number, library: SetPieceLibrary = builtInSetPieces()): BuildingWall | null {
+  const hit = edgeOn(doc, e, level, library);
+  if (!hit) return null;
+  const set = new Set(hit.st.bays);
+  const p = hit.b.placement;
+  let g = gridEdgeOf(hit.bay[0], hit.bay[1], hit.side);
+  let here = edgeAt(hit.st, set, g);
+  let span: GridEdge | null = null;
+  // The far half of a corner opening: its choice is stored on the edge before it along.
+  if (!here.stored || here.style === 'wall') {
+    const prev = prevAlong(g);
+    const there = edgeAt(hit.st, set, prev);
+    if (there.corner && there.style !== 'none' && there.style !== 'wall') {
+      span = g;
+      g = prev;
+      here = there;
+    }
+  } else if (here.corner) span = nextAlong(g);
+  const frameEdge = (x: GridEdge): MapEdge => {
+    // A grid edge's first bay (its S or W bay) and side: N for an edge along x, E for one along z.
+    const [a] = gridEdgeBays(x);
+    return mapEdgeOf(p, [a[0], a[1]], a[2]);
+  };
+  const ref = here.door?.ref;
+  return {
+    placement: p.id,
+    building: hit.b.def.displayName,
+    z: hit.st.z,
+    level,
+    edge: frameEdge(g),
+    span: span ? frameEdge(span) : null,
+    style: here.style,
+    corner: here.corner,
+    outline: isOutline(set, g),
+    ...(here.door ? { door: here.door } : {}),
+    doorId: DOORWAY_EDGES.has(here.style as BuildingEdgeStyle) && ref ? setPieceDoorId(p.id, ref) : null,
+    copies: structureCopies(doc, hit.b.def.id).length,
+  };
+}
+
+/**
+ * Set the door in a building's doorway (MapMaker 2c: the wall's card): its kind (a door look), lock, how it opens and
+ * whether it starts open; one undo step, every linked copy. The door gets a ref (its id in play, `sp_<placement>_d<ref>`)
+ * the first time, kept after. An Arched door takes the arched doorway and a square look the square one (schema.ts
+ * doorwayOf); refused where that doorway doesn't fit. `door` null takes the options off (the door as derived).
+ */
+export function doorCommand(doc: MapDocument, e: MapEdge, level: number, door: Omit<BuildingDoor, 'ref'> | null, library: SetPieceLibrary = builtInSetPieces(), opts: { inPlace?: string } = {}): Result<{ command: EditCommand; placement: string; doorId: string | null }> {
+  void opts;
+  const wall = wallAt(doc, e, level, library);
+  if (!wall) return { error: 'No building’s wall here' };
+  if (!DOORWAY_EDGES.has(wall.style as BuildingEdgeStyle)) return { error: 'Only a doorway takes a door: make it a Door first' };
+  const hit = edgeOn(doc, wall.edge, level, library)!;
+  const building = cloneBuilding(hit.b.def.building);
+  const st = storeyFor(building, hit.st.z);
+  const set = new Set(st.bays);
+  const g = gridEdgeOf(hit.bay[0], hit.bay[1], hit.side);
+  const key = canonicalEdgeKey(set, g);
+  if (!key) return { error: 'No building’s wall here' };
+  let style = wall.style as BuildingEdgeStyle;
+  if (door?.kind) style = door.kind === 'arched' ? 'door_arched' : 'door';
+  if (style !== wall.style) {
+    const why = openingRefusal(st, g, style, wall.corner);
+    if (why) return { error: door?.kind === 'arched' ? `The Arched door needs the arched doorway: ${why.toLowerCase()}` : why };
+  }
+  const refs = building.storeys.flatMap((s) => Object.values(s.edges ?? {}).map((v) => edgeDoorOf(v)?.ref ?? 0));
+  const ref = wall.door?.ref ?? Math.max(0, ...refs) + 1;
+  const clean = door ? (Object.fromEntries(Object.entries(door).filter(([, v]) => v !== undefined && v !== false)) as BuildingDoor) : null;
+  const edges = { ...(st.edges ?? {}) };
+  edges[key] = edgeChoice(style, wall.corner, clean ? { ...clean, ref } : undefined);
+  st.edges = sortRecord(edges);
+  const r = writeBuilding(doc, hit.b, building, library);
+  if ('error' in r) return r;
+  return { ...r, doorId: clean ? setPieceDoorId(r.placement, ref) : null };
+}

@@ -7,7 +7,6 @@ import {
   EDGE_STYLE_LABELS,
   BUILD_OPENINGS,
   BUILD_PART_LABELS,
-  EDGE_STYLES,
   ENV_SPECIES,
   envModelFile,
   kitModelFile,
@@ -15,8 +14,6 @@ import {
   getKitFamily,
   getProp,
   getStylePack,
-  GLASS_KIND_LABELS,
-  GLASS_KINDS,
   isCoveredTile,
   isTileOptionTwin,
   presetTiles,
@@ -32,7 +29,6 @@ import {
   terrainGroundTheme,
   TILE_CATEGORIES,
   TINT_SWATCHES,
-  type GlassKind,
   type MapDocument,
   type MountModel,
   type PaintScope,
@@ -56,6 +52,7 @@ import {
   PROP_GROUPS,
   propGroup,
   RETIRED_PROPS,
+  isDoorLeaf,
   scenarioGroup,
   setPieceSuitsStylePack,
   stylePackRoles,
@@ -116,27 +113,7 @@ export class PaletteBuilder {
     }
     this.app.pieces.buildSetPiecePalette();
     this.buildPartsPalette();
-    const edges = this.app.palette.group($('ed-edges'), 'walls', 'Walls & Openings', { note: 'Pick a style, then click any side of a room or corridor to build it that way (O cycles styles, right-click resets).' });
-    for (const style of EDGE_STYLES) {
-      const b = document.createElement('button');
-      b.className = 'tile-btn edge-btn';
-      b.dataset.tool = `edge:${style}`;
-      b.innerHTML = `${edgeIcon(style)}${escapeHtml(EDGE_STYLE_LABELS[style])}`;
-      b.title = style === 'auto' ? 'Back to the automatic wall or doorway' : `Build a side as: ${EDGE_STYLE_LABELS[style]}`;
-      b.addEventListener('click', () => this.app.setTool({ kind: 'edge', style }));
-      edges.append(b);
-      this.app.palette.register(b, { key: b.dataset.tool, name: EDGE_STYLE_LABELS[style], tags: 'wall side opening window door' });
-    }
-    // Glass for the windows the wall tool builds.
-    const glass = document.createElement('select');
-    glass.id = 'ed-edge-glass';
-    glass.title = 'Glass the Window, Twin windows and Firing slit styles put in: breakable panes shatter when shot, reinforced (bulletproof) panes stop shots and crack. Both stop players; everyone sees through.';
-    glass.append(new Option('Glass: none', ''), ...GLASS_KINDS.map((k) => new Option(`Glass: ${GLASS_KIND_LABELS[k].toLowerCase()}`, k)));
-    glass.addEventListener('change', () => (this.app.paint.edgeGlass = (glass.value || null) as GlassKind | null));
-    const glassRow = document.createElement('div');
-    glassRow.className = 'ed-row';
-    glassRow.append(glass);
-    edges.after(glassRow);
+    // (MapMaker 2c) The Walls tab and the Walls tool retired: a wall's openings and doors are on its card (Select a wall).
 
     // Gameplay: spawns and game-mode objectives, then pickups by kind.
     const objectives = this.app.palette.group($('ed-entities'), 'gameplay:objectives', 'Spawns & Objectives');
@@ -160,12 +137,14 @@ export class PaletteBuilder {
       return grid;
     };
     // Objects tab order: doors first, then logic, movers, platforms, destructibles, traps.
-    for (const g of ['Doors & Gates', 'Logic & Triggers', 'Lifts & Movers', 'Platforms & Climbing', 'Destructibles', 'Practice', 'Traps & Hazards']) scenarioGrid('scenario', g);
+    for (const g of ['Gates & Force Fields', 'Logic & Triggers', 'Lifts & Movers', 'Platforms & Climbing', 'Destructibles', 'Practice', 'Traps & Hazards']) scenarioGrid('scenario', g);
     for (const g of ['Lights', 'Liquids']) scenarioGrid('lights', g);
     const pickups = new Map<string, HTMLElement>();
     const pickupGroup = (kind: string) => (kind === 'weapon' ? 'Weapons' : kind === 'ammo' || kind === 'throwable' ? 'Ammo & Grenades' : kind === 'health' || kind === 'armor' ? 'Health & Armour' : 'Power-ups & Gear');
     for (const g of ['Health & Armour', 'Weapons', 'Ammo & Grenades', 'Power-ups & Gear']) pickups.set(g, this.app.palette.group($('ed-entities'), `gameplay:${g}`, g));
     for (const entry of SCENARIO_PALETTE) {
+      // (MapMaker 2c) A door is the opening's option on the wall's card, not a palette piece.
+      if (isDoorLeaf(entry.key)) continue;
       const b = document.createElement('button');
       b.className = 'tile-btn';
       b.dataset.tool = `scenario:${entry.key}`;
