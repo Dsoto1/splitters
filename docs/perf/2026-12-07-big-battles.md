@@ -159,6 +159,53 @@ Jasper's (57 bots) was shot too, but the camera never found a character there (t
 same-frame comparison: two live matches, the same places. A frozen-moment pair (one page, the level switched with
 the simulation paused) is the better check and is listed in the next steps.
 
+## Step 2: a splat finds what it lands on faster (`game/splatDecals.ts`, `game/splatSurfaces.ts`)
+
+Next step 1 below, built on `wip/perf-battles-2` (on top of step 1). A splat (blood, oil, a scorch's drip) gathers the
+drawn triangles round it before Babylon clips its decal from them; on any map that search was most of a splat's cost,
+and it grows with the map, not the fight. Profiled (`tools/perf/splat-cost.mjs SPLAT_PROFILE=1` on an unminified
+build): on Pantry Raid the triangle test of whole small meshes (under the old 2,000-triangle grid line, a thin-instanced
+pickup once per instance) and the quantized positions turned into floats again for every splat (`GetFloatData` and its
+garbage); on St. Jasper's the walk over all ~3,200 scene meshes for every splat, most of them shadow stand-ins, effect
+templates and culled cells.
+
+What changed, for every map alike (nothing per map, nothing stored):
+
+| | Before | After |
+|---|---|---|
+| Meshes looked at | every scene mesh, every splat | a kept index of the meshes that can take a splat (not characters, effects, splats, shadow stand-ins, backdrop, foliage): the still ones (frozen, or the same world box as 2 s before) by 16 m cells, the moving ones and any added since in a short list; made again every 2 s. Every candidate's box, on/off, visibility, material and kind are still checked for each splat as before |
+| A mesh's triangles | a grid only past 2,000 triangles; a smaller mesh walked whole (through a generator) | a grid past 256 triangles (built once, in idle moments or at the first splat); a triangle in several cells taken once by a stamp, not a Set |
+| Positions and normals | turned into floats for every splat (quantized and interleaved buffers) | kept per vertex buffer while its data is the same |
+
+The same triangles are gathered (a unit test checks the grid against walking the mesh, splat after splat with one grid,
+and the index against plain boxes), so the decals are the same; the physicsfx flow's splat wraps the canyon floor as
+before (54 of 54 corners on the ground; its picture looked at).
+
+`tools/perf/splat-cost.mjs` (new): an offline match with no bots, 144-176 splats landed whole at fixed places round the
+middle of the map's drawn world (found by picking, Math.random seeded), 4 rounds, the median of rounds 2-4 a splat; the
+first round also builds grids. Medians, interleaved runs on the same machine (a run's own spread is up to ±30 % here):
+
+| Map | gather before → after (ms a splat) | whole land before → after | first round before → after |
+|---|---|---|---|
+| St. Jasper's (3,200 meshes) | 1.30 → 1.05 (-19 %) | 1.58 → 1.46 (-8 %) | 2.76 → 2.2 (-20 %) |
+| Frost Basin | 0.65 → 0.37 (-43 %) | 1.15 → 0.78 (-32 %) | 1.90 → 1.5 (-21 %) |
+| Pantry Raid (pickups move, so the places vary) | 0.63 → 0.40 (-37 %) | 0.90 → 0.65 (-28 %) | 1.43 → 1.2 |
+
+(Before: 5 runs of the base build; after: the 2 runs of the final code. The intermediate versions measured between,
+the receiver list alone and the index without the "same box" rule, fell in the same range.)
+
+In a fight's terms: the Small fight's 31 ms/s of splats (8 a second at most, SplatBudget) was mostly gathering, so about
+a third of it goes; on a map of thousands of meshes every splat's search is about a fifth cheaper. What is left of a
+splat on St. Jasper's: the still-loose list (about 1,100 meshes looked at a splat in a fresh index: unfrozen kit
+pieces, prewarm guns, templates), the decal's clip (0.2-0.3 ms) and its material.
+
+Found on the way (not changed here, for the fix batch): splats are laid on the player's held gun, first-person head and
+the turning pickups (`held_`, `char_#_fpHead`, `pickupBatch_`: they pass `receives`), where they stay in world space as
+the thing moves on. Those receivers should be left out (a moving or first-person mesh takes no splat).
+
+Port lesson: a measuring tool's preview server on a port another session already serves measures that session's build
+(`--strictPort` fails quietly and the page loads); splat-cost and crowd-cost now refuse a busy port.
+
 ## Next steps (by expected payoff)
 
 The owner's recording of St. Jasper's CTF, 51 players, build acc4ba4 (M1 Pro, High, no governor yet; `compare.mjs`
@@ -177,7 +224,7 @@ on guns (+4.5 ms, another helper's `wip/fix-hands-cost`), two costs the steps be
   effects at once spread over frames (bodies' first builds and first effect starts in the load order's slices; the
   shaders were all warm: 0 built in play), and A's coalescing for the first fight's burst of messages.
 
-1. **Splats' triangle gathering** (31 ms/s in the Small fight, 25 ms/s self in Stress, more on a denser map): keep each
+1. ~~**Splats' triangle gathering**~~ (step 2 above; what remains of it there) (31 ms/s in the Small fight, 25 ms/s self in Stress, more on a denser map): keep each
    surface mesh's positions as floats once (today every splat converts the quantized buffer again) and find the
    triangles near the hit through a coarse grid per mesh. Expected: a splat 3-5x cheaper on any map, and its cost no
    longer growing with the map's density.
