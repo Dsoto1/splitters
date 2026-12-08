@@ -5,6 +5,9 @@
 //   2. a CPU profile for PROF_SECONDS (the top functions by self time, and the garbage collector's share),
 //   3. an allocation profile for PROF_SECONDS (V8's sampling heap profiler, garbage included: MB a second, and the top
 //      allocating functions),
+//   (gc) the garbage collector on the page's thread for PROF_SECONDS (a trace): scavenges and full collections, their
+//      ms a second and longest pause, MB freed a second, and how fast the old space fills between full collections
+//      (docs/perf/2026-12-07-big-battles.md, step 4),
 //   0. (before them) what the heap holds by where it was allocated: V8's sampling heap profiler from the page's load to
 //      the end of the warm-up, live objects only, summed by the allocating function and by the first of our own
 //      functions on its stack (a full heap snapshot of a 1 GB heap crashed the renderer here),
@@ -19,7 +22,7 @@
 //   node tools/perf/match-profile.mjs                (after `pnpm build`; serves the build on PROF_PORT, default 4881)
 //   PROF_MAP=sandfall_colosseum   PROF_BOTS=64   PROF_MODE=core.tdm   PROF_GRAPHICS=medium
 //   PROF_SIZE=480x270 (the viewport: SwiftShader draws every pixel on the CPU)   PROF_WARM=25 (seconds before measuring)   PROF_SECONDS=15   PROF_QUERY=perfoff=animcrowd (more URL parameters)
-//   PROF_STEPS=live,census,split,cpu,alloc,heap (which steps)   PROF_JSON=<file> (results)
+//   PROF_STEPS=live,census,split,cpu,alloc,gc,heap (which steps)   PROF_JSON=<file> (results)
 //   PROF_RAW=<prefix>  also the raw profiles (<prefix>.cpuprofile, -alloc/-live.heapprofile, for DevTools)
 //   PROF_GIVE=core.pistol  your own player given and holding this weapon (first-person holds: a pistol's is the costliest)
 //   PROF_POOL=24  the body pool's size in all (game/bodyPool.ts; PROF_QUERY=perfoff=bodypool for the old 16)
@@ -34,7 +37,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { chromium } from 'playwright';
 
 const PORT = process.env.PROF_PORT ?? '4881';
-const CLIENT = process.env.PROF_URL ?? `http://localhost:${PORT}`;
+const CLIENT = process.env.PROF_URL ?? `http://127.0.0.1:${PORT}`;
 const MAP = process.env.PROF_MAP ?? 'sandfall_colosseum';
 const BOTS = Number(process.env.PROF_BOTS ?? 64);
 const MODE = process.env.PROF_MODE ?? 'core.tdm';
@@ -42,7 +45,7 @@ const GRAPHICS = process.env.PROF_GRAPHICS ?? 'medium';
 const WARM = Number(process.env.PROF_WARM ?? 25);
 const SECONDS = Number(process.env.PROF_SECONDS ?? 15);
 const QUERY = process.env.PROF_QUERY ? `&${process.env.PROF_QUERY}` : '';
-const STEPS = new Set((process.env.PROF_STEPS ?? 'live,census,split,cpu,alloc,heap').split(','));
+const STEPS = new Set((process.env.PROF_STEPS ?? 'live,census,split,cpu,alloc,gc,heap').split(','));
 const DIST = process.env.PROF_DIST ?? 'dist';
 const POOL = Number(process.env.PROF_POOL ?? 0);
 const GIVE = process.env.PROF_GIVE ?? '';
@@ -50,7 +53,12 @@ const GIVE = process.env.PROF_GIVE ?? '';
 const RAW = process.env.PROF_RAW;
 const out = { map: MAP, bots: BOTS, graphics: GRAPHICS, query: QUERY };
 
-const server = process.env.PROF_URL ? { pid: 0 } : spawn('pnpm', ['--filter', '@tiletrigger/client', 'exec', 'vite', 'preview', '--outDir', DIST, '--port', PORT, '--strictPort'], { stdio: 'ignore', detached: true });
+// A port another session already serves would measure that session's build (docs/perf/2026-12-07-big-battles.md, step 2).
+if (!process.env.PROF_URL && (await fetch(CLIENT).then(() => true, () => false))) {
+  console.error(`match-profile: something already serves ${CLIENT}; set PROF_PORT to a free port`);
+  process.exit(2);
+}
+const server = process.env.PROF_URL ? { pid: 0 } : spawn('pnpm', ['--filter', '@tiletrigger/client', 'exec', 'vite', 'preview', '--outDir', DIST, '--port', PORT, '--strictPort', '--host', '127.0.0.1'], { stdio: 'ignore', detached: true });
 const stop = () => {
   try {
     if (server.pid) process.kill(-server.pid);
@@ -185,6 +193,71 @@ async function alloc(cdp, seconds) {
   return sumSampling(profile, seconds);
 }
 
+/**
+ * Garbage collection on the page's main thread over `seconds` (a trace: devtools.timeline's MinorGC / MajorGC with
+ * their pauses and heap sizes): how many, their ms a second, the longest, and how fast the heap grows between full
+ * collections (the slope of the heap left after each scavenge: what survives into the old space, which a full
+ * collection later has to clear: the owner's 315 ms stall of 2026-12-07 was one).
+ */
+async function gc(cdp, seconds) {
+  const events = [];
+  const onData = (p) => events.push(...p.value);
+  cdp.on('Tracing.dataCollected', onData);
+  await cdp.send('Tracing.start', { transferMode: 'ReportEvents', traceConfig: { includedCategories: ['devtools.timeline', 'disabled-by-default-v8.gc', '__metadata'] } });
+  const t0 = Date.now();
+  await sleep(seconds * 1000);
+  const done = new Promise((r) => cdp.once('Tracing.tracingComplete', r));
+  await cdp.send('Tracing.end');
+  await done;
+  cdp.off('Tracing.dataCollected', onData);
+  const wall = (Date.now() - t0) / 1000;
+  // The renderer's main thread (CrRendererMain) of the page's process.
+  const main = events.find((e) => e.ph === 'M' && e.name === 'thread_name' && e.args?.name === 'CrRendererMain');
+  const onMain = (e) => main && e.pid === main.pid && e.tid === main.tid;
+  const kinds = {};
+  const afterMinor = [];
+  for (const e of events) {
+    if (!onMain(e) || e.ph !== 'X' || !/^(MinorGC|MajorGC)$/.test(e.name)) continue;
+    const k = (kinds[e.name] ??= { count: 0, ms: 0, maxMs: 0, freedMB: 0 });
+    const ms = (e.dur ?? 0) / 1000;
+    k.count++;
+    k.ms += ms;
+    k.maxMs = Math.max(k.maxMs, ms);
+    const before = e.args?.usedHeapSizeBefore;
+    const after = e.args?.usedHeapSizeAfter;
+    if (before !== undefined && after !== undefined) k.freedMB += (before - after) / 1048576;
+    if (e.name === 'MinorGC' && after !== undefined) afterMinor.push([e.ts / 1e6, after / 1048576]);
+  }
+  // Old-space growth: the heap after each scavenge, a least-squares slope over the runs between full collections.
+  let sxy = 0;
+  let sxx = 0;
+  let span = 0;
+  let run = [];
+  const flush = () => {
+    if (run.length > 2) {
+      const mx = run.reduce((a, [x]) => a + x, 0) / run.length;
+      const my = run.reduce((a, [, y]) => a + y, 0) / run.length;
+      for (const [x, y] of run) {
+        sxy += (x - mx) * (y - my);
+        sxx += (x - mx) ** 2;
+      }
+      span += run[run.length - 1][0] - run[0][0];
+    }
+    run = [];
+  };
+  for (const p of afterMinor) {
+    if (run.length && p[1] < run[run.length - 1][1] - 20) flush();
+    run.push(p);
+  }
+  flush();
+  const r = (x) => Math.round(x * 100) / 100;
+  const out = { seconds: r(wall) };
+  for (const [k, v] of Object.entries(kinds)) out[k] = { count: v.count, msPerS: r(v.ms / wall), maxMs: r(v.maxMs), freedMBPerS: r(v.freedMB / wall) };
+  out.oldGrowthMBPerS = sxx > 0 ? r(sxy / sxx) : null;
+  out.oldGrowthSpanS = r(span);
+  return out;
+}
+
 async function heap(page, cdp) {
   const before = await page.evaluate(() => ({ used: performance.memory?.usedJSHeapSize ?? -1, total: performance.memory?.totalJSHeapSize ?? -1 }));
   for (let i = 0; i < 2; i++) await cdp.send('HeapProfiler.collectGarbage');
@@ -312,6 +385,7 @@ async function main() {
   if (STEPS.has('split')) out.split = await split(page, SECONDS);
   if (STEPS.has('cpu')) out.cpu = await cpu(cdp, SECONDS);
   if (STEPS.has('alloc')) out.alloc = await alloc(cdp, SECONDS);
+  if (STEPS.has('gc')) out.gc = await gc(cdp, SECONDS);
   const m1 = Object.fromEntries((await cdp.send('Performance.getMetrics')).metrics.map((m) => [m.name, m.value]));
   const wall = (Date.now() - t0) / 1000;
   const b1 = await pool();
