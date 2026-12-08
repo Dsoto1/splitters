@@ -16,6 +16,8 @@ const TUBE = 0.15;
 const FAR_AHEAD = 0.5;
 /** Most points kept (one per small cell), to bound the per-frame test. */
 const CELL = 0.02;
+/** A cell's number from its three indices (each well inside ±2048: the points kept are within a metre of the chest). */
+const cellKey = (x: number, y: number, z: number): number => ((x + 2048) * 4096 + (y + 2048)) * 4096 + (z + 2048);
 /** Measurements kept by look (the avatar's spec), so a second body of a look reuses the first's points. */
 const byLook = new Map<string, Vector3[]>();
 /** Looks kept at most (a match sees a few dozen); past it the oldest goes. */
@@ -67,19 +69,28 @@ export class TorsoSurface {
     const shoulderLocal = Vector3.TransformCoordinates(shoulder.getAbsolutePosition(), toChest);
     // The body's forward in chest space: only the front half of the torso matters.
     const forward = Vector3.TransformNormal(Vector3.TransformNormal(new Vector3(0, 0, 1), ch.root.getWorldMatrix()), toChest).normalize();
-    const cells = new Map<string, Vector3>();
+    // Cells by a number (not a string a point), points tested in scratch vectors and copied only when kept: a body's
+    // measure walks every torso vertex and triangle (big battles step 4: the first fight measures dozens at once).
+    const cells = new Map<number, Vector3>();
+    const d = new Vector3();
+    const side = new Vector3();
     const keep = (p: Vector3) => {
-      const d = p.subtract(shoulderLocal);
+      p.subtractToRef(shoulderLocal, d);
       const ahead = Vector3.Dot(d, forward);
       // Near the shoulder, or in the tube straight out in front of it (a deep chest turned across the aim stands well
       // ahead of the joint).
-      const inTube = ahead <= FAR_AHEAD && d.subtract(forward.scale(ahead)).length() <= TUBE;
+      d.subtractToRef(side.copyFrom(forward).scaleInPlace(ahead), side);
+      const inTube = ahead <= FAR_AHEAD && side.length() <= TUBE;
       if ((d.length() > NEAR_SHOULDER && !inTube) || ahead < -0.05) return;
-      const key = `${Math.round(p.x / CELL)},${Math.round(p.y / CELL)},${Math.round(p.z / CELL)}`;
+      const key = cellKey(Math.round(p.x / CELL), Math.round(p.y / CELL), Math.round(p.z / CELL));
       const had = cells.get(key);
       // Per cell, the point furthest forward (the surface).
-      if (!had || Vector3.Dot(p, forward) > Vector3.Dot(had, forward)) cells.set(key, p);
+      if (!had) cells.set(key, p.clone());
+      else if (Vector3.Dot(p, forward) > Vector3.Dot(had, forward)) had.copyFrom(p);
     };
+    const pa = new Vector3();
+    const pb = new Vector3();
+    const pc = new Vector3();
     for (const mesh of ch.meshes) {
       if (mesh.isDisposed() || !mesh.isEnabled() || /_lod/.test(mesh.name) || !mesh.getTotalVertices()) continue;
       const torso = torsoWeights(mesh);
@@ -89,16 +100,18 @@ export class TorsoSurface {
       if (!pos) continue;
       mesh.computeWorldMatrix(true);
       const toLocal = mesh.getWorldMatrix().multiply(toChest);
-      const at = (i: number) => Vector3.TransformCoordinates(new Vector3(pos[i * 3]!, pos[i * 3 + 1]!, pos[i * 3 + 2]!), toLocal);
+      const at = (i: number, out: Vector3) => Vector3.TransformCoordinatesFromFloatsToRef(pos[i * 3]!, pos[i * 3 + 1]!, pos[i * 3 + 2]!, toLocal, out);
       const n = pos.length / 3;
       const on = (i: number) => torso === 'all' || torso[i]! >= 0.5;
-      for (let i = 0; i < n; i++) if (on(i)) keep(at(i));
+      for (let i = 0; i < n; i++) if (on(i)) keep(at(i, pa));
       // Triangle centres too: low-poly armour has big flat plates with few vertices on them.
       const tris = mesh.getIndices();
       if (tris) {
         for (let t = 0; t + 2 < tris.length; t += 3) {
-          const [a, b, c] = [tris[t]!, tris[t + 1]!, tris[t + 2]!];
-          if (on(a) && on(b) && on(c)) keep(at(a).add(at(b)).add(at(c)).scale(1 / 3));
+          const a = tris[t]!;
+          const b = tris[t + 1]!;
+          const c = tris[t + 2]!;
+          if (on(a) && on(b) && on(c)) keep(at(a, pa).addInPlace(at(b, pb)).addInPlace(at(c, pc)).scaleInPlace(1 / 3));
         }
       }
     }
