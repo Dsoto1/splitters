@@ -83,6 +83,7 @@ import { buildPartsSection, groundFitSection } from './groundFitPanel.ts';
 import { replaceTilePanel } from './retiredTiles.ts';
 import { tileOptionPanel } from './tileOptionPanel.ts';
 import { tunnelPanel } from './tunnelPanel.ts';
+import { markWallPick, pickMatches, wallCardSection } from './wallCardPanel.ts';
 
 /** The right dock's Properties (the inspector): only what's selected (a tile, a set piece, an entity, a moving build, several things); with nothing selected one line that links to Map settings (mapSettingsView.ts, MapMaker UI spec Phase 1) and the tab's own section; the tile's walls, room options, upper floors, dressing and surfaces (split out of editorApp.ts, MapMaker overhaul Phase 2 item 5). */
 export class Inspector {
@@ -168,6 +169,7 @@ export class Inspector {
     const pieces = this.app.selPieces();
     const doc = this.app.doc;
     if (this.app.selCount() === 0) {
+      markWallPick(this.app, null);
       // Only what's selected (MapMaker UI spec §3, the owner's answer 3): one line that opens Map settings, then the
       // tab's own section where it has one (modeInspector.ts).
       if (!this.app.designer.on) el.append(emptyLine(() => this.app.mapSettings.open()));
@@ -176,6 +178,10 @@ export class Inspector {
       this.built = { doc, ws: this.app.paletteWs, placed: this.placedKey(doc) };
       return;
     }
+    // (MapMaker 2c) The wall picked with Select, on its building or tile: the wall's card first.
+    const wall = pickMatches(this.app, this.app.wallPick) ? wallCardSection(this.app, this.app.wallPick) : null;
+    markWallPick(this.app, wall ? this.app.wallPick : null);
+    if (wall) el.append(wall);
     if (pieces.length === 1 && tiles.length + entities.length === 0) {
       this.app.pieces.pieceInspector(el, pieces[0]!);
       // A buried set piece (a Lit Tunnel Run): its Family (format v44) and a portal or a Dead End on each of its open ends, as for buried tiles.
@@ -283,7 +289,7 @@ export class Inspector {
         pair.append(sel, glass, breaks);
         el.append(row({ N: 'North', E: 'East', S: 'South', W: 'West' }[side], pair));
       }
-    } else el.append(small('Use the Walls & Openings tool (O) to change any side of this piece.'));
+    } else el.append(small('Click a wall of this piece (Select) to change it on its card: its openings and doors.'));
     // Rooms: all their options; any other piece: its Ceiling (MapMaker phase 0, Add ceiling).
     if (def) this.roomOptionsPanel(el, t, !def.configurable);
     const tileOpts = tileOptionPanel(doc, [t.id], (label, cmd) => this.app.run(label, cmd));

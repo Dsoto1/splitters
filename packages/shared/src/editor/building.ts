@@ -18,7 +18,7 @@
  */
 import { SIDE_DIRS, type Side } from '../map/catalog.ts';
 import { edgeSegments, edgeTrimBoxes } from '../map/edgeShapes.ts';
-import type { AdaptRule, BuildingData, BuildingEdge, BuildingEdgeStyle, BuildingStorey, PostLook, SetPieceDefinition, SetPiecePart, SetPiecePort } from '../map/schema.ts';
+import type { AdaptRule, BuildingData, BuildingDoor, BuildingEdge, BuildingEdgeStyle, BuildingStorey, PostLook, SetPieceDefinition, SetPiecePart, SetPiecePort } from '../map/schema.ts';
 import { BAY, BUILD_SLAB, BUILD_WALL, STOREY, SUPPORT, block, r3, roofShape, slopeSlab, socketBays, stairExits, stairLayout, stairRail, stairTopBay, wellBays, type BlockPart } from './buildingShapes.ts';
 
 export { BAY, BUILD_SLAB, BUILD_WALL, STAIR, STOREY } from './buildingShapes.ts';
@@ -399,7 +399,15 @@ export function canonicalEdgeKey(bays: ReadonlySet<string>, e: GridEdge): string
 }
 
 /** An edge's style and anchor, whichever way it is stored. */
-export const edgeStyleOf = (e: BuildingEdge): { style: BuildingEdgeStyle; corner: boolean } => (typeof e === 'string' ? { style: e, corner: false } : { style: e.style, corner: true });
+export const edgeStyleOf = (e: BuildingEdge): { style: BuildingEdgeStyle; corner: boolean } => (typeof e === 'string' ? { style: e, corner: false } : { style: e.style, corner: e.anchor === 'corner' });
+/** (v66) The door set on an edge's card (its kind, lock, how it opens), if any. */
+export const edgeDoorOf = (e: BuildingEdge | undefined): BuildingDoor | undefined => (e && typeof e === 'object' ? e.door : undefined);
+/** An edge's choice from its style, anchor and door: the plain style id when it has neither. */
+export function edgeChoice(style: BuildingEdgeStyle, corner: boolean, door?: BuildingDoor): BuildingEdge {
+  const d = door && Object.keys(door).length ? door : undefined;
+  if (!corner && !d) return style;
+  return { style, ...(corner ? { anchor: 'corner' as const } : {}), ...(d ? { door: d } : {}) };
+}
 
 /** The edges re-keyed for the storey's bays as they are now (after bays are added or taken out): edges no bay touches go. */
 export function rekeyEdges(bays: ReadonlySet<string>, edges: Readonly<Record<string, BuildingEdge>> | undefined): Record<string, BuildingEdge> {
@@ -425,13 +433,14 @@ export function isOutline(bays: ReadonlySet<string>, e: GridEdge): boolean {
  * What stands on an edge of a storey: its stored choice, else (derived) a wall on the outline and nothing between two
  * of the building's bays. `none`: no wall (open plan, or an outline edge left open).
  */
-export function edgeAt(storey: Pick<BuildingStorey, 'edges'>, bays: ReadonlySet<string>, e: GridEdge): { style: BuildingEdgeStyle | 'none'; corner: boolean; stored: boolean } {
+export function edgeAt(storey: Pick<BuildingStorey, 'edges'>, bays: ReadonlySet<string>, e: GridEdge): { style: BuildingEdgeStyle | 'none'; corner: boolean; stored: boolean; door?: BuildingDoor } {
   const key = canonicalEdgeKey(bays, e);
   if (!key) return { style: 'none', corner: false, stored: false };
   const v = storey.edges?.[key];
   if (v !== undefined) {
     const s = edgeStyleOf(v);
-    return { style: s.style === 'open' ? 'none' : s.style, corner: s.corner, stored: true };
+    const door = edgeDoorOf(v);
+    return { style: s.style === 'open' ? 'none' : s.style, corner: s.corner, stored: true, ...(door ? { door } : {}) };
   }
   return { style: isOutline(bays, e) ? 'wall' : 'none', corner: false, stored: false };
 }
@@ -536,7 +545,7 @@ interface Run {
   c0: number;
   c1: number;
   /** Its opening (none: a plain wall): style, and its middle along the run. */
-  opening?: { style: BuildingEdgeStyle; at: number; half: number };
+  opening?: { style: BuildingEdgeStyle; at: number; half: number; door?: BuildingDoor };
   /** Where its block is split (the opening's block between, plain blocks either side): its trim would run into a wall across. */
   split?: [number, number];
   /** Bottom and height (m, from the placement's level). */
@@ -696,7 +705,7 @@ export function deriveBuilding(b: BuildingData, leave?: ReadonlyMap<number, Read
           span = [e, n];
           taken.add(gridEdgeKey(n));
         }
-        if (ok) opening = { style: here.style, at: 0, half };
+        if (ok) opening = { style: here.style, at: 0, half, ...(here.door ? { door: here.door } : {}) };
       }
       taken.add(gk);
       const [first, last] = span as [GridEdge, GridEdge];
@@ -858,8 +867,20 @@ export function deriveBuilding(b: BuildingData, leave?: ReadonlyMap<number, Read
       if (s1 < r.b - 1e-6) piece(s1, r.b);
       if (opening && opening.style in DOOR_LEAF) {
         const [dx, dz] = r.o === 'h' ? [opening.at, across] : [across, opening.at];
-        const style = DOOR_LEAF[opening.style];
-        const door = { kind: 'door', position: [r3(dx), r3(r.y), r3(dz)], yaw: r.o === 'h' ? 0 : Math.PI / 2, startOpen: false, locked: false, auto: true, ...(style ? { style } : {}) } as DoorPart;
+        // (v66) The door set on the wall's card: its kind, how it opens, its lock, its ref (its id in play).
+        const o = opening.door;
+        const style = o?.kind ?? DOOR_LEAF[opening.style];
+        const door = {
+          kind: 'door',
+          position: [r3(dx), r3(r.y), r3(dz)],
+          yaw: r.o === 'h' ? 0 : Math.PI / 2,
+          startOpen: !!o?.startOpen,
+          locked: !!o?.locked,
+          auto: !o?.press,
+          ...(o?.team ? { team: o.team } : {}),
+          ...(style ? { style } : {}),
+          ...(o?.ref ? { ref: o.ref } : {}),
+        } as DoorPart;
         add('door', door);
       }
     }
