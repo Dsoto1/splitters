@@ -9,6 +9,7 @@ made only on a commit that passed CI on a check branch.
 ## Unreleased
 - **Flamethrower, goo and other stream hits are no longer explosions:** their hits are a small lick of flame, a pink splat or a pop of their own, without the grenade's fireball, scorch, smoke, shake or boom, so big fights with these guns run much smoother on every map.
 - **MapMaker: openings and doors on the wall's card:** with Select, click a wall (a building's or a tile's side) to change its opening and its doorway's door (kind, opened by walking up, pressing E, locked or a button, starts open); logic can name a building's doors. The Walls tab and tool are gone, and Gameplay keeps only free-standing gates and force fields (docs/MAPMAKER_SHELL.md).
+- **MapMaker: saving a structure with many copies is quicker to undo and redo:** only the plants, paths and props near the change are drawn again, not the whole map.
 - **Lava glows orange on High again:** lava and acid pools no longer turn cream-white on the High look (the mist burns off them, and their glow is no longer clipped).
 - **Glow lights the room on maps with no lamps:** Grid Rings, Void Yard and Sky Islands' lava pool now cast their glow on what is round them.
 - **Splats no longer stick to moving things:** blood and oil stay off your gun, your view's head and the spinning pickups (and every player's body and gear, rounds in flight), so none hang in the air after those move.

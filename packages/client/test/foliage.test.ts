@@ -194,3 +194,56 @@ describe('terrain plants', () => {
   });
 });
 
+
+describe("plants after an edit (docs/FLAKES.md, Save with 10 copies)", () => {
+  /** A flat grass square of `size` m, painted all over. */
+  function field(size: number): TerrainData {
+    const cols = size / 2 + 1;
+    const t: TerrainData = { origin: [-size / 2, -size / 2], spacing: 2, cols, rows: cols, baseY: 0, heights: new Array(cols * cols).fill(0), materials: new Array((cols - 1) * (cols - 1)).fill(0), boundary: false, foliage: [] };
+    t.foliage = new Array(t.materials.length).fill(4);
+    return t;
+  }
+
+  async function grower() {
+    const { NullEngine } = await import('@babylonjs/core/Engines/nullEngine');
+    const { Scene } = await import('@babylonjs/core/scene');
+    const { CreateBox } = await import('@babylonjs/core/Meshes/Builders/boxBuilder');
+    const { FoliageVisuals } = await import('../src/foliage.ts');
+    const scene = new Scene(new NullEngine());
+    const f = new FoliageVisuals(scene, null as never);
+    // Every model drawn as one box (the models' files aren't loaded here).
+    (f as unknown as { bakeOnce: () => Promise<unknown[]> }).bakeOnce = async () => {
+      const b = CreateBox('base', { size: 0.2 }, scene);
+      b.setEnabled(false);
+      return [b];
+    };
+    return f as unknown as { grow: (t: TerrainData, b: WorldBox[], s: string) => Promise<void>; sectorByKey: Map<string, { mesh: { isDisposed(): boolean }; buffer: Float32Array }> };
+  }
+
+  it('keeps the sectors the change did not reach, and draws exactly what a fresh growth draws', async () => {
+    const t = field(256);
+    const f = await grower();
+    await f.grow(t, [], 'edit');
+    const before = new Map(f.sectorByKey);
+    expect(before.size).toBeGreaterThan(8);
+    // A pad raised in one corner (a structure's Fit).
+    const next = { ...t, heights: t.heights.slice() };
+    for (let r = 2; r < 6; r++) for (let c = 2; c < 6; c++) next.heights[r * t.cols + c] = 0.5;
+    await f.grow(next, [], 'edit');
+    const after = f.sectorByKey;
+    let kept = 0;
+    let made = 0;
+    for (const [k, s] of after) {
+      if (before.get(k) === s) kept++;
+      else made++;
+    }
+    expect(kept).toBeGreaterThan(made);
+    expect(made).toBeGreaterThan(0);
+    for (const [k, s] of before) if (after.get(k) !== s) expect(s.mesh.isDisposed(), k).toBe(true);
+    // The same plants as growing that ground from nothing.
+    const fresh = await grower();
+    await fresh.grow(next, [], 'edit');
+    expect([...after.keys()].sort()).toEqual([...fresh.sectorByKey.keys()].sort());
+    for (const [k, s] of fresh.sectorByKey) expect(Array.from(after.get(k)!.buffer), k).toEqual(Array.from(s.buffer));
+  });
+});
