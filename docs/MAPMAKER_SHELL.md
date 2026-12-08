@@ -176,7 +176,7 @@ of C4", the storey) and its cover ("full: bullets stop"), and the wall gets a st
   wide for one bay is made a corner opening, as the Openings tool did). Quick buttons for the common ones: Door, Double
   door, Window, Arch, Slit, Gap. A tile's side has the tile edge styles (Auto says what it resolves to) and Glass.
 - **Its door** (a doorway only): **Kind** (from the building's look, or a door style), **Opened by** (Walking up, Pressing
-  E, Locked: a rule opens it, or a button on the map), **Starts open**, and "Logic names it: door `<id>`".
+  E, Locked: a rule opens it, or a button on the map), **Starts open**, and "Logic names it: Door in Building (north side of L19)" (the name in the rules' door lists; its id on hover).
   - A building's doorway keeps its door in the wall's edge (`BuildingEdge.door`: kind, locked, startOpen, press, team and
     a `ref`), so moving, joining and resizing a building carry it. The door part gets the id `sp_<placement>_d<ref>`,
     kept across edits, so logic (Open door, Close door, Toggle door) can name it; the logic panel's door list offers

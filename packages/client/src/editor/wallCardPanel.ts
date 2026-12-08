@@ -1,4 +1,5 @@
 import {
+  buildingDoorTargets,
   BAY,
   BUILD_OPENINGS,
   DOOR_STYLES,
@@ -232,7 +233,9 @@ function buildingCard(app: EditorApp, box: HTMLElement, pick: Extract<WallPick, 
     startOpen.addEventListener('change', () => apply({ startOpen: startOpen.checked || undefined }));
     box.append(row('Kind', kind), row('Opened by', opens), row('Starts open', startOpen));
     if (w.doorId) {
-      const id = small(`Logic names it: door ${w.doorId}`);
+      const label = buildingDoorTargets(doc, lib).find((t) => t.id === w.doorId)?.label ?? w.doorId;
+      const id = small(`Logic names it: ${label}`);
+      id.title = w.doorId;
       id.id = 'ed-wall-door-id';
       box.append(id);
     } else box.append(small('As derived: a sliding door that opens as you walk up. Set its kind or what opens it here.'));
