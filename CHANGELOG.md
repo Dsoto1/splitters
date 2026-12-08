@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- **Big maps draw a little lighter, most on tablets:** the models' hidden originals no longer get checked every frame (two fifths less of that work on St. Jasper's), the picture unchanged.
 - **A first visit starts with the buildings round your spawn drawn:** the map's structures near the spawns download before the guns, and the match waits for those round your team's spawn (up to 40 s; the loading screen counts them: "Buildings round your spawn 120 / 608"); the rest of the map comes in after, as before. A slow line or a tablet no longer starts a match among half-missing walls.
 - **Big fights keep their frame rate on any map:** when frames start running late the game now trims what you can't see (far characters animate a little less often, fewer far characters cast shadows, far hits throw fewer sparks, far effects and splats are thinned) and gives it back once frames are on time; nearby fighting is never cut. Works the same on every map, community maps included (docs/perf/2026-12-07-big-battles.md).
 - **Blood and oil splats cost less to land on any map:** a splat looks only at the surfaces near it (a fifth to two fifths less work a splat).

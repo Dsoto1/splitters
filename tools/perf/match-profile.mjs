@@ -109,7 +109,7 @@ async function split(page, seconds) {
       // The match's host in this page (its worker): its tick and the bots' share, ms a tick (the latest second).
       host: (({ tickMsAvg, tickMsMax, aiMsAvg, lateTicks } = window.__cs.serverStats?.() ?? {}) => ({ tickMsAvg, tickMsMax, aiMsAvg, lateTicks }))(),
       draws: window.__cs.view.scene.getEngine()._drawCalls?.current ?? null,
-      activeMeshes: window.__cs.view.scene.getActiveMeshes().length,
+      candidates: window.__cs.view.scene.getActiveMeshCandidates().length,
       meshes: window.__cs.view.scene.meshes.length,
     };
   }, seconds);
