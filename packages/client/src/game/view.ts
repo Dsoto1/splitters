@@ -205,7 +205,7 @@ import { DayCycleView, dayCycleChange, type DayCycleParts } from './dayCycleView
 import { LoadOrder, useLoadOrder } from '../content/loadOrder.ts';
 import { bodyDrawable, contextLossCount, contextLossLine, noteBodiesBack, noteContextLost, noteContextRestored } from './contextLosses.ts';
 import { CharacterLibrary, setCharacterLodCrowd, setInstanceWrap, setCharacterLodZoom, type CharacterInstance } from '../content/characters.ts';
-import { freshMaterials } from '../content/freshMaterials.ts';
+import { freshMaterials, installMaterialWalk } from '../content/freshMaterials.ts';
 import { testMode } from '../testMode.ts';
 import { configureGovernor, governed, governedShadowCharacters, governedShare } from './frameGovernor.ts';
 import { CHARACTER_TEXTURE_FAR, CharacterTextures, type BodyView } from '../content/characterTextures.ts';
@@ -798,6 +798,8 @@ export class GameView {
   constructor(engine: AbstractEngine) {
     // Cheaper clip stops and node disposals with thousands of animations running (animPatches.ts).
     installAnimationPatches();
+    // A material's dirty mark walks only the meshes it is drawn on, not the whole scene (content/freshMaterials.ts).
+    installMaterialWalk();
     this.scene = new Scene(engine);
     // iPads, iPhones and small-memory browsers: the 1024 texture tier and a GPU memory budget (deviceBudget.ts).
     installDeviceBudget(engine);

@@ -1,4 +1,5 @@
 import type { AbstractEngine } from '@babylonjs/core/Engines/abstractEngine';
+import { installMaterialWalk } from '../content/freshMaterials.ts';
 import '@babylonjs/core/Rendering/edgesRenderer';
 import { Scene } from '@babylonjs/core/scene';
 import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera';
@@ -172,6 +173,8 @@ export class EditorView {
   private pickKey = '';
 
   constructor(engine: AbstractEngine) {
+    // A material's dirty mark walks only the meshes it is drawn on (content/freshMaterials.ts), as in a match.
+    installMaterialWalk();
     this.scene = new Scene(engine);
     this.scene.clearColor = new Color4(0.16, 0.18, 0.21, 1);
     applyWorldGrade(this.scene, { vignette: false });
