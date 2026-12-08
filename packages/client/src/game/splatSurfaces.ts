@@ -88,19 +88,23 @@ export function triangleGrid(positions: ArrayLike<number>, indices: ArrayLike<nu
   return { cell, x0, z0, nx, nz, start, tris, seen: new Int32Array(indices.length / 3), stamp: 0 };
 }
 
+/** A triangle's corners and normals placed, before it is kept (gatherTriangles). */
+const takeP = new Float64Array(9);
+const takeN = new Float64Array(9);
+
 /** A column-major 4×4 (Babylon's `Matrix.m`) applied to a point. */
-function apply(m: ArrayLike<number>, x: number, y: number, z: number, out: number[], at: number): void {
+function apply(m: ArrayLike<number>, x: number, y: number, z: number, out: number[] | Float64Array, at: number): void {
   out[at] = m[0]! * x + m[4]! * y + m[8]! * z + m[12]!;
   out[at + 1] = m[1]! * x + m[5]! * y + m[9]! * z + m[13]!;
   out[at + 2] = m[2]! * x + m[6]! * y + m[10]! * z + m[14]!;
 }
 
 /** The same matrix on a direction (no translation), normalised. */
-function applyDir(m: ArrayLike<number>, x: number, y: number, z: number, out: number[], at: number): void {
+function applyDir(m: ArrayLike<number>, x: number, y: number, z: number, out: number[] | Float64Array, at: number): void {
   const a = m[0]! * x + m[4]! * y + m[8]! * z;
   const b = m[1]! * x + m[5]! * y + m[9]! * z;
   const c = m[2]! * x + m[6]! * y + m[10]! * z;
-  const l = Math.hypot(a, b, c) || 1;
+  const l = Math.sqrt(a * a + b * b + c * c) || 1;
   out[at] = a / l;
   out[at + 1] = b / l;
   out[at + 2] = c / l;
@@ -152,33 +156,33 @@ export function gatherTriangles(
       if (z > z1) z1 = z;
     }
     if (x1 < local.min[0] || x0 > local.max[0] || y1 < local.min[1] || y0 > local.max[1] || z1 < local.min[2] || z0 > local.max[2]) return;
-    const base = into.positions.length / 3;
+    // The corners placed into scratch first and added only once the triangle is kept (it used to be written into
+    // `into` and cut off again when it faced away: the arrays trimmed and regrown, megabytes of garbage a splat in a
+    // fight; big battles step 4). The same triangles in the same order (lengths by Math.sqrt, not Math.hypot, which
+    // allocates on every call here; they differ at most in the last bit).
+    const p = takeP;
+    const q = takeN;
     for (let k = 0; k < 3; k++) {
       const v = indices[t + k]! * 3;
-      const at = (base + k) * 3;
-      apply(world, positions[v]!, positions[v + 1]!, positions[v + 2]!, into.positions, at);
-      if (normals) applyDir(world, normals[v]!, normals[v + 1]!, normals[v + 2]!, into.normals, at);
+      apply(world, positions[v]!, positions[v + 1]!, positions[v + 2]!, p, k * 3);
+      if (normals) applyDir(world, normals[v]!, normals[v + 1]!, normals[v + 2]!, q, k * 3);
     }
     // The face normal, from the corners as placed (the vertex normals' side: a mirrored placement turns the winding).
-    const p = into.positions;
-    const a = base * 3;
-    const ux = p[a + 3]! - p[a]!, uy = p[a + 4]! - p[a + 1]!, uz = p[a + 5]! - p[a + 2]!;
-    const vx = p[a + 6]! - p[a]!, vy = p[a + 7]! - p[a + 1]!, vz = p[a + 8]! - p[a + 2]!;
+    const ux = p[3]! - p[0]!, uy = p[4]! - p[1]!, uz = p[5]! - p[2]!;
+    const vx = p[6]! - p[0]!, vy = p[7]! - p[1]!, vz = p[8]! - p[2]!;
     let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
-    const l = Math.hypot(nx, ny, nz) || 1;
+    const l = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1;
     nx /= l; ny /= l; nz /= l;
     if (normals) {
-      const q = into.normals;
-      if (nx * (q[a]! + q[a + 3]! + q[a + 6]!) + ny * (q[a + 1]! + q[a + 4]! + q[a + 7]!) + nz * (q[a + 2]! + q[a + 5]! + q[a + 8]!) < 0) {
+      if (nx * (q[0]! + q[3]! + q[6]!) + ny * (q[1]! + q[4]! + q[7]!) + nz * (q[2]! + q[5]! + q[8]!) < 0) {
         nx = -nx; ny = -ny; nz = -nz;
       }
     }
-    if (facing && nx * facing.n[0] + ny * facing.n[1] + nz * facing.n[2] < facing.min) {
-      p.length = a;
-      into.normals.length = a;
-      return;
-    }
-    if (!normals) for (let k = 0; k < 3; k++) into.normals.push(nx, ny, nz);
+    if (facing && nx * facing.n[0] + ny * facing.n[1] + nz * facing.n[2] < facing.min) return;
+    const base = into.positions.length / 3;
+    into.positions.push(p[0]!, p[1]!, p[2]!, p[3]!, p[4]!, p[5]!, p[6]!, p[7]!, p[8]!);
+    if (normals) into.normals.push(q[0]!, q[1]!, q[2]!, q[3]!, q[4]!, q[5]!, q[6]!, q[7]!, q[8]!);
+    else into.normals.push(nx, ny, nz, nx, ny, nz, nx, ny, nz);
     into.indices.push(base, base + 1, base + 2);
     added++;
   };
