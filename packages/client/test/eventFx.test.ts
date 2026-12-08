@@ -145,3 +145,31 @@ describe('what a message starts on screen, run on the frame’s time (big battle
     expect(fxBudgetFrom('?fxbudget=x', false)).toBeNull();
   });
 });
+
+describe('the visuals queue makes nothing new once warm (big battles step 4)', () => {
+  it('keeps its job records and its two lists from drain to drain, and lets go of what they held', () => {
+    const c = costly(1);
+    const fx = new EventFx({ immediate: false, budgetMs: 3 });
+    const inner = fx as unknown as { queue: unknown[]; spare: { run: unknown; at: unknown }[]; spareQueue: unknown[]; rest: unknown[] };
+    const lists = new Set<unknown>();
+    const records = new Set<unknown>();
+    for (let round = 0; round < 6; round++) {
+      for (let i = 0; i < 20; i++) fx.add(c.job(`r${round}-${i}`), i % 2 ? far(i) : [far(i), far(i + 1)], false, round * 100);
+      for (const j of inner.queue) records.add(j);
+      lists.add(inner.queue);
+      // Over three frames of 3 ms (a job costs 1): the queue carries over, oldest first.
+      for (let f = 0; f < 8; f++) fx.drain(eye, 0, round * 100 + f, c.clock);
+      lists.add(inner.queue);
+      lists.add(inner.spareQueue);
+    }
+    expect(c.log.length).toBe(120);
+    expect(c.log.slice(0, 4)).toEqual(['r0-0', 'r0-1', 'r0-2', 'r0-3']);
+    // Twenty records made in the first round, reused in every later one; two lists swapped (and the far list).
+    expect(records.size).toBe(20);
+    expect(lists.size).toBe(2);
+    // Kept records hold no visual or place.
+    expect(inner.spare.length).toBe(20);
+    for (const j of inner.spare) expect([j.run, j.at]).toEqual([null, null]);
+    expect(inner.rest.length).toBe(0);
+  });
+});
