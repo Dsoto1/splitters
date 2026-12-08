@@ -413,7 +413,8 @@ try {
         const { profile } = await cdp.send('Profiler.stop');
         const t = await page.evaluate(() => window.__times);
         writeFileSync(`${process.env.TIMES_PROFILE}-${kind}${i >> 1}.cpuprofile`, JSON.stringify(profile));
-        console.log(`  profiled ${kind}: refresh ${Math.round(t.refresh)} ms (setMap ${Math.round(t.setMap)} ms)`);
+        const r = await page.evaluate(() => window.__editor.view.redraws);
+        console.log(`  profiled ${kind}: refresh ${Math.round(t.refresh)} ms (setMap ${Math.round(t.setMap)} ms); paths drawn again ${r?.paths}, kept ${r?.pathsKept} (since the map opened)`);
       }
       await cdp.detach();
       if (process.env.TIMES_STOP_AFTER_SAVE) {
