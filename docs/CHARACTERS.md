@@ -878,6 +878,13 @@ Your own view shows your look's arms holding the viewmodel:
     skin is read as drawn (`skinGuard.ts` `skinPoints`/`skinReach`: the shooting fingertips' least reach along the
     gun's right, the support palm's (`hand_l`) most) and the support hand moved across by the difference, at most
     `PISTOL.supportOnTips` (2 cm) either way, and solved again: its palm lies on the fingertips and hides them.
+  - **What the guard costs (2026-12-07, docs/perf/2026-12-07-hands-cost.md):** the seams and the palm are measured a
+    few dozen times a frame (each step of the hold, a binary search on a torn one), so a measure must be cheap: the
+    skin points are packed once per mesh (`SkinSet`: each influence's joint, bind place and weight, flat) and each
+    joint's world matrix is read once a measure (`drawnInto`), not once per point and influence; the mesh's vertices
+    are read once per mesh and hand (`skinGuardWork` counts it; `skinGuard.test.ts` holds the shape). As first landed,
+    each point read its joints again through `freshWorld`, under the arms-only view's camera the forced compute of the
+    whole chain: your own first-person pistol cost 9 ms a frame on an M1 Pro (owner's recording, 2026-12-07).
   - **Seam lines on the arms (the same report: "thin blue lines on the back of the hand"):** a Meshy colour map is
     charts packed edge to edge with no gutter, and the build's simplifier straightens each chart's ragged border, so a
     triangle along it covers a sliver of the chart next door (Cai's blue jeans beside his wrist's skin, under a long
@@ -981,12 +988,15 @@ none off screen). So the saving had to keep the fit exactly as it was, up close 
   chain above a joint every call (15-20 matrices for a finger), and the fit reads joints a few hundred times a frame:
   about 5,900 matrices for your own hands each frame. `freshWorld` works out only the stale part of the chain, top
   down, by Babylon's own dirty flags, and gives the same numbers: 244 matrices a frame. Every forced compute in the
-  animator and `armReach` goes through it. A chain under a camera (arms only), a mesh or a frozen matrix in its stale
-  part takes the forced compute as before.
+  animator and `armReach` goes through it. A chain under a camera with a parent, a mesh or a frozen matrix in its
+  stale part takes the forced compute as before; since 2026-12-07 a parentless camera at the top (the arms-only view
+  hangs from the eye) is brought up to date by its own cache and the chain under it worked out as under any parent
+  (docs/perf/2026-12-07-hands-cost.md).
 
 Measured (headless, SwiftShader; relative only): your own first-person hands 7.5-8.8 ms → 1.9 ms a call in a 62-bot
 St. John's match, 5.1 → 0.9 ms on the grip page (-80 to -85%); other characters' `placeWeapon` -48% in the match,
--82% on the grip page; `pose` as a whole -51%. Arms only (under the camera) is unchanged. On the owner's profile that is
+-82% on the grip page; `pose` as a whole -51%. Arms only (under the camera) was unchanged then; it is since 2026-12-07
+(the grip page's arms-only rifle 0.98 → 0.19 ms a frame). On the owner's profile that is
 about 2.6 s of 43.4 s back (6% of the main thread). The overlay's `systems` line shows it as `hands` (of the clips).
 
 - **Switch:** `?perfoff=gripfit` (both), or `window.__gripFit(false)` in a page to measure both ways turn about.
