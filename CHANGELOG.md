@@ -7,6 +7,9 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- **Lava glows orange on High again:** lava and acid pools no longer turn cream-white on the High look (the mist burns off them, and their glow is no longer clipped).
+- **Glow lights the room on maps with no lamps:** Grid Rings, Void Yard and Sky Islands' lava pool now cast their glow on what is round them.
+- **Splats no longer stick to moving things:** blood and oil stay off your gun, your view's head and the spinning pickups (and every player's body and gear, rounds in flight), so none hang in the air after those move.
 - **Big fights keep their frame rate on any map:** when frames start running late the game now trims what you can't see (far characters animate a little less often, fewer far characters cast shadows, far hits throw fewer sparks, far effects and splats are thinned) and gives it back once frames are on time; nearby fighting is never cut. Works the same on every map, community maps included (docs/perf/2026-12-07-big-battles.md).
 - **Blood and oil splats cost less to land on any map:** a splat looks only at the surfaces near it (a fifth to two fifths less work a splat).
 - **No more stalls as a big fight comes into view:** a match's shots, hits, blasts and kills no longer hold up the frame while their flashes, tracers, holes and blood are set up; that work runs on the frame's own time, nearest first, and starting any effect no longer gets slower the bigger the map is.

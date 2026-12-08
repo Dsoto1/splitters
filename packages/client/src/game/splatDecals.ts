@@ -20,7 +20,7 @@ import { freshMaterials } from '../content/freshMaterials.ts';
 import { governor } from './frameGovernor.ts';
 import { shapeColours, shapeNormals, splatShape, type SplatForm, type SplatShape } from './splatShapes.ts';
 import { GRID_FROM, ReceiverIndex, boxInto, gatherTriangles, splatBox, triangleGrid, type Box3, type Gathered, type TriangleGrid } from './splatSurfaces.ts';
-import { SplatBudget, formFor, overCap, receives, splatGone, splatState, wallSplash, type Placement, type SplatLife, type V3 } from './splatPlace.ts';
+import { SplatBudget, formFor, overCap, receives, splatGone, underNoSplat, splatState, wallSplash, type Placement, type SplatLife, type V3 } from './splatPlace.ts';
 
 /**
  * Wrapped splats (owner, 2026-12-05; docs/LOOK.md, "Splats"): oil, goo, blood and scorch laid over what they land on as
@@ -575,17 +575,21 @@ export class Splats {
   }
 
   private info(m: AbstractMesh) {
-    const mat = m.material as { alpha?: number; disableLighting?: boolean } | null;
+    const mat = m.material as { alpha?: number; disableLighting?: boolean; disableColorWrite?: boolean } | null;
     let outside = false;
     for (let p: { name: string; parent: unknown } | null = m; p; p = p.parent as typeof p) if (p.name.startsWith('backdrop_')) outside = true;
     for (const e of this.exclude) if (m.isDescendantOf(e)) outside = true;
+    // What moves or is carried (held guns, worn gear, pickups, the first-person head's shadow ball, rounds in flight):
+    // a splat stays where it landed, so it would hang in the air once the thing moved on.
+    if (underNoSplat(m)) outside = true;
     return {
       name: m.name,
       enabled: true,
       visible: m.visibility > 0,
       drawn: (m.layerMask & this.layerMask) !== 0,
       skinned: !!m.skeleton,
-      alpha: mat?.disableLighting ? 0 : (mat?.alpha ?? 1),
+      // (Drawn into no colour, a shadow-only stand-in: nothing to lay a splat on.)
+      alpha: mat?.disableLighting || mat?.disableColorWrite ? 0 : (mat?.alpha ?? 1),
       renderingGroupId: m.renderingGroupId,
       outside: outside || m.infiniteDistance,
       metadata: (m.metadata as Record<string, unknown> | null) ?? null,

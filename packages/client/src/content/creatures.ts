@@ -10,6 +10,7 @@ import './gltf.ts';
 import { CREATURE_SPECS, type CreatureModel, type CreatureSpec } from '@tiletrigger/shared';
 import { gone, type CharacterSpec } from './characters.ts';
 import { GLB, versioned } from '../assetUrl.ts';
+import { keepSplatsOff } from '../game/splatPlace.ts';
 
 /**
  * Creature NPCs (imps, puglins, aliens, the zombie body): models with their own skeletons and
@@ -65,7 +66,7 @@ export class CreatureLibrary {
     const container = await this.load(kind);
     // The scene went while the file loaded: build nothing into it.
     if (this.scene.isDisposed) return gone();
-    const root = new TransformNode(name, this.scene);
+    const root = keepSplatsOff(new TransformNode(name, this.scene));
     const body = new TransformNode(`${name}_body`, this.scene);
     body.parent = root;
     const inst = container.instantiateModelsToScene((n) => `${name}_${n}`, false, { doNotInstantiate: true });

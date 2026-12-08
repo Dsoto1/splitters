@@ -343,7 +343,11 @@ it, and on a slope or over a kerb a disc floated or cut in.
 - **Wrapped.** Each is a mesh decal (Babylon's `CreateDecal`) clipped from the drawn triangles near it: terrain, road
   and path ribbons (their visible top), floors, kerbs, props and trees (thin instances and instances, each placed), not
   characters, effects, glass and water, shadow-only copies, the backdrop, the gun in your hands, or things that break or
-  fade away (`receives`, splatPlace.ts). A decal takes only triangles facing within ~73° of its surface, so a pool
+  fade away (`receives`, splatPlace.ts), or **what moves or is carried** (fix batch 2026-12-08: a splat stays where it
+  landed, so one on a held gun, the first-person head's shadow ball or a spinning pickup hung in the air once it moved
+  on): a node marked `keepSplatsOff` (`NO_SPLAT` in its metadata: every player's body root, the first-person view and
+  arms, pickups and drops, rounds in flight, zipline trolleys, creatures) keeps splats off all under it, as do the
+  pickups' thin-instance batch and any mesh drawn into no colour (a shadow-only stand-in). A decal takes only triangles facing within ~73° of its surface, so a pool
   doesn't smear down a wall it touches; a splash beside a wall leaves a **second decal on the wall**: rays out level from
   just above the pool (the splash's own way first) find the nearest wall within reach, and a drip (the stretched
   variant, its runs going down to the floor) goes there (`wallSplash`, at most 1 m across). A shot's splat on a wall is
@@ -559,6 +563,10 @@ colour, not only glow with bloom.
   lamp out on a phone. No container (a map without lamps, phones on Low, Room lights off): no light; the pieces still
   glow. (Maps with glowing pieces but no lamps, Grid Rings and Void Yard, have no container and so no glow light yet:
   docs/perf/2026-12-06-glow-lights.md.)
+- **Maps with no lamps** (fix batch 2026-12-08): only a lamp used to make the map's container, so Grid Rings, Void
+  Yard and Sky Islands' lava pool (glowing pieces, no lamps) lit nothing. A map with glowing pieces now makes it too,
+  sized as a lamp's would be (its lamps plus the fire's room; `ScenarioVisuals.lightContainerForGlow`); not in the editor,
+  and not on a phone on Low, where a map's lamps are dropped.
 - **Steady.** A lamp holds its level frame after frame: no flicker, no pulse. When the nearest pieces change, a lamp
   that loses its piece eases out where it is (0.4 s) and only a dark lamp takes a new piece, easing in (0.6 s), so no
   light slides across a room. Reduce flashing: the same, eased a little slower still (0.6 s out, 0.9 s in). It is not a
@@ -569,6 +577,29 @@ colour, not only glow with bloom.
 - **Cost.** docs/perf/2026-12-06-glow-lights.md; `?perfoff=glowlights` turns it off to compare. Unit tests:
   client/test/glowLights.test.ts (which pieces, colour and strength, strips and pools, merging, roofs, every official
   map's pieces, the cap and room, nearest first, eased in and out, steady, day and night).
+
+## Lava and acid on High (game/waterVisuals.ts, game/mistClear.ts; fix batch 2026-12-08)
+
+On High the lava pools drew cream-white where Medium draws a dark crust over hot orange seams (lane B's lead,
+2026-12-06; pictures `docs/pictures/fix-lava-*.jpg`, before and after on High, after on Medium, Cinder Foundry). Taken
+apart in the browser (each part of High's post-process turned off in turn), three things stacked up, all on High only:
+
+- **The mist took the lava for the horizon.** High's height fog (skyEffects.ts) reads the depth High's pre-pass
+  writes, and a liquid's own shader writes none, so every lava pixel read as nothing drawn and was fogged as the far
+  horizon: up to 70 % of the mist colour over every pool (Cinder Foundry's mist lies in its pits). The fog pass is now
+  told where the glowing pools' surfaces are (lava and acid, the biggest eight, `mistClearPools`), finds a pool along
+  the view ray (inside its outline, nothing drawn nearer) and leaves it 85 % clear: heat burns the mist off. The mist
+  over a walkway or in the air above a pool stays.
+- **The colour clipped.** The glowing shader sends hot seams at about 2.7 red, 0.9 green; on High the frame's
+  post-process does the tone mapping, and the colour arrived clipped at 1 a channel, so red and green came out nearly
+  equal: pale yellow. Now it tone maps itself as on Medium (`aces`) and hands High what Medium shows, in linear light and
+  a little under it (× 0.7: the world grade and eye adaptation lift it again). Nothing in it reaches the bloom's
+  threshold as a white sheet; no flash or flicker is added (the pulse is the same slow 1.7 rad/s swell as before).
+- **The bank glow covered everything.** Lava is opaque, so High's scene depth held its own surface: no depth anywhere,
+  and the bright seam glow meant for where the crust meets the bank lit the whole pool. Lava and acid now read the
+  depth baked under them, as on Medium (and High makes no depth map for them).
+
+Water is unchanged (its own path). Tests: client/test/lavaHigh.test.ts.
 
 ## Reduce flashing (seizure safety)
 
