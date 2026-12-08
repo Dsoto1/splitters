@@ -9,6 +9,9 @@ import type { RemotePose } from './interpolation.ts';
 import { activeSoundIds } from './loopAudio.ts';
 import { shieldWearSound } from './shieldWear.ts';
 import { ExplosionVoice } from '../audio/explosionLayers.ts';
+import { smallSplash, splashSpecOf } from './fxMap.ts';
+import { SplashMerge } from './splashMerge.ts';
+import { perfOn } from './perfSwitches.ts';
 import type { RoomSize } from '../audio/roomEcho.ts';
 
 /** Metres walked per footstep. */
@@ -17,6 +20,9 @@ const STRIDE = 2.3;
 const MULTI_KILL_WINDOW = 4;
 /** A kill this soon (ms) after its killer's blast with the same weapon was that blast's. */
 const BLAST_KILL_MS = 300;
+/** Small splashes heard as their own sound (`?perfoff=streamfx`: every splash a boom, as before). */
+const STREAM_FX = perfOn('streamfx');
+const weaponDef = (id: string) => CORE_WEAPONS[id];
 /** Shotgun pellets that each make an impact sound (the rest would only add mush). */
 const MAX_IMPACTS_PER_SHOT = 2;
 
@@ -175,6 +181,8 @@ export class SessionAudio {
 
   /** Layered explosions (audio/explosionLayers.ts): picks each blast's recordings. */
   private readonly boom = new ExplosionVoice();
+  /** Small splashes heard per shooter, a stream's merged. */
+  private readonly splashMerge = new SplashMerge();
   /** play()'s options for a blast's layers, reused (nothing allocated per blast but the audio nodes). */
   private readonly boomOpts: { at: Vec3; gain: number; rate: number; delay: number; lowpass: number; offset: number; echo: number; room: RoomSize; caption: string | undefined } = { at: { x: 0, y: 0, z: 0 }, gain: 1, rate: 1, delay: 0, lowpass: 20000, offset: 0, echo: 0, room: 'small', caption: undefined };
 
@@ -581,6 +589,17 @@ export class SessionAudio {
       }
       case 'explode': {
         const at = tuple(ev.p);
+        if (ev.m === undefined && STREAM_FX && smallSplash(ev.w, ev.r, weaponDef)) {
+          // A small splash (fxMap.ts smallSplash) is no explosion: no boom, crack or rumble; its weapon's own splash
+          // sound if it has one (the goo's, an acid bubble's), else an energy pop's tick (a plasma bolt's) or nothing for
+          // fire (the flamethrower's roar carries it); a stream's merged as its looks are (splashMerge.ts).
+          if (!this.splashMerge.take(ev.s, ev.w!, at, now)) break;
+          const own = explosionSoundOf(ev.w);
+          const spec = splashSpecOf(ev.w, ev.r, weaponDef);
+          if (own !== 'explosion') this.audio.play(own, { at, gain: 0.8 });
+          else if (!spec?.ignites) this.audio.play('impact.energy', { at, gain: 0.5 });
+          break;
+        }
         if (ev.w) {
           this.blasts = [...this.blasts.filter((b) => now - b.at < BLAST_KILL_MS), { s: ev.s, w: ev.w, at: now, key: `b${++this.blastCount}` }];
         }

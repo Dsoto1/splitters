@@ -25,6 +25,7 @@
 //   PROF_STEPS=live,census,split,cpu,alloc,gc,heap (which steps)   PROF_JSON=<file> (results)
 //   PROF_RAW=<prefix>  also the raw profiles (<prefix>.cpuprofile, -alloc/-live.heapprofile, for DevTools)
 //   PROF_GIVE=core.pistol  your own player given and holding this weapon (first-person holds: a pistol's is the costliest)
+//   PROF_ARM=core.flamethrower,core.goo_gun  every bot given and holding one of these (in turn), again every 2 s (a crowd firing them)
 //   PROF_POOL=24  the body pool's size in all (game/bodyPool.ts; PROF_QUERY=perfoff=bodypool for the old 16)
 //   PROF_DIST=dist-prof   the build to serve (names read better from `vite build --minify false --outDir dist-prof`)
 //   PROF_URL=<url> a client already being served;   CHROMIUM=<path> another Chromium
@@ -52,6 +53,7 @@ const STEPS = new Set((process.env.PROF_STEPS ?? 'live,census,split,cpu,alloc,gc
 const DIST = process.env.PROF_DIST ?? 'dist';
 const POOL = Number(process.env.PROF_POOL ?? 0);
 const GIVE = process.env.PROF_GIVE ?? '';
+const ARM = (process.env.PROF_ARM ?? '').split(',').filter(Boolean);
 /** PROF_RAW=<file prefix>: the raw profiles too (open a .heapprofile or .cpuprofile in DevTools). */
 const RAW = process.env.PROF_RAW;
 const DEVICE = process.env.PROF_DEVICE ?? 'desktop';
@@ -93,7 +95,25 @@ async function split(page, seconds) {
     p.reset();
     const splats = window.__cs.view.splats?.stats;
     const s0 = splats ? { ...splats } : null;
+    // The scene's meshes, materials and textures at the start and end, and blasts laid meanwhile (blastMarks.ts stats).
+    const scene = window.__cs.view.scene;
+    const byName = (list) => {
+      const m = new Map();
+      for (const x of list) {
+        const k = (x.name || '(none)').replace(/[0-9]+/g, '#').slice(0, 48);
+        m.set(k, (m.get(k) ?? 0) + 1);
+      }
+      return m;
+    };
+    const named0 = { materials: byName(scene.materials), textures: byName(scene.textures), meshes: byName(scene.meshes) };
+    const grown = (k) => {
+      const now = byName(scene[k]);
+      return [...now].map(([n, c]) => [n, c - (named0[k].get(n) ?? 0)]).filter(([, d]) => d > 0).sort((a, b) => b[1] - a[1]).slice(0, 8);
+    };
+    const census = () => ({ meshes: scene.meshes.length, materials: scene.materials.length, textures: scene.textures.length, blasts: window.__cs.view.blastMarks?.stats.blasts ?? 0, blastMs: window.__cs.view.blastMarks?.stats.ms ?? 0 });
+    const c0 = census();
     await new Promise((r) => setTimeout(r, s * 1000));
+    const c1 = census();
     const f = p.frames.slice();
     // Splats built over the measure (game/splatDecals.ts stats): how many, and their build time (effects, JS).
     const built = s0 ? { built: splats.built - s0.built, skipped: splats.skipped - s0.skipped, ms: splats.ms - s0.ms, maxMs: splats.maxMs, lying: window.__cs.view.splats.count } : null;
@@ -114,6 +134,7 @@ async function split(page, seconds) {
       n: Object.fromEntries(counts.map((k, i) => [k, avg((x) => x.n[i])])),
       characters: window.__cs.view.avatars?.size ?? null,
       splats: built,
+      scene: { start: c0, end: c1, grew: { materials: grown('materials'), textures: grown('textures'), meshes: grown('meshes') }, blastsLaid: c1.blasts - c0.blasts, blastMarkMs: Math.round((c1.blastMs - c0.blastMs) * 10) / 10 },
       // The match's host in this page (its worker): its tick and the bots' share, ms a tick (the latest second).
       host: (({ tickMsAvg, tickMsMax, aiMsAvg, lateTicks } = window.__cs.serverStats?.() ?? {}) => ({ tickMsAvg, tickMsMax, aiMsAvg, lateTicks }))(),
       draws: window.__cs.view.scene.getEngine()._drawCalls?.current ?? null,
@@ -387,6 +408,32 @@ async function main() {
       give();
       setInterval(give, 3000);
     }, GIVE);
+  // (The crowd armed: each bot holds one of PROF_ARM's weapons in turn, given again every 2 s, with ammo, from each spawn.)
+  if (ARM.length)
+    await page.evaluate((ids) => {
+      const arm = () =>
+        window.__sim
+          ?.eval(
+            ((m, _me, list) => {
+              // (Splashes counted by weapon: what the armed crowd fired, read after the measure.)
+              if (!self.__splashCount) {
+                self.__splashCount = {};
+                const explode = m.explode;
+                m.explode = function (p, at) {
+                  if (p.spec.splashRadius > 0) self.__splashCount[p.weapon] = (self.__splashCount[p.weapon] ?? 0) + 1;
+                  return explode.call(this, p, at);
+                };
+              }
+              let i = 0;
+              for (const c of m.combatants()) if (c.kind === 'bot') m.holdOnSpawn(c, list[i++ % list.length]);
+              return i;
+            }).toString(),
+            ids,
+          )
+          .catch(() => 0);
+      void arm();
+      setInterval(arm, 2000);
+    }, ARM);
   await sleep(WARM * 1000);
   if (GIVE) out.held = await page.evaluate(() => [...(window.__cs?.view?.viewmodelPaths?.values() ?? [])]);
   if (STEPS.has('live')) {
@@ -420,7 +467,11 @@ async function main() {
     const script = new URL('./anim-census.mjs', import.meta.url).pathname;
     out.census = JSON.parse(execFileSync(process.execPath, ['--experimental-transform-types', '--no-warnings', script, file], { encoding: 'utf8' }));
   }
+  const splashes = () => (ARM.length ? page.evaluate(() => window.__sim.eval((() => ({ ...self.__splashCount })).toString())) : null);
+  const sp0 = await splashes();
   if (STEPS.has('split')) out.split = await split(page, SECONDS);
+  const sp1 = await splashes();
+  if (sp0 && sp1) out.splashesPerS = Object.fromEntries(Object.entries(sp1).map(([w, n]) => [w, Math.round(((n - (sp0[w] ?? 0)) / SECONDS) * 10) / 10]));
   if (STEPS.has('cpu')) out.cpu = await cpu(cdp, SECONDS);
   if (STEPS.has('alloc')) out.alloc = await alloc(cdp, SECONDS);
   if (STEPS.has('gc')) out.gc = await gc(cdp, SECONDS);

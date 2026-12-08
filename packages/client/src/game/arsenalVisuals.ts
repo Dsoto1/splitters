@@ -7,6 +7,7 @@ import type { Camera } from '@babylonjs/core/Cameras/camera';
 import type { Observer } from '@babylonjs/core/Misc/observable';
 import '@babylonjs/core/Meshes/thinInstanceMesh';
 import { Mesh as MeshClass, type Mesh } from '@babylonjs/core/Meshes/mesh';
+import type { InstancedMesh } from '@babylonjs/core/Meshes/instancedMesh';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { CreateCylinder } from '@babylonjs/core/Meshes/Builders/cylinderBuilder';
 import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder';
@@ -77,6 +78,36 @@ function beamMat(scene: Scene, hex: string, alpha: number): StandardMaterial {
   return m;
 }
 
+/**
+ * The rounds a stream fires many of (a flamethrower's flames, 20 a second; goo blobs; acid bubbles) as GPU instances of
+ * one sphere per look and scene, instead of a sphere built for every round: no vertices made or freed per shot, and one
+ * draw for all of a look's rounds in view. `?perfoff=streamfx`: a sphere each, as before.
+ */
+const SHARED_SHAPES = perfOn('streamfx');
+const shapes = new WeakMap<Scene, Map<string, Mesh>>();
+
+/** A copy (an instance) of the scene's shared sphere for `key`, under `node`. */
+function sharedShape(scene: Scene, node: TransformNode, key: string, diameter: number, segments: number, material: StandardMaterial): InstancedMesh {
+  let byKey = shapes.get(scene);
+  if (!byKey) shapes.set(scene, (byKey = new Map()));
+  let base = byKey.get(key);
+  if (!base || base.isDisposed()) {
+    base = CreateSphere(`arsenalShape_${key}`, { diameter, segments }, scene);
+    base.material = material;
+    base.isPickable = false;
+    // The source itself is never seen (scaled to nothing) but always drawn, so its copies are.
+    base.alwaysSelectAsActiveMesh = true;
+    base.scaling.setAll(0);
+    byKey.set(key, base);
+  }
+  const m = base.createInstance(`${key}I`);
+  m.isPickable = false;
+  // (Its own size: the source's is 0.)
+  m.scaling.setAll(1);
+  m.parent = node;
+  return m;
+}
+
 /** Projectile looks this module draws; others are drawn by the view. */
 /** How far a sheep's body sits above its position: its legs (0.24 m, centred 0.28 below the fleece) end at the ground. */
 export const SHEEP_LIFT = 0.4;
@@ -92,6 +123,11 @@ export function createArsenalProjectile(scene: Scene, id: number, look: Projecti
   };
   switch (look) {
     case 'bubble': {
+      if (SHARED_SHAPES) {
+        sharedShape(scene, node, 'bubble', 0.55, 10, mat(scene, '#7dff6a', 0.5, 0.45));
+        sharedShape(scene, node, 'bubbleCore', 0.18, 6, mat(scene, '#c8ff40', 1)).position.set(0.1, 0.1, 0);
+        break;
+      }
       add(CreateSphere(`bubble_${id}`, { diameter: 0.55, segments: 10 }, scene)).material = mat(scene, '#7dff6a', 0.5, 0.45);
       const core = add(CreateSphere(`bubbleCore_${id}`, { diameter: 0.18, segments: 6 }, scene));
       core.material = mat(scene, '#c8ff40', 1);
@@ -99,13 +135,15 @@ export function createArsenalProjectile(scene: Scene, id: number, look: Projecti
       break;
     }
     case 'goo':
-      add(CreateSphere(`goo_${id}`, { diameter: 0.28, segments: 8 }, scene)).material = mat(scene, '#ff5ac8', 0.5);
+      if (SHARED_SHAPES) sharedShape(scene, node, 'goo', 0.28, 8, mat(scene, '#ff5ac8', 0.5));
+      else add(CreateSphere(`goo_${id}`, { diameter: 0.28, segments: 8 }, scene)).material = mat(scene, '#ff5ac8', 0.5);
       break;
     case 'oil':
       add(CreateSphere(`oil_${id}`, { diameter: 0.26, segments: 8 }, scene)).material = mat(scene, '#2a2218', 0.05);
       break;
     case 'flame':
-      add(CreateSphere(`flame_${id}`, { diameter: 0.35, segments: 6 }, scene)).material = mat(scene, '#ff8a2a', 1, 0.7);
+      if (SHARED_SHAPES) sharedShape(scene, node, 'flame', 0.35, 6, mat(scene, '#ff8a2a', 1, 0.7));
+      else add(CreateSphere(`flame_${id}`, { diameter: 0.35, segments: 6 }, scene)).material = mat(scene, '#ff8a2a', 1, 0.7);
       break;
     case 'disc': {
       const d = add(CreateCylinder(`disc_${id}`, { diameter: 0.5, height: 0.08, tessellation: 18 }, scene));

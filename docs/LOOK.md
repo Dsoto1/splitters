@@ -505,6 +505,35 @@ reaches (sim/barrels.ts, `match.ignite`). Shared look data: content/vfx.json `ma
   check's `blast` and `barrels` moments record it.
 - **Cost:** docs/perf/2026-12-05-blast-pass.md.
 
+## Small splashes (streams and pops; game/fxMap.ts smallSplash, game/splashMerge.ts)
+
+Owner, 2026-12-08: "the goo gun (pink) and flamethrower ... impacts are explosions as if they are grenades or rockets
+... we need to improve these weapons to improve overall performance." A flamethrower lands a splash 20 times a second
+and a goo gun 5; each was drawn and heard as a grenade's blast (the default explosion, its blast marks above with 3
+burning patches for the flame, a light, camera shake, rumble, thrown bodies and the layered boom).
+
+- **Which.** A projectile's splash that throws no one in the match: shared impact.ts `blastKnockback` 0, under 35 splash
+  damage with no `knockback` of its own. Today the Flamethrower, Goo Gun, Acid Blaster, Singularity Cannon's orb
+  landing, the Plasma Rifle's bolt (not its charged orb), the speeder's guns, the Flare Gun and the Oil Slicker's
+  igniter. Engine-wide by the weapon's numbers, on every map; the `explode` event carries the weapon, and its radius
+  tells a weapon's two fires apart (`splashSpecOf`). A singularity's collapse, swarm rockets and everything that throws
+  stay blasts.
+- **How it looks.** Its own small impact, a minor effect (dropped first when many play): content/vfx.json `map.splashes`
+  by weapon, then projectile visual (flame: an orange-tinted flare burst; goo: a pink splat; bubble: a green pop;
+  vortex: a violet swirl), then that visual's explosion (the plasma bolt's and the flare's own), then `default`. Scale
+  per metre of radius, at least 0.22. No fireball, blast marks, light, haze, camera shake, rumble or thrown bodies.
+  Past the effects' cap nothing stands in (the round's own look, its zone and the status aura carry it).
+- **How it sounds.** Its weapon's `explosionSound` (goo, acid bubble, vortex), else an energy tick (plasma), else nothing
+  for fire (the flamethrower's own roar carries it). Never the explosion layers.
+- **Merged.** One look and one sound per shooter stands for the splashes of the same weapon within 120 ms and 1.2 m of
+  it: a stream held on a spot shows about 8 a second, a stream swept along a wall shows each new spot. Nothing in the
+  match changes: every splash still burns, slows, poisons and hurts, and zones and ignition are as before.
+- **The rounds.** Flame puffs, goo blobs and acid bubbles are GPU instances of one sphere per look (arsenalVisuals.ts
+  `sharedShape`); the rockets', mines', frost and plasma rounds share one material per look (view.ts `projMat`): a fresh
+  material per round was never freed and piled up.
+- **Reduce flashing.** Dimmed (at most half bright) and faded in, and at most one every 0.4 s per shooter.
+- `?perfoff=streamfx` draws them as before. **Cost:** docs/perf/2026-12-08-stream-impacts.md.
+
 ## Light from shots and blasts (game/flashLights.ts, game/flashLightPlan.ts; Look pass 1)
 
 Look pass 1 item 4 (TECH_ROADMAP Lighting 3, FX 1): muzzle flashes and explosions light what's round them, warm, on
@@ -635,6 +664,7 @@ What flickered, and what the setting does to each:
 | The low-health warning (`lowHealth.ts`, below 35 % health) | the screen's edges darken toward near-black and the world loses colour, eased in over 0.6 s and out over 1 s; a heartbeat every 1.35 s at 35 % to every 1 s near death; the health bar brightens 25 % with each beat (a soft sin² bump over 0.4 s) | the same darkening and grey, eased in over 1.2 s; the bar's bump at 0.6 of that. Never a red, never brighter than the scene, never more than once a second. Its moment in the flicker check: `lowhealth` |
 | A portal's swirl and a jump pad's lift (`fixtureFx.ts`, Binbun's Portal VFX and Magic Area VFX) | the swirl turns slowly and draws inward, the lift's streaks rise slowly; eased in over about a second | held still, dimmer (portal 0.7 of its strength, pad 0.6), eased in over about two seconds |
 | Blood by character's sparks and wisps (`bloodVisuals.ts`; Binbun's Electric FX off a robot, Hit FX tinted white-grey off a ghost) | at the pack's size and strength (the wisp 0.45 of it, eased in), at most one of each every 60 ms | 0.8 of the size, 0.55 of the strength, eased in over 0.12 s, at most one of each a second (a machine gun on a robot no longer crackles ten times a second); the `flashing` flow's `blood` moment |
+| Small splashes (a flamethrower's flames, goo blobs, acid bubbles, plasma bolts: `View.splash`, `splashMerge.ts`) | their own small impact (map.splashes), minor, one per shooter every 120 ms within 1.2 m | at most half bright, faded in, at most one every 0.4 s per shooter; the `flashing4` flow's `flamestream` and `goostream` moments |
 | A rank-up's badge (`rankGlow.ts`; Options → Ranks & badges, the kill feed and over the head) | swells to 1.45 × and a soft halo in its colour rises and fades over a second | swells to 1.2 ×, the halo at most 0.3, eased in and out over the second |
 | A level-up on the post-match screen (`progressScreen.ts`, after the match only) | the panel's edge warms to gold, a 22 px glow at 0.28, eased in once over 0.9 s | over 1.6 s, the glow 14 px at 0.16 |
 | An unlock's card on the post-match screen (`progressScreen.ts`, after the match only) | each eases in (opacity and a 6 px rise) over 0.6 s, one after another; a steady gold edge | over 1.2 s each, 0.6 s apart |
@@ -660,7 +690,7 @@ the scenes its moments need:
 | `flashing` | arc, fence, blast, cookoff, pairtp | |
 | `flashing2` | muzzle, pair, jackpot, fight, rankup, glint | |
 | `flashing3` | rain, snow, loot, fixtures, status, bolts, barrels, oilfire, shotlight | |
-| `flashing4` | blood, alarm | lowhealth, scope, frozen, shelffade, eyeout |
+| `flashing4` | blood, alarm, flamestream, goostream | lowhealth, scope, frozen, shelffade, eyeout |
 | `flashing5` | | shelves, tunnel, lootlight, hitkick, powerups, inside |
 
 **A new moment goes in the shortest flow** (`e2e/timings.json`): add it to the scene, then its name to that flow's
