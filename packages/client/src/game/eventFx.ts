@@ -14,8 +14,8 @@ import { perfOn } from './perfSwitches.ts';
  *
  * - near the camera (GOVERN_NEAR) or yours: always run in the first frame, whatever the budget (combat feedback);
  * - at least one waiting visual runs every frame, so a queue always empties;
- * - a passing one (a flash, a tracer, sparks) further off that has waited over FX_STALE_MS is let go: it would show
- *   late, after the moment it belonged to (as a hidden tab's or a backlog's visual events already are). A lasting one
+ * - a passing one (a flash, a tracer, sparks) further off that was already put off a frame and has waited over
+ *   FX_STALE_MS is let go: it would show late, after the moment it belonged to (as a hidden tab's or a backlog's visual events already are). A lasting one
  *   (a hole, a blood pool, a scorch, glass, debris) always runs.
  *
  * Nothing about the match waits here: this is only what is drawn. Browser tests and pages a script drives run every
@@ -139,7 +139,7 @@ export class EventFx {
     let ran = 0;
     for (let i = 0; i < rest.length; i++) {
       const j = rest[i]!;
-      if (j.transient && now - j.queuedAt > FX_STALE_MS) {
+      if (j.transient && j.frame < frame && now - j.queuedAt > FX_STALE_MS) {
         this.stats.dropped++;
         continue;
       }

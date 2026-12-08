@@ -70,6 +70,15 @@ describe('what a message starts on screen, run on the frame’s time (big battle
     expect(fx.waiting).toBe(0);
   });
 
+  it('never lets go of one on its first frame, however long the frame took to come (a slow page)', () => {
+    const fx = new EventFx({ immediate: false, budgetMs: Infinity });
+    const log: string[] = [];
+    fx.add(() => log.push('flash'), far(), true, 0);
+    fx.drain(eye, 0, FX_STALE_MS * 3);
+    expect(log).toEqual(['flash']);
+    expect(fx.stats.dropped).toBe(0);
+  });
+
   it('cuts its share while the governor cuts', () => {
     const at0 = costly(0.5);
     const a = new EventFx({ immediate: false });
