@@ -37,9 +37,9 @@ export const FX_BUDGET_CUT_MS = 2;
 export const FX_STALE_MS = 400;
 
 interface Job {
-  run: () => void;
-  /** Where it shows (any of them near the camera makes it near); none: it runs as near. */
-  at: readonly FxPoint[];
+  run: (() => void) | null;
+  /** Where it shows (any of them near the camera makes it near); none (null or empty): it runs as near. */
+  at: FxPoint | readonly FxPoint[] | null;
   transient: boolean;
   /** Queued before drain number `frame`. */
   frame: number;
@@ -68,6 +68,9 @@ export class EventFx {
   /** Fixed budget (ms; Infinity: no budget), or null for the governed one. */
   budgetMs: number | null;
   private queue: Job[] = [];
+  /** The far ones of a drain, and finished jobs kept for the next visuals (a fight hands in hundreds a second). */
+  private rest: Job[] = [];
+  private spare: Job[] = [];
   private drains = 0;
 
   /** While this says so (a hidden tab: no frames come to run them), visuals run when handed in. */
@@ -98,14 +101,35 @@ export class EventFx {
       run();
       return;
     }
-    this.queue.push({ run, at: at === null ? [] : Array.isArray(at) ? (at as readonly FxPoint[]) : [at as FxPoint], transient, frame: this.drains, queuedAt: now });
+    const j = this.spare.pop() ?? { run: null, at: null, transient: false, frame: 0, queuedAt: 0 };
+    j.run = run;
+    j.at = at;
+    j.transient = transient;
+    j.frame = this.drains;
+    j.queuedAt = now;
+    this.queue.push(j);
   }
 
   /** Whether a job shows near `eye`. */
   private nearTo(job: Job, eye: FxPoint): boolean {
-    if (!job.at.length) return true;
-    for (const p of job.at) if ((p.x - eye.x) ** 2 + (p.y - eye.y) ** 2 + (p.z - eye.z) ** 2 < this.near2) return true;
+    const at = job.at;
+    if (at === null) return true;
+    if (!Array.isArray(at)) return this.nearPoint(at as FxPoint, eye);
+    const list = at as readonly FxPoint[];
+    if (!list.length) return true;
+    for (let i = 0; i < list.length; i++) if (this.nearPoint(list[i]!, eye)) return true;
     return false;
+  }
+
+  private nearPoint(p: FxPoint, eye: FxPoint): boolean {
+    return (p.x - eye.x) ** 2 + (p.y - eye.y) ** 2 + (p.z - eye.z) ** 2 < this.near2;
+  }
+
+  /** A job done (run or let go): kept for the next visual, holding nothing. */
+  private retire(j: Job): void {
+    j.run = null;
+    j.at = null;
+    if (this.spare.length < 512) this.spare.push(j);
   }
 
   /**
@@ -119,40 +143,62 @@ export class EventFx {
     this.stats.most = Math.max(this.stats.most, q.length);
     const budget = this.budgetMs ?? FX_BUDGET_MS - (FX_BUDGET_MS - FX_BUDGET_CUT_MS) * Math.max(0, Math.min(1, level));
     const t0 = clock();
-    const rest: Job[] = [];
-    const run = (j: Job) => {
-      if (j.frame < frame) this.stats.late++;
-      else this.stats.onTime++;
-      try {
-        j.run();
-      } catch (e) {
-        // One visual failing (a body gone meanwhile) doesn't take the others with it.
-        console.error(e);
-      }
-    };
-    this.queue = [];
+    // The two lists swap roles each drain (no new arrays): `q` is drained into `rest`, the queue starts empty again.
+    const rest = this.rest;
+    rest.length = 0;
+    this.queue = this.spareQueue;
+    this.queue.length = 0;
     // Near or with no place: this frame, whatever it costs.
-    for (const j of q) {
-      if (this.nearTo(j, eye)) run(j);
+    for (let i = 0; i < q.length; i++) {
+      const j = q[i]!;
+      if (this.nearTo(j, eye)) this.runJob(j, frame);
       else rest.push(j);
     }
+    q.length = 0;
+    this.spareQueue = q;
     let ran = 0;
     for (let i = 0; i < rest.length; i++) {
       const j = rest[i]!;
       if (j.transient && j.frame < frame && now - j.queuedAt > FX_STALE_MS) {
         this.stats.dropped++;
+        this.retire(j);
         continue;
       }
       if (ran > 0 && clock() - t0 >= budget) {
         // Over the share: the rest wait for the next frame (still in order; any a run handed in go after them).
-        this.queue = [...rest.slice(i), ...this.queue];
+        const added = this.queue;
+        const next = this.spareQueue;
+        next.length = 0;
+        for (let k = i; k < rest.length; k++) next.push(rest[k]!);
+        for (let k = 0; k < added.length; k++) next.push(added[k]!);
+        added.length = 0;
+        this.spareQueue = added;
+        this.queue = next;
         break;
       }
-      run(j);
+      this.runJob(j, frame);
       ran++;
     }
+    rest.length = 0;
     this.stats.longestMs = Math.max(this.stats.longestMs, clock() - t0);
   }
+
+  /** Run one job (counted on time or late) and keep its record. */
+  private runJob(j: Job, frame: number): void {
+    if (j.frame < frame) this.stats.late++;
+    else this.stats.onTime++;
+    const run = j.run;
+    this.retire(j);
+    try {
+      run?.();
+    } catch (e) {
+      // One visual failing (a body gone meanwhile) doesn't take the others with it.
+      console.error(e);
+    }
+  }
+
+  /** The queue's other list (drain swaps them). */
+  private spareQueue: Job[] = [];
 
   /** Run everything waiting now (the match is ending, the page is hidden: nothing should be left half-shown). */
   flushAll(): void {
@@ -160,8 +206,10 @@ export class EventFx {
     this.queue = [];
     for (const j of q) {
       this.stats.onTime++;
+      const run = j.run;
+      this.retire(j);
       try {
-        j.run();
+        run?.();
       } catch (e) {
         console.error(e);
       }
@@ -170,6 +218,7 @@ export class EventFx {
 
   /** Drop everything waiting (a new round, leaving the match). */
   clear(): void {
+    for (const j of this.queue) this.retire(j);
     this.queue = [];
   }
 }

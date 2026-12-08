@@ -258,7 +258,94 @@ visuals run where the frame can budget them. Here, unbudgeted, their total is ab
 mostly blood pools and holes, splat building); on a player's machine at 24-60 fps a frame meets a few messages' worth,
 the near ones at once and the far ones at 4 ms a frame. Expected on the owner's recording: the 55-91 ms onmessage tasks
 down to a few ms, the first-fight hitches (200-360 ms, 470 new materials each walking 5,000 meshes) without the walks,
-and net in's 5.4 ms a frame average to about 1-2. The 19 s garbage collection is left (next).
+and net in's 5.4 ms a frame average to about 1-2. The 19 s garbage collection: step 4.
+
+## Step 4: garbage, made less of (`wip/perf-battles-4`)
+
+The owner's recording has a 315 ms stall at 19 s: the heap went from 1,445 to 1,085 MB, a full garbage collection, and
+the heap climbs 12-20 MB a second between them (another one at 50 s, 1,595 → 1,053). What fills the old space is what
+lives past two scavenges: on a 26 fps machine, anything kept more than about half a second (an effect's particles, a
+fight's tracers and puffs) or made in a burst while other work is in flight. So what a big fight makes per frame and per
+event was measured and cut where it is made, for every map alike (nothing per map, nothing stored).
+
+**How measured.** `tools/perf/match-profile.mjs` has a `gc` step now (a trace of the page thread: scavenges and full
+collections, their ms a second and longest pause, MB freed a second, and how fast the heap left after each scavenge
+grows, i.e. what reaches the old space) beside its allocation step (V8's sampling heap profiler, garbage included,
+summed by function and by what of ours called it). It refuses a busy port now, like the others. St. Jasper's CTF 51
+bots and Pantry Raid TDM 40 (the Small fight), High, 40 s warm-up, 30 s each step, an unminified build of origin/main
+(a4765f7bf) and of this branch by turns. SwiftShader makes 1-3 frames a second here, so a frame's garbage is reported
+per frame (KB) and the rest per second of play.
+
+**What made the garbage** (before; KB a frame or MB a second of play; St. Jasper's / Small):
+
+| Where | How much | Kind |
+|---|---|---|
+| Effects' particles (`godotVfx.ts` Emitter): a new particle object with two vectors and an array, and every frame for every particle a matrix, a quaternion, several vectors, the list filtered into a new array; props' matrices; tracks' keys split and their vectors made | 1.8-3.7 MB a frame, about 50-130 KB per effect alive per frame | frame |
+| Splats: triangles written into the gathered arrays and cut off again when they faced away (the arrays trimmed and regrown) | 3.8-4.4 MB a frame of splatting; 12 MB/s in the Small fight | event |
+| A body built: each skinned part cloned re-skinned all its vertices on the CPU to work out its bounds (a copy of the positions, the bone weights read out again) | 4.5-7.4 MB/s while bodies are built | event |
+| Debris removed: Rapier's `removeRigidBody` copies every collider of the world into a new array and asks the WebAssembly side about each (the map's thousands of static shapes) | 2.5 MB a frame when debris goes (St. Jasper's) | event |
+| A character's first long-gun grip: the torso measure made a vector and a string for every torso vertex and triangle centre | 0.6-1.1 MB a frame round the first fight | event |
+| Burning patches and blast smoke (`patchFire.ts`): the frame's cards pushed into new arrays, then copied again into more arrays before the instance buffers; puffs and embers filtered into new arrays | 0.5-0.9 MB a frame in the Small fight | frame |
+| Smaller, every frame: Godot curves read by destructuring (an iterator a call), blood drops and tracers and impact puffs (a vector a step, filtered lists), ember texels (an array a texel), the shadow casters' moving list (its store let go and regrown), the message visuals' queue (a record and an array a visual) | 0.1-0.6 MB a frame together | frame |
+
+Net decode is not among them: binary snapshots already read into a ring of reused player objects, and the message
+handler makes 0.4 MB/s.
+
+**What changed** (each the same result as before, made without the garbage):
+
+- **Effects' particles in place**: a particle is taken from a shared pool (up to 4,096 kept) and given back when it ends
+  or its effect goes; its start written into its own vectors (the cone's axes worked out once per emitter); the frame's
+  update uses scratch matrices, quaternions and vectors and compacts the list in place, in order. Props use scratch;
+  a track's "node:property" is split once; a key's vector written into scratch the prop copies at once. Same draws in
+  the same order: `test/godotVfxReuse.test.ts` plays every effect of every pack (100 plays, one-shot and lasting) with
+  seeded draws and compares every frame's particle matrices, colours and extras with what the old code drew
+  (`test/fixtures/godotVfxFrames.json`, written from origin/main's code).
+- **Splats**: a triangle is placed in scratch and added only when kept (`splatSurfaces.ts` gatherTriangles; lengths
+  by `Math.sqrt`, as `Math.hypot` allocates every call). The same triangles in the same order (the grid test).
+- **Body builds** (`content/pointCache.ts`): while a character is instanced, a skinned clone's bounds reuse the skinned
+  positions its first clone computed, as long as the bones and morph influences are the same numbers (a clone shares
+  its source's geometry and, while it is built, its rest-posed skeleton); Babylon's own bounds code then runs on them,
+  so the mesh's and its submeshes' bounds are as before (`test/pointCache.test.ts`: equal to a plain clone's, skinned,
+  computed again for another pose).
+- **Debris removal** (shared `sim/effectsPhysics.ts` `removeBodyQuick`): Rapier unmaps the body's own colliders before
+  it removes it, so its walk over every collider afterwards finds nothing; it is skipped for that call
+  (`test/effectsPhysics.test.ts`: the collider map agrees with the world collider for collider after removals, joints
+  go, the world's list is never copied).
+- **Torso measure**: cells keyed by a number, points tested in scratch and copied only when kept (the same points in
+  the same order: `test/torsoSurface.test.ts`).
+- **Fires**: the frame's cards in float64 lists kept between frames, written straight into the instance buffers;
+  puffs and embers aged out in place (`test/patchFireFrame.test.ts`).
+- **The rest**: `sampleCurve` indexed, `emberTexels` without a colour array a texel, `burningShare` without an
+  iterator, blood drops, tracers and impact puffs moved in place with scratch, the shadow casters' moving list kept at
+  its longest, the message visuals' queue reusing its records and its two lists (`test/eventFx.test.ts`).
+
+No look changes: nothing here decides what is drawn, only how the same numbers are made; Reduce flashing is not touched.
+
+**After.** Allocation by function, before → after (St. Jasper's 2 runs each at 480 x 270, 1 each at 128 x 72; Small 3 and 4
+at 128 x 72, 1 and 1 at 480 x 270; every run its own fight, so the counts differ by run):
+
+| | St. Jasper's before | after | Small before | after |
+|---|---|---|---|---|
+| Effects, per effect alive per frame | 62-128 KB | **26-44 KB** | 49-105 KB | **19-35 KB** |
+| Effects, a frame (13-20 effects St. Jasper's, 33-48 Small) | 0.85-3.2 MB | **0.34-0.53 MB** | 2.1-3.7 MB | **0.6-1.6 MB** |
+| Bodies' bounds (MB/s of play) | 3.4-7.7 | **1.4-4.5** (what is left: each part's first skinning, the glTF loader's bounds on a body file's first load, Babylon's min and max) | 2.9-4.5 | 1.7-3.7 |
+| Debris removal's collider walk (MB/s) | 0.4-1.9 | **0** | 0.2 | **0** |
+| All the page's script (MB/s) | 23-29 | **19-24** | 46-56 | **27-46** |
+| Splats' triangle gathering, per splat (Small, 1 and 2 runs of the last build, 101-109 splats in 30 s) | | | 195 KB | **117-164 KB** (what is left: the kept triangles themselves) |
+
+What it means on a player's machine: the per-frame part grows with the frame rate. At the owner's 26 fps, a St.
+Jasper's fight with 13 effects alive made about 0.8-1.7 MB of effects garbage a frame before, 20-45 MB a second (each
+particle's objects living as long as the particle: the kind that reaches the old space), and makes about a third of that
+now; the per-event part (splats, bodies, debris) no longer scales with the map's colliders or a body's vertices. Here,
+at 1-3 frames a second, the trace's scavenges and old-space growth are set by the per-event part and the fight
+(2-5 MB/s growth either way, no full collection over 30 s in most runs, the longest scavenge 15-53 ms before and
+15-28 after), so the full-collection stall itself has to be read from the owner's next recording: fewer and later
+full collections, each over a heap that grew slower.
+
+What is left, by size: Babylon's own decal clipping (`CreateDecal`: a DecalVertex and vectors per vertex, 1.5-2 MB a
+splat-heavy frame), a material's defines rebuilt for each new submesh of a transparent effect (Babylon), Rapier's
+ray results (a WebAssembly object and its finaliser a cast), the glTF loader's bounds on a first load. A body file's
+first load and Babylon's decal builder would be the next cuts (a decal clipper of our own writing into kept buffers).
 
 ## Next steps (by expected payoff)
 
@@ -282,7 +369,7 @@ on guns (+4.5 ms, another helper's `wip/fix-hands-cost`), two costs the steps be
    surface mesh's positions as floats once (today every splat converts the quantized buffer again) and find the
    triangles near the hit through a coarse grid per mesh. Expected: a splat 3-5x cheaper on any map, and its cost no
    longer growing with the map's density.
-2. **Effects' particles without garbage, and far ones at a lower rate** (`Emitter.update`: new vectors and matrices per
+2. ~~**Effects' particles without garbage**~~ (step 4 above; far ones at a lower rate still open), **and far ones at a lower rate** (`Emitter.update`: new vectors and matrices per
    particle per frame, the list filtered into a new array each frame; 11.8 ms/s for 42 effects): in place, then far
    effects stepped every second frame while the governor cuts. Expected: a third or more of the effects' update.
 3. ~~**The materials' dirty walk through the material's own mesh list**~~ (step 3 above) (`scene.useMaterialMeshMap`): a new effect's
