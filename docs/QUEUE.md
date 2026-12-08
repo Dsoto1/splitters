@@ -87,6 +87,7 @@ Everything else keeps its place below these.
 ## Ready to land
 (`branch · green sha · run`; the next train takes them all in this order)
 - `wip/mapmaker-2b · 6b5d32583 · 47931989561` (MapMaker 2b Adapting, map format v65; attempt 2: attempt 1 red only on perf (mapmaker) Save with 10 copies 735 ms, the listed flake)
+- `wip/perf-battles-3` · bb2585e2a · 47972885221 (big battles step 3, net in and the match's start: a material's dirty mark walks only its own meshes, a message's visuals run on the frame's time; contains `wip/perf-battles-2`, so it lands after it or takes it along; docs/perf/2026-12-07-big-battles.md "Step 3"; its first run fffaa48e was red only on perf (mapmaker) "Save with 10 copies" 754 ms of 742 on a 1.24x runner, the listed flake: locally 470 ms without the walk patch, 479 with it)
 
 
 (Landed today and earlier: see "Done (last week)".)

@@ -206,19 +206,73 @@ the thing moves on. Those receivers should be left out (a moving or first-person
 Port lesson: a measuring tool's preview server on a port another session already serves measures that session's build
 (`--strictPort` fails quietly and the page loads); splat-cost and crowd-cost now refuse a busy port.
 
+## Step 3: net in and the start of a match (`game/eventFx.ts`, `content/freshMaterials.ts` installMaterialWalk)
+
+Next steps A and B below, built on `wip/perf-battles-3` (on top of step 2). `tools/perf/net-in.mjs` (new): an offline
+match from its start, a CPU profile of the first 30 s, every message-handling task (the worker's onmessage and the
+coalescer's flush) timed from the samples and the longest ones broken down by what under `Session.onMessage` they ran,
+with the frame split's net in and effects per frame. St. Jasper's CTF, 51 bots, High, 480 x 270, unminified build.
+
+**What the long tasks were.** Not the state: a snapshot's state is a few ms, and snapshots queued between frames were
+already merged into one (`SnapshotCoalescer`: newest state, every event; its tests pin that). The time was what a
+message's events start on screen, inside the handler: remote players' muzzle flashes (11 ms/s of the 39.5 ms/s in the
+handler), a blast's scorch (6.4), a kill's blood pool (6.2), rounds' holes (3.6), glass (1.8). Most of the flashes'
+cost was one Babylon walk: each new material, and each texture, mode or alpha it sets, walked every mesh in the scene
+(`Material._markAllSubMeshesAsDirty`) looking for the meshes it is on. A character's first flash makes a material and
+sets six of them; with ~5,000 meshes on St. Jasper's that is 1-2 ms a character, and as the first fight comes into view
+40 characters fire their first shots within a second. The owner's recording says the same of the start (B): between 14
+and 20 s the scene's materials went from 1,762 to 2,235 (flashes, flash rigs, blood and scorch splats, effects), net in
+averaged 31-106 ms a frame and "other game" (the frame-start flush of the same messages) 25-58 ms. No body was built in
+those seconds (`built` 0-0.25 a second: bodies already go one a frame); the 315 ms outside the frame at 19 s came with
+the heap dropping from 1,445 to 1,085 MB, a full garbage collection.
+
+What changed, for every map alike:
+
+| | Before | After |
+|---|---|---|
+| A material's dirty mark | walks every mesh in the scene | walks the meshes it is on (`material.meshMap`, which Babylon already keeps) and their instances; a multi-material's subs, a render pass's material and the default material walk as before. The same submeshes are marked (`test/materialWalk.test.ts` compares with Babylon's walk on clones, instances, a mirrored instance, a multi-material, a pass material, a moved and a disposed mesh). `?perfoff=matwalk` |
+| A message's visuals (flashes, tracers, impacts, holes, blood, blasts, scorches, glass, debris, arcs, pickup sparkles) | run inside the message handler | handed to the frame: run at the next frame's start, before it draws (so with time to spare they show on the same frame as before). Near the camera (15 m) or with no place: always that frame. Further off: oldest first within 4 ms a frame (2 ms at the governor's full level), at least one a frame; a passing one (flash, tracer, sparks) already put off a frame and waiting over 0.4 s is let go, a lasting one (hole, pool, scorch, glass, debris) always runs. `?perfoff=eventfx` |
+| What the handler still does at once | | everything the game needs from an event: scores, the feed, hit and kill markers, damage numbers, sounds, the kill cam, prediction and reconciliation, a body's shove and flinch, a prop's break state, camera shake. The match, hit registration and the interpolation clock (`renderTick`, sent with inputs) are untouched |
+
+Browser tests and driven pages run every visual at the frame's start with no budget (`?fxbudget=<ms>` or `auto` to
+measure the budget); a hidden tab runs them in the handler as before (no frames come); a new round drops what waits.
+Tests: `test/eventFx.test.ts` (on time when there is room, a burst spread oldest first, near always first, what may be
+let go and what never, the governed share, a visual added or failing while the queue runs, hidden and off), and
+`test/materialWalk.test.ts`.
+
+Measured with `net-in.mjs`, the same build, `?perfoff=matwalk,eventfx` and without by turns, 2 runs each (two fights,
+so the counts differ by run; frames are 0.9-1.2 s here, so each frame handles about a second of the fight's messages):
+
+| | off (run 1, 2) | on (run 1, 2) |
+|---|---|---|
+| Message handling outside the frame (ms/s) | 33.0, 24.3 | **5.6, 7.2** |
+| Its tasks over 30 ms / the longest (ms) | 14 / 75, 7 / 45 | **0 / 11, 0 / 16** |
+| Net in a frame, avg / p95 (ms) | 54.5 / 107, 40.5 / 109 | **9.0 / 23, 8.3 / 24** |
+| The visuals run at the frame's start (ms/s) | - | 22.6, 19.1 |
+| Materials' dirty walks (ms/s, all of the page) | 16.8, 14.6 | **0.0, 0.0** |
+| Remote muzzle flashes (ms/s) | 5.7, 7.5 | 1.0, 0.7 |
+
+So the handler's long tasks are gone (none over 30 ms, the longest 11-16 ms, in a software-drawn page that handles a
+second of a 51-player fight a frame), the dirty walks (15-17 ms/s) are gone everywhere, not only in messages, and the
+visuals run where the frame can budget them. Here, unbudgeted, their total is about what it was (the moved work is
+mostly blood pools and holes, splat building); on a player's machine at 24-60 fps a frame meets a few messages' worth,
+the near ones at once and the far ones at 4 ms a frame. Expected on the owner's recording: the 55-91 ms onmessage tasks
+down to a few ms, the first-fight hitches (200-360 ms, 470 new materials each walking 5,000 meshes) without the walks,
+and net in's 5.4 ms a frame average to about 1-2. The 19 s garbage collection is left (next).
+
 ## Next steps (by expected payoff)
 
 The owner's recording of St. Jasper's CTF, 51 players, build acc4ba4 (M1 Pro, High, no governor yet; `compare.mjs`
 against r1206b): 41.6 ms a frame (24 fps), 254 hitches over 50 ms a minute-and-a-bit, 3 over 250 ms. Besides the hands
 on guns (+4.5 ms, another helper's `wip/fix-hands-cost`), two costs the steps below don't cover, placed by payoff:
 
-- **A. Net in: the match's messages handled in one go** (5.4 ms a frame avg, p95 22; in the worst mid-match hitches
+- ~~**A. Net in: the match's messages handled in one go**~~ (step 3 above) (5.4 ms a frame avg, p95 22; in the worst mid-match hitches
   `Worker.onmessage` (matchCode) is a long task of 55-91 ms, net 81-118 ms of a 120-154 ms frame). Expected payoff:
   most of those spikes and 2-3 ms a frame. Shape: when several state messages queue between frames, apply only the
   newest state and keep every event (hits, deaths, sounds) from the rest; and move what a message starts (a death's
   body, an effect) onto the frame's own budgets (the start slices, the governor) rather than inside the handler. First
   measure which part of onMessage the long ones are (a sampling profile of a recorded fight's worst seconds).
-- **B. The start of a match: 200-360 ms hitches at 16-19 s, all in one place** (net 100-118, effects 21-38 and 220-315 ms
+- ~~**B. The start of a match: 200-360 ms hitches at 16-19 s, all in one place**~~ (step 3 above; the garbage collection at 19 s left) (net 100-118, effects 21-38 and 220-315 ms
   of long tasks outside the frame: 40 characters coming into view at once round the first fight). Expected payoff: the
   worst three hitches of the recording down to the ordinary 50-100 ms. Shape: the first sight of many characters and
   effects at once spread over frames (bodies' first builds and first effect starts in the load order's slices; the
@@ -231,7 +285,7 @@ on guns (+4.5 ms, another helper's `wip/fix-hands-cost`), two costs the steps be
 2. **Effects' particles without garbage, and far ones at a lower rate** (`Emitter.update`: new vectors and matrices per
    particle per frame, the list filtered into a new array each frame; 11.8 ms/s for 42 effects): in place, then far
    effects stepped every second frame while the governor cuts. Expected: a third or more of the effects' update.
-3. **The materials' dirty walk through the material's own mesh list** (`scene.useMaterialMeshMap`): a new effect's
+3. ~~**The materials' dirty walk through the material's own mesh list**~~ (step 3 above) (`scene.useMaterialMeshMap`): a new effect's
    material walks only its meshes, not the map's thousands (9 ms/s; each effect start on a big map). Needs care with
    multi-materials and per-pass materials: the e2e pictures decide.
 4. **Fewer live meshes in a fight**: a smoke grenade's cloud is a dozen meshes (198 on St. Jasper's), glass shards one
