@@ -89,6 +89,7 @@ Everything else keeps its place below these.
 - `wip/mapmaker-2b · 6b5d32583 · 47931989561` (MapMaker 2b Adapting, map format v65; attempt 2: attempt 1 red only on perf (mapmaker) Save with 10 copies 735 ms, the listed flake)
 - `wip/perf-battles-4b · cc5309e1c · 48076699960` (big battles step 4: less garbage in big fights; attempt 2: attempt 1 red only on physicsfx "the log is gone and its debris flies" (debris 0), the listed flake; `wip/perf-battles-4b`, not `wip/perf-battles-4`, whose history carries stray build output)
 - `wip/fixes-20261208 · 602fd70f8 · 48104658657` (fix batch 2026-12-08: splats off moving and carried things, glow container for maps with no lamps, lava orange on High; the Save gate change taken back out; green on attempt 1)
+- `wip/perf-battles-5 · 1c1bc8448 · 48155354312` (big battles step 5: far effects every 2nd or 3rd frame while the governor cuts, far blasts' chunks fewer, kill pools over frames; attempt 2: attempt 1 red only on perf (mapmaker) Save with 10 copies 652 ms, the listed gate `wip/fix-save-cost` fixes)
 
 
 (Landed today and earlier: see "Done (last week)".)
