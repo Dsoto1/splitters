@@ -88,7 +88,7 @@ Everything else keeps its place below these.
 (`branch · green sha · run`; the next train takes them all in this order)
 - `wip/mapmaker-2b · 6b5d32583 · 47931989561` (MapMaker 2b Adapting, map format v65; attempt 2: attempt 1 red only on perf (mapmaker) Save with 10 copies 735 ms, the listed flake)
 - `wip/perf-battles-4b · cc5309e1c · 48076699960` (big battles step 4: less garbage in big fights; attempt 2: attempt 1 red only on physicsfx "the log is gone and its debris flies" (debris 0), the listed flake; `wip/perf-battles-4b`, not `wip/perf-battles-4`, whose history carries stray build output)
-- `wip/perf-fewer-meshes · 9d85f47aa · 48103915547` (lane B: smoke clouds, glass shards, debris and spent cases as thin instances; attempt 2: attempt 1 red only on perf (mapmaker) Save with 10 copies 725 ms, the listed flake, and perf (budget) stopped by it; pictures sent to the owner)
+- `wip/perf-fewer-meshes · 9d85f47aa · 48103915547` (lane B: smoke clouds, glass shards, debris and spent cases as thin instances; attempt 2: attempt 1 red only on perf (mapmaker) Save with 10 copies 725 ms, the listed flake, and perf (budget) stopped by it; pictures OK'd by the owner 2026-12-08)
 
 
 (Landed today and earlier: see "Done (last week)".)
