@@ -210,6 +210,7 @@ import { ROOM_LIGHTS_EVENT, roomLightsOn, saveRoomLights } from './roomLights.ts
 import { BULLET_SPEED } from './impactVisuals.ts';
 import { bindFullscreenButton, browserTookEscape, isFullscreen, pageHoldsEscape, releasePointer, requestMouse, toggleFullscreen } from '../fullscreen.ts';
 import { testMode } from '../testMode.ts';
+import { frameBudgetMs, governor } from './frameGovernor.ts';
 import { onPadPress } from '../inputMode.ts';
 import type { RendererKind } from '../engine.ts';
 import { Hud, deathCause, weaponLabel } from './hud.ts';
@@ -4606,6 +4607,8 @@ export class GameSession {
     const dt = Math.min(0.25, (now - this.last) / 1000);
     this.frameEwma += (Math.min(0.25, Math.max(0, (now - this.last) / 1000)) - this.frameEwma) * 0.1;
     this.frameMs = now - this.last;
+    // The frame governor: late frames cut optional work the player can't see (frameGovernor.ts).
+    governor.frame(now, this.frameMs, frameBudgetMs(currentFrameCap()));
     this.last = now;
     const local = this.local;
 

@@ -10,6 +10,7 @@ import { Color3, Color4 } from '@babylonjs/core/Maths/math.color';
 import { Matrix, Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { SURFACE_TYPES, type EffectsWorld, type SurfaceTypeId, type Vec3, type WorldBox } from '@tiletrigger/shared';
 import type { TransformNode } from '@babylonjs/core/Meshes/transformNode';
+import { governedBits } from './frameGovernor.ts';
 import { MeshPool } from './meshPool.ts';
 import { HoleBook, PROP_HOLE_CAP, PROP_HOLED_MAX, holeLook } from './propHoles.ts';
 
@@ -404,7 +405,10 @@ export class ImpactVisuals {
   /** A wall impact's sparks, chips and dust (wallImpact). */
   private impactBits(point: Vec3, n: Vector3, size: number, style?: { surface?: SurfaceTypeId; sparks: number; dust: string | null; dustSize: number; chips?: number; chip?: string; calm?: boolean }): void {
     const calm = !!style?.calm;
-    const sparks = calm ? calmSparks(style?.sparks ?? 5) : (style?.sparks ?? 5);
+    // While the frame governor cuts (frameGovernor.ts), a hit away from the camera throws fewer sparks and chips (at
+    // most 60 % fewer); within GOVERN_NEAR every bit is thrown: near combat feedback is never cut.
+    const thin = governedBits(this.scene.activeCamera?.globalPosition, point);
+    const sparks = Math.round((calm ? calmSparks(style?.sparks ?? 5) : (style?.sparks ?? 5)) * thin);
     for (let i = 0; i < sparks && this.sparks.length < MAX_SPARKS; i++) {
       const mesh = this.sparkPool.take();
       mesh.scaling.setAll((0.025 + Math.random() * 0.02) * (calm ? 0.7 : 1));
@@ -414,7 +418,7 @@ export class ImpactVisuals {
       mesh.position.copyFrom(s.pos);
       this.sparks.push(s);
     }
-    const chips = style?.chips ?? 0;
+    const chips = Math.round((style?.chips ?? 0) * thin);
     if (chips > 0) {
       const chipColour = dustColour(style?.chip);
       const kind = chipKind(style?.surface);
