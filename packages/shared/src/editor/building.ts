@@ -18,16 +18,10 @@
  */
 import { SIDE_DIRS, type Side } from '../map/catalog.ts';
 import { edgeSegments, edgeTrimBoxes } from '../map/edgeShapes.ts';
-import type { BuildingData, BuildingEdge, BuildingEdgeStyle, BuildingStorey, PostLook, SetPieceDefinition, SetPiecePart, SetPiecePort } from '../map/schema.ts';
+import type { AdaptRule, BuildingData, BuildingEdge, BuildingEdgeStyle, BuildingStorey, PostLook, SetPieceDefinition, SetPiecePart, SetPiecePort } from '../map/schema.ts';
+import { BAY, BUILD_SLAB, BUILD_WALL, STOREY, SUPPORT, block, r3, roofShape, slopeSlab, socketBays, stairExits, stairLayout, stairRail, stairTopBay, wellBays, type BlockPart } from './buildingShapes.ts';
 
-/** A bay's size (m): half a cell. */
-export const BAY = 4;
-/** A storey's height (m): one level. */
-export const STOREY = 4;
-/** Wall thickness (m): the kit's (WALL_THICKNESS). */
-export const BUILD_WALL = 0.5;
-/** Floor and roof slab thickness (m): the kit's floorThickness. */
-export const BUILD_SLAB = 0.5;
+export { BAY, BUILD_SLAB, BUILD_WALL, STAIR, STOREY } from './buildingShapes.ts';
 // ---------------------------------------------------------------- posts and capped wall tops (v63)
 
 /** The most parts a set piece holds (schema SetPieceDefinition.parts). */
@@ -330,8 +324,6 @@ function buildPosts(specs: readonly PostSpec[], budget: number): BuiltPost[] {
 
 /** The flat roof's parapet: its height over the roof and its thickness. */
 export const PARAPET = { height: 1, thickness: 0.3 } as const;
-/** A straight flight: its treads (16 × 0.25 m: under the 0.3 m a player steps up), its width. */
-export const STAIR = { steps: 16, width: 3 } as const;
 
 export type Bay = readonly [number, number];
 export const bayKey = (x: number, y: number): string => `${x},${y}`;
@@ -479,20 +471,22 @@ export function openingRefusal(storey: BuildingStorey, e: GridEdge, style: Build
     if (!canonicalEdgeKey(bays, n) || insideOf(bays, n) !== insideOf(bays, e) || (there.style === 'none' && !isOutline(bays, n) && !buildsWall)) return 'At a corner the wall must go on past it: this one ends here';
   }
   if (!styleFits(style, corner ? BAY : BAY / 2)) return corner ? 'Too wide for two bays of wall' : 'Too wide for one bay: put it at a bay corner (it then spans two bays)';
+  // (MapMaker 2b, Dig basement) A basement's outer walls hold back the ground: no windows in them.
+  if (storey.z < 0 && isOutline(bays, e) && WINDOW_STYLES.has(style)) return 'A basement’s outer walls hold back the ground: no windows (a door or arch leads to a basement beside it)';
   return null;
 }
 
+/** Edge styles that are windows (MapMaker 2b: none in a basement's outer walls). */
+const WINDOW_STYLES: ReadonlySet<BuildingEdgeStyle> = new Set(['window', 'window_arched', 'window_sash', 'windows', 'slit']);
+
+/** Whether a body passes an edge of this style (MapMaker 2b's Walkable check): no wall, a doorway or an arch; not a wall, window, half wall or railing. */
+export const passable = (style: BuildingEdgeStyle | 'none'): boolean => !!PORT_KIND[style] || style === 'open';
+
 // ---------------------------------------------------------------- derive
 
-/** A stair's bays on its bottom storey: its bottom bay and (straight flights and ramps) the next one in its direction. */
+/** A stair's bays on its bottom storey (its socket, buildingShapes.ts socketBays): the bottom bay first. */
 export function stairBays(s: { kind: string; bay: string; dir: Side }): [number, number][] {
-  const [x, y] = parseBay(s.bay);
-  if (s.kind === 'ladder') return [[x, y]];
-  const [dx, dy] = SIDE_DIRS[s.dir];
-  return [
-    [x, y],
-    [x + dx, y + dy],
-  ];
+  return socketBays(s as Parameters<typeof socketBays>[0]);
 }
 
 /** Where a building's storey is open over a stair below it (the stairwell): bay keys per storey z. */
@@ -502,7 +496,7 @@ export function stairwells(b: Pick<BuildingData, 'storeys'>): Map<number, Set<st
     for (const s of st.stairs ?? [])
       for (let k = 1; k <= (s.storeys ?? 1); k++) {
         const set = out.get(st.z + k) ?? new Set<string>();
-        for (const [x, y] of stairBays(s)) set.add(bayKey(x, y));
+        for (const [x, y] of wellBays(s)) set.add(bayKey(x, y));
         out.set(st.z + k, set);
       }
   return out;
@@ -529,24 +523,7 @@ export function bayRects(bays: Iterable<string>): [number, number, number, numbe
   return out;
 }
 
-const r3 = (v: number) => Math.round(v * 1000) / 1000 + 0;
-type BlockPart = Extract<SetPiecePart, { kind: 'block' }>;
 type DoorPart = Extract<SetPiecePart, { kind: 'door' }>;
-const block = (x: number, y: number, z: number, w: number, h: number, d: number, role: 'stone' | 'floor' | 'roof' | 'trim' | 'wood', extra: Partial<BlockPart> = {}): BlockPart =>
-  ({
-    kind: 'block',
-    position: [r3(x), r3(y), r3(z)],
-    size: [r3(w), r3(h), r3(d)],
-    yaw: 0,
-    material: { role },
-    tint: null,
-    behaviour: 'solid',
-    trigger: 'step',
-    delaySeconds: 0.8,
-    respawnSeconds: 8,
-    health: 120,
-    ...extra,
-  }) as BlockPart;
 
 /** A wall run in plan: along x (`h`) or z (`v`), from a to b along it, its thickness from c0 to c1 across it. */
 /** How far an opening's trim stands out from its wall's faces, at most (m): a wall stopping that near is across it. */
@@ -620,7 +597,14 @@ export interface DerivedBuilding {
   ports: SetPiecePort[];
   /** (v63) Every joint and post, per storey: its corner, the look it is drawn in (null: none), whether one comes there by itself. */
   posts: StoreyPost[];
+  /** (MapMaker 2b) The rule that made each part, by its index in `parts` ("Why this shape?", the hover card). */
+  rules: PartRule[];
 }
+
+/** The rules a building's parts come from (MapMaker 2b's "Why this shape?"): each derived part names one. */
+export type PartRule = 'floor' | 'wall' | 'opening' | 'door' | 'corner' | 'ceiling' | 'roof' | 'parapet' | 'stair' | 'rail' | 'support' | 'thing';
+/** Whether a building has an adapting rule on (v65: `off` lists the ones turned off). */
+export const ruleOn = (b: Pick<BuildingData, 'off'>, rule: AdaptRule): boolean => !b.off?.includes(rule);
 
 /** A storey's joint or post (DerivedBuilding.posts): `joint` where walls meet, `auto` where a post comes by itself. */
 export interface StoreyPost {
@@ -639,6 +623,13 @@ export interface StoreyPost {
  */
 export function deriveBuilding(b: BuildingData, leave?: ReadonlyMap<number, ReadonlySet<string>>): DerivedBuilding {
   const parts: SetPiecePart[] = [];
+  const rules: PartRule[] = [];
+  const add = (rule: PartRule, ...ps: SetPiecePart[]) => {
+    for (const q of ps) {
+      parts.push(q);
+      rules.push(rule);
+    }
+  };
   const wells = stairwells(b);
   const byZ = new Map(b.storeys.map((s) => [s.z, s] as const));
   const baysOf = (z: number) => new Set(byZ.get(z)?.bays ?? []);
@@ -665,13 +656,14 @@ export function deriveBuilding(b: BuildingData, leave?: ReadonlyMap<number, Read
     for (const [x0, yy0, x1, yy1] of bayRects([...bays].filter((k) => !well.has(k) && !bare.has(k)))) {
       const w = (x1 - x0 + 1) * BAY;
       const d = (yy1 - yy0 + 1) * BAY;
-      parts.push(block((x0 - 1) * BAY + w / 2, y0 - BUILD_SLAB, (yy0 - 1) * BAY + d / 2, w, BUILD_SLAB, d, 'floor'));
+      add('floor', block((x0 - 1) * BAY + w / 2, y0 - BUILD_SLAB, (yy0 - 1) * BAY + d / 2, w, BUILD_SLAB, d, 'floor'));
     }
     // Walls stop under a slab (the storey above's floor, or the roof): never two faces on one plane.
     // Roofed: the bays of the rooms (bays joined with no wall between) that have a wall or opening round them; a
     // Floor's terrace, open all round, has none.
     // (v62) Ceilings per bay: a room's (its floored bays), the ones put there by hand, less the ones taken out.
-    const covered = ceilingBays(st, bays, b.roof !== 'none');
+    // (v65) Ceilings off: only the ones put there by hand.
+    const covered = ceilingBays(st, bays, b.roof !== 'none' && ruleOn(b, 'ceilings'));
     const slabOver = (k: string) => (aboveFloored(k) ? !(wells.get(st.z + 1)?.has(k) ?? false) : covered.has(k));
     // Every grid edge round or between this storey's bays, once.
     const edges = new Map<string, GridEdge>();
@@ -849,7 +841,7 @@ export function deriveBuilding(b: BuildingData, leave?: ReadonlyMap<number, Read
       const piece = (u0: number, u1: number, extra: Partial<BlockPart> = {}) => {
         const m = (u0 + u1) / 2;
         const [x, z, bw, bd] = r.o === 'h' ? [m, across, u1 - u0, thick] : [across, m, thick, u1 - u0];
-        parts.push(block(x, r.y, z, bw, r.h, bd, 'stone', extra));
+        add(r.opening ? 'opening' : 'wall', block(x, r.y, z, bw, r.h, bd, 'stone', extra));
         return m;
       };
       if (s0 > r.a + 1e-6) piece(r.a, s0);
@@ -862,35 +854,47 @@ export function deriveBuilding(b: BuildingData, leave?: ReadonlyMap<number, Read
         ? [whole ? { style: opening.style, at: 0, half: r3(Math.max(0.5, len / 2)), ...(ends ? { ends: [r3(ends[0] - m), r3(ends[1] - m)] as [number, number] } : {}) } : { style: opening.style, at: r3(opening.at - m), half: opening.half }]
         : undefined;
       if (r.split) piece(s0, s1, doorways ? { doorways } as Partial<BlockPart> : {});
-      else parts.push(block(px, r.y, pz, w, r.h, d, 'stone', doorways ? { doorways } as Partial<BlockPart> : {}));
+      else add(r.opening ? 'opening' : 'wall', block(px, r.y, pz, w, r.h, d, 'stone', doorways ? { doorways } as Partial<BlockPart> : {}));
       if (s1 < r.b - 1e-6) piece(s1, r.b);
       if (opening && opening.style in DOOR_LEAF) {
         const [dx, dz] = r.o === 'h' ? [opening.at, across] : [across, opening.at];
         const style = DOOR_LEAF[opening.style];
         const door = { kind: 'door', position: [r3(dx), r3(r.y), r3(dz)], yaw: r.o === 'h' ? 0 : Math.PI / 2, startOpen: false, locked: false, auto: true, ...(style ? { style } : {}) } as DoorPart;
-        parts.push(door);
+        add('door', door);
       }
     }
     // The roof: a slab over every bay with no storey above, and (flat) its parapet round the storey's outline there.
     const roof = [...bays].filter((k) => !aboveFloored(k) && covered.has(k));
     if (roof.length) {
       const top = y0 + STOREY;
-      for (const [x0, yy0, x1, yy1] of bayRects(roof)) {
+      const rects = bayRects(roof);
+      for (const [x0, yy0, x1, yy1] of rects) {
         const w = (x1 - x0 + 1) * BAY;
         const d = (yy1 - yy0 + 1) * BAY;
-        parts.push(block((x0 - 1) * BAY + w / 2, top - BUILD_SLAB, (yy0 - 1) * BAY + d / 2, w, BUILD_SLAB, d, 'roof'));
+        add('ceiling', block((x0 - 1) * BAY + w / 2, top - BUILD_SLAB, (yy0 - 1) * BAY + d / 2, w, BUILD_SLAB, d, 'roof'));
       }
-      // (A ceiling put on a building whose roof is None is a plain slab: no parapet.)
-      if (b.roof !== 'none') parts.push(...parapets(roof, above, top, left));
+      // (A ceiling put on a building whose roof is None is a plain slab: no parapet.) (MapMaker 2b) A pitched roof
+      // stands on the slab, the solid wedge over each rectangle of the roofed bays (buildingShapes.ts); a dome keeps
+      // the parapet round it, the others have none (their slopes run to the outline).
+      const pitched = b.roof === 'gable' || b.roof === 'hip' || b.roof === 'lean_to' || b.roof === 'cone' ? b.roof : null;
+      if (b.roof !== 'none' && (!pitched || pitched === 'cone')) add('parapet', ...parapets(roof, above, top, left));
+      if (pitched) {
+        for (const [x0, yy0, x1, yy1] of rects) add('roof', ...roofShape(pitched, { x0: (x0 - 1) * BAY, x1: x1 * BAY, z0: (yy0 - 1) * BAY, z1: yy1 * BAY }, top));
+      }
     }
-    // Stairs from this storey.
-    for (const s of st.stairs ?? []) parts.push(...stairParts(s, y0));
+    // Stairs from this storey (MapMaker 2b: fitted in their sockets, buildingShapes.ts).
+    for (const s of st.stairs ?? []) add('stair', ...stairLayout(s, y0).parts);
+    // (MapMaker 2b) Rails round the stairwells on this storey's floor, but where the stair arrives.
+    if (ruleOn(b, 'rails')) add('rail', ...wellRails(b, st, bays, y0, (k) => slabOver(k)));
   }
   // (v63) The posts, within what a piece may hold: a look of many pieces falls back to a square post, then posts stop.
-  parts.push(...postPieces);
+  add('corner', ...postPieces);
+  // (MapMaker 2b) Supports under the storeys standing in the air, down to the floor below or the datum.
+  const props = ruleOn(b, 'supports') ? supportParts(b) : { parts: [], low: Infinity };
+  add('support', ...props.parts);
   // (v61) Its props and lights (docs/STRUCTURE_DESIGNER.md section 7): already in the parts' frame, y from the datum;
   // appended after the derived parts, so every copy has them and a parts-only reader plays them.
-  for (const t of b.things ?? []) parts.push(structuredClone(t) as SetPiecePart);
+  for (const t of b.things ?? []) add('thing', structuredClone(t) as SetPiecePart);
   const cells = new Map<string, [number, number]>();
   for (const st of b.storeys) for (const k of st.bays) {
     const [x, y] = parseBay(k);
@@ -902,9 +906,11 @@ export function deriveBuilding(b: BuildingData, leave?: ReadonlyMap<number, Read
     parts,
     // (The roof's parapet stands on the level above the top storey: the levels reach it. The cells claimed on the map
     // are the storeys' own, setPieceFootprint.)
-    footprint: { cells: [...cells.values()].sort((p, q) => p[1] - q[1] || p[0] - q[0]), levels: [Math.min(...zs), Math.max(...zs) + (b.roof === 'none' ? 0 : 1)] },
+    // (Supports reach down to the datum under a storey standing in the air: the levels they stand in too.)
+    footprint: { cells: [...cells.values()].sort((p, q) => p[1] - q[1] || p[0] - q[0]), levels: [Math.min(...zs, Math.floor(props.low / STOREY + 1e-6)), Math.max(...zs) + (b.roof === 'none' ? 0 : 1)] },
     ports: [...ports.values()].sort((p, q) => p.level - q.level || p.cell[1] - q.cell[1] || p.cell[0] - q.cell[0] || p.side.localeCompare(q.side)),
     posts: postList,
+    rules,
   };
 }
 
@@ -1030,35 +1036,182 @@ function parapets(roof: readonly string[], above: ReadonlySet<string>, top: numb
   });
 }
 
-/** A stair's parts on a storey whose floor is at y0: a straight flight's treads (16 of 0.25 m over two bays), or a ladder. */
-function stairParts(s: BuildingStorey['stairs'] extends (infer S)[] | undefined ? S : never, y0: number): SetPiecePart[] {
-  const [bx, by] = parseBay(s.bay);
-  const [cx, cz] = [bx * BAY - BAY / 2, by * BAY - BAY / 2];
-  const [dx, dz] = SIDE_DIRS[s.dir];
-  const flights = s.storeys ?? 1;
-  const out: SetPiecePart[] = [];
-  if (s.kind === 'ladder') {
-    // Against the bay's far side, facing back into the bay (you climb toward `dir`).
-    const reach = BAY / 2 - 0.35;
-    out.push({ kind: 'ladder', position: [r3(cx + dx * reach), r3(y0), r3(cz + dz * reach)], yaw: Math.atan2(-dx, -dz) + 0, height: STOREY * flights, width: 0.9 } as SetPiecePart);
-    return out;
-  }
-  // From the inside face of a wall at the bottom bay's back edge toward `dir` (clear of that wall), to the far edge of
-  // the next bay; each tread a solid block from the floor up to its top.
-  const run = 2 * BAY - BUILD_WALL;
-  const tread = run / STAIR.steps;
-  const rise = STOREY / STAIR.steps;
-  const backX = cx - dx * (BAY / 2 - BUILD_WALL);
-  const backZ = cz - dz * (BAY / 2 - BUILD_WALL);
-  for (let f = 0; f < 1; f++) {
-    for (let i = 0; i < STAIR.steps; i++) {
-      const along = (i + 0.5) * tread;
-      const h = (i + 1) * rise;
-      const [w, d] = dx !== 0 ? [tread, STAIR.width] : [STAIR.width, tread];
-      out.push(block(backX + dx * along, y0, backZ + dz * along, w, h, d, 'stone'));
+// ---------------------------------------------------------------- MapMaker 2b: rails and supports
+
+/** Whether a bay of a storey has a floor to stand on (a bay of it, its floor not taken out, not a stairwell). */
+function flooredOn(st: BuildingStorey | undefined, well: ReadonlySet<string> | undefined, k: string): boolean {
+  return !!st && st.bays.includes(k) && !(st.noFloor ?? []).includes(k) && !(well?.has(k) ?? false);
+}
+
+/** The bay a stair arrives in on the storey above its top (frame): the first of its exits with a floor there; null: none. */
+export function stairArrival(b: Pick<BuildingData, 'storeys'>, from: number, s: NonNullable<BuildingStorey['stairs']>[number]): string | null {
+  const top = from + (s.storeys ?? 1);
+  const st = b.storeys.find((q) => q.z === top);
+  const well = stairwells(b).get(top);
+  for (const [x, y] of stairExits(s)) if (flooredOn(st, well, bayKey(x, y))) return bayKey(x, y);
+  return null;
+}
+
+/**
+ * Rails round the stairwells on a storey (MapMaker 2b, "the floor above cuts its own opening with rails"): along every
+ * edge of a well bay with floor beyond it and no wall or opening on it, on the floor's side, but where the stair
+ * arrives (its top step leads onto that floor). A railing's pieces (the edge style's), a little short of each end so two
+ * rails round a corner never share a face.
+ */
+function wellRails(b: BuildingData, st: BuildingStorey, bays: ReadonlySet<string>, y0: number, slabOver: (k: string) => boolean): BlockPart[] {
+  const out: BlockPart[] = [];
+  const well = stairwells(b).get(st.z);
+  if (!well?.size) return out;
+  const bare = new Set(st.noFloor ?? []);
+  const arrivals = new Set<string>();
+  for (const s2 of b.storeys)
+    for (const s of s2.stairs ?? []) {
+      if (s2.z + (s.storeys ?? 1) !== st.z) continue;
+      const a = stairArrival(b, s2.z, s);
+      if (!a) continue;
+      // The edge its top step leads over: from its top bay, else (a flight's side landing by its bottom) the socket bay beside the arrival.
+      const [tx, ty] = stairTopBay(s);
+      const from = [[tx, ty] as [number, number], ...stairBays(s)];
+      for (const [x, y] of from) {
+        const side = SIDES.find((q) => bayKey(x + SIDE_DIRS[q][0], y + SIDE_DIRS[q][1]) === a);
+        if (!side) continue;
+        arrivals.add(gridEdgeKey(gridEdgeOf(x, y, side)));
+        break;
+      }
+    }
+  const seen = new Set<string>();
+  for (const k of [...well].sort()) {
+    const [x, y] = parseBay(k);
+    for (const side of SIDES) {
+      const n = bayKey(x + SIDE_DIRS[side][0], y + SIDE_DIRS[side][1]);
+      if (!bays.has(n) || well.has(n) || bare.has(n)) continue;
+      const e = gridEdgeOf(x, y, side);
+      const gk = gridEdgeKey(e);
+      if (seen.has(gk) || arrivals.has(gk)) continue;
+      seen.add(gk);
+      if (edgeAt(st, bays, e).style !== 'none') continue;
+      const line = (e.o === 'h' ? e.y : e.x) * BAY - BAY;
+      const a = ((e.o === 'h' ? e.x : e.y) - 1) * BAY;
+      // (The floor's side: the edge's first bay is south or west of its line.)
+      const [first] = gridEdgeBays(e);
+      const side1: 1 | -1 = bayKey(first[0], first[1]) === n ? 1 : -1;
+      out.push(stairRail(e.o, line, a + 0.1, a + BAY - 0.1, side1, y0, slabOver(n) ? STOREY - BUILD_SLAB : STOREY));
     }
   }
   return out;
+}
+
+/**
+ * Supports (MapMaker 2b; 1d's open point (b): "a room standing in the air has no supports"): under every storey's floor
+ * with no storey of the building under it (it hangs: a balcony, an overhang, a room drawn on Level 1 over open ground),
+ * a post at each corner of the hanging floor's outline (every bay along it: 4 m), unless the storey below carries that
+ * corner, down to the highest floor of the building below it, else the datum (its ground level: the copy's ground step
+ * fits the ground there); a footing on the ground; a beam under the outline's edges; knee braces where the drop is over
+ * 3 m, never lower than 2.25 m over the post's foot (decision 5: braces stay out of walking space). Thin, on the outer
+ * edge only, so the navmesh under the overhang stays open. Timber for a timber building, else stone. `low`: the lowest
+ * foot (the footprint's levels reach it).
+ */
+function supportParts(b: BuildingData): { parts: BlockPart[]; low: number } {
+  const out: BlockPart[] = [];
+  let low = Infinity;
+  const byZ = new Map(b.storeys.map((s) => [s.z, s] as const));
+  const wells = stairwells(b);
+  const timber = buildingPostLook(b) === 'timber';
+  const role = timber ? 'wood' : 'stone';
+  const P = timber ? SUPPORT.post : 0.45;
+  const minZ = Math.min(...b.storeys.filter((s) => s.bays.length).map((s) => s.z));
+  for (const st of [...b.storeys].sort((p, q) => p.z - q.z)) {
+    if (st.z < 1 || !st.bays.length) continue;
+    const below = new Set(byZ.get(st.z - 1)?.bays ?? []);
+    const hanging = new Set(st.bays.filter((k) => !below.has(k) && flooredOn(st, wells.get(st.z), k)));
+    if (!hanging.size) continue;
+    const under = st.z * STOREY - BUILD_SLAB;
+    const corners = new Map<string, [number, number]>();
+    for (const k of hanging) {
+      const [x, y] = parseBay(k);
+      for (const X of [x, x + 1]) for (const Y of [y, y + 1]) corners.set(bayKey(X, Y), [X, Y]);
+    }
+    const hang = (X: number, Y: number) => hanging.has(bayKey(X, Y));
+    for (const [X, Y] of [...corners.values()].sort((p, q) => p[1] - q[1] || p[0] - q[0])) {
+      const quad = cornerBays(X, Y);
+      const n = quad.filter((q) => hanging.has(q)).length;
+      if (n === 4 || quad.some((q) => below.has(q))) continue;
+      // Inside the hanging bays round the corner: flush with the outline.
+      const east = hang(X, Y - 1) || hang(X, Y);
+      const west = hang(X - 1, Y - 1) || hang(X - 1, Y);
+      const north = hang(X - 1, Y) || hang(X, Y);
+      const south = hang(X - 1, Y - 1) || hang(X, Y - 1);
+      // (In from the outline by half a footing: post and footing inside the building's footprint.)
+      const I = Math.max(P, SUPPORT.footing[0]);
+      const px = (X - 1) * BAY + ((east && !west ? 1 : west && !east ? -1 : 0) * I) / 2;
+      const pz = (Y - 1) * BAY + ((north && !south ? 1 : south && !north ? -1 : 0) * I) / 2;
+      // Its foot: the highest floor of the building under the corner, else the datum.
+      let foot = 0;
+      for (let z2 = st.z - 2; z2 >= Math.max(0, minZ); z2--) {
+        if (quad.some((q) => flooredOn(byZ.get(z2), wells.get(z2), q))) {
+          foot = z2 * STOREY;
+          break;
+        }
+      }
+      const drop = under - foot;
+      if (drop < 0.3) continue;
+      low = Math.min(low, foot);
+      out.push(block(px, foot, pz, P, drop, P, role));
+      if (foot === 0) out.push(block(px, 0, pz, SUPPORT.footing[0], 0.15, SUPPORT.footing[0], 'stone'));
+      // Knee braces along the outline's edges from this corner, where the post is tall enough to keep them high.
+      const kneeLow = under - SUPPORT.beam[1] - SUPPORT.knee;
+      if (drop > SUPPORT.kneeDrop && kneeLow - foot >= SUPPORT.braceClear) {
+        const arms: [number, number, boolean][] = [
+          [1, 0, hang(X, Y - 1) !== hang(X, Y)],
+          [-1, 0, hang(X - 1, Y - 1) !== hang(X - 1, Y)],
+          [0, 1, hang(X - 1, Y) !== hang(X, Y)],
+          [0, -1, hang(X - 1, Y - 1) !== hang(X, Y - 1)],
+        ];
+        for (const [ax, az, on] of arms) {
+          if (!on) continue;
+          const t = SUPPORT.brace;
+          const a: [number, number, number] = [px + ax * (P / 2), kneeLow, pz + az * (P / 2)];
+          const e: [number, number, number] = [px + ax * (P / 2 + SUPPORT.knee), under - SUPPORT.beam[1], pz + az * (P / 2 + SUPPORT.knee)];
+          out.push(slopeSlab(a, e, t, t, ax ? 'x' : 'z', role));
+        }
+      }
+    }
+    // Beams under the hanging floor's outline, one per straight run, inside it.
+    const runs = new Map<string, number[]>();
+    for (const k of hanging) {
+      const [x, y] = parseBay(k);
+      for (const side of SIDES) {
+        if (hang(x + SIDE_DIRS[side][0], y + SIDE_DIRS[side][1])) continue;
+        const e = gridEdgeOf(x, y, side);
+        const key = `${e.o}|${e.o === 'h' ? e.y : e.x}|${side}`;
+        (runs.get(key) ?? runs.set(key, []).get(key)!).push(e.o === 'h' ? e.x : e.y);
+      }
+    }
+    const [bw, bh] = [SUPPORT.beam[0], SUPPORT.beam[1]];
+    for (const [key, froms] of [...runs].sort(([p], [q]) => (p < q ? -1 : 1))) {
+      const [o, lineS, side] = key.split('|') as ['h' | 'v', string, Side];
+      const line = Number(lineS) * BAY - BAY;
+      // (Inside: the hanging bay is north of an S edge, south of an N edge, …; over the posts' line.)
+      const inset = Math.max(P, SUPPORT.footing[0]) / 2;
+      const c = side === 'N' || side === 'E' ? line - inset : line + inset;
+      froms.sort((p, q) => p - q);
+      let start = froms[0]!;
+      let prev = start;
+      const flush = () => {
+        const [a, e] = [(start - 1) * BAY, prev * BAY];
+        out.push(o === 'h' ? block((a + e) / 2, under - bh, c, e - a, bh, bw, role) : block(c, under - bh, (a + e) / 2, bw, bh, e - a, role));
+      };
+      for (const f of froms.slice(1)) {
+        if (f === prev + 1) prev = f;
+        else {
+          flush();
+          start = prev = f;
+        }
+      }
+      flush();
+    }
+  }
+  return { parts: out, low };
 }
 
 // ---------------------------------------------------------------- a building as a set piece

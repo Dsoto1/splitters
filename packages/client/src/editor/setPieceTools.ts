@@ -21,6 +21,18 @@ import {
   buildingDefinition,
   renameBuildingCommand,
   setRoofCommand,
+  setRuleCommand,
+  digBasementCommand,
+  stairKindCommand,
+  sameExitKinds,
+  STAIR_KIND_LABELS,
+  ROOF_KINDS,
+  ROOF_LABELS,
+  whyThisShape,
+  placedChecks,
+  toMap,
+  bayName,
+  type BuildingStair,
   setPostsCommand,
   postLookOf,
   POST_LOOK_LABELS,
@@ -113,6 +125,8 @@ import {
 /** Set pieces: placing them (the ghost, its ports, the look), the Set pieces palette and the player's own pieces, saving a selection as a piece, exploding one and the set piece inspector (split out of editorApp.ts, MapMaker overhaul Phase 2 item 5). */
 export class SetPieceTools {
   constructor(readonly app: EditorApp) {}
+  /** Buildings whose "Why this shape?" panel is open (it stays open as the card redraws after a switch). */
+  private readonly whyOpen = new Set<string>();
 
   /** The player's own set pieces (their library in this browser, storage.ts), by id; `myPiecesRev` counts changes. */
   myPieces = new Map<string, SetPieceDefinition>();
@@ -1401,8 +1415,8 @@ export class SetPieceTools {
     el.append(row('Storeys', storeys));
     const roof = document.createElement('select');
     roof.id = 'ed-bld-roof';
-    roof.append(new Option('Flat, with a parapet', 'flat', false, b.roof !== 'none'), new Option('None (open top)', 'none', false, b.roof === 'none'));
-    roof.title = 'Gable, hip, lean-to and cone roofs come with phase 2 (roofs from the footprint)';
+    for (const k of ROOF_KINDS) roof.append(new Option(ROOF_LABELS[k], k, false, b.roof === k));
+    roof.title = 'Its roof from the footprint (MapMaker 2b): flat with a parapet, none, or a solid wedge over each rectangle of its top rooms (gable, hip, lean-to) or a stepped dome';
     roof.addEventListener('change', () => this.app.run('Building roof', cmdOf(setRoofCommand(this.app.doc, id, roof.value as BuildingData['roof'], this.app.placeLib))));
     el.append(row('Roof', roof));
     // (v63) Its posts where walls meet: from its style (the default), a look, or none (docs/STRUCTURE_DESIGNER.md section 18).
@@ -1415,6 +1429,92 @@ export class SetPieceTools {
     posts.title = 'The posts that come by themselves where its walls meet (corners, T and X joins, free ends). The Post part changes one corner';
     posts.addEventListener('change', () => this.app.run('Building posts', cmdOf(setPostsCommand(this.app.doc, id, posts.value === 'style' ? undefined : (posts.value as PostLook | 'none'), this.app.placeLib))));
     el.append(row('Posts', posts));
+    // (MapMaker 2b) Its stairs' kinds: only those with the same socket and way out (a straight flight and a ramp).
+    const placement = this.app.doc.setPieces?.find((q) => q.id === id);
+    if (placement) {
+      for (const st of b.storeys)
+        (st.stairs ?? []).forEach((s, i) => {
+          const kinds = sameExitKinds(s.kind);
+          if (kinds.length < 2) return;
+          const [fx, fy] = parseBay(s.bay);
+          const [mx, my] = toMap(placement, fx, fy);
+          const level = placement.z + st.z;
+          const sel = document.createElement('select');
+          sel.id = `ed-bld-stair-${st.z}-${i}`;
+          sel.className = 'ed-bld-stair';
+          for (const k of kinds) sel.append(new Option(STAIR_KIND_LABELS[k].replace(/^An? /, '').replace(/^./, (c) => c.toUpperCase()), k, false, s.kind === k));
+          sel.title = 'Change stair type: kinds with the same socket and way out';
+          sel.addEventListener('change', () => this.app.run('Stair type', cmdOf(stairKindCommand(this.app.doc, mx, my, level, sel.value as BuildingStair['kind'], this.app.placeLib))));
+          el.append(row(`Stair (${levelName(level)}, ${bayName(this.app.doc, mx, my) ?? `${mx},${my}`})`, sel));
+        });
+      // The Walkable and headroom checks (MapMaker 2b).
+      const found = placedChecks(this.app.doc, { placement, def });
+      const checks = document.createElement('div');
+      checks.id = 'ed-bld-checks';
+      checks.className = found.length ? 'ed-bld-checks bad' : 'ed-bld-checks';
+      if (!found.length) checks.textContent = '✓ Walkable · headroom on every stair';
+      for (const c of found) {
+        const line = document.createElement('div');
+        line.textContent = `⚠ ${c.message} (${c.at})`;
+        line.dataset.check = c.check;
+        checks.append(line);
+      }
+      el.append(row('Checks', checks));
+    }
+    // "Why this shape?" (MapMaker 2b): every rule that made its parts, with a switch for the ones it can do without.
+    const why = button('Why this shape?', () => {
+      panel.hidden = !panel.hidden;
+      why.classList.toggle('on', !panel.hidden);
+    });
+    why.id = 'ed-bld-why';
+    why.title = 'The rules that made its parts from its bays, walls and openings: what each did and why, with switches';
+    const panel = document.createElement('div');
+    panel.id = 'ed-bld-whypanel';
+    panel.className = 'ed-bld-why';
+    panel.hidden = !this.whyOpen.has(id);
+    why.addEventListener('click', () => (panel.hidden ? this.whyOpen.delete(id) : this.whyOpen.add(id)));
+    for (const w of whyThisShape(b)) {
+      const line = document.createElement('div');
+      line.className = 'ed-bld-rule';
+      line.dataset.rule = w.rule;
+      const name = document.createElement('b');
+      name.textContent = `${w.name} · ${w.parts} part${w.parts === 1 ? '' : 's'}`;
+      line.append(name);
+      if (w.switch) {
+        const box = document.createElement('input');
+        box.type = 'checkbox';
+        box.checked = w.on;
+        box.id = `ed-bld-rule-${w.switch}`;
+        box.title = w.on ? `Turn ${w.name.toLowerCase()} off for this building` : `Turn ${w.name.toLowerCase()} back on`;
+        box.addEventListener('change', () => {
+          const sw = w.switch!;
+          const r = sw === 'corners' ? setPostsCommand(this.app.doc, id, box.checked ? undefined : 'none', this.app.placeLib) : setRuleCommand(this.app.doc, id, sw, box.checked, this.app.placeLib);
+          this.app.run(`${w.name} ${box.checked ? 'on' : 'off'}`, cmdOf(r));
+        });
+        const lab = document.createElement('label');
+        lab.className = 'ed-bld-switch';
+        lab.append(box, document.createTextNode(w.on ? ' on' : ' off'));
+        line.append(lab);
+      }
+      const txt = document.createElement('div');
+      txt.className = 'ed-bld-rulewhy';
+      txt.textContent = w.why;
+      line.append(txt);
+      panel.append(line);
+    }
+    const dig = button('Dig basement', () => {
+      const r = digBasementCommand(this.app.doc, id, this.app.placeLib);
+      if ('error' in r) return this.app.toast(r.error);
+      this.app.run('Dig basement', r.command);
+      this.app.setLevel(r.level);
+    });
+    dig.id = 'ed-bld-dig';
+    dig.title = 'A storey under its ground floor, walled round, with a stair up (the ground cut round it); then edit it on the Basement level';
+    dig.disabled = b.storeys.some((q) => q.z < 0 && q.bays.length);
+    const adapt = document.createElement('div');
+    adapt.className = 'buttons';
+    adapt.append(why, dig);
+    el.append(adapt, panel);
     // The bay inspector is Tile View on the building (MapMaker phase 1 step 3): Enter, a double-click, or this button.
     const bays = button('Bay inspector…', () => this.app.openTileView({ kind: 'setpiece', id }));
     bays.id = 'ed-bld-bays';

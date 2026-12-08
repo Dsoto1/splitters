@@ -154,6 +154,9 @@ export class ToolBar {
       let off = !!t.needsSelection && !any;
       if (t.id === 'ed-tb-dress-all') off = !doc.classicStructure.tiles.some((x) => dressable(coreCatalog.get(x.tile)));
       if (t.id === 'ed-tb-settle-all') off = !doc.terrain || !doc.entities.some((e) => e.kind === 'prop');
+      // (MapMaker 2b) A building of parts brings its own supports and ceilings and is built up with Room on the level
+      // above: those three leave More while only such buildings are selected.
+      item.hidden = PARTS_ADAPT.has(t.id) && this.app.selPartsOnly();
       item.disabled = off;
       item.classList.toggle('active', lightsFor(t, this.app.tool, this.app));
     }
@@ -163,3 +166,6 @@ export class ToolBar {
     this.more?.close();
   }
 }
+
+/** More's tools a building of parts does by itself (MapMaker 2b, docs/MAPMAKER_SHELL.md "Adapting"). */
+const PARTS_ADAPT: ReadonlySet<string> = new Set(['ed-tb-supports', 'ed-tb-ceiling', 'ed-tb-buildup']);

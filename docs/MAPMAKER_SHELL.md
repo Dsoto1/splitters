@@ -72,3 +72,94 @@ The e2e flow `editorshell` checks the new map's start, the bay names (status bar
 naming and Versions, Play test's ▾, the Map card's sections and the pins. Flows written for the old tile starter get
 it from `newMap(page, size)` (an empty site plus the one `core.room` tile, as old maps still have); `newMap(page,
 size, { start: 'room' })` makes the new start.
+
+# MapMaker 2b: Adapting
+
+A building of parts adapts to its footprint (docs/QUEUE.md "2b Adapting"; map format **v65**). Each part a building
+has comes from a rule over its bays, walls and openings (shared `editor/building.ts` `deriveBuilding`, now returning
+each part's rule; `editor/buildingShapes.ts` the shapes; `editor/adapting.ts` the rules' words, "Why this shape?" and
+the checks). **Old maps load unchanged**: a building's stored parts are what is played until that building is next
+edited (the v63 → v65 step changes nothing), and the hover says so ("drawn before MapMaker 2b").
+
+## The rules
+
+- **Corners**: the posts where walls meet (B2b's; the switch is the Posts row's None).
+- **Ceilings**: a room's ceiling (the storey above's floor, else a roof slab). Switch: Ceilings off leaves the rooms open
+  to the sky (or to a roof over them).
+- **Roofs from the footprint**, the building card's Roof: Flat (with a parapet), None, **Gable**, **Hip**, **Lean-to**
+  and **Dome** (the `cone` kind). One roof over each rectangle of the top storey's roofed bays; the gable's ridge runs
+  along the longer side, the lean-to rises to the north or east, a square hip is a pyramid. 35° (a lean-to 25°), its top
+  always under a storey (rise at most 3.5 m), everything inside the outline (no eaves past the footprint). A **solid
+  wedge**: courses of 0.5 m fill it under a tilted skin (0.25 m), with barge boards and a ridge cap, so nothing stands
+  inside it and shots stop in it. No new engine primitive: tilted blocks (`pitch`, `roll`) the map already has, so
+  physics, the navmesh and the faces are as for any block. A pitched roof has no parapet; the dome keeps the drum's.
+- **Fitted stairs** in **sockets** (the Build tool's Stair parts: Stair, L stair, U stair, Spiral stair, Ramp, Ladder;
+  R turns them). Every flight is 3 m wide (a bot's navmesh keeps 0.8 m off each edge):
+
+  | Kind | Socket | Stepped onto from | Arrives |
+  | --- | --- | --- | --- |
+  | Straight, Ramp | its bay and the next (1 × 2) | the bay behind its first step | past its top (else beside it) |
+  | L | 1 × 2 and the bay right of the top (3 bays) | the bay behind | right of its top bay |
+  | U | 2 × 2: up its bay, back down the one to its right | the bay behind | behind where it comes back down |
+  | Spiral | 2 × 2 round their shared corner, ¾ turn | the fourth bay of the socket | over that fourth bay |
+  | Ladder | its bay | its bay | over the wall it stands against |
+
+  An L, U, spiral or ramp arrives only where its shape leads (refused, saying where, when that bay isn't in the building);
+  a straight flight keeps phase 1's side landings. The stairwell above is open over the socket (a spiral's fourth bay
+  stays floored: it is where you arrive). **Change stair type** (the building card's Stair rows) offers only kinds with
+  the same socket and way out: straight ⇄ ramp. Placed without a direction, a stair turns to have room to step on and
+  floor to step off.
+- **Stairwell rails**: the floor round a stairwell gets a railing on each open side but the one the stair arrives over.
+  Switch: Rails.
+- **Supports** (1d's open point (b), "a room standing in the air has no supports"): a floor with no storey of the
+  building under it (an overhang, a balcony, a room drawn on Level 1 over open ground) is carried by posts at its
+  outline's corners, down to the building's floor below or the ground level, with a footing on the ground, a beam under
+  the outline and knee braces on posts over 3 m (never lower than 2.25 m over the foot). Timber for a timber building,
+  else stone, half a footing in from the outline. A room drawn on an upper level over open ground is stored on the
+  ground level (its storey on the level drawn), so its supports reach the ground. Switch: Supports.
+- **Dig basement** (the building card): a storey under the ground floor with every bay of it, walled round, and a
+  straight stair up placed where every floor stays walkable; then the Basement level is in hand. The ground is cut round
+  it by the structure's ground step (docs/STRUCTURE_DESIGNER.md section 14). A basement's outer walls take doors, never
+  windows (they hold back the ground).
+
+The switches are stored per building in v65's `building.off` (`ceilings`, `supports`, `rails`; absent: all on).
+
+## Seeing why
+
+- **The hover** (Select, on the part's level): "Made by Roof: The building's Roof: Gable over each rectangle…", the rule
+  and what it did (`partRuleOf`, one derive per building per document).
+- **Why this shape?** on the building card: every rule with how many parts it made and why, with an on/off switch for
+  Corners, Ceilings, Rails and Supports (each one undo step). The panel stays open as the card redraws.
+- **Checks** on the card: **Walkable** (every floor can be walked to from the ground storey's doorways and open sides,
+  through doorways and open edges, up and down the stairs from where you step onto them; a flight whose first step is
+  against a wall says so), **Headroom** (a stair whose stairwell is closed over it, or with no floor at its top) and
+  **Air** (a storey in the air with Supports off). In bay names: "Level 1: 3 bays can't be walked to … (C4, C5, D4)".
+- **More's** Add supports, Add ceiling and Build up are hidden while only buildings of parts are selected (they adapt by
+  themselves; asked anyway, a toast says how), and stay for tiles, blocks and set pieces of tiles.
+
+## 2a's leftovers
+
+- The **bay names** along the north and west edges lean back toward the camera (50° from upright) and grow with the
+  camera's distance, in quarter steps up to 2.5 × (no shimmer while zooming); their near edge stays 0.4 m outside the
+  build area, so they never cover a bay.
+- **Plan view's pointer tag** (and the status bar's bay) says the bay under the pointer as soon as Plan opens or closes,
+  without a mouse move.
+
+## Decisions (where the review was silent)
+
+The wedge from tilted blocks (no engine primitive); no eaves past the footprint; the gable ridge along the longer side;
+one roof per rectangle (an L-shaped top meets in two roofs, no valley pieces); the dome drawn as a stepped dome;
+sockets 3 m wide with room to step on (from bot navigation: a 1.5 m flight has no navmesh), so the L takes 3 bays and
+the U and spiral 2 × 2; L turns right (R turns it round); supports to the floor below or the ground, never through a
+floor; rails round stairwells only (a terrace's edge is the user's railing); Dig basement adds a straight stair; the
+"before" pictures are the same scene with the rule off (or phase 1's straight stairs).
+
+## Tests (2b)
+
+`packages/shared/test/adapting.test.ts`: each roof inside its rect, under a storey, no tilt past 45°, solid through, the
+footprint check clean (tilted blocks checked by their eight corners now, `map/setPieceCheck.ts`); each stair kind's socket
+and arrival, its top level with the floor, **a bot's route in at the door, up it and back down** (the navmesh), the
+refusals, Change stair type; rails; supports (posts, footings, the room's ground level, bots walking under it); each
+part's rule, the hover's lookup, the switches; the checks; Dig basement (one undo step, no windows); cover (a wall, a half
+wall, a roof); v65 (an old building's stored parts kept). The e2e flow `editoradapt` drives the card, the palette, the
+hover, Dig basement, More, the bay names and Plan view's tag, and takes the pictures `docs/pictures/mapmaker-2b-*.jpg`.
