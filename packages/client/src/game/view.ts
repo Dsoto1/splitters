@@ -5221,8 +5221,11 @@ export class GameView {
     const fx = splashFor(weapon, radius, (id) => CORE_WEAPONS[id]);
     const calm = reduceFlashing() ? { gain: Math.min(SPLASH_CALM_GAIN, this.blastStrength(at, radius)), fadeIn: BLAST_FADE_IN } : {};
     const scale = Math.max(SPLASH_MIN_SCALE, radius * fx.scale) * this.blastSize(at, radius);
-    this.vfx.play(fx.pack, fx.effect, new Vector3(at.x, at.y, at.z), { scale, minor: true, ...(fx.tint ? { tint: fx.tint } : {}), ...calm });
+    if (this.vfx.play(fx.pack, fx.effect, new Vector3(at.x, at.y, at.z), { scale, minor: true, ...(fx.tint ? { tint: fx.tint } : {}), ...calm })) this.splashesPlayed++;
   }
+
+  /** Small splashes drawn (tests: the flicker check's `flamestream`). */
+  splashesPlayed = 0;
 
   /** The plain fireball every fallback blast copies (out of the scene's drawing itself), made on first use. */
   private plainBall: Mesh | null = null;

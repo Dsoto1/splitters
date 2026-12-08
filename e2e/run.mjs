@@ -16808,7 +16808,7 @@ const FLASHING_PARTS = {
   flashing: { night: ['arc', 'fence', 'blast', 'cookoff', 'pairtp'] },
   flashing2: { night: ['muzzle', 'pair', 'jackpot', 'fight', 'rankup', 'glint'] },
   flashing3: { night: ['rain', 'snow', 'loot', 'fixtures', 'status', 'bolts', 'barrels', 'oilfire', 'shotlight'] },
-  flashing4: { night: ['blood', 'alarm'], day: ['lowhealth', 'scope', 'frozen', 'shelffade', 'eyeout'] },
+  flashing4: { night: ['blood', 'alarm', 'flamestream', 'goostream'], day: ['lowhealth', 'scope', 'frozen', 'shelffade', 'eyeout'] },
   flashing5: { day: ['shelves', 'tunnel', 'lootlight', 'hitkick', 'powerups', 'inside', 'dusk'] },
 };
 
@@ -18043,6 +18043,34 @@ async function flashingScene(browser, scene, names) {
       me: [24, 0, -20.5],
       look: aim([24, 0, -20.5], [24, 1.4, -28]),
       bots: [],
+    },
+    {
+      // Small splashes (docs/LOOK.md, "Small splashes"): a flamethrower held on the dark room's wall 3.5 m off, a bot
+      // beside the spot, 20 flames landing a second (each its own small lick of flame, a stream's merged).
+      name: 'flamestream',
+      label: 'a flamethrower held on a dark wall 3.5 m off for 2 s, a bot beside where it lands (20 flames a second)',
+      weapon: 'core.flamethrower',
+      me: [0, 0, -25],
+      look: aim([0, 0, -25], [0.4, 1.0, -28.8]),
+      bots: [[1.3, 0, -27.8]],
+      fire: true,
+      seen: () => page.evaluate(() => window.__cs.view.splashesPlayed ?? 0),
+      // The flames landed and drew their own looks (none as blasts).
+      sees: (_on, n) => n > 0,
+      before: () => page.evaluate(() => (window.__cs.view.splashesPlayed = 0)),
+    },
+    {
+      // The goo gun's blobs (5 a second) on the same wall: a pink splat each, and their goo.
+      name: 'goostream',
+      label: 'a goo gun held on a dark wall 3.5 m off for 2 s (5 blobs a second)',
+      weapon: 'core.goo_gun',
+      me: [0, 0, -25],
+      look: aim([0, 0, -25], [-0.6, 1.2, -28.8]),
+      bots: [],
+      fire: true,
+      seen: () => page.evaluate(() => window.__cs.view.splashesPlayed ?? 0),
+      sees: (_on, n) => n > 0,
+      before: () => page.evaluate(() => (window.__cs.view.splashesPlayed = 0)),
     },
   ]);
   // (Every moment the scene has is played in one of the flows: a new moment needs its place in FLASHING_PARTS.)
