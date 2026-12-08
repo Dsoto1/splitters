@@ -24,6 +24,8 @@ const OUT = process.env.FX_OUT ?? 'fx-shots/shot';
 const TIMES = (process.env.FX_TIMES ?? 'day,night').split(',');
 const QUALITIES = (process.env.FX_QUALITIES ?? 'low,medium,high').split(',');
 const [W, H] = (process.env.FX_SIZE ?? '960x540').split('x').map(Number);
+/** Which pictures: window, smoke (the default), and chunks (a crate's debris and spent cases on the ground before you). */
+const WHAT = new Set((process.env.FX_WHAT ?? 'window,smoke').split(','));
 
 try {
   await fetch(CLIENT);
@@ -164,7 +166,7 @@ async function run(browser, time, quality) {
     return null;
   });
   if (!pane) console.log(`  ${time} ${quality}: no pane with an inside and an outside found`);
-  else {
+  else if (WHAT.has('window')) {
     for (const [name, at] of [
       ['window-out', pane.outside],
       ['window-in', pane.inside],
@@ -200,6 +202,41 @@ async function run(browser, time, quality) {
       await frames(page, 6);
     }
   }
+
+  // Debris from a broken crate and a handful of spent cases, 3 m in front, held mid-fall as the shards are.
+  if (WHAT.has('chunks') && pane) {
+    await stand(page, pane.outside, { x: pane.box.center.x, y: pane.outside.y + 0.6, z: pane.box.center.z });
+    await seed(page, 99);
+    await page.evaluate(() => {
+      const v = window.__cs.view;
+      const ph = v.physics;
+      ph.__step ??= ph.step;
+      let left = 8;
+      ph.step = (dt) => (left-- > 0 ? ph.__step.call(ph, Math.min(dt, 1 / 30)) : undefined);
+      const cam = v.scene.activeCamera;
+      const e = cam.globalPosition;
+      const f = cam.getForwardRay(1).direction;
+      const at = { x: e.x + f.x * 2.6, y: e.y - 0.9, z: e.z + f.z * 2.6 };
+      const before = new Set(v.debrisBodies);
+      v.debris(at, '#8a6440', 0.6, 12, 0.6);
+      const m = cam.getWorldMatrix();
+      const V = e.constructor;
+      for (let i = 0; i < 8; i++) v.throwCasing(new V(at.x + (i - 4) * 0.08, e.y - 0.3, at.z), m, 4);
+      const mine = v.debrisBodies.filter((d) => !before.has(d));
+      clearInterval(window.__fxYoung);
+      window.__fxYoung = setInterval(() => {
+        for (const d of mine) d.born = performance.now() - 300;
+      }, 50);
+    });
+    await frames(page, 9);
+    await shot('chunks');
+    await page.evaluate(() => {
+      clearInterval(window.__fxYoung);
+      const ph = window.__cs.view.physics;
+      ph.step = ph.__step;
+    });
+  }
+  if (!WHAT.has('smoke')) return ctx.close();
 
   // A smoke grenade's cloud on open ground in front of the player, as the match lays it (radius 5, 18 s).
   const spot = await page.evaluate(() => {
