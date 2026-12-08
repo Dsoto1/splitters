@@ -242,6 +242,7 @@ import type { RemotePose } from './interpolation.ts';
 import { COUNT, SYS, perfProbe } from './perfProbe.ts';
 import { Effect } from '@babylonjs/core/Materials/effect';
 import { scrubCompiledEffects } from '../effectScrub.ts';
+import { keepSplatsOff } from './splatPlace.ts';
 
 // A match draws the shield raised and a blade's guard beside a shield in third person (kept out of the menu's load).
 useShieldArm3p(SHIELD_ARM_3P);
@@ -915,7 +916,7 @@ export class GameView {
     // The gun hangs under a node that squashes it across the view axis while looking through an optic (opticView.ts).
     this.opticRoot = new TransformNode('opticRoot', this.scene);
     this.opticRoot.parent = this.camera;
-    this.viewRoot = new TransformNode('viewRoot', this.scene);
+    this.viewRoot = keepSplatsOff(new TransformNode('viewRoot', this.scene));
     // Splats aren't laid on what you hold.
     this.splats.exclude = [this.viewRoot];
     this.viewRoot.parent = this.opticRoot;
@@ -2244,7 +2245,7 @@ export class GameView {
    * with the cable along +Z at y 0; `parent` places it.
    */
   private createTrolley(name: string, parent: TransformNode | null, y: number): TransformNode {
-    const root = new TransformNode(name, this.scene);
+    const root = keepSplatsOff(new TransformNode(name, this.scene));
     root.parent = parent;
     root.position.y = y;
     const steel = glow(this.scene, 'trolleySteel', '#3a3f46', 0.15);
@@ -2720,7 +2721,7 @@ export class GameView {
     if (!look || this.fpArms?.look === look) return;
     this.fpArms?.anim?.dispose();
     this.fpArms?.root.dispose();
-    const root = new TransformNode('fpArms', this.scene);
+    const root = keepSplatsOff(new TransformNode('fpArms', this.scene));
     // On the camera, not under the gun's frame: the hands follow the gun as it is drawn (a glass's larger sight
     // picture included) at their own size, as your whole body's do; through a model's optic they are hidden.
     root.parent = this.camera;
@@ -2970,7 +2971,7 @@ export class GameView {
         // The second gun under the gun's lens as the first is (its arm, under the mirror, keeps its own size).
         this.pairLens = new TransformNode('pairLens', this.scene);
         this.pairLens.parent = this.pairRoot;
-        this.viewRoot2 = new TransformNode('viewRoot2', this.scene);
+        this.viewRoot2 = keepSplatsOff(new TransformNode('viewRoot2', this.scene));
         this.viewRoot2.parent = this.pairLens;
         this.flashRig2 = new MuzzleFlashRig(this.scene, 'muzzleFlashRig2', { renderingGroupId: 1 });
         this.flashRig2.root.parent = this.viewRoot2;
@@ -3043,7 +3044,7 @@ export class GameView {
     if (!look || !this.pairRoot || this.fpArms2?.look === look) return;
     this.fpArms2?.anim?.dispose();
     this.fpArms2?.root.dispose();
-    const root = new TransformNode('fpArms2', this.scene);
+    const root = keepSplatsOff(new TransformNode('fpArms2', this.scene));
     root.parent = this.pairRoot;
     const arms = { look, anim: null as CharacterAnimator | null, root };
     this.fpArms2 = arms;
@@ -3126,7 +3127,7 @@ export class GameView {
     if (!look || !this.shieldRoot || this.fpArms3?.look === look) return;
     this.fpArms3?.anim?.dispose();
     this.fpArms3?.root.dispose();
-    const root = new TransformNode('fpArms3', this.scene);
+    const root = keepSplatsOff(new TransformNode('fpArms3', this.scene));
     root.parent = this.shieldRoot;
     const arms = { look, anim: null as CharacterAnimator | null, root };
     this.fpArms3 = arms;
@@ -4344,7 +4345,8 @@ export class GameView {
   }
 
   private createAvatar(slot: number, spec: AvatarSpec, specKey: string): Avatar {
-    const root = new TransformNode(`avatar_${slot}`, this.scene);
+    // (Splats stay off the body and everything it holds or wears: splatPlace.ts NO_SPLAT.)
+    const root = keepSplatsOff(new TransformNode(`avatar_${slot}`, this.scene));
     const placeholder = CreateCapsule(`avatarcap_${slot}`, { height: PLAYER.height, radius: PLAYER.radius, tessellation: 12, subdivisions: 2 }, this.scene);
     placeholder.parent = root;
     placeholder.position.y = PLAYER.height / 2;
@@ -4922,7 +4924,7 @@ export class GameView {
     const thrown = kind ? throwableModel(kind, this.setLook) : null;
     if (thrown) return this.thrownProjectile(id, look, thrown);
     if (ARSENAL_LOOKS.has(look)) return createArsenalProjectile(this.scene, id, look);
-    const node = new TransformNode(`proj_${id}`, this.scene);
+    const node = keepSplatsOff(new TransformNode(`proj_${id}`, this.scene));
     const model = look === 'grenade' ? ROUND_40MM_MODEL : null;
     if (model) {
       void this.models.instantiate(model, `${look}_${id}`).then((m) => {
@@ -4991,7 +4993,7 @@ export class GameView {
    */
   private thrownProjectile(id: number, look: (typeof PROJECTILE_VISUALS)[number], model: string): TransformNode {
     const coded = ARSENAL_LOOKS.has(look);
-    const node = coded ? createArsenalProjectile(this.scene, id, look) : new TransformNode(`proj_${id}`, this.scene);
+    const node = keepSplatsOff(coded ? createArsenalProjectile(this.scene, id, look) : new TransformNode(`proj_${id}`, this.scene));
     const shapes = node.getChildMeshes().filter((m) => !m.name.endsWith('_light'));
     void this.models.instantiate(model, `thrown_${id}`, true).then(
       (m) => {

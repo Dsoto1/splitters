@@ -343,7 +343,11 @@ it, and on a slope or over a kerb a disc floated or cut in.
 - **Wrapped.** Each is a mesh decal (Babylon's `CreateDecal`) clipped from the drawn triangles near it: terrain, road
   and path ribbons (their visible top), floors, kerbs, props and trees (thin instances and instances, each placed), not
   characters, effects, glass and water, shadow-only copies, the backdrop, the gun in your hands, or things that break or
-  fade away (`receives`, splatPlace.ts). A decal takes only triangles facing within ~73° of its surface, so a pool
+  fade away (`receives`, splatPlace.ts), or **what moves or is carried** (fix batch 2026-12-08: a splat stays where it
+  landed, so one on a held gun, the first-person head's shadow ball or a spinning pickup hung in the air once it moved
+  on): a node marked `keepSplatsOff` (`NO_SPLAT` in its metadata: every player's body root, the first-person view and
+  arms, pickups and drops, rounds in flight, zipline trolleys, creatures) keeps splats off all under it, as do the
+  pickups' thin-instance batch and any mesh drawn into no colour (a shadow-only stand-in). A decal takes only triangles facing within ~73° of its surface, so a pool
   doesn't smear down a wall it touches; a splash beside a wall leaves a **second decal on the wall**: rays out level from
   just above the pool (the splash's own way first) find the nearest wall within reach, and a drip (the stretched
   variant, its runs going down to the floor) goes there (`wallSplash`, at most 1 m across). A shot's splat on a wall is
