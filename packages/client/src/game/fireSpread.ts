@@ -267,6 +267,8 @@ function valueNoise(seed: number, cells: number): (x: number, y: number) => numb
  * since it caught, against its distance in texture space from `from` (u, v) over `spread` s) and how far it has gone
  * out (`dying`: 0 burning .. 1 out, each texel at its own moment, `outAt`).
  */
+const GREY = [1, 1, 1] as const;
+
 export function emberTexels(
   heat: { a: Float32Array; b: Float32Array; noise: Float32Array },
   thick: (i: number) => number,
@@ -280,6 +282,7 @@ export function emberTexels(
     Math.hypot(o.from.u, 1 - o.from.v),
     Math.hypot(1 - o.from.u, 1 - o.from.v),
   ) * 0.75;
+  const c = o.color ?? GREY;
   for (let row = 0; row < size; row++) {
     const v = 1 - (row + 0.5) / size;
     for (let col = 0; col < size; col++) {
@@ -294,7 +297,6 @@ export function emberTexels(
       }
       const j = ((size - 1 - row) * size + col) * 4;
       const g = Math.max(0, Math.min(1, k)) * 255;
-      const c = o.color ?? [1, 1, 1];
       out[j] = Math.round(g * c[0]);
       out[j + 1] = Math.round(g * c[1]);
       out[j + 2] = Math.round(g * c[2]);

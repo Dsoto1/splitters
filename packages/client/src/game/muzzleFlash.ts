@@ -155,8 +155,12 @@ export function sampleCurve(points: readonly number[][] | null, x: number, fallb
   if (x <= first[0]!) return first[1]!;
   if (x >= last[0]!) return last[1]!;
   for (let i = 0; i + 1 < points.length; i++) {
-    const [x0, y0, , r0] = points[i]! as [number, number, number, number];
-    const [x1, y1, l1] = points[i + 1]! as [number, number, number, number];
+    // (Indexed, not destructured: destructuring an array walks an iterator, an object a step, and this runs for
+    // every particle every frame; big battles step 4.)
+    const p0 = points[i]!;
+    const p1 = points[i + 1]!;
+    const x0 = p0[0]!, y0 = p0[1]!, r0 = p0[3]!;
+    const x1 = p1[0]!, y1 = p1[1]!, l1 = p1[2]!;
     if (x > x1) continue;
     const d = x1 - x0;
     const t = d > 0 ? (x - x0) / d : 0;
