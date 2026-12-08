@@ -205,7 +205,8 @@ async function run(browser, query, label) {
         }
         return m;
       };
-      return { materials: tally(scene.materials), textures: tally(scene.textures), geometries: scene.geometries.length, meshes: scene.meshes.length };
+      const st = window.__cs.view.splats?.stats ?? {};
+      return { materials: tally(scene.materials), textures: tally(scene.textures), geometries: scene.geometries.length, meshes: scene.meshes.length, splats: { built: st.built ?? 0, waited: st.waited ?? 0, ms: st.ms ?? 0, maxMs: st.maxMs ?? 0 } };
     });
   const census0 = process.env.CROWD_CENSUS ? await census() : null;
   const samples = [];
@@ -255,6 +256,8 @@ async function run(browser, query, label) {
   if (census0) {
     const c1 = await census();
     console.log(`census (${label}): materials ${Object.values(census0.materials).reduce((a, b) => a + b, 0)} -> ${Object.values(c1.materials).reduce((a, b) => a + b, 0)}, textures ${Object.values(census0.textures).reduce((a, b) => a + b, 0)} -> ${Object.values(c1.textures).reduce((a, b) => a + b, 0)}, geometries ${census0.geometries} -> ${c1.geometries}, meshes ${census0.meshes} -> ${c1.meshes}`);
+    const sb = c1.splats.built - census0.splats.built;
+    console.log(`  splats: ${sb} built (${((c1.splats.ms - census0.splats.ms) / Math.max(1, sb)).toFixed(2)} ms each, the longest so far ${c1.splats.maxMs.toFixed(1)} ms), ${c1.splats.waited - census0.splats.waited} waited for a later frame`);
     for (const kind of ['materials', 'textures']) {
       const keys = new Set([...Object.keys(census0[kind]), ...Object.keys(c1[kind])]);
       const rows = [...keys].map((k) => [k, census0[kind][k] ?? 0, c1[kind][k] ?? 0]).sort((a, b) => b[2] - a[2]).slice(0, 25);
