@@ -6,6 +6,9 @@
 //   node tools/perf/mapmaker-times.mjs [map name as the Open dialog lists it]      (after `pnpm build`; default St. Jasper's)
 //   TIMES_ROUNDS=<n>     edits measured per kind (default 3; the median is reported)
 //   TIMES_JSON=<file>    the numbers as JSON
+//   TIMES_PROFILE=<prefix>  also CPU profiles of the Save's undo and redo on the map, two each; TIMES_STOP_AFTER_SAVE=1 ends there
+//   TIMES_CPU_THROTTLE=<x>  the page's script slowed x times once the map is open (CDP), a slower runner's main thread
+//   TIMES_VIEWPORT=<w>x<h>  the page's size (default 1280x720; larger: software drawing takes longer a frame)
 //   TIMES_QUERY=<query>  more of the page's query (`&perfoff=navend`: the check's worker kept, as before phase 0)
 //   TIMES_PORT / TIMES_URL / CHROMIUM   as tools/perf/editor-edit.mjs
 //   TIMES_MAX_STRUCT_MS / TIMES_MAX_GROUND_MS  structures' gates (docs/STRUCTURE_DESIGNER.md section 9): an edit to a
@@ -121,7 +124,8 @@ try {
   // This machine's speed now (a slow runner is slow at all of it): timed before MapMaker opens and again after Test.
   const bench = await measureRunnerSpeed(browser);
   const own = () => (treeMB(process.pid) ?? 0) - (process.env.TIMES_URL ? 0 : treeMB(server.pid) ?? 0) - Math.round(process.memoryUsage().rss / 1048576);
-  const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+  const [vw, vh] = (process.env.TIMES_VIEWPORT ?? '1280x720').split('x').map(Number);
+  const context = await browser.newContext({ viewport: { width: vw, height: vh } });
   const page = await context.newPage();
   page.on('pageerror', (e) => console.log(`  page error: ${e.message}`));
   await page.goto(`${CLIENT}/?mode=editor&test=1&memory=1${QUERY}`);
@@ -153,6 +157,11 @@ try {
   const heapAfterCheck = await heap();
   console.log(`${MAP}: opened in ${openMs} ms; navigation check ${navMs} ms (grid ${build?.grid.width}×${build?.grid.height}, Recast ${build ? Math.round(build.wasm.done / 1048576) : '?'} MB); browser peak ${peak} MB, ${settled} MB after it; page heap ${heapAfterCheck} MB`);
   await page.evaluate(instrument);
+  if (process.env.TIMES_CPU_THROTTLE) {
+    // A slower runner's main thread (CDP's CPU throttling: the page's script runs that many times slower).
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: Number(process.env.TIMES_CPU_THROTTLE) });
+  }
   // The edits are timed with the navigation check held (as while a Test runs: mapChecks pause), so what is timed is the
   // edit's own redraw, not a Recast build beside it on a machine with few cores. Started again before Test.
   await page.evaluate(() => window.__editor.checks.pause());
@@ -387,6 +396,31 @@ try {
       else ed.redo();
     }, ROUNDS % 2 ? ROUNDS + 1 : ROUNDS);
     designSaveMs = designSave.refreshMs;
+    if (process.env.TIMES_PROFILE) {
+      // The Save's undo and redo each profiled on their own (TIMES_PROFILE=<prefix>: <prefix>-undo<n>.cpuprofile, -redo<n>):
+      // what the structure's new revision costs that its old one doesn't (docs/FLAKES.md "Save with 10 copies").
+      const cdp = await page.context().newCDPSession(page);
+      await cdp.send('Profiler.enable');
+      await cdp.send('Profiler.setSamplingInterval', { interval: 200 });
+      for (let i = 0; i < Number(process.env.TIMES_PROFILE_ROUNDS ?? 4); i++) {
+        const kind = i % 2 === 0 ? 'undo' : 'redo';
+        await sleep(3000);
+        await page.evaluate(() => Object.assign(window.__times, { refresh: 0, setMap: 0 }));
+        const r = await page.evaluate(() => window.__editor.history.revision);
+        await cdp.send('Profiler.start');
+        await page.evaluate((k) => (k === 'undo' ? window.__editor.undo() : window.__editor.redo()), kind);
+        await page.waitForFunction((r) => window.__editor.history.revision !== r && window.__editor.renderedRevision === window.__editor.history.revision, r, { timeout: 120000 });
+        const { profile } = await cdp.send('Profiler.stop');
+        const t = await page.evaluate(() => window.__times);
+        writeFileSync(`${process.env.TIMES_PROFILE}-${kind}${i >> 1}.cpuprofile`, JSON.stringify(profile));
+        console.log(`  profiled ${kind}: refresh ${Math.round(t.refresh)} ms (setMap ${Math.round(t.setMap)} ms)`);
+      }
+      await cdp.detach();
+      if (process.env.TIMES_STOP_AFTER_SAVE) {
+        await browser.close();
+        process.exit(0);
+      }
+    }
     // A 200-bay hall: two 10 × 10-bay storeys, a 2 × 2-bay basement and a 2 × 1-bay room on Level 2; saved, closed, opened again.
     await page.evaluate(() => window.__editor.designer.open(null));
     await settled();
