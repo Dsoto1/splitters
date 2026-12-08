@@ -211,6 +211,7 @@ import { BULLET_SPEED } from './impactVisuals.ts';
 import { bindFullscreenButton, browserTookEscape, isFullscreen, pageHoldsEscape, releasePointer, requestMouse, toggleFullscreen } from '../fullscreen.ts';
 import { testMode } from '../testMode.ts';
 import { frameBudgetMs, governor } from './frameGovernor.ts';
+import { EventFx, fxBudgetFrom } from './eventFx.ts';
 import { onPadPress } from '../inputMode.ts';
 import type { RendererKind } from '../engine.ts';
 import { Hud, deathCause, weaponLabel } from './hud.ts';
@@ -559,6 +560,11 @@ export class GameSession {
   /** Your trigger and sprint before each input goes out (triggerLatch.ts). */
   private readonly triggerLatch = new TriggerLatch();
   /** Your rounds as drawn, settled by the match's word on where they went (ownRounds.ts: one shot, one hole). */
+  /** What the match's messages start on screen (flashes, tracers, holes, blood, blasts), run on the frame's time (eventFx.ts). */
+  readonly eventFx = new EventFx({
+    budgetMs: fxBudgetFrom(typeof location === 'undefined' ? '' : location.search, !!testMode() || (typeof navigator !== 'undefined' && navigator.webdriver === true)),
+    passThrough: () => typeof document !== 'undefined' && document.hidden,
+  });
   readonly ownRounds = new OwnRounds({ removeHole: (r) => this.view.impacts.removeHole(r), moveHole: (r, by) => this.view.impacts.moveHole(r, by) });
   /** The frame time, smoothed (s): how far a slow frame's shots are spread back to their ticks (shotDelay). */
   private frameEwma = 1 / 60;
@@ -3178,7 +3184,9 @@ export class GameSession {
             const def = CORE_WEAPONS[ev.w];
             const mine = ev.s === this.slot;
             const eye = { x: ev.from[0], y: ev.from[1], z: ev.from[2] };
-            const muzzle = mine ? null : this.view.muzzleOf(ev.s, !!ev.off);
+            // (Where their gun's muzzle is, read when the visual runs: game/eventFx.ts.)
+            let muzzleRead: ReturnType<GameView['muzzleOf']> | null | undefined;
+            const muzzleNow = () => (muzzleRead === undefined ? (muzzleRead = mine ? null : this.view.muzzleOf(ev.s, !!ev.off)) : muzzleRead);
             const color = def?.view.tracer ?? '#ffd36b';
             const strength = Math.min(2.5, Math.max(0.6, ((ev.alt ? def?.alt?.damage : undefined) ?? def?.damage ?? 20) / 25));
             if (def?.grapple) {
@@ -3200,18 +3208,23 @@ export class GameSession {
                 // Still in the air: someone else's round flies on from their muzzle until it meets the level
                 // (drawn here, at its real speed and drop); the server's impact event lands it. Yours is already drawn.
                 if (!mine && ev.v && this.local) {
-                  const d = { x: to.x - eye.x, y: to.y - eye.y, z: to.z - eye.z };
-                  const len = Math.hypot(d.x, d.y, d.z) || 1;
                   const physics = this.local.physics;
-                  const flight = traceBullet(eye, { x: d.x / len, y: d.y / len, z: d.z / len }, { speed: ev.v, gravity: ev.g ?? 0, drag: this.dragOf(def) }, def?.range ?? 300, (o, dir, l) => physics.raycastHit(o, dir, l)?.dist ?? null);
-                  this.view.shotVisual({ eye, muzzle, to: flight.end, color, victim: null, zone: 0, strength, def, speed: ev.v, land: false, ...(ev.off ? { off: true } : {}) });
+                  const v = ev.v;
+                  this.eventFx.add(() => {
+                    const d = { x: to.x - eye.x, y: to.y - eye.y, z: to.z - eye.z };
+                    const len = Math.hypot(d.x, d.y, d.z) || 1;
+                    const flight = traceBullet(eye, { x: d.x / len, y: d.y / len, z: d.z / len }, { speed: v, gravity: ev.g ?? 0, drag: this.dragOf(def) }, def?.range ?? 300, (o, dir, l) => physics.raycastHit(o, dir, l)?.dist ?? null);
+                    this.view.shotVisual({ eye, muzzle: muzzleNow(), to: flight.end, color, victim: null, zone: 0, strength, def, speed: v, land: false, ...(ev.off ? { off: true } : {}) });
+                  }, [eye, to], true);
                 }
                 return;
               }
-              const wet = this.view.scenario.liquids.fx.shot(eye, to);
-              if (wet) this.view.surfaceAccent('water', wet);
-              // Weapons whose rounds land with an impact of their own (the railgun's: content/vfx.json map.weaponImpacts).
-              if (def) this.view.hitFx(to, def);
+              this.eventFx.add(() => {
+                const wet = this.view.scenario.liquids.fx.shot(eye, to);
+                if (wet) this.view.surfaceAccent('water', wet);
+                // Weapons whose rounds land with an impact of their own (the railgun's: content/vfx.json map.weaponImpacts).
+                if (def) this.view.hitFx(to, def);
+              }, to, true);
               const victim = ev.hit[i] ?? null;
               const zone = ev.z?.[i] ?? 0;
               if (victim === this.slot) {
@@ -3232,18 +3245,19 @@ export class GameSession {
                 if (victim !== null) window.setTimeout(() => this.view.landRound({ eye, to, victim, zone, strength }), Math.max(0, (dist / (ev.v ?? BULLET_SPEED)) * 1000 - 40));
                 return;
               }
-              this.view.shotVisual({ eye, muzzle, to, color, victim, zone, strength, def, slot: ev.s, ...(ev.v ? { speed: ev.v } : {}), ...(ev.off ? { off: true } : {}) });
+              this.eventFx.add(() => this.view.shotVisual({ eye, muzzle: muzzleNow(), to, color, victim, zone, strength, def, slot: ev.s, ...(ev.v ? { speed: ev.v } : {}), ...(ev.off ? { off: true } : {}) }), [eye, to], true);
             });
             // Rounds that went through a surface or glanced off it leave their mark there too. Yours: the match's word
             // settles the rounds already drawn (ownRounds.ts), and only surfaces none of them reached are drawn.
             const marks = (ev.pn ?? []).map((p) => ({ x: p[0], y: p[1], z: p[2] }));
             const fresh = mine ? this.ownRounds.shot(ev.q, ev.alt ? SHOT_TRIGGER.alt : ev.off ? SHOT_TRIGGER.off : SHOT_TRIGGER.primary, shotStops(ev), marks, performance.now()) : null;
-            for (const to of fresh ?? marks) this.view.landRound({ eye, to, victim: null, zone: 0, strength });
+            for (const to of fresh ?? marks) this.eventFx.add(() => this.view.landRound({ eye, to, victim: null, zone: 0, strength }), to, false);
             if (mine) {
               this.hitFeedback(ev.hit, ev.z, !!ev.ar);
             } else {
               this.view.avatarAction(ev.s, 'shoot');
-              if (def && (def.kind !== 'melee' || ev.alt)) this.view.remoteFlash(ev.s, def, !!ev.alt, !!ev.off, false, pairedShots.has(ev.s));
+              const together = pairedShots.has(ev.s);
+              if (def && (def.kind !== 'melee' || ev.alt)) this.eventFx.add(() => this.view.remoteFlash(ev.s, def, !!ev.alt, !!ev.off, false, together), eye, true);
             }
           } else if (ev.e === 'impact') {
             // A bullet that was in flight landed.
@@ -3266,20 +3280,23 @@ export class GameSession {
             const marks = (ev.pn ?? []).map((p) => ({ x: p[0], y: p[1], z: p[2] }));
             // Yours: the match's word settles the round drawn when you fired (ownRounds.ts); surfaces it never reached are drawn.
             const fresh = mine ? this.ownRounds.impact(ev.q, ev.gone ? { kind: 'gone' } : ev.hit !== null ? { kind: 'body' } : { kind: 'surface', at: to }, marks, performance.now()) : null;
+            const hit = ev.hit;
             if (fresh) {
-              for (const p of fresh) this.view.landRound({ eye: from, to: p, victim: null, zone: 0, strength });
-              if (ev.hit !== null) this.view.landRound({ eye: from, to, victim: ev.hit, zone, strength });
+              for (const p of fresh) this.eventFx.add(() => this.view.landRound({ eye: from, to: p, victim: null, zone: 0, strength }), p, false);
+              if (hit !== null) this.eventFx.add(() => this.view.landRound({ eye: from, to, victim: hit, zone, strength }), to, false);
             } else {
-              for (const p of marks) this.view.landRound({ eye: from, to: p, victim: null, zone: 0, strength });
+              for (const p of marks) this.eventFx.add(() => this.view.landRound({ eye: from, to: p, victim: null, zone: 0, strength }), p, false);
               // Your own misses already landed where your predicted round hit the level.
-              if (!ev.gone && (ev.hit !== null || !mine)) this.view.landRound({ eye: from, to, victim: ev.hit, zone, strength });
+              if (!ev.gone && (hit !== null || !mine)) this.eventFx.add(() => this.view.landRound({ eye: from, to, victim: hit, zone, strength }), to, false);
             }
             if (mine) this.hitFeedback([ev.hit], [zone], !!ev.ar);
           } else if (ev.e === 'land') {
             // A projectile with no blast landed (the Blaster X-42's bolt, a nail, an arrow): its impact.
             const from = { x: ev.from[0], y: ev.from[1], z: ev.from[2] };
             if (ev.hit === this.slot) this.hurtFrom = { x: from.x, z: from.z, at: performance.now() };
-            this.view.projectileLand({ look: PROJECTILE_VISUALS[ev.v], from, to: { x: ev.to[0], y: ev.to[1], z: ev.to[2] }, victim: ev.hit, bounce: !!ev.b });
+            const to = { x: ev.to[0], y: ev.to[1], z: ev.to[2] };
+            const land = { look: PROJECTILE_VISUALS[ev.v], from, to, victim: ev.hit, bounce: !!ev.b };
+            this.eventFx.add(() => this.view.projectileLand(land), to, false);
           } else if (ev.e === 'melee') {
             // (On a shield's face: the shield marker, as for a round.)
             if (ev.s === this.slot && ev.hit !== null) this.hud.hit(ev.bl ? 'shield' : undefined);
@@ -3292,8 +3309,12 @@ export class GameSession {
               const len = Math.hypot(d.x, d.z) || 1;
               const dir = { x: d.x / len, y: 0.1, z: d.z / len };
               // Fists draw no blood, just the hit flash.
-              if (!ev.u && !ev.bl) this.view.blood.hit(at, dir, 1.4, this.view.bloodKind(ev.hit!));
-              this.view.hitFx(at, 'melee');
+              const bleeds = !ev.u && !ev.bl;
+              const victim = ev.hit!;
+              this.eventFx.add(() => {
+                if (bleeds) this.view.blood.hit(at, dir, 1.4, this.view.bloodKind(victim));
+                this.view.hitFx(at, 'melee');
+              }, at, true);
               this.view.pushPlayer(ev.hit!, { x: dir.x * 4, y: 1.5, z: dir.z * 4 });
               this.view.flinchPlayer(ev.hit!, dir, ev.u === 1 ? 1 : 0, ev.u === 1 ? 1 : 1.8);
             }
@@ -3307,13 +3328,20 @@ export class GameSession {
             const source = ev.m !== undefined ? 'mount' : ev.s < 0 ? 'fence' : 'default';
             // A gun's lightning leaves the shooter's muzzle and stays on it (yours: the gun in your hands).
             const anchor = ev.m === undefined && ev.s >= 0 ? this.view.muzzleAnchor({ local: ev.s === this.slot, slot: ev.s }) : null;
-            this.view.addArc(ev.pts.map((p) => ({ x: p[0], y: p[1], z: p[2] })), glow, source, ev.m !== undefined ? `m${ev.m}` : ev.s >= 0 ? `s${ev.s}` : undefined, anchor);
+            const pts = ev.pts.map((p) => ({ x: p[0], y: p[1], z: p[2] }));
+            const key = ev.m !== undefined ? `m${ev.m}` : ev.s >= 0 ? `s${ev.s}` : undefined;
+            this.eventFx.add(() => this.view.addArc(pts, glow, source, key, anchor), pts, true);
           } else if (ev.e === 'explode') {
             this.hurtFrom = { x: ev.p[0], z: ev.p[2], at: performance.now() };
             const at = { x: ev.p[0], y: ev.p[1], z: ev.p[2] };
-            if (ev.m !== undefined) this.view.vehicleExplosion(at, ev.r);
-            else this.view.explosion(at, ev.r, ev.w);
-            this.view.blast(at, ev.r);
+            const vehicle = ev.m !== undefined;
+            const r = ev.r;
+            const w = ev.w;
+            this.eventFx.add(() => {
+              if (vehicle) this.view.vehicleExplosion(at, r);
+              else this.view.explosion(at, r, w);
+              this.view.blast(at, r);
+            }, at, false);
             // Blasts shake the camera of anyone near: a vehicle going up is felt from much further away.
             const cam = this.view.cameraPosition();
             const reach = blastReach(ev.r, ev.m !== undefined);
@@ -3324,7 +3352,8 @@ export class GameSession {
             }
           } else if (ev.e === 'crash') {
             const at = { x: ev.p[0], y: ev.p[1], z: ev.p[2] };
-            this.view.impacts.sparkBurst(at, Math.round(6 + ev.n * 18), 2 + ev.n * 5);
+            const n = ev.n;
+            this.eventFx.add(() => this.view.impacts.sparkBurst(at, Math.round(6 + n * 18), 2 + n * 5), at, true);
             const cam = this.view.cameraPosition();
             const near = 1 - Math.hypot(cam.x - at.x, cam.y - at.y, cam.z - at.z) / CRASH_REACH;
             if (near > 0) {
@@ -3339,14 +3368,15 @@ export class GameSession {
             // The Supply Buggy's back (sim/resupply.ts): what you got, or why nothing.
             if (ev.s === this.slot) this.hud.pickup(ev.ok ? `Resupplied (${ev.left} left)` : ev.left > 0 ? 'Nothing to resupply yet' : 'Out of supplies');
             const at = ev.ok ? this.view.chestOf(ev.s) : null;
-            if (at) this.view.playGameplayFx('pickup.ammo', at, { size: this.view.farSize(at) });
+            if (at) this.eventFx.add(() => this.view.playGameplayFx('pickup.ammo', at, { size: this.view.farSize(at) }), at, true);
           } else if (ev.e === 'pickup') {
             if (ev.s === this.slot) this.hud.pickup(getItem(ev.item)?.displayName ?? 'Item');
             if (ev.s === this.slot && getItem(ev.item)?.effect.kind === 'armor') this.tips?.trigger('armor', performance.now() / 1000);
             // A sparkle where it was taken (content/vfx.json map.gameplay, by the item's kind).
             const at = this.view.chestOf(ev.s);
             // Grown with distance (owner, 2026-11-08: an armour pickup 7 m off was a speck): as big on screen as at 3 m (View.farSize).
-            if (at) this.view.playGameplayFx(`pickup.${getItem(ev.item)?.effect.kind ?? 'item'}`, at, { size: this.view.farSize(at) });
+            const kind = getItem(ev.item)?.effect.kind ?? 'item';
+            if (at) this.eventFx.add(() => this.view.playGameplayFx(`pickup.${kind}`, at, { size: this.view.farSize(at) }), at, true);
           } else if (ev.e === 'kill') {
             this.hud.kill(ev.killer, ev.victim, ev.weapon, this.slot, !!ev.hs, !!ev.tk, ev.as);
             // Your assist: a quiet note (hud.assistNote), nothing more mid-match.
@@ -3361,8 +3391,12 @@ export class GameSession {
             }
             const at = this.view.chestOf(ev.victim);
             const bled = this.view.bloodKind(ev.victim);
-            if (at) this.view.blood.kill(at, bled);
-            if (at && ev.hs) this.view.blood.hit({ x: at.x, y: at.y + 0.55, z: at.z }, { x: 0, y: 0.6, z: 0 }, 2.2, bled);
+            const hs = !!ev.hs;
+            if (at)
+              this.eventFx.add(() => {
+                this.view.blood.kill(at, bled);
+                if (hs) this.view.blood.hit({ x: at.x, y: at.y + 0.55, z: at.z }, { x: 0, y: 0.6, z: 0 }, 2.2, bled);
+              }, at, false);
             if (ev.hs && !ev.tk && ev.killer === this.slot) this.hud.headshot();
           } else if (ev.e === 'round_end') {
             if (ev.outcome === 'victory') this.chainOn(ev.next);
@@ -3393,6 +3427,7 @@ export class GameSession {
             this.hud.nextMap = '';
             // A new round: any vote is over (the match replayed).
             if (this.voteHud?.open) this.voteMessage(null);
+            this.eventFx.clear();
             this.view.clearCorpses();
             this.npcInfo.clear();
           } else if (ev.e === 'say') {
@@ -3432,7 +3467,10 @@ export class GameSession {
           } else if (ev.e === 'trap' && !ev.warn) {
             // A trap going off (content/vfx.json map.gameplay: trap.<type>).
             const e = this.map?.entities[ev.i];
-            if (e?.kind === 'trap') this.view.playGameplayFx(`trap.${e.trap}`, { x: e.position[0], y: e.position[1] + 0.3, z: e.position[2] });
+            if (e?.kind === 'trap') {
+              const at = { x: e.position[0], y: e.position[1] + 0.3, z: e.position[2] };
+              this.eventFx.add(() => this.view.playGameplayFx(`trap.${e.trap}`, at), at, true);
+            }
           } else if (ev.e === 'thit') {
             // A Practice Target (map v55): it rocks on its hinge; your own hit is read out on the pickup line.
             this.view.scenario.targetHit(ev.i, ev.z);
@@ -3445,22 +3483,28 @@ export class GameSession {
             const pane = this.view.scenario.glass.paneAt(ev.i) ?? (this.map ? glassAt(this.map, ev.i) : null);
             const wall = !pane && this.map ? wallSectionAt(this.map, ev.i) : null;
             if (pane) {
-              this.view.glassShards(pane.box, pane.tint ?? '#d4eef2');
+              const c = pane.box.center;
+              this.eventFx.add(() => this.view.glassShards(pane.box, pane.tint ?? '#d4eef2'), c, false);
             } else if (wall && this.map) {
               // A breakable wall (shared sim/breakWalls.ts): chunks in its own colour out of the hole, both ways.
               const tile = this.map.classicStructure.tiles.find((t) => t.id === wall.boxes[0]?.sourceId);
               const style = resolveSurface(this.map, tile, 'walls');
-              this.view.wallBreak(wall, style.tint ?? style.material.base);
+              const colour = style.tint ?? style.material.base;
+              this.eventFx.add(() => this.view.wallBreak(wall, colour), wall.bounds.center, false);
             } else if (e?.kind === 'destructible') {
               const spec = DESTRUCTIBLE_SPECS[e.model];
               const h = spec.half;
               const colors: Record<string, string> = { crate: '#8a5d33', barrel: '#9c2f22', glass: '#bfe6f5', boards: '#7a5430', gas: '#d8d8d0', generator: '#5a6066' };
               // (A physics barrel's where it last was.)
-              this.view.debris(this.scenario?.barrelAt(ev.i) ?? { x: e.position[0], y: e.position[1] + (spec.lift ?? 0) + h.y, z: e.position[2] }, colors[e.model] ?? '#8d8c86', Math.max(h.x, h.y));
+              const at = this.scenario?.barrelAt(ev.i) ?? { x: e.position[0], y: e.position[1] + (spec.lift ?? 0) + h.y, z: e.position[2] };
+              this.eventFx.add(() => this.view.debris(at, colors[e.model] ?? '#8d8c86', Math.max(h.x, h.y)), at, false);
             } else if (e?.kind === 'prop') {
               const def = getProp(e.model);
               this.view.breakProp(ev.i);
-              if (def) this.view.debris({ x: e.position[0], y: e.position[1] + (def.size[1] * e.scale) / 2, z: e.position[2] }, propBreakLook(e.model, def.breakable?.debris).debris, Math.max(0.3, Math.min(1.2, (Math.max(...def.size) * e.scale) / 2)));
+              if (def) {
+                const at = { x: e.position[0], y: e.position[1] + (def.size[1] * e.scale) / 2, z: e.position[2] };
+                this.eventFx.add(() => this.view.debris(at, propBreakLook(e.model, def.breakable?.debris).debris, Math.max(0.3, Math.min(1.2, (Math.max(...def.size) * e.scale) / 2))), at, false);
+              }
             }
           } else if (ev.e === 'leader') {
             const team = this.hud.teamById(ev.team);
@@ -3475,7 +3519,9 @@ export class GameSession {
             if (ev.s !== this.slot) this.view.avatarAction(ev.s, 'interact');
           } else if (ev.e === 'shield' && ev.k === 3) {
             // A shield broke: its debris (no flash; docs/GUNPLAY_SPEC.md, "Shields wear down and break").
-            this.view.shieldBreak({ x: ev.p[0], y: ev.p[1], z: ev.p[2] }, weaponByCode(ev.w));
+            const at = { x: ev.p[0], y: ev.p[1], z: ev.p[2] };
+            const w = weaponByCode(ev.w);
+            this.eventFx.add(() => this.view.shieldBreak(at, w), at, false);
             if (ev.s === this.slot) this.hud.showMessage('Your shield broke', 2);
           }
         }
@@ -4609,6 +4655,12 @@ export class GameSession {
     this.frameMs = now - this.last;
     // The frame governor: late frames cut optional work the player can't see (frameGovernor.ts).
     governor.frame(now, this.frameMs, frameBudgetMs(currentFrameCap()));
+    // What this frame's messages started on screen, nearest first, within the frame's share (eventFx.ts).
+    if (this.eventFx.waiting) {
+      const tFx = perfProbe.on ? performance.now() : 0;
+      this.eventFx.drain(this.view.cameraPosition(), governor.level, now);
+      if (tFx) perfProbe.add(SYS.fx, tFx);
+    }
     this.last = now;
     const local = this.local;
 
