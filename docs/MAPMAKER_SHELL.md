@@ -163,3 +163,64 @@ refusals, Change stair type; rails; supports (posts, footings, the room's ground
 part's rule, the hover's lookup, the switches; the checks; Dig basement (one undo step, no windows); cover (a wall, a half
 wall, a roof); v65 (an old building's stored parts kept). The e2e flow `editoradapt` drives the card, the palette, the
 hover, Dig basement, More, the bay names and Plan view's tag, and takes the pictures `docs/pictures/mapmaker-2b-*.jpg`.
+
+# MapMaker 2c: Openings on the wall
+
+A wall's openings and its doorway's door live on **the wall's card** (docs/QUEUE.md "2c Openings on the wall"; map format
+**v66**). With Select, click a wall: of a building of parts, or a tile's side. The card says where it is ("north side
+of C4", the storey) and its cover ("full: bullets stop"), and the wall gets a steady outline (no blink).
+
+## The card
+
+- **Built as**: wall, half wall, window, arch, slit, doorway, arched doorway, gap or none (a building wall; an opening too
+  wide for one bay is made a corner opening, as the Openings tool did). Quick buttons for the common ones: Door, Double
+  door, Window, Arch, Slit, Gap. A tile's side has the tile edge styles (Auto says what it resolves to) and Glass.
+- **Its door** (a doorway only): **Kind** (from the building's look, or a door style), **Opened by** (Walking up, Pressing
+  E, Locked: a rule opens it, or a button on the map), **Starts open**, and "Logic names it: door `<id>`".
+  - A building's doorway keeps its door in the wall's edge (`BuildingEdge.door`: kind, locked, startOpen, press, team and
+    a `ref`), so moving, joining and resizing a building carry it. The door part gets the id `sp_<placement>_d<ref>`,
+    kept across edits, so logic (Open door, Close door, Toggle door) can name it; the logic panel's door list offers
+    these doors ("Door in House 2 (north side of C4)").
+  - **Arched / double**: the doorway becomes an arched doorway (`door_arched`), its door the arched kind.
+  - **A button**: the door is locked and the card writes the rule "button pressed → toggle this door"; picking
+    anything else takes that rule away (only a rule of exactly that shape: one the user wrote stays).
+  - A tile's doorway holds a **door entity**, as before: "Hang a door" places one fitted to the doorway; the card edits
+    it (kind, opened by, starts open, the same button rule).
+- **Linked copies** share the wall (and its door's options); a button's rule names the copy that was clicked.
+
+## What retired
+
+- The **Walls tab** (Build's advanced pane) and the **Walls tool** (toolbar and the O key, now free). The edge tool is
+  still there for scripts and old flows (`setTool`), out of reach of the menus.
+- **Door leaves leave Gameplay's palette.** Doors are made on a wall's card now. Existing door entities still load,
+  play and edit in the entity inspector. Gameplay keeps the free-standing ones in **Gates & Force Fields**: portcullis,
+  garage door, roll-up door, bookcase door and force field.
+- The `door` step (`editor/mapActions.ts`, docs/MAPMAKER_BUILD_TOOL.md "Headless actions"): `{ "do": "door", "edge": [x, y, "N"], "kind": "oak", "opens": "press" }`
+  (`opens`: near, press, locked, or a button's id).
+
+## Old maps
+
+**Old maps load and play unchanged**: v65 → v66 changes nothing. A building drawn before 2c has doorways with no door
+options; its doors are played as before (the look's door, opens as you walk up) with their old index ids, and get a
+`ref` id the first time their card changes them. Door entities in tile doorways are untouched. Bots path through doors
+as before (the door part is still an `auto` door).
+
+## Decisions (where the review was silent)
+
+The door's options in the edge, not a separate list (edits that rekey edges carry them); a door's id from its own `ref`,
+not its index (other parts' ids shift as a building changes); "opened by a button" as a lock plus a written rule (the
+user sees and can edit the rule in Logic) rather than a new door field; a window or wall over a doorway drops its door,
+setting a doorway again keeps it; the picked wall is the face under the pointer (upright faces only; floors and roofs
+keep the building's card); tile doors stay entities (a tile side has nowhere to keep options); the "before" picture is
+`docs/pictures/review-mm-doors-three-palettes.jpg` (doors in four places).
+
+## Tests (2c)
+
+`packages/shared/test/wallCard.test.ts`: the wall under a click (and a corner opening's far half), the door's options
+and id, the ref kept across edits and dropped by a window, an arched door, the refusal off a doorway, undo, **a bot's
+route from outside to inside through the door**, the button rule added, re-picked and removed (the logic validates),
+the logic panel's door list, a tile side's door and middle, v66 (an old map's played entities unchanged);
+`mapActions.test.ts` the door step; `keymap`, `palette` and `editorLayout` tests for what retired. The e2e flow
+`editorwalls` drives the card on a building wall and a doorway (Window, undo, Door; kind, Pressing E, a button and its
+rule, the logic panel's list, back to Walking up) and on a tile side (Hang a door), and takes the pictures
+`docs/pictures/mapmaker-2c-*.jpg`.
