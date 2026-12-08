@@ -359,6 +359,7 @@ Everything else keeps its place below these.
 - L · ? · **Horde rework** (owner, 2026-11-30: "Horde ... is hardly built out at all, practically unplayable (npcs are dumb, not fun, use dummy skins, not properly set up for any map: they spawned outside the map, nobody could shoot them, they did nothing). Put that mode on backburner until we can actually flesh it out."): smart bots, real character skins, spawns set up inside each map, then bring it back (take it out of `HIDDEN_MODES` in shared sim/rules.ts; its sim, unit tests and the `horde` e2e's test-hook part stay).
 
 ## Done (last week)
+- **2026-12-08** train check/train-20261208-210911 (10755de2, run 48161998702), landed by CI (autoland) for splitters lead.
 - **2026-12-08** train check/train-20261208-170844 (093f9bb7, run 48114797476), landed by CI (autoland) for splitters lead.
 - **2026-12-08** train check/train-20261208-150932 (30bcf137, run 48090197434), landed by CI (autoland) for splitters lead.
 - **2026-12-08** train check/train-20261208-031435 (1f766730, run 47977281153), landed by CI (autoland) for splitters lead: `wip/perf-battles-3` (big battles step 3, net in and the match's start: a material's dirty mark walks only its own meshes, a message's visuals run on the frame's time; contains `wip/perf-battles-2`, so it lands after it or takes it along; docs/perf/2026-12-07-big-battles.md "Step 3"; its first run fffaa48e was red only on perf (mapmaker) "Save with 10 copies" 754 ms of 742 on a 1.24x runner, the listed flake: locally 470 ms without the walk patch, 479 with it).
