@@ -17,6 +17,7 @@ import type { Backdrop, MapDocument, SkyDefinition } from '@tiletrigger/shared';
 import type { GraphicsQuality } from './atmosphere.ts';
 import { markWholeSceneDepth } from './sceneDepth.ts';
 import { perfOn } from './perfSwitches.ts';
+import { mistClearPools } from './mistClear.ts';
 import type { BaseTexture } from '@babylonjs/core/Materials/Textures/baseTexture';
 
 /**
@@ -38,6 +39,10 @@ uniform float density;
 uniform float baseY;
 uniform float falloff;
 uniform float maxFog;
+// Glowing pools (lava, acid; mistClear.ts): their surfaces stay nearly clear of mist (heat burns it off).
+uniform vec4 glowRect[8];
+uniform float glowTop[8];
+uniform float glowCount;
 void main(void) {
   vec4 color = texture2D(textureSampler, vUV);
   float viewZ = texture2D(depthSampler, vUV).r;
@@ -50,6 +55,22 @@ void main(void) {
   float along = abs(k) > 1e-4 ? (1.0 - exp(-k)) / k : 1.0;
   float amount = density * exp(-falloff * (camPos.y - baseY)) * dist * along;
   float f = clamp(1.0 - exp(-amount), 0.0, maxFog);
+  // The pool's surface is found along the ray, not from the depth: High's depth comes from the pre-pass, which a
+  // liquid's own shader doesn't write, so a pool read as nothing drawn (fogged as the far horizon). A pool counts when
+  // the ray meets its surface inside its outline and nothing drawn stands nearer.
+  if (glowCount > 0.5 && abs(dir.y) > 1e-4) {
+    bool none = viewZ > 5000.0 || viewZ <= 0.0;
+    for (int i = 0; i < 8; i++) {
+      if (float(i) >= glowCount) break;
+      vec4 r = glowRect[i];
+      float t = (glowTop[i] - camPos.y) / dir.y;
+      vec3 p = camPos + dir * t;
+      if (t > 0.0 && p.x >= r.x && p.x <= r.z && p.z >= r.y && p.z <= r.w && (none || t <= dist + 0.6)) {
+        f *= 0.15;
+        break;
+      }
+    }
+  }
   gl_FragColor = vec4(mix(color.rgb, fogColor, f), color.a);
 }`;
 
@@ -226,7 +247,9 @@ export class SkyEffects {
     // The mist lies on the low ground: the lowest fifth of the terrain, or the ground floor.
     const t = doc.terrain;
     const baseY = t ? t.baseY + [...t.heights].sort((a, b) => a - b)[Math.floor(t.heights.length * 0.2)]! / 100 : 0;
-    const fog = new PostProcess('heightFog', 'heightFog', ['invViewProj', 'camPos', 'camForward', 'fogColor', 'density', 'baseY', 'falloff', 'maxFog'], ['depthSampler'], 1, this.camera);
+    const fog = new PostProcess('heightFog', 'heightFog', ['invViewProj', 'camPos', 'camForward', 'fogColor', 'density', 'baseY', 'falloff', 'maxFog', 'glowRect', 'glowTop', 'glowCount'], ['depthSampler'], 1, this.camera);
+    // Lava and acid pools shine through it (mistClear.ts): on Cinder Foundry the mist pooled in the lava pits whitened them.
+    const pools = mistClearPools(doc.entities);
     const inv = new Matrix();
     fog.onApply = (effect) => {
       this.camera.getTransformationMatrix().invertToRef(inv);
@@ -241,6 +264,9 @@ export class SkyEffects {
       effect.setFloat('baseY', baseY);
       effect.setFloat('falloff', 0.32 - mist * 0.16);
       effect.setFloat('maxFog', 0.35 + mist * 0.35);
+      effect.setFloatArray4('glowRect', pools.rects);
+      effect.setFloatArray('glowTop', pools.tops);
+      effect.setFloat('glowCount', pools.count);
     };
     this.fog = fog;
   }

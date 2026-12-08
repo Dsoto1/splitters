@@ -578,6 +578,29 @@ colour, not only glow with bloom.
   client/test/glowLights.test.ts (which pieces, colour and strength, strips and pools, merging, roofs, every official
   map's pieces, the cap and room, nearest first, eased in and out, steady, day and night).
 
+## Lava and acid on High (game/waterVisuals.ts, game/mistClear.ts; fix batch 2026-12-08)
+
+On High the lava pools drew cream-white where Medium draws a dark crust over hot orange seams (lane B's lead,
+2026-12-06; pictures `docs/pictures/fix-lava-*.jpg`, before and after on High, after on Medium, Cinder Foundry). Taken
+apart in the browser (each part of High's post-process turned off in turn), three things stacked up, all on High only:
+
+- **The mist took the lava for the horizon.** High's height fog (skyEffects.ts) reads the depth High's pre-pass
+  writes, and a liquid's own shader writes none, so every lava pixel read as nothing drawn and was fogged as the far
+  horizon: up to 70 % of the mist colour over every pool (Cinder Foundry's mist lies in its pits). The fog pass is now
+  told where the glowing pools' surfaces are (lava and acid, the biggest eight, `mistClearPools`), finds a pool along
+  the view ray (inside its outline, nothing drawn nearer) and leaves it 85 % clear: heat burns the mist off. The mist
+  over a walkway or in the air above a pool stays.
+- **The colour clipped.** The glowing shader sends hot seams at about 2.7 red, 0.9 green; on High the frame's
+  post-process does the tone mapping, and the colour arrived clipped at 1 a channel, so red and green came out nearly
+  equal: pale yellow. Now it tone maps itself as on Medium (`aces`) and hands High what Medium shows, in linear light and
+  a little under it (× 0.7: the world grade and eye adaptation lift it again). Nothing in it reaches the bloom's
+  threshold as a white sheet; no flash or flicker is added (the pulse is the same slow 1.7 rad/s swell as before).
+- **The bank glow covered everything.** Lava is opaque, so High's scene depth held its own surface: no depth anywhere,
+  and the bright seam glow meant for where the crust meets the bank lit the whole pool. Lava and acid now read the
+  depth baked under them, as on Medium (and High makes no depth map for them).
+
+Water is unchanged (its own path). Tests: client/test/lavaHigh.test.ts.
+
 ## Reduce flashing (seizure safety)
 
 The owner dropped a planned flashbang ("I don't want to give people seizures", 2026-11-06) and asked for this setting.
