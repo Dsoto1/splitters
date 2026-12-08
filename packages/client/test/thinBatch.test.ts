@@ -84,4 +84,30 @@ describe('ThinBatch (thin instances placed like meshes)', () => {
     b.flush({ x: 10, y: 0, z: 0 });
     expect([0, 1, 2].map((i) => matrixAt(b, i).getTranslation().x)).toEqual([1, 2, 9]);
   });
+
+  it('gives each piece its own colour, and a turn from yaw, pitch and roll as a mesh does', () => {
+    const s = scene();
+    const b = new ThinBatch(CreateBox('debris', { size: 1 }, s), false, true);
+    const red = b.add();
+    red.color.splice(0, 3, 1, 0, 0);
+    const grey = b.add();
+    grey.color.splice(0, 3, 0.5, 0.5, 0.5);
+    grey.rotation.set(0.3, 1.2, -0.4);
+    grey.scaling.setAll(0.25);
+    b.flush();
+    const colors = (b.mesh as unknown as { _userThinInstanceBuffersStorage: { data: Record<string, Float32Array> } })._userThinInstanceBuffersStorage.data.instanceColor!;
+    expect(Array.from(colors.slice(0, 8))).toEqual([1, 0, 0, 1, 0.5, 0.5, 0.5, 1]);
+    const old = CreateBox('old', { size: 1 }, s);
+    old.rotation.copyFrom(grey.rotation);
+    old.scaling.setAll(0.25);
+    const a = Vector3.TransformCoordinates(new Vector3(0.5, -0.5, 0.5), matrixAt(b, 1));
+    const c = Vector3.TransformCoordinates(new Vector3(0.5, -0.5, 0.5), old.computeWorldMatrix(true));
+    expect(Vector3.Distance(a, c)).toBeLessThan(1e-5);
+    // Past the first buffer, colours grow with the matrices.
+    for (let i = 0; i < 30; i++) b.add().color[1] = 0.25;
+    b.flush();
+    const grown = (b.mesh as unknown as { _userThinInstanceBuffersStorage: { data: Record<string, Float32Array> } })._userThinInstanceBuffersStorage.data.instanceColor!;
+    expect(grown.length).toBeGreaterThanOrEqual(32 * 4);
+    expect(grown[31 * 4 + 1]).toBe(0.25);
+  });
 });

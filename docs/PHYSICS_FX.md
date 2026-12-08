@@ -70,11 +70,19 @@ and crashes near you shake the camera.
 
 At most 160 chunks lie about at once (the oldest go first: a busy fight's
 blasts, 9-14 chunks each since the Blast pass, put hundreds down in a few
-seconds), and every chunk is an instance of one white box coloured per chunk,
-so however many lie about they cost one draw call a pass, not one each with a
-material of its own (`GameView.debris`, `debrisOverCap`; perf (budget)'s
-frost_basin clump went over its 900 draws on them: docs/FLAKES.md,
-"Root-caused"). Spent cases and glass shards keep their own cap.
+seconds), and every chunk is a thin instance of one white box coloured per
+chunk, so however many lie about they cost one draw call a pass and one mesh in
+Babylon's active-mesh walk, not one each with a material of its own
+(`GameView.debris`, `debrisOverCap`; perf (budget)'s frost_basin clump went over
+its 900 draws on them: docs/FLAKES.md, "Root-caused"). Spent cases and glass
+shards keep their own cap, and are thin instances too: one brass case, and one
+unit shard a glass tint, written back to front from the eye as the transparent
+pass sorted them when each was a mesh (`game/thinBatch.ts`: a piece is placed
+like a mesh, `position`, `rotationQuaternion` or `rotation`, `scaling`,
+`dispose()`, and the batch writes the matrices once a frame;
+docs/perf/2026-12-08-fewer-meshes.md). A smoke grenade's cloud is one mesh of
+22 thin-instanced puffs, each placed as Babylon placed its camera-facing plane
+(`arsenalVisuals.ts` `smokePuffMatrix`).
 
 ## Blood
 
