@@ -5775,7 +5775,11 @@ async function editoradaptFlow(browser) {
   house = (await buildings()).find((b) => b.id === house.id);
   const base = house.building.storeys.find((s) => s.z === -1);
   check(base?.bays.length === 16 && base.stairs?.length === 1 && (await page.evaluate(() => window.__editor.level)) === -1, `Dig basement: 16 bays under the house, a stair up, the Basement level in hand (${JSON.stringify(base?.stairs)})`);
-  const dug = await page.isDisabled('#ed-bld-dig');
+  // (The inspector is drawn again on MapMaker's next frame, editorApp.ts refresh: the button the click left may still
+  // be up for a slow frame after the edit, so wait for the new one.)
+  const dug = await page
+    .waitForFunction(() => document.getElementById('ed-bld-dig')?.disabled === true, null, { timeout: T(5000) })
+    .then(() => true, () => false);
   check(dug, 'Dig basement is off once it has one');
   await select(null);
   await basementView();
