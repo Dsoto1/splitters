@@ -87,6 +87,7 @@ Everything else keeps its place below these.
 ## Ready to land
 (`branch · green sha · run`; the next train takes them all in this order)
 - `wip/mapmaker-2b · 6b5d32583 · 47931989561` (MapMaker 2b Adapting, map format v65; attempt 2: attempt 1 red only on perf (mapmaker) Save with 10 copies 735 ms, the listed flake)
+- `wip/perf-battles-4b · cc5309e1c · 48076699960` (big battles step 4: less garbage in big fights; attempt 2: attempt 1 red only on physicsfx "the log is gone and its debris flies" (debris 0), the listed flake; `wip/perf-battles-4b`, not `wip/perf-battles-4`, whose history carries stray build output)
 
 
 (Landed today and earlier: see "Done (last week)".)
