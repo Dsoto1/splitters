@@ -196,7 +196,8 @@ import { setGlow } from './glow.ts';
 import { LOOT_GLOW_RANGE, lootGlowKey, lootGlowLevel, lootOutlineAlpha, lootOutlineRadii } from './lootGlow.ts';
 import { StatusFx, plainStatus } from './statusFx.ts';
 import { LIQUID_LOOKS, ScenarioVisuals } from './scenarioVisuals.ts';
-import { createPropNode } from './propVisuals.ts';
+import { createPropNode, propLoaded, spawnStructures } from './propVisuals.ts';
+import { nearSpawn, type SpawnGate, type Structure } from './spawnView.ts';
 import { CityVisuals } from './cityVisuals.ts';
 import { SkyEffects } from './skyEffects.ts';
 import { WeatherVisuals } from '../weatherVisuals.ts';
@@ -217,6 +218,7 @@ import { POSE_CHECK_EVERY_MS, PoseWatch, poseCheckOn, recordPoseReport, type Pos
 import { perfOn } from './perfSwitches.ts';
 import { sliced } from './sliced.ts';
 import { FrameSpread } from './frameSpread.ts';
+import { ThinBatch, type BatchPiece } from './thinBatch.ts';
 import { installAnimationPatches, trackAnimatedTargets } from './animPatches.ts';
 import { freezeStaticMaterials, selectLiveCandidates } from './meshSelection.ts';
 import { fitFirstPersonArms } from './firstPersonArms.ts';
@@ -288,8 +290,11 @@ export const slotColor = (slot: number): string => SLOT_COLORS[slot % SLOT_COLOR
 /** Default vertical FOV (~77°); an options screen will expose it. */
 export const DEFAULT_FOV = 1.35;
 
+/** What a debris body or an effect moves: a mesh, or a thin instance of a shared batch placed like one (thinBatch.ts). */
+type Placed = Pick<Mesh, 'position' | 'scaling' | 'rotationQuaternion' | 'dispose'>;
+
 interface Fx {
-  mesh: Mesh | LinesMesh;
+  mesh: Mesh | LinesMesh | BatchPiece;
   born: number;
   ttl: number;
   /** Per-frame update with age fraction 0..1. */
@@ -789,6 +794,10 @@ export class GameView {
   /** Shadows, tone mapping and post effects (Options → Graphics). */
   readonly atmosphere: Atmosphere;
   private readonly brass: StandardMaterial;
+  /** The map's structures in view of a spawn, as built (buildMap), for the start gate (spawnView.ts). */
+  structures: Structure[] = [];
+  /** The start gate's wait for the structures round your spawn (session.prepareMatch; tests and tools read it). */
+  spawnGate: SpawnGate | null = null;
   /** The map's static props, batched (buildMap; null with `?perfoff=propbatch`). */
   propBatches: PropBatches | null = null;
   /** The level's draw merge in progress (buildMap), and its outcome: draws before and after (null: not merged). */
@@ -807,7 +816,7 @@ export class GameView {
     trackAnimatedTargets(this.scene);
     // The meshes switched on, once a frame, for Babylon's two walks over every mesh (meshSelection.ts).
     if (perfOn('meshsel')) {
-      selectLiveCandidates(this.scene);
+      selectLiveCandidates(this.scene, perfOn('parkedsel'));
       // The level's and the props' materials frozen once settled (they never change in a match).
       freezeStaticMaterials(this.scene, (m) => {
         if (!m.isWorldMatrixFrozen || m.skeleton) return false;
@@ -1103,6 +1112,10 @@ export class GameView {
     // by its first copy, and the download order is the order asked, so on a slow line what the players see first comes
     // first, and what the loading gate's cap leaves still loading is far away.
     const spawns = doc.entities.filter((e) => e.kind === 'spawn').map((e) => e.position);
+    // The structures in view of a spawn are asked for first of all models, and the start gate waits for those round
+    // yours (spawnView.ts; `?perfoff=spawngate`).
+    const viewed = this.askSpawnStructures(doc);
+    this.structures = [];
     for (const i of perfOn('propfade') ? propLoadOrder(doc.entities, spawns) : doc.entities.keys()) {
       const e = doc.entities[i]!;
       if (e.kind !== 'prop' || drawnAsEnv.has(e.id)) continue;
@@ -1116,6 +1129,7 @@ export class GameView {
       const lift = flush.get(e.id);
       if (lift) node.position.addInPlaceFromFloats(lift[0], lift[1], lift[2]);
       this.props.set(i, node);
+      if (viewed?.ids.has(e.id)) this.structures.push({ position: e.position, ready: propLoaded(node) });
       const flame = getProp(e.model)?.flame;
       if (flame) this.propFlames.add(e.id, node, flame, e.scale, carried.has(e.id));
     }
@@ -1203,6 +1217,26 @@ export class GameView {
       if (!perfOn('startslices')) for (const r of fx) this.vfx.warm(r.pack, r.effect);
       else void sliced(fx, (r) => this.vfx.warm(r.pack, r.effect), START_SLICE_MS, () => this.scene.isDisposed);
     });
+  }
+
+  private spawnAsked: { doc: MapDocument; ids: Set<string> } | null = null;
+
+  /**
+   * The map's structures in view of a spawn (props bigger than clutter near one; not the plants the environment draws,
+   * nor props riding movers), their files asked for first of all models: the session asks at the welcome, before the
+   * match's guns, and buildMap again (the same list). `?perfoff=spawngate`: none (spawnView.ts).
+   */
+  askSpawnStructures(doc: MapDocument): { ids: Set<string> } | null {
+    if (!perfOn('spawngate')) return null;
+    if (this.spawnAsked?.doc === doc) return this.spawnAsked;
+    const spawns = doc.entities.filter((e) => e.kind === 'spawn').map((e) => e.position);
+    const carried = new Set(doc.entities.flatMap((e) => (e.kind === 'mover' ? (e.props ?? []) : [])));
+    const env = envBatchedOn();
+    const props = doc.entities.filter((e): e is PropEntity => e.kind === 'prop' && !carried.has(e.id) && !(env && EnvironmentVisuals.draws(e) && !isBreakableProp(e)));
+    const { ids, files } = spawnStructures(props, (p) => nearSpawn(p, spawns));
+    for (const f of files) void this.models.load(f, 'spawn').catch(() => undefined);
+    this.spawnAsked = { doc, ids };
+    return this.spawnAsked;
   }
 
   /** Guns warmed out of sight in play (a lean range's racks): as held in the world and as yours, a few frames, then freed. */
@@ -1422,9 +1456,10 @@ export class GameView {
   private readonly pushes = new Map<number, { v: Vec3; t: number; f: number }>();
   private lastFrame = performance.now();
   /** `scale`: a chunk's own size (an instance of the unit debris box), which its shrinking away multiplies. */
-  private debrisBodies: { mesh: Mesh; body: ReturnType<EffectsWorld['addBody']>; born: number; shared?: boolean; scale?: number }[] = [];
+  private debrisBodies: { mesh: Placed; body: ReturnType<EffectsWorld['addBody']>; born: number; shared?: boolean; scale?: number }[] = [];
   /** The unit box every debris chunk is an instance of (one draw a pass however many lie about), white: each chunk's colour is its own. */
-  private debrisBase: Mesh | null = null;
+  /** Debris chunks: thin instances of one unit box, coloured each (debrisChunk). */
+  private debrisBatch: ThinBatch | null = null;
   readonly impacts: ImpactVisuals;
   /** Squads that come in through a vent, hatch, burrow or breach (their NPCs get an entrance). */
   private entrances: Extract<MapEntity, { kind: 'encounter' }>[] = [];
@@ -2923,9 +2958,8 @@ export class GameView {
     const up = Vector3.TransformNormal(new Vector3(0, 1, 0), m).normalize();
     const back = Vector3.TransformNormal(new Vector3(0, 0, -1), m).normalize();
     const v = right.scale(2.2 + Math.random()).add(up.scale(1.6 + Math.random())).add(back.scale(0.6));
-    const shell = CreateCylinder('casing', { height: 0.03 * size, diameter: 0.011 * size, tessellation: 6 }, this.scene);
-    shell.material = this.brass;
-    shell.isPickable = false;
+    // A thin instance of the one brass case (casingBatch): one mesh and one draw for every case lying about.
+    const shell = this.casingBatch().add(new Vector3(size, size, size));
     shell.position.copyFrom(at);
     const body = this.physics.addBody({ kind: 'box', half: { x: 0.006 * size, y: 0.015 * size, z: 0.006 * size } }, at, { x: 0, y: 0, z: 0, w: 1 }, 'debris', { vel: v, spin: { x: Math.random() * 20, y: Math.random() * 20, z: 15 }, density: 2 });
     this.debrisBodies.push({ mesh: shell, body, born: performance.now(), shared: true });
@@ -5365,25 +5399,32 @@ export class GameView {
    * One debris chunk of `size` m in `color`: an instance of the unit debris box (its colour per instance, as blood's
    * drops are), so every chunk lying about is drawn in one call a pass, not one each with a material of its own.
    */
-  private debrisChunk(color: string, size: number): Mesh {
-    let base = this.debrisBase;
-    if (!base || base.isDisposed()) {
-      base = CreateBox('debrisBase', { size: 1 }, this.scene);
+  private debrisChunk(color: string, size: number): BatchPiece {
+    let batch = this.debrisBatch;
+    if (!batch || batch.mesh.isDisposed()) {
+      const base = CreateBox('debris', { size: 1 }, this.scene);
       base.material = solid(this.scene, 'debrisMat', '#ffffff');
-      base.isPickable = false;
-      // Instances only draw while their source is enabled, so the source stays on, shrunk to nothing.
-      base.scaling.setAll(0);
-      base.alwaysSelectAsActiveMesh = true;
-      base.registerInstancedBuffer('color', 4);
-      base.instancedBuffers.color = new Color4(1, 1, 1, 1);
-      this.debrisBase = base;
+      this.debrisBatch = batch = new ThinBatch(base, false, true);
     }
-    const chunk = base.createInstance('debris');
+    const chunk = batch.add();
     const c = Color3.FromHexString(color);
-    chunk.instancedBuffers.color = new Color4(c.r, c.g, c.b, 1);
+    chunk.color[0] = c.r;
+    chunk.color[1] = c.g;
+    chunk.color[2] = c.b;
     chunk.scaling.setAll(size);
-    chunk.isPickable = false;
-    return chunk as unknown as Mesh;
+    return chunk;
+  }
+
+  /** Spent cases: thin instances of one brass case (throwCasing). */
+  private casings: ThinBatch | null = null;
+
+  private casingBatch(): ThinBatch {
+    if (!this.casings || this.casings.mesh.isDisposed()) {
+      const mesh = CreateCylinder('casing', { height: 0.03, diameter: 0.011, tessellation: 6 }, this.scene);
+      mesh.material = this.brass;
+      this.casings = new ThinBatch(mesh);
+    }
+    return this.casings;
   }
 
   /**
@@ -5403,14 +5444,13 @@ export class GameView {
     const U = axis(ua);
     const V = axis(va);
     const N = axis(thin);
-    const mat = (this.scene.getMaterialByName(`glassShardMat_${tint}`) as StandardMaterial | null) ?? glassShardMaterial(this.scene, tint);
+    // Every shard of a tint is a thin instance of one batch (thinBatch.ts): one mesh in the active-mesh walk, one draw.
+    const batch = this.shardBatch(tint);
     const centre = new Vector3(box.center.x, box.center.y, box.center.z);
     for (let k = 0; k < count; k++) {
       const w = 0.08 + Math.random() * Math.min(0.3, h[ua] * 0.35);
       const l = 0.06 + Math.random() * Math.min(0.26, h[va] * 0.4);
-      const shard = CreateBox('glassShard', { width: w, height: l, depth: 0.012 }, this.scene);
-      shard.material = mat;
-      shard.isPickable = false;
+      const shard = batch.add(new Vector3(w, l, 1));
       const start = centre.add(U.scale((Math.random() * 2 - 1) * h[ua] * 0.9)).add(V.scale((Math.random() * 2 - 1) * h[va] * 0.9));
       const out = (Math.random() < 0.5 ? -1 : 1) * (0.4 + Math.random() * 1.4);
       const v = N.scale(out).add(new Vector3((Math.random() - 0.5) * 0.8, Math.random() * 1.2, (Math.random() - 0.5) * 0.8));
@@ -5437,6 +5477,28 @@ export class GameView {
     }
     // A glitter of tiny sparkles where it burst.
     this.impacts.sparkBurst(box.center, 6, 2);
+  }
+
+  /** Broken panes' shards by tint: thin instances of one unit shard (glassShards). */
+  private readonly shardBatches = new Map<string, ThinBatch>();
+
+  private shardBatch(tint: string): ThinBatch {
+    let b = this.shardBatches.get(tint);
+    if (!b) {
+      // The unit shard: as thin as a shard always was; each one's width and length are its instance's scale.
+      const mesh = CreateBox('glassShard', { width: 1, height: 1, depth: 0.012 }, this.scene);
+      mesh.material = (this.scene.getMaterialByName(`glassShardMat_${tint}`) as StandardMaterial | null) ?? glassShardMaterial(this.scene, tint);
+      // See-through: written back to front, as the transparent pass sorted them when each was a mesh.
+      this.shardBatches.set(tint, (b = new ThinBatch(mesh, true)));
+    }
+    return b;
+  }
+
+  /** Glass shards flying or lying now (tests). */
+  glassShardsLive(): number {
+    let n = 0;
+    for (const b of this.shardBatches.values()) n += b.count;
+    return n;
   }
 
   /** Screen position (CSS px) of a world point, or null when it is behind the camera. */
@@ -6296,6 +6358,10 @@ export class GameView {
       fx.update?.(f);
       return true;
     });
+    // Batched pieces (glass shards, debris, spent cases) where their bodies and arcs put them this frame.
+    for (const b of this.shardBatches.values()) b.flush(cam?.globalPosition);
+    this.debrisBatch?.flush();
+    this.casings?.flush();
     // Eye adaptation (eyeAdaptation.ts): the exposure eases toward how bright the view is.
     if (cam && this.physics) (this.eye ??= eyeFor(this.scene.imageProcessingConfiguration, () => this.physics, () => ({ cycle: this.dayCycle, backdrop: this.backdropVisuals }), this.atmosphere.quality)).update(now, cam);
     try {

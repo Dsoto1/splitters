@@ -11,6 +11,10 @@
 //   CROWD_SHOTS=<dir>  pictures at the end of each run (near, mid, far and the crowd: the camera put behind characters)
 //   CROWD_CPU=1  also a CPU profile over the measured seconds: the top functions by self time (ms a second)
 //   CROWD_JSON=<file>  the results;  CROWD_DIST=dist (the build);  CHROMIUM=<path>
+//   (each run also prints the active meshes by root name and the peaks of the pieces drawn as thin instances:
+//   smoke puffs, glass shards, casings; docs/perf/2026-12-08-fewer-meshes.md)
+//   CROWD_FX=<n>  n smoke clouds round the player at the start and half-way, n nearest panes broken every 5 s
+//      (the query needs `sim=main`: the match on the page, for its smoke)
 //   CROWD_RAW=<prefix>  also the raw CPU profile (<prefix>-<run>.cpuprofile, for DevTools or inclusive times)
 //   CROWD_GOVERN_AB=<s>  the frame governor's knobs measured in one match: its level held at 0 and at 1 by turns, <s>
 //      seconds each (the first second of each turn left out) over CROWD_SECONDS, the split and the counts kept per level
@@ -124,7 +128,29 @@ const sample = () => {
     bits: (v.impacts?.sparks?.length ?? 0) + (v.impacts?.chips?.length ?? 0),
     splatsBuilt: v.splats?.stats?.built ?? 0,
   };
+  // The small live meshes a fight leaves (docs/perf/2026-12-08-fewer-meshes.md): the active meshes by their root's
+  // name (numbers taken out), and the pieces drawn as thin instances counted as the meshes they were.
+  const byRoot = {};
+  const act = scene.getActiveMeshes();
+  for (let i = 0; i < act.length; i++) {
+    let n = act.data[i];
+    while (n.parent) n = n.parent;
+    const k = (n.name ?? '?').replace(/[0-9]+/g, '#').slice(0, 24);
+    byRoot[k] = (byRoot[k] ?? 0) + 1;
+  }
+  const named = (re) => scene.meshes.filter((m) => re.test(m.name) && m.isEnabled());
+  const thin = (re) => named(re).reduce((a, m) => a + (m.thinInstanceCount || 0), 0);
+  const pieces = {
+    smokeMeshes: named(/^smoke\d+$|^zone_smoke$/).length,
+    smokePuffs: named(/^smoke\d+$/).length + thin(/^zone_smoke$/),
+    shardMeshes: named(/^glassShard$/).length,
+    shards: named(/^glassShard$/).filter((m) => !m.thinInstanceCount).length + thin(/^glassShard$/),
+    casingMeshes: named(/^casing$/).length,
+    casings: named(/^casing$/).filter((m) => !m.thinInstanceCount).length + thin(/^casing$/),
+  };
   return {
+    byRoot,
+    ...pieces,
     materials: scene.materials.length,
     lights: scene.lights.length,
     ...fx,
@@ -186,6 +212,35 @@ async function run(browser, query, label) {
     await cdp.send('Profiler.setSamplingInterval', { interval: 500 });
     await cdp.send('Profiler.start');
   }
+  // A fight's pieces on cue (CROWD_FX=<n>; needs `sim=main` in the query): n smoke clouds round the player now and
+  // half-way through, and n of the nearest panes shattered every 5 s.
+  const FX = Number(process.env.CROWD_FX ?? 0);
+  const fxTimers = [];
+  if (FX) {
+    const clouds = () =>
+      page.evaluate((n) => {
+        const m = window.__match;
+        const me = m?.slots[window.__cs.slot];
+        if (!me) return 0;
+        for (let i = 0; i < n; i++) {
+          const a = (i / n) * Math.PI * 2;
+          const d = 7 + (i % 3) * 5;
+          m.spawnZone({ kind: 'smoke', radius: 5, seconds: 18 }, { x: me.move.pos.x + Math.cos(a) * d, y: me.move.pos.y + 0.5, z: me.move.pos.z + Math.sin(a) * d }, window.__cs.slot, 'smoke');
+        }
+        return n;
+      }, FX);
+    const panes = () =>
+      page.evaluate((n) => {
+        const v = window.__cs.view;
+        const eye = v.scene.activeCamera.globalPosition;
+        const all = [...v.scenario.glass.byIndex.values()].map((p) => ({ p, d: Math.hypot(p.box.center.x - eye.x, p.box.center.z - eye.z) })).sort((a, b) => a.d - b.d);
+        for (const { p } of all.slice(0, n)) v.glassShards(p.box, p.tint ?? '#d4eef2');
+        return Math.min(n, all.length);
+      }, FX);
+    console.log(`  fx: ${await clouds()} clouds, ${await panes()} panes`);
+    fxTimers.push(setTimeout(() => clouds().catch(() => {}), (SECONDS * 1000) / 2));
+    for (let t = 5; t < SECONDS; t += 5) fxTimers.push(setTimeout(() => panes().catch(() => {}), t * 1000));
+  }
   const samples = [];
   const AB = Number(process.env.CROWD_GOVERN_AB ?? 0);
   const ab = AB ? { 0: { frames: [], samples: [] }, 1: { frames: [], samples: [] } } : null;
@@ -218,6 +273,7 @@ async function run(browser, query, label) {
     ab[level].built = (ab[level].built ?? 0) + built;
     ab[level].seconds = (ab[level].seconds ?? 0) + (AB - 1);
   }
+  for (const t of fxTimers) clearTimeout(t);
   let cpu = null;
   if (cdp) {
     const { profile } = await cdp.send('Profiler.stop');
@@ -264,7 +320,7 @@ async function run(browser, query, label) {
     return { frames: f.length, frameMs: avg((x) => x.dt), js: avg((x) => x.js), jsP95: p95((x) => x.js), render: avg((x) => x.render), sim: avg((x) => x.sim), msg: avg((x) => x.msg), fxP95: p95((x) => x.sys[3] ?? 0), sys: Object.fromEntries(sys.map((k, i) => [k, avg((x) => x.sys[i] ?? 0)])) };
   });
   const mean = (k) => samples.reduce((a, s) => a + s[k], 0) / Math.max(1, samples.length);
-  const keys = ['materials', 'lights', 'bits', 'vfx', 'effects', 'lasting', 'splats', 'debris', 'corpses', 'ragdolls', 'particles', 'draws', 'active', 'casters', 'characters', 'sceneMeshes', 'enabledMeshes', 'skinnedActive', 'shadowList', 'avatars', 'culled', 'shadowless', 'texMB', 'charTexMB'];
+  const keys = ['smokeMeshes', 'smokePuffs', 'shardMeshes', 'shards', 'casingMeshes', 'casings', 'materials', 'lights', 'bits', 'vfx', 'effects', 'lasting', 'splats', 'debris', 'corpses', 'ragdolls', 'particles', 'draws', 'active', 'casters', 'characters', 'sceneMeshes', 'enabledMeshes', 'skinnedActive', 'shadowList', 'avatars', 'culled', 'shadowless', 'texMB', 'charTexMB'];
   const govern = ab
     ? Object.fromEntries(
         [0, 1].map((l) => {
@@ -287,7 +343,12 @@ async function run(browser, query, label) {
         }),
       )
     : null;
-  const out = { label, query, samples: samples.length, split, cpu, govern, mean: Object.fromEntries(keys.map((k) => [k, Math.round(mean(k) * 10) / 10])), last: samples[samples.length - 1] };
+  // The active meshes by root, averaged over the samples (the largest 16).
+  const roots = {};
+  for (const x of samples) for (const [k, v] of Object.entries(x.byRoot)) roots[k] = (roots[k] ?? 0) + v / samples.length;
+  const activeByRoot = Object.fromEntries(Object.entries(roots).sort((a, b) => b[1] - a[1]).slice(0, 16).map(([k, v]) => [k, Math.round(v * 10) / 10]));
+  const peak = Object.fromEntries(['smokeMeshes', 'smokePuffs', 'shardMeshes', 'shards', 'casingMeshes', 'casings', 'active', 'enabledMeshes'].map((k) => [k, Math.max(0, ...samples.map((x) => x[k]))]));
+  const out = { label, query, activeByRoot, peak, samples: samples.length, split, cpu, govern, mean: Object.fromEntries(keys.map((k) => [k, Math.round(mean(k) * 10) / 10])), last: samples[samples.length - 1] };
   if (SHOTS) {
     mkdirSync(SHOTS, { recursive: true });
     await shots(page, `${SHOTS}/${label}`);
@@ -344,6 +405,8 @@ for (let r = 0; r < RUNS; r++) {
     const s = res.split.sys;
     console.log(`${label} ${q || '(default)'}: frame ${res.split.frameMs.toFixed(1)} ms; js ${res.split.js.toFixed(1)} (p95 ${res.split.jsP95.toFixed(1)}), render ${res.split.render.toFixed(1)}, fx ${s.fx.toFixed(2)} (p95 ${res.split.fxP95.toFixed(2)}), ragdoll ${s.ragdoll.toFixed(2)}, hud ${s.hud.toFixed(2)}, post ${s.post.toFixed(2)}; cull ${s.cull.toFixed(2)}, shadow ${s.shadow.toFixed(2)}, chars ${(s.avatars + s.anim + s.skin).toFixed(2)} (avatars ${s.avatars.toFixed(2)}, anim ${s.anim.toFixed(2)}, skin ${s.skin.toFixed(2)})`);
     if (res.govern) for (const [k, g] of Object.entries(res.govern)) console.log(`   ${k}: ${g.frames} frames; js ${g.js.toFixed(1)}, render ${g.render.toFixed(1)}; ${Object.entries(g.sys).map(([n, v]) => `${n} ${v.toFixed(2)}`).join(', ')}; animated/frame ${g.animatedPerFrame.toFixed(1)}, splats/s ${g.splatsPerS.toFixed(2)}, casters ${g.casters.toFixed(1)}, chars in view ${g.characters.toFixed(1)}, vfx ${g.vfx.toFixed(1)}, bits ${g.bits.toFixed(1)}, draws ${g.draws.toFixed(0)}`);
+    console.log(`   cull (mesh evaluation) ${s.cull.toFixed(2)} ms; peak ${JSON.stringify(res.peak)}`);
+    console.log(`   active by root: ${JSON.stringify(res.activeByRoot)}`);
     console.log(`   ${Object.entries(res.mean).map(([k, v]) => `${k} ${v}`).join(', ')}; char sizes ${JSON.stringify(res.last.charSizes)}; sharp ${JSON.stringify(res.last.sharp)}`);
   }
 }

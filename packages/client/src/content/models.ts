@@ -24,6 +24,7 @@ import { GLB, versioned } from '../assetUrl.ts';
 import { applyPropSurfaces } from './propSurfaces.ts';
 import { lodWithHysteresis, propLodEdges } from '../game/propLod.ts';
 import { perfOn } from '../game/perfSwitches.ts';
+import { parkSource } from './parked.ts';
 import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
 
 /**
@@ -60,7 +61,11 @@ export class ModelLibrary {
   constructor(private readonly scene: Scene) {}
 
   /** `path` is relative to public/models, or to public itself for placeable props, kit props, creatures and the city kit ("props/…", "kit/…", "creatures/…", "city/…"). */
-  load(path: string, soon = false): Promise<AssetContainer> {
+  /**
+   * `soon`: the match's own guns, before the other guns and vehicles (rank 0, with the map's pieces); `'spawn'`: a
+   * structure in view of a spawn, ahead of everything but the characters (rank -1: game/spawnView.ts).
+   */
+  load(path: string, soon: boolean | 'spawn' = false): Promise<AssetContainer> {
     let p = this.containers.get(path);
     if (!p && path.startsWith('procedural/')) {
       p = Promise.resolve(proceduralModel(this.scene, path));
@@ -77,7 +82,7 @@ export class ModelLibrary {
       // (it has had its turn; queued again, it waited behind every character still loading).
       let tries = 0;
       const stats = this.loadStats;
-      p = retrying(() => (tries++ ? (stats.retried++, start()) : this.order ? this.order.other(start, own || soon ? 0 : 1) : start()), () => !this.scene.isDisposed).then(async (c) => {
+      p = retrying(() => (tries++ ? (stats.retried++, start()) : this.order ? this.order.other(start, soon === 'spawn' ? -1 : own || soon ? 0 : 1) : start()), () => !this.scene.isDisposed).then(async (c) => {
         if (tries > 1) stats.recovered.push(path);
         // The scene went while the file loaded: free it now (sceneGone.ts) and make nothing more in that scene.
         if (this.scene.isDisposed) return freeIfSceneGone(this.scene)(c);
@@ -230,9 +235,10 @@ export class ModelLibrary {
     mesh.sideOrientation = sources[0]!.sideOrientation;
     mesh.hasVertexAlpha = sources.some((m) => m.hasVertexAlpha);
     mesh.isPickable = false;
-    // Parked out of sight: only its instances draw.
+    // Parked out of sight: only its instances draw (and out of the match's mesh walk: content/parked.ts).
     mesh.position.y = -10000;
     mesh.freezeWorldMatrix();
+    parkSource(mesh);
     return mesh;
   }
 
@@ -301,9 +307,10 @@ export class ModelLibrary {
         mesh.sideOrientation = group[0]!.sideOrientation;
         mesh.hasVertexAlpha = group.some((m) => m.hasVertexAlpha);
         mesh.isPickable = false;
-        // Parked out of sight: only its instances draw.
+        // Parked out of sight: only its instances draw (and out of the match's mesh walk: content/parked.ts).
         mesh.position.y = -10000;
         mesh.freezeWorldMatrix();
+        parkSource(mesh);
         out.push(mesh);
       }
     }
@@ -331,6 +338,9 @@ export class ModelLibrary {
         if (l.billboard) lod.billboardMode = Mesh.BILLBOARDMODE_Y;
         lod.isPickable = false;
         lod.position.y = -10000;
+        // (A turning picture card's matrix is worked out each frame it is drawn: not frozen.)
+        if (!l.billboard) lod.freezeWorldMatrix();
+        parkSource(lod);
         lod.metadata = { lodAuthored: l.distance };
         out[0]!.addLODLevel(edges[i]!, lod);
       }
@@ -366,6 +376,8 @@ export class ModelLibrary {
       lod.sideOrientation = src.sideOrientation;
       lod.isPickable = false;
       lod.position.y = -10000;
+      lod.freezeWorldMatrix();
+      parkSource(lod);
       src.addLODLevel(l.distance, lod);
     }
   }
