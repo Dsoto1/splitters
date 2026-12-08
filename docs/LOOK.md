@@ -563,6 +563,10 @@ colour, not only glow with bloom.
   lamp out on a phone. No container (a map without lamps, phones on Low, Room lights off): no light; the pieces still
   glow. (Maps with glowing pieces but no lamps, Grid Rings and Void Yard, have no container and so no glow light yet:
   docs/perf/2026-12-06-glow-lights.md.)
+- **Maps with no lamps** (fix batch 2026-12-08): only a lamp used to make the map's container, so Grid Rings, Void
+  Yard and Sky Islands' lava pool (glowing pieces, no lamps) lit nothing. A map with glowing pieces now makes it too,
+  sized as a lamp's would be (its lamps plus the fire's room; `ScenarioVisuals.lightContainerForGlow`); not in the editor,
+  and not on a phone on Low, where a map's lamps are dropped.
 - **Steady.** A lamp holds its level frame after frame: no flicker, no pulse. When the nearest pieces change, a lamp
   that loses its piece eases out where it is (0.4 s) and only a dark lamp takes a new piece, easing in (0.6 s), so no
   light slides across a room. Reduce flashing: the same, eased a little slower still (0.6 s out, 0.9 s in). It is not a

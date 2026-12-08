@@ -1145,6 +1145,8 @@ export class GameView {
       if (pieces.length) pieces = glowPieces(doc.entities, (l) => LIQUID_LOOKS[l as keyof typeof LIQUID_LOOKS], underCover(doc, boxes), moving);
       this.glowLights.setPieces(pieces);
       this.glowLights.setNight(1);
+      // A map with glowing pieces and no lamps gets the lamps' container too, or its glow lights nothing.
+      if (pieces.length) this.scenario.lightContainerForGlow();
     }
     // The cycle's parts, kept whether or not it runs: the host can turn a cycle on or change it for the next match on
     // this same map (changeDayCycle), with no new build.
