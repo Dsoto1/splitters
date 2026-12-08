@@ -89,6 +89,7 @@ Everything else keeps its place below these.
 - `wip/mapmaker-2b · 6b5d32583 · 47931989561` (MapMaker 2b Adapting, map format v65; attempt 2: attempt 1 red only on perf (mapmaker) Save with 10 copies 735 ms, the listed flake)
 - `wip/perf-battles` · ec26ac5d5 · 47922013105 (attempt 2: e2e 14/16's runner was shut down; big battles step 1, the frame governor; docs/perf/2026-12-07-big-battles.md)
 - `wip/perf-battles-2` · 422b32b27 · 47967588159 (big battles step 2, splats find what they land on faster; contains `wip/perf-battles`, so it lands after it or takes it along; origin/main cf1b33d6 merged; the red train run 47959034546 (editoradapt "Dig basement is off once it has one") was the flow reading the inspector before MapMaker's next frame redrew it: it now waits for the redrawn button; docs/perf/2026-12-07-big-battles.md "Step 2")
+- `wip/perf-battles-3` · bb2585e2a · 47972885221 (big battles step 3, net in and the match's start: a material's dirty mark walks only its own meshes, a message's visuals run on the frame's time; contains `wip/perf-battles-2`, so it lands after it or takes it along; docs/perf/2026-12-07-big-battles.md "Step 3"; its first run fffaa48e was red only on perf (mapmaker) "Save with 10 copies" 754 ms of 742 on a 1.24x runner, the listed flake: locally 470 ms without the walk patch, 479 with it)
 
 
 (Landed today and earlier: see "Done (last week)".)
