@@ -811,7 +811,7 @@ export class GameView {
     trackAnimatedTargets(this.scene);
     // The meshes switched on, once a frame, for Babylon's two walks over every mesh (meshSelection.ts).
     if (perfOn('meshsel')) {
-      selectLiveCandidates(this.scene);
+      selectLiveCandidates(this.scene, perfOn('parkedsel'));
       // The level's and the props' materials frozen once settled (they never change in a match).
       freezeStaticMaterials(this.scene, (m) => {
         if (!m.isWorldMatrixFrozen || m.skeleton) return false;

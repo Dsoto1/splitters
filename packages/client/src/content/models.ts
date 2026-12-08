@@ -24,6 +24,7 @@ import { GLB, versioned } from '../assetUrl.ts';
 import { applyPropSurfaces } from './propSurfaces.ts';
 import { lodWithHysteresis, propLodEdges } from '../game/propLod.ts';
 import { perfOn } from '../game/perfSwitches.ts';
+import { parkSource } from './parked.ts';
 import { PBRMaterial } from '@babylonjs/core/Materials/PBR/pbrMaterial';
 
 /**
@@ -234,9 +235,10 @@ export class ModelLibrary {
     mesh.sideOrientation = sources[0]!.sideOrientation;
     mesh.hasVertexAlpha = sources.some((m) => m.hasVertexAlpha);
     mesh.isPickable = false;
-    // Parked out of sight: only its instances draw.
+    // Parked out of sight: only its instances draw (and out of the match's mesh walk: content/parked.ts).
     mesh.position.y = -10000;
     mesh.freezeWorldMatrix();
+    parkSource(mesh);
     return mesh;
   }
 
@@ -305,9 +307,10 @@ export class ModelLibrary {
         mesh.sideOrientation = group[0]!.sideOrientation;
         mesh.hasVertexAlpha = group.some((m) => m.hasVertexAlpha);
         mesh.isPickable = false;
-        // Parked out of sight: only its instances draw.
+        // Parked out of sight: only its instances draw (and out of the match's mesh walk: content/parked.ts).
         mesh.position.y = -10000;
         mesh.freezeWorldMatrix();
+        parkSource(mesh);
         out.push(mesh);
       }
     }
@@ -335,6 +338,9 @@ export class ModelLibrary {
         if (l.billboard) lod.billboardMode = Mesh.BILLBOARDMODE_Y;
         lod.isPickable = false;
         lod.position.y = -10000;
+        // (A turning picture card's matrix is worked out each frame it is drawn: not frozen.)
+        if (!l.billboard) lod.freezeWorldMatrix();
+        parkSource(lod);
         lod.metadata = { lodAuthored: l.distance };
         out[0]!.addLODLevel(edges[i]!, lod);
       }
@@ -370,6 +376,8 @@ export class ModelLibrary {
       lod.sideOrientation = src.sideOrientation;
       lod.isPickable = false;
       lod.position.y = -10000;
+      lod.freezeWorldMatrix();
+      parkSource(lod);
       src.addLODLevel(l.distance, lod);
     }
   }
