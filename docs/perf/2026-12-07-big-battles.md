@@ -321,8 +321,8 @@ handler makes 0.4 MB/s.
 
 No look changes: nothing here decides what is drawn, only how the same numbers are made; Reduce flashing is not touched.
 
-**After.** Allocation by function, before → after (St. Jasper's 2 runs each at 480 x 270, 1 at 128 x 72; Small 3 and 3
-at 128 x 72, 1 and 1 at 480 x 270; two fights, so the counts differ by run):
+**After.** Allocation by function, before → after (St. Jasper's 2 runs each at 480 x 270, 1 each at 128 x 72; Small 3 and 4
+at 128 x 72, 1 and 1 at 480 x 270; every run its own fight, so the counts differ by run):
 
 | | St. Jasper's before | after | Small before | after |
 |---|---|---|---|---|
@@ -331,7 +331,7 @@ at 128 x 72, 1 and 1 at 480 x 270; two fights, so the counts differ by run):
 | Bodies' bounds (MB/s of play) | 3.4-7.7 | **1.4-4.5** (what is left: each part's first skinning, the glTF loader's bounds on a body file's first load, Babylon's min and max) | 2.9-4.5 | 2.4-3.7 |
 | Debris removal's collider walk (MB/s) | 0.4-1.9 | **0** | 0.2 | **0** |
 | All the page's script (MB/s) | 23-29 | **19-24** | 46-54 | **35-42** |
-SPLATROW
+| Splats' triangle gathering, per splat (Small, 1 and 2 runs of the last build, 101-109 splats in 30 s) | | | 195 KB | **117-164 KB** (what is left: the kept triangles themselves) |
 
 What it means on a player's machine: the per-frame part grows with the frame rate. At the owner's 26 fps, a St.
 Jasper's fight with 13 effects alive made about 0.8-1.7 MB of effects garbage a frame before, 20-45 MB a second (each
