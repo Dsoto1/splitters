@@ -173,7 +173,7 @@ import { PropFlames } from './propFlames.ts';
 import { isRoundProp, propHoleTargets, strikeProp, type PropHoleTarget } from './propHoles.ts';
 import { landed, type OwnRound } from './ownRounds.ts';
 import type { HoleRef } from './impactVisuals.ts';
-import { ACCENT_RANGE, arcFx, explosionFor, farFxSize, gameplayFx, impactStyle, lastingFx, lastingKeys, mappedEffects, mappedPacks, meleeImpact, surfaceMap, surfaceOfFace, weaponImpact, type FxRef, type Surface, type SurfaceMap } from './fxMap.ts';
+import { ACCENT_RANGE, arcFx, explosionFor, farFxSize, gameplayFx, impactStyle, lastingFx, lastingKeys, mappedEffects, mappedPacks, meleeImpact, splashFor, surfaceMap, surfaceOfFace, weaponImpact, type FxRef, type Surface, type SurfaceMap } from './fxMap.ts';
 import { buildPathMeshes, mergePathMeshes } from '../pathMeshes.ts';
 
 /** Seconds a physics debris chunk lies around before shrinking away. */
@@ -246,6 +246,14 @@ import { keepSplatsOff } from './splatPlace.ts';
 
 // A match draws the shield raised and a blade's guard beside a shield in third person (kept out of the menu's load).
 useShieldArm3p(SHIELD_ARM_3P);
+
+/** A small splash's least size (View.splash), and its brightness at most with Reduce flashing on. */
+const SPLASH_MIN_SCALE = 0.22;
+/** Small splashes, shared projectile looks (`?perfoff=streamfx`: every splash a blast, a mesh and material each, as before). */
+const STREAM_FX = perfOn('streamfx');
+const SPLASH_CALM_GAIN = 0.5;
+/** A round's move since its last sample (View.updateProjectiles), reused. */
+const MOVED = new Vector3();
 
 /** Light fixtures that are indoors whatever is over them (the day cycle's outdoor lamps are the others, in the open). */
 const INDOOR_FIXTURES: ReadonlySet<string> = new Set(['ceiling', 'chandelier', 'candle']);
@@ -4862,23 +4870,24 @@ export class GameView {
         this.projectiles.set(id, p);
       }
       // Its heading from where the host had it (a stream piece is drawn off that path for its first moments).
-      const prev = p.at.clone();
+      // (How far it moved since the last sample, in one vector reused for every round: no garbage per round a frame.)
+      const moved = MOVED.set(pos[0] - p.at.x, pos[1] - p.at.y, pos[2] - p.at.z);
       p.at.set(pos[0], pos[1], pos[2]);
       p.node.position.copyFrom(p.at);
       const look = PROJECTILE_VISUALS[p.look];
       // A flare burns in flight and where it sticks (Flame FX, map.lasting `fire.flare`).
       if (look === 'flare') this.lasting.want(`proj:${id}`, 'fire.flare', { x: pos[0], y: pos[1], z: pos[2] });
       else if (look === 'flareShot') this.flareShotFx(id, p, pos, now);
-      if (look && ARSENAL_LOOKS.has(look)) animateArsenalProjectile(p.node, look, now, p.node.position.subtract(prev), p.born);
+      if (look && ARSENAL_LOOKS.has(look)) animateArsenalProjectile(p.node, look, now, moved, p.born);
       // Grenades tumble while they fly and lie still where they stop.
       else if (look === 'frag' || look === 'vortexNade' || look === 'smoke') {
-        if (p.node.position.subtract(prev).lengthSquared() > 1e-6) p.node.rotation.x += 0.3;
+        if (moved.lengthSquared() > 1e-6) p.node.rotation.x += 0.3;
       }
       else if (look === 'rocket' || look === 'grenade') {
         // Point the rocket, and the launcher's 40 mm round, along its flight.
         // (Hidden until it has a heading: its first sample has none.)
         const md = (p.node.metadata ??= {}) as { aimed?: boolean };
-        if (pointAlong(p.node, p.node.position.subtract(prev))) {
+        if (pointAlong(p.node, moved)) {
           md.aimed = true;
           p.node.setEnabled(true);
         } else if (!md.aimed) p.node.setEnabled(false);
@@ -4918,6 +4927,22 @@ export class GameView {
     }
   }
 
+  /**
+   * A projectile's material, one per name for the scene (`emissive`: a glow of that strength, else a plain solid). A
+   * fresh one for every round (each rocket three, each plasma bolt one: 8 a second from one plasma rifle) was never
+   * freed with the round and piled up (materials 1,622 to 2,357 over a few seconds of the owner's recording of
+   * 2026-12-08), and each one made marks every mesh in the scene for a check as it was set up.
+   * `?perfoff=streamfx`: a fresh one each time, as before.
+   */
+  private projMat(name: string, hex: string, emissive?: number): StandardMaterial {
+    if (!STREAM_FX) return emissive === undefined ? solid(this.scene, name, hex) : glow(this.scene, name, hex, emissive);
+    let m = this.projMats.get(name);
+    if (!m) this.projMats.set(name, (m = emissive === undefined ? solid(this.scene, name, hex) : glow(this.scene, name, hex, emissive)));
+    return m;
+  }
+
+  private readonly projMats = new Map<string, StandardMaterial>();
+
   private createProjectile(id: number, look: (typeof PROJECTILE_VISUALS)[number]): TransformNode {
     if (look === 'spear') return this.spearProjectile(id);
     if (look === 'slime') return this.slimeProjectile(id);
@@ -4936,16 +4961,16 @@ export class GameView {
     } else if (look === 'rocket') {
       const body = CreateCylinder(`rocket_${id}`, { diameter: 0.14, height: 0.6, tessellation: 10 }, this.scene);
       body.rotation.x = Math.PI / 2;
-      body.material = solid(this.scene, 'rocketMat', '#6e7a5c');
+      body.material = this.projMat('rocketMat', '#6e7a5c');
       body.parent = node;
       const tip = CreateSphere(`rocketTip_${id}`, { diameter: 0.15, segments: 6 }, this.scene);
       tip.position.z = 0.3;
-      tip.material = solid(this.scene, 'rocketTipMat', '#c8342a');
+      tip.material = this.projMat('rocketTipMat', '#c8342a');
       tip.parent = node;
       const flame = CreateSphere(`rocketFlame_${id}`, { diameter: 0.28, segments: 6 }, this.scene);
       flame.position.z = -0.38;
       flame.scaling.z = 2;
-      flame.material = glow(this.scene, 'rocketFlameMat', '#ffb347', 1);
+      flame.material = this.projMat('rocketFlameMat', '#ffb347', 1);
       flame.parent = node;
       // The owner's PG-7V round (0.7 m, centred, its nose along +z) replaces the coded body once it loads; the flame
       // moves back behind its fins.
@@ -4958,7 +4983,7 @@ export class GameView {
       }, () => undefined);
     } else if (look === 'mine') {
       const disc = CreateCylinder(`mine_${id}`, { diameter: 0.34, height: 0.09, tessellation: 16 }, this.scene);
-      disc.material = solid(this.scene, 'mineMat', '#3c4038');
+      disc.material = this.projMat('mineMat', '#3c4038');
       disc.parent = node;
       // The anti-tank mine model (Guns & Explosives pack, CC0) replaces the plain disc once it loads.
       void this.models.instantiate('guns/at_mine.glb', `mineModel_${id}`).then((model) => {
@@ -4968,21 +4993,21 @@ export class GameView {
       }, () => undefined);
       const light = CreateSphere(`mine_${id}_light`, { diameter: 0.07, segments: 6 }, this.scene);
       light.position.y = 0.1;
-      light.material = glow(this.scene, 'mineLightMat', '#ff3b3b', 1);
+      light.material = this.projMat('mineLightMat', '#ff3b3b', 1);
       light.parent = node;
       light.setEnabled(false);
     } else if (look === 'frost') {
       // The Freeze Ray's freeze blast: a slow pale ball of cold with a faint shell round it (no glow to speak of: calm).
       const ball = CreateSphere(`frost_${id}`, { diameter: 0.34, segments: 8 }, this.scene);
-      ball.material = solid(this.scene, 'frostCoreMat', '#e6f8ff');
+      ball.material = this.projMat('frostCoreMat', '#e6f8ff');
       ball.parent = node;
       const shell = CreateSphere(`frost_${id}_shell`, { diameter: 0.56, segments: 8 }, this.scene);
-      shell.material = glow(this.scene, 'frostShellMat', '#9fe8ff', 0.35);
+      shell.material = this.projMat('frostShellMat', '#9fe8ff', 0.35);
       shell.parent = node;
     } else {
       // Plasma bolt or charged orb: a glowing ball.
       const ball = CreateSphere(`${look}_${id}`, { diameter: look === 'orb' ? 0.55 : 0.2, segments: 8 }, this.scene);
-      ball.material = glow(this.scene, `${look}Mat`, look === 'orb' ? '#9b7dff' : '#7dffb0', 1);
+      ball.material = this.projMat(`${look}Mat`, look === 'orb' ? '#9b7dff' : '#7dffb0', 1);
       ball.parent = node;
     }
     for (const m of node.getChildMeshes()) m.isPickable = false;
@@ -5130,7 +5155,7 @@ export class GameView {
     // Reduce flashing: dimmed and drawn smaller near the camera, and brought up over a few frames instead of popping in white.
     const calm = reduceFlashing() ? { gain: this.blastStrength(at, radius), fadeIn: BLAST_FADE_IN } : {};
     const scale = Math.max(minScale, radius * fx.scale) * this.blastSize(at, radius);
-    const played = this.vfx.play(fx.pack, fx.effect, new Vector3(at.x, y, at.z), { scale, ...calm });
+    const played = this.vfx.play(fx.pack, fx.effect, new Vector3(at.x, y, at.z), { scale, ...(fx.tint ? { tint: fx.tint } : {}), ...calm });
     // From inside its smoke the view hazes over a little (updateSmokeFog: a dark grey, eased in and out).
     if (played) this.blastHaze.push({ x: at.x, y: y + scale * 0.6, z: at.z, radius: scale * BLAST_HAZE.reach, born: performance.now() });
     return played;
@@ -5181,6 +5206,22 @@ export class GameView {
         ball.visibility = shown(f);
       },
     });
+  }
+
+  /**
+   * A small splash (fxMap.ts smallSplash: a flamethrower's flame, a goo blob, an acid bubble's pop, a plasma bolt's):
+   * its own small impact (content/vfx.json map.splashes), a minor effect, at most `minScale`. No blast: no fireball, no
+   * blast marks or light, nothing thrown, no haze, and past the effects' cap nothing (the round's own look and the
+   * zone or status it leaves carry it). Reduce flashing: dimmed and faded in (the session also lets one through a
+   * second per shooter).
+   */
+  splash(at: Vec3, radius: number, weapon: string | undefined): void {
+    // (Oil near a flame catches where the flame reached it.)
+    this.zoneVisuals.hint(at);
+    const fx = splashFor(weapon, radius, (id) => CORE_WEAPONS[id]);
+    const calm = reduceFlashing() ? { gain: Math.min(SPLASH_CALM_GAIN, this.blastStrength(at, radius)), fadeIn: BLAST_FADE_IN } : {};
+    const scale = Math.max(SPLASH_MIN_SCALE, radius * fx.scale) * this.blastSize(at, radius);
+    this.vfx.play(fx.pack, fx.effect, new Vector3(at.x, at.y, at.z), { scale, minor: true, ...(fx.tint ? { tint: fx.tint } : {}), ...calm });
   }
 
   /** The plain fireball every fallback blast copies (out of the scene's drawing itself), made on first use. */
