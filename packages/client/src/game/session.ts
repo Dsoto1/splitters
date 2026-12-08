@@ -223,6 +223,7 @@ import { LocalTransport } from './localTransport.ts';
 import { BotDebugView, botDebugWanted } from './botDebugView.ts';
 import { SYS, netProbe, perfProbe } from './perfProbe.ts';
 import { perfOn } from './perfSwitches.ts';
+import { SPAWN_GATE_CAP_MS, SpawnGate, spawnGateLine, teamSpawns } from './spawnView.ts';
 import { PerfOverlay, loadPerfOverlay, savePerfOverlay } from './perfOverlay.ts';
 import { loadHitboxOverlay } from './hitboxPrefs.ts';
 import { PerfRecorder, captureTrace, downloadJson, fileStamp, type RecorderContext } from './perfRecorder.ts';
@@ -2870,6 +2871,8 @@ export class GameSession {
         // The match's own guns (what everyone starts with, the set's, the pickups') go with the map's props, ahead of
         // the rest (buildMap warms every gun in the game after them): a bot whose gun was still waiting stood unarmed.
         this.view.loadOrder.hold(MATCH_CHARACTERS_FIRST_MS);
+        // The structures in view of a spawn before the guns (spawnView.ts).
+        this.view.askSpawnStructures(loaded.map);
         {
           const set = weaponSetInPlay(msg.rules, loaded.map);
           const ids = new Set([...(set ? setSpawnWeapons(set, msg.rules) : msg.rules.startingWeapons), ...(set ? (setWeaponsInPlay(set, msg.rules) ?? []) : [])]);
@@ -2979,7 +2982,7 @@ export class GameSession {
         // Hosting since before the match had loaded (Host this map, a handoff, a map change): list it now that it can be.
         if (this.peerHost) this.updateListing();
         this.updateOnline();
-        (window as unknown as { __cs: unknown }).__cs = { slot: this.slot, hud: this.hud, renderer: this.opts.rendererKind, local: this.local, view: this.view, input: this.input, wheel: this.wheel, orderWheel: this.orderWheel, squad: () => ({ led: this.squadLed, order: this.squadOrder, hud: this.squadHud.current }), mode: this.modeHud, transport: this.opts.transport, ownRounds: this.ownRounds, eventFx: this.eventFx, mounts: this.mounts, forts: this.forts, phase: () => this.phase, rideView: () => this.rideView, host: () => this.hostState, rules: () => this.rules, roulette: () => this.rouletteHud?.debug(), awards: () => this.awardsHud?.debug(), vote: () => this.voteHud?.debug() ?? null, showAwards: (aw: MatchAward[]) => this.awardsHud?.show(aw), heavyOverlay: () => this.hud.heavyOverlay(), lowHealth: () => ({ level: this.lowHealth.level, edge: this.hud.lowHealthOverlay().opacity, hold: this.holdUse ? { kind: this.holdUse.kind, done: this.holdUse.done, total: this.holdUse.total } : null }), rouletteGlow: () => this.rouletteHud?.glowOverlay() ?? null, rouletteHold: (on: boolean) => void (this.rouletteHud && (this.rouletteHud.hold = on)), jackpotGlow: () => this.testJackpot(), timeLeft: () => this.timeLeft, drawn: () => this.drawnPos, map: loaded.map.metadata.id, spec: () => this.specState(), spectate: (on: boolean) => this.setSpectating(on), thirdPerson: () => this.thirdPerson, tpAim: () => this.tpAim, viewTick: () => this.interp.renderTick(), lifeKills: this.lifeKills, damageNumbers: this.damageNumbers, spray: this.spray, career: () => this.careerTally, scope: () => ({ scoped: this.scopedNow, zoom: this.zoomLevel, fov: this.fov, breath: { ...this.breath }, eyeBox: { ...this.eyeBox }, glints: this.view.glints.shown }), roster: () => this.lastRoster, opticPick: () => this.drawOpticPick(), attachPick: () => this.drawAttachmentPicks(), captions: () => this.captions.debug(), captionsHud: this.captions, chatBox: this.chatBox, mutes: this.mutes, chatHeard: () => this.chatHeard, scores: () => this.scores, sfx: this.sfx, pings: () => this.pings, interiors: () => ({ inside: this.listenerRoom.inside, level: this.listenerRoom.level, size: this.listenerRoom.size, beds: this.ambience?.ids ?? [], outdoor: this.ambience?.outdoorGain ?? 0, indoor: this.ambience?.indoorGain ?? 0, indoorPlaying: !!this.ambience?.indoorPlaying }), roomEar: (at: Vec3 | null) => void (this.roomEar = at) };
+        (window as unknown as { __cs: unknown }).__cs = { slot: this.slot, hud: this.hud, renderer: this.opts.rendererKind, local: this.local, view: this.view, input: this.input, wheel: this.wheel, orderWheel: this.orderWheel, squad: () => ({ led: this.squadLed, order: this.squadOrder, hud: this.squadHud.current }), mode: this.modeHud, transport: this.opts.transport, ownRounds: this.ownRounds, eventFx: this.eventFx, mounts: this.mounts, forts: this.forts, phase: () => this.phase, serverStats: () => this.serverStats, rideView: () => this.rideView, host: () => this.hostState, rules: () => this.rules, roulette: () => this.rouletteHud?.debug(), awards: () => this.awardsHud?.debug(), vote: () => this.voteHud?.debug() ?? null, showAwards: (aw: MatchAward[]) => this.awardsHud?.show(aw), heavyOverlay: () => this.hud.heavyOverlay(), lowHealth: () => ({ level: this.lowHealth.level, edge: this.hud.lowHealthOverlay().opacity, hold: this.holdUse ? { kind: this.holdUse.kind, done: this.holdUse.done, total: this.holdUse.total } : null }), rouletteGlow: () => this.rouletteHud?.glowOverlay() ?? null, rouletteHold: (on: boolean) => void (this.rouletteHud && (this.rouletteHud.hold = on)), jackpotGlow: () => this.testJackpot(), timeLeft: () => this.timeLeft, drawn: () => this.drawnPos, map: loaded.map.metadata.id, spec: () => this.specState(), spectate: (on: boolean) => this.setSpectating(on), thirdPerson: () => this.thirdPerson, tpAim: () => this.tpAim, viewTick: () => this.interp.renderTick(), lifeKills: this.lifeKills, damageNumbers: this.damageNumbers, spray: this.spray, career: () => this.careerTally, scope: () => ({ scoped: this.scopedNow, zoom: this.zoomLevel, fov: this.fov, breath: { ...this.breath }, eyeBox: { ...this.eyeBox }, glints: this.view.glints.shown }), roster: () => this.lastRoster, opticPick: () => this.drawOpticPick(), attachPick: () => this.drawAttachmentPicks(), captions: () => this.captions.debug(), captionsHud: this.captions, chatBox: this.chatBox, mutes: this.mutes, chatHeard: () => this.chatHeard, scores: () => this.scores, sfx: this.sfx, pings: () => this.pings, interiors: () => ({ inside: this.listenerRoom.inside, level: this.listenerRoom.level, size: this.listenerRoom.size, beds: this.ambience?.ids ?? [], outdoor: this.ambience?.outdoorGain ?? 0, indoor: this.ambience?.indoorGain ?? 0, indoorPlaying: !!this.ambience?.indoorPlaying }), roomEar: (at: Vec3 | null) => void (this.roomEar = at) };
         this.opts.onReady?.();
         if (this.opts.greeting) this.hud.showMessage(this.opts.greeting, 6);
         void this.prepareMatch();
@@ -3677,9 +3680,16 @@ export class GameSession {
     const map = this.map;
     const rules = this.rules;
     if (!map || !rules) return;
+    const t0 = performance.now();
     // The roster comes straight after the welcome.
     for (let i = 0; i < 40 && this.looks.size === 0; i++) await new Promise((r) => setTimeout(r, 50));
     const jobs: Promise<unknown>[] = [];
+    // The structures round your team's spawns (spawnView.ts): the start waits for them too, with a line under the bar.
+    // (Your team comes with the roster, a moment after the looks.)
+    for (let i = 0; i < 40 && this.teamIds && !this.hud.team(this.slot); i++) await new Promise((r) => setTimeout(r, 50));
+    const gate = (this.view.spawnGate = SpawnGate.of(this.view.structures, teamSpawns(map.entities, this.hud.team(this.slot)?.id ?? null), (done, total) => started || this.hud.setLoadingDetail(spawnGateLine(done, total))));
+    this.hud.setLoadingDetail(spawnGateLine(0, gate.total));
+    jobs.push(gate.all);
     // What you'll see first downloads first: your own body, then everyone's in the match (the roster's looks, and
     // the bots' as they join), and only then the map's props, the guns and the other models, a couple at a time
     // beside them (content/loadOrder.ts). On a first visit they all shared the line at once, and the bots stayed
@@ -3812,7 +3822,11 @@ export class GameSession {
     const all = Promise.all([...jobs.map((j) => j.then(tick, tick)), this.view.scene.whenReadyAsync().then(tick, tick), this.view.city.ready.then(tick, tick)]);
     // Never stall the start on one slow file.
     await Promise.race([all, new Promise((r) => setTimeout(r, 25000))]);
+    // The structures in view of your spawn have a longer cap of their own (SPAWN_GATE_CAP_MS from the welcome, inside
+    // the server's START_WAIT_SECONDS): a first visit's slow line draws the spawn whole, a failed file never holds it.
+    if (!this.closed) await gate.wait(SPAWN_GATE_CAP_MS, t0);
     started = true;
+    this.hud.setLoadingDetail('');
     // Character files still on their way keep the other models behind them; new ones from here don't (loadOrder.ts).
     this.view.loadOrder.settle();
     if (this.closed) return;

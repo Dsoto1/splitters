@@ -89,6 +89,8 @@ Everything else keeps its place below these.
 - `wip/mapmaker-2b · 6b5d32583 · 47931989561` (MapMaker 2b Adapting, map format v65; attempt 2: attempt 1 red only on perf (mapmaker) Save with 10 copies 735 ms, the listed flake)
 - `wip/perf-battles-4b · cc5309e1c · 48076699960` (big battles step 4: less garbage in big fights; attempt 2: attempt 1 red only on physicsfx "the log is gone and its debris flies" (debris 0), the listed flake; `wip/perf-battles-4b`, not `wip/perf-battles-4`, whose history carries stray build output)
 - `wip/fixes-20261208 · 602fd70f8 · 48104658657` (fix batch 2026-12-08: splats off moving and carried things, glow container for maps with no lamps, lava orange on High; the Save gate change taken back out; green on attempt 1)
+- `wip/ipad-load-speed · c7e6ebd35 · 48085092903` (iPad first visit: the start waits for the structures round your spawn, with a count on the loading screen; parked instance sources out of the per-frame mesh walk; shared START_WAIT_SECONDS 45; pictures OK'd by the owner 2026-12-08)
+- `wip/perf-fewer-meshes · 9d85f47aa · 48103915547` (lane B: smoke clouds, glass shards, debris and spent cases as thin instances; attempt 2: attempt 1 red only on perf (mapmaker) Save with 10 copies 725 ms, the listed flake, and perf (budget) stopped by it; pictures OK'd by the owner 2026-12-08)
 
 
 (Landed today and earlier: see "Done (last week)".)
@@ -357,6 +359,7 @@ Everything else keeps its place below these.
 - L · ? · **Horde rework** (owner, 2026-11-30: "Horde ... is hardly built out at all, practically unplayable (npcs are dumb, not fun, use dummy skins, not properly set up for any map: they spawned outside the map, nobody could shoot them, they did nothing). Put that mode on backburner until we can actually flesh it out."): smart bots, real character skins, spawns set up inside each map, then bring it back (take it out of `HIDDEN_MODES` in shared sim/rules.ts; its sim, unit tests and the `horde` e2e's test-hook part stay).
 
 ## Done (last week)
+- **2026-12-08** train check/train-20261208-210911 (10755de2, run 48161998702), landed by CI (autoland) for splitters lead.
 - **2026-12-08** train check/train-20261208-170844 (093f9bb7, run 48114797476), landed by CI (autoland) for splitters lead.
 - **2026-12-08** train check/train-20261208-150932 (30bcf137, run 48090197434), landed by CI (autoland) for splitters lead.
 - **2026-12-08** train check/train-20261208-031435 (1f766730, run 47977281153), landed by CI (autoland) for splitters lead: `wip/perf-battles-3` (big battles step 3, net in and the match's start: a material's dirty mark walks only its own meshes, a message's visuals run on the frame's time; contains `wip/perf-battles-2`, so it lands after it or takes it along; docs/perf/2026-12-07-big-battles.md "Step 3"; its first run fffaa48e was red only on perf (mapmaker) "Save with 10 copies" 754 ms of 742 on a 1.24x runner, the listed flake: locally 470 ms without the walk patch, 479 with it).

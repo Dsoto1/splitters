@@ -1,5 +1,6 @@
 import type { Scene } from '@babylonjs/core/scene';
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
+import { isParked } from '../content/parked.ts';
 
 /**
  * Active-mesh candidates (docs/PERF_96.md, "Performance round 2"). Babylon walks every mesh in the scene twice a
@@ -8,7 +9,9 @@ import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
  * view or kept for reuse, and the shadow proxies only the shadow map draws. About half are switched off at any moment.
  * Each frame, once, the candidates are the meshes that are switched on (the same test Babylon makes first, read
  * straight off the node), less the frozen ones no camera draws (layer mask 0: the shadow proxies). Both walks then
- * skip the rest; what they do with each candidate is unchanged.
+ * skip the rest; what they do with each candidate is unchanged. With `skipParked` (`?perfoff=parkedsel` turns it off), the
+ * parked instance sources too (content/parked.ts): a static model's merged meshes and levels, only ever drawn through
+ * their instances, which activate them themselves.
  */
 
 /** Babylon 9 keeps a node's own and its parents' enabled state here (Node.isEnabled reads the same two). */
@@ -16,7 +19,7 @@ interface NodeFlags {
   _nodeDataStorage?: { _isEnabled: boolean; _isParentEnabled: boolean };
 }
 
-export function selectLiveCandidates(scene: Scene): () => void {
+export function selectLiveCandidates(scene: Scene, skipParked = false): () => void {
   const list: AbstractMesh[] = [];
   const view = { data: list, length: 0 };
   let frame = -1;
@@ -32,6 +35,8 @@ export function selectLiveCandidates(scene: Scene): () => void {
         const flags = (m as unknown as NodeFlags)._nodeDataStorage;
         if (flags ? !flags._isEnabled || !flags._isParentEnabled : !m.isEnabled()) continue;
         if (m.layerMask === 0 && m.isWorldMatrixFrozen) continue;
+        // Parked instance sources (content/parked.ts): their instances activate them; the walk only found them out of view.
+        if (skipParked && isParked(m)) continue;
         list[n++] = m;
       }
       list.length = n;
