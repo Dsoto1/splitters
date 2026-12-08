@@ -68,3 +68,13 @@ statusFx), and a few dimmed explosion materials of the real blasts. None of it i
   splat each (no 32-sided disc any more): with 64 goo-firing bots, 133-193 splats built in 30 s.
 - The sim still sends one `explode` event per splash (20 a second a flamethrower). Merging them in the sim would also
   save the wire and the bots' noise list; left for a later step (it changes what every client receives).
+
+## Checked
+
+- The flicker check's new `flamestream` and `goostream` moments (flow `flashing4`): with Reduce flashing on, 0
+  transitions a second for both (biggest quarter-screen change 0.000 and 0.012); off, reported only, 21 and 11 a second
+  (the stream's own puffs and blobs in a dark room as much as their hits).
+- Pictures (a flamethrower and a goo gun on a wall and on a player 3 m off, before with `?perfoff=streamfx` and after,
+  Reduce flashing on and off): the grenade's fireballs, smoke, debris and dust are gone; each hit is a small pop where it
+  lands. The tinted hit effects read mostly by their pale core: if the owner wants more orange or pink in them, it is
+  `map.splashes` data (another effect or a stronger tint), no code.
