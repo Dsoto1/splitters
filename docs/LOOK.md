@@ -505,6 +505,35 @@ reaches (sim/barrels.ts, `match.ignite`). Shared look data: content/vfx.json `ma
   check's `blast` and `barrels` moments record it.
 - **Cost:** docs/perf/2026-12-05-blast-pass.md.
 
+## Small splashes (streams and pops; game/fxMap.ts smallSplash, game/splashMerge.ts)
+
+Owner, 2026-12-08: "the goo gun (pink) and flamethrower ... impacts are explosions as if they are grenades or rockets
+... we need to improve these weapons to improve overall performance." A flamethrower lands a splash 20 times a second
+and a goo gun 5; each was drawn and heard as a grenade's blast (the default explosion, its blast marks above with 3
+burning patches for the flame, a light, camera shake, rumble, thrown bodies and the layered boom).
+
+- **Which.** A projectile's splash that throws no one in the match: shared impact.ts `blastKnockback` 0, under 35 splash
+  damage with no `knockback` of its own. Today the Flamethrower, Goo Gun, Acid Blaster, Singularity Cannon's orb
+  landing, the Plasma Rifle's bolt (not its charged orb), the speeder's guns, the Flare Gun and the Oil Slicker's
+  igniter. Engine-wide by the weapon's numbers, on every map; the `explode` event carries the weapon, and its radius
+  tells a weapon's two fires apart (`splashSpecOf`). A singularity's collapse, swarm rockets and everything that throws
+  stay blasts.
+- **How it looks.** Its own small impact, a minor effect (dropped first when many play): content/vfx.json `map.splashes`
+  by weapon, then projectile visual (flame: an orange-tinted flare burst; goo: a pink splat; bubble: a green pop;
+  vortex: a violet swirl), then that visual's explosion (the plasma bolt's and the flare's own), then `default`. Scale
+  per metre of radius, at least 0.22. No fireball, blast marks, light, haze, camera shake, rumble or thrown bodies.
+  Past the effects' cap nothing stands in (the round's own look, its zone and the status aura carry it).
+- **How it sounds.** Its weapon's `explosionSound` (goo, acid bubble, vortex), else an energy tick (plasma), else nothing
+  for fire (the flamethrower's own roar carries it). Never the explosion layers.
+- **Merged.** One look and one sound per shooter stands for the splashes of the same weapon within 120 ms and 1.2 m of
+  it: a stream held on a spot shows about 8 a second, a stream swept along a wall shows each new spot. Nothing in the
+  match changes: every splash still burns, slows, poisons and hurts, and zones and ignition are as before.
+- **The rounds.** Flame puffs, goo blobs and acid bubbles are GPU instances of one sphere per look (arsenalVisuals.ts
+  `sharedShape`); the rockets', mines', frost and plasma rounds share one material per look (view.ts `projMat`): a fresh
+  material per round was never freed and piled up.
+- **Reduce flashing.** Dimmed (at most half bright) and faded in, and at most one a second per shooter.
+- `?perfoff=streamfx` draws them as before. **Cost:** docs/perf/2026-12-08-stream-impacts.md.
+
 ## Light from shots and blasts (game/flashLights.ts, game/flashLightPlan.ts; Look pass 1)
 
 Look pass 1 item 4 (TECH_ROADMAP Lighting 3, FX 1): muzzle flashes and explosions light what's round them, warm, on
