@@ -1,0 +1,68 @@
+/* MapMaker's live minimap (UI spec Phase 3; minimapPanel.ts): in the expanded dock's Minimap tab and the compact card. */
+.ed-minimap { position: relative; width: 100%; height: 100%; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; background: #0a0f1c; }
+.ed-minimap canvas { display: block; width: 100%; height: 100%; cursor: crosshair; touch-action: none; }
+.ed-minimap-level { position: absolute; left: 5px; top: 4px; padding: 1px 6px; border-radius: 4px; background: rgba(8, 12, 22, 0.75); font: 600 10px var(--font-display); letter-spacing: 0.08em; text-transform: uppercase; color: var(--text); pointer-events: none; }
+.ed-minimap-tools { position: absolute; right: 4px; bottom: 4px; display: flex; gap: 2px; }
+.ed-minimap-tools button { width: 22px; height: 20px; padding: 0; display: grid; place-items: center; font: 700 13px/1 var(--font-display); color: var(--text); background: rgba(8, 12, 22, 0.8); border: 1px solid rgba(142, 162, 192, 0.35); border-radius: 4px; }
+.ed-minimap-tools button:hover { color: var(--cyan); border-color: rgba(0, 209, 255, 0.5); }
+@media (pointer: coarse) { .ed-minimap-tools button { width: 32px; height: 30px; } }
+.ed-minimap-slot[hidden] { display: none; }
+#ed-minimap-mini { height: 132px; }
+/* UI Phase 5: the minimap and Tile View's plan follow the window's height (a 720 px laptop keeps Properties in view; a tall screen gets a bigger map). */
+#ed-minimap-host { height: clamp(170px, 28vh, 340px); margin-top: 2px; }
+#ed-outliner[hidden] { display: none; }
+
+/* The expanded dock's Minimap | Outliner tabs: the fold first (as every panel's), then the tabs. */
+#ed-right .ed-nav-head > button.ed-nav-fold { flex: 0 0 auto; width: 14px; }
+.ed-nav-tabs { flex: 1; display: flex; gap: 2px; }
+.ed-nav-tabs [role='tab'] { flex: 0 0 auto; padding: 2px 8px; font: inherit; letter-spacing: inherit; text-transform: inherit; color: var(--muted); background: transparent; border: 1px solid transparent; border-radius: 5px 5px 0 0; cursor: pointer; }
+.ed-nav-tabs [role='tab']:hover { color: var(--text); }
+.ed-nav-tabs [role='tab'][aria-selected='true'] { color: var(--cyan); border-color: rgba(0, 209, 255, 0.4); border-bottom-color: transparent; background: rgba(0, 209, 255, 0.08); }
+.ed-nav-tabs [role='tab']:focus-visible { outline: 2px solid var(--cyan); outline-offset: 1px; }
+#ed-outliner-panel[data-tab='minimap'] #ed-ol-count { display: none; }
+/* UI Phase 5: the minimap takes the keyboard (planKeys.ts); its focus ring sits inside the card. */
+#ed-minimap-canvas:focus-visible { outline: 2px solid var(--cyan); outline-offset: -2px; }
+/* MapMaker's Tile View (UI spec Phase 4a; tileViewPanel.ts): in the expanded dock, in the Minimap's place. */
+.ed-tileview-slot[hidden] { display: none; }
+#ed-tileview-host { margin-top: 2px; }
+.ed-tileview { display: flex; flex-direction: column; gap: 4px; }
+.ed-tv-head { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.ed-tv-head button, .ed-tv-bar button, .ed-tv-bar select { font: 600 11px var(--font-display); color: var(--text); background: rgba(8, 12, 22, 0.8); border: 1px solid rgba(142, 162, 192, 0.35); border-radius: 4px; padding: 2px 7px; }
+.ed-tv-head button:hover, .ed-tv-bar button:hover { color: var(--cyan); border-color: rgba(0, 209, 255, 0.5); }
+.ed-tv-crumbs { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px; min-width: 0; font-size: 11px; color: var(--muted); }
+.ed-tv-crumbs i { font-style: normal; opacity: 0.6; }
+.ed-tv-crumbs span, .ed-tv-crumbs button { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 14em; }
+.ed-tv-crumbs [aria-current] { color: var(--cyan); font-weight: 600; }
+.ed-tv-head .ed-tv-crumb-link { cursor: pointer; text-decoration: underline dotted; font: inherit; color: inherit; text-transform: none; letter-spacing: inherit; background: none; border: 0; border-radius: 2px; padding: 0; }
+.ed-tv-head .ed-tv-crumb-link:hover { color: var(--text); }
+.ed-tv-bar { display: flex; align-items: center; gap: 6px; }
+.ed-tv-seg { display: inline-flex; }
+.ed-tv-seg button { border-radius: 0; }
+.ed-tv-seg button:first-child { border-radius: 4px 0 0 4px; }
+.ed-tv-seg button:last-child { border-radius: 0 4px 4px 0; border-left: none; }
+.ed-tv-seg button[aria-pressed='true'] { color: var(--cyan); background: rgba(0, 209, 255, 0.12); border-color: rgba(0, 209, 255, 0.5); }
+#ed-tv-fit { margin-left: auto; }
+.ed-tv-canvas { position: relative; height: clamp(180px, 34vh, 380px); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; background: #0a0f1c; }
+.ed-tv-canvas canvas { display: block; width: 100%; height: 100%; cursor: default; touch-action: none; }
+.ed-tv-canvas canvas:focus-visible { outline: 2px solid var(--cyan); outline-offset: -2px; }
+.ed-tv-readout { position: absolute; right: 5px; bottom: 4px; padding: 0 5px; border-radius: 4px; background: rgba(8, 12, 22, 0.7); font: 600 10px var(--font-display); color: var(--text); pointer-events: none; }
+.ed-tv-readout:empty { display: none; }
+.ed-tv-detail { font-size: 11px; }
+.ed-tv-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 8px; }
+.ed-tv-field[hidden] { display: none; }
+.ed-tv-field { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.ed-tv-field > span { flex: 0 0 auto; color: var(--muted); }
+.ed-tv-field input, .ed-tv-field select { flex: 1; min-width: 0; width: 100%; }
+.ed-tv-field small { color: var(--muted); }
+.ed-tv-note { margin: 4px 0 0; color: var(--muted); line-height: 1.35; }
+.ed-tv-readonly { color: #ffd666; }
+@media (pointer: coarse) { .ed-tv-head button, .ed-tv-bar button, .ed-tv-bar select { min-height: 30px; } }
+
+/* The bay inspector (a building's Tile View, MapMaker phase 1 step 3): storeys as tabs, bays as a plan, north up. */
+.ed-bays .buttons button.on { outline: 2px solid var(--cyan, #00d1ff); }
+.ed-bays-plan { display: grid; gap: 3px; margin: 6px 0 8px; --bay: 26px; }
+.ed-bays-plan .ed-bay { width: var(--bay); height: var(--bay); padding: 0; border-radius: 3px; }
+.ed-bays-plan button.ed-bay { border: 1px solid var(--cyan, #00d1ff); background: transparent; cursor: pointer; }
+.ed-bays-plan button.ed-bay.stair { background: repeating-linear-gradient(0deg, transparent 0 4px, rgba(0, 209, 255, 0.35) 4px 6px); }
+.ed-bays-plan button.ed-bay.on { background: var(--cyan, #00d1ff); }
+.ed-bays-plan button.ed-bay:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
