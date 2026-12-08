@@ -111,6 +111,36 @@ function shapeBottom(sh: EnvWorldShape): number {
   return y;
 }
 
+/** Removals that went through removeBodyQuick (tests read it). */
+export const quickRemovals = { count: 0 };
+
+/**
+ * World.removeRigidBody without Rapier's walk over every collider in the world (big battles step 4,
+ * docs/perf/2026-12-07-big-battles.md). Rapier's RigidBodySet.remove unmaps the body's own colliders, removes it, then
+ * calls ColliderSet.unmapRemovedColliders, which copies every collider of the world into a new array and asks the
+ * WebAssembly side about each one: on a map of thousands of static shapes that was 2.5 MB of garbage a frame of
+ * debris coming and going on St. Jasper's, and thousands of calls a removal. The body's colliders are the only ones
+ * that removal takes away, and they were unmapped just before, so the walk finds nothing: it is skipped for this call.
+ */
+export function removeBodyQuick(world: RAPIER.World, body: RAPIER.RigidBody): void {
+  const set = world.colliders as unknown as { unmapRemovedColliders?: () => void };
+  if (typeof set?.unmapRemovedColliders !== 'function') {
+    world.removeRigidBody(body);
+    return;
+  }
+  const own = Object.prototype.hasOwnProperty.call(set, 'unmapRemovedColliders');
+  const saved = set.unmapRemovedColliders;
+  set.unmapRemovedColliders = skipUnmap;
+  try {
+    world.removeRigidBody(body);
+    quickRemovals.count++;
+  } finally {
+    if (own) set.unmapRemovedColliders = saved;
+    else delete set.unmapRemovedColliders;
+  }
+}
+const skipUnmap = (): void => {};
+
 export class EffectsWorld {
   /** Gravity a multiple of the usual (Lunar's floaty ragdolls, the gravity storm). */
   setGravityScale(scale: number): void {
@@ -356,7 +386,7 @@ export class EffectsWorld {
     body.setEnabled(false);
     const shape = this.shapes.get(body.handle);
     if (!shape) {
-      this.world.removeRigidBody(body);
+      removeBodyQuick(this.world, body);
       return;
     }
     let list = this.parked.get(key);
@@ -367,7 +397,7 @@ export class EffectsWorld {
   private readonly shapes = new Map<number, EffectShape>();
 
   remove(body: RAPIER.RigidBody): void {
-    this.world.removeRigidBody(body);
+    removeBodyQuick(this.world, body);
   }
 
   free(): void {

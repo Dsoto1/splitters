@@ -7,6 +7,9 @@ import type { InstancedMesh } from '@babylonjs/core/Meshes/instancedMesh';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { DEFAULT_BLOOD, type BloodAmount, type BloodKind, type EffectsWorld, type Vec3 } from '@tiletrigger/shared';
 import { MeshPool } from './meshPool.ts';
+
+const dropStep = new Vector3();
+const dropDir = { x: 0, y: 0, z: 0 };
 import type { SplatLook, Splats } from './splatDecals.ts';
 
 /** The player's own switch (pause menu); the map's setting decides the rest. */
@@ -276,31 +279,45 @@ export class BloodVisuals {
   /** Move drops, fade mist and old splats. Call every frame. */
   update(dt: number): void {
     const physics = this.physics();
-    this.drops = this.drops.filter((d) => {
+    // In place, with scratch for each drop's step (no new vectors or arrays a drop a frame: big battles step 4).
+    const drops = this.drops;
+    let kept = 0;
+    for (let i = 0; i < drops.length; i++) {
+      const d = drops[i]!;
       d.age += dt;
       d.vel.y -= GRAVITY * dt;
-      const step = d.vel.scale(dt);
+      const step = d.vel.scaleToRef(dt, dropStep);
       const len = step.length();
-      const hit = len > 0 && physics ? physics.raycast(d.pos, { x: step.x / len, y: step.y / len, z: step.z / len }, len) : null;
+      let hit = null;
+      if (len > 0 && physics) {
+        dropDir.x = step.x / len;
+        dropDir.y = step.y / len;
+        dropDir.z = step.z / len;
+        hit = physics.raycast(d.pos, dropDir, len);
+      }
       if (hit || d.age > DROP_LIFE) {
-        if (hit && d.splats && Math.random() < 0.6) this.splat(d.pos.add(step.scale(hit.dist / len)), hit.normal, 0.05 + Math.random() * 0.09, d.splats, step);
+        if (hit && d.splats && Math.random() < 0.6) this.splat(d.pos.add(step.scale(hit.dist / len)), hit.normal, 0.05 + Math.random() * 0.09, d.splats, step.clone());
         this.dropPool.give(d.mesh);
-        return false;
+        continue;
       }
       d.pos.addInPlace(step);
       d.mesh.position.copyFrom(d.pos);
-      return true;
-    });
-    this.mist = this.mist.filter((m) => {
+      drops[kept++] = d;
+    }
+    drops.length = kept;
+    const mist = this.mist;
+    kept = 0;
+    for (let i = 0; i < mist.length; i++) {
+      const m = mist[i]!;
       m.age += dt;
       const p = PUFFS[m.kind];
       m.mesh.scaling.setAll(p.size + m.age * p.grow);
       m.mesh.position.y += p.rise * dt;
       (m.mesh.instancedBuffers.color as Color4).a = puffAlpha(m.kind, m.age);
-      if (m.age < p.life) return true;
-      this.mistPool.give(m.mesh);
-      return false;
-    });
+      if (m.age < p.life) mist[kept++] = m;
+      else this.mistPool.give(m.mesh);
+    }
+    mist.length = kept;
   }
 
   dispose(): void {
