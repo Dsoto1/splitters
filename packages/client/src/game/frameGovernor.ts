@@ -208,3 +208,15 @@ export function governedStride(d2: number, onScreen: boolean, level = governor.l
   if (d2 < GOVERN_NEAR * GOVERN_NEAR) return 1;
   return level >= 0.5 && d2 >= GOVERN_FAR * GOVERN_FAR ? 3 : 2;
 }
+
+/**
+ * Debris thrown at `at` seen from `eye` (big battles step 5: each chunk is a physics body, the largest physics cost of a
+ * busy map's fight): within GOVERN_NEAR or with nothing cut, every chunk for its whole time; further off, down to half
+ * the chunks lying half as long at the full level (they still shrink away as ever, never popping). Decided as they are
+ * thrown: a level change later leaves the chunks already lying alone.
+ */
+export function governedDebris(eye: { x: number; y: number; z: number } | undefined, at: { x: number; y: number; z: number }, level = governor.level): number {
+  if (level <= 0 || !eye) return 1;
+  const d2 = (eye.x - at.x) ** 2 + (eye.y - at.y) ** 2 + (eye.z - at.z) ** 2;
+  return d2 < GOVERN_NEAR * GOVERN_NEAR ? 1 : 1 - 0.5 * level;
+}
