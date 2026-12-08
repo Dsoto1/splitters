@@ -407,14 +407,50 @@ try {
         await sleep(3000);
         await page.evaluate(() => Object.assign(window.__times, { refresh: 0, setMap: 0 }));
         const r = await page.evaluate(() => window.__editor.history.revision);
+        if (process.env.TIMES_FACES) await page.evaluate(() => (window.__fb = window.__editor.view.faceCache?.boxes ?? []));
         await cdp.send('Profiler.start');
         await page.evaluate((k) => (k === 'undo' ? window.__editor.undo() : window.__editor.redo()), kind);
         await page.waitForFunction((r) => window.__editor.history.revision !== r && window.__editor.renderedRevision === window.__editor.history.revision, r, { timeout: 120000 });
         const { profile } = await cdp.send('Profiler.stop');
         const t = await page.evaluate(() => window.__times);
         writeFileSync(`${process.env.TIMES_PROFILE}-${kind}${i >> 1}.cpuprofile`, JSON.stringify(profile));
-        const drawn = await page.evaluate(() => window.__editor.view.redraws);
-        console.log(`  profiled ${kind}: refresh ${Math.round(t.refresh)} ms (setMap ${Math.round(t.setMap)} ms); paths drawn again ${drawn?.paths}, kept ${drawn?.pathsKept} (since the map opened)`);
+        const drawn = await page.evaluate(() => ({ ...window.__editor.view.redraws, faces: (({ full, redone, changed, why }) => ({ full, redone, changed, why }))(window.__editor.view.faceCache ?? {}) }));
+        if (process.env.TIMES_FACES) {
+          // What the step changed in the drawn boxes (by identity), grouped by kind and source: why a full pass.
+          const d = await page.evaluate(() => {
+            const before = new Set(window.__fb);
+            const now = window.__editor.view.faceCache?.boxes ?? [];
+            const after = new Set(now);
+            const group = (list) => {
+              const m = {};
+              for (const b of list) {
+                const k = `${b.kind}:${String(b.sourceId).replace(/[0-9a-f]{6,}|[0-9]+/g, '#').slice(0, 40)}`;
+                m[k] = (m[k] ?? 0) + 1;
+              }
+              return Object.entries(m).sort((a, b) => b[1] - a[1]).slice(0, 12);
+            };
+            const fresh = now.filter((b) => !before.has(b));
+            const gone = window.__fb.filter((b) => !after.has(b));
+            return { before: window.__fb.length, now: now.length, fresh: fresh.length, gone: gone.length, freshBy: group(fresh), goneBy: group(gone) };
+          });
+          if (process.env.TIMES_FACES_DUMP) {
+            const dump = await page.evaluate(() => {
+              const all = [];
+              const ids = new Map();
+              const id = (b) => {
+                let i = ids.get(b);
+                if (i === undefined) ids.set(b, (i = all.push(b) - 1));
+                return i;
+              };
+              return JSON.stringify({ all, before: window.__fb.map(id), now: (window.__editor.view.faceCache?.boxes ?? []).map(id) });
+            });
+            writeFileSync(`${process.env.TIMES_FACES_DUMP}-${kind}.json`, dump);
+          }
+          console.log(`  faces ${kind}: ${d.before} -> ${d.now} boxes; new objects ${d.fresh}, gone ${d.gone}`);
+          console.log(`    new: ${JSON.stringify(d.freshBy)}`);
+          console.log(`    gone: ${JSON.stringify(d.goneBy)}`);
+        }
+        console.log(`  profiled ${kind}: refresh ${Math.round(t.refresh)} ms (setMap ${Math.round(t.setMap)} ms); paths drawn again ${drawn?.paths}, kept ${drawn?.pathsKept} (since the map opened); faces ${drawn?.faces?.full ? `all clipped again (${drawn.faces.why})` : `${drawn?.faces?.redone} boxes clipped again`}`);
       }
       await cdp.detach();
       if (process.env.TIMES_STOP_AFTER_SAVE) {
