@@ -69,7 +69,15 @@ export interface LandOptions {
   optional?: boolean;
   /** Leave a second decal on a wall it reaches (true by default; a drop's speck doesn't). */
   wall?: boolean;
+  /**
+   * A lasting splat no one waits for (a kill's pool, which spreads in anyway): when this frame's splat time is
+   * already spent, it is built in a later frame (`update`), one or more a frame, oldest first. Never skipped.
+   */
+  later?: boolean;
 }
+
+/** Splats put off to a later frame (`later`), at most this many waiting; past it the oldest is built at once. */
+export const SPLATS_WAITING_MAX = 24;
 
 interface Piece {
   mesh: Mesh;
@@ -156,9 +164,11 @@ export class Splats {
   private readonly spare = new Map<string, StandardMaterial[]>();
   /** Which optional splats are built (splatPlace.ts SplatBudget: a few a second, whatever the frame rate). */
   private readonly budget = new SplatBudget();
+  /** Splats put off to a later frame (`LandOptions.later`), oldest first. */
+  private readonly waiting: { look: SplatLook; at: V3; normal: V3; size: number; o: LandOptions }[] = [];
   private lastFrame = performance.now();
   /** Build costs (the perf note: docs/perf/SPLATS.md). */
-  readonly stats = { built: 0, skipped: 0, ms: 0, maxMs: 0, triangles: 0, maxTriangles: 0, pieces: 0, gatherMs: 0, decalMs: 0, materialMs: 0, meshes: 0, looked: 0 };
+  readonly stats = { built: 0, skipped: 0, waited: 0, ms: 0, maxMs: 0, triangles: 0, maxTriangles: 0, pieces: 0, gatherMs: 0, decalMs: 0, materialMs: 0, meshes: 0, looked: 0 };
   /** The shared look data (content/vfx.json map.splats), for tests and tools. */
   readonly looks = SPLATS;
   /** The camera's layers: a receiver must be drawn by it. */
@@ -189,6 +199,16 @@ export class Splats {
    * skipped or nothing drawn was there to lay it on.
    */
   land(look: SplatLook, at: V3, normal: V3, size: number, o: LandOptions = {}): number {
+    if (o.later && !o.optional && !this.budget.room()) {
+      // A burst of kills round the camera built every pool in one frame (40-50 ms frames in a 65-player fight).
+      this.waiting.push({ look, at, normal, size, o: { ...o, later: false } });
+      this.stats.waited++;
+      if (this.waiting.length > SPLATS_WAITING_MAX) {
+        const w = this.waiting.shift()!;
+        this.land(w.look, w.at, w.normal, w.size, w.o);
+      }
+      return 0;
+    }
     if (o.optional) {
       const eye = this.scene.activeCamera?.globalPosition;
       const dist = eye ? Math.hypot(eye.x - at.x, eye.y - at.y, eye.z - at.z) : 0;
@@ -298,7 +318,17 @@ export class Splats {
     const now = performance.now();
     this.budget.frame((now - this.lastFrame) / 1000, governor.level);
     this.lastFrame = now;
+    // What earlier frames put off: at least one a frame, then while the frame's splat time lasts.
+    for (let n = 0; this.waiting.length && (n === 0 || this.budget.room()); n++) {
+      const w = this.waiting.shift()!;
+      this.land(w.look, w.at, w.normal, w.size, w.o);
+    }
     this.refresh();
+  }
+
+  /** Splats waiting for a later frame (tests). */
+  get waitingCount(): number {
+    return this.waiting.length;
   }
 
   private refresh(): void {
@@ -328,6 +358,7 @@ export class Splats {
   clear(): void {
     for (const s of this.list) this.drop(s);
     this.list = [];
+    this.waiting.length = 0;
   }
 
   /**

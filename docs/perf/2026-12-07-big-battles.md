@@ -347,6 +347,49 @@ splat-heavy frame), a material's defines rebuilt for each new submesh of a trans
 ray results (a WebAssembly object and its finaliser a cast), the glTF loader's bounds on a first load. A body file's
 first load and Babylon's decal builder would be the next cuts (a decal clipper of our own writing into kept buffers).
 
+## Step 5: far effects at a lower rate, fewer far chunks, kill pools spread over frames (`wip/perf-battles-5`)
+
+Engine-wide, nothing per map. All three act only while the frame governor cuts (its level above 0), except the pools.
+
+- **Far effects step every second or third frame** (`game/godotVfx.ts` `frame()`, rule `frameGovernor.ts`
+  `governedStride`; `?perfoff=fxstride`). Each playing effect is tested against the camera's frustum (a sphere of 8 m
+  times its scale) and its distance: within GOVERN_NEAR (15 m) and in view every frame, as before; in view out to
+  GOVERN_FAR (40 m) every 2nd frame; past it, at a level of 0.5 or more, every 3rd; out of view every 2nd (3rd at 0.5
+  or more). A skipped frame's time is owed and the next step takes it all, so an effect keeps its timing and ends on
+  time (within its stride). Effects are spread over the frames by their id, a moved lasting effect (one following a
+  body or a gun) never skips, and nothing gameplay reads comes from these meshes (they are drawn only).
+- **Far blasts throw fewer, shorter-lived chunks** (`view.ts` `debris()`, `governedDebris`): past 15 m, at the
+  governor's level, the count is `1 - 0.5 × level` of it (at least 2) and the chunks live as long times that share
+  (at least 1.5 s). Debris is drawn only (effects physics, not the match's).
+- **Kill pools wait for a later frame** (`splatDecals.ts` `LandOptions.later`, `bloodVisuals.ts`): the owner's
+  St. Jasper's recording of 2026-12-08 (65 players, build 12c5d66) had 40-52 ms of effects a frame at 128-135 s round
+  (0,0) with ~25 effects alive. A profile of a 63-bot St. Jasper's fight here puts it in the kill handler's blood pool:
+  `kill → land → splat → build` 512 ms of 30 s, of it `gather` 348 (a burst of kills near the camera, which eventFx
+  always runs at once, built every pool in one frame; a kill's pool was never put off). godotVfx itself was 100 ms
+  update + 29 ms play + 4 ms of its dimmed steps' materials over the same 30 s, and no shaders were built in play
+  (shadersNew 0). Now a pool is built at once while the frame's splat time (1.5 ms, less while the governor cuts) has
+  room, otherwise in the next frames, at least one a frame, oldest first (never dropped; at most 24 wait, past that
+  the oldest is built at once). A pool spreads in over a quarter second anyway, so a frame or two later doesn't show.
+- What else rose in the recording's window (materials 1622 → 2357, textures 641 → 880, both falling again): by name
+  (`CROWD_CENSUS=1`), a splat's own material (`splat_blood`, one each), the characters' bodies (`avatar_#_mat`,
+  `meshy`, a respawn's new body with its materials cloned) and unnamed textures (+59 in 40 s, with the characters'
+  textures sharpening as they come near: charTexMB 5 → 27-38). The profile's 752 ms of `texImage2D` in 30 s was image
+  uploads outside the frame (load callbacks), and the PBR programs built mid-fight (`isReadyForSubMesh →
+  createEffect`, 700 ms) were opaque meshes' (a body's material getting its texture), not effects'. Those are the
+  characters' (lane B's far characters work), not the effects'.
+
+**Measured** (`tools/perf/crowd-cost.mjs`: `CROWD_STRIDE_AB=6`, the governor held at 1, the stride off and on by
+turns; this container was shared with another helper's tests, so frames were slow and few and only the effects'
+own timer is worth reading). Pantry Raid TDM 40: the effects' update **16.6 → 12.6 ms a frame** (-24 %), steps
+130 → 79 a frame (57 put off). St. Jasper's CTF 63: **6.4 → 4.4 ms a frame** (-32 %), 29 → 8 steps (14 put off).
+Splats there: 109 built in 40 s, 5.8 ms each in this container (the longest 125 ms, a big mesh's first grid), 107 of
+them waited a frame (each splat here costs more than the frame's 1.5 ms, so one a frame).
+
+Tests: `vfxStride.test.ts` (near effects identical at level 1 and 0 over four packs; a far one keeps its timing;
+off-screen and middle distance; a moved one never skips), `frameGovernor.test.ts` (`governedDebris`),
+`splatsLater.test.ts` (a pool waits once the frame's time is spent, is built in the next frames, a long queue builds
+its oldest at once, a new round drops what waits).
+
 ## Next steps (by expected payoff)
 
 The owner's recording of St. Jasper's CTF, 51 players, build acc4ba4 (M1 Pro, High, no governor yet; `compare.mjs`
@@ -369,7 +412,7 @@ on guns (+4.5 ms, another helper's `wip/fix-hands-cost`), two costs the steps be
    surface mesh's positions as floats once (today every splat converts the quantized buffer again) and find the
    triangles near the hit through a coarse grid per mesh. Expected: a splat 3-5x cheaper on any map, and its cost no
    longer growing with the map's density.
-2. ~~**Effects' particles without garbage**~~ (step 4 above; far ones at a lower rate still open), **and far ones at a lower rate** (`Emitter.update`: new vectors and matrices per
+2. ~~**Effects' particles without garbage**~~ (step 4 above), ~~**and far ones at a lower rate**~~ (step 5 above) (`Emitter.update`: new vectors and matrices per
    particle per frame, the list filtered into a new array each frame; 11.8 ms/s for 42 effects): in place, then far
    effects stepped every second frame while the governor cuts. Expected: a third or more of the effects' update.
 3. ~~**The materials' dirty walk through the material's own mesh list**~~ (step 3 above) (`scene.useMaterialMeshMap`): a new effect's
@@ -377,7 +420,7 @@ on guns (+4.5 ms, another helper's `wip/fix-hands-cost`), two costs the steps be
    multi-materials and per-pass materials: the e2e pictures decide.
 4. **Fewer live meshes in a fight**: a smoke grenade's cloud is a dozen meshes (198 on St. Jasper's), glass shards one
    each (141): thin instances would take them out of the active-mesh walk (mesh evaluation, 10 ms here).
-5. Debris and its physics: lane B's cap (`wip/perf-budget-flake`) first; then the debris could join the governor.
+5. ~~Debris and its physics~~: lane B's cap (`wip/perf-budget-flake`) first; then the debris could join the governor (step 5 above: far blasts' chunks).
 6. Pictures of one frozen moment at both levels (one page, the simulation paused, `__governor.held` switched, the
    animation bands and shadow choice run again): the exact before/after the two-match pictures above can't give.
 
