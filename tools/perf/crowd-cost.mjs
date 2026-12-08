@@ -15,6 +15,7 @@
 //   CROWD_GOVERN_AB=<s>  the frame governor's knobs measured in one match: its level held at 0 and at 1 by turns, <s>
 //      seconds each (the first second of each turn left out) over CROWD_SECONDS, the split and the counts kept per level
 //      (docs/perf/2026-12-07-big-battles.md); the page's query should hold a level (`govern=0`) so it starts still
+//   CROWD_CENSUS=1  the scene's materials and textures by name at the start and end of the measured seconds
 //   CROWD_STRIDE_AB=<s>  far effects at a lower rate measured in one match (big battles step 5): the governor held at
 //      CROWD_STRIDE_LEVEL (default 1) throughout, the effects' stride off and on by turns of <s> seconds (`stride0` off,
 //      `stride1` on), with the effects' own update time (ms a frame) and their steps taken and put off
@@ -192,6 +193,21 @@ async function run(browser, query, label) {
     await cdp.send('Profiler.setSamplingInterval', { interval: 500 });
     await cdp.send('Profiler.start');
   }
+  // CROWD_CENSUS=1: what the scene holds by name (digits folded), so what a fight makes and keeps can be named.
+  const census = () =>
+    page.evaluate(() => {
+      const scene = window.__cs.view.scene;
+      const tally = (list) => {
+        const m = {};
+        for (const x of list) {
+          const k = String(x.name ?? x.constructor?.name ?? '?').replace(/[0-9]+/g, '#').slice(0, 40);
+          m[k] = (m[k] ?? 0) + 1;
+        }
+        return m;
+      };
+      return { materials: tally(scene.materials), textures: tally(scene.textures), geometries: scene.geometries.length, meshes: scene.meshes.length };
+    });
+  const census0 = process.env.CROWD_CENSUS ? await census() : null;
   const samples = [];
   const STRIDE = Number(process.env.CROWD_STRIDE_AB ?? 0);
   const STRIDE_LEVEL = Number(process.env.CROWD_STRIDE_LEVEL ?? 1);
@@ -235,6 +251,16 @@ async function run(browser, query, label) {
     ab[level].vfxMs = (ab[level].vfxMs ?? 0) + vfx1.ms - vfx0.ms;
     ab[level].vfxStepped = (ab[level].vfxStepped ?? 0) + vfx1.st - vfx0.st;
     ab[level].vfxSkipped = (ab[level].vfxSkipped ?? 0) + vfx1.sk - vfx0.sk;
+  }
+  if (census0) {
+    const c1 = await census();
+    console.log(`census (${label}): materials ${Object.values(census0.materials).reduce((a, b) => a + b, 0)} -> ${Object.values(c1.materials).reduce((a, b) => a + b, 0)}, textures ${Object.values(census0.textures).reduce((a, b) => a + b, 0)} -> ${Object.values(c1.textures).reduce((a, b) => a + b, 0)}, geometries ${census0.geometries} -> ${c1.geometries}, meshes ${census0.meshes} -> ${c1.meshes}`);
+    for (const kind of ['materials', 'textures']) {
+      const keys = new Set([...Object.keys(census0[kind]), ...Object.keys(c1[kind])]);
+      const rows = [...keys].map((k) => [k, census0[kind][k] ?? 0, c1[kind][k] ?? 0]).sort((a, b) => b[2] - a[2]).slice(0, 25);
+      console.log(`  ${kind} by name (start -> end of the measured seconds):`);
+      for (const [k, a, b] of rows) console.log(`    ${String(b).padStart(5)} (${b - a >= 0 ? '+' : ''}${b - a})  ${k}`);
+    }
   }
   let cpu = null;
   if (cdp) {
