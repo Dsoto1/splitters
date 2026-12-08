@@ -102,7 +102,8 @@ export function whyThisShape(b: BuildingData): WhyRow[] {
  * 2b (an older map not edited since), so its parts are as drawn then.
  */
 export function partRuleOf(doc: MapDocument, entityId: string, library: SetPieceLibrary = builtInSetPieces()): { rule: PartRule; info: RuleInfo; building: string; stale: boolean } | null {
-  const m = /^sp_(.+)_(\d+)$/.exec(entityId);
+  // (v66) A door set on the wall's card is named by its ref (`sp_<placement>_d<ref>`): the door rule.
+  const m = /^sp_(.+)_(d?)(\d+)$/.exec(entityId);
   if (!m) return null;
   const p = doc.setPieces?.find((q) => q.id === m[1]);
   const pieces = piecesFor(doc, library);
@@ -118,7 +119,7 @@ export function partRuleOf(doc: MapDocument, entityId: string, library: SetPiece
     const d = deriveBuilding(def.building, left);
     byId.set(p.id, (hit = { rules: d.rules, stale: d.parts.length !== played.parts.length }));
   }
-  const rule = hit.rules[Number(m[2])];
+  const rule = m[2] ? 'door' : hit.rules[Number(m[3])];
   if (!rule) return null;
   return { rule, info: ruleInfo(rule, def.building), building: def.displayName, stale: hit.stale };
 }

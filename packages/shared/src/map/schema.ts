@@ -1320,7 +1320,8 @@ export const SetPieceBlockPart = BlockEntity.omit({ id: true }).extend({
   glass: z.union([z.enum(GLASS_KINDS), z.object({ role: z.literal('glass') })]).optional(),
   when: PartWhen,
 });
-export const SetPieceDoorPart = DoorEntity.omit({ id: true }).extend({ style: z.union([z.enum(DOOR_STYLES), z.object({ role: z.literal('door') })]).optional(), when: PartWhen });
+/** A door part; `ref` (v66, a building's door set on the wall's card) makes its id in play `sp_<placement>_d<ref>`. */
+export const SetPieceDoorPart = DoorEntity.omit({ id: true }).extend({ style: z.union([z.enum(DOOR_STYLES), z.object({ role: z.literal('door') })]).optional(), ref: z.number().int().min(1).max(9999).optional(), when: PartWhen });
 export const SetPiecePart = z.discriminatedUnion('kind', [
   SetPieceTilePart,
   SetPieceBlockPart,
@@ -1384,7 +1385,27 @@ export const BUILDING_EDGE_STYLES = EDGE_STYLES.filter((s): s is BuildingEdgeSty
  * bay corner at the edge's east (N and S sides) or north (E and W sides) end, so it spans this edge and the next one
  * along (today's 8 m tiles' centred doors, windows and wide arches land where they are).
  */
-export const BuildingEdge = z.union([z.enum(BUILDING_EDGE_STYLES), z.object({ style: z.enum(BUILDING_EDGE_STYLES), anchor: z.literal('corner') })]);
+/**
+ * (Format v66, MapMaker 2c "Openings on the wall": docs/MAPMAKER_SHELL.md) the door hung in a doorway, set on the wall's
+ * card: its kind (a door look), how it opens and its logic. Absent fields are the derived door's own (the building's
+ * door look, closed, unlocked, opening as you walk up). `ref` names it in play: its id is `sp_<placement>_d<ref>`
+ * (map/setPieces.ts), so logic and a button can open it whatever else in the building changes.
+ */
+export const BuildingDoor = z.object({
+  kind: z.enum(DOOR_STYLES).optional(),
+  locked: z.boolean().optional(),
+  startOpen: z.boolean().optional(),
+  /** Opened by pressing E (the door's `auto` off). Absent: it opens as you walk up. */
+  press: z.boolean().optional(),
+  team: TeamFilter,
+  ref: z.number().int().min(1).max(9999).optional(),
+});
+export type BuildingDoor = z.infer<typeof BuildingDoor>;
+/**
+ * An edge's choice: a style, or (an object) a style with its anchor (`corner`, question 2a) and, in a doorway, its door
+ * (v66; before v66 the object form always had `anchor`).
+ */
+export const BuildingEdge = z.union([z.enum(BUILDING_EDGE_STYLES), z.object({ style: z.enum(BUILDING_EDGE_STYLES), anchor: z.literal('corner').optional(), door: BuildingDoor.optional() })]);
 export type BuildingEdge = z.infer<typeof BuildingEdge>;
 /**
  * Stair kinds. (MapMaker 2b, fitted stairs) each fits a socket of bays: straight, ramp, L and U a 1 × 2-bay socket (the
