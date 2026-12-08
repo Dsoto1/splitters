@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- **MapMaker: saving a structure with many copies is quicker to undo and redo:** only the plants, paths and props near the change are drawn again, not the whole map.
 - **Lava glows orange on High again:** lava and acid pools no longer turn cream-white on the High look (the mist burns off them, and their glow is no longer clipped).
 - **Glow lights the room on maps with no lamps:** Grid Rings, Void Yard and Sky Islands' lava pool now cast their glow on what is round them.
 - **Splats no longer stick to moving things:** blood and oil stay off your gun, your view's head and the spinning pickups (and every player's body and gear, rounds in flight), so none hang in the air after those move.
