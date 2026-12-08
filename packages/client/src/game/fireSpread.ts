@@ -46,7 +46,9 @@ export function shapeSites(shape: SplatShape, n: number, seed: number): ShapeSit
 /** The share of a shape's field thick enough for flames (its burning area over the square's). */
 export function burningShare(shape: SplatShape): number {
   let n = 0;
-  for (const t of shape.thick) if (t >= SITE_MIN_THICK) n++;
+  // (Indexed: a for-of walks an iterator, an object a step, before the function is optimised.)
+  const th = shape.thick;
+  for (let i = 0; i < th.length; i++) if (th[i]! >= SITE_MIN_THICK) n++;
   return n / shape.thick.length;
 }
 
