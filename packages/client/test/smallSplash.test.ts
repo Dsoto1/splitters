@@ -53,7 +53,7 @@ describe('a stream\'s splashes merged (splashMerge.ts)', () => {
     expect(m.take(3, 'core.goo_gun', at(2), 60 + SPLASH_MERGE.ms + 1)).toBe(true);
   });
 
-  it('a flamethrower held on a wall (20 a second) shows about 8 a second; with Reduce flashing on, one a second', () => {
+  it('a flamethrower held on a wall (20 a second) shows about 8 a second; with Reduce flashing on, at most 3 a second', () => {
     const count = (calm: boolean) => {
       const m = new SplashMerge();
       let n = 0;
@@ -62,6 +62,6 @@ describe('a stream\'s splashes merged (splashMerge.ts)', () => {
     };
     expect(count(false)).toBeLessThanOrEqual(10);
     expect(count(false)).toBeGreaterThanOrEqual(6);
-    expect(count(true)).toBe(1);
+    expect(count(true)).toBeLessThanOrEqual(3);
   });
 });

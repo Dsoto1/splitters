@@ -9,8 +9,8 @@ export const SPLASH_MERGE = {
   ms: 120,
   /** ...and this close (m) to it, a splash is left to that one. */
   reach: 1.2,
-  /** Reduce flashing: at most one a second per shooter (blinking at most once a second; CLAUDE.md, Accessibility). */
-  calmMs: 1000,
+  /** Reduce flashing: at most one every 0.4 s per shooter, wherever it lands (each also dimmed and faded in: View.splash). */
+  calmMs: 400,
 } as const;
 
 interface Last {

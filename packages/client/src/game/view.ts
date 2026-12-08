@@ -5212,8 +5212,8 @@ export class GameView {
    * A small splash (fxMap.ts smallSplash: a flamethrower's flame, a goo blob, an acid bubble's pop, a plasma bolt's):
    * its own small impact (content/vfx.json map.splashes), a minor effect, at most `minScale`. No blast: no fireball, no
    * blast marks or light, nothing thrown, no haze, and past the effects' cap nothing (the round's own look and the
-   * zone or status it leaves carry it). Reduce flashing: dimmed and faded in (the session also lets one through a
-   * second per shooter).
+   * zone or status it leaves carry it). Reduce flashing: dimmed and faded in (the session also lets through only one
+   * every 0.4 s per shooter).
    */
   splash(at: Vec3, radius: number, weapon: string | undefined): void {
     // (Oil near a flame catches where the flame reached it.)

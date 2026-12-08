@@ -195,10 +195,10 @@
       "default": { "pack": "explosion_fx", "effect": "vfx_ground_explosion_01", "scale": 0.38 }
     },
     "splashes": {
-      "$comment": "Small splashes (game/fxMap.ts smallSplash; docs/LOOK.md, \"Small splashes\"): a projectile's splash that throws no one (under 35 splash damage, no knockback of its own), such as a flamethrower's flame, a goo blob, an acid bubble, a singularity's orb landing. Drawn as its own small impact, a minor effect (dropped first when many play), never as a blast: no fireball, camera shake, rumble, thrown bodies or blast marks; a stream's are merged (one look per shooter every 120 ms within 1.2 m; with Reduce flashing on, one a second, dimmed and faded in). By weapon id, then projectile visual, then that visual's explosion (plasma, flare), then `default`. Scale is per metre of splash radius, at least `min`.",
-      "flame": { "pack": "hit_fx", "effect": "vfx_impact_05", "scale": 0.2, "tint": "#ff7a1a" },
-      "goo": { "pack": "hit_fx", "effect": "vfx_hit_01", "scale": 0.2, "tint": "#ff5ac8" },
-      "bubble": { "pack": "hit_fx", "effect": "vfx_impact_06", "scale": 0.16, "tint": "#7dff6a" },
+      "$comment": "Small splashes (game/fxMap.ts smallSplash; docs/LOOK.md, \"Small splashes\"): a projectile's splash that throws no one (under 35 splash damage, no knockback of its own), such as a flamethrower's flame, a goo blob, an acid bubble, a singularity's orb landing. Drawn as its own small impact, a minor effect (dropped first when many play), never as a blast: no fireball, camera shake, rumble, thrown bodies or blast marks; a stream's are merged (one look per shooter every 120 ms within 1.2 m; with Reduce flashing on, one every 0.4 s, at most half bright and faded in). By weapon id, then projectile visual, then that visual's explosion (plasma, flare), then `default`. Scale is per metre of splash radius, at least `min`.",
+      "flame": { "pack": "hit_fx", "effect": "vfx_impact_05", "scale": 0.32, "tint": "#ff7a1a" },
+      "goo": { "pack": "hit_fx", "effect": "vfx_hit_01", "scale": 0.3, "tint": "#ff5ac8" },
+      "bubble": { "pack": "hit_fx", "effect": "vfx_impact_06", "scale": 0.2, "tint": "#7dff6a" },
       "vortex": { "pack": "hit_fx", "effect": "vfx_impact_07", "scale": 0.35, "tint": "#b07aff" },
       "default": { "pack": "hit_fx", "effect": "vfx_impact_04", "scale": 0.25 }
     },

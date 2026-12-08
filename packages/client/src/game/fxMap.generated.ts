@@ -339,19 +339,19 @@ export const FX_MAP = {
     "flame": {
       "pack": "hit_fx",
       "effect": "vfx_impact_05",
-      "scale": 0.2,
+      "scale": 0.32,
       "tint": "#ff7a1a"
     },
     "goo": {
       "pack": "hit_fx",
       "effect": "vfx_hit_01",
-      "scale": 0.2,
+      "scale": 0.3,
       "tint": "#ff5ac8"
     },
     "bubble": {
       "pack": "hit_fx",
       "effect": "vfx_impact_06",
-      "scale": 0.16,
+      "scale": 0.2,
       "tint": "#7dff6a"
     },
     "vortex": {

@@ -531,7 +531,7 @@ burning patches for the flame, a light, camera shake, rumble, thrown bodies and 
 - **The rounds.** Flame puffs, goo blobs and acid bubbles are GPU instances of one sphere per look (arsenalVisuals.ts
   `sharedShape`); the rockets', mines', frost and plasma rounds share one material per look (view.ts `projMat`): a fresh
   material per round was never freed and piled up.
-- **Reduce flashing.** Dimmed (at most half bright) and faded in, and at most one a second per shooter.
+- **Reduce flashing.** Dimmed (at most half bright) and faded in, and at most one every 0.4 s per shooter.
 - `?perfoff=streamfx` draws them as before. **Cost:** docs/perf/2026-12-08-stream-impacts.md.
 
 ## Light from shots and blasts (game/flashLights.ts, game/flashLightPlan.ts; Look pass 1)
@@ -664,7 +664,7 @@ What flickered, and what the setting does to each:
 | The low-health warning (`lowHealth.ts`, below 35 % health) | the screen's edges darken toward near-black and the world loses colour, eased in over 0.6 s and out over 1 s; a heartbeat every 1.35 s at 35 % to every 1 s near death; the health bar brightens 25 % with each beat (a soft sin² bump over 0.4 s) | the same darkening and grey, eased in over 1.2 s; the bar's bump at 0.6 of that. Never a red, never brighter than the scene, never more than once a second. Its moment in the flicker check: `lowhealth` |
 | A portal's swirl and a jump pad's lift (`fixtureFx.ts`, Binbun's Portal VFX and Magic Area VFX) | the swirl turns slowly and draws inward, the lift's streaks rise slowly; eased in over about a second | held still, dimmer (portal 0.7 of its strength, pad 0.6), eased in over about two seconds |
 | Blood by character's sparks and wisps (`bloodVisuals.ts`; Binbun's Electric FX off a robot, Hit FX tinted white-grey off a ghost) | at the pack's size and strength (the wisp 0.45 of it, eased in), at most one of each every 60 ms | 0.8 of the size, 0.55 of the strength, eased in over 0.12 s, at most one of each a second (a machine gun on a robot no longer crackles ten times a second); the `flashing` flow's `blood` moment |
-| Small splashes (a flamethrower's flames, goo blobs, acid bubbles, plasma bolts: `View.splash`, `splashMerge.ts`) | their own small impact (map.splashes), minor, one per shooter every 120 ms within 1.2 m | at most half bright, faded in, at most one a second per shooter; the `flashing4` flow's `flamestream` and `goostream` moments |
+| Small splashes (a flamethrower's flames, goo blobs, acid bubbles, plasma bolts: `View.splash`, `splashMerge.ts`) | their own small impact (map.splashes), minor, one per shooter every 120 ms within 1.2 m | at most half bright, faded in, at most one every 0.4 s per shooter; the `flashing4` flow's `flamestream` and `goostream` moments |
 | A rank-up's badge (`rankGlow.ts`; Options → Ranks & badges, the kill feed and over the head) | swells to 1.45 × and a soft halo in its colour rises and fades over a second | swells to 1.2 ×, the halo at most 0.3, eased in and out over the second |
 | A level-up on the post-match screen (`progressScreen.ts`, after the match only) | the panel's edge warms to gold, a 22 px glow at 0.28, eased in once over 0.9 s | over 1.6 s, the glow 14 px at 0.16 |
 | An unlock's card on the post-match screen (`progressScreen.ts`, after the match only) | each eases in (opacity and a 6 px rise) over 0.6 s, one after another; a steady gold edge | over 1.2 s each, 0.6 s apart |
