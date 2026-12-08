@@ -326,11 +326,11 @@ at 128 x 72, 1 and 1 at 480 x 270; every run its own fight, so the counts differ
 
 | | St. Jasper's before | after | Small before | after |
 |---|---|---|---|---|
-| Effects, per effect alive per frame | 62-128 KB | **26-44 KB** | 49-105 KB | **21-35 KB** |
-| Effects, a frame (13-20 effects St. Jasper's, 33-48 Small) | 0.85-3.2 MB | **0.34-0.53 MB** | 2.1-3.7 MB | **0.7-1.6 MB** |
-| Bodies' bounds (MB/s of play) | 3.4-7.7 | **1.4-4.5** (what is left: each part's first skinning, the glTF loader's bounds on a body file's first load, Babylon's min and max) | 2.9-4.5 | 2.4-3.7 |
+| Effects, per effect alive per frame | 62-128 KB | **26-44 KB** | 49-105 KB | **19-35 KB** |
+| Effects, a frame (13-20 effects St. Jasper's, 33-48 Small) | 0.85-3.2 MB | **0.34-0.53 MB** | 2.1-3.7 MB | **0.6-1.6 MB** |
+| Bodies' bounds (MB/s of play) | 3.4-7.7 | **1.4-4.5** (what is left: each part's first skinning, the glTF loader's bounds on a body file's first load, Babylon's min and max) | 2.9-4.5 | 1.7-3.7 |
 | Debris removal's collider walk (MB/s) | 0.4-1.9 | **0** | 0.2 | **0** |
-| All the page's script (MB/s) | 23-29 | **19-24** | 46-54 | **35-42** |
+| All the page's script (MB/s) | 23-29 | **19-24** | 46-56 | **27-46** |
 | Splats' triangle gathering, per splat (Small, 1 and 2 runs of the last build, 101-109 splats in 30 s) | | | 195 KB | **117-164 KB** (what is left: the kept triangles themselves) |
 
 What it means on a player's machine: the per-frame part grows with the frame rate. At the owner's 26 fps, a St.
