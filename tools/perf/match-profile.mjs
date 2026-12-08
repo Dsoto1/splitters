@@ -91,6 +91,19 @@ async function split(page, seconds) {
     const s0 = splats ? { ...splats } : null;
     // The scene's meshes, materials and textures at the start and end, and blasts laid meanwhile (blastMarks.ts stats).
     const scene = window.__cs.view.scene;
+    const byName = (list) => {
+      const m = new Map();
+      for (const x of list) {
+        const k = (x.name || '(none)').replace(/[0-9]+/g, '#').slice(0, 48);
+        m.set(k, (m.get(k) ?? 0) + 1);
+      }
+      return m;
+    };
+    const named0 = { materials: byName(scene.materials), textures: byName(scene.textures), meshes: byName(scene.meshes) };
+    const grown = (k) => {
+      const now = byName(scene[k]);
+      return [...now].map(([n, c]) => [n, c - (named0[k].get(n) ?? 0)]).filter(([, d]) => d > 0).sort((a, b) => b[1] - a[1]).slice(0, 8);
+    };
     const census = () => ({ meshes: scene.meshes.length, materials: scene.materials.length, textures: scene.textures.length, blasts: window.__cs.view.blastMarks?.stats.blasts ?? 0, blastMs: window.__cs.view.blastMarks?.stats.ms ?? 0 });
     const c0 = census();
     await new Promise((r) => setTimeout(r, s * 1000));
@@ -115,7 +128,7 @@ async function split(page, seconds) {
       n: Object.fromEntries(counts.map((k, i) => [k, avg((x) => x.n[i])])),
       characters: window.__cs.view.avatars?.size ?? null,
       splats: built,
-      scene: { start: c0, end: c1, blastsLaid: c1.blasts - c0.blasts, blastMarkMs: Math.round((c1.blastMs - c0.blastMs) * 10) / 10 },
+      scene: { start: c0, end: c1, grew: { materials: grown('materials'), textures: grown('textures'), meshes: grown('meshes') }, blastsLaid: c1.blasts - c0.blasts, blastMarkMs: Math.round((c1.blastMs - c0.blastMs) * 10) / 10 },
     };
   }, seconds);
 }
@@ -364,6 +377,15 @@ async function main() {
         window.__sim
           ?.eval(
             ((m, _me, list) => {
+              // (Splashes counted by weapon: what the armed crowd fired, read after the measure.)
+              if (!self.__splashCount) {
+                self.__splashCount = {};
+                const explode = m.explode;
+                m.explode = function (p, at) {
+                  if (p.spec.splashRadius > 0) self.__splashCount[p.weapon] = (self.__splashCount[p.weapon] ?? 0) + 1;
+                  return explode.call(this, p, at);
+                };
+              }
               let i = 0;
               for (const c of m.combatants()) if (c.kind === 'bot') m.holdOnSpawn(c, list[i++ % list.length]);
               return i;
@@ -407,7 +429,11 @@ async function main() {
     const script = new URL('./anim-census.mjs', import.meta.url).pathname;
     out.census = JSON.parse(execFileSync(process.execPath, ['--experimental-transform-types', '--no-warnings', script, file], { encoding: 'utf8' }));
   }
+  const splashes = () => (ARM.length ? page.evaluate(() => window.__sim.eval((() => ({ ...self.__splashCount })).toString())) : null);
+  const sp0 = await splashes();
   if (STEPS.has('split')) out.split = await split(page, SECONDS);
+  const sp1 = await splashes();
+  if (sp0 && sp1) out.splashesPerS = Object.fromEntries(Object.entries(sp1).map(([w, n]) => [w, Math.round(((n - (sp0[w] ?? 0)) / SECONDS) * 10) / 10]));
   if (STEPS.has('cpu')) out.cpu = await cpu(cdp, SECONDS);
   if (STEPS.has('alloc')) out.alloc = await alloc(cdp, SECONDS);
   if (STEPS.has('gc')) out.gc = await gc(cdp, SECONDS);
