@@ -143,6 +143,28 @@ describe('LoadOrder: the map before the guns', () => {
     await flush();
     expect(log).toEqual(['body', 'gun1', 'prop1', 'prop2', 'gun2', 'gun3']);
   });
+
+  it('serves the structures in view of a spawn (rank -1) before the match\'s guns and the rest of the map', async () => {
+    let now = 0;
+    const order = new LoadOrder(1, () => now);
+    const log: string[] = [];
+    order.hold(20000, 3000);
+    const body = download(log, 'body');
+    void order.first(body.start);
+    const gun1 = download(log, 'gun1');
+    void order.other(gun1.start, 0);
+    void order.other(download(log, 'gun2').start, 0);
+    void order.other(download(log, 'prop').start, 0);
+    void order.other(download(log, 'wall').start, -1);
+    void order.other(download(log, 'tower').start, -1);
+    gun1.finish();
+    await flush();
+    expect(log).toEqual(['body', 'gun1', 'wall']);
+    now = 4000;
+    body.finish();
+    await flush();
+    expect(log).toEqual(['body', 'gun1', 'wall', 'tower', 'gun2', 'prop']);
+  });
 });
 
 describe('LoadOrder: once the match has started', () => {
