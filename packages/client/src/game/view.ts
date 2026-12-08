@@ -217,6 +217,7 @@ import { POSE_CHECK_EVERY_MS, PoseWatch, poseCheckOn, recordPoseReport, type Pos
 import { perfOn } from './perfSwitches.ts';
 import { sliced } from './sliced.ts';
 import { FrameSpread } from './frameSpread.ts';
+import { ThinBatch, type BatchPiece } from './thinBatch.ts';
 import { installAnimationPatches, trackAnimatedTargets } from './animPatches.ts';
 import { freezeStaticMaterials, selectLiveCandidates } from './meshSelection.ts';
 import { fitFirstPersonArms } from './firstPersonArms.ts';
@@ -287,8 +288,11 @@ export const slotColor = (slot: number): string => SLOT_COLORS[slot % SLOT_COLOR
 /** Default vertical FOV (~77°); an options screen will expose it. */
 export const DEFAULT_FOV = 1.35;
 
+/** What a debris body or an effect moves: a mesh, or a thin instance of a shared batch placed like one (thinBatch.ts). */
+type Placed = Pick<Mesh, 'position' | 'scaling' | 'rotationQuaternion' | 'dispose'>;
+
 interface Fx {
-  mesh: Mesh | LinesMesh;
+  mesh: Mesh | LinesMesh | BatchPiece;
   born: number;
   ttl: number;
   /** Per-frame update with age fraction 0..1. */
@@ -1419,7 +1423,7 @@ export class GameView {
   private readonly pushes = new Map<number, { v: Vec3; t: number; f: number }>();
   private lastFrame = performance.now();
   /** `scale`: a chunk's own size (an instance of the unit debris box), which its shrinking away multiplies. */
-  private debrisBodies: { mesh: Mesh; body: ReturnType<EffectsWorld['addBody']>; born: number; shared?: boolean; scale?: number }[] = [];
+  private debrisBodies: { mesh: Placed; body: ReturnType<EffectsWorld['addBody']>; born: number; shared?: boolean; scale?: number }[] = [];
   /** The unit box every debris chunk is an instance of (one draw a pass however many lie about), white: each chunk's colour is its own. */
   private debrisBase: Mesh | null = null;
   readonly impacts: ImpactVisuals;
@@ -5399,14 +5403,13 @@ export class GameView {
     const U = axis(ua);
     const V = axis(va);
     const N = axis(thin);
-    const mat = (this.scene.getMaterialByName(`glassShardMat_${tint}`) as StandardMaterial | null) ?? glassShardMaterial(this.scene, tint);
+    // Every shard of a tint is a thin instance of one batch (thinBatch.ts): one mesh in the active-mesh walk, one draw.
+    const batch = this.shardBatch(tint);
     const centre = new Vector3(box.center.x, box.center.y, box.center.z);
     for (let k = 0; k < count; k++) {
       const w = 0.08 + Math.random() * Math.min(0.3, h[ua] * 0.35);
       const l = 0.06 + Math.random() * Math.min(0.26, h[va] * 0.4);
-      const shard = CreateBox('glassShard', { width: w, height: l, depth: 0.012 }, this.scene);
-      shard.material = mat;
-      shard.isPickable = false;
+      const shard = batch.add(new Vector3(w, l, 1));
       const start = centre.add(U.scale((Math.random() * 2 - 1) * h[ua] * 0.9)).add(V.scale((Math.random() * 2 - 1) * h[va] * 0.9));
       const out = (Math.random() < 0.5 ? -1 : 1) * (0.4 + Math.random() * 1.4);
       const v = N.scale(out).add(new Vector3((Math.random() - 0.5) * 0.8, Math.random() * 1.2, (Math.random() - 0.5) * 0.8));
@@ -5433,6 +5436,28 @@ export class GameView {
     }
     // A glitter of tiny sparkles where it burst.
     this.impacts.sparkBurst(box.center, 6, 2);
+  }
+
+  /** Broken panes' shards by tint: thin instances of one unit shard (glassShards). */
+  private readonly shardBatches = new Map<string, ThinBatch>();
+
+  private shardBatch(tint: string): ThinBatch {
+    let b = this.shardBatches.get(tint);
+    if (!b) {
+      // The unit shard: as thin as a shard always was; each one's width and length are its instance's scale.
+      const mesh = CreateBox('glassShard', { width: 1, height: 1, depth: 0.012 }, this.scene);
+      mesh.material = (this.scene.getMaterialByName(`glassShardMat_${tint}`) as StandardMaterial | null) ?? glassShardMaterial(this.scene, tint);
+      // See-through: written back to front, as the transparent pass sorted them when each was a mesh.
+      this.shardBatches.set(tint, (b = new ThinBatch(mesh, true)));
+    }
+    return b;
+  }
+
+  /** Glass shards flying or lying now (tests). */
+  glassShardsLive(): number {
+    let n = 0;
+    for (const b of this.shardBatches.values()) n += b.count;
+    return n;
   }
 
   /** Screen position (CSS px) of a world point, or null when it is behind the camera. */
@@ -6292,6 +6317,8 @@ export class GameView {
       fx.update?.(f);
       return true;
     });
+    // Batched pieces (glass shards) where their bodies and arcs put them this frame.
+    for (const b of this.shardBatches.values()) b.flush(cam?.globalPosition);
     // Eye adaptation (eyeAdaptation.ts): the exposure eases toward how bright the view is.
     if (cam && this.physics) (this.eye ??= eyeFor(this.scene.imageProcessingConfiguration, () => this.physics, () => ({ cycle: this.dayCycle, backdrop: this.backdropVisuals }), this.atmosphere.quality)).update(now, cam);
     try {
