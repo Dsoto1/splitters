@@ -945,6 +945,16 @@ export const PortalEntity = EntityBase.extend({
    * Pantry Raid's mouse holes). Looks only; optional, so no format bump (an older client drops it and draws `pack`).
    */
   swirl: z.enum(['pack', 'painted']).optional(),
+  /**
+   * The pack swirl's shape (Binbun's Portal VFX): `gate` (absent: the rectangle, fitted to the frame), `oval` or
+   * `round` (fitted inside the frame). Looks only; optional, so no format bump (an older client drops it: a gate).
+   */
+  shape: z.enum(['gate', 'oval', 'round']).optional(),
+  /**
+   * The pack swirl's look: one of the pack's eleven (1-8 coloured, 9 white rim on violet, 10 amber on dark, 11 dark
+   * rim on cyan), in its own colours; absent: tinted the pair's colour (look 1). Looks only; optional, no format bump.
+   */
+  look: z.number().int().min(1).max(11).optional(),
 });
 
 /**

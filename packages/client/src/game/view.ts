@@ -2072,6 +2072,8 @@ export class GameView {
 
   /** A moment of play's effect (content/vfx.json map.gameplay: `pickup.health`, `spawn`, `portal`, `pad`, `trap.shock`, `zipline` …). */
   playGameplayFx(key: string, at: Vec3, o: { size?: number; calmable?: boolean } = {}): boolean {
+    // Stepping through a portal: the portal itself shuts and opens again (its own animation, not a flash).
+    if (key === 'portal') return this.scenario.passedPortal(at);
     const fx = gameplayFx(key);
     if (!fx) return false;
     const cam = this.scene.activeCamera?.globalPosition;

@@ -516,6 +516,21 @@ the pool reuses them. Nothing new per hit. The trail's world-space particles cos
 Pictures, before and after (in play): docs/pictures/binbun-fx-b-2-fire-before.jpg,
 docs/pictures/binbun-fx-b-2-fire-after.jpg.
 
+### Portals: shapes, looks and their own blink (game/fixtureFx.ts, 2026-12-09)
+
+BinBun audit proposal 3: a portal (MapMaker, Swirl off) takes an optional **Shape** (`shape`: gate, oval or round)
+and **Look** (`look`: 01 to 11, the Portal pack's colour sets; none: today's swirl in the portal's colour), with no
+map format change. The pack's 33 effects (gate, oval and portal 01-11) ship in `portal_fx` (about 7 KB gzipped), each
+fitted to the portal's opening (fixtureFx.ts `portalQuad`). Someone stepping through makes the portal shut and open
+again (`portalBlink`: 0.7 s, shut to 35%), the pack's own open animation driven by the player (`VfxHandle.setOpen`),
+in place of the teleport flash it borrowed; switched off by logic it closes the same way.
+
+Reduce flashing: the portal is held still, shuts only to 70% over 1.2 s, and the white Look 09 is drawn at 75%. The
+flicker check has a moment for it (`portal09`, flashing2). Performance: one lasting effect a portal, as before (a
+fixture: the nearest few by graphics quality); the blink is a uniform, nothing new is started. Pictures:
+docs/pictures/binbun-fx-b-3-portals-before.jpg, docs/pictures/binbun-fx-b-3-portals-after.jpg,
+docs/pictures/binbun-fx-b-3-portals-blink.jpg (the blink, Reduce flashing off), docs/pictures/binbun-fx-b-3-portals-inspector.jpg.
+
 ## Blasts leave their mark (game/blastMarks.ts)
 
 Owner, 2026-12-05, "Blast pass": explosions reuse the burning patches' effects. Everything here is cosmetic and on

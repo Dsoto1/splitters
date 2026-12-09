@@ -1261,9 +1261,12 @@ PORTS.portal = {
       // The view from this spot in the quad's own frame (across, up, out), for the fragment's parallax.
       vec3 pv = eye - (fw * vec4(p, 1.0)).xyz;
       vTanView = vec3(dot(pv, normalize(mat3(fw) * vec3(1.0, 0.0, 0.0))), dot(pv, normalize(mat3(fw) * vec3(0.0, 1.0, 0.0))), dot(pv, normalize(mat3(fw) * n)));
-      p += n * ((pow(1.0 - portalShape(uv, u_open_amount), 0.2) * 2.0 - 1.0) * 0.2) * u_open_amount;`,
+      float opened = u_open_amount * (1.0 - pextra.x);
+      p += n * ((pow(1.0 - portalShape(uv, opened), 0.2) * 2.0 - 1.0) * 0.2) * opened;`,
   fragment: `
       vec2 uv = portalAspect(vUV);
+      // (Opened this far: the pack's open_amount, shut by the handle's setOpen as the portal closes and opens.)
+      float opened = max(u_open_amount * (1.0 - vExtra.x), 1e-3);
       vec2 par = vec2(-vTanView.x, vTanView.y) / max(abs(vTanView.z), 0.001);${PORTAL_LOD}
       float tm = u_time * u_speed_scale;
       float value = 0.0;
@@ -1271,7 +1274,7 @@ PORTS.portal = {
         if (float(i) >= u_layers) break;
         float t = float(i) / u_layers;
         vec2 off = par * (t * u_depth_amount * u_depth_mult);
-        float circle = portalShape(vUV + off, u_open_amount - t * u_shrink_amount);
+        float circle = portalShape(vUV + off, opened - t * u_shrink_amount);
         circle = clamp((circle - (0.5 - u_density)) / (1.5 - u_density), 0.0, 1.0);
         vec2 nuv = uv + off;
         vec2 motion = vec2(tm) * (t + u_base_motion) * vec2(u_spin_motion, u_inward_motion) + vec2(t, 0.0);
@@ -1286,7 +1289,7 @@ PORTS.portal = {
         sheet = smoothstep(mix(0.4, 0.8, 1.0 - u_edge_softness), mix(1.0, 0.8, 1.0 - u_edge_softness) + 1e-4, sheet);
         value = max(value, sheet * pow(1.0 - t, u_fade_amount * u_fade_mult));
       }
-      float edge = portalShape(vUV, u_open_amount);
+      float edge = portalShape(vUV, opened);
       vec3 col = clamp(mix(u_secondary_color, u_primary_color, value), 0.0, 1.0);
       // (The pack cuts the edge with step(); a hair of smoothing keeps it from crawling.)
       float a = smoothstep(0.18, 0.22, smoothstep(0.0, 0.5, 1.0 - edge));
@@ -1303,11 +1306,13 @@ PORTS.portal_glow = {
   cull: false,
   vertex: `
       vTanView = vec3(0.0);
-      p += n * ((pow(1.0 - portalShape(uv, u_open_amount), 0.2) * 2.0 - 1.5) * 0.4) * pow(u_open_amount, 8.0);`,
+      float opened = u_open_amount * (1.0 - pextra.x);
+      p += n * ((pow(1.0 - portalShape(uv, opened), 0.2) * 2.0 - 1.5) * 0.4) * pow(opened, 8.0);`,
   fragment: `
       vec2 uv = portalAspect(vUV);${PORTAL_LOD}
-      float shape = clamp((1.0 - portalShape(vUV, sqrt(u_open_amount))) * 2.4, 0.0, 1.0);
-      float inner = 1.0 - portalShape(vUV, u_open_amount);
+      float opened = max(u_open_amount * (1.0 - vExtra.x), 1e-3);
+      float shape = clamp((1.0 - portalShape(vUV, sqrt(opened))) * 2.4, 0.0, 1.0);
+      float inner = 1.0 - portalShape(vUV, opened);
       float innerMask = sqrt(clamp(inner - 0.43, 0.0, 1.0)) * 1.5;
       shape -= innerMask;
       vec2 motion = vec2(u_time * u_speed_scale) * vec2(0.05, 0.1);
@@ -2388,6 +2393,8 @@ class Prop {
   decay = 0;
   /** The playing effect's strength (pextra.w). */
   level = 1;
+  /** How far shut (pextra.x; VfxHandle.setOpen): 0 open as the pack has it, 1 closed. Read by the portal shaders. */
+  shut = 0;
   constructor(
     mesh: Mesh,
     readonly name: string,
@@ -2408,6 +2415,7 @@ class Prop {
     const q = Quaternion.RotationYawPitchRollToRef(this.rot[1], this.rot[0], this.rot[2], pQ).multiplyToRef(r, pQ2);
     Matrix.ComposeToRef(pScale.set(s.x * this.scale[0], s.y * this.scale[1], s.z * this.scale[2]), q, pT.set(this.pos[0], this.pos[1], this.pos[2]), pM).multiplyToRef(root, pM2);
     pM2.copyToArray(this.matrix, 0);
+    this.extraBuf[0] = this.shut;
     this.extraBuf[1] = this.decay;
     this.extraBuf[3] = this.level;
     this.mesh.thinInstanceBufferUpdated('matrix');
@@ -2523,6 +2531,11 @@ export interface VfxHandle {
   move(at: Vector3, place?: VfxPlace): void;
   /** How strong it is, 0..1 (shaders fade or thin it; 0 hides it). */
   setLevel(level: number): void;
+  /**
+   * How far open, 0..1 (1 as the pack draws it): a portal's swirl shrinking shut and opening again (its `open_amount`,
+   * the pack's controller's open and close). Read by the portal shaders only.
+   */
+  setOpen(open: number): void;
   /** Stop: no new particles, those out finish, then it is gone. */
   stop(): void;
   /** Gone (stopped and finished, or never fitted in). */
@@ -2660,6 +2673,14 @@ export class GodotVfx {
       },
       setLevel(level: number) {
         p.want = Math.max(0, Math.min(1, level));
+      },
+      setOpen(open: number) {
+        const shut = 1 - Math.max(0, Math.min(1, open));
+        for (const pr of p.props) {
+          if (pr.shut === shut) continue;
+          pr.shut = shut;
+          p.moved = true;
+        }
       },
       stop() {
         if (p.stopAt === null) p.stopAt = p.t;

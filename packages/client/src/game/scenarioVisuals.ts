@@ -78,7 +78,7 @@ import { WaterVisuals } from './waterVisuals.ts';
 import { rayBoxLocalHit, type LocalHit } from './blockHoles.ts';
 import { loadGraphicsQuality } from './atmosphere.ts';
 import { SAFE_LIGHT, blinkLevel, ease, reduceFlashing } from './reduceFlashing.ts';
-import { PAD_FX_RANGE, PAD_MOTION, PORTAL_FX_RANGE, PORTAL_GATE, fixtureLevel, padChevrons, padRings, portalCover, portalFit } from './fixtureFx.ts';
+import { FIXTURE_FX, PAD_FX_RANGE, PAD_MOTION, PORTAL_FX_RANGE, PORTAL_GATE, PORTAL_WHITE_CALM, fixtureLevel, padChevrons, padRings, portalBlink, portalCover, portalEffect, portalPlace } from './fixtureFx.ts';
 import { CreateTorus } from '@babylonjs/core/Meshes/Builders/torusBuilder';
 
 /** How each liquid looks: colour, glow, surface and depth opacity, shine and how fast it flows. */
@@ -672,6 +672,27 @@ export class ScenarioVisuals {
     }
   }
 
+  /** Portals in play: where each stands, and when someone last stepped through it (its blink). */
+  private portalMouths: { x: number; z: number; blink: { at: number } }[] = [];
+
+  /**
+   * Someone stepped through a portal at `at` (either end: game/gameplayFxWatch.ts): the nearest within 3 m shuts and
+   * opens again (fixtureFx.ts portalBlink), the teleport's moment. False if no portal is there.
+   */
+  passedPortal(at: Vec3): boolean {
+    let best: { blink: { at: number } } | null = null;
+    let d = 3;
+    for (const q of this.portalMouths) {
+      const dq = Math.hypot(q.x - at.x, q.z - at.z);
+      if (dq >= d) continue;
+      best = q;
+      d = dq;
+    }
+    if (!best) return false;
+    best.blink.at = performance.now();
+    return true;
+  }
+
   /** Prize bubbles by the unlock they hold (to hide the ones you found). */
   private prizeRoots = new Map<string, TransformNode[]>();
 
@@ -932,11 +953,17 @@ export class ScenarioVisuals {
     this.box(`${name}_rimTop`, root, [w, 0.08, 0.08], [0, h - 0.04, -0.06], rim);
     let on = e.startEnabled ? 1 : 0;
     let shown = on;
-    // The pack's swirl (map.lasting `portal`, in the pair's colour) over the painted one while it has a place; the
-    // frame and the rim in the pair's colour stay, so which pair it is reads either way.
+    // The pack's swirl (map.lasting `portal`: the shape and look MapMaker gives it, else a gate in the pair's colour)
+    // over the painted one while it has a place; the frame and the rim in the pair's colour stay, so which pair it is
+    // reads either way. It opens as it comes up and shuts as it is switched off (the pack's open_amount), and shuts and
+    // opens again as someone steps through (passedPortal; fixtureFx.ts portalBlink).
     const fxId = `portal:${name}`;
-    const fit = portalFit(w, h);
+    const fit = portalPlace(w, h, e.shape, e.look);
     const stretch = { nodes: PORTAL_GATE.parts, by: fit.stretch };
+    const effect = portalEffect(e.shape, e.look);
+    // A Look plays in the pack's own colours; none, the effect tinted the pair's colour (as before Looks).
+    const look = e.look ? { effect } : { ...(effect !== 'gate_portal_vfx_01' ? { effect } : {}), tint: colour };
+    const blink = { at: -Infinity };
     let level = 0;
     const spin = this.opts.editor ? null : this.scene.onBeforeRenderObservable.add(() => {
       const dt = Math.min(0.1, this.scene.getEngine().getDeltaTime() / 1000);
@@ -944,24 +971,32 @@ export class ScenarioVisuals {
       tex.wAng += dt * 1.8;
       const pulse = 0.85 + Math.sin(performance.now() / 260) * 0.15;
       const calm = reduceFlashing();
+      const open = portalBlink(performance.now() - blink.at, calm);
       // `swirl: painted` (a mouse hole) keeps the painted spiral and never asks for the pack's.
       if (this.lasting && e.swirl !== 'painted') {
-        level = fixtureLevel('portal', level, on > 0 && this.lasting.drawn(fxId), dt, calm);
-        if (on > 0) {
+        // Switched off it shuts as it fades (asked for until it is down), rather than going at once.
+        const f = FIXTURE_FX.portal;
+        level = on > 0 ? fixtureLevel('portal', level, this.lasting.drawn(fxId), dt, calm) : Math.max(0, level - dt * (calm ? f.calmRise : f.rise));
+        if (on > 0 || level > 0.01) {
           const m = root.getWorldMatrix();
           const at = Vector3.TransformCoordinates(new Vector3(0, h / 2, 0.04), m);
           const face = Vector3.TransformNormal(new Vector3(0, 0, 1), m);
-          this.lasting.want(fxId, 'portal', at, { size: fit.size, yaw: Math.atan2(face.x, face.z), tint: colour, level, steady: calm, stretch, range: PORTAL_FX_RANGE });
+          // Look 09 (white) is dimmer again with Reduce flashing on.
+          const shownLevel = calm && e.look === 9 ? level * PORTAL_WHITE_CALM : level;
+          this.lasting.want(fxId, 'portal', at, { size: fit.size, yaw: Math.atan2(face.x, face.z), ...look, level: shownLevel, open: portalCover(level, calm) * open, steady: calm, stretch, range: PORTAL_FX_RANGE });
         }
       }
-      const plain = shown * pulse * (1 - portalCover(level, calm));
+      const plain = shown * pulse * open * (1 - portalCover(level, calm));
       swirlMat.alpha = plain;
       disc.isVisible = plain > 0.02;
     });
     if (spin) root.onDisposeObservable.add(() => this.scene.onBeforeRenderObservable.remove(spin));
+    const mouth = { x: e.position[0], z: e.position[2], blink };
+    if (!this.opts.editor) this.portalMouths.push(mouth);
     root.onDisposeObservable.add(() => {
       tex.dispose();
       swirlMat.dispose();
+      this.portalMouths = this.portalMouths.filter((q) => q !== mouth);
     });
     return {
       root,

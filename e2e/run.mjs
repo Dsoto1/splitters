@@ -16995,7 +16995,7 @@ const flashingFlow = (part) => async (browser) => {
  */
 const FLASHING_PARTS = {
   flashing: { night: ['arc', 'fence', 'blast', 'cookoff', 'pairtp'] },
-  flashing2: { night: ['muzzle', 'pair', 'jackpot', 'fight', 'rankup', 'glint'] },
+  flashing2: { night: ['muzzle', 'pair', 'jackpot', 'fight', 'rankup', 'glint', 'portal09'] },
   flashing3: { night: ['rain', 'snow', 'loot', 'fixtures', 'status', 'bolts', 'barrels', 'oilfire', 'shotlight', 'fireball'] },
   flashing4: { night: ['blood', 'alarm', 'flamestream', 'goostream'], day: ['lowhealth', 'scope', 'frozen', 'shelffade', 'eyeout'] },
   flashing5: { day: ['shelves', 'tunnel', 'lootlight', 'hitkick', 'powerups', 'inside', 'dusk'] },
@@ -17680,6 +17680,9 @@ async function flashingScene(browser, scene, names) {
       // A pair of portals and a jump pad out in the dark (the `fixtures` moment: the swirl in the frame, the lift off the pad).
       { id: 'gate_a', kind: 'portal', position: [32.6, 0, 5.2], yaw: Math.PI, size: [2.4, 3.2], pair: 'flick', startEnabled: true, color: '#3aa8ff' },
       { id: 'gate_b', kind: 'portal', position: [32.6, 0, 14], yaw: 0, size: [2.4, 3.2], pair: 'flick', startEnabled: true, color: '#3aa8ff' },
+      // A white pair (Look 09, round: the pack's brightest portal) far off in the dark (the `portal09` moment: it shuts and opens again as someone steps through).
+      { id: 'gate_w1', kind: 'portal', position: [-36, 0, -6], yaw: 0, size: [2.6, 3.2], pair: 'white', startEnabled: true, color: '#ffffff', shape: 'round', look: 9 },
+      { id: 'gate_w2', kind: 'portal', position: [-44, 0, 8], yaw: 0, size: [2.6, 3.2], pair: 'white', startEnabled: true, color: '#ffffff', shape: 'round', look: 9 },
       { id: 'lift_pad', kind: 'pad', position: [29.4, 0, 4.4], yaw: 0, power: 14, push: 6 },
       // Three physics barrels out in the dark (the `barrels` moment: one thrown, it bursts where it lands and sets off the others).
       ...[['barrel', -12, 11], ['barrel', -10.4, 12.2], ['gas', -13.4, 12.4]].map(([model, x, z], i) => ({ id: `flick_barrel_${i}`, kind: 'destructible', model, position: [x, 0, z], yaw: 0, health: null, explosiveOnly: false })),
@@ -17691,7 +17694,7 @@ async function flashingScene(browser, scene, names) {
     return { ok, entities: ed.doc.entities.length, sky: ed.doc.backdrop?.sky };
   });
   if (scene) check(scene.made(made), `MapMaker makes ${scene.what} (${JSON.stringify(made)})`);
-  else check(made.ok && made.sky === 'night', `MapMaker makes the check's night scene: two dark rooms (one with a red alarm light blinking 4 times a second), an Arc Turret, an electric fence, six pickups, a pair of portals, a jump pad and three physics barrels (${JSON.stringify(made)})`);
+  else check(made.ok && made.sky === 'night', `MapMaker makes the check's night scene: two dark rooms (one with a red alarm light blinking 4 times a second), an Arc Turret, an electric fence, six pickups, two pairs of portals (one white), a jump pad and three physics barrels (${JSON.stringify(made)})`);
   await page.keyboard.press('F5');
   const playing = await page.waitForFunction(() => window.__cs?.local && window.__testStartMs, null, { timeout: T(60000) }).then(() => true, () => false);
   check(playing, 'the scene plays (MapMaker TEST)');
@@ -18272,6 +18275,21 @@ async function flashingScene(browser, scene, names) {
       },
       seen: () => sim(page, (m) => m.projectiles.filter((p) => p.weapon === 'core.flare_gun').length),
       sees: (_on, n) => n >= 1,
+    },
+    {
+      // A white portal (MapMaker's Look 09, round: the Portal pack's brightest, white rim on violet) 4 m in front of you
+      // at night, shutting and opening again twice as someone steps through (its own animation, in place of a flash;
+      // game/fixtureFx.ts portalBlink). With the setting on it is held still, dimmer, and shuts less deep, more slowly.
+      name: 'portal09',
+      label: 'a white portal (Look 09) 4 m in front of you at night, shutting and opening again twice as someone steps through',
+      weapon: 'core.arc_caster',
+      me: [-36, 0, -2],
+      look: aim([-36, 0, -2], [-36, 1.6, -6]),
+      bots: [],
+      at: Object.fromEntries([4, 34].map((f) => [f, () => page.evaluate(() => (window.__portalBlinks = (window.__portalBlinks ?? 0) + (window.__cs.view.scenario.passedPortal({ x: -36, y: 1, z: -6 }) ? 1 : 0)))])),
+      before: () => page.evaluate(() => (window.__portalBlinks = 0)),
+      seen: () => page.evaluate(() => ({ blinks: window.__portalBlinks, drawn: window.__cs.view.lasting.drawn('portal:sc_gate_w1') })),
+      sees: (_on, s) => s.blinks === 2 && s.drawn,
     },
     {
       // The goo gun's blobs (5 a second) on the same wall: a pink splat each, and their goo.

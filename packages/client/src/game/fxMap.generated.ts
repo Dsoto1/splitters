@@ -415,11 +415,6 @@ export const FX_MAP = {
       "effect": "vfx_impact_03",
       "scale": 0.45
     },
-    "portal": {
-      "pack": "hit_fx",
-      "effect": "vfx_impact_07",
-      "scale": 0.45
-    },
     "pad": {
       "pack": "hit_fx",
       "effect": "vfx_impact_04",

@@ -96,6 +96,7 @@ import {
   unlockKey,
 } from '@tiletrigger/shared';
 import { envRendererOn } from '../environment/envFlag.ts';
+import { PORTAL_LOOKS } from '../game/fixtureFx.ts';
 import { LIQUID_LOOKS } from '../game/scenarioVisuals.ts';
 import type { EditorApp } from './editorApp.ts';
 import { button, fillWhenOpened, h2, numberInput, row, small, type ChoiceGroups } from './editorDom.ts';
@@ -632,6 +633,11 @@ export class EntityInspector {
           el.append(row('Colour', glow));
         }
         choose('Swirl', [['pack', 'Pack effect'], ['painted', 'Painted']], e.swirl ?? 'pack', (v) => ({ swirl: v === 'painted' ? 'painted' : undefined }));
+        if (e.swirl !== 'painted') {
+          // The pack swirl's shape and look (docs/MAPMAKER.md, "Portals"): optional fields; absent, a gate in the pair's colour.
+          choose('Shape', [['gate', 'Gate'], ['oval', 'Oval'], ['round', 'Round']], e.shape ?? 'gate', (v) => ({ shape: v === 'oval' || v === 'round' ? v : undefined }));
+          choose('Look', PORTAL_LOOKS, e.look ? String(e.look) : 'tint', (v) => ({ look: v === 'tint' ? undefined : Number(v) }));
+        }
         toggle('Starts on', e.startEnabled, (v) => ({ startEnabled: v }));
         el.append(small(partner ? `Leads to ${entityLabel(doc, partner)}: walk (or shoot) into its front and you come out of the other, moving the same way relative to it. Turning one portal turns where you face coming out.` : crowd > 2 ? `Pair "${e.pair}" has ${crowd} portals: a pair links exactly two.` : `No other end yet: give a second portal the pair "${e.pair}" (the Portal Pair tool places both).`));
         el.append(small('Logic switches portals on and off (Enable / Disable): a pair works only while both are on. Bots take portals as shortcuts. Leave room to stand in front of both.'));
