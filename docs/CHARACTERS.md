@@ -1087,11 +1087,21 @@ a hand is drawn `HELD_GUN_3P` = 1.15 times its model (`characterAnimator.ts`, `g
 size, so the hands land where they did. Tried 1.10, 1.12 and 1.15 on Patton, the pirate and Dale; 1.15 (the top of the
 owner's range) is the first where the Pistol reads as a gun beside these hands. Unchanged: first person, pickups,
 hit shapes and every gameplay value (the shot leaves the camera's line; the muzzle point only places the flash, the
-the tracer's start, now 1.15 times as far ahead of the grip). Melee weapons and shields keep their size. Character
+the tracer's start, now 1.15 times as far ahead of the grip). Melee weapons and shields keep their size, and so do
+long guns (CI, 2026-12-09: drawn 1.15 times, the shotgun's handguard went 3-7 cm past the support hand's reach on 11
+looks, the Visitor, the Shambler, the Undead Soldier, the CRT Robot and more, and the Ragdoll's slid off its end; a long
+gun's size is set by the body, its stock at the shoulder and the hand on its handguard, so growing it about any point
+puts one or the other out of place; a pistol is held wholly in the hands). Character
 Select draws with the same hold, so the same size. Pictures, before (1.00) and after (1.15):
 `docs/pictures/gunscale-3p-select.jpg` (Character Select, the side view; Pistol, Heavy Revolver, Flintlock Pistol),
 `gunscale-3p-play5.jpg` and `gunscale-3p-play15.jpg` (in play, behind the shoulder at 5 m and 15 m: the body hides
 most of a pistol from there; at 5 m more of the muzzle shows past the hand, at 15 m it is hard to tell).
+*The palm-in measure* (`handProbe.drawnHand`, the e2e drawn-hands checks' `sideR`): the shooting hand's flat is read
+off its palm and its fingers' first bones, not the outer bones. With the fingertips bent in round the grip
+(`bendTipsIn`), the whole hand's skin was as deep as it was wide and its thinnest way swung off the palm with the hand
+joint unturned: the dapper's Pistol, third person, read 0.21 (0.99 without the bend; the pictures the same). The
+support hand's palm-up reading (`palmL`) is as before.
+
 **The support hand round the shooting hand** (owner, 2026-12-09: Patton's and Dale's support fingers stood straight
 out ahead under the trigger guard, past the frame, on every right-side tile). *Cause:* by the gun's points the support
 hand was still set as before: its knuckles seated round a support point 1.2 cm ahead of the front strap, canted 18°
