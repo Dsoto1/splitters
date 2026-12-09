@@ -246,6 +246,8 @@ export class MenuScene {
       this.hide(ch.meshes);
       this.retire();
       const anim = new CharacterAnimator(this.scene, ch);
+      // Shown close (the pistol hold's skin guard between the fingers on, as in first person).
+      anim.closeUp = true;
       this.anim = anim;
       this.heroT = 0;
       // What they start a match with in hand (a thematic loadout's last weapon: shared sim/characterLoadouts.ts), else

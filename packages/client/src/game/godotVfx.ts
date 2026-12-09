@@ -1261,9 +1261,12 @@ PORTS.portal = {
       // The view from this spot in the quad's own frame (across, up, out), for the fragment's parallax.
       vec3 pv = eye - (fw * vec4(p, 1.0)).xyz;
       vTanView = vec3(dot(pv, normalize(mat3(fw) * vec3(1.0, 0.0, 0.0))), dot(pv, normalize(mat3(fw) * vec3(0.0, 1.0, 0.0))), dot(pv, normalize(mat3(fw) * n)));
-      p += n * ((pow(1.0 - portalShape(uv, u_open_amount), 0.2) * 2.0 - 1.0) * 0.2) * u_open_amount;`,
+      float opened = u_open_amount * (1.0 - pextra.x);
+      p += n * ((pow(1.0 - portalShape(uv, opened), 0.2) * 2.0 - 1.0) * 0.2) * opened;`,
   fragment: `
       vec2 uv = portalAspect(vUV);
+      // (Opened this far: the pack's open_amount, shut by the handle's setOpen as the portal closes and opens.)
+      float opened = max(u_open_amount * (1.0 - vExtra.x), 1e-3);
       vec2 par = vec2(-vTanView.x, vTanView.y) / max(abs(vTanView.z), 0.001);${PORTAL_LOD}
       float tm = u_time * u_speed_scale;
       float value = 0.0;
@@ -1271,7 +1274,7 @@ PORTS.portal = {
         if (float(i) >= u_layers) break;
         float t = float(i) / u_layers;
         vec2 off = par * (t * u_depth_amount * u_depth_mult);
-        float circle = portalShape(vUV + off, u_open_amount - t * u_shrink_amount);
+        float circle = portalShape(vUV + off, opened - t * u_shrink_amount);
         circle = clamp((circle - (0.5 - u_density)) / (1.5 - u_density), 0.0, 1.0);
         vec2 nuv = uv + off;
         vec2 motion = vec2(tm) * (t + u_base_motion) * vec2(u_spin_motion, u_inward_motion) + vec2(t, 0.0);
@@ -1286,7 +1289,7 @@ PORTS.portal = {
         sheet = smoothstep(mix(0.4, 0.8, 1.0 - u_edge_softness), mix(1.0, 0.8, 1.0 - u_edge_softness) + 1e-4, sheet);
         value = max(value, sheet * pow(1.0 - t, u_fade_amount * u_fade_mult));
       }
-      float edge = portalShape(vUV, u_open_amount);
+      float edge = portalShape(vUV, opened);
       vec3 col = clamp(mix(u_secondary_color, u_primary_color, value), 0.0, 1.0);
       // (The pack cuts the edge with step(); a hair of smoothing keeps it from crawling.)
       float a = smoothstep(0.18, 0.22, smoothstep(0.0, 0.5, 1.0 - edge));
@@ -1303,11 +1306,13 @@ PORTS.portal_glow = {
   cull: false,
   vertex: `
       vTanView = vec3(0.0);
-      p += n * ((pow(1.0 - portalShape(uv, u_open_amount), 0.2) * 2.0 - 1.5) * 0.4) * pow(u_open_amount, 8.0);`,
+      float opened = u_open_amount * (1.0 - pextra.x);
+      p += n * ((pow(1.0 - portalShape(uv, opened), 0.2) * 2.0 - 1.5) * 0.4) * pow(opened, 8.0);`,
   fragment: `
       vec2 uv = portalAspect(vUV);${PORTAL_LOD}
-      float shape = clamp((1.0 - portalShape(vUV, sqrt(u_open_amount))) * 2.4, 0.0, 1.0);
-      float inner = 1.0 - portalShape(vUV, u_open_amount);
+      float opened = max(u_open_amount * (1.0 - vExtra.x), 1e-3);
+      float shape = clamp((1.0 - portalShape(vUV, sqrt(opened))) * 2.4, 0.0, 1.0);
+      float inner = 1.0 - portalShape(vUV, opened);
       float innerMask = sqrt(clamp(inner - 0.43, 0.0, 1.0)) * 1.5;
       shape -= innerMask;
       vec2 motion = vec2(u_time * u_speed_scale) * vec2(0.05, 0.1);
@@ -1501,6 +1506,120 @@ PORTS['fire_effects/smoke_01'] = {
       vec3 albedo = mix(vec3(0.4), vec3(0.1), vColor.a);
       outColor = albedo * (u_ambient + u_sunColor * 0.6);
       outAlpha = smoothstep(0.1, max(0.11, u_edge_softness), mn) * vColor.a * 0.4 * vExtra.w;`,
+};
+
+// Fire VFX's mesh shaders (2026-12-09): the burning rings (`fire_area_*`: a flat grid whose rings ripple out and up),
+// the domes (`fire_forcefield_*`: a sphere lit at its rim) and the fireballs' cores (`fire_ball_*`: a sphere or a
+// flame-shaped one under scrolling noise). The pack shows their heat through Godot's emission and glow (EMISSION =
+// ALBEDO * 2, then Godot's glow); here the albedo is shown as it is (fireShown undoes the ports' tone map), so the
+// rings keep the pack's saturated orange under the world grade, a hot pale yellow at their heart. Each fades with its effect's
+// level (vExtra.w: lasting effects fade in and out, Reduce flashing dims them), and a steady play's clock stays at zero,
+// so nothing in them ripples, scrolls or wobbles then.
+const FIRE_FRESNEL_GLSL = `${FIRE_PORT_GLSL}
+float fireFresnel(float amount, vec3 n, vec3 v) { return pow(1.0 - clamp(dot(normalize(n), normalize(v)), 0.0, 1.0), amount); }`;
+const FIRE_AREA_GLSL = `
+vec2 areaScale(vec2 uv, float s) { return (uv - 0.5) / s + 0.5; }
+float areaMask(vec2 uv) { return clamp(distance(vec2(0.5), areaScale(uv, u_mask_scale)), 0.0, 1.0); }
+float areaWave(float mask, float scale, float speed) {
+  float w = mix(0.5, 1.0, sin((mask * scale * u_mask_scale) - (u_time * speed) * u_speed)) * 2.0;
+  return w * (1.0 - mask);
+}`;
+PORTS['fire_effects/fire_area_01'] = {
+  uniforms: { wave_scale: 30, main_color: [1, 0.24, 0], edge_color: [1, 0.45, 0], glow_color: [1, 1, 0.68], speed: 1, texture_scale: [1, 1], mask_scale: 0.4 },
+  samplers: ['noise_texture_1'],
+  helpers: FIRE_FRESNEL_GLSL + FIRE_AREA_GLSL,
+  blend: 'mix',
+  cull: false,
+  // The rings rise and fall with the wave (a tenth of a metre at the middle, nothing at the rim).
+  vertex: `p.y = areaWave(areaMask(uv), u_wave_scale, 10.0) * 0.1;`,
+  fragment: `
+      vec2 wuv = (vUV * 1.5 - vec2(u_time * 0.1, u_time * 0.05)) * u_texture_scale;
+      float warp = texture2D(noise_texture_1, wuv).r;
+      float noise = texture2D(noise_texture_1, (vUV + vec2(u_time * 0.1)) * u_texture_scale).r;
+      // (The pack's clamp(0.0, 1.0, x): GLSL reads it as min(1.0, x).)
+      noise = min(1.0, noise * warp * 1.5);
+      float mask = areaMask(vUV);
+      float nw = smoothstep(0.05, 0.2, areaWave(mask, u_wave_scale, 10.0) * noise);
+      nw += areaWave(mask, 10.0, 10.0) * 0.1;
+      vec3 col = mix(u_main_color, u_edge_color, nw);
+      col = mix(col, u_glow_color, pow(1.0 - mask, 4.0));
+      outColor = fireShown(clamp(col, 0.0, 1.0), u_bright);
+      outAlpha = clamp(nw, 0.0, 1.0) * vExtra.w;`,
+};
+PORTS['fire_effects/fire_forcefield_01'] = {
+  uniforms: { main_color: [1, 0.24, 0], edge_color: [1, 0.45, 0], glow_color: [1, 1, 0.68], fresnel_multiplier: 0, displace_strength: 0.01, texture_scale: [1, 1] },
+  samplers: ['noise_texture', 'mask_texture'],
+  helpers: FIRE_FRESNEL_GLSL,
+  blend: 'mix',
+  vertex: `
+      vec3 d = vec3(sin(n.z * u_time), sin(n.z * u_time), sin(n.x * u_time)) * 0.005;
+      d += sin(uv.y * u_time * 0.4 * 20.0) * u_displace_strength;
+      p += n * d;`,
+  fragment: `
+      float mask = texture2D(mask_texture, vUV).r;
+      float fres = fireFresnel(1.5, vNormal, vView) * mask;
+      float wave = clamp(sin((fres + u_time * 0.2) * 20.0) * 0.4 * fres, 0.0, 1.0);
+      float noise = texture2D(noise_texture, (vUV + vec2(u_time * 0.1)) * u_texture_scale).r;
+      float n1 = smoothstep(0.1, 0.2, fres * noise + pow(fres, 4.0));
+      float n2 = fres * (noise * 0.2 + 0.8);
+      float value = max(n1, n2) - wave;
+      vec3 col = mix(u_main_color, u_edge_color, noise);
+      col = mix(col, u_glow_color, pow(fres, 2.0) * 0.3);
+      col += pow(1.0 - mask, 5.0);
+      outColor = fireShown(clamp((col + fres * u_fresnel_multiplier), 0.0, 1.0), u_bright);
+      outAlpha = clamp(min(1.0, value + pow(1.0 - mask, 5.0) * 0.5 + fres * u_fresnel_multiplier), 0.0, 1.0) * vExtra.w;`,
+};
+// The fireballs' cores. 01 and 06: a sphere whose top half is a white-hot tip and whose lower half burns away in
+// scrolling noise (the flame shape of a ball in flight). 02 and 03: a solid ball of banded or mottled fire (03 with a
+// pale rim). In the pack 02 and 03 are opaque; here they fade with the effect's level like the rest.
+const FIRE_BALL_UNIFORMS = { texture_scale: [1, 1], edge_softness: 0.5, mask_from: 0.3, mask_to: 1 };
+const fireBallTip = (body: string): ShaderPort => ({
+  uniforms: FIRE_BALL_UNIFORMS,
+  samplers: ['noise_texture_1'],
+  helpers: FIRE_PORT_GLSL,
+  blend: 'mix',
+  vertex: `p += n * (sin((uv.y + u_time * 0.4) * 40.0) * 0.01);`,
+  fragment: `
+      float mask = smoothstep(u_mask_from, u_mask_to, vUV.y);
+      float noise = texture2D(noise_texture_1, vUV * u_texture_scale + vec2(0.0, u_time)).r;
+      float mn = smoothstep(0.15, 0.2, mask * noise);
+      float tip = smoothstep(0.5, 1.0, mask);
+      outColor = fireShown(clamp(mix(${body}, vec3(1.0, 0.9, 0.8), tip), 0.0, 1.0), u_bright);
+      outAlpha = clamp(mn + tip, 0.0, 1.0) * vExtra.w;`,
+});
+PORTS['fire_effects/fire_ball_01'] = fireBallTip('vec3(1.0, noise * mask, 0.0)');
+PORTS['fire_effects/fire_ball_06'] = fireBallTip('vec3(1.0, noise * mask * 0.5 + 0.5, 0.2)');
+PORTS['fire_effects/fire_ball_02'] = {
+  uniforms: FIRE_BALL_UNIFORMS,
+  samplers: ['noise_texture_1'],
+  helpers: FIRE_PORT_GLSL,
+  blend: 'mix',
+  vertex: `p += n * (sin((uv.y + u_time * 0.4) * 20.0) * 0.005) * (sin((p.x + u_time * 0.2) * 60.0) * 2.0);`,
+  fragment: `
+      float noise = texture2D(noise_texture_1, vUV + vec2(0.0, u_time * 0.1)).r;
+      float mask = abs(sin((vUV.y - u_time * 0.1) * 30.0));
+      float mn = smoothstep(0.1, 0.3, pow(mask * noise, 2.0));
+      vec3 col = mix(vec3(0.5, noise * 0.5, 0.0), vec3(1.0, noise * 0.5 + 0.5, 0.2), mn);
+      outColor = fireShown(clamp(col, 0.0, 1.0), u_bright);
+      outAlpha = vExtra.w;`,
+};
+PORTS['fire_effects/fire_ball_03'] = {
+  uniforms: { ...FIRE_BALL_UNIFORMS, glow_color: [1, 0.9, 0.8] },
+  samplers: ['noise_texture_1'],
+  helpers: FIRE_FRESNEL_GLSL,
+  blend: 'mix',
+  vertex: `
+      vec3 d = vec3(sin(n.z * u_time), sin(n.z * u_time), sin(n.x * u_time)) * 0.005;
+      d += sin(uv.y * u_time * 0.4 * 20.0) * 0.01;
+      p += n * d;`,
+  fragment: `
+      float noise = texture2D(noise_texture_1, vUV + vec2(0.0, u_time * 0.1)).r;
+      float mask = texture2D(noise_texture_1, vUV + vec2(0.0, -u_time * 0.1)).r;
+      float mn = smoothstep(0.1, 0.3, pow(mask * noise, 2.0));
+      vec3 col = mix(vec3(0.5, noise * 0.5, 0.0), vec3(1.0, noise * 0.5 + 0.5, 0.2), mn);
+      col = mix(col, u_glow_color, fireFresnel(2.0, vNormal, vView));
+      outColor = fireShown(clamp(col, 0.0, 1.0), u_bright);
+      outAlpha = vExtra.w;`,
 };
 
 const VERTEX = `
@@ -1791,6 +1910,8 @@ interface Particle {
   init: number[];
   id: number;
   nextSub: number;
+  /** A trail's particle (Emitter.world): the emitter's place where it was born; it stays there as the effect moves on. */
+  frame?: Matrix;
 }
 
 /**
@@ -1916,6 +2037,7 @@ const sV = new Vector3();
 const sX = new Vector3();
 const sZ = new Vector3();
 const sR = new Vector3();
+const sTrail = new Vector3();
 const sCol: number[] = [1, 1, 1, 1];
 
 /** Where an emitter's particles put out a sub-emitter's (Godot's sub_emitter_mode: 1 constant, 4 at start). */
@@ -1951,6 +2073,23 @@ class Emitter {
   private readonly align: number;
   private readonly trail: boolean;
   private readonly cap: number;
+  /**
+   * Its particles stay where they were born as the effect moves (Godot's world-space particles, `local_coords` off:
+   * VfxOptions.trail). Each keeps the emitter's place at its birth; others move with the effect.
+   */
+  world = false;
+  /** The effect's place at the last update (where a world particle born now starts). */
+  private readonly lastRoot = Matrix.Identity();
+  /** Leave its particles where they are born (`world`), starting from the effect's place `root`. */
+  leaveTrail(root: Matrix): void {
+    this.world = true;
+    this.lastRoot.copyFrom(root);
+    root.getTranslationToRef(this.at);
+    this.prevAt.copyFrom(this.at);
+  }
+  /** A trail's place now and at the last update. */
+  private readonly at = new Vector3();
+  private readonly prevAt = new Vector3();
 
   constructor(
     base: Mesh,
@@ -2046,6 +2185,7 @@ class Emitter {
     if (pr.initRamp) sampleGradient(pr.initRamp, vfxDraw(), init);
     p.id = this.spawned++;
     p.nextSub = t;
+    if (this.world) this.node.multiplyToRef(this.lastRoot, (p.frame ??= Matrix.Identity()));
     this.parts.push(p);
     // Godot's sub-emitter "at start": each particle puts out its children where it is born (Fire VFX: the smoke each
     // flame leaves), with its own speed when `keep` says so.
@@ -2063,6 +2203,11 @@ class Emitter {
 
   update(t: number, dt: number, cam: Camera | null, root: Matrix): void {
     this.lastT = t;
+    if (this.world) {
+      this.prevAt.copyFrom(this.at);
+      this.lastRoot.copyFrom(root);
+      root.getTranslationToRef(this.at);
+    }
     const pr = this.proc;
     // Emission: a one-shot puts out `amount` over the first (1 - explosiveness) of a lifetime; otherwise amount per lifetime while on.
     if (this.emitFrom >= 0 && t >= this.emitFrom) {
@@ -2072,7 +2217,17 @@ class Emitter {
       } else if (t < this.emitTo) {
         // Bounded per frame, whatever the lifetime (a zero one would ask for infinitely many).
         const want = Math.min(this.spawned + this.cap, Math.floor(((t - this.emitFrom) / Math.max(1e-3, this.lifetime)) * this.amount));
-        while (this.spawned <= want) this.spawnAt(t, null);
+        if (this.world) {
+          // A trail's particles born this frame are laid along the way it moved since the last, not all at its end.
+          const from = sTrail.copyFrom(this.prevAt);
+          const n = Math.max(1, want - this.spawned + 1);
+          for (let k = 1; this.spawned <= want; k++) {
+            Vector3.LerpToRef(from, this.at, k / n, sV);
+            this.lastRoot.setTranslation(sV);
+            this.spawnAt(t, null);
+          }
+          this.lastRoot.setTranslation(this.at);
+        } else while (this.spawned <= want) this.spawnAt(t, null);
       }
     }
     const g = pr.gravity;
@@ -2186,8 +2341,13 @@ class Emitter {
       let stretch = 1;
       if (this.trail) stretch = Math.max(0.2, p.vel.length() * 0.3);
       Matrix.ComposeToRef(sScale.set(sx, sy * stretch, sz), q, p.pos, m);
-      m.multiplyToRef(this.node, tmp);
-      tmp.multiplyToRef(root, m);
+      if (this.world && p.frame) {
+        m.multiplyToRef(p.frame, tmp);
+        m.copyFrom(tmp);
+      } else {
+        m.multiplyToRef(this.node, tmp);
+        tmp.multiplyToRef(root, m);
+      }
       m.copyToArray(this.matrices, n * 16);
       // Colour: initial ramp × ramp over life, alpha × the alpha curve (what the shaders read as COLOR).
       if (pr.ramp) sampleGradient(pr.ramp, x, col);
@@ -2233,6 +2393,8 @@ class Prop {
   decay = 0;
   /** The playing effect's strength (pextra.w). */
   level = 1;
+  /** How far shut (pextra.x; VfxHandle.setOpen): 0 open as the pack has it, 1 closed. Read by the portal shaders. */
+  shut = 0;
   constructor(
     mesh: Mesh,
     readonly name: string,
@@ -2253,6 +2415,7 @@ class Prop {
     const q = Quaternion.RotationYawPitchRollToRef(this.rot[1], this.rot[0], this.rot[2], pQ).multiplyToRef(r, pQ2);
     Matrix.ComposeToRef(pScale.set(s.x * this.scale[0], s.y * this.scale[1], s.z * this.scale[2]), q, pT.set(this.pos[0], this.pos[1], this.pos[2]), pM).multiplyToRef(root, pM2);
     pM2.copyToArray(this.matrix, 0);
+    this.extraBuf[0] = this.shut;
     this.extraBuf[1] = this.decay;
     this.extraBuf[3] = this.level;
     this.mesh.thinInstanceBufferUpdated('matrix');
@@ -2351,6 +2514,11 @@ export interface VfxOptions extends VfxPlace {
    */
   slow?: number;
   /**
+   * Its particles stay where they were born as it moves (Godot's world-space particles): a trail of flame left behind a
+   * moving effect (Fire VFX's `fire_trail` on a flamethrower's stream). Otherwise they move with it.
+   */
+  trail?: boolean;
+  /**
    * Lasting effects: its particles start as if it had been running a while (most of them out, at every age), not
    * from none: an aura on a status that lasts three seconds is whole at once (its level still fades it in).
    */
@@ -2363,6 +2531,11 @@ export interface VfxHandle {
   move(at: Vector3, place?: VfxPlace): void;
   /** How strong it is, 0..1 (shaders fade or thin it; 0 hides it). */
   setLevel(level: number): void;
+  /**
+   * How far open, 0..1 (1 as the pack draws it): a portal's swirl shrinking shut and opening again (its `open_amount`,
+   * the pack's controller's open and close). Read by the portal shaders only.
+   */
+  setOpen(open: number): void;
   /** Stop: no new particles, those out finish, then it is gone. */
   stop(): void;
   /** Gone (stopped and finished, or never fitted in). */
@@ -2501,6 +2674,14 @@ export class GodotVfx {
       setLevel(level: number) {
         p.want = Math.max(0, Math.min(1, level));
       },
+      setOpen(open: number) {
+        const shut = 1 - Math.max(0, Math.min(1, open));
+        for (const pr of p.props) {
+          if (pr.shut === shut) continue;
+          pr.shut = shut;
+          p.moved = true;
+        }
+      },
       stop() {
         if (p.stopAt === null) p.stopAt = p.t;
       },
@@ -2595,6 +2776,7 @@ export class GodotVfx {
         const sub: SubEmit | undefined = target ? { emitter: target, freq, mode: num(pm.sub_emitter_mode, 1) === 4 ? 4 : 1, atStart: Math.max(1, Math.min(4, num(pm.sub_emitter_amount_at_start, 1))), keep: bool(pm.sub_emitter_keep_velocity, false) } : undefined;
         const e = new Emitter(mesh, { ...(subTargets.has(name) ? { ...node, __subTarget: true } : node), ...thin }, placeOf(node), material, sub);
         const pass2 = num(node.draw_passes, 1) > 1 ? (node.draw_pass_2 as Json | undefined) : undefined;
+        if (opts.trail) e.leaveTrail(root);
         if (opts.prefill && loop) e.prefill = true;
         if (pass2) {
           const m2 = pieceOf(this.baseMesh(`${pack}/${effect}/${name}#2`, pass2), `gv_${name}2_${id}`);

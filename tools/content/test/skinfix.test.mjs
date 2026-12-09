@@ -33,8 +33,18 @@ const J = (n) => jointNames.indexOf(n);
 /** A right hand made of points in the hand's frame (u along the fingers, v across, t through the palm), as a mesh in world space, all on hand_r. */
 function handMesh(shape) {
   const pts = [];
+  // (Each block's two faces triangulated and joined at their edges: a built mesh's surface, as fitHands reads it.)
+  const tri = [];
   for (const [u0, u1, v0, v1, t0, t1] of shape) {
-    for (let u = u0; u <= u1 + 1e-9; u += 0.006) for (let v = v0; v <= v1 + 1e-9; v += 0.002) for (const t of [t0, t1]) pts.push([u, v, t]);
+    const nu = Math.floor((u1 - u0) / 0.006 + 1e-6) + 1;
+    const nv = Math.floor((v1 - v0) / 0.002 + 1e-6) + 1;
+    const first = pts.length;
+    for (let a = 0; a < nu; a++) for (let b = 0; b < nv; b++) for (const t of [t0, t1]) pts.push([u0 + a * 0.006, v0 + b * 0.002, t]);
+    const idx = (a, b, f) => first + (a * nv + b) * 2 + f;
+    for (let a = 0; a + 1 < nu; a++)
+      for (let b = 0; b + 1 < nv; b++) for (const f of [0, 1]) tri.push(idx(a, b, f), idx(a + 1, b, f), idx(a, b + 1, f), idx(a + 1, b, f), idx(a + 1, b + 1, f), idx(a, b + 1, f));
+    for (let a = 0; a + 1 < nu; a++) for (const b of [0, nv - 1]) tri.push(idx(a, b, 0), idx(a + 1, b, 0), idx(a, b, 1), idx(a + 1, b, 0), idx(a + 1, b, 1), idx(a, b, 1));
+    for (let b = 0; b + 1 < nv; b++) for (const a of [0, nu - 1]) tri.push(idx(a, b, 0), idx(a, b + 1, 0), idx(a, b, 1), idx(a, b + 1, 0), idx(a, b + 1, 1), idx(a, b, 1));
   }
   const pos = new Float32Array(pts.length * 3);
   pts.forEach(([u, v, t], i) => pos.set(add(H.t, qrot(H.q, add(add(scale(ref.along, u), scale(ref.across, v)), scale(ref.palmSide, t)))), i * 3));
@@ -45,7 +55,7 @@ function handMesh(shape) {
     Ja[i * 4] = J('hand_r');
     Wa[i * 4] = 1;
   }
-  return { pos, J: Ja, W: Wa, pts };
+  return { pos, J: Ja, W: Wa, pts, idx: Uint32Array.from(tri) };
 }
 const palm = [0.0, 0.11, -0.04, 0.04, -0.012, 0.012];
 const fingers = [0.025, 0.012, -0.012, -0.025].map((v) => [0.11, 0.2, v - 0.005, v + 0.005, -0.008, 0.008]);
@@ -92,12 +102,13 @@ describe('a look\'s own skin weights (fixes.skin)', () => {
     expect(shared(soft)).toBeGreaterThan(0);
   });
 
-  it('`fingers: lanes`: a mitten is split evenly into four fingers', () => {
+  it('`fingers: lanes` / `mitten`: a solid slab is split evenly into four fingers (by default too), or bends as one', () => {
     const slab = [0.11, 0.2, -0.03, 0.03, -0.008, 0.008];
     const mitten = handMesh([palm, slab]);
-    expect(fit(mitten).data.r.fingers).toBe('mitten');
+    expect(fit(mitten, {}, fingerSkin({ fingers: 'mitten' })).data.r.fingers).toBe('mitten');
+    expect(new Set(mitten.pts.flatMap((_, i) => fingerOf(mitten, i)))).toEqual(new Set(['middle']));
     const four = handMesh([palm, slab]);
-    expect(fit(four, {}, fingerSkin({ fingers: 'lanes' })).data.r.fingers).toBe('split');
+    expect(fit(four, {}, fingerSkin({ fingers: 'lanes' })).data.r.fingers).toBe('lanes');
     const used = new Set(four.pts.flatMap((_, i) => fingerOf(four, i)));
     expect([...used].sort()).toEqual(['index', 'middle', 'pinky', 'ring']);
   });

@@ -36,7 +36,7 @@
     "fallback": "weapons/flare_gun.glb",
     "viewOffset": [0.2, -0.18, 0.42],
     "tracer": "#ff7a3a",
-    "hold": { "style": "pistol", "grip": [0, -0.03, -0.1], "support": [-0.02, -0.04, -0.09], "rake": 24 },
+    "hold": { "style": "pistol", "grip": [0, -0.03, -0.1], "support": [-0.02, -0.04, -0.09], "rake": 24, "trigger": [0, -0.003, -0.026], "strap": [0, -0.026, -0.079], "web": [0, 0.039, -0.1] },
     "muzzleAt": [0, 0.055, 0.15],
     "sound": "fire.flare",
     "activeSound": "loop.flare.b"

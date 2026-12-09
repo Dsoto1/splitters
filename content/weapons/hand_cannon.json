@@ -28,7 +28,7 @@
     "fallback": "weapons/hand_cannon.glb",
     "viewOffset": [0.2, -0.18, 0.42],
     "tracer": "#ffd08a",
-    "hold": { "style": "pistol", "grip": [0, -0.027, -0.088], "support": [-0.02, -0.037, -0.078], "rake": 14 },
+    "hold": { "style": "pistol", "grip": [0, -0.027, -0.088], "support": [-0.02, -0.037, -0.078], "rake": 14, "trigger": [0, 0.003, -0.031], "strap": [0, -0.015, -0.057], "web": [0, 0.008, -0.109] },
     "muzzleAt": [0, 0.042, 0.135],
     "sound": "fire.revolver"
   },
