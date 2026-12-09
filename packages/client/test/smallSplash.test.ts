@@ -1,4 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { existsSync, readFileSync } from 'node:fs';
+import { NullEngine } from '@babylonjs/core/Engines/nullEngine';
+import { Scene } from '@babylonjs/core/scene';
+import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera';
+import { Vector3 } from '@babylonjs/core/Maths/math.vector';
+import { GodotVfx, seedVfxDraws } from '../src/game/godotVfx.ts';
 import { CORE_WEAPONS, SplashThin } from '@tiletrigger/shared';
 import { explosionFor, smallSplash, splashFor, splashSpecOf } from '../src/game/fxMap.ts';
 import { SPLASH_MERGE, SplashMerge } from '../src/game/splashMerge.ts';
@@ -30,7 +36,9 @@ describe('small splashes (docs/LOOK.md, "Small splashes")', () => {
       expect(fx.effect, id).not.toBe(grenade);
       expect(fx.effect, id).not.toMatch(/explosion/);
     }
-    expect(splashFor('core.goo_gun', radius('core.goo_gun'), lookup).tint).toBe('#ff5ac8');
+    // The goo splash is Poison VFX's purple area, played as its two-second `oneshot` (docs/LOOK.md, "Goo and acid").
+    expect(splashFor('core.goo_gun', radius('core.goo_gun'), lookup)).toMatchObject({ pack: 'poison_fx', effect: 'poison_area_vfx_03', anim: 'oneshot' });
+    expect(splashFor('core.bubble_blaster', radius('core.bubble_blaster'), lookup)).toMatchObject({ pack: 'poison_fx', effect: 'poison_area_vfx_01', anim: 'oneshot' });
     expect(splashFor('core.flamethrower', radius('core.flamethrower'), lookup).tint).toBe('#ff7a1a');
     // The plasma bolt keeps its own map.explosions look.
     expect(splashFor('core.plasma', radius('core.plasma'), lookup)).toEqual(explosionFor('core.plasma', null, lookup));
@@ -75,5 +83,45 @@ describe('a stream\'s splashes merged (splashMerge.ts)', () => {
     const drawn = sentTicks.filter((tick) => m.take(1, 'core.flamethrower', at(0), (Math.ceil(tick / 2) * 2 * 1000) / 60));
     expect(sentTicks.length).toBeGreaterThan(50);
     expect(drawn).toEqual(sentTicks);
+  });
+});
+
+describe('small splashes end quickly (a stream fills the cap on small splashes otherwise)', () => {
+  const realFetch = globalThis.fetch;
+  beforeAll(async () => {
+    globalThis.fetch = (async (url: string) => {
+      const name = String(url).split('/').pop()!.split('?')[0]!;
+      const file = new URL(`../public/vfx/${name}`, import.meta.url);
+      if (!existsSync(file)) return { ok: false, json: async () => null } as unknown as Response;
+      return { ok: true, json: async () => JSON.parse(readFileSync(file, 'utf8')) } as unknown as Response;
+    }) as typeof fetch;
+    await GodotVfx.preload('poison_fx');
+  });
+  afterAll(() => {
+    globalThis.fetch = realFetch;
+    seedVfxDraws(null);
+  });
+
+  it('plays the goo and acid splashes out within 3 s', () => {
+    const engine = new NullEngine();
+    const scene = new Scene(engine);
+    const cam = new FreeCamera('cam', new Vector3(2, 3, -8), scene);
+    cam.setTarget(Vector3.Zero());
+    scene.activeCamera = cam;
+    const fx = new GodotVfx(scene);
+    fx.quality = 'high';
+    seedVfxDraws(7);
+    for (const id of ['core.goo_gun', 'core.bubble_blaster']) {
+      const ref = splashFor(id, radius(id), lookup);
+      expect(fx.play(ref.pack, ref.effect, new Vector3(0, 0, 0), { scale: ref.scale, minor: true, ...(ref.anim ? { anim: ref.anim } : {}) }), id).toBe(true);
+      let ms = 0;
+      while (fx.count > 0 && ms < 10000) {
+        fx.update(33);
+        ms += 33;
+      }
+      expect(ms, `${id}: ${ref.effect} played for ${ms} ms`).toBeLessThanOrEqual(3000);
+    }
+    fx.dispose();
+    engine.dispose();
   });
 });

@@ -7,6 +7,11 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- **Singularity Cannon opens a void portal:** its well is now a dark violet portal standing at the well round its black core, facing you, with its reach still shown faintly.
+- **Pickup glows for everything:** powerups, throwables, jetpacks, gliders and UAVs now glow on the ground like weapons do, and a drop still falling wears a floating glow.
+- **Status and powerup auras:** a frozen player is wrapped in a crystal shell, yellow-green crosses rise round anyone being healed (medic, medkit, dispenser), and each of the eight powerups has its own aura in place of the flame at the feet.
+- **Acid and gas clouds show their reach on the ground:** a green poison patch with a bright rim lies under every toxic cloud, the dome over it now very faint, and acid bubbles burst with a green splash.
+- **Goo Gun puddles:** goo now lies as a glossy purple puddle with rising bubbles, and each blob lands with a purple splash instead of a pink flash.
 - **Pistols and revolvers sit in the hand in third person and on Character Select:** the grip in the shooting palm, the fingers round it, the web high on the backstrap, the fingers round the strap under the trigger guard, the trigger finger at the trigger and the other hand round the shooting hand (it stood on a flat palm, both hands clasped under the gun).
 - **The second hand wraps the pistol in third person:** on Character Select and in play the support hand's fingers now curl round the front of the shooting hand to the grip's far side, under the trigger guard, instead of sticking straight out ahead under it.
 - **Arms hang naturally holding a pistol:** characters no longer hold a pistol up at eye level with their arms raised level with their shoulders (Ziggy, Patton, Cai); the hands sit a little under the shoulders and the elbows bend and hang, the gun still pointing where you aim.

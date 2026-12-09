@@ -23,10 +23,28 @@ export const LOOT_GLOW = {
   calmRise: 0.25,
 } as const;
 
-/** The lasting effect for an item's glow (`loot.weapon` …), or null for the kinds that have none. */
+/**
+ * The lasting effect for an item's glow, or null for the kinds that have none: weapons gold (`loot.weapon`), health
+ * green, armor blue, ammo pale, powerups the pack's red-pink mythic glow (`loot.powerup`), and throwables, jetpacks,
+ * gliders and UAVs its violet epic one (`loot.gear`; docs/BINBUN_AUDIT.md proposal 7).
+ */
 export function lootGlowKey(itemId: string): string | null {
   const kind = getItem(itemId)?.effect.kind;
-  return kind === 'weapon' || kind === 'health' || kind === 'armor' || kind === 'ammo' ? `loot.${kind}` : null;
+  if (kind === 'weapon' || kind === 'health' || kind === 'armor' || kind === 'ammo' || kind === 'powerup') return `loot.${kind}`;
+  return kind === 'throwable' || kind === 'jetpack' || kind === 'glider' || kind === 'uav' ? 'loot.gear' : null;
+}
+
+/** A dropped weapon in the air (falling from where its owner fell) wears the floating glow (`loot.air`) this long after it lands, fading out (s). */
+export const AIR_GLOW_LINGER = 0.8;
+
+/**
+ * The floating glow's level for a dropped weapon: up while it falls, then down over AIR_GLOW_LINGER once it lies
+ * (`landed`: seconds since it landed, or null while it falls). Reduce flashing: dimmer, as the floor glows.
+ */
+export function airGlowLevel(landed: number | null, calm: boolean): number {
+  const full = calm ? LOOT_GLOW.calmLevel : LOOT_GLOW.level;
+  if (landed === null) return full;
+  return Math.max(0, full * (1 - landed / AIR_GLOW_LINGER));
 }
 
 /** The glow's level after `dt` seconds: toward its strength while it is drawn, nothing while it isn't. */
@@ -45,6 +63,8 @@ export const LOOT_RING: Readonly<Record<string, readonly [number, number]>> = {
   'loot.health': [0.25, 0.4],
   'loot.armor': [0.35, 0.55],
   'loot.weapon': [0.35, 0.55],
+  'loot.powerup': [0.35, 0.55],
+  'loot.gear': [0.35, 0.55],
 };
 
 /**
