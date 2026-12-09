@@ -3,7 +3,7 @@ import { BACK_LIGHT, easeBackLight } from '../src/environment/envMaterials.ts';
 
 describe('light through leaves (envMaterials EnvBackLightPlugin)', () => {
   it('holds steady once at the setting: the same gain and cap frame after frame', () => {
-    let s = { gain: BACK_LIGHT.gain, cap: BACK_LIGHT.cap };
+    let s: { gain: number; cap: number } = { gain: BACK_LIGHT.gain, cap: BACK_LIGHT.cap };
     for (let i = 0; i < 120; i++) {
       const n = easeBackLight(s, false, 1 / 60);
       expect(n.gain).toBeCloseTo(s.gain, 12);
@@ -20,7 +20,7 @@ describe('light through leaves (envMaterials EnvBackLightPlugin)', () => {
   });
 
   it('eases between the two when the setting changes, never stepping or overshooting', () => {
-    let s = { gain: BACK_LIGHT.gain, cap: BACK_LIGHT.cap };
+    let s: { gain: number; cap: number } = { gain: BACK_LIGHT.gain, cap: BACK_LIGHT.cap };
     let biggest = 0;
     for (let i = 0; i < 120; i++) {
       const n = easeBackLight(s, true, 1 / 60);
