@@ -12,6 +12,9 @@ import { Matrix, Quaternion, Vector2, Vector3, Vector4 } from '@babylonjs/core/M
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { versioned } from '../assetUrl.ts';
 import { sampleCurve } from './muzzleFlash.ts';
+import { GOVERN_NEAR, governed, governedStride, governor } from './frameGovernor.ts';
+import { Frustum } from '@babylonjs/core/Maths/math.frustum';
+import { Plane } from '@babylonjs/core/Maths/math.plane';
 import { perfOn } from './perfSwitches.ts';
 
 /**
@@ -69,8 +72,12 @@ const loaded = new Map<string, Pack>();
 
 const num = (v: unknown, d: number): number => (typeof v === 'number' ? v : d);
 const bool = (v: unknown, d: boolean): boolean => (typeof v === 'boolean' ? v : d);
+const ctorKeys = new Map<string, string>();
 const ctor = (v: unknown, name: string): number[] | null => {
-  const a = v && typeof v === 'object' ? (v as Record<string, unknown>)[`@${name}`] : undefined;
+  if (!v || typeof v !== 'object') return null;
+  let key = ctorKeys.get(name);
+  if (key === undefined) ctorKeys.set(name, (key = `@${name}`));
+  const a = (v as Record<string, unknown>)[key];
   return Array.isArray(a) ? (a as number[]) : null;
 };
 const vec3 = (v: unknown, d: [number, number, number]): [number, number, number] => {
@@ -135,7 +142,10 @@ const gradientOf = (v: unknown): Gradient | null => {
 function sampleGradient(g: Gradient, x: number, out: number[]): number[] {
   const { offsets, colors } = g;
   const n = offsets.length;
-  if (x <= offsets[0]!) return out.splice(0, 4, ...colors.slice(0, 4)), out;
+  if (x <= offsets[0]!) {
+    for (let k = 0; k < 4; k++) out[k] = colors[k]!;
+    return out;
+  }
   for (let i = 0; i + 1 < n; i++) {
     const a = offsets[i]!;
     const b = offsets[i + 1]!;
@@ -157,6 +167,23 @@ function ease(x: number, c: number): number {
   return 0;
 }
 
+const trackVec = { '@Vector3': [0, 0, 0] };
+/** A track's "node:property", split once. */
+const trackPaths = new WeakMap<Track, readonly [string | undefined, string | undefined]>();
+function trackPath(tr: Track): readonly [string | undefined, string | undefined] {
+  let r = trackPaths.get(tr);
+  if (!r) {
+    const [a, b] = tr.path.split(':');
+    trackPaths.set(tr, (r = [a, b]));
+  }
+  return r;
+}
+function set3(to: number[], from: readonly number[]): void {
+  to[0] = from[0]!;
+  to[1] = from[1]!;
+  to[2] = from[2]!;
+}
+
 /** A value track at time t (linear with Godot's transitions; discrete tracks step). */
 function trackAt(tr: Track, t: number): unknown {
   const times = tr.keys.times?.['@PackedFloat32Array'] ?? [];
@@ -173,7 +200,12 @@ function trackAt(tr: Track, t: number): unknown {
   if (typeof a === 'number' && typeof b === 'number') return a + (b - a) * f;
   const va = ctor(a, 'Vector3');
   const vb = ctor(b, 'Vector3');
-  if (va && vb) return { '@Vector3': va.map((x, k) => x + (vb[k]! - x) * f) };
+  if (va && vb) {
+    // A scratch the caller copies at once (GodotVfx.advance): no new object a track a frame.
+    const o = trackVec['@Vector3'];
+    for (let k = 0; k < 3; k++) o[k] = va[k]! + (vb[k]! - va[k]!) * f;
+    return trackVec;
+  }
   return f < 0.5 ? a : b;
 }
 
@@ -1709,6 +1741,9 @@ interface Proc {
   orbitVel: [number, number] | null;
   alignY: boolean;
   rotateY: boolean;
+  /** Cached by spawnVelocity / spawnPosition (the same for every particle of the emitter). */
+  dirBasis?: Basis;
+  ringBasis?: Basis;
 }
 
 function procOf(p: Json): Proc {
@@ -1784,7 +1819,25 @@ export function seedVfxDraws(seed: number | null): void {
 const rnd = (a: number, b: number) => a + vfxDraw() * (b - a);
 const DEG = Math.PI / 180;
 
-function spawnPosition(pr: Proc): Vector3 {
+/** A unit axis and two axes square to it (cached per Proc: the same for every particle). */
+interface Basis {
+  d: Vector3;
+  t1: Vector3;
+  t2: Vector3;
+}
+const UP = Vector3.Up();
+const RIGHT = Vector3.Right();
+function basisOf(axis: readonly number[], fallback: boolean): Basis {
+  const d = new Vector3(axis[0], axis[1], axis[2]);
+  if (fallback && d.lengthSquared() < 1e-9) d.set(1, 0, 0);
+  d.normalize();
+  const t1 = Math.abs(d.y) < 0.9 ? Vector3.Cross(d, UP).normalize() : Vector3.Cross(d, RIGHT).normalize();
+  const t2 = Vector3.Cross(d, t1);
+  return { d, t1, t2 };
+}
+
+/** Where a particle starts, written into `out` (no new vectors: big battles step 4). */
+function spawnPosition(pr: Proc, out: Vector3): Vector3 {
   let x = 0;
   let y = 0;
   let z = 0;
@@ -1806,31 +1859,64 @@ function spawnPosition(pr: Proc): Vector3 {
     const r = rnd(pr.ring.inner, pr.ring.radius);
     const h = rnd(-0.5, 0.5) * pr.ring.height;
     // Ring around its axis (Godot's default axis is Z).
-    const ax = new Vector3(...pr.ring.axis).normalize();
-    const t1 = Math.abs(ax.y) < 0.9 ? Vector3.Cross(ax, Vector3.Up()).normalize() : Vector3.Cross(ax, Vector3.Right()).normalize();
-    const t2 = Vector3.Cross(ax, t1);
-    const v = t1.scale(Math.cos(a) * r).add(t2.scale(Math.sin(a) * r)).add(ax.scale(h));
-    x = v.x;
-    y = v.y;
-    z = v.z;
+    const b = (pr.ringBasis ??= basisOf(pr.ring.axis, false));
+    const c = Math.cos(a) * r;
+    const sn = Math.sin(a) * r;
+    x = b.t1.x * c + b.t2.x * sn + b.d.x * h;
+    y = b.t1.y * c + b.t2.y * sn + b.d.y * h;
+    z = b.t1.z * c + b.t2.z * sn + b.d.z * h;
   }
-  return new Vector3(x * pr.shapeScale[0] + pr.offset[0], y * pr.shapeScale[1] + pr.offset[1], z * pr.shapeScale[2] + pr.offset[2]);
+  return out.set(x * pr.shapeScale[0] + pr.offset[0], y * pr.shapeScale[1] + pr.offset[1], z * pr.shapeScale[2] + pr.offset[2]);
 }
 
-function spawnVelocity(pr: Proc): Vector3 {
-  const d = new Vector3(...pr.dir);
-  if (d.lengthSquared() < 1e-9) d.set(1, 0, 0);
-  d.normalize();
+/** A particle's starting velocity, written into `out`. */
+function spawnVelocity(pr: Proc, out: Vector3): Vector3 {
+  const { d, t1, t2 } = (pr.dirBasis ??= basisOf(pr.dir, true));
   const spread = pr.spread * DEG;
   // A random direction within the spread cone around `dir`.
   const cosT = 1 - vfxDraw() * (1 - Math.cos(spread));
   const sinT = Math.sqrt(Math.max(0, 1 - cosT * cosT));
   const phi = vfxDraw() * Math.PI * 2;
-  const t1 = Math.abs(d.y) < 0.9 ? Vector3.Cross(d, Vector3.Up()).normalize() : Vector3.Cross(d, Vector3.Right()).normalize();
-  const t2 = Vector3.Cross(d, t1);
-  const dir = d.scale(cosT).add(t1.scale(sinT * Math.cos(phi))).add(t2.scale(sinT * Math.sin(phi)));
-  return dir.scale(rnd(pr.vel[0], pr.vel[1]));
+  const a = sinT * Math.cos(phi);
+  const b = sinT * Math.sin(phi);
+  const v = rnd(pr.vel[0], pr.vel[1]);
+  return out.set((d.x * cosT + t1.x * a + t2.x * b) * v, (d.y * cosT + t1.y * a + t2.y * b) * v, (d.z * cosT + t1.z * a + t2.z * b) * v);
 }
+
+/**
+ * Particles that have finished, kept for the next ones (any emitter's): a fight's effects put out thousands a second,
+ * each living about a second, long enough to reach the old space and wait there for a full collection (the 315 ms
+ * stall of the owner's recording). Kept up to PARTICLE_POOL_MAX.
+ */
+const particlePool: Particle[] = [];
+export const PARTICLE_POOL_MAX = 4096;
+/** Particles made new and taken from the pool (tests and the perf tools read it). */
+export const particleStats = { made: 0, reused: 0 };
+function freshParticle(): Particle {
+  const p = particlePool.pop();
+  if (p) {
+    particleStats.reused++;
+    return p;
+  }
+  particleStats.made++;
+  return { born: 0, life: 0, pos: new Vector3(), vel: new Vector3(), scale: 1, angle: 0, damp: 0, radial: 0, radialVel: 0, orbit: 1, init: [1, 1, 1, 1], id: 0, nextSub: 0 };
+}
+function retireParticle(p: Particle): void {
+  if (particlePool.length < PARTICLE_POOL_MAX) particlePool.push(p);
+}
+
+// Scratch for the particles' update (one frame's work at a time; nothing keeps them).
+const sM = Matrix.Identity();
+const sTmp = Matrix.Identity();
+const sAxes = Matrix.Identity();
+const sQ = new Quaternion();
+const sScale = new Vector3();
+const sMv = new Vector3();
+const sV = new Vector3();
+const sX = new Vector3();
+const sZ = new Vector3();
+const sR = new Vector3();
+const sCol: number[] = [1, 1, 1, 1];
 
 /** Where an emitter's particles put out a sub-emitter's (Godot's sub_emitter_mode: 1 constant, 4 at start). */
 interface SubEmit {
@@ -1941,21 +2027,25 @@ class Emitter {
       return;
     }
     const pr = this.proc;
-    const p: Particle = {
-      born: t,
-      life: this.lifetime,
-      pos: pos ? pos.clone().add(new Vector3(...pr.offset)) : spawnPosition(pr),
-      vel: carry ? spawnVelocity(pr).addInPlace(carry) : spawnVelocity(pr),
-      scale: rnd(pr.scale[0], pr.scale[1]),
-      angle: rnd(pr.angle[0], pr.angle[1]) * DEG,
-      damp: rnd(pr.damp[0], pr.damp[1]),
-      radial: rnd(pr.radial[0], pr.radial[1]),
-      radialVel: rnd(pr.radialVel[0], pr.radialVel[1]),
-      orbit: pr.orbitVel ? rnd(pr.orbitVel[0], pr.orbitVel[1]) : 1,
-      init: pr.initRamp ? sampleGradient(pr.initRamp, vfxDraw(), [1, 1, 1, 1]) : [1, 1, 1, 1],
-      id: this.spawned++,
-      nextSub: t,
-    };
+    // (Fields drawn in the order the object literal drew them before: the seeded pictures stay the same.)
+    const p = freshParticle();
+    p.born = t;
+    p.life = this.lifetime;
+    if (pos) p.pos.set(pos.x + pr.offset[0], pos.y + pr.offset[1], pos.z + pr.offset[2]);
+    else spawnPosition(pr, p.pos);
+    spawnVelocity(pr, p.vel);
+    if (carry) p.vel.addInPlace(carry);
+    p.scale = rnd(pr.scale[0], pr.scale[1]);
+    p.angle = rnd(pr.angle[0], pr.angle[1]) * DEG;
+    p.damp = rnd(pr.damp[0], pr.damp[1]);
+    p.radial = rnd(pr.radial[0], pr.radial[1]);
+    p.radialVel = rnd(pr.radialVel[0], pr.radialVel[1]);
+    p.orbit = pr.orbitVel ? rnd(pr.orbitVel[0], pr.orbitVel[1]) : 1;
+    const init = p.init;
+    init[0] = init[1] = init[2] = init[3] = 1;
+    if (pr.initRamp) sampleGradient(pr.initRamp, vfxDraw(), init);
+    p.id = this.spawned++;
+    p.nextSub = t;
     this.parts.push(p);
     // Godot's sub-emitter "at start": each particle puts out its children where it is born (Fire VFX: the smoke each
     // flame leaves), with its own speed when `keep` says so.
@@ -1987,12 +2077,42 @@ class Emitter {
     }
     const g = pr.gravity;
     let n = 0;
-    const m = Matrix.Identity();
-    const q = new Quaternion();
-    const tmp = Matrix.Identity();
-    const col: number[] = [1, 1, 1, 1];
+    const m = sM;
+    const q = sQ;
+    const tmp = sTmp;
+    const col = sCol;
     const camView = cam?.getViewMatrix();
-    this.parts = this.parts.filter((p) => {
+    // In place, in order (what `filter` kept before): finished particles go back to the pool.
+    const parts = this.parts;
+    let keep = 0;
+    for (let i = 0; i < parts.length; i++) {
+      const p = parts[i]!;
+      if (this.step(p, t, dt, pr, g, n, m, q, tmp, col, camView, root)) {
+        parts[keep++] = p;
+        const age = t - p.born;
+        if (age >= 0 && n < this.cap) n++;
+      } else retireParticle(p);
+    }
+    parts.length = keep;
+    const meshes = this.mesh2;
+    for (let k = 0; k < (meshes ? 2 : 1); k++) {
+      const mesh = k === 0 ? this.mesh : meshes!;
+      mesh.thinInstanceCount = n;
+      if (n) {
+        mesh.thinInstanceBufferUpdated('matrix');
+        mesh.thinInstanceBufferUpdated('pcolor');
+        mesh.thinInstanceBufferUpdated('pextra');
+      }
+      mesh.setEnabled(n > 0);
+    }
+  }
+
+  /**
+   * One particle's frame: moved, and written at slot `n` of the buffers when there is room. False: it has finished.
+   * (Whether it took a slot the caller works out the same way: born, and `n` under the cap.)
+   */
+  private step(p: Particle, t: number, dt: number, pr: Proc, g: readonly [number, number, number], n: number, m: Matrix, q: Quaternion, tmp: Matrix, col: number[], camView: Matrix | undefined, root: Matrix): boolean {
+    {
       const age = t - p.born;
       const x = age / p.life;
       if (x >= 1 || age < 0) return age < 0;
@@ -2001,8 +2121,8 @@ class Emitter {
       p.vel.y += g[1] * dt;
       p.vel.z += g[2] * dt;
       if (p.radial) {
-        const r = p.pos.clone();
-        if (r.lengthSquared() > 1e-8) p.vel.addInPlace(r.normalize().scale(p.radial * sampleCurve(pr.radialCurve, x, 1) * dt));
+        const r = sR.copyFrom(p.pos);
+        if (r.lengthSquared() > 1e-8) p.vel.addInPlace(r.normalize().scaleInPlace(p.radial * sampleCurve(pr.radialCurve, x, 1) * dt));
       }
       if (p.damp) {
         const s = p.vel.length();
@@ -2022,7 +2142,7 @@ class Emitter {
         const sp = p.vel.length();
         if (sp > lim && sp > 0) p.vel.scaleInPlace(lim / sp);
       }
-      p.pos.addInPlace(p.vel.scale(dt));
+      p.pos.addInPlaceFromFloats(p.vel.x * dt, p.vel.y * dt, p.vel.z * dt);
       if (p.radialVel) {
         // Godot's radial velocity: straight out from the emitter (in from it when negative), on top of the motion.
         const l = p.pos.length();
@@ -2042,12 +2162,17 @@ class Emitter {
       let angle = 0;
       if (pr.alignY || this.align === 2 || this.trail) {
         // The way it moves, its radial velocity included (sparks round a ball point out from it).
-        const mv = p.radialVel && p.pos.lengthSquared() > 1e-8 ? p.vel.add(p.pos.normalizeToNew().scale(p.radialVel)) : p.vel;
-        const v = mv.lengthSquared() > 1e-8 ? mv.normalizeToNew() : Vector3.Up();
-        const ref = Math.abs(v.y) < 0.95 ? Vector3.Up() : Vector3.Right();
-        const xAxis = Vector3.Cross(v, ref).normalize();
-        const zAxis = Vector3.Cross(xAxis, v);
-        Quaternion.FromRotationMatrixToRef(Matrix.FromValues(xAxis.x, xAxis.y, xAxis.z, 0, v.x, v.y, v.z, 0, zAxis.x, zAxis.y, zAxis.z, 0, 0, 0, 0, 1), q);
+        let mv = p.vel;
+        if (p.radialVel && p.pos.lengthSquared() > 1e-8) {
+          p.pos.normalizeToRef(sMv).scaleInPlace(p.radialVel);
+          mv = sMv.set(p.vel.x + sMv.x, p.vel.y + sMv.y, p.vel.z + sMv.z);
+        }
+        const v = mv.lengthSquared() > 1e-8 ? mv.normalizeToRef(sV) : sV.copyFrom(UP);
+        const ref = Math.abs(v.y) < 0.95 ? UP : RIGHT;
+        const xAxis = Vector3.CrossToRef(v, ref, sX).normalize();
+        const zAxis = Vector3.CrossToRef(xAxis, v, sZ);
+        Matrix.FromValuesToRef(xAxis.x, xAxis.y, xAxis.z, 0, v.x, v.y, v.z, 0, zAxis.x, zAxis.y, zAxis.z, 0, 0, 0, 0, 1, sAxes);
+        Quaternion.FromRotationMatrixToRef(sAxes, q);
       } else if (pr.rotateY) Quaternion.RotationYawPitchRollToRef(p.angle, 0, 0, q);
       else {
         Quaternion.RotationYawPitchRollToRef(0, 0, this.align === 1 ? 0 : p.angle, q);
@@ -2055,18 +2180,18 @@ class Emitter {
       }
       if (this.align === 3 && camView) {
         // Camera-facing, turned so its Y follows the motion on screen.
-        const v = Vector3.TransformNormal(p.vel, camView);
+        const v = Vector3.TransformNormalToRef(p.vel, camView, sV);
         angle = Math.atan2(-v.x, v.y);
       }
       let stretch = 1;
       if (this.trail) stretch = Math.max(0.2, p.vel.length() * 0.3);
-      Matrix.ComposeToRef(new Vector3(sx, sy * stretch, sz), q, p.pos, m);
+      Matrix.ComposeToRef(sScale.set(sx, sy * stretch, sz), q, p.pos, m);
       m.multiplyToRef(this.node, tmp);
       tmp.multiplyToRef(root, m);
       m.copyToArray(this.matrices, n * 16);
       // Colour: initial ramp × ramp over life, alpha × the alpha curve (what the shaders read as COLOR).
       if (pr.ramp) sampleGradient(pr.ramp, x, col);
-      else col.splice(0, 4, 1, 1, 1, 1);
+      else col[0] = col[1] = col[2] = col[3] = 1;
       this.colors[n * 4] = col[0]! * p.init[0]!;
       this.colors[n * 4 + 1] = col[1]! * p.init[1]!;
       this.colors[n * 4 + 2] = col[2]! * p.init[2]!;
@@ -2075,25 +2200,26 @@ class Emitter {
       this.extras[n * 4 + 1] = 0;
       this.extras[n * 4 + 2] = angle;
       this.extras[n * 4 + 3] = this.level;
-      n++;
       return true;
-    });
-    for (const mesh of this.mesh2 ? [this.mesh, this.mesh2] : [this.mesh]) {
-      mesh.thinInstanceCount = n;
-      if (n) {
-        mesh.thinInstanceBufferUpdated('matrix');
-        mesh.thinInstanceBufferUpdated('pcolor');
-        mesh.thinInstanceBufferUpdated('pextra');
-      }
-      mesh.setEnabled(n > 0);
     }
   }
 
   dispose(): void {
+    for (const p of this.parts) retireParticle(p);
+    this.parts.length = 0;
     this.mesh.dispose();
     this.mesh2?.dispose();
   }
 }
+
+const pS = new Vector3();
+const pT = new Vector3();
+const pScale = new Vector3();
+const pR = new Quaternion();
+const pQ = new Quaternion();
+const pQ2 = new Quaternion();
+const pM = Matrix.Identity();
+const pM2 = Matrix.Identity();
 
 /** A MeshInstance3D the animation moves, scales and fades (effect_decay). */
 class Prop {
@@ -2120,13 +2246,13 @@ class Prop {
     mesh.thinInstanceSetBuffer('pextra', this.extraBuf, 4, false);
   }
   update(root: Matrix): void {
-    const s = new Vector3();
-    const r = new Quaternion();
-    const tr = new Vector3();
-    this.base.decompose(s, r, tr);
-    const q = Quaternion.RotationYawPitchRoll(this.rot[1], this.rot[0], this.rot[2]).multiply(r);
-    const m = Matrix.Compose(new Vector3(s.x * this.scale[0], s.y * this.scale[1], s.z * this.scale[2]), q, new Vector3(...this.pos)).multiply(root);
-    m.copyToArray(this.matrix, 0);
+    // (Scratch, not new objects: big battles step 4.)
+    const s = pS;
+    const r = pR;
+    this.base.decompose(s, r, pT);
+    const q = Quaternion.RotationYawPitchRollToRef(this.rot[1], this.rot[0], this.rot[2], pQ).multiplyToRef(r, pQ2);
+    Matrix.ComposeToRef(pScale.set(s.x * this.scale[0], s.y * this.scale[1], s.z * this.scale[2]), q, pT.set(this.pos[0], this.pos[1], this.pos[2]), pM).multiplyToRef(root, pM2);
+    pM2.copyToArray(this.matrix, 0);
     this.extraBuf[1] = this.decay;
     this.extraBuf[3] = this.level;
     this.mesh.thinInstanceBufferUpdated('matrix');
@@ -2170,7 +2296,16 @@ interface Playing {
   step: number;
   /** Its meshes, and their material at a brightness step. */
   pieces: { meshes: Mesh[]; at: (step: number) => ShaderMaterial | null }[];
+  /** Wall time (s) of the frames it was not stepped in, handed to its next step (GodotVfx.update: far ones step less often). */
+  owed: number;
+  /** Which frame of a stride it steps on (spread by its number, so the far ones don't all step on one frame). */
+  phase: number;
+  /** Moved by its handle since it last stepped: it steps this frame, wherever it is (a moving ball never lags). */
+  moved: boolean;
 }
+
+/** An effect's reach (m) round its place at scale 1, for whether any of it is on screen (an explosion's smoke and debris). */
+const EFFECT_REACH = 8;
 
 /** Brightness steps a dimmed play can be drawn at (each a material of its own, made when first needed). */
 const GAIN_STEPS = 10;
@@ -2252,6 +2387,28 @@ function rootMatrix(at: Vector3, place: VfxPlace): Matrix {
   return Matrix.Compose(new Vector3(scale, scale, scale), q, at);
 }
 
+/** How often an effect placed by `root` steps (frameGovernor.ts governedStride): by its distance from `eye` and whether any of it is in view. */
+function strideOf(root: Matrix, eye: Vector3, planes: readonly Plane[], level: number): number {
+  const m = root.m;
+  const x = m[12]!;
+  const y = m[13]!;
+  const z = m[14]!;
+  // (A play's scale is the same on every axis. Math.hypot allocates a call: sqrt.)
+  const r = EFFECT_REACH * Math.sqrt(m[0]! * m[0]! + m[1]! * m[1]! + m[2]! * m[2]!);
+  let on = true;
+  for (const pl of planes)
+    if (pl.normal.x * x + pl.normal.y * y + pl.normal.z * z + pl.d < -r) {
+      on = false;
+      break;
+    }
+  const dx = x - eye.x;
+  const dy = y - eye.y;
+  const dz = z - eye.z;
+  // Measured to the nearest of its reach, so a big blast's near edge counts as near.
+  const d = Math.max(0, Math.sqrt(dx * dx + dy * dy + dz * dz) - r);
+  return governedStride(d * d, on, level);
+}
+
 /**
  * Plays the packs' effects in a scene. `play` puts a one-shot at a point (scaled, optionally turned so its up
  * follows a surface normal); `start` a lasting one (a fire, a charge ball) that runs until its handle stops it;
@@ -2317,8 +2474,13 @@ export class GodotVfx {
    */
   play(pack: string, effect: string, at: Vector3, opts: VfxOptions = {}): boolean {
     const oneShots = this.playing.length - this.loopCount;
-    // A big fight can ask for dozens at once: past the cap the caller's plain effect stands in.
-    if (oneShots >= (opts.minor ? this.caps.minor : this.caps.playing)) return false;
+    // A big fight can ask for dozens at once: past the cap the caller's plain effect stands in. While the frame
+    // governor cuts (frameGovernor.ts), the cap is smaller for effects away from the camera (a minor one's at most 60 %
+    // less, another's 40 %); within GOVERN_NEAR of the camera the full cap stands: near combat feedback is never cut.
+    const cap = opts.minor ? this.caps.minor : this.caps.playing;
+    const eye = governor.level > 0 ? this.scene.activeCamera?.globalPosition : undefined;
+    const near = !eye || Vector3.DistanceSquared(eye, at) < GOVERN_NEAR * GOVERN_NEAR;
+    if (oneShots >= (near ? cap : Math.max(1, Math.round(governed(cap, opts.minor ? 0.6 : 0.4))))) return false;
     return !!this.begin(pack, effect, at, opts, false);
   }
 
@@ -2334,6 +2496,7 @@ export class GodotVfx {
     return {
       move(to: Vector3, place?: VfxPlace) {
         p.root = rootMatrix(to, { scale: opts.scale, up: opts.up, yaw: opts.yaw, ...place });
+        p.moved = true;
       },
       setLevel(level: number) {
         p.want = Math.max(0, Math.min(1, level));
@@ -2472,7 +2635,7 @@ export class GodotVfx {
     }
     const level = loop ? 0 : 1;
     const gain = dim ? Math.max(0, Math.min(1, opts.gain ?? 1)) : 1;
-    const p: Playing = { t: 0, length: anim?.length ?? 1, root, emitters, props, tracks, started, speed: (opts.speed ?? 1) * slow, slowed: slow < 1, loop, stopAt: null, level, want: 1, minor: !!opts.minor, gain, fadeIn: dim ? Math.max(0, opts.fadeIn ?? 0) : 0, age: 0, step: GAIN_STEPS, pieces };
+    const p: Playing = { t: 0, length: anim?.length ?? 1, root, emitters, props, tracks, started, speed: (opts.speed ?? 1) * slow, slowed: slow < 1, loop, stopAt: null, level, want: 1, minor: !!opts.minor, gain, fadeIn: dim ? Math.max(0, opts.fadeIn ?? 0) : 0, age: 0, step: GAIN_STEPS, pieces, owed: 0, phase: id % 6, moved: false };
     if (dim) this.applyGain(p);
     this.playing.push(p);
     return p;
@@ -2502,6 +2665,12 @@ export class GodotVfx {
 
   update(dtMs: number): void {
     if (!this.playing.length) return;
+    const t0 = performance.now();
+    this.frame(dtMs);
+    this.updateMs += performance.now() - t0;
+  }
+
+  private frame(dtMs: number): void {
     const wall = Math.min(0.05, dtMs / 1000);
     const now = performance.now() / 1000;
     // The sun's direction and colours are set on a material only when they changed since it last had them (`fxlight`:
@@ -2519,7 +2688,58 @@ export class GodotVfx {
       m.setVector3('eye', this.scene.activeCamera?.globalPosition ?? Vector3.Zero());
     }
     const cam = this.scene.activeCamera;
-    this.playing = this.playing.filter((p) => {
+    // While the frame governor cuts (frameGovernor.ts governedStride), effects far off or off screen step every second
+    // or third frame, each with the frames' time it missed summed: they keep their timing and end when they would have,
+    // only in bigger steps where nobody can tell. Near and on-screen ones step every frame, so they look the same.
+    // Nothing the game plays by reads an effect (they are pictures only; a lasting one's `done` may come a frame or two
+    // later, and its callers only start another).
+    const level = governor.level;
+    const eye = level > 0 && cam && this.stride ? cam.globalPosition : null;
+    // (This frame's view: the view and projection brought up to date first, so an effect coming into view as the camera
+    // turns is judged by where the camera looks now, not where it looked at the last render.)
+    if (eye) {
+      cam!.getViewMatrix();
+      cam!.getProjectionMatrix();
+    }
+    const planes = eye ? (Frustum.GetPlanesToRef(cam!.getTransformationMatrix(), this.planes), this.planes) : null;
+    const frame = ++this.frameNo;
+    // In place, in order (what `filter` kept before).
+    const playing = this.playing;
+    let kept = 0;
+    for (let i = 0; i < playing.length; i++) {
+      const p = playing[i]!;
+      p.owed += wall;
+      if (eye && !p.moved) {
+        const stride = strideOf(p.root, eye, planes!, level);
+        if (stride > 1 && (frame + p.phase) % stride !== 0) {
+          this.skipped++;
+          playing[kept++] = p;
+          continue;
+        }
+      }
+      const owed = p.owed;
+      p.owed = 0;
+      p.moved = false;
+      this.stepped++;
+      if (this.advance(p, owed, cam)) playing[kept++] = p;
+    }
+    playing.length = kept;
+  }
+
+  private frameNo = 0;
+  /** Far and off-screen effects step less often while the governor cuts (`?perfoff=fxstride`: never; tools/perf/crowd-cost CROWD_STRIDE_AB switches it). */
+  stride = perfOn('fxstride');
+  /** Script time in `update` (ms) since the page opened (tools/perf/crowd-cost). */
+  updateMs = 0;
+  /** The camera's view planes this frame (kept: no garbage a frame). */
+  private readonly planes: Plane[] = [0, 1, 2, 3, 4, 5].map(() => new Plane(0, 0, 0, 0));
+  /** Effect steps taken and put off (far ones while the governor cuts), since the page opened (tools/perf/crowd-cost). */
+  stepped = 0;
+  skipped = 0;
+
+  /** One effect's frame (`wall`: the seconds since its last one). False: it has ended (and its meshes are gone). */
+  private advance(p: Playing, wall: number, cam: Camera | null): boolean {
+    {
       const dt = wall * p.speed;
       p.t += dt;
       p.age += wall;
@@ -2533,7 +2753,7 @@ export class GodotVfx {
       }
       // The animation: emitters switched on (and off), props moved, scaled and faded.
       for (const tr of p.tracks) {
-        const [node, prop] = tr.path.split(':');
+        const [node, prop] = trackPath(tr);
         if (!node || !prop) continue;
         const v = trackAt(tr, p.t);
         if (prop === 'emitting') {
@@ -2550,12 +2770,18 @@ export class GodotVfx {
           }
           continue;
         }
-        const pr = p.props.find((x) => x.name === node);
+        let pr: Prop | undefined;
+        for (const x of p.props)
+          if (x.name === node) {
+            pr = x;
+            break;
+          }
         if (!pr || v === undefined) continue;
         const v3 = ctor(v, 'Vector3');
-        if (prop === 'scale' && v3) pr.scale = [v3[0]!, v3[1]!, v3[2]!];
-        else if (prop === 'position' && v3) pr.pos = [v3[0]!, v3[1]!, v3[2]!];
-        else if (prop === 'rotation' && v3) pr.rot = [v3[0]!, v3[1]!, v3[2]!];
+        // (Copied into the prop's own arrays: `v` may be trackAt's scratch.)
+        if (prop === 'scale' && v3) set3(pr.scale, v3);
+        else if (prop === 'position' && v3) set3(pr.pos, v3);
+        else if (prop === 'rotation' && v3) set3(pr.rot, v3);
         else if (prop.endsWith('effect_decay') && typeof v === 'number') pr.decay = v;
       }
       const showProps = p.loop ? p.level > 0.001 : p.t < p.length;
@@ -2578,7 +2804,7 @@ export class GodotVfx {
         for (const pr of p.props) pr.mesh.dispose();
       }
       return alive;
-    });
+    }
   }
 
   /**

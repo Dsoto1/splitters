@@ -27,6 +27,7 @@ export function showLoadingScreen(card: LoadingCard | null, progress = 0): void 
   screen.hidden = false;
   if (card) setLoadingCard(card);
   setLoadingProgress(progress);
+  setLoadingDetail('');
 }
 
 /** The card's name, mode and picture (missing fields are kept as they are). */
@@ -54,6 +55,12 @@ export function setLoadingProgress(progress: number): void {
   const now = Number.parseFloat(bar.style.width) || 0;
   const want = Math.round(Math.min(1, Math.max(0, progress)) * 100);
   if (want >= now || want === 0) bar.style.width = `${want}%`;
+}
+
+/** The line under the bar naming what the start still waits for ("" clears it: game/spawnView.ts spawnGateLine). */
+export function setLoadingDetail(text: string): void {
+  const el = $('loading-screen')?.querySelector<HTMLElement>('.ls-detail');
+  if (el && el.textContent !== text) el.textContent = text;
 }
 
 /** Start match failed before the match began: take the screen down (the menu comes back). */

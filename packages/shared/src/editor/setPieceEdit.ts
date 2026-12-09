@@ -445,7 +445,7 @@ export function setPiecePortStates(
 ): SetPiecePortState[] {
   const { cellSize, levelHeight } = SET_PIECE_GRID;
   const own = `sp_${p.id}_`;
-  const isOwn = (id: string) => id.startsWith(own) && /^\d+$/.test(id.slice(own.length));
+  const isOwn = (id: string) => id.startsWith(own) && /^d?\d+$/.test(id.slice(own.length));
   const ix = wallIndex(boxes);
   return setPiecePorts(p, def).map((port) => {
     const [dx, dy] = SIDE_DIRS[port.side];

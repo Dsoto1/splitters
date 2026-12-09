@@ -50,9 +50,24 @@
  * short-lived lamps for shots and blasts (game/flashLights.ts).
  * Glowing surfaces light what's round them (docs/LOOK.md, "Light from glowing surfaces") adds `glowlights`: off, no
  * steady lamps for glowing blocks and liquids (game/glowLights.ts).
+ * Big battles (docs/perf/2026-12-07-big-battles.md) add `govern`: the frame governor held at 0, so nothing optional is
+ * cut however late frames run (game/frameGovernor.ts; `?govern=<0..1>` holds a level instead).
+ * Big battles step 3 adds `matwalk`: a material's dirty mark walks every mesh in the scene, as Babylon does, instead of only
+ * the meshes it is drawn on (content/freshMaterials.ts installMaterialWalk); and `eventfx`: what a match message's events start
+ * on screen (flashes, tracers, holes, blood, blasts) run inside the message handler instead of on the frame's time
+ * (game/eventFx.ts).
+ * Stream and small-splash impacts (docs/LOOK.md, "Small splashes") add `streamfx`: every projectile splash drawn as a
+ * blast (its fireball, blast marks, light, camera shake, rumble, thrown bodies and boom), one per splash, the flame, goo and
+ * bubble rounds each built as their own meshes, and the rockets', mines', frost and plasma rounds' materials made afresh
+ * for each (game/view.ts splash and projMat, session.ts, sessionAudio.ts, arsenalVisuals.ts sharedShape).
+ * The structures in view of the spawn (docs/LOADING.md) add `spawngate`: off, the map's structures near the spawns are not
+ * asked for ahead of the guns, and the start gate doesn't wait for them (game/spawnView.ts); and `parkedsel`: parked instance
+ * sources (a static model's merged meshes and levels at y -10000) stay in Babylon's per-frame mesh walk (content/parked.ts).
+ * Big battles step 5 adds `fxstride`: every effect stepped every frame however far off or out of view, instead of the
+ * far and off-screen ones every second or third frame while the governor cuts (godotVfx.ts update).
  * Players never set it; everything is on by default.
  */
-export type PerfSwitch = 'shadowcache' | 'levelmerge' | 'meshsel' | 'animlod2' | 'propbatch' | 'fogprepass' | 'animlod4' | 'animlinger' | 'indoorshadow' | 'bodyspread' | 'glcache' | 'breakbatch' | 'navhandoff' | 'startslices' | 'navcache' | 'padnav' | 'navstop' | 'editlight' | 'bodyclones' | 'proxydata' | 'bodypoints' | 'animcrowd' | 'leveldata' | 'netgarbage' | 'aurashare' | 'smallcasters' | 'bodypool' | 'pickupbatch' | 'glowinplace' | 'reconcileframe' | 'snapbin' | 'gripfit' | 'doorinst' | 'lightready' | 'casterlist' | 'casterbounds' | 'fxlight' | 'propatlas' | 'propmerge' | 'editoridle' | 'rangelean' | 'playpreload' | 'navend' | 'propfade' | 'skyenv' | 'chartex' | 'cascadedepth' | 'freshmats' | 'selfshadow' | 'flashlights' | 'glowlights';
+export type PerfSwitch = 'shadowcache' | 'levelmerge' | 'meshsel' | 'animlod2' | 'propbatch' | 'fogprepass' | 'animlod4' | 'animlinger' | 'indoorshadow' | 'bodyspread' | 'glcache' | 'breakbatch' | 'navhandoff' | 'startslices' | 'navcache' | 'padnav' | 'navstop' | 'editlight' | 'bodyclones' | 'proxydata' | 'bodypoints' | 'animcrowd' | 'leveldata' | 'netgarbage' | 'aurashare' | 'smallcasters' | 'bodypool' | 'pickupbatch' | 'glowinplace' | 'reconcileframe' | 'snapbin' | 'gripfit' | 'doorinst' | 'lightready' | 'casterlist' | 'casterbounds' | 'fxlight' | 'propatlas' | 'propmerge' | 'editoridle' | 'rangelean' | 'playpreload' | 'navend' | 'propfade' | 'skyenv' | 'chartex' | 'cascadedepth' | 'freshmats' | 'selfshadow' | 'flashlights' | 'glowlights' | 'govern' | 'matwalk' | 'eventfx' | 'spawngate' | 'parkedsel' | 'streamfx' | 'fxstride';
 
 let off: Set<string> | null = null;
 

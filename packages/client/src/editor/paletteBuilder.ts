@@ -7,7 +7,6 @@ import {
   EDGE_STYLE_LABELS,
   BUILD_OPENINGS,
   BUILD_PART_LABELS,
-  EDGE_STYLES,
   ENV_SPECIES,
   envModelFile,
   kitModelFile,
@@ -15,8 +14,6 @@ import {
   getKitFamily,
   getProp,
   getStylePack,
-  GLASS_KIND_LABELS,
-  GLASS_KINDS,
   isCoveredTile,
   isTileOptionTwin,
   presetTiles,
@@ -32,7 +29,6 @@ import {
   terrainGroundTheme,
   TILE_CATEGORIES,
   TINT_SWATCHES,
-  type GlassKind,
   type MapDocument,
   type MountModel,
   type PaintScope,
@@ -56,6 +52,7 @@ import {
   PROP_GROUPS,
   propGroup,
   RETIRED_PROPS,
+  isDoorLeaf,
   scenarioGroup,
   setPieceSuitsStylePack,
   stylePackRoles,
@@ -116,27 +113,7 @@ export class PaletteBuilder {
     }
     this.app.pieces.buildSetPiecePalette();
     this.buildPartsPalette();
-    const edges = this.app.palette.group($('ed-edges'), 'walls', 'Walls & Openings', { note: 'Pick a style, then click any side of a room or corridor to build it that way (O cycles styles, right-click resets).' });
-    for (const style of EDGE_STYLES) {
-      const b = document.createElement('button');
-      b.className = 'tile-btn edge-btn';
-      b.dataset.tool = `edge:${style}`;
-      b.innerHTML = `${edgeIcon(style)}${escapeHtml(EDGE_STYLE_LABELS[style])}`;
-      b.title = style === 'auto' ? 'Back to the automatic wall or doorway' : `Build a side as: ${EDGE_STYLE_LABELS[style]}`;
-      b.addEventListener('click', () => this.app.setTool({ kind: 'edge', style }));
-      edges.append(b);
-      this.app.palette.register(b, { key: b.dataset.tool, name: EDGE_STYLE_LABELS[style], tags: 'wall side opening window door' });
-    }
-    // Glass for the windows the wall tool builds.
-    const glass = document.createElement('select');
-    glass.id = 'ed-edge-glass';
-    glass.title = 'Glass the Window, Twin windows and Firing slit styles put in: breakable panes shatter when shot, reinforced (bulletproof) panes stop shots and crack. Both stop players; everyone sees through.';
-    glass.append(new Option('Glass: none', ''), ...GLASS_KINDS.map((k) => new Option(`Glass: ${GLASS_KIND_LABELS[k].toLowerCase()}`, k)));
-    glass.addEventListener('change', () => (this.app.paint.edgeGlass = (glass.value || null) as GlassKind | null));
-    const glassRow = document.createElement('div');
-    glassRow.className = 'ed-row';
-    glassRow.append(glass);
-    edges.after(glassRow);
+    // (MapMaker 2c) The Walls tab and the Walls tool retired: a wall's openings and doors are on its card (Select a wall).
 
     // Gameplay: spawns and game-mode objectives, then pickups by kind.
     const objectives = this.app.palette.group($('ed-entities'), 'gameplay:objectives', 'Spawns & Objectives');
@@ -160,12 +137,14 @@ export class PaletteBuilder {
       return grid;
     };
     // Objects tab order: doors first, then logic, movers, platforms, destructibles, traps.
-    for (const g of ['Doors & Gates', 'Logic & Triggers', 'Lifts & Movers', 'Platforms & Climbing', 'Destructibles', 'Practice', 'Traps & Hazards']) scenarioGrid('scenario', g);
+    for (const g of ['Gates & Force Fields', 'Logic & Triggers', 'Lifts & Movers', 'Platforms & Climbing', 'Destructibles', 'Practice', 'Traps & Hazards']) scenarioGrid('scenario', g);
     for (const g of ['Lights', 'Liquids']) scenarioGrid('lights', g);
     const pickups = new Map<string, HTMLElement>();
     const pickupGroup = (kind: string) => (kind === 'weapon' ? 'Weapons' : kind === 'ammo' || kind === 'throwable' ? 'Ammo & Grenades' : kind === 'health' || kind === 'armor' ? 'Health & Armour' : 'Power-ups & Gear');
     for (const g of ['Health & Armour', 'Weapons', 'Ammo & Grenades', 'Power-ups & Gear']) pickups.set(g, this.app.palette.group($('ed-entities'), `gameplay:${g}`, g));
     for (const entry of SCENARIO_PALETTE) {
+      // (MapMaker 2c) A door is the opening's option on the wall's card, not a palette piece.
+      if (isDoorLeaf(entry.key)) continue;
       const b = document.createElement('button');
       b.className = 'tile-btn';
       b.dataset.tool = `scenario:${entry.key}`;
@@ -839,6 +818,11 @@ export class PaletteBuilder {
     card(parts, 'build:ceiling', BUILD_PART_LABELS.ceiling, PART_ICONS.ceiling!, 'Ceiling: drag bays: a ceiling over them at the storey’s top (over open ground it stands on its own). Shift+click takes out a ceiling only', 'ceiling slab canopy building parts', () => ({ ...last(), part: 'ceiling' }));
     card(parts, 'build:roof', BUILD_PART_LABELS.roof, PART_ICONS.roof!, 'Roof: drag bays: a flat roof with its parapet over them (a building whose roof is None gets one here only)', 'roof flat parapet canopy building parts', () => ({ ...last(), part: 'roof' }));
     card(parts, 'buildstair:straight', 'Stair', PART_ICONS.stair!, 'Stair: click a bay: a straight flight over it and the next bay up one storey (R turns it); the floor above opens over it', 'stair stairs flight building parts way up', () => ({ ...last(), part: 'stair', stair: 'straight' }));
+    // (MapMaker 2b) Fitted stairs: each in its socket, arriving where its shape leads.
+    card(parts, 'buildstair:l', 'L stair', PART_ICONS.stair!, 'L stair: click a bay: up it and the next, a landing, then right across the bay beside (3 bays); arrives right of its top (R turns it)', 'l stair stairs quarter turn landing building parts way up', () => ({ ...last(), part: 'stair', stair: 'l' }));
+    card(parts, 'buildstair:u', 'U stair', PART_ICONS.stair!, 'U stair: click a bay: up it, a landing across the far end, back down the bay to its right (2 × 2 bays); arrives behind where it turned (R turns it)', 'u stair stairs half turn dogleg landing building parts way up', () => ({ ...last(), part: 'stair', stair: 'u' }));
+    card(parts, 'buildstair:spiral', 'Spiral stair', PART_ICONS.stair!, 'Spiral stair: click a bay: three quarters of a turn round a newel in 2 × 2 bays, stepped onto from the bay right of it and arriving over that bay (R turns it)', 'spiral stair stairs winding newel tower building parts way up', () => ({ ...last(), part: 'stair', stair: 'spiral' }));
+    card(parts, 'buildstair:ramp', 'Ramp', PART_ICONS.stair!, 'Ramp: click a bay: a slope up it and the next bay, one storey (R turns it); the floor above opens over it', 'ramp slope incline building parts way up', () => ({ ...last(), part: 'stair', stair: 'ramp' }));
     card(parts, 'buildstair:ladder', 'Ladder', PART_ICONS.ladder!, 'Ladder: click a bay: a ladder up one storey (R turns it); the floor above opens over it', 'ladder building parts way up', () => ({ ...last(), part: 'stair', stair: 'ladder' }));
     // (v63) The Post part: a post, pillar or column on a bay corner, anywhere (docs/STRUCTURE_DESIGNER.md section 18).
     card(parts, 'buildpost:square', 'Post', PART_ICONS.post!, 'Post: click a bay corner: a square post there (where walls meet, that corner’s post; on open ground it stands on its own). Shift+click takes a post out', 'post corner pole building parts', () => ({ ...last(), part: 'post', post: 'square' }));

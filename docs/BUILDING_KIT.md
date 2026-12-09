@@ -563,7 +563,7 @@ lights; in MapMaker it stays one thing you place, select, turn and theme until y
   piece's outline: a door frame and an arrow out, blue for a door, green for an opening, **red and crossed where a wall
   stands in it** (a tile's wall or window, a block: MapMaker looks just outside the port, at waist to chest height),
   grey where the piece's own wall shuts it (a side left automatic, with nothing built against it). A port in a wall is
-  a warning in the inspector and the issues list: open the wall (the Walls tool, or cut the block), or move the piece.
+  a warning in the inspector and the issues list: open the wall (the wall's card: Select the wall; or cut the block), or move the piece.
 - **The ground and the overlaps check:** placing or moving a piece lowers the terrain under its floors at once (a
   sunk trench carves its slot), the same as the map does when it loads; moving or deleting it gives the ground back
   (MapMaker keeps the ground you sculpted and works out the ground under floors from it, after every edit). MapMaker's **Overlaps** warning leaves a
@@ -783,7 +783,7 @@ one undo step. Selected pieces get the same from **Build up** in the selection m
 - **Its sides** are copied from below where a side was chosen (on the piece or on its neighbour): walls and windows
   as they are, with their glass; doorways, arches and other ways through become solid walls (a door 4 m up leads
   nowhere); a two-storey style below (High wall, Grand arch) leaves the side open, since its wall already stands
-  there. Sides left on Auto stay Auto. Then the Walls tool edits them as on any tile.
+  there. Sides left on Auto stay Auto. Then the wall's card (Select a side) edits them as on any tile.
 - **Refused**, saying why as the other refusals do: stairs, ramps, towers and lifts (their top storey is the way
   up), pieces two or more storeys tall (their upper storeys are their own: Upper floors above), open ground (yards,
   platforms), pieces without a floor of their own (tunnels, pits), buildings drawn from a model, and a piece whose

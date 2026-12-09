@@ -1103,6 +1103,18 @@ export class ScenarioVisuals {
     return this.lights;
   }
 
+  /**
+   * The container for a map with glowing pieces but no lamps (Grid Rings, Void Yard, Sky Islands' lava pool): only a
+   * lamp made one, so their glow lit nothing (glowLights.ts found no host). Made as a lamp's would be, sized for the
+   * map's lamps and the fire's (`container`); null where there is none (no clustered lighting, the editor's, phones
+   * on Low).
+   */
+  lightContainerForGlow(): ClusteredLightContainer | null {
+    // (The editor makes none; a phone on Low, where a map's lamps are dropped, adds none for glow either.)
+    if (this.opts.editor || (this.lights === undefined && dropLamps(this.scene, loadGraphicsQuality(), 1))) return this.lights ?? null;
+    return this.container();
+  }
+
   /** The map's clustered light container, if one was made (burning patches' lights go in it: patchFire.ts). */
   get lightContainer(): ClusteredLightContainer | null {
     return this.lights ?? null;

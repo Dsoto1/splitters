@@ -16,7 +16,7 @@ export interface EditorMode {
 
 export const EDITOR_MODES: readonly EditorMode[] = [
   // Build opens on Parts (MapMaker 2a): new maps start with parts; Tiles stays until phase 4 retires it.
-  { ws: 'build', label: 'Build', panes: ['parts', 'tiles', 'setpieces', 'advanced'], title: 'Build: parts, structures and tiles on the 4 m bay grid' },
+  { ws: 'build', label: 'Build', panes: ['parts', 'tiles', 'setpieces'], title: 'Build: parts, structures and tiles on the 4 m bay grid' },
   { ws: 'props', label: 'Props', panes: ['props', 'lights'], title: 'Props: furniture, clutter and dressing by theme; lights and liquids' },
   { ws: 'entities', label: 'Gameplay', panes: ['entities', 'npcs', 'vehicles', 'scenario'], title: 'Gameplay: spawns, objectives and pickups, NPCs, vehicles, doors, logic objects and traps' },
   { ws: 'logic', label: 'Logic', panes: [], title: 'Scenario logic: objectives, variables, timers, rules (L)' },

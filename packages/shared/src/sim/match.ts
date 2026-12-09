@@ -179,8 +179,12 @@ const DISC_PICKUP_DELAY = 0.4;
 function lyingItem(p: Projectile): ItemDefinition | undefined {
   return getItem(`core.weapon_${p.weapon.replace(/^core\./, '')}`);
 }
-/** Start gate: the longest a match waits for its players to load, and the countdown after. */
-export const START_WAIT_SECONDS = 30;
+/**
+ * Start gate: the longest a match waits for its players to load, and the countdown after. 45 s (was 30, 2026-12-08): a
+ * first visit on a tablet's line waits for the structures in view of its spawn up to 40 s from its welcome (client
+ * game/spawnView.ts SPAWN_GATE_CAP_MS); a player who has loaded is ready at once, so only a slow first load waits longer.
+ */
+export const START_WAIT_SECONDS = 45;
 /** A plain ping lands on an item this close to the spot aimed at (m); the ping wheel's item ping reaches further. */
 const PING_ITEM_SNAP = 2;
 const PING_ITEM_REACH = 6;

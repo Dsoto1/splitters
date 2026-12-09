@@ -318,10 +318,52 @@ export const FX_MAP = {
       "effect": "vfx_air_explosion_01",
       "scale": 0.38
     },
+    "swarm": {
+      "pack": "explosion_fx",
+      "effect": "vfx_ground_explosion_03",
+      "scale": 0.3
+    },
+    "vortex": {
+      "pack": "explosion_fx",
+      "effect": "vfx_burst_explosion_02",
+      "scale": 0.3,
+      "tint": "#b07aff"
+    },
     "default": {
       "pack": "explosion_fx",
       "effect": "vfx_ground_explosion_01",
       "scale": 0.38
+    }
+  },
+  "splashes": {
+    "flame": {
+      "pack": "hit_fx",
+      "effect": "vfx_impact_05",
+      "scale": 0.32,
+      "tint": "#ff7a1a"
+    },
+    "goo": {
+      "pack": "hit_fx",
+      "effect": "vfx_hit_01",
+      "scale": 0.3,
+      "tint": "#ff5ac8"
+    },
+    "bubble": {
+      "pack": "hit_fx",
+      "effect": "vfx_impact_06",
+      "scale": 0.2,
+      "tint": "#7dff6a"
+    },
+    "vortex": {
+      "pack": "hit_fx",
+      "effect": "vfx_impact_07",
+      "scale": 0.35,
+      "tint": "#b07aff"
+    },
+    "default": {
+      "pack": "hit_fx",
+      "effect": "vfx_impact_04",
+      "scale": 0.25
     }
   },
   "gameplay": {

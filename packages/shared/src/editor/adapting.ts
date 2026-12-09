@@ -1,0 +1,268 @@
+/**
+ * MapMaker 2b, Adapting (docs/MAPMAKER_SHELL.md "Adapting"; QUEUE plan item 2b): what the rules that shape a building of
+ * parts say about it. A building stores choices; its corners, ceilings, roof, stairs, rails and supports are derived
+ * (editor/building.ts deriveBuilding, each part tagged with the rule that made it). Here: the rules in words ("Why this
+ * shape?" on the building's card, the hover card's "Made by" line), the per-building switches, and the building's
+ * Walkable and headroom checks. Pure; nothing stored.
+ */
+import { SIDE_DIRS } from '../map/catalog.ts';
+import { edgesLeftToNeighbours, withEdgesLeft } from './buildingJoins.ts';
+import { piecesFor, type SetPieceLibrary } from '../map/setPieces.ts';
+import { builtInSetPieces } from '../map/setPieceLibrary.ts';
+import type { AdaptRule, BuildingData, BuildingStair, BuildingStorey, MapDocument } from '../map/schema.ts';
+import { bayKey, buildingPostLook, deriveBuilding, edgeAt, gridEdgeOf, parseBay, passable, ruleOn, stairArrival, stairwells, type PartRule } from './building.ts';
+import { ROOF_PITCH, stairApproach, wellBays } from './buildingShapes.ts';
+import { buildingsOn, toMap, type PlacedBuilding } from './buildTool.ts';
+import { bayName } from './bayNames.ts';
+import { levelName } from './operations.ts';
+
+/** A rule as "Why this shape?" lists it: its name, what it does, and the switch that turns it off (if any). */
+export interface RuleInfo {
+  name: string;
+  why: string;
+  /** The building's switch for it: an adapting rule (v65 `off`), or the corner posts' (`posts: "none"`). */
+  switch?: AdaptRule | 'corners';
+}
+
+const ROOF_WORDS: Record<BuildingData['roof'], string> = {
+  flat: 'Flat, with a parapet',
+  none: 'None (open top)',
+  gable: 'Gable',
+  hip: 'Hip',
+  lean_to: 'Lean-to',
+  cone: 'Dome',
+};
+export const ROOF_LABELS = ROOF_WORDS;
+
+/** The rules, in the order "Why this shape?" lists them. */
+export const RULE_ORDER: readonly PartRule[] = ['floor', 'wall', 'opening', 'door', 'corner', 'ceiling', 'roof', 'parapet', 'stair', 'rail', 'support', 'thing'];
+
+/** What each rule does, for one building (its roof kind and post look in the words). */
+export function ruleInfo(rule: PartRule, b: Pick<BuildingData, 'roof' | 'posts' | 'style'>): RuleInfo {
+  switch (rule) {
+    case 'floor':
+      return { name: 'Floors', why: 'Every bay of a storey has a floor slab, but a stairwell (open over the stair below) and a floor you took out.' };
+    case 'wall':
+      return { name: 'Walls', why: 'Every edge on a storey’s outline is a wall unless you chose otherwise (an opening, left open); inside, only the walls you drew.' };
+    case 'opening':
+      return { name: 'Openings', why: 'The doors, windows and arches you put on walls; one that would run into a wall across moves just clear of it.' };
+    case 'door':
+      return { name: 'Doors', why: 'Every doorway gets a door leaf that opens as you walk up.' };
+    case 'corner': {
+      const look = buildingPostLook(b);
+      return { name: 'Corner posts', why: `Where walls meet (an outside corner, a T or X join, a free end) a post stands: ${look === 'none' ? 'turned off' : look === 'quoin' ? 'stone quoins' : `${look} posts`}${b.posts ? '' : ', from the building’s style'}.`, switch: 'corners' };
+    }
+    case 'ceiling':
+      return { name: 'Ceilings', why: 'A room (bays joined with no wall between, walled round) gets a ceiling: under the storey above it is that floor, else a roof slab.', switch: 'ceilings' };
+    case 'roof': {
+      const deg = Math.round(((b.roof === 'lean_to' ? ROOF_PITCH.lean_to : ROOF_PITCH.gable) * 180) / Math.PI);
+      const shape = b.roof === 'cone' ? 'a stepped dome on each rectangle of the top rooms' : `${ROOF_WORDS[b.roof]} over each rectangle of the top rooms, ${deg}°, at most a storey high`;
+      return { name: 'Roof', why: b.roof === 'flat' || b.roof === 'none' ? `${ROOF_WORDS[b.roof]}: the building’s Roof.` : `The building’s Roof: ${shape}. A solid wedge: courses fill it under the sloped face, so nothing stands inside it and shots stop in it.` };
+    }
+    case 'parapet':
+      return { name: 'Parapet', why: 'A flat roof (and a dome’s drum) has a 1 m parapet with a coping round its edge, but where the storey above goes on.' };
+    case 'stair':
+      return { name: 'Stairs', why: 'Each stair fills its socket (a straight, L, U or ramp two bays; a spiral or ladder one) and the floor above opens over it.' };
+    case 'rail':
+      return { name: 'Stairwell rails', why: 'The floor round a stairwell gets a rail on each open side but the one the stair arrives over.', switch: 'rails' };
+    case 'support':
+      return { name: 'Supports', why: 'A floor with no storey of the building under it is carried by posts at its outline’s corners, down to the floor below or the ground, with a beam under its edge and knee braces on tall posts.', switch: 'supports' };
+    case 'thing':
+      return { name: 'Props and lights', why: 'The props and lights that belong to the structure: every copy has them.' };
+  }
+}
+
+/** "Why this shape?": each rule with how many parts it made in this building, whether it's on, and what it does. */
+export interface WhyRow extends RuleInfo {
+  rule: PartRule;
+  parts: number;
+  on: boolean;
+}
+
+export function whyThisShape(b: BuildingData): WhyRow[] {
+  const d = deriveBuilding(b);
+  const counts = new Map<PartRule, number>();
+  for (const r of d.rules) counts.set(r, (counts.get(r) ?? 0) + 1);
+  const out: WhyRow[] = [];
+  for (const rule of RULE_ORDER) {
+    const info = ruleInfo(rule, b);
+    const parts = counts.get(rule) ?? 0;
+    const on = info.switch === 'corners' ? buildingPostLook(b) !== 'none' : info.switch ? ruleOn(b, info.switch) : true;
+    // (Rules with nothing to show and no switch are left out: a building with no stairs lists no Stairs.)
+    if (!parts && !info.switch) continue;
+    if (rule === 'roof' && b.roof !== 'gable' && b.roof !== 'hip' && b.roof !== 'lean_to' && b.roof !== 'cone') continue;
+    out.push({ rule, parts, on, ...info });
+  }
+  return out;
+}
+
+/**
+ * The rule that made the part of a building a map entity id names (`sp_<placement>_<index>`, map/setPieces.ts), for the
+ * hover card: null when the id isn't a building's part. `stale`: the building's stored parts come from before MapMaker
+ * 2b (an older map not edited since), so its parts are as drawn then.
+ */
+export function partRuleOf(doc: MapDocument, entityId: string, library: SetPieceLibrary = builtInSetPieces()): { rule: PartRule; info: RuleInfo; building: string; stale: boolean } | null {
+  // (v66) A door set on the wall's card is named by its ref (`sp_<placement>_d<ref>`): the door rule.
+  const m = /^sp_(.+)_(d?)(\d+)$/.exec(entityId);
+  if (!m) return null;
+  const p = doc.setPieces?.find((q) => q.id === m[1]);
+  const pieces = piecesFor(doc, library);
+  const def = p && pieces.get(p.piece);
+  if (!p || !def?.building) return null;
+  // (One derive per building as placed on this map: the hover asks on every pointer move.)
+  let byId = RULES.get(doc);
+  if (!byId) RULES.set(doc, (byId = new Map()));
+  let hit = byId.get(p.id);
+  if (!hit) {
+    const left = edgesLeftToNeighbours(doc.setPieces ?? [], pieces).get(p.id);
+    const played = withEdgesLeft(def, left);
+    const d = deriveBuilding(def.building, left);
+    byId.set(p.id, (hit = { rules: d.rules, stale: d.parts.length !== played.parts.length }));
+  }
+  const rule = m[2] ? 'door' : hit.rules[Number(m[3])];
+  if (!rule) return null;
+  return { rule, info: ruleInfo(rule, def.building), building: def.displayName, stale: hit.stale };
+}
+const RULES = new WeakMap<MapDocument, Map<string, { rules: PartRule[]; stale: boolean }>>();
+
+// ---------------------------------------------------------------- the Walkable and headroom checks
+
+/** A problem the checks find, in the building's frame (bays by storey). */
+export interface BuildingCheck {
+  check: 'walkable' | 'headroom' | 'air';
+  message: string;
+  /** The bays it is about, by storey z (frame). */
+  bays: { z: number; bay: string }[];
+}
+
+/** Headroom over a flight (m): a player stands 1.8 m; under 2 m a head hits the slab. */
+export const HEADROOM_MIN = 2;
+
+/**
+ * A building's checks (MapMaker 2b): **Walkable**: every floor can be walked to from outside (from the ground storey's
+ * doorways, arches and open sides, through the doorways and open edges between bays, up and down the stairs); a floor no
+ * one can reach is listed by storey. **Headroom**: a stair whose way up is under a slab (its stairwell closed over it:
+ * the landing taken out, a ceiling put back) or whose top has no floor to step onto. **Air**: a storey standing in the air
+ * with its supports turned off.
+ */
+export function buildingChecks(b: BuildingData, levelOffset = 0): BuildingCheck[] {
+  const L = (z: number) => levelName(z + levelOffset);
+  const out: BuildingCheck[] = [];
+  const byZ = new Map(b.storeys.filter((s) => s.bays.length).map((s) => [s.z, s] as const));
+  const wells = stairwells(b);
+  const floored = (z: number, k: string) => {
+    const st = byZ.get(z);
+    return !!st && st.bays.includes(k) && !(st.noFloor ?? []).includes(k) && !(wells.get(z)?.has(k) ?? false);
+  };
+  /** Whether a stair has room to step onto it: its approach bay in the storey, no wall or window between. */
+  const stepOn = (st: BuildingStorey, s: BuildingStair) => {
+    const w = stairApproach(s);
+    if (!w.side) return true;
+    const set = new Set(st.bays);
+    const [x, y] = parseBay(s.bay);
+    return set.has(bayKey(w.bay[0], w.bay[1])) && passable(edgeAt(st, set, gridEdgeOf(x, y, w.side)).style);
+  };
+  const onFrom = (st: BuildingStorey, s: BuildingStair, k: string) => stepOn(st, s) && bayKey(...stairApproach(s).bay) === k;
+  // Walkable: a flight whose first tread starts against a wall (nothing behind it to step on from).
+  for (const st of byZ.values())
+    for (const s of st.stairs ?? [])
+      if (!stepOn(st, s)) out.push({ check: 'walkable', message: `The stair on ${L(st.z)} starts against a wall: nothing behind its first step to step on from (turn it, or open the wall behind it)`, bays: [{ z: st.z, bay: s.bay }] });
+  // Headroom: a stair's socket must be open over it to its top, and it must arrive on a floor.
+  for (const st of byZ.values()) {
+    for (const s of st.stairs ?? []) {
+      const sock = wellBays(s).map(([x, y]) => bayKey(x, y));
+      const top = st.z + (s.storeys ?? 1);
+      const shut = sock.filter((k) => {
+        // Closed over: no storey above holds the bay (the roof slab or a ceiling caps it), unless the roof is None and no ceiling was put there.
+        for (let z = st.z + 1; z <= top; z++) if (!byZ.get(z)?.bays.includes(k)) return true;
+        return false;
+      });
+      if (shut.length) out.push({ check: 'headroom', message: `The stair from ${L(st.z)} climbs into a ceiling (under ${HEADROOM_MIN} m of headroom): its stairwell above is closed (draw a Floor back over it, or erase the stair)`, bays: shut.map((k) => ({ z: st.z, bay: k })) });
+      else if (!stairArrival(b, st.z, s)) out.push({ check: 'headroom', message: `The stair from ${L(st.z)} has no floor to step onto at its top on ${L(top)}`, bays: sock.map((k) => ({ z: st.z, bay: k })) });
+    }
+  }
+  // Walkable: from the ground storey's (the lowest at or above the datum) outline doorways and open sides.
+  const zs = [...byZ.keys()].sort((p, q) => p - q);
+  const groundZ = zs.find((z) => z >= 0) ?? zs[0]!;
+  const seen = new Set<string>();
+  const todo: [number, string][] = [];
+  const visit = (z: number, k: string) => {
+    const key = `${z}|${k}`;
+    if (seen.has(key) || !floored(z, k)) return;
+    seen.add(key);
+    todo.push([z, k]);
+  };
+  const ground = byZ.get(groundZ);
+  if (ground) {
+    const set = new Set(ground.bays);
+    for (const k of ground.bays) {
+      const [x, y] = parseBay(k);
+      for (const side of ['N', 'E', 'S', 'W'] as const) {
+        if (set.has(bayKey(x + SIDE_DIRS[side][0], y + SIDE_DIRS[side][1]))) continue;
+        if (passable(edgeAt(ground, set, gridEdgeOf(x, y, side)).style)) visit(groundZ, k);
+      }
+    }
+  }
+  // A storey standing on the datum with no walls at all (a terrace) is walked onto from any side; one in the air isn't.
+  while (todo.length) {
+    const [z, k] = todo.pop()!;
+    const st = byZ.get(z)!;
+    const set = new Set(st.bays);
+    const [x, y] = parseBay(k);
+    for (const side of ['N', 'E', 'S', 'W'] as const) {
+      const n = bayKey(x + SIDE_DIRS[side][0], y + SIDE_DIRS[side][1]);
+      if (set.has(n) && passable(edgeAt(st, set, gridEdgeOf(x, y, side)).style)) visit(z, n);
+    }
+    // Stairs: from where you step onto them (buildingShapes.ts stairApproach) to their top's arrival bay, both ways.
+    for (const s of st.stairs ?? []) {
+      if (!onFrom(st, s, k)) continue;
+      const a = stairArrival(b, z, s);
+      if (a) visit(z + (s.storeys ?? 1), a);
+    }
+    for (const lower of byZ.values()) {
+      for (const s of lower.stairs ?? []) {
+        if (lower.z + (s.storeys ?? 1) !== z || stairArrival(b, lower.z, s) !== k || !stepOn(lower, s)) continue;
+        const w = stairApproach(s).bay;
+        visit(lower.z, bayKey(w[0], w[1]));
+      }
+    }
+  }
+  for (const z of zs) {
+    const st = byZ.get(z)!;
+    const lost = st.bays.filter((k) => floored(z, k) && !seen.has(`${z}|${k}`));
+    if (!lost.length) continue;
+    const why = z === groundZ ? 'no doorway, arch or open side leads in' : z > groundZ ? 'no stair or ladder reaches it' : 'no stair leads down to it';
+    out.push({ check: 'walkable', message: `${L(z)}: ${lost.length} bay${lost.length === 1 ? '' : 's'} can’t be walked to (${why})`, bays: lost.map((k) => ({ z, bay: k })) });
+  }
+  // A storey in the air with Supports off.
+  if (!ruleOn(b, 'supports')) {
+    for (const z of zs) {
+      if (z < 1) continue;
+      const below = new Set(byZ.get(z - 1)?.bays ?? []);
+      const air = byZ.get(z)!.bays.filter((k) => floored(z, k) && !below.has(k));
+      if (air.length) out.push({ check: 'air', message: `${L(z)}: ${air.length} bay${air.length === 1 ? '' : 's'} stand in the air with Supports off`, bays: air.map((k) => ({ z, bay: k })) });
+    }
+  }
+  return out;
+}
+
+/** A building's checks on the map: each message with the map bays it names ("C4, C5") and its map level. */
+export function placedChecks(doc: MapDocument, b: PlacedBuilding): { check: BuildingCheck['check']; message: string; at: string; level: number; bay: [number, number] }[] {
+  return buildingChecks(b.def.building, b.placement.z).map((c) => {
+    const names = c.bays.map(({ bay }) => {
+      const [x, y] = parseBay(bay);
+      const m = toMap(b.placement, x, y);
+      return bayName(doc, m[0], m[1]) ?? `${m[0]},${m[1]}`;
+    });
+    const first = parseBay(c.bays[0]!.bay);
+    const map = toMap(b.placement, first[0], first[1]);
+    return { check: c.check, message: c.message, at: names.slice(0, 4).join(', ') + (names.length > 4 ? ` +${names.length - 4}` : ''), level: b.placement.z + c.bays[0]!.z, bay: map };
+  });
+}
+
+/** Every building's checks on a map (the Problems list's "Walkable" and "Headroom" rows). */
+export function mapBuildingChecks(doc: MapDocument, library: SetPieceLibrary = builtInSetPieces()): (ReturnType<typeof placedChecks>[number] & { placement: string; building: string })[] {
+  const out: (ReturnType<typeof placedChecks>[number] & { placement: string; building: string })[] = [];
+  for (const b of buildingsOn(doc, library)) for (const c of placedChecks(doc, b)) out.push({ ...c, placement: b.placement.id, building: b.def.displayName });
+  return out;
+}

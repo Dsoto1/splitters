@@ -10,6 +10,7 @@ import { Color3, Color4 } from '@babylonjs/core/Maths/math.color';
 import { Matrix, Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { SURFACE_TYPES, type EffectsWorld, type SurfaceTypeId, type Vec3, type WorldBox } from '@tiletrigger/shared';
 import type { TransformNode } from '@babylonjs/core/Meshes/transformNode';
+import { governedBits } from './frameGovernor.ts';
 import { MeshPool } from './meshPool.ts';
 import { HoleBook, PROP_HOLE_CAP, PROP_HOLED_MAX, holeLook } from './propHoles.ts';
 
@@ -404,7 +405,10 @@ export class ImpactVisuals {
   /** A wall impact's sparks, chips and dust (wallImpact). */
   private impactBits(point: Vec3, n: Vector3, size: number, style?: { surface?: SurfaceTypeId; sparks: number; dust: string | null; dustSize: number; chips?: number; chip?: string; calm?: boolean }): void {
     const calm = !!style?.calm;
-    const sparks = calm ? calmSparks(style?.sparks ?? 5) : (style?.sparks ?? 5);
+    // While the frame governor cuts (frameGovernor.ts), a hit away from the camera throws fewer sparks and chips (at
+    // most 60 % fewer); within GOVERN_NEAR every bit is thrown: near combat feedback is never cut.
+    const thin = governedBits(this.scene.activeCamera?.globalPosition, point);
+    const sparks = Math.round((calm ? calmSparks(style?.sparks ?? 5) : (style?.sparks ?? 5)) * thin);
     for (let i = 0; i < sparks && this.sparks.length < MAX_SPARKS; i++) {
       const mesh = this.sparkPool.take();
       mesh.scaling.setAll((0.025 + Math.random() * 0.02) * (calm ? 0.7 : 1));
@@ -414,7 +418,7 @@ export class ImpactVisuals {
       mesh.position.copyFrom(s.pos);
       this.sparks.push(s);
     }
-    const chips = style?.chips ?? 0;
+    const chips = Math.round((style?.chips ?? 0) * thin);
     if (chips > 0) {
       const chipColour = dustColour(style?.chip);
       const kind = chipKind(style?.surface);
@@ -745,19 +749,29 @@ export class ImpactVisuals {
       this.holes.thinInstancePartialBufferUpdate('color', last - first + 1, first);
       this.holeDirty = null;
     }
-    this.bullets = this.bullets.filter((b) => {
+    // Tracers and puffs moved in place (no new vectors or arrays a frame: big battles step 4).
+    const bullets = this.bullets;
+    const nb = bullets.length;
+    let kept = 0;
+    for (let i = 0; i < nb; i++) {
+      const b = bullets[i]!;
       b.travelled += b.speed * dt;
       const head = Math.min(b.travelled, b.dist);
       const tail = Math.max(0, head - b.length);
       if (b.mesh) {
-        b.mesh.position.copyFrom(b.from.add(b.dir.scale(head)));
+        b.mesh.position.set(b.from.x + b.dir.x * head, b.from.y + b.dir.y * head, b.from.z + b.dir.z * head);
         b.mesh.scaling.z = Math.max(0.01, head - tail);
       }
-      if (b.travelled < b.dist) return true;
+      if (b.travelled < b.dist) {
+        bullets[kept++] = b;
+        continue;
+      }
       if (b.mesh) this.release(b.mesh);
       b.onArrive?.();
-      return false;
-    });
+    }
+    // (Any an arrival started go on after the kept ones.)
+    for (let i = nb; i < bullets.length; i++) bullets[kept++] = bullets[i]!;
+    bullets.length = kept;
     // Sparks and chips: moved in place, spent ones swapped out and their records kept for the next hit.
     for (let i = this.sparks.length - 1; i >= 0; i--) {
       const s = this.sparks[i]!;
@@ -786,17 +800,23 @@ export class ImpactVisuals {
       this.chips.pop();
       this.sparkFree.push(s);
     }
-    this.puffs = this.puffs.filter((p) => {
+    const puffs = this.puffs;
+    kept = 0;
+    for (let i = 0; i < puffs.length; i++) {
+      const p = puffs[i]!;
       p.age += dt;
       const f = p.age / p.life;
       p.mesh.scaling.setAll((p.base ?? 0.05) + p.grow * f);
       if (p.rise) p.mesh.position.y += p.rise * dt;
-      if (p.drift) p.mesh.position.addInPlace(p.drift.scale(dt * (1 - f) * (1 - f)));
+      if (p.drift) {
+        const k = dt * (1 - f) * (1 - f);
+        p.mesh.position.addInPlaceFromFloats(p.drift.x * k, p.drift.y * k, p.drift.z * k);
+      }
       p.mesh.visibility = Math.max(0, 1 - f);
-      if (f < 1) return true;
-      this.puffPool.give(p.mesh);
-      return false;
-    });
+      if (f < 1) puffs[kept++] = p;
+      else this.puffPool.give(p.mesh);
+    }
+    puffs.length = kept;
     for (let i = this.dusts.length - 1; i >= 0; i--) {
       const d = this.dusts[i]!;
       d.age += dt;

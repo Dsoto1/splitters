@@ -343,7 +343,11 @@ it, and on a slope or over a kerb a disc floated or cut in.
 - **Wrapped.** Each is a mesh decal (Babylon's `CreateDecal`) clipped from the drawn triangles near it: terrain, road
   and path ribbons (their visible top), floors, kerbs, props and trees (thin instances and instances, each placed), not
   characters, effects, glass and water, shadow-only copies, the backdrop, the gun in your hands, or things that break or
-  fade away (`receives`, splatPlace.ts). A decal takes only triangles facing within ~73° of its surface, so a pool
+  fade away (`receives`, splatPlace.ts), or **what moves or is carried** (fix batch 2026-12-08: a splat stays where it
+  landed, so one on a held gun, the first-person head's shadow ball or a spinning pickup hung in the air once it moved
+  on): a node marked `keepSplatsOff` (`NO_SPLAT` in its metadata: every player's body root, the first-person view and
+  arms, pickups and drops, rounds in flight, zipline trolleys, creatures) keeps splats off all under it, as do the
+  pickups' thin-instance batch and any mesh drawn into no colour (a shadow-only stand-in). A decal takes only triangles facing within ~73° of its surface, so a pool
   doesn't smear down a wall it touches; a splash beside a wall leaves a **second decal on the wall**: rays out level from
   just above the pool (the splash's own way first) find the nearest wall within reach, and a drip (the stretched
   variant, its runs going down to the floor) goes there (`wallSplash`, at most 1 m across). A shot's splat on a wall is
@@ -501,6 +505,35 @@ reaches (sim/barrels.ts, `match.ignite`). Shared look data: content/vfx.json `ma
   check's `blast` and `barrels` moments record it.
 - **Cost:** docs/perf/2026-12-05-blast-pass.md.
 
+## Small splashes (streams and pops; game/fxMap.ts smallSplash, game/splashMerge.ts)
+
+Owner, 2026-12-08: "the goo gun (pink) and flamethrower ... impacts are explosions as if they are grenades or rockets
+... we need to improve these weapons to improve overall performance." A flamethrower lands a splash 20 times a second
+and a goo gun 5; each was drawn and heard as a grenade's blast (the default explosion, its blast marks above with 3
+burning patches for the flame, a light, camera shake, rumble, thrown bodies and the layered boom).
+
+- **Which.** A projectile's splash that throws no one in the match: shared impact.ts `blastKnockback` 0, under 35 splash
+  damage with no `knockback` of its own. Today the Flamethrower, Goo Gun, Acid Blaster, Singularity Cannon's orb
+  landing, the Plasma Rifle's bolt (not its charged orb), the speeder's guns, the Flare Gun and the Oil Slicker's
+  igniter. Engine-wide by the weapon's numbers, on every map; the `explode` event carries the weapon, and its radius
+  tells a weapon's two fires apart (`splashSpecOf`). A singularity's collapse, swarm rockets and everything that throws
+  stay blasts.
+- **How it looks.** Its own small impact, a minor effect (dropped first when many play): content/vfx.json `map.splashes`
+  by weapon, then projectile visual (flame: an orange-tinted flare burst; goo: a pink splat; bubble: a green pop;
+  vortex: a violet swirl), then that visual's explosion (the plasma bolt's and the flare's own), then `default`. Scale
+  per metre of radius, at least 0.22. No fireball, blast marks, light, haze, camera shake, rumble or thrown bodies.
+  Past the effects' cap nothing stands in (the round's own look, its zone and the status aura carry it).
+- **How it sounds.** Its weapon's `explosionSound` (goo, acid bubble, vortex), else an energy tick (plasma), else nothing
+  for fire (the flamethrower's own roar carries it). Never the explosion layers.
+- **Merged.** One look and one sound per shooter stands for the splashes of the same weapon within 120 ms and 1.2 m of
+  it: a stream held on a spot shows about 8 a second, a stream swept along a wall shows each new spot. Nothing in the
+  match changes: every splash still burns, slows, poisons and hurts, and zones and ignition are as before.
+- **The rounds.** Flame puffs, goo blobs and acid bubbles are GPU instances of one sphere per look (arsenalVisuals.ts
+  `sharedShape`); the rockets', mines', frost and plasma rounds share one material per look (view.ts `projMat`): a fresh
+  material per round was never freed and piled up.
+- **Reduce flashing.** Dimmed (at most half bright) and faded in, and at most one every 0.4 s per shooter.
+- `?perfoff=streamfx` draws them as before. **Cost:** docs/perf/2026-12-08-stream-impacts.md.
+
 ## Light from shots and blasts (game/flashLights.ts, game/flashLightPlan.ts; Look pass 1)
 
 Look pass 1 item 4 (TECH_ROADMAP Lighting 3, FX 1): muzzle flashes and explosions light what's round them, warm, on
@@ -559,6 +592,10 @@ colour, not only glow with bloom.
   lamp out on a phone. No container (a map without lamps, phones on Low, Room lights off): no light; the pieces still
   glow. (Maps with glowing pieces but no lamps, Grid Rings and Void Yard, have no container and so no glow light yet:
   docs/perf/2026-12-06-glow-lights.md.)
+- **Maps with no lamps** (fix batch 2026-12-08): only a lamp used to make the map's container, so Grid Rings, Void
+  Yard and Sky Islands' lava pool (glowing pieces, no lamps) lit nothing. A map with glowing pieces now makes it too,
+  sized as a lamp's would be (its lamps plus the fire's room; `ScenarioVisuals.lightContainerForGlow`); not in the editor,
+  and not on a phone on Low, where a map's lamps are dropped.
 - **Steady.** A lamp holds its level frame after frame: no flicker, no pulse. When the nearest pieces change, a lamp
   that loses its piece eases out where it is (0.4 s) and only a dark lamp takes a new piece, easing in (0.6 s), so no
   light slides across a room. Reduce flashing: the same, eased a little slower still (0.6 s out, 0.9 s in). It is not a
@@ -569,6 +606,29 @@ colour, not only glow with bloom.
 - **Cost.** docs/perf/2026-12-06-glow-lights.md; `?perfoff=glowlights` turns it off to compare. Unit tests:
   client/test/glowLights.test.ts (which pieces, colour and strength, strips and pools, merging, roofs, every official
   map's pieces, the cap and room, nearest first, eased in and out, steady, day and night).
+
+## Lava and acid on High (game/waterVisuals.ts, game/mistClear.ts; fix batch 2026-12-08)
+
+On High the lava pools drew cream-white where Medium draws a dark crust over hot orange seams (lane B's lead,
+2026-12-06; pictures `docs/pictures/fix-lava-*.jpg`, before and after on High, after on Medium, Cinder Foundry). Taken
+apart in the browser (each part of High's post-process turned off in turn), three things stacked up, all on High only:
+
+- **The mist took the lava for the horizon.** High's height fog (skyEffects.ts) reads the depth High's pre-pass
+  writes, and a liquid's own shader writes none, so every lava pixel read as nothing drawn and was fogged as the far
+  horizon: up to 70 % of the mist colour over every pool (Cinder Foundry's mist lies in its pits). The fog pass is now
+  told where the glowing pools' surfaces are (lava and acid, the biggest eight, `mistClearPools`), finds a pool along
+  the view ray (inside its outline, nothing drawn nearer) and leaves it 85 % clear: heat burns the mist off. The mist
+  over a walkway or in the air above a pool stays.
+- **The colour clipped.** The glowing shader sends hot seams at about 2.7 red, 0.9 green; on High the frame's
+  post-process does the tone mapping, and the colour arrived clipped at 1 a channel, so red and green came out nearly
+  equal: pale yellow. Now it tone maps itself as on Medium (`aces`) and hands High what Medium shows, in linear light and
+  a little under it (× 0.7: the world grade and eye adaptation lift it again). Nothing in it reaches the bloom's
+  threshold as a white sheet; no flash or flicker is added (the pulse is the same slow 1.7 rad/s swell as before).
+- **The bank glow covered everything.** Lava is opaque, so High's scene depth held its own surface: no depth anywhere,
+  and the bright seam glow meant for where the crust meets the bank lit the whole pool. Lava and acid now read the
+  depth baked under them, as on Medium (and High makes no depth map for them).
+
+Water is unchanged (its own path). Tests: client/test/lavaHigh.test.ts.
 
 ## Reduce flashing (seizure safety)
 
@@ -604,6 +664,7 @@ What flickered, and what the setting does to each:
 | The low-health warning (`lowHealth.ts`, below 35 % health) | the screen's edges darken toward near-black and the world loses colour, eased in over 0.6 s and out over 1 s; a heartbeat every 1.35 s at 35 % to every 1 s near death; the health bar brightens 25 % with each beat (a soft sin² bump over 0.4 s) | the same darkening and grey, eased in over 1.2 s; the bar's bump at 0.6 of that. Never a red, never brighter than the scene, never more than once a second. Its moment in the flicker check: `lowhealth` |
 | A portal's swirl and a jump pad's lift (`fixtureFx.ts`, Binbun's Portal VFX and Magic Area VFX) | the swirl turns slowly and draws inward, the lift's streaks rise slowly; eased in over about a second | held still, dimmer (portal 0.7 of its strength, pad 0.6), eased in over about two seconds |
 | Blood by character's sparks and wisps (`bloodVisuals.ts`; Binbun's Electric FX off a robot, Hit FX tinted white-grey off a ghost) | at the pack's size and strength (the wisp 0.45 of it, eased in), at most one of each every 60 ms | 0.8 of the size, 0.55 of the strength, eased in over 0.12 s, at most one of each a second (a machine gun on a robot no longer crackles ten times a second); the `flashing` flow's `blood` moment |
+| Small splashes (a flamethrower's flames, goo blobs, acid bubbles, plasma bolts: `View.splash`, `splashMerge.ts`) | their own small impact (map.splashes), minor, one per shooter every 120 ms within 1.2 m | at most half bright, faded in, at most one every 0.4 s per shooter; the `flashing4` flow's `flamestream` and `goostream` moments |
 | A rank-up's badge (`rankGlow.ts`; Options → Ranks & badges, the kill feed and over the head) | swells to 1.45 × and a soft halo in its colour rises and fades over a second | swells to 1.2 ×, the halo at most 0.3, eased in and out over the second |
 | A level-up on the post-match screen (`progressScreen.ts`, after the match only) | the panel's edge warms to gold, a 22 px glow at 0.28, eased in once over 0.9 s | over 1.6 s, the glow 14 px at 0.16 |
 | An unlock's card on the post-match screen (`progressScreen.ts`, after the match only) | each eases in (opacity and a 6 px rise) over 0.6 s, one after another; a steady gold edge | over 1.2 s each, 0.6 s apart |
@@ -629,7 +690,7 @@ the scenes its moments need:
 | `flashing` | arc, fence, blast, cookoff, pairtp | |
 | `flashing2` | muzzle, pair, jackpot, fight, rankup, glint | |
 | `flashing3` | rain, snow, loot, fixtures, status, bolts, barrels, oilfire, shotlight | |
-| `flashing4` | blood, alarm | lowhealth, scope, frozen, shelffade, eyeout |
+| `flashing4` | blood, alarm, flamestream, goostream | lowhealth, scope, frozen, shelffade, eyeout |
 | `flashing5` | | shelves, tunnel, lootlight, hitkick, powerups, inside |
 
 **A new moment goes in the shortest flow** (`e2e/timings.json`): add it to the scene, then its name to that flow's

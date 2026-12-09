@@ -58,7 +58,7 @@ describe('the contextual tool bar (toolBarTools)', () => {
     }
     expect(BAR_TOOLS.find((t) => t.id === 'ed-tb-paint')?.tabs).toEqual(['build', 'environment']);
     expect(ids('environment')).toEqual(expect.arrayContaining(['ed-tb-paint', 'ed-tb-groundpaint', 'ed-tb-terrain', 'ed-tb-envbrush']));
-    expect(ids('build')).toEqual(['ed-tb-select', 'ed-tb-place', 'ed-tb-erase', 'ed-tb-walls', 'ed-tb-paint', 'ed-tb-measure', 'ed-tb-rotate', 'ed-tb-delete', 'ed-tb-keys', 'ed-tb-help']);
+    expect(ids('build')).toEqual(['ed-tb-select', 'ed-tb-place', 'ed-tb-erase', 'ed-tb-paint', 'ed-tb-measure', 'ed-tb-rotate', 'ed-tb-delete', 'ed-tb-keys', 'ed-tb-help']);
     // MapMaker 2a: no Test tab; its tools moved to Build's and Gameplay's bars, Bot test and Plan to View and the ⋯ menu.
     expect(ids('entities')).toEqual(['ed-tb-select', 'ed-tb-place', 'ed-tb-erase', 'ed-tb-bothints', 'ed-tb-measure', 'ed-tb-notes', 'ed-tb-rotate', 'ed-tb-delete', 'ed-tb-keys', 'ed-tb-help']);
     expect(ids('test')).toEqual([]);
@@ -76,7 +76,7 @@ describe('the contextual tool bar (toolBarTools)', () => {
     expect(listed.sort()).toEqual(BAR_TOOLS.map((t) => t.id).sort());
     expect(new Set(listed).size).toBe(listed.length);
     // Every tool of the fixed bar before Phase 1 is still there, with its id (the tour and the e2e flows use them).
-    for (const id of ['ed-tb-select', 'ed-tb-place', 'ed-tb-erase', 'ed-tb-paint', 'ed-tb-walls', 'ed-tb-terrain', 'ed-tb-measure', 'ed-tb-rotate', 'ed-tb-delete', 'ed-tb-keys', 'ed-tb-help']) expect(listed).toContain(id);
+    for (const id of ['ed-tb-select', 'ed-tb-place', 'ed-tb-erase', 'ed-tb-paint', 'ed-tb-terrain', 'ed-tb-measure', 'ed-tb-rotate', 'ed-tb-delete', 'ed-tb-keys', 'ed-tb-help']) expect(listed).toContain(id);
     // So are the top bar's Plan and Bot test, and Map properties' Dress all and Settle all.
     for (const id of ['ed-tb-plan', 'ed-maptest', 'ed-tb-dress-all', 'ed-tb-settle-all']) expect(listed).toContain(id);
   });
