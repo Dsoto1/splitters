@@ -104,6 +104,9 @@ const measure = ([walks, list]) => {
         backdropTris += ((m.thinInstanceCount || 1) * (lod.getTotalIndices?.() ?? 0)) / 3;
       }
       const candidates = scene.getActiveMeshCandidates().length;
+      // The software GPU finishes the frames first (it draws on the same cores), and a few walks warm up.
+      engine._gl?.finish?.();
+      for (let w = 0; w < 10; w++) scene._evaluateActiveMeshes();
       const times = [];
       for (let w = 0; w < walks; w++) {
         const t0 = performance.now();
