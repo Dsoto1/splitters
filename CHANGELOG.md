@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- **Fire effects draw their burning rings, fire domes and fireball cores:** the Fire VFX pack's ground rings, domes and the glowing heart of its fireballs now show in the game (they drew nothing, or only flat orange blobs).
 - **Flamethrower streams are lighter on the network:** a host sends a held flamethrower's hits about a third as often (the ones you see), so big flame fights cost every player less; damage and burning are unchanged.
 - **Flamethrower, goo and other stream hits are no longer explosions:** their hits are a small lick of flame, a pink splat or a pop of their own, without the grenade's fireball, scorch, smoke, shake or boom, so big fights with these guns run much smoother on every map.
 - **MapMaker: openings and doors on the wall's card:** with Select, click a wall (a building's or a tile's side) to change its opening and its doorway's door (kind, opened by walking up, pressing E, locked or a button, starts open); logic can name a building's doors. The Walls tab and tool are gone, and Gameplay keeps only free-standing gates and force fields (docs/MAPMAKER_SHELL.md).

@@ -1503,6 +1503,120 @@ PORTS['fire_effects/smoke_01'] = {
       outAlpha = smoothstep(0.1, max(0.11, u_edge_softness), mn) * vColor.a * 0.4 * vExtra.w;`,
 };
 
+// Fire VFX's mesh shaders (2026-12-09): the burning rings (`fire_area_*`: a flat grid whose rings ripple out and up),
+// the domes (`fire_forcefield_*`: a sphere lit at its rim) and the fireballs' cores (`fire_ball_*`: a sphere or a
+// flame-shaped one under scrolling noise). The pack shows their heat through Godot's emission and glow (EMISSION =
+// ALBEDO * 2, then Godot's glow); here the albedo is shown as it is (fireShown undoes the ports' tone map), so the
+// rings keep the pack's saturated orange under the world grade, a hot pale yellow at their heart. Each fades with its effect's
+// level (vExtra.w: lasting effects fade in and out, Reduce flashing dims them), and a steady play's clock stays at zero,
+// so nothing in them ripples, scrolls or wobbles then.
+const FIRE_FRESNEL_GLSL = `${FIRE_PORT_GLSL}
+float fireFresnel(float amount, vec3 n, vec3 v) { return pow(1.0 - clamp(dot(normalize(n), normalize(v)), 0.0, 1.0), amount); }`;
+const FIRE_AREA_GLSL = `
+vec2 areaScale(vec2 uv, float s) { return (uv - 0.5) / s + 0.5; }
+float areaMask(vec2 uv) { return clamp(distance(vec2(0.5), areaScale(uv, u_mask_scale)), 0.0, 1.0); }
+float areaWave(float mask, float scale, float speed) {
+  float w = mix(0.5, 1.0, sin((mask * scale * u_mask_scale) - (u_time * speed) * u_speed)) * 2.0;
+  return w * (1.0 - mask);
+}`;
+PORTS['fire_effects/fire_area_01'] = {
+  uniforms: { wave_scale: 30, main_color: [1, 0.24, 0], edge_color: [1, 0.45, 0], glow_color: [1, 1, 0.68], speed: 1, texture_scale: [1, 1], mask_scale: 0.4 },
+  samplers: ['noise_texture_1'],
+  helpers: FIRE_FRESNEL_GLSL + FIRE_AREA_GLSL,
+  blend: 'mix',
+  cull: false,
+  // The rings rise and fall with the wave (a tenth of a metre at the middle, nothing at the rim).
+  vertex: `p.y = areaWave(areaMask(uv), u_wave_scale, 10.0) * 0.1;`,
+  fragment: `
+      vec2 wuv = (vUV * 1.5 - vec2(u_time * 0.1, u_time * 0.05)) * u_texture_scale;
+      float warp = texture2D(noise_texture_1, wuv).r;
+      float noise = texture2D(noise_texture_1, (vUV + vec2(u_time * 0.1)) * u_texture_scale).r;
+      // (The pack's clamp(0.0, 1.0, x): GLSL reads it as min(1.0, x).)
+      noise = min(1.0, noise * warp * 1.5);
+      float mask = areaMask(vUV);
+      float nw = smoothstep(0.05, 0.2, areaWave(mask, u_wave_scale, 10.0) * noise);
+      nw += areaWave(mask, 10.0, 10.0) * 0.1;
+      vec3 col = mix(u_main_color, u_edge_color, nw);
+      col = mix(col, u_glow_color, pow(1.0 - mask, 4.0));
+      outColor = fireShown(clamp(col, 0.0, 1.0), u_bright);
+      outAlpha = clamp(nw, 0.0, 1.0) * vExtra.w;`,
+};
+PORTS['fire_effects/fire_forcefield_01'] = {
+  uniforms: { main_color: [1, 0.24, 0], edge_color: [1, 0.45, 0], glow_color: [1, 1, 0.68], fresnel_multiplier: 0, displace_strength: 0.01, texture_scale: [1, 1] },
+  samplers: ['noise_texture', 'mask_texture'],
+  helpers: FIRE_FRESNEL_GLSL,
+  blend: 'mix',
+  vertex: `
+      vec3 d = vec3(sin(n.z * u_time), sin(n.z * u_time), sin(n.x * u_time)) * 0.005;
+      d += sin(uv.y * u_time * 0.4 * 20.0) * u_displace_strength;
+      p += n * d;`,
+  fragment: `
+      float mask = texture2D(mask_texture, vUV).r;
+      float fres = fireFresnel(1.5, vNormal, vView) * mask;
+      float wave = clamp(sin((fres + u_time * 0.2) * 20.0) * 0.4 * fres, 0.0, 1.0);
+      float noise = texture2D(noise_texture, (vUV + vec2(u_time * 0.1)) * u_texture_scale).r;
+      float n1 = smoothstep(0.1, 0.2, fres * noise + pow(fres, 4.0));
+      float n2 = fres * (noise * 0.2 + 0.8);
+      float value = max(n1, n2) - wave;
+      vec3 col = mix(u_main_color, u_edge_color, noise);
+      col = mix(col, u_glow_color, pow(fres, 2.0) * 0.3);
+      col += pow(1.0 - mask, 5.0);
+      outColor = fireShown(clamp((col + fres * u_fresnel_multiplier), 0.0, 1.0), u_bright);
+      outAlpha = clamp(min(1.0, value + pow(1.0 - mask, 5.0) * 0.5 + fres * u_fresnel_multiplier), 0.0, 1.0) * vExtra.w;`,
+};
+// The fireballs' cores. 01 and 06: a sphere whose top half is a white-hot tip and whose lower half burns away in
+// scrolling noise (the flame shape of a ball in flight). 02 and 03: a solid ball of banded or mottled fire (03 with a
+// pale rim). In the pack 02 and 03 are opaque; here they fade with the effect's level like the rest.
+const FIRE_BALL_UNIFORMS = { texture_scale: [1, 1], edge_softness: 0.5, mask_from: 0.3, mask_to: 1 };
+const fireBallTip = (body: string): ShaderPort => ({
+  uniforms: FIRE_BALL_UNIFORMS,
+  samplers: ['noise_texture_1'],
+  helpers: FIRE_PORT_GLSL,
+  blend: 'mix',
+  vertex: `p += n * (sin((uv.y + u_time * 0.4) * 40.0) * 0.01);`,
+  fragment: `
+      float mask = smoothstep(u_mask_from, u_mask_to, vUV.y);
+      float noise = texture2D(noise_texture_1, vUV * u_texture_scale + vec2(0.0, u_time)).r;
+      float mn = smoothstep(0.15, 0.2, mask * noise);
+      float tip = smoothstep(0.5, 1.0, mask);
+      outColor = fireShown(clamp(mix(${body}, vec3(1.0, 0.9, 0.8), tip), 0.0, 1.0), u_bright);
+      outAlpha = clamp(mn + tip, 0.0, 1.0) * vExtra.w;`,
+});
+PORTS['fire_effects/fire_ball_01'] = fireBallTip('vec3(1.0, noise * mask, 0.0)');
+PORTS['fire_effects/fire_ball_06'] = fireBallTip('vec3(1.0, noise * mask * 0.5 + 0.5, 0.2)');
+PORTS['fire_effects/fire_ball_02'] = {
+  uniforms: FIRE_BALL_UNIFORMS,
+  samplers: ['noise_texture_1'],
+  helpers: FIRE_PORT_GLSL,
+  blend: 'mix',
+  vertex: `p += n * (sin((uv.y + u_time * 0.4) * 20.0) * 0.005) * (sin((p.x + u_time * 0.2) * 60.0) * 2.0);`,
+  fragment: `
+      float noise = texture2D(noise_texture_1, vUV + vec2(0.0, u_time * 0.1)).r;
+      float mask = abs(sin((vUV.y - u_time * 0.1) * 30.0));
+      float mn = smoothstep(0.1, 0.3, pow(mask * noise, 2.0));
+      vec3 col = mix(vec3(0.5, noise * 0.5, 0.0), vec3(1.0, noise * 0.5 + 0.5, 0.2), mn);
+      outColor = fireShown(clamp(col, 0.0, 1.0), u_bright);
+      outAlpha = vExtra.w;`,
+};
+PORTS['fire_effects/fire_ball_03'] = {
+  uniforms: { ...FIRE_BALL_UNIFORMS, glow_color: [1, 0.9, 0.8] },
+  samplers: ['noise_texture_1'],
+  helpers: FIRE_FRESNEL_GLSL,
+  blend: 'mix',
+  vertex: `
+      vec3 d = vec3(sin(n.z * u_time), sin(n.z * u_time), sin(n.x * u_time)) * 0.005;
+      d += sin(uv.y * u_time * 0.4 * 20.0) * 0.01;
+      p += n * d;`,
+  fragment: `
+      float noise = texture2D(noise_texture_1, vUV + vec2(0.0, u_time * 0.1)).r;
+      float mask = texture2D(noise_texture_1, vUV + vec2(0.0, -u_time * 0.1)).r;
+      float mn = smoothstep(0.1, 0.3, pow(mask * noise, 2.0));
+      vec3 col = mix(vec3(0.5, noise * 0.5, 0.0), vec3(1.0, noise * 0.5 + 0.5, 0.2), mn);
+      col = mix(col, u_glow_color, fireFresnel(2.0, vNormal, vView));
+      outColor = fireShown(clamp(col, 0.0, 1.0), u_bright);
+      outAlpha = vExtra.w;`,
+};
+
 const VERTEX = `
 precision highp float;
 attribute vec3 position;

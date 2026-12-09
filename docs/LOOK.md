@@ -474,6 +474,22 @@ Reduce flashing: nothing here flashes or flickers; flames rise and fade over mos
 of them need the Reduce flashing calm), more pieces than the Explosion FX full edition the blasts use now (explosion start is near its
 40 ms gate), and not clearly better than what bullets and blasts use.
 
+### Fire VFX's mesh shaders: burning rings, domes and fireball cores (2026-12-09)
+
+Fire VFX draws three kinds of its effects with mesh shaders of their own, which the effect player had no port for:
+`fire_area_01-08` (a flat 16 x 16 grid whose rings ripple out and rise and fall: the scorch and burning rings),
+`fire_forcefield_01-04` (a sphere glowing at its rim) and the fireballs' cores (`fire_ball_01/06`: a sphere whose lower
+half is a white-hot tip and whose upper half burns away in scrolling noise; `fire_ball_02/03`: a solid ball of banded or
+mottled fire, 03 with a pale rim). Before, the rings and domes drew nothing and the fireballs only their flame
+particles, which read as flat orange blobs. godotVfx.ts now ports `fire_area_01`, `fire_forcefield_01` and
+`fire_ball_01/02/03/06` (every area, dome and ball of the pack uses one of them), vertex motion included. The pack shows
+their heat through Godot's emission and glow; here the albedo is shown as it is (`fireShown` undoes the player's tone
+map), so they keep the pack's saturated orange under the world grade. Each fades with its effect's level (lasting effects
+ease in and out), and a steady play (Reduce flashing) holds their clock at zero: nothing ripples, scrolls or wobbles. The
+cores are drawn blended, not opaque as in the pack, so they can fade. Their particle sparks (an instanced `sparks` scene)
+are still left out, as for fire_05. Pictures, before and after (each tile one effect, 2.5 s in, 3-5 m off):
+docs/pictures/binbun-fx-b-1-ports-before.jpg, docs/pictures/binbun-fx-b-1-ports-after.jpg.
+
 ## Blasts leave their mark (game/blastMarks.ts)
 
 Owner, 2026-12-05, "Blast pass": explosions reuse the burning patches' effects. Everything here is cosmetic and on
