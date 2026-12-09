@@ -287,6 +287,15 @@ export class GrassBend {
       this.texture.dispose();
       perScene.delete(scene);
     });
+    // Browser tests (?test=1) read it: window.__grassBend.stats().
+    if (typeof location !== 'undefined' && new URLSearchParams(location.search).has('test')) (globalThis as unknown as { __grassBend?: GrassBend }).__grassBend = this;
+  }
+
+  /** What tests read: bent now, treads on, the texture's size, and the strongest bend at a world point (trample, blast). */
+  stats(x?: number, z?: number): { active: boolean; treads: boolean; size: number; cell: number; tread: number; blast: number } {
+    const f = this.field;
+    const at = x !== undefined && z !== undefined ? f.at(x, z) : null;
+    return { active: f.active, treads: this.treads, size: f.size, cell: f.cell, tread: at ? Math.hypot(...at.tread) : 0, blast: at ? Math.hypot(...at.blast) : 0 };
   }
 
   /** A player, bot or wheel at (x, z) (see BendField.tread); nothing on a tier without treads. */
