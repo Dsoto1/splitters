@@ -1905,6 +1905,8 @@ interface Particle {
   init: number[];
   id: number;
   nextSub: number;
+  /** A trail's particle (Emitter.world): the emitter's place where it was born; it stays there as the effect moves on. */
+  frame?: Matrix;
 }
 
 /**
@@ -2030,6 +2032,7 @@ const sV = new Vector3();
 const sX = new Vector3();
 const sZ = new Vector3();
 const sR = new Vector3();
+const sTrail = new Vector3();
 const sCol: number[] = [1, 1, 1, 1];
 
 /** Where an emitter's particles put out a sub-emitter's (Godot's sub_emitter_mode: 1 constant, 4 at start). */
@@ -2065,6 +2068,23 @@ class Emitter {
   private readonly align: number;
   private readonly trail: boolean;
   private readonly cap: number;
+  /**
+   * Its particles stay where they were born as the effect moves (Godot's world-space particles, `local_coords` off:
+   * VfxOptions.trail). Each keeps the emitter's place at its birth; others move with the effect.
+   */
+  world = false;
+  /** The effect's place at the last update (where a world particle born now starts). */
+  private readonly lastRoot = Matrix.Identity();
+  /** Leave its particles where they are born (`world`), starting from the effect's place `root`. */
+  leaveTrail(root: Matrix): void {
+    this.world = true;
+    this.lastRoot.copyFrom(root);
+    root.getTranslationToRef(this.at);
+    this.prevAt.copyFrom(this.at);
+  }
+  /** A trail's place now and at the last update. */
+  private readonly at = new Vector3();
+  private readonly prevAt = new Vector3();
 
   constructor(
     base: Mesh,
@@ -2160,6 +2180,7 @@ class Emitter {
     if (pr.initRamp) sampleGradient(pr.initRamp, vfxDraw(), init);
     p.id = this.spawned++;
     p.nextSub = t;
+    if (this.world) this.node.multiplyToRef(this.lastRoot, (p.frame ??= Matrix.Identity()));
     this.parts.push(p);
     // Godot's sub-emitter "at start": each particle puts out its children where it is born (Fire VFX: the smoke each
     // flame leaves), with its own speed when `keep` says so.
@@ -2177,6 +2198,11 @@ class Emitter {
 
   update(t: number, dt: number, cam: Camera | null, root: Matrix): void {
     this.lastT = t;
+    if (this.world) {
+      this.prevAt.copyFrom(this.at);
+      this.lastRoot.copyFrom(root);
+      root.getTranslationToRef(this.at);
+    }
     const pr = this.proc;
     // Emission: a one-shot puts out `amount` over the first (1 - explosiveness) of a lifetime; otherwise amount per lifetime while on.
     if (this.emitFrom >= 0 && t >= this.emitFrom) {
@@ -2186,7 +2212,17 @@ class Emitter {
       } else if (t < this.emitTo) {
         // Bounded per frame, whatever the lifetime (a zero one would ask for infinitely many).
         const want = Math.min(this.spawned + this.cap, Math.floor(((t - this.emitFrom) / Math.max(1e-3, this.lifetime)) * this.amount));
-        while (this.spawned <= want) this.spawnAt(t, null);
+        if (this.world) {
+          // A trail's particles born this frame are laid along the way it moved since the last, not all at its end.
+          const from = sTrail.copyFrom(this.prevAt);
+          const n = Math.max(1, want - this.spawned + 1);
+          for (let k = 1; this.spawned <= want; k++) {
+            Vector3.LerpToRef(from, this.at, k / n, sV);
+            this.lastRoot.setTranslation(sV);
+            this.spawnAt(t, null);
+          }
+          this.lastRoot.setTranslation(this.at);
+        } else while (this.spawned <= want) this.spawnAt(t, null);
       }
     }
     const g = pr.gravity;
@@ -2300,8 +2336,13 @@ class Emitter {
       let stretch = 1;
       if (this.trail) stretch = Math.max(0.2, p.vel.length() * 0.3);
       Matrix.ComposeToRef(sScale.set(sx, sy * stretch, sz), q, p.pos, m);
-      m.multiplyToRef(this.node, tmp);
-      tmp.multiplyToRef(root, m);
+      if (this.world && p.frame) {
+        m.multiplyToRef(p.frame, tmp);
+        m.copyFrom(tmp);
+      } else {
+        m.multiplyToRef(this.node, tmp);
+        tmp.multiplyToRef(root, m);
+      }
       m.copyToArray(this.matrices, n * 16);
       // Colour: initial ramp × ramp over life, alpha × the alpha curve (what the shaders read as COLOR).
       if (pr.ramp) sampleGradient(pr.ramp, x, col);
@@ -2464,6 +2505,11 @@ export interface VfxOptions extends VfxPlace {
    * its particles run at this share of the pack's speed (0..1). Materials of its own (cached like a tint's).
    */
   slow?: number;
+  /**
+   * Its particles stay where they were born as it moves (Godot's world-space particles): a trail of flame left behind a
+   * moving effect (Fire VFX's `fire_trail` on a flamethrower's stream). Otherwise they move with it.
+   */
+  trail?: boolean;
   /**
    * Lasting effects: its particles start as if it had been running a while (most of them out, at every age), not
    * from none: an aura on a status that lasts three seconds is whole at once (its level still fades it in).
@@ -2709,6 +2755,7 @@ export class GodotVfx {
         const sub: SubEmit | undefined = target ? { emitter: target, freq, mode: num(pm.sub_emitter_mode, 1) === 4 ? 4 : 1, atStart: Math.max(1, Math.min(4, num(pm.sub_emitter_amount_at_start, 1))), keep: bool(pm.sub_emitter_keep_velocity, false) } : undefined;
         const e = new Emitter(mesh, { ...(subTargets.has(name) ? { ...node, __subTarget: true } : node), ...thin }, placeOf(node), material, sub);
         const pass2 = num(node.draw_passes, 1) > 1 ? (node.draw_pass_2 as Json | undefined) : undefined;
+        if (opts.trail) e.leaveTrail(root);
         if (opts.prefill && loop) e.prefill = true;
         if (pass2) {
           const m2 = pieceOf(this.baseMesh(`${pack}/${effect}/${name}#2`, pass2), `gv_${name}2_${id}`);

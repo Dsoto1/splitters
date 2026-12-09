@@ -23,6 +23,8 @@ export interface LastingPlace {
   stretch?: { nodes: readonly string[]; by: number };
   /** Its particles start as if it had been running a while (GodotVfx `prefill`). Read when the effect starts. */
   prefill?: boolean;
+  /** Its particles stay where they were born as it moves (GodotVfx `trail`): a trail of flame. Read when the effect starts. */
+  trail?: boolean;
   /** Not drawn further than this from the camera (metres; never past RANGE). */
   range?: number;
 }
@@ -187,7 +189,7 @@ export class LastingFx {
         const steady = !!w.place.steady;
         // Back after losing its place: already going (a smoke column whole, a fire burning), not growing from nothing.
         const prefill = w.place.prefill || this.before.has(id);
-        const h = this.vfx.start(ref.pack, ref.effect, at, { ...place, ...tint, ...(ref.skip ? { skip: ref.skip } : {}), ...(steady ? { steady } : {}), ...(w.place.slow !== undefined ? { slow: w.place.slow } : {}), ...(prefill ? { prefill: true } : {}), ...(w.place.stretch ? { stretch: w.place.stretch } : {}) });
+        const h = this.vfx.start(ref.pack, ref.effect, at, { ...place, ...tint, ...(ref.skip ? { skip: ref.skip } : {}), ...(steady ? { steady } : {}), ...(w.place.slow !== undefined ? { slow: w.place.slow } : {}), ...(prefill ? { prefill: true } : {}), ...(w.place.stretch ? { stretch: w.place.stretch } : {}), ...(w.place.trail ? { trail: true } : {}) });
         if (!h) continue;
         this.live.set(id, (l = { h, fx: w.key, steady, tint: w.place.tint ?? '', slow: w.place.slow ?? 1 }));
         this.before.add(id);

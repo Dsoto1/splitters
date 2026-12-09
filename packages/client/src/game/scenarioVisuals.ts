@@ -1,5 +1,6 @@
 import type { Scene } from '@babylonjs/core/scene';
 import type { LastingFx } from './lastingFx.ts';
+import { TRAP_RING_AT, ringPlace } from './fireFx.ts';
 import { Color3, Color4 } from '@babylonjs/core/Maths/math.color';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData';
@@ -2478,6 +2479,9 @@ export class ScenarioVisuals {
           const at = Vector3.TransformCoordinates(new Vector3(0, 1.1, 0.7), w);
           const dir = Vector3.TransformNormal(new Vector3(0, 0.35, 1), w).normalize();
           this.lasting.want(`trap:${name}`, 'fire.trap', at, { up: dir });
+          // A burning ring where the jet licks the floor (Fire VFX's fire_area; fireFx.ts).
+          const ring = Vector3.TransformCoordinates(new Vector3(TRAP_RING_AT.x, TRAP_RING_AT.y, TRAP_RING_AT.z), w);
+          this.lasting.want(`trapring:${name}`, 'fire.trapring', ring, ringPlace(1, 1, reduceFlashing()));
         }
         on(active);
         pilot.setEnabled(!!(flags & TRAP_ENABLED));

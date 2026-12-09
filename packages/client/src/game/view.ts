@@ -169,6 +169,7 @@ import { SteadyArcs } from './steadyArcs.ts';
 import { ScopeGlints } from './scopeGlint.ts';
 import { GodotVfx, type VfxHandle } from './godotVfx.ts';
 import { LastingFx } from './lastingFx.ts';
+import { FIRE_FX, StreamHeads, ballPlace, trailPlace } from './fireFx.ts';
 import { PropFlames } from './propFlames.ts';
 import { isRoundProp, propHoleTargets, strikeProp, type PropHoleTarget } from './propHoles.ts';
 import { landed, type OwnRound } from './ownRounds.ts';
@@ -626,7 +627,7 @@ export class GameView {
   /** When updateDrops last ran (ms). */
   private dropsAt = 0;
   /** `at`: where the host has it (sampled); `stream`: a stream's piece, drawn from its shooter's muzzle (streamBlend.ts). */
-  private readonly projectiles = new Map<number, { node: TransformNode; look: number; born: number; spark?: number; at: Vector3; stream?: StreamStart }>();
+  private readonly projectiles = new Map<number, { node: TransformNode; look: number; born: number; spark?: number; at: Vector3; stream?: StreamStart; movedAt?: number }>();
   /** Placed props by entity index (breakable ones disappear when broken). */
   private readonly props = new Map<number, TransformNode>();
   /** Breakable props a round can hole (propHoles.ts): their roots and collision boxes in the roots' frames. */
@@ -4894,6 +4895,9 @@ export class GameView {
   /** `localSlot`: yours, so a stream you fire leaves your first-person gun (streamBlend.ts). */
   updateProjectiles(positions: ReadonlyMap<number, ProjectileSample>, localSlot = -1): void {
     const now = performance.now();
+    // Each flamethrower shooter's stream: the puff its trail of flame rides (fireFx.ts).
+    const heads = new StreamHeads(now);
+    const calm = reduceFlashing();
     for (const [id, pos] of positions) {
       let p = this.projectiles.get(id);
       if (!p) {
@@ -4910,9 +4914,16 @@ export class GameView {
       p.at.set(pos[0], pos[1], pos[2]);
       p.node.position.copyFrom(p.at);
       const look = PROJECTILE_VISUALS[p.look];
-      // A flare burns in flight and where it sticks (Flame FX, map.lasting `fire.flare`).
-      if (look === 'flare') this.lasting.want(`proj:${id}`, 'fire.flare', { x: pos[0], y: pos[1], z: pos[2] });
-      else if (look === 'flareShot') this.flareShotFx(id, p, pos, now);
+      if (moved.lengthSquared() > 1e-6) p.movedAt = now;
+      // A flare is a small fireball in flight (Fire VFX, map.lasting `fire.ball`) and burns where it sticks (Flame FX,
+      // `fire.flare`); a molotov flies as a fireball (fireFx.ts). One lasting effect a round.
+      if (look === 'flare') {
+        const at = { x: pos[0], y: pos[1], z: pos[2] };
+        if (now - (p.movedAt ?? -Infinity) < FIRE_FX.stuckMs) this.lasting.want(`proj:${id}`, 'fire.ball', at, ballPlace(moved, calm));
+        else this.lasting.want(`proj:${id}`, 'fire.flare', at);
+      } else if (look === 'molotov') this.lasting.want(`proj:${id}`, 'fire.ball', { x: pos[0], y: pos[1], z: pos[2] }, ballPlace(moved, calm));
+      else if (look === 'flame') heads.add(pos[4], { x: pos[0], y: pos[1], z: pos[2] }, p.born);
+      if (look === 'flareShot') this.flareShotFx(id, p, pos, now);
       if (look && ARSENAL_LOOKS.has(look)) animateArsenalProjectile(p.node, look, now, moved, p.born);
       // Grenades tumble while they fly and lie still where they stop.
       else if (look === 'frag' || look === 'vortexNade' || look === 'smoke') {
@@ -4936,6 +4947,8 @@ export class GameView {
         }
       } else p.node.scaling.setAll(1 + Math.sin(now * 0.03) * 0.12);
     }
+    // One trail of flame per shooter's stream, riding a puff out along the jet: never one per puff.
+    for (const [shooter, h] of heads.heads()) this.lasting.want(`trail:${shooter}`, 'fire.trail', h.at, trailPlace(calm));
     for (const [id, p] of this.projectiles) {
       if (!positions.has(id)) {
         // (Where it ended: oil catching fire now caught there.)

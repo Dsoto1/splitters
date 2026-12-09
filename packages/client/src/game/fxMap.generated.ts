@@ -551,6 +551,26 @@ export const FX_MAP = {
         "Smoke"
       ]
     },
+    "fire.trail": {
+      "pack": "fire_vfx",
+      "effect": "fire_trail",
+      "scale": 1.6
+    },
+    "fire.ball": {
+      "pack": "fire_vfx",
+      "effect": "fire_ball_06",
+      "scale": 0.28
+    },
+    "fire.ring": {
+      "pack": "fire_vfx",
+      "effect": "fire_area_03",
+      "scale": 0.95
+    },
+    "fire.trapring": {
+      "pack": "fire_vfx",
+      "effect": "fire_area_01",
+      "scale": 1.5
+    },
     "cloud.toxic": {
       "pack": "poison_fx",
       "effect": "poison_cloud_vfx_01",
