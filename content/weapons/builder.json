@@ -21,7 +21,7 @@
     "viewOffset": [0.22, -0.2, 0.4],
     "tracer": "#ffffff",
     "sound": "land",
-    "hold": { "style": "pistol", "grip": [0, -0.03, -0.175], "support": [-0.02, -0.04, -0.165], "rake": 25 }
+    "hold": { "style": "pistol", "grip": [0, -0.03, -0.175], "support": [-0.02, -0.04, -0.165], "rake": 25, "trigger": [0, 0.025, -0.142], "strap": [0, 0.01, -0.153], "web": [0, 0.03, -0.199] }
   },
   "notes": {
     "model": "The owner's Fort Wars Building Tool (Meshy, owned; content/guns.json, 2026-11-29): 0.42 m, held by its D-handle like a pistol, held copies a 40,000-triangle cut, its blueprint screen lit (glow); an untextured copy (guns/fort_builder_plain.glb) is built for tinting, not drawn yet. The hammer built in code is the fallback.",

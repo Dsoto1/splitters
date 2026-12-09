@@ -862,6 +862,10 @@ export const RescueEntity = EntityBase.extend({
 export const LIGHT_FIXTURES = ['none', 'ceiling', 'wall', 'bulb', 'strip', 'sign', 'billboard', 'candle', 'chandelier'] as const;
 export type LightFixture = (typeof LIGHT_FIXTURES)[number];
 
+/** The looks an area of light can take (LightEntity `area`). */
+export const LIGHT_AREAS = ['glow', 'rim', 'pillar', 'ripple', 'lift'] as const;
+export type LightArea = (typeof LIGHT_AREAS)[number];
+
 /** A light: a glow of `color` fading out over `range` metres, drawn as its fixture (lighting only; no gameplay). */
 export const LightEntity = EntityBase.extend({
   kind: z.literal('light'),
@@ -881,6 +885,14 @@ export const LightEntity = EntityBase.extend({
   text: z.string().max(24).optional(),
   /** Sign and billboard fixtures: width and height in metres (signs 2.4 × 0.8, billboards 6 × 3.4 by default). */
   size: z.tuple([z.number().min(0.4).max(24), z.number().min(0.3).max(16)]).optional(),
+  /**
+   * An area of light on the ground under it, in its colour (MapMaker's Area of Light; Binbun's Magic Area VFX): a soft
+   * `glow`, a `rim`, a `pillar` of light, `ripple`s or a `lift`. Looks only; optional, so no format bump
+   * (an older client drops it and draws the light alone).
+   */
+  area: z.enum(LIGHT_AREAS).optional(),
+  /** The area's radius in metres (1.5 when absent). */
+  areaSize: z.number().min(0.5).max(8).optional(),
 });
 
 /** How a mover runs: round its points, back and forth, or only when logic sends it. */
@@ -945,6 +957,16 @@ export const PortalEntity = EntityBase.extend({
    * Pantry Raid's mouse holes). Looks only; optional, so no format bump (an older client drops it and draws `pack`).
    */
   swirl: z.enum(['pack', 'painted']).optional(),
+  /**
+   * The pack swirl's shape (Binbun's Portal VFX): `gate` (absent: the rectangle, fitted to the frame), `oval` or
+   * `round` (fitted inside the frame). Looks only; optional, so no format bump (an older client drops it: a gate).
+   */
+  shape: z.enum(['gate', 'oval', 'round']).optional(),
+  /**
+   * The pack swirl's look: one of the pack's eleven (1-8 coloured, 9 white rim on violet, 10 amber on dark, 11 dark
+   * rim on cyan), in its own colours; absent: tinted the pair's colour (look 1). Looks only; optional, no format bump.
+   */
+  look: z.number().int().min(1).max(11).optional(),
 });
 
 /**

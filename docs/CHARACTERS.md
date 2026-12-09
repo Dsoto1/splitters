@@ -657,7 +657,7 @@ style and points on the model, in model space (+Z barrel, +Y up):
 
 | Style | Weapon placement | Hands |
 |---|---|---|
-| `pistol` | Points along the aim, its `grip` in the right hand where the clip puts it (at the palm, by the middle of the hand's width) | Left palm IK'd to `support` |
+| `pistol` | Points along the aim, its `grip` where the clip puts the right palm | Two-handed (a `support` point): both hands held as in first person ("A pistol in third person"); one-handed: left palm IK'd to `support` |
 | `long` | Points along the aim, its `shoulder` point (the butt) in the right shoulder pocket; the shoulders turn into the stock | Right palm IK'd to `grip`, left to `support` |
 | `melee` | In a guard ("Melee holds"): a blade or axe up at the right side in one hand, a spear (a hold with `support`) low in both; first person, "Long melee in first person" | Right palm IK'd to `grip`; a spear's left palm to `support` |
 
@@ -853,7 +853,7 @@ Your own view shows your look's arms holding the viewmodel:
     the grip with the others. Measured on the grip page (`__grips.drawn().wrapR`, the share of the shooting hand's
     skin past the grip's middle): Patton full body 0.39 to 0.54; the nine worst pistol support grips of
     content/grip-fit.json (Axolotl, Magma Juggernaut, Wacky Shark, Octobuddy, Penguin King, Gargoyle, Baseball Bot,
-    Wind-up Bot, Gym Frog) 0-0.59 to 0.32-0.66. Third person and Character Select unchanged. `__grips.fingers()`
+    Wind-up Bot, Gym Frog) 0-0.59 to 0.32-0.66. Third person and Character Select since 2026-12-09 ("A pistol in third person"). `__grips.fingers()`
     lists each finger joint in the gun's axes; `__grips.outside(alpha, { radius })` looks at the hands close up.
   - **Skin between the fingers (owner, 2026-12-06: "the off hand's fingers cut through the grip as jagged
     skin-coloured shards"; fix batch 2026-12-06b):** a Meshy hand's fingertips are often one surface (the simplifier
@@ -905,10 +905,272 @@ Your own view shows your look's arms holding the viewmodel:
     then `REHASH=1` brings the lock and the fit to the files), then `pnpm content:rebuild` for the provenance. Test
     `tools/content/test/arm-seams.test.mjs`.
   - Tune it live on the grip page: `__grips.pistol({ knuckles: [right, up, ahead], wrap, supportShift, ... })` (model
-    m, the gun's axes; returns the whole tune), then `__grips.pose(...)`. Third person keeps the clips' hold.
+    m, the gun's axes; returns the whole tune), then `__grips.pose(...)`. Third person and Character Select take the same tune ("A pistol in third person").
   - Only a two-handed pistol grip (a `support` point) is held this way. A one-handed `pistol`-style hold, the Spear's
     shaft or the Medkit's and Medi-Beam's handle, keeps the close it had before (turned and closed as a raked grip,
     their fingers stood straight off the shaft and the handle; the grip audit's Spear and Spin Gun pass, 2026-11-06).
+
+**A pistol in third person** (owner, 2026-12-08, two Character Select pictures: Patton with the Heavy Revolver and the
+pirate with her pistol, side on: "both hands clasped under the gun, the grip not in the right palm, the gun floating
+above and ahead of the hands"; fix batch 2026-12-09). Every two-handed pistol and revolver (a `pistol` hold with a
+`support` point: the Pistol, Heavy Revolver, Gilded Pistol, Hand Cannon, Pulse Pistol, Flare Gun, Freeze Ray,
+Flintlock Pistol, Laser Blaster, Covert Pistol, Duty Pistol, Heart Seeker, Hornet, Builder), on Character Select
+and in third person in play (`holdPistol3p` in characterAnimator.ts):
+- **The cause.** Third person kept the clips' hold: a measured hand was turned with its fingers straight ahead along
+  the barrel (`gripHand` 'grip', made for long guns) and the gun set on that palm by the middle of the hand's width,
+  the fingers closed a share of their curl toward the grip point, the support hand under it palm up. So the grip
+  stood on a flat palm ahead of the fingers and both hands sat clasped under the gun, worst on a long, steeply raked
+  grip set deep in the model (the Heavy Revolver's 26 degrees, the Flintlock's 30 and 23 cm back), and the fitted
+  offsets (`gripPistol`, `supportPistol`, content/grip-fit.json) had been fitted to that hold: its target was the
+  median of everyone's flat hand (the shooting hand's skin 2.4 cm ahead of the grip point, the support hand 2.8 cm
+  under it and 2.3 cm to its right). The first-person fix of 2026-12-05 never ran here.
+- **The hold.** The gun is placed where the clip's shooting palm is (as before, and `holdPistol` still moves it for a
+  broad build), then the hands are put on it as first person puts them (the same `PISTOL` numbers): each hand turned
+  onto the gun, its knuckle line down the raked grip, the shooting hand set by its knuckles at the front strap with
+  its palm on the grip's right side and brought there by the arm IK; the fingers close round to the grip's far side
+  and no further ahead than the front strap, the index lies along the frame over the trigger guard, the thumb along
+  the frame; the support hand on the grip's left, its collarbone rolled toward the gun first where the arm is short
+  (a broad build's fell up to 20 cm short), its fingers round the front of the shooting hand's. The look's fitted
+  `gripPistol`/`supportPistol` are not read by this hold (first person never read them); a one-handed `pistol` hold
+  (the Medkit's, the Medi-Beam's) keeps the clips' hold and its offsets. The pistol fit's target in
+  tools/content/grip-fit.mjs is still the old hold's: a re-run of the fit for pistols measures against it, and its
+  pistol offsets go unused by these guns.
+- **Skin guard and cost.** The guard between the fingers (`skinGuard.ts`) runs on a body shown close, alone
+  (`closeUp`: Character Select's hero, the grip page), not on a match's crowd. Held fully, a hand's finger pose on the
+  gun doesn't change, so the fingers are closed afresh every 8th evaluation (`FINGERS_FULL_EVERY`) and kept between
+  (`closeKept`; the animation LOD's cached and coarse details keep them too). Measured on the grip page (SwiftShader,
+  the animators' after-clip ms a frame, 12 extra bodies at full detail): per body holding a pistol 0.19-0.22 ms before
+  and 0.19 after (Dale, Pistol), 0.19-0.20 and 0.20-0.21 (Patton, Heavy Revolver), a rifle's 0.24-0.29 for scale;
+  the Character Select body alone 0.45-0.49 ms before, 0.50-0.53 after. Your own first-person hold is untouched.
+- **Measured** (`__grips.drawn()`, Character Select's pose; `atR`/`atL` in cm right, up, ahead of each point): Patton
+  and the Heavy Revolver, shooting hand -1.0/-0.3/+2.4 to 0/+1.3/+1.3, support +3.0/-3.0/+0.9 (on the gun's right,
+  under it) to -2.6/-0.1/-1.8 (on its left, round the shooting hand); the same shape for the pirate (Flintlock,
+  Gilded Pistol) and Dale (Pistol). The nine worst pistol support grips of the fit (Axolotl, Magma Juggernaut, Wacky
+  Shark, Octobuddy, Penguin King, Gargoyle, Baseball Bot, Wind-up Bot, Gym Frog): support hand 3.7-13 cm from its
+  point (Axolotl's short arms 13, Magma Juggernaut's 9.5; the rest under 7.5), every shooting palm in against the
+  grip (`sideR` 0.90-1.00). Pictures: `docs/pictures/grip-3p-*.jpg` (before and after, Character Select's side view
+  and close on the hands, third person in play).
+- **The trigger, the strap and the backstrap** (owner, 2026-12-09, after the first pictures: "her hand closes over the
+  butt end of the grip; the trigger guard and trigger sit a whole hand-length ahead of her fingers"; then "none of the
+  14 is right"). The target for every pistol and revolver: the web of the hand high on the backstrap under the
+  hammer or slide; the middle, ring and little fingers round the front strap below the guard; the index's pad on the
+  trigger or straight along the frame within about 1.5 cm of it; the support hand over the shooting fingers.
+  - *Second cause.* The hold seated the hand by its finger **joints** and closed them by joint turns. On the Meshy
+    rigs those joints don't lie in the skin: Patton's and the pirate's four skinned fingers all follow the middle
+    finger's chain (a mitten; the joints 4-6 cm toward the thumb from the skin), the thumbs are skinned rigid to the
+    hand, Dale's finger skin starts in the palm about 4 cm before his finger joints. Seated by joints, the skinned
+    fingers hung under the grip with the guard a hand ahead. And the guns' hold points were the grip's middle or its
+    butt (first person's), with nothing saying where the trigger is.
+  - *Gun points.* Each of the 14 guns' hold carries `trigger` (the trigger blade's face), `strap` (the front strap just
+    under the guard) and `web` (the backstrap's top, under the hammer or slide), model metres, read off a side
+    rasterization of each model (the guard's hole, the blade in it, the strap under the guard's bar, the rear
+    silhouette's most forward point under the slide; the Builder's set by eye). Validated in tools/content/weapons.mjs
+    and generated with the weapons. First person doesn't read them, and `grip` is unchanged (first person's).
+  - *The hold by the skin.* Third person places the gun by `palmAnchor` (between strap and web) and, where the gun has
+    the points, aligns, seats and closes the hand by **marks on its skin** (`handProbe.handMarks`: index, middle and
+    little finger roots and tips and the web, each a few skin points drawn from the joints' matrices like the skin
+    guard's; the roots at the finger joints' distance along the hand): the index-to-little line down the raked
+    strap; the index root on the frame's right at the trigger's height up the strap line, the web drawn half way
+    to the backstrap point (only on a hand whose index is skinned to its own joints: on Patton's mitten it pulled the
+    fingers off the trigger); the fingers turned about the knuckle line till the middle tip is past the grip's far
+    side and no further ahead than the strap (`closeOnSkin`, a halving search); on a hand with its own index the
+    index is then turned at its knuckle, spread and bent till its pad is nearest the trigger (`padOnTrigger`, three
+    golden-section searches; it runs with the fingers' close, every 8th evaluation). The support hand goes from the
+    strap point (`supportFromStrap`). A gun without the points keeps the joint hold above.
+  - *Measured* (`__grips.trigger()` on the grip page, cm on the drawn skin: `trigger` the nearest index skin to the
+    trigger point, `tip` the index tip's centre to it, `web` the nearest web skin to the backstrap point, `middle` the
+    middle root's height under the trigger). Patton, before (the first third-person hold) | after:
+
+    | Gun | trigger | tip | web | middle |
+    |---|---|---|---|---|
+    | Pistol | 1.2 → 1.2 | 4.3 → 3.0 | 4.5 → 4.0 | -5.8 → -1.9 |
+    | Heavy Revolver | 1.3 → 0.7 | 4.1 → 2.6 | 2.6 → 1.7 | -4.3 → -2.1 |
+    | Gilded Pistol | 1.5 → 1.0 | 4.1 → 3.3 | 4.8 → 3.4 | -6.7 → -1.8 |
+    | Hand Cannon | 1.0 → 1.5 | 3.5 → 3.1 | 4.6 → 4.1 | -5.1 → -1.9 |
+    | Pulse Pistol | 1.2 → 1.3 | 4.0 → 3.0 | 3.5 → 4.0 | -5.7 → -2.1 |
+    | Flare Gun | 1.8 → 0.4 | 4.9 → 2.9 | 4.5 → 1.9 | -4.7 → -2.0 |
+    | Freeze Ray | 1.9 → 0.5 | 5.0 → 2.9 | 4.7 → 3.5 | -4.5 → -2.0 |
+    | Flintlock Pistol | 8.3 → 0.6 | 11.6 → 2.5 | 6.4 → 1.5 | -5.3 → -2.1 |
+    | Laser Blaster | 0.9 → 1.5 | 3.7 → 3.2 | 3.5 → 3.6 | -5.3 → -2.0 |
+    | Covert Pistol | 1.7 → 1.3 | 3.6 → 3.0 | 4.7 → 3.2 | -7.3 → -1.9 |
+    | Duty Pistol | 1.1 → 1.2 | 3.6 → 3.0 | 4.4 → 3.5 | -6.0 → -1.9 |
+    | Heart Seeker | 0.9 → 1.4 | 3.4 → 3.0 | 2.7 → 2.8 | -5.2 → -2.0 |
+    | Hornet | 2.3 → 0.6 | 5.4 → 2.5 | 3.2 → 3.5 | -4.4 → -2.1 |
+    | Builder | 1.4 → 2.2 | 2.2 → 3.9 | 5.7 → 4.3 | -7.5 → -2.1 |
+
+    (Patton's "before" index skin read near the trigger because his mitten's fingers were spread below the whole
+    guard; the fingers, closed under it and on the strap, are now 2 cm under the trigger, not 4-7.) Dale (his own
+    index finger): Pistol tip 3.3 → 0.9, Heavy Revolver 2.2, Flintlock 1.3, Gilded Pistol 0.7; web 4.1 → 1.7-2.8. The
+    pirate's glove: Flintlock trigger 10.9 → 4.6 (tip 12.7 → 5.0), Gilded Pistol 3.9 → 3.6.
+  - *After the hands repair (2026-12-09, "Hands: each finger on its own chain").* With each finger on its own chain
+    the hold reaches the trigger. `handProbe` changed with it: the index tip mark is on the index's own skin (the
+    skin at least half on the index chain, at its far end; on a mitten it had read the middle finger's, so Dale's
+    `padOnTrigger` changed nothing), the web mark counts the thumb's first joint as hand and is taken on the index
+    side (it had picked the pirate's thumb base and palm heel, and her probe found no hand), and the trigger reach
+    reads the index's own skin. `holdPistol3p` and `padOnTrigger` are unchanged. Measured, cm, trigger / tip / web /
+    middle as above:
+
+    | Gun | Patton | the pirate | Dale |
+    |---|---|---|---|
+    | Pistol | 0.4/0.7/1.7/-1.1 | 0.9/2.2/3.4/-1.0 | 0.2/0.8/1.6/-2.5 |
+    | Heavy Revolver | 1.0/1.6/1.8/-0.3 | 0.3/0.3/1.8/+0.4 | 0.4/1.4/1.6/-1.2 |
+    | Gilded Pistol | 0.3/0.5/1.5/-1.3 | 1.0/2.5/2.8/-1.5 | 0.2/0.8/1.4/-2.9 |
+    | Hand Cannon | 0.4/0.9/1.8/-1.2 | 0.9/1.8/3.5/-1.2 | 0.3/0.6/1.6/-2.7 |
+    | Pulse Pistol | 0.1/0.5/1.7/-1.4 | 0.7/1.3/3.3/-0.7 | 0.7/0.3/1.4/-2.3 |
+    | Flare Gun | 0.6/1.0/1.5/+0.1 | 0.2/0.6/2.9/+0.7 | 0.7/1.6/0.7/-0.8 |
+    | Freeze Ray | 0.4/0.8/1.5/-0.6 | 1.8/3.1/3.3/0.0 | 0.6/1.4/1.3/-1.6 |
+    | Flintlock Pistol | 0.5/1.0/1.8/-0.8 | 0.2/0.9/1.7/+0.2 | 0.4/0.6/1.5/-1.4 |
+    | Laser Blaster | 0.3/0.8/1.5/-1.1 | 0.6/1.0/3.3/-0.5 | 0.7/0.8/1.5/-2.1 |
+    | Covert Pistol | 0.4/0.9/1.5/-1.4 | 0.8/1.6/2.7/-1.3 | 0.5/0.4/1.4/-2.8 |
+    | Duty Pistol | 0.4/0.7/1.5/-1.3 | 0.8/1.9/3.0/-1.2 | 0.3/0.6/1.5/-2.7 |
+    | Heart Seeker | 0.4/0.4/1.7/-1.9 | 0.6/1.0/2.7/-1.5 | 1.0/0.6/1.1/-3.0 |
+    | Hornet | 0.4/0.5/1.5/-1.3 | 1.5/2.8/3.0/-0.3 | 0.6/0.7/1.5/-1.9 |
+    | Builder | 0.4/0.7/1.9/-1.8 | 0.4/0.7/3.5/-1.1 | 1.0/1.6/1.0/-2.7 |
+
+    The index pad is within 1.5 cm of the trigger on all 14 guns for Patton and Dale and on 12 for the pirate (Freeze
+    Ray 1.8, Hornet 1.5); the middle finger is under the trigger but for the pirate's Heavy Revolver, Flare Gun and
+    Flintlock (0.2-0.7 cm above: her glove's middle finger is wide). First person (`pistolWrap`) and the rifle and
+    sword holds are unchanged by the repair (looked at on Patton and the pirate). Pictures:
+    `docs/pictures/grip-3p-sheet-triggers-{patton,pirate,dale}-after.jpg` (every gun, right and left),
+    `hands-cs-side-patton-revolver.jpg` and `hands-cs-side-pirate-flintlock.jpg` (Character Select, side),
+    `hands-patton-rifle-sword.jpg`, `hands-rifle-sword-close-before-after.jpg` (rows 1-2 before, 3-4 after),
+    `hands-roster-pistol.jpg` (12 characters with the Pistol).
+  - *Second round (2026-12-09: the pirate's spikes, Dale's thumb, a bigger gun).*
+    - *The spikes under the pirate's grip* were her fingertips, not torn skin: the support hand's fingers and the
+      shooting ring and little fingers stood straight out below the grip (her glove's fingers are long, and the close
+      stops when the middle tip passes the grip). `bendTipsIn` now bends a finger's outer joints in (at most 0.9 rad
+      each, a halving search) until its tip is within 1.2 cm of the planes it wraps (the grip's far side for the
+      shooting hand; the cup and the front of the shooting hand for the support hand), and keeps the old pose where
+      that is no better. Joint blends wider at the knuckles were tried and changed nothing.
+    - *The white line on the back of her glove* is in its texture (gone with the texture off; faintly in the
+      pictures from before the repair), as is the blue mark on Dale's hand: not the skin or the weights.
+    - *Dale's thumb* had its tip on the hand joint (see "Second round" under "Hands"); both shooting thumbs now point
+      at a spot beside the frame's left side above the trigger (`PISTOL.thumbAtR`, [-2.2, 1, 1] cm from the trigger in
+      the gun's axes) and the support thumbs at a spot ahead of it (`thumbAtL`), rather than along a fixed direction.
+      Dale's right thumb tip: 1-3.3 cm above the trigger, 0.4-2.9 cm to the frame's left (it was 10 cm up along the
+      slide).
+    - *A held gun drawn bigger* ("A held gun drawn bigger" below): 1.15.
+    - Measured with the gun at 1.15 (cm on the drawn skin; trigger / tip / web / middle as above):
+
+    | Gun | Patton | the pirate | Dale |
+    |---|---|---|---|
+    | Pistol | 0.3/0.8/1.8/-0.9 | 0.5/0.7/5.1/-1.8 | 0.6/1.3/1.7/-2.4 |
+    | Heavy Revolver | 1.1/1.7/2.0/0.0 | 0.3/0.4/3.7/-0.7 | 0.9/1.8/1.5/-1.1 |
+    | Gilded Pistol | 0.3/0.8/1.6/-1.1 | 0.5/0.7/4.5/-2.2 | 0.6/1.3/1.3/-2.7 |
+    | Hand Cannon | 0.5/0.8/1.8/-1.0 | 0.5/0.7/5.1/-2.0 | 0.2/1.1/1.6/-2.5 |
+    | Pulse Pistol | 0.3/0.7/1.7/-1.1 | 0.2/1.0/4.9/-1.8 | 0.3/1.0/1.4/-2.2 |
+    | Flare Gun | 0.8/1.5/1.9/+0.4 | 0.3/0.6/4.8/-0.3 | 1.3/2.0/1.0/-0.7 |
+    | Freeze Ray | 0.9/1.5/1.7/-0.3 | 0.2/0.7/5.2/-1.1 | 1.2/1.9/1.5/-1.5 |
+    | Flintlock Pistol | 0.7/1.1/1.8/-0.4 | 0.5/0.6/3.6/-1.0 | 0.5/1.2/1.3/-1.3 |
+    | Laser Blaster | 0.5/1.0/1.6/-0.8 | 0.3/0.6/4.9/-1.6 | 0.5/1.4/1.6/-2.0 |
+    | Covert Pistol | 0.6/1.0/1.5/-1.2 | 0.3/0.9/4.3/-2.1 | 0.3/1.1/1.2/-2.7 |
+    | Duty Pistol | 0.3/0.7/1.6/-1.0 | 0.4/0.7/4.7/-2.0 | 0.3/1.1/1.4/-2.5 |
+    | Heart Seeker | 0.3/0.4/1.6/-1.6 | 0.5/1.3/4.1/-2.4 | 0.5/1.0/0.9/-2.9 |
+    | Hornet | 0.7/1.0/1.6/-1.0 | 0.4/1.3/4.7/-1.5 | 0.6/1.3/1.4/-1.9 |
+    | Builder | 0.4/0.7/1.8/-1.5 | 0.5/1.2/4.9/-2.2 | 0.9/1.8/1.1/-2.6 |
+
+      The index is within 1.3 cm of the trigger on all 42 (the pirate's within 0.5 on every gun; Dale's Flare Gun
+      and Freeze Ray 1.2-1.3). The pirate's web now reads 3.6-5.2 cm (1.7-3.5 before): the same at scale 1 (3.9-5.5),
+      so it comes with her thumb's skin, grown whole this round, which the web mark no longer counts as web; the hand
+      is seated as before in the pictures.
+  - *Known left.* The pirate's web measure above. Small faceted knuckles under Patton's support hand. The snowman's
+    right mitten tears in the hold (white slivers; it did before, with a larger flap). The Builder's points were set
+    by eye on an odd grip.
+  - *Pictures:* `docs/pictures/grip-3p-sheet-triggers-{patton,pirate,dale}-after.jpg` (every gun at 1.15, right and
+    left), `grip-3p-sheet-gloved.jpg` (Crew Alchemist, Crew Mechanic, Shiba, Tasmanian Devil, the snowman, the pirate,
+    Ryo Snapclaw, Chompers McFinn with the Pistol, close).
+
+**A held gun drawn bigger** (owner, 2026-12-09, "1 and 2"). The roster's hands run large ("Hand size against gun size" below: median 19.9 x 10.2 cm
+against a real 18.5 x 8.5) and the guns real-sized, so a pistol all but vanished in the hand. In third person a gun in
+a hand is drawn `HELD_GUN_3P` = 1.15 times its model (`characterAnimator.ts`, `growHeld`, once per node, marked
+`metadata.heldScale`), and every hold point on it (grip, trigger, web, strap, support, shoulder, muzzle) is read at that
+size, so the hands land where they did. Tried 1.10, 1.12 and 1.15 on Patton, the pirate and Dale; 1.15 (the top of the
+owner's range) is the first where the Pistol reads as a gun beside these hands. Unchanged: first person, pickups,
+hit shapes and every gameplay value (the shot leaves the camera's line; the muzzle point only places the flash, the
+the tracer's start, now 1.15 times as far ahead of the grip). Melee weapons and shields keep their size, and so do
+long guns (CI, 2026-12-09: drawn 1.15 times, the shotgun's handguard went 3-7 cm past the support hand's reach on 11
+looks, the Visitor, the Shambler, the Undead Soldier, the CRT Robot and more, and the Ragdoll's slid off its end; a long
+gun's size is set by the body, its stock at the shoulder and the hand on its handguard, so growing it about any point
+puts one or the other out of place; a pistol is held wholly in the hands). Character
+Select draws with the same hold, so the same size. Pictures, before (1.00) and after (1.15):
+`docs/pictures/gunscale-3p-select.jpg` (Character Select, the side view; Pistol, Heavy Revolver, Flintlock Pistol),
+`gunscale-3p-play5.jpg` and `gunscale-3p-play15.jpg` (in play, behind the shoulder at 5 m and 15 m: the body hides
+most of a pistol from there; at 5 m more of the muzzle shows past the hand, at 15 m it is hard to tell).
+*The palm-in measure* (`handProbe.drawnHand`, the e2e drawn-hands checks' `sideR`): the shooting hand's flat is read
+off its palm and its fingers' first bones, not the outer bones. With the fingertips bent in round the grip
+(`bendTipsIn`), the whole hand's skin was as deep as it was wide and its thinnest way swung off the palm with the hand
+joint unturned: the dapper's Pistol, third person, read 0.21 (0.99 without the bend; the pictures the same). The
+support hand's palm-up reading (`palmL`) is as before.
+
+**The support hand round the shooting hand** (owner, 2026-12-09: Patton's and Dale's support fingers stood straight
+out ahead under the trigger guard, past the frame, on every right-side tile). *Cause:* by the gun's points the support
+hand was still set as before: its knuckles seated round a support point 1.2 cm ahead of the front strap, canted 18°
+past the grip's rake, and closed by `closeHand` toward planes 3.5 cm off that point. That put the index knuckle 4-5 cm
+ahead of the strap at the trigger's height, the wrap's "no further ahead" plane behind the knuckles already, so the
+close gave up part way and the fingers ran out ahead (index tip 8 cm ahead of the strap). *Fix* (`holdPistol3p`,
+`wrapSupport`; by the gun's points only, so every character and all 14 guns): the support hand moved whole so its index
+knuckle sits at the front left of the shooting fingers, under the guard (`PISTOL.strapKnuckles` from the strap; its
+highest knuckle there, whichever finger's: the pirate's glove's middle knuckle stands above its index), its knuckle line
+along the grip (`strapCant` 0); then each finger is laid straight from its knuckle square to the grip's line and closed
+about that line (padOnTrigger's search) till its pad is as near as it gets to a spot on the grip's right
+(`strapTip`, at its own knuckle's height, under the guard; a tip above `strapTipBelow` is costed). Closed about the
+hand's own knuckle line, which needn't run with the grip's, the pirate's glove turned its tips up into the guard. Measured
+on all 14 guns (joints, gun cm from the strap): every support joint 1.2-1.5 cm under the strap for Patton, the pirate
+and Dale (none in the guard), tips no more than 3.4 cm ahead of it and round to its right on the pirate (0.8-2.3) and
+Dale (1.9-2.7 but the index, 0-0.1); Patton's hand ended round the front (-0.6 to +0.7; see the turn below). The shooting hand is
+untouched (the trigger table above, re-measured: the same to 0.1 cm; the index within 1.3 cm on all 42). `PISTOL.strapSupport: false` (the grip page's
+`__grips.pistol`) gives the old hold for a before. Pictures (before | after, from the gun's right, left and front right;
+Pistol, Heavy Revolver, Flintlock, Laser Blaster): `docs/pictures/grip-3p-support-{patton,pirate,dale}.jpg`, and every
+gun from both sides `grip-3p-sheet-triggers-{patton,pirate,dale}-wrap.jpg`.
+
+*The turn for short fingers* (owner, 2026-12-09: Patton's support fingers ended round the front of the grip, not on its
+right, and from the gun's left reached a little forward). *Cause:* not long fingers but short ones for the gun: wrapped,
+a finger reaches 0.9-1 of its length across from its knuckle, and Patton's middle and ring fingers are 6.5-6.8 cm (gun
+cm; Abraham Lincoln's the same; the pirate's and Dale's 7-7.6, Ziggy's and Rex's 9-11.6). Shown close (Character Select,
+the grip page) the support palm is moved out till its skin lies on the shooting fingertips on the grip's left
+(`palmOnTips`, as in first person): every hand went out the most it may, 2 cm, its knuckles 5.5-6 cm left of the strap,
+so a short hand's fingers, even laid straight, couldn't reach the grip's right. (In play, without that guard, every hand
+already reached it: Patton +1.1 to +2.1.) *Fix* (`holdPistol3p`, every character): after that push the hand turns about
+the gun's up at its wrist, its heel left on the shooting fingertips, so its knuckles come back round the front of the
+shooting fingers by as much as its middle and ring fingers fall short of the grip's right (`strapTip`, by their measured
+length times `strapReach` 0.9), never more than the push (`strapTurn`; 0 turns none); a hand long enough doesn't turn.
+Support fingertips, gun cm right of the strap (index/middle/ring/little), pistol, before → after: Patton -0.2/0.6/0.7/-0.3 →
+1.4/1.9/1.9/0.9 (1.4-1.5 / 1.6-1.9 / 1.4-2.0 / 0.2-1.0 on all 14), Abraham Lincoln -0.5/-0.2/0.5/0.1 → 1.5/1.5/2.0/1.3,
+the pirate 1.4/2.3/1.1/1.0 → 2.3/3.1/2.0/1.5, Dale 0.2/2.2/2.2/2.7 → 0.8-1.0/2.5-2.7/2.6-2.8/2.6-3.2, Ace Squirrel
+1.4-1.6/2.4/1.5-2.2/0.6-2.0; Ziggy (2.7/3.6/3.9/3.6) and Rex (2.8/1.9/3.4/3.8) unchanged. No support joint in the
+guard on any of the 14 guns for any of them; the tips no further ahead (Patton 2.8-2.9 cm, was 2.9). Trigger table above
+re-measured: the same to 0.1 cm. Pictures (before | after, right, left, front right): `docs/pictures/grip-3p-support-patton-turn.jpg`
+(Pistol, Heavy Revolver, Flintlock, Laser Blaster), `grip-3p-support-long-hands.jpg` (Lincoln, Ziggy, Rex, the pirate,
+Dale; Pistol); the `-wrap` trigger sheets above are redrawn with it. *Left:* Ignatius Slagg's (the Magma Juggernaut's)
+support hand stays short on the grip's left (tips -1.4 to -5.2): his support arm doesn't reach (as before).
+
+**Arms at a natural height** (owner, 2026-12-09: "some characters hold their arms raised up unnaturally", Ziggy,
+Patton, Cai). *Cause:* a two-handed pistol in third person is placed where the aim clips put the shooting palm, and on
+these bodies the clips put it 2-15 cm above the shoulder joint with the arm all but straight: the upper arms 77-94°
+from hanging (level or above), the elbows level with the shoulders, the gun before the face of a short-necked or
+big-headed body (Ziggy, Jolly Springjack). Not the shoulders (they are not raised by the hold) and not the IK pole.
+*Fix* (`handsLowered`, every body, Character Select and play alike): the shooting palm goes no higher than a tenth of the
+arm's reach under the shoulder (`PISTOL.handDrop`), along the aim's down so the barrel keeps the aim's line, and no
+further from the shoulder than nine tenths of the reach (`armStretch`, back along the aim), so the elbows bend and
+hang; the hands then hold the gun as before. Right upper arm from hanging, before → after (hand height against the
+shoulder in cm): Ziggy 76° → 54° (+5.0 → -12.1), Patton 79° → 56° (+4.0 → -7.6), Cai 87° → 63° (+5.2 → -4.0), the
+pirate 88° → 58° (+12.6 → -1.7), Abraham Lincoln (tall) 85° → 61°, Rocket Nutley (small) 85° → 63°, Ignatius Slagg
+(wide, the Magma Juggernaut) 76° → 52°, Cool Hands Rex (the T-Rex) 84° → 61°, Chilly Flakes (the snowman) 74° → 58°,
+Jolly Springjack (the jack-in-the-box) 96° → 64° (+15.8 → +0.4). Looking 40° up or down the hold is about as before (it
+was already low looking down; looking up the hands rise with the aim). `PISTOL.armsHang: false` gives the old height.
+Pictures (side and front, before | after): `docs/pictures/arms-3p-pistol-{1,2}.jpg`; in play (Patton from the game's
+camera and the side, before | after; then Ziggy from the side and Cai from the side and the game's camera, before | after):
+`arms-3p-pistol-play.jpg`.
+
+- **Test:** `packages/client/test/pistolHold3p.test.ts` (a rig of plain joints with a flat hand under the gun: the
+  knuckle line down the raked grip, the palm beside the grip's right side, the fingers round its far side, the index
+  along the frame, the support palm on the left; and, for each of the 14 guns by its points, the index finger within
+  1.5 cm of the trigger and its pad within 3.5 cm (this rig's knuckle sits nearer the trigger than a person's: its
+  middle joint lands on the trigger), the web within 3 cm of the backstrap point, the middle finger's root no higher
+  than the trigger and its tip past the strap; the Pistol, Heavy Revolver and Flintlock also at `HELD_GUN_3P`, the web
+  then within 3 cm times the scale; the shooting thumb toward the frame's left side, not up the slide; a held gun
+  scaled once, a melee weapon not; the support fingers round to the grip's right, no more than 5.5 cm ahead of the strap
+  and under it, on all 14; a shooting palm above the shoulder lowered under it, one at full stretch brought back).
 
 **Where hands are drawn:** `gripMiss` and `__grips.miss()` measure the joints. A Meshy hand needn't sit on its
 joint as the rig's does (the dapper's lay a quarter turn round), so each measured hand's own frame is read off its
@@ -939,6 +1201,288 @@ person; `PALMS=old` audits by the old rule).
 
 To fit a new weapon, read the grip, support and butt positions off a side view
 of the model, then check them in `?mode=characters`.
+
+### Hands: each finger on its own chain (owner, 2026-12-09)
+
+The owner held the third-person pistol fix ("A pistol in third person") until the hands were repaired: on the Meshy
+auto-rigs no hold could curl a finger apart or put an index finger on a trigger.
+
+- **The cause.** `hands.mjs` split a hand's fingers only where its gaps were clean (`GAP`); any other hand (fused
+  fingers, a glove, a low-poly hand whose fingers' triangles touch) was a "mitten": all four fingers' skin on the
+  middle finger's chain, its joints spread across the hand's whole width, thumb and palm heel included (so 3-6 cm off
+  the fingers' skin, toward the thumb). The thumb's skin was never weighted: it stayed on the hand joint, rigid. Patton
+  and the pirate: mittens, joints 4.6-6.3 cm off. Dale: three chains on his right hand, a mitten on his left (an
+  automatic three-finger choice), finger skin starting about 4 cm before his joints, both thumbs rigid.
+- **The fix** (`tools/content/hands.mjs`, at import and in `rehand-built.mjs`, so every build repeats it):
+  - *The mesh's own fingers* (`fingerPieces`): the hand's surface (vertices welded across texture seams, `graphOf`)
+    cut at levels along the fingers; the pieces above a level are the fingers as the mesh separates them, and where
+    they join is the web (the knuckle line moves to a quarter of a finger below it, at most 12 % of the fingers'
+    length). Pieces that overlap across (a mitten shell with fingertip shells on it: Crew Alchemist's glove) are not
+    fingers and are left out.
+  - *Four lanes* (`fingerLayout`): over the fingers' own width (read past the thumb, not the hand's), each piece takes
+    as many lanes as it is fingers wide (a piece four fifths of a lane wide is one finger; the pirate's fused index
+    and middle take two), the lanes left over go to the skin outside the pieces (a short little finger), and a hand
+    with no pieces (a glove with no finger shape, a fused hand) gets four even lanes. A finger the mesh separates has
+    all its skin on its chain; lanes in one piece share the skin near the line between them (`LANE_BLEND`, 0.3 of a
+    lane), so fused fingers bend apart without tearing. Three lanes only with `fixes.skin.fingers: 'three'`; one
+    finger only with `mitten`.
+  - *The thumb* (`thumbByMesh`): from its tip (the point furthest to the thumb's side and along the hand, up to a
+    fifth of the fingers past the knuckle line) the skin is grown back over the surface in rings; the thumb ends where
+    a ring widens into the palm. Its skin goes to the thumb's three joints by distance over the surface (eased in from
+    inside the palm), and its joints are set along it. A thumb the mesh doesn't shape (against the palm) falls back to
+    the old line through the skin past the index side (`thumbLayout`).
+  - *The joints in the skin*: each finger's knuckle on the knuckle line in the middle of its lane, its further joints
+    along the lane's line to its tip (held inside the lane's measured stretch).
+  - Recorded as before: `extras.hand.fingers` (`split`, `lanes`, `mitten`, `none`, `own`) and new
+    `extras.hand.thumb` (`own` / `rigid`); content/meshy.lock.json hashes; content/grip-fit.json re-keyed to the new
+    hashes (the wrist and palm measures don't move, so the fitted offsets stand). Running it again gives the same
+    files.
+- **The census** (`node tools/content/hand-census.mjs`; `DIR=<dir>` for a trial's output, `JSON=<file>`): for every
+  hand of the 233 rigged characters, how its finger skin is shared (`split`: each finger on its own chain; `merged`:
+  one chain holds it all; `N chains`; `fist`; `own`: the download's own fingers, kept), whether the thumb holds any
+  skin (`rigid` under 3 vertices' worth), and whether the joints sit off the skin (each finger's middle and end
+  joints' skin more than 1.5 cm from its joint line, or its skin starting 1.5 cm before its knuckle):
+
+  | | before | after | second round (thumbs grown whole) |
+  |---|---|---|---|
+  | each finger on its own chain | 4 hands | 393 | 393 |
+  | fingers merged onto one chain | 351 (193 characters) | 0 | 0 |
+  | two or three chains | 38 | 0 | 0 |
+  | fist (left closed, rigid) | 7 | 7 | 7 |
+  | the download's own fingers (`own`, untouched) | 66 | 66 | 66 |
+  | thumb rigid | 400 (202 characters) | 17 (7 of them fists) | 9 (7 of them fists) |
+  | joints off the skin | 374 (210 characters) | 23 (19 of them `own`) | 32 (25 of them `own`, 1.5-3.4 cm) |
+  | good (own chains, thumb, joints in) | 41 hands, 14 characters | 420 hands, 197 characters | 426 hands, 204 characters |
+
+  *Left:* the fists (Master Bodhi's left, Emperor Kronax, Tik Winderly, Bricksby: closed blocks, as before); ten thumbs
+  still rigid where the thumb stands beside the fingers and is taken for the index (CRT Robot l, Gears Okafor l,
+  Deuce Droopwell l, Polly r, Chilly Flakes l, World War Doyle r, Gobbles Plymouth l) or is a thin bone the surface
+  grows past (T-350 r, Count Bonesworth r, Matey Doyle l); four hands with one finger's joints 1.5-2.2 cm off (Baseball
+  Robot r, Dredge Marrow r, Ryo Snapclaw r, Chilly Flakes r: claws and mitten-thumbs); nineteen `own` hands as their
+  downloads made them. No glove was a solid lump with no finger shape: every glove and mitten on the roster (Crew
+  Alchemist, Crew Mechanic, Shiba, Tasmanian Devil, the snowman's mittens) splits into four lanes. Pictures:
+  `docs/pictures/hands-split-*.jpg` (the hand's skin coloured by chain: index red, middle green, ring blue, little
+  yellow, thumb magenta; joints as squares; back and palm).
+- **Second round (2026-12-09, the pirate's spikes and Dale's thumb).**
+  - *The thumb grown whole* (`thumbByMesh`): its rings are spaced by the hand's own edge length (the median edge
+    near the tip, not a fixed step) and overlap by a step, so a fine or uneven mesh no longer ends the thumb early at
+    a noisy ring; a thumb that never widens into the palm ends at 0.45 of the hand's span (Dale's right). Its skin is
+    weighted wherever it lies, even past the hand's core reach, where stray vertices had kept their old weights (Dale's
+    right thumb tip stayed on the hand joint, so his thumb looked to lie along the slide). Thumbs fixed: T-350 r, Bonejack
+    l, Zombie Soldier r, CRT Robot l, Gears Okafor l, Blobfish l, Polly r, Chilly Flakes l, Gobbles Plymouth l.
+  - *Left:* rigid thumbs on Count Bonesworth r and Ryo Snapclaw l (beside the fists); joints 1.5-1.6 cm off on
+    Chompers McFinn r and Ryo Snapclaw (both hands), 2.5-3.3 cm on Chilly Flakes (the snowman's mittens; his right
+    mitten tears in the pistol hold, white slivers, as it did before this round with a larger flap:
+    `docs/pictures/grip-3p-sheet-gloved.jpg`); 25 `own` hands 1.5-3.4 cm (downloads' own fingers, not re-fitted).
+  - Regenerated with the hands: content/meshy.lock.json, content/grip-fit.json re-keyed, content/provenance.json,
+    `hitboxes.generated.ts` (arm capsules' ends moved 1-3 cm on some looks; no other part).
+
+### Hand size against gun size (owner, 2026-12-09, "1 and 2")
+
+Measured on the grip page (`__grips.hands()` on the posed look, times the drawn scale: a joint's drawn distance over its
+bind distance), right hand: **length** from the wrist joint to the middle fingertip's skin, **width** across the
+knuckles' skin (index to little finger, thumb left out). A real adult hand is about 18.5 cm long and 8.5 cm wide.
+
+- **The roster:** 230 looks measured (11 without a knuckle width: their fingers don't separate at the knuckles). Median
+  19.9 cm long (+8 %) and 10.2 cm wide (+20 %). 61 within 15 % on both, 144 oversized on at least one (74 on
+  length, 123 on width), 15 undersized only. Most of the oversized are cartoon animals and mascots whose mitts are
+  part of their look (Ziggy's chimps, Cool Hands Rex, the snowman); among people, the knuckles run a little wide.
+- **The guns** (model metres, measured on the files in `packages/client/public/models/`: overall length, height, grip
+  from the web to its lowest point behind the trigger), against real ones (Glock 19 18.5 cm long, grip about 10 cm;
+  Walther PPK 15.5; long-barrel revolver about 33; flintlock pistol 40-50):
+
+  | Gun | length cm | height cm | grip cm | real |
+  |---|---|---|---|---|
+  | Pistol | 20 | 12.4 | 7.7 | Glock 19: 18.5, grip ~10 |
+  | Heavy Revolver | 34 | 15.0 | 9.2 | long-barrel revolver ~33 |
+  | Gilded Pistol | 18 | 10.4 | 5.8 | |
+  | Hand Cannon | 27 | 13.1 | 7.4 | |
+  | Pulse Pistol | 26 | 14.5 | 9.3 | |
+  | Flare Gun | 30 | 16.0 | 11.9 | |
+  | Freeze Ray | 36 | 17.3 | 11.2 | |
+  | Flintlock Pistol | 56 | 13.4 | 8.0 | flintlock 40-50 |
+  | Laser Blaster | 27 | 19.2 | 11.0 | |
+  | Covert Pistol | 16 | 10.2 | 6.0 | PPK 15.5 |
+  | Duty Pistol | 19 | 11.6 | 6.6 | |
+  | Heart Seeker | 28 | 13.8 | 6.9 | |
+  | Hornet | 32 | 17.4 | 10.2 | |
+  | Builder | 42 | 21.4 | 13.6 | |
+  | Rifle | 88 | 26.2 | | |
+  | SMG | 37 | 20.6 | | |
+
+  The guns are near real size (lengths within a few cm). No gun is undersized for a real hand; the grips are 2-4 cm
+  short of a real one's (a Glock's 10 cm against the Pistol's 7.7), which the oversized hands make look smaller
+  still. Hence the third-person scale ("A held gun drawn bigger", above).
+- **Oversized hands** (more than 15 % over on length or width), worst first (length and width added). Picture: the
+  worst six with the Pistol, `docs/pictures/hands-oversized-worst6-pistol.jpg` (the Pistol nearly hidden in the
+  snowman's, Snikkit's and Jolly Springjack's hands).
+
+  | Character | length cm | width cm | length vs 18.5 | width vs 8.5 |
+  |---|---|---|---|---|
+  | Ziggy Bananas | 28.4 | 19.4 | +53 % | +128 % |
+  | Cool Hands Rex | 23.5 | 20.8 | +27 % | +145 % |
+  | Jolly Springjack | 25.9 | 18.5 | +40 % | +117 % |
+  | Scrapper Ziggy | 29.3 | 16.2 | +59 % | +91 % |
+  | Chilly Flakes | 26.2 | 17.0 | +42 % | +100 % |
+  | Snikkit | 21.6 | 18.7 | +17 % | +120 % |
+  | Grimspire | 24.2 | 17.1 | +31 % | +101 % |
+  | Egyptian Ziggy | 23.4 | 17.1 | +26 % | +101 % |
+  | Napster | 21.9 | 17.7 | +19 % | +109 % |
+  | Axel Gainz | 24.3 | 16.5 | +31 % | +94 % |
+  | Blix Orrin | 20.8 | 17.5 | +13 % | +106 % |
+  | Tetl Stonewarden | 19.9 | 17.7 | +7 % | +109 % |
+  | Teddy | 25.4 | 15.0 | +37 % | +77 % |
+  | Disco Operative Ziggy | 26.3 | 14.4 | +42 % | +69 % |
+  | Puddles McEnrow | 25.5 | 14.6 | +38 % | +72 % |
+  | Bricksby | 19.3 | 17.0 | +4 % | +101 % |
+  | Baseball Robot | 22.6 | 15.0 | +22 % | +77 % |
+  | Cyber Commando Ziggy | 26.1 | 13.3 | +41 % | +57 % |
+  | Tik Winderly | 21.6 | 15.4 | +17 % | +81 % |
+  | Det. Drake Montego | 23.9 | 14.2 | +29 % | +67 % |
+  | Gobbles Plymouth | 25.1 | 13.3 | +36 % | +56 % |
+  | Octo Buddy | 26.2 | 12.7 | +42 % | +49 % |
+  | Polly | 26.8 | 12.3 | +45 % | +45 % |
+  | Clangers | 21.4 | 14.8 | +15 % | +74 % |
+  | Ninja Ziggy | 23.7 | 13.6 | +28 % | +60 % |
+  | Rowdy Gnashes | 23.8 | 13.4 | +29 % | +58 % |
+  | Gears Okafor | 26.2 | 12.3 | +41 % | +44 % |
+  | Dr. Huego Boss | 25.2 | 12.7 | +36 % | +49 % |
+  | Sgt. Samir Haddad | 19.6 | 15.2 | +6 % | +79 % |
+  | Bandit | 21.8 | 14.1 | +18 % | +65 % |
+  | Roman Ziggy | 23.5 | 13.1 | +27 % | +54 % |
+  | Chompers McFinn | 22.7 | 13.5 | +23 % | +58 % |
+  | Chad Ribbington | 23.0 | 13.1 | +24 % | +54 % |
+  | The Pale Stranger | 23.6 | 12.8 | +27 % | +51 % |
+  | King Guinz | 23.4 | 12.6 | +26 % | +48 % |
+  | Count Bonesworth | 23.3 | 12.6 | +26 % | +48 % |
+  | Coach Hank Shelton | 24.7 | 11.9 | +34 % | +40 % |
+  | Gorgle | 20.3 | 13.9 | +10 % | +63 % |
+  | Ace Featherstone | 22.1 | 13.0 | +19 % | +52 % |
+  | Badge Burrows | 23.2 | 12.3 | +25 % | +45 % |
+  | Dredge Marrow | 17.2 | 15.0 | -7 % | +77 % |
+  | Space Marine | 18.8 | 14.1 | +2 % | +66 % |
+  | Crushinator 4000 | 21.8 | 12.7 | +18 % | +49 % |
+  | Croakley | 23.3 | 12.0 | +26 % | +41 % |
+  | Vietnam Soldier Ziggy | 24.9 | 11.2 | +35 % | +32 % |
+  | Cowboy Ziggy | 23.0 | 12.1 | +24 % | +42 % |
+  | Field Medic Automaton | 22.5 | 12.0 | +22 % | +41 % |
+  | Sgt. Mackie | 18.7 | 13.7 | +1 % | +61 % |
+  | Inspector Bigotes | 21.0 | 12.6 | +13 % | +48 % |
+  | Corvin Blackquill | 18.7 | 13.7 | +1 % | +61 % |
+  | Rollo Splitworth | 21.9 | 12.2 | +18 % | +43 % |
+  | Benjamin Franklin | 22.2 | 11.9 | +20 % | +40 % |
+  | Rocco Tickwell | 19.0 | 13.3 | +2 % | +57 % |
+  | Aztec Ziggy | 19.6 | 12.8 | +6 % | +51 % |
+  | Botboy | 22.5 | 11.4 | +21 % | +34 % |
+  | Master Bodhi | 21.5 | 11.8 | +16 % | +39 % |
+  | Sully | 20.1 | 12.4 | +9 % | +45 % |
+  | Spacewalker | 21.6 | 11.7 | +17 % | +37 % |
+  | Jingle Tinsel | 22.1 | 11.4 | +19 % | +34 % |
+  | Ricochet | 21.9 | 11.3 | +18 % | +33 % |
+  | Kaiser Ironhelm | 20.2 | 12.1 | +9 % | +42 % |
+  | Kix Vantharr | 23.7 | 10.4 | +28 % | +22 % |
+  | Ser Godric Vale | 20.5 | 11.8 | +11 % | +39 % |
+  | Fred | 18.8 | 12.5 | +2 % | +47 % |
+  | Lien Vo | 24.8 | 9.7 | +34 % | +14 % |
+  | Swat Team Ziggy | 20.0 | 11.9 | +8 % | +40 % |
+  | Winston Churchill | 20.4 | 11.6 | +10 % | +37 % |
+  | Tusk | 20.4 | 11.6 | +10 % | +37 % |
+  | Shiba | 17.8 | 12.8 | -4 % | +50 % |
+  | The Mechanic | 20.6 | 11.5 | +11 % | +35 % |
+  | Orbo Glimmerfin | 22.7 | 10.5 | +22 % | +24 % |
+  | Boogie Tuskworth | 21.1 | 11.1 | +14 % | +31 % |
+  | Gladiator Ryker | 23.2 | 10.2 | +25 % | +20 % |
+  | Themba Ironspear | 20.8 | 11.1 | +12 % | +30 % |
+  | Ryo Snapclaw | 24.6 | 9.3 | +33 % | +10 % |
+  | Kringleton | 20.1 | 11.2 | +9 % | +31 % |
+  | Ignatius Slagg | 17.5 | 12.4 | -6 % | +46 % |
+  | Starfarer | 22.7 | 9.9 | +23 % | +17 % |
+  | Gorilla G | 17.5 | 12.3 | -5 % | +45 % |
+  | Capt. Elias Harrowgate | 19.8 | 11.3 | +7 % | +32 % |
+  | Rio Flyguy | 23.0 | 9.7 | +25 % | +14 % |
+  | Freaky Frida | 20.7 | 10.7 | +12 % | +26 % |
+  | Pfc. Danny Okerlund | 19.0 | 11.4 | +3 % | +35 % |
+  | Seetah J. Chloth | 21.5 | 10.3 | +16 % | +21 % |
+  | Emerald Robot | 19.8 | 11.1 | +7 % | +30 % |
+  | Old Timer | 24.6 | 8.9 | +33 % | +4 % |
+  | Pink Mantis | 24.9 | 8.7 | +35 % | +2 % |
+  | Patches | 25.3 | 8.5 | +37 % | -1 % |
+  | Mr. Gideon Tarr | 22.5 | 9.7 | +22 % | +14 % |
+  | Sarge Tobias Crane | 20.0 | 10.9 | +8 % | +28 % |
+  | Barnaby Bruin | 19.5 | 11.1 | +5 % | +31 % |
+  | Cap'n Ezra Blackwake | 20.7 | 10.5 | +12 % | +24 % |
+  | Pearl Ricochet | 21.8 | 10.0 | +18 % | +18 % |
+  | Pvt. Plastic | 17.7 | 11.9 | -4 % | +40 % |
+  | Ser Brannock | 18.5 | 11.5 | +0 % | +35 % |
+  | Hazmat Joe | 19.6 | 10.9 | +6 % | +28 % |
+  | George S. Patton | 19.8 | 10.7 | +7 % | +26 % |
+  | Ghosted | 18.1 | 11.5 | -2 % | +35 % |
+  | Theodore Roosevelt | 19.5 | 10.8 | +6 % | +27 % |
+  | Maestro Redcrest | 24.9 | 8.3 | +34 % | -2 % |
+  | Ser Aurelian Dawnshield | 16.6 | 12.1 | -10 % | +42 % |
+  | Col. Josiah Beaumont | 21.1 | 9.9 | +14 % | +17 % |
+  | Ryker Voss | 21.5 | 9.7 | +16 % | +15 % |
+  | El Gato Mysterio | 19.3 | 10.7 | +5 % | +26 % |
+  | Smuggler Ryker | 20.3 | 10.2 | +10 % | +20 % |
+  | Rad Rootley | 21.5 | 9.7 | +16 % | +14 % |
+  | Fearsome Undead | 18.7 | 10.9 | +1 % | +28 % |
+  | Quartzanox | 19.7 | 10.4 | +6 % | +23 % |
+  | Rocket Nutley | 17.2 | 11.6 | -7 % | +36 % |
+  | DJ L-Voltage | 21.7 | 9.5 | +17 % | +12 % |
+  | Lyra Vantis | 18.0 | 11.2 | -3 % | +32 % |
+  | Wasteland Ryker | 21.9 | 9.4 | +18 % | +10 % |
+  | Ser Castor Brightmoor | 19.1 | 10.7 | +3 % | +25 % |
+  | Punkin | 17.7 | 11.3 | -4 % | +33 % |
+  | Bugler Doyle | 22.6 | 9.0 | +22 % | +6 % |
+  | Iron Knight | 19.3 | 10.5 | +4 % | +23 % |
+  | Buster Haymaker | 18.4 | 10.8 | 0 % | +27 % |
+  | Dex Calloway | 19.4 | 10.4 | +5 % | +22 % |
+  | Maximus Clucksimus | 17.5 | 11.2 | -5 % | +32 % |
+  | Linda Refundsworth | 19.7 | 10.2 | +6 % | +20 % |
+  | The Butcher | 18.7 | 10.6 | +1 % | +25 % |
+  | Rufus Baboom | 19.4 | 10.2 | +5 % | +20 % |
+  | Balam Nightclaw | 20.0 | 9.9 | +8 % | +16 % |
+  | George Washington | 19.2 | 10.2 | +4 % | +19 % |
+  | Biker Doyle | 21.7 | 9.0 | +17 % | +6 % |
+  | Shaka Mpande | 19.0 | 10.2 | +3 % | +20 % |
+  | Zorp Gleebix | 18.6 | 10.4 | +1 % | +22 % |
+  | Kenji | 18.4 | 10.4 | 0 % | +23 % |
+  | Mummy Bot | 18.1 | 10.6 | -2 % | +24 % |
+  | Gefr. Otto Brandt | 19.3 | 10.0 | +5 % | +18 % |
+  | Dog Tag Doyle | 22.8 | 8.3 | +23 % | -2 % |
+  | Cai | 17.5 | 10.6 | -6 % | +24 % |
+  | Dez Kickley | 21.3 | 8.7 | +15 % | +3 % |
+  | Astor Moonvale | 21.9 | 8.4 | +19 % | -1 % |
+  | Albert Einstein | 18.0 | 10.1 | -3 % | +19 % |
+  | Goblina | 16.9 | 10.6 | -9 % | +25 % |
+  | Scarlet Brinewell | 22.0 | 8.2 | +19 % | -4 % |
+  | Ollie Hooter | 26.4 | 6.2 | +42 % | -27 % |
+  | Swisha Sweets | 22.1 | 8.1 | +20 % | -5 % |
+  | Tourist T-350 | 18.0 | 9.9 | -3 % | +16 % |
+  | Sterling Purrcival | 15.2 | 11.1 | -18 % | +30 % |
+  | Kesi Tallgrass | 21.5 | 8.1 | +16 % | -4 % |
+  | Abraham Lincoln | 17.1 | 9.9 | -7 % | +16 % |
+  | Toshiro Greyfang | 15.0 | 10.4 | -19 % | +22 % |
+
+  Undersized (more than 15 % under on one measure, neither over):
+
+  | Character | length cm | width cm | length vs 18.5 | width vs 8.5 |
+  |---|---|---|---|---|
+  | Slugger Boltsworth | 18.8 | 5.4 | +1 % | -37 % |
+  | Clio Everwhen | 17.6 | 6.1 | -5 % | -29 % |
+  | Shambler | 12.5 | ? | -32 % | ? |
+  | Astrid Stormbrand | 17.6 | 6.5 | -5 % | -23 % |
+  | Sgt. Mickey Callahan | 18.5 | 6.2 | +0 % | -27 % |
+  | Mujina | 18.2 | 6.7 | -2 % | -21 % |
+  | T-350 | 17.6 | 7.0 | -5 % | -17 % |
+  | Fuse Hollister | 17.8 | 6.9 | -4 % | -18 % |
+  | Cleo Groovestone | 18.8 | 6.8 | +2 % | -20 % |
+  | Space Hunter Ryker | 18.5 | 7.0 | 0 % | -18 % |
+  | Thornweaver | 18.9 | 6.9 | +2 % | -19 % |
+  | Suit T-350 | 18.6 | 7.1 | +1 % | -16 % |
+  | Lifeguard T-350 | 19.4 | 7.2 | +5 % | -16 % |
+  | Sigrun Frostmane | 14.3 | 9.6 | -23 % | +13 % |
+  | Julius Caesar | 20.5 | 6.8 | +11 % | -20 % |
 
 ## Level of detail
 
@@ -1343,13 +1887,20 @@ Joints within the limits stay, so a body already on a human-like skeleton (The D
 **Hands.** At import every hand is measured and fitted (`tools/content/hands.mjs`):
 - measured in the hand joint's space: finger direction, palm centre, length
   from the wrist joint to the fingertips, width and thickness;
-- the rig's finger joints moved onto it (knuckles on the knuckle line, the
-  thumb scaled from the rig's), keeping the rig's joint orientations;
-- the fingers weighted to the rig's finger chains: split into index, middle,
-  ring and pinky where the gaps between the fingers show, blended at the
-  knuckles and along each finger; a mitten, claw or fused hand curls as one
-  wide finger along the middle finger's three joints (it was bent once at the
-  knuckle line, which stood the fingers out flat under a handguard); long
+- the rig's finger joints moved into the skin: each finger's knuckle on the
+  knuckle line in the middle of its own skin, its further joints along the line
+  to its tip; the thumb's along the thumb as the mesh shapes it (else the rig's,
+  scaled), keeping the rig's joint orientations ("Hands: each finger on its own
+  chain" below);
+- the fingers weighted to the rig's finger chains, each finger's skin to its
+  own chain: index, middle, ring and pinky laid out by the pieces the mesh splits
+  the fingers into and their widths (a fused pair takes two lanes, a glove or a
+  fused hand with no finger shape four even lanes, shared near the lines between
+  them), blended at the knuckles and along each finger; the thumb's skin to the
+  thumb chain, grown over the surface from its tip; only a manifest's `mitten`
+  (or a hand with too little past the knuckles) curls as one wide finger along
+  the middle finger's three joints (it was bent once at the knuckle line, which
+  stood the fingers out flat under a handguard); long
   fingers (a frog's, a monkey's) curl further, by their length against the
   rig's, up to 1.5 times; left rigid only when the hand is a
   compact block already closed (a fist: thicker than half its length and less
@@ -1478,7 +2029,9 @@ both hands or one (`l` / `r`):
   fingers, and between a finger's joints, is (shares of the hand's and of the finger's length).
 - `lanes` (0–1): skin within this share of a finger's width of the boundary between two split fingers is shared by
   both (half each on the boundary), so neighbouring fingers don't tear apart (the Iron Knight's gauntlet: `0.8`).
-- `fingers: 'lanes'`: fused fingers (no gaps to find) split evenly across the hand into four.
+- `fingers: 'lanes'`: four lanes shared at the lines between them whatever the gaps say; `'three'`: a three-fingered
+  paw (three lanes, the ring finger's chain holding none); `'mitten'`: the fingers bend together, as one wide finger
+  on the middle finger's chain (the default before 2026-12-09 for any hand without gaps between its fingers).
 
 The body options run after the hands, once (a file records them as `extras.skinFix` on its skin, and
 `rehand-built.mjs` does not apply the same ones again; to change them, start from the file before them):
