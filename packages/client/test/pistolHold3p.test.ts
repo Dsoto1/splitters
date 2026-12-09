@@ -14,7 +14,7 @@ import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera';
 import { Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { CORE_WEAPONS, type ModelPoint, type WeaponHold } from '@tiletrigger/shared';
-import { CharacterAnimator, SkeletonSpace, palmAnchor, palmWorld, type Arm } from '../src/game/characterAnimator.ts';
+import { CharacterAnimator, HELD_GUN_3P, SkeletonSpace, palmAnchor, palmWorld, type Arm } from '../src/game/characterAnimator.ts';
 import type { CharacterInstance } from '../src/content/characters.ts';
 
 /** A body of plain joints facing +z (right +x, up +y), its arms forward in the clips' aim: hands ahead, fingers straight ahead. */
@@ -62,16 +62,17 @@ const at = (j: Map<string, TransformNode>, n: string) => {
 // The Heavy Revolver's hold (content/weapons/revolver.json): a long grip raked 26 degrees.
 const REVOLVER: WeaponHold = { style: 'pistol', grip: [0, -0.042, -0.133], support: [-0.02, -0.052, -0.123], rake: 26 };
 
-function hold(grip: WeaponHold) {
+function hold(grip: WeaponHold, k = 1) {
   const b = body();
   const arms = (b.anim as unknown as { arms: { r: Arm; l: Arm } }).arms;
   const space = new SkeletonSpace(b.root);
-  // The gun level along the aim, its palm point where the clips' shooting palm is (placeWeapon).
+  // The gun level along the aim, its palm point where the clips' shooting palm is (placeWeapon); drawn `k` times its
+  // model's size (third person's HELD_GUN_3P), its points with it.
   const anchor = palmAnchor(grip);
-  const gripped = { rot: Quaternion.Identity(), pos: palmWorld(arms.r).subtract(new Vector3(...anchor)) };
-  (b.anim as unknown as { holdPistol3p: (...a: unknown[]) => void }).holdPistol3p(space, arms, grip, gripped, anchor, grip.support as ModelPoint, 1, 1);
+  const gripped = { rot: Quaternion.Identity(), pos: palmWorld(arms.r).subtract(new Vector3(...anchor).scale(k)) };
+  (b.anim as unknown as { holdPistol3p: (...a: unknown[]) => void }).holdPistol3p(space, arms, grip, gripped, anchor, grip.support as ModelPoint, k, 1, 1);
   for (const n of b.joints.values()) n.computeWorldMatrix(true);
-  const point = (p: readonly number[]) => gripped.pos.add(new Vector3(p[0], p[1], p[2]));
+  const point = (p: readonly number[]) => gripped.pos.add(new Vector3(p[0], p[1], p[2]).scale(k));
   return { j: b.joints, arms, g: point(grip.grip), s: point(grip.support!), point };
 }
 
@@ -127,10 +128,10 @@ describe('third-person pistol: the hand on each gun\'s trigger, strap and backst
     );
   });
 
-  for (const w of POINTED) {
+  for (const [w, k] of [...POINTED.map((w) => [w, 1] as const), ...POINTED.filter((w) => ['core.pistol', 'core.revolver', 'core.flintlock_pistol'].includes(w.id)).map((w) => [w, HELD_GUN_3P] as const)]) {
     const h = w.view.hold;
-    describe(w.id, () => {
-      const { j, point } = hold(h);
+    describe(`${w.id}${k === 1 ? '' : ` drawn ${k} times its size`}`, () => {
+      const { j, point } = hold(h, k);
       const trigger = point(h.trigger!);
       // The index finger's last segment, carried on to its tip (the rig's last joint is the distal one).
       const i2 = at(j, 'index_02_r');
@@ -153,6 +154,11 @@ describe('third-person pistol: the hand on each gun\'s trigger, strap and backst
         const web = Vector3.Lerp(at(j, 'thumb_01_r'), at(j, 'index_01_r'), 0.5);
         expect(Vector3.Distance(web, point(h.web!))).toBeLessThan(0.03);
       });
+      it('lays the shooting thumb toward the frame\'s left side over the trigger (not up along the slide)', () => {
+        const t3 = at(j, 'thumb_03_r');
+        expect(t3.x).toBeLessThan(point(h.strap!).x);
+        expect(t3.y).toBeLessThan(point(h.web!).y + 0.03);
+      });
       it('wraps the middle finger round the front strap below the trigger guard', () => {
         // (Its knuckle no higher than the trigger: the guard's bar is below that, the strap point just under it.)
         expect(at(j, 'middle_01_r').y).toBeLessThan(trigger.y + 0.001);
@@ -161,4 +167,23 @@ describe('third-person pistol: the hand on each gun\'s trigger, strap and backst
       });
     });
   }
+});
+
+describe('a held gun in third person', () => {
+  it('is drawn HELD_GUN_3P times its model (a melee weapon at its own size), once', () => {
+    const b = body();
+    const gun = new TransformNode('gun', b.root.getScene());
+    b.anim.hold(gun, REVOLVER);
+    expect(HELD_GUN_3P).toBeGreaterThanOrEqual(1.1);
+    expect(HELD_GUN_3P).toBeLessThanOrEqual(1.15);
+    expect(gun.scaling.x).toBeCloseTo(HELD_GUN_3P, 6);
+    b.anim.hold(null);
+    const again = new TransformNode('gun2', b.root.getScene());
+    again.metadata = { heldScale: HELD_GUN_3P };
+    b.anim.hold(again, REVOLVER);
+    expect(again.scaling.x).toBeCloseTo(1, 6);
+    const blade = new TransformNode('blade', b.root.getScene());
+    b.anim.hold(blade, { style: 'melee', grip: [0, 0, 0] } as WeaponHold);
+    expect(blade.scaling.x).toBeCloseTo(1, 6);
+  });
 });

@@ -632,11 +632,16 @@ export function thumbByMesh(uvt, nbrs, uK, span, u1 = uK + span) {
       if (d < dist[b]) dist[b] = d;
     }
   }
-  const STEP = Math.max(0.004, 0.03 * span);
+  // (Rings at least an edge wide: on a low-poly thumb narrower rings caught a point or two each, their sizes noise,
+  // and the first full ring looked wide: Dale's right thumb ended a third of the way down.)
+  const edges = [];
+  for (let i = 0; i < n; i++) if (dist[i] < 0.4 * span) for (const b of nbrs[i] ?? []) if (b > i && dist[b] < 0.4 * span) edges.push(Math.hypot(...sub(uvt[i], uvt[b])));
+  const STEP = Math.max(0.004, 0.03 * span, edges.length >= 6 ? 0.8 * pct(edges.filter((e) => e > 1e-5), 50) : 0);
   const rings = [];
   for (let d = 0; d < 0.6 * span; d += STEP) {
     const ring = [];
-    for (let i = 0; i < n; i++) if (dist[i] >= d && dist[i] < d + STEP) ring.push(uvt[i]);
+    // (Each ring two steps deep, overlapping the next: a sparse surface's ring then still goes round the thumb.)
+    for (let i = 0; i < n; i++) if (dist[i] >= d && dist[i] < d + 2 * STEP) ring.push(uvt[i]);
     if (ring.length < 2) {
       rings.push(null);
       continue;
@@ -656,6 +661,9 @@ export function thumbByMesh(uvt, nbrs, uK, span, u1 = uK + span) {
       break;
     }
   }
+  // (A thumb that joins the palm gradually, no ring much wider than the last: it ends where a thumb does, under half
+  // the hand's span from its tip. Dale's right.)
+  if (end < 0) end = rings.findIndex((r) => r && r.d >= 0.45 * span);
   if (end < 0) return null;
   const base = rings[end - 1] ?? rings[end];
   const tipP = uvt[tip];
@@ -870,7 +878,10 @@ export function fitHands({ meshes, jointNames, world, rig, overrides = {}, skin 
         // past the knuckle line, no further out than this share of the hand's span past the fingertips: a long
         // fingertip measured out as a stray stayed on the hand while the rest of its finger curled (Zombie Soldier
         // A's needle).
-        if (Math.hypot(...sub(p, hand.core.centre)) > hand.core.reach && !(sk.tips && mode !== 'none' && u > uK && u < u1 + sk.tips * span)) continue;
+        // (Nor the thumb's own skin as grown over the mesh: a long thumb's tip measured out as a stray stood up off the
+        // laid thumb, Dale's right, 8 cm over the slide.)
+        const onThumb = thumb?.dist && m === main && thumb.dist[vi] <= thumb.reach;
+        if (!onThumb && Math.hypot(...sub(p, hand.core.centre)) > hand.core.reach && !(sk.tips && mode !== 'none' && u > uK && u < u1 + sk.tips * span)) continue;
         const acc = new Map();
         let held = 0;
         for (let q = 0; q < 4; q++) {
