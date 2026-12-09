@@ -271,7 +271,7 @@ function square(v: Vector3, axis: Vector3): Vector3 {
  * where a grip running up the knuckle line goes; a measured palm point can sit well toward one edge).
  * Null when the skin has too little on the hand to tell.
  */
-export function skinHandFrame(meshes: readonly AbstractMesh[], joint: (name: string) => TransformNode | undefined, side: 'l' | 'r', measuredPalm?: readonly number[]): ({ along: Vector3; palm: Vector3; centre: Vector3; indexKnuckle?: Vector3 } & PalmCues) | null {
+export function skinHandFrame(meshes: readonly AbstractMesh[], joint: (name: string) => TransformNode | undefined, side: 'l' | 'r', measuredPalm?: readonly number[]): ({ along: Vector3; palm: Vector3; centre: Vector3 } & PalmCues) | null {
   const re = HAND(side);
   const hand = joint(`hand_${side}`);
   if (!hand) return null;
@@ -348,7 +348,6 @@ export function skinHandFrame(meshes: readonly AbstractMesh[], joint: (name: str
     const thumb = Math.abs(thumbOut) > 0.1 ? Math.sign(thumbOut) : null;
     const inv = handBone.getAbsoluteInverseBindMatrix();
     const bind = inv.clone().invert();
-    const skin = fingerSkin(m, bones, side, wrist, along, flat, index, little);
     const measured = measuredPalm ? Vector3.Dot(Vector3.TransformNormal(new Vector3(measuredPalm[0], measuredPalm[1], measuredPalm[2]), bind).normalize(), flat) : null;
     const thumb1 = at('thumb_01');
     const old = thumb1 ? Math.sign(Vector3.Dot(thumb1.subtract(wrist), flat)) || null : null;
@@ -368,7 +367,6 @@ export function skinHandFrame(meshes: readonly AbstractMesh[], joint: (name: str
       centre: Vector3.TransformCoordinates(bodyCount ? body.scale(1 / bodyCount) : centre, inv),
       along: Vector3.TransformNormal(along, inv).normalize(),
       palm: square(Vector3.TransformNormal(palm, inv), Vector3.TransformNormal(along, inv).normalize()).normalize(),
-      ...(skin ? { indexKnuckle: Vector3.TransformCoordinates(skin.indexKnuckle, inv) } : {}),
       by: pick[0],
       votes: { knuckles: say(knuckles), curl: say(curl), thumb: say(thumb), measured: say(measured), old: say(old) },
     };

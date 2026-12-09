@@ -409,7 +409,7 @@ export interface Arm {
    * which way its palm faces. A Meshy hand needn't sit on its joint as the rig's hand does (the dapper's palm
    * faced away from the grip in the clips' hold), so it is turned onto the grip by this frame (gripHand).
    */
-  frame?: { along: Vector3; palm: Vector3; centre?: Vector3; indexKnuckle?: Vector3 } & Partial<PalmCues>;
+  frame?: { along: Vector3; palm: Vector3; centre?: Vector3 } & Partial<PalmCues>;
   /** Knuckles used to build the hand's frame. */
   index: TransformNode;
   pinky: TransformNode;
@@ -2790,7 +2790,7 @@ export class CharacterAnimator {
     alignKnuckles(space, arms.l, rakedLine(gun, rake + PISTOL.supportCant), w);
     let gripAt = palmOnGrip(arms.r, point(at), scale);
     if (strap && trigger) {
-      // By the gun's own points (2026-12-09): the index finger's knuckle on the skin (indexKnuckleWorld) on the frame's
+      // By the gun's own points (2026-12-09): the index finger's knuckle (its skin's root mark, handProbe.handMarks) on the frame's
       // right just under the trigger's height, up the grip's raked front strap from under the guard, so the middle,
       // ring and little fingers wrap the strap below the guard and the index reaches the trigger. Seated by the
       // joints' knuckles round the grip's middle point instead, a hand whose skinned fingers lie off its joints
@@ -3563,19 +3563,6 @@ function alignLine(space: SkeletonSpace, arm: Arm, now: Vector3, line: Vector3, 
   const b = flat(toSpace(line));
   if (a.lengthSquared() < 1e-12 || b.lengthSquared() < 1e-12) return;
   space.setRot(arm.hand, turn(a, b).multiply(space.rot(arm.hand)), weight);
-}
-
-/**
- * A hand's index knuckle (world): on its skin where the skin's fingers were found (handProbe.fingerSkin; a Meshy
- * rig's finger joints needn't lie in them), else its index finger's first joint.
- */
-function indexKnuckleWorld(arm: Arm): Vector3 {
-  freshWorld(arm.hand);
-  const k = arm.frame?.indexKnuckle;
-  if (k) return Vector3.TransformCoordinates(k, arm.hand.getWorldMatrix());
-  const j = arm.fingers[0]?.[0] ?? arm.index;
-  freshWorld(j);
-  return j.getAbsolutePosition().clone();
 }
 
 /**
