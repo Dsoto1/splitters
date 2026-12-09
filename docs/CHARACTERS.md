@@ -1107,11 +1107,32 @@ about that line (padOnTrigger's search) till its pad is as near as it gets to a 
 hand's own knuckle line, which needn't run with the grip's, the pirate's glove turned its tips up into the guard. Measured
 on all 14 guns (joints, gun cm from the strap): every support joint 1.2-1.5 cm under the strap for Patton, the pirate
 and Dale (none in the guard), tips no more than 3.4 cm ahead of it and round to its right on the pirate (0.8-2.3) and
-Dale (1.9-2.7 but the index, 0-0.1); Patton's big hand ends round the front (-0.6 to +0.7). The shooting hand is
+Dale (1.9-2.7 but the index, 0-0.1); Patton's hand ended round the front (-0.6 to +0.7; see the turn below). The shooting hand is
 untouched (the trigger table above, re-measured: the same to 0.1 cm; the index within 1.3 cm on all 42). `PISTOL.strapSupport: false` (the grip page's
 `__grips.pistol`) gives the old hold for a before. Pictures (before | after, from the gun's right, left and front right;
 Pistol, Heavy Revolver, Flintlock, Laser Blaster): `docs/pictures/grip-3p-support-{patton,pirate,dale}.jpg`, and every
 gun from both sides `grip-3p-sheet-triggers-{patton,pirate,dale}-wrap.jpg`.
+
+*The turn for short fingers* (owner, 2026-12-09: Patton's support fingers ended round the front of the grip, not on its
+right, and from the gun's left reached a little forward). *Cause:* not long fingers but short ones for the gun: wrapped,
+a finger reaches 0.9-1 of its length across from its knuckle, and Patton's middle and ring fingers are 6.5-6.8 cm (gun
+cm; Abraham Lincoln's the same; the pirate's and Dale's 7-7.6, Ziggy's and Rex's 9-11.6). Shown close (Character Select,
+the grip page) the support palm is moved out till its skin lies on the shooting fingertips on the grip's left
+(`palmOnTips`, as in first person): every hand went out the most it may, 2 cm, its knuckles 5.5-6 cm left of the strap,
+so a short hand's fingers, even laid straight, couldn't reach the grip's right. (In play, without that guard, every hand
+already reached it: Patton +1.1 to +2.1.) *Fix* (`holdPistol3p`, every character): after that push the hand turns about
+the gun's up at its wrist, its heel left on the shooting fingertips, so its knuckles come back round the front of the
+shooting fingers by as much as its middle and ring fingers fall short of the grip's right (`strapTip`, by their measured
+length times `strapReach` 0.9), never more than the push (`strapTurn`; 0 turns none); a hand long enough doesn't turn.
+Support fingertips, gun cm right of the strap (index/middle/ring/little), pistol, before → after: Patton -0.2/0.6/0.7/-0.3 →
+1.4/1.9/1.9/0.9 (1.4-1.5 / 1.6-1.9 / 1.4-2.0 / 0.2-1.0 on all 14), Abraham Lincoln -0.5/-0.2/0.5/0.1 → 1.5/1.5/2.0/1.3,
+the pirate 1.4/2.3/1.1/1.0 → 2.3/3.1/2.0/1.5, Dale 0.2/2.2/2.2/2.7 → 0.8-1.0/2.5-2.7/2.6-2.8/2.6-3.2, Ace Squirrel
+1.4-1.6/2.4/1.5-2.2/0.6-2.0; Ziggy (2.7/3.6/3.9/3.6) and Rex (2.8/1.9/3.4/3.8) unchanged. No support joint in the
+guard on any of the 14 guns for any of them; the tips no further ahead (Patton 2.8-2.9 cm, was 2.9). Trigger table above
+re-measured: the same to 0.1 cm. Pictures (before | after, right, left, front right): `docs/pictures/grip-3p-support-patton-turn.jpg`
+(Pistol, Heavy Revolver, Flintlock, Laser Blaster), `grip-3p-support-long-hands.jpg` (Lincoln, Ziggy, Rex, the pirate,
+Dale; Pistol); the `-wrap` trigger sheets above are redrawn with it. *Left:* Ignatius Slagg's (the Magma Juggernaut's)
+support hand stays short on the grip's left (tips -1.4 to -5.2): his support arm doesn't reach (as before).
 
 **Arms at a natural height** (owner, 2026-12-09: "some characters hold their arms raised up unnaturally", Ziggy,
 Patton, Cai). *Cause:* a two-handed pistol in third person is placed where the aim clips put the shooting palm, and on

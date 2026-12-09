@@ -14,12 +14,12 @@ import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera';
 import { Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { CORE_WEAPONS, type ModelPoint, type WeaponHold } from '@tiletrigger/shared';
-import { CharacterAnimator, HELD_GUN_3P, SkeletonSpace, palmAnchor, palmWorld, type Arm } from '../src/game/characterAnimator.ts';
+import { CharacterAnimator, HELD_GUN_3P, SkeletonSpace, palmAnchor, palmWorld, setPistolTune, type Arm } from '../src/game/characterAnimator.ts';
 import type { CharacterInstance } from '../src/content/characters.ts';
 import { armReach } from '../src/game/torsoSurface.ts';
 
 /** A body of plain joints facing +z (right +x, up +y), its arms forward in the clips' aim: hands ahead, fingers straight ahead. */
-function body() {
+function body(fingers = 1) {
   const scene = new Scene(new NullEngine());
   new FreeCamera('cam', new Vector3(0, 1.5, 3), scene);
   const joints = new Map<string, TransformNode>();
@@ -43,8 +43,8 @@ function body() {
     const knuckles: Record<string, [number, number, number]> = { index: [-s * 0.03, 0, 0.09], middle: [-s * 0.01, 0, 0.095], ring: [s * 0.01, 0, 0.09], pinky: [s * 0.03, 0, 0.08] };
     for (const [f, k] of Object.entries(knuckles)) {
       let p = joint(`${f}_01_${side}`, hand, k);
-      p = joint(`${f}_02_${side}`, p, [0, 0, 0.04]);
-      joint(`${f}_03_${side}`, p, [0, 0, 0.025]);
+      p = joint(`${f}_02_${side}`, p, [0, 0, 0.04 * fingers]);
+      joint(`${f}_03_${side}`, p, [0, 0, 0.025 * fingers]);
     }
     let t = joint(`thumb_01_${side}`, hand, [-s * 0.025, -0.02, 0.03]);
     t = joint(`thumb_02_${side}`, t, [-s * 0.01, -0.012, 0.03]);
@@ -63,8 +63,9 @@ const at = (j: Map<string, TransformNode>, n: string) => {
 // The Heavy Revolver's hold (content/weapons/revolver.json): a long grip raked 26 degrees.
 const REVOLVER: WeaponHold = { style: 'pistol', grip: [0, -0.042, -0.133], support: [-0.02, -0.052, -0.123], rake: 26 };
 
-function hold(grip: WeaponHold, k = 1) {
-  const b = body();
+function hold(grip: WeaponHold, k = 1, fingers = 1, setup?: (anim: CharacterAnimator) => void) {
+  const b = body(fingers);
+  setup?.(b.anim);
   const arms = (b.anim as unknown as { arms: { r: Arm; l: Arm } }).arms;
   const space = new SkeletonSpace(b.root);
   // The gun level along the aim, its palm point where the clips' shooting palm is (placeWeapon); drawn `k` times its
@@ -183,6 +184,43 @@ describe('third-person pistol: the hand on each gun\'s trigger, strap and backst
       });
     });
   }
+});
+
+// Owner, 2026-12-09 (Patton's pictures, again): shown close, the support palm is pushed out off the shooting fingertips
+// (palmOnTips, measured on the skin), and a short-fingered hand's fingers ended round the front of the grip, short of
+// its right. The hand turns its knuckles back round by what its fingers fall short; a long hand doesn't turn.
+describe('third-person pistol shown close: a short-fingered support hand turned round to reach the grip\'s right', () => {
+  const PISTOL_GUN = Object.values(CORE_WEAPONS).find((w) => w.id === 'core.pistol')!.view.hold;
+  const pushed = (fingers: number, turn: number) => {
+    const was = setPistolTune({}).strapTurn;
+    setPistolTune({ strapTurn: turn });
+    try {
+      const r = hold(PISTOL_GUN, HELD_GUN_3P, fingers, (anim) => {
+        anim.closeUp = true;
+        (anim as unknown as { palmOnTips: () => number }).palmOnTips = () => -0.02;
+      });
+      const strap = r.point(PISTOL_GUN.strap!);
+      const tips = ['middle', 'ring'].map((f) => {
+        const s2 = at(r.j, `${f}_02_l`);
+        const s3 = at(r.j, `${f}_03_l`);
+        return s3.add(s3.subtract(s2).scale(0.6)).x - strap.x;
+      });
+      return { tips, knuckle: at(r.j, 'middle_01_l').x - strap.x };
+    } finally {
+      setPistolTune({ strapTurn: was });
+    }
+  };
+  it('turns a short hand\'s knuckles round the front, its fingertips further to the grip\'s right', () => {
+    const before = pushed(0.6, 0);
+    const after = pushed(0.6, 1);
+    expect(after.knuckle - before.knuckle).toBeGreaterThan(0.005);
+    after.tips.forEach((t, i) => expect(t).toBeGreaterThan(before.tips[i]! + 0.003));
+  });
+  it('leaves a long hand as it was', () => {
+    const before = pushed(1.4, 0);
+    const after = pushed(1.4, 1);
+    expect(Math.abs(after.knuckle - before.knuckle)).toBeLessThan(0.001);
+  });
 });
 
 // Owner, 2026-12-09: "some characters hold their arms raised up unnaturally" (Ziggy, Patton, Cai): the clips' aim put
