@@ -485,7 +485,7 @@ export class BackdropVisuals {
   /** The backdrop's own batches (no shadows: the backdrop casts none), their levels picked before each frame. */
   private beltBatches(models: ModelLibrary): PropBatches {
     if (this.batches) return this.batches;
-    const batches = new PropBatches(this.scene, (path) => models.staticSources(path), 0, false, perfOn('propmerge'), false, perfOn('propfade'), { names: 'backdrop', shadows: false });
+    const batches = new PropBatches(this.scene, (path) => models.staticSources(path), 0, false, perfOn('propmerge'), false, perfOn('propfade'), { names: 'backdrop', shadows: false, squares: BELT_SQUARES });
     this.batches = batches;
     this.batchObserver = this.scene.onBeforeRenderObservable.add(() => {
       const cam = this.scene.activeCamera;
@@ -1101,8 +1101,14 @@ const THEME_BELTS: Record<string, Partial<BeltProfile>> = {
   'core.arctic': { props: [`${PINE}#1`, `${SPRUCE}#1`, 'rock_large', 'rocks_tall'] },
 };
 
-/** City blocks are merged per material and square of this many metres (as wide as the props' batches). */
-export const BLOCK_CELL = 128;
+/**
+ * The belt's batches and merged squares are this many times as wide as the map's props' (128 m: 512 m). The belt is a
+ * ring round the map seen whole from inside it, so narrow squares only split its copies into more draws: its GPU
+ * instances drew every copy of a model in one draw.
+ */
+export const BELT_SQUARES = 4;
+/** City blocks are merged per material and square of this many metres (as wide as the belt's batches). */
+export const BLOCK_CELL = 128 * BELT_SQUARES;
 /** The merge group of a block at (x, z) in material `material`. */
 export function blockGroup(x: number, z: number, material: number): string {
   return `${Math.floor(x / BLOCK_CELL)}_${Math.floor(z / BLOCK_CELL)}_${material}`;

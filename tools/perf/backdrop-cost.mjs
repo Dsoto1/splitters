@@ -7,7 +7,7 @@
 //   node tools/perf/backdrop-cost.mjs      (after `pnpm build`; serves BD_DIST on BD_PORT, default 4895, which must be free)
 //   BD_MAPS=st_johns,norman_shores  BD_DIST=dist (a comma list: builds measured in turn, round by round)
 //   BD_GRAPHICS=medium  BD_ROUNDS=3 (page loads a build)  BD_WARM=20 (s after the match starts)  BD_WALKS=40
-//   BD_QUERY=perfoff=…  BD_SIZE=640x360  BD_JSON=<file>  BD_CPU=2 (CDP CPU throttling)  CHROMIUM=<path>
+//   BD_LIST=1 (what of the backdrop each view draws)  BD_QUERY=perfoff=…  BD_SIZE=640x360  BD_JSON=<file>  BD_CPU=2 (CDP CPU throttling)  CHROMIUM=<path>
 //
 // SwiftShader draws on the CPU here: compare counts and the walk, not frame times.
 import { spawn } from 'node:child_process';
@@ -50,7 +50,7 @@ for (let i = 0; i < DISTS.length; i++) {
 }
 
 /** In the page: every viewpoint's counts and walk times, the scene held still meanwhile. */
-const measure = (walks) => {
+const measure = ([walks, list]) => {
   const v = window.__cs.view;
   const scene = v.scene;
   const engine = scene.getEngine();
@@ -91,7 +91,18 @@ const measure = (walks) => {
       const draws = counter?.current ?? 0;
       const act = scene.getActiveMeshes();
       let backdropActive = 0;
-      for (let i = 0; i < act.length; i++) if (backdropOf(act.data[i])) backdropActive++;
+      // The backdrop's triangles drawn: an instance its own (its level's), a batch its copies', a merged mesh its index list.
+      let backdropTris = 0;
+      for (let i = 0; i < act.length; i++) {
+        const m = act.data[i];
+        if (!backdropOf(m)) continue;
+        backdropActive++;
+        if (/^backdrop_(sky|ground|ridge|far|belt_env)/.test(m.name)) continue;
+        // (An instance draws its source's level of detail for its distance: null, culled at range.)
+        const lod = m.isAnInstance ? m.getLOD(cam) : m;
+        if (!lod) continue;
+        backdropTris += ((m.thinInstanceCount || 1) * (lod.getTotalIndices?.() ?? 0)) / 3;
+      }
       const candidates = scene.getActiveMeshCandidates().length;
       const times = [];
       for (let w = 0; w < walks; w++) {
@@ -100,7 +111,21 @@ const measure = (walks) => {
         times.push(performance.now() - t0);
       }
       times.sort((a, b) => a - b);
-      views.push({ draws, active: act.length, backdropActive, candidates, walk: times[times.length >> 1] });
+      // BD_LIST: what of the backdrop each view draws (an instance by its source mesh: one draw for all its instances).
+      const drawn = {};
+      if (list) {
+        const meshes = scene.getActiveMeshes();
+        for (let i = 0; i < meshes.length; i++) {
+          const m = meshes.data[i];
+          if (!backdropOf(m) && !(m.isAnInstance && backdropOf(m.sourceMesh))) {
+            const src = m.isAnInstance ? null : m.instances?.length ? m : null;
+            if (!src || !src.instances.some((x) => backdropOf(x) && x.isEnabled())) continue;
+          }
+          const k = (m.isAnInstance ? `instance of ${m.sourceMesh.name}` : m.name).replace(/[0-9]+/g, '#');
+          drawn[k] = (drawn[k] ?? 0) + 1;
+        }
+      }
+      views.push({ draws, active: act.length, backdropActive, backdropTris, candidates, walk: times[times.length >> 1], ...(list ? { drawn } : {}) });
     }
     out[name] = views;
   }
@@ -133,7 +158,7 @@ async function once(browser, url, map) {
     const cdp = await ctx.newCDPSession(page);
     await cdp.send('Emulation.setCPUThrottlingRate', { rate: CPU });
   }
-  const r = await page.evaluate(measure, WALKS);
+  const r = await page.evaluate(measure, [WALKS, !!process.env.BD_LIST]);
   await ctx.close();
   return r;
 }
@@ -153,6 +178,7 @@ for (const map of MAPS) {
       const x = await once(browser, urls[i], map).catch((e) => (console.log(`  ${map} ${DISTS[i]} failed: ${e.message}`), null));
       if (!x) continue;
       results[map][i].push(x);
+      if (process.env.BD_LIST) for (const spot of ['spawn', 'high']) x[spot].forEach((v, k) => console.log(`  ${spot} ${k}: ${JSON.stringify(v.drawn)}`));
       console.log(`${map} ${DISTS[i]} round ${r + 1}: meshes ${x.scene.meshes} (backdrop ${x.scene.backdrop}, ${x.scene.backdropInstances} instances) | spawn draws ${sum(x.spawn, 'draws')} active ${sum(x.spawn, 'active')} (backdrop ${sum(x.spawn, 'backdropActive')}) cand ${sum(x.spawn, 'candidates')} walk ${sum(x.spawn, 'walk').toFixed(2)} | high draws ${sum(x.high, 'draws')} active ${sum(x.high, 'active')} (backdrop ${sum(x.high, 'backdropActive')}) cand ${sum(x.high, 'candidates')} walk ${sum(x.high, 'walk').toFixed(2)}`);
     }
   }
@@ -167,7 +193,7 @@ for (const map of MAPS) {
     const m = (f) => median(rs.map(f));
     console.log(`${map} ${DISTS[i]}: scene meshes ${m((x) => x.scene.meshes)}, enabled ${m((x) => x.scene.enabled)}, backdrop meshes ${m((x) => x.scene.backdrop)} (enabled ${m((x) => x.scene.backdropEnabled)}, instances ${m((x) => x.scene.backdropInstances)}, thin ${m((x) => x.scene.backdropThin)})`);
     for (const spot of ['spawn', 'high']) {
-      console.log(`  ${spot}: draws ${m((x) => sum(x[spot], 'draws'))}, candidates ${m((x) => sum(x[spot], 'candidates'))}, active ${m((x) => sum(x[spot], 'active'))} (backdrop ${m((x) => sum(x[spot], 'backdropActive'))}), walk ${m((x) => sum(x[spot], 'walk')).toFixed(2)} ms`);
+      console.log(`  ${spot}: backdrop props' triangles ${Math.round(m((x) => sum(x[spot], 'backdropTris')))}, draws ${m((x) => sum(x[spot], 'draws'))}, candidates ${m((x) => sum(x[spot], 'candidates'))}, active ${m((x) => sum(x[spot], 'active'))} (backdrop ${m((x) => sum(x[spot], 'backdropActive'))}), walk ${m((x) => sum(x[spot], 'walk')).toFixed(2)} ms`);
     }
   }
 }

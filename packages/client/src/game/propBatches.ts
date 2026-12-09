@@ -313,16 +313,20 @@ export class PropBatches {
     /**
      * `names`: the start of its meshes' names (`static`; the backdrop's `backdrop`, which keeps them out of the shadow
      * pass, splats and the like, as its instances were). `shadows` false: nothing it draws casts, and it makes no
-     * shadow-only batches (the backdrop past the border, docs/perf/2026-12-09-backdrop.md).
+     * shadow-only batches (the backdrop past the border, docs/perf/2026-12-09-backdrop.md). `squares`: its batches' and
+     * merged squares' width as a multiple of the usual (MERGE_CELL, propSectorSize): far scenery seen whole from inside
+     * the map draws in fewer, wider squares.
      */
-    opts: { names?: string; shadows?: boolean } = {},
+    opts: { names?: string; shadows?: boolean; squares?: number } = {},
   ) {
     this.names = opts.names ?? 'static';
     this.shadows = opts.shadows ?? true;
+    this.squares = opts.squares ?? 1;
   }
 
   private readonly names: string;
   private readonly shadows: boolean;
+  private readonly squares: number;
 
   /**
    * Draw the prop under `root` (placed and turned: its world matrix is the copy's) as a copy of model `path` in its
@@ -467,7 +471,7 @@ export class PropBatches {
 
   /** A merged copy into the cell of its square, out of the one it was in (merged meshes cast nothing: cast or quiet alike). */
   private place(k: Copy): void {
-    const key = sectorKey(k, MERGE_CELL);
+    const key = sectorKey(k, MERGE_CELL * this.squares);
     if (k.cell?.key === key) {
       k.cell.stale = true;
       return;
@@ -600,7 +604,7 @@ export class PropBatches {
 
   /** The batch drawing copy `c` of group `g` at `level` (its square at that level's size, cast or quiet, breakable or not). */
   private batch(g: Group, level: number, c: Copy): Batch {
-    const size = propSectorSize(level);
+    const size = propSectorSize(level) * this.squares;
     const sector = sectorKey(c, size);
     const key = `${level}|${sector}|${c.quiet ? 1 : 0}|${c.breakable ? 1 : 0}`;
     let b = g.batches.get(key);
