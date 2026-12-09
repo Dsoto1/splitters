@@ -263,12 +263,12 @@ export class BloodVisuals {
 
   /**
    * A splat (a wrapped decal: splatDecals.ts) of `radius` at `at` on a surface facing `normal`; `from` the way the
-   * fluid was going (a splash runs on to a wall that way first). A kill's pool always lands; a hit's splats and the
+   * fluid was going (a splash runs on to a wall that way first). A kill's pool always lands (in a later frame when this one's splat time is spent); a hit's splats and the
    * drops' specks are skipped when the frame already built a few (a spray throws many).
    */
   private splat(at: Vector3, normal: Vec3, radius: number, kind: SplatKind, from: Vec3 | null = null, pool = false): void {
     // A decal's square is about 2.6 radii across for the old disc's spread (its blob and droplets inside).
-    this.splats?.land(kind.look, at, normal, radius * 2.6, { color: kind.color, from, optional: !pool, wall: radius > 0.2 });
+    this.splats?.land(kind.look, at, normal, radius * 2.6, { color: kind.color, from, optional: !pool, later: pool, wall: radius > 0.2 });
   }
 
   /** Splats lying now (tests). */

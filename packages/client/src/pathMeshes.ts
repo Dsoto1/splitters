@@ -60,14 +60,22 @@ function pathStrip(terrain: TerrainData | null, p: MapPath, from: number, to: nu
  * fighting the other in jagged patches. Shared by the game
  * and MapMaker; `terrain` is the ground as played (with the paths laid in).
  */
-export function buildPathMeshes(scene: Scene, doc: MapDocument, terrain: TerrainData | null, styler: MapStyler, name = 'path'): Mesh[] {
+/** Which path a ribbon or paint line was built for (MapMaker draws again only the paths the ground changed under). */
+const pathOf = new WeakMap<Mesh, string>();
+export function pathOfMesh(m: Mesh): string | undefined {
+  return pathOf.get(m);
+}
+
+/** The drawn paths' ribbons (and an asphalt road's paint lines), one mesh each; `only`: just these paths' (by id). */
+export function buildPathMeshes(scene: Scene, doc: MapDocument, terrain: TerrainData | null, styler: MapStyler, name = 'path', only?: ReadonlySet<string>): Mesh[] {
   const out: Mesh[] = [];
   const mats = new Map<string, StandardMaterial>();
   const race = racePath(doc);
   const levels = pathDrawLevels(doc.paths);
   for (const p of doc.paths ?? []) {
     // Roads only (routes are never drawn; the race track is drawn as a race road, roadMeshes.ts).
-    if (p.points.length < 2 || !pathDrawn(p) || p === race) continue;
+    if (p.points.length < 2 || !pathDrawn(p) || p === race || (only && !only.has(p.id))) continue;
+    const from = out.length;
     const look = PATH_LOOKS[p.style];
     const level = levels.get(p.id) ?? { rank: 0, lift: pathLift(p) };
     const rank = level.rank;
@@ -91,6 +99,7 @@ export function buildPathMeshes(scene: Scene, doc: MapDocument, terrain: Terrain
       out.push(strip(scene, `${name}_${p.id}_edge_r`, pathStrip(terrain, p, half - 0.5, half - 0.3, 1, lift + 0.02), white));
       out.push(strip(scene, `${name}_${p.id}_centre`, pathStrip(terrain, p, -0.1, 0.1, 1, lift + 0.02), white, undefined, (s) => Math.floor(s / 3) % 2 === 0));
     }
+    for (let i = from; i < out.length; i++) pathOf.set(out[i]!, p.id);
   }
   for (const m of out) {
     m.isPickable = false;

@@ -12,7 +12,9 @@ import { Matrix, Quaternion, Vector2, Vector3, Vector4 } from '@babylonjs/core/M
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { versioned } from '../assetUrl.ts';
 import { sampleCurve } from './muzzleFlash.ts';
-import { GOVERN_NEAR, governed, governor } from './frameGovernor.ts';
+import { GOVERN_NEAR, governed, governedStride, governor } from './frameGovernor.ts';
+import { Frustum } from '@babylonjs/core/Maths/math.frustum';
+import { Plane } from '@babylonjs/core/Maths/math.plane';
 import { perfOn } from './perfSwitches.ts';
 
 /**
@@ -2294,7 +2296,16 @@ interface Playing {
   step: number;
   /** Its meshes, and their material at a brightness step. */
   pieces: { meshes: Mesh[]; at: (step: number) => ShaderMaterial | null }[];
+  /** Wall time (s) of the frames it was not stepped in, handed to its next step (GodotVfx.update: far ones step less often). */
+  owed: number;
+  /** Which frame of a stride it steps on (spread by its number, so the far ones don't all step on one frame). */
+  phase: number;
+  /** Moved by its handle since it last stepped: it steps this frame, wherever it is (a moving ball never lags). */
+  moved: boolean;
 }
+
+/** An effect's reach (m) round its place at scale 1, for whether any of it is on screen (an explosion's smoke and debris). */
+const EFFECT_REACH = 8;
 
 /** Brightness steps a dimmed play can be drawn at (each a material of its own, made when first needed). */
 const GAIN_STEPS = 10;
@@ -2374,6 +2385,28 @@ function rootMatrix(at: Vector3, place: VfxPlace): Matrix {
   const q = place.up && Math.abs(place.up.y) < 0.999 ? Quaternion.FromUnitVectorsToRef(Vector3.Up(), place.up.clone().normalize(), new Quaternion()) : place.up && place.up.y < 0 ? Quaternion.RotationAxis(Vector3.Right(), Math.PI) : Quaternion.Identity();
   if (place.yaw) q.multiplyInPlace(Quaternion.RotationAxis(Vector3.Up(), place.yaw));
   return Matrix.Compose(new Vector3(scale, scale, scale), q, at);
+}
+
+/** How often an effect placed by `root` steps (frameGovernor.ts governedStride): by its distance from `eye` and whether any of it is in view. */
+function strideOf(root: Matrix, eye: Vector3, planes: readonly Plane[], level: number): number {
+  const m = root.m;
+  const x = m[12]!;
+  const y = m[13]!;
+  const z = m[14]!;
+  // (A play's scale is the same on every axis. Math.hypot allocates a call: sqrt.)
+  const r = EFFECT_REACH * Math.sqrt(m[0]! * m[0]! + m[1]! * m[1]! + m[2]! * m[2]!);
+  let on = true;
+  for (const pl of planes)
+    if (pl.normal.x * x + pl.normal.y * y + pl.normal.z * z + pl.d < -r) {
+      on = false;
+      break;
+    }
+  const dx = x - eye.x;
+  const dy = y - eye.y;
+  const dz = z - eye.z;
+  // Measured to the nearest of its reach, so a big blast's near edge counts as near.
+  const d = Math.max(0, Math.sqrt(dx * dx + dy * dy + dz * dz) - r);
+  return governedStride(d * d, on, level);
 }
 
 /**
@@ -2463,6 +2496,7 @@ export class GodotVfx {
     return {
       move(to: Vector3, place?: VfxPlace) {
         p.root = rootMatrix(to, { scale: opts.scale, up: opts.up, yaw: opts.yaw, ...place });
+        p.moved = true;
       },
       setLevel(level: number) {
         p.want = Math.max(0, Math.min(1, level));
@@ -2601,7 +2635,7 @@ export class GodotVfx {
     }
     const level = loop ? 0 : 1;
     const gain = dim ? Math.max(0, Math.min(1, opts.gain ?? 1)) : 1;
-    const p: Playing = { t: 0, length: anim?.length ?? 1, root, emitters, props, tracks, started, speed: (opts.speed ?? 1) * slow, slowed: slow < 1, loop, stopAt: null, level, want: 1, minor: !!opts.minor, gain, fadeIn: dim ? Math.max(0, opts.fadeIn ?? 0) : 0, age: 0, step: GAIN_STEPS, pieces };
+    const p: Playing = { t: 0, length: anim?.length ?? 1, root, emitters, props, tracks, started, speed: (opts.speed ?? 1) * slow, slowed: slow < 1, loop, stopAt: null, level, want: 1, minor: !!opts.minor, gain, fadeIn: dim ? Math.max(0, opts.fadeIn ?? 0) : 0, age: 0, step: GAIN_STEPS, pieces, owed: 0, phase: id % 6, moved: false };
     if (dim) this.applyGain(p);
     this.playing.push(p);
     return p;
@@ -2631,6 +2665,12 @@ export class GodotVfx {
 
   update(dtMs: number): void {
     if (!this.playing.length) return;
+    const t0 = performance.now();
+    this.frame(dtMs);
+    this.updateMs += performance.now() - t0;
+  }
+
+  private frame(dtMs: number): void {
     const wall = Math.min(0.05, dtMs / 1000);
     const now = performance.now() / 1000;
     // The sun's direction and colours are set on a material only when they changed since it last had them (`fxlight`:
@@ -2648,17 +2688,56 @@ export class GodotVfx {
       m.setVector3('eye', this.scene.activeCamera?.globalPosition ?? Vector3.Zero());
     }
     const cam = this.scene.activeCamera;
+    // While the frame governor cuts (frameGovernor.ts governedStride), effects far off or off screen step every second
+    // or third frame, each with the frames' time it missed summed: they keep their timing and end when they would have,
+    // only in bigger steps where nobody can tell. Near and on-screen ones step every frame, so they look the same.
+    // Nothing the game plays by reads an effect (they are pictures only; a lasting one's `done` may come a frame or two
+    // later, and its callers only start another).
+    const level = governor.level;
+    const eye = level > 0 && cam && this.stride ? cam.globalPosition : null;
+    // (This frame's view: the view and projection brought up to date first, so an effect coming into view as the camera
+    // turns is judged by where the camera looks now, not where it looked at the last render.)
+    if (eye) {
+      cam!.getViewMatrix();
+      cam!.getProjectionMatrix();
+    }
+    const planes = eye ? (Frustum.GetPlanesToRef(cam!.getTransformationMatrix(), this.planes), this.planes) : null;
+    const frame = ++this.frameNo;
     // In place, in order (what `filter` kept before).
     const playing = this.playing;
     let kept = 0;
     for (let i = 0; i < playing.length; i++) {
       const p = playing[i]!;
-      if (this.advance(p, wall, cam)) playing[kept++] = p;
+      p.owed += wall;
+      if (eye && !p.moved) {
+        const stride = strideOf(p.root, eye, planes!, level);
+        if (stride > 1 && (frame + p.phase) % stride !== 0) {
+          this.skipped++;
+          playing[kept++] = p;
+          continue;
+        }
+      }
+      const owed = p.owed;
+      p.owed = 0;
+      p.moved = false;
+      this.stepped++;
+      if (this.advance(p, owed, cam)) playing[kept++] = p;
     }
     playing.length = kept;
   }
 
-  /** One effect's frame. False: it has ended (and its meshes are gone). */
+  private frameNo = 0;
+  /** Far and off-screen effects step less often while the governor cuts (`?perfoff=fxstride`: never; tools/perf/crowd-cost CROWD_STRIDE_AB switches it). */
+  stride = perfOn('fxstride');
+  /** Script time in `update` (ms) since the page opened (tools/perf/crowd-cost). */
+  updateMs = 0;
+  /** The camera's view planes this frame (kept: no garbage a frame). */
+  private readonly planes: Plane[] = [0, 1, 2, 3, 4, 5].map(() => new Plane(0, 0, 0, 0));
+  /** Effect steps taken and put off (far ones while the governor cuts), since the page opened (tools/perf/crowd-cost). */
+  stepped = 0;
+  skipped = 0;
+
+  /** One effect's frame (`wall`: the seconds since its last one). False: it has ended (and its meshes are gone). */
   private advance(p: Playing, wall: number, cam: Camera | null): boolean {
     {
       const dt = wall * p.speed;

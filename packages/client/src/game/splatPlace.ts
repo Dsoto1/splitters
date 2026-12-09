@@ -226,6 +226,11 @@ export class SplatBudget {
     return this.tokens >= 1 && this.frameMs < this.o.frameMs * (1 - 0.5 * this.load) && dist <= this.o.reach * (1 - this.load / 3);
   }
 
+  /** Whether this frame's splat building time is not yet spent (a `later` splat is built now). */
+  room(): boolean {
+    return this.frameMs < this.o.frameMs * (1 - 0.5 * this.load);
+  }
+
   /** A splat was built, taking `ms` (`optional`: it spends a token). */
   spent(ms: number, optional: boolean): void {
     this.frameMs += ms;

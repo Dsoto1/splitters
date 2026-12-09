@@ -100,6 +100,8 @@ interface Chunk {
   sectors: Sector[];
   /** Plants drawn now, as a share of the chunk's (0: hidden). */
   shown: number;
+  /** What it was placed from (place's per-chunk map: the very same object while the chunk is not placed again). */
+  src: ReadonlyMap<string, number[]>;
 }
 
 /**
@@ -110,8 +112,8 @@ interface Chunk {
 interface Sector {
   mesh: Mesh;
   buffer: Float32Array;
-  /** Each chunk's plants (shuffled, so drawing the first n thins evenly). */
-  parts: { chunk: Chunk; matrices: Float32Array }[];
+  /** Each chunk's plants (shuffled, so drawing the first n thins evenly), and the placed list they were shuffled from. */
+  parts: { chunk: Chunk; matrices: Float32Array; src: readonly number[]; seed: string }[];
   dirty: boolean;
 }
 
@@ -127,6 +129,11 @@ const SECTOR = 2;
 export class FoliageVisuals {
   private chunks: Chunk[] = [];
   private sectors: Sector[] = [];
+  /** The chunks and sectors by key, for the next growth to keep what it didn't change. */
+  private chunkByKey = new Map<string, Chunk>();
+  private sectorByKey = new Map<string, Sector>();
+  /** Each model's meshes, made once (kept until the view goes) and cloned per sector. */
+  private baked = new Map<string, Promise<Mesh[]>>();
   private bases: Mesh[] = [];
   private materials: StandardMaterial[] = [];
   private build = 0;
@@ -142,11 +149,16 @@ export class FoliageVisuals {
     private readonly models: ModelLibrary,
   ) {}
 
-  /** (Re)grow everything for this terrain; `boxes` are floors and walls plants must not poke through. */
+  /**
+   * (Re)grow everything for this terrain; `boxes` are floors and walls plants must not poke through. After an edit only
+   * the chunks whose ground, floors or ground cuts changed are placed again, and only the sectors drawing one of those
+   * are made again: the rest keep their meshes (a structure's Save reshapes the ground round its copies; making every
+   * sector of a big map again was most of the plants' share of its redraw, docs/FLAKES.md "Save with 10 copies").
+   */
   async grow(t: TerrainData | null, boxes: readonly WorldBox[], seed: string, water: readonly FoliageWater[] = []): Promise<void> {
     const build = ++this.build;
-    this.clear();
     if (!t) {
+      this.clear();
       this.placed = null;
       return;
     }
@@ -157,61 +169,94 @@ export class FoliageVisuals {
     const marks = new Map<number, number>();
     const placements = place(t, boxes, seed, water, dirty && prev ? { dirty, prev: prev.out, marks: prev.marks } : undefined, marks);
     this.placed = { t, boxes, seed, water: waterKey(water), cuts: terrainCuts(t), out: placements, marks };
-    if (!placements.size) return;
+    const models = [...new Set([...placements.values()].flatMap((byModel) => [...byModel.keys()]))];
     const geometry = new Map<string, Mesh[]>();
-    await Promise.all(
-      [...new Set([...placements.values()].flatMap((byModel) => [...byModel.keys()]))].map(async (model) => {
-        // Environment species: `env.<id>` or `env.<id>#<variant>`, drawn from their variant's file.
-        const [id, variant] = model.split('#') as [string, string | undefined];
-        const def = getProp(id);
-        if (id.startsWith('env.')) {
-          const file = envModelFile(id, variant ? Number(variant) : undefined);
-          if (file) geometry.set(model, await this.bakeEnv(file, model, ENV_LEVEL[id] ?? 0));
-        } else if (def) geometry.set(model, await this.bake(def.file, model));
-      }),
-    );
-    if (build !== this.build) {
-      for (const list of geometry.values()) for (const m of list) m.dispose();
-      return;
-    }
-    for (const list of geometry.values()) this.bases.push(...list);
+    await Promise.all(models.map(async (model) => geometry.set(model, await this.bakeOnce(model))));
+    if (build !== this.build) return;
+    const oldChunks = this.chunkByKey;
+    const oldSectors = this.sectorByKey;
+    this.chunks = [];
+    this.chunkByKey = new Map();
     const byKey = new Map<string, { base: Mesh; parts: Sector['parts'] }>();
     for (const [key, byModel] of placements) {
       const [kind, cx, cz] = key.split(':') as [Kind, string, string];
-      const chunk: Chunk = { x: (+cx + 0.5) * CHUNK, z: (+cz + 0.5) * CHUNK, kind, sectors: [], shown: 1 };
+      // A chunk not placed again keeps its object (and its thinning as shown now).
+      const old = oldChunks.get(key);
+      const chunk: Chunk = old && old.src === byModel ? old : { x: (+cx + 0.5) * CHUNK, z: (+cz + 0.5) * CHUNK, kind, sectors: [], shown: 1, src: byModel };
+      chunk.sectors = [];
       const sector = `${Math.floor(+cx / SECTOR)}:${Math.floor(+cz / SECTOR)}`;
       for (const [model, matrices] of byModel) {
-        const buf = shuffled(matrices, key + model);
         (geometry.get(model) ?? []).forEach((base, b) => {
           const k = `${model}|${b}|${sector}`;
           let s = byKey.get(k);
           if (!s) byKey.set(k, (s = { base, parts: [] }));
-          s.parts.push({ chunk, matrices: buf });
+          s.parts.push({ chunk, matrices: EMPTY, src: matrices, seed: key + model });
         });
       }
       this.chunks.push(chunk);
+      this.chunkByKey.set(key, chunk);
     }
+    this.sectors = [];
+    this.sectorByKey = new Map();
+    // (A chunk's plants of one model shuffled once, shared by that model's meshes.)
+    const mixed = new Map<string, Float32Array>();
     for (const [k, { base, parts }] of byKey) {
-      const buffer = new Float32Array(parts.reduce((n, p) => n + p.matrices.length, 0));
-      let at = 0;
-      for (const p of parts) {
-        buffer.set(p.matrices, at);
-        at += p.matrices.length;
+      const old = oldSectors.get(k);
+      let sector: Sector;
+      if (old && old.parts.length === parts.length && old.parts.every((p, i) => p.chunk === parts[i]!.chunk && p.src === parts[i]!.src)) {
+        // Every chunk it draws is the very one it drew: kept as it is.
+        sector = old;
+        oldSectors.delete(k);
+      } else {
+        for (const p of parts) {
+          let m = mixed.get(p.seed);
+          if (!m) mixed.set(p.seed, (m = shuffled(p.src, p.seed)));
+          p.matrices = m;
+        }
+        const buffer = new Float32Array(parts.reduce((n, p) => n + p.matrices.length, 0));
+        let at = 0;
+        for (const p of parts) {
+          buffer.set(p.matrices, at);
+          at += p.matrices.length;
+        }
+        // Instance buffers live on the geometry, so each sector needs its own copy (a few hundred vertices).
+        const mesh = base.clone(`${base.name}_${k}`, null, true)!;
+        mesh.makeGeometryUnique();
+        mesh.setEnabled(true);
+        mesh.thinInstanceSetBuffer('matrix', buffer, 16, false);
+        // Bounds over every plant in the sector, so it is culled when out of view.
+        mesh.thinInstanceRefreshBoundingInfo(false);
+        mesh.freezeWorldMatrix();
+        mesh.doNotSyncBoundingInfo = true;
+        // (Dirty: a kept chunk in it may be thinned now; the next update counts it again.)
+        sector = { mesh, buffer, parts, dirty: true };
       }
-      // Instance buffers live on the geometry, so each sector needs its own copy (a few hundred vertices).
-      const mesh = base.clone(`${base.name}_${k}`, null, true)!;
-      mesh.makeGeometryUnique();
-      mesh.setEnabled(true);
-      mesh.thinInstanceSetBuffer('matrix', buffer, 16, false);
-      // Bounds over every plant in the sector, so it is culled when out of view.
-      mesh.thinInstanceRefreshBoundingInfo(false);
-      mesh.freezeWorldMatrix();
-      mesh.doNotSyncBoundingInfo = true;
-      const sector: Sector = { mesh, buffer, parts, dirty: false };
-      for (const p of parts) p.chunk.sectors.push(sector);
+      for (const p of sector.parts) p.chunk.sectors.push(sector);
       this.sectors.push(sector);
+      this.sectorByKey.set(k, sector);
     }
+    for (const s of oldSectors.values()) s.mesh.dispose();
     this.lastX = this.lastZ = Infinity;
+  }
+
+  /** A model's meshes, baked the first time it is asked for (an environment species `env.<id>` or `env.<id>#<variant>`, or a prop). */
+  private bakeOnce(model: string): Promise<Mesh[]> {
+    let p = this.baked.get(model);
+    if (!p) {
+      const [id, variant] = model.split('#') as [string, string | undefined];
+      const def = getProp(id);
+      p = (async () => {
+        let meshes: Mesh[] = [];
+        if (id.startsWith('env.')) {
+          const file = envModelFile(id, variant ? Number(variant) : undefined);
+          if (file) meshes = await this.bakeEnv(file, model, ENV_LEVEL[id] ?? 0);
+        } else if (def) meshes = await this.bake(def.file, model);
+        this.bases.push(...meshes);
+        return meshes;
+      })();
+      this.baked.set(model, p);
+    }
+    return p;
   }
 
   /**
@@ -270,6 +315,9 @@ export class FoliageVisuals {
     for (const m of this.materials) m.dispose();
     this.chunks = [];
     this.sectors = [];
+    this.chunkByKey = new Map();
+    this.sectorByKey = new Map();
+    this.baked = new Map();
     this.bases = [];
     this.materials = [];
   }
@@ -553,6 +601,8 @@ function sameList<T>(a: readonly T[], b: readonly T[]): boolean {
 }
 
 /** A chunk's plant matrices in a seeded random order, so drawing only the first n thins them evenly. */
+const EMPTY = new Float32Array(0);
+
 function shuffled(matrices: readonly number[], seed: string): Float32Array {
   const n = matrices.length / 16;
   const order = Array.from({ length: n }, (_, i) => i);

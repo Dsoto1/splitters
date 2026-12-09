@@ -27,12 +27,21 @@ export interface FaceCache {
    */
   removed?: RenderFace[];
   added?: RenderFace[];
+  /** Why the last update was a full pass (tools: mapmaker-times): the first, the boxes' order changed, too much changed, too much to clip again. */
+  why?: 'first' | 'order' | 'many' | 'redo';
 }
 
 /** Touching, with room for visibleFaces' own tolerances (seams, slivers). */
 const REACH = 0.05;
-/** Past this share of the drawn boxes changed, clip them all (as cheap, and simpler). */
+/** Past this share of the drawn boxes to clip again (the changed ones and what they touch), clip them all (as cheap, and simpler). */
 const FULL_SHARE = 0.25;
+/**
+ * Past this share of the drawn boxes new or gone, clip them all without looking further. Higher than FULL_SHARE: what
+ * a partial pass costs is what it clips again, and a change spread over a map is mostly far from the rest. A Save of a
+ * structure with 10 linked copies on St. Jasper's changes 1,136 of about 4,000 drawn boxes (every copy's floors): the
+ * partial pass, 33-90 ms, the full one it fell back to, 200-450 (docs/FLAKES.md, "Save with 10 copies").
+ */
+const MANY_SHARE = 0.6;
 /** How many drawn boxes on a box is looked for as the very object, past the next in the list before. */
 const LOOK_AHEAD = 8;
 
@@ -79,9 +88,9 @@ function index(faces: readonly RenderFace[], count: number): FaceCache['byBox'] 
   return { start, at };
 }
 
-function fullPass(boxes: readonly WorldBox[]): FaceCache {
+function fullPass(boxes: readonly WorldBox[], why: FaceCache['why'] = 'first'): FaceCache {
   const faces = visibleFaces(boxes);
-  return { boxes, faces, byBox: index(faces, boxes.length), redone: boxes.length, full: true, changed: true };
+  return { boxes, faces, byBox: index(faces, boxes.length), redone: boxes.length, full: true, changed: true, why };
 }
 
 /**
@@ -156,7 +165,7 @@ export function updateVisibleFaces(prev: FaceCache | null, boxes: readonly World
   }
   const gone: number[] = [];
   for (let j = 0; j < old.length; j++) if (!taken[j] && isDrawnBox(old[j]!)) gone.push(j);
-  if (reordered || fresh.length + gone.length > Math.max(8, FULL_SHARE * Math.max(drawn, drawnBefore))) return fullPass(boxes);
+  if (reordered || fresh.length + gone.length > Math.max(8, MANY_SHARE * Math.max(drawn, drawnBefore))) return fullPass(boxes, reordered ? 'order' : 'many');
   const faces: RenderFace[] = [];
   /** Box i's faces as they were (box from[i] in the list before), under its index now. */
   const keep = (i: number) => {
@@ -193,7 +202,7 @@ export function updateVisibleFaces(prev: FaceCache | null, boxes: readonly World
     if (!again[i] && touches(bb, hull) && changed.some((c) => touches(bb, c))) again[i] = 1;
     if (again[i]) redo.push(i);
   }
-  if (redo.length > FULL_SHARE * drawn && redo.length > 8) return fullPass(boxes);
+  if (redo.length > FULL_SHARE * drawn && redo.length > 8) return fullPass(boxes, 'redo');
   // Among them and everything that touches one of them (which hides and outranks, but keeps its own faces).
   let lo: Aabb = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity];
   for (const i of redo) {
