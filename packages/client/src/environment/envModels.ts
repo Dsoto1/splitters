@@ -59,9 +59,10 @@ export async function loadEnvModel(scene: Scene, file: string): Promise<EnvModel
 /**
  * A hidden template mesh for one part, with its material and wind weights, ready to clone per batch. `looks`: the
  * same part of the species' other looks of this shape (environment/envLooks.ts), their colours carried as
- * `envLook1`… for the looks material.
+ * `envLook1`… for the looks material. `fade`: drawn with the fading material (the ground's plants, foliage.ts), its
+ * copies carrying `envFade`.
  */
-export function partMesh(scene: Scene, name: string, part: EnvPart, materials: EnvMaterials, looks: readonly EnvPart[] = []): Mesh {
+export function partMesh(scene: Scene, name: string, part: EnvPart, materials: EnvMaterials, looks: readonly EnvPart[] = [], fade = false): Mesh {
   const mesh = new Mesh(name, scene);
   part.data.applyToMesh(mesh, false);
   if (part.wind) mesh.setVerticesData(ENV_WIND_KIND, part.wind, false, 2);
@@ -69,7 +70,7 @@ export function partMesh(scene: Scene, name: string, part: EnvPart, materials: E
   // Colours come as 3 or 4 numbers a vertex (the shader reads a vec4; a missing alpha is 1).
   looks.forEach((l, i) => mesh.setVerticesData(`${ENV_LOOK_KIND}${i + 1}`, Float32Array.from(l.data.colors!), false, verts ? l.data.colors!.length / verts : 4));
   mesh.sideOrientation = part.sideOrientation;
-  mesh.material = materials.get(part.material, part.texture, looks.length);
+  mesh.material = materials.get(part.material, part.texture, looks.length, fade);
   mesh.isPickable = false;
   mesh.setEnabled(false);
   // Never drawn (only cloned): not a shadow caster either (the shadow list and its count leave it out).
