@@ -343,10 +343,10 @@ export const FX_MAP = {
       "tint": "#ff7a1a"
     },
     "goo": {
-      "pack": "hit_fx",
-      "effect": "vfx_hit_01",
-      "scale": 0.3,
-      "tint": "#ff5ac8"
+      "pack": "poison_fx",
+      "effect": "poison_area_vfx_03",
+      "scale": 0.4,
+      "anim": "oneshot"
     },
     "bubble": {
       "pack": "hit_fx",
@@ -550,6 +550,12 @@ export const FX_MAP = {
       "skip": [
         "Smoke"
       ]
+    },
+    "puddle.goo": {
+      "pack": "poison_fx",
+      "effect": "poison_puddle_vfx_04",
+      "scale": 0.45,
+      "ground": true
     },
     "cloud.toxic": {
       "pack": "poison_fx",

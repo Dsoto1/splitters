@@ -1,6 +1,6 @@
 import type { AnimationGroup } from '@babylonjs/core/Animations/animationGroup';
 import type { Scene } from '@babylonjs/core/scene';
-import type { LastingFx } from './lastingFx.ts';
+import type { LastingFx, LastingPlace } from './lastingFx.ts';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { Matrix, Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import type { Camera } from '@babylonjs/core/Cameras/camera';
@@ -606,6 +606,16 @@ export function smoothSmoke(m: { radius: number; left?: number; goal?: number; a
   if (Math.abs(m.left - left) > 0.2) m.left = left;
 }
 
+/**
+ * How a pack effect on a patch of ground (a goo puddle, a toxic area) is placed: as big as the zone (map.lasting's
+ * scale is per metre of radius), as strong as the zone's fade. Reduce flashing: dimmer and slower (its bubbles drift,
+ * its glow comes up gently; GROUND_CALM).
+ */
+export const GROUND_CALM = { level: 0.7, slow: 0.6 } as const;
+export function groundPlace(radius: number, fade: number, calm = reduceFlashing()): LastingPlace {
+  return { size: radius, level: fade * (calm ? GROUND_CALM.level : 1), ...(calm ? { slow: GROUND_CALM.slow } : {}) };
+}
+
 /** Ground hazards and fields from the snapshot, kept in step every frame. */
 export class ZoneVisuals {
   private readonly zones = new Map<string, ZoneMesh>();
@@ -698,6 +708,12 @@ export class ZoneVisuals {
         const p = m.root.position;
         this.lasting.want(id, 'cloud.toxic', { x: p.x, y: p.y + 0.1, z: p.z }, { size: m.radius, level: fade });
         for (const c of m.root.getChildMeshes()) c.visibility = this.lasting.drawn(id) ? 0.45 : 1;
+      }
+      if (m.kind === 'goo' && this.lasting) {
+        // Poison VFX's purple puddle over the goo's splat (the splat stays as its shape under it): one lasting place a
+        // zone, never one a hit (docs/LOOK.md, "Small splashes"); the ones with no place are their splat alone.
+        const p = m.root.position;
+        this.lasting.want(`zone:${key}`, 'puddle.goo', { x: p.x, y: p.y + 0.03, z: p.z }, groundPlace(m.radius, fade));
       }
       this.animate(m, now, fade);
     }

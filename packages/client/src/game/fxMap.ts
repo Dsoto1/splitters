@@ -20,6 +20,13 @@ export interface FxRef {
   readonly tint?: string;
   /** Lasting effects: parts of it left out (node names; godotVfx.ts VfxOptions.skip). */
   readonly skip?: readonly string[];
+  /** The effect's animation to play (godotVfx.ts VfxOptions.anim): Poison VFX's `oneshot` for a splash. */
+  readonly anim?: string;
+  /**
+   * A lasting effect on a patch of ground (a goo puddle, a toxic area): all of them together hold at most a share of
+   * the lasting places (game/lastingFx.ts GROUND_SHARE), so ten guns' puddles never take every fire's and aura's.
+   */
+  readonly ground?: boolean;
 }
 
 /** What a surface is made of (content/surface-types.json), the same list the server's ballistic classes come from. */

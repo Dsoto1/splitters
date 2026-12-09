@@ -2233,6 +2233,8 @@ class Prop {
   decay = 0;
   /** The playing effect's strength (pextra.w). */
   level = 1;
+  /** Its own fade from the animation (an `alpha_multiplier` track: Poison VFX's `oneshot` swells and fades its puddle). */
+  alpha = 1;
   constructor(
     mesh: Mesh,
     readonly name: string,
@@ -2254,7 +2256,7 @@ class Prop {
     Matrix.ComposeToRef(pScale.set(s.x * this.scale[0], s.y * this.scale[1], s.z * this.scale[2]), q, pT.set(this.pos[0], this.pos[1], this.pos[2]), pM).multiplyToRef(root, pM2);
     pM2.copyToArray(this.matrix, 0);
     this.extraBuf[1] = this.decay;
-    this.extraBuf[3] = this.level;
+    this.extraBuf[3] = this.level * this.alpha;
     this.mesh.thinInstanceBufferUpdated('matrix');
     this.mesh.thinInstanceBufferUpdated('pextra');
   }
@@ -2355,6 +2357,11 @@ export interface VfxOptions extends VfxPlace {
    * from none: an aura on a status that lasts three seconds is whole at once (its level still fades it in).
    */
   prefill?: boolean;
+  /**
+   * Play this animation of the effect (its name in the pack: Poison VFX's `oneshot`, a puddle that swells and fades
+   * in two seconds) in place of `main` (a one-shot) or `open` (a lasting effect); unknown names fall back.
+   */
+  anim?: string;
 }
 
 /** A lasting effect playing (GodotVfx.start): move it, fade it, stop it. */
@@ -2543,7 +2550,7 @@ export class GodotVfx {
     if (!fx) return null;
     const root = rootMatrix(at, opts);
     // A lasting effect opens (its `open` animation) and runs; a one-shot plays `main`.
-    const anim = (loop ? (fx.animations.open ?? fx.animations.main) : fx.animations.main) ?? Object.values(fx.animations).find((a) => a.length > 0.01);
+    const anim = (opts.anim ? fx.animations[opts.anim] : undefined) ?? (loop ? (fx.animations.open ?? fx.animations.main) : fx.animations.main) ?? Object.values(fx.animations).find((a) => a.length > 0.01);
     const emitters = new Map<string, Emitter>();
     const props: Prop[] = [];
     const pieces: Playing['pieces'] = [];
@@ -2783,6 +2790,8 @@ export class GodotVfx {
         else if (prop === 'position' && v3) set3(pr.pos, v3);
         else if (prop === 'rotation' && v3) set3(pr.rot, v3);
         else if (prop.endsWith('effect_decay') && typeof v === 'number') pr.decay = v;
+        // (One-shots only: the lasting effects were tuned before this track was read.)
+        else if (!p.loop && typeof v === 'number' && tr.path.endsWith('alpha_multiplier')) pr.alpha = Math.max(0, Math.min(1, v));
       }
       const showProps = p.loop ? p.level > 0.001 : p.t < p.length;
       let alive = p.loop ? p.stopAt === null || p.level > 0.001 : p.t < p.length;

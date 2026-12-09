@@ -66,6 +66,12 @@ const HOLD = 0.8;
 const VIEW_HOLD = 1500;
 /** Pickup glows take at most this share of the lasting effects the graphics quality allows (low 2, medium 5, high 8). */
 const LOOT_SHARE = 0.5;
+/**
+ * Effects on patches of ground (`ground` in content/vfx.json: a goo puddle, a toxic area) take at most this share of the
+ * places together (low 2, medium 5, high 8): ten Goo Guns' puddles never take a fire's, a cloud's or an aura's place.
+ * The zones left without one keep their plain look (the splat, the cloud).
+ */
+export const GROUND_SHARE = 0.5;
 
 /**
  * Lasting pack effects for things that burn, glow or crackle while they last (content/vfx.json map.lasting):
@@ -159,11 +165,14 @@ export class LastingFx {
     const room = this.vfx.loopRoom + this.live.size;
     // Pickup glows take at most LOOT_SHARE of the places, however many pickups are near.
     const lootRoom = Math.floor(room * LOOT_SHARE);
+    const groundRoom = Math.floor(room * GROUND_SHARE);
     const keep = new Set<Want>();
     let loot = 0;
+    let ground = 0;
     for (const { w } of order) {
       if (keep.size >= room) break;
       if (w.key.startsWith('loot.') && loot++ >= lootRoom) continue;
+      if (lastingFx(w.key)?.ground && ground++ >= groundRoom) continue;
       keep.add(w);
     }
     for (const [id, l] of this.live) {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { GodotVfx, VfxHandle, VfxOptions } from '../src/game/godotVfx.ts';
-import { LastingFx } from '../src/game/lastingFx.ts';
+import { GROUND_SHARE, LastingFx } from '../src/game/lastingFx.ts';
 
 /** A stand-in for GodotVfx: `cap` lasting effects at once, each a handle that records what was done to it. */
 function fakeVfx(cap: number) {
@@ -311,5 +311,19 @@ describe('lasting effects (lastingFx.ts)', () => {
     fx.update(cam);
     fx.want('far', 'fire.zone', { x: 20, y: 0, z: 0 });
     expect([fx.drawn('far'), fx.pending('far')]).toEqual([false, false]);
+  });
+
+  it('gives effects on the ground (goo puddles, toxic areas) at most half the places together, nearest first', () => {
+    const { vfx } = fakeVfx(10);
+    const fx = new LastingFx(vfx);
+    const cam = { x: 0, y: 0, z: 0 };
+    // Ten Goo Guns' puddles and a fire further off than all of them.
+    for (let i = 0; i < 10; i++) fx.want(`goo${i}`, 'puddle.goo', { x: 2 + i, y: 0, z: 0 });
+    fx.want('fire', 'fire.zone', { x: 30, y: 0, z: 0 });
+    fx.update(cam);
+    const puddles = Array.from({ length: 10 }, (_, i) => fx.drawn(`goo${i}`));
+    expect(puddles.filter(Boolean).length).toBe(Math.floor(10 * GROUND_SHARE));
+    expect(puddles.slice(0, 5).every(Boolean)).toBe(true);
+    expect(fx.drawn('fire')).toBe(true);
   });
 });

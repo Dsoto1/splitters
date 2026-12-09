@@ -542,6 +542,26 @@ burning patches for the flame, a light, camera shake, rumble, thrown bodies and 
 - **Reduce flashing.** Dimmed (at most half bright) and faded in, and at most one every 0.4 s per shooter.
 - `?perfoff=streamfx` draws them as before. **Cost:** docs/perf/2026-12-08-stream-impacts.md.
 
+## Goo and acid zones (BinBun's Poison VFX; game/arsenalVisuals.ts ZoneVisuals; owner, 2026-12-09)
+
+The owner approved the unused BinBun effects (docs/BINBUN_AUDIT.md, proposals 1 and 2). Pictures:
+docs/pictures/binbun-fx-a-goo.jpg.
+
+- **Goo Gun.** Each goo zone plays Poison VFX's magenta-purple puddle (`puddle.goo`: `poison_puddle_vfx_04`) over its
+  splat while the zone lasts; the splat stays as the shape under it. (The pack's purple `_03` puddle points its
+  bubbles' mesh at a material and draws them as tall pink boxes, so `_04` it is.) Its splash is the purple area
+  (`poison_area_vfx_03`) played as its two-second `oneshot` (it swells in 0.5 s and fades out; content/vfx.json
+  `anim`, godotVfx.ts VfxOptions `anim`, the one-shot's `alpha_multiplier` track read), in place of the pink-tinted
+  melee hit.
+- **One lasting effect per zone, never per hit.** The small-splash rule stands (the splash stays one merged minor
+  effect per shooter every 120 ms). Puddles and areas are `ground` effects: together they hold at most half of the
+  lasting places (lastingFx.ts GROUND_SHARE: Low 2, Medium 5, High 8, nearest first), so ten guns' puddles never take a
+  fire's, a cloud's or an aura's place; the zones left without one are their splat alone, as before.
+- **Reduce flashing.** Ground effects come up dimmer (0.7) and run at 0.6 of their speed (arsenalVisuals.ts
+  `GROUND_CALM`); the splash is dimmed and faded in like every small splash.
+- **Cost.** A puddle is two flat 4 m planes and 24 bubbles; ten Goo Guns firing on High is at most 8 puddles drawn
+  (192 bubbles) plus at most 10 minor splashes (16 bubbles each), where it was 8 x 0 and 10 hit flashes.
+
 ## Light from shots and blasts (game/flashLights.ts, game/flashLightPlan.ts; Look pass 1)
 
 Look pass 1 item 4 (TECH_ROADMAP Lighting 3, FX 1): muzzle flashes and explosions light what's round them, warm, on

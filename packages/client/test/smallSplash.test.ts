@@ -30,7 +30,8 @@ describe('small splashes (docs/LOOK.md, "Small splashes")', () => {
       expect(fx.effect, id).not.toBe(grenade);
       expect(fx.effect, id).not.toMatch(/explosion/);
     }
-    expect(splashFor('core.goo_gun', radius('core.goo_gun'), lookup).tint).toBe('#ff5ac8');
+    // The goo splash is Poison VFX's purple area, played as its two-second `oneshot` (docs/LOOK.md, "Goo and acid").
+    expect(splashFor('core.goo_gun', radius('core.goo_gun'), lookup)).toMatchObject({ pack: 'poison_fx', effect: 'poison_area_vfx_03', anim: 'oneshot' });
     expect(splashFor('core.flamethrower', radius('core.flamethrower'), lookup).tint).toBe('#ff7a1a');
     // The plasma bolt keeps its own map.explosions look.
     expect(splashFor('core.plasma', radius('core.plasma'), lookup)).toEqual(explosionFor('core.plasma', null, lookup));
