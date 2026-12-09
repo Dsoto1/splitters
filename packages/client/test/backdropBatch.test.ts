@@ -9,6 +9,8 @@ import type { Mesh } from '@babylonjs/core/Meshes/mesh';
 import { buildMapGeometry, newTerrain, type MapDocument } from '@tiletrigger/shared';
 import { BELT_SQUARES, BLOCK_CELL, BackdropVisuals, beltCopies, blockGroup } from '../src/backdrop.ts';
 import { MERGE_CELL, PROP_BATCH_MIN, PropBatches } from '../src/game/propBatches.ts';
+import { propLodEdges } from '../src/game/propLod.ts';
+import '@babylonjs/core/Meshes/meshLODLevel';
 import type { ModelLibrary } from '../src/content/models.ts';
 import type { MapStyler } from '../src/mapMeshes.ts';
 import { makeMap } from '../../shared/test/helpers.ts';
@@ -97,6 +99,32 @@ describe('the backdrop\'s own prop batches (docs/perf/2026-12-09-backdrop.md)', 
     narrow.update(new Vector3(0, 2, 0));
     expect(narrow.stats().mergedMeshes).toBe(6);
     expect(s2.meshes.some((m) => m.name.startsWith('static_merged_'))).toBe(true);
+  });
+
+  it('switches levels where the model\'s instances did (`instanceLod`: by the model\'s size, not the scaled copy\'s)', async () => {
+    const level = async (instanceLod: boolean, d: number, scale: number) => {
+      const s = scene();
+      const a = CreateBox('rock_a', { size: 1 }, s);
+      a.material = new StandardMaterial('rock_m', s);
+      const low = CreateBox('rock_low', { size: 1 }, s);
+      low.material = a.material;
+      for (const m of [a, low]) m.position.y = -10000;
+      a.addLODLevel(30, low);
+      const batches = new PropBatches(s, async () => [a], 15, false, false, false, false, { names: 'backdrop', shadows: false, instanceLod });
+      const root = placed(s, 'r', 0, 0, scale);
+      await batches.add('rock', root, false, null, false, false, PROP_BATCH_MIN);
+      batches.update(new Vector3(d, 0, 0));
+      return batches.copyState(root)!.level;
+    };
+    const radius = Math.sqrt(3) / 2;
+    const scale = 6;
+    const asInstance = propLodEdges([0, 30], radius)[1]!;
+    const bySize = propLodEdges([0, 30], radius * scale)[1]!;
+    expect(bySize).toBeGreaterThan(asInstance);
+    const d = (asInstance + bySize) / 2;
+    expect(await level(true, d, scale)).toBe(1);
+    expect(await level(false, d, scale)).toBe(0);
+    expect(await level(true, asInstance * 0.5, scale)).toBe(0);
   });
 
   it('counts each model\'s copies in the belt, and groups city blocks by material and square', () => {

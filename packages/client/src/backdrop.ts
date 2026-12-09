@@ -54,7 +54,8 @@ export class BackdropVisuals {
    * The belt's props drawn in batches (docs/perf/2026-12-09-backdrop.md; `?perfoff=propbatch`, which turns off the
    * map's prop batches too, draws each as a node of GPU instances, as before): thin instances per model, material and
    * square, or merged per square and material, with their levels of detail picked from the camera before each frame.
-   * Named `backdrop_…`, casting nothing and catching the sun's shadows, as the instances did.
+   * Named `backdrop_…`, casting nothing, catching the sun's shadows and switching levels at the instances' distances,
+   * as the instances did.
    */
   private batches: PropBatches | null = null;
   private batchObserver: Observer<Scene> | null = null;
@@ -485,7 +486,7 @@ export class BackdropVisuals {
   /** The backdrop's own batches (no shadows: the backdrop casts none), their levels picked before each frame. */
   private beltBatches(models: ModelLibrary): PropBatches {
     if (this.batches) return this.batches;
-    const batches = new PropBatches(this.scene, (path) => models.staticSources(path), 0, false, perfOn('propmerge'), false, perfOn('propfade'), { names: 'backdrop', shadows: false, squares: BELT_SQUARES, receive: true });
+    const batches = new PropBatches(this.scene, (path) => models.staticSources(path), 0, false, perfOn('propmerge'), false, perfOn('propfade'), { names: 'backdrop', shadows: false, squares: BELT_SQUARES, receive: true, instanceLod: true });
     this.batches = batches;
     this.batchObserver = this.scene.onBeforeRenderObservable.add(() => {
       const cam = this.scene.activeCamera;

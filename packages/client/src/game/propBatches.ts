@@ -317,15 +317,19 @@ export class PropBatches {
      * merged squares' width as a multiple of the usual (MERGE_CELL, propSectorSize): far scenery seen whole from inside
      * the map draws in fewer, wider squares. `receive`: its meshes take the sun's shadows themselves (the map's are given
      * them by the shadow setup, Atmosphere, which leaves `backdrop_…` meshes out; the backdrop's instances took them
-     * through their shared sources).
+     * through their shared sources). `instanceLod`: levels switch where the model's GPU instances switch theirs (sized by
+     * the model as written, content/models.ts), not by each copy's own size: the backdrop's look as it was.
      */
-    opts: { names?: string; shadows?: boolean; squares?: number; receive?: boolean } = {},
+    opts: { names?: string; shadows?: boolean; squares?: number; receive?: boolean; instanceLod?: boolean } = {},
   ) {
     this.names = opts.names ?? 'static';
     this.shadows = opts.shadows ?? true;
     this.squares = opts.squares ?? 1;
     this.receive = opts.receive ?? false;
+    this.instanceLod = opts.instanceLod ?? false;
   }
+
+  private readonly instanceLod: boolean;
 
   private readonly receive: boolean;
 
@@ -373,7 +377,7 @@ export class PropBatches {
     let g = this.groups.get(path);
     if (!g) this.groups.set(path, (g = { model, copies: [], tinted: false, stale: false, batches: new Map(), shadows: [], fades: null, fading: [] }));
     const r = model.radius * s;
-    const edges = propLodEdges(model.levels.map((l) => l.distance), r);
+    const edges = propLodEdges(model.levels.map((l) => l.distance), this.instanceLod ? model.radius : r);
     const copy: Copy = { root, matrix, color, x: c.x, y: c.y, z: c.z, r, level: -1, edges, small, indoor, nearIn: false, quiet: small || indoor, breakable, merged, group: g, cell: null, fadeFrom: -1, fadeT0: 0, fadeP0: 0, fadeLowIsTarget: true, seen: false, late: this.live && this.fade };
     g.copies.push(copy);
     this.byRoot.set(root, { g, copy });
