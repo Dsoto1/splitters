@@ -88,6 +88,7 @@ Everything else keeps its place below these.
 (`branch · green sha · run`; the next train takes them all in this order)
 - `wip/perf-backdrop · d673f59dc · 48322533112` (lane B: backdrop batches switch levels by the instances' distances; pictures sent to the owner 2026-12-09, waiting on the owner's OK)
 - `wip/binbun-fx-b · 0cafb1b6a · 48379332582` (BinBun part B: fire in flight (flamethrower stream, flares, molotovs, fire zone and trap rings), portals' Shape and Look in MapMaker with their own blink, objective areas and MapMaker's Area of Light; pictures looked at by the lead and sent to the owner 2026-12-09; lands in a different train from `wip/binbun-fx-a`, which touches the same generated effect files)
+- `wip/perf-backdrop · d673f59dc · 48322533112` (lane B: the far backdrop belt's props and city blocks in batches; backdrop meshes 284 -> 14 on St. Jasper's, the mesh walk 35-67 % shorter; origin/main 0cf6153f merged; attempt 2: attempt 1 red only on perf (mapmaker) a Build tool edit 261 ms (at most 250), the listed flake; pictures `docs/pictures/backdrop-*.jpg`, OK'd by the owner 2026-12-09)
 
 
 (Landed today and earlier: see "Done (last week)".)
