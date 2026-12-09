@@ -65,6 +65,14 @@ const HAND = (side: 'l' | 'r') => new RegExp(`(?:^|_)(hand|index|middle|ring|pin
 export function drawnHand(meshes: readonly AbstractMesh[], hand: TransformNode, side: 'l' | 'r'): DrawnHand | null {
   const re = HAND(side);
   const pts: Vector3[] = [];
+  /**
+   * Its palm and the fingers' first bones only (not the outer bones that curl round a grip), for the hand's flat: with
+   * the whole hand, fingertips curled tight round a pistol's grip made the skin as deep as it was wide, and its
+   * thinnest way swung off the palm though the hand hadn't turned (the dapper's, 0.99 to 0.21; 2026-12-09). The
+   * shooting hand's only: a support hand's palm-up reading (`palmL`) was set with its fingers in.
+   */
+  const flatPts: Vector3[] = [];
+  const outer = /(index|middle|ring|pinky)_0[23]/;
   /** The same points posed in their mesh's own space (skinned, before its world matrix), for the handedness. */
   const local: Vector3[] = [];
   let world: Matrix | null = null;
@@ -97,7 +105,11 @@ export function drawnHand(meshes: readonly AbstractMesh[], hand: TransformNode, 
       }
       const q = new Vector3(acc[0], acc[1], acc[2]);
       local.push(q);
-      pts.push(Vector3.TransformCoordinates(q, wm));
+      const qw = Vector3.TransformCoordinates(q, wm);
+      pts.push(qw);
+      let top = 0;
+      for (let k = 1; k < 4; k++) if (bw[v * 4 + k]! > bw[v * 4 + top]!) top = k;
+      if (!outer.test(names[bi[v * 4 + top]!]!)) flatPts.push(qw);
     }
     if (!pts.length) continue;
     // A joint as drawn: its bind position through its own skin matrix.
@@ -117,7 +129,8 @@ export function drawnHand(meshes: readonly AbstractMesh[], hand: TransformNode, 
   const centre = pts.reduce((a, p) => a.addInPlace(p), Vector3.Zero()).scale(1 / pts.length);
   const far = pts.map((p) => ({ p, d: Vector3.Distance(p, wrist) })).sort((a, b) => b.d - a.d).slice(0, Math.max(3, Math.floor(pts.length * 0.15)));
   const tip = far.reduce((a, x) => a.addInPlace(x.p), Vector3.Zero()).scale(1 / far.length);
-  let flat = thinnest(pts, centre);
+  const flatFrom = side === 'r' && flatPts.length >= 6 ? flatPts : pts;
+  let flat = thinnest(flatFrom, flatFrom.reduce((a, p) => a.addInPlace(p), Vector3.Zero()).scale(1 / flatFrom.length));
   let palm = false;
   // Which side of the flat is the palm: the hand's handedness from its drawn knuckles, worked out in the mesh's own
   // (glTF, right-handed) space and carried into the world (whose import mirrors it).

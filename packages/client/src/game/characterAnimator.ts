@@ -3496,13 +3496,16 @@ const TIPS_OUT = 0.004;
 /**
  * A held gun is drawn this much bigger than its model in third person (owner, 2026-12-09: the guns read small in the
  * characters' hands), its hold's points with it so the hands land as before; first person, pickups, hit shapes and
- * every gameplay value keep the model's size. Melee weapons and shields keep theirs.
+ * every gameplay value keep the model's size. Melee weapons and shields keep theirs, and so do long guns: a long
+ * gun's size is set by the body holding it (its stock at the shoulder, the support hand on its handguard), and drawn
+ * bigger its handguard went 5-7 cm further out, past shorter arms' reach (the shotgun on 11 looks; CI, 2026-12-09).
+ * A pistol is held wholly in the hands, so only its size against the hand shows.
  */
 export const HELD_GUN_3P = 1.15;
 
-/** Draw a gun put in a third-person hand at HELD_GUN_3P (once per node; not a melee weapon). */
+/** Draw a pistol put in a third-person hand at HELD_GUN_3P (once per node; not a long gun or a melee weapon). */
 function growHeld(weapon: TransformNode, grip: WeaponHold | null): void {
-  if (!grip || grip.style === 'melee' || weapon.metadata?.heldScale) return;
+  if (!grip || grip.style !== 'pistol' || weapon.metadata?.heldScale) return;
   weapon.scaling.scaleInPlace(HELD_GUN_3P);
   weapon.metadata = { ...(weapon.metadata ?? {}), heldScale: HELD_GUN_3P };
 }

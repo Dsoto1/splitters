@@ -249,7 +249,7 @@ describe('third-person pistol: the hands under the shoulders, the arms not locke
 });
 
 describe('a held gun in third person', () => {
-  it('is drawn HELD_GUN_3P times its model (a melee weapon at its own size), once', () => {
+  it('is drawn HELD_GUN_3P times its model if a pistol (a long gun or a melee weapon at its own size), once', () => {
     const b = body();
     const gun = new TransformNode('gun', b.root.getScene());
     b.anim.hold(gun, REVOLVER);
@@ -264,5 +264,9 @@ describe('a held gun in third person', () => {
     const blade = new TransformNode('blade', b.root.getScene());
     b.anim.hold(blade, { style: 'melee', grip: [0, 0, 0] } as WeaponHold);
     expect(blade.scaling.x).toBeCloseTo(1, 6);
+    // (A long gun's handguard must stay in reach: drawn bigger it went past shorter arms, CI 2026-12-09.)
+    const rifle = new TransformNode('rifle', b.root.getScene());
+    b.anim.hold(rifle, { style: 'long', grip: [0, -0.05, 0], support: [0, -0.03, 0.3] } as WeaponHold);
+    expect(rifle.scaling.x).toBeCloseTo(1, 6);
   });
 });
