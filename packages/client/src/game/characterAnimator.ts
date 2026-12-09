@@ -2798,9 +2798,14 @@ export class CharacterAnimator {
       const a = (rake * Math.PI) / 180;
       const k = (trigger[1] - PISTOL.indexBelow - strap[1]) / Math.cos(a);
       const knuckleAt: ModelPoint = [strap[0], strap[1] + k * Math.cos(a), strap[2] + k * Math.sin(a)];
-      const ref = () => mark(MARK.indexRoot);
-      gripAt = seated(arms.r, gripAt, off(knuckleAt, [0, 0, PISTOL.strapAhead]), false, ref);
-      gripAt = seated(arms.r, gripAt, off(knuckleAt, [PISTOL.knucklesOut, 0, PISTOL.strapAhead]), true, ref);
+      // ...and its web toward the backstrap's top (`web`): the hand moved by the two's mean miss (`webShare` of it the web's).
+      const web = grip.web;
+      // (Not a hand whose skinned index finger closes with the others, Patton's: it reaches the trigger only from the strap.)
+      const share = web && (!marks || marks.indexOwn) ? PISTOL.webShare : 0;
+      const ref = () => Vector3.Lerp(mark(MARK.indexRoot), mark(MARK.web), share);
+      const goal = (by: number) => Vector3.Lerp(off(knuckleAt, [by, 0, PISTOL.strapAhead]), web ? off(web, [by, 0, 0]) : Vector3.Zero(), share);
+      gripAt = seated(arms.r, gripAt, goal(0), false, ref);
+      gripAt = seated(arms.r, gripAt, goal(PISTOL.knucklesOut), true, ref);
     } else {
       const lead = Math.max(0, handLength(arms.r) / scale - PISTOL.handRef) * PISTOL.handLead;
       gripAt = seated(arms.r, gripAt, off(at, [PISTOL.knuckles[0]!, PISTOL.knuckles[1]!, PISTOL.knuckles[2]! + lead]));
@@ -2825,12 +2830,10 @@ export class CharacterAnimator {
         else closeHand(space, arms.r, w, point(at), { at: off(at, PISTOL.wrap), out: gun.right.scale(-1), front: { at: off(at, PISTOL.wrapFront), dir: gun.ahead } });
         pointThumb(space, arms.r, gunDir(gun, PISTOL.thumbR), w);
       });
-      // The index finger to the trigger (its pad on it), or along the frame where the gun has no trigger point.
+      // The index finger along the frame where the gun has no trigger point; with one, it closes with the others,
+      // its pad on the trigger (the knuckle seated for it). Laid straight toward the trigger it reached 4 cm past it.
       const index = arms.r.fingers[0];
-      const toTrigger = index?.length && trigger ? off(trigger, PISTOL.triggerPad).subtract(pos(index[0]!)) : null;
-      const way = toTrigger && toTrigger.lengthSquared() > 1e-8 ? toTrigger.normalize() : gunDir(gun, PISTOL.triggerFinger);
-      // (A hand whose skinned index finger rides on another finger's joints keeps it closed with them: Patton's.)
-      if (index && (!marks || marks.indexOwn)) this.unTorn(guard, arms.r, 'r', () => layChain(space, index, way, w), this.withMiddle(arms.r));
+      if (index && !trigger) this.unTorn(guard, arms.r, 'r', () => layChain(space, index, gunDir(gun, PISTOL.triggerFinger), w), this.withMiddle(arms.r));
     });
     const elbowL = pos(arms.l.upper).subtract(outward.scale(0.1 * scale)).add(down.scale(0.4 * scale));
     solveArm(space, arms.l, supportAt, elbowL, w);
@@ -3300,13 +3303,13 @@ export const PISTOL = {
   /** A grip's rake (degrees back from upright, its foot further back) where the gun's hold gives none. */
   rake: 12,
   /** Third person, by the gun's points: the index knuckle this far (m) under the trigger's height... */
-  indexBelow: 0.006,
+  indexBelow: -0.004,
+  /** ...and the hand's web drawn toward the backstrap's top by this share (the index knuckle's place the rest). */
+  webShare: 0.5,
   /** ...and this far ahead of the front strap's raked line (m: the knuckles at the strap's front corner, so the fingers wrap it). */
   strapAhead: 0.004,
   /** ...the shooting fingers no further ahead than this from the front strap (right, up, ahead; m)... */
   strapFront: [0, 0, 0.02] as number[],
-  /** ...the index finger laid toward this point off the trigger (its pad on the trigger's face)... */
-  triggerPad: [0, 0, 0.004] as number[],
   /** ...and the support point (its palm) this far off the front strap (cupped round the shooting fingers, under the guard). */
   supportFromStrap: [-0.02, -0.022, 0.012] as number[],
   /** The support hand's knuckle line leans this much (degrees) further than the grip (its fingers run down and forward round the shooting hand's). */

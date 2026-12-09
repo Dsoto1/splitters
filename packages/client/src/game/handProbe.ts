@@ -635,11 +635,12 @@ function buildMarks(m: AbstractMesh, joint: (name: string) => TransformNode | un
     verts.push(...g);
   }
   at.push(verts.length);
-  // The index tip's skin on the index finger's own joints (most of its weight)?
+  // The index finger's skin on its own joints?
   const indexRe = new RegExp(`(?:^|_)index_0\\d_${side}$`);
+  // (Any real share of the finger skin on the index joints: Dale's index skin needn't be where his marks' tip is.)
   let own = 0;
-  for (const v of groups[1]!) for (let k = 0; k < 4; k++) if (indexRe.test(sk.bones[bi[v * 4 + k]!]?.getTransformNode()?.name ?? '')) own += bw[v * 4 + k]!;
-  return { set: skinSetOf(m, verts), at, indexOwn: own / groups[1]!.length > 0.5 };
+  for (const v of fs.verts) for (let k = 0; k < 4; k++) if (indexRe.test(sk.bones[bi[v * 4 + k]!]?.getTransformNode()?.name ?? '')) own += bw[v * 4 + k]!;
+  return { set: skinSetOf(m, verts), at, indexOwn: own / fs.verts.length > 0.05 };
 }
 
 /** A mark as drawn now (world): its points averaged. `drawn`: drawnInto(marks.set) already read this pose. */
