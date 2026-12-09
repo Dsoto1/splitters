@@ -75,6 +75,7 @@ import {
   type EncounterEntrance,
   type GlassKind,
   type LadderStyle,
+  type LightArea,
   type LightFixture,
   type MapEntity,
   type MountModel,
@@ -496,6 +497,9 @@ export class EntityInspector {
         el.append(row('Colour', color));
         number('Brightness', e.intensity, 0.1, (v) => ({ intensity: clamp(v, 0.1, 5) }));
         number('Reach (m)', e.range, 1, (v) => ({ range: clamp(v, 1, 30) }));
+        // An area of light on the ground under it, in its colour (docs/MAPMAKER_SCENARIO.md, "Area of Light"): optional fields.
+        choose('Area', [['', 'None'], ['glow', 'Glow'], ['rim', 'Rim'], ['pillar', 'Pillar of light'], ['ripple', 'Ripples'], ['lift', 'Lift']], e.area ?? '', (v) => ({ area: v ? (v as LightArea) : undefined }));
+        if (e.area) number('Area radius (m)', e.areaSize ?? 1.5, 0.25, (v) => ({ areaSize: clamp(v, 0.5, 8) }));
         number('Facing (°)', Math.round((e.yaw * 180) / Math.PI), 15, (v) => ({ yaw: (v * Math.PI) / 180 }));
         toggle('Starts off', !!e.off, (v) => ({ off: v || undefined }));
         number('Blinks per s (0 steady)', e.blink ?? 0, 0.5, (v) => ({ blink: v <= 0 ? undefined : clamp(v, 0.2, 10) }));

@@ -9,6 +9,7 @@ made only on a commit that passed CI on a check branch.
 ## Unreleased
 - **Fire effects draw their burning rings, fire domes and fireball cores:** the Fire VFX pack's ground rings, domes and the glowing heart of its fireballs now show in the game (they drew nothing, or only flat orange blobs).
 - **Portal looks:** MapMaker's portal inspector gains a Shape (gate, oval, round) and a Look (the pack's eleven colour sets), and a portal now shuts and opens again as someone steps through instead of flashing.
+- **Areas of light:** King of the Hill's hill wears a rim in its holder's colour, bomb sites ripple, rescue zones stand under a soft pillar of light, gravity zones lift or press, spawn protection is a rim at the feet, and MapMaker's new Area of Light puts a glow, rim, pillar, ripples or lift on the ground under any light.
 - **Fire in flight:** a flamethrower's stream licks as one trail of flame, flares and molotovs fly as small fireballs, and fire zones and flame traps burn a ring on the floor.
 - **Flamethrower streams are lighter on the network:** a host sends a held flamethrower's hits about a third as often (the ones you see), so big flame fights cost every player less; damage and burning are unchanged.
 - **Flamethrower, goo and other stream hits are no longer explosions:** their hits are a small lick of flame, a pink splat or a pop of their own, without the grenade's fireball, scorch, smoke, shake or boom, so big fights with these guns run much smoother on every map.

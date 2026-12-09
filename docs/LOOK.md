@@ -531,6 +531,30 @@ fixture: the nearest few by graphics quality); the blink is a uniform, nothing n
 docs/pictures/binbun-fx-b-3-portals-before.jpg, docs/pictures/binbun-fx-b-3-portals-after.jpg,
 docs/pictures/binbun-fx-b-3-portals-blink.jpg (the blink, Reduce flashing off), docs/pictures/binbun-fx-b-3-portals-inspector.jpg.
 
+### Areas of light (game/areaFx.ts, 2026-12-09)
+
+BinBun audit proposal 8: the Magic Area pack on the ground, one lasting effect each (content/vfx.json `map.lasting`
+`area.*`):
+
+- **King of the Hill:** the active hill's rim (`area.hill`, `rim_area_vfx_02`) in its holder's colour (white:
+  nobody, amber: contested), round the hill's own disc.
+- **Bomb sites:** ripples (`area.bombsite`, `ripple_area_vfx_04`) inside the painted ring.
+- **Rescue zones:** a dimmed pillar of light (`area.rescue`, `pillar_area_vfx_05` at 0.55 strength).
+- **Gravity zones:** a lift (`area.gravity`, `lift_area_vfx_02`) rising off the floor where gravity is light, sinking
+  from the top in warm orange where it is heavy, stronger the further from normal.
+- **Spawn protection:** the hill's rim, small, at the player's feet (`shield.spawn`), in place of the crackling
+  lightning ball round the body.
+- **MapMaker's Area of Light** (palette: Area of Light; a light's `area` and `areaSize`): glow, rim, pillar of light,
+  ripples or lift, in the light's colour, lit and dimmed with it (logic can switch it). MapMaker shows a faint
+  disc of its size. Not used: `pillar_area_06` (too bright).
+
+Reduce flashing: every area is held still (`steady`: no rippling, rising or pulsing) and dimmer, a pillar dimmer again
+(`PILLAR_CALM`); the spawn rim stays, held still. The flicker check has a moment for them (`areas`, flashing4: a white
+pillar, ripples and a lift at night). Performance: one lasting effect per area (objectives as fixtures, areas of light
+as decoration, so Low draws the nearest 4 loops, Medium 10, High 16), one per protected player in sight (as the ball
+was); nothing per frame beyond moving it. Pictures: docs/pictures/binbun-fx-b-4-areas-before.jpg,
+docs/pictures/binbun-fx-b-4-areas-after.jpg, docs/pictures/binbun-fx-b-4-areas-mapmaker.jpg.
+
 ## Blasts leave their mark (game/blastMarks.ts)
 
 Owner, 2026-12-05, "Blast pass": explosions reuse the burning patches' effects. Everything here is cosmetic and on

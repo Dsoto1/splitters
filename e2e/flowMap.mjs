@@ -292,7 +292,7 @@ const RULES = [
   // flows that walk through portals and over pads (the coverage map has both), and the pictures.
   // Status auras (Binbun's Stylized Status FX on burning, poisoned, slowed and chilled characters).
   [/^packages\/client\/src\/game\/statusFx\.ts$/, ['arsenal', 'physicsfx', 'beams', 'tracers', 'tracers2', 'tracers3', ...FLASHING_FLOWS], ['client']],
-  [/^packages\/client\/src\/game\/fixtureFx\.ts$/, ['offline', 'coverage', 'visual', ...FLASHING_FLOWS], ['client']],
+  [/^packages\/client\/src\/game\/(fixtureFx|areaFx)\.ts$/, ['offline', 'coverage', 'visual', ...FLASHING_FLOWS], ['client']],
   // The match recording (Pause → Settings → Record performance): no flow records; a match loads it.
   [/^packages\/client\/src\/game\/perfRecorder\.ts$/, ['offline'], ['client']],
   // Placed props drawn in batches and merged squares, their levels of detail and the fades between them (the flicker

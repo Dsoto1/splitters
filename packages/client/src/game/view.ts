@@ -3597,11 +3597,11 @@ export class GameView {
       const reglow = a.glowKey !== glowKey;
       a.glowKey = glowKey;
       if (reglow) setGlow(a.mat, glowColor ? Color3.FromHexString(glowColor).scale(glowScale) : Color3.Black());
-      // Spawn protection: a faint shimmer round them until it drops (content/vfx.json map.lasting shield.spawn; Reduce
-      // flashing: the steady glow below instead of the pack's crackling ball). A powerup: a low flame at the feet.
+      // Spawn protection: a faint rim at their feet until it drops (content/vfx.json map.lasting shield.spawn, the hill's
+      // rim small; Reduce flashing: held still, with the steady glow below). A powerup: a low flame at the feet.
       const size = a.root.scaling.y || 1;
       const shielded = p.alive && (p.status & FX_PROTECTED) !== 0;
-      if (shielded && !reduceFlashing() && !a.culled) this.lasting.want(`shield:${p.slot}`, 'shield.spawn', { x: p.x, y: p.y + 0.95 * size, z: p.z }, { size, level: SHIELD_SHIMMER });
+      if (shielded && !a.culled) this.lasting.want(`shield:${p.slot}`, 'shield.spawn', { x: p.x, y: p.y + 0.03, z: p.z }, { size, level: SHIELD_SHIMMER, ...(reduceFlashing() ? { steady: true } : {}) });
       // (Not on a Phantom: the flame would give them away.)
       const aura = p.alive && !a.culled && !(p.status & FX_PHANTOM) ? (p.powerups & POWERUP_DAMAGE_BIT ? 'aura.damage' : p.powerups & POWERUP_SPEED_BIT ? 'aura.speed' : null) : null;
       if (aura) this.lasting.want(`aura:${p.slot}`, aura, { x: p.x, y: p.y + 0.02, z: p.z }, { size, level: 0.85 });

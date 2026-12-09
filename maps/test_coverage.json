@@ -3372,6 +3372,22 @@
       "blink": 0.4
     },
     {
+      "id": "light_k7area2rim",
+      "position": [
+        46,
+        0,
+        54
+      ],
+      "kind": "light",
+      "yaw": 0,
+      "color": "#6fc8ff",
+      "intensity": 0.8,
+      "range": 6,
+      "fixture": "none",
+      "area": "glow",
+      "areaSize": 1.5
+    },
+    {
       "id": "door_y6i5h44b52",
       "position": [
         54,

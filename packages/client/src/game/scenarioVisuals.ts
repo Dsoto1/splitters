@@ -1,5 +1,6 @@
 import type { Scene } from '@babylonjs/core/scene';
-import type { LastingFx } from './lastingFx.ts';
+import type { LastingFx, LastingPlace } from './lastingFx.ts';
+import { LIGHT_AREA_KEY, areaPlace, gravityLift } from './areaFx.ts';
 import { TRAP_RING_AT, ringPlace } from './fireFx.ts';
 import { Color3, Color4 } from '@babylonjs/core/Maths/math.color';
 import { Mesh } from '@babylonjs/core/Meshes/mesh';
@@ -17,6 +18,7 @@ import '@babylonjs/core/Rendering/edgesRenderer';
 import '@babylonjs/core/Meshes/thinInstanceMesh';
 import { CreateGround } from '@babylonjs/core/Meshes/Builders/groundBuilder';
 import { CreatePlane } from '@babylonjs/core/Meshes/Builders/planeBuilder';
+import { CreateDisc } from '@babylonjs/core/Meshes/Builders/discBuilder';
 import { DynamicTexture } from '@babylonjs/core/Materials/Textures/dynamicTexture';
 import { CreateLines } from '@babylonjs/core/Meshes/Builders/linesBuilder';
 import { CreateTube } from '@babylonjs/core/Meshes/Builders/tubeBuilder';
@@ -672,6 +674,28 @@ export class ScenarioVisuals {
     }
   }
 
+  /**
+   * An area of light under `root` (game/areaFx.ts), asked for every frame in play, never in MapMaker: `place` says how
+   * this frame (Reduce flashing read then; null: none now), `lift` how far over the root's origin it sits.
+   */
+  private areaFx(id: string, root: TransformNode, key: string, place: (calm: boolean) => LastingPlace | null, lift = 0.04): void {
+    if (this.opts.editor) return;
+    const local = new Vector3(0, lift, 0);
+    const spot = new Vector3();
+    const at = { x: 0, y: 0, z: 0 };
+    const obs = this.scene.onBeforeRenderObservable.add(() => {
+      if (!this.lasting || !root.isEnabled()) return;
+      const p = place(reduceFlashing());
+      if (!p) return;
+      Vector3.TransformCoordinatesToRef(local, root.getWorldMatrix(), spot);
+      at.x = spot.x;
+      at.y = spot.y;
+      at.z = spot.z;
+      this.lasting.want(id, key, at, p);
+    });
+    root.onDisposeObservable.add(() => this.scene.onBeforeRenderObservable.remove(obs));
+  }
+
   /** Portals in play: where each stands, and when someone last stepped through it (its blink). */
   private portalMouths: { x: number; z: number; blink: { at: number } }[] = [];
 
@@ -1286,6 +1310,20 @@ export class ScenarioVisuals {
         }
         break;
     }
+    // An area of light (MapMaker's Area of Light; game/areaFx.ts): in play the pack's area in the light's colour, lit
+    // and blinking with it; MapMaker shows where it lies, a faint disc of its size.
+    const area = e.area ? { level: e.off ? 0 : 1, tint: e.color } : null;
+    if (e.area && this.opts.editor) {
+      const disc = CreateDisc(`${name}_area`, { radius: e.areaSize ?? 1.5, tessellation: 32 }, this.scene);
+      disc.material = this.mat('lightarea', e.color, { emissive: 0.8, alpha: 0.3 });
+      disc.parent = root;
+      disc.rotation.x = Math.PI / 2;
+      disc.position.y = 0.03;
+      disc.isPickable = false;
+    } else if (e.area && area) {
+      const look = e.area;
+      this.areaFx(`area:${name}`, root, LIGHT_AREA_KEY[look], (calm) => (area.level > 0.02 ? areaPlace('light', e.areaSize ?? 1.5, calm, { tint: area.tint, strength: area.level, pillar: look === 'pillar' }) : null));
+    }
     // Without clustered lighting the fixture still glows, but casts no light: dozens of plain point lights
     // would each go into every material's shader (too big to compile, too slow to run).
     // Lights logic drives get their own glow material, so one can change colour, dim or blink alone.
@@ -1322,6 +1360,10 @@ export class ScenarioVisuals {
       }
       const level = shown;
       const col = calm ? shownColor : c;
+      if (area) {
+        area.level = Math.min(1, level);
+        area.tint = c.toHexString().toLowerCase();
+      }
       // Off, a fixture keeps a faint glow; eased, the glow never dips below it on the way.
       const glowK = calm ? Math.max(0.08, 1.4 * Math.min(level, 1.6)) : level ? 1.4 * Math.min(level, 1.6) : 0.08;
       const faceK = calm ? Math.max(0.06, Math.min(level, 1.6)) : level ? Math.min(level, 1.6) : 0.06;
@@ -1430,8 +1472,17 @@ export class ScenarioVisuals {
    */
   private objective(name: string, e: Extract<MapEntity, { kind: 'flag' | 'hill' | 'bombsite' | 'hostage' | 'rescue' }>): Visual {
     // Bomb sites and rescue zones always show (part of the level in every mode, like painted markings).
-    if (e.kind === 'bombsite') return { root: createBombsiteModel(this.scene, e.radius, e.label, name) };
-    if (e.kind === 'rescue') return { root: createBombsiteModel(this.scene, e.radius, 'EXIT', name, '#3ddc84') };
+    // In play an area of light marks each too (game/areaFx.ts): ripples on a bomb site, a dimmed pillar over a rescue zone.
+    if (e.kind === 'bombsite') {
+      const root = createBombsiteModel(this.scene, e.radius, e.label, name);
+      this.areaFx(`area:${name}`, root, 'area.bombsite', (calm) => areaPlace('bombsite', e.radius, calm));
+      return { root };
+    }
+    if (e.kind === 'rescue') {
+      const root = createBombsiteModel(this.scene, e.radius, 'EXIT', name, '#3ddc84');
+      this.areaFx(`area:${name}`, root, 'area.rescue', (calm) => areaPlace('rescue', e.radius, calm));
+      return { root };
+    }
     // Hostages themselves are drawn by the mode in a match; MapMaker shows where they start.
     if (e.kind === 'hostage') return this.opts.editor ? { root: createBombsiteModel(this.scene, 0.6, 'H', name, '#e8d8a0') } : { root: new TransformNode(name, this.scene) };
     if (!this.opts.editor) return { root: new TransformNode(name, this.scene) };
@@ -2391,7 +2442,12 @@ export class ScenarioVisuals {
     const root = new TransformNode(name, this.scene);
     const gravity = e.gravity !== undefined && e.gravity !== 1;
     if (!this.opts.editor) {
-      if (gravity) this.gravityColumn(name, e, root);
+      if (gravity) {
+        this.gravityColumn(name, e, root);
+        // A lift of light (game/areaFx.ts): rising off the floor where gravity is light, sinking from the top where heavy.
+        const heavy = (e.gravity ?? 1) > 1;
+        this.areaFx(`area:${name}`, root, 'area.gravity', (calm) => gravityLift(e.gravity ?? 1, e.size, calm).place, heavy ? e.size[1] - 0.04 : 0.04);
+      }
       return { root };
     }
     const [sx, sy, sz] = e.size;
