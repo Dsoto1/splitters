@@ -554,8 +554,9 @@ The owner approved the unused BinBun effects (docs/BINBUN_AUDIT.md, proposals 1 
   melee hit. Pictures: docs/pictures/binbun-fx-a-goo.jpg.
 - **Acid Blaster and gas grenade.** A toxic zone keeps Poison VFX's cloud where it burst and lays its green area
   (`area.toxic`: `poison_area_vfx_01`) on the floor under it (found once by a ray down: a bubble can burst in the air),
-  showing how far it reaches. The in-house dome is gone; it stands in only while neither the cloud nor the area has a
-  place. The acid splash is the green puddle's `oneshot` (`poison_puddle_vfx_01`) in place of the green-tinted hit.
+  showing how far it reaches. Its edge is soft and fades into the ground at 5 m, so the reach is marked twice: a thin
+  steady green rim on the floor at the radius (one in-house torus), and the in-house dome kept very faint over it (0.25
+  of its own look, `TOXIC_DOME_UNDER`; whole again while neither the cloud nor the area has a place). The acid splash is the green puddle's `oneshot` (`poison_puddle_vfx_01`) in place of the green-tinted hit.
   Pictures: docs/pictures/binbun-fx-a-acid.jpg.
 - **One lasting effect per zone, never per hit.** The small-splash rule stands (the splash stays one merged minor
   effect per shooter every 120 ms). Puddles and areas are `ground` effects: together they hold at most half of the
@@ -565,21 +566,23 @@ The owner approved the unused BinBun effects (docs/BINBUN_AUDIT.md, proposals 1 
   `GROUND_CALM`); the splash is dimmed and faded in like every small splash.
 - **Cost.** A puddle is two flat 4 m planes and 24 bubbles; ten Goo Guns firing on High is at most 8 puddles drawn
   (192 bubbles) plus at most 10 minor splashes (16 bubbles each), where it was 8 x 0 and 10 hit flashes. A toxic zone
-  is two places (cloud and area: on Low only the nearest zone gets both) and an area's 16 bubbles; the dome's sphere
-  is hidden whenever either is drawn.
+  is two places (cloud and area: on Low only the nearest zone gets both) and an area's 16 bubbles, plus the faint dome
+  and the rim (two in-house meshes).
 
-## The Singularity's well (BinBun's Portal VFX and Flame FX; game/arsenalVisuals.ts ZoneVisuals; owner, 2026-12-09)
+## The Singularity's well (BinBun's Portal VFX; game/arsenalVisuals.ts ZoneVisuals; owner, 2026-12-09)
 
-docs/BINBUN_AUDIT.md proposal 4. Pictures: docs/pictures/binbun-fx-a-singularity.jpg.
+docs/BINBUN_AUDIT.md proposal 4. Pictures: docs/pictures/binbun-fx-a-singularity.jpg (a low well and one 4.5 m up).
 
-- **Look.** Portal VFX's round portal 11 (a dark rim on cyan: `singularity.portal`) laid flat on the floor under the
-  well (found once by a ray down; a well more than 3 m up opens it at the well itself), with Flame FX's void fire
-  (`singularity.fire`: `vfx_void_fire_02`, small) rising out of it for the pull. The in-house black ball, violet ring
-  and faint 8 m sphere stand in only while the portal has no lasting place.
-- **Reduce flashing.** The portal is held still (no swirl, no sparks: `steady`) at 0.75, the fire runs at half speed
-  (`SINGULARITY_CALM`).
-- **Cost.** Two lasting places a well (one Singularity's well at a time per shooter, 2.4 s): the portal's three quads
-  and 32 sparks, the fire's 32 flame cards; the three in-house meshes are hidden while it shows.
+- **Look.** The danger is the well, and it can be up in the air, so it reads there: Portal VFX's round portal 11
+  tinted a deep violet (`singularity.portal`, tint `#6a1fd0`) stands at the well, turned to face the camera, round
+  the in-house black core at the well's real middle (where the pull comes from). The faint violet 8 m sphere stays,
+  showing the reach. Under a well within 3 m of the floor, a soft dark shadow (one in-house disc). The violet ring
+  stands in only while the portal has no lasting place. (A first pass laid a cyan portal flat on the floor with a
+  void fire: it read as a heal or teleport pad.)
+- **Reduce flashing.** The portal is held still (no swirl, no sparks: `steady`) at 0.75 (`SINGULARITY_CALM`); the core
+  no longer throbs.
+- **Cost.** One lasting place a well (one Singularity's well at a time per shooter, 2.4 s): the portal's three quads
+  and 32 sparks; the in-house core, reach sphere and shadow are three plain meshes.
 
 ## Pickup glows for gear, powerups and falling drops (BinBun's Loot VFX; game/lootGlow.ts, game/view.ts; owner, 2026-12-09)
 

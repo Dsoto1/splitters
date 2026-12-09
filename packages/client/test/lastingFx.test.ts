@@ -334,9 +334,9 @@ describe('lasting effects (lastingFx.ts)', () => {
     expect(lastingFx('cloud.toxic')?.ground).toBeUndefined();
   });
 
-  it('draws the singularity as a pack portal and a void fire, not as ground effects', () => {
-    expect(lastingFx('singularity.portal')).toMatchObject({ pack: 'portal_fx', effect: 'portal_vfx_11' });
-    expect(lastingFx('singularity.fire')).toMatchObject({ pack: 'flame_fx', effect: 'vfx_void_fire_02' });
+  it('draws the singularity as a violet pack portal at the well, not as a ground effect', () => {
+    expect(lastingFx('singularity.portal')).toMatchObject({ pack: 'portal_fx', effect: 'portal_vfx_11', tint: '#6a1fd0' });
+    expect(lastingFx('singularity.fire')).toBeNull();
     expect(lastingFx('singularity.portal')?.ground).toBeUndefined();
   });
 });

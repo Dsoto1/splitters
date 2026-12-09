@@ -14,6 +14,7 @@ import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder';
 import { CreateLines } from '@babylonjs/core/Meshes/Builders/linesBuilder';
 import { CreateSphere } from '@babylonjs/core/Meshes/Builders/sphereBuilder';
 import { CreateTorus } from '@babylonjs/core/Meshes/Builders/torusBuilder';
+import { CreateDisc } from '@babylonjs/core/Meshes/Builders/discBuilder';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { DynamicTexture } from '@babylonjs/core/Materials/Textures/dynamicTexture';
 import { FresnelParameters } from '@babylonjs/core/Materials/fresnelParameters';
@@ -468,6 +469,8 @@ interface ZoneMesh {
   ground?: number;
   /** A smoke cloud's puffs: one mesh, a thin instance a puff (layPuffs writes them as Babylon's billboards were). */
   puffs?: Mesh;
+  /** On the floor under it: a toxic cloud's rim (its reach), a singularity's dark shadow. */
+  floorMark?: Mesh;
   /** Its puffs' matrices (16 floats a puff). */
   puffData?: Float32Array;
   /** The smoke's churn clock this frame (s): the puffs' breathing and turn. */
@@ -618,8 +621,13 @@ export function groundPlace(radius: number, fade: number, calm = reduceFlashing(
   return { size: radius, level: fade * (calm ? GROUND_CALM.level : 1), ...(calm ? { slow: GROUND_CALM.slow } : {}) };
 }
 
-/** A singularity's portal lies flat: its up (the way a standing portal's top points) turned to the horizon. */
-const FLAT = { x: 0, y: 0, z: -1 } as const;
+/** A singularity's portal stands upright at the well, turned to face the camera every frame. */
+const UPRIGHT = { x: 0, y: 1, z: 0 } as const;
+/**
+ * A toxic zone's dome, while the pack's cloud and area draw: a very faint shell over them (of its own 0.22), so its
+ * reach reads at 5 m where the floor area's soft edge fades into the ground.
+ */
+export const TOXIC_DOME_UNDER = 0.25;
 /** Reduce flashing: the singularity's portal held still at this level, its void fire at this share of its speed. */
 export const SINGULARITY_CALM = { level: 0.75, slow: 0.5 } as const;
 /** A singularity this far or less above the floor opens its portal on the floor; higher, at the well itself. */
@@ -722,24 +730,39 @@ export class ZoneVisuals {
         m.ground ??= this.floor?.(p.x, p.y, p.z) ?? undefined;
         this.lasting.want(`${id}:area`, 'area.toxic', { x: p.x, y: (m.ground ?? p.y) + 0.03, z: p.z }, groundPlace(m.radius, fade));
         const shown = this.lasting.drawn(id) || this.lasting.drawn(`${id}:area`);
-        for (const c of m.root.getChildMeshes()) c.isVisible = !shown;
+        // (The dome stays, very faint, over the pack's cloud and area; a steady green rim on the floor marks the reach.)
+        for (const c of m.root.getChildMeshes()) c.visibility = shown ? TOXIC_DOME_UNDER : 1;
+        if (m.ground !== undefined) {
+          m.floorMark ??= this.floorRing(m.radius);
+          m.floorMark.position.set(p.x, m.ground + 0.05, p.z);
+          m.floorMark.visibility = fade;
+        }
       }
       if (m.kind === 'singularity' && this.lasting) {
-        // Portal VFX's dark-rimmed cyan round portal laid flat on the floor under the well (a hole opening; at the well
-        // itself when there is no floor within SINGULARITY_FLOOR m), and Flame FX's small void fire rising out of it for
-        // the pull (in place of the in-house black ball and violet ring, which stand in while the portal has no place).
-        // Reduce flashing: the portal held still (no swirl, no sparks) and dimmer, the fire slowed.
+        // The well itself is the danger, and it may be up in the air: Portal VFX's dark-rimmed round portal (11, tinted
+        // a deep violet) stands at the well facing the camera, its in-house black core at the well's real middle (where
+        // the pull comes from) and the faint violet 8 m sphere its reach, as before. The violet ring stands in only
+        // while the portal has no place. On the floor under a low well, a soft dark shadow (one in-house disc).
+        // Reduce flashing: the portal held still (no swirl, no sparks) and dimmer, the core no longer throbs.
         const id = `zone:${key}`;
         const p = m.root.position;
         const calm = reduceFlashing();
+        const cam = this.scene.activeCamera?.globalPosition;
+        const yaw = cam ? Math.atan2(cam.x - p.x, cam.z - p.z) : 0;
+        this.lasting.want(id, 'singularity.portal', { x: p.x, y: p.y, z: p.z }, { size: m.radius, up: UPRIGHT, yaw, level: fade * (calm ? SINGULARITY_CALM.level : 1), prefill: true, ...(calm ? { steady: true } : {}) });
+        const shown = this.lasting.drawn(id);
+        const [core, ring] = m.root.getChildMeshes();
+        if (ring) ring.isVisible = !shown;
+        if (core) core.isVisible = true;
         if (m.ground === undefined) {
           const f = this.floor?.(p.x, p.y, p.z);
-          if (f !== null && f !== undefined) m.ground = p.y - f <= SINGULARITY_FLOOR ? f + 0.04 : p.y;
+          if (f !== null && f !== undefined) m.ground = f;
         }
-        this.lasting.want(id, 'singularity.portal', { x: p.x, y: m.ground ?? p.y, z: p.z }, { size: m.radius, up: FLAT, level: fade * (calm ? SINGULARITY_CALM.level : 1), prefill: true, ...(calm ? { steady: true } : {}) });
-        this.lasting.want(`${id}:fire`, 'singularity.fire', { x: p.x, y: m.ground ?? p.y, z: p.z }, { size: m.radius, level: fade, prefill: true, ...(calm ? { slow: SINGULARITY_CALM.slow } : {}) });
-        const shown = this.lasting.drawn(id);
-        for (const c of m.root.getChildMeshes()) c.isVisible = !shown;
+        if (m.ground !== undefined && p.y - m.ground <= SINGULARITY_FLOOR) {
+          m.floorMark ??= this.floorShadow(m.radius);
+          m.floorMark.position.set(p.x, m.ground + 0.04, p.z);
+          m.floorMark.visibility = fade;
+        }
       }
       if (m.kind === 'goo' && this.lasting) {
         // Poison VFX's purple puddle over the goo's splat (the splat stays as its shape under it): one lasting place a
@@ -761,12 +784,30 @@ export class ZoneVisuals {
   private drop(m: ZoneMesh): void {
     m.root.dispose();
     m.puffs?.dispose();
+    m.floorMark?.dispose();
     // A burning patch's fire goes out (its patch left a scorch, a pinned splat no more).
     if (m.kind === 'fire' && this.fires && m.key) {
       this.fires.end(m.key, true);
       return;
     }
     if (m.splat) this.splats?.release(m.splat);
+  }
+
+  /** A toxic cloud's reach on the floor: a thin steady green ring at its radius. */
+  private floorRing(radius: number): Mesh {
+    const ring = CreateTorus('toxicRim', { diameter: radius * 2, thickness: 0.07, tessellation: 48 }, this.scene);
+    ring.material = mat(this.scene, '#8dff4a', 0.9, 0.55);
+    ring.isPickable = false;
+    return ring;
+  }
+
+  /** A singularity's soft dark shadow on the floor under a low well. */
+  private floorShadow(radius: number): Mesh {
+    const disc = CreateDisc('singShadow', { radius: Math.min(radius * 0.25, 2.5), tessellation: 32 }, this.scene);
+    disc.rotation.x = Math.PI / 2;
+    disc.material = mat(this.scene, '#05010a', 0, 0.45);
+    disc.isPickable = false;
+    return disc;
   }
 
   private create(kind: ZoneMesh['kind'], radius: number): ZoneMesh {
@@ -877,7 +918,7 @@ export class ZoneVisuals {
       m.root.rotation.y = t * 3;
       m.root.rotation.x = 0.35;
       const [core] = m.root.getChildMeshes();
-      core?.scaling.setAll(0.8 + Math.sin(t * 14) * 0.15);
+      core?.scaling.setAll(reduceFlashing() ? 0.85 : 0.8 + Math.sin(t * 14) * 0.15);
     }
   }
 }

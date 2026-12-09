@@ -18200,12 +18200,12 @@ async function flashingScene(browser, scene, names) {
     },
     // BinBun's zones and auras (docs/BINBUN_AUDIT.md proposals 1, 2, 4, 6; docs/LOOK.md "Goo and acid zones", "The
     // Singularity's well", "Status and powerup auras"): at night, as the recording starts, a Goo Gun puddle, a toxic
-    // cloud's green area and a Singularity's portal open on the floor ahead, and three bots 3.5 m off come up wearing
+    // cloud's green area and rim on the floor ahead and a Singularity's violet portal at its well, and three bots 3.5 m off come up wearing
     // the frozen crystal shell, the heal crosses (its health rising) and Overdrive's glow (its streaks add light).
     // With the setting on the portal is held still and everything runs slower and dimmer.
     {
       name: 'binbunfx',
-      label: "a goo puddle, a toxic area and a Singularity's portal opening at night, and three bots 3.5 m off coming up frozen, healed and in Overdrive",
+      label: "a goo puddle, a toxic area and rim and a Singularity's portal opening at night, and three bots 3.5 m off coming up frozen, healed and in Overdrive",
       weapon: 'core.arc_caster',
       me: [0, 0, 8],
       look: aim([0, 0, 8], [0, 0.8, 13]),

@@ -600,14 +600,10 @@ export const FX_MAP = {
       "pack": "portal_fx",
       "effect": "portal_vfx_11",
       "scale": 0.15,
+      "tint": "#6a1fd0",
       "skip": [
         "StencilMesh"
       ]
-    },
-    "singularity.fire": {
-      "pack": "flame_fx",
-      "effect": "vfx_void_fire_02",
-      "scale": 0.1
     },
     "cloud.toxic": {
       "pack": "poison_fx",

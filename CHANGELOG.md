@@ -7,10 +7,10 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
-- **Singularity Cannon opens a void portal:** its well is now a dark-rimmed portal on the ground with a void flame rising out of it, in place of the black ball and ring.
+- **Singularity Cannon opens a void portal:** its well is now a dark violet portal standing at the well round its black core, facing you, with its reach still shown faintly.
 - **Pickup glows for everything:** powerups, throwables, jetpacks, gliders and UAVs now glow on the ground like weapons do, and a drop still falling wears a floating glow.
 - **Status and powerup auras:** a frozen player is wrapped in a crystal shell, yellow-green crosses rise round anyone being healed (medic, medkit, dispenser), and each of the eight powerups has its own aura in place of the flame at the feet.
-- **Acid and gas clouds show their reach on the ground:** a green poison patch lies under every toxic cloud in place of the see-through dome, and acid bubbles burst with a green splash.
+- **Acid and gas clouds show their reach on the ground:** a green poison patch with a bright rim lies under every toxic cloud, the dome over it now very faint, and acid bubbles burst with a green splash.
 - **Goo Gun puddles:** goo now lies as a glossy purple puddle with rising bubbles, and each blob lands with a purple splash instead of a pink flash.
 - **Flamethrower streams are lighter on the network:** a host sends a held flamethrower's hits about a third as often (the ones you see), so big flame fights cost every player less; damage and burning are unchanged.
 - **Flamethrower, goo and other stream hits are no longer explosions:** their hits are a small lick of flame, a pink splat or a pop of their own, without the grenade's fireball, scorch, smoke, shake or boom, so big fights with these guns run much smoother on every map.
