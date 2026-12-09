@@ -91,7 +91,9 @@ Everything else keeps its place below these.
 - `wip/fixes-20261208 · 602fd70f8 · 48104658657` (fix batch 2026-12-08: splats off moving and carried things, glow container for maps with no lamps, lava orange on High; the Save gate change taken back out; green on attempt 1)
 - `wip/ipad-load-speed · c7e6ebd35 · 48085092903` (iPad first visit: the start waits for the structures round your spawn, with a count on the loading screen; parked instance sources out of the per-frame mesh walk; shared START_WAIT_SECONDS 45; pictures OK'd by the owner 2026-12-08)
 - `wip/perf-fewer-meshes · 9d85f47aa · 48103915547` (lane B: smoke clouds, glass shards, debris and spent cases as thin instances; attempt 2: attempt 1 red only on perf (mapmaker) Save with 10 copies 725 ms, the listed flake, and perf (budget) stopped by it; pictures OK'd by the owner 2026-12-08)
+- `wip/perf-battles-5 · 099b87c0e · 48174083749` (big battles step 5: far effects every 2nd or 3rd frame while the governor cuts, far blasts' chunks fewer, kill pools over frames; origin/main 7cabd0b7 merged; attempt 2: attempt 1 red only on physicsfx "debris flies" (debris 0), the listed flake)
 - `wip/mapmaker-2c · bf5e9e2b8 · 48165605734` (MapMaker 2c Openings on the wall, map format v66: the wall's card, door kinds and openers, the Walls tab and tool retire, Gameplay keeps gates and force fields; green on attempt 1)
+- `wip/fix-save-cost · 45c64e14c · 48178692956` (MapMaker: the Save with 10 copies redraws only what its ground change reached and its faces stay a partial pass; the perf (mapmaker) gate read 389 ms, at most 600; origin/main 7cabd0b7 merged; attempt 2: attempt 1 red only on characters3 "bots' hands are drawn on their guns near and far" (2 of 7 off at 25-30 m; no game code of this branch draws hands))
 
 
 (Landed today and earlier: see "Done (last week)".)
@@ -361,6 +363,7 @@ Everything else keeps its place below these.
 - L · ? · **Horde rework** (owner, 2026-11-30: "Horde ... is hardly built out at all, practically unplayable (npcs are dumb, not fun, use dummy skins, not properly set up for any map: they spawned outside the map, nobody could shoot them, they did nothing). Put that mode on backburner until we can actually flesh it out."): smart bots, real character skins, spawns set up inside each map, then bring it back (take it out of `HIDDEN_MODES` in shared sim/rules.ts; its sim, unit tests and the `horde` e2e's test-hook part stay).
 
 ## Done (last week)
+- **2026-12-09** train check/train-20261208-235817 (4fa28839, run 48191711393), landed by CI (autoland) for splitters lead.
 - **2026-12-08** train check/train-20261208-223912 (07354a5b, run 48178709129), landed by CI (autoland) for splitters lead.
 - **2026-12-08** train check/train-20261208-210911 (10755de2, run 48161998702), landed by CI (autoland) for splitters lead.
 - **2026-12-08** train check/train-20261208-170844 (093f9bb7, run 48114797476), landed by CI (autoland) for splitters lead.

@@ -153,3 +153,17 @@ describe('configureGovernor', () => {
     configureGovernor('', false);
   });
 });
+
+describe('debris (big battles step 5)', () => {
+  it('near bursts and nothing cut keep every chunk for its whole time; far ones down to half at the full level', async () => {
+    const { governedDebris, GOVERN_NEAR } = await import('../src/game/frameGovernor.ts');
+    const eye = { x: 0, y: 0, z: 0 };
+    const near = { x: GOVERN_NEAR - 1, y: 0, z: 0 };
+    const far = { x: GOVERN_NEAR + 1, y: 0, z: 0 };
+    expect(governedDebris(eye, far, 0)).toBe(1);
+    expect(governedDebris(eye, near, 1)).toBe(1);
+    expect(governedDebris(undefined, far, 1)).toBe(1);
+    expect(governedDebris(eye, far, 0.5)).toBeCloseTo(0.75);
+    expect(governedDebris(eye, far, 1)).toBeCloseTo(0.5);
+  });
+});

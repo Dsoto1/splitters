@@ -18,14 +18,14 @@ import { Material } from '@babylonjs/core/Materials/material';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { LinesMesh } from '@babylonjs/core/Meshes/linesMesh';
 import type { EditRect, FaceCache, MapDocument, MapEntity, MapWeather, PropEntity, RenderFace, Rotation, Side, TerrainData, TilePlacement, Vec3, WorldBox } from '@tiletrigger/shared';
-import { editRegion, groundRegion, inEditRegion, boxBounds, worldBoxBounds, buildOccupancy, buriedOpenEnds, isOpenEdge, buriedPassageLines, groundCutAt, groundCutsKey, mapGroundBores, mapWeather, DESTRUCTIBLE_SPECS, MAX_TEAMS, placedMountDef, mountTint, PLAYER, buildMapDecor, buildMapGeometry, dynamicBlockIds, getProp, mapLiquids, terrainHeightAt, yawXZ, mapFactions, mapTeams, placementCells, viewDirection, terrainUnderFloors, withPathsLaid, cutsUnderPaths, relaidPaths, hungPropLift, rebeddedY, updateVisibleFaces, handFaces, propFlushLifts } from '@tiletrigger/shared';
+import { editRegion, groundRegion, inEditRegion, cutsRegion, pathsMeet, pathGeometry, racePath, pathDrawn, type GroundCut, boxBounds, worldBoxBounds, buildOccupancy, buriedOpenEnds, isOpenEdge, buriedPassageLines, groundCutAt, groundCutsKey, mapGroundBores, mapWeather, DESTRUCTIBLE_SPECS, MAX_TEAMS, placedMountDef, mountTint, PLAYER, buildMapDecor, buildMapGeometry, dynamicBlockIds, getProp, mapLiquids, terrainHeightAt, yawXZ, mapFactions, mapTeams, placementCells, viewDirection, terrainUnderFloors, withPathsLaid, cutsUnderPaths, relaidPaths, hungPropLift, rebeddedY, updateVisibleFaces, handFaces, propFlushLifts } from '@tiletrigger/shared';
 import { PROP_CONTACTS } from '@tiletrigger/shared/propContacts';
 import { ScenarioVisuals, placeScenarioNode } from '../game/scenarioVisuals.ts';
 import { applyWorldGrade } from '../game/graphicsSettings.ts';
 import { MapStyler, boxVertexData } from '../mapMeshes.ts';
 import { BreakWallMarks } from './breakWallMarks.ts';
 import { buildRoadMeshes, disposeRoadMeshes } from '../roadMeshes.ts';
-import { buildGuideLines, buildPathMeshes, disposePathMeshes } from '../pathMeshes.ts';
+import { buildGuideLines, buildPathMeshes, disposePathMeshes, pathOfMesh } from '../pathMeshes.ts';
 import { BackdropVisuals } from '../backdrop.ts';
 import { WeatherVisuals } from '../weatherVisuals.ts';
 import { loadGraphicsQuality } from '../game/graphicsSettings.ts';
@@ -151,6 +151,12 @@ export class EditorView {
   private drawnTerrain: MapDocument['terrain'] | undefined = undefined;
   /** The cuts the drawn ground was built with (groundCutsKey). */
   private drawnCuts = '';
+  /** Those cuts themselves (where they changed, the paths there are drawn again). */
+  private drawnBores: readonly GroundCut[] = [];
+  /** Paths drawn again, and paths kept when the ground changed (tools/perf/mapmaker-times). */
+  readonly redraws = { paths: 0, pathsKept: 0 };
+  /** The paths the last ground change reached (drawn again on the new ground), or null. */
+  private pathsUnder: Set<string> | null = null;
   /** The document's ground with its paths laid in (paths.ts), worked out again only when the ground or the paths change. */
   private laid: { from: MapDocument['terrain']; paths: MapDocument['paths']; bores: string; terrain: MapDocument['terrain'] } | null = null;
   /** The ground as played (paths laid in, kept under every floor): what the terrain, plants and roads are drawn on. */
@@ -517,9 +523,13 @@ export class EditorView {
     // (Where the ground as played moved (a structure's Fit pad after a Save: some hundred heights), the props over it are
     // re-bedded too, not all of them.)
     const moved = same ? [] : groundRegion(was, this.shownTerrain, PROP_REACH);
-    if (doc.terrain !== this.groundMade || moved === null || region === null) this.rebedCache = new WeakMap();
-    else if (region.length || moved.length) {
-      const where = [...region, ...moved];
+    // (A structure's Save works its Fit pads into the document's ground as expanded: a new ground with a few hundred
+    // heights changed round its copies. Only the props near those are re-bedded, not all of the map's; a new ground of
+    // another size, or a first one, re-beds them all.)
+    const made = doc.terrain === this.groundMade ? [] : groundRegion(this.groundMade ?? null, doc.terrain ?? null, PROP_REACH);
+    if (made === null || moved === null || region === null) this.rebedCache = new WeakMap();
+    else if (region.length || moved.length || made.length) {
+      const where = [...region, ...moved, ...made];
       for (const e of doc.entities) if (e.kind === 'prop' && inEditRegion(where, e.position[0], e.position[2])) this.rebedCache.delete(e);
     }
     this.groundMade = doc.terrain;
@@ -531,23 +541,67 @@ export class EditorView {
     // (A buried tunnel that moves under a hill changes no height, only what it cuts out of the ground: groundBore.ts.)
     const cutsKey = this.shownTerrain ? boresKey : '';
     if (this.shownTerrain !== this.drawnTerrain || doc.classicStructure.theme !== this.builtTheme || cutsKey !== this.drawnCuts) {
+      // The paths and roads lie on the ground: drawn again with it, but only those it changed under (a structure's
+      // Save reshapes the ground round its copies: redrawing all of a big map's roads and paths with it was a sixth of
+      // the Save's redraw; docs/FLAKES.md "Save with 10 copies"). A new ground of another size, a theme or the paths
+      // themselves changed: all of them.
+      const shownBores = this.shownTerrain ? bores : [];
+      let only: Set<string> | null = null;
+      if (this.drawnPaths === doc.paths && doc.classicStructure.theme === this.builtTheme && this.drawnTerrain && this.shownTerrain) {
+        const changed = groundRegion(this.drawnTerrain, this.shownTerrain, 0);
+        if (changed) {
+          const where = [...changed, ...cutsRegion(this.drawnBores, shownBores)];
+          only = new Set();
+          // (Each path's curve as drawn, sample to sample: a long winding road's box would cover half the map.)
+          for (const p of doc.paths ?? []) {
+            const g = pathGeometry(p);
+            if (pathsMeet(where, [{ points: g.samples.map((q) => [q.x, q.y, q.z]), width: p.width, closed: g.loop }], PATH_KEEP_MARGIN)) only.add(p.id);
+          }
+        }
+      }
       this.drawnCuts = cutsKey;
+      this.drawnBores = shownBores;
       this.drawnTerrain = this.shownTerrain;
       this.builtTheme = doc.classicStructure.theme;
       this.styler.buildTerrain(shown, 'edmap');
-      this.drawnPaths = null;
+      if (only) this.pathsUnder = only;
+      else this.drawnPaths = null;
     }
     this.shownLevel = level;
     this.shownLevelHeight = doc.classicStructure.levelHeight;
     this.showBuried(shown, level);
     if (doc.paths !== this.drawnPaths) {
       this.drawnPaths = doc.paths;
+      this.pathsUnder = null;
+      this.redraws.paths += doc.paths?.length ?? 0;
       disposeRoadMeshes(this.roadMeshes);
       disposePathMeshes(this.pathMeshes);
       this.roadMeshes = buildRoadMeshes(this.scene, shown, this.styler, 'edroad');
       this.pathMeshes = buildPathMeshes(this.scene, doc, this.shownTerrain, this.styler, 'edpath');
       for (const m of this.guideLines) m.dispose();
       this.guideLines = buildGuideLines(this.scene, doc, this.shownTerrain, 'edguide');
+    } else if (this.pathsUnder) {
+      // Only the paths the ground changed under, drawn again on it; the rest keep their meshes.
+      const ids = this.pathsUnder;
+      this.pathsUnder = null;
+      this.redraws.paths += ids.size;
+      this.redraws.pathsKept += (doc.paths?.length ?? 0) - ids.size;
+      if (ids.size) {
+        const race = racePath(doc);
+        if (race && ids.has(race.id)) {
+          disposeRoadMeshes(this.roadMeshes);
+          this.roadMeshes = buildRoadMeshes(this.scene, shown, this.styler, 'edroad');
+        }
+        const keep: Mesh[] = [];
+        const gone: Mesh[] = [];
+        for (const m of this.pathMeshes) (ids.has(pathOfMesh(m) ?? '') ? gone : keep).push(m);
+        disposePathMeshes(gone);
+        this.pathMeshes = [...keep, ...buildPathMeshes(this.scene, doc, this.shownTerrain, this.styler, 'edpath', ids)];
+        if ((doc.paths ?? []).some((p) => ids.has(p.id) && !pathDrawn(p))) {
+          for (const m of this.guideLines) m.dispose();
+          this.guideLines = buildGuideLines(this.scene, doc, this.shownTerrain, 'edguide');
+        }
+      }
     }
     this.backdrop.build(doc, boxes);
     this.breakMarks.update(boxes);
@@ -959,7 +1013,15 @@ export class EditorView {
         m = undefined;
       }
       if (!m) {
-        m = e.kind === 'spawn' ? this.createSpawnMarker(e.id) : { key, node: this.entityNode(e, e.id, teams) };
+        // One taken away by the last edits comes back as it was (an undo and redo of a structure's Save takes away and
+        // puts back the same parts: building their visuals again was a tenth of the redo).
+        const back = this.retired.get(e.id);
+        if (back) this.retired.delete(e.id);
+        if (back && back.key === key) m = { key, node: back.node };
+        else {
+          if (back) disposePropNode(back.node);
+          m = e.kind === 'spawn' ? this.createSpawnMarker(e.id) : { key, node: this.entityNode(e, e.id, teams) };
+        }
         m.key = key;
         this.markers.set(e.id, m);
         this.nodeEntity.set(m.node, e.id);
@@ -999,10 +1061,29 @@ export class EditorView {
     for (const [id, m] of this.markers) {
       if (!seen.has(id)) {
         this.nodeEntity.delete(m.node);
-        disposePropNode(m.node);
         m.ring?.dispose();
         this.markers.delete(id);
+        this.retire(id, m);
       }
+    }
+  }
+
+  /**
+   * Markers taken away by the last edits, kept hidden for an undo or redo that puts the same entity back (by id; used
+   * again only for the same key), at most RETIRED_MAX: the oldest beyond it are let go.
+   */
+  private readonly retired = new Map<string, EntityMarker>();
+
+  private retire(id: string, m: EntityMarker): void {
+    const old = this.retired.get(id);
+    if (old) disposePropNode(old.node);
+    this.retired.delete(id);
+    m.node.setEnabled(false);
+    this.retired.set(id, { key: m.key, node: m.node });
+    for (const [k, r] of this.retired) {
+      if (this.retired.size <= RETIRED_MAX) break;
+      disposePropNode(r.node);
+      this.retired.delete(k);
     }
   }
 
@@ -1802,6 +1883,10 @@ function selectionSize(e: MapEntity): number {
  */
 /** How far from its middle a prop's footprint reads the ground it is bedded on (m; the biggest props, a truck's). */
 const PROP_REACH = 6;
+/** Markers kept hidden after an edit took their entities away, for an undo or redo that puts them back (EditorView.retire). */
+const RETIRED_MAX = 512;
+/** How far past half its width a path's meshes reach for the ground (its shoulders blend back, a ground cell's corners; m). */
+const PATH_KEEP_MARGIN = 6;
 
 function sameHeights(a: TerrainData, b: TerrainData): boolean {
   if (a.heights.length !== b.heights.length) return false;

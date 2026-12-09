@@ -208,7 +208,7 @@ import { bodyDrawable, contextLossCount, contextLossLine, noteBodiesBack, noteCo
 import { CharacterLibrary, setCharacterLodCrowd, setInstanceWrap, setCharacterLodZoom, type CharacterInstance } from '../content/characters.ts';
 import { freshMaterials, installMaterialWalk } from '../content/freshMaterials.ts';
 import { testMode } from '../testMode.ts';
-import { configureGovernor, governed, governedShadowCharacters, governedShare } from './frameGovernor.ts';
+import { configureGovernor, governed, governedDebris, governedShadowCharacters, governedShare } from './frameGovernor.ts';
 import { CHARACTER_TEXTURE_FAR, CharacterTextures, type BodyView } from '../content/characterTextures.ts';
 import { CharacterAnimator, useShieldArm3p, type OneShot } from './characterAnimator.ts';
 import { seatDrawnYaw } from './riderPlacement.ts';
@@ -1464,7 +1464,7 @@ export class GameView {
   private readonly pushes = new Map<number, { v: Vec3; t: number; f: number }>();
   private lastFrame = performance.now();
   /** `scale`: a chunk's own size (an instance of the unit debris box), which its shrinking away multiplies. */
-  private debrisBodies: { mesh: Placed; body: ReturnType<EffectsWorld['addBody']>; born: number; shared?: boolean; scale?: number }[] = [];
+  private debrisBodies: { mesh: Placed; body: ReturnType<EffectsWorld['addBody']>; born: number; shared?: boolean; scale?: number; life?: number }[] = [];
   /** The unit box every debris chunk is an instance of (one draw a pass however many lie about), white: each chunk's colour is its own. */
   /** Debris chunks: thin instances of one unit box, coloured each (debrisChunk). */
   private debrisBatch: ThinBatch | null = null;
@@ -2233,7 +2233,8 @@ export class GameView {
       this.debrisBodies = this.debrisBodies.filter((d) => {
         const age = (now - d.born) / 1000;
         // The safety net: a chunk that got under the world anyway (it fell through it, or off its edge) goes.
-        if (age > DEBRIS_LIFE || this.physics!.belowWorld(d.body.translation().y)) {
+        const life = d.life ?? DEBRIS_LIFE;
+        if (age > life || this.physics!.belowWorld(d.body.translation().y)) {
           d.mesh.dispose();
           this.physics!.remove(d.body);
           return false;
@@ -2242,7 +2243,7 @@ export class GameView {
         const r = d.body.rotation();
         d.mesh.position.set(t.x, t.y, t.z);
         d.mesh.rotationQuaternion = new Quaternion(r.x, r.y, r.z, r.w);
-        if (age > DEBRIS_LIFE - 0.6) d.mesh.scaling.setAll((d.scale ?? 1) * Math.max(0.01, (DEBRIS_LIFE - age) / 0.6));
+        if (age > life - 0.6) d.mesh.scaling.setAll((d.scale ?? 1) * Math.max(0.01, (life - age) / 0.6));
         return true;
       });
     }
@@ -5398,6 +5399,11 @@ export class GameView {
 
   /** Chunks flying out of a broken crate, barrel or wall: real little bodies that bounce and settle (falls back to a canned arc without physics). */
   debris(at: Vec3, color: string, size: number, count = 10, speed = 1): void {
+    // While the frame governor cuts, a far burst throws fewer chunks that lie a shorter time (frameGovernor.ts
+    // governedDebris; near ones as ever). Cosmetic bodies: nothing the game plays by reads them.
+    const share = governedDebris(this.camera.globalPosition, at);
+    if (share < 1) count = Math.max(2, Math.round(count * share));
+    const life = share < 1 ? Math.max(1.5, DEBRIS_LIFE * share) : undefined;
     for (const c of debrisBurst(at, size, count, speed)) {
       const s = c.size;
       const chunk = this.debrisChunk(color, s);
@@ -5408,7 +5414,7 @@ export class GameView {
         const p = this.physics.clearOfGround(at, c.start, s / 2);
         const body = this.physics.addBody({ kind: 'box', half: { x: s / 2, y: s / 2, z: s / 2 } }, p, { x: 0, y: 0, z: 0, w: 1 }, 'debris', { vel: v, spin, density: 0.6 });
         chunk.position.set(p.x, p.y, p.z);
-        this.debrisBodies.push({ mesh: chunk, body, born: performance.now(), scale: s });
+        this.debrisBodies.push({ mesh: chunk, body, born: performance.now(), scale: s, ...(life ? { life } : {}) });
         continue;
       }
       const start = new Vector3(c.start.x, c.start.y, c.start.z);

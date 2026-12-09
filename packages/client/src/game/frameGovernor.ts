@@ -191,3 +191,32 @@ export function governedBits(eye: { x: number; y: number; z: number } | undefine
   const d2 = (eye.x - at.x) ** 2 + (eye.y - at.y) ** 2 + (eye.z - at.z) ** 2;
   return d2 < GOVERN_NEAR * GOVERN_NEAR ? 1 : 1 - 0.6 * level;
 }
+
+/** Past this (m), an effect in view may step every third frame once the governor is at half its level or more. */
+export const GOVERN_FAR = 40;
+
+/**
+ * How often an effect seen from `eye` steps, in frames (1: every frame), while the governor cuts (docs/perf/
+ * 2026-12-07-big-battles.md, step 5): every frame with nothing cut or within GOVERN_NEAR (near ones look the same);
+ * every second frame further off in view; every third past GOVERN_FAR, or anywhere off screen, from half the level. A
+ * skipped frame's time is summed into the next step, so a far effect keeps its timing (no slow motion, no early or
+ * late end); only its pieces move in bigger steps.
+ */
+export function governedStride(d2: number, onScreen: boolean, level = governor.level): number {
+  if (level <= 0) return 1;
+  if (!onScreen) return level >= 0.5 ? 3 : 2;
+  if (d2 < GOVERN_NEAR * GOVERN_NEAR) return 1;
+  return level >= 0.5 && d2 >= GOVERN_FAR * GOVERN_FAR ? 3 : 2;
+}
+
+/**
+ * Debris thrown at `at` seen from `eye` (big battles step 5: each chunk is a physics body, the largest physics cost of a
+ * busy map's fight): within GOVERN_NEAR or with nothing cut, every chunk for its whole time; further off, down to half
+ * the chunks lying half as long at the full level (they still shrink away as ever, never popping). Decided as they are
+ * thrown: a level change later leaves the chunks already lying alone.
+ */
+export function governedDebris(eye: { x: number; y: number; z: number } | undefined, at: { x: number; y: number; z: number }, level = governor.level): number {
+  if (level <= 0 || !eye) return 1;
+  const d2 = (eye.x - at.x) ** 2 + (eye.y - at.y) ** 2 + (eye.z - at.z) ** 2;
+  return d2 < GOVERN_NEAR * GOVERN_NEAR ? 1 : 1 - 0.5 * level;
+}
