@@ -160,6 +160,20 @@ describe('third-person pistol: the hand on each gun\'s trigger, strap and backst
         expect(t3.x).toBeLessThan(point(h.strap!).x);
         expect(t3.y).toBeLessThan(point(h.web!).y + 0.03);
       });
+      // Owner, 2026-12-09 (Patton's and Dale's pictures): the support fingers stood straight out ahead under the trigger
+      // guard, past the frame. They now wrap round the front of the shooting fingers to the grip's right (wrapSupport).
+      it('wraps the support fingers round the front of the shooting hand to the grip\'s right, under the trigger guard', () => {
+        const strap = point(h.strap!);
+        for (const f of ['index', 'middle', 'ring', 'pinky']) {
+          const s2 = at(j, `${f}_02_l`);
+          const s3 = at(j, `${f}_03_l`);
+          const tipL = s3.add(s3.subtract(s2).scale(0.6));
+          // Round to the grip's right (past the strap by 2 cm), no more than 5.5 cm ahead of it, every joint below it.
+          expect(tipL.x - strap.x).toBeGreaterThan(0.02);
+          expect(tipL.z - strap.z).toBeLessThan(0.055);
+          for (const p of [s2, s3, tipL]) expect(p.y).toBeLessThan(strap.y);
+        }
+      });
       it('wraps the middle finger round the front strap below the trigger guard', () => {
         // (Its knuckle no higher than the trigger: the guard's bar is below that, the strap point just under it.)
         expect(at(j, 'middle_01_r').y).toBeLessThan(trigger.y + 0.001);
