@@ -28,7 +28,7 @@ import { FirstPersonBodyRig, fitFirstPersonBody } from '../game/firstPersonBody.
 import { DEFAULT_FOV } from '../game/view.ts';
 import { edgeAlongY, firstPersonHold, isLongMelee, meleePlacement } from '../game/meleeView.ts';
 import { auditGrip } from './gripAudit.ts';
-import { setPalmRule, skinHandFrame } from '../game/handProbe.ts';
+import { setPalmRule, skinHandFrame, triggerReach } from '../game/handProbe.ts';
 import type { CharacterInstance, HandData } from '../content/characters.ts';
 import type { WeaponHold } from '@tiletrigger/shared';
 import { limbSamples, restOfArms, wristMeasures } from './limbProbe.ts';
@@ -489,6 +489,12 @@ export async function openGripSheet(engine: AbstractEngine): Promise<void> {
       const pick = (x: HandData | undefined) => (x ? { length: x.length, width: x.width, thickness: x.thickness, curl: x.curl, fingers: x.fingers } : null);
       return h ? { r: pick(h.r), l: pick(h.l) } : null;
     },
+    /**
+     * The shooting hand on a pistol, on its skin as drawn (handProbe.triggerReach; gun metres): the index finger's
+     * nearest to the trigger and its tip's distance, the web's nearest to the backstrap point, the middle finger's
+     * root against the trigger's height (negative: below).
+     */
+    trigger: () => (posed ? triggerReach(posed.ch.meshes, (n) => posed!.ch.joints.get(n), 'r', posed.weapon, posed.hold) : null),
     inside: () => (held && current ? gripInside([...(rig?.drawnMeshes ?? []), ...current.anim.ch.meshes], held) : null),
     /** Measurements of the third-person pose as drawn (tools/gripAudit.ts; tools/content/grip-audit.mjs ranks them). */
     audit: () => (posed ? auditGrip(posed.ch, posed.weapon, posed.hold) : null),

@@ -45,7 +45,7 @@
     "fallback": "weapons/pulse_pistol.glb",
     "viewOffset": [0.2, -0.18, 0.44],
     "tracer": "#ffd23a",
-    "hold": { "style": "pistol", "grip": [0, -0.03, -0.1], "support": [-0.02, -0.04, -0.09], "rake": 30 },
+    "hold": { "style": "pistol", "grip": [0, -0.03, -0.1], "support": [-0.02, -0.04, -0.09], "rake": 30, "trigger": [0, -0.004, -0.02], "strap": [0, -0.027, -0.072], "web": [0, 0.015, -0.103] },
     "impactSound": "impact.flesh.8",
     "muzzleAt": [0, 0.04, 0.16],
     "sound": "fire.swarm.b"

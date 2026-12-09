@@ -40,7 +40,7 @@
     "held": { "medium": "guns/viking_freeze_ray.medium.glb", "high": "guns/viking_freeze_ray.high.glb" },
     "viewOffset": [0.2, -0.18, 0.42],
     "tracer": "#bff0ff",
-    "hold": { "style": "pistol", "grip": [0, -0.025, -0.135], "support": [-0.02, -0.035, -0.125], "rake": 22 },
+    "hold": { "style": "pistol", "grip": [0, -0.025, -0.135], "support": [-0.02, -0.035, -0.125], "rake": 22, "trigger": [0, 0, -0.061], "strap": [0, -0.019, -0.108], "web": [0, 0.026, -0.152] },
     "fallback": "weapons/freeze_ray.glb",
     "sound": "fire.freeze.b",
     "impactSound": "fire.freeze.c",
