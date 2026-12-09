@@ -3429,8 +3429,14 @@ function jointMark(arm: Arm, mark: number): Vector3 {
   switch (mark) {
     case MARK.indexRoot:
       return at(first?.[0]);
-    case MARK.indexTip:
-      return at(first?.[first.length - 1]);
+    case MARK.indexTip: {
+      // The last joint is the end phalanx's root: its pad lies on along it (about half the segment before it).
+      const n = first?.length ?? 0;
+      const end = at(first?.[n - 1]);
+      if (n < 2) return end;
+      const prev = at(first![n - 2]);
+      return end.add(end.subtract(prev).scale(0.5));
+    }
     case MARK.middleRoot:
       return at(mid?.[0]);
     case MARK.middleTip:
@@ -3486,46 +3492,62 @@ function closeOnSkin(space: SkeletonSpace, arm: Arm, mark: (i: number) => Vector
 }
 
 /**
- * A trigger finger's pad onto the trigger: its chain turned about the knuckle line (each joint by its share of the
- * curl, as closeOnSkin turns them), opened or closed from where it is, to where its tip (`tip`, as drawn) comes
- * nearest `trigger` (world). Found by a golden-section search; blended by `weight`.
+ * A trigger finger's pad onto the trigger: its chain turned about the knuckle line (the knuckle, and the outer joints'
+ * bend) and spread about the palm's normal, from where it is, to where its tip (`tip`, as drawn) comes nearest
+ * `trigger` (world). Found by golden-section searches, one turn at a time; blended by `weight`.
  */
 function padOnTrigger(space: SkeletonSpace, arm: Arm, chain: readonly TransformNode[], tip: () => Vector3, trigger: Vector3, weight: number): void {
   if (weight <= 0 || !chain.length) return;
   const across = space.pos(arm.index).subtract(space.pos(arm.pinky));
-  if (across.lengthSquared() < 1e-12) return;
+  const along = space.pos(chain[Math.min(1, chain.length - 1)]!).subtract(space.pos(chain[0]!));
+  if (across.lengthSquared() < 1e-12 || along.lengthSquared() < 1e-12) return;
   across.normalize();
+  // Its spread: the whole finger swung about the palm's normal at its knuckle (toward the little finger, or away).
+  const spreadAxis = Vector3.Cross(across, along).normalize();
   const base = chain.map((j) => space.rot(j));
-  const curl = [0.9, 1.1, 0.7];
-  // (The way that closes it: the hand's own, as closeOnSkin found it, isn't kept; the nearer of the two wins.)
-  const apply = (turn: number) => chain.forEach((j, i) => space.setRot(j, Quaternion.RotationAxis(across, turn * (curl[i] ?? 0.7)).multiply(base[i]!), 1));
-  const miss = (turn: number) => {
-    apply(turn);
+  // Its knuckle's turn (`knuckle`), and its two outer joints' further bend (`bend`, the end one a little less: as a
+  // finger bends); world turns, each joint's the sum of those before it.
+  let knuckle = 0;
+  let bend = 0;
+  let spread = 0;
+  const apply = (k: number, b: number, sp: number) => {
+    const swing = Quaternion.RotationAxis(spreadAxis, sp);
+    chain.forEach((j, i) => space.setRot(j, swing.multiply(Quaternion.RotationAxis(across, k + b * Math.min(i, 1.7))).multiply(base[i]!), 1));
+  };
+  const golden = (f: (x: number) => number, lo: number, hi: number) => {
+    const g = (Math.sqrt(5) - 1) / 2;
+    let a = hi - g * (hi - lo);
+    let b = lo + g * (hi - lo);
+    let fa = f(a);
+    let fb = f(b);
+    for (let k = 0; k < 8; k++) {
+      if (fa < fb) {
+        hi = b;
+        b = a;
+        fb = fa;
+        a = hi - g * (hi - lo);
+        fa = f(a);
+      } else {
+        lo = a;
+        a = b;
+        fa = fb;
+        b = lo + g * (hi - lo);
+        fb = f(b);
+      }
+    }
+    return (lo + hi) / 2;
+  };
+  const miss = (k: number, b: number, sp: number) => {
+    apply(k, b, sp);
     return Vector3.Distance(tip(), trigger);
   };
-  let lo = -1;
-  let hi = 1;
-  const g = (Math.sqrt(5) - 1) / 2;
-  let a = hi - g * (hi - lo);
-  let b = lo + g * (hi - lo);
-  let fa = miss(a);
-  let fb = miss(b);
-  for (let k = 0; k < 10; k++) {
-    if (fa < fb) {
-      hi = b;
-      b = a;
-      fb = fa;
-      a = hi - g * (hi - lo);
-      fa = miss(a);
-    } else {
-      lo = a;
-      a = b;
-      fa = fb;
-      b = lo + g * (hi - lo);
-      fb = miss(b);
-    }
+  // Knuckle, spread, bend, twice over (each a 1-D search: about 60 small poses, on the evaluations that pose the hand).
+  for (let round = 0; round < 2; round++) {
+    knuckle = golden((k) => miss(k, bend, spread), -1, 1);
+    spread = golden((sp) => miss(knuckle, bend, sp), -0.6, 0.6);
+    bend = golden((b) => miss(knuckle, b, spread), -0.3, 1.2);
   }
-  apply(((lo + hi) / 2) * weight);
+  apply(knuckle * weight, bend * weight, spread * weight);
 }
 
 /** alignKnuckles by a given line on the hand (world): turned about the palm's normal till `now` runs along `line`. */
