@@ -544,15 +544,19 @@ burning patches for the flame, a light, camera shake, rumble, thrown bodies and 
 
 ## Goo and acid zones (BinBun's Poison VFX; game/arsenalVisuals.ts ZoneVisuals; owner, 2026-12-09)
 
-The owner approved the unused BinBun effects (docs/BINBUN_AUDIT.md, proposals 1 and 2). Pictures:
-docs/pictures/binbun-fx-a-goo.jpg.
+The owner approved the unused BinBun effects (docs/BINBUN_AUDIT.md, proposals 1 and 2).
 
 - **Goo Gun.** Each goo zone plays Poison VFX's magenta-purple puddle (`puddle.goo`: `poison_puddle_vfx_04`) over its
   splat while the zone lasts; the splat stays as the shape under it. (The pack's purple `_03` puddle points its
   bubbles' mesh at a material and draws them as tall pink boxes, so `_04` it is.) Its splash is the purple area
   (`poison_area_vfx_03`) played as its two-second `oneshot` (it swells in 0.5 s and fades out; content/vfx.json
   `anim`, godotVfx.ts VfxOptions `anim`, the one-shot's `alpha_multiplier` track read), in place of the pink-tinted
-  melee hit.
+  melee hit. Pictures: docs/pictures/binbun-fx-a-goo.jpg.
+- **Acid Blaster and gas grenade.** A toxic zone keeps Poison VFX's cloud where it burst and lays its green area
+  (`area.toxic`: `poison_area_vfx_01`) on the floor under it (found once by a ray down: a bubble can burst in the air),
+  showing how far it reaches. The in-house dome is gone; it stands in only while neither the cloud nor the area has a
+  place. The acid splash is the green puddle's `oneshot` (`poison_puddle_vfx_01`) in place of the green-tinted hit.
+  Pictures: docs/pictures/binbun-fx-a-acid.jpg.
 - **One lasting effect per zone, never per hit.** The small-splash rule stands (the splash stays one merged minor
   effect per shooter every 120 ms). Puddles and areas are `ground` effects: together they hold at most half of the
   lasting places (lastingFx.ts GROUND_SHARE: Low 2, Medium 5, High 8, nearest first), so ten guns' puddles never take a
@@ -560,7 +564,9 @@ docs/pictures/binbun-fx-a-goo.jpg.
 - **Reduce flashing.** Ground effects come up dimmer (0.7) and run at 0.6 of their speed (arsenalVisuals.ts
   `GROUND_CALM`); the splash is dimmed and faded in like every small splash.
 - **Cost.** A puddle is two flat 4 m planes and 24 bubbles; ten Goo Guns firing on High is at most 8 puddles drawn
-  (192 bubbles) plus at most 10 minor splashes (16 bubbles each), where it was 8 x 0 and 10 hit flashes.
+  (192 bubbles) plus at most 10 minor splashes (16 bubbles each), where it was 8 x 0 and 10 hit flashes. A toxic zone
+  is two places (cloud and area: on Low only the nearest zone gets both) and an area's 16 bubbles; the dome's sphere
+  is hidden whenever either is drawn.
 
 ## Light from shots and blasts (game/flashLights.ts, game/flashLightPlan.ts; Look pass 1)
 

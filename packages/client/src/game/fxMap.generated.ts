@@ -349,10 +349,10 @@ export const FX_MAP = {
       "anim": "oneshot"
     },
     "bubble": {
-      "pack": "hit_fx",
-      "effect": "vfx_impact_06",
-      "scale": 0.2,
-      "tint": "#7dff6a"
+      "pack": "poison_fx",
+      "effect": "poison_puddle_vfx_01",
+      "scale": 0.3,
+      "anim": "oneshot"
     },
     "vortex": {
       "pack": "hit_fx",
@@ -555,6 +555,12 @@ export const FX_MAP = {
       "pack": "poison_fx",
       "effect": "poison_puddle_vfx_04",
       "scale": 0.45,
+      "ground": true
+    },
+    "area.toxic": {
+      "pack": "poison_fx",
+      "effect": "poison_area_vfx_01",
+      "scale": 0.6,
       "ground": true
     },
     "cloud.toxic": {

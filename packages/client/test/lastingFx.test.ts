@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { GodotVfx, VfxHandle, VfxOptions } from '../src/game/godotVfx.ts';
 import { GROUND_SHARE, LastingFx } from '../src/game/lastingFx.ts';
+import { lastingFx } from '../src/game/fxMap.ts';
 
 /** A stand-in for GodotVfx: `cap` lasting effects at once, each a handle that records what was done to it. */
 function fakeVfx(cap: number) {
@@ -325,5 +326,11 @@ describe('lasting effects (lastingFx.ts)', () => {
     expect(puddles.filter(Boolean).length).toBe(Math.floor(10 * GROUND_SHARE));
     expect(puddles.slice(0, 5).every(Boolean)).toBe(true);
     expect(fx.drawn('fire')).toBe(true);
+  });
+
+  it('marks the goo puddle and the toxic area as ground effects (BinBun Poison VFX)', () => {
+    expect(lastingFx('puddle.goo')).toMatchObject({ pack: 'poison_fx', ground: true });
+    expect(lastingFx('area.toxic')).toMatchObject({ pack: 'poison_fx', effect: 'poison_area_vfx_01', ground: true });
+    expect(lastingFx('cloud.toxic')?.ground).toBeUndefined();
   });
 });

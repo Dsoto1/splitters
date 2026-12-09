@@ -979,6 +979,10 @@ export class GameView {
     // Low graphics keeps the fire props' own flames: its few lasting places go to the fires that matter.
     this.propFlames = new PropFlames(this.lasting, this.atmosphere.quality !== 'low');
     this.zoneVisuals.lasting = this.lasting;
+    this.zoneVisuals.floor = (x, y, z) => {
+      const hit = this.physics?.raycast({ x, y: y + 0.3, z }, { x: 0, y: -1, z: 0 }, 12);
+      return hit ? y + 0.3 - hit.dist : null;
+    };
     this.scenario.lasting = this.lasting;
     void GodotVfx.preload(...mappedPacks());
     this.flashRig = new MuzzleFlashRig(this.scene, 'muzzleFlashRig', { renderingGroupId: 1 });

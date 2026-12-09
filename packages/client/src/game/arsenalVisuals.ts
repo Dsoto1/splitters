@@ -464,6 +464,8 @@ interface ZoneMesh {
   at?: number;
   /** Its patch on the ground (oil, goo, a burn's scorch): a wrapped splat's id (splatDecals.ts), 0 for none. */
   splat?: number;
+  /** The floor under a toxic cloud (where its area lies), found once. */
+  ground?: number;
   /** A smoke cloud's puffs: one mesh, a thin instance a puff (layPuffs writes them as Babylon's billboards were). */
   puffs?: Mesh;
   /** Its puffs' matrices (16 floats a puff). */
@@ -627,6 +629,8 @@ export class ZoneVisuals {
   private hints: { x: number; z: number; t: number }[] = [];
   /** Where oil, goo and scorch patches are laid (wrapped decals: splatDecals.ts); none, no patch. */
   splats: Splats | null = null;
+  /** The height of the first solid thing below a spot (a toxic cloud bursts in the air; its area lies on the floor). */
+  floor: ((x: number, y: number, z: number) => number | null) | null = null;
 
   constructor(private readonly scene: Scene) {}
 
@@ -703,11 +707,15 @@ export class ZoneVisuals {
       // Fade out over the last second.
       const fade = Math.min(1, z[5]);
       if (m.kind === 'toxic' && this.lasting) {
-        // Poison VFX's cloud rolling over the patch; the plain dome stays, fainter, to show how far it reaches.
+        // Poison VFX's cloud rolling where it burst, and its green area on the ground under it showing how far it
+        // reaches (in place of the plain dome, which stands in only while neither has a place).
         const id = `zone:${key}`;
         const p = m.root.position;
         this.lasting.want(id, 'cloud.toxic', { x: p.x, y: p.y + 0.1, z: p.z }, { size: m.radius, level: fade });
-        for (const c of m.root.getChildMeshes()) c.visibility = this.lasting.drawn(id) ? 0.45 : 1;
+        m.ground ??= this.floor?.(p.x, p.y, p.z) ?? undefined;
+        this.lasting.want(`${id}:area`, 'area.toxic', { x: p.x, y: (m.ground ?? p.y) + 0.03, z: p.z }, groundPlace(m.radius, fade));
+        const shown = this.lasting.drawn(id) || this.lasting.drawn(`${id}:area`);
+        for (const c of m.root.getChildMeshes()) c.isVisible = !shown;
       }
       if (m.kind === 'goo' && this.lasting) {
         // Poison VFX's purple puddle over the goo's splat (the splat stays as its shape under it): one lasting place a
