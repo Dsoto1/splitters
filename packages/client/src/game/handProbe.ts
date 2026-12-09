@@ -500,18 +500,20 @@ export function triggerReach(meshes: readonly AbstractMesh[], joint: (name: stri
     let tips = 0;
     const middle = Vector3.Zero();
     let mids = 0;
+    // (A glove's index finger can be skinned to the hand, its strip of finger skin short: then the next strip in too.)
+    const strip = fs.verts.some((v) => Vector3.Dot(bindRel(v), fs.across) > fs.e1 - fs.width && Vector3.Dot(bindRel(v), fs.along) - fs.s0 > 0.8 * len) ? 1 : 2;
     for (const v of fs.verts) {
       const r = bindRel(v);
       const s = Vector3.Dot(r, fs.along) - fs.s0;
       const c = Vector3.Dot(r, fs.across);
-      if (c > fs.e1 - fs.width && s > 0.4 * len) {
+      if (c > fs.e1 - strip * fs.width && s > 0.4 * len) {
         const p = at(v);
         trigger = Math.min(trigger, Vector3.Distance(p, T));
         if (s > 0.8 * len) {
           tip.addInPlace(p);
           tips++;
         }
-      } else if (c > fs.e1 - 2 * fs.width && c <= fs.e1 - fs.width && s < 0.35 * len) {
+      } else if (c > fs.e1 - (strip + 1) * fs.width && c <= fs.e1 - strip * fs.width && s < 0.35 * len) {
         middle.addInPlace(at(v));
         mids++;
       }
@@ -610,12 +612,18 @@ function buildMarks(m: AbstractMesh, joint: (name: string) => TransformNode | un
     const s = Vector3.Dot(r, along);
     if (s > fs.s0 - 2.5 * w && s < fs.s0) handOnly.push(v);
   }
+  // A finger's root mark at its first joint's distance along the hand where the skin's fingers start nearer the wrist
+  // (Dale's finger skin starts 4 cm before his finger joints, in the palm): it then stays put as the finger closes.
+  const rootAt = (f: string) => {
+    const j = bindAt(bones, `${f}_01_${side}`);
+    return Math.max(fs.s0 + 0.06 * len, j ? Math.min(fs.s0 + 0.5 * len, Vector3.Dot(j.subtract(wrist), along)) : 0);
+  };
   const groups = [
-    pick(fs.verts, fs.s0 + 0.06 * len, fs.e1 - w / 2),
+    pick(fs.verts, rootAt('index'), fs.e1 - w / 2),
     pick(fs.verts, fs.s0 + 0.95 * len, fs.e1 - w / 2),
-    pick(fs.verts, fs.s0 + 0.06 * len, fs.e1 - 1.5 * w),
+    pick(fs.verts, rootAt('middle'), fs.e1 - 1.5 * w),
     pick(fs.verts, fs.s0 + 0.97 * len, fs.e1 - 1.5 * w),
-    pick(fs.verts, fs.s0 + 0.06 * len, fs.e0 + w / 2),
+    pick(fs.verts, rootAt('pinky'), fs.e0 + w / 2),
     pick(fs.verts, fs.s0 + 0.92 * len, fs.e0 + w / 2),
     handOnly.length ? pick(handOnly, fs.s0 - 1.2 * w, fs.e1) : pick(fs.verts, fs.s0, fs.e1),
   ];
