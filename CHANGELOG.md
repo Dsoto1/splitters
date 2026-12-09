@@ -7,7 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
-- **Pistols and revolvers sit in the hand in third person and on Character Select:** the grip in the shooting palm, the fingers round it, a trigger finger along the frame and the other hand round the shooting hand, as in first person (it stood on a flat palm, both hands clasped under the gun).
+- **Pistols and revolvers sit in the hand in third person and on Character Select:** the grip in the shooting palm, the fingers round it, the web high on the backstrap, the fingers round the strap under the trigger guard, the trigger finger at the trigger and the other hand round the shooting hand (it stood on a flat palm, both hands clasped under the gun).
 - **Flamethrower, goo and other stream hits are no longer explosions:** their hits are a small lick of flame, a pink splat or a pop of their own, without the grenade's fireball, scorch, smoke, shake or boom, so big fights with these guns run much smoother on every map.
 - **MapMaker: openings and doors on the wall's card:** with Select, click a wall (a building's or a tile's side) to change its opening and its doorway's door (kind, opened by walking up, pressing E, locked or a button, starts open); logic can name a building's doors. The Walls tab and tool are gone, and Gameplay keeps only free-standing gates and force fields (docs/MAPMAKER_SHELL.md).
 - **Lava glows orange on High again:** lava and acid pools no longer turn cream-white on the High look (the mist burns off them, and their glow is no longer clipped).

@@ -950,9 +950,68 @@ and in third person in play (`holdPistol3p` in characterAnimator.ts):
   point (Axolotl's short arms 13, Magma Juggernaut's 9.5; the rest under 7.5), every shooting palm in against the
   grip (`sideR` 0.90-1.00). Pictures: `docs/pictures/grip-3p-*.jpg` (before and after, Character Select's side view
   and close on the hands, third person in play).
+- **The trigger, the strap and the backstrap** (owner, 2026-12-09, after the first pictures: "her hand closes over the
+  butt end of the grip; the trigger guard and trigger sit a whole hand-length ahead of her fingers"; then "none of the
+  14 is right"). The target for every pistol and revolver: the web of the hand high on the backstrap under the
+  hammer or slide; the middle, ring and little fingers round the front strap below the guard; the index's pad on the
+  trigger or straight along the frame within about 1.5 cm of it; the support hand over the shooting fingers.
+  - *Second cause.* The hold seated the hand by its finger **joints** and closed them by joint turns. On the Meshy
+    rigs those joints don't lie in the skin: Patton's and the pirate's four skinned fingers all follow the middle
+    finger's chain (a mitten; the joints 4-6 cm toward the thumb from the skin), the thumbs are skinned rigid to the
+    hand, Dale's finger skin starts in the palm about 4 cm before his finger joints. Seated by joints, the skinned
+    fingers hung under the grip with the guard a hand ahead. And the guns' hold points were the grip's middle or its
+    butt (first person's), with nothing saying where the trigger is.
+  - *Gun points.* Each of the 14 guns' hold carries `trigger` (the trigger blade's face), `strap` (the front strap just
+    under the guard) and `web` (the backstrap's top, under the hammer or slide), model metres, read off a side
+    rasterization of each model (the guard's hole, the blade in it, the strap under the guard's bar, the rear
+    silhouette's most forward point under the slide; the Builder's set by eye). Validated in tools/content/weapons.mjs
+    and generated with the weapons. First person doesn't read them, and `grip` is unchanged (first person's).
+  - *The hold by the skin.* Third person places the gun by `palmAnchor` (between strap and web) and, where the gun has
+    the points, aligns, seats and closes the hand by **marks on its skin** (`handProbe.handMarks`: index, middle and
+    little finger roots and tips and the web, each a few skin points drawn from the joints' matrices like the skin
+    guard's; the roots at the finger joints' distance along the hand): the index-to-little line down the raked
+    strap; the index root on the frame's right at the trigger's height up the strap line, the web drawn half way
+    to the backstrap point (only on a hand whose index is skinned to its own joints: on Patton's mitten it pulled the
+    fingers off the trigger); the fingers turned about the knuckle line till the middle tip is past the grip's far
+    side and no further ahead than the strap (`closeOnSkin`, a halving search); on a hand with its own index the
+    index is then turned at its knuckle, spread and bent till its pad is nearest the trigger (`padOnTrigger`, three
+    golden-section searches; it runs with the fingers' close, every 8th evaluation). The support hand goes from the
+    strap point (`supportFromStrap`). A gun without the points keeps the joint hold above.
+  - *Measured* (`__grips.trigger()` on the grip page, cm on the drawn skin: `trigger` the nearest index skin to the
+    trigger point, `tip` the index tip's centre to it, `web` the nearest web skin to the backstrap point, `middle` the
+    middle root's height under the trigger). Patton, before (the first third-person hold) | after:
+
+    | Gun | trigger | tip | web | middle |
+    |---|---|---|---|---|
+    | Pistol | 1.2 → 1.2 | 4.3 → 3.0 | 4.5 → 4.0 | -5.8 → -1.9 |
+    | Heavy Revolver | 1.3 → 0.7 | 4.1 → 2.6 | 2.6 → 1.7 | -4.3 → -2.1 |
+    | Gilded Pistol | 1.5 → 1.0 | 4.1 → 3.3 | 4.8 → 3.4 | -6.7 → -1.8 |
+    | Hand Cannon | 1.0 → 1.5 | 3.5 → 3.1 | 4.6 → 4.1 | -5.1 → -1.9 |
+    | Pulse Pistol | 1.2 → 1.3 | 4.0 → 3.0 | 3.5 → 4.0 | -5.7 → -2.1 |
+    | Flare Gun | 1.8 → 0.4 | 4.9 → 2.9 | 4.5 → 1.9 | -4.7 → -2.0 |
+    | Freeze Ray | 1.9 → 0.5 | 5.0 → 2.9 | 4.7 → 3.5 | -4.5 → -2.0 |
+    | Flintlock Pistol | 8.3 → 0.6 | 11.6 → 2.5 | 6.4 → 1.5 | -5.3 → -2.1 |
+    | Laser Blaster | 0.9 → 1.5 | 3.7 → 3.2 | 3.5 → 3.6 | -5.3 → -2.0 |
+    | Covert Pistol | 1.7 → 1.3 | 3.6 → 3.0 | 4.7 → 3.2 | -7.3 → -1.9 |
+    | Duty Pistol | 1.1 → 1.2 | 3.6 → 3.0 | 4.4 → 3.5 | -6.0 → -1.9 |
+    | Heart Seeker | 0.9 → 1.4 | 3.4 → 3.0 | 2.7 → 2.8 | -5.2 → -2.0 |
+    | Hornet | 2.3 → 0.6 | 5.4 → 2.5 | 3.2 → 3.5 | -4.4 → -2.1 |
+    | Builder | 1.4 → 2.2 | 2.2 → 3.9 | 5.7 → 4.3 | -7.5 → -2.1 |
+
+    (Patton's "before" index skin read near the trigger because his mitten's fingers were spread below the whole
+    guard; the fingers, closed under it and on the strap, are now 2 cm under the trigger, not 4-7.) Dale (his own
+    index finger): Pistol tip 3.3 → 0.9, Heavy Revolver 2.2, Flintlock 1.3, Gilded Pistol 0.7; web 4.1 → 1.7-2.8. The
+    pirate's glove: Flintlock trigger 10.9 → 4.6 (tip 12.7 → 5.0), Gilded Pistol 3.9 → 3.6.
+  - *Known left.* The pirate's glove is a mitten about 11 cm across the fingers against a 4.7 cm grip: it closes
+    round the grip but its index can't come off it to the trigger (3.6-4.6 cm) and its fingers hang 7 cm under the
+    trigger. Dale's thumb is skinned rigid to his hand and stands up beside the slide. Webs are 1.5-4.3 cm from the
+    backstrap points (half drawn there by design). The Builder's points were set by eye on an odd grip.
 - **Test:** `packages/client/test/pistolHold3p.test.ts` (a rig of plain joints with a flat hand under the gun: the
   knuckle line down the raked grip, the palm beside the grip's right side, the fingers round its far side, the index
-  along the frame, the support palm on the left).
+  along the frame, the support palm on the left; and, for each of the 14 guns by its points, the index finger within
+  1.5 cm of the trigger and its pad within 3.5 cm (this rig's knuckle sits nearer the trigger than a person's: its
+  middle joint lands on the trigger), the web within 3 cm of the backstrap point, the middle finger's root no higher
+  than the trigger and its tip past the strap).
 
 **Where hands are drawn:** `gripMiss` and `__grips.miss()` measure the joints. A Meshy hand needn't sit on its
 joint as the rig's does (the dapper's lay a quarter turn round), so each measured hand's own frame is read off its
