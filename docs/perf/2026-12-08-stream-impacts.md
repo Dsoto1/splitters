@@ -66,8 +66,8 @@ statusFx), and a few dimmed explosion materials of the real blasts. None of it i
 
 - Goo zones were already merged by the sim (a splash within half a radius tops a puddle up) and drawn as one pinned
   splat each (no 32-sided disc any more): with 64 goo-firing bots, 133-193 splats built in 30 s.
-- The sim still sends one `explode` event per splash (20 a second a flamethrower). Merging them in the sim would also
-  save the wire and the bots' noise list; left for a later step (it changes what every client receives).
+- The sim still sent one `explode` event per splash (20 a second a flamethrower): merged in the match since fix batch
+  2026-12-09 (next section).
 
 ## Checked
 
@@ -78,3 +78,41 @@ statusFx), and a few dimmed explosion materials of the real blasts. None of it i
   Reduce flashing on and off): the grenade's fireballs, smoke, debris and dust are gone; each hit is a small pop where it
   lands. The tinted hit effects read mostly by their pale core: if the owner wants more orange or pink in them, it is
   `map.splashes` data (another effect or a stronger tint), no code.
+
+## The match sends them merged (fix batch 2026-12-09, `wip/fix-stream-net`)
+
+Owner, 2026-12-08 ("1"). The match now sends only the small splashes the clients draw: shared `sim/smallSplash.ts` (the
+small-splash rule moved there from the client's fxMap.ts, and `SplashThin`), used in Match.explode: per shooter, a
+splash of the same weapon within 120 ms and 1.2 m of the last one sent is not sent. Damage, status, zones, ignition and
+every gameplay value are untouched (the splash runs as before; only its event is left out). Blasts, a vehicle's and a
+mine's explosions, logic blasts and cook-offs are sent as ever. No new field: protocol 5 is unchanged, and a client on
+an older build draws what it gets. The bots hear a stream by the events sent (noises last a second; one comes at least
+every 133 ms while a stream is held). The client merges by the snapshot's tick instead of arrival time, so jitter never
+drops a splash the match sent (`smallSplash.test.ts`). `?perfoff=splashnet` sends every one (MatchOptions.splashNet false).
+
+**Streams held** (scratch `streams.ts`: 16 players, each holding the trigger with the stream on the ground 3 m ahead for
+10 s, headless sim; what every guest receives a second, the events' JSON as encodeSnapshots sends them):
+
+| | flamethrower, every splash | merged | goo gun, every splash | merged |
+|---|---|---|---|---|
+| `explode` events a second | 314 | 103 (-67 %) | 80 | 80 |
+| their bytes a second, each guest | 25.0 KB | 8.2 KB | 5.7 KB | 5.7 KB |
+
+A flamethrower held is ~6.4 events a second instead of 19.6; a goo gun's blobs come 200 ms apart, past the 120 ms
+window, so each is still sent (as each is still drawn).
+
+**The 64-bot crowd** (`PROF_ARM=core.flamethrower,core.goo_gun`, steps `split`, 30 s after 25 s, sandfall_colosseum TDM,
+Medium, 480x270; `?perfoff=splashnet` before; two runs each, SwiftShader on a shared 4-core box):
+
+| | before | after |
+|---|---|---|
+| splashes landed a second (goo / flame) | 11.8-15 / 4-6.2 | 10.3-18.4 / 3.1-6.9 |
+| `explode` events a second / bytes | 16-21 / 1.2-1.7 KB | 13-26 / 1.0-2.0 KB |
+| splashes merged | | 0 |
+| net in (`msg`), ms a frame | 1.1-2.0 | 1.4-1.6 |
+| frame, mean / p95 | 359-499 / 553-854 ms | 375-428 / 615-660 ms |
+
+The crowd merges nothing: its bots swing their aim and lose their target, landing a fifth of a flame a second each,
+never two within 120 ms and 1.2 m; the differences are the run's noise. The saving is where a player holds a stream on
+something, as the owner's recording had them. `match-profile.mjs` now reports `eventsPerS` (events and their bytes,
+all and `explode`) and the splashes merged.

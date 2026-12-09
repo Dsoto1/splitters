@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CORE_WEAPONS } from '@tiletrigger/shared';
+import { CORE_WEAPONS, SplashThin } from '@tiletrigger/shared';
 import { explosionFor, smallSplash, splashFor, splashSpecOf } from '../src/game/fxMap.ts';
 import { SPLASH_MERGE, SplashMerge } from '../src/game/splashMerge.ts';
 
@@ -63,5 +63,17 @@ describe('a stream\'s splashes merged (splashMerge.ts)', () => {
     expect(count(false)).toBeLessThanOrEqual(10);
     expect(count(false)).toBeGreaterThanOrEqual(6);
     expect(count(true)).toBeLessThanOrEqual(3);
+  });
+
+  it('draws every splash the match sent (shared SplashThin), timed by the snapshot\'s tick: none dropped twice', () => {
+    // The match sends a held stream's splashes at least 120 ms apart on its ticks (60 a second); snapshots go every 2
+    // ticks, so a splash's snapshot time is its tick rounded up to even: still at least 8 ticks (133 ms) apart.
+    const thin = new SplashThin();
+    const sentTicks: number[] = [];
+    for (let tick = 1; tick < 600; tick += 3) if (thin.take(1, 'core.flamethrower', at(0), (tick * 1000) / 60)) sentTicks.push(tick);
+    const m = new SplashMerge();
+    const drawn = sentTicks.filter((tick) => m.take(1, 'core.flamethrower', at(0), (Math.ceil(tick / 2) * 2 * 1000) / 60));
+    expect(sentTicks.length).toBeGreaterThan(50);
+    expect(drawn).toEqual(sentTicks);
   });
 });

@@ -109,6 +109,8 @@ export interface LocalMatchOptions {
    * testMode.ts allowedHere; MatchOptions.akimbo). Without it the match follows shared rules.ts akimboReady.
    */
   akimbo?: boolean;
+  /** Every small splash sent as its own `explode` event (`?perfoff=splashnet`, for measuring; MatchOptions.splashNet). */
+  splashNet?: boolean;
 }
 
 /** The game browser listing of a hosted match, for the successor to carry on (net/handoff.ts): its name only. */
@@ -307,7 +309,7 @@ export class MatchHost {
         from = 'the navmesh kept from an earlier match';
       }
     }
-    const match = new Match(this.map, rules, test ? test.seed : Math.floor(Math.random() * 1e6), { startGate: true, nav, ...(this.opts.lean ? { lean: true } : {}), ...(this.opts.drive ? { drive: this.opts.drive } : {}), ...(this.opts.akimbo ? { akimbo: true } : {}) });
+    const match = new Match(this.map, rules, test ? test.seed : Math.floor(Math.random() * 1e6), { startGate: true, nav, ...(this.opts.lean ? { lean: true } : {}), ...(this.opts.drive ? { drive: this.opts.drive } : {}), ...(this.opts.akimbo ? { akimbo: true } : {}), ...(this.opts.splashNet === false ? { splashNet: false } : {}) });
     this.loadMs = Math.round(performance.now() - t0);
     // Bullets test the map's props by their real shape as the renderer loads their models (boxes until then; nothing waits).
     this.detachShots = attachPropShots(match.physics, this.map);

@@ -25,7 +25,8 @@
 //   PROF_STEPS=live,census,split,cpu,alloc,gc,heap (which steps)   PROF_JSON=<file> (results)
 //   PROF_RAW=<prefix>  also the raw profiles (<prefix>.cpuprofile, -alloc/-live.heapprofile, for DevTools)
 //   PROF_GIVE=core.pistol  your own player given and holding this weapon (first-person holds: a pistol's is the costliest)
-//   PROF_ARM=core.flamethrower,core.goo_gun  every bot given and holding one of these (in turn), again every 2 s (a crowd firing them)
+//   PROF_ARM=core.flamethrower,core.goo_gun  every bot given and holding one of these (in turn), again every 2 s (a crowd firing them);
+//      reports splashes a second by weapon and the events the match sends a second (count, JSON bytes; `explode` alone)
 //   PROF_POOL=24  the body pool's size in all (game/bodyPool.ts; PROF_QUERY=perfoff=bodypool for the old 16)
 //   PROF_DIST=dist-prof   the build to serve (names read better from `vite build --minify false --outDir dist-prof`)
 //   PROF_URL=<url> a client already being served;   CHROMIUM=<path> another Chromium
@@ -424,6 +425,24 @@ async function main() {
                   return explode.call(this, p, at);
                 };
               }
+              // (The events the match sends, counted and sized as each guest gets them in its snapshots' JSON: all, and
+              // the explode events alone.)
+              if (!self.__evCount) {
+                self.__evCount = { all: 0, allBytes: 0, explode: 0, explodeBytes: 0 };
+                const note = m.noteCombat;
+                m.noteCombat = function (events) {
+                  for (const ev of events) {
+                    const b = JSON.stringify(ev).length + 1;
+                    self.__evCount.all++;
+                    self.__evCount.allBytes += b;
+                    if (ev.e === 'explode') {
+                      self.__evCount.explode++;
+                      self.__evCount.explodeBytes += b;
+                    }
+                  }
+                  return note.call(this, events);
+                };
+              }
               let i = 0;
               for (const c of m.combatants()) if (c.kind === 'bot') m.holdOnSpawn(c, list[i++ % list.length]);
               return i;
@@ -467,11 +486,20 @@ async function main() {
     const script = new URL('./anim-census.mjs', import.meta.url).pathname;
     out.census = JSON.parse(execFileSync(process.execPath, ['--experimental-transform-types', '--no-warnings', script, file], { encoding: 'utf8' }));
   }
-  const splashes = () => (ARM.length ? page.evaluate(() => window.__sim.eval((() => ({ ...self.__splashCount })).toString())) : null);
+  const splashes = () => (ARM.length ? page.evaluate(() => window.__sim.eval(((m) => ({ ...self.__splashCount, '#events': { ...self.__evCount, merged: m.splashThin?.merged ?? 0 } })).toString())) : null);
   const sp0 = await splashes();
   if (STEPS.has('split')) out.split = await split(page, SECONDS);
   const sp1 = await splashes();
-  if (sp0 && sp1) out.splashesPerS = Object.fromEntries(Object.entries(sp1).map(([w, n]) => [w, Math.round(((n - (sp0[w] ?? 0)) / SECONDS) * 10) / 10]));
+  if (sp0 && sp1) {
+    const per = (a, b) => Math.round(((a - (b ?? 0)) / SECONDS) * 10) / 10;
+    const e0 = sp0['#events'] ?? {};
+    const e1 = sp1['#events'] ?? {};
+    delete sp0['#events'];
+    delete sp1['#events'];
+    out.splashesPerS = Object.fromEntries(Object.entries(sp1).map(([w, n]) => [w, per(n, sp0[w])]));
+    // What every guest would get a second: events and their JSON bytes, all and the explode events alone.
+    out.eventsPerS = { all: per(e1.all ?? 0, e0.all), allBytes: per(e1.allBytes ?? 0, e0.allBytes), explode: per(e1.explode ?? 0, e0.explode), explodeBytes: per(e1.explodeBytes ?? 0, e0.explodeBytes), splashesMerged: per(e1.merged ?? 0, e0.merged) };
+  }
   if (STEPS.has('cpu')) out.cpu = await cpu(cdp, SECONDS);
   if (STEPS.has('alloc')) out.alloc = await alloc(cdp, SECONDS);
   if (STEPS.has('gc')) out.gc = await gc(cdp, SECONDS);
