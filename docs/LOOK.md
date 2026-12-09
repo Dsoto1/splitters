@@ -490,6 +490,32 @@ cores are drawn blended, not opaque as in the pack, so they can fade. Their part
 are still left out, as for fire_05. Pictures, before and after (each tile one effect, 2.5 s in, 3-5 m off):
 docs/pictures/binbun-fx-b-1-ports-before.jpg, docs/pictures/binbun-fx-b-1-ports-after.jpg.
 
+### Fire in flight and burning rings (game/fireFx.ts, 2026-12-09)
+
+BinBun audit proposal 5 (docs/BINBUN_AUDIT.md): Fire VFX on what burns as it flies or lies burning. Each is one lasting
+effect (content/vfx.json `map.lasting`, lastingFx.ts), started once and moved, the nearest few by graphics quality:
+
+- **A flamethrower's stream** (`fire.trail`, the pack's `fire_trail`): one trail of flame per shooter, riding the
+  youngest of its puffs at least 90 ms old (out along the jet, not at the muzzle). Its particles are left where they
+  are born as it moves (the player's new world-space particles, `VfxOptions.trail`: Godot's `local_coords` off), so the
+  stream reads as one licking ribbon over its puffs. The puffs stay the instanced spheres they were, and their hits keep
+  the small-splash rule.
+- **A flare or a molotov in flight** (`fire.ball`, `fire_ball_06` at 0.36: the white-hot tip leading, its flames
+  streaming behind). A flare that has stuck (still for 160 ms) goes back to its own flame (`fire.flare`).
+- **A fire zone** (`fire.ring`, `fire_area_03` at 0.8, strength 0.6): a burning ring the zone's size under its
+  tongue-card flames, kept faint so the patch's flames and scorch still read (the burning patches keep their look),
+  fading with the zone.
+- **A flame trap** (`fire.trapring`, `fire_area_01`): a ring where its jet licks the floor, 3.2 m out along the nozzle.
+
+Reduce flashing: the fireball is held still (`steady`: its core alone, no particles) and dimmer; the rings are held
+still and dimmer; a stream's trail is dimmer. The flicker check has a moment for the fireball (`fireball`, flashing3).
+
+Performance: one trail per shooter (not per puff), a fireball only on rounds in flight (flares and molotovs, a few at
+a time), one ring per zone or trap; all lasting places, so Low draws 4 loops, Medium 10, High 16, nearest first, and
+the pool reuses them. Nothing new per hit. The trail's world-space particles cost one matrix multiply each, as before.
+Pictures, before and after (in play): docs/pictures/binbun-fx-b-2-fire-before.jpg,
+docs/pictures/binbun-fx-b-2-fire-after.jpg.
+
 ## Blasts leave their mark (game/blastMarks.ts)
 
 Owner, 2026-12-05, "Blast pass": explosions reuse the burning patches' effects. Everything here is cosmetic and on

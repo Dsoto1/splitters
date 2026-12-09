@@ -16996,7 +16996,7 @@ const flashingFlow = (part) => async (browser) => {
 const FLASHING_PARTS = {
   flashing: { night: ['arc', 'fence', 'blast', 'cookoff', 'pairtp'] },
   flashing2: { night: ['muzzle', 'pair', 'jackpot', 'fight', 'rankup', 'glint'] },
-  flashing3: { night: ['rain', 'snow', 'loot', 'fixtures', 'status', 'bolts', 'barrels', 'oilfire', 'shotlight'] },
+  flashing3: { night: ['rain', 'snow', 'loot', 'fixtures', 'status', 'bolts', 'barrels', 'oilfire', 'shotlight', 'fireball'] },
   flashing4: { night: ['blood', 'alarm', 'flamestream', 'goostream'], day: ['lowhealth', 'scope', 'frozen', 'shelffade', 'eyeout'] },
   flashing5: { day: ['shelves', 'tunnel', 'lootlight', 'hitkick', 'powerups', 'inside', 'dusk'] },
 };
@@ -18247,6 +18247,31 @@ async function flashingScene(browser, scene, names) {
       // The flames landed and drew their own looks (none as blasts).
       sees: (_on, n) => n > 0,
       before: () => page.evaluate(() => (window.__cs.view.splashesPlayed = 0)),
+    },
+    {
+      // A flare in flight (docs/LOOK.md, "Fire in flight and burning rings"): its small fireball (fire.ball, the Fire pack's
+      // glowing core) crossing the dark room 5 m in front of you at 8 m/s, until it sticks to the side wall. With the
+      // setting on the ball is held still and dimmer, its core alone.
+      name: 'fireball',
+      label: 'a flare crossing the dark room 5 m in front of you at night, a small fireball in flight until it sticks',
+      weapon: 'core.flare_gun',
+      me: [0, 0, -20],
+      look: aim([0, 0, -20], [0, 1.6, -28.8]),
+      bots: [],
+      before: () =>
+        sim(page, (m) => {
+          m.projectiles = m.projectiles.filter((p) => p.weapon !== 'core.flare_gun');
+          m.zones = m.zones.filter((z) => z.kind !== 'fire' || Math.hypot(z.pos.x, z.pos.z + 24) > 6);
+        }),
+      at: {
+        0: () =>
+          sim(page, (m, me) => {
+            const w = [...me.weapons.values()].find((x) => x.def.id === 'core.flare_gun');
+            m.spawnProjectile(me.slot, { ...w.def.projectile, gravity: 0 }, 'core.flare_gun', { x: -4.4, y: 2, z: -25 }, { x: 8, y: 0, z: 0 });
+          }),
+      },
+      seen: () => sim(page, (m) => m.projectiles.filter((p) => p.weapon === 'core.flare_gun').length),
+      sees: (_on, n) => n >= 1,
     },
     {
       // The goo gun's blobs (5 a second) on the same wall: a pink splat each, and their goo.

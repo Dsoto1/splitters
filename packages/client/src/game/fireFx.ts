@@ -18,7 +18,7 @@ export const FIRE_FX = {
   trailAge: 90,
   trail: { level: 0.9, calmLevel: 0.6, range: 45 },
   ball: { level: 1, calmLevel: 0.7, range: 50 },
-  ring: { level: 0.85, calmLevel: 0.55, range: 55 },
+  ring: { level: 0.6, calmLevel: 0.4, range: 55 },
   /** A flare that hasn't moved for this long (ms) has stuck: it burns as the flare's flame (`fire.flare`), not a ball. */
   stuckMs: 160,
 } as const;
