@@ -2834,6 +2834,8 @@ export class CharacterAnimator {
       // its pad on the trigger (the knuckle seated for it). Laid straight toward the trigger it reached 4 cm past it.
       const index = arms.r.fingers[0];
       if (index && !trigger) this.unTorn(guard, arms.r, 'r', () => layChain(space, index, gunDir(gun, PISTOL.triggerFinger), w), this.withMiddle(arms.r));
+      // ...then opened or closed on its own till its pad is nearest the trigger (where its skin is its own: not Patton's).
+      if (index && trigger && (!marks || marks.indexOwn)) this.unTorn(guard, arms.r, 'r', () => padOnTrigger(space, arms.r, index, () => mark(MARK.indexTip), point(trigger), w));
     });
     const elbowL = pos(arms.l.upper).subtract(outward.scale(0.1 * scale)).add(down.scale(0.4 * scale));
     solveArm(space, arms.l, supportAt, elbowL, w);
@@ -3481,6 +3483,49 @@ function closeOnSkin(space: SkeletonSpace, arm: Arm, mark: (i: number) => Vector
     t = hi;
   }
   apply(sign * t * weight);
+}
+
+/**
+ * A trigger finger's pad onto the trigger: its chain turned about the knuckle line (each joint by its share of the
+ * curl, as closeOnSkin turns them), opened or closed from where it is, to where its tip (`tip`, as drawn) comes
+ * nearest `trigger` (world). Found by a golden-section search; blended by `weight`.
+ */
+function padOnTrigger(space: SkeletonSpace, arm: Arm, chain: readonly TransformNode[], tip: () => Vector3, trigger: Vector3, weight: number): void {
+  if (weight <= 0 || !chain.length) return;
+  const across = space.pos(arm.index).subtract(space.pos(arm.pinky));
+  if (across.lengthSquared() < 1e-12) return;
+  across.normalize();
+  const base = chain.map((j) => space.rot(j));
+  const curl = [0.9, 1.1, 0.7];
+  // (The way that closes it: the hand's own, as closeOnSkin found it, isn't kept; the nearer of the two wins.)
+  const apply = (turn: number) => chain.forEach((j, i) => space.setRot(j, Quaternion.RotationAxis(across, turn * (curl[i] ?? 0.7)).multiply(base[i]!), 1));
+  const miss = (turn: number) => {
+    apply(turn);
+    return Vector3.Distance(tip(), trigger);
+  };
+  let lo = -1;
+  let hi = 1;
+  const g = (Math.sqrt(5) - 1) / 2;
+  let a = hi - g * (hi - lo);
+  let b = lo + g * (hi - lo);
+  let fa = miss(a);
+  let fb = miss(b);
+  for (let k = 0; k < 10; k++) {
+    if (fa < fb) {
+      hi = b;
+      b = a;
+      fb = fa;
+      a = hi - g * (hi - lo);
+      fa = miss(a);
+    } else {
+      lo = a;
+      a = b;
+      fa = fb;
+      b = lo + g * (hi - lo);
+      fb = miss(b);
+    }
+  }
+  apply(((lo + hi) / 2) * weight);
 }
 
 /** alignKnuckles by a given line on the hand (world): turned about the palm's normal till `now` runs along `line`. */

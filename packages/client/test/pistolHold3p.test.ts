@@ -13,8 +13,8 @@ import { Scene } from '@babylonjs/core/scene';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { FreeCamera } from '@babylonjs/core/Cameras/freeCamera';
 import { Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
-import type { ModelPoint, WeaponHold } from '@tiletrigger/shared';
-import { CharacterAnimator, SkeletonSpace, palmWorld, type Arm } from '../src/game/characterAnimator.ts';
+import { CORE_WEAPONS, type ModelPoint, type WeaponHold } from '@tiletrigger/shared';
+import { CharacterAnimator, SkeletonSpace, palmAnchor, palmWorld, type Arm } from '../src/game/characterAnimator.ts';
 import type { CharacterInstance } from '../src/content/characters.ts';
 
 /** A body of plain joints facing +z (right +x, up +y), its arms forward in the clips' aim: hands ahead, fingers straight ahead. */
@@ -66,15 +66,16 @@ function hold(grip: WeaponHold) {
   const b = body();
   const arms = (b.anim as unknown as { arms: { r: Arm; l: Arm } }).arms;
   const space = new SkeletonSpace(b.root);
-  // The gun level along the aim, its grip point where the clips' shooting palm is (placeWeapon).
-  const gripped = { rot: Quaternion.Identity(), pos: palmWorld(arms.r).subtract(new Vector3(...grip.grip)) };
-  (b.anim as unknown as { holdPistol3p: (...a: unknown[]) => void }).holdPistol3p(space, arms, grip, gripped, grip.grip, grip.support as ModelPoint, 1, 1);
+  // The gun level along the aim, its palm point where the clips' shooting palm is (placeWeapon).
+  const anchor = palmAnchor(grip);
+  const gripped = { rot: Quaternion.Identity(), pos: palmWorld(arms.r).subtract(new Vector3(...anchor)) };
+  (b.anim as unknown as { holdPistol3p: (...a: unknown[]) => void }).holdPistol3p(space, arms, grip, gripped, anchor, grip.support as ModelPoint, 1, 1);
   for (const n of b.joints.values()) n.computeWorldMatrix(true);
   const point = (p: readonly number[]) => gripped.pos.add(new Vector3(p[0], p[1], p[2]));
-  return { j: b.joints, arms, g: point(grip.grip), s: point(grip.support!) };
+  return { j: b.joints, arms, g: point(grip.grip), s: point(grip.support!), point };
 }
 
-describe('third-person pistol: held as first person holds it', () => {
+describe('third-person pistol without trigger points: held as first person holds it', () => {
   const { j, arms, g, s } = hold(REVOLVER);
   const ahead = new Vector3(0, 0, 1);
 
@@ -110,4 +111,47 @@ describe('third-person pistol: held as first person holds it', () => {
     expect(palm.x).toBeLessThan(g.x);
     expect(Vector3.Distance(palm, s)).toBeLessThan(0.06);
   });
+});
+
+/**
+ * Every pistol-style gun with its trigger, front strap and backstrap points (content/weapons, read off each model's
+ * side view, 2026-12-09): the owner's check of 2026-12-09 (none of the 14 had a finger near its trigger; the guard a
+ * hand ahead of the fingers, which hung under the grip). The rig's hand here is a person's (a 9 cm palm, 6.5 cm fingers).
+ */
+const POINTED = Object.values(CORE_WEAPONS).filter((w) => w.view.hold.style === 'pistol' && w.view.hold.support && w.view.hold.trigger);
+
+describe('third-person pistol: the hand on each gun\'s trigger, strap and backstrap', () => {
+  it('has the points for all 14 two-handed pistol-style guns', () => {
+    expect(POINTED.map((w) => w.id.replace('core.', '')).sort()).toEqual(
+      ['builder', 'covert_pistol', 'duty_pistol', 'flare_gun', 'flintlock_pistol', 'freeze_ray', 'gilded_pistol', 'hand_cannon', 'heart_taser', 'hornet', 'laser_blaster', 'pistol', 'pulse_pistol', 'revolver'],
+    );
+  });
+
+  for (const w of POINTED) {
+    const h = w.view.hold;
+    describe(w.id, () => {
+      const { j, point } = hold(h);
+      const trigger = point(h.trigger!);
+      // The index finger's last segment, carried on to its tip (the rig's last joint is the distal one).
+      const i2 = at(j, 'index_02_r');
+      const i3 = at(j, 'index_03_r');
+      const tip = i3.add(i3.subtract(i2).normalize().scale(0.02));
+      const nearest = (p: Vector3, a: Vector3, b: Vector3) => {
+        const ab = b.subtract(a);
+        const t = Math.max(0, Math.min(1, Vector3.Dot(p.subtract(a), ab) / ab.lengthSquared()));
+        return Vector3.Distance(p, a.add(ab.scale(t)));
+      };
+      it('puts the index finger\'s pad on the trigger (within 1.5 cm)', () => {
+        expect(nearest(trigger, i3, tip)).toBeLessThan(0.015);
+      });
+      it('sets the web of the hand on the backstrap under the hammer or slide (within 3 cm)', () => {
+        const web = Vector3.Lerp(at(j, 'thumb_01_r'), at(j, 'index_01_r'), 0.5);
+        expect(Vector3.Distance(web, point(h.web!))).toBeLessThan(0.03);
+      });
+      it('wraps the middle finger round the front strap below the trigger guard', () => {
+        expect(at(j, 'middle_01_r').y).toBeLessThan(trigger.y - 0.005);
+        expect(at(j, 'middle_03_r').x).toBeLessThan(point(h.strap!).x);
+      });
+    });
+  }
 });
