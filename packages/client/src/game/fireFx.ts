@@ -6,16 +6,16 @@ import type { LastingPlace } from './lastingFx.ts';
  * flight and burning rings"): one trail of flame per flamethrower shooter's stream (`fire.trail`), a small fireball on a
  * flare or a molotov in flight (`fire.ball`), a burning ring under each fire zone (`fire.ring`) and where a flame trap's
  * jet licks the floor (`fire.trapring`). Each is one lasting effect, pooled by its id (lastingFx.ts: started once and
- * moved, the nearest few by graphics quality), never one per puff or per hit: a stream's puffs stay the instanced
- * spheres they are, and its hits keep the small-splash rule (docs/LOOK.md, "Small splashes").
+ * moved, the nearest few by graphics quality), never one per puff or per hit. Where the pack's fire is drawn it stands
+ * in for the game's own shapes (a stream's puffs, a flare's glow, a flame trap's jet), which stay as the fallback where
+ * it isn't (beyond the nearest few, or a stream whose shooter isn't known); hits keep the small-splash rule
+ * (docs/LOOK.md, "Small splashes").
  *
  * Reduce flashing: none of these flashes (flames rise and fade over a fraction of a second), but the bright ones are
  * calmer: a fireball is held still and dimmer (its core alone, no particles: LastingPlace.steady), the rings are held
  * still (no rippling) and dimmer, a stream's trail is dimmer.
  */
 export const FIRE_FX = {
-  /** A stream's trail rides the youngest of its puffs at least this old (ms): out along the jet, not at the muzzle. */
-  trailAge: 90,
   trail: { level: 0.9, calmLevel: 0.6, range: 45 },
   ball: { level: 1, calmLevel: 0.7, range: 50 },
   ring: { level: 0.6, calmLevel: 0.4, range: 55 },
@@ -25,34 +25,41 @@ export const FIRE_FX = {
 
 /** One flamethrower shooter's stream this frame: the puff its trail rides (`fire.trail`). */
 export interface StreamHead {
+  /** The ridden puff (its projectile id). */
+  id: number;
   at: Vec3;
   born: number;
+  /** Still the puff it rode last frame. */
+  riding: boolean;
 }
 
 /**
- * Picks the puff each shooter's trail rides: the youngest at least FIRE_FX.trailAge old (out along the jet), else the
- * oldest there is (a stream just started). Call `add` for every flame puff of the frame, then `heads`.
+ * Picks the puff each shooter's trail rides. A trail rides one puff from the muzzle until that puff ends, then jumps
+ * back to the newest one: as it rides out along the jet it leaves its flame behind it (the trail's particles stay
+ * where they are born, 0.4 s), so the whole stream burns, from the muzzle to where it reaches, with one effect.
+ * `ridden` (shooter: puff id) carries over from frame to frame; call `add` for every flame puff of the frame, then
+ * `heads`, which updates `ridden`.
  */
 export class StreamHeads {
   private readonly best = new Map<number, StreamHead>();
-  constructor(private readonly now: number) {}
+  constructor(private readonly ridden: Map<number, number>) {}
 
-  add(shooter: number, at: Vec3, born: number): void {
+  add(shooter: number, id: number, at: Vec3, born: number): void {
     if (shooter < 0) return;
-    const age = this.now - born;
     const cur = this.best.get(shooter);
-    if (!cur) {
-      this.best.set(shooter, { at, born });
+    if (this.ridden.get(shooter) === id) {
+      if (cur) Object.assign(cur, { id, at, born, riding: true });
+      else this.best.set(shooter, { id, at, born, riding: true });
       return;
     }
-    const curAge = this.now - cur.born;
-    const old = age >= FIRE_FX.trailAge;
-    const curOld = curAge >= FIRE_FX.trailAge;
-    // Old enough beats too young; among the old enough the youngest; among the too young the oldest.
-    if ((old && !curOld) || (old && curOld && age < curAge) || (!old && !curOld && age > curAge)) this.best.set(shooter, { at, born });
+    // Not riding one yet: the newest (at the muzzle).
+    if (!cur) this.best.set(shooter, { id, at, born, riding: false });
+    else if (!cur.riding && born > cur.born) Object.assign(cur, { id, at, born });
   }
 
   heads(): ReadonlyMap<number, StreamHead> {
+    for (const s of this.ridden.keys()) if (!this.best.has(s)) this.ridden.delete(s);
+    for (const [s, h] of this.best) this.ridden.set(s, h.id);
     return this.best;
   }
 }

@@ -2574,7 +2574,8 @@ export class ScenarioVisuals {
           const ring = Vector3.TransformCoordinates(new Vector3(TRAP_RING_AT.x, TRAP_RING_AT.y, TRAP_RING_AT.z), w);
           this.lasting.want(`trapring:${name}`, 'fire.trapring', ring, ringPlace(1, 1, reduceFlashing()));
         }
-        on(active);
+        // The pack's fire stands in for the painted jet where it's drawn (the jet stays where it isn't).
+        on(active && !this.lasting?.drawn(`trap:${name}`));
         pilot.setEnabled(!!(flags & TRAP_ENABLED));
         if (active) {
           const f = 1 + Math.sin(now * 0.05) * 0.06 + Math.sin(now * 0.031) * 0.05;

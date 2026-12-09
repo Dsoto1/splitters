@@ -627,7 +627,11 @@ export class GameView {
   /** When updateDrops last ran (ms). */
   private dropsAt = 0;
   /** `at`: where the host has it (sampled); `stream`: a stream's piece, drawn from its shooter's muzzle (streamBlend.ts). */
-  private readonly projectiles = new Map<number, { node: TransformNode; look: number; born: number; spark?: number; at: Vector3; stream?: StreamStart; movedAt?: number }>();
+  private readonly projectiles = new Map<number, { node: TransformNode; look: number; born: number; spark?: number; at: Vector3; stream?: StreamStart; movedAt?: number; shooter?: number }>();
+  /** Each flamethrower stream's ridden puff (shooter: projectile id; fireFx.ts StreamHeads). */
+  private readonly streamRides = new Map<number, number>();
+  /** Shooters whose stream's trail of flame was drawn last frame: their puffs are hidden under it. */
+  private readonly streamsAflame = new Set<number>();
   /** Placed props by entity index (breakable ones disappear when broken). */
   private readonly props = new Map<number, TransformNode>();
   /** Breakable props a round can hole (propHoles.ts): their roots and collision boxes in the roots' frames. */
@@ -4898,7 +4902,7 @@ export class GameView {
   updateProjectiles(positions: ReadonlyMap<number, ProjectileSample>, localSlot = -1): void {
     const now = performance.now();
     // Each flamethrower shooter's stream: the puff its trail of flame rides (fireFx.ts).
-    const heads = new StreamHeads(now);
+    const heads = new StreamHeads(this.streamRides);
     const calm = reduceFlashing();
     for (const [id, pos] of positions) {
       let p = this.projectiles.get(id);
@@ -4907,7 +4911,11 @@ export class GameView {
         p = { node: this.createProjectile(id, visual), look: pos[3], born: now, at: new Vector3(pos[0], pos[1], pos[2]) };
         // A stream's own shot (the snapshot names its shooter) leaves the shooter's muzzle as drawn this frame.
         const shooter = pos[4];
-        if (shooter >= 0 && STREAM_VISUALS.has(visual)) p.stream = streamStart({ x: pos[0], y: pos[1], z: pos[2] }, this.muzzleAnchor({ local: shooter === localSlot, slot: shooter }), now);
+        if (shooter >= 0 && STREAM_VISUALS.has(visual)) {
+          p.stream = streamStart({ x: pos[0], y: pos[1], z: pos[2] }, this.muzzleAnchor({ local: shooter === localSlot, slot: shooter }), now);
+          // (Kept: the snapshot names it only while it's young.)
+          p.shooter = shooter;
+        }
         this.projectiles.set(id, p);
       }
       // Its heading from where the host had it (a stream piece is drawn off that path for its first moments).
@@ -4921,10 +4929,18 @@ export class GameView {
       // `fire.flare`); a molotov flies as a fireball (fireFx.ts). One lasting effect a round.
       if (look === 'flare') {
         const at = { x: pos[0], y: pos[1], z: pos[2] };
-        if (now - (p.movedAt ?? -Infinity) < FIRE_FX.stuckMs) this.lasting.want(`proj:${id}`, 'fire.ball', at, ballPlace(moved, calm));
+        const flying = now - (p.movedAt ?? -Infinity) < FIRE_FX.stuckMs;
+        if (flying) this.lasting.want(`proj:${id}`, 'fire.ball', at, ballPlace(moved, calm));
         else this.lasting.want(`proj:${id}`, 'fire.flare', at);
+        // In flight the fireball stands in for its glow (shown again where it isn't drawn, and where it sticks).
+        p.node.setEnabled(!(flying && this.lasting.drawn(`proj:${id}`)));
       } else if (look === 'molotov') this.lasting.want(`proj:${id}`, 'fire.ball', { x: pos[0], y: pos[1], z: pos[2] }, ballPlace(moved, calm));
-      else if (look === 'flame') heads.add(pos[4], { x: pos[0], y: pos[1], z: pos[2] }, p.born);
+      else if (look === 'flame') {
+        const shooter = p.shooter ?? -1;
+        heads.add(shooter, id, { x: pos[0], y: pos[1], z: pos[2] }, p.born);
+        // Under its stream's trail of flame the puff isn't drawn (the pack's fire is the stream); without one it is.
+        p.node.setEnabled(!this.streamsAflame.has(shooter));
+      }
       if (look === 'flareShot') this.flareShotFx(id, p, pos, now);
       if (look && ARSENAL_LOOKS.has(look)) animateArsenalProjectile(p.node, look, now, moved, p.born);
       // Grenades tumble while they fly and lie still where they stop.
@@ -4950,7 +4966,12 @@ export class GameView {
       } else p.node.scaling.setAll(1 + Math.sin(now * 0.03) * 0.12);
     }
     // One trail of flame per shooter's stream, riding a puff out along the jet: never one per puff.
-    for (const [shooter, h] of heads.heads()) this.lasting.want(`trail:${shooter}`, 'fire.trail', h.at, trailPlace(calm));
+    this.streamsAflame.clear();
+    for (const [shooter, h] of heads.heads()) {
+      const key = `trail:${shooter}`;
+      this.lasting.want(key, 'fire.trail', h.at, trailPlace(calm));
+      if (this.lasting.drawn(key)) this.streamsAflame.add(shooter);
+    }
     for (const [id, p] of this.projectiles) {
       if (!positions.has(id)) {
         // (Where it ended: oil catching fire now caught there.)

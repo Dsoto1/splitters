@@ -541,7 +541,7 @@ export const FX_MAP = {
     "fire.trap": {
       "pack": "fire_vfx",
       "effect": "fire_05",
-      "scale": 0.8,
+      "scale": 1.12,
       "skip": [
         "Smoke"
       ]
@@ -549,12 +549,12 @@ export const FX_MAP = {
     "fire.trail": {
       "pack": "fire_vfx",
       "effect": "fire_trail",
-      "scale": 2.4
+      "scale": 4.8
     },
     "fire.ball": {
       "pack": "fire_vfx",
       "effect": "fire_ball_06",
-      "scale": 0.36
+      "scale": 0.8
     },
     "fire.ring": {
       "pack": "fire_vfx",

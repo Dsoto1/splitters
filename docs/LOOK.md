@@ -495,24 +495,28 @@ docs/pictures/binbun-fx-b-1-ports-before.jpg, docs/pictures/binbun-fx-b-1-ports-
 BinBun audit proposal 5 (docs/BINBUN_AUDIT.md): Fire VFX on what burns as it flies or lies burning. Each is one lasting
 effect (content/vfx.json `map.lasting`, lastingFx.ts), started once and moved, the nearest few by graphics quality:
 
-- **A flamethrower's stream** (`fire.trail`, the pack's `fire_trail`): one trail of flame per shooter, riding the
-  youngest of its puffs at least 90 ms old (out along the jet, not at the muzzle). Its particles are left where they
-  are born as it moves (the player's new world-space particles, `VfxOptions.trail`: Godot's `local_coords` off), so the
-  stream reads as one licking ribbon over its puffs. The puffs stay the instanced spheres they were, and their hits keep
-  the small-splash rule.
-- **A flare or a molotov in flight** (`fire.ball`, `fire_ball_06` at 0.36: the white-hot tip leading, its flames
-  streaming behind). A flare that has stuck (still for 160 ms) goes back to its own flame (`fire.flare`).
+- **A flamethrower's stream** (`fire.trail`, the pack's `fire_trail` at 4.8): one trail of flame per shooter. It rides
+  one puff from the muzzle until that puff ends, then jumps back to the newest (fireFx.ts `StreamHeads`). Its
+  particles are left where they are born as it moves (the player's world-space particles, `VfxOptions.trail`: Godot's
+  `local_coords` off), so the stream reads as one band of orange flame along its whole length. While the trail is drawn,
+  that shooter's puffs (the flat pale-yellow spheres) are hidden; they stay as the fallback when the trail isn't drawn
+  (over the quality cap, out of range). Their hits keep the small-splash rule.
+- **A flare or a molotov in flight** (`fire.ball`, `fire_ball_06` at 0.8: the white-hot tip leading, its flames
+  streaming behind). While the ball is drawn, the flare's own glow discs are hidden. A flare that has stuck (still for
+  160 ms) goes back to its own flame (`fire.flare`). A molotov keeps its bottle under the ball.
 - **A fire zone** (`fire.ring`, `fire_area_03` at 0.8, strength 0.6): a burning ring the zone's size under its
   tongue-card flames, kept faint so the patch's flames and scorch still read (the burning patches keep their look),
   fading with the zone.
-- **A flame trap** (`fire.trapring`, `fire_area_01`): a ring where its jet licks the floor, 3.2 m out along the nozzle.
+- **A flame trap** (`fire.trap`, `fire_05` at 1.12, along the nozzle; `fire.trapring`, `fire_area_01`): the jet is the
+  pack's fire, and the old pale-yellow cylinder is hidden while it's drawn (the fallback otherwise). A ring burns where
+  the jet licks the floor, 3.2 m out along the nozzle.
 
 Reduce flashing: the fireball is held still (`steady`: its core alone, no particles) and dimmer; the rings are held
 still and dimmer; a stream's trail is dimmer. The flicker check has a moment for the fireball (`fireball`, flashing3).
 
 Performance: one trail per shooter (not per puff), a fireball only on rounds in flight (flares and molotovs, a few at
-a time), one ring per zone or trap; all lasting places, so Low draws 4 loops, Medium 10, High 16, nearest first, and
-the pool reuses them. Nothing new per hit. The trail's world-space particles cost one matrix multiply each, as before.
+a time), one ring per zone or trap and one jet per trap; all lasting places, so Low draws 4 loops, Medium 10, High 16, nearest first, and
+the pool reuses them. Nothing new per hit; hiding the fallback shapes is one `setEnabled` per round per frame. The trail's world-space particles cost one matrix multiply each, as before.
 Pictures, before and after (in play): docs/pictures/binbun-fx-b-2-fire-before.jpg,
 docs/pictures/binbun-fx-b-2-fire-after.jpg.
 

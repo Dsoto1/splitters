@@ -5,19 +5,32 @@ const at = (x: number) => ({ x, y: 1, z: 0 });
 
 /** Fire in flight and burning rings (docs/LOOK.md): one lasting effect per stream, round in flight or zone. */
 describe('fire in flight (fireFx.ts)', () => {
-  it('a stream trail rides the youngest puff old enough, one per shooter', () => {
-    const h = new StreamHeads(1000);
-    h.add(3, at(0), 990); // too young
-    h.add(3, at(1), 1000 - FIRE_FX.trailAge - 10);
-    h.add(3, at(2), 1000 - FIRE_FX.trailAge - 200); // older: not the one
-    h.add(5, at(9), 995);
-    h.add(5, at(8), 999);
-    h.add(-1, at(7), 500); // a puff with no shooter has no trail
-    const heads = h.heads();
-    expect(heads.size).toBe(2);
-    expect(heads.get(3)!.at.x).toBe(1);
-    // A stream just started (all its puffs too young): its oldest.
-    expect(heads.get(5)!.at.x).toBe(9);
+  it('a stream trail rides one puff out until it ends, then the newest, one per shooter', () => {
+    const ridden = new Map<number, number>();
+    let h = new StreamHeads(ridden);
+    h.add(3, 10, at(0), 990);
+    h.add(3, 11, at(1), 995); // the newest: the one it starts on
+    h.add(3, 9, at(2), 900);
+    h.add(-1, 12, at(7), 500); // a puff with no shooter has no trail
+    let heads = h.heads();
+    expect(heads.size).toBe(1);
+    expect(heads.get(3)!.id).toBe(11);
+    expect(ridden.get(3)).toBe(11);
+    // Next frame: a newer puff came out, but the trail keeps riding its puff out along the jet.
+    h = new StreamHeads(ridden);
+    h.add(3, 13, at(0), 1010);
+    h.add(3, 11, at(3), 995);
+    heads = h.heads();
+    expect(heads.get(3)).toMatchObject({ id: 11, riding: true });
+    expect(heads.get(3)!.at.x).toBe(3);
+    // Its puff gone: back to the newest.
+    h = new StreamHeads(ridden);
+    h.add(3, 13, at(1), 1010);
+    h.add(3, 14, at(0), 1020);
+    expect(h.heads().get(3)!.id).toBe(14);
+    // The stream stopped: forgotten.
+    new StreamHeads(ridden).heads();
+    expect(ridden.size).toBe(0);
   });
 
   it('a fireball streams its tail behind it, calmer and still with Reduce flashing', () => {
