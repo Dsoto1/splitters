@@ -86,7 +86,7 @@ Everything else keeps its place below these.
 
 ## Ready to land
 (`branch · green sha · run`; the next train takes them all in this order)
-- `wip/perf-backdrop · d673f59dc · 48322533112` (lane B: backdrop batches switch levels by the instances' distances; pictures sent to the owner 2026-12-09, waiting on the owner's OK)
+- `wip/perf-backdrop · d673f59dc · 48322533112` (lane B: backdrop batches switch levels by the instances' distances; pictures OK'd by the owner 2026-12-09; next train)
 - `wip/binbun-fx-b · 0cafb1b6a · 48379332582` (BinBun part B: fire in flight (flamethrower stream, flares, molotovs, fire zone and trap rings), portals' Shape and Look in MapMaker with their own blink, objective areas and MapMaker's Area of Light; pictures looked at by the lead and sent to the owner 2026-12-09; lands in a different train from `wip/binbun-fx-a`, which touches the same generated effect files)
 
 
