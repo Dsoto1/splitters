@@ -18,6 +18,9 @@ import { VertexBuffer } from '@babylonjs/core/Buffers/buffer';
 import { versioned } from '../assetUrl.ts';
 import { ENV_TEXTURES } from '../content/environment.generated.ts';
 import { loadGraphicsQuality } from '../game/graphicsSettings.ts';
+import { reduceFlashing } from '../game/reduceFlashing.ts';
+import { perfOn } from '../game/perfSwitches.ts';
+import type { DirectionalLight } from '@babylonjs/core/Lights/directionalLight';
 
 /**
  * The environment's materials (docs/PROCEDURAL_ENVIRONMENT_AUDIT.md §9.3): one per kind of surface for the whole
@@ -51,6 +54,28 @@ const ROCK_GAIN = (3.1).toFixed(2);
 /** A blast's push on swaying plants: its front's speed (m/s) and how fast the bend springs back (1/s). */
 const BLAST_FRONT = 7;
 const BLAST_EASE = 2.5;
+
+/** The sun as the back-light sees it (EnvMaterials keeps it): toward the sun, its colour times its intensity, the glow's gain and cap. */
+interface EnvSun {
+  dir: [number, number, number];
+  color: [number, number, number];
+  gain: number;
+  cap: number;
+}
+/**
+ * Light through leaves: how strong the glow is (times the sun's colour and intensity, looking straight at the sun) and
+ * the most it adds to a pixel (linear, before tone mapping); `calm` with Reduce flashing on. Eased over EASE s when
+ * the setting changes, so it never steps.
+ */
+export const BACK_LIGHT = { gain: 1.1, cap: 0.5, calm: { gain: 0.7, cap: 0.32 }, ease: 1 } as const;
+
+/** The back-light's gain and cap now, eased toward the setting's (dt s since the last). Exported for tests. */
+export function easeBackLight(now: { gain: number; cap: number }, calm: boolean, dt: number): { gain: number; cap: number } {
+  const want = calm ? BACK_LIGHT.calm : BACK_LIGHT;
+  // A straight ramp: the whole way between the two settings in BACK_LIGHT.ease s.
+  const step = (from: number, to: number, span: number) => from + Math.sign(to - from) * Math.min(Math.abs(to - from), (span * dt) / BACK_LIGHT.ease);
+  return { gain: step(now.gain, want.gain, BACK_LIGHT.gain - BACK_LIGHT.calm.gain), cap: step(now.cap, want.cap, BACK_LIGHT.cap - BACK_LIGHT.calm.cap) };
+}
 
 /** The vertex attribute carrying wind weights (x: sway, 0 at the ground to 1 at branch tips; y: leaf flutter). */
 export const ENV_WIND_KIND = 'envWind';
@@ -145,6 +170,101 @@ class EnvWindPlugin extends MaterialPluginBase {
     };
   }
 }
+
+/**
+ * Light through leaves (docs/LOOK.md, "Light through leaves"): leaves, grass and the far stand-ins glow softly when
+ * the sun is behind them, as thin leaves let light through. The glow is the leaf's own colour (warmed toward yellow
+ * green) times the sun's: a broad part when the sun is on the far side of the leaf as seen from above (weaker the
+ * higher the sun, and none right under the eye), and a tight part looking straight toward the sun; only where the sun
+ * reaches (its shadow: a leaf in shade doesn't glow). It reads only the leaf's resting place (before
+ * the wind moves it), the eye and the sun, never the leaf's normal, so fluttering leaves don't flicker it: a steady,
+ * capped glow (Reduce flashing: weaker and capped lower, eased when switched). GLSL and WGSL.
+ */
+class EnvBackLightPlugin extends MaterialPluginBase {
+  constructor(
+    material: Material,
+    // A copy Babylon makes (material.clone) comes without the shared sun: it doesn't glow.
+    private readonly sun: EnvSun = { dir: [0, 1, 0], color: [0, 0, 0], gain: 0, cap: 0 },
+  ) {
+    super(material, 'EnvBackLight', 220, { ENVBACKLIGHT: false });
+    this._enable(true);
+  }
+
+  override getClassName(): string {
+    return 'EnvBackLightPlugin';
+  }
+
+  override isCompatible(shaderLanguage: ShaderLanguage): boolean {
+    return shaderLanguage === ShaderLanguage.GLSL || shaderLanguage === ShaderLanguage.WGSL;
+  }
+
+  override prepareDefines(defines: MaterialDefines): void {
+    defines['ENVBACKLIGHT'] = true;
+  }
+
+  override getUniforms(): { ubo: { name: string; size: number; type: string }[]; fragment: string } {
+    return {
+      ubo: [
+        { name: 'envSunDir', size: 4, type: 'vec4' },
+        { name: 'envSunColor', size: 4, type: 'vec4' },
+      ],
+      fragment: '#ifdef ENVBACKLIGHT\nuniform vec4 envSunDir;\nuniform vec4 envSunColor;\n#endif\n',
+    };
+  }
+
+  override bindForSubMesh(ubo: UniformBuffer): void {
+    const s = this.sun;
+    ubo.updateFloat4('envSunDir', s.dir[0], s.dir[1], s.dir[2], s.gain);
+    ubo.updateFloat4('envSunColor', s.color[0], s.color[1], s.color[2], s.cap);
+  }
+
+  override getCustomCode(shaderType: string, shaderLanguage: ShaderLanguage = ShaderLanguage.GLSL): Nullable<{ [pointName: string]: string }> {
+    if (shaderType !== 'fragment') return null;
+    // The sun's own shadow: the darkest of the lights' shadows (lamps cast none), next to Babylon's average of them.
+    if (shaderLanguage === ShaderLanguage.WGSL) {
+      return {
+        '!var aggShadow: f32=0\\.;': 'var envSunShadow: f32=1.0;var aggShadow: f32=0.;',
+        '!aggShadow\\+=shadow;': 'envSunShadow=min(envSunShadow,shadow);aggShadow+=shadow;',
+        CUSTOM_FRAGMENT_BEFORE_FINALCOLORCOMPOSITION: `
+#ifdef ENVBACKLIGHT
+{
+  let envD = fragmentInputs.vPositionW - scene.vEyePosition.xyz;
+  let envS = uniforms.envSunDir.xyz;
+  let envB = clamp(dot(normalize(envD), envS), 0.0, 1.0);
+  let envB2 = envB * envB;
+  let envH = length(envD.xz);
+  let envA = clamp(dot(envD.xz / max(envH, 0.0001), envS.xz / max(length(envS.xz), 0.0001)), 0.0, 1.0) * (1.0 - 0.6 * max(envS.y, 0.0)) * smoothstep(0.5, 2.5, envH);
+  let envT = 0.45 * envA * envA + 0.55 * envB2 * envB2 * envB2;
+  let envG = surfaceAlbedo.rgb * vec3f(1.0, 1.1, 0.7) * uniforms.envSunColor.rgb * (uniforms.envSunDir.w * envT * envSunShadow);
+  finalDiffuse = finalDiffuse + min(envG, vec3f(uniforms.envSunColor.w));
+}
+#endif
+`,
+      };
+    }
+    return {
+      '!float aggShadow=0\\.;': 'float envSunShadow=1.0;float aggShadow=0.;',
+      '!aggShadow\\+=shadow;': 'envSunShadow=min(envSunShadow,shadow);aggShadow+=shadow;',
+      CUSTOM_FRAGMENT_BEFORE_FINALCOLORCOMPOSITION: `
+#ifdef ENVBACKLIGHT
+{
+  vec3 envD = vPositionW - vEyePosition.xyz;
+  vec3 envS = envSunDir.xyz;
+  float envB = clamp(dot(normalize(envD), envS), 0.0, 1.0);
+  float envB2 = envB * envB;
+  float envH = length(envD.xz);
+  float envA = clamp(dot(envD.xz / max(envH, 0.0001), envS.xz / max(length(envS.xz), 0.0001)), 0.0, 1.0) * (1.0 - 0.6 * max(envS.y, 0.0)) * smoothstep(0.5, 2.5, envH);
+  float envT = 0.45 * envA * envA + 0.55 * envB2 * envB2 * envB2;
+  vec3 envG = surfaceAlbedo.rgb * vec3(1.0, 1.1, 0.7) * envSunColor.rgb * (envSunDir.w * envT * envSunShadow);
+  finalDiffuse += min(envG, vec3(envSunColor.w));
+}
+#endif
+`,
+    };
+  }
+}
+
+RegisterClass('BABYLON.EnvBackLightPlugin', EnvBackLightPlugin);
 
 // Cloning a material re-creates its plugins by class name (Tools.Instantiate): without this, cloning a species'
 // material (MapMaker's ghost of a tree in hand) threw "reading 'EnvWindPlugin'".
@@ -401,6 +521,8 @@ export function applyEnvMaterials(container: AssetContainer, scene: Scene): void
 export class EnvMaterials {
   private readonly wind = { time: 0, strength: 1 };
   private readonly push = { x: 0, z: 0, at: -100, strength: 0, reach: 1 };
+  /** The sun for the back-light (light through leaves), read from the scene's `sun` each frame. */
+  private readonly sun: EnvSun = { dir: [0, 1, 0], color: [0, 0, 0], gain: reduceFlashing() ? BACK_LIGHT.calm.gain : BACK_LIGHT.gain, cap: reduceFlashing() ? BACK_LIGHT.calm.cap : BACK_LIGHT.cap };
   private readonly cache = new Map<string, PBRMaterial>();
   private readonly textures = new Map<string, Texture>();
   private wireframe = false;
@@ -411,7 +533,9 @@ export class EnvMaterials {
   ) {
     this.wind.strength = tier.wind;
     const tick = scene.onBeforeRenderObservable.add(() => {
-      this.wind.time += Math.min(0.1, scene.getEngine().getDeltaTime() / 1000);
+      const dt = Math.min(0.1, scene.getEngine().getDeltaTime() / 1000);
+      this.wind.time += dt;
+      this.readSun(dt);
     });
     scene.onDisposeObservable.addOnce(() => scene.onBeforeRenderObservable.remove(tick));
   }
@@ -422,6 +546,25 @@ export class EnvMaterials {
    */
   blast(x: number, z: number, reach: number, strength: number): void {
     Object.assign(this.push, { x, z, at: this.wind.time, strength, reach: Math.max(0.5, reach) });
+  }
+
+  /** The scene's sun (a directional light named `sun`: the match's, MapMaker's, the envlab's) for the back-light. */
+  private readSun(dt: number): void {
+    const s = this.sun;
+    Object.assign(s, easeBackLight(s, reduceFlashing(), dt));
+    const light = this.scene.getLightByName('sun') as DirectionalLight | null;
+    if (!light?.isEnabled() || !light.direction) {
+      s.color[0] = s.color[1] = s.color[2] = 0;
+      return;
+    }
+    const d = light.direction;
+    const n = Math.hypot(d.x, d.y, d.z) || 1;
+    s.dir[0] = -d.x / n;
+    s.dir[1] = -d.y / n;
+    s.dir[2] = -d.z / n;
+    s.color[0] = light.diffuse.r * light.intensity;
+    s.color[1] = light.diffuse.g * light.intensity;
+    s.color[2] = light.diffuse.b * light.intensity;
   }
 
   /** Wind strength, 0–1 (the tier's by default; the envlab's toggle sets it). */
@@ -489,6 +632,8 @@ export class EnvMaterials {
     }
     // Everything sways but rock.
     if (name !== 'env.rock') new EnvWindPlugin(m, this.wind, this.push);
+    // Leaves, grass and the far stand-ins let the sun through (`?perfoff=leaflight`: they don't).
+    if ((leafy || name === 'env.grass') && perfOn('leaflight')) new EnvBackLightPlugin(m, this.sun);
     // Several looks in one mesh (environment/envLooks.ts): the copy's own colours.
     if (looks > 0) new EnvLooksPlugin(m, looks);
     this.cache.set(key, m);
