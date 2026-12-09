@@ -17776,7 +17776,9 @@ async function flashingScene(browser, scene, names) {
         me.health = self.__flashHp ?? 100000;
         for (const w of me.weapons.values()) if (w.def.magazine) w.mag = w.def.magazine;
         bots.forEach((b, i) => {
-          b.maxHealth = b.health = 100000;
+          // (A moment may set a bot's health: `self.__flashBotHp[i]`.)
+          b.maxHealth = 100000;
+          b.health = self.__flashBotHp?.[i] ?? 100000;
           put(b, mo.bots[i] ?? [40 + i * 2, 0, -40]);
         });
       };
@@ -18213,11 +18215,11 @@ async function flashingScene(browser, scene, names) {
           const bots = m.combatants().filter((c) => c.bot);
           if (bots[0]) bots[0].frozenTicks = 60 * 30;
           if (bots[2]) bots[2].power.overdrive = 60 * 30;
-          // (Health rising a point a tick, 40 to 100 and round again: being healed.)
-          clearInterval(self.__healRise);
-          self.__healRise = setInterval(() => bots[1] && (bots[1].health = bots[1].health >= 100 ? 40 : bots[1].health + 1), 1000 / 60);
+          self.__flashBotHp = { 1: 20 };
         })),
       at: {
+        // (The middle bot's health rising 4 points every third frame: being healed.)
+        ...Object.fromEntries(Array.from({ length: 19 }, (_, k) => [3 + k * 3, () => sim(page, () => void (self.__flashBotHp[1] += 4))])),
         2: () =>
           page.evaluate(() => window.__cs.view.lasting.dispose()).then(() =>
             sim(page, (m, me) => {
@@ -18238,9 +18240,9 @@ async function flashingScene(browser, scene, names) {
       sees: (_on, s) => s.poison > 0 && s.portal > 0 && s.worn >= 2 && s.aura,
       after: () =>
         sim(page, (m) => {
-          clearInterval(self.__healRise);
+          self.__flashBotHp = undefined;
           m.zones.length = 0;
-          for (const c of m.combatants()) (c.frozenTicks = 0), (c.power.overdrive = 0), (c.health = 100);
+          for (const c of m.combatants()) (c.frozenTicks = 0), (c.power.overdrive = 0);
         }).then(() => page.evaluate(() => (window.__cs.view.vfx.quality = window.__cs.view.atmosphere.quality))),
     },
     // Blood by character (game/bloodVisuals.ts; docs/CHARACTERS.md, "Blood"): a robot, a skeleton and a ghost 3 m in
