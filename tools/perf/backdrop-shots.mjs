@@ -4,7 +4,7 @@
 //
 //   node tools/perf/backdrop-shots.mjs     (after `pnpm build`; serves BS_DIST on BS_PORT, default 4897, which must be free)
 //   BS_DIST=<build dir>  BS_OUT=<dir>/<prefix> (pictures <prefix>-<time>-<quality>-<spot>.jpg)
-//   BS_MAP=st_johns  BS_TIMES=day,night  BS_QUALITIES=low,high  BS_SIZE=960x540  BS_WAIT=20 (s for the models)  CHROMIUM=<path>
+//   BS_QUERY=perfoff=…  BS_MAP=st_johns  BS_TIMES=day,night  BS_QUALITIES=low,high  BS_SIZE=960x540  BS_WAIT=20 (s for the models)  CHROMIUM=<path>
 //
 // Night is the map's own file with its time of day set to 22:00 and no day cycle, served in place of its file (no
 // maps/ file is changed).
@@ -72,7 +72,7 @@ async function run(browser, time, quality) {
   if (time === 'night') await ctx.route(new RegExp(`/assets/${MAP}-[^/]+\\.js$`), (route) => route.fulfill({ status: 200, contentType: 'text/javascript', body: nightMap() }));
   const page = await ctx.newPage();
   page.on('pageerror', (e) => console.log(`  page error: ${e.message}`));
-  await page.goto(`${CLIENT}/?offline=${MAP}&gamemode=core.tdm&bots=0&test=1&sim=main`);
+  await page.goto(`${CLIENT}/?offline=${MAP}&gamemode=core.tdm&bots=0&test=1&sim=main${process.env.BS_QUERY ? `&${process.env.BS_QUERY}` : ''}`);
   await page.waitForFunction(() => window.__cs?.local?.alive && window.__cs.phase() === 'playing', null, { timeout: 900000, polling: 1000 });
   await page.addStyleTag({ content: '#hud, .hud, #crosshair, #viewmodel { visibility: hidden !important; }' });
   // The viewpoints, from the spawn's eye and the level's extent; the game's camera held there from now on.
