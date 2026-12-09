@@ -563,6 +563,19 @@ export const FX_MAP = {
       "scale": 0.6,
       "ground": true
     },
+    "singularity.portal": {
+      "pack": "portal_fx",
+      "effect": "portal_vfx_11",
+      "scale": 0.15,
+      "skip": [
+        "StencilMesh"
+      ]
+    },
+    "singularity.fire": {
+      "pack": "flame_fx",
+      "effect": "vfx_void_fire_02",
+      "scale": 0.1
+    },
     "cloud.toxic": {
       "pack": "poison_fx",
       "effect": "poison_cloud_vfx_01",

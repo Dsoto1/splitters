@@ -464,7 +464,7 @@ interface ZoneMesh {
   at?: number;
   /** Its patch on the ground (oil, goo, a burn's scorch): a wrapped splat's id (splatDecals.ts), 0 for none. */
   splat?: number;
-  /** The floor under a toxic cloud (where its area lies), found once. */
+  /** The floor under a toxic cloud (where its area lies) or a singularity (where its portal opens), found once. */
   ground?: number;
   /** A smoke cloud's puffs: one mesh, a thin instance a puff (layPuffs writes them as Babylon's billboards were). */
   puffs?: Mesh;
@@ -618,6 +618,13 @@ export function groundPlace(radius: number, fade: number, calm = reduceFlashing(
   return { size: radius, level: fade * (calm ? GROUND_CALM.level : 1), ...(calm ? { slow: GROUND_CALM.slow } : {}) };
 }
 
+/** A singularity's portal lies flat: its up (the way a standing portal's top points) turned to the horizon. */
+const FLAT = { x: 0, y: 0, z: -1 } as const;
+/** Reduce flashing: the singularity's portal held still at this level, its void fire at this share of its speed. */
+export const SINGULARITY_CALM = { level: 0.75, slow: 0.5 } as const;
+/** A singularity this far or less above the floor opens its portal on the floor; higher, at the well itself. */
+const SINGULARITY_FLOOR = 3;
+
 /** Ground hazards and fields from the snapshot, kept in step every frame. */
 export class ZoneVisuals {
   private readonly zones = new Map<string, ZoneMesh>();
@@ -715,6 +722,23 @@ export class ZoneVisuals {
         m.ground ??= this.floor?.(p.x, p.y, p.z) ?? undefined;
         this.lasting.want(`${id}:area`, 'area.toxic', { x: p.x, y: (m.ground ?? p.y) + 0.03, z: p.z }, groundPlace(m.radius, fade));
         const shown = this.lasting.drawn(id) || this.lasting.drawn(`${id}:area`);
+        for (const c of m.root.getChildMeshes()) c.isVisible = !shown;
+      }
+      if (m.kind === 'singularity' && this.lasting) {
+        // Portal VFX's dark-rimmed cyan round portal laid flat on the floor under the well (a hole opening; at the well
+        // itself when there is no floor within SINGULARITY_FLOOR m), and Flame FX's small void fire rising out of it for
+        // the pull (in place of the in-house black ball and violet ring, which stand in while the portal has no place).
+        // Reduce flashing: the portal held still (no swirl, no sparks) and dimmer, the fire slowed.
+        const id = `zone:${key}`;
+        const p = m.root.position;
+        const calm = reduceFlashing();
+        if (m.ground === undefined) {
+          const f = this.floor?.(p.x, p.y, p.z);
+          if (f !== null && f !== undefined) m.ground = p.y - f <= SINGULARITY_FLOOR ? f + 0.04 : p.y;
+        }
+        this.lasting.want(id, 'singularity.portal', { x: p.x, y: m.ground ?? p.y, z: p.z }, { size: m.radius, up: FLAT, level: fade * (calm ? SINGULARITY_CALM.level : 1), prefill: true, ...(calm ? { steady: true } : {}) });
+        this.lasting.want(`${id}:fire`, 'singularity.fire', { x: p.x, y: m.ground ?? p.y, z: p.z }, { size: m.radius, level: fade, prefill: true, ...(calm ? { slow: SINGULARITY_CALM.slow } : {}) });
+        const shown = this.lasting.drawn(id);
         for (const c of m.root.getChildMeshes()) c.isVisible = !shown;
       }
       if (m.kind === 'goo' && this.lasting) {

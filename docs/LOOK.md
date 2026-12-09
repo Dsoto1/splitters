@@ -568,6 +568,19 @@ The owner approved the unused BinBun effects (docs/BINBUN_AUDIT.md, proposals 1 
   is two places (cloud and area: on Low only the nearest zone gets both) and an area's 16 bubbles; the dome's sphere
   is hidden whenever either is drawn.
 
+## The Singularity's well (BinBun's Portal VFX and Flame FX; game/arsenalVisuals.ts ZoneVisuals; owner, 2026-12-09)
+
+docs/BINBUN_AUDIT.md proposal 4. Pictures: docs/pictures/binbun-fx-a-singularity.jpg.
+
+- **Look.** Portal VFX's round portal 11 (a dark rim on cyan: `singularity.portal`) laid flat on the floor under the
+  well (found once by a ray down; a well more than 3 m up opens it at the well itself), with Flame FX's void fire
+  (`singularity.fire`: `vfx_void_fire_02`, small) rising out of it for the pull. The in-house black ball, violet ring
+  and faint 8 m sphere stand in only while the portal has no lasting place.
+- **Reduce flashing.** The portal is held still (no swirl, no sparks: `steady`) at 0.75, the fire runs at half speed
+  (`SINGULARITY_CALM`).
+- **Cost.** Two lasting places a well (one Singularity's well at a time per shooter, 2.4 s): the portal's three quads
+  and 32 sparks, the fire's 32 flame cards; the three in-house meshes are hidden while it shows.
+
 ## Light from shots and blasts (game/flashLights.ts, game/flashLightPlan.ts; Look pass 1)
 
 Look pass 1 item 4 (TECH_ROADMAP Lighting 3, FX 1): muzzle flashes and explosions light what's round them, warm, on
