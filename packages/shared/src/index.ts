@@ -67,6 +67,7 @@ export * from './sim/gunplay.ts';
 export * from './sim/fireModes.ts';
 export * from './sim/surfaceTypes.ts';
 export * from './sim/impact.ts';
+export * from './sim/smallSplash.ts';
 export * from './sim/trajectory.ts';
 export * from './sim/mounts.ts';
 export * from './sim/resupply.ts';

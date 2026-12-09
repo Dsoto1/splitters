@@ -1,4 +1,4 @@
-import { SURFACE_TYPES, blastKnockback, cellGround, faceSlot, guessSurface, materialSurface, propSurface, resolveSurface, type FootstepFamily, type ImpactSound, type MapDocument, type ProjectileSpec, type SurfaceTypeId, type TilePlacement, type Vec3, type WeaponDefinition, type WorldBox } from '@tiletrigger/shared';
+import { SURFACE_TYPES, cellGround, faceSlot, guessSurface, materialSurface, propSurface, resolveSurface, splashSpecOf, type FootstepFamily, type ImpactSound, type MapDocument, type SurfaceTypeId, type TilePlacement, type Vec3, type WeaponDefinition, type WorldBox } from '@tiletrigger/shared';
 import { FX_MAP } from './fxMap.generated.ts';
 
 /**
@@ -214,29 +214,10 @@ export function explosionFor(weapon: string | undefined, kind: string | null, lo
 }
 
 /**
- * The projectile a blast of `radius` from `weapon` came from: the weapon's own, or its alternate fire's, told apart by
- * the blast's radius (an `explode` event carries the weapon id, not which fire). Null for a blast that isn't a
- * projectile's splash (a throwable, a barrel, a mine, a singularity's collapse).
+ * The projectile a splash came from (`splashSpecOf`) and whether it is a small splash (`smallSplash`, docs/LOOK.md "Small
+ * splashes"): shared sim/smallSplash.ts, the same rule the match thins its `explode` events by.
  */
-export function splashSpecOf(weapon: string | undefined, radius: number, lookup: (id: string) => WeaponDefinition | undefined): ProjectileSpec | null {
-  const def = weapon ? lookup(weapon) : undefined;
-  if (!def) return null;
-  const near = (p: ProjectileSpec | undefined) => !!p && p.splashRadius > 0 && Math.abs(p.splashRadius - radius) < 1e-3;
-  if (near(def.projectile)) return def.projectile!;
-  if (near(def.alt?.projectile)) return def.alt!.projectile!;
-  return null;
-}
-
-/**
- * A small splash (docs/LOOK.md, "Small splashes"): a projectile's splash that throws no one in the match (shared
- * impact.ts blastKnockback 0: under 35 splash damage and no knockback of its own), such as a flamethrower's flame, a
- * goo blob, an acid bubble's pop, a plasma bolt's or a flare's. Drawn as its own small impact (splashFor), never as a
- * blast: no fireball, shake, rumble, thrown bodies or blast marks. Engine-wide, by the weapon's numbers, never by map.
- */
-export function smallSplash(weapon: string | undefined, radius: number, lookup: (id: string) => WeaponDefinition | undefined): boolean {
-  const spec = splashSpecOf(weapon, radius, lookup);
-  return !!spec && blastKnockback(spec) === 0;
-}
+export { smallSplash, splashSpecOf } from '@tiletrigger/shared';
 
 const splashes = ((FX_MAP as Record<string, unknown>).splashes ?? {}) as Record<string, FxRef>;
 

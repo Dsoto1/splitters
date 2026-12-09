@@ -526,8 +526,16 @@ burning patches for the flame, a light, camera shake, rumble, thrown bodies and 
 - **How it sounds.** Its weapon's `explosionSound` (goo, acid bubble, vortex), else an energy tick (plasma), else nothing
   for fire (the flamethrower's own roar carries it). Never the explosion layers.
 - **Merged.** One look and one sound per shooter stands for the splashes of the same weapon within 120 ms and 1.2 m of
-  it: a stream held on a spot shows about 8 a second, a stream swept along a wall shows each new spot. Nothing in the
+  it: a stream held on a spot shows about 7 a second, a stream swept along a wall shows each new spot. Nothing in the
   match changes: every splash still burns, slows, poisons and hurts, and zones and ignition are as before.
+- **Merged in the match too (fix batch 2026-12-09).** The match sends only the splashes the clients draw (shared
+  sim/smallSplash.ts: the same rule, `SplashThin` in Match.explode): one `explode` event per shooter for those within
+  120 ms and 1.2 m of the last sent, so a flamethrower is ~7 events a second on the wire instead of 20, a goo gun ~5
+  (its blobs come 200 ms apart). The event is as it was (no new field, protocol 5 unchanged): a client on an older build
+  draws what it gets, fewer hits from a newer host. The bots hear the stream by the events sent (a noise lasts a
+  second). The client still merges what it gets (a host on an older build sends them all), timed by the snapshot's tick,
+  not arrival, so the network's jitter never drops one the match sent. `?perfoff=splashnet`: a match this page hosts
+  sends every splash, for measuring.
 - **The rounds.** Flame puffs, goo blobs and acid bubbles are GPU instances of one sphere per look (arsenalVisuals.ts
   `sharedShape`); the rockets', mines', frost and plasma rounds share one material per look (view.ts `projMat`): a fresh
   material per round was never freed and piled up.
