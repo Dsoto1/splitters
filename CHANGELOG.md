@@ -8,6 +8,8 @@ made only on a commit that passed CI on a check branch.
 
 ## Unreleased
 - **Pistols and revolvers sit in the hand in third person and on Character Select:** the grip in the shooting palm, the fingers round it, the web high on the backstrap, the fingers round the strap under the trigger guard, the trigger finger at the trigger and the other hand round the shooting hand (it stood on a flat palm, both hands clasped under the gun).
+- **Held guns look their size in third person:** a gun in a character's hand is drawn a little bigger (1.15 times) in third person and on Character Select, so a pistol no longer vanishes in a large hand; first person, pickups, hit boxes and every gun's numbers are unchanged.
+- **Gloved hands close round the gun:** long-fingered gloves (the pirate's) no longer stick their fingertips out below a pistol's grip, and thumbs lie along the gun's side instead of up along the slide.
 - **Characters' fingers move on their own:** on almost every character each finger now bends by itself and the thumb moves with its hand's thumb, so a trigger finger can lie on the trigger and the other fingers close round a grip (most characters' four fingers bent together as one paddle and their thumbs stood rigid).
 - **Flamethrower streams are lighter on the network:** a host sends a held flamethrower's hits about a third as often (the ones you see), so big flame fights cost every player less; damage and burning are unchanged.
 - **Flamethrower, goo and other stream hits are no longer explosions:** their hits are a small lick of flame, a pink splat or a pop of their own, without the grenade's fireball, scorch, smoke, shake or boom, so big fights with these guns run much smoother on every map.

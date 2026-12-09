@@ -1035,16 +1035,71 @@ and in third person in play (`holdPistol3p` in characterAnimator.ts):
     `hands-cs-side-patton-revolver.jpg` and `hands-cs-side-pirate-flintlock.jpg` (Character Select, side),
     `hands-patton-rifle-sword.jpg`, `hands-rifle-sword-close-before-after.jpg` (rows 1-2 before, 3-4 after),
     `hands-roster-pistol.jpg` (12 characters with the Pistol).
-  - *Known left.* The pirate's webs are 1.7-3.5 cm from the backstrap points (her glove's cuff is thick), Patton's and
-    Dale's 0.7-1.9. Dale's shooting thumb lies about 10 cm high along the top of the slide (seen in the left views).
-    The white gloves show thin seams between fingers (as before the repair). The Builder's points were set by eye on
-    an odd grip.
+  - *Second round (2026-12-09: the pirate's spikes, Dale's thumb, a bigger gun).*
+    - *The spikes under the pirate's grip* were her fingertips, not torn skin: the support hand's fingers and the
+      shooting ring and little fingers stood straight out below the grip (her glove's fingers are long, and the close
+      stops when the middle tip passes the grip). `bendTipsIn` now bends a finger's outer joints in (at most 0.9 rad
+      each, a halving search) until its tip is within 1.2 cm of the planes it wraps (the grip's far side for the
+      shooting hand; the cup and the front of the shooting hand for the support hand), and keeps the old pose where
+      that is no better. Joint blends wider at the knuckles were tried and changed nothing.
+    - *The white line on the back of her glove* is in its texture (gone with the texture off; faintly in the
+      pictures from before the repair), as is the blue mark on Dale's hand: not the skin or the weights.
+    - *Dale's thumb* had its tip on the hand joint (see "Second round" under "Hands"); both shooting thumbs now point
+      at a spot beside the frame's left side above the trigger (`PISTOL.thumbAtR`, [-2.2, 1, 1] cm from the trigger in
+      the gun's axes) and the support thumbs at a spot ahead of it (`thumbAtL`), rather than along a fixed direction.
+      Dale's right thumb tip: 1-3.3 cm above the trigger, 0.4-2.9 cm to the frame's left (it was 10 cm up along the
+      slide).
+    - *A held gun drawn bigger* ("A held gun drawn bigger" below): 1.15.
+    - Measured with the gun at 1.15 (cm on the drawn skin; trigger / tip / web / middle as above):
+
+    | Gun | Patton | the pirate | Dale |
+    |---|---|---|---|
+    | Pistol | 0.3/0.8/1.8/-0.9 | 0.5/0.7/5.1/-1.8 | 0.6/1.3/1.7/-2.4 |
+    | Heavy Revolver | 1.1/1.7/2.0/0.0 | 0.3/0.4/3.7/-0.7 | 0.9/1.8/1.5/-1.1 |
+    | Gilded Pistol | 0.3/0.8/1.6/-1.1 | 0.5/0.7/4.5/-2.2 | 0.6/1.3/1.3/-2.7 |
+    | Hand Cannon | 0.5/0.8/1.8/-1.0 | 0.5/0.7/5.1/-2.0 | 0.2/1.1/1.6/-2.5 |
+    | Pulse Pistol | 0.3/0.7/1.7/-1.1 | 0.2/1.0/4.9/-1.8 | 0.3/1.0/1.4/-2.2 |
+    | Flare Gun | 0.8/1.5/1.9/+0.4 | 0.3/0.6/4.8/-0.3 | 1.3/2.0/1.0/-0.7 |
+    | Freeze Ray | 0.9/1.5/1.7/-0.3 | 0.2/0.7/5.2/-1.1 | 1.2/1.9/1.5/-1.5 |
+    | Flintlock Pistol | 0.7/1.1/1.8/-0.4 | 0.5/0.6/3.6/-1.0 | 0.5/1.2/1.3/-1.3 |
+    | Laser Blaster | 0.5/1.0/1.6/-0.8 | 0.3/0.6/4.9/-1.6 | 0.5/1.4/1.6/-2.0 |
+    | Covert Pistol | 0.6/1.0/1.5/-1.2 | 0.3/0.9/4.3/-2.1 | 0.3/1.1/1.2/-2.7 |
+    | Duty Pistol | 0.3/0.7/1.6/-1.0 | 0.4/0.7/4.7/-2.0 | 0.3/1.1/1.4/-2.5 |
+    | Heart Seeker | 0.3/0.4/1.6/-1.6 | 0.5/1.3/4.1/-2.4 | 0.5/1.0/0.9/-2.9 |
+    | Hornet | 0.7/1.0/1.6/-1.0 | 0.4/1.3/4.7/-1.5 | 0.6/1.3/1.4/-1.9 |
+    | Builder | 0.4/0.7/1.8/-1.5 | 0.5/1.2/4.9/-2.2 | 0.9/1.8/1.1/-2.6 |
+
+      The index is within 1.3 cm of the trigger on all 42 (the pirate's within 0.5 on every gun; Dale's Flare Gun
+      and Freeze Ray 1.2-1.3). The pirate's web now reads 3.6-5.2 cm (1.7-3.5 before): the same at scale 1 (3.9-5.5),
+      so it comes with her thumb's skin, grown whole this round, which the web mark no longer counts as web; the hand
+      is seated as before in the pictures.
+  - *Known left.* The pirate's web measure above. Small faceted knuckles under Patton's support hand. The snowman's
+    right mitten tears in the hold (white slivers; it did before, with a larger flap). The Builder's points were set
+    by eye on an odd grip.
+  - *Pictures:* `docs/pictures/grip-3p-sheet-triggers-{patton,pirate,dale}-after.jpg` (every gun at 1.15, right and
+    left), `grip-3p-sheet-gloved.jpg` (Crew Alchemist, Crew Mechanic, Shiba, Tasmanian Devil, the snowman, the pirate,
+    Ryo Snapclaw, Chompers McFinn with the Pistol, close).
+
+**A held gun drawn bigger** (owner, 2026-12-09, "1 and 2"). The roster's hands run large ("Hand size against gun size" below: median 19.9 x 10.2 cm
+against a real 18.5 x 8.5) and the guns real-sized, so a pistol all but vanished in the hand. In third person a gun in
+a hand is drawn `HELD_GUN_3P` = 1.15 times its model (`characterAnimator.ts`, `growHeld`, once per node, marked
+`metadata.heldScale`), and every hold point on it (grip, trigger, web, strap, support, shoulder, muzzle) is read at that
+size, so the hands land where they did. Tried 1.10, 1.12 and 1.15 on Patton, the pirate and Dale; 1.15 (the top of the
+owner's range) is the first where the Pistol reads as a gun beside these hands. Unchanged: first person, pickups,
+hit shapes and every gameplay value (the shot leaves the camera's line; the muzzle point only places the flash, the
+the tracer's start, now 1.15 times as far ahead of the grip). Melee weapons and shields keep their size. Character
+Select draws with the same hold, so the same size. Pictures, before (1.00) and after (1.15):
+`docs/pictures/gunscale-3p-select.jpg` (Character Select, the side view; Pistol, Heavy Revolver, Flintlock Pistol),
+`gunscale-3p-play5.jpg` and `gunscale-3p-play15.jpg` (in play, behind the shoulder at 5 m and 15 m: the body hides
+most of a pistol from there; at 5 m more of the muzzle shows past the hand, at 15 m it is hard to tell).
 - **Test:** `packages/client/test/pistolHold3p.test.ts` (a rig of plain joints with a flat hand under the gun: the
   knuckle line down the raked grip, the palm beside the grip's right side, the fingers round its far side, the index
   along the frame, the support palm on the left; and, for each of the 14 guns by its points, the index finger within
   1.5 cm of the trigger and its pad within 3.5 cm (this rig's knuckle sits nearer the trigger than a person's: its
   middle joint lands on the trigger), the web within 3 cm of the backstrap point, the middle finger's root no higher
-  than the trigger and its tip past the strap).
+  than the trigger and its tip past the strap; the Pistol, Heavy Revolver and Flintlock also at `HELD_GUN_3P`, the web
+  then within 3 cm times the scale; the shooting thumb toward the frame's left side, not up the slide; a held gun
+  scaled once, a melee weapon not).
 
 **Where hands are drawn:** `gripMiss` and `__grips.miss()` measure the joints. A Meshy hand needn't sit on its
 joint as the rig's does (the dapper's lay a quarter turn round), so each measured hand's own frame is read off its
@@ -1117,16 +1172,16 @@ auto-rigs no hold could curl a finger apart or put an index finger on a trigger.
   skin (`rigid` under 3 vertices' worth), and whether the joints sit off the skin (each finger's middle and end
   joints' skin more than 1.5 cm from its joint line, or its skin starting 1.5 cm before its knuckle):
 
-  | | before | after |
-  |---|---|---|
-  | each finger on its own chain | 4 hands | 393 |
-  | fingers merged onto one chain | 351 (193 characters) | 0 |
-  | two or three chains | 38 | 0 |
-  | fist (left closed, rigid) | 7 | 7 |
-  | the download's own fingers (`own`, untouched) | 66 | 66 |
-  | thumb rigid | 400 (202 characters) | 17 (7 of them fists) |
-  | joints off the skin | 374 (210 characters) | 23 (19 of them `own`) |
-  | good (own chains, thumb, joints in) | 41 hands, 14 characters | 420 hands, 197 characters |
+  | | before | after | second round (thumbs grown whole) |
+  |---|---|---|---|
+  | each finger on its own chain | 4 hands | 393 | 393 |
+  | fingers merged onto one chain | 351 (193 characters) | 0 | 0 |
+  | two or three chains | 38 | 0 | 0 |
+  | fist (left closed, rigid) | 7 | 7 | 7 |
+  | the download's own fingers (`own`, untouched) | 66 | 66 | 66 |
+  | thumb rigid | 400 (202 characters) | 17 (7 of them fists) | 9 (7 of them fists) |
+  | joints off the skin | 374 (210 characters) | 23 (19 of them `own`) | 32 (25 of them `own`, 1.5-3.4 cm) |
+  | good (own chains, thumb, joints in) | 41 hands, 14 characters | 420 hands, 197 characters | 426 hands, 204 characters |
 
   *Left:* the fists (Master Bodhi's left, Emperor Kronax, Tik Winderly, Bricksby: closed blocks, as before); ten thumbs
   still rigid where the thumb stands beside the fingers and is taken for the index (CRT Robot l, Gears Okafor l,
@@ -1137,6 +1192,226 @@ auto-rigs no hold could curl a finger apart or put an index finger on a trigger.
   Alchemist, Crew Mechanic, Shiba, Tasmanian Devil, the snowman's mittens) splits into four lanes. Pictures:
   `docs/pictures/hands-split-*.jpg` (the hand's skin coloured by chain: index red, middle green, ring blue, little
   yellow, thumb magenta; joints as squares; back and palm).
+- **Second round (2026-12-09, the pirate's spikes and Dale's thumb).**
+  - *The thumb grown whole* (`thumbByMesh`): its rings are spaced by the hand's own edge length (the median edge
+    near the tip, not a fixed step) and overlap by a step, so a fine or uneven mesh no longer ends the thumb early at
+    a noisy ring; a thumb that never widens into the palm ends at 0.45 of the hand's span (Dale's right). Its skin is
+    weighted wherever it lies, even past the hand's core reach, where stray vertices had kept their old weights (Dale's
+    right thumb tip stayed on the hand joint, so his thumb looked to lie along the slide). Thumbs fixed: T-350 r, Bonejack
+    l, Zombie Soldier r, CRT Robot l, Gears Okafor l, Blobfish l, Polly r, Chilly Flakes l, Gobbles Plymouth l.
+  - *Left:* rigid thumbs on Count Bonesworth r and Ryo Snapclaw l (beside the fists); joints 1.5-1.6 cm off on
+    Chompers McFinn r and Ryo Snapclaw (both hands), 2.5-3.3 cm on Chilly Flakes (the snowman's mittens; his right
+    mitten tears in the pistol hold, white slivers, as it did before this round with a larger flap:
+    `docs/pictures/grip-3p-sheet-gloved.jpg`); 25 `own` hands 1.5-3.4 cm (downloads' own fingers, not re-fitted).
+  - Regenerated with the hands: content/meshy.lock.json, content/grip-fit.json re-keyed, content/provenance.json,
+    `hitboxes.generated.ts` (arm capsules' ends moved 1-3 cm on some looks; no other part).
+
+### Hand size against gun size (owner, 2026-12-09, "1 and 2")
+
+Measured on the grip page (`__grips.hands()` on the posed look, times the drawn scale: a joint's drawn distance over its
+bind distance), right hand: **length** from the wrist joint to the middle fingertip's skin, **width** across the
+knuckles' skin (index to little finger, thumb left out). A real adult hand is about 18.5 cm long and 8.5 cm wide.
+
+- **The roster:** 230 looks measured (11 without a knuckle width: their fingers don't separate at the knuckles). Median
+  19.9 cm long (+8 %) and 10.2 cm wide (+20 %). 61 within 15 % on both, 144 oversized on at least one (74 on
+  length, 123 on width), 15 undersized only. Most of the oversized are cartoon animals and mascots whose mitts are
+  part of their look (Ziggy's chimps, Cool Hands Rex, the snowman); among people, the knuckles run a little wide.
+- **The guns** (model metres, measured on the files in `packages/client/public/models/`: overall length, height, grip
+  from the web to its lowest point behind the trigger), against real ones (Glock 19 18.5 cm long, grip about 10 cm;
+  Walther PPK 15.5; long-barrel revolver about 33; flintlock pistol 40-50):
+
+  | Gun | length cm | height cm | grip cm | real |
+  |---|---|---|---|---|
+  | Pistol | 20 | 12.4 | 7.7 | Glock 19: 18.5, grip ~10 |
+  | Heavy Revolver | 34 | 15.0 | 9.2 | long-barrel revolver ~33 |
+  | Gilded Pistol | 18 | 10.4 | 5.8 | |
+  | Hand Cannon | 27 | 13.1 | 7.4 | |
+  | Pulse Pistol | 26 | 14.5 | 9.3 | |
+  | Flare Gun | 30 | 16.0 | 11.9 | |
+  | Freeze Ray | 36 | 17.3 | 11.2 | |
+  | Flintlock Pistol | 56 | 13.4 | 8.0 | flintlock 40-50 |
+  | Laser Blaster | 27 | 19.2 | 11.0 | |
+  | Covert Pistol | 16 | 10.2 | 6.0 | PPK 15.5 |
+  | Duty Pistol | 19 | 11.6 | 6.6 | |
+  | Heart Seeker | 28 | 13.8 | 6.9 | |
+  | Hornet | 32 | 17.4 | 10.2 | |
+  | Builder | 42 | 21.4 | 13.6 | |
+  | Rifle | 88 | 26.2 | | |
+  | SMG | 37 | 20.6 | | |
+
+  The guns are near real size (lengths within a few cm). No gun is undersized for a real hand; the grips are 2-4 cm
+  short of a real one's (a Glock's 10 cm against the Pistol's 7.7), which the oversized hands make look smaller
+  still. Hence the third-person scale ("A held gun drawn bigger", above).
+- **Oversized hands** (more than 15 % over on length or width), worst first (length and width added). Picture: the
+  worst six with the Pistol, `docs/pictures/hands-oversized-worst6-pistol.jpg` (the Pistol nearly hidden in the
+  snowman's, Snikkit's and Jolly Springjack's hands).
+
+  | Character | length cm | width cm | length vs 18.5 | width vs 8.5 |
+  |---|---|---|---|---|
+  | Ziggy Bananas | 28.4 | 19.4 | +53 % | +128 % |
+  | Cool Hands Rex | 23.5 | 20.8 | +27 % | +145 % |
+  | Jolly Springjack | 25.9 | 18.5 | +40 % | +117 % |
+  | Scrapper Ziggy | 29.3 | 16.2 | +59 % | +91 % |
+  | Chilly Flakes | 26.2 | 17.0 | +42 % | +100 % |
+  | Snikkit | 21.6 | 18.7 | +17 % | +120 % |
+  | Grimspire | 24.2 | 17.1 | +31 % | +101 % |
+  | Egyptian Ziggy | 23.4 | 17.1 | +26 % | +101 % |
+  | Napster | 21.9 | 17.7 | +19 % | +109 % |
+  | Axel Gainz | 24.3 | 16.5 | +31 % | +94 % |
+  | Blix Orrin | 20.8 | 17.5 | +13 % | +106 % |
+  | Tetl Stonewarden | 19.9 | 17.7 | +7 % | +109 % |
+  | Teddy | 25.4 | 15.0 | +37 % | +77 % |
+  | Disco Operative Ziggy | 26.3 | 14.4 | +42 % | +69 % |
+  | Puddles McEnrow | 25.5 | 14.6 | +38 % | +72 % |
+  | Bricksby | 19.3 | 17.0 | +4 % | +101 % |
+  | Baseball Robot | 22.6 | 15.0 | +22 % | +77 % |
+  | Cyber Commando Ziggy | 26.1 | 13.3 | +41 % | +57 % |
+  | Tik Winderly | 21.6 | 15.4 | +17 % | +81 % |
+  | Det. Drake Montego | 23.9 | 14.2 | +29 % | +67 % |
+  | Gobbles Plymouth | 25.1 | 13.3 | +36 % | +56 % |
+  | Octo Buddy | 26.2 | 12.7 | +42 % | +49 % |
+  | Polly | 26.8 | 12.3 | +45 % | +45 % |
+  | Clangers | 21.4 | 14.8 | +15 % | +74 % |
+  | Ninja Ziggy | 23.7 | 13.6 | +28 % | +60 % |
+  | Rowdy Gnashes | 23.8 | 13.4 | +29 % | +58 % |
+  | Gears Okafor | 26.2 | 12.3 | +41 % | +44 % |
+  | Dr. Huego Boss | 25.2 | 12.7 | +36 % | +49 % |
+  | Sgt. Samir Haddad | 19.6 | 15.2 | +6 % | +79 % |
+  | Bandit | 21.8 | 14.1 | +18 % | +65 % |
+  | Roman Ziggy | 23.5 | 13.1 | +27 % | +54 % |
+  | Chompers McFinn | 22.7 | 13.5 | +23 % | +58 % |
+  | Chad Ribbington | 23.0 | 13.1 | +24 % | +54 % |
+  | The Pale Stranger | 23.6 | 12.8 | +27 % | +51 % |
+  | King Guinz | 23.4 | 12.6 | +26 % | +48 % |
+  | Count Bonesworth | 23.3 | 12.6 | +26 % | +48 % |
+  | Coach Hank Shelton | 24.7 | 11.9 | +34 % | +40 % |
+  | Gorgle | 20.3 | 13.9 | +10 % | +63 % |
+  | Ace Featherstone | 22.1 | 13.0 | +19 % | +52 % |
+  | Badge Burrows | 23.2 | 12.3 | +25 % | +45 % |
+  | Dredge Marrow | 17.2 | 15.0 | -7 % | +77 % |
+  | Space Marine | 18.8 | 14.1 | +2 % | +66 % |
+  | Crushinator 4000 | 21.8 | 12.7 | +18 % | +49 % |
+  | Croakley | 23.3 | 12.0 | +26 % | +41 % |
+  | Vietnam Soldier Ziggy | 24.9 | 11.2 | +35 % | +32 % |
+  | Cowboy Ziggy | 23.0 | 12.1 | +24 % | +42 % |
+  | Field Medic Automaton | 22.5 | 12.0 | +22 % | +41 % |
+  | Sgt. Mackie | 18.7 | 13.7 | +1 % | +61 % |
+  | Inspector Bigotes | 21.0 | 12.6 | +13 % | +48 % |
+  | Corvin Blackquill | 18.7 | 13.7 | +1 % | +61 % |
+  | Rollo Splitworth | 21.9 | 12.2 | +18 % | +43 % |
+  | Benjamin Franklin | 22.2 | 11.9 | +20 % | +40 % |
+  | Rocco Tickwell | 19.0 | 13.3 | +2 % | +57 % |
+  | Aztec Ziggy | 19.6 | 12.8 | +6 % | +51 % |
+  | Botboy | 22.5 | 11.4 | +21 % | +34 % |
+  | Master Bodhi | 21.5 | 11.8 | +16 % | +39 % |
+  | Sully | 20.1 | 12.4 | +9 % | +45 % |
+  | Spacewalker | 21.6 | 11.7 | +17 % | +37 % |
+  | Jingle Tinsel | 22.1 | 11.4 | +19 % | +34 % |
+  | Ricochet | 21.9 | 11.3 | +18 % | +33 % |
+  | Kaiser Ironhelm | 20.2 | 12.1 | +9 % | +42 % |
+  | Kix Vantharr | 23.7 | 10.4 | +28 % | +22 % |
+  | Ser Godric Vale | 20.5 | 11.8 | +11 % | +39 % |
+  | Fred | 18.8 | 12.5 | +2 % | +47 % |
+  | Lien Vo | 24.8 | 9.7 | +34 % | +14 % |
+  | Swat Team Ziggy | 20.0 | 11.9 | +8 % | +40 % |
+  | Winston Churchill | 20.4 | 11.6 | +10 % | +37 % |
+  | Tusk | 20.4 | 11.6 | +10 % | +37 % |
+  | Shiba | 17.8 | 12.8 | -4 % | +50 % |
+  | The Mechanic | 20.6 | 11.5 | +11 % | +35 % |
+  | Orbo Glimmerfin | 22.7 | 10.5 | +22 % | +24 % |
+  | Boogie Tuskworth | 21.1 | 11.1 | +14 % | +31 % |
+  | Gladiator Ryker | 23.2 | 10.2 | +25 % | +20 % |
+  | Themba Ironspear | 20.8 | 11.1 | +12 % | +30 % |
+  | Ryo Snapclaw | 24.6 | 9.3 | +33 % | +10 % |
+  | Kringleton | 20.1 | 11.2 | +9 % | +31 % |
+  | Ignatius Slagg | 17.5 | 12.4 | -6 % | +46 % |
+  | Starfarer | 22.7 | 9.9 | +23 % | +17 % |
+  | Gorilla G | 17.5 | 12.3 | -5 % | +45 % |
+  | Capt. Elias Harrowgate | 19.8 | 11.3 | +7 % | +32 % |
+  | Rio Flyguy | 23.0 | 9.7 | +25 % | +14 % |
+  | Freaky Frida | 20.7 | 10.7 | +12 % | +26 % |
+  | Pfc. Danny Okerlund | 19.0 | 11.4 | +3 % | +35 % |
+  | Seetah J. Chloth | 21.5 | 10.3 | +16 % | +21 % |
+  | Emerald Robot | 19.8 | 11.1 | +7 % | +30 % |
+  | Old Timer | 24.6 | 8.9 | +33 % | +4 % |
+  | Pink Mantis | 24.9 | 8.7 | +35 % | +2 % |
+  | Patches | 25.3 | 8.5 | +37 % | -1 % |
+  | Mr. Gideon Tarr | 22.5 | 9.7 | +22 % | +14 % |
+  | Sarge Tobias Crane | 20.0 | 10.9 | +8 % | +28 % |
+  | Barnaby Bruin | 19.5 | 11.1 | +5 % | +31 % |
+  | Cap'n Ezra Blackwake | 20.7 | 10.5 | +12 % | +24 % |
+  | Pearl Ricochet | 21.8 | 10.0 | +18 % | +18 % |
+  | Pvt. Plastic | 17.7 | 11.9 | -4 % | +40 % |
+  | Ser Brannock | 18.5 | 11.5 | +0 % | +35 % |
+  | Hazmat Joe | 19.6 | 10.9 | +6 % | +28 % |
+  | George S. Patton | 19.8 | 10.7 | +7 % | +26 % |
+  | Ghosted | 18.1 | 11.5 | -2 % | +35 % |
+  | Theodore Roosevelt | 19.5 | 10.8 | +6 % | +27 % |
+  | Maestro Redcrest | 24.9 | 8.3 | +34 % | -2 % |
+  | Ser Aurelian Dawnshield | 16.6 | 12.1 | -10 % | +42 % |
+  | Col. Josiah Beaumont | 21.1 | 9.9 | +14 % | +17 % |
+  | Ryker Voss | 21.5 | 9.7 | +16 % | +15 % |
+  | El Gato Mysterio | 19.3 | 10.7 | +5 % | +26 % |
+  | Smuggler Ryker | 20.3 | 10.2 | +10 % | +20 % |
+  | Rad Rootley | 21.5 | 9.7 | +16 % | +14 % |
+  | Fearsome Undead | 18.7 | 10.9 | +1 % | +28 % |
+  | Quartzanox | 19.7 | 10.4 | +6 % | +23 % |
+  | Rocket Nutley | 17.2 | 11.6 | -7 % | +36 % |
+  | DJ L-Voltage | 21.7 | 9.5 | +17 % | +12 % |
+  | Lyra Vantis | 18.0 | 11.2 | -3 % | +32 % |
+  | Wasteland Ryker | 21.9 | 9.4 | +18 % | +10 % |
+  | Ser Castor Brightmoor | 19.1 | 10.7 | +3 % | +25 % |
+  | Punkin | 17.7 | 11.3 | -4 % | +33 % |
+  | Bugler Doyle | 22.6 | 9.0 | +22 % | +6 % |
+  | Iron Knight | 19.3 | 10.5 | +4 % | +23 % |
+  | Buster Haymaker | 18.4 | 10.8 | 0 % | +27 % |
+  | Dex Calloway | 19.4 | 10.4 | +5 % | +22 % |
+  | Maximus Clucksimus | 17.5 | 11.2 | -5 % | +32 % |
+  | Linda Refundsworth | 19.7 | 10.2 | +6 % | +20 % |
+  | The Butcher | 18.7 | 10.6 | +1 % | +25 % |
+  | Rufus Baboom | 19.4 | 10.2 | +5 % | +20 % |
+  | Balam Nightclaw | 20.0 | 9.9 | +8 % | +16 % |
+  | George Washington | 19.2 | 10.2 | +4 % | +19 % |
+  | Biker Doyle | 21.7 | 9.0 | +17 % | +6 % |
+  | Shaka Mpande | 19.0 | 10.2 | +3 % | +20 % |
+  | Zorp Gleebix | 18.6 | 10.4 | +1 % | +22 % |
+  | Kenji | 18.4 | 10.4 | 0 % | +23 % |
+  | Mummy Bot | 18.1 | 10.6 | -2 % | +24 % |
+  | Gefr. Otto Brandt | 19.3 | 10.0 | +5 % | +18 % |
+  | Dog Tag Doyle | 22.8 | 8.3 | +23 % | -2 % |
+  | Cai | 17.5 | 10.6 | -6 % | +24 % |
+  | Dez Kickley | 21.3 | 8.7 | +15 % | +3 % |
+  | Astor Moonvale | 21.9 | 8.4 | +19 % | -1 % |
+  | Albert Einstein | 18.0 | 10.1 | -3 % | +19 % |
+  | Goblina | 16.9 | 10.6 | -9 % | +25 % |
+  | Scarlet Brinewell | 22.0 | 8.2 | +19 % | -4 % |
+  | Ollie Hooter | 26.4 | 6.2 | +42 % | -27 % |
+  | Swisha Sweets | 22.1 | 8.1 | +20 % | -5 % |
+  | Tourist T-350 | 18.0 | 9.9 | -3 % | +16 % |
+  | Sterling Purrcival | 15.2 | 11.1 | -18 % | +30 % |
+  | Kesi Tallgrass | 21.5 | 8.1 | +16 % | -4 % |
+  | Abraham Lincoln | 17.1 | 9.9 | -7 % | +16 % |
+  | Toshiro Greyfang | 15.0 | 10.4 | -19 % | +22 % |
+
+  Undersized (more than 15 % under on one measure, neither over):
+
+  | Character | length cm | width cm | length vs 18.5 | width vs 8.5 |
+  |---|---|---|---|---|
+  | Slugger Boltsworth | 18.8 | 5.4 | +1 % | -37 % |
+  | Clio Everwhen | 17.6 | 6.1 | -5 % | -29 % |
+  | Shambler | 12.5 | ? | -32 % | ? |
+  | Astrid Stormbrand | 17.6 | 6.5 | -5 % | -23 % |
+  | Sgt. Mickey Callahan | 18.5 | 6.2 | +0 % | -27 % |
+  | Mujina | 18.2 | 6.7 | -2 % | -21 % |
+  | T-350 | 17.6 | 7.0 | -5 % | -17 % |
+  | Fuse Hollister | 17.8 | 6.9 | -4 % | -18 % |
+  | Cleo Groovestone | 18.8 | 6.8 | +2 % | -20 % |
+  | Space Hunter Ryker | 18.5 | 7.0 | 0 % | -18 % |
+  | Thornweaver | 18.9 | 6.9 | +2 % | -19 % |
+  | Suit T-350 | 18.6 | 7.1 | +1 % | -16 % |
+  | Lifeguard T-350 | 19.4 | 7.2 | +5 % | -16 % |
+  | Sigrun Frostmane | 14.3 | 9.6 | -23 % | +13 % |
+  | Julius Caesar | 20.5 | 6.8 | +11 % | -20 % |
 
 ## Level of detail
 
