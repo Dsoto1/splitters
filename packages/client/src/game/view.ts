@@ -53,9 +53,8 @@ import {
   blockBoxes,
   propBoxes,
   PLAYER,
-  POWERUP_DAMAGE_BIT,
+  POWERUP_REGEN_BIT,
   angleDelta,
-  POWERUP_SPEED_BIT,
   WEAPONS_BY_SLOT,
   weaponByCode,
   weaponCode,
@@ -194,7 +193,8 @@ import { DROP_LIE_HEIGHT, PICKUP_HOVER, dropFall, createLootOutline, createPicku
 import { PickupBatch } from './pickupBatch.ts';
 import { setGlow } from './glow.ts';
 import { LOOT_GLOW_RANGE, airGlowLevel, lootGlowKey, lootGlowLevel, lootOutlineAlpha, lootOutlineRadii } from './lootGlow.ts';
-import { StatusFx, plainStatus } from './statusFx.ts';
+import { HEAL_FX_SECONDS, STATUS_FX_RANGE, StatusFx, plainStatus } from './statusFx.ts';
+import { POWERUP_AURA, powerupAuraKey } from './powerupAura.ts';
 import { LIQUID_LOOKS, ScenarioVisuals } from './scenarioVisuals.ts';
 import { createPropNode, propLoaded, spawnStructures } from './propVisuals.ts';
 import { nearSpawn, type SpawnGate, type Structure } from './spawnView.ts';
@@ -358,6 +358,9 @@ interface Avatar {
   blood?: BloodKind | null;
   /** Spawn protection's glow on the body now (0..1, eased), and the tenth it was last set at. */
   shieldGlow?: number;
+  /** Health last frame, and until when (ms) its heal aura shows after a rise (statusFx.ts HEAL_FX_SECONDS). */
+  lastHp?: number;
+  healUntil?: number;
   shieldStep?: number;
   root: TransformNode;
   /** Capsule shown until the character model loads. */
@@ -3599,13 +3602,17 @@ export class GameView {
       a.glowKey = glowKey;
       if (reglow) setGlow(a.mat, glowColor ? Color3.FromHexString(glowColor).scale(glowScale) : Color3.Black());
       // Spawn protection: a faint shimmer round them until it drops (content/vfx.json map.lasting shield.spawn; Reduce
-      // flashing: the steady glow below instead of the pack's crackling ball). A powerup: a low flame at the feet.
+      // flashing: the steady glow below instead of the pack's crackling ball). A powerup: its own aura round the body
+      // (powerupAura.ts).
       const size = a.root.scaling.y || 1;
       const shielded = p.alive && (p.status & FX_PROTECTED) !== 0;
       if (shielded && !reduceFlashing() && !a.culled) this.lasting.want(`shield:${p.slot}`, 'shield.spawn', { x: p.x, y: p.y + 0.95 * size, z: p.z }, { size, level: SHIELD_SHIMMER });
-      // (Not on a Phantom: the flame would give them away.)
-      const aura = p.alive && !a.culled && !(p.status & FX_PHANTOM) ? (p.powerups & POWERUP_DAMAGE_BIT ? 'aura.damage' : p.powerups & POWERUP_SPEED_BIT ? 'aura.speed' : null) : null;
-      if (aura) this.lasting.want(`aura:${p.slot}`, aura, { x: p.x, y: p.y + 0.02, z: p.z }, { size, level: 0.85 });
+      // (Not on a Phantom: the aura would give them away.)
+      const aura = p.alive && !a.culled && !(p.status & FX_PHANTOM) ? powerupAuraKey(p.powerups) : null;
+      if (aura) {
+        const calm = reduceFlashing();
+        this.lasting.want(`aura:${p.slot}`, aura, { x: p.x, y: p.y + 0.95 * size, z: p.z }, { size, level: calm ? POWERUP_AURA.calmLevel : POWERUP_AURA.level, range: STATUS_FX_RANGE, prefill: true, ...(calm ? { slow: POWERUP_AURA.calmSlow } : {}) });
+      }
       // The calm shimmer (and the steady glow everyone sees under the pack's): a soft blue on the body, eased in and out.
       const shieldGlow = shielded ? 1 : 0;
       // (Out of view it goes straight there: each tenth on the way sets the materials' colour, and nobody sees the fade.)
@@ -3706,7 +3713,14 @@ export class GameView {
       }
       // A status: the pack's aura for the nearest few (statusFx.ts), the plain shell for the rest.
       // (Not a cloaked one: its shell fades with it, an aura would give it away.)
-      if (p.status && p.alive && !a.culled && eye && !(p.status & (FX_CLOAK | FX_PHANTOM))) this.statusFx.ask(p.slot, p.status, p, a.root.scaling.y || 1, eye);
+      // Being healed (health rose: a medic's beam, a medkit, a dispenser, a supply): green crosses for a moment, the
+      // least of the auras. (Not while Regen's own aura shows the same crosses.)
+      if (p.hp !== undefined) {
+        if (p.alive && a.lastHp !== undefined && a.lastHp > 0 && p.hp > a.lastHp && !(p.powerups & POWERUP_REGEN_BIT)) a.healUntil = now + HEAL_FX_SECONDS * 1000;
+        a.lastHp = p.alive ? p.hp : 0;
+      }
+      const healing = (a.healUntil ?? 0) > now;
+      if ((p.status || healing) && p.alive && !a.culled && eye && !(p.status & (FX_CLOAK | FX_PHANTOM))) this.statusFx.ask(p.slot, p.status, p, a.root.scaling.y || 1, eye, healing);
       if (p.status || a.aura) {
         a.aura ??= createAura(this.scene, a.root);
         setAura(this.scene, a.aura, p.alive ? plainStatus(p.status, this.statusFx.worn(p.slot)) : 0, now);

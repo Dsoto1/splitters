@@ -1435,6 +1435,18 @@ PORTS['StatusFX/ice_particle'] = {
       outColor = col * u_emission;
       outAlpha = statusEdge(streaks, u_edge_position, u_edge_hardness) * vExtra.w;`,
 };
+/** Healing crosses: a hard plus sign, its colour running secondary to primary up the card. */
+PORTS['StatusFX/heal_particle'] = {
+  uniforms: { primary_color: [1, 0.8, 0.2], secondary_color: [1, 0.4, 0.1], emission: 2, hue_variation: 0.1, edge_hardness: 0, edge_position: 0.2 },
+  blend: 'mix',
+  helpers: STATUS_HELPERS,
+  fragment: `
+      vec2 cuv = vUV * 2.0 - 1.0;
+      float shape = step(0.7, max(1.0 - abs(cuv.x), 1.0 - abs(cuv.y)));
+      vec3 col = statusHue(mix(u_secondary_color, u_primary_color, 1.0 - vUV.y), (vColor.r - 0.5) * u_hue_variation);
+      outColor = col * u_emission;
+      outAlpha = statusEdge(shape, u_edge_position, u_edge_hardness) * vExtra.w;`,
+};
 
 // ---- Fire VFX (Binbun VFX Vol. 1): fires as rising noisy flame cards that cool into smoke, a glowing core and soft
 // smoke (game/patchFire.ts draws the burning patches' flames with the same flame look: FIRE_FLAME_GLSL).

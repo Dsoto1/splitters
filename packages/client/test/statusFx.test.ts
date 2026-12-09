@@ -17,7 +17,7 @@ function fakeLasting(drawn: (id: string) => boolean = () => true) {
 describe('status auras (statusFx.ts)', () => {
   it('maps each status to an aura of the Status FX pack, as effects of the moment, every part of them ported', () => {
     const fx = shipped('status_fx');
-    for (const kind of ['burn', 'poison', 'slow', 'chill'] as const) {
+    for (const kind of ['burn', 'poison', 'slow', 'chill', 'frozen', 'heal'] as const) {
       const ref = lastingFx(`status.${kind}`)!;
       expect(ref, kind).toMatchObject({ pack: 'status_fx' });
       // Not decoration and not a fixture: someone near you on fire comes before a pickup's glow or a far portal.
@@ -29,24 +29,32 @@ describe('status auras (statusFx.ts)', () => {
     expect(lastingFx('status.burn')!.effect).toBe('vfx_status_flame');
     expect(lastingFx('status.poison')!.effect).toBe('vfx_status_poison');
     expect(lastingFx('status.chill')!.effect).toBe('vfx_status_ice');
+    // Frozen: the crystal shard shell; healed: the rising crosses (its heal_particle shader ported).
+    expect(lastingFx('status.frozen')!.effect).toBe('vfx_status_shard');
+    expect(lastingFx('status.heal')!.effect).toBe('vfx_status_heal');
+    expect(portName('StatusFX', 'heal_particle')).toBe('StatusFX/heal_particle');
     // Goo: the pack's bubbles in the goo's own pink (the plain shell's colour).
     expect(lastingFx('status.slow')).toMatchObject({ effect: 'vfx_status_rot', tint: '#ff5ac8' });
   });
 
   it('picks the strongest status, as the plain shell does, and nothing for bits that are not statuses', () => {
-    expect(statusFxKind(STATUS_FROZEN | STATUS_BURN)).toBe('chill');
+    expect(statusFxKind(STATUS_FROZEN | STATUS_BURN)).toBe('frozen');
     expect(statusFxKind(STATUS_BURN | STATUS_POISON | STATUS_SLOW)).toBe('burn');
     expect(statusFxKind(STATUS_POISON | STATUS_SLOW)).toBe('poison');
     expect(statusFxKind(STATUS_SLOW | STATUS_CHILL)).toBe('slow');
     expect(statusFxKind(STATUS_CHILL)).toBe('chill');
     expect(statusFxKind(FX_PROTECTED | FX_CLOAK)).toBeNull();
     expect(statusFxKind(0)).toBeNull();
+    // Being healed is the least: shown only when nothing else is on.
+    expect(statusFxKind(0, true)).toBe('heal');
+    expect(statusFxKind(STATUS_CHILL, true)).toBe('chill');
   });
 
-  it("keeps the plain look where no aura is drawn, a frozen one's block of ice either way, and the outline under poison and goo", () => {
+  it("keeps the plain look where no aura is drawn, the crystal shell for a frozen one's block of ice, and the outline under poison and goo", () => {
     expect(plainStatus(STATUS_BURN, false)).toBe(STATUS_BURN);
     expect(plainStatus(STATUS_BURN | STATUS_POISON, true)).toBe(0);
-    expect(plainStatus(STATUS_FROZEN | STATUS_BURN, true)).toBe(STATUS_FROZEN);
+    expect(plainStatus(STATUS_FROZEN | STATUS_BURN, true)).toBe(0);
+    expect(plainStatus(STATUS_FROZEN, false)).toBe(STATUS_FROZEN);
     expect(plainStatus(STATUS_CHILL, true)).toBe(0);
     expect(plainStatus(STATUS_POISON, true)).toBe(STATUS_POISON);
     expect(plainStatus(STATUS_SLOW | STATUS_CHILL, true)).toBe(STATUS_SLOW);

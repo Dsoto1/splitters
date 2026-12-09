@@ -595,6 +595,27 @@ docs/BINBUN_AUDIT.md proposals 6 and 7. Pictures: docs/pictures/binbun-fx-a-pick
 - **Cost.** All three are decor lasting places under the loot share (at most 2 / 5 / 8 on Low / Medium / High, within
   the loot glow range); nothing is drawn per pickup beyond that cap.
 
+## Status and powerup auras (BinBun's Stylized Status FX; game/statusFx.ts, game/powerupAura.ts; owner, 2026-12-09)
+
+docs/BINBUN_AUDIT.md proposal 2's status half. Pictures: docs/pictures/binbun-fx-a-status.jpg,
+docs/pictures/binbun-fx-a-powerups.jpg.
+
+- **Frozen.** A frozen character wears the pack's crystal shard shell (`status.frozen`, vfx_status_shard) in place of
+  the ice crystals and the block of ice; the block comes back whenever the shell has no place.
+- **Being healed.** Yellow-green crosses rise round a character whose health rose in the last 1.5 s (`status.heal`,
+  vfx_status_heal): a medic's beam, a medkit, a dispenser, a supply, a health pickup. Read off the snapshot's health,
+  so the dispenser (which sends no event) shows too. It is the least of the status auras (any other status wins),
+  and not shown while Regen's own aura shows the same crosses. The pack's heal_particle shader drew nothing here, so
+  it is ported (godotVfx.ts `StatusFX/heal_particle`: a hard-edged plus sign).
+- **Powerups.** Each of the eight has its own aura round the body, no longer a flame at the feet: Overdrive glow,
+  Damage dark, Speed water, Vampire magic tinted red, Rapid divine tinted orange, Regen heal, Moon purple tinted pale
+  blue, Bottomless green. Holding several, the first in that order shows. Not on a Phantom.
+- **Reduce flashing.** Status auras as before (half speed, 0.65, eased in); powerup auras 0.6 instead of 0.75 and
+  half speed.
+- **Cost.** Status auras: the nearest 3 within 40 m, as before. A powerup aura is one lasting place a character
+  (effects of the moment), within 40 m; the lasting caps (4 / 10 / 16 by quality) bound them with everything else.
+  An aura is 32 to 128 particles (two emitters of 16 to 64) and up to two meshes (a shell, streaks).
+
 ## Light from shots and blasts (game/flashLights.ts, game/flashLightPlan.ts; Look pass 1)
 
 Look pass 1 item 4 (TECH_ROADMAP Lighting 3, FX 1): muzzle flashes and explosions light what's round them, warm, on
@@ -721,7 +742,7 @@ What flickered, and what the setting does to each:
 | Burning patches (`patchFire.ts`: lit oil, a molotov's or flamethrower's fire) | flames at full brightness and speed; ember glow at 1.3; the light swelling ±12 % under 2.1 Hz | flames 0.75 as bright, 0.6 the speed; glow 0.9, eased in; the light ±4 % under 0.53 Hz; half the embers. Either way cards fade out near the camera. Its moment: `oilfire` |
 | Light from shots and blasts (`flashLights.ts`) | a shot's lamp flares and falls in a few hundredths of a second (flickering with an automatic's rate of fire); a blast's flares in 0.03 s | 0.4 (shots) and 0.45 (blasts) as bright, eased up over 0.25 s and down over 0.5 s, held while firing: one steady glow; a lamp fades before moving. Its moment: `shotlight` |
 | Light from glowing surfaces (`glowLights.ts`) | steady lamps; a lamp changing pieces eases out over 0.4 s and in over 0.6 s | the same steady lamps, eased out over 0.6 s and in over 0.9 s: never a jump or a flicker |
-| Status auras on other characters (`statusFx.ts`, Binbun's Stylized Status FX: burning, poisoned, slowed by goo, chilled or frozen) and the plain shell | flames, bubbles and ice crystals drifting at the pack's speed, eased in over a quarter second; the plain shell pulses about twice a second | half speed, 0.65 of its strength instead of 0.8, eased in over about 0.8 s; the plain shell holds still |
+| Status auras on other characters (`statusFx.ts`, Binbun's Stylized Status FX: burning, poisoned, slowed by goo, chilled, frozen, being healed) and powerup auras (`powerupAura.ts`) and the plain shell | flames, bubbles and ice crystals drifting at the pack's speed, eased in over a quarter second; the plain shell pulses about twice a second | half speed, 0.65 of its strength instead of 0.8, eased in over about 0.8 s; the plain shell holds still |
 | The low-health warning (`lowHealth.ts`, below 35 % health) | the screen's edges darken toward near-black and the world loses colour, eased in over 0.6 s and out over 1 s; a heartbeat every 1.35 s at 35 % to every 1 s near death; the health bar brightens 25 % with each beat (a soft sin² bump over 0.4 s) | the same darkening and grey, eased in over 1.2 s; the bar's bump at 0.6 of that. Never a red, never brighter than the scene, never more than once a second. Its moment in the flicker check: `lowhealth` |
 | A portal's swirl and a jump pad's lift (`fixtureFx.ts`, Binbun's Portal VFX and Magic Area VFX) | the swirl turns slowly and draws inward, the lift's streaks rise slowly; eased in over about a second | held still, dimmer (portal 0.7 of its strength, pad 0.6), eased in over about two seconds |
 | Blood by character's sparks and wisps (`bloodVisuals.ts`; Binbun's Electric FX off a robot, Hit FX tinted white-grey off a ghost) | at the pack's size and strength (the wisp 0.45 of it, eased in), at most one of each every 60 ms | 0.8 of the size, 0.55 of the strength, eased in over 0.12 s, at most one of each a second (a machine gun on a robot no longer crackles ten times a second); the `flashing` flow's `blood` moment |

@@ -504,15 +504,48 @@ export const FX_MAP = {
       "effect": "vfx_ball_lightning_04",
       "scale": 1.1
     },
+    "aura.overdrive": {
+      "pack": "status_fx",
+      "effect": "vfx_status_glow",
+      "scale": 0.9
+    },
     "aura.damage": {
-      "pack": "flame_fx",
-      "effect": "vfx_purple_fire_02",
-      "scale": 1.2
+      "pack": "status_fx",
+      "effect": "vfx_status_dark",
+      "scale": 0.9
     },
     "aura.speed": {
-      "pack": "flame_fx",
-      "effect": "vfx_cold_fire_02",
-      "scale": 1.2
+      "pack": "status_fx",
+      "effect": "vfx_status_water",
+      "scale": 0.9
+    },
+    "aura.vampire": {
+      "pack": "status_fx",
+      "effect": "vfx_status_magic",
+      "scale": 0.9,
+      "tint": "#ff3050"
+    },
+    "aura.rapid": {
+      "pack": "status_fx",
+      "effect": "vfx_status_divine",
+      "scale": 0.9,
+      "tint": "#ff9a4a"
+    },
+    "aura.regen": {
+      "pack": "status_fx",
+      "effect": "vfx_status_heal",
+      "scale": 0.9
+    },
+    "aura.moon": {
+      "pack": "status_fx",
+      "effect": "vfx_status_purple",
+      "scale": 0.9,
+      "tint": "#a9c8ff"
+    },
+    "aura.bottomless": {
+      "pack": "status_fx",
+      "effect": "vfx_status_green",
+      "scale": 0.9
     },
     "fire.zone": {
       "pack": "fire_vfx",
@@ -732,6 +765,16 @@ export const FX_MAP = {
     "status.chill": {
       "pack": "status_fx",
       "effect": "vfx_status_ice",
+      "scale": 0.9
+    },
+    "status.frozen": {
+      "pack": "status_fx",
+      "effect": "vfx_status_shard",
+      "scale": 0.9
+    },
+    "status.heal": {
+      "pack": "status_fx",
+      "effect": "vfx_status_heal",
       "scale": 0.9
     }
   },

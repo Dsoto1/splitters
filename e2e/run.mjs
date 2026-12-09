@@ -16996,7 +16996,7 @@ const flashingFlow = (part) => async (browser) => {
 const FLASHING_PARTS = {
   flashing: { night: ['arc', 'fence', 'blast', 'cookoff', 'pairtp'] },
   flashing2: { night: ['muzzle', 'pair', 'jackpot', 'fight', 'rankup', 'glint'] },
-  flashing3: { night: ['rain', 'snow', 'loot', 'fixtures', 'status', 'bolts', 'barrels', 'oilfire', 'shotlight'] },
+  flashing3: { night: ['rain', 'snow', 'loot', 'fixtures', 'status', 'binbunfx', 'bolts', 'barrels', 'oilfire', 'shotlight'] },
   flashing4: { night: ['blood', 'alarm', 'flamestream', 'goostream'], day: ['lowhealth', 'scope', 'frozen', 'shelffade', 'eyeout'] },
   flashing5: { day: ['shelves', 'tunnel', 'lootlight', 'hitkick', 'powerups', 'inside', 'dusk'] },
 };
@@ -18194,6 +18194,53 @@ async function flashingScene(browser, scene, names) {
       after: () =>
         sim(page, (m) => {
           for (const c of m.combatants()) c.burnTicks = c.poisonTicks = c.slowTicks = 0;
+        }).then(() => page.evaluate(() => (window.__cs.view.vfx.quality = window.__cs.view.atmosphere.quality))),
+    },
+    // BinBun's zones and auras (docs/BINBUN_AUDIT.md proposals 1, 2, 4, 6; docs/LOOK.md "Goo and acid zones", "The
+    // Singularity's well", "Status and powerup auras"): at night, as the recording starts, a Goo Gun puddle, a toxic
+    // cloud's green area and a Singularity's portal open on the floor ahead, and three bots 3.5 m off come up wearing
+    // the frozen crystal shell, the heal crosses (its health rising) and Overdrive's glow (its streaks add light).
+    // With the setting on the portal is held still and everything runs slower and dimmer.
+    {
+      name: 'binbunfx',
+      label: "a goo puddle, a toxic area and a Singularity's portal opening at night, and three bots 3.5 m off coming up frozen, healed and in Overdrive",
+      weapon: 'core.arc_caster',
+      me: [0, 0, 8],
+      look: aim([0, 0, 8], [0, 0.8, 13]),
+      bots: [[-1.5, 0, 11.3], [0, 0, 11.8], [1.5, 0, 11.3]],
+      before: () =>
+        page.evaluate(() => (window.__cs.view.vfx.quality = 'high')).then(() => sim(page, (m) => {
+          const bots = m.combatants().filter((c) => c.bot);
+          if (bots[0]) bots[0].frozenTicks = 60 * 30;
+          if (bots[2]) bots[2].power.overdrive = 60 * 30;
+          // (Health rising a point a tick, 40 to 100 and round again: being healed.)
+          clearInterval(self.__healRise);
+          self.__healRise = setInterval(() => bots[1] && (bots[1].health = bots[1].health >= 100 ? 40 : bots[1].health + 1), 1000 / 60);
+        })),
+      at: {
+        2: () =>
+          page.evaluate(() => window.__cs.view.lasting.dispose()).then(() =>
+            sim(page, (m, me) => {
+              m.spawnZone({ kind: 'goo', radius: 1.6, seconds: 30 }, { x: -3, y: 0.3, z: 13.5 }, me.slot, 'core.goo_gun');
+              m.spawnZone({ kind: 'toxic', radius: 2.5, seconds: 30 }, { x: 3.2, y: 0.7, z: 14.5 }, me.slot, 'core.bubble_blaster');
+              m.spawnZone({ kind: 'singularity', radius: 3, seconds: 30 }, { x: 0, y: 1.2, z: 17 }, me.slot, 'core.singularity');
+            }),
+          ),
+      },
+      seen: () =>
+        sim(page, (m) => m.combatants().filter((c) => c.bot).map((c) => c.slot)).then((bots) =>
+          page.evaluate((bots) => {
+            const v = window.__cs.view;
+            const on = (pack) => v.scene.meshes.filter((m) => /^gv_/.test(m.name) && m.isEnabled() && (m.material?.name ?? '').includes(pack)).length;
+            return { poison: on('poison_fx/'), portal: on('portal_fx/'), worn: bots.filter((s) => v.lasting.drawn(`status:${s}`)).length, aura: bots.some((s) => v.lasting.drawn(`aura:${s}`)) };
+          }, bots),
+        ),
+      sees: (_on, s) => s.poison > 0 && s.portal > 0 && s.worn >= 2 && s.aura,
+      after: () =>
+        sim(page, (m) => {
+          clearInterval(self.__healRise);
+          m.zones.length = 0;
+          for (const c of m.combatants()) (c.frozenTicks = 0), (c.power.overdrive = 0), (c.health = 100);
         }).then(() => page.evaluate(() => (window.__cs.view.vfx.quality = window.__cs.view.atmosphere.quality))),
     },
     // Blood by character (game/bloodVisuals.ts; docs/CHARACTERS.md, "Blood"): a robot, a skeleton and a ghost 3 m in
