@@ -16,6 +16,7 @@ import { Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { CORE_WEAPONS, type ModelPoint, type WeaponHold } from '@tiletrigger/shared';
 import { CharacterAnimator, HELD_GUN_3P, SkeletonSpace, palmAnchor, palmWorld, type Arm } from '../src/game/characterAnimator.ts';
 import type { CharacterInstance } from '../src/content/characters.ts';
+import { armReach } from '../src/game/torsoSurface.ts';
 
 /** A body of plain joints facing +z (right +x, up +y), its arms forward in the clips' aim: hands ahead, fingers straight ahead. */
 function body() {
@@ -182,6 +183,31 @@ describe('third-person pistol: the hand on each gun\'s trigger, strap and backst
       });
     });
   }
+});
+
+// Owner, 2026-12-09: "some characters hold their arms raised up unnaturally" (Ziggy, Patton, Cai): the clips' aim put
+// the hands 5-13 cm over the shoulders, the arms near straight. The shooting palm now goes a tenth of the arm's reach
+// under the shoulder, and no further from it than nine tenths of the reach (handsLowered).
+describe('third-person pistol: the hands under the shoulders, the arms not locked straight', () => {
+  const b = body();
+  const arms = (b.anim as unknown as { arms: { r: Arm; l: Arm } }).arms;
+  const lowered = (p: Vector3, aim = Quaternion.Identity()) => (b.anim as unknown as { handsLowered: (a: Arm, p: Vector3, q: Quaternion) => Vector3 }).handsLowered(arms.r, p, aim);
+  const shoulder = at(b.joints, 'upperarm_r');
+  const reach = armReach(arms.r.upper, arms.r.lower, arms.r.hand, arms.r.palm);
+  it('lowers a palm held above the shoulder to under it, keeping it ahead', () => {
+    const p = lowered(shoulder.add(new Vector3(0, 0.08, 0.4)));
+    expect(p.y - shoulder.y).toBeLessThan(-0.08 * reach);
+    expect(p.z - shoulder.z).toBeGreaterThan(0.3);
+  });
+  it('brings a palm at full stretch back along the aim to bend the elbow', () => {
+    const p = lowered(shoulder.add(new Vector3(0, -0.1 * reach, reach)));
+    expect(Vector3.Distance(p, shoulder)).toBeLessThan(0.92 * reach);
+    expect(p.x).toBeCloseTo(shoulder.x, 5);
+  });
+  it('leaves a palm already low and bent where it is', () => {
+    const q = shoulder.add(new Vector3(0, -0.2, 0.25));
+    expect(Vector3.Distance(lowered(q), q)).toBeLessThan(1e-6);
+  });
 });
 
 describe('a held gun in third person', () => {

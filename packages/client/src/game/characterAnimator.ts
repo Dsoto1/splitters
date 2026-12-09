@@ -2441,7 +2441,8 @@ export class CharacterAnimator {
       // (A two-handed hold's grip goes where the clip's palm is, the hand not yet turned onto it: holdPistol3p seats it.)
       // (Its hands are set by their own measured knuckles, as in first person: the look's fitted `gripPistol` and
       // `supportPistol` (content/grip-fit.json) moved the hands toward the clips' old hold, so they are not read there.)
-      const from = pistol2 ? palmWorld(arms.r) : palmWorld(arms.r).add(knuckleLine(arms.r));
+      let from = pistol2 ? palmWorld(arms.r) : palmWorld(arms.r).add(knuckleLine(arms.r));
+      if (pistol2 && this.ik > 0 && PISTOL.armsHang) from = this.handsLowered(arms.r, from, aim);
       const pt = pistol2 ? palmAnchor(grip) : at;
       gripped = { rot: aim, pos: from.subtract(new Vector3(pt[0]!, pt[1]!, pt[2]!).scale(gs).applyRotationQuaternion(aim)) };
       if (pistol2 && this.ik > 0) {
@@ -2891,6 +2892,32 @@ export class CharacterAnimator {
         pointThumb(space, arms.l, trigger ? towardPoint(arms.l.thumbs, off(trigger, PISTOL.thumbAtL)) : gunDir(gun, PISTOL.thumbL), w);
       }),
     );
+  }
+
+  /**
+   * Third person, a two-handed pistol (owner, 2026-12-09: "some characters hold their arms raised up unnaturally"):
+   * where the shooting palm goes instead of the clip's palm `palm` (world). The clips' aim put the hands at or above the
+   * shoulders, 5-13 cm over them, with the arms near straight (Ziggy's gun before his face, Patton's and Cai's elbows
+   * level with their shoulders). The palm is lowered (along the aim's down, so the barrel keeps the aim's line) to
+   * `handDrop` of the arm's reach under the shoulder joint, then brought back along the aim till it is no further
+   * from the shoulder than `armStretch` of that reach, so the elbows bend and hang.
+   */
+  private handsLowered(arm: Arm, palm: Vector3, aim: Quaternion): Vector3 {
+    freshWorld(arm.upper);
+    const shoulder = arm.upper.getAbsolutePosition().clone();
+    const reach = armReach(arm.upper, arm.lower, arm.hand, arm.palm);
+    const up = new Vector3(0, 1, 0).applyRotationQuaternion(aim);
+    const barrel = new Vector3(0, 0, 1).applyRotationQuaternion(aim);
+    let at = palm.clone();
+    const over = Vector3.Dot(at.subtract(shoulder), up) + PISTOL.handDrop * reach;
+    if (over > 0) at = at.subtract(up.scale(over));
+    // Back along the barrel to `armStretch` of the reach (never past the shoulder's own line across the barrel).
+    const most = PISTOL.armStretch * reach;
+    const d = at.subtract(shoulder);
+    const along = Vector3.Dot(d, barrel);
+    const square = d.subtract(barrel.scale(along)).length();
+    if (d.length() > most && along > 0 && square < most) at = at.subtract(barrel.scale(along - Math.sqrt(most * most - square * square)));
+    return at;
   }
 
   /**
@@ -3415,6 +3442,12 @@ export const PISTOL = {
   thumbAtR: [-0.022, 0.01, 0.01] as number[],
   /** ...and the support thumb toward this one, under it and ahead of the guard. */
   thumbAtL: [-0.03, -0.004, 0.05] as number[],
+  /** Third person, a two-handed pistol: the shooting palm no higher than this share of the arm's reach under the shoulder (handsLowered)... */
+  handDrop: 0.1,
+  /** ...and no further from it than this share of the reach (the elbows bent a little)... */
+  armStretch: 0.9,
+  /** ...(false: the clips' height, as before 2026-12-09; the grip page's before). */
+  armsHang: true,
   /** Third person, by the gun's points: the support hand set and wrapped by them (false: as before 2026-12-09, the grip page's before)... */
   strapSupport: true,
   /** ...its knuckles' lean past the grip's rake (degrees)... */
