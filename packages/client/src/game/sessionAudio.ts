@@ -461,7 +461,8 @@ export class SessionAudio {
     this.audio.play(head ? 'ui.hit.head' : armor ? 'ui.hit.armor' : 'ui.hit');
   }
 
-  event(ev: GameEvent, poses: () => readonly RemotePose[], now: number): void {
+  /** `simMs`: the match's time of the message (ms), a stream's small splashes are merged by it (splashMerge.ts); else `now`. */
+  event(ev: GameEvent, poses: () => readonly RemotePose[], now: number, simMs = now): void {
     const me = this.localSlot();
     const poseOf = (slot: number): Vec3 | undefined => {
       const p = poses().find((q) => q.slot === slot);
@@ -593,7 +594,7 @@ export class SessionAudio {
           // A small splash (fxMap.ts smallSplash) is no explosion: no boom, crack or rumble; its weapon's own splash
           // sound if it has one (the goo's, an acid bubble's), else an energy pop's tick (a plasma bolt's) or nothing for
           // fire (the flamethrower's roar carries it); a stream's merged as its looks are (splashMerge.ts).
-          if (!this.splashMerge.take(ev.s, ev.w!, at, now)) break;
+          if (!this.splashMerge.take(ev.s, ev.w!, at, simMs)) break;
           const own = explosionSoundOf(ev.w);
           const spec = splashSpecOf(ev.w, ev.r, weaponDef);
           if (own !== 'explosion') this.audio.play(own, { at, gain: 0.8 });
