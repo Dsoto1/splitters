@@ -3159,6 +3159,8 @@ export class GameSession {
         const posesNow = () => (poses ??= this.interp.sample());
         // Dual wielding: the shooters whose two guns both fired in this message (their flashes take turns: remoteFlash).
         const pairedShots = bothGunsFired(msg.ev);
+        // The match's time of this message (ms): a stream's small splashes are merged by it (splashMerge.ts), not by arrival.
+        const simMs = (msg.tick * 1000) / TICK_RATE;
         for (const ev of msg.ev) {
           // Random characters: this life's look (the roster has the one they had when it was sent).
           if (ev.e === 'spawn' && this.rouletteHud) {
@@ -3187,7 +3189,7 @@ export class GameSession {
           // In a background tab nothing draws, so effects would only pile up (blood, bullets,
           // sounds) and all land at once when you come back: skip the purely visual ones.
           if (document.hidden && VISUAL_EVENTS.has(ev.e)) continue;
-          if (!document.hidden) this.sfx.event(ev, posesNow, performance.now());
+          if (!document.hidden) this.sfx.event(ev, posesNow, performance.now(), simMs);
           this.modeHud?.event(ev);
           if (ev.e === 'hurt') this.hurtMoment(ev);
           if (ev.e === 'shot') {
@@ -3346,7 +3348,7 @@ export class GameSession {
             // stream's merged (splashMerge.ts); no blast, so no shake, rumble or thrown bodies (docs/LOOK.md, "Small splashes").
             this.hurtFrom = { x: ev.p[0], z: ev.p[2], at: performance.now() };
             const at = { x: ev.p[0], y: ev.p[1], z: ev.p[2] };
-            if (this.splashMerge.take(ev.s, ev.w!, at, performance.now(), reduceFlashing())) {
+            if (this.splashMerge.take(ev.s, ev.w!, at, simMs, reduceFlashing())) {
               const r = ev.r;
               const w = ev.w;
               this.eventFx.add(() => this.view.splash(at, r, w), at, true);
