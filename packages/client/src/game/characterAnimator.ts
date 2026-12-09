@@ -2868,6 +2868,31 @@ export class CharacterAnimator {
       if (by) {
         supportAt = supportAt.add(gun.right.scale(by));
         solveArm(space, arms.l, supportAt, elbowL, w);
+        // Wrapped by the gun's points, the hand turned about the gun's up at its wrist so its knuckles come back round
+        // the front of the shooting fingers, its heel left on their tips, as far as its fingers fall short of the
+        // grip's right (by their length: `strapReach` of it across from the knuckle) and no further than that push:
+        // pushed out whole, a short-fingered hand's fingers ended round the front of the grip, short of its right
+        // (Patton's, Lincoln's), and a long one's (Ziggy's, Rex's) needs no turn (owner, 2026-12-09).
+        const chains = arms.l.fingers.filter((c) => c.length >= 2);
+        const wrap = chains.length > 2 ? chains.slice(1, 3) : chains;
+        const short = byStrap && strap && wrap.length
+          ? wrap.reduce((sum, c) => sum + PISTOL.strapTip[0]! * scale - Vector3.Dot(pos(c[0]!).subtract(point(strap)), gun.right) - PISTOL.strapReach * fingerLength(c), 0) / wrap.length
+          : 0;
+        const turnBy = Math.min(-by, short) * PISTOL.strapTurn;
+        if (byStrap && turnBy > 0) {
+          const roots = arms.l.fingers.filter((c) => c.length).map((c) => pos(c[0]!));
+          if (roots.length) {
+            const wrist = pos(arms.l.hand);
+            const mid = roots.reduce((a, b) => a.add(b), Vector3.Zero()).scale(1 / roots.length);
+            const flat = (v: Vector3) => v.subtract(gun.up.scale(Vector3.Dot(v, gun.up)));
+            const from = flat(mid.subtract(wrist));
+            const to = flat(from.add(gun.right.scale(turnBy)));
+            if (from.lengthSquared() > 1e-10 && to.lengthSquared() > 1e-10) {
+              const toSpace = (v: Vector3) => space.point(wrist.add(v)).subtract(space.point(wrist));
+              space.setRot(arms.l.hand, turn(toSpace(from), toSpace(to)).multiply(space.rot(arms.l.hand)), w);
+            }
+          }
+        }
       }
     }
     const cupAt = { at: off(supportPoint, PISTOL.supportWrap), out: gun.right, front: { at: off(supportPoint, PISTOL.supportFront), dir: gun.ahead } };
@@ -3458,6 +3483,10 @@ export const PISTOL = {
   strapTip: [0.025, 0, 0.02] as number[],
   /** ...no higher than this from the strap (m; under the trigger guard). */
   strapTipBelow: -0.006,
+  /** ...and pushed out off the shooting fingertips (palmOnTips), its knuckles turned back round the front by this share of what its fingers fall short (0: not)... */
+  strapTurn: 1,
+  /** ...a finger reaching this share of its length across from its knuckle, wrapped (measured: 0.9-1). */
+  strapReach: 0.9,
   supportTipsIn: 0,
 };
 
@@ -3704,6 +3733,19 @@ function wrapSupport(space: SkeletonSpace, arm: Arm, strap: Vector3, gun: { up: 
       .add(gun.ahead.scale(PISTOL.strapTip[2]! * scale));
     padOnTrigger(space, arm, c, pad(c), target, weight, { bend: 1.2, spread: 0.6, from: 0.6, rounds: 3 }, line, over);
   }
+}
+
+/** A finger chain's length (world, as drawn): knuckle to its last joint's end (its leaf, or the last bone again on along it). */
+function fingerLength(chain: readonly TransformNode[]): number {
+  const at = (j: TransformNode) => {
+    freshWorld(j);
+    return j.getAbsolutePosition().clone();
+  };
+  let length = 0;
+  for (let i = 1; i < chain.length; i++) length += Vector3.Distance(at(chain[i]!), at(chain[i - 1]!));
+  const last = chain[chain.length - 1]!;
+  const leaf = last.getChildTransformNodes(true)[0];
+  return length + (leaf ? Vector3.Distance(at(leaf), at(last)) : chain.length >= 2 ? 0.7 * Vector3.Distance(at(last), at(chain[chain.length - 2]!)) : 0);
 }
 
 /**
