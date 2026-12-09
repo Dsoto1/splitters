@@ -315,14 +315,19 @@ export class PropBatches {
      * pass, splats and the like, as its instances were). `shadows` false: nothing it draws casts, and it makes no
      * shadow-only batches (the backdrop past the border, docs/perf/2026-12-09-backdrop.md). `squares`: its batches' and
      * merged squares' width as a multiple of the usual (MERGE_CELL, propSectorSize): far scenery seen whole from inside
-     * the map draws in fewer, wider squares.
+     * the map draws in fewer, wider squares. `receive`: its meshes take the sun's shadows themselves (the map's are given
+     * them by the shadow setup, Atmosphere, which leaves `backdrop_…` meshes out; the backdrop's instances took them
+     * through their shared sources).
      */
-    opts: { names?: string; shadows?: boolean; squares?: number } = {},
+    opts: { names?: string; shadows?: boolean; squares?: number; receive?: boolean } = {},
   ) {
     this.names = opts.names ?? 'static';
     this.shadows = opts.shadows ?? true;
     this.squares = opts.squares ?? 1;
+    this.receive = opts.receive ?? false;
   }
+
+  private readonly receive: boolean;
 
   private readonly names: string;
   private readonly shadows: boolean;
@@ -543,6 +548,7 @@ export class PropBatches {
       mesh.sideOrientation = part.sideOrientation;
       mesh.hasVertexAlpha = part.hasVertexAlpha;
       mesh.isPickable = false;
+      if (this.receive) mesh.receiveShadows = true;
       mesh.freezeWorldMatrix();
       mesh.doNotSyncBoundingInfo = true;
       // They cast through their models' static shadow batches (shadowBatches), merged into the shadow proxies.
@@ -664,6 +670,7 @@ export class PropBatches {
   private partMesh(name: string, part: Level['parts'][number]): Mesh {
     const mesh = new Mesh(name, this.scene);
     part.data.applyToMesh(mesh, false);
+    if (this.receive) mesh.receiveShadows = true;
     mesh.material = part.material;
     mesh.sideOrientation = part.sideOrientation;
     mesh.hasVertexAlpha = part.hasVertexAlpha;

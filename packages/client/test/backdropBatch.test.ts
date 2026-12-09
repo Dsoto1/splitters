@@ -56,10 +56,10 @@ function map(scenery: 'forest' | 'city', theme = 'core.castle'): MapDocument {
 const settle = () => new Promise((r) => setTimeout(r, 0));
 
 describe('the backdrop\'s own prop batches (docs/perf/2026-12-09-backdrop.md)', () => {
-  it('names its meshes by its own prefix, casts nothing and makes no shadow-only batches, even for small clutter', async () => {
+  it('names its meshes by its own prefix, casts nothing (but catches shadows) and makes no shadow-only batches, even for small clutter', async () => {
     const s = scene();
     const src = sources(s, 'rock');
-    const batches = new PropBatches(s, async () => src, 15, true, false, false, false, { names: 'backdrop', shadows: false });
+    const batches = new PropBatches(s, async () => src, 15, true, false, false, false, { names: 'backdrop', shadows: false, receive: true });
     const roots = Array.from({ length: PROP_BATCH_MIN }, (_, i) => placed(s, `r${i}`, 10 + i * 3, 5));
     // Half of them small clutter: on the map they would cast through a near-shadow batch.
     expect(await Promise.all(roots.map((r, i) => batches.add('rock', r, i % 2 === 0, null)))).toEqual(roots.map(() => true));
@@ -69,6 +69,8 @@ describe('the backdrop\'s own prop batches (docs/perf/2026-12-09-backdrop.md)', 
     for (const m of made) {
       expect(m.name.startsWith('backdrop_'), m.name).toBe(true);
       expect((m.metadata as { castsNoShadow?: boolean }).castsNoShadow, m.name).toBe(true);
+      // It still catches the sun's shadows, as the instances did through their sources.
+      expect(m.receiveShadows, m.name).toBe(true);
     }
     expect(made.some((m) => /_shadow_|_near_/.test(m.name))).toBe(false);
     expect(batches.stats().shadows).toBeUndefined();
