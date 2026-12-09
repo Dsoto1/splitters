@@ -1002,10 +1002,43 @@ and in third person in play (`holdPistol3p` in characterAnimator.ts):
     guard; the fingers, closed under it and on the strap, are now 2 cm under the trigger, not 4-7.) Dale (his own
     index finger): Pistol tip 3.3 → 0.9, Heavy Revolver 2.2, Flintlock 1.3, Gilded Pistol 0.7; web 4.1 → 1.7-2.8. The
     pirate's glove: Flintlock trigger 10.9 → 4.6 (tip 12.7 → 5.0), Gilded Pistol 3.9 → 3.6.
-  - *Known left.* The pirate's glove is a mitten about 11 cm across the fingers against a 4.7 cm grip: it closes
-    round the grip but its index can't come off it to the trigger (3.6-4.6 cm) and its fingers hang 7 cm under the
-    trigger. Dale's thumb is skinned rigid to his hand and stands up beside the slide. Webs are 1.5-4.3 cm from the
-    backstrap points (half drawn there by design). The Builder's points were set by eye on an odd grip.
+  - *After the hands repair (2026-12-09, "Hands: each finger on its own chain").* With each finger on its own chain
+    the hold reaches the trigger. `handProbe` changed with it: the index tip mark is on the index's own skin (the
+    skin at least half on the index chain, at its far end; on a mitten it had read the middle finger's, so Dale's
+    `padOnTrigger` changed nothing), the web mark counts the thumb's first joint as hand and is taken on the index
+    side (it had picked the pirate's thumb base and palm heel, and her probe found no hand), and the trigger reach
+    reads the index's own skin. `holdPistol3p` and `padOnTrigger` are unchanged. Measured, cm, trigger / tip / web /
+    middle as above:
+
+    | Gun | Patton | the pirate | Dale |
+    |---|---|---|---|
+    | Pistol | 0.4/0.7/1.7/-1.1 | 0.9/2.2/3.4/-1.0 | 0.2/0.8/1.6/-2.5 |
+    | Heavy Revolver | 1.0/1.6/1.8/-0.3 | 0.3/0.3/1.8/+0.4 | 0.4/1.4/1.6/-1.2 |
+    | Gilded Pistol | 0.3/0.5/1.5/-1.3 | 1.0/2.5/2.8/-1.5 | 0.2/0.8/1.4/-2.9 |
+    | Hand Cannon | 0.4/0.9/1.8/-1.2 | 0.9/1.8/3.5/-1.2 | 0.3/0.6/1.6/-2.7 |
+    | Pulse Pistol | 0.1/0.5/1.7/-1.4 | 0.7/1.3/3.3/-0.7 | 0.7/0.3/1.4/-2.3 |
+    | Flare Gun | 0.6/1.0/1.5/+0.1 | 0.2/0.6/2.9/+0.7 | 0.7/1.6/0.7/-0.8 |
+    | Freeze Ray | 0.4/0.8/1.5/-0.6 | 1.8/3.1/3.3/0.0 | 0.6/1.4/1.3/-1.6 |
+    | Flintlock Pistol | 0.5/1.0/1.8/-0.8 | 0.2/0.9/1.7/+0.2 | 0.4/0.6/1.5/-1.4 |
+    | Laser Blaster | 0.3/0.8/1.5/-1.1 | 0.6/1.0/3.3/-0.5 | 0.7/0.8/1.5/-2.1 |
+    | Covert Pistol | 0.4/0.9/1.5/-1.4 | 0.8/1.6/2.7/-1.3 | 0.5/0.4/1.4/-2.8 |
+    | Duty Pistol | 0.4/0.7/1.5/-1.3 | 0.8/1.9/3.0/-1.2 | 0.3/0.6/1.5/-2.7 |
+    | Heart Seeker | 0.4/0.4/1.7/-1.9 | 0.6/1.0/2.7/-1.5 | 1.0/0.6/1.1/-3.0 |
+    | Hornet | 0.4/0.5/1.5/-1.3 | 1.5/2.8/3.0/-0.3 | 0.6/0.7/1.5/-1.9 |
+    | Builder | 0.4/0.7/1.9/-1.8 | 0.4/0.7/3.5/-1.1 | 1.0/1.6/1.0/-2.7 |
+
+    The index pad is within 1.5 cm of the trigger on all 14 guns for Patton and Dale and on 12 for the pirate (Freeze
+    Ray 1.8, Hornet 1.5); the middle finger is under the trigger but for the pirate's Heavy Revolver, Flare Gun and
+    Flintlock (0.2-0.7 cm above: her glove's middle finger is wide). First person (`pistolWrap`) and the rifle and
+    sword holds are unchanged by the repair (looked at on Patton and the pirate). Pictures:
+    `docs/pictures/grip-3p-sheet-triggers-{patton,pirate,dale}-after.jpg` (every gun, right and left),
+    `hands-cs-side-patton-revolver.jpg` and `hands-cs-side-pirate-flintlock.jpg` (Character Select, side),
+    `hands-patton-rifle-sword.jpg`, `hands-rifle-sword-close-before-after.jpg` (rows 1-2 before, 3-4 after),
+    `hands-roster-pistol.jpg` (12 characters with the Pistol).
+  - *Known left.* The pirate's webs are 1.7-3.5 cm from the backstrap points (her glove's cuff is thick), Patton's and
+    Dale's 0.7-1.9. Dale's shooting thumb lies about 10 cm high along the top of the slide (seen in the left views).
+    The white gloves show thin seams between fingers (as before the repair). The Builder's points were set by eye on
+    an odd grip.
 - **Test:** `packages/client/test/pistolHold3p.test.ts` (a rig of plain joints with a flat hand under the gun: the
   knuckle line down the raked grip, the palm beside the grip's right side, the fingers round its far side, the index
   along the frame, the support palm on the left; and, for each of the 14 guns by its points, the index finger within
@@ -1042,6 +1075,68 @@ person; `PALMS=old` audits by the old rule).
 
 To fit a new weapon, read the grip, support and butt positions off a side view
 of the model, then check them in `?mode=characters`.
+
+### Hands: each finger on its own chain (owner, 2026-12-09)
+
+The owner held the third-person pistol fix ("A pistol in third person") until the hands were repaired: on the Meshy
+auto-rigs no hold could curl a finger apart or put an index finger on a trigger.
+
+- **The cause.** `hands.mjs` split a hand's fingers only where its gaps were clean (`GAP`); any other hand (fused
+  fingers, a glove, a low-poly hand whose fingers' triangles touch) was a "mitten": all four fingers' skin on the
+  middle finger's chain, its joints spread across the hand's whole width, thumb and palm heel included (so 3-6 cm off
+  the fingers' skin, toward the thumb). The thumb's skin was never weighted: it stayed on the hand joint, rigid. Patton
+  and the pirate: mittens, joints 4.6-6.3 cm off. Dale: three chains on his right hand, a mitten on his left (an
+  automatic three-finger choice), finger skin starting about 4 cm before his joints, both thumbs rigid.
+- **The fix** (`tools/content/hands.mjs`, at import and in `rehand-built.mjs`, so every build repeats it):
+  - *The mesh's own fingers* (`fingerPieces`): the hand's surface (vertices welded across texture seams, `graphOf`)
+    cut at levels along the fingers; the pieces above a level are the fingers as the mesh separates them, and where
+    they join is the web (the knuckle line moves to a quarter of a finger below it, at most 12 % of the fingers'
+    length). Pieces that overlap across (a mitten shell with fingertip shells on it: Crew Alchemist's glove) are not
+    fingers and are left out.
+  - *Four lanes* (`fingerLayout`): over the fingers' own width (read past the thumb, not the hand's), each piece takes
+    as many lanes as it is fingers wide (a piece four fifths of a lane wide is one finger; the pirate's fused index
+    and middle take two), the lanes left over go to the skin outside the pieces (a short little finger), and a hand
+    with no pieces (a glove with no finger shape, a fused hand) gets four even lanes. A finger the mesh separates has
+    all its skin on its chain; lanes in one piece share the skin near the line between them (`LANE_BLEND`, 0.3 of a
+    lane), so fused fingers bend apart without tearing. Three lanes only with `fixes.skin.fingers: 'three'`; one
+    finger only with `mitten`.
+  - *The thumb* (`thumbByMesh`): from its tip (the point furthest to the thumb's side and along the hand, up to a
+    fifth of the fingers past the knuckle line) the skin is grown back over the surface in rings; the thumb ends where
+    a ring widens into the palm. Its skin goes to the thumb's three joints by distance over the surface (eased in from
+    inside the palm), and its joints are set along it. A thumb the mesh doesn't shape (against the palm) falls back to
+    the old line through the skin past the index side (`thumbLayout`).
+  - *The joints in the skin*: each finger's knuckle on the knuckle line in the middle of its lane, its further joints
+    along the lane's line to its tip (held inside the lane's measured stretch).
+  - Recorded as before: `extras.hand.fingers` (`split`, `lanes`, `mitten`, `none`, `own`) and new
+    `extras.hand.thumb` (`own` / `rigid`); content/meshy.lock.json hashes; content/grip-fit.json re-keyed to the new
+    hashes (the wrist and palm measures don't move, so the fitted offsets stand). Running it again gives the same
+    files.
+- **The census** (`node tools/content/hand-census.mjs`; `DIR=<dir>` for a trial's output, `JSON=<file>`): for every
+  hand of the 233 rigged characters, how its finger skin is shared (`split`: each finger on its own chain; `merged`:
+  one chain holds it all; `N chains`; `fist`; `own`: the download's own fingers, kept), whether the thumb holds any
+  skin (`rigid` under 3 vertices' worth), and whether the joints sit off the skin (each finger's middle and end
+  joints' skin more than 1.5 cm from its joint line, or its skin starting 1.5 cm before its knuckle):
+
+  | | before | after |
+  |---|---|---|
+  | each finger on its own chain | 4 hands | 393 |
+  | fingers merged onto one chain | 351 (193 characters) | 0 |
+  | two or three chains | 38 | 0 |
+  | fist (left closed, rigid) | 7 | 7 |
+  | the download's own fingers (`own`, untouched) | 66 | 66 |
+  | thumb rigid | 400 (202 characters) | 17 (7 of them fists) |
+  | joints off the skin | 374 (210 characters) | 23 (19 of them `own`) |
+  | good (own chains, thumb, joints in) | 41 hands, 14 characters | 420 hands, 197 characters |
+
+  *Left:* the fists (Master Bodhi's left, Emperor Kronax, Tik Winderly, Bricksby: closed blocks, as before); ten thumbs
+  still rigid where the thumb stands beside the fingers and is taken for the index (CRT Robot l, Gears Okafor l,
+  Deuce Droopwell l, Polly r, Chilly Flakes l, World War Doyle r, Gobbles Plymouth l) or is a thin bone the surface
+  grows past (T-350 r, Count Bonesworth r, Matey Doyle l); four hands with one finger's joints 1.5-2.2 cm off (Baseball
+  Robot r, Dredge Marrow r, Ryo Snapclaw r, Chilly Flakes r: claws and mitten-thumbs); nineteen `own` hands as their
+  downloads made them. No glove was a solid lump with no finger shape: every glove and mitten on the roster (Crew
+  Alchemist, Crew Mechanic, Shiba, Tasmanian Devil, the snowman's mittens) splits into four lanes. Pictures:
+  `docs/pictures/hands-split-*.jpg` (the hand's skin coloured by chain: index red, middle green, ring blue, little
+  yellow, thumb magenta; joints as squares; back and palm).
 
 ## Level of detail
 
@@ -1446,13 +1541,20 @@ Joints within the limits stay, so a body already on a human-like skeleton (The D
 **Hands.** At import every hand is measured and fitted (`tools/content/hands.mjs`):
 - measured in the hand joint's space: finger direction, palm centre, length
   from the wrist joint to the fingertips, width and thickness;
-- the rig's finger joints moved onto it (knuckles on the knuckle line, the
-  thumb scaled from the rig's), keeping the rig's joint orientations;
-- the fingers weighted to the rig's finger chains: split into index, middle,
-  ring and pinky where the gaps between the fingers show, blended at the
-  knuckles and along each finger; a mitten, claw or fused hand curls as one
-  wide finger along the middle finger's three joints (it was bent once at the
-  knuckle line, which stood the fingers out flat under a handguard); long
+- the rig's finger joints moved into the skin: each finger's knuckle on the
+  knuckle line in the middle of its own skin, its further joints along the line
+  to its tip; the thumb's along the thumb as the mesh shapes it (else the rig's,
+  scaled), keeping the rig's joint orientations ("Hands: each finger on its own
+  chain" below);
+- the fingers weighted to the rig's finger chains, each finger's skin to its
+  own chain: index, middle, ring and pinky laid out by the pieces the mesh splits
+  the fingers into and their widths (a fused pair takes two lanes, a glove or a
+  fused hand with no finger shape four even lanes, shared near the lines between
+  them), blended at the knuckles and along each finger; the thumb's skin to the
+  thumb chain, grown over the surface from its tip; only a manifest's `mitten`
+  (or a hand with too little past the knuckles) curls as one wide finger along
+  the middle finger's three joints (it was bent once at the knuckle line, which
+  stood the fingers out flat under a handguard); long
   fingers (a frog's, a monkey's) curl further, by their length against the
   rig's, up to 1.5 times; left rigid only when the hand is a
   compact block already closed (a fist: thicker than half its length and less
@@ -1581,7 +1683,9 @@ both hands or one (`l` / `r`):
   fingers, and between a finger's joints, is (shares of the hand's and of the finger's length).
 - `lanes` (0–1): skin within this share of a finger's width of the boundary between two split fingers is shared by
   both (half each on the boundary), so neighbouring fingers don't tear apart (the Iron Knight's gauntlet: `0.8`).
-- `fingers: 'lanes'`: fused fingers (no gaps to find) split evenly across the hand into four.
+- `fingers: 'lanes'`: four lanes shared at the lines between them whatever the gaps say; `'three'`: a three-fingered
+  paw (three lanes, the ring finger's chain holding none); `'mitten'`: the fingers bend together, as one wide finger
+  on the middle finger's chain (the default before 2026-12-09 for any hand without gaps between its fingers).
 
 The body options run after the hands, once (a file records them as `extras.skinFix` on its skin, and
 `rehand-built.mjs` does not apply the same ones again; to change them, start from the file before them):
