@@ -60,6 +60,7 @@ export class ModeHud {
     private readonly slot: () => number,
   ) {
     this.visuals = new ModeVisuals(view.scene, map, teams, mode);
+    this.visuals.lasting = view.scenario.lasting;
     hud.waitLabel = mode === 'core.elim' || mode === 'core.bomb' || mode === 'core.hostage' ? 'Out until the next round' : 'Respawning…';
     this.sectors = mode === 'core.breakthrough' ? breakthroughSectors(map) : [];
     if (mode === 'core.breakthrough') {

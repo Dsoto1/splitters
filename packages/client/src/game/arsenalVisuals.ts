@@ -1,6 +1,7 @@
 import type { AnimationGroup } from '@babylonjs/core/Animations/animationGroup';
 import type { Scene } from '@babylonjs/core/scene';
 import type { LastingFx } from './lastingFx.ts';
+import { ringPlace } from './fireFx.ts';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { Matrix, Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import type { Camera } from '@babylonjs/core/Cameras/camera';
@@ -692,6 +693,7 @@ export class ZoneVisuals {
       if (m.kind === 'smoke') smoothSmoke(m, z[4], z[5], performance.now());
       // Fade out over the last second.
       const fade = Math.min(1, z[5]);
+      if (m.kind === 'fire') this.fireRing(key, m, fade);
       if (m.kind === 'toxic' && this.lasting) {
         // Poison VFX's cloud rolling over the patch; the plain dome stays, fainter, to show how far it reaches.
         const id = `zone:${key}`;
@@ -707,6 +709,16 @@ export class ZoneVisuals {
         this.zones.delete(key);
       }
     }
+  }
+
+  /**
+   * A burning ring under a fire zone (Fire VFX's fire_area, map.lasting `fire.ring`; fireFx.ts): one lasting effect a
+   * zone, the nearest few by graphics quality; the patch's own fire (patchFire.ts, the owner's tongue cards) is unchanged.
+   */
+  private fireRing(key: string, m: ZoneMesh, fade: number): void {
+    if (!this.lasting) return;
+    const p = m.root.position;
+    this.lasting.want(`ring:${key}`, 'fire.ring', { x: p.x, y: p.y + 0.03, z: p.z }, ringPlace(m.radius, fade, reduceFlashing()));
   }
 
   /** A hazard gone: its meshes, and its patch fading out. */

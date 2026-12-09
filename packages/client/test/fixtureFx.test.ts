@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { FIXTURE_FX, PAD_FX_RANGE, PAD_MOTION, PORTAL_FX_RANGE, PORTAL_GATE, fixtureLevel, padChevrons, padRings, portalCover, portalFit } from '../src/game/fixtureFx.ts';
+import { FIXTURE_FX, PAD_FX_RANGE, PAD_MOTION, PORTAL_BLINK, PORTAL_FX_RANGE, PORTAL_GATE, PORTAL_LOOKS, fixtureLevel, padChevrons, padRings, portalBlink, portalCover, portalEffect, portalFit, portalPlace, portalQuad, type PortalShape } from '../src/game/fixtureFx.ts';
 import { lastingFx } from '../src/game/fxMap.ts';
 import { SAFE_LIGHT } from '../src/game/reduceFlashing.ts';
 
@@ -103,5 +103,52 @@ describe('a jump pad that looks like it moves (padChevrons, padRings)', () => {
         expect(r.y).toBeLessThanOrEqual(PAD_MOTION.ringTo);
       }
     }
+  });
+
+  it("ships every shape and look MapMaker offers, each fitted inside its frame at the size the pack made it", () => {
+    const ref = lastingFx('portal')!;
+    const fx = shipped(ref.pack);
+    const shapes: (PortalShape | undefined)[] = [undefined, 'gate', 'oval', 'round'];
+    for (const shape of shapes) {
+      for (const [v] of PORTAL_LOOKS) {
+        const look = v === 'tint' ? undefined : Number(v);
+        const id = portalEffect(shape, look);
+        const e = fx[id];
+        expect(e, id).toBeDefined();
+        const q = portalQuad(shape, look);
+        expect(e!.nodes.find((n) => n.name === 'PortalMesh')?.mesh?.size?.['@Vector2'], id).toEqual([q.width, q.height]);
+        for (const part of PORTAL_GATE.parts) expect(e!.nodes.some((n) => n.name === part), `${id} ${part}`).toBe(true);
+        // The swirl drawn (scale per metre over the gate's 2.5) in a 2.4 x 3.2 frame: a gate fills it, an oval or a round fits inside.
+        const fit = portalPlace(2.4, 3.2, shape, look);
+        const k = (fit.size * ref.scale * PORTAL_GATE.width) / PORTAL_GATE.width;
+        const w = q.width * k;
+        const h = q.height * k * fit.stretch;
+        if (shape === 'oval' || shape === 'round') {
+          expect(w, id).toBeLessThanOrEqual(2.4 + 1e-6);
+          expect(h, id).toBeLessThanOrEqual(3.2 + 1e-6);
+          expect(Math.max(w / 2.4, h / 3.2), id).toBeCloseTo(1, 5);
+          expect(fit.stretch).toBe(1);
+        } else {
+          expect(w, id).toBeCloseTo(2.4, 5);
+          expect(h, id).toBeCloseTo(3.2, 5);
+        }
+      }
+    }
+    // Absent a shape and look: today's gate (look 1, tinted the pair's colour), fitted as before.
+    expect(portalEffect(undefined, undefined)).toBe(ref.effect);
+    expect(portalPlace(2.4, 3.2, undefined, undefined)).toEqual(portalFit(2.4, 3.2));
+  });
+
+  it('shuts and opens again as someone steps through, shallower and slower with Reduce flashing', () => {
+    expect(portalBlink(-1, false)).toBe(1);
+    expect(portalBlink(PORTAL_BLINK.ms, false)).toBe(1);
+    const at = (calm: boolean) => Array.from({ length: 61 }, (_, i) => portalBlink((i / 60) * (calm ? PORTAL_BLINK.calmMs : PORTAL_BLINK.ms), calm));
+    const off = at(false);
+    const on = at(true);
+    expect(Math.min(...off)).toBeCloseTo(PORTAL_BLINK.shut, 2);
+    expect(Math.min(...on)).toBeCloseTo(PORTAL_BLINK.calmShut, 2);
+    // Down, then up again, smoothly (no jump of more than a tenth between 60ths of it).
+    for (const v of [off, on]) for (let i = 1; i < v.length; i++) expect(Math.abs(v[i]! - v[i - 1]!)).toBeLessThan(0.1);
+    expect(PORTAL_BLINK.calmMs).toBeGreaterThanOrEqual(1000);
   });
 });
