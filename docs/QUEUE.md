@@ -86,14 +86,8 @@ Everything else keeps its place below these.
 
 ## Ready to land
 (`branch · green sha · run`; the next train takes them all in this order)
-- `wip/mapmaker-2b · 6b5d32583 · 47931989561` (MapMaker 2b Adapting, map format v65; attempt 2: attempt 1 red only on perf (mapmaker) Save with 10 copies 735 ms, the listed flake)
-- `wip/perf-battles-4b · cc5309e1c · 48076699960` (big battles step 4: less garbage in big fights; attempt 2: attempt 1 red only on physicsfx "the log is gone and its debris flies" (debris 0), the listed flake; `wip/perf-battles-4b`, not `wip/perf-battles-4`, whose history carries stray build output)
-- `wip/fixes-20261208 · 602fd70f8 · 48104658657` (fix batch 2026-12-08: splats off moving and carried things, glow container for maps with no lamps, lava orange on High; the Save gate change taken back out; green on attempt 1)
-- `wip/ipad-load-speed · c7e6ebd35 · 48085092903` (iPad first visit: the start waits for the structures round your spawn, with a count on the loading screen; parked instance sources out of the per-frame mesh walk; shared START_WAIT_SECONDS 45; pictures OK'd by the owner 2026-12-08)
-- `wip/perf-fewer-meshes · 9d85f47aa · 48103915547` (lane B: smoke clouds, glass shards, debris and spent cases as thin instances; attempt 2: attempt 1 red only on perf (mapmaker) Save with 10 copies 725 ms, the listed flake, and perf (budget) stopped by it; pictures OK'd by the owner 2026-12-08)
-- `wip/perf-battles-5 · 099b87c0e · 48174083749` (big battles step 5: far effects every 2nd or 3rd frame while the governor cuts, far blasts' chunks fewer, kill pools over frames; origin/main 7cabd0b7 merged; attempt 2: attempt 1 red only on physicsfx "debris flies" (debris 0), the listed flake)
-- `wip/mapmaker-2c · bf5e9e2b8 · 48165605734` (MapMaker 2c Openings on the wall, map format v66: the wall's card, door kinds and openers, the Walls tab and tool retire, Gameplay keeps gates and force fields; green on attempt 1)
-- `wip/fix-save-cost · 45c64e14c · 48178692956` (MapMaker: the Save with 10 copies redraws only what its ground change reached and its faces stay a partial pass; the perf (mapmaker) gate read 389 ms, at most 600; origin/main 7cabd0b7 merged; attempt 2: attempt 1 red only on characters3 "bots' hands are drawn on their guns near and far" (2 of 7 off at 25-30 m; no game code of this branch draws hands))
+- `wip/perf-backdrop · d673f59dc · 48322533112` (lane B: backdrop batches switch levels by the instances' distances; pictures sent to the owner 2026-12-09, waiting on the owner's OK)
+- `wip/binbun-fx-b · 0cafb1b6a · 48379332582` (BinBun part B: fire in flight (flamethrower stream, flares, molotovs, fire zone and trap rings), portals' Shape and Look in MapMaker with their own blink, objective areas and MapMaker's Area of Light; pictures looked at by the lead and sent to the owner 2026-12-09; lands in a different train from `wip/binbun-fx-a`, which touches the same generated effect files)
 
 
 (Landed today and earlier: see "Done (last week)".)
