@@ -5,6 +5,7 @@ import { VertexBuffer } from '@babylonjs/core/Buffers/buffer';
 import { Matrix, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import type { WeaponHold } from '@tiletrigger/shared';
 import { meleeFist } from './meleeFist.ts';
+import { skinSetOf, drawnInto, handMesh, type SkinSet } from './skinGuard.ts';
 
 /**
  * Where a character's hands are DRAWN, for tests and the grip tool: the skin
@@ -64,6 +65,14 @@ const HAND = (side: 'l' | 'r') => new RegExp(`(?:^|_)(hand|index|middle|ring|pin
 export function drawnHand(meshes: readonly AbstractMesh[], hand: TransformNode, side: 'l' | 'r'): DrawnHand | null {
   const re = HAND(side);
   const pts: Vector3[] = [];
+  /**
+   * Its palm and the fingers' first bones only (not the outer bones that curl round a grip), for the hand's flat: with
+   * the whole hand, fingertips curled tight round a pistol's grip made the skin as deep as it was wide, and its
+   * thinnest way swung off the palm though the hand hadn't turned (the dapper's, 0.99 to 0.21; 2026-12-09). The
+   * shooting hand's only: a support hand's palm-up reading (`palmL`) was set with its fingers in.
+   */
+  const flatPts: Vector3[] = [];
+  const outer = /(index|middle|ring|pinky)_0[23]/;
   /** The same points posed in their mesh's own space (skinned, before its world matrix), for the handedness. */
   const local: Vector3[] = [];
   let world: Matrix | null = null;
@@ -96,7 +105,11 @@ export function drawnHand(meshes: readonly AbstractMesh[], hand: TransformNode, 
       }
       const q = new Vector3(acc[0], acc[1], acc[2]);
       local.push(q);
-      pts.push(Vector3.TransformCoordinates(q, wm));
+      const qw = Vector3.TransformCoordinates(q, wm);
+      pts.push(qw);
+      let top = 0;
+      for (let k = 1; k < 4; k++) if (bw[v * 4 + k]! > bw[v * 4 + top]!) top = k;
+      if (!outer.test(names[bi[v * 4 + top]!]!)) flatPts.push(qw);
     }
     if (!pts.length) continue;
     // A joint as drawn: its bind position through its own skin matrix.
@@ -116,7 +129,8 @@ export function drawnHand(meshes: readonly AbstractMesh[], hand: TransformNode, 
   const centre = pts.reduce((a, p) => a.addInPlace(p), Vector3.Zero()).scale(1 / pts.length);
   const far = pts.map((p) => ({ p, d: Vector3.Distance(p, wrist) })).sort((a, b) => b.d - a.d).slice(0, Math.max(3, Math.floor(pts.length * 0.15)));
   const tip = far.reduce((a, x) => a.addInPlace(x.p), Vector3.Zero()).scale(1 / far.length);
-  let flat = thinnest(pts, centre);
+  const flatFrom = side === 'r' && flatPts.length >= 6 ? flatPts : pts;
+  let flat = thinnest(flatFrom, flatFrom.reduce((a, p) => a.addInPlace(p), Vector3.Zero()).scale(1 / flatFrom.length));
   let palm = false;
   // Which side of the flat is the palm: the hand's handedness from its drawn knuckles, worked out in the mesh's own
   // (glTF, right-handed) space and carried into the world (whose import mirrors it).
@@ -371,4 +385,329 @@ export function skinHandFrame(meshes: readonly AbstractMesh[], joint: (name: str
     };
   }
   return null;
+}
+
+/**
+ * Where a hand's skinned fingers are, in its mesh's bind space: the finger skin (most of its weight on the index to
+ * little fingers' joints), its roots' distance along the hand (`s0`) and its tips' (`s1`), its edges across the hand
+ * (`e0` the little finger's, `e1` the index's, along `across`, little finger to index), a finger's width, and the
+ * index finger's knuckle on the skin. A Meshy rig's finger joints needn't lie in its skin's fingers: George S.
+ * Patton's lie 4 cm toward his thumb, and all four of his skinned fingers follow the middle finger's joints, so a hand
+ * seated by its joints put his skinned fingers under the grip (owner, 2026-12-09). Null without enough finger skin.
+ */
+export interface FingerSkin {
+  wrist: Vector3;
+  along: Vector3;
+  across: Vector3;
+  /** Out of the hand's flat (either side). */
+  flat: Vector3;
+  s0: number;
+  s1: number;
+  e0: number;
+  e1: number;
+  width: number;
+  indexKnuckle: Vector3;
+  /** The finger skin's vertices (mesh indices). */
+  verts: number[];
+}
+
+const FINGER = (side: 'l' | 'r') => new RegExp(`(?:^|_)(index|middle|ring|pinky)_0\\d_${side}$`);
+
+/** The q-th quantile of `v` (sorted in place). */
+function quantile(v: number[], q: number): number {
+  v.sort((a, b) => a - b);
+  return v[Math.min(v.length - 1, Math.max(0, Math.round(q * (v.length - 1))))]!;
+}
+
+/** A hand's finger skin (FingerSkin), its frame given: `along` (wrist to tips) and `flat` (out of the hand), in bind space. */
+export function fingerSkin(m: AbstractMesh, bones: Map<string, Bone>, side: 'l' | 'r', wrist: Vector3, along: Vector3, flat: Vector3, index: Vector3 | null, little: Vector3 | null): FingerSkin | null {
+  const sk = m.skeleton;
+  const bi = m.getVerticesData(VertexBuffer.MatricesIndicesKind);
+  const bw = m.getVerticesData(VertexBuffer.MatricesWeightsKind);
+  const pos = m.getVerticesData(VertexBuffer.PositionKind);
+  if (!sk || !bi || !bw || !pos || !index || !little) return null;
+  const re = FINGER(side);
+  const on = sk.bones.map((b) => re.test(b.getTransformNode()?.name ?? b.name));
+  const across = square(square(index.subtract(little), along), flat);
+  if (across.lengthSquared() < 1e-10) return null;
+  across.normalize();
+  const verts: number[] = [];
+  const n = Math.min(pos.length / 3, bw.length / 4);
+  for (let v = 0; v < n; v++) {
+    let w = 0;
+    for (let k = 0; k < 4; k++) if (on[bi[v * 4 + k]!]) w += bw[v * 4 + k]!;
+    if (w >= 0.5) verts.push(v);
+  }
+  if (verts.length < 12) return null;
+  const rel = (v: number) => new Vector3(pos[v * 3]! - wrist.x, pos[v * 3 + 1]! - wrist.y, pos[v * 3 + 2]! - wrist.z);
+  const s = verts.map((v) => Vector3.Dot(rel(v), along));
+  const s0 = quantile([...s], 0.05);
+  const s1 = quantile([...s], 0.98);
+  const near = verts.filter((_, i) => s[i]! <= s0 + 0.3 * (s1 - s0));
+  if (near.length < 6) return null;
+  const c = near.map((v) => Vector3.Dot(rel(v), across));
+  const e0 = quantile([...c], 0.03);
+  const e1 = quantile([...c], 0.97);
+  const width = (e1 - e0) / 4;
+  const out = near.reduce((a, v) => a + Vector3.Dot(rel(v), flat), 0) / near.length;
+  const indexKnuckle = wrist.add(along.scale(s0)).add(across.scale(e1 - width / 2)).add(flat.scale(out));
+  return { wrist, along, across, flat, s0, s1, e0, e1, width, indexKnuckle, verts };
+}
+
+/** A posed skinned mesh's vertex positions in the world (tools only: it skins every vertex on the CPU). */
+export function skinnedWorld(m: AbstractMesh): Float32Array | null {
+  m.computeWorldMatrix(true);
+  m.skeleton?.prepare(true);
+  const p = m.getPositionData(true, true);
+  if (!p) return null;
+  const out = new Float32Array(p.length);
+  const w = m.getWorldMatrix();
+  const v = new Vector3();
+  for (let i = 0; i < p.length; i += 3) {
+    Vector3.TransformCoordinatesFromFloatsToRef(p[i]!, p[i + 1]!, p[i + 2]!, w, v);
+    out[i] = v.x;
+    out[i + 1] = v.y;
+    out[i + 2] = v.z;
+  }
+  return out;
+}
+
+/**
+ * A hand on a pistol, measured on its skin as drawn (the grip page and the trigger check, 2026-12-09), in the gun's
+ * own metres: the index finger's skin nearest the trigger and its tip's distance from it, the web's (the skin
+ * between thumb and index, behind the index knuckle) nearest the backstrap point, and the middle finger's root
+ * against the trigger's height (negative: below it, under the guard). Null without the hand's skin or the gun's points.
+ */
+export function triggerReach(meshes: readonly AbstractMesh[], joint: (name: string) => TransformNode | undefined, side: 'l' | 'r', gun: TransformNode, hold: WeaponHold): { trigger: number; tip: number; web: number; middle: number } | null {
+  if (!hold.trigger || !hold.web) return null;
+  const hand = joint(`hand_${side}`);
+  if (!hand) return null;
+  for (const m of meshes) {
+    const sk = m.skeleton;
+    if (!sk || m.isDisposed()) continue;
+    const handBone = sk.bones.find((b) => b.getTransformNode() === hand);
+    if (!handBone) continue;
+    const frame = skinHandFrame([m], joint, side);
+    if (!frame) return null;
+    const bones = new Map(sk.bones.map((b) => [b.getTransformNode()?.name ?? b.name, b] as const));
+    const wrist = bindAt(bones, handBone.getTransformNode()?.name ?? handBone.name) ?? Vector3.Zero();
+    const bindM = handBone.getAbsoluteInverseBindMatrix().clone().invert();
+    const along = Vector3.TransformNormal(frame.along, bindM).normalize();
+    const flat = Vector3.TransformNormal(frame.palm, bindM).normalize();
+    const fs = fingerSkin(m, bones, side, wrist, along, flat, bindAt(bones, `index_01_${side}`), bindAt(bones, `pinky_01_${side}`) ?? bindAt(bones, `ring_01_${side}`) ?? bindAt(bones, `middle_01_${side}`));
+    const pos = m.getVerticesData(VertexBuffer.PositionKind);
+    const world = skinnedWorld(m);
+    if (!fs || !pos || !world) return null;
+    gun.computeWorldMatrix(true);
+    const toGun = gun.getWorldMatrix().clone().invert();
+    const at = (v: number) => Vector3.TransformCoordinates(new Vector3(world[v * 3]!, world[v * 3 + 1]!, world[v * 3 + 2]!), toGun);
+    const bindRel = (v: number) => new Vector3(pos[v * 3]! - wrist.x, pos[v * 3 + 1]! - wrist.y, pos[v * 3 + 2]! - wrist.z);
+    const len = fs.s1 - fs.s0;
+    const T = new Vector3(...hold.trigger);
+    const W = new Vector3(...hold.web);
+    // The index finger: the finger skin's strip on the index edge, its far half; its tip, the last fifth.
+    let trigger = Infinity;
+    const tip = Vector3.Zero();
+    let tips = 0;
+    const middle = Vector3.Zero();
+    let mids = 0;
+    // (A glove's index finger can be skinned to the hand, its strip of finger skin short: then the next strip in too.)
+    const strip = fs.verts.some((v) => Vector3.Dot(bindRel(v), fs.across) > fs.e1 - fs.width && Vector3.Dot(bindRel(v), fs.along) - fs.s0 > 0.8 * len) ? 1 : 2;
+    // (A hand whose index finger has its own skin, hands.mjs since 2026-12-09: that skin, by its own length.)
+    const bi = m.getVerticesData(VertexBuffer.MatricesIndicesKind)!;
+    const bw = m.getVerticesData(VertexBuffer.MatricesWeightsKind)!;
+    const indexRe = new RegExp(`(?:^|_)index_0\\d_${side}$`);
+    const indexBone = sk.bones.map((b) => indexRe.test(b.getTransformNode()?.name ?? b.name));
+    const own = fs.verts.filter((v) => {
+      let h = 0;
+      for (let k = 0; k < 4; k++) if (indexBone[bi[v * 4 + k]!]) h += bw[v * 4 + k]!;
+      return h >= 0.5;
+    });
+    const ownS = own.map((v) => Vector3.Dot(bindRel(v), fs.along) - fs.s0);
+    const ownLen = own.length >= 6 ? Math.max(...ownS) : 0;
+    if (ownLen > 0)
+      own.forEach((v, i) => {
+        if (ownS[i]! > 0.4 * ownLen) trigger = Math.min(trigger, Vector3.Distance(at(v), T));
+        if (ownS[i]! > 0.8 * ownLen) {
+          tip.addInPlace(at(v));
+          tips++;
+        }
+      });
+    for (const v of fs.verts) {
+      const r = bindRel(v);
+      const s = Vector3.Dot(r, fs.along) - fs.s0;
+      const c = Vector3.Dot(r, fs.across);
+      if (c > fs.e1 - strip * fs.width && s > 0.4 * len) {
+        if (ownLen > 0) continue;
+        const p = at(v);
+        trigger = Math.min(trigger, Vector3.Distance(p, T));
+        if (s > 0.8 * len) {
+          tip.addInPlace(p);
+          tips++;
+        }
+      } else if (c > fs.e1 - (strip + 1) * fs.width && c <= fs.e1 - strip * fs.width && s < 0.35 * len) {
+        middle.addInPlace(at(v));
+        mids++;
+      }
+    }
+    // The web: the hand's skin (not the fingers') on the index edge, from the knuckles back a finger and a half.
+    const fingerSet = new Set(fs.verts);
+    const thumbBase = bones.get(`thumb_01_${side}`);
+    let web = Infinity;
+    const n = pos.length / 3;
+    for (let v = 0; v < n; v++) {
+      if (fingerSet.has(v)) continue;
+      const r = bindRel(v);
+      const s = Vector3.Dot(r, fs.along);
+      const c = Vector3.Dot(r, fs.across);
+      if (s > fs.s0 - 1.6 * fs.width && s < fs.s0 && c > fs.e1 - fs.width && c < fs.e1 + fs.width) {
+        // Only skin this hand drives (another body part can sit there in the bind pose).
+        let w = 0;
+        // (The thumb's first joint counts as the hand: the web between thumb and index rides it on a hand whose thumb
+        // has its own skin, hands.mjs since 2026-12-09.)
+        for (let k = 0; k < 4; k++) if (sk.bones[bi[v * 4 + k]!] === handBone || sk.bones[bi[v * 4 + k]!] === thumbBase) w += bw[v * 4 + k]!;
+        if (w >= 0.5) web = Math.min(web, Vector3.Distance(at(v), W));
+      }
+    }
+    // (A low-poly hand with no hand skin there: the index finger's root, its edge, as handMarks takes it.)
+    if (!Number.isFinite(web))
+      for (const v of fs.verts) {
+        const r = bindRel(v);
+        if (Vector3.Dot(r, fs.along) - fs.s0 < 0.1 * len && Vector3.Dot(r, fs.across) > fs.e1 - fs.width) web = Math.min(web, Vector3.Distance(at(v), W));
+      }
+    if (!tips || !mids || !Number.isFinite(trigger) || !Number.isFinite(web)) return null;
+    return { trigger, tip: Vector3.Distance(tip.scale(1 / tips), T), web, middle: middle.scale(1 / mids).y - T.y };
+  }
+  return null;
+}
+
+/**
+ * A hand's marks on its skin, drawn from its joints each time they're read (skinGuard's SkinSet: a few vertices
+ * each): the index finger's root and tip, the middle finger's, the little finger's, and the web between thumb and
+ * index. The third-person pistol hold lines the skin's knuckles up along the grip and closes the skin's fingers round
+ * it by these: a Meshy rig's finger joints needn't lie in its skin's fingers (George S. Patton's lie 4 cm toward his
+ * thumb, his four skinned fingers all on the middle finger's joints), and seated by the joints his fingers hung under
+ * the grip (owner, 2026-12-09). `indexOwn`: the index finger's skin follows its own joints (it can be laid on the trigger
+ * apart from the others). Found once per mesh and hand; null without finger skin.
+ */
+export interface HandMarks {
+  set: SkinSet;
+  /** Each mark's first point in `set` (index root, index tip, middle root, middle tip, little root, little tip, web), and the end. */
+  at: number[];
+  indexOwn: boolean;
+}
+export const MARK = { indexRoot: 0, indexTip: 1, middleRoot: 2, middleTip: 3, littleRoot: 4, littleTip: 5, web: 6 } as const;
+const marksCache = new WeakMap<AbstractMesh, Partial<Record<'l' | 'r', HandMarks | null>>>();
+
+export function handMarks(meshes: readonly AbstractMesh[], joint: (name: string) => TransformNode | undefined, side: 'l' | 'r'): HandMarks | null {
+  const m = handMesh(meshes, side);
+  if (!m) return null;
+  const kept = marksCache.get(m) ?? {};
+  marksCache.set(m, kept);
+  if (kept[side] !== undefined) return kept[side]!;
+  kept[side] = buildMarks(m, joint, side);
+  return kept[side]!;
+}
+
+function buildMarks(m: AbstractMesh, joint: (name: string) => TransformNode | undefined, side: 'l' | 'r'): HandMarks | null {
+  const sk = m.skeleton;
+  const hand = joint(`hand_${side}`);
+  const pos = m.getVerticesData(VertexBuffer.PositionKind);
+  const bi = m.getVerticesData(VertexBuffer.MatricesIndicesKind);
+  const bw = m.getVerticesData(VertexBuffer.MatricesWeightsKind);
+  if (!sk || !hand || !pos || !bi || !bw) return null;
+  const handBone = sk.bones.find((b) => b.getTransformNode() === hand);
+  if (!handBone) return null;
+  const frame = skinHandFrame([m], joint, side);
+  if (!frame) return null;
+  const bones = new Map(sk.bones.map((b) => [b.getTransformNode()?.name ?? b.name, b] as const));
+  const wrist = bindAt(bones, handBone.getTransformNode()?.name ?? handBone.name) ?? Vector3.Zero();
+  const bindM = handBone.getAbsoluteInverseBindMatrix().clone().invert();
+  const along = Vector3.TransformNormal(frame.along, bindM).normalize();
+  const flat = Vector3.TransformNormal(frame.palm, bindM).normalize();
+  const fs = fingerSkin(m, bones, side, wrist, along, flat, bindAt(bones, `index_01_${side}`), bindAt(bones, `pinky_01_${side}`) ?? bindAt(bones, `ring_01_${side}`) ?? bindAt(bones, `middle_01_${side}`));
+  if (!fs) return null;
+  const len = fs.s1 - fs.s0;
+  const rel = (v: number) => new Vector3(pos[v * 3]! - wrist.x, pos[v * 3 + 1]! - wrist.y, pos[v * 3 + 2]! - wrist.z);
+  // Each mark: the vertices nearest its place (along, across) on the skin, up to six, from `pool`.
+  const pick = (pool: number[], s: number, c: number): number[] =>
+    pool
+      .map((v) => {
+        const r = rel(v);
+        return { v, d: Math.hypot(Vector3.Dot(r, along) - s, Vector3.Dot(r, fs.across) - c) };
+      })
+      .sort((a, b) => a.d - b.d)
+      .slice(0, 6)
+      .map((x) => x.v);
+  const w = fs.width;
+  const hb = sk.bones.indexOf(handBone);
+  // (With the thumb's first joint: the web between thumb and index rides it on a hand whose thumb has its own skin.)
+  const tb = sk.bones.indexOf(bones.get(`thumb_01_${side}`)!);
+  const handOnly: number[] = [];
+  const n = Math.min(pos.length / 3, bw.length / 4);
+  for (let v = 0; v < n; v++) {
+    let h = 0;
+    for (let k = 0; k < 4; k++) if (bi[v * 4 + k] === hb || (tb >= 0 && bi[v * 4 + k] === tb)) h += bw[v * 4 + k]!;
+    if (h < 0.5) continue;
+    const r = rel(v);
+    const s = Vector3.Dot(r, along);
+    // (On the index edge: a low-poly hand's nearest hand skin to the web's place was the thumb's base and the palm's
+    // far heel, the Female Pirate's since her thumb has its own skin, and the web pulled the hand off the grip.)
+    const c = Vector3.Dot(r, fs.across);
+    if (s > fs.s0 - 2.5 * w && s < fs.s0 && c > fs.e1 - 1.5 * w && c < fs.e1 + w) handOnly.push(v);
+  }
+  // A finger's root mark at its first joint's distance along the hand where the skin's fingers start nearer the wrist
+  // (Dale's finger skin starts 4 cm before his finger joints, in the palm): it then stays put as the finger closes.
+  const rootAt = (f: string) => {
+    const j = bindAt(bones, `${f}_01_${side}`);
+    return Math.max(fs.s0 + 0.06 * len, j ? Math.min(fs.s0 + 0.5 * len, Vector3.Dot(j.subtract(wrist), along)) : 0);
+  };
+  // The index finger's own skin, where it has some (hands.mjs since 2026-12-09): its tip mark on it, at its own end.
+  // (Picked at the fingers' far end on the index edge, a short index finger's tip mark was the middle finger's tip:
+  // Dale's, and his index never turned onto the trigger.)
+  const indexRe = new RegExp(`(?:^|_)index_0\\d_${side}$`);
+  const indexBone = sk.bones.map((b) => indexRe.test(b.getTransformNode()?.name ?? b.name));
+  const indexVerts = fs.verts.filter((v) => {
+    let h = 0;
+    for (let k = 0; k < 4; k++) if (indexBone[bi[v * 4 + k]!]) h += bw[v * 4 + k]!;
+    return h >= 0.5;
+  });
+  const indexTip = (() => {
+    if (indexVerts.length < 6) return pick(fs.verts, fs.s0 + 0.95 * len, fs.e1 - w / 2);
+    const ss = indexVerts.map((v) => Vector3.Dot(rel(v), along));
+    const cs = indexVerts.map((v) => Vector3.Dot(rel(v), fs.across));
+    return pick(indexVerts, quantile(ss, 0.95), cs.reduce((a, c) => a + c, 0) / cs.length);
+  })();
+  const groups = [
+    pick(fs.verts, rootAt('index'), fs.e1 - w / 2),
+    indexTip,
+    pick(fs.verts, rootAt('middle'), fs.e1 - 1.5 * w),
+    pick(fs.verts, fs.s0 + 0.97 * len, fs.e1 - 1.5 * w),
+    pick(fs.verts, rootAt('pinky'), fs.e0 + w / 2),
+    pick(fs.verts, fs.s0 + 0.92 * len, fs.e0 + w / 2),
+    handOnly.length ? pick(handOnly, fs.s0 - 1.2 * w, fs.e1) : pick(fs.verts, fs.s0, fs.e1),
+  ];
+  if (groups.some((g) => g.length === 0)) return null;
+  const at: number[] = [];
+  const verts: number[] = [];
+  for (const g of groups) {
+    at.push(verts.length);
+    verts.push(...g);
+  }
+  at.push(verts.length);
+  // The index finger's skin on its own joints?
+  // (Any real share of the finger skin on the index joints: Dale's index skin needn't be where his marks' tip is.)
+  let own = 0;
+  for (const v of fs.verts) for (let k = 0; k < 4; k++) if (indexRe.test(sk.bones[bi[v * 4 + k]!]?.getTransformNode()?.name ?? '')) own += bw[v * 4 + k]!;
+  return { set: skinSetOf(m, verts), at, indexOwn: own / fs.verts.length > 0.05 };
+}
+
+/** A mark as drawn now (world): its points averaged. `drawn`: drawnInto(marks.set) already read this pose. */
+export function markAt(marks: HandMarks, mark: number, drawn?: Float64Array): Vector3 {
+  const p = drawn ?? drawnInto(marks.set);
+  const out = Vector3.Zero();
+  const a = marks.at[mark]!;
+  const b = marks.at[mark + 1]!;
+  for (let i = a; i < b; i++) out.addInPlaceFromFloats(p[i * 3]!, p[i * 3 + 1]!, p[i * 3 + 2]!);
+  return out.scaleInPlace(1 / Math.max(1, b - a));
 }

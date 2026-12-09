@@ -390,6 +390,27 @@ export function skinPoints(mesh: AbstractMesh, joints: RegExp): SkinSet {
   return out;
 }
 
+/** Chosen vertices of `mesh` as a SkinSet (each influence's bone-space place and weight), in the order given. */
+export function skinSetOf(mesh: AbstractMesh, verts: readonly number[]): SkinSet {
+  skinGuardWork.builds++;
+  const sk = mesh.skeleton;
+  const pos = mesh.getVerticesData(VertexBuffer.PositionKind);
+  const bi = mesh.getVerticesData(VertexBuffer.MatricesIndicesKind);
+  const bw = mesh.getVerticesData(VertexBuffer.MatricesWeightsKind);
+  const points: [TransformNode, Vector3, number][][] = [];
+  if (sk && pos && bi && bw) {
+    const bones = sk.bones;
+    const nodes = bones.map((b) => b.getTransformNode());
+    for (const v of verts) {
+      const p = new Vector3(pos[v * 3]!, pos[v * 3 + 1]!, pos[v * 3 + 2]!);
+      const inf: [TransformNode, Vector3, number][] = [];
+      for (let k = 0; k < 4; k++) if (bw[v * 4 + k]! > 0 && nodes[bi[v * 4 + k]!]) inf.push([nodes[bi[v * 4 + k]!]!, Vector3.TransformCoordinates(p, bones[bi[v * 4 + k]!]!.getAbsoluteInverseBindMatrix()), bw[v * 4 + k]!]);
+      points.push(inf);
+    }
+  }
+  return pack(points);
+}
+
 /** How far the skin reaches along `dir` from `from` as drawn now (world): the most (`most`) or the least of its points. Null with none. */
 export function skinReach(points: SkinSet, from: Vector3, dir: Vector3, most: boolean): number | null {
   if (!points.count) return null;

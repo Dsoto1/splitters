@@ -1247,7 +1247,7 @@ async function build(c, src, out, { keep = () => true, ratio = FULL_RATIO, lod =
   // Cloth hanging off an arm goes with the body (armweights.mjs), then the hands are fitted without it.
   // Opt-in (fixes.armCloth), by distance along the surface.
   if (!fp && c.armCloth) keepArmsToArms({ meshes: [{ pos, J, W, idx: src.indices }], jointNames: rigNames, world: fitted, log: (l) => console.log(`  ${out} ${l}`) });
-  const hands = fitHands({ meshes: [{ pos, J, W }], jointNames: rigNames, world: fitted, rig: ual, overrides: c.hands, skin: fingerSkin(c.skin), keep: src.own ?? [], log: (l) => console.log(`  ${out} ${l}`) });
+  const hands = fitHands({ meshes: [{ pos, J, W, idx: src.indices }], jointNames: rigNames, world: fitted, rig: ual, overrides: c.hands, skin: fingerSkin(c.skin), keep: src.own ?? [], log: (l) => console.log(`  ${out} ${l}`) });
   // This look's own body skin fixes (fixes.skin: hops, clamp, smooth; skinfix.mjs), recorded on the skin.
   const skinBody = bodySkin(c.skin);
   if (skinBody) {
