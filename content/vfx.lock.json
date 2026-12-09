@@ -6,7 +6,7 @@
     {"file":"vfx/fire_vfx.json","source":"binbun-fire-vfx","src":"BinbunVFX/fire_effects/effects/**/*.tscn","title":"fire vfx effect scenes","bytes":11590,"sha256":"80962cbf03f2d715"},
     {"file":"vfx/flame_fx.json","source":"binbun-flame-fx","src":"BinbunVFX_Vol2/FlameFX/effects/**/*.tscn","title":"flame effect scenes","bytes":32306,"sha256":"99495277ec087c02"},
     {"file":"vfx/hit_fx.json","source":"binbun-hit-fx","src":"BinbunVFX_Vol2/StylizedHitFX/effects/**/*.tscn","title":"hit effect scenes","bytes":141257,"sha256":"513b2d5c9b5e687a"},
-    {"file":"vfx/loot_fx.json","source":"binbun-loot-vfx","src":"BinbunVFX/loot_effects/effects/**/*.tscn","title":"loot effect scenes","bytes":29896,"sha256":"9d471d08c3d093cc"},
+    {"file":"vfx/loot_fx.json","source":"binbun-loot-vfx","src":"BinbunVFX/loot_effects/effects/**/*.tscn","title":"loot effect scenes","bytes":58920,"sha256":"223f560455cdc945"},
     {"file":"vfx/magic_area_fx.json","source":"binbun-magic-area-vfx","src":"BinbunVFX/magic_areas/effects/**/*.tscn","title":"magic area effect scenes","bytes":13731,"sha256":"e2e521142793e84a"},
     {"file":"vfx/muzzle_flash.json","source":"binbun-muzzle-flash","src":"muzzle_flash/effects/*/*.tscn","title":"flash effect settings","bytes":26566,"sha256":"f3cb2e6cca88fccf"},
     {"file":"vfx/muzzle_flash.webp","source":"binbun-muzzle-flash","src":"shared/texture/*/*.png","title":"flash textures (atlas)","bytes":20480,"sha256":"9cedf59420ed172a"},

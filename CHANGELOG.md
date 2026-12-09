@@ -8,6 +8,7 @@ made only on a commit that passed CI on a check branch.
 
 ## Unreleased
 - **Singularity Cannon opens a void portal:** its well is now a dark-rimmed portal on the ground with a void flame rising out of it, in place of the black ball and ring.
+- **Pickup glows for everything:** powerups, throwables, jetpacks, gliders and UAVs now glow on the ground like weapons do, and a drop still falling wears a floating glow.
 - **Acid and gas clouds show their reach on the ground:** a green poison patch lies under every toxic cloud in place of the see-through dome, and acid bubbles burst with a green splash.
 - **Goo Gun puddles:** goo now lies as a glossy purple puddle with rising bubbles, and each blob lands with a purple splash instead of a pink flash.
 - **Flamethrower streams are lighter on the network:** a host sends a held flamethrower's hits about a third as often (the ones you see), so big flame fights cost every player less; damage and burning are unchanged.

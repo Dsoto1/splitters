@@ -581,6 +581,20 @@ docs/BINBUN_AUDIT.md proposal 4. Pictures: docs/pictures/binbun-fx-a-singularity
 - **Cost.** Two lasting places a well (one Singularity's well at a time per shooter, 2.4 s): the portal's three quads
   and 32 sparks, the fire's 32 flame cards; the three in-house meshes are hidden while it shows.
 
+## Pickup glows for gear, powerups and falling drops (BinBun's Loot VFX; game/lootGlow.ts, game/view.ts; owner, 2026-12-09)
+
+docs/BINBUN_AUDIT.md proposals 6 and 7. Pictures: docs/pictures/binbun-fx-a-pickups.jpg.
+
+- **Look.** Powerups get the mythic ground glow tinted rose (`loot.powerup`), throwables, jetpacks, gliders and UAVs the
+  epic one tinted violet (`loot.gear`); both drop the pack's pillars, flare and shape particles so only the swirl and
+  ring stay (the pickups' own discs keep their colour). A drop still in the air (a supply drop, a thrown-out weapon)
+  wears the legendary floating glow (`loot.air`), which lingers 0.8 s after it lands and fades into the ground glow.
+- **Reduce flashing.** The new glows are decor places like the other loot glows: calm runs them slower and dimmer, and
+  the air glow is held at the calm loot level and fades out over 0.8 s once landed (`airGlowLevel`) instead of
+  switching off.
+- **Cost.** All three are decor lasting places under the loot share (at most 2 / 5 / 8 on Low / Medium / High, within
+  the loot glow range); nothing is drawn per pickup beyond that cap.
+
 ## Light from shots and blasts (game/flashLights.ts, game/flashLightPlan.ts; Look pass 1)
 
 Look pass 1 item 4 (TECH_ROADMAP Lighting 3, FX 1): muzzle flashes and explosions light what's round them, warm, on

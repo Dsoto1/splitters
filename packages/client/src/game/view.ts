@@ -193,7 +193,7 @@ import { BLAST_HAZE, blastHazeDepth, type BlastSmoke } from './blastHaze.ts';
 import { DROP_LIE_HEIGHT, PICKUP_HOVER, dropFall, createLootOutline, createPickupVisual, pickupRoom } from './pickupVisuals.ts';
 import { PickupBatch } from './pickupBatch.ts';
 import { setGlow } from './glow.ts';
-import { LOOT_GLOW_RANGE, lootGlowKey, lootGlowLevel, lootOutlineAlpha, lootOutlineRadii } from './lootGlow.ts';
+import { LOOT_GLOW_RANGE, airGlowLevel, lootGlowKey, lootGlowLevel, lootOutlineAlpha, lootOutlineRadii } from './lootGlow.ts';
 import { StatusFx, plainStatus } from './statusFx.ts';
 import { LIQUID_LOOKS, ScenarioVisuals } from './scenarioVisuals.ts';
 import { createPropNode, propLoaded, spawnStructures } from './propVisuals.ts';
@@ -622,7 +622,7 @@ export class GameView {
   /** When pickups were last updated (ms; their glows ease by the time since). */
   private pickupsAt = 0;
   /** Weapons the fallen dropped (snapshot `dw`), by drop ID: drawn lying where they fell. */
-  private readonly drops = new Map<number, { root: TransformNode; item: string; /** Height drawn (ground under it, or falling to it). */ y: number; vy: number }>();
+  private readonly drops = new Map<number, { root: TransformNode; item: string; /** Height drawn (ground under it, or falling to it). */ y: number; vy: number; /** When it landed (ms), for its floating glow's fade (lootGlow.ts airGlowLevel); undefined while it falls. */ landed?: number }>();
   /** When updateDrops last ran (ms). */
   private dropsAt = 0;
   /** `at`: where the host has it (sampled); `stream`: a stream's piece, drawn from its shooter's muzzle (streamBlend.ts). */
@@ -4823,6 +4823,7 @@ export class GameView {
     const dt = Math.min(0.1, Math.max(0, (now - this.dropsAt) / 1000));
     this.dropsAt = now;
     const live = new Set<number>();
+    const calm = reduceFlashing();
     for (const [id, item, x, y, z, yaw, from] of drops) {
       live.add(id);
       let d = this.drops.get(id);
@@ -4835,8 +4836,17 @@ export class GameView {
         this.drops.set(id, d);
       }
       // Falling to its spot (DROP_GRAVITY), or lying on it.
+      const falling = d.y > y + 0.01;
       dropFall(d, y, dt);
       d.root.position.set(x, d.y + DROP_LIE_HEIGHT, z);
+      // In the air it wears Loot VFX's floating glow (`loot.air`), fading out just after it lands (decoration: the
+      // nearest few; lootGlow.ts airGlowLevel). Reduce flashing: held still and dimmer, as the floor glows.
+      if (falling) d.landed = undefined;
+      else d.landed ??= now;
+      const landed = d.landed === undefined ? null : (now - d.landed) / 1000;
+      const level = airGlowLevel(landed, calm);
+      const cam = this.camera.globalPosition;
+      if (level > 0 && !this.holdLootGlows && (x - cam.x) ** 2 + (d.y - cam.y) ** 2 + (z - cam.z) ** 2 < LOOT_GLOW_RANGE ** 2) this.lasting.want(`drop:${id}`, 'loot.air', { x, y: d.y + DROP_LIE_HEIGHT, z }, { level, steady: calm });
     }
     for (const [id, d] of this.drops) {
       if (live.has(id)) continue;

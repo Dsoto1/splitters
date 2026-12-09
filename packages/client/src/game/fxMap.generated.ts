@@ -658,6 +658,45 @@ export const FX_MAP = {
         "Pillar_01"
       ]
     },
+    "loot.powerup": {
+      "pack": "loot_fx",
+      "effect": "ground_loot_vfx_mythic",
+      "scale": 1.25,
+      "decor": true,
+      "tint": "#ff3f74",
+      "skip": [
+        "Ring_02",
+        "Flare2",
+        "Pillar_01",
+        "Pillar_02",
+        "ShapeParticles"
+      ]
+    },
+    "loot.gear": {
+      "pack": "loot_fx",
+      "effect": "ground_loot_vfx_epic",
+      "scale": 1.25,
+      "decor": true,
+      "tint": "#9a4dff",
+      "skip": [
+        "Ring_02",
+        "Flare2",
+        "Pillar_01",
+        "Pillar_02",
+        "ShapeParticles"
+      ]
+    },
+    "loot.air": {
+      "pack": "loot_fx",
+      "effect": "loot_vfx_legendary",
+      "scale": 1,
+      "decor": true,
+      "skip": [
+        "Pillar_01",
+        "Pillar_02",
+        "ShapeParticles"
+      ]
+    },
     "portal": {
       "pack": "portal_fx",
       "effect": "gate_portal_vfx_01",
