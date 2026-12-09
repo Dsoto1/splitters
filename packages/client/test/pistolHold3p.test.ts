@@ -150,9 +150,10 @@ describe('third-person pistol: the hand on each gun\'s trigger, strap and backst
         expect(nearest(trigger, i3, tip)).toBeLessThan(0.035);
         expect(Math.min(nearest(trigger, at(j, 'index_01_r'), i2), nearest(trigger, i2, i3), nearest(trigger, i3, tip))).toBeLessThan(0.015);
       });
-      it('sets the web of the hand on the backstrap under the hammer or slide (within 3 cm)', () => {
+      // (3 cm at the model's size; a gun drawn bigger spreads its points with it, the hand keeps its size.)
+      it('sets the web of the hand on the backstrap under the hammer or slide (within 3 cm, at the model\'s size)', () => {
         const web = Vector3.Lerp(at(j, 'thumb_01_r'), at(j, 'index_01_r'), 0.5);
-        expect(Vector3.Distance(web, point(h.web!))).toBeLessThan(0.03);
+        expect(Vector3.Distance(web, point(h.web!))).toBeLessThan(0.03 * k);
       });
       it('lays the shooting thumb toward the frame\'s left side over the trigger (not up along the slide)', () => {
         const t3 = at(j, 'thumb_03_r');

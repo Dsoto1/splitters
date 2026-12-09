@@ -3404,7 +3404,7 @@ const TIPS_OUT = 0.004;
  * characters' hands), its hold's points with it so the hands land as before; first person, pickups, hit shapes and
  * every gameplay value keep the model's size. Melee weapons and shields keep theirs.
  */
-export const HELD_GUN_3P = 1.12;
+export const HELD_GUN_3P = 1.15;
 
 /** Draw a gun put in a third-person hand at HELD_GUN_3P (once per node; not a melee weapon). */
 function growHeld(weapon: TransformNode, grip: WeaponHold | null): void {
