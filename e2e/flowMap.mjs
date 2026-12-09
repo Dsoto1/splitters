@@ -268,7 +268,7 @@ const RULES = [
   [/^packages\/client\/src\/game\/sightPose\.ts$/, ['arsenal', 'offline', 'weaponsets', 'physicsfx', 'beams', 'tracers', 'tracers2', 'tracers3', 'visual'], ['client']],
   // The optics on the guns: their housings and glass, the reticles (steady: the flicker check).
   [/^packages\/client\/src\/(game\/optics|game\/opticHousing|opticPrefs)\.ts$/, ['arsenal', 'offline', 'weaponsets', 'characters3', 'physicsfx', 'beams', 'tracers', 'tracers2', 'tracers3', 'visual', ...FLASHING_FLOWS], ['client']],
-  [/^packages\/client\/src\/game\/(arsenalVisuals|patchFire|fireSpread|flashLights|flashLightPlan|muzzleVisuals|muzzleAnchor|muzzlePoint|crosshair|throwArc|coverState)\.ts$/, ['arsenal', 'physicsfx', 'beams', 'tracers', 'tracers2', 'tracers3', ...FLASHING_FLOWS], ['client']],
+  [/^packages\/client\/src\/game\/(arsenalVisuals|fireFx|patchFire|fireSpread|flashLights|flashLightPlan|muzzleVisuals|muzzleAnchor|muzzlePoint|crosshair|throwArc|coverState)\.ts$/, ['arsenal', 'physicsfx', 'beams', 'tracers', 'tracers2', 'tracers3', ...FLASHING_FLOWS], ['client']],
   // Reduce flashing (the setting, steady lightning, the hurt vignette): its check, and where else they show.
   // Weather (map format v34): MapMaker's preview and TEST (editorenv), its moments in the flicker check.
   [/^packages\/client\/src\/(weatherVisuals|game\/weatherAudio)\.ts$/, ['editorenv', ...FLASHING_FLOWS], ['client']],
@@ -292,7 +292,7 @@ const RULES = [
   // flows that walk through portals and over pads (the coverage map has both), and the pictures.
   // Status auras (Binbun's Stylized Status FX on burning, poisoned, slowed and chilled characters).
   [/^packages\/client\/src\/game\/statusFx\.ts$/, ['arsenal', 'physicsfx', 'beams', 'tracers', 'tracers2', 'tracers3', ...FLASHING_FLOWS], ['client']],
-  [/^packages\/client\/src\/game\/fixtureFx\.ts$/, ['offline', 'coverage', 'visual', ...FLASHING_FLOWS], ['client']],
+  [/^packages\/client\/src\/game\/(fixtureFx|areaFx)\.ts$/, ['offline', 'coverage', 'visual', ...FLASHING_FLOWS], ['client']],
   // The match recording (Pause → Settings → Record performance): no flow records; a match loads it.
   [/^packages\/client\/src\/game\/perfRecorder\.ts$/, ['offline'], ['client']],
   // Placed props drawn in batches and merged squares, their levels of detail and the fades between them (the flicker

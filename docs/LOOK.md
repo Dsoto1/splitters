@@ -474,6 +474,91 @@ Reduce flashing: nothing here flashes or flickers; flames rise and fade over mos
 of them need the Reduce flashing calm), more pieces than the Explosion FX full edition the blasts use now (explosion start is near its
 40 ms gate), and not clearly better than what bullets and blasts use.
 
+### Fire VFX's mesh shaders: burning rings, domes and fireball cores (2026-12-09)
+
+Fire VFX draws three kinds of its effects with mesh shaders of their own, which the effect player had no port for:
+`fire_area_01-08` (a flat 16 x 16 grid whose rings ripple out and rise and fall: the scorch and burning rings),
+`fire_forcefield_01-04` (a sphere glowing at its rim) and the fireballs' cores (`fire_ball_01/06`: a sphere whose lower
+half is a white-hot tip and whose upper half burns away in scrolling noise; `fire_ball_02/03`: a solid ball of banded or
+mottled fire, 03 with a pale rim). Before, the rings and domes drew nothing and the fireballs only their flame
+particles, which read as flat orange blobs. godotVfx.ts now ports `fire_area_01`, `fire_forcefield_01` and
+`fire_ball_01/02/03/06` (every area, dome and ball of the pack uses one of them), vertex motion included. The pack shows
+their heat through Godot's emission and glow; here the albedo is shown as it is (`fireShown` undoes the player's tone
+map), so they keep the pack's saturated orange under the world grade. Each fades with its effect's level (lasting effects
+ease in and out), and a steady play (Reduce flashing) holds their clock at zero: nothing ripples, scrolls or wobbles. The
+cores are drawn blended, not opaque as in the pack, so they can fade. Their particle sparks (an instanced `sparks` scene)
+are still left out, as for fire_05. Pictures, before and after (each tile one effect, 2.5 s in, 3-5 m off):
+docs/pictures/binbun-fx-b-1-ports-before.jpg, docs/pictures/binbun-fx-b-1-ports-after.jpg.
+
+### Fire in flight and burning rings (game/fireFx.ts, 2026-12-09)
+
+BinBun audit proposal 5 (docs/BINBUN_AUDIT.md): Fire VFX on what burns as it flies or lies burning. Each is one lasting
+effect (content/vfx.json `map.lasting`, lastingFx.ts), started once and moved, the nearest few by graphics quality:
+
+- **A flamethrower's stream** (`fire.trail`, the pack's `fire_trail` at 4.8): one trail of flame per shooter. It rides
+  one puff from the muzzle until that puff ends, then jumps back to the newest (fireFx.ts `StreamHeads`). Its
+  particles are left where they are born as it moves (the player's world-space particles, `VfxOptions.trail`: Godot's
+  `local_coords` off), so the stream reads as one band of orange flame along its whole length. While the trail is drawn,
+  that shooter's puffs (the flat pale-yellow spheres) are hidden; they stay as the fallback when the trail isn't drawn
+  (over the quality cap, out of range). Their hits keep the small-splash rule.
+- **A flare or a molotov in flight** (`fire.ball`, `fire_ball_06` at 0.8: the white-hot tip leading, its flames
+  streaming behind). While the ball is drawn, the flare's own glow discs are hidden. A flare that has stuck (still for
+  160 ms) goes back to its own flame (`fire.flare`). A molotov keeps its bottle under the ball.
+- **A fire zone** (`fire.ring`, `fire_area_03` at 0.8, strength 0.6): a burning ring the zone's size under its
+  tongue-card flames, kept faint so the patch's flames and scorch still read (the burning patches keep their look),
+  fading with the zone.
+- **A flame trap** (`fire.trap`, `fire_05` at 1.12, along the nozzle; `fire.trapring`, `fire_area_01`): the jet is the
+  pack's fire, and the old pale-yellow cylinder is hidden while it's drawn (the fallback otherwise). A ring burns where
+  the jet licks the floor, 3.2 m out along the nozzle.
+
+Reduce flashing: the fireball is held still (`steady`: its core alone, no particles) and dimmer; the rings are held
+still and dimmer; a stream's trail is dimmer. The flicker check has a moment for the fireball (`fireball`, flashing3).
+
+Performance: one trail per shooter (not per puff), a fireball only on rounds in flight (flares and molotovs, a few at
+a time), one ring per zone or trap and one jet per trap; all lasting places, so Low draws 4 loops, Medium 10, High 16, nearest first, and
+the pool reuses them. Nothing new per hit; hiding the fallback shapes is one `setEnabled` per round per frame. The trail's world-space particles cost one matrix multiply each, as before.
+Pictures, before and after (in play): docs/pictures/binbun-fx-b-2-fire-before.jpg,
+docs/pictures/binbun-fx-b-2-fire-after.jpg.
+
+### Portals: shapes, looks and their own blink (game/fixtureFx.ts, 2026-12-09)
+
+BinBun audit proposal 3: a portal (MapMaker, Swirl off) takes an optional **Shape** (`shape`: gate, oval or round)
+and **Look** (`look`: 01 to 11, the Portal pack's colour sets; none: today's swirl in the portal's colour), with no
+map format change. The pack's 33 effects (gate, oval and portal 01-11) ship in `portal_fx` (about 7 KB gzipped), each
+fitted to the portal's opening (fixtureFx.ts `portalQuad`). Someone stepping through makes the portal shut and open
+again (`portalBlink`: 0.7 s, shut to 35%), the pack's own open animation driven by the player (`VfxHandle.setOpen`),
+in place of the teleport flash it borrowed; switched off by logic it closes the same way.
+
+Reduce flashing: the portal is held still, shuts only to 70% over 1.2 s, and the white Look 09 is drawn at 75%. The
+flicker check has a moment for it (`portal09`, flashing2). Performance: one lasting effect a portal, as before (a
+fixture: the nearest few by graphics quality); the blink is a uniform, nothing new is started. Pictures:
+docs/pictures/binbun-fx-b-3-portals-before.jpg, docs/pictures/binbun-fx-b-3-portals-after.jpg,
+docs/pictures/binbun-fx-b-3-portals-blink.jpg (the blink, Reduce flashing off), docs/pictures/binbun-fx-b-3-portals-inspector.jpg.
+
+### Areas of light (game/areaFx.ts, 2026-12-09)
+
+BinBun audit proposal 8: the Magic Area pack on the ground, one lasting effect each (content/vfx.json `map.lasting`
+`area.*`):
+
+- **King of the Hill:** the active hill's rim (`area.hill`, `rim_area_vfx_02`) in its holder's colour (white:
+  nobody, amber: contested), round the hill's own disc.
+- **Bomb sites:** ripples (`area.bombsite`, `ripple_area_vfx_04`) inside the painted ring.
+- **Rescue zones:** a dimmed pillar of light (`area.rescue`, `pillar_area_vfx_05` at 0.55 strength).
+- **Gravity zones:** a lift (`area.gravity`, `lift_area_vfx_02`) rising off the floor where gravity is light, sinking
+  from the top in warm orange where it is heavy, stronger the further from normal.
+- **Spawn protection:** the hill's rim, small, at the player's feet (`shield.spawn`), in place of the crackling
+  lightning ball round the body.
+- **MapMaker's Area of Light** (palette: Area of Light; a light's `area` and `areaSize`): glow, rim, pillar of light,
+  ripples or lift, in the light's colour, lit and dimmed with it (logic can switch it). MapMaker shows a faint
+  disc of its size. Not used: `pillar_area_06` (too bright).
+
+Reduce flashing: every area is held still (`steady`: no rippling, rising or pulsing) and dimmer, a pillar dimmer again
+(`PILLAR_CALM`); the spawn rim stays, held still. The flicker check has a moment for them (`areas`, flashing4: a white
+pillar, ripples and a lift at night). Performance: one lasting effect per area (objectives as fixtures, areas of light
+as decoration, so Low draws the nearest 4 loops, Medium 10, High 16), one per protected player in sight (as the ball
+was); nothing per frame beyond moving it. Pictures: docs/pictures/binbun-fx-b-4-areas-before.jpg,
+docs/pictures/binbun-fx-b-4-areas-after.jpg, docs/pictures/binbun-fx-b-4-areas-mapmaker.jpg.
+
 ## Blasts leave their mark (game/blastMarks.ts)
 
 Owner, 2026-12-05, "Blast pass": explosions reuse the burning patches' effects. Everything here is cosmetic and on

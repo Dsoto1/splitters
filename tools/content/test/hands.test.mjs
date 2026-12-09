@@ -30,10 +30,20 @@ const H = rig.get('hand_r');
 const J = (n) => jointNames.indexOf(n);
 
 /** A right hand made of points in the hand's frame (u along the fingers, v across, t through the palm), as a mesh in world space, all on hand_r. */
-function handMesh(shape) {
+function handMesh(shape, surface = false) {
   const pts = [];
+  // (Each block's two faces triangulated, and joined at their edges, for the meshes' surface: fingerPieces, thumbByMesh.)
+  const tri = [];
   for (const [u0, u1, v0, v1, t0, t1] of shape) {
-    for (let u = u0; u <= u1 + 1e-9; u += 0.006) for (let v = v0; v <= v1 + 1e-9; v += 0.002) for (const t of [t0, t1]) pts.push([u, v, t]);
+    const nu = Math.floor((u1 - u0) / 0.006 + 1e-6) + 1;
+    const nv = Math.floor((v1 - v0) / 0.002 + 1e-6) + 1;
+    const first = pts.length;
+    for (let a = 0; a < nu; a++) for (let b = 0; b < nv; b++) for (const t of [t0, t1]) pts.push([u0 + a * 0.006, v0 + b * 0.002, t]);
+    const idx = (a, b, f) => first + (a * nv + b) * 2 + f;
+    for (let a = 0; a + 1 < nu; a++)
+      for (let b = 0; b + 1 < nv; b++) for (const f of [0, 1]) tri.push(idx(a, b, f), idx(a + 1, b, f), idx(a, b + 1, f), idx(a + 1, b, f), idx(a + 1, b + 1, f), idx(a, b + 1, f));
+    for (let a = 0; a < nu; a++) for (const b of [0, nv - 1]) if (a + 1 < nu) tri.push(idx(a, b, 0), idx(a + 1, b, 0), idx(a, b, 1), idx(a + 1, b, 0), idx(a + 1, b, 1), idx(a, b, 1));
+    for (let b = 0; b + 1 < nv; b++) for (const a of [0, nu - 1]) tri.push(idx(a, b, 0), idx(a, b + 1, 0), idx(a, b, 1), idx(a, b + 1, 0), idx(a, b + 1, 1), idx(a, b, 1));
   }
   const pos = new Float32Array(pts.length * 3);
   pts.forEach(([u, v, t], i) => pos.set(add(H.t, qrot(H.q, add(add(scale(ref.along, u), scale(ref.across, v)), scale(ref.palmSide, t)))), i * 3));
@@ -44,7 +54,7 @@ function handMesh(shape) {
     Ja[i * 4] = J('hand_r');
     Wa[i * 4] = 1;
   }
-  return { pos, J: Ja, W: Wa, pts };
+  return { pos, J: Ja, W: Wa, pts, idx: surface ? Uint32Array.from(tri) : undefined };
 }
 const palm = [0.0, 0.11, -0.04, 0.04, -0.012, 0.012];
 const fingers = [0.025, 0.012, -0.012, -0.025].map((v) => [0.11, 0.2, v - 0.005, v + 0.005, -0.008, 0.008]);
@@ -54,7 +64,7 @@ const heldBy = (mesh, i) => [0, 1, 2, 3].filter((k) => mesh.W[i * 4 + k] > 0.01)
 
 describe('hands', () => {
   it('splits a hand with gaps between its fingers into four, each weighted along its own chain', () => {
-    const mesh = handMesh([palm, ...fingers]);
+    const mesh = handMesh([palm, ...fingers], true);
     const { moved, data } = fit(mesh);
     expect(data.r.fingers).toBe('split');
     expect(data.r.curl).toBeGreaterThan(0.9);
@@ -114,9 +124,9 @@ describe('hands', () => {
     expect(data.r.curl).toBe(1.2);
   });
 
-  it('curls a mitten as one wide finger, along the middle finger\'s three joints', () => {
+  it('curls a mitten as one wide finger, along the middle finger\'s three joints, when the manifest says so (fixes.skin.fingers)', () => {
     const mesh = handMesh([palm, [0.11, 0.2, -0.03, 0.03, -0.008, 0.008]]);
-    const { data } = fit(mesh);
+    const { data } = fitHands({ meshes: [mesh], jointNames, world: new Map(rig), rig, skin: { fingers: 'mitten' } });
     expect(data.r.fingers).toBe('mitten');
     expect(data.r.curl).toBeLessThanOrEqual(1);
     const tip = mesh.pts.findIndex(([u]) => u > 0.195);
@@ -124,6 +134,53 @@ describe('hands', () => {
     // Across the whole width: the mitten's outer edge too.
     const edge = mesh.pts.findIndex(([u, v]) => u > 0.195 && v > 0.028);
     expect(heldBy(mesh, edge)).toEqual(['middle_03_r']);
+  });
+
+  it('splits fused fingers (one surface) into four lanes, each on its own chain, shared only near the lines between them', () => {
+    const mesh = handMesh([palm, [0.11, 0.2, -0.03, 0.03, -0.008, 0.008]], true);
+    const { moved, data } = fit(mesh);
+    expect(data.r.fingers).toBe('lanes');
+    // The middle of each lane's tip follows its own finger's last joint, alone.
+    FINGERS.forEach((f, k) => {
+      const v = [0.0225, 0.0075, -0.0075, -0.0225][k];
+      const tip = mesh.pts.findIndex(([u, vv]) => u > 0.195 && Math.abs(vv - v) < 0.0011);
+      expect(heldBy(mesh, tip), f).toEqual([`${f}_03_r`]);
+    });
+    // On the line between two lanes, the two fingers share the skin.
+    const line = mesh.pts.findIndex(([u, v]) => u > 0.195 && Math.abs(v - 0.015) < 0.0011);
+    expect(heldBy(mesh, line).sort()).toEqual(['index_03_r', 'middle_03_r']);
+    // Each finger's joints run down the middle of its lane, from the knuckle line to the tip.
+    const local = (p) => {
+      const q = qrot([-H.q[0], -H.q[1], -H.q[2], H.q[3]], [p[0] - H.t[0], p[1] - H.t[1], p[2] - H.t[2]]);
+      return [q[0] * ref.along[0] + q[1] * ref.along[1] + q[2] * ref.along[2], q[0] * ref.across[0] + q[1] * ref.across[1] + q[2] * ref.across[2]];
+    };
+    FINGERS.forEach((f, k) => {
+      for (const j of ['01', '03']) {
+        const [, v] = local(moved.get(`${f}_${j}_r`));
+        expect(Math.abs(v - [0.0225, 0.0075, -0.0075, -0.0225][k]), `${f}_${j}`).toBeLessThan(0.005);
+      }
+    });
+  });
+
+  it('weights a thumb standing out from the palm to its own chain, base to tip, and keeps it off the fingers', () => {
+    // A thumb out past the index finger's side, below the knuckles, joined to the palm's edge.
+    const thumb = [0.03, 0.1, 0.042, 0.054, -0.008, 0.008];
+    const joint = [0.03, 0.06, 0.04, 0.042, -0.008, 0.008];
+    const mesh = handMesh([palm, joint, thumb, ...fingers], true);
+    const { data } = fit(mesh);
+    expect(data.r.thumb).toBe('own');
+    expect(data.r.fingers).toBe('split');
+    const tip = mesh.pts.findIndex(([u, v]) => u > 0.095 && v > 0.05);
+    expect(heldBy(mesh, tip)).toEqual(['thumb_03_r']);
+    // Its skin is the thumb's alone: no finger holds any of it.
+    mesh.pts.forEach(([u, v], i) => {
+      if (v > 0.043 && u > 0.05) expect(heldBy(mesh, i).every((n) => n.startsWith('thumb_') || n === 'hand_r'), `${u},${v}`).toBe(true);
+    });
+    // The fingers still each follow their own chain.
+    FINGERS.forEach((f, k) => {
+      const ftip = mesh.pts.findIndex(([u, v]) => u > 0.195 && Math.abs(v - [0.025, 0.012, -0.012, -0.025][k]) < 0.003);
+      expect(heldBy(mesh, ftip), f).toEqual([`${f}_03_r`]);
+    });
   });
 
   it('leaves a dense cuff at the wrist out of the measure: the knuckle line falls on the hand past it', () => {
@@ -173,9 +230,9 @@ describe('hands', () => {
 
   it('bends a relaxed, thick hand that is not a fist (no longer left flat)', () => {
     // 19 cm long, 9 wide, 7 thick (a Meshy hand modelled with its fingers a little bent): Hector's, Grunt's.
-    const mesh = handMesh([[0.0, 0.19, -0.045, 0.045, -0.035, 0.035]]);
+    const mesh = handMesh([[0.0, 0.19, -0.045, 0.045, -0.035, 0.035]], true);
     const { data } = fit(mesh);
-    expect(data.r.fingers).toBe('mitten');
+    expect(['lanes', 'split']).toContain(data.r.fingers);
     expect(data.r.curl).toBeGreaterThan(0.75);
   });
 

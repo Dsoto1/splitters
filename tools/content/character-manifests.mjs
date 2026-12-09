@@ -329,7 +329,7 @@ export function manifestProblems(m, file = `${m?.id}.json`) {
       need(side.knuckle === undefined || (typeof side.knuckle === 'number' && side.knuckle >= 0.02 && side.knuckle <= 0.3), 'fixes.skin.knuckle: 0.02–0.3 (the knuckle blend, a share of the hand)');
       need(side.joints === undefined || (typeof side.joints === 'number' && side.joints >= 0.02 && side.joints <= 0.3), 'fixes.skin.joints: 0.02–0.3 (the finger-joint blend, a share of the finger)');
       need(side.lanes === undefined || (typeof side.lanes === 'number' && side.lanes > 0 && side.lanes <= 1), 'fixes.skin.lanes: 0–1 (neighbouring fingers blended within this share of a finger\'s width of their boundary)');
-      need(side.fingers === undefined || side.fingers === 'lanes', "fixes.skin.fingers: 'lanes' (fused fingers split evenly into four)");
+      need(side.fingers === undefined || ['lanes', 'three', 'mitten'].includes(side.fingers), "fixes.skin.fingers: 'lanes' (fused fingers split evenly into four), 'three' (a three-fingered paw) or 'mitten' (the fingers bend together, as one)");
     }
     need(k?.hops === undefined || (Number.isInteger(k.hops) && k.hops >= 1 && k.hops <= 4), 'fixes.skin.hops: 1–4 (joints further along the skeleton from a vertex\'s own are dropped)');
     need(k?.clamp === undefined || (typeof k.clamp === 'number' && k.clamp > 0 && k.clamp <= 0.3), 'fixes.skin.clamp: 0–0.3 (influences under it are dropped)');

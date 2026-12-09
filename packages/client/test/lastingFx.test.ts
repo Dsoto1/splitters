@@ -5,18 +5,19 @@ import { lastingFx } from '../src/game/fxMap.ts';
 
 /** A stand-in for GodotVfx: `cap` lasting effects at once, each a handle that records what was done to it. */
 function fakeVfx(cap: number) {
-  const live: { at: { x: number }; level: number; stopped: boolean; steady: boolean; opts: VfxOptions }[] = [];
+  const live: { at: { x: number }; level: number; open: number; effect: string; stopped: boolean; steady: boolean; opts: VfxOptions }[] = [];
   const vfx = {
     get loopRoom() {
       return Math.max(0, cap - live.filter((l) => !l.stopped).length);
     },
     start(_pack: string, _effect: string, at: { x: number }, opts: VfxOptions = {}) {
       if (live.filter((l) => !l.stopped).length >= cap) return null;
-      const l = { at: { x: at.x }, level: 0, stopped: false, steady: !!opts.steady, opts };
+      const l = { at: { x: at.x }, level: 0, open: 1, effect: _effect, stopped: false, steady: !!opts.steady, opts };
       live.push(l);
       const h: VfxHandle = {
         move: (to) => void (l.at.x = to.x),
         setLevel: (v) => void (l.level = v),
+        setOpen: (v) => void (l.open = v),
         stop: () => void (l.stopped = true),
         get done() {
           return l.stopped;
@@ -338,5 +339,21 @@ describe('lasting effects (lastingFx.ts)', () => {
     expect(lastingFx('singularity.portal')).toMatchObject({ pack: 'portal_fx', effect: 'portal_vfx_11', tint: '#6a1fd0' });
     expect(lastingFx('singularity.fire')).toBeNull();
     expect(lastingFx('singularity.portal')?.ground).toBeUndefined();
+  });
+
+  it("plays another effect of the key's pack when asked (a portal's shape and look), restarting on a change, and opens it", () => {
+    const { vfx, live } = fakeVfx(4);
+    const fx = new LastingFx(vfx);
+    const cam = { x: 0, y: 0, z: 0 };
+    fx.want('p', 'portal', { x: 5, y: 0, z: 0 }, { effect: 'oval_portal_vfx_09', open: 0.4 });
+    fx.update(cam);
+    expect(live[0]).toMatchObject({ effect: 'oval_portal_vfx_09', open: 0.4, stopped: false });
+    fx.want('p', 'portal', { x: 5, y: 0, z: 0 }, { effect: 'oval_portal_vfx_09' });
+    fx.update(cam);
+    expect(live.length).toBe(1);
+    fx.want('p', 'portal', { x: 5, y: 0, z: 0 }, { effect: 'portal_vfx_03' });
+    fx.update(cam);
+    expect(live[0]!.stopped).toBe(true);
+    expect(live.find((l) => !l.stopped)?.effect).toBe('portal_vfx_03');
   });
 });
