@@ -310,7 +310,19 @@ export class PropBatches {
     private readonly keepMergedData = false,
     /** Dithered fades between levels of detail (game/propFade.ts; `?perfoff=propfade` turns it off). */
     private readonly fade = false,
-  ) {}
+    /**
+     * `names`: the start of its meshes' names (`static`; the backdrop's `backdrop`, which keeps them out of the shadow
+     * pass, splats and the like, as its instances were). `shadows` false: nothing it draws casts, and it makes no
+     * shadow-only batches (the backdrop past the border, docs/perf/2026-12-09-backdrop.md).
+     */
+    opts: { names?: string; shadows?: boolean } = {},
+  ) {
+    this.names = opts.names ?? 'static';
+    this.shadows = opts.shadows ?? true;
+  }
+
+  private readonly names: string;
+  private readonly shadows: boolean;
 
   /**
    * Draw the prop under `root` (placed and turned: its world matrix is the copy's) as a copy of model `path` in its
@@ -359,7 +371,7 @@ export class PropBatches {
     if (tint && !merged) g.tinted = true;
     g.stale = true;
     // Indoors (under a roof: shared map/indoors.ts) it casts nothing, near the camera or not: the sun never reaches it.
-    if (small && !indoor) this.nearOf(model).copies.push(copy);
+    if (small && !indoor && this.shadows) this.nearOf(model).copies.push(copy);
     this.lastX = Infinity;
     return true;
   }
@@ -512,7 +524,7 @@ export class PropBatches {
       data.uvs2 = merged.uvs2;
       data.colors = merged.colors;
       data.indices = merged.indices;
-      const mesh = new Mesh(`static_merged_${this.seq++}_${materialName(part.material)}_${cell.key}`, this.scene);
+      const mesh = new Mesh(`${this.names}_merged_${this.seq++}_${materialName(part.material)}_${cell.key}`, this.scene);
       data.applyToMesh(mesh, false);
       // Its vertices are on the graphics card now and nothing reads them back (a rebuild starts again from the models'
       // levels; only the index list changes): no copy kept in the page, as the shadow proxies do (St. John's: 1.1
@@ -600,7 +612,7 @@ export class PropBatches {
     const lod = g.model.levels.length > 1;
     const allSmall = c.quiet;
     const meshes = g.model.levels[level]!.parts.map((part, pi) => {
-      const mesh = this.partMesh(`static_batch_${this.seq++}_${g.model.path}_l${level}_p${pi}_${sector}`, part);
+      const mesh = this.partMesh(`${this.names}_batch_${this.seq++}_${g.model.path}_l${level}_p${pi}_${sector}`, part);
       mesh.thinInstanceSetBuffer('matrix', matrices, 16, false);
       if (colors) mesh.thinInstanceSetBuffer('color', colors, 4, false);
       // Never changing (no levels of detail, nothing that breaks): merged into the shadow proxies like the instances were
@@ -608,7 +620,7 @@ export class PropBatches {
       // are never merged: a proxy would keep a broken prop's shadow.
       // They say when their copies change (`thinVersion`), so the static shadow cache keeps them while they don't.
       // With `shadowSets` a batch with levels of detail casts nothing: the model's static shadow batches do.
-      mesh.metadata = allSmall ? { castsNoShadow: true, propBatch: true, ...(c.breakable ? { breakable: true } : {}) } : c.breakable ? { propBatch: true, breakable: true, thinVersion: 0 } : lod ? (this.shadowSets ? { propBatch: true, castsNoShadow: true } : { propBatch: true }) : { staticThin: true, propBatch: true };
+      mesh.metadata = !this.shadows ? { castsNoShadow: true, propBatch: true } : allSmall ? { castsNoShadow: true, propBatch: true, ...(c.breakable ? { breakable: true } : {}) } : c.breakable ? { propBatch: true, breakable: true, thinVersion: 0 } : lod ? (this.shadowSets ? { propBatch: true, castsNoShadow: true } : { propBatch: true }) : { staticThin: true, propBatch: true };
       return mesh;
     });
     b = { level, copies, meshes, matrices, colors, dirty: true };
@@ -626,6 +638,7 @@ export class PropBatches {
     for (const m of g.shadows) m.dispose(false, false);
     g.shadows = [];
     // Merged copies always cast this way (their merged meshes cast nothing); batched ones with `shadowSets` and levels.
+    if (!this.shadows) return;
     const lodSets = this.shadowSets && g.model.levels.length >= 2;
     const casting = g.copies.filter((k) => !k.quiet && !k.breakable && (k.merged || lodSets));
     if (!casting.length) return;
@@ -633,7 +646,7 @@ export class PropBatches {
       const matrices = new Float32Array(copies.length * 16);
       copies.forEach((k, i) => matrices.set(k.matrix, 16 * i));
       g.model.levels[0]!.parts.forEach((part, pi) => {
-        const mesh = this.partMesh(`static_shadow_${this.seq++}_${g.model.path}_p${pi}_${sector}`, part);
+        const mesh = this.partMesh(`${this.names}_shadow_${this.seq++}_${g.model.path}_p${pi}_${sector}`, part);
         mesh.thinInstanceSetBuffer('matrix', matrices, 16, true);
         mesh.thinInstanceRefreshBoundingInfo(false);
         mesh.layerMask = 0;
@@ -691,7 +704,7 @@ export class PropBatches {
       const set: FadeSet = { level, meshes: [], matrices: new Float32Array(16 * 4), colors: new Float32Array(4 * 4).fill(1), values: new Float32Array(4).fill(1), shown: 0 };
       set.matrices.set([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, -10000, 0, 1]);
       set.meshes = lv.parts.map((part, pi) => {
-        const mesh = this.partMesh(`static_fade_${this.seq++}_${g.model.path}_l${level}_p${pi}`, part);
+        const mesh = this.partMesh(`${this.names}_fade_${this.seq++}_${g.model.path}_l${level}_p${pi}`, part);
         // (Read by the fade plugin's defines before anything else: the dither is built for this mesh only.)
         mesh.metadata = { propBatch: true, propFade: true, castsNoShadow: true };
         this.fadeBuffers(set, mesh);
@@ -798,7 +811,7 @@ export class PropBatches {
     const level = model.levels[0]!;
     const matrices = new Float32Array(16);
     const meshes = level.parts.map((part, pi) => {
-      const mesh = this.partMesh(`static_batch_near_${this.seq++}_${model.path}_p${pi}`, part);
+      const mesh = this.partMesh(`${this.names}_batch_near_${this.seq++}_${model.path}_p${pi}`, part);
       mesh.layerMask = 0;
       // One (empty) copy from the start, so its shaders are the thin-instanced ones from the first check on.
       mesh.thinInstanceSetBuffer('matrix', matrices, 16, false);
