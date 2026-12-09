@@ -51,10 +51,10 @@ export class BackdropVisuals {
   /** Props dressing the belt past the border (dropped with the rest). */
   private nodes: TransformNode[] = [];
   /**
-   * The belt's props drawn in batches (docs/perf/2026-12-09-backdrop.md; `?perfoff=propbatch`, which turns off the map's prop batches too, draws each as a node
-   * of GPU instances, as before): thin instances per model, material and square, or merged per square and material,
-   * with their levels of detail picked from the camera before each frame. Named `backdrop_…` and casting nothing, as
-   * the instances were.
+   * The belt's props drawn in batches (docs/perf/2026-12-09-backdrop.md; `?perfoff=propbatch`, which turns off the
+   * map's prop batches too, draws each as a node of GPU instances, as before): thin instances per model, material and
+   * square, or merged per square and material, with their levels of detail picked from the camera before each frame.
+   * Named `backdrop_…` and casting nothing, as the instances were.
    */
   private batches: PropBatches | null = null;
   private batchObserver: Observer<Scene> | null = null;
