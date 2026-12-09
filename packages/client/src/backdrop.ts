@@ -51,7 +51,7 @@ export class BackdropVisuals {
   /** Props dressing the belt past the border (dropped with the rest). */
   private nodes: TransformNode[] = [];
   /**
-   * The belt's props drawn in batches (docs/perf/2026-12-09-backdrop.md; `?perfoff=backdropbatch` draws each as a node
+   * The belt's props drawn in batches (docs/perf/2026-12-09-backdrop.md; `?perfoff=propbatch`, which turns off the map's prop batches too, draws each as a node
    * of GPU instances, as before): thin instances per model, material and square, or merged per square and material,
    * with their levels of detail picked from the camera before each frame. Named `backdrop_…` and casting nothing, as
    * the instances were.
@@ -477,7 +477,7 @@ export class BackdropVisuals {
   private placeProps(props: readonly PropEntity[]): void {
     const models = this.models;
     if (!models || !props.length) return;
-    const batches = perfOn('backdropbatch') ? this.beltBatches(models) : null;
+    const batches = perfOn('propbatch') ? this.beltBatches(models) : null;
     const copies = beltCopies(props);
     for (const e of props) this.nodes.push(createPropNode(this.scene, models, e, `backdrop_belt_${this.nodes.length}`, true, true, null, batches, false, false, copies.get(e.model) ?? 1));
   }
@@ -520,7 +520,7 @@ export class BackdropVisuals {
     box.material = this.styler.surfaceMaterial(doc, pick3(rand, ['pbr_glass_facade', 'pbr_brick_red', 'pbr_concrete', 'pbr_plaster', 'pbr_siding', 'pbr_brick_old']), null);
     box.isPickable = false;
     box.freezeWorldMatrix();
-    if (perfOn('backdropbatch')) this.blocks.push(box);
+    if (perfOn('propbatch')) this.blocks.push(box);
     else this.meshes.push(box);
   }
 
