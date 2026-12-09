@@ -1,6 +1,6 @@
 // Pictures of the far backdrop, to compare two builds' look (docs/perf/2026-12-09-backdrop.md): an offline match with no
-// bots (`?test=1`), the camera held at fixed viewpoints (a spawn's eye looking out over the border, and a point high
-// over the middle of the map looking out and down) by day and by night, at each graphics quality.
+// bots (`?test=1&sim=main`), the camera held at fixed viewpoints (the eye at the spawn nearest the level's edge looking
+// straight out across it, and a point high over that edge looking out and down) by day and by night, at each graphics quality.
 //
 //   node tools/perf/backdrop-shots.mjs     (after `pnpm build`; serves BS_DIST on BS_PORT, default 4897, which must be free)
 //   BS_DIST=<build dir>  BS_OUT=<dir>/<prefix> (pictures <prefix>-<time>-<quality>-<spot>.jpg)
@@ -72,7 +72,7 @@ async function run(browser, time, quality) {
   if (time === 'night') await ctx.route(new RegExp(`/assets/${MAP}-[^/]+\\.js$`), (route) => route.fulfill({ status: 200, contentType: 'text/javascript', body: nightMap() }));
   const page = await ctx.newPage();
   page.on('pageerror', (e) => console.log(`  page error: ${e.message}`));
-  await page.goto(`${CLIENT}/?offline=${MAP}&gamemode=core.tdm&bots=0&test=1`);
+  await page.goto(`${CLIENT}/?offline=${MAP}&gamemode=core.tdm&bots=0&test=1&sim=main`);
   await page.waitForFunction(() => window.__cs?.local?.alive && window.__cs.phase() === 'playing', null, { timeout: 900000, polling: 1000 });
   await page.addStyleTag({ content: '#hud, .hud, #crosshair, #viewmodel { visibility: hidden !important; }' });
   // The viewpoints, from the spawn's eye and the level's extent; the game's camera held there from now on.
@@ -89,21 +89,31 @@ async function run(browser, time, quality) {
       z1 = Math.max(z1, b.maximumWorld.z);
       y1 = Math.max(y1, b.maximumWorld.y);
     }
-    const eye = scene.activeCamera.globalPosition;
-    const cx = (x0 + x1) / 2;
-    const cz = (z0 + z1) / 2;
-    // Out from the middle, over the spawn's nearest border.
-    const out = Math.atan2(eye.x - cx, eye.z - cz);
+    // The spawn nearest the level's edge, looking straight out across that edge at the belt.
+    const spawns = window.__match.map.entities.filter((e) => e.kind === 'spawn').map((e) => e.position);
+    let best = null;
+    for (const [x, y, z] of spawns) {
+      for (const [d, yaw] of [[x1 - x, Math.PI / 2], [x - x0, -Math.PI / 2], [z1 - z, 0], [z - z0, Math.PI]]) {
+        if (!best || d < best.d) best = { d, yaw, x, y, z };
+      }
+    }
+    const fx = Math.sin(best.yaw);
+    const fz = Math.cos(best.yaw);
+    // The high point: over the level's edge in front of that spawn, a little inside it.
+    const reach = Math.max(0, best.d - 10);
     const orig = v.setCamera.bind(v);
     window.__bsSpot = null;
+    // No gun in the hands: the scenery is what is looked at.
+    v.setViewmodel(undefined);
+    v.setViewmodel = () => {};
     v.setCamera = (e, yaw, pitch, fov, roll) => {
       const s = window.__bsSpot;
       if (s) orig({ x: s.x, y: s.y, z: s.z }, s.yaw, s.pitch, fov, 0);
       else orig(e, yaw, pitch, fov, roll);
     };
     return {
-      spawn: { x: eye.x, y: eye.y, z: eye.z, yaw: out, pitch: 0.02 },
-      high: { x: cx, y: Math.min(y1, 120) + 15, z: cz, yaw: out, pitch: -0.12 },
+      spawn: { x: best.x, y: best.y + 1.7, z: best.z, yaw: best.yaw, pitch: 0.02 },
+      high: { x: best.x + fx * reach, y: Math.min(y1, 120) + 15, z: best.z + fz * reach, yaw: best.yaw, pitch: -0.25 },
     };
   });
   await sleep(WAIT * 1000);
