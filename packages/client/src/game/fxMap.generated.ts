@@ -350,8 +350,8 @@ export const FX_MAP = {
     },
     "bubble": {
       "pack": "poison_fx",
-      "effect": "poison_puddle_vfx_01",
-      "scale": 0.3,
+      "effect": "poison_area_vfx_01",
+      "scale": 0.4,
       "anim": "oneshot"
     },
     "vortex": {

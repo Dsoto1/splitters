@@ -641,7 +641,7 @@ The owner approved the unused BinBun effects (docs/BINBUN_AUDIT.md, proposals 1 
   (`area.toxic`: `poison_area_vfx_01`) on the floor under it (found once by a ray down: a bubble can burst in the air),
   showing how far it reaches. Its edge is soft and fades into the ground at 5 m, so the reach is marked twice: a thin
   steady green rim on the floor at the radius (one in-house torus), and the in-house dome kept very faint over it (0.25
-  of its own look, `TOXIC_DOME_UNDER`; whole again while neither the cloud nor the area has a place). The acid splash is the green puddle's `oneshot` (`poison_puddle_vfx_01`) in place of the green-tinted hit.
+  of its own look, `TOXIC_DOME_UNDER`; whole again while neither the cloud nor the area has a place). The acid splash is the green area's `oneshot` (`poison_area_vfx_01`, about 2.5 s like the goo's; the green puddle's ran 8 s and under sustained fire would fill the cap on small splashes) in place of the green-tinted hit.
   Pictures: docs/pictures/binbun-fx-a-acid.jpg.
 - **One lasting effect per zone, never per hit.** The small-splash rule stands (the splash stays one merged minor
   effect per shooter every 120 ms). Puddles and areas are `ground` effects: together they hold at most half of the
