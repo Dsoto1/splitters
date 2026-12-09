@@ -80,8 +80,6 @@ const TURNED = 0.7;
 const STRAY = 1.6;
 /** A finger gap: a run of cells across the fingers holding at most this share of the fullest cell. */
 const GAP = 0.18;
-/** A hand whose four lanes' far half is this full at the lines between them has no finger shape (a solid lump, a mitten glove): it curls as one. */
-const LUMP = 1.01;
 
 /** The side's joint names. */
 const names = (s) => ({
@@ -381,9 +379,10 @@ export function fingerPieces(uvt, nbrs, uK, u1, lo, hi) {
     const total = pieces.reduce((n, m) => n + m.length, 0);
     const big = pieces
       .filter((m) => m.length >= Math.max(3, 0.03 * total))
-      .map((m) => ({ members: m, v: m.reduce((x, k) => x + uvt[k][1], 0) / m.length, top: Math.max(...m.map((k) => uvt[k][0])) }))
-      // (Across the fingers, not the thumb's tip out past them; and reaching well up the fingers, not a knuckle's bump.)
-      .filter((p) => p.v <= hi + 0.05 * fw && p.v >= lo - 0.1 * fw && p.top > uK + 0.6 * L)
+      .map((m) => ({ members: m, v: m.reduce((x, k) => x + uvt[k][1], 0) / m.length, top: Math.max(...m.map((k) => uvt[k][0])), low: Math.min(...m.map((k) => uvt[k][0])) }))
+      // (Across the fingers, not the thumb's tip out past them; reaching well up the fingers and a finger's length of
+      // its own: a mitten's fingertip bumps are not fingers.)
+      .filter((p) => p.v <= hi + 0.05 * fw && p.v >= lo - 0.1 * fw && p.top > uK + 0.6 * L && p.top - p.low >= 0.2 * L)
       .sort((x, y) => y.v - x.v);
     levels.push({ level, pieces: big });
   }
@@ -421,59 +420,104 @@ export function fingerLayout(uvt, uK, u1, opts = {}) {
   // The pieces the mesh splits the fingers into (fingerPieces), and the knuckle line from where their webs join: a
   // knuckle sits a quarter of the finger's length below its web (the hand's proportions put it there only roughly).
   const pieces = opts.nbrs ? fingerPieces(uvt, opts.nbrs, uK, u1, ext[0], ext[1]) : null;
-  if (pieces && opts.knuckle !== false) uK = Math.min(uK + 0.2 * L0, Math.max(uK - 0.2 * L0, pieces.web - 0.25 * (u1 - pieces.web)));
+  const uK0 = uK;
+  if (pieces && opts.knuckle !== false) uK = Math.min(uK + 0.12 * L0, Math.max(uK - 0.12 * L0, pieces.web - 0.25 * (u1 - pieces.web)));
+  // (Where the moved knuckle line leaves too few points to lay the lanes out, the line where it was: a low-poly hand's
+  // fingers are a few points at the knuckles and tips. The Female Pirate's.)
+  const retry = () => (uK !== uK0 ? fingerLayout(uvt, uK0, u1, { ...opts, knuckle: false }) : null);
   const L = u1 - uK;
   const [lo, hi] = extent(uK) ?? ext;
   const fw = hi - lo;
-  if (fw < 0.01) return null;
+  if (fw < 0.01) return retry();
   const inF = (x) => x[0] >= uK + BANDS[0][0] * L && x[0] <= u1;
   const F = uvt.filter(inF);
-  if (F.length < 16) return null;
+  if (F.length < 12) return retry();
   const bandOf = (x) => BANDS.findIndex(([a, b]) => x[0] >= uK + a * L && x[0] < uK + b * L);
   const bands = BANDS.map((_, i) => F.filter((x) => bandOf(x) === i));
-  if (bands.some((b) => b.length < 6)) return null;
-  // With pieces (two to four), each piece takes one lane, and the widest take one more each until there are four (a
-  // piece of two fused fingers); without, four lanes spread over the fingers' width (k-means near their even places).
+  // (A low-poly hand's fingers can be points at their tips and little between: the far band's lanes for both, the
+  // fingers straight. Outlaw Ranger's left hand.)
+  let thin = -1;
+  for (const [a, b] of [[0, 1], [1, 0]]) if (bands[a].length < 4 && bands[b].length >= 12) (bands[a] = bands[b]), (thin = a);
+  if (bands.some((b) => b.length < 4)) return retry();
+  // Four lanes (three for a three-fingered paw), each finger's, laid out by the pieces where the mesh has them.
   const K = opts.count === 3 ? 3 : 4;
-  const P = pieces?.pieces ?? [];
-  const lanesIn = P.map(() => 1);
-  if (P.length && P.length < K) {
-    const widths = P.map((p) => {
-      const vs = p.members.map((i) => uvt[i][1]);
-      return pct(vs, 95) - pct(vs, 5);
-    });
-    for (let extra = K - P.length; extra > 0; extra--) {
-      let w = 0;
-      for (let i = 1; i < P.length; i++) if (widths[i] / (lanesIn[i] + 1) > widths[w] / (lanesIn[w] + 1)) w = i;
-      lanesIn[w]++;
-    }
-  }
+  // Each piece's span across (its 5th to 95th percentile). Pieces that overlap across are not fingers side by side
+  // (a mitten's shell with fingertip shells on it: Crew Alchemist's glove): left out, the lanes spread as on a fused hand.
+  let P = pieces?.pieces ?? [];
+  const spans = P.map((p) => {
+    const vs = p.members.map((i) => uvt[i][1]);
+    return [pct(vs, 5), pct(vs, 95)];
+  });
+  const overlap = spans.some(([a0, a1], i) => spans.some(([b0, b1], j) => j > i && Math.min(a1, b1) - Math.max(a0, b0) > 0.5 * Math.min(a1 - a0, b1 - b0)));
+  if (overlap) P = [];
   const usePieces = P.length >= 2 && P.length <= K;
-  const pieceLanes = [];
-  {
-    let k = 0;
-    for (const n of lanesIn) {
-      pieceLanes.push([k, k + n - 1]);
-      k += n;
+  // The lanes over the fingers' width (k-means near their even places; index first, the highest across).
+  const init = Array.from({ length: K }, (_, k) => hi - ((k + 0.5) / K) * fw);
+  const spread = bands.map((b) => centresOf(b.map((x) => x[1]), init, (LANE_MOVE * fw) / K));
+  // With pieces (two to four), each takes as many lanes as it is fingers wide (at least one: a piece of two fused
+  // fingers takes two), and the lanes left over go to the skin outside the pieces (a short little finger the pieces
+  // missed keeps its own lane), to the widest stretch first.
+  let pieceLanes = null;
+  let regions = null;
+  if (usePieces) {
+    const laneW = fw / K;
+    // (A finger's piece is narrower than its lane, the lanes taking the gaps between: a piece four fifths of a lane wide
+    // is one finger.)
+    const n = spans.map(([a0, a1]) => Math.max(1, Math.round((a1 - a0) / (0.8 * laneW))));
+    while (n.reduce((x, y) => x + y, 0) > K) {
+      let w = n.findIndex((x) => x > 1);
+      if (w < 0) break;
+      for (let i = 0; i < n.length; i++) if (n[i] > 1 && (spans[i][1] - spans[i][0]) / n[i] < (spans[w][1] - spans[w][0]) / n[w]) w = i;
+      n[w]--;
     }
+    // The stretches outside the pieces: above the first (index side), between, below the last.
+    const gaps = P.map((_, i) => [i === 0 ? hi : spans[i - 1][0], spans[i][1]]);
+    gaps.push([spans[P.length - 1][0], lo]);
+    const m = gaps.map(() => 0);
+    for (let left = K - n.reduce((x, y) => x + y, 0); left > 0; left--) {
+      let w = 0;
+      for (let i = 1; i < gaps.length; i++) if ((gaps[i][0] - gaps[i][1]) / (m[i] + 1) > (gaps[w][0] - gaps[w][1]) / (m[w] + 1)) w = i;
+      m[w]++;
+    }
+    let k = 0;
+    pieceLanes = [];
+    regions = [];
+    gaps.forEach((g, i) => {
+      if (m[i]) regions.push({ from: k, n: m[i], hi: g[0], lo: g[1] });
+      k += m[i];
+      if (i < P.length) {
+        pieceLanes.push([k, k + n[i] - 1]);
+        k += n[i];
+      }
+    });
   }
   const fitK = () => {
-    // Index first: the highest across.
-    const init = Array.from({ length: K }, (_, k) => hi - ((k + 0.5) / K) * fw);
-    const centres = usePieces
-      ? BANDS.map((_, b) =>
-          P.flatMap((p, i) => {
-            const n = lanesIn[i];
-            const vs = p.members.filter((j) => bandOf(uvt[j]) === b).map((j) => uvt[j][1]);
-            const all = p.members.map((j) => uvt[j][1]);
-            const use = vs.length >= 2 * n ? vs : all;
-            if (n === 1) return [use.reduce((x, v) => x + v, 0) / use.length];
+    const centres = BANDS.map((_, b) => {
+      const c = spread[b].slice();
+      // (A lane outside the pieces: the middle of the skin in its stretch, else of the stretch.)
+      if (usePieces)
+        for (const r of regions) {
+          const vs = bands[b].map((x) => x[1]).filter((v) => v < r.hi && v > r.lo);
+          const a0 = vs.length >= 2 * r.n ? pct(vs, 98) : r.hi;
+          const a1 = vs.length >= 2 * r.n ? pct(vs, 2) : r.lo;
+          for (let j = 0; j < r.n; j++) c[r.from + j] = a0 - ((j + 0.5) / r.n) * (a0 - a1);
+        }
+      if (usePieces)
+        P.forEach((p, i) => {
+          const [k0, k1] = pieceLanes[i];
+          const n = k1 - k0 + 1;
+          const vs = p.members.filter((j) => bandOf(uvt[j]) === b).map((j) => uvt[j][1]);
+          const all = p.members.map((j) => uvt[j][1]);
+          const use = vs.length >= 2 * n ? vs : all;
+          if (n === 1) c[k0] = use.reduce((x, v) => x + v, 0) / use.length;
+          else {
             const a0 = pct(use, 98);
             const a1 = pct(use, 2);
-            return centresOf(use, Array.from({ length: n }, (_, k) => a0 - ((k + 0.5) / n) * (a0 - a1)), ((a0 - a1) * LANE_MOVE) / n);
-          }),
-        )
-      : bands.map((b) => centresOf(b.map((x) => x[1]), init, (LANE_MOVE * fw) / K));
+            centresOf(use, Array.from({ length: n }, (_, k) => a0 - ((k + 0.5) / n) * (a0 - a1)), ((a0 - a1) * LANE_MOVE) / n).forEach((x, k) => (c[k0 + k] = x));
+          }
+        });
+      return c.sort((x, y) => y - x);
+    });
     const bounds = centres.map((c) => c.slice(1).map((x, k) => (c[k] + x) / 2));
     const score = gapScore(bands[1].map((x) => x[1]), bounds[1], lo, hi);
     return { K, centres, bounds, score };
@@ -482,6 +526,7 @@ export function fingerLayout(uvt, uK, u1, opts = {}) {
   const four = usePieces && P.length === K;
   const kind = opts.kind ?? (four || pick.score <= GAP ? 'gaps' : 'lanes');
   const uB = bands.map((b) => b.reduce((a, x) => a + x[0], 0) / b.length);
+  if (thin >= 0) uB[thin] = uK + ((BANDS[thin][0] + BANDS[thin][1]) / 2) * L;
   /** Where along the hand a point sits between the bands' middles (0 the near band's, 1 the far one's). */
   const f = (u) => Math.min(1, Math.max(0, (u - uB[0]) / (uB[1] - uB[0] || 1e-6)));
   const bound = (k, u) => pick.bounds[0][k] + (pick.bounds[1][k] - pick.bounds[0][k]) * f(u);
@@ -513,9 +558,9 @@ export function fingerLayout(uvt, uK, u1, opts = {}) {
     const c0 = pick.centres[0][k];
     const c1 = pick.centres[1][k];
     // The lane's middle across, carried to the knuckle line and the tip along the line through the bands' middles.
-    // (Not carried below the near band's middle: a fanned finger's line run back to the knuckles left its knuckle
-    // joint off its skin.)
-    const vAt = (u) => c0 + ((c1 - c0) * (Math.max(u, uB[0]) - uB[0])) / (uB[1] - uB[0] || 1e-6);
+    // (Not carried below the near band's middle or past the far one's: a fanned finger's line run back to the knuckles
+    // left its knuckle joint off its skin, and run on to the tip, its tip joint.)
+    const vAt = (u) => c0 + ((c1 - c0) * (Math.min(uB[1], Math.max(u, uB[0])) - uB[0])) / (uB[1] - uB[0] || 1e-6);
     const tNear = mean(near, 2, mean(mine, 2, 0));
     const tFar = mean(far, 2, tNear);
     const tAt = (u) => tNear + ((tFar - tNear) * (u - uB[0])) / (uB[1] - uB[0] || 1e-6);
@@ -565,8 +610,10 @@ export function thumbLayout(uvt, uK, u1, lo, hi, span) {
  * where the grown ring widens into the palm. Returns thumbLayout's shape (its line from where it leaves the palm to
  * its tip) or null where no thumb stands out (a thumb modelled against the palm: the ring widens at once).
  */
-export function thumbByMesh(uvt, nbrs, uK, span) {
-  const below = uvt.map((x, i) => i).filter((i) => uvt[i][0] < uK);
+export function thumbByMesh(uvt, nbrs, uK, span, u1 = uK + span) {
+  // (A little past the knuckle line too: a long thumb's tip reaches it, and a point lower down its side grew a thumb
+  // along the palm's edge: Crew Alchemist's glove.)
+  const below = uvt.map((x, i) => i).filter((i) => uvt[i][0] < uK + 0.2 * (u1 - uK));
   if (below.length < 12) return null;
   let tip = below[0];
   for (const i of below) if (0.5 * uvt[i][0] + uvt[i][1] > 0.5 * uvt[tip][0] + uvt[tip][1]) tip = i;
@@ -698,9 +745,9 @@ export function fitHands({ meshes, jointNames, world, rig, overrides = {}, skin 
     const uK = u0 + KNUCKLE_AT * span;
     const closed = hand.fist && o.curl === undefined;
     // The fingers' layout (fingerLayout): each finger's lane of skin, past the thumb, so each finger's skin follows its
-    // own chain. A hand with no layout to find (too little past the knuckles), `mitten` (the manifest's: the fingers
-    // bend together, as one) or a solid lump with no finger shape (`shape` over LUMP) curls as one wide finger on the
-    // middle finger's chain. (`fixes.skin.fingers`: 'lanes' fused fingers split into four lanes whatever the gaps say,
+    // own chain; a solid glove with no finger shape is split into four lanes all the same (its fingers bend apart, as
+    // a gloved hand's do). A hand with no layout to find (too little past the knuckles) or `mitten` (the manifest's: the
+    // fingers bend together, as one) curls as one wide finger on the middle finger's chain. (`fixes.skin.fingers`: 'lanes' fused fingers split into four lanes whatever the gaps say,
     // 'three' a three-fingered paw.)
     const kindOpt = sk.fingers === 'lanes' ? { kind: 'lanes', count: 4 } : sk.fingers === 'three' ? { count: 3 } : {};
     // The hand's own points in its frame, with the triangles that join them (the fingers' pieces: fingerPieces).
@@ -709,11 +756,15 @@ export function fitHands({ meshes, jointNames, world, rig, overrides = {}, skin 
       return [dot(p, along), dot(p, across), dot(p, palmSide)];
     });
     const nbrs = main.idx ? graphOf(main.idx, verts, main.pos) : null;
-    const found = closed || o.mitten || sk.fingers === 'mitten' ? null : fingerLayout(uvtV, uK, u1, { ...kindOpt, nbrs });
-    const layout = found && (found.shape <= LUMP || sk.fingers === 'lanes') ? found : null;
+    // The thumb by the mesh first: its skin is left out of the fingers' layout (a thumb reaching past the knuckle line
+    // widened the fingers' extent and took the index finger's lane).
+    const thumbMesh = closed || o.thumb === false || !nbrs ? null : thumbByMesh(uvtV, nbrs, uK, span, u1);
+    const uvtF = thumbMesh ? uvtV.map((x, i) => (thumbMesh.dist[i] < thumbMesh.reach ? [-Infinity, x[1], x[2]] : x)) : uvtV;
+    const found = closed || o.mitten || sk.fingers === 'mitten' ? null : fingerLayout(uvtF, uK, u1, { ...kindOpt, nbrs });
+    const layout = found;
     const mode = closed ? 'none' : layout ? (layout.kind === 'gaps' ? 'split' : 'lanes') : 'mitten';
     // The thumb (thumbLayout): its own chain where it stands out from the palm (not on a fist).
-    const thumb = closed || o.thumb === false ? null : ((nbrs && thumbByMesh(uvtV, nbrs, uK, span)) ?? thumbLayout(hand.uvt, uK, u1, found?.lo ?? vP - width / 2, found?.hi ?? vP + width / 2, span));
+    const thumb = closed || o.thumb === false ? null : (thumbMesh ?? thumbLayout(hand.uvt, uK, u1, found?.lo ?? vP - width / 2, found?.hi ?? vP + width / 2, span));
     // How far the fingers close in the game: open hands all the way. A mitten curls as one wide finger, at the
     // knuckle line and at the two joints along it (bent once at the knuckles, as it was, it stood out from the gun
     // as a flat paddle: the support hands under a handguard, King Aldric's, Dusty Colt's).
@@ -739,8 +790,14 @@ export function fitHands({ meshes, jointNames, world, rig, overrides = {}, skin 
     // Without (a mitten): across the fingers' own width (else the hand's), at the palm's middle.
     // (The knuckle line where the fingers' webs put it, with a layout.)
     const uKf = layout?.uK ?? uK;
-    const vMid = found ? (found.lo + found.hi) / 2 : vP;
-    const wMid = found ? found.width : width;
+    // (A mitten's: the width its fingers take, past the thumb, else the hand's: the hand's width with the thumb put the
+    // index finger's joints off the skin.)
+    const own = found ? null : (() => {
+      const top = uvtF.filter((x) => x[0] >= uK + 0.3 * (u1 - uK) && x[0] <= u1).map((x) => x[1]);
+      return top.length >= 8 ? [pct(top, 2), pct(top, 98)] : null;
+    })();
+    const vMid = found ? (found.lo + found.hi) / 2 : own ? (own[0] + own[1]) / 2 : vP;
+    const wMid = found ? found.width : own ? own[1] - own[0] : width;
     const fingerLine = FINGERS.map((_, f) => {
       const lane = layout?.fingers.find((x) => x.finger === f);
       if (lane) return { base: at(...lane.base), tip: at(...lane.tip) };
@@ -774,12 +831,13 @@ export function fitHands({ meshes, jointNames, world, rig, overrides = {}, skin 
     /** Each finger's share of a point past the knuckles: its lane's, blended with the next lane's near the line between them where the fingers are fused (or `fixes.skin.lanes`), so they bend apart without tearing. */
     const sharesOf = (u, v, i) => {
       if (!layout) return [[1, 1]];
-      const r = layout.lanesOf(i);
+      // (`fixes.skin.lanes` shares the lines between lanes whatever the pieces: its blend across gaps too.)
+      const r = sk.lanes === undefined ? layout.lanesOf(i) : null;
       // A finger the mesh shapes on its own: all its skin on its chain.
       if (r && r[0] === r[1]) return [[layout.order[r[0]], 1]];
       const k = r ? layout.laneOf(u, v, r[0], r[1]) : layout.laneOf(u, v);
       const f = layout.order[k];
-      const blend = sk.lanes ?? (layout.kind === 'lanes' ? LANE_BLEND : 0);
+      const blend = sk.lanes ?? (layout.kind === 'lanes' || (r && r[1] > r[0]) ? LANE_BLEND : 0);
       if (!blend) return [[f, 1]];
       const reach = blend * layout.spacing;
       for (const [kb, other] of [[k - 1, k - 1], [k, k + 1]]) {
@@ -884,7 +942,7 @@ export function fitHands({ meshes, jointNames, world, rig, overrides = {}, skin 
       thumb: thumb ? 'own' : 'rigid',
       ...(o.together ? { together: o.together } : {}),
     };
-    log(`hand_${s}: ${pts.length} vertices${loose ? ' (some taken from the forearm)' : ''}, ${(span * 100).toFixed(1)} cm long, ${(width * 100).toFixed(1)} wide, ${(thickness * 100).toFixed(1)} thick${hand.turned ? ', turned on its joint' : ''}${hand.cuff !== undefined ? ', a cuff at the wrist left out' : ''}: ${mode}${mode === 'none' ? ' (already closed)' : `, curl ${curl}, ${weighted} vertices on the fingers`}${layout ? ` (${layout.count} lanes, ${layout.pieces} pieces, gaps ${layout.score}, knuckles ${((layout.uK - uK) * 100).toFixed(1)} cm)` : found ? ` (a lump: ${found.shape})` : ''}, thumb ${thumb ? `own (${thumbed} vertices)` : 'rigid'}`);
+    log(`hand_${s}: ${pts.length} vertices${loose ? ' (some taken from the forearm)' : ''}, ${(span * 100).toFixed(1)} cm long, ${(width * 100).toFixed(1)} wide, ${(thickness * 100).toFixed(1)} thick${hand.turned ? ', turned on its joint' : ''}${hand.cuff !== undefined ? ', a cuff at the wrist left out' : ''}: ${mode}${mode === 'none' ? ' (already closed)' : `, curl ${curl}, ${weighted} vertices on the fingers`}${layout ? ` (${layout.count} lanes, ${layout.pieces} pieces, gaps ${layout.score}, knuckles ${((layout.uK - uK) * 100).toFixed(1)} cm)` : ''}, thumb ${thumb ? `own (${thumbed} vertices)` : 'rigid'}`);
   }
   return { moved, data };
 }

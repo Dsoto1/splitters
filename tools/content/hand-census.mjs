@@ -21,10 +21,10 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 
 export const FINGER_NAMES = ['index', 'middle', 'ring', 'pinky'];
 /** A finger chain holding less than this share of the finger skin isn't counted as used. */
-export const USED = 0.08;
+export const USED = 0.05;
 /** A thumb chain holding less than this many vertices' worth of weight is rigid (the thumb rides the hand). */
 export const THUMB_RIGID = 3;
-/** A finger joint further than this, square to the hand, from the middle of its own finger's skin lies off the skin (m). */
+/** A finger whose joint line lies further than this from the middle of the skin it holds has its joints off its skin (m). */
 export const OFF = 0.015;
 
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -54,23 +54,20 @@ export function handCensus({ verts, joints, frame, mode, side }) {
   for (const v of verts) for (const [n, w] of v.w) total[chainOf(n)] = (total[chainOf(n)] ?? 0) + w;
   const fingerSum = FINGER_NAMES.reduce((s, f) => s + total[f], 0);
   const used = FINGER_NAMES.filter((f) => fingerSum > 0 && total[f] / fingerSum >= USED);
-  // Each used finger's joints against its own skin: the middle and end joints' distance, square to the hand, from the
-  // middle of the skin that chain holds most near each (a joint in its finger sits in that middle on any finger, thin
-  // or thick).
-  const across = (p) => sub(p, scale(frame.dir, dot(p, frame.dir)));
+  // Each used finger's joints against its own skin: how far, square to the finger's joint line (its knuckle to its
+  // end joint), the middle of the skin its middle and end joints hold most lies from that line (a finger's joints run
+  // down the middle of its skin, thin or thick).
   const off = {};
   for (const f of used) {
-    const mine = verts.filter((v) => [...v.w].some(([n, w]) => chainOf(n) === f && w >= 0.5)).map((v) => v.p);
+    const a = joints.get(`${f}_01_${side}`);
+    const b = joints.get(`${f}_04_leaf_${side}`) ?? joints.get(`${f}_03_${side}`);
+    if (!a || !b) continue;
+    const mine = verts.filter((v) => [...v.w].some(([n, w]) => (n === `${f}_02_${side}` || n === `${f}_03_${side}`) && w >= 0.5)).map((v) => v.p);
     if (mine.length < 3) continue;
-    const ds = [2, 3].map((i) => joints.get(`${f}_0${i}_${side}`)).filter(Boolean).map((j) => {
-      // The skin within 1.5 cm of the joint along the hand (or the nearest 6 points along it).
-      const near = mine.map((p) => ({ p, d: Math.abs(dot(sub(p, j), frame.dir)) })).sort((a, b) => a.d - b.d);
-      const pick = near.filter((x) => x.d < 0.015);
-      const ps = (pick.length >= 3 ? pick : near.slice(0, 6)).map((x) => x.p);
-      const c = scale(ps.reduce((a, p) => add(a, p), [0, 0, 0]), 1 / ps.length);
-      return Math.hypot(...across(sub(j, c)));
-    });
-    if (ds.length) off[f] = Math.max(...ds);
+    const c = scale(mine.reduce((x, p) => add(x, p), [0, 0, 0]), 1 / mine.length);
+    const d = sub(b, a);
+    const k = Math.max(0, Math.min(1, dot(sub(c, a), d) / Math.max(1e-9, dot(d, d))));
+    off[f] = Math.hypot(...sub(c, add(a, scale(d, k))));
   }
   const worst = Math.max(0, ...Object.values(off));
   // Where each used finger's skin starts against its first joint, along the hand: skin starting well before its joint
@@ -85,7 +82,7 @@ export function handCensus({ verts, joints, frame, mode, side }) {
   const before = Math.max(0, ...Object.values(early));
   const thumbRigid = total.thumb < THUMB_RIGID;
   const fingers = mode === 'none' ? 'fist' : mode === 'own' ? 'own' : used.length >= 4 ? 'split' : used.length <= 1 ? 'merged' : `${used.length} chains`;
-  return { fingers, mode, used, thumb: round(total.thumb), thumbRigid, off: round(worst), offBy: Object.fromEntries(Object.entries(off).map(([k, v]) => [k, round(v)])), before: round(before), jointsOff: worst > OFF || before > OFF, verts: verts.length };
+  return { fingers, mode, used, share: Object.fromEntries(FINGER_NAMES.map((f) => [f, round(fingerSum ? total[f] / fingerSum : 0)])), thumb: round(total.thumb), thumbRigid, off: round(worst), offBy: Object.fromEntries(Object.entries(off).map(([k, v]) => [k, round(v)])), before: round(before), jointsOff: worst > OFF || before > OFF, verts: verts.length };
 }
 const round = (x) => Math.round(x * 1000) / 1000;
 
