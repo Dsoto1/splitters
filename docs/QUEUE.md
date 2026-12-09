@@ -94,6 +94,7 @@ Everything else keeps its place below these.
 - `wip/perf-battles-5 · 099b87c0e · 48174083749` (big battles step 5: far effects every 2nd or 3rd frame while the governor cuts, far blasts' chunks fewer, kill pools over frames; origin/main 7cabd0b7 merged; attempt 2: attempt 1 red only on physicsfx "debris flies" (debris 0), the listed flake)
 - `wip/mapmaker-2c · bf5e9e2b8 · 48165605734` (MapMaker 2c Openings on the wall, map format v66: the wall's card, door kinds and openers, the Walls tab and tool retire, Gameplay keeps gates and force fields; green on attempt 1)
 - `wip/fix-save-cost · 45c64e14c · 48178692956` (MapMaker: the Save with 10 copies redraws only what its ground change reached and its faces stay a partial pass; the perf (mapmaker) gate read 389 ms, at most 600; origin/main 7cabd0b7 merged; attempt 2: attempt 1 red only on characters3 "bots' hands are drawn on their guns near and far" (2 of 7 off at 25-30 m; no game code of this branch draws hands))
+- `wip/perf-backdrop · d673f59dc · 48322533112` (lane B: the far backdrop belt's props and city blocks in batches; backdrop meshes 284 -> 14 on St. Jasper's, the mesh walk 35-67 % shorter; origin/main 0cf6153f merged; attempt 2: attempt 1 red only on perf (mapmaker) a Build tool edit 261 ms (at most 250), the listed flake; pictures `docs/pictures/backdrop-*.jpg`)
 
 
 (Landed today and earlier: see "Done (last week)".)
