@@ -1092,6 +1092,45 @@ Select draws with the same hold, so the same size. Pictures, before (1.00) and a
 `docs/pictures/gunscale-3p-select.jpg` (Character Select, the side view; Pistol, Heavy Revolver, Flintlock Pistol),
 `gunscale-3p-play5.jpg` and `gunscale-3p-play15.jpg` (in play, behind the shoulder at 5 m and 15 m: the body hides
 most of a pistol from there; at 5 m more of the muzzle shows past the hand, at 15 m it is hard to tell).
+**The support hand round the shooting hand** (owner, 2026-12-09: Patton's and Dale's support fingers stood straight
+out ahead under the trigger guard, past the frame, on every right-side tile). *Cause:* by the gun's points the support
+hand was still set as before: its knuckles seated round a support point 1.2 cm ahead of the front strap, canted 18°
+past the grip's rake, and closed by `closeHand` toward planes 3.5 cm off that point. That put the index knuckle 4-5 cm
+ahead of the strap at the trigger's height, the wrap's "no further ahead" plane behind the knuckles already, so the
+close gave up part way and the fingers ran out ahead (index tip 8 cm ahead of the strap). *Fix* (`holdPistol3p`,
+`wrapSupport`; by the gun's points only, so every character and all 14 guns): the support hand moved whole so its index
+knuckle sits at the front left of the shooting fingers, under the guard (`PISTOL.strapKnuckles` from the strap; its
+highest knuckle there, whichever finger's: the pirate's glove's middle knuckle stands above its index), its knuckle line
+along the grip (`strapCant` 0); then each finger is laid straight from its knuckle square to the grip's line and closed
+about that line (padOnTrigger's search) till its pad is as near as it gets to a spot on the grip's right
+(`strapTip`, at its own knuckle's height, under the guard; a tip above `strapTipBelow` is costed). Closed about the
+hand's own knuckle line, which needn't run with the grip's, the pirate's glove turned its tips up into the guard. Measured
+on all 14 guns (joints, gun cm from the strap): every support joint 1.2-1.5 cm under the strap for Patton, the pirate
+and Dale (none in the guard), tips no more than 3.4 cm ahead of it and round to its right on the pirate (0.8-2.3) and
+Dale (1.9-2.7 but the index, 0-0.1); Patton's big hand ends round the front (-0.6 to +0.7). The shooting hand is
+untouched (the trigger table above, re-measured: the same to 0.1 cm; the index within 1.3 cm on all 42). `PISTOL.strapSupport: false` (the grip page's
+`__grips.pistol`) gives the old hold for a before. Pictures (before | after, from the gun's right, left and front right;
+Pistol, Heavy Revolver, Flintlock, Laser Blaster): `docs/pictures/grip-3p-support-{patton,pirate,dale}.jpg`, and every
+gun from both sides `grip-3p-sheet-triggers-{patton,pirate,dale}-wrap.jpg`.
+
+**Arms at a natural height** (owner, 2026-12-09: "some characters hold their arms raised up unnaturally", Ziggy,
+Patton, Cai). *Cause:* a two-handed pistol in third person is placed where the aim clips put the shooting palm, and on
+these bodies the clips put it 2-15 cm above the shoulder joint with the arm all but straight: the upper arms 77-94°
+from hanging (level or above), the elbows level with the shoulders, the gun before the face of a short-necked or
+big-headed body (Ziggy, Jolly Springjack). Not the shoulders (they are not raised by the hold) and not the IK pole.
+*Fix* (`handsLowered`, every body, Character Select and play alike): the shooting palm goes no higher than a tenth of the
+arm's reach under the shoulder (`PISTOL.handDrop`), along the aim's down so the barrel keeps the aim's line, and no
+further from the shoulder than nine tenths of the reach (`armStretch`, back along the aim), so the elbows bend and
+hang; the hands then hold the gun as before. Right upper arm from hanging, before → after (hand height against the
+shoulder in cm): Ziggy 76° → 54° (+5.0 → -12.1), Patton 79° → 56° (+4.0 → -7.6), Cai 87° → 63° (+5.2 → -4.0), the
+pirate 88° → 58° (+12.6 → -1.7), Abraham Lincoln (tall) 85° → 61°, Rocket Nutley (small) 85° → 63°, Ignatius Slagg
+(wide, the Magma Juggernaut) 76° → 52°, Cool Hands Rex (the T-Rex) 84° → 61°, Chilly Flakes (the snowman) 74° → 58°,
+Jolly Springjack (the jack-in-the-box) 96° → 64° (+15.8 → +0.4). Looking 40° up or down the hold is about as before (it
+was already low looking down; looking up the hands rise with the aim). `PISTOL.armsHang: false` gives the old height.
+Pictures (side and front, before | after): `docs/pictures/arms-3p-pistol-{1,2}.jpg`; in play (Patton from the game's
+camera and the side, before | after; then Ziggy from the side and Cai from the side and the game's camera, before | after):
+`arms-3p-pistol-play.jpg`.
+
 - **Test:** `packages/client/test/pistolHold3p.test.ts` (a rig of plain joints with a flat hand under the gun: the
   knuckle line down the raked grip, the palm beside the grip's right side, the fingers round its far side, the index
   along the frame, the support palm on the left; and, for each of the 14 guns by its points, the index finger within
@@ -1099,7 +1138,8 @@ most of a pistol from there; at 5 m more of the muzzle shows past the hand, at 1
   middle joint lands on the trigger), the web within 3 cm of the backstrap point, the middle finger's root no higher
   than the trigger and its tip past the strap; the Pistol, Heavy Revolver and Flintlock also at `HELD_GUN_3P`, the web
   then within 3 cm times the scale; the shooting thumb toward the frame's left side, not up the slide; a held gun
-  scaled once, a melee weapon not).
+  scaled once, a melee weapon not; the support fingers round to the grip's right, no more than 5.5 cm ahead of the strap
+  and under it, on all 14; a shooting palm above the shoulder lowered under it, one at full stretch brought back).
 
 **Where hands are drawn:** `gripMiss` and `__grips.miss()` measure the joints. A Meshy hand needn't sit on its
 joint as the rig's does (the dapper's lay a quarter turn round), so each measured hand's own frame is read off its
