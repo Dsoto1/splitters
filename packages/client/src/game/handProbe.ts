@@ -500,11 +500,32 @@ export function triggerReach(meshes: readonly AbstractMesh[], joint: (name: stri
     let mids = 0;
     // (A glove's index finger can be skinned to the hand, its strip of finger skin short: then the next strip in too.)
     const strip = fs.verts.some((v) => Vector3.Dot(bindRel(v), fs.across) > fs.e1 - fs.width && Vector3.Dot(bindRel(v), fs.along) - fs.s0 > 0.8 * len) ? 1 : 2;
+    // (A hand whose index finger has its own skin, hands.mjs since 2026-12-09: that skin, by its own length.)
+    const bi = m.getVerticesData(VertexBuffer.MatricesIndicesKind)!;
+    const bw = m.getVerticesData(VertexBuffer.MatricesWeightsKind)!;
+    const indexRe = new RegExp(`(?:^|_)index_0\\d_${side}$`);
+    const indexBone = sk.bones.map((b) => indexRe.test(b.getTransformNode()?.name ?? b.name));
+    const own = fs.verts.filter((v) => {
+      let h = 0;
+      for (let k = 0; k < 4; k++) if (indexBone[bi[v * 4 + k]!]) h += bw[v * 4 + k]!;
+      return h >= 0.5;
+    });
+    const ownS = own.map((v) => Vector3.Dot(bindRel(v), fs.along) - fs.s0);
+    const ownLen = own.length >= 6 ? Math.max(...ownS) : 0;
+    if (ownLen > 0)
+      own.forEach((v, i) => {
+        if (ownS[i]! > 0.4 * ownLen) trigger = Math.min(trigger, Vector3.Distance(at(v), T));
+        if (ownS[i]! > 0.8 * ownLen) {
+          tip.addInPlace(at(v));
+          tips++;
+        }
+      });
     for (const v of fs.verts) {
       const r = bindRel(v);
       const s = Vector3.Dot(r, fs.along) - fs.s0;
       const c = Vector3.Dot(r, fs.across);
       if (c > fs.e1 - strip * fs.width && s > 0.4 * len) {
+        if (ownLen > 0) continue;
         const p = at(v);
         trigger = Math.min(trigger, Vector3.Distance(p, T));
         if (s > 0.8 * len) {
@@ -518,6 +539,7 @@ export function triggerReach(meshes: readonly AbstractMesh[], joint: (name: stri
     }
     // The web: the hand's skin (not the fingers') on the index edge, from the knuckles back a finger and a half.
     const fingerSet = new Set(fs.verts);
+    const thumbBase = bones.get(`thumb_01_${side}`);
     let web = Infinity;
     const n = pos.length / 3;
     for (let v = 0; v < n; v++) {
@@ -528,12 +550,18 @@ export function triggerReach(meshes: readonly AbstractMesh[], joint: (name: stri
       if (s > fs.s0 - 1.6 * fs.width && s < fs.s0 && c > fs.e1 - fs.width && c < fs.e1 + fs.width) {
         // Only skin this hand drives (another body part can sit there in the bind pose).
         let w = 0;
-        const bi = m.getVerticesData(VertexBuffer.MatricesIndicesKind)!;
-        const bw = m.getVerticesData(VertexBuffer.MatricesWeightsKind)!;
-        for (let k = 0; k < 4; k++) if (sk.bones[bi[v * 4 + k]!] === handBone) w += bw[v * 4 + k]!;
+        // (The thumb's first joint counts as the hand: the web between thumb and index rides it on a hand whose thumb
+        // has its own skin, hands.mjs since 2026-12-09.)
+        for (let k = 0; k < 4; k++) if (sk.bones[bi[v * 4 + k]!] === handBone || sk.bones[bi[v * 4 + k]!] === thumbBase) w += bw[v * 4 + k]!;
         if (w >= 0.5) web = Math.min(web, Vector3.Distance(at(v), W));
       }
     }
+    // (A low-poly hand with no hand skin there: the index finger's root, its edge, as handMarks takes it.)
+    if (!Number.isFinite(web))
+      for (const v of fs.verts) {
+        const r = bindRel(v);
+        if (Vector3.Dot(r, fs.along) - fs.s0 < 0.1 * len && Vector3.Dot(r, fs.across) > fs.e1 - fs.width) web = Math.min(web, Vector3.Distance(at(v), W));
+      }
     if (!tips || !mids || !Number.isFinite(trigger) || !Number.isFinite(web)) return null;
     return { trigger, tip: Vector3.Distance(tip.scale(1 / tips), T), web, middle: middle.scale(1 / mids).y - T.y };
   }
@@ -600,15 +628,20 @@ function buildMarks(m: AbstractMesh, joint: (name: string) => TransformNode | un
       .map((x) => x.v);
   const w = fs.width;
   const hb = sk.bones.indexOf(handBone);
+  // (With the thumb's first joint: the web between thumb and index rides it on a hand whose thumb has its own skin.)
+  const tb = sk.bones.indexOf(bones.get(`thumb_01_${side}`)!);
   const handOnly: number[] = [];
   const n = Math.min(pos.length / 3, bw.length / 4);
   for (let v = 0; v < n; v++) {
     let h = 0;
-    for (let k = 0; k < 4; k++) if (bi[v * 4 + k] === hb) h += bw[v * 4 + k]!;
+    for (let k = 0; k < 4; k++) if (bi[v * 4 + k] === hb || (tb >= 0 && bi[v * 4 + k] === tb)) h += bw[v * 4 + k]!;
     if (h < 0.5) continue;
     const r = rel(v);
     const s = Vector3.Dot(r, along);
-    if (s > fs.s0 - 2.5 * w && s < fs.s0) handOnly.push(v);
+    // (On the index edge: a low-poly hand's nearest hand skin to the web's place was the thumb's base and the palm's
+    // far heel, the Female Pirate's since her thumb has its own skin, and the web pulled the hand off the grip.)
+    const c = Vector3.Dot(r, fs.across);
+    if (s > fs.s0 - 2.5 * w && s < fs.s0 && c > fs.e1 - 1.5 * w && c < fs.e1 + w) handOnly.push(v);
   }
   // A finger's root mark at its first joint's distance along the hand where the skin's fingers start nearer the wrist
   // (Dale's finger skin starts 4 cm before his finger joints, in the palm): it then stays put as the finger closes.
@@ -616,9 +649,25 @@ function buildMarks(m: AbstractMesh, joint: (name: string) => TransformNode | un
     const j = bindAt(bones, `${f}_01_${side}`);
     return Math.max(fs.s0 + 0.06 * len, j ? Math.min(fs.s0 + 0.5 * len, Vector3.Dot(j.subtract(wrist), along)) : 0);
   };
+  // The index finger's own skin, where it has some (hands.mjs since 2026-12-09): its tip mark on it, at its own end.
+  // (Picked at the fingers' far end on the index edge, a short index finger's tip mark was the middle finger's tip:
+  // Dale's, and his index never turned onto the trigger.)
+  const indexRe = new RegExp(`(?:^|_)index_0\\d_${side}$`);
+  const indexBone = sk.bones.map((b) => indexRe.test(b.getTransformNode()?.name ?? b.name));
+  const indexVerts = fs.verts.filter((v) => {
+    let h = 0;
+    for (let k = 0; k < 4; k++) if (indexBone[bi[v * 4 + k]!]) h += bw[v * 4 + k]!;
+    return h >= 0.5;
+  });
+  const indexTip = (() => {
+    if (indexVerts.length < 6) return pick(fs.verts, fs.s0 + 0.95 * len, fs.e1 - w / 2);
+    const ss = indexVerts.map((v) => Vector3.Dot(rel(v), along));
+    const cs = indexVerts.map((v) => Vector3.Dot(rel(v), fs.across));
+    return pick(indexVerts, quantile(ss, 0.95), cs.reduce((a, c) => a + c, 0) / cs.length);
+  })();
   const groups = [
     pick(fs.verts, rootAt('index'), fs.e1 - w / 2),
-    pick(fs.verts, fs.s0 + 0.95 * len, fs.e1 - w / 2),
+    indexTip,
     pick(fs.verts, rootAt('middle'), fs.e1 - 1.5 * w),
     pick(fs.verts, fs.s0 + 0.97 * len, fs.e1 - 1.5 * w),
     pick(fs.verts, rootAt('pinky'), fs.e0 + w / 2),
@@ -634,7 +683,6 @@ function buildMarks(m: AbstractMesh, joint: (name: string) => TransformNode | un
   }
   at.push(verts.length);
   // The index finger's skin on its own joints?
-  const indexRe = new RegExp(`(?:^|_)index_0\\d_${side}$`);
   // (Any real share of the finger skin on the index joints: Dale's index skin needn't be where his marks' tip is.)
   let own = 0;
   for (const v of fs.verts) for (let k = 0; k < 4; k++) if (indexRe.test(sk.bones[bi[v * 4 + k]!]?.getTransformNode()?.name ?? '')) own += bw[v * 4 + k]!;
