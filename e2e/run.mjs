@@ -20362,6 +20362,14 @@ async function progressionFlow(browser) {
   check(inPlay.hidden, `no progress shows during play (${JSON.stringify(inPlay)})`);
   // A long intermission, so the checks have time (the page's own copy of the rules too: its rotation moves on after it).
   await page.evaluate(() => void (window.__cs.rules().intermissionTicks = 60 * 600));
+  await page.evaluate(() => {
+    const look = () => {
+      const sb = document.getElementById('scoreboard');
+      if (sb && !sb.hidden) window.__boardFirst = { progress: document.getElementById('match-progress')?.hidden === false };
+      else requestAnimationFrame(look);
+    };
+    look();
+  });
   // A graceful end (owner, 2026-11-29: "when the game ends it seems to freeze and stutter specifically if im moving or
   // shooting when it ends… it lags movement but tugs us back in place"): the match ends while you run and shoot.
   await gracefulEnd(page, () =>
@@ -20370,10 +20378,9 @@ async function progressionFlow(browser) {
       m.endMatch();
     }),
   );
-  const boardFirst = await page.waitForFunction(() => {
-    const sb = document.getElementById('scoreboard');
-    return sb && !sb.hidden ? { progress: !document.getElementById('match-progress')?.hidden } : null;
-  }, null, { timeout: T(20000) }).then((h) => h.jsonValue(), () => null);
+  // (Read from the page's frames as it ends: offline the card follows the board a few seconds on, sooner than a slow
+  // software-drawn page may get back to the check.)
+  const boardFirst = await page.waitForFunction(() => window.__boardFirst ?? null, null, { timeout: T(20000) }).then((h) => h.jsonValue(), () => null);
   check(!!boardFirst && !boardFirst.progress, `the match ends on the scoreboard first (${JSON.stringify(boardFirst)})`);
   // The screen shows for the intermission's last seconds (PROGRESS_SECS): the match says 4 s are left for as long as
   // the checks take (the page, drawing in software, is slow next to the match's own clock).
