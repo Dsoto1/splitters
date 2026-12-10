@@ -323,7 +323,7 @@ soft shadows sliding by (`shared/map/clouds.ts`: the noise, drift, cover and sha
   second in a gale (measured in the tests), a tenth with the setting on (edges nearly twice as wide, shadows lighter: 80 % of the sun's light and 25 % of the sky's). Its moment in the
   flicker check: `clouds` (flow `flashing4`, by day, the clock four times as fast) and `cloudsun` (the same with the
   sun low at 17:00 and the day cycle running: the picture must slide no faster than the cap), both played again
-  without uniform buffers in flow `flashing` (a Mac Chrome user agent: Babylon turns them off for Chrome on macOS, so
+  without uniform buffers in flow `flashing6` (a Mac Chrome user agent: Babylon turns them off for Chrome on macOS, so
   the shadows read the sun from a plain uniform there; CI's Linux Chromium keeps them).
 - **Tests and pictures**: in test mode (`?test=1`) the clouds stand still so screenshots compare; `View.weather.clouds`
   has `stats`, `clock` (seconds to show, for pictures) and `fastForward`; `?perfoff=clouds` draws none (measuring against). Pictures: `docs/pictures/look-clouds-*.jpg`, drawn by `tools/content/look-clouds-pictures.mjs` (canyon: above, top-down, the building from the ground and from inside its doorway, day and dusk, High/Medium/Low; 0 s against 30-40 s shows the shadows moving).
@@ -1032,8 +1032,9 @@ the scenes its moments need:
 | `flashing` | arc, fence, blast, cookoff, pairtp | |
 | `flashing2` | muzzle, pair, jackpot, fight, rankup, glint | |
 | `flashing3` | rain, snow, loot, fixtures, status, bolts, barrels, oilfire, shotlight | |
-| `flashing4` | blood, alarm, goostream, areas | lowhealth, scope, frozen, shelffade, eyeout, clouds |
+| `flashing4` | blood, alarm, goostream, areas | lowhealth, scope, frozen, shelffade, eyeout, clouds, cloudsun |
 | `flashing5` | | shelves, tunnel, lootlight, hitkick, powerups, inside |
+| `flashing6` | | clouds, cloudsun, without uniform buffers (a Mac Chrome user agent) |
 
 A moment must show it happened: some of the picture (0.3 %) changes between two frames with the setting off. A moment
 slow by design (`slow: true`: cloud shadows, which change a point by under a fifth of the sun's light a second) counts

@@ -17060,12 +17060,14 @@ const flashingFlow = (part) => async (browser) => {
  * 310-340 s each.
  */
 const FLASHING_PARTS = {
-  // (`dayNoUbo`: the day scene again without uniform buffers, a Mac Chrome user agent, as Chrome on a Mac draws it.)
-  flashing: { night: ['arc', 'fence', 'blast', 'cookoff', 'pairtp'], dayNoUbo: ['clouds', 'cloudsun'] },
+  flashing: { night: ['arc', 'fence', 'blast', 'cookoff', 'pairtp'] },
   flashing2: { night: ['muzzle', 'pair', 'jackpot', 'fight', 'rankup', 'glint', 'portal09'] },
   flashing3: { night: ['rain', 'snow', 'loot', 'fixtures', 'status', 'bolts', 'barrels', 'oilfire', 'shotlight', 'fireball', 'binbunfx'] },
   flashing4: { night: ['blood', 'alarm', 'goostream', 'areas'], day: ['lowhealth', 'scope', 'frozen', 'shelffade', 'eyeout', 'clouds', 'cloudsun'] },
   flashing5: { day: ['shelves', 'tunnel', 'lootlight', 'hitkick', 'powerups', 'inside', 'dusk'] },
+  // (`dayNoUbo`: the day scene again without uniform buffers, a Mac Chrome user agent, as Chrome on a Mac draws it:
+  // Babylon turns them off there, and the cloud shadows read the sun from a plain uniform. 2026-12-10.)
+  flashing6: { dayNoUbo: ['clouds', 'cloudsun'] },
 };
 
 /**
