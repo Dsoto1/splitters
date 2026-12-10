@@ -223,7 +223,7 @@ The player's chosen tier (Low, Medium, High) stays the ceiling. Split screen app
 
 | | 1 view | 2 views | 3–4 views |
 |---|---|---|---|
-| Shadows | the tier's | one shadow map shared by the views: High loses its three cascades, each view gets half of the 2048 map round its player | a quarter of the map each (1024), nearest characters only; off when the governor is cutting |
+| Shadows | the tier's | one shadow map shared by the views: High loses its three cascades, each view gets half of the 2048 map round its player | a quarter of the shadow map each (1024), nearest characters only; off when the governor is cutting |
 | SSAO | High | off | off |
 | Bloom, anti-aliasing | High | bloom at half strength, FXAA | FXAA only |
 | Heat haze, sky reflections | the tier's | reflections stay, haze off | both off |
