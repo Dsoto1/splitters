@@ -1396,6 +1396,7 @@ export class FrontEnd {
     if (again) {
       const b = el('button', { type: 'button', class: 'qp-mode qp-again', id: 'qp-again', title: `${MODE_LABEL[again.mode]} on ${name(again.key)} again, against bots` }, el('span', { class: 'qp-pick-icon', textContent: '↻' }), el('b', { textContent: 'Again' }), el('small', { textContent: `${MODE_LABEL[again.mode]} · ${name(again.key)}` }));
       b.dataset.again = again.mode;
+      b.dataset.map = again.key;
       b.addEventListener('click', () => void this.startQuick(again.mode, again.key, true));
       modes.append(b);
     }
