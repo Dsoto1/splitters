@@ -9,7 +9,8 @@ import '@babylonjs/core/Meshes/thinInstanceMesh';
 import { cellKind, groundCutAt, terrainCuts, boxBounds, type GroundCut, cellFoliage, envModelFile, getProp, plantShare, terrainHeightAt, type TerrainData, type TerrainMaterial, type WorldBox } from '@tiletrigger/shared';
 import type { ModelLibrary } from './content/models.ts';
 import { loadGraphicsQuality } from './game/graphicsSettings.ts';
-import { envMaterialsFor } from './environment/envMaterials.ts';
+import { envMaterialsFor, ENV_FADE_KIND, FADE, fadeKeep } from './environment/envMaterials.ts';
+import { perfOn } from './game/perfSwitches.ts';
 import { loadEnvModel, partMesh } from './environment/envModels.ts';
 
 /** The generated grass clump, one in six the dry variant. */
@@ -81,14 +82,17 @@ const THINNED: ReadonlySet<Kind> = new Set<Kind>(['grass', 'tall', 'flower', 'pe
  * Graphics setting: how far thinned kinds reach (share of RANGE), how many
  * grow close by, and how many are left at the far edge (fading out between
  * FULL_NEAR of the range and its end). Grass was most of the triangles on a
- * meadow map: 0.6 M at 60 m on Norman Shores.
+ * meadow map: 0.6 M at 60 m on Norman Shores. With the fade (the default;
+ * `?perfoff=grassfade` thins per chunk as before) each plant fades out by
+ * this rule in the shader (envMaterials.ts fadeKeep, EnvFadePlugin), and a
+ * chunk draws only the plants its nearest edge could show.
  */
 const DETAIL: Record<string, { range: number; density: number; far: number }> = {
   low: { range: 0.5, density: 0.35, far: 0.5 },
   medium: { range: 0.8, density: 0.75, far: 0.3 },
   high: { range: 1, density: 1, far: 0.35 },
 };
-const FULL_NEAR = 0.35;
+const FULL_NEAR = FADE.fullNear;
 const CHUNK = 32;
 const FOLIAGE_TINT = new Color3(0.82, 0.86, 0.42);
 
@@ -113,7 +117,9 @@ interface Sector {
   mesh: Mesh;
   buffer: Float32Array;
   /** Each chunk's plants (shuffled, so drawing the first n thins evenly), and the placed list they were shuffled from. */
-  parts: { chunk: Chunk; matrices: Float32Array; src: readonly number[]; seed: string }[];
+  parts: { chunk: Chunk; matrices: Float32Array; src: readonly number[]; seed: string; fade: Float32Array }[];
+  /** With the fade: each drawn plant's `envFade` (rank, range, density, far share), as `buffer` holds its matrix. */
+  fades: Float32Array | null;
   dirty: boolean;
 }
 
@@ -140,6 +146,8 @@ export class FoliageVisuals {
   /** What the last growth was placed from (the next places only the chunks that changed). */
   private placed: Placing | null = null;
   private readonly detail = DETAIL[loadGraphicsQuality()] ?? DETAIL.high!;
+  /** Each plant fades out at its range (envMaterials.ts EnvFadePlugin) instead of chunks thinning in steps. */
+  private readonly fade = perfOn('grassfade');
   /** Where the camera was at the last update (chunks are only looked at again after it moves a metre). */
   private lastX = Infinity;
   private lastZ = Infinity;
@@ -190,7 +198,7 @@ export class FoliageVisuals {
           const k = `${model}|${b}|${sector}`;
           let s = byKey.get(k);
           if (!s) byKey.set(k, (s = { base, parts: [] }));
-          s.parts.push({ chunk, matrices: EMPTY, src: matrices, seed: key + model });
+          s.parts.push({ chunk, matrices: EMPTY, src: matrices, seed: key + model, fade: EMPTY });
         });
       }
       this.chunks.push(chunk);
@@ -200,6 +208,8 @@ export class FoliageVisuals {
     this.sectorByKey = new Map();
     // (A chunk's plants of one model shuffled once, shared by that model's meshes.)
     const mixed = new Map<string, Float32Array>();
+    // (And their fade values, shared the same way.)
+    const faded = new Map<string, Float32Array>();
     for (const [k, { base, parts }] of byKey) {
       const old = oldSectors.get(k);
       let sector: Sector;
@@ -212,6 +222,11 @@ export class FoliageVisuals {
           let m = mixed.get(p.seed);
           if (!m) mixed.set(p.seed, (m = shuffled(p.src, p.seed)));
           p.matrices = m;
+          if (this.fade) {
+            let f = faded.get(p.seed);
+            if (!f) faded.set(p.seed, (f = fadeData(m.length / 16, this.fadeOf(p.chunk.kind))));
+            p.fade = f;
+          }
         }
         const buffer = new Float32Array(parts.reduce((n, p) => n + p.matrices.length, 0));
         let at = 0;
@@ -224,12 +239,21 @@ export class FoliageVisuals {
         mesh.makeGeometryUnique();
         mesh.setEnabled(true);
         mesh.thinInstanceSetBuffer('matrix', buffer, 16, false);
+        const fades = this.fade ? new Float32Array(buffer.length / 4) : null;
+        if (fades) {
+          let f = 0;
+          for (const p of parts) {
+            fades.set(p.fade, f);
+            f += p.fade.length;
+          }
+          mesh.thinInstanceSetBuffer(ENV_FADE_KIND, fades, 4, false);
+        }
         // Bounds over every plant in the sector, so it is culled when out of view.
         mesh.thinInstanceRefreshBoundingInfo(false);
         mesh.freezeWorldMatrix();
         mesh.doNotSyncBoundingInfo = true;
         // (Dirty: a kept chunk in it may be thinned now; the next update counts it again.)
-        sector = { mesh, buffer, parts, dirty: true };
+        sector = { mesh, buffer, parts, fades, dirty: true };
       }
       for (const p of sector.parts) p.chunk.sectors.push(sector);
       this.sectors.push(sector);
@@ -276,7 +300,12 @@ export class FoliageVisuals {
       // Distance to the chunk's nearest edge, roughly (its centre less half a diagonal).
       const dist = Math.max(0, Math.hypot(c.x - camera.x, c.z - camera.z) - CHUNK * 0.71);
       let shown = dist < range ? 1 : 0;
-      if (shown && thin) {
+      if (shown && this.fade) {
+        // The plants its nearest edge keeps, and those dissolving just past them (each plant fades in the shader by
+        // the same rule, so a recount only drops plants already gone), in eighths.
+        const f = this.fadeOf(c.kind);
+        shown = Math.min(1, Math.ceil(Math.max(0, Math.min(f.density, fadeKeep(dist, f.range, f.density, f.far) + FADE.band)) * 8) / 8);
+      } else if (shown && thin) {
         const t = Math.max(0, (dist / range - FULL_NEAR) / (1 - FULL_NEAR));
         // In steps of an eighth, so buffers are recounted only now and then.
         shown = Math.max(1, Math.round(d.density * (1 - t * (1 - d.far)) * 8)) / 8;
@@ -293,6 +322,7 @@ export class FoliageVisuals {
         const total = p.matrices.length / 16;
         const n = p.chunk.shown > 0 ? Math.max(1, Math.round(total * p.chunk.shown)) : 0;
         s.buffer.set(p.matrices.subarray(0, n * 16), at);
+        s.fades?.set(p.fade.subarray(0, n * 4), at / 4);
         at += n * 16;
       }
       const count = at / 16;
@@ -300,8 +330,15 @@ export class FoliageVisuals {
       if (count > 0) {
         s.mesh.thinInstanceCount = count;
         s.mesh.thinInstanceBufferUpdated('matrix');
+        if (s.fades) s.mesh.thinInstanceBufferUpdated(ENV_FADE_KIND);
       }
     }
+  }
+
+  /** A kind's fade at this graphics setting: its range (m), the share kept near, and the share left at the range. */
+  private fadeOf(kind: Kind): { range: number; density: number; far: number } {
+    const d = this.detail;
+    return THINNED.has(kind) ? { range: RANGE[kind] * d.range, density: d.density, far: d.far } : { range: RANGE[kind], density: 1, far: 1 };
   }
 
   dispose(): void {
@@ -332,7 +369,7 @@ export class FoliageVisuals {
       const l = env.levels[Math.min(level, env.levels.length - 1)];
       if (!l) return [];
       const materials = envMaterialsFor(this.scene, loadGraphicsQuality());
-      return l.parts.map((part, i) => partMesh(this.scene, `foliage_${model}_${i}`, part, materials));
+      return l.parts.map((part, i) => partMesh(this.scene, `foliage_${model}_${i}`, part, materials, [], this.fade));
     } catch (e) {
       console.warn(`foliage: ${file} failed to load`, e);
       return [];
@@ -602,6 +639,21 @@ function sameList<T>(a: readonly T[], b: readonly T[]): boolean {
 
 /** A chunk's plant matrices in a seeded random order, so drawing only the first n thins them evenly. */
 const EMPTY = new Float32Array(0);
+
+/**
+ * A chunk's plants' `envFade` values, in their drawing order: rank (the middle of each one's share, so the first n of
+ * them are the ones with rank under n / count), the kind's range, the share kept near and at the range.
+ */
+export function fadeData(count: number, f: { range: number; density: number; far: number }): Float32Array {
+  const out = new Float32Array(count * 4);
+  for (let i = 0, k = 0; i < count; i++, k += 4) {
+    out[k] = (i + 0.5) / count;
+    out[k + 1] = f.range;
+    out[k + 2] = f.density;
+    out[k + 3] = f.far;
+  }
+  return out;
+}
 
 function shuffled(matrices: readonly number[], seed: string): Float32Array {
   const n = matrices.length / 16;

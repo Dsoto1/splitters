@@ -33,6 +33,7 @@ import { BorderVisuals } from '../borderVisuals.ts';
 import { FoliageVisuals } from '../foliage.ts';
 import { EnvironmentVisuals } from '../environment/environmentVisuals.ts';
 import { envBatchedOn } from '../environment/envFlag.ts';
+import { grassBendIn, TREAD, treadRadius } from '../environment/grassBend.ts';
 import type { ClientMount } from './mountState.ts';
 import { ARSENAL_LOOKS, ZoneVisuals, animateArsenalProjectile, createArc, createArsenalProjectile, createAura, createBeam, layBeam, pointAlong, setAura } from './arsenalVisuals.ts';
 import { following, type MuzzleAnchor } from './muzzleAnchor.ts';
@@ -3405,6 +3406,9 @@ export class GameView {
     const now = performance.now();
     this.canopySlot = localSlot;
     this.avatarFrame++;
+    // Grass bending round the characters standing in it, yours too (environment/grassBend.ts; cosmetic, this machine only).
+    const bend = grassBendIn(this.scene);
+    if (bend?.treads) for (const p of poses) if (p.alive && p.grounded && !seated.has(p.slot)) bend.tread(p.x, p.z, treadRadius(p.stance));
     const crowd = poses.length > ANIM_LOD_CROWD;
     this.crowd = crowd;
     if (poses.length > this.mostPoses) this.mostPoses = poses.length;
@@ -6132,6 +6136,14 @@ export class GameView {
       w.pivot.rotation.x = roll;
       w.pivot.rotation.y = w.front && st ? st.steer * lock : 0;
       w.pivot.position.y = w.rest + (st && w.slot >= 0 ? (st.wheel[w.slot] ?? 0) : 0);
+    }
+    // Each wheel presses the grass under it (environment/grassBend.ts): a track that springs back behind the vehicle.
+    const bend = grassBendIn(this.scene);
+    if (bend?.treads) {
+      for (const w of wheels) {
+        const at = w.pivot.getAbsolutePosition();
+        bend.tread(at.x, at.z, Math.max(TREAD.wheel, radius));
+      }
     }
   }
 

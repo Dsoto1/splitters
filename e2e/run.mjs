@@ -16424,8 +16424,15 @@ async function environmentFlow(browser) {
   check(lines > 100, `the collider overlay draws the species' collision shapes (${lines} line vertices)`);
   await page.evaluate(() => window.__envlab.set({ wireframe: false, colliders: false, tier: 'high', wind: true }));
   await frames(page, 10);
+  // The ground's grass fading at its range (docs/LOOK.md, "Grass that fades"): the lab's strip, looked along.
+  await page.evaluate(() => window.__envlab.set({ view: 'fade' }));
+  await frames(page, 4);
+  const strip = await page.evaluate(() => window.__envlab.scene.meshes.filter((m) => m.name.startsWith('fadestrip_') && m.isEnabled() && m.material?.name.endsWith('_fade') && m.material.isReady(m, true)).length);
+  check(strip > 0, `the grass strip draws with the fade material (${strip} meshes ready)`);
+  await page.evaluate(() => window.__envlab.set({ view: 'small' }));
   check(errors.length === 0, `no shader, material or page errors in the lab (${errors.join('; ')})`);
-  // The showcase map in play, with the new renderer, then without it.
+  // The showcase map in play, with the new renderer, then without it (on Medium: Low's grass doesn't bend round players).
+  await page.context().addInitScript(() => localStorage.setItem('tiletrigger.graphics', 'medium'));
   for (const env of [true, false]) {
     await page.goto(`${CLIENT}/?offline=env_showcase&test=1&god=1&bots=1&name=Tester${env ? '' : '&env=0'}`);
     const playing = await page.waitForFunction(() => window.__cs?.phase?.() === 'playing', null, { timeout: T(180000) }).then(() => true, () => false);
@@ -16438,6 +16445,25 @@ async function environmentFlow(browser) {
         }, env, { timeout: T(120000) }).then((h) => h.jsonValue(), () => null)
       : null;
     check(!!drawn, `the showcase map plays ${env ? 'with the environment renderer (by default)' : 'with its species as props (?env=0)'} (${JSON.stringify(drawn)})`);
+    if (!env || !drawn) continue;
+    // Grass bending (docs/LOOK.md, "Grass that bends"; environment/grassBend.ts): standing presses the grass round
+    // you and a blast pushes it away (springing back: packages/client/test/grassBend.test.ts). Read from the bend field.
+    // (Where you stand read each time: the spawn can still settle you after the map is drawn.)
+    const near = () => {
+      const p = window.__cs.local.state.pos;
+      const s = window.__grassBend?.stats(p.x + 0.3, p.z + 0.3);
+      return s && s.tread > 0.2 ? s : null;
+    };
+    const pressed = await page
+      .waitForFunction(near, null, { timeout: T(20000) })
+      .then((h) => h.jsonValue(), () => page.evaluate(() => { const p = window.__cs.local.state.pos; return { pos: p, ...(window.__grassBend?.stats(p.x + 0.3, p.z + 0.3) ?? {}) }; }));
+    check(pressed?.treads && pressed.tread > 0.2, `standing in the grass presses it round you (${JSON.stringify(pressed)})`);
+    const at = await page.evaluate(() => ({ x: window.__cs.local.state.pos.x, z: window.__cs.local.state.pos.z }));
+    await page.evaluate((at) => window.__cs.view.environment.materials.blast(at.x + 12, at.z, 6, 0.45), at);
+    const pushed = await page
+      .waitForFunction((at) => window.__grassBend.stats(at.x + 9, at.z).blast > 0.1, at, { timeout: T(20000) })
+      .then(() => true, () => false);
+    check(pushed, "a blast's push reaches the grass round it through the same field (EnvMaterials.blast)");
   }
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
   await page.context().close();
@@ -18828,6 +18854,14 @@ async function webgpuFlow() {
     const lab = await page.waitForFunction(() => window.__envlab?.ready, null, { timeout: T(120000) }).then(() => true, () => false);
     const env = lab ? await page.evaluate(() => ({ gpu: window.__envlab.scene.getEngine().isWebGPU, stats: window.__envlab.stats().env })) : null;
     check(lab && env.gpu && env.stats.drawnBatches > 0 && env.stats.copies > 50, `the environment lab draws on WebGPU (${JSON.stringify(env)})`);
+    // The ground grass's fade (its WGSL) and the bend field the wind shader reads, on WebGPU: the lab's fade strip.
+    if (lab) {
+      await page.evaluate(() => window.__envlab.set({ view: 'fade' }));
+      const fade = await page
+        .waitForFunction(() => window.__envlab.scene.meshes.filter((m) => m.name.startsWith('fadestrip_') && m.material?.isReady(m, true)).length || null, null, { timeout: T(60000) })
+        .then((h) => h.jsonValue(), () => 0);
+      check(fade > 0, `the grass strip's fade material is ready on WebGPU (${fade} meshes)`);
+    }
     check(errors.length === 0, `no page or WebGPU errors (${errors.join('; ')})`);
   } finally {
     await browser.close();

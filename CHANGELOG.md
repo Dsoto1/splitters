@@ -8,6 +8,8 @@ made only on a commit that passed CI on a check branch.
 
 ## Unreleased
 - **MapMaker: View → Fights.** In any workspace, the map's lines of sight are drawn measured in bays and coloured by the range they suit (close: shotguns and SMGs, mid: rifles and carbines, long: rifles and snipers), with the heights of low cover and how much of the map sees each spawn; a building's, wall's and spawn's cards give their fight lines.
+- **Light through leaves:** leaves and grass glow softly when the sun is behind them, most at dawn and dusk; a steady glow, calmer with Reduce flashing on.
+- **Grass fades out and bends:** grass and small plants fade out one by one at the edge of their range instead of thinning in patches, and bend round players, bots and vehicles' wheels (and away from blasts) before springing back over a few seconds; on Low only blasts bend it.
 - **Moving clouds and cloud shadows:** clouds drift across the sky with the wind and their soft shadows slide over the ground, walls and props (Medium and High; Low draws the clouds only), warm at dusk and dark at night; MapMaker's Map properties set how much sky is cloud, clear to overcast (map format v64), else it follows the weather. Slow and soft, never a flicker.
 - **Heat haze:** the air over fires, fresh blasts and driving vehicles' exhausts ripples, bending what's behind it a little (Medium and High; slower and smaller with Reduce flashing).
 - **Attachments fit their guns:** red dots, holographic and 2x sights are sized to the gun's top and sit centred and low on it (a pistol's red dot is a low plate sight), muzzle devices on the barrel, rail lights and lasers against the handguard; the extended magazine now shows as the gun's own magazine drawn longer instead of a separate magazine.

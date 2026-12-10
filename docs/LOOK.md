@@ -659,8 +659,8 @@ reaches (sim/barrels.ts, `match.ignite`). Shared look data: content/vfx.json `ma
   with puffs of its dust colour.
 - **A low ring of dust** rolls out at 6 m/s and slows, in the surface's dust colour.
 - **Plants bend away.** Grass, shrubs and trees within 2.4 of the blast's radius bend away as the ring's front passes
-  (7 m/s), up to 0.45 m at their tips, then spring back. This is the environment wind shader's `envBlastParams`: one
-  blast at a time (the latest), with nothing on the CPU per plant.
+  (7 m/s), up to 0.45 m at their tips, then spring back. Since 2026-12-09 this goes through the grass's bend field
+  (below, "Grass that bends"), which players and wheels press too; nothing on the CPU per plant.
 - **Reduce flashing.** Nothing new is bright. The scorch, smoke, debris and dust are dark or dull. The patches and the
   light are the burning patches' own (capped, eased in, slow), and the plume's warmth eases in over a third of a
   second. The fireball keeps its own capped, eased-in calm (view.ts `blastFx`, `vehicleExplosion`). The flicker
@@ -854,6 +854,60 @@ colour, not only glow with bloom.
 - **Cost.** docs/perf/2026-12-06-glow-lights.md; `?perfoff=glowlights` turns it off to compare. Unit tests:
   client/test/glowLights.test.ts (which pieces, colour and strength, strips and pools, merging, roofs, every official
   map's pieces, the cap and room, nearest first, eased in and out, steady, day and night).
+
+## Foliage: light through leaves, grass that fades and bends (environment/envMaterials.ts, environment/grassBend.ts; Look pass 1)
+
+Owner, 2026-12-09: the last two Look pass 1 items (docs/TECH_ROADMAP.md, Foliage 1-3). All three are in the environment's
+own materials (the map's placed plants and the ground's grass share them), GLSL and WebGPU's WGSL, and on every
+machine only (nothing in the sim). Each has a `?perfoff=` switch for measuring: `leaflight`, `grassfade`, `grassbend`.
+
+### Light through leaves
+Leaves, grass and the far stand-ins of trees glow softly when the sun is behind them (`EnvBackLightPlugin`). The glow is
+the leaf's own colour, warmed toward yellow green, times the sun's colour and intensity (so dusk maps glow most and
+night maps barely), added to its lighting:
+- a broad part when the sun is on the far side of the leaf as seen from above, weaker the higher the sun and faded out
+  within 2.5 m of the eye (so nothing jumps right under you), and a tight part looking straight toward the sun;
+- only where the sun reaches: the sun's own shadow (the darkest of the lights' shadows; lamps cast none), so a leaf in
+  shade doesn't glow.
+- **No flicker.** It reads the leaf's resting place (before the wind moves it), the eye and the sun, never the leaf's
+  normal, so fluttering leaves don't change it: a steady glow, capped (`BACK_LIGHT`: at most 0.5 of the sun's colour
+  added to a pixel). With Reduce flashing on it is weaker and capped lower (0.7 gain, 0.32 cap), and switching the
+  setting ramps between the two over a second. No new bright moment for the flicker check: nothing in it changes in time.
+
+### Grass that fades
+The ground's plants (`foliage.ts`: grass, flowers, ferns, bushes, pebbles, eelgrass) fade out one by one toward the edge
+of their range instead of whole 32 m chunks thinning in eighths, so the edge line and the patchy steps go
+(`EnvFadePlugin`, `fadeKeep`). Each copy carries its rank in its chunk's shuffled order (`envFade`: rank, the kind's
+range at this tier, the share kept near and at the range). The share kept at a distance is the tier's density up to
+35 % of the range, then less, to the tier's far share at the range (Low 0.5, Medium 0.3, High 0.35), smoothly to none
+over the last 15 %. A plant ranked past the tier's density is never drawn (the setting's thinning, as before); below
+it, once the share kept falls past a plant's rank it shrinks toward its base and dissolves in a fixed screen-space
+dither (interleaved gradient noise on the pixel: no noise that changes from frame to frame, so a still view doesn't
+sparkle) over a band of 0.08, then is collapsed (no pixels). Near you every drawn plant is whole. The CPU still draws only the plants a chunk's nearest edge
+could show (the kept share plus the band, in eighths), a superset of what the shader keeps, so a recount never pops a
+plant. Ranges are the kinds' own (grass 60 m, flowers 70, ferns 90, bushes 130 at High; thinned kinds times Low 0.5,
+Medium 0.8). Placed trees and rocks (the environment renderer's levels of detail) don't fade: only the ground's plants.
+The env lab's `fade` view (`?envlab&view=fade`) looks along a 100 m strip of grass with a 50 m range.
+
+### Grass that bends
+One small texture of bends per scene, round the camera (`GrassBend`): High 160 texels of 0.4 m (64 m across), Medium 120
+(48 m), Low 64 of 1 m. Each texel holds two bends along the ground:
+- **Trample** (players and bots, yours too, standing or moving on the ground; each wheel of a vehicle): a spot 0.7 m
+  across standing, 0.8 crouched, 1.1 prone, the wheel's radius (at least 0.5 m) presses the grass, fully at its middle.
+  Low plants lean over about their base away from it, by up to 66 degrees (only what sways and is under about 2 m: grass,
+  flowers, ferns, a bush's lower leaves; not a trunk or a canopy). A spot only deepens a bend, so standing still holds
+  the grass down. It springs back as the press goes (1/e in 0.9 s: mostly up in 3 s, all of it in about 5).
+- **Blast** (the blast pass's push, `EnvMaterials.blast` from game/blastMarks.ts): a ring rolling out at 7 m/s to
+  2.4 times the blast's radius, pushing everything that sways away by up to 0.45 m at its tips, easing back at 2.5 a
+  second, as before. Through this field it now reaches the ground's grass as well as the map's plants (it reached only
+  the placed plants before: the scene had two sets of environment materials), and several blasts add up instead of the
+  latest replacing the one before; beyond the field's edge (32 m on High) a blast bends nothing.
+- **Per tier:** Low has the field for blasts only (players and wheels don't press the grass). The field is stepped and
+  uploaded only while something is bent; flat, it costs one uniform and no texture read in the shader.
+- WebGL2 and WebGPU (a vertex texture read: `textureSampleLevel` in WGSL). The env lab and the showcase map check it
+  (e2e `environment`, `webgpu`); the unit tests drive the field (packages/client/test/grassBend.test.ts).
+
+Cost: docs/perf/2026-12-09-foliage.md. Pictures: docs/pictures/foliage-*.jpg.
 
 ## Lava and acid on High (game/waterVisuals.ts, game/mistClear.ts; fix batch 2026-12-08)
 

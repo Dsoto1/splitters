@@ -18,6 +18,10 @@ import { VertexBuffer } from '@babylonjs/core/Buffers/buffer';
 import { versioned } from '../assetUrl.ts';
 import { ENV_TEXTURES } from '../content/environment.generated.ts';
 import { loadGraphicsQuality } from '../game/graphicsSettings.ts';
+import { reduceFlashing } from '../game/reduceFlashing.ts';
+import { perfOn } from '../game/perfSwitches.ts';
+import { BEND, BEND_TIERS, grassBendFor, type BendTier, type GrassBend } from './grassBend.ts';
+import type { DirectionalLight } from '@babylonjs/core/Lights/directionalLight';
 
 /**
  * The environment's materials (docs/PROCEDURAL_ENVIRONMENT_AUDIT.md §9.3): one per kind of surface for the whole
@@ -35,12 +39,14 @@ export interface EnvTier {
   wind: number;
   /** Normal maps on bark and rock. */
   normals: boolean;
+  /** The bend field round the camera (grassBend.ts): its size, and whether players and wheels tread (Low: blasts only). */
+  bend: BendTier;
 }
 
 export const ENV_TIERS: Record<string, EnvTier> = {
-  low: { lodScale: 0.6, wind: 0, normals: false },
-  medium: { lodScale: 0.8, wind: 0.6, normals: true },
-  high: { lodScale: 1, wind: 1, normals: true },
+  low: { lodScale: 0.6, wind: 0, normals: false, bend: BEND_TIERS.low! },
+  medium: { lodScale: 0.8, wind: 0.6, normals: true, bend: BEND_TIERS.medium! },
+  high: { lodScale: 1, wind: 1, normals: true, bend: BEND_TIERS.high! },
 };
 
 /** Rock tri-planar: the picture repeats every 2.6 m, its tone sample every 13.8 m; normal map strength. */
@@ -48,9 +54,30 @@ const ENV_ROCK_SCALE: [number, number, number] = [1 / 2.6, 1 / 13.8, 1.4];
 /** The rock picture is a detail layer round mid grey: this brings its linear mean (about 0.22) back to about 1, so the vertex colour sets the tone. */
 const ROCK_GAIN = (3.1).toFixed(2);
 
-/** A blast's push on swaying plants: its front's speed (m/s) and how fast the bend springs back (1/s). */
-const BLAST_FRONT = 7;
-const BLAST_EASE = 2.5;
+/** A trampled plant leans over by up to this much (radians) about its base. */
+const TREAD_LEAN = 1.15;
+
+/** The sun as the back-light sees it (EnvMaterials keeps it): toward the sun, its colour times its intensity, the glow's gain and cap. */
+interface EnvSun {
+  dir: [number, number, number];
+  color: [number, number, number];
+  gain: number;
+  cap: number;
+}
+/**
+ * Light through leaves: how strong the glow is (times the sun's colour and intensity, looking straight at the sun) and
+ * the most it adds to a pixel (linear, before tone mapping); `calm` with Reduce flashing on. Eased over EASE s when
+ * the setting changes, so it never steps.
+ */
+export const BACK_LIGHT = { gain: 1.1, cap: 0.5, calm: { gain: 0.7, cap: 0.32 }, ease: 1 } as const;
+
+/** The back-light's gain and cap now, eased toward the setting's (dt s since the last). Exported for tests. */
+export function easeBackLight(now: { gain: number; cap: number }, calm: boolean, dt: number): { gain: number; cap: number } {
+  const want = calm ? BACK_LIGHT.calm : BACK_LIGHT;
+  // A straight ramp: the whole way between the two settings in BACK_LIGHT.ease s.
+  const step = (from: number, to: number, span: number) => from + Math.sign(to - from) * Math.min(Math.abs(to - from), (span * dt) / BACK_LIGHT.ease);
+  return { gain: step(now.gain, want.gain, BACK_LIGHT.gain - BACK_LIGHT.calm.gain), cap: step(now.cap, want.cap, BACK_LIGHT.cap - BACK_LIGHT.calm.cap) };
+}
 
 /** The vertex attribute carrying wind weights (x: sway, 0 at the ground to 1 at branch tips; y: leaf flutter). */
 export const ENV_WIND_KIND = 'envWind';
@@ -63,10 +90,10 @@ class EnvWindPlugin extends MaterialPluginBase {
     material: Material,
     // A copy Babylon makes (material.clone, e.g. MapMaker's see-through ghost) comes without the shared wind: it stands still.
     private readonly params: { time: number; strength: number } = { time: 0, strength: 0 },
-    /** The latest blast's push (EnvMaterials.blast): where (x, z), when (the wind's clock), how hard (0: none), how far (m). */
-    private readonly push: { x: number; z: number; at: number; strength: number; reach: number } = { x: 0, z: 0, at: -100, strength: 0, reach: 1 },
+    /** The scene's bend field (grassBend.ts: players, bots, wheels and blasts); none on a copy Babylon makes. */
+    private readonly bend: GrassBend | null = null,
   ) {
-    super(material, 'EnvWind', 200, { ENVWIND: false });
+    super(material, 'EnvWind', 200, { ENVWIND: false, ENVBEND: false });
     this._enable(true);
   }
 
@@ -80,32 +107,49 @@ class EnvWindPlugin extends MaterialPluginBase {
 
   override prepareDefines(defines: MaterialDefines): void {
     defines['ENVWIND'] = true;
+    defines['ENVBEND'] = !!this.bend;
   }
 
   override getAttributes(attributes: string[]): void {
     attributes.push(ENV_WIND_KIND);
   }
 
+  override getSamplers(samplers: string[]): void {
+    if (this.bend) samplers.push('envBendSampler');
+  }
+
+  override getActiveTextures(activeTextures: BaseTexture[]): void {
+    if (this.bend) activeTextures.push(this.bend.texture);
+  }
+
+  override hasTexture(texture: BaseTexture): boolean {
+    return texture === this.bend?.texture;
+  }
+
   override getUniforms(): { ubo: { name: string; size: number; type: string }[]; vertex: string } {
     return {
       ubo: [
         { name: 'envWindParams', size: 4, type: 'vec4' },
-        { name: 'envBlastParams', size: 4, type: 'vec4' },
+        { name: 'envBendParams', size: 4, type: 'vec4' },
       ],
-      vertex: '#ifdef ENVWIND\nuniform vec4 envWindParams;\nuniform vec4 envBlastParams;\n#endif\n',
+      vertex: '#ifdef ENVWIND\nuniform vec4 envWindParams;\nuniform vec4 envBendParams;\n#endif\n',
     };
   }
 
   override bindForSubMesh(ubo: UniformBuffer, _scene: Scene, _engine: AbstractEngine, _subMesh: SubMesh): void {
-    ubo.updateFloat4('envWindParams', this.params.time, this.params.strength, this.push.reach, 0);
-    ubo.updateFloat4('envBlastParams', this.push.x, this.push.z, this.params.time - this.push.at, this.push.strength);
+    ubo.updateFloat4('envWindParams', this.params.time, this.params.strength, 0, 0);
+    const b = this.bend;
+    if (b) {
+      ubo.updateFloat4('envBendParams', b.params[0], b.params[1], b.params[2], b.params[3]);
+      ubo.setTexture('envBendSampler', b.texture);
+    } else ubo.updateFloat4('envBendParams', 0, 0, 1, 0);
   }
 
   override getCustomCode(shaderType: string, shaderLanguage: ShaderLanguage = ShaderLanguage.GLSL): Nullable<{ [pointName: string]: string }> {
     if (shaderType !== 'vertex') return null;
     if (shaderLanguage === ShaderLanguage.WGSL) {
       return {
-        CUSTOM_VERTEX_DEFINITIONS: 'attribute envWind: vec2f;\n',
+        CUSTOM_VERTEX_DEFINITIONS: 'attribute envWind: vec2f;\n#ifdef ENVBEND\nvar envBendSamplerSampler: sampler;\nvar envBendSampler: texture_2d<f32>;\n#endif\n',
         CUSTOM_VERTEX_UPDATE_WORLDPOS: `
 {
   let envW = vertexInputs.envWind;
@@ -115,18 +159,33 @@ class EnvWindPlugin extends MaterialPluginBase {
   let envS = (sin(envP.x * 1.1 + envPh) * 0.6 + sin(envP.x * 2.3 + envPh * 1.7) * 0.25) * envP.y * envW.x;
   worldPos = vec4f(worldPos.xyz + vec3f(0.94, 0.0, 0.33) * envS * 0.35 + vec3f(0.0, -abs(envS) * 0.05, 0.0)
     + envW.y * envP.y * 0.035 * vec3f(sin(envP.x * 7.0 + worldPos.y * 3.0 + envPh), sin(envP.x * 6.0 + worldPos.x * 2.0), cos(envP.x * 7.5 + worldPos.z * 3.0)), worldPos.w);
-  let envB = uniforms.envBlastParams;
-  let envD = envBase.xz - envB.xy;
-  let envL = max(length(envD), 0.001);
-  let envF = envB.z * ${BLAST_FRONT.toFixed(1)};
-  let envK = envB.w * envW.x * exp(-envB.z * ${BLAST_EASE.toFixed(1)}) * (1.0 - smoothstep(0.0, envP.z, envL)) * smoothstep(envL - 1.5, envL, envF);
-  worldPos = vec4f(worldPos.xyz + vec3f(envD.x / envL, -0.3, envD.y / envL) * envK, worldPos.w);
+#ifdef ENVBEND
+  // Bends (grassBend.ts): trampled low plants lean over about their base; a blast pushes everything that sways.
+  let envG = uniforms.envBendParams;
+  let envU = (envBase.xz - envG.xy) * envG.z;
+  if (envG.w > 0.0 && all(envU > vec2f(0.0)) && all(envU < vec2f(1.0))) {
+    let envT = (textureSampleLevel(envBendSampler, envBendSamplerSampler, envU, 0.0) * 255.0 - 128.0) / 127.0;
+    let envO = worldPos.xyz - envBase;
+    let envA = length(envT.xy);
+    if (envA > 0.004) {
+      let envDir = envT.xy / envA;
+      let envTh = envA * ${TREAD_LEAN.toFixed(2)} * smoothstep(0.0, 0.3, envW.x) * (1.0 - smoothstep(1.2, 2.4, envO.y));
+      let envPar = dot(envO.xz, envDir);
+      let envC = cos(envTh);
+      let envSn = sin(envTh);
+      let envNy = envO.y * envC - envPar * envSn;
+      let envNp = envPar * envC + envO.y * envSn;
+      worldPos = vec4f(worldPos.x + envDir.x * (envNp - envPar), envBase.y + envNy, worldPos.z + envDir.y * (envNp - envPar), worldPos.w);
+    }
+    worldPos = vec4f(worldPos.xyz + vec3f(envT.z, -0.3 * length(envT.zw), envT.w) * (${BEND.blastMax.toFixed(2)} * envW.x), worldPos.w);
+  }
+#endif
 }
 `,
       };
     }
     return {
-      CUSTOM_VERTEX_DEFINITIONS: 'attribute vec2 envWind;\n',
+      CUSTOM_VERTEX_DEFINITIONS: 'attribute vec2 envWind;\n#ifdef ENVBEND\nuniform sampler2D envBendSampler;\n#endif\n',
       CUSTOM_VERTEX_UPDATE_WORLDPOS: `
 {
   vec3 envBase = finalWorld[3].xyz;
@@ -134,17 +193,256 @@ class EnvWindPlugin extends MaterialPluginBase {
   float envS = (sin(envWindParams.x * 1.1 + envPh) * 0.6 + sin(envWindParams.x * 2.3 + envPh * 1.7) * 0.25) * envWindParams.y * envWind.x;
   worldPos.xyz += vec3(0.94, 0.0, 0.33) * envS * 0.35 + vec3(0.0, -abs(envS) * 0.05, 0.0);
   worldPos.xyz += envWind.y * envWindParams.y * 0.035 * vec3(sin(envWindParams.x * 7.0 + worldPos.y * 3.0 + envPh), sin(envWindParams.x * 6.0 + worldPos.x * 2.0), cos(envWindParams.x * 7.5 + worldPos.z * 3.0));
-  // A blast's push (EnvMaterials.blast): bent away from it as its front rolls past, then springing back.
-  vec2 envD = envBase.xz - envBlastParams.xy;
-  float envL = max(length(envD), 0.001);
-  float envF = envBlastParams.z * ${BLAST_FRONT.toFixed(1)};
-  float envK = envBlastParams.w * envWind.x * exp(-envBlastParams.z * ${BLAST_EASE.toFixed(1)}) * (1.0 - smoothstep(0.0, envWindParams.z, envL)) * smoothstep(envL - 1.5, envL, envF);
-  worldPos.xyz += vec3(envD.x / envL, -0.3, envD.y / envL) * envK;
+#ifdef ENVBEND
+  // Bends (grassBend.ts): trampled low plants lean over about their base, away from what pressed them; a blast
+  // (EnvMaterials.blast) pushes everything that sways away from it as its front rolls past. Both spring back.
+  vec2 envU = (envBase.xz - envBendParams.xy) * envBendParams.z;
+  if (envBendParams.w > 0.0 && envU.x > 0.0 && envU.y > 0.0 && envU.x < 1.0 && envU.y < 1.0) {
+    vec4 envT = (texture2D(envBendSampler, envU) * 255.0 - 128.0) / 127.0;
+    vec3 envO = worldPos.xyz - envBase;
+    float envA = length(envT.xy);
+    if (envA > 0.004) {
+      vec2 envDir = envT.xy / envA;
+      // Only what is low and sways (grass, flowers, ferns, a bush's lower leaves): not a trunk, not a canopy.
+      float envTh = envA * ${TREAD_LEAN.toFixed(2)} * smoothstep(0.0, 0.3, envWind.x) * (1.0 - smoothstep(1.2, 2.4, envO.y));
+      float envPar = dot(envO.xz, envDir);
+      float envC = cos(envTh);
+      float envSn = sin(envTh);
+      float envNp = envPar * envC + envO.y * envSn;
+      worldPos.y = envBase.y + envO.y * envC - envPar * envSn;
+      worldPos.xz += envDir * (envNp - envPar);
+    }
+    worldPos.xyz += vec3(envT.z, -0.3 * length(envT.zw), envT.w) * (${BEND.blastMax.toFixed(2)} * envWind.x);
+  }
+#endif
 }
 `,
     };
   }
 }
+
+/** The instance value of a ground plant drawn with a fade (foliage.ts): its rank in its chunk, its range (m), the share kept near and at the range. */
+export const ENV_FADE_KIND = 'envFade';
+/**
+ * Plants fading at their range (docs/LOOK.md, "Grass that fades"): the share of a chunk's plants kept at a distance
+ * (FULL_NEAR of the range: all of the tier's density; then fewer, to the tier's far share at the range; none past it),
+ * and how wide (in rank) a plant's dissolve is. foliage.ts draws the first ones of each chunk by the same rule.
+ */
+export const FADE = { fullNear: 0.35, edge: 0.85, band: 0.08 } as const;
+
+/**
+ * The share of plants kept `dist` m away (see FADE), for a range, density and far share: the density near, less toward
+ * the range, and over the range's last 15 % down to minus FADE.band (so at the range every plant has dissolved).
+ * Exported for foliage.ts and tests.
+ */
+export function fadeKeep(dist: number, range: number, density: number, far: number): number {
+  const r = dist / range;
+  const t = Math.max(0, Math.min(1, (r - FADE.fullNear) / (1 - FADE.fullNear)));
+  const e = Math.max(0, Math.min(1, (r - FADE.edge) / (1 - FADE.edge)));
+  const s = e * e * (3 - 2 * e);
+  return density * (1 - t * (1 - far)) * (1 - s) - FADE.band * s;
+}
+
+/**
+ * How visible a plant of `rank` is where `keep` of its chunk are kept: 1 while its rank is under the share kept,
+ * dissolving as the share falls past it (over FADE.band), 0 below that. A plant ranked at or past the tier's density is
+ * never drawn (the setting's thinning, as before), so no plant near you is ever half dissolved.
+ */
+export function fadeVisible(rank: number, keep: number, density: number): number {
+  if (rank >= density) return 0;
+  return Math.max(0, Math.min(1, (keep - rank) / FADE.band + 1));
+}
+
+/**
+ * Ground plants fading out at the edge of their range one by one (docs/LOOK.md, "Grass that fades"), instead of whole
+ * 32 m chunks thinning in steps: each copy carries its rank in its chunk (`envFade`, from foliage.ts); once the share
+ * kept at its distance (fadeKeep) falls past its rank it shrinks toward its base and dissolves in a fixed screen-space
+ * dither (no noise that changes from frame to frame, so it doesn't sparkle), then is gone (collapsed: no pixels). GLSL
+ * and WGSL.
+ */
+class EnvFadePlugin extends MaterialPluginBase {
+  constructor(material: Material) {
+    super(material, 'EnvFade', 190, { ENVFADE: false });
+    this._enable(true);
+  }
+
+  override getClassName(): string {
+    return 'EnvFadePlugin';
+  }
+
+  override isCompatible(shaderLanguage: ShaderLanguage): boolean {
+    return shaderLanguage === ShaderLanguage.GLSL || shaderLanguage === ShaderLanguage.WGSL;
+  }
+
+  override prepareDefines(defines: MaterialDefines): void {
+    defines['ENVFADE'] = true;
+  }
+
+  override getAttributes(attributes: string[]): void {
+    attributes.push(ENV_FADE_KIND);
+  }
+
+  override getCustomCode(shaderType: string, shaderLanguage: ShaderLanguage = ShaderLanguage.GLSL): Nullable<{ [pointName: string]: string }> {
+    const n = (x: number) => x.toFixed(3);
+    const wgsl = shaderLanguage === ShaderLanguage.WGSL;
+    if (shaderType === 'vertex') {
+      if (wgsl) {
+        return {
+          CUSTOM_VERTEX_DEFINITIONS: `attribute ${ENV_FADE_KIND}: vec4f;\nvarying vEnvFade: f32;\n`,
+          CUSTOM_VERTEX_UPDATE_WORLDPOS: `
+{
+  let envQ = vertexInputs.${ENV_FADE_KIND};
+  let envFb = finalWorld[3].xyz;
+  let envFr = length(envFb.xz - scene.vEyePosition.xz) / max(envQ.y, 0.001);
+  let envFt = clamp((envFr - ${n(FADE.fullNear)}) / ${n(1 - FADE.fullNear)}, 0.0, 1.0);
+  let envFs = smoothstep(${n(FADE.edge)}, 1.0, envFr);
+  let envKeep = envQ.z * (1.0 - envFt * (1.0 - envQ.w)) * (1.0 - envFs) - ${n(FADE.band)} * envFs;
+  let envVis = select(0.0, clamp((envKeep - envQ.x) / ${n(FADE.band)} + 1.0, 0.0, 1.0), envQ.x < envQ.z);
+  vertexOutputs.vEnvFade = envVis;
+  worldPos = vec4f(envFb + (worldPos.xyz - envFb) * select(0.0, 0.4 + 0.6 * envVis, envVis > 0.001), worldPos.w);
+}
+`,
+        };
+      }
+      return {
+        CUSTOM_VERTEX_DEFINITIONS: `attribute vec4 ${ENV_FADE_KIND};\nvarying float vEnvFade;\n`,
+        CUSTOM_VERTEX_UPDATE_WORLDPOS: `
+{
+  // How far into its range this plant stands, the share of its chunk kept there (fadeKeep; foliage.ts draws the same),
+  // and so how visible this one is by its rank (fadeVisible): shrunk toward its base and dithered as it goes,
+  // collapsed once gone.
+  vec3 envFb = finalWorld[3].xyz;
+  float envFr = length(envFb.xz - vEyePosition.xz) / max(${ENV_FADE_KIND}.y, 0.001);
+  float envFt = clamp((envFr - ${n(FADE.fullNear)}) / ${n(1 - FADE.fullNear)}, 0.0, 1.0);
+  float envFs = smoothstep(${n(FADE.edge)}, 1.0, envFr);
+  float envKeep = ${ENV_FADE_KIND}.z * (1.0 - envFt * (1.0 - ${ENV_FADE_KIND}.w)) * (1.0 - envFs) - ${n(FADE.band)} * envFs;
+  vEnvFade = ${ENV_FADE_KIND}.x < ${ENV_FADE_KIND}.z ? clamp((envKeep - ${ENV_FADE_KIND}.x) / ${n(FADE.band)} + 1.0, 0.0, 1.0) : 0.0;
+  worldPos.xyz = envFb + (worldPos.xyz - envFb) * (vEnvFade > 0.001 ? 0.4 + 0.6 * vEnvFade : 0.0);
+}
+`,
+      };
+    }
+    if (shaderType !== 'fragment') return null;
+    // Interleaved gradient noise on the pixel's place on screen: fixed per pixel, so a plant at rest doesn't sparkle.
+    if (wgsl) {
+      return {
+        CUSTOM_FRAGMENT_DEFINITIONS: 'varying vEnvFade: f32;\n',
+        CUSTOM_FRAGMENT_MAIN_BEGIN: `
+if (fragmentInputs.vEnvFade < 0.999) {
+  let envN = fract(52.9829189 * fract(dot(fragmentInputs.position.xy, vec2f(0.06711056, 0.00583715))));
+  if (fragmentInputs.vEnvFade <= envN) { discard; }
+}
+`,
+      };
+    }
+    return {
+      CUSTOM_FRAGMENT_DEFINITIONS: 'varying float vEnvFade;\n',
+      CUSTOM_FRAGMENT_MAIN_BEGIN: `
+if (vEnvFade < 0.999) {
+  float envN = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+  if (vEnvFade <= envN) discard;
+}
+`,
+    };
+  }
+}
+
+RegisterClass('BABYLON.EnvFadePlugin', EnvFadePlugin);
+
+/**
+ * Light through leaves (docs/LOOK.md, "Light through leaves"): leaves, grass and the far stand-ins glow softly when
+ * the sun is behind them, as thin leaves let light through. The glow is the leaf's own colour (warmed toward yellow
+ * green) times the sun's: a broad part when the sun is on the far side of the leaf as seen from above (weaker the
+ * higher the sun, and none right under the eye), and a tight part looking straight toward the sun; only where the sun
+ * reaches (its shadow: a leaf in shade doesn't glow). It reads only the leaf's resting place (before
+ * the wind moves it), the eye and the sun, never the leaf's normal, so fluttering leaves don't flicker it: a steady,
+ * capped glow (Reduce flashing: weaker and capped lower, eased when switched). GLSL and WGSL.
+ */
+class EnvBackLightPlugin extends MaterialPluginBase {
+  constructor(
+    material: Material,
+    // A copy Babylon makes (material.clone) comes without the shared sun: it doesn't glow.
+    private readonly sun: EnvSun = { dir: [0, 1, 0], color: [0, 0, 0], gain: 0, cap: 0 },
+  ) {
+    super(material, 'EnvBackLight', 220, { ENVBACKLIGHT: false });
+    this._enable(true);
+  }
+
+  override getClassName(): string {
+    return 'EnvBackLightPlugin';
+  }
+
+  override isCompatible(shaderLanguage: ShaderLanguage): boolean {
+    return shaderLanguage === ShaderLanguage.GLSL || shaderLanguage === ShaderLanguage.WGSL;
+  }
+
+  override prepareDefines(defines: MaterialDefines): void {
+    defines['ENVBACKLIGHT'] = true;
+  }
+
+  override getUniforms(): { ubo: { name: string; size: number; type: string }[]; fragment: string } {
+    return {
+      ubo: [
+        { name: 'envSunDir', size: 4, type: 'vec4' },
+        { name: 'envSunColor', size: 4, type: 'vec4' },
+      ],
+      fragment: '#ifdef ENVBACKLIGHT\nuniform vec4 envSunDir;\nuniform vec4 envSunColor;\n#endif\n',
+    };
+  }
+
+  override bindForSubMesh(ubo: UniformBuffer): void {
+    const s = this.sun;
+    ubo.updateFloat4('envSunDir', s.dir[0], s.dir[1], s.dir[2], s.gain);
+    ubo.updateFloat4('envSunColor', s.color[0], s.color[1], s.color[2], s.cap);
+  }
+
+  override getCustomCode(shaderType: string, shaderLanguage: ShaderLanguage = ShaderLanguage.GLSL): Nullable<{ [pointName: string]: string }> {
+    if (shaderType !== 'fragment') return null;
+    // The sun's own shadow: the darkest of the lights' shadows (lamps cast none), next to Babylon's average of them.
+    if (shaderLanguage === ShaderLanguage.WGSL) {
+      return {
+        '!var aggShadow: f32=0\\.;': 'var envSunShadow: f32=1.0;var aggShadow: f32=0.;',
+        '!aggShadow\\+=shadow;': 'envSunShadow=min(envSunShadow,shadow);aggShadow+=shadow;',
+        CUSTOM_FRAGMENT_BEFORE_FINALCOLORCOMPOSITION: `
+#ifdef ENVBACKLIGHT
+{
+  let envD = fragmentInputs.vPositionW - scene.vEyePosition.xyz;
+  let envS = uniforms.envSunDir.xyz;
+  let envB = clamp(dot(normalize(envD), envS), 0.0, 1.0);
+  let envB2 = envB * envB;
+  let envH = length(envD.xz);
+  let envA = clamp(dot(envD.xz / max(envH, 0.0001), envS.xz / max(length(envS.xz), 0.0001)), 0.0, 1.0) * (1.0 - 0.6 * max(envS.y, 0.0)) * smoothstep(0.5, 2.5, envH);
+  let envT = 0.45 * envA * envA + 0.55 * envB2 * envB2 * envB2;
+  let envG = surfaceAlbedo.rgb * vec3f(1.0, 1.1, 0.7) * uniforms.envSunColor.rgb * (uniforms.envSunDir.w * envT * envSunShadow);
+  finalDiffuse = finalDiffuse + min(envG, vec3f(uniforms.envSunColor.w));
+}
+#endif
+`,
+      };
+    }
+    return {
+      '!float aggShadow=0\\.;': 'float envSunShadow=1.0;float aggShadow=0.;',
+      '!aggShadow\\+=shadow;': 'envSunShadow=min(envSunShadow,shadow);aggShadow+=shadow;',
+      CUSTOM_FRAGMENT_BEFORE_FINALCOLORCOMPOSITION: `
+#ifdef ENVBACKLIGHT
+{
+  vec3 envD = vPositionW - vEyePosition.xyz;
+  vec3 envS = envSunDir.xyz;
+  float envB = clamp(dot(normalize(envD), envS), 0.0, 1.0);
+  float envB2 = envB * envB;
+  float envH = length(envD.xz);
+  float envA = clamp(dot(envD.xz / max(envH, 0.0001), envS.xz / max(length(envS.xz), 0.0001)), 0.0, 1.0) * (1.0 - 0.6 * max(envS.y, 0.0)) * smoothstep(0.5, 2.5, envH);
+  float envT = 0.45 * envA * envA + 0.55 * envB2 * envB2 * envB2;
+  vec3 envG = surfaceAlbedo.rgb * vec3(1.0, 1.1, 0.7) * envSunColor.rgb * (envSunDir.w * envT * envSunShadow);
+  finalDiffuse += min(envG, vec3(envSunColor.w));
+}
+#endif
+`,
+    };
+  }
+}
+
+RegisterClass('BABYLON.EnvBackLightPlugin', EnvBackLightPlugin);
 
 // Cloning a material re-creates its plugins by class name (Tools.Instantiate): without this, cloning a species'
 // material (MapMaker's ghost of a tree in hand) threw "reading 'EnvWindPlugin'".
@@ -400,7 +698,10 @@ export function applyEnvMaterials(container: AssetContainer, scene: Scene): void
 /** The environment's shared materials for one scene. */
 export class EnvMaterials {
   private readonly wind = { time: 0, strength: 1 };
-  private readonly push = { x: 0, z: 0, at: -100, strength: 0, reach: 1 };
+  /** The scene's bend field (grassBend.ts), shared by every environment material of the scene. */
+  readonly bend: GrassBend;
+  /** The sun for the back-light (light through leaves), read from the scene's `sun` each frame. */
+  private readonly sun: EnvSun = { dir: [0, 1, 0], color: [0, 0, 0], gain: reduceFlashing() ? BACK_LIGHT.calm.gain : BACK_LIGHT.gain, cap: reduceFlashing() ? BACK_LIGHT.calm.cap : BACK_LIGHT.cap };
   private readonly cache = new Map<string, PBRMaterial>();
   private readonly textures = new Map<string, Texture>();
   private wireframe = false;
@@ -410,18 +711,43 @@ export class EnvMaterials {
     private tier: EnvTier,
   ) {
     this.wind.strength = tier.wind;
+    this.bend = grassBendFor(scene, tier.bend);
+    // (`?perfoff=grassbend`: players and wheels don't tread, as before; blasts still bend.)
+    if (!perfOn('grassbend')) this.bend.treads = false;
     const tick = scene.onBeforeRenderObservable.add(() => {
-      this.wind.time += Math.min(0.1, scene.getEngine().getDeltaTime() / 1000);
+      const dt = Math.min(0.1, scene.getEngine().getDeltaTime() / 1000);
+      this.wind.time += dt;
+      this.readSun(dt);
     });
     scene.onDisposeObservable.addOnce(() => scene.onBeforeRenderObservable.remove(tick));
   }
 
   /**
-   * A blast at (x, z): plants within `reach` m bend away from it as its front rolls out (BLAST_FRONT m/s), up to
-   * `strength` m at their tips, and spring back. One blast at a time (the latest); nothing on the CPU per plant.
+   * A blast at (x, z): plants within `reach` m bend away from it as its front rolls out (BEND.blastFront m/s), up to
+   * `strength` m at their tips, and spring back. Through the scene's bend field (grassBend.ts), so it reaches the
+   * ground's grass as well as the map's plants, and several blasts add up; nothing on the CPU per plant.
    */
   blast(x: number, z: number, reach: number, strength: number): void {
-    Object.assign(this.push, { x, z, at: this.wind.time, strength, reach: Math.max(0.5, reach) });
+    this.bend.blast(x, z, reach, strength);
+  }
+
+  /** The scene's sun (a directional light named `sun`: the match's, MapMaker's, the envlab's) for the back-light. */
+  private readSun(dt: number): void {
+    const s = this.sun;
+    Object.assign(s, easeBackLight(s, reduceFlashing(), dt));
+    const light = this.scene.getLightByName('sun') as DirectionalLight | null;
+    if (!light?.isEnabled() || !light.direction) {
+      s.color[0] = s.color[1] = s.color[2] = 0;
+      return;
+    }
+    const d = light.direction;
+    const n = Math.hypot(d.x, d.y, d.z) || 1;
+    s.dir[0] = -d.x / n;
+    s.dir[1] = -d.y / n;
+    s.dir[2] = -d.z / n;
+    s.color[0] = light.diffuse.r * light.intensity;
+    s.color[1] = light.diffuse.g * light.intensity;
+    s.color[2] = light.diffuse.b * light.intensity;
   }
 
   /** Wind strength, 0–1 (the tier's by default; the envlab's toggle sets it). */
@@ -447,12 +773,14 @@ export class EnvMaterials {
   /**
    * The material for a GLB material name: env.bark, env.leaf, env.rock, env.grass, or env.impostor.* (whose
    * picture is the GLB's own, passed as `own`). `looks` > 0: its twin for meshes carrying that many more looks.
+   * `fade`: its twin for the ground's plants (foliage.ts), each copy fading out at its range (EnvFadePlugin; the
+   * meshes carry `envFade`).
    */
-  get(name: string, own?: BaseTexture | null, looks = 0): PBRMaterial {
-    const key = looks > 0 ? `${name}|looks${looks}` : name;
+  get(name: string, own?: BaseTexture | null, looks = 0, fade = false): PBRMaterial {
+    const key = `${looks > 0 ? `${name}|looks${looks}` : name}${fade ? '|fade' : ''}`;
     let m = this.cache.get(key);
     if (m) return m;
-    m = new PBRMaterial(looks > 0 ? `env_${name}_looks${looks}` : `env_${name}`, this.scene);
+    m = new PBRMaterial(`${looks > 0 ? `env_${name}_looks${looks}` : `env_${name}`}${fade ? '_fade' : ''}`, this.scene);
     m.metallic = 0;
     m.roughness = 0.9;
     m.albedoColor = Color3.White();
@@ -488,9 +816,12 @@ export class EnvMaterials {
       m.roughness = 0.8;
     }
     // Everything sways but rock.
-    if (name !== 'env.rock') new EnvWindPlugin(m, this.wind, this.push);
+    if (name !== 'env.rock') new EnvWindPlugin(m, this.wind, this.bend);
+    // Leaves, grass and the far stand-ins let the sun through (`?perfoff=leaflight`: they don't).
+    if ((leafy || name === 'env.grass') && perfOn('leaflight')) new EnvBackLightPlugin(m, this.sun);
     // Several looks in one mesh (environment/envLooks.ts): the copy's own colours.
     if (looks > 0) new EnvLooksPlugin(m, looks);
+    if (fade) new EnvFadePlugin(m);
     this.cache.set(key, m);
     return m;
   }
