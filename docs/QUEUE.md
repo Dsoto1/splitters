@@ -72,7 +72,6 @@ Until the backlog is landed, no new feature work starts in either lane: land wha
 Everything else keeps its place below these.
 
 ## In flight
-- `wip/blast-pass` (lane B session, 2026-12-10): goo and acid get their own burst (the Blast pass's last piece; its scorch, patches and smoke landed 2026-12-06); claim in HANDOFF.
 - `wip/remove-flamethrower` (lane A helper, 2026-12-09): **owner decision 2026-12-09: "remove the flamethrower. its not looking right at all and doesnt add fun, only frustration"; replaced with nothing (pickups removed, loadouts and weapon sets one gun shorter); only the gun: molotovs, flares, fire zones and flame traps stay.** Built: the gun, its pickups on 15 maps, models, sounds and stream visuals gone; older maps that place it load with a warning and MapMaker's "Remove them" (no map format change).
 - **Split, owner 2026-12-04 ("Have other lane do some too"):** lane B takes **Look pass 1** (all its items, in their order, starting now instead of after MapMaker phase 1) and **Bullets hit props by one shared shape per model**. Lane A keeps the daily fix batches, the rest of MapMaker phase 1, then physics barrels, then Look pass 2. Lane B: add your claims in HANDOFF before starting; lane A's lead trains whatever lands on Ready to land.
 - **Lead: lane A's "splitters" again (owner, 2026-11-28).** Lane A resets 2 pm EST 2026-11-28; lane B does limited work until its reset at 3 am EST, leaving branches on Ready to land for lane A's trains.
@@ -94,6 +93,7 @@ Everything else keeps its place below these.
 
 ## Ready to land
 (`branch · green sha · run`; the next train takes them all in this order)
+- `wip/blast-pass · 947023478 · 48654695971` (lane B: goo and acid get their own burst, the Blast pass's last piece: goo splats pink and sticks, acid bursts green into its swelling cloud; green on attempt 1, origin/main cb955830 merged; flicker moment `chemburst` in flashing3; pictures docs/pictures/chem-burst-*.jpg, for the owner)
 - `wip/foliage-look · 7bec3af54 · 48468566860` (lane B, Look pass 1's last two items: light through leaves; grass fading at its range and bending round players, bots, wheels and blasts, the blast pass's grass push joined into the same field; green on attempt 1; pictures docs/pictures/foliage-*.jpg OK'd by the owner 2026-12-10 (land as is, judge in game, strength can rise later))
 - `wip/perf-backdrop · d673f59dc · 48322533112` (lane B: backdrop batches switch levels by the instances' distances; pictures OK'd by the owner 2026-12-09; next train)
 - `wip/binbun-fx-b · 0cafb1b6a · 48379332582` (BinBun part B: fire in flight (flamethrower stream, flares, molotovs, fire zone and trap rings), portals' Shape and Look in MapMaker with their own blink, objective areas and MapMaker's Area of Light; pictures looked at by the lead and sent to the owner 2026-12-09; lands in a different train from `wip/binbun-fx-a`, which touches the same generated effect files)
