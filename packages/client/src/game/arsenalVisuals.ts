@@ -26,6 +26,7 @@ import { perfOn } from './perfSwitches.ts';
 import type { SplatLook, Splats } from './splatDecals.ts';
 import type { PatchFires } from './patchFire.ts';
 import { ignitionPoint } from './fireSpread.ts';
+import { cloudSwell } from './chemBurst.ts';
 
 /**
  * Looks for the extended arsenal, all built from simple shapes and glowing
@@ -462,6 +463,8 @@ interface ZoneMesh {
   ground?: number;
   /** A smoke cloud's puffs: one mesh, a thin instance a puff (layPuffs writes them as Babylon's billboards were). */
   puffs?: Mesh;
+  /** When this machine first drew it (ms, apply's clock): a toxic cloud swells in from its burst (chemBurst.ts). */
+  born?: number;
   /** On the floor under it: a toxic cloud's rim (its reach), a singularity's dark shadow. */
   floorMark?: Mesh;
   /** Its puffs' matrices (16 floats a puff). */
@@ -693,6 +696,7 @@ export class ZoneVisuals {
       if (!m) {
         m = this.create(kind, z[4]);
         m.key = key;
+        m.born = now;
         m.root.position.set(z[1], z[2], z[3]);
         // Its patch, laid once over what it lies on; it stays while the hazard does.
         const look = ZONE_SPLATS[kind];
@@ -718,11 +722,13 @@ export class ZoneVisuals {
       if (m.kind === 'toxic' && this.lasting) {
         // Poison VFX's cloud rolling where it burst, and its green area on the ground under it showing how far it
         // reaches (in place of the plain dome, which stands in only while neither has a place).
+        // It bursts out of the acid's pop (chemBurst.ts): swelling to its full reach over its first moment.
         const id = `zone:${key}`;
         const p = m.root.position;
-        this.lasting.want(id, 'cloud.toxic', { x: p.x, y: p.y + 0.1, z: p.z }, { size: m.radius, level: fade });
+        const swell = cloudSwell((now - (m.born ?? 0)) / 1000);
+        this.lasting.want(id, 'cloud.toxic', { x: p.x, y: p.y + 0.1, z: p.z }, { size: m.radius * swell, level: fade });
         m.ground ??= this.floor?.(p.x, p.y, p.z) ?? undefined;
-        this.lasting.want(`${id}:area`, 'area.toxic', { x: p.x, y: (m.ground ?? p.y) + 0.03, z: p.z }, groundPlace(m.radius, fade));
+        this.lasting.want(`${id}:area`, 'area.toxic', { x: p.x, y: (m.ground ?? p.y) + 0.03, z: p.z }, groundPlace(m.radius * swell, fade));
         const shown = this.lasting.drawn(id) || this.lasting.drawn(`${id}:area`);
         // (The dome stays, very faint, over the pack's cloud and area; a steady green rim on the floor marks the reach.)
         for (const c of m.root.getChildMeshes()) c.visibility = shown ? TOXIC_DOME_UNDER : 1;

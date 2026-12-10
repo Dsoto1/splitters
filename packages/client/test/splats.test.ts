@@ -267,7 +267,7 @@ describe('its drawn shapes and shared look', () => {
     const data = (FX_MAP as unknown as { splats: { cap: number; spread: number; life: { stay: number }; looks: Record<string, { glow: number; alpha: number }> } }).splats;
     expect(data.cap).toBe(48);
     expect(data.spread).toBeCloseTo(0.25, 5);
-    expect(Object.keys(data.looks).sort()).toEqual(['blood', 'goo', 'oil', 'scorch']);
+    expect(Object.keys(data.looks).sort()).toEqual(['acid', 'blood', 'goo', 'oil', 'scorch']);
     // Reduce flashing: the old goo disc's 0.35 emissive is the most any splat has.
     for (const l of Object.values(data.looks)) expect(l.glow).toBeLessThanOrEqual(0.35);
   });
