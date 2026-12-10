@@ -11,6 +11,7 @@ import {
   type ValidationIssue
 } from '@tiletrigger/shared';
 import type { FromMapTest, ToMapTest } from './mapTestWorkerCore.ts';
+import { newMapTestWorker } from './newMapTestWorker.ts';
 import type { PrebuiltNav, SoloBuildReport } from '@tiletrigger/shared/match';
 import { clearNavCheck, markNavCheck, takeCrashedCheck } from './navCheckGuard.ts';
 import type { EditorApp } from './editorApp.ts';
@@ -150,7 +151,7 @@ export class MapChecks {
     let worker = this.checkWorker;
     if (!worker) {
       try {
-        worker = this.checkWorker = new Worker(new URL('./mapTestWorker.ts', import.meta.url), { type: 'module', name: 'mapissues' });
+        worker = this.checkWorker = newMapTestWorker('mapissues');
       } catch {
         this.noCheckWorker = true;
         return this.checkHere(token);
@@ -237,7 +238,7 @@ export class MapChecks {
     let worker = this.navWorker;
     if (!worker) {
       try {
-        worker = this.navWorker = new Worker(new URL('./mapTestWorker.ts', import.meta.url), { type: 'module', name: 'mapchecks' });
+        worker = this.navWorker = newMapTestWorker('mapchecks');
       } catch {
         // No workers here: on the page, as before.
         void this.checkNavigationHere(doc, token);

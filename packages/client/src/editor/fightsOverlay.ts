@@ -26,6 +26,7 @@ import type { FightsResult } from '@tiletrigger/shared/match';
 import type { EditorApp } from './editorApp.ts';
 import { row, text } from './editorDom.ts';
 import type { FromMapTest, ToMapTest } from './mapTestWorkerCore.ts';
+import { newMapTestWorker } from './newMapTestWorker.ts';
 
 /**
  * View → Fights (MapMaker 2d, "Fights on the grid": docs/MAPMAKER_SHELL.md "MapMaker 2d"; docs/EXPERIENCE_REVIEW.md
@@ -133,7 +134,7 @@ export class FightsOverlay {
     let w = this.worker;
     if (!w) {
       try {
-        w = this.worker = new Worker(new URL('./mapTestWorker.ts', import.meta.url), { type: 'module', name: 'fights' });
+        w = this.worker = newMapTestWorker('fights');
       } catch {
         this.failed = 'no worker here';
         this.showLegend();
