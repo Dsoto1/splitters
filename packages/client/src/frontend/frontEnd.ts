@@ -1137,7 +1137,7 @@ export class FrontEnd {
         return this.profile();
       case 'armory': {
         // Test my loadout (owner, 2026-11-24; on Profile until 2026-11-28): the Training Range alone with your class and optics; Back there comes here again.
-        const test = el('button', { type: 'button', id: 'armory-test-loadout', title: 'Your class and sights in the range: no score, no clock, every gun on the racks; Esc twice (controller B) comes back here', textContent: 'Try my loadout in the range' });
+        const test = el('button', { type: 'button', id: 'armory-test-loadout', title: 'Your class and sights in the range: no score, no clock, every gun on the racks; Esc twice (controller B) comes back here', }, 'Try my loadout', el('span', { class: 'armory-test-tail', textContent: ' in the range' }));
         test.addEventListener('click', () => (this.armory?.leave(), this.hooks.playRange()));
         const page = el('div', { class: 'screen characters armory' }, this.head('Weapon <em>Armory</em>', test));
         void import('./armory.ts').then((m) => page.isConnected && (this.armory = m.mountArmory(page, { scene: this.scene, audio: this.audio, play: (w) => this.hooks.playPractice(w), lock: (w) => this.lockHint('weapon', w), show: this.takeArmoryShow(), gunsmith: this.takeArmoryGunsmith() })));

@@ -2856,3 +2856,21 @@ html.touch .bumper-btn .bumper-arrow { display: inline-flex; align-items: center
   .nav button.minor, html.touch .nav button.minor { justify-content: center; font-size: 13px; letter-spacing: 0.02em; padding: 4px 4px; clip-path: none; }
   .nav button.minor::before { display: none; }
 }
+
+/* Front-end polish (1), phones (the player's menus, 2026-12-10). Upright: the tagline on one line, the menu's buttons
+   solid over the character, the featured map in the column under the menu (it was hidden), titles on one line beside
+   Back; on touch the category strip's scroll arrows stand in for the Q / E bumpers. */
+@media (max-width: 520px) and (orientation: portrait) {
+  .logo-sub { font-size: 11px; letter-spacing: 0.2em; white-space: nowrap; }
+  .nav button { background: rgba(11, 15, 26, 0.95); }
+  .home .featured { display: flex; position: static; width: auto; margin: 14px 0 0; }
+  .home .featured .featured-pic { height: 120px; }
+  #menu .screen-head h2 { white-space: nowrap; font-size: clamp(18px, 6.2vw, 26px); }
+  #menu .screen-head h2 br { display: none; }
+  #menu .screen-head { flex-wrap: nowrap; }
+  .armory-test-tail { display: none; }
+  /* Character Select: four across (denser), names a size smaller to fit. */
+  .screen.characters:not(.armory) .char-sec-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+  .screen.characters:not(.armory) .char-tile span { font-size: 10px; letter-spacing: 0.02em; }
+}
+html.touch .char-jump .bumper-btn { display: none; }
