@@ -238,10 +238,12 @@ stands, without a bot match. **Nothing is stored in the map: no map format chang
   **long** 9 bays and more (rifles and snipers, pink). The edges are the SMG family's falloff (content/weapons/
   families.json): close is as far as it does full damage (`start`, 15 m), mid as far as it has fallen to its least
   (`end`, 35 m), in whole bays rounded down; retuning that family moves the bands. A line's length is in whole bays,
-  rounded (the assault rifle's "best within 25 m" is a 6-bay line, mid). Each place's longest line (eye to eye, the
-  bots' sight test) is a candidate; a line whose two ends are near a longer kept one's is the same view and left out; at
-  most 24 of each band are drawn, so a map shows its close fights indoors beside its long lanes. The longest six of
-  each band say their length ("9 bays") by their middle.
+  rounded (the assault rifle's "best within 25 m" is a 6-bay line, mid). From each place (eye to eye, the bots' sight
+  test) its longest line in each band is found. For each band, the lines of places whose longest line of all is in that
+  band come first (where that range is all there is: a room's close fights, a yard's mid ones), then the longest of that
+  band from anywhere else; a line whose two ends are near a kept one's is the same view and left out; at most 24 of each
+  band are drawn. (On St. Jasper's and Rockfall Canyon every sampled place sees 9 bays or more somewhere, so without the
+  second step only long lines showed.) The longest six of each band say their length ("9 bays") by their middle.
 - **Cover heights** on low walls and props: from each place, rays a little over the floor in eight directions; what
   they meet within 2.5 m has its top found by a ray down just behind its face, and a second ray further on must be no
   higher (a stair or a slope keeps rising; a half wall or a crate doesn't). Cover a crouched player hides behind (up
@@ -280,7 +282,7 @@ mode and the card shot leave it out.
 ## Decisions (where the review was silent)
 
 - The band edges from the SMG family's falloff (start and end), which gives the review's 3 and 8 bays from the table.
-- The lines drawn are each place's longest line, some of every band (24 each), rather than every pair.
+- The lines drawn are each place's longest line in each band, some of every band (24 each), rather than every pair.
 - Cover found from the navmesh's places with rays (what a player standing there has), not from the parts' kinds, so
   props, crates, sandbags and half walls all count; full-height walls aren't labelled (they are full cover).
 - A building's card gives two lines (inside, and from inside out); the wall's is the longest from its two bays.

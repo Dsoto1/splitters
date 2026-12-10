@@ -6183,7 +6183,8 @@ async function editorfightsFlow(browser) {
       if (view) await look(...JSON.parse(view));
       await shot(`${slug}-editor`);
       await page.evaluate(() => window.__editor.plan.toggle());
-      await page.waitForFunction(() => window.__editor.plan.on === true, null, { timeout: T(5000) });
+      // (A big map's plan is slow to draw on a software renderer.)
+      await page.waitForFunction(() => window.__editor.plan.on === true, null, { timeout: T(120000), polling: 1000 });
       await settle();
       await shot(`${slug}-top`);
       await page.evaluate(() => window.__editor.plan.toggle());

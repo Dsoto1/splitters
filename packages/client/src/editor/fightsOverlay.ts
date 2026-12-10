@@ -70,7 +70,7 @@ export class FightsOverlay {
   private seenDoc: MapDocument | null = null;
   private timer: number | undefined;
   private lines?: LinesMesh;
-  private labels: { el: HTMLElement; at: Vec3 }[] = [];
+  private labels: { el: HTMLElement; at: Vec3; size?: [number, number] }[] = [];
   private legend: HTMLElement | null = null;
   private failed: string | null = null;
 
@@ -206,7 +206,7 @@ export class FightsOverlay {
       cs.push([col, col]);
     }
     for (const s of r.spawns) {
-      const col = s.share >= EXPOSED_SHARE ? new Color4(1, 0.35, 0.3, 0.9) : new Color4(1, 0.6, 0.25, 0.6);
+      const col = s.share >= EXPOSED_SHARE ? new Color4(1, 0.35, 0.3, 0.9) : new Color4(0.92, 0.94, 1, 0.55);
       for (const [a, b] of s.lines) {
         ls.push([v(a), v(b)]);
         cs.push([col, col]);
@@ -216,6 +216,11 @@ export class FightsOverlay {
       this.lines = CreateLineSystem('edMapTest_fights', { lines: ls, colors: cs, useVertexAlpha: true }, this.app.view.scene);
       this.lines.isPickable = false;
       this.lines.renderingGroupId = 1;
+    }
+    for (const s of r.spawns) {
+      const exposed = s.share >= EXPOSED_SHARE;
+      this.label(`spawn${exposed ? ' exposed' : ''}`, { x: s.pos.x, y: s.pos.y + 2.2, z: s.pos.z }, [`${Math.round(s.share * 100)}%`, s.seenFrom ? `seen to ${baysOf(s.farthest)} bays` : 'unseen'], `Spawn: seen from ${s.seenFrom} of ${s.of} places on the map (${Math.round(s.share * 100)}%), up to ${baysOf(s.farthest)} bays away${exposed ? ': exposed, give it cover' : ''}`);
+      this.labels[this.labels.length - 1]!.el.dataset.spawn = s.id;
     }
     // The longest lines of each band say their length in bays, by their middle.
     for (const band of FIGHT_BANDS) {
@@ -234,11 +239,6 @@ export class FightsOverlay {
       seen.add(k);
       n++;
       this.label(`cover cover-${c.hides}`, { x: c.at.x, y: c.at.y + 0.35, z: c.at.z }, [`${c.height.toFixed(1)} m`, ''], `Low cover ${coverWords(c)}`);
-    }
-    for (const s of r.spawns) {
-      const exposed = s.share >= EXPOSED_SHARE;
-      this.label(`spawn${exposed ? ' exposed' : ''}`, { x: s.pos.x, y: s.pos.y + 2.2, z: s.pos.z }, [`${Math.round(s.share * 100)}%`, s.seenFrom ? `seen to ${baysOf(s.farthest)} bays` : 'unseen'], `Spawn: seen from ${s.seenFrom} of ${s.of} places on the map (${Math.round(s.share * 100)}%), up to ${baysOf(s.farthest)} bays away${exposed ? ': exposed, give it cover' : ''}`);
-      this.labels[this.labels.length - 1]!.el.dataset.spawn = s.id;
     }
     this.frame();
   }
@@ -274,6 +274,14 @@ export class FightsOverlay {
       const sw = document.createElement('i');
       sw.style.background = hex(COVER_COLOR[hides]);
       d.append(sw, document.createTextNode(hides === 'crouched' ? 'low cover: crouch behind it' : 'lower cover: lie down behind it'));
+      lg.append(d);
+    }
+    {
+      const d = document.createElement('div');
+      d.className = 'ed-fights-key';
+      const sw = document.createElement('i');
+      sw.style.background = 'linear-gradient(90deg, rgb(235, 240, 255) 50%, rgb(255, 89, 77) 50%)';
+      d.append(sw, document.createTextNode("a spawn's longest lines of sight (red: exposed)"));
       lg.append(d);
     }
     const st = document.createElement('div');
@@ -319,15 +327,34 @@ export class FightsOverlay {
       }
     }
     if (!this.labels.length) return;
-    // (Not over the level strip either.)
-    const strip = document.getElementById('ed-levels');
-    const sr = strip && !strip.hidden && strip.offsetParent ? strip.getBoundingClientRect() : null;
-    const overStrip = (x: number, y: number) => !!sr && x + o.left > sr.left - 30 && x + o.left < sr.right + 30 && y + o.top > sr.top - 4 && y + o.top < sr.bottom + 40;
+    // Not over the tool bar, its hint, the level strip, Plan view's bar or the key; and not over one another: the
+    // labels go in order (spawns first, then the lines' bays, then cover) and one that would cover a shown one hides.
+    const avoid: { l: number; t: number; r: number; b: number }[] = [];
+    for (const id of ['ed-toolbar', 'ed-toolhint', 'ed-levels', 'ed-plan-bar', 'ed-fights-legend']) {
+      const el = document.getElementById(id);
+      if (!el || el.hidden || !el.offsetParent) continue;
+      const r = el.getBoundingClientRect();
+      avoid.push({ l: r.left - o.left - 4, t: r.top - o.top - 4, r: r.right - o.left + 4, b: r.bottom - o.top + 4 });
+    }
+    const hit = (a: { l: number; t: number; r: number; b: number }) => avoid.some((q) => a.l < q.r && a.r > q.l && a.t < q.b && a.b > q.t);
     for (const l of this.labels) {
       const p = this.app.view.projectInView(l.at);
-      const s = p && p.x > minX + 24 && p.x < maxX - 24 && p.y > minY + 30 && p.y < maxY && !overStrip(p.x, p.y) ? p : null;
-      l.el.hidden = !s;
-      if (s) l.el.style.transform = `translate(${Math.round(s.x)}px, ${Math.round(s.y)}px) translate(-50%, -100%)`;
+      const s = p && p.x > minX + 24 && p.x < maxX - 24 && p.y > minY + 30 && p.y < maxY ? p : null;
+      if (!s) {
+        l.el.hidden = true;
+        continue;
+      }
+      if (!l.size) {
+        l.el.hidden = false;
+        l.size = [l.el.offsetWidth, l.el.offsetHeight];
+      }
+      const [w, h] = l.size;
+      const box = { l: s.x - w / 2, t: s.y - h, r: s.x + w / 2, b: s.y };
+      const shown = !hit(box);
+      l.el.hidden = !shown;
+      if (!shown) continue;
+      avoid.push(box);
+      l.el.style.transform = `translate(${Math.round(s.x)}px, ${Math.round(s.y)}px) translate(-50%, -100%)`;
     }
   }
 
