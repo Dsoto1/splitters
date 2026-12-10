@@ -33,9 +33,6 @@ import type { ClipLoop } from '../game/gait.ts';
 import type { FileFetcher } from './fileFetcher.ts';
 import { keepSplatsOff } from '../game/splatPlace.ts';
 
-/** The longest a look waits for its maps to reach the card (ms): a file that never finishes never holds a body. */
-export const MAPS_IN_CAP_MS = 20_000;
-
 /** Beyond this camera distance (metres) characters draw their low-detail meshes (further through a scope: setCharacterLodZoom). */
 export const LOD_DISTANCE = 18;
 
@@ -248,13 +245,6 @@ export class CharacterLibrary {
    */
   fetcher: FileFetcher | null = null;
 
-  /**
-   * A match (GameView, `?perfoff=charwarm` off): a look counts as in once its maps are on the card, not only its meshes
-   * (game/charWarmup.ts). The glTF loader hands a file over while its KTX2 maps are still being transcoded; a match's
-   * start gate waited for that, and the maps then reached the card through the first half minute of play.
-   */
-  texturesIn = false;
-
   /** A match's download order (GameView): characters' files go first (loadOrder.ts); unset, files load as asked. */
   order: Pick<LoadOrder, 'first'> | null = null;
 
@@ -310,52 +300,22 @@ export class CharacterLibrary {
       files.push(`${firstPersonArms(l)}.glb`);
       const set = clipSetOf(l);
       if (set) files.push(clipSetFile(set));
-      return Promise.allSettled([...files.map((f) => this.loadIn(f)), ...gearModels(l).map((g) => this.loadGear(g).then((c) => c && this.mapsIn(c)))]);
+      return Promise.allSettled([...files.map((f) => this.load(f)), ...gearModels(l).map((g) => this.loadGear(g))]);
     }
-    return Promise.allSettled(files.map((f) => this.loadIn(f)));
-  }
-
-  /** A file, and (in a match) its maps on the card. */
-  private loadIn(file: string): Promise<unknown> {
-    const p = this.load(file);
-    return this.texturesIn ? p.then((c) => this.mapsIn(c)) : p;
-  }
-
-  /** Once a file's textures are on the card (or failed; MAPS_IN_CAP_MS at most, so a stuck one never holds a body). */
-  private mapsIn(c: AssetContainer): Promise<AssetContainer> {
-    const waiting = () => c.textures.filter((t) => !t.isReady() && !t.loadingError);
-    if (!waiting().length) return Promise.resolve(c);
-    const t0 = performance.now();
-    return new Promise((done) => {
-      const look = () => {
-        if (this.scene.isDisposed || !waiting().length || performance.now() - t0 > MAPS_IN_CAP_MS) done(c);
-        else setTimeout(look, 50);
-      };
-      look();
-    });
+    return Promise.allSettled(files.map((f) => this.load(f)));
   }
 
   /**
-   * A look's kind of surface, for the warm-up (game/charWarmup.ts warmupList): what decides the shaders its body needs
-   * (its files' materials: which maps they carry, how they blend and cull), not the look itself. Null until its files are in.
+   * A look's kind of surface, for the warm-up (game/charWarmup.ts warmupList): what decides the shaders its body needs,
+   * not the look itself. Every Meshy look (a whole body: one file, a colour and a normal map, opaque, one-sided; all 233
+   * files alike, docs/perf/2026-12-10-char-warmup.md) is one kind; a mannequin body by its gear; an NPC its own.
    */
-  async surfaceKind(spec: CharacterSpec): Promise<string | null> {
-    if (!spec.look || npcLookRole(spec.look)) return spec.npc ? 'npc' : null;
+  surfaceKind(spec: CharacterSpec): string {
+    if (spec.npc || !spec.look) return 'npc';
+    const role = npcLookRole(spec.look);
+    if (role) return NPC_ROLE_SPECS[role].creature ? `creature:${spec.look}` : 'npc';
     const l = getLook(spec.look);
-    const files = (l.whole ? l.parts : [...l.parts, l.head, ...l.hair.filter((h) => h !== BEARD)]).map((p) => `${p}.glb`);
-    const kinds = new Set<string>();
-    for (const f of files) {
-      const c = await this.load(f).catch(() => null);
-      for (const m of c?.materials ?? []) {
-        const x = m as unknown as Record<string, unknown> & { getClassName(): string };
-        const maps = ['albedoTexture', 'bumpTexture', 'metallicTexture', 'emissiveTexture', 'opacityTexture', 'ambientTexture', 'reflectivityTexture']
-          .filter((k) => !!x[k])
-          .map((k) => k[0])
-          .join('');
-        kinds.add(`${x.getClassName()}:${maps}:${String(x.transparencyMode ?? '')}:${x.alpha === 1 ? 1 : 0}:${x.backFaceCulling ? 1 : 0}:${x.unlit ? 1 : 0}`);
-      }
-    }
-    return `${l.whole ? 'whole' : 'parts'}|${gearModels(l).length ? 'gear' : ''}|${[...kinds].sort().join(',')}`;
+    return l.whole ? 'whole' : `parts:${gearModels(l).join(',')}`;
   }
 
   async create(spec: CharacterSpec, name: string): Promise<CharacterInstance> {

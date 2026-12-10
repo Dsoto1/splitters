@@ -210,7 +210,7 @@ import { CharacterLibrary, setCharacterLodCrowd, setInstanceWrap, setCharacterLo
 import { freshMaterials, installMaterialWalk } from '../content/freshMaterials.ts';
 import { testMode } from '../testMode.ts';
 import { configureGovernor, governed, governedDebris, governedShadowCharacters, governedShare } from './frameGovernor.ts';
-import { CHARACTER_TEXTURE_FAR, CharacterTextures, installUploadSpread, type BodyView } from '../content/characterTextures.ts';
+import { CHARACTER_TEXTURE_FAR, CharacterTextures, installCharacterUploads, type BodyView } from '../content/characterTextures.ts';
 import { WARMUP_BODIES, uploadSpread, warmupList } from './charWarmup.ts';
 import { CharacterAnimator, useShieldArm3p, type OneShot } from './characterAnimator.ts';
 import { seatDrawnYaw } from './riderPlacement.ts';
@@ -861,11 +861,10 @@ export class GameView {
       const cap = currentCap();
       return cap === null || cap > CHARACTER_TEXTURE_FAR;
     }) : null;
-    // A look counts as in once its maps are on the card, and in play what comes later goes to the card a map a frame
-    // (game/charWarmup.ts; `?perfoff=charwarm`).
+    // Characters' maps over 1024 lose their sharpest level before the transcoder, and in play a map that still comes in
+    // goes to the card a map a frame (game/charWarmup.ts; `?perfoff=charwarm`).
     if (perfOn('charwarm')) {
-      this.characters.texturesIn = true;
-      installUploadSpread();
+      installCharacterUploads();
       this.scene.onBeforeRenderObservable.add(() => uploadSpread.frame());
     }
     // Figures (map entities: a character standing in a pose) come from the same library as everyone else.
@@ -1378,12 +1377,7 @@ export class GameView {
     // a match of more looks than that still builds every program); every look's maps are on the card by then either way
     // (CharacterLibrary.texturesIn). `?perfoff=charwarm`: the first 32 looks, as they come.
     const warmOn = perfOn('charwarm');
-    const chosen = warmOn
-      ? Promise.all(specs.map((s) => this.characters.surfaceKind(s).catch(() => null))).then((kinds) => {
-          const kindOf = new Map(specs.map((s, i) => [s, kinds[i] ?? null]));
-          return warmupList(specs, (s) => kindOf.get(s) ?? null, WARMUP_BODIES, (s) => !!o.own && s.look === o.own);
-        })
-      : Promise.resolve(specs.slice(0, WARMUP_BODIES));
+    const chosen = Promise.resolve(warmOn ? warmupList(specs, (s) => this.characters.surfaceKind(s), WARMUP_BODIES, (s) => !!o.own && s.look === o.own) : specs.slice(0, WARMUP_BODIES));
     const making = chosen.then((list) => Promise.all(
       list.map((spec, i) =>
         this.characters.create(spec, `prewarm_${i}`).then(

@@ -81,6 +81,48 @@ export function swapShows(effectiveDistance: number, drawn: boolean, fresh: bool
   return drawn && !fresh && effectiveDistance < same;
 }
 
+/**
+ * A KTX2 file without its `k` sharpest levels: the same file's smaller levels, so the transcoder (a worker) never
+ * decodes a level the card will not get (in a match a character's 2048 colour map went through the transcoder whole,
+ * three quarters of its work, and its top level was then dropped). The level data stays where it is (the file's
+ * offsets are absolute); the header's size and level count, the level index and, for Basis-LZ (ETC1S), the global
+ * data's image descriptions are rewritten. Null when it can't be done safely (not KTX2, too few levels, a layout this
+ * doesn't know): the caller then sends the file as it is.
+ */
+export function dropKtx2Levels(file: Uint8Array, k: number): Uint8Array | null {
+  if (k <= 0) return null;
+  const KTX2_ID = [0xab, 0x4b, 0x54, 0x58, 0x20, 0x32, 0x30, 0xbb, 0x0d, 0x0a, 0x1a, 0x0a];
+  if (file.byteLength < 80 || KTX2_ID.some((b, i) => file[i] !== b)) return null;
+  const out = file.slice();
+  const dv = new DataView(out.buffer, out.byteOffset, out.byteLength);
+  const width = dv.getUint32(20, true);
+  const height = dv.getUint32(24, true);
+  const depth = dv.getUint32(28, true);
+  const layers = Math.max(1, dv.getUint32(32, true));
+  const faces = dv.getUint32(36, true);
+  const levels = dv.getUint32(40, true);
+  const scheme = dv.getUint32(44, true);
+  if (depth > 1 || faces < 1 || levels <= k || 80 + levels * 24 > out.byteLength || scheme > 2) return null;
+  dv.setUint32(20, Math.max(1, width >> k), true);
+  dv.setUint32(24, Math.max(1, height >> k), true);
+  dv.setUint32(40, levels - k, true);
+  // The level index: entries k.. move to the front.
+  out.copyWithin(80, 80 + k * 24, 80 + levels * 24);
+  if (scheme === 1) {
+    // Basis-LZ: the global data's image descriptions, one per level × layer × face, level 0 first.
+    const sgdAt = Number(dv.getBigUint64(64, true));
+    const sgdLen = Number(dv.getBigUint64(72, true));
+    const per = layers * faces;
+    const head = 20;
+    const descs = levels * per * 20;
+    if (sgdAt + sgdLen > out.byteLength || sgdLen < head + descs) return null;
+    const drop = k * per * 20;
+    out.copyWithin(sgdAt + head, sgdAt + head + drop, sgdAt + sgdLen);
+    dv.setBigUint64(72, BigInt(sgdLen - drop), true);
+  }
+  return out;
+}
+
 /** The glTF loader names an embedded image `data:<root><file>#image<n>`: the file and the image's index. */
 export function imageSource(url: string): { file: string; image: number } | null {
   const m = /^data:(.*)#image(\d+)$/.exec(url);
@@ -136,7 +178,7 @@ let spreading = false;
  * finishes when it does, and the upload waits for a frame of its own, so two or three looks coming in together (a near
  * body's sharp copy, a late look) never land in one frame. Off the match (the menu, Character Select) nothing waits.
  */
-export function installUploadSpread(): void {
+export function installCharacterUploads(): void {
   if (spreading) return;
   spreading = true;
   type Upload = (data: unknown, tex: InternalTexture, options?: unknown) => Promise<void>;
@@ -149,13 +191,34 @@ export function installUploadSpread(): void {
   // (A Babylon without the decode step apart: left as it is.)
   if (typeof upload !== 'function' || typeof proto._decodeAsync !== 'function') return;
   proto._uploadAsync = async function (this: typeof proto, data, tex, options) {
-    if (!uploadSpread.active || !/\/characters\//.test(tex?.url ?? '')) return upload.call(this, data, tex, options);
+    // In a match, a character map over 1024 loses its sharpest levels before the transcoder, not after it (the decode
+    // step below still checks); its sharp copy (`#sharp`) keeps them.
+    const url = tex?.url ?? '';
+    if (matches > 0 && imageSource(url) && data instanceof Uint8Array) {
+      const k = ktx2LevelsOver(data);
+      const smaller = k > 0 ? dropKtx2Levels(data, k) : null;
+      if (smaller) {
+        data = smaller;
+        capped.set(tex, url);
+      }
+    }
+    if (!uploadSpread.active || !/\/characters\//.test(url)) return upload.call(this, data, tex, options);
     const decoded = await this._decodeAsync!(data, options);
     await uploadSpread.turn();
     // (A texture freed while it waited: nothing to upload into.)
     if ((tex as unknown as { _hardwareTexture?: unknown })._hardwareTexture === null) return;
     this._createTexture(decoded, tex, options);
   };
+}
+
+/** How many of a KTX2 file's sharpest levels are over CHARACTER_TEXTURE_FAR (from its header; 0 if not KTX2). */
+export function ktx2LevelsOver(file: Uint8Array): number {
+  if (file.byteLength < 48 || file[1] !== 0x4b || file[2] !== 0x54 || file[3] !== 0x58) return 0;
+  const dv = new DataView(file.buffer, file.byteOffset, file.byteLength);
+  const levels = dv.getUint32(40, true);
+  const sizes: { width: number; height: number }[] = [];
+  for (let i = 0; i < Math.max(1, levels); i++) sizes.push({ width: Math.max(1, dv.getUint32(20, true) >> i), height: Math.max(1, dv.getUint32(24, true) >> i) });
+  return levels > 1 ? levelsToDrop(sizes) : 0;
 }
 
 // ---------------------------------------------------------------- per match

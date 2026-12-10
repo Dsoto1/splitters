@@ -1,21 +1,19 @@
 /**
- * Characters warmed at the load, not mid-fight (QUEUE Bugs "Character textures and shaders built mid-fight";
- * docs/perf/2026-12-10-char-warmup.md, docs/LOADING.md "Characters ready at the start").
+ * Characters' maps and shaders at the load, not mid-fight (QUEUE Bugs "Character textures and shaders built mid-fight";
+ * docs/perf/2026-12-10-char-warmup.md, docs/LOADING.md "Characters' maps in play").
  *
- * The owner's St. Jasper's recording (r1208, 65 players) had characters' maps going to the card and bodies' shaders
- * built in the middle of the fight, in spikes as bodies came into view. Measured here, the cause was in the load: a
- * character's file counted as in once its meshes were, while its maps were still being transcoded (KTX2, a couple of
- * workers for the whole roster), so they reached the card one look after another through the first half minute of
- * play, and the warm-up's bodies built their shaders as their maps came in, after the start. Now:
+ * The owner's St. Jasper's recording (r1208, 65 players) had characters' maps going to the card in the middle of the
+ * fight, in bursts as bodies came near or spawned: steps of a 2048 map's size in the texture memory, about one every two
+ * seconds and up to seven in one second (the sharp copies of near bodies, characterTextures.ts), and on a slow load the
+ * looks whose files came after the start. Now:
  *
- * - **A look counts as in once its maps are on the card** (CharacterLibrary.preload waits for its textures), so the
- *   start gate waits for every look in the match, its bots included, not only the first 32 the warm-up builds;
- * - **the warm-up builds one body of each kind of surface first** (`warmupList`): the shaders a body needs depend on
- *   its materials, not on its look, so a match with more looks than warm-up bodies still builds every program;
- * - **your own body's sharp maps** (2048: characterTextures.ts) are made with the warm-up, as it wears them from the
- *   first frame;
- * - **what still comes in during play** (a look that joins later, a near body's sharp copy) goes to the card **one map a
- *   frame** (`UploadSpread`), never several in one frame.
+ * - **a character's map over 1024 is cut to 1024 before the transcoder** (characterTextures.ts dropKtx2Levels), not after
+ *   it: three quarters of a colour map's transcode was a level the card never got, so the looks come in sooner;
+ * - **the warm-up builds one body of each kind of surface first** (`warmupList`): a body's shaders depend on its
+ *   materials, not on its look, so a match of more looks than warm-up bodies still builds every program;
+ * - **your own body's sharp maps** (2048) are made with the warm-up, as it wears them from its first frame;
+ * - **what still comes in during play** (a near body's sharp copy, a look whose file came after the start) goes to the
+ *   card **one map a frame** (`UploadSpread`), never several in one frame.
  *
  * `?perfoff=charwarm` turns all of it off (as before).
  */
