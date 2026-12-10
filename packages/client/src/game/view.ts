@@ -213,7 +213,7 @@ import { testMode } from '../testMode.ts';
 import { configureGovernor, governed, governedDebris, governedShadowCharacters, governedShare } from './frameGovernor.ts';
 import { CHARACTER_TEXTURE_FAR, CharacterTextures, installCharacterUploads, type BodyView } from '../content/characterTextures.ts';
 import { WARM_FAR_ROW, WARMUP_BODIES, uploadSpread, warmupList } from './charWarmup.ts';
-import { spreadImageUploads } from './lateUploads.ts';
+import { lateImages, spreadImageUploads } from './lateUploads.ts';
 import { CharacterAnimator, useShieldArm3p, type OneShot } from './characterAnimator.ts';
 import { seatDrawnYaw } from './riderPlacement.ts';
 import { ANIM_LOD_FAR, ANIM_LOD_NEAR, CROWD_KEEP, SHOT_OVERLAY_REACH, animStep, animStepByShare, byNumber, crowdStep, rankIn } from './animLod.ts';
@@ -869,8 +869,9 @@ export class GameView {
       installCharacterUploads();
       this.scene.onBeforeRenderObservable.add(() => uploadSpread.frame());
       // Every other picture that reaches the card in play (a gun's maps whose file came after the start gate's cap)
-      // waits in the same queue: a map of any kind a frame (game/lateUploads.ts; `?perfoff=latemaps`).
-      if (perfOn('latemaps')) spreadImageUploads(this.scene.getEngine(), uploadSpread);
+      // goes through the same spreader, a map of any kind a frame, behind characters' maps (game/lateUploads.ts;
+      // `?perfoff=latemaps`). (After the spreader's own turn each frame.)
+      if (perfOn('latemaps') && spreadImageUploads(this.scene.getEngine(), lateImages)) this.scene.onBeforeRenderObservable.add(() => lateImages.frame());
     }
     // Figures (map entities: a character standing in a pose) come from the same library as everyone else.
     this.scenario.characters = this.characters;
@@ -6580,6 +6581,7 @@ export class GameView {
     setCharacterLodCrowd(false);
     this.charTextures?.dispose();
     uploadSpread.setActive(false);
+    lateImages.flush();
     for (const list of this.bodyPool.values()) for (const anim of list) anim.dispose();
     this.bodyPool.clear();
     this.pooled.clear();
