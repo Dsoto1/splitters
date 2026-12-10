@@ -3579,7 +3579,7 @@ export class FrontEnd {
     const last = lastJoin();
     const again = last ? el('button', { type: 'button', class: 'link', id: 'join-again', textContent: `Rejoin your last friend's game (${last.code})` }) : null;
     again?.addEventListener('click', () => go(last!.code));
-    const codeForm = el('form', { class: 'form panel' }, el('h4', { textContent: "Join a friend's game" }), el('label', {}, 'Code or invite link', code), joinCode, ...(again ? [again] : []), el('p', { class: 'hint', textContent: 'Your friend hosts from their match (Esc → Host) and sends you the code or invite link. The link puts you on their side, together into the next map.' }));
+    const codeForm = el('form', { class: 'form panel' }, el('h4', { textContent: "Join a friend's game" }), el('label', {}, 'Code or invite link', code), joinCode, ...(again ? [again] : []), el('p', { class: 'hint', textContent: 'Your friend sends the code or invite link from their match (Esc → Host); the link puts you on their side.' }));
     codeForm.addEventListener('submit', (e) => {
       e.preventDefault();
       const invite = parseInvite(code.value);
@@ -3591,7 +3591,7 @@ export class FrontEnd {
     // server (the optional Host Service, explained on /host) for an always-on game.
     const hostBtn = el('button', { type: 'button', class: 'primary', id: 'online-host', textContent: 'Host for friends…', title: 'Pick a map and rules in Custom match; Start hosts it: friends join with a code or invite link' });
     hostBtn.addEventListener('click', () => this.hostForFriends());
-    const hosting = el('div', { class: 'form panel host-options' }, el('h4', { textContent: 'Host a game' }), el('p', { class: 'hint', textContent: "Pick the map and rules, then share the code: friends take bots' places. Nothing to install." }), el('div', { class: 'host-row' }, hostBtn, el('a', { href: '/host', id: 'host-dedicated', class: 'link', textContent: 'Host a dedicated server…' })));
+    const hosting = el('div', { class: 'form panel host-options' }, el('h4', { textContent: 'Host a game' }), el('p', { class: 'hint', textContent: "Pick the map and rules; friends join with the code, taking bots' places." }), el('div', { class: 'host-row' }, hostBtn, el('a', { href: '/host', id: 'host-dedicated', class: 'link', textContent: 'Dedicated server…' })));
     return el('div', { class: 'screen online' }, this.head('Online <em>Play</em>'), el('div', { class: 'online-grid' }, this.gameBrowser(), el('div', { class: 'online-side' }, hosting, codeForm, this.lanPanel(), byAddress)));
   }
 
