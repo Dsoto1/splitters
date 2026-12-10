@@ -66,7 +66,7 @@ describe('change-based selection', () => {
   it('the match renderer runs every flow that plays a match, and the client unit tests', () => {
     const s = sel('packages/client/src/game/view.ts');
     expect(s.full).toBe(false);
-    expect(s.flows).toEqual(NO_TOUR.filter((f) => !['editorux', 'editorpieces', 'editortools', 'editorenv', 'editorbuild', 'editorstructure', 'editorfree', 'editorlevels', 'editorposts', 'editorshell', 'editoradapt', 'editorwalls', 'hostpage', 'webgpu'].includes(f)));
+    expect(s.flows).toEqual(NO_TOUR.filter((f) => !['editorux', 'editorpieces', 'editortools', 'editorenv', 'editorbuild', 'editorstructure', 'editorfree', 'editorlevels', 'editorposts', 'editorshell', 'editoradapt', 'editorwalls', 'editorfights', 'hostpage', 'webgpu'].includes(f)));
     expect(s.unit).toEqual(['client']);
     expect(s.perf).toBe(true);
   });
