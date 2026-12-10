@@ -15,6 +15,9 @@ import { gradeAt, gradeOf, CORE_THEMES, PROP_FENCES, SKIES, mapTimeOfDay, preset
 import { applySkyGrade } from './skyGradeView.ts';
 import type { ModelLibrary } from './content/models.ts';
 import { createPropNode } from './game/propVisuals.ts';
+import { PropBatches } from './game/propBatches.ts';
+import { perfOn } from './game/perfSwitches.ts';
+import type { Observer } from '@babylonjs/core/Misc/observable';
 import { EnvScatter, type EnvCopy } from './environment/envScatter.ts';
 import type { MapStyler } from './mapMeshes.ts';
 import { versioned } from './assetUrl.ts';
@@ -47,6 +50,15 @@ export class BackdropVisuals {
 
   /** Props dressing the belt past the border (dropped with the rest). */
   private nodes: TransformNode[] = [];
+  /**
+   * The belt's props drawn in batches (docs/perf/2026-12-09-backdrop.md; `?perfoff=propbatch`, which turns off the
+   * map's prop batches too, draws each as a node of GPU instances, as before): thin instances per model, material and
+   * square, or merged per square and material, with their levels of detail picked from the camera before each frame.
+   * Named `backdrop_…`, casting nothing, catching the sun's shadows and switching levels at the instances' distances,
+   * as the instances did.
+   */
+  private batches: PropBatches | null = null;
+  private batchObserver: Observer<Scene> | null = null;
   /** Our species dressing the belt and the far forest (dropped with the rest). */
   private scatters: EnvScatter[] = [];
   /** How the ground past the border rises, and what stands on it. */
@@ -237,6 +249,10 @@ export class BackdropVisuals {
     this.disposeSky();
     for (const n of this.nodes) n.dispose();
     this.nodes = [];
+    if (this.batchObserver) this.scene.onBeforeRenderObservable.remove(this.batchObserver);
+    this.batchObserver = null;
+    this.batches?.dispose();
+    this.batches = null;
     for (const sc of this.scatters) sc.dispose();
     this.scatters = [];
     for (const m of this.meshes) m.dispose();
@@ -412,6 +428,7 @@ export class BackdropVisuals {
     let placed = 0;
     const budget = Math.round(900 * p.density);
     const copies: EnvCopy[] = [];
+    const props: PropEntity[] = [];
     g.per.forEach(([x, z], i) => {
       // Cliffs, city blocks, forest and sea along the border stand where the belt would; fences and walls are low enough to see it over.
       const border = borderStyleAt(doc, x, z);
@@ -448,11 +465,39 @@ export class BackdropVisuals {
             continue;
           }
           const e: PropEntity = { id: `belt_${i}_${d0}_${c}`, kind: 'prop', model: beltModel(m), position: [px, y - 0.1, pz], yaw: rand() * Math.PI * 2, scale: (1 + rand() * 0.7) * far * (/^(rock|rocks|cliff)/.test(m) ? 1.5 : 1.2), solid: false, tint: null };
-          this.nodes.push(createPropNode(this.scene, this.models, e, `backdrop_belt_${this.nodes.length}`, true, true, null));
+          props.push(e);
         }
       }
     });
     this.scatter(copies, false);
+    this.placeProps(props);
+    this.mergeBlocks();
+  }
+
+  /** The belt's props: in the backdrop's batches (by their copies in the belt), or a node of instances each. */
+  private placeProps(props: readonly PropEntity[]): void {
+    const models = this.models;
+    if (!models || !props.length) return;
+    const batches = perfOn('propbatch') ? this.beltBatches(models) : null;
+    const copies = beltCopies(props);
+    for (const e of props) this.nodes.push(createPropNode(this.scene, models, e, `backdrop_belt_${this.nodes.length}`, true, true, null, batches, false, false, copies.get(e.model) ?? 1));
+  }
+
+  /** The backdrop's own batches (no shadows: the backdrop casts none), their levels picked before each frame. */
+  private beltBatches(models: ModelLibrary): PropBatches {
+    if (this.batches) return this.batches;
+    const batches = new PropBatches(this.scene, (path) => models.staticSources(path), 0, false, perfOn('propmerge'), false, perfOn('propfade'), { names: 'backdrop', shadows: false, squares: BELT_SQUARES, receive: true, instanceLod: true });
+    this.batches = batches;
+    this.batchObserver = this.scene.onBeforeRenderObservable.add(() => {
+      const cam = this.scene.activeCamera;
+      if (cam) batches.update(cam.globalPosition);
+    });
+    return batches;
+  }
+
+  /** The belt's batches (tests and the perf probe). */
+  get beltBatchStats(): ReturnType<PropBatches['stats']> | null {
+    return this.batches?.stats() ?? null;
   }
 
   /** Our species as backdrop scenery (environment/envScatter.ts): the belt's with levels of detail, the far forest's as stand-ins only. */
@@ -476,7 +521,39 @@ export class BackdropVisuals {
     box.material = this.styler.surfaceMaterial(doc, pick3(rand, ['pbr_glass_facade', 'pbr_brick_red', 'pbr_concrete', 'pbr_plaster', 'pbr_siding', 'pbr_brick_old']), null);
     box.isPickable = false;
     box.freezeWorldMatrix();
-    this.meshes.push(box);
+    if (perfOn('propbatch')) this.blocks.push(box);
+    else this.meshes.push(box);
+  }
+
+  /** City blocks waiting to be merged (mergeBlocks). */
+  private blocks: Mesh[] = [];
+
+  /**
+   * The belt's city blocks merged into one mesh per material and BLOCK_CELL square (each was a mesh of its own: a
+   * world matrix, a bounds test and a draw each), placed as they were; still culled by square.
+   */
+  private mergeBlocks(): void {
+    const groups = new Map<string, Mesh[]>();
+    for (const b of this.blocks) {
+      const key = blockGroup(b.position.x, b.position.z, b.material?.uniqueId ?? -1);
+      const list = groups.get(key);
+      if (list) list.push(b);
+      else groups.set(key, [b]);
+    }
+    this.blocks = [];
+    for (const [key, list] of groups) {
+      const merged = list.length > 1 ? Mesh.MergeMeshes(list, true, true) : list[0]!;
+      if (!merged) {
+        this.meshes.push(...list);
+        continue;
+      }
+      if (merged !== list[0]) {
+        merged.name = `backdrop_blocks_${key}`;
+        merged.isPickable = false;
+        merged.freezeWorldMatrix();
+      }
+      this.meshes.push(merged);
+    }
   }
 
   private buildScenery(kind: SceneryId, area: PlayArea, sky: SkyDefinition, rand: () => number): void {
@@ -1024,6 +1101,26 @@ const THEME_BELTS: Record<string, Partial<BeltProfile>> = {
   'core.saloon': { props: [SAGUARO, `${SAGUARO}#1`, 'rock_large', 'cart', 'kit.fence.town', 'rocks_tall'] },
   'core.arctic': { props: [`${PINE}#1`, `${SPRUCE}#1`, 'rock_large', 'rocks_tall'] },
 };
+
+/**
+ * The belt's batches and merged squares are this many times as wide as the map's props' (128 m: 512 m). The belt is a
+ * ring round the map seen whole from inside it, so narrow squares only split its copies into more draws: its GPU
+ * instances drew every copy of a model in one draw.
+ */
+export const BELT_SQUARES = 4;
+/** City blocks are merged per material and square of this many metres (as wide as the belt's batches). */
+export const BLOCK_CELL = 128 * BELT_SQUARES;
+/** The merge group of a block at (x, z) in material `material`. */
+export function blockGroup(x: number, z: number, material: number): string {
+  return `${Math.floor(x / BLOCK_CELL)}_${Math.floor(z / BLOCK_CELL)}_${material}`;
+}
+
+/** Each model's copies in the belt (a model batches from PROP_BATCH_MIN copies, or merges with fewer). */
+export function beltCopies(props: readonly Pick<PropEntity, 'model'>[]): Map<string, number> {
+  const n = new Map<string, number>();
+  for (const e of props) n.set(e.model, (n.get(e.model) ?? 0) + 1);
+  return n;
+}
 
 /** Every catalogue model the belts name (props and kit families by id; the plants as written, `env.…`). */
 export function beltModels(): string[] {

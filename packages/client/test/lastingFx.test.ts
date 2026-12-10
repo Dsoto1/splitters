@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { GodotVfx, VfxHandle, VfxOptions } from '../src/game/godotVfx.ts';
-import { LastingFx } from '../src/game/lastingFx.ts';
+import { GROUND_SHARE, LastingFx } from '../src/game/lastingFx.ts';
+import { lastingFx } from '../src/game/fxMap.ts';
 
 /** A stand-in for GodotVfx: `cap` lasting effects at once, each a handle that records what was done to it. */
 function fakeVfx(cap: number) {
@@ -313,6 +314,33 @@ describe('lasting effects (lastingFx.ts)', () => {
     fx.want('far', 'fire.zone', { x: 20, y: 0, z: 0 });
     expect([fx.drawn('far'), fx.pending('far')]).toEqual([false, false]);
   });
+
+  it('gives effects on the ground (goo puddles, toxic areas) at most half the places together, nearest first', () => {
+    const { vfx } = fakeVfx(10);
+    const fx = new LastingFx(vfx);
+    const cam = { x: 0, y: 0, z: 0 };
+    // Ten Goo Guns' puddles and a fire further off than all of them.
+    for (let i = 0; i < 10; i++) fx.want(`goo${i}`, 'puddle.goo', { x: 2 + i, y: 0, z: 0 });
+    fx.want('fire', 'fire.zone', { x: 30, y: 0, z: 0 });
+    fx.update(cam);
+    const puddles = Array.from({ length: 10 }, (_, i) => fx.drawn(`goo${i}`));
+    expect(puddles.filter(Boolean).length).toBe(Math.floor(10 * GROUND_SHARE));
+    expect(puddles.slice(0, 5).every(Boolean)).toBe(true);
+    expect(fx.drawn('fire')).toBe(true);
+  });
+
+  it('marks the goo puddle and the toxic area as ground effects (BinBun Poison VFX)', () => {
+    expect(lastingFx('puddle.goo')).toMatchObject({ pack: 'poison_fx', ground: true });
+    expect(lastingFx('area.toxic')).toMatchObject({ pack: 'poison_fx', effect: 'poison_area_vfx_01', ground: true });
+    expect(lastingFx('cloud.toxic')?.ground).toBeUndefined();
+  });
+
+  it('draws the singularity as a violet pack portal at the well, not as a ground effect', () => {
+    expect(lastingFx('singularity.portal')).toMatchObject({ pack: 'portal_fx', effect: 'portal_vfx_11', tint: '#6a1fd0' });
+    expect(lastingFx('singularity.fire')).toBeNull();
+    expect(lastingFx('singularity.portal')?.ground).toBeUndefined();
+  });
+
   it("plays another effect of the key's pack when asked (a portal's shape and look), restarting on a change, and opens it", () => {
     const { vfx, live } = fakeVfx(4);
     const fx = new LastingFx(vfx);

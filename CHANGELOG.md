@@ -8,6 +8,11 @@ made only on a commit that passed CI on a check branch.
 
 ## Unreleased
 - **The flamethrower is gone.** Its pickups are off every map, and the Torch class, Chaos weapons and Roulette carry one gun fewer; molotovs, flares, fire zones and flame traps stay. A map that still places one loads and plays, that pickup giving nothing, and MapMaker offers to remove it.
+- **Singularity Cannon opens a void portal:** its well is now a dark violet portal standing at the well round its black core, facing you, with its reach still shown faintly.
+- **Pickup glows for everything:** powerups, throwables, jetpacks, gliders and UAVs now glow on the ground like weapons do, and a drop still falling wears a floating glow.
+- **Status and powerup auras:** a frozen player is wrapped in a crystal shell, yellow-green crosses rise round anyone being healed (medic, medkit, dispenser), and each of the eight powerups has its own aura in place of the flame at the feet.
+- **Acid and gas clouds show their reach on the ground:** a green poison patch with a bright rim lies under every toxic cloud, the dome over it now very faint, and acid bubbles burst with a green splash.
+- **Goo Gun puddles:** goo now lies as a glossy purple puddle with rising bubbles, and each blob lands with a purple splash instead of a pink flash.
 - **Pistols and revolvers sit in the hand in third person and on Character Select:** the grip in the shooting palm, the fingers round it, the web high on the backstrap, the fingers round the strap under the trigger guard, the trigger finger at the trigger and the other hand round the shooting hand (it stood on a flat palm, both hands clasped under the gun).
 - **The second hand wraps the pistol in third person:** on Character Select and in play the support hand's fingers now curl round the front of the shooting hand to the grip's far side, under the trigger guard, instead of sticking straight out ahead under it.
 - **Arms hang naturally holding a pistol:** characters no longer hold a pistol up at eye level with their arms raised level with their shoulders (Ziggy, Patton, Cai); the hands sit a little under the shoulders and the elbows bend and hang, the gun still pointing where you aim.
@@ -20,6 +25,7 @@ made only on a commit that passed CI on a check branch.
 - **Fire in flight:** flares and molotovs fly as fireballs, flame traps shoot real fire instead of a pale yellow beam, and fire zones and flame traps burn a ring on the floor.
 - **Stream hits are lighter on the network:** a host sends a held stream's hits only as often as you see them, so big fights cost every player less; damage and effects are unchanged.
 - **Goo and other stream hits are no longer explosions:** their hits are a pink splat or a pop of their own, without the grenade's fireball, scorch, smoke, shake or boom, so big fights with these guns run much smoother on every map.
+- **The scenery past the border costs less to draw:** its rocks, walls, containers and city blocks are drawn together instead of one by one (St. Jasper's 281 pieces now 11, city maps' 600 now 30-40), the picture unchanged.
 - **MapMaker: openings and doors on the wall's card:** with Select, click a wall (a building's or a tile's side) to change its opening and its doorway's door (kind, opened by walking up, pressing E, locked or a button, starts open); logic can name a building's doors. The Walls tab and tool are gone, and Gameplay keeps only free-standing gates and force fields (docs/MAPMAKER_SHELL.md).
 - **MapMaker: saving a structure with many copies is quicker to undo and redo:** only the plants, paths and props near the change are drawn again, not the whole map.
 - **Lava glows orange on High again:** lava and acid pools no longer turn cream-white on the High look (the mist burns off them, and their glow is no longer clipped).

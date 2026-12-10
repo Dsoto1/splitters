@@ -1440,6 +1440,18 @@ PORTS['StatusFX/ice_particle'] = {
       outColor = col * u_emission;
       outAlpha = statusEdge(streaks, u_edge_position, u_edge_hardness) * vExtra.w;`,
 };
+/** Healing crosses: a hard plus sign, its colour running secondary to primary up the card. */
+PORTS['StatusFX/heal_particle'] = {
+  uniforms: { primary_color: [1, 0.8, 0.2], secondary_color: [1, 0.4, 0.1], emission: 2, hue_variation: 0.1, edge_hardness: 0, edge_position: 0.2 },
+  blend: 'mix',
+  helpers: STATUS_HELPERS,
+  fragment: `
+      vec2 cuv = vUV * 2.0 - 1.0;
+      float shape = step(0.7, max(1.0 - abs(cuv.x), 1.0 - abs(cuv.y)));
+      vec3 col = statusHue(mix(u_secondary_color, u_primary_color, 1.0 - vUV.y), (vColor.r - 0.5) * u_hue_variation);
+      outColor = col * u_emission;
+      outAlpha = statusEdge(shape, u_edge_position, u_edge_hardness) * vExtra.w;`,
+};
 
 // ---- Fire VFX (Binbun VFX Vol. 1): fires as rising noisy flame cards that cool into smoke, a glowing core and soft
 // smoke (game/patchFire.ts draws the burning patches' flames with the same flame look: FIRE_FLAME_GLSL).
@@ -2393,6 +2405,8 @@ class Prop {
   decay = 0;
   /** The playing effect's strength (pextra.w). */
   level = 1;
+  /** Its own fade from the animation (an `alpha_multiplier` track: Poison VFX's `oneshot` swells and fades its puddle). */
+  alpha = 1;
   /** How far shut (pextra.x; VfxHandle.setOpen): 0 open as the pack has it, 1 closed. Read by the portal shaders. */
   shut = 0;
   constructor(
@@ -2417,7 +2431,7 @@ class Prop {
     pM2.copyToArray(this.matrix, 0);
     this.extraBuf[0] = this.shut;
     this.extraBuf[1] = this.decay;
-    this.extraBuf[3] = this.level;
+    this.extraBuf[3] = this.level * this.alpha;
     this.mesh.thinInstanceBufferUpdated('matrix');
     this.mesh.thinInstanceBufferUpdated('pextra');
   }
@@ -2523,6 +2537,11 @@ export interface VfxOptions extends VfxPlace {
    * from none: an aura on a status that lasts three seconds is whole at once (its level still fades it in).
    */
   prefill?: boolean;
+  /**
+   * Play this animation of the effect (its name in the pack: Poison VFX's `oneshot`, a puddle that swells and fades
+   * in two seconds) in place of `main` (a one-shot) or `open` (a lasting effect); unknown names fall back.
+   */
+  anim?: string;
 }
 
 /** A lasting effect playing (GodotVfx.start): move it, fade it, stop it. */
@@ -2724,7 +2743,7 @@ export class GodotVfx {
     if (!fx) return null;
     const root = rootMatrix(at, opts);
     // A lasting effect opens (its `open` animation) and runs; a one-shot plays `main`.
-    const anim = (loop ? (fx.animations.open ?? fx.animations.main) : fx.animations.main) ?? Object.values(fx.animations).find((a) => a.length > 0.01);
+    const anim = (opts.anim ? fx.animations[opts.anim] : undefined) ?? (loop ? (fx.animations.open ?? fx.animations.main) : fx.animations.main) ?? Object.values(fx.animations).find((a) => a.length > 0.01);
     const emitters = new Map<string, Emitter>();
     const props: Prop[] = [];
     const pieces: Playing['pieces'] = [];
@@ -2965,6 +2984,8 @@ export class GodotVfx {
         else if (prop === 'position' && v3) set3(pr.pos, v3);
         else if (prop === 'rotation' && v3) set3(pr.rot, v3);
         else if (prop.endsWith('effect_decay') && typeof v === 'number') pr.decay = v;
+        // (One-shots only: the lasting effects were tuned before this track was read.)
+        else if (!p.loop && typeof v === 'number' && tr.path.endsWith('alpha_multiplier')) pr.alpha = Math.max(0, Math.min(1, v));
       }
       const showProps = p.loop ? p.level > 0.001 : p.t < p.length;
       let alive = p.loop ? p.stopAt === null || p.level > 0.001 : p.t < p.length;
