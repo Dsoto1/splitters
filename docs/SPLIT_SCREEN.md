@@ -2,7 +2,7 @@
 
 Design for QUEUE's plan item 4, "4-player split screen and online couch co-op" (Features: "4-player split screen, online too"). Owner: 2026-11-25 (the idea), 2026-12-05 (moved up), 2026-12-07 (after the core-feel pass), 2026-12-09 (phones on the home network join too; the TV can be a broadcast screen).
 
-**Status: design only.** No game code exists for any of this. Building starts after the core-feel pass (plan item 3b) lands and the owner has answered the questions in section 12. The clickable mock is `docs/map-briefs/splitscreen/mock.html`.
+**Status: design only, approved.** No game code exists for any of this. The owner took every recommendation in section 12 (2026-12-10: "all recs ok"). Building starts after the core-feel pass (plan item 3b) lands. The clickable mock is `docs/map-briefs/splitscreen/mock.html`.
 
 Nothing here has been measured. Every number in section 8 is a starting budget to be checked by the measuring step (section 11, step 0) before anything else is built.
 
@@ -336,7 +336,7 @@ Each step is playable and lands by itself. Question 15 asks whether this order i
 
 ## 12. Questions for the owner
 
-★ marks the recommendation.
+★ marks the recommendation. **Owner, 2026-12-10: "all recs ok": the answer to each of the 16 is its ★ option (a).** The other options are kept for the record.
 
 1. **Two players: how does the screen split?**
    - a. ★ Top and bottom by default; side by side as an option, and automatic on very wide screens.
