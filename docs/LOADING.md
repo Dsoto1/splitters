@@ -354,6 +354,22 @@ the card) and your own body and those within 12 m are sharpened again from the c
 (`content/characterTextures.ts`; docs/perf/2026-12-03-perf-round5.md). A first visit uploads a quarter of the
 characters' texels; devices under the cap above stay at 1024.
 
+### Characters' maps in play (2026-12-10, `wip/char-warmup`)
+
+What still reaches the card during play goes a map a frame, and less of it is left for play
+(`game/charWarmup.ts`; docs/perf/2026-12-10-char-warmup.md; `?perfoff=charwarm`):
+
+- A character map over 1024 is cut to 1024 **before** the transcoder (`dropKtx2Levels`: the KTX2's header, level index
+  and Basis-LZ image descriptions rewritten), not after it: three quarters of a colour map's transcode was a level the
+  card never got. Its sharp copy keeps every level.
+- From the start gate to the match's end, a character's map (a look whose file came after the start, a near body's
+  sharp copy) is uploaded in a frame of its own (`UploadSpread`, one a frame), never two or three in one frame as bodies
+  arrive together. Before the gate nothing waits.
+- The warm-up (`GameView.prewarm`) builds one body of each kind of surface first (every Meshy look is one kind), every
+  other body 40 m further off so the low-detail meshes' programs are built too, and your own body's sharp maps.
+- The start gate waits for nothing new (the own sharp maps wait inside the warm-up's 8 s): measured on a fresh profile,
+  16 bots, the countdown at 49.5 → 50.3 s (8 Mbit) and 57.6 → 51.3 s (12 Mbit), the runs' spread.
+
 ## The start-up loading screen
 
 `#boot` (inline in `index.html`, so it paints before any script) covers the
