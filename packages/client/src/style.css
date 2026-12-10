@@ -225,12 +225,23 @@ button.cta:hover { background: #ffc46e; }
 .screen.play .map-browse { grid-column: 1; grid-row: 2; }
 .screen.play .setup { grid-column: 2; grid-row: 1 / span 2; min-height: 0; }
 .map-browse { display: flex; flex-direction: column; gap: 12px; min-height: 0; min-width: 0; }
-/* The list's controls, one row: the tabs for which maps (they scroll sideways when they don't fit), then Filter maps, search, sort and grid/list. */
+/* The list's controls, one row (P2): Collection ▾, the Mine · Favourites · Recent chips, search, Filter…. */
 .map-bar { display: flex; flex-wrap: nowrap; align-items: center; gap: 8px; }
-.map-tabs { flex: 0 1 auto; min-width: 140px; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: thin; }
+.map-tabs { flex: 0 1 auto; min-width: 0; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
 .map-tab { flex: none; padding: 9px 12px; font: 700 12px var(--font-display); letter-spacing: 0.06em; text-transform: uppercase; background: var(--surface-1); white-space: nowrap; }
-.map-tab.on { background: var(--cyan); color: #04121a; border-color: var(--cyan); }
+.map-tab.on { background: rgba(0, 209, 255, 0.16); color: var(--cyan); border-color: var(--cyan); box-shadow: inset 0 0 0 1px var(--cyan); }
 .map-tools { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 8px; }
+/* Collection: a small menu (All, Story, Arenas, Arcade, Battlegrounds), what it holds under each. */
+.map-coll { position: relative; flex: none; }
+.map-coll > summary { display: inline-flex; align-items: baseline; gap: 7px; padding: 8px 12px; border: 1px solid rgba(0, 209, 255, 0.6); border-radius: 3px; background: var(--surface-1); color: var(--text); list-style: none; cursor: pointer; white-space: nowrap; }
+.map-coll > summary::-webkit-details-marker { display: none; }
+.map-coll > summary::after { content: '▾'; color: var(--cyan); font-size: 11px; }
+.map-coll > summary small { color: var(--muted); font: 600 10px var(--font-display); letter-spacing: 0.1em; text-transform: uppercase; }
+.map-coll > summary b { font: 700 13px var(--font-display); letter-spacing: 0.05em; text-transform: uppercase; }
+.map-coll > summary .coll-n { color: var(--muted); font: normal 600 11px var(--font-display); }
+.map-coll > summary:hover, .map-coll[open] > summary { border-color: var(--cyan); background: var(--surface-3); }
+.map-coll > summary:focus-visible { outline: 2px solid var(--cyan); outline-offset: 1px; }
+.map-coll .coll-pop { position: absolute; left: 0; top: calc(100% + 6px); z-index: 8; display: flex; flex-direction: column; gap: 4px; width: min(360px, calc(100vw - 32px)); padding: 8px; background: var(--slate); border: 1px solid var(--line); border-radius: 4px; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55); }
 .map-filter { flex: none; display: inline-flex; align-items: center; gap: 8px; padding: 9px 12px; font: 700 12px var(--font-display); letter-spacing: 0.06em; text-transform: uppercase; background: var(--surface-1); border-color: rgba(0, 209, 255, 0.6); white-space: nowrap; }
 .map-filter::before { content: ''; width: 13px; height: 12px; background: currentColor; clip-path: polygon(0 0, 100% 0, 60% 50%, 60% 100%, 40% 86%, 40% 50%); }
 .map-filter.on { color: var(--cyan); border-color: var(--cyan); background: rgba(0, 209, 255, 0.12); }
@@ -348,20 +359,21 @@ html.calm .setup .go.primary { box-shadow: 0 0 8px rgba(0, 209, 255, 0.18); }
    Arenas · Arcade · Battlegrounds · Custom. Story's rows (frontend/setupSectors.ts): a row per sector, its maps then
    its Unknown / convergence tile. */
 .map-browse [hidden] { display: none !important; }
-/* The tabs and Custom's category chips: one box, laid out as separate rows (tabs, the list's bar, chips) except on a
-   phone held sideways, where they share one row above the bar (the grid keeps two rows in view). */
-.map-kindrow { display: contents; }
-.map-kinds { order: 0; }
-.map-browse > .map-bar { order: 1; }
-.map-cats { order: 2; }
-.map-cards { order: 3; }
-.map-kinds { flex: none; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: thin; border-bottom: 1px solid var(--line); padding-bottom: 6px; }
-.map-kind { position: relative; flex: 1 1 auto; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 22px 8px 8px; background: var(--surface-1); text-transform: uppercase; }
-.map-kind .kind-icon { width: 17px; height: 17px; color: var(--cyan); flex: none; }
-.map-kind .kind-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; font: 700 13px var(--font-display); letter-spacing: 0.03em; white-space: nowrap; }
-.map-kind .kind-n { position: absolute; top: 3px; right: 5px; color: var(--muted); font: 600 10px var(--font-display); letter-spacing: 0.02em; white-space: nowrap; }
+/* A collection in its menu: the icon, its name and count, what it holds under them. */
+.map-kind { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; grid-template-rows: auto auto; column-gap: 8px; align-items: center; padding: 8px 10px; text-align: left; background: var(--surface-1); text-transform: none; letter-spacing: 0; }
+.map-kind .kind-icon { grid-row: 1 / span 2; width: 18px; height: 18px; color: var(--cyan); }
+.map-kind .kind-label { font: 700 13px var(--font-display); letter-spacing: 0.05em; text-transform: uppercase; }
+.map-kind .kind-n { color: var(--muted); font: 600 11px var(--font-display); }
+.map-kind .kind-blurb { grid-column: 2 / span 2; color: var(--muted); font: normal 500 12px/1.3 var(--font-body); }
 .map-kind:hover { border-color: rgba(0, 209, 255, 0.6); }
 .map-kind.on { border-color: var(--cyan); background: rgba(0, 209, 255, 0.16); box-shadow: inset 0 0 0 1px var(--cyan); }
+/* The Filter window's own sections: categories, then sort and view on one line. */
+.map-filter-dialog .mf-h { margin: 14px 0 4px; color: var(--muted); font: 700 12px var(--font-display); letter-spacing: 0.14em; text-transform: uppercase; }
+.map-filter-dialog .mf-modes { margin-top: 10px; }
+.map-filter-dialog .map-cats { flex-wrap: wrap; overflow: visible; margin-bottom: 14px; }
+.mf-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px; margin: 0 0 18px; }
+.mf-row > * { display: flex; align-items: center; gap: 10px; }
+.mf-row span { color: var(--muted); font: 700 12px var(--font-display); letter-spacing: 0.14em; text-transform: uppercase; }
 .map-cards.story { display: flex; flex-direction: column; gap: 16px; }
 .map-cards.story.list .map-card { flex-direction: column; align-items: stretch; }
 .map-cards.story.list .card-pic { width: 100%; }
@@ -387,8 +399,6 @@ html.calm .setup .go.primary { box-shadow: 0 0 8px rgba(0, 209, 255, 0.18); }
 .sector-tile.known b { color: var(--purple); }
 .sector-tile.known:hover, .sector-tile.known:focus-visible { background: rgba(135, 101, 255, 0.12); outline: none; }
 @media (max-width: 760px) {
-  .map-kind { flex: none; padding: 6px 20px 6px 6px; }
-  .map-kind .kind-label { font-size: 11px; }
   .sector-maps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 .map-cat.all.on .cat-n { color: var(--text); }
@@ -746,6 +756,11 @@ html.calm .setup .go.primary { box-shadow: 0 0 8px rgba(0, 209, 255, 0.18); }
 .saved-pop h4 small { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--text); font: 500 12px var(--font-body); letter-spacing: 0; text-transform: none; }
 .where-pop { position: absolute; left: 0; bottom: calc(100% + 6px); z-index: 6; display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; background: var(--slate); border: 1px solid var(--line); border-radius: 4px; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55); }
 .where-pop h4 { margin: 0; color: var(--muted); font: 700 11px var(--font-display); letter-spacing: 0.14em; text-transform: uppercase; white-space: nowrap; }
+/* Where it runs, beside Start (P2): Here or Host for friends. */
+.foot-bar .where-pick { align-self: stretch; }
+.foot-bar .where-pick .seg-opt { display: flex; align-items: center; padding: 0 12px; font: 600 13px var(--font-display); letter-spacing: 0.05em; text-transform: uppercase; white-space: nowrap; }
+.saved-new { margin: 0 0 10px; }
+.saved-new button { padding: 6px 16px; }
 .where-pop .seg-switch { flex-direction: column; align-items: stretch; }
 .where-pop .seg-opt { padding: 9px 14px; font-size: 13px; text-align: left; white-space: nowrap; }
 .setup .foot-bar .go.spectate { flex: none; padding: 0 14px; font-size: 13px; letter-spacing: 0.06em; }
@@ -767,7 +782,6 @@ html.calm .setup .go.primary { box-shadow: 0 0 8px rgba(0, 209, 255, 0.18); }
 }
 /* Narrower windows (the panel under its full width): the list's controls take two rows; the setup's tabs lose their icons, Save preset its words, the team count its name. */
 @media (max-width: 1500px) {
-  .map-bar { flex-wrap: wrap; }
   .setup-tab .glyph { display: none; }
   .team-count .row-label { display: none; }
   .foot-bar .saved-menu > summary > span { display: none; }
@@ -776,6 +790,9 @@ html.calm .setup .go.primary { box-shadow: 0 0 8px rgba(0, 209, 255, 0.18); }
 }
 @media (max-width: 1250px) {
   .setup-tab { font-size: 12px; letter-spacing: 0.03em; }
+  .map-tab { padding: 8px 9px; font-size: 11px; letter-spacing: 0.04em; }
+  .map-coll > summary small { display: none; }
+  .foot-bar .where-pick .seg-opt { padding: 0 9px; font-size: 12px; }
 }
 /* Narrow windows and phones (owner, 2026-11-23): the map grid first, the settings a sheet along the bottom. Down, a
    strip (the map, the setup in a line, Start) stays in view; a tap on it, or picking a map, pulls the sheet up. */
@@ -801,14 +818,12 @@ html.calm .setup .go.primary { box-shadow: 0 0 8px rgba(0, 209, 255, 0.18); }
      name ends in an ellipsis; the card's title has it whole): two lines made that row taller, so a phone held
      sideways no longer showed the second row (St. Jasper's Military Academy, 2026-11-24). */
   .screen.play .map-cards { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
-  .screen.play .map-tabs { flex: 1 1 100%; }
   .screen.play .map-card .meta { height: auto; min-height: 58px; padding: 6px 8px 8px 10px; }
   .screen.play .map-card .meta .card-plan { display: none; }
   .screen.play .map-card b { font-size: 14px; }
   .screen.play .map-card .meta-text { gap: 4px; }
-  .screen.play .view-pick { display: none; }
-  .screen.play .map-tools { flex-wrap: nowrap; min-width: 0; }
-  .screen.play #map-sort { flex: 0 1 auto; min-width: 0; }
+  .screen.play .map-bar { flex-wrap: wrap; }
+  .screen.play .map-tools { flex: 1 1 100%; flex-wrap: nowrap; min-width: 0; }
   .map-cats { gap: 6px; }
   .map-cat { flex: 1 0 auto; min-width: 84px; padding: 5px 8px; }
   .map-cat .cat-icon { width: 18px; height: 18px; }
@@ -824,20 +839,12 @@ html.calm .setup .go.primary { box-shadow: 0 0 8px rgba(0, 209, 255, 0.18); }
   .screen.play .screen-head { display: none; }
   .screen.play .map-browse { grid-row: 1 / span 2; }
   .screen.play .map-bar { flex-wrap: nowrap; }
-  .screen.play .map-tabs { flex: 1 1 0; min-width: 0; }
-  .screen.play .map-tools { flex: 0 1 auto; }
-  .screen.play #map-search { flex: 0 1 140px; }
+  .screen.play .map-tabs { flex: 0 1 auto; min-width: 0; }
+  .screen.play .map-tools { flex: 1 1 auto; }
+  .screen.play #map-search { flex: 1 1 100px; }
   .screen.play .setup { height: calc(100vh - 8px); height: calc(100dvh - 8px); --peek: 54px; }
-  /* The tabs and the category chips share one short row: the tabs show their icons (the one picked its name too). */
-  .map-kindrow { order: 0; display: flex; gap: 6px; min-width: 0; }
-  .map-kinds { flex: none; border-bottom: 0; padding-bottom: 0; gap: 4px; }
-  .map-kind { padding: 4px 8px; }
-  .map-kind .kind-n { display: none; }
-  .map-kind:not(.on) .kind-label { display: none; }
-  .map-cats { flex: 1 1 0; min-width: 0; gap: 4px; }
-  .map-cat { flex-direction: row; min-width: 0; padding: 4px 8px; gap: 5px; }
-  .map-cat .cat-icon { width: 15px; height: 15px; }
-  .map-cat .cat-n { position: static; }
+  .map-coll > summary small { display: none; }
+  .map-coll .coll-pop { max-height: calc(100vh - 70px); overflow-y: auto; }
 }
 /* Little room (down to 640 × 360, a phone sideways): tighter screen, header, tabs and sections, small mode tiles; the setup body scrolls and the foot stays. */
 @media (max-height: 600px), (max-width: 700px) {

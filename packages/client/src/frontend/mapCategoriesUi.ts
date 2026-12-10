@@ -67,24 +67,29 @@ export interface KindTabsOptions {
   onPick: (k: SetupKind) => void;
 }
 
+/** The collections in Match Setup's order and words (P2): All first (Custom is every map), then Story and the suite's three. */
+const KIND_ORDER: readonly SetupKind[] = ['custom', 'story', 'arenas', 'arcade', 'battlegrounds'];
+export const KIND_LABEL: Record<SetupKind, string> = { custom: 'All', story: 'Story', arenas: 'Arenas', arcade: 'Arcade', battlegrounds: 'Battlegrounds' };
+
 /**
- * The map list's tabs over everything (shared map/setupKinds.ts; owner, 2026-11-25): Story · Arenas · Arcade ·
- * Battlegrounds · Custom, each with its count (Story: sectors).
+ * Match Setup's Collection menu (shared map/setupKinds.ts; owner, 2026-11-25; one row with the chips since P2): All ·
+ * Story · Arenas · Arcade · Battlegrounds, each with its count (Story: sectors) and what it holds.
  */
 export function drawKindTabs(bar: HTMLElement, o: KindTabsOptions): void {
+  const defs = KIND_ORDER.map((k) => SETUP_KIND_DEFS.find((d) => d.id === k)!);
   bar.replaceChildren(
-    ...SETUP_KIND_DEFS.map((d) => {
+    ...defs.map((d) => {
       const on = d.id === o.kind;
+      const label = KIND_LABEL[d.id];
       const b = make('button', `map-kind${on ? ' on' : ''}`);
       b.type = 'button';
       b.id = `map-kind-${d.id}`;
       b.dataset.kind = d.id;
-      b.setAttribute('role', 'tab');
-      b.setAttribute('aria-selected', String(on));
-      b.title = `${d.label}: ${d.blurb}`;
+      b.setAttribute('role', 'menuitemradio');
+      b.setAttribute('aria-checked', String(on));
       const n = o.counts(d.id);
-      b.setAttribute('aria-label', `${d.label}: ${n}`);
-      b.append(glyph(KIND_ICONS[d.id], 'glyph kind-icon'), make('span', 'kind-label', d.label), make('small', 'kind-n', String(n)));
+      b.setAttribute('aria-label', `${label}: ${n}`);
+      b.append(glyph(KIND_ICONS[d.id], 'glyph kind-icon'), make('span', 'kind-label', label), make('small', 'kind-n', String(n)), make('i', 'kind-blurb', d.blurb));
       b.addEventListener('click', () => o.onPick(d.id));
       return b;
     }),
