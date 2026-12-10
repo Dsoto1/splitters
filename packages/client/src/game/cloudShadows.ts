@@ -50,8 +50,19 @@ function lightSlot(mesh: AbstractMesh, material: Material, light: Light | null):
   return i >= 0 && i < max ? i : -1;
 }
 
-const sunPick = (wgsl: boolean) =>
-  Array.from({ length: MAX_LIGHTS }, (_, i) => `#${i ? 'elif' : 'if'} CLOUDSUN == ${i}\n${wgsl ? 'let' : 'vec3'} cloudToSun${wgsl ? ': vec3f' : ''} = -light${i}.vLightData.xyz;\n`).join('') + '#endif\n';
+/**
+ * The direction toward the sun, from the sun light's own uniform. Its name depends on whether the engine uses uniform
+ * buffers: `light1.vLightData` in a light's block, `vLightData1` as a plain uniform where Babylon turns them off (Chrome
+ * on macOS, Chrome on Android: ThinEngine.ExceptionList; Babylon renames them only in its own includes, not in a
+ * plugin's code). Each read is guarded by its light's define, since a failed compile's fallbacks drop lights while
+ * CLOUDSUN stays: with the light gone the shade falls straight down (owner, 2026-12-10: `light1` undeclared on a Mac,
+ * the ground's shader never compiled and the ground drew as sky). Exported for tests.
+ */
+export function cloudSunCode(wgsl: boolean, ubo: boolean): string {
+  const read = (i: number) => (wgsl || ubo ? `light${i}.vLightData` : `vLightData${i}`);
+  const decl = wgsl ? 'var cloudToSun: vec3f = vec3f(0.0, 1.0, 0.0);\n' : 'vec3 cloudToSun = vec3(0.0, 1.0, 0.0);\n';
+  return decl + Array.from({ length: MAX_LIGHTS }, (_, i) => `#${i ? 'elif' : 'if'} CLOUDSUN == ${i} && defined(LIGHT${i})\ncloudToSun = -${read(i)}.xyz;\n`).join('') + '#endif\n';
+}
 
 const INV_TILE = (1 / CLOUD_TILE_M).toPrecision(8);
 const MIN_Y = CLOUD_SUN_MIN_Y.toFixed(3);
@@ -116,7 +127,7 @@ class CloudShadowPlugin extends MaterialPluginBase {
       return {
         CUSTOM_FRAGMENT_DEFINITIONS: `#ifdef CLOUDSHADOW\nvar cloudShadowSamplerSampler: sampler;\nvar cloudShadowSampler: texture_2d<f32>;\n#endif\n`,
         CUSTOM_FRAGMENT_BEFORE_LIGHTS: `#ifdef CLOUDSHADOW
-${sunPick(true)}let cloudSl = cloudToSun.xz / max(cloudToSun.y, ${MIN_Y});
+${cloudSunCode(true, true)}let cloudSl = cloudToSun.xz / max(cloudToSun.y, ${MIN_Y});
 let cloudShadeV = textureSample(cloudShadowSampler, cloudShadowSamplerSampler, fract((fragmentInputs.vPositionW.xz - cloudSl * fragmentInputs.vPositionW.y) * ${INV_TILE})).rg;
 #endif
 `,
@@ -126,7 +137,7 @@ let cloudShadeV = textureSample(cloudShadowSampler, cloudShadowSamplerSampler, f
     return {
       CUSTOM_FRAGMENT_DEFINITIONS: `#ifdef CLOUDSHADOW\nuniform sampler2D cloudShadowSampler;\n#endif\n`,
       CUSTOM_FRAGMENT_BEFORE_LIGHTS: `#ifdef CLOUDSHADOW
-${sunPick(false)}vec2 cloudSl = cloudToSun.xz / max(cloudToSun.y, ${MIN_Y});
+${cloudSunCode(false, this._material.getScene().getEngine().supportsUniformBuffers)}vec2 cloudSl = cloudToSun.xz / max(cloudToSun.y, ${MIN_Y});
 vec2 cloudShadeV = texture2D(cloudShadowSampler, fract((vPositionW.xz - cloudSl * vPositionW.y) * ${INV_TILE})).rg;
 #endif
 `,

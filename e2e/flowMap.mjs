@@ -286,6 +286,9 @@ const RULES = [
   [/^packages\/client\/src\/game\/(godotVfx|blastHaze|blastMarks)\.ts$/, ['blastview', 'physicsfx', 'beams', 'arsenal', ...FLASHING_FLOWS], ['client']],
   // Heat haze over fires, blasts and exhausts (game/heatHaze.ts, one screen pass while heat is in view): blasts in a room
   // (blastview), fires (physicsfx), driven vehicles (vehicles), WebGPU's page, and the flicker check's fires and blasts.
+  // Moving clouds and their shadows on every lit material (game/cloudLayer.ts, cloudShadows.ts): the scenery flow's ground
+  // without uniform buffers (a Mac's Chrome), the flicker check's clouds moment.
+  [/^packages\/client\/src\/game\/(cloudLayer|cloudShadows)\.ts$/, ['scenery', 'offline', 'visual', ...FLASHING_FLOWS], ['client']],
   [/^packages\/client\/src\/game\/heatHaze\.ts$/, ['blastview', 'physicsfx', 'vehicles', 'webgpu', ...FLASHING_FLOWS], ['client']],
   [/^packages\/client\/src\/game\/(reduceFlashing|steadyArcs|hurtVignette)\.ts$/, ['offline', 'physicsfx', 'beams', 'tracers', 'tracers2', 'tracers3', 'arsenal', 'visual', ...FLASHING_FLOWS], ['client']],
   // Pickups' floor glows (Binbun's Loot VFX): the flicker check records them; the flows that walk over pickups.
