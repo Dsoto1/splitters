@@ -315,14 +315,9 @@ async function openSetupRow(page, id) {
   }, id, { timeout: T(10000), polling: 250 });
 }
 
-/** Match Setup's foot: pick where the match runs from its menu (`arcade-offline`, `arcade-host`), as a player does. */
+/** Match Setup's foot: pick where the match runs beside Start (`arcade-offline` "Here", `arcade-host` "Host for friends"). */
 async function setupWhere(page, id) {
-  await page.waitForSelector('#arcade-where-now', { state: 'attached', timeout: T(30000) });
-  await page.evaluate(() => {
-    const menu = document.getElementById('arcade-where-menu');
-    if (!menu.open) document.getElementById('arcade-where-now').click();
-  });
-  await page.waitForSelector(`#${id}`, { state: 'visible', timeout: T(10000) });
+  await page.waitForSelector(`#${id}`, { state: 'attached', timeout: T(30000) });
   await page.evaluate((i) => document.getElementById(i).click(), id);
 }
 
@@ -9296,49 +9291,56 @@ async function offlineFlow(browser) {
   // The list's mode tabs and search narrow it; every card stays the same height.
   const heights = await page.$$eval('#map-cards .map-card', (cs) => new Set(cs.map((c) => Math.round(c.getBoundingClientRect().height))).size);
   check(heights === 1, `every map card is the same height (${heights} different heights)`);
-  // Filter maps: a window with a tick per game mode; the list shows the maps that play any ticked mode.
+  // Filter…: a window with a tick per game mode; the list shows the maps that play any ticked mode.
   await page.click('#map-filter');
   await page.waitForSelector('#map-filter-dialog[open]', { timeout: T(10000) });
   await page.check('#map-filter-dialog input[data-mode="core.ctf"]');
   const ctf = await page.$$eval('#map-cards .map-card', (cs) => cs.length);
-  const filter = await page.evaluate(() => ({ done: document.getElementById('mf-done')?.textContent, badge: document.querySelector('.map-filter-n')?.textContent, modes: document.querySelectorAll('#map-filter-dialog .mf-mode').length }));
-  check(ctf > 0 && ctf < all.length && filter.done === `Show ${ctf} maps` && filter.badge === '1' && filter.modes >= 6, `Filter maps, Capture the Flag ticked, lists only its maps (${ctf} of ${all.length}; ${JSON.stringify(filter)})`);
+  const filter = await page.evaluate(() => ({ done: document.getElementById('mf-done')?.textContent, badge: document.querySelector('.map-filter-n')?.textContent, modes: document.querySelectorAll('#map-filter-dialog .mf-mode').length, cats: document.querySelectorAll('#map-filter-dialog #map-cats .map-cat').length, sort: !!document.querySelector('#map-filter-dialog #map-sort'), view: document.querySelectorAll('#map-filter-dialog .view-btn').length }));
+  check(ctf > 0 && ctf < all.length && filter.done === `Show ${ctf} maps` && filter.badge === '1' && filter.modes >= 6 && filter.cats === 6 && filter.sort && filter.view === 2, `Filter…, Capture the Flag ticked, lists only its maps; the window holds the modes, the categories, the sort and the view (${ctf} of ${all.length}; ${JSON.stringify(filter)})`);
   // Escape closes the window, not Match Setup under it; Clear all lists every map again.
   await page.keyboard.press('Escape');
   const still = await page.evaluate(() => ({ dialog: !!document.querySelector('#map-filter-dialog[open]'), setup: !!document.getElementById('match-setup') }));
-  check(!still.dialog && still.setup, `Escape closes the Filter maps window and leaves Match Setup open (${JSON.stringify(still)})`);
+  check(!still.dialog && still.setup, `Escape closes the Filter window and leaves Match Setup open (${JSON.stringify(still)})`);
   await page.click('#map-filter');
   await page.click('#mf-clear');
   await page.click('#mf-done');
   const cleared = await page.$$eval('#map-cards .map-card', (cs) => cs.length);
   const tabs = await page.$$eval('#map-tabs .map-tab', (t) => t.map((x) => x.dataset.tab));
-  check(cleared === all.length && ['all', 'featured', 'recent', 'favs'].every((t) => tabs.includes(t)), `Clear all lists every map again; the tabs are which maps, not which mode (${cleared}; ${tabs.join(', ')})`);
-  await page.click('#map-tabs [data-tab="featured"]');
-  const feat = await page.$$eval('#map-cards .map-card', (cs) => cs.length);
-  check(feat > 0 && feat < all.length, `the Featured tab lists the featured maps (${feat})`);
-  await page.click('#map-tabs [data-tab="all"]');
-  // The category tabs (one tab per map; shared map/categories.ts, each map's one category): a tab lists its maps, its
-  // count on it; the five counts add up to All maps'; no sub-tag row; Custom (your own and community maps) holds no built-in map.
+  check(cleared === all.length && tabs.join() === 'mine,favs,recent', `Clear all lists every map again; beside Collection: Mine, Favourites, Recent (${cleared}; ${tabs.join(', ')})`);
+  // Favourites with none starred: its own line; a second press back to every map.
+  await page.click('#map-tabs [data-tab="favs"]');
+  const favNone = await page.evaluate(() => ({ cards: document.querySelectorAll('#map-cards .map-card').length, empty: document.querySelector('#map-cards .map-empty')?.textContent ?? '', on: document.querySelector('#map-tabs .map-tab.on')?.dataset.tab }));
+  await page.click('#map-tabs [data-tab="favs"]');
+  const favOff = await page.$$eval('#map-cards .map-card', (cs) => cs.length);
+  check(favNone.cards === 0 && /No favourites yet/.test(favNone.empty) && favNone.on === 'favs' && favOff === all.length, `Favourites with none starred says so; pressed again, every map (${JSON.stringify({ favNone, favOff })})`);
+  // The categories (one per map; shared map/categories.ts), in the Filter window: a tab lists its maps, its count on it;
+  // the five counts add up to All maps'; Custom (your own and community maps) holds no built-in map.
+  await page.click('#map-filter');
+  await page.waitForSelector('#map-filter-dialog[open]', { timeout: T(10000) });
   const catTabs = await page.$$eval('#map-cats .map-cat', (b) => b.map((x) => x.dataset.cat));
   const counts = await page.$$eval('#map-cats .map-cat:not(.all) .cat-n', (b) => b.map((x) => Number(x.textContent)));
   await page.click('#map-cats [data-cat="historic"]');
-  const historic = await page.evaluate(() => ({ cards: [...document.querySelectorAll('#map-cards .map-card')].map((c) => c.dataset.map), count: Number(document.querySelector('#map-cats [data-cat="historic"] .cat-n')?.textContent), on: document.querySelector('#map-cats .map-cat.on')?.dataset.cat, subtags: !!document.getElementById('map-subtags') }));
+  const historic = await page.evaluate(() => ({ cards: [...document.querySelectorAll('#map-cards .map-card')].map((c) => c.dataset.map), count: Number(document.querySelector('#map-cats [data-cat="historic"] .cat-n')?.textContent), on: document.querySelector('#map-cats .map-cat.on')?.dataset.cat, badge: document.querySelector('.map-filter-n')?.textContent, subtags: !!document.getElementById('map-subtags') }));
   await page.click('#map-cats [data-cat="custom"]');
   const custom = await page.evaluate(() => ({ cards: document.querySelectorAll('#map-cards .map-card').length, empty: document.querySelector('#map-cards .map-empty')?.textContent ?? '' }));
   await page.click('#map-cats [data-cat="all"]');
+  await page.click('#mf-done');
   const back = await page.$$eval('#map-cards .map-card', (cs) => cs.length);
-  check(catTabs.join() === 'all,modern,historic,future,weird,custom' && counts.reduce((x, y) => x + y, 0) === all.length && !historic.subtags, `the category tabs: one a map, their counts add up to All maps' (${JSON.stringify({ catTabs, counts, all: all.length })}), no sub-tag row`);
-  check(historic.on === 'historic' && historic.cards.length === historic.count && historic.cards.includes('gallows_yard') && historic.cards.includes('market_town') && !historic.cards.includes('sandgate') && !historic.cards.includes('training_range'), `Historic lists its maps only, its count on the tab (${historic.cards.join(', ')})`);
+  check(catTabs.join() === 'all,modern,historic,future,weird,custom' && counts.reduce((x, y) => x + y, 0) === all.length && !historic.subtags, `the categories: one a map, their counts add up to All maps' (${JSON.stringify({ catTabs, counts, all: all.length })}), no sub-tag row`);
+  check(historic.on === 'historic' && historic.badge === '1' && historic.cards.length === historic.count && historic.cards.includes('gallows_yard') && historic.cards.includes('market_town') && !historic.cards.includes('sandgate') && !historic.cards.includes('training_range'), `Historic lists its maps only, its count on the tab, Filter's badge says one is on (${historic.cards.join(', ')})`);
   check(!all.some((c) => c.map === 'training_range'), 'the Training Range is not in the map grid (it moves to the loadout screen)');
   check(custom.cards === 0 && /your own MapMaker maps/.test(custom.empty) && back === all.length, `Custom holds your own and community maps (none here: ${JSON.stringify(custom)}); All maps lists every map again (${back})`);
-  // The tabs over everything (shared map/setupKinds.ts; docs/CAMPAIGN.md, "Match Setup by sector"): Story · Arenas ·
-  // Arcade · Battlegrounds · Custom, Custom (every map) on first; Arenas, Arcade and Battlegrounds split the built-in
-  // maps by their modes and size, one each; Story is a row per sector (its maps, then an Unknown tile).
+  // Collection (shared map/setupKinds.ts; docs/CAMPAIGN.md, "Match Setup by sector"), a small menu at the row's start:
+  // All · Story · Arenas · Arcade · Battlegrounds, All (every map) on first; Arenas, Arcade and Battlegrounds split the
+  // built-in maps by their modes and size, one each; Story is a row per sector (its maps, then an Unknown tile).
   const kindTabs = await page.$$eval('#map-kinds .map-kind', (b) => b.map((x) => `${x.dataset.kind}${x.classList.contains('on') ? '*' : ''}`));
   const kindCards = async (k) => {
+    await page.click('#map-coll-now');
+    await page.waitForSelector(`#map-kind-${k}`, { state: 'visible', timeout: T(5000) });
     await page.click(`#map-kind-${k}`);
-    await page.waitForFunction((k) => document.querySelector('#map-kinds .map-kind.on')?.dataset.kind === k && (k !== 'story' || document.querySelector('#map-cards .sector-row')), k, { timeout: T(10000) });
-    return page.evaluate(() => ({ cards: [...document.querySelectorAll('#map-cards .map-card')].map((c) => c.dataset.map), n: Number(document.querySelector('#map-kinds .map-kind.on .kind-n')?.textContent), cats: !!document.getElementById('map-cats')?.offsetParent, tabs: !!document.getElementById('map-tabs')?.offsetParent, bar: !!document.querySelector('.map-bar')?.offsetParent }));
+    await page.waitForFunction((k) => document.querySelector('#map-kinds .map-kind.on')?.dataset.kind === k && !document.getElementById('map-collection').open && (k !== 'story' || document.querySelector('#map-cards .sector-row')), k, { timeout: T(10000) });
+    return page.evaluate(() => ({ cards: [...document.querySelectorAll('#map-cards .map-card')].map((c) => c.dataset.map), n: Number(document.querySelector('#map-kinds .map-kind.on .kind-n')?.textContent), now: document.getElementById('map-coll-now')?.textContent, tabs: !!document.getElementById('map-tabs')?.offsetParent, tools: !!document.querySelector('.map-bar .map-tools')?.offsetParent, bar: !!document.querySelector('.map-bar')?.offsetParent }));
   };
   const arenas = await kindCards('arenas');
   const arcadeK = await kindCards('arcade');
@@ -9348,13 +9350,13 @@ async function offlineFlow(browser) {
   const storyK = await kindCards('story');
   const rowsK = await page.evaluate(() => [...document.querySelectorAll('#map-cards .sector-row')].map((r) => ({ id: r.id, maps: r.querySelectorAll('.map-card').length, unknown: r.querySelectorAll('.sector-tile.unknown').length })));
   const customK = await kindCards('custom');
-  check(kindTabs.join() === 'story,arenas,arcade,battlegrounds,custom*' && arenas.cards.length + arcadeK.cards.length + grounds.cards.length === all.length && customK.cards.length === all.length, `the tabs Story · Arenas · Arcade · Battlegrounds · Custom (Custom first); the three split every map, Custom holds them all (${JSON.stringify({ kindTabs, arenas: arenas.cards.length, arcade: arcadeK.cards.length, grounds: grounds.cards.length, all: all.length })})`);
-  check(arenas.cards.includes('sandgate') && !arenas.cards.includes('st_johns') && grounds.cards.includes('st_johns') && arcadeK.cards.includes('grid_rings') && arenas.n === arenas.cards.length && !arenas.cats && !arenas.tabs && arenas.bar && customK.cats && customK.tabs, `Arenas, Arcade and Battlegrounds by the rule, their counts on the tabs; the categories and which-maps tabs are Custom's (${JSON.stringify({ arenas: arenas.n, arcade: arcadeK.cards, cats: [arenas.cats, customK.cats] })})`);
-  check(!storyK.bar && rowsK.length >= 3 && rowsK.every((r) => r.maps >= 1 && r.unknown >= 1) && rowsK[0].id === 'setup-sector-jade_empire', `Story lists a row per sector: its maps, then an Unknown tile (${JSON.stringify(rowsK)})`);
+  check(kindTabs.join() === 'custom*,story,arenas,arcade,battlegrounds' && arenas.cards.length + arcadeK.cards.length + grounds.cards.length === all.length && customK.cards.length === all.length && /All/.test(customK.now ?? ''), `Collection: All · Story · Arenas · Arcade · Battlegrounds (All first); the three split every map, All holds them all (${JSON.stringify({ kindTabs, arenas: arenas.cards.length, arcade: arcadeK.cards.length, grounds: grounds.cards.length, all: all.length, now: customK.now })})`);
+  check(arenas.cards.includes('sandgate') && !arenas.cards.includes('st_johns') && grounds.cards.includes('st_johns') && arcadeK.cards.includes('grid_rings') && arenas.n === arenas.cards.length && arenas.tabs && arenas.tools && customK.tabs, `Arenas, Arcade and Battlegrounds by the rule, their counts in the menu; Mine, Favourites, Recent, search and Filter narrow any collection (${JSON.stringify({ arenas: arenas.n, arcade: arcadeK.cards })})`);
+  check(storyK.bar && !storyK.tabs && !storyK.tools && rowsK.length >= 3 && rowsK.every((r) => r.maps >= 1 && r.unknown >= 1) && rowsK[0].id === 'setup-sector-jade_empire', `Story lists a row per sector: its maps, then an Unknown tile; the chips, search and Filter step aside (${JSON.stringify(rowsK)})`);
   await page.fill('#map-search', 'sandg');
   const found = await page.$$eval('#map-cards .map-card', (cs) => cs.map((c) => c.dataset.map));
   check(found.includes('sandgate') && found.length < 4, `searching finds the map by name (${found.join(', ')})`);
-  // F opens the Filter maps window (the bottom bar says so); typed into the search box, it is only a letter.
+  // F opens the Filter window (the bottom bar says so); typed into the search box, it is only a letter.
   await page.fill('#map-search', '');
   await page.type('#map-search', 'f');
   const typed = await page.evaluate(() => ({ dialog: !!document.querySelector('#map-filter-dialog[open]'), value: document.getElementById('map-search').value }));
@@ -9366,16 +9368,21 @@ async function offlineFlow(browser) {
   const once = await page.$$eval('#map-filter-dialog', (d) => d.length);
   await page.keyboard.press('Escape');
   const hint = await page.evaluate(() => document.getElementById('hint-filter')?.textContent ?? '');
-  check(!typed.dialog && typed.value === 'f' && byKey && once === 1 && /Filters/.test(hint), `F opens Filter maps (once, not while typing in the search box), and the key hints say so (${JSON.stringify({ typed, byKey, once, hint })})`);
-  // On a wide screen (the owner's 1670 × 941) the list's controls are one row (tabs, Filter maps, search, sort,
-  // grid/list) and the grid is four across.
+  check(!typed.dialog && typed.value === 'f' && byKey && once === 1 && /Filters/.test(hint), `F opens Filter (once, not while typing in the search box), and the key hints say so (${JSON.stringify({ typed, byKey, once, hint })})`);
+  // One row above the maps (P2): Collection, Mine, Favourites, Recent, search, Filter…, at 1280 × 720 and on a wide
+  // screen (the owner's 1670 × 941, where the grid is four across).
   const sizeWas = page.viewportSize();
+  const barAt = () =>
+    page.evaluate(() => {
+      const els = [...document.querySelectorAll('.map-bar #map-coll-now, .map-bar .map-tab, .map-bar #map-filter, .map-bar #map-search')];
+      const tops = els.map((e) => Math.round(e.getBoundingClientRect().top + e.getBoundingClientRect().height / 2));
+      const bar = document.querySelector('.map-bar').getBoundingClientRect();
+      return { width: innerWidth, n: els.length, rows: new Set(tops.map((t) => Math.round(t / 6))).size, inside: els.every((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.left >= bar.left - 1 && r.right <= bar.right + 1; }), columns: getComputedStyle(document.getElementById('map-cards')).gridTemplateColumns.split(' ').length };
+    });
+  const bar1280 = await barAt();
   await page.setViewportSize({ width: 1670, height: 941 });
-  const bar = await page.evaluate(() => {
-    const tops = [...document.querySelectorAll('.map-bar .map-tab, .map-bar #map-filter, .map-bar #map-search, .map-bar #map-sort, .map-bar .view-btn')].map((e) => Math.round(e.getBoundingClientRect().top + e.getBoundingClientRect().height / 2));
-    return { width: innerWidth, rows: new Set(tops.map((t) => Math.round(t / 6))).size, columns: getComputedStyle(document.getElementById('map-cards')).gridTemplateColumns.split(' ').length };
-  });
-  check(bar.rows === 1 && bar.columns === 4, `the map list's controls are one row and its grid four columns at 1670 × 941 (${JSON.stringify(bar)})`);
+  const bar = await barAt();
+  check(bar1280.n === 6 && bar1280.rows === 1 && bar1280.inside && bar.rows === 1 && bar.inside && bar.columns === 4, `the map list's controls are one row, every one in view, at 1280 × 720 and 1670 × 941 (grid four columns there) (${JSON.stringify({ bar1280, bar })})`);
   if (sizeWas) await page.setViewportSize(sizeWas);
   // Match Setup's panel (redesign part 2): four tabs; the Match Setup tab's numbered sections keep the mode tiles and
   // what wins (score, time) in view after picking a mode, with the size presets worked out for the map; Variants is one
@@ -9397,10 +9404,10 @@ async function offlineFlow(browser) {
       sizes: document.querySelectorAll('#setup-sizes .size-chip').length,
       tabs: [...document.querySelectorAll('#setup-tabs .setup-tab')].map((x) => x.dataset.tab),
       numbers: [...document.querySelectorAll('#match-setup .pane-match .num-badge')].map((x) => x.textContent).join(''),
-      foot: ['setup-saved', 'arcade-where-menu', 'arcade-spectate', 'arcade-start'].every((id) => { const r = document.getElementById(id)?.getBoundingClientRect(); return !!r && r.height > 0 && r.bottom <= innerHeight; }),
+      foot: ['arcade-where', 'arcade-spectate', 'arcade-start'].every((id) => { const r = document.getElementById(id)?.getBoundingClientRect(); return !!r && r.height > 0 && r.bottom <= innerHeight; }) && !document.querySelector('.setup-foot #setup-saved') && document.getElementById('arcade-offline')?.textContent === 'Here' && document.getElementById('arcade-host')?.textContent === 'Host for friends',
     };
   });
-  check(top.chips && top.win && top.variants && top.party && top.sizes >= 2 && top.tabs.join() === 'match,bots,rules,presets' && top.numbers === '1234' && top.foot, `picking a mode keeps the mode and what wins in view, with the size presets; Variants is a row, Party presets only in the Presets tab; four tabs and the foot bar (${JSON.stringify(top)})`);
+  check(top.chips && top.win && top.variants && top.party && top.sizes >= 2 && top.tabs.join() === 'match,bots,rules,presets' && top.numbers === '1234' && top.foot, `picking a mode keeps the mode and what wins in view, with the size presets; Variants is a row, Party presets only in the Presets tab; four tabs and the foot bar: Here / Host for friends beside Spectate and Start, no saved setups there (${JSON.stringify(top)})`);
   // A tab stays open across a redraw (a setting changed in it), and the rows open to their chips and cards.
   await setupTab(page, 'bots');
   const skillWas = await page.evaluate(() => {
@@ -13143,7 +13150,8 @@ async function customSetupFlow(browser) {
   const fits = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, iw: innerWidth, start: (() => { const r = document.getElementById('arcade-start').getBoundingClientRect(); return r.bottom <= innerHeight && r.right <= innerWidth && r.height > 0; })() }));
   check(fits.sw <= fits.iw && fits.start, `match setup fits 640 × 360 without sideways scrolling, Start in view (${JSON.stringify(fits)})`);
   // Save it by name, change the setup, reload: the changed one is remembered; the saved one loads back.
-  await page.evaluate(() => (document.getElementById('setup-saved').open = true));
+  // Saved setups live in one place: the Presets tab (P2).
+  await setupTab(page, 'presets');
   await page.fill('#setup-save-name', 'Three way');
   await page.evaluate(() => document.getElementById('setup-save').click());
   await page.evaluate(() => document.querySelector('#setup-sizes [data-preset="1v1"]').click());
@@ -13155,9 +13163,9 @@ async function customSetupFlow(browser) {
   await sheetUp();
   const remembered = await total();
   check(changed.startsWith('1v1') && remembered.startsWith('1v1'), `the last setup is remembered across a reload (${changed} → ${remembered})`);
-  await page.evaluate(() => (document.getElementById('setup-saved').open = true));
-  const names = await page.evaluate(() => [...document.querySelectorAll('#setup-saved-list option')].map((o) => o.value).filter(Boolean));
-  await page.selectOption('#setup-saved-list', 'Three way');
+  await setupTab(page, 'presets');
+  const names = await page.evaluate(() => [...document.querySelectorAll('#setup-saved-items .saved-item')].map((o) => o.dataset.name));
+  await page.evaluate(() => document.querySelector('#setup-saved-items .saved-item[data-name="Three way"] .saved-load').click());
   await page.waitForFunction(() => document.getElementById('arcade-team-total')?.textContent.startsWith('2v3v5'), null, { timeout: T(5000) }).catch(() => {});
   const loaded = await total();
   check(names.includes('Three way') && loaded.startsWith('2v3v5'), `the saved setup reloads by name (${names.join(', ')}: ${loaded})`);
@@ -16661,6 +16669,7 @@ async function storyFlow(browser) {
   check(refused && stillMenu && locked.length >= 5 && !locked.includes('Cradle of Idols'), `Match Setup dims the Story maps not won and won't host one (${JSON.stringify({ refused, stillMenu, locked })})`);
   // Match Setup's Story tab: a row per sector from the data: Cradle of Idols won, Vinefall Sanctum next in Story (still
   // locked for hosting until won), Step Temple locked; the other sectors' first maps open; an Unknown tile each.
+  await page.click('#map-coll-now');
   await page.click('#map-kind-story');
   await page.waitForSelector('#setup-sector-jade_empire .map-card');
   const rows = await page.evaluate(() =>
@@ -19865,18 +19874,19 @@ async function padsetupFlow(browser) {
   await press(B.y);
   const fav = await page.evaluate(() => document.activeElement.closest('.map-card')?.querySelector('.card-fav')?.getAttribute('aria-pressed'));
   check(chosen === held.map && fav === 'true', `A picks the focused map and Y stars it (${chosen}, star ${fav})`);
-  // RB / LB step the categories; RT the settings' tabs.
+  // RB / LB step the collections (All · Story · Arenas · …); RT the settings' tabs.
+  const coll = () => page.evaluate(() => document.querySelector('#map-kinds .map-kind.on')?.dataset.kind);
   await press(B.rb);
-  const cat1 = await page.evaluate(() => document.querySelector('#map-cats .map-cat.on')?.dataset.cat);
+  const cat1 = await coll();
   await press(B.rb);
-  const cat2 = await page.evaluate(() => document.querySelector('#map-cats .map-cat.on')?.dataset.cat);
+  const cat2 = await coll();
   await press(B.lb);
   await press(B.lb);
-  const cat0 = await page.evaluate(() => document.querySelector('#map-cats .map-cat.on')?.dataset.cat);
+  const cat0 = await coll();
   await press(B.rt);
   const tab = await page.evaluate(() => document.querySelector('#setup-tabs .setup-tab.on')?.dataset.tab);
   await press(B.lt);
-  check(cat1 === 'modern' && cat2 === 'historic' && cat0 === 'all' && tab === 'bots', `RB / LB step the categories (${cat1}, ${cat2}, back to ${cat0}) and RT the settings' tabs (${tab})`);
+  check(cat1 === 'story' && cat2 === 'arenas' && cat0 === 'custom' && tab === 'bots', `RB / LB step the collections (${cat1}, ${cat2}, back to ${cat0}) and RT the settings' tabs (${tab})`);
   // Right off the grid's edge into the settings; a stepper takes left and right; left off the settings back to the grid.
   await press(B.down);
   for (let i = 0; i < 6 && !(await focus()).id.startsWith('setup') && !(await page.evaluate(() => !!document.activeElement.closest('#match-setup'))); i++) await press(B.right);
@@ -20422,13 +20432,20 @@ async function progressionFlow(browser) {
     check(!!fit && fit.inside && !fit.scroll, `phone ${w}×${h}: the post-match screen fits, nothing scrolled off (${JSON.stringify(fit)})`);
     if (pics) await page.screenshot({ path: `${pics}/progression-phone-${w}x${h}.png` });
   }
-  // The intermission over: the screen goes with it.
-  await sim(page, (m) => {
-    delete m.timeLeftSeconds;
-    m.phaseEndTick = m.tick + 30;
-  });
-  const gone = await page.waitForFunction(() => window.__cs?.phase?.() !== 'intermission' && document.getElementById('match-progress')?.hidden !== false, null, { timeout: T(60000) }).then(() => true, () => false);
-  check(gone, 'the screen goes when the intermission ends');
+  // After the match (P5): the card's buttons: Play again · Next map · Edit a copy in MapMaker · Menu, each in view on
+  // a phone too; offline the card waits for you (the intermission held), so Play again plays this map again.
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await hold();
+  const acts = await page.waitForFunction(() => {
+    const el = document.getElementById('match-progress');
+    const bs = [...(el?.querySelectorAll('.mp-actions button') ?? [])];
+    if (el?.hidden || !bs.length) return null;
+    return { ids: bs.map((b) => b.id), labels: bs.map((b) => b.textContent), inView: bs.every((b) => { const r = b.getBoundingClientRect(); return r.width > 0 && r.bottom <= innerHeight && r.right <= innerWidth; }), focus: document.activeElement?.id, pause: document.getElementById('pause')?.hidden !== false, map: window.__cs.map };
+  }, null, { timeout: T(10000) }).then((x) => x.jsonValue(), () => null);
+  check(acts?.ids.join() === 'am-again,am-next,am-edit,am-menu' && acts.labels[2] === 'Edit a copy in MapMaker' && acts.inView && acts.focus === 'am-again' && acts.pause, `the card offers Play again · Next map · Edit a copy in MapMaker · Menu, Play again focused, no pause menu over it (${JSON.stringify(acts)})`);
+  await page.evaluate(() => document.getElementById('am-again').click());
+  const again = await page.waitForFunction((was) => window.__cs?.phase?.() === 'playing' && window.__cs.map === was && document.getElementById('match-progress')?.hidden !== false ? { map: window.__cs.map } : null, acts?.map, { timeout: T(120000) }).then((x) => x.jsonValue(), () => null);
+  check(!!again, `Play again starts the same map again, the card gone (${JSON.stringify({ was: acts?.map, again })})`);
   await context.close();
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
 }
@@ -22008,7 +22025,7 @@ async function communityFlow(browser) {
       await host.waitForFunction(() => !document.getElementById('boot'), null, { timeout: T(30000) }).catch(() => {});
       await host.screenshot({ path: `${process.env.E2E_SHOTS}/community-picks-tab.png` });
     }
-    await host.evaluate(() => document.querySelector('#map-tabs .map-tab[data-tab="all"]').click());
+    await host.evaluate(() => document.querySelector('#map-tabs .map-tab.picks').click());
   } else check(false, 'the map list has a Community Picks tab');
   const allShown = await host.evaluate(() => [...document.querySelectorAll('#map-cards .map-card')].map((c) => c.title));
   check(!allShown.includes('E2E Pick Yard'), 'All maps leaves the picks to their tab');
