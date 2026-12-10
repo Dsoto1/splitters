@@ -304,7 +304,7 @@ export class FoliageVisuals {
         // The plants its nearest edge keeps, and those dissolving just past them (each plant fades in the shader by
         // the same rule, so a recount only drops plants already gone), in eighths.
         const f = this.fadeOf(c.kind);
-        shown = Math.min(1, Math.ceil((fadeKeep(dist, f.range, f.density, f.far) + FADE.band) * 8) / 8);
+        shown = Math.min(1, Math.ceil(Math.max(0, Math.min(f.density, fadeKeep(dist, f.range, f.density, f.far) + FADE.band)) * 8) / 8);
       } else if (shown && thin) {
         const t = Math.max(0, (dist / range - FULL_NEAR) / (1 - FULL_NEAR));
         // In steps of an eighth, so buffers are recounted only now and then.

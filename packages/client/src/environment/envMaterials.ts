@@ -230,24 +230,35 @@ export const ENV_FADE_KIND = 'envFade';
  */
 export const FADE = { fullNear: 0.35, edge: 0.85, band: 0.08 } as const;
 
-/** The share of plants kept `dist` m away (see FADE), for a range, density and far share. Exported for foliage.ts and tests. */
+/**
+ * The share of plants kept `dist` m away (see FADE), for a range, density and far share: the density near, less toward
+ * the range, and over the range's last 15 % down to minus FADE.band (so at the range every plant has dissolved).
+ * Exported for foliage.ts and tests.
+ */
 export function fadeKeep(dist: number, range: number, density: number, far: number): number {
-  if (dist >= range) return 0;
-  const t = Math.max(0, Math.min(1, (dist / range - FADE.fullNear) / (1 - FADE.fullNear)));
-  const e = Math.max(0, Math.min(1, (dist / range - FADE.edge) / (1 - FADE.edge)));
-  return density * (1 - t * (1 - far)) * (1 - e * e * (3 - 2 * e));
+  const r = dist / range;
+  const t = Math.max(0, Math.min(1, (r - FADE.fullNear) / (1 - FADE.fullNear)));
+  const e = Math.max(0, Math.min(1, (r - FADE.edge) / (1 - FADE.edge)));
+  const s = e * e * (3 - 2 * e);
+  return density * (1 - t * (1 - far)) * (1 - s) - FADE.band * s;
 }
 
-/** How visible a plant of `rank` is where `keep` of its chunk are kept: 1 well inside, 0 out, dissolving across FADE.band. */
-export function fadeVisible(rank: number, keep: number): number {
-  return Math.max(0, Math.min(1, (keep - rank) / FADE.band));
+/**
+ * How visible a plant of `rank` is where `keep` of its chunk are kept: 1 while its rank is under the share kept,
+ * dissolving as the share falls past it (over FADE.band), 0 below that. A plant ranked at or past the tier's density is
+ * never drawn (the setting's thinning, as before), so no plant near you is ever half dissolved.
+ */
+export function fadeVisible(rank: number, keep: number, density: number): number {
+  if (rank >= density) return 0;
+  return Math.max(0, Math.min(1, (keep - rank) / FADE.band + 1));
 }
 
 /**
  * Ground plants fading out at the edge of their range one by one (docs/LOOK.md, "Grass that fades"), instead of whole
- * 32 m chunks thinning in steps: each copy carries its rank in its chunk (`envFade`, from foliage.ts); past the share
- * kept at its distance (fadeKeep) it shrinks toward its base and dissolves in a fixed screen-space dither (no noise
- * that changes from frame to frame, so it doesn't sparkle), then is gone (collapsed: no pixels). GLSL and WGSL.
+ * 32 m chunks thinning in steps: each copy carries its rank in its chunk (`envFade`, from foliage.ts); once the share
+ * kept at its distance (fadeKeep) falls past its rank it shrinks toward its base and dissolves in a fixed screen-space
+ * dither (no noise that changes from frame to frame, so it doesn't sparkle), then is gone (collapsed: no pixels). GLSL
+ * and WGSL.
  */
 class EnvFadePlugin extends MaterialPluginBase {
   constructor(material: Material) {
@@ -284,8 +295,9 @@ class EnvFadePlugin extends MaterialPluginBase {
   let envFb = finalWorld[3].xyz;
   let envFr = length(envFb.xz - scene.vEyePosition.xz) / max(envQ.y, 0.001);
   let envFt = clamp((envFr - ${n(FADE.fullNear)}) / ${n(1 - FADE.fullNear)}, 0.0, 1.0);
-  let envKeep = envQ.z * (1.0 - envFt * (1.0 - envQ.w)) * (1.0 - smoothstep(${n(FADE.edge)}, 1.0, envFr));
-  let envVis = clamp((envKeep - envQ.x) / ${n(FADE.band)}, 0.0, 1.0);
+  let envFs = smoothstep(${n(FADE.edge)}, 1.0, envFr);
+  let envKeep = envQ.z * (1.0 - envFt * (1.0 - envQ.w)) * (1.0 - envFs) - ${n(FADE.band)} * envFs;
+  let envVis = select(0.0, clamp((envKeep - envQ.x) / ${n(FADE.band)} + 1.0, 0.0, 1.0), envQ.x < envQ.z);
   vertexOutputs.vEnvFade = envVis;
   worldPos = vec4f(envFb + (worldPos.xyz - envFb) * select(0.0, 0.4 + 0.6 * envVis, envVis > 0.001), worldPos.w);
 }
@@ -296,13 +308,15 @@ class EnvFadePlugin extends MaterialPluginBase {
         CUSTOM_VERTEX_DEFINITIONS: `attribute vec4 ${ENV_FADE_KIND};\nvarying float vEnvFade;\n`,
         CUSTOM_VERTEX_UPDATE_WORLDPOS: `
 {
-  // How far into its range this plant stands, the share of its chunk kept there (foliage.ts draws the same), and so
-  // how visible this one is by its rank: shrunk toward its base and dithered as it goes, collapsed once gone.
+  // How far into its range this plant stands, the share of its chunk kept there (fadeKeep; foliage.ts draws the same),
+  // and so how visible this one is by its rank (fadeVisible): shrunk toward its base and dithered as it goes,
+  // collapsed once gone.
   vec3 envFb = finalWorld[3].xyz;
   float envFr = length(envFb.xz - vEyePosition.xz) / max(${ENV_FADE_KIND}.y, 0.001);
   float envFt = clamp((envFr - ${n(FADE.fullNear)}) / ${n(1 - FADE.fullNear)}, 0.0, 1.0);
-  float envKeep = ${ENV_FADE_KIND}.z * (1.0 - envFt * (1.0 - ${ENV_FADE_KIND}.w)) * (1.0 - smoothstep(${n(FADE.edge)}, 1.0, envFr));
-  vEnvFade = clamp((envKeep - ${ENV_FADE_KIND}.x) / ${n(FADE.band)}, 0.0, 1.0);
+  float envFs = smoothstep(${n(FADE.edge)}, 1.0, envFr);
+  float envKeep = ${ENV_FADE_KIND}.z * (1.0 - envFt * (1.0 - ${ENV_FADE_KIND}.w)) * (1.0 - envFs) - ${n(FADE.band)} * envFs;
+  vEnvFade = ${ENV_FADE_KIND}.x < ${ENV_FADE_KIND}.z ? clamp((envKeep - ${ENV_FADE_KIND}.x) / ${n(FADE.band)} + 1.0, 0.0, 1.0) : 0.0;
   worldPos.xyz = envFb + (worldPos.xyz - envFb) * (vEnvFade > 0.001 ? 0.4 + 0.6 * vEnvFade : 0.0);
 }
 `,

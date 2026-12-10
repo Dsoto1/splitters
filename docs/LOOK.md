@@ -802,9 +802,10 @@ of their range instead of whole 32 m chunks thinning in eighths, so the edge lin
 (`EnvFadePlugin`, `fadeKeep`). Each copy carries its rank in its chunk's shuffled order (`envFade`: rank, the kind's
 range at this tier, the share kept near and at the range). The share kept at a distance is the tier's density up to
 35 % of the range, then less, to the tier's far share at the range (Low 0.5, Medium 0.3, High 0.35), smoothly to none
-over the last 15 %. A plant whose rank is past that share shrinks toward its base and dissolves in a fixed screen-space
+over the last 15 %. A plant ranked past the tier's density is never drawn (the setting's thinning, as before); below
+it, once the share kept falls past a plant's rank it shrinks toward its base and dissolves in a fixed screen-space
 dither (interleaved gradient noise on the pixel: no noise that changes from frame to frame, so a still view doesn't
-sparkle) across a band of 0.08, then is collapsed (no pixels). The CPU still draws only the plants a chunk's nearest edge
+sparkle) over a band of 0.08, then is collapsed (no pixels). Near you every drawn plant is whole. The CPU still draws only the plants a chunk's nearest edge
 could show (the kept share plus the band, in eighths), a superset of what the shader keeps, so a recount never pops a
 plant. Ranges are the kinds' own (grass 60 m, flowers 70, ferns 90, bushes 130 at High; thinned kinds times Low 0.5,
 Medium 0.8). Placed trees and rocks (the environment renderer's levels of detail) don't fade: only the ground's plants.

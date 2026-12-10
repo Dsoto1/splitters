@@ -131,23 +131,37 @@ describe('grass bending: the trample field (grassBend.ts)', () => {
 });
 
 describe('grass fading at its range (envMaterials fadeKeep, foliage.ts)', () => {
-  it('keeps the tier density near, thins toward the range and keeps none past it', () => {
+  it('keeps the tier density near, thins toward the range and has dissolved everything at it', () => {
     expect(fadeKeep(5, 60, 0.75, 0.3)).toBeCloseTo(0.75);
     expect(fadeKeep(40, 60, 0.75, 0.3)).toBeLessThan(0.75);
-    expect(fadeKeep(60, 60, 0.75, 0.3)).toBe(0);
-    expect(fadeKeep(80, 60, 0.75, 0.3)).toBe(0);
+    expect(fadeKeep(60, 60, 0.75, 0.3)).toBeCloseTo(-FADE.band);
+    expect(fadeKeep(80, 60, 0.75, 0.3)).toBeCloseTo(-FADE.band);
     // Falls smoothly: no step bigger than a fraction of the band over 10 cm anywhere.
     let worst = 0;
     for (let d = 0; d < 60; d += 0.1) worst = Math.max(worst, fadeKeep(d, 60, 1, 0.35) - fadeKeep(d + 0.1, 60, 1, 0.35));
     expect(worst).toBeLessThan(FADE.band / 4);
   });
 
-  it('each plant dissolves over the band by its rank, the first ones last', () => {
-    expect(fadeVisible(0.1, 0.5)).toBe(1);
-    expect(fadeVisible(0.6, 0.5)).toBe(0);
-    const mid = fadeVisible(0.5 - FADE.band / 2, 0.5);
+  it('near you every drawn plant is whole, at every tier: none half dissolved', () => {
+    for (const density of [0.35, 0.75, 1]) {
+      const keep = fadeKeep(3, 60, density, 0.35);
+      for (let rank = 0.0005; rank < 1; rank += 0.001) {
+        const v = fadeVisible(rank, keep, density);
+        expect(v === 0 || v === 1).toBe(true);
+        // The tier's share is shown whole; the rest not at all (the setting's thinning).
+        expect(v).toBe(rank < density ? 1 : 0);
+      }
+    }
+  });
+
+  it('each plant dissolves over the band as the share kept falls past its rank, and none is left at the range', () => {
+    expect(fadeVisible(0.5, 0.6, 1)).toBe(1);
+    expect(fadeVisible(0.5, 0.5, 1)).toBe(1);
+    const mid = fadeVisible(0.5, 0.5 - FADE.band / 2, 1);
     expect(mid).toBeGreaterThan(0.3);
     expect(mid).toBeLessThan(0.7);
+    expect(fadeVisible(0.5, 0.5 - FADE.band, 1)).toBe(0);
+    for (let rank = 0.0005; rank < 1; rank += 0.01) expect(fadeVisible(rank, fadeKeep(60, 60, 1, 0.35), 1)).toBe(0);
   });
 
   it("a chunk's plants are ranked in drawing order, so drawing the first n holds every plant still visible", () => {
@@ -156,13 +170,13 @@ describe('grass fading at its range (envMaterials fadeKeep, foliage.ts)', () => 
     const ranks = Array.from({ length: 40 }, (_, i) => d[i * 4]!);
     expect(ranks.every((r, i) => i === 0 || r > ranks[i - 1]!)).toBe(true);
     expect([d[1], d[2], d[3]].map((x) => +x!.toFixed(3))).toEqual([60, 0.75, 0.3]);
-    // At any distance, the plants a chunk draws (foliage.ts: the kept share plus the band, rounded up to eighths)
-    // include every plant the shader still shows.
-    for (let dist = 0; dist < 60; dist += 1.3) {
+    // At any distance, the plants a chunk draws (foliage.ts: the kept share plus the band, at most the density,
+    // rounded up to eighths) include every plant the shader still shows.
+    for (let dist = 0; dist < 62; dist += 1.3) {
       const keep = fadeKeep(dist, 60, 0.75, 0.3);
-      const drawn = Math.min(1, Math.ceil((keep + FADE.band) * 8) / 8);
+      const drawn = Math.min(1, Math.ceil(Math.max(0, Math.min(0.75, keep + FADE.band)) * 8) / 8);
       const n = Math.round(40 * drawn);
-      for (let i = n; i < 40; i++) expect(fadeVisible(ranks[i]!, keep)).toBe(0);
+      for (let i = n; i < 40; i++) expect(fadeVisible(ranks[i]!, keep, 0.75)).toBe(0);
     }
   });
 });
