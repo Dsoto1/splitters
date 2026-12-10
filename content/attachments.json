@@ -1,5 +1,5 @@
 {
-  "$comment": "Weapon attachments (QUEUE Features \"Weapon attachments\", rounds 1 and 2; owner 2026-11-28; tools/content/attachments.mjs writes packages/shared/src/content/attachments.generated.ts, run by pnpm content:rebuild). `slots`: the slots and their key codes (a pick rides the optic picks: key `<weapon id>-<code>`, sim/attachments.ts). `kinds`: what each attachment is: its slot, name, model (and its untextured copy for camo tints later, not drawn yet), its length along the barrel or height under it (m, scale 1), and its `mods`, all multiples of the gun's own (1 when absent; small and arcade, docs/GUNPLAY_DIRECTION.md): `climb` the kick's upward pitch, `sway` its sideways yaw, `ads` the ticks to aim (more: slower), `range` the damage falloff distances, `heard` how far the shot is heard (bots and players), `flash` the muzzle flash's size (0: none), `loud` the shot's volume, `muffled` a muffled shot sound; `hand` (underbarrel): where the support hand goes on it from its top (m); `deployed` (a bipod): the model shown crouched or prone; `beam` (side rail): `light` or `laser`, drawn steady from its front; `turn`: degrees about the vertical. Mods also `hip` (hip-fire spread), `braced` (kick crouched or prone), `mag` and `reload` (an extended magazine). Slots: muzzle, underbarrel, side (the left of the handguard, measured), magazine (at a hand-set `at`, the top of the gun's magazine well). `guns`: which guns take which slot: per slot a list of weapon ids, each with the kinds it allows (all of the slot's when not named) and optional `scale` (the attachment's size on it). Guns with an underbarrel part of their own (the Submachine Gun's grip, the Shotgun's launcher, the pump shotguns' forends) and the bolt sniper's stock take none. The anchors are measured from each gun's model: the muzzle at its `view.muzzleAt`, the underbarrel under its handguard at its support hand. At most `perGun` attachments on a gun beside its optic.",
+  "$comment": "Weapon attachments (QUEUE Features \"Weapon attachments\", rounds 1 and 2; owner 2026-11-28; tools/content/attachments.mjs writes packages/shared/src/content/attachments.generated.ts, run by pnpm content:rebuild). `slots`: the slots and their key codes (a pick rides the optic picks: key `<weapon id>-<code>`, sim/attachments.ts). `kinds`: what each attachment is: its slot, name, model (and its untextured copy for camo tints later, not drawn yet), its length along the barrel or height under it (m, scale 1), and its `mods`, all multiples of the gun's own (1 when absent; small and arcade, docs/GUNPLAY_DIRECTION.md): `climb` the kick's upward pitch, `sway` its sideways yaw, `ads` the ticks to aim (more: slower), `range` the damage falloff distances, `heard` how far the shot is heard (bots and players), `flash` the muzzle flash's size (0: none), `loud` the shot's volume, `muffled` a muffled shot sound; `hand` (underbarrel): where the support hand goes on it from its top (m); `deployed` (a bipod): the model shown crouched or prone; `beam` (side rail): `light` or `laser`, drawn steady from its front; `turn`: degrees about the vertical. Mods also `hip` (hip-fire spread), `braced` (kick crouched or prone), `mag` and `reload` (an extended magazine). `grow` (a magazine, owner 2026-12-10): no model of its own: the gun's own magazine is drawn that share of its length longer, cut out of the gun's model under its well where it hangs clear (tools/content/gun-top.mjs magazineCut; a gun whose magazine can't be cut out cleanly takes it with nothing shown). Slots: muzzle, underbarrel, side (the left of the handguard, measured), magazine (at a hand-set `at`, the top of the gun's magazine well). `guns`: which guns take which slot: per slot a list of weapon ids, each with the kinds it allows (all of the slot's when not named) and optional `scale` (the attachment's size on it). Guns with an underbarrel part of their own (the Submachine Gun's grip, the Shotgun's launcher, the pump shotguns' forends) and the bolt sniper's stock take none. The anchors are measured from each gun's model: the muzzle at its `view.muzzleAt`, the underbarrel under its handguard at its support hand. At most `perGun` attachments on a gun beside its optic.",
   "perGun": 3,
   "slots": {
     "muzzle": "mz",
@@ -151,9 +151,7 @@
     "extmag": {
       "slot": "magazine",
       "name": "Extended Magazine",
-      "model": "guns/att_ext_mag.glb",
-      "plain": "guns/att_ext_mag_plain.glb",
-      "turn": 180,
+      "grow": 0.45,
       "mods": {
         "mag": 1.5,
         "reload": 1.2
@@ -269,32 +267,28 @@
           0,
           0.02,
           -0.015
-        ],
-        "scale": 0.72
+        ]
       },
       "core.burst_rifle": {
         "at": [
           0,
           0.0,
           0.0
-        ],
-        "scale": 0.7
+        ]
       },
       "core.desert_carbine": {
         "at": [
           0,
           -0.005,
           -0.04
-        ],
-        "scale": 0.7
+        ]
       },
       "core.battle_rifle": {
         "at": [
           0,
           -0.02,
           0.003
-        ],
-        "scale": 0.72
+        ]
       }
     }
   }

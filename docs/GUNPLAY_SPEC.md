@@ -991,7 +991,8 @@ changed**: each got the optic that matches the zoom it had (the sights' 0.72 of 
 - **Housings** for the red dot (a tube) and the holographic sight (a hooded frame) are built in code
   (`game/opticHousing.ts`: a few boxes and a tube in one mesh, no outside models) and stand on the gun's top at the
   **mount** the tool measures from the model: the rearmost flat stretch of the top from the hand forward that the rest of
-  the gun does not stand in front of, sized to the gun's length (0.85-1.2); a `mount` or, for a model with an open sight
+  the gun does not stand in front of, centred on the top's middle and seated over the whole foot, sized to the top's
+  width (2026-12-10, "Fitted to each gun" under Attachments; it was the gun's length, 0.85-1.2); a `mount` or, for a model with an open sight
   of its own (the Plasma Rifle), a `window` can be set by hand with its reason. A `window` is also a clip while aimed: a
   depth-only sheet over the opening, drawn first, so nothing of the gun behind it shows (the Plasma Rifle's box holds
   loose scraps of its model). They are on your own gun, in third person
@@ -1133,6 +1134,17 @@ handguard over the support hand, measured from the model; the muzzle flash moves
 support hand). **First landing: muzzle and underbarrel**; the rail light, laser, bipod, extended magazine and offset irons
 follow. **Second landing (`wip/attachments-2`):** side rail (laser, rail light; the left of the handguard, measured), bipod, extended magazine; Pause → Settings picks the gun in hand's attachments too; at most three on a gun (a fourth is refused until one comes off: `attachmentRoom`). Offset irons and camo tints wait (below).
 
+**Fitted to each gun (2026-12-10; owner 2026-12-10: "many sights are way too large or not properly aligned or attached
+properly", the extended magazine's model to go; docs/ATTACHMENTS_FIT.md).** Every placement is measured from the gun's
+model (`tools/content/gun-top.mjs`): a built sight is sized from the width of the gun's top under it (handgun 0.55-0.75, long
+gun 0.6-1.1, grown only as far as the eye and the window need) and seated on the top's middle over its whole foot; the
+holographic sight stands on a 26 mm rail clamp; a red dot or 2x sits as low as the gun's window allows (`mount.rise`) on solid risers, a handgun's red dot as a low plate sight (`mount.plate`); a muzzle device sits on the barrel's middle measured at the muzzle, drawn as
+wide as a round barrel's end where it is narrower; the rail light and laser lie against the handguard 3 cm ahead of the
+support hand. **The extended magazine has no model:** the gun's own magazine, cut out of its model (`magazineCut`), is drawn
+45 % longer (`stretch` in the magazine slot; client `stretchMagazine`); all four guns that take it can be cut. Its rounds,
+reload and unlock are unchanged. `tools/content/attach-audit.mjs` measures every gun × attachment, `attach-pictures.mjs`
+draws them.
+
 What they change is small and arcade (multiples of the gun's own, `gunplayWith`, in the match and client prediction alike):
 
 | Attachment | Slot | Changes |
@@ -1147,13 +1159,13 @@ What they change is small and arcade (multiples of the gun's own, `gunplayWith`,
 | Bipod | underbarrel | folded under the handguard; crouched or prone its legs come down and the kick both ways is ×0.6; a touch slower aim (×1.1). Battle Rifle, Marksman Rifle, Sniper Rifle |
 | Laser Sight | side rail | tighter hip-fire (the hip and moving spread ×0.8); a steady thin red beam everyone sees (dimmer with Reduce flashing; never blinks) |
 | Rail Light | side rail | a look: a steady soft beam (fainter with Reduce flashing; no real light, so nothing flickers or hitches) |
-| Extended Magazine | magazine | ×1.5 rounds, reload ×1.2 (the match fits the gun in hand each tick: `fittedWeapon`; rounds over a smaller magazine go back to the reserve). Assault Rifle, Burst Rifle, Desert Carbine, Battle Rifle (hand-set anchors at their magazine wells) |
+| Extended Magazine | magazine | ×1.5 rounds, reload ×1.2 (the match fits the gun in hand each tick: `fittedWeapon`; rounds over a smaller magazine go back to the reserve). Assault Rifle, Burst Rifle, Desert Carbine, Battle Rifle (hand-set anchors at their magazine wells); shown as the gun's own magazine drawn 45 % longer, no model of its own (2026-12-10) |
 
 Muzzle: Assault Rifle, Burst Rifle, Battle Rifle, Desert Carbine, Submachine Gun, Compact Carbine, Woodland SMG, Machine
 Pistol, Marksman Rifle, Sniper Rifle, Pistol (no brake), Gilded Pistol (suppressors). Underbarrel: Assault Rifle, Burst
 Rifle, Battle Rifle, Desert Carbine, Compact Carbine, Woodland SMG, Marksman Rifle (the Submachine Gun has its own grip, the
 Shotgun its launcher, the pump guns their forends, the bolt sniper a stock: none). Damage, rate of fire and magazines are
-the gun's own. Each attachment also has an untextured copy (`_plain`) for camo tints later, not drawn yet. **Not built yet:** offset iron sights on scoped guns (the owner's models are built-ready on the Drive; they need a second aim, a canted sight line beside the scope, a gunplay change of its own) and camo tints (they want a camo choice in the loadout and unlocks).
+the gun's own. Each attachment with a model (all but the extended magazine) also has an untextured copy (`_plain`) for camo tints later, not drawn yet. **Not built yet:** offset iron sights on scoped guns (the owner's models are built-ready on the Drive; they need a second aim, a canted sight line beside the scope, a gunplay change of its own) and camo tints (they want a camo choice in the loadout and unlocks).
 
 ### Optic choice
 

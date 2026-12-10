@@ -93,7 +93,9 @@ const ZOOM: Record<string, number> = {
 };
 const deg = (tan: number) => (Math.atan(tan) * 180) / Math.PI;
 /** A gun's bounds as view.ts measures them, near enough for the placement's depth (the test has no models). */
-const BOUNDS = { sightTop: 0.15, stockZ: -0.3 };
+// A handgun's bounds (its rear end ~0.1-0.2 m behind the grip, so viewOffset's 0.42 m puts it): the window sizes the
+// sight fitting checks (tools/content/optics.mjs eyeSuits) are a handgun held where the game holds it, not farther.
+const BOUNDS = { sightTop: 0.15, stockZ: -0.2 };
 
 describe('optics by gun (docs/GUNPLAY_SPEC.md §15)', () => {
   it('every weapon carries an optic or has a stated reason for none', () => {

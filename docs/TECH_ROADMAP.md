@@ -48,7 +48,7 @@ Gunplay has its own spec (docs/GUNPLAY_SPEC.md, docs/GUNPLAY_GAPS.md) and is not
 | Physics in the match | **Built** | Rapier 0.21 (WebAssembly) in shared code. Players on a character controller; vehicles on a real rigid body with sprung wheels and tyre grip (`shared/sim/physics.ts`, `wheelPhysics.ts`, `suspension.ts`). Runs on the host: the dedicated server or the browser's match worker | Tank tracks and hovercraft (queued: driving physics steps 5–6). Physics barrels are built (synced); other loose props aren't |
 | Cosmetic physics | **Built** | Each client's own effects world: 3-tier ragdolls with joint limits, 300 awake bodies at most; debris that bounces and settles; glass shards (`shared/sim/effectsPhysics.ts`, `game/ragdoll.ts`, `ragdollBudget.ts`, docs/PHYSICS_FX.md) | Ragdolls run on the page's thread (see Workers) |
 | Destruction | **Partial** | Breakable wall sections the map maker marks, leaving stubs, teeth and rubble (`shared/sim/breakWalls.ts`). Breakable props, glass panes, breakable blocks (150 a map) | Trees never break (they are cover). No craters, no building collapse, no vehicle damage you can see |
-| Particles and FX | **Built** | Binbun's Godot packs played by our own particle player: CPU simulation, one draw per emitter (`game/godotVfx.ts`, 2.5 k lines). Lasting effects capped by tier (4/10/16 within 70 m, `lastingFx.ts`). Blast haze, bullet holes, blood, smoke | Particles simulated on the GPU (needs WebGPU). FX that light the world. Heat haze |
+| Particles and FX | **Built** | Binbun's Godot packs played by our own particle player: CPU simulation, one draw per emitter (`game/godotVfx.ts`, 2.5 k lines). Lasting effects capped by tier (4/10/16 within 70 m, `lastingFx.ts`). Blast haze, heat haze (`heatHaze.ts`), bullet holes, blood, smoke | Particles simulated on the GPU (needs WebGPU). FX that light the world |
 | Map size | **Limited by design** | 400 m footprint (soft), terrain 161 × 161 points (hard, 320–400 m), 8,192 entities. The whole map is built at load. Models download one by one when needed (docs/MAP_BUDGETS.md, docs/SCALING_STUDY_2026-11-15.md) | Streaming, terrain levels of detail, spawn-first build (queued) |
 | WebGPU | **Opt-in, behind** | `?renderer=webgpu`, with a probe and a fall-back to WebGL2 (`engine.ts`) | See "Surprises" |
 | Workers | **Mostly built** | The match itself (bots, navmesh, Rapier, rules) already runs in its own worker for offline, MapMaker TEST and browser-hosted matches (`game/simWorker.ts`, `localTransport.ts`). MapMaker's checks run in workers too | Still on the page: drawing, the prediction physics, ragdolls and debris, the particle sim, snapshot decoding. No SharedArrayBuffer (it needs cross-origin isolation headers) |
@@ -128,7 +128,7 @@ These are polish items, each S–M, except breakable trees (L, a gameplay change
 
 **Particles and FX**
 1. **FX that light the world (S–M):** shared with Lighting item 3.
-2. **Heat haze over fires and exhausts (S):** a small screen distortion. Calm by nature, so it suits Reduce flashing.
+2. ~~**Heat haze over fires and exhausts (S)**~~ **built (Look pass 1, 2026-12-06):** one screen pass while heat is in view, columns over fires, fresh blasts and driven vehicles' exhausts (game/heatHaze.ts, docs/LOOK.md "Heat haze").
 3. **GPU particles (M, WebGPU only):** move `godotVfx.ts`'s simulation to compute shaders once WebGPU is the default.
    Until then the CPU player is fine: one draw per emitter, capped by tier.
 

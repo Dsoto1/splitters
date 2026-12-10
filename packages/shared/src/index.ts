@@ -23,6 +23,7 @@ export * from './map/timeOfDay.ts';
 export * from './map/skyGrade.ts';
 export * from './map/dayCycle.ts';
 export * from './map/weather.ts';
+export * from './map/clouds.ts';
 export * from './map/dressing.ts';
 export * from './map/border.ts';
 export * from './map/inspirations.ts';

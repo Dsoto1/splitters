@@ -2735,33 +2735,6 @@
       "normalSize": 256
     },
     {
-      "out": "guns/att_ext_mag.glb",
-      "pack": "meshy-owned-drive-1127",
-      "glb": "Meshy_AI_Extended_Curved_Rifle_Magazine_3D_20261128_image-to-3d-texture.glb",
-      "label": "Extended Curved Rifle Magazine (the owner's own Meshy model, owner's Drive, 2026-11-28): a weapon attachment (content/attachments.json)",
-      "forward": "-x",
-      "height": 0.3,
-      "triangles": 3000,
-      "maxError": 0.02,
-      "surface": "rebake",
-      "pbr": true,
-      "textureSize": 512,
-      "normalSize": 256
-    },
-    {
-      "out": "guns/att_ext_mag_plain.glb",
-      "pack": "meshy-owned-drive-1127",
-      "glb": "Meshy_AI_Extended_Curved_Rifle_Magazine_3D_20261128_image-to-3d-texture.glb",
-      "label": "Extended Curved Rifle Magazine, untextured (the owner's own Meshy model): one plain colour for camo tints",
-      "flat": "#e6e6e6",
-      "forward": "-x",
-      "height": 0.3,
-      "triangles": 3000,
-      "maxError": 0.02,
-      "surface": "rebake",
-      "normalSize": 256
-    },
-    {
       "out": "guns/att_iron_front.glb",
       "pack": "meshy-owned-drive-1127",
       "glb": "Meshy_AI_Offset_Front_Iron_Sight_3D_20261128_image-to-3d-texture.glb",

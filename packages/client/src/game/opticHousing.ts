@@ -142,6 +142,7 @@ function box(scene: Scene, w: number, h: number, d: number, x: number, y: number
 
 /** A red dot's tube (scale 1, its foot's middle at the origin, +Z the barrel): a foot, a riser, a thin tube with a rim at each end, two turrets. */
 function tubeParts(scene: Scene, o: CarriedOptic): Mesh[] {
+  if (o.mount?.plate) return plateParts(scene, o);
   const g = o.kind.glass!;
   const r = g.half[1];
   const out = r + 0.0025;
@@ -149,12 +150,11 @@ function tubeParts(scene: Scene, o: CarriedOptic): Mesh[] {
   // A low clamp on the gun's top and a tapered saddle under the tube (owner, 2026-11-23, "that scope tho": a square
   // block on a square slab read as crude once the sight picture drew it larger). The saddle runs most of the tube's
   // length, so the tube sits on the gun rather than floating on a post (owner, 2026-11-27, "two sights stacked").
+  // (Lead review, 2026-12-10: "a tall mast"): the saddle is a solid block as wide as the clamp, up into the tube, and on a
+  // gun where the dot sits low (`mount.rise`) it is only a plate.
   parts.push(box(scene, 0.024, 0.0045, g.length * 0.9, 0, 0, 0));
   const lift = g.rise - out + 0.002 - 0.004;
-  const riser = CreateCylinder('opticPart', { height: lift, diameterTop: 0.014, diameterBottom: 0.021, tessellation: 16 }, scene);
-  riser.scaling.z = (g.length * 0.86) / 0.021;
-  riser.position.set(0, 0.004 + lift / 2, 0);
-  parts.push(riser);
+  if (lift > 0.0005) parts.push(box(scene, 0.02, lift + 0.003, g.length * 0.84, 0, 0.004, 0));
   const tube = CreateCylinder('opticPart', { height: g.length, diameter: out * 2, tessellation: 28, cap: Mesh.NO_CAP, sideOrientation: Mesh.DOUBLESIDE }, scene);
   tube.rotation.x = Math.PI / 2;
   tube.position.set(0, g.rise, 0);
@@ -176,6 +176,37 @@ function tubeParts(scene: Scene, o: CarriedOptic): Mesh[] {
 }
 
 /**
+ * A handgun's red dot (scale 1, its foot's middle at the origin, +Z the barrel): a low plate sight as on a pistol's slide
+ * (lead review, 2026-12-10: "RMR-style plate, a few mm", not a rifle's tube on a riser): a base plate, a body behind the
+ * window as high as its sill, and a hood round the window, its sides sloping in to a top bar; a small button on the side.
+ */
+function plateParts(scene: Scene, o: CarriedOptic): Mesh[] {
+  const g = o.kind.glass!;
+  const r = g.half[1];
+  const L = g.length * 0.86;
+  const wz = g.length * 0.3; // the window's z: where glassAt puts the glass
+  const w = r * 2 + 0.008;
+  const sill = g.rise - r;
+  const parts: Mesh[] = [box(scene, w, Math.max(0.003, sill), L, 0, 0, 0)];
+  // The body behind the window: up to the window's middle, ending a little behind it.
+  const back = wz - 0.006 - (-L / 2);
+  parts.push(box(scene, w, g.rise - sill, back, 0, sill, -L / 2 + back / 2));
+  // The hood: two sides leaning in and a top bar round the window, 12 mm deep along the barrel, joined to the body.
+  const deep = 0.012;
+  for (const sx of [-1, 1]) {
+    const side = box(scene, 0.005, r * 2 + 0.002, deep, sx * (r + 0.0015), sill, wz - deep / 2 + 0.003);
+    side.rotation.z = sx * 0.12;
+    parts.push(side);
+  }
+  parts.push(box(scene, r * 1.7 + 0.004, 0.005, deep, 0, g.rise + r - 0.002, wz - deep / 2 + 0.003));
+  const button = CreateCylinder('opticPart', { height: 0.004, diameter: 0.008, tessellation: 12 }, scene);
+  button.rotation.z = Math.PI / 2;
+  button.position.set(w / 2 + 0.002, sill + (g.rise - sill) / 2, -L / 4);
+  parts.push(button);
+  return parts;
+}
+
+/**
  * The 2x optic's tube (the `magtube` housing, scale 1, its foot's middle at the origin, +Z the barrel): a foot and two
  * rings on it, a long tube whose rear end is the eyepiece (its clear radius the glass's: the view looks through it,
  * opticView.ts) with a wider eyepiece bell, a larger objective bell at the front, and a turret on top. The view's
@@ -188,8 +219,10 @@ function scopeParts(scene: Scene, o: CarriedOptic): Mesh[] {
   const foot = g.foot ?? g.length;
   const parts: Mesh[] = [];
   parts.push(box(scene, 0.026, 0.006, foot * 0.92, 0, 0, 0));
+  // One solid riser block from ring to ring, as wide as the clamp (lead review, 2026-12-10: "a pole under a scope reads
+  // as broken"); on most guns the tube sits low on it (`mount.rise`).
+  parts.push(box(scene, 0.02, g.rise - wall - 0.004 + 0.002, foot * 0.76, 0, 0.005, 0));
   for (const z of [-foot * 0.32, foot * 0.32]) {
-    parts.push(box(scene, 0.014, g.rise - wall - 0.004, 0.012, 0, 0.005, z));
     const ring = CreateTorus('opticPart', { diameter: wall * 2 + 0.003, thickness: 0.004, tessellation: 24 }, scene);
     ring.rotation.x = Math.PI / 2;
     ring.position.set(0, g.rise, z);
@@ -222,7 +255,10 @@ function scopeParts(scene: Scene, o: CarriedOptic): Mesh[] {
   return parts;
 }
 
-/** A holographic sight's frame: a long low body, and at its front a hooded window: two posts and a top bar. */
+/** A holographic sight's rail clamp's width at scale 1 (tools/content/optics.mjs footOf has the same). */
+export const FRAME_FOOT = 0.026;
+
+/** A holographic sight's frame: a rail clamp, a long low body on it, and at its front a hooded window: two posts and a top bar. */
 function frameParts(scene: Scene, o: CarriedOptic): Mesh[] {
   const g = o.kind.glass!;
   const [hw, hh] = g.half;
@@ -231,13 +267,17 @@ function frameParts(scene: Scene, o: CarriedOptic): Mesh[] {
   const zf = g.length * 0.22;
   const deep = g.length * 0.34;
   const parts: Mesh[] = [];
-  parts.push(box(scene, hw * 2 + bar * 2, sill, g.length, 0, 0, 0));
+  // A rail clamp as wide as the red dot's (FRAME_FOOT): the wider body stands on it, so the sight seats on a narrow top
+  // without hanging over its sides (owner, 2026-12-10: sights "not properly attached"; tools/content/optics.mjs footOf).
+  const clamp = Math.min(0.006, sill * 0.4);
+  parts.push(box(scene, FRAME_FOOT, clamp, g.length * 0.9, 0, 0, 0));
+  parts.push(box(scene, hw * 2 + bar * 2, sill - clamp, g.length, 0, clamp, 0));
   for (const x of [-(hw + bar / 2), hw + bar / 2]) parts.push(box(scene, bar, hh * 2 + bar, deep, x, sill, zf));
   parts.push(box(scene, hw * 2 + bar * 2, bar, deep, 0, sill + hh * 2, zf));
   // The battery's cap on the right of the body.
-  const cap = CreateCylinder('opticPart', { height: 0.012, diameter: sill * 0.7, tessellation: 12 }, scene);
+  const cap = CreateCylinder('opticPart', { height: 0.012, diameter: (sill - clamp) * 0.8, tessellation: 12 }, scene);
   cap.rotation.z = Math.PI / 2;
-  cap.position.set(hw + bar + 0.004, sill * 0.5, -g.length * 0.2);
+  cap.position.set(hw + bar + 0.004, clamp + (sill - clamp) * 0.5, -g.length * 0.2);
   parts.push(cap);
   return parts;
 }
