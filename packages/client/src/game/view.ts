@@ -168,6 +168,7 @@ import { SteadyArcs } from './steadyArcs.ts';
 import { ScopeGlints } from './scopeGlint.ts';
 import { GodotVfx, type VfxHandle } from './godotVfx.ts';
 import { LastingFx } from './lastingFx.ts';
+import { HeatHaze, exhaustHeat } from './heatHaze.ts';
 import { FIRE_FX, ballPlace } from './fireFx.ts';
 import { PropFlames } from './propFlames.ts';
 import { isRoundProp, propHoleTargets, strikeProp, type PropHoleTarget } from './propHoles.ts';
@@ -994,6 +995,12 @@ export class GameView {
       const hit = this.physics?.raycast({ x, y: y + 0.3, z }, { x: 0, y: -1, z: 0 }, 12);
       return hit ? y + 0.3 - hit.dist : null;
     };
+    // Heat haze over fires, blasts and exhausts (heatHaze.ts; Medium and High).
+    if (this.atmosphere.quality !== 'low' && perfOn('heathaze')) {
+      this.heatHaze = new HeatHaze(this.scene, this.atmosphere.quality, (from, dir, max) => this.physics?.raycast(from, dir, max) ?? null, reduceFlashing);
+      this.heatHaze.watchFires(this.fires);
+      this.heatHaze.watchLasting(this.lasting);
+    }
     this.scenario.lasting = this.lasting;
     void GodotVfx.preload(...mappedPacks());
     this.flashRig = new MuzzleFlashRig(this.scene, 'muzzleFlashRig', { renderingGroupId: 1 });
@@ -1483,6 +1490,8 @@ export class GameView {
   readonly splats: Splats;
   /** Burning patches' fires (patchFire.ts): their flames, smoke, embers and light. */
   fires!: PatchFires;
+  /** Heat haze over fires, blasts and exhausts (Medium and High; heatHaze.ts). */
+  heatHaze: HeatHaze | null = null;
   /** Short-lived lamps for shots and blasts (flashLights.ts; docs/LOOK.md, "Light from shots and blasts"). */
   flashLights!: FlashLights;
   /** Steady lamps for glowing surfaces (glowLights.ts; docs/LOOK.md, "Light from glowing surfaces"). */
@@ -5251,6 +5260,7 @@ export class GameView {
     const calm = reduceFlashing() ? { gain: this.blastStrength(at, radius), fadeIn: BLAST_FADE_IN } : {};
     const scale = Math.max(minScale, radius * fx.scale) * this.blastSize(at, radius);
     const played = this.vfx.play(fx.pack, fx.effect, new Vector3(at.x, y, at.z), { scale, ...(fx.tint ? { tint: fx.tint } : {}), ...calm });
+    this.heatHaze?.blast({ x: at.x, y, z: at.z }, radius);
     // From inside its smoke the view hazes over a little (updateSmokeFog: a dark grey, eased in and out).
     if (played) this.blastHaze.push({ x: at.x, y: y + scale * 0.6, z: at.z, radius: scale * BLAST_HAZE.reach, born: performance.now() });
     return played;
@@ -5651,6 +5661,7 @@ export class GameView {
       if (m.alive && m.def.vehicle && this.liquids.length) this.wake(m, now);
       node.rotation.y = m.shown.yaw;
       if (m.def.kind === 'vehicle' && m.alive && !m.def.airplane) this.suspend(m, node);
+      if (this.heatHaze && m.def.kind === 'vehicle' && m.alive && shown) this.vehicleExhaust(m, node);
       else if (!m.alive && shown) {
         // The hulk sits low and askew, and sinks away as it fades.
         node.rotation.x = 0.05;
@@ -5685,6 +5696,14 @@ export class GameView {
       drive = { steer: this.sprung.get(m.index)?.steer ?? 0, speed: m.vel.x * Math.sin(m.shown.yaw) + m.vel.z * Math.cos(m.shown.yaw) };
     }
     this.cockpitInterior.update(cockpit?.m.index ?? null, cockpit?.node ?? null, cockpit?.m.def ?? null, drive);
+  }
+
+  /** A driven vehicle's exhaust shimmers behind it (heatHaze.ts): low at its back, stronger with speed. */
+  private vehicleExhaust(m: ClientMount, node: TransformNode): void {
+    const driven = m.def.seats.some((s, i) => s.role === 'driver' && (m.seats[i] ?? -1) >= 0);
+    if (!driven && !this.heatHaze!.exhaustAll) return;
+    const [hx, hy, hz] = m.def.half;
+    this.heatHaze!.exhaust(`m${m.index}`, node, [hx * 0.55, hy * 0.5, -hz - 0.25], exhaustHeat(Math.hypot(m.vel.x, m.vel.z)));
   }
 
   /**
@@ -6473,6 +6492,7 @@ export class GameView {
     this.debrisBatch?.flush();
     this.casings?.flush();
     // Eye adaptation (eyeAdaptation.ts): the exposure eases toward how bright the view is.
+    this.heatHaze?.update(now);
     if (cam && this.physics) (this.eye ??= eyeFor(this.scene.imageProcessingConfiguration, () => this.physics, () => ({ cycle: this.dayCycle, backdrop: this.backdropVisuals }), this.atmosphere.quality)).update(now, cam);
     try {
       this.scene.render();
@@ -6562,6 +6582,8 @@ export class GameView {
     this.atmosphere.dispose();
     this.skyEnvironment?.dispose();
     this.skyEnvironment = null;
+    this.heatHaze?.dispose();
+    this.heatHaze = null;
     this.propBatches?.dispose();
     this.pickupBatch?.dispose();
     this.blood.dispose();

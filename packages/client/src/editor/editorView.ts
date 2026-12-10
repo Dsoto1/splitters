@@ -18,7 +18,7 @@ import { Material } from '@babylonjs/core/Materials/material';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { LinesMesh } from '@babylonjs/core/Meshes/linesMesh';
 import type { EditRect, FaceCache, MapDocument, MapEntity, MapWeather, PropEntity, RenderFace, Rotation, Side, TerrainData, TilePlacement, Vec3, WorldBox } from '@tiletrigger/shared';
-import { editRegion, groundRegion, inEditRegion, cutsRegion, pathsMeet, pathGeometry, racePath, pathDrawn, type GroundCut, boxBounds, worldBoxBounds, buildOccupancy, buriedOpenEnds, isOpenEdge, buriedPassageLines, groundCutAt, groundCutsKey, mapGroundBores, mapWeather, DESTRUCTIBLE_SPECS, MAX_TEAMS, placedMountDef, mountTint, PLAYER, buildMapDecor, buildMapGeometry, dynamicBlockIds, getProp, mapLiquids, terrainHeightAt, yawXZ, mapFactions, mapTeams, placementCells, viewDirection, terrainUnderFloors, withPathsLaid, cutsUnderPaths, relaidPaths, hungPropLift, rebeddedY, updateVisibleFaces, handFaces, propFlushLifts } from '@tiletrigger/shared';
+import { editRegion, groundRegion, inEditRegion, cutsRegion, pathsMeet, pathGeometry, racePath, pathDrawn, type GroundCut, boxBounds, worldBoxBounds, buildOccupancy, buriedOpenEnds, isOpenEdge, buriedPassageLines, groundCutAt, groundCutsKey, mapGroundBores, mapWeather, withClouds, DESTRUCTIBLE_SPECS, MAX_TEAMS, placedMountDef, mountTint, PLAYER, buildMapDecor, buildMapGeometry, dynamicBlockIds, getProp, mapLiquids, terrainHeightAt, yawXZ, mapFactions, mapTeams, placementCells, viewDirection, terrainUnderFloors, withPathsLaid, cutsUnderPaths, relaidPaths, hungPropLift, rebeddedY, updateVisibleFaces, handFaces, propFlushLifts } from '@tiletrigger/shared';
 import { PROP_CONTACTS } from '@tiletrigger/shared/propContacts';
 import { ScenarioVisuals, placeScenarioNode } from '../game/scenarioVisuals.ts';
 import { applyWorldGrade } from '../game/graphicsSettings.ts';
@@ -425,7 +425,7 @@ export class EditorView {
     this.weatherKey = key;
     const t = doc.terrain;
     const ground = t ? t.baseY + [...t.heights].sort((a, b) => a - b)[Math.floor(t.heights.length * 0.2)]! / 100 : 0;
-    this.weather.set(mapWeather(doc), this.backdrop.sky, ground);
+    this.weather.set(withClouds(mapWeather(doc), doc), this.backdrop.sky, ground);
   }
 
   /**

@@ -8,6 +8,9 @@ made only on a commit that passed CI on a check branch.
 
 ## Unreleased
 - **Fewer hitches as characters come near in big matches:** a near character's sharper skin now reaches the graphics card one at a time, never several in one frame, and characters' skins load with less work.
+- **Moving clouds and cloud shadows:** clouds drift across the sky with the wind and their soft shadows slide over the ground, walls and props (Medium and High; Low draws the clouds only), warm at dusk and dark at night; MapMaker's Map properties set how much sky is cloud, clear to overcast (map format v64), else it follows the weather. Slow and soft, never a flicker.
+- **Heat haze:** the air over fires, fresh blasts and driving vehicles' exhausts ripples, bending what's behind it a little (Medium and High; slower and smaller with Reduce flashing).
+- **Attachments fit their guns:** red dots, holographic and 2x sights are sized to the gun's top and sit centred and low on it (a pistol's red dot is a low plate sight), muzzle devices on the barrel, rail lights and lasers against the handguard; the extended magazine now shows as the gun's own magazine drawn longer instead of a separate magazine.
 - **The flamethrower is gone.** Its pickups are off every map, and the Torch class, Chaos weapons and Roulette carry one gun fewer; molotovs, flares, fire zones and flame traps stay. A map that still places one loads and plays, that pickup giving nothing, and MapMaker offers to remove it.
 - **Singularity Cannon opens a void portal:** its well is now a dark violet portal standing at the well round its black core, facing you, with its reach still shown faintly.
 - **Pickup glows for everything:** powerups, throwables, jetpacks, gliders and UAVs now glow on the ground like weapons do, and a drop still falling wears a floating glow.

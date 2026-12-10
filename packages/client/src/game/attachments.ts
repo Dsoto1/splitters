@@ -1,12 +1,14 @@
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial';
 import { CreateCylinder } from '@babylonjs/core/Meshes/Builders/cylinderBuilder';
-import type { Mesh } from '@babylonjs/core/Meshes/mesh';
+import { Mesh } from '@babylonjs/core/Meshes/mesh';
+import { VertexBuffer } from '@babylonjs/core/Buffers/buffer';
+import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import type { Scene } from '@babylonjs/core/scene';
 import { reduceFlashing } from './reduceFlashing.ts';
 import type { WeaponDefinition, WeaponHold } from '@tiletrigger/shared';
-import { ATTACHMENT_KINDS, WEAPON_ATTACHMENTS, attachmentKeyOf, attachmentMods, attachmentsOn, type AttachmentKind, type AttachmentMods } from '@tiletrigger/shared/attachments';
+import { ATTACHMENT_KINDS, WEAPON_ATTACHMENTS, attachmentKeyOf, attachmentMods, attachmentsOn, type AttachmentKind, type AttachmentMods, type GunAttachmentSlot } from '@tiletrigger/shared/attachments';
 import { picksFor } from './optics.ts';
 
 /**
@@ -30,7 +32,7 @@ export const attachmentModsFor = (def: Pick<WeaponDefinition, 'id'>, slot?: numb
 /** The models of the attachments you picked (warmed with the match's view, so they are on your guns at once). */
 export function pickedAttachmentModels(): string[] {
   const out = new Set<string>();
-  for (const [key, kind] of Object.entries(picksFor())) if (attachmentKeyOf(key) && ATTACHMENT_KINDS[kind]) out.add(ATTACHMENT_KINDS[kind]!.model);
+  for (const [key, kind] of Object.entries(picksFor())) if (attachmentKeyOf(key) && ATTACHMENT_KINDS[kind]?.model) out.add(ATTACHMENT_KINDS[kind]!.model!);
   return [...out];
 }
 
@@ -44,19 +46,19 @@ export function attachmentSig(def: Pick<WeaponDefinition, 'id'>, slot?: number):
 export function muzzleReach(def: Pick<WeaponDefinition, 'id'>, slot?: number): number {
   const m = attachmentsFor(def, slot).muzzle;
   const g = WEAPON_ATTACHMENTS[def.id]?.muzzle;
-  return m && g ? m.half[2] * 2 * g.scale : 0;
+  return m?.half && g ? m.half[2] * 2 * g.scale : 0;
 }
 
 /**
  * The hold on `def` with its attachments: a foregrip takes the support hand (its `hand` point under the handguard's
  * anchor, at the gun's scale); anything else, its own.
  */
-export function holdWith(def: WeaponDefinition, hold: WeaponHold, slot?: number): WeaponHold {
-  const u = attachmentsFor(def, slot).underbarrel;
+export function holdWith(def: WeaponDefinition, hold: WeaponHold, slot?: number, carried: ReturnType<typeof attachmentsFor> = attachmentsFor(def, slot)): WeaponHold {
+  const u = carried.underbarrel;
   const g = WEAPON_ATTACHMENTS[def.id]?.underbarrel;
   // (A bipod folds under the handguard: the hand stays where it was.)
   if (!u || !g || hold.style !== 'long' || u.deployed) return hold;
-  const h = u.hand ?? [0, -u.half[1], 0];
+  const h = u.hand ?? [0, -(u.half?.[1] ?? 0), 0];
   return { ...hold, support: [g.at[0] + h[0] * g.scale, g.at[1] + h[1] * g.scale, g.at[2] + h[2] * g.scale] };
 }
 
@@ -71,9 +73,13 @@ export function attachAttachments(gun: TransformNode, def: WeaponDefinition, own
   const scene = gun.getScene();
   const root = new TransformNode(`attachments_${def.id}`, scene);
   root.parent = gun;
-  const put = (holder: TransformNode, path: string) =>
+  // How many models are still loading (the sight sheet waits for them before a picture).
+  root.metadata = { pending: 0 };
+  const put = (holder: TransformNode, path: string) => {
+    root.metadata.pending++;
     void load(path).then(
       (node) => {
+        root.metadata.pending--;
         if (holder.isDisposed()) return node.dispose();
         node.parent = holder;
         for (const m of node.getChildMeshes()) {
@@ -81,26 +87,41 @@ export function attachAttachments(gun: TransformNode, def: WeaponDefinition, own
           if (own) m.renderingGroupId = 1;
         }
       },
-      () => undefined,
+      () => {
+        root.metadata.pending--;
+      },
     );
+  };
   for (const slot of ['muzzle', 'underbarrel', 'side', 'magazine'] as const) {
     const k = carried[slot];
     const g = slots[slot];
     if (!k || !g) continue;
+    // An extended magazine (owner, 2026-12-10): no model of its own, the gun's own magazine drawn longer where it can be
+    // cut out of the model (the slot's `stretch`); put back as it was when the attachments come off.
+    if (k.grow) {
+      if (g.stretch) root.onDisposeObservable.add(stretchMagazine(gun, g.stretch));
+      continue;
+    }
+    if (!k.model || !k.half) continue;
+    const half = k.half;
     const holder = new TransformNode(`attachment_${slot}`, scene);
     holder.parent = root;
     // Its rear end at the muzzle point, its top at the underbarrel or magazine anchor, its right side on the handguard's
     // left (models are built centred on their bounds).
     const s = g.scale;
-    holder.position.set(g.at[0] - (slot === 'side' ? k.half[0] * s : 0), g.at[1] - (slot === 'underbarrel' || slot === 'magazine' ? k.half[1] * s : 0), g.at[2] + (slot === 'muzzle' ? k.half[2] * s : 0));
+    holder.position.set(g.at[0] - (slot === 'side' ? half[0] * s : 0), g.at[1] - (slot === 'underbarrel' || slot === 'magazine' ? half[1] * s : 0), g.at[2] + (slot === 'muzzle' ? half[2] * s : 0));
     holder.scaling.setAll(s);
+    // A muzzle device narrower than the barrel it ends (the model's own flash hider or brake) is drawn as wide, its
+    // length kept (owner, 2026-12-10: attachments that don't fit the gun).
+    const fill = slot === 'muzzle' && g.bore ? g.bore / (2 * Math.max(half[0], half[1]) * s) : 1;
+    if (fill > 1) holder.scaling.set(s * fill, s * fill, s);
     if (k.turn) holder.rotation.y = (k.turn * Math.PI) / 180;
     put(holder, k.model);
     // A bipod: folded under the handguard, its deployed legs instead crouched or prone (setBraced).
     if (k.deployed && k.deployedHalf) {
       const legs = new TransformNode('attachment_deployed', scene);
       legs.parent = root;
-      legs.position.set(g.at[0], g.at[1] - k.deployedHalf[1] * s, g.at[2] + k.half[2] * s * 0.6);
+      legs.position.set(g.at[0], g.at[1] - k.deployedHalf[1] * s, g.at[2] + half[2] * s * 0.6);
       legs.scaling.setAll(s);
       legs.setEnabled(false);
       put(legs, k.deployed);
@@ -108,6 +129,58 @@ export function attachAttachments(gun: TransformNode, def: WeaponDefinition, own
     if (k.beam) beamOn(holder, k, own, scene);
   }
   return root;
+}
+
+/** What of a gun is its own model, not built or hung on it (an optic, a scope, attachments, a sight's glass). */
+function ownPart(m: Mesh, gun: TransformNode): boolean {
+  for (let n: TransformNode | null = m; n && n !== gun; n = n.parent as TransformNode | null) if (/^(optic|scope_|attachment|sight_scope|sight_attachment|beam_)/.test(n.name)) return false;
+  return true;
+}
+
+/**
+ * Draw the gun's own magazine longer (`stretch`, measured by tools/content/gun-top.mjs magazineCut: under `y`, between z
+ * `from` and `to`, there is only the magazine): every point of the gun's own meshes there moves down, `y` + (its height
+ * - `y`) x `k`, in the gun's model space. The meshes' geometry is made their own first (copies share it). Returns what
+ * puts it back.
+ */
+export function stretchMagazine(gun: TransformNode, s: NonNullable<GunAttachmentSlot['stretch']>): () => void {
+  const undo: (() => void)[] = [];
+  gun.computeWorldMatrix(true);
+  const toGun = gun.getWorldMatrix().clone().invert();
+  const p = new Vector3();
+  for (const m of gun.getChildMeshes(false)) {
+    if (!(m instanceof Mesh) || !m.getTotalVertices() || !ownPart(m, gun)) continue;
+    const pos = m.getVerticesData(VertexBuffer.PositionKind);
+    if (!pos) continue;
+    m.computeWorldMatrix(true);
+    const toModel = m.getWorldMatrix().multiply(toGun);
+    const back = toModel.clone().invert();
+    const out = Float32Array.from(pos);
+    let moved = 0;
+    for (let i = 0; i < out.length; i += 3) {
+      Vector3.TransformCoordinatesFromFloatsToRef(out[i]!, out[i + 1]!, out[i + 2]!, toModel, p);
+      if (p.z < s.from || p.z > s.to || p.y >= s.y) continue;
+      p.y = s.y + (p.y - s.y) * s.k;
+      Vector3.TransformCoordinatesToRef(p, back, p);
+      out[i] = p.x;
+      out[i + 1] = p.y;
+      out[i + 2] = p.z;
+      moved++;
+    }
+    if (!moved) continue;
+    m.makeGeometryUnique();
+    const was = Float32Array.from(pos);
+    m.setVerticesData(VertexBuffer.PositionKind, out);
+    m.refreshBoundingInfo();
+    undo.push(() => {
+      if (m.isDisposed()) return;
+      m.setVerticesData(VertexBuffer.PositionKind, was);
+      m.refreshBoundingInfo();
+    });
+  }
+  return () => {
+    for (const u of undo) u();
+  };
 }
 
 /** A bipod's legs down (crouched or prone) or folded under the handguard, on a gun built by attachAttachments. */
@@ -148,7 +221,7 @@ function beamOn(holder: TransformNode, k: AttachmentKind, own: boolean, scene: S
   mesh.parent = holder;
   // Along +z from the front of the attachment (the holder's scale undone: a beam is world-sized).
   mesh.rotation.x = Math.PI / 2;
-  mesh.position.z = k.half[2] + length / 2 / (holder.scaling.z || 1);
+  mesh.position.z = (k.half?.[2] ?? 0) + length / 2 / (holder.scaling.z || 1);
   mesh.scaling.setAll(1 / (holder.scaling.x || 1));
   // (In the world's rendering group even on your own gun: walls hide it, as they would a real beam.)
 }

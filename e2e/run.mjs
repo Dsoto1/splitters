@@ -16997,7 +16997,7 @@ const FLASHING_PARTS = {
   flashing: { night: ['arc', 'fence', 'blast', 'cookoff', 'pairtp'] },
   flashing2: { night: ['muzzle', 'pair', 'jackpot', 'fight', 'rankup', 'glint', 'portal09'] },
   flashing3: { night: ['rain', 'snow', 'loot', 'fixtures', 'status', 'bolts', 'barrels', 'oilfire', 'shotlight', 'fireball', 'binbunfx'] },
-  flashing4: { night: ['blood', 'alarm', 'goostream', 'areas'], day: ['lowhealth', 'scope', 'frozen', 'shelffade', 'eyeout'] },
+  flashing4: { night: ['blood', 'alarm', 'goostream', 'areas'], day: ['lowhealth', 'scope', 'frozen', 'shelffade', 'eyeout', 'clouds'] },
   flashing5: { day: ['shelves', 'tunnel', 'lootlight', 'hitkick', 'powerups', 'inside', 'dusk'] },
 };
 
@@ -17517,6 +17517,30 @@ const FLASHING_DAY = {
       // hours (17:30 to 21:30, as a tab that slept comes back) and the whole sunset glides by in a second and a half, the
       // sky and light to night, the tunnel's outdoor lamp and lit windows easing on, and night sight easing in (you play
       // a character that sees in the dark). Out on the white tiles looking at the tunnel mouth and the open sky.
+      // Moving clouds and their shadows (map format v64; game/cloudLayer.ts): half the sky cloud in a gale by day, the
+      // clock four times as fast (the clouds stand still in test mode otherwise), the shadows sliding over the white
+      // tiles in front of you as High graphics draws them. Slow and soft: never a flash.
+      {
+        name: 'clouds',
+        label: 'cloud shadows sliding over white tiles by day: half the sky cloud in a gale, four times as fast as it plays',
+        slow: true,
+        weapon: 'core.arc_caster',
+        me: [-24.4, 0, -18.5],
+        look: { yaw: Math.PI, pitch: -0.3 },
+        bots: [],
+        before: () =>
+          page.evaluate(() => {
+            window.__cs.view.setWeather({ fall: 'none', amount: 0, wind: 1, fog: 0, clouds: 0.5 }, 'high');
+            window.__cs.view.weather.clouds.fastForward = 4;
+          }),
+        seen: () => page.evaluate(() => ({ ...window.__cs.view.weather.clouds.stats, t: +window.__cs.view.weather.clouds.shownSeconds.toFixed(1) })),
+        sees: (_on, s) => s.amount === 0.5 && s.shadows && s.materials > 0 && s.t > 2,
+        after: () =>
+          page.evaluate(() => {
+            window.__cs.view.weather.clouds.fastForward = null;
+            window.__cs.view.setWeather({ fall: 'none', amount: 0, wind: 0, fog: 0 });
+          }),
+      },
       {
         name: 'dusk',
         label: 'dusk under the day cycle: four hours of sunset gliding by in 1.5 s, lamps easing on, night sight easing in with its eyes-adjusting cue',
@@ -18424,7 +18448,15 @@ async function flashingScene(browser, scene, names) {
         for (let k = 0; k < stats[i].L.length; k++) if (Math.abs(stats[i].L[k] - stats[i - 1].L[k]) >= 0.02) moved++;
         activity = Math.max(activity, moved / stats[i].L.length);
       }
-      runs[on ? 'on' : 'off'] = { ...r, activity, frames: frames.length };
+      // A slow moment (`slow`: cloud shadows) changes too little between two frames to count by design: what moved from
+      // the first frame to the last shows it happened.
+      let drift = 0;
+      if (stats.length > 1) {
+        const a = stats[0].L, b = stats[stats.length - 1].L;
+        for (let k = 0; k < a.length; k++) if (Math.abs(b[k] - a[k]) >= 0.02) drift++;
+        drift /= a.length;
+      }
+      runs[on ? 'on' : 'off'] = { ...r, activity, drift, frames: frames.length };
       const strip = await frameStrip(frames);
       if (strip) writeFileSync(`${ARTIFACTS}/flashing-${mo.name}-${on ? 'on' : 'off'}.png`, strip);
       console.log(`flashing ${mo.name} ${on ? 'on ' : 'off'}: ${flickerSummary(r)}; screen brightness ${Math.min(...r.meanL).toFixed(3)}-${Math.max(...r.meanL).toFixed(3)}`);
@@ -18437,7 +18469,7 @@ async function flashingScene(browser, scene, names) {
       Object.entries(runs).map(([k, r]) => [k, { pass: r.pass, reasons: r.reasons, transitionsPerSecond: r.perSecond, flashesPerSecond: r.flashesPerSecond, fieldTransitionsPerSecond: r.fieldPerSecond, transitions: r.transitions.length, maxStep: +r.maxStep.toFixed(4), redTransitionsPerSecond: r.red.perSecond, redFlashes: r.red.onsets.length, maxRedArea: +r.red.maxArea.toFixed(4), activity: +r.activity.toFixed(4), meanL: r.meanL.map((x) => +x.toFixed(4)), change: r.change.map((x) => +x.toFixed(4)) }]),
     );
     // (With the setting on a moment may change little from one frame to the next: that is the point.)
-    check(on.frames === RECORD && off.frames === RECORD && off.activity > 0.003, `${mo.name}: the moment was recorded, every frame, and it happened (${on.frames} + ${off.frames} frames; up to ${(off.activity * 100).toFixed(1)} % of the picture changed between two frames with the setting off, ${(on.activity * 100).toFixed(1)} % on)`);
+    check(on.frames === RECORD && off.frames === RECORD && (off.activity > 0.003 || (mo.slow && off.drift > 0.003)), `${mo.name}: the moment was recorded, every frame, and it happened (${on.frames} + ${off.frames} frames; up to ${(off.activity * 100).toFixed(1)} % of the picture changed between two frames with the setting off, ${(on.activity * 100).toFixed(1)} % on${mo.slow ? `; first to last frame ${(off.drift * 100).toFixed(1)} % off, ${(on.drift * 100).toFixed(1)} % on` : ''})`);
     check(on.pass, `${mo.label}, Reduce flashing on: ${flickerSummary(on)}${on.reasons.length ? ` (FAILS: ${on.reasons.join('; ')})` : ''}`);
   }
   writeFileSync(`${ARTIFACTS}/flashing-${scene ? scene.name : 'night'}-${names[0]}.json`, JSON.stringify(report));
