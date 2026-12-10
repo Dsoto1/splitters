@@ -375,6 +375,9 @@ export interface FrontEndHooks {
   playRange(): void;
   /** Quick Play → Practice range: the Practice range alone, offline, no bots (main.ts playRange); the Armory's Try it: with `weapon` in hand. */
   playPractice(weapon?: string): void;
+  /** P5: what MapMaker can do with a map (ours: a copy of your own; yours: itself; else nothing), and opening it there. */
+  mapEditKind?(key: string): 'copy' | 'edit' | null;
+  editMap?(key: string): void;
 }
 
 /** The main menu's groups (FrontEnd.navItems). */
@@ -1218,7 +1221,7 @@ export class FrontEnd {
         el('div', { class: 'meta-text' }, el('div', { class: 'kicker', textContent: 'Featured map' }), el('h3', { textContent: featured.metadata.name }), el('p', { class: 'featured-blurb', textContent: featured.blurb }), modeTags),
         featuredPic.plan,
       ),
-      el('div', { class: 'featured-acts' }, playFeatured, rulesFeatured),
+      el('div', { class: 'featured-acts' }, playFeatured, rulesFeatured, ...this.editMapButton(featured.key, 'featured-edit', 'Edit a copy')),
     );
     requestAnimationFrame(featuredPic.draw);
     const offer = this.firstRun();
@@ -2266,6 +2269,7 @@ export class FrontEnd {
         facts,
         mapSelect,
         mapPick,
+        ...(this.pause ? [] : this.editMapButton(current.key, 'setup-edit-map')),
       ),
       fitChip(fit, this.fitOpen, toggleFit, 'setup-fit'),
     );
@@ -3589,6 +3593,20 @@ export class FrontEnd {
     hostBtn.addEventListener('click', () => this.hostForFriends());
     const hosting = el('div', { class: 'form panel host-options' }, el('h4', { textContent: 'Host a game' }), el('p', { class: 'hint', textContent: "Pick the map and rules, then share the code: friends take bots' places. Nothing to install." }), hostBtn, el('a', { href: '/host', id: 'host-dedicated', class: 'link', textContent: 'Host a dedicated server…' }));
     return el('div', { class: 'screen online' }, this.head('Online <em>Play</em>'), el('div', { class: 'online-grid' }, this.gameBrowser(), el('div', { class: 'online-side' }, hosting, codeForm, this.lanPanel(), byAddress)));
+  }
+
+  /**
+   * P5, make and play in one loop: a map card's "Edit a copy in MapMaker" (your own map: "Edit in MapMaker"), or nothing
+   * for a map MapMaker can't take (a community map). `short`: the label where room is tight (the title says it all).
+   */
+  private editMapButton(key: string, id: string, short?: string): HTMLElement[] {
+    const kind = this.hooks.mapEditKind?.(key) ?? null;
+    if (!kind || !this.hooks.editMap) return [];
+    const name = this.maps.find((m) => m.key === key)?.metadata.name ?? key;
+    const full = kind === 'edit' ? 'Edit in MapMaker' : 'Edit a copy in MapMaker';
+    const b = el('button', { type: 'button', class: 'edit-map', id, textContent: short && kind === 'copy' ? short : full, title: kind === 'edit' ? `Open ${name} in MapMaker` : `Open a copy of ${name} in MapMaker to make your own` });
+    b.addEventListener('click', () => this.hooks.editMap?.(key));
+    return [b];
   }
 
   /** Online → Host for friends…: Custom match, set to host (Where it runs: Host for friends). */

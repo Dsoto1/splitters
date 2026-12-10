@@ -164,6 +164,10 @@ button.cta:hover { background: #ffc46e; }
 .featured-acts { display: flex; gap: 8px; padding: 0 14px 12px; }
 .featured-acts .featured-play { flex: 1; font-size: 16px; padding: 9px 14px; }
 .featured-acts .featured-rules { flex: none; }
+/* Edit a copy in MapMaker (P5): on the featured card and the Custom match map's header; quiet beside Play. */
+.edit-map { flex: none; padding: 6px 10px; font: 600 12px var(--font-display); letter-spacing: 0.04em; text-transform: uppercase; background: transparent; border-color: rgba(142, 162, 192, 0.45); color: var(--text); white-space: nowrap; }
+.edit-map:hover { border-color: var(--cyan); color: var(--cyan); }
+.setup-title .edit-map { position: relative; z-index: 2; margin-top: 6px; }
 /* The profile badge: your portrait, then your name and Guest / Signed in (front-end polish 2). */
 .player-badge.corner-btn.with-name { width: auto; max-width: min(280px, 50vw); justify-content: flex-start; gap: 10px; padding: 3px 14px 3px 3px; }
 .player-badge .badge-pic { position: relative; flex: none; width: 46px; height: 46px; }
@@ -2523,8 +2527,16 @@ html.touch #menu .screen.characters, html.touch #menu .screen.profile { padding-
 #match-progress.level-up { border-color: rgba(255, 201, 60, 0.7); box-shadow: 0 0 22px 2px rgba(255, 201, 60, 0.28); }
 #match-progress.level-up .mp-fill { background: linear-gradient(90deg, #d9a21f, #ffc93c); }
 #match-progress.level-up.calm { transition-duration: 1.6s; box-shadow: 0 0 14px 1px rgba(255, 201, 60, 0.16); }
+/* After the match (P5): Play again · Next map · Edit a copy in MapMaker · Menu (online: Ready / Vote). */
+#match-progress .mp-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; pointer-events: auto; }
+#match-progress .mp-actions[hidden] { display: none; }
+#match-progress .mp-actions button { flex: 1 1 auto; padding: 10px 14px; font: 700 13px var(--font-display); letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; }
+#match-progress .mp-actions button.primary { flex-grow: 2; }
+#match-progress .mp-actions #am-menu { flex: 0 0 auto; }
 /* A short screen (a phone on its side): tighter, the stats in one row. */
 @media (max-height: 520px) {
+  #match-progress .mp-actions { margin-top: 6px; gap: 6px; }
+  #match-progress .mp-actions button { padding: 7px 10px; font-size: 12px; }
   #match-progress { padding: 8px 12px 10px; font-size: 12px; }
   #match-progress .mp-gain { font-size: 20px; }
   #match-progress .mp-lines { margin: 2px 0 6px; }
