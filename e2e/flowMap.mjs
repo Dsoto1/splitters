@@ -25,7 +25,7 @@ export const MAX_NAMED_MAPS = 6;
 export const COVERAGE_MAP = 'test_coverage';
 
 /** MapMaker's checks, split by area (they were one `editorux` flow, too long for a retry on CI). */
-export const EDITOR_UX_FLOWS = ['editorux', 'editorpieces', 'editortools', 'editorenv', 'editorbuild', 'editorstructure', 'editorfree', 'editorlevels', 'editorposts', 'editorshell', 'editoradapt', 'editorwalls'];
+export const EDITOR_UX_FLOWS = ['editorux', 'editorpieces', 'editortools', 'editorenv', 'editorbuild', 'editorstructure', 'editorfree', 'editorlevels', 'editorposts', 'editorshell', 'editoradapt', 'editorwalls', 'editorfights'];
 
 /** Every flow in e2e/run.mjs (run.mjs refuses to start if they differ). */
 export const FLOWS = [

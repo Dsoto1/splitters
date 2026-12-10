@@ -1460,6 +1460,8 @@ export class SetPieceTools {
         checks.append(line);
       }
       el.append(row('Checks', checks));
+      // (MapMaker 2d) Its fight line: the longest line of sight from inside it (View → Fights measures it).
+      el.append(this.app.fights.buildingRow(placement, b));
     }
     // "Why this shape?" (MapMaker 2b): every rule that made its parts, with a switch for the ones it can do without.
     const why = button('Why this shape?', () => {

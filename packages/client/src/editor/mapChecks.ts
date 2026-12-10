@@ -258,6 +258,8 @@ export class MapChecks {
           if (latest) {
             // The navmesh as built, for a Test of the map as it is (the match takes it only if built from the same).
             this.prebuilt = m.result.prebuilt ?? null;
+            // (The document it is of: View → Fights measures that one on it, fightsOverlay.ts.)
+            this.prebuiltDoc = this.prebuilt ? (this.navJob?.doc ?? null) : null;
             this.navIssues = m.result.issues;
             // "What bots know" (bot hints): the bots' own spots, worked out on the same navmesh.
             this.app.hints.setComputed(m.result.computed ?? null);
@@ -360,6 +362,8 @@ export class MapChecks {
    * match, which takes it when its key is the played map's (sim/mapNav.ts navInputKey) and builds its own otherwise.
    */
   prebuilt: PrebuiltNav | null = null;
+  /** The document `prebuilt` was built from (as made; checked as played). */
+  prebuiltDoc: MapDocument | null = null;
 
   /**
    * The drawn faces of the map as played, from the last navigation check (its worker works them out after the

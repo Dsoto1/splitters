@@ -180,6 +180,11 @@ function buildingCard(app: EditorApp, box: HTMLElement, pick: Extract<WallPick, 
   const [mx, mz] = edgeMiddle(w.edge);
   const copies = w.copies > 1 ? ` · a change goes to all ${w.copies} copies` : '';
   box.append(...head(`${sideWords(doc, mx, mz, w.edge.side)}${w.span ? ' (on the bay corner, two bays)' : ''} · ${levelName(pick.level)} · ${w.building}${copies}`, coverWords(w.style)));
+  // (MapMaker 2d) Its fight line: the longest line of sight from the bays either side of it.
+  {
+    const [ax, az, bx, bz] = mapEdgeSegment(w.edge);
+    box.append(app.fights.wallRow((ax + bx) / 2, (az + bz) / 2, w.edge.side, pick.level));
+  }
   const run = (label: string, r: { command: EditCommand } | { error: string }) => {
     if ('error' in r) return app.toast(r.error, true);
     app.run(label, r.command);
@@ -253,6 +258,7 @@ function tileCard(app: EditorApp, box: HTMLElement, pick: Extract<WallPick, { ki
   const SIDE = { N: [0, -0.5], S: [0, 0.5], E: [-0.5, 0], W: [0.5, 0] } as const;
   const [ox, oz] = SIDE[target.side];
   box.append(...head(`${sideWords(doc, m.x + ox, m.z + oz, target.side)} · ${levelName(target.cell[2])} · ${coreCatalog.get(t.tile)?.displayName ?? t.tile}`, coverWords(style)));
+  box.append(app.fights.wallRow(m.x, m.z, target.side, target.cell[2]));
   const sel = document.createElement('select');
   sel.id = 'ed-wall-style';
   for (const s of EDGE_STYLES) sel.append(new Option(s === 'auto' ? `As the tile has it (${style === 'none' ? 'open' : (EDGE_STYLE_LABELS[style as EdgeStyle] ?? style)})` : EDGE_STYLE_LABELS[s], s));
