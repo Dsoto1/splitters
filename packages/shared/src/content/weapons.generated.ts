@@ -1436,54 +1436,6 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
       beam: true,
     },
   },
-  // model: The owner's Tactical Heavy Flamethrower (Meshy, owned; content/guns.json, 2026-11-28): 0.95 m, held copies a 50,000-triangle cut, its fuel tank lit (glow, gently). The kit flamethrower is the fallback.
-  // description: A stream of fire that sets everyone in front of you burning. Short range, big panic.
-  // group: The extended arsenal: every one fires differently. 9: energy and chemical.
-  'core.flamethrower': {
-    id: 'core.flamethrower',
-    displayName: 'Flamethrower',
-    category: 'special',
-    kind: 'projectile',
-    slot: 9,
-    spread: 0.05,
-    fireIntervalTicks: 3,
-    magazine: 100,
-    reserveMax: 200,
-    pickupAmmo: 100,
-    reloadTicks: 110,
-    raiseTicks: 24,
-    handling: { move: 0.95, sprintExit: 8 },
-    botDesirability: 0.58,
-    botRange: [0, 8],
-    ammo: 'fuel',
-    projectile: {
-      speed: 17,
-      gravity: -2,
-      drag: 1.2,
-      fuseSeconds: 0.55,
-      splashRadius: 1.4,
-      splashDamage: 5,
-      splashEdgeDamage: 3,
-      selfDamageScale: 0,
-      visual: 'flame',
-      impactDamage: 3,
-      status: { kind: 'burn', seconds: 3 },
-      ignites: true,
-    },
-    damage: 0,
-    pellets: 1,
-    range: 120,
-    view: {
-      model: 'guns/heavy_flamethrower.glb',
-      fallback: 'weapons/flamethrower.glb',
-      muzzleAt: [0, 0.055, 0.475],
-      held: { medium: 'guns/heavy_flamethrower.medium.glb', high: 'guns/heavy_flamethrower.high.glb' },
-      viewOffset: [0.21, -0.21, 0.52],
-      tracer: '#ff8a2a',
-      hold: { style: 'long', grip: [0, -0.045, -0.21], support: [0, -0.02, 0.2], shoulder: [0, 0.04, -0.45] },
-      sound: 'fire.flame.c',
-    },
-  },
   // description: A cold beam that slows, then freezes. Pair it with a friend who can finish the job.
   // group: The extended arsenal: every one fires differently. 9: energy and chemical.
   // model: The owner's Viking Freeze Ray Pistol (Meshy, owned; content/guns.json, 2026-11-28): 0.36 m, held copies a 40,000-triangle cut, its ice crystals lit (glow). The kit freeze ray is the fallback.
@@ -3500,4 +3452,4 @@ export const CORE_WEAPONS: Readonly<Record<string, WeaponDefinition>> = {
 };
 
 /** Network codes (wire and inventory key): never changed, never reused (content/codes.lock.json). */
-export const WEAPON_CODES: Readonly<Record<string, number>> = { 'core.knife': 1, 'core.pistol': 2, 'core.rifle': 3, 'core.shotgun': 4, 'core.sniper': 5, 'core.launcher': 6, 'core.smg': 7, 'core.rockets': 8, 'core.plasma': 9, 'core.pulse_pistol': 10, 'core.hand_cannon': 11, 'core.gilded_pistol': 12, 'core.flare_gun': 13, 'core.machine_pistol': 14, 'core.burst_rifle': 15, 'core.laser_rifle': 16, 'core.marksman': 17, 'core.sawed_off': 18, 'core.auto_shotgun': 19, 'core.flak': 20, 'core.railgun': 21, 'core.disc_launcher': 22, 'core.bubble_blaster': 23, 'core.goo_gun': 24, 'core.oil_slicker': 25, 'core.lmg': 26, 'core.nailgun': 27, 'core.swarm': 28, 'core.guided': 29, 'core.singularity': 30, 'core.arc_caster': 31, 'core.flamethrower': 32, 'core.freeze_ray': 33, 'core.mount_mg': 34, 'core.mount_rockets': 35, 'core.tank_cannon': 36, 'core.speeder_guns': 37, 'core.sentry_gun': 38, 'core.sentry_arc': 39, 'core.medkit': 40, 'core.grapple': 41, 'core.spear': 42, 'core.builder': 43, 'core.arena_disc': 44, 'core.blast_rockets': 45, 'core.medi_beam': 46, 'core.revolver': 47, 'core.battle_axe': 48, 'core.battle_rifle': 49, 'core.desert_carbine': 50, 'core.twin_rifle': 51, 'core.compact_carbine': 52, 'core.woodland_smg': 53, 'core.amarillo': 54, 'core.nova6': 55, 'core.lever_action': 56, 'core.runebreaker': 57, 'core.flintlock_pistol': 58, 'core.crossbow': 59, 'core.blaster_x42': 60, 'core.laser_blaster': 61, 'core.hornet': 62, 'core.katana': 63, 'core.scimitar': 64, 'core.baseball_bat': 65, 'core.space_shield': 66, 'core.heart_taser': 67, 'core.gladiator_shield': 68, 'core.riot_shield': 69, 'core.zulu_shield': 70, 'core.gladius': 71, 'core.heat_rpg': 72, 'core.covert_pistol': 73, 'core.duty_pistol': 74, 'core.scorpion_evo': 75, 'core.micro_uzi': 76, 'core.p90': 77, 'core.apc9': 78, 'core.jungle_carbine': 79, 'core.m1_garand': 80, 'core.squad_rifle': 81 };
+export const WEAPON_CODES: Readonly<Record<string, number>> = { 'core.knife': 1, 'core.pistol': 2, 'core.rifle': 3, 'core.shotgun': 4, 'core.sniper': 5, 'core.launcher': 6, 'core.smg': 7, 'core.rockets': 8, 'core.plasma': 9, 'core.pulse_pistol': 10, 'core.hand_cannon': 11, 'core.gilded_pistol': 12, 'core.flare_gun': 13, 'core.machine_pistol': 14, 'core.burst_rifle': 15, 'core.laser_rifle': 16, 'core.marksman': 17, 'core.sawed_off': 18, 'core.auto_shotgun': 19, 'core.flak': 20, 'core.railgun': 21, 'core.disc_launcher': 22, 'core.bubble_blaster': 23, 'core.goo_gun': 24, 'core.oil_slicker': 25, 'core.lmg': 26, 'core.nailgun': 27, 'core.swarm': 28, 'core.guided': 29, 'core.singularity': 30, 'core.arc_caster': 31, 'core.freeze_ray': 33, 'core.mount_mg': 34, 'core.mount_rockets': 35, 'core.tank_cannon': 36, 'core.speeder_guns': 37, 'core.sentry_gun': 38, 'core.sentry_arc': 39, 'core.medkit': 40, 'core.grapple': 41, 'core.spear': 42, 'core.builder': 43, 'core.arena_disc': 44, 'core.blast_rockets': 45, 'core.medi_beam': 46, 'core.revolver': 47, 'core.battle_axe': 48, 'core.battle_rifle': 49, 'core.desert_carbine': 50, 'core.twin_rifle': 51, 'core.compact_carbine': 52, 'core.woodland_smg': 53, 'core.amarillo': 54, 'core.nova6': 55, 'core.lever_action': 56, 'core.runebreaker': 57, 'core.flintlock_pistol': 58, 'core.crossbow': 59, 'core.blaster_x42': 60, 'core.laser_blaster': 61, 'core.hornet': 62, 'core.katana': 63, 'core.scimitar': 64, 'core.baseball_bat': 65, 'core.space_shield': 66, 'core.heart_taser': 67, 'core.gladiator_shield': 68, 'core.riot_shield': 69, 'core.zulu_shield': 70, 'core.gladius': 71, 'core.heat_rpg': 72, 'core.covert_pistol': 73, 'core.duty_pistol': 74, 'core.scorpion_evo': 75, 'core.micro_uzi': 76, 'core.p90': 77, 'core.apc9': 78, 'core.jungle_carbine': 79, 'core.m1_garand': 80, 'core.squad_rifle': 81 };

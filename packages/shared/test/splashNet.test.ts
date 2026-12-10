@@ -46,31 +46,31 @@ function run(match: Match, ticks: number, each: (t: number) => void): Extract<Ga
 }
 
 describe('a stream\'s small splashes on the wire', () => {
-  it('are the same splashes the client draws as small (flamethrower and goo gun yes, rockets no)', () => {
+  it('are the same splashes the client draws as small (plasma and goo gun yes, rockets no)', () => {
     const lookup = (id: string) => CORE_WEAPONS[id];
-    expect(smallSplash('core.flamethrower', CORE_WEAPONS['core.flamethrower']!.projectile!.splashRadius, lookup)).toBe(true);
+    expect(smallSplash('core.plasma', CORE_WEAPONS['core.plasma']!.projectile!.splashRadius, lookup)).toBe(true);
     expect(smallSplash('core.goo_gun', CORE_WEAPONS['core.goo_gun']!.projectile!.splashRadius, lookup)).toBe(true);
     expect(smallSplash('core.launcher', CORE_WEAPONS['core.launcher']!.projectile!.splashRadius, lookup)).toBe(false);
   });
 
-  it('a flamethrower held on a spot: its puffs within 120 ms go out as one event, every puff still hurting', () => {
+  it('a stream held on a spot: its splashes within 120 ms go out as one event, every one still hurting', () => {
     const { match, them, land } = ready();
     const spot = { x: them.move.pos.x, y: them.move.pos.y + 0.9, z: them.move.pos.z };
     them.health = 100;
-    // A puff every 3 ticks (20 a second), wobbling a few centimetres: ticks 0, 3 and 6 are within 120 ms (7.2 ticks).
+    // A splash every 3 ticks (20 a second), wobbling a few centimetres: ticks 0, 3 and 6 are within 120 ms (7.2 ticks).
     const sent = run(match, 7, (t) => {
-      if (t % 3 === 0) land('core.flamethrower', { x: spot.x + t * 0.02, y: spot.y, z: spot.z });
+      if (t % 3 === 0) land('core.plasma', { x: spot.x + t * 0.02, y: spot.y, z: spot.z });
     });
     expect(sent).toHaveLength(1);
-    expect(sent[0]!.w).toBe('core.flamethrower');
+    expect(sent[0]!.w).toBe('core.plasma');
     expect(sent[0]!.p[0]).toBeCloseTo(spot.x, 5);
     expect(them.health).toBeLessThan(100);
-    // The same three puffs sent one by one hurt exactly as much.
+    // The same three splashes sent one by one hurt exactly as much.
     const one = ready({ splashNet: false });
     const spot2 = { x: one.them.move.pos.x, y: one.them.move.pos.y + 0.9, z: one.them.move.pos.z };
     one.them.health = 100;
     const all = run(one.match, 7, (t) => {
-      if (t % 3 === 0) one.land('core.flamethrower', { x: spot2.x + t * 0.02, y: spot2.y, z: spot2.z });
+      if (t % 3 === 0) one.land('core.plasma', { x: spot2.x + t * 0.02, y: spot2.y, z: spot2.z });
     });
     expect(all).toHaveLength(3);
     expect(them.health).toBe(one.them.health);
@@ -80,7 +80,7 @@ describe('a stream\'s small splashes on the wire', () => {
     const held = ready();
     const at = { x: 6, y: 1, z: 6 };
     const heldSent = run(held.match, 60, (t) => {
-      if (t % 3 === 0) held.land('core.flamethrower', at);
+      if (t % 3 === 0) held.land('core.plasma', at);
     });
     expect(heldSent.length).toBeGreaterThanOrEqual(6);
     expect(heldSent.length).toBeLessThanOrEqual(7);
@@ -88,7 +88,7 @@ describe('a stream\'s small splashes on the wire', () => {
     expect(held.match.splashThin.merged).toBe(20 - heldSent.length);
     const swept = ready();
     const sweptSent = run(swept.match, 12, (t) => {
-      if (t % 3 === 0) swept.land('core.flamethrower', { x: 2 + t * 0.5, y: 1, z: 6 });
+      if (t % 3 === 0) swept.land('core.plasma', { x: 2 + t * 0.5, y: 1, z: 6 });
     });
     // 1.5 m apart each: every one is its own spot.
     expect(sweptSent).toHaveLength(4);
@@ -99,9 +99,9 @@ describe('a stream\'s small splashes on the wire', () => {
     const at = { x: 6, y: 1, z: 6 };
     const sent = run(match, 6, (t) => {
       if (t === 0 || t === 2) land('core.goo_gun', at);
-      if (t === 4) land('core.flamethrower', at);
+      if (t === 4) land('core.plasma', at);
     });
-    expect(sent.map((e) => e.w)).toEqual(['core.goo_gun', 'core.flamethrower']);
+    expect(sent.map((e) => e.w)).toEqual(['core.goo_gun', 'core.plasma']);
   });
 
   it('real blasts are never merged', () => {
@@ -114,7 +114,7 @@ describe('a stream\'s small splashes on the wire', () => {
   it('every splash sent with `splashNet: false` (?perfoff=splashnet)', () => {
     const { match, land } = ready({ splashNet: false });
     const sent = run(match, 7, (t) => {
-      if (t % 3 === 0) land('core.flamethrower', { x: 6, y: 1, z: 6 });
+      if (t % 3 === 0) land('core.plasma', { x: 6, y: 1, z: 6 });
     });
     expect(sent).toHaveLength(3);
   });
@@ -123,7 +123,7 @@ describe('a stream\'s small splashes on the wire', () => {
     const { match, me, land } = ready();
     const internals = match as unknown as Internals;
     for (let t = 0; t < 90; t++) {
-      if (t % 3 === 0) land('core.flamethrower', { x: 6, y: 1, z: 6 });
+      if (t % 3 === 0) land('core.plasma', { x: 6, y: 1, z: 6 });
       match.step();
       if (t < 1) continue;
       const newest = Math.max(...internals.noises.filter((n) => n.by === me.slot).map((n) => n.tick));

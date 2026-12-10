@@ -123,7 +123,6 @@ export const OPTIC_NONE: Readonly<Record<string, string>> = {
   'core.battle_axe': 'melee or a tool: no aiming down sights',
   'core.blast_rockets': 'a tube launcher: aimed over the tube (the RPG\'s own leaf sights stand on it: nothing is added on top)',
   'core.builder': 'melee or a tool: no aiming down sights',
-  'core.flamethrower': 'a stream weapon, aimed by its flame',
   'core.flare_gun': 'a flare pistol: fired from the hand, its flare lobbed',
   'core.gladiator_shield': 'melee or a tool: no aiming down sights',
   'core.gladius': 'melee or a tool: no aiming down sights',

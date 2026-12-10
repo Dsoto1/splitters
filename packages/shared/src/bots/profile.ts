@@ -227,7 +227,7 @@ export const CHARACTER_PROFILES: Readonly<Record<string, BotProfile>> = Object.f
     character('core.pathfinder', 'Pathfinder', { exploration: 95, itemGreed: 75, aggression: 55, tags: ['EXPLORER', 'ARENA'], weaponPreferences: ['core.disc_launcher', 'core.plasma', 'core.railgun'] }),
     character('core.drifter', 'Drifter', { aggression: 45, selfPreservation: 70, riskTolerance: 30, rangePreference: 65, tags: ['SURVIVOR', 'LONE_WOLF'], weaponPreferences: ['core.hand_cannon', 'core.marksman', 'core.flare_gun'] }),
     character('core.wayfarer', 'Wayfarer', { tacticalAwareness: 65, teamLoyalty: 70, objectivePriority: 70, tags: [], weaponPreferences: ['core.rifle', 'core.launcher', 'core.smg'] }),
-    character('core.brawler', 'Brawler', { aggression: 95, meleePreference: 80, selfPreservation: 15, rangePreference: 5, riskTolerance: 90, accuracy: 35, tags: ['BERSERKER', 'RECKLESS'], weaponPreferences: ['core.shotgun', 'core.flamethrower', 'core.knife'] }),
+    character('core.brawler', 'Brawler', { aggression: 95, meleePreference: 80, selfPreservation: 15, rangePreference: 5, riskTolerance: 90, accuracy: 35, tags: ['BERSERKER', 'RECKLESS'], weaponPreferences: ['core.shotgun', 'core.knife'] }),
     character('core.commando', 'Commando', { aggression: 70, tacticalAwareness: 85, teamLoyalty: 75, accuracy: 65, tags: ['TACTICAL'], weaponPreferences: ['core.rifle', 'core.burst_rifle', 'core.shotgun'] }),
     // Charges in with a big gun and won't be talked out of it.
     character('core.knight', 'Iron Knight', { aggression: 85, selfPreservation: 25, riskTolerance: 80, meleePreference: 60, rangePreference: 15, pursuitPersistence: 85, tags: ['BERSERKER'], weaponPreferences: ['core.auto_shotgun', 'core.shotgun', 'core.lmg'] }),
@@ -240,7 +240,7 @@ export const CHARACTER_PROFILES: Readonly<Record<string, BotProfile>> = Object.f
     // Keeps his distance and his fur clean: a gilded pistol and a good rifle.
     character('core.otter', 'Wealthy Otter', { aggression: 35, accuracy: 75, selfPreservation: 80, itemGreed: 85, rangePreference: 70, tags: ['TACTICAL', 'CAMPER'], weaponPreferences: ['core.marksman', 'core.gilded_pistol', 'core.sniper'] }),
     // Slow, stubborn and hard to shift.
-    character('core.boglurker', 'Boglurker', { aggression: 70, selfPreservation: 30, riskTolerance: 80, rangePreference: 20, pursuitPersistence: 70, tags: ['SUPPRESSOR'], weaponPreferences: ['core.auto_shotgun', 'core.flamethrower', 'core.lmg'] }),
+    character('core.boglurker', 'Boglurker', { aggression: 70, selfPreservation: 30, riskTolerance: 80, rangePreference: 20, pursuitPersistence: 70, tags: ['SUPPRESSOR'], weaponPreferences: ['core.auto_shotgun', 'core.lmg'] }),
     // Commands the field with heavy ordnance.
     character('core.warlord', 'D-Newts', { aggression: 65, tacticalAwareness: 75, objectivePriority: 80, rangePreference: 50, tags: ['SUPPRESSOR', 'TACTICAL'], weaponPreferences: ['core.launcher', 'core.rockets', 'core.lmg'] }),
     // Hunts in packs and never lets a wounded target go.
@@ -256,7 +256,7 @@ export const CHARACTER_PROFILES: Readonly<Record<string, BotProfile>> = Object.f
     character('core.frost', 'Frost', { rangePreference: 90, accuracy: 82, aggression: 30, selfPreservation: 70, tags: ['SNIPER'], weaponPreferences: ['core.sniper', 'core.railgun', 'core.marksman'] }),
     character('core.operative', 'Operative', { accuracy: 75, reactionSpeed: 75, tacticalAwareness: 80, aggression: 45, tags: ['TACTICAL'], weaponPreferences: ['core.smg', 'core.hand_cannon', 'core.marksman'] }),
     character('core.medic', 'Medic', { teamLoyalty: 95, selfPreservation: 70, objectivePriority: 70, aggression: 35, tags: ['SURVIVOR'], weaponPreferences: ['core.smg', 'core.rifle', 'core.pulse_pistol'] }),
-    character('core.engineer', 'Engineer', { aggression: 60, rangePreference: 25, riskTolerance: 70, tags: ['SUPPRESSOR'], weaponPreferences: ['core.flamethrower', 'core.nailgun', 'core.launcher'] }),
+    character('core.engineer', 'Engineer', { aggression: 60, rangePreference: 25, riskTolerance: 70, tags: ['SUPPRESSOR'], weaponPreferences: ['core.nailgun', 'core.launcher'] }),
     character('core.sentinel', 'Sentinel', { selfPreservation: 80, objectivePriority: 85, teamLoyalty: 80, aggression: 40, rangePreference: 55, tags: ['TACTICAL', 'SUPPRESSOR'], weaponPreferences: ['core.lmg', 'core.rifle', 'core.launcher'] }),
   ].map((p) => [p.id, p]),
 );

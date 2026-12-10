@@ -37,7 +37,6 @@ export const SHIPPED_WEAPON_ICONS: Readonly<Record<string, string>> = {
   'guns/grapple.glb': 'guns_grapple.webp?v=a9ad039f5b',
   'guns/heart_seeker.glb': 'guns_heart_seeker.webp?v=b5307a2b04',
   'guns/heavy_flak.glb': 'guns_heavy_flak.webp?v=a68a040cd1',
-  'guns/heavy_flamethrower.glb': 'guns_heavy_flamethrower.webp?v=47b06af7f5',
   'guns/heavy_rocket_launcher.glb': 'guns_heavy_rocket_launcher.webp?v=bd0f7f28fc',
   'guns/holy_bomb.glb': 'guns_holy_bomb.webp?v=c237a2503b',
   'guns/hornet_needler.glb': 'guns_hornet_needler.webp?v=2448608881',

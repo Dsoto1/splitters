@@ -51,7 +51,7 @@ describe('weapon attachments', () => {
   it('rifles, SMGs, pistols and snipers take a muzzle attachment; long guns with a handguard a foregrip; launchers and melee none', () => {
     for (const id of ['core.rifle', 'core.smg', 'core.pistol', 'core.sniper', 'core.marksman']) expect(WEAPON_ATTACHMENTS[id]?.muzzle, id).toBeDefined();
     for (const id of ['core.rifle', 'core.battle_rifle', 'core.marksman']) expect(WEAPON_ATTACHMENTS[id]?.underbarrel, id).toBeDefined();
-    for (const id of ['core.rockets', 'core.knife', 'core.flamethrower', 'core.revolver']) expect(WEAPON_ATTACHMENTS[id], id).toBeUndefined();
+    for (const id of ['core.rockets', 'core.knife', 'core.revolver']) expect(WEAPON_ATTACHMENTS[id], id).toBeUndefined();
     // Every anchor is on the gun: the muzzle its own point, the underbarrel under the barrel line and behind the muzzle.
     for (const [id, g] of Object.entries(WEAPON_ATTACHMENTS)) {
       const def = getWeapon(id);

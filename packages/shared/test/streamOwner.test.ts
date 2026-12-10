@@ -29,17 +29,17 @@ function ready(): { match: Match; me: Combatant } {
 }
 
 describe('stream projectiles in the snapshot', () => {
-  it('carry the shooter for the flamethrower, not for a grenade a projectile spawns', () => {
+  it('carry the shooter for the goo gun, not for a grenade a projectile spawns', () => {
     const { match, me } = ready();
-    (match as unknown as Internals).fireNow(me, { ...getWeapon('core.flamethrower'), alt: undefined }, 0);
+    (match as unknown as Internals).fireNow(me, { ...getWeapon('core.goo_gun'), alt: undefined }, 0);
     const launcher = getWeapon('core.launcher');
     (match as unknown as Internals).spawnProjectile(me.slot, launcher.projectile!, launcher.id, { x: 4, y: 2, z: 4 }, { x: 1, y: 0, z: 0 });
     const pr = match.snapshot([]).pr;
-    const flame = pr.filter((p) => PROJECTILE_VISUALS[p[4]] === 'flame');
-    const other = pr.filter((p) => PROJECTILE_VISUALS[p[4]] !== 'flame');
-    expect(flame.length).toBeGreaterThan(0);
+    const goo = pr.filter((p) => PROJECTILE_VISUALS[p[4]] === 'goo');
+    const other = pr.filter((p) => PROJECTILE_VISUALS[p[4]] !== 'goo');
+    expect(goo.length).toBeGreaterThan(0);
     expect(other.length).toBe(1);
-    for (const p of flame) expect(p[5]).toBe(me.slot);
+    for (const p of goo) expect(p[5]).toBe(me.slot);
     for (const p of other) expect(p.length).toBe(5);
   });
 

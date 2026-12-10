@@ -64,7 +64,7 @@ distinct, reloads (or overheats), and that the recoil feels right.
 - [ ] Bouncers: `core.bubble_blaster` (toxic bubbles that bounce off walls and leave a poison cloud), `core.flak`, `core.nailgun`.
 - [ ] `core.disc_launcher`: explosive discs that knock players back.
 - [ ] `core.goo_gun`: goo splats that slow anyone standing in them. `core.flare_gun`: flares stick where they land and set fires.
-- [ ] `core.oil_slicker`: oil slicks you slide on; its right-click igniter (or `core.flamethrower` / `core.flare_gun`) sets the oil alight.
+- [ ] `core.oil_slicker`: oil slicks you slide on; its right-click igniter (or `core.flare_gun`) sets the oil alight.
 - [ ] `core.swarm`: homing rockets. `core.singularity`: pulls players in.
 - [ ] Pistols: hands wrap round the grip (no fingers through the slide), in first person and on other players.
 - [ ] Shotguns: `core.sawed_off`, `core.auto_shotgun`. Pistols: `core.hand_cannon` (big kick), `core.gilded_pistol`, `core.machine_pistol`.

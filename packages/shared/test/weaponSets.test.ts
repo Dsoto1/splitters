@@ -190,8 +190,8 @@ describe('spawn loadouts', () => {
   it('random spawn guns: from the seed, the slot and the life; the same every time, a new one most lives, every main gun in turn', () => {
     const chaos = set('chaos');
     const mains = setMainGuns(chaos).map((w) => w.id);
-    // Chaos's main guns: its slot 3-9 oddballs, the flamethrower among them (the flare gun and gilded pistol are pickups, slot 2).
-    expect([...mains].sort()).toEqual(['core.blast_rockets', 'core.bubble_blaster', 'core.flak', 'core.flamethrower', 'core.freeze_ray', 'core.goo_gun', 'core.nailgun', 'core.oil_slicker', 'core.runebreaker', 'core.singularity', 'core.swarm']);
+    // Chaos's main guns: its slot 3-9 oddballs (the flare gun and gilded pistol are pickups, slot 2).
+    expect([...mains].sort()).toEqual(['core.blast_rockets', 'core.bubble_blaster', 'core.flak', 'core.freeze_ray', 'core.goo_gun', 'core.nailgun', 'core.oil_slicker', 'core.runebreaker', 'core.singularity', 'core.swarm']);
     const lives = Array.from({ length: 60 }, (_, i) => randomGunFor(chaos, 7, 3, i + 1)!);
     expect(Array.from({ length: 60 }, (_, i) => randomGunFor(chaos, 7, 3, i + 1))).toEqual(lives);
     for (const g of lives) expect(mains).toContain(g);
@@ -229,7 +229,7 @@ describe('pickups roll within the set', () => {
     const medieval: Record<WeaponCategory, string[]> = { pistol: ['core.flintlock_pistol'], smg: ['core.flintlock_pistol'], rifle: ['core.crossbow'], shotgun: ['core.battle_axe', 'core.flintlock_pistol', 'core.gladiator_shield', 'core.gladius', 'core.katana', 'core.scimitar', 'core.spear', 'core.zulu_shield'], sniper: ['core.crossbow'], explosive: ['core.crossbow'], melee: ['core.battle_axe', 'core.gladiator_shield', 'core.gladius', 'core.katana', 'core.scimitar', 'core.spear', 'core.zulu_shield'], special: ['core.flintlock_pistol'] };
     for (const c of WEAPON_CATEGORIES) expect(weaponsOf(setCategoryPool(set('medieval'), c)).sort(), c).toEqual(medieval[c]);
     // Chaos: a rifle or a pistol pickup is the nailgun or one of the specials.
-    expect(weaponsOf(pool('chaos', { item: 'core.weapon_rifle' })).sort()).toEqual(['core.bubble_blaster', 'core.flamethrower', 'core.flare_gun', 'core.freeze_ray', 'core.gilded_pistol', 'core.goo_gun', 'core.heart_taser', 'core.hornet', 'core.nailgun', 'core.oil_slicker', 'core.singularity']);
+    expect(weaponsOf(pool('chaos', { item: 'core.weapon_rifle' })).sort()).toEqual(['core.bubble_blaster', 'core.flare_gun', 'core.freeze_ray', 'core.gilded_pistol', 'core.goo_gun', 'core.heart_taser', 'core.hornet', 'core.nailgun', 'core.oil_slicker', 'core.singularity']);
     // Mixed bag: its own category, every weapon of it.
     for (const c of WEAPON_CATEGORIES) expect(setCategoryPool(set('mixed'), c), c).toEqual(categoryItems(c));
     // Every pool holds only the set's weapons, never empty.

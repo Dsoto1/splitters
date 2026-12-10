@@ -677,7 +677,7 @@ the doors.
 - The saloon on the ground floor has swinging doors and a gallery, the hotel rooms are upstairs, and the cellar is reached through a trapdoor.
 - Breakable Planks floors in two rooms drop you into the room below.
 - Outside are the main street, the livery and the water tower (sniper).
-- Oil Slicker and Flamethrower pickups sit in the cellar. Oil and fire spread is the "burn the hallway" play.
+- Oil Slicker and Flare Gun pickups sit in the cellar. Oil and fire spread is the "burn the hallway" play.
 
 **Signature moment.** A grenade through the floor of room 4, and the whole
 team drops into the saloon from above. *Kit:* Breakable Planks (back after
