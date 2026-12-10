@@ -29,7 +29,7 @@ const browser = await chromium.launch({
 const page = await browser.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: SCALE });
 const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
-await page.goto(`${base}/?mode=sights&test=1`, { waitUntil: 'domcontentloaded' });
+await page.goto(`${base}/?mode=sights&test=1`, { waitUntil: 'domcontentloaded', timeout: 600_000 });
 await page.waitForFunction(() => window.__sights, null, { timeout: 300_000 });
 await page.evaluate(() => window.__sights.marks(false, false));
 

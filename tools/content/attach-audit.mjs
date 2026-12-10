@@ -15,91 +15,12 @@ import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { modelTriangles, readWeapons } from './sight-fit.mjs';
+import { CELL, barrelAt, heightmap, topAcross } from './gun-top.mjs';
+
+export { barrelAt, heightmap, topAcross };
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const MODELS = join(ROOT, 'packages/client/public/models');
-
-/** Heightmap cell (m). */
-const CELL = 0.001;
-
-/**
- * The gun's top and bottom seen from above: per (x, z) cell the highest and lowest point of the model there.
- * Triangles are filled cell by cell (their plane's height at the cell's middle) and their corners and edges sampled
- * (so walls seen edge-on count too).
- */
-export function heightmap(tris) {
-  let [x0, z0, x1, z1] = [Infinity, Infinity, -Infinity, -Infinity];
-  for (const t of tris) for (const p of t) {
-    x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]);
-    z0 = Math.min(z0, p[2]); z1 = Math.max(z1, p[2]);
-  }
-  const nx = Math.ceil((x1 - x0) / CELL) + 1;
-  const nz = Math.ceil((z1 - z0) / CELL) + 1;
-  const top = new Float32Array(nx * nz).fill(-Infinity);
-  const bot = new Float32Array(nx * nz).fill(Infinity);
-  const put = (x, y, z) => {
-    const i = Math.round((x - x0) / CELL);
-    const k = Math.round((z - z0) / CELL);
-    if (i < 0 || k < 0 || i >= nx || k >= nz) return;
-    const c = k * nx + i;
-    if (y > top[c]) top[c] = y;
-    if (y < bot[c]) bot[c] = y;
-  };
-  for (const [A, B, C] of tris) {
-    // Edges, sampled every half cell.
-    for (const [P, Q] of [[A, B], [B, C], [C, A]]) {
-      const n = Math.min(2000, Math.max(1, Math.ceil(Math.hypot(Q[0] - P[0], Q[2] - P[2]) / (CELL / 2))));
-      for (let s = 0; s <= n; s++) put(P[0] + ((Q[0] - P[0]) * s) / n, P[1] + ((Q[1] - P[1]) * s) / n, P[2] + ((Q[2] - P[2]) * s) / n);
-    }
-    // The inside, cell by cell.
-    const det = (B[0] - A[0]) * (C[2] - A[2]) - (C[0] - A[0]) * (B[2] - A[2]);
-    if (Math.abs(det) < 1e-12) continue;
-    const i0 = Math.max(0, Math.floor((Math.min(A[0], B[0], C[0]) - x0) / CELL));
-    const i1 = Math.min(nx - 1, Math.ceil((Math.max(A[0], B[0], C[0]) - x0) / CELL));
-    const k0 = Math.max(0, Math.floor((Math.min(A[2], B[2], C[2]) - z0) / CELL));
-    const k1 = Math.min(nz - 1, Math.ceil((Math.max(A[2], B[2], C[2]) - z0) / CELL));
-    for (let k = k0; k <= k1; k++) {
-      const z = z0 + k * CELL;
-      for (let i = i0; i <= i1; i++) {
-        const x = x0 + i * CELL;
-        const u = ((x - A[0]) * (C[2] - A[2]) - (C[0] - A[0]) * (z - A[2])) / det;
-        const v = ((B[0] - A[0]) * (z - A[2]) - (x - A[0]) * (B[2] - A[2])) / det;
-        if (u < -1e-6 || v < -1e-6 || u + v > 1 + 1e-6) continue;
-        const y = A[1] + (B[1] - A[1]) * u + (C[1] - A[1]) * v;
-        const c = k * nx + i;
-        if (y > top[c]) top[c] = y;
-        if (y < bot[c]) bot[c] = y;
-      }
-    }
-  }
-  const at = (x, z) => {
-    const i = Math.round((x - x0) / CELL);
-    const k = Math.round((z - z0) / CELL);
-    return i < 0 || k < 0 || i >= nx || k >= nz ? -Infinity : top[k * nx + i];
-  };
-  const under = (x, z) => {
-    const i = Math.round((x - x0) / CELL);
-    const k = Math.round((z - z0) / CELL);
-    return i < 0 || k < 0 || i >= nx || k >= nz ? Infinity : bot[k * nx + i];
-  };
-  return { at, under, x0, x1, z0, z1 };
-}
-
-/**
- * The gun's top across the barrel at z: from the middle (x = `cx`) out each way while the top stays within `drop`
- * of the top at the middle (a rail's or a slide's flat). Returns { lo, hi, y } (x extent and the top's height).
- */
-export function topAcross(hm, z, cx = 0, drop = 0.004) {
-  // The middle's top: the highest within 3 mm of the middle (a rail's slots and seams).
-  let y = -Infinity;
-  for (let x = cx - 0.003; x <= cx + 0.003; x += CELL) y = Math.max(y, hm.at(x, z));
-  if (y === -Infinity) return null;
-  let lo = cx;
-  let hi = cx;
-  while (lo - CELL > hm.x0 && hm.at(lo - CELL, z) >= y - drop) lo -= CELL;
-  while (hi + CELL < hm.x1 && hm.at(hi + CELL, z) >= y - drop) hi += CELL;
-  return { lo, hi, y };
-}
 
 /** Median of a list (null when empty). */
 const median = (a) => {
@@ -121,7 +42,7 @@ export function housingShape(kind) {
   }
   if (kind.housing === 'frame') {
     const w = g.half[0] * 2 + 0.009;
-    return { footW: w, footL: g.length, bodyW: w, bodyL: g.length, top: g.rise + g.half[1] + 0.0045, clear: 0.0 };
+    return { footW: 0.026, footL: g.length * 0.9, bodyW: w, bodyL: g.length, top: g.rise + g.half[1] + 0.0045, clear: Math.min(0.006, (g.rise - g.half[1]) * 0.4) };
   }
   if (kind.housing === 'magtube') {
     const wall = g.half[1] + 0.0028;
@@ -235,68 +156,6 @@ export function sightVerdict(m, housing) {
   if (m.into > LIMITS.sunk) v.push('sunk');
   if (m.overhang > LIMITS.overhang || m.behindGrip > 0) v.push('wrong place');
   return v.length ? v : ['ok'];
-}
-
-/**
- * The barrel at the muzzle (the model's cross-section `back` behind `muzzle`'s z): the slice's points within 4 cm of the
- * muzzle point, split into pieces (points within 2.5 mm of each other join), and of those the one whose middle is
- * nearest the muzzle point, by its outline: { w, h, cx, cy } (a front sight or a gas block over the barrel is
- * another piece, so it doesn't stretch or lift the barrel).
- */
-export function barrelAt(tris, muzzle, back = 0.002, depth = 0.012) {
-  const [za, zb] = [muzzle[2] - back - depth, muzzle[2] - back];
-  // Points over the model's surface within the slab, on a 1 mm grid across the barrel.
-  const G = 0.001;
-  const R = 40;
-  const grid = new Uint8Array((2 * R + 1) ** 2);
-  const put = (x, y) => {
-    const i = Math.round((x - muzzle[0]) / G) + R;
-    const j = Math.round((y - muzzle[1]) / G) + R;
-    if (i >= 0 && j >= 0 && i <= 2 * R && j <= 2 * R) grid[j * (2 * R + 1) + i] = 1;
-  };
-  for (const [A, B, C] of tris) {
-    if (Math.max(A[2], B[2], C[2]) < za || Math.min(A[2], B[2], C[2]) > zb) continue;
-    const L = Math.max(Math.hypot(B[0] - A[0], B[1] - A[1], B[2] - A[2]), Math.hypot(C[0] - A[0], C[1] - A[1], C[2] - A[2]), Math.hypot(C[0] - B[0], C[1] - B[1], C[2] - B[2]));
-    const n = Math.min(300, Math.max(1, Math.ceil(L / (G / 2))));
-    for (let i = 0; i <= n; i++) for (let j = 0; j <= n - i; j++) {
-      const [u, v] = [i / n, j / n];
-      const z = A[2] + (B[2] - A[2]) * u + (C[2] - A[2]) * v;
-      if (z < za || z > zb) continue;
-      put(A[0] + (B[0] - A[0]) * u + (C[0] - A[0]) * v, A[1] + (B[1] - A[1]) * u + (C[1] - A[1]) * v);
-    }
-  }
-  // Pieces (8-connected cells); the barrel is the piece nearest the muzzle point.
-  const N = 2 * R + 1;
-  const seen = new Uint8Array(grid.length);
-  let best = null;
-  for (let s = 0; s < grid.length; s++) {
-    if (!grid[s] || seen[s]) continue;
-    seen[s] = 1;
-    const stack = [s];
-    let [i0, i1, j0, j1] = [Infinity, -Infinity, Infinity, -Infinity];
-    while (stack.length) {
-      const c = stack.pop();
-      const [i, j] = [c % N, Math.floor(c / N)];
-      i0 = Math.min(i0, i); i1 = Math.max(i1, i); j0 = Math.min(j0, j); j1 = Math.max(j1, j);
-      for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
-        const [a2, b2] = [i + di, j + dj];
-        if (a2 < 0 || b2 < 0 || a2 >= N || b2 >= N) continue;
-        const k = b2 * N + a2;
-        if (grid[k] && !seen[k]) {
-          seen[k] = 1;
-          stack.push(k);
-        }
-      }
-    }
-    const piece = { w: (i1 - i0 + 1) * G, h: (j1 - j0 + 1) * G, cx: muzzle[0] + ((i0 + i1) / 2 - R) * G, cy: muzzle[1] + ((j0 + j1) / 2 - R) * G };
-    if (piece.w < 0.003 && piece.h < 0.003) continue;
-    // Inside its outline counts as no distance.
-    const dx = Math.max(0, Math.abs(piece.cx - muzzle[0]) - piece.w / 2);
-    const dy = Math.max(0, Math.abs(piece.cy - muzzle[1]) - piece.h / 2);
-    const d = Math.hypot(dx, dy) + 1e-3 * Math.hypot(piece.cx - muzzle[0], piece.cy - muzzle[1]);
-    if (!best || d < best.d) best = { ...piece, d };
-  }
-  return best;
 }
 
 /** Muzzle limits: a device at most this many times the barrel's width (a suppressor ~2-2.5x a rifle's barrel), its axis within `centre` of the barrel's. */

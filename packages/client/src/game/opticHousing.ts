@@ -222,7 +222,10 @@ function scopeParts(scene: Scene, o: CarriedOptic): Mesh[] {
   return parts;
 }
 
-/** A holographic sight's frame: a long low body, and at its front a hooded window: two posts and a top bar. */
+/** A holographic sight's rail clamp's width at scale 1 (tools/content/optics.mjs footOf has the same). */
+export const FRAME_FOOT = 0.026;
+
+/** A holographic sight's frame: a rail clamp, a long low body on it, and at its front a hooded window: two posts and a top bar. */
 function frameParts(scene: Scene, o: CarriedOptic): Mesh[] {
   const g = o.kind.glass!;
   const [hw, hh] = g.half;
@@ -231,13 +234,17 @@ function frameParts(scene: Scene, o: CarriedOptic): Mesh[] {
   const zf = g.length * 0.22;
   const deep = g.length * 0.34;
   const parts: Mesh[] = [];
-  parts.push(box(scene, hw * 2 + bar * 2, sill, g.length, 0, 0, 0));
+  // A rail clamp as wide as the red dot's (FRAME_FOOT): the wider body stands on it, so the sight seats on a narrow top
+  // without hanging over its sides (owner, 2026-12-10: sights "not properly attached"; tools/content/optics.mjs footOf).
+  const clamp = Math.min(0.006, sill * 0.4);
+  parts.push(box(scene, FRAME_FOOT, clamp, g.length * 0.9, 0, 0, 0));
+  parts.push(box(scene, hw * 2 + bar * 2, sill - clamp, g.length, 0, clamp, 0));
   for (const x of [-(hw + bar / 2), hw + bar / 2]) parts.push(box(scene, bar, hh * 2 + bar, deep, x, sill, zf));
   parts.push(box(scene, hw * 2 + bar * 2, bar, deep, 0, sill + hh * 2, zf));
   // The battery's cap on the right of the body.
-  const cap = CreateCylinder('opticPart', { height: 0.012, diameter: sill * 0.7, tessellation: 12 }, scene);
+  const cap = CreateCylinder('opticPart', { height: 0.012, diameter: (sill - clamp) * 0.8, tessellation: 12 }, scene);
   cap.rotation.z = Math.PI / 2;
-  cap.position.set(hw + bar + 0.004, sill * 0.5, -g.length * 0.2);
+  cap.position.set(hw + bar + 0.004, clamp + (sill - clamp) * 0.5, -g.length * 0.2);
   parts.push(cap);
   return parts;
 }
