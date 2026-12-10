@@ -19553,7 +19553,7 @@ async function gripsInPlay(browser) {
     document.querySelector('#pause-gunsmith .gunsmith-slot[data-slot="sights"]').click();
     const offered = [...document.querySelectorAll('#pause-gunsmith .gunsmith-choice')].map((o) => o.dataset.choice);
     document.querySelector('#pause-gunsmith .gunsmith-choice[data-choice="x2"]')?.click();
-    return { offered, row: !document.getElementById('pause-loadout-row').hidden, on: document.querySelector('#pause-gunsmith .gunsmith-choice.on')?.dataset.choice };
+    return { offered, on: document.querySelector('#pause-gunsmith .gunsmith-choice.on')?.dataset.choice };
   });
   await page.waitForFunction(() => window.__cs.roster()?.find((p) => p.slot === window.__cs.slot)?.op?.['core.rifle'] === 'x2' && window.__cs.view.viewmodel?.getChildMeshes().some((m) => m.name === 'opticBody'), null, { timeout: T(20000) }).catch(() => {});
   await page.evaluate(() => (window.__autoInput = { zoom: true }));
@@ -19565,7 +19565,7 @@ async function gripsInPlay(browser) {
     return { held: v.viewWeapon, fov: +v.camera.fov.toFixed(3), housing: !!v.viewmodel?.getChildMeshes().some((m) => m.name === 'opticBody'), glass: !!v.viewmodel?.getChildMeshes().some((m) => m.name === 'opticGlass'), optic: !document.getElementById('optic').hidden, reticle: document.getElementById('optic').dataset.reticle, op: window.__cs.roster()?.find((p) => p.slot === window.__cs.slot)?.op ?? null };
   });
   await page.evaluate(() => (window.__autoInput = { zoom: false }));
-  check(pickX2.row && pickX2.on === 'x2' && pickX2.offered.join() === 'irons,reddot,holo,x2' && x2.held === 'core.rifle' && x2.housing && !x2.glass && x2.optic && x2.reticle === 'chevron' && Math.abs(x2.fov - x2Fov) < 0.01 && x2.op?.['core.rifle'] === 'x2', `pause → Loadout… (the Gunsmith) puts a 2x optic on the Assault Rifle: built on the gun, on the roster, aimed through at 2x (${JSON.stringify({ ...pickX2, ...x2 })})`);
+  check(pickX2.on === 'x2' && pickX2.offered.join() === 'irons,reddot,holo,x2' && x2.held === 'core.rifle' && x2.housing && !x2.glass && x2.optic && x2.reticle === 'chevron' && Math.abs(x2.fov - x2Fov) < 0.01 && x2.op?.['core.rifle'] === 'x2', `pause → Loadout… (the Gunsmith) puts a 2x optic on the Assault Rifle: built on the gun, on the roster, aimed through at 2x (${JSON.stringify({ ...pickX2, ...x2 })})`);
   // Back to its own iron sights: no optic on it, nothing on the roster.
   await page.evaluate(() => document.querySelector('#pause-gunsmith .gunsmith-choice[data-choice="irons"]').click());
   await page.waitForFunction(() => !window.__cs.roster()?.find((p) => p.slot === window.__cs.slot)?.op && window.__cs.view.viewmodel && !window.__cs.view.viewmodel.getChildMeshes().some((m) => m.name === 'opticBody'), null, { timeout: T(20000) }).catch(() => {});

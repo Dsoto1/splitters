@@ -2868,6 +2868,8 @@ html.touch .bumper-btn .bumper-arrow { display: inline-flex; align-items: center
   .screen.armory .screen-head h2 { font-size: clamp(16px, 5vw, 22px); }
   #armory-test-loadout { flex: none; padding: 6px 10px; font-size: 12px; }
   .home .featured { display: flex; position: static; width: auto; margin: 14px 0 0; }
+  /* (Not while the first visit's line is up: it sits where the card would.) */
+  #menu:has(#setup-note) .home .featured { display: none; }
   .home .featured .featured-pic { height: 120px; }
   #menu .screen-head h2 { white-space: nowrap; font-size: clamp(18px, 6.2vw, 26px); }
   #menu .screen-head h2 br { display: none; }
