@@ -1,22 +1,27 @@
 import { describe, expect, it } from 'vitest';
 import { CORE_ITEMS } from '@tiletrigger/shared';
 import { readFileSync } from 'node:fs';
-import { LOOT_GLOW, LOOT_OUTLINE, LOOT_RING, lootGlowKey, lootGlowLevel, lootOutlineAlpha, lootOutlineRadii } from '../src/game/lootGlow.ts';
+import { AIR_GLOW_LINGER, LOOT_GLOW, LOOT_OUTLINE, LOOT_RING, airGlowLevel, lootGlowKey, lootGlowLevel, lootOutlineAlpha, lootOutlineRadii } from '../src/game/lootGlow.ts';
 import { PICKUP_GUN_MAX_LENGTH, PICKUP_GUN_SCALE, pickupGunScale, pickupRoom } from '../src/game/pickupVisuals.ts';
 import { lastingFx } from '../src/game/fxMap.ts';
 import { SAFE_LIGHT } from '../src/game/reduceFlashing.ts';
 
 describe("pickups' floor glows (lootGlow.ts)", () => {
-  it('gives weapons, health, armor and ammo a glow that content/vfx.json maps, as decoration, and other kinds none', () => {
+  it('gives every pickup on the floor a glow that content/vfx.json maps, as decoration (discs none)', () => {
     expect(lootGlowKey('core.weapon_rifle')).toBe('loot.weapon');
     expect(lootGlowKey('core.health_small')).toBe('loot.health');
     expect(lootGlowKey('core.armor_large')).toBe('loot.armor');
     expect(lootGlowKey('core.ammo')).toBe('loot.ammo');
-    expect(lootGlowKey('core.powerup_speed')).toBeNull();
-    expect(lootGlowKey('core.jetpack')).toBeNull();
+    expect(lootGlowKey('core.powerup_speed')).toBe('loot.powerup');
+    expect(lootGlowKey('core.jetpack')).toBe('loot.gear');
+    expect(lootGlowKey('core.gas_grenades')).toBe('loot.gear');
     expect(lootGlowKey('no.such.item')).toBeNull();
     const keys = new Set(CORE_ITEMS.map((i) => lootGlowKey(i.id)).filter((k): k is string => !!k));
-    expect([...keys].sort()).toEqual(['loot.ammo', 'loot.armor', 'loot.health', 'loot.weapon']);
+    expect([...keys].sort()).toEqual(['loot.ammo', 'loot.armor', 'loot.gear', 'loot.health', 'loot.powerup', 'loot.weapon']);
+    // Every kind but discs has one.
+    for (const i of CORE_ITEMS) if (i.effect.kind !== 'disc') expect(lootGlowKey(i.id), i.id).not.toBeNull();
+    expect(lastingFx('loot.powerup')?.effect).toBe('ground_loot_vfx_mythic');
+    expect(lastingFx('loot.gear')?.effect).toBe('ground_loot_vfx_epic');
     for (const k of keys) {
       const ref = lastingFx(k);
       expect(ref?.pack, k).toBe('loot_fx');
@@ -93,5 +98,13 @@ describe('pickup guns drawn bigger (pickupVisuals.ts)', () => {
     // A box above or below the height a gun turns at doesn't count; a turned box does.
     expect(pickupRoom([0, 0, 0], [{ ...wall, min: [0.5, 1.2, -3], max: [0.9, 3, 3] }])).toBe(Infinity);
     expect(pickupRoom([0, 0, 0], [{ ...wall, min: [-0.2, 0, 0.6], max: [0.2, 1, 1.4], yaw: Math.PI / 2 }])).toBeCloseTo(0.8);
+  });
+
+  it("glows round a dropped weapon in the air, fading out just after it lands", () => {
+    expect(airGlowLevel(null, false)).toBe(LOOT_GLOW.level);
+    expect(airGlowLevel(null, true)).toBe(LOOT_GLOW.calmLevel);
+    expect(airGlowLevel(AIR_GLOW_LINGER / 2, false)).toBeCloseTo(LOOT_GLOW.level / 2);
+    expect(airGlowLevel(AIR_GLOW_LINGER, false)).toBe(0);
+    expect(lastingFx('loot.air')).toMatchObject({ pack: 'loot_fx', effect: 'loot_vfx_legendary', decor: true });
   });
 });

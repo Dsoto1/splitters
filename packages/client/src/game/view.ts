@@ -54,9 +54,8 @@ import {
   blockBoxes,
   propBoxes,
   PLAYER,
-  POWERUP_DAMAGE_BIT,
+  POWERUP_REGEN_BIT,
   angleDelta,
-  POWERUP_SPEED_BIT,
   WEAPONS_BY_SLOT,
   weaponByCode,
   weaponCode,
@@ -195,8 +194,9 @@ import { BLAST_HAZE, blastHazeDepth, type BlastSmoke } from './blastHaze.ts';
 import { DROP_LIE_HEIGHT, PICKUP_HOVER, dropFall, createLootOutline, createPickupVisual, pickupRoom } from './pickupVisuals.ts';
 import { PickupBatch } from './pickupBatch.ts';
 import { setGlow } from './glow.ts';
-import { LOOT_GLOW_RANGE, lootGlowKey, lootGlowLevel, lootOutlineAlpha, lootOutlineRadii } from './lootGlow.ts';
-import { StatusFx, plainStatus } from './statusFx.ts';
+import { LOOT_GLOW_RANGE, airGlowLevel, lootGlowKey, lootGlowLevel, lootOutlineAlpha, lootOutlineRadii } from './lootGlow.ts';
+import { HEAL_FX_SECONDS, STATUS_FX_RANGE, StatusFx, plainStatus } from './statusFx.ts';
+import { POWERUP_AURA, powerupAuraKey } from './powerupAura.ts';
 import { LIQUID_LOOKS, ScenarioVisuals } from './scenarioVisuals.ts';
 import { createPropNode, propLoaded, spawnStructures } from './propVisuals.ts';
 import { nearSpawn, type SpawnGate, type Structure } from './spawnView.ts';
@@ -360,6 +360,9 @@ interface Avatar {
   blood?: BloodKind | null;
   /** Spawn protection's glow on the body now (0..1, eased), and the tenth it was last set at. */
   shieldGlow?: number;
+  /** Health last frame, and until when (ms) its heal aura shows after a rise (statusFx.ts HEAL_FX_SECONDS). */
+  lastHp?: number;
+  healUntil?: number;
   shieldStep?: number;
   root: TransformNode;
   /** Capsule shown until the character model loads. */
@@ -624,7 +627,7 @@ export class GameView {
   /** When pickups were last updated (ms; their glows ease by the time since). */
   private pickupsAt = 0;
   /** Weapons the fallen dropped (snapshot `dw`), by drop ID: drawn lying where they fell. */
-  private readonly drops = new Map<number, { root: TransformNode; item: string; /** Height drawn (ground under it, or falling to it). */ y: number; vy: number }>();
+  private readonly drops = new Map<number, { root: TransformNode; item: string; /** Height drawn (ground under it, or falling to it). */ y: number; vy: number; /** When it landed (ms), for its floating glow's fade (lootGlow.ts airGlowLevel); undefined while it falls. */ landed?: number }>();
   /** When updateDrops last ran (ms). */
   private dropsAt = 0;
   /** `at`: where the host has it (sampled); `stream`: a stream's piece, drawn from its shooter's muzzle (streamBlend.ts). */
@@ -985,6 +988,10 @@ export class GameView {
     // Low graphics keeps the fire props' own flames: its few lasting places go to the fires that matter.
     this.propFlames = new PropFlames(this.lasting, this.atmosphere.quality !== 'low');
     this.zoneVisuals.lasting = this.lasting;
+    this.zoneVisuals.floor = (x, y, z) => {
+      const hit = this.physics?.raycast({ x, y: y + 0.3, z }, { x: 0, y: -1, z: 0 }, 12);
+      return hit ? y + 0.3 - hit.dist : null;
+    };
     this.scenario.lasting = this.lasting;
     void GodotVfx.preload(...mappedPacks());
     this.flashRig = new MuzzleFlashRig(this.scene, 'muzzleFlashRig', { renderingGroupId: 1 });
@@ -3606,13 +3613,17 @@ export class GameView {
       a.glowKey = glowKey;
       if (reglow) setGlow(a.mat, glowColor ? Color3.FromHexString(glowColor).scale(glowScale) : Color3.Black());
       // Spawn protection: a faint rim at their feet until it drops (content/vfx.json map.lasting shield.spawn, the hill's
-      // rim small; Reduce flashing: held still, with the steady glow below). A powerup: a low flame at the feet.
+      // rim small; Reduce flashing: held still, with the steady glow below). A powerup: its own aura round the body
+      // (powerupAura.ts).
       const size = a.root.scaling.y || 1;
       const shielded = p.alive && (p.status & FX_PROTECTED) !== 0;
       if (shielded && !a.culled) this.lasting.want(`shield:${p.slot}`, 'shield.spawn', { x: p.x, y: p.y + 0.03, z: p.z }, { size, level: SHIELD_SHIMMER, ...(reduceFlashing() ? { steady: true } : {}) });
-      // (Not on a Phantom: the flame would give them away.)
-      const aura = p.alive && !a.culled && !(p.status & FX_PHANTOM) ? (p.powerups & POWERUP_DAMAGE_BIT ? 'aura.damage' : p.powerups & POWERUP_SPEED_BIT ? 'aura.speed' : null) : null;
-      if (aura) this.lasting.want(`aura:${p.slot}`, aura, { x: p.x, y: p.y + 0.02, z: p.z }, { size, level: 0.85 });
+      // (Not on a Phantom: the aura would give them away.)
+      const aura = p.alive && !a.culled && !(p.status & FX_PHANTOM) ? powerupAuraKey(p.powerups) : null;
+      if (aura) {
+        const calm = reduceFlashing();
+        this.lasting.want(`aura:${p.slot}`, aura, { x: p.x, y: p.y + 0.95 * size, z: p.z }, { size, level: calm ? POWERUP_AURA.calmLevel : POWERUP_AURA.level, range: STATUS_FX_RANGE, prefill: true, ...(calm ? { slow: POWERUP_AURA.calmSlow } : {}) });
+      }
       // The calm shimmer (and the steady glow everyone sees under the pack's): a soft blue on the body, eased in and out.
       const shieldGlow = shielded ? 1 : 0;
       // (Out of view it goes straight there: each tenth on the way sets the materials' colour, and nobody sees the fade.)
@@ -3713,7 +3724,14 @@ export class GameView {
       }
       // A status: the pack's aura for the nearest few (statusFx.ts), the plain shell for the rest.
       // (Not a cloaked one: its shell fades with it, an aura would give it away.)
-      if (p.status && p.alive && !a.culled && eye && !(p.status & (FX_CLOAK | FX_PHANTOM))) this.statusFx.ask(p.slot, p.status, p, a.root.scaling.y || 1, eye);
+      // Being healed (health rose: a medic's beam, a medkit, a dispenser, a supply): green crosses for a moment, the
+      // least of the auras. (Not while Regen's own aura shows the same crosses.)
+      if (p.hp !== undefined) {
+        if (p.alive && a.lastHp !== undefined && a.lastHp > 0 && p.hp > a.lastHp && !(p.powerups & POWERUP_REGEN_BIT)) a.healUntil = now + HEAL_FX_SECONDS * 1000;
+        a.lastHp = p.alive ? p.hp : 0;
+      }
+      const healing = (a.healUntil ?? 0) > now;
+      if ((p.status || healing) && p.alive && !a.culled && eye && !(p.status & (FX_CLOAK | FX_PHANTOM))) this.statusFx.ask(p.slot, p.status, p, a.root.scaling.y || 1, eye, healing);
       if (p.status || a.aura) {
         a.aura ??= createAura(this.scene, a.root);
         setAura(this.scene, a.aura, p.alive ? plainStatus(p.status, this.statusFx.worn(p.slot)) : 0, now);
@@ -4830,6 +4848,7 @@ export class GameView {
     const dt = Math.min(0.1, Math.max(0, (now - this.dropsAt) / 1000));
     this.dropsAt = now;
     const live = new Set<number>();
+    const calm = reduceFlashing();
     for (const [id, item, x, y, z, yaw, from] of drops) {
       live.add(id);
       let d = this.drops.get(id);
@@ -4842,8 +4861,17 @@ export class GameView {
         this.drops.set(id, d);
       }
       // Falling to its spot (DROP_GRAVITY), or lying on it.
+      const falling = d.y > y + 0.01;
       dropFall(d, y, dt);
       d.root.position.set(x, d.y + DROP_LIE_HEIGHT, z);
+      // In the air it wears Loot VFX's floating glow (`loot.air`), fading out just after it lands (decoration: the
+      // nearest few; lootGlow.ts airGlowLevel). Reduce flashing: held still and dimmer, as the floor glows.
+      if (falling) d.landed = undefined;
+      else d.landed ??= now;
+      const landed = d.landed === undefined ? null : (now - d.landed) / 1000;
+      const level = airGlowLevel(landed, calm);
+      const cam = this.camera.globalPosition;
+      if (level > 0 && !this.holdLootGlows && (x - cam.x) ** 2 + (d.y - cam.y) ** 2 + (z - cam.z) ** 2 < LOOT_GLOW_RANGE ** 2) this.lasting.want(`drop:${id}`, 'loot.air', { x, y: d.y + DROP_LIE_HEIGHT, z }, { level, steady: calm });
     }
     for (const [id, d] of this.drops) {
       if (live.has(id)) continue;
@@ -5296,7 +5324,7 @@ export class GameView {
     const fx = splashFor(weapon, radius, (id) => CORE_WEAPONS[id]);
     const calm = reduceFlashing() ? { gain: Math.min(SPLASH_CALM_GAIN, this.blastStrength(at, radius)), fadeIn: BLAST_FADE_IN } : {};
     const scale = Math.max(SPLASH_MIN_SCALE, radius * fx.scale) * this.blastSize(at, radius);
-    if (this.vfx.play(fx.pack, fx.effect, new Vector3(at.x, at.y, at.z), { scale, minor: true, ...(fx.tint ? { tint: fx.tint } : {}), ...calm })) this.splashesPlayed++;
+    if (this.vfx.play(fx.pack, fx.effect, new Vector3(at.x, at.y, at.z), { scale, minor: true, ...(fx.tint ? { tint: fx.tint } : {}), ...(fx.anim ? { anim: fx.anim } : {}), ...calm })) this.splashesPlayed++;
   }
 
   /** Small splashes drawn (tests: the flicker check's `flamestream`). */

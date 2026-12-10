@@ -627,6 +627,83 @@ burning patches for the flame, a light, camera shake, rumble, thrown bodies and 
 - **Reduce flashing.** Dimmed (at most half bright) and faded in, and at most one every 0.4 s per shooter.
 - `?perfoff=streamfx` draws them as before. **Cost:** docs/perf/2026-12-08-stream-impacts.md.
 
+## Goo and acid zones (BinBun's Poison VFX; game/arsenalVisuals.ts ZoneVisuals; owner, 2026-12-09)
+
+The owner approved the unused BinBun effects (docs/BINBUN_AUDIT.md, proposals 1 and 2).
+
+- **Goo Gun.** Each goo zone plays Poison VFX's magenta-purple puddle (`puddle.goo`: `poison_puddle_vfx_04`) over its
+  splat while the zone lasts; the splat stays as the shape under it. (The pack's purple `_03` puddle points its
+  bubbles' mesh at a material and draws them as tall pink boxes, so `_04` it is.) Its splash is the purple area
+  (`poison_area_vfx_03`) played as its two-second `oneshot` (it swells in 0.5 s and fades out; content/vfx.json
+  `anim`, godotVfx.ts VfxOptions `anim`, the one-shot's `alpha_multiplier` track read), in place of the pink-tinted
+  melee hit. Pictures: docs/pictures/binbun-fx-a-goo.jpg.
+- **Acid Blaster and gas grenade.** A toxic zone keeps Poison VFX's cloud where it burst and lays its green area
+  (`area.toxic`: `poison_area_vfx_01`) on the floor under it (found once by a ray down: a bubble can burst in the air),
+  showing how far it reaches. Its edge is soft and fades into the ground at 5 m, so the reach is marked twice: a thin
+  steady green rim on the floor at the radius (one in-house torus), and the in-house dome kept very faint over it (0.25
+  of its own look, `TOXIC_DOME_UNDER`; whole again while neither the cloud nor the area has a place). The acid splash is the green area's `oneshot` (`poison_area_vfx_01`, about 2.5 s like the goo's; the green puddle's ran 8 s and under sustained fire would fill the cap on small splashes) in place of the green-tinted hit.
+  Pictures: docs/pictures/binbun-fx-a-acid.jpg.
+- **One lasting effect per zone, never per hit.** The small-splash rule stands (the splash stays one merged minor
+  effect per shooter every 120 ms). Puddles and areas are `ground` effects: together they hold at most half of the
+  lasting places (lastingFx.ts GROUND_SHARE: Low 2, Medium 5, High 8, nearest first), so ten guns' puddles never take a
+  fire's, a cloud's or an aura's place; the zones left without one are their splat alone, as before.
+- **Reduce flashing.** Ground effects come up dimmer (0.7) and run at 0.6 of their speed (arsenalVisuals.ts
+  `GROUND_CALM`); the splash is dimmed and faded in like every small splash.
+- **Cost.** A puddle is two flat 4 m planes and 24 bubbles; ten Goo Guns firing on High is at most 8 puddles drawn
+  (192 bubbles) plus at most 10 minor splashes (16 bubbles each), where it was 8 x 0 and 10 hit flashes. A toxic zone
+  is two places (cloud and area: on Low only the nearest zone gets both) and an area's 16 bubbles, plus the faint dome
+  and the rim (two in-house meshes).
+
+## The Singularity's well (BinBun's Portal VFX; game/arsenalVisuals.ts ZoneVisuals; owner, 2026-12-09)
+
+docs/BINBUN_AUDIT.md proposal 4. Pictures: docs/pictures/binbun-fx-a-singularity.jpg (a low well and one 4.5 m up).
+
+- **Look.** The danger is the well, and it can be up in the air, so it reads there: Portal VFX's round portal 11
+  tinted a deep violet (`singularity.portal`, tint `#6a1fd0`) stands at the well, turned to face the camera, round
+  the in-house black core at the well's real middle (where the pull comes from). The faint violet 8 m sphere stays,
+  showing the reach. Under a well within 3 m of the floor, a soft dark shadow (one in-house disc). The violet ring
+  stands in only while the portal has no lasting place. (A first pass laid a cyan portal flat on the floor with a
+  void fire: it read as a heal or teleport pad.)
+- **Reduce flashing.** The portal is held still (no swirl, no sparks: `steady`) at 0.75 (`SINGULARITY_CALM`); the core
+  no longer throbs.
+- **Cost.** One lasting place a well (one Singularity's well at a time per shooter, 2.4 s): the portal's three quads
+  and 32 sparks; the in-house core, reach sphere and shadow are three plain meshes.
+
+## Pickup glows for gear, powerups and falling drops (BinBun's Loot VFX; game/lootGlow.ts, game/view.ts; owner, 2026-12-09)
+
+docs/BINBUN_AUDIT.md proposals 6 and 7. Pictures: docs/pictures/binbun-fx-a-pickups.jpg.
+
+- **Look.** Powerups get the mythic ground glow tinted rose (`loot.powerup`), throwables, jetpacks, gliders and UAVs the
+  epic one tinted violet (`loot.gear`); both drop the pack's pillars, flare and shape particles so only the swirl and
+  ring stay (the pickups' own discs keep their colour). A drop still in the air (a supply drop, a thrown-out weapon)
+  wears the legendary floating glow (`loot.air`), which lingers 0.8 s after it lands and fades into the ground glow.
+- **Reduce flashing.** The new glows are decor places like the other loot glows: calm runs them slower and dimmer, and
+  the air glow is held at the calm loot level and fades out over 0.8 s once landed (`airGlowLevel`) instead of
+  switching off.
+- **Cost.** All three are decor lasting places under the loot share (at most 2 / 5 / 8 on Low / Medium / High, within
+  the loot glow range); nothing is drawn per pickup beyond that cap.
+
+## Status and powerup auras (BinBun's Stylized Status FX; game/statusFx.ts, game/powerupAura.ts; owner, 2026-12-09)
+
+docs/BINBUN_AUDIT.md proposal 2's status half. Pictures: docs/pictures/binbun-fx-a-status.jpg,
+docs/pictures/binbun-fx-a-powerups.jpg.
+
+- **Frozen.** A frozen character wears the pack's crystal shard shell (`status.frozen`, vfx_status_shard) in place of
+  the ice crystals and the block of ice; the block comes back whenever the shell has no place.
+- **Being healed.** Yellow-green crosses rise round a character whose health rose in the last 1.5 s (`status.heal`,
+  vfx_status_heal): a medic's beam, a medkit, a dispenser, a supply, a health pickup. Read off the snapshot's health,
+  so the dispenser (which sends no event) shows too. It is the least of the status auras (any other status wins),
+  and not shown while Regen's own aura shows the same crosses. The pack's heal_particle shader drew nothing here, so
+  it is ported (godotVfx.ts `StatusFX/heal_particle`: a hard-edged plus sign).
+- **Powerups.** Each of the eight has its own aura round the body, no longer a flame at the feet: Overdrive glow,
+  Damage dark, Speed water, Vampire magic tinted red, Rapid divine tinted orange, Regen heal, Moon purple tinted pale
+  blue, Bottomless green. Holding several, the first in that order shows. Not on a Phantom.
+- **Reduce flashing.** Status auras as before (half speed, 0.65, eased in); powerup auras 0.6 instead of 0.75 and
+  half speed.
+- **Cost.** Status auras: the nearest 3 within 40 m, as before. A powerup aura is one lasting place a character
+  (effects of the moment), within 40 m; the lasting caps (4 / 10 / 16 by quality) bound them with everything else.
+  An aura is 32 to 128 particles (two emitters of 16 to 64) and up to two meshes (a shell, streaks).
+
 ## Light from shots and blasts (game/flashLights.ts, game/flashLightPlan.ts; Look pass 1)
 
 Look pass 1 item 4 (TECH_ROADMAP Lighting 3, FX 1): muzzle flashes and explosions light what's round them, warm, on
@@ -806,7 +883,7 @@ What flickered, and what the setting does to each:
 | Burning patches (`patchFire.ts`: lit oil, a molotov's or flamethrower's fire) | flames at full brightness and speed; ember glow at 1.3; the light swelling ±12 % under 2.1 Hz | flames 0.75 as bright, 0.6 the speed; glow 0.9, eased in; the light ±4 % under 0.53 Hz; half the embers. Either way cards fade out near the camera. Its moment: `oilfire` |
 | Light from shots and blasts (`flashLights.ts`) | a shot's lamp flares and falls in a few hundredths of a second (flickering with an automatic's rate of fire); a blast's flares in 0.03 s | 0.4 (shots) and 0.45 (blasts) as bright, eased up over 0.25 s and down over 0.5 s, held while firing: one steady glow; a lamp fades before moving. Its moment: `shotlight` |
 | Light from glowing surfaces (`glowLights.ts`) | steady lamps; a lamp changing pieces eases out over 0.4 s and in over 0.6 s | the same steady lamps, eased out over 0.6 s and in over 0.9 s: never a jump or a flicker |
-| Status auras on other characters (`statusFx.ts`, Binbun's Stylized Status FX: burning, poisoned, slowed by goo, chilled or frozen) and the plain shell | flames, bubbles and ice crystals drifting at the pack's speed, eased in over a quarter second; the plain shell pulses about twice a second | half speed, 0.65 of its strength instead of 0.8, eased in over about 0.8 s; the plain shell holds still |
+| Status auras on other characters (`statusFx.ts`, Binbun's Stylized Status FX: burning, poisoned, slowed by goo, chilled, frozen, being healed) and powerup auras (`powerupAura.ts`) and the plain shell | flames, bubbles and ice crystals drifting at the pack's speed, eased in over a quarter second; the plain shell pulses about twice a second | half speed, 0.65 of its strength instead of 0.8, eased in over about 0.8 s; the plain shell holds still |
 | The low-health warning (`lowHealth.ts`, below 35 % health) | the screen's edges darken toward near-black and the world loses colour, eased in over 0.6 s and out over 1 s; a heartbeat every 1.35 s at 35 % to every 1 s near death; the health bar brightens 25 % with each beat (a soft sin² bump over 0.4 s) | the same darkening and grey, eased in over 1.2 s; the bar's bump at 0.6 of that. Never a red, never brighter than the scene, never more than once a second. Its moment in the flicker check: `lowhealth` |
 | A portal's swirl and a jump pad's lift (`fixtureFx.ts`, Binbun's Portal VFX and Magic Area VFX) | the swirl turns slowly and draws inward, the lift's streaks rise slowly; eased in over about a second | held still, dimmer (portal 0.7 of its strength, pad 0.6), eased in over about two seconds |
 | Blood by character's sparks and wisps (`bloodVisuals.ts`; Binbun's Electric FX off a robot, Hit FX tinted white-grey off a ghost) | at the pack's size and strength (the wisp 0.45 of it, eased in), at most one of each every 60 ms | 0.8 of the size, 0.55 of the strength, eased in over 0.12 s, at most one of each a second (a machine gun on a robot no longer crackles ten times a second); the `flashing` flow's `blood` moment |
