@@ -74,7 +74,7 @@
  * maps are made in play, and characters' maps go to the card as they come, several in a frame (game/charWarmup.ts).
  * Late files at the start gate's cap (docs/perf/2026-12-10-char-warmup.md, "Step 2") adds `latemaps`: off, a picture
  * other than a character's (a gun's maps) that reaches the card in play goes when its decode finishes, several in a
- * frame (game/lateUploads.ts).
+ * frame, instead of within a frame's budget behind characters' maps (game/lateUploads.ts).
  * Light through leaves (docs/LOOK.md, "Light through leaves") adds `leaflight`: off, leaves and grass don't glow with the
  * sun behind them (environment/envMaterials.ts EnvBackLightPlugin). Grass that fades and bends adds `grassbend`: off,
  * players, bots and wheels don't press the grass (blasts still bend it; environment/grassBend.ts), and `grassfade`:
