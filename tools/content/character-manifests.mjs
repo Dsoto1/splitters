@@ -58,7 +58,7 @@ export const MESHY_TASKS = {
 const PACK = { owned: 'meshy-owned', CC0: 'meshy-community-characters' };
 const KINDS = new Set(['character', 'creature']);
 const USES = new Set(['player', 'npc', 'player+npc', 'npc+player']);
-const FIXES = new Set(['triangles', 'surface', 'seamWeld', 'lean', 'cloth', 'tail', 'feet', 'centre', 'scrubBlue', 'recolor', 'hands', 'armCloth', 'skinClean', 'handsShare', 'headShare', 'face', 'plugs', 'lod', 'normalSize', 'hold', 'holdPistol', 'grip', 'skin', 'fingers', 'rejoint', 'seat']);
+const FIXES = new Set(['triangles', 'surface', 'seamWeld', 'lean', 'cloth', 'tail', 'feet', 'centre', 'scrubBlue', 'recolor', 'hands', 'armCloth', 'skinClean', 'handsShare', 'headShare', 'face', 'plugs', 'lod', 'normalSize', 'hold', 'holdPistol', 'grip', 'skin', 'fingers', 'rejoint', 'seat', 'heels']);
 /**
  * How a character gets about: left out, it walks on the rig's clips; `roll`, it has no legs (a ball, a wheel) and rolls;
  * `hover`, it floats clear of the ground as if flying (owner, 2026-11-27: The Veiled Vanguard, Mujina), `hover` metres up.
@@ -283,6 +283,10 @@ export function manifestProblems(m, file = `${m?.id}.json`) {
     for (const k of PTS) need(g?.[k] === undefined || (isPoint(g[k]) && g[k].every((v) => Math.abs(v) <= 0.15)), `fixes.grip.${k}: [right, up, ahead] in the gun's frame (m, each −0.15–0.15)`);
   }
   for (const k of ['seamWeld', 'cloth', 'feet', 'centre', 'armCloth', 'skinClean']) need(x[k] === undefined || typeof x[k] === 'boolean', `fixes.${k}: true or false`);
+  // `heels` (owner, 2026-12-10, Cleo Groovestone): a heeled shoe keeps the download's foot pitch (no flat-foot repose, its
+  // ankle joints left where the download has them), then `feet` stands its sole on the heel tip and the toe pad.
+  need(x.heels === undefined || x.heels === true, 'fixes.heels: true (a heeled shoe: the download\'s foot pitch and ankle joints kept), or left out');
+  need(!x.heels || x.feet === true, 'fixes.heels: wants fixes.feet true too (the sole stood on its heel tip and toe pad)');
   if (x.hands !== undefined) {
     const h = x.hands;
     need(typeof h === 'object' && h !== null, 'fixes.hands: { palm, curl, scale }');
@@ -490,6 +494,7 @@ export function buildSpec(m) {
     skinClean: x.skinClean,
     tail: x.tail,
     feet: x.feet,
+    heels: x.heels,
     centre: x.centre,
     scrubBlue: x.scrubBlue,
     recolor: x.recolor,

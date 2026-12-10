@@ -15,7 +15,14 @@ import type { LastingPlace } from './lastingFx.ts';
  */
 export const FIRE_FX = {
   ball: { level: 1, calmLevel: 0.7, range: 50 },
-  ring: { level: 0.6, calmLevel: 0.4, range: 55 },
+  /**
+   * The burning ring under a fire zone, kept low and faint (owner, 2026-12-10: "the pulsating and glowing mound under it
+   * is moving really fast... if anything it should be really small/subtle low to the ground surface and have opacity so
+   * the other texture shows"): at most `level` strong (the pack's rings are mixed over what is under them, so the patch
+   * shows through), its rings' rise flattened to `flat` of the pack's (0.2 m at the middle → ~3 cm), its clock at `slow`
+   * of the pack's (its rings ripple out at ~0.13 Hz instead of 1.6). Reduce flashing holds it still, as before.
+   */
+  ring: { level: 0.3, calmLevel: 0.25, flat: 0.15, slow: 0.08, range: 55 },
   /** A flare that hasn't moved for this long (ms) has stuck: it burns as the flare's flame (`fire.flare`), not a ball. */
   stuckMs: 160,
 } as const;
@@ -31,10 +38,13 @@ export function ballPlace(moved: Vec3, calm: boolean): LastingPlace {
   return { ...(up ? { up } : {}), level: calm ? FIRE_FX.ball.calmLevel : FIRE_FX.ball.level, range: FIRE_FX.ball.range, ...(calm ? { steady: true } : {}) };
 }
 
-/** The burning ring under a fire zone of `radius` m (`fire.ring`), fading with the zone (`fade` 0..1). */
+/** The pack's burning ring's one part (fire_area_03's grid, whose rings rise and fall along its Y). */
+const RING_NODES = ['WaveMesh'] as const;
+
+/** The burning ring under a fire zone of `radius` m (`fire.ring`), fading with the zone (`fade` 0..1): low, faint and slow. */
 export function ringPlace(radius: number, fade: number, calm: boolean): LastingPlace {
   const level = (calm ? FIRE_FX.ring.calmLevel : FIRE_FX.ring.level) * Math.max(0, Math.min(1, fade));
-  return { size: Math.max(0.4, radius), level, range: FIRE_FX.ring.range, ...(calm ? { steady: true } : {}) };
+  return { size: Math.max(0.4, radius), level, range: FIRE_FX.ring.range, stretch: { nodes: RING_NODES, by: FIRE_FX.ring.flat }, ...(calm ? { steady: true } : { slow: FIRE_FX.ring.slow }) };
 }
 
 /** Where a flame trap's jet meets the floor, in the trap's own frame (m): 3.2 m out along its nozzle, on the floor. */

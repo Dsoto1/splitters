@@ -20,4 +20,21 @@ describe('fire in flight (fireFx.ts)', () => {
     expect(ringPlace(2, 0.5, false).level).toBeCloseTo(FIRE_FX.ring.level / 2);
     expect(ringPlace(2, 1, true)).toMatchObject({ steady: true, level: FIRE_FX.ring.calmLevel });
   });
+
+  it("a burning ring lies low, faint and slow under the patch's flames (owner, 2026-12-10: no fast pulsing mound)", () => {
+    const p = ringPlace(1.4, 1, false);
+    // At most a third strong (mixed over the patch, so the oil or scorch shows through).
+    expect(p.level!).toBeLessThanOrEqual(0.35);
+    expect(FIRE_FX.ring.calmLevel).toBeLessThanOrEqual(FIRE_FX.ring.level);
+    // Its rings' rise (the pack's 0.2 m at the middle, times the effect's 0.8 and the zone's size) a few centimetres.
+    expect(p.stretch).toEqual({ nodes: ['WaveMesh'], by: FIRE_FX.ring.flat });
+    expect(0.2 * 0.8 * 1.4 * FIRE_FX.ring.flat).toBeLessThan(0.04);
+    // Its clock slowed: the pack's rings ripple at 10 rad/s, here under 1 Hz.
+    expect(p.slow).toBe(FIRE_FX.ring.slow);
+    expect((10 * p.slow!) / (2 * Math.PI)).toBeLessThan(0.5);
+    // Reduce flashing: held still (and flat), as before.
+    const calm = ringPlace(1.4, 1, true);
+    expect(calm.steady).toBe(true);
+    expect(calm.stretch?.by).toBe(FIRE_FX.ring.flat);
+  });
 });
