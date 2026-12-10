@@ -51,8 +51,8 @@ export function muzzleReach(def: Pick<WeaponDefinition, 'id'>, slot?: number): n
  * The hold on `def` with its attachments: a foregrip takes the support hand (its `hand` point under the handguard's
  * anchor, at the gun's scale); anything else, its own.
  */
-export function holdWith(def: WeaponDefinition, hold: WeaponHold, slot?: number): WeaponHold {
-  const u = attachmentsFor(def, slot).underbarrel;
+export function holdWith(def: WeaponDefinition, hold: WeaponHold, slot?: number, carried: ReturnType<typeof attachmentsFor> = attachmentsFor(def, slot)): WeaponHold {
+  const u = carried.underbarrel;
   const g = WEAPON_ATTACHMENTS[def.id]?.underbarrel;
   // (A bipod folds under the handguard: the hand stays where it was.)
   if (!u || !g || hold.style !== 'long' || u.deployed) return hold;
@@ -71,9 +71,13 @@ export function attachAttachments(gun: TransformNode, def: WeaponDefinition, own
   const scene = gun.getScene();
   const root = new TransformNode(`attachments_${def.id}`, scene);
   root.parent = gun;
-  const put = (holder: TransformNode, path: string) =>
+  // How many models are still loading (the sight sheet waits for them before a picture).
+  root.metadata = { pending: 0 };
+  const put = (holder: TransformNode, path: string) => {
+    root.metadata.pending++;
     void load(path).then(
       (node) => {
+        root.metadata.pending--;
         if (holder.isDisposed()) return node.dispose();
         node.parent = holder;
         for (const m of node.getChildMeshes()) {
@@ -81,8 +85,11 @@ export function attachAttachments(gun: TransformNode, def: WeaponDefinition, own
           if (own) m.renderingGroupId = 1;
         }
       },
-      () => undefined,
+      () => {
+        root.metadata.pending--;
+      },
     );
+  };
   for (const slot of ['muzzle', 'underbarrel', 'side', 'magazine'] as const) {
     const k = carried[slot];
     const g = slots[slot];
