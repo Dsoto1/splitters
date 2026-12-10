@@ -5,6 +5,7 @@ import { Texture } from '@babylonjs/core/Materials/Textures/texture';
 import { KhronosTextureContainer2 } from '@babylonjs/core/Misc/khronosTextureContainer2';
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
 import { MultiMaterial } from '@babylonjs/core/Materials/multiMaterial';
+import { uploadSpread } from '../game/charWarmup.ts';
 
 /**
  * Characters' textures by distance (Performance round 5, docs/perf/2026-12-03-perf-round5.md). A Meshy character's
@@ -45,6 +46,8 @@ export const SAME_MIPS_HEIGHT = 1440;
 export function sameMips(renderHeight: number): number {
   return SAME_MIPS * Math.max(1, renderHeight / SAME_MIPS_HEIGHT);
 }
+/** A sharp copy made ahead (your own body's, with the warm-up) is kept this long (ms) before a body need use it. */
+export const PREPARED_KEEP_MS = 90_000;
 /** At most this many looks sharp at once (the nearest bodies first; your own always). */
 export const MAX_SHARP = 8;
 /** A sharp map no body uses is kept this long (ms) before it is freed (a body walking back in finds it ready). */
@@ -126,6 +129,35 @@ function installCap(): void {
   };
 }
 
+let spreading = false;
+
+/**
+ * In play, a character's map goes to the card one a frame (game/charWarmup.ts UploadSpread): its transcode (a worker)
+ * finishes when it does, and the upload waits for a frame of its own, so two or three looks coming in together (a near
+ * body's sharp copy, a late look) never land in one frame. Off the match (the menu, Character Select) nothing waits.
+ */
+export function installUploadSpread(): void {
+  if (spreading) return;
+  spreading = true;
+  type Upload = (data: unknown, tex: InternalTexture, options?: unknown) => Promise<void>;
+  const proto = KhronosTextureContainer2.prototype as unknown as {
+    _uploadAsync: Upload;
+    _decodeAsync?: (data: unknown, options?: unknown) => Promise<unknown>;
+    _createTexture: (data: unknown, tex: InternalTexture, options?: unknown) => void;
+  };
+  const upload = proto._uploadAsync;
+  // (A Babylon without the decode step apart: left as it is.)
+  if (typeof upload !== 'function' || typeof proto._decodeAsync !== 'function') return;
+  proto._uploadAsync = async function (this: typeof proto, data, tex, options) {
+    if (!uploadSpread.active || !/\/characters\//.test(tex?.url ?? '')) return upload.call(this, data, tex, options);
+    const decoded = await this._decodeAsync!(data, options);
+    await uploadSpread.turn();
+    // (A texture freed while it waited: nothing to upload into.)
+    if ((tex as unknown as { _hardwareTexture?: unknown })._hardwareTexture === null) return;
+    this._createTexture(decoded, tex, options);
+  };
+}
+
 // ---------------------------------------------------------------- per match
 
 /** A sharp copy of one capped map. */
@@ -139,6 +171,8 @@ interface Sharp {
   /** Bodies' copies of the material pointing at it. */
   users: number;
   idleSince: number;
+  /** Made ahead (`prepare`: your own body's, with the warm-up): kept until then even if no body uses it yet. */
+  keepUntil?: number;
 }
 
 /** A body the manager has seen: its maps' copies (the materials' own wrappers) and whether they are sharp. */
@@ -262,7 +296,7 @@ export class CharacterTextures {
         s.idleSince = now;
         continue;
       }
-      if (now - s.idleSince > SHARP_LINGER_MS) {
+      if (now - s.idleSince > SHARP_LINGER_MS && !(s.keepUntil && now < s.keepUntil)) {
         s.tex?.dispose();
         this.sharps.delete(low);
       }
@@ -331,6 +365,25 @@ export class CharacterTextures {
         this.stats.failed++;
       });
     return s;
+  }
+
+  /**
+   * The warm-up (game/charWarmup.ts): a body's sharp copies made now, before play, for your own body, which wears
+   * them from its first frame (made in play, they were its first frames' uploads). Kept for `keepMs` even before a body
+   * uses them. Resolves once they are in (or failed); nothing when sharpening isn't allowed (the device cap).
+   */
+  async prepare(meshes: readonly AbstractMesh[], keepMs = PREPARED_KEEP_MS): Promise<number> {
+    if (this.disposed || !this.allowSharp()) return 0;
+    const entries: Sharp[] = [];
+    for (const w of wrappersOf(meshes)) {
+      const low = lowOf(w, this.sharps);
+      if (!low) continue;
+      const s = this.sharp(low);
+      s.keepUntil = performance.now() + keepMs;
+      entries.push(s);
+    }
+    while (!this.disposed && entries.some((s) => !s.ready)) await new Promise((r) => setTimeout(r, 50));
+    return entries.filter((s) => s.hi).length;
   }
 
   /**

@@ -16,6 +16,9 @@
 //      (tools/perf/anim-census.mjs: counted, not timed, so SwiftShader's frame rate doesn't matter),
 //   (bodies) the body pool over the measured steps (game/bodyPool.ts): avatars' bodies built and taken from the pool,
 //      bodies put in it, let go when it was full, and its size (PROF_POOL=<n> sets the size, for comparing sizes),
+//   (uploads) texture uploads and shader builds in the page, by who they were for (tools/perf/glUploads.mjs): at the
+//      load, in the first seconds of play (PROF_WARM) and over PROF_SECONDS; a second each, the ms, and the frames with
+//      a character's upload or a body's shader build in them (docs/perf/2026-12-10-char-warmup.md),
 //   4. the heap: before and after a full collection, and the engine's counts (window.__memory, and the CPU-side copies
 //      of geometry and textures it keeps).
 //
@@ -40,6 +43,7 @@ import { execFileSync, spawn } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { chromium } from 'playwright';
+import { glUploadsInit, readEvents, summarise, uploadOwner } from './glUploads.mjs';
 
 const PORT = process.env.PROF_PORT ?? '4881';
 const CLIENT = process.env.PROF_URL ?? `http://127.0.0.1:${PORT}`;
@@ -358,6 +362,7 @@ async function main() {
     } catch {}
   }, GRAPHICS);
   if (POOL > 0) await ctx.addInitScript((n) => (globalThis.__bodyPoolTotal = n), POOL);
+  if (STEPS.has('uploads')) await ctx.addInitScript(glUploadsInit);
   const page = await ctx.newPage();
   page.on('pageerror', (e) => console.log(`  page error: ${e.message}`));
   page.on('crash', () => {
@@ -391,7 +396,11 @@ async function main() {
     await cdp.send('HeapProfiler.enable');
     await cdp.send('HeapProfiler.startSampling', { samplingInterval: 32768 });
   }
+  const loadStart = Date.now();
   await page.waitForFunction(() => window.__cs?.local?.inventory?.size > 0 && window.__cs.phase() === 'playing', null, { timeout: 600000, polling: 1000 });
+  out.loadSeconds = Math.round((Date.now() - loadStart) / 100) / 10;
+  const playT0 = await page.evaluate(() => performance.now());
+  out.prewarmedAtGo = await page.evaluate(() => window.__cs?.view?.prewarmed ?? null);
   // Kept alive, turning a quarter turn a second (the crowd comes and goes from view, as in play).
   await page.evaluate(() => {
     const me = window.__match?.slots[window.__cs.slot];
@@ -462,6 +471,8 @@ async function main() {
     out.live = sumSampling(profile, 0);
   }
   out.players = await page.evaluate(() => window.__match?.combatants().length ?? 0);
+  const measureT0 = await page.evaluate(() => performance.now());
+  if (STEPS.has('uploads') && ![...STEPS].some((k) => ['census', 'split', 'cpu', 'alloc', 'gc'].includes(k))) await sleep(SECONDS * 1000);
   const m0 = Object.fromEntries((await cdp.send('Performance.getMetrics')).metrics.map((m) => [m.name, m.value]));
   const t0 = Date.now();
   const pool = () => page.evaluate(() => ({ ...(window.__bodyPool ?? {}), corpses: window.__cs?.view?.corpses?.length ?? -1, pooled: window.__cs?.view?.pooled?.size ?? -1 }));
@@ -510,6 +521,33 @@ async function main() {
   const respawns = d('built') + d('reused');
   out.bodies = { seconds: Math.round(wall), built: d('built'), reused: d('reused'), kept: d('kept'), evicted: d('evicted'), refused: d('refused'), reuseShare: respawns ? Math.round((d('reused') / respawns) * 100) / 100 : null, size: b1.size, pooledAtEnd: b1.pooled, corpsesAtEnd: b1.corpses };
   out.metrics = { scriptMsPerS: ((m1.ScriptDuration - m0.ScriptDuration) * 1000) / wall, taskMsPerS: ((m1.TaskDuration - m0.TaskDuration) * 1000) / wall, heapUsedMB: mb(m1.JSHeapUsedSize), heapTotalMB: mb(m1.JSHeapTotalSize) };
+  if (STEPS.has('uploads')) {
+    const t1 = await page.evaluate(() => performance.now());
+    const ev = (await readEvents(page)).map((e) => ({ ...e, owner: e.k === 'compile' || e.k === 'link' || e.k === 'wait' ? undefined : uploadOwner(e.label) }));
+    out.uploads = { load: summarise(ev, 0, playT0), firstPlay: summarise(ev, playT0, measureT0), measure: summarise(ev, measureT0, t1), play: summarise(ev, playT0, t1) };
+    // (PROF_UPLOADS_RAW=<file>: every character upload and body shader build, seconds from Go, for a closer look.)
+    if (process.env.PROF_UPLOADS_RAW) writeFileSync(process.env.PROF_UPLOADS_RAW, JSON.stringify(ev.filter((e) => /^character/.test(e.owner ?? '') || e.body || e.k === 'wait').map((e) => ({ s: Math.round((e.t - playT0) / 10) / 100, f: e.f, k: e.k, ms: Math.round(e.ms * 100) / 100, level: e.level, w: e.w, label: e.label, body: e.body }))));
+    out.charTextures = await page.evaluate(() => window.__charTextures?.() ?? null);
+    out.prewarmed = await page.evaluate(() => window.__cs?.view?.prewarmed ?? null);
+    out.avatars = await page.evaluate(() => window.__cs?.view?.avatars?.size ?? null);
+    // Textures on the card (the readout's real bytes), and characters' own (compressed maps at about a byte a texel).
+    out.gpuTextures = await page.evaluate(() => {
+      const e = window.__cs?.view?.scene?.getEngine();
+      if (!e) return null;
+      const s = window.__memory?.sample?.();
+      let n = 0;
+      let bytes = 0;
+      const sizes = {};
+      for (const t of e.getLoadedTexturesCache()) {
+        if (!/\/characters\//.test(t.url ?? '')) continue;
+        n++;
+        const px = t.width * t.height * (t.generateMipMaps || t._lodGenerationScale !== undefined ? 4 / 3 : 1);
+        bytes += px * (t.format >= 0x83f0 || t._compression ? 1 : 4);
+        sizes[t.width] = (sizes[t.width] ?? 0) + 1;
+      }
+      return { count: s?.gpuTextures ?? null, mb: s?.gpuTextureMB ?? null, characterMaps: n, characterMB: Math.round(bytes / 104857.6) / 10, characterSizes: sizes };
+    });
+  }
   if (STEPS.has('heap')) out.heap = await heap(page, cdp);
   await browser.close();
   console.log(JSON.stringify(out, null, 1));
