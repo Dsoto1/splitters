@@ -167,7 +167,7 @@ button.cta:hover { background: #ffc46e; }
 /* Edit a copy in MapMaker (P5): on the featured card and the Custom match map's header; quiet beside Play. */
 .edit-map { flex: none; padding: 6px 10px; font: 600 12px var(--font-display); letter-spacing: 0.04em; text-transform: uppercase; background: transparent; border-color: rgba(142, 162, 192, 0.45); color: var(--text); white-space: nowrap; }
 .edit-map:hover { border-color: var(--cyan); color: var(--cyan); }
-.setup-title .edit-map { position: relative; z-index: 2; margin-top: 6px; }
+.setup-title .edit-map { position: relative; z-index: 2; margin-left: 12px; padding: 3px 8px; font-size: 11px; vertical-align: middle; font-style: normal; }
 /* The profile badge: your portrait, then your name and Guest / Signed in (front-end polish 2). */
 .player-badge.corner-btn.with-name { width: auto; max-width: min(280px, 50vw); justify-content: flex-start; gap: 10px; padding: 3px 14px 3px 3px; }
 .player-badge .badge-pic { position: relative; flex: none; width: 46px; height: 46px; }
