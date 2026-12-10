@@ -379,7 +379,7 @@ What still reaches the card during play goes a map a frame, and less of it is le
 - On a slow machine the start comes before the warm-up's files (the gate's 25 s cap; the host starts the match at its
   own 45 s wait anyway). Every picture that then reaches the card in play (a gun's, vehicle's, gear or prop map) waits
   for its frame: a few milliseconds' worth a frame (at least one), none while a character's map waits, less while the
-  frame governor cuts, never more than a second, and none during a lost context's rebuild (`game/lateUploads.ts`;
+  frame governor cuts, two more a frame once they have waited a second, and none during a lost context's rebuild (`game/lateUploads.ts`;
   `?perfoff=latemaps`). The cap is unchanged: holding the loading screen
   longer would not hold the match.
 

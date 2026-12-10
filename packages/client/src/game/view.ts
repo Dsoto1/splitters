@@ -870,7 +870,7 @@ export class GameView {
       installCharacterUploads();
       this.scene.onBeforeRenderObservable.add(() => uploadSpread.frame());
       // Every other picture that reaches the card in play (a gun's maps whose file came after the start gate's cap)
-      // goes a few milliseconds' worth a frame, behind characters' maps, never more than a second late
+      // goes a few milliseconds' worth a frame, behind characters' maps, two more a frame once a second late
       // (game/lateUploads.ts; `?perfoff=latemaps`). (After the spreader's own turn each frame.)
       if (perfOn('latemaps') && spreadImageUploads(this.scene.getEngine(), lateImages)) this.scene.onBeforeRenderObservable.add(() => lateImages.frame());
     }

@@ -134,9 +134,10 @@ Now every picture uploaded in play waits for its frame (`game/lateUploads.ts`, w
 - **behind characters' maps**: no picture on a frame when a character's map is waiting (a first try put everything in
   the characters' one-a-frame queue, and on the slow profile below the characters waited behind every gun and vehicle
   map: the first character map 190 s after Go instead of 82 s);
-- **a second at most** (`IMAGE_MAX_WAIT_MS`): Babylon's loader holds a model's file until its maps are on the card, so
-  a picture a frame at a software renderer's few frames a second held models back for a minute (CI: the coverage map's
-  Tank not drawn in 90 s); past a second a picture goes whatever the frame, in the order they came;
+- **overdue after a second** (`IMAGE_MAX_WAIT_MS`, `IMAGE_LATE_PER_FRAME`): Babylon's loader holds a model's file
+  until its maps are on the card, so a picture a frame at a software renderer's few frames a second held models back
+  for a minute (CI: the coverage map's Tank not drawn in 90 s); past a second, two more a frame go whatever the frame,
+  in the order they came (all of them at once stacked nine in a frame at two frames a second);
 - **less while the frame governor cuts**: every 1 to 4 frames by its level, the budget shrinking to the first picture
   alone (`imageEvery`, `imageBudget`); it stays at 0 in a driven page, so the numbers here are at rest;
 - **nothing while a lost context is rebuilt**: Babylon makes each texture again through a stand-in swapped in at once,
@@ -152,21 +153,28 @@ the first seconds of play for files that arrive a frame later anyway. A picture 
 draws a model once its maps are on the card, as before.
 
 The slow case (`PROF_DEVICE=tablet PROF_CPU=2 PROF_NET=8`: an iPad's caps, the page's CPU at half speed, an 8 Mbit/s
-line; St. Jasper's, CTF, 16 bots, roaming every 3 s; lane B's branch → this one, over 142 and 205 s of play):
+line; St. Jasper's, CTF, 16 bots, roaming every 3 s, about 160 s of play; the same build with `?perfoff=latemaps` and
+without). `mapUploads` counts models' maps (characters', guns', vehicles', gear, props) and their own upload time in a
+frame (every level and the mipmaps; not the frame's shader builds, which made the frame totals noise: one first frame of
+play built 213 programs):
 
-| | Before (lane B) | After |
+| | `latemaps` off | on |
 |---|---|---|
-| Go after (s) | 72.8 | 72.4 |
-| Models' maps uploaded in play (guns among them) | 80 (44) | 80 (47) |
-| Frames with 2+ maps | **11** | **0** |
-| Most maps in one frame | **7** | **1** |
-| Worst frame with a map in it (ms, SwiftShader at half speed) | 280 | 494 |
-| First / last character map after Go (s) | 82 / 133 | 79 / 121 |
-| Body programs after Go (the warm-up's own, files late) | 6 | 6 |
+| Go after (s) | 61.0 | 74.1 |
+| Models' maps uploaded in play (guns among them) | 85 (49) | 78 (42) |
+| Most maps in one frame | **10** | **4** |
+| Worst frame's map time (ms) | **178** | **135** |
+| The five worst (ms) | 178, 113, 112, 96, 91 | 135, 134, 112, 108, 92 |
+| Frames with 2+ maps / with over 16 ms of maps | 14 / 15 | 12 / 19 |
+| First / last character map after Go (s) | 42 / 82 | 45 / 76 |
+| Body programs after Go (the warm-up's own, files late) | 4 | 4 |
 
-(The worst frame is one large picture alone, a vehicle's 2048 PNG at 190-390 ms here, and moves with the run: a single
-upload is not split, only no longer stacked. The first try, one queue for everything, had the characters' first map at
-190 s after Go: hence "behind characters' maps".)
+What it does and doesn't do: the stacks are gone (ten maps in a frame at most four: one in the budget, two overdue, a
+character's), and characters' maps come as early as without it. A single large map is not split: a vehicle's or a big
+gun's 2048 map costs 90-135 ms alone in this software renderer at half speed (a few ms on a real GPU), so the worst
+frames are now single maps, and there are as many of them. Earlier tries on the same profile against lane B's build:
+everything in the characters' one-a-frame queue held the characters' maps to 190 s after Go; a 1 s wait with no limit
+on the overdue let 9 through in one frame.
 
 The body programs still built after Go on this profile are the warm-up's own, out of sight, when its files come in (parallel compile, 0.2-0.5 ms in the frame): only a start that waits for the
 files removes them, which the host's wait doesn't do (above).

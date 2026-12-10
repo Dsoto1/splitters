@@ -170,13 +170,17 @@ export function summarise(events, t0, t1) {
   }
   // Every model's map (a character's, a gun's, gear, props; their top level): how many, the frames with two or more,
   // and the worst frame's upload time (docs/perf/2026-12-10-char-warmup.md, "Step 2").
-  const mapUploads = inWin.filter((e) => e.owner && e.owner !== 'unknown' && e.owner !== 'other' && e.owner !== 'character atlas' && e.level === 0 && ['tex', 'ctex', 'csub', 'sub'].includes(e.k));
+  const isMap = (e) => e.owner && e.owner !== 'unknown' && e.owner !== 'other' && e.owner !== 'character atlas';
+  const mapUploads = inWin.filter((e) => isMap(e) && e.level === 0 && ['tex', 'ctex', 'csub', 'sub'].includes(e.k));
   const perFrame = new Map();
   for (const e of mapUploads) perFrame.set(e.f, (perFrame.get(e.f) ?? 0) + 1);
-  const mapFrames = [...perFrame.keys()].map((f) => frames.get(f)?.ms ?? 0);
+  // The maps' own time in each frame (every level and the mipmaps), not the frame's shader builds.
+  const mapMs = new Map();
+  for (const e of inWin) if (isMap(e) && e.k !== 'compile' && e.k !== 'link' && e.k !== 'wait') mapMs.set(e.f, (mapMs.get(e.f) ?? 0) + e.ms);
+  const msList = [...mapMs.values()].sort((a, b) => b - a);
   return {
     seconds: round(seconds, 1),
-    mapUploads: { n: mapUploads.length, guns: mapUploads.filter((e) => e.owner === 'models').length, framesWith2: [...perFrame.values()].filter((n) => n >= 2).length, mostInFrame: Math.max(0, ...perFrame.values()), worstFrameMs: round(Math.max(0, ...mapFrames), 1) },
+    mapUploads: { n: mapUploads.length, guns: mapUploads.filter((e) => e.owner === 'models').length, framesWith2: [...perFrame.values()].filter((n) => n >= 2).length, mostInFrame: Math.max(0, ...perFrame.values()), worstMs: round(msList[0] ?? 0, 1), top5Ms: msList.slice(0, 5).map((x) => round(x, 1)), framesOver16Ms: msList.filter((x) => x > 16).length },
     textures: [...named].sort((a, b) => b[1].ms - a[1].ms).slice(0, 12).map(([k, v]) => `${k}: ${v.n} (${round(v.n / seconds)}/s), ${round(v.ms, 1)} ms`),
     characterUploads: { n: charUploads.length, perS: round(charUploads.length / seconds), ms: round(charUploads.reduce((a, e) => a + e.ms, 0), 1), levels0: charUploads.filter((e) => e.level === 0).length },
     bodyShaders: { n: bodyShaders.length, perS: round(bodyShaders.length / seconds), ms: round(bodyShaders.reduce((a, e) => a + e.ms, 0), 1) },
