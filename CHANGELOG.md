@@ -7,6 +7,8 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- **Light through leaves:** leaves and grass glow softly when the sun is behind them, most at dawn and dusk; a steady glow, calmer with Reduce flashing on.
+- **Grass fades out and bends:** grass and small plants fade out one by one at the edge of their range instead of thinning in patches, and bend round players, bots and vehicles' wheels (and away from blasts) before springing back over a few seconds; on Low only blasts bend it.
 - **Singularity Cannon opens a void portal:** its well is now a dark violet portal standing at the well round its black core, facing you, with its reach still shown faintly.
 - **Pickup glows for everything:** powerups, throwables, jetpacks, gliders and UAVs now glow on the ground like weapons do, and a drop still falling wears a floating glow.
 - **Status and powerup auras:** a frozen player is wrapped in a crystal shell, yellow-green crosses rise round anyone being healed (medic, medkit, dispenser), and each of the eight powerups has its own aura in place of the flame at the feet.
