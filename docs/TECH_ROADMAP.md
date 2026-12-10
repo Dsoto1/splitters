@@ -37,7 +37,7 @@ Gunplay has its own spec (docs/GUNPLAY_SPEC.md, docs/GUNPLAY_GAPS.md) and is not
 |---|---|---|---|
 | Sun shadows | **Built** | Medium: one 2048 map in a box that follows you. High: 3 cascades to 120 m, soft edges (PCF), a static-shadow cache that redraws a cascade a frame as the sun moves (`game/atmosphere.ts`, `game/shadowCache.ts`, `game/shadowCasters.ts`) | Shadows from lamps; contact shadows on small detail |
 | Ambient light | **Partial** | A sky/ground light (hemispheric), raised under roofs when lamps are off (`game/indoorFill.ts`); SSAO on High; sky reflections on Medium and High: the sky picture(s) drawn into a small environment cube, blended with the day cycle, calmed indoors (`game/skyEnvironment.ts`, docs/LOOK.md "Sky reflections", 2026-12-04) | No diffuse image-based light (the cube gives reflections only). No bounce light and no light probes |
-| Lamps | **Built** | Clustered lights, 256 a map (`game/clusteredLights.ts`, `game/scenarioVisuals.ts`) | No shadows from lamps; muzzle flashes and explosions light nothing (`godotVfx.ts`: "Godot's lights are left out") |
+| Lamps | **Built** | Clustered lights, 256 a map (`game/clusteredLights.ts`, `game/scenarioVisuals.ts`) | No shadows from lamps; muzzle flashes and explosions light the world through a few short-lived lamps (`game/flashLights.ts`, 2026-12-06) |
 | Post-processing | **Partial** | ACES tone mapping, colour curves and vignette on every tier (`game/graphicsSettings.ts`, docs/LOOK.md "The grade"). High adds bloom, half-size SSAO and 4x MSAA (FXAA where there's no MSAA) | No screen-space reflections, no TAA (eye adaptation and a grade per sky, blended with the time of day: Look pass 1, docs/LOOK.md) |
 | Sky and sun | **Partial** | Photo skies (equirectangular) plus drawn starfield and plain skies (`shared/map/backdrop.ts`, `backdrop.ts`). Sun disc and sun shafts on High (`game/skyEffects.ts`) | The sky is a picture: no physical sky that changes colour with the sun, no moving clouds, no cloud shadows |
 | Day cycle | **Built** | 24 min by default. Light, sky blend and haze move every frame, shadows follow each second, lamps and windows switch at dusk, night sight (`shared/map/dayCycle.ts`, `game/dayCycleView.ts`) | Night skies with moonlit clouds; stars that fade in |
@@ -87,7 +87,7 @@ These are polish items, each S–M, except breakable trees (L, a gameplay change
    blend two of them as the sky pictures already blend. Biggest look-per-hour item here.
 2. **Eye adaptation plus a colour lookup per sky (S).** Built (Look pass 1, 2026-12-04: `game/eyeAdaptation.ts`, shared `map/skyGrade.ts`; docs/LOOK.md). Walking out of a dark building should briefly dazzle (eased,
    see Reduce flashing). Each sky can get its own grade (warm dusk, cold night).
-3. **Light from muzzle flashes and explosions (S–M).** A few short-lived clustered lamps. The cluster system already
+3. **Light from muzzle flashes and explosions (S–M).** Built (Look pass 1, 2026-12-06: `game/flashLights.ts`; docs/LOOK.md "Light from shots and blasts"; Low 2, Medium 4, High 8). A few short-lived clustered lamps. The cluster system already
    prices them per pixel. Cap them at 4–8 at once.
 4. Later: shadows from a few chosen lamps (M); screen-space reflections on High for wet floors and polished interiors
    (M; skip until materials ask for it). Real-time GI: **not worth it**. Baked light probes per room are the cheaper

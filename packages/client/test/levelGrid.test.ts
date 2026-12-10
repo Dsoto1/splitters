@@ -45,11 +45,16 @@ describe("MapMaker's level grid (buildAreaVisuals.ts)", () => {
     const avg = (o: number) => Array.from({ length: tp.length / 3 }, (_, i) => tp[i * 3 + o]!).reduce((a, b) => a + b, 0) / (tp.length / 3);
     expect([Math.round(avg(0)), Math.round(avg(2))]).toEqual([400, 400]);
     expect(area.gridState()).toMatchObject({ active: GRID_ACTIVE, y: 0, pointer: { x: 400, z: 400 }, full: false });
-    // The bay lines join the same grid (no second one), and the full grid stays one level's.
+    // The bay lines are in the same grid from the start (MapMaker 2a: always on; no second grid): without them it has
+    // fewer lines. The full grid stays one level's.
+    expect(area.bayGrid).toBe(true);
     const n = g.length;
+    area.setBayGrid(false);
+    area.update({ x: 0, y: 40, z: -40 }, { x: 0, y: -0.7, z: 0.7 });
+    expect(lines(scene).length).toBeLessThan(n);
     area.setBayGrid(true);
     area.update({ x: 0, y: 40, z: -40 }, { x: 0, y: -0.7, z: 0.7 });
-    expect(lines(scene).length).toBeGreaterThan(n);
+    expect(lines(scene).length).toBe(n);
     expect(scene.meshes.filter((m) => m.name === 'grid')).toHaveLength(1);
     area.setGridFull(true);
     area.update({ x: 0, y: 40, z: -40 }, { x: 0, y: -0.7, z: 0.7 });

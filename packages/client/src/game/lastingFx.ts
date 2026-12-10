@@ -23,8 +23,17 @@ export interface LastingPlace {
   stretch?: { nodes: readonly string[]; by: number };
   /** Its particles start as if it had been running a while (GodotVfx `prefill`). Read when the effect starts. */
   prefill?: boolean;
+  /** Its particles stay where they were born as it moves (GodotVfx `trail`): a trail of flame. Read when the effect starts. */
+  trail?: boolean;
   /** Not drawn further than this from the camera (metres; never past RANGE). */
   range?: number;
+  /**
+   * Another effect of the key's pack in place of the key's own (its scale, skip and tier stay the key's): a portal's
+   * shape and look (the pack's `keep`). Changing it starts the effect again.
+   */
+  effect?: string;
+  /** How far open, 0..1 (GodotVfx setOpen): a portal shutting and opening again as someone steps through. */
+  open?: number;
 }
 
 interface Want {
@@ -66,6 +75,12 @@ const HOLD = 0.8;
 const VIEW_HOLD = 1500;
 /** Pickup glows take at most this share of the lasting effects the graphics quality allows (low 2, medium 5, high 8). */
 const LOOT_SHARE = 0.5;
+/**
+ * Effects on patches of ground (`ground` in content/vfx.json: a goo puddle, a toxic area) take at most this share of the
+ * places together (low 2, medium 5, high 8): ten Goo Guns' puddles never take a fire's, a cloud's or an aura's place.
+ * The zones left without one keep their plain look (the splat, the cloud).
+ */
+export const GROUND_SHARE = 0.5;
 
 /**
  * Lasting pack effects for things that burn, glow or crackle while they last (content/vfx.json map.lasting):
@@ -75,7 +90,7 @@ const LOOT_SHARE = 0.5;
  */
 export class LastingFx {
   private readonly wants = new Map<string, Want>();
-  private readonly live = new Map<string, { h: VfxHandle; fx: string; steady: boolean; tint: string; slow: number }>();
+  private readonly live = new Map<string, { h: VfxHandle; fx: string; effect: string; steady: boolean; tint: string; slow: number }>();
 
   /** When `update` last ran (ms). */
   private updated = 0;
@@ -164,16 +179,19 @@ export class LastingFx {
     const room = this.vfx.loopRoom + this.live.size;
     // Pickup glows take at most LOOT_SHARE of the places, however many pickups are near.
     const lootRoom = Math.floor(room * LOOT_SHARE);
+    const groundRoom = Math.floor(room * GROUND_SHARE);
     const keep = new Set<Want>();
     let loot = 0;
+    let ground = 0;
     for (const { w } of order) {
       if (keep.size >= room) break;
       if (w.key.startsWith('loot.') && loot++ >= lootRoom) continue;
+      if (lastingFx(w.key)?.ground && ground++ >= groundRoom) continue;
       keep.add(w);
     }
     for (const [id, l] of this.live) {
       const w = this.wants.get(id);
-      if (!w || !keep.has(w) || l.h.done || l.fx !== w.key || l.steady !== !!w.place.steady || l.slow !== (w.place.slow ?? 1) || l.tint !== (w.place.tint ?? '')) {
+      if (!w || !keep.has(w) || l.h.done || l.fx !== w.key || l.steady !== !!w.place.steady || l.slow !== (w.place.slow ?? 1) || l.tint !== (w.place.tint ?? '') || l.effect !== (w.place.effect ?? '')) {
         l.h.stop();
         this.live.delete(id);
       }
@@ -192,12 +210,13 @@ export class LastingFx {
         const steady = !!w.place.steady;
         // Back after losing its place: already going (a smoke column whole, a fire burning), not growing from nothing.
         const prefill = w.place.prefill || this.before.has(id);
-        const h = this.vfx.start(ref.pack, ref.effect, at, { ...place, ...tint, ...(ref.skip ? { skip: ref.skip } : {}), ...(steady ? { steady } : {}), ...(w.place.slow !== undefined ? { slow: w.place.slow } : {}), ...(prefill ? { prefill: true } : {}), ...(w.place.stretch ? { stretch: w.place.stretch } : {}) });
+        const h = this.vfx.start(ref.pack, w.place.effect ?? ref.effect, at, { ...place, ...tint, ...(ref.skip ? { skip: ref.skip } : {}), ...(steady ? { steady } : {}), ...(w.place.slow !== undefined ? { slow: w.place.slow } : {}), ...(prefill ? { prefill: true } : {}), ...(w.place.stretch ? { stretch: w.place.stretch } : {}), ...(w.place.trail ? { trail: true } : {}) });
         if (!h) continue;
-        this.live.set(id, (l = { h, fx: w.key, steady, tint: w.place.tint ?? '', slow: w.place.slow ?? 1 }));
+        this.live.set(id, (l = { h, fx: w.key, effect: w.place.effect ?? '', steady, tint: w.place.tint ?? '', slow: w.place.slow ?? 1 }));
         this.before.add(id);
       } else l.h.move(at, place);
       l.h.setLevel(w.place.level ?? 1);
+      if (w.place.open !== undefined) l.h.setOpen(w.place.open);
     }
   }
 

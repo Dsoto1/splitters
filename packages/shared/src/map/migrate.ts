@@ -199,6 +199,19 @@ export const MIGRATIONS: ReadonlyMap<number, Migration> = new Map<number, Migrat
   // posts come by themselves where walls meet once a building is derived again; caps run the side's length); the bump
   // is so an older build refuses a map with a post it can't draw.
   [62, (doc) => ({ ...doc })],
+  // v63 -> v64: clouds (map/clouds.ts, "Moving clouds and cloud shadows"): the weather's optional `clouds`, 0 clear to 1
+  // overcast. v63 data is valid as is (absent: from the weather, cloudAmount); the bump is so an older build refuses a
+  // map rather than drop its clouds when it saves it.
+  [63, (doc) => ({ ...doc })],
+  // v64 -> v65: adapting (MapMaker 2b, docs/MAPMAKER_SHELL.md "Adapting"): a building's optional `off` list of rules
+  // turned off. v64 data is valid as is (every rule on; a building keeps its stored parts until it is next derived);
+  // the bump is so an older build refuses a map whose buildings it would draw without their roofs, stairs or supports.
+  [64, (doc) => ({ ...doc })],
+  // v65 -> v66: openings on the wall (MapMaker 2c, docs/MAPMAKER_SHELL.md "MapMaker 2c"): a building edge's optional
+  // `door` (kind, locked, opened by, starts open, its `ref`), an edge object without `anchor`, a door part's `ref`. v65
+  // data is valid as is (a doorway's door as derived; door entities stay where they stand); the bump is so an older
+  // build refuses a map rather than drop a door's lock or kind when it saves it.
+  [65, (doc) => ({ ...doc })],
 ]);
 
 /** v50 -> v51: the `categories` pairs become one `category` (none when there were none). */

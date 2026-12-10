@@ -346,6 +346,8 @@ class App {
   private menuScene?: MenuScene;
   private portraits?: PortraitRenderer;
   front?: FrontEnd;
+  /** The menu's map list (MapMaker's Play with friends… adds a map saved since it was made). */
+  private arcade?: ArcadeMap[];
   private ready?: Promise<void>;
   private last = performance.now();
   private readonly pacer = new FramePacer();
@@ -355,6 +357,7 @@ class App {
       // A first launch (nothing saved): graphics and render scale for this device, before the engine reads them.
       runFirstLaunch({ automated: !!TEST || !!navigator.webdriver, asked: params.get('firstlaunch') === '1' });
       const maps = arcadeMaps();
+      this.arcade = maps;
       // Browser tests (?test=1&testmap=<id>): a test map (metadata.testOnly, which no list offers) joins the Arcade,
       // so a test can set a match up on it in Match Setup.
       const testMap = testMode() ? params.get('testmap') : null;
@@ -459,6 +462,18 @@ class App {
     this.front!.show(status);
   }
 
+  /**
+   * MapMaker's File → Play with friends… (MapMaker 2a): out to the menu's Match Setup on that saved map, set to Host
+   * online. The map joins "Your maps" first if it was saved since the menu listed them.
+   */
+  private async playWithFriends(id: string): Promise<void> {
+    await this.showMenu();
+    const key = `own:${id}`;
+    const maps = this.arcade;
+    if (maps && !maps.some((m) => m.key === key)) maps.push(...ownMaps().filter((m) => m.key === key));
+    if (!this.front?.playWithFriends(key)) this.front?.setStatus("Couldn't find your map in the list: open it from Local → My maps");
+  }
+
   /** The match's loading screen over everything, with the map's card (loadingScreen.ts; session.ts stages the rest). */
   private showMatchLoading(map: Parameters<typeof rulesForMap>[0], mode: string): void {
     const id = map.metadata.id;
@@ -521,6 +536,7 @@ class App {
       canvas: this.canvas,
       startTest: (req) => this.startTest(req),
       goHome: () => this.showMenu(),
+      playWithFriends: (id) => void this.playWithFriends(id),
     });
     $('menu').hidden = true;
     this.mode = 'editor';

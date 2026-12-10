@@ -30,7 +30,7 @@
     "fallback": "weapons/gilded_pistol.glb",
     "viewOffset": [0.2, -0.18, 0.46],
     "tracer": "#ffe0a0",
-    "hold": { "style": "pistol", "grip": [0, -0.045, -0.23], "support": [-0.02, -0.055, -0.22], "rake": 30 },
+    "hold": { "style": "pistol", "grip": [0, -0.045, -0.23], "support": [-0.02, -0.055, -0.22], "rake": 30, "trigger": [0, -0.01, -0.087], "strap": [0, -0.027, -0.136], "web": [0, 0.02, -0.132] },
     "muzzleAt": [0, 0.03, 0.28],
     "muzzle": { "effect": "wide_flash_02", "scale": 0.3 },
     "sound": "fire.revolver"

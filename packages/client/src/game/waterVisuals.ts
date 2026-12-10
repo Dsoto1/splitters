@@ -120,7 +120,7 @@ void main(void) {
   vec2 screen = vClip.xy / vClip.w * 0.5 + 0.5;
   // How much water lies behind this point along the view ray (scene depth), or under it (baked).
   float depthHere = vDepth;
-#ifdef SCENE_DEPTH
+#if defined(SCENE_DEPTH) && !defined(EMISSIVE)
   float sceneZ = texture2D(depthSampler, screen).r;
   if (sceneZ > 0.0 && sceneZ < 3000.0) depthHere = min(depthHere * 4.0 + 0.5, max(0.0, sceneZ - vViewZ));
 #endif
@@ -136,7 +136,11 @@ void main(void) {
   float edge = 1.0 - smoothstep(0.0, foamWidth, depthHere);
   col += shallowColor * edge * 0.6;
   col = fogged(col);
-  if (toneMap > 0.5) col = aces(col);
+  // Tone mapped here as on Medium. On High the frame's post-process does it, and the colour arrives in a pre-pass
+  // target that clips each channel at 1: the hot seams (red 2.7, green 0.9) clipped to near-equal channels and came out
+  // cream-white. So High gets what Medium shows, in linear light, a little under it (the world grade lifts it again).
+  col = aces(col);
+  if (toneMap < 0.5) col = pow(col, vec3(2.2)) * 0.7;
   gl_FragColor = vec4(col, alphaMax);
 #else
   vec2 uvA = vWorld.xz * waveScale + vec2(time * flow, time * flow * 0.7);
@@ -324,7 +328,10 @@ export class WaterVisuals {
     const emissive = EMISSIVE.has(liquid);
     const sky = emissive ? null : this.skyTexture();
     const mirror = !emissive && !this.editor && this.quality === 'high' ? this.mirrorFor(top, area) : null;
-    const sceneDepth = !this.editor && this.quality === 'high' ? this.sceneDepth() : null;
+    // Lava and acid take their bank glow from the baked depth, as on Medium. (Lava is opaque, so the scene depth held its
+    // own surface: no depth anywhere, the bank-seam glow over the whole pool, and tone mapping turned it near-white on
+    // High; fix batch 2026-12-08, docs/LOOK.md "Lava and acid on High".)
+    const sceneDepth = !emissive && !this.editor && this.quality === 'high' ? this.sceneDepth() : null;
     const defines = [...(emissive ? ['#define EMISSIVE'] : []), ...(sky ? ['#define SKY'] : []), ...(mirror ? ['#define MIRROR'] : []), ...(sceneDepth ? ['#define SCENE_DEPTH'] : [])];
     const samplers = ['waveSampler', ...(sky ? ['skySampler'] : []), ...(mirror ? ['mirrorSampler'] : []), ...(sceneDepth ? ['depthSampler'] : [])];
     const m = new ShaderMaterial(`liquid_${liquid}_${this.materials.length}`, this.scene, { vertex: 'ttLiquid', fragment: 'ttLiquid' }, {

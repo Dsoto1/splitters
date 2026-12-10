@@ -1,4 +1,4 @@
-import { SURFACE_TYPES, cellGround, faceSlot, guessSurface, materialSurface, propSurface, resolveSurface, type FootstepFamily, type ImpactSound, type MapDocument, type SurfaceTypeId, type TilePlacement, type Vec3, type WeaponDefinition, type WorldBox } from '@tiletrigger/shared';
+import { SURFACE_TYPES, cellGround, faceSlot, guessSurface, materialSurface, propSurface, resolveSurface, splashSpecOf, type FootstepFamily, type ImpactSound, type MapDocument, type SurfaceTypeId, type TilePlacement, type Vec3, type WeaponDefinition, type WorldBox } from '@tiletrigger/shared';
 import { FX_MAP } from './fxMap.generated.ts';
 
 /**
@@ -20,6 +20,13 @@ export interface FxRef {
   readonly tint?: string;
   /** Lasting effects: parts of it left out (node names; godotVfx.ts VfxOptions.skip). */
   readonly skip?: readonly string[];
+  /** The effect's animation to play (godotVfx.ts VfxOptions.anim): Poison VFX's `oneshot` for a splash. */
+  readonly anim?: string;
+  /**
+   * A lasting effect on a patch of ground (a goo puddle, a toxic area): all of them together hold at most a share of
+   * the lasting places (game/lastingFx.ts GROUND_SHARE), so ten guns' puddles never take every fire's and aura's.
+   */
+  readonly ground?: boolean;
 }
 
 /** What a surface is made of (content/surface-types.json), the same list the server's ballistic classes come from. */
@@ -211,6 +218,25 @@ export function explosionFor(weapon: string | undefined, kind: string | null, lo
   };
   const fx = pick();
   return kind === 'air' && explosions.air && /ground_explosion/.test(fx.effect) ? explosions.air : fx;
+}
+
+/**
+ * The projectile a splash came from (`splashSpecOf`) and whether it is a small splash (`smallSplash`, docs/LOOK.md "Small
+ * splashes"): shared sim/smallSplash.ts, the same rule the match thins its `explode` events by.
+ */
+export { smallSplash, splashSpecOf } from '@tiletrigger/shared';
+
+const splashes = ((FX_MAP as Record<string, unknown>).splashes ?? {}) as Record<string, FxRef>;
+
+/**
+ * A small splash's look (content/vfx.json map.splashes): by the weapon id, then its projectile visual, then that
+ * visual's explosion (map.explosions: a plasma bolt's and a flare's own), then the default. Its scale is per metre of
+ * the splash's radius.
+ */
+export function splashFor(weapon: string | undefined, radius: number, lookup: (id: string) => WeaponDefinition | undefined): FxRef {
+  if (weapon && splashes[weapon]) return splashes[weapon]!;
+  const visual = splashSpecOf(weapon, radius, lookup)?.visual;
+  return (visual && (splashes[visual] ?? explosions[visual])) || splashes.default || explosions.default!;
 }
 
 const gameplay = FX_MAP.gameplay as Record<string, FxRef>;

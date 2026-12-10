@@ -31,11 +31,15 @@ export function createPropNode(scene: Scene, models: ModelLibrary, e: PropEntity
   const small = isSmallProp(def.size, !!def.collision, e.scale);
   // Untinted copies of the same prop share one draw call per material (their parts merged); tinted ones need their own materials.
   // An environment species draws its variant's file (summer, autumn, snow…), a kit family its variant's (content/kitProps.ts).
-  const file = kitModelFile(e.model, e.variant) ?? envModelFile(e.model, e.variant) ?? def.file;
+  const file = propFile(e, def.file) ?? def.file;
   // The game's static props (not carried): copies in their square's batch (propBatches.ts), tint and all. A `breakable`
   // one (the caller's call: shared isBreakableProp) draws there only while `root` is enabled.
   const batched = batches && frozen ? batches.add(file, root, small, e.tint ?? null, indoor, breakable, copies) : Promise.resolve(false);
   const model = batched.then((ok) => (ok ? null : instanced && !e.tint ? models.instantiateStatic(file, `${name}_model`) : models.instantiate(file, `${name}_model`, false)));
+  loaded.set(
+    root,
+    model.then(() => undefined),
+  );
   void model.then((node) => {
     if (!node) return;
     if (root.isDisposed()) return node.dispose();
@@ -61,6 +65,37 @@ export function createPropNode(scene: Scene, models: ModelLibrary, e: PropEntity
     }
   });
   return root;
+}
+
+/** The file a prop draws: an environment species its variant's (summer, autumn, snow…), a kit family its variant's. */
+export function propFile(e: Pick<PropEntity, 'model' | 'variant'>, file = getProp(e.model)?.file): string | undefined {
+  return kitModelFile(e.model, e.variant) ?? envModelFile(e.model, e.variant) ?? file;
+}
+
+/**
+ * The map's structures near its spawns (game/spawnView.ts): props bigger than clutter within `radius` of a spawn, by
+ * entity id, and their files (asked for first, ahead of the guns: `ModelLibrary.load(…, 'spawn')`).
+ */
+export function spawnStructures(props: readonly PropEntity[], near: (p: readonly number[]) => boolean): { ids: Set<string>; files: Set<string> } {
+  const ids = new Set<string>();
+  const files = new Set<string>();
+  for (const e of props) {
+    const def = getProp(e.model);
+    if (!def || isSmallProp(def.size, !!def.collision, e.scale) || !near(e.position)) continue;
+    const file = propFile(e, def.file);
+    if (!file) continue;
+    ids.add(e.id);
+    files.add(file);
+  }
+  return { ids, files };
+}
+
+/** Each prop's model in (its copy in a batch, or its own copy made), for the start gate (game/spawnView.ts). */
+const loaded = new WeakMap<TransformNode, Promise<void>>();
+
+/** Settles once the prop under `root` has its model in (rejects if it failed); resolved for a prop with nothing to load. */
+export function propLoaded(root: TransformNode): Promise<void> {
+  return loaded.get(root) ?? Promise.resolve();
 }
 
 /**

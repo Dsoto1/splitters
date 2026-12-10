@@ -50,6 +50,66 @@ export function portalFit(width: number, height: number): { size: number; stretc
   return { size: width, stretch: height / width / (PORTAL_GATE.height / PORTAL_GATE.width) };
 }
 
+/** A portal's pack swirl: its shape (MapMaker's Shape) and look (Look: 1-11; absent, look 1 in the pair's colour). */
+export type PortalShape = 'gate' | 'oval' | 'round';
+
+/** Look 09 (a white rim on violet, the pack's brightest) is drawn this much dimmer again with Reduce flashing on. */
+export const PORTAL_WHITE_CALM = 0.75;
+
+/** The Look choices MapMaker offers (the pack's colours, the rim's over the swirl's). */
+export const PORTAL_LOOKS: readonly (readonly [string, string])[] = [
+  ['tint', "Pair's colour"],
+  ['1', '01 Orange on red'],
+  ['2', '02 Yellow on pink'],
+  ['3', '03 Lilac on violet'],
+  ['4', '04 Sky on plum'],
+  ['5', '05 Lime on green'],
+  ['6', '06 Mint on teal'],
+  ['7', '07 Yellow on green'],
+  ['8', '08 Peach on teal'],
+  ['9', '09 White on violet'],
+  ['10', '10 Amber on dark'],
+  ['11', '11 Dark on cyan'],
+];
+
+/** The pack effect for a portal's shape and look (Portal VFX: gate_portal_vfx_NN, oval_portal_vfx_NN, portal_vfx_NN). */
+export function portalEffect(shape: PortalShape | undefined, look: number | undefined): string {
+  const n = String(Math.max(1, Math.min(11, Math.round(look ?? 1)))).padStart(2, '0');
+  return shape === 'oval' ? `oval_portal_vfx_${n}` : shape === 'round' ? `portal_vfx_${n}` : `gate_portal_vfx_${n}`;
+}
+
+/** The swirl quad's size (metres, at scale 1) of a portal effect: gates 01-08 are 2.5 x 3.5, gates 09-11 and ovals 2 x 3, rounds 2.5 x 2.5. */
+export function portalQuad(shape: PortalShape | undefined, look: number | undefined): { width: number; height: number } {
+  if (shape === 'round') return { width: 2.5, height: 2.5 };
+  if (shape === 'oval' || (look ?? 1) >= 9) return { width: 2, height: 3 };
+  return { width: PORTAL_GATE.width, height: PORTAL_GATE.height };
+}
+
+/**
+ * How a `width` x `height` frame places a portal effect (content/vfx.json `portal`'s scale is per metre over the gate's
+ * 2.5): a gate fills the frame (its quads stretched to its shape), an oval or a round keeps its shape, as large as fits.
+ */
+export function portalPlace(width: number, height: number, shape: PortalShape | undefined, look: number | undefined): { size: number; stretch: number } {
+  const q = portalQuad(shape, look);
+  if (shape === 'oval' || shape === 'round') return { size: Math.min(width / q.width, height / q.height) * PORTAL_GATE.width, stretch: 1 };
+  return { size: (width / q.width) * PORTAL_GATE.width, stretch: height / width / (q.height / q.width) };
+}
+
+/**
+ * A portal shutting and opening again as someone steps through (the pack's own close and open, in place of a flash):
+ * how far open it is `ms` after they went through. Down to `shut` over its first `closing` share, back over the rest,
+ * eased; with Reduce flashing on less deep and slower. 1 once over.
+ */
+export const PORTAL_BLINK = { ms: 700, shut: 0.35, calmMs: 1200, calmShut: 0.7, closing: 0.35 } as const;
+export function portalBlink(ms: number, calm: boolean): number {
+  const b = PORTAL_BLINK;
+  const len = calm ? b.calmMs : b.ms;
+  if (!(ms >= 0) || ms >= len) return 1;
+  const u = ms / len;
+  const k = u < b.closing ? u / b.closing : 1 - (u - b.closing) / (1 - b.closing);
+  return 1 - (1 - (calm ? b.calmShut : b.shut)) * k * k * (3 - 2 * k);
+}
+
 /**
  * A jump pad's motion, in its own frame (+Z the way it throws you; metres and seconds). Reduce flashing slows it.
  * Every loop is longer than a second, and a chevron or ring grows in and shrinks away at one steady brightness.

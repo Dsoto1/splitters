@@ -386,7 +386,11 @@ it, and on a slope or over a kerb a disc floated or cut in.
 - **Wrapped.** Each is a mesh decal (Babylon's `CreateDecal`) clipped from the drawn triangles near it: terrain, road
   and path ribbons (their visible top), floors, kerbs, props and trees (thin instances and instances, each placed), not
   characters, effects, glass and water, shadow-only copies, the backdrop, the gun in your hands, or things that break or
-  fade away (`receives`, splatPlace.ts). A decal takes only triangles facing within ~73° of its surface, so a pool
+  fade away (`receives`, splatPlace.ts), or **what moves or is carried** (fix batch 2026-12-08: a splat stays where it
+  landed, so one on a held gun, the first-person head's shadow ball or a spinning pickup hung in the air once it moved
+  on): a node marked `keepSplatsOff` (`NO_SPLAT` in its metadata: every player's body root, the first-person view and
+  arms, pickups and drops, rounds in flight, zipline trolleys, creatures) keeps splats off all under it, as do the
+  pickups' thin-instance batch and any mesh drawn into no colour (a shadow-only stand-in). A decal takes only triangles facing within ~73° of its surface, so a pool
   doesn't smear down a wall it touches; a splash beside a wall leaves a **second decal on the wall**: rays out level from
   just above the pool (the splash's own way first) find the nearest wall within reach, and a drip (the stretched
   variant, its runs going down to the floor) goes there (`wallSplash`, at most 1 m across). A shot's splat on a wall is
@@ -513,6 +517,91 @@ Reduce flashing: nothing here flashes or flickers; flames rise and fade over mos
 of them need the Reduce flashing calm), more pieces than the Explosion FX full edition the blasts use now (explosion start is near its
 40 ms gate), and not clearly better than what bullets and blasts use.
 
+### Fire VFX's mesh shaders: burning rings, domes and fireball cores (2026-12-09)
+
+Fire VFX draws three kinds of its effects with mesh shaders of their own, which the effect player had no port for:
+`fire_area_01-08` (a flat 16 x 16 grid whose rings ripple out and rise and fall: the scorch and burning rings),
+`fire_forcefield_01-04` (a sphere glowing at its rim) and the fireballs' cores (`fire_ball_01/06`: a sphere whose lower
+half is a white-hot tip and whose upper half burns away in scrolling noise; `fire_ball_02/03`: a solid ball of banded or
+mottled fire, 03 with a pale rim). Before, the rings and domes drew nothing and the fireballs only their flame
+particles, which read as flat orange blobs. godotVfx.ts now ports `fire_area_01`, `fire_forcefield_01` and
+`fire_ball_01/02/03/06` (every area, dome and ball of the pack uses one of them), vertex motion included. The pack shows
+their heat through Godot's emission and glow; here the albedo is shown as it is (`fireShown` undoes the player's tone
+map), so they keep the pack's saturated orange under the world grade. Each fades with its effect's level (lasting effects
+ease in and out), and a steady play (Reduce flashing) holds their clock at zero: nothing ripples, scrolls or wobbles. The
+cores are drawn blended, not opaque as in the pack, so they can fade. Their particle sparks (an instanced `sparks` scene)
+are still left out, as for fire_05. Pictures, before and after (each tile one effect, 2.5 s in, 3-5 m off):
+docs/pictures/binbun-fx-b-1-ports-before.jpg, docs/pictures/binbun-fx-b-1-ports-after.jpg.
+
+### Fire in flight and burning rings (game/fireFx.ts, 2026-12-09)
+
+BinBun audit proposal 5 (docs/BINBUN_AUDIT.md): Fire VFX on what burns as it flies or lies burning. Each is one lasting
+effect (content/vfx.json `map.lasting`, lastingFx.ts), started once and moved, the nearest few by graphics quality:
+
+- **A flamethrower's stream** (`fire.trail`, the pack's `fire_trail` at 4.8): one trail of flame per shooter. It rides
+  one puff from the muzzle until that puff ends, then jumps back to the newest (fireFx.ts `StreamHeads`). Its
+  particles are left where they are born as it moves (the player's world-space particles, `VfxOptions.trail`: Godot's
+  `local_coords` off), so the stream reads as one band of orange flame along its whole length. While the trail is drawn,
+  that shooter's puffs (the flat pale-yellow spheres) are hidden; they stay as the fallback when the trail isn't drawn
+  (over the quality cap, out of range). Their hits keep the small-splash rule.
+- **A flare or a molotov in flight** (`fire.ball`, `fire_ball_06` at 0.8: the white-hot tip leading, its flames
+  streaming behind). While the ball is drawn, the flare's own glow discs are hidden. A flare that has stuck (still for
+  160 ms) goes back to its own flame (`fire.flare`). A molotov keeps its bottle under the ball.
+- **A fire zone** (`fire.ring`, `fire_area_03` at 0.8, strength 0.6): a burning ring the zone's size under its
+  tongue-card flames, kept faint so the patch's flames and scorch still read (the burning patches keep their look),
+  fading with the zone.
+- **A flame trap** (`fire.trap`, `fire_05` at 1.12, along the nozzle; `fire.trapring`, `fire_area_01`): the jet is the
+  pack's fire, and the old pale-yellow cylinder is hidden while it's drawn (the fallback otherwise). A ring burns where
+  the jet licks the floor, 3.2 m out along the nozzle.
+
+Reduce flashing: the fireball is held still (`steady`: its core alone, no particles) and dimmer; the rings are held
+still and dimmer; a stream's trail is dimmer. The flicker check has a moment for the fireball (`fireball`, flashing3).
+
+Performance: one trail per shooter (not per puff), a fireball only on rounds in flight (flares and molotovs, a few at
+a time), one ring per zone or trap and one jet per trap; all lasting places, so Low draws 4 loops, Medium 10, High 16, nearest first, and
+the pool reuses them. Nothing new per hit; hiding the fallback shapes is one `setEnabled` per round per frame. The trail's world-space particles cost one matrix multiply each, as before.
+Pictures, before and after (in play): docs/pictures/binbun-fx-b-2-fire-before.jpg,
+docs/pictures/binbun-fx-b-2-fire-after.jpg.
+
+### Portals: shapes, looks and their own blink (game/fixtureFx.ts, 2026-12-09)
+
+BinBun audit proposal 3: a portal (MapMaker, Swirl off) takes an optional **Shape** (`shape`: gate, oval or round)
+and **Look** (`look`: 01 to 11, the Portal pack's colour sets; none: today's swirl in the portal's colour), with no
+map format change. The pack's 33 effects (gate, oval and portal 01-11) ship in `portal_fx` (about 7 KB gzipped), each
+fitted to the portal's opening (fixtureFx.ts `portalQuad`). Someone stepping through makes the portal shut and open
+again (`portalBlink`: 0.7 s, shut to 35%), the pack's own open animation driven by the player (`VfxHandle.setOpen`),
+in place of the teleport flash it borrowed; switched off by logic it closes the same way.
+
+Reduce flashing: the portal is held still, shuts only to 70% over 1.2 s, and the white Look 09 is drawn at 75%. The
+flicker check has a moment for it (`portal09`, flashing2). Performance: one lasting effect a portal, as before (a
+fixture: the nearest few by graphics quality); the blink is a uniform, nothing new is started. Pictures:
+docs/pictures/binbun-fx-b-3-portals-before.jpg, docs/pictures/binbun-fx-b-3-portals-after.jpg,
+docs/pictures/binbun-fx-b-3-portals-blink.jpg (the blink, Reduce flashing off), docs/pictures/binbun-fx-b-3-portals-inspector.jpg.
+
+### Areas of light (game/areaFx.ts, 2026-12-09)
+
+BinBun audit proposal 8: the Magic Area pack on the ground, one lasting effect each (content/vfx.json `map.lasting`
+`area.*`):
+
+- **King of the Hill:** the active hill's rim (`area.hill`, `rim_area_vfx_02`) in its holder's colour (white:
+  nobody, amber: contested), round the hill's own disc.
+- **Bomb sites:** ripples (`area.bombsite`, `ripple_area_vfx_04`) inside the painted ring.
+- **Rescue zones:** a dimmed pillar of light (`area.rescue`, `pillar_area_vfx_05` at 0.55 strength).
+- **Gravity zones:** a lift (`area.gravity`, `lift_area_vfx_02`) rising off the floor where gravity is light, sinking
+  from the top in warm orange where it is heavy, stronger the further from normal.
+- **Spawn protection:** the hill's rim, small, at the player's feet (`shield.spawn`), in place of the crackling
+  lightning ball round the body.
+- **MapMaker's Area of Light** (palette: Area of Light; a light's `area` and `areaSize`): glow, rim, pillar of light,
+  ripples or lift, in the light's colour, lit and dimmed with it (logic can switch it). MapMaker shows a faint
+  disc of its size. Not used: `pillar_area_06` (too bright).
+
+Reduce flashing: every area is held still (`steady`: no rippling, rising or pulsing) and dimmer, a pillar dimmer again
+(`PILLAR_CALM`); the spawn rim stays, held still. The flicker check has a moment for them (`areas`, flashing4: a white
+pillar, ripples and a lift at night). Performance: one lasting effect per area (objectives as fixtures, areas of light
+as decoration, so Low draws the nearest 4 loops, Medium 10, High 16), one per protected player in sight (as the ball
+was); nothing per frame beyond moving it. Pictures: docs/pictures/binbun-fx-b-4-areas-before.jpg,
+docs/pictures/binbun-fx-b-4-areas-after.jpg, docs/pictures/binbun-fx-b-4-areas-mapmaker.jpg.
+
 ## Blasts leave their mark (game/blastMarks.ts)
 
 Owner, 2026-12-05, "Blast pass": explosions reuse the burning patches' effects. Everything here is cosmetic and on
@@ -544,6 +633,216 @@ reaches (sim/barrels.ts, `match.ignite`). Shared look data: content/vfx.json `ma
   check's `blast` and `barrels` moments record it.
 - **Cost:** docs/perf/2026-12-05-blast-pass.md.
 
+## Small splashes (streams and pops; game/fxMap.ts smallSplash, game/splashMerge.ts)
+
+Owner, 2026-12-08: "the goo gun (pink) and flamethrower ... impacts are explosions as if they are grenades or rockets
+... we need to improve these weapons to improve overall performance." A flamethrower lands a splash 20 times a second
+and a goo gun 5; each was drawn and heard as a grenade's blast (the default explosion, its blast marks above with 3
+burning patches for the flame, a light, camera shake, rumble, thrown bodies and the layered boom).
+
+- **Which.** A projectile's splash that throws no one in the match: shared impact.ts `blastKnockback` 0, under 35 splash
+  damage with no `knockback` of its own. Today the Flamethrower, Goo Gun, Acid Blaster, Singularity Cannon's orb
+  landing, the Plasma Rifle's bolt (not its charged orb), the speeder's guns, the Flare Gun and the Oil Slicker's
+  igniter. Engine-wide by the weapon's numbers, on every map; the `explode` event carries the weapon, and its radius
+  tells a weapon's two fires apart (`splashSpecOf`). A singularity's collapse, swarm rockets and everything that throws
+  stay blasts.
+- **How it looks.** Its own small impact, a minor effect (dropped first when many play): content/vfx.json `map.splashes`
+  by weapon, then projectile visual (flame: an orange-tinted flare burst; goo: a pink splat; bubble: a green pop;
+  vortex: a violet swirl), then that visual's explosion (the plasma bolt's and the flare's own), then `default`. Scale
+  per metre of radius, at least 0.22. No fireball, blast marks, light, haze, camera shake, rumble or thrown bodies.
+  Past the effects' cap nothing stands in (the round's own look, its zone and the status aura carry it).
+- **How it sounds.** Its weapon's `explosionSound` (goo, acid bubble, vortex), else an energy tick (plasma), else nothing
+  for fire (the flamethrower's own roar carries it). Never the explosion layers.
+- **Merged.** One look and one sound per shooter stands for the splashes of the same weapon within 120 ms and 1.2 m of
+  it: a stream held on a spot shows about 7 a second, a stream swept along a wall shows each new spot. Nothing in the
+  match changes: every splash still burns, slows, poisons and hurts, and zones and ignition are as before.
+- **Merged in the match too (fix batch 2026-12-09).** The match sends only the splashes the clients draw (shared
+  sim/smallSplash.ts: the same rule, `SplashThin` in Match.explode): one `explode` event per shooter for those within
+  120 ms and 1.2 m of the last sent, so a flamethrower is ~7 events a second on the wire instead of 20, a goo gun ~5
+  (its blobs come 200 ms apart). The event is as it was (no new field, protocol 5 unchanged): a client on an older build
+  draws what it gets, fewer hits from a newer host. The bots hear the stream by the events sent (a noise lasts a
+  second). The client still merges what it gets (a host on an older build sends them all), timed by the snapshot's tick,
+  not arrival, so the network's jitter never drops one the match sent. `?perfoff=splashnet`: a match this page hosts
+  sends every splash, for measuring.
+- **The rounds.** Flame puffs, goo blobs and acid bubbles are GPU instances of one sphere per look (arsenalVisuals.ts
+  `sharedShape`); the rockets', mines', frost and plasma rounds share one material per look (view.ts `projMat`): a fresh
+  material per round was never freed and piled up.
+- **Reduce flashing.** Dimmed (at most half bright) and faded in, and at most one every 0.4 s per shooter.
+- `?perfoff=streamfx` draws them as before. **Cost:** docs/perf/2026-12-08-stream-impacts.md.
+
+## Goo and acid zones (BinBun's Poison VFX; game/arsenalVisuals.ts ZoneVisuals; owner, 2026-12-09)
+
+The owner approved the unused BinBun effects (docs/BINBUN_AUDIT.md, proposals 1 and 2).
+
+- **Goo Gun.** Each goo zone plays Poison VFX's magenta-purple puddle (`puddle.goo`: `poison_puddle_vfx_04`) over its
+  splat while the zone lasts; the splat stays as the shape under it. (The pack's purple `_03` puddle points its
+  bubbles' mesh at a material and draws them as tall pink boxes, so `_04` it is.) Its splash is the purple area
+  (`poison_area_vfx_03`) played as its two-second `oneshot` (it swells in 0.5 s and fades out; content/vfx.json
+  `anim`, godotVfx.ts VfxOptions `anim`, the one-shot's `alpha_multiplier` track read), in place of the pink-tinted
+  melee hit. Pictures: docs/pictures/binbun-fx-a-goo.jpg.
+- **Acid Blaster and gas grenade.** A toxic zone keeps Poison VFX's cloud where it burst and lays its green area
+  (`area.toxic`: `poison_area_vfx_01`) on the floor under it (found once by a ray down: a bubble can burst in the air),
+  showing how far it reaches. Its edge is soft and fades into the ground at 5 m, so the reach is marked twice: a thin
+  steady green rim on the floor at the radius (one in-house torus), and the in-house dome kept very faint over it (0.25
+  of its own look, `TOXIC_DOME_UNDER`; whole again while neither the cloud nor the area has a place). The acid splash is the green area's `oneshot` (`poison_area_vfx_01`, about 2.5 s like the goo's; the green puddle's ran 8 s and under sustained fire would fill the cap on small splashes) in place of the green-tinted hit.
+  Pictures: docs/pictures/binbun-fx-a-acid.jpg.
+- **One lasting effect per zone, never per hit.** The small-splash rule stands (the splash stays one merged minor
+  effect per shooter every 120 ms). Puddles and areas are `ground` effects: together they hold at most half of the
+  lasting places (lastingFx.ts GROUND_SHARE: Low 2, Medium 5, High 8, nearest first), so ten guns' puddles never take a
+  fire's, a cloud's or an aura's place; the zones left without one are their splat alone, as before.
+- **Reduce flashing.** Ground effects come up dimmer (0.7) and run at 0.6 of their speed (arsenalVisuals.ts
+  `GROUND_CALM`); the splash is dimmed and faded in like every small splash.
+- **Cost.** A puddle is two flat 4 m planes and 24 bubbles; ten Goo Guns firing on High is at most 8 puddles drawn
+  (192 bubbles) plus at most 10 minor splashes (16 bubbles each), where it was 8 x 0 and 10 hit flashes. A toxic zone
+  is two places (cloud and area: on Low only the nearest zone gets both) and an area's 16 bubbles, plus the faint dome
+  and the rim (two in-house meshes).
+
+## The Singularity's well (BinBun's Portal VFX; game/arsenalVisuals.ts ZoneVisuals; owner, 2026-12-09)
+
+docs/BINBUN_AUDIT.md proposal 4. Pictures: docs/pictures/binbun-fx-a-singularity.jpg (a low well and one 4.5 m up).
+
+- **Look.** The danger is the well, and it can be up in the air, so it reads there: Portal VFX's round portal 11
+  tinted a deep violet (`singularity.portal`, tint `#6a1fd0`) stands at the well, turned to face the camera, round
+  the in-house black core at the well's real middle (where the pull comes from). The faint violet 8 m sphere stays,
+  showing the reach. Under a well within 3 m of the floor, a soft dark shadow (one in-house disc). The violet ring
+  stands in only while the portal has no lasting place. (A first pass laid a cyan portal flat on the floor with a
+  void fire: it read as a heal or teleport pad.)
+- **Reduce flashing.** The portal is held still (no swirl, no sparks: `steady`) at 0.75 (`SINGULARITY_CALM`); the core
+  no longer throbs.
+- **Cost.** One lasting place a well (one Singularity's well at a time per shooter, 2.4 s): the portal's three quads
+  and 32 sparks; the in-house core, reach sphere and shadow are three plain meshes.
+
+## Pickup glows for gear, powerups and falling drops (BinBun's Loot VFX; game/lootGlow.ts, game/view.ts; owner, 2026-12-09)
+
+docs/BINBUN_AUDIT.md proposals 6 and 7. Pictures: docs/pictures/binbun-fx-a-pickups.jpg.
+
+- **Look.** Powerups get the mythic ground glow tinted rose (`loot.powerup`), throwables, jetpacks, gliders and UAVs the
+  epic one tinted violet (`loot.gear`); both drop the pack's pillars, flare and shape particles so only the swirl and
+  ring stay (the pickups' own discs keep their colour). A drop still in the air (a supply drop, a thrown-out weapon)
+  wears the legendary floating glow (`loot.air`), which lingers 0.8 s after it lands and fades into the ground glow.
+- **Reduce flashing.** The new glows are decor places like the other loot glows: calm runs them slower and dimmer, and
+  the air glow is held at the calm loot level and fades out over 0.8 s once landed (`airGlowLevel`) instead of
+  switching off.
+- **Cost.** All three are decor lasting places under the loot share (at most 2 / 5 / 8 on Low / Medium / High, within
+  the loot glow range); nothing is drawn per pickup beyond that cap.
+
+## Status and powerup auras (BinBun's Stylized Status FX; game/statusFx.ts, game/powerupAura.ts; owner, 2026-12-09)
+
+docs/BINBUN_AUDIT.md proposal 2's status half. Pictures: docs/pictures/binbun-fx-a-status.jpg,
+docs/pictures/binbun-fx-a-powerups.jpg.
+
+- **Frozen.** A frozen character wears the pack's crystal shard shell (`status.frozen`, vfx_status_shard) in place of
+  the ice crystals and the block of ice; the block comes back whenever the shell has no place.
+- **Being healed.** Yellow-green crosses rise round a character whose health rose in the last 1.5 s (`status.heal`,
+  vfx_status_heal): a medic's beam, a medkit, a dispenser, a supply, a health pickup. Read off the snapshot's health,
+  so the dispenser (which sends no event) shows too. It is the least of the status auras (any other status wins),
+  and not shown while Regen's own aura shows the same crosses. The pack's heal_particle shader drew nothing here, so
+  it is ported (godotVfx.ts `StatusFX/heal_particle`: a hard-edged plus sign).
+- **Powerups.** Each of the eight has its own aura round the body, no longer a flame at the feet: Overdrive glow,
+  Damage dark, Speed water, Vampire magic tinted red, Rapid divine tinted orange, Regen heal, Moon purple tinted pale
+  blue, Bottomless green. Holding several, the first in that order shows. Not on a Phantom.
+- **Reduce flashing.** Status auras as before (half speed, 0.65, eased in); powerup auras 0.6 instead of 0.75 and
+  half speed.
+- **Cost.** Status auras: the nearest 3 within 40 m, as before. A powerup aura is one lasting place a character
+  (effects of the moment), within 40 m; the lasting caps (4 / 10 / 16 by quality) bound them with everything else.
+  An aura is 32 to 128 particles (two emitters of 16 to 64) and up to two meshes (a shell, streaks).
+
+## Light from shots and blasts (game/flashLights.ts, game/flashLightPlan.ts; Look pass 1)
+
+Look pass 1 item 4 (TECH_ROADMAP Lighting 3, FX 1): muzzle flashes and explosions light what's round them, warm, on
+walls, floors and faces, most of all at night and indoors (by day outdoors the sun outshines them).
+
+- **A few short-lived lamps.** Every shot near the camera (your gun's muzzle in first person; another player's, or
+  yours in third person, at their gun's muzzle) and every blast (a little over where it went off; a vehicle's 1.3 times
+  as far) is a source. Each frame the **nearest** sources within 45 m get a lamp, up to the tier's cap: **Low 2,
+  Medium 4, High 8**; the rest light nothing. A shot is a warm orange-white (`#ffb36b`, 2.4, 6 m reach) gone in a few
+  hundredths of a second (falling with a 0.045 s time constant); a blast is deeper orange (`#ff9442`, 7, 5 m + 1.6 m a
+  metre of radius), flaring in 0.03 s and dying away over 0.42 s + 0.03 s a metre of radius. A suppressor's smaller
+  flash lights less; a flash hider's none lights nothing.
+- **In the map's clustered lights.** The lamps are point lights in the map's clustered light container, put in with
+  its own `addLight` as the burning patches' light is (a scene light would rebuild every lit material's shader at the
+  first shot, and frozen static materials would never see it). They are made once, when the container is there, and
+  parked dark out of sight when idle (in no screen tile, so they cost the GPU nothing). The container is not changed:
+  the lamps take only the room its tile mask already has beyond the map's lamps and the fire's reserve
+  (`maskRoom`; more than fit and every lamp goes out on a phone), so on a phone whose mask is full there are fewer or
+  none. No container (a map without lamps, phones on Low, Room lights off): no light; the flashes still glow.
+- **Reduce flashing.** Nothing blinks: a source eases up over a quarter of a second and down over half a second, held
+  up while shots keep coming, so a gun firing is one steady warm glow rather than a strobe at its rate of fire; shots
+  light at 0.4 and blasts at 0.45 of their brightness (a blast also dimmed by `blastStrength` near the camera, as its
+  fireball is); a lamp that loses its source to a nearer one fades where it is before it lights another (no light
+  jumping across the room). Its moment in the flicker check: `shotlight` (a firefight in the dark room lit only by its
+  shots: your machine gun, a bot 2 m in front firing back ten rounds a second, a grenade in the corner); `muzzle` and
+  `blast` record the light too.
+- **Cost.** CPU: a few sources a frame, sorted by distance (none when nothing fires). GPU: each lit lamp adds its
+  pixels' share of a clustered light while it lasts. docs/perf/2026-12-06-flash-lights.md; `?perfoff=flashlights`
+  turns it off to compare. Unit tests: client/test/flashLights.test.ts (cap and room, nearest first, the sharp and
+  calm levels, no jump between frames with the setting on).
+
+## Light from glowing surfaces (game/glowLights.ts, game/glowLightPlan.ts; Look pass 1)
+
+Look pass 1 item 5 (owner, 2026-12-04: "queue the emissive lighting"): glowing pieces (light panels, neon tubes, glow
+trim, beacons, lamp glass, lava rock, pools of lava and acid) light the walls and floors round them in their own
+colour, not only glow with bloom.
+
+- **Found from the map's data, once at load** (`glowPieces`; no per-map code, no meshes read): every still block of a
+  glowing material (a material with `emissive`: Light Panel, Glow Trim, Neon Tube, Red Beacon, Lamp Glow, Lava) and
+  every liquid that glows (lava, acid; not water or swamp). A block's colour is its emissive colour (its tint times the
+  material's colour) at full brightness; its strength comes from how bright that is and how big its glowing face is,
+  its reach 2.5-9 m with its size. A strip longer than about 4 m is cut into a piece every 4 m along its length; a pool
+  into a grid of pieces at least 6 m apart (at most 48), half a metre over its surface. Pieces within 2.2 m of each
+  other and alike in colour merge into one (a row of neon tubes is a lamp or two, not one a tube). Left out: blocks
+  that come and go or move (breakable, crumbling, trapdoor, starting hidden, carried by a mover), force fields and
+  glass. All the official maps' pieces are found in a few milliseconds (Sushi Belt Sumo, the most, 312 pieces in about
+  1 ms).
+- **MapMaker:** automatic. A glowing block or liquid has a **Glow light** switch (on by default) and a **Glow
+  strength** (0.25-3, 1 by default) in the inspector, saved as `glowLight` (0: no lamp; absent: 1; an optional field,
+  no map format number).
+- **Nearest first, within the tier's cap.** Twice a second (and when the camera has moved 2 m) the pieces nearest the
+  camera (by distance less reach, within 40 m) get a lamp each, up to **Low 4, Medium 8, High 16** and the room the
+  light mask has. The lamps are point lights in the map's clustered light container, put in with its own `addLight` as
+  the fire's and the flash lamps' are (no material recompiles, the container unchanged); they take only the mask's room
+  beyond the map's lamps, the fire's reserve and the flash lamps' largest pool (`maskRoom`), so they never put a map
+  lamp out on a phone. No container (a map without lamps, phones on Low, Room lights off): no light; the pieces still
+  glow. (Maps with glowing pieces but no lamps, Grid Rings and Void Yard, have no container and so no glow light yet:
+  docs/perf/2026-12-06-glow-lights.md.)
+- **Maps with no lamps** (fix batch 2026-12-08): only a lamp used to make the map's container, so Grid Rings, Void
+  Yard and Sky Islands' lava pool (glowing pieces, no lamps) lit nothing. A map with glowing pieces now makes it too,
+  sized as a lamp's would be (its lamps plus the fire's room; `ScenarioVisuals.lightContainerForGlow`); not in the editor,
+  and not on a phone on Low, where a map's lamps are dropped.
+- **Steady.** A lamp holds its level frame after frame: no flicker, no pulse. When the nearest pieces change, a lamp
+  that loses its piece eases out where it is (0.4 s) and only a dark lamp takes a new piece, easing in (0.6 s), so no
+  light slides across a room. Reduce flashing: the same, eased a little slower still (0.6 s out, 0.9 s in). It is not a
+  new kind of bright moment, so it has no flicker-check moment of its own; the flicker flows run with it on.
+- **Day cycle.** On a map with a day cycle an outdoor piece's lamp (no roof over it: shared `underCover`, as for the
+  outdoor lamps) follows dusk and dawn with the lamps, down to 0.3 of its strength by day; indoor pieces stay as they
+  are. Without a cycle the lamps are always at their night strength, as the map's own lamps are.
+- **Cost.** docs/perf/2026-12-06-glow-lights.md; `?perfoff=glowlights` turns it off to compare. Unit tests:
+  client/test/glowLights.test.ts (which pieces, colour and strength, strips and pools, merging, roofs, every official
+  map's pieces, the cap and room, nearest first, eased in and out, steady, day and night).
+
+## Lava and acid on High (game/waterVisuals.ts, game/mistClear.ts; fix batch 2026-12-08)
+
+On High the lava pools drew cream-white where Medium draws a dark crust over hot orange seams (lane B's lead,
+2026-12-06; pictures `docs/pictures/fix-lava-*.jpg`, before and after on High, after on Medium, Cinder Foundry). Taken
+apart in the browser (each part of High's post-process turned off in turn), three things stacked up, all on High only:
+
+- **The mist took the lava for the horizon.** High's height fog (skyEffects.ts) reads the depth High's pre-pass
+  writes, and a liquid's own shader writes none, so every lava pixel read as nothing drawn and was fogged as the far
+  horizon: up to 70 % of the mist colour over every pool (Cinder Foundry's mist lies in its pits). The fog pass is now
+  told where the glowing pools' surfaces are (lava and acid, the biggest eight, `mistClearPools`), finds a pool along
+  the view ray (inside its outline, nothing drawn nearer) and leaves it 85 % clear: heat burns the mist off. The mist
+  over a walkway or in the air above a pool stays.
+- **The colour clipped.** The glowing shader sends hot seams at about 2.7 red, 0.9 green; on High the frame's
+  post-process does the tone mapping, and the colour arrived clipped at 1 a channel, so red and green came out nearly
+  equal: pale yellow. Now it tone maps itself as on Medium (`aces`) and hands High what Medium shows, in linear light and
+  a little under it (× 0.7: the world grade and eye adaptation lift it again). Nothing in it reaches the bloom's
+  threshold as a white sheet; no flash or flicker is added (the pulse is the same slow 1.7 rad/s swell as before).
+- **The bank glow covered everything.** Lava is opaque, so High's scene depth held its own surface: no depth anywhere,
+  and the bright seam glow meant for where the crust meets the bank lit the whole pool. Lava and acid now read the
+  depth baked under them, as on Medium (and High makes no depth map for them).
+
+Water is unchanged (its own path). Tests: client/test/lavaHigh.test.ts.
+
 ## Reduce flashing (seizure safety)
 
 The owner dropped a planned flashbang ("I don't want to give people seizures", 2026-11-06) and asked for this setting.
@@ -572,10 +871,13 @@ What flickered, and what the setting does to each:
 | Diving into water or another liquid | the haze snaps on and off at the surface | eased over a third of a second |
 | Pickups' floor glows (`lootGlow.ts`, Binbun's Loot VFX) | streaks turning slowly, a slow bob, sparkles drifting up; eased in over a second | held still, no sparkles, 0.5 of its strength instead of 0.8, eased in over two seconds; its dark outline as dark as with the setting off (it adds no light) |
 | Burning patches (`patchFire.ts`: lit oil, a molotov's or flamethrower's fire) | flames at full brightness and speed; ember glow at 1.3; the light swelling ±12 % under 2.1 Hz | flames 0.75 as bright, 0.6 the speed; glow 0.9, eased in; the light ±4 % under 0.53 Hz; half the embers. Either way cards fade out near the camera. Its moment: `oilfire` |
-| Status auras on other characters (`statusFx.ts`, Binbun's Stylized Status FX: burning, poisoned, slowed by goo, chilled or frozen) and the plain shell | flames, bubbles and ice crystals drifting at the pack's speed, eased in over a quarter second; the plain shell pulses about twice a second | half speed, 0.65 of its strength instead of 0.8, eased in over about 0.8 s; the plain shell holds still |
+| Light from shots and blasts (`flashLights.ts`) | a shot's lamp flares and falls in a few hundredths of a second (flickering with an automatic's rate of fire); a blast's flares in 0.03 s | 0.4 (shots) and 0.45 (blasts) as bright, eased up over 0.25 s and down over 0.5 s, held while firing: one steady glow; a lamp fades before moving. Its moment: `shotlight` |
+| Light from glowing surfaces (`glowLights.ts`) | steady lamps; a lamp changing pieces eases out over 0.4 s and in over 0.6 s | the same steady lamps, eased out over 0.6 s and in over 0.9 s: never a jump or a flicker |
+| Status auras on other characters (`statusFx.ts`, Binbun's Stylized Status FX: burning, poisoned, slowed by goo, chilled, frozen, being healed) and powerup auras (`powerupAura.ts`) and the plain shell | flames, bubbles and ice crystals drifting at the pack's speed, eased in over a quarter second; the plain shell pulses about twice a second | half speed, 0.65 of its strength instead of 0.8, eased in over about 0.8 s; the plain shell holds still |
 | The low-health warning (`lowHealth.ts`, below 35 % health) | the screen's edges darken toward near-black and the world loses colour, eased in over 0.6 s and out over 1 s; a heartbeat every 1.35 s at 35 % to every 1 s near death; the health bar brightens 25 % with each beat (a soft sin² bump over 0.4 s) | the same darkening and grey, eased in over 1.2 s; the bar's bump at 0.6 of that. Never a red, never brighter than the scene, never more than once a second. Its moment in the flicker check: `lowhealth` |
 | A portal's swirl and a jump pad's lift (`fixtureFx.ts`, Binbun's Portal VFX and Magic Area VFX) | the swirl turns slowly and draws inward, the lift's streaks rise slowly; eased in over about a second | held still, dimmer (portal 0.7 of its strength, pad 0.6), eased in over about two seconds |
 | Blood by character's sparks and wisps (`bloodVisuals.ts`; Binbun's Electric FX off a robot, Hit FX tinted white-grey off a ghost) | at the pack's size and strength (the wisp 0.45 of it, eased in), at most one of each every 60 ms | 0.8 of the size, 0.55 of the strength, eased in over 0.12 s, at most one of each a second (a machine gun on a robot no longer crackles ten times a second); the `flashing` flow's `blood` moment |
+| Small splashes (a flamethrower's flames, goo blobs, acid bubbles, plasma bolts: `View.splash`, `splashMerge.ts`) | their own small impact (map.splashes), minor, one per shooter every 120 ms within 1.2 m | at most half bright, faded in, at most one every 0.4 s per shooter; the `flashing4` flow's `flamestream` and `goostream` moments |
 | A rank-up's badge (`rankGlow.ts`; Options → Ranks & badges, the kill feed and over the head) | swells to 1.45 × and a soft halo in its colour rises and fades over a second | swells to 1.2 ×, the halo at most 0.3, eased in and out over the second |
 | A level-up on the post-match screen (`progressScreen.ts`, after the match only) | the panel's edge warms to gold, a 22 px glow at 0.28, eased in once over 0.9 s | over 1.6 s, the glow 14 px at 0.16 |
 | An unlock's card on the post-match screen (`progressScreen.ts`, after the match only) | each eases in (opacity and a 6 px rise) over 0.6 s, one after another; a steady gold edge | over 1.2 s each, 0.6 s apart |
@@ -601,8 +903,8 @@ the scenes its moments need:
 |---|---|---|
 | `flashing` | arc, fence, blast, cookoff, pairtp | |
 | `flashing2` | muzzle, pair, jackpot, fight, rankup, glint | |
-| `flashing3` | rain, snow, loot, fixtures, status, bolts, barrels, oilfire | |
-| `flashing4` | blood, alarm | lowhealth, scope, frozen, shelffade, eyeout |
+| `flashing3` | rain, snow, loot, fixtures, status, bolts, barrels, oilfire, shotlight | |
+| `flashing4` | blood, alarm, flamestream, goostream | lowhealth, scope, frozen, shelffade, eyeout |
 | `flashing5` | | shelves, tunnel, lootlight, hitkick, powerups, inside |
 
 **A new moment goes in the shortest flow** (`e2e/timings.json`): add it to the scene, then its name to that flow's

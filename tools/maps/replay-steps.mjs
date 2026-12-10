@@ -243,7 +243,7 @@ for (const o of ops) {
   }
 }
 if (mapOut !== '-') {
-  const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 600000 }), page.click('#ed-export', { timeout: 180000 })]);
+  const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 600000 }), page.click('#ed-file-btn', { timeout: 180000 }).then(() => page.click('#ed-export', { timeout: 180000 }))]);
   await dl.saveAs(mapOut);
   console.log('exported', mapOut);
 }

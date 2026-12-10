@@ -8,6 +8,9 @@ import {
   MODE_LABELS,
   newMapDocument,
   newTerrain,
+  applyCommand,
+  openingCommand,
+  roomCommand,
   setupFamily,
   withMainMode,
   type BoundaryStyle,
@@ -30,20 +33,45 @@ import { themeStylePacks } from './paletteCatalog.ts';
 export const STARTER_TERRAIN = 160;
 
 export const NEW_MAP_SIZES: readonly [number, string, string][] = [
-  [96, 'Skirmish', '96 m · a few players'],
-  [160, 'Medium', '160 m · most modes'],
-  [240, 'Large', '240 m · vehicles'],
-  [320, 'Huge', '320 m · big battles'],
+  [96, 'Skirmish', '24 × 24 bays · 96 m · a few players'],
+  [160, 'Medium', '40 × 40 bays · 160 m · most modes'],
+  [240, 'Large', '60 × 60 bays · 240 m · vehicles'],
+  [320, 'Huge', '80 × 80 bays · 320 m · big battles'],
   [0, 'Sky map', 'No terrain · floating'],
 ];
 
 /** A Ground theme as a menu shows it: its name and its base ground ("Quarry · Gravel"). */
 export const groundThemeLabel = (g: GroundThemeDefinition): string => `${g.displayName} · ${coreMaterials.get(g.base)?.displayName ?? g.base}`;
 
-/** A blank map: the starter room and spawn, on open ground of `size` metres (just under the floors, all the base of `groundTheme`) or none. */
-export function starterMap(size: number | null, groundTheme: string = DEFAULT_GROUND_THEME): MapDocument {
-  const doc = newMapDocument('Untitled Map');
-  return size ? { ...doc, terrain: { ...newTerrain(size, 2, [0, 0], groundTheme), baseY: -0.15 } } : doc;
+/** What a new map starts with (MapMaker 2a): a small building made of parts, or an empty site (the spawn alone). */
+export type StarterKind = 'room' | 'empty';
+
+export const STARTER_KINDS: readonly (readonly [StarterKind, string, string])[] = [
+  ['room', 'A room of parts', '2 × 2 bays with a door: change it with the Build tool'],
+  ['empty', 'An empty site', 'Just the ground and a spawn point'],
+];
+
+/**
+ * The starter building (MapMaker 2a, docs/MAPMAKER_SHELL.md): a Room of parts on bays (0, 0) to (1, 1), the 8 m the
+ * old tile room took, with a door in its south wall (facing MapMaker's first view), round the spawn at the middle.
+ * Made with the Build tool's own commands, so it is a building like any drawn by hand.
+ */
+export function withStarterRoom(doc: MapDocument): MapDocument {
+  const room = roomCommand(doc, { x0: 0, y0: 0, x1: 1, y1: 1 }, 0);
+  if ('error' in room) return doc;
+  let out = applyCommand(doc, room.command);
+  const door = openingCommand(out, { bay: [0, 0], side: 'S' }, 0, 'door');
+  if (!('error' in door)) out = applyCommand(out, door.command);
+  return out;
+}
+
+/** A blank map: the starter (a room of parts, or none) and spawn, on open ground of `size` metres (just under the floors, all the base of `groundTheme`) or none. */
+export function starterMap(size: number | null, groundTheme: string = DEFAULT_GROUND_THEME, start: StarterKind = 'room'): MapDocument {
+  const base = newMapDocument('Untitled Map');
+  // No tile room any more: new maps start with parts (MapMaker 2a; the review's 3.1 "two systems").
+  const blank: MapDocument = { ...base, classicStructure: { ...base.classicStructure, tiles: [] } };
+  const doc = size ? { ...blank, terrain: { ...newTerrain(size, 2, [0, 0], groundTheme), baseY: -0.15 } } : blank;
+  return start === 'room' ? withStarterRoom(doc) : doc;
 }
 
 /** The main modes Map properties' Mode offers (its pick, what TEST plays). */
@@ -93,6 +121,8 @@ export interface NewMapSetup {
   /** The most it takes in its main mode (Map properties' Players by mode); null: automatic, from its spawns and size. */
   upTo: number | null;
   boundary: '' | BoundaryStyle;
+  /** What it starts with (MapMaker 2a): a room of parts or an empty site. */
+  start: StarterKind;
 }
 
 /** New map's choices as it opens: what a blank map was before the setup screen (Create straight away makes that). */
@@ -107,6 +137,7 @@ export function newMapDefaults(): NewMapSetup {
     best: blank.metadata.recommendedPlayers.max,
     upTo: null,
     boundary: '',
+    start: 'room',
   };
 }
 
@@ -153,7 +184,7 @@ function withPlayers(doc: MapDocument, s: Pick<NewMapSetup, 'best' | 'upTo' | 'm
 
 /** A new blank map from New map's choices (the defaults give exactly the blank map New made before). */
 export function newMapFromSetup(s: NewMapSetup): MapDocument {
-  const blank = starterMap(s.size || null, s.ground);
+  const blank = starterMap(s.size || null, s.ground, s.start ?? 'room');
   const themed: MapDocument = coreThemes.get(s.theme) ? { ...blank, classicStructure: { ...blank.classicStructure, theme: s.theme } } : blank;
   const moded: MapDocument = { ...themed, metadata: { ...themed.metadata, supportedModes: setupModes(s) } };
   const doc = withPlayers(moded, s);
@@ -291,6 +322,7 @@ export function setupFields(dialog: HTMLElement, o: { size: () => number; pickSi
   const best = $<HTMLInputElement>('ed-new-best');
   const upTo = $<HTMLInputElement>('ed-new-upto');
   const boundary = $<HTMLSelectElement>('ed-new-boundary');
+  const start = $<HTMLSelectElement>('ed-new-start');
   const themeNote = $<HTMLElement>('ed-new-theme-note');
   const playersNote = $<HTMLElement>('ed-new-players-note');
   const boundaryNote = $<HTMLElement>('ed-new-boundary-note');
@@ -301,6 +333,8 @@ export function setupFields(dialog: HTMLElement, o: { size: () => number; pickSi
   fill(theme, coreThemes.all().map((t) => [t.id, t.displayName] as const), d.theme);
   fill(ground, groundThemes.all().map((g) => [g.id, groundThemeLabel(g)] as const), d.ground);
   fill(mode, MAIN_MODES, d.mode);
+  fill(start, STARTER_KINDS.map(([v, label]) => [v, label] as const), d.start);
+  start.title = STARTER_KINDS.map(([, label, note]) => `${label}: ${note}`).join(' · ');
   fill(boundary, BOUNDARY_CHOICES.map(([v, label]) => [v, v ? label : 'None (the terrain edge)'] as const), d.boundary);
   best.value = String(d.best);
   upTo.value = '';
@@ -334,6 +368,7 @@ export function setupFields(dialog: HTMLElement, o: { size: () => number; pickSi
       best: b,
       upTo: u,
       boundary: boundary.value as NewMapSetup['boundary'],
+      start: (start.value || 'room') as StarterKind,
     };
   };
 
@@ -426,6 +461,7 @@ export function setupFields(dialog: HTMLElement, o: { size: () => number; pickSi
     lock(best, !!l);
     lock(upTo, !!l);
     lock(boundary, !!owns?.boundary);
+    lock(start, !!l);
     themeLine();
     playersLine();
     boundaryLine();

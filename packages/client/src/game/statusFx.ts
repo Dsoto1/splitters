@@ -5,14 +5,14 @@ import { ease } from './reduceFlashing.ts';
 /**
  * The aura round another character that is burning, poisoned, slowed by goo, chilled or frozen (Binbun's Stylized
  * Status FX; content/vfx.json map.lasting `status.<kind>`): flames licking up round a burning one, green bubbles
- * off a poisoned one, pink bubbles off one stuck in goo, ice crystals round a chilled or frozen one. Drawing only:
+ * off a poisoned one, pink bubbles off one stuck in goo, ice crystals round a chilled one, a shell of crystal
+ * shards round a frozen one, green crosses rising round one being healed. Drawing only:
  * what a status does, and for how long, is the simulation's.
  *
  * Lasting effects of the moment (game/lastingFx.ts, the first tier: someone near you on fire is news), but only
  * the nearest STATUS_FX_MAX characters within STATUS_FX_RANGE ask, so a burning crowd can't take the places of
  * the fires and gas around it. A character with no place keeps the plain look (a glowing outline in the status'
- * colour, game/arsenalVisuals.ts `createAura`); a frozen one keeps its block of ice under the crystals either way,
- * and a poisoned or gooed one its outline under the bubbles (plainStatus). Never asked for your own
+ * colour, game/arsenalVisuals.ts `createAura`); a poisoned or gooed one its outline under the bubbles (plainStatus). Never asked for your own
  * character: from its eyes an aura would be a sheet over the view, and the screen's tint already says it.
  */
 
@@ -34,26 +34,34 @@ export const STATUS_FX = {
   calmSlow: 0.5,
 } as const;
 
-export type StatusFxKind = 'burn' | 'poison' | 'slow' | 'chill';
+export type StatusFxKind = 'burn' | 'poison' | 'slow' | 'chill' | 'frozen' | 'heal';
 
-/** The aura for a character's status bits (the strongest, in the order of the plain shell's colours), or null. */
-export function statusFxKind(bits: number): StatusFxKind | null {
-  if (bits & STATUS_FROZEN) return 'chill';
+/** A character whose health rose shows the heal aura this long after (a medic's beam, a medkit, a dispenser, a supply). */
+export const HEAL_FX_SECONDS = 1.5;
+
+/**
+ * The aura for a character's status bits (the strongest, in the order of the plain shell's colours), or null.
+ * `healing`: its health rose in the last HEAL_FX_SECONDS; the heal aura is the least of them, shown only when nothing
+ * worse is on.
+ */
+export function statusFxKind(bits: number, healing = false): StatusFxKind | null {
+  if (bits & STATUS_FROZEN) return 'frozen';
   if (bits & STATUS_BURN) return 'burn';
   if (bits & STATUS_POISON) return 'poison';
   if (bits & STATUS_SLOW) return 'slow';
   if (bits & STATUS_CHILL) return 'chill';
-  return null;
+  return healing ? 'heal' : null;
 }
 
 /**
- * The status bits the plain look should still show for a character whose pack aura is drawn (`worn`): the block of
- * ice round a frozen one, which says "can't move", and the outline under poison and goo, whose pack auras (pale
- * bubbles) fade into daylight, more so with Reduce flashing on; burning reads on every setting and keeps none.
+ * The status bits the plain look should still show for a character whose pack aura is drawn (`worn`): the outline
+ * under poison and goo, whose pack auras (pale bubbles) fade into daylight, more so with Reduce flashing on; burning
+ * reads on every setting and keeps none, and a frozen one's crystal shell (the pack's shard aura) stands in for the
+ * block of ice, which comes back whenever the shell has no place.
  */
 export function plainStatus(bits: number, worn: boolean): number {
   if (!worn) return bits;
-  if (bits & STATUS_FROZEN) return STATUS_FROZEN;
+  if (bits & STATUS_FROZEN) return 0;
   const kind = statusFxKind(bits);
   return kind === 'poison' ? STATUS_POISON : kind === 'slow' ? STATUS_SLOW : 0;
 }
@@ -81,8 +89,8 @@ export class StatusFx {
   constructor(private readonly lasting: Pick<LastingFx, 'want' | 'drawn'>) {}
 
   /** A live character (not your own) with status `bits`, standing at `feet`, `size` times the usual height, as seen from `cam`. */
-  ask(slot: number, bits: number, feet: Vec3, size: number, cam: Vec3): void {
-    const kind = statusFxKind(bits);
+  ask(slot: number, bits: number, feet: Vec3, size: number, cam: Vec3, healing = false): void {
+    const kind = statusFxKind(bits, healing);
     if (!kind) return;
     const d2 = (feet.x - cam.x) ** 2 + (feet.y - cam.y) ** 2 + (feet.z - cam.z) ** 2;
     if (d2 > STATUS_FX_RANGE ** 2) return;

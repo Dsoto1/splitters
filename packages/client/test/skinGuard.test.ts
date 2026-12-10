@@ -14,7 +14,7 @@ import { Skeleton } from '@babylonjs/core/Bones/skeleton';
 import { Bone } from '@babylonjs/core/Bones/bone';
 import { VertexBuffer } from '@babylonjs/core/Buffers/buffer';
 import { Matrix, Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
-import { SEAM_EXTRA, SEAM_STRETCH, chainName, easeChains, handMesh, handSeams, seamStretch, skinPoints, skinReach, turnsOf } from '../src/game/skinGuard.ts';
+import { SEAM_EXTRA, SEAM_STRETCH, chainName, easeChains, handMesh, handSeams, seamStretch, skinGuardWork, skinPoints, skinReach, turnsOf } from '../src/game/skinGuard.ts';
 
 const engines: NullEngine[] = [];
 afterEach(() => {
@@ -142,7 +142,7 @@ describe('skin between the fingers', () => {
   it("reads how far a part's skin reaches as drawn (the support palm set on the shooting fingers' tips)", () => {
     const h = hand(false);
     const tips = skinPoints(h.mesh, /^middle_03_r$/);
-    expect(tips.length).toBe(4);
+    expect(tips.count).toBe(4);
     const from = Vector3.Zero();
     const across = new Vector3(0, 0, 1);
     // The middle fingertip's strip: z -0.016..-0.004 at rest.
@@ -153,4 +153,43 @@ describe('skin between the fingers', () => {
     expect(skinReach(tips, from, across, true)!).toBeGreaterThan(0);
     expect(skinReach(skinPoints(h.mesh, /^nothing$/), from, across, true)).toBeNull();
   });
+
+  // The cost's shape (docs/perf/2026-12-07-hands-cost.md): your own first-person pistol measured the hand's seams a few
+  // dozen times a frame, each reading a joint's world matrix again for every skin point and influence (9 ms a frame on
+  // an M1 Pro). A measure reads each joint once, whatever the skin's size, and a frame never reads the mesh's vertices.
+  it('reads each joint once a measure, whatever the size of the skin, and the vertices once per mesh', () => {
+    const h = hand(true);
+    const seams = handSeams(h.mesh, 'r')!;
+    const tips = skinPoints(h.mesh, /^(index|middle)_03_r$/);
+    const index = h.chain('index');
+    const middle = h.chain('middle');
+    const reads = h.mesh.getVerticesData.bind(h.mesh);
+    let vertexReads = 0;
+    h.mesh.getVerticesData = (kind: string, ...rest: never[]) => (vertexReads++, reads(kind, ...rest));
+    const frame = () => {
+      const before = { index: turnsOf(index), middle: turnsOf(middle) };
+      layIndex(h);
+      const w0 = { ...skinGuardWork };
+      expect(handMesh([h.mesh], 'r')).toBe(h.mesh);
+      expect(handSeams(h.mesh, 'r')).toBe(seams);
+      easeChains(seams, [
+        { name: 'index', joints: index, before: before.index },
+        { name: 'middle', joints: middle, before: before.middle },
+      ]);
+      skinReach(skinPoints(h.mesh, /^(index|middle)_03_r$/), Vector3.Zero(), new Vector3(0, 0, 1), true);
+      return { measures: skinGuardWork.measures - w0.measures, reads: skinGuardWork.worldReads - w0.worldReads, builds: skinGuardWork.builds - w0.builds };
+    };
+    for (let f = 0; f < 3; f++) {
+      const w = frame();
+      // The two skin sets are held by two joints each (the fingertips): two world reads a measure, never one per point.
+      expect(w.measures).toBeGreaterThan(2);
+      expect(w.reads).toBe(w.measures * 2);
+      expect(w.builds).toBe(0);
+    }
+    expect(vertexReads).toBe(0);
+    expect(seams.points.joints.length).toBe(2);
+    expect(tips.joints.length).toBe(2);
+    expect(tips.count).toBe(8);
+  });
 });
+

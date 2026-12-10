@@ -233,6 +233,11 @@ export const FIRE_LIGHTS_MAX = Math.max(0, ...Object.values(FIRE.light.pool));
 
 export class PatchFires {
   private readonly fires = new Map<string, Fire>();
+  /** This frame's flame, core, smoke and ember cards (reset each frame, kept between them). */
+  private readonly flList = new CardList();
+  private readonly coList = new CardList();
+  private readonly smList = new CardList();
+  private readonly emList = new CardList();
   private flameMesh: Mesh | null = null;
   private coreMesh: Mesh | null = null;
   private smokeMesh: Mesh | null = null;
@@ -479,10 +484,11 @@ export class PatchFires {
     const dist = list.map((f) => Math.hypot(f.middle.x - cam.x, f.middle.y - cam.y, f.middle.z - cam.z));
     const drawn = new Set(firesDrawn(dist.map((d, i) => (list[i]!.ended === null ? d : d + 1e-3)), FIRE.cap[quality], FIRE.lod.range, (i) => this.drawnLast.has(list[i]!.key)).map((i) => list[i]!.key));
     this.drawnLast = drawn;
-    const fl: number[] = [];
-    const co: number[] = [];
-    const sm: number[] = [];
-    const em: number[] = [];
+    // This frame's cards, in lists kept from frame to frame (no new arrays a frame: big battles step 4).
+    const fl = this.flList.reset();
+    const co = this.coList.reset();
+    const sm = this.smList.reset();
+    const em = this.emList.reset();
     const glowCol = hex(FIRE.glow.color);
     let nf = 0;
     let np = 0;
@@ -558,7 +564,7 @@ export class PatchFires {
    * (Fire VFX's own fires are many small round noise cards filled in by Godot's glow pass; drawn as cards without it
    * they read as soft blobs, owner 2026-12-07, so the patches keep the pack's noise and colours on tongue-shaped cards.)
    */
-  private flames(f: Fire, levels: readonly number[], share: number, dt: number, calm: boolean, out: number[]): number {
+  private flames(f: Fire, levels: readonly number[], share: number, dt: number, calm: boolean, out: CardList): number {
     const want = f.flames.length * share;
     const speed = calm ? FIRE.flames.calm.speed : 1;
     const [wx, wz] = FIRE.smoke.wind;
@@ -601,26 +607,26 @@ export class PatchFires {
       const heat = 1 - 0.55 * x;
       const w = env * Math.min(1, lv * 1.4) * f.shown;
       if (w <= 0.01) continue;
-      out.push(px, foot, pz, wd, h, heat, fl.seed, w);
+      out.push8(px, foot, pz, wd, h, heat, fl.seed, w);
       n++;
     }
     return n;
   }
 
   /** Its low hot cores over its thickest spots (wide stubby tongues, yellow-white), up and down with their spots. */
-  private cores(f: Fire, levels: readonly number[], out: number[]): void {
+  private cores(f: Fire, levels: readonly number[], out: CardList): void {
     for (const c of f.cores) {
       const lv = levels[c.site]!;
       const w = lv * f.shown;
       if (w <= 0.01) continue;
       const s = f.sites[c.site]!;
       const wd = c.size * (0.75 + 0.25 * lv);
-      out.push(s.x, s.y - 0.02, s.z, wd, wd * 0.8, 1, c.seed, w);
+      out.push8(s.x, s.y - 0.02, s.z, wd, wd * 0.8, 1, c.seed, w);
     }
   }
 
   /** A blast's plume or dust ring this frame (puffs into the smoke cards); `on` 0 past the distance drawn. */
-  private drifted(d: Drift, on: number, dt: number, now: number, calm: boolean, out: number[], cam: { x: number; y: number; z: number }): number {
+  private drifted(d: Drift, on: number, dt: number, now: number, calm: boolean, out: CardList, cam: { x: number; y: number; z: number }): number {
     const age = (now - d.born) / 1000;
     // Its fire under it: up over a few frames (calm: eased over 0.4 s), down over its `heat` s.
     const want = d.heat > 0 && age < d.heat ? 1 - age / d.heat : 0;
@@ -637,7 +643,7 @@ export class PatchFires {
       }
     }
     const [wx, wz] = FIRE.smoke.wind;
-    d.puffs = d.puffs.filter((p) => (p.age += dt / p.life) < 1);
+    ageOut(d.puffs, dt);
     for (const p of d.puffs) {
       if (d.kind === 'ring') {
         // Rolling out low, slowing, lifting a little.
@@ -669,13 +675,13 @@ export class PatchFires {
       const a2 = a * k * k * (3 - 2 * k) * on;
       if (a2 < 0.004) continue;
       const warm = d.kind === 'plume' ? Math.max(0, 1 - (p.y - p.ground) / (1.6 * d.k)) * d.level : 0;
-      out.push(p.x, p.y, p.z, size, size * (d.kind === 'ring' ? 0.6 : 1), a2, p.rot, warm, d.color.r, d.color.g, d.color.b, p.seed);
+      out.push12(p.x, p.y, p.z, size, size * (d.kind === 'ring' ? 0.6 : 1), a2, p.rot, warm, d.color.r, d.color.g, d.color.b, p.seed);
     }
     return on > 0 ? d.puffs.length : 0;
   }
 
   /** Its smoke: puffs off the flames' tops rising and drifting with the wind, growing and thinning. */
-  private smoke(f: Fire, levels: readonly number[], on: boolean, dt: number, out: number[]): number {
+  private smoke(f: Fire, levels: readonly number[], on: boolean, dt: number, out: CardList): number {
     const [l0, l1] = FIRE.smoke.life;
     if (f.ended === null && on) {
       const lit = levels.reduce((s, x) => s + x, 0) / Math.max(1, levels.length);
@@ -690,7 +696,7 @@ export class PatchFires {
     }
     const [wx, wz] = FIRE.smoke.wind;
     const [s0, s1] = FIRE.smoke.size;
-    f.puffs = f.puffs.filter((p) => (p.age += dt / p.life) < 1);
+    ageOut(f.puffs, dt);
     for (const p of f.puffs) {
       // Rising, slowing as it goes; the wind takes it more the higher it is; a slow curl.
       const up = FIRE.smoke.rise * (1 - p.age * 0.4);
@@ -704,13 +710,13 @@ export class PatchFires {
       const a = FIRE.smoke.alpha * Math.min(1, p.age / 0.2) * (1 - p.age) ** 1.3 * f.shown;
       // Warm low down, over the fire; its own dark grey higher up.
       const warm = Math.max(0, 1 - (p.y - p.ground) / (1.1 * f.k)) * f.level;
-      out.push(p.x, p.y, p.z, size, size, a, p.rot, warm, this.smokeColor.r, this.smokeColor.g, this.smokeColor.b, p.seed);
+      out.push12(p.x, p.y, p.z, size, size, a, p.rot, warm, this.smokeColor.r, this.smokeColor.g, this.smokeColor.b, p.seed);
     }
     return f.shown > 0.01 ? f.puffs.length : 0;
   }
 
   /** Its embers: small sparks rising off lit sites, wobbling, fading. */
-  private embers(f: Fire, levels: readonly number[], share: number, dt: number, calm: boolean, out: number[]): number {
+  private embers(f: Fire, levels: readonly number[], share: number, dt: number, calm: boolean, out: CardList): number {
     const [l0, l1] = FIRE.embers.life;
     if (f.ended === null && share > 0) {
       const lit = levels.reduce((s, x) => s + x, 0) / Math.max(1, levels.length);
@@ -724,7 +730,7 @@ export class PatchFires {
       }
     }
     const [wx, wz] = FIRE.smoke.wind;
-    f.embers = f.embers.filter((e) => (e.age += dt / e.life) < 1);
+    ageOut(f.embers, dt);
     let n = 0;
     for (const e of f.embers) {
       e.vy *= 1 - dt * 0.5;
@@ -732,16 +738,16 @@ export class PatchFires {
       e.y += e.vy * dt;
       e.z += (e.vz + wz * 0.6 + Math.cos(e.age * 8 + e.life * 5) * 0.25) * dt;
       if (f.shown <= 0.01) continue;
-      out.push(e.x, e.y, e.z, 0.045, 0.045, (1 - e.age) * (calm ? 0.6 : 1) * f.shown, 0, 0);
+      out.push8(e.x, e.y, e.z, 0.045, 0.045, (1 - e.age) * (calm ? 0.6 : 1) * f.shown, 0, 0);
       n++;
     }
     return n;
   }
 
   /** The cards of every fire, one draw for each kind. */
-  private draw(fl: number[], co: number[], sm: number[], em: number[], calm: boolean): void {
+  private draw(fl: CardList, co: CardList, sm: CardList, em: CardList, calm: boolean): void {
     if (!this.flameMesh) {
-      if (!fl.length && !co.length && !sm.length && !em.length) return;
+      if (!fl.n && !co.n && !sm.n && !em.n) return;
       this.makeCards();
     }
     const t = performance.now() / 1000;
@@ -753,26 +759,29 @@ export class PatchFires {
     }
     const lit = hex(FIRE.smoke.lit);
     // flames and cores: x y(foot) z width height heat seed w; smoke: x y z w h a rot warm r g b seed; embers: x y z w h a 0 0
-    const tongue = (o: number[], i: number, m: number[], c: number[], e: number[]) => {
+    // (Written straight into the instance buffers at slot `k`.)
+    const tongue = (o: Float64Array, i: number, md: CardBuffers, k: number) => {
       // The card's middle half its height above the foot (the shader stands it upright on that foot).
-      card(m, o[i]!, o[i + 1]! + o[i + 4]! * 0.5, o[i + 2]!, o[i + 3]!, o[i + 4]!);
-      c.push(o[i + 6]!, 0, 0, o[i + 5]!);
-      e.push(0, 0, o[i + 7]!, 0);
+      card(md.matrix, k, o[i]!, o[i + 1]! + o[i + 4]! * 0.5, o[i + 2]!, o[i + 3]!, o[i + 4]!);
+      put4(md.color, k, o[i + 6]!, 0, 0, o[i + 5]!);
+      put4(md.extra, k, 0, 0, o[i + 7]!, 0);
     };
     this.fill(this.flameMesh!, fl, 8, tongue);
     this.fill(this.coreMesh!, co, 8, tongue);
     // (Each puff's own base colour: a fire's smoke, or a blast's dust; its own shape, kept for its life.)
-    this.fill(this.smokeMesh!, sm, 12, (o, i, m, c, e) => {
-      card(m, o[i]!, o[i + 1]!, o[i + 2]!, o[i + 3]!, o[i + 4]!);
+    this.fill(this.smokeMesh!, sm, 12, (o, i, md, k) => {
+      card(md.matrix, k, o[i]!, o[i + 1]!, o[i + 2]!, o[i + 3]!, o[i + 4]!);
       const w = o[i + 7]!;
-      const [r, g, b] = [o[i + 8]!, o[i + 9]!, o[i + 10]!];
-      c.push(r + (lit.r - r) * w, g + (lit.g - g) * w, b + (lit.b - b) * w, o[i + 5]!);
-      e.push(o[i + 11]! * 0.37, o[i + 6]!, 0, 0);
+      const r = o[i + 8]!;
+      const g = o[i + 9]!;
+      const b = o[i + 10]!;
+      put4(md.color, k, r + (lit.r - r) * w, g + (lit.g - g) * w, b + (lit.b - b) * w, o[i + 5]!);
+      put4(md.extra, k, o[i + 11]! * 0.37, o[i + 6]!, 0, 0);
     });
-    this.fill(this.emberMesh!, em, 8, (o, i, m, c, e) => {
-      card(m, o[i]!, o[i + 1]!, o[i + 2]!, o[i + 3]!, o[i + 4]!);
-      c.push(1, 0.55, 0.2, o[i + 5]!);
-      e.push(0, 0, 0, 0);
+    this.fill(this.emberMesh!, em, 8, (o, i, md, k) => {
+      card(md.matrix, k, o[i]!, o[i + 1]!, o[i + 2]!, o[i + 3]!, o[i + 4]!);
+      put4(md.color, k, 1, 0.55, 0.2, o[i + 5]!);
+      put4(md.extra, k, 0, 0, 0, 0);
     });
   }
 
@@ -815,20 +824,15 @@ export class PatchFires {
     });
   }
 
-  private fill(mesh: Mesh, src: number[], stride: number, put: (o: number[], i: number, m: number[], c: number[], e: number[]) => void): void {
-    const n = src.length / stride;
-    const m: number[] = [];
-    const c: number[] = [];
-    const e: number[] = [];
-    for (let i = 0; i < src.length; i += stride) put(src, i, m, c, e);
+  private fill(mesh: Mesh, src: CardList, stride: number, put: (o: Float64Array, i: number, md: CardBuffers, k: number) => void): void {
+    const n = src.n / stride;
     const md = mesh.metadata as CardBuffers;
     if (n > md.cap) {
       md.cap = Math.max(n, md.cap * 2);
       setBuffers(mesh, md);
     }
-    md.matrix.set(m);
-    md.color.set(c);
-    md.extra.set(e);
+    const o = src.a;
+    for (let k = 0; k < n; k++) put(o, k * stride, md, k);
     mesh.thinInstanceCount = n;
     mesh.isVisible = n > 0;
     if (n) {
@@ -965,9 +969,91 @@ function setBuffers(mesh: Mesh, md: CardBuffers): void {
   mesh.thinInstanceSetBuffer('pextra', md.extra, 4, false);
 }
 
-/** A card's instance matrix: its scale and where it stands (the shader turns it to the camera). */
-function card(out: number[], x: number, y: number, z: number, w: number, h: number): void {
-  out.push(w, 0, 0, 0, 0, h, 0, 0, 0, 0, 1, 0, x, y, z, 1);
+/** A card's instance matrix at slot `k`: its scale and where it stands (the shader turns it to the camera). */
+function card(out: Float32Array, k: number, x: number, y: number, z: number, w: number, h: number): void {
+  const o = k * 16;
+  out[o] = w;
+  out[o + 1] = 0;
+  out[o + 2] = 0;
+  out[o + 3] = 0;
+  out[o + 4] = 0;
+  out[o + 5] = h;
+  out[o + 6] = 0;
+  out[o + 7] = 0;
+  out[o + 8] = 0;
+  out[o + 9] = 0;
+  out[o + 10] = 1;
+  out[o + 11] = 0;
+  out[o + 12] = x;
+  out[o + 13] = y;
+  out[o + 14] = z;
+  out[o + 15] = 1;
+}
+
+function put4(out: Float32Array, k: number, a: number, b: number, c: number, d: number): void {
+  const o = k * 4;
+  out[o] = a;
+  out[o + 1] = b;
+  out[o + 2] = c;
+  out[o + 3] = d;
+}
+
+/** Ages each by `dt` over its life and drops the finished ones, in place, in order (what a filter did, without a new array a frame). */
+export function ageOut<T extends { age: number; life: number }>(list: T[], dt: number): void {
+  let kept = 0;
+  for (let i = 0; i < list.length; i++) {
+    const p = list[i]!;
+    if ((p.age += dt / p.life) < 1) list[kept++] = p;
+  }
+  list.length = kept;
+}
+
+/** A frame's card numbers (float64, as the plain arrays they were), kept and grown from frame to frame. */
+export class CardList {
+  a = new Float64Array(256);
+  n = 0;
+  reset(): this {
+    this.n = 0;
+    return this;
+  }
+  private room(k: number): number {
+    const at = this.n;
+    if (at + k > this.a.length) {
+      const b = new Float64Array(Math.max(this.a.length * 2, at + k));
+      b.set(this.a.subarray(0, at));
+      this.a = b;
+    }
+    this.n = at + k;
+    return at;
+  }
+  push8(a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number): void {
+    const i = this.room(8);
+    const o = this.a;
+    o[i] = a;
+    o[i + 1] = b;
+    o[i + 2] = c;
+    o[i + 3] = d;
+    o[i + 4] = e;
+    o[i + 5] = f;
+    o[i + 6] = g;
+    o[i + 7] = h;
+  }
+  push12(a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i2: number, j: number, k: number, l: number): void {
+    const i = this.room(12);
+    const o = this.a;
+    o[i] = a;
+    o[i + 1] = b;
+    o[i + 2] = c;
+    o[i + 3] = d;
+    o[i + 4] = e;
+    o[i + 5] = f;
+    o[i + 6] = g;
+    o[i + 7] = h;
+    o[i + 8] = i2;
+    o[i + 9] = j;
+    o[i + 10] = k;
+    o[i + 11] = l;
+  }
 }
 
 let registered = false;

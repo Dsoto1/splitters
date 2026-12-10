@@ -143,6 +143,7 @@ import { clampFireMode, firingOf, type Firing } from './fireModes.ts';
 import { GLASS, glassAt } from './glass.ts';
 import { OIL_TRACTION, inHand, PROJECTILE_VISUALS, STREAM_VISUALS, SMOKE, THROWABLES, THROWABLE_DEFS, ZONE_KINDS, getWeapon, smokeBlocks, smokeRadius, zoneContains, rayCapsule, rayTarget, PROJECTILE_THICKNESS, weaponByCode, weaponCode, deployBoxes, deployExtent, resolveHitscan, throwableWeaponId, zoneMakerCode, type HitZone, UNARMED, unarmedStrike, type AltFire, type ProjectileSpec, type SmokeCloud, type StatusHit, type ThrowableKind, type WeaponDefinition, type ZoneKind, type ZoneSpec } from './weapons.ts';
 import { IMPACT, blastKnockback, blastThrow, hitImpact, impactSpeed, newImpact, stepImpact, stoppingPower, type ImpactState } from './impact.ts';
+import { SplashThin, smallSplash } from './smallSplash.ts';
 
 /** At most this many queued inputs are applied per player per tick, which caps speed hacks. */
 const MAX_INPUTS_PER_TICK = 2;
@@ -179,8 +180,12 @@ const DISC_PICKUP_DELAY = 0.4;
 function lyingItem(p: Projectile): ItemDefinition | undefined {
   return getItem(`core.weapon_${p.weapon.replace(/^core\./, '')}`);
 }
-/** Start gate: the longest a match waits for its players to load, and the countdown after. */
-export const START_WAIT_SECONDS = 30;
+/**
+ * Start gate: the longest a match waits for its players to load, and the countdown after. 45 s (was 30, 2026-12-08): a
+ * first visit on a tablet's line waits for the structures in view of its spawn up to 40 s from its welcome (client
+ * game/spawnView.ts SPAWN_GATE_CAP_MS); a player who has loaded is ready at once, so only a slow first load waits longer.
+ */
+export const START_WAIT_SECONDS = 45;
 /** A plain ping lands on an item this close to the spot aimed at (m); the ping wheel's item ping reaches further. */
 const PING_ITEM_SNAP = 2;
 const PING_ITEM_REACH = 6;
@@ -1016,6 +1021,11 @@ export class Match {
   private readonly ambient: { mount: number; driver: TrackDriver; stuck: number }[] = [];
   /** Recent gunfire and explosions, for bots' hearing. */
   private noises: NoiseView[] = [];
+  /**
+   * A stream's small splashes, one sent per shooter (sim/smallSplash.ts; docs/LOOK.md "Small splashes"): a flamethrower's
+   * 20 flames a second go out as the ~7 the clients draw. `merged` counts the ones left out (perf tools).
+   */
+  readonly splashThin = new SplashThin();
   /** Classes (rules.classes): loadouts, abilities and class bots; null without classes. */
   readonly classes: ClassPlay | null;
 
@@ -1067,6 +1077,11 @@ export class Match {
        * as in any match.
        */
       lean?: boolean;
+      /**
+       * Every small splash sent as its own `explode` event, as before the match merged a stream's (false; the client's
+       * `?perfoff=splashnet`, for measuring). Default: merged (Match.explode, sim/smallSplash.ts).
+       */
+      splashNet?: boolean;
       /**
        * Bullets hit props by their real shape (sim/propShotShapes.ts): reads a prop model file (relative to the client's
        * public folder) for its shot shape, built once for the map. Unset: props are their boxes to shots, as before.
@@ -5445,6 +5460,12 @@ export class Match {
     this.pendingEvents.push({ e: 'land', s: p.owner, w: p.weapon, v: PROJECTILE_VISUALS.indexOf(spec.visual), from: tuple(p.pos), to: tuple(at), hit: victim?.slot ?? null, ...(bounce ? { b: 1 as const } : {}) });
   }
 
+  /** Whether projectile `p`'s splash at `at` goes out as an `explode` event: blasts always, a stream's small splashes thinned. */
+  private splashSent(p: Projectile, at: Vec3): boolean {
+    if (this.opts.splashNet === false || !smallSplash(p.weapon, p.spec.splashRadius, weaponById)) return true;
+    return this.splashThin.take(p.owner, p.weapon, at, (this.tick * 1000) / TICK_RATE);
+  }
+
   private explode(p: Projectile, at: Vec3): void {
     const spec = p.spec;
     const owner = this.actor(p.owner) ?? null;
@@ -5461,7 +5482,10 @@ export class Match {
       this.projectiles.push({ ...p, id: this.nextProjectileId++, muzzle: false, spec: { ...spec, retrievable: true }, pos: { x: at.x, y: at.y + 0.2 - down.dist + 0.1, z: at.z }, vel: { x: 0, y: 0, z: 0 }, stuck: true, ticksLeft: Math.round(DISC_LIE_SECONDS * TICK_RATE), armAt: this.tick + Math.round(DISC_PICKUP_DELAY * TICK_RATE) });
       return;
     }
-    if (spec.splashRadius > 0) this.pendingEvents.push({ e: 'explode', s: p.owner, p: tuple(at), r: spec.splashRadius, w: p.weapon });
+    // A stream's small splash close behind the last one sent for its shooter isn't sent (the clients would draw none for
+    // it: sim/smallSplash.ts); the bots still hear the stream by the ones sent. Its damage, status, zone and fire are as
+    // ever, below.
+    if (spec.splashRadius > 0 && this.splashSent(p, at)) this.pendingEvents.push({ e: 'explode', s: p.owner, p: tuple(at), r: spec.splashRadius, w: p.weapon });
     if (spec.splashRadius > 0) this.splash(at, spec.splashRadius, spec.splashDamage, spec.splashEdgeDamage, owner, p.weapon, spec.selfDamageScale, blastKnockback(spec), spec.status);
     // Flames, flares and real explosions set oil alight.
     if (spec.ignites || spec.splashDamage >= 30) this.ignite(at, Math.max(1, spec.splashRadius));
@@ -9778,6 +9802,9 @@ function spendRound(w: WeaponState): boolean {
   }
   return true;
 }
+
+/** A core weapon by id (undefined for none): the small-splash rule's lookup. */
+const weaponById = (id: string): WeaponDefinition | undefined => CORE_WEAPONS[id];
 
 /** Whether a hit came from a melee strike (a melee weapon, a punch or a kick): melee strength counts, not damage dealt. */
 function isMeleeWeapon(weapon: string): boolean {

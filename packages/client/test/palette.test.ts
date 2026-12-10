@@ -2,7 +2,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { CORE_PROPS, DEFAULT_METAL, GROUND_MATERIALS, SCENARIO_PALETTE, STYLE_PACKS, coreCatalog, groundThemes, coreMaterials, coreThemes, getStylePack } from '@tiletrigger/shared';
 import { matchScore, searchFields } from '../src/editor/paletteSearch.ts';
-import { PROP_GROUPS, atlasGroup, pictureKeys, propGroup, rankedOrder, scenarioGroup, themeGroundOrder, themePaintList, themeRank, themeStylePacks } from '../src/editor/paletteCatalog.ts';
+import { PROP_GROUPS, atlasGroup, isDoorLeaf, pictureKeys, propGroup, rankedOrder, scenarioGroup, themeGroundOrder, themePaintList, themeRank, themeStylePacks } from '../src/editor/paletteCatalog.ts';
 import { atlasManifest, type AtlasIndex } from '../src/editor/paletteAtlas.ts';
 
 const rank = (query: string, names: [string, string?, string?][]) =>
@@ -53,7 +53,11 @@ describe('palette organisation', () => {
     expect(scenarioGroup('flag').pane).toBe('entities');
     expect(scenarioGroup('light:candle').pane).toBe('lights');
     expect(scenarioGroup('encounter:vent').pane).toBe('npcs');
-    expect(scenarioGroup('door:blast').group).toBe('Doors & Gates');
+    // (MapMaker 2c) Gameplay keeps free-standing gates and force fields; door leaves are the wall card's (not in the palette).
+    expect(scenarioGroup('mover:portcullis').group).toBe('Gates & Force Fields');
+    expect(scenarioGroup('block:field').group).toBe('Gates & Force Fields');
+    expect(isDoorLeaf('door:blast') && isDoorLeaf('door') && isDoorLeaf('door_locked')).toBe(true);
+    expect(isDoorLeaf('mover:garage_door')).toBe(false);
     expect(scenarioGroup('trap:spikes').group).toBe('Traps & Hazards');
     for (const e of SCENARIO_PALETTE) expect(scenarioGroup(e.key).group).toBeTruthy();
   });

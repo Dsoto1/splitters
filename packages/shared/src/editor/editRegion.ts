@@ -98,3 +98,41 @@ export function groundRegion(a: TerrainData | null, b: TerrainData | null, reach
   }
   return out;
 }
+
+/** The ground rectangles of the cuts in one list and not the other (by their corners), widened by `reach` (m). */
+export function cutsRegion(a: readonly { min: readonly number[]; max: readonly number[] }[], b: readonly { min: readonly number[]; max: readonly number[] }[], reach = 0): EditRect[] {
+  const key = (c: { min: readonly number[]; max: readonly number[] }) => `${c.min.join(',')},${c.max.join(',')}`;
+  const inA = new Set(a.map(key));
+  const inB = new Set(b.map(key));
+  const out: EditRect[] = [];
+  for (const [list, other] of [
+    [a, inB],
+    [b, inA],
+  ] as const)
+    for (const c of list) if (!other.has(key(c))) out.push([c.min[0]! - reach, c.min[2]! - reach, c.max[0]! + reach, c.max[2]! + reach]);
+  return out;
+}
+
+/**
+ * Whether a path's line (each stretch between two of its points, `margin` metres beyond half its width: its shoulders
+ * and its curve swinging out) meets a rectangle of `region`. MapMaker keeps a path's and road's meshes when the ground
+ * changed only away from every path (EditorView.setMap: a structure's Save reshapes the ground round its copies, not
+ * under the roads).
+ */
+export function pathsMeet(region: readonly EditRect[], paths: readonly { points: readonly (readonly number[])[]; width: number; closed?: boolean }[], margin: number): boolean {
+  if (!region.length) return false;
+  for (const p of paths) {
+    const m = p.width / 2 + margin;
+    const n = p.points.length;
+    for (let i = 0; i < (p.closed ? n : n - 1); i++) {
+      const a = p.points[i]!;
+      const b = p.points[(i + 1) % n]!;
+      const x0 = Math.min(a[0]!, b[0]!) - m;
+      const x1 = Math.max(a[0]!, b[0]!) + m;
+      const z0 = Math.min(a[2]!, b[2]!) - m;
+      const z1 = Math.max(a[2]!, b[2]!) + m;
+      for (const r of region) if (r[0] <= x1 && r[2] >= x0 && r[1] <= z1 && r[3] >= z0) return true;
+    }
+  }
+  return false;
+}

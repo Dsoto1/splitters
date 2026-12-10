@@ -10,7 +10,7 @@ import type { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
 import type { GripTune, ModelPoint, WeaponHold } from '@tiletrigger/shared';
 import type { CharacterInstance, Clip } from '../content/characters.ts';
-import { gripReport, skinHandFrame, type PalmCues } from './handProbe.ts';
+import { gripReport, handMarks, markAt, MARK, skinHandFrame, type PalmCues } from './handProbe.ts';
 import { meleeFist } from './meleeFist.ts';
 import { pairHold3p } from './pairView.ts';
 import { EVERY_FRAME, StepClock, blendAt, torsoMeasures, type AnimStep } from './animLod.ts';
@@ -248,6 +248,8 @@ const HANDS_OFF: ReadonlySet<OneShot> = new Set(['reload', 'melee', 'melee_heavy
 const KEPT_OVERLAYS: ReadonlySet<OneShot> = new Set(['shoot', 'hit', 'hit_head']);
 /** At the coarse detail (far off), every this many evaluations the grip is worked out in full (stance and pitch change it). */
 const COARSE_FULL_EVERY = 4;
+/** A two-handed pistol held fully in third person: its fingers closed afresh every this many evaluations, else kept (closeKept). */
+const FINGERS_FULL_EVERY = 8;
 /** Limb joints (arms, hands, legs, feet): a cheap ragdoll leaves them to a limp pose. */
 const LIMB = /^(clavicle|upperarm|lowerarm|hand|index|middle|ring|pinky|thumb|thigh|calf|foot|ball)_/;
 /** A hit flinch: how long it lasts (s), how fast it peaks (s), and how far each body part goes at full strength (radians). */
@@ -802,6 +804,7 @@ export class CharacterAnimator {
     if (weapon) {
       weapon.parent = this.ch.root;
       weapon.rotationQuaternion ??= Quaternion.Identity();
+      growHeld(weapon, grip);
       // It starts at the character's feet (the root's origin) until the hands next take it, after the animations:
       // for a far character whose clips step at 10-15 Hz that can be several frames. Hidden until then.
       this.unplaced = !!(grip && this.arms && this.skelRoot && this.spine.length);
@@ -826,6 +829,7 @@ export class CharacterAnimator {
     if (!weapon) return;
     weapon.parent = this.ch.root;
     weapon.rotationQuaternion ??= Quaternion.Identity();
+    growHeld(weapon, this.grip);
     this.unplaced2 = true;
     weapon.setEnabled(false);
   }
@@ -2375,15 +2379,20 @@ export class CharacterAnimator {
       return;
     }
     const scale = root.absoluteScaling.x;
+    // The gun's own points at its drawn size (HELD_GUN_3P: a held gun drawn a little bigger than its model in third person).
+    const gs = scale * heldScaleOf(weapon);
     const aim = this.aimFrame(rootRot);
-    const point = (origin: Vector3, rot: Quaternion, p: ModelPoint) => origin.add(new Vector3(p[0], p[1], p[2]).scale(scale).applyRotationQuaternion(rot));
+    const point = (origin: Vector3, rot: Quaternion, p: ModelPoint) => origin.add(new Vector3(p[0], p[1], p[2]).scale(gs).applyRotationQuaternion(rot));
     const pos = (n: TransformNode) => {
       freshWorld(n);
       return n.getAbsolutePosition().clone();
     };
 
+    // A two-handed pistol or revolver in third person is held as first person holds it (holdPistol3p): the grip seated
+    // in the shooting palm, the fingers round it, a trigger finger, the support hand round the shooting hand.
+    const pistol2 = grip.style === 'pistol' && !!grip.support;
     // A measured (Meshy) hand turned onto the gun first: where its palm then is places a pistol.
-    if (grip.style !== 'melee' && this.ik > 0) {
+    if (grip.style !== 'melee' && !pistol2 && this.ik > 0) {
       const aimM = Matrix.FromQuaternionToRef(aim, new Matrix());
       gripHand(space, arms.r, aimM, 'grip', this.ik);
       if (grip.support && arms.l.frame) {
@@ -2403,6 +2412,8 @@ export class CharacterAnimator {
     let thumb: Vector3 | undefined;
     // A long gun's handguard underside under the support hand (model y), when the gun's model was measured.
     let guardY: number | null = null;
+    /** The hands already on the gun (holdPistol3p). */
+    let held3p = false;
     if (grip.style === 'pistol') {
       // The grip point goes to the middle of the hand's width, as in first person (gripPlaced).
       // (This look's own `gripPistol`, GripTune: the gun moved in the shooting hand by this much, third person only.)
@@ -2427,7 +2438,17 @@ export class CharacterAnimator {
           .add(side.scale((ownP.out ?? 0) * scale));
         solveArm(space, arms.r, target, pole, this.ik);
       }
-      gripped = { rot: aim, pos: palmWorld(arms.r).add(knuckleLine(arms.r)).subtract(new Vector3(at[0]!, at[1]!, at[2]!).scale(scale).applyRotationQuaternion(aim)) };
+      // (A two-handed hold's grip goes where the clip's palm is, the hand not yet turned onto it: holdPistol3p seats it.)
+      // (Its hands are set by their own measured knuckles, as in first person: the look's fitted `gripPistol` and
+      // `supportPistol` (content/grip-fit.json) moved the hands toward the clips' old hold, so they are not read there.)
+      let from = pistol2 ? palmWorld(arms.r) : palmWorld(arms.r).add(knuckleLine(arms.r));
+      if (pistol2 && this.ik > 0 && PISTOL.armsHang) from = this.handsLowered(arms.r, from, aim);
+      const pt = pistol2 ? palmAnchor(grip) : at;
+      gripped = { rot: aim, pos: from.subtract(new Vector3(pt[0]!, pt[1]!, pt[2]!).scale(gs).applyRotationQuaternion(aim)) };
+      if (pistol2 && this.ik > 0) {
+        this.holdPistol3p(space, arms, grip, gripped, palmAnchor(grip), grip.support!, gs, this.ik, scale);
+        held3p = true;
+      }
     } else if (grip.style === 'melee' && !this.weapon2 && shieldArm3p) {
       // A melee weapon in its guard (shieldArm3p; owner 2026-11-30, "Melee weapons held like guns"): a one-handed blade
       // or axe in the right hand at the side, blade up; a spear (a hold with a `support`) two-handed and low, the left
@@ -2513,11 +2534,11 @@ export class CharacterAnimator {
         if (guard) guardY = guard.at(shift);
         this.supportHold = { slid: shift, back: guard?.back ?? null, under: guardY, short: Math.max(0, short - STOCK_PULL_MOST * scale) / scale };
       }
-      gripped = { rot: aim, pos: pocket.subtract(new Vector3(...grip.shoulder).scale(scale).applyRotationQuaternion(aim)) };
+      gripped = { rot: aim, pos: pocket.subtract(new Vector3(...grip.shoulder).scale(gs).applyRotationQuaternion(aim)) };
     }
 
     const w = gripped ? this.ik : 0;
-    if (gripped && w > 0) {
+    if (gripped && w > 0 && !held3p) {
       const outward = pos(arms.r.upper).subtract(pos(arms.l.upper)).normalize();
       const down = new Vector3(0, -1, 0);
       // This look's own hands and arms (the look's `whole.grip`, GripTune); nothing moves for a look without one.
@@ -2563,13 +2584,13 @@ export class CharacterAnimator {
       // Never gripped yet (a knife, or an action from the start): at the palm, pointing along the aim.
       const inv = Quaternion.Inverse(hand.rot);
       this.inHand.rot = inv.multiply(aim);
-      this.inHand.pos = palmWorld(arms.r).subtract(hand.pos).scale(1 / scale).applyRotationQuaternion(inv).subtract(new Vector3(...grip.grip).applyRotationQuaternion(this.inHand.rot));
+      this.inHand.pos = palmWorld(arms.r).subtract(hand.pos).scale(1 / scale).applyRotationQuaternion(inv).subtract(new Vector3(...grip.grip).scale(gs / scale).applyRotationQuaternion(this.inHand.rot));
       this.inHand.valid = true;
     }
     if (!gripped) this.curl(space, arms.r, 1);
     // The arms' pose of this full grip, for the coarse detail far off (never a pose that isn't numbers: it is put back
     // on every coarse evaluation after).
-    const clavL = support && grip.style === 'long' ? (arms.l.upper.parent as TransformNode | null) : null;
+    const clavL = support && (grip.style === 'long' || held3p) ? (arms.l.upper.parent as TransformNode | null) : null;
     const armJoints = [arms.r.upper, arms.r.lower, arms.r.hand, ...(support ? [arms.l.upper, arms.l.lower, arms.l.hand] : []), ...(clavL?.rotationQuaternion ? [clavL] : [])];
     if (gripped && w >= 0.999 && armJoints.every((j) => finiteQuat(j.rotationQuaternion))) {
       const joints = armJoints;
@@ -2631,7 +2652,7 @@ export class CharacterAnimator {
       // Where the grip goes (world), and the gun turned with the aim (tipped up and rolled outward by a dip).
       const at = shoulder.add(ahead.scale(h.ahead * reach)).add(upA.scale(-h.down * reach)).add(rightA.scale(side * h.out * reach));
       const rot = aim.multiply(Quaternion.RotationAxis(Vector3.Forward(), -side * h.roll)).multiply(Quaternion.RotationAxis(Vector3.Right(), -h.pitch));
-      const gripped = { rot, pos: at.subtract(new Vector3(grip.grip[0], grip.grip[1], grip.grip[2]).scale(scale).applyRotationQuaternion(rot)) };
+      const gripped = { rot, pos: at.subtract(new Vector3(grip.grip[0], grip.grip[1], grip.grip[2]).scale(scale * heldScaleOf(gun)).applyRotationQuaternion(rot)) };
       gun.position.copyFrom(Vector3.TransformCoordinates(gripped.pos, toRoot));
       gun.rotationQuaternion = invRoot.multiply(gripped.rot);
       freshWorld(gun);
@@ -2736,6 +2757,232 @@ export class CharacterAnimator {
   }
 
   /**
+   * A two-handed pistol or revolver in third person and on Character Select, held as first person holds it (gripPlaced,
+   * PISTOL): the gun is placed where the clip's shooting palm is, then each hand is turned onto it (the shooting palm
+   * in against the grip, the support hand round it from the left), its knuckle line down the raked grip, set by its
+   * knuckles at the front strap and brought there by the arm IK; the fingers close round the grip's far side, the
+   * index lies along the frame as a trigger finger, the thumbs along the frame, and the support fingers close round
+   * the shooting hand's. Until 2026-12-09 third person kept the clips' hold: the shooting hand turned with its fingers
+   * straight ahead along the barrel and the gun set on its palm, the fingers a share of the way closed, so the grip
+   * stood on a flat hand ahead of the fingers, both hands clasped under the gun (owner, 2026-12-08: Patton's Heavy
+   * Revolver, the pirate's pistol on Character Select). The skin guard (skinGuard.ts) runs only on a body shown close
+   * (`closeUp`: Character Select, the grip page). The fingers are closed afresh every FINGERS_FULL_EVERY-th evaluation
+   * and kept between (closeKept), so a crowd's hands cost what the clips' hold did. The look's fitted `gripPistol` and
+   * `supportPistol` and its hand rolls are not read: the hands are set by their own measured knuckles, as in first person.
+   */
+  private holdPistol3p(space: SkeletonSpace, arms: { r: Arm; l: Arm }, grip: WeaponHold, gripped: { pos: Vector3; rot: Quaternion }, at: ModelPoint, support: ModelPoint, scale: number, w: number, body = scale): void {
+    this.settleHand(arms.r);
+    this.settleHand(arms.l);
+    const world = Matrix.Compose(new Vector3(scale, scale, scale), gripped.rot, gripped.pos);
+    const point = (p: ModelPoint) => Vector3.TransformCoordinates(new Vector3(p[0], p[1], p[2]), world);
+    const gun = gunAxes(world);
+    const off = (p: ModelPoint, by: readonly number[]) =>
+      point(p).add(gun.right.scale(by[0]! * scale)).add(gun.up.scale(by[1]! * scale)).add(gun.ahead.scale(by[2]! * scale));
+    const pos = (n: TransformNode) => {
+      freshWorld(n);
+      return n.getAbsolutePosition().clone();
+    };
+    gripHand(space, arms.r, world, 'grip', w, true);
+    gripHand(space, arms.l, world, 'cup', w, true);
+    const rake = grip.rake ?? PISTOL.rake;
+    const strap = grip.strap;
+    const trigger = grip.trigger;
+    // The shooting hand's marks on its skin (handProbe.handMarks), or its joints where it has no skin to read.
+    const marks = strap && trigger ? handMarks(this.ch.meshes, (n) => this.ch.joints.get(n), 'r') : null;
+    const mark = (i: number) => (marks ? markAt(marks, i) : jointMark(arms.r, i));
+    if (strap && trigger) alignLine(space, arms.r, mark(MARK.littleRoot).subtract(mark(MARK.indexRoot)), rakedLine(gun, rake), w);
+    else alignKnuckles(space, arms.r, rakedLine(gun, rake), w);
+    // (By the gun's points the support knuckles run with the grip's front strap, `strapCant`: canted 18° further, the
+    // index knuckle stood ahead of the trigger guard and the fingers ran out ahead under it.)
+    alignKnuckles(space, arms.l, rakedLine(gun, rake + (strap && trigger && PISTOL.strapSupport ? PISTOL.strapCant : PISTOL.supportCant)), w);
+    let gripAt = palmOnGrip(arms.r, point(at), scale);
+    if (strap && trigger) {
+      // By the gun's own points (2026-12-09): the index finger's knuckle (its skin's root mark, handProbe.handMarks) on the frame's
+      // right just under the trigger's height, up the grip's raked front strap from under the guard, so the middle,
+      // ring and little fingers wrap the strap below the guard and the index reaches the trigger. Seated by the
+      // joints' knuckles round the grip's middle point instead, a hand whose skinned fingers lie off its joints
+      // (George S. Patton's, the pirate's) hung its fingers under the grip, the guard a hand ahead (owner, 2026-12-09).
+      const a = (rake * Math.PI) / 180;
+      const k = (trigger[1] - PISTOL.indexBelow - strap[1]) / Math.cos(a);
+      const knuckleAt: ModelPoint = [strap[0], strap[1] + k * Math.cos(a), strap[2] + k * Math.sin(a)];
+      // ...and its web toward the backstrap's top (`web`): the hand moved by the two's mean miss (`webShare` of it the web's).
+      const web = grip.web;
+      // (Not a hand whose skinned index finger closes with the others, Patton's: it reaches the trigger only from the strap.)
+      const share = web && (!marks || marks.indexOwn) ? PISTOL.webShare : 0;
+      const ref = () => Vector3.Lerp(mark(MARK.indexRoot), mark(MARK.web), share);
+      const goal = (by: number) => Vector3.Lerp(off(knuckleAt, [by, 0, PISTOL.strapAhead]), web ? off(web, [by, 0, 0]) : Vector3.Zero(), share);
+      gripAt = seated(arms.r, gripAt, goal(0), false, ref);
+      gripAt = seated(arms.r, gripAt, goal(PISTOL.knucklesOut), true, ref);
+    } else {
+      const lead = Math.max(0, handLength(arms.r) / body - PISTOL.handRef) * PISTOL.handLead;
+      gripAt = seated(arms.r, gripAt, off(at, [PISTOL.knuckles[0]!, PISTOL.knuckles[1]!, PISTOL.knuckles[2]! + lead]));
+      gripAt = seated(arms.r, gripAt, off(at, [PISTOL.knucklesOut, PISTOL.knuckles[1]!, PISTOL.knuckles[2]! + lead]), true);
+    }
+    const supportPoint: ModelPoint = strap ? [strap[0] + PISTOL.supportFromStrap[0]!, strap[1] + PISTOL.supportFromStrap[1]!, strap[2] + PISTOL.supportFromStrap[2]!] : support;
+    let supportAt = palmOnGrip(arms.l, off(supportPoint, PISTOL.supportShift), scale);
+    // The support hand's marks on its skin, as the shooting hand's (or its joints where it has no skin to read).
+    const byStrap = !!(strap && trigger && PISTOL.strapSupport);
+    if (byStrap) {
+      // By the gun's points (owner, 2026-12-09): the support hand's index knuckle at the front left of the shooting
+      // fingers, under the guard (`strapKnuckles` from the front strap), so its fingers wrap round the front of the
+      // shooting hand's to the grip's right (wrapSupport). Seated round the support point, its knuckles stood 2-4 cm
+      // ahead of the strap and the fingers ran out ahead under the guard, past the frame. (Moved there whole, out of
+      // its palm's plane too; its highest knuckle at that height, whichever finger's it is: the pirate's glove's middle
+      // knuckle stands above its index's.)
+      const roots = arms.l.fingers.filter((c) => c.length).map((c) => pos(c[0]!));
+      const indexRoot = roots[0] ?? pos(arms.l.index);
+      const top = Math.max(0, ...roots.map((r) => Vector3.Dot(r.subtract(indexRoot), gun.up)));
+      supportAt = supportAt.add(off(strap, PISTOL.strapKnuckles).subtract(indexRoot.add(gun.up.scale(top)).add(supportAt.subtract(palmWorld(arms.l)))));
+    } else supportAt = seated(arms.l, supportAt, off(supportPoint, PISTOL.supportKnuckles));
+    // A broad build's support shoulder comes forward toward the gun first (its collarbone rolled, as a long gun's
+    // support arm does): its hand fell short of the shooting hand by up to 20 cm (Axolotl, Magma Juggernaut).
+    this.reachShoulder(arms.l, supportAt, armReach(arms.l.upper, arms.l.lower, arms.l.hand, arms.l.palm) * SUPPORT_BEND, SUPPORT_SHOULDER_REACH * body, w);
+    const outward = pos(arms.r.upper).subtract(pos(arms.l.upper)).normalize();
+    const down = gun.up.scale(-1);
+    solveArm(space, arms.r, gripAt, pos(arms.r.upper).add(outward.scale(0.35 * scale)).add(down.scale(0.3 * scale)), w);
+    const guard = this.closeUp;
+    // (Held fully, the fingers' pose on the hand doesn't change: the hand is turned onto the gun the same way each
+    // frame. So they are closed afresh only every FINGERS_FULL_EVERY-th evaluation, and kept between: closeKept.)
+    const keep = w >= 0.999 && ++this.fingerRun % FINGERS_FULL_EVERY !== 0;
+    const fresh = this.closeKept(arms.r, w, keep, () => {
+      this.unTorn(guard, arms.r, 'r', () => {
+        if (strap && trigger) closeOnSkin(space, arms.r, mark, w, { at: off(at, PISTOL.wrap), out: gun.right.scale(-1) }, { at: off(strap, PISTOL.strapFront), dir: gun.ahead });
+        else closeHand(space, arms.r, w, point(at), { at: off(at, PISTOL.wrap), out: gun.right.scale(-1), front: { at: off(at, PISTOL.wrapFront), dir: gun.ahead } });
+        // By the gun's points, the thumb toward the frame's left side over the trigger (it was laid along the gun from
+        // where the clip left it: a thumb standing up off the hand ran along the top of the slide, Dale's 10 cm high).
+        pointThumb(space, arms.r, trigger ? towardPoint(arms.r.thumbs, off(trigger, PISTOL.thumbAtR)) : gunDir(gun, PISTOL.thumbR), w);
+      }, this.withMiddle(arms.r));
+      // The index finger along the frame where the gun has no trigger point; with one, it closes with the others,
+      // its pad on the trigger (the knuckle seated for it). Laid straight toward the trigger it reached 4 cm past it.
+      const index = arms.r.fingers[0];
+      if (index && !trigger) this.unTorn(guard, arms.r, 'r', () => layChain(space, index, gunDir(gun, PISTOL.triggerFinger), w), this.withMiddle(arms.r));
+      // ...then opened or closed on its own till its pad is nearest the trigger (where its skin is its own: not Patton's).
+      if (index && trigger && (!marks || marks.indexOwn)) this.unTorn(guard, arms.r, 'r', () => padOnTrigger(space, arms.r, index, () => mark(MARK.indexTip), point(trigger), w));
+    });
+    const elbowL = pos(arms.l.upper).subtract(outward.scale(0.1 * scale)).add(down.scale(0.4 * scale));
+    solveArm(space, arms.l, supportAt, elbowL, w);
+    if (guard) {
+      // (Measured on the skin when the fingers were closed afresh, kept between.)
+      if (fresh) this.tipsBy = this.palmOnTips(gun.right, point(at), PISTOL.supportOnTips * scale);
+      const by = this.tipsBy;
+      if (by) {
+        supportAt = supportAt.add(gun.right.scale(by));
+        solveArm(space, arms.l, supportAt, elbowL, w);
+        // Wrapped by the gun's points, the hand turned about the gun's up at its wrist so its knuckles come back round
+        // the front of the shooting fingers, its heel left on their tips, as far as its fingers fall short of the
+        // grip's right (by their length: `strapReach` of it across from the knuckle) and no further than that push:
+        // pushed out whole, a short-fingered hand's fingers ended round the front of the grip, short of its right
+        // (Patton's, Lincoln's), and a long one's (Ziggy's, Rex's) needs no turn (owner, 2026-12-09).
+        const chains = arms.l.fingers.filter((c) => c.length >= 2);
+        const wrap = chains.length > 2 ? chains.slice(1, 3) : chains;
+        const short = byStrap && strap && wrap.length
+          ? wrap.reduce((sum, c) => sum + PISTOL.strapTip[0]! * scale - Vector3.Dot(pos(c[0]!).subtract(point(strap)), gun.right) - PISTOL.strapReach * fingerLength(c), 0) / wrap.length
+          : 0;
+        const turnBy = Math.min(-by, short) * PISTOL.strapTurn;
+        if (byStrap && turnBy > 0) {
+          const roots = arms.l.fingers.filter((c) => c.length).map((c) => pos(c[0]!));
+          if (roots.length) {
+            const wrist = pos(arms.l.hand);
+            const mid = roots.reduce((a, b) => a.add(b), Vector3.Zero()).scale(1 / roots.length);
+            const flat = (v: Vector3) => v.subtract(gun.up.scale(Vector3.Dot(v, gun.up)));
+            const from = flat(mid.subtract(wrist));
+            const to = flat(from.add(gun.right.scale(turnBy)));
+            if (from.lengthSquared() > 1e-10 && to.lengthSquared() > 1e-10) {
+              const toSpace = (v: Vector3) => space.point(wrist.add(v)).subtract(space.point(wrist));
+              space.setRot(arms.l.hand, turn(toSpace(from), toSpace(to)).multiply(space.rot(arms.l.hand)), w);
+            }
+          }
+        }
+      }
+    }
+    const cupAt = { at: off(supportPoint, PISTOL.supportWrap), out: gun.right, front: { at: off(supportPoint, PISTOL.supportFront), dir: gun.ahead } };
+    const palmAt = supportAt;
+    this.closeKept(arms.l, w, keep, () =>
+      this.unTorn(guard, arms.l, 'l', () => {
+        const open = guard && trigger ? arms.l.fingers.map((c) => turnsOf(c)) : null;
+        if (byStrap && strap) {
+          // Each finger round the front of the shooting fingers to the grip's right (wrapSupport). Closed by closeHand
+          // round the support point, the fingers stayed straight out ahead under the guard, past the frame (owner,
+          // 2026-12-09: Patton's and Dale's pictures).
+          wrapSupport(space, arms.l, point(strap), gun, rakedLine(gun, rake), scale, w);
+        } else {
+          closeHand(space, arms.l, w, palmAt.add(palmSideWorld(arms.l).scale(arms.l.gripOffset * scale)), cupAt);
+          // Its long fingers' tips brought in round the shooting fingers' front (bendTipsIn), not standing out past them.
+          if (trigger) bendTipsIn(space, arms.l.fingers, acrossOf(space, arms.l), [{ at: cupAt.at, out: cupAt.out }, { at: cupAt.front.at, out: cupAt.front.dir }], w);
+        }
+        // (On a body shown close, its fingertips no further round than the shooting fingers' outside: a glove's pointed
+        // fingers stood out past them under the guard as spikes, the pirate's.)
+        if (open && PISTOL.supportTipsIn) this.tipsWithin(arms.l, open, [gun.right, gun.ahead], point(at));
+        // ...and its thumb along the frame's left side ahead of the guard (laid along the gun, a long one ran into the guard).
+        pointThumb(space, arms.l, trigger ? towardPoint(arms.l.thumbs, off(trigger, PISTOL.thumbAtL)) : gunDir(gun, PISTOL.thumbL), w);
+      }),
+    );
+  }
+
+  /**
+   * Third person, a two-handed pistol (owner, 2026-12-09: "some characters hold their arms raised up unnaturally"):
+   * where the shooting palm goes instead of the clip's palm `palm` (world). The clips' aim put the hands at or above the
+   * shoulders, 5-13 cm over them, with the arms near straight (Ziggy's gun before his face, Patton's and Cai's elbows
+   * level with their shoulders). The palm is lowered (along the aim's down, so the barrel keeps the aim's line) to
+   * `handDrop` of the arm's reach under the shoulder joint, then brought back along the aim till it is no further
+   * from the shoulder than `armStretch` of that reach, so the elbows bend and hang.
+   */
+  private handsLowered(arm: Arm, palm: Vector3, aim: Quaternion): Vector3 {
+    freshWorld(arm.upper);
+    const shoulder = arm.upper.getAbsolutePosition().clone();
+    const reach = armReach(arm.upper, arm.lower, arm.hand, arm.palm);
+    const up = new Vector3(0, 1, 0).applyRotationQuaternion(aim);
+    const barrel = new Vector3(0, 0, 1).applyRotationQuaternion(aim);
+    let at = palm.clone();
+    const over = Vector3.Dot(at.subtract(shoulder), up) + PISTOL.handDrop * reach;
+    if (over > 0) at = at.subtract(up.scale(over));
+    // Back along the barrel to `armStretch` of the reach (never past the shoulder's own line across the barrel).
+    const most = PISTOL.armStretch * reach;
+    const d = at.subtract(shoulder);
+    const along = Vector3.Dot(d, barrel);
+    const square = d.subtract(barrel.scale(along)).length();
+    if (d.length() > most && along > 0 && square < most) at = at.subtract(barrel.scale(along - Math.sqrt(most * most - square * square)));
+    return at;
+  }
+
+  /**
+   * A body shown close, alone (Character Select, the grip page): its third-person pistol hold runs the skin guard
+   * between the fingers (skinGuard.ts), as first person does. A match's crowd doesn't (its cost a body a frame).
+   */
+  closeUp = false;
+  /** The support palm's last move onto the shooting fingertips (holdPistol3p, a body shown close; m along the gun's right). */
+  private tipsBy = 0;
+  /** Full-detail holds of a pistol so far (every FINGERS_FULL_EVERY-th closes the fingers afresh: closeKept). */
+  private fingerRun = 0;
+
+  /**
+   * A hand's fingers and thumb posed by `pose`, or, with `keep` or away from the full detail (animation LOD's `cached`
+   * and `coarse`), put back as the last full pose of the same grip and weight left them (as `curl` keeps a closed
+   * hand's fingers). Returns whether they were posed afresh.
+   */
+  private closeKept(arm: Arm, weight: number, keep: boolean, pose: () => void): boolean {
+    const kept = this.fingerPose.get(arm);
+    let n = arm.thumbs.length;
+    for (const chain of arm.fingers) n += chain.length;
+    // (Each joint in turn, the fingers then the thumb: the order keepFingers reads them in.)
+    const each = (f: (j: TransformNode, i: number) => void) => {
+      let i = 0;
+      for (const chain of arm.fingers) for (const j of chain) f(j, i++);
+      for (const j of arm.thumbs) f(j, i++);
+    };
+    if ((keep || this.detail !== 'full') && kept && kept.grip === this.grip && Math.abs(kept.weight - weight) < 1e-3 && kept.rots.length === n) {
+      each((j, i) => putRot(j, kept.rots[i]!));
+      return false;
+    }
+    pose();
+    const rots = kept?.rots ?? [];
+    rots.length = n;
+    each((j, i) => (rots[i] ??= new Quaternion()).copyFrom(j.rotationQuaternion ?? Quaternion.Identity()));
+    this.fingerPose.set(arm, { grip: this.grip, weight, rots });
+    return true;
+  }
+
+  /**
    * Pose a hand's fingers and thumb (`pose`), then, when `on`, ease back any of them whose pose tore the skin between
    * the fingers into needles (skinGuard.ts: a Meshy hand's fingertips are often one surface), as little as mends it.
    */
@@ -2762,6 +3009,41 @@ export class CharacterAnimator {
     const palm = skinReach(skinPoints(mesh, /^hand_l$/), from, right, true);
     if (tips === null || palm === null) return 0;
     return Math.max(-most, Math.min(most, tips - palm));
+  }
+
+  /**
+   * Third-person pistol, a body shown close: the support hand's fingers (closed from `open`, their turns before) eased
+   * back toward `open` as little as keeps their skin's furthest reach along each of `ways` (world: the gun's right and
+   * ahead) within the shooting hand's middle to little fingers' (measured from `from`); found by halving.
+   */
+  private tipsWithin(arm: Arm, open: Quaternion[][], ways: readonly Vector3[], from: Vector3): void {
+    const meshL = handMesh(this.ch.meshes, 'l');
+    const meshR = handMesh(this.ch.meshes, 'r');
+    if (!meshL || !meshR) return;
+    const tips = skinPoints(meshL, /^(index|middle|ring|pinky)_0[123]_l$/);
+    const shooting = skinPoints(meshR, /^(middle|ring|pinky)_0[123]_r$/);
+    const limits = ways.map((d) => skinReach(shooting, from, d, true));
+    if (!tips.count || limits.some((x) => x === null)) return;
+    const chains = arm.fingers;
+    const closed = chains.map((c) => turnsOf(c));
+    const set = (t: number) =>
+      chains.forEach((c, i) =>
+        c.forEach((j, k) => {
+          j.rotationQuaternion = Quaternion.Slerp(open[i]![k]!, closed[i]![k]!, t);
+          j.markAsDirty();
+        }),
+      );
+    const within = () => ways.every((d, i) => (skinReach(tips, from, d, true) ?? -Infinity) <= limits[i]! + TIPS_OUT);
+    if (within()) return;
+    let lo = 0;
+    let hi = 1;
+    for (let step = 0; step < 5; step++) {
+      const t = (lo + hi) / 2;
+      set(t);
+      if (within()) lo = t;
+      else hi = t;
+    }
+    set(lo);
   }
 
   /**
@@ -3144,6 +3426,16 @@ export const PISTOL = {
   handLead: 0.6,
   /** A grip's rake (degrees back from upright, its foot further back) where the gun's hold gives none. */
   rake: 12,
+  /** Third person, by the gun's points: the index knuckle this far (m) under the trigger's height... */
+  indexBelow: -0.004,
+  /** ...and the hand's web drawn toward the backstrap's top by this share (the index knuckle's place the rest). */
+  webShare: 0.5,
+  /** ...and this far ahead of the front strap's raked line (m: the knuckles at the strap's front corner, so the fingers wrap it). */
+  strapAhead: 0.004,
+  /** ...the shooting fingers no further ahead than this from the front strap (right, up, ahead; m)... */
+  strapFront: [0, 0, 0.02] as number[],
+  /** ...and the support point (its palm) this far off the front strap (cupped round the shooting fingers, under the guard). */
+  supportFromStrap: [-0.02, -0.022, 0.012] as number[],
   /** The support hand's knuckle line leans this much (degrees) further than the grip (its fingers run down and forward round the shooting hand's). */
   supportCant: 18,
   /** The shooting fingers close round the grip until the middle fingertip is past this far side (from the grip point; a plane square to the gun's right), no further. */
@@ -3171,7 +3463,73 @@ export const PISTOL = {
   thumbStraight: 0.8,
   /** The support thumb's way (gun axes; [] leaves it as the clip has it). */
   thumbL: [0.2, 0, 1] as number[],
+  /** Third person, by the gun's points: the shooting thumb laid toward this point from the trigger (right, up, ahead; m): the frame's left side... */
+  thumbAtR: [-0.022, 0.01, 0.01] as number[],
+  /** ...and the support thumb toward this one, under it and ahead of the guard. */
+  thumbAtL: [-0.03, -0.004, 0.05] as number[],
+  /** Third person, a two-handed pistol: the shooting palm no higher than this share of the arm's reach under the shoulder (handsLowered)... */
+  handDrop: 0.1,
+  /** ...and no further from it than this share of the reach (the elbows bent a little)... */
+  armStretch: 0.9,
+  /** ...(false: the clips' height, as before 2026-12-09; the grip page's before). */
+  armsHang: true,
+  /** Third person, by the gun's points: the support hand set and wrapped by them (false: as before 2026-12-09, the grip page's before)... */
+  strapSupport: true,
+  /** ...its knuckles' lean past the grip's rake (degrees)... */
+  strapCant: 0,
+  /** ...the index finger's skin root this far from the front strap point (right, up, ahead; m): front left of the shooting fingers, under the guard... */
+  strapKnuckles: [-0.04, -0.012, 0.025] as number[],
+  /** ...each of its fingertips brought toward this spot from the strap (right, up from its own knuckle's height, ahead; m): on the shooting fingers at the grip's right... */
+  strapTip: [0.025, 0, 0.02] as number[],
+  /** ...no higher than this from the strap (m; under the trigger guard). */
+  strapTipBelow: -0.006,
+  /** ...and pushed out off the shooting fingertips (palmOnTips), its knuckles turned back round the front by this share of what its fingers fall short (0: not)... */
+  strapTurn: 1,
+  /** ...a finger reaching this share of its length across from its knuckle, wrapped (measured: 0.9-1). */
+  strapReach: 0.9,
+  supportTipsIn: 0,
 };
+
+/** A support fingertip may stand out past the shooting fingers' outside by this much (m, world). */
+const TIPS_OUT = 0.004;
+
+/**
+ * A held gun is drawn this much bigger than its model in third person (owner, 2026-12-09: the guns read small in the
+ * characters' hands), its hold's points with it so the hands land as before; first person, pickups, hit shapes and
+ * every gameplay value keep the model's size. Melee weapons and shields keep theirs, and so do long guns: a long
+ * gun's size is set by the body holding it (its stock at the shoulder, the support hand on its handguard), and drawn
+ * bigger its handguard went 5-7 cm further out, past shorter arms' reach (the shotgun on 11 looks; CI, 2026-12-09).
+ * A pistol is held wholly in the hands, so only its size against the hand shows.
+ */
+export const HELD_GUN_3P = 1.15;
+
+/** Draw a pistol put in a third-person hand at HELD_GUN_3P (once per node; not a long gun or a melee weapon). */
+function growHeld(weapon: TransformNode, grip: WeaponHold | null): void {
+  if (!grip || grip.style !== 'pistol' || weapon.metadata?.heldScale) return;
+  weapon.scaling.scaleInPlace(HELD_GUN_3P);
+  weapon.metadata = { ...(weapon.metadata ?? {}), heldScale: HELD_GUN_3P };
+}
+
+/** How much bigger than its model a held gun is drawn (growHeld; 1 for one not grown). */
+function heldScaleOf(weapon: TransformNode | null | undefined): number {
+  const k = (weapon?.metadata as { heldScale?: number } | null | undefined)?.heldScale;
+  return typeof k === 'number' && k > 0 ? k : 1;
+}
+
+/** A hand's across (world, unit: index knuckle side from the little finger's), as closeHand reads it. */
+function acrossOf(space: SkeletonSpace, arm: Arm): Vector3 {
+  const a = space.pos(arm.index).subtract(space.pos(arm.pinky));
+  return a.lengthSquared() > 1e-12 ? a.normalize() : a;
+}
+
+/** The way (world, unit) from a chain's base joint to `target` (world). */
+function towardPoint(chain: readonly TransformNode[], target: Vector3): Vector3 {
+  const base = chain[0];
+  if (!base) return Vector3.Zero();
+  freshWorld(base);
+  const d = target.subtract(base.getAbsolutePosition());
+  return d.lengthSquared() > 1e-12 ? d.normalize() : d;
+}
 
 /** Down a grip raked back `degrees` from upright (its foot further back), in the world: a hand's knuckle line, index to little finger. */
 /**
@@ -3245,6 +3603,298 @@ function handLength(arm: Arm): number {
   return Vector3.Distance(k, arm.hand.getAbsolutePosition());
 }
 
+/** A hand mark (handProbe.MARK) from its joints, for a hand without skin to read (a test's rig): its fingers' first and last joints. */
+function jointMark(arm: Arm, mark: number): Vector3 {
+  const chains = arm.fingers.filter((c) => c.length);
+  const at = (j: TransformNode | undefined) => {
+    if (!j) return Vector3.Zero();
+    freshWorld(j);
+    return j.getAbsolutePosition().clone();
+  };
+  const first = chains[0];
+  const mid = chains[1] ?? first;
+  const last = chains[chains.length - 1];
+  switch (mark) {
+    case MARK.indexRoot:
+      return at(first?.[0]);
+    case MARK.indexTip: {
+      // The last joint is the end phalanx's root: its pad lies on along it (about half the segment before it).
+      const n = first?.length ?? 0;
+      const end = at(first?.[n - 1]);
+      if (n < 2) return end;
+      const prev = at(first![n - 2]);
+      return end.add(end.subtract(prev).scale(0.5));
+    }
+    case MARK.middleRoot:
+      return at(mid?.[0]);
+    case MARK.middleTip:
+      return at(mid?.[mid.length - 1]);
+    case MARK.littleRoot:
+      return at(last?.[0]);
+    case MARK.littleTip:
+      return at(last?.[last.length - 1]);
+    default:
+      return Vector3.Lerp(at(arm.thumbs[0] ?? arm.thumb), at(first?.[0]), 0.5);
+  }
+}
+
+/**
+ * Close a hand's fingers round a grip by their skin as drawn (`mark`): each finger joint turned about the knuckle
+ * line, as closeHand's wrap does, as far as it takes the middle fingertip past the grip's far side (the plane `wrap`)
+ * and no further ahead than `front`, found by halving (or all the way where it never gets there). Blended by `weight`.
+ */
+function closeOnSkin(space: SkeletonSpace, arm: Arm, mark: (i: number) => Vector3, weight: number, wrap: { at: Vector3; out: Vector3 }, front: { at: Vector3; dir: Vector3 }): void {
+  weight *= arm.curl * curlShare;
+  const chains = arm.fingers.filter((c) => c.length);
+  if (weight <= 0 || !chains.length) return;
+  const across = space.pos(arm.index).subtract(space.pos(arm.pinky));
+  if (across.lengthSquared() < 1e-12) return;
+  across.normalize();
+  const base = chains.map((c) => c.map((j) => space.rot(j)));
+  const curl = [0.9, 1.1, 0.7];
+  const apply = (turn: number) =>
+    chains.forEach((c, ci) => c.forEach((j, i) => space.setRot(j, Quaternion.RotationAxis(across, turn * (curl[i] ?? 0.7)).multiply(base[ci]![i]!), 1)));
+  const past = () => Vector3.Dot(mark(MARK.middleTip).subtract(wrap.at), wrap.out);
+  const ahead = () => Vector3.Dot(mark(MARK.middleTip).subtract(front.at), front.dir);
+  // Which way closes: the way that takes the middle fingertip further round toward the far side.
+  apply(0.6);
+  const plus = past();
+  apply(-0.6);
+  const sign = past() > plus ? -1 : 1;
+  const ok = (t: number) => {
+    apply(sign * t);
+    return past() >= 0 && ahead() <= 0;
+  };
+  let t = 1;
+  if (ok(1)) {
+    let lo = 0;
+    let hi = 1;
+    for (let k = 0; k < 6; k++) {
+      const m = (lo + hi) / 2;
+      if (ok(m)) hi = m;
+      else lo = m;
+    }
+    t = hi;
+  }
+  apply(sign * t * weight);
+  // Then each of the middle, ring and little fingers bent further at its outer joints till its tip lies on the far side
+  // (bendTipsIn): closed at the knuckle alone, a long finger round a small grip stood straight out past its far side,
+  // the pirate's glove's fingers spikes beside the grip (owner, 2026-12-09).
+  bendTipsIn(space, chains.slice(1), across, wrap, weight);
+}
+
+/**
+ * Third person, a pistol by its points (owner, 2026-12-09): the support hand's fingers wrapped round the front of the
+ * shooting hand's. Each finger is first laid straight from its knuckle, square to the grip's raked `line` (world), then
+ * closed about that line (padOnTrigger's search: the knuckle's turn, the outer joints' bend, the spread) till its tip
+ * (by its joints) is as near as it gets to a spot on the grip's right (`PISTOL.strapTip` from the front strap `strap`,
+ * world) at its own knuckle's height, never above `strapTipBelow` (a tip higher is costed: the trigger guard).
+ * (A clip's curl about the hand's own knuckle line, which needn't run with the grip's, turned the tips up into the
+ * trigger guard as they closed: the pirate's glove.)
+ */
+function wrapSupport(space: SkeletonSpace, arm: Arm, strap: Vector3, gun: { up: Vector3; ahead: Vector3; right: Vector3 }, line: Vector3, scale: number, weight: number): void {
+  const chains = arm.fingers.filter((c) => c.length);
+  if (weight <= 0 || !chains.length) return;
+  const at = (j: TransformNode) => {
+    freshWorld(j);
+    return j.getAbsolutePosition().clone();
+  };
+  // The end of a chain's last joint (its leaf, or on along it), and its pad most of the way there (world).
+  const end = (c: readonly TransformNode[]) => {
+    const last = c[c.length - 1]!;
+    const leaf = last.getChildTransformNodes(true)[0];
+    if (leaf) return at(leaf);
+    return c.length >= 2 ? at(last).add(at(last).subtract(at(c[c.length - 2]!)).scale(0.7)) : null;
+  };
+  const pad = (c: readonly TransformNode[]) => () => {
+    const e = end(c);
+    return e ? Vector3.Lerp(at(c[c.length - 1]!), e, 0.8) : at(c[c.length - 1]!);
+  };
+  const o = at(chains[0]![0]!);
+  const axis = space.point(o.add(line)).subtract(space.point(o)).normalize();
+  const straighten = (c: readonly TransformNode[]) => {
+    for (let i = 0; i < c.length; i++) {
+      const e = i + 1 < c.length ? space.pos(c[i + 1]!) : (() => {
+        const w = end(c);
+        return w ? space.point(w) : null;
+      })();
+      if (!e) return;
+      const d = e.subtract(space.pos(c[i]!));
+      const want = i === 0 ? d.subtract(axis.scale(Vector3.Dot(d, axis))) : space.pos(c[i]!).subtract(space.pos(c[i - 1]!));
+      if (d.lengthSquared() < 1e-12 || want.lengthSquared() < 1e-12) continue;
+      space.setRot(c[i]!, turn(d, want).multiply(space.rot(c[i]!)), weight);
+    }
+  };
+  const below = strap.add(gun.up.scale(PISTOL.strapTipBelow * scale));
+  const over = (t: Vector3) => 4 * Math.max(0, Vector3.Dot(t.subtract(below), gun.up));
+  for (const c of chains) {
+    straighten(c);
+    const height = Math.min(Vector3.Dot(at(c[0]!).subtract(strap), gun.up), PISTOL.strapTipBelow * scale);
+    const target = strap
+      .add(gun.right.scale(PISTOL.strapTip[0]! * scale))
+      .add(gun.up.scale(height + PISTOL.strapTip[1]! * scale))
+      .add(gun.ahead.scale(PISTOL.strapTip[2]! * scale));
+    padOnTrigger(space, arm, c, pad(c), target, weight, { bend: 1.2, spread: 0.6, from: 0.6, rounds: 3 }, line, over);
+  }
+}
+
+/** A finger chain's length (world, as drawn): knuckle to its last joint's end (its leaf, or the last bone again on along it). */
+function fingerLength(chain: readonly TransformNode[]): number {
+  const at = (j: TransformNode) => {
+    freshWorld(j);
+    return j.getAbsolutePosition().clone();
+  };
+  let length = 0;
+  for (let i = 1; i < chain.length; i++) length += Vector3.Distance(at(chain[i]!), at(chain[i - 1]!));
+  const last = chain[chain.length - 1]!;
+  const leaf = last.getChildTransformNodes(true)[0];
+  return length + (leaf ? Vector3.Distance(at(leaf), at(last)) : chain.length >= 2 ? 0.7 * Vector3.Distance(at(last), at(chain[chain.length - 2]!)) : 0);
+}
+
+/**
+ * Each of `chains` (finger chains, knuckle first) bent further at its outer joints about `across` (world), the way
+ * that brings its tip in, till its tip is no more than FAR_TIP out past the plane `wrap` (through `at`, facing `out`; or each of several),
+ * at most FAR_BEND more a joint; found by halving. Blended by `weight`.
+ */
+function bendTipsIn(space: SkeletonSpace, chains: readonly (readonly TransformNode[])[], across: Vector3, wrap: { at: Vector3; out: Vector3 } | readonly { at: Vector3; out: Vector3 }[], weight: number): void {
+  const planes = Array.isArray(wrap) ? wrap : [wrap as { at: Vector3; out: Vector3 }];
+  if (weight <= 0) return;
+  const outer = (c: readonly TransformNode[]) => {
+    const n = c.length;
+    const end = space.pos(c[n - 1]!);
+    return n >= 2 ? end.add(end.subtract(space.pos(c[n - 2]!)).scale(0.6)) : end;
+  };
+  for (const c of chains) {
+    if (c.length < 3) continue;
+    const kept = c.map((j) => space.rot(j));
+    let sign = 1;
+    const bend = (e: number) => c.forEach((j, i) => i > 0 && space.setRot(j, Quaternion.RotationAxis(across, sign * e * weight).multiply(kept[i]!), 1));
+    const out = () => {
+      const tip = outer(c);
+      return Math.max(...planes.map((p) => Vector3.Dot(tip.subtract(p.at), p.out)));
+    };
+    const was = out();
+    if (was <= FAR_TIP) continue;
+    // (The way that brings the tip in: toward the palm.)
+    bend(FAR_BEND / 2);
+    const plus = out();
+    sign = -1;
+    bend(FAR_BEND / 2);
+    if (plus < out()) sign = 1;
+    let lo = 0;
+    let hi = FAR_BEND;
+    bend(hi);
+    // (Where the most bend can't bring it in, the most if that's nearer, else none.)
+    if (out() > FAR_TIP) {
+      if (out() > was) bend(0);
+      continue;
+    }
+    for (let k = 0; k < 5; k++) {
+      const m = (lo + hi) / 2;
+      bend(m);
+      if (out() <= FAR_TIP) hi = m;
+      else lo = m;
+    }
+    bend(hi);
+  }
+}
+
+/** A closed finger's tip may lie this far out past the grip's far side (m, world)... */
+const FAR_TIP = 0.012;
+/** ...its outer joints bent at most this much more each (radians) to bring it in. */
+const FAR_BEND = 0.9;
+
+/**
+ * A trigger finger's pad onto the trigger: its chain turned about the knuckle line (the knuckle, and the outer joints'
+ * bend) and spread about the palm's normal, from where it is, to where its tip (`tip`, as drawn) comes nearest
+ * `trigger` (world). Found by golden-section searches, one turn at a time; blended by `weight`.
+ */
+function padOnTrigger(space: SkeletonSpace, arm: Arm, chain: readonly TransformNode[], tip: () => Vector3, trigger: Vector3, weight: number, most: { bend: number; spread: number; from?: number; rounds?: number } = { bend: 1.2, spread: 0.6 }, axis?: Vector3, over?: (tip: Vector3) => number): void {
+  if (weight <= 0 || !chain.length) return;
+  // (`axis`, world: the line it closes about instead of its knuckles', a support finger's round the grip.)
+  const root = axis ? (freshWorld(chain[0]!), chain[0]!.getAbsolutePosition().clone()) : null;
+  const across = root && axis ? space.point(root.add(axis)).subtract(space.point(root)) : space.pos(arm.index).subtract(space.pos(arm.pinky));
+  const along = space.pos(chain[Math.min(1, chain.length - 1)]!).subtract(space.pos(chain[0]!));
+  if (across.lengthSquared() < 1e-12 || along.lengthSquared() < 1e-12) return;
+  across.normalize();
+  // Its spread: the whole finger swung about the palm's normal at its knuckle (toward the little finger, or away).
+  const spreadAxis = Vector3.Cross(across, along).normalize();
+  const base = chain.map((j) => space.rot(j));
+  // Its knuckle's turn (`knuckle`), and its two outer joints' further bend (`bend`, the end one a little less: as a
+  // finger bends); world turns, each joint's the sum of those before it.
+  let knuckle = 0;
+  let bend = most.from ?? 0;
+  let spread = 0;
+  const apply = (k: number, b: number, sp: number) => {
+    const swing = Quaternion.RotationAxis(spreadAxis, sp);
+    chain.forEach((j, i) => space.setRot(j, swing.multiply(Quaternion.RotationAxis(across, k + b * Math.min(i, 1.7))).multiply(base[i]!), 1));
+  };
+  const golden = (f: (x: number) => number, lo: number, hi: number) => {
+    const g = (Math.sqrt(5) - 1) / 2;
+    let a = hi - g * (hi - lo);
+    let b = lo + g * (hi - lo);
+    let fa = f(a);
+    let fb = f(b);
+    for (let k = 0; k < 8; k++) {
+      if (fa < fb) {
+        hi = b;
+        b = a;
+        fb = fa;
+        a = hi - g * (hi - lo);
+        fa = f(a);
+      } else {
+        lo = a;
+        a = b;
+        fa = fb;
+        b = lo + g * (hi - lo);
+        fb = f(b);
+      }
+    }
+    return (lo + hi) / 2;
+  };
+  const miss = (k: number, b: number, sp: number) => {
+    apply(k, b, sp);
+    // (`over`: a cost added for where the tip may not go, a support fingertip up into the trigger guard.)
+    const t = tip();
+    return Vector3.Distance(t, trigger) + (over ? over(t) : 0);
+  };
+  // Knuckle, spread, bend, twice over (each a 1-D search: about 60 small poses, on the evaluations that pose the hand).
+  for (let round = 0; round < (most.rounds ?? 2); round++) {
+    knuckle = golden((k) => miss(k, bend, spread), -1, 1);
+    spread = golden((sp) => miss(knuckle, bend, sp), -most.spread, most.spread);
+    bend = golden((b) => miss(knuckle, b, spread), -0.3, most.bend);
+  }
+  apply(knuckle * weight, bend * weight, spread * weight);
+}
+
+/** alignKnuckles by a given line on the hand (world): turned about the palm's normal till `now` runs along `line`. */
+function alignLine(space: SkeletonSpace, arm: Arm, now: Vector3, line: Vector3, weight: number): void {
+  const n = palmNormal(arm);
+  if (!n || weight <= 0 || line.lengthSquared() < 1e-8 || now.lengthSquared() < 1e-8) return;
+  freshWorld(arm.hand);
+  const o = arm.hand.getAbsolutePosition().clone();
+  const toSpace = (v: Vector3) => space.point(o.add(v)).subtract(space.point(o));
+  const ns = toSpace(n).normalize();
+  const flat = (v: Vector3) => v.subtract(ns.scale(Vector3.Dot(v, ns)));
+  const a = flat(toSpace(now));
+  const b = flat(toSpace(line));
+  if (a.lengthSquared() < 1e-12 || b.lengthSquared() < 1e-12) return;
+  space.setRot(arm.hand, turn(a, b).multiply(space.rot(arm.hand)), weight);
+}
+
+/**
+ * A two-handed pistol's point that third person sets in the clip's palm (the gun placed by it before the hands are
+ * seated): the grip's middle under its strap and web where the gun has them (a flintlock's `grip` is its butt's,
+ * first person's), else its grip point.
+ */
+export function palmAnchor(grip: WeaponHold): ModelPoint {
+  const { strap, web } = grip;
+  if (!strap || !web) return grip.grip;
+  return [0, (strap[1] + web[1]) / 2 - PALM_ANCHOR_DOWN, (strap[2] + web[2]) / 2 - PALM_ANCHOR_BACK];
+}
+const PALM_ANCHOR_DOWN = 0.01;
+const PALM_ANCHOR_BACK = 0.015;
+
 /** The middle of a hand's knuckle line (world): its finger chains' first joints, averaged. Null without fingers. */
 function knuckleCentre(arm: Arm): Vector3 | null {
   const sum = Vector3.Zero();
@@ -3264,8 +3914,8 @@ function knuckleCentre(arm: Arm): Vector3 | null {
  * line) moved in the palm's own plane until the middle of its knuckle line is at `knuckles` (or as near as that plane
  * allows). The fingers bend at their knuckles, so this is what decides where they wrap.
  */
-function seated(arm: Arm, palmAt: Vector3, knuckles: Vector3, inward = false): Vector3 {
-  const k = knuckleCentre(arm);
+function seated(arm: Arm, palmAt: Vector3, knuckles: Vector3, inward = false, ref: () => Vector3 | null = () => knuckleCentre(arm)): Vector3 {
+  const k = ref();
   const n = palmNormal(arm);
   if (!k || !n) return palmAt;
   const d = knuckles.subtract(k.add(palmAt.subtract(palmWorld(arm))));
