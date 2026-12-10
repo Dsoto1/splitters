@@ -10977,23 +10977,19 @@ async function groundWithoutUboFlow(browser) {
   await page.goto(`${CLIENT}/?test=1&offline=canyon`);
   await page.waitForFunction(() => window.__cs?.local?.inventory?.size > 0 && window.__cs.phase() !== 'waiting' && window.__cs.phase() !== 'countdown', null, { timeout: T(60000) });
   await page.evaluate(() => window.__cs.view.setWeather({ fall: 'none', amount: 0, wind: 0.3, fog: 0, clouds: 0.5 }, 'high'));
-  // Every terrain mesh's material ready with the cloud shadows compiled in (or a compile error said so).
+  // Every mesh drawn with cloud shadows (the ground, paths, buildings) has its material ready with them compiled in.
+  const shaded = () => {
+    const s = window.__cs.view.scene;
+    const meshes = s.meshes.filter((m) => m.isEnabled() && m.isVisible && m.material?.pluginManager?.getPlugin?.('CloudShadow') && m.getTotalVertices() > 0);
+    const notReady = meshes.filter((m) => !m.material.isReady(m)).map((m) => m.name);
+    return { ubo: s.getEngine().supportsUniformBuffers, shadows: window.__cs.view.weather.clouds.stats.shadows, meshes: meshes.length, notReady: notReady.slice(0, 12) };
+  };
   const ground = await page
-    .waitForFunction(
-      () => {
-        const s = window.__cs.view.scene;
-        const meshes = s.meshes.filter((m) => /_terrain/.test(m.name) && m.isEnabled() && m.material);
-        const clouds = window.__cs.view.weather.clouds.stats;
-        const ready = meshes.filter((m) => m.material.isReady(m)).length;
-        return clouds.shadows && meshes.length > 0 && ready === meshes.length ? { ubo: s.getEngine().supportsUniformBuffers, meshes: meshes.length, ready, materials: clouds.materials } : null;
-      },
-      null,
-      { timeout: T(30000) },
-    )
+    .waitForFunction(`(() => { const r = (${shaded})(); return r.shadows && r.meshes > 0 && r.notReady.length === 0 ? r : null; })()`, null, { timeout: T(30000), polling: 500 })
     .then((h) => h.jsonValue())
-    .catch(() => page.evaluate(() => ({ ubo: window.__cs.view.scene.getEngine().supportsUniformBuffers, stats: window.__cs.view.weather.clouds.stats, failed: true })));
+    .catch(() => page.evaluate(`({ ...(${shaded})(), failed: true })`));
   check(ground.ubo === false, `the Mac user agent turns uniform buffers off, as on a Mac (${JSON.stringify(ground)})`);
-  check(!ground.failed && ground.materials > 0, `without uniform buffers the ground's materials compile with cloud shadows on (${JSON.stringify(ground)})`);
+  check(!ground.failed, `without uniform buffers the ground's (and every shaded mesh's) materials compile with cloud shadows on (${JSON.stringify(ground)})`);
   check(shaderErrors.length === 0, `no shader compile errors without uniform buffers (${shaderErrors.join(' | ')})`);
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
   await page.context().close();
