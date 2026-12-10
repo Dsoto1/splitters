@@ -10965,9 +10965,11 @@ async function sceneryFlow(browser) {
  * as `light1.vLightData`, undeclared without uniform buffers; the ground's shader never compiled and every map started
  * as sky only on a Mac. Headless Linux Chromium keeps uniform buffers, so this asks for the Mac's user agent.
  */
+/** Chrome on a Mac: Babylon turns uniform buffers off for it (ThinEngine.ExceptionList). */
+const MAC_CHROME_UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+
 async function groundWithoutUboFlow(browser) {
-  const ua = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
-  const page = await (await browser.newContext({ viewport: { width: 1280, height: 720 }, userAgent: ua })).newPage();
+  const page = await (await browser.newContext({ viewport: { width: 1280, height: 720 }, userAgent: MAC_CHROME_UA })).newPage();
   const errors = [];
   const shaderErrors = [];
   page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
@@ -17046,9 +17048,10 @@ function stillDiff(a, b, rect = [0, 0, a.w, a.h], tol = 10) {
 }
 
 const flashingFlow = (part) => async (browser) => {
-  const { night, day } = FLASHING_PARTS[part];
+  const { night, day, dayNoUbo } = FLASHING_PARTS[part];
   if (night) await flashingScene(browser, null, night);
   if (day) await flashingScene(browser, FLASHING_DAY, day);
+  if (dayNoUbo) await flashingScene(browser, FLASHING_DAY, dayNoUbo, { noUbo: true });
 };
 
 /**
@@ -17057,10 +17060,11 @@ const flashingFlow = (part) => async (browser) => {
  * 310-340 s each.
  */
 const FLASHING_PARTS = {
-  flashing: { night: ['arc', 'fence', 'blast', 'cookoff', 'pairtp'] },
+  // (`dayNoUbo`: the day scene again without uniform buffers, a Mac Chrome user agent, as Chrome on a Mac draws it.)
+  flashing: { night: ['arc', 'fence', 'blast', 'cookoff', 'pairtp'], dayNoUbo: ['clouds', 'cloudsun'] },
   flashing2: { night: ['muzzle', 'pair', 'jackpot', 'fight', 'rankup', 'glint', 'portal09'] },
   flashing3: { night: ['rain', 'snow', 'loot', 'fixtures', 'status', 'bolts', 'barrels', 'oilfire', 'shotlight', 'fireball', 'binbunfx'] },
-  flashing4: { night: ['blood', 'alarm', 'goostream', 'areas'], day: ['lowhealth', 'scope', 'frozen', 'shelffade', 'eyeout', 'clouds'] },
+  flashing4: { night: ['blood', 'alarm', 'goostream', 'areas'], day: ['lowhealth', 'scope', 'frozen', 'shelffade', 'eyeout', 'clouds', 'cloudsun'] },
   flashing5: { day: ['shelves', 'tunnel', 'lootlight', 'hitkick', 'powerups', 'inside', 'dusk'] },
 };
 
@@ -17604,6 +17608,37 @@ const FLASHING_DAY = {
             window.__cs.view.setWeather({ fall: 'none', amount: 0, wind: 0, fog: 0 });
           }),
       },
+      // Cloud shadows under the day cycle with the sun low in the west (17:00 to 17:01, as the day cycle plays it, the
+      // clouds four times as fast): the sun moving 60 times as fast as the real one slid the shade picture over the ground
+      // at 60-240 m/s (owner, 2026-12-10, on a Mac: "it looks like it flickers"). Now it slides at most 1 m/s for the sun
+      // (0.5 with Reduce flashing) and fades as the sun gets low. Also played without uniform buffers (FLASHING_PARTS
+      // `dayNoUbo`), the Mac's path.
+      {
+        name: 'cloudsun',
+        label: 'cloud shadows sliding over white tiles with the sun low under the day cycle: half the sky cloud in a gale, the sun moving as it plays',
+        slow: true,
+        weapon: 'core.arc_caster',
+        me: [-24.4, 0, -18.5],
+        look: { yaw: Math.PI, pitch: -0.3 },
+        bots: [],
+        before: () =>
+          page.evaluate(() => {
+            const dc = window.__cs.view.dayCycle;
+            dc.snapNext = true;
+            dc.offsetSeconds += ((((17 - dc.sunHours) % 24) + 24) % 24) * (dc.minutes * 60 / 24);
+            window.__cs.view.setWeather({ fall: 'none', amount: 0, wind: 1, fog: 0, clouds: 0.5 }, 'high');
+            window.__cs.view.weather.clouds.fastForward = 4;
+            window.__cs.view.weather.clouds.stats.slide = 0;
+          }),
+        seen: () => page.evaluate(() => ({ ...window.__cs.view.weather.clouds.stats, sun: +window.__cs.view.dayCycle.sunHours.toFixed(2), ubo: window.__cs.view.scene.getEngine().supportsUniformBuffers })),
+        // The sun low and moving, the shadows on and faded, the picture sliding no faster than CLOUD_SUN_SLIDE (1 m/s, 0.5 on).
+        sees: (on, s) => s.shadows && s.materials > 0 && s.sun > 16.9 && s.sun < 17.5 && s.fade < 1 && s.slide <= (on ? 0.5 : 1) + 0.01,
+        after: () =>
+          page.evaluate(() => {
+            window.__cs.view.weather.clouds.fastForward = null;
+            window.__cs.view.setWeather({ fall: 'none', amount: 0, wind: 0, fog: 0 });
+          }),
+      },
       {
         name: 'dusk',
         label: 'dusk under the day cycle: four hours of sunset gliding by in 1.5 s, lamps easing on, night sight easing in with its eyes-adjusting cue',
@@ -17727,14 +17762,15 @@ async function lootRingContrast(page, step, ids) {
 }
 
 /** A scene (the night scene, or `scene`) made and the moments of it `names` lists played. */
-async function flashingScene(browser, scene, names) {
+async function flashingScene(browser, scene, names, { noUbo = false } = {}) {
   const FPS = 30;
   const [W, H] = [160, 90];
   const RECORD = 2 * FPS;
   const only = process.env.E2E_FLASH_MOMENTS?.split(',').filter(Boolean);
   // (A scene none of whose moments are asked for is not made.)
   if (only && !names.some((name) => only.includes(name))) return;
-  const ctx = await browser.newContext({ viewport: { width: 480, height: 270 }, deviceScaleFactor: 1 });
+  // (`noUbo`: a Mac Chrome user agent, so Babylon turns uniform buffers off as on a Mac: groundWithoutUboFlow's.)
+  const ctx = await browser.newContext({ viewport: { width: 480, height: 270 }, deviceScaleFactor: 1, ...(noUbo || process.env.E2E_FLASH_NOUBO ? { userAgent: MAC_CHROME_UA } : {}) });
   await ctx.addInitScript(installFrameClock);
   const page = await ctx.newPage();
   const errors = [];
@@ -17845,6 +17881,10 @@ async function flashingScene(browser, scene, names) {
     }, on);
   const defaultOn = await page.evaluate(() => document.getElementById('reduce-flashing')?.checked);
   check(defaultOn === true, `Reduce flashing is on by default (the pause menu's switch: ${defaultOn})`);
+  if (noUbo) {
+    const ubo = await page.evaluate(() => window.__cs.view.scene.getEngine().supportsUniformBuffers);
+    check(ubo === false, `the Mac user agent turns uniform buffers off for the scene, as Chrome on a Mac (${ubo})`);
+  }
   await page.evaluate(installFrameGrab, [W, H]);
   const frameMs = 1000 / FPS;
   /** The page's clock (frozen below, once the guns are in) moved on `n` frames; the errors its timers and frames threw. */
@@ -18450,6 +18490,7 @@ async function flashingScene(browser, scene, names) {
   check(unplaced.length === 0, `every moment of the ${kind} scene is in a flow of FLASHING_PARTS (not: ${unplaced.map((mo) => mo.name).join(', ')})`);
   const moments = all.filter((mo) => names.includes(mo.name) && (!only || only.includes(mo.name)));
   check(moments.length === names.filter((name) => !only || only.includes(name)).length, `the scene has every moment asked of it (${names.join(', ')})`);
+  if (noUbo) for (const mo of moments) mo.label += ', without uniform buffers (as Chrome on a Mac draws it)';
   // The guns these moments hold, in hand once each, so their models are in before the page's clock stops (models load
   // in real time): only theirs (the day scene has no machine gun).
   for (const id of new Set(moments.map((mo) => mo.weapon))) {
@@ -18521,7 +18562,7 @@ async function flashingScene(browser, scene, names) {
       }
       runs[on ? 'on' : 'off'] = { ...r, activity, drift, frames: frames.length };
       const strip = await frameStrip(frames);
-      if (strip) writeFileSync(`${ARTIFACTS}/flashing-${mo.name}-${on ? 'on' : 'off'}.png`, strip);
+      if (strip) writeFileSync(`${ARTIFACTS}/flashing-${mo.name}${noUbo ? '-mac' : ''}-${on ? 'on' : 'off'}.png`, strip);
       console.log(`flashing ${mo.name} ${on ? 'on ' : 'off'}: ${flickerSummary(r)}; screen brightness ${Math.min(...r.meanL).toFixed(3)}-${Math.max(...r.meanL).toFixed(3)}`);
     }
     await mo.after?.();
@@ -18535,7 +18576,7 @@ async function flashingScene(browser, scene, names) {
     check(on.frames === RECORD && off.frames === RECORD && (off.activity > 0.003 || (mo.slow && off.drift > 0.003)), `${mo.name}: the moment was recorded, every frame, and it happened (${on.frames} + ${off.frames} frames; up to ${(off.activity * 100).toFixed(1)} % of the picture changed between two frames with the setting off, ${(on.activity * 100).toFixed(1)} % on${mo.slow ? `; first to last frame ${(off.drift * 100).toFixed(1)} % off, ${(on.drift * 100).toFixed(1)} % on` : ''})`);
     check(on.pass, `${mo.label}, Reduce flashing on: ${flickerSummary(on)}${on.reasons.length ? ` (FAILS: ${on.reasons.join('; ')})` : ''}`);
   }
-  writeFileSync(`${ARTIFACTS}/flashing-${scene ? scene.name : 'night'}-${names[0]}.json`, JSON.stringify(report));
+  writeFileSync(`${ARTIFACTS}/flashing-${scene ? scene.name : 'night'}${noUbo ? '-mac' : ''}-${names[0]}.json`, JSON.stringify(report));
   check(clockErrors.length === 0 && errors.length === 0, `no page errors while recording (${[...clockErrors, ...errors].slice(0, 4).join(' | ')})`);
   await ctx.close();
 }
