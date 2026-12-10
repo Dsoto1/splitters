@@ -11220,6 +11220,43 @@ async function sceneryFlow(browser) {
   check(rocks.n > 0 && rocks.worst < 0.02, `brushed rocks and plants sit on the hillside (${rocks.n}, worst gap ${rocks.worst.toFixed(2)} m)`);
   check(errors.length === 0, `no page errors (${errors.join('; ')})`);
   await page.context().close();
+  await groundWithoutUboFlow(browser);
+}
+
+/**
+ * The ground draws where Babylon turns uniform buffers off (Chrome on macOS and Android: ThinEngine.ExceptionList, by
+ * the user agent), with cloud shadows on (High, half the sky cloud). 2026-12-10: the cloud shadows' shader read the sun
+ * as `light1.vLightData`, undeclared without uniform buffers; the ground's shader never compiled and every map started
+ * as sky only on a Mac. Headless Linux Chromium keeps uniform buffers, so this asks for the Mac's user agent.
+ */
+async function groundWithoutUboFlow(browser) {
+  const ua = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+  const page = await (await browser.newContext({ viewport: { width: 1280, height: 720 }, userAgent: ua })).newPage();
+  const errors = [];
+  const shaderErrors = [];
+  page.on('pageerror', (e) => errors.push(process.env.E2E_STACKS ? e.stack : e.message));
+  page.on('console', (m) => {
+    if (m.type() === 'error' && /compile|undeclared|shader|effect/i.test(m.text())) shaderErrors.push(m.text().slice(0, 300));
+  });
+  await page.goto(`${CLIENT}/?test=1&offline=canyon`);
+  await page.waitForFunction(() => window.__cs?.local?.inventory?.size > 0 && window.__cs.phase() !== 'waiting' && window.__cs.phase() !== 'countdown', null, { timeout: T(60000) });
+  await page.evaluate(() => window.__cs.view.setWeather({ fall: 'none', amount: 0, wind: 0.3, fog: 0, clouds: 0.5 }, 'high'));
+  // Every mesh drawn with cloud shadows (the ground, paths, buildings) has its material ready with them compiled in.
+  const shaded = () => {
+    const s = window.__cs.view.scene;
+    const meshes = s.meshes.filter((m) => m.isEnabled() && m.isVisible && m.material?.pluginManager?.getPlugin?.('CloudShadow') && m.getTotalVertices() > 0);
+    const notReady = meshes.filter((m) => !m.material.isReady(m)).map((m) => m.name);
+    return { ubo: s.getEngine().supportsUniformBuffers, shadows: window.__cs.view.weather.clouds.stats.shadows, meshes: meshes.length, notReady: notReady.slice(0, 12) };
+  };
+  const ground = await page
+    .waitForFunction(`(() => { const r = (${shaded})(); return r.shadows && r.meshes > 0 && r.notReady.length === 0 ? r : null; })()`, null, { timeout: T(30000), polling: 500 })
+    .then((h) => h.jsonValue())
+    .catch(() => page.evaluate(`({ ...(${shaded})(), failed: true })`));
+  check(ground.ubo === false, `the Mac user agent turns uniform buffers off, as on a Mac (${JSON.stringify(ground)})`);
+  check(!ground.failed, `without uniform buffers the ground's (and every shaded mesh's) materials compile with cloud shadows on (${JSON.stringify(ground)})`);
+  check(shaderErrors.length === 0, `no shader compile errors without uniform buffers (${shaderErrors.join(' | ')})`);
+  check(errors.length === 0, `no page errors (${errors.join('; ')})`);
+  await page.context().close();
 }
 
 async function setpiecesFlow(browser) {
