@@ -963,6 +963,16 @@ html.touch .stepper button, html.touch .team-editor.compact .team-card .stepper 
 .prof-name { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .prof-name b { font: 700 20px var(--font-display); text-transform: uppercase; letter-spacing: 0.04em; overflow-wrap: anywhere; }
 .prof-name #sign-out { margin-left: auto; padding: 6px 12px; font-size: 12px; }
+/* The name card (P3): you as players see you; the guest name and clan tag under it. */
+.prof-namecard { display: flex; align-items: center; gap: 12px; padding: 8px 10px; border: 1px solid var(--line); border-left: 3px solid var(--cyan); border-radius: 4px; background: rgba(0, 0, 0, 0.25); }
+.prof-namecard img { width: 44px; height: 44px; border-radius: 4px; object-fit: cover; background: rgba(255, 255, 255, 0.04); }
+.prof-namecard .nc-text { display: grid; gap: 2px; min-width: 0; }
+.prof-namecard .nc-name { display: flex; align-items: center; gap: 8px; }
+.prof-namecard .nc-name b { font: 700 18px var(--font-display); text-transform: uppercase; letter-spacing: 0.04em; overflow-wrap: anywhere; }
+.prof-namecard small { color: var(--muted); font-size: 12px; }
+.prof-name-fields { display: grid; grid-template-columns: minmax(0, 1fr) 110px; gap: 10px; }
+.prof-name-fields input { width: 100%; }
+.opt-name { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .profile-panel p { margin: 0; }
 .profile-panel .hint { color: var(--muted); font-size: 13px; }
 .profile-panel label { display: flex; flex-direction: column; gap: 5px; color: var(--muted); font: 600 12px var(--font-display); letter-spacing: 0.08em; text-transform: uppercase; }
@@ -1131,6 +1141,14 @@ html.touch .char-spin .spin-label kbd { display: none; }
 #pause .pause-row > :nth-child(2):last-child { grid-column: 2 / -1; justify-self: start; }
 #pause .pause-row > input[type='range'] { width: 100%; min-width: 0; justify-self: stretch; }
 #pause .pause-row output { min-width: 44px; text-align: right; }
+/* Settings → Loadout… (the player's menus P3): the Armory's Gunsmith panel for the gun in your hands (gunsmithPanel.ts/.css). */
+#pause .pause-row.open { display: none; }
+#pause .pause-gunsmith { display: grid; gap: 8px; margin: 4px 0 8px; padding: 10px; border: 1px solid var(--line); border-radius: 4px; background: rgba(0, 0, 0, 0.25); }
+#pause .pause-gunsmith[hidden] { display: none; }
+#pause .pause-gunsmith-head { display: flex; align-items: center; gap: 12px; }
+#pause .pause-gunsmith-head .pause-h { margin: 0; }
+#pause .pause-gunsmith .gunsmith-slots { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
+#pause .pause-gunsmith .gunsmith-choices { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
 #pause .pause-scores { font-size: 13px; }
 #pause .pause-scores:empty { display: none; }
 #pause .pause-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }

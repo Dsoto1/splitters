@@ -184,8 +184,8 @@
                 <label class="pause-row" title="How far a stick must move before it counts: raise it if the view drifts"><span>Stick dead zone</span> <input id="pad-dead" type="range" min="0.05" max="0.3" step="0.01" /> <output id="pad-dead-val"></output></label>
                 <label class="pause-row"><span>Invert look</span> <input id="mouse-invert" type="checkbox" /></label>
                 <label class="pause-row"><span>Aim assist</span> <input id="aim-assist" type="checkbox" /></label>
-                <label class="pause-row" id="optic-row" hidden title="The optic on the gun in your hands, kept for that gun (Profile → Favourite loadout → Optics sets every gun's)"><span>Optic</span> <select id="optic-pick"></select></label>
-                <div id="attach-rows" hidden title="The attachments on the gun in your hands, kept for that gun (the Armory sets every gun's)"></div>
+                <div class="pause-row" id="pause-loadout-row" hidden title="The sights and attachments on the gun in your hands: the Armory's Gunsmith, kept for your loadout"><span>Sights &amp; attachments</span> <button type="button" id="pause-loadout">Loadout…</button></div>
+                <div class="pause-gunsmith" id="pause-gunsmith" hidden></div>
               </div>
               <div class="pause-group" id="pause-accessibility">
                 <h4 class="pause-h">Accessibility</h4>
