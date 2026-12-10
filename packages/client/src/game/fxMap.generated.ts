@@ -922,13 +922,18 @@ export const FX_MAP = {
         0.6,
         1
       ],
-      "cores": 4,
-      "core": 0.95,
       "fade": 0.5,
       "calm": {
         "bright": 0.75,
         "speed": 0.6
       }
+    },
+    "bed": {
+      "count": 4,
+      "width": 0.45,
+      "tall": 0.24,
+      "alpha": 0.3,
+      "vary": 0.05
     },
     "smoke": {
       "count": 18,
