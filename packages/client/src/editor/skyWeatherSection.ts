@@ -4,6 +4,9 @@ import {
   TIME_PRESETS,
   formatTime,
   mapWeather,
+  withClouds,
+  cloudAmount,
+  cloudLabel,
   resolveBackdrop,
   setTimeOfDayCommand,
   setDayCycleCommand,
@@ -135,13 +138,35 @@ export function skyWeatherSection(host: SkyWeatherHost): HTMLElement {
     s.title = tip;
     if (key === 'amount') s.disabled = w.fall === 'none';
     const patch = () => ({ [key]: Number(s.value) / 100 }) as Partial<MapWeather>;
-    s.addEventListener('input', () => host.preview(undefined, { ...mapWeather(host.current()), ...patch() }));
+    s.addEventListener('input', () => host.preview(undefined, { ...withClouds(mapWeather(host.current()), host.current()), ...patch() }));
     s.addEventListener('change', () => host.run(`Weather ${label.toLowerCase()}`, setWeatherCommand(host.current(), patch())));
     wrap.append(line(label, s));
   };
   live('amount', 'How hard', 'ed-weather-amount', 'From a few drops (or flakes) to a downpour (or a blizzard).');
   live('wind', 'Wind', 'ed-weather-wind', 'Slants the rain, drives the snow, moves the fog banks; and its sound.');
   live('fog', 'Fog banks', 'ed-weather-fog', 'Fog drifting low over the ground, and haze that hides the distance: everyone sees less far (its one effect on play).');
+  // Clouds (map format v64, map/clouds.ts): clear to overcast, drifting with the wind, their shadows on the ground.
+  // Untouched, they follow the weather (a few on a clear day, a closed sky in rain); "By the weather" goes back to that.
+  const ownClouds = doc.weather?.clouds;
+  const clouds = slider('ed-weather-clouds', Math.round(cloudAmount(withClouds(w, doc)) * 100), 100, 5);
+  clouds.title = 'How much of the sky is cloud, clear to overcast: clouds drift over the sky with the wind and their soft shadows slide over the ground, walls and props (Medium and High graphics; Low draws the clouds only).';
+  const cloudsShown = document.createElement('span');
+  cloudsShown.id = 'ed-weather-clouds-label';
+  const showClouds = (v: number, own: boolean) => (cloudsShown.textContent = `${cloudLabel(v)}${own ? '' : ' (by the weather)'}`);
+  showClouds(Number(clouds.value) / 100, ownClouds !== undefined);
+  clouds.addEventListener('input', () => {
+    showClouds(Number(clouds.value) / 100, true);
+    host.preview(undefined, { ...mapWeather(host.current()), clouds: Number(clouds.value) / 100 });
+  });
+  clouds.addEventListener('change', () => host.run('Clouds', setWeatherCommand(host.current(), { clouds: Number(clouds.value) / 100 })));
+  const byWeather = document.createElement('button');
+  byWeather.type = 'button';
+  byWeather.id = 'ed-weather-clouds-auto';
+  byWeather.className = 'ed-clouds-auto';
+  byWeather.textContent = 'By the weather';
+  byWeather.disabled = ownClouds === undefined;
+  byWeather.addEventListener('click', () => host.run('Clouds by the weather', setWeatherCommand(host.current(), { clouds: undefined })));
+  wrap.append(line('Clouds', clouds, cloudsShown), line('', byWeather));
   const note = document.createElement('small');
   note.className = 'ed-note';
   note.id = 'ed-weather-note';

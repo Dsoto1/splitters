@@ -29,11 +29,13 @@ export interface AttachmentMods {
 export interface AttachmentKind {
   slot: AttachmentSlot;
   name: string;
-  /** Its model and its untextured copy (camo tints later; not drawn yet). */
-  model: string;
-  plain: string;
-  /** Half its size at scale 1 (m: x, y, z), read from the built model: it is placed by its rear end (muzzle), its top (underbarrel, magazine) or its right side (side rail). */
-  half: readonly [number, number, number];
+  /** Its model and its untextured copy (camo tints later; not drawn yet); none for a magazine drawn as the gun's own made longer (`grow`). */
+  model?: string;
+  plain?: string;
+  /** Half its size at scale 1 (m: x, y, z), read from the built model: it is placed by its rear end (muzzle), its top (underbarrel) or its right side (side rail). */
+  half?: readonly [number, number, number];
+  /** A magazine shown as the gun's own drawn longer: by this share of its length (the slot's `stretch`). */
+  grow?: number;
   /** A bipod: the model shown crouched or prone, and its half size. */
   deployed?: string;
   deployedHalf?: readonly [number, number, number];
@@ -50,6 +52,14 @@ export interface GunAttachmentSlot {
   allowed: readonly string[];
   at: readonly [number, number, number];
   scale: number;
+  /**
+   * The gun's own magazine, cut out of its model (tools/content/gun-top.mjs magazineCut): everything under `y` between
+   * z `from` and `to` is the magazine alone; an extended one is drawn by moving those points down, `y` + (point - `y`) x `k`.
+   * Absent: the gun's magazine can't be cut out cleanly, and the model shows nothing.
+   */
+  stretch?: { y: number; from: number; to: number; k: number };
+  /** A muzzle slot on a round barrel: its width at the muzzle (m); a device narrower than it is drawn as wide, its length kept. */
+  bore?: number;
 }
 
 export const ATTACHMENT_KINDS: Readonly<Record<string, AttachmentKind>> = {
@@ -64,22 +74,22 @@ export const ATTACHMENT_KINDS: Readonly<Record<string, AttachmentKind>> = {
   raillight: { slot: 'side', name: "Rail Light", model: 'guns/att_rail_light.glb', plain: 'guns/att_rail_light_plain.glb', half: [0.0209, 0.0203, 0.035], beam: 'light', mods: {  } },
   laser: { slot: 'side', name: "Laser Sight", model: 'guns/att_laser.glb', plain: 'guns/att_laser_plain.glb', half: [0.0088, 0.0169, 0.035], beam: 'laser', mods: { hip: 0.8 } },
   bipod: { slot: 'underbarrel', name: "Bipod", model: 'guns/att_bipod_folded.glb', plain: 'guns/att_bipod_folded_plain.glb', half: [0.009, 0.0158, 0.085], deployed: 'guns/att_bipod.glb', deployedHalf: [0.0342, 0.09, 0.0984], mods: { braced: 0.6, ads: 1.1 } },
-  extmag: { slot: 'magazine', name: "Extended Magazine", model: 'guns/att_ext_mag.glb', plain: 'guns/att_ext_mag_plain.glb', half: [0.0132, 0.15, 0.0406], turn: 180, mods: { mag: 1.5, reload: 1.2 } },
+  extmag: { slot: 'magazine', name: "Extended Magazine", grow: 0.45, mods: { mag: 1.5, reload: 1.2 } },
 };
 
 export const WEAPON_ATTACHMENTS: Readonly<Record<string, Partial<Record<AttachmentSlot, GunAttachmentSlot>>>> = {
-  'core.auto_shotgun': { side: { allowed: ['raillight', 'laser'], at: [-0.0249, 0.057, 0.25], scale: 1 } },
-  'core.battle_rifle': { muzzle: { allowed: ['suppressor', 'shadowsupp', 'compensator', 'brake', 'flashhider'], at: [0, 0.075, 0.47], scale: 1 }, underbarrel: { allowed: ['foregrip', 'titangrip', 'angledgrip', 'bipod'], at: [0, 0.0325, 0.16], scale: 1 }, side: { allowed: ['raillight', 'laser'], at: [-0.042, 0.06, 0.22], scale: 1 }, magazine: { allowed: ['extmag'], at: [0, -0.02, 0.003], scale: 0.72 } },
-  'core.burst_rifle': { muzzle: { allowed: ['suppressor', 'shadowsupp', 'compensator', 'brake', 'flashhider'], at: [0, 0.1, 0.43], scale: 1 }, underbarrel: { allowed: ['foregrip', 'titangrip', 'angledgrip'], at: [0, 0.0504, 0.13], scale: 1 }, side: { allowed: ['raillight', 'laser'], at: [-0.0339, 0.085, 0.19], scale: 1 }, magazine: { allowed: ['extmag'], at: [0, 0, 0], scale: 0.7 } },
-  'core.compact_carbine': { muzzle: { allowed: ['suppressor', 'shadowsupp', 'compensator', 'brake', 'flashhider'], at: [0, 0.065, 0.33], scale: 1 }, underbarrel: { allowed: ['foregrip', 'titangrip', 'angledgrip'], at: [0, 0.0468, 0.18], scale: 1 }, side: { allowed: ['raillight', 'laser'], at: [-0.0228, 0.05, 0.24], scale: 1 } },
-  'core.desert_carbine': { muzzle: { allowed: ['suppressor', 'shadowsupp', 'compensator', 'brake', 'flashhider'], at: [0, 0.05, 0.42], scale: 1 }, underbarrel: { allowed: ['foregrip', 'titangrip', 'angledgrip'], at: [0, 0.0201, 0.12], scale: 1 }, side: { allowed: ['raillight', 'laser'], at: [-0.029, 0.035, 0.18], scale: 1 }, magazine: { allowed: ['extmag'], at: [0, -0.005, -0.04], scale: 0.7 } },
+  'core.auto_shotgun': { side: { allowed: ['raillight', 'laser'], at: [-0.0195, 0.057, 0.22], scale: 1 } },
+  'core.battle_rifle': { muzzle: { allowed: ['suppressor', 'shadowsupp', 'compensator', 'brake', 'flashhider'], at: [-0.0045, 0.075, 0.47], scale: 1 }, underbarrel: { allowed: ['foregrip', 'titangrip', 'angledgrip', 'bipod'], at: [0, 0.0325, 0.16], scale: 1 }, side: { allowed: ['raillight', 'laser'], at: [-0.0257, 0.06, 0.19], scale: 1 }, magazine: { allowed: ['extmag'], at: [0, -0.02, 0.003], scale: 1, stretch: { y: -0.043, from: -0.0075, to: 0.0895, k: 1.544 } } },
+  'core.burst_rifle': { muzzle: { allowed: ['suppressor', 'shadowsupp', 'compensator', 'brake', 'flashhider'], at: [0.0005, 0.0855, 0.43], scale: 1, bore: 0.03 }, underbarrel: { allowed: ['foregrip', 'titangrip', 'angledgrip'], at: [0, 0.0504, 0.13], scale: 1 }, side: { allowed: ['raillight', 'laser'], at: [-0.0339, 0.085, 0.16], scale: 1 }, magazine: { allowed: ['extmag'], at: [0, 0, 0], scale: 1, stretch: { y: -0.019, from: -0.0375, to: 0.0615, k: 1.522 } } },
+  'core.compact_carbine': { muzzle: { allowed: ['suppressor', 'shadowsupp', 'compensator', 'brake', 'flashhider'], at: [-0.0005, 0.065, 0.33], scale: 1 }, underbarrel: { allowed: ['foregrip', 'titangrip', 'angledgrip'], at: [0, 0.0468, 0.18], scale: 1 }, side: { allowed: ['raillight', 'laser'], at: [-0.0227, 0.05, 0.21], scale: 1 } },
+  'core.desert_carbine': { muzzle: { allowed: ['suppressor', 'shadowsupp', 'compensator', 'brake', 'flashhider'], at: [-0.0025, 0.0515, 0.42], scale: 1, bore: 0.024 }, underbarrel: { allowed: ['foregrip', 'titangrip', 'angledgrip'], at: [0, 0.0201, 0.12], scale: 1 }, side: { allowed: ['raillight', 'laser'], at: [-0.029, 0.035, 0.15], scale: 1 }, magazine: { allowed: ['extmag'], at: [0, -0.005, -0.04], scale: 1, stretch: { y: -0.037, from: -0.0755, to: 0.0055, k: 1.586 } } },
   'core.gilded_pistol': { muzzle: { allowed: ['suppressor', 'shadowsupp'], at: [0, 0.03, 0.09], scale: 0.7 } },
   'core.machine_pistol': { muzzle: { allowed: ['suppressor', 'shadowsupp', 'compensator', 'brake', 'flashhider'], at: [0, 0.072, 0.16], scale: 0.85 } },
-  'core.marksman': { muzzle: { allowed: ['suppressor', 'shadowsupp', 'compensator', 'brake', 'flashhider'], at: [0, 0.072, 0.525], scale: 1 }, underbarrel: { allowed: ['foregrip', 'titangrip', 'angledgrip', 'bipod'], at: [0, 0.0416, 0.17], scale: 1 }, side: { allowed: ['raillight', 'laser'], at: [-0.0265, 0.057, 0.23], scale: 1 } },
-  'core.pistol': { muzzle: { allowed: ['suppressor', 'shadowsupp', 'compensator', 'flashhider'], at: [0, 0.04, 0.1], scale: 0.75 } },
-  'core.rifle': { muzzle: { allowed: ['suppressor', 'shadowsupp', 'compensator', 'brake', 'flashhider'], at: [0, 0.072, 0.44], scale: 1 }, underbarrel: { allowed: ['foregrip', 'titangrip', 'angledgrip'], at: [0, 0.0504, 0.13], scale: 1 }, side: { allowed: ['raillight', 'laser'], at: [-0.0302, 0.057, 0.19], scale: 1 }, magazine: { allowed: ['extmag'], at: [0, 0.02, -0.015], scale: 0.72 } },
-  'core.shotgun': { side: { allowed: ['raillight', 'laser'], at: [-0.0185, 0.061, 0.27], scale: 1 } },
-  'core.smg': { muzzle: { allowed: ['suppressor', 'shadowsupp', 'compensator', 'brake', 'flashhider'], at: [0, 0.065, 0.185], scale: 1 }, side: { allowed: ['raillight', 'laser'], at: [-0.0176, 0.05, 0.125], scale: 1 } },
-  'core.sniper': { muzzle: { allowed: ['suppressor', 'shadowsupp', 'compensator', 'brake', 'flashhider'], at: [0, 0.065, 0.565], scale: 1.1 }, underbarrel: { allowed: ['bipod'], at: [0, 0.0152, 0.12], scale: 1 } },
-  'core.woodland_smg': { muzzle: { allowed: ['suppressor', 'shadowsupp', 'compensator', 'brake', 'flashhider'], at: [0, 0.04, 0.37], scale: 1 }, underbarrel: { allowed: ['foregrip', 'titangrip', 'angledgrip'], at: [0, 0.028, 0.13], scale: 1 }, side: { allowed: ['raillight', 'laser'], at: [-0.0351, 0.025, 0.19], scale: 1 } },
+  'core.marksman': { muzzle: { allowed: ['suppressor', 'shadowsupp', 'compensator', 'brake', 'flashhider'], at: [0.0005, 0.073, 0.525], scale: 1, bore: 0.034 }, underbarrel: { allowed: ['foregrip', 'titangrip', 'angledgrip', 'bipod'], at: [0, 0.0416, 0.17], scale: 1 }, side: { allowed: ['raillight', 'laser'], at: [-0.0258, 0.057, 0.2], scale: 1 } },
+  'core.pistol': { muzzle: { allowed: ['suppressor', 'shadowsupp', 'compensator', 'flashhider'], at: [0.0005, 0.04, 0.1], scale: 0.75 } },
+  'core.rifle': { muzzle: { allowed: ['suppressor', 'shadowsupp', 'compensator', 'brake', 'flashhider'], at: [-0.01, 0.072, 0.44], scale: 1 }, underbarrel: { allowed: ['foregrip', 'titangrip', 'angledgrip'], at: [0, 0.0504, 0.13], scale: 1 }, side: { allowed: ['raillight', 'laser'], at: [-0.031, 0.057, 0.16], scale: 1 }, magazine: { allowed: ['extmag'], at: [0, 0.02, -0.015], scale: 1, stretch: { y: 0.014, from: -0.0535, to: 0.0875, k: 1.469 } } },
+  'core.shotgun': { side: { allowed: ['raillight', 'laser'], at: [-0.0137, 0.061, 0.24], scale: 1 } },
+  'core.smg': { muzzle: { allowed: ['suppressor', 'shadowsupp', 'compensator', 'brake', 'flashhider'], at: [0, 0.068, 0.185], scale: 1, bore: 0.023 }, side: { allowed: ['raillight', 'laser'], at: [-0.0172, 0.05, 0.105], scale: 1 } },
+  'core.sniper': { muzzle: { allowed: ['suppressor', 'shadowsupp', 'compensator', 'brake', 'flashhider'], at: [-0.0195, 0.0675, 0.565], scale: 1.1, bore: 0.032 }, underbarrel: { allowed: ['bipod'], at: [0, 0.0152, 0.12], scale: 1 } },
+  'core.woodland_smg': { muzzle: { allowed: ['suppressor', 'shadowsupp', 'compensator', 'brake', 'flashhider'], at: [-0.008, 0.0465, 0.37], scale: 1, bore: 0.017 }, underbarrel: { allowed: ['foregrip', 'titangrip', 'angledgrip'], at: [0, 0.028, 0.13], scale: 1 }, side: { allowed: ['raillight', 'laser'], at: [-0.033, 0.025, 0.16], scale: 1 } },
 };

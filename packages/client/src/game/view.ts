@@ -169,7 +169,8 @@ import { SteadyArcs } from './steadyArcs.ts';
 import { ScopeGlints } from './scopeGlint.ts';
 import { GodotVfx, type VfxHandle } from './godotVfx.ts';
 import { LastingFx } from './lastingFx.ts';
-import { FIRE_FX, StreamHeads, ballPlace, trailPlace } from './fireFx.ts';
+import { HeatHaze, exhaustHeat } from './heatHaze.ts';
+import { FIRE_FX, ballPlace } from './fireFx.ts';
 import { PropFlames } from './propFlames.ts';
 import { isRoundProp, propHoleTargets, strikeProp, type PropHoleTarget } from './propHoles.ts';
 import { landed, type OwnRound } from './ownRounds.ts';
@@ -631,11 +632,7 @@ export class GameView {
   /** When updateDrops last ran (ms). */
   private dropsAt = 0;
   /** `at`: where the host has it (sampled); `stream`: a stream's piece, drawn from its shooter's muzzle (streamBlend.ts). */
-  private readonly projectiles = new Map<number, { node: TransformNode; look: number; born: number; spark?: number; at: Vector3; stream?: StreamStart; movedAt?: number; shooter?: number }>();
-  /** Each flamethrower stream's ridden puff (shooter: projectile id; fireFx.ts StreamHeads). */
-  private readonly streamRides = new Map<number, number>();
-  /** Shooters whose stream's trail of flame was drawn last frame: their puffs are hidden under it. */
-  private readonly streamsAflame = new Set<number>();
+  private readonly projectiles = new Map<number, { node: TransformNode; look: number; born: number; spark?: number; at: Vector3; stream?: StreamStart; movedAt?: number }>();
   /** Placed props by entity index (breakable ones disappear when broken). */
   private readonly props = new Map<number, TransformNode>();
   /** Breakable props a round can hole (propHoles.ts): their roots and collision boxes in the roots' frames. */
@@ -992,6 +989,12 @@ export class GameView {
       const hit = this.physics?.raycast({ x, y: y + 0.3, z }, { x: 0, y: -1, z: 0 }, 12);
       return hit ? y + 0.3 - hit.dist : null;
     };
+    // Heat haze over fires, blasts and exhausts (heatHaze.ts; Medium and High).
+    if (this.atmosphere.quality !== 'low' && perfOn('heathaze')) {
+      this.heatHaze = new HeatHaze(this.scene, this.atmosphere.quality, (from, dir, max) => this.physics?.raycast(from, dir, max) ?? null, reduceFlashing);
+      this.heatHaze.watchFires(this.fires);
+      this.heatHaze.watchLasting(this.lasting);
+    }
     this.scenario.lasting = this.lasting;
     void GodotVfx.preload(...mappedPacks());
     this.flashRig = new MuzzleFlashRig(this.scene, 'muzzleFlashRig', { renderingGroupId: 1 });
@@ -1469,6 +1472,8 @@ export class GameView {
   readonly splats: Splats;
   /** Burning patches' fires (patchFire.ts): their flames, smoke, embers and light. */
   fires!: PatchFires;
+  /** Heat haze over fires, blasts and exhausts (Medium and High; heatHaze.ts). */
+  heatHaze: HeatHaze | null = null;
   /** Short-lived lamps for shots and blasts (flashLights.ts; docs/LOOK.md, "Light from shots and blasts"). */
   flashLights!: FlashLights;
   /** Steady lamps for glowing surfaces (glowLights.ts; docs/LOOK.md, "Light from glowing surfaces"). */
@@ -4933,8 +4938,6 @@ export class GameView {
   /** `localSlot`: yours, so a stream you fire leaves your first-person gun (streamBlend.ts). */
   updateProjectiles(positions: ReadonlyMap<number, ProjectileSample>, localSlot = -1): void {
     const now = performance.now();
-    // Each flamethrower shooter's stream: the puff its trail of flame rides (fireFx.ts).
-    const heads = new StreamHeads(this.streamRides);
     const calm = reduceFlashing();
     for (const [id, pos] of positions) {
       let p = this.projectiles.get(id);
@@ -4943,11 +4946,7 @@ export class GameView {
         p = { node: this.createProjectile(id, visual), look: pos[3], born: now, at: new Vector3(pos[0], pos[1], pos[2]) };
         // A stream's own shot (the snapshot names its shooter) leaves the shooter's muzzle as drawn this frame.
         const shooter = pos[4];
-        if (shooter >= 0 && STREAM_VISUALS.has(visual)) {
-          p.stream = streamStart({ x: pos[0], y: pos[1], z: pos[2] }, this.muzzleAnchor({ local: shooter === localSlot, slot: shooter }), now);
-          // (Kept: the snapshot names it only while it's young.)
-          p.shooter = shooter;
-        }
+        if (shooter >= 0 && STREAM_VISUALS.has(visual)) p.stream = streamStart({ x: pos[0], y: pos[1], z: pos[2] }, this.muzzleAnchor({ local: shooter === localSlot, slot: shooter }), now);
         this.projectiles.set(id, p);
       }
       // Its heading from where the host had it (a stream piece is drawn off that path for its first moments).
@@ -4967,12 +4966,6 @@ export class GameView {
         // In flight the fireball stands in for its glow (shown again where it isn't drawn, and where it sticks).
         p.node.setEnabled(!(flying && this.lasting.drawn(`proj:${id}`)));
       } else if (look === 'molotov') this.lasting.want(`proj:${id}`, 'fire.ball', { x: pos[0], y: pos[1], z: pos[2] }, ballPlace(moved, calm));
-      else if (look === 'flame') {
-        const shooter = p.shooter ?? -1;
-        heads.add(shooter, id, { x: pos[0], y: pos[1], z: pos[2] }, p.born);
-        // Under its stream's trail of flame the puff isn't drawn (the pack's fire is the stream); without one it is.
-        p.node.setEnabled(!this.streamsAflame.has(shooter));
-      }
       if (look === 'flareShot') this.flareShotFx(id, p, pos, now);
       if (look && ARSENAL_LOOKS.has(look)) animateArsenalProjectile(p.node, look, now, moved, p.born);
       // Grenades tumble while they fly and lie still where they stop.
@@ -4996,13 +4989,6 @@ export class GameView {
           light.visibility = blink.level;
         }
       } else p.node.scaling.setAll(1 + Math.sin(now * 0.03) * 0.12);
-    }
-    // One trail of flame per shooter's stream, riding a puff out along the jet: never one per puff.
-    this.streamsAflame.clear();
-    for (const [shooter, h] of heads.heads()) {
-      const key = `trail:${shooter}`;
-      this.lasting.want(key, 'fire.trail', h.at, trailPlace(calm));
-      if (this.lasting.drawn(key)) this.streamsAflame.add(shooter);
     }
     for (const [id, p] of this.projectiles) {
       if (!positions.has(id)) {
@@ -5259,6 +5245,7 @@ export class GameView {
     const calm = reduceFlashing() ? { gain: this.blastStrength(at, radius), fadeIn: BLAST_FADE_IN } : {};
     const scale = Math.max(minScale, radius * fx.scale) * this.blastSize(at, radius);
     const played = this.vfx.play(fx.pack, fx.effect, new Vector3(at.x, y, at.z), { scale, ...(fx.tint ? { tint: fx.tint } : {}), ...calm });
+    this.heatHaze?.blast({ x: at.x, y, z: at.z }, radius);
     // From inside its smoke the view hazes over a little (updateSmokeFog: a dark grey, eased in and out).
     if (played) this.blastHaze.push({ x: at.x, y: y + scale * 0.6, z: at.z, radius: scale * BLAST_HAZE.reach, born: performance.now() });
     return played;
@@ -5312,7 +5299,7 @@ export class GameView {
   }
 
   /**
-   * A small splash (fxMap.ts smallSplash: a flamethrower's flame, a goo blob, an acid bubble's pop, a plasma bolt's):
+   * A small splash (fxMap.ts smallSplash: a goo blob, an acid bubble's pop, a plasma bolt's):
    * its own small impact (content/vfx.json map.splashes), a minor effect, at most `minScale`. No blast: no fireball, no
    * blast marks or light, nothing thrown, no haze, and past the effects' cap nothing (the round's own look and the
    * zone or status it leaves carry it). Reduce flashing: dimmed and faded in (the session also lets through only one
@@ -5327,7 +5314,7 @@ export class GameView {
     if (this.vfx.play(fx.pack, fx.effect, new Vector3(at.x, at.y, at.z), { scale, minor: true, ...(fx.tint ? { tint: fx.tint } : {}), ...(fx.anim ? { anim: fx.anim } : {}), ...calm })) this.splashesPlayed++;
   }
 
-  /** Small splashes drawn (tests: the flicker check's `flamestream`). */
+  /** Small splashes drawn (tests: the flicker check's `goostream`). */
   splashesPlayed = 0;
 
   /** The plain fireball every fallback blast copies (out of the scene's drawing itself), made on first use. */
@@ -5659,6 +5646,7 @@ export class GameView {
       if (m.alive && m.def.vehicle && this.liquids.length) this.wake(m, now);
       node.rotation.y = m.shown.yaw;
       if (m.def.kind === 'vehicle' && m.alive && !m.def.airplane) this.suspend(m, node);
+      if (this.heatHaze && m.def.kind === 'vehicle' && m.alive && shown) this.vehicleExhaust(m, node);
       else if (!m.alive && shown) {
         // The hulk sits low and askew, and sinks away as it fades.
         node.rotation.x = 0.05;
@@ -5693,6 +5681,14 @@ export class GameView {
       drive = { steer: this.sprung.get(m.index)?.steer ?? 0, speed: m.vel.x * Math.sin(m.shown.yaw) + m.vel.z * Math.cos(m.shown.yaw) };
     }
     this.cockpitInterior.update(cockpit?.m.index ?? null, cockpit?.node ?? null, cockpit?.m.def ?? null, drive);
+  }
+
+  /** A driven vehicle's exhaust shimmers behind it (heatHaze.ts): low at its back, stronger with speed. */
+  private vehicleExhaust(m: ClientMount, node: TransformNode): void {
+    const driven = m.def.seats.some((s, i) => s.role === 'driver' && (m.seats[i] ?? -1) >= 0);
+    if (!driven && !this.heatHaze!.exhaustAll) return;
+    const [hx, hy, hz] = m.def.half;
+    this.heatHaze!.exhaust(`m${m.index}`, node, [hx * 0.55, hy * 0.5, -hz - 0.25], exhaustHeat(Math.hypot(m.vel.x, m.vel.z)));
   }
 
   /**
@@ -6489,6 +6485,7 @@ export class GameView {
     this.debrisBatch?.flush();
     this.casings?.flush();
     // Eye adaptation (eyeAdaptation.ts): the exposure eases toward how bright the view is.
+    this.heatHaze?.update(now);
     if (cam && this.physics) (this.eye ??= eyeFor(this.scene.imageProcessingConfiguration, () => this.physics, () => ({ cycle: this.dayCycle, backdrop: this.backdropVisuals }), this.atmosphere.quality)).update(now, cam);
     try {
       this.scene.render();
@@ -6577,6 +6574,8 @@ export class GameView {
     this.atmosphere.dispose();
     this.skyEnvironment?.dispose();
     this.skyEnvironment = null;
+    this.heatHaze?.dispose();
+    this.heatHaze = null;
     this.propBatches?.dispose();
     this.pickupBatch?.dispose();
     this.blood.dispose();

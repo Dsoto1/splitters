@@ -9928,7 +9928,7 @@ async function mobileFlow(browser) {
   }
   // A big arsenal: a finger on Rifles opens its weapons on the outer arc, readable and apart; sliding onto one and
   // letting go takes it.
-  const many = ['core.rifle', 'core.shotgun', 'core.smg', 'core.sniper', 'core.lmg', 'core.rockets', 'core.launcher', 'core.marksman', 'core.burst_rifle', 'core.hand_cannon', 'core.flamethrower', 'core.railgun', 'core.plasma', 'core.knife', 'core.sawed_off', 'core.auto_shotgun', 'core.disc_launcher', 'core.laser_rifle', 'core.battle_rifle', 'core.desert_carbine', 'core.twin_rifle'];
+  const many = ['core.rifle', 'core.shotgun', 'core.smg', 'core.sniper', 'core.lmg', 'core.rockets', 'core.launcher', 'core.marksman', 'core.burst_rifle', 'core.hand_cannon', 'core.railgun', 'core.plasma', 'core.knife', 'core.sawed_off', 'core.auto_shotgun', 'core.disc_launcher', 'core.laser_rifle', 'core.battle_rifle', 'core.desert_carbine', 'core.twin_rifle'];
   await page.evaluate((ids) => { for (const id of ids) window.__give?.(id); }, many);
   await page.waitForFunction(() => window.__cs.local.inventory.size >= 18, null, { timeout: T(5000) }).catch(() => {});
   await touch('touchStart', [{ x: wb.x, y: wb.y, id: 12 }]);
@@ -13921,7 +13921,7 @@ async function arsenalFlow(browser) {
   check(/performance report/.test(report) && /^Frames +\d+ over/m.test(report) && /^GPU /m.test(report) && /^context +WebGL context not lost$/m.test(report), `the pause menu copies a performance report, with its context line (${report.split('\n')[0]}; ${report.split('\n').find((l) => l.startsWith('context'))})`);
   await page.keyboard.press('F3');
   // Fire a spread of the new weapons (scripted input: headless browsers have no pointer lock).
-  for (const id of ['core.flamethrower', 'core.oil_slicker', 'core.laser_rifle', 'core.railgun', 'core.bubble_blaster', 'core.swarm', 'core.disc_launcher', 'core.arc_caster', 'core.goo_gun', 'core.burst_rifle']) {
+  for (const id of ['core.oil_slicker', 'core.laser_rifle', 'core.railgun', 'core.bubble_blaster', 'core.swarm', 'core.disc_launcher', 'core.arc_caster', 'core.goo_gun', 'core.burst_rifle']) {
     await page.evaluate((w) => {
       window.__give(w);
       window.__cs.input.pitch = -0.25;
@@ -17023,7 +17023,7 @@ const FLASHING_PARTS = {
   flashing: { night: ['arc', 'fence', 'blast', 'cookoff', 'pairtp'] },
   flashing2: { night: ['muzzle', 'pair', 'jackpot', 'fight', 'rankup', 'glint', 'portal09'] },
   flashing3: { night: ['rain', 'snow', 'loot', 'fixtures', 'status', 'bolts', 'barrels', 'oilfire', 'shotlight', 'fireball', 'binbunfx'] },
-  flashing4: { night: ['blood', 'alarm', 'flamestream', 'goostream', 'areas'], day: ['lowhealth', 'scope', 'frozen', 'shelffade', 'eyeout'] },
+  flashing4: { night: ['blood', 'alarm', 'goostream', 'areas'], day: ['lowhealth', 'scope', 'frozen', 'shelffade', 'eyeout', 'clouds'] },
   flashing5: { day: ['shelves', 'tunnel', 'lootlight', 'hitkick', 'powerups', 'inside', 'dusk'] },
 };
 
@@ -17543,6 +17543,30 @@ const FLASHING_DAY = {
       // hours (17:30 to 21:30, as a tab that slept comes back) and the whole sunset glides by in a second and a half, the
       // sky and light to night, the tunnel's outdoor lamp and lit windows easing on, and night sight easing in (you play
       // a character that sees in the dark). Out on the white tiles looking at the tunnel mouth and the open sky.
+      // Moving clouds and their shadows (map format v64; game/cloudLayer.ts): half the sky cloud in a gale by day, the
+      // clock four times as fast (the clouds stand still in test mode otherwise), the shadows sliding over the white
+      // tiles in front of you as High graphics draws them. Slow and soft: never a flash.
+      {
+        name: 'clouds',
+        label: 'cloud shadows sliding over white tiles by day: half the sky cloud in a gale, four times as fast as it plays',
+        slow: true,
+        weapon: 'core.arc_caster',
+        me: [-24.4, 0, -18.5],
+        look: { yaw: Math.PI, pitch: -0.3 },
+        bots: [],
+        before: () =>
+          page.evaluate(() => {
+            window.__cs.view.setWeather({ fall: 'none', amount: 0, wind: 1, fog: 0, clouds: 0.5 }, 'high');
+            window.__cs.view.weather.clouds.fastForward = 4;
+          }),
+        seen: () => page.evaluate(() => ({ ...window.__cs.view.weather.clouds.stats, t: +window.__cs.view.weather.clouds.shownSeconds.toFixed(1) })),
+        sees: (_on, s) => s.amount === 0.5 && s.shadows && s.materials > 0 && s.t > 2,
+        after: () =>
+          page.evaluate(() => {
+            window.__cs.view.weather.clouds.fastForward = null;
+            window.__cs.view.setWeather({ fall: 'none', amount: 0, wind: 0, fog: 0 });
+          }),
+      },
       {
         name: 'dusk',
         label: 'dusk under the day cycle: four hours of sunset gliding by in 1.5 s, lamps easing on, night sight easing in with its eyes-adjusting cue',
@@ -18316,21 +18340,6 @@ async function flashingScene(browser, scene, names) {
       bots: [],
     },
     {
-      // Small splashes (docs/LOOK.md, "Small splashes"): a flamethrower held on the dark room's wall 3.5 m off, a bot
-      // beside the spot, 20 flames landing a second (each its own small lick of flame, a stream's merged).
-      name: 'flamestream',
-      label: 'a flamethrower held on a dark wall 3.5 m off for 2 s, a bot beside where it lands (20 flames a second)',
-      weapon: 'core.flamethrower',
-      me: [0, 0, -25],
-      look: aim([0, 0, -25], [0.4, 1.0, -28.8]),
-      bots: [[1.3, 0, -27.8]],
-      fire: true,
-      seen: () => page.evaluate(() => window.__cs.view.splashesPlayed ?? 0),
-      // The flames landed and drew their own looks (none as blasts).
-      sees: (_on, n) => n > 0,
-      before: () => page.evaluate(() => (window.__cs.view.splashesPlayed = 0)),
-    },
-    {
       // A flare in flight (docs/LOOK.md, "Fire in flight and burning rings"): its small fireball (fire.ball, the Fire pack's
       // glowing core) crossing the dark room 5 m in front of you at 8 m/s, until it sticks to the side wall. With the
       // setting on the ball is held still and dimmer, its core alone.
@@ -18384,7 +18393,8 @@ async function flashingScene(browser, scene, names) {
       sees: (_on, n) => n === 3,
     },
     {
-      // The goo gun's blobs (5 a second) on the same wall: a pink splat each, and their goo.
+      // Small splashes (docs/LOOK.md, "Small splashes"): the goo gun's blobs (5 a second) held on the dark room's wall
+      // 3.5 m off: a pink splat each, and their goo.
       name: 'goostream',
       label: 'a goo gun held on a dark wall 3.5 m off for 2 s (5 blobs a second)',
       weapon: 'core.goo_gun',
@@ -18464,7 +18474,15 @@ async function flashingScene(browser, scene, names) {
         for (let k = 0; k < stats[i].L.length; k++) if (Math.abs(stats[i].L[k] - stats[i - 1].L[k]) >= 0.02) moved++;
         activity = Math.max(activity, moved / stats[i].L.length);
       }
-      runs[on ? 'on' : 'off'] = { ...r, activity, frames: frames.length };
+      // A slow moment (`slow`: cloud shadows) changes too little between two frames to count by design: what moved from
+      // the first frame to the last shows it happened.
+      let drift = 0;
+      if (stats.length > 1) {
+        const a = stats[0].L, b = stats[stats.length - 1].L;
+        for (let k = 0; k < a.length; k++) if (Math.abs(b[k] - a[k]) >= 0.02) drift++;
+        drift /= a.length;
+      }
+      runs[on ? 'on' : 'off'] = { ...r, activity, drift, frames: frames.length };
       const strip = await frameStrip(frames);
       if (strip) writeFileSync(`${ARTIFACTS}/flashing-${mo.name}-${on ? 'on' : 'off'}.png`, strip);
       console.log(`flashing ${mo.name} ${on ? 'on ' : 'off'}: ${flickerSummary(r)}; screen brightness ${Math.min(...r.meanL).toFixed(3)}-${Math.max(...r.meanL).toFixed(3)}`);
@@ -18477,7 +18495,7 @@ async function flashingScene(browser, scene, names) {
       Object.entries(runs).map(([k, r]) => [k, { pass: r.pass, reasons: r.reasons, transitionsPerSecond: r.perSecond, flashesPerSecond: r.flashesPerSecond, fieldTransitionsPerSecond: r.fieldPerSecond, transitions: r.transitions.length, maxStep: +r.maxStep.toFixed(4), redTransitionsPerSecond: r.red.perSecond, redFlashes: r.red.onsets.length, maxRedArea: +r.red.maxArea.toFixed(4), activity: +r.activity.toFixed(4), meanL: r.meanL.map((x) => +x.toFixed(4)), change: r.change.map((x) => +x.toFixed(4)) }]),
     );
     // (With the setting on a moment may change little from one frame to the next: that is the point.)
-    check(on.frames === RECORD && off.frames === RECORD && off.activity > 0.003, `${mo.name}: the moment was recorded, every frame, and it happened (${on.frames} + ${off.frames} frames; up to ${(off.activity * 100).toFixed(1)} % of the picture changed between two frames with the setting off, ${(on.activity * 100).toFixed(1)} % on)`);
+    check(on.frames === RECORD && off.frames === RECORD && (off.activity > 0.003 || (mo.slow && off.drift > 0.003)), `${mo.name}: the moment was recorded, every frame, and it happened (${on.frames} + ${off.frames} frames; up to ${(off.activity * 100).toFixed(1)} % of the picture changed between two frames with the setting off, ${(on.activity * 100).toFixed(1)} % on${mo.slow ? `; first to last frame ${(off.drift * 100).toFixed(1)} % off, ${(on.drift * 100).toFixed(1)} % on` : ''})`);
     check(on.pass, `${mo.label}, Reduce flashing on: ${flickerSummary(on)}${on.reasons.length ? ` (FAILS: ${on.reasons.join('; ')})` : ''}`);
   }
   writeFileSync(`${ARTIFACTS}/flashing-${scene ? scene.name : 'night'}-${names[0]}.json`, JSON.stringify(report));
@@ -18747,7 +18765,7 @@ async function charactersFlow(browser, part = 0) {
   await page.waitForFunction(() => window.__grips, null, { timeout: T(60000) });
   const misses = [];
   for (const look of ['core.dale', 'core.shiba', 'core.grizzelda']) {
-    for (const weapon of ['core.rifle', 'core.singularity', 'core.lmg', 'core.flamethrower']) {
+    for (const weapon of ['core.rifle', 'core.singularity', 'core.lmg']) {
       await page.evaluate(([l, w]) => window.__grips.pose(l, w, 'first'), [look, weapon]);
       const m = await page.evaluate(() => window.__grips.miss());
       if (!m || m.r > 0.02 || m.l > 0.02) misses.push(`${look} ${weapon}: ${m ? `${(m.r * 100).toFixed(0)}/${(m.l * 100).toFixed(0)} cm` : 'no grip'}`);

@@ -1022,8 +1022,8 @@ export class Match {
   /** Recent gunfire and explosions, for bots' hearing. */
   private noises: NoiseView[] = [];
   /**
-   * A stream's small splashes, one sent per shooter (sim/smallSplash.ts; docs/LOOK.md "Small splashes"): a flamethrower's
-   * 20 flames a second go out as the ~7 the clients draw. `merged` counts the ones left out (perf tools).
+   * A stream's small splashes, one sent per shooter (sim/smallSplash.ts; docs/LOOK.md "Small splashes"): a stream's
+   * splashes go out as the ones the clients draw. `merged` counts the ones left out (perf tools).
    */
   readonly splashThin = new SplashThin();
   /** Classes (rules.classes): loadouts, abilities and class bots; null without classes. */

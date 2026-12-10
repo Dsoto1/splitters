@@ -4,6 +4,7 @@ import { expandSetPieces, type SetPieceLibrary } from '../map/setPieces.ts';
 import { builtInSetPieces } from '../map/setPieceLibrary.ts';
 import { MapEntity, type MapDocument } from '../map/schema.ts';
 import { terrainHeightAt } from '../map/terrain.ts';
+import { isRetiredItem } from '../sim/items.ts';
 import type { ValidationIssue } from '../map/validate.ts';
 import type { EditCommand } from './commands.ts';
 import { newId } from './ids.ts';
@@ -12,7 +13,7 @@ import { settlePropsCommand } from './operations.ts';
 /**
  * One-click fixes for the map's checks (MapMaker phase 0: beside click-to-locate in the issues list), for the problems
  * with one obvious answer: spawn points spread out over the floors and ground, a health pickup where the fighting is,
- * floating props bedded in. Each is one undo step, and the issue goes once the checks run again.
+ * floating props bedded in, pickups of an item taken out of the game removed. Each is one undo step, and the issue goes once the checks run again.
  */
 
 /** Room a player needs over a standing place (m). */
@@ -127,6 +128,15 @@ export function issueFix(doc: MapDocument, issue: Pick<ValidationIssue, 'code' |
       run: () => {
         const r = addHealthPickupCommand(doc, catalog, library);
         return 'error' in r ? r : { command: r.command, note: `Added a large health pickup at ${r.at.map((v) => Math.round(v)).join(', ')}` };
+      },
+    };
+  }
+  if (issue.code === 'pickup.retired') {
+    return {
+      label: 'Remove them',
+      run: () => {
+        const gone = doc.entities.filter((e) => e.kind === 'pickup' && isRetiredItem(e.item));
+        return gone.length ? { command: { kind: 'removeEntities', entities: gone }, note: `Removed ${gone.length} pickup${gone.length === 1 ? '' : 's'} of items taken out of the game` } : { error: 'there are none left' };
       },
     };
   }

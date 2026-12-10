@@ -75,7 +75,6 @@ export const CORE_ITEMS: readonly ItemDefinition[] = [
   weapon('core.guided', 40, 0.8833333333333333),
   weapon('core.singularity', 45, 0.9),
   weapon('core.arc_caster', 25, 0.7583333333333334),
-  weapon('core.flamethrower', 25, 0.7583333333333334),
   weapon('core.freeze_ray', 25, 0.7583333333333334),
   { id: 'core.ammo_fuel', displayName: 'Fuel Canisters', effect: { kind: 'ammo', ammo: 'fuel' }, respawnSeconds: 15, botValue: 0.25 },
   { id: 'core.ammo_chem', displayName: 'Chem Canisters', effect: { kind: 'ammo', ammo: 'chem' }, respawnSeconds: 15, botValue: 0.25 },

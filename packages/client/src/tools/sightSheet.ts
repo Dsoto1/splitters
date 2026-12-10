@@ -1,6 +1,6 @@
 import type { AbstractEngine } from '@babylonjs/core/Engines/abstractEngine';
 import { Scene } from '@babylonjs/core/scene';
-import { Vector3 } from '@babylonjs/core/Maths/math.vector';
+import { Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { Color3, Color4 } from '@babylonjs/core/Maths/math.color';
 import { HemisphericLight } from '@babylonjs/core/Lights/hemisphericLight';
 import { DirectionalLight } from '@babylonjs/core/Lights/directionalLight';
@@ -28,6 +28,9 @@ import { ADS_FOV, SIGHT_TOLERANCE_DEG, aimPlacement, blendPlacement, offAxis, pl
 import { eyepieceOf, glassCentre, glassHalf, hasGlass, opticNone, opticOf, type CarriedOptic } from '../game/optics.ts';
 import { CLIP_NAME, attachOptic, markAudit } from '../game/opticHousing.ts';
 import { opticFrame } from '../game/opticView.ts';
+import { attachAttachments, holdWith } from '../game/attachments.ts';
+import { ATTACHMENT_KINDS, WEAPON_ATTACHMENTS, type AttachmentSlot } from '@tiletrigger/shared/attachments';
+import { OPTIC_KINDS } from '@tiletrigger/shared/optics';
 import { holdoverFor } from '../game/holdover.ts';
 import { drawHoldover } from '../game/hud.ts';
 
@@ -184,8 +187,8 @@ export async function openSightSheet(engine: AbstractEngine): Promise<void> {
   const opticMarks = opticEl.querySelector<SVGElement>('.holdover')!;
 
   let frames = 0;
-  let shown: { def: WeaponDefinition; node: TransformNode; viewRoot: TransformNode; frame: TransformNode; bounds: GunBounds; anim: CharacterAnimator | null; arms: TransformNode | null; optic: CarriedOptic | null; mask: Mesh | null; dispose(): void } | null = null;
-  let state: { ads: number; fitted: boolean; arms: boolean; optic?: OpticKindId; picture?: number } = { ads: 1, fitted: true, arms: true };
+  let shown: { attachSig: string; def: WeaponDefinition; node: TransformNode; viewRoot: TransformNode; frame: TransformNode; bounds: GunBounds; anim: CharacterAnimator | null; arms: TransformNode | null; optic: CarriedOptic | null; mask: Mesh | null; dispose(): void } | null = null;
+  let state: { ads: number; fitted: boolean; arms: boolean; optic?: OpticKindId; picture?: number; attach?: Partial<Record<AttachmentSlot, string>> } = { ads: 1, fitted: true, arms: true };
   let placement: GunPlacement | null = null;
   let picture = 1;
 
@@ -250,7 +253,8 @@ export async function openSightSheet(engine: AbstractEngine): Promise<void> {
     while (frames < until) await new Promise((r) => setTimeout(r, 10));
   };
 
-  type ShowOptions = { ads?: number; fitted?: boolean; arms?: boolean; look?: string; optic?: OpticKindId; picture?: number };
+  /** `attach`: attachments on the gun by slot (kind ids, content/attachments.json), as the game puts them on (game/attachments.ts; the attachment audit's pictures). */
+  type ShowOptions = { ads?: number; fitted?: boolean; arms?: boolean; look?: string; optic?: OpticKindId; picture?: number; attach?: Partial<Record<AttachmentSlot, string>> };
   /** One weapon is loaded at a time: a `show` waits for the one before it. */
   let queue: Promise<void> = Promise.resolve();
   /** Show `weapon` from the eye: `ads` 0 (hip) to 1 (aimed), `fitted: false` for the placement from before the fit. */
@@ -259,9 +263,10 @@ export async function openSightSheet(engine: AbstractEngine): Promise<void> {
     return queue;
   }
   async function showNow(weapon: string, opts: ShowOptions): Promise<void> {
-    state = { ads: opts.ads ?? 1, fitted: opts.fitted ?? true, arms: opts.arms ?? true, ...(opts.optic ? { optic: opts.optic } : {}), ...(opts.picture ? { picture: opts.picture } : {}) };
+    state = { ads: opts.ads ?? 1, fitted: opts.fitted ?? true, arms: opts.arms ?? true, ...(opts.optic ? { optic: opts.optic } : {}), ...(opts.picture ? { picture: opts.picture } : {}), ...(opts.attach ? { attach: opts.attach } : {}) };
     const carried = opticOf(getWeapon(weapon), state.optic);
-    if (shown?.def.id !== weapon || (shown.anim !== null) !== state.arms || shown.optic?.id !== carried?.id) {
+    const attachSig = JSON.stringify(state.attach ?? {});
+    if (shown?.def.id !== weapon || (shown.anim !== null) !== state.arms || shown.optic?.id !== carried?.id || shown.attachSig !== attachSig) {
       shown?.dispose();
       shown = null;
       const def = getWeapon(weapon);
@@ -277,6 +282,10 @@ export async function openSightSheet(engine: AbstractEngine): Promise<void> {
       node.parent = viewRoot;
       for (const m of node.getChildMeshes()) m.renderingGroupId = 1;
       attachOptic(scene, node, def, true, carried, (path) => models.instantiate(path, 'sight_scope'));
+      const att = Object.fromEntries(Object.entries(state.attach ?? {}).filter(([, k]) => ATTACHMENT_KINDS[k]).map(([s, k]) => [s, { ...ATTACHMENT_KINDS[k]!, id: k }]));
+      const attRoot = attachAttachments(node, def, true, att, (path) => models.instantiate(path, 'sight_attachment'));
+      // Wait for the attachments' models (and their magazine) before the picture.
+      if (attRoot) for (let i = 0; i < 200 && (attRoot.metadata?.pending ?? 0) > 0; i++) await new Promise((r) => setTimeout(r, 20));
       // A model optic's glass: a depth-only disc, drawn first, keeps the tube behind it out of the view (view.ts setOptic).
       let mask: Mesh | null = null;
       const eyepiece = eyepieceOf(def, carried);
@@ -299,9 +308,10 @@ export async function openSightSheet(engine: AbstractEngine): Promise<void> {
         const ch = await characters.create({ look: armsLookFor(opts.look ?? DEFAULT_LOOK), armsOnly: true }, 'sight_arms_ch');
         fitFirstPersonArms(ch, armsRoot);
         anim = new CharacterAnimator(scene, ch);
-        anim.gripExternal(node, def.view.hold);
+        anim.gripExternal(node, Object.keys(att).length ? holdWith(def, def.view.hold, undefined, att) : def.view.hold);
       }
       shown = {
+        attachSig,
         def,
         node,
         viewRoot,
@@ -501,7 +511,8 @@ export async function openSightSheet(engine: AbstractEngine): Promise<void> {
    * shield's window from outside), `side` from its right, `top` from above, framed on its bounds; null back to the eye. The arms are hidden while inspecting.
    */
   let inspector: FreeCamera | null = null;
-  async function inspect(view: 'rear' | 'front' | 'side' | 'top' | null): Promise<void> {
+  /** `focus`: a point in the gun's model space to frame instead of its whole bounds, `span` (m) how much of it to show (the attachment pictures). */
+  async function inspect(view: 'rear' | 'front' | 'side' | 'top' | null, close?: { focus: [number, number, number]; span: number }): Promise<void> {
     await queue;
     if (!view || !shown) {
       scene.activeCamera = eye;
@@ -516,20 +527,33 @@ export async function openSightSheet(engine: AbstractEngine): Promise<void> {
     shown.viewRoot.setEnabled(true);
     shown.mask?.setEnabled(false);
     shown.node.getChildMeshes().find((m) => m.name === CLIP_NAME)?.setEnabled(false);
+    // The gun at its own shape: the sight picture draws it larger across the view axis only (and a 2x's view squashes
+    // it), which from the side or above stretched everything on it upward (lead review, 2026-12-10: sights read as on
+    // tall masts in these views). place() puts the picture back.
+    shown.frame.scaling.set(1, 1, 1);
     shown.node.computeWorldMatrix(true);
-    const b = shown.node.getHierarchyBoundingVectors(true);
-    const centre = b.min.add(b.max).scale(0.5);
-    const size = b.max.subtract(b.min).length();
+    // Framed on the gun and what is on it, not a beam's 40 m line.
+    const b = shown.node.getHierarchyBoundingVectors(true, (m) => !(m.metadata as { effect?: boolean } | null)?.effect && !m.name.startsWith('beam_'));
+    let centre = b.min.add(b.max).scale(0.5);
+    let size = b.max.subtract(b.min).length();
+    if (close) {
+      centre = Vector3.TransformCoordinates(new Vector3(...close.focus), shown.node.getWorldMatrix());
+      size = close.span;
+    }
     // The gun's own axes in the world (it hangs from the eye, aimed along +z).
-    const m = shown.node.getWorldMatrix();
-    const fwd = Vector3.TransformNormal(new Vector3(0, 0, 1), m).normalize();
-    const up = Vector3.TransformNormal(new Vector3(0, 1, 0), m).normalize();
+    // (From the rotation alone: a sight picture's scale about the view axis skewed the axes, and the side of a gun
+    // carrying a 2x was drawn from ahead of it.)
+    const rot = new Quaternion();
+    shown.node.getWorldMatrix().decompose(undefined, rot, undefined);
+    const fwd = new Vector3(0, 0, 1).rotateByQuaternionToRef(rot, new Vector3()).normalize();
+    const up = new Vector3(0, 1, 0).rotateByQuaternionToRef(rot, new Vector3()).normalize();
     const right = Vector3.Cross(up, fwd).normalize();
     const dir = view === 'rear' ? fwd.scale(-1).add(up.scale(0.18)) : view === 'front' ? fwd.add(up.scale(0.18)) : view === 'side' ? right : up.add(fwd.scale(-0.02));
     inspector ??= new FreeCamera('inspect', Vector3.Zero(), scene);
     inspector.minZ = 0.005;
     inspector.fov = 0.5;
-    inspector.position = centre.add(dir.normalize().scale(size * (view === 'rear' || view === 'front' ? 1.6 : 2.1)));
+    // (A whole gun from the side or above a little further off: a sight on a handgun's slide stood out of the frame.)
+    inspector.position = centre.add(dir.normalize().scale(size * (view === 'rear' || view === 'front' ? 1.6 : close ? 2.1 : 2.5)));
     inspector.upVector = view === 'top' ? fwd : up;
     inspector.setTarget(view === 'rear' || view === 'front' ? centre.add(up.scale(size * 0.08)) : centre);
     scene.activeCamera = inspector;
@@ -544,6 +568,17 @@ export async function openSightSheet(engine: AbstractEngine): Promise<void> {
     pages: (): SightRow[] => pages,
     show,
     audit,
+    /** Every gun that takes a sight built or stood on it, or an attachment: its sights and its slots' kinds (the attachment pictures). */
+    attachPlan: () => {
+      const ids = new Set([...Object.keys(WEAPON_OPTICS), ...Object.keys(WEAPON_ATTACHMENTS)]);
+      return [...ids].sort().map((id) => {
+        const o = WEAPON_OPTICS[id];
+        const sights = o && !o.window ? o.allowed.filter((k) => { const h = OPTIC_KINDS[k]?.housing; return h === 'tube' || h === 'frame' || h === 'magtube' || !!OPTIC_KINDS[k]?.scopeModel; }) : [];
+        const slots = Object.fromEntries(Object.entries(WEAPON_ATTACHMENTS[id] ?? {}).map(([s, g]) => [s, [...g!.allowed]]));
+        const at = Object.fromEntries(Object.entries(WEAPON_ATTACHMENTS[id] ?? {}).map(([s, g]) => [s, [...g!.at]]));
+        return { id, name: CORE_WEAPONS[id]?.displayName ?? id, sights, slots, at, mount: o?.mount ? [...o.mount.at] : null, irons: !!o?.allowed.includes('irons') };
+      }).filter((g) => g.sights.length || Object.keys(g.slots).length);
+    },
     sightPoints,
     /** The crosshair mark and the label on or off (pictures). */
     marks: (on: boolean, text = on) => {

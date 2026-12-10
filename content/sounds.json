@@ -1425,14 +1425,6 @@
         }
       ]
     },
-    "fire.flame": {
-      "synth": "flamelet",
-      "gain": 0.4,
-      "range": "mid",
-      "jitter": 0.1,
-      "label": "Flame: synthesised",
-      "variants": 3
-    },
     "fire.freeze": {
       "synth": "freeze",
       "gain": 0.35,
@@ -2936,36 +2928,6 @@
           "pack": "sonniss-gdc-2020",
           "file": "David Dumais Audio - Ice & Frost Magic 1/Magic_Spells_CastLong_Frost03.wav",
           "start": 0.091,
-          "length": 0.604
-        }
-      ]
-    },
-    "fire.flame.b": {
-      "gain": 0.33,
-      "range": "mid",
-      "jitter": 0.1,
-      "label": "Flame: fire whoosh",
-      "lazy": true,
-      "variants": [
-        {
-          "pack": "sonniss-gdc-2020",
-          "file": "Bluezone - Mountain Dweller - Orc Sound Effects/Bluezone_BC0261_mountain_dweller_texture_fire_whoosh_003.wav",
-          "start": 0.526,
-          "length": 0.504
-        }
-      ]
-    },
-    "fire.flame.c": {
-      "gain": 0.33,
-      "range": "mid",
-      "jitter": 0.1,
-      "label": "Flame: deep fire growl",
-      "lazy": true,
-      "variants": [
-        {
-          "pack": "sonniss-gdc-2026",
-          "file": "Epic Stock Media - Elemental Mutation Whooshes and Impacts/FIREWhsh_Whoosh Fire Deep Growl Monster Saturated Crisp 03_ESM_EMWI.wav",
-          "start": 0.366,
           "length": 0.604
         }
       ]

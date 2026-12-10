@@ -360,8 +360,8 @@ describe('extended arsenal', () => {
     expect(others[1]!.health).toBeLessThan(PLAYER.maxHealth);
   });
 
-  it('flames set players burning (damage over time), the freeze ray freezes them solid', () => {
-    const fire = duel([[5, 0, 4]], 'core.flamethrower');
+  it('a flare sets players burning (damage over time), the freeze ray freezes them solid', () => {
+    const fire = duel([[5, 0, 4]], 'core.flare_gun');
     fire.d.run(20, () => fire.aim({ buttons: BUTTON_FIRE }));
     const victim = fire.others[0]!;
     expect(victim.burnTicks).toBeGreaterThan(0);

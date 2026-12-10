@@ -153,7 +153,7 @@ export const STYLE_PACKS: readonly StylePack[] = [
       ladder: 'Ladders up the arena wall',
     },
     mounts: [],
-    pickups: ['core.weapon_spear', 'core.weapon_arena_disc', 'core.weapon_shotgun', 'core.weapon_flamethrower', 'core.weapon_marksman', 'core.weapon_hand_cannon', 'core.weapon_gilded_pistol', 'core.grenades', 'core.armor_small', 'core.armor_large', 'core.health_small', 'core.health_large'],
+    pickups: ['core.weapon_spear', 'core.weapon_arena_disc', 'core.weapon_shotgun', 'core.weapon_marksman', 'core.weapon_hand_cannon', 'core.weapon_gilded_pistol', 'core.grenades', 'core.armor_small', 'core.armor_large', 'core.health_small', 'core.health_large'],
     demo: 'sandfall_colosseum',
   },
   {
@@ -438,7 +438,7 @@ export const STYLE_PACKS: readonly StylePack[] = [
       ladder: 'Ladder: onto a roof terrace, a wall-walk or the temple roofs',
     },
     mounts: [],
-    pickups: ['core.weapon_gilded_pistol', 'core.weapon_marksman', 'core.weapon_sniper', 'core.weapon_burst_rifle', 'core.weapon_rifle', 'core.weapon_smg', 'core.weapon_shotgun', 'core.weapon_sawed_off', 'core.weapon_flamethrower', 'core.weapon_spear', 'core.weapon_singularity', 'core.weapon_launcher', 'core.grenades', 'core.incendiaries', 'core.armor_small', 'core.armor_large', 'core.health_small', 'core.health_large'],
+    pickups: ['core.weapon_gilded_pistol', 'core.weapon_marksman', 'core.weapon_sniper', 'core.weapon_burst_rifle', 'core.weapon_rifle', 'core.weapon_smg', 'core.weapon_shotgun', 'core.weapon_sawed_off', 'core.weapon_spear', 'core.weapon_singularity', 'core.weapon_launcher', 'core.grenades', 'core.incendiaries', 'core.armor_small', 'core.armor_large', 'core.health_small', 'core.health_large'],
     demo: 'qasr_medina',
   },
   {
@@ -569,7 +569,7 @@ export const STYLE_PACKS: readonly StylePack[] = [
       'trap:mine': 'Mines buried in the snow',
     },
     mounts: ['snow_sled', 'troop_buggy', 'gun_jeep', 'turret_mg', 'tank'],
-    pickups: ['core.weapon_sniper', 'core.weapon_marksman', 'core.weapon_rifle', 'core.weapon_lmg', 'core.weapon_smg', 'core.weapon_shotgun', 'core.weapon_rockets', 'core.weapon_flamethrower', 'core.grenades', 'core.mines', 'core.armor_small', 'core.armor_large', 'core.health_small', 'core.health_large'],
+    pickups: ['core.weapon_sniper', 'core.weapon_marksman', 'core.weapon_rifle', 'core.weapon_lmg', 'core.weapon_smg', 'core.weapon_shotgun', 'core.weapon_rockets', 'core.grenades', 'core.mines', 'core.armor_small', 'core.armor_large', 'core.health_small', 'core.health_large'],
     demo: 'whiteout_station',
   },
   {
@@ -606,7 +606,7 @@ export const STYLE_PACKS: readonly StylePack[] = [
       gas: 'Gas: a leak by the pipe rack or the silo',
     },
     mounts: ['hauler', 'troop_buggy', 'troop_truck', 'turret_mg', 'sentry'],
-    pickups: ['core.weapon_rifle', 'core.weapon_smg', 'core.weapon_shotgun', 'core.weapon_marksman', 'core.weapon_lmg', 'core.weapon_rockets', 'core.weapon_flamethrower', 'core.grenades', 'core.mines', 'core.armor_small', 'core.armor_large', 'core.health_small', 'core.health_large'],
+    pickups: ['core.weapon_rifle', 'core.weapon_smg', 'core.weapon_shotgun', 'core.weapon_marksman', 'core.weapon_lmg', 'core.weapon_rockets', 'core.grenades', 'core.mines', 'core.armor_small', 'core.armor_large', 'core.health_small', 'core.health_large'],
     demo: 'ironworks',
   },
   {

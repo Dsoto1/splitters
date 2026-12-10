@@ -127,6 +127,11 @@ export class LastingFx {
     return this.fresh.has(id) && !this.live.has(id);
   }
 
+  /** Every effect asked for now, drawn or not (heat haze reads the fires and flames: heatHaze.ts). Read only. */
+  forEachWanted(fn: (key: string, at: Vec3, place: LastingPlace) => void): void {
+    for (const w of this.wants.values()) fn(w.key, w.at, w.place);
+  }
+
   /** Whether `id`'s effect is drawn now (else its owner's plain look should show). */
   drawn(id: string): boolean {
     const l = this.live.get(id);

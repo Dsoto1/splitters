@@ -27,7 +27,7 @@ import { WEAPON_CATEGORIES } from '../sim/weapons.ts';
  * `metadata.cardCamera`, v31 MapMaker's groups and note pins, `groups` and `editorNotes`, v32 a terrain up to 321 vertices a side and the border
  * style `coast`, v33 bot hints, `botHints`, v34 the time of day and weather, `timeOfDay` and `weather`, v37 a placed tile's
  * material `family`: the tunnel kit, v39 race mode's dead track settings dropped, v44 a placed set piece's `family`, v50 the map's categories, v51 one category a map (`metadata.category`,
- * in place of v50's `metadata.categories`).
+ * in place of v50's `metadata.categories`), v64 the weather's `clouds`.
  *
  * Maps are data, never code. Every placed item carries a stable string ID and
  * references catalog content by content ID. Domains the spec reserves
@@ -1185,6 +1185,8 @@ export const WeatherSchema = z.object({
   amount: z.number().min(0).max(1),
   wind: z.number().min(0).max(1),
   fog: z.number().min(0).max(1),
+  /** Clouds (v64; map/clouds.ts): 0 clear to 1 overcast, drifting with the wind, their shadows on the ground. Absent: from the weather. */
+  clouds: z.number().min(0).max(1).optional(),
 });
 
 /** Blood on hits and kills: its colour (green for aliens, oil for robots…) and how much. */

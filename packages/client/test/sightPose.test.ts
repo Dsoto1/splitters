@@ -10,8 +10,8 @@ import { HANDS_UNDER_AIM_DEG, SIGHT_TOLERANCE_DEG, STOCK_AHEAD, UNFITTED_OVER, a
  * sights (tools/content/sight-fit.mjs), after a look at it on the sight sheet (`?mode=sights`).
  */
 // The Flare Gun, Grenade Launcher and Swarm Launcher's new models have sights of their own: fitted (weapon replacements batch 3).
-// The Oil Slicker's and Flamethrower's new models too, and the Rocket Launcher from a line beside its tube (batch 4).
-const FITTED = ['core.amarillo', 'core.apc9', 'core.auto_shotgun', 'core.bubble_blaster', 'core.burst_rifle', 'core.compact_carbine', 'core.covert_pistol', 'core.disc_launcher', 'core.duty_pistol', 'core.flamethrower', 'core.flare_gun', 'core.flintlock_pistol', 'core.freeze_ray', 'core.gilded_pistol', 'core.hand_cannon', 'core.heart_taser', 'core.laser_blaster', 'core.launcher', 'core.m1_garand', 'core.machine_pistol', 'core.nailgun', 'core.oil_slicker', 'core.pistol', 'core.pulse_pistol', 'core.revolver', 'core.rifle', 'core.rockets', 'core.runebreaker', 'core.shotgun', 'core.smg', 'core.squad_rifle', 'core.swarm', 'core.woodland_smg'];
+// The Oil Slicker's new model too, and the Rocket Launcher from a line beside its tube (batch 4).
+const FITTED = ['core.amarillo', 'core.apc9', 'core.auto_shotgun', 'core.bubble_blaster', 'core.burst_rifle', 'core.compact_carbine', 'core.covert_pistol', 'core.disc_launcher', 'core.duty_pistol', 'core.flare_gun', 'core.flintlock_pistol', 'core.freeze_ray', 'core.gilded_pistol', 'core.hand_cannon', 'core.heart_taser', 'core.laser_blaster', 'core.launcher', 'core.m1_garand', 'core.machine_pistol', 'core.nailgun', 'core.oil_slicker', 'core.pistol', 'core.pulse_pistol', 'core.revolver', 'core.rifle', 'core.rockets', 'core.runebreaker', 'core.shotgun', 'core.smg', 'core.squad_rifle', 'core.swarm', 'core.woodland_smg'];
 /** Of those, the ones whose fit was corrected by hand (content/sight-fit.json `corrections`, each with its reason). */
 // Hand corrections (content/sight-fit.json): the obsidian pump's leaning front post, the Glock's nubs on its slide rail (2026-11-28).
 // The heavy rocket launcher's AT4-style line beside its tube (2026-11-28, batch 4).

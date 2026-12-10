@@ -19,6 +19,8 @@ export interface MapWeather {
   wind: number;
   /** Fog banks, 0 (none) to 1 (thick): drifting fog low over the ground, and haze that hides the distance. */
   fog: number;
+  /** Clouds (v64; map/clouds.ts), 0 clear to 1 overcast. Absent: from the weather (cloudAmount). */
+  clouds?: number;
 }
 
 /** No weather: what a map without the field plays. */
@@ -41,7 +43,7 @@ export const isWeatherChoice = (v: unknown): v is WeatherChoice => typeof v === 
 
 const clamp01 = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : 0);
 
-/** A weather made safe to play (unknown fall: none; numbers clamped to 0-1). */
+/** A weather made safe to play (unknown fall: none; numbers clamped to 0-1). Clouds are left to map/clouds.ts (withClouds). */
 export function cleanWeather(w: Partial<MapWeather> | null | undefined): MapWeather {
   if (!w) return CLEAR_WEATHER;
   const fall = (PRECIPITATION as readonly string[]).includes(w.fall as string) ? (w.fall as Precipitation) : 'none';

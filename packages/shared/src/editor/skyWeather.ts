@@ -2,6 +2,7 @@ import type { MapDocument } from '../map/schema.ts';
 import { TIME_OF_DAY_STEP, wrapHours } from '../map/timeOfDay.ts';
 import { DAY_CYCLE_OFF, cleanDayCycle } from '../map/dayCycle.ts';
 import { cleanWeather, weatherActive, type MapWeather } from '../map/weather.ts';
+import { withClouds } from '../map/clouds.ts';
 import type { EditCommand } from './commands.ts';
 
 /**
@@ -19,13 +20,16 @@ export function setTimeOfDayCommand(doc: MapDocument, hours: number | null): Edi
 
 /** Change part of the map's weather (clear weather leaves no `weather` key). */
 export function setWeatherCommand(doc: MapDocument, patch: Partial<MapWeather>): EditCommand {
-  const now = cleanWeather(doc.weather);
-  const next = cleanWeather({ ...now, ...patch });
+  const now = withClouds(cleanWeather(doc.weather), doc);
+  // Clouds: a patch naming `clouds: undefined` goes back to the weather's own (cloudAmount).
+  const next = withClouds(cleanWeather({ ...now, ...patch }), { weather: { clouds: 'clouds' in patch ? patch.clouds : now.clouds } });
   // Choosing rain or snow from nothing starts at a moderate fall.
   if (patch.fall && patch.fall !== 'none' && now.fall === 'none' && patch.amount === undefined) next.amount = 0.5;
   const round = (v: number) => Math.round(v * 100) / 100;
   const after: MapWeather = { fall: next.fall, amount: round(next.amount), wind: round(next.wind), fog: round(next.fog) };
-  return { kind: 'setWeather', before: doc.weather ?? null, after: weatherActive(after) ? after : null };
+  // Clouds (v64): kept when set, even at 0 (a clear sky on purpose, not the weather's default).
+  if (next.clouds !== undefined) after.clouds = round(next.clouds);
+  return { kind: 'setWeather', before: doc.weather ?? null, after: weatherActive(after) || after.clouds !== undefined ? after : null };
 }
 
 /**

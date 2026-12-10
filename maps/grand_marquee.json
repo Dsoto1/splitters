@@ -1,6 +1,6 @@
 {
   "format": "tiletrigger.map",
-  "formatVersion": 57,
+  "formatVersion": 66,
   "metadata": {
     "id": "grand_marquee",
     "name": "Grand Marquee",
@@ -22,11 +22,11 @@
     ],
     "release": {
       "mapId": "m_e6dqdikseiiwt3s5",
-      "versionId": "v_kuqchewjdqlvowiw",
-      "revision": 12,
-      "contentHash": "sha256:3a8d8530083e5fc22f0a9af6bc4258d18280f0d056e529cb8b9b177e46b00ed6",
-      "schemaVersion": 57,
-      "releasedAt": "2026-11-30T13:32:09.270Z"
+      "versionId": "v_tv2rx4ysxglt5ddt",
+      "revision": 13,
+      "contentHash": "sha256:c9ef2f6f4c7e68ebb65746394b9b8790c01b12b9b1b001afdb45f3b12f92cbc4",
+      "schemaVersion": 66,
+      "releasedAt": "2026-12-10T00:21:23.999Z"
     },
     "category": "modern"
   },
@@ -11832,17 +11832,6 @@
       "respawnSeconds": null
     },
     {
-      "id": "pickup_515",
-      "position": [
-        -36,
-        0,
-        52
-      ],
-      "kind": "pickup",
-      "item": "core.weapon_flamethrower",
-      "respawnSeconds": null
-    },
-    {
       "id": "pickup_516",
       "position": [
         36,
@@ -17243,6 +17232,6 @@
     ]
   },
   "weaponSet": "mixed",
-  "dependencies": [],
-  "ambience": "city"
+  "ambience": "city",
+  "dependencies": []
 }

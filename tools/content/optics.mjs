@@ -21,6 +21,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { aimDepth, boundsOf, firstHit, fitAll, modelTriangles, readWeapons } from './sight-fit.mjs';
+import { heightmap, seatAt, topOver } from './gun-top.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const MODELS = join(ROOT, 'packages/client/public/models');
@@ -37,9 +38,27 @@ export const BUILT = ['tube', 'frame', 'magtube'];
 export const MAGNIFIED_BUILT = 'magtube';
 /** A gun's `hasSight` mark: what its model has of its own (an optical sight or sight box, iron sights only, none). */
 export const SIGHT_MARKS = ['optic', 'irons', false];
-/** A gun this long (m) carries a housing at scale 1; shorter and longer guns scale theirs, within SCALE. */
-const SCALE_LENGTH = 0.75;
-const SCALE = [0.85, 1.2];
+/**
+ * A sight's size from the gun it stands on (owner, 2026-12-10: "many sights are way too large"): a housing built in
+ * code is scaled so a red dot's tube (REF_WIDTH across at scale 1) is SIGHT_TO_TOP times the width of the gun's top
+ * under it (gun-top.mjs topOver: the top within 8 mm of its highest point), within its mount class's range: a handgun's
+ * slide or a long gun's receiver. One scale for every housing the gun may carry (a holographic frame is then ~1.3x the
+ * red dot's width, the 2x optic's objective ~0.95x).
+ */
+export const REF_WIDTH = 0.039;
+export const SIGHT_TO_TOP = 1.5;
+export const CLASS_SCALE = { handgun: [0.55, 0.75], long: [0.6, 1.1] };
+/** The scale of a housing on a gun whose top is `width` wide (m); `long`: a long gun (else a handgun). */
+export const sightScale = (width, long) => round(clamp((SIGHT_TO_TOP * width) / REF_WIDTH, ...CLASS_SCALE[long ? 'long' : 'handgun']), 100);
+/** A housing's foot (width, length at scale 1: client game/opticHousing.ts), which must rest on the gun. */
+export function footOf(glass, housing) {
+  // (A holographic frame stands on a rail clamp as wide as the 2x optic's foot: opticHousing.ts FRAME_FOOT.)
+  if (housing === 'frame') return { w: 0.026, l: glass.length * 0.9 };
+  return { w: housing === 'magtube' ? 0.026 : 0.024, l: (glass.foot ?? glass.length) * (housing === 'magtube' ? 0.92 : 0.9) };
+}
+/** A foot is seated when at least this share of it is within 3 mm of the gun, and hangs off the top over at most AIR_MOST (a clamp a millimetre or two wider than a narrow top). */
+const SEATED_LEAST = 0.45;
+const AIR_MOST = 0.15;
 /** The top under a housing's foot may vary this much (m): rails, ribs and seams. */
 const FLAT = 0.006;
 /** Cell of the top profile (m). */
@@ -117,40 +136,52 @@ function topProfile(tris, cx, half, min, max) {
  * the gun, the rearmost (nearest the eye: the biggest window) whose window nothing ahead of it stands in.
  * `glass`: the kind's { rise, half, length } at scale 1. Null when the gun has no such stretch.
  */
-export function fitMount(tris, { grip, muzzle, glass }) {
+export function fitMount(tris, { grip, muzzle, glass, housing = 'tube', long = true }, hm = heightmap(tris)) {
   const [min, max] = boundsOf(tris);
-  const scale = round(clamp((max[2] - min[2]) / SCALE_LENGTH, SCALE[0], SCALE[1]), 100);
-  const cx = 0;
-  const foot = (glass.foot ?? glass.length) * scale;
-  const { top, n, zOf } = topProfile(tris, cx, glass.half[0] * scale * 0.6, min, max);
-  // The highest and lowest of the top over a stretch (`whole`: null when part of it has no gun under it).
-  const span = (z0, z1, whole = true) => {
+  const foot0 = footOf(glass, housing);
+  const span = (z0, z1, cx, half) => {
+    const { top, n } = topProfile(tris, cx, half, min, max);
     let hi = -Infinity;
-    let lo = Infinity;
-    for (let i = Math.max(0, Math.floor((z0 - min[2]) / CELL)); i <= Math.min(n - 1, Math.ceil((z1 - min[2]) / CELL)); i++) {
-      if (top[i] === -Infinity) {
-        if (whole) return null;
-        continue;
-      }
-      hi = Math.max(hi, top[i]);
-      lo = Math.min(lo, top[i]);
-    }
-    return hi === -Infinity ? null : { hi, lo };
+    for (let i = Math.max(0, Math.floor((z0 - min[2]) / CELL)); i <= Math.min(n - 1, Math.ceil((z1 - min[2]) / CELL)); i++) if (top[i] > hi) hi = top[i];
+    return hi;
   };
-  const from = Math.max(min[2] + foot / 2, grip[2]);
-  const to = Math.min(max[2] - foot / 2, (grip[2] + muzzle[2]) / 2 + 0.06);
+  const from = Math.max(min[2] + foot0.l * 0.6, grip[2]);
+  const to = Math.min(max[2] - foot0.l * 0.6, (grip[2] + muzzle[2]) / 2 + 0.06);
   let best = null;
   for (let z = from; z <= to; z += CELL) {
-    const s = span(z - foot / 2, z + foot / 2);
-    if (!s || s.hi - s.lo > FLAT) continue;
+    // The top here: its width sizes the sight, its middle centres it.
+    const top = topOver(hm, z, (foot0.l * CLASS_SCALE.long[1]) / 2);
+    if (!top) continue;
+    const scale = sightScale(top.width, long);
+    const cx = round(top.mid, 1e3);
+    const seat = seatAt(hm, cx, z, foot0.w * scale, foot0.l * scale);
+    if (!seat || seat.seated < SEATED_LEAST || seat.air > AIR_MOST) continue;
     // Nothing ahead may stand in the lower half of the window (the glass's middle and up stay clear of the gun).
-    const ahead = span(z + foot / 2, max[2], false);
-    const sill = s.hi + (glass.rise - glass.half[1] * 0.5) * scale;
-    const clear = !ahead || ahead.hi <= sill;
-    if (clear) return { at: [cx, round(s.hi), round(z)], scale };
-    if (!best || s.hi > best.at[1]) best = { at: [cx, round(s.hi), round(z)], scale, blocked: true };
+    const ahead = span(z + (foot0.l * scale) / 2, max[2], cx, glass.half[0] * scale * 0.6);
+    const sill = seat.y + (glass.rise - glass.half[1] * 0.5) * scale;
+    const at = [cx, round(seat.y), round(z)];
+    if (ahead <= sill) return { at, scale };
+    if (!best || seat.y > best.at[1]) best = { at, scale, blocked: true };
   }
   return best;
+}
+
+/**
+ * A hand-set mount (content/optics.json `mount`: its `at` read off the model by a person, the z and the stretch it
+ * names) seated as the fit seats one: the top's middle at that z for x, the highest point under the foot for y, the
+ * scale from the top's width unless the entry gives its own. Returns { at, scale, moved } (`moved`: how far the seat
+ * moved the hand-set point, m), or null off the gun.
+ */
+export function seatMount(hm, hand, glass, housing, long) {
+  const foot0 = footOf(glass, housing);
+  const z = hand.at[2];
+  const top = topOver(hm, z, (foot0.l * CLASS_SCALE.long[1]) / 2, hand.at[0]);
+  if (!top) return null;
+  const scale = hand.scale ?? sightScale(top.width, long);
+  const cx = round(top.mid, 1e3);
+  const seat = seatAt(hm, cx, z, foot0.w * scale, foot0.l * scale);
+  if (!seat) return null;
+  return { at: [cx, round(seat.y), round(z)], scale, moved: Math.hypot(cx - hand.at[0], seat.y - hand.at[1]) };
 }
 
 /**
@@ -249,6 +280,44 @@ export function nearShows(pts, eyeX, eyeY, eyeZ, picture) {
     if ((picture * Math.abs(p[1] - eyeY)) / dd < AIM_TAN * 1.02 && (picture * Math.abs(p[0] - eyeX)) / dd < AIM_TAN * NARROW_ASPECT) return true;
   }
   return false;
+}
+
+/**
+ * How low a sight's glass may stand on this gun (scale-1 m over its foot, its kind's `rise` the most): a red dot sits
+ * almost flush, on a plate, and a 2x tube on short solid risers, unless the gun ahead of it or behind it would then stand in
+ * its window or in the line through it, or its tube would touch the gun under it (lead review, 2026-12-10: "handgun red
+ * dots stand on a tall mast", "a pole under a scope reads as broken"). The holographic box keeps its own height.
+ */
+export const LOWEST_OVER = { tube: 0.0045, magtube: 0.006, plate: 0.004 };
+export function lowestRise(tris, hm, mount, glass, housing, eyeZ, far) {
+  if (!(housing in LOWEST_OVER)) return glass.rise;
+  const s = mount.scale;
+  const r = glass.half[1];
+  // The tube's widest radius: a red dot's tube with its rims, a 2x tube's objective bell.
+  const out = housing === 'plate' ? r : housing === 'tube' ? r + 0.0025 + 0.002 : (r + 0.0028) * 1.3;
+  const len = glass.length * s;
+  let under = -Infinity;
+  for (let z = mount.at[2] - len / 2; z <= mount.at[2] + len / 2; z += CELL) for (let x = mount.at[0] - out * s; x <= mount.at[0] + out * s; x += CELL) under = Math.max(under, hm.at(x, z));
+  const least = Math.max(out + LOWEST_OVER[housing], (under - mount.at[1]) / s + out + 0.0015);
+  for (let rise = round(least, 1000); rise < glass.rise; rise = round(rise + 0.001, 1000)) {
+    const g = { ...glass, rise };
+    const line = { eye: [mount.at[0], mount.at[1] + rise * s, eyeZ], glass: [mount.at[0], mount.at[1] + rise * s, mount.at[2]] };
+    if (blockedAt(tris, mount, g)) continue;
+    if (blockedBehind(tris, mount, g, eyeZ, housing === MAGNIFIED_BUILT)) continue;
+    if (firstHit(tris, line.eye, [line.glass[0], line.glass[1], far]) !== null) continue;
+    return rise;
+  }
+  return glass.rise;
+}
+
+/** The eye this near a long gun's 1x glass at most (m), and its window at least this share of the screen's at full aim. */
+export const EYE_FARTHEST = 0.45;
+export const WINDOW_LEAST = 0.105;
+/** Whether an eye fitted at `eye` suits every 1x glass on `mount`: near enough, its window large enough. */
+export function eyeSuits(eye, mount, ones, held = false) {
+  if (eye === null) return false;
+  const depth = mount.at[2] - eye;
+  return (held || depth < EYE_FARTHEST) && ones.every((k) => (k.glass.half[1] * mount.scale * pictureAt(k.glass.half[1] * mount.scale, depth)) / depth / AIM_TAN > WINDOW_LEAST);
 }
 
 export function fitEye(pts, min, mount, glasses, viewOffsetZ) {
@@ -356,6 +425,7 @@ export async function buildOptics(file = readOpticsFile(), weapons = readWeapons
     const row = { default: entry.default, allowed: [...allowed] };
     let tris = null;
     let bounds = null;
+    let hm = null;
     /** The mount every built housing of this gun stands on (found once). */
     let shared = null;
     for (const id of allowed) {
@@ -424,7 +494,12 @@ export async function buildOptics(file = readOpticsFile(), weapons = readWeapons
         const first = !shared;
         if (first) {
           const primary = kinds[[entry.default, ...allowed].find((a) => BUILT.includes(kinds[a]?.housing)) ?? id];
-          shared = hand?.at ? { at: hand.at, scale: hand.scale ?? round(clamp((max[2] - min[2]) / SCALE_LENGTH, SCALE[0], SCALE[1]), 100) } : fitMount(tris, { grip: w.view.hold?.grip ?? [0, 0, min[2] + (max[2] - min[2]) * 0.3], muzzle: w.view.muzzleAt ?? [0, 0, max[2]], glass: primary.glass });
+          const long = w.view.hold?.style === 'long';
+          hm ??= heightmap(tris);
+          if (hand?.at) {
+            // A hand-set mount names the stretch: the sight is still sized from the top there and seated on it.
+            shared = seatMount(hm, hand, primary.glass, primary.housing, long);
+          } else shared = fitMount(tris, { grip: w.view.hold?.grip ?? [0, 0, min[2] + (max[2] - min[2]) * 0.3], muzzle: w.view.muzzleAt ?? [0, 0, max[2]], glass: primary.glass, housing: primary.housing, long }, hm);
           if (!shared) {
             problems.push(`${at}: no flat stretch on its top to stand a ${id} on: give it a \`mount\` ({ at, reason }) read off the model, or another optic`);
             shared = { failed: true };
@@ -441,8 +516,23 @@ export async function buildOptics(file = readOpticsFile(), weapons = readWeapons
         if (firstHit(tris, line.eye, [line.glass[0], line.glass[1], max[2] + 1]) !== null) problems.push(`${at}: the gun stands in the line from the eye through a ${id}'s glass (mount ${JSON.stringify(mount.at)}): give it a \`mount\` ({ at, reason }) read off the model`);
       }
     }
+    // Each red dot and 2x tube as low on this gun as its window allows (lowestRise): `mount.rise`, by kind.
+    const riseOf = {};
+    if (row.mount && !entry.window) {
+      tris ??= await modelTriangles(join(MODELS, w.view.model));
+      bounds ??= boundsOf(tris);
+      hm ??= heightmap(tris);
+      const eyeZ = -aimDepth(w.view.viewOffset[2], bounds[0][2]);
+      for (const a of allowed) {
+        const k = kinds[a];
+        if (!k?.glass || !(k.housing in LOWEST_OVER)) continue;
+        const r = lowestRise(tris, hm, row.mount, k.glass, k.housing === 'tube' && w.view?.hold?.style !== 'long' ? 'plate' : k.housing, eyeZ, bounds[1][2] + 1);
+        if (r < k.glass.rise) riseOf[a] = r;
+      }
+    }
+    const lowered = (a) => (riseOf[a] !== undefined ? { ...kinds[a].glass, rise: riseOf[a] } : kinds[a].glass);
     // A long gun carrying a 1x glass on its top brings the eye to it (fitEye); a handgun is held out at arm's length.
-    const ones = allowed.map((a) => kinds[a]).filter((k) => k && BUILT.includes(k.housing) && k.housing !== MAGNIFIED_BUILT && k.glass);
+    const ones = allowed.map((a) => kinds[a] && { ...kinds[a], id: a, glass: kinds[a].glass && lowered(a) }).filter((k) => k && BUILT.includes(k.housing) && k.housing !== MAGNIFIED_BUILT && k.glass);
     if (row.mount && ones.length && !entry.window) {
       const hand = entry.mount?.eye;
       if (hand !== undefined && (typeof hand !== 'number' || typeof entry.mount.reason !== 'string')) problems.push(`content/optics.json: ${w.id}: a hand-set \`mount.eye\` is the eye's model z behind the glass, with the mount's reason`);
@@ -452,10 +542,36 @@ export async function buildOptics(file = readOpticsFile(), weapons = readWeapons
         bounds ??= boundsOf(tris);
         // (Only the triangles that can come within NEAR_BAND of an eye EYE_NEAREST or more behind the glass.)
         const reach = row.mount.at[2] - EYE_NEAREST + NEAR_BAND;
-        const eye = fitEye(surfacePoints(tris.filter((t) => Math.min(t[0][2], t[1][2], t[2][2]) < reach)), bounds[0], row.mount, ones.map((k) => k.glass), w.view.viewOffset[2]);
+        const pts = surfacePoints(tris.filter((t) => Math.min(t[0][2], t[1][2], t[2][2]) < reach));
+        // A sight sized to a narrow top can sit too low for the eye to come to it past the gun's rear, or show too
+        // small a window at the sights: it grows, a step at a time up to its class's largest, until it does both.
+        let eye = fitEye(pts, bounds[0], row.mount, ones.map((k) => k.glass), w.view.viewOffset[2]);
+        // Lowered glasses come up a millimetre at a time first (back to their kinds' heights at most: the sight stays
+        // its size), then the sight grows, a step at a time up to its class's largest.
+        while (!eyeSuits(eye, row.mount, ones)) {
+          const low = ones.filter((k) => riseOf[k.id] !== undefined);
+          if (low.length) {
+            for (const k of low) {
+              riseOf[k.id] = round(riseOf[k.id] + 0.001, 1000);
+              if (riseOf[k.id] >= kinds[k.id].glass.rise) delete riseOf[k.id];
+              k.glass = lowered(k.id);
+            }
+          } else if (!entry.mount?.scale && row.mount.scale < CLASS_SCALE.long[1]) row.mount.scale = round(Math.min(CLASS_SCALE.long[1], row.mount.scale + 0.02), 100);
+          else break;
+          eye = fitEye(pts, bounds[0], row.mount, ones.map((k) => k.glass), w.view.viewOffset[2]);
+        }
         if (eye !== null) row.mount.eye = eye;
+      } else if (!entry.mount?.scale) {
+        // A handgun held out at arm's length (the eye where the gun puts it): its sight grows until its window suits.
+        tris ??= await modelTriangles(join(MODELS, w.view.model));
+        bounds ??= boundsOf(tris);
+        const eye = -aimDepth(w.view.viewOffset[2], bounds[0][2]);
+        while (row.mount.scale < CLASS_SCALE.long[1] && !eyeSuits(eye, row.mount, ones, true)) row.mount.scale = round(Math.min(CLASS_SCALE.long[1], row.mount.scale + 0.02), 100);
       }
     }
+    if (row.mount && Object.keys(riseOf).length) row.mount.rise = Object.fromEntries(Object.entries(riseOf).sort());
+    // A handgun's red dot is a low plate sight on its slide (lead review, 2026-12-10: "RMR-style"), not a rifle's tube.
+    if (row.mount && !entry.window && w.view?.hold?.style !== 'long') row.mount.plate = true;
     out[w.id] = row;
     const k = kinds[row.default];
     if (entry.steps !== undefined && !row.mag) problems.push(`${at}: only a magnified optic has zoom steps`);
@@ -490,7 +606,7 @@ export function opticsSource({ kinds, weapons, none, feel = {} }) {
       const parts = [`default: ${q(w.default)}`, `allowed: ${list(w.allowed.map(q))}`];
       if (w.mag) parts.push(`mag: ${w.mag}`);
       if (w.steps) parts.push(`steps: ${list(w.steps)}`);
-      if (w.mount) parts.push(`mount: { at: ${list(w.mount.at)}, scale: ${w.mount.scale}${w.mount.eye !== undefined ? `, eye: ${w.mount.eye}` : ''} }`);
+      if (w.mount) parts.push(`mount: { at: ${list(w.mount.at)}, scale: ${w.mount.scale}${w.mount.eye !== undefined ? `, eye: ${w.mount.eye}` : ''}${w.mount.plate ? ', plate: true' : ''}${w.mount.rise ? `, rise: { ${Object.entries(w.mount.rise).map(([k, v]) => `${k}: ${v}`).join(', ')} }` : ''} }`);
       if (w.window) parts.push(`window: { at: ${list(w.window.at)}, half: ${list(w.window.half)}${w.window.round ? ', round: true' : ''} }`);
       return `  ${q(id)}: { ${parts.join(', ')} },`;
     });
@@ -550,7 +666,8 @@ export interface WeaponOptics {
   /** Its own zoom steps, where they differ from its kind's. */
   steps?: readonly number[];
   /** \`eye\`: on a long gun carrying a red dot or a holographic sight, the eye's model z behind the glass (the glass's line is the view's axis). */
-  mount?: { at: readonly [number, number, number]; scale: number; eye?: number };
+  /** plate: a handgun's red dot built as a low plate sight. rise: a red dot's or 2x tube's glass height on this gun (scale-1 m over the foot), lower than its kind's (lowestRise). */
+  mount?: { at: readonly [number, number, number]; scale: number; eye?: number; rise?: Readonly<Partial<Record<OpticKindId, number>>>; plate?: boolean };
   /** The model's own open sight instead (no housing is built): its window's middle and half width and height. */
   window?: { at: readonly [number, number, number]; half: readonly [number, number]; round?: boolean };
 }

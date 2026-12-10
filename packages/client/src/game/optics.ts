@@ -37,7 +37,7 @@ export interface CarriedOptic {
   /** Its own magnification over the hip view (magnified optics). */
   mag?: number;
   /** Where a housing built in code stands (model space) and its size; `eye`: the eye's model z behind a 1x glass on a long gun. */
-  mount?: { at: readonly [number, number, number]; scale: number; eye?: number };
+  mount?: { at: readonly [number, number, number]; scale: number; eye?: number; rise?: Readonly<Partial<Record<OpticKindId, number>>>; plate?: boolean };
   /** The model's own open sight instead: its window's middle and half width and height (no housing is built). */
   window?: { at: readonly [number, number, number]; half: readonly [number, number]; round?: boolean };
 }
@@ -47,7 +47,10 @@ export function opticOf(def: Pick<WeaponDefinition, 'id'>, choice?: string): Car
   const w = WEAPON_OPTICS[def.id];
   if (!w) return null;
   const id = choice && (w.allowed as readonly string[]).includes(choice) ? (choice as OpticKindId) : w.default;
-  const kind = OPTIC_KINDS[id];
+  // A red dot or 2x tube sits as low on this gun as its window allows (`mount.rise`, tools/content/optics.mjs lowestRise).
+  const base = OPTIC_KINDS[id];
+  const rise = w.mount?.rise?.[id];
+  const kind = rise !== undefined && base.glass ? { ...base, glass: { ...base.glass, rise } } : base;
   // A gun's own zoom is its own optic's; a magnifying tube built in code brings the kind's.
   const mag = kind.housing === 'magtube' ? kind.power : id === w.default ? w.mag : undefined;
   return { id, kind, ...(mag ? { mag } : {}), ...(w.mount ? { mount: w.mount } : {}), ...(w.window ? { window: w.window } : {}) };
