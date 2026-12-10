@@ -267,6 +267,46 @@ Owner, 2026-11-29 ("play a long match at St. Jasper's and it go through entire d
   one cascade (57 draws), against 5.8 ms (212 draws) for all three at once as the 5 s steps did. The flicker check's
   `dusk` moment (flashing5) glides four hours of sunset in 1.5 s.
 
+## Moving clouds and cloud shadows (Look pass 1; map format v64)
+
+A cloud layer drifts with the wind over the photo skies, and the same noise darkens the ground, walls and props as
+soft shadows sliding by (`shared/map/clouds.ts`: the noise, drift, cover and shade, tested headless in
+`packages/shared/test/clouds.test.ts`; client `game/cloudLayer.ts`, `game/cloudShadows.ts`, started by
+`weatherVisuals.ts` with the weather, in play and in MapMaker's view).
+
+- **How much**: the map's `weather.clouds`, 0 (clear) to 1 (overcast), MapMaker → Map properties → Time of day and
+  weather → **Clouds** (`ed-weather-clouds`; "By the weather" clears it). A map without it follows its weather
+  (`cloudAmount`): a few clouds (0.3) on a clear day, more with fog, 0.65-1 in rain or snow. A host's weather choice
+  (Match setup, the Host tab) brings its own clouds that way. The amount is the share of the sky covered:
+  `cloudThreshold` is the noise's quantile.
+- **The layer**: one 256² tiling noise picture (four octaves of value noise from a fixed seed: the same sky on every
+  machine), read twice (a broad sample and a finer one drifting 1.4 times as fast, 25° off the wind, so shapes change
+  as they go), on a disc 250 m over the camera standing in for a layer at 1,000 m (it slides past slowly as you move),
+  faded out towards the horizon, so the photo sky's horizon shows under it. Lit from the sun and sky lights as they are
+  each frame: white-grey by day, warm at dusk, dark at night (the day cycle carries it). One draw on every setting.
+- **The shadows** (Medium and High; Low skips them): a 256² shade picture of one repeat of the layer, as the sun sees
+  it, redrawn on the GPU from the noise (every frame on High, every other on Medium). Every lit Standard and PBR
+  material takes a small plugin that multiplies the sun's light by that picture (its red) at its own point slid along
+  the sun to the ground (so a wall and the ground at its foot agree, and long shadows lean with a low sun), and the
+  sky's (hemispheric) light by its green; lamps and reflections stay. A full cloud takes 95 % of the sun's light and
+  35 % of the sky's (owner, 2026-12-07: "make cloud shadows darker"; it was 80 % of the sun's and none of the sky's,
+  which left the shade faint): a clear sun-and-shade pattern, the sunlit ground as before, the shade keeping 65 % of
+  the sky's light so it never goes near black (overcast: an even, softer light, near what a shadow gets).
+  Materials need no per-frame values, so frozen materials keep working.
+- **Speed and size**: 1 m/s still, up to 5 m/s in a gale (`cloudSpeed`); one repeat of the noise is 700 m (clouds and gaps of some 20-175 m, so a 200 m map sees both); a shadow's edge is tens of metres wide.
+- **Reduce flashing**: clouds can't strobe sunlight. A point's light changes by at most about a fifth of the sun's a
+  second in a gale (measured in the tests), a tenth with the setting on (edges nearly twice as wide, shadows lighter: 80 % of the sun's light and 25 % of the sky's). Its moment in the
+  flicker check: `clouds` (flow `flashing4`, by day, the clock four times as fast).
+- **Tests and pictures**: in test mode (`?test=1`) the clouds stand still so screenshots compare; `View.weather.clouds`
+  has `stats`, `clock` (seconds to show, for pictures) and `fastForward`; `?perfoff=clouds` draws none (measuring against). Pictures: `docs/pictures/look-clouds-*.jpg`, drawn by `tools/content/look-clouds-pictures.mjs` (canyon: above, top-down, the building from the ground and from inside its doorway, day and dusk, High/Medium/Low; 0 s against 30-40 s shows the shadows moving).
+- **WebGPU**: the shadow plugin carries both GLSL and WGSL. Run once on WebGPU (`?renderer=webgpu`, SwiftShader's Vulkan,
+  as the `webgpu` flow launches it; 2026-12-06) on canyon, High and Medium, half cloud in a gale: the layer draws, 42
+  materials take the shadows, no WebGPU or shader errors.
+- **Setting the weather again** (MapMaker redraws the sky, the Structure Designer opens and closes) keeps shadows that
+  stay on as they are: the same shade picture, the plugin's define unchanged, so no lit material rebuilds its shader.
+  Turning them off and on there cost the designer's opening about 300 ms on St. Jasper's (`pnpm perf:mapmaker`: 435 ms
+  with the churn, 169 ms without, 132 ms with `?perfoff=clouds`).
+
 ## Your shadow in first person (game/shadowSelf.ts)
 
 Full body first person draws your own character from its eyes, and a ball drawn into the shadow map only casts the
@@ -835,6 +875,7 @@ What flickered, and what the setting does to each:
 | An unlock's card on the post-match screen (`progressScreen.ts`, after the match only) | each eases in (opacity and a 6 px rise) over 0.6 s, one after another; a steady gold edge | over 1.2 s each, 0.6 s apart |
 | A scope's surround and shadow (`scopeFeel.ts`; the Sniper Rifle, Railgun, Marksman and Battle Rifle) | the black round the glass comes in at once with the zoom and fades out over 0.1 s; the shadow at the glass's edge slides up to half the glass's radius with a turn or a kick, at 0.94 darkness | it fades out over 0.22 s; the shadow moves at most 0.3 of the radius, at 0.6 darkness, through a quarter-second filter (hard turns left and right barely move it). Its moment: `scope` |
 | Power-ups on a body (`powerupGlow.ts`: Overdrive's gold, Phantom's shimmer) | Overdrive's glow swells and settles at 0.8 Hz between 0.5 and 0.8 of its colour (in twentieths, never a jump); Phantom drifts ±4 % round 12 % seen at 0.6 Hz; no colour cycling | Overdrive held at 0.65, Phantom held at 12 %. Its moment: `powerups` |
+| Cloud shadows (`cloudLayer.ts`, `cloudShadows.ts`; map format v64) | soft-edged shadows (95 % of the sun's light, 35 % of the sky's) sliding at 1-5 m/s: a point changes by under a fifth of the sun's light a second | edges nearly twice as wide, 65 %: under a tenth a second. Its moment: `clouds` |
 | The sniper glint (`scopeGlint.ts`: a sniper scope aimed your way, seen from 18 m) | a small soft point at 0.85, up over 0.15 s; steady, under the bloom threshold | 0.5, up over half a second. Its moment: `glint` |
 | Eye adaptation (`eyeAdaptation.ts`: stepping out of a dark room, a dark room opening up) | the exposure eases toward the view's brightness over about a second (0.9 s to light, 1.1 s to dark, at most 2 stops a second), a room lifted up to ×1.45, so the daylight is bright for a moment after a dark room | slower (1.8 s / 2.4 s, at most 1 stop a second), lifted at most ×1.25, and never above the lift of what is in view: daylight is never shown brighter than normal, from the first frame out. Its moment: `eyeout` |
 
@@ -855,8 +896,12 @@ the scenes its moments need:
 | `flashing` | arc, fence, blast, cookoff, pairtp | |
 | `flashing2` | muzzle, pair, jackpot, fight, rankup, glint | |
 | `flashing3` | rain, snow, loot, fixtures, status, bolts, barrels, oilfire, shotlight | |
-| `flashing4` | blood, alarm, goostream, areas | lowhealth, scope, frozen, shelffade, eyeout |
+| `flashing4` | blood, alarm, goostream, areas | lowhealth, scope, frozen, shelffade, eyeout, clouds |
 | `flashing5` | | shelves, tunnel, lootlight, hitkick, powerups, inside |
+
+A moment must show it happened: some of the picture (0.3 %) changes between two frames with the setting off. A moment
+slow by design (`slow: true`: cloud shadows, which change a point by under a fifth of the sun's light a second) counts
+what moved from its first frame to its last instead.
 
 **A new moment goes in the shortest flow** (`e2e/timings.json`): add it to the scene, then its name to that flow's
 list in `FLASHING_PARTS` (a moment in no flow fails the check). All five are mapped wherever the check is

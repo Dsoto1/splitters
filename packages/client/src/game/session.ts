@@ -132,6 +132,8 @@ import {
   setWeaponsInPlay,
   weaponSetInPlay,
   matchWeather,
+  withClouds,
+  isWeatherChoice,
   matchDayCycle,
   cycleStartHours,
   cricketsAt,
@@ -3912,7 +3914,8 @@ export class GameSession {
   /** The weapon set's guns (a host switched sets mid-match), loaded in the background. */
   /** The match's weather (the host's choice, else the map's), drawn and heard; set again only when it changed. */
   private applyWeather(rules: MatchRules, map: MapDocument): void {
-    const w = matchWeather(rules, map);
+    // The map's clouds come along unless the host chose another weather (map/clouds.ts).
+    const w = withClouds(matchWeather(rules, map), map, isWeatherChoice(rules.weather));
     const key = JSON.stringify(w);
     if (key === this.weatherKey) return;
     this.weatherKey = key;

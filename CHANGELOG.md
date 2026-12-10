@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- **Moving clouds and cloud shadows:** clouds drift across the sky with the wind and their soft shadows slide over the ground, walls and props (Medium and High; Low draws the clouds only), warm at dusk and dark at night; MapMaker's Map properties set how much sky is cloud, clear to overcast (map format v64), else it follows the weather. Slow and soft, never a flicker.
 - **The flamethrower is gone.** Its pickups are off every map, and the Torch class, Chaos weapons and Roulette carry one gun fewer; molotovs, flares, fire zones and flame traps stay. A map that still places one loads and plays, that pickup giving nothing, and MapMaker offers to remove it.
 - **Singularity Cannon opens a void portal:** its well is now a dark violet portal standing at the well round its black core, facing you, with its reach still shown faintly.
 - **Pickup glows for everything:** powerups, throwables, jetpacks, gliders and UAVs now glow on the ground like weapons do, and a drop still falling wears a floating glow.
