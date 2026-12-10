@@ -766,7 +766,11 @@ machine; the numbers are content/vfx.json `map.chem`.
 - **Reduce flashing.** Nothing here is bright: the splats, drops and gas are dull and eased in; the splash is calmed as
   every small splash is (at most half bright, faded in, one every 0.4 s per shooter). Flicker check: the `chemburst`
   moment in `flashing3` (goo blobs bursting on a dark wall at night and an acid bubble below them).
-- **Cost.** COST_LINE
+- **Cost.** JS laying a burst (`View.chemBurst.stats`): 9-11 ms on average over four bursts, the first 18-25 ms (its
+  decal's first triangles gathered and materials built), on a software-drawn page beside two others (the blast pass
+  measured 22.5 ms a blast the same way); most of it is the main splat's decal, so a stream held on one spot lays it
+  once. The rest is a ring of 7 gas cards in the blast smoke's one draw, a dozen drops in blood's instanced draw, and
+  the optional splats the splats' budget lets through. No new draw or material per burst beyond the splats'.
 - Pictures: docs/pictures/chem-burst-*.jpg (`node tools/perf/chemburst-shots.mjs`: day and night, Reduce flashing on and
   off, before and after, the page's clock stepped at 30 frames a second).
 
