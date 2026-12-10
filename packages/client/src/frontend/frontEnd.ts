@@ -2262,14 +2262,14 @@ export class FrontEnd {
         'div',
         { class: 'setup-title' },
         el('small', { textContent: 'Match configuration' }),
-        el('h3', {}, map.metadata.name, infoTip(about)),
+        // Edit a copy in MapMaker (P5) beside the name: no row of its own (the mode and what wins stay in view on a phone sideways).
+        el('h3', {}, map.metadata.name, infoTip(about), ...(this.pause ? [] : this.editMapButton(current.key, 'setup-edit-map', 'Edit a copy'))),
         ...inspired(current.key),
         el('p', { class: 'setup-blurb', textContent: current.blurb }),
         ...(current.contentHash ? [el('p', { class: 'setup-community hint' }, `A player's map${current.metadata.author ? ` by ${current.metadata.author}` : ''}. `, reportButton(current.contentHash, map.metadata.name))] : []),
         facts,
         mapSelect,
         mapPick,
-        ...(this.pause ? [] : this.editMapButton(current.key, 'setup-edit-map')),
       ),
       fitChip(fit, this.fitOpen, toggleFit, 'setup-fit'),
     );
