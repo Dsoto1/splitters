@@ -21,7 +21,8 @@
   .screen.online .game-browser .gb-hub input { min-width: 0; }
 }
 /* P2: Host for friends… first; a server by its address and another community's list folded away. */
-.screen.online .host-options .primary { align-self: flex-start; padding: 10px 18px; }
+.screen.online .host-options .host-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; }
+.screen.online .host-options .primary { padding: 10px 18px; }
 .screen.online .host-options a.link { color: var(--cyan); text-underline-offset: 3px; }
 .screen.online .host-options a.link:hover { color: var(--text); }
 .screen.online .server-fold { padding: 10px 16px; margin-bottom: 10px; }

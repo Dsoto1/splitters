@@ -2754,7 +2754,7 @@ export class FrontEnd {
     spectate.addEventListener('click', () => !nobody && this.start({ spectate: true }));
     const start = el('button', { type: 'button', class: 'primary go', id: 'arcade-start', title: online ? `Start the match and host it for friends: they join with a code${listed ? ' or from the game browser' : ''}, taking bots' places (Enter)` : 'Start the match here: you and the bots (Enter)' }, glyph(GLYPHS.play, 'glyph solid'), el('span', { textContent: 'Start match' }));
     start.addEventListener('click', () => this.start());
-    const note = online ? [el('p', { class: 'foot-note', id: 'arcade-online-note', textContent: listed ? "Hosted for friends: they join with the code (Esc → Host, in the match) or from the game browser, taking bots' places." : "Hosted for friends: they join with the code (Esc → Host, in the match), taking bots' places." })] : [];
+    const note = online ? [el('p', { class: 'foot-note', id: 'arcade-online-note', textContent: listed ? "Hosted for friends: listed in the game browser; they also join with the code (Esc → Host, in the match), taking bots' places." : "Hosted for friends: they join with the code (Esc → Host, in the match), taking bots' places." })] : [];
     // One bar that never scrolls away: where it runs, Spectate, and Start match the largest.
     return el('div', { class: 'setup-foot' }, ...note, el('div', { class: 'foot-bar' }, where, spectate, start));
   }
@@ -3591,7 +3591,7 @@ export class FrontEnd {
     // server (the optional Host Service, explained on /host) for an always-on game.
     const hostBtn = el('button', { type: 'button', class: 'primary', id: 'online-host', textContent: 'Host for friends…', title: 'Pick a map and rules in Custom match; Start hosts it: friends join with a code or invite link' });
     hostBtn.addEventListener('click', () => this.hostForFriends());
-    const hosting = el('div', { class: 'form panel host-options' }, el('h4', { textContent: 'Host a game' }), el('p', { class: 'hint', textContent: "Pick the map and rules, then share the code: friends take bots' places. Nothing to install." }), hostBtn, el('a', { href: '/host', id: 'host-dedicated', class: 'link', textContent: 'Host a dedicated server…' }));
+    const hosting = el('div', { class: 'form panel host-options' }, el('h4', { textContent: 'Host a game' }), el('p', { class: 'hint', textContent: "Pick the map and rules, then share the code: friends take bots' places. Nothing to install." }), el('div', { class: 'host-row' }, hostBtn, el('a', { href: '/host', id: 'host-dedicated', class: 'link', textContent: 'Host a dedicated server…' })));
     return el('div', { class: 'screen online' }, this.head('Online <em>Play</em>'), el('div', { class: 'online-grid' }, this.gameBrowser(), el('div', { class: 'online-side' }, hosting, codeForm, this.lanPanel(), byAddress)));
   }
 
