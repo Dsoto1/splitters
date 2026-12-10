@@ -332,8 +332,7 @@ export const FX_MAP = {
     "goo": {
       "pack": "poison_fx",
       "effect": "poison_area_vfx_03",
-      "scale": 0.4,
-      "tint": "#ff5fc8"
+      "scale": 0.4
     },
     "bubble": {
       "pack": "poison_fx",
@@ -351,8 +350,7 @@ export const FX_MAP = {
       "pack": "poison_fx",
       "effect": "poison_area_vfx_03",
       "scale": 0.4,
-      "anim": "oneshot",
-      "tint": "#ff5fc8"
+      "anim": "oneshot"
     },
     "bubble": {
       "pack": "poison_fx",
@@ -1074,9 +1072,9 @@ export const FX_MAP = {
     "goo": {
       "color": "#ff4fbf",
       "reach": 1.6,
-      "size": 0.9,
+      "size": 1.3,
       "sides": 4,
-      "side": 0.5,
+      "side": 0.6,
       "drops": 12,
       "speed": 3.2,
       "speck": 0.22

@@ -17059,7 +17059,7 @@ const flashingFlow = (part) => async (browser) => {
 const FLASHING_PARTS = {
   flashing: { night: ['arc', 'fence', 'blast', 'cookoff', 'pairtp'] },
   flashing2: { night: ['muzzle', 'pair', 'jackpot', 'fight', 'rankup', 'glint', 'portal09'] },
-  flashing3: { night: ['rain', 'snow', 'loot', 'fixtures', 'status', 'bolts', 'barrels', 'oilfire', 'shotlight', 'fireball', 'binbunfx'] },
+  flashing3: { night: ['rain', 'snow', 'loot', 'fixtures', 'status', 'bolts', 'barrels', 'oilfire', 'shotlight', 'fireball', 'binbunfx', 'chemburst'] },
   flashing4: { night: ['blood', 'alarm', 'goostream', 'areas'], day: ['lowhealth', 'scope', 'frozen', 'shelffade', 'eyeout', 'clouds'] },
   flashing5: { day: ['shelves', 'tunnel', 'lootlight', 'hitkick', 'powerups', 'inside', 'dusk'] },
 };
@@ -18442,6 +18442,40 @@ async function flashingScene(browser, scene, names) {
       seen: () => page.evaluate(() => window.__cs.view.splashesPlayed ?? 0),
       sees: (_on, n) => n > 0,
       before: () => page.evaluate(() => (window.__cs.view.splashesPlayed = 0)),
+    },
+    {
+      // Goo and acid bursts (docs/LOOK.md, "Goo and acid bursts"; game/chemBurst.ts): two goo blobs bursting on the dark
+      // room's wall 3.5 m off (pink, sticking, drops flung), an acid bubble popping on the floor in front of it (green gas
+      // rolling out as its cloud swells in), and a third goo blob, at night: the match's own splashes (Match.explode).
+      name: 'chemburst',
+      label: 'goo blobs bursting pink on a dark wall 3.5 m off and an acid bubble bursting green into its cloud below them',
+      weapon: 'core.bubble_blaster',
+      me: [0, 0, -25],
+      look: aim([0, 0, -25], [-0.6, 1, -28.8]),
+      bots: [],
+      before: () => page.evaluate(() => {
+        const s = window.__cs.view.chemBurst.stats;
+        s.goo = 0;
+        s.acid = 0;
+      }),
+      at: Object.fromEntries(
+        [
+          [4, 'goo_gun', [-0.8, 1.3, -28.5]],
+          [9, 'goo_gun', [0.2, 1.6, -28.5]],
+          [14, 'bubble_blaster', [-0.4, 0.3, -27.6]],
+          [24, 'goo_gun', [-0.3, 0.9, -28.5]],
+        ].map(([f, gun, at]) => [
+          f,
+          () =>
+            sim(page, (m, me, [w, spec, at]) => m.explode({ id: 90000 + Math.floor(at[1] * 10), owner: me.slot, weapon: w, spec, pos: { x: at[0], y: at[1], z: at[2] }, vel: { x: 0, y: 0, z: 0 } }, { x: at[0], y: at[1], z: at[2] }), [
+              `core.${gun}`,
+              JSON.parse(readFileSync(new URL(`../content/weapons/${gun}.json`, import.meta.url), 'utf8')).projectile,
+              at,
+            ]),
+        ]),
+      ),
+      seen: () => page.evaluate(() => ({ ...window.__cs.view.chemBurst.stats })),
+      sees: (_on, s) => s.goo >= 1 && s.acid >= 1,
     },
   ]);
   // (Every moment the scene has is played in one of the flows: a new moment needs its place in FLASHING_PARTS.)

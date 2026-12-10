@@ -33,7 +33,7 @@ describe('goo and acid bursts', () => {
     expect(chemKindOf(undefined)).toBeNull();
   });
 
-  it('never the orange explosion: their splashes and explosions are the poison pack, the goo pink', () => {
+  it('never the orange explosion: their splashes and explosions are the poison pack', () => {
     const lookup = (id: string) => CORE_WEAPONS[id];
     for (const id of ['core.goo_gun', 'core.bubble_blaster']) {
       const r = CORE_WEAPONS[id]!.projectile!.splashRadius;
@@ -41,7 +41,6 @@ describe('goo and acid bursts', () => {
       expect(splashFor(id, r, lookup).pack).toBe('poison_fx');
       expect(explosionFor(id, null, lookup).pack).toBe('poison_fx');
     }
-    expect(splashFor('core.goo_gun', CORE_WEAPONS['core.goo_gun']!.projectile!.splashRadius, lookup).tint).toMatch(/^#ff/);
   });
 
   it('goo splats pink on the surface it struck and sticks round it', () => {

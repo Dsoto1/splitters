@@ -2,16 +2,18 @@
 // compare two builds: in an offline match (`?test=1`, no bots) the match's own splash (Match.explode, as a round landing)
 // goes off by a wall in front of the player, three goo blobs in a row and then an acid bubble a few metres along, each
 // pictured as it bursts, a second on and a few seconds on, by day and by night, with Reduce flashing on and off.
-// The view is put where each picture wants it (View.setCamera held to that place), so nothing on the map moves.
+// The view is put where each picture wants it (View.setCamera held to that place), so nothing on the map moves, and the
+// page's clock is stepped at 30 frames a second (e2e/frameClock.mjs), so each picture is what a player sees at that time.
 //
 //   node tools/perf/chemburst-shots.mjs     (after `pnpm build`; serves CB_DIST on CB_PORT, default 4898, which must be free)
-//   CB_DIST=<build dir>  CB_OUT=<dir>/<prefix> (pictures <prefix>-<time>-<calm|full>-<shot>.jpg)
+//   CB_DIST=<build dir>  CB_OUT=<dir>/<prefix> (pictures <prefix>-<time>-<calm|full>-<shot>.png)
 //   CB_MAP=st_johns  CB_TIMES=day,night  CB_CALM=on,off  CB_QUALITY=high  CB_SIZE=960x540  CHROMIUM=<path>
 import { spawn } from 'node:child_process';
-import { mkdirSync, readFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { chromium } from 'playwright';
+import { installFrameClock } from '../../e2e/frameClock.mjs';
 
 const PORT = process.env.CB_PORT ?? '4898';
 const CLIENT = `http://127.0.0.1:${PORT}`;
@@ -76,6 +78,33 @@ const view = (page, eye, look) => page.evaluate(([eye, look]) => {
   }
 }, [eye, look]);
 
+/** Move the frozen page on `n` frames at 30 a second (their timers, the match's ticks, then a draw each). */
+const step = (page, n) => page.evaluate((n) => {
+  for (let i = 0; i < n; i++) window.__frameClock.step(1000 / 30);
+}, n);
+
+/** The view as drawn on the next frame, written to `file` (PNG). */
+async function still(page, file) {
+  const url = await page.evaluate(() => {
+    const engine = window.__cs.view.scene.getEngine();
+    const canvas = engine.getRenderingCanvas();
+    const out = document.createElement('canvas');
+    [out.width, out.height] = [canvas.width, canvas.height];
+    let done = false;
+    const o = engine.onEndFrameObservable.add(() => {
+      if (done) return;
+      out.getContext('2d').drawImage(canvas, 0, 0);
+      done = true;
+    });
+    window.__frameClock.step(1000 / 30);
+    engine.onEndFrameObservable.remove(o);
+    return done ? out.toDataURL('image/png') : null;
+  });
+  if (!url) return console.log(`  ${file}: no frame`);
+  writeFileSync(file, Buffer.from(url.split(',')[1], 'base64'));
+  console.log(`  ${file}`);
+}
+
 /** The match's own splash of `weapon` at `at` (as its round landing there: Match.explode, its event and zone). */
 const burst = (page, weapon, at) => page.evaluate(([weapon, at]) => {
   const m = window.__match;
@@ -98,6 +127,7 @@ async function run(browser, time, calm) {
     const body = nightMap();
     await ctx.route(new RegExp(`/assets/${MAP}-[^/]+\\.js$`), (route) => route.fulfill({ status: 200, contentType: 'text/javascript', body }));
   }
+  await ctx.addInitScript(installFrameClock);
   const page = await ctx.newPage();
   page.on('pageerror', (e) => console.log(`  page error: ${e.message}`));
   await page.goto(`${CLIENT}/?offline=${MAP}&gamemode=core.tdm&bots=0&test=1&sim=main`);
@@ -107,23 +137,52 @@ async function run(browser, time, calm) {
     await page.evaluate((w) => window.__give(w), w);
     await page.waitForFunction((w) => [...window.__match.slots[window.__cs.slot].weapons.values()].some((x) => x.def.id === w), w, { timeout: 30000 });
   }
+  // (CB_NOFX=1: the pack's splash left out, to see the splats and drops alone.)
+  if (process.env.CB_NOFX) await page.evaluate(() => (window.__cs.view.vfx.play = () => null));
   const prefix = `${OUT}-${time}-${calm === 'on' ? 'calm' : 'full'}`;
   mkdirSync(dirname(prefix), { recursive: true });
-  const shot = async (name) => {
-    await page.screenshot({ path: `${prefix}-${name}.jpg`, type: 'jpeg', quality: 85, timeout: 300000 });
-    console.log(`  ${prefix}-${name}.jpg`);
-  };
   // The player held where they spawned; the nearest wall ahead (or 6 m ahead), the splashes a metre short of it, at
   // chest height (a round striking the wall), the acid's 3 m along it.
   const c = await page.evaluate(() => {
     const m = window.__match;
     const me = m.slots[window.__cs.slot];
-    const at = { ...me.move.pos };
-    const yaw = window.__cs.input.yaw;
-    const f = { x: Math.sin(yaw), y: 0, z: Math.cos(yaw) };
+    // A spot near where they spawned with a wall 3.5-6 m off (rings out to 40 m), held there facing it.
+    const ph = window.__cs.view.physics;
+    let at = { ...me.move.pos };
+    let yaw = window.__cs.input.yaw;
+    search: for (let r = 0; r <= 40; r += 4) {
+      for (let k = 0; k < (r ? 16 : 1); k++) {
+        const b = (k / 16) * Math.PI * 2;
+        const top = { x: me.move.pos.x + Math.sin(b) * r, y: me.move.pos.y + 6, z: me.move.pos.z + Math.cos(b) * r };
+        const down = ph?.raycast(top, { x: 0, y: -1, z: 0 }, 12);
+        if (!down || down.normal.y < 0.85) continue;
+        const p = { x: top.x, y: top.y - down.dist, z: top.z };
+        if (Math.abs(p.y - me.move.pos.y) > 3) continue;
+        const eye = { x: p.x, y: p.y + 1.2, z: p.z };
+        // (Room round the player: nothing within 1 m.)
+        let open = true;
+        for (let i = 0; i < 8 && open; i++) open = !ph.raycast(eye, { x: Math.sin(i * 0.785), y: 0, z: Math.cos(i * 0.785) }, 1);
+        if (!open) continue;
+        for (let i = 0; i < 24; i++) {
+          const a = (i / 24) * Math.PI * 2;
+          const h = ph.raycast(eye, { x: Math.sin(a), y: 0, z: Math.cos(a) }, 6);
+          // (A wall, and wide: the rays a little either side reach it too.)
+          const low = { x: eye.x, y: p.y + 0.4, z: eye.z };
+          const wide = h && [-0.25, 0.25].every((da) => ph.raycast(eye, { x: Math.sin(a + da), y: 0, z: Math.cos(a + da) }, 7)) && ph.raycast(low, { x: Math.sin(a), y: 0, z: Math.cos(a) }, 7);
+          if (h && h.dist >= 3.5 && Math.abs(h.normal.y) < 0.3 && wide) {
+            at = { x: p.x, y: p.y + 0.05, z: p.z };
+            yaw = a;
+            break search;
+          }
+        }
+      }
+    }
+    me.move.pos = { ...at };
     const eye = { x: at.x, y: at.y + 1.2, z: at.z };
-    const hit = window.__cs.view.physics?.raycast(eye, f, 9);
-    const d = hit ? Math.max(2.5, hit.dist - 0.25) : 6;
+    const f = { x: Math.sin(yaw), y: 0, z: Math.cos(yaw) };
+    // (Where the wall is at the bursts' height, 0.75 m: a ledge's face may lean back from its top.)
+    const hit = ph?.raycast({ x: at.x, y: at.y + 0.75, z: at.z }, f, 9) ?? ph?.raycast(eye, f, 9);
+    const d = hit ? Math.max(2.5, hit.dist - 0.3) : 6;
     setInterval(() => {
       me.health = 100;
       me.move.pos = { ...at };
@@ -132,33 +191,50 @@ async function run(browser, time, calm) {
     return { x: at.x + f.x * d, y: at.y, z: at.z + f.z * d, fx: f.x, fz: f.z, wall: !!hit };
   });
   const side = { x: c.fz, z: -c.fx };
-  const goo = { x: c.x - side.x * 1.2, y: c.y + 1.1, z: c.z - side.z * 1.2 };
   const acid = { x: c.x + side.x * 2, y: c.y + 0.4, z: c.z + side.z * 2 };
   const mid = { x: c.x + side.x * 0.4, y: c.y + 0.6, z: c.z + side.z * 0.4 };
   const eyeAt = { x: mid.x - c.fx * 4.5, y: c.y + 1.7, z: mid.z - c.fz * 4.5 };
+  // Each blob where a shot that way from the player meets the wall (0.3 m short of it), a little apart.
+  const gooAt = await page.evaluate(([c, turns]) => {
+    const ph = window.__cs.view.physics;
+    const me = window.__match.slots[window.__cs.slot].move.pos;
+    const yaw = Math.atan2(c.fx, c.fz);
+    return turns.map(([da, h]) => {
+      const from = { x: me.x, y: me.y + h, z: me.z };
+      const d = { x: Math.sin(yaw + da), y: 0, z: Math.cos(yaw + da) };
+      const hit = ph.raycast(from, d, 12);
+      const k = hit ? hit.dist - 0.3 : 5;
+      return { x: from.x + d.x * k, y: from.y, z: from.z + d.z * k };
+    });
+  }, [c, [[-0.2, 0.75], [-0.12, 1.0], [-0.27, 0.5]]]);
   await view(page, eyeAt, mid);
   await frames(page, 4);
-  await shot('0-before');
-  for (const [i, dy] of [0, 0.35, -0.3].entries()) {
-    await burst(page, 'core.goo_gun', { x: goo.x + side.x * (i - 1) * 0.5, y: goo.y + dy, z: goo.z + side.z * (i - 1) * 0.5 });
-    await frames(page, 2);
+  // From here the page's time moves only by the frames drawn (e2e/frameClock.mjs): 30 a second, as a player sees them
+  // however slowly this machine draws.
+  await page.evaluate(() => window.__frameClock.freeze());
+  await step(page, 2);
+  await still(page, `${prefix}-0-before.png`);
+  for (const at of gooAt) {
+    await burst(page, 'core.goo_gun', at);
+    await step(page, 2);
   }
-  await shot('1-goo-burst');
+  await step(page, 2);
+  await still(page, `${prefix}-1-goo-burst.png`);
   await burst(page, 'core.bubble_blaster', acid);
-  await frames(page, 4);
-  await shot('2-acid-burst');
-  await page.evaluate(() => (window.__t0 = performance.now()));
-  const after = (s) => page.waitForFunction((s) => performance.now() - window.__t0 > s * 1000, s, { timeout: 120000, polling: 100 });
-  await after(1.2);
-  await shot('3-after-1s');
-  await after(4);
-  await shot('4-after-4s');
+  await step(page, 4);
+  await still(page, `${prefix}-2-acid-0.15s.png`);
+  await step(page, 8);
+  await still(page, `${prefix}-3-acid-0.4s.png`);
+  await step(page, 24);
+  await still(page, `${prefix}-4-after-1.2s.png`);
+  await step(page, 84);
+  await still(page, `${prefix}-5-after-4s.png`);
   await view(page, { x: mid.x - c.fx * 1.6 + side.x * 0.01, y: c.y + 4.2, z: mid.z - c.fz * 1.6 }, { x: mid.x, y: c.y, z: mid.z });
-  await frames(page, 3);
-  await shot('5-top');
+  await step(page, 2);
+  await still(page, `${prefix}-6-top.png`);
   const stats = await page.evaluate(() => {
     const v = window.__cs.view;
-    return { splats: v.splats?.count, splashes: v.splashesPlayed, chem: v.chemBurst?.stats ?? null };
+    return { splats: v.splats?.count, built: v.splats?.stats.built, skipped: v.splats?.stats.skipped, splashes: v.splashesPlayed, chem: v.chemBurst?.stats ?? null, last: v.chemBurst?.last ?? null };
   });
   console.log(`  ${time}/${calm}: wall ${c.wall} ${JSON.stringify(stats)}`);
   await ctx.close();
