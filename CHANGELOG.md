@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- **Burning oil without the pulsing mound:** the glowing ring and bed under a fire's flames lie low and faint on the ground, so the slick or scorch shows through, and barely move; the flames are as they were.
 - **Cleo Groovestone stands on her heels:** her platform heels keep their shape and she stands and walks on the heel and the sole's front, not on her ankles.
 - **Light through leaves:** leaves and grass glow softly when the sun is behind them, most at dawn and dusk; a steady glow, calmer with Reduce flashing on.
 - **Grass fades out and bends:** grass and small plants fade out one by one at the edge of their range instead of thinning in patches, and bend round players, bots and vehicles' wheels (and away from blasts) before springing back over a few seconds; on Low only blasts bend it.
