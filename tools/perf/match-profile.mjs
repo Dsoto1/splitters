@@ -31,6 +31,8 @@
 //   PROF_ARM=core.goo_gun,core.bubble_blaster  every bot given and holding one of these (in turn), again every 2 s (a crowd firing them);
 //      reports splashes a second by weapon and the events the match sends a second (count, JSON bytes; `explode` alone)
 //   PROF_POOL=24  the body pool's size in all (game/bodyPool.ts; PROF_QUERY=perfoff=bodypool for the old 16)
+//   PROF_ROAM=3  your own player moved every 3 s to a few metres from another living player, in turn (as a player runs
+//      through a crowd: bodies keep coming near; with the uploads step, the near bodies' sharp maps come and go)
 //   PROF_DIST=dist-prof   the build to serve (names read better from `vite build --minify false --outDir dist-prof`)
 //   PROF_URL=<url> a client already being served;   CHROMIUM=<path> another Chromium
 //   PROF_DEVICE=tablet  an iPad (Safari's desktop-mode user agent with touch points: tablet defaults apply, the device
@@ -58,6 +60,7 @@ const STEPS = new Set((process.env.PROF_STEPS ?? 'live,census,split,cpu,alloc,gc
 const DIST = process.env.PROF_DIST ?? 'dist';
 const POOL = Number(process.env.PROF_POOL ?? 0);
 const GIVE = process.env.PROF_GIVE ?? '';
+const ROAM = Number(process.env.PROF_ROAM ?? 0);
 const ARM = (process.env.PROF_ARM ?? '').split(',').filter(Boolean);
 /** PROF_RAW=<file prefix>: the raw profiles too (open a .heapprofile or .cpuprofile in DevTools). */
 const RAW = process.env.PROF_RAW;
@@ -410,6 +413,28 @@ async function main() {
       if (window.__cs.local?.state) window.__cs.input.yaw = ((performance.now() - t0) / 1000) * (Math.PI / 2);
     }, 16);
   });
+  // (Roaming: put next to another living player every PROF_ROAM seconds, a different one each time.)
+  if (ROAM > 0)
+    await page.evaluate((every) => {
+      let n = 0;
+      const step = () =>
+        window.__sim
+          ?.eval(
+            ((m, me, k) => {
+              const others = m.combatants().filter((c) => c.alive && c !== me && !c.mount);
+              const o = others[k % Math.max(1, others.length)];
+              if (!o) return 0;
+              const a = k * 2.4;
+              const p = m.nav.closestPoint({ x: o.move.pos.x + Math.cos(a) * 5, y: o.move.pos.y, z: o.move.pos.z + Math.sin(a) * 5 }, { x: 4, y: 10, z: 4 });
+              if (!p) return 0;
+              me.move = { ...me.move, pos: { x: p.x, y: p.y + 0.05, z: p.z }, velY: 0, grounded: true };
+              return 1;
+            }).toString(),
+            n++,
+          )
+          .catch(() => 0);
+      setInterval(step, every * 1000);
+    }, ROAM);
   // (A weapon given: the match's own switch to a better gun picked up holds it; given again every few seconds, as a
   // death hands back the loadout.)
   if (GIVE)
@@ -526,7 +551,7 @@ async function main() {
     const ev = (await readEvents(page)).map((e) => ({ ...e, owner: e.k === 'compile' || e.k === 'link' || e.k === 'wait' ? undefined : uploadOwner(e.label) }));
     out.uploads = { load: summarise(ev, 0, playT0), firstPlay: summarise(ev, playT0, measureT0), measure: summarise(ev, measureT0, t1), play: summarise(ev, playT0, t1) };
     // (PROF_UPLOADS_RAW=<file>: every character upload and body shader build, seconds from Go, for a closer look.)
-    if (process.env.PROF_UPLOADS_RAW) writeFileSync(process.env.PROF_UPLOADS_RAW, JSON.stringify(ev.filter((e) => /^character/.test(e.owner ?? '') || e.body || e.k === 'wait').map((e) => ({ s: Math.round((e.t - playT0) / 10) / 100, f: e.f, k: e.k, ms: Math.round(e.ms * 100) / 100, level: e.level, w: e.w, label: e.label, body: e.body }))));
+    if (process.env.PROF_UPLOADS_RAW) writeFileSync(process.env.PROF_UPLOADS_RAW, JSON.stringify(ev.filter((e) => /^character/.test(e.owner ?? '') || e.body || e.k === 'wait').map((e) => ({ s: Math.round((e.t - playT0) / 10) / 100, f: e.f, k: e.k, ms: Math.round(e.ms * 100) / 100, level: e.level, w: e.w, label: e.label, body: e.body, defines: e.defines }))));
     out.charTextures = await page.evaluate(() => window.__charTextures?.() ?? null);
     out.prewarmed = await page.evaluate(() => window.__cs?.view?.prewarmed ?? null);
     out.avatars = await page.evaluate(() => window.__cs?.view?.avatars?.size ?? null);

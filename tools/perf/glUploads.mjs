@@ -65,7 +65,7 @@ export function glUploadsInit() {
       l.push(a[1]);
       return orig.apply(this, a);
     });
-    const skinned = (src) => /NUM_BONE_INFLUENCERS|BONETEXTURE|mBones/.test(src ?? '');
+    const skinned = (src) => /#define NUM_BONE_INFLUENCERS [1-8]|#define BONETEXTURE/.test(src ?? "");
     wrap('compileShader', function (orig, a) {
       const t0 = performance.now();
       const r = orig.apply(this, a);
@@ -75,7 +75,11 @@ export function glUploadsInit() {
     wrap('linkProgram', function (orig, a) {
       const t0 = performance.now();
       const r = orig.apply(this, a);
-      if (g.on) g.ev.push({ t: t0, f: g.frame, k: 'link', ms: performance.now() - t0, body: (shadersOf.get(a[0]) ?? []).some((s) => skinned(srcOf.get(s))) });
+      const srcs = (shadersOf.get(a[0]) ?? []).map((s) => srcOf.get(s) ?? '');
+      const body = srcs.some((x) => skinned(x));
+      // (A body's program: its defines, to tell which variant it is.)
+      const defines = body ? [...new Set(srcs.flatMap((x) => x.match(/^#define [A-Z_0-9]+( [^\n]{0,12})?/gm) ?? []))].map((d) => d.slice(8)).sort().join(' ') : undefined;
+      if (g.on) g.ev.push({ t: t0, f: g.frame, k: 'link', ms: performance.now() - t0, body, defines });
       return r;
     });
     // With parallel compiling, the wait for a program is in the first status read.
@@ -100,7 +104,7 @@ export function glUploadsInit() {
     for (const it of engine.getLoadedTexturesCache()) {
       const gl = it._hardwareTexture?.underlyingResource;
       if (!gl || g.labels.has(gl)) continue;
-      g.labels.set(gl, `${it.url || wrappers.get(it) || it.name || ''}`.replace(/\?.*$/, '') || '(unnamed)');
+      g.labels.set(gl, `${it.url || wrappers.get(it) || it.name || ''}`.replace(/\?[^#]*/, '') || '(unnamed)');
     }
   }, 200);
 }
@@ -182,7 +186,7 @@ export async function readEvents(page) {
     if (!g) return [];
     return g.ev.map((e) => {
       const label = e.tex ? g.labels.get(e.tex) : undefined;
-      return { t: e.t, f: e.f, k: e.k, ms: e.ms, level: e.level ?? 0, w: e.w, h: e.h, body: e.body, label: label ?? null };
+      return { t: e.t, f: e.f, k: e.k, ms: e.ms, level: e.level ?? 0, w: e.w, h: e.h, body: e.body, defines: e.defines, label: label ?? null };
     });
   });
 }

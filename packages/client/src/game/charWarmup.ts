@@ -11,6 +11,7 @@
  *   it: three quarters of a colour map's transcode was a level the card never got, so the looks come in sooner;
  * - **the warm-up builds one body of each kind of surface first** (`warmupList`): a body's shaders depend on its
  *   materials, not on its look, so a match of more looks than warm-up bodies still builds every program;
+ * - **every other warm-up body stands far off** (WARM_FAR_ROW), so the low-detail meshes' programs are built too;
  * - **your own body's sharp maps** (2048) are made with the warm-up, as it wears them from its first frame;
  * - **what still comes in during play** (a near body's sharp copy, a look whose file came after the start) goes to the
  *   card **one map a frame** (`UploadSpread`), never several in one frame.
@@ -48,6 +49,13 @@ export function warmupList<T>(specs: readonly T[], kindOf: (spec: T) => string |
   specs.forEach((_, i) => take(i));
   return out;
 }
+
+/**
+ * How far behind the warm-up's near row its far bodies stand (m): past the low-detail distance (content/characters.ts
+ * LOD_DISTANCE, 18 m, further through a scope), so a body's low-detail meshes and their shadows are drawn and their
+ * programs built before play.
+ */
+export const WARM_FAR_ROW = 40;
 
 /** Map uploads let through in one frame during play. */
 export const UPLOADS_PER_FRAME = 1;

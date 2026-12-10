@@ -211,7 +211,7 @@ import { freshMaterials, installMaterialWalk } from '../content/freshMaterials.t
 import { testMode } from '../testMode.ts';
 import { configureGovernor, governed, governedDebris, governedShadowCharacters, governedShare } from './frameGovernor.ts';
 import { CHARACTER_TEXTURE_FAR, CharacterTextures, installCharacterUploads, type BodyView } from '../content/characterTextures.ts';
-import { WARMUP_BODIES, uploadSpread, warmupList } from './charWarmup.ts';
+import { WARM_FAR_ROW, WARMUP_BODIES, uploadSpread, warmupList } from './charWarmup.ts';
 import { CharacterAnimator, useShieldArm3p, type OneShot } from './characterAnimator.ts';
 import { seatDrawnYaw } from './riderPlacement.ts';
 import { ANIM_LOD_FAR, ANIM_LOD_NEAR, CROWD_KEEP, SHOT_OVERLAY_REACH, animStep, animStepByShare, byNumber, crowdStep, rankIn } from './animLod.ts';
@@ -1384,7 +1384,10 @@ export class GameView {
           (ch) => {
             if (stage.isDisposed()) return void ch.dispose();
             ch.root.parent = stage;
-            spot(ch.root, i, 0);
+            // (With the warm-up's choice, every other body stands past the distance where bodies draw their low-detail
+            // meshes, so those meshes' programs are built too: the first body to walk that far built them mid-fight.)
+            if (warmOn && i % 2 === 1) spot(ch.root, i, -WARM_FAR_ROW);
+            else spot(ch.root, i, 0);
             for (const g of ch.clips.values()) g.stop();
             return ch;
           },
