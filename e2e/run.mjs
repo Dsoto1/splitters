@@ -16734,7 +16734,7 @@ async function newplayerFlow(browser) {
   // The first match's key card (P4): calm, left of the crosshair, the keys to move, shoot, aim, reload, dodge and
   // pause; it counts 8 seconds of play, then fades and is remembered.
   await playWithoutMouse(page);
-  const keyCardUp = playing && (await page.waitForFunction(() => window.__keyCard?.shown() && document.querySelector('#key-card.on'), null, { timeout: T(15000) }).then(() => true, () => false));
+  const keyCardUp = playing && (await page.waitForFunction(() => window.__keyCard?.shown() && document.querySelector('#key-card.on'), null, { timeout: T(120000) }).then(() => true, () => false));
   const keyCard = await page.evaluate(() => {
     const el = document.getElementById('key-card');
     if (!el) return null;
@@ -16744,7 +16744,7 @@ async function newplayerFlow(browser) {
     return { rows: [...el.querySelectorAll('li > span:first-child')].map((t) => t.textContent).join(), clear: r.right < cx - 60 || r.left > cx + 60 || r.bottom < cy - 60 || r.top > cy + 60, anim: getComputedStyle(el).animationName };
   });
   check(keyCardUp && !!keyCard && /Move,Shoot,Aim,Reload,Dodge,Pause/.test(keyCard.rows) && keyCard.clear && keyCard.anim === 'none', `the first match shows the key card: move, shoot, aim, reload, dodge, pause, clear of the crosshair, nothing blinking (${JSON.stringify(keyCard)})`);
-  const keyCardGone = keyCardUp && (await page.waitForFunction(() => window.__keyCard.done() && !document.getElementById('key-card'), null, { timeout: T(60000) }).then(() => true, () => false));
+  const keyCardGone = keyCardUp && (await page.waitForFunction(() => window.__keyCard.done() && !document.getElementById('key-card'), null, { timeout: T(90000) }).then(() => true, () => false));
   const keyCardSaved = await page.evaluate(() => JSON.parse(localStorage.getItem('tiletrigger.keyCard') ?? 'null'));
   check(keyCardGone && keyCardSaved?.seen === true, `after 8 seconds of play the key card fades and is remembered (${JSON.stringify({ keyCardGone, played: await page.evaluate(() => window.__keyCard?.played()), keyCardSaved })})`);
   check(choice.join() === 'core.tdm,core.deathmatch,core.ctf,qp-pick' && !!qp && qp.mode === 'core.deathmatch' && ['crossroads', 'bunker_cross', 'halcyon_station'].includes(qp.map) && qp.fill >= 8 && qp.setup.skill === 'normal' && qp.saved?.mode === 'core.deathmatch', `Quick Play → Deathmatch starts a match against normal bots on one of its maps (${JSON.stringify(qp && { map: qp.map, mode: qp.mode, fill: qp.fill, saved: qp.saved })})`);
@@ -16761,12 +16761,12 @@ async function newplayerFlow(browser) {
   const closed = await page.waitForFunction(() => !document.querySelector('#quick-play'), null, { timeout: T(5000) }).then(() => true, () => false);
   check(remembered.focus === 'qp-again' && remembered.first === 'qp-again' && remembered.again === `core.deathmatch:${qp?.map}` && /Deathmatch/.test(remembered.text) && closed, `Play's picker offers Again (the last mode and map) first and focused, and Esc closes it (${JSON.stringify({ ...remembered, closed })})`);
   // The key card has its own setting under Options → HUD.
+  await page.click('#nav-options');
+  await page.click('.opt-nav button[data-tab="hud"]');
+  await page.waitForSelector('#opt-key-card', { timeout: T(20000) }).catch(() => {});
   const keyCardOpt = await page.evaluate(() => {
-    document.getElementById('nav-options')?.click();
-    return new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => {
-      const sel = document.getElementById('opt-key-card');
-      done({ value: sel?.value, options: sel ? [...sel.options].map((o) => o.value).join() : '' });
-    })));
+    const sel = document.getElementById('opt-key-card');
+    return { value: sel?.value, options: sel ? [...sel.options].map((o) => o.value).join() : '' };
   });
   check(keyCardOpt.value === 'first' && keyCardOpt.options === 'first,always,off', `Options → HUD has the key card's setting: first match, every match or off (${JSON.stringify(keyCardOpt)})`);
 

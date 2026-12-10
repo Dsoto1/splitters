@@ -294,7 +294,7 @@ button.cta:hover { background: #ffc46e; }
 .quick-play .qp-map { color: var(--text) !important; opacity: 0.85; }
 .quick-play .qp-pick-icon { font-size: 26px; line-height: 28px; color: var(--cyan); }
 /* Solid over the menu (the featured map's words and the hero showed through). */
-.quick-play { background: rgba(14, 20, 33, 0.97); }
+.quick-play, .quick-play.panel { background: rgb(14, 20, 33); }
 /* A phone upright: one choice a row (icon, name, line), every one reachable. */
 @media (max-width: 520px) {
   .quick-play .qp-modes { grid-template-columns: 1fr; gap: 6px; }
@@ -2332,6 +2332,18 @@ body:has(#menu[hidden]) #home-tip, body:has(.menu-footer:not([data-screen='home'
   .quick-play { width: min(720px, calc(100vw - 32px)); }
   .quick-play .qp-modes { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }
   .quick-play .qp-foot { margin-top: 8px; }
+  /* A phone sideways (360 px tall): the modes' names and maps only, the sub line gone; it scrolls if still too tall. */
+  .quick-play { max-height: calc(100vh - 16px); max-height: calc(100dvh - 16px); overflow-y: auto; }
+  .quick-play .qp-sub { display: none; }
+  .quick-play .qp-head { margin-bottom: 8px; }
+  .quick-play .qp-mode { gap: 2px; padding: 8px 10px; }
+  .quick-play .qp-mode svg { width: 22px; height: 22px; }
+  .quick-play .qp-mode:not(.qp-again):not(.qp-pick) small:not(.qp-map) { display: none; }
+  .quick-play .qp-pick-icon { font-size: 20px; line-height: 22px; }
+  .quick-play .qp-modes { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .quick-play .qp-mode b { font-size: 15px; }
+  .quick-play .qp-pick small { display: none; }
+  .quick-play .qp-foot { margin-top: 6px; }
   .menu-footer { padding: 0 20px; }
   /* Character Select: a smaller head and info panel, so the grid keeps most of the height. */
   #menu .screen.characters, #menu .screen.profile { padding: 10px 20px 52px; }
