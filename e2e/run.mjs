@@ -21159,6 +21159,9 @@ async function profilesFlow(browser) {
   check(feed, 'your emblem shows by your name in the kill feed');
   // The end of the match: your card with your title and emblem; your row's emblem.
   await page.evaluate(() => (window.__cs.career().startedAt -= 60_000));
+  // (The board pinned, as Tab or touch's Scores pins it: offline the after-match card follows the board a few seconds
+  // on, and the rows are clicked after that on a slow page.)
+  await page.evaluate(() => void (window.__cs.input.scoreboardPinned = true));
   await sim(page, (m) => {
     m.endMatch();
     m.phaseEndTick = m.tick + 60 * 120;
