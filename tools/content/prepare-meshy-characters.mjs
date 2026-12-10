@@ -348,7 +348,9 @@ async function readMeshy(file, ual, c) {
       for (let k = 0; k < 4; k++) if (W[v * 4 + k]) p = add(p, scale(verts.at(v, J[v * 4 + k])[0], W[v * 4 + k]));
       return p;
     };
-    const seat = seatLegs({ count: verts.count, at: restAt, J, W, rest, rigOf: skel.rig ?? names.map((n) => JOINT_MAP[n]), opts: c.seat ?? {} });
+    // A heeled shoe (`fixes.heels`) stands its ankle as high as the heel lifts it: its ankle joints stay where the
+    // download has them (re-seated down to 6% of the height they sat in the heel block, and the clips turned the foot about it).
+    const seat = seatLegs({ count: verts.count, at: restAt, J, W, rest, rigOf: skel.rig ?? names.map((n) => JOINT_MAP[n]), opts: c.heels ? { ...(c.seat ?? {}), ankles: false } : (c.seat ?? {}) });
     const cm = (a, b) => ((Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) * 180) / seat.height).toFixed(1);
     skel.seated = seat.moved.length > 0;
     for (const r of seat.moved) console.log(`  seat: ${r.joint} moved ${cm(r.from, r.to)} cm at 1.8 m (${r.why})${r.handed ? `, ${r.handed} vertices eased from the foot to the shin` : ''}`);
@@ -473,7 +475,8 @@ function pose(skel, verts, ual, c) {
       rot[i] = [0, 0, 0, 1];
       posed[i] = rest[i];
     }
-    const rule = (c.feet ? [...REPOSE, ...REPOSE_FEET] : REPOSE).find((r) => r[0] === names[i]);
+    // (A heeled shoe keeps the download's foot pitch: pointed the rig's flat way, its heel block came under the ankle.)
+    const rule = (c.feet && !c.heels ? [...REPOSE, ...REPOSE_FEET] : REPOSE).find((r) => r[0] === names[i]);
     if (rule) {
       const child = index.get(rule[1]);
       const now = norm(qrot(rot[i], sub(rest[child], rest[i])));
