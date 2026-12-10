@@ -248,6 +248,7 @@ import { SQUAD_COLOR, SquadHud } from './squadHud.ts';
 import { RouletteHud } from './rouletteHud.ts';
 import { AwardsHud } from './awardsHud.ts';
 import { ProgressScreen, type AfterAction } from './progressScreen.ts';
+import { afterChoices, nextPoolMap, type AfterChoice } from './afterMatch.ts';
 import { CareerTally, matchResult } from './careerTally.ts';
 import { ProfileCard, type ProfileCardData } from './profileCard.ts';
 import { PlayerCardView, type PlayerCardAction, type PlayerCardSubject } from './playerCard.ts';
@@ -2227,19 +2228,19 @@ export class GameSession {
    * Play again and Next map, the host's rotation as before. Edit a copy shows for our maps and your own.
    */
   private afterActions(): AfterAction[] {
-    const out: AfterAction[] = [];
-    if (this.offlineOwn()) {
-      out.push({ id: 'am-again', label: 'Play again', title: `${this.map?.metadata.name ?? 'This map'} again, the same mode and rules`, primary: true, act: () => this.playAgain() });
-      out.push({ id: 'am-next', label: this.voteHud?.open ? 'Vote' : 'Next map', title: this.voteHud?.open ? 'Vote on the next map' : this.hud.nextMap || 'The next map in this mode', act: () => (this.voteHud?.open ? this.putCardAway() : void this.nextMapNow()) });
-    } else {
-      out.push({ id: 'am-ready', label: 'Ready', title: this.hud.nextMap ? `Stay for the next match: ${this.hud.nextMap}` : 'Stay for the next match', primary: true, act: () => this.putCardAway() });
-      if (this.voteHud?.open) out.push({ id: 'am-vote', label: 'Vote', title: 'Vote on the next map', act: () => this.putCardAway() });
-    }
     const id = this.map?.metadata.id;
-    const kind = id ? (this.opts.editMap?.kind(id) ?? null) : null;
-    if (id && kind) out.push({ id: 'am-edit', label: kind === 'edit' ? 'Edit in MapMaker' : 'Edit a copy in MapMaker', title: kind === 'edit' ? 'Open your map in MapMaker' : `Open a copy of ${this.map!.metadata.name} in MapMaker to make your own`, act: () => this.editPlayedMap(id) });
-    out.push({ id: 'am-menu', label: 'Menu', title: 'Leave for the main menu', act: () => this.exit() });
-    return out;
+    const edit = id ? (this.opts.editMap?.kind(id) ?? null) : null;
+    const vote = !!this.voteHud?.open;
+    const name = this.map?.metadata.name ?? 'This map';
+    const what: Record<AfterChoice['id'], { title: string; act: () => void }> = {
+      'am-again': { title: `${name} again, the same mode and rules`, act: () => this.playAgain() },
+      'am-next': { title: vote ? 'Vote on the next map' : this.hud.nextMap || 'The next map in this mode', act: () => (vote ? this.putCardAway() : void this.nextMapNow()) },
+      'am-ready': { title: this.hud.nextMap ? `Stay for the next match: ${this.hud.nextMap}` : 'Stay for the next match', act: () => this.putCardAway() },
+      'am-vote': { title: 'Vote on the next map', act: () => this.putCardAway() },
+      'am-edit': { title: edit === 'edit' ? 'Open your map in MapMaker' : `Open a copy of ${name} in MapMaker to make your own`, act: () => id && this.editPlayedMap(id) },
+      'am-menu': { title: 'Leave for the main menu', act: () => this.exit() },
+    };
+    return afterChoices({ offline: this.offlineOwn(), vote, edit }).map((c) => ({ ...c, ...what[c.id] }));
   }
 
   /** Ready / Vote: the card goes, the scoreboard (and the vote's cards) stay until the next match. */
@@ -2275,10 +2276,8 @@ export class GameSession {
     const here = this.map?.metadata.id;
     if (!mode || !here) return;
     const people = Math.max(1, (this.lastRoster ?? []).filter((p) => !p.bot && !p.sp).length);
-    const pool = r.pool(mode).filter((c) => c.max >= people);
-    const at = pool.findIndex((c) => c.map === here);
-    const next = pool.length ? pool[(at + 1) % pool.length]! : null;
-    const map = next && next.map !== here ? await r.load(next.map) : null;
+    const next = nextPoolMap(r.pool(mode), here, people);
+    const map = next ? await r.load(next) : null;
     if (this.closed || this.travel) return;
     this.changeMap(map ?? this.map!, mode);
   }
