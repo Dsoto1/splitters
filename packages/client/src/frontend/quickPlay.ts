@@ -59,11 +59,17 @@ export function quickSetup(mode: QuickMode, map: MapDocument, key: string, devic
   return { ...base, bots: side * 2 - 1, teams: [side, side] };
 }
 
-/** What Quick Play remembers in this browser: the mode chosen last, and the map it played. */
+/**
+ * What the Play picker remembers in this browser: the mode and map played last (its "Again"), and each mode's next
+ * map, picked once and kept until that mode is played (so the picker names the same map from one visit to the next,
+ * front-end polish (2), "PLAY's map steady between loads").
+ */
 export interface QuickPrefs {
-  /** Null until Quick Play has been used here. */
+  /** Null until a match has been started from the picker (or Custom match, on one of its modes). */
   mode: QuickMode | null;
   last: string | null;
+  /** The map each mode will play next, picked ahead. */
+  next?: Partial<Record<QuickMode, string>>;
 }
 
 const KEY = 'tiletrigger.quickPlay';
@@ -71,9 +77,11 @@ const KEY = 'tiletrigger.quickPlay';
 export function loadQuickPrefs(): QuickPrefs {
   try {
     const raw = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Partial<QuickPrefs> | null;
-    return { mode: QUICK_MODES.includes(raw?.mode as QuickMode) ? (raw!.mode as QuickMode) : null, last: typeof raw?.last === 'string' ? raw.last : null };
+    const next: Partial<Record<QuickMode, string>> = {};
+    for (const m of QUICK_MODES) if (typeof raw?.next?.[m] === 'string') next[m] = raw.next[m];
+    return { mode: QUICK_MODES.includes(raw?.mode as QuickMode) ? (raw!.mode as QuickMode) : null, last: typeof raw?.last === 'string' ? raw.last : null, next };
   } catch {
-    return { mode: null, last: null };
+    return { mode: null, last: null, next: {} };
   }
 }
 
@@ -83,4 +91,26 @@ export function saveQuickPrefs(p: QuickPrefs): void {
   } catch {
     // Private windows: remembered for this page only.
   }
+}
+
+/**
+ * A match on `mode` and `key` has started: it becomes Again, and that mode picks a fresh next map (another one, next
+ * time); the other modes keep theirs.
+ */
+export function playedQuick(p: QuickPrefs, mode: QuickMode, key: string): QuickPrefs {
+  const next = { ...(p.next ?? {}) };
+  delete next[mode];
+  return { mode, last: key, next };
+}
+
+/**
+ * A mode's next map, steady: the one picked ahead while it is still offered (`ok`), else a new pick (`pick`), kept.
+ * Returns the map and the prefs to save (unchanged when nothing was picked).
+ */
+export function steadyNext(p: QuickPrefs, mode: QuickMode, ok: (key: string) => boolean, pick: () => string | null): { key: string | null; prefs: QuickPrefs } {
+  const kept = p.next?.[mode];
+  if (kept && ok(kept)) return { key: kept, prefs: p };
+  const key = pick();
+  if (!key) return { key: null, prefs: p };
+  return { key, prefs: { ...p, next: { ...(p.next ?? {}), [mode]: key } } };
 }

@@ -270,6 +270,7 @@ import { CategoryPicks, WHEEL_CATEGORIES, type WheelCategory, byCategory, catego
 import { isTouchDevice } from '../touchDevice.ts';
 import { CoachHud } from './coachHud.ts';
 import { TipBook, type TipId } from './tips.ts';
+import { KeyCardHud, KeyCardTimer, keyCardDue, loadKeyCard, saveKeyCard } from './keyCard.ts';
 import { Tutorial, setTutorialState } from './tutorial.ts';
 import { zoomLookScale } from './lookFilter.ts';
 import { OPTIC_IN, OPTIC_OUT, opticFrame } from './opticView.ts';
@@ -436,6 +437,8 @@ export interface SessionOptions {
   tutorial?: boolean;
   /** First-time tips (tips.ts); off in the tutorial and in browser tests (main.ts). */
   tips?: boolean;
+  /** The first match's key card (keyCard.ts, P4); off in the tutorial, a range and browser tests (main.ts). */
+  keyCard?: boolean;
   /**
    * Test my loadout (the Armory; main.ts playRange): the Training Range alone, no scorebar, and Back
    * from the pause menu's top (Esc again, controller B) leaves, as the exit button does, back to the loadout.
@@ -2712,6 +2715,8 @@ export class GameSession {
     this.voteHud?.dispose();
     this.voteHud = null;
     this.coach?.dispose();
+    this.keyCard?.hud.dispose();
+    this.keyCard = null;
     this.botDebug?.dispose();
     this.botDebug = null;
     document.getElementById('pause-skip-tutorial')?.remove();
@@ -4534,6 +4539,23 @@ export class GameSession {
   /** Advance prediction at a fixed 60 Hz and render one frame. */
   /** The tutorial (opts.tutorial) and the first-time tips (opts.tips): coachHud.ts draws both. */
   private coach: CoachHud | null = null;
+  /** The first match's key card (opts.keyCard; keyCard.ts), until its seconds of play have passed. */
+  private keyCard: { hud: KeyCardHud; timer: KeyCardTimer } | null = null;
+
+  /** Each frame: the key card shows while the match is on screen (paused or dead: hidden) and counts the seconds in play. */
+  private keyCardFrame(local: LocalPlayer, dt: number): void {
+    const k = this.keyCard;
+    if (!k) return;
+    const onScreen = this.phase === 'playing' && local.alive && !this.spectator && $('pause').hidden && !this.closed;
+    k.timer.update(dt, onScreen && this.input.locked);
+    k.hud.show(onScreen && !k.timer.done);
+    if (k.timer.done && !k.hud.shown) {
+      // Gone (faded): its element leaves after the fade.
+      const hud = k.hud;
+      this.keyCard = null;
+      setTimeout(() => hud.dispose(), 600);
+    }
+  }
   private tutorial: Tutorial | null = null;
   private tips: TipBook | null = null;
   /** Gathered over a frame's ticks for the tutorial: rounds fired, and those fired aiming. */
@@ -4546,6 +4568,11 @@ export class GameSession {
 
   private setUpCoach(): void {
     const tutorial = !!this.opts.tutorial;
+    // The key card (P4): the first match's first 8 seconds of play, unless Options → HUD says otherwise.
+    if (this.opts.keyCard && !tutorial && !this.opts.range && keyCardDue(loadKeyCard())) {
+      this.keyCard = { hud: new KeyCardHud($('hud'), isTouchDevice()), timer: new KeyCardTimer(() => saveKeyCard({ ...loadKeyCard(), seen: true })) };
+      (window as unknown as { __keyCard: unknown }).__keyCard = { shown: () => !!this.keyCard?.hud.shown, played: () => this.keyCard?.timer.played ?? -1, done: () => this.keyCard?.timer.done ?? true };
+    }
     // No "You / Leader" score in the tutorial (owner, 2026-11-08): there are no bots and no score to play for.
     if (tutorial || this.opts.range) this.hud.showScorebar(false);
     if (tutorial) this.tutorial = new Tutorial();
@@ -5080,6 +5107,7 @@ export class GameSession {
       this.rouletteHud?.frame(now);
       this.updateScenarioHud(local, now);
       this.coachFrame(local, now, dt, ride, !!ride && seatDef?.role === 'driver' && ride.def.kind === 'vehicle');
+      this.keyCardFrame(local, dt);
     }
     if (this.scenario) {
       this.view.scenario.apply(this.scenario.entities);

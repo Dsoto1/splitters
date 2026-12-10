@@ -1,0 +1,19 @@
+/* The first match's key card (keyCard.ts): left, under the minimap, clear of the crosshair and the tips. Steady: it
+   fades in and out over half a second and never blinks (Reduce flashing has nothing to calm). Design tokens from
+   style.css. */
+#key-card { position: absolute; left: 18px; top: 200px; z-index: 2; min-width: 190px; padding: 8px 12px 10px; background: linear-gradient(90deg, rgba(18, 24, 39, 0.92), rgba(18, 24, 39, 0.8)); border-left: 3px solid var(--cyan); border-radius: 0 4px 4px 0; font: 500 14px/1.3 var(--font-body); color: var(--text); opacity: 0; visibility: hidden; transition: opacity 0.5s ease-out, visibility 0s 0.5s; pointer-events: none; }
+#key-card.on { opacity: 1; visibility: visible; transition: opacity 0.5s ease-out, visibility 0s; }
+#key-card .kc-head { display: block; margin-bottom: 4px; font: 700 11px var(--font-display); letter-spacing: 0.16em; text-transform: uppercase; color: var(--cyan); }
+#key-card ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 3px; }
+#key-card li { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+#key-card .kc-keys { display: flex; gap: 3px; }
+#key-card kbd { display: inline-flex; align-items: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 4px; background: #e6f0ff; color: #0b0f1a; font: 700 12px var(--font-display); letter-spacing: 0.02em; }
+#hud.watching #key-card { display: none; }
+
+/* Phones sideways and short windows: smaller, under the minimap, above the move pad. */
+@media (max-height: 520px) {
+  #key-card { top: 30%; left: calc(10px + env(safe-area-inset-left)); min-width: 0; padding: 5px 9px 6px; font-size: 11px; }
+  #key-card .kc-head { font-size: 9px; margin-bottom: 2px; }
+  #key-card ul { gap: 2px; }
+  #key-card kbd { height: 16px; min-width: 16px; padding: 0 4px; font-size: 10px; }
+}

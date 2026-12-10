@@ -119,6 +119,10 @@ input:focus, select:focus, textarea:focus { outline: 1px solid var(--cyan); bord
 .nav button::before { content: ''; width: 7px; height: 7px; background: var(--muted); transform: rotate(45deg); flex: none; }
 .nav button.on, .nav button:focus-visible { background: linear-gradient(90deg, var(--cyan), rgba(0, 209, 255, 0.55)); color: #04121a; border-color: transparent; outline: none; }
 .nav button.on::before, .nav button:focus-visible::before { background: #04121a; }
+/* A line under each way to play saying what it is (P1): under the label, in plain case. */
+.nav button { flex-wrap: wrap; row-gap: 1px; }
+.nav button .nav-line { flex-basis: 100%; padding-left: 19px; font: 500 12px/1.3 var(--font-body); letter-spacing: 0.01em; text-transform: none; color: var(--muted); }
+.nav button.on .nav-line, .nav button:focus-visible .nav-line { color: #062230; }
 /* The main menu's top corner (frontEnd.ts profileEntry): Sign in (signed out), then Profile (your portrait, a dot for
    the account's state) and Options (a cog) as icon buttons, the same size on every window so they never fall off. */
 .profile-entry { position: absolute; top: 26px; right: 36px; z-index: 2; display: flex; align-items: center; gap: 8px; }
@@ -153,13 +157,44 @@ button.cta:hover { background: #ffc46e; }
 .featured .kicker { font: 700 11px var(--font-display); letter-spacing: 0.16em; color: var(--orange); text-transform: uppercase; }
 .featured h3 { margin: 2px 0 2px; font: 700 24px var(--font-display); text-transform: uppercase; letter-spacing: 0.03em; }
 .featured p { margin: 0; color: var(--muted); font-size: 13px; }
+/* The featured card (front-end polish 2): the blurb, then the modes as tags apart from it, then Play and Rules…. */
+.featured { display: flex; flex-direction: column; text-align: left; }
+.featured .featured-blurb { margin: 2px 0 7px; font-size: 13px; line-height: 1.35; color: var(--text); opacity: 0.85; }
+.featured .featured-modes { flex-wrap: wrap; white-space: normal; }
+.featured-acts { display: flex; gap: 8px; padding: 0 14px 12px; }
+.featured-acts .featured-play { flex: 1; font-size: 16px; padding: 9px 14px; }
+.featured-acts .featured-rules { flex: none; }
+/* The profile badge: your portrait, then your name and Guest / Signed in (front-end polish 2). */
+.player-badge.corner-btn.with-name { width: auto; max-width: min(280px, 50vw); justify-content: flex-start; gap: 10px; padding: 3px 14px 3px 3px; }
+.player-badge .badge-pic { position: relative; flex: none; width: 46px; height: 46px; }
+.player-badge .badge-pic img { width: 100%; height: 100%; border-radius: 3px; border: 2px solid var(--orange); object-fit: cover; }
+.player-badge .badge-who { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; text-align: left; }
+.player-badge .badge-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 15px/1.2 var(--font-display); letter-spacing: 0.03em; text-transform: none; color: var(--text); }
+.player-badge .badge-state { font: 700 10px/1.4 var(--font-display); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+.player-badge .badge-state.in { color: var(--success); }
+.player-badge .badge-state.pick { color: var(--orange); }
 .menu-footer { position: absolute; left: 0; right: 0; bottom: 0; height: 46px; display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 0 44px; background: rgba(8, 11, 19, 0.92); border-top: 1px solid var(--line); }
-.menu-footer .news { font-size: 14px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.menu-footer .news b { color: var(--orange); font: 700 13px var(--font-display); letter-spacing: 0.1em; margin-right: 8px; }
+.menu-footer .news { min-width: 0; padding: 4px 6px; background: none; border: 1px solid transparent; font: 400 14px var(--font-body); letter-spacing: 0; text-transform: none; text-align: left; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.menu-footer .news:hover, .menu-footer .news:focus-visible { background: none; border-color: var(--line); outline: none; }
+.menu-footer .news b { color: var(--orange); font: 700 13px var(--font-display); letter-spacing: 0.1em; margin-right: 8px; text-transform: none; }
+/* The news in full, a card over the bar (a click or tap on the line; Esc or a click elsewhere closes it). */
+.news-card { position: absolute; left: 36px; bottom: 54px; z-index: 5; width: min(460px, calc(100vw - 32px)); padding: 10px 14px 12px; border-left: 3px solid var(--orange); background: rgba(14, 20, 33, 0.97); }
+.news-card b { font: 700 12px var(--font-display); letter-spacing: 0.14em; text-transform: uppercase; color: var(--orange); }
+.news-card p { margin: 4px 0 0; font-size: 15px; line-height: 1.45; }
+.menu-footer:not([data-screen='home']) .news-card { display: none; }
+.menu-footer .news { flex: 0 1 auto; min-width: 110px; }
+/* A narrower window: the arrows' Navigate hint steps aside so the news keeps a few words. */
+@media (max-width: 1180px) {
+  .menu-footer[data-screen='home'] .hint-group.moves > :first-child { display: none; }
+}
+/* The Play picker open: its entry stays marked, quietly, so only the picker's choice reads as selected. */
+.home.picking .nav button.on { background: rgba(0, 209, 255, 0.14); color: var(--text); border-color: rgba(0, 209, 255, 0.45); }
+.home.picking .nav button.on::before { background: var(--cyan); }
+.home.picking .nav button.on .nav-line { color: var(--muted); }
 /* Off the main menu the bar is all hints: getting about on the left, the screen's actions and fullscreen on the right. */
 .menu-footer:not([data-screen='home']) .news, .menu-footer:not([data-screen='home']) .footer-privacy { display: none; }
-.menu-footer .footer-privacy { flex: none; margin-right: auto; color: var(--muted); font-size: 13px; text-decoration: underline; }
-.menu-footer .footer-privacy:hover { color: var(--text); }
+.menu-footer .footer-privacy { flex: none; margin-right: auto; color: #c9d6ea; font-size: 14px; text-decoration: underline; text-underline-offset: 3px; }
+.menu-footer .footer-privacy:hover, .menu-footer .footer-privacy:focus-visible { color: var(--text); }
 .menu-footer:not([data-screen='home']) .hintbar { flex: 1; }
 .menu-footer:not([data-screen='home']) .hint-group.moves { margin-right: auto; padding-left: 0; }
 .menu-footer:not([data-screen='home']) .hint-group.moves + .hint-group { border-left: 0; }
@@ -235,14 +270,10 @@ button.cta:hover { background: #ffc46e; }
 .map-thumbs .map-thumb.plan { aspect-ratio: 1; }
 .card-pic { flex: none; width: 100%; aspect-ratio: 16 / 9; }
 .featured .meta-text { flex: 1; min-width: 0; }
-/* Main menu: Quick Play (a choice of two modes over the menu) and the first visit's tutorial offer (frontEnd.ts). */
-.nav #nav-quick:not(.on) { border-color: rgba(0, 209, 255, 0.55); color: var(--cyan); }
-.nav #nav-quick:not(.on)::before { background: var(--cyan); }
-/* Play (one tap into a match): the menu's first entry, a little larger, with the match it starts under its name. */
-.nav #nav-go { grid-column: 1 / -1; flex-wrap: wrap; row-gap: 0; font-size: 24px; font-weight: 700; padding-top: 12px; padding-bottom: 12px; }
-.nav #nav-go .nav-go-next { flex-basis: 100%; padding-left: 19px; font-size: 12px; font-weight: 500; letter-spacing: 0.04em; text-transform: none; opacity: 0.8; }
-.nav #nav-go:not(.on) { border-color: rgba(0, 209, 255, 0.55); color: var(--cyan); }
-.nav #nav-go:not(.on)::before { background: var(--cyan); }
+/* Main menu: the Play picker over the menu (frontEnd.ts quickPanel). Only the highlighted entry looks selected: Play
+   and the old Quick Play no longer carry a standing cyan outline (front-end polish 2). */
+/* Play: the menu's first entry, a little larger. */
+.nav #nav-go { grid-column: 1 / -1; font-size: 24px; font-weight: 700; padding-top: 10px; padding-bottom: 10px; }
 .quick-play { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 3; width: min(560px, calc(100vw - 32px)); padding: 16px 18px 14px; border-top: 3px solid var(--cyan); }
 .quick-play .qp-head { display: flex; align-items: center; }
 .quick-play h3 { margin: 0; font: italic 700 26px/1 var(--font-display); text-transform: uppercase; letter-spacing: 0.04em; }
@@ -256,24 +287,25 @@ button.cta:hover { background: #ffc46e; }
 .quick-play .qp-mode:focus-visible, .quick-play .qp-mode:hover { outline: none; border-color: var(--cyan); background: rgba(0, 209, 255, 0.14); }
 .quick-play .qp-last { position: absolute; top: 10px; right: 10px; padding: 1px 6px; border-radius: 3px; background: rgba(0, 209, 255, 0.16); color: var(--cyan); font: 700 10px var(--font-display); font-style: normal; letter-spacing: 0.1em; text-transform: uppercase; }
 .quick-play .qp-modes { grid-template-columns: 1fr 1fr 1fr; }
-/* Pick a map (docs/MOBILE_AUDIT.md, proposal 2): Match Setup with the map cards open. */
+/* Again (the mode and map played last) and Pick map and rules… are whole rows: an icon, the name, a line. */
+.quick-play .qp-again, .quick-play .qp-pick { grid-column: 1 / -1; display: grid; grid-template-columns: auto 1fr; column-gap: 14px; align-items: center; }
+.quick-play .qp-again > :first-child, .quick-play .qp-pick > :first-child { grid-row: span 2; }
+.quick-play .qp-again { border-color: rgba(0, 209, 255, 0.4); }
+.quick-play .qp-map { color: var(--text) !important; opacity: 0.85; }
 .quick-play .qp-pick-icon { font-size: 26px; line-height: 28px; color: var(--cyan); }
-/* On a phone the panel is solid over the menu (the featured map's words showed through). */
-html.touch .quick-play { background: rgba(14, 20, 33, 0.97); }
-/* A phone upright: the two modes side by side, Pick a map a row under them. */
+/* Solid over the menu (the featured map's words and the hero showed through). */
+.quick-play { background: rgba(14, 20, 33, 0.97); }
+/* A phone upright: one choice a row (icon, name, line), every one reachable. */
 @media (max-width: 520px) {
-  .quick-play .qp-modes { grid-template-columns: 1fr 1fr; }
-  .quick-play .qp-pick { grid-column: 1 / -1; display: grid; grid-template-columns: auto 1fr; column-gap: 12px; align-items: center; }
-  .quick-play .qp-pick .qp-pick-icon { grid-row: span 2; }
+  .quick-play .qp-modes { grid-template-columns: 1fr; gap: 6px; }
+  .quick-play .qp-mode { display: grid; grid-template-columns: 30px 1fr; column-gap: 12px; align-items: center; padding: 8px 12px; }
+  .quick-play .qp-mode > :first-child { grid-row: span 3; }
   .quick-play .qp-mode b { font-size: 16px; }
+  .quick-play .qp-mode small { font-size: 12px; }
 }
-.quick-play .qp-foot { display: flex; justify-content: space-between; gap: 10px; margin-top: 12px; }
+.quick-play .qp-foot { display: flex; justify-content: flex-end; gap: 10px; margin-top: 12px; }
 .quick-play .qp-link { padding: 6px 10px; background: transparent; color: var(--muted); font-size: 12px; }
 .quick-play .qp-link:hover, .quick-play .qp-link:focus-visible { color: var(--text); outline: none; border-color: var(--cyan); }
-.first-run { position: absolute; right: 36px; top: 116px; width: min(360px, 40vw); padding: 10px 14px 12px; border-left: 3px solid var(--orange); }
-.first-run .kicker { font: 700 11px var(--font-display); letter-spacing: 0.16em; color: var(--orange); text-transform: uppercase; }
-.first-run p { margin: 4px 0 10px; font-size: 14px; line-height: 1.4; }
-.first-run-acts { display: flex; gap: 8px; }
 .card-plan { flex: none; width: 64px; height: 64px; }
 .map-card .meta { display: flex; gap: 10px; align-items: center; height: 76px; padding: 0 8px 0 12px; }
 .map-card .meta-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
@@ -2297,11 +2329,6 @@ body:has(#menu[hidden]) #home-tip, body:has(.menu-footer:not([data-screen='home'
   .quick-play { width: min(720px, calc(100vw - 32px)); }
   .quick-play .qp-modes { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }
   .quick-play .qp-foot { margin-top: 8px; }
-  /* The offer takes the featured map's place (there's no room for both beside the menu). */
-  .home.first-visit .featured { display: none; }
-  .first-run { top: auto; right: 20px; bottom: 56px; width: min(300px, 38vw); padding: 8px 10px 10px; }
-  .first-run p { margin: 2px 0 8px; font-size: 12px; }
-  .first-run-acts button { padding: 6px 10px; font-size: 12px; }
   .menu-footer { padding: 0 20px; }
   /* Character Select: a smaller head and info panel, so the grid keeps most of the height. */
   #menu .screen.characters, #menu .screen.profile { padding: 10px 20px 52px; }
@@ -2676,6 +2703,20 @@ html.touch .bumper-btn .bumper-arrow { display: inline-flex; align-items: center
 .setup-note span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .setup-note button { flex: none; min-height: 28px; padding: 2px 8px; font-size: 12px; background: transparent; border: 1px solid var(--line); color: var(--text); }
 .setup-note .setup-note-close { min-width: 28px; }
+/* The first visit: the tutorial offered once on the same line (P1), Tutorial · 2 min (primary) and Not now. */
+.setup-note .first-run { display: flex; gap: 6px; flex: none; }
+.setup-note .first-run button.primary { background: var(--cyan); color: #06121b; border-color: transparent; }
+.setup-note.with-offer { border-left-color: var(--orange); }
+/* Under the menu's entries on the left, clear of the featured map on the right. */
+@media (min-width: 521px) and (min-height: 521px) {
+  .setup-note { left: 44px; transform: none; bottom: 56px; max-width: calc(100% - min(360px, 40vw) - 112px); }
+}
+/* A phone upright: the line along the bottom, wrapping, its buttons a row under the words. */
+@media (max-width: 520px) and (orientation: portrait) {
+  .setup-note { left: 16px; right: 16px; transform: none; flex-wrap: wrap; max-width: none; background: rgba(14, 20, 33, 0.97); }
+  .setup-note span.setup-note-text { white-space: normal; flex-basis: 100%; }
+  .setup-note button { min-height: 36px; }
+}
 /* A short screen (a phone sideways): under the menu's entries on the left, clear of the featured map. */
 @media (max-height: 520px) {
   .setup-note { left: calc(16px + env(safe-area-inset-left)); transform: none; bottom: 44px; max-width: min(340px, 46vw); padding: 4px 6px 4px 10px; gap: 6px; font-size: 11px; }
@@ -2703,7 +2744,6 @@ html.touch .bumper-btn .bumper-arrow { display: inline-flex; align-items: center
   .nav button { padding-top: 5px; padding-bottom: 5px; }
   .nav button.minor { padding-top: 3px; padding-bottom: 3px; }
   .nav #nav-go { font-size: 20px; padding-top: 6px; padding-bottom: 6px; }
-  .nav #nav-go .nav-go-next { display: none; }
 }
 /* Short windows (a small laptop browser, a phone held sideways): Make and Collect side by side on one row under Play
    (MapMaker | Characters, Armory), a smaller logo, and the tutorial's offer in the featured map's place. */
@@ -2713,7 +2753,6 @@ html.touch .bumper-btn .bumper-arrow { display: inline-flex; align-items: center
   .nav-collect .nav-items { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
   .nav button.minor, html.touch .nav button.minor { justify-content: center; font-size: 13px; letter-spacing: 0.02em; padding: 4px 4px; min-height: 30px; clip-path: none; }
   .nav button.minor::before { display: none; }
-  .home.first-visit .featured { display: none; }
 }
 @media (max-height: 620px) and (min-height: 521px) {
   .logo { font-size: clamp(40px, 5vw, 60px); }
@@ -2726,12 +2765,11 @@ html.touch .bumper-btn .bumper-arrow { display: inline-flex; align-items: center
   .nav-head { font-size: 9px; letter-spacing: 0.2em; }
   .nav-play .nav-items { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
   .nav-play .nav-items #nav-go { grid-column: auto; }
-  .nav-play .nav-items #nav-online { grid-column: 1 / -1; }
   .nav button, html.touch .nav button { min-height: 34px; font-size: 14px; letter-spacing: 0.04em; padding: 4px 10px; gap: 8px; }
   .nav button.minor, html.touch .nav button.minor { font-size: 12px; }
-  /* (Half a row beside Story: the match it starts is in its title.) */
+  /* (Half a row beside Story; the lines under the entries stay, smaller.) */
   .nav #nav-go { font-size: inherit; padding-top: 4px; padding-bottom: 4px; }
-  .nav #nav-go .nav-go-next { display: none; }
+  .nav button .nav-line { padding-left: 15px; font-size: 10px; }
 }
 @media (max-height: 420px) {
   .nav { margin-top: 6px; }
@@ -2747,5 +2785,4 @@ html.touch .bumper-btn .bumper-arrow { display: inline-flex; align-items: center
   .nav-collect .nav-items { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
   .nav button.minor, html.touch .nav button.minor { justify-content: center; font-size: 13px; letter-spacing: 0.02em; padding: 4px 4px; clip-path: none; }
   .nav button.minor::before { display: none; }
-  .first-run { z-index: 3; top: auto; left: 16px; right: 16px; bottom: 56px; width: auto; background: rgba(14, 20, 33, 0.97); }
 }
