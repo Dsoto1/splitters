@@ -1,7 +1,7 @@
 import { coreCatalog, type TileCatalog } from './catalog.ts';
 import { isCastId } from '../content/botThemes.ts';
 import { SURFACE_SLOTS, coreMaterials, coreThemes, groundThemes } from './materials.ts';
-import { getItem } from '../sim/items.ts';
+import { RETIRED_ITEMS, getItem, isRetiredItem } from '../sim/items.ts';
 import { itemCategory } from '../sim/pickupRoll.ts';
 import { WEAPON_CATEGORY_LABELS } from '../sim/weapons.ts';
 import { isWeaponSetId } from '../sim/weaponSetDefs.ts';
@@ -451,7 +451,9 @@ function validateExpanded(map: MapDocument, stored: MapDocument, catalog: TileCa
 
   const pickups = map.entities.filter((e) => e.kind === 'pickup');
   for (const p of pickups) {
-    if (!getItem(p.item)) issues.push({ severity: 'error', code: 'pickup.unknown', message: `pickup ${p.id} uses unknown item "${p.item}"`, targetId: p.id });
+    // A retired item (sim/items.ts RETIRED_ITEMS): the map still loads and plays, that pickup giving nothing.
+    if (!getItem(p.item) && isRetiredItem(p.item)) issues.push({ severity: 'warning', code: 'pickup.retired', message: `pickup ${p.id}: the ${RETIRED_ITEMS[p.item]} was taken out of the game, so it gives nothing. Remove it`, targetId: p.id });
+    else if (!getItem(p.item)) issues.push({ severity: 'error', code: 'pickup.unknown', message: `pickup ${p.id} uses unknown item "${p.item}"`, targetId: p.id });
     // Random from category: MapMaker shows the placed item, so it should be a weapon of that category.
     else if (p.random && itemCategory(getItem(p.item)) !== p.random) issues.push({ severity: 'warning', code: 'pickup.random_item', message: `pickup ${p.id} rolls ${WEAPON_CATEGORY_LABELS[p.random].toLowerCase()} but shows "${getItem(p.item)?.displayName}" in MapMaker`, targetId: p.id });
     if (p.keepFixed && !itemCategory(getItem(p.item))) issues.push({ severity: 'suggestion', code: 'pickup.keep_fixed', message: `pickup ${p.id} is kept fixed, but only weapon pickups are ever mixed up`, targetId: p.id });

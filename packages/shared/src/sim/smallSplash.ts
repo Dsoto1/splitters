@@ -3,10 +3,10 @@ import type { ProjectileSpec, WeaponDefinition } from './weapons.ts';
 
 /**
  * Small splashes (docs/LOOK.md, "Small splashes"): a projectile's splash that throws no one in the match (impact.ts
- * `blastKnockback` 0: under 35 splash damage and no `knockback` of its own), such as a flamethrower's flame, a goo
- * blob, an acid bubble's pop, a plasma bolt's or a flare's. The client draws them as small impacts, a stream's merged
- * per shooter; the match sends only the ones the client would draw (SplashThin), so a flamethrower is not 20 `explode`
- * events a second on the wire. One rule for both: the weapon's own numbers, never the map.
+ * `blastKnockback` 0: under 35 splash damage and no `knockback` of its own), such as a goo blob, an acid
+ * bubble's pop, a plasma bolt's or a flare's. The client draws them as small impacts, a stream's merged
+ * per shooter; the match sends only the ones the client would draw (SplashThin), so a fast stream is not one `explode`
+ * event per round on the wire. One rule for both: the weapon's own numbers, never the map.
  */
 export const SMALL_SPLASH_MERGE = {
   /** Within this long (ms) of the last one shown for the same shooter and weapon... */

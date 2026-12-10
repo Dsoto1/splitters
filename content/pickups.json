@@ -65,7 +65,6 @@
     { "id": "core.weapon_guided", "effect": { "kind": "weapon", "weapon": "core.guided" }, "respawnSeconds": 40 },
     { "id": "core.weapon_singularity", "effect": { "kind": "weapon", "weapon": "core.singularity" }, "respawnSeconds": 45 },
     { "id": "core.weapon_arc_caster", "effect": { "kind": "weapon", "weapon": "core.arc_caster" }, "respawnSeconds": 25 },
-    { "id": "core.weapon_flamethrower", "effect": { "kind": "weapon", "weapon": "core.flamethrower" }, "respawnSeconds": 25 },
     { "id": "core.weapon_freeze_ray", "effect": { "kind": "weapon", "weapon": "core.freeze_ray" }, "respawnSeconds": 25 },
     { "id": "core.ammo_fuel", "displayName": "Fuel Canisters", "effect": { "kind": "ammo", "ammo": "fuel" }, "respawnSeconds": 15, "botValue": 0.25 },
     { "id": "core.ammo_chem", "displayName": "Chem Canisters", "effect": { "kind": "ammo", "ammo": "chem" }, "respawnSeconds": 15, "botValue": 0.25 },

@@ -72,6 +72,7 @@ Until the backlog is landed, no new feature work starts in either lane: land wha
 Everything else keeps its place below these.
 
 ## In flight
+- `wip/remove-flamethrower` (lane A helper, 2026-12-09): **owner decision 2026-12-09: "remove the flamethrower. its not looking right at all and doesnt add fun, only frustration"; replaced with nothing (pickups removed, loadouts and weapon sets one gun shorter); only the gun: molotovs, flares, fire zones and flame traps stay.** Built: the gun, its pickups on 15 maps, models, sounds and stream visuals gone; older maps that place it load with a warning and MapMaker's "Remove them" (no map format change).
 - **Split, owner 2026-12-04 ("Have other lane do some too"):** lane B takes **Look pass 1** (all its items, in their order, starting now instead of after MapMaker phase 1) and **Bullets hit props by one shared shape per model**. Lane A keeps the daily fix batches, the rest of MapMaker phase 1, then physics barrels, then Look pass 2. Lane B: add your claims in HANDOFF before starting; lane A's lead trains whatever lands on Ready to land.
 - **Lead: lane A's "splitters" again (owner, 2026-11-28).** Lane A resets 2 pm EST 2026-11-28; lane B does limited work until its reset at 3 am EST, leaving branches on Ready to land for lane A's trains.
 - `wip/rejoint-meshy` (lane A, a helper of the splitters lead): Meshy auto-rig hips and ankles re-seated in the character build, the roster rebuilt from the owner's Drive downloads (owner 2026-12-01).
@@ -366,6 +367,7 @@ Everything else keeps its place below these.
 - L · ? · **Horde rework** (owner, 2026-11-30: "Horde ... is hardly built out at all, practically unplayable (npcs are dumb, not fun, use dummy skins, not properly set up for any map: they spawned outside the map, nobody could shoot them, they did nothing). Put that mode on backburner until we can actually flesh it out."): smart bots, real character skins, spawns set up inside each map, then bring it back (take it out of `HIDDEN_MODES` in shared sim/rules.ts; its sim, unit tests and the `horde` e2e's test-hook part stay).
 
 ## Done (last week)
+- **2026-12-10** train check/train-20261210-115431 (cd2f35c6, run 48540469508), landed by CI (autoland) for splitters lead.
 - **2026-12-10** train check/train-20261209-233040 (98f0daab, run 48432023039), landed by CI (autoland) for splitters lead.
 - **2026-12-09** train check/train-20261209-205115 (a96ed6ab, run 48403858218), landed by CI (autoland) for splitters lead.
 - **2026-12-09** train check/train-20261209-111620 (21043231, run 48290100964), landed by CI (autoland) for splitters lead.

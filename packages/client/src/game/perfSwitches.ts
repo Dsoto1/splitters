@@ -66,7 +66,7 @@
  * Big battles step 5 adds `fxstride`: every effect stepped every frame however far off or out of view, instead of the
  * far and off-screen ones every second or third frame while the governor cuts (godotVfx.ts update).
  * The match sending a stream's splashes merged (shared sim/smallSplash.ts, Match.explode) adds `splashnet`: every small
- * splash sent as its own `explode` event (20 a second a flamethrower) by a match this page hosts (localTransport.ts).
+ * splash sent as its own `explode` event by a match this page hosts (localTransport.ts).
  * Heat haze (docs/LOOK.md, "Heat haze") adds `heathaze`: off, no heat haze at all (no screen pass, nothing gathered),
  * game/heatHaze.ts.
  * Players never set it; everything is on by default.

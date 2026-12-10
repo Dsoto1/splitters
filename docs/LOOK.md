@@ -427,7 +427,7 @@ four of Binbun's fire effects round its middle (`fire.zone`), whatever the patch
 and a new scorch laid under the disc.
 
 - **The glow on the ground follows the patch.** The fire burns over the patch's own wrapped decal: lit oil keeps its
-  slick (no new splat), a molotov's or flamethrower's fire burns over the scorch laid under it. The glow is an additive
+  slick (no new splat), a molotov's or a flare's fire burns over the scorch laid under it. The glow is an additive
   copy of the decal's pieces (`Splats.burn`; the same triangles, the shape's own alpha), its texture an ember pattern
   drawn for the shape (`emberHeat`: glowing cracks in a dark crust, hot where the patch is thick, none outside it), two
   patterns blended slowly so it wanders. Under it the patch **chars**: darker, its gloss and sky reflection gone over
@@ -538,12 +538,6 @@ docs/pictures/binbun-fx-b-1-ports-before.jpg, docs/pictures/binbun-fx-b-1-ports-
 BinBun audit proposal 5 (docs/BINBUN_AUDIT.md): Fire VFX on what burns as it flies or lies burning. Each is one lasting
 effect (content/vfx.json `map.lasting`, lastingFx.ts), started once and moved, the nearest few by graphics quality:
 
-- **A flamethrower's stream** (`fire.trail`, the pack's `fire_trail` at 4.8): one trail of flame per shooter. It rides
-  one puff from the muzzle until that puff ends, then jumps back to the newest (fireFx.ts `StreamHeads`). Its
-  particles are left where they are born as it moves (the player's world-space particles, `VfxOptions.trail`: Godot's
-  `local_coords` off), so the stream reads as one band of orange flame along its whole length. While the trail is drawn,
-  that shooter's puffs (the flat pale-yellow spheres) are hidden; they stay as the fallback when the trail isn't drawn
-  (over the quality cap, out of range). Their hits keep the small-splash rule.
 - **A flare or a molotov in flight** (`fire.ball`, `fire_ball_06` at 0.8: the white-hot tip leading, its flames
   streaming behind). While the ball is drawn, the flare's own glow discs are hidden. A flare that has stuck (still for
   160 ms) goes back to its own flame (`fire.flare`). A molotov keeps its bottle under the ball.
@@ -641,25 +635,26 @@ and a goo gun 5; each was drawn and heard as a grenade's blast (the default expl
 burning patches for the flame, a light, camera shake, rumble, thrown bodies and the layered boom).
 
 - **Which.** A projectile's splash that throws no one in the match: shared impact.ts `blastKnockback` 0, under 35 splash
-  damage with no `knockback` of its own. Today the Flamethrower, Goo Gun, Acid Blaster, Singularity Cannon's orb
+  damage with no `knockback` of its own. Today the Goo Gun, Acid Blaster, Singularity Cannon's orb
   landing, the Plasma Rifle's bolt (not its charged orb), the speeder's guns, the Flare Gun and the Oil Slicker's
   igniter. Engine-wide by the weapon's numbers, on every map; the `explode` event carries the weapon, and its radius
   tells a weapon's two fires apart (`splashSpecOf`). A singularity's collapse, swarm rockets and everything that throws
   stay blasts.
 - **How it looks.** Its own small impact, a minor effect (dropped first when many play): content/vfx.json `map.splashes`
-  by weapon, then projectile visual (flame: an orange-tinted flare burst; goo: a pink splat; bubble: a green pop;
+  by weapon, then projectile visual (goo: a pink splat; bubble: a green pop;
   vortex: a violet swirl), then that visual's explosion (the plasma bolt's and the flare's own), then `default`. Scale
   per metre of radius, at least 0.22. No fireball, blast marks, light, haze, camera shake, rumble or thrown bodies.
   Past the effects' cap nothing stands in (the round's own look, its zone and the status aura carry it).
-- **How it sounds.** Its weapon's `explosionSound` (goo, acid bubble, vortex), else an energy tick (plasma), else nothing
-  for fire (the flamethrower's own roar carries it). Never the explosion layers.
+- **How it sounds.** Its weapon's `explosionSound` (goo, acid bubble, vortex), else an energy tick (plasma), else nothing.
+  Never the explosion layers.
 - **Merged.** One look and one sound per shooter stands for the splashes of the same weapon within 120 ms and 1.2 m of
   it: a stream held on a spot shows about 7 a second, a stream swept along a wall shows each new spot. Nothing in the
   match changes: every splash still burns, slows, poisons and hurts, and zones and ignition are as before.
 - **Merged in the match too (fix batch 2026-12-09).** The match sends only the splashes the clients draw (shared
   sim/smallSplash.ts: the same rule, `SplashThin` in Match.explode): one `explode` event per shooter for those within
-  120 ms and 1.2 m of the last sent, so a flamethrower is ~7 events a second on the wire instead of 20, a goo gun ~5
-  (its blobs come 200 ms apart). The event is as it was (no new field, protocol 5 unchanged): a client on an older build
+  120 ms and 1.2 m of the last sent, so a stream held on a spot is at most ~8 events a second on the wire (a goo
+  gun ~5: its blobs come 200 ms apart). (Written for the flamethrower's 20 flames a second; the flamethrower was removed,
+  owner 2026-12-09.) The event is as it was (no new field, protocol 5 unchanged): a client on an older build
   draws what it gets, fewer hits from a newer host. The bots hear the stream by the events sent (a noise lasts a
   second). The client still merges what it gets (a host on an older build sends them all), timed by the snapshot's tick,
   not arrival, so the network's jitter never drops one the match sent. `?perfoff=splashnet`: a match this page hosts
@@ -870,14 +865,14 @@ What flickered, and what the setting does to each:
 | The hurt vignette (HUD) | saturated red edge, snapping on with each hit | a duller red (not a saturated red by WCAG's test), reaching less far in, eased in over 0.15 s, held steady under fire, gone over 0.8 s (`hurtVignette.ts`) |
 | Diving into water or another liquid | the haze snaps on and off at the surface | eased over a third of a second |
 | Pickups' floor glows (`lootGlow.ts`, Binbun's Loot VFX) | streaks turning slowly, a slow bob, sparkles drifting up; eased in over a second | held still, no sparkles, 0.5 of its strength instead of 0.8, eased in over two seconds; its dark outline as dark as with the setting off (it adds no light) |
-| Burning patches (`patchFire.ts`: lit oil, a molotov's or flamethrower's fire) | flames at full brightness and speed; ember glow at 1.3; the light swelling ±12 % under 2.1 Hz | flames 0.75 as bright, 0.6 the speed; glow 0.9, eased in; the light ±4 % under 0.53 Hz; half the embers. Either way cards fade out near the camera. Its moment: `oilfire` |
+| Burning patches (`patchFire.ts`: lit oil, a molotov's or a flare's fire) | flames at full brightness and speed; ember glow at 1.3; the light swelling ±12 % under 2.1 Hz | flames 0.75 as bright, 0.6 the speed; glow 0.9, eased in; the light ±4 % under 0.53 Hz; half the embers. Either way cards fade out near the camera. Its moment: `oilfire` |
 | Light from shots and blasts (`flashLights.ts`) | a shot's lamp flares and falls in a few hundredths of a second (flickering with an automatic's rate of fire); a blast's flares in 0.03 s | 0.4 (shots) and 0.45 (blasts) as bright, eased up over 0.25 s and down over 0.5 s, held while firing: one steady glow; a lamp fades before moving. Its moment: `shotlight` |
 | Light from glowing surfaces (`glowLights.ts`) | steady lamps; a lamp changing pieces eases out over 0.4 s and in over 0.6 s | the same steady lamps, eased out over 0.6 s and in over 0.9 s: never a jump or a flicker |
 | Status auras on other characters (`statusFx.ts`, Binbun's Stylized Status FX: burning, poisoned, slowed by goo, chilled, frozen, being healed) and powerup auras (`powerupAura.ts`) and the plain shell | flames, bubbles and ice crystals drifting at the pack's speed, eased in over a quarter second; the plain shell pulses about twice a second | half speed, 0.65 of its strength instead of 0.8, eased in over about 0.8 s; the plain shell holds still |
 | The low-health warning (`lowHealth.ts`, below 35 % health) | the screen's edges darken toward near-black and the world loses colour, eased in over 0.6 s and out over 1 s; a heartbeat every 1.35 s at 35 % to every 1 s near death; the health bar brightens 25 % with each beat (a soft sin² bump over 0.4 s) | the same darkening and grey, eased in over 1.2 s; the bar's bump at 0.6 of that. Never a red, never brighter than the scene, never more than once a second. Its moment in the flicker check: `lowhealth` |
 | A portal's swirl and a jump pad's lift (`fixtureFx.ts`, Binbun's Portal VFX and Magic Area VFX) | the swirl turns slowly and draws inward, the lift's streaks rise slowly; eased in over about a second | held still, dimmer (portal 0.7 of its strength, pad 0.6), eased in over about two seconds |
 | Blood by character's sparks and wisps (`bloodVisuals.ts`; Binbun's Electric FX off a robot, Hit FX tinted white-grey off a ghost) | at the pack's size and strength (the wisp 0.45 of it, eased in), at most one of each every 60 ms | 0.8 of the size, 0.55 of the strength, eased in over 0.12 s, at most one of each a second (a machine gun on a robot no longer crackles ten times a second); the `flashing` flow's `blood` moment |
-| Small splashes (a flamethrower's flames, goo blobs, acid bubbles, plasma bolts: `View.splash`, `splashMerge.ts`) | their own small impact (map.splashes), minor, one per shooter every 120 ms within 1.2 m | at most half bright, faded in, at most one every 0.4 s per shooter; the `flashing4` flow's `flamestream` and `goostream` moments |
+| Small splashes (goo blobs, acid bubbles, plasma bolts: `View.splash`, `splashMerge.ts`) | their own small impact (map.splashes), minor, one per shooter every 120 ms within 1.2 m | at most half bright, faded in, at most one every 0.4 s per shooter; the `flashing4` flow's `goostream` moment |
 | A rank-up's badge (`rankGlow.ts`; Options → Ranks & badges, the kill feed and over the head) | swells to 1.45 × and a soft halo in its colour rises and fades over a second | swells to 1.2 ×, the halo at most 0.3, eased in and out over the second |
 | A level-up on the post-match screen (`progressScreen.ts`, after the match only) | the panel's edge warms to gold, a 22 px glow at 0.28, eased in once over 0.9 s | over 1.6 s, the glow 14 px at 0.16 |
 | An unlock's card on the post-match screen (`progressScreen.ts`, after the match only) | each eases in (opacity and a 6 px rise) over 0.6 s, one after another; a steady gold edge | over 1.2 s each, 0.6 s apart |
@@ -904,7 +899,7 @@ the scenes its moments need:
 | `flashing` | arc, fence, blast, cookoff, pairtp | |
 | `flashing2` | muzzle, pair, jackpot, fight, rankup, glint | |
 | `flashing3` | rain, snow, loot, fixtures, status, bolts, barrels, oilfire, shotlight | |
-| `flashing4` | blood, alarm, flamestream, goostream | lowhealth, scope, frozen, shelffade, eyeout |
+| `flashing4` | blood, alarm, goostream, areas | lowhealth, scope, frozen, shelffade, eyeout |
 | `flashing5` | | shelves, tunnel, lootlight, hitkick, powerups, inside |
 
 **A new moment goes in the shortest flow** (`e2e/timings.json`): add it to the scene, then its name to that flow's

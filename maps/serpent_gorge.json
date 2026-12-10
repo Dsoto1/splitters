@@ -1,6 +1,6 @@
 {
   "format": "tiletrigger.map",
-  "formatVersion": 57,
+  "formatVersion": 66,
   "metadata": {
     "id": "serpent_gorge",
     "name": "Serpent Gorge",
@@ -21,11 +21,11 @@
     ],
     "release": {
       "mapId": "m_qthmd2jons2pxvpw",
-      "versionId": "v_chw54mbqh4twkjaq",
-      "revision": 4,
-      "contentHash": "sha256:b37a1fa14063bbd1938aa3d3405d7bbe131dcb1e1604c2b89084eaef0635429f",
-      "schemaVersion": 57,
-      "releasedAt": "2026-11-30T13:27:28.661Z"
+      "versionId": "v_3bql2thh47alsgeu",
+      "revision": 5,
+      "contentHash": "sha256:b67b2451498116cd83600a64637e7fb6568f84457e9b678cb71c9c37b38a213c",
+      "schemaVersion": 66,
+      "releasedAt": "2026-12-10T00:21:44.818Z"
     },
     "category": "historic"
   },
@@ -5283,17 +5283,6 @@
       "respawnSeconds": null
     },
     {
-      "id": "pickup_223",
-      "position": [
-        48,
-        -4,
-        84
-      ],
-      "kind": "pickup",
-      "item": "core.weapon_flamethrower",
-      "respawnSeconds": 40
-    },
-    {
       "id": "pickup_224",
       "position": [
         40,
@@ -8400,6 +8389,6 @@
       10
     ]
   },
-  "dependencies": [],
-  "ambience": "jungle"
+  "ambience": "jungle",
+  "dependencies": []
 }
