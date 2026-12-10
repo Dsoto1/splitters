@@ -116,6 +116,7 @@ export function uploadOwner(label) {
   if (/\/characters\//.test(label)) return /#sharp/.test(label) ? 'character 2048' : 'character';
   if (/\/gear\//.test(label)) return 'gear';
   if (/\/models\//.test(label)) return 'models';
+  if (/\/props\//.test(label)) return 'props';
   return 'other';
 }
 
@@ -167,8 +168,15 @@ export function summarise(events, t0, t1) {
     v.ms += e.ms;
     named.set(k, v);
   }
+  // Every model's map (a character's, a gun's, gear, props; their top level): how many, the frames with two or more,
+  // and the worst frame's upload time (docs/perf/2026-12-10-char-warmup.md, "Step 2").
+  const mapUploads = inWin.filter((e) => e.owner && e.owner !== 'unknown' && e.owner !== 'other' && e.owner !== 'character atlas' && e.level === 0 && ['tex', 'ctex', 'csub', 'sub'].includes(e.k));
+  const perFrame = new Map();
+  for (const e of mapUploads) perFrame.set(e.f, (perFrame.get(e.f) ?? 0) + 1);
+  const mapFrames = [...perFrame.keys()].map((f) => frames.get(f)?.ms ?? 0);
   return {
     seconds: round(seconds, 1),
+    mapUploads: { n: mapUploads.length, guns: mapUploads.filter((e) => e.owner === 'models').length, framesWith2: [...perFrame.values()].filter((n) => n >= 2).length, mostInFrame: Math.max(0, ...perFrame.values()), worstFrameMs: round(Math.max(0, ...mapFrames), 1) },
     textures: [...named].sort((a, b) => b[1].ms - a[1].ms).slice(0, 12).map(([k, v]) => `${k}: ${v.n} (${round(v.n / seconds)}/s), ${round(v.ms, 1)} ms`),
     characterUploads: { n: charUploads.length, perS: round(charUploads.length / seconds), ms: round(charUploads.reduce((a, e) => a + e.ms, 0), 1), levels0: charUploads.filter((e) => e.level === 0).length },
     bodyShaders: { n: bodyShaders.length, perS: round(bodyShaders.length / seconds), ms: round(bodyShaders.reduce((a, e) => a + e.ms, 0), 1) },

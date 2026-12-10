@@ -38,6 +38,9 @@
 //   PROF_DEVICE=tablet  an iPad (Safari's desktop-mode user agent with touch points: tablet defaults apply, the device
 //      cap too)   PROF_CPU=4  CDP CPU throttling of the page (and its match worker) by this factor
 //      (docs/perf/2026-12-08-ipad-load-speed.md: the iPad-class profile)
+//   PROF_NET=8  the page's network throttled to this many Mbit/s (PROF_RTT=<ms>, default 60), as a slow line: with
+//      PROF_CPU, the slow machine whose start gate's cap ends the warm-up before every file is in
+//      (docs/perf/2026-12-10-char-warmup.md, "Step 2")
 //
 // Software rendering (SwiftShader) here: render times are the CPU drawing pixels, so lean on the script's own parts,
 // allocation, heap and GC time.
@@ -66,8 +69,10 @@ const ARM = (process.env.PROF_ARM ?? '').split(',').filter(Boolean);
 const RAW = process.env.PROF_RAW;
 const DEVICE = process.env.PROF_DEVICE ?? 'desktop';
 const CPU_RATE = Number(process.env.PROF_CPU ?? 1);
+const NET_MBIT = Number(process.env.PROF_NET ?? 0);
+const NET_RTT = Number(process.env.PROF_RTT ?? 60);
 const TABLET_UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15';
-const out = { map: MAP, bots: BOTS, graphics: GRAPHICS, query: QUERY, device: DEVICE, cpu: CPU_RATE };
+const out = { map: MAP, bots: BOTS, graphics: GRAPHICS, query: QUERY, device: DEVICE, cpu: CPU_RATE, ...(NET_MBIT > 0 ? { netMbit: NET_MBIT, rttMs: NET_RTT } : {}) };
 
 // A port another session already serves would measure that session's build (docs/perf/2026-12-07-big-battles.md, step 2).
 if (!process.env.PROF_URL && (await fetch(CLIENT).then(() => true, () => false))) {
@@ -342,6 +347,26 @@ async function heap(page, cdp) {
   return r;
 }
 
+/** Body programs linked after `t0`, each with the defines no body program before `t0` had (and lacks that they all had). */
+function bodyProgramsAfter(ev, t0) {
+  const links = ev.filter((e) => e.k === 'link' && e.body && e.defines);
+  const before = links.filter((e) => e.t < t0).map((e) => new Set(e.defines.split(' ')));
+  const seen = new Set(before.flatMap((d) => [...d]));
+  return links
+    .filter((e) => e.t >= t0)
+    .map((e) => {
+      const d = new Set(e.defines.split(' '));
+      // The closest program from before: fewest defines apart.
+      let best = null;
+      for (const b of before) {
+        const plus = [...d].filter((x) => !b.has(x));
+        const minus = [...b].filter((x) => !d.has(x));
+        if (!best || plus.length + minus.length < best.plus.length + best.minus.length) best = { plus, minus };
+      }
+      return { s: Math.round((e.t - t0) / 100) / 10, ms: Math.round(e.ms * 10) / 10, new: [...d].filter((x) => !seen.has(x)), closest: best };
+    });
+}
+
 async function main() {
   await waitForHttp(CLIENT);
   const args = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--enable-precise-memory-info'];
@@ -375,6 +400,10 @@ async function main() {
   });
   const cdp = await ctx.newCDPSession(page);
   await cdp.send('Performance.enable');
+  if (NET_MBIT > 0) {
+    await cdp.send('Network.enable');
+    await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: NET_RTT, downloadThroughput: (NET_MBIT * 1e6) / 8, uploadThroughput: (NET_MBIT * 1e6) / 8 });
+  }
   if (CPU_RATE > 1) {
     await cdp.send('Emulation.setCPUThrottlingRate', { rate: CPU_RATE });
     // The match worker (the host's sim and bots) throttled alike: attached through the page's session.
@@ -552,6 +581,21 @@ async function main() {
     out.uploads = { load: summarise(ev, 0, playT0), firstPlay: summarise(ev, playT0, measureT0), measure: summarise(ev, measureT0, t1), play: summarise(ev, playT0, t1) };
     // (PROF_UPLOADS_RAW=<file>: every character upload and body shader build, seconds from Go, for a closer look.)
     if (process.env.PROF_UPLOADS_RAW) writeFileSync(process.env.PROF_UPLOADS_RAW, JSON.stringify(ev.filter((e) => /^character/.test(e.owner ?? '') || e.body || e.k === 'wait').map((e) => ({ s: Math.round((e.t - playT0) / 10) / 100, f: e.f, k: e.k, ms: Math.round(e.ms * 100) / 100, level: e.level, w: e.w, label: e.label, body: e.body, defines: e.defines }))));
+    // The body programs built after Go, each with the defines it has that no program built before Go had (which lights,
+    // which reflection): what the warm-up missed (docs/perf/2026-12-10-char-warmup.md, "Step 2").
+    out.bodyProgramsAfterGo = bodyProgramsAfter(ev, playT0);
+    // Every body's lights now: its meshes' light sources (Babylon's per-mesh list, in the order the shader numbers them).
+    out.bodyLights = await page.evaluate(() => {
+      const scene = window.__cs?.view?.scene;
+      if (!scene) return null;
+      const sets = {};
+      for (const m of scene.meshes) {
+        if (!m.skeleton || !m.isEnabled() || !m.material) continue;
+        const k = `${m.material.getClassName()} max${m.material.maxSimultaneousLights ?? '-'} ${(m.lightSources ?? []).map((l) => `${l.getClassName().replace(/Light(Container)?$/, '')}`).join(',')} env:${!!scene.environmentTexture}`;
+        sets[k] = (sets[k] ?? 0) + 1;
+      }
+      return sets;
+    });
     out.charTextures = await page.evaluate(() => window.__charTextures?.() ?? null);
     out.prewarmed = await page.evaluate(() => window.__cs?.view?.prewarmed ?? null);
     out.avatars = await page.evaluate(() => window.__cs?.view?.avatars?.size ?? null);
