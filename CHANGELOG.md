@@ -7,6 +7,7 @@ and a patch bump a fix-only release. The version shows on the main menu
 made only on a commit that passed CI on a check branch.
 
 ## Unreleased
+- **Goo and acid get their own burst:** goo splats pink and sticks to the ground, walls and props round it, flinging pink drops; an acid bubble bursts green, its gas rolling out as the cloud swells in. No orange explosion for either.
 - **Fixed:** on a Mac (and some Android phones) a match showed only the sky, with no ground or buildings, since cloud shadows came in.
 - **Burning oil without the pulsing mound:** the glowing ring and bed under a fire's flames lie low and faint on the ground, so the slick or scorch shows through, and barely move; the flames are as they were.
 - **Cleo Groovestone stands on her heels:** her platform heels keep their shape and she stands and walks on the heel and the sole's front, not on her ankles.

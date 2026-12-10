@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CHEM, ChemBursts, burstProbes, chemKindOf, cloudSwell, type ChemHost } from '../src/game/chemBurst.ts';
+import { CHEM, ChemBursts, alreadyStuck, burstProbes, chemKindOf, cloudSwell, type ChemHost } from '../src/game/chemBurst.ts';
 import { explosionFor, splashFor } from '../src/game/fxMap.ts';
 import { SPLATS } from '../src/game/splatDecals.ts';
 import { CORE_WEAPONS, splashSpecOf } from '@tiletrigger/shared';
@@ -103,6 +103,24 @@ describe('goo and acid bursts', () => {
     expect(d.at(-1)).toEqual({ x: 0, y: 1, z: 0 });
     expect(d.slice(1, -1).every((v) => v.y === 0)).toBe(true);
     expect(d).toHaveLength(7);
+  });
+
+  it('a stream held on one spot sticks once, then again once the first has gone', () => {
+    const recent: { x: number; y: number; z: number; t: number }[] = [];
+    expect(alreadyStuck(recent, { x: 0, y: 1, z: 0 }, 1.3, 0, 8000)).toBe(false);
+    recent.push({ x: 0, y: 1, z: 0, t: 0 });
+    expect(alreadyStuck(recent, { x: 0.3, y: 1.1, z: 0 }, 1.3, 500, 8000)).toBe(true);
+    expect(alreadyStuck(recent, { x: 1.5, y: 1, z: 0 }, 1.3, 500, 8000)).toBe(false);
+    expect(alreadyStuck(recent, { x: 0.3, y: 1.1, z: 0 }, 1.3, 9000, 8000)).toBe(false);
+    expect(recent).toHaveLength(0);
+    // Two bursts on the same spot of wall: the second lays no main splat.
+    const { h, calls } = host(0.5);
+    const b = new ChemBursts(h);
+    b.burst('goo', { x: 0, y: 1.1, z: 0 }, 1.8);
+    const first = calls.splats.filter((s) => !s.optional).length;
+    b.burst('goo', { x: 0.05, y: 1.15, z: 0 }, 1.8);
+    expect(first).toBe(1);
+    expect(calls.splats.filter((s) => !s.optional)).toHaveLength(1);
   });
 
   it('a burst is the same on every machine', () => {

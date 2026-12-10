@@ -20,6 +20,9 @@ export interface ChemData {
 
 export const CHEM = (FX_MAP as unknown as { chem: ChemData }).chem;
 
+/** How long a main goo splat counts as already stuck where it lies (ms; goo's splats stay longer than this). */
+const STUCK_MS = 8000;
+
 type V3 = { x: number; y: number; z: number };
 
 /** Which burst a weapon's splash makes: by its projectile's look (goo, the acid bubble), else none. */
@@ -58,9 +61,21 @@ export interface ChemHost {
   gas(key: string, o: { at: V3; radius: number; seconds: number; count: number; size: [number, number]; alpha: number; color: string; speed: number }): void;
 }
 
+/**
+ * Whether a burst's main splat at `p` (`size` m) can be left out: a fresh one an earlier burst laid lies within half its
+ * size (a stream held on one spot sticks once, not a stack of splats each costing a decal build and a place in the cap).
+ * `recent`: the main splats laid, oldest first (pruned here past `keepMs`).
+ */
+export function alreadyStuck(recent: { x: number; y: number; z: number; t: number }[], p: V3, size: number, now: number, keepMs: number): boolean {
+  while (recent.length && now - recent[0]!.t > keepMs) recent.shift();
+  return recent.some((r) => Math.hypot(r.x - p.x, r.y - p.y, r.z - p.z) < size * 0.5);
+}
+
 /** One machine's goo and acid bursts (the view makes one). */
 export class ChemBursts {
   private n = 0;
+  /** Main goo splats laid lately (alreadyStuck). */
+  private readonly stuck: { x: number; y: number; z: number; t: number }[] = [];
   /** What the last burst left (tests and pictures). */
   last: { kind: ChemKind; splats: number; drops: number; gas: boolean } | null = null;
   /** What bursts cost here (JS ms; the perf note) and how many. */
@@ -98,10 +113,16 @@ export class ChemBursts {
     }
     hits.sort((a, b) => a.dist - b.dist);
     let splats = 0;
+    const now = performance.now();
     for (const [i, hit] of hits.slice(0, d.sides + 1).entries()) {
       const near = 1 - hit.dist / reach;
       const size = i === 0 ? d.size * (0.85 + 0.3 * rnd()) : d.side * (0.6 + 0.6 * near) * (0.8 + 0.4 * rnd());
-      if (h.splat('goo', hit.p, hit.normal, size, at, i > 0)) splats++;
+      // (The main one is always laid, unless an earlier burst's already sticks right there; the rest only as the frame allows.)
+      if (i === 0 && alreadyStuck(this.stuck, hit.p, size, now, STUCK_MS)) continue;
+      if (h.splat('goo', hit.p, hit.normal, size, at, i > 0)) {
+        splats++;
+        if (i === 0) this.stuck.push({ ...hit.p, t: now });
+      }
     }
     const drops = h.fling(at, d.color, 'goo', d.drops, d.speed, d.speck, rnd);
     this.last = { kind: 'goo', splats, drops, gas: false };
