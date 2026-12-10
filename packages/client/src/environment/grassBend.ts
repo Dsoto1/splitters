@@ -282,13 +282,15 @@ export class GrassBend {
     this.texture.name = 'grassBend';
     this.texture.wrapU = this.texture.wrapV = Texture.CLAMP_ADDRESSMODE;
     const tick = scene.onBeforeRenderObservable.add(() => this.frame(Math.min(0.1, scene.getEngine().getDeltaTime() / 1000)));
+    // Browser tests (?test=1) read it: window.__grassBend.stats() (let go with the scene, so it never keeps one alive).
+    const g = globalThis as unknown as { __grassBend?: GrassBend };
+    if (typeof location !== 'undefined' && new URLSearchParams(location.search).has('test')) g.__grassBend = this;
     scene.onDisposeObservable.addOnce(() => {
       scene.onBeforeRenderObservable.remove(tick);
       this.texture.dispose();
       perScene.delete(scene);
+      if (g.__grassBend === this) delete g.__grassBend;
     });
-    // Browser tests (?test=1) read it: window.__grassBend.stats().
-    if (typeof location !== 'undefined' && new URLSearchParams(location.search).has('test')) (globalThis as unknown as { __grassBend?: GrassBend }).__grassBend = this;
   }
 
   /** What tests read: bent now, treads on, the texture's size, and the strongest bend at a world point (trample, blast). */
