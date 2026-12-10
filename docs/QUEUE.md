@@ -89,6 +89,8 @@ Everything else keeps its place below these.
 
 - `wip/look-heat-haze` (helper of lane A's lead for lane B; Look pass 1 item 6, heat haze): green 2026-12-07 (6fa8f77fc); owner OK'd landing 2026-12-10; origin/main merged 2026-12-10, re-checking on `check/look-heat-haze`.
 
+- `wip/attachments-fit` (lane A helper, 2026-12-10; owner 2026-12-10: attachments that don't fit the guns, the extended magazine's model to go): built, reviewed once (low sights, plate red dots, magazine 45 %), checking on `check/attachments-fit` (docs/ATTACHMENTS_FIT.md).
+
 ## Ready to land
 (`branch · green sha · run`; the next train takes them all in this order)
 - `wip/perf-backdrop · d673f59dc · 48322533112` (lane B: backdrop batches switch levels by the instances' distances; pictures OK'd by the owner 2026-12-09; next train)

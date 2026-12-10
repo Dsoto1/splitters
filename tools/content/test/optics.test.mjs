@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { EYE_NEAREST, OPTICS_TS, blockedAt, buildOptics, fitMount, magOf, nearShows, opticsSource, pictureAt, readOpticsFile, surfacePoints } from '../optics.mjs';
+import { CLASS_SCALE, EYE_NEAREST, OPTICS_TS, blockedAt, buildOptics, fitMount, sightScale, magOf, nearShows, opticsSource, pictureAt, readOpticsFile, surfacePoints } from '../optics.mjs';
 import { modelTriangles, readWeapons } from '../sight-fit.mjs';
 
 const MODELS = join(resolve(dirname(fileURLToPath(import.meta.url)), '../../..'), 'packages/client/public/models');
@@ -17,15 +17,28 @@ const GLASS = { rise: 0.034, half: [0.017, 0.017], length: 0.058 };
 const HOLD = { grip: [0, 0, -0.1], muzzle: [0, 0.03, 0.375], glass: GLASS };
 
 describe('optics by gun: the table and the mounts', () => {
-  it('a housing stands on the rearmost flat stretch of the top, from the hand forward, sized to the gun', () => {
-    // A 0.75 m gun with a flat top at 0.05.
-    const m = fitMount(box([-0.02, 0.02], [0, 0.05], [-0.375, 0.375]), HOLD);
-    expect(m.scale).toBe(1);
+  it('a housing stands on the rearmost flat stretch of the top, from the hand forward, sized to the top under it', () => {
+    // A 0.75 m gun with a flat top 26 mm wide at 0.05: a red dot's tube 1.5 times that, so scale 1.
+    const m = fitMount(box([-0.013, 0.013], [0, 0.05], [-0.375, 0.375]), HOLD);
+    expect(m.scale).toBeCloseTo(1, 1);
     expect(m.blocked).toBeUndefined();
     expect(m.at[1]).toBeCloseTo(0.05, 3);
     expect(m.at[2]).toBeCloseTo(-0.1, 2);
-    // A shorter gun carries a smaller housing, within limits.
-    expect(fitMount(box([-0.02, 0.02], [0, 0.05], [-0.2, 0.2]), { ...HOLD, muzzle: [0, 0.03, 0.2] }).scale).toBe(0.85);
+    // A narrower top carries a smaller housing, within the class's range (a long gun's, a handgun's).
+    expect(fitMount(box([-0.006, 0.006], [0, 0.05], [-0.375, 0.375]), HOLD).scale).toBe(CLASS_SCALE.long[0]);
+    expect(fitMount(box([-0.006, 0.006], [0, 0.05], [-0.2, 0.2]), { ...HOLD, muzzle: [0, 0.03, 0.2], long: false }).scale).toBe(CLASS_SCALE.handgun[0]);
+    expect(fitMount(box([-0.04, 0.04], [0, 0.05], [-0.375, 0.375]), HOLD).scale).toBe(CLASS_SCALE.long[1]);
+    expect(sightScale(0.017, true)).toBeCloseTo(0.65, 2);
+  });
+
+  it("a housing is centred on the top's middle and seated on it, not on a nub or off its side", () => {
+    // The top's middle 6 mm left of the bore line: the sight follows it.
+    const off = fitMount(box([-0.019, 0.007], [0, 0.05], [-0.375, 0.375]), HOLD);
+    expect(off.at[0]).toBeCloseTo(-0.006, 3);
+    // A 4 mm nub on the top: the foot isn't stood on it in the air (under half of it would touch).
+    const nub = fitMount([...box([-0.013, 0.013], [0, 0.05], [-0.375, 0.375]), ...box([-0.002, 0.002], [0.05, 0.058], [-0.12, -0.08])], HOLD);
+    expect(nub.at[1]).toBeCloseTo(0.05, 3);
+    expect(Math.abs(nub.at[2] + 0.1)).toBeGreaterThan(0.03);
   });
 
   it('it moves forward onto a higher part of the gun that would stand in its window', () => {

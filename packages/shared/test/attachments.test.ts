@@ -8,11 +8,16 @@ import { getWeapon } from '../src/sim/weapons.ts';
 import { opticShape } from '../src/net/clientMessages.ts';
 
 describe('weapon attachments', () => {
-  it('every kind has a model, a slot, small mods, and an id that fits the picks list', () => {
+  it('every kind has a model (or, a magazine, the gun\'s own drawn longer), a slot, small mods, and an id that fits the picks list', () => {
     for (const [id, k] of Object.entries(ATTACHMENT_KINDS)) {
       expect(id, id).toMatch(/^[a-z0-9]{1,12}$/);
-      expect(k.model, id).toMatch(/^guns\/att_.+\.glb$/);
-      expect(k.plain, id).toMatch(/_plain\.glb$/);
+      if (k.grow) {
+        expect(k.slot, id).toBe('magazine');
+        expect(k.model, id).toBeUndefined();
+      } else {
+        expect(k.model, id).toMatch(/^guns\/att_.+\.glb$/);
+        expect(k.plain, id).toMatch(/_plain\.glb$/);
+      }
       for (const [m, v] of Object.entries(k.mods)) if (m !== 'muffled') expect(v as number, `${id} ${m}`).toBeGreaterThanOrEqual(0);
       // Small and arcade: nothing moves a gun's numbers by more than a third (the flash aside, which is only a look).
       for (const m of ['climb', 'sway', 'ads', 'range'] as const) if (k.mods[m] !== undefined) expect(Math.abs(k.mods[m]! - 1), `${id} ${m}`).toBeLessThanOrEqual(1 / 3);
@@ -26,6 +31,23 @@ describe('weapon attachments', () => {
     expect(ATTACHMENT_KINDS.flashhider!.mods.flash).toBe(0);
   });
 
+  it('the extended magazine has no model of its own: each gun that takes it draws its own magazine 30-40 % longer (owner, 2026-12-10)', () => {
+    const ext = ATTACHMENT_KINDS.extmag!;
+    expect(ext.model).toBeUndefined();
+    expect(ext.mods.mag).toBe(1.5);
+    for (const [id, g] of Object.entries(WEAPON_ATTACHMENTS)) {
+      const m = g.magazine;
+      if (!m) continue;
+      // Every gun that takes it today has a magazine that can be cut out of its model cleanly.
+      expect(m.stretch, id).toBeDefined();
+      const s = m.stretch!;
+      expect(s.from, id).toBeLessThan(s.to);
+      expect(s.y, id).toBeLessThanOrEqual(m.at[1]);
+      expect(s.k, id).toBeGreaterThan(1.3);
+      expect(s.k, id).toBeLessThan(1.7);
+    }
+  });
+
   it('rifles, SMGs, pistols and snipers take a muzzle attachment; long guns with a handguard a foregrip; launchers and melee none', () => {
     for (const id of ['core.rifle', 'core.smg', 'core.pistol', 'core.sniper', 'core.marksman']) expect(WEAPON_ATTACHMENTS[id]?.muzzle, id).toBeDefined();
     for (const id of ['core.rifle', 'core.battle_rifle', 'core.marksman']) expect(WEAPON_ATTACHMENTS[id]?.underbarrel, id).toBeDefined();
@@ -33,7 +55,12 @@ describe('weapon attachments', () => {
     // Every anchor is on the gun: the muzzle its own point, the underbarrel under the barrel line and behind the muzzle.
     for (const [id, g] of Object.entries(WEAPON_ATTACHMENTS)) {
       const def = getWeapon(id);
-      if (g.muzzle) expect(g.muzzle.at).toEqual(def.view.muzzleAt);
+      // On the barrel's middle as measured at the muzzle (tools/content/gun-top.mjs muzzleCentre): at the muzzle's
+      // length, within 2 cm of the hand-set muzzle point.
+      if (g.muzzle) {
+        expect(g.muzzle.at[2], id).toBe(def.view.muzzleAt![2]);
+        expect(Math.hypot(g.muzzle.at[0] - def.view.muzzleAt![0], g.muzzle.at[1] - def.view.muzzleAt![1]), id).toBeLessThan(0.02);
+      }
       if (g.underbarrel) {
         expect(g.underbarrel.at[1], id).toBeLessThan(def.view.muzzleAt![1]);
         expect(g.underbarrel.at[2], id).toBeLessThan(def.view.muzzleAt![2]);
