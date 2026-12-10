@@ -30,6 +30,8 @@ const CLOUDS = Number(arg('clouds', '0.3'));
 const WIND = Number(arg('wind', '0.3'));
 const PITCH = Number(arg('pitch', '-0.25'));
 const YAW = arg('yaw', '');
+/** Where to stand (x,z; dropped onto the ground there), else where you spawn. */
+const AT = arg('at', '');
 /** Hours to play from (the day cycle on, 24 minutes a day); empty: the map's fixed time, no cycle. */
 const HOURS = arg('hours', '').split(',').filter(Boolean).map(Number);
 /** Builds to compare: `after` (as is) and `before` (`?perfoff=cloudslide`: the shadows as they were). */
@@ -130,6 +132,13 @@ for (const map of MAPS) {
     const info = await page.evaluate(() => ({ ubo: window.__cs.view.scene.getEngine().supportsUniformBuffers, clouds: window.__cs.view.weather.clouds.stats, cycle: !!window.__cs.view.dayCycle, fog: !!window.__cs.view.skyEffects.fog, rays: !!window.__cs.view.skyEffects.rays }));
     console.log(`${map} ${build} ${path}: ${JSON.stringify(info)}`);
     await page.evaluate(grab, [W, H]);
+    if (AT) {
+      const [x, z] = AT.split(',').map(Number);
+      await page.evaluate(([x, z]) => window.__sim.eval(String((m, me, a) => { me.move = { ...me.move, pos: { x: a[0], y: me.move.pos.y + 6, z: a[1] }, velY: 0, vx: 0, vz: 0 }; }), [x, z]), [x, z]);
+      // Let it fall onto the ground before the pin.
+      for (let i = 0; i < 100 && !(await page.evaluate(() => window.__sim.eval(String((m, me) => me.move.grounded)))); i++) await new Promise((r) => setTimeout(r, 300));
+      await new Promise((r) => setTimeout(r, 1000));
+    }
     // Bots held still and you pinned where you stand: only the light changes from frame to frame.
     await page.evaluate(() =>
       window.__sim.eval(

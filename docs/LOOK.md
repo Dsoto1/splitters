@@ -307,7 +307,18 @@ soft shadows sliding by (`shared/map/clouds.ts`: the noise, drift, cover and sha
   0.12 before), so a 40 m wall or hilltop slides at most some 2 m/s as the sun moves (10 before). And the shadows
   fade with the light they shade (`cloudShadowFade`, 25 % at least): full on a clear day, a quarter under the moon
   (sun light 0.48 against the day's 1.2) and with the sun under some 6°, partly in mist and dusk. `?perfoff=cloudslide`
-  draws them as before, for measuring. Measured: tools/perf/cloud-flicker-probe.mjs (below).
+  draws them as before, for measuring. Measured 2026-12-10 (SwiftShader 480x270, High, the page's clock stepped at
+  30 fps with the day moving as a 24-minute day; `tools/perf/cloud-flicker-probe.mjs`, the flicker check's `cloudsun`):
+  St. Jasper's at 17:24 from the grounds towards the hall, the walls 60-150 m off, without uniform buffers: before,
+  5.9 % of the walls' pixels changed by 0.02 or more between frames 4 apart (mean change 0.0022); with the cloud
+  shadows taken out 0.2 % (0.0002); with the height fog or the light shafts taken out still 4.9 % and 5.0 % (they
+  were not it); with uniform buffers the same 5.0 % (not a Mac-only fault: a Mac is where the owner plays). After:
+  0.2 % (0.0003), with and without uniform buffers. The check's white tiles at 17:00: 5.0-5.4 % of the picture
+  changing between two frames before, 0.1-0.3 % after, the shade picture's slide at most 1 m/s (0.5) against
+  thousands of m/s as the clock jumped. Pictures: `docs/pictures/cloud-flicker-stjaspers-mac.jpg`,
+  `cloud-flicker-tiles-mac.jpg` (every 4th frame, before above after). WCAG's flash count passed before as well (the
+  changes are a few hundredths of luminance on darkish ground: shimmer, not flashes), so the moment checks the slide
+  itself.
 - **Reduce flashing**: clouds can't strobe sunlight. A point's light changes by at most about a fifth of the sun's a
   second in a gale (measured in the tests), a tenth with the setting on (edges nearly twice as wide, shadows lighter: 80 % of the sun's light and 25 % of the sky's). Its moment in the
   flicker check: `clouds` (flow `flashing4`, by day, the clock four times as fast) and `cloudsun` (the same with the
