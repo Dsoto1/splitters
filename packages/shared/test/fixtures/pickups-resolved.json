@@ -605,20 +605,6 @@
   },
   {
    "item": {
-    "id": "core.weapon_flamethrower",
-    "displayName": "Flamethrower",
-    "effect": {
-     "kind": "weapon",
-     "weapon": "core.flamethrower"
-    },
-    "respawnSeconds": 25,
-    "botValue": 0.7583333333333334
-   },
-   "category": "special",
-   "found": true
-  },
-  {
-   "item": {
     "id": "core.weapon_freeze_ray",
     "displayName": "Freeze Ray",
     "effect": {
@@ -1732,7 +1718,6 @@
    "core.weapon_oil_slicker",
    "core.weapon_singularity",
    "core.weapon_arc_caster",
-   "core.weapon_flamethrower",
    "core.weapon_freeze_ray",
    "core.weapon_hornet",
    "core.weapon_heart_taser"

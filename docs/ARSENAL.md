@@ -287,7 +287,6 @@ replaced are no longer built (the kit models stay the fallbacks).
 | Horizontal Disc Crossbow | Arena Disc | 12k / 50k, 0.9 m (its bow 0.87 m across), its cyan lines lit | a holographic sight on its rail as before, a red dot offered |
 | Pink Bubble Blaster | Goo Gun (the Bubble Blaster's until 2026-12-02) | 12k / 50k, 0.8 m, its globe (and pink panels) gently lit | a red dot on its rail as before, a holo offered |
 | Tactical Biohazard Goo Gun | Acid Blaster (the Goo Gun's until 2026-12-02) | 12k / 50k, 0.85 m, its tank lit; a long gun at the shoulder | its flip-ups, fitted |
-| Tactical Heavy Flamethrower | Flamethrower | 12k / 50k, 0.95 m, its fuel tank gently lit | its flip-ups, fitted (no optic) |
 | Viking Freeze Ray Pistol | Freeze Ray | 10k / 40k, 0.36 m, grip raked 22°, its ice crystals lit | its nubs, fitted |
 | Tactical Combat Knife | Knife | 6k / 24k, 0.3 m; an untextured copy `guns/combat_knife_plain.glb` (`flat`) for tinted colour variants, not drawn yet | — |
 | Viking Battleaxe | Battle Axe | 10k / 40k, 0.8 m, its blade below the haft (the edge leads the cut); its alt shot's flash from the head | — |
@@ -751,7 +750,6 @@ recipes.
 | 8 | Heat-Seeker | One RPG rocket that turns onto the nearest enemy ahead (the swarm's homing, a little slower to turn) |
 | 8 | Singularity Cannon | A field that drags players in for 2.4 s, then collapses with a blast |
 | 9 | Arc Caster | Lightning that jumps to three more enemies; heat instead of ammo |
-| 9 | Flamethrower | Short-range flame stream: sets players burning, lights oil |
 | 9 | Freeze Ray | Beam that chills; enough chill freezes the target solid for 1.4 s. Second trigger, **freeze blast** (owner, 2026-11-24): a slow cold ball (14 m/s) that holds whoever it hits in a block of ice for 3 s (can't move or act, 5 HP/s, every other hit in full; the block a force field: solid to others, never to shots; melts at the end, shatters if they die); 60 % of the heat bar and its own 6 s cooldown (AltFire `ammo: heat`, `cooldownTicks`), the beam free meanwhile |
 
 **Battle Axe** (`core.battle_axe`, slot 1, pickup `core.weapon_battle_axe`,

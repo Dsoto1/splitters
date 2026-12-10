@@ -377,13 +377,6 @@
       "accent": "#4ab0ff"
     },
     {
-      "out": "weapons/flamethrower.glb",
-      "pack": "quaternius-modular-scifi-guns",
-      "file": "Guns/AR_1.gltf",
-      "forward": "+x",
-      "length": 0.95
-    },
-    {
       "out": "weapons/freeze_ray.glb",
       "pack": "quaternius-modular-scifi-guns",
       "file": "Guns/Pistol_1.gltf",

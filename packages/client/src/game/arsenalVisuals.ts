@@ -80,7 +80,7 @@ function beamMat(scene: Scene, hex: string, alpha: number): StandardMaterial {
 }
 
 /**
- * The rounds a stream fires many of (a flamethrower's flames, 20 a second; goo blobs; acid bubbles) as GPU instances of
+ * The rounds a stream fires many of (goo blobs; acid bubbles) as GPU instances of
  * one sphere per look and scene, instead of a sphere built for every round: no vertices made or freed per shot, and one
  * draw for all of a look's rounds in view. `?perfoff=streamfx`: a sphere each, as before.
  */
@@ -113,7 +113,7 @@ function sharedShape(scene: Scene, node: TransformNode, key: string, diameter: n
 /** How far a sheep's body sits above its position: its legs (0.24 m, centred 0.28 below the fleece) end at the ground. */
 export const SHEEP_LIFT = 0.4;
 
-export const ARSENAL_LOOKS: ReadonlySet<ProjectileVisual> = new Set(['bubble', 'goo', 'oil', 'flame', 'disc', 'nail', 'flare', 'swarm', 'vortex', 'shard', 'sticky', 'molotov', 'gas', 'bolt', 'holy', 'banana', 'sheep', 'bomblet', 'bomb', 'sandbag', 'spear', 'dynamite', 'flareShot', 'arrow', 'blasterBolt', 'stinger', 'slime']);
+export const ARSENAL_LOOKS: ReadonlySet<ProjectileVisual> = new Set(['bubble', 'goo', 'oil', 'disc', 'nail', 'flare', 'swarm', 'vortex', 'shard', 'sticky', 'molotov', 'gas', 'bolt', 'holy', 'banana', 'sheep', 'bomblet', 'bomb', 'sandbag', 'spear', 'dynamite', 'flareShot', 'arrow', 'blasterBolt', 'stinger', 'slime']);
 
 export function createArsenalProjectile(scene: Scene, id: number, look: ProjectileVisual): TransformNode {
   const node = new TransformNode(`proj_${id}`, scene);
@@ -141,10 +141,6 @@ export function createArsenalProjectile(scene: Scene, id: number, look: Projecti
       break;
     case 'oil':
       add(CreateSphere(`oil_${id}`, { diameter: 0.26, segments: 8 }, scene)).material = mat(scene, '#2a2218', 0.05);
-      break;
-    case 'flame':
-      if (SHARED_SHAPES) sharedShape(scene, node, 'flame', 0.35, 6, mat(scene, '#ff8a2a', 1, 0.7));
-      else add(CreateSphere(`flame_${id}`, { diameter: 0.35, segments: 6 }, scene)).material = mat(scene, '#ff8a2a', 1, 0.7);
       break;
     case 'disc': {
       const d = add(CreateCylinder(`disc_${id}`, { diameter: 0.5, height: 0.08, tessellation: 18 }, scene));
@@ -383,10 +379,6 @@ export function animateArsenalProjectile(node: TransformNode, look: ProjectileVi
   switch (look) {
     case 'bubble':
       node.scaling.set(1 + Math.sin(now * 0.012) * 0.08, 1 + Math.cos(now * 0.014) * 0.08, 1);
-      break;
-    case 'flame':
-      // Puffs grow as they fly.
-      node.scaling.setAll(Math.min(3, 1 + (now - born) / 200));
       break;
     case 'disc':
       // Spinning in flight; turning slowly where it lies, waiting to be picked up.

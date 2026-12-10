@@ -139,7 +139,7 @@ const SOURCES: Record<string, (r: Rig, target: Combatant) => void> = {
   'a burn'(r, t) {
     r.park(t, 10, 6.5);
     t.health = 12;
-    inner(r.match).fireNow(r.me, { ...getWeapon('core.flamethrower'), alt: undefined }, 0);
+    inner(r.match).fireNow(r.me, { ...getWeapon('core.flare_gun'), alt: undefined }, 0);
     hold(r, 300, [r.me, t]);
   },
   'a barrel set off'(r, t) {

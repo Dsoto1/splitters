@@ -716,18 +716,6 @@
       "keepFixed": true
     },
     {
-      "id": "pickup_f6cg3fvaae",
-      "position": [
-        -109,
-        0,
-        0
-      ],
-      "kind": "pickup",
-      "item": "core.weapon_flamethrower",
-      "respawnSeconds": 1,
-      "keepFixed": true
-    },
-    {
       "id": "pickup_aw7ebrrvf0",
       "position": [
         -109,

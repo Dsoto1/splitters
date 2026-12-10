@@ -5054,17 +5054,6 @@
       "health": 120
     },
     {
-      "id": "pickup_case_6",
-      "position": [
-        39,
-        0.5,
-        62
-      ],
-      "kind": "pickup",
-      "item": "core.weapon_flamethrower",
-      "respawnSeconds": 45
-    },
-    {
       "id": "prop_223",
       "position": [
         24,
@@ -11382,13 +11371,6 @@
             "value": 0,
             "text": "",
             "state": ""
-          },
-          {
-            "type": "disable",
-            "target": "pickup_case_6",
-            "value": 0,
-            "text": "",
-            "state": ""
           }
         ]
       },
@@ -11681,13 +11663,6 @@
         },
         "if": [],
         "do": [
-          {
-            "type": "enable",
-            "target": "pickup_case_6",
-            "value": 0,
-            "text": "",
-            "state": ""
-          },
           {
             "type": "sound",
             "target": null,

@@ -592,8 +592,8 @@ export class SessionAudio {
         const at = tuple(ev.p);
         if (ev.m === undefined && STREAM_FX && smallSplash(ev.w, ev.r, weaponDef)) {
           // A small splash (fxMap.ts smallSplash) is no explosion: no boom, crack or rumble; its weapon's own splash
-          // sound if it has one (the goo's, an acid bubble's), else an energy pop's tick (a plasma bolt's) or nothing for
-          // fire (the flamethrower's roar carries it); a stream's merged as its looks are (splashMerge.ts).
+          // sound if it has one (the goo's, an acid bubble's), else an energy pop's tick (a plasma bolt's) or nothing;
+          // a stream's merged as its looks are (splashMerge.ts).
           if (!this.splashMerge.take(ev.s, ev.w!, at, simMs)) break;
           const own = explosionSoundOf(ev.w);
           const spec = splashSpecOf(ev.w, ev.r, weaponDef);

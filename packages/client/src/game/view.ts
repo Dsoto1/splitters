@@ -169,7 +169,7 @@ import { SteadyArcs } from './steadyArcs.ts';
 import { ScopeGlints } from './scopeGlint.ts';
 import { GodotVfx, type VfxHandle } from './godotVfx.ts';
 import { LastingFx } from './lastingFx.ts';
-import { FIRE_FX, StreamHeads, ballPlace, trailPlace } from './fireFx.ts';
+import { FIRE_FX, ballPlace } from './fireFx.ts';
 import { PropFlames } from './propFlames.ts';
 import { isRoundProp, propHoleTargets, strikeProp, type PropHoleTarget } from './propHoles.ts';
 import { landed, type OwnRound } from './ownRounds.ts';
@@ -627,11 +627,7 @@ export class GameView {
   /** When updateDrops last ran (ms). */
   private dropsAt = 0;
   /** `at`: where the host has it (sampled); `stream`: a stream's piece, drawn from its shooter's muzzle (streamBlend.ts). */
-  private readonly projectiles = new Map<number, { node: TransformNode; look: number; born: number; spark?: number; at: Vector3; stream?: StreamStart; movedAt?: number; shooter?: number }>();
-  /** Each flamethrower stream's ridden puff (shooter: projectile id; fireFx.ts StreamHeads). */
-  private readonly streamRides = new Map<number, number>();
-  /** Shooters whose stream's trail of flame was drawn last frame: their puffs are hidden under it. */
-  private readonly streamsAflame = new Set<number>();
+  private readonly projectiles = new Map<number, { node: TransformNode; look: number; born: number; spark?: number; at: Vector3; stream?: StreamStart; movedAt?: number }>();
   /** Placed props by entity index (breakable ones disappear when broken). */
   private readonly props = new Map<number, TransformNode>();
   /** Breakable props a round can hole (propHoles.ts): their roots and collision boxes in the roots' frames. */
@@ -4901,8 +4897,6 @@ export class GameView {
   /** `localSlot`: yours, so a stream you fire leaves your first-person gun (streamBlend.ts). */
   updateProjectiles(positions: ReadonlyMap<number, ProjectileSample>, localSlot = -1): void {
     const now = performance.now();
-    // Each flamethrower shooter's stream: the puff its trail of flame rides (fireFx.ts).
-    const heads = new StreamHeads(this.streamRides);
     const calm = reduceFlashing();
     for (const [id, pos] of positions) {
       let p = this.projectiles.get(id);
@@ -4911,11 +4905,7 @@ export class GameView {
         p = { node: this.createProjectile(id, visual), look: pos[3], born: now, at: new Vector3(pos[0], pos[1], pos[2]) };
         // A stream's own shot (the snapshot names its shooter) leaves the shooter's muzzle as drawn this frame.
         const shooter = pos[4];
-        if (shooter >= 0 && STREAM_VISUALS.has(visual)) {
-          p.stream = streamStart({ x: pos[0], y: pos[1], z: pos[2] }, this.muzzleAnchor({ local: shooter === localSlot, slot: shooter }), now);
-          // (Kept: the snapshot names it only while it's young.)
-          p.shooter = shooter;
-        }
+        if (shooter >= 0 && STREAM_VISUALS.has(visual)) p.stream = streamStart({ x: pos[0], y: pos[1], z: pos[2] }, this.muzzleAnchor({ local: shooter === localSlot, slot: shooter }), now);
         this.projectiles.set(id, p);
       }
       // Its heading from where the host had it (a stream piece is drawn off that path for its first moments).
@@ -4935,12 +4925,6 @@ export class GameView {
         // In flight the fireball stands in for its glow (shown again where it isn't drawn, and where it sticks).
         p.node.setEnabled(!(flying && this.lasting.drawn(`proj:${id}`)));
       } else if (look === 'molotov') this.lasting.want(`proj:${id}`, 'fire.ball', { x: pos[0], y: pos[1], z: pos[2] }, ballPlace(moved, calm));
-      else if (look === 'flame') {
-        const shooter = p.shooter ?? -1;
-        heads.add(shooter, id, { x: pos[0], y: pos[1], z: pos[2] }, p.born);
-        // Under its stream's trail of flame the puff isn't drawn (the pack's fire is the stream); without one it is.
-        p.node.setEnabled(!this.streamsAflame.has(shooter));
-      }
       if (look === 'flareShot') this.flareShotFx(id, p, pos, now);
       if (look && ARSENAL_LOOKS.has(look)) animateArsenalProjectile(p.node, look, now, moved, p.born);
       // Grenades tumble while they fly and lie still where they stop.
@@ -4964,13 +4948,6 @@ export class GameView {
           light.visibility = blink.level;
         }
       } else p.node.scaling.setAll(1 + Math.sin(now * 0.03) * 0.12);
-    }
-    // One trail of flame per shooter's stream, riding a puff out along the jet: never one per puff.
-    this.streamsAflame.clear();
-    for (const [shooter, h] of heads.heads()) {
-      const key = `trail:${shooter}`;
-      this.lasting.want(key, 'fire.trail', h.at, trailPlace(calm));
-      if (this.lasting.drawn(key)) this.streamsAflame.add(shooter);
     }
     for (const [id, p] of this.projectiles) {
       if (!positions.has(id)) {
@@ -5280,7 +5257,7 @@ export class GameView {
   }
 
   /**
-   * A small splash (fxMap.ts smallSplash: a flamethrower's flame, a goo blob, an acid bubble's pop, a plasma bolt's):
+   * A small splash (fxMap.ts smallSplash: a goo blob, an acid bubble's pop, a plasma bolt's):
    * its own small impact (content/vfx.json map.splashes), a minor effect, at most `minScale`. No blast: no fireball, no
    * blast marks or light, nothing thrown, no haze, and past the effects' cap nothing (the round's own look and the
    * zone or status it leaves carry it). Reduce flashing: dimmed and faded in (the session also lets through only one
@@ -5295,7 +5272,7 @@ export class GameView {
     if (this.vfx.play(fx.pack, fx.effect, new Vector3(at.x, at.y, at.z), { scale, minor: true, ...(fx.tint ? { tint: fx.tint } : {}), ...calm })) this.splashesPlayed++;
   }
 
-  /** Small splashes drawn (tests: the flicker check's `flamestream`). */
+  /** Small splashes drawn (tests: the flicker check's `goostream`). */
   splashesPlayed = 0;
 
   /** The plain fireball every fallback blast copies (out of the scene's drawing itself), made on first use. */

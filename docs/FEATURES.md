@@ -39,7 +39,6 @@ MapMaker's pickup palette lists every item, so **anything below can be placed in
 | Railgun | beam, charge | 5 | 30 pickups; Marksman | pierces 3 |
 | Hand Cannon | hitscan | 2 | 19 pickups; Shade | |
 | Sawed-Off | hitscan | 4 | 19 pickups; Runner | |
-| Flamethrower | projectile | 9 | 14 pickups; Torch | burn |
 | Machine Pistol | hitscan | 2 | 9 pickups; Runner | |
 | Laser Rifle | beam, heat | 3 | 7 pickups | no ammo, overheats |
 | Gilded Pistol | hitscan | 2 | 6 pickups | 999 damage, 1 round |

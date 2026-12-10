@@ -2514,8 +2514,8 @@ export interface VfxOptions extends VfxPlace {
    */
   slow?: number;
   /**
-   * Its particles stay where they were born as it moves (Godot's world-space particles): a trail of flame left behind a
-   * moving effect (Fire VFX's `fire_trail` on a flamethrower's stream). Otherwise they move with it.
+   * Its particles stay where they were born as it moves (Godot's world-space particles): a trail left behind a moving
+   * effect (a pack's `trail_enabled`). Otherwise they move with it.
    */
   trail?: boolean;
   /**

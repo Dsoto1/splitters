@@ -6842,17 +6842,6 @@
       "respawnSeconds": 5
     },
     {
-      "id": "pickup_5pn91n9pz2",
-      "position": [
-        -15,
-        0,
-        -2
-      ],
-      "kind": "pickup",
-      "item": "core.weapon_flamethrower",
-      "respawnSeconds": 5
-    },
-    {
       "id": "pickup_xe5g9lehu1",
       "position": [
         -15,

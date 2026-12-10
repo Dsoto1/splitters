@@ -358,10 +358,10 @@ export const CLASS_DEFS: Readonly<Record<(typeof CLASS_IDS)[number], ClassDef>> 
     id: 'torch',
     name: 'Torch',
     role: 'Offence',
-    blurb: 'Flamethrower up close; the oil slicker lays slick, flammable puddles.',
+    blurb: 'Shotgun up close; the oil slicker lays slick, flammable puddles.',
     health: 115,
     speed: 1,
-    weapons: ['core.knife', 'core.shotgun', 'core.oil_slicker', 'core.flamethrower'],
+    weapons: ['core.knife', 'core.shotgun', 'core.oil_slicker'],
   },
   breacher: {
     id: 'breacher',

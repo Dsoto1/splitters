@@ -1,8 +1,8 @@
 import { SMALL_SPLASH_MERGE, SplashThin } from '@tiletrigger/shared';
 
 /**
- * A stream's small splashes merged (docs/LOOK.md, "Small splashes"): a flamethrower lands a flame 20 times a second, so
- * one look (and one sound) per shooter stands for those that follow it within `ms` and `reach` metres of it. A stream
+ * A stream's small splashes merged (docs/LOOK.md, "Small splashes"): a fast stream lands many a second, so one
+ * look (and one sound) per shooter stands for those that follow it within `ms` and `reach` metres of it. A stream
  * swept along a wall still shows where it reaches (each new spot past `reach` gets its own); one held on a spot shows
  * about eight a second. Nothing in the match changes: every splash still burns, slows and hurts.
  *

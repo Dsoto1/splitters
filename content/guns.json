@@ -1936,31 +1936,6 @@
       }
     },
     {
-      "out": "guns/heavy_flamethrower.glb",
-      "pack": "meshy-owned-drive-1127",
-      "glb": "Meshy_AI_tactical_heavy_flamethrower_3d_20261127_image-to-3d-texture.glb",
-      "label": "Tactical Heavy Flamethrower: the Flamethrower (the owner's own Meshy model, owner's Drive, 2026-11-27), its fuel tank lit",
-      "forward": "-x",
-      "length": 0.95,
-      "triangles": 12000,
-      "maxError": 0.02,
-      "surface": "rebake",
-      "pbr": true,
-      "held": true,
-      "heldTriangles": 50000,
-      "heldMaxError": 0.004,
-      "heldBudget": "heldHero",
-      "budget": "hero",
-      "lod": [
-        0.2,
-        12
-      ],
-      "glow": {
-        "color": "#ffcc2a",
-        "strength": 0.4
-      }
-    },
-    {
       "out": "guns/viking_freeze_ray.glb",
       "pack": "meshy-owned-drive-1127",
       "glb": "Meshy_AI_viking_freeze_ray_pistol_3d_20261127_image-to-3d-texture.glb",
