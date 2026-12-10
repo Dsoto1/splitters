@@ -5,6 +5,7 @@ import { Texture } from '@babylonjs/core/Materials/Textures/texture';
 import { KhronosTextureContainer2 } from '@babylonjs/core/Misc/khronosTextureContainer2';
 import type { AbstractMesh } from '@babylonjs/core/Meshes/abstractMesh';
 import { MultiMaterial } from '@babylonjs/core/Materials/multiMaterial';
+import { uploadSpread } from '../game/charWarmup.ts';
 
 /**
  * Characters' textures by distance (Performance round 5, docs/perf/2026-12-03-perf-round5.md). A Meshy character's
@@ -45,6 +46,8 @@ export const SAME_MIPS_HEIGHT = 1440;
 export function sameMips(renderHeight: number): number {
   return SAME_MIPS * Math.max(1, renderHeight / SAME_MIPS_HEIGHT);
 }
+/** A sharp copy made ahead (your own body's, with the warm-up) is kept this long (ms) before a body need use it. */
+export const PREPARED_KEEP_MS = 90_000;
 /** At most this many looks sharp at once (the nearest bodies first; your own always). */
 export const MAX_SHARP = 8;
 /** A sharp map no body uses is kept this long (ms) before it is freed (a body walking back in finds it ready). */
@@ -76,6 +79,48 @@ export function wantsSharp(effectiveDistance: number, own: boolean, sharpNow: bo
 /** Whether a swap on this body would show: it is drawn now, near enough to read the sharpest level, and not new. */
 export function swapShows(effectiveDistance: number, drawn: boolean, fresh: boolean, same = SAME_MIPS): boolean {
   return drawn && !fresh && effectiveDistance < same;
+}
+
+/**
+ * A KTX2 file without its `k` sharpest levels: the same file's smaller levels, so the transcoder (a worker) never
+ * decodes a level the card will not get (in a match a character's 2048 colour map went through the transcoder whole,
+ * three quarters of its work, and its top level was then dropped). The level data stays where it is (the file's
+ * offsets are absolute); the header's size and level count, the level index and, for Basis-LZ (ETC1S), the global
+ * data's image descriptions are rewritten. Null when it can't be done safely (not KTX2, too few levels, a layout this
+ * doesn't know): the caller then sends the file as it is.
+ */
+export function dropKtx2Levels(file: Uint8Array, k: number): Uint8Array | null {
+  if (k <= 0) return null;
+  const KTX2_ID = [0xab, 0x4b, 0x54, 0x58, 0x20, 0x32, 0x30, 0xbb, 0x0d, 0x0a, 0x1a, 0x0a];
+  if (file.byteLength < 80 || KTX2_ID.some((b, i) => file[i] !== b)) return null;
+  const out = file.slice();
+  const dv = new DataView(out.buffer, out.byteOffset, out.byteLength);
+  const width = dv.getUint32(20, true);
+  const height = dv.getUint32(24, true);
+  const depth = dv.getUint32(28, true);
+  const layers = Math.max(1, dv.getUint32(32, true));
+  const faces = dv.getUint32(36, true);
+  const levels = dv.getUint32(40, true);
+  const scheme = dv.getUint32(44, true);
+  if (depth > 1 || faces < 1 || levels <= k || 80 + levels * 24 > out.byteLength || scheme > 2) return null;
+  dv.setUint32(20, Math.max(1, width >> k), true);
+  dv.setUint32(24, Math.max(1, height >> k), true);
+  dv.setUint32(40, levels - k, true);
+  // The level index: entries k.. move to the front.
+  out.copyWithin(80, 80 + k * 24, 80 + levels * 24);
+  if (scheme === 1) {
+    // Basis-LZ: the global data's image descriptions, one per level × layer × face, level 0 first.
+    const sgdAt = Number(dv.getBigUint64(64, true));
+    const sgdLen = Number(dv.getBigUint64(72, true));
+    const per = layers * faces;
+    const head = 20;
+    const descs = levels * per * 20;
+    if (sgdAt + sgdLen > out.byteLength || sgdLen < head + descs) return null;
+    const drop = k * per * 20;
+    out.copyWithin(sgdAt + head, sgdAt + head + drop, sgdAt + sgdLen);
+    dv.setBigUint64(72, BigInt(sgdLen - drop), true);
+  }
+  return out;
 }
 
 /** The glTF loader names an embedded image `data:<root><file>#image<n>`: the file and the image's index. */
@@ -126,6 +171,56 @@ function installCap(): void {
   };
 }
 
+let spreading = false;
+
+/**
+ * In play, a character's map goes to the card one a frame (game/charWarmup.ts UploadSpread): its transcode (a worker)
+ * finishes when it does, and the upload waits for a frame of its own, so two or three looks coming in together (a near
+ * body's sharp copy, a late look) never land in one frame. Off the match (the menu, Character Select) nothing waits.
+ */
+export function installCharacterUploads(): void {
+  if (spreading) return;
+  spreading = true;
+  type Upload = (data: unknown, tex: InternalTexture, options?: unknown) => Promise<void>;
+  const proto = KhronosTextureContainer2.prototype as unknown as {
+    _uploadAsync: Upload;
+    _decodeAsync?: (data: unknown, options?: unknown) => Promise<unknown>;
+    _createTexture: (data: unknown, tex: InternalTexture, options?: unknown) => void;
+  };
+  const upload = proto._uploadAsync;
+  // (A Babylon without the decode step apart: left as it is.)
+  if (typeof upload !== 'function' || typeof proto._decodeAsync !== 'function') return;
+  proto._uploadAsync = async function (this: typeof proto, data, tex, options) {
+    // In a match, a character map over 1024 loses its sharpest levels before the transcoder, not after it (the decode
+    // step below still checks); its sharp copy (`#sharp`) keeps them.
+    const url = tex?.url ?? '';
+    if (matches > 0 && imageSource(url) && data instanceof Uint8Array) {
+      const k = ktx2LevelsOver(data);
+      const smaller = k > 0 ? dropKtx2Levels(data, k) : null;
+      if (smaller) {
+        data = smaller;
+        capped.set(tex, url);
+      }
+    }
+    if (!uploadSpread.active || !/\/characters\//.test(url)) return upload.call(this, data, tex, options);
+    const decoded = await this._decodeAsync!(data, options);
+    await uploadSpread.turn();
+    // (A texture freed while it waited: nothing to upload into.)
+    if ((tex as unknown as { _hardwareTexture?: unknown })._hardwareTexture === null) return;
+    this._createTexture(decoded, tex, options);
+  };
+}
+
+/** How many of a KTX2 file's sharpest levels are over CHARACTER_TEXTURE_FAR (from its header; 0 if not KTX2). */
+export function ktx2LevelsOver(file: Uint8Array): number {
+  if (file.byteLength < 48 || file[1] !== 0x4b || file[2] !== 0x54 || file[3] !== 0x58) return 0;
+  const dv = new DataView(file.buffer, file.byteOffset, file.byteLength);
+  const levels = dv.getUint32(40, true);
+  const sizes: { width: number; height: number }[] = [];
+  for (let i = 0; i < Math.max(1, levels); i++) sizes.push({ width: Math.max(1, dv.getUint32(20, true) >> i), height: Math.max(1, dv.getUint32(24, true) >> i) });
+  return levels > 1 ? levelsToDrop(sizes) : 0;
+}
+
 // ---------------------------------------------------------------- per match
 
 /** A sharp copy of one capped map. */
@@ -139,6 +234,8 @@ interface Sharp {
   /** Bodies' copies of the material pointing at it. */
   users: number;
   idleSince: number;
+  /** Made ahead (`prepare`: your own body's, with the warm-up): kept until then even if no body uses it yet. */
+  keepUntil?: number;
 }
 
 /** A body the manager has seen: its maps' copies (the materials' own wrappers) and whether they are sharp. */
@@ -262,7 +359,7 @@ export class CharacterTextures {
         s.idleSince = now;
         continue;
       }
-      if (now - s.idleSince > SHARP_LINGER_MS) {
+      if (now - s.idleSince > SHARP_LINGER_MS && !(s.keepUntil && now < s.keepUntil)) {
         s.tex?.dispose();
         this.sharps.delete(low);
       }
@@ -331,6 +428,25 @@ export class CharacterTextures {
         this.stats.failed++;
       });
     return s;
+  }
+
+  /**
+   * The warm-up (game/charWarmup.ts): a body's sharp copies made now, before play, for your own body, which wears
+   * them from its first frame (made in play, they were its first frames' uploads). Kept for `keepMs` even before a body
+   * uses them. Resolves once they are in (or failed); nothing when sharpening isn't allowed (the device cap).
+   */
+  async prepare(meshes: readonly AbstractMesh[], keepMs = PREPARED_KEEP_MS): Promise<number> {
+    if (this.disposed || !this.allowSharp()) return 0;
+    const entries: Sharp[] = [];
+    for (const w of wrappersOf(meshes)) {
+      const low = lowOf(w, this.sharps);
+      if (!low) continue;
+      const s = this.sharp(low);
+      s.keepUntil = performance.now() + keepMs;
+      entries.push(s);
+    }
+    while (!this.disposed && entries.some((s) => !s.ready)) await new Promise((r) => setTimeout(r, 50));
+    return entries.filter((s) => s.hi).length;
   }
 
   /**

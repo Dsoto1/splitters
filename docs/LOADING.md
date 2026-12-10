@@ -354,6 +354,35 @@ the card) and your own body and those within 12 m are sharpened again from the c
 (`content/characterTextures.ts`; docs/perf/2026-12-03-perf-round5.md). A first visit uploads a quarter of the
 characters' texels; devices under the cap above stay at 1024.
 
+### Characters' maps in play (2026-12-10, `wip/char-warmup`)
+
+What still reaches the card during play goes a map a frame, and less of it is left for play
+(`game/charWarmup.ts`; docs/perf/2026-12-10-char-warmup.md; `?perfoff=charwarm`):
+
+- A character map over 1024 is cut to 1024 **before** the transcoder (`dropKtx2Levels`: the KTX2's header, level index
+  and Basis-LZ image descriptions rewritten), not after it: three quarters of a colour map's transcode was a level the
+  card never got. Its sharp copy keeps every level.
+- From the start gate to the match's end, a character's map (a look whose file came after the start, a near body's
+  sharp copy) is uploaded in a frame of its own (`UploadSpread`, one a frame), never two or three in one frame as bodies
+  arrive together. Before the gate nothing waits.
+- The warm-up (`GameView.prewarm`) builds one body of each kind of surface first (every Meshy look is one kind), every
+  other body 40 m further off so the low-detail meshes' programs are built too, and your own body's sharp maps.
+- The start gate waits for nothing new (the own sharp maps wait inside the warm-up's 8 s): measured on a fresh profile,
+  16 bots, the countdown at 49.5 → 50.3 s (8 Mbit) and 57.6 → 51.3 s (12 Mbit), the runs' spread.
+
+### The match's lights at the warm-up, and late maps at the cap (2026-12-10, `wip/char-warmup-a`)
+
+- The warm-up's bodies are lit as play's are: the clustered light container (made as the map builds) and the sky
+  reflection (made with the view) are in place before `GameView.prewarm`, and a body's lights don't depend on where it
+  stands, so with the warm-up done before Go no body program is built in play (St. Jasper's and Canyon: 0;
+  docs/perf/2026-12-10-char-warmup.md, "Step 2").
+- On a slow machine the start comes before the warm-up's files (the gate's 25 s cap; the host starts the match at its
+  own 45 s wait anyway). Every picture that then reaches the card in play (a gun's, vehicle's, gear or prop map) waits
+  for its frame: a few milliseconds' worth a frame (at least one), none while a character's map waits, less while the
+  frame governor cuts, two more a frame once they have waited a second, and none during a lost context's rebuild (`game/lateUploads.ts`;
+  `?perfoff=latemaps`). The cap is unchanged: holding the loading screen
+  longer would not hold the match.
+
 ## The start-up loading screen
 
 `#boot` (inline in `index.html`, so it paints before any script) covers the

@@ -1129,6 +1129,8 @@ class App {
           }),
       // First-time tips: off in browser tests (?test=1, automated browsers) unless asked for (&tips=1, &newplayer=1).
       tips: !o.range && ((!TEST && !navigator.webdriver) || params.get('tips') === '1' || params.get('newplayer') === '1'),
+      // The first match's key card (P4): off in browser tests unless asked for (&keycard=1, &newplayer=1).
+      keyCard: !o.range && !o.tutorial && ((!TEST && !navigator.webdriver) || params.get('keycard') === '1' || params.get('newplayer') === '1'),
       onExit: (reason, travel, how, end) => {
         if (this.session === session) this.session = undefined;
         o.onExit(reason, travel, how, end);
